@@ -26,6 +26,7 @@ _spec = importlib.util.spec_from_file_location("vehicle_fields", os.path.join(HE
 VF = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(VF)
 import vehicle_checks  # noqa: E402
+import vehicle_class  # noqa: E402
 import vehicle_parse  # noqa: E402
 import vehicle_vpic  # noqa: E402
 
@@ -34,9 +35,18 @@ class StubVpic(object):
     """The three vPIC calls the build makes, answered from a dict."""
 
     MAKES = {"TOYOTA": {"car"}, "HONDA": {"car", "motorcycle"}, "FORD": {"truck"}, "YAMAHA": {"motorcycle"},
-             "NEW FLYER": {"bus"}, "ROVER": {"low speed vehicle (lsv)"}}
+             "NEW FLYER": {"bus"}, "ROVER": {"low speed vehicle (lsv)"}, "ACURA": {"car"}, "KAWASAKI": {"motorcycle"},
+             "LANCE": {"motorcycle"}, "HINO": {"truck", "bus"}, "MERCEDES-BENZ": {"car"}, "DODGE": {"car", "truck"},
+             "RAM": {"truck"}}
     MODELS = {"TOYOTA": {"Camry", "Prius", "Prius C", "RAV4", "Van"}, "HONDA": {"Civic", "PCX"},
-              "FORD": {"F-150"}, "YAMAHA": {"Zuma 125"}, "NEW FLYER": {"Xcelsior"}}
+              "FORD": {"F-150"}, "YAMAHA": {"Zuma 125"}, "NEW FLYER": {"Xcelsior"}, "ACURA": {"CL", "TL"},
+              "KAWASAKI": {"Ninja 400", "Ninja 650", "Ninja 7", "Vulcan 900"}, "LANCE": {"Havana"},
+              "HINO": {"L6", "Conventional Type Truck"}, "MERCEDES-BENZ": {"M-Class", "C-Class"},
+              "DODGE": {"Ram", "Charger"}, "RAM": {"1500", "2500"}}
+    MOTO = {"HONDA": {"PCX"}, "YAMAHA": {"Zuma 125"}, "KAWASAKI": {"Ninja 400", "Ninja 650", "Vulcan 900"}}
+
+    def models_for_type(self, make, vehicle_type):
+        return set(self.MOTO.get(make, ())) if vehicle_type == "motorcycle" else set()
 
     def makes(self):
         return {k: set(v) for k, v in self.MAKES.items()}
@@ -44,18 +54,35 @@ class StubVpic(object):
     def models(self, make):
         return set(self.MODELS.get(make, ()))
 
-    # (trim, curb weight lb, overall height in). The RAV4 has no height in 2015, so its row falls back by height alone.
-    TRIMS = {"TOYOTA": [("CAMRY 4DR SEDAN LE", 3300.0, 57.0), ("CAMRY 4DR SEDAN XSE", 3500.0, 57.6),
-                        ("PRIUS 5DR", 3050.0, 58.7), ("PRIUS C 5DR HATCH", 2500.0, 56.9), ("RAV4 AWD 4DR SUV", 3600.0, 67.0)],
-             "HONDA": [("CIVIC 4DR SEDAN", 2800.0, 55.7)],
-             "FORD": [("F-150 P/U REG CAB 2WD", 4500.0, 75.5)]}
+    # (trim, curb weight lb, overall height in, side glass height C in). The RAV4 has no height in 2015, so its row
+    # falls back by height alone.
+    TRIMS = {"TOYOTA": [("CAMRY 4DR SEDAN LE", 3300.0, 57.0, 15.0), ("CAMRY 4DR SEDAN XSE", 3500.0, 57.6, 15.0),
+                        ("PRIUS 5DR", 3050.0, 58.7, 16.0), ("PRIUS C 5DR HATCH", 2500.0, 56.9, 15.0),
+                        ("RAV4 AWD 4DR SUV", 3600.0, 67.0, 17.0)],
+             "HONDA": [("CIVIC 4DR SEDAN", 2800.0, 55.7, 15.0)],
+             "FORD": [("F-150 P/U REG CAB 2WD", 4500.0, 75.5, 18.0)],
+             # Transport Canada's 1990s Acura trims lead with the engine size, and its early M-Class trims say ML320.
+             "ACURA": [("3.0 CL 2DR COUPE", 3200.0, 54.7, 14.0)],
+             "MERCEDES-BENZ": [("ML320 4DR SUV 4WD", 4800.0, 69.8, 17.0)],
+             "RAM": [("RAM 1500 QUAD CAB 2WD", 4900.0, 76.0, 18.0), ("RAM 2500 CREW CAB 4WD", 6500.0, 78.0, 18.0)]}
+    # A Ram is a Dodge to model year 2010 (the stub's years run 2010 to 2020): its trims are filed under DODGE.
+    DODGE_2010 = [("RAM 1500 QUAD CAB 2WD", 4700.0, 75.0, 18.0), ("RAM 2500 QUAD CAB 4WD", 6100.0, 77.0, 18.0)]
 
     def canadian_specs(self, make, year, field="CW"):
         if not 2010 <= year <= 2020:
             return []
-        col = {"CW": 1, "OH": 2}[field]
-        return sorted((t[0], t[col]) for t in self.TRIMS.get(make, [])
-                      if not (field == "OH" and year == 2015 and t[0].startswith("RAV4")))
+        trims = self.TRIMS.get(make, [])
+        if make == "RAM" and year < 2011:
+            trims = []
+        if make == "DODGE":
+            trims = self.DODGE_2010 if year == 2010 else []
+        out = []
+        for t in trims:
+            if field in ("OH", "FE") and year == 2015 and t[0].startswith("RAV4"):
+                continue
+            v = {"CW": t[1], "OH": t[2], "FE": t[2] - t[3] - vehicle_vpic.FRONT_END_GAP_IN}[field]
+            out.append((t[0], v))
+        return sorted(out)
 
 
 def party(uid, case, num, make, year="2015", body="Passenger Car", ptype="Driver", when="2018-06-01T08:00:00.000"):
@@ -85,6 +112,19 @@ def fixture():
         "parked": party(215, 2001, 2, "FORD/F150/WHITE", body="Pickup or Panel Truck", ptype="Parked Vehicle"),
         # The stub has a 2015 RAV4 weight and no 2015 RAV4 height: the height alone takes the ten-year window.
         "rav4_2015": party(216, 2016, 1, "TOYOTA/RAV4/WHITE", body="Sport Utility Vehicle"),
+        # The seven rows Bryan flagged in the 2026-11-28 sample, each read by hand.
+        "acura_cl": party(217, 2017, 1, "ACURA/3.0CL/WHITE", year="2015"),
+        "skytrak": party(218, 2018, 1, "SKYTRAK/10054/ORJ", body="Other Commercial"),
+        "ninja": party(219, 2019, 1, "KAWASAKI/NINJA/GRN", body="Motorcycle"),
+        "ninja_as_car": party(220, 2020, 1, "Kawasaki/Ninja/Black"),       # coded as a car; the make says motorcycle
+        "lance_cabo": party(221, 2021, 1, "LANCE/CABO/BLACK", body="Motor Driven Cycle/Scooter"),
+        "hino_268": party(222, 2022, 1, "Hino 268 White", body="Two Axle Truck"),
+        "ml320": party(223, 2023, 1, "MERZ/ML320/SLV", body="Sport Utility Vehicle"),
+        "ram_2018": party(224, 2024, 1, "DODGE/RAM1500/BLK", year="2018", body="Pickup or Panel Truck"),
+        "ram_2010": party(225, 2025, 1, "RAM/1500/BLK", year="2010", body="Pickup or Panel Truck"),
+        "dodge_ram_2010": party(226, 2026, 1, "DODGE/RAM/WHITE", year="2010", body="Pickup or Panel Truck"),
+        "pcx": party(227, 2027, 1, "Honda/PCX 150/Black", body="Motor Driven Cycle/Scooter"),
+        "honda_mc": party(228, 2028, 1, "HONDA BLACK", body="Moped"),
     }
     P += list(special.values())
     V = []
@@ -107,6 +147,69 @@ SMALL = {"row_floors": {"parties-vehicles.csv": 10, "victims-vehicles.csv": 5, "
 
 def rows_of(text):
     return list(csv.DictReader(io.StringIO(text)))
+
+
+class Fixes(unittest.TestCase):
+    """The 2026-11-28 parser fixes, one hand-read row each."""
+
+    def setUp(self):
+        tables, self.special = fixture()
+        out = VF.build(tables, VF.Vpic(StubVpic()), log=lambda *a: None)
+        rows = {r["unique_id"]: r for r in rows_of(out["parties-vehicles.csv"])}
+        self.s = {k: rows[v["unique_id"]] for k, v in self.special.items()}
+        self.crashes = {r["case_id_pkey"]: r for r in rows_of(out["crashes-vehicles.csv"])}
+
+    def got(self, k, *cols):
+        return tuple(self.s[k][c] for c in cols)
+
+    def test_engine_size_before_the_model(self):
+        self.assertEqual(self.got("acura_cl", "vehicle_make_clean", "vehicle_model_clean", "estimated_vehicle_weight_lb",
+                                  "vehicle_match_method"), ("ACURA", "CL", "3200", "exact_make_model_year"))
+
+    def test_construction_equipment_has_a_class_and_no_weight(self):
+        self.assertEqual(self.got("skytrak", "vehicle_make_clean", "vehicle_class", "estimated_vehicle_weight_lb",
+                                  "vehicle_match_method"), ("SKYTRAK", "construction or heavy equipment", "", "unmatched"))
+
+    def test_motorcycle_family_and_typical_weight(self):
+        typical = str(int(round(vehicle_class.Classes().typical_weight("motorcycle")[0])))
+        for k in ("ninja", "ninja_as_car"):
+            self.assertEqual(self.got(k, "vehicle_model_clean", "vehicle_class", "estimated_vehicle_weight_lb",
+                                      "vehicle_match_method", "estimated_vehicle_height_in"),
+                             ("Ninja", "motorcycle or scooter", typical, "type_typical", ""))
+
+    def test_scooters_and_mopeds_by_type(self):
+        t = vehicle_class.Classes()
+        scooter, moped = (str(int(round(t.typical_weight(x)[0]))) for x in ("scooter", "moped"))
+        self.assertEqual(self.got("lance_cabo", "vehicle_model_clean", "estimated_vehicle_weight_lb"), ("Cabo", scooter))
+        self.assertEqual(self.got("pcx", "vehicle_class", "estimated_vehicle_weight_lb"), ("motorcycle or scooter", scooter))
+        self.assertEqual(self.got("honda_mc", "vehicle_class", "estimated_vehicle_weight_lb"), ("motorcycle or scooter", moped))
+
+    def test_medium_truck_by_gvwr_class(self):
+        lb = str(int(round(vehicle_class.Classes().typical_weight("gvwr_6")[0])))
+        self.assertEqual(self.got("hino_268", "vehicle_model_clean", "vehicle_class", "vehicle_gvwr_class",
+                                  "estimated_vehicle_weight_lb", "vehicle_match_method"),
+                         ("268", "medium truck (3-6)", "6", lb, "type_typical"))
+        # The Hino is the heaviest vehicle in its crash, with no height.
+        self.assertEqual(self.crashes["2022"]["heaviest_vehicle_weight_lb"], lb)
+
+    def test_ml320_is_an_m_class_with_its_own_weight(self):
+        self.assertEqual(self.got("ml320", "vehicle_model_clean", "estimated_vehicle_weight_lb", "vehicle_match_method"),
+                         ("M-Class", "4800", "exact_make_model_year"))
+
+    def test_ram_1500_by_model_year(self):
+        self.assertEqual(self.got("ram_2018", "vehicle_make_clean", "vehicle_model_clean", "estimated_vehicle_weight_lb"),
+                         ("RAM", "1500", "4900"))
+        self.assertEqual(self.got("ram_2010", "vehicle_make_clean", "vehicle_model_clean", "estimated_vehicle_weight_lb"),
+                         ("DODGE", "Ram 1500", "4700"))
+        # Splitting the Ram 1500 out leaves the plain Dodge Ram every Ram trim: the mean of 4,700 and 6,100.
+        self.assertEqual(self.got("dodge_ram_2010", "vehicle_model_clean", "estimated_vehicle_weight_lb"), ("Ram", "5400"))
+
+    def test_front_end_height_is_overall_less_glass_less_6_cm(self):
+        fe = (57.0 + 57.6) / 2 - 15.0 - 6 / 2.54
+        self.assertEqual(self.got("camry_2015", "estimated_front_end_height_in", "vehicle_front_end_match_method"),
+                         ("%.1f" % fe, "exact_make_model_year"))
+        self.assertEqual(self.crashes["2001"]["heaviest_vehicle_front_end_height_in"], "%.1f" % fe)
+        self.assertEqual(self.got("ninja", "estimated_front_end_height_in", "vehicle_front_end_match_method"), ("", "unmatched"))
 
 
 class Build(unittest.TestCase):
@@ -150,8 +253,9 @@ class Build(unittest.TestCase):
         # The Passenger Car average is over every exact weight of that body type: 120 Camrys and the rest.
         self.assertEqual(s["make_only"]["estimated_vehicle_weight_lb"], str(body["Passenger Car"]["weight_lb"]))
         self.assertTrue(3300 < body["Passenger Car"]["weight_lb"] < 3400, body)
-        self.assertEqual(s["motorcycle"]["vehicle_match_method"], "unmatched")
-        self.assertIn("no body-type average for Motorcycle", s["motorcycle"]["vehicle_match_reason"])
+        # A Zuma 125 is a scooter: vPIC weighs no two-wheelers, so it takes the scooter's typical weight.
+        self.assertEqual((s["motorcycle"]["vehicle_match_method"], s["motorcycle"]["vehicle_class"]),
+                         ("type_typical", "motorcycle or scooter"))
         self.assertEqual(s["pedestrian"]["vehicle_match_method"], "not_applicable")
         self.assertEqual((s["bicycle"]["vehicle_match_method"], s["bicycle"]["vehicle_make_clean"]), ("not_applicable", ""))
         self.assertEqual((s["bus"]["vehicle_make_clean"], s["bus"]["vehicle_match_method"]), ("NEW FLYER", "unmatched"))
@@ -178,7 +282,7 @@ class Build(unittest.TestCase):
         self.assertEqual(hm("make_only"), ("%.1f" % body["Passenger Car"]["height_in"], "body_type_avg"))
         self.assertTrue(57.0 < body["Passenger Car"]["height_in"] < 58.0, body)
         self.assertEqual(hm("year_1985")[1], "body_type_avg")
-        self.assertEqual(hm("motorcycle"), ("", "unmatched"))                     # no body-type average
+        self.assertEqual(hm("motorcycle"), ("", "unmatched"))                     # a typical weight, no height
         self.assertEqual(hm("rav4_as_mc"), ("", "unmatched"))                     # the weight conflict drops it too
         self.assertEqual(hm("bus"), ("", "unmatched"))
         self.assertEqual(hm("pedestrian"), ("", "not_applicable"))
@@ -256,6 +360,38 @@ class Build(unittest.TestCase):
         r["estimated_vehicle_height_in"] = "145.5"   # a car's height in centimetres
         out["parties-vehicles.csv"] = VF.to_csv(rows, VF.PARTY_OUT)
         self.assertFails(self.results(out), "parties-vehicles.csv.each")
+
+    def mutate(self, pick, **cols):
+        out = self.build()
+        rows = rows_of(out["parties-vehicles.csv"])
+        r = next(r for r in rows if pick(r))
+        r.update(cols)
+        out["parties-vehicles.csv"] = VF.to_csv(rows, VF.PARTY_OUT)
+        return self.results(out)
+
+    def test_type_typical_on_a_car_fails(self):
+        self.assertFails(self.mutate(lambda r: r["vehicle_match_method"] == "body_type_avg", vehicle_match_method="type_typical"),
+                         "parties-vehicles.csv.each")
+
+    def test_gvwr_class_off_its_range_fails(self):
+        self.assertFails(self.mutate(lambda r: r["vehicle_class"] == "medium truck (3-6)", vehicle_gvwr_class="8"),
+                         "parties-vehicles.csv.each")
+
+    def test_front_end_above_the_roof_fails(self):
+        self.assertFails(self.mutate(lambda r: r["vehicle_front_end_match_method"] == "exact_make_model_year",
+                                     estimated_front_end_height_in="70.0"), "parties-vehicles.csv.each")
+
+    def test_truck_weight_on_a_motorcycle_fails(self):
+        self.assertFails(self.mutate(lambda r: r["vehicle_class"] == "motorcycle or scooter",
+                                     estimated_vehicle_weight_lb="13000"), "parties-vehicles.csv.each")
+
+    def test_body_average_front_end_in_centimetres_fails(self):
+        out = self.build()
+        body = json.loads(out["body-type-averages.json"])
+        self.assertTrue(self.results(out)["body_avg_front_end[Passenger Car]"].ok)
+        body["Passenger Car"]["front_end_height_in"] = round(body["Passenger Car"]["front_end_height_in"] * 2.54, 1)
+        bad = dict(out, **{"body-type-averages.json": json.dumps(body)})
+        self.assertFails(self.results(bad), "body_avg_front_end[Passenger Car]")
 
     def test_height_without_method_fails(self):
         out = self.build()

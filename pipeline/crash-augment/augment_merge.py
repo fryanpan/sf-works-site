@@ -11,8 +11,8 @@ Reads the held DataSF tables through crash_tables.py, one collision year at a ti
 and writes, in the folder it is given:
 
   crashes.csv   every ubvf-ztfx column, then the street columns, then the vehicle rollup, one row per crash
-  parties.csv   every 8gtc-pjc6 column, then the eight vehicle columns, one row per party
-  victims.csv   every nwes-mmgh column, then the eight vehicle columns, one row per victim
+  parties.csv   every 8gtc-pjc6 column, then the twelve vehicle columns, one row per party
+  victims.csv   every nwes-mmgh column, then the twelve vehicle columns, one row per victim
   summary.json  row counts, the columns each table adds, and each input's row count, content hash and read date
 
 Rows come out in collision-year order and by key within a year (crash_tables.iter_rows), so a rerun on the same
@@ -38,9 +38,11 @@ STREET_CSV = os.path.join(paths.ROOT, "out", "crash-augment", "street", "crash-s
 # The columns each lane adds, in output order. Join keys and columns the DataSF row already holds are left out.
 VEHICLE_COLS = ["vehicle_make_clean", "vehicle_model_clean", "estimated_vehicle_weight_lb", "vehicle_match_method",
                 "vehicle_match_reason", "vehicle_body_type_clean", "estimated_vehicle_height_in",
-                "vehicle_height_match_method"]
+                "vehicle_height_match_method", "vehicle_class", "vehicle_gvwr_class", "estimated_front_end_height_in",
+                "vehicle_front_end_match_method"]
 ROLLUP_COLS = ["motor_vehicle_parties", "parked_vehicle_parties", "vehicles_with_weight", "heaviest_vehicle_weight_lb",
-               "heaviest_vehicle_make_clean", "heaviest_vehicle_model_clean", "heaviest_vehicle_height_in"]
+               "heaviest_vehicle_make_clean", "heaviest_vehicle_model_clean", "heaviest_vehicle_height_in",
+               "heaviest_vehicle_front_end_height_in"]
 STREET_SKIP = {"case_id_pkey", "collision_date"}
 
 # table -> (key, [(lane name, lane file, columns or None for "every column but the key and STREET_SKIP")])

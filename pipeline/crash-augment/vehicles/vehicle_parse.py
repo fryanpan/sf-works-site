@@ -14,7 +14,9 @@ HOW A STRING IS READ, in order. Nothing is guessed: a step that is not sure leav
 says why, in `reason`.
 
   1. Normalise: upper case, one space between words, separators (/ | , ; \\ and " - ") as segment
-     breaks, parenthesised notes and colour words dropped (lookup_key). Everything below reads that key.
+     breaks, parenthesised notes and colour words dropped (lookup_key). An engine size is dropped too:
+     a displacement (3.0, 2.5L, 1.8T, also when it runs into the model as in 3.0CL) and a cylinder
+     count (V6, V-8, I4), so ACURA/3.0CL is an Acura CL. Everything below reads that key.
   2. Make. The longest run of one to three leading words whose letters and digits, squashed together,
      equal a make vPIC lists for cars, trucks, MPVs, buses, motorcycles or low speed vehicles, or an
      alias in make-aliases.csv (NCIC codes and misspellings seen in the data). A make vPIC lists only
@@ -32,11 +34,16 @@ says why, in `reason`.
        abbrev     a word of three or more letters that begins exactly one model name (HIGHLAND, ODYS),
                   or begins several that all extend the shortest (CAM: Camry, Camry Solara -> Camry).
                   Three letters count only when they are the only model word (TOY/CAM, not PRE RUNNER).
+       family     a word that is the whole first word of every model it begins, two or more of them
+                  vPIC motorcycle models of the make, and no model itself: NINJA is the Ninja family (Ninja 400, Ninja 650, ...), not
+                  the Ninja 7 that only begins with it. Motorcycles only, where the weight is by type.
        fuzzy      a word of five or more letters, no digits, with the same first letter as exactly one
                   all-letter model name and within one edit of it, or two with at most one changed
                   letter from seven letters; an adjacent swap is one edit (CORROLLA, PRUIS). Never when
                   the word begins some model name (NINJA is not Ninja 7), and CHEVELLE is not Chevette.
-     A generic word (VAN, TRUCK, SEDAN, UNK, a colour) is not a model.
+     A generic word (VAN, TRUCK, SEDAN, UNK, a colour) is not a model. Besides vPIC's names, a make's
+     models include model-aliases.csv and the models vehicle-classes.csv lists for it (the Hino 268,
+     the Lance Cabo), which vPIC does not list.
 
 What it cannot do: tell a model the officer abbreviated beyond recognition from one that vPIC does not
 list. Both come back with model None and a reason; vehicle-fields.py then falls back to a body-type weight.
@@ -54,6 +61,14 @@ MODEL_ALIASES = os.path.join(HERE, "model-aliases.csv")
 COMMON_MAKE_ROWS = 50
 
 SEP = re.compile(r"\s*[/|,;\\]+\s*")
+# An engine size, dropped before the dots go so 3.0CL leaves CL, not "3 0CL". Three forms only, because a bare
+# number can be the model itself (GENZE/2.0, BMW 5.28i, FORD 5.0 GT):
+#   run into a model of two letters or more      3.0CL, 3.2TL
+#   with an L or T                                2.5L, 1.8T
+#   bare, last in its segment, after a word       HONDA ACCORD 2.4
+# and a V cylinder count (V6, V-8, V12). I4 is left alone: it is also BMW's i4.
+DISPLACEMENT = re.compile(r"(?<![A-Z0-9.])(?:\d\.\d(?=[A-Z]{2})|\d\.\d[LT](?![A-Z0-9])|(?<=[A-Z0-9] )\d\.\d(?=\s*(?:[/|,;\\]|$)))")
+CYLINDERS = re.compile(r"(?<![A-Z0-9])V-?(?:6|8|10|12)(?![A-Z0-9])")
 # Colours and colour abbreviations officers write after the model. Stripped before a model is matched.
 COLOURS = set("""
 BLACK BLK BLAC BLCK BK BL WHITE WHT WHI WHIT WH WT GREY GRAY GRY GRE GR SILVER SLV SIL SILV SLVR SI
@@ -70,6 +85,8 @@ SUV VAN MINIVAN TRUCK TRK PICKUP PICK UP PU BUS MC MOTORCYCLE MOTO MOTORBIKE SCO
 EBIKE TRAILER CARGO PASSENGER PASS COMMERCIAL TAXI CAB LIMO PARKED HIT AND RUN HITANDRUN
 LLC INC CORP CO COMPANY MOTORS MOTOR MFG INDUSTRIES CUSTOM PK CLASS SERIES
 """.split())
+# Words that begin several motorcycle models but name no family of them (KTM SUPER DUKE, TRIUMPH STREET TRIPLE).
+NOT_FAMILIES = {"SUPER", "STREET", "IRON", "SPORT", "ROAD", "GRAND", "NEW", "CUSTOM", "SPECIAL", "CLASSIC"}
 # Words dropped from the model words wherever they stand: a performance line, not a model ("AMG C63" is a C-Class).
 SKIP_WORDS = {"AMG"}
 # vPIC makes whose names are also ordinary words or bicycle brands; read as a make only through
@@ -169,6 +186,8 @@ def normalise(raw):
     s = (raw or "").upper().replace(" ", " ").strip()
     s = re.sub(r"\s+-\s+", "/", s)          # "FORD - F150" is two segments
     s = re.sub(r"\([^)]*\)", " ", s)      # "DUCATI (MOTORCYCLE)", "AMERICAN MOTORS (AMC)"
+    s = DISPLACEMENT.sub(" ", s)            # "ACURA/3.0CL" is an Acura CL
+    s = CYLINDERS.sub(" ", s)               # "FORD/MUSTANG V6"
     s = re.sub(r"[.]", " ", s)
     segs = []
     for part in SEP.split(s):
@@ -195,9 +214,14 @@ def lookup_key(raw):
 class Matcher(object):
     """Parses raw strings against vPIC makes (a {NAME: types} dict) and a models_for(make) -> set callable."""
 
-    def __init__(self, vpic_makes, models_for, common_makes=(), aliases=None, model_aliases=None):
+    def __init__(self, vpic_makes, models_for, common_makes=(), aliases=None, model_aliases=None,
+                 moto_models_for=None, extra_models=None):
         self.aliases = load_aliases() if aliases is None else aliases
         self.model_aliases = load_model_aliases() if model_aliases is None else model_aliases
+        # moto_models_for(make): vPIC's motorcycle model names for a make, for the family rule. extra_models:
+        # {make: {squashed name: model}} from vehicle-classes.csv, models vPIC does not list.
+        self.moto_models_for = moto_models_for or (lambda make: set())
+        self.extra_models = extra_models or {}
         self.makes = {}
         for name in sorted(vpic_makes):
             types = vpic_makes[name] if isinstance(vpic_makes, dict) else None
@@ -250,6 +274,9 @@ class Matcher(object):
             for (mk, alias), model in self.model_aliases.items():
                 if mk == make:
                     idx[alias] = model
+            # vPIC's own spelling wins where both have the name.
+            for k, model in sorted(self.extra_models.get(make, {}).items()):
+                idx.setdefault(k, model)
             self._index[make] = idx
         return self._index[make]
 
@@ -267,6 +294,24 @@ class Matcher(object):
             if key + "I" in idx:
                 return idx[key + "I"]
         return None
+
+    def _family(self, make, word, extended):
+        """The family a word names: the whole first word of two or more of the make's motorcycle models."""
+        w = squash(word)
+        if len(w) < 4 or not w.isalpha() or len(extended) < 2 or w in NOT_FAMILIES or w in self.makes or w in self.aliases:
+            return None
+        moto = {squash(clean_model_name(m)) for m in self.moto_models_for(make)}
+        firsts = set()
+        for v in extended:
+            parts = clean_model_name(v).split()
+            if not parts or squash(parts[0]) != w:
+                return None
+            firsts.add(parts[0])
+        # vPIC's motorcycle list for a make is a little shorter than its full list (Ninja 600 is in one only), so
+        # two motorcycle models among the hits are enough to call it a motorcycle family.
+        if sum(1 for v in extended if squash(v) in moto) < 2:
+            return None
+        return sorted(firsts)[0] if len(firsts) == 1 else None
 
     def find_model(self, make, words, prefix=None):
         """(model, how) from the words after the make, or (None, reason)."""
@@ -308,6 +353,9 @@ class Matcher(object):
             # One model, or one model that every other hit merely extends (CAM: Camry, Camry Solara).
             if extended and all(squash(h).startswith(squash(extended[0])) for h in extended):
                 return extended[0], "abbrev"
+        fam = self._family(make, words[0], extended)
+        if fam:
+            return fam, "family"
         if extended:
             return None, "model abbreviation matches more than one vPIC model"
         # Misspellings are read only in words of letters: in a code like YW125 or CMX500 one character is

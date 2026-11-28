@@ -116,9 +116,7 @@ ACUR/TLS,ACURA,,alias,,model not in vPIC for this make,1,0
 ACUR/TLX,ACURA,TLX,alias,exact,,1,1
 ACUR/TSX,ACURA,TSX,alias,exact,,8,8
 ACURA,ACURA,,vpic,,no model named,1431,737
-ACURA 2 2CL,ACURA,,vpic,,model not in vPIC for this make,1,0
-ACURA 3 2/CL,ACURA,,vpic,,model not in vPIC for this make,1,0
-ACURA 3 2CL,ACURA,,vpic,,model not in vPIC for this make,1,1
+ACURA CL,ACURA,CL,vpic,exact,,2,1
 ACURA ILX,ACURA,ILX,vpic,exact,,5,1
 ACURA INTEGRA,ACURA,Integra,vpic,exact,,9,6
 ACURA MDX,ACURA,MDX,vpic,exact,,27,9
@@ -133,19 +131,14 @@ ACURA TL5,ACURA,,vpic,,model not in vPIC for this make,1,1
 ACURA TLX,ACURA,TLX,vpic,exact,,11,5
 ACURA TSX,ACURA,TSX,vpic,exact,,6,3
 ACURA ZDX,ACURA,ZDX,vpic,exact,,2,2
-ACURA/2 3CL,ACURA,,vpic,,model not in vPIC for this make,2,1
 ACURA/2D,ACURA,,vpic,,no model named,1,0
-ACURA/3 0CL,ACURA,,vpic,,model not in vPIC for this make,2,2
 ACURA/3 2 TC,ACURA,,vpic,,model not in vPIC for this make,1,0
 ACURA/3 2 TL,ACURA,,vpic,,model not in vPIC for this make,4,3
-ACURA/3 2CL,ACURA,,vpic,,model not in vPIC for this make,1,1
-ACURA/3 2TL,ACURA,,vpic,,model not in vPIC for this make,3,1
-ACURA/3 5RL,ACURA,,vpic,,model not in vPIC for this make,2,3
 ACURA/321I,ACURA,,vpic,,model not in vPIC for this make,1,1
 ACURA/4D,ACURA,,vpic,,no model named,2,0
 ACURA/4DR,ACURA,,vpic,,no model named,1,1
 ACURA/A-SPEC,ACURA,,vpic,,model not in vPIC for this make,1,0
-ACURA/CL,ACURA,CL,vpic,exact,,4,3
+ACURA/CL,ACURA,CL,vpic,exact,,10,7
 ACURA/CLS,ACURA,,vpic,,model not in vPIC for this make,1,1
 ACURA/ILX,ACURA,ILX,vpic,exact,,30,22
 ACURA/ILX/OR,ACURA,ILX,vpic,exact,,1,0
@@ -162,12 +155,12 @@ ACURA/MPX,ACURA,,vpic,,model not in vPIC for this make,1,1
 ACURA/PSX,ACURA,,vpic,,model not in vPIC for this make,1,0
 ACURA/RDX,ACURA,RDX,vpic,exact,,62,24
 ACURA/RDX/UT,ACURA,RDX,vpic,exact,,1,0
-ACURA/RL,ACURA,RL,vpic,exact,,3,1
+ACURA/RL,ACURA,RL,vpic,exact,,5,4
 ACURA/RSX,ACURA,RSX,vpic,exact,,7,2
 ACURA/SEDAN,ACURA,,vpic,,no model named,1,0
 ACURA/SUV,ACURA,,vpic,,no model named,1,0
 ACURA/T LX,ACURA,TLX,vpic,exact,,1,0
-ACURA/TL,ACURA,TL,vpic,exact,,69,33
+ACURA/TL,ACURA,TL,vpic,exact,,72,34
 ACURA/TLS,ACURA,,vpic,,model not in vPIC for this make,2,0
 ACURA/TLX,ACURA,TLX,vpic,exact,,21,12
 ACURA/TRX,ACURA,,vpic,,model not in vPIC for this make,1,0
@@ -309,11 +302,11 @@ APRILA/SXV 550,APRILIA,SXV 550,fuzzy,exact,,1,1
 APRILIA,APRILIA,,vpic,,no model named,37,36
 APRILIA 125,APRILIA,,vpic,,model not in vPIC for this make,1,1
 APRILIA ATLANTIC 500 R,APRILIA,Atlantic 500,vpic,exact,,1,1
-APRILIA SCARABEO,APRILIA,,vpic,,model abbreviation matches more than one vPIC model,2,2
+APRILIA SCARABEO,APRILIA,Scarabeo,vpic,family,,2,2
 APRILIA SCARABEO 200,APRILIA,Scarabeo 200,vpic,exact,,1,1
 APRILIA TUONO V4 APRC,APRILIA,Tuono V4,vpic,exact,,1,1
 APRILIA/MOPED,APRILIA,,vpic,,no model named,1,1
-APRILIA/SCARABEO,APRILIA,,vpic,,model abbreviation matches more than one vPIC model,2,2
+APRILIA/SCARABEO,APRILIA,Scarabeo,vpic,family,,2,2
 APRILIA/SCARABEO 150,APRILIA,Scarabeo 150,vpic,exact,,1,1
 APRILIA/SL750SHIVER,APRILIA,,vpic,,model not in vPIC for this make,1,1
 APRILIA/SPORT CITY,APRILIA,Sportcity,vpic,exact,,1,1
@@ -321,17 +314,17 @@ APRILIA/TUONO,APRILIA,Tuono,vpic,exact,,1,1
 APRILIA/TUONO V4,APRILIA,Tuono V4,vpic,exact,,1,1
 APRILLA,APRILIA,,alias,,no model named,4,4
 APRILLA TUONO RS,APRILIA,Tuono,alias,exact,,1,1
-APRILLA/ATLANTIC/BEIG,APRILIA,,alias,,model abbreviation matches more than one vPIC model,1,1
+APRILLA/ATLANTIC/BEIG,APRILIA,Atlantic,alias,family,,1,1
 APRILLA/RS660,APRILIA,RS 660,alias,exact,,1,1
 APRILLA/RSV4,APRILIA,RSV4,alias,exact,,1,1
-APRILLA/SCARABEO,APRILIA,,alias,,model abbreviation matches more than one vPIC model,1,1
+APRILLA/SCARABEO,APRILIA,Scarabeo,alias,family,,1,1
 APRILLA/SCARAEO,APRILIA,,alias,,model not in vPIC for this make,1,1
 APRILLA/SCAREBEO,APRILIA,,alias,,model not in vPIC for this make,2,2
 APRILLA/SPORT CITY/G,APRILIA,Sportcity,alias,exact,,1,1
 APRILLA/TUONO,APRILIA,Tuono,alias,exact,,1,1
 APRLA,APRILIA,,alias,,no model named,2,1
 APRLA/MOTORCYCLE/R,APRILIA,,alias,,no model named,1,1
-APRLA/SCARABEO,APRILIA,,alias,,model abbreviation matches more than one vPIC model,4,4
+APRLA/SCARABEO,APRILIA,Scarabeo,alias,family,,4,4
 APRLA/SPA,APRILIA,,alias,,model not in vPIC for this make,1,1
 APYEAR/EBIKE,,,,,make not recognised,1,1
 AQ177/PRO MAX,,,,,make not recognised,1,1
@@ -369,7 +362,7 @@ ASYNC/A1,,,,,make not recognised,1,1
 ATALA BICYCLE,,,,,make not recognised,1,1
 ATOMI ELECTRIC SCOOTER,,,,,make not recognised,1,1
 ATSGKE/TD-G3,,,,,make not recognised,1,1
-AUDI,AUDI,,alias,,no model named,744,266
+AUDI,AUDI,,alias,,no model named,746,266
 AUDI A3,AUDI,A3,alias,exact,,6,4
 AUDI A4,AUDI,A4,alias,exact,,15,10
 AUDI A4 SW,AUDI,A4,alias,exact,,1,1
@@ -391,16 +384,13 @@ AUDI SQ5,AUDI,SQ5,alias,exact,,2,0
 AUDI SR5,AUDI,,alias,,model not in vPIC for this make,1,0
 AUDI TT,AUDI,TT,alias,exact,,2,1
 AUDI X7,AUDI,,alias,,model not in vPIC for this make,1,0
-AUDI/2 0T,AUDI,,alias,,model abbreviation matches more than one vPIC model,1,0
-AUDI/3 0T,AUDI,,alias,,model not in vPIC for this make,1,0
 AUDI/3 OT,AUDI,,alias,,model not in vPIC for this make,1,0
 AUDI/4D,AUDI,,alias,,no model named,3,0
 AUDI/4D SUV,AUDI,,alias,,no model named,1,0
 AUDI/A3,AUDI,A3,alias,exact,,40,19
 AUDI/A3 S-LINE,AUDI,A3,alias,exact,,1,0
 AUDI/A3/BLAK,AUDI,A3,alias,exact,,1,2
-AUDI/A4,AUDI,A4,alias,exact,,90,39
-AUDI/A4 2 0T,AUDI,A4,alias,exact,,1,0
+AUDI/A4,AUDI,A4,alias,exact,,91,39
 AUDI/A4 AVANT,AUDI,A4,alias,exact,,1,0
 AUDI/A4 QUATTRO AVANT,AUDI,A4,alias,exact,,1,1
 AUDI/A4/CONVERTIBLE,AUDI,A4,alias,exact,,1,0
@@ -451,7 +441,7 @@ AUDI/TT,AUDI,TT,alias,exact,,6,2
 AUDI/TTS,AUDI,TTS,alias,exact,,1,1
 AUDI/UNKNOWN,AUDI,,alias,,no model named,2,0
 AUDO/A3,,,,,make not recognised,1,0
-AUID/A4 2 0,,,,,make not recognised,1,0
+AUID/A4,,,,,make not recognised,1,0
 AULOOR,,,,,make not recognised,1,1
 AUSOM DT2 PRO E-SCOOTER,,,,,make not recognised,1,1
 AUSOM SCOOTER,,,,,make not recognised,1,1
@@ -789,7 +779,7 @@ BMC/TEAM MACHINE,BMC,,vpic,,model not in vPIC for this make,1,1
 BMS,BMS,,vpic,,no model named,2,2
 BMS/HERITAGE-150,BMS,,vpic,,model not in vPIC for this make,1,1
 BMV 430I,,,,,make not recognised,1,0
-BMW,BMW,,vpic,,no model named,2553,1315
+BMW,BMW,,vpic,,no model named,2554,1315
 BMW 14 XDRIVE 40,BMW,,vpic,,model not in vPIC for this make,1,0
 BMW 228I,BMW,228i,vpic,exact,,2,2
 BMW 2301,BMW,,vpic,,model not in vPIC for this make,1,1
@@ -882,7 +872,6 @@ BMW/128I,BMW,128i,vpic,exact,,6,3
 BMW/128I/CPE,BMW,128i,vpic,exact,,1,1
 BMW/135IS,BMW,,vpic,,model not in vPIC for this make,1,1
 BMW/1600,BMW,,vpic,,model not in vPIC for this make,1,1
-BMW/2 5L,BMW,,vpic,,model abbreviation matches more than one vPIC model,1,0
 BMW/2 SERIES,BMW,2 Series,vpic,exact,,1,1
 BMW/228,BMW,228,vpic,exact,,1,0
 BMW/228I,BMW,228i,vpic,exact,,5,1
@@ -1498,7 +1487,7 @@ CARRERA,,,,,make not recognised,1,1
 CARRY ALL,,,,,make not recognised,1,0
 CARSN,,,,,make not recognised,1,0
 CASATI/GOLDLINER/TL,,,,,make not recognised,1,1
-CASE,,,,,make not recognised,2,0
+CASE,CASE,,alias,,no model named,2,0
 CASTRO,,,,,make not recognised,1,1
 CAT,,,,,make not recognised,3,0
 CAT/301 7DCR,,,,,make not recognised,1,0
@@ -2106,7 +2095,7 @@ COLEMAN,,,,,make not recognised,1,0
 COLNAGO,,,,,make not recognised,4,4
 COLNAGO/BICYCLE,,,,,make not recognised,1,1
 COLNAGO/C64,,,,,make not recognised,1,1
-COLNAGO/CLX 3 0,,,,,make not recognised,1,1
+COLNAGO/CLX,,,,,make not recognised,1,1
 COLOR,,,,,make not recognised,1,1
 COLOR 4DR SEDAN,,,,,make not recognised,1,0
 COLOR BICYCLE,,,,,make not recognised,1,1
@@ -2261,7 +2250,7 @@ DODG CALIBER,DODGE,Caliber,alias,exact,,1,0
 DODG CHALLENGER,DODGE,Challenger,alias,exact,,1,0
 DODG CHARGER,DODGE,Charger,alias,exact,,1,0
 DODG DURANGO,DODGE,Durango,alias,exact,,1,1
-DODG RAM 1500,DODGE,Ram,alias,exact,,1,0
+DODG RAM 1500,DODGE,Ram 1500,alias,exact,,1,0
 DODG/AVENGER,DODGE,Avenger,alias,exact,,1,0
 DODG/AVNG,DODGE,,alias,,model not in vPIC for this make,1,0
 DODG/CARAVAN,DODGE,Caravan,alias,exact,,8,0
@@ -2277,9 +2266,9 @@ DODG/NEON,DODGE,Neon,alias,exact,,1,0
 DODG/PWR WGN,DODGE,,alias,,model not in vPIC for this make,1,0
 DODG/QUATRO,DODGE,,alias,,model not in vPIC for this make,1,0
 DODG/RAM,DODGE,Ram,alias,exact,,5,3
-DODG/RAM 3500,DODGE,Ram,alias,exact,,1,0
-DODG/RAM 5500,DODGE,Ram,alias,exact,,1,1
-DODG/RAM1500,DODGE,Ram,alias,series,,1,0
+DODG/RAM 3500,DODGE,Ram 3500,alias,exact,,1,0
+DODG/RAM 5500,DODGE,Ram 5500,alias,exact,,1,1
+DODG/RAM1500,DODGE,Ram 1500,alias,exact,,1,0
 DODG/UNK,DODGE,,alias,,no model named,1,0
 DODGE,DODGE,,vpic,,no model named,1855,828
 DODGE 5500,DODGE,,vpic,,model not in vPIC for this make,1,0
@@ -2310,12 +2299,12 @@ DODGE PK,DODGE,,vpic,,no model named,1,0
 DODGE PROMASTER,DODGE,,vpic,,model not in vPIC for this make,1,0
 DODGE PROMASTER WAGON,DODGE,,vpic,,model not in vPIC for this make,1,0
 DODGE RAM,DODGE,Ram,vpic,exact,,20,4
-DODGE RAM 1500,DODGE,Ram,vpic,exact,,7,2
-DODGE RAM 2500,DODGE,Ram,vpic,exact,,1,0
-DODGE RAM 4500,DODGE,Ram,vpic,exact,,1,0
+DODGE RAM 1500,DODGE,Ram 1500,vpic,exact,,7,2
+DODGE RAM 2500,DODGE,Ram 2500,vpic,exact,,1,0
+DODGE RAM 4500,DODGE,Ram 4500,vpic,exact,,1,0
 DODGE RAM WHEEL LIFT,DODGE,Ram,vpic,exact,,1,0
 DODGE RAM/DAKOTA,DODGE,Ram,vpic,exact,,1,1
-DODGE RAM4500/WI,DODGE,Ram,vpic,series,,1,0
+DODGE RAM4500/WI,DODGE,Ram 4500,vpic,exact,,1,0
 DODGE SPRINTER VAN W,DODGE,Sprinter,vpic,exact,,1,1
 DODGE STRATUS,DODGE,Stratus,vpic,exact,,1,0
 DODGE VAN,DODGE,,vpic,,no model named,3,0
@@ -2381,14 +2370,14 @@ DODGE/PROMASTER,DODGE,,vpic,,model not in vPIC for this make,2,0
 DODGE/PROMASTER CIT,DODGE,,vpic,,model not in vPIC for this make,1,0
 DODGE/R25,DODGE,,vpic,,model not in vPIC for this make,1,0
 DODGE/RAM,DODGE,Ram,vpic,exact,,96,35
-DODGE/RAM 1500,DODGE,Ram,vpic,exact,,18,7
-DODGE/RAM 1500 PROMASTER,DODGE,Ram,vpic,exact,,1,0
+DODGE/RAM 1500,DODGE,Ram 1500,vpic,exact,,18,7
+DODGE/RAM 1500 PROMASTER,DODGE,Ram 1500,vpic,exact,,1,0
 DODGE/RAM 250,DODGE,Ram,vpic,exact,,1,1
-DODGE/RAM 2500,DODGE,Ram,vpic,exact,,2,0
-DODGE/RAM 3500,DODGE,Ram,vpic,exact,,3,0
-DODGE/RAM 4500,DODGE,Ram,vpic,exact,,1,1
+DODGE/RAM 2500,DODGE,Ram 2500,vpic,exact,,2,0
+DODGE/RAM 3500,DODGE,Ram 3500,vpic,exact,,3,0
+DODGE/RAM 4500,DODGE,Ram 4500,vpic,exact,,1,1
 DODGE/RAM 500,DODGE,Ram,vpic,exact,,1,0
-DODGE/RAM 5500,DODGE,Ram,vpic,exact,,6,0
+DODGE/RAM 5500,DODGE,Ram 5500,vpic,exact,,6,0
 DODGE/RAM CITY,DODGE,Ram,vpic,exact,,1,0
 DODGE/RAM MASTER CITY,DODGE,Ram,vpic,exact,,1,0
 DODGE/RAM PRO MASTER,DODGE,Ram,vpic,exact,,1,0
@@ -2399,11 +2388,11 @@ DODGE/RAM VAN,DODGE,Ram Van,vpic,exact,,2,0
 DODGE/RAM/550,DODGE,Ram,vpic,exact,,1,0
 DODGE/RAM/PRO,DODGE,Ram,vpic,exact,,1,0
 DODGE/RAM/RAM,DODGE,Ram,vpic,exact,,1,0
-DODGE/RAM1500,DODGE,Ram,vpic,series,,8,4
-DODGE/RAM2500,DODGE,Ram,vpic,series,,5,3
-DODGE/RAM3500,DODGE,Ram,vpic,series,,1,0
-DODGE/RAM4500,DODGE,Ram,vpic,series,,1,1
-DODGE/RAM5500/YELL,DODGE,Ram,vpic,series,,1,0
+DODGE/RAM1500,DODGE,Ram 1500,vpic,exact,,8,4
+DODGE/RAM2500,DODGE,Ram 2500,vpic,exact,,5,3
+DODGE/RAM3500,DODGE,Ram 3500,vpic,exact,,1,0
+DODGE/RAM4500,DODGE,Ram 4500,vpic,exact,,1,1
+DODGE/RAM5500/YELL,DODGE,Ram 5500,vpic,exact,,1,0
 DODGE/REBEL,DODGE,,vpic,,model not in vPIC for this make,1,0
 DODGE/RT,DODGE,,vpic,,model not in vPIC for this make,2,1
 DODGE/SPRINTER,DODGE,Sprinter,vpic,exact,,3,0
@@ -2544,7 +2533,7 @@ DURLTRON SCOOTER,,,,,make not recognised,1,1
 DYNO,,,,,make not recognised,1,1
 E BIKE,,,,,make not recognised,2,2
 E BIKE YOULON,,,,,make not recognised,1,1
-E SCOOTER,,,,,make not recognised,1,1
+E SCOOTER,,,,,make not recognised,2,2
 E SCOOTER LIME,,,,,make not recognised,1,1
 E SCOOTER X7,,,,,make not recognised,1,1
 E SCOOTER/KAABU/KING,,,,,make not recognised,1,1
@@ -2636,7 +2625,7 @@ ELECTRIC SCOOTER PASSENGER,,,,,make not recognised,1,1
 ELECTRIC SCOOTER/AND,,,,,make not recognised,1,0
 ELECTRIC SCOOTER/APOLLO,,,,,make not recognised,1,1
 ELECTRIC SCOOTER/KUKIHN,,,,,make not recognised,1,1
-ELECTRIC SCOOTER/LIME-S 4 0,,,,,make not recognised,1,1
+ELECTRIC SCOOTER/LIME-S,,,,,make not recognised,1,1
 ELECTRIC SCOOTER/NINE DOT,,,,,make not recognised,1,0
 ELECTRIC SCOOTER/ON LIME,,,,,make not recognised,1,2
 ELECTRIC SCOOTER/UNK,,,,,make not recognised,1,0
@@ -3393,8 +3382,8 @@ FREIGHTLINER/DUMP,FREIGHTLINER,,vpic,,model not in vPIC for this make,1,1
 FREIGHTLINER/FLT6342T,FREIGHTLINER,,vpic,,model not in vPIC for this make,1,0
 FREIGHTLINER/M2,FREIGHTLINER,M2,vpic,exact,,3,0
 FREIGHTLINER/M2 106,FREIGHTLINER,M2,vpic,exact,,2,0
-FREIGHTLINER/MT45/BR,FREIGHTLINER,,vpic,,model abbreviation matches more than one vPIC model,1,1
-FREIGHTLINER/MT45/W,FREIGHTLINER,,vpic,,model abbreviation matches more than one vPIC model,1,1
+FREIGHTLINER/MT45/BR,FREIGHTLINER,MT45,vpic,exact,,1,1
+FREIGHTLINER/MT45/W,FREIGHTLINER,MT45,vpic,exact,,1,1
 FREIGHTLINER/SCAFFOLDING,FREIGHTLINER,,vpic,,model not in vPIC for this make,1,0
 FREIGHTLINER/TOW TRK,FREIGHTLINER,,vpic,,model not in vPIC for this make,1,0
 FREIGHTLINER/TRACTOR,FREIGHTLINER,,vpic,,model not in vPIC for this make,1,0
@@ -3411,7 +3400,7 @@ FRHT/2023,FREIGHTLINER,,alias,,model not in vPIC for this make,1,0
 FRHT/FREIGHTLINER,FREIGHTLINER,Freightliner,alias,exact,,1,1
 FRHT/HACKNEY,FREIGHTLINER,,alias,,model not in vPIC for this make,1,0
 FRHT/M2,FREIGHTLINER,M2,alias,exact,,3,1
-FRHT/MT55,FREIGHTLINER,,alias,,model abbreviation matches more than one vPIC model,1,0
+FRHT/MT55,FREIGHTLINER,MT55,alias,exact,,1,0
 FRHT/P70D,FREIGHTLINER,,alias,,model not in vPIC for this make,1,0
 FRHT/SPRINTER/WHTE,FREIGHTLINER,Sprinter,alias,exact,,1,0
 FRHT/TOW TRUCK,FREIGHTLINER,,alias,,model not in vPIC for this make,1,0
@@ -3435,12 +3424,12 @@ FTL,,,,,make not recognised,1,0
 FTL/BOXTRUCK,,,,,make not recognised,1,1
 FUCARE/GEMANC PRO,,,,,make not recognised,1,1
 FUCCARE E-BIKE,,,,,make not recognised,1,1
-FUGI/ABSOLUTE 1 9,,,,,make not recognised,1,0
+FUGI/ABSOLUTE,,,,,make not recognised,1,0
 FUGI/NEVADA,,,,,make not recognised,1,1
 FUIJI,,,,,make not recognised,1,1
 FUJ,,,,,make not recognised,1,1
 FUJI,,,,,make not recognised,71,75
-FUJI ABSOLUTE 3 0,,,,,make not recognised,1,1
+FUJI ABSOLUTE,,,,,make not recognised,1,1
 FUJI BICYCLE,,,,,make not recognised,7,6
 FUJI CONDUCTOR TWO,,,,,make not recognised,1,1
 FUJI E-TRAVERSE,,,,,make not recognised,1,1
@@ -3452,33 +3441,30 @@ FUJI/1 9/SILVER+BLUE,,,,,make not recognised,1,1
 FUJI/2 3,,,,,make not recognised,1,1
 FUJI/313,,,,,make not recognised,1,1
 FUJI/44CM,,,,,make not recognised,1,1
-FUJI/ABSOLUTE,,,,,make not recognised,1,1
-FUJI/ABSOLUTE 2 0,,,,,make not recognised,1,1
+FUJI/ABSOLUTE,,,,,make not recognised,2,2
 FUJI/ABSOLUTE S,,,,,make not recognised,1,1
 FUJI/ABSOLUTE SX,,,,,make not recognised,1,1
-FUJI/ACR 3 0,,,,,make not recognised,1,1
+FUJI/ACR,,,,,make not recognised,1,1
 FUJI/AND,,,,,make not recognised,1,1
 FUJI/BICYCLE,,,,,make not recognised,4,4
 FUJI/BIKE,,,,,make not recognised,1,1
 FUJI/C5CARBON,,,,,make not recognised,1,1
 FUJI/CARBON FIBER,,,,,make not recognised,1,1
 FUJI/CLUB-LE,,,,,make not recognised,1,1
-FUJI/CROSS,,,,,make not recognised,1,1
-FUJI/CROSS 1 5,,,,,make not recognised,1,1
+FUJI/CROSS,,,,,make not recognised,2,2
 FUJI/FC440,,,,,make not recognised,2,2
 FUJI/FEATHER,,,,,make not recognised,1,1
 FUJI/FINEST,,,,,make not recognised,1,1
 FUJI/GRONFONDO,,,,,make not recognised,1,1
 FUJI/MONTEREY,,,,,make not recognised,1,1
 FUJI/MONTEREY2 0,,,,,make not recognised,1,1
-FUJI/NEWEST 3 0,,,,,make not recognised,1,1
+FUJI/NEWEST,,,,,make not recognised,1,1
 FUJI/ONE,,,,,make not recognised,1,1
 FUJI/ROUBAIX,,,,,make not recognised,1,1
 FUJI/ROUBAIX1 1,,,,,make not recognised,1,1
 FUJI/SILHOUETTE,,,,,make not recognised,2,2
 FUJI/SPORTF ONE9/ORNG,,,,,make not recognised,1,1
-FUJI/SPORTIF,,,,,make not recognised,1,1
-FUJI/SPORTIF 2 5,,,,,make not recognised,1,1
+FUJI/SPORTIF,,,,,make not recognised,2,2
 FUJI/TRANSONIC,,,,,make not recognised,1,1
 FUN,,,,,make not recognised,1,1
 FUNHANG,,,,,make not recognised,1,1
@@ -3543,8 +3529,8 @@ GENESIS/GX80,GENESIS,,vpic,,model not in vPIC for this make,1,0
 GENEZE,GENZE,,fuzzy,,no model named,2,2
 GENEZE/SCOOTER,GENZE,,fuzzy,,no model named,2,2
 GENI MS,,,,,make not recognised,1,1
-GENIE,,,,,make not recognised,1,1
-GENIE/GTH1056,,,,,make not recognised,1,1
+GENIE,GENIE,,alias,,no model named,1,1
+GENIE/GTH1056,GENIE,,alias,,model not in vPIC for this make,1,1
 GENISIS BICYCLE,,,,,make not recognised,1,1
 GENISIS/ALLOY,,,,,make not recognised,1,1
 GENISIS/GV70,,,,,make not recognised,1,0
@@ -3631,7 +3617,7 @@ GENZE/SCOOT/MP,GENZE,,vpic,,model not in vPIC for this make,1,1
 GENZE/SCOOTER,GENZE,,vpic,,no model named,6,6
 GENZE/UNK,GENZE,,vpic,,no model named,2,2
 GENZE/ZV,GENZE,,vpic,,model not in vPIC for this make,1,0
-GENZIE,GENZE,,fuzzy,,no model named,1,1
+GENZIE,,,,,make not recognised,1,1
 GEO,GEO,,vpic,,no model named,16,9
 GEO/PRIZM,GEO,Prizm,vpic,exact,,2,0
 GEO/TRACKER,GEO,Tracker,vpic,exact,,1,2
@@ -3990,8 +3976,8 @@ HARLEY DAVIDSN/SPORTSTR,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,
 HARLEY DAVIDSON,HARLEY-DAVIDSON,,alias,,no model named,73,64
 HARLEY DAVIDSON 1200,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,1,1
 HARLEY DAVIDSON CRUISER,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,2,2
-HARLEY DAVIDSON DYNA,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,2,2
-HARLEY DAVIDSON DYNA FXDX,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,1,1
+HARLEY DAVIDSON DYNA,HARLEY-DAVIDSON,Dyna,alias,family,,2,2
+HARLEY DAVIDSON DYNA FXDX,HARLEY-DAVIDSON,Dyna,alias,family,,1,1
 HARLEY DAVIDSON FLH,HARLEY-DAVIDSON,FLH,alias,exact,,1,2
 HARLEY DAVIDSON MC,HARLEY-DAVIDSON,,alias,,no model named,1,1
 HARLEY DAVIDSON ROAD KING,HARLEY-DAVIDSON,Road King,alias,exact,,4,4
@@ -4002,7 +3988,7 @@ HARLEY DAVIDSON/AA3,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HARLEY DAVIDSON/BLACK-OR,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HARLEY DAVIDSON/BOBR,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HARLEY DAVIDSON/CLASSIC,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
-HARLEY DAVIDSON/DYNA,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,6,6
+HARLEY DAVIDSON/DYNA,HARLEY-DAVIDSON,Dyna,alias,family,,6,6
 HARLEY DAVIDSON/EG,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HARLEY DAVIDSON/FLHPI,HARLEY-DAVIDSON,FLHPI,alias,exact,,2,2
 HARLEY DAVIDSON/FLHT,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,1,1
@@ -4044,9 +4030,9 @@ HARLEY/883,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HARLEY/BLACKOUT,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HARLEY/CRUISER,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,0
 HARLEY/DAVIDSON,HARLEY-DAVIDSON,,alias,,no model named,1,1
-HARLEY/DYNA,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,2,2
-HARLEY/DYNA FXDX,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,1,1
-HARLEY/DYNA SUPER,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,1,1
+HARLEY/DYNA,HARLEY-DAVIDSON,Dyna,alias,family,,2,2
+HARLEY/DYNA FXDX,HARLEY-DAVIDSON,Dyna,alias,family,,1,1
+HARLEY/DYNA SUPER,HARLEY-DAVIDSON,Dyna,alias,family,,1,1
 HARLEY/FATBOY,HARLEY-DAVIDSON,Fat Boy,alias,exact,,2,1
 HARLEY/FLHR,HARLEY-DAVIDSON,FLHR,alias,exact,,1,1
 HARLEY/FLSTS,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,1,1
@@ -4076,7 +4062,7 @@ HARLEY/XL88314,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HARLEY/XL883N IRN,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HARLEY/XL88N,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HARLEYD/883,,,,,make not recognised,1,1
-HARLEYDAVIDSON SOFTAIL,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,1,1
+HARLEYDAVIDSON SOFTAIL,HARLEY-DAVIDSON,Softail,alias,family,,1,1
 HARLEYDAVIDSON/RDGLIDE,HARLEY-DAVIDSON,Road Glide,alias,fuzzy,,1,0
 HARLEYDAVIDSON/ROADKING/G,HARLEY-DAVIDSON,Road King,alias,exact,,1,1
 HARLEYDAVIDSON/ROADSTER,HARLEY-DAVIDSON,Roadster,alias,exact,,2,2
@@ -4114,7 +4100,7 @@ HD/107,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HD/1800,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,0
 HD/500,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
 HD/CYL,HARLEY-DAVIDSON,,alias,,model not in vPIC for this make,1,1
-HD/DYNA,HARLEY-DAVIDSON,,alias,,model abbreviation matches more than one vPIC model,1,1
+HD/DYNA,HARLEY-DAVIDSON,Dyna,alias,family,,1,1
 HD/ELECTRA GLIDE,HARLEY-DAVIDSON,Electra Glide,alias,exact,,1,1
 HD/FATBOY,HARLEY-DAVIDSON,Fat Boy,alias,exact,,1,1
 HD/FATBOY ST,HARLEY-DAVIDSON,Fat Boy,alias,exact,,1,1
@@ -4218,23 +4204,23 @@ HIMIWAY/EBIKE,,,,,make not recognised,1,1
 HIN/BOX TRUCK,,,,,make not recognised,1,0
 HINDA,,,,,make not recognised,1,1
 HINO,HINO,,vpic,,no model named,12,4
-HINO 268,HINO,,vpic,,model not in vPIC for this make,1,0
+HINO 268,HINO,268,vpic,exact,,1,0
 HINO MOTORS,HINO,,vpic,,no model named,1,0
 HINO MOTORS/XJC740,HINO,,vpic,,no model named,1,0
 HINO TRUCK,HINO,,vpic,,no model named,1,0
-HINO/155,HINO,,vpic,,model not in vPIC for this make,2,0
+HINO/155,HINO,155,vpic,exact,,2,0
 HINO/168,HINO,,vpic,,model not in vPIC for this make,1,0
-HINO/195,HINO,,vpic,,model not in vPIC for this make,1,0
-HINO/258,HINO,,vpic,,model not in vPIC for this make,1,0
-HINO/268,HINO,,vpic,,model not in vPIC for this make,3,1
-HINO/338,HINO,,vpic,,model not in vPIC for this make,3,0
+HINO/195,HINO,195,vpic,exact,,1,0
+HINO/258,HINO,258,vpic,exact,,1,0
+HINO/268,HINO,268,vpic,exact,,3,1
+HINO/338,HINO,338,vpic,exact,,3,0
 HINO/740,HINO,,vpic,,model not in vPIC for this make,1,0
 HINO/BOX TRUCK,HINO,,vpic,,model not in vPIC for this make,1,1
 HINO/CA295559,HINO,,vpic,,model not in vPIC for this make,1,0
 HINO/COMM,HINO,,vpic,,model not in vPIC for this make,1,0
 HINO/CONVENT/YELL,HINO,,vpic,,model abbreviation matches more than one vPIC model,1,0
 HINO/HINO,HINO,,vpic,,no model named,1,0
-HINO/HINO 338,HINO,,vpic,,model not in vPIC for this make,1,0
+HINO/HINO 338,HINO,338,vpic,exact,,1,0
 HINO/INCOMPLETE,HINO,Incomplete Vehicle,vpic,abbrev,,1,0
 HINO/PK,HINO,,vpic,,no model named,1,1
 HINO/TRUCK,HINO,,vpic,,no model named,5,1
@@ -4334,7 +4320,7 @@ HOND/ELEMENT,HONDA,Element,alias,exact,,2,0
 HOND/ELEMENTS,HONDA,Element,alias,fuzzy,,1,0
 HOND/FIT,HONDA,Fit,alias,exact,,8,4
 HOND/FIT/HB,HONDA,Fit,alias,exact,,1,0
-HOND/FORZA,HONDA,,alias,,model not in vPIC for this make,1,1
+HOND/FORZA,HONDA,NSS300 (Forza),alias,exact,,1,1
 HOND/GROM,HONDA,Grom,alias,exact,,1,1
 HOND/HR-V,HONDA,HR-V,alias,exact,,5,2
 HOND/HRV,HONDA,HR-V,alias,exact,,4,1
@@ -4342,7 +4328,7 @@ HOND/INSIGHT,HONDA,Insight,alias,exact,,1,1
 HOND/MC,HONDA,,alias,,no model named,1,1
 HOND/NAVI,HONDA,Navi,alias,exact,,1,1
 HOND/NC700,HONDA,,alias,,model abbreviation matches more than one vPIC model,1,1
-HOND/NIGHTHAWK,HONDA,,alias,,model abbreviation matches more than one vPIC model,1,1
+HOND/NIGHTHAWK,HONDA,Nighthawk,alias,family,,1,1
 HOND/ODDYSEY,HONDA,Odyssey,alias,fuzzy,,1,1
 HOND/ODESSEY,HONDA,Odyssey,alias,fuzzy,,1,1
 HOND/ODY,HONDA,Odyssey,alias,abbrev,,2,0
@@ -4413,9 +4399,9 @@ HONDA CVIC,HONDA,,vpic,,model not in vPIC for this make,1,0
 HONDA CVR,HONDA,,vpic,,model not in vPIC for this make,2,0
 HONDA CYC,HONDA,,vpic,,model not in vPIC for this make,1,1
 HONDA CYL,HONDA,,vpic,,model not in vPIC for this make,1,1
-HONDA E LITE,HONDA,,vpic,,model abbreviation matches more than one vPIC model,1,1
+HONDA E LITE,HONDA,Elite,vpic,exact,,1,1
 HONDA ELEMENT,HONDA,Element,vpic,exact,,8,1
-HONDA ELITE,HONDA,,vpic,,model abbreviation matches more than one vPIC model,1,1
+HONDA ELITE,HONDA,Elite,vpic,exact,,1,1
 HONDA FIT,HONDA,Fit,vpic,exact,,48,25
 HONDA FIT SPORT,HONDA,Fit,vpic,exact,,1,0
 HONDA FIT UNKNOWN,HONDA,Fit,vpic,exact,,1,0
@@ -4430,7 +4416,7 @@ HONDA HRV 4 DOOR,HONDA,HR-V,vpic,exact,,1,0
 HONDA HRV/4DR,HONDA,HR-V,vpic,exact,,1,0
 HONDA INSIGHT,HONDA,Insight,vpic,exact,,16,12
 HONDA MC,HONDA,,vpic,,no model named,3,3
-HONDA METRO,HONDA,Metropolitan,vpic,abbrev,,1,1
+HONDA METRO,HONDA,Metropolitan,vpic,exact,,1,1
 HONDA METROPOLITAN,HONDA,Metropolitan,vpic,exact,,2,2
 HONDA MOTORCYCLE,HONDA,,vpic,,no model named,2,2
 HONDA MTR,HONDA,,vpic,,model not in vPIC for this make,1,1
@@ -4462,7 +4448,7 @@ HONDA PIOT,HONDA,,vpic,,model not in vPIC for this make,1,0
 HONDA PRELUDE,HONDA,Prelude,vpic,exact,,1,1
 HONDA PROLOGUE,HONDA,Prologue,vpic,exact,,2,2
 HONDA PSX,HONDA,,vpic,,model not in vPIC for this make,1,0
-HONDA REBEL MOTORCYCLE,HONDA,,vpic,,model abbreviation matches more than one vPIC model,1,1
+HONDA REBEL MOTORCYCLE,HONDA,Rebel,vpic,family,,1,1
 HONDA REPSOL,HONDA,,vpic,,model not in vPIC for this make,1,1
 HONDA RIDGELINE,HONDA,Ridgeline,vpic,exact,,2,1
 HONDA RIDGELINE SILE,HONDA,Ridgeline,vpic,exact,,1,0
@@ -4662,7 +4648,7 @@ HONDA/ELANTRA,HONDA,,vpic,,model not in vPIC for this make,1,0
 HONDA/ELEMENT,HONDA,Element,vpic,exact,,25,7
 HONDA/ELEMENT/RUST,HONDA,Element,vpic,exact,,1,0
 HONDA/ELEMNET,HONDA,Element,vpic,fuzzy,,1,0
-HONDA/ELITE,HONDA,,vpic,,model abbreviation matches more than one vPIC model,6,5
+HONDA/ELITE,HONDA,Elite,vpic,exact,,6,5
 HONDA/ELITE 50,HONDA,Elite 50,vpic,exact,,1,1
 HONDA/ELITE 80,HONDA,Elite 80,vpic,exact,,1,1
 HONDA/F4I,HONDA,,vpic,,model not in vPIC for this make,1,1
@@ -4670,7 +4656,7 @@ HONDA/FIT,HONDA,Fit,vpic,exact,,231,97
 HONDA/FIT SPORT,HONDA,Fit,vpic,exact,,2,0
 HONDA/FIT/4DR,HONDA,Fit,vpic,exact,,1,1
 HONDA/FITBLACK,HONDA,,vpic,,model not in vPIC for this make,1,1
-HONDA/FORZA/SCOOTER,HONDA,,vpic,,model not in vPIC for this make,1,1
+HONDA/FORZA/SCOOTER,HONDA,NSS300 (Forza),vpic,exact,,1,1
 HONDA/FURY,HONDA,Fury,vpic,exact,,1,1
 HONDA/GL1800D,HONDA,,vpic,,model not in vPIC for this make,1,1
 HONDA/GOLDWING,HONDA,Gold Wing,vpic,exact,,2,2
@@ -4710,7 +4696,7 @@ HONDA/NC700,HONDA,,vpic,,model abbreviation matches more than one vPIC model,2,2
 HONDA/NC700X,HONDA,NC700X,vpic,exact,,1,1
 HONDA/NC750,HONDA,,vpic,,model abbreviation matches more than one vPIC model,2,2
 HONDA/NIGHT HAWK,HONDA,,vpic,,model abbreviation matches more than one vPIC model,2,2
-HONDA/NIGHTHAWK,HONDA,,vpic,,model abbreviation matches more than one vPIC model,2,2
+HONDA/NIGHTHAWK,HONDA,Nighthawk,vpic,family,,2,2
 HONDA/NT700V,HONDA,NT700V,vpic,exact,,1,1
 HONDA/ODDESSEY,HONDA,Odyssey,vpic,fuzzy,,1,1
 HONDA/ODDESY,HONDA,,vpic,,model not in vPIC for this make,1,0
@@ -4766,7 +4752,7 @@ HONDA/PXV,HONDA,,vpic,,model not in vPIC for this make,1,1
 HONDA/RALLY,HONDA,,vpic,,model not in vPIC for this make,1,1
 HONDA/RCX,HONDA,,vpic,,model not in vPIC for this make,1,1
 HONDA/RCX150,HONDA,,vpic,,model not in vPIC for this make,1,1
-HONDA/REBEL,HONDA,,vpic,,model abbreviation matches more than one vPIC model,8,8
+HONDA/REBEL,HONDA,Rebel,vpic,family,,8,8
 HONDA/REBEL 1100,HONDA,Rebel 1100,vpic,exact,,1,1
 HONDA/REBEL 300,HONDA,Rebel 300,vpic,exact,,1,1
 HONDA/REBEL 500,HONDA,Rebel 500,vpic,exact,,1,1
@@ -4908,7 +4894,7 @@ HYPER BICYCLE,,,,,make not recognised,1,1
 HYPER GOGO ELECTRIC SCOOTER,,,,,make not recognised,1,1
 HYPER RACE,,,,,make not recognised,1,1
 HYPER/HAVOC,,,,,make not recognised,2,2
-HYSTER,,,,,make not recognised,1,0
+HYSTER,HYSTER,,alias,,no model named,1,0
 HYTR,,,,,make not recognised,2,0
 HYU/ACCENT,,,,,make not recognised,1,0
 HYU/KONA,,,,,make not recognised,2,0
@@ -5315,7 +5301,7 @@ INTERNAT,,,,,make not recognised,1,0
 INTERNATIONAL,INTERNATIONAL,,vpic,,no model named,68,23
 INTERNATIONAL 4000,INTERNATIONAL,,vpic,,model not in vPIC for this make,1,1
 INTERNATIONAL 4300,INTERNATIONAL,4300,vpic,exact,,2,0
-INTERNATIONAL 4300LP 18' BV,INTERNATIONAL,,vpic,,model not in vPIC for this make,1,0
+INTERNATIONAL 4300LP 18' BV,INTERNATIONAL,4300,vpic,exact,,1,0
 INTERNATIONAL HARVESTER,INTERNATIONAL,,alias,,no model named,122,19
 INTERNATIONAL MAXXFORCE,INTERNATIONAL,,vpic,,model not in vPIC for this make,1,0
 INTERNATIONAL POSTAL,INTERNATIONAL,,vpic,,model not in vPIC for this make,1,1
@@ -5337,10 +5323,10 @@ INTL/4200,INTERNATIONAL,4200,alias,exact,,1,0
 INTL/4300,INTERNATIONAL,4300,alias,exact,,2,0
 INTL/7 TON,INTERNATIONAL,,alias,,model abbreviation matches more than one vPIC model,1,1
 INTL/CC,INTERNATIONAL,,alias,,model not in vPIC for this make,1,2
-INTL/DURASTAR,INTERNATIONAL,,alias,,model not in vPIC for this make,4,1
-INTL/DURASTAR/ORANG,INTERNATIONAL,,alias,,model not in vPIC for this make,1,0
+INTL/DURASTAR,INTERNATIONAL,Durastar,alias,exact,,4,1
+INTL/DURASTAR/ORANG,INTERNATIONAL,Durastar,alias,exact,,1,0
 INTL/MAXXFORCE,INTERNATIONAL,,alias,,model not in vPIC for this make,1,0
-INTL/MV,INTERNATIONAL,,alias,,model abbreviation matches more than one vPIC model,1,0
+INTL/MV,INTERNATIONAL,MV,alias,exact,,1,0
 INTL/MV607,INTERNATIONAL,MV607,alias,exact,,1,0
 INTL/PRO STAR,INTERNATIONAL,Prostar,alias,exact,,1,0
 INTL/SEMI TRUCK,INTERNATIONAL,,alias,,model not in vPIC for this make,1,0
@@ -5627,13 +5613,13 @@ JETTA/MICARGI,,,,,make not recognised,1,1
 JETTA/VOLKSWA,,,,,make not recognised,1,0
 JIAJU/VIPER,,,,,make not recognised,1,1
 JIANG,,,,,make not recognised,1,1
-JLG/SKYTRAK,JLG,,vpic,,model not in vPIC for this make,1,1
+JLG/SKYTRAK,JLG,,vpic,,no model named,1,1
 JLT TANK,,,,,make not recognised,1,0
 JMSTA,,,,,make not recognised,1,1
 JNANIS,,,,,make not recognised,1,1
 JOHN DEER/GATOR,,,,,make not recognised,1,1
-JOHN DEERE,,,,,make not recognised,1,0
-JOHN DEERE GATOR,,,,,make not recognised,1,1
+JOHN DEERE,JOHN DEERE,,alias,,no model named,1,0
+JOHN DEERE GATOR,JOHN DEERE,,alias,,model not in vPIC for this make,1,1
 JONWA,,,,,make not recognised,1,1
 JONWAY,JONWAY,,vpic,,no model named,1,1
 JOYCOR,,,,,make not recognised,1,1
@@ -5709,15 +5695,15 @@ KAW,KAWASAKI,,alias,,no model named,1,0
 KAW/650,KAWASAKI,,alias,,model not in vPIC for this make,1,0
 KAW/ER650,KAWASAKI,,alias,,model not in vPIC for this make,1,1
 KAW/MC,KAWASAKI,,alias,,no model named,1,1
-KAW/NINJA,KAWASAKI,,alias,,model abbreviation matches more than one vPIC model,1,1
-KAW/NINJA 350,KAWASAKI,,alias,,model abbreviation matches more than one vPIC model,1,1
-KAW/VULCAN,KAWASAKI,,alias,,model abbreviation matches more than one vPIC model,1,1
+KAW/NINJA,KAWASAKI,Ninja,alias,family,,1,1
+KAW/NINJA 350,KAWASAKI,Ninja,alias,family,,1,1
+KAW/VULCAN,KAWASAKI,Vulcan,alias,family,,1,1
 KAW/VULCAN S,KAWASAKI,Vulcan S,alias,exact,,1,1
 KAW/ZX636,KAWASAKI,,alias,,model not in vPIC for this make,1,1
 KAWA,KAWASAKI,,alias,,no model named,1,1
 KAWA/KLR,KAWASAKI,,alias,,model abbreviation matches more than one vPIC model,1,1
 KAWA/MC,KAWASAKI,,alias,,no model named,1,1
-KAWA/NINJA,KAWASAKI,,alias,,model abbreviation matches more than one vPIC model,1,1
+KAWA/NINJA,KAWASAKI,Ninja,alias,family,,1,1
 KAWA/RS,KAWASAKI,,alias,,model not in vPIC for this make,1,1
 KAWA/ZX-6R,KAWASAKI,ZX-6R,alias,exact,,1,1
 KAWAK/NINJA,,,,,make not recognised,1,1
@@ -5731,7 +5717,7 @@ KAWASAKI KLR 650,KAWASAKI,KLR650,vpic,exact,,1,1
 KAWASAKI KLR650,KAWASAKI,KLR650,vpic,exact,,2,3
 KAWASAKI MC,KAWASAKI,,vpic,,no model named,3,3
 KAWASAKI MOTOR,KAWASAKI,,vpic,,no model named,1,1
-KAWASAKI NINJA,KAWASAKI,,vpic,,model abbreviation matches more than one vPIC model,9,9
+KAWASAKI NINJA,KAWASAKI,Ninja,vpic,family,,9,9
 KAWASAKI NINJA 300,KAWASAKI,Ninja 300,vpic,exact,,1,1
 KAWASAKI NINJA 400,KAWASAKI,Ninja 400,vpic,exact,,1,1
 KAWASAKI NINJA 650,KAWASAKI,Ninja 650,vpic,exact,,1,1
@@ -5766,9 +5752,9 @@ KAWASAKI/KX100,KAWASAKI,KX100,vpic,exact,,2,2
 KAWASAKI/KX250,KAWASAKI,KX250,vpic,exact,,1,1
 KAWASAKI/MC,KAWASAKI,,vpic,,no model named,2,2
 KAWASAKI/NINJ,KAWASAKI,,vpic,,model abbreviation matches more than one vPIC model,1,1
-KAWASAKI/NINJA,KAWASAKI,,vpic,,model abbreviation matches more than one vPIC model,37,37
+KAWASAKI/NINJA,KAWASAKI,Ninja,vpic,family,,37,37
 KAWASAKI/NINJA 650,KAWASAKI,Ninja 650,vpic,exact,,4,4
-KAWASAKI/NINJA ZX,KAWASAKI,,vpic,,model abbreviation matches more than one vPIC model,1,1
+KAWASAKI/NINJA ZX,KAWASAKI,Ninja,vpic,family,,1,1
 KAWASAKI/NINJA ZX-6R,KAWASAKI,Ninja ZX-6R,vpic,exact,,1,1
 KAWASAKI/NINJA300,KAWASAKI,Ninja 300,vpic,exact,,1,1
 KAWASAKI/NINJA400,KAWASAKI,Ninja 400,vpic,exact,,1,1
@@ -5778,10 +5764,10 @@ KAWASAKI/VERSY,KAWASAKI,Versys,vpic,abbrev,,1,1
 KAWASAKI/VERSYS,KAWASAKI,Versys,vpic,exact,,2,2
 KAWASAKI/VERSYS/GREEN-BLACK,KAWASAKI,Versys,vpic,exact,,1,1
 KAWASAKI/VN900-D,KAWASAKI,,vpic,,model not in vPIC for this make,1,1
-KAWASAKI/VULCAN,KAWASAKI,,vpic,,model abbreviation matches more than one vPIC model,2,3
+KAWASAKI/VULCAN,KAWASAKI,Vulcan,vpic,family,,2,3
 KAWASAKI/VULCAN 900,KAWASAKI,Vulcan 900,vpic,exact,,1,1
 KAWASAKI/VULCAN S,KAWASAKI,Vulcan S,vpic,exact,,2,2
-KAWASAKI/VULCAN/MOTORCYCLE,KAWASAKI,,vpic,,model abbreviation matches more than one vPIC model,1,1
+KAWASAKI/VULCAN/MOTORCYCLE,KAWASAKI,Vulcan,vpic,family,,1,1
 KAWASAKI/W650,KAWASAKI,W650,vpic,exact,,1,1
 KAWASAKI/Z1000,KAWASAKI,Z1000,vpic,exact,,1,0
 KAWASAKI/Z125,KAWASAKI,,vpic,,model abbreviation matches more than one vPIC model,1,1
@@ -5794,7 +5780,7 @@ KAWASAKI/ZX14,KAWASAKI,,vpic,,model not in vPIC for this make,1,1
 KAWASAKI/ZX1400,KAWASAKI,,vpic,,model not in vPIC for this make,1,1
 KAWASAKI/ZX636,KAWASAKI,,vpic,,model not in vPIC for this make,1,1
 KAWASKI/EX250,KAWASAKI,,alias,,model not in vPIC for this make,1,1
-KAWASKI/NINJA,KAWASAKI,,alias,,model abbreviation matches more than one vPIC model,2,2
+KAWASKI/NINJA,KAWASAKI,Ninja,alias,family,,2,2
 KAWASKI/UNK,KAWASAKI,,alias,,no model named,1,1
 KAWASKI/VERSUS,KAWASAKI,Versys,alias,fuzzy,,1,1
 KAWK,KAWASAKI,,alias,,no model named,18,18
@@ -5813,8 +5799,8 @@ KAWK/KX 250,KAWASAKI,KX250,alias,exact,,1,1
 KAWK/KZ550,KAWASAKI,KZ550,alias,exact,,1,1
 KAWK/MC,KAWASAKI,,alias,,no model named,2,2
 KAWK/MOTORCYCLE,KAWASAKI,,alias,,no model named,1,1
-KAWK/NINJA,KAWASAKI,,alias,,model abbreviation matches more than one vPIC model,17,19
-KAWK/NINJA 250/RED&WHT,KAWASAKI,,alias,,model abbreviation matches more than one vPIC model,1,1
+KAWK/NINJA,KAWASAKI,Ninja,alias,family,,17,19
+KAWK/NINJA 250/RED&WHT,KAWASAKI,Ninja,alias,family,,1,1
 KAWK/NINJA 400,KAWASAKI,Ninja 400,alias,exact,,1,1
 KAWK/NINJA 650R,KAWASAKI,Ninja 650R,alias,exact,,1,1
 KAWK/NINJA400,KAWASAKI,Ninja 400,alias,exact,,1,1
@@ -5846,7 +5832,7 @@ KENWOOD,,,,,make not recognised,1,0
 KENWORTH,KENWORTH,,vpic,,no model named,39,4
 KENWORTH T3 SERIES,KENWORTH,T3 Series,vpic,exact,,1,0
 KENWORTH/T3,KENWORTH,,vpic,,model abbreviation matches more than one vPIC model,1,0
-KENWORTH/T370,KENWORTH,,vpic,,model not in vPIC for this make,1,0
+KENWORTH/T370,KENWORTH,T370,vpic,exact,,1,0
 KENWORTH/T80,KENWORTH,,vpic,,model abbreviation matches more than one vPIC model,1,0
 KENWORTH/T880,KENWORTH,T880,vpic,exact,,2,0
 KENWORTH/T880/YELLO,KENWORTH,T880,vpic,exact,,1,0
@@ -5984,7 +5970,7 @@ KOBELCO,,,,,make not recognised,1,0
 KOBELCO/SK85CS-7,,,,,make not recognised,1,0
 KODIS,,,,,make not recognised,1,1
 KOGA BICYCLE,,,,,make not recognised,1,1
-KOMATSU,,,,,make not recognised,1,0
+KOMATSU,KOMATSU,,alias,,no model named,1,0
 KONA,,,,,make not recognised,20,20
 KONA 7005/24 SPEED,,,,,make not recognised,1,1
 KONA BICYCLE,,,,,make not recognised,3,3
@@ -6044,7 +6030,7 @@ KW/RE,,,,,make not recognised,2,0
 KW/SEMI TRUCK,,,,,make not recognised,1,1
 KW/TRUCK,,,,,make not recognised,1,0
 KW/UNK,,,,,make not recognised,2,0
-KWASAKI/NINJA,KAWASAKI,,fuzzy,,model abbreviation matches more than one vPIC model,1,1
+KWASAKI/NINJA,KAWASAKI,Ninja,fuzzy,family,,1,1
 KYMC,KYMCO,,alias,,no model named,6,6
 KYMC ITALICO,KYMCO,,alias,,model not in vPIC for this make,1,1
 KYMC/300,KYMCO,,alias,,model not in vPIC for this make,1,1
@@ -6099,13 +6085,13 @@ LANC/PCH200,,,,,make not recognised,1,1
 LANC/SCOOTER,,,,,make not recognised,1,1
 LANCE,LANCE,,vpic,,no model named,12,13
 LANCE 200I,LANCE,,vpic,,model not in vPIC for this make,1,1
-LANCE CABO,LANCE,,vpic,,model not in vPIC for this make,1,1
+LANCE CABO,LANCE,Cabo,vpic,exact,,1,1
 LANCE HAVANA CLASS,LANCE,HAVANA,vpic,exact,,1,1
 LANCE PCH 125,LANCE,PCH,vpic,exact,,1,1
 LANCE/200I,LANCE,,vpic,,model not in vPIC for this make,1,1
-LANCE/CABO,LANCE,,vpic,,model not in vPIC for this make,2,2
-LANCE/CABO 125,LANCE,,vpic,,model not in vPIC for this make,2,2
-LANCE/CABO 200,LANCE,,vpic,,model not in vPIC for this make,1,1
+LANCE/CABO,LANCE,Cabo,vpic,exact,,2,2
+LANCE/CABO 125,LANCE,Cabo,vpic,exact,,2,2
+LANCE/CABO 200,LANCE,Cabo,vpic,exact,,1,1
 LANCE/CARBO,LANCE,CARBO,vpic,exact,,1,1
 LANCE/CH150,LANCE,,vpic,,model not in vPIC for this make,1,1
 LANCE/HAVANA,LANCE,HAVANA,vpic,exact,,4,4
@@ -6601,8 +6587,8 @@ LIME RENTAL SCOOTER,,,,,make not recognised,6,6
 LIME SCOOTE/LIME-4 1-G,,,,,make not recognised,1,1
 LIME SCOOTER,,,,,make not recognised,120,115
 LIME SCOOTER 4 1 GL,,,,,make not recognised,1,1
-LIME SCOOTER/4 1GL/LIME,,,,,make not recognised,1,1
 LIME SCOOTER/AND,,,,,make not recognised,2,2
+LIME SCOOTER/GL/LIME,,,,,make not recognised,1,1
 LIME SCOOTER/RENTAL,,,,,make not recognised,1,1
 LIME SCOOTER/RQ2-FE2,,,,,make not recognised,1,1
 LIME UNK,,,,,make not recognised,1,1
@@ -6610,8 +6596,7 @@ LIME V3/E-SCOOTER,,,,,make not recognised,1,1
 LIME-4 0-US SCOOTER,,,,,make not recognised,1,1
 LIME-4 1-GL,,,,,make not recognised,1,1
 LIME-4/1-GL,,,,,make not recognised,1,1
-LIME-S,,,,,make not recognised,1,1
-LIME-S 4 0,,,,,make not recognised,1,1
+LIME-S,,,,,make not recognised,2,2
 LIME-S NINEBOT ES4,,,,,make not recognised,1,1
 LIME/4 0,,,,,make not recognised,2,1
 LIME/4 0-US,,,,,make not recognised,1,1
@@ -6620,7 +6605,6 @@ LIME/4 1 GL,,,,,make not recognised,3,3
 LIME/4 1 GL/SCOOTER,,,,,make not recognised,1,1
 LIME/4 1-GL,,,,,make not recognised,3,2
 LIME/4 1-LG,,,,,make not recognised,1,1
-LIME/4 1GL,,,,,make not recognised,1,2
 LIME/43/US,,,,,make not recognised,1,1
 LIME/AND,,,,,make not recognised,2,2
 LIME/BICYCLE,,,,,make not recognised,3,3
@@ -6637,9 +6621,10 @@ LIME/ELECTRIC SCOOTER/GRNWHT,,,,,make not recognised,1,1
 LIME/ELECTRIC SCT,,,,,make not recognised,1,1
 LIME/ESCOOTER,,,,,make not recognised,1,1
 LIME/GEN4,,,,,make not recognised,1,1
+LIME/GL,,,,,make not recognised,1,2
 LIME/GLIDER,,,,,make not recognised,1,1
 LIME/LIME 4 1 GL,,,,,make not recognised,1,1
-LIME/LIME 4 1GL,,,,,make not recognised,1,1
+LIME/LIME GL,,,,,make not recognised,1,1
 LIME/LIME-4 1-GL,,,,,make not recognised,1,1
 LIME/LIME-4/0-US,,,,,make not recognised,1,1
 LIME/LIME4 1-GL,,,,,make not recognised,1,1
@@ -6897,7 +6882,7 @@ MALAGUTI,,,,,make not recognised,1,1
 MALIBU,,,,,make not recognised,1,1
 MANAC INC,,,,,make not recognised,1,0
 MANGO STEEN,,,,,make not recognised,1,0
-MANITOU 100 MOUNTAIN BIKE,,,,,make not recognised,1,1
+MANITOU 100 MOUNTAIN BIKE,MANITOU,,alias,,model not in vPIC for this make,1,1
 MANKEEL,,,,,make not recognised,1,1
 MANKEEL/MK089,,,,,make not recognised,1,1
 MANTIS,,,,,make not recognised,1,1
@@ -7251,7 +7236,7 @@ MERCEDES GLE53,MERCEDES-BENZ,GLE-Class,alias,series,,1,0
 MERCEDES GLK 350,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,2,0
 MERCEDES GLK350,MERCEDES-BENZ,GLK-Class,alias,series,,1,0
 MERCEDES LEADER,MERCEDES-BENZ,,alias,,model not in vPIC for this make,1,0
-MERCEDES ML 350,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,1,1
+MERCEDES ML 350,MERCEDES-BENZ,M-Class,alias,exact,,1,1
 MERCEDES ML350,MERCEDES-BENZ,M-Class,alias,series,,1,0
 MERCEDES R350,MERCEDES-BENZ,R-Class,alias,series,,1,2
 MERCEDES S430,MERCEDES-BENZ,S-Class,alias,series,,1,0
@@ -7392,8 +7377,8 @@ MERCEDES/GSC300,MERCEDES-BENZ,,alias,,model not in vPIC for this make,1,1
 MERCEDES/M 320,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,1,0
 MERCEDES/M CLASS,MERCEDES-BENZ,M-Class,alias,exact,,1,0
 MERCEDES/METRIS,MERCEDES-BENZ,Metris,alias,exact,,5,2
-MERCEDES/ML 320,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,1,0
-MERCEDES/ML 350,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,4,3
+MERCEDES/ML 320,MERCEDES-BENZ,M-Class,alias,exact,,1,0
+MERCEDES/ML 350,MERCEDES-BENZ,M-Class,alias,exact,,4,3
 MERCEDES/ML320,MERCEDES-BENZ,M-Class,alias,series,,3,3
 MERCEDES/ML350,MERCEDES-BENZ,M-Class,alias,series,,4,3
 MERCEDES/ML500,MERCEDES-BENZ,M-Class,alias,series,,2,0
@@ -7535,7 +7520,7 @@ MERZ GLC300,MERCEDES-BENZ,GLC-Class,alias,series,,2,1
 MERZ GLE 350,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,1,0
 MERZ GLK,MERCEDES-BENZ,GLK-Class,alias,abbrev,,1,1
 MERZ GLS 450,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,2,1
-MERZ ML,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,1,0
+MERZ ML,MERCEDES-BENZ,M-Class,alias,exact,,1,0
 MERZ ML350,MERCEDES-BENZ,M-Class,alias,series,,3,1
 MERZ R350,MERCEDES-BENZ,R-Class,alias,series,,1,0
 MERZ SEDAN,MERCEDES-BENZ,,alias,,no model named,1,0
@@ -7661,12 +7646,12 @@ MERZ/M,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model
 MERZ/M300,MERCEDES-BENZ,M-Class,alias,series,,1,1
 MERZ/MATRIX,MERCEDES-BENZ,,alias,,model not in vPIC for this make,1,0
 MERZ/METRIS,MERCEDES-BENZ,Metris,alias,exact,,4,6
-MERZ/ML,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,1,0
-MERZ/ML 320,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,1,0
-MERZ/ML 350,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,3,1
-MERZ/ML 3500,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,1,0
+MERZ/ML,MERCEDES-BENZ,M-Class,alias,exact,,1,0
+MERZ/ML 320,MERCEDES-BENZ,M-Class,alias,exact,,1,0
+MERZ/ML 350,MERCEDES-BENZ,M-Class,alias,exact,,3,1
+MERZ/ML 3500,MERCEDES-BENZ,M-Class,alias,exact,,1,0
 MERZ/ML-350,MERCEDES-BENZ,M-Class,alias,series,,1,0
-MERZ/ML/CLRD,MERCEDES-BENZ,,alias,,model abbreviation matches more than one vPIC model,1,0
+MERZ/ML/CLRD,MERCEDES-BENZ,M-Class,alias,exact,,1,0
 MERZ/ML320,MERCEDES-BENZ,M-Class,alias,series,,5,1
 MERZ/ML350,MERCEDES-BENZ,M-Class,alias,series,,9,2
 MERZ/ML400,MERCEDES-BENZ,M-Class,alias,series,,1,0
@@ -7895,7 +7880,7 @@ MOTO BECANE/CF,,,,,make not recognised,1,1
 MOTO GUZ,,,,,make not recognised,2,2
 MOTO GUZZI,MOTO GUZZI,,vpic,,no model named,21,18
 MOTO GUZZI CAFE V7,MOTO GUZZI,,vpic,,model not in vPIC for this make,1,1
-MOTO GUZZI/GRISO,MOTO GUZZI,,vpic,,model abbreviation matches more than one vPIC model,1,1
+MOTO GUZZI/GRISO,MOTO GUZZI,Griso,vpic,family,,1,1
 MOTO GUZZI/NORGE,MOTO GUZZI,Norge,vpic,exact,,1,1
 MOTO GUZZI/V7,MOTO GUZZI,V7,vpic,exact,,1,1
 MOTO GUZZI/V73,MOTO GUZZI,,vpic,,model not in vPIC for this make,1,2
@@ -7985,7 +7970,7 @@ MYATA,,,,,make not recognised,1,1
 MZB,,,,,make not recognised,1,0
 MZB/GLK350,,,,,make not recognised,1,0
 N/A,,,,,no make named,16,16
-N/A/V8/INMOTION,,,,,make not recognised,1,1
+N/A/INMOTION,,,,,make not recognised,1,1
 NA,,,,,no make named,1,0
 NA/NA,,,,,no make named,2,1
 NABI,NABI,,vpic,,no model named,2,2
@@ -8225,8 +8210,7 @@ NINEBOT/MAX G2,,,,,make not recognised,1,1
 NINEBOT/S-MAX,,,,,make not recognised,1,1
 NINEBOT/SCOOTER,,,,,make not recognised,9,10
 NINEBOT/SEGWAY,,,,,make not recognised,4,3
-NINEBOT/SNSC,,,,,make not recognised,1,1
-NINEBOT/SNSC 2 3,,,,,make not recognised,1,1
+NINEBOT/SNSC,,,,,make not recognised,2,2
 NINEBOT/SNSC2 0,,,,,make not recognised,1,1
 NINEBOT/SNSC2 3,,,,,make not recognised,1,1
 NINEBOT/UNK,,,,,make not recognised,3,2
@@ -8437,7 +8421,7 @@ NISSAN/ROGUE/SUV,NISSAN,Rogue,vpic,exact,,1,0
 NISSAN/ROGUEBLK,NISSAN,,vpic,,model not in vPIC for this make,1,0
 NISSAN/ROUGE,NISSAN,Rogue,vpic,fuzzy,,25,18
 NISSAN/RV200,NISSAN,,vpic,,model not in vPIC for this make,1,0
-NISSAN/SE-V6,NISSAN,,vpic,,model not in vPIC for this make,1,1
+NISSAN/SE-,NISSAN,,vpic,,model abbreviation matches more than one vPIC model,1,1
 NISSAN/SEDAN,NISSAN,,vpic,,no model named,1,0
 NISSAN/SENATA,NISSAN,,vpic,,model not in vPIC for this make,1,1
 NISSAN/SENTRA,NISSAN,Sentra,vpic,exact,,225,117
@@ -8743,7 +8727,7 @@ PIAGGIO/MP3,PIAGGIO,MP3,vpic,exact,,2,2
 PIAGGIO/MP3500,PIAGGIO,,vpic,,model not in vPIC for this make,2,2
 PIAGGIO/MP3BLACK,PIAGGIO,,vpic,,model not in vPIC for this make,1,2
 PIAGGIO/S,PIAGGIO,,vpic,,model not in vPIC for this make,1,1
-PIAGGIO/TYPHOON,PIAGGIO,,vpic,,model abbreviation matches more than one vPIC model,1,1
+PIAGGIO/TYPHOON,PIAGGIO,Typhoon,vpic,family,,1,1
 PIAGGIO/VESPA,PIAGGIO,,vpic,,no model named,1,1
 PIAGGIO/X9,PIAGGIO,X-9,vpic,exact,,1,1
 PIAGGO,PIAGGIO,,fuzzy,,no model named,2,2
@@ -8817,7 +8801,7 @@ PONT/GRANPRIX,PONTIAC,Grand Prix,alias,fuzzy,,1,1
 PONT/GRNDPRIX,PONTIAC,Grand Prix,alias,fuzzy,,1,0
 PONT/TORRENT,PONTIAC,Torrent,alias,exact,,1,1
 PONT/VIBE,PONTIAC,Vibe,alias,exact,,2,0
-PONTIAC,PONTIAC,,vpic,,no model named,449,280
+PONTIAC,PONTIAC,,vpic,,no model named,450,282
 PONTIAC G5,PONTIAC,G5,vpic,exact,,2,1
 PONTIAC G6,PONTIAC,G6,vpic,exact,,2,1
 PONTIAC GRAND AM,PONTIAC,Grand AM,vpic,exact,,2,1
@@ -8836,7 +8820,6 @@ PONTIAC/GTO,PONTIAC,GTO,vpic,exact,,2,1
 PONTIAC/SOLSTICE,PONTIAC,Solstice,vpic,exact,,2,1
 PONTIAC/SUNFIRE,PONTIAC,Sunfire,vpic,exact,,1,1
 PONTIAC/TORRENT,PONTIAC,Torrent,vpic,exact,,2,1
-PONTIAC/V6,PONTIAC,,vpic,,model not in vPIC for this make,1,2
 PONTIAC/VIBE,PONTIAC,Vibe,vpic,exact,,11,4
 POR,,,,,make not recognised,2,5
 POR/911,,,,,make not recognised,1,0
@@ -9064,13 +9047,13 @@ RALEIGH/ALYSA,,,,,make not recognised,1,1
 RALEIGH/C40,,,,,make not recognised,1,1
 RALEIGH/C500,,,,,make not recognised,1,1
 RALEIGH/C700,,,,,make not recognised,1,1
-RALEIGH/CAPRIS 3 0,,,,,make not recognised,1,1
+RALEIGH/CAPRIS,,,,,make not recognised,1,1
 RALEIGH/COMMUTER,,,,,make not recognised,1,1
 RALEIGH/DETOUR,,,,,make not recognised,2,2
 RALEIGH/GRANDSP,,,,,make not recognised,1,1
 RALEIGH/M400,,,,,make not recognised,1,1
 RALEIGH/M600,,,,,make not recognised,1,1
-RALEIGH/MISCEO 3 0,,,,,make not recognised,1,1
+RALEIGH/MISCEO,,,,,make not recognised,1,1
 RALEIGH/MOUNTAIN BIKE,,,,,make not recognised,2,2
 RALEIGH/OUTBACK,,,,,make not recognised,1,1
 RALEIGH/R R A MODERNE,,,,,make not recognised,1,1
@@ -9163,7 +9146,7 @@ REDDYDY/SCOOTER,,,,,make not recognised,1,1
 REDLINE,,,,,make not recognised,2,2
 REFER TO NARRATIVE,,,,,make not recognised,1,0
 REI,,,,,make not recognised,1,1
-REI COOP/ADV 1 1,,,,,make not recognised,1,1
+REI COOP/ADV,,,,,make not recognised,1,1
 REI/12 SPEED,,,,,make not recognised,1,1
 REI/CTY E2 2,,,,,make not recognised,1,1
 REISE MULLER/LOAD 75,,,,,make not recognised,1,1
@@ -9267,7 +9250,7 @@ ROCKHOPP,,,,,make not recognised,2,2
 ROCKHOPPER,,,,,make not recognised,1,1
 ROCKRIDER/ST100,,,,,make not recognised,1,1
 ROCKRIDGE MOTIV,,,,,make not recognised,1,1
-ROCKSHARK/OSTRICH 2 0,,,,,make not recognised,1,1
+ROCKSHARK/OSTRICH,,,,,make not recognised,1,1
 ROCKSHOX TRUV,,,,,make not recognised,1,1
 ROCKY MOUNTAIN,,,,,make not recognised,1,1
 ROCKYMOUNTAIN,,,,,make not recognised,1,1
@@ -9688,8 +9671,8 @@ SKL/BICYCLE,,,,,make not recognised,1,1
 SKU/FLIPINO,,,,,make not recognised,1,1
 SKYCORE/RS3 PRO,,,,,make not recognised,1,1
 SKYKOMIS,,,,,make not recognised,1,1
-SKYTRAK,,,,,make not recognised,1,0
-SKYTRAK/10054/ORJ,,,,,make not recognised,1,0
+SKYTRAK,SKYTRAK,,alias,,no model named,1,0
+SKYTRAK/10054/ORJ,SKYTRAK,,alias,,model not in vPIC for this make,1,0
 SLR02,,,,,make not recognised,1,1
 SMALL 4DR SEDAN,,,,,make not recognised,1,0
 SMALL SUV,,,,,make not recognised,1,0
@@ -9894,7 +9877,7 @@ SPIN RENTAL SCOOTER,,,,,make not recognised,1,1
 SPIN S-100-T,,,,,make not recognised,1,1
 SPIN SCOOTER,,,,,make not recognised,21,22
 SPIN SCOOTER/BLK-ORN,,,,,make not recognised,1,1
-SPIN SCOOTER/SNSC 2 3,,,,,make not recognised,1,1
+SPIN SCOOTER/SNSC,,,,,make not recognised,1,1
 SPIN SEGWAY SNSC2 3,,,,,make not recognised,1,1
 SPIN/AND,,,,,make not recognised,1,1
 SPIN/C1,,,,,make not recognised,1,1
@@ -9910,8 +9893,8 @@ SPIN/S100/AND,,,,,make not recognised,1,1
 SPIN/SCOOTER,,,,,make not recognised,7,7
 SPIN/SCOOTER/BLK-RED,,,,,make not recognised,1,1
 SPIN/SEGWAY C1,,,,,make not recognised,1,1
+SPIN/SNSC,,,,,make not recognised,2,2
 SPIN/SNSC 2 0 350 WATTS,,,,,make not recognised,1,1
-SPIN/SNSC 2 3,,,,,make not recognised,2,2
 SPIN/UNK,,,,,make not recognised,1,0
 SPIN/UNKNOWN/COLORED,,,,,make not recognised,1,1
 SPLACH,,,,,make not recognised,1,1
@@ -9997,7 +9980,7 @@ SUB/LEGACY,SUBARU,Legacy,alias,exact,,1,1
 SUB/OUT,SUBARU,Outback,alias,abbrev,,1,0
 SUB/OUTBACK,SUBARU,Outback,alias,exact,,3,2
 SUB/UNK,SUBARU,,alias,,no model named,1,0
-SUBA,SUBARU,,alias,,no model named,27,9
+SUBA,SUBARU,,alias,,no model named,28,10
 SUBA CROSSFIRE,SUBARU,,alias,,model not in vPIC for this make,1,0
 SUBA CROSSTREK,SUBARU,Crosstrek,alias,exact,,2,0
 SUBA FORESTER,SUBARU,Forester,alias,exact,,1,0
@@ -10005,7 +9988,6 @@ SUBA IMPREZA,SUBARU,Impreza,alias,exact,,1,1
 SUBA IMPREZZA,SUBARU,Impreza,alias,fuzzy,,1,0
 SUBA OUTBACK,SUBARU,Outback,alias,exact,,5,2
 SUBA WRX,SUBARU,WRX,alias,exact,,1,0
-SUBA/2 0,SUBARU,,alias,,model not in vPIC for this make,1,1
 SUBA/CROSSTEK,SUBARU,Crosstrek,alias,fuzzy,,1,0
 SUBA/CROSSTREK,SUBARU,Crosstrek,alias,exact,,15,4
 SUBA/FORESTER,SUBARU,Forester,alias,exact,,19,8
@@ -10180,7 +10162,7 @@ SUZI/650,SUZUKI,,alias,,model not in vPIC for this make,1,2
 SUZI/BANDIT1250,SUZUKI,,alias,,model abbreviation matches more than one vPIC model,1,1
 SUZI/BOULEVARD,SUZUKI,Boulevard,alias,exact,,1,1
 SUZI/BRGMN 400,SUZUKI,,alias,,model not in vPIC for this make,1,1
-SUZI/BURGMAN,SUZUKI,,alias,,model abbreviation matches more than one vPIC model,2,2
+SUZI/BURGMAN,SUZUKI,Burgman,alias,exact,,2,2
 SUZI/BURGMAN400,SUZUKI,Burgman 400,alias,exact,,1,1
 SUZI/DL650,SUZUKI,,alias,,model not in vPIC for this make,1,1
 SUZI/DR,SUZUKI,,alias,,model abbreviation matches more than one vPIC model,1,1
@@ -10189,7 +10171,7 @@ SUZI/GSR,SUZUKI,,alias,,model not in vPIC for this make,1,1
 SUZI/GSX,SUZUKI,,alias,,model abbreviation matches more than one vPIC model,1,1
 SUZI/GSX-R600,SUZUKI,GSX-R600,alias,exact,,1,1
 SUZI/GSXR,SUZUKI,,alias,,model abbreviation matches more than one vPIC model,1,1
-SUZI/KATANA,SUZUKI,,alias,,model abbreviation matches more than one vPIC model,1,1
+SUZI/KATANA,SUZUKI,Katana,alias,family,,1,1
 SUZI/MC,SUZUKI,,alias,,no model named,1,1
 SUZI/MOTORCYCLE/W,SUZUKI,,alias,,no model named,1,1
 SUZI/RENO,SUZUKI,Reno,alias,exact,,1,1
@@ -10207,7 +10189,7 @@ SUZU GSXR,,,,,make not recognised,1,1
 SUZU/400 ERIES,,,,,make not recognised,1,1
 SUZUKI,SUZUKI,,vpic,,no model named,592,559
 SUZUKI 400 SM,SUZUKI,,vpic,,model not in vPIC for this make,1,1
-SUZUKI BANDIT,SUZUKI,,vpic,,model abbreviation matches more than one vPIC model,1,1
+SUZUKI BANDIT,SUZUKI,Bandit,vpic,family,,1,1
 SUZUKI BOULEVARD C-50-T,SUZUKI,Boulevard C50T,vpic,exact,,1,1
 SUZUKI DR2400SM,SUZUKI,,vpic,,model not in vPIC for this make,1,1
 SUZUKI DRZ,SUZUKI,,vpic,,model abbreviation matches more than one vPIC model,1,1
@@ -10227,8 +10209,8 @@ SUZUKI/650,SUZUKI,,vpic,,model not in vPIC for this make,1,1
 SUZUKI/750,SUZUKI,,vpic,,model not in vPIC for this make,1,1
 SUZUKI/AN 400,SUZUKI,,vpic,,model not in vPIC for this make,1,1
 SUZUKI/BANDITS 1250,SUZUKI,,vpic,,model not in vPIC for this make,1,1
-SUZUKI/BERGMAN 400,SUZUKI,,vpic,,model not in vPIC for this make,1,1
-SUZUKI/BURGMAN,SUZUKI,,vpic,,model abbreviation matches more than one vPIC model,5,4
+SUZUKI/BERGMAN 400,SUZUKI,Burgman,vpic,fuzzy,,1,1
+SUZUKI/BURGMAN,SUZUKI,Burgman,vpic,exact,,5,4
 SUZUKI/BURGMAN 650,SUZUKI,Burgman 650,vpic,exact,,1,1
 SUZUKI/BURGMAN400,SUZUKI,Burgman 400,vpic,exact,,1,1
 SUZUKI/COUPE,SUZUKI,,vpic,,no model named,1,1
@@ -10279,7 +10261,7 @@ SUZUKI/UNK,SUZUKI,,vpic,,no model named,2,2
 SUZUKI/V-STORM,SUZUKI,,vpic,,model not in vPIC for this make,1,1
 SUZUKI/VITARA,SUZUKI,Vitara,vpic,exact,,1,0
 SUZUKI/VS700,SUZUKI,VS700,vpic,exact,,1,1
-SUZUKI/VSTROM,SUZUKI,,vpic,,model abbreviation matches more than one vPIC model,2,2
+SUZUKI/VSTROM,SUZUKI,V-Strom,vpic,family,,2,2
 SUZUKI/VZ800 MARA,SUZUKI,,vpic,,model not in vPIC for this make,1,1
 SUZUKI/X90,SUZUKI,X-90,vpic,exact,,1,1
 SUZUKI/XL7,SUZUKI,XL7,vpic,exact,,4,2
@@ -10357,14 +10339,14 @@ TAMO BYKE,,,,,make not recognised,1,1
 TAO/PILOT 150,,,,,make not recognised,1,1
 TAO/PONY,,,,,make not recognised,1,1
 TAOI CYL MC,,,,,make not recognised,1,0
-TAOTA,,,,,make not recognised,1,1
-TAOTA 50,,,,,make not recognised,1,1
-TAOTA/DB27,,,,,make not recognised,1,1
-TAOTA/MOTORCYCLE,,,,,make not recognised,1,0
-TAOTAO,TAOTAO,,vpic,,no model named,2,2
-TAOTAO PILOT,TAOTAO,Pilot,vpic,exact,,1,1
-TAOTAO/50CC,TAOTAO,,vpic,,model not in vPIC for this make,1,1
-TAOTAO/QUANTAM TOUR,TAOTAO,QUANTUM,vpic,fuzzy,,1,1
+TAOTA,TAOTAO,,alias,,no model named,1,1
+TAOTA 50,TAOTAO,,alias,,model not in vPIC for this make,1,1
+TAOTA/DB27,TAOTAO,DB27,alias,exact,,1,1
+TAOTA/MOTORCYCLE,TAOTAO,,alias,,no model named,1,0
+TAOTAO,TAOTAO,,alias,,no model named,2,2
+TAOTAO PILOT,TAOTAO,Pilot,alias,exact,,1,1
+TAOTAO/50CC,TAOTAO,,alias,,model not in vPIC for this make,1,1
+TAOTAO/QUANTAM TOUR,TAOTAO,QUANTUM,alias,fuzzy,,1,1
 TARMAC,,,,,make not recognised,1,1
 TARMAL,,,,,make not recognised,1,1
 TAXI,,,,,no make named,4,0
@@ -10399,7 +10381,7 @@ TEMSA/TS35,TEMSA,TS35,vpic,exact,,2,0
 TEN SPEED,,,,,make not recognised,1,1
 TENWAYS EBIKE,,,,,make not recognised,1,0
 TERBERG,,,,,make not recognised,1,0
-TEREX FORKLIFT,,,,,make not recognised,1,0
+TEREX FORKLIFT,TEREX,,alias,,model not in vPIC for this make,1,0
 TERG/GSD,,,,,make not recognised,1,1
 TERN,TERN,,vpic,,no model named,3,3
 TERN GSD,TERN,,vpic,,model not in vPIC for this make,1,1
@@ -10514,7 +10496,7 @@ TIME,,,,,make not recognised,1,1
 TIOGA,,,,,make not recognised,1,1
 TIOYT,,,,,make not recognised,1,1
 TIRRENO,,,,,make not recognised,1,1
-TIRRENO/RAZZA 3 0,,,,,make not recognised,1,2
+TIRRENO/RAZZA,,,,,make not recognised,1,2
 TIRUMPH,TRIUMPH,,fuzzy,,no model named,1,1
 TITAN BIKE/10-SPEED,,,,,make not recognised,1,1
 TITAN/HIBOY,,,,,make not recognised,1,1
@@ -10998,7 +10980,7 @@ TOYOTA/UNKNOWN/UNKNOWN,TOYOTA,,vpic,,no model named,1,0
 TOYOTA/UT,TOYOTA,,vpic,,model not in vPIC for this make,2,1
 TOYOTA/VAN,TOYOTA,,vpic,,no model named,7,1
 TOYOTA/VENZA,TOYOTA,Venza,vpic,exact,,41,21
-TOYOTA/VENZA FWD V6,TOYOTA,Venza,vpic,exact,,1,1
+TOYOTA/VENZA FWD,TOYOTA,Venza,vpic,exact,,1,1
 TOYOTA/VS,TOYOTA,,vpic,,model not in vPIC for this make,1,0
 TOYOTA/XA,TOYOTA,Scion xA,vpic,exact,,1,0
 TOYOTA/XB,TOYOTA,Scion xB,vpic,exact,,8,3
@@ -11211,7 +11193,6 @@ TREK 1200,,,,,make not recognised,1,1
 TREK 24,,,,,make not recognised,1,1
 TREK 3700,,,,,make not recognised,1,1
 TREK 5200,,,,,make not recognised,1,0
-TREK 7 3FX,,,,,make not recognised,1,1
 TREK 7500FX,,,,,make not recognised,1,0
 TREK 990,,,,,make not recognised,1,1
 TREK ALPHA,,,,,make not recognised,1,1
@@ -11224,6 +11205,7 @@ TREK DOMANE,,,,,make not recognised,2,2
 TREK DOMANE AL,,,,,make not recognised,1,1
 TREK E-BIKE/AND,,,,,make not recognised,1,1
 TREK EMONDA SL7,,,,,make not recognised,1,1
+TREK FX,,,,,make not recognised,1,1
 TREK FX 2,,,,,make not recognised,1,1
 TREK HYBRID,,,,,make not recognised,1,1
 TREK LEXA,,,,,make not recognised,1,1
@@ -11252,13 +11234,10 @@ TREK/4500 ALPHA,,,,,make not recognised,1,1
 TREK/460,,,,,make not recognised,1,1
 TREK/520,,,,,make not recognised,2,2
 TREK/5200,,,,,make not recognised,1,1
-TREK/7 2FX,,,,,make not recognised,2,2
-TREK/7 3FX,,,,,make not recognised,1,1
 TREK/800,,,,,make not recognised,2,2
 TREK/820,,,,,make not recognised,1,1
 TREK/970,,,,,make not recognised,1,1
-TREK/ALPHA,,,,,make not recognised,3,3
-TREK/ALPHA 1 5,,,,,make not recognised,1,1
+TREK/ALPHA,,,,,make not recognised,4,4
 TREK/ALPHA1,,,,,make not recognised,1,1
 TREK/AND,,,,,make not recognised,1,1
 TREK/BICYCLE,,,,,make not recognised,8,8
@@ -11274,14 +11253,14 @@ TREK/DOMANE AL 2,,,,,make not recognised,1,1
 TREK/DOMANE SL5,,,,,make not recognised,1,1
 TREK/DUAL SPORT,,,,,make not recognised,1,1
 TREK/EMONDA SL,,,,,make not recognised,2,2
+TREK/FX,,,,,make not recognised,4,4
 TREK/FX 3,,,,,make not recognised,1,0
-TREK/FX 7 2,,,,,make not recognised,1,1
 TREK/FX2,,,,,make not recognised,3,3
 TREK/FX3,,,,,make not recognised,2,2
 TREK/HYBRID,,,,,make not recognised,2,2
 TREK/LEXA,,,,,make not recognised,1,1
 TREK/MADONE,,,,,make not recognised,3,3
-TREK/MADRONE 5 2,,,,,make not recognised,1,1
+TREK/MADRONE,,,,,make not recognised,1,1
 TREK/MADRONE7,,,,,make not recognised,1,1
 TREK/MARLIN,,,,,make not recognised,1,1
 TREK/MONDONE,,,,,make not recognised,1,1
@@ -11671,9 +11650,8 @@ UTILI/TRAILER,,,,,make not recognised,1,0
 UTILITY FREIGHTLINER,,,,,make not recognised,1,0
 UTILITY TRAILER,,,,,make not recognised,1,0
 UTILITY TRAILER MFG,,,,,make not recognised,1,0
-V10 E SCOOTER,,,,,make not recognised,1,1
 VA,,,,,make not recognised,1,1
-VADO SL 5 0,,,,,make not recognised,1,1
+VADO SL,,,,,make not recognised,1,1
 VALENCIA,,,,,make not recognised,1,1
 VAMOOSE,,,,,make not recognised,1,1
 VAN,,,,,no make named,16,1
@@ -11866,8 +11844,7 @@ VOLK/BUG,VOLKSWAGEN,,alias,,model not in vPIC for this make,3,1
 VOLK/CABRILLO,VOLKSWAGEN,Cabrio,alias,fuzzy,,1,1
 VOLK/CABRIO,VOLKSWAGEN,Cabrio,alias,exact,,1,0
 VOLK/CAMBRIO,VOLKSWAGEN,Cabrio,alias,fuzzy,,1,0
-VOLK/CC,VOLKSWAGEN,CC,alias,exact,,2,1
-VOLK/CC 2 0T,VOLKSWAGEN,CC,alias,exact,,1,0
+VOLK/CC,VOLKSWAGEN,CC,alias,exact,,3,1
 VOLK/COMPASS,VOLKSWAGEN,,alias,,model not in vPIC for this make,1,1
 VOLK/EGOLF,VOLKSWAGEN,e-Golf,alias,exact,,1,1
 VOLK/GLI,VOLKSWAGEN,GLI,alias,exact,,1,1
@@ -12147,7 +12124,7 @@ VSETT10+/ALIEN RIDES,,,,,make not recognised,1,1
 VSETT8,,,,,make not recognised,1,0
 VSETT9,,,,,make not recognised,1,1
 VSETT9 SCOOTER,,,,,make not recognised,1,1
-VW,VOLKSWAGEN,,alias,,no model named,13,2
+VW,VOLKSWAGEN,,alias,,no model named,14,2
 VW EUROVAN,VOLKSWAGEN,EuroVan,alias,exact,,1,0
 VW GOLF,VOLKSWAGEN,Golf,alias,exact,,4,2
 VW JETTA,VOLKSWAGEN,Jetta,alias,exact,,3,4
@@ -12156,7 +12133,6 @@ VW SEDAN,VOLKSWAGEN,,alias,,no model named,1,0
 VW TIGUAN,VOLKSWAGEN,Tiguan,alias,exact,,8,3
 VW TOUAREG,VOLKSWAGEN,Touareg,alias,exact,,1,0
 VW TOUREG,VOLKSWAGEN,Touareg,alias,fuzzy,,1,0
-VW/2 0T,VOLKSWAGEN,,alias,,model not in vPIC for this make,1,0
 VW/ATLAS,VOLKSWAGEN,Atlas,alias,exact,,3,1
 VW/BEETLE,VOLKSWAGEN,Beetle,alias,exact,,7,1
 VW/BUG,VOLKSWAGEN,,alias,,model not in vPIC for this make,2,2
@@ -12244,7 +12220,7 @@ WILIER,,,,,make not recognised,1,1
 WILLIER/TRIESTINA,,,,,make not recognised,1,1
 WINDSEEKER SKATEBOA,,,,,make not recognised,1,1
 WINDSOR,,,,,make not recognised,10,10
-WINDSOR/WELLINGTON 3 0,,,,,make not recognised,1,0
+WINDSOR/WELLINGTON,,,,,make not recognised,1,0
 WING BIKE/ELECTRIC,,,,,make not recognised,1,1
 WING ELECTRIC BICYCLE,,,,,make not recognised,1,1
 WING ELECTRIC BIKE,,,,,make not recognised,1,1
@@ -12361,15 +12337,15 @@ YAMA/R3,YAMAHA,,alias,,model not in vPIC for this make,1,1
 YAMA/R3320/BLK&RED,YAMAHA,,alias,,model not in vPIC for this make,1,1
 YAMA/R6,YAMAHA,,alias,,model not in vPIC for this make,1,1
 YAMA/RE,YAMAHA,,alias,,model not in vPIC for this make,1,1
-YAMA/RIVA,YAMAHA,,alias,,model abbreviation matches more than one vPIC model,1,1
+YAMA/RIVA,YAMAHA,Riva,alias,family,,1,1
 YAMA/ROYALSTAR,YAMAHA,Royal Star,alias,exact,,1,1
 YAMA/SCOOTER,YAMAHA,,alias,,no model named,3,3
-YAMA/TMAX,YAMAHA,,alias,,model abbreviation matches more than one vPIC model,1,0
+YAMA/TMAX,YAMAHA,TMAX,alias,family,,1,0
 YAMA/TRACKER900,YAMAHA,,alias,,model not in vPIC for this make,1,1
 YAMA/TT-R125,YAMAHA,TT-R125,alias,exact,,1,1
 YAMA/UNK,YAMAHA,,alias,,no model named,1,1
 YAMA/UNK/PURP,YAMAHA,,alias,,no model named,1,1
-YAMA/VINO,YAMAHA,,alias,,model abbreviation matches more than one vPIC model,2,3
+YAMA/VINO,YAMAHA,Vino,alias,exact,,2,3
 YAMA/VSTAR,YAMAHA,,alias,,model abbreviation matches more than one vPIC model,1,1
 YAMA/XMAX,YAMAHA,XMAX,alias,exact,,7,7
 YAMA/XMAX 300A,YAMAHA,XMAX,alias,exact,,1,1
@@ -12380,7 +12356,7 @@ YAMA/YZF-R3,YAMAHA,YZF-R3,alias,exact,,1,1
 YAMA/YZF-R6,YAMAHA,YZF-R6,alias,exact,,1,1
 YAMA/YZF-R7,YAMAHA,YZF-R7,alias,exact,,1,1
 YAMA/ZOMA,YAMAHA,,alias,,model not in vPIC for this make,1,1
-YAMA/ZUMA,YAMAHA,,alias,,model abbreviation matches more than one vPIC model,7,6
+YAMA/ZUMA,YAMAHA,Zuma,alias,exact,,7,6
 YAMA/ZUMA125,YAMAHA,Zuma 125,alias,exact,,1,1
 YAMAHA,YAMAHA,,vpic,,no model named,656,648
 YAMAHA 200,YAMAHA,,vpic,,model not in vPIC for this make,1,1
@@ -12403,8 +12379,8 @@ YAMAHA SCOOTER,YAMAHA,,vpic,,no model named,1,1
 YAMAHA SMAX,YAMAHA,SMAX,vpic,exact,,1,1
 YAMAHA SPORT,YAMAHA,,vpic,,model not in vPIC for this make,1,1
 YAMAHA SR400C,YAMAHA,,vpic,,model not in vPIC for this make,1,1
-YAMAHA STAR,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,1,1
-YAMAHA TMAX,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,1,1
+YAMAHA STAR,YAMAHA,Star,vpic,family,,1,1
+YAMAHA TMAX,YAMAHA,TMAX,vpic,family,,1,1
 YAMAHA VINO 125,YAMAHA,Vino 125,vpic,exact,,2,2
 YAMAHA XMAX,YAMAHA,XMAX,vpic,exact,,4,4
 YAMAHA XMAX 300,YAMAHA,XMAX 300,vpic,exact,,1,1
@@ -12412,7 +12388,7 @@ YAMAHA XSR700,YAMAHA,XSR700,vpic,exact,,1,1
 YAMAHA YZ450F,YAMAHA,YZ450F,vpic,exact,,1,1
 YAMAHA YZF-R1,YAMAHA,YZF-R1,vpic,exact,,1,1
 YAMAHA YZF-R3,YAMAHA,YZF-R3,vpic,exact,,1,1
-YAMAHA ZUMA,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,2,2
+YAMAHA ZUMA,YAMAHA,Zuma,vpic,exact,,2,2
 YAMAHA ZUMA 125,YAMAHA,Zuma 125,vpic,exact,,3,3
 YAMAHA ZUNA,YAMAHA,,vpic,,model not in vPIC for this make,1,1
 YAMAHA/200Z,YAMAHA,,vpic,,model not in vPIC for this make,1,1
@@ -12466,28 +12442,28 @@ YAMAHA/R3,YAMAHA,,vpic,,model not in vPIC for this make,6,6
 YAMAHA/R6,YAMAHA,,vpic,,model not in vPIC for this make,8,8
 YAMAHA/R7,YAMAHA,R7,vpic,exact,,2,2
 YAMAHA/R7/BLK&BLUE,YAMAHA,R7,vpic,exact,,1,1
-YAMAHA/RIVA,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,1,1
+YAMAHA/RIVA,YAMAHA,Riva,vpic,family,,1,1
 YAMAHA/RIVABLACK,YAMAHA,,vpic,,model not in vPIC for this make,1,1
 YAMAHA/RS,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,5,6
 YAMAHA/SCOOTER,YAMAHA,,vpic,,no model named,13,12
 YAMAHA/SMAX,YAMAHA,SMAX,vpic,exact,,7,7
 YAMAHA/SR400,YAMAHA,SR400,vpic,exact,,1,1
 YAMAHA/SSR 300,YAMAHA,,vpic,,model not in vPIC for this make,1,1
-YAMAHA/STAR,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,2,2
+YAMAHA/STAR,YAMAHA,Star,vpic,family,,2,2
 YAMAHA/SXR900,YAMAHA,,vpic,,model not in vPIC for this make,1,1
 YAMAHA/TBD,YAMAHA,,vpic,,model not in vPIC for this make,1,1
-YAMAHA/TMAX,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,2,2
+YAMAHA/TMAX,YAMAHA,TMAX,vpic,family,,2,2
 YAMAHA/TOCO,YAMAHA,,vpic,,model not in vPIC for this make,1,1
 YAMAHA/TRACER900,YAMAHA,Tracer 900,vpic,exact,,1,1
 YAMAHA/TW200,YAMAHA,TW200,vpic,exact,,1,1
 YAMAHA/UNK,YAMAHA,,vpic,,no model named,5,4
 YAMAHA/V-STAR,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,1,1
-YAMAHA/VINO,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,6,6
+YAMAHA/VINO,YAMAHA,Vino,vpic,exact,,6,6
 YAMAHA/VINO 125,YAMAHA,Vino 125,vpic,exact,,1,1
 YAMAHA/VINO125,YAMAHA,Vino 125,vpic,exact,,2,2
 YAMAHA/VIRAGO 1100/MARO,YAMAHA,Virago 1100,vpic,exact,,1,1
-YAMAHA/VIRAGO 250,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,1,1
-YAMAHA/VMAX,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,1,0
+YAMAHA/VIRAGO 250,YAMAHA,Virago,vpic,family,,1,1
+YAMAHA/VMAX,YAMAHA,Vmax,vpic,family,,1,0
 YAMAHA/WABASH,YAMAHA,,vpic,,model not in vPIC for this make,1,1
 YAMAHA/WR 250X,YAMAHA,WR250X,vpic,exact,,1,1
 YAMAHA/WR250,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,2,2
@@ -12521,10 +12497,10 @@ YAMAHA/YZFR1,YAMAHA,YZF-R1,vpic,exact,,1,1
 YAMAHA/YZFR3,YAMAHA,YZF-R3,vpic,exact,,2,2
 YAMAHA/YZFR6,YAMAHA,YZF-R6,vpic,exact,,2,2
 YAMAHA/ZOOM,YAMAHA,,vpic,,model not in vPIC for this make,1,1
-YAMAHA/ZUMA,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,23,23
+YAMAHA/ZUMA,YAMAHA,Zuma,vpic,exact,,23,23
 YAMAHA/ZUMA 125,YAMAHA,Zuma 125,vpic,exact,,3,3
 YAMAHA/ZUMA II,YAMAHA,Zuma II,vpic,exact,,1,1
-YAMAHA/ZUMA/AND,YAMAHA,,vpic,,model abbreviation matches more than one vPIC model,1,1
+YAMAHA/ZUMA/AND,YAMAHA,Zuma,vpic,exact,,1,1
 YAMAHA/ZUMA125,YAMAHA,Zuma 125,vpic,exact,,3,2
 YAMAHA/ZUMO125/MUL,YAMAHA,,vpic,,model not in vPIC for this make,1,1
 YAMAHANINO,,,,,make not recognised,1,1

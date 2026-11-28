@@ -9,6 +9,7 @@ WHAT A TRIM IS. GetCanadianVehicleSpecifications answers one make and model year
 Canada measured, named like "CAMRY 4DR SEDAN LE" or "3 SERIES 328i xDRIVE 4DR SEDAN AWD", each with a
 curb weight `CW`. There is no separate model field, so each trim is assigned to one model of the make:
 
+  0. A leading engine size is dropped from the trim first: "3.0 CL 2DR COUPE" is a CL.
   1. prefix   the trim starts with the model's words ("CAMRY ...", "C-CLASS ...", "MODEL 3 ..."), or with
               its squashed letters ("CR-V" and "CRV"), or, for a model of three letters or fewer, with
               them followed by a digit ("RX350 ..." is an RX).
@@ -48,9 +49,13 @@ def squash(s):
     return re.sub(r"[^A-Z0-9]", "", (s or "").upper())
 
 
+# A leading engine size in a trim name: Transport Canada names the 1990s Acuras "3.0 CL 2DR COUPE".
+TRIM_DISPLACEMENT = re.compile(r"^\s*\d\.\d\s*L?\s+")
+
+
 def match_kind(model, trim):
     """'prefix', 'within' or None: how the trim name `trim` names the model `model`."""
-    m, t = norm_words(model), norm_words(trim)
+    m, t = norm_words(model), norm_words(TRIM_DISPLACEMENT.sub("", trim or ""))
     if not m or not t:
         return None
     if t == m or t.startswith(m + " "):
@@ -72,7 +77,7 @@ def match_kind(model, trim):
     return None
 
 
-def assign(trims, vocab):
+def assign(trims, vocab, parents=None):
     """{model: [curb weights]} for one make and year. `vocab` is {model: set of names it goes by}.
 
     A trim counts for the longest model it starts with, and also for every model named whole inside it
@@ -93,21 +98,29 @@ def assign(trims, vocab):
         for m, k in sorted(kinds.items()):
             if k == "within" and (best is None or (" " + norm_words(m) + " ") not in (" " + norm_words(best) + " ")):
                 hits.append(m)
+        # A sub-model's trims count for its parent too (parents, from model-aliases.csv): "RAM 1500 QUAD CAB" is a
+        # Ram 1500 and also a Ram, so splitting the Ram 1500 out leaves the plain Ram its trims.
+        for m in list(hits):
+            par = (parents or {}).get(m)
+            if par in vocab and par not in hits:
+                hits.append(par)
         for m in hits:
             out.setdefault(m, []).append(cw)
     return out
 
 
 class Weights(object):
-    def __init__(self, specs_for, vocab_for):
+    def __init__(self, specs_for, vocab_for, parents_for=None):
         self.specs_for, self.vocab_for = specs_for, vocab_for
+        self.parents_for = parents_for or (lambda make: {})
         self._year = {}
 
     def by_model(self, make, year):
         key = (make, year)
         if key not in self._year:
             vocab = self.vocab_for(make)
-            self._year[key] = assign(self.specs_for(make, year), vocab if isinstance(vocab, dict) else sorted(vocab))
+            self._year[key] = assign(self.specs_for(make, year), vocab if isinstance(vocab, dict) else sorted(vocab),
+                                     self.parents_for(make))
         return self._year[key]
 
     def model_year(self, make, model, year):

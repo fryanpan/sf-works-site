@@ -1,6 +1,6 @@
 # crash-augment
 
-This pipeline adds columns to DataSF's three injury-crash tables, which are built from SFPD's crash reports. Parties and victims get a clean vehicle make, a clean model, an estimated curb weight and an estimated height. Each crash gets the street it happened on as it was that day, plus the heaviest vehicle involved. Every DataSF column is kept, so the output tables replace the originals in any analysis.
+This pipeline adds columns to DataSF's three injury-crash tables, which are built from SFPD's crash reports. Parties and victims get a clean vehicle make, a clean model, a vehicle class, an estimated curb weight, an estimated height and an estimated front-end height. Each crash gets the street it happened on as it was that day, plus the heaviest vehicle involved. Every DataSF column is kept, so the output tables replace the originals in any analysis.
 
     python3 pipeline/crash-augment/crash-augment.py --update   # ask every source what changed, read only that, rebuild, check
     python3 pipeline/crash-augment/crash-augment.py            # rebuild from the held copies (no DataSF read once held)
@@ -28,8 +28,8 @@ The tables are written to `out/crash-augment/tables/`. The CSVs are gitignored, 
 | File | Rows | Columns |
 | --- | ---: | --- |
 | `crashes.csv` | one per crash | ubvf-ztfx's columns, then the street columns, then the vehicle rollup |
-| `parties.csv` | one per party | 8gtc-pjc6's columns, then the eight vehicle columns |
-| `victims.csv` | one per victim | nwes-mmgh's columns, then the eight vehicle columns. They describe the vehicle the victim was in or on |
+| `parties.csv` | one per party | 8gtc-pjc6's columns, then the twelve vehicle columns |
+| `victims.csv` | one per victim | nwes-mmgh's columns, then the twelve vehicle columns. They describe the vehicle the victim was in or on |
 | `summary.json` | | Row counts, the columns each table adds, and each input's content hash and read date. It leaves out DataSF's `rowsUpdatedAt`, which DataSF re-stamps at every nightly reload, so the file changes only when a row does |
 
 The DataSF columns come in DataSF's order. Four kinds are dropped because they change every night with nothing changed in the crash, or repeat another column: `data_loaded_at`, `point` (`tb_latitude` and `tb_longitude` hold it), and Socrata's `:@computed_region_*` columns. Rows are in collision-year order, and by key within a year. Join a victim to its party on `case_id_pkey` and `party_number_ckey`, and a party to its crash on `case_id_pkey`.
@@ -44,14 +44,18 @@ From [`vehicles/`](vehicles/README.md), which gives the parsing rules and match 
 | --- | --- | --- |
 | `vehicle_make_clean` | vPIC's make name, e.g. `TOYOTA`. Empty when unrecognised, and for pedestrians, bicyclists and non-motor body types | `vehicle_make`, read against vPIC's make list |
 | `vehicle_model_clean` | vPIC's model name, e.g. `Highlander`. Empty when no model is written, as on most rows before 2018 | `vehicle_make`, read against vPIC's models for the make |
-| `estimated_vehicle_weight_lb` | Curb weight in pounds. Empty when there is no source | Transport Canada trims in vPIC, or a body-type average |
-| `vehicle_match_method` | `exact_make_model_year`, `model_10yr_avg`, `body_type_avg`, `unmatched` or `not_applicable` | how the weight was found |
+| `estimated_vehicle_weight_lb` | Curb weight in pounds. Empty when there is no source | Transport Canada trims in vPIC, a typical weight by type, or a body-type average |
+| `vehicle_match_method` | `exact_make_model_year`, `model_10yr_avg`, `type_typical`, `body_type_avg`, `unmatched` or `not_applicable` | how the weight was found |
 | `vehicle_match_reason` | Why a row fell back or has no weight | |
 | `vehicle_body_type_clean` | `stwd_vehicle_type` with its typos folded | `stwd_vehicle_type` |
 | `estimated_vehicle_height_in` | Overall height in inches, to a tenth. Empty when there is no source | Transport Canada trims in vPIC (`OH`), or a body-type average |
-| `vehicle_height_match_method` | The same five values as `vehicle_match_method` | how the height was found |
+| `vehicle_height_match_method` | The same values as `vehicle_match_method`, less `type_typical` | how the height was found |
+| `vehicle_class` | `light vehicle`, `motorcycle or scooter`, `medium truck (3-6)`, `heavy truck (7-8)`, `bus` or `construction or heavy equipment`. Empty when nothing says which | make and model against [`vehicles/vehicle-classes.csv`](vehicles/vehicle-classes.csv) and vPIC's motorcycle models, then `stwd_vehicle_type` |
+| `vehicle_gvwr_class` | A truck's GVWR class, 3 to 8 | the maker's page for the model, in `vehicle-classes.csv` |
+| `estimated_front_end_height_in` | Front-end height in inches, to a tenth: overall height less side glass height less 6 cm, the measure in [Tyndall (2024)](https://uhero.hawaii.edu/wp-content/uploads/2024/01/UHEROwp2401.pdf) (*Economics of Transportation* 37, 2024) | Transport Canada trims in vPIC (`OH` and `C`), or a body-type average |
+| `vehicle_front_end_match_method` | The same values as `vehicle_match_method`, less `type_typical` | how the front-end height was found |
 
-The weight's basis is its method. `exact_make_model_year` is the model in its own model year. `model_10yr_avg` is the model averaged over ten model years when the year is missing or unmeasured. `body_type_avg` is the average exact weight of every party with the same light body type. Transport Canada weighs no motorcycles, buses or heavy trucks, so those rows stay `unmatched`. The height is found by the same steps from the same trims, and its method matches the weight's on all but 41 of 109,978 motor-vehicle parties rows, where Transport Canada gives one figure and not the other for a model and year.
+The weight's basis is its method. `exact_make_model_year` is the model in its own model year. `model_10yr_avg` is the model averaged over ten model years when the year is missing or unmeasured. `type_typical` is the typical curb weight of a motorcycle, scooter or moped from makers' spec sheets, or of a truck's GVWR class from [NRC (2010), Table 2-1](https://www.nationalacademies.org/read/12845/chapter/4), for a row Transport Canada does not weigh. `body_type_avg` is the average exact weight of every party with the same light body type. Buses and construction equipment have no weight. The height and front-end height are found by the same steps from the same trims; neither has a `type_typical` value. Away from `type_typical` rows, the height method matches the weight's on all but 45 of the 109,978 motor-vehicle parties rows.
 
 ### Vehicle rollup (crashes)
 
@@ -62,6 +66,7 @@ The weight's basis is its method. `exact_make_model_year` is the model in its ow
 | `vehicles_with_weight` | How many of the moving motor vehicles have a weight |
 | `heaviest_vehicle_weight_lb`, `heaviest_vehicle_make_clean`, `heaviest_vehicle_model_clean` | The heaviest moving motor vehicle with a weight, whatever its method. A parked car is never the heaviest vehicle |
 | `heaviest_vehicle_height_in` | That same vehicle's estimated height, not the tallest vehicle's. Empty when it has none |
+| `heaviest_vehicle_front_end_height_in` | That same vehicle's estimated front-end height, after [Tyndall (2024)](https://uhero.hawaii.edu/wp-content/uploads/2024/01/UHEROwp2401.pdf). Empty when it has none |
 
 ### Street columns (crashes)
 
@@ -105,7 +110,7 @@ Every stage's checks must pass before the next stage runs, and a failure keeps t
 | fetch | each year holds exactly DataSF's row count | a dropped, repeated or stray row; a held file cut short |
 | fetch | at least the floor, and no more than 2% fewer rows than the last refresh | an empty or truncated read |
 | fetch | keys unique across years; key, `case_id_pkey` and `collision_datetime` present; dates from 2005 to tomorrow | a row that moved year held twice; a malformed read |
-| vehicles | 45 checks ([list](vehicles/README.md#data-quality)): row counts equal to the inputs, joins, weight and height bounds by body type, each common body type's average weight and height in its range, match-rate floors, 76 hand-read strings | a parser or vPIC regression; a unit error; a lost or duplicated row |
+| vehicles | 53 checks ([list](vehicles/README.md#data-quality)): row counts equal to the inputs, joins, weight, height and front-end bounds by class and body type, GVWR class in range, each common body type's average weight, height and front end in its range, match-rate floors, 86 hand-read strings | a parser or vPIC regression; a unit error; a lost or duplicated row |
 | street | 64 checks ([list](street/README.md#checks)): one row per crash, coverage floors, allowed basis values, value ranges, no dated 20 mph before 2018 or camera before 2025 | a join that drops crashes; a source read short; a rule that dates a value it can't |
 | merge | rows, key unique, required fields, dates, and at most a 2% fall or 10% rise against the last build, for each table | a truncated or fanned-out table |
 | merge | every party's crash is a crash row; every victim's party is exactly one parties row | an orphan or a fan-out between tables |
@@ -122,6 +127,9 @@ Every stage's checks must pass before the next stage runs, and a failure keeps t
 - Speed limits are dated only for the 20 mph program. A block whose limit changed another way shows today's limit.
 - The inventories record installs, not removals: signals, Slow Streets, and traffic calming except measures marked Obsolete.
 - `in_epc` describes the tract, not the street, with one census vintage for every year.
-- Before 2018 most `vehicle_make` entries name a make only, so 52% of motor-vehicle weights and heights are a body-type average rather than the model's own. Motorcycles, buses and heavy trucks have neither.
+- Before 2018 most `vehicle_make` entries name a make only, so 52% of motor-vehicle weights and heights are a body-type average rather than the model's own. Motorcycles, scooters and trucks get a typical weight by type (8%) and no height; buses get neither.
+- The heaviest vehicle is the heaviest with a weight: in 3,731 crashes another moving vehicle has none, often a bus.
+- A class 8 tractor takes the straight-truck midpoint, 27,000 lb, and a Dodge written as plain `RAM` from model year 2011 on is still read under Dodge.
+- The front-end formula reads the roof on a high-roof van, so a Sprinter or Transit comes out at 69 to 83 in, above its hood.
 - An upstream edit that leaves `data_updated_at` alone and doesn't change a year's row count reaches the copy only at the next whole read, within 90 days.
 - The camera corridor is our own definition (site block plus one block each way). SFMTA hasn't published one that we could find.

@@ -1,0 +1,116 @@
+make,model,aliases,vehicle_class,type,gvwr_class,source
+SKYTRAK,,,construction or heavy equipment,,,telehandler maker (JLG brand)
+JLG,,,construction or heavy equipment,,,lifts and telehandlers
+GENIE,,,construction or heavy equipment,,,lifts and telehandlers
+CATERPILLAR,,,construction or heavy equipment,,,construction equipment
+BOBCAT,,,construction or heavy equipment,,,loaders
+JOHN DEERE,,,construction or heavy equipment,,,construction and farm equipment
+CASE,,,construction or heavy equipment,,,construction equipment
+KOMATSU,,,construction or heavy equipment,,,construction equipment
+TEREX,,,construction or heavy equipment,,,construction equipment and forklifts
+MANITOU,,,construction or heavy equipment,,,telehandlers
+KUBOTA,,,construction or heavy equipment,,,construction and farm equipment
+DOOSAN,,,construction or heavy equipment,,,construction equipment
+TAKEUCHI,,,construction or heavy equipment,,,construction equipment
+HYSTER,,,construction or heavy equipment,,,forklifts
+SKYJACK,,,construction or heavy equipment,,,lifts
+GRADALL,,,construction or heavy equipment,,,excavators and telehandlers
+LANCE,,,motorcycle or scooter,scooter,,scooter maker
+LANCE,Cabo,,motorcycle or scooter,scooter,,Lance Cabo scooter (vPIC lists it under SYM)
+GENUINE SCOOTERS,,,motorcycle or scooter,scooter,,scooter maker
+VESPA,,,motorcycle or scooter,scooter,,scooter maker
+PIAGGIO,,,motorcycle or scooter,scooter,,scooter maker
+KYMCO,,,motorcycle or scooter,scooter,,scooter maker
+TAOTAO,,,motorcycle or scooter,scooter,,scooter maker
+SYM,,,motorcycle or scooter,scooter,,scooter maker
+HONDA,PCX,,motorcycle or scooter,scooter,,scooter
+HONDA,PCX125,,motorcycle or scooter,scooter,,scooter
+HONDA,PCX150,,motorcycle or scooter,scooter,,scooter
+HONDA,ADV150,,motorcycle or scooter,scooter,,scooter
+HONDA,ADV160,,motorcycle or scooter,scooter,,scooter
+HONDA,Elite,,motorcycle or scooter,scooter,,scooter
+HONDA,Big Ruckus,,motorcycle or scooter,scooter,,scooter
+HONDA,NSS300 (Forza),FORZA,motorcycle or scooter,scooter,,scooter
+HONDA,Ruckus,,motorcycle or scooter,moped,,50cc
+HONDA,Metropolitan,METRO,motorcycle or scooter,moped,,50cc
+HONDA,Metropolitan II,,motorcycle or scooter,moped,,50cc
+HONDA,Giorno,,motorcycle or scooter,moped,,50cc
+YAMAHA,Zuma,,motorcycle or scooter,scooter,,scooter
+YAMAHA,Zuma 125,,motorcycle or scooter,scooter,,scooter
+YAMAHA,Zuma 50,,motorcycle or scooter,moped,,50cc
+YAMAHA,Zuma 50F,,motorcycle or scooter,moped,,50cc
+YAMAHA,Vino,,motorcycle or scooter,scooter,,scooter
+YAMAHA,Vino 125,,motorcycle or scooter,scooter,,scooter
+YAMAHA,SMAX,,motorcycle or scooter,scooter,,scooter
+YAMAHA,XMAX,,motorcycle or scooter,scooter,,scooter
+SUZUKI,Burgman,,motorcycle or scooter,scooter,,scooter
+ISUZU,NPR,,medium truck (3-6),,3,https://www.isuzucv.com/pdfs/2026_Pocket_Guide.pdf
+ISUZU,NPR-HD,NPR HD,medium truck (3-6),,4,https://www.isuzucv.com/pdfs/2026_Pocket_Guide.pdf
+ISUZU,NQR,,medium truck (3-6),,5,https://www.isuzucv.com/pdfs/2026_Pocket_Guide.pdf
+ISUZU,NRR,,medium truck (3-6),,5,https://www.isuzucv.com/pdfs/2026_Pocket_Guide.pdf
+ISUZU,FTR,,medium truck (3-6),,6,https://www.isuzucv.com/pdfs/2026_Pocket_Guide.pdf
+ISUZU,FVR,,heavy truck (7-8),,7,https://www.isuzucv.com/pdfs/2026_Pocket_Guide.pdf
+HINO,,,medium truck (3-6),,6,"Hino's conventional trucks, L6 23,000-25,950 lb GVWR: https://www.hino.com/user_area/content_media/raw/SPEC_L-MY27_HS.pdf"
+HINO,155,,medium truck (3-6),,4,"14,500 lb GVWR, search result only [model knowledge — verify]"
+HINO,195,,medium truck (3-6),,5,[model knowledge — verify]
+HINO,238,,medium truck (3-6),,6,[model knowledge — verify]
+HINO,258,,medium truck (3-6),,6,[model knowledge — verify]
+HINO,268,268A,medium truck (3-6),,6,"25,950 lb GVWR, search result only [model knowledge — verify]"
+HINO,338,,heavy truck (7-8),,7,"33,000 lb GVWR, search result only [model knowledge — verify]"
+HINO,L6,,medium truck (3-6),,6,https://www.hino.com/user_area/content_media/raw/SPEC_L-MY27_HS.pdf
+HINO,L7,,heavy truck (7-8),,7,https://www.hino.com/user_area/content_media/raw/SPEC_L-MY27_HS.pdf
+HINO,XL7,,heavy truck (7-8),,7,https://www.hino.com/trucks/
+HINO,XL8,,heavy truck (7-8),,8,https://www.hino.com/trucks/
+FREIGHTLINER,M2,M2 106;M2106;BUSINESS CLASS,medium truck (3-6),,6,"class 6-8, the lowest taken: https://www.freightliner.com/trucks/m2-106/"
+FREIGHTLINER,Cascadia,,heavy truck (7-8),,8,https://www.freightliner.com/trucks/cascadia/
+FREIGHTLINER,Columbia,,heavy truck (7-8),,8,[model knowledge — verify]
+FREIGHTLINER,Century,,heavy truck (7-8),,8,[model knowledge — verify]
+FREIGHTLINER,Coronado,,heavy truck (7-8),,8,[model knowledge — verify]
+FREIGHTLINER,Argosy,,heavy truck (7-8),,8,[model knowledge — verify]
+FREIGHTLINER,FL70,,heavy truck (7-8),,7,[model knowledge — verify]
+FREIGHTLINER,MT45,,medium truck (3-6),,5,[model knowledge — verify]
+FREIGHTLINER,MT55,,medium truck (3-6),,6,[model knowledge — verify]
+INTERNATIONAL,MV,MV607,medium truck (3-6),,6,"20,000-54,600 lb GVW, the lowest class taken: https://www.international.com/products/trucks/series/mv"
+INTERNATIONAL,HV,,heavy truck (7-8),,7,"27,000-75,000 lb GVW, the lowest class taken: https://www.international.com/products/trucks/series/hv"
+INTERNATIONAL,LT,,heavy truck (7-8),,7,"32,000-60,000 lb GVW, the lowest class taken: https://www.international.com/products/trucks/series/lt"
+INTERNATIONAL,4300,4300LP,medium truck (3-6),,6,[model knowledge — verify]
+INTERNATIONAL,4200,,medium truck (3-6),,6,[model knowledge — verify]
+INTERNATIONAL,4700,,medium truck (3-6),,6,[model knowledge — verify]
+INTERNATIONAL,4400,,heavy truck (7-8),,7,[model knowledge — verify]
+INTERNATIONAL,4900,,heavy truck (7-8),,7,[model knowledge — verify]
+INTERNATIONAL,7400,,heavy truck (7-8),,7,[model knowledge — verify]
+INTERNATIONAL,7600,,heavy truck (7-8),,8,[model knowledge — verify]
+INTERNATIONAL,Durastar,,medium truck (3-6),,6,[model knowledge — verify]
+INTERNATIONAL,Terrastar,,medium truck (3-6),,5,[model knowledge — verify]
+INTERNATIONAL,Workstar,,heavy truck (7-8),,7,[model knowledge — verify]
+INTERNATIONAL,Prostar,PRO STAR,heavy truck (7-8),,8,[model knowledge — verify]
+PETERBILT,,,heavy truck (7-8),,8,"Peterbilt's range is mostly class 8: 579 https://www.peterbilt.com/trucks/on-highway/579 [inference — mine]"
+PETERBILT,337,,medium truck (3-6),,6,"class 6, 7 or 8, the lowest taken: https://www.seattle.gov/documents/Departments/SDOT/FreightProgram/SFAB/Presentations/20170620_SFAB_Presentation_Peterbilt_MediumDuty_TruckClass.pdf"
+PETERBILT,348,,medium truck (3-6),,6,"class 6, 7 or 8, the lowest taken: https://www.seattle.gov/documents/Departments/SDOT/FreightProgram/SFAB/Presentations/20170620_SFAB_Presentation_Peterbilt_MediumDuty_TruckClass.pdf"
+PETERBILT,579,,heavy truck (7-8),,8,https://www.peterbilt.com/trucks/on-highway/579
+KENWORTH,,,heavy truck (7-8),,8,"Kenworth's range is mostly class 8 [model knowledge — verify]"
+KENWORTH,T270,,medium truck (3-6),,6,"search result only [model knowledge — verify]"
+KENWORTH,T370,,heavy truck (7-8),,7,"search result only [model knowledge — verify]"
+MACK,,,heavy truck (7-8),,8,"Anthem and Granite are class 8: https://bahamas.macktrucks.com/trucks/anthem/specs/ https://bahamas.macktrucks.com/trucks/granite-series/specs/"
+MACK,MD,,medium truck (3-6),,6,[model knowledge — verify]
+WESTERN STAR,,,heavy truck (7-8),,8,[model knowledge — verify]
+MITSUBISHI FUSO,FE130,,medium truck (3-6),,3,https://www.mitfuso.com/files/FUSO-Diesel-DataSheet-EN-US.pdf
+MITSUBISHI FUSO,FE160,,medium truck (3-6),,4,https://www.mitfuso.com/files/FUSO-Diesel-DataSheet-EN-US.pdf
+MITSUBISHI FUSO,FE180,,medium truck (3-6),,5,https://www.mitfuso.com/files/FUSO-Diesel-DataSheet-EN-US.pdf
+FORD,F-450,,medium truck (3-6),,4,[model knowledge — verify]
+FORD,F-550,,medium truck (3-6),,5,[model knowledge — verify]
+FORD,F-650,,medium truck (3-6),,6,"26,000 lb GVWR and up, search result only [model knowledge — verify]"
+FORD,F-750,,heavy truck (7-8),,7,"search result only [model knowledge — verify]"
+FORD,E-450,,medium truck (3-6),,4,[model knowledge — verify]
+RAM,4500,,medium truck (3-6),,4,"16,500 lb GVWR, search result only [model knowledge — verify]"
+RAM,5500,,medium truck (3-6),,5,"19,500 lb GVWR, search result only [model knowledge — verify]"
+DODGE,Ram 4500,,medium truck (3-6),,4,"16,500 lb GVWR, search result only [model knowledge — verify]"
+DODGE,Ram 5500,,medium truck (3-6),,5,"19,500 lb GVWR, search result only [model knowledge — verify]"
+CHEVROLET,4500HD,4500,medium truck (3-6),,4,"14,001-16,500 lb GVWR, search result only: https://www.chevrolet.com/commercial/silverado/4500hd-5500hd-6500hd-chassis-cab [model knowledge — verify]"
+CHEVROLET,5500HD,5500,medium truck (3-6),,5,"17,500-19,500 lb GVWR, search result only [model knowledge — verify]"
+CHEVROLET,6500HD,6500XD,medium truck (3-6),,6,"21,000-23,500 lb GVWR, search result only [model knowledge — verify]"
+WESTWARD INDUSTRIES,,,light vehicle,,,"GO-4 three-wheeled parking enforcement vehicle; vPIC lists it as a motorcycle, but it is not one"
+CUSHMAN,,,light vehicle,,,"utility and parking three-wheelers; vPIC lists it as a motorcycle"
+ARCIMOTO,,,light vehicle,,,"three-wheeled car; vPIC lists it as a motorcycle"
+SEGWAY,,,motorcycle or scooter,,,"stand-up scooters and ATVs: no typical weight"
+GENZE,,,motorcycle or scooter,scooter,,electric scooter maker

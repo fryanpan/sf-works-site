@@ -1039,7 +1039,7 @@
    "life_years": null,
    "sf_now": "SFCTA studied a downtown charge (2019-2021); not adopted; needs state authority.",
    "sf_evidence": "None.",
-   "who_decides": "California Legislature; SFCTA and Board of Supervisors.",
+   "who_decides": "California Legislature and Governor first: Vehicle Code §9400.8 bars a local charge for using streets and §21101.6 bars gates. Every arterial into the zone is a federal-aid highway, so 23 U.S.C. §301 likely needs an FHWA tolling agreement (VPPP, as New York had) [inference — mine]. Then the SFCTA Board, the Board of Supervisors and SF voters.",
    "evidence_grade": "moderate for London (several designs), but New York's first year shows no clear injury change.",
    "notes": "Canonical pricing record; crosscut.json:congestion-pricing-cordon, speed.json, pedestrian.json and bike.json congestion-pricing are duplicates. Cost copied from crosscut.",
    "sources": [
@@ -6925,6 +6925,108 @@
     "source": "NHTSA DOT HS 812 420, Lacey et al. 2017, Low-Staff Sobriety Checkpoints in West Virginia [primary — read 2026-11-28]; NHTSA Countermeasures That Work, 11th ed. [secondary — verify]",
     "tag": "[primary — read 2026-11-28] (low); [secondary — verify] (high)"
    }
+  },
+  {
+   "id": "citywide-per-mile-charge",
+   "fill_action": "new",
+   "name": "Citywide per-mile driving charge (a local rate on a state road charge meter, 5 cents a mile)",
+   "lever": "pricing",
+   "how_it_works": "Every mile driven on SF streets costs 5 cents, so people drive fewer and shorter trips and some switch to transit, walking or biking.",
+   "groups": [],
+   "unit": "program, citywide",
+   "cost": {
+    "low": 6000000,
+    "high": 16000000,
+    "year": 2026,
+    "unit": "per year to run: 5% to 10% of $128M to $162M raised, like utilities (SB 339 analysis, p. 3); the state meter it rides on is not built and its cost is not counted",
+    "source": "research/notes/citywide-driving-charges-2026-10/2026-10-31-what-we-know.mdx",
+    "tag": "[inference — mine]"
+   },
+   "life_years": null,
+   "sf_now": "No charge exists. California's SB 339 tested a state road charge; no bill for a local rate exists.",
+   "sf_evidence": "None.",
+   "who_decides": "California Legislature and Governor: Vehicle Code §9400.8 bars a local charge for using streets, so a state law comes first; then the Board of Supervisors and SF voters, for a tax. 23 U.S.C. §301 keeps federal-aid highways toll-free, which may reach a charge on SF's arterials [inference — mine].",
+   "evidence_grade": "low: miles respond to price in many studies, but no city has charged every mile, and the randomized pilots are small.",
+   "sources": [
+    {
+     "title": "Comandon and Boarnet 2025, policy brief for CARB on distance-based charges",
+     "url": "https://escholarship.org/uc/item/8pm9q4xs",
+     "tag": "[secondary — verify]"
+    },
+    {
+     "title": "California Vehicle Code §9400.8",
+     "url": "https://california.public.law/codes/vehicle_code_section_9400.8",
+     "tag": "[secondary — read 2026-10-31, per note]"
+    },
+    {
+     "title": "23 U.S.C. §301",
+     "url": "https://www.law.cornell.edu/uscode/text/23/301",
+     "tag": "[primary — read 2026-11-08, per note]"
+    }
+   ]
+  },
+  {
+   "id": "parking-cash-out-enforced",
+   "fill_action": "new",
+   "name": "Parking cash-out, enforced locally: employers who pay for parking offer the cash instead",
+   "lever": "pricing",
+   "how_it_works": "Workers offered cash in place of a free space drive to work less often, and those who keep driving pay for it.",
+   "groups": [],
+   "unit": "program, citywide",
+   "cost": {
+    "low": 600000,
+    "high": 1000000,
+    "year": 2026,
+    "unit": "per year to review employers' filings and enforce",
+    "source": "research/notes/mobility-plan-2026-11/2026-11-06-ranking-inputs.md",
+    "tag": "[inference — mine]"
+   },
+   "life_years": null,
+   "sf_now": "State law already requires cash-out at employers of 50 or more who lease parking; SF has no ordinance to enforce it, and SPUR reports employers are not complying.",
+   "sf_evidence": "None.",
+   "who_decides": "Board of Supervisors, by an ordinance enforcing the state cash-out law locally; no state law is needed to enforce it, and one would be needed to reach owned parking. The California Air Resources Board enforces it statewide.",
+   "evidence_grade": "low: before and after at eight firms that chose it, one imperfect comparison firm.",
+   "sources": [
+    {
+     "title": "Shoup 1997, Evaluating the effects of cashing out employer-paid parking: eight case studies",
+     "url": "https://ideas.repec.org/a/eee/trapol/v4y1997i4p201-216.html",
+     "tag": "[primary — read 2026-11-04, abstract only, per note]"
+    },
+    {
+     "title": "CARB, California's Parking Cash-Out Law: Informational Guide (2026)",
+     "url": "https://ww2.arb.ca.gov/sites/default/files/2026-07/California%27s%20Parking%20Cash-Out%20Law%20Informational%20Guide%202026.pdf",
+     "tag": "[primary — read 2026-11-04, per note]"
+    }
+   ]
+  },
+  {
+   "id": "rpp-permit-price-increase",
+   "fill_action": "new",
+   "name": "Higher residential parking permit (RPP) prices",
+   "lever": "pricing",
+   "how_it_works": "A permit priced nearer the value of the space makes keeping a second car on the street cost more.",
+   "groups": [],
+   "unit": "program, citywide",
+   "cost": {
+    "low": null,
+    "high": null,
+    "year": null,
+    "unit": "billing only; no public cost figure found",
+    "source": "research/notes/mobility-plan-2026-11/2026-11-05-methods.mdx",
+    "tag": "[inference — mine]"
+   },
+   "life_years": null,
+   "sf_now": "$224 a year, four per address; SF's permit rose from $27 to $127 from 2004 to 2016 and sales still grew.",
+   "sf_evidence": "SF's own price rise did not cut permit sales (SFMTA 2017 permit report, p. 10).",
+   "who_decides": "SFMTA Board sets the price; SFMTA says Proposition 26 holds it to the program's cost, so a price above cost would need voters [inference — mine].",
+   "evidence_grade": "none for price: no study measured fewer cars or car trips from a higher permit price.",
+   "sources": [
+    {
+     "title": "SFMTA 2017 residential permit parking report",
+     "url": "https://sfmta.com/media/10164/download",
+     "tag": "[primary — read 2026-10-31, per note]"
+    }
+   ]
   }
  ],
  "gaps": [

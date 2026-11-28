@@ -5,6 +5,7 @@
     vpic.models("TOYOTA")                # {"Camry", "RAV4", ...} from GetModelsForMake, every model year at once
     vpic.canadian_specs("TOYOTA", 2020)  # [("CAMRY 4DR SEDAN LE", 3296.1), ...] from GetCanadianVehicleSpecifications
     vpic.canadian_specs("TOYOTA", 2020, "OH")  # [("CAMRY 4DR SEDAN LE", 56.9), ...] the same answer's overall heights
+    vpic.models_for_type("KAWASAKI", "motorcycle")  # {"Ninja 400", "Vulcan 900", ...} from GetModelsForMakeYear
 
 Endpoints, all under https://vpic.nhtsa.dot.gov/api/vehicles/ with format=json:
 
@@ -13,11 +14,16 @@ Endpoints, all under https://vpic.nhtsa.dot.gov/api/vehicles/ with format=json:
                                                (GetModelsForMakeYear gives the same names one year at a
                                                time; matching a name does not need its year, so one
                                                request per make is enough.)
+  GetModelsForMakeYear/make/<m>/vehicletype/<t>
+                                               the model names a make has registered for one vehicle
+                                               type, every model year at once. Read for motorcycles, so
+                                               a Honda PCX is known to be a two-wheeler.
   GetCanadianVehicleSpecifications/?Year=<y>&Make=<m>&units=US
                                                Transport Canada's dimensions for every trim of a
                                                make in one model year; `CW` is curb weight in lb and
-                                               `OH` overall height in inches. Both come in one answer, so
-                                               reading heights asks nothing a weight read has not.
+                                               `OH` overall height in inches, `C` the side glass height
+                                               (Transport Canada's CVS guide, 2012, section 4.8). All come in
+                                               one answer, so reading heights asks nothing a weight read has not.
 
 Every answer is kept under .cache/crash-augment/vpic/ (gitignored), one JSON file per request,
 named by a hash of its URL. A cached answer is never asked again: vPIC's answers for past model
@@ -50,6 +56,9 @@ _lock = threading.Lock()
 MIN_INTERVAL_S = 0.6
 _last = [0.0]
 STATS = {"cached": 0, "fetched": 0}
+# Tyndall (2024, UHERO Working Paper 2024-1, p.7) takes the gap between the base of the side glass and the top of
+# the hood as 6 cm for every vehicle, so front-end height = OH - C - 6 cm. In inches:
+FRONT_END_GAP_IN = 6 / 2.54
 
 
 class Offline(RuntimeError):
@@ -127,16 +136,31 @@ def models(make):
     return out
 
 
+def models_for_type(make, vehicle_type):
+    """The set of model names vPIC lists for `make` as one vehicle type ("motorcycle"), over every model year."""
+    out = set()
+    for r in get("GetModelsForMakeYear/make/%s/vehicletype/%s" % (urllib.parse.quote(make), urllib.parse.quote(vehicle_type))):
+        name = (r.get("Model_Name") or "").strip()
+        if name:
+            out.add(name)
+    return out
+
+
 def canadian_specs(make, year, field="CW"):
     """[(trim name, value)] for every trim of `make` in model year `year` with a positive `field`.
 
     `field` is a Transport Canada spec name: "CW", curb weight in lb (the default), or "OH", overall height in
-    inches. Both are read from the same cached answer."""
+    inches. "FE" is the front-end height in inches, after Tyndall (2024): overall height `OH` less the side glass
+    height `C` less 6 cm (FRONT_END_GAP_IN), for a trim that has both. All are read from the same cached answer."""
     out = []
     for r in get("GetCanadianVehicleSpecifications/", {"Year": year, "Make": make, "units": "US"}):
         spec = {s.get("Name"): s.get("Value") for s in r.get("Specs") or []}
         try:
-            v = float(spec.get(field) or "")
+            if field == "FE":
+                oh, c = float(spec.get("OH") or ""), float(spec.get("C") or "")
+                v = oh - c - FRONT_END_GAP_IN if oh > 0 and c > 0 else 0
+            else:
+                v = float(spec.get(field) or "")
         except ValueError:
             continue
         if v > 0 and spec.get("Model"):

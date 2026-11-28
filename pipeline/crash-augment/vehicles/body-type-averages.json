@@ -1,32 +1,42 @@
 {
  "Minivan": {
+  "front_end_height_in": 50.0,
+  "front_end_rows": 813,
   "height_in": 70.8,
   "height_rows": 813,
   "rows": 813,
   "weight_lb": 4410
  },
  "Passenger Car": {
+  "front_end_height_in": 41.8,
+  "front_end_rows": 18967,
   "height_in": 58.4,
-  "height_rows": 18954,
-  "rows": 18947,
-  "weight_lb": 3296
+  "height_rows": 19019,
+  "rows": 19012,
+  "weight_lb": 3297
  },
  "Pickup or Panel Truck": {
+  "front_end_height_in": 53.4,
+  "front_end_rows": 1481,
   "height_in": 73.2,
-  "height_rows": 1459,
-  "rows": 1462,
-  "weight_lb": 4746
+  "height_rows": 1484,
+  "rows": 1491,
+  "weight_lb": 4753
  },
  "Police Car": {
+  "front_end_height_in": 47.5,
+  "front_end_rows": 111,
   "height_in": 65.5,
   "height_rows": 111,
   "rows": 109,
   "weight_lb": 4446
  },
  "Sport Utility Vehicle": {
+  "front_end_height_in": 49.3,
+  "front_end_rows": 6860,
   "height_in": 67.4,
-  "height_rows": 6855,
-  "rows": 6855,
-  "weight_lb": 4004
+  "height_rows": 6878,
+  "rows": 6878,
+  "weight_lb": 4007
  }
 }

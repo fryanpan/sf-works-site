@@ -1,4 +1,4 @@
-make,alias,model,note
+make,alias,model,note,parent
 MAZDA,2,Mazda2,vPIC spells the number models as one word
 MAZDA,3,Mazda3,
 MAZDA,5,Mazda5,
@@ -40,6 +40,7 @@ LAND ROVER,RANGE ROVER EVOQUE,Range Rover Evoque,
 LAND ROVER,RANGE ROVER VELAR,Range Rover Velar,
 LAND ROVER,LR4,LR4,
 MERCEDES-BENZ,ML CLASS,M-Class,vPIC lists both; Transport Canada files the ML under M CLASS
+MERCEDES-BENZ,ML,M-Class,Transport Canada names the early M-Class trims ML320 and ML430
 BMW,1 SERIES,1 Series,vPIC lists the numbered models (328i); Transport Canada files trims under 3 SERIES
 BMW,2 SERIES,2 Series,
 BMW,3 SERIES,3 Series,
@@ -61,3 +62,13 @@ FORD,INTERCEPTOR,Police Interceptor,Ford's police cars; Transport Canada lists P
 FORD,POLICE INTERCEPTOR,Police Interceptor,
 FORD,PI,Police Interceptor,
 FORD,CROWN VICTORIA POLICE,Crown Victoria,
+DODGE,RAM1500,Ram 1500,the Ram pickups by load rating; their trims count for Ram too,Ram
+DODGE,RAM2500,Ram 2500,,Ram
+DODGE,RAM3500,Ram 3500,,Ram
+DODGE,RAM4500,Ram 4500,,Ram
+DODGE,RAM5500,Ram 5500,,Ram
+RAM,RAM1500,1500,Transport Canada names the trims RAM 1500 ...,
+RAM,RAM2500,2500,,
+RAM,RAM3500,3500,,
+RAM,RAM4500,4500,,
+RAM,RAM5500,5500,,

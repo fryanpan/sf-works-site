@@ -16,12 +16,16 @@ previous build when any fails (pipeline/README.md, rule 2). Each check is named 
                            whenever the row fell back or has no weight; no model without a make; and the
                            weight within the bounds for its body type (WEIGHT_BOUNDS). The same for the height:
                            a known height method, a height exactly when that method gives one, not_applicable
-                           exactly when the weight's is, and the height within HEIGHT_BOUNDS.
+                           exactly when the weight's is, and the height within HEIGHT_BOUNDS. The same for the
+                           front-end height (FRONT_END_BOUNDS), which must also sit below the overall height. A known
+                           vehicle_class; a GVWR class exactly on a truck, and in its class's range; type_typical only
+                           on a motorcycle, scooter or truck; and no weight on construction equipment. Weight bounds
+                           are read from the class where the row has one, and from the body type otherwise.
   body_avg[...]            each body type's average curb weight (body-type-averages.json, the mean of every exact
                            match of that body type) within BODY_AVG_BOUNDS. WEIGHT_BOUNDS is wide enough to hold a
                            light vehicle's weight in kilograms, so this is the check that catches a unit error.
   body_avg_height[...]     the same for each body type's average height (HEIGHT_AVG_BOUNDS), which catches a
-                           height in centimetres or feet.
+                           height in centimetres or feet. body_avg_front_end[...] does the same for the front end.
   rate[...]                match rates no lower than RATE_FLOORS, set a little under the first full build
                            (2026-11-25), so a parser or vPIC regression that loses matches fails loudly.
   golden                   every string in golden.csv, each read by hand, comes out of the lookup as the
@@ -44,8 +48,14 @@ import vehicle_parse  # noqa: E402
 GOLDEN = os.path.join(HERE, "golden.csv")
 OUT = os.environ.get("CRASH_AUGMENT_VEHICLES_OUT") or os.path.join(paths.ROOT, ".cache", "crash-augment", "vehicles")
 PARTIES, VICTIMS, CRASHES = "8gtc-pjc6", "nwes-mmgh", "ubvf-ztfx"
-METHODS = ("exact_make_model_year", "model_10yr_avg", "body_type_avg", "unmatched", "not_applicable")
-WEIGHED = METHODS[:3]
+METHODS = ("exact_make_model_year", "model_10yr_avg", "type_typical", "body_type_avg", "unmatched", "not_applicable")
+WEIGHED = METHODS[:4]
+CLASSES = ("", "light vehicle", "motorcycle or scooter", "medium truck (3-6)", "heavy truck (7-8)", "bus",
+           "construction or heavy equipment")
+# The class a weight's bounds are read from when the row has one; the body type otherwise.
+CLASS_BOUNDS = {"motorcycle or scooter": "two_wheel", "medium truck (3-6)": "heavy", "heavy truck (7-8)": "heavy",
+                "bus": "heavy", "light vehicle": "light"}
+GVWR = {"medium truck (3-6)": {"3", "4", "5", "6"}, "heavy truck (7-8)": {"7", "8"}}
 TWO_WHEEL = {"Motorcycle", "Motor Driven Cycle/Scooter", "Moped", "Police Motorcycle", "Motorized Bicycle"}
 HEAVY = {"Other Bus", "Public Transit Authority", "School Bus", "Tour Bus", "Truck or Truck Tractor",
          "Truck or Truck Tractor with Trailer", "Semi", "Two Axle Truck", "Three or More Axle Truck",
@@ -60,6 +70,10 @@ WEIGHT_BOUNDS = {"two_wheel": (150, 1500), "heavy": (3000, 80000), "light": (150
 # Transport Canada measures no motorcycles or heavy vehicles, so a two-wheeled or heavy row carries a height only
 # when a light-vehicle model was named and its weight passed; the bounds for those are wide.
 HEIGHT_BOUNDS = {"two_wheel": (25, 70), "heavy": (40, 160), "light": (40, 120)}
+# Front-end height bounds in inches (OH - C - 6 cm, after Tyndall 2024). Cars come out near 40 in and pickups near
+# 53. On a high-roof van (Sprinter, Transit) the roof stands well above the side glass, so the formula reads up to
+# about 84 in there; 20 to 90 holds every light vehicle, and a value in centimetres falls outside it.
+FRONT_END_BOUNDS = {"two_wheel": (20, 90), "heavy": (20, 100), "light": (20, 90)}
 # The average curb weight, in lb, each common body type's exact matches must land in. A Passenger Car averaged 3,296
 # and a Sport Utility Vehicle 4,004 in the first full build (2026-11-25); in kilograms they would read about 1,500
 # and 1,800, well under these floors. A body type not listed here is held to WEIGHT_BOUNDS alone.
@@ -69,13 +83,17 @@ BODY_AVG_BOUNDS = {"Passenger Car": (2800, 3800), "Sport Utility Vehicle": (3500
 # (2026-11-28) gave Passenger Car 58.4, Sport Utility Vehicle 67.4, Pickup or Panel Truck 73.2 and Minivan 70.8.
 HEIGHT_AVG_BOUNDS = {"Passenger Car": (54, 62), "Sport Utility Vehicle": (63, 72),
                      "Pickup or Panel Truck": (68, 78), "Minivan": (66, 75)}
+# The average front-end height, in inches, of each common body type's exact matches. The first build (2026-11-28)
+# gave Passenger Car 41.8, Sport Utility Vehicle 49.3, Pickup or Panel Truck 53.4 and Minivan 50.0.
+FRONT_END_AVG_BOUNDS = {"Passenger Car": (37, 46), "Sport Utility Vehicle": (44, 54),
+                        "Pickup or Panel Truck": (48, 59), "Minivan": (45, 55)}
 # Floors, as shares. "motor" is parties rows that are not pedestrians, bicyclists or non-motor body types;
 # "motor_text" those that also have a vehicle_make string. Each floor sits a few points under the first
 # full build (2026-11-25), whose figure is beside it.
 RATE_FLOORS = {
     "make_of_motor_text": 0.95,        # 0.982
     "model_of_motor_text": 0.28,       # 0.310: before 2018 the field is mostly a make alone
-    "weight_of_motor": 0.76,           # 0.798
+    "weight_of_motor": 0.84,           # 0.873 (2026-11-28, with type_typical; 0.798 before)
     "exact_of_motor": 0.24,            # 0.261
     "exact_or_10yr_of_motor": 0.25,    # 0.274
     "model_weight_of_named": 0.90,     # 0.935: rows with a model whose weight is that model's
@@ -84,6 +102,10 @@ RATE_FLOORS = {
     "height_of_motor": 0.76,           # 0.798 (2026-11-28)
     "exact_height_of_motor": 0.24,     # 0.261
     "height_method_same_as_weight": 0.99,  # 0.9996: Transport Canada nearly always gives both figures for a trim
+    "type_typical_of_motor": 0.06,     # 0.076 (2026-11-28): motorcycles, scooters, mopeds and trucks by type
+    "class_of_motor": 0.85,            # 0.898: rows with a vehicle_class
+    "front_end_of_motor": 0.76,        # 0.797
+    "exact_front_end_of_motor": 0.24,  # 0.261
 }
 GOLDEN_MAX_MISSING = 0.10
 # Fewest rows each output may hold. The tables held 140,843 parties, 84,943 victims and 66,991 crashes
@@ -110,7 +132,9 @@ def loader(name):
     return load
 
 
-def bounds_for(body, bounds=WEIGHT_BOUNDS):
+def bounds_for(body, bounds=WEIGHT_BOUNDS, vehicle_class=""):
+    if vehicle_class in CLASS_BOUNDS:
+        return bounds[CLASS_BOUNDS[vehicle_class]]
     return bounds["two_wheel" if body in TWO_WHEEL else "heavy" if body in HEAVY else "light"]
 
 
@@ -126,12 +150,25 @@ def row_rule(o):
         return "%s: %s with no reason" % (uid, m)
     if o.get("vehicle_model_clean") and not o.get("vehicle_make_clean"):
         return "%s: a model with no make" % uid
+    vc, g = o.get("vehicle_class") or "", o.get("vehicle_gvwr_class") or ""
+    if vc not in CLASSES:
+        return "%s: class %r" % (uid, vc)
+    if (m == "not_applicable") and vc:
+        return "%s: not_applicable with class %r" % (uid, vc)
+    if g and g not in GVWR.get(vc, ()):
+        return "%s: GVWR class %r on %r" % (uid, g, vc)
+    if vc in GVWR and not g:
+        return "%s: %s with no GVWR class" % (uid, vc)
+    if m == "type_typical" and vc not in ("motorcycle or scooter", "medium truck (3-6)", "heavy truck (7-8)"):
+        return "%s: type_typical on class %r" % (uid, vc)
+    if vc == "construction or heavy equipment" and w:
+        return "%s: construction equipment with a weight" % uid
     if w:
         try:
             lb = int(w)
         except ValueError:
             return "%s: weight %r is not a whole number" % (uid, w)
-        lo, hi = bounds_for(o.get("vehicle_body_type_clean"))
+        lo, hi = bounds_for(o.get("vehicle_body_type_clean"), WEIGHT_BOUNDS, vc)
         if not lo <= lb <= hi:
             return "%s: %d lb outside %d-%d for %s" % (uid, lb, lo, hi, o.get("vehicle_body_type_clean"))
     hm, h = o.get("vehicle_height_match_method"), o.get("estimated_vehicle_height_in")
@@ -146,9 +183,26 @@ def row_rule(o):
             inch = float(h)
         except ValueError:
             return "%s: height %r is not a number" % (uid, h)
-        lo, hi = bounds_for(o.get("vehicle_body_type_clean"), HEIGHT_BOUNDS)
+        lo, hi = bounds_for(o.get("vehicle_body_type_clean"), HEIGHT_BOUNDS, vc)
         if not lo <= inch <= hi:
             return "%s: %s in outside %d-%d for %s" % (uid, h, lo, hi, o.get("vehicle_body_type_clean"))
+    fm, fe = o.get("vehicle_front_end_match_method"), o.get("estimated_front_end_height_in")
+    if fm not in METHODS or fm == "type_typical":
+        return "%s: front-end method %r" % (uid, fm)
+    if (fm in WEIGHED) != bool(fe):
+        return "%s: front-end method %s with front-end height %r" % (uid, fm, fe)
+    if (fm == "not_applicable") != (m == "not_applicable"):
+        return "%s: front-end method %s against weight method %s" % (uid, fm, m)
+    if fe:
+        try:
+            inch = float(fe)
+        except ValueError:
+            return "%s: front-end height %r is not a number" % (uid, fe)
+        lo, hi = bounds_for(o.get("vehicle_body_type_clean"), FRONT_END_BOUNDS, vc)
+        if not lo <= inch <= hi:
+            return "%s: front end %s in outside %d-%d for %s" % (uid, fe, lo, hi, o.get("vehicle_body_type_clean"))
+        if h and inch >= float(h):
+            return "%s: front end %s in not below the overall height %s" % (uid, fe, h)
     return None
 
 
@@ -172,7 +226,8 @@ def victim_consistency(root):
     if parties is None or victims is None:
         return [Result("victims-vehicles.csv.victim_matches_party", False, "no data on disk")]
     cols = ("vehicle_make_clean", "vehicle_model_clean", "estimated_vehicle_weight_lb", "vehicle_match_method",
-            "estimated_vehicle_height_in", "vehicle_height_match_method")
+            "estimated_vehicle_height_in", "vehicle_height_match_method", "vehicle_class", "vehicle_gvwr_class",
+            "estimated_front_end_height_in", "vehicle_front_end_match_method")
     by = {(p["case_id_pkey"], p["party_number_ckey"]): p for p in parties}
     differ = [v["unique_id"] for v in victims
               if (v["case_id_pkey"], v["party_number_ckey"]) in by
@@ -194,6 +249,7 @@ def rates(root, floors=None):
     text_keys = {l["key"] for l in lookup if l["key"]}
     motor_text = [o for o in motor if not (o["vehicle_match_reason"].startswith("no make named") and not o["vehicle_make_clean"])]
     keyed = [l for l in lookup if l["key"]]
+    light = [o for o in motor if o["vehicle_match_method"] != "type_typical"]
 
     def share(a, b):
         return (a / b) if b else 0.0
@@ -207,10 +263,16 @@ def rates(root, floors=None):
                                        sum(1 for o in motor if o["vehicle_model_clean"])),
         "distinct_with_make": share(sum(1 for l in keyed if l["vehicle_make_clean"]), len(text_keys)),
         "distinct_with_model": share(sum(1 for l in keyed if l["vehicle_model_clean"]), len(text_keys)),
+        "type_typical_of_motor": share(sum(1 for o in motor if o["vehicle_match_method"] == "type_typical"), len(motor)),
+        "class_of_motor": share(sum(1 for o in motor if o.get("vehicle_class")), len(motor)),
+        "front_end_of_motor": share(sum(1 for o in motor if o.get("estimated_front_end_height_in")), len(motor)),
+        "exact_front_end_of_motor": share(sum(1 for o in motor if o.get("vehicle_front_end_match_method") == "exact_make_model_year"),
+                                          len(motor)),
         "height_of_motor": share(sum(1 for o in motor if o["estimated_vehicle_height_in"]), len(motor)),
         "exact_height_of_motor": share(sum(1 for o in motor if o["vehicle_height_match_method"] == "exact_make_model_year"), len(motor)),
-        "height_method_same_as_weight": share(sum(1 for o in motor if o["vehicle_height_match_method"] == o["vehicle_match_method"]),
-                                              len(motor)),
+        # Over rows weighed from Transport Canada or a body type: a type_typical weight has no height by design.
+        "height_method_same_as_weight": share(sum(1 for o in light if o["vehicle_height_match_method"] == o["vehicle_match_method"]),
+                                              len(light)),
     }
     return [Result("rate[%s]" % k, got[k] >= floors[k], "%.3f, floor %.2f" % (got[k], floors[k]))
             for k in sorted(floors)]
@@ -236,6 +298,12 @@ def body_averages(root):
         h = avg[body].get("height_in")
         out.append(Result("body_avg_height[%s]" % body, h is not None and lo <= h <= hi, "%s in over %s rows, bounds %d-%d" % (
             h, avg[body].get("height_rows"), lo, hi)))
+    for body, (lo, hi) in sorted(FRONT_END_AVG_BOUNDS.items()):
+        if body not in avg:
+            continue
+        f = avg[body].get("front_end_height_in")
+        out.append(Result("body_avg_front_end[%s]" % body, f is not None and lo <= f <= hi, "%s in over %s rows, bounds %d-%d" % (
+            f, avg[body].get("front_end_rows"), lo, hi)))
     return out
 
 

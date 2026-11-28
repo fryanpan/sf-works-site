@@ -54,8 +54,8 @@ FORD/CROWN VIC,FORD,Crown Victoria,
 WHITE/HONDA/ACCORD,HONDA,Accord,colour written first
 Silver Nissan Leaf,NISSAN,Leaf,colour written first
 PIAGGO/SCOOTER/BLUE,PIAGGIO,,misspelt make
-KAWK/NINJA/GREEN,KAWASAKI,,Ninja is a family; not Ninja 7
-KAWASAKI/NINJA,KAWASAKI,,
+KAWK/NINJA/GREEN,KAWASAKI,Ninja,Ninja is the family (Ninja 400 and others); not Ninja 7
+KAWASAKI/NINJA,KAWASAKI,Ninja,
 CHEVROLET/CHEVELLE,CHEVROLET,,Chevelle is not the Chevette
 ISU/N-SERIES,ISUZU,,N-Series is not the H-Series
 SPART/FIRE TRUCK,,,Spartan fire apparatus is not SMART
@@ -75,3 +75,11 @@ UNKNOWN/BLACK,,,
 -,,,
 OTHER - AUTO,,,
 Titan bike/10-speed/purple,,,TITAN is a vPIC motorcycle maker and a bicycle brand
+ACURA/3.0CL/WHITE,ACURA,CL,engine size before the model (2026-11-28 sample)
+SKYTRAK/10054/ORJ,SKYTRAK,,a telehandler; the model number is not a vPIC model
+KAWASAKI/NINJA/GRN,KAWASAKI,Ninja,motorcycle family
+LANCE/CABO/BLACK,LANCE,Cabo,scooter vPIC lists only under SYM
+Hino 268 White,HINO,268,class 6 truck
+MERZ/ML320/SLV,MERCEDES-BENZ,M-Class,
+DODGE/RAM1500/BLK,DODGE,Ram 1500,the parser keeps Dodge; the build files a 2011-on model year as RAM 1500
+YAMAHA/ZUMA,YAMAHA,Zuma,scooter family

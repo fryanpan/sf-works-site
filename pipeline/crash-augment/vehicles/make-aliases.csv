@@ -140,3 +140,22 @@ MERCEDEZ BENZ,MERCEDES-BENZ,,misspelling
 SUB,SUBARU,,
 AUTC,AUTOCAR,,NCIC code
 AUTO CAR,AUTOCAR,,
+SKYTRAK,SKYTRAK,,telehandler maker vPIC does not list (vehicle-classes.csv)
+SKY TRAK,SKYTRAK,,
+GENIE,GENIE,,lift maker vPIC does not list
+BOBCAT,BOBCAT,,loader maker vPIC does not list
+JOHN DEERE,JOHN DEERE,,equipment maker vPIC does not list
+DEERE,JOHN DEERE,,
+CASE,CASE,,equipment maker vPIC does not list
+KOMATSU,KOMATSU,,equipment maker vPIC does not list
+TEREX,TEREX,,equipment maker; vPIC lists only TEREX ADVANCE MIXER
+MANITOU,MANITOU,,telehandler maker vPIC does not list
+KUBOTA,KUBOTA,,equipment maker vPIC does not list
+DOOSAN,DOOSAN,,equipment maker vPIC does not list
+TAKEUCHI,TAKEUCHI,,equipment maker vPIC does not list
+HYSTER,HYSTER,,forklift maker vPIC does not list
+SKYJACK,SKYJACK,,lift maker vPIC does not list
+GRADALL,GRADALL,,equipment maker vPIC does not list
+TAO TAO,TAOTAO,,scooter maker spelled as two words
+TAOTA,TAOTAO,,misspelling
+FUSO,MITSUBISHI FUSO,,

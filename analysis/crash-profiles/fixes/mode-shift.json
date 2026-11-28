@@ -133,20 +133,20 @@
   },
   "muni-corridor-package": {
    "cut": {
-    "low": 0.000486,
-    "mid": 0.002483,
-    "high": 0.015299
+    "low": 0.000539,
+    "mid": 0.002755,
+    "high": 0.016974
    },
    "miles": {
     "low": 0.000175,
-    "mid": 0.001043,
-    "high": 0.007184
+    "mid": 0.000896,
+    "high": 0.005519
    },
    "mix": {
     "transit": 1.0
    },
    "measured": "Bus ridership elasticity to in-vehicle time 0.4 to 0.6 (Paulley et al. 2006, via Handy et al. 2013), and 10% to 50% of new riders replacing a car trip.",
-   "how": "The lever model's SF residents' car miles cut a year, 0.57M, 3.39M and 23.3M, the model's per-mile figure times each line's route miles, over SF's 3.25 billion vehicle miles (8.89 million a day x 365), applied as miles. Car trips: the miles over 1.86 miles a replaced trip and the residents' share (0.73, 0.85, 0.95), over SF's 862 million car trips a year (53% of 4,457,310 a weekday x 365). The new trips go to Muni.",
+   "how": "The lever model's SF residents' car miles cut a year, 0.57M, 3.39M and 23.3M, the model's per-mile figure times each line's route miles, over the residents' share (0.73, 0.85, 0.95) for every rider, are person miles by car: over 1.86 miles a replaced trip they give car trips, over SF's 777 million a year (53% of 4,457,310 a weekday x 328.99 weekday equivalents, traffic-lever.json); over 1.52 people a car they give vehicle miles, over SF's 2.92 billion (8.89 million a weekday x 328.99), applied as miles. The new trips go to Muni.",
    "outside_reach": false,
    "studies": [
     "handy-carb-transit-service"
@@ -159,20 +159,20 @@
   },
   "muni-frequency-10pct": {
    "cut": {
-    "low": 0.000303,
-    "mid": 0.001531,
-    "high": 0.005227
+    "low": 0.000336,
+    "mid": 0.001698,
+    "high": 0.005799
    },
    "miles": {
     "low": 0.000109,
-    "mid": 0.000643,
-    "high": 0.002454
+    "mid": 0.000552,
+    "high": 0.001886
    },
    "mix": {
     "transit": 1.0
    },
    "measured": "Bus ridership elasticity to frequency 0.3, 0.5 and 1.0 (Evans 2004, TCRP 95 ch. 9, via Handy et al. 2013), and 10% to 50% of new riders replacing a car trip (Handy et al. 2013, p. 6).",
-   "how": "The lever model's SF residents' car miles cut a year, 0.36M, 2.09M and 7.96M summed over the 16 frequent bus lines, over SF's 3.25 billion vehicle miles (8.89 million a day x 365), applied as miles. Car trips: the miles over 1.86 miles a replaced trip and the residents' share (0.73, 0.85, 0.95), over SF's 862 million car trips a year (53% of 4,457,310 a weekday x 365). The new trips go to Muni.",
+   "how": "The lever model's SF residents' car miles cut a year, 0.36M, 2.09M and 7.96M summed over the 16 frequent bus lines, over the residents' share (0.73, 0.85, 0.95) for every rider, are person miles by car: over 1.86 miles a replaced trip they give car trips, over SF's 777 million a year (53% of 4,457,310 a weekday x 328.99 weekday equivalents, traffic-lever.json); over 1.52 people a car they give vehicle miles, over SF's 2.92 billion (8.89 million a weekday x 328.99), applied as miles. The new trips go to Muni.",
    "outside_reach": false,
    "studies": [
     "handy-carb-transit-service"
@@ -185,20 +185,20 @@
   },
   "muni-signal-priority": {
    "cut": {
-    "low": 3.7e-05,
-    "mid": 0.000299,
-    "high": 0.002348
+    "low": 4.1e-05,
+    "mid": 0.000331,
+    "high": 0.002605
    },
    "miles": {
     "low": 1.3e-05,
-    "mid": 0.000125,
-    "high": 0.001102
+    "mid": 0.000108,
+    "high": 0.000847
    },
    "mix": {
     "transit": 1.0
    },
    "measured": "Bus ridership elasticity to in-vehicle time 0.4 to 0.6 (Paulley et al. 2006, via Handy et al. 2013), and 10% to 50% of new riders replacing a car trip.",
-   "how": "The lever model's SF residents' car miles cut a year, 0.04M, 0.41M and 3.58M summed over the 16 lines, over SF's 3.25 billion vehicle miles (8.89 million a day x 365), applied as miles. Car trips: the miles over 1.86 miles a replaced trip and the residents' share (0.73, 0.85, 0.95), over SF's 862 million car trips a year (53% of 4,457,310 a weekday x 365). The new trips go to Muni.",
+   "how": "The lever model's SF residents' car miles cut a year, 0.04M, 0.41M and 3.58M summed over the 16 lines, over the residents' share (0.73, 0.85, 0.95) for every rider, are person miles by car: over 1.86 miles a replaced trip they give car trips, over SF's 777 million a year (53% of 4,457,310 a weekday x 328.99 weekday equivalents, traffic-lever.json); over 1.52 people a car they give vehicle miles, over SF's 2.92 billion (8.89 million a weekday x 328.99), applied as miles. The new trips go to Muni.",
    "outside_reach": false,
    "studies": [
     "handy-carb-transit-service"
@@ -234,19 +234,19 @@
   "red-transit-lanes": {
    "cut": {
     "low": 0.0,
-    "mid": 0.000244,
-    "high": 0.002043
+    "mid": 0.00027,
+    "high": 0.002267
    },
    "miles": {
     "low": 0.0,
-    "mid": 0.000102,
-    "high": 0.000959
+    "mid": 8.8e-05,
+    "high": 0.000737
    },
    "mix": {
     "transit": 1.0
    },
    "measured": "Bus ridership elasticity to in-vehicle time 0.4 to 0.6 (Paulley et al. 2006, via Handy et al. 2013), and 10% to 50% of new riders replacing a car trip.",
-   "how": "The lever model's SF residents' car miles cut a year, 0, 0.33M and 3.11M, a paint lane plus red paint on one mile of each of the 16 lines, over SF's 3.25 billion vehicle miles (8.89 million a day x 365), applied as miles. Car trips: the miles over 1.86 miles a replaced trip and the residents' share (0.73, 0.85, 0.95), over SF's 862 million car trips a year (53% of 4,457,310 a weekday x 365). The new trips go to Muni. The red lanes' own crash effect was measured on the three corridors, so the cut acts only outside them.",
+   "how": "The lever model's SF residents' car miles cut a year, 0, 0.33M and 3.11M, a paint lane plus red paint on one mile of each of the 16 lines, over the residents' share (0.73, 0.85, 0.95) for every rider, are person miles by car: over 1.86 miles a replaced trip they give car trips, over SF's 777 million a year (53% of 4,457,310 a weekday x 328.99 weekday equivalents, traffic-lever.json); over 1.52 people a car they give vehicle miles, over SF's 2.92 billion (8.89 million a weekday x 328.99), applied as miles. The new trips go to Muni. The red lanes' own crash effect was measured on the three corridors, so the cut acts only outside them.",
    "outside_reach": true,
    "studies": [
     "handy-carb-transit-service"

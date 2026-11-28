@@ -302,6 +302,9 @@ _CONFLICT_SETS = [
     ["midblock-pedestrian-signal", "pedestrian-hybrid-beacon", "rectangular-rapid-flashing-beacon"],
     ["leading-pedestrian-interval", "exclusive-pedestrian-phase"],
     ["school-streets-citywide-program", "school-zone-measures"],
+    # A Muni Forward corridor package already holds its transit lanes and signal priority.
+    ["muni-corridor-package", "muni-signal-priority"],
+    ["muni-corridor-package", "red-transit-lanes"],
     ["longer-crossing-time-older-pedestrians", "safe-streets-for-seniors-program"],
     ["curb-extension-tighter-corner", "daylighting-hardened"],
     ["red-light-cameras", "civil-red-light-penalty-opt-in"],
@@ -1178,7 +1181,7 @@ SUBSET_TEXT = [
     (r"going-straight share", None, ["going straight"]),
 ]
 PLACED = "the places the fix goes (reach.json)"
-# Crashes with no motor vehicle (fix-reach.py's no_motor tag: a bike fall, a bike hitting someone walking, about 105
+# Crashes with no motor vehicle (fix-reach.py's no_motor tag: a bike fall, a bike hitting someone walking, about 99
 # people hurt and 21 KSI a year) are out of reach of a fix that works on drivers or vehicles: a camera, a limit, a
 # lane or a car-trip cut can't prevent them. Only these fixes, which work on the street surface, the light, the
 # rider or the bike, reach them. A term of any other fix keeps its rho, the share of its whole place it removes, and

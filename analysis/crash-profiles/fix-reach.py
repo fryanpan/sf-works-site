@@ -73,7 +73,7 @@ PLACE CLASSES (one crash can be in several). A crash is at an intersection when 
                      party's party_type (driver_at_fault, bicyclist_at_fault, pedestrian_at_fault), type_of_collision
                      (sideswipe, broadside, rear_end, head_on, hit_object) and solo (dph_col_grp_description Bicycle
                      Only, or Pedestrian Only or Pedestrian-Parked Car) and no_motor (no motor vehicle among the parties,
-                     crash-profiles' weight grouping's rule: a bike fall, a bike hitting someone walking, a scooter rider
+                     crash-profiles' weight grouping's rule, and no Vehicle in DPH's group name: a bike fall, a bike hitting someone walking, a scooter rider
                      alone is a motor vehicle and not counted here).
   Compound classes: reach.json beside the lanes may name a place as an expression over the classes, "&" for and, "|"
   for or (and binds first), "!" for not, e.g. "signalized&hin" or "residential|collector". Each expression it names is
@@ -378,7 +378,9 @@ def crash_records(crashes, parties, victims):
             "violation": cp.violation_fine(c["vz_pcf_group"], c["vz_pcf_code"]),
             "movement": cp.MOVEMENT_FINE.get(mover["move_pre_acc"], cp.OTHER_MOVE) if mover else cp.OTHER_MOVE,
             "at_fault": af["party_type"] if af is not None else None,
-            "no_motor": cp.weight_group(ps) == "no motor vehicle",
+            # no motor vehicle among the parties, and DPH's own group names none either: a party typed Other in a
+            # car or pickup, or a hit-and-run vehicle, is a motor vehicle that weight_group's Driver test misses
+            "no_motor": cp.weight_group(ps) == "no motor vehicle" and "Vehicle" not in (c["dph_col_grp_description"] or ""),
             "users": {g: tuple(v) for g, v in sorted(users[cid].items())},
         })
     return out

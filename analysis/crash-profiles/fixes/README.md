@@ -91,7 +91,7 @@ Each entry also gives the miles removed where the study measured miles, and wher
 
 ## Crashes with no motor vehicle
 
-About 105 people a year (21 killed or seriously hurt) are hurt in crashes with no motor vehicle: a bike fall, a bike hitting someone walking. `fix-reach.py` tags them `no_motor`. A fix that works on drivers or vehicles can't prevent them, so `fix-map.py` applies its terms to the crashes with a motor vehicle only, at the same rate (`motor_only`); only `NON_MOTOR_FIXES` (surface repair, track crossings, lighting, bike lights, helmets, scooter and e-bike limits, stop-as-yield) reach them. The car-trip cut's road-user multipliers still apply to them, since more riding means more falls.
+About 99 people a year (21 killed or seriously hurt) are hurt in crashes with no motor vehicle: a bike fall, a bike hitting someone walking. `fix-reach.py` tags them `no_motor`. A fix that works on drivers or vehicles can't prevent them, so `fix-map.py` applies its terms to the crashes with a motor vehicle only, at the same rate (`motor_only`); only `NON_MOTOR_FIXES` (surface repair, track crossings, lighting, bike lights, helmets, scooter and e-bike limits, stop-as-yield) reach them. The car-trip cut's road-user multipliers still apply to them, since more riding means more falls.
 
 ## Counting crash by crash, for any grouping
 

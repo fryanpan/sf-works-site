@@ -1,0 +1,223 @@
+{
+ "about": "Two more outcomes per fix for the crash fix explorer, beside people hurt, KSI and car trips cut: calm routes (the",
+ "calm": {
+  "area-wide-engineered-20mph-zones": {
+   "bike": 0.0,
+   "mean": 0.0,
+   "miles_changed": 0.0,
+   "rule": "its streets are 25 mph today, the stress table's lowest band",
+   "walk": 0.0
+  },
+  "citywide-default-20mph": {
+   "bike": 0.0,
+   "mean": 0.0,
+   "miles_changed": 0.0,
+   "rule": "its streets are 25 mph today, the stress table's lowest band",
+   "walk": 0.0
+  },
+  "connected-network-plan": {
+   "bike": 8.584,
+   "mean": 4.292,
+   "miles_changed": 50.4,
+   "rule": "the plan's separated, car-free and path blocks become bike stress 1",
+   "walk": 0.0
+  },
+  "curb-protected-bike-lane": {
+   "bike": 46.392,
+   "mean": 23.196,
+   "miles_changed": 265.5,
+   "rule": "every arterial and collector block becomes a separated bikeway, bike stress 1",
+   "walk": 0.0
+  },
+  "lane-reduction-road-diet": {
+   "bike": 2.857,
+   "mean": 8.951,
+   "miles_changed": 91.6,
+   "rule": "two-lane-a-direction main streets go to one lane a direction",
+   "walk": 15.046
+  },
+  "lower-speed-limits": {
+   "bike": 0.002,
+   "mean": 0.019,
+   "miles_changed": 8.2,
+   "rule": "High Injury Network streets over 25 mph drop 5 mph",
+   "walk": 0.036
+  },
+  "ltn-cell-program-citywide": {
+   "bike": 0.0,
+   "mean": 0.002,
+   "miles_changed": 568.3,
+   "rule": "nearly all its side streets already count as calm (stress 1 or 2), and filters moving them to 1 don't count here",
+   "walk": 0.004
+  },
+  "neighbourhood-signed-20mph-zones": {
+   "bike": 0.0,
+   "mean": 0.0,
+   "miles_changed": 0.0,
+   "rule": "its streets are 25 mph today, the stress table's lowest band",
+   "walk": 0.0
+  },
+  "quick-build-separated-lane": {
+   "bike": 46.392,
+   "mean": 23.196,
+   "miles_changed": 265.5,
+   "rule": "every arterial and collector block becomes a separated bikeway, bike stress 1",
+   "walk": 0.0
+  },
+  "slow-streets-network": {
+   "bike": 0.0,
+   "mean": 0.0,
+   "miles_changed": 55.6,
+   "rule": "its side streets already count as calm (stress 1 or 2), so a Slow Street moves them to 1, which this measure doesn't count",
+   "walk": 0.0
+  },
+  "twenty-mph-every-street-state-law": {
+   "bike": 0.321,
+   "mean": 0.252,
+   "miles_changed": 53.0,
+   "rule": "every street over 20 mph is posted 20",
+   "walk": 0.183
+  },
+  "vertical-calming-residential": {
+   "bike": 0.0,
+   "mean": 0.0,
+   "miles_changed": 0.0,
+   "rule": "its streets are 25 mph today, the stress table's lowest band",
+   "walk": 0.0
+  }
+ },
+ "calm_sources": [
+  {
+   "tag": "[secondary — verify]",
+   "title": "Mekuria, Furth and Nixon, Low-Stress Bicycling and Network Connectivity, MTI Report 11-19, 2012, Table 4",
+   "url": "https://transweb.sjsu.edu/research/Low-Stress-Bicycling-and-Network-Connectivity"
+  },
+  {
+   "tag": "[inference — mine]",
+   "title": "Street Roles Map (tools/street-roles/street-roles.py)",
+   "url": "tools/street-roles/street-roles.py"
+  }
+ ],
+ "calm_today": {
+  "bike": 39.61,
+  "walk": 55.6
+ },
+ "commuters": {
+  "bike": 225424,
+  "walk": 60982
+ },
+ "health": {
+  "circulation-plan-sectors": {
+   "active_minutes_a_week": {
+    "high": 22009364,
+    "low": 0,
+    "mid": 15808196
+   },
+   "deaths_avoided": {
+    "high": 73.955,
+    "low": 0.0,
+    "mid": 39.715
+   },
+   "mix": {
+    "bike": 0.714286,
+    "walk": 0.142857
+   },
+   "value": {
+    "high": 1013183500,
+    "low": 0,
+    "mid": 544095500
+   }
+  },
+  "connected-network-plan": {
+   "active_minutes_a_week": {
+    "high": 3958507,
+    "low": 0,
+    "mid": 1804007
+   },
+   "deaths_avoided": {
+    "high": 12.902,
+    "low": 0.0,
+    "mid": 4.523
+   },
+   "mix": {
+    "bike": 1.0,
+    "walk": 0
+   },
+   "value": {
+    "high": 176757400,
+    "low": 0,
+    "mid": 61965100
+   }
+  },
+  "ltn-cell-program-citywide": {
+   "active_minutes_a_week": {
+    "high": 7548509,
+    "low": 424888,
+    "mid": 2864997
+   },
+   "deaths_avoided": {
+    "high": 26.626,
+    "low": 0.558,
+    "mid": 7.223
+   },
+   "mix": {
+    "bike": 0.347826,
+    "walk": 0.26087
+   },
+   "value": {
+    "high": 364776200,
+    "low": 7644600,
+    "mid": 98955100
+   }
+  }
+ },
+ "health_inputs": {
+  "adult_share": [
+   0.6,
+   0.7,
+   0.8
+  ],
+  "death_rate_per_100k": {
+   "bike": 250.7,
+   "walk": 388.7
+  },
+  "ref_min_week": {
+   "bike": 100,
+   "walk": 168
+  },
+  "rr": {
+   "bike": [
+    0.94,
+    0.9,
+    0.87
+   ],
+   "walk": [
+    0.96,
+    0.89,
+    0.83
+   ]
+  },
+  "speed_mph": {
+   "bike": 8.699,
+   "walk": 3.293
+  },
+  "vsl": 13700000
+ },
+ "health_sources": [
+  {
+   "tag": "[primary — read 2026-11-28]",
+   "title": "WHO, Health economic assessment tool (HEAT) for walking and cycling, v4.2",
+   "url": "https://heat4.heatwalkingcycling.org/"
+  },
+  {
+   "tag": "[primary — read 2026-11-28]",
+   "title": "CDPH, Death Profiles by County, 2014-2024 final deaths by year",
+   "url": "https://data.chhs.ca.gov/dataset/death-profiles-by-county"
+  },
+  {
+   "tag": "[secondary — verify]",
+   "title": "Census Bureau, ACS 2024 1-year, table B01001, San Francisco County",
+   "url": "https://data.census.gov/table/ACSDT1Y2024.B01001?g=050XX00US06075"
+  }
+ ]
+}

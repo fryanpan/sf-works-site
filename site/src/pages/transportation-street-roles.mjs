@@ -283,7 +283,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   controls(); setUrl();
 
   var load = function (p) { return fetch(p).then(function (r) { if (!r.ok) throw new Error(p + " " + r.status); return r.json(); }); };
-  var dataP = Promise.all([load(root.dataset.streets), load(root.dataset.commutes)]).then(function (d) {
+  // <link> hrefs, not data- attributes, so a SITE_BASE_PATH build prefixes them like every other href.
+  var dataP = Promise.all([load(document.querySelector("link[rel=sr-streets]").href), load(document.querySelector("link[rel=sr-commutes]").href)]).then(function (d) {
     S = d[0]; Cm = d[1];
     runs = sfMap.decode(S.lines);
     var B = S.blocks;
@@ -332,7 +333,8 @@ export function render() {
   <h1>Street Roles Map</h1>
   <p class="lede">Each street gets one role: through traffic, local trips, bikes, or people on foot. With the network: these roles plus the full Biking and Rolling Plan.</p>
 </div>
-<div class="sr" data-sr data-streets="${STREETS_PATH}" data-commutes="${COMMUTES_PATH}">
+<link rel="sr-streets" href="${STREETS_PATH}"><link rel="sr-commutes" href="${COMMUTES_PATH}">
+<div class="sr" data-sr>
   <div class="sr-ctl">
     <div><h2>Show</h2><div class="sr-views" role="group" aria-label="What the map shows">${VIEWS.map(viewBtn).join("")}</div></div>
     <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to change its role.</p><button type="button" class="sr-opt" data-reset disabled>Reset Roles</button></div>

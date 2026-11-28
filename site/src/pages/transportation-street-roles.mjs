@@ -14,7 +14,7 @@
 // there's a separated bikeway in the plans." So a tap on a street opens its card with its role, the rule's reason
 // and buttons to make it through or local; the change recounts the stat row in the browser with the same rules
 // tools/street-roles/street-roles.py builds the defaults with (site/src/street-roles.mjs, model()). Changes live
-// in the address (?t=&l=&b=, CNNs in base 36) and in localStorage, and one Reset Roles button clears them.
+// in the address (?t=&l=&b=, CNNs in base 36) and in localStorage, and one Undo My Changes button clears them.
 //
 // Not listed in the site's directory (no `listing` export): the tool's name isn't settled.
 //
@@ -78,7 +78,8 @@ const CSS = `<style>
 .sr-trips th[scope=row] { text-align: left; }
 .sr-trips thead th { font-size: 0.76rem; color: var(--muted); }
 .sr-trips th[scope=row] { padding-left: 0; }
-.sr-trips td.net { font-weight: 700; }
+.sr-trips td.net { font-weight: 700; width: 3.2em; }
+.sr-trips td.to { width: 1.4em; text-align: center; color: var(--muted); }
 .sr-key { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.84rem; }
 .sr-key li { display: flex; align-items: center; gap: 7px; }
 .sr-key i { width: 18px; height: 4px; border-radius: 2px; flex: none; }
@@ -92,6 +93,10 @@ const CSS = `<style>
 .sr-card .sr-pick { display: flex; gap: 4px; margin-top: 4px; }
 .sr-card .sr-pick .sr-opt { flex: 1; text-align: center; padding: 4px 6px; }
 .sr-stat.busy .big, .sr-stat.busy .pct { opacity: 0.35; }
+.sr-card .sr-effect { margin: 6px 0 0; }
+@keyframes sr-pulse { from { background-color: #dce6f7; } to { background-color: transparent; } }
+.sr-pulse { animation: sr-pulse 1.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .sr-pulse { animation: none; outline: 2px solid var(--seq-3); } }
 @media (max-width: 760px) {
   .sr-head .lede { font-size: 0.86rem; margin-bottom: 8px; }
   .sr { grid-template-columns: minmax(0, 1fr); height: auto; gap: 10px; }
@@ -101,11 +106,11 @@ const CSS = `<style>
   .sr-views .sr-opt { font-size: 0.78rem; padding: 3px 7px; }
   .sr-edits { display: flex; align-items: center; gap: 8px; }
   .sr-edits p { margin: 0; min-height: 0; font-size: 0.78rem; flex: 1; }
-  .sr-stage { height: 46vh; order: 3; }
+  .sr-stage { height: auto; order: 3; }
+  .sr-map { height: 46vh; }
   .sr-ctl { order: 1; }
   .sr-out { display: contents; }
   .sr-out > * { order: 2; }
-  .sr-out > .sr-trips { order: 4; }
   .sr-asof { display: none; }
   .sr-card { position: static; width: auto; box-shadow: none; margin-top: 8px; }
   .sr-key { flex-direction: row; flex-wrap: wrap; gap: 2px 12px; font-size: 0.78rem; }
@@ -183,11 +188,28 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     net = B.cnn.map(function (_, i) { return stressNow(i); });
     $("[data-card=network]").classList.add("busy");
     setTimeout(function () {
+      var was = [count, $("[data-trip=bike]").textContent, $("[data-trip=walk]").textContent];
       count = M.connected(S, Cm, function (i) { return net[i]; })[0];
       trips();
       $("[data-card=network]").classList.remove("busy");
       figures(); controls();
+      pulse($("[data-card=network]"), was[0] !== count);
+      pulse($("[data-trip=bike]"), was[1] !== $("[data-trip=bike]").textContent);
+      pulse($("[data-trip=walk]"), was[2] !== $("[data-trip=walk]").textContent);
+      if (sel.length) say();
     }, 20);
+  }
+  function streetsChanged() {
+    var names = {}, B = S.blocks;
+    if (!cnnIx) { cnnIx = {}; B.cnn.forEach(function (c, i) { cnnIx[c] = i; }); }
+    Object.keys(st.edits).forEach(function (c) { var i = cnnIx[c]; if (i !== undefined) names[B.name[i]] = 1; });
+    var k = Object.keys(names).length;
+    return k === 1 ? "1 street" : k + " streets";
+  }
+  // A brief tint on a figure that just changed, so a reader sees the recount land.
+  function pulse(node, moved) {
+    if (!moved) return;
+    node.classList.remove("sr-pulse"); void node.offsetWidth; node.classList.add("sr-pulse");
   }
   // ---- the page around the map ----
   function controls() {
@@ -196,9 +218,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     $("[data-reset]").disabled = !n;
     var d = count - C.network;
     $("[data-edits]").textContent = !n ? "Tap a street to change its role." : !S ? "Loading your changes."
-      : d === 0 ? "Your changes leave the count as it was. Those streets rate the same, or no short commute depends on them."
+      : d === 0 ? "You changed " + streetsChanged() + "."
       : "Your changes: " + (d > 0 ? sig2(d) + " more" : sig2(-d) + " fewer") + " commutes connected.";
-    $$("[data-card]").forEach(function (c) { c.classList.toggle("lead", c.dataset.card === (st.view === "today" ? "today" : "network")); });
     var mine = n ? '<li class="mine"><i></i>Changed by you</li>' : "";
     $("[data-key]").innerHTML = st.view === "roles" ? ${JSON.stringify(roleKey)} + mine
       : C.bands.map(function (b) { return '<li><i style="background:' + sfMapToken(b[2]) + '"></i>' + h(b[1]) + "</li>"; }).join("") + mine;
@@ -209,7 +230,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     var B = S.blocks, walk = S.roles.indexOf("walk");
     var s = function (x) { return Math.round(100 * x) + "%"; };
     $("[data-trip=bike]").textContent = s(M.lowShare(S, Cm.use.bike, function (i) { return net[i]; }));
-    $("[data-trip=walk]").textContent = s(M.lowShare(S, Cm.use.walk, function (i) { return B.role[i] === walk ? 1 : net[i]; }));
+    $("[data-trip=walk]").textContent = s(M.lowShare(S, Cm.use.walk, function (i) { return M.walkStress(roleOf(i), B, i, true); }));
   }
   function figures() {
     $("[data-net]").textContent = sig2(count);
@@ -230,13 +251,17 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (st.view === "roles") col = ["match", ["get", "r"], 0, C.colours.through, 1, C.colours.local, 2, C.colours.bike, C.colours.local];
     else col = ["match", ["get", st.view === "today" ? "s0" : "s1"], 0, sfMap.token("--seq-3"), 1, sfMap.token("--seq-2"), 2, sfMap.token("--seq-1"), "#c9cdd2"];
     map.setPaintProperty("sr-line", "line-color", col);
+    if (map.getLayer("sr-selcol")) map.setPaintProperty("sr-selcol", "line-color", col);
     map.setFilter("sr-line", st.view === "roles" ? null : ["!=", ["get", st.view === "today" ? "s0" : "s1"], -1]);
     map.setLayoutProperty("sr-mine", "visibility", st.view === "roles" ? "visible" : "none");
     light();
   }
   function light() {
     if (!map || !map.getSource("sr-sel")) return;
-    map.getSource("sr-sel").setData(sfMap.collection(sel.map(function (i) { return { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: runs[i] } }; })));
+    var B = S.blocks;
+    map.getSource("sr-sel").setData(sfMap.collection(sel.map(function (i) {
+      return { type: "Feature", properties: { r: S.roles.indexOf(roleOf(i)), s0: band(S.roles[B.role[i]] === "walk" ? null : B.today[i]), s1: band(net[i]) }, geometry: { type: "LineString", coordinates: runs[i] } };
+    })));
   }
   // A street's stretch: the blocks of the same name and role joined end to end with the tapped one.
   function stretch(i) {
@@ -264,7 +289,23 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (def !== "walk") html += '<div class="sr-pick" role="group" aria-label="Role for this street">' + picks.map(function (r) {
       return '<button type="button" class="sr-opt" data-role="' + r + '" aria-pressed="' + (r === role) + '">' + C.labels[r] + "</button>";
     }).join("") + "</div>";
+    if (changed) html += '<p class="sr-effect">' + h(effect(def, role)) + "</p>";
     card.innerHTML = html;
+  }
+  // What the change did to this stretch with the network: its rating as the new role against its default role.
+  // When no block crosses the low-stress line, no commute's connection can change, and the card says so.
+  function effect(def, role) {
+    var B = S.blocks, ft = [0, 0, 0], ft0 = [0, 0, 0], cross = false;
+    sel.forEach(function (j) {
+      var a = band(M.stress(def, B, j)), b = band(net[j]);
+      if (a >= 0) ft0[a] += B.ft[j];
+      if (b >= 0) ft[b] += B.ft[j];
+      if ((a === 0) !== (b === 0)) cross = true;
+    });
+    var top = function (f) { return f.indexOf(Math.max.apply(null, f)); };
+    var now = C.bands[top(ft)][1], before = C.bands[top(ft0)][1], as = "As a " + C.labels[role].toLowerCase() + " street";
+    if (!cross) return as + " it still rates \u201c" + now + "\u201d with the network, so the commute count can't change.";
+    return as + " it rates \u201c" + now + "\u201d with the network, against \u201c" + before + "\u201d as " + (def === "through" ? "a through" : def === "bike" ? "a bike" : "a local") + " street.";
   }
   function boxOf(ids) {
     var b = sfMap.screenBox(map, ids.map(function (i) { return runs[i]; }));
@@ -305,7 +346,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     var r = e.target.closest("[data-role]");
     if (r && S) { setRole(r.dataset.role); return; }
     if (e.target.closest(".sr-x")) { pick(null); return; }
-    if (e.target.closest("[data-reset]") && S) { st.edits = {}; recount(); controls(); paint(); if (sel.length) pick(sel[0]); setUrl(); }
+    if (e.target.closest("[data-reset]") && S) { st.edits = {}; pick(null); recount(); controls(); paint(); setUrl(); }
   });
   controls(); setUrl();
 
@@ -330,9 +371,11 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       map.addSource("sr", { type: "geojson", data: sfMap.collection(features()) });
       map.addSource("sr-sel", { type: "geojson", data: sfMap.collection([]) });
       var w = ["interpolate", ["exponential", 1.6], ["zoom"], 11, 0.8, 14, 2.4, 17, 6];
-      map.addLayer({ id: "sr-selline", type: "line", source: "sr-sel", layout: { "line-cap": "butt", "line-join": "round" }, paint: { "line-color": sfMap.token("--ink"), "line-opacity": 0.2, "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11, 7, 14, 12, 17, 18] } }, before);
+      var w2 = ["interpolate", ["exponential", 1.6], ["zoom"], 11, 3, 14, 6, 17, 12];
+      map.addLayer({ id: "sr-selline", type: "line", source: "sr-sel", layout: { "line-join": "round" }, paint: { "line-color": sfMap.token("--ink"), "line-width": 1.5, "line-gap-width": w2 } }, before);
       map.addLayer({ id: "sr-mine", type: "line", source: "sr", filter: ["==", ["get", "e"], 1], layout: { "line-cap": "round" }, paint: { "line-color": sfMap.token("--ink"), "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11, 3, 14, 5.5, 17, 10] } }, before);
       map.addLayer({ id: "sr-line", type: "line", source: "sr", layout: { "line-cap": "round" }, paint: { "line-color": C.colours.local, "line-width": w } }, before);
+      map.addLayer({ id: "sr-selcol", type: "line", source: "sr-sel", layout: { "line-join": "round" }, paint: { "line-color": C.colours.local, "line-width": w2 } }, before);
       map.addLayer({ id: "sr-hit", type: "line", source: "sr", paint: { "line-color": "#000", "line-opacity": 0, "line-width": 14 } });
       paint();
       map.on("click", function (e) {
@@ -364,7 +407,7 @@ export function render() {
 <div class="sr" data-sr>
   <div class="sr-ctl">
     <div><h2>Show</h2><div class="sr-views" role="group" aria-label="What the map shows">${VIEWS.map(viewBtn).join("")}</div></div>
-    <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to change its role.</p><button type="button" class="sr-opt" data-reset disabled>Reset Roles</button></div>
+    <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to change its role.</p><button type="button" class="sr-opt" data-reset disabled>Undo My Changes</button></div>
   </div>
   <div class="sr-stage">
     <div class="glmap sr-map" id="sr-map" role="region" aria-label="Map of San Francisco streets colored by their role or by bike traffic stress"></div>
@@ -377,12 +420,11 @@ export function render() {
       <div class="sr-stat" data-card="today"><span class="when">Today</span><span class="big">${sig2(S0.connected_today)}</span><span class="pct">${pct(S0.connected_today, S0.commuters_in_window)}</span></div>
     </div>
     <div class="sr-trips">
-      <p>How much of these commutes' shortest route is on low-stress streets?</p>
+      <p>How much of each commuter's shortest route is on low-stress streets?</p>
       <table>
-        <thead><tr><th></th><th scope="col">Today</th><th scope="col">With the network</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Biking</th><td>${share(T0.bike.today)}</td><td class="net" data-trip="bike">${share(T0.bike.network)}</td></tr>
-          <tr><th scope="row">Walking, a mile or less</th><td>${share(T0.walk.today)}</td><td class="net" data-trip="walk">${share(T0.walk.network)}</td></tr>
+          <tr><th scope="row">Bike commutes</th><td>${share(T0.bike.today)}</td><td class="to" aria-label="rising to">\u2192</td><td class="net" data-trip="bike">${share(T0.bike.network)}</td></tr>
+          <tr><th scope="row">Walks up to 30 minutes</th><td>${share(T0.walk.today)}</td><td class="to" aria-label="rising to">\u2192</td><td class="net" data-trip="walk">${share(T0.walk.network)}</td></tr>
         </tbody>
       </table>
     </div>

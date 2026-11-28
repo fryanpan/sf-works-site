@@ -1,25 +1,29 @@
 {
  "about": "Street Roles Map default figures, by tools/street-roles/street-roles.py route.",
  "data_read": "2026-11-27",
- "commuters_in_window": 209929,
- "connected_today": 35271,
- "connected_network": 113066,
- "share_today": 0.168,
- "share_network": 0.5386,
+ "commuters_in_window": 225424,
+ "bike_max_mi": 6.8,
+ "walk_max_mi": 1.53,
+ "connected_today": 36830,
+ "connected_network": 123807,
+ "share_today": 0.1634,
+ "share_network": 0.5492,
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
-  "through": 277.1,
-  "local": 674.8,
+  "through": 247.1,
+  "local": 704.8,
   "bike": 173.1,
   "walk": 7.2
  },
  "miles_by_rule": {
-  "art": 96.7,
+  "art": 88.3,
   "art-brp": 33.9,
-  "art-sep": 77.6,
+  "art-sep": 66.8,
   "brp": 139.1,
-  "col": 102.9,
-  "loc": 674.8,
+  "col": 90.6,
+  "loc": 673.4,
+  "par": 31.4,
+  "tunnel": 1.4,
   "walk": 7.2
  },
  "miles_by_stress": {
@@ -30,25 +34,29 @@
    "4": 253.5
   },
   "network": {
-   "1": 874.4,
-   "2": 23.7,
-   "3": 43.0,
-   "4": 183.8
+   "1": 878.3,
+   "2": 22.9,
+   "3": 56.8,
+   "4": 166.9
   }
  },
  "trip_low_share": {
   "bike": {
-   "today": 0.4024,
-   "network": 0.6079
+   "today": 0.3961,
+   "network": 0.6053,
+   "network_without_filters": 0.5208,
+   "commuters": 225424
   },
   "walk": {
-   "today": 0.4826,
-   "network": 0.6218
+   "today": 0.556,
+   "network": 0.5566,
+   "network_without_filters": 0.556,
+   "commuters": 60982
   }
  },
- "through_streets": 211,
- "local_far_from_through": 0.1414,
- "local_far_arterials_only": 0.3567,
+ "through_streets": 180,
+ "local_far_from_through": 0.1365,
+ "local_far_arterials_only": 0.4759,
  "walk_blocks": 170,
  "blocks": 15165,
  "unrated_blocks": 469

@@ -1,5 +1,5 @@
 // About the data for the Street Roles Map: the role rules with their reasons, how bike stress is rated today and
-// with the network, what "short" and "connected" mean, the sources and the limits. The long form is the docstring
+// with the network, what "short" and "connected" mean, how much of a commute's route is low stress, the sources and the limits. The long form is the docstring
 // of tools/street-roles/street-roles.py, and every number here is read from out/street-roles/summary.json.
 
 import { page } from "../layout.mjs";
@@ -11,20 +11,22 @@ export const dataUpdated = SUMMARY.data_read;
 
 const mi = (v) => sig2(v);
 const R = SUMMARY.miles_by_rule, M = SUMMARY.miles_by_role;
+const pc = (x) => `${Math.round(100 * x)}%`;
 
 export function render() {
   const body = `<div class="sr-about">
 <h1>About the Street Roles Map</h1>
 <p class="lede">How the <a href="/transportation/street-roles">Street Roles Map</a> picks each street's role, rates bike stress and counts connected commutes, and what it leaves out.</p>
 
-<h2>The Four Roles</h2>
+<h2>The Three Roles</h2>
 <p>We follow the Dutch road safety approach, <a href="https://swov.nl/en/fact/sustainable-safety-has-sustainable-safety-increased-road-safety">Sustainable Safety</a>, where each street has one job and its design follows from it. Each street block starts with a role from these rules, in this order:</p>
 <ul>
-<li><strong>Walk</strong>: a pedestrian street in the city's <a href="https://data.sfgov.org/d/3psu-pn9h">street centerlines</a>. ${mi(M.walk)} miles.</li>
-<li><strong>Through</strong>: an arterial or major street in the city's street classification. ${mi(R.art)} miles, plus ${mi(R["art-sep"])} miles of arterials where the <a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a> puts a separated bikeway, so through traffic and bikes are kept apart.</li>
-<li><strong>Bike</strong>: any other block on the plan's North Star network. That includes ${mi(R["art-brp"])} miles of arterials where the plan routes bikes without a separated bikeway, so they don't carry through traffic. ${mi(M.bike)} miles in all.</li>
-<li><strong>Local</strong>: every other surface street, the collectors and residential streets in the city's classification. ${mi(M.local)} miles.</li>
+<li><strong>Through</strong>: a major, arterial or collector street in the city's <a href="https://data.sfgov.org/d/3psu-pn9h">street classification</a>, such as Sunset Boulevard and Noriega Street. ${mi(R.art)} miles of major streets and arterials, ${mi(R.col)} miles of collectors, and ${mi(R["art-sep"])} miles of these streets where the <a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a> puts a separated bikeway, so through traffic and bikes are kept apart. ${SUMMARY.through_streets} streets in all.</li>
+<li><strong>Bike</strong>: any other block on the plan's North Star network. That includes ${mi(R["art-brp"])} miles of main streets where the plan routes bikes without a separated bikeway, so they don't carry through traffic. ${mi(M.bike)} miles in all.</li>
+<li><strong>Local</strong>: every other surface street, the residential streets in the city's classification. ${mi(M.local)} miles.</li>
 </ul>
+<p>Collectors carry through traffic so that through streets sit close together, and drivers don't cross a neighborhood on local streets. With them, ${pc(SUMMARY.local_far_from_through)} of the other street miles, local and bike, are more than a quarter mile along the street from a through street, including Treasure Island, the Presidio and hilltop streets such as Twin Peaks Boulevard. With arterials alone it would be ${pc(SUMMARY.local_far_arterials_only)}.</p>
+<p>Stairways and paths for people on foot (${SUMMARY.walk_blocks} blocks, ${mi(M.walk)} miles) show as local streets. Nobody rides them, and you can't change their role.</p>
 <p>"Separated" is the plan's own group: "Separated facilities are those that provide some kind of vertical separation between people biking and rolling and cars" (printed pages 74 to 75). Its Separated, Car-free and Shared-use Path facilities count. Its Shared, Shared Level III and Undecided streets don't. Freeways and ramps have no role here.</p>
 
 <h2>How Bikeable</h2>
@@ -46,6 +48,9 @@ export function render() {
 <h2>Short and Connected Commutes</h2>
 <p>We count jobs held by San Francisco residents in San Francisco, from the Census Bureau's <a href="https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/">LODES 2023</a> data, by home and work block group. The Biking and Rolling Plan defines neither short nor connected, so we use the report's definitions. A commute is short when the shortest route on any street is half a mile to 6 miles, which covers ${sig2(SUMMARY.commuters_in_window)} of the ${sig2(SUMMARY.sf_to_sf_jobs)} jobs. It's connected when a route on level 1 and 2 streets is less than 25% longer than the shortest, or less than 1,760 feet longer. Trips run from the street corner nearest the block group's residents to the corner nearest its jobs.</p>
 
+<h2>Low-Stress Share of Commutes</h2>
+<p>For the same commutes, the table under the figures takes each one's shortest route and asks how much of its length runs on streets at level 1 or 2, the calm color on the map. Biking covers the half-mile to 6-mile commutes. Walking covers commutes of a mile or less, on any street, stairway or path. We have no pedestrian rating for SF streets, so a walking route is rated by the traffic on the street beside it, on the same scale, and stairways and paths count as low stress. Each share weights a block by how many commuters' routes use it and by its length. The route stays the shortest one in both columns, so the change shows streets getting calmer, not people taking a longer way.</p>
+
 <h2>What This Doesn't Show</h2>
 <ul>
 <li>Crossings aren't rated. The report rates a crossing of a wide or fast street on its own, but SFMTA's index rates blocks. So a route that crosses a big street counts as connected, and both figures are the high end of what the method gives.</li>
@@ -58,7 +63,7 @@ export function render() {
 </div>`;
   return page({
     title: "About the Street Roles Map",
-    description: "How the Street Roles Map picks each San Francisco street's role, rates bike traffic stress and counts connected short commutes.",
+    description: "How the Street Roles Map picks each San Francisco street's role, rates traffic stress, counts connected short commutes and measures how much of them runs on low-stress streets.",
     path,
     body,
     sources: SOURCES,

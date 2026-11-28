@@ -24,6 +24,15 @@ const t2 = Date.now();
 if (tot0 !== SUMMARY.commuters_in_window || tot1 !== SUMMARY.commuters_in_window) fails.push(`commuters counted: browser ${tot0}/${tot1}, build ${SUMMARY.commuters_in_window}`);
 if (c0 !== SUMMARY.connected_today) fails.push(`connected today: browser ${c0}, build ${SUMMARY.connected_today}`);
 if (c1 !== SUMMARY.connected_network) fails.push(`connected with the network: browser ${c1}, build ${SUMMARY.connected_network}`);
+const onFoot = (f) => (i) => (roles[B.role[i]] === "walk" ? 1 : f(i));
+const shares = {
+  bike: { today: M.lowShare(S, C.use.bike, today), network: M.lowShare(S, C.use.bike, net) },
+  walk: { today: M.lowShare(S, C.use.walk, onFoot(today)), network: M.lowShare(S, C.use.walk, onFoot(net)) },
+};
+for (const k of ["bike", "walk"]) for (const w of ["today", "network"]) {
+  const want = SUMMARY.trip_low_share[k][w];
+  if (Math.abs(shares[k][w] - want) > 0.0001) fails.push(`${k} trips on low-stress streets ${w}: browser ${shares[k][w].toFixed(4)}, build ${want}`);
+}
 const miles = {};
 for (let i = 0; i < B.cnn.length; i++) { const s = net(i); if (s !== null) miles[s] = (miles[s] || 0) + B.ft[i] / 5280; }
 for (const [k, v] of Object.entries(SUMMARY.miles_by_stress.network)) {

@@ -3,22 +3,23 @@
  "data_read": "2026-11-27",
  "commuters_in_window": 209929,
  "connected_today": 35271,
- "connected_network": 126393,
+ "connected_network": 113066,
  "share_today": 0.168,
- "share_network": 0.6021,
+ "share_network": 0.5386,
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
-  "through": 128.4,
-  "local": 777.6,
-  "bike": 218.9,
+  "through": 277.1,
+  "local": 674.8,
+  "bike": 173.1,
   "walk": 7.2
  },
  "miles_by_rule": {
   "art": 96.7,
-  "art-brp": 10.0,
-  "art-sep": 31.8,
-  "brp": 208.9,
-  "loc": 777.6,
+  "art-brp": 33.9,
+  "art-sep": 77.6,
+  "brp": 139.1,
+  "col": 102.9,
+  "loc": 674.8,
   "walk": 7.2
  },
  "miles_by_stress": {
@@ -29,12 +30,26 @@
    "4": 253.5
   },
   "network": {
-   "1": 917.2,
-   "2": 19.3,
-   "3": 85.1,
-   "4": 103.4
+   "1": 874.4,
+   "2": 23.7,
+   "3": 43.0,
+   "4": 183.8
   }
  },
+ "trip_low_share": {
+  "bike": {
+   "today": 0.4024,
+   "network": 0.6079
+  },
+  "walk": {
+   "today": 0.4826,
+   "network": 0.6218
+  }
+ },
+ "through_streets": 211,
+ "local_far_from_through": 0.1414,
+ "local_far_arterials_only": 0.3567,
+ "walk_blocks": 170,
  "blocks": 15165,
  "unrated_blocks": 469
 }

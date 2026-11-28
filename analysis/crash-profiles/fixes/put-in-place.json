@@ -1,0 +1,242 @@
+{
+ "about": "What it costs the public to put in place each fix whose record says it has no public cost (Bryan, 2026-11-28: \"There must be some cost to implementing these programs. Like lawmaking time or something to change procedures or implement new laws.\"). Each entry counts lawmaking and staff time, rollout (signs, training, procedures, outreach) and ongoing administration, spread over life_years; a state law's statewide cost is counted at SF's share of California's residents, since the tool counts only SF's people avoided. No published fiscal note was found for these, so every figure is [inference — mine] with its inputs, except where outside_budget names a published source. outside_budget is a cost that falls on others (car buyers, bars); it is shown on its own line and kept out of the public cost. Read by ../fix-map.py.",
+ "sf_residents": 873965,
+ "california_residents": 39538223,
+ "us_residents": 331449281,
+ "residents_source": "Census 2020: SF 873,965 (DataSF p2fw-hsrv, out/crash-augment/profiles/denominators.json); California 39,538,223 and the US 331,449,281 [model knowledge — verify]",
+ "tag": "[inference — mine]",
+ "fixes": {
+  "aeb-fleet-and-mandate": {
+   "kind": "federal vehicle rule, with a City fleet purchasing rule",
+   "statewide_once": [
+    0,
+    0
+   ],
+   "sf_once": [
+    80000,
+    340000
+   ],
+   "life_years": 10,
+   "inputs": "FMVSS 127 already requires AEB on new light vehicles from September 2029, so no new law is needed; the city's cost is a fleet purchasing rule and its rollout, priced as a city ordinance (200 to 600 staff hours at $150 an hour, plus procedure changes and outreach, $50,000 to $250,000), spread over 10 years.",
+   "outside_budget": {
+    "who": "car buyers, in the price of new vehicles",
+    "low": 933427,
+    "high": 933427,
+    "year": 2020,
+    "basis": "NHTSA's FMVSS 127 final rule (89 FR 39686, 2024) puts the rule's cost at about $354 million a year (2020 dollars); SF's share by residents (873,965 / 331,449,281, Census 2020)",
+    "tag": "[primary — read 2026-11-25] (NHTSA figure); SF share [inference — mine]"
+   }
+  },
+  "alcohol-tax-increase": {
+   "kind": "state tax or pricing law",
+   "statewide_once": [
+    650000,
+    2600000
+   ],
+   "sf_once": [
+    0,
+    0
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the collecting agency's forms, systems and notices, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years. Collection itself rides on the existing tax."
+  },
+  "automated-vehicle-fleets": {
+   "kind": "state vehicle, insurance or fleet rule",
+   "statewide_once": [
+    650000,
+    2600000
+   ],
+   "sf_once": [
+    0,
+    0
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the regulator's rulemaking and guidance, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years."
+  },
+  "bac-limit-0-05": {
+   "kind": "state law",
+   "statewide_once": [
+    1150000,
+    5600000
+   ],
+   "sf_once": [
+    50000,
+    250000
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years."
+  },
+  "bar-hours-outlets-and-server-rules": {
+   "kind": "state law",
+   "statewide_once": [
+    1150000,
+    5600000
+   ],
+   "sf_once": [
+    50000,
+    250000
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years.",
+   "outside_budget": {
+    "who": "bars and outlets, in lost late-night sales",
+    "low": null,
+    "high": null,
+    "year": null,
+    "basis": "no published SF figure was found",
+    "tag": "[unretrieved — verify]"
+   }
+  },
+  "camera-enforced-filters-state-law": {
+   "kind": "state law",
+   "statewide_once": [
+    1150000,
+    5600000
+   ],
+   "sf_once": [
+    50000,
+    250000
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years."
+  },
+  "civil-red-light-penalty-opt-in": {
+   "kind": "city ordinance or permit term",
+   "statewide_once": [
+    0,
+    0
+   ],
+   "sf_once": [
+    80000,
+    340000
+   ],
+   "life_years": 10,
+   "inputs": "SF, once: City Attorney drafting, an SFMTA Board or Board of Supervisors hearing cycle and departmental rollout, 200 to 600 staff hours at $150 an hour ($30,000 to $90,000), plus procedure changes and outreach, $50,000 to $250,000. Spread over 10 years."
+  },
+  "delivery-and-ride-hail-fleet-rules": {
+   "kind": "city ordinance or permit term",
+   "statewide_once": [
+    0,
+    0
+   ],
+   "sf_once": [
+    80000,
+    340000
+   ],
+   "life_years": 10,
+   "inputs": "SF, once: City Attorney drafting, an SFMTA Board or Board of Supervisors hearing cycle and departmental rollout, 200 to 600 staff hours at $150 an hour ($30,000 to $90,000), plus procedure changes and outreach, $50,000 to $250,000. Spread over 10 years."
+  },
+  "income-scaled-speeding-fines": {
+   "kind": "state tax or pricing law",
+   "statewide_once": [
+    650000,
+    2600000
+   ],
+   "sf_once": [
+    0,
+    0
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the collecting agency's forms, systems and notices, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years. Collection itself rides on the existing tax."
+  },
+  "isa-new-vehicles-mandate": {
+   "kind": "state vehicle, insurance or fleet rule",
+   "statewide_once": [
+    650000,
+    2600000
+   ],
+   "sf_once": [
+    0,
+    0
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the regulator's rulemaking and guidance, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years.",
+   "outside_budget": {
+    "who": "car buyers, in the price of new vehicles",
+    "low": null,
+    "high": null,
+    "year": null,
+    "basis": "no published cost of a US speed assistance mandate was found",
+    "tag": "[unretrieved — verify]"
+   }
+  },
+  "jaywalking-law-and-crossing-network": {
+   "kind": "state law",
+   "statewide_once": [
+    1150000,
+    5600000
+   ],
+   "sf_once": [
+    50000,
+    250000
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years."
+  },
+  "micromobility-speed-and-night-limits": {
+   "kind": "city ordinance or permit term",
+   "statewide_once": [
+    0,
+    0
+   ],
+   "sf_once": [
+    80000,
+    340000
+   ],
+   "life_years": 10,
+   "inputs": "SF, once: City Attorney drafting, an SFMTA Board or Board of Supervisors hearing cycle and departmental rollout, 200 to 600 staff hours at $150 an hour ($30,000 to $90,000), plus procedure changes and outreach, $50,000 to $250,000. Spread over 10 years."
+  },
+  "stop-as-yield-at-red-lights": {
+   "kind": "state law",
+   "statewide_once": [
+    1150000,
+    5600000
+   ],
+   "sf_once": [
+    50000,
+    250000
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years."
+  },
+  "stop-as-yield-law": {
+   "kind": "state law",
+   "statewide_once": [
+    1150000,
+    5600000
+   ],
+   "sf_once": [
+    50000,
+    250000
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years."
+  },
+  "usage-based-insurance-telematics": {
+   "kind": "state vehicle, insurance or fleet rule",
+   "statewide_once": [
+    650000,
+    2600000
+   ],
+   "sf_once": [
+    0,
+    0
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the regulator's rulemaking and guidance, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years."
+  },
+  "vehicle-weight-pricing": {
+   "kind": "state tax or pricing law",
+   "statewide_once": [
+    650000,
+    2600000
+   ],
+   "sf_once": [
+    0,
+    0
+   ],
+   "life_years": 10,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the collecting agency's forms, systems and notices, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years. Collection itself rides on the existing tax."
+  }
+ }
+}

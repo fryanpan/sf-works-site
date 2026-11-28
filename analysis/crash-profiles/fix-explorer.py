@@ -57,7 +57,6 @@ STACKS = [
     ("area", "area_wide_only", "Area-wide only"),
     ("corner", "corner_and_corridor_only", "Corner and corridor only"),
     ("both", "area_wide_and_corner_corridor", "Both"),
-    ("all", "greedy_by_people_hurt", "Both, plus laws"),
 ]
 TRAFFIC_STACKS = {src for _, src, _ in STACKS}
 # The Trips by car chips: today's share (no lever) and the two shares fix-map.json's traffic lever carries.
@@ -107,13 +106,15 @@ STRESS = {"high (LTS 3-4)": "High bike traffic stress", "low (LTS 1-2)": "Low bi
 ONE_FIELD = {
     "speed_limit": {"25 or under": "Posted 25 mph or under", "30": "Posted 30 mph", "35 or more": "Posted 35 mph or more",
                     "unknown": "Speed limit not known"},
-    "lanes": {"1": "1 lane", "2": "2 lanes", "3 or more": "3 or more lanes", "0 (layer gap)": "Not in SFMTA's lanes layer",
-              "unknown": "Lanes not known"},
+    "lanes": {"1": "1 lane each way (or 1 on a one-way street)", "2": "2 lanes each way", "3 or more": "3 or more lanes each way",
+              "0 (layer gap)": "Lanes not known (0 in SFMTA's layer)", "unknown": "Not in SFMTA's lanes layer"},
     "light": {"daylight": "Daylight", "dusk or dawn": "Dusk or dawn", "dark": "Dark", "not stated": "Light not stated"},
     "epc": {"in EPC": "In an Equity Priority Community", "outside EPC": "Outside Equity Priority Communities",
             "unknown": "Not known"},
     "weight": {"under 3,500 lb": "Heaviest vehicle under 3,500 lb", "3,500 to 5,000 lb": "Heaviest vehicle 3,500 to 5,000 lb",
-               "over 5,000 lb": "Heaviest vehicle over 5,000 lb", "no weight": "No vehicle weight on record"},
+               "over 5,000 lb": "Heaviest vehicle over 5,000 lb", "no weight": "No vehicle weight on record",
+               "bus or heavy truck": "A bus or heavy truck", "motorcycle or scooter": "A motorcycle or scooter, no weighed vehicle",
+               "no motor vehicle": "No motor vehicle", "weight from body type only": "Weight from body type only"},
 }
 # The Crash Groups select, in this order: fix-groups.json grouping id and its label.
 GROUPINGS = [
@@ -129,6 +130,8 @@ NOTES = {
               "High bike traffic stress: fast, wide or busy streets with no separated bike lane."],
     "what_where": ["High bike traffic stress: fast, wide or busy streets with no separated bike lane."],
     "district": ["Today's district lines, drawn in 2022, for every year."],
+    "weight": ["A crash with a bus or heavy truck is named first. The weight bands use only weights read from the make and model; a weight guessed from the body type alone (a third of 2018's vehicles, a sixth from 2019 on) is its own row."],
+    "lanes": ["SFMTA's lanes layer counts lanes in one direction on a two-way street."],
 }
 # The technical definitions behind NOTES, shown in About the Data rather than beside the controls.
 TECH_NOTES = [
@@ -236,6 +239,107 @@ REASONS = [
 def load(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
+
+
+# Why a fix fits a crash group: one sentence under the fix's name in a group's list. It is the pair's own mechanism
+# from the lanes ("written"). A pair whose mechanism only says "Same." takes the nearest written one before it in the
+# same fix ("same"); a pair with none takes the fix's how_it_works ("how"). An area-wide pair (reach.json
+# every_family) shares one mechanism across every family, so it says the study counted every injury crash in its area
+# ("area"). FIT_COUNT tallies each kind for the build's summary line.
+SAME = re.compile(r"^\s*(same|as above|ditto)\b[^a-z]*$", re.I)
+FIT_COUNT = collections.Counter()
+
+
+def sentence(t):
+    t = re.sub(r"\s+", " ", (t or "").strip())
+    if not t:
+        return t
+    return cap(t) if t.endswith((".", "!", "?")) else cap(t) + "."
+
+
+def fit_of(fix, row_i, family_label=None):
+    """(sentence, kind) for row row_i of a fix-map.json fix."""
+    rows = fix.get("groups") or []
+    r = rows[row_i] if row_i is not None and 0 <= row_i < len(rows) else {}
+    mech, kind = (r.get("mechanism") or "").strip(), "written"
+    if not mech or SAME.match(mech):
+        prev = next((x.get("mechanism") for x in reversed(rows[:row_i or 0])
+                     if (x.get("mechanism") or "").strip() and not SAME.match(x["mechanism"])), None)
+        mech, kind = (prev, "same") if prev else (fix.get("how_it_works") or "", "how")
+    mech = sentence(feet(mech))
+    if r.get("from") == "every_family" and not r.get("crash_type") and family_label:
+        shared = sum(1 for x in rows if x.get("from") == "every_family" and x.get("mechanism") == r.get("mechanism"))
+        if shared > 1:
+            mech = "%s Its study measured all injury crashes in the area, not one kind, so it is applied to %s crashes there too." % (mech, family_label.lower())
+            kind = "area"
+    return mech, kind
+
+
+# Effect figures only (percentages, ratios such as 0.71): the row shows the effect itself in its detail.
+FIGURE = re.compile(r"[-+−]?\d[\d,.]*\s*%(?:\s*(?:to|-|–)\s*[-+−]?\d[\d,.]*\s*%)?|(?<![\w.-])[-+−]?[0-2]\.\d+(?:\s*(?:to|-|–)\s*[0-2]\.\d+)?(?![\w.])")
+
+
+def measured_of(fix, row_i):
+    """What the study measured, short: the mid clause of the pair's effect.applies_to (or its first), up to the first
+    ';' or parenthesis, with effect figures taken out since the row shows the effect in its detail. "As above" or
+    "Same" takes the nearest earlier pair's text. None when nothing is left."""
+    rows = fix.get("groups") or []
+    i = row_i if row_i is not None and 0 <= row_i < len(rows) else None
+    t = ""
+    while i is not None and i >= 0:
+        t = ((rows[i].get("effect") or {}).get("applies_to") or "").strip()
+        if t and not SAME.match(t) and not re.match(r"^\s*(?:as above|the same study|same\b)", t, re.I):
+            break
+        t, i = "", i - 1
+    if not t or t.lower().startswith(("missing", "no effect", "no study", "none")):
+        return None
+    m = re.search(r"\bMid(?: and high)?\s*:\s*(.*)", t)
+    t = m.group(1) if m else re.sub(r"^\s*(?:Low|High)(?: and (?:mid|high))?\s*:\s*", "", t)
+    t = re.split(r";|\(|\. |\b(?:Low|High)\s*:", t, maxsplit=1)[0]
+    t = FIGURE.sub("", t)
+    t = re.sub(r"\b(?:CMF|CRF|RR|OR)\b\s*", "", t)
+    t = re.sub(r"\s+([,.:])", r"\1", re.sub(r"\s+", " ", t)).strip(" ,.:-—")
+    words = t.split()
+    if len(words) < 2:
+        return None
+    if len(words) > 16:
+        t = " ".join(words[:16]).rstrip(",;:") + "…"
+    return cap(t)
+
+
+# Who decides, by body: the primary bodies whose support a fix needs, read from the record's who_decides.
+BODIES = [
+    ("SFMTA Board", r"\bSFMTA\b|City Traffic Engineer"),
+    ("Board of Supervisors", r"Board of Supervisors|\bSupervisors\b|\bordinance\b|\bthe Board\b"),
+    ("Mayor", r"\bMayor\b|City Administrator"),
+    ("State Legislature", r"Legislature|state law|Governor|Vehicle Code|\bstate\b"),
+    ("State agency", r"Caltrans|\bCPUC\b|\bDMV\b|\bABC\b|\bCHP\b|Insurance Commissioner|\bOTS\b|CalSTA"),
+    ("Voters", r"ballot|voters|\bProp(?:osition)?\b"),
+    ("Federal government", r"\bNHTSA\b|\bFHWA\b|federal|FMVSS|\bUSDOT\b"),
+]
+
+
+def bodies_of(text):
+    t = text or ""
+    return [name for name, pat in BODIES if re.search(pat, t)]
+
+
+def lead_effect(f):
+    """The study effect of the pair that avoids the most people, in the study's own units, with its source."""
+    rows = [r for r in f.get("groups") or [] if r.get("effect") and (r.get("effect") or {}).get("unit")]
+    if not rows:
+        return None
+    best = max(rows, key=lambda r: (bool(r.get("used")), ((r.get("hurt_avoided_per_year") or {}).get("mid") or 0)))
+    e = best["effect"]
+    vals = [e.get(q) for q in ("low", "mid", "high")]
+    if all(v is None for v in vals):
+        return None
+    shown = " to ".join(format(v, "g") for v in sorted({v for v in vals if v is not None}, key=lambda v: vals.index(v)))
+    mid = e.get("mid")
+    txt = "%s %s" % (format(mid, "g") if mid is not None else shown, e["unit"])
+    if mid is not None and len({v for v in vals if v is not None}) > 1:
+        txt += " (range %s)" % shown
+    return plain(feet(txt + "; " + (e.get("source") or "")))
 
 
 def plain_reason(r):
@@ -411,6 +515,14 @@ def build(profiles):
     labels = Labels(res)
     fixes = {f["id"]: f for f in fm["fixes"]}
     fam = {g["group"]: g for g in fm["groups"]}
+    fam_label = {}
+    for g in fam:
+        if " | " in g and not g.startswith(("place |", "who |", "time |")):
+            try:
+                lab, sub_, _ = labels.family(g)
+                fam_label[g] = "%s (%s)" % (lab, sub_.lower()) if sub_ else lab
+            except (KeyError, ValueError):
+                pass
     remainder = sorted(g for g, v in fam.items() if not v["in_chart"])
     year_h = fm["inputs"]["people_hurt_total"] / YEARS
     year_k = fm["inputs"]["ksi_total"] / YEARS
@@ -482,7 +594,10 @@ def build(profiles):
         if key not in refs:
             fix = fixes[fid]
             r = fix["groups"][row_i] if row_i is not None else {}
-            refs[key] = {"mech": feet(r.get("mechanism") or fix.get("how_it_works")),
+            fit, kind = fit_of(fix, row_i, fam_label.get(r.get("group")))
+            FIT_COUNT[kind] += 1
+            refs[key] = {"mech": feet(r.get("mechanism") or fix.get("how_it_works")), "fit": fit,
+                         "meas": measured_of(fix, row_i),
                          "eff": effect_text(r.get("effect_fraction"), r.get("speed_change")),
                          "src": plain(feet(((r.get("speed_change") or {}) if (r.get("effect_fraction") or {}).get("scope") == "by severity"
                                             else (r.get("effect") or {})).get("source"))),
@@ -517,7 +632,8 @@ def build(profiles):
                 r0 = next((r for r in rows if r.get("reason")), rows[0])
                 why = plain_reason(r0.get("reason")) or plain_reason((fixes[fid].get("not_computable_reasons") or [None])[0]) \
                     or "Not counted"
-                out.append({"id": fid, "why": why, "mech": feet(r0.get("mechanism") or fixes[fid].get("how_it_works"))})
+                i0 = fixes[fid]["groups"].index(r0)
+                out.append({"id": fid, "why": why, "r": ref(fid, i0)})
         out.sort(key=lambda x: ("why" in x, -((x.get("h") or [0, 0])[1]), -((x.get("k") or [0, 0])[1]), x["id"]))
         return out
 
@@ -553,12 +669,15 @@ def build(profiles):
         rows_ = []
         for f in d["families"]:
             lab, sub_, _ = labels.family("%s | %s" % (f["mode"], f["violation"]))
-            rows_.append([lab, sub_.lower(), r3(f["share_of_people_injured"]), r3(f["citywide_share"])])
+            rows_.append([lab, sub_.lower(), r3(f["share_of_people_injured"]), r3(f["citywide_share"]),
+                          r3(f["share_of_ksi_people"]), r3(f["citywide_ksi_share"])])
         seen = collections.Counter(x[0] for x in rows_)
-        rows_ = [["%s, %s" % (lab, sub_) if seen[lab] > 1 and sub_ else lab, v, c] for lab, sub_, v, c in rows_]
+        # each row: label, district share of people hurt, city's, district share of KSI people, city's; the page orders
+        # the rows by the selected measure's distance above the city
+        rows_ = [["%s, %s" % (lab, sub_) if seen[lab] > 1 and sub_ else lab, v, c, kv, kc] for lab, sub_, v, c, kv, kc in rows_]
         rows_.sort(key=lambda x: (-(x[1] - x[2]), x[0]))
         mixes[d["district"]] = rows_
-    mix_max = max((max(v, c) for rows_ in mixes.values() for _, v, c in rows_), default=0)
+    mix_max = max((max(x or 0 for x in r[1:]) for rows_ in mixes.values() for r in rows_), default=0)
 
     fg_by = {g["id"]: g for g in fg["groupings"]}
     if sorted(gid for gid, _ in GROUPINGS) != sorted(fg_by):
@@ -628,6 +747,10 @@ def build(profiles):
             if (f.get("reach_confidence") or {}).get("level") == "low" else None,
             "most": (f.get("reach_treated") or "").startswith("most it could reach"),
             "phase": feet(f.get("phase_in")) or None,
+            "pip": bool((f.get("annual_cost") or {}).get("put_in_place")),
+            "out": (f.get("annual_cost") or {}).get("outside_budget"),
+            "info": {"now": plain(feet(f.get("sf_now"))) or None, "eff": lead_effect(f),
+                     "who": plain(feet(f.get("who_decides"))) or None, "bodies": bodies_of(f.get("who_decides"))},
         }
     ranking = [r["id"] for r in fm["ranking"]]
     unranked = sorted((i for i in fx if i not in set(ranking)), key=lambda i: fx[i]["name"])
@@ -649,7 +772,9 @@ def build(profiles):
         "gaps": sorted(([k, v] for k, v in reason_counts.items()), key=lambda x: (-x[1], x[0]))[:6],
         "values": [{"t": s["title"], "u": s["url"]} for s in fm["inputs"]["value_sources"]],
         "read": sorted(set(fr["sources"].values()))[-1],
-        "tech": TECH_NOTES, "glossary": GLOSSARY,
+        "tech": TECH_NOTES + (["%s crashes have no row in the victims table, so the %s people they list as hurt are in no count here."
+                               % (nv["crashes"], nv["number_injured"] + nv["number_killed"])]
+                              if (nv := res["totals"].get("crashes_without_victim_rows")) and nv["crashes"] else []), "glossary": GLOSSARY,
     }
     tl = fm["traffic_lever"]
     if CAR_SHARES != [str(tl["car_share_today"])] + sorted(tl["scenarios"], key=lambda s: -int(s)):
@@ -732,17 +857,27 @@ svg text { font-family: inherit; }
 .fx summary::-webkit-details-marker { display:none; }
 .fx .v { font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:600; }
 .fx.off summary { color:var(--muted); }
+details.info { margin:4px 0 2px; font-size:12.5px; }
+details.info > summary { cursor:pointer; color:var(--teal); list-style:revert; }
+details.info dl { margin:4px 0 0; display:grid; grid-template-columns: 96px 1fr; gap:3px 8px; }
+details.info dt { color:var(--muted); } details.info dd { margin:0; overflow-wrap:anywhere; }
+.fx .fit { display:block; font-size:12.5px; line-height:1.35; color:var(--ink, #2b2f36); font-weight:400; margin-top:2px; }
+.fx .fit i { font-style:normal; color:var(--muted); }
+.fx.off .fit { color:var(--muted); }
 .fx.off .v { font-weight:400; font-size:12px; }
 .fx dl { margin:6px 0 2px; display:grid; grid-template-columns: 118px 1fr; gap:3px 8px; font-size:12.5px; }
 .fx dt { color:var(--muted); } .fx dd { margin:0; }
 .where { display:grid; grid-template-columns: 1fr 90px; gap:3px 8px; font-size:12.5px; align-items:center; }
 .where .bar i { height:10px; background:var(--teal); }
-.mix { display:grid; grid-template-columns: 1fr 100px 50px; gap:4px 8px; font-size:12.5px; align-items:center; }
+.mix { display:grid; grid-template-columns: 1fr 190px; gap:6px 8px; font-size:12.5px; align-items:center; }
+.mix .mrow { display:grid; grid-template-columns: 30px 100px 1fr; gap:4px; align-items:center; }
+.mix .mrow small { color:var(--muted); font-size:11px; }
+.mix .track.k i { background:var(--brown); }
 .mix .track { position:relative; height:10px; }
 .mix .track i { position:absolute; left:0; top:0; height:10px; background:var(--teal); }
 .mix .track u { position:absolute; top:-3px; width:2px; height:16px; background:var(--ink); }
 .mix .v { font-variant-numeric:tabular-nums; white-space:nowrap; }
-.mix .v span { display:block; color:var(--muted); font-size:11.5px; }
+.mix .v span { color:var(--muted); font-size:11px; }
 /* ranking */
 .rk { width:100%; border-collapse:collapse; }
 .rk td { padding:3px 6px 3px 0; vertical-align:middle; }
@@ -894,7 +1029,7 @@ const rg = (q, money_) => { if (!money_) return num(q.low) === num(q.high) ? '' 
   return money(q.low) === money(q.high) ? '' : ` (${money(q.low)} to ${money(q.high)})`; };
 
 /* ---------- tags: Area-wide for the kind of fix, and at most one caveat on its reach ---------- */
-const STACKED = new Set(D.stacks.all.steps.map(s => s.id).concat(D.stacks.both.steps.map(s => s.id)));
+const STACKED = new Set(D.stacks.both.steps.map(s => s.id));
 const LEG = {
   'Area-wide': 'covers whole neighborhoods or the city',
   'Phases in': 'a rule for new cars, so its full effect comes only once most cars on the road have it, in about 15 to 20 years',
@@ -1006,7 +1141,7 @@ function drawSteps(scroll) {
     const f = F[s.id];
     const per = s.add === 0 ? 'No city cost at this step.' : 'About ' + (m === 'h' ? money(s.add / Math.max(s.dh, 1e-9)) + ' per person hurt avoided' : money(s.add / Math.max(s.dk, 1e-9)) + ' per person killed or seriously hurt avoided') + ' at this step.';
     return `<li data-i="${i}" class="${i === S.step ? 'sel' : ''}"><span class="n">${i + 1}</span><span>${esc(f.name)}${tags(s.id)}</span><span class="v">${v}</span>
-      <span class="more">${fullName(s.id)}${esc(f.how)}<br>${per}</span></li>`; }).join('')
+      <span class="more">${fullName(s.id)}${esc(f.how)}<br>${per}${infoBlock(s.id)}</span></li>`; }).join('')
     + (tr ? `<li class="aside"><span class="n"></span><span>The same cut before the bike network is built</span><span class="v">${more(m === 'h' ? tr.nh : tr.nk, unit)}</span></li>` : '')
     + (st.not_added.length ? `<li style="cursor:default;display:block;color:#59626f;font-size:12.5px">Not added, because a version of them is already in or they avoid no one on what is left: ${st.not_added.map(i => esc(F[i].name)).join('; ')}.</li>` : '');
   document.getElementById('stepLegend').innerHTML = legend(st.steps.map(s => s.id));
@@ -1044,8 +1179,10 @@ function groupDetail(g) {
   h += `<p class="note" style="margin:4px 0 0">Stacked, ${stackWho}: ${more(sv, S.measure === 'h' ? ' people hurt' : ' killed or seriously hurt')} a year here${base ? ', ' + pct(Math.abs(sv) / base) + ' of this group' : ''}.</p>`;
   if (g.where) h += `<h3>Where These Crashes Happen</h3><p class="note" style="margin:0 0 4px">Places overlap, so the shares add to more than 100%.</p><div class="where">` + g.where.map(([l, v]) => `<span>${esc(l)}</span><div class="bar"><i style="width:${Math.round((v || 0) * 50)}px"></i><b>${pct(v)}</b></div>`).join('') + `</div>`;
   if (g.mix) { const w = v => (100 * (v || 0) / D.mix_max).toFixed(1), whole = v => Math.round(100 * (v || 0)) + '%';
-    h += `<h3>Crash Mix</h3><p class="note" style="margin:0 0 4px">Share of the district's people hurt in the biggest kinds of crash, furthest above the city first. The dark line is the citywide share.</p><div class="mix">`
-      + g.mix.map(([l, v, c]) => `<span>${esc(l)}</span><div class="track"><i style="width:${w(v)}px"></i><u style="left:${w(c)}px"></u></div><span class="v"><b>${whole(v)}</b><span>city ${whole(c)}</span></span>`).join('') + `</div>`; }
+    const kOrder = S.measure === 'k', rows = g.mix.slice().sort((a, b) => kOrder ? ((b[3] - b[4]) - (a[3] - a[4])) : ((b[1] - b[2]) - (a[1] - a[2])));
+    const bar = (lab, v, c, cls) => `<div class="mrow"><small>${lab}</small><div class="track ${cls}"><i style="width:${w(v)}px"></i><u style="left:${w(c)}px"></u></div><span class="v"><b>${whole(v)}</b> <span>city ${whole(c)}</span></span></div>`;
+    h += `<h3>Crash Mix</h3><p class="note" style="margin:0 0 4px">Each kind of crash's share of the district's people hurt (top bar) and of its killed or seriously hurt (KSI, lower bar), furthest above the city first for the measure chosen. The dark tick is the citywide share.</p><div class="mix">`
+      + rows.map(([l, v, c, kv, kc]) => `<span>${esc(l)}</span><div>${bar('hurt', v, c, '')}${bar('KSI', kv, kc, 'k')}</div>`).join('') + `</div>`; }
   const mv = x => S.measure === 'k' ? x.k[1] : (x.h ? x.h[1] : -1);
   const on = g.fixes.filter(x => !x.why).sort((a, b) => mv(b) - mv(a)), off = g.fixes.filter(x => x.why);
   h += `<h3>Fixes That Reach It, Most ${S.measure === 'k' ? 'Killed or Seriously Hurt' : 'People Hurt'} Avoided First</h3>`;
@@ -1053,24 +1190,28 @@ function groupDetail(g) {
   h += on.map(x => fixRow(x)).join('') + off.map(x => fixRow(x)).join('') + legend(g.fixes.map(x => x.id));
   return h;
 }
+function fitLine(r) {
+  if (!r.fit) return '';
+  return `<small class="fit">${esc(r.fit)}${r.meas ? ` <i>Study measured: ${esc(r.meas)}.</i>` : ''}</small>`;
+}
 function fixRow(x) {
   const f = F[x.id];
   if (!x.why) x = Object.assign({}, D.refs[x.id + ':' + x.r], x, { ah: x.h ? { low: x.h[0], mid: x.h[1], high: x.h[2] } : null,
     ak: { low: x.k[0], mid: x.k[1], high: x.k[2] }, share: x.s });
-  if (x.why) return `<details class="fx off"><summary><span>${esc(f.name)}${tags(x.id)}</span><span class="v">Can't count yet</span></summary>${fullName(x.id)}<dl><dt>Why</dt><dd>${esc(x.why)}</dd><dt>How it works here</dt><dd>${esc(x.mech)}</dd></dl></details>`;
+  if (x.why) { const rf = D.refs[x.r] || {};
+    return `<details class="fx off"><summary><span>${esc(f.name)}${tags(x.id)}${fitLine(rf)}</span><span class="v">Can't count yet</span></summary>${fullName(x.id)}<dl><dt>Why not counted</dt><dd>${esc(x.why)}</dd></dl>${infoBlock(x.id)}</details>`; }
   const useK = S.measure === 'k' || !x.ah;
   const v = useK ? num(x.ak.mid) + (S.measure === 'k' ? ' a year' : ' killed or seriously hurt a year') : num(x.ah.mid) + ' a year';
   const rng = useK ? `${span(x.ak)} killed or seriously hurt a year` : `${span(x.ah)} people hurt a year`;
-  const cost = f.cost ? `${money(f.cost.mid)} a year citywide` : 'Not priced';
+  const cost = costLine(f);
   const per = S.measure === 'k' ? f.cpk : f.cph;
   const cph = per ? `${money(per.mid)}${rg(per, true)}, all groups together` : (f.why ? esc(f.why) : 'Not computed');
-  return `<details class="fx"><summary><span>${esc(f.name)}${tags(x.id)}</span><span class="v">${v}</span></summary>${fullName(x.id)}<dl>
-    <dt>How it works here</dt><dd>${esc(x.mech)}</dd>
+  return `<details class="fx"><summary><span>${esc(f.name)}${tags(x.id)}${fitLine(x)}</span><span class="v">${v}</span></summary>${fullName(x.id)}<dl>
     <dt>Reaches</dt><dd>${x.share != null ? pct(x.share) + ' of the group\'s people hurt' : ''}</dd>
     <dt>Effect</dt><dd>${effText(x.eff)}. ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.src)}</a>` : esc(x.src)}</dd>
     <dt>Range</dt><dd>${rng}</dd>
     <dt>Cost</dt><dd>${cost}</dd>
-    <dt>${S.measure === 'k' ? 'Per person killed or seriously hurt avoided' : 'Per person hurt avoided'}</dt><dd>${cph}</dd></dl></details>`;
+    <dt>${S.measure === 'k' ? 'Per person killed or seriously hurt avoided' : 'Per person hurt avoided'}</dt><dd>${cph}</dd></dl>${infoBlock(x.id)}</details>`;
 }
 
 /* ---------- view 3: ranking ---------- */
@@ -1096,10 +1237,24 @@ function drawRank() {
   const un = D.unranked.filter(i => S.lever === 'all' || F[i].lever === S.lever);
   document.getElementById('unrTitle').textContent = un.length ? `Not Ranked Yet (${un.length})` : '';
   const warn = i => F[i].ah && F[i].ah.mid < 0 ? `<b class="warn">Warning: about ${num(-F[i].ah.mid)} more people hurt a year (${span(F[i].ah)}).</b> ` : '';
-  document.getElementById('unrList').innerHTML = un.map(i => `<li>${esc(F[i].name)}${tags(i)}: ${warn(i)}${esc(F[i].why)}</li>`).join('') + (un.length ? `<li style="list-style:none">${legend(un)}</li>` : '');
+  document.getElementById('unrList').innerHTML = un.map(i => `<li>${esc(F[i].name)}${tags(i)}: ${warn(i)}${esc(F[i].why)}${infoBlock(i)}</li>`).join('') + (un.length ? `<li style="list-style:none">${legend(un)}</li>` : '');
   const d = document.getElementById('fixDetail');
   if (phone()) { d.innerHTML = ''; return; }
   d.innerHTML = S.fix ? fixDetail(S.fix) : '<p class="note">No ranked fix of this kind yet; the list under the chart says why.</p>';
+}
+// One details block for a fix wherever it shows (ranked list, stack, group rows, unranked list), collapsed by default.
+function infoBlock(id) {
+  const f = F[id], i = f.info || {};
+  const src = f.sources.slice(0, 3).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t.length > 70 ? s.t.slice(0, 68) + '…' : s.t)}</a>`).join('; ');
+  return `<details class="info"><summary>Where it's used, its effect, who decides</summary><dl>
+    ${src ? `<dt>Studied</dt><dd>${src}</dd>` : ''}${i.now ? `<dt>In SF now</dt><dd>${esc(i.now)}</dd>` : ''}
+    ${i.eff ? `<dt>Effect</dt><dd>${esc(i.eff)}. Evidence: ${esc(f.grade || 'not graded')}</dd>` : `<dt>Evidence</dt><dd>${esc(f.grade || 'not graded')}</dd>`}
+    ${i.who ? `<dt>Who decides</dt><dd>${i.bodies.length ? `<b>${esc(i.bodies.join(', '))}.</b> ` : ''}${esc(i.who)}</dd>` : ''}</dl></details>`;
+}
+function costLine(f) {
+  if (!f.cost) return 'Not priced';
+  const c = `${money(f.cost.mid)} a year${rg(f.cost, true)}${f.pip ? ' to put in place (lawmaking, staff time and rollout)' : ''}`;
+  return c + (f.out ? `; paid by others, not the city: ${f.out.low != null ? money(f.out.low) + ' a year, ' : ''}${esc(f.out.who)} (${esc(f.out.basis)})` : '');
 }
 function fixDetail(id) {
   const f = F[id];
@@ -1108,25 +1263,24 @@ function fixDetail(id) {
     <div class="fx sec" style="border:0"><dl>
     ${num(f.ah.low) !== num(f.ah.high) ? `<dt>Range, people hurt</dt><dd>${span(f.ah)} a year</dd>` : ''}
     <dt>Killed or seriously hurt</dt><dd>${num(f.ak.mid)} fewer a year${rg(f.ak)}</dd>
-    ${f.cost.mid === 0 ? '<dt>Cost</dt><dd>No public cost</dd>' : `<dt>Cost</dt><dd>${money(f.cost.mid)} a year${rg(f.cost, true)}</dd>`}
+    <dt>Cost</dt><dd>${costLine(f)}</dd>
     ${f.top.length > 1 ? `<dt>Groups it helps most</dt><dd>${f.top.map(([g]) => esc(g)).join('; ')}</dd>` : f.top.length ? `<dt>Group it helps most</dt><dd>${esc(f.top[0][0])}</dd>` : ''}
     ${f.lowconf ? `<dt>Reach uncertain</dt><dd>${esc(f.lowconf)}</dd>` : ''}
     ${f.sf ? `<dt>SF's own result</dt><dd>${esc(f.sf)}</dd>` : ''}
-    <dt>Evidence</dt><dd>${esc(f.grade)}</dd>
-    <dt>Sources</dt><dd>${f.sources.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t.length > 90 ? s.t.slice(0, 88) + '…' : s.t)}</a>`).join('<br>')}</dd></dl></div>`;
+    </dl></div>${infoBlock(id)}`;
 }
 
 /* ---------- about ---------- */
 function about() {
   const a = D.about;
   const h = `<p>Crashes are SF's injury crashes ${a.years[0]} to ${a.years[1]} from the Transportation Injury Mapping System and DataSF, about ${a.people_year.toLocaleString('en-US')} people hurt and ${a.ksi_year} killed or seriously hurt a year. Places come from DataSF street, signal, stop sign and High Injury Network data read ${esc(a.read)}.</p>
-  <p><b>What is stacked.</b> The first three choices hold the fixes that go in places: area-wide fixes and corner or corridor fixes. <i>Both, plus laws</i> adds citywide laws, vehicle rules and programs, such as stop-as-yield for people biking, a 20 mph limit on every street (which needs a state law) and the federal and state rules for new cars: automatic emergency braking, which federal rules require on new cars, and speed assistance that holds a car to the limit. Those two rules cost the city nothing, and their effect is the one once most cars on the road have them.${a.hierarchy ? ` A street hierarchy that keeps through traffic on main streets would avoid about ${num(a.hierarchy[0])} people hurt a year if its sources hold, but SF has no cost for it, so it isn't stacked.` : ''}</p>
+  <p><b>What is stacked.</b> Area-wide fixes are everything that takes effect across the city, a district or a zone rather than at chosen corners or streets: laws and limits such as stop-as-yield for people biking and a 20 mph limit on every street (which needs a state law), vehicle and fleet rules such as automatic emergency braking, which federal rules require on new cars, and citywide programs and enforcement such as rotating mobile cameras. The vehicle rules cost the city nothing, and their effect is the one once most cars on the road have them. Corner and corridor fixes go at chosen places. <i>Both</i> holds every fix that can be counted.${a.hierarchy ? ` A street hierarchy that keeps through traffic on main streets would avoid about ${num(a.hierarchy[0])} people hurt a year if its sources hold, but SF has no cost for it, so it isn't stacked.` : ''}</p>
   <p><b>Fewer trips by car.</b> Today ${esc(D.car_shares[0])}% of trips to, from and within SF go by car (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf" target="_blank" rel="noopener">SFMTA Travel Decision Survey 2019</a>). The 30% and 20% choices move those trips to walking, transit and biking (${['30', '20'].map(s => `at ${s}%: walk ${a.traffic[s].shares.walk}%, transit ${a.traffic[s].shares.transit}%, bike ${a.traffic[s].shares.bike}%`).join('; ')}), with the bike network built first. The trips that switch are short, so vehicle miles fall only ${pct(a.traffic['30'].miles)} and ${pct(a.traffic['20'].miles)}. People in cars are hurt in step with vehicle miles. People walking and biking are hurt in step with about the square root of traffic, and per trip they're hurt less as more of them ride and walk, as London's and New York's riders were while their networks grew. New transit riders add about ${a.traffic['30'].transit[0]} and ${a.traffic['20'].transit[0]} people hurt a year. On today's crashes alone, the cut avoids ${pct(a.traffic['30'].alone[0])} and ${pct(a.traffic['20'].alone[0])} of people hurt, and ${pct(a.traffic['30'].alone[1])} and ${pct(a.traffic['20'].alone[1])} of those killed or seriously hurt. It is counted after the street fixes, on the people they leave, so no one is counted twice. Before the network is built, riders face today's risk per trip, and the row under the step shows that case. For scale, congestion charges cut vehicle miles in their zones by 14% in Stockholm (<a href="http://www.probeinternational.org/old_drupal/UrbanNewSite/FinalReportStockholmTrial.pdf" target="_blank" rel="noopener">Facts and Results from the Stockholm Trials</a>, chapter 6) and 7.1% in New York (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13537840/" target="_blank" rel="noopener">Itzkowitz et al. 2026</a>, Table 1). The cut's cost isn't counted. Its sources: ${a.traffic_sources.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}. New transit riders' injuries are on no crash, so a crash group's figure leaves them out.</p>
   <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. Costs are a year: a build cost is spread over its service life, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them.</p>
   <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
   <p><b>What SF's own results did.</b> Where SF has tested a fix on its own streets, its result sets the low end where the studies were more hopeful:</p>
   <ul>${a.sf.map(s => `<li>${esc(s.fixes.join('; '))}: ${esc(s.what)}. Low end set to ${s.low < 0 ? pct(-s.low) + ' more crashes' : s.low === 0 ? 'no effect' : pct(s.low) + ' fewer'}.</li>`).join('')}</ul>
-  <p><b>Markers.</b> <i>Area-wide</i>: the fix covers whole neighborhoods or the city rather than chosen corners or streets. <i>At most</i>: SF has no count of the places already treated, so none are netted out and the figure is the most the fix could reach. <i>Reach uncertain</i>: the city data that decides where the fix could go is shaky, so how much of each group it reaches is a rough figure. A fix carries one of these two at most. <i>Not stacked</i>: the stack leaves the fix out, because a version of it is already in, it avoids no one the fixes before it left, or it is a citywide law.</p>
+  <p><b>Markers.</b> <i>Area-wide</i>: the fix takes effect across the city, a district or a zone (a law, a vehicle rule, a program or a network) rather than at chosen corners or streets. <i>At most</i>: SF has no count of the places already treated, so none are netted out and the figure is the most the fix could reach. <i>Reach uncertain</i>: the city data that decides where the fix could go is shaky, so how much of each group it reaches is a rough figure. A fix carries one of these two at most. <i>Not stacked</i>: the stack leaves the fix out, because a version of it is already in, or it avoids no one the fixes before it left.</p>
   <p><b>Place and bike traffic stress.</b> ${a.tech.map(esc).join(' ')}</p>
   <p><b>Study terms.</b> ${a.glossary}</p>
   <p><b>Gaps.</b> ${a.computable} of ${a.fixes} fixes can be counted and ${a.ranked} ranked, so the stacks understate what a full package could do. The most common reasons a fix and group can't be counted:</p>

@@ -135,6 +135,7 @@ import csv
 import json
 import math
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -292,6 +293,46 @@ def weight_band(w):
     except ValueError:
         return "no weight"
     return "under 3,500 lb" if w < 3500 else ("3,500 to 5,000 lb" if w <= 5000 else "over 5,000 lb")
+
+
+# The weight grouping's buckets beside the weight bands. A bus or heavy truck, a motorcycle or scooter, or no motor
+# vehicle at all is named, since none has a make-and-model weight and the heaviest weighted vehicle would hide it.
+HEAVY_TYPES = {"Other Bus", "Public Transit Authority", "Truck or Truck Tractor", "Truck or Truck Tractor with Trailer",
+               "Truck", "Two Axle Truck", "Semi"}
+MOTO_TYPES = {"Motorcycle", "Motor Driven Cycle/Scooter", "Go-ped, ZIP Electric Scooter, Motorboard"}
+MATCHED = ("exact_make_model_year", "model_10yr_avg")  # weights read from the make and model, not a body-type average
+NON_MOTOR_TYPES = {"Pedestrian", "Bicycle", "Electric Bicycle", "Misc. Non-Motor Vehicle"}
+
+
+def weight_group(ps):
+    """The weight grouping's bucket for a crash's parties: a bus or heavy truck first, then the heaviest
+    model-matched weight's band, then a motorcycle or scooter, then no motor vehicle, else the weight is from a
+    body-type average only or not known. Body-type averages are left out of the bands: 36% of 2018's people get one
+    against 13% to 16% from 2019 on, and a passenger car's is always 3,296 lb."""
+    types = {p.get("stwd_vehicle_type") or "" for p in ps.values()}
+    if types & HEAVY_TYPES:
+        return "bus or heavy truck"
+    matched = [float(p["estimated_vehicle_weight_lb"]) for p in ps.values()
+               if p.get("vehicle_match_method") in MATCHED and (p.get("estimated_vehicle_weight_lb") or "").strip()]
+    if matched:
+        return weight_band(max(matched))
+    if types & MOTO_TYPES:
+        return "motorcycle or scooter"
+    motor = [p for p in ps.values() if p.get("party_type") in ("Driver", "Parked Vehicle")
+             and (p.get("stwd_vehicle_type") or "") not in NON_MOTOR_TYPES]
+    if not motor:
+        return "no motor vehicle"
+    if any((p.get("estimated_vehicle_weight_lb") or "").strip() for p in ps.values()):
+        return "weight from body type only"
+    return "no weight"
+
+
+def corner_class(c):
+    """The place grouping's street class: at a corner, the biggest street meeting there (corner_type's first class,
+    as "major_x_residential" or "arterial_only"); elsewhere the crash's street class."""
+    ct = c["corner_type"] or ""
+    top = re.split(r"_x_|_only", ct)[0] if ct else ""
+    return top if top in ("major", "arterial", "collector", "residential") else (c["street_class"] or "unknown")
 
 
 def mode(v):
@@ -614,6 +655,8 @@ def crash_records(crashes, parties, victims, bci):
             "light": light_band(c["lighting"]),
             "at intersection": {"Midblock > 20ft": "midblock"}.get(c["intersection"], "intersection"),
             "heaviest vehicle weight": weight_band(heavy),
+            "weight group": weight_group(ps),
+            "street class at corner": corner_class(c),
             # "District 1", not "1", so the key reads on its own and differs from the lanes grouping's "1"
             "supervisor district": "District " + (c["supervisor_district"] or "not stated"),
             "_basis": {k: c[k + "_basis"] for k in ("posted_speed_limit_mph", "street_class", "corner_type", "lanes",
@@ -662,7 +705,7 @@ STATED = ("not stated", "unknown", "other", "Other", "Not Stated", OTHER_MOVE, "
 GROUPINGS = [
     ("who", "who was hurt: victim role x age band", "person", lambda v, r: (role_of(v), age_band(v["victim_age"]))),
     ("place", "place: traffic stress x street class x intersection or midblock", "crash",
-     lambda r: (stress_band(r), r["street class"], r["at intersection"])),
+     lambda r: (stress_band(r), r["street class at corner"], r["at intersection"])),
     ("time", "time: mode x time band x weekday or weekend", "crash",
      lambda r: (r["mode"], r["time"], "weekend" if r["weekend"] else "weekday")),
     ("hybrid", "hybrid: vehicles only by crash type, pedestrian and bike by violation family", "crash",
@@ -676,7 +719,8 @@ GROUPINGS = [
     ("lanes", "lanes: number of lanes on the crash's street", "crash", lambda r: (r["lanes"],)),
     ("light", "light: daylight, dusk or dawn, or dark", "crash", lambda r: (r["light"],)),
     ("epc", "equity: in an Equity Priority Community", "crash", lambda r: (r["EPC"],)),
-    ("weight", "vehicle weight: the heaviest vehicle's weight band", "crash", lambda r: (r["heaviest vehicle weight"],)),
+    ("weight", "vehicle weight: a bus or heavy truck, else the heaviest make-and-model weight's band, else a motorcycle or "
+     "scooter, else no motor vehicle", "crash", lambda r: (r["weight group"],)),
     ("district", "supervisor district: the ubvf-ztfx supervisor_district (2022 lines for every year)", "crash",
      lambda r: (r["supervisor district"],)),
 ]
@@ -689,6 +733,10 @@ def main():
     a = ap.parse_args()
     y0, y1 = a.years
     crashes, parties, victims = load(y0, y1)
+    with_v = {v["case_id_pkey"] for v in victims}
+    nv = [c for cid, c in crashes.items() if cid not in with_v]
+    no_victims = {"crashes": len(nv), "number_injured": sum(int(c["number_injured"] or 0) for c in nv),
+                  "number_killed": sum(int(c["number_killed"] or 0) for c in nv)}
 
     bci, bci_read_on = bci_blocks()
     recs, how, ped_victims = crash_records(crashes, parties, victims, bci)
@@ -1346,8 +1394,10 @@ def main():
     # from the rest of the city.
     fam_key = lambda r: (r["mode"], r["violation (fine)"])  # noqa: E731
     city_h = collections.Counter()
+    city_k = collections.Counter()  # KSI people, for the mix's second bar
     for r in recs:
         city_h[fam_key(r)] += r["injured"]
+        city_k[fam_key(r)] += r["people"]
     city_top = [f for f, _ in sorted(city_h.items(), key=lambda kv: (-kv[1], kv[0]))]
     test_fams = set(city_top[:FAMILY_TOP])
     by_d = grouped(recs, lambda r: r["supervisor district"])
@@ -1370,10 +1420,11 @@ def main():
     districts = []
     for d in named_d + (["District not stated"] if "District not stated" in by_d else []):
         rs = by_d[d]
-        dh = collections.Counter()
+        dh, dk = collections.Counter(), collections.Counter()
         for r in rs:
             dh[fam_key(r)] += r["injured"]
-        hd = sum(dh.values())
+            dk[fam_key(r)] += r["people"]
+        hd, kd, KC = sum(dh.values()), sum(dk.values()), sum(city_k.values())
         diff = {f: dh[f] / hd - city_h[f] / H for f in city_h} if hd else {}
         own = [f for f, _ in sorted(dh.items(), key=lambda kv: (-kv[1], kv[0]))[:MIX_OWN]]
         shown = sorted(set(city_top[:MIX_TOP]) | set(own), key=lambda f: (-city_h[f], f))
@@ -1384,7 +1435,9 @@ def main():
             "district": d, "people_injured": hd, "ksi_people": sum(r["people"] for r in rs), "injury_crashes": len(rs),
             "families": [{"mode": f[0], "violation": f[1], "people_injured": dh[f],
                           "share_of_people_injured": round(dh[f] / hd, 4) if hd else None,
-                          "citywide_share": round(city_h[f] / H, 4), "own_top": f in own} for f in shown],
+                          "citywide_share": round(city_h[f] / H, 4), "ksi_people": dk[f],
+                          "share_of_ksi_people": round(dk[f] / kd, 4) if kd else None,
+                          "citywide_ksi_share": round(city_k[f] / KC, 4) if KC else None, "own_top": f in own} for f in shown],
             "own_top": [{"mode": f[0], "violation": f[1]} for f in own],
             "total_variation_distance": round(sum(abs(v) for v in diff.values()) / 2, 4) if diff else None,
             "largest_difference": {"mode": big[0], "violation": big[1], "points": round(100 * diff[big], 1)} if big else None,
@@ -1424,7 +1477,9 @@ def main():
         "years": [y0, y1],
         "inputs_read_on": json.load(open(os.path.join(TABLES, "summary.json")))["tables"]["crashes"]["input"]["read_on"],
         "totals": {"injury_crashes": N, "ksi_crashes": K, "ksi_people": P, "people_injured": H,
-                   "citywide_ksi_rate": round(p0, 4), "by_victim_role": roles(recs)},
+                   "citywide_ksi_rate": round(p0, 4), "by_victim_role": roles(recs),
+                   # crashes whose victims table has no row: their people are in number_injured but in no count here
+                   "crashes_without_victim_rows": no_victims},
         "rules": {"min_injury_crashes": MIN_INJURY_CRASHES, "alpha": ALPHA, "cells_possible": len(cells),
                   "cells_tested": m, "within_mode_cells_possible": mode_cells_possible,
                   "level2_tests": tests,

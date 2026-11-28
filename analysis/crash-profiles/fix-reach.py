@@ -178,7 +178,12 @@ def reach_expressions():
         d = json.load(f)
     ex = set()
     for k, v in d.get("fixes", {}).items():
-        for p in [v.get("place")] + [g.get("place") for g in (v.get("by_group") or {}).values()]:
+        places = [v.get("place")] + [g.get("place") for g in (v.get("by_group") or {}).values()]
+        for p in list(places):  # every_family crash_types: each place & each type (fix-map.py's and_tag)
+            for ct in sorted((v.get("every_family") or {}).get("crash_types") or {}):
+                if p:
+                    places.append("|".join("%s&%s" % (alt, ct) for alt in p.split("|")))
+        for p in places:
             if p and p not in BASE:
                 ex.add(p)
     return sorted(ex)

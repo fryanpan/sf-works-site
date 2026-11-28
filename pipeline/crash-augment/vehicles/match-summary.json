@@ -47,6 +47,33 @@
    "share_of_motor_vehicles": 0.2025
   }
  },
+ "parties_height": {
+  "body_type_avg": {
+   "rows": 57518,
+   "share": 0.4084,
+   "share_of_motor_vehicles": 0.523
+  },
+  "exact_make_model_year": {
+   "rows": 28679,
+   "share": 0.2036,
+   "share_of_motor_vehicles": 0.2608
+  },
+  "model_10yr_avg": {
+   "rows": 1511,
+   "share": 0.0107,
+   "share_of_motor_vehicles": 0.0137
+  },
+  "not_applicable": {
+   "rows": 30865,
+   "share": 0.2191,
+   "share_of_motor_vehicles": null
+  },
+  "unmatched": {
+   "rows": 22270,
+   "share": 0.1581,
+   "share_of_motor_vehicles": 0.2025
+  }
+ },
  "parties_motor_vehicle_make_clean": 102378,
  "parties_motor_vehicle_model_clean": 32279,
  "parties_motor_vehicle_rows": 109978,
@@ -65,6 +92,33 @@
   "model_10yr_avg": {
    "rows": 458,
    "share": 0.0054,
+   "share_of_motor_vehicles": 0.0083
+  },
+  "not_applicable": {
+   "rows": 29931,
+   "share": 0.3524,
+   "share_of_motor_vehicles": null
+  },
+  "unmatched": {
+   "rows": 13893,
+   "share": 0.1636,
+   "share_of_motor_vehicles": 0.2525
+  }
+ },
+ "victims_height": {
+  "body_type_avg": {
+   "rows": 26248,
+   "share": 0.309,
+   "share_of_motor_vehicles": 0.4771
+  },
+  "exact_make_model_year": {
+   "rows": 14417,
+   "share": 0.1697,
+   "share_of_motor_vehicles": 0.2621
+  },
+  "model_10yr_avg": {
+   "rows": 454,
+   "share": 0.0053,
    "share_of_motor_vehicles": 0.0083
   },
   "not_applicable": {

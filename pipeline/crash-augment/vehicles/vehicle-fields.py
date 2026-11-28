@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add a clean make, model and estimated curb weight to every row of DataSF's crash parties and victims tables.
+"""Add a clean make, model, estimated curb weight and estimated height to every row of DataSF's crash parties and victims tables.
 
     python3 pipeline/crash-augment/vehicles/vehicle-fields.py            # build from the cached DataSF reads
     python3 pipeline/crash-augment/vehicles/vehicle-fields.py --update   # first re-read any table DataSF changed
@@ -8,7 +8,7 @@
 INPUTS. Three DataSF tables, from the held copy ../crash_tables.py keeps (data/socrata-cache/crash-augment/,
 gitignored): parties 8gtc-pjc6 and victims nwes-mmgh, for their vehicle_make, vehicle_year, stwd_vehicle_type and
 party_type; and crashes ubvf-ztfx, for its case ids and dates. NHTSA's vPIC API names the makes and
-models and gives curb weights (vehicle_vpic.py, cached under .cache/crash-augment/vpic/).
+models and gives curb weights and overall heights (vehicle_vpic.py, cached under .cache/crash-augment/vpic/).
 
 --update first brings that held copy up to date (crash_tables.refresh: DataSF's `rowsUpdatedAt`, then only the
 rows whose `data_updated_at` moved, recorded as "crash-augment:<id>" in data/pipeline-state/sources.json), unless
@@ -20,7 +20,8 @@ key, with no run stamps:
 
   parties-vehicles.csv   one row per parties row, keyed by unique_id
   victims-vehicles.csv   one row per victims row, keyed by unique_id (victim_id beside it)
-  crashes-vehicles.csv   one row per crash, keyed by case_id_pkey: its moving and parked motor vehicles and the heaviest
+  crashes-vehicles.csv   one row per crash, keyed by case_id_pkey: its moving and parked motor vehicles and the heaviest,
+                         with that heaviest vehicle's height
   inputs.json            each input's row count and the content hash of the held copy it read (crash_tables.info),
                          which the checks hold the outputs to
 
@@ -28,7 +29,7 @@ and, committed beside this script because they are small and are what a reviewer
 
   make-model-lookup.csv  every distinct vehicle_make string, as the parser keys it, with the clean make
                          and model it reads and the rows that carry it
-  body-type-averages.json  the body-type fallback weights, and the rows each is averaged over
+  body-type-averages.json  the body-type fallback weights and heights, and the rows each is averaged over
   match-summary.json     how many rows and distinct strings each match method covers
 
 THE NEW COLUMNS (parties and victims alike; a victim's columns describe the vehicle the victim was in or
@@ -49,6 +50,15 @@ on, read from the victim row's own party fields):
                                are left empty too, since vPIC lists no bicycles
   vehicle_match_reason         why a row fell back or has no weight; empty for exact_make_model_year
   vehicle_body_type_clean      stwd_vehicle_type with its typos folded ("Passenge Car" is Passenger Car)
+  estimated_vehicle_height_in  overall height in inches, to a tenth, from Transport Canada's `OH`; empty when
+                               there is no source
+  vehicle_height_match_method  how the height was found, by the same methods and the same rules as the weight:
+                               the model's trims in its model year, the ten-year window, the mean exact height
+                               of the light body type, unmatched or not_applicable. It differs from
+                               vehicle_match_method only where Transport Canada gives one figure and not the
+                               other for a model and year. A row whose weight conflicts with its body type has
+                               no height either, and a two-wheeled or heavy row gets a height only when it got
+                               a weight to check it against
 
 Nothing is guessed. A string the parser cannot read stays empty with its reason, and a body type with no
 average (motorcycles, buses, heavy trucks, which Transport Canada does not measure) stays unmatched.
@@ -88,12 +98,13 @@ SELECT = {PARTIES: ",".join(VEHICLE_COLS), VICTIMS: ",".join(VEHICLE_COLS + ["vi
           CRASHES: "case_id_pkey,collision_datetime"}
 
 NEW_COLS = ["vehicle_make_clean", "vehicle_model_clean", "estimated_vehicle_weight_lb", "vehicle_match_method",
-            "vehicle_match_reason", "vehicle_body_type_clean"]
+            "vehicle_match_reason", "vehicle_body_type_clean", "estimated_vehicle_height_in", "vehicle_height_match_method"]
 PARKED = "Parked Vehicle"  # the party_type of a parked car, left out of the crash rollup's moving vehicles
 PARTY_OUT = ["unique_id", "case_id_pkey", "party_number_ckey"] + NEW_COLS
 VICTIM_OUT = ["unique_id", "victim_id", "case_id_pkey", "party_number_ckey"] + NEW_COLS
 CRASH_OUT = ["case_id_pkey", "motor_vehicle_parties", "parked_vehicle_parties", "vehicles_with_weight",
-             "heaviest_vehicle_weight_lb", "heaviest_vehicle_make_clean", "heaviest_vehicle_model_clean"]
+             "heaviest_vehicle_weight_lb", "heaviest_vehicle_make_clean", "heaviest_vehicle_model_clean",
+             "heaviest_vehicle_height_in"]
 METHODS = ("exact_make_model_year", "model_10yr_avg", "body_type_avg", "unmatched", "not_applicable")
 WEIGHED = METHODS[:3]
 
@@ -174,7 +185,7 @@ class Vpic(object):
 
     def __init__(self, api=vehicle_vpic):
         self.api = api
-        self._models, self._specs = {}, {}
+        self._models, self._specs, self._heights = {}, {}, {}
         self._makes = None
 
     def makes(self):
@@ -203,6 +214,13 @@ class Vpic(object):
         if (make, year) not in self._specs:
             self._specs[(make, year)] = self.api.canadian_specs(make, year)
         return self._specs[(make, year)]
+
+    def heights(self, make, year):
+        """[(trim, overall height in inches)], read from the same vPIC answer as specs(), so no new request
+        once prefetch_specs has asked for the make and year."""
+        if (make, year) not in self._heights:
+            self._heights[(make, year)] = self.api.canadian_specs(make, year, "OH")
+        return self._heights[(make, year)]
 
 
 def ten_years(row, year):
@@ -259,6 +277,7 @@ def build(tables, vpic=None, log=print):
                 out[model].add(alias)
         return out
     weights = vehicle_weight.Weights(vpic.specs, names_for)
+    heights = vehicle_weight.Weights(vpic.heights, names_for)
     # Transport Canada measures cars, trucks and MPVs; a make vPIC lists only for motorcycles, buses or low
     # speed vehicles is not asked.
     light = {m for m, types in vpic.makes().items() if types & LIGHT_TYPES}
@@ -278,23 +297,23 @@ def build(tables, vpic=None, log=print):
         p = parsed[keys[r.get("vehicle_make") or ""]]
         if p.model and p.make in covered:
             y = model_year(r)
-            if y is None or weights.model_year(p.make, p.model, y) is None:
+            if y is None or weights.model_year(p.make, p.model, y) is None or heights.model_year(p.make, p.model, y) is None:
                 need2 |= {(p.make, yy) for yy in ten_years(r, y)}
     vpic.prefetch_specs(need2)
     log("  %d makes have Transport Canada trims; %d make-years asked" % (len(covered), len(need | need2)))
 
-    # 3. Each row's fields, before the body-type fallback.
-    def model_weight(r, p):
+    # 3. Each row's fields, before the body-type fallback. Weight and height are found by the same steps.
+    def model_weight(r, p, measure=weights):
         if not p.model:
             return None, None, p.reason or "no model named"
         if p.make not in covered:
             return None, None, "no Transport Canada curb weights for make"
         y = model_year(r)
         if y is not None:
-            w = weights.model_year(p.make, p.model, y)
+            w = measure.model_year(p.make, p.model, y)
             if w is not None:
                 return w, "exact_make_model_year", None
-        w, n = weights.window(p.make, p.model, ten_years(r, y))
+        w, n = measure.window(p.make, p.model, ten_years(r, y))
         if w is not None:
             why = ("no usable model year" if y is None else "no Transport Canada trims for model year %d" % y)
             return w, "model_10yr_avg", "%s; mean of %d model years" % (why, n)
@@ -308,26 +327,37 @@ def build(tables, vpic=None, log=print):
             # vPIC lists no bicycles, so a bicycle brand that matches a vPIC make (RIDLEY, a motorcycle
             # maker too) is a collision, not a reading. A non-motor row's make and model are left empty.
             out.update(vehicle_make_clean=None, vehicle_model_clean=None, w=None, method="not_applicable",
-                       reason=NON_MOTOR_PARTY.get(pt) or "non-motor body type: %s" % bt)
+                       reason=NON_MOTOR_PARTY.get(pt) or "non-motor body type: %s" % bt, h=None, hmethod="not_applicable")
             return out
         w, method, reason = model_weight(r, p)
-        if w is not None and bt in TWO_WHEEL_BODY and w > TWO_WHEEL_MAX_LB:
-            w, method, reason = None, "unmatched", "body type %s conflicts with %s %s (%d lb)" % (bt, p.make, p.model, w)
-        elif w is not None and bt in HEAVY_BODY and w < HEAVY_FLOOR_LB:
-            w, method, reason = None, "unmatched", "body type %s conflicts with %s %s (%d lb)" % (bt, p.make, p.model, w)
-        out.update(w=w, method=method, reason=reason)
+        h, hmethod, _ = model_weight(r, p, heights)
+        conflict = ((w is not None and bt in TWO_WHEEL_BODY and w > TWO_WHEEL_MAX_LB)
+                    or (w is not None and bt in HEAVY_BODY and w < HEAVY_FLOOR_LB))
+        if conflict:
+            reason = "body type %s conflicts with %s %s (%d lb)" % (bt, p.make, p.model, w)
+            w, method, h, hmethod = None, "unmatched", None, "unmatched"
+        elif h is not None and w is None and (bt in TWO_WHEEL_BODY or bt in HEAVY_BODY):
+            # Transport Canada's heights are all of light vehicles; with no weight to show the model fits the body
+            # type, a two-wheeled or heavy row is left without one.
+            h, hmethod = None, "unmatched"
+        out.update(w=w, method=method, reason=reason, h=h, hmethod=hmethod)
         return out
 
     first_p = [first_pass(r) for r in parties]
     first_v = [first_pass(r) for r in victims]
 
-    # 4. Body-type averages, from the parties table's exact weights only.
-    acc = collections.defaultdict(list)
+    # 4. Body-type averages, from the parties table's exact weights and exact heights only.
+    acc, acc_h = collections.defaultdict(list), collections.defaultdict(list)
     for r, f in zip(parties, first_p):
         if f["method"] == "exact_make_model_year" and body_type(r) in LIGHT_BODY:
             acc[body_type(r)].append(f["w"])
+        if f["hmethod"] == "exact_make_model_year" and body_type(r) in LIGHT_BODY:
+            acc_h[body_type(r)].append(f["h"])
     body_avg = {b: {"weight_lb": round(sum(v) / len(v)), "rows": len(v)}
                 for b, v in sorted(acc.items()) if len(v) >= BODY_AVG_MIN_ROWS}
+    for b, v in sorted(acc_h.items()):
+        if len(v) >= BODY_AVG_MIN_ROWS:
+            body_avg.setdefault(b, {}).update(height_in=round(sum(v) / len(v), 1), height_rows=len(v))
 
     def finish(r, f):
         w, method, reason = f["w"], f["method"], f["reason"]
@@ -338,10 +368,19 @@ def build(tables, vpic=None, log=print):
             else:
                 method = "unmatched"
                 reason = "%s; no body-type average for %s" % (reason, bt)
+        h, hmethod = f["h"], f["hmethod"]
+        if hmethod is None:
+            bt = body_type(r) or "Not Stated"
+            if "height_in" in body_avg.get(bt, {}):
+                h, hmethod = body_avg[bt]["height_in"], "body_type_avg"
+            else:
+                hmethod = "unmatched"
         return {"vehicle_make_clean": f["vehicle_make_clean"] or "", "vehicle_model_clean": f["vehicle_model_clean"] or "",
                 "estimated_vehicle_weight_lb": "" if w is None else str(int(round(w))),
                 "vehicle_match_method": method, "vehicle_match_reason": reason or "",
-                "vehicle_body_type_clean": body_type(r)}
+                "vehicle_body_type_clean": body_type(r),
+                "estimated_vehicle_height_in": "" if h is None else "%.1f" % h,
+                "vehicle_height_match_method": hmethod}
 
     out_p = []
     for r, f in zip(parties, first_p):
@@ -371,7 +410,8 @@ def build(tables, vpic=None, log=print):
                       "parked_vehicle_parties": str(len(motor) - len(moving)), "vehicles_with_weight": str(len(weighed)),
                       "heaviest_vehicle_weight_lb": top["estimated_vehicle_weight_lb"] if top else "",
                       "heaviest_vehicle_make_clean": top["vehicle_make_clean"] if top else "",
-                      "heaviest_vehicle_model_clean": top["vehicle_model_clean"] if top else ""})
+                      "heaviest_vehicle_model_clean": top["vehicle_model_clean"] if top else "",
+                      "heaviest_vehicle_height_in": top["estimated_vehicle_height_in"] if top else ""})
     assert len(out_c) == len(crashes)
 
     # 6. The committed review files.
@@ -397,8 +437,8 @@ def build(tables, vpic=None, log=print):
 
 def summarise(out_p, out_v, parties, lookup):
     """Match rates by method: share of party rows, of motor-vehicle party rows, and of distinct strings."""
-    def rates(rows):
-        c = collections.Counter(o["vehicle_match_method"] for o in rows)
+    def rates(rows, col="vehicle_match_method"):
+        c = collections.Counter(o[col] for o in rows)
         n = len(rows)
         motor = n - c["not_applicable"]
         return {m: {"rows": c[m], "share": round(c[m] / n, 4) if n else 0,
@@ -411,6 +451,8 @@ def summarise(out_p, out_v, parties, lookup):
     return {
         "parties": rates(out_p),
         "victims": rates(out_v),
+        "parties_height": rates(out_p, "vehicle_height_match_method"),
+        "victims_height": rates(out_v, "vehicle_height_match_method"),
         "parties_motor_vehicle_rows": len(motor_p),
         "parties_motor_vehicle_rows_with_text": len(with_text),
         "parties_motor_vehicle_make_clean": sum(1 for o in motor_p if o["vehicle_make_clean"]),

@@ -1,6 +1,6 @@
 # vehicles
 
-Adds a clean make, a clean model and an estimated curb weight to every row of DataSF's crash parties table ([8gtc-pjc6](https://data.sfgov.org/d/8gtc-pjc6)) and victims table ([nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh)), and rolls the heaviest vehicle up to each crash in [ubvf-ztfx](https://data.sfgov.org/d/ubvf-ztfx). Names and weights come from NHTSA's [vPIC API](https://vpic.nhtsa.dot.gov/api/).
+Adds a clean make, a clean model, an estimated curb weight and an estimated height to every row of DataSF's crash parties table ([8gtc-pjc6](https://data.sfgov.org/d/8gtc-pjc6)) and victims table ([nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh)), and rolls the heaviest vehicle up to each crash in [ubvf-ztfx](https://data.sfgov.org/d/ubvf-ztfx). Names, weights and heights come from NHTSA's [vPIC API](https://vpic.nhtsa.dot.gov/api/).
 
     python3 pipeline/crash-augment/vehicles/vehicle-fields.py --update   # bring the held DataSF tables up to date, rebuild, check
     python3 pipeline/crash-augment/vehicles/vehicle-fields.py            # rebuild from the held tables
@@ -19,14 +19,14 @@ The tables have one `vehicle_make` field and no model field. Before 2018 it most
 | --- | --- | --- |
 | `vehicle-fields.py` | The build: reads the three held tables, parses every string, finds weights, writes the outputs, runs the checks | yes |
 | `vehicle_parse.py` | Reads a raw string as a make and a model. Its docstring gives every rule, in order | yes |
-| `vehicle_weight.py` | Assigns Transport Canada trims to models and averages their curb weights | yes |
-| `vehicle_vpic.py` | The vPIC client, with an on-disk cache so a rerun makes no network call | yes |
+| `vehicle_weight.py` | Assigns Transport Canada trims to models and averages their curb weights, and the same for heights | yes |
+| `vehicle_vpic.py` | The vPIC client, with an on-disk cache so a rerun makes no network call. Weights and heights come from the same cached answer | yes |
 | `vehicle_checks.py` | The quality checks that must pass before a build replaces the last one | yes |
 | `make-aliases.csv` | NCIC make codes and misspellings seen in the data, each to a vPIC make | yes |
 | `model-aliases.csv` | Model names officers use that vPIC spells otherwise (`MIATA` is the MX-5, `TESLA/Y` the Model Y) | yes |
 | `golden.csv` | Raw strings read by hand, with the make and model each must come out as | yes |
 | `make-model-lookup.csv` | Every distinct string as the parser keys it, the make and model it reads, how, and how many rows carry it. The file to review | yes, generated |
-| `body-type-averages.json` | The body-type fallback weights and how many rows each averages | yes, generated |
+| `body-type-averages.json` | The body-type fallback weights and heights and how many rows each averages | yes, generated |
 | `match-summary.json` | Rows and distinct strings by match method | yes, generated |
 | `.cache/crash-augment/vehicles/*.csv` | The augmented tables: `parties-vehicles.csv`, `victims-vehicles.csv`, `crashes-vehicles.csv` | no |
 | `.cache/crash-augment/vpic/` | One JSON file per vPIC answer | no |
@@ -43,8 +43,10 @@ Parties and victims rows keep their `unique_id`, `case_id_pkey` and `party_numbe
 | `vehicle_match_method` | How the weight was found (below) |
 | `vehicle_match_reason` | Why a row fell back or has no weight |
 | `vehicle_body_type_clean` | `stwd_vehicle_type` with its typos folded (`Passenge Car` is `Passenger Car`) |
+| `estimated_vehicle_height_in` | Overall height in inches, to a tenth: Transport Canada's `OH` |
+| `vehicle_height_match_method` | How the height was found, by the same methods as the weight (below) |
 
-The crash rollup has `motor_vehicle_parties` (moving motor vehicles only), `parked_vehicle_parties`, `vehicles_with_weight`, and the weight, make and model of the heaviest moving vehicle with a weight. Parked cars are counted apart so a parked car's weight is never credited to a crash it did not drive into.
+The crash rollup has `motor_vehicle_parties` (moving motor vehicles only), `parked_vehicle_parties`, `vehicles_with_weight`, and the weight, make, model and height of the heaviest moving vehicle with a weight. The height is that vehicle's, not the tallest vehicle's. Parked cars are counted apart so a parked car's weight is never credited to a crash it did not drive into.
 
 ## Match methods
 
@@ -55,6 +57,8 @@ The crash rollup has `motor_vehicle_parties` (moving motor vehicles only), `park
 | `body_type_avg` | No model weight: the mean of every exact weight among parties rows of the same light body type (`body-type-averages.json`) |
 | `unmatched` | No weight, with the reason |
 | `not_applicable` | Pedestrians, bicyclists and non-motor body types |
+
+The height takes the same steps from the same trims: the model's trims in its model year, then the ten-year window, then the body-type average of exact heights. It falls back on its own, so a model year with a weight and no height gets an exact weight and a ten-year height. A row whose weight conflicts with its body type (below) gets no height either, and a motorcycle-, bus- or truck-coded row gets a height only when it got a weight to check it against.
 
 Transport Canada measures cars, SUVs, vans and pickups only. Motorcycles, buses and heavy trucks therefore stay `unmatched`, and there is no body-type average for them. A light-vehicle weight on a row coded as a motorcycle, or one under 3,000 lb on a row coded as a bus or tractor, is a conflict between the two fields; the row stays `unmatched` and says so. A two-digit `vehicle_year` (`15`) is not read as a model year.
 
@@ -68,7 +72,19 @@ Of the 140,843 parties rows, 109,978 are motor vehicles. Among those, 98% with a
 | `unmatched` | 22,270 | 20% |
 | `not_applicable` | 30,865 | |
 
-The body-type averages: Passenger Car 3,296 lb, Sport Utility Vehicle 4,004, Minivan 4,410, Police Car 4,446, Pickup or Panel Truck 4,746 (`body-type-averages.json`). Most `unmatched` rows are a make with no model on a body type with no average: Not Stated, Motorcycle or a bus. `match-summary.json` has the full counts, for victims too.
+Height, by `vehicle_height_match_method` [DataSF 8gtc-pjc6 — queried 2026-11-25; NHTSA vPIC — queried 2026-11-25]:
+
+| Method | Parties rows | Share of motor-vehicle rows |
+| --- | ---: | ---: |
+| `exact_make_model_year` | 28,679 | 26% |
+| `model_10yr_avg` | 1,511 | 1% |
+| `body_type_avg` | 57,518 | 52% |
+| `unmatched` | 22,270 | 20% |
+| `not_applicable` | 30,865 | |
+
+The two methods agree on all but 41 of the 109,978 motor-vehicle rows.
+
+The body-type averages: Passenger Car 3,296 lb, Sport Utility Vehicle 4,004, Minivan 4,410, Police Car 4,446, Pickup or Panel Truck 4,746. In height: Passenger Car 58.4 in, Police Car 65.5, Sport Utility Vehicle 67.4, Minivan 70.8, Pickup or Panel Truck 73.2 (`body-type-averages.json`). Most `unmatched` rows are a make with no model on a body type with no average: Not Stated, Motorcycle or a bus. `match-summary.json` has the full counts, for victims too.
 
 ## How the strings are read
 
@@ -89,16 +105,18 @@ The checks in `vehicle_checks.py` run after every build, on the new files, befor
 - row counts against a floor and within 2% of the previous build, and exactly equal to each DataSF input
 - keys unique; key fields never empty
 - every victim's party is one parties row, and every party's crash is a crash row
-- a victim's vehicle columns equal its party's
+- a victim's vehicle columns equal its party's, height included
 - per row: a known method, a weight exactly when the method gives one, a reason whenever it fell back, no model without a make, and the weight in bounds: 1,500 to 14,000 lb for light vehicles, 150 to 1,500 for motorcycles and scooters, 3,000 to 80,000 for buses and heavy trucks
+- per row, for the height: a known method, a height exactly when the method gives one, `not_applicable` exactly when the weight's is, and the height in bounds: 40 to 120 in for light vehicles, 25 to 70 for motorcycles and scooters, 40 to 160 for buses and heavy trucks
 - each common body type's average weight in its range (Passenger Car 2,800 to 3,800 lb, Sport Utility Vehicle 3,500 to 4,800, Pickup or Panel Truck 4,000 to 5,800, Minivan 3,800 to 4,900). The per-row bounds are wide enough to hold a light vehicle's weight in kilograms, so this is the check that catches a unit error
-- match-rate floors a few points under the first full build
+- each common body type's average height in its range (Passenger Car 54 to 62 in, Sport Utility Vehicle 63 to 72, Pickup or Panel Truck 68 to 78, Minivan 66 to 75), which catches a height in centimetres or feet
+- match-rate floors a few points under the first full build, for heights too: 76% of motor-vehicle rows with a height, 24% with an exact one, and 99% whose height method is the weight's
 - `golden.csv`: 76 hand-read strings, including every error the self-check found, each of which must read as written
 
-`tests/vehicle-fields-test.py` feeds a made-up table through the build and shows each check failing on the bad input it is for: a duplicated input row, a dropped output row, a short read, a 50,000 lb car, a weight with no method, a victim with no party, a wrong golden row, a missed rate floor and a body-type average in kilograms.
+`tests/vehicle-fields-test.py` feeds a made-up table through the build and shows each check failing on the bad input it is for: a duplicated input row, a dropped output row, a short read, a 50,000 lb car, a weight with no method, a victim with no party, a wrong golden row, a missed rate floor and a body-type average in kilograms. For heights it shows the same for a car 145.5 in tall, a height with no method, a victim whose height differs from its party's, a missed height floor and a body-type average in centimetres.
 
 ## Sources
 
 - DataSF [Traffic Crashes Resulting in Injury: Parties Involved](https://data.sfgov.org/d/8gtc-pjc6), [Victims Involved](https://data.sfgov.org/d/nwes-mmgh) and [Traffic Crashes Resulting in Injury](https://data.sfgov.org/d/ubvf-ztfx). [DataSF 8gtc-pjc6, nwes-mmgh, ubvf-ztfx — queried 2026-11-25]
-- NHTSA vPIC: [GetMakesForVehicleType](https://vpic.nhtsa.dot.gov/api/vehicles/GetMakesForVehicleType/car?format=json), [GetModelsForMake](https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMake/toyota?format=json) and [GetCanadianVehicleSpecifications](https://vpic.nhtsa.dot.gov/api/vehicles/GetCanadianVehicleSpecifications/?Year=2020&Make=Toyota&units=US&format=json), whose `CW` is curb weight. [NHTSA vPIC — queried 2026-11-25]
+- NHTSA vPIC: [GetMakesForVehicleType](https://vpic.nhtsa.dot.gov/api/vehicles/GetMakesForVehicleType/car?format=json), [GetModelsForMake](https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMake/toyota?format=json) and [GetCanadianVehicleSpecifications](https://vpic.nhtsa.dot.gov/api/vehicles/GetCanadianVehicleSpecifications/?Year=2020&Make=Toyota&units=US&format=json), whose `CW` is curb weight in pounds and `OH` overall height in inches. [NHTSA vPIC — queried 2026-11-25]
 - The NCIC make codes in `make-aliases.csv` are read from the data itself, each checked against the models written beside it. [inference — mine]

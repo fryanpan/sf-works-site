@@ -24,6 +24,10 @@ THE WEIGHT of a model in a year is the plain mean of its trims' curb weights: ev
 because nothing public says how many of each were sold. It is the weight of the car empty, with fluids
 and without people or cargo. A trim far off its neighbours is dropped as a data-entry error (model_year).
 
+THE SAME CLASS gives overall height: pass `specs_for` a function returning (trim, height in inches), as
+vehicle-fields.py does with canadian_specs(make, year, "OH"). The trims are assigned to models the same way,
+the mean is the same plain mean, and the outlier rule is the same ratio to the five-year median.
+
 What Transport Canada does not cover: motorcycles, buses, heavy trucks, and a model year or model not
 sold in Canada. Those come back None and the caller falls back or leaves the weight empty.
 """

@@ -14,10 +14,14 @@ previous build when any fails (pipeline/README.md, rule 2). Each check is named 
   victim_matches_party     a victim's vehicle columns equal its party's, since both read the same fields.
   each                     per row: a known method; a weight exactly when the method gives one; a reason
                            whenever the row fell back or has no weight; no model without a make; and the
-                           weight within the bounds for its body type (WEIGHT_BOUNDS).
+                           weight within the bounds for its body type (WEIGHT_BOUNDS). The same for the height:
+                           a known height method, a height exactly when that method gives one, not_applicable
+                           exactly when the weight's is, and the height within HEIGHT_BOUNDS.
   body_avg[...]            each body type's average curb weight (body-type-averages.json, the mean of every exact
                            match of that body type) within BODY_AVG_BOUNDS. WEIGHT_BOUNDS is wide enough to hold a
                            light vehicle's weight in kilograms, so this is the check that catches a unit error.
+  body_avg_height[...]     the same for each body type's average height (HEIGHT_AVG_BOUNDS), which catches a
+                           height in centimetres or feet.
   rate[...]                match rates no lower than RATE_FLOORS, set a little under the first full build
                            (2026-11-25), so a parser or vPIC regression that loses matches fails loudly.
   golden                   every string in golden.csv, each read by hand, comes out of the lookup as the
@@ -51,11 +55,20 @@ HEAVY = {"Other Bus", "Public Transit Authority", "School Bus", "Tour Bus", "Tru
 # to about 8,000 (a dual-rear-wheel pickup); 1,500 to 14,000 leaves room for both. It would also pass most light
 # vehicles weighed in kilograms (about 1,500 to 2,700), so BODY_AVG_BOUNDS below is the unit check.
 WEIGHT_BOUNDS = {"two_wheel": (150, 1500), "heavy": (3000, 80000), "light": (1500, 14000)}
+# Overall height bounds in inches. Transport Canada's light vehicles run from about 44 in (a Ford GT) to about 110
+# (a high-roof Sprinter); 40 to 120 holds them, and a car in centimetres (about 145) or feet (about 5) falls outside.
+# Transport Canada measures no motorcycles or heavy vehicles, so a two-wheeled or heavy row carries a height only
+# when a light-vehicle model was named and its weight passed; the bounds for those are wide.
+HEIGHT_BOUNDS = {"two_wheel": (25, 70), "heavy": (40, 160), "light": (40, 120)}
 # The average curb weight, in lb, each common body type's exact matches must land in. A Passenger Car averaged 3,296
 # and a Sport Utility Vehicle 4,004 in the first full build (2026-11-25); in kilograms they would read about 1,500
 # and 1,800, well under these floors. A body type not listed here is held to WEIGHT_BOUNDS alone.
 BODY_AVG_BOUNDS = {"Passenger Car": (2800, 3800), "Sport Utility Vehicle": (3500, 4800),
                    "Pickup or Panel Truck": (4000, 5800), "Minivan": (3800, 4900)}
+# The average overall height, in inches, of each common body type's exact matches. The first build with heights
+# (2026-11-28) gave Passenger Car 58.4, Sport Utility Vehicle 67.4, Pickup or Panel Truck 73.2 and Minivan 70.8.
+HEIGHT_AVG_BOUNDS = {"Passenger Car": (54, 62), "Sport Utility Vehicle": (63, 72),
+                     "Pickup or Panel Truck": (68, 78), "Minivan": (66, 75)}
 # Floors, as shares. "motor" is parties rows that are not pedestrians, bicyclists or non-motor body types;
 # "motor_text" those that also have a vehicle_make string. Each floor sits a few points under the first
 # full build (2026-11-25), whose figure is beside it.
@@ -68,6 +81,9 @@ RATE_FLOORS = {
     "model_weight_of_named": 0.90,     # 0.935: rows with a model whose weight is that model's
     "distinct_with_make": 0.58,        # 0.614
     "distinct_with_model": 0.32,       # 0.346
+    "height_of_motor": 0.76,           # 0.798 (2026-11-28)
+    "exact_height_of_motor": 0.24,     # 0.261
+    "height_method_same_as_weight": 0.99,  # 0.9996: Transport Canada nearly always gives both figures for a trim
 }
 GOLDEN_MAX_MISSING = 0.10
 # Fewest rows each output may hold. The tables held 140,843 parties, 84,943 victims and 66,991 crashes
@@ -94,8 +110,8 @@ def loader(name):
     return load
 
 
-def bounds_for(body):
-    return WEIGHT_BOUNDS["two_wheel" if body in TWO_WHEEL else "heavy" if body in HEAVY else "light"]
+def bounds_for(body, bounds=WEIGHT_BOUNDS):
+    return bounds["two_wheel" if body in TWO_WHEEL else "heavy" if body in HEAVY else "light"]
 
 
 def row_rule(o):
@@ -118,6 +134,21 @@ def row_rule(o):
         lo, hi = bounds_for(o.get("vehicle_body_type_clean"))
         if not lo <= lb <= hi:
             return "%s: %d lb outside %d-%d for %s" % (uid, lb, lo, hi, o.get("vehicle_body_type_clean"))
+    hm, h = o.get("vehicle_height_match_method"), o.get("estimated_vehicle_height_in")
+    if hm not in METHODS:
+        return "%s: height method %r" % (uid, hm)
+    if (hm in WEIGHED) != bool(h):
+        return "%s: height method %s with height %r" % (uid, hm, h)
+    if (hm == "not_applicable") != (m == "not_applicable"):
+        return "%s: height method %s against weight method %s" % (uid, hm, m)
+    if h:
+        try:
+            inch = float(h)
+        except ValueError:
+            return "%s: height %r is not a number" % (uid, h)
+        lo, hi = bounds_for(o.get("vehicle_body_type_clean"), HEIGHT_BOUNDS)
+        if not lo <= inch <= hi:
+            return "%s: %s in outside %d-%d for %s" % (uid, h, lo, hi, o.get("vehicle_body_type_clean"))
     return None
 
 
@@ -140,7 +171,8 @@ def victim_consistency(root):
     parties, victims = read_csv(root, "parties-vehicles.csv"), read_csv(root, "victims-vehicles.csv")
     if parties is None or victims is None:
         return [Result("victims-vehicles.csv.victim_matches_party", False, "no data on disk")]
-    cols = ("vehicle_make_clean", "vehicle_model_clean", "estimated_vehicle_weight_lb", "vehicle_match_method")
+    cols = ("vehicle_make_clean", "vehicle_model_clean", "estimated_vehicle_weight_lb", "vehicle_match_method",
+            "estimated_vehicle_height_in", "vehicle_height_match_method")
     by = {(p["case_id_pkey"], p["party_number_ckey"]): p for p in parties}
     differ = [v["unique_id"] for v in victims
               if (v["case_id_pkey"], v["party_number_ckey"]) in by
@@ -175,6 +207,10 @@ def rates(root, floors=None):
                                        sum(1 for o in motor if o["vehicle_model_clean"])),
         "distinct_with_make": share(sum(1 for l in keyed if l["vehicle_make_clean"]), len(text_keys)),
         "distinct_with_model": share(sum(1 for l in keyed if l["vehicle_model_clean"]), len(text_keys)),
+        "height_of_motor": share(sum(1 for o in motor if o["estimated_vehicle_height_in"]), len(motor)),
+        "exact_height_of_motor": share(sum(1 for o in motor if o["vehicle_height_match_method"] == "exact_make_model_year"), len(motor)),
+        "height_method_same_as_weight": share(sum(1 for o in motor if o["vehicle_height_match_method"] == o["vehicle_match_method"]),
+                                              len(motor)),
     }
     return [Result("rate[%s]" % k, got[k] >= floors[k], "%.3f, floor %.2f" % (got[k], floors[k]))
             for k in sorted(floors)]
@@ -194,6 +230,12 @@ def body_averages(root):
         w = avg[body]["weight_lb"]
         out.append(Result("body_avg[%s]" % body, lo <= w <= hi, "%s lb over %s rows, bounds %d-%d" % (
             w, avg[body].get("rows"), lo, hi)))
+    for body, (lo, hi) in sorted(HEIGHT_AVG_BOUNDS.items()):
+        if body not in avg:
+            continue
+        h = avg[body].get("height_in")
+        out.append(Result("body_avg_height[%s]" % body, h is not None and lo <= h <= hi, "%s in over %s rows, bounds %d-%d" % (
+            h, avg[body].get("height_rows"), lo, hi)))
     return out
 
 
@@ -234,8 +276,8 @@ def checks(row_floors=None):
              right=lambda r: [(p["case_id_pkey"], p["party_number_ckey"]) for p in P(r)] if P(r) is not None else None, extra_ok=True),
         Join("parties-vehicles.csv>crashes", left=lambda r: [p["case_id_pkey"] for p in P(r)] if P(r) is not None else None,
              right=lambda r: [c["case_id_pkey"] for c in C(r)] if C(r) is not None else None, extra_ok=True),
-        Each("parties-vehicles.csv", P, row_rule, "consistent method, weight, reason and bounds"),
-        Each("victims-vehicles.csv", V, row_rule, "consistent method, weight, reason and bounds"),
+        Each("parties-vehicles.csv", P, row_rule, "consistent method, weight, height, reason and bounds"),
+        Each("victims-vehicles.csv", V, row_rule, "consistent method, weight, height, reason and bounds"),
     ]
 
 

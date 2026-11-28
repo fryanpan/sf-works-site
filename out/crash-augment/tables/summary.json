@@ -41,10 +41,12 @@
     {
      "columns": [
       "motor_vehicle_parties",
+      "parked_vehicle_parties",
       "vehicles_with_weight",
       "heaviest_vehicle_weight_lb",
       "heaviest_vehicle_make_clean",
-      "heaviest_vehicle_model_clean"
+      "heaviest_vehicle_model_clean",
+      "heaviest_vehicle_height_in"
      ],
      "file": ".cache/crash-augment/vehicles/crashes-vehicles.csv",
      "lane": "vehicles"
@@ -81,7 +83,9 @@
       "estimated_vehicle_weight_lb",
       "vehicle_match_method",
       "vehicle_match_reason",
-      "vehicle_body_type_clean"
+      "vehicle_body_type_clean",
+      "estimated_vehicle_height_in",
+      "vehicle_height_match_method"
      ],
      "file": ".cache/crash-augment/vehicles/parties-vehicles.csv",
      "lane": "vehicles"
@@ -115,7 +119,9 @@
       "estimated_vehicle_weight_lb",
       "vehicle_match_method",
       "vehicle_match_reason",
-      "vehicle_body_type_clean"
+      "vehicle_body_type_clean",
+      "estimated_vehicle_height_in",
+      "vehicle_height_match_method"
      ],
      "file": ".cache/crash-augment/vehicles/victims-vehicles.csv",
      "lane": "vehicles"

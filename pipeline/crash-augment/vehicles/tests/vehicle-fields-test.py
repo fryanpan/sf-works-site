@@ -3,7 +3,7 @@
 
     python3 pipeline/crash-augment/vehicles/tests/vehicle-fields-test.py
 
-They show the build gives the weights it should (exact, ten-year, body-type, unmatched, not applicable),
+They show the build gives the weights and heights it should (exact, ten-year, body-type, unmatched, not applicable),
 that a rerun changes nothing, that the vPIC cache answers without the network, and that each quality
 check fails on the bad input it exists to catch, leaving the previous build in place.
 """
@@ -44,13 +44,18 @@ class StubVpic(object):
     def models(self, make):
         return set(self.MODELS.get(make, ()))
 
-    def canadian_specs(self, make, year):
+    # (trim, curb weight lb, overall height in). The RAV4 has no height in 2015, so its row falls back by height alone.
+    TRIMS = {"TOYOTA": [("CAMRY 4DR SEDAN LE", 3300.0, 57.0), ("CAMRY 4DR SEDAN XSE", 3500.0, 57.6),
+                        ("PRIUS 5DR", 3050.0, 58.7), ("PRIUS C 5DR HATCH", 2500.0, 56.9), ("RAV4 AWD 4DR SUV", 3600.0, 67.0)],
+             "HONDA": [("CIVIC 4DR SEDAN", 2800.0, 55.7)],
+             "FORD": [("F-150 P/U REG CAB 2WD", 4500.0, 75.5)]}
+
+    def canadian_specs(self, make, year, field="CW"):
         if not 2010 <= year <= 2020:
             return []
-        return {"TOYOTA": [("CAMRY 4DR SEDAN LE", 3300.0), ("CAMRY 4DR SEDAN XSE", 3500.0), ("PRIUS 5DR", 3050.0),
-                           ("PRIUS C 5DR HATCH", 2500.0), ("RAV4 AWD 4DR SUV", 3600.0)],
-                "HONDA": [("CIVIC 4DR SEDAN", 2800.0)],
-                "FORD": [("F-150 P/U REG CAB 2WD", 4500.0)]}.get(make, [])
+        col = {"CW": 1, "OH": 2}[field]
+        return sorted((t[0], t[col]) for t in self.TRIMS.get(make, [])
+                      if not (field == "OH" and year == 2015 and t[0].startswith("RAV4")))
 
 
 def party(uid, case, num, make, year="2015", body="Passenger Car", ptype="Driver", when="2018-06-01T08:00:00.000"):
@@ -78,6 +83,8 @@ def fixture():
         "two_digit_year": party(214, 2014, 1, "Honda/Civic/Gray", year="15"),
         # A parked pickup heavier than the moving Camry in the same crash: the rollup must not credit it.
         "parked": party(215, 2001, 2, "FORD/F150/WHITE", body="Pickup or Panel Truck", ptype="Parked Vehicle"),
+        # The stub has a 2015 RAV4 weight and no 2015 RAV4 height: the height alone takes the ten-year window.
+        "rav4_2015": party(216, 2016, 1, "TOYOTA/RAV4/WHITE", body="Sport Utility Vehicle"),
     }
     P += list(special.values())
     V = []
@@ -153,6 +160,34 @@ class Build(unittest.TestCase):
         self.assertEqual(s["pickup"]["estimated_vehicle_weight_lb"], "4500")
         self.assertEqual(s["two_digit_year"]["vehicle_match_method"], "model_10yr_avg")  # "15" is not a model year
 
+    def test_heights_and_methods(self):
+        out = self.build()
+        got = self.by_uid(out)
+        body = json.loads(out["body-type-averages.json"])
+        s = {k: got[v["unique_id"]] for k, v in self.special.items()}
+
+        def hm(k):
+            return (s[k]["estimated_vehicle_height_in"], s[k]["vehicle_height_match_method"])
+        self.assertEqual(hm("camry_2015"), ("57.3", "exact_make_model_year"))     # mean of the two Camry trims
+        self.assertEqual(hm("prius_c"), ("56.9", "exact_make_model_year"))        # its own trim, as for weight
+        self.assertEqual(hm("no_year"), ("57.3", "model_10yr_avg"))
+        self.assertEqual(hm("pickup"), ("75.5", "exact_make_model_year"))
+        # Weight exact, height from the window: each figure takes its own method.
+        self.assertEqual(s["rav4_2015"]["vehicle_match_method"], "exact_make_model_year")
+        self.assertEqual(hm("rav4_2015"), ("67.0", "model_10yr_avg"))
+        self.assertEqual(hm("make_only"), ("%.1f" % body["Passenger Car"]["height_in"], "body_type_avg"))
+        self.assertTrue(57.0 < body["Passenger Car"]["height_in"] < 58.0, body)
+        self.assertEqual(hm("year_1985")[1], "body_type_avg")
+        self.assertEqual(hm("motorcycle"), ("", "unmatched"))                     # no body-type average
+        self.assertEqual(hm("rav4_as_mc"), ("", "unmatched"))                     # the weight conflict drops it too
+        self.assertEqual(hm("bus"), ("", "unmatched"))
+        self.assertEqual(hm("pedestrian"), ("", "not_applicable"))
+        self.assertEqual(hm("bicycle"), ("", "not_applicable"))
+        # A victim carries its party's height.
+        victims = rows_of(out["victims-vehicles.csv"])
+        v = next(v for v in victims if v["party_number_ckey"] == "1" and v["case_id_pkey"] == "2002")
+        self.assertEqual(v["estimated_vehicle_height_in"], "56.9")
+
     def test_rows_kept_and_crash_rollup(self):
         out = self.build()
         self.assertEqual(len(rows_of(out["parties-vehicles.csv"])), len(self.tables[VF.PARTIES][0]))
@@ -164,6 +199,10 @@ class Build(unittest.TestCase):
         # Crash 2001: a moving Camry and a parked F-150. The parked car is counted apart and is not the heaviest.
         self.assertEqual((crashes["2001"]["motor_vehicle_parties"], crashes["2001"]["parked_vehicle_parties"]), ("1", "1"))
         self.assertEqual(crashes["2001"]["heaviest_vehicle_weight_lb"], "3400")
+        # The height is the heaviest vehicle's, not the tallest: the parked F-150 is taller and is left out.
+        self.assertEqual(crashes["2001"]["heaviest_vehicle_height_in"], "57.3")
+        self.assertEqual(crashes["2013"]["heaviest_vehicle_height_in"], "75.5")
+        self.assertEqual(crashes["3999"]["heaviest_vehicle_height_in"], "")
 
     def test_good_build_passes_and_rerun_changes_nothing(self):
         out = self.build()
@@ -201,6 +240,43 @@ class Build(unittest.TestCase):
         body["Passenger Car"]["weight_lb"] = round(body["Passenger Car"]["weight_lb"] / 2.2046)
         bad = dict(out, **{"body-type-averages.json": json.dumps(body)})
         self.assertFails(self.results(bad), "body_avg[Passenger Car]")
+
+    def test_body_average_height_in_centimetres_fails(self):
+        out = self.build()
+        body = json.loads(out["body-type-averages.json"])
+        self.assertTrue(self.results(out)["body_avg_height[Passenger Car]"].ok)
+        body["Passenger Car"]["height_in"] = round(body["Passenger Car"]["height_in"] * 2.54, 1)
+        bad = dict(out, **{"body-type-averages.json": json.dumps(body)})
+        self.assertFails(self.results(bad), "body_avg_height[Passenger Car]")
+
+    def test_height_out_of_bounds_fails(self):
+        out = self.build()
+        rows = rows_of(out["parties-vehicles.csv"])
+        r = next(r for r in rows if r["vehicle_height_match_method"] == "exact_make_model_year")
+        r["estimated_vehicle_height_in"] = "145.5"   # a car's height in centimetres
+        out["parties-vehicles.csv"] = VF.to_csv(rows, VF.PARTY_OUT)
+        self.assertFails(self.results(out), "parties-vehicles.csv.each")
+
+    def test_height_without_method_fails(self):
+        out = self.build()
+        rows = rows_of(out["parties-vehicles.csv"])
+        r = next(r for r in rows if r["vehicle_height_match_method"] == "unmatched")
+        r["estimated_vehicle_height_in"] = "60.0"
+        out["parties-vehicles.csv"] = VF.to_csv(rows, VF.PARTY_OUT)
+        self.assertFails(self.results(out), "parties-vehicles.csv.each")
+
+    def test_victim_height_differs_from_party_fails(self):
+        out = self.build()
+        rows = rows_of(out["victims-vehicles.csv"])
+        for r in rows:
+            if r["estimated_vehicle_height_in"]:
+                r["estimated_vehicle_height_in"] = "99.0"
+        out["victims-vehicles.csv"] = VF.to_csv(rows, VF.VICTIM_OUT)
+        self.assertFails(self.results(out), "victims-vehicles.csv.victim_matches_party")
+
+    def test_height_rate_floor_fails(self):
+        self.args["rate_floors"] = dict(self.args["rate_floors"], exact_height_of_motor=0.99)
+        self.assertFails(self.results(self.build()), "rate[exact_height_of_motor]")
 
     def test_duplicate_input_row_fails_and_keeps_previous_build(self):
         self.assertTrue(self.write(self.build()))

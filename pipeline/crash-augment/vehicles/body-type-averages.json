@@ -1,21 +1,31 @@
 {
  "Minivan": {
+  "height_in": 70.8,
+  "height_rows": 813,
   "rows": 813,
   "weight_lb": 4410
  },
  "Passenger Car": {
+  "height_in": 58.4,
+  "height_rows": 18954,
   "rows": 18947,
   "weight_lb": 3296
  },
  "Pickup or Panel Truck": {
+  "height_in": 73.2,
+  "height_rows": 1459,
   "rows": 1462,
   "weight_lb": 4746
  },
  "Police Car": {
+  "height_in": 65.5,
+  "height_rows": 111,
   "rows": 109,
   "weight_lb": 4446
  },
  "Sport Utility Vehicle": {
+  "height_in": 67.4,
+  "height_rows": 6855,
   "rows": 6855,
   "weight_lb": 4004
  }

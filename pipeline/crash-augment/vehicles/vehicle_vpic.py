@@ -4,6 +4,7 @@
     vpic.makes()                         # {"TOYOTA": {"car", "truck", ...}, ...} from GetMakesForVehicleType
     vpic.models("TOYOTA")                # {"Camry", "RAV4", ...} from GetModelsForMake, every model year at once
     vpic.canadian_specs("TOYOTA", 2020)  # [("CAMRY 4DR SEDAN LE", 3296.1), ...] from GetCanadianVehicleSpecifications
+    vpic.canadian_specs("TOYOTA", 2020, "OH")  # [("CAMRY 4DR SEDAN LE", 56.9), ...] the same answer's overall heights
 
 Endpoints, all under https://vpic.nhtsa.dot.gov/api/vehicles/ with format=json:
 
@@ -14,7 +15,9 @@ Endpoints, all under https://vpic.nhtsa.dot.gov/api/vehicles/ with format=json:
                                                request per make is enough.)
   GetCanadianVehicleSpecifications/?Year=<y>&Make=<m>&units=US
                                                Transport Canada's dimensions for every trim of a
-                                               make in one model year; `CW` is curb weight in lb.
+                                               make in one model year; `CW` is curb weight in lb and
+                                               `OH` overall height in inches. Both come in one answer, so
+                                               reading heights asks nothing a weight read has not.
 
 Every answer is kept under .cache/crash-augment/vpic/ (gitignored), one JSON file per request,
 named by a hash of its URL. A cached answer is never asked again: vPIC's answers for past model
@@ -124,15 +127,18 @@ def models(make):
     return out
 
 
-def canadian_specs(make, year):
-    """[(trim name, curb weight lb)] for every trim of `make` in model year `year` that has a weight."""
+def canadian_specs(make, year, field="CW"):
+    """[(trim name, value)] for every trim of `make` in model year `year` with a positive `field`.
+
+    `field` is a Transport Canada spec name: "CW", curb weight in lb (the default), or "OH", overall height in
+    inches. Both are read from the same cached answer."""
     out = []
     for r in get("GetCanadianVehicleSpecifications/", {"Year": year, "Make": make, "units": "US"}):
         spec = {s.get("Name"): s.get("Value") for s in r.get("Specs") or []}
         try:
-            cw = float(spec.get("CW") or "")
+            v = float(spec.get(field) or "")
         except ValueError:
             continue
-        if cw > 0 and spec.get("Model"):
-            out.append((spec["Model"].strip(), cw))
+        if v > 0 and spec.get("Model"):
+            out.append((spec["Model"].strip(), v))
     return sorted(out)

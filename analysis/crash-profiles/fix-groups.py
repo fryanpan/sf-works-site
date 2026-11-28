@@ -48,6 +48,10 @@ OUTPUT, out/crash-augment/profiles/fix-groups.json
                    [low, mid, high], the people hurt in the group's crashes it reaches, and the fix-map.json row
                    (fixes[].groups index) whose term carries most of it there. stacks: for each stack, people hurt and
                    KSI people avoided a year at each step (mid), the marginal, in step order.
+  by_district      on each grouping: the same groups counted inside each supervisor district (the crash's
+                   district), with each fix's people avoided there (fixes under 0.01 people hurt and 0.001 KSI a year
+                   left out) and each stack's people avoided there at its end; the explorer's district picker reads it.
+                   The same totals and allocation checks run on it.
   checks           the per-fix and per-step totals matched, the family totals, and the allocation bounds.
 """
 
@@ -307,20 +311,9 @@ def main():
                 for g in res["grouping_alternatives"]["groupings"]}
     fam_want = {(f["mode"], f["violation"]): (f["people_injured"], f["ksi_people"]) for f in res["size_families"]["families"]}
 
-    out_groupings = []
-    for gid, name, unit, split in groupings:
-        groups = {}
-        parts = {}  # case -> [(key, share of the crash's KSI people, share of its other people hurt)]
-        for r in recs:
-            for key, h, k, case, sk_, so_ in split(r):
-                g = groups.setdefault(key, {"people_hurt": 0, "ksi": 0})
-                g["people_hurt"] += h
-                g["ksi"] += k
-                parts.setdefault(case, []).append((key, sk_, so_))
-        check = fam_want if gid == "family" else alt_bars.get(gid, {})
-        for key, (h, k) in check.items():
-            if (groups.get(key) or {}).get("people_hurt") != h or groups[key]["ksi"] != k:
-                raise SystemExit("fix-groups: %s group %s differs from results.json" % (gid, key))
+    def tally(gid, unit, groups, parts):
+        """Each fix's and each stack's people avoided summed into groups, from the crash-by-crash allocations, with the
+        totals and allocation checks."""
         fx = {key: {} for key in groups}
         for fid in sorted(per_fix):
             acc = {}
@@ -365,11 +358,45 @@ def main():
                     within(ch - ck, (groups[key]["people_hurt"] - groups[key]["ksi"]) / n_years, "%s in %s %s (other hurt)" % (sname, gid, key))
                 d["hurt"] = [round(x, 3) for x in d["hurt"]]
                 d["ksi"] = [round(x, 4) for x in d["ksi"]]
-        rows = []
+        return fx, stk
+
+    def rows_of(groups, fx, stk, ends_only=False):
+        out = []
         for key in sorted(groups, key=lambda k: (-groups[k]["people_hurt"], -groups[k]["ksi"], k)):
-            rows.append({"key": list(key), "people_hurt": groups[key]["people_hurt"], "ksi": groups[key]["ksi"],
-                         "fixes": dict(sorted(fx[key].items())), "stacks": stk[key]})
-        out_groupings.append({"id": gid, "name": name, "unit": unit, "groups": rows})
+            st_ = stk[key] if not ends_only else {s: [round(sum(v["hurt"]), 3), round(sum(v["ksi"]), 4)] for s, v in stk[key].items()}
+            fs = fx[key] if not ends_only else {f: {k2: v[k2] for k2 in ("hurt", "ksi", "reached_hurt", "row")}
+                                               for f, v in fx[key].items() if abs(v["hurt"][1]) >= 0.01 or abs(v["ksi"][1]) >= 0.001}
+            out.append({"key": list(key), "people_hurt": groups[key]["people_hurt"], "ksi": groups[key]["ksi"],
+                        "fixes": dict(sorted(fs.items())), "stacks": st_})
+        return out
+
+    dist_key = next(k for g, _, _, k in cp.GROUPINGS if g == "district")
+    dist_of = {r["case"]: dist_key(r)[0] for r in recs}
+    out_groupings = []
+    for gid, name, unit, split in groupings:
+        groups = {}
+        dgroups = {}
+        parts = {}  # case -> [(key, share of the crash's KSI people, share of its other people hurt)]
+        dparts = {}  # the same, with the crash's supervisor district in front of the key
+        for r in recs:
+            for key, h, k, case, sk_, so_ in split(r):
+                for gs_, ps_, kk in ((groups, parts, key), (dgroups, dparts, (dist_of[case],) + tuple(key))):
+                    g = gs_.setdefault(kk, {"people_hurt": 0, "ksi": 0})
+                    g["people_hurt"] += h
+                    g["ksi"] += k
+                    ps_.setdefault(case, []).append((kk, sk_, so_))
+        check = fam_want if gid == "family" else alt_bars.get(gid, {})
+        for key, (h, k) in check.items():
+            if (groups.get(key) or {}).get("people_hurt") != h or groups[key]["ksi"] != k:
+                raise SystemExit("fix-groups: %s group %s differs from results.json" % (gid, key))
+        fx, stk = tally(gid, unit, groups, parts)
+        dfx, dstk = tally(gid + " by district", unit, dgroups, dparts)
+        by_district = {}
+        for row in rows_of(dgroups, dfx, dstk, ends_only=True):
+            d, row["key"] = row["key"][0], row["key"][1:]
+            by_district.setdefault(d, []).append(row)
+        out_groupings.append({"id": gid, "name": name, "unit": unit, "groups": rows_of(groups, fx, stk),
+                              "by_district": dict(sorted(by_district.items()))})
 
     out = {
         "about": __doc__.split("\n")[0],

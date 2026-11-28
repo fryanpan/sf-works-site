@@ -1903,12 +1903,12 @@
    ],
    "unit": "corridor mile",
    "cost": {
-    "low": null,
-    "high": null,
-    "year": null,
-    "unit": "per mile: not opened; red paint is part of SFMTA transit projects",
-    "source": "missing",
-    "tag": null
+    "low": 688000,
+    "high": 751000,
+    "year": 2026,
+    "unit": "per street mile a year, both directions: a side-running lane, $0.1M to $0.2M a lane-mile, plus red paint, $1M a lane-mile, each with 30% soft costs, over a 5-year paint life at 3.1%",
+    "source": "SF Works Muni lever model (scripts/muni-ewt/lever_roi.py, levers 'Bus lane, paint' and 'Red paint on an existing lane'), from SFMTA's Fast Forward toolkit unit costs",
+    "tag": "[secondary — repo lever model, verify]"
    },
    "life_years": 5,
    "sf_now": "SFMTA has painted red transit lanes on many corridors since 2014.",
@@ -6451,11 +6451,11 @@
    "lever": "speed management",
    "unit": "sign",
    "cost": {
-    "low": 7000,
-    "high": 12410,
-    "year": 2012,
-    "unit": "per speed trailer; permanent reader boards priced similarly (median $9,480), Table 26",
-    "source": "Bushell, Poole, Zegeer and Rodriguez 2013, Costs for Pedestrian and Bicyclist Infrastructure Improvements (UNC HSRC for FHWA), 2012 dollars; multiply by 1.451 (CPI-U 229.6 to 333.2) for 2026 dollars, and expect SF to run higher than these national medians",
+    "low": 10157,
+    "high": 18007,
+    "year": 2026,
+    "unit": "per sign: $7,000 to $12,410 a speed trailer in 2012 dollars, times 1.451 (CPI-U 229.6 to 333.2); permanent reader boards priced similarly (median $9,480), Table 26",
+    "source": "Bushell, Poole, Zegeer and Rodriguez 2013, Costs for Pedestrian and Bicyclist Infrastructure Improvements (UNC HSRC for FHWA)",
     "tag": "[primary — read 2026-11-25]"
    }
   },
@@ -6526,11 +6526,11 @@
    "lever": "street design",
    "unit": "block or intersection",
    "cost": {
-    "low": 310,
-    "high": 13900,
-    "year": 2012,
-    "unit": "per streetlight; SF Oakdale $39,480 to $60,960 a light with design (2022) (median $3,600), Table 15",
-    "source": "Bushell, Poole, Zegeer and Rodriguez 2013, Costs for Pedestrian and Bicyclist Infrastructure Improvements (UNC HSRC for FHWA), 2012 dollars; multiply by 1.451 (CPI-U 229.6 to 333.2) for 2026 dollars, and expect SF to run higher than these national medians",
+    "low": 5224,
+    "high": 60960,
+    "year": 2026,
+    "unit": "per streetlight: the national median, $3,600 in 2012 dollars ($5,224 at CPI-U 229.6 to 333.2), to SF Oakdale's $60,960 a light with design (2022)",
+    "source": "Bushell, Poole, Zegeer and Rodriguez 2013, Costs for Pedestrian and Bicyclist Infrastructure Improvements (UNC HSRC for FHWA), Table 15; SF Oakdale lighting as the record gives it",
     "tag": "[primary — read 2026-11-25]"
    }
   },
@@ -7025,6 +7025,93 @@
      "title": "SFMTA 2017 residential permit parking report",
      "url": "https://sfmta.com/media/10164/download",
      "tag": "[primary — read 2026-10-31, per note]"
+    }
+   ]
+  },
+  {
+   "id": "muni-frequency-10pct",
+   "fill_action": "new",
+   "name": "Muni frequency step: 10% more trips on every frequent bus line",
+   "lever": "transit and land use",
+   "how_it_works": "Each of the 16 frequent bus lines runs 10% more trips, so waits are shorter and some drivers switch to the bus.",
+   "groups": [],
+   "unit": "program, citywide",
+   "cost": {
+    "low": 41000000,
+    "high": 41000000,
+    "year": 2026,
+    "unit": "per year to run: each line's own cost of 10% more trips, summed over the 16 frequent bus lines",
+    "source": "data/muni-ewt/lever/out/car_miles_by_line.csv, from scripts/muni-ewt/lever_car_miles.py and lever_roi.py (SF Works Muni lever model)",
+    "tag": "[secondary — repo lever model, verify]"
+   },
+   "life_years": null,
+   "sf_now": "Muni runs its frequent network at the headways in its current service plan; no 10% increase is funded. [inference — mine]",
+   "sf_evidence": "The lever model's speed and wait effects are measured on SF lines where it says so (lever_roi.py's docstring).",
+   "who_decides": "SFMTA Board: the Charter gives SFMTA exclusive power over Muni's operation and assets, and over street rules that limit lanes to certain vehicles (Charter §8A.102(b)) [primary — read 2026-11-28]. Board of Supervisors: the budget it adopts [inference — mine].",
+   "evidence_grade": "low: the crash effect comes only through fewer car trips, from ridership elasticities and a 10% to 50% share of new riders who would have driven.",
+   "sources": [
+    {
+     "title": "Handy, Lovejoy, Boarnet and Spears 2013, Impacts of Transit Service Strategies on Passenger Vehicle Use and Greenhouse Gas Emissions (CARB technical background)",
+     "url": "https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf",
+     "tag": "[secondary — verify, per lever model]"
+    }
+   ]
+  },
+  {
+   "id": "muni-signal-priority",
+   "fill_action": "new",
+   "name": "Muni speed step: transit signal priority at every signal on the frequent bus lines not yet equipped",
+   "lever": "transit and land use",
+   "how_it_works": "Signals hold a green or end a red early for an approaching bus, so buses run faster and some drivers switch.",
+   "groups": [],
+   "unit": "program, citywide",
+   "cost": {
+    "low": 880000,
+    "high": 3100000,
+    "year": 2026,
+    "unit": "per year: signal priority at the frequent bus lines' unequipped signals, $20,000 to $70,000 a signal plus 30% soft costs over a 15-year life at 3.1%, summed over the 16 lines",
+    "source": "data/muni-ewt/lever/out/car_miles_by_line.csv, from scripts/muni-ewt/lever_car_miles.py and lever_roi.py (SF Works Muni lever model)",
+    "tag": "[secondary — repo lever model, verify]"
+   },
+   "life_years": null,
+   "sf_now": "SFMTA has equipped many signals on its frequent lines; the lever model counts the rest from data/muni-ewt/lever/signals.json. [inference — mine]",
+   "sf_evidence": "The lever model's speed and wait effects are measured on SF lines where it says so (lever_roi.py's docstring).",
+   "who_decides": "SFMTA Board: the Charter gives SFMTA exclusive power over Muni's operation and assets, and over street rules that limit lanes to certain vehicles (Charter §8A.102(b)) [primary — read 2026-11-28]. Board of Supervisors: the budget it adopts [inference — mine].",
+   "evidence_grade": "low: the crash effect comes only through fewer car trips, from ridership elasticities and a 10% to 50% share of new riders who would have driven.",
+   "sources": [
+    {
+     "title": "Handy, Lovejoy, Boarnet and Spears 2013, Impacts of Transit Service Strategies on Passenger Vehicle Use and Greenhouse Gas Emissions (CARB technical background)",
+     "url": "https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf",
+     "tag": "[secondary — verify, per lever model]"
+    }
+   ]
+  },
+  {
+   "id": "muni-corridor-package",
+   "fill_action": "new",
+   "name": "Muni speed step: a Muni Forward corridor package along every frequent bus line",
+   "lever": "transit and land use",
+   "how_it_works": "Lanes, bulbs, signal priority and stop changes along each line's whole route make buses faster, and some drivers switch.",
+   "groups": [],
+   "unit": "program, citywide",
+   "cost": {
+    "low": 31000000,
+    "high": 136400000,
+    "year": 2026,
+    "unit": "per year: the lever model's corridor package cost a mile, both directions, times each frequent bus line's 120.0 route miles in all; lines that share a street are priced twice [inference — mine]",
+    "source": "data/muni-ewt/lever/out/car_miles_by_line.csv, from scripts/muni-ewt/lever_car_miles.py and lever_roi.py (SF Works Muni lever model)",
+    "tag": "[secondary — repo lever model, verify]"
+   },
+   "life_years": null,
+   "sf_now": "Muni Forward has built corridor packages on parts of several frequent lines. [inference — mine]",
+   "sf_evidence": "The lever model's speed and wait effects are measured on SF lines where it says so (lever_roi.py's docstring).",
+   "who_decides": "SFMTA Board: the Charter gives SFMTA exclusive power over Muni's operation and assets, and over street rules that limit lanes to certain vehicles (Charter §8A.102(b)) [primary — read 2026-11-28]. Board of Supervisors: the budget it adopts [inference — mine].",
+   "evidence_grade": "low: the crash effect comes only through fewer car trips, from ridership elasticities and a 10% to 50% share of new riders who would have driven.",
+   "sources": [
+    {
+     "title": "Handy, Lovejoy, Boarnet and Spears 2013, Impacts of Transit Service Strategies on Passenger Vehicle Use and Greenhouse Gas Emissions (CARB technical background)",
+     "url": "https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf",
+     "tag": "[secondary — verify, per lever model]"
     }
    ]
   }

@@ -2400,7 +2400,11 @@
    "citation": "Handy and others, Impacts of Transit Service Strategies on Passenger Vehicle Use and Greenhouse Gas Emissions, Technical Background Document, California Air Resources Board",
    "url": "https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf",
    "levers": [
-    "options:muni-service-frequency-span-redesign"
+    "options:muni-service-frequency-span-redesign",
+    "crash-fixes:muni-frequency-10pct",
+    "crash-fixes:muni-signal-priority",
+    "crash-fixes:muni-corridor-package",
+    "crash-fixes:red-transit-lanes"
    ],
    "use": "Sets the share of new riders who used to drive, 10% to 50%, behind Muni's 1,700 to 13,000 car trips a day.",
    "kind": "behaviour",
@@ -2736,7 +2740,8 @@
    "citation": "Keall and others 2018, Transportation Research Part D, walking and cycling networks in New Zealand cities",
    "url": "https://doi.org/10.1016/j.trd.2018.10.004",
    "levers": [
-    "options:protected-bike-network"
+    "options:protected-bike-network",
+    "crash-fixes:connected-network-plan"
    ],
    "use": "Sets the top of the protected bike network's miles: 1% less distance per vehicle, 1.6% by year 3, times SF in-city miles.",
    "kind": "behaviour",

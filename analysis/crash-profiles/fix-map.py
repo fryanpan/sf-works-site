@@ -1178,6 +1178,16 @@ SUBSET_TEXT = [
     (r"going-straight share", None, ["going straight"]),
 ]
 PLACED = "the places the fix goes (reach.json)"
+# Crashes with no motor vehicle (fix-reach.py's no_motor tag: a bike fall, a bike hitting someone walking, about 105
+# people hurt and 21 KSI a year) are out of reach of a fix that works on drivers or vehicles: a camera, a limit, a
+# lane or a car-trip cut can't prevent them. Only these fixes, which work on the street surface, the light, the
+# rider or the bike, reach them. A term of any other fix keeps its rho, the share of its whole place it removes, and
+# applies it to the crashes there with a motor vehicle, so the people in no-motor crashes are not moved onto them.
+NON_MOTOR_FIXES = {
+    "surface-hazard-repair", "high-friction-surface", "rail-track-crossings", "two-way-track-crossing-redesign",
+    "street-lighting-upgrade", "bike-running-lights", "helmet-promotion", "micromobility-speed-and-night-limits",
+    "stop-as-yield-law", "stop-as-yield-at-red-lights",
+}
 
 
 def rho_clamp(x):
@@ -1241,6 +1251,9 @@ class Crashes(object):
             kidx = [i for i in self.by_fam[gname] if self.k[i] and (not t["movements"] or self.mv[i] in t["movements"])] \
                 or [i for i in self.by_fam[gname] if self.k[i]]
             fk, fallback = self.frac(gname, kidx)[1], True
+        if t.get("motor_only"):  # NON_MOTOR_FIXES: same rho, on the crashes with a motor vehicle only
+            idx = [i for i in idx if "no_motor" not in self.tags[i]]
+            kidx = [i for i in kidx if "no_motor" not in self.tags[i]]
         raw_o = {q: t["share_hurt"] * eff["hurt"][q] / fh if eff["hurt"] and fh else 0.0 for q in Q}
         raw_k = {q: t["share_ksi"] * eff[q] / fk if fk else 0.0 for q in Q}
         return {"rho_other": {q: round(rho_clamp(v), 9) for q, v in raw_o.items()},
@@ -1434,6 +1447,9 @@ def put_in_place_cost(pip):
            "basis": "cost to put in place (%s): %s %s" % (pip["kind"], pip["inputs"], PUT_IN_PLACE["tag"]), "put_in_place": True}
     if pip.get("outside_budget"):
         out["outside_budget"] = pip["outside_budget"]
+    if pip.get("published"):  # the nearest published fiscal analysis, and whether it sets, bounds or only frames the figure
+        pb = pip["published"]
+        out["published"] = {"figure": pb["figure"], "url": pb["url"], "tag": pb["tag"], "use": pb["use"]}
     return out
 
 
@@ -1619,6 +1635,8 @@ def main():
                              % (g, crashes.totals(g), (fam[g]["people_hurt"], fam[g]["ksi"])))
     if sum(crashes.totals(g)[0] for g in fam) != tot_h or sum(crashes.totals(g)[1] for g in fam) != tot_k:
         raise SystemExit("fix-map: the families do not add to everyone hurt")
+    for _i in sorted(NON_MOTOR_FIXES - set(merged)):
+        raise SystemExit("fix-map: NON_MOTOR_FIXES names %s, which is no fix" % _i)
     for _i in sorted(set(MODE_SHIFT["fixes"]) | set(MODE_SHIFT["none"])):
         if _i not in merged:
             raise SystemExit("fix-map: %s names %s, which is no fix" % (MODE_SHIFT_FILE, _i))
@@ -1875,7 +1893,8 @@ def main():
                 else:
                     (place, mvs), how = row["_set"], PLACED
                 t = {"share_hurt": row["share_hurt"], "share_ksi": row["share_ksi"], "effect": row["effect_fraction"],
-                     "place": place, "movements": mvs, "row": row["_i"], "reach": how}
+                     "place": place, "movements": mvs, "row": row["_i"], "reach": how,
+                     "motor_only": cid not in NON_MOTOR_FIXES}
                 t.update(crashes.rho(gname, t))
                 sets.append(t)
             term_sets[gname] = sets
@@ -2372,6 +2391,10 @@ def main():
         "aliases": dict(sorted(ALIASES.items())),
         "conflicts": sorted([list(p) for p in CONFLICTS if p[0] < p[1]]),
         "units": {k: {"low": v[0], "high": v[1], "basis": v[2]} for k, v in sorted(UNITS.items())},
+        "no_motor": {"about": "people a year in crashes with no motor vehicle, which only NON_MOTOR_FIXES reach",
+                     "people_hurt": round(sum(crashes.k[i] + crashes.o[i] for i in range(crashes.n) if "no_motor" in crashes.tags[i]) / YEARS, 2),
+                     "ksi": round(sum(crashes.k[i] for i in range(crashes.n) if "no_motor" in crashes.tags[i]) / YEARS, 2),
+                     "fixes": sorted(NON_MOTOR_FIXES)},
         "reach": {
             "about": "fixes placed by analysis/crash-profiles/fixes/reach.json: each family pair's share is the group's "
                      "share in the named place (out/crash-augment/profiles/fix-reach.json), and a per-unit cost is "

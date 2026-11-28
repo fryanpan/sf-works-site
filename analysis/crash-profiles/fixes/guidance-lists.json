@@ -1,5 +1,5 @@
 {
- "about": "Which authoritative safety guidance lists name each fix, checked against the list itself: the list's own page or document opened on the date in each tag, or this repo's note where the list is ours to crosswalk (the Danish handbook, Vision Zero city toolkits). A fix on no list has an empty array; unchecked names the fixes added after the check.",
+ "about": "Which authoritative safety guidance lists name each fix, checked against the list itself: the list's own page or document opened on the date in each tag, or this repo's note where the list is ours to crosswalk (the Danish handbook, Vision Zero city toolkits). A fix on no list has an empty array; unchecked names the fixes added after the check. resolved gives each near-match the check looked at and why it was tagged or dropped.",
  "lists": {
   "fhwa-psc": {
    "name": "FHWA Proven Safety Countermeasures",
@@ -75,6 +75,11 @@
     "list": "vz-cities",
     "item": "Congestion or road pricing (London 2003, Stockholm 2006, Oslo tolls)",
     "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Demand Management: Pricing (\"peak period congestion pricing for entering the most dense and active areas of the city\")",
+    "how": "primary — read 2026-11-28 (GSDG Demand Management page, opened live https://globaldesigningcities.org/publication/global-street-design-guide/street-design-guidance/operational-and-management-strategies/demand-management/)"
    }
   ],
   "area-wide-engineered-20mph-zones": [
@@ -259,7 +264,13 @@
     "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
    }
   ],
-  "citywide-per-mile-charge": [],
+  "citywide-per-mile-charge": [
+   {
+    "list": "vz-cities",
+    "item": "Congestion or road pricing (London 2003, Stockholm 2006, Oslo tolls)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   }
+  ],
   "citywide-signal-retiming-safe-speed": [
    {
     "list": "danish-list",
@@ -520,7 +531,13 @@
     "how": "primary — read 2026-11-28 (subagent opened the document this session)"
    }
   ],
-  "demand-based-parking-pricing": [],
+  "demand-based-parking-pricing": [
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Demand Management: Pricing (\"Develop pricing strategies, including parking pricing\")",
+    "how": "primary — read 2026-11-28 (GSDG Demand Management page, opened live https://globaldesigningcities.org/publication/global-street-design-guide/street-design-guidance/operational-and-management-strategies/demand-management/)"
+   }
+  ],
   "dilemma-zone-detection": [
    {
     "list": "cmf-clearinghouse",
@@ -1165,6 +1182,9 @@
     "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
    }
   ],
+  "muni-corridor-package": [],
+  "muni-frequency-10pct": [],
+  "muni-signal-priority": [],
   "municipal-fleet-bus-safety-standard": [
    {
     "list": "who-irap",
@@ -1269,7 +1289,13 @@
     "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
    }
   ],
-  "parking-cash-out-enforced": [],
+  "parking-cash-out-enforced": [
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Demand Management: Employment Hubs (\"parking space cashouts\")",
+    "how": "primary — read 2026-11-28 (GSDG Demand Management page, opened live https://globaldesigningcities.org/publication/global-street-design-guide/street-design-guidance/operational-and-management-strategies/demand-management/)"
+   }
+  ],
   "parking-removal-near-junctions-and-on-bike-routes": [
    {
     "list": "cmf-clearinghouse",
@@ -1668,7 +1694,13 @@
     "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
    }
   ],
-  "rpp-permit-price-increase": [],
+  "rpp-permit-price-increase": [
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Demand Management: Pricing (\"Develop pricing strategies, including parking pricing\")",
+    "how": "primary — read 2026-11-28 (GSDG Demand Management page, opened live https://globaldesigningcities.org/publication/global-street-design-guide/street-design-guidance/operational-and-management-strategies/demand-management/)"
+   }
+  ],
   "safe-passing-enforcement": [
    {
     "list": "nhtsa-ctw",
@@ -2145,236 +2177,282 @@
    }
   ]
  },
- "unverified": [
+ "unverified": [],
+ "unchecked": [
+  "muni-corridor-package",
+  "muni-frequency-10pct",
+  "muni-signal-priority"
+ ],
+ "resolved": [
   {
    "fix": "citywide-signal-retiming-safe-speed",
    "list": "cmf-clearinghouse",
-   "why": "Clearinghouse has \"Coordinate arterial signals\" (countermeasure 1597) but no CMF for retiming progression to a lower speed; not tagged."
+   "why": "Clearinghouse has \"Coordinate arterial signals\" (countermeasure 1597) but no CMF for retiming progression to a lower speed; not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "shorter-pedestrian-waits",
    "list": "cmf-clearinghouse",
-   "why": "Only \"Change number of traffic signal cycles per hour on arterial with signal coordination\" (833, 1 CMF) and \"Increase cycle length for pedestrian crossing\" (1089, the opposite); not a clear equivalent."
+   "why": "Only \"Change number of traffic signal cycles per hour on arterial with signal coordination\" (833, 1 CMF) and \"Increase cycle length for pedestrian crossing\" (1089, the opposite); not a clear equivalent.",
+   "resolution": "dropped"
   },
   {
    "fix": "door-zone-buffer",
    "list": "cmf-clearinghouse",
-   "why": "\"Convert traditional bike lane to flush buffered bike lane\" (1682) exists but does not say the buffer is on the parking side."
+   "why": "\"Convert traditional bike lane to flush buffered bike lane\" (1682) exists but does not say the buffer is on the parking side.",
+   "resolution": "dropped"
   },
   {
    "fix": "older-driver-signs-and-licensing",
    "list": "cmf-clearinghouse",
-   "why": "\"Advance street name signs\" (622) covers part of the sign half only; licensing has no entry."
+   "why": "\"Advance street name signs\" (622) covers part of the sign half only; licensing has no entry.",
+   "resolution": "dropped"
   },
   {
    "fix": "one-way-to-two-way-conversion",
    "list": "cmf-clearinghouse",
-   "why": "Export has only two-way to one-way conversions (176, 181), not the reverse."
+   "why": "Export has only two-way to one-way conversions (176, 181), not the reverse.",
+   "resolution": "dropped"
   },
   {
    "fix": "systemic-hin-intersection-program",
    "list": "cmf-clearinghouse",
-   "why": "A package; its parts (LPI 328, protected left 339, parking restriction 367) each have CMFs, the package does not."
+   "why": "A package; its parts (LPI 328, protected left 339, parking restriction 367) each have CMFs, the package does not.",
+   "resolution": "dropped"
   },
   {
    "fix": "two-way-track-crossing-redesign",
    "list": "cmf-clearinghouse",
-   "why": "Danish cycle-path entries (1035, 1052) concern installing or moving crossings, not redesigning them; not tagged."
+   "why": "Danish cycle-path entries (1035, 1052) concern installing or moving crossings, not redesigning them; not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "bus-stop-boarding-islands",
    "list": "cmf-clearinghouse",
-   "why": "Only tram platform stops (1501) and streetcar platforms (689); no floating bus stop with bike lane behind."
+   "why": "Only tram platform stops (1501) and streetcar platforms (689); no floating bus stop with bike lane behind.",
+   "resolution": "dropped"
   },
   {
    "fix": "demand-based-parking-pricing",
    "list": "cmf-clearinghouse",
-   "why": "Only \"Convert free to regulated parking\" (35); not demand pricing."
+   "why": "Only \"Convert free to regulated parking\" (35); not demand pricing.",
+   "resolution": "dropped"
   },
   {
    "fix": "safe-streets-for-seniors-program",
    "list": "cmf-clearinghouse",
-   "why": "A package; its parts (longer crossing time 1335, refuge islands 299) have CMFs, the program does not."
+   "why": "A package; its parts (longer crossing time 1335, refuge islands 299) have CMFs, the program does not.",
+   "resolution": "dropped"
   },
   {
    "fix": "all-way-stop-conversion",
    "list": "danish-list",
-   "why": "Note: its -30% is from 5.8 Stoppligt, which adds a stop where there was yield or right-hand rule, not two-way to all-way stop. Not tagged."
+   "why": "Note: its -30% is from 5.8 Stoppligt, which adds a stop where there was yield or right-hand rule, not two-way to all-way stop. Not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "leading-bike-interval",
    "list": "danish-list",
-   "why": "Fix record cites the handbook, but the crosswalk note maps no section to it. Not tagged."
+   "why": "Fix record cites the handbook, but the crosswalk note maps no section to it. Not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "signal-head-visibility",
    "list": "danish-list",
-   "why": "Fix record cites the handbook, but the crosswalk note maps no section to it. Not tagged."
+   "why": "Fix record cites the handbook, but the crosswalk note maps no section to it. Not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "school-zone-measures",
    "list": "danish-list",
-   "why": "Note lists 5.4 variable speed signs at schools as a gap the tool does not use; not the fix as defined. Not tagged."
+   "why": "Note lists 5.4 variable speed signs at schools as a gap the tool does not use; not the fix as defined. Not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "slow-streets-network",
    "list": "vz-cities",
-   "why": "Note: Slow Streets appear in no profiled city toolkit; VZ SF names them only as a mode-shift tool outside its table. Not tagged."
+   "why": "Note: Slow Streets appear in no profiled city toolkit; VZ SF names them only as a mode-shift tool outside its table. Not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "demand-based-parking-pricing",
    "list": "vz-cities",
-   "why": "Note: Oslo and Pontevedra removed parking; no city in the note uses demand-based pricing. Not tagged."
+   "why": "Note: Oslo and Pontevedra removed parking; no city in the note uses demand-based pricing. Not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "alcohol-tax-increase",
    "list": "who-irap",
-   "why": "Save LIVES and the Global Plan were searched for tax, pricing and availability; no hit."
+   "why": "Save LIVES and the Global Plan were searched for tax, pricing and availability; no hit.",
+   "resolution": "dropped"
   },
   {
    "fix": "bar-hours-outlets-and-server-rules",
    "list": "who-irap",
-   "why": "No alcohol availability, hours or outlet measure in Save LIVES or the Global Plan."
+   "why": "No alcohol availability, hours or outlet measure in Save LIVES or the Global Plan.",
+   "resolution": "dropped"
   },
   {
    "fix": "area-cordon-congestion-charge",
    "list": "who-irap",
-   "why": "Global Plan Box 1 says restrict motor vehicle users, but names no congestion or road pricing."
+   "why": "Global Plan Box 1 says restrict motor vehicle users, but names no congestion or road pricing.",
+   "resolution": "dropped"
   },
   {
    "fix": "publicized-sobriety-checkpoints",
    "list": "who-irap",
-   "why": "Save LIVES names random breath testing; no hit for sobriety checkpoints."
+   "why": "Save LIVES names random breath testing; no hit for sobriety checkpoints.",
+   "resolution": "dropped"
   },
   {
    "fix": "section-control-corridor-cameras",
    "list": "who-irap",
-   "why": "Save LIVES names fixed, mobile and hand-held cameras; point-to-point not named."
+   "why": "Save LIVES names fixed, mobile and hand-held cameras; point-to-point not named.",
+   "resolution": "dropped"
   },
   {
    "fix": "isa-for-repeat-speeders",
    "list": "who-irap",
-   "why": "WHO names ISA for new vehicles; no court-ordered limiter measure."
+   "why": "WHO names ISA for new vehicles; no court-ordered limiter measure.",
+   "resolution": "dropped"
   },
   {
    "fix": "phone-detection-cameras",
    "list": "who-irap",
-   "why": "Global Plan restricts handheld device use by law; camera detection not named."
+   "why": "Global Plan restricts handheld device use by law; camera detection not named.",
+   "resolution": "dropped"
   },
   {
    "fix": "one-way-to-two-way-conversion",
    "list": "who-irap",
-   "why": "iRAP has a \"One Way Network\" page, the opposite treatment."
+   "why": "iRAP has a \"One Way Network\" page, the opposite treatment.",
+   "resolution": "dropped"
   },
   {
    "fix": "usage-based-insurance-telematics",
    "list": "who-irap",
-   "why": "Global Plan mentions insurance premium pricing as an incentive only in passing; not a listed action."
+   "why": "Global Plan mentions insurance premium pricing as an incentive only in passing; not a listed action.",
+   "resolution": "dropped"
   },
   {
    "fix": "alcohol-tax-increase",
    "list": "nhtsa-ctw",
-   "why": "CTW Ch. 1 (p. 1-6) says alcohol taxes and outlet limits are not included because state highway safety offices have no authority over them."
+   "why": "CTW Ch. 1 (p. 1-6) says alcohol taxes and outlet limits are not included because state highway safety offices have no authority over them.",
+   "resolution": "dropped"
   },
   {
    "fix": "red-light-cameras",
    "list": "nhtsa-ctw",
-   "why": "CTW has no red-light camera entry; mentioned only in the speed-camera discussion."
+   "why": "CTW has no red-light camera entry; mentioned only in the speed-camera discussion.",
+   "resolution": "dropped"
   },
   {
    "fix": "school-crossing-guards",
    "list": "nhtsa-ctw",
-   "why": "Crossing guards appear only in body text, not as a countermeasure."
+   "why": "Crossing guards appear only in body text, not as a countermeasure.",
+   "resolution": "dropped"
   },
   {
    "fix": "random-breath-testing",
    "list": "nhtsa-ctw",
-   "why": "CTW lists publicized sobriety checkpoints; random (compulsory) breath testing is not a separate entry. Not tagged."
+   "why": "CTW lists publicized sobriety checkpoints; random (compulsory) breath testing is not a separate entry. Not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "bike-running-lights",
    "list": "nhtsa-ctw",
-   "why": "CTW lists Active Lighting Laws (2 stars); the fix is a light giveaway, not a law. Not tagged."
+   "why": "CTW lists Active Lighting Laws (2 stars); the fix is a light giveaway, not a law. Not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "phone-detection-cameras",
    "list": "nhtsa-ctw",
-   "why": "CTW lists High-Visibility Cell Phone Enforcement (police); camera detection not named. Not tagged."
+   "why": "CTW lists High-Visibility Cell Phone Enforcement (police); camera detection not named. Not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "isa-for-repeat-speeders",
    "list": "nhtsa-ctw",
-   "why": "CTW lists Intelligent Speed Assistance generally; the subagent did not confirm it covers court-ordered limiters. Not tagged."
+   "why": "Dropped: CTW ISA write-up (p. 4-37) covers in-vehicle ISA and the EU new-vehicle rule; no court-ordered or repeat-offender use.",
+   "resolution": "dropped"
   },
   {
    "fix": "left-turn-safety-campaign",
    "list": "nhtsa-ctw",
-   "why": "No driver right-of-way campaign entry; Driver Training is listed as unproven."
+   "why": "No driver right-of-way campaign entry; Driver Training is listed as unproven.",
+   "resolution": "dropped"
   },
   {
    "fix": "curb-extension-tighter-corner",
    "list": "fhwa-psc",
-   "why": "No PSC item page mentions curb extensions or bulb-outs (text search of all item pages)."
+   "why": "No PSC item page mentions curb extensions or bulb-outs (text search of all item pages).",
+   "resolution": "dropped"
   },
   {
    "fix": "raised-crosswalk-or-intersection",
    "list": "fhwa-psc",
-   "why": "Crosswalk Visibility Enhancements page does not mention raised crosswalks."
+   "why": "Crosswalk Visibility Enhancements page does not mention raised crosswalks.",
+   "resolution": "dropped"
   },
   {
    "fix": "mini-roundabout-traffic-circle",
    "list": "fhwa-psc",
-   "why": "Roundabouts item read for its list name only; whether it covers mini-roundabouts was not checked."
+   "why": "Dropped: PSC Roundabouts page (Wayback 2026) describes modern single- and multi-lane roundabouts; mini-roundabouts not named.",
+   "resolution": "dropped"
   },
   {
    "fix": "community-area-safety-plans",
    "list": "fhwa-psc",
-   "why": "Local Road Safety Plans is a jurisdiction-wide plan for local roads, not a neighbourhood package; not tagged."
+   "why": "Local Road Safety Plans is a jurisdiction-wide plan for local roads, not a neighbourhood package; not tagged.",
+   "resolution": "dropped"
   },
   {
    "fix": "systemic-hin-intersection-program",
    "list": "fhwa-psc",
-   "why": "A package; its parts (Leading Pedestrian Interval, Backplates) are on the list, the program is not."
+   "why": "A package; its parts (Leading Pedestrian Interval, Backplates) are on the list, the program is not.",
+   "resolution": "dropped"
   },
   {
    "fix": "all-way-stop-conversion",
    "list": "fhwa-psc",
-   "why": "Systemic stop-controlled package covers signs and markings, not converting to all-way stop."
+   "why": "Systemic stop-controlled package covers signs and markings, not converting to all-way stop.",
+   "resolution": "dropped"
   },
   {
    "fix": "exclusive-pedestrian-phase",
    "list": "nacto",
-   "why": "Bikeway Guide lists Bike Scramble; a pedestrian scramble was not seen on the pages opened (Phasing Examples page not opened)."
+   "why": "Dropped: USDG Phasing Examples shows only Leading Pedestrian Intervals and Split Phasing; no pedestrian scramble.",
+   "resolution": "dropped"
   },
   {
    "fix": "demand-based-parking-pricing",
    "list": "nacto",
-   "why": "GSDG has a Parking and Curbside Management page, but its contents were not read."
+   "why": "Tagged: GSDG Demand Management names parking pricing.",
+   "resolution": "tagged"
   },
   {
    "fix": "truncated-cycle-track",
    "list": "nacto",
-   "why": "Bikeway Guide lists Protected Bike Lane Approaches or Departures; not confirmed to be the Danish truncated track."
+   "why": "Bikeway Guide lists Protected Bike Lane Approaches or Departures; not confirmed to be the Danish truncated track.",
+   "resolution": "dropped"
   },
   {
    "fix": "slip-lane-removal",
    "list": "nacto",
-   "why": "Corner Radii and Slow Turns are Safe Turns pages exist; slip lanes not confirmed in their text."
+   "why": "Dropped: USDG Corner Radii page covers tight radii but does not mention slip lanes.",
+   "resolution": "dropped"
   },
   {
    "fix": "door-zone-buffer",
    "list": "nacto",
-   "why": "Not seen on any page opened."
+   "why": "Not seen on any page opened.",
+   "resolution": "dropped"
   },
   {
    "fix": "school-zone-measures",
    "list": "nacto",
-   "why": "City Limits slow zones \"in sensitive areas\"; schools not confirmed in the text read."
+   "why": "Dropped: City Limits names slow zones \"in sensitive areas\" without naming schools.",
+   "resolution": "dropped"
   }
- ],
- "unchecked": [
-  "citywide-per-mile-charge",
-  "parking-cash-out-enforced",
-  "rpp-permit-price-increase"
  ]
 }

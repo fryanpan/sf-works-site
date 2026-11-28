@@ -68,6 +68,8 @@ GUIDES = [
     ("who-irap", "WHO or iRAP"),
 ]
 GUIDE_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "guidance-lists.json")
+# Who decides each fix, where it has been used and studied, researched per fix with provenance tags.
+WHO_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "who-decides.json")
 LEVERS = [
     ("street design", "Street Design"),
     ("signals", "Signals"),
@@ -175,6 +177,9 @@ DISPLAY = {
     "civil-red-light-penalty-opt-in": "Civil red-light tickets to fund more cameras",
     "community-area-safety-plans": "Neighborhood safety plans",
     "connected-network-plan": "Build the protected bike network as a whole",
+    "muni-corridor-package": "Muni corridor packages on every frequent bus line",
+    "muni-frequency-10pct": "Muni: 10% more trips on every frequent bus line",
+    "muni-signal-priority": "Muni signal priority on every frequent bus line",
     "fixed-object-removal-breakaway": "Remove or soften fixed objects at the curb",
     "ignition-interlocks-all-offenders": "Ignition interlocks for every convicted drunk driver",
     "lift-camera-cap": "Lift the state's 33-camera cap",
@@ -522,6 +527,9 @@ def build(profiles):
     labels = Labels(res)
     fixes = {f["id"]: f for f in fm["fixes"]}
     guide = json.load(open(GUIDE_FILE, encoding="utf-8"))
+    who = json.load(open(WHO_FILE, encoding="utf-8"))["fixes"]
+    if set(who) != set(fixes):
+        raise SystemExit("fix-explorer: %s does not match the fixes; missing %s, extra %s" % (WHO_FILE, sorted(set(fixes) - set(who))[:5], sorted(set(who) - set(fixes))[:5]))
     if sorted(guide["fixes"]) != sorted(fixes):
         raise SystemExit("fix-explorer: %s does not list every fix; missing %s" % (GUIDE_FILE, sorted(set(fixes) - set(guide["fixes"]))[:5]))
     if sorted(guide["lists"]) != sorted(k for k, _ in GUIDES):
@@ -831,8 +839,11 @@ def build(profiles):
             "phase": feet(f.get("phase_in")) or None,
             "pip": bool((f.get("annual_cost") or {}).get("put_in_place")),
             "out": (f.get("annual_cost") or {}).get("outside_budget"),
+            "pub": (f.get("annual_cost") or {}).get("published"),
             "info": {"now": plain(feet(f.get("sf_now"))) or None, "eff": lead_effect(f),
-                     "who": plain(feet(f.get("who_decides"))) or None, "bodies": bodies_of(f.get("who_decides"))},
+                     "who": plain(feet(who[f["id"]]["who"])) or None, "bodies": who[f["id"]]["bodies"],
+                     "where": plain(feet(who[f["id"]]["where"])) or None,
+                     "law": [{"t": x["title"], "u": x["url"]} for x in who[f["id"]]["sources"] if x.get("url", "").startswith("http")][:2]},
             "ms": None if not f.get("mode_shift") else {
                 "cut": [round(100 * f["mode_shift"]["cut"][q], 2) for q in ("low", "mid", "high")],
                 "car": round(f["mode_shift"]["car_share_after"]["mid"], 1),
@@ -858,7 +869,7 @@ def build(profiles):
     about = {
         "people_year": round(year_h), "ksi_year": round(year_k), "years": fm["inputs"]["years"],
         "fixes": len(fm["fixes"]), "computable": fm["summary"]["fixes_computable"], "ranked": len(ranking),
-        "sf": sf_rows,
+        "sf": sf_rows, "no_motor": [round(fm["no_motor"]["people_hurt"]), round(fm["no_motor"]["ksi"])],
         "gaps": sorted(([k, v] for k, v in reason_counts.items()), key=lambda x: (-x[1], x[0]))[:6],
         "values": [{"t": s["title"], "u": s["url"]} for s in fm["inputs"]["value_sources"]],
         "read": sorted(set(fr["sources"].values()))[-1],
@@ -1366,16 +1377,17 @@ function infoBlock(id) {
   const f = F[id], i = f.info || {};
   const src = f.sources.slice(0, 3).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t.length > 70 ? s.t.slice(0, 68) + '…' : s.t)}</a>`).join('; ');
   return `<details class="info"><summary>Where it's used, its effect, who decides</summary><dl>
-    ${src ? `<dt>Studied</dt><dd>${src}</dd>` : ''}${i.now ? `<dt>In SF now</dt><dd>${esc(i.now)}</dd>` : ''}
+    ${i.where || src ? `<dt>Used and studied</dt><dd>${i.where ? esc(i.where) + (src ? ' ' : '') : ''}${src}</dd>` : ''}${i.now ? `<dt>In SF now</dt><dd>${esc(i.now)}</dd>` : ''}
     ${i.eff ? `<dt>Effect</dt><dd>${esc(i.eff)}. Evidence: ${esc(f.grade || 'not graded')}</dd>` : `<dt>Evidence</dt><dd>${esc(f.grade || 'not graded')}</dd>`}
     <dt>On guidance lists</dt><dd>${f.gl.length ? f.gl.map(k => esc(D.guides.find(g => g[0] === k)[1])).join('; ') : 'None of the major lists'}</dd>
     ${f.ms ? `<dt>Car trips, measured</dt><dd>${esc(f.ms.measured)}</dd>` : f.msn ? `<dt>Car trips</dt><dd>${esc(f.msn)}</dd>` : ''}
-    ${i.who ? `<dt>Who decides</dt><dd>${i.bodies.length ? `<b>${esc(i.bodies.join(', '))}.</b> ` : ''}${esc(i.who)}</dd>` : ''}</dl></details>`;
+    ${i.who ? `<dt>Who decides</dt><dd>${i.bodies.length ? `<b>${esc(i.bodies.join(', '))}.</b> ` : ''}${esc(i.who)}${i.law.length ? ' ' + i.law.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t.length > 60 ? s.t.slice(0, 58) + '…' : s.t)}</a>`).join('; ') : ''}</dd>` : ''}</dl></details>`;
 }
 function costLine(f) {
   if (!f.cost) return 'Not priced';
   const c = `${money(f.cost.mid)} a year${rg(f.cost, true)}${f.pip ? ' to put in place (lawmaking, staff time and rollout)' : ''}`;
-  return c + (f.out ? `; paid by others, not the city: ${f.out.low != null ? money(f.out.low) + ' a year, ' : ''}${esc(f.out.who)} (${esc(f.out.basis)})` : '');
+  return c + (f.pub && f.pub.use !== 'context only' ? `; <a href="${esc(f.pub.url)}" target="_blank" rel="noopener">published fiscal analysis</a> ${f.pub.use === 'sets the figure' ? 'sets it' : 'bounds it'}` : '')
+    + (f.out ? `; paid by others, not the city: ${f.out.low != null ? money(f.out.low) + ' a year, ' : ''}${esc(f.out.who)} (${esc(f.out.basis)})` : '');
 }
 function fixDetail(id) {
   const f = F[id];
@@ -1398,7 +1410,7 @@ function about() {
   const h = `<p>Crashes are SF's injury crashes ${a.years[0]} to ${a.years[1]} from the Transportation Injury Mapping System and DataSF, about ${a.people_year.toLocaleString('en-US')} people hurt and ${a.ksi_year} killed or seriously hurt a year. Places come from DataSF street, signal, stop sign and High Injury Network data read ${esc(a.read)}.</p>
   <p><b>What is stacked.</b> Area-wide fixes are everything that takes effect across the city, a district or a zone rather than at chosen corners or streets: laws and limits such as stop-as-yield for people biking and a 20 mph limit on every street (which needs a state law), vehicle and fleet rules such as automatic emergency braking, which federal rules require on new cars, and citywide programs and enforcement such as rotating mobile cameras. The vehicle rules cost the city nothing, and their effect is the one once most cars on the road have them. Corner and corridor fixes go at chosen places. <i>Both</i> holds every fix that can be counted.${a.hierarchy ? ` A street hierarchy that keeps through traffic on main streets would avoid about ${num(a.hierarchy[0])} people hurt a year if its sources hold, but SF has no cost for it, so it isn't stacked.` : ''}</p>
   <p><b>Fewer trips by car.</b> Today ${esc(a.car_today)}% of trips to, from and within SF go by car (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf" target="_blank" rel="noopener">SFMTA Travel Decision Survey 2019</a>). Where a study measured fewer car trips, cars or miles, as for a downtown charge, a per-mile charge, parking cash-out and low traffic neighborhoods, that cut is part of the fix's effect, and the car share falls by it, fix after fix. The trips that leave cars go to walking, transit and biking in the mix our model of a 30% car share uses. The trips that switch are short, so vehicle miles fall less than car trips. People in cars are hurt in step with vehicle miles. People walking and biking are hurt in step with about the square root of traffic, and per trip they're hurt less as more of them ride and walk, as London's and New York's riders were while their networks grew. New transit riders add a few injuries, which are on no crash, so a crash group's figure leaves them out. Where a fix's own study already counted its area's fall in traffic, the cut counts only outside that area. Its sources: ${a.traffic_sources.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
-  <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. Costs are a year: a build cost is spread over its service life, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them.</p>
+  <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. About ${num(a.no_motor[0])} people a year (${num(a.no_motor[1])} killed or seriously hurt) are hurt in crashes with no motor vehicle, such as a bike fall or a bike hitting someone walking. A fix that works on drivers or vehicles, like a camera, a lower limit or fewer car trips, can't prevent those, so only fixes to the street surface, the lighting, the rider or the bike count them. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. Costs are a year: a build cost is spread over its service life, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them.</p>
   <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
   <p><b>What SF's own results did.</b> Where SF has tested a fix on its own streets, its result sets the low end where the studies were more hopeful:</p>
   <ul>${a.sf.map(s => `<li>${esc(s.fixes.join('; '))}: ${esc(s.what)}. Low end set to ${s.low < 0 ? pct(-s.low) + ' more crashes' : s.low === 0 ? 'no effect' : pct(s.low) + ' fewer'}.</li>`).join('')}</ul>

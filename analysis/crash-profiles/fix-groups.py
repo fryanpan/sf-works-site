@@ -126,6 +126,9 @@ def term_rho(fam, t, rho_max):
         fk = sum(fam.k[i] for i in kidx) / K if K else 0.0
     ro = {q: min(rho_max, t["share_hurt"] * eff["hurt"][q] / fh) if eff["hurt"] and fh else 0.0 for q in Q}
     rk = {q: min(rho_max, t["share_ksi"] * eff[q] / fk) if fk else 0.0 for q in Q}
+    if t.get("motor_only"):  # fix-map.py's NON_MOTOR_FIXES rule: same rho, on crashes with a motor vehicle only
+        idx = [i for i in idx if "no_motor" not in fam.tags[i]]
+        kidx = [i for i in kidx if "no_motor" not in fam.tags[i]]
     return idx, kidx, ro, rk
 
 

@@ -819,9 +819,8 @@ def build(profiles):
         elif not (f["computable"] and f["avoided_basis"] == "families" and f.get("cost_per_person_hurt_avoided")):
             ranked_reason = plain_reason(reasons[0]) if reasons else (
                 "Reaches only groups that overlap the crash families, so it is not ranked" if f["avoided_basis"] else "Not counted")
-        top = sorted(((r["group"], (r.get("hurt_avoided_per_year") or {}).get("mid") or 0.0)
-                      for r in f["groups"] if r.get("used") and r.get("computable") and r["kind"] == "family"),
-                     key=lambda x: -x[1])
+        # fix-map.py's by_family: people avoided in each family on the same crashes as the total, so they add to it
+        top = sorted(((g, v[0]) for g, v in (f.get("by_family") or {}).items()), key=lambda x: (-x[1], x[0]))
         fx[f["id"]] = {
             "name": display_name(f["id"], f["name"]), "full": feet(f["name"]), "lever": f["lever"], "area": f["scope"] == "area-wide",
             "how": feet(f.get("how_it_works")), "grade": plain(feet(f.get("evidence_grade"))),

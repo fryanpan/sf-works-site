@@ -1,0 +1,90 @@
+{
+ "about": "Street miles of the 16 frequent bus lines that a Muni corridor package could still treat, for fixes/mode-shift.json and fixes/lanes/fill.json's muni-corridor-package.",
+ "feed": "muni_gtfs-current.zip",
+ "lanes": "data/muni-ewt/lever/lanes.geojson, status Existing",
+ "rules": {
+  "step_ft": 25.0,
+  "same_street_ft": 150.0,
+  "parallel_deg": 30.0,
+  "built_lane_ft": 80.0
+ },
+ "lines": {
+  "1": {
+   "street_miles": 7.57,
+   "unbuilt_street_miles": 7.25
+  },
+  "5R": {
+   "street_miles": 7.15,
+   "unbuilt_street_miles": 5.9
+  },
+  "7": {
+   "street_miles": 9.22,
+   "unbuilt_street_miles": 7.1
+  },
+  "8": {
+   "street_miles": 14.46,
+   "unbuilt_street_miles": 13.1
+  },
+  "9": {
+   "street_miles": 6.17,
+   "unbuilt_street_miles": 5.54
+  },
+  "9R": {
+   "street_miles": 9.1,
+   "unbuilt_street_miles": 7.44
+  },
+  "14": {
+   "street_miles": 8.24,
+   "unbuilt_street_miles": 5.78
+  },
+  "14R": {
+   "street_miles": 9.01,
+   "unbuilt_street_miles": 6.56
+  },
+  "22": {
+   "street_miles": 6.08,
+   "unbuilt_street_miles": 4.31
+  },
+  "24": {
+   "street_miles": 7.19,
+   "unbuilt_street_miles": 6.9
+  },
+  "28": {
+   "street_miles": 13.3,
+   "unbuilt_street_miles": 13.12
+  },
+  "28R": {
+   "street_miles": 7.71,
+   "unbuilt_street_miles": 7.65
+  },
+  "30": {
+   "street_miles": 7.17,
+   "unbuilt_street_miles": 5.69
+  },
+  "38": {
+   "street_miles": 8.31,
+   "unbuilt_street_miles": 4.07
+  },
+  "38R": {
+   "street_miles": 8.24,
+   "unbuilt_street_miles": 4.02
+  },
+  "49": {
+   "street_miles": 7.27,
+   "unbuilt_street_miles": 4.89
+  }
+ },
+ "line_street_miles_summed": 136.19,
+ "street_miles_shared_once": 90.82,
+ "unbuilt_street_miles_shared_once": 77.98,
+ "cost_a_year": {
+  "low": 20150422,
+  "mid": 48360935,
+  "high": 88661700
+ },
+ "car_miles_a_year": {
+  "low": 492206,
+  "mid": 2929122,
+  "high": 20168674
+ }
+}

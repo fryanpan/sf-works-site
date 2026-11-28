@@ -585,6 +585,12 @@ class Reach(object):
                                                              k.get("unit_name") or k["units"].replace("_", " ").rstrip("s"),
                                                              ("{:,.1f}" if n != int(n) else "{:,.0f}").format(n), k["basis"]))
 
+# Fixes outside reach.json whose program is the most it could reach, because SF has no full count of what is done.
+MOST_IT_COULD_REACH = {
+    "muni-corridor-package": "only built transit lanes in SFMTA's 2021 layer are netted out (fixes/corridor-miles.json); "
+                             "later lanes, bulbs, signal priority and stop changes are not",
+}
+
 # Laws that only allow another fix: the benefit and the cost sit with that fix.
 ENABLERS = {
     "camera-enforced-filters-state-law": "ltn-cell-program-citywide",
@@ -1956,12 +1962,26 @@ def main():
                                           "sf_now", "sf_evidence", "who_decides", "evidence_grade", "sources",
                                           "merged_from", "notes", "displacement", "phase_in")}
         rec_out["scope"] = scope_of(rec)
+        if cid in MOST_IT_COULD_REACH:
+            rec_out["reach_treated"] = "most it could reach: " + MOST_IT_COULD_REACH[cid]
         if cid in reach.cfg:
             rec_out["reach_treated"] = reach.net_note(cid)
             rec_out["reach_confidence"] = reach.cfg[cid].get("reach_confidence", {"level": "as mapped"})
             if reach.cfg[cid].get("cost"):
                 rec_out["cost_replaced_by_reach_json"] = True
         rec_out["groups"] = pairs
+        # people avoided a year in each family, mid, counted on the same crashes as the total (the no-motor rule, the
+        # overlap of a fix's own terms and its car-trip cut all included), so the families add to the total before
+        # the new transit riders' injuries are taken off
+        if stack_terms or ms:
+            byf = collections.defaultdict(lambda: [0.0, 0.0])
+            ix, fk, fo = factors["mid"]
+            for i, a, b in zip(ix, fk, fo):
+                v = byf[crashes.fam[i]]
+                v[0] += (crashes.k[i] * (1 - a) + crashes.o[i] * (1 - b)) / YEARS
+                v[1] += crashes.k[i] * (1 - a) / YEARS
+            rec_out["by_family"] = {g: [r0(v[0]), r0(v[1], 3)] for g, v in sorted(byf.items()) if abs(v[0]) >= 0.005 or abs(v[1]) >= 0.0005}
+            rec_out["by_family_transit_riders"] = [r0(-added_fix["mid"][0]), r0(-added_fix["mid"][1], 3)]
         rec_out["validation_errors"] = validation.get(cid, [])
         rec_out["avoided_basis"] = basis if any_pair else None
         rec_out["hurt_avoided_per_year"] = {q: r0(v) for q, v in hurt.items()} if any_pair else None

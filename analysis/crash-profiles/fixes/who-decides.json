@@ -2307,10 +2307,26 @@
     "State Legislature",
     "Governor"
    ],
-   "who": "Fines are set in state law, so only the Legislature can scale them by income [model knowledge — verify].",
-   "where": "Used in Finland and Switzerland [model knowledge — verify]; no study was attached to this fix [unretrieved — verify].",
+   "who": "Vehicle Code §42001(a) sets an infraction's fine as fixed maximums ($100, then $200 and $250 for repeats within a year) with no link to income, and §21(a) bars a city from assessing a fine for a Vehicle Code violation unless the code expressly allows it [primary — read 2026-11-28]. So scaling fines by income needs a state law from the Legislature and the Governor [inference — mine].",
+   "where": "Day fines scaled to income are used in Finland and Switzerland [model knowledge — verify]; no study was attached to this fix [unretrieved — verify]. California's SB 185 (2017) on ability to pay for traffic infractions was costed by Senate Appropriations [primary — read 2026-11-28, per put-in-place.json].",
    "effect": "The explorer has no effect size for this fix [unretrieved — verify]",
-   "sources": []
+   "sources": [
+    {
+     "title": "California Vehicle Code §42001, fines for infractions",
+     "url": "https://california.public.law/codes/vehicle_code_section_42001",
+     "tag": "[primary — read 2026-11-28]"
+    },
+    {
+     "title": "California Vehicle Code §21, uniformity; no local fines unless the code allows",
+     "url": "https://california.public.law/codes/vehicle_code_section_21",
+     "tag": "[primary — read 2026-11-28]"
+    },
+    {
+     "title": "SB 185 (2017), Senate Appropriations analysis",
+     "url": "https://leginfo.legislature.ca.gov/faces/billAnalysisClient.xhtml?bill_id=201720180SB185",
+     "tag": "[primary — read 2026-11-28, per put-in-place.json]"
+    }
+   ]
   },
   "isa-city-fleet": {
    "path": "city-fleet-and-contracts",

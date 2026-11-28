@@ -708,6 +708,98 @@ def build(profiles):
                                  None, None, []))
         groupings[gid] = rows
 
+    # districts: the whole tool recounted on one supervisor district's crashes, from fix-groups.py's crash-by-crash
+    # allocation. A fix's people avoided there are its allocation; its cost there is its citywide cost times the
+    # district's share of the people hurt in the crashes it reaches [inference — mine]; the stacks keep the citywide
+    # order. Group rows are the citywide rows' keys counted inside the district, the rest in one row.
+    def stack_end_d(members):
+        return {key: [round(sum(g["stacks"][src][0] for g in members), 1), round(sum(g["stacks"][src][1] for g in members), 2)]
+                for key, src, _ in STACKS}
+
+    D_FIXES = 12  # counted fixes kept per district row; the page adds the citywide row's fixes that can't be counted
+
+    def make_row_d(key, members, label, sub, line, mapped_keys):
+        """A district row, compact: [key, people hurt a year, KSI a year, [[fix, h low, mid, high, k low, mid, high,
+        share reached, row], ...], stack ends]. Labels come from the citywide row with the same key."""
+        h = sum(g["people_hurt"] for g in members)
+        k = sum(g["ksi"] for g in members)
+        fl = [x for x in fix_list(members, h, []) if "why" not in x][:D_FIXES]
+        return [key, round(h / YEARS), round(k / YEARS, 1),
+                [[x["id"]] + (x["h"] or [None] * 3) + x["k"] + [x["s"], x["r"]] for x in fl], stack_end_d(members)]
+
+    reached_city = collections.Counter()
+    for g in fg_by["district"]["groups"]:
+        for fid, v in g["fixes"].items():
+            reached_city[fid] += v["reached_hurt"]
+    districts = sorted((g["key"][0] for g in fg_by["district"]["groups"] if g["key"][0] != "District not stated"),
+                       key=lambda d: int(d.split()[-1]))
+    dist = {}
+    sum_check = {key: [0.0, 0.0] for key, _, _ in STACKS}
+    for g in fg_by["district"]["groups"]:
+        d = g["key"][0]
+        for key, src, _ in STACKS:
+            sum_check[key][0] += sum(g["stacks"][src]["hurt"])
+            sum_check[key][1] += sum(g["stacks"][src]["ksi"])
+        if d == "District not stated":
+            continue
+        dfx = {fid: [round(x, 3) for x in v["hurt"]] + [round(x, 4) for x in v["ksi"]]
+               + [round(v["reached_hurt"] / reached_city[fid], 5) if reached_city[fid] else 0.0]
+               for fid, v in sorted(g["fixes"].items())}
+        dst = {key: [[round(a, 2), round(b, 3)] for a, b in zip(g["stacks"][src]["hurt"], g["stacks"][src]["ksi"])]
+               for key, src, _ in STACKS}
+        bd = {gid: {tuple(r["key"]): r for r in fg_by[gid]["by_district"].get(d, [])} for gid, _ in GROUPINGS}
+        dgs = {}
+        # family rows: the chart's families, then every other family in one row
+        fam_rows = bd["family"]
+        rows, used = [], set()
+        for c in res["size_families"]["chart"]:
+            if c["mode"] == "all other families":
+                continue
+            name = "%s | %s" % (c["mode"], c["violation"])
+            kk = (c["mode"], c["violation"])
+            if kk not in fam_rows:
+                continue
+            used.add(kk)
+            label, sub, line = labels.family(name)
+            rows.append(make_row_d(name, [fam_rows[kk]], label, sub, line, [name]))
+        rest = [r for kk, r in sorted(fam_rows.items()) if kk not in used]
+        if rest:
+            label, sub, line = labels.family("all other families")
+            rows.append(make_row_d("all other families", rest, label, sub, line, []))
+        dgs["family"] = rows
+        for gid, _ in GROUPINGS:
+            if gid == "family":
+                continue
+            city_keys = [r["key"] for r in groupings[gid] if not r["key"].endswith(" | rest")]
+            rows, used = [], set()
+            for ck in city_keys:
+                kk = tuple(ck[len(gid) + 3:].split(" | "))
+                if kk not in bd[gid]:
+                    continue
+                used.add(kk)
+                label, sub, line = labels.row(gid, list(kk))
+                rows.append(make_row_d(ck, [bd[gid][kk]], label, sub, line,
+                                       [prefixes[gid] + " | ".join(kk)] if gid in prefixes else []))
+            rest = [r for kk, r in sorted(bd[gid].items()) if kk not in used]
+            if rest:
+                rows.append(make_row_d(gid + " | rest", rest, "All other %s" % ("people hurt" if fg_by[gid]["unit"] == "person" else "crashes"),
+                                       "%d smaller groups" % len(rest), None, []))
+            dgs[gid] = rows
+        dist[d] = {"h": round(g["people_hurt"] / YEARS), "k": round(g["ksi"] / YEARS, 1), "fx": dfx, "st": dst, "groupings": dgs}
+    # the districts, with crashes whose district isn't stated, add to the citywide stack ends
+    for key, src, _ in STACKS:
+        end = fm["stacks"][src]["steps"][-1]
+        # new transit riders' injuries are on no crash, so in no district
+        for st_ in fm["stacks"][src]["steps"]:
+            ms_ = fixes[st_["id"]].get("mode_shift")
+            if ms_:
+                sum_check[key][0] -= ms_["transit_riders_added_a_year"]["mid"]["hurt"]
+                sum_check[key][1] -= ms_["transit_riders_added_a_year"]["mid"]["ksi"]
+        if abs(sum_check[key][0] - end["cumulative_hurt_avoided"]) > 0.05 or abs(sum_check[key][1] - end["cumulative_ksi_avoided"]) > 0.005:
+            raise SystemExit("fix-explorer: %s's districts add to %.2f hurt and %.3f KSI, the city's stack to %s and %s"
+                             % (key, sum_check[key][0], sum_check[key][1], end["cumulative_hurt_avoided"], end["cumulative_ksi_avoided"]))
+    print("districts add to the citywide stacks: %s" % {k: [round(v[0], 2), round(v[1], 3)] for k, v in sum_check.items()}, file=sys.stderr)
+
     # fixes
     fx = {}
     for f in fm["fixes"]:
@@ -782,7 +874,8 @@ def build(profiles):
         if hier and not hier["computable"] and hier.get("hurt_avoided_per_year") else None
     return {"stack_order": [k for k, _, _ in STACKS], "stacks": stacks, "groupings": groupings,
             "grouping_order": [[gid, label] for gid, label in GROUPINGS], "notes": NOTES, "refs": refs, "mix_max": mix_max,
-            "fixes": fx, "ranking": ranking, "unranked": unranked, "levers": LEVERS, "guides": [[k, t] for k, t in GUIDES], "about": about}
+            "fixes": fx, "ranking": ranking, "unranked": unranked, "levers": LEVERS, "guides": [[k, t] for k, t in GUIDES], "about": about,
+            "districts": districts, "dist": dist}
 
 
 PAGE = r"""<!doctype html>
@@ -937,6 +1030,8 @@ table.bud th:first-child, table.bud td:first-child { text-align:left; }
 </header>
 <main>
   <section id="left">
+    <label class="label" for="distSel">Where</label>
+    <select id="distSel"></select>
     <div class="ctl on" data-for="stack">
       <p class="label">Which fixes</p>
       <div class="chips" id="stackChips"></div>
@@ -991,12 +1086,53 @@ table.bud th:first-child, table.bud td:first-child { text-align:left; }
 <script id="data" type="application/json">__DATA__</script>
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
-const F = D.fixes;
-const S = { view:'stack', stack:'both', measure:'h', src:'all', grouping:'family', group:null, lever:'all', fix:null, step:0 };
+let F = D.fixes, RANK = D.ranking, GROUPS = D.groupings;
+// One supervisor district: every view recounted on its crashes (fix-groups.py's allocation). A fix's cost there is
+// its citywide cost times the district's share of the people hurt in the crashes it reaches.
+function applyDist() {
+  if (!S.dist || !D.dist[S.dist]) { S.dist = ''; F = D.fixes; RANK = D.ranking; GROUPS = D.groupings; return; }
+  const dd = D.dist[S.dist], q3 = (a, b, c) => ({ low: a, mid: b, high: c });
+  F = {};
+  for (const [i, f] of Object.entries(D.fixes)) {
+    const v = dd.fx[i];
+    if (!v || !f.cost) { F[i] = v ? Object.assign({}, f, { ah: q3(v[0], v[1], v[2]), ak: q3(v[3], v[4], v[5]) }) : f; continue; }
+    const sh = v[6], cost = { low: f.cost.low * sh, mid: f.cost.mid * sh, high: f.cost.high * sh };
+    const ah = q3(v[0], v[1], v[2]), ak = q3(v[3], v[4], v[5]);
+    const per = (c, a) => a > 0 ? c / a : null;
+    F[i] = Object.assign({}, f, { cost, ah, ak,
+      cph: f.cph ? q3(per(cost.low, ah.high), per(cost.mid, ah.mid), per(cost.high, ah.low)) : null,
+      cpk: f.cpk ? q3(per(cost.low, ak.high), per(cost.mid, ak.mid), per(cost.high, ak.low)) : null,
+      out: f.out ? Object.assign({}, f.out, { low: f.out.low != null ? f.out.low * sh : null }) : null });
+  }
+  RANK = D.ranking.filter(i => F[i].cph && F[i].cph.mid != null && F[i].ah.mid > 0)
+    .sort((a, b) => F[a].cph.mid - F[b].cph.mid || F[b].ah.mid - F[a].ah.mid);
+  GROUPS = {};
+  for (const [gid, rows] of Object.entries(dd.groupings)) {
+    const city = Object.fromEntries(D.groupings[gid].map(r => [r.key, r]));
+    GROUPS[gid] = rows.map(([key, h, k, fl, st]) => { const c = city[key] || { label: 'All other', sub: '', at: null, fixes: [] };
+      return { key, label: c.label, sub: c.sub, at: c.at, h, k, where: null, mix: c.mix, st,
+        fixes: fl.map(([id, h0, h1, h2, k0, k1, k2, s, r]) => ({ id, h: h1 == null ? null : [h0, h1, h2], k: [k0, k1, k2], s, r }))
+          .concat(c.fixes.filter(x => x.why)) }; });
+  }
+}
+const distName = () => S.dist || 'SF';
+const S = { view:'stack', stack:'both', measure:'h', src:'all', dist:'', grouping:'family', group:null, lever:'all', fix:null, step:0 };
 // the Kind of fix and Source filters: a fix on several lists shows under each
 const onList = i => S.src === 'all' || (S.src === 'none' ? !F[i].gl.length : F[i].gl.includes(S.src));
 const keep = i => (S.lever === 'all' || F[i].lever === S.lever) && onList(i);
-function stepsOf(key) { return D.stacks[key].steps; }
+function stepsOf(key) {
+  const city = D.stacks[key].steps;
+  if (!S.dist) return city;
+  // the citywide order, each step's people avoided in the district, its cost at the district's share; the band
+  // keeps the citywide band's proportion to its middle line [inference — mine]
+  const dd = D.dist[S.dist], ds = dd.st[key];
+  let ch = 0, ck = 0, cost = 0;
+  return city.map((s, i) => { const [dh, dk] = ds[i], sh = (dd.fx[s.id] || [])[6] || 0, add = s.add * sh;
+    ch += dh; ck += dk; cost += add;
+    const hm = ch / dd.h, km = ck / dd.k, r = (a, m) => a[1] ? m / a[1] : 1;
+    return Object.assign({}, s, { dh, dk, add, cost: Math.max(cost, 1),
+      h: [s.h[0] * r(s.h, hm), hm, s.h[2] * r(s.h, hm)], k: [s.k[0] * r(s.k, km), km, s.k[2] * r(s.k, km)] }); });
+}
 const more = (v, unit) => v < 0 ? `${num(-v)} more${unit}` : `${num(v)} fewer${unit}`;
 const untag = s => String(s == null ? '' : s).replace(/\s*\[(?:[^\]]*(?:—|verify|inference|queried|read|unretrieved|settled|cite pending))[^\]]*\]/g, '').replace(/,\s*\)/g, ')');
 const esc = s => untag(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1050,21 +1186,21 @@ function drawStack() {
   const m = S.measure, steps = stepsOf(S.stack);
   if (S.step >= steps.length) S.step = 0;
   const last = steps[steps.length - 1];
-  document.getElementById('stackTitle').textContent = (m === 'h' ? 'Share of SF People Hurt Avoided a Year' : 'Share of SF People Killed or Seriously Hurt Avoided a Year');
+  document.getElementById('stackTitle').textContent = (m === 'h' ? `Share of ${distName()} People Hurt Avoided a Year` : `Share of ${distName()} People Killed or Seriously Hurt Avoided a Year`);
   const box = document.getElementById('stackChart');
   const W = Math.max(300, box.clientWidth || 600), ph = W < 520;
   const H = ph ? 300 : Math.min(470, Math.max(320, window.innerHeight - 56 - 150));
   const ml = 44, mr = ph ? 74 : 84, mt = 12, mb = 40;
   const iw = W - ml - mr, ih = H - mt - mb;
   // the cost axis starts at the cheapest priced step; laws with no city cost sit on its left edge
-  let first = 1e9; for (const k of D.stack_order) for (const s of D.stacks[k].steps) if (s.cost > 0) first = Math.min(first, s.cost);
+  let first = 1e9; for (const k of D.stack_order) for (const s of stepsOf(k)) if (s.cost > 1) first = Math.min(first, s.cost);
   const lx0 = Math.floor(Math.log10(first)), x0 = Math.pow(10, lx0);
   const X = v => ml + (Math.log10(Math.max(v, x0)) - lx0) / (9 - lx0) * iw;
   // the axis starts at 0: a fix's low end can be no effect, and the band is clipped there. One scale for every
   // choice, so the axis never moves when a chip is tapped
   let yhi = 0.4;
   for (const k of D.stack_order) {
-    for (const s of D.stacks[k].steps) yhi = Math.max(yhi, s.h[2], s.k[2]);
+    for (const s of stepsOf(k)) yhi = Math.max(yhi, s.h[2], s.k[2]);
   }
   yhi = Math.ceil(yhi * 10) / 10;
   const Y = v => mt + (yhi - Math.max(0, v)) / yhi * ih;
@@ -1107,6 +1243,7 @@ function drawStack() {
 }
 function drawBudgets() {
   const st = D.stacks[S.stack], hk = S.measure === 'h';
+  if (S.dist) { document.getElementById('budTable').innerHTML = ''; document.getElementById('budNote').textContent = `Budgets are for the whole city; pick All of SF to see what each buys. In ${S.dist}, a fix costs its citywide cost times the district's share of the people hurt in the crashes it reaches.`; return; }
   const row = b => b;
   const all = b => b.n >= st.steps.length;
   const cols = [[hk ? 'People hurt avoided' : 'Killed or seriously hurt avoided', b => all(b) ? 'Every fix: the end of the line' : num(hk ? b.h : b.k)]];
@@ -1134,9 +1271,9 @@ function drawSteps(scroll) {
 /* ---------- view 2: groups ---------- */
 const isRest = r => r.key === 'all other families' || / \| rest$/.test(r.key);
 function drawGroups() {
-  const all = D.groupings[S.grouping], rows = all.filter(r => !isRest(r)).concat(all.filter(isRest));
+  const all = GROUPS[S.grouping], rows = all.filter(r => !isRest(r)).concat(all.filter(isRest));
   document.getElementById('groupNote').innerHTML = (D.notes[S.grouping] || []).map(t => `<p>${esc(t)}</p>`).join('');
-  document.getElementById('groupFoot').textContent = `SF crashes ${D.about.years[0]} to ${D.about.years[1]}, a yearly average. Tap a group to see the fixes that reach it.`;
+  document.getElementById('groupFoot').textContent = `${S.dist ? S.dist + ' ' : 'SF '}crashes ${D.about.years[0]} to ${D.about.years[1]}, a yearly average. Tap a group to see the fixes that reach it.`;
   if (S.group && !rows.some(r => r.key === S.group)) S.group = null;
   if (!S.group && !phone()) S.group = rows[0].key;
   const mh = Math.max(...rows.map(r => r.h)), mk = Math.max(...rows.map(r => r.k));
@@ -1198,7 +1335,7 @@ function fixRow(x) {
 
 /* ---------- view 3: ranking ---------- */
 function drawRank() {
-  const ids = D.ranking.filter(keep);
+  const ids = RANK.filter(keep);
   const paid = ids.filter(i => F[i].cph.mid !== 0), free = ids.filter(i => F[i].cph.mid === 0);
   if (S.fix && !ids.includes(S.fix)) S.fix = null;
   if (!S.fix && !phone()) S.fix = paid[0] || free[0] || null;
@@ -1284,6 +1421,7 @@ function readHash() {
   if (['h', 'k'].includes(q.get('m'))) S.measure = q.get('m');
   if (q.get('n') && +q.get('n') >= 1) S.step = Math.floor(+q.get('n')) - 1;
   if (D.groupings[q.get('g')]) S.grouping = q.get('g');
+  if (D.dist[q.get('d')]) S.dist = q.get('d');
   if (q.get('r')) S.group = q.get('r');
   if (D.levers.some(([k]) => k === q.get('l'))) S.lever = q.get('l');
   if (q.get('src') === 'none' || D.guides.some(([k]) => k === q.get('src'))) S.src = q.get('src');
@@ -1291,7 +1429,7 @@ function readHash() {
 }
 function writeHash() {
   const q = new URLSearchParams();
-  q.set('v', S.view); q.set('s', S.stack); q.set('m', S.measure); q.set('n', S.step + 1); q.set('g', S.grouping);
+  q.set('v', S.view); if (S.dist) q.set('d', S.dist); q.set('s', S.stack); q.set('m', S.measure); q.set('n', S.step + 1); q.set('g', S.grouping);
   if (S.group) q.set('r', S.group);
   if (S.lever !== 'all') q.set('l', S.lever);
   if (S.src !== 'all') q.set('src', S.src);
@@ -1305,6 +1443,11 @@ function setView(v) { S.view = v; document.body.dataset.view = v;
   document.querySelectorAll('.view, .ctl').forEach(x => x.classList.toggle('on', x.dataset.for === S.view)); }
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; setView(b.dataset.view); render(); };
 readHash();
+applyDist();
+const dsel = document.getElementById('distSel');
+dsel.innerHTML = [['', 'All of SF']].concat(D.districts.map(d => [d, d])).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+dsel.value = S.dist;
+dsel.onchange = () => { S.dist = dsel.value; applyDist(); S.fix = null; S.group = null; render(); };
 setView(S.view);
 chips('stackChips', D.stack_order.map(k => [k, D.stacks[k].label]), 'stack', () => { S.step = 0; render(); });
 chips('measureChips', [['h', 'People hurt'], ['k', 'Killed or seriously hurt']], 'measure', render);

@@ -109,3 +109,8 @@ DODGE,Ram 5500,,medium truck (3-6),,5,"19,500 lb GVWR, search result only [model
 CHEVROLET,4500HD,4500,medium truck (3-6),,4,"14,001-16,500 lb GVWR, search result only: https://www.chevrolet.com/commercial/silverado/4500hd-5500hd-6500hd-chassis-cab [model knowledge — verify]"
 CHEVROLET,5500HD,5500,medium truck (3-6),,5,"17,500-19,500 lb GVWR, search result only [model knowledge — verify]"
 CHEVROLET,6500HD,6500XD,medium truck (3-6),,6,"21,000-23,500 lb GVWR, search result only [model knowledge — verify]"
+WESTWARD INDUSTRIES,,,light vehicle,,,"GO-4 three-wheeled parking enforcement vehicle; vPIC lists it as a motorcycle, but it is not one"
+CUSHMAN,,,light vehicle,,,"utility and parking three-wheelers; vPIC lists it as a motorcycle"
+ARCIMOTO,,,light vehicle,,,"three-wheeled car; vPIC lists it as a motorcycle"
+SEGWAY,,,motorcycle or scooter,,,"stand-up scooters and ATVs: no typical weight"
+GENZE,,,motorcycle or scooter,scooter,,electric scooter maker

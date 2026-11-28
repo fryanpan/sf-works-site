@@ -121,6 +121,9 @@ class Classes(object):
         how = "model"
         if hit is None and make:
             hit, how = self.table.get((make, "")), "make"
+        if hit is not None and how == "make" and hit["vehicle_class"] in TRUCKS and (
+                body in LIGHT_BODY or body in TWO_WHEEL_BODY or body in BUS_BODY):
+            hit = None  # a truck maker's name alone does not outweigh a car, two-wheeler or bus body type
         if hit is not None:
             t = hit["type"]
             if hit["vehicle_class"] == MOTO and how == "make" and body in TWO_WHEEL_BODY and TWO_WHEEL_BODY[body] == "moped":
@@ -129,8 +132,12 @@ class Classes(object):
         if make and model and squash(model) in {squash(m) for m in moto_models}:
             return Klass(MOTO, TWO_WHEEL_BODY.get(body, "motorcycle"), None, "vpic motorcycle model")
         if make and make_types and set(make_types) <= {"motorcycle", "low speed vehicle (lsv)"} and "motorcycle" in make_types:
-            return Klass(MOTO, "motorcycle", None, "vpic motorcycle make")
+            return Klass(MOTO, TWO_WHEEL_BODY.get(body, "motorcycle"), None, "vpic motorcycle make")
         if body in TWO_WHEEL_BODY:
+            # A two-wheeled body type with a make that builds no motorcycles (TOYOTA on a Motorcycle row) is a
+            # conflict between the fields: classed by the body, but given no typical weight.
+            if make and make_types and "motorcycle" not in make_types:
+                return Klass(MOTO, "", None, "body type; make builds no motorcycles")
             return Klass(MOTO, TWO_WHEEL_BODY[body], None, "body type")
         if body in BUS_BODY:
             return Klass(BUS, "", None, "body type")

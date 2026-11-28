@@ -412,7 +412,12 @@ def build(tables, vpic=None, log=print):
         two = bt in TWO_WHEEL_BODY or k.vehicle_class == vehicle_class.MOTO
         heavy = bt in HEAVY_BODY or k.vehicle_class in vehicle_class.TRUCKS
         conflict = ((w is not None and two and w > TWO_WHEEL_MAX_LB) or (w is not None and heavy and w < HEAVY_FLOOR_LB))
-        if conflict:
+        if conflict and k.vehicle_class == vehicle_class.MOTO and k.how != "body type" and k.type:
+            # vPIC itself says the model or make is a two-wheeler (a Honda Navi), so a light-vehicle trim that shares
+            # its name (a FIT EX-L NAVI) is the wrong match: the row takes its type's weight below.
+            reason = "%s %s is a vPIC motorcycle; Transport Canada's %d lb trim of that name is not it" % (make, model, w)
+            w, method, h, hmethod, fe, femethod, conflict = None, None, None, "unmatched", None, "unmatched", False
+        elif conflict:
             reason = "body type %s conflicts with %s %s (%d lb)" % (bt, make, model, w)
             w, method, h, hmethod, fe, femethod = None, "unmatched", None, "unmatched", None, "unmatched"
         elif w is None and (two or heavy):
@@ -431,6 +436,10 @@ def build(tables, vpic=None, log=print):
                 hmethod = "unmatched"
             if fe is None:
                 femethod = "unmatched"
+        elif w is None and method is None and k.vehicle_class in (vehicle_class.MOTO,) + vehicle_class.TRUCKS:
+            # A two-wheeler or truck with no typical weight does not take a light body type's average.
+            method, hmethod, femethod = "unmatched", "unmatched", "unmatched"
+            reason = "%s; %s with no typical weight (%s)" % (reason, k.vehicle_class, k.how)
         out.update(vehicle_class=k.vehicle_class, vehicle_gvwr_class=str(k.gvwr_class or ""),
                    w=w, method=method, reason=reason, h=h, hmethod=hmethod, fe=fe, femethod=femethod)
         return out

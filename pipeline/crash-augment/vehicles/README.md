@@ -55,6 +55,8 @@ Parties and victims rows keep their `unique_id`, `case_id_pkey` and `party_numbe
 
 The crash rollup has `motor_vehicle_parties` (moving motor vehicles only), `parked_vehicle_parties`, `vehicles_with_weight`, and the weight, make, model, height and front-end height (`heaviest_vehicle_front_end_height_in`) of the heaviest moving vehicle with a weight. The heights are that vehicle's, not the tallest vehicle's. Parked cars are counted apart so a parked car's weight is never credited to a crash it did not drive into.
 
+The heaviest vehicle is the heaviest one with a weight. In 3,731 crashes another moving vehicle has none (often a bus), so the vehicle named may not be the heaviest that was there; compare `vehicles_with_weight` with `motor_vehicle_parties` before reading it as such.
+
 ## Match methods
 
 | Method | Weight |
@@ -70,7 +72,7 @@ The height takes the same steps from the same trims: the model's trims in its mo
 
 The front-end height takes the same steps again, from the same trims. Its body-type average stands in only beside the body-type average height, so a model whose height is its own but whose side glass Transport Canada did not measure gets no front end. On a high-roof van (Sprinter, Transit) the roof stands well above the side glass, so the formula gives about 69 to 83 in there, more than the hood's height. [inference — mine, from the build]
 
-Transport Canada measures cars, SUVs, vans and pickups only. Everything else is sorted into a class (`vehicle_class.py`), first rule that applies: the make and model in `vehicle-classes.csv`; the make alone there; a model on vPIC's motorcycle list for the make ([GetModelsForMakeYear](https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/honda/vehicletype/motorcycle?format=json)), or a make vPIC lists only as a motorcycle maker; then the body type. A Transport Canada weight still wins where there is one, and a light-vehicle weight on a two-wheeler, or one under 3,000 lb on a bus or truck, is a conflict that leaves the row `unmatched`. A two-digit `vehicle_year` (`15`) is not read as a model year.
+Transport Canada measures cars, SUVs, vans and pickups only. Everything else is sorted into a class (`vehicle_class.py`), first rule that applies: the make and model in `vehicle-classes.csv`; the make alone there; a model on vPIC's motorcycle list for the make ([GetModelsForMakeYear](https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/honda/vehicletype/motorcycle?format=json)), or a make vPIC lists only as a motorcycle maker; then the body type. A Transport Canada weight still wins where there is one, and a light-vehicle weight on a two-wheeler, or one under 3,000 lb on a bus or truck, is a conflict that leaves the row `unmatched`. The exception is a model vPIC lists as a motorcycle: a Honda Navi is not the Fit trim whose name ends in NAVI, so it takes the motorcycle's weight. A truck maker's name with no model sets the class only on a truck, commercial or unstated body type, never over a car, two-wheeler or bus. A two-wheeled body type with a make that builds no motorcycles (`TOYOTA` on a Motorcycle row) is classed by the body but gets no weight. vPIC's motorcycle makers include three-wheelers that are not motorcycles (Westward's GO-4, Cushman, Arcimoto), which `vehicle-classes.csv` classes as light vehicles. A trim whose side glass is more than half its overall height is taken as a data-entry error for the front end (a Cadillac CT6 year reads 22 in). A two-digit `vehicle_year` (`15`) is not read as a model year.
 
 The `type_typical` weights [primary — read 2026-11-28]:
 
@@ -90,16 +92,16 @@ Of the 140,843 parties rows, 109,978 are motor vehicles. Among those, 98% with a
 
 | Method | Weight rows | Share | Height rows | Front-end rows |
 | --- | ---: | ---: | ---: | ---: |
-| `exact_make_model_year` | 28,797 | 26% | 28,797 | 28,723 |
-| `model_10yr_avg` | 1,451 | 1% | 1,457 | 1,483 |
-| `type_typical` | 8,381 | 8% | | |
-| `body_type_avg` | 57,361 | 52% | 57,355 | 57,355 |
-| `unmatched` | 13,988 | 13% | 22,369 | 22,417 |
+| `exact_make_model_year` | 28,794 | 26% | 28,794 | 28,719 |
+| `model_10yr_avg` | 1,451 | 1% | 1,457 | 1,485 |
+| `type_typical` | 8,125 | 7% | | |
+| `body_type_avg` | 57,385 | 52% | 57,379 | 57,379 |
+| `unmatched` | 14,223 | 13% | 22,348 | 22,395 |
 | `not_applicable` | 30,865 | | 30,865 | 30,865 |
 
-Shares are of motor-vehicle rows. Of the `type_typical` rows, 8,016 are motorcycles, scooters or mopeds, 197 heavy trucks and 168 medium trucks. Away from `type_typical`, the height method differs from the weight method on 45 rows.
+Shares are of motor-vehicle rows. Of the `type_typical` rows, 7,779 are motorcycles, scooters or mopeds, 182 heavy trucks and 164 medium trucks. Away from `type_typical`, the height method differs from the weight method on 45 rows.
 
-By class: 87,893 light vehicles, 8,036 motorcycles or scooters, 2,400 buses, 197 heavy and 181 medium trucks, 13 pieces of construction equipment, and 11,258 with no class, most of them a make and no model on a `Not Stated` body type.
+By class: 88,010 light vehicles, 7,929 motorcycles or scooters, 2,408 buses, 182 heavy and 177 medium trucks, 13 pieces of construction equipment, and 11,258 with no class, most of them a make and no model on a `Not Stated` body type.
 
 The body-type averages: Passenger Car 3,297 lb, Sport Utility Vehicle 4,007, Minivan 4,410, Police Car 4,446, Pickup or Panel Truck 4,753. In height: Passenger Car 58.4 in, Police Car 65.5, Sport Utility Vehicle 67.4, Minivan 70.8, Pickup or Panel Truck 73.2. In front-end height: Passenger Car 41.8 in, Police Car 47.5, Sport Utility Vehicle 49.3, Minivan 50.0, Pickup or Panel Truck 53.4 (`body-type-averages.json`). Most `unmatched` rows are a make with no model on a body type with no average: Not Stated or a bus. Buses have no typical weight yet. `match-summary.json` has the full counts, for victims too.
 
@@ -107,7 +109,7 @@ The body-type averages: Passenger Car 3,297 lb, Sport Utility Vehicle 4,007, Min
 
 `vehicle_parse.py` reads each string in this order and stops at the first rule that is sure. Anything it is not sure of stays empty with a reason, which is the rule throughout: nothing is guessed.
 
-1. Upper case, drop colour words, parenthesised notes and engine sizes (`3.0`, `2.5L`, `V6`, so `ACURA/3.0CL` is an Acura CL), split on `/ | , ;` and ` - `.
+1. Upper case, drop colour words, parenthesised notes and engine sizes, split on `/ | , ;` and ` - `. An engine size is a displacement run into a model (`3.0CL`, so `ACURA/3.0CL` is an Acura CL), one with an L or T (`2.5L`, `1.8T`), a bare one at the end of a segment after a word (`HONDA ACCORD 2.4`), or a V cylinder count (`V6`). A bare number elsewhere can be the model (`GENZE/2.0`, `BMW/5.28i`), and `I4` is BMW's i4, so neither is dropped.
 2. Make: the leading one to three words, squashed to letters and digits, against vPIC's makes for cars, trucks, MPVs, buses and motorcycles and against `make-aliases.csv`. A misspelling is read only against a make with at least 50 rows spelled exactly, with the same first letter and one edit.
 3. Model: against vPIC's model names for that make, plus the models `vehicle-classes.csv` adds (`HINO 268`, `LANCE CABO`), squashed the same way (`RAV-4`, `RAV 4` and `Rav4` are one key), then model aliases, series codes, unambiguous abbreviations (`HIGHLAND`, `TOY/CAM`), motorcycle families (`NINJA` is the Ninja, the first word of the Ninja 400, Ninja 650 and the rest), and misspellings of all-letter words (`CORROLLA`, `PRUIS`).
 4. Model year: Chrysler sold the Ram pickups as Dodges to model year 2010 and as Rams from 2011, and vPIC files them that way, so a 2018 `DODGE/RAM1500` comes out as RAM 1500 and a 2005 `RAM/1500` as a Dodge Ram 1500. The early M-Class, which Transport Canada files as `ML320`, takes its own trims.
@@ -131,7 +133,7 @@ The checks in `vehicle_checks.py` run after every build, on the new files, befor
 - each common body type's average height in its range (Passenger Car 54 to 62 in, Sport Utility Vehicle 63 to 72, Pickup or Panel Truck 68 to 78, Minivan 66 to 75), which catches a height in centimetres or feet
 - per row, for the front end: the same rules as the height, 20 to 90 in for light vehicles, and below the overall height; each common body type's average front end in its range (Passenger Car 37 to 46 in, Sport Utility Vehicle 44 to 54, Pickup or Panel Truck 48 to 59, Minivan 45 to 55)
 - match-rate floors a few points under the build they were set on: 84% of motor-vehicle rows with a weight, 6% `type_typical`, 85% with a class, 76% with a height and 76% with a front end, 24% with an exact one of each, and 99% of the rows not weighed by type whose height method is the weight's
-- `golden.csv`: 84 hand-read strings, including every error the self-check found, each of which must read as written
+- `golden.csv`: 86 hand-read strings, including every error the self-check found, each of which must read as written
 
 `tests/vehicle-fields-test.py` feeds a made-up table through the build and shows each check failing on the bad input it is for: a duplicated input row, a dropped output row, a short read, a 50,000 lb car, a weight with no method, a victim with no party, a wrong golden row, a missed rate floor and a body-type average in kilograms. `Fixes` runs one hand-read row through the build for each 2026-11-28 fix: `ACURA/3.0CL`, `SKYTRAK/10054`, `KAWASAKI/NINJA` (also coded as a car), `LANCE/CABO`, a Honda PCX, a Honda coded as a moped, `Hino 268`, `MERZ/ML320`, a 2018 `DODGE/RAM1500` and a 2010 `RAM/1500`, and a Camry's front end. The checks fail on `type_typical` on a car, a GVWR class off its range, a front end above the roof, a truck's weight on a motorcycle and a front-end average in centimetres. For heights it shows the same for a car 145.5 in tall, a height with no method, a victim whose height differs from its party's, a missed height floor and a body-type average in centimetres.
 

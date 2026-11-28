@@ -159,6 +159,10 @@ def canadian_specs(make, year, field="CW"):
             if field == "FE":
                 oh, c = float(spec.get("OH") or ""), float(spec.get("C") or "")
                 v = oh - c - FRONT_END_GAP_IN if oh > 0 and c > 0 else 0
+                # A side glass more than half the overall height is a data-entry error (a Cadillac CT6 year reads
+                # 22 in of front end on 57 of height); every other trim's front end is 0.55 to 0.8 of its height.
+                if v < 0.5 * oh:
+                    v = 0
             else:
                 v = float(spec.get(field) or "")
         except ValueError:

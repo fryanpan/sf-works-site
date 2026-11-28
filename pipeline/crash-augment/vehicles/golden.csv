@@ -83,3 +83,5 @@ Hino 268 White,HINO,268,class 6 truck
 MERZ/ML320/SLV,MERCEDES-BENZ,M-Class,
 DODGE/RAM1500/BLK,DODGE,Ram 1500,the parser keeps Dodge; the build files a 2011-on model year as RAM 1500
 YAMAHA/ZUMA,YAMAHA,Zuma,scooter family
+BMW/i4/BLUE,BMW,i4,I4 is a model here; not a cylinder count
+BMW/5.28i/BLU,BMW,528i,a model number with a dot; not an engine size

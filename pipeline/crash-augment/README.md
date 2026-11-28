@@ -110,7 +110,7 @@ Every stage's checks must pass before the next stage runs, and a failure keeps t
 | fetch | each year holds exactly DataSF's row count | a dropped, repeated or stray row; a held file cut short |
 | fetch | at least the floor, and no more than 2% fewer rows than the last refresh | an empty or truncated read |
 | fetch | keys unique across years; key, `case_id_pkey` and `collision_datetime` present; dates from 2005 to tomorrow | a row that moved year held twice; a malformed read |
-| vehicles | 53 checks ([list](vehicles/README.md#data-quality)): row counts equal to the inputs, joins, weight, height and front-end bounds by class and body type, GVWR class in range, each common body type's average weight, height and front end in its range, match-rate floors, 84 hand-read strings | a parser or vPIC regression; a unit error; a lost or duplicated row |
+| vehicles | 53 checks ([list](vehicles/README.md#data-quality)): row counts equal to the inputs, joins, weight, height and front-end bounds by class and body type, GVWR class in range, each common body type's average weight, height and front end in its range, match-rate floors, 86 hand-read strings | a parser or vPIC regression; a unit error; a lost or duplicated row |
 | street | 64 checks ([list](street/README.md#checks)): one row per crash, coverage floors, allowed basis values, value ranges, no dated 20 mph before 2018 or camera before 2025 | a join that drops crashes; a source read short; a rule that dates a value it can't |
 | merge | rows, key unique, required fields, dates, and at most a 2% fall or 10% rise against the last build, for each table | a truncated or fanned-out table |
 | merge | every party's crash is a crash row; every victim's party is exactly one parties row | an orphan or a fan-out between tables |
@@ -128,6 +128,8 @@ Every stage's checks must pass before the next stage runs, and a failure keeps t
 - The inventories record installs, not removals: signals, Slow Streets, and traffic calming except measures marked Obsolete.
 - `in_epc` describes the tract, not the street, with one census vintage for every year.
 - Before 2018 most `vehicle_make` entries name a make only, so 52% of motor-vehicle weights and heights are a body-type average rather than the model's own. Motorcycles, scooters and trucks get a typical weight by type (8%) and no height; buses get neither.
+- The heaviest vehicle is the heaviest with a weight: in 3,731 crashes another moving vehicle has none, often a bus.
+- A class 8 tractor takes the straight-truck midpoint, 27,000 lb, and a Dodge written as plain `RAM` from model year 2011 on is still read under Dodge.
 - The front-end formula reads the roof on a high-roof van, so a Sprinter or Transit comes out at 69 to 83 in, above its hood.
 - An upstream edit that leaves `data_updated_at` alone and doesn't change a year's row count reaches the copy only at the next whole read, within 90 days.
 - The camera corridor is our own definition (site block plus one block each way). SFMTA hasn't published one that we could find.

@@ -61,10 +61,14 @@ MODEL_ALIASES = os.path.join(HERE, "model-aliases.csv")
 COMMON_MAKE_ROWS = 50
 
 SEP = re.compile(r"\s*[/|,;\\]+\s*")
-# An engine size: a displacement such as 3.0, 2.5L or 1.8T, standing alone or run into the model that follows
-# ("3.0CL"), and a cylinder count (V6, V-8, I4, W12). Dropped before the dots go, so 3.0CL leaves CL, not "3 0CL".
-DISPLACEMENT = re.compile(r"(?<![A-Z0-9.])\d\.\d(?:[LT](?![A-Z0-9]))?")
-CYLINDERS = re.compile(r"(?<![A-Z0-9])(?:V-?(?:6|8|10|12)|I-?[46]|W-?12)(?![A-Z0-9])")
+# An engine size, dropped before the dots go so 3.0CL leaves CL, not "3 0CL". Three forms only, because a bare
+# number can be the model itself (GENZE/2.0, BMW 5.28i, FORD 5.0 GT):
+#   run into a model of two letters or more      3.0CL, 3.2TL
+#   with an L or T                                2.5L, 1.8T
+#   bare, last in its segment, after a word       HONDA ACCORD 2.4
+# and a V cylinder count (V6, V-8, V12). I4 is left alone: it is also BMW's i4.
+DISPLACEMENT = re.compile(r"(?<![A-Z0-9.])(?:\d\.\d(?=[A-Z]{2})|\d\.\d[LT](?![A-Z0-9])|(?<=[A-Z0-9] )\d\.\d(?=\s*(?:[/|,;\\]|$)))")
+CYLINDERS = re.compile(r"(?<![A-Z0-9])V-?(?:6|8|10|12)(?![A-Z0-9])")
 # Colours and colour abbreviations officers write after the model. Stripped before a model is matched.
 COLOURS = set("""
 BLACK BLK BLAC BLCK BK BL WHITE WHT WHI WHIT WH WT GREY GRAY GRY GRE GR SILVER SLV SIL SILV SLVR SI
@@ -81,6 +85,8 @@ SUV VAN MINIVAN TRUCK TRK PICKUP PICK UP PU BUS MC MOTORCYCLE MOTO MOTORBIKE SCO
 EBIKE TRAILER CARGO PASSENGER PASS COMMERCIAL TAXI CAB LIMO PARKED HIT AND RUN HITANDRUN
 LLC INC CORP CO COMPANY MOTORS MOTOR MFG INDUSTRIES CUSTOM PK CLASS SERIES
 """.split())
+# Words that begin several motorcycle models but name no family of them (KTM SUPER DUKE, TRIUMPH STREET TRIPLE).
+NOT_FAMILIES = {"SUPER", "STREET", "IRON", "SPORT", "ROAD", "GRAND", "NEW", "CUSTOM", "SPECIAL", "CLASSIC"}
 # Words dropped from the model words wherever they stand: a performance line, not a model ("AMG C63" is a C-Class).
 SKIP_WORDS = {"AMG"}
 # vPIC makes whose names are also ordinary words or bicycle brands; read as a make only through
@@ -292,7 +298,7 @@ class Matcher(object):
     def _family(self, make, word, extended):
         """The family a word names: the whole first word of two or more of the make's motorcycle models."""
         w = squash(word)
-        if len(w) < 4 or not w.isalpha() or len(extended) < 2:
+        if len(w) < 4 or not w.isalpha() or len(extended) < 2 or w in NOT_FAMILIES or w in self.makes or w in self.aliases:
             return None
         moto = {squash(clean_model_name(m)) for m in self.moto_models_for(make)}
         firsts = set()

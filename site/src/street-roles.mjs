@@ -57,6 +57,7 @@ export function sig2(n) {
  * The model. ES5, because the page inlines its source as it stands.
  *   stress(role, B, i)                        block i's stress with the network as role; null where it isn't ridden
  *   connected(S, C, stressOf)                [commuters connected at stress 2 or lower, commuters counted]
+ *   lowShare(S, use, stressOf)               share of trip length on blocks of stress 2 or lower
  * S is streets.json, C commutes.json, stressOf(i) a block's stress (null: not ridden).
  */
 export function model() {
@@ -143,7 +144,18 @@ export function model() {
     }
     return [conn, tot];
   }
-  return { stress: stress, connected: connected, LOW: LOW };
+  // Share of commuter-feet on low-stress blocks: use[i] commuters run along block i on their shortest route
+  // (commutes.json use.bike or use.walk), stressOf(i) its stress (null: not low).
+  function lowShare(S, use, stressOf) {
+    var ft = S.blocks.ft, tot = 0, low = 0;
+    for (var i = 0; i < use.length; i++) if (use[i]) {
+      var f = use[i] * ft[i], s = stressOf(i);
+      tot += f;
+      if (s !== null && s <= LOW) low += f;
+    }
+    return tot ? low / tot : 0;
+  }
+  return { stress: stress, connected: connected, lowShare: lowShare, LOW: LOW };
 }
 
 export const MODEL_SRC = `(${model.toString()})()`;

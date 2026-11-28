@@ -1,6 +1,12 @@
-// Street Roles Map: every San Francisco street gets one job (through traffic, local trips, bikes or people on
-// foot), its bike traffic stress today and with those roles and the Biking and Rolling Plan network built, and one
-// stat row: SF residents' short commutes connected on streets most adults will bike, today and with the network.
+// Street Roles Map: every San Francisco street gets one job (through traffic, local trips or bikes), its bike
+// traffic stress today and with those roles and the Biking and Rolling Plan network built, one stat row (SF
+// residents' short commutes connected on streets most adults will bike, today and with the network), and how much
+// of those commutes' routes, biking or walking, runs on low-stress streets.
+//
+// Bryan, on the preview, 2026-11-28: "we should be assessing traffic stress metrics somehow to summarize impact on
+// pedestrians on common trips and bikers", so the trip table. And "Where are these walking-specific streets? Local
+// streets become more safe for biking and walking": stairways and paths (170 blocks, 7 miles) draw as local
+// streets, with no legend entry of their own, and aren't ridden.
 //
 // Bryan, approving v0 on 2026-11-27: "v0 is a citywide map of roles and LTS, plus one stat row: short commute
 // trips connected at LTS 2 today and with the network." And by voice: "Build both and let me edit which streets
@@ -19,7 +25,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
-import { SUMMARY, STREETS_FILE, COMMUTES_FILE, ROLE_COLOURS, ROLE_LABELS, ROLE_LINES, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
+import { SUMMARY, STREETS_FILE, COMMUTES_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles";
 export const file = "transportation/street-roles/index.html";
@@ -32,6 +38,8 @@ export const dataUpdated = SUMMARY.data_read;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const pct = (n, d) => `${Math.round((100 * n) / d)}%`;
+const share = (x) => `${Math.round(100 * x)}%`;
+const T0 = SUMMARY.trip_low_share;
 const S0 = SUMMARY;
 const VIEWS = [["roles", "Street roles"], ["today", "How bikeable today"], ["network", "How bikeable with the network"]];
 
@@ -62,7 +70,15 @@ const CSS = `<style>
 .sr-stat[data-card=today] .big { font-size: 1.3rem; }
 .sr-stat .pct { margin-left: 6px; }
 .sr-stat .pct { font-size: 0.84rem; color: var(--muted); }
-.sr-def { margin: 0; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
+.sr-trips { font-size: 0.84rem; }
+.sr-trips p { margin: 0 0 4px; font-weight: 600; line-height: 1.3; }
+.sr-trips table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sr-trips th, .sr-trips td { padding: 2px 0 2px 6px; text-align: right; font-weight: 400; text-transform: none; letter-spacing: normal; font-size: 0.84rem; }
+.sr-trips tbody th { white-space: nowrap; }
+.sr-trips th[scope=row] { text-align: left; }
+.sr-trips thead th { font-size: 0.76rem; color: var(--muted); }
+.sr-trips th[scope=row] { padding-left: 0; }
+.sr-trips td.net { font-weight: 700; }
 .sr-key { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.84rem; }
 .sr-key li { display: flex; align-items: center; gap: 7px; }
 .sr-key i { width: 18px; height: 4px; border-radius: 2px; flex: none; }
@@ -87,7 +103,9 @@ const CSS = `<style>
   .sr-edits p { margin: 0; min-height: 0; font-size: 0.78rem; flex: 1; }
   .sr-stage { height: 46vh; order: 3; }
   .sr-ctl { order: 1; }
-  .sr-out { order: 2; gap: 6px; }
+  .sr-out { display: contents; }
+  .sr-out > * { order: 2; }
+  .sr-out > .sr-trips { order: 4; }
   .sr-asof { display: none; }
   .sr-card { position: static; width: auto; box-shadow: none; margin-top: 8px; }
   .sr-key { flex-direction: row; flex-wrap: wrap; gap: 2px 12px; font-size: 0.78rem; }
@@ -96,7 +114,7 @@ const CSS = `<style>
 </style>`;
 
 const viewBtn = ([k, l]) => `<button type="button" class="sr-opt" data-view="${k}" aria-pressed="${k === "roles"}">${esc(l)}</button>`;
-const roleKey = Object.keys(ROLE_LABELS).map((r) => `<li><i style="background:${ROLE_COLOURS[r]}"></i>${ROLE_LABELS[r]}</li>`).join("");
+const roleKey = Object.keys(ROLE_LABELS).filter((r) => r !== "walk").map((r) => `<li><i style="background:${ROLE_COLOURS[r]}"></i>${ROLE_LABELS[r]}</li>`).join("");
 
 const CONFIG = {
   colours: ROLE_COLOURS, labels: ROLE_LABELS, bands: STRESS_BANDS, total: S0.commuters_in_window,
@@ -166,6 +184,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     $("[data-card=network]").classList.add("busy");
     setTimeout(function () {
       count = M.connected(S, Cm, function (i) { return net[i]; })[0];
+      trips();
       $("[data-card=network]").classList.remove("busy");
       figures(); controls();
     }, 20);
@@ -182,9 +201,16 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     $$("[data-card]").forEach(function (c) { c.classList.toggle("lead", c.dataset.card === (st.view === "today" ? "today" : "network")); });
     var mine = n ? '<li class="mine"><i></i>Changed by you</li>' : "";
     $("[data-key]").innerHTML = st.view === "roles" ? ${JSON.stringify(roleKey)} + mine
-      : C.bands.map(function (b) { return '<li><i style="background:' + sfMapToken(b[2]) + '"></i>' + h(b[1]) + "</li>"; }).join("") + '<li><i style="background:#c9cdd2"></i>Pedestrian street, not ridden</li>' + mine;
+      : C.bands.map(function (b) { return '<li><i style="background:' + sfMapToken(b[2]) + '"></i>' + h(b[1]) + "</li>"; }).join("") + mine;
   }
   function sfMapToken(t) { return window.sfMap ? sfMap.token(t) : "var(" + t + ")"; }
+  // The trip table's "with the network" column, on the roles as they stand. Stairways and paths are car-free on foot.
+  function trips() {
+    var B = S.blocks, walk = S.roles.indexOf("walk");
+    var s = function (x) { return Math.round(100 * x) + "%"; };
+    $("[data-trip=bike]").textContent = s(M.lowShare(S, Cm.use.bike, function (i) { return net[i]; }));
+    $("[data-trip=walk]").textContent = s(M.lowShare(S, Cm.use.walk, function (i) { return B.role[i] === walk ? 1 : net[i]; }));
+  }
   function figures() {
     $("[data-net]").textContent = sig2(count);
     $("[data-net-pct]").textContent = pct(count);
@@ -201,9 +227,10 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     if (!map || !map.getSource("sr")) return;
     map.getSource("sr").setData(sfMap.collection(features()));
     var col;
-    if (st.view === "roles") col = ["match", ["get", "r"], 0, C.colours.through, 1, C.colours.local, 2, C.colours.bike, C.colours.walk];
+    if (st.view === "roles") col = ["match", ["get", "r"], 0, C.colours.through, 1, C.colours.local, 2, C.colours.bike, C.colours.local];
     else col = ["match", ["get", st.view === "today" ? "s0" : "s1"], 0, sfMap.token("--seq-3"), 1, sfMap.token("--seq-2"), 2, sfMap.token("--seq-1"), "#c9cdd2"];
     map.setPaintProperty("sr-line", "line-color", col);
+    map.setFilter("sr-line", st.view === "roles" ? null : ["!=", ["get", st.view === "today" ? "s0" : "s1"], -1]);
     map.setLayoutProperty("sr-mine", "visibility", st.view === "roles" ? "visible" : "none");
     light();
   }
@@ -228,7 +255,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     sel.forEach(function (j) { ft += B.ft[j]; });
     var len = ft < 1000 ? Math.round(ft / 10) * 10 + " ft" : (ft / 5280).toFixed(ft < 52800 ? 1 : 0) + " mi";
     var changed = !!st.edits[B.cnn[i]];
-    var why = changed ? "You changed this street. Our default is " + C.labels[def].toLowerCase() + ": " + S.rules[B.why[i]].charAt(0).toLowerCase() + S.rules[B.why[i]].slice(1)
+    var why = changed ? "Our default is " + C.labels[def].toLowerCase() + ": " + S.rules[B.why[i]].charAt(0).toLowerCase() + S.rules[B.why[i]].slice(1)
       : S.rules[B.why[i]];
     var plan = sel.some(function (j) { return B.plan[j]; });
     var picks = ["through", "local"].concat(plan ? ["bike"] : []);
@@ -331,7 +358,7 @@ export function render() {
   const body = `${CSS}
 <div class="sr-head">
   <h1>Street Roles Map</h1>
-  <p class="lede">Each street gets one role: through traffic, local trips, bikes, or people on foot. With the network: these roles plus the full Biking and Rolling Plan.</p>
+  <p class="lede">Each street gets one role: through traffic, local trips, or bikes. With the network: these roles plus the full Biking and Rolling Plan.</p>
 </div>
 <link rel="sr-streets" href="${STREETS_PATH}"><link rel="sr-commutes" href="${COMMUTES_PATH}">
 <div class="sr" data-sr>
@@ -349,6 +376,16 @@ export function render() {
       <div class="sr-stat lead" data-card="network"><span class="when">With the network</span><span class="big" data-net>${sig2(S0.connected_network)}</span><span class="pct" data-net-pct>${pct(S0.connected_network, S0.commuters_in_window)}</span></div>
       <div class="sr-stat" data-card="today"><span class="when">Today</span><span class="big">${sig2(S0.connected_today)}</span><span class="pct">${pct(S0.connected_today, S0.commuters_in_window)}</span></div>
     </div>
+    <div class="sr-trips">
+      <p>How much of these commutes' shortest route is on low-stress streets?</p>
+      <table>
+        <thead><tr><th></th><th scope="col">Today</th><th scope="col">With the network</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Biking</th><td>${share(T0.bike.today)}</td><td class="net" data-trip="bike">${share(T0.bike.network)}</td></tr>
+          <tr><th scope="row">Walking, a mile or less</th><td>${share(T0.walk.today)}</td><td class="net" data-trip="walk">${share(T0.walk.network)}</td></tr>
+        </tbody>
+      </table>
+    </div>
     <ul class="sr-key" data-key></ul>
     <p class="sr-asof"><a href="${ABOUT}">How we measured</a></p>
   </div>
@@ -362,7 +399,7 @@ ${MAP_HEAD}
 ${SCRIPT}`;
   return page({
     title: "Street Roles Map",
-    description: "Every San Francisco street given one role, through, local, bike or walk, with its bike traffic stress today and with the network, and how many short commutes it connects.",
+    description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with the network, how many short commutes it connects, and how much of them runs on low-stress streets.",
     path,
     body,
     sources: SOURCES,

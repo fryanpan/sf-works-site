@@ -31,15 +31,20 @@ INPUTS, all held copies read by the scripts named, none refetched here except th
                      home and work block both in San Francisco, summed to block group pairs. Passed as --lodes.
 
 ROLES, the default, in this order (ROLE_RULES below carries the sentence the page shows for each):
-  walk     a pedestrian street (layer STREETS_PEDESTRI, as the centerlines spell it). Not ridden in the stress network.
-  through  an arterial or major street in the city's classification (classcode 3 or 2), unless the plan routes
+  walk     a pedestrian street (layer STREETS_PEDESTRI, as the centerlines spell it): stairways and paths. Not ridden
+           in the stress network. The page draws them as local streets and offers no role change.
+  through  a major, arterial or collector street in the city's classification (classcode 2, 3 or 4), unless the plan routes
            bikes on it without a separated bikeway, which makes it a bike street. "Separated" is the plan's own
            group: "Separated facilities are those that provide some kind of vertical separation between people
            biking and rolling and cars" (Biking and Rolling Plan, March 2025, printed pp. 74-75), and its
            Separated, Car-free and Shared-use Path facilities are that group. Shared, Shared L3 and Undecided
            are not.
   bike     any other block on the plan's network.
-  local    every other surface street: collectors (4) and residential streets (5).
+  local    every other surface street: residential streets (5).
+  Collectors are through so that through streets sit closer together: with arterials alone, 36% of the other
+  ridden street miles (local and bike) lie more than a quarter mile along the street network from a through street;
+  with collectors, 14% (summary.json local_far_arterials_only and local_far_from_through). What stays far includes
+  Treasure Island, the Presidio and hilltop streets such as Twin Peaks Blvd.
 Freeways (1), ramps (6) and class 0 rows (paper, private and unaccepted streets) are left out.
 
 STRESS WITH THE NETWORK, by role (stress_with below), with Mekuria, Furth and Nixon's Table 4 for mixed traffic
@@ -107,14 +112,20 @@ ROLES = ("through", "local", "bike", "walk")
 # Why the default rule gave a block its role, the sentence its card shows.
 ROLE_RULES = {
     "art": "An arterial or major street in the city's street classification, so it carries through traffic.",
-    "art-sep": "An arterial in the city's street classification, where the Biking and Rolling Plan puts a separated "
+    "col": "A collector street in the city's street classification, so it carries through traffic. Collectors space "
+           "through streets closer, so drivers don't cross a neighborhood on local streets.",
+    "art-sep": "A main street in the city's street classification, where the Biking and Rolling Plan puts a separated "
                "bikeway. It carries through traffic, with bikes kept apart.",
-    "art-brp": "An arterial in the city's street classification, but the Biking and Rolling Plan routes bikes on it "
+    "art-brp": "A main street in the city's street classification, but the Biking and Rolling Plan routes bikes on it "
                "without a separated bikeway, so we make it a bike street.",
     "brp": "On the Biking and Rolling Plan's North Star network.",
-    "loc": "A collector or residential street in the city's street classification, so it serves local trips.",
-    "walk": "A pedestrian street in the city's street centerlines.",
+    "loc": "A residential street in the city's street classification, so it serves local trips.",
+    "walk": "A stairway or path for people on foot. It shows as a local street and isn't ridden.",
 }
+# Classcodes that carry through traffic: 2 major, 3 arterial, 4 collector.
+THROUGH_CLASSES = ("2", "3", "4")
+# Walking trips: commutes whose shortest route is at most this long.
+WALK_MAX_FT = 1 * MILE
 SURFACE = {"2", "3", "4", "5"}
 
 
@@ -164,13 +175,13 @@ def stress_with(role, b):
 def default_role(cls, layer, plan):
     if layer.startswith("STREETS_PEDESTRI"):
         return "walk", "walk"
-    arterial = cls in ("2", "3")
+    main = cls in THROUGH_CLASSES
     if plan:
-        if arterial:
+        if main:
             return ("through", "art-sep") if plan in SEPARATED else ("bike", "art-brp")
         return "bike", "brp"
-    if arterial:
-        return "through", "art"
+    if main:
+        return "through", "art" if cls in ("2", "3") else "col"
     return "local", "loc"
 
 
@@ -471,6 +482,84 @@ def dijkstra(adj, sources, limit):
     return dist
 
 
+def block_adjacency(streets, keep):
+    """Like adjacency, with the block index on each edge, so a shortest-path tree can name the blocks it uses."""
+    B = streets["blocks"]
+    adj = [[] for _ in range(streets["nodes"])]
+    for i in range(len(B["cnn"])):
+        if keep(i):
+            a, b, w = B["a"][i], B["b"][i], max(1, B["ft"][i])
+            adj[a].append((b, w, i))
+            adj[b].append((a, w, i))
+    return adj
+
+
+def trip_use(streets, commutes, keep, lo, hi):
+    """Commuters whose shortest route (on the blocks keep admits) runs along each block, for commute pairs with that
+    route lo to hi feet long. Ties go to the first edge found, so a rerun gives the same tree."""
+    B = streets["blocks"]
+    use = [0] * len(B["cnn"])
+    adj = block_adjacency(streets, keep)
+    for o, row in enumerate(commutes["pairs"]):
+        if not row:
+            continue
+        dist, via, order = {}, {}, []
+        h = [(0, commutes["home"][o], -1)]
+        while h:
+            d, u, e = heapq.heappop(h)
+            if u in dist:
+                continue
+            dist[u] = d
+            via[u] = e
+            order.append(u)
+            if d > hi:
+                break
+            for v, w, i in adj[u]:
+                if v not in dist:
+                    heapq.heappush(h, (d + w, v, i))
+        load = collections.Counter()
+        for wbg, n, _ in row:
+            t = commutes["work"][wbg]
+            if t in dist and lo <= dist[t] <= hi:
+                load[t] += n
+        for u in reversed(order):
+            if load[u] and via[u] >= 0:
+                i = via[u]
+                use[i] += load[u]
+                load[B["a"][i] if B["b"][i] == u else B["b"][i]] += load[u]
+    return use
+
+
+def low_share(streets, use, stress):
+    """Share of the commuter-feet in use that lie on blocks of stress LOW or less (None: not low)."""
+    B = streets["blocks"]
+    tot = low = 0
+    for i, u in enumerate(use):
+        if u:
+            f = u * B["ft"][i]
+            tot += f
+            if stress[i] is not None and stress[i] <= LOW:
+                low += f
+    return round(low / tot, 4) if tot else 0
+
+
+def through_reach(streets, through):
+    """Share of the other ridden street miles (local and bike) more than a quarter mile along the street network from
+    a block through(i) admits."""
+    B = streets["blocks"]
+    roles = [ROLES[r] for r in B["role"]]
+    adj = adjacency(streets, lambda i: roles[i] != "walk")
+    src = sorted({n for i in range(len(roles)) if through(i) for n in (B["a"][i], B["b"][i])})
+    dist = dijkstra(adj, src, float("inf"))
+    tot = far = 0
+    for i, r in enumerate(roles):
+        if r != "walk" and not through(i):
+            tot += B["ft"][i]
+            if min(dist.get(B["a"][i], 1e12), dist.get(B["b"][i], 1e12)) > MILE / 4:
+                far += B["ft"][i]
+    return round(far / tot, 4)
+
+
 def figure(streets, commutes, stress):
     """(commuters connected at LOW, commuters in the window) for a list of block stress values (None: not ridden)."""
     adj = adjacency(streets, lambda i: stress[i] is not None and stress[i] <= LOW)
@@ -500,6 +589,13 @@ def route(args):
         for r in row:
             l4 = dist.get(commutes["work"][r[0]])
             r[2:] = [None if l4 is None else int(round(l4))]
+    # Commuters along each block on their shortest route: bike trips in the commute window on rideable blocks,
+    # walking trips up to WALK_MAX_FT on every block, stairways and paths included.
+    commutes["use"] = {
+        "bike": trip_use(streets, commutes, lambda i: B["role"][i] != walk, TRIP_MIN_FT, TRIP_MAX_FT),
+        "walk": trip_use(streets, commutes, lambda i: True, 0, WALK_MAX_FT),
+        "walk_max_ft": WALK_MAX_FT,
+    }
     stable.write_json(COMMUTES, commutes, separators=(",", ":"))
 
     n = len(B["cnn"])
@@ -520,6 +616,14 @@ def route(args):
     why = collections.Counter()
     for i in range(n):
         why[B["why"][i]] += B["ft"][i] / MILE
+    on_foot = lambda s: [1 if B["role"][i] == walk else s[i] for i in range(n)]  # noqa: E731  (car-free)
+    trips = {
+        "bike": {"today": low_share(streets, commutes["use"]["bike"], today),
+                 "network": low_share(streets, commutes["use"]["bike"], net)},
+        "walk": {"today": low_share(streets, commutes["use"]["walk"], on_foot(today)),
+                 "network": low_share(streets, commutes["use"]["walk"], on_foot(net))},
+    }
+    through_names = len({B["name"][i] for i in range(n) if ROLES[B["role"][i]] == "through"})
     summary = {
         "about": "Street Roles Map default figures, by tools/street-roles/street-roles.py route.",
         "data_read": streets["meta"]["data_read"],
@@ -530,6 +634,11 @@ def route(args):
         "miles_by_role": {k: round(miles[k], 1) for k in ROLES},
         "miles_by_rule": {k: round(why[k], 1) for k in sorted(why)},
         "miles_by_stress": {k: {s: round(v[s], 1) for s in sorted(v)} for k, v in stress_miles.items()},
+        "trip_low_share": trips,
+        "through_streets": through_names,
+        "local_far_from_through": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through"),
+        "local_far_arterials_only": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through" and B["why"][i] != "col"),
+        "walk_blocks": sum(1 for r in B["role"] if r == walk),
         "blocks": n,
         "unrated_blocks": n - sum(B["rated"]),
     }
@@ -577,8 +686,16 @@ def check():
         fails.append("only %d SF-to-SF commuters in LODES" % c["lodes"]["sf_to_sf_jobs"])
     if paired > placed:
         fails.append("pairs hold more commuters (%d) than LODES placed (%d)" % (paired, placed))
+    use = c.get("use")
+    if use is not None:
+        for k in ("bike", "walk"):
+            if len(use[k]) != n or any(u < 0 for u in use[k]) or sum(1 for u in use[k] if u) < 2000:
+                fails.append("trip use for %s doesn't cover the blocks" % k)
     if os.path.exists(SUMMARY):
         m = json.load(open(SUMMARY, encoding="utf-8"))
+        for k, v in (m.get("trip_low_share") or {}).items():
+            if not (0 < v["today"] <= v["network"] <= 1):
+                fails.append("%s trip low-stress shares out of order: today %s, network %s" % (k, v["today"], v["network"]))
         if m["commuters_in_window"] < 150000:
             fails.append("only %d commuters in the half-mile to 6-mile window" % m["commuters_in_window"])
         if not (0 < m["connected_today"] <= m["connected_network"] <= m["commuters_in_window"] <= placed):

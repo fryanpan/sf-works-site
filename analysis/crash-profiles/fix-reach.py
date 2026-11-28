@@ -92,6 +92,7 @@ OUTPUT, out/crash-augment/profiles/fix-reach.json
   checks               family totals against results.json, and how many crashes each class could be read for.
                        police_control_device_by_node_class cross-checks the signal and stop sign layers against the
                        police report's control_device at each intersection crash.
+  place_blocks         the CNNs of the ltn_cell, slow_street, hin and limit20 blocks, for outcomes.py.
 Every figure is a count of police-reported injury crashes and the people in them.
 """
 
@@ -830,6 +831,9 @@ def compute():
         "all_groups": coverage | {e: allp[e] for e in exprs},
         "groups": groups,
         "units": units,
+        # the blocks two place classes stand on, for analysis/crash-profiles/outcomes.py
+        "place_blocks": {"ltn_cell": sorted(in_cell), "slow_street": sorted(c for c in slow if c in net.surface),
+                         "hin": sorted(hin24["blocks"]), "limit20": sorted(c for c in limit20 if c in net.surface)},
         "checks": checks,
         "sources": {
             "3psu-pn9h": streets.read_on, "ybh5-27n2": signals_src.read_on, "3t7b-gebn": speed_src.read_on,

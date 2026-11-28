@@ -6027,6 +6027,63 @@
     "notes/road-pricing-2026-11/2026-11-05-evidence.md"
    ],
    "gaps": "Tagged web search in the note; the PSRC report was not reached."
+  },
+  {
+   "id": "who-heat-v4-2",
+   "citation": "WHO Regional Office for Europe, Health economic assessment tool (HEAT) for walking and cycling, v4.2, physical activity module (relative risks from Kelly and others 2014's meta-analysis)",
+   "url": "https://heat4.heatwalkingcycling.org/",
+   "levers": [
+    "crash-fixes:ltn-cell-program-citywide",
+    "crash-fixes:connected-network-plan",
+    "crash-fixes:circulation-plan-sectors"
+   ],
+   "use": "Turns a fix's new walking and biking trips into premature deaths avoided a year: relative risk 0.89 per 168 minutes of walking a week and 0.90 per 100 minutes of cycling, linear below the caps, times SF's death rate.",
+   "kind": "behaviour",
+   "design": "A consensus method built on a meta-analysis of prospective cohort studies of walking, cycling and all-cause mortality.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Cohort studies adjusted for confounders, without a comparison group given a change in walking or cycling.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Mostly European and North American adult cohorts; SF adults are similar, but the rate is applied to everyone switching, scaled by the 60% to 80% assumed to be in HEAT's age range."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Habitual walking and cycling, against new commute and errand trips that a fix adds; e-bikes get cycling's full relative risk."
+    },
+    "comparison": {
+     "rating": "none",
+     "why": "Less active people in the same cohorts."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "All-cause mortality, the outcome valued."
+    }
+   },
+   "transfer": {
+    "studyEffect": "0.89 (0.83 to 0.96) per 168 walking minutes a week; 0.90 (0.87 to 0.94) per 100 cycling minutes",
+    "ourEffect": "0 to 74 premature deaths avoided a year for one fix",
+    "studyExtent": "Adults' habitual activity",
+    "ourExtent": "SF's new walking and biking trips from a fix's car trips cut",
+    "sizeMatch": "match",
+    "why": "Applied in HEAT's own units, minutes a week against the reference volume, with no rescale."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "A health method with no cost of its own."
+   },
+   "test": {
+    "low": "the confidence interval's weaker relative risk, the fewest trips and shortest lengths",
+    "high": "the stronger relative risk, the most trips and longest lengths"
+   },
+   "gradedFrom": [
+    "https://heat4.heatwalkingcycling.org/"
+   ],
+   "gaps": "Kelly and others 2014 was not opened; its relative risks were read from the HEAT v4.2 page on 2026-11-28. HEAT's five-year build-up is left out (steady state)."
   }
  ],
  "documents": [

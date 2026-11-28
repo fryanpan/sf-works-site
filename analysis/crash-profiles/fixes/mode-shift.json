@@ -28,6 +28,30 @@
     "tag": "[inference — mine], from MTA 2025 and Eliasson 2014 [primary — read 2026-11-05, per note]"
    }
   },
+  "circulation-plan-sectors": {
+   "cut": {
+    "low": 0.0,
+    "mid": 0.105896,
+    "high": 0.105896
+   },
+   "miles": null,
+   "mix": {
+    "bike": 0.714286,
+    "walk": 0.142857,
+    "transit": 0.142857
+   },
+   "measured": "Ghent's 2017 circulation plan: residents' trips as a car driver fell from 40% to 33%, 2015 to 2018, with no comparison city (Ghent evaluation 2019).",
+   "how": "A 17.5% fall in residents' car trips (7 / 40), on the about 60% of SF's car trips residents make (73% of trips at a 43.9% car share, over 53%) = 10.6%. Ghent's bike share rose 30% to 35% as car driving fell 7 points, so 5 of 7 removed trips go to biking and the rest to walking and transit. Low 0, because nothing separates the plan from the trend [inference — mine]",
+   "outside_reach": true,
+   "studies": [
+    "ghent-2019-circulation-plan"
+   ],
+   "source": {
+    "title": "Ghent circulation plan evaluation 2019",
+    "url": "https://www.Stad.Gent/sites/default/files/onepager/cta/Evaluatierapport%20Circulatieplan%20Gent%202019%20finaal.pdf",
+    "tag": "[primary — read 2026-10-18, per note]"
+   }
+  },
   "citywide-per-mile-charge": {
    "cut": {
     "low": 0.005833,
@@ -53,26 +77,30 @@
     "tag": "[inference — mine], elasticities [secondary — verify, per note]"
    }
   },
-  "parking-cash-out-enforced": {
+  "connected-network-plan": {
    "cut": {
-    "low": 0.000193,
-    "mid": 0.000442,
-    "high": 0.001045
+    "low": 0.0,
+    "mid": 0.01,
+    "high": 0.016
    },
-   "miles": null,
+   "miles": {
+    "low": 0.0,
+    "mid": 0.01,
+    "high": 0.016
+   },
    "mix": {
-    "transit": 1.0
+    "bike": 1.0
    },
-   "measured": "Shoup 1997, eight California firms: vehicle trips down about 7% at the two firms offering plain cash-out, solo drivers down 17% across all eight.",
-   "how": "Solo drivers who stop: low 500 (Washington DC's reported result scaled to SF), mid 792 (11,000 covered workers x 7.2%), high 1,872 (26,000 x 7.2%); each removes 2 car trips a workday, 150 days low and 217 days otherwise, against 777 million SF car trips a year (2.36 million a weekday x 329 weekday equivalents); the drivers who stop are taken to ride transit, the cautious choice because new riders add injuries [inference — mine]",
+   "measured": "New Zealand cities with new walking and cycling networks: 1% less distance per vehicle, 1.6% by year 3, against two cities without (Keall et al. 2018). London's mini-Hollands: car use only a non-significant downward trend (Aldred 2019).",
+   "how": "Low 0 (London), mid 1% and high 1.6% of SF's vehicle miles (Keall), applied as miles; car trips taken to fall as fast as miles, which is cautious, since the trips moved to bikes are shorter than the average car trip [inference — mine]. The trips go to biking. New Zealand started far below SF's 80% coverage, so the transfer leans high.",
    "outside_reach": false,
    "studies": [
-    "shoup-1997-cash-out"
+    "keall-2018-new-zealand"
    ],
    "source": {
-    "title": "Mobility plan ranking inputs, row A1 (SF Works research note, 2026-11-06)",
-    "url": "https://ideas.repec.org/a/eee/trapol/v4y1997i4p201-216.html",
-    "tag": "[inference — mine], Shoup [primary — read 2026-11-04, abstract only, per note]"
+    "title": "Mobility plan methods, row D1 (SF Works research note, 2026-11-05)",
+    "url": "https://doi.org/10.1016/j.trd.2018.10.004",
+    "tag": "[secondary — verify, per note]"
    }
   },
   "ltn-cell-program-citywide": {
@@ -103,28 +131,130 @@
     "tag": "[inference — mine], Goodman [primary — read 2026-11-04, per note]"
    }
   },
-  "circulation-plan-sectors": {
+  "muni-corridor-package": {
    "cut": {
-    "low": 0.0,
-    "mid": 0.105896,
-    "high": 0.105896
+    "low": 0.000539,
+    "mid": 0.002755,
+    "high": 0.016974
+   },
+   "miles": {
+    "low": 0.000175,
+    "mid": 0.000896,
+    "high": 0.005519
+   },
+   "mix": {
+    "transit": 1.0
+   },
+   "measured": "Bus ridership elasticity to in-vehicle time 0.4 to 0.6 (Paulley et al. 2006, via Handy et al. 2013), and 10% to 50% of new riders replacing a car trip.",
+   "how": "The lever model's SF residents' car miles cut a year, 0.57M, 3.39M and 23.3M, the model's per-mile figure times each line's route miles, over the residents' share (0.73, 0.85, 0.95) for every rider, are person miles by car: over 1.86 miles a replaced trip they give car trips, over SF's 777 million a year (53% of 4,457,310 a weekday x 328.99 weekday equivalents, traffic-lever.json); over 1.52 people a car they give vehicle miles, over SF's 2.92 billion (8.89 million a weekday x 328.99), applied as miles. The new trips go to Muni.",
+   "outside_reach": false,
+   "studies": [
+    "handy-carb-transit-service"
+   ],
+   "source": {
+    "title": "Muni levers by car miles (SF Works lever model, scripts/muni-ewt/lever_car_miles.py)",
+    "url": "https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf",
+    "tag": "[inference — mine], elasticities and diversion share [secondary — verify, per lever model]"
+   }
+  },
+  "muni-frequency-10pct": {
+   "cut": {
+    "low": 0.000336,
+    "mid": 0.001698,
+    "high": 0.005799
+   },
+   "miles": {
+    "low": 0.000109,
+    "mid": 0.000552,
+    "high": 0.001886
+   },
+   "mix": {
+    "transit": 1.0
+   },
+   "measured": "Bus ridership elasticity to frequency 0.3, 0.5 and 1.0 (Evans 2004, TCRP 95 ch. 9, via Handy et al. 2013), and 10% to 50% of new riders replacing a car trip (Handy et al. 2013, p. 6).",
+   "how": "The lever model's SF residents' car miles cut a year, 0.36M, 2.09M and 7.96M summed over the 16 frequent bus lines, over the residents' share (0.73, 0.85, 0.95) for every rider, are person miles by car: over 1.86 miles a replaced trip they give car trips, over SF's 777 million a year (53% of 4,457,310 a weekday x 328.99 weekday equivalents, traffic-lever.json); over 1.52 people a car they give vehicle miles, over SF's 2.92 billion (8.89 million a weekday x 328.99), applied as miles. The new trips go to Muni.",
+   "outside_reach": false,
+   "studies": [
+    "handy-carb-transit-service"
+   ],
+   "source": {
+    "title": "Muni levers by car miles (SF Works lever model, scripts/muni-ewt/lever_car_miles.py)",
+    "url": "https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf",
+    "tag": "[inference — mine], elasticities and diversion share [secondary — verify, per lever model]"
+   }
+  },
+  "muni-signal-priority": {
+   "cut": {
+    "low": 4.1e-05,
+    "mid": 0.000331,
+    "high": 0.002605
+   },
+   "miles": {
+    "low": 1.3e-05,
+    "mid": 0.000108,
+    "high": 0.000847
+   },
+   "mix": {
+    "transit": 1.0
+   },
+   "measured": "Bus ridership elasticity to in-vehicle time 0.4 to 0.6 (Paulley et al. 2006, via Handy et al. 2013), and 10% to 50% of new riders replacing a car trip.",
+   "how": "The lever model's SF residents' car miles cut a year, 0.04M, 0.41M and 3.58M summed over the 16 lines, over the residents' share (0.73, 0.85, 0.95) for every rider, are person miles by car: over 1.86 miles a replaced trip they give car trips, over SF's 777 million a year (53% of 4,457,310 a weekday x 328.99 weekday equivalents, traffic-lever.json); over 1.52 people a car they give vehicle miles, over SF's 2.92 billion (8.89 million a weekday x 328.99), applied as miles. The new trips go to Muni.",
+   "outside_reach": false,
+   "studies": [
+    "handy-carb-transit-service"
+   ],
+   "source": {
+    "title": "Muni levers by car miles (SF Works lever model, scripts/muni-ewt/lever_car_miles.py)",
+    "url": "https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf",
+    "tag": "[inference — mine], elasticities and diversion share [secondary — verify, per lever model]"
+   }
+  },
+  "parking-cash-out-enforced": {
+   "cut": {
+    "low": 0.000193,
+    "mid": 0.000442,
+    "high": 0.001045
    },
    "miles": null,
    "mix": {
-    "bike": 0.714286,
-    "walk": 0.142857,
-    "transit": 0.142857
+    "transit": 1.0
    },
-   "measured": "Ghent's 2017 circulation plan: residents' trips as a car driver fell from 40% to 33%, 2015 to 2018, with no comparison city (Ghent evaluation 2019).",
-   "how": "A 17.5% fall in residents' car trips (7 / 40), on the about 60% of SF's car trips residents make (73% of trips at a 43.9% car share, over 53%) = 10.6%. Ghent's bike share rose 30% to 35% as car driving fell 7 points, so 5 of 7 removed trips go to biking and the rest to walking and transit. Low 0, because nothing separates the plan from the trend [inference — mine]",
-   "outside_reach": true,
+   "measured": "Shoup 1997, eight California firms: vehicle trips down about 7% at the two firms offering plain cash-out, solo drivers down 17% across all eight.",
+   "how": "Solo drivers who stop: low 500 (Washington DC's reported result scaled to SF), mid 792 (11,000 covered workers x 7.2%), high 1,872 (26,000 x 7.2%); each removes 2 car trips a workday, 150 days low and 217 days otherwise, against 777 million SF car trips a year (2.36 million a weekday x 329 weekday equivalents); the drivers who stop are taken to ride transit, the cautious choice because new riders add injuries [inference — mine]",
+   "outside_reach": false,
    "studies": [
-    "ghent-2019-circulation-plan"
+    "shoup-1997-cash-out"
    ],
    "source": {
-    "title": "Ghent circulation plan evaluation 2019",
-    "url": "https://www.Stad.Gent/sites/default/files/onepager/cta/Evaluatierapport%20Circulatieplan%20Gent%202019%20finaal.pdf",
-    "tag": "[primary — read 2026-10-18, per note]"
+    "title": "Mobility plan ranking inputs, row A1 (SF Works research note, 2026-11-06)",
+    "url": "https://ideas.repec.org/a/eee/trapol/v4y1997i4p201-216.html",
+    "tag": "[inference — mine], Shoup [primary — read 2026-11-04, abstract only, per note]"
+   }
+  },
+  "red-transit-lanes": {
+   "cut": {
+    "low": 0.0,
+    "mid": 0.00027,
+    "high": 0.002267
+   },
+   "miles": {
+    "low": 0.0,
+    "mid": 8.8e-05,
+    "high": 0.000737
+   },
+   "mix": {
+    "transit": 1.0
+   },
+   "measured": "Bus ridership elasticity to in-vehicle time 0.4 to 0.6 (Paulley et al. 2006, via Handy et al. 2013), and 10% to 50% of new riders replacing a car trip.",
+   "how": "The lever model's SF residents' car miles cut a year, 0, 0.33M and 3.11M, a paint lane plus red paint on one mile of each of the 16 lines, over the residents' share (0.73, 0.85, 0.95) for every rider, are person miles by car: over 1.86 miles a replaced trip they give car trips, over SF's 777 million a year (53% of 4,457,310 a weekday x 328.99 weekday equivalents, traffic-lever.json); over 1.52 people a car they give vehicle miles, over SF's 2.92 billion (8.89 million a weekday x 328.99), applied as miles. The new trips go to Muni. The red lanes' own crash effect was measured on the three corridors, so the cut acts only outside them.",
+   "outside_reach": true,
+   "studies": [
+    "handy-carb-transit-service"
+   ],
+   "source": {
+    "title": "Muni levers by car miles (SF Works lever model, scripts/muni-ewt/lever_car_miles.py)",
+    "url": "https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf",
+    "tag": "[inference — mine], elasticities and diversion share [secondary — verify, per lever model]"
    }
   }
  },

@@ -346,7 +346,30 @@ UNITS = {
     "slow-streets-network": (30, 85, "the repo's first 30 miles to the plan's 85 miles of Shared streets (record unit)"),
     "school-streets-citywide-program": (230, 230, "more than 230 schools named for safety work by 2028 (record unit)"),
     "school-crossing-guards": (90, 97, "about 90 to 97 schools with guards (record cost text)"),
+    "publicized-sobriety-checkpoints": (52, 52, "52 checkpoints a year, weekly, the schedule of the West Virginia low-staff "
+                                        "program NHTSA evaluated (DOT HS 812 420); SFPD ran about 4 in 2025 (record sf_now)"),
 }
+# Rotating mobile speed cameras, sized at the enforcement Queensland ran while its area-wide result was measured:
+# 2,017 camera hours a month on average in 1998 to 2002, against 5,993 a month in 2003 at 16.3 hours per 1,000
+# residents a year (NSW Transport, 2011 Mobile Speed Camera Review), so 16.3 x 2,017 / 5,993 = 5.49 hours per 1,000
+# residents a year. SF's residents are Census 2020's 873,965 (denominators.json, DataSF p2fw-hsrv). A unit is
+# counted at 6 hours a day every day, Queensland's "up to six hours per day" (Wilson et al. 2012 Cochrane review),
+# 2,190 hours a year [inference — mine: a unit could run longer, which lowers the count].
+MOBILE_HOURS_PER_1000 = 16.3 * 2017 / 5993
+MOBILE_UNIT_HOURS = 6 * 365
+DENOMINATORS = os.path.join(ROOT, "out", "crash-augment", "profiles", "denominators.json")
+
+
+def mobile_units():
+    census = next(f for f in load(DENOMINATORS)["feasibility"] if f["source"].startswith("Census 2020 block population"))
+    residents = census["coverage"]["residents"]
+    hours = MOBILE_HOURS_PER_1000 * residents / 1000
+    n = hours / MOBILE_UNIT_HOURS
+    return (n, n, "%.1f camera units: Queensland's %.2f camera hours per 1,000 residents a year while its result was "
+            "measured (NSW 2011 review), x SF's %s residents (Census 2020) = %s hours, at %s hours a unit a year"
+            % (n, MOBILE_HOURS_PER_1000, "{:,}".format(residents), "{:,.0f}".format(hours), "{:,}".format(MOBILE_UNIT_HOURS)))
+
+
 SIGNAL_TIMING_IDS = [
     "leading-pedestrian-interval", "all-red-clearance", "yellow-change-interval-standard",
     "no-late-night-signal-flash", "exclusive-pedestrian-phase", "leading-bike-interval",
@@ -411,6 +434,13 @@ def parse_movements(mv, known):
     return out, extra
 
 
+def and_tag(place, tag):
+    """place & tag, with "&" distributed over each "|" alternative ("&" binds first in fix-reach.py's expressions)."""
+    if not tag:
+        return place
+    return "|".join("%s&%s" % (alt, tag) for alt in place.split("|"))
+
+
 class Reach(object):
     """Shares of a group in a kind of place, from fix-reach.json, for the fixes reach.json maps."""
 
@@ -420,9 +450,9 @@ class Reach(object):
         self.fam, self.remainder = fam, remainder
         self.known = sorted({m for f in fam.values() for m in f["movements"]})
 
-    def place_of(self, cid, gname):
+    def place_of(self, cid, gname, crash_type=None):
         c = self.cfg[cid]
-        return ((c.get("by_group") or {}).get(gname) or {}).get("place") or c["place"]
+        return and_tag(((c.get("by_group") or {}).get(gname) or {}).get("place") or c["place"], crash_type)
 
     def text_mode(self, cid, gname):
         return ((self.cfg[cid].get("by_group") or {}).get(gname) or {}).get("text", "replace")
@@ -455,11 +485,11 @@ class Reach(object):
                 tot[5] += g["ksi"]
         return tot
 
-    def share(self, cid, gname, movement, text_share):
+    def share(self, cid, gname, movement, text_share, crash_type=None):
         """(share hurt, share ksi, basis) or (None, None, reason)."""
         if self.data is None:
             return None, None, "out/crash-augment/profiles/fix-reach.json missing; run fix-reach.py"
-        place = self.place_of(cid, gname)
+        place = self.place_of(cid, gname, crash_type)
         try:
             mvs, extra = parse_movements(movement, self.known)
             if extra:
@@ -492,9 +522,9 @@ class Reach(object):
             basis += ", x %s not yet treated" % round(left, 4)
         return sh, sk, basis
 
-    def reach_set(self, cid, gname, movement):
+    def reach_set(self, cid, gname, movement, crash_type=None):
         """(place expression, movements) of the crashes a placed fix reaches in a family, as share() counts them."""
-        place = self.place_of(cid, gname)
+        place = self.place_of(cid, gname, crash_type)
         mvs, extra = parse_movements(movement, self.known)
         if extra:
             place = "%s&%s" % (place, extra)
@@ -541,9 +571,12 @@ class Reach(object):
         if u.get("value") is None:
             return None
         n = u["value"]
+        if k["units"] == (self.cfg.get(cid) or {}).get("units"):  # the units the cost is priced on: same scale and netting
+            n = n * (self.cfg[cid].get("units_scale", 1)) * self.left(cid)
         return (k["low_per_unit"] * n, k["high_per_unit"] * n,
                 "upkeep $%s to $%s a year per %s x %s (%s)" % ("{:,}".format(k["low_per_unit"]), "{:,}".format(k["high_per_unit"]),
-                                                             k["units"].replace("_", " ").rstrip("s"), u["value"], k["basis"]))
+                                                             k.get("unit_name") or k["units"].replace("_", " ").rstrip("s"),
+                                                             ("{:,.1f}" if n != int(n) else "{:,.0f}").format(n), k["basis"]))
 
 # Laws that only allow another fix: the benefit and the cost sit with that fix.
 ENABLERS = {
@@ -648,8 +681,9 @@ def every_family_groups(cid, rec, ef, fam):
     stay as they are; "all other families" entries go, since every family is mapped itself."""
     old = rec.get("groups") or []
 
-    def effect_for(mode):
-        spec = ef["effects"].get(mode, ef["effects"].get("*"))
+    def effect_for(mode, effects=None):
+        effects = ef.get("effects", {}) if effects is None else effects
+        spec = effects.get(mode, effects.get("*"))
         if spec is None:
             return None
         if "from_group" not in spec:
@@ -663,6 +697,19 @@ def every_family_groups(cid, rec, ef, fam):
     new = [dict(g) for g in old if (g.get("group") or "") not in fam and g.get("group") != "all other families"]
     for name in sorted(fam):
         mine = [g for g in old if g.get("group") == name]
+        # crash_types: a study that splits its effect by type of collision (red-light cameras: fewer broadsides, more
+        # rear-ends) gives each type its own entry, on that type's crashes only, in every family whose mode it covers
+        typed = []
+        for ct in sorted(ef.get("crash_types") or {}):
+            spec = ef["crash_types"][ct]
+            e = effect_for(fam[name]["mode"], spec["effects"])
+            if e is not None:
+                typed.append({"group": name, "crash_type": ct, "mechanism": spec["mechanism"],
+                              "target_share": "every %s crash of the family in the place (reach.json every_family)" % ct.replace("_", "-"),
+                              "effect": e, "from": "every_family"})
+        if typed:
+            new.extend(typed)
+            continue
         e = effect_for(fam[name]["mode"])
         if e is None:
             for g in mine:
@@ -1303,6 +1350,25 @@ def first_clause(u):
     return re.split(r"[;(]", u or "", maxsplit=1)[0].strip().lower()
 
 
+PUT_IN_PLACE_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "put-in-place.json")
+PUT_IN_PLACE = json.load(open(PUT_IN_PLACE_FILE, encoding="utf-8")) if os.path.exists(PUT_IN_PLACE_FILE) else {"fixes": {}}
+
+
+def put_in_place_cost(pip):
+    """A yearly public cost for a fix whose record gives none (a law, a rule, a permit term): its one-time lawmaking and
+    rollout cost, a statewide one at SF's share of California's residents, spread over life_years, plus any yearly
+    administration. outside_budget (car buyers, bars) is carried beside it and never added."""
+    share = PUT_IN_PLACE["sf_residents"] / PUT_IN_PLACE["california_residents"]
+    life = pip["life_years"]
+    lo = (pip["statewide_once"][0] * share + pip["sf_once"][0]) / life + pip.get("yearly", [0, 0])[0]
+    hi = (pip["statewide_once"][1] * share + pip["sf_once"][1]) / life + pip.get("yearly", [0, 0])[1]
+    out = {"low": lo, "mid": (lo + hi) / 2, "high": hi,
+           "basis": "cost to put in place (%s): %s %s" % (pip["kind"], pip["inputs"], PUT_IN_PLACE["tag"]), "put_in_place": True}
+    if pip.get("outside_budget"):
+        out["outside_budget"] = pip["outside_budget"]
+    return out
+
+
 def annual_cost(rec):
     """Return ({low, mid, high, basis}, None) or (None, reason)."""
     c = rec.get("cost") or {}
@@ -1319,7 +1385,10 @@ def annual_cost(rec):
     if one_bound:
         note.append("one cost bound only")
     if lo == 0 and hi == 0:
-        return {"low": 0.0, "mid": 0.0, "high": 0.0, "basis": "public cost about 0 (%s)" % fc[:80], "public_cost_zero": True}, None
+        pip = PUT_IN_PLACE["fixes"].get(rec["id"])
+        if pip is None:
+            raise SystemExit("fix-map: %s has no public cost; give it a cost to put in place in %s" % (rec["id"], PUT_IN_PLACE_FILE))
+        return put_in_place_cost(pip), None
     rid = rec["id"]
     annual = bool(re.search(r"\b(a|per) year\b|annual", fc))
     per_unit = bool(re.search(r"\bper (?!year\b)\w+", fc)) and not re.search(r"^per year", fc)
@@ -1355,6 +1424,15 @@ AREA_IDS = {
     "camera-enforced-filters-state-law", "lift-camera-cap", "connected-network-plan",
 }
 SPOT_LEVERS = {"street design", "signals"}
+# Fixes outside those levers that are still installed at chosen sites or corridors: cameras on set approaches or
+# streets, signs, islands, guards at schools, transit lanes, track crossings and street-by-street truck limits.
+SPOT_IDS = {
+    "fixed-speed-cameras", "red-light-cameras", "stop-and-turn-cameras", "failure-to-yield-cameras",
+    "section-control-corridor-cameras", "bike-lane-parking-cameras", "phone-detection-cameras",
+    "double-parking-and-loading-enforcement", "speed-feedback-signs", "bus-stop-boarding-islands",
+    "school-crossing-guards", "school-zone-measures", "red-transit-lanes", "rail-track-crossings",
+    "heavy-truck-street-and-time-limits",
+}
 
 
 SCOPE_OVERRIDE = {}  # from reach.json "scope", for street-by-street fixes whose lever is not street design or signals
@@ -1365,11 +1443,11 @@ def scope_of(rec):
         return SCOPE_OVERRIDE[rec["id"]]
     if rec["id"] in AREA_IDS or any(m.startswith("area:") for m in rec.get("merged_from", [])):
         return "area-wide"
-    if rec.get("lever") in SPOT_LEVERS or rec["id"] in ("fixed-speed-cameras", "red-light-cameras",
-                                                       "stop-and-turn-cameras", "failure-to-yield-cameras",
-                                                       "section-control-corridor-cameras", "bike-lane-parking-cameras"):
+    if rec.get("lever") in SPOT_LEVERS or rec["id"] in SPOT_IDS:
         return "corner or corridor"
-    return "citywide policy, fleet or program"
+    # Bryan, 2026-11-28: anything not installed at individual places or corridors, that takes effect across the city,
+    # a district or a zone, is area-wide: vehicle and fleet rules, laws and limits, citywide programs and enforcement.
+    return "area-wide"
 
 
 # ---------------------------------------------------------------- main
@@ -1462,6 +1540,7 @@ def main():
     sig = reach.data["units"]["signalized_intersections"]
     for _i in SIGNAL_COUNT_IDS:
         UNITS[_i] = (sig["value"], sig["value"], SIGNALS_NOTE % ("{:,}".format(sig["value"]), sig["tag"]))
+    UNITS["rotating-mobile-camera-coverage"] = mobile_units()
     crashes = Crashes()
     for g in fam:
         if crashes.totals(g) != (fam[g]["people_hurt"], fam[g]["ksi"]):
@@ -1566,8 +1645,8 @@ def main():
                 if reach.text_mode(cid, name) == "multiply":
                     a, b, _ = parse_share(ts, h, k, g.get("movement"), movements, lane)
                     tsh = (a, b) if a is not None else None
-                sh, sk, sbasis = reach.share(cid, name, g.get("movement"), tsh)
-                reach_row = {"place": reach.place_of(cid, name), "text_share": tsh}
+                sh, sk, sbasis = reach.share(cid, name, g.get("movement"), tsh, g.get("crash_type"))
+                reach_row = {"place": reach.place_of(cid, name, g.get("crash_type")), "text_share": tsh}
                 last_share[(name, g.get("movement") or "")] = (sh, sk, sbasis)
             elif h is not None:
                 if re.match(r"\s*same (reach|basis)", ts, re.I) and (name, g.get("movement") or "") in last_share:
@@ -1605,7 +1684,7 @@ def main():
                 reason = sbasis
             row = {
                 "_i": len(pairs),
-                "group": name, "movement": g.get("movement"), "kind": kind, "from": g.get("from"),
+                "group": name, "movement": g.get("movement"), "crash_type": g.get("crash_type"), "kind": kind, "from": g.get("from"),
                 "mechanism": g.get("mechanism"), "target_share_text": g.get("target_share"),
                 "effect": e, "group_people_hurt": h, "group_ksi": k,
             }
@@ -1623,7 +1702,7 @@ def main():
                 row["reason"] = reason
             else:
                 if reach_row:
-                    row["_set"] = reach.reach_set(cid, name, g.get("movement"))
+                    row["_set"] = reach.reach_set(cid, name, g.get("movement"), g.get("crash_type"))
                 else:
                     row["_set"] = None  # a text share: text_reach() picks the crashes per family
                 hy, ky = h / YEARS, k / YEARS
@@ -1645,7 +1724,9 @@ def main():
                 elif eff["scope"] == "mixed":
                     row["note"] = ("some of the effect's values are on killed or seriously injured only: those apply to "
                                    "KSI people, and people hurt take the nearest smaller all-injury value (effect_fraction.hurt)")
-                gk = (name, g.get("movement") or "")
+                # a crash-type entry (reach.json every_family by_crash_type) reaches only crashes of that type, so
+                # entries for different types of one family and movement add
+                gk = (name, (g.get("movement") or "") + ("#" + g["crash_type"] if g.get("crash_type") else ""))
                 # one entry per group and movement: the first computable in lane order
                 if gk not in chosen:
                     chosen[gk] = row
@@ -1698,9 +1779,9 @@ def main():
                         for r in rows:
                             r2 = dict(r, remainder_applied=True)
                             if r.get("reach_place"):
-                                a, b, _ = reach.share(cid, member, r["movement"], r.get("_text_share"))
+                                a, b, _ = reach.share(cid, member, r["movement"], r.get("_text_share"), r.get("crash_type"))
                                 r2["share_hurt"], r2["share_ksi"] = r0(a or 0.0, 4), r0(b or 0.0, 4)
-                                r2["_set"] = reach.reach_set(cid, member, r["movement"])
+                                r2["_set"] = reach.reach_set(cid, member, r["movement"], r.get("crash_type"))
                             mrows.append(r2)
                         expanded[member] = mrows
             else:
@@ -1823,7 +1904,7 @@ def main():
         "hurt_avoided_per_year_mid": f["hurt_avoided_per_year"]["mid"],
         "ksi_avoided_per_year_mid": f["ksi_avoided_per_year"]["mid"],
         "annual_cost_mid": f["annual_cost"]["mid"], "evidence_grade": f.get("evidence_grade"),
-        "public_cost_zero": bool(f["annual_cost"].get("public_cost_zero")),
+        "put_in_place": bool(f["annual_cost"].get("put_in_place")),
         "reach_confidence": (f.get("reach_confidence") or {}).get("level"),
         "most_it_could_reach": str(f.get("reach_treated", "")).startswith("most it could reach"),
     } for i, f in enumerate(ranked)]

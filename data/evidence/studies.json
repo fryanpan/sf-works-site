@@ -2057,6 +2057,62 @@
    "gaps": "Abstract only; the comparison design and the treatment mix are not recorded in the notes."
   },
   {
+   "id": "goldenbeld-2019-intersection-safety-devices",
+   "citation": "Goldenbeld et al. 2019, Intersection safety devices in Edmonton, via FHWA CMF Clearinghouse 11111",
+   "url": "https://cmfclearinghouse.fhwa.dot.gov/detail.php?facid=11111",
+   "levers": [
+    "crash-fixes:red-light-cameras"
+   ],
+   "use": "The high end of red-light cameras: angle injury crashes CMF 0.71, and rear-end 0.98.",
+   "kind": "crash",
+   "design": "Before and after evaluation of combined red-light and speed cameras at Edmonton intersections (method listed as Other).",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": 4,
+    "cmfWhy": "CMF Clearinghouse 11111, 4 stars (115 points)."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Edmonton's intersections; SF's are denser with more walking."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Combined red-light and speed cameras, not red-light cameras alone, so the effect may be larger than a red-light camera's."
+    },
+    "comparison": {
+     "rating": "none",
+     "why": "As rated by the Clearinghouse."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Angle injury crashes (KABC)."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Angle crashes KABC CMF 0.71",
+    "ourEffect": "Broadside injury crashes x 0.71 (high only)",
+    "studyExtent": "Edmonton camera intersections",
+    "ourExtent": "Every signalized HIN corner",
+    "sizeMatch": "partial",
+    "why": "A combined camera does more than a red-light camera, so it sets the high, not the mid."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The cost is SFMTA's."
+   },
+   "test": {
+    "low": "Persaud 2005",
+    "high": "0.71 (this study)"
+   },
+   "gradedFrom": [
+    "analysis/crash-profiles/fixes/reach.json (red-light-cameras, rotating-mobile-camera-coverage)",
+    "CMF Clearinghouse 11111, read 2026-11-28"
+   ],
+   "gaps": "The paper itself was not opened; read from its Clearinghouse entry."
+  },
+  {
    "id": "goodman-2023-lambeth",
    "citation": "Goodman, Laverty, Furlong and Aldred 2023, The impact of 2020 Low Traffic Neighbourhoods on levels of car/van driving among residents, Findings",
    "url": "https://findingspress.org/article/75470-the-impact-of-2020-low-traffic-neighbourhoods-on-levels-of-car-van-driving-among-residents-findings-from-lambeth-london-uk",
@@ -3868,6 +3924,62 @@
    "gaps": "Title and the regional 5.7 fewer family-car miles a student read from the report, 2026-11-06 (its summary prints 6.2, unreconciled). The 0.6 miles for SF is as the methods table reports it."
   },
   {
+   "id": "newstead-2003-queensland-mobile-cameras",
+   "citation": "Newstead and Cameron, Evaluation of the crash effects of the Queensland speed camera program, MUARC report 204 (2003)",
+   "url": "https://www.monash.edu/muarc/archive/our-publications/reports/muarc204",
+   "levers": [
+    "crash-fixes:rotating-mobile-camera-coverage"
+   ],
+   "use": "Rotating mobile speed cameras: not counted. The tool sizes the program at Queensland's 5.49 camera hours per 1,000 residents a year (about 2.2 units for SF) and holds the effect until an urban area-wide study is read.",
+   "kind": "crash",
+   "design": "Controlled before and after, 1992 to 1996 against May 1997 to June 2001, areas within 2, 2 to 4 and 4 to 6 km of randomly scheduled mobile camera sites against areas more than 6 km away; 500 sites rising to 2,500.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "Not in the Clearinghouse; Cochrane (Wilson et al. 2012) rates it high quality."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Queensland's statewide network, much of it rural highway; SF is all dense urban streets."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Overt mobile cameras run by police at random sites; SF would run vendor cameras under AB 645, whose mobile rules are untested."
+    },
+    "comparison": {
+     "rating": "none",
+     "why": "Matched control areas beyond 6 km."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "The two readings of the report disagree (Cochrane's table: -31% hospitalisation, -19% other injury; NSW 2011 review: -26% serious injury); the report itself was not opened."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Within 2 km of sites: fatal -45%, hospitalisation -31%, medically treated -39%, other injury -19% (Cochrane's table); serious injury -26% (NSW 2011)",
+    "ourEffect": "Not applied: the statewide, mostly rural result and its within-2-km rule don't transfer to SF's dense streets",
+    "studyExtent": "About 2,017 camera hours a month for Queensland, 5.49 hours per 1,000 residents a year",
+    "ourExtent": "4,794 hours a year for SF's 873,965 residents, about 2.2 units",
+    "sizeMatch": "mismatch",
+    "why": "Sized at the study's own hours per resident, but on a far smaller and denser area."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "No mobile cost was found; a unit is priced at SF's fixed-location cost, $85,000 to $130,000 a year [inference — mine]."
+   },
+   "test": {
+    "low": "No effect (SF's fixed cameras, 0.91, 0.77 to 1.08)",
+    "high": "-31% (hospitalisation crashes)"
+   },
+   "gradedFrom": [
+    "analysis/crash-profiles/fixes/reach.json (red-light-cameras, rotating-mobile-camera-coverage)",
+    "Wilson et al. 2012 Cochrane review table, and NSW Mobile Speed Camera Review 2011, read 2026-11-28"
+   ],
+   "gaps": "The MUARC report returned 403 and was not opened; its figures are from the Cochrane review and the NSW review, which disagree."
+  },
+  {
    "id": "norway-handbook-3-12-humps",
    "citation": "Høye (TØI), Trafikksikkerhetshåndboken (the Norwegian road safety handbook), chapter 3.12 Fartsdempende tiltak (speed-reducing measures), revised 2025, Table 3.12.1, speed humps",
    "url": "https://www.tshandbok.no/del-2/3-trafikkregulering/doc661/",
@@ -4434,6 +4546,62 @@
     "notes/school-trips-2026-10/2026-10-13-lever-cost-evidence.md"
    ],
    "gaps": "The cost note says the Córdoba figures were not reopened that session. The $30 an hour is the notes' assumption. No currency conversion is stated."
+  },
+  {
+   "id": "persaud-2005-red-light-cameras",
+   "citation": "Persaud et al., Safety Evaluation of Red-Light Cameras, FHWA-HRT-05-049 (2005)",
+   "url": "https://www.fhwa.dot.gov/publications/research/safety/05049/05049.pdf",
+   "levers": [
+    "crash-fixes:red-light-cameras"
+   ],
+   "use": "Red-light cameras in the crash fix explorer: right-angle injury crashes -15.7% (mid; low the upper end of its 95% range, -4.1%) and rear-end injury crashes +24.0% (mid; low the upper end of its range, +46.7%) at the camera intersection.",
+   "kind": "crash",
+   "design": "Empirical Bayes before and after with comparison sites, 132 camera intersections in 7 US jurisdictions, about 370 site-years after; effects by crash type and severity.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": 5,
+    "cmfWhy": "CMF Clearinghouse 422 (rear-end, all severities, 1.15) is rated 5 stars; the injury figures used here come from the same evaluation and carry no star rating of their own."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "US suburban and urban arterials in 7 jurisdictions in the early 2000s; SF's HIN signals carry far more walking and biking."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "Red-light cameras at signalized intersections, as SF's program."
+    },
+    "comparison": {
+     "rating": "none",
+     "why": "Empirical Bayes against comparison sites corrects regression to the mean."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Right-angle and rear-end injury crashes at the intersection, applied to the same crash types in SF's injury crashes."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Right-angle definite injury crashes -15.7% (SE 5.9); rear-end definite injury crashes +24.0% (SE 11.6); rear-end all severities +14.9%",
+    "ourEffect": "Broadside injury crashes at the camera's HIN intersections x 0.843 (0.959 to 0.71), rear-end x 1.24 (1.467 to 0.98); none for pedestrian crashes",
+    "studyExtent": "132 intersections with cameras on some approaches",
+    "ourExtent": "Every signalized HIN corner (863), at SF's 1.4 camera approaches per intersection",
+    "sizeMatch": "match",
+    "why": "Same treatment at the same kind of place, applied crash type by crash type."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The cost is SFMTA's own ($350,000 an approach to build, $42,000 a year to the vendor), not the studied programs'."
+   },
+   "test": {
+    "low": "Right-angle -4.1%, rear-end +46.7%",
+    "high": "Right-angle -29% (Goldenbeld 2019), rear-end -2%"
+   },
+   "gradedFrom": [
+    "analysis/crash-profiles/fixes/reach.json (red-light-cameras, rotating-mobile-camera-coverage)",
+    "FHWA-HRT-05-049 tech brief, read 2026-11-28"
+   ],
+   "gaps": "Definite injury here is K, A and B; SF's injury crashes also hold complaint of pain (C). The seven jurisdictions may include San Francisco [model knowledge — verify], which would be an SF camera evaluation."
   },
   {
    "id": "psu-ebike-libraries-2025",

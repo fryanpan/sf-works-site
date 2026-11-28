@@ -26,6 +26,11 @@
     "Passenger": 170,
     "Pedestrian": 884
    }
+  },
+  "crashes_without_victim_rows": {
+   "crashes": 15,
+   "number_injured": 21,
+   "number_killed": 0
   }
  },
  "rules": {
@@ -26432,25 +26437,13 @@
     "unit": "person"
    },
    {
-    "groups": 34,
-    "share_of_people_injured_in_catch_all_groups": 0.0151,
+    "groups": 29,
+    "share_of_people_injured_in_catch_all_groups": 0.0138,
     "bars_to_80pct_of_people_injured": 6,
-    "share_in_remainder_at_chart_bars": 0.0117,
+    "share_in_remainder_at_chart_bars": 0.0099,
     "share_in_catch_all_bars_at_chart_bars": 0.007,
-    "share_left_in_catch_all_or_remainder": 0.0187,
+    "share_left_in_catch_all_or_remainder": 0.0169,
     "top_bars": [
-     {
-      "group": [
-       "high (LTS 3-4)",
-       "collector",
-       "intersection"
-      ],
-      "catch_all": false,
-      "people_injured": 7127,
-      "share_of_people_injured": 0.2391,
-      "ksi_people": 500,
-      "share_of_ksi_people": 0.2089
-     },
      {
       "group": [
        "high (LTS 3-4)",
@@ -26458,10 +26451,22 @@
        "intersection"
       ],
       "catch_all": false,
-      "people_injured": 6703,
-      "share_of_people_injured": 0.2248,
-      "ksi_people": 508,
-      "share_of_ksi_people": 0.2123
+      "people_injured": 8152,
+      "share_of_people_injured": 0.2735,
+      "ksi_people": 593,
+      "share_of_ksi_people": 0.2478
+     },
+     {
+      "group": [
+       "high (LTS 3-4)",
+       "collector",
+       "intersection"
+      ],
+      "catch_all": false,
+      "people_injured": 7550,
+      "share_of_people_injured": 0.2533,
+      "ksi_people": 559,
+      "share_of_ksi_people": 0.2336
      },
      {
       "group": [
@@ -26470,10 +26475,10 @@
        "intersection"
       ],
       "catch_all": false,
-      "people_injured": 4730,
-      "share_of_people_injured": 0.1587,
-      "ksi_people": 342,
-      "share_of_ksi_people": 0.1429
+      "people_injured": 2539,
+      "share_of_people_injured": 0.0852,
+      "ksi_people": 181,
+      "share_of_ksi_people": 0.0756
      },
      {
       "group": [
@@ -26494,10 +26499,10 @@
        "intersection"
       ],
       "catch_all": false,
-      "people_injured": 2145,
-      "share_of_people_injured": 0.072,
-      "ksi_people": 135,
-      "share_of_ksi_people": 0.0564
+      "people_injured": 2081,
+      "share_of_people_injured": 0.0698,
+      "ksi_people": 127,
+      "share_of_ksi_people": 0.0531
      },
      {
       "group": [
@@ -26513,6 +26518,18 @@
      },
      {
       "group": [
+       "high (LTS 3-4)",
+       "major",
+       "intersection"
+      ],
+      "catch_all": false,
+      "people_injured": 1652,
+      "share_of_people_injured": 0.0554,
+      "ksi_people": 132,
+      "share_of_ksi_people": 0.0552
+     },
+     {
+      "group": [
        "low (LTS 1-2)",
        "residential",
        "midblock"
@@ -26522,18 +26539,6 @@
       "share_of_people_injured": 0.0531,
       "ksi_people": 152,
       "share_of_ksi_people": 0.0635
-     },
-     {
-      "group": [
-       "high (LTS 3-4)",
-       "major",
-       "intersection"
-      ],
-      "catch_all": false,
-      "people_injured": 1291,
-      "share_of_people_injured": 0.0433,
-      "ksi_people": 109,
-      "share_of_ksi_people": 0.0455
      },
      {
       "group": [
@@ -26561,6 +26566,18 @@
      },
      {
       "group": [
+       "low (LTS 1-2)",
+       "collector",
+       "intersection"
+      ],
+      "catch_all": false,
+      "people_injured": 244,
+      "share_of_people_injured": 0.0082,
+      "ksi_people": 23,
+      "share_of_ksi_people": 0.0096
+     },
+     {
+      "group": [
        "unknown",
        "residential",
        "midblock"
@@ -26570,23 +26587,11 @@
       "share_of_people_injured": 0.007,
       "ksi_people": 25,
       "share_of_ksi_people": 0.0104
-     },
-     {
-      "group": [
-       "low (LTS 1-2)",
-       "collector",
-       "intersection"
-      ],
-      "catch_all": false,
-      "people_injured": 169,
-      "share_of_people_injured": 0.0057,
-      "ksi_people": 15,
-      "share_of_ksi_people": 0.0063
      }
     ],
     "remainder": {
-     "people_injured": 348,
-     "ksi_people": 37
+     "people_injured": 295,
+     "ksi_people": 31
     },
     "id": "place",
     "name": "place: traffic stress x street class x intersection or midblock",
@@ -27594,52 +27599,92 @@
     "unit": "crash"
    },
    {
-    "groups": 4,
+    "groups": 8,
     "share_of_people_injured_in_catch_all_groups": 0.0,
-    "bars_to_80pct_of_people_injured": 2,
+    "bars_to_80pct_of_people_injured": 4,
     "share_in_remainder_at_chart_bars": 0.0,
     "share_in_catch_all_bars_at_chart_bars": 0.0,
     "share_left_in_catch_all_or_remainder": 0.0,
     "top_bars": [
      {
       "group": [
-       "under 3,500 lb"
-      ],
-      "catch_all": false,
-      "people_injured": 12798,
-      "share_of_people_injured": 0.4293,
-      "ksi_people": 988,
-      "share_of_ksi_people": 0.4129
-     },
-     {
-      "group": [
        "3,500 to 5,000 lb"
       ],
       "catch_all": false,
-      "people_injured": 11910,
-      "share_of_people_injured": 0.3995,
-      "ksi_people": 715,
-      "share_of_ksi_people": 0.2988
+      "people_injured": 10891,
+      "share_of_people_injured": 0.3653,
+      "ksi_people": 638,
+      "share_of_ksi_people": 0.2666
      },
      {
       "group": [
-       "no weight"
+       "under 3,500 lb"
       ],
       "catch_all": false,
-      "people_injured": 2989,
-      "share_of_people_injured": 0.1003,
-      "ksi_people": 569,
-      "share_of_ksi_people": 0.2378
+      "people_injured": 9730,
+      "share_of_people_injured": 0.3264,
+      "ksi_people": 666,
+      "share_of_ksi_people": 0.2783
+     },
+     {
+      "group": [
+       "weight from body type only"
+      ],
+      "catch_all": false,
+      "people_injured": 2962,
+      "share_of_people_injured": 0.0994,
+      "ksi_people": 296,
+      "share_of_ksi_people": 0.1237
      },
      {
       "group": [
        "over 5,000 lb"
       ],
       "catch_all": false,
-      "people_injured": 2114,
-      "share_of_people_injured": 0.0709,
-      "ksi_people": 121,
-      "share_of_ksi_people": 0.0506
+      "people_injured": 2277,
+      "share_of_people_injured": 0.0764,
+      "ksi_people": 143,
+      "share_of_ksi_people": 0.0598
+     },
+     {
+      "group": [
+       "motorcycle or scooter"
+      ],
+      "catch_all": false,
+      "people_injured": 1817,
+      "share_of_people_injured": 0.061,
+      "ksi_people": 312,
+      "share_of_ksi_people": 0.1304
+     },
+     {
+      "group": [
+       "bus or heavy truck"
+      ],
+      "catch_all": false,
+      "people_injured": 877,
+      "share_of_people_injured": 0.0294,
+      "ksi_people": 77,
+      "share_of_ksi_people": 0.0322
+     },
+     {
+      "group": [
+       "no motor vehicle"
+      ],
+      "catch_all": false,
+      "people_injured": 844,
+      "share_of_people_injured": 0.0283,
+      "ksi_people": 172,
+      "share_of_ksi_people": 0.0719
+     },
+     {
+      "group": [
+       "no weight"
+      ],
+      "catch_all": false,
+      "people_injured": 413,
+      "share_of_people_injured": 0.0139,
+      "ksi_people": 89,
+      "share_of_ksi_people": 0.0372
      }
     ],
     "remainder": {
@@ -27647,7 +27692,7 @@
      "ksi_people": 0
     },
     "id": "weight",
-    "name": "vehicle weight: the heaviest vehicle's weight band",
+    "name": "vehicle weight: a bus or heavy truck, else the heaviest make-and-model weight's band, else a motorcycle or scooter, else no motor vehicle",
     "unit": "crash"
    },
    {
@@ -27838,6 +27883,9 @@
       "people_injured": 313,
       "share_of_people_injured": 0.1903,
       "citywide_share": 0.1531,
+      "ksi_people": 20,
+      "share_of_ksi_people": 0.1575,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -27846,6 +27894,9 @@
       "people_injured": 156,
       "share_of_people_injured": 0.0948,
       "citywide_share": 0.136,
+      "ksi_people": 10,
+      "share_of_ksi_people": 0.0787,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -27854,6 +27905,9 @@
       "people_injured": 253,
       "share_of_people_injured": 0.1538,
       "citywide_share": 0.1003,
+      "ksi_people": 9,
+      "share_of_ksi_people": 0.0709,
+      "citywide_ksi_share": 0.0485,
       "own_top": true
      },
      {
@@ -27862,6 +27916,9 @@
       "people_injured": 115,
       "share_of_people_injured": 0.0699,
       "citywide_share": 0.0965,
+      "ksi_people": 7,
+      "share_of_ksi_people": 0.0551,
+      "citywide_ksi_share": 0.0618,
       "own_top": false
      },
      {
@@ -27870,6 +27927,9 @@
       "people_injured": 150,
       "share_of_people_injured": 0.0912,
       "citywide_share": 0.0797,
+      "ksi_people": 21,
+      "share_of_ksi_people": 0.1654,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -27878,6 +27938,9 @@
       "people_injured": 64,
       "share_of_people_injured": 0.0389,
       "citywide_share": 0.0523,
+      "ksi_people": 19,
+      "share_of_ksi_people": 0.1496,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      }
     ],
@@ -27917,6 +27980,9 @@
       "people_injured": 274,
       "share_of_people_injured": 0.1378,
       "citywide_share": 0.1531,
+      "ksi_people": 23,
+      "share_of_ksi_people": 0.1369,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -27925,6 +27991,9 @@
       "people_injured": 267,
       "share_of_people_injured": 0.1343,
       "citywide_share": 0.136,
+      "ksi_people": 18,
+      "share_of_ksi_people": 0.1071,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -27933,6 +28002,9 @@
       "people_injured": 220,
       "share_of_people_injured": 0.1107,
       "citywide_share": 0.1003,
+      "ksi_people": 8,
+      "share_of_ksi_people": 0.0476,
+      "citywide_ksi_share": 0.0485,
       "own_top": false
      },
      {
@@ -27941,6 +28013,9 @@
       "people_injured": 250,
       "share_of_people_injured": 0.1258,
       "citywide_share": 0.0965,
+      "ksi_people": 19,
+      "share_of_ksi_people": 0.1131,
+      "citywide_ksi_share": 0.0618,
       "own_top": true
      },
      {
@@ -27949,6 +28024,9 @@
       "people_injured": 213,
       "share_of_people_injured": 0.1071,
       "citywide_share": 0.0797,
+      "ksi_people": 20,
+      "share_of_ksi_people": 0.119,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -27957,6 +28035,9 @@
       "people_injured": 93,
       "share_of_people_injured": 0.0468,
       "citywide_share": 0.0523,
+      "ksi_people": 21,
+      "share_of_ksi_people": 0.125,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      }
     ],
@@ -27996,6 +28077,9 @@
       "people_injured": 381,
       "share_of_people_injured": 0.129,
       "citywide_share": 0.1531,
+      "ksi_people": 36,
+      "share_of_ksi_people": 0.1452,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -28004,6 +28088,9 @@
       "people_injured": 372,
       "share_of_people_injured": 0.1259,
       "citywide_share": 0.136,
+      "ksi_people": 15,
+      "share_of_ksi_people": 0.0605,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -28012,6 +28099,9 @@
       "people_injured": 142,
       "share_of_people_injured": 0.0481,
       "citywide_share": 0.1003,
+      "ksi_people": 7,
+      "share_of_ksi_people": 0.0282,
+      "citywide_ksi_share": 0.0485,
       "own_top": false
      },
      {
@@ -28020,6 +28110,9 @@
       "people_injured": 413,
       "share_of_people_injured": 0.1398,
       "citywide_share": 0.0965,
+      "ksi_people": 23,
+      "share_of_ksi_people": 0.0927,
+      "citywide_ksi_share": 0.0618,
       "own_top": true
      },
      {
@@ -28028,6 +28121,9 @@
       "people_injured": 308,
       "share_of_people_injured": 0.1043,
       "citywide_share": 0.0797,
+      "ksi_people": 26,
+      "share_of_ksi_people": 0.1048,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -28036,6 +28132,9 @@
       "people_injured": 198,
       "share_of_people_injured": 0.067,
       "citywide_share": 0.0523,
+      "ksi_people": 35,
+      "share_of_ksi_people": 0.1411,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      }
     ],
@@ -28075,6 +28174,9 @@
       "people_injured": 188,
       "share_of_people_injured": 0.1596,
       "citywide_share": 0.1531,
+      "ksi_people": 12,
+      "share_of_ksi_people": 0.125,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -28083,6 +28185,9 @@
       "people_injured": 113,
       "share_of_people_injured": 0.0959,
       "citywide_share": 0.136,
+      "ksi_people": 8,
+      "share_of_ksi_people": 0.0833,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -28091,6 +28196,9 @@
       "people_injured": 241,
       "share_of_people_injured": 0.2046,
       "citywide_share": 0.1003,
+      "ksi_people": 8,
+      "share_of_ksi_people": 0.0833,
+      "citywide_ksi_share": 0.0485,
       "own_top": true
      },
      {
@@ -28099,6 +28207,9 @@
       "people_injured": 67,
       "share_of_people_injured": 0.0569,
       "citywide_share": 0.0965,
+      "ksi_people": 2,
+      "share_of_ksi_people": 0.0208,
+      "citywide_ksi_share": 0.0618,
       "own_top": false
      },
      {
@@ -28107,6 +28218,9 @@
       "people_injured": 99,
       "share_of_people_injured": 0.084,
       "citywide_share": 0.0797,
+      "ksi_people": 17,
+      "share_of_ksi_people": 0.1771,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -28115,6 +28229,9 @@
       "people_injured": 44,
       "share_of_people_injured": 0.0374,
       "citywide_share": 0.0523,
+      "ksi_people": 8,
+      "share_of_ksi_people": 0.0833,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      }
     ],
@@ -28154,6 +28271,9 @@
       "people_injured": 415,
       "share_of_people_injured": 0.1075,
       "citywide_share": 0.1531,
+      "ksi_people": 28,
+      "share_of_ksi_people": 0.0793,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -28162,6 +28282,9 @@
       "people_injured": 514,
       "share_of_people_injured": 0.1332,
       "citywide_share": 0.136,
+      "ksi_people": 27,
+      "share_of_ksi_people": 0.0765,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -28170,6 +28293,9 @@
       "people_injured": 290,
       "share_of_people_injured": 0.0751,
       "citywide_share": 0.1003,
+      "ksi_people": 12,
+      "share_of_ksi_people": 0.034,
+      "citywide_ksi_share": 0.0485,
       "own_top": false
      },
      {
@@ -28178,6 +28304,9 @@
       "people_injured": 559,
       "share_of_people_injured": 0.1449,
       "citywide_share": 0.0965,
+      "ksi_people": 25,
+      "share_of_ksi_people": 0.0708,
+      "citywide_ksi_share": 0.0618,
       "own_top": true
      },
      {
@@ -28186,6 +28315,9 @@
       "people_injured": 380,
       "share_of_people_injured": 0.0985,
       "citywide_share": 0.0797,
+      "ksi_people": 39,
+      "share_of_ksi_people": 0.1105,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -28194,6 +28326,9 @@
       "people_injured": 270,
       "share_of_people_injured": 0.07,
       "citywide_share": 0.0523,
+      "ksi_people": 61,
+      "share_of_ksi_people": 0.1728,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      }
     ],
@@ -28233,6 +28368,9 @@
       "people_injured": 658,
       "share_of_people_injured": 0.1286,
       "citywide_share": 0.1531,
+      "ksi_people": 47,
+      "share_of_ksi_people": 0.1114,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -28241,6 +28379,9 @@
       "people_injured": 757,
       "share_of_people_injured": 0.1479,
       "citywide_share": 0.136,
+      "ksi_people": 44,
+      "share_of_ksi_people": 0.1043,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -28249,6 +28390,9 @@
       "people_injured": 317,
       "share_of_people_injured": 0.0619,
       "citywide_share": 0.1003,
+      "ksi_people": 13,
+      "share_of_ksi_people": 0.0308,
+      "citywide_ksi_share": 0.0485,
       "own_top": false
      },
      {
@@ -28257,6 +28401,9 @@
       "people_injured": 509,
       "share_of_people_injured": 0.0995,
       "citywide_share": 0.0965,
+      "ksi_people": 17,
+      "share_of_ksi_people": 0.0403,
+      "citywide_ksi_share": 0.0618,
       "own_top": true
      },
      {
@@ -28265,6 +28412,9 @@
       "people_injured": 329,
       "share_of_people_injured": 0.0643,
       "citywide_share": 0.0797,
+      "ksi_people": 44,
+      "share_of_ksi_people": 0.1043,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -28273,6 +28423,9 @@
       "people_injured": 331,
       "share_of_people_injured": 0.0647,
       "citywide_share": 0.0523,
+      "ksi_people": 53,
+      "share_of_ksi_people": 0.1256,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      }
     ],
@@ -28312,6 +28465,9 @@
       "people_injured": 398,
       "share_of_people_injured": 0.2221,
       "citywide_share": 0.1531,
+      "ksi_people": 27,
+      "share_of_ksi_people": 0.18,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -28320,6 +28476,9 @@
       "people_injured": 232,
       "share_of_people_injured": 0.1295,
       "citywide_share": 0.136,
+      "ksi_people": 6,
+      "share_of_ksi_people": 0.04,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -28328,6 +28487,9 @@
       "people_injured": 241,
       "share_of_people_injured": 0.1345,
       "citywide_share": 0.1003,
+      "ksi_people": 4,
+      "share_of_ksi_people": 0.0267,
+      "citywide_ksi_share": 0.0485,
       "own_top": true
      },
      {
@@ -28336,6 +28498,9 @@
       "people_injured": 90,
       "share_of_people_injured": 0.0502,
       "citywide_share": 0.0965,
+      "ksi_people": 7,
+      "share_of_ksi_people": 0.0467,
+      "citywide_ksi_share": 0.0618,
       "own_top": false
      },
      {
@@ -28344,6 +28509,9 @@
       "people_injured": 135,
       "share_of_people_injured": 0.0753,
       "citywide_share": 0.0797,
+      "ksi_people": 23,
+      "share_of_ksi_people": 0.1533,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -28352,6 +28520,9 @@
       "people_injured": 80,
       "share_of_people_injured": 0.0446,
       "citywide_share": 0.0523,
+      "ksi_people": 20,
+      "share_of_ksi_people": 0.1333,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      }
     ],
@@ -28391,6 +28562,9 @@
       "people_injured": 321,
       "share_of_people_injured": 0.1636,
       "citywide_share": 0.1531,
+      "ksi_people": 22,
+      "share_of_ksi_people": 0.1384,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -28399,6 +28573,9 @@
       "people_injured": 240,
       "share_of_people_injured": 0.1223,
       "citywide_share": 0.136,
+      "ksi_people": 19,
+      "share_of_ksi_people": 0.1195,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -28407,6 +28584,9 @@
       "people_injured": 304,
       "share_of_people_injured": 0.1549,
       "citywide_share": 0.1003,
+      "ksi_people": 20,
+      "share_of_ksi_people": 0.1258,
+      "citywide_ksi_share": 0.0485,
       "own_top": true
      },
      {
@@ -28415,6 +28595,9 @@
       "people_injured": 125,
       "share_of_people_injured": 0.0637,
       "citywide_share": 0.0965,
+      "ksi_people": 8,
+      "share_of_ksi_people": 0.0503,
+      "citywide_ksi_share": 0.0618,
       "own_top": false
      },
      {
@@ -28423,6 +28606,9 @@
       "people_injured": 149,
       "share_of_people_injured": 0.0759,
       "citywide_share": 0.0797,
+      "ksi_people": 6,
+      "share_of_ksi_people": 0.0377,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -28431,6 +28617,9 @@
       "people_injured": 83,
       "share_of_people_injured": 0.0423,
       "citywide_share": 0.0523,
+      "ksi_people": 21,
+      "share_of_ksi_people": 0.1321,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      }
     ],
@@ -28470,6 +28659,9 @@
       "people_injured": 506,
       "share_of_people_injured": 0.1397,
       "citywide_share": 0.1531,
+      "ksi_people": 31,
+      "share_of_ksi_people": 0.1188,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -28478,6 +28670,9 @@
       "people_injured": 524,
       "share_of_people_injured": 0.1447,
       "citywide_share": 0.136,
+      "ksi_people": 28,
+      "share_of_ksi_people": 0.1073,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -28486,6 +28681,9 @@
       "people_injured": 338,
       "share_of_people_injured": 0.0933,
       "citywide_share": 0.1003,
+      "ksi_people": 18,
+      "share_of_ksi_people": 0.069,
+      "citywide_ksi_share": 0.0485,
       "own_top": true
      },
      {
@@ -28494,6 +28692,9 @@
       "people_injured": 277,
       "share_of_people_injured": 0.0765,
       "citywide_share": 0.0965,
+      "ksi_people": 15,
+      "share_of_ksi_people": 0.0575,
+      "citywide_ksi_share": 0.0618,
       "own_top": false
      },
      {
@@ -28502,6 +28703,9 @@
       "people_injured": 266,
       "share_of_people_injured": 0.0734,
       "citywide_share": 0.0797,
+      "ksi_people": 24,
+      "share_of_ksi_people": 0.092,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -28510,6 +28714,9 @@
       "people_injured": 172,
       "share_of_people_injured": 0.0475,
       "citywide_share": 0.0523,
+      "ksi_people": 31,
+      "share_of_ksi_people": 0.1188,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      }
     ],
@@ -28549,6 +28756,9 @@
       "people_injured": 718,
       "share_of_people_injured": 0.2193,
       "citywide_share": 0.1531,
+      "ksi_people": 47,
+      "share_of_ksi_people": 0.1888,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -28557,6 +28767,9 @@
       "people_injured": 503,
       "share_of_people_injured": 0.1536,
       "citywide_share": 0.136,
+      "ksi_people": 29,
+      "share_of_ksi_people": 0.1165,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -28565,6 +28778,9 @@
       "people_injured": 277,
       "share_of_people_injured": 0.0846,
       "citywide_share": 0.1003,
+      "ksi_people": 7,
+      "share_of_ksi_people": 0.0281,
+      "citywide_ksi_share": 0.0485,
       "own_top": false
      },
      {
@@ -28573,6 +28789,9 @@
       "people_injured": 272,
       "share_of_people_injured": 0.0831,
       "citywide_share": 0.0965,
+      "ksi_people": 16,
+      "share_of_ksi_people": 0.0643,
+      "citywide_ksi_share": 0.0618,
       "own_top": false
      },
      {
@@ -28581,6 +28800,9 @@
       "people_injured": 124,
       "share_of_people_injured": 0.0379,
       "citywide_share": 0.0797,
+      "ksi_people": 16,
+      "share_of_ksi_people": 0.0643,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -28589,6 +28811,9 @@
       "people_injured": 109,
       "share_of_people_injured": 0.0333,
       "citywide_share": 0.0523,
+      "ksi_people": 24,
+      "share_of_ksi_people": 0.0964,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      },
      {
@@ -28597,6 +28822,9 @@
       "people_injured": 377,
       "share_of_people_injured": 0.1151,
       "citywide_share": 0.044,
+      "ksi_people": 12,
+      "share_of_ksi_people": 0.0482,
+      "citywide_ksi_share": 0.0213,
       "own_top": true
      }
     ],
@@ -28636,6 +28864,9 @@
       "people_injured": 359,
       "share_of_people_injured": 0.1549,
       "citywide_share": 0.1531,
+      "ksi_people": 20,
+      "share_of_ksi_people": 0.129,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -28644,6 +28875,9 @@
       "people_injured": 355,
       "share_of_people_injured": 0.1531,
       "citywide_share": 0.136,
+      "ksi_people": 15,
+      "share_of_ksi_people": 0.0968,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -28652,6 +28886,9 @@
       "people_injured": 364,
       "share_of_people_injured": 0.157,
       "citywide_share": 0.1003,
+      "ksi_people": 10,
+      "share_of_ksi_people": 0.0645,
+      "citywide_ksi_share": 0.0485,
       "own_top": true
      },
      {
@@ -28660,6 +28897,9 @@
       "people_injured": 196,
       "share_of_people_injured": 0.0846,
       "citywide_share": 0.0965,
+      "ksi_people": 9,
+      "share_of_ksi_people": 0.0581,
+      "citywide_ksi_share": 0.0618,
       "own_top": false
      },
      {
@@ -28668,6 +28908,9 @@
       "people_injured": 221,
       "share_of_people_injured": 0.0953,
       "citywide_share": 0.0797,
+      "ksi_people": 27,
+      "share_of_ksi_people": 0.1742,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -28676,6 +28919,9 @@
       "people_injured": 113,
       "share_of_people_injured": 0.0487,
       "citywide_share": 0.0523,
+      "ksi_people": 25,
+      "share_of_ksi_people": 0.1613,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      }
     ],
@@ -28715,6 +28961,9 @@
       "people_injured": 32,
       "share_of_people_injured": 0.3168,
       "citywide_share": 0.1531,
+      "ksi_people": 2,
+      "share_of_ksi_people": 0.4,
+      "citywide_ksi_share": 0.1316,
       "own_top": true
      },
      {
@@ -28723,6 +28972,9 @@
       "people_injured": 22,
       "share_of_people_injured": 0.2178,
       "citywide_share": 0.136,
+      "ksi_people": 0,
+      "share_of_ksi_people": 0.0,
+      "citywide_ksi_share": 0.0915,
       "own_top": true
      },
      {
@@ -28731,6 +28983,9 @@
       "people_injured": 3,
       "share_of_people_injured": 0.0297,
       "citywide_share": 0.1003,
+      "ksi_people": 0,
+      "share_of_ksi_people": 0.0,
+      "citywide_ksi_share": 0.0485,
       "own_top": false
      },
      {
@@ -28739,6 +28994,9 @@
       "people_injured": 3,
       "share_of_people_injured": 0.0297,
       "citywide_share": 0.0965,
+      "ksi_people": 0,
+      "share_of_ksi_people": 0.0,
+      "citywide_ksi_share": 0.0618,
       "own_top": false
      },
      {
@@ -28747,6 +29005,9 @@
       "people_injured": 3,
       "share_of_people_injured": 0.0297,
       "citywide_share": 0.0797,
+      "ksi_people": 0,
+      "share_of_ksi_people": 0.0,
+      "citywide_ksi_share": 0.1099,
       "own_top": false
      },
      {
@@ -28755,6 +29016,9 @@
       "people_injured": 2,
       "share_of_people_injured": 0.0198,
       "citywide_share": 0.0523,
+      "ksi_people": 1,
+      "share_of_ksi_people": 0.2,
+      "citywide_ksi_share": 0.1333,
       "own_top": false
      },
      {
@@ -28763,6 +29027,9 @@
       "people_injured": 8,
       "share_of_people_injured": 0.0792,
       "citywide_share": 0.0331,
+      "ksi_people": 0,
+      "share_of_ksi_people": 0.0,
+      "citywide_ksi_share": 0.0343,
       "own_top": true
      }
     ],

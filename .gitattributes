@@ -73,3 +73,5 @@ out/crash-augment/profiles/fix-map.json filter=lfs diff=lfs merge=lfs -text
 out/crash-augment/profiles/fix-groups.json filter=lfs diff=lfs merge=lfs -text
 site/data/street-roles/commutes.json filter=lfs diff=lfs merge=lfs -text
 site/data/street-roles/streets.json filter=lfs diff=lfs merge=lfs -text
+out/crash-augment/profiles/fix-explorer.html filter=lfs diff=lfs merge=lfs -text
+out/crash-augment/profiles/fix-reach.json filter=lfs diff=lfs merge=lfs -text

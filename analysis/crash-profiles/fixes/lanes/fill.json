@@ -6910,6 +6910,21 @@
      "tag": "[primary — read 2026-11-25]"
     }
    ]
+  },
+  {
+   "id": "publicized-sobriety-checkpoints",
+   "fill_action": "cost_added",
+   "extends": "crosscut.json:publicized-sobriety-checkpoints",
+   "lever": "behaviour programs",
+   "unit": "program of weekly checkpoints citywide (52 a year)",
+   "cost": {
+    "low": 350,
+    "high": 7000,
+    "year": 2017,
+    "unit": "per checkpoint, weekly for a year: $350 to $400 for West Virginia's low-staff checkpoints of 3 to 5 officers (NHTSA DOT HS 812 420, Lacey et al. 2017) to $5,000 to $7,000 for one staffed by 15 or more officers (Robertson and Holmes 2011, via NHTSA Countermeasures That Work); publicity not priced",
+    "source": "NHTSA DOT HS 812 420, Lacey et al. 2017, Low-Staff Sobriety Checkpoints in West Virginia [primary — read 2026-11-28]; NHTSA Countermeasures That Work, 11th ed. [secondary — verify]",
+    "tag": "[primary — read 2026-11-28] (low); [secondary — verify] (high)"
+   }
   }
  ],
  "gaps": [

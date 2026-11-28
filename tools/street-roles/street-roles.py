@@ -41,7 +41,13 @@ ROLES, the default, in this order (ROLE_RULES below carries the sentence the pag
            are not.
   bike     any other block on the plan's network.
   local    every other surface street: residential streets (5).
-  Collectors are through so that through streets sit closer together: with arterials alone, 36% of the other
+  Road tunnels (classcode 5 rows named "... TUNL": Broadway's Robert C Levy Tunnel and the Stockton Street tunnel) are
+  read as arterials, so they are through ("tunnel") unless the plan rule makes them bike streets. Then
+  thin_parallel makes a through block local ("par") where a busier through street runs parallel within 700 ft,
+  unless that leaves a block newly over a quarter mile from a through street or splits the through network; blocks
+  meeting a freeway or ramp corner (classcode 1 or 6, or RAMP in the name) stay through. streets.json "parallel"
+  lists each street thinned, the feet made local and the street that shadowed it, and each street kept and why.
+  Collectors are through so that through streets sit closer together: with arterials alone (classcode 2 and 3), 47% of the other
   ridden street miles (local and bike) lie more than a quarter mile along the street network from a through street;
   with collectors, 14% (summary.json local_far_arterials_only and local_far_from_through). What stays far includes
   Treasure Island, the Presidio and hilltop streets such as Twin Peaks Blvd.
@@ -66,7 +72,8 @@ CONNECTED, Mekuria, Furth and Nixon's own definition (MTI Report 11-19, p. 14): 
 when a path using only blocks of stress k or less is less than 25% longer than the shortest path on every
 street, or less than 1,760 ft longer. Trips counted: jobs held by SF residents in SF (LODES counts jobs, so a
 person with two jobs counts twice), whose home and work block groups differ and whose shortest path on every
-street is 0.5 to 6 miles, the report's own window ("not more than six miles ... not less than 0.5 miles", p. 3).
+street is half a mile to a 30-minute e-bike ride (TRIP_MAX_FT, 6.8 miles). The report's own window is 0.5 to 6
+miles ("not more than six miles ... not less than 0.5 miles", p. 3); we keep its floor and set the ceiling by time.
 A block group's trips start at the street corner nearest its residents' centre (2020 block populations) and end at
 the corner nearest its jobs' centre (LODES work blocks), as the report attaches demand to one point per zone
 [inference -- mine]. The street network is two-way for bikes, and crossings are not rated, as the Bike Comfort
@@ -102,7 +109,14 @@ CENTERLINE_SELECT = "cnn,streetname,f_st,t_st,f_node_cnn,t_node_cnn,classcode,la
 SF = "06075"
 FT_PER_M = 3.28084
 MILE = 5280
-TRIP_MIN_FT, TRIP_MAX_FT = 0.5 * MILE, 6 * MILE
+# A commute is in reach when its shortest route takes 30 minutes or less (Bryan, 2026-11-28: "Anything within a
+# 30 minute ebike ride is fine"). E-bike: 21.9 km/h, the average over route sections of e-bikes assisted to 25 km/h
+# in ETH Zurich's GPS study of 17,000 rides (Maurer et al., Journal of Cycling and Micromobility Research, 2025, as
+# swissinfo.ch reported it on 2025-07-25) [secondary -- verify]. Door to door every bike type was slower, and the
+# report gives no grade adjustment, so this is a flat speed and the reach is the upper end. The method's half-mile
+# floor stays: under it the 1,760 ft allowance makes every trip connected.
+EBIKE_FT_PER_MIN = 21.9 * 1000 * FT_PER_M / 60
+TRIP_MIN_FT, TRIP_MAX_FT = 0.5 * MILE, round(30 * EBIKE_FT_PER_MIN)
 DETOUR_RATIO, DETOUR_FT = 1.25, 1760
 LOW = 2                     # the stat's stress level: LTS 2, "tolerated by the mainstream adult population"
 SEPARATED = ("Separated", "Car-free", "Shared-use Path")
@@ -121,11 +135,23 @@ ROLE_RULES = {
     "brp": "On the Biking and Rolling Plan's North Star network.",
     "loc": "A residential street in the city's street classification, so it serves local trips.",
     "walk": "A stairway or path for people on foot. It shows as a local street and isn't ridden.",
+    "tunnel": "A road tunnel. There's no other way through the hill, so it carries through traffic.",
+    "par": "A main street in the city's street classification, but a busier parallel through street runs within a "
+           "block, so this one serves local trips.",
 }
+# Parallel thinning (Bryan, 2026-11-28: "do we really need adjacent through streets like at Hyde and both adjacent
+# streets?"; "O'Farrell doesn't need to be if Geary is a through street"; "every big street in Soma is a through
+# street. That seems unnecessary."). A through block is shadowed when a through block of a busier street runs within
+# PAR_NEAR_FT of its midpoint, within PAR_BEARING degrees of its direction, without sharing a corner. 700 ft covers
+# a SoMa block (Mission to Howard is about 630 ft between centerlines) and Hyde to Larkin (about 480 ft).
+PAR_NEAR_FT, PAR_BEARING = 700, 20
 # Classcodes that carry through traffic: 2 major, 3 arterial, 4 collector.
 THROUGH_CLASSES = ("2", "3", "4")
-# Walking trips: commutes whose shortest route is at most this long.
-WALK_MAX_FT = 1 * MILE
+# Walking trips: commutes whose shortest route takes 30 minutes or less at 270 ft a minute, Fruin's average
+# unimpeded walking speed, as NYC DCP's Pedestrian Level of Service Study, Phase I (2006), Appendix A, p. 91
+# quotes it [secondary -- verify]. Bryan, 2026-11-28: "use 30 minute walk at average walking pace".
+WALK_FT_PER_MIN = 270
+WALK_MAX_FT = 30 * WALK_FT_PER_MIN
 SURFACE = {"2", "3", "4", "5"}
 
 
@@ -172,6 +198,25 @@ def stress_with(role, b):
     return min(t, v)
 
 
+def walk_stress(role, b, network):
+    """The traffic beside a walking route, on the same 1 to 4 scale: Table 4's mixed-traffic rating from speed and
+    lanes, with no credit for a bike facility, which doesn't change the traffic beside a sidewalk. Today no street gets
+    the light-traffic value. With the network a local street gets it (its filters keep through drivers off), and a
+    plan Shared street off a Muni line with one lane a direction is 1, a Slow Street with filters. Undecided plan
+    streets are as local streets. Stairways and paths are 1. b as for stress_with. [inference -- mine]"""
+    if role == "walk":
+        return 1
+    base = mixed(b["s"], b["l"], b["d"], False)
+    if not network:
+        return base
+    p = b["p"]
+    if role == "local" or (role == "bike" and p == "U"):
+        return min(base, mixed(b["s"], b["l"], b["d"], True))
+    if role == "bike" and p == "H" and not b["m"] and b["d"] < 2:
+        return 1
+    return base
+
+
 def default_role(cls, layer, plan):
     if layer.startswith("STREETS_PEDESTRI"):
         return "walk", "walk"
@@ -183,6 +228,144 @@ def default_role(cls, layer, plan):
     if main:
         return "through", "art" if cls in ("2", "3") else "col"
     return "local", "loc"
+
+
+def through_far(cols, thr, ridden):
+    """The set of ridden non-through blocks whose nearer end is more than a quarter mile along ridden streets from a
+    through block's corner."""
+    adj = collections.defaultdict(list)
+    for i in ridden:
+        adj[cols["a"][i]].append((cols["b"][i], cols["ft"][i]))
+        adj[cols["b"][i]].append((cols["a"][i], cols["ft"][i]))
+    h = sorted({n for i in ridden if thr[i] for n in (cols["a"][i], cols["b"][i])})
+    h = [(0, n) for n in h]
+    dist = {}
+    while h:
+        d, u = heapq.heappop(h)
+        if u in dist:
+            continue
+        dist[u] = d
+        for v, w in adj[u]:
+            if v not in dist:
+                heapq.heappush(h, (d + w, v))
+    return {i for i in ridden if not thr[i]
+            and min(dist.get(cols["a"][i], 1e12), dist.get(cols["b"][i], 1e12)) > MILE / 4}
+
+
+def through_parts(cols, thr, n, keep):
+    """Connected pieces of the through network that hold a block of a street other than n, or a block in keep."""
+    par = {}
+
+    def find(x):
+        par.setdefault(x, x)
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+    for i, t in enumerate(thr):
+        if t:
+            u, v = find(cols["a"][i]), find(cols["b"][i])
+            if u != v:
+                par[u] = v
+    return find, {find(cols["a"][i]) for i, t in enumerate(thr) if t and (cols["name"][i] != n or i in keep)}
+
+
+def thin_parallel(cols, runs, ramp_nodes):
+    """Make a through block local ("par") where a busier parallel through street runs within a block of it.
+
+    Streets are taken least busy first: lower classcode, then fewer lanes, then fewer through feet. A street's
+    shadowed blocks go local only if that leaves no ridden block newly more than a quarter mile from a through
+    street and doesn't split the rest of the through network into more pieces; otherwise the street keeps them.
+    What is left of a demoted street touching no other through street goes too, on the same spacing test. Tunnels
+    and blocks meeting a freeway or ramp corner are never demoted. Returns {street: (feet made local, the busier
+    street that shadowed it)}, and {street: reason kept} for the streets that kept their blocks."""
+    n = len(cols["cnn"])
+    through, walk = ROLES.index("through"), ROLES.index("walk")
+    ridden = [i for i in range(n) if cols["role"][i] != walk]
+    thr = [cols["role"][i] == through for i in range(n)]
+    name = cols["name"]
+    keep = {i for i in range(n) if thr[i] and (cols["why"][i] == "tunnel" or "RAMP" in name[i].upper()
+                                               or cols["a"][i] in ramp_nodes or cols["b"][i] in ramp_nodes)}
+    lat0 = 37.76
+    fx, fy = 364000 * math.cos(math.radians(lat0)), 364000
+    pts = [[((p[0] + 122.44) * fx, (p[1] - lat0) * fy) for p in run] for run in runs]
+    mid = [((q[0][0] + q[-1][0]) / 2, (q[0][1] + q[-1][1]) / 2) for q in pts]
+    bear = [math.degrees(math.atan2(q[-1][1] - q[0][1], q[-1][0] - q[0][0])) % 180 for q in pts]
+
+    def seg_ft(p, q):
+        best = 1e18
+        for a, b in zip(q, q[1:]):
+            vx, vy = b[0] - a[0], b[1] - a[1]
+            l2 = vx * vx + vy * vy
+            t = 0 if l2 == 0 else max(0, min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l2))
+            best = min(best, math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vy))
+        return best
+
+    rank = {}
+    for i in range(n):
+        if thr[i]:
+            c, l, f = rank.get(name[i], (-99, 0, 0))
+            rank[name[i]] = (max(c, -cols["cls"][i]), max(l, cols["lanes"][i]), f + cols["ft"][i])
+    cell = PAR_NEAR_FT
+    grid = collections.defaultdict(list)
+    for i in range(n):
+        if thr[i]:
+            grid[(int(mid[i][0] // cell), int(mid[i][1] // cell))].append(i)
+    shadow = {}
+    for i in range(n):
+        if not thr[i] or i in keep:
+            continue
+        gx, gy = int(mid[i][0] // cell), int(mid[i][1] // cell)
+        best = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for j in grid[(gx + dx, gy + dy)]:
+                    if name[j] == name[i] or rank[name[j]] <= rank[name[i]]:
+                        continue
+                    db = abs(bear[i] - bear[j])
+                    if min(db, 180 - db) > PAR_BEARING:
+                        continue
+                    if {cols["a"][j], cols["b"][j]} & {cols["a"][i], cols["b"][i]}:
+                        continue
+                    if seg_ft(mid[i], pts[j]) <= PAR_NEAR_FT and (best is None or rank[name[j]] > rank[best]):
+                        best = name[j]
+        if best:
+            shadow[i] = best
+    by = collections.defaultdict(list)
+    for i in sorted(shadow):
+        by[name[i]].append(i)
+    far = through_far(cols, thr, ridden)
+    demoted, kept = {}, {}
+    for st in sorted(by, key=lambda x: (rank[x], x)):
+        blocks = by[st]
+        before = len(through_parts(cols, thr, st, keep)[1])
+        for i in blocks:
+            thr[i] = False
+        far1 = through_far(cols, thr, ridden)
+        split = len(through_parts(cols, thr, st, keep)[1]) > before
+        if far1 - far or split:
+            for i in blocks:
+                thr[i] = True
+            kept[st] = "spacing" if far1 - far else "connectivity"
+            continue
+        far = far1
+        find, other = through_parts(cols, thr, st, keep)
+        stub = [i for i in range(n) if thr[i] and name[i] == st and i not in keep and find(cols["a"][i]) not in other]
+        for i in stub:
+            thr[i] = False
+        far2 = through_far(cols, thr, ridden)
+        if far2 - far:
+            for i in stub:
+                thr[i] = True
+            stub = []
+        else:
+            far = far2
+        by_whom = collections.Counter(shadow[i] for i in blocks).most_common()
+        demoted[st] = (sum(cols["ft"][i] for i in blocks + stub), min(by_whom, key=lambda x: (-x[1], x[0]))[0])
+        for i in blocks + stub:
+            cols["role"][i] = ROLES.index("local")
+            cols["why"][i] = "par"
+    return {"demoted": {k: list(v) for k, v in sorted(demoted.items())}, "kept": dict(sorted(kept.items()))}
 
 
 def encode_runs(runs):
@@ -330,7 +513,10 @@ def prepare(args):
     runs = []
     for cnn, r, cls, layer, a, b, co in blocks:
         p = plan.get(cnn, "")
-        role, why = default_role(cls, layer, p)
+        tunnel = (r.get("streetname") or "").endswith(" TUNL")
+        role, why = default_role("3" if tunnel else cls, layer, p)
+        if tunnel and why == "art":
+            why = "tunnel"
         two_way = (r.get("oneway") or "B") == "B"
         per = lane.get(cnn) or 1
         mph = speed.get(cnn, 25)
@@ -359,6 +545,16 @@ def prepare(args):
         cols["ft"].append(round(ft))
         cols["rated"].append(1 if rated else 0)
         runs.append(co)
+
+    # Blocks that meet a freeway or a ramp at a corner keep their through role: drivers need them to reach the ramp.
+    ramp_nodes = set()
+    for r in rows:
+        if (r.get("classcode") or "") in ("1", "6") or "RAMP" in (r.get("streetname") or "").upper():
+            for k in ("f_node_cnn", "t_node_cnn"):
+                n = str(r.get(k) or "").split(".")[0]
+                if n in node_ix:
+                    ramp_nodes.add(node_ix[n])
+    thinned = thin_parallel(cols, runs, ramp_nodes)
 
     # The nodes any ridden block touches, gridded for the nearest-corner search below.
     ridden = set()
@@ -433,7 +629,7 @@ def prepare(args):
     streets = {"about": "Street Roles Map blocks, by tools/street-roles/street-roles.py. Columns are parallel lists; "
                         "role indexes roles; a and b index the network's nodes.",
                "roles": list(ROLES), "rules": ROLE_RULES, "plan_codes": {v: k for k, v in PLAN_CODE.items()},
-               "nodes": len(node_xy), "meta": meta, "blocks": cols, "lines": encode_runs(runs)}
+               "nodes": len(node_xy), "meta": meta, "parallel": thinned, "blocks": cols, "lines": encode_runs(runs)}
     commutes = {"about": "SF residents who work in SF, LEHD LODES 8 OD 2023 (S000), by home and work 2020 block "
                          "group. home[g] and work[g]: the network node a block group's homes and jobs meet "
                          "(null where it has none). pairs[o]: [work bg, commuters, shortest feet on every street "
@@ -496,9 +692,11 @@ def block_adjacency(streets, keep):
 
 def trip_use(streets, commutes, keep, lo, hi):
     """Commuters whose shortest route (on the blocks keep admits) runs along each block, for commute pairs with that
-    route lo to hi feet long. Ties go to the first edge found, so a rerun gives the same tree."""
+    route lo to hi feet long. Ties go to the first edge found, so a rerun gives the same tree. Returns (use, commuters
+    counted, their commuters times route feet), and the last must equal the sum of use times block feet."""
     B = streets["blocks"]
     use = [0] * len(B["cnn"])
+    counted = mass = 0
     adj = block_adjacency(streets, keep)
     for o, row in enumerate(commutes["pairs"]):
         if not row:
@@ -522,12 +720,14 @@ def trip_use(streets, commutes, keep, lo, hi):
             t = commutes["work"][wbg]
             if t in dist and lo <= dist[t] <= hi:
                 load[t] += n
+                counted += n
+                mass += n * dist[t]
         for u in reversed(order):
             if load[u] and via[u] >= 0:
                 i = via[u]
                 use[i] += load[u]
                 load[B["a"][i] if B["b"][i] == u else B["b"][i]] += load[u]
-    return use
+    return use, counted, mass
 
 
 def low_share(streets, use, stress):
@@ -591,11 +791,16 @@ def route(args):
             r[2:] = [None if l4 is None else int(round(l4))]
     # Commuters along each block on their shortest route: bike trips in the commute window on rideable blocks,
     # walking trips up to WALK_MAX_FT on every block, stairways and paths included.
-    commutes["use"] = {
-        "bike": trip_use(streets, commutes, lambda i: B["role"][i] != walk, TRIP_MIN_FT, TRIP_MAX_FT),
-        "walk": trip_use(streets, commutes, lambda i: True, 0, WALK_MAX_FT),
-        "walk_max_ft": WALK_MAX_FT,
-    }
+    # Walking pairs are between different block groups only, so jobs in the home block group, the shortest walks,
+    # aren't counted.
+    tree = {"bike": trip_use(streets, commutes, lambda i: B["role"][i] != walk, TRIP_MIN_FT, TRIP_MAX_FT),
+            "walk": trip_use(streets, commutes, lambda i: True, 0, WALK_MAX_FT)}
+    for k, (use, counted, mass) in tree.items():
+        on_blocks = sum(u * max(1, f) for u, f in zip(use, B["ft"]))
+        if abs(on_blocks - mass) > 1e-6 * max(1, mass):
+            raise SystemExit("route: %s trip use holds %d commuter-feet, the routes %d" % (k, on_blocks, mass))
+    commutes["use"] = {"bike": tree["bike"][0], "walk": tree["walk"][0], "walk_max_ft": WALK_MAX_FT,
+                       "bike_commuters": tree["bike"][1], "walk_commuters": tree["walk"][1]}
     stable.write_json(COMMUTES, commutes, separators=(",", ":"))
 
     n = len(B["cnn"])
@@ -616,18 +821,30 @@ def route(args):
     why = collections.Counter()
     for i in range(n):
         why[B["why"][i]] += B["ft"][i] / MILE
-    on_foot = lambda s: [1 if B["role"][i] == walk else s[i] for i in range(n)]  # noqa: E731  (car-free)
+    def bk(i):
+        return {"t": B["today"][i], "l": B["lanes"][i], "d": B["dir"][i], "s": B["mph"][i], "p": B["plan"][i],
+                "m": B["muni"][i]}
+    role_of = [ROLES[r] for r in B["role"]]
+    walk_today = [walk_stress(role_of[i], bk(i), False) for i in range(n)]
+    walk_net = [walk_stress(role_of[i], bk(i), True) for i in range(n)]
+    # Much of the gain rests on the local-filter assumption, so the build also reports the network without it: local
+    # streets keep today's rating.
+    bike_nf = [today[i] if role_of[i] == "local" else net[i] for i in range(n)]
+    walk_nf = [walk_today[i] if role_of[i] == "local" else walk_net[i] for i in range(n)]
+    ub, uw = commutes["use"]["bike"], commutes["use"]["walk"]
     trips = {
-        "bike": {"today": low_share(streets, commutes["use"]["bike"], today),
-                 "network": low_share(streets, commutes["use"]["bike"], net)},
-        "walk": {"today": low_share(streets, commutes["use"]["walk"], on_foot(today)),
-                 "network": low_share(streets, commutes["use"]["walk"], on_foot(net))},
+        "bike": {"today": low_share(streets, ub, today), "network": low_share(streets, ub, net),
+                 "network_without_filters": low_share(streets, ub, bike_nf), "commuters": commutes["use"]["bike_commuters"]},
+        "walk": {"today": low_share(streets, uw, walk_today), "network": low_share(streets, uw, walk_net),
+                 "network_without_filters": low_share(streets, uw, walk_nf), "commuters": commutes["use"]["walk_commuters"]},
     }
     through_names = len({B["name"][i] for i in range(n) if ROLES[B["role"][i]] == "through"})
     summary = {
         "about": "Street Roles Map default figures, by tools/street-roles/street-roles.py route.",
         "data_read": streets["meta"]["data_read"],
         "commuters_in_window": tot,
+        "bike_max_mi": round(TRIP_MAX_FT / MILE, 2),
+        "walk_max_mi": round(WALK_MAX_FT / MILE, 2),
         "connected_today": c0, "connected_network": c1,
         "share_today": round(c0 / tot, 4), "share_network": round(c1 / tot, 4),
         "sf_to_sf_jobs": commutes["lodes"]["sf_to_sf_jobs"],
@@ -637,7 +854,7 @@ def route(args):
         "trip_low_share": trips,
         "through_streets": through_names,
         "local_far_from_through": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through"),
-        "local_far_arterials_only": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through" and B["why"][i] != "col"),
+        "local_far_arterials_only": through_reach(streets, lambda i: ROLES[B["role"][i]] == "through" and B["cls"][i] in (2, 3)),
         "walk_blocks": sum(1 for r in B["role"] if r == walk),
         "blocks": n,
         "unrated_blocks": n - sum(B["rated"]),
@@ -694,10 +911,13 @@ def check():
     if os.path.exists(SUMMARY):
         m = json.load(open(SUMMARY, encoding="utf-8"))
         for k, v in (m.get("trip_low_share") or {}).items():
-            if not (0 < v["today"] <= v["network"] <= 1):
-                fails.append("%s trip low-stress shares out of order: today %s, network %s" % (k, v["today"], v["network"]))
+            if not (0.2 <= v["today"] <= v["network_without_filters"] <= v["network"] <= 0.95):
+                fails.append("%s trip low-stress shares out of order or outside 20%% to 95%%: today %s, without filters %s, "
+                             "network %s" % (k, v["today"], v["network_without_filters"], v["network"]))
+            if v["commuters"] < (150000 if k == "bike" else 20000):
+                fails.append("only %d commuters in the %s trip share" % (v["commuters"], k))
         if m["commuters_in_window"] < 150000:
-            fails.append("only %d commuters in the half-mile to 6-mile window" % m["commuters_in_window"])
+            fails.append("only %d commuters in the half-mile to 30-minute window" % m["commuters_in_window"])
         if not (0 < m["connected_today"] <= m["connected_network"] <= m["commuters_in_window"] <= placed):
             fails.append("figures out of order: today %d, network %d, window %d, placed %d" % (
                 m["connected_today"], m["connected_network"], m["commuters_in_window"], placed))

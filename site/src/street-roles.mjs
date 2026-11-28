@@ -41,6 +41,9 @@ export const SOURCES = [
   { label: "SFMTA and Toole Design, 2023 draft Bike Comfort Index (each block's bike level of traffic stress)", href: "https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4", read: readOf(META.bci) },
   { label: "SFMTA, Biking and Rolling Plan, March 2025 (the North Star network and its facility types)", href: "https://www.sfmta.com/media/41810/download", read: "2026-09-29" },
   { label: "SFMTA, traffic lanes (lanes on each block)", href: "https://services.sfmta.com/arcgis/rest/services/DataSF/master/MapServer/54", read: readOf(META.lanes) },
+  { label: "SF Works, bikeway data (SFMTA's bikeway layer plus work its project pages report; blocks with a path, protected lane or Slow Street)", href: "/transportation/bike/about", read: "2026-11-21" },
+  { label: "SFMTA, Muni GTFS feed (the streets a Muni route runs along)", href: "https://muni-gtfs.apps.sfmta.com/data/muni_gtfs-current.zip", read: "2026-11-21" },
+  { label: "DataSF, Census 2020 blocks (where residents live, for each trip's start)", href: "https://data.sfgov.org/d/p2fw-hsrv", read: "2026-09-22" },
   { label: "DataSF, speed limits", href: "https://data.sfgov.org/d/3t7b-gebn", read: readOf(META.speed) },
   { label: "U.S. Census Bureau, LODES 8 origin-destination data, 2023 (where SF residents work)", href: "https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/", read: "2026-11-06" },
   { label: "Mekuria, Furth and Nixon, Low-Stress Bicycling and Network Connectivity, Mineta Transportation Institute, 2012 (the stress and connectivity method)", href: "https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf", read: "2026-11-27" },
@@ -61,7 +64,7 @@ export function sig2(n) {
  * S is streets.json, C commutes.json, stressOf(i) a block's stress (null: not ridden).
  */
 export function model() {
-  var LOW = 2, MILE = 5280, MIN_FT = 0.5 * MILE, MAX_FT = 6 * MILE, RATIO = 1.25, EXTRA = 1760;
+  var LOW = 2, MILE = 5280, MIN_FT = 0.5 * MILE, MAX_FT = Math.round(30 * 21.9 * 1000 * 3.28084 / 60), RATIO = 1.25, EXTRA = 1760;
   // Mekuria, Furth and Nixon, Table 4, mixed traffic, as tools/street-roles/street-roles.py mixed() reads it.
   function mixed(mph, total, dir, low) {
     if (mph > 30 || total >= 6) return 4;
@@ -76,6 +79,16 @@ export function model() {
     if (role === "bike" && plan && plan !== "U") v = sep ? 1 : plan === "H" && !B.muni[i] && B.dir[i] < 2 ? 1 : mixed(B.mph[i], B.lanes[i], B.dir[i], false);
     else v = mixed(B.mph[i], B.lanes[i], B.dir[i], true);
     return Math.min(t, v);
+  }
+  // The traffic beside a walking route, as tools/street-roles/street-roles.py walk_stress() rates it: speed and lanes
+  // only, no credit for a bike facility; the light-traffic value only for a local street with the network.
+  function walkStress(role, B, i, network) {
+    if (role === "walk") return 1;
+    var base = mixed(B.mph[i], B.lanes[i], B.dir[i], false), p = B.plan[i];
+    if (!network) return base;
+    if (role === "local" || (role === "bike" && p === "U")) return Math.min(base, mixed(B.mph[i], B.lanes[i], B.dir[i], true));
+    if (role === "bike" && p === "H" && !B.muni[i] && B.dir[i] < 2) return 1;
+    return base;
   }
   // The network as compressed rows, keeping only blocks keep(i) admits.
   function graph(S, keep) {
@@ -155,7 +168,7 @@ export function model() {
     }
     return tot ? low / tot : 0;
   }
-  return { stress: stress, connected: connected, lowShare: lowShare, LOW: LOW };
+  return { stress: stress, walkStress: walkStress, connected: connected, lowShare: lowShare, LOW: LOW };
 }
 
 export const MODEL_SRC = `(${model.toString()})()`;

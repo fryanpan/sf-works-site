@@ -24,10 +24,10 @@ const t2 = Date.now();
 if (tot0 !== SUMMARY.commuters_in_window || tot1 !== SUMMARY.commuters_in_window) fails.push(`commuters counted: browser ${tot0}/${tot1}, build ${SUMMARY.commuters_in_window}`);
 if (c0 !== SUMMARY.connected_today) fails.push(`connected today: browser ${c0}, build ${SUMMARY.connected_today}`);
 if (c1 !== SUMMARY.connected_network) fails.push(`connected with the network: browser ${c1}, build ${SUMMARY.connected_network}`);
-const onFoot = (f) => (i) => (roles[B.role[i]] === "walk" ? 1 : f(i));
+const onFoot = (network) => (i) => M.walkStress(roles[B.role[i]], B, i, network);
 const shares = {
   bike: { today: M.lowShare(S, C.use.bike, today), network: M.lowShare(S, C.use.bike, net) },
-  walk: { today: M.lowShare(S, C.use.walk, onFoot(today)), network: M.lowShare(S, C.use.walk, onFoot(net)) },
+  walk: { today: M.lowShare(S, C.use.walk, onFoot(false)), network: M.lowShare(S, C.use.walk, onFoot(true)) },
 };
 for (const k of ["bike", "walk"]) for (const w of ["today", "network"]) {
   const want = SUMMARY.trip_low_share[k][w];

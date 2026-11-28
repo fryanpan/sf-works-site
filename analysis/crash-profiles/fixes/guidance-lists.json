@@ -1,0 +1,2380 @@
+{
+ "about": "Which authoritative safety guidance lists name each fix, checked against the list itself: the list's own page or document opened on the date in each tag, or this repo's note where the list is ours to crosswalk (the Danish handbook, Vision Zero city toolkits). A fix on no list has an empty array; unchecked names the fixes added after the check.",
+ "lists": {
+  "fhwa-psc": {
+   "name": "FHWA Proven Safety Countermeasures",
+   "url": "https://highways.dot.gov/safety/proven-safety-countermeasures",
+   "checked": "primary — read 2026-11-28 (Wayback snapshots 2026-06-27 and 2026-11-13; live site 403). Five items removed July 2026 are tagged with that note."
+  },
+  "cmf-clearinghouse": {
+   "name": "FHWA CMF Clearinghouse",
+   "url": "https://www.cmfclearinghouse.fhwa.dot.gov/",
+   "checked": "primary — read 2026-11-28 (full export of 10,178 CMFs cached 2026-10-31, queried by countermeasure name)"
+  },
+  "nhtsa-ctw": {
+   "name": "NHTSA Countermeasures That Work, 11th edition (2023)",
+   "url": "https://www.nhtsa.gov/book/countermeasures-that-work",
+   "checked": "primary — read 2026-11-28 (full PDF via Wayback 2026-06-11; nhtsa.gov 403)"
+  },
+  "nacto": {
+   "name": "NACTO guides: Urban Street Design Guide, Urban Bikeway Design Guide 3rd ed. (incl. Don't Give Up at the Intersection chapter), Global Street Design Guide, City Limits",
+   "url": "https://nacto.org/publications/",
+   "checked": "primary — read 2026-11-28 (nacto.org via Wayback 2026 captures, live 403; GSDG live). Transit Street Design Guide has no online contents."
+  },
+  "danish-list": {
+   "name": "Vejdirektoratet, Effekthåndbog: Trafiksikkerhed og vejtekniske virkemidler, 3rd ed. (2023)",
+   "url": "https://albertslund.dk/media/2qud31w3/vejdirektoratet_2023b_effekthaandbog-trafiksikkerhed-og-vejtekniske-virkemidler.pdf",
+   "checked": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+  },
+  "vz-cities": {
+   "name": "Vision Zero cities' toolkits (London, Oslo, Helsinki, Stockholm, Pontevedra, Paris, Barcelona, Ghent, Hoboken, Jersey City, Montreal; Vision Zero SF 2021 Action Strategy table)",
+   "url": "research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx",
+   "checked": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+  },
+  "who-irap": {
+   "name": "WHO Save LIVES (2017), WHO Global Plan for the Decade of Action 2021-2030, iRAP Road Safety Toolkit",
+   "url": "https://toolkit.irap.org/",
+   "checked": "primary — read 2026-11-28"
+  }
+ },
+ "fixes": {
+  "aeb-fleet-and-mandate": [
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 3: \"advanced emergency braking to reduce collisions\"",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "alcohol-tax-increase": [],
+  "all-red-clearance": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Increase all red clearance interval (countermeasure 1115, 4 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.7 Signalstyringstiltag: intergreen adjustment",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   }
+  ],
+  "all-way-stop-conversion": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Convert minor-road stop control to all-way stop control (countermeasure 42, 55 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Multi-way stops (Hoboken)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   }
+  ],
+  "area-cordon-congestion-charge": [
+   {
+    "list": "vz-cities",
+    "item": "Congestion or road pricing (London 2003, Stockholm 2006, Oslo tolls)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   }
+  ],
+  "area-wide-engineered-20mph-zones": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Area-wide or corridor-specific traffic calming (countermeasure 14, 6 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "London calmed 20 mph zones (humps, chicanes or raised junctions about every 100 m)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Build or modify roads which calm traffic, e.g. roundabouts, road narrowing, speed bumps, chicanes and rumble strips",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Speed Management and Traffic Calming",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Speed Management: Slow Zones",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Traffic Calming Strategies",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "automated-vehicle-fleets": [],
+  "bac-limit-0-05": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), text: best-practice drink-driving law: BAC ≤ 0.05 g/dl for the general population",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 4: Establish BAC limits to prevent impaired driving",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Lower BAC Limits (4 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "back-in-angle-parking-and-driveway-design": [],
+  "bar-hours-outlets-and-server-rules": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Responsible Beverage Service (listed as unproven; outlet hours and density excluded from the chapter)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "bike-lane-parking-cameras": [],
+  "bike-running-lights": [],
+  "blind-spot-and-lane-keeping-assist": [],
+  "bus-stop-boarding-islands": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Provide better, safer routes for public transport",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Transit Stops: Boarding Islands",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Cycle Facilities at Transit Stop",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "camera-enforced-filters-state-law": [],
+  "child-restraint-distribution-and-inspection": [
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Child Safety Initiatives",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 3 Seat Belts and Child Restraints: Child Restraint Inspection Stations (3 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 3 Seat Belts and Child Restraints: Programs for Increasing Child Restraint and Booster Seat Use (2 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "circulation-plan-sectors": [
+   {
+    "list": "vz-cities",
+    "item": "District circulation plan (Ghent 2017, Barcelona superblocks, Paris Centre ZTL)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Separate access roads from through-roads",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Designing for Cyclists: Filtered Permeability",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "citywide-daylighting-every-corner": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Restrict parking near intersections (to off-street) (countermeasure 367, 3 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.1 Forbedrede oversigtsforhold i kryds (junction sight lines; urban parking ban near the junction)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Daylighting (Hoboken, 31% of intersections; VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Sight Distance (Obstruction Removal)",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Systemic Application of Multiple Low-Cost Countermeasures at Stop-Controlled Intersections (\"Removal of vegetation, parking, or obstructions that limit sight distance\")",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Visibility/Sight Distance (\"Daylight intersections by removing parking within 20–25 feet of the intersection\")",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "citywide-default-20mph": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Lower posted speed (countermeasure 323, 6 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Citywide 30 km/h or 20 mph default (Helsinki, Oslo, Paris, Hoboken, Pontevedra)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Establish and enforce speed limit laws nationwide, locally and in cities",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, speed management: \"a maximum speed limit of 30 km/h (20 mph) should be established\" in urban areas with a mix of road users",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Lower Speed Limits (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Appropriate Speed Limits for All Road Users (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "City Limits: Setting Default Speed Limits on many streets at once",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "citywide-per-mile-charge": [],
+  "citywide-signal-retiming-safe-speed": [
+   {
+    "list": "danish-list",
+    "item": "5.7 Signalstyringstiltag: coordination",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Speed humps, signal progression, radar signs (VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Traffic Signals: Signalization Principles: Time Signals to the Speed You Intend Traffic to Go",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Speed Management: Signal Progressions",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "citywide-speed-camera-network": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Implement automated speed enforcement cameras (countermeasure 683, 45 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Speed cameras (Helsinki; VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), text: automated speed enforcement (\"hand-held cameras, fixed cameras and mobile cameras\")",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Speed Safety Camera Enforcement (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Speed Safety Cameras (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "civil-red-light-penalty-opt-in": [],
+  "community-area-safety-plans": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 9 Pedestrian Safety: Pedestrian Safety Zones (4 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "connected-network-plan": [
+   {
+    "list": "vz-cities",
+    "item": "Bike lanes, protected network (Oslo, Paris, Jersey City, Montreal, London)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 1: Construct (or reconstruct existing) transport networks to ensure that non-motorized modes of travel are as safe as motorized ones",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Planning a Bike Network",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "corridor-traffic-calming-through-roads": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Area-wide or corridor-specific traffic calming (countermeasure 14, 6 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "4.16 Trafiksanering (through-road calming)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Build or modify roads which calm traffic, e.g. roundabouts, road narrowing, speed bumps, chicanes and rumble strips",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Speed Management and Traffic Calming",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Design Speed: Speed Reduction Mechanisms",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Traffic Calming Strategies",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "countdown-signals": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install pedestrian countdown timer (countermeasure 1340, 37 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   }
+  ],
+  "crossing-guardrail": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install pedestrian fencing (countermeasure 1338, 8 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "3.5 Forbedrede krydsningsfaciliteter for fodgængere: guardrail to the crossing",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Pedestrian Fencing",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "curb-extension-tighter-corner": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Change corner right turn radius (countermeasure 1675, 6 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Curb extensions (Hoboken, Jersey City 150+; VZ SF painted safety zones)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Curb Extensions",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Corner Radii",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "curb-protected-bike-lane": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install bicycle tracks (countermeasure 515, 48 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "3.3 Cykelstier langs veje (cycle tracks along roads)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Bike lanes, protected network (Oslo, Paris, Jersey City, Montreal, London)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Put in place bicycle and motorcycle lanes",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Bicycle Facilities",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 4: \"physical separation of road users including use of protected bicycle lanes and pedestrian only zones\"",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Bicycle Lanes (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10), separated bicycle lanes",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Protected Bike Lanes",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "curbed-median": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install raised median (countermeasure 296, 19 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "4.8 Midterrabat i by (urban median)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Median",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Medians and Pedestrian Refuge Islands in Urban and Suburban Areas (raised medians)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Traffic Calming Strategies: Medians and Refuge Islands",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "daylighting-hardened": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Restrict parking near intersections (to off-street) (countermeasure 367, 3 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.1 Forbedrede oversigtsforhold i kryds (junction sight lines; urban parking ban near the junction)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Daylighting (Hoboken; VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Sight Distance (Obstruction Removal)",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Systemic Application of Multiple Low-Cost Countermeasures at Stop-Controlled Intersections (\"Removal of vegetation, parking, or obstructions that limit sight distance\")",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Visibility/Sight Distance (\"Daylight intersections by removing parking within 20–25 feet of the intersection\")",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "delivery-and-ride-hail-fleet-rules": [
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, fleets: corporations adopt fleet protocols, \"including through allowing for reasonable delays to prevent speeding\"",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "demand-based-parking-pricing": [],
+  "dilemma-zone-detection": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Continuous wide area (CWA) sensor-based dilemma zone protection (DZP) system (countermeasure 1719, 2 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.7 Signalstyringstiltag: actuated control (dilemma-zone detection described, no number)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   }
+  ],
+  "direct-vision-standard-trucks": [],
+  "door-awareness-education": [
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Education",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "door-zone-buffer": [
+   {
+    "list": "fhwa-psc",
+    "item": "Bicycle Lanes (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10), marked buffers",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "double-parking-and-loading-enforcement": [],
+  "dui-checkpoints-and-limits": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Establish and enforce laws at national, local and city levels on: drinking and driving; motorcycle helmets; seat-belts; and child restraints",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Publicized Sobriety Checkpoints (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Lower BAC Limits (4 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Alcohol Ignition Interlocks (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Alternative Transportation (3 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "electronic-stability-control": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Establish and enforce motor vehicle safety standard regulations related to: ... electronic stability control; pedestrian protection ...",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 3: electronic stability control",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "exclusive-pedestrian-phase": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Add exclusive pedestrian phasing (countermeasure 173, 5 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   }
+  ],
+  "failure-to-yield-cameras": [],
+  "fixed-object-removal-breakaway": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Remove or relocate fixed objects outside of clear zone (countermeasure 359, 38 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Remove/relocate utility poles (countermeasure 1674, 6 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "4.14 Sikre vejsider (safe roadsides; rural clear-zone values)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Roadside Safety – Hazard Removal",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Make the sides of roads safer by using clear zones, collapsible structures or barriers",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "fixed-speed-cameras": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Installation of fixed speed cameras (countermeasure 720, 53 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Speed cameras (Helsinki; VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), text: automated speed enforcement (\"hand-held cameras, fixed cameras and mobile cameras\")",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Speed Safety Camera Enforcement (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Speed Safety Cameras (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10), fixed units",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "fleet-purchasing-safety-rating-rule": [
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, fleets: public and private fleets buy vehicles above UN minimums; procurement contracts specify vehicle safety levels",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "grade-separated-crossing": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install pedestrian overpass/underpass (countermeasure 290, 9 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "3.5 Forbedrede krydsningsfaciliteter for fodgængere: footbridge or tunnel",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Pedestrian Crossing – Grade Separation",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Provide safe infrastructure for all road users including sidewalks, safe crossings, refuges, overpasses and underpasses",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "heavy-truck-street-and-time-limits": [],
+  "helmet-promotion": [
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Helmets and Protective Clothing",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 10 Bicycle Safety: Promote Bicycle Helmet Use With Education (3 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "high-friction-surface": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install high friction surface treatment (HFST) (countermeasure 1541, 142 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "4.4 Friktionsfræsning (friction milling; motorway values)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Skid Resistance",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Pavement Friction Management (High Friction Surface Treatment)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "high-visibility-crosswalk": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install high-visibility crosswalk (countermeasure 1091, 2 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install advanced yield or stop markings and signs (countermeasure 1542, 3 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Crosswalk visibility (VZ SF table: continental crosswalks)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Pedestrian Crossing – Unsignalised",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Provide safe infrastructure for all road users including sidewalks, safe crossings, refuges, overpasses and underpasses",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Crosswalk Visibility Enhancements (high-visibility crosswalks; advance YIELD/STOP bars and signs)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Crosswalks and Crossings: Crosswalks; Conventional Crosswalks",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "ignition-interlocks-all-offenders": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Alcohol Ignition Interlocks (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "in-vehicle-impairment-detection": [],
+  "income-scaled-speeding-fines": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Increasing Penalties (4 stars) (graduated penalties only; income-scaled fines not named)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "isa-city-fleet": [
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 4: Make use of vehicle safety features and technologies: Intelligent speed assistance",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Intelligent Speed Assistance (3 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "isa-for-repeat-speeders": [],
+  "isa-new-vehicles-mandate": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Require car makers to install new technologies, such as intelligent speed adaptation, to help drivers keep to speed limits",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 3: \"intelligent speed assistance systems to help drivers keep to speed limits\"",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Intelligent Speed Assistance (3 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "jaywalking-law-and-crossing-network": [],
+  "lane-narrowing-same-lanes": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Reduce lane width from 12 ft to 10 ft (countermeasure 1346, 11 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "4.6 Justering af kørespors-, nødspors- og kantbanebredde (lane width)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Build or modify roads which calm traffic, e.g. roundabouts, road narrowing, speed bumps, chicanes and rumble strips",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Lane Width",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Traffic Calming Strategies: Lane Narrowing",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "lane-reduction-road-diet": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Road diet (Convert 4-lane undivided road to 2-lanes plus turning lane) (countermeasure 151, 14 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Road diets (VZ SF table: quick-build road diets)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Road Diets (Roadway Reconfiguration) (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "late-night-transit": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Alternative Transportation (3 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "leading-bike-interval": [
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Signal Phasing Strategies: Leading Bike and Pedestrian Intervals",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "leading-pedestrian-interval": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Modify signal phasing (implement a leading pedestrian interval) (countermeasure 328, 20 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "LPIs (Jersey City, Hoboken; VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Leading Pedestrian Interval",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Traffic Signals: Signalization Principles (names leading pedestrian intervals)",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "left-turn-calming-hardened-centerline": [
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Design Tools for Intersections: Hardened Centerlines and Lane Lines",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "left-turn-lane-channelisation": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install left-turn lane (physical channelization) (countermeasure 267, 23 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.9 Venstresvingskanalisering i vigepligtsregulerede kryds (left-turn channelisation)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Intersections – Turn Lanes (Unsignalised)",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Dedicated Left- and Right-Turn Lanes at Intersections",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "left-turn-restrictions": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Prohibit left-turns with \"No Left Turn\" sign (countermeasure 120, 8 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Convert an open median to a directional median (countermeasure 1362, 7 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Corridor Access Management (right-in/right-out limits, raised medians)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Design Strategies for Signalized Intersections: Prohibit Left-Turn Movements",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "left-turn-safety-campaign": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Raise awareness and public support through education and campaigns",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Publicity",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "lift-camera-cap": [],
+  "longer-crossing-time-older-pedestrians": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Increase length of signal phases to allow pedestrians more crossing time (countermeasure 1335, 4 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   }
+  ],
+  "lower-speed-limits": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Lower posted speed (countermeasure 323, 6 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Speed limit cuts (Helsinki, Oslo, Paris, London boroughs, Hoboken, Pontevedra, Montreal; VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Establish and enforce speed limit laws nationwide, locally and in cities",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Safe Speed",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Lower Speed Limits (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 9 Pedestrian Safety: Lower Speed Limits (4 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Appropriate Speed Limits for All Road Users (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "City Limits: Setting Default Speed Limits on many streets at once",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "City Limits: Setting Corridor Speed Limits on high-priority major streets using a Safe Speed Study",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "ltn-cell-program-citywide": [
+   {
+    "list": "vz-cities",
+    "item": "Filtered neighborhoods, diverters, LTNs (London, 113 LTNs)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Restrict traffic and speed in residential, commercial and school zones",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Separate access roads from through-roads",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Designing for Cyclists: Filtered Permeability",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Vehicle Speed and Volume Management: Managing Vehicle Volumes",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "mass-media-with-dui-enforcement": [
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Publicity",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Mass-Media Campaigns (2 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "median-refuge-island": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install raised median with or without marked crosswalk (uncontrolled) (countermeasure 1549, 5 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install refuge islands (countermeasure 299, 2 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "3.5 Forbedrede krydsningsfaciliteter for fodgængere: median island",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Refuge islands and medians (Montreal)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Pedestrian Refuge Island",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Provide safe infrastructure for all road users including sidewalks, safe crossings, refuges, overpasses and underpasses",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Medians and Pedestrian Refuge Islands in Urban and Suburban Areas",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Crosswalks and Crossings: Pedestrian Safety Islands",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Pedestrian Crossings: Pedestrian Refuges",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "micromobility-speed-and-night-limits": [],
+  "midblock-pedestrian-signal": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Presence of a pedestrian crosswalk with signal at midblock locations (countermeasure 1708, 2 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install pedestrian signal (countermeasure 292, 12 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "3.5 Forbedrede krydsningsfaciliteter for fodgængere: signal at an existing crossing",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Pedestrian Crossing – Signalised",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Crosswalks and Crossings: Midblock Crosswalks",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "mini-roundabout-traffic-circle": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Conversion of stop-controlled intersection to mini roundabout (countermeasure 1678, 15 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.5 Rundkørsler (roundabouts; handbook says mini-roundabouts most often give no significant reduction)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Build or modify roads which calm traffic, e.g. roundabouts, road narrowing, speed bumps, chicanes and rumble strips",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Intersection – Roundabout",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Traffic Circle",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Traffic Calming Strategies: Mini Roundabouts",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "mode-shift-safety-in-numbers": [
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 1: Discourage the use of private vehicles in high density urban areas ... and provide alternatives ... such as walking, cycling, buses and trams",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "motorcycle-abs-and-protective-gear": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Establish and enforce regulations on motorcycle anti-lock braking and daytime running lights",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Helmets and Protective Clothing",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 6 Motorcycle Safety: Strategies to Increase Rider Conspicuity and Use of Protective Clothing (1 star)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "municipal-fleet-bus-safety-standard": [
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, fleets: procurement contracts specify vehicle safety levels for vehicle fleets",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "neighbourhood-signed-20mph-zones": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Lower posted speed (countermeasure 323, 6 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Speed limit cuts (London boroughs; VZ SF Tenderloin 20 mph)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Establish and enforce speed limit laws nationwide, locally and in cities",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Restrict traffic and speed in residential, commercial and school zones",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Lower Speed Limits (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Appropriate Speed Limits for All Road Users (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "City Limits: Designating Slow Zones in sensitive areas",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "new-traffic-signal": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install a traffic signal (countermeasure 39, 198 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.6 Signalregulering af kryds (new signal)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Intersection – Signalise",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "no-late-night-signal-flash": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Replace night-time flash with steady operation (countermeasure 149, 11 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   }
+  ],
+  "no-turn-on-red": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Prohibit right-turn-on-red (countermeasure 331, 6 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   }
+  ],
+  "older-driver-signs-and-licensing": [
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 4: Minimum age and vision requirements",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 8 Older Drivers: License Screening and Testing (4 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 8 Older Drivers: In-Person Renewal and Vision Test (2 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "one-way-to-two-way-conversion": [
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Speed Reduction Mechanisms: 2-Way Street",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Traffic Calming Strategies: Two-Way Streets",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "parking-cash-out-enforced": [],
+  "parking-removal-near-junctions-and-on-bike-routes": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Restrict parking near intersections (to off-street) (countermeasure 367, 3 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Prohibit on-street parking (countermeasure 121, 11 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.1 Forbedrede oversigtsforhold i kryds (urban parking ban near the junction)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Daylighting (Hoboken; VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Sight Distance (Obstruction Removal)",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Visibility/Sight Distance (\"Daylight intersections by removing parking within 20–25 feet of the intersection\")",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "passenger-loading-zones": [
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Curbside Activity",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "pedestrian-education": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Raise awareness and public support through education and campaigns",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Education",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 9 Pedestrian Safety: Elementary-Age Child Pedestrian Training (3 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 9 Pedestrian Safety: Conspicuity Enhancement (2 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "pedestrian-hybrid-beacon": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install a pedestrian hybrid beacon (PHB or HAWK) (countermeasure 721, 28 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Pedestrian Crossing – Signalised",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Pedestrian Hybrid Beacons",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "pedestrian-protecting-front-ends": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Establish and enforce motor vehicle safety standard regulations related to: ... pedestrian protection ...",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 3: \"pedestrian protection standards to reduce the severity of impact with a motor vehicle\"",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "phone-detection-cameras": [],
+  "police-speed-enforcement": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Increase enforcement to reduce speed (countermeasure 220, 2 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), text: speed cameras and police patrols among speed enforcement measures",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: High-Visibility Enforcement (4 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "post-crash-care-ems-and-trauma": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Develop organized and integrated prehospital and facility-based emergency care systems",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Emergency Response",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 5: post-crash response",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "protected-intersection": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install physical separation of bicycle lane at intersection (countermeasure 1715, 4 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Design Strategies for Signalized Intersections: Protected Intersections",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "protected-left-turn-phase": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Provide protected left-turn phase (countermeasure 339, 23 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.7 Signalstyringstiltag: separate left-turn phase",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Traffic Signals: Signalization Principles (names a protected left-turn phase)",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "publicized-sobriety-checkpoints": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Publicized Sobriety Checkpoints (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: High-Visibility Saturation Patrols (4 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "quick-build-separated-lane": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Convert traditional bike lane to SBL with flexi-posts (countermeasure 1683, 1 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install separated bicycle lane (countermeasure 1502, 43 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Bike lanes, protected network (Paris pop-up bike lanes, 2020)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Put in place bicycle and motorcycle lanes",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Bicycle Facilities",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Bicycle Lanes (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10), separated bicycle lanes (flexible delineator posts)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Protected Bike Lanes: Separating Protected Bike Lanes",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "rail-track-crossings": [],
+  "raised-crosswalk-or-intersection": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install raised pedestrian crosswalks (countermeasure 81, 5 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Raised intersections (countermeasure 139, 2 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "3.5 Forbedrede krydsningsfaciliteter for fodgængere: raised crossing",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Raised crossings (Pontevedra 400+; Hoboken raised crosswalks)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Pedestrian Crossing – Raised",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Raised Intersections",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Design Tools for Intersections: Raised Crossings",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "raised-side-street-crossing": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Installation of raised bicycle crossing or other speed reducing measure for vehicles entering or leaving the side road (countermeasure 1042, 1 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Raised bicycle crossings (countermeasure 138, 1 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "3.6 Overkørsel i vigepligtsregulerede kryds (raised continuous crossing)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Pedestrian Crossing – Raised",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Design Tools for Intersections: Raised Crossings",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "random-breath-testing": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), text: \"random breath testing ... shown to be effective in reducing violations\"",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   }
+  ],
+  "rear-visibility": [],
+  "rectangular-rapid-flashing-beacon": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install rectangular rapid flashing beacon (RRFB) (countermeasure 1544, 7 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "RRFBs (Jersey City, Hoboken; VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Pedestrian Crossing – Unsignalised",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Rectangular Rapid Flashing Beacons (RRFB)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "red-light-cameras": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install red-light cameras (countermeasure 143, 88 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.7 Signalstyringstiltag: red-light cameras",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   }
+  ],
+  "red-transit-lanes": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Implement transit lane priority (at transit-serviced locations) (countermeasure 1442, 1 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Transit-only lanes (Oslo, lanes converted to bus and tram)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Provide better, safer routes for public transport",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Transit Streets: Dedicated Curbside/Offset Bus Lanes",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "ride-hail-and-safe-ride-home": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: Alternative Transportation (3 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "rotating-mobile-camera-coverage": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Implement mobile automated speed enforcement system (countermeasure 545, 101 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), text: automated speed enforcement (\"hand-held cameras, fixed cameras and mobile cameras\")",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Speed Safety Camera Enforcement (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Speed Safety Cameras (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10), mobile units",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "roundabout-conversion": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Conversion of intersection into single-lane roundabout (countermeasure 1283, 77 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.5 Rundkørsler (roundabouts)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Roundabouts (Pontevedra, replaced lights)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Build or modify roads which calm traffic, e.g. roundabouts, road narrowing, speed bumps, chicanes and rumble strips",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Intersection – Roundabout",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Roundabouts",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Unsignalized Intersections: Roundabouts and Circular Intersections",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "rpp-permit-price-increase": [],
+  "safe-passing-enforcement": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 10 Bicycle Safety: Motorist Passing Bicyclist Laws (1 star)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "safe-streets-for-seniors-program": [],
+  "school-crossing-guards": [],
+  "school-streets-citywide-program": [
+   {
+    "list": "vz-cities",
+    "item": "School Streets or school car bans (Oslo Heart Zones, London)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Restrict traffic and speed in residential, commercial and school zones",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Temporary Street Closures (Types of Temporary Closures)",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "school-zone-measures": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Implement Safe Routes to School Program (countermeasure 552, 5 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install school zone warning signs (countermeasure 302, 5 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "15 mph school zones (Hoboken)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: School Zones",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Restrict traffic and speed in residential, commercial and school zones",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 9 Pedestrian Safety: Safe Routes to School (3 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "seat-belt-enforcement-rear-seat": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Establish and enforce laws at national, local and city levels on: drinking and driving; motorcycle helmets; seat-belts; and child restraints",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Seatbelts",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 3 Seat Belts and Child Restraints: Short-Term, High-Visibility Seat Belt Law Enforcement (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "section-control-corridor-cameras": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install automated section speed enforcement system (countermeasure 1086, 46 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Speed Safety Camera Enforcement (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Speed Safety Cameras (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10), point-to-point units",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "separated-path-roundabout": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Replacement of traditional intersection with roundabout with separated cycle path (countermeasure 726, 2 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.5 Rundkørsler (roundabouts)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Intersection – Roundabout",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Roundabouts",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Unsignalized Intersections: Roundabouts and Circular Intersections",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "setback-stop-line-and-bike-box": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Provide bicycle box (advance stop bar to leave dedicated space for cyclists) (countermeasure 335, 1 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "3.7 Tilbagetrukket stoplinje (setback stop line)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Don't Give Up at the Intersection (setbacks and forward queuing areas)",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "shorter-pedestrian-waits": [
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Traffic Signals: Signalization Principles: Shorten Signal Cycles to Increase Turnover",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "sideshow-and-street-racing-countermeasures": [],
+  "signal-head-visibility": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Add 3-inch yellow retroreflective sheeting to signal backplates (countermeasure 166, 3 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install larger signal lenses (12 inch) (countermeasure 263, 7 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Convert signal from pedestal-mounted to mast arm (countermeasure 178, 10 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Backplates with Retroreflective Borders",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "single-colored-bike-crossing": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Installation of colored bicycle lanes at signalized intersections (countermeasure 875, 1 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Installation of red color for bicycle crossings with cyclist priority at intersections (countermeasure 1039, 1 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "3.2 Blåt cykelfelt i signalregulerede kryds (blue bike crossing at signals)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Don't Give Up at the Intersection: Mark Crossbikes through the Intersection",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "slip-lane-removal": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Improve angle of channelized right turn lane (countermeasure 1491, 4 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   }
+  ],
+  "slow-streets-network": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Restrict traffic and speed in residential, commercial and school zones",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Bikeways on Low-Speed, Low-Volume Streets: Bike Boulevards",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Vehicle Speed and Volume Management: Managing Vehicle Volumes",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "speed-awareness-courses": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Diversion and Plea Agreements/Traffic Violator School (listed as unproven)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "speed-feedback-signs": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install dynamic speed feedback sign (countermeasure 1427, 5 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "4.3 Fartvisere (speed feedback signs)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Speed humps, signal progression, radar signs (VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Dynamic Speed Display/Feedback Signs (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "split-phase-bike-signal": [
+   {
+    "list": "vz-cities",
+    "item": "Bike signals (VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Signal Phasing Strategies: Protected Bike Phases",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "stop-and-turn-cameras": [],
+  "stop-as-yield-at-red-lights": [],
+  "stop-as-yield-law": [],
+  "stop-warning-beacons": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install flashing beacons as advance warning (countermeasure 248, 14 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Provide flashing beacons at stop controlled intersections (countermeasure 52, 13 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "5.3 Forvarsling af stop- eller vigepligt (advance warning of stop or yield)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Systemic Application of Multiple Low-Cost Countermeasures at Stop-Controlled Intersections (oversized Stop Ahead signs, optional flashing beacon)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "street-hierarchy-through-network": [
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Separate access roads from through-roads",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 2: Develop functional classifications and desired safety performance standards for each road user group",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Speed Management: Organize Large Streets, Share Small Streets",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "street-lighting-upgrade": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Improve street lighting illuminance and uniformity (countermeasure 1634, 11 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "4.17 Vejbelysning (road lighting)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Street Lighting",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Lighting",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Utilities and Infrastructure: Lighting and Technology",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "superblock-and-car-free-centre-program": [
+   {
+    "list": "vz-cities",
+    "item": "Car-free streets or centre (Pontevedra, Oslo, Ghent core); Barcelona superblocks",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Prioritize people by putting in place vehicle-free zones",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, Box 4: pedestrian only zones",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Pedestrian-Priority Spaces: Pedestrian-Only Streets",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "surface-hazard-repair": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Change street surface condition from poor to good (countermeasure 996, 10 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Road Surface Rehabilitation",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Maintaining Bikeways: Maintain a Smooth Surface",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "systemic-hin-intersection-program": [],
+  "truck-side-guards": [],
+  "truncated-cycle-track": [
+   {
+    "list": "danish-list",
+    "item": "3.1 Afkortede cykelstier (truncated cycle track)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   }
+  ],
+  "twenty-four-seven-sobriety": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 1 Alcohol-Impaired Driving: DWI Offender Monitoring (4 stars; South Dakota 24/7 is its example)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ],
+  "twenty-mph-every-street-state-law": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Lower posted speed (countermeasure 323, 6 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Citywide 30 km/h or 20 mph default (Helsinki, Oslo, Paris, Hoboken, Pontevedra)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Establish and enforce speed limit laws nationwide, locally and in cities",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Global Plan 2021-2030, speed management: \"a maximum speed limit of 30 km/h (20 mph) should be established\" in urban areas with a mix of road users",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 4 Speeding and Speed Management: Lower Speed Limits (5 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Appropriate Speed Limits for All Road Users (on the 28-item list to June 2026; removed between 2026-06-30 and 2026-07-10)",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   },
+   {
+    "list": "nacto",
+    "item": "City Limits: Setting Default Speed Limits on many streets at once",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "two-way-track-crossing-redesign": [
+   {
+    "list": "danish-list",
+    "item": "3.4 Dobbeltrettede cykelstier i vigepligtsregulerede kryds (two-way cycle tracks at yield junctions)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   }
+  ],
+  "usage-based-insurance-telematics": [],
+  "vehicle-exit-warning": [],
+  "vehicle-weight-pricing": [],
+  "vertical-calming-residential": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install speed humps (countermeasure 85, 12 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "4.5 Hastighedsdæmpende foranstaltninger (humps and raised tables)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Speed humps, signal progression, radar signs (VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Build or modify roads which calm traffic, e.g. roundabouts, road narrowing, speed bumps, chicanes and rumble strips",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Speed Management and Traffic Calming",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Vertical Speed Control Elements (Speed Hump; Speed Table; Speed Cushion)",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
+  "yellow-change-interval-standard": [
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Modify change plus clearance interval to ITE 1985 Proposed Recommended Practice (countermeasure 150, 19 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "fhwa-psc",
+    "item": "Yellow Change Intervals",
+    "how": "primary — read 2026-11-28 (subagent read Wayback snapshots 20260627183202 (28 items) and 20261113134048 (23 items) plus item pages; live site 403)"
+   }
+  ],
+  "yield-enforcement-and-education": [
+   {
+    "list": "nhtsa-ctw",
+    "item": "Ch. 9 Pedestrian Safety: High-Visibility Enforcement at Pedestrian Crossings (3 stars)",
+    "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)"
+   }
+  ]
+ },
+ "unverified": [
+  {
+   "fix": "citywide-signal-retiming-safe-speed",
+   "list": "cmf-clearinghouse",
+   "why": "Clearinghouse has \"Coordinate arterial signals\" (countermeasure 1597) but no CMF for retiming progression to a lower speed; not tagged."
+  },
+  {
+   "fix": "shorter-pedestrian-waits",
+   "list": "cmf-clearinghouse",
+   "why": "Only \"Change number of traffic signal cycles per hour on arterial with signal coordination\" (833, 1 CMF) and \"Increase cycle length for pedestrian crossing\" (1089, the opposite); not a clear equivalent."
+  },
+  {
+   "fix": "door-zone-buffer",
+   "list": "cmf-clearinghouse",
+   "why": "\"Convert traditional bike lane to flush buffered bike lane\" (1682) exists but does not say the buffer is on the parking side."
+  },
+  {
+   "fix": "older-driver-signs-and-licensing",
+   "list": "cmf-clearinghouse",
+   "why": "\"Advance street name signs\" (622) covers part of the sign half only; licensing has no entry."
+  },
+  {
+   "fix": "one-way-to-two-way-conversion",
+   "list": "cmf-clearinghouse",
+   "why": "Export has only two-way to one-way conversions (176, 181), not the reverse."
+  },
+  {
+   "fix": "systemic-hin-intersection-program",
+   "list": "cmf-clearinghouse",
+   "why": "A package; its parts (LPI 328, protected left 339, parking restriction 367) each have CMFs, the package does not."
+  },
+  {
+   "fix": "two-way-track-crossing-redesign",
+   "list": "cmf-clearinghouse",
+   "why": "Danish cycle-path entries (1035, 1052) concern installing or moving crossings, not redesigning them; not tagged."
+  },
+  {
+   "fix": "bus-stop-boarding-islands",
+   "list": "cmf-clearinghouse",
+   "why": "Only tram platform stops (1501) and streetcar platforms (689); no floating bus stop with bike lane behind."
+  },
+  {
+   "fix": "demand-based-parking-pricing",
+   "list": "cmf-clearinghouse",
+   "why": "Only \"Convert free to regulated parking\" (35); not demand pricing."
+  },
+  {
+   "fix": "safe-streets-for-seniors-program",
+   "list": "cmf-clearinghouse",
+   "why": "A package; its parts (longer crossing time 1335, refuge islands 299) have CMFs, the program does not."
+  },
+  {
+   "fix": "all-way-stop-conversion",
+   "list": "danish-list",
+   "why": "Note: its -30% is from 5.8 Stoppligt, which adds a stop where there was yield or right-hand rule, not two-way to all-way stop. Not tagged."
+  },
+  {
+   "fix": "leading-bike-interval",
+   "list": "danish-list",
+   "why": "Fix record cites the handbook, but the crosswalk note maps no section to it. Not tagged."
+  },
+  {
+   "fix": "signal-head-visibility",
+   "list": "danish-list",
+   "why": "Fix record cites the handbook, but the crosswalk note maps no section to it. Not tagged."
+  },
+  {
+   "fix": "school-zone-measures",
+   "list": "danish-list",
+   "why": "Note lists 5.4 variable speed signs at schools as a gap the tool does not use; not the fix as defined. Not tagged."
+  },
+  {
+   "fix": "slow-streets-network",
+   "list": "vz-cities",
+   "why": "Note: Slow Streets appear in no profiled city toolkit; VZ SF names them only as a mode-shift tool outside its table. Not tagged."
+  },
+  {
+   "fix": "demand-based-parking-pricing",
+   "list": "vz-cities",
+   "why": "Note: Oslo and Pontevedra removed parking; no city in the note uses demand-based pricing. Not tagged."
+  },
+  {
+   "fix": "alcohol-tax-increase",
+   "list": "who-irap",
+   "why": "Save LIVES and the Global Plan were searched for tax, pricing and availability; no hit."
+  },
+  {
+   "fix": "bar-hours-outlets-and-server-rules",
+   "list": "who-irap",
+   "why": "No alcohol availability, hours or outlet measure in Save LIVES or the Global Plan."
+  },
+  {
+   "fix": "area-cordon-congestion-charge",
+   "list": "who-irap",
+   "why": "Global Plan Box 1 says restrict motor vehicle users, but names no congestion or road pricing."
+  },
+  {
+   "fix": "publicized-sobriety-checkpoints",
+   "list": "who-irap",
+   "why": "Save LIVES names random breath testing; no hit for sobriety checkpoints."
+  },
+  {
+   "fix": "section-control-corridor-cameras",
+   "list": "who-irap",
+   "why": "Save LIVES names fixed, mobile and hand-held cameras; point-to-point not named."
+  },
+  {
+   "fix": "isa-for-repeat-speeders",
+   "list": "who-irap",
+   "why": "WHO names ISA for new vehicles; no court-ordered limiter measure."
+  },
+  {
+   "fix": "phone-detection-cameras",
+   "list": "who-irap",
+   "why": "Global Plan restricts handheld device use by law; camera detection not named."
+  },
+  {
+   "fix": "one-way-to-two-way-conversion",
+   "list": "who-irap",
+   "why": "iRAP has a \"One Way Network\" page, the opposite treatment."
+  },
+  {
+   "fix": "usage-based-insurance-telematics",
+   "list": "who-irap",
+   "why": "Global Plan mentions insurance premium pricing as an incentive only in passing; not a listed action."
+  },
+  {
+   "fix": "alcohol-tax-increase",
+   "list": "nhtsa-ctw",
+   "why": "CTW Ch. 1 (p. 1-6) says alcohol taxes and outlet limits are not included because state highway safety offices have no authority over them."
+  },
+  {
+   "fix": "red-light-cameras",
+   "list": "nhtsa-ctw",
+   "why": "CTW has no red-light camera entry; mentioned only in the speed-camera discussion."
+  },
+  {
+   "fix": "school-crossing-guards",
+   "list": "nhtsa-ctw",
+   "why": "Crossing guards appear only in body text, not as a countermeasure."
+  },
+  {
+   "fix": "random-breath-testing",
+   "list": "nhtsa-ctw",
+   "why": "CTW lists publicized sobriety checkpoints; random (compulsory) breath testing is not a separate entry. Not tagged."
+  },
+  {
+   "fix": "bike-running-lights",
+   "list": "nhtsa-ctw",
+   "why": "CTW lists Active Lighting Laws (2 stars); the fix is a light giveaway, not a law. Not tagged."
+  },
+  {
+   "fix": "phone-detection-cameras",
+   "list": "nhtsa-ctw",
+   "why": "CTW lists High-Visibility Cell Phone Enforcement (police); camera detection not named. Not tagged."
+  },
+  {
+   "fix": "isa-for-repeat-speeders",
+   "list": "nhtsa-ctw",
+   "why": "CTW lists Intelligent Speed Assistance generally; the subagent did not confirm it covers court-ordered limiters. Not tagged."
+  },
+  {
+   "fix": "left-turn-safety-campaign",
+   "list": "nhtsa-ctw",
+   "why": "No driver right-of-way campaign entry; Driver Training is listed as unproven."
+  },
+  {
+   "fix": "curb-extension-tighter-corner",
+   "list": "fhwa-psc",
+   "why": "No PSC item page mentions curb extensions or bulb-outs (text search of all item pages)."
+  },
+  {
+   "fix": "raised-crosswalk-or-intersection",
+   "list": "fhwa-psc",
+   "why": "Crosswalk Visibility Enhancements page does not mention raised crosswalks."
+  },
+  {
+   "fix": "mini-roundabout-traffic-circle",
+   "list": "fhwa-psc",
+   "why": "Roundabouts item read for its list name only; whether it covers mini-roundabouts was not checked."
+  },
+  {
+   "fix": "community-area-safety-plans",
+   "list": "fhwa-psc",
+   "why": "Local Road Safety Plans is a jurisdiction-wide plan for local roads, not a neighbourhood package; not tagged."
+  },
+  {
+   "fix": "systemic-hin-intersection-program",
+   "list": "fhwa-psc",
+   "why": "A package; its parts (Leading Pedestrian Interval, Backplates) are on the list, the program is not."
+  },
+  {
+   "fix": "all-way-stop-conversion",
+   "list": "fhwa-psc",
+   "why": "Systemic stop-controlled package covers signs and markings, not converting to all-way stop."
+  },
+  {
+   "fix": "exclusive-pedestrian-phase",
+   "list": "nacto",
+   "why": "Bikeway Guide lists Bike Scramble; a pedestrian scramble was not seen on the pages opened (Phasing Examples page not opened)."
+  },
+  {
+   "fix": "demand-based-parking-pricing",
+   "list": "nacto",
+   "why": "GSDG has a Parking and Curbside Management page, but its contents were not read."
+  },
+  {
+   "fix": "truncated-cycle-track",
+   "list": "nacto",
+   "why": "Bikeway Guide lists Protected Bike Lane Approaches or Departures; not confirmed to be the Danish truncated track."
+  },
+  {
+   "fix": "slip-lane-removal",
+   "list": "nacto",
+   "why": "Corner Radii and Slow Turns are Safe Turns pages exist; slip lanes not confirmed in their text."
+  },
+  {
+   "fix": "door-zone-buffer",
+   "list": "nacto",
+   "why": "Not seen on any page opened."
+  },
+  {
+   "fix": "school-zone-measures",
+   "list": "nacto",
+   "why": "City Limits slow zones \"in sensitive areas\"; schools not confirmed in the text read."
+  }
+ ],
+ "unchecked": [
+  "citywide-per-mile-charge",
+  "parking-cash-out-enforced",
+  "rpp-permit-price-increase"
+ ]
+}

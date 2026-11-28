@@ -574,6 +574,7 @@
    "citation": "Comandon and Boarnet 2025, Gas taxes, distance-based charges, and transportation network company charges, policy brief for the California Air Resources Board (citing the Dimitropoulos et al. 2018 meta-analysis of 74 studies)",
    "url": "https://escholarship.org/uc/item/8pm9q4xs",
    "levers": [
+    "crash-fixes:citywide-per-mile-charge",
     "options:citywide-driving-charges"
    ],
    "use": "Its per-mile cost elasticity of miles driven, -0.10 to -0.12 (Dimitropoulos), and per-mile pilot elasticities of -0.13 to -0.18 set the low end of the -0.1 to -0.3 range behind the 5-cent charge's 1% to 8% driving cut and so its 37 to 300 people hurt avoided a year.",
@@ -1420,6 +1421,7 @@
    "citation": "Eliasson 2014, The Stockholm congestion charges: an overview, CTS Working Paper 2014:7",
    "url": "https://www.transportportal.se/SWoPEc/CTS2014-7.pdf",
    "levers": [
+    "crash-fixes:area-cordon-congestion-charge",
     "options:road-pricing"
    ],
    "use": "Stockholm's county-wide CO2 fall of 2% to 3% sits inside, and backs, the 1% to 3% metro effect behind the downtown charge's 0.4 to 1.3 car share points.",
@@ -3817,6 +3819,7 @@
    "citation": "Metropolitan Transportation Authority 2025, Central Business District Tolling Program report",
    "url": "https://www.mta.info/document/195631",
    "levers": [
+    "crash-fixes:area-cordon-congestion-charge",
     "options:road-pricing"
    ],
    "use": "Backs the congestion charge's effect: entries down 11%, miles in the zone down 7.1%. SF's miles come from SFCTA's model, not this.",
@@ -4890,6 +4893,7 @@
    "citation": "Shoup 1997, Evaluating the effects of cashing out employer-paid parking: eight case studies, Transport Policy 4(4)",
    "url": "https://ideas.repec.org/a/eee/trapol/v4y1997i4p201-216.html",
    "levers": [
+    "crash-fixes:parking-cash-out-enforced",
     "options:workplace-parking"
    ],
    "use": "Sets the top of workplace cash-out's miles: about 7% fewer vehicle trips at the two firms offering plain cash-out, applied to 26,400 solo drivers. Its 12% over 17% scales the low.",
@@ -5852,6 +5856,172 @@
     "notes/school-trips-2026-10/2026-10-13-more-lever-studies.md"
    ],
    "gaps": "The model applies the gross previous-mode share as a net car reduction; MyBus's own primary school car share fell only 3 points. The model takes 48% of riders from cars and the rest from the other modes in proportion."
+  },
+  {
+   "id": "goodman-2020-ltn-ownership",
+   "citation": "Goodman, Urban, Aldred 2020, The impact of low traffic neighbourhoods and other active travel interventions on vehicle ownership: findings from the Outer London Mini-Holland programme, Findings",
+   "url": "https://findingspress.org/article/18200-the-impact-of-low-traffic-neighbourhoods-and-other-active-travel-interventions-on-vehicle-ownership-findings-from-the-outer-london-mini-holland-programme",
+   "levers": [
+    "crash-fixes:ltn-cell-program-citywide"
+   ],
+   "use": "Car ownership down 4.8% (one year), 6.0% to 6.7% (two) and 7.6% (three to four) in low traffic neighbourhoods sets the explorer's low, mid and high car-trip cut for the low traffic neighborhood program: 0.66%, 2.9% and 5.3% of SF car trips, through the methods note's miles per vehicle and Duboce Triangle's 1,441 vehicles a cell.",
+   "kind": "behaviour",
+   "design": "Vehicle registrations (DVLA) in Mini-Holland low traffic neighbourhoods against other outer London areas, before and after, a quasi-experiment with a small treated group.",
+   "quality": {
+    "sms": 3,
+    "smsWhy": "Treated areas against untreated comparison areas before and after.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Outer London households, against SF's denser, more transit-served neighborhoods."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "Filtered residential cells, the same design."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Other outer London areas with their own trends."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Car ownership, read as car trips; the study measured no trips."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Car ownership down 4.8% to 7.6% in the cells",
+    "ourEffect": "0.66% to 5.3% of SF's car trips, through 68 to 544 fewer miles a vehicle and 1,441 vehicles in each of 219 cells",
+    "studyExtent": "A few outer London schemes",
+    "ourExtent": "219 candidate SF cells",
+    "sizeMatch": "partial",
+    "why": "The ownership effect is in its own unit, but turning it into car trips citywide takes Duboce Triangle's vehicles for every cell and assumes a car given up takes its trips with it."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The cell cost is SF's own estimate, not London's."
+   },
+   "test": {
+    "low": "4.8%: 0.66% of car trips",
+    "high": "7.6%: 5.3% of car trips"
+   },
+   "gradedFrom": [
+    "notes/mobility-plan-2026-11/2026-11-05-methods.mdx"
+   ],
+   "gaps": "Graded from the repo's methods note, not from the study opened in this pass. The miles per vehicle (68, 295, 544) and Duboce's 1,441 vehicles come from the note, which doesn't print how they were derived."
+  },
+  {
+   "id": "ghent-2019-circulation-plan",
+   "citation": "Stad Gent 2019, Evaluatierapport Circulatieplan Gent",
+   "url": "https://www.Stad.Gent/sites/default/files/onepager/cta/Evaluatierapport%20Circulatieplan%20Gent%202019%20finaal.pdf",
+   "levers": [
+    "crash-fixes:circulation-plan-sectors"
+   ],
+   "use": "Residents' trips as a car driver fell from 40% to 33%, 2015 to 2018, setting the circulation plan's car-trip cut at 10.6% of SF car trips (mid and high; low 0). The fix stays unranked for lack of an SF unit count.",
+   "kind": "behaviour",
+   "design": "Residents' travel surveys before and after the 2017 plan, no comparison city.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after with no comparison group.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Ghent's 260,000 residents, a quarter in the core, against SF."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Sectors reached from a ring road; SF has no ring."
+    },
+    "comparison": {
+     "rating": "very serious",
+     "why": "Ghent's own earlier years; the trend is not separated."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Car driver share of residents' trips, the unit used."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Car driver share 40% to 33% of residents' trips",
+    "ourEffect": "10.6% of SF car trips (17.5% of residents' car trips, on the about 60% of car trips residents make)",
+    "studyExtent": "Ghent, citywide residents",
+    "ourExtent": "SF, all trips",
+    "sizeMatch": "partial",
+    "why": "Same unit, but nothing separates the plan from the trend, so the low is 0."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "No cost is applied; the fix is unranked."
+   },
+   "test": {
+    "low": "0: no comparison city",
+    "high": "10.6% of SF car trips"
+   },
+   "gradedFrom": [
+    "notes/mobility-plan-2026-11/2026-11-05-methods.mdx",
+    "notes/school-trips-2026-10/2026-10-18-city-mode-shift-models.md"
+   ],
+   "gaps": "Graded from the repo's notes; the evaluation was read on 2026-10-18 by an earlier session, not in this pass."
+  },
+  {
+   "id": "puget-sound-traffic-choices-2008",
+   "citation": "Puget Sound Regional Council, Traffic Choices Study (2005 to 2006), as summarized by USDOT's ITS Knowledge Resources",
+   "url": "https://www.itskrs.its.dot.gov/2011-b00712",
+   "levers": [
+    "crash-fixes:citywide-per-mile-charge"
+   ],
+   "use": "Its weekly miles down 12% and trips down 7% give the 7/12 ratio that turns the per-mile charge's miles cut into car trips.",
+   "kind": "behaviour",
+   "design": "About 275 households' own driving before and after a per-mile charge account, no comparison group.",
+   "quality": {
+    "sms": 1,
+    "smsWhy": "Before and after on the same households with no comparison, and sources conflict on the interim result.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Seattle-area volunteer households."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "A drawdown account, not a bill."
+    },
+    "comparison": {
+     "rating": "very serious",
+     "why": "The households' own earlier months."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Only the ratio of trips to miles is used."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Miles down 12%, trips down 7%",
+    "ourEffect": "Car trips fall 7/12 as fast as miles: 0.58%, 1.17%, 4.67% of SF car trips",
+    "studyExtent": "275 households",
+    "ourExtent": "Every SF driver",
+    "sizeMatch": "mismatch",
+    "why": "A small volunteer pilot's ratio stands in for a citywide one."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The running cost is SB 339's share of revenue."
+   },
+   "test": {
+    "low": "not this study",
+    "high": "not this study"
+   },
+   "gradedFrom": [
+    "notes/road-pricing-2026-11/2026-11-05-evidence.md"
+   ],
+   "gaps": "Tagged web search in the note; the PSRC report was not reached."
   }
  ],
  "documents": [

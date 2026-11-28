@@ -1,0 +1,144 @@
+{
+ "about": "Car trips a fix removes, as a share of SF's car trips (TDS 2019: 53% of 4,457,310 trips a weekday to, from and within SF), where a study measured fewer car trips, fewer cars or fewer miles. cut: the share of car trips removed. miles: the share of SF's vehicle miles removed, where the study measured miles; otherwise the miles come from the shifted trips as modeshift.py counts them. mix: where the removed trips go (walk, transit, bike, as shares of the removed trips; the rest are trips not made), from the study where it says. fix-map.py applies modeshift.py's road-user multipliers (traffic-lever.json's inputs, network built) to every crash, takes off the new transit riders' injuries, and moves the car share to 53% x (1 - cut); a stack's car share is 53% times the product of (1 - cut) over its fixes. outside_reach: the fix's own crash effect was measured in its area and already holds that area's traffic fall, so the cut acts only on the part of each crash outside it. A fix with no study measuring car trips, cars or miles gets no entry, and the none list says what was looked for.",
+ "fixes": {
+  "area-cordon-congestion-charge": {
+   "cut": {
+    "low": 0.009112,
+    "mid": 0.019362,
+    "high": 0.029613
+   },
+   "miles": {
+    "low": 0.009846,
+    "mid": 0.020615,
+    "high": 0.034462
+   },
+   "mix": {
+    "transit": 1.0
+   },
+   "measured": "New York: entries into the zone down 11%, zone vehicle miles down 7.1% (MTA 2025). Stockholm: crossings down 18% to 22% (Eliasson 2014).",
+   "how": "SF's estimate for a $6.50 peak cordon: 0.4 to 1.3 points (mid 0.85) of the 43.9% car share the note uses, if the 1% to 3% metro effect carries over to car trips; and 32M, 67M or 112M of SF's 3.25 billion vehicle miles (the floor of the metro carbon range, SFCTA's modelled 3% and 5%). The trips go to transit: in Stockholm the car commutes that left went nearly all to transit [inference — mine]",
+   "outside_reach": true,
+   "studies": [
+    "mta-2025-cbd-tolling",
+    "eliasson-2014-stockholm"
+   ],
+   "source": {
+    "title": "Road pricing: what we know (SF Works research note, 2026-11-05)",
+    "url": "https://www.mta.info/document/195631",
+    "tag": "[inference — mine], from MTA 2025 and Eliasson 2014 [primary — read 2026-11-05, per note]"
+   }
+  },
+  "citywide-per-mile-charge": {
+   "cut": {
+    "low": 0.005833,
+    "mid": 0.011667,
+    "high": 0.046667
+   },
+   "miles": {
+    "low": 0.01,
+    "mid": 0.02,
+    "high": 0.08
+   },
+   "mix": {},
+   "measured": "Miles driven against cost per mile: elasticity -0.10 to -0.12 over 74 studies, per-mile pilots -0.13 to -0.18 (Comandon and Boarnet 2025). Puget Sound Traffic Choices pilot: weekly miles down 12%, trips down 7%.",
+   "how": "5 cents a mile cuts SF driving 1% (elasticity -0.1), 2% (the road charge report's 180,000 miles a day of 8.89 million) or 8% (-0.3) of miles, applied as miles. Car trips fall 7/12 as fast as miles (Puget Sound's ratio): 0.58%, 1.17% and 4.67% of car trips. Melbourne's randomized trial found no shift to transit; drivers cut trips to malls and shops, so the trips are not made [inference — mine]",
+   "outside_reach": false,
+   "studies": [
+    "comandon-boarnet-2025-distance-charges",
+    "puget-sound-traffic-choices-2008"
+   ],
+   "source": {
+    "title": "Citywide driving charges: what we know (SF Works research note, 2026-10-31)",
+    "url": "https://escholarship.org/uc/item/8pm9q4xs",
+    "tag": "[inference — mine], elasticities [secondary — verify, per note]"
+   }
+  },
+  "parking-cash-out-enforced": {
+   "cut": {
+    "low": 0.000193,
+    "mid": 0.000442,
+    "high": 0.001045
+   },
+   "miles": null,
+   "mix": {
+    "transit": 1.0
+   },
+   "measured": "Shoup 1997, eight California firms: vehicle trips down about 7% at the two firms offering plain cash-out, solo drivers down 17% across all eight.",
+   "how": "Solo drivers who stop: low 500 (Washington DC's reported result scaled to SF), mid 792 (11,000 covered workers x 7.2%), high 1,872 (26,000 x 7.2%); each removes 2 car trips a workday, 150 days low and 217 days otherwise, against 777 million SF car trips a year (2.36 million a weekday x 329 weekday equivalents); the drivers who stop are taken to ride transit, the cautious choice because new riders add injuries [inference — mine]",
+   "outside_reach": false,
+   "studies": [
+    "shoup-1997-cash-out"
+   ],
+   "source": {
+    "title": "Mobility plan ranking inputs, row A1 (SF Works research note, 2026-11-06)",
+    "url": "https://ideas.repec.org/a/eee/trapol/v4y1997i4p201-216.html",
+    "tag": "[inference — mine], Shoup [primary — read 2026-11-04, abstract only, per note]"
+   }
+  },
+  "ltn-cell-program-citywide": {
+   "cut": {
+    "low": 0.006604,
+    "mid": 0.028638,
+    "high": 0.05283
+   },
+   "miles": {
+    "low": 0.006604,
+    "mid": 0.028638,
+    "high": 0.05283
+   },
+   "mix": {
+    "walk": 0.26087,
+    "transit": 0.391304,
+    "bike": 0.347826
+   },
+   "measured": "Outer London low traffic neighbourhoods: car ownership down 4.8% after one year, 6.0% to 6.7% after two, 7.6% after three to four (Goodman et al. 2020, vehicle registration data).",
+   "how": "68, 295 or 544 fewer miles a year per vehicle (the ownership fall times a car's miles) x 1,441 vehicles a cell (Duboce Triangle's car households) x the 219 candidate cells the program is priced on = 21M, 93M and 172M miles of SF's 3.25 billion, applied as miles; a car given up takes its trips with it, so car trips fall by the same share. London measured no mode share, so the trips go to walking, transit and biking in modeshift's 30% mix (6 : 9 : 8) [inference — mine]. At most: every cell is taken to hold Duboce's vehicles",
+   "outside_reach": true,
+   "studies": [
+    "goodman-2020-ltn-ownership"
+   ],
+   "source": {
+    "title": "Mobility plan methods, row B1 and the low traffic cell conversion (SF Works research note, 2026-11-05)",
+    "url": "https://findingspress.org/article/18200-the-impact-of-low-traffic-neighbourhoods-and-other-active-travel-interventions-on-vehicle-ownership-findings-from-the-outer-london-mini-holland-programme",
+    "tag": "[inference — mine], Goodman [primary — read 2026-11-04, per note]"
+   }
+  },
+  "circulation-plan-sectors": {
+   "cut": {
+    "low": 0.0,
+    "mid": 0.105896,
+    "high": 0.105896
+   },
+   "miles": null,
+   "mix": {
+    "bike": 0.714286,
+    "walk": 0.142857,
+    "transit": 0.142857
+   },
+   "measured": "Ghent's 2017 circulation plan: residents' trips as a car driver fell from 40% to 33%, 2015 to 2018, with no comparison city (Ghent evaluation 2019).",
+   "how": "A 17.5% fall in residents' car trips (7 / 40), on the about 60% of SF's car trips residents make (73% of trips at a 43.9% car share, over 53%) = 10.6%. Ghent's bike share rose 30% to 35% as car driving fell 7 points, so 5 of 7 removed trips go to biking and the rest to walking and transit. Low 0, because nothing separates the plan from the trend [inference — mine]",
+   "outside_reach": true,
+   "studies": [
+    "ghent-2019-circulation-plan"
+   ],
+   "source": {
+    "title": "Ghent circulation plan evaluation 2019",
+    "url": "https://www.Stad.Gent/sites/default/files/onepager/cta/Evaluatierapport%20Circulatieplan%20Gent%202019%20finaal.pdf",
+    "tag": "[primary — read 2026-10-18, per note]"
+   }
+  }
+ },
+ "none": {
+  "citywide-default-20mph": "No study found measuring fewer car trips from a 20 mph limit.",
+  "twenty-mph-every-street-state-law": "No study found measuring fewer car trips from a 20 mph limit.",
+  "lower-speed-limits": "No study found measuring fewer car trips from a 20 mph limit.",
+  "neighbourhood-signed-20mph-zones": "No study found measuring fewer car trips from a 20 mph limit.",
+  "area-wide-engineered-20mph-zones": "No study found measuring fewer car trips from traffic calming.",
+  "lane-reduction-road-diet": "Citywide miles or car share: no measured effect found; Cairns 1998's 14% median is traffic on the changed roads, not car trips (mobility plan methods, row B3).",
+  "superblock-and-car-free-centre-program": "No measured effect found on mode share; Vitoria-Gasteiz counted streets only (mobility plan methods, row B6).",
+  "slow-streets-network": "No measured effect found on mode; SF volumes fell 61% on ten Slow Streets, which is traffic on them, not car trips (row B5).",
+  "demand-based-parking-pricing": "No measured effect found on car share; SFpark cut search time 15% (row A9).",
+  "vehicle-weight-pricing": "No study found measuring fewer car trips from weight-based parking or registration fees.",
+  "rpp-permit-price-increase": "No measured effect found: SF's permit rose from $27 to $127, 2004 to 2016, and sales still grew (SFMTA 2017 permit report, p. 10); Amsterdam measured waiting lists, not prices (row A5)."
+ }
+}

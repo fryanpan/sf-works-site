@@ -128,14 +128,18 @@ Counting rules (each one is also in the README):
   and at its high (same order and costs). The optimistic and pessimistic stacks
   replay greedy_by_people_hurt's fixes in its order with every effect at its
   high (costs low) and its low (costs high), harmful lows included.
-- Traffic lever: fixes/traffic-lever.json (written by scripts/crash-fixes/traffic-lever-export.py in the research
-  repo from modeshift.py, the one model of fewer car trips) gives a factor per road-user group (car occupant, people
-  walking, biking or other hit by a moving car, and the no-moving-car groups) for 30% and 20% of trips by car, at
-  low, mid and high, with the network built and with no network. Each crash's people hurt carry their groups (from
-  fix-reach.json's users), so after a stack's street fixes the lever multiplies what is left on each crash by its
-  groups' factors, and the people hurt on the new transit trips are taken off. It is reported per stack under
-  "traffic" and at each budget, never ranked, and adds no city cost. Each stack's lever alone (no street fixes) must
-  match modeshift's own result within max(TRAFFIC_TOLERANCE, 10%).
+- Fewer car trips: fixes/mode-shift.json gives the share of SF's car trips a fix removes, where a study measured
+  fewer car trips, cars or miles (a cordon, a per-mile charge, parking cash-out, low traffic cells, a circulation
+  plan), the miles it removes where measured, and where the removed trips go (mix). fix_lever applies modeshift.py's
+  multipliers per road-user group (car occupant, people walking, biking or other hit by a moving car, the
+  no-moving-car groups), written out from fixes/traffic-lever.json's own inputs (the P_CITY exponents, network
+  built); check_lever stops the run unless they reproduce the export's 30% and 20% factors. Each crash's people hurt
+  take their groups' factors (fix-reach.json's users); where the fix's own effect already holds its area's traffic
+  fall (outside_reach), only the part of each crash its terms don't count as in the area takes them. The people hurt
+  on the new transit trips are taken off. So the cut is part of the fix's people avoided, its rank and its stack
+  step. Each stack step carries the car share after it, today's times (1 - cut) over the fixes so far; the product
+  of the fixes' factors stands in for the factor at that share. The lever's 30% and 20% scenarios, alone on every
+  crash, must match modeshift's own result within max(TRAFFIC_TOLERANCE, 10%).
 - phase_in: a fill record's phase_in text (a vehicle rule that takes full effect only once the fleet turns over) is
   copied to the fix's output row.
 
@@ -1272,8 +1276,6 @@ class Crashes(object):
 # ---------------------------------------------------------------- traffic lever (fixes/traffic-lever.json)
 
 TRAFFIC_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "traffic-lever.json")
-# The stacks the lever is added to, as one more step after their street fixes.
-TRAFFIC_STACKS = ("greedy_by_people_hurt", "area_wide_only", "corner_and_corridor_only", "area_wide_and_corner_corridor")
 TRAFFIC_CASES = ("network_built", "no_network")
 # How far the lever read crash by crash on this window's crashes may sit from modeshift.py's own citywide result,
 # which counts 2017 to 2024: 2 points, or 10% of modeshift's figure where that is larger. The no-network case nearly
@@ -1307,6 +1309,72 @@ def traffic_avoided(crashes, remk, remo, fk, fo, added):
     dk = sum(K * r * (1 - f) for K, r, f in zip(crashes.k, remk, fk))
     do = sum(O * r * (1 - f) for O, r, f in zip(crashes.o, remo, fo))
     return (dk + do) / YEARS - added["hurt"], dk / YEARS - added["ksi"]
+
+
+MODE_SHIFT_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "mode-shift.json")
+
+
+LEVER_GROUPS = ("occupant", "ped_mv", "bike_mv", "other_mv", "bike_nomv", "other_nomv", "parked_other")
+
+
+def lever_multipliers(lever, V, d, q):
+    """modeshift.run's multipliers, written out from traffic-lever.json's own inputs (the P_CITY exponents, network
+    built): V the motor-vehicle-miles factor, d the points of all trips that move to walking, transit and biking.
+    Returns ({group: {"hurt": {q: x}, "ksi": {q: x}}}, (people hurt, KSI people) a year on the new transit trips).
+    check_lever() holds it to the export's own 30% and 20% factors."""
+    inp, old = lever["inputs"], lever["trip_shares_today"]
+    E = {k: v[q] for k, v in inp["exponents"].items()}
+    W = (old["walk"] + d["walk"]) / old["walk"]
+    B = (old["bike"] + d["bike"]) / old["bike"]
+    vru = V ** E["e_mv_vru"]
+    m = {"occupant": (V ** E["e_occ_h"], V ** E["e_occ_k"]), "ped_mv": (vru * W ** E["s_ped"],) * 2,
+         "bike_mv": (vru * B ** E["s_bike"],) * 2, "other_mv": (vru,) * 2, "bike_nomv": (B ** E["s_nomv"],) * 2,
+         "other_nomv": (1.0, 1.0), "parked_other": (1.0, 1.0)}
+    nt = d["transit"] / 100 * inp["trips_a_weekday"] * inp["weekday_equivalents_a_year"] / 1e6
+    return ({g: {"hurt": {q: m[g][0]}, "ksi": {q: m[g][1]}} for g in LEVER_GROUPS},
+            (nt * E["transit_h"], nt * E["transit_k"]))
+
+
+def vfac_from_trips(lever, d, q):
+    """modeshift.vfac: 1 less the vehicle miles the shifted car trips no longer drive, over SF's street miles."""
+    inp = lever["inputs"]
+    cut = sum(d[m] / 100 * inp["trips_a_weekday"] * inp["shifted_trip_miles"][m][q] for m in d) / inp["car_occupancy"][q]
+    return 1 - cut / inp["vehicle_miles_a_weekday"][q]
+
+
+def check_lever(lever):
+    """lever_multipliers must give the export's own network-built factors and transit riders at 30% and 20%."""
+    old = lever["trip_shares_today"]
+    for s, sc in lever["scenarios"].items():
+        d = {m: sc["trip_shares"][m] - old[m] for m in ("walk", "transit", "bike")}
+        nb = sc["network_built"]
+        for q in Q:
+            V = vfac_from_trips(lever, d, q)
+            F, add = lever_multipliers(lever, V, d, q)
+            bad = abs(V - nb["motor_vehicle_miles_factor"][q]) > 1e-5 or any(
+                abs(F[g][x][q] - nb["factors"][g][x][q]) > 1e-5 for g in LEVER_GROUPS for x in ("hurt", "ksi")) or any(
+                abs(a - nb["transit_riders_added_a_year"][x][q]) > max(0.01, 0.001 * a) for a, x in zip(add, ("hurt", "ksi")))
+            if bad:
+                raise SystemExit("fix-map: lever_multipliers no longer reproduces traffic-lever.json at %s%% %s" % (s, q))
+
+
+def fix_lever(lever, ms, q):
+    """A fix's lever multipliers and transit riders: its cut of car trips moves 53 x cut points of trips to walking,
+    transit and biking in its own mix (what is left of the mix is trips not made); its vehicle miles fall by the miles
+    its study measured, or else by the shifted trips' miles as modeshift counts them."""
+    pts = lever["trip_shares_today"]["car"] * ms["cut"][q]
+    d = {m: pts * ms["mix"].get(m, 0.0) for m in ("walk", "transit", "bike")}
+    V = 1 - ms["miles"][q] if ms.get("miles") else vfac_from_trips(lever, d, q)
+    return lever_multipliers(lever, V, d, q)
+
+
+def car_share_after(lever, ms, ids, q):
+    """Today's car share times (1 - cut) for every fix in ids with a measured car-trip cut."""
+    x = lever["car_share_today"]
+    for i in ids:
+        if i in ms:
+            x *= 1 - ms[i]["cut"][q]
+    return x
 
 
 def text_reach(crashes, gname, text, entry_mvs, share, known):
@@ -1542,12 +1610,18 @@ def main():
         UNITS[_i] = (sig["value"], sig["value"], SIGNALS_NOTE % ("{:,}".format(sig["value"]), sig["tag"]))
     UNITS["rotating-mobile-camera-coverage"] = mobile_units()
     crashes = Crashes()
+    lever = load(TRAFFIC_FILE)
+    check_lever(lever)
+    MODE_SHIFT = load(MODE_SHIFT_FILE)
     for g in fam:
         if crashes.totals(g) != (fam[g]["people_hurt"], fam[g]["ksi"]):
             raise SystemExit("fix-map: %s holds %s in fix-reach.py's crashes and %s in results.json"
                              % (g, crashes.totals(g), (fam[g]["people_hurt"], fam[g]["ksi"])))
     if sum(crashes.totals(g)[0] for g in fam) != tot_h or sum(crashes.totals(g)[1] for g in fam) != tot_k:
         raise SystemExit("fix-map: the families do not add to everyone hurt")
+    for _i in sorted(set(MODE_SHIFT["fixes"]) | set(MODE_SHIFT["none"])):
+        if _i not in merged:
+            raise SystemExit("fix-map: %s names %s, which is no fix" % (MODE_SHIFT_FILE, _i))
     spread_log = []
     reach_log = {}
     for cid in sorted(reach.cfg):
@@ -1806,7 +1880,39 @@ def main():
                 sets.append(t)
             term_sets[gname] = sets
         factors = crashes.factors(term_sets)
+        ms = MODE_SHIFT["fixes"].get(cid)
+        added_fix = {q: (0.0, 0.0) for q in Q}
+        if ms:
+            # the car trips the fix removes, priced by the traffic lever at 53% x (1 - cut), crash by crash; on the
+            # crashes its own effect reaches only when that effect did not already hold its area's traffic fall
+            # inside: how much of each crash its own terms count as in the fix's area (1 where placed, the text
+            # share over the crashes it is spread on otherwise); outside_reach leaves the cut that part
+            inside = {}
+            if ms["outside_reach"]:
+                for gname, ts in term_sets.items():
+                    for t in ts:
+                        fh = crashes.frac(gname, t["_idx"])[0]
+                        v = min(1.0, t["share_hurt"] / fh) if fh else 1.0
+                        for i in t["_idx"]:
+                            inside[i] = max(inside.get(i, 0.0), v)
+            for q in Q:
+                F, added_fix[q] = fix_lever(lever, ms, q)
+                ix, fk, fo = factors[q]
+                have = dict(zip(ix, zip(fk, fo)))
+                nk, no = [], []
+                for i in range(crashes.n):
+                    a, b = have.get(i, (1.0, 1.0))
+                    tk, to = crash_traffic_factor(crashes.users[i], F, q)
+                    w = 1 - inside.get(i, 0.0)
+                    if w > 0:
+                        a, b = a * tk ** w, b * to ** w
+                    nk.append(a)
+                    no.append(b)
+                factors[q] = (list(range(crashes.n)), nk, no)
         tot = {q: list(crashes.avoided(factors[q])) for q in Q}
+        for q in Q:
+            tot[q][0] -= added_fix[q][0]
+            tot[q][1] -= added_fix[q][1]
         for gname, sets in term_sets.items():  # each row's own reach, for the text-share report
             for t in sets:
                 spread_log.append({"fix": cid, "family": gname, "row": t["row"], "reach": t["reach"],
@@ -1823,7 +1929,7 @@ def main():
                         tot[q][1] += row["ksi_avoided_per_year"][q]
         hurt = {q: tot[q][0] for q in tot}
         ksi = {q: tot[q][1] for q in tot}
-        any_pair = bool(stack_terms or cross_effects)
+        any_pair = bool(stack_terms or cross_effects or ms)
         rec_out = {k: rec.get(k) for k in ("id", "name", "lever", "how_it_works", "unit", "cost", "life_years",
                                           "sf_now", "sf_evidence", "who_decides", "evidence_grade", "sources",
                                           "merged_from", "notes", "displacement", "phase_in")}
@@ -1883,7 +1989,23 @@ def main():
         if any_pair and cost is not None and rec_out_note:
             rec_out["note"] = rec_out_note
         rec_out["not_computable_reasons"] = reasons
-        rec_out["_factors"] = factors if stack_terms else None
+        rec_out["_factors"] = factors if (stack_terms or ms) else None
+        rec_out["_added"] = added_fix
+        if ms:
+            car_trips_year = lever["inputs"]["trips_a_weekday"] * lever["car_share_today"] / 100 * lever["inputs"]["weekday_equivalents_a_year"]
+            removed = {q: ms["cut"][q] * car_trips_year for q in Q}
+            rec_out["mode_shift"] = {
+                "cut": ms["cut"], "car_share_after": {q: r0(lever["car_share_today"] * (1 - ms["cut"][q]), 3) for q in Q},
+                "car_trips_removed_a_year": {q: r0(v, 0) for q, v in removed.items()},
+                "transit_riders_added_a_year": {q: {"hurt": r0(added_fix[q][0], 3), "ksi": r0(added_fix[q][1], 4)} for q in Q},
+                "cost_per_car_trip_removed": None if cost is None else {
+                    "low": r0(cost["low"] / removed["high"], 2) if removed["high"] > 0 else None,
+                    "mid": r0(cost["mid"] / removed["mid"], 2) if removed["mid"] > 0 else None,
+                    "high": r0(cost["high"] / removed["low"], 2) if removed["low"] > 0 else None},
+                "outside_reach": ms["outside_reach"], "mix": ms["mix"], "miles": ms.get("miles"), "measured": ms["measured"], "how": ms["how"],
+                "studies": ms["studies"], "source": ms["source"]}
+        elif cid in MODE_SHIFT["none"]:
+            rec_out["mode_shift_none"] = MODE_SHIFT["none"][cid]
         rec_out["stack_terms"] = {g: [{k: v for k, v in t.items() if not k.startswith("_")} for t in ts]
                                   for g, ts in term_sets.items()} if any_pair else None
         out_fixes.append(rec_out)
@@ -1932,7 +2054,8 @@ def main():
             do += O[i] * (ro - y)
             nk.append(x)
             no.append(y)
-        return (dk + do) / YEARS, dk / YEARS, (ix, nk, no)
+        ah, ak = f["_added"][q]
+        return (dk + do) / YEARS - ah, dk / YEARS - ak, (ix, nk, no)
 
     def step_row(n, f, c, dh, dk, cum_cost, cum_h, cum_k):
         return {
@@ -2102,20 +2225,18 @@ def main():
            res["years"][1], YEARS))
 
     # ---------------------------------------------------------------- traffic lever, after each stack's street fixes
-    lever = load(TRAFFIC_FILE)
     factors = {(s, c, q): traffic_factors(lever, crashes, s, c, q)
                for s in lever["scenarios"] for c in TRAFFIC_CASES for q in Q}
     added = {(s, c, q): {m: lever["scenarios"][s][c]["transit_riders_added_a_year"][m][q] for m in ("hurt", "ksi")}
              for s in lever["scenarios"] for c in TRAFFIC_CASES for q in Q}
     ones = [1.0] * crashes.n
     traffic_out = {"about": (
-        "A citywide cut in car trips, from %d%% of trips today to 30%% or 20%%, added to each stack in TRAFFIC_STACKS as "
-        "one more step after its street fixes. Each injured person on a crash takes the multiplier modeshift.py gives "
-        "their road-user group (fixes/traffic-lever.json, written by the private repo's "
-        "scripts/crash-fixes/traffic-lever-export.py), on what the street fixes left of them, so the two never count the "
-        "same person twice; the people hurt on the new transit trips are added on top. network_built is the shift with "
-        "the bike network built first (the city-record bike exponent), no_network the same shift at today's risk per "
-        "bike trip. Low, mid and high pair with the stack's own low, mid and high." % lever["car_share_today"]),
+        "modeshift.py's citywide car-trip cut, from %d%% of trips today to 30%% or 20%%, read crash by crash: each "
+        "injured person takes the multiplier modeshift.py gives their road-user group (fixes/traffic-lever.json, written "
+        "by the private repo's scripts/crash-fixes/traffic-lever-export.py), and the people hurt on the new transit trips "
+        "are added on top. It is a check, not a step: alone it must land on modeshift.py's own result. A fix with a "
+        "measured car-trip cut (fixes/mode-shift.json) uses the same multipliers from the lever's grid at its own car "
+        "share, network built, and a stack's car share is today's times (1 - cut) over its fixes." % lever["car_share_today"]),
         "made_by": lever["made_by"], "groups": lever["groups"], "car_share_today": lever["car_share_today"],
         "sources": lever["sources"], "scenarios": {}}
     for s in sorted(lever["scenarios"]):
@@ -2137,41 +2258,19 @@ def main():
                         raise SystemExit("fix-map: the traffic lever alone avoids %.3f at %s%% %s %s, modeshift.py %.3f"
                                          % (mine, s, c, q, theirs))
         traffic_out["scenarios"][s] = row
-    for name in TRAFFIC_STACKS:
-        st = stacks[name]
-        order = [x["id"] for x in st["steps"]]
-        rem = {"mid": st["_rem"]}
-        for qq in ("low", "high"):
-            _, rk_, ro_ = replay(order, qq, "mid", with_rem=True)
-            rem[qq] = (rk_, ro_)
-        end = st["steps"][-1] if st["steps"] else {}
-        st["traffic"] = {}
-        for s in sorted(lever["scenarios"]):
-            out_s = {}
-            for c in TRAFFIC_CASES:
-                cell = {k: {} for k in ("marginal_hurt_avoided", "marginal_ksi_avoided", "cumulative_hurt_avoided",
-                                        "cumulative_ksi_avoided", "share_of_people_hurt_avoided", "share_of_ksi_avoided")}
-                for q in Q:
-                    dh, dk = traffic_avoided(crashes, rem[q][0], rem[q][1], *factors[(s, c, q)], added[(s, c, q)])
-                    sfx = "" if q == "mid" else "_" + q
-                    ch = end.get("cumulative_hurt_avoided" + sfx, 0.0) + dh
-                    ck = end.get("cumulative_ksi_avoided" + sfx, 0.0) + dk
-                    cell["marginal_hurt_avoided"][q] = r0(dh)
-                    cell["marginal_ksi_avoided"][q] = r0(dk, 3)
-                    cell["cumulative_hurt_avoided"][q] = r0(ch)
-                    cell["cumulative_ksi_avoided"][q] = r0(ck, 3)
-                    cell["share_of_people_hurt_avoided"][q] = r0(ch / year_h, 4)
-                    cell["share_of_ksi_avoided"][q] = r0(ck / year_k, 4)
-                out_s[c] = cell
-            budgets = []
-            for b in st["at_budgets"]:
-                dh, dk = traffic_avoided(crashes, b["_rem"][0], b["_rem"][1], *factors[(s, "network_built", "mid")],
-                                         added[(s, "network_built", "mid")])
-                h_, k_ = b["hurt_avoided"] + dh, b["ksi_avoided"] + dk
-                budgets.append({"budget": b["budget"], "hurt_avoided": r0(h_), "ksi_avoided": r0(k_, 3),
-                                "share_of_people_hurt_avoided": r0(h_ / year_h, 4), "share_of_ksi_avoided": r0(k_ / year_k, 4)})
-            out_s["at_budgets"] = budgets
-            st["traffic"][s] = out_s
+    # ---------------------------------------------------------------- car share after each step
+    ms_fixes = MODE_SHIFT["fixes"]
+    for name, st in stacks.items():
+        if not isinstance(st, dict) or "steps" not in st:
+            continue
+        qs = {"greedy_by_people_hurt_optimistic": ("high",), "greedy_by_people_hurt_pessimistic": ("low",)}.get(name, Q)
+        ids = []
+        for step in st["steps"]:
+            ids.append(step["id"])
+            for q in qs:
+                step["car_share" + ("" if q in ("mid",) or len(qs) == 1 else "_" + q)] = r0(car_share_after(lever, ms_fixes, ids, q), 3)
+        for b in st.get("at_budgets") or []:
+            b["car_share"] = r0(car_share_after(lever, ms_fixes, b["ids"], qs[0] if len(qs) == 1 else "mid"), 3)
     for st in stacks.values():
         if isinstance(st, dict):
             st.pop("_rem", None)
@@ -2230,6 +2329,7 @@ def main():
 
     for f in out_fixes:
         f.pop("_factors", None)
+        f.pop("_added", None)
         for row in f["groups"]:
             row.pop("_text_share", None)
             row.pop("_set", None)

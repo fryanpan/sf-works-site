@@ -20,12 +20,11 @@ the same order with every effect at its low and at its high. The script stops
 if a step's band does not hold its mid: a band that does not surround its line
 would be wrong.
 
-"Trips by car" adds fix-map.json's traffic lever as one last step on each
-stack: the people the street fixes left, cut by fewer car trips (30% or 20% of
-trips by car, from scripts/crash-fixes/modeshift.py in the research repo, via
-fixes/traffic-lever.json), net of the people hurt on the new transit trips. It
-adds no city cost, so it sits at the last street step's cost. CAR_SHARES must
-match fix-map.json's scenarios or the run stops.
+Fewer car trips are part of the fixes that measured them (a cordon, a per-mile
+charge, parking cash-out, low traffic cells; fixes/mode-shift.json): fix-map.py
+counts each one's car-trip cut in its people avoided, and each step carries the
+car share after it, today's 53% times (1 - cut) over the fixes so far. There is
+no separate car-share control.
 
 The Crash Groups view offers every grouping in fix-groups.json. A grouping with
 more than GROUP_ROWS + 1 groups shows its GROUP_ROWS biggest named groups (no
@@ -58,9 +57,17 @@ STACKS = [
     ("corner", "corner_and_corridor_only", "Corner and corridor only"),
     ("both", "area_wide_and_corner_corridor", "Both"),
 ]
-TRAFFIC_STACKS = {src for _, src, _ in STACKS}
-# The Trips by car chips: today's share (no lever) and the two shares fix-map.json's traffic lever carries.
-CAR_SHARES = ["53", "30", "20"]
+# The Source filter: each authoritative list in fixes/guidance-lists.json, in this order, with a short name.
+GUIDES = [
+    ("fhwa-psc", "FHWA Proven Safety Countermeasures"),
+    ("cmf-clearinghouse", "FHWA CMF Clearinghouse"),
+    ("nhtsa-ctw", "NHTSA Countermeasures That Work"),
+    ("nacto", "NACTO guides"),
+    ("danish-list", "Danish road directorate handbook"),
+    ("vz-cities", "Vision Zero city toolkits"),
+    ("who-irap", "WHO or iRAP"),
+]
+GUIDE_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "guidance-lists.json")
 LEVERS = [
     ("street design", "Street Design"),
     ("signals", "Signals"),
@@ -514,6 +521,11 @@ def build(profiles):
     YEARS = years[1] - years[0] + 1
     labels = Labels(res)
     fixes = {f["id"]: f for f in fm["fixes"]}
+    guide = json.load(open(GUIDE_FILE, encoding="utf-8"))
+    if sorted(guide["fixes"]) != sorted(fixes):
+        raise SystemExit("fix-explorer: %s does not list every fix; missing %s" % (GUIDE_FILE, sorted(set(fixes) - set(guide["fixes"]))[:5]))
+    if sorted(guide["lists"]) != sorted(k for k, _ in GUIDES):
+        raise SystemExit("fix-explorer: GUIDES does not match %s's lists" % GUIDE_FILE)
     fam = {g["group"]: g for g in fm["groups"]}
     fam_label = {}
     for g in fam:
@@ -541,6 +553,7 @@ def build(profiles):
                 "id": s["id"], "cost": s["cumulative_annual_cost"], "add": s["annual_cost"],
                 "h": [r3(x) for x in h], "k": [r3(x) for x in k],
                 "dh": round(s["marginal_hurt_avoided"], 1), "dk": round(s["marginal_ksi_avoided"], 2),
+                "car": round(s["car_share"], 1),
             })
         # what each yearly budget buys: fix-map.py fills it with the cheapest fixes per person that fit, skipping one
         # that doesn't fit what is left and going on, so the spend is the package's own, at or under the budget
@@ -549,25 +562,7 @@ def build(profiles):
         for x in budgets:
             if x["spent"] > x["b"] + 1:
                 raise SystemExit("fix-explorer: %s spends %s at a budget of %s" % (src, x["spent"], x["b"]))
-        # the car-trip cut, one more step after the street fixes: network built (the step) and before it (its own row)
-        traffic = {}
-        for scen, cell in sorted((st.get("traffic") or {}).items()):
-            nb, nn = cell["network_built"], cell["no_network"]
-            h = [nb["share_of_people_hurt_avoided"][q] for q in ("low", "mid", "high")]
-            k = [nb["share_of_ksi_avoided"][q] for q in ("low", "mid", "high")]
-            if not (h[0] <= h[1] + 1e-4 <= h[2] + 2e-4 and k[0] <= k[1] + 1e-4 <= k[2] + 2e-4):
-                raise SystemExit("fix-explorer: %s traffic %s: the band %s / %s does not hold its mid" % (src, scen, h, k))
-            traffic[scen] = {
-                "h": [r3(x) for x in h], "k": [r3(x) for x in k],
-                "dh": round(nb["marginal_hurt_avoided"]["mid"], 1), "dk": round(nb["marginal_ksi_avoided"]["mid"], 2),
-                "nh": round(nn["marginal_hurt_avoided"]["mid"], 1), "nk": round(nn["marginal_ksi_avoided"]["mid"], 2),
-                "budgets": [{"h": round(b["hurt_avoided"], 1), "k": round(b["ksi_avoided"], 2)} for b in cell["at_budgets"]],
-            }
-            if len(traffic[scen]["budgets"]) != len(budgets):
-                raise SystemExit("fix-explorer: %s traffic %s has %d budget rows, the stack %d" % (src, scen, len(traffic[scen]["budgets"]), len(budgets)))
-        if src in TRAFFIC_STACKS and sorted(traffic) != sorted(CAR_SHARES[1:]):
-            raise SystemExit("fix-explorer: %s has no traffic lever for %s; rerun fix-map.py" % (src, CAR_SHARES[1:]))
-        stacks[key] = {"label": label, "steps": steps, "not_added": st["not_added"], "budgets": budgets, "traffic": traffic}
+        stacks[key] = {"label": label, "steps": steps, "not_added": st["not_added"], "budgets": budgets}
 
     # groups: every grouping in fix-groups.json, each row with the fixes that reach its crashes
     def where_of(names):
@@ -642,11 +637,6 @@ def build(profiles):
         for key, src, _ in STACKS:
             out[key] = [round(sum(sum(g["stacks"][src]["hurt"]) for g in members), 1),
                         round(sum(sum(g["stacks"][src]["ksi"]) for g in members), 2)]
-            # the car-trip cut's people avoided in these crashes, after the stack (new transit riders aren't on any)
-            for scen in CAR_SHARES[1:]:
-                t = "%s|traffic%s" % (src, scen)
-                out["%s|%s" % (key, scen)] = [round(sum(sum(g["stacks"][t]["hurt"]) for g in members), 1),
-                                              round(sum(sum(g["stacks"][t]["ksi"]) for g in members), 2)]
         return out
 
     def make_row(gid, key, members, label, sub, line, where, mapped_keys, mix=None):
@@ -751,6 +741,14 @@ def build(profiles):
             "out": (f.get("annual_cost") or {}).get("outside_budget"),
             "info": {"now": plain(feet(f.get("sf_now"))) or None, "eff": lead_effect(f),
                      "who": plain(feet(f.get("who_decides"))) or None, "bodies": bodies_of(f.get("who_decides"))},
+            "ms": None if not f.get("mode_shift") else {
+                "cut": [round(100 * f["mode_shift"]["cut"][q], 2) for q in ("low", "mid", "high")],
+                "car": round(f["mode_shift"]["car_share_after"]["mid"], 1),
+                "trips": f["mode_shift"]["car_trips_removed_a_year"]["mid"],
+                "per": q3(f["mode_shift"]["cost_per_car_trip_removed"]) if f["mode_shift"]["cost_per_car_trip_removed"] else None,
+                "measured": plain(f["mode_shift"]["measured"])},
+            "msn": f.get("mode_shift_none"),
+            "gl": sorted({x["list"] for x in guide["fixes"][f["id"]]}, key=[k for k, _ in GUIDES].index),
         }
     ranking = [r["id"] for r in fm["ranking"]]
     unranked = sorted((i for i in fx if i not in set(ranking)), key=lambda i: fx[i]["name"])
@@ -777,23 +775,14 @@ def build(profiles):
                               if (nv := res["totals"].get("crashes_without_victim_rows")) and nv["crashes"] else []), "glossary": GLOSSARY,
     }
     tl = fm["traffic_lever"]
-    if CAR_SHARES != [str(tl["car_share_today"])] + sorted(tl["scenarios"], key=lambda s: -int(s)):
-        raise SystemExit("fix-explorer: CAR_SHARES %s do not match fix-map.json's traffic lever" % CAR_SHARES)
-    about["traffic"] = {
-        s: {"shares": v["trip_shares"],
-            "transit": [round(v["network_built"]["transit_riders_added_a_year"]["hurt"]["mid"]),
-                        round(v["network_built"]["transit_riders_added_a_year"]["ksi"]["mid"], 1)],
-            "miles": r3(1 - v["network_built"]["motor_vehicle_miles_factor"]["mid"]),
-            "alone": [r3(v["network_built"]["alone_share_of_people_hurt_avoided"]["mid"]),
-                      r3(v["network_built"]["alone_share_of_ksi_avoided"]["mid"])]}
-        for s, v in tl["scenarios"].items()}
+    about["car_today"] = tl["car_share_today"]
     about["traffic_sources"] = [{"t": x["what"], "u": x["url"]} for x in tl["sources"]]
     hier = fixes.get("street-hierarchy-through-network")
     about["hierarchy"] = [round(hier["hurt_avoided_per_year"]["mid"]), round(hier["ksi_avoided_per_year"]["mid"])] \
         if hier and not hier["computable"] and hier.get("hurt_avoided_per_year") else None
-    return {"stack_order": [k for k, _, _ in STACKS], "stacks": stacks, "car_shares": CAR_SHARES, "groupings": groupings,
+    return {"stack_order": [k for k, _, _ in STACKS], "stacks": stacks, "groupings": groupings,
             "grouping_order": [[gid, label] for gid, label in GROUPINGS], "notes": NOTES, "refs": refs, "mix_max": mix_max,
-            "fixes": fx, "ranking": ranking, "unranked": unranked, "levers": LEVERS, "about": about}
+            "fixes": fx, "ranking": ranking, "unranked": unranked, "levers": LEVERS, "guides": [[k, t] for k, t in GUIDES], "about": about}
 
 
 PAGE = r"""<!doctype html>
@@ -953,8 +942,6 @@ table.bud th:first-child, table.bud td:first-child { text-align:left; }
       <div class="chips" id="stackChips"></div>
       <p class="label">Count</p>
       <div class="chips" id="measureChips"></div>
-      <p class="label">Share of trips by car</p>
-      <div class="chips" id="carChips"></div>
     </div>
     <div class="ctl" data-for="groups">
       <label class="label" for="groupSel">Group crashes by</label>
@@ -964,6 +951,8 @@ table.bud th:first-child, table.bud td:first-child { text-align:left; }
     <div class="ctl" data-for="rank">
       <p class="label">Kind of fix</p>
       <div class="chips" id="leverChips"></div>
+      <label class="label" for="srcSel">Source</label>
+      <select id="srcSel"></select>
     </div>
     <details class="about" id="aboutBox"><summary>About the Data</summary><div class="aboutBody"></div></details>
   </section>
@@ -1003,20 +992,18 @@ table.bud th:first-child, table.bud td:first-child { text-align:left; }
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
 const F = D.fixes;
-const S = { view:'stack', stack:'both', measure:'h', car:D.car_shares[0], grouping:'family', group:null, lever:'all', fix:null, step:0 };
-const CAR = '__car';
-// a stack's steps, plus the car-trip cut as one more step when fewer trips go by car: it adds no city cost, so it
-// sits at the last street fix's cost
-function stepsOf(key) { const st = D.stacks[key], tr = st.traffic[S.car];
-  if (!tr) return st.steps;
-  const last = st.steps[st.steps.length - 1];
-  return st.steps.concat([{ id: CAR, cost: last.cost, add: 0, h: tr.h, k: tr.k, dh: tr.dh, dk: tr.dk }]); }
+const S = { view:'stack', stack:'both', measure:'h', src:'all', grouping:'family', group:null, lever:'all', fix:null, step:0 };
+// the Kind of fix and Source filters: a fix on several lists shows under each
+const onList = i => S.src === 'all' || (S.src === 'none' ? !F[i].gl.length : F[i].gl.includes(S.src));
+const keep = i => (S.lever === 'all' || F[i].lever === S.lever) && onList(i);
+function stepsOf(key) { return D.stacks[key].steps; }
 const more = (v, unit) => v < 0 ? `${num(-v)} more${unit}` : `${num(v)} fewer${unit}`;
 const untag = s => String(s == null ? '' : s).replace(/\s*\[(?:[^\]]*(?:—|verify|inference|queried|read|unretrieved|settled|cite pending))[^\]]*\]/g, '').replace(/,\s*\)/g, ')');
 const esc = s => untag(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const phone = () => window.innerWidth <= 760;
 function sig(x, n=2) { if (x === 0) return '0'; const a = Math.abs(x); const e = Math.floor(Math.log10(a)) - n + 1; const v = Math.round(x / Math.pow(10, e)) * Math.pow(10, e); return e < 0 ? v.toFixed(-e) : String(Math.round(v)); }
 function num(x) { if (x == null) return ''; const a = Math.abs(x); if (a >= 100) return Number(sig(x)).toLocaleString('en-US'); if (a >= 10) return sig(x); if (a >= 1) return Number(sig(x)).toFixed(a < 10 && Number(sig(x)) % 1 ? 1 : 0); return Number(sig(x)).toString(); }
+function money2(x) { return x == null ? '' : '$' + (x >= 10 ? Math.round(x).toLocaleString('en-US') : x.toFixed(2)); }
 function money(x) { if (x == null) return ''; if (x === 0) return '$0'; const a = Math.abs(x);
   if (a >= 1e9) return '$' + sig(x / 1e9) + 'B'; if (a >= 1e6) return '$' + sig(x / 1e6) + 'M'; if (a >= 1e3) return '$' + Number(sig(x)).toLocaleString('en-US'); return '$' + sig(x); }
 function pct(x) { return (x == null) ? '' : (Math.round(x * 1000) / 10 >= 10 || Math.abs(x) < 0.001 ? Math.round(x * 100) : (Math.round(x * 1000) / 10)) + '%'; }
@@ -1078,7 +1065,6 @@ function drawStack() {
   let yhi = 0.4;
   for (const k of D.stack_order) {
     for (const s of D.stacks[k].steps) yhi = Math.max(yhi, s.h[2], s.k[2]);
-    for (const t of Object.values(D.stacks[k].traffic)) yhi = Math.max(yhi, t.h[2], t.k[2]);
   }
   yhi = Math.ceil(yhi * 10) / 10;
   const Y = v => mt + (yhi - Math.max(0, v)) / yhi * ih;
@@ -1120,31 +1106,27 @@ function drawStack() {
     if (phone()) document.querySelector('#stepList .sel').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 }
 function drawBudgets() {
-  const st = D.stacks[S.stack], hk = S.measure === 'h', tr = st.traffic[S.car];
-  // with fewer trips by car, each row's people avoided include the car-trip cut on top of that budget's fixes
-  const row = (b, i) => tr ? Object.assign({}, b, tr.budgets[i]) : b;
+  const st = D.stacks[S.stack], hk = S.measure === 'h';
+  const row = b => b;
   const all = b => b.n >= st.steps.length;
   const cols = [[hk ? 'People hurt avoided' : 'Killed or seriously hurt avoided', b => all(b) ? 'Every fix: the end of the line' : num(hk ? b.h : b.k)]];
   document.getElementById('budTable').innerHTML = `<tr><th>Budget a year</th><th>Spent</th><th class="wideOnly">Fixes</th>${cols.map(([t]) => `<th>${t}</th>`).join('')}</tr>`
     + st.budgets.map((b, i) => `<tr><td>${money(b.b)}</td><td>${money(b.spent)}</td><td class="wideOnly">${b.n}</td>${cols.map(([, f]) => `<td>${f(row(b, i))}</td>`).join('')}</tr>`).join('');
-  document.getElementById('budNote').textContent = 'The cheapest fixes per person hurt avoided that fit, skipping any that would go over and going on to the next.'
-    + (tr ? ` Each row adds car trips cut to ${S.car}%.` : '');
+  document.getElementById('budNote').textContent = 'The cheapest fixes per person hurt avoided that fit, skipping any that would go over and going on to the next.';
 }
 function drawSteps(scroll) {
-  const st = D.stacks[S.stack], m = S.measure, steps = stepsOf(S.stack), tr = st.traffic[S.car];
+  const st = D.stacks[S.stack], m = S.measure, steps = stepsOf(S.stack);
   const ol = document.getElementById('stepList');
   const unit = m === 'h' ? ' hurt' : '';
   ol.innerHTML = steps.map((s, i) => {
     const v = more(m === 'h' ? s.dh : s.dk, unit);
-    if (s.id === CAR) return `<li data-i="${i}" class="${i === S.step ? 'sel' : ''}"><span class="n">${i + 1}</span><span>Car trips cut to ${esc(S.car)}%, bike network built</span><span class="v">${v}</span>
-      <span class="more">Car trips fall from ${esc(D.car_shares[0])}% to ${esc(S.car)}% of trips, and walking, biking and transit take them. Cars on the road are hurt less, more people walking and biking share the streets, and new transit riders add a few injuries. Its cost isn't counted here.</span></li>`;
     const f = F[s.id];
     const per = s.add === 0 ? 'No city cost at this step.' : 'About ' + (m === 'h' ? money(s.add / Math.max(s.dh, 1e-9)) + ' per person hurt avoided' : money(s.add / Math.max(s.dk, 1e-9)) + ' per person killed or seriously hurt avoided') + ' at this step.';
     return `<li data-i="${i}" class="${i === S.step ? 'sel' : ''}"><span class="n">${i + 1}</span><span>${esc(f.name)}${tags(s.id)}</span><span class="v">${v}</span>
-      <span class="more">${fullName(s.id)}${esc(f.how)}<br>${per}${infoBlock(s.id)}</span></li>`; }).join('')
-    + (tr ? `<li class="aside"><span class="n"></span><span>The same cut before the bike network is built</span><span class="v">${more(m === 'h' ? tr.nh : tr.nk, unit)}</span></li>` : '')
+      <span class="more">${fullName(s.id)}${esc(f.how)}<br>${per}${f.ms ? ` Car trips fall to ${s.car}% of trips.` : ''}${infoBlock(s.id)}</span></li>`; }).join('')
     + (st.not_added.length ? `<li style="cursor:default;display:block;color:#59626f;font-size:12.5px">Not added, because a version of them is already in or they avoid no one on what is left: ${st.not_added.map(i => esc(F[i].name)).join('; ')}.</li>` : '');
-  document.getElementById('stepLegend').innerHTML = legend(st.steps.map(s => s.id));
+  const endCar = steps.length ? steps[steps.length - 1].car : D.about.car_today;
+  document.getElementById('stepLegend').innerHTML = (endCar < D.about.car_today ? `<p class="legend">Car trips: ${D.about.car_today}% of trips today, ${endCar}% with every fix here, from the fixes that measured fewer car trips.</p>` : '') + legend(st.steps.map(s => s.id));
   ol.onclick = e => { const li = e.target.closest('li[data-i]'); if (!li) return; S.step = +li.dataset.i; drawStack(); drawSteps(false); writeHash(); };
   if (scroll) { const sel = ol.querySelector('.sel'); if (sel && !phone()) sel.scrollIntoView({ block: 'nearest' }); }
 }
@@ -1172,10 +1154,10 @@ function drawGroups() {
 function groupDetail(g) {
   let h = `<h2>${esc(g.label)}${g.sub ? ` <span style="font-weight:400;color:#59626f">· ${esc(g.sub)}</span>` : ''}</h2>`;
   if (g.at) h += `<p class="note" style="margin:0 0 6px">${esc(g.at)}</p>`;
-  const j = S.measure === 'h' ? 0 : 1, te = g.st[S.stack + '|' + S.car];
-  const sv = g.st[S.stack][j] + (te ? te[j] : 0), base = S.measure === 'h' ? g.h : g.k;
+  const j = S.measure === 'h' ? 0 : 1;
+  const sv = g.st[S.stack][j], base = S.measure === 'h' ? g.h : g.k;
   const stackWho = { area: 'every area-wide fix', corner: 'every corner and corridor fix', both: 'every area-wide, corner and corridor fix',
-                     all: 'every fix and law' }[S.stack] + (te ? `, car trips cut to ${S.car}%` : '');
+                     all: 'every fix and law' }[S.stack];
   h += `<p class="note" style="margin:4px 0 0">Stacked, ${stackWho}: ${more(sv, S.measure === 'h' ? ' people hurt' : ' killed or seriously hurt')} a year here${base ? ', ' + pct(Math.abs(sv) / base) + ' of this group' : ''}.</p>`;
   if (g.where) h += `<h3>Where These Crashes Happen</h3><p class="note" style="margin:0 0 4px">Places overlap, so the shares add to more than 100%.</p><div class="where">` + g.where.map(([l, v]) => `<span>${esc(l)}</span><div class="bar"><i style="width:${Math.round((v || 0) * 50)}px"></i><b>${pct(v)}</b></div>`).join('') + `</div>`;
   if (g.mix) { const w = v => (100 * (v || 0) / D.mix_max).toFixed(1), whole = v => Math.round(100 * (v || 0)) + '%';
@@ -1216,7 +1198,7 @@ function fixRow(x) {
 
 /* ---------- view 3: ranking ---------- */
 function drawRank() {
-  const ids = D.ranking.filter(i => S.lever === 'all' || F[i].lever === S.lever);
+  const ids = D.ranking.filter(keep);
   const paid = ids.filter(i => F[i].cph.mid !== 0), free = ids.filter(i => F[i].cph.mid === 0);
   if (S.fix && !ids.includes(S.fix)) S.fix = null;
   if (!S.fix && !phone()) S.fix = paid[0] || free[0] || null;
@@ -1234,7 +1216,7 @@ function drawRank() {
     S.fix = phone() && S.fix === tr.dataset.i ? null : tr.dataset.i; drawRank(); writeHash();
     if (phone()) { const now = document.querySelector(`#mid tr.row[data-i="${CSS.escape(tr.dataset.i)}"]`); if (now) now.scrollIntoView({ block: 'nearest' }); } };
   t.onclick = click; document.getElementById('freeTable').onclick = click;
-  const un = D.unranked.filter(i => S.lever === 'all' || F[i].lever === S.lever);
+  const un = D.unranked.filter(keep);
   document.getElementById('unrTitle').textContent = un.length ? `Not Ranked Yet (${un.length})` : '';
   const warn = i => F[i].ah && F[i].ah.mid < 0 ? `<b class="warn">Warning: about ${num(-F[i].ah.mid)} more people hurt a year (${span(F[i].ah)}).</b> ` : '';
   document.getElementById('unrList').innerHTML = un.map(i => `<li>${esc(F[i].name)}${tags(i)}: ${warn(i)}${esc(F[i].why)}${infoBlock(i)}</li>`).join('') + (un.length ? `<li style="list-style:none">${legend(un)}</li>` : '');
@@ -1249,6 +1231,8 @@ function infoBlock(id) {
   return `<details class="info"><summary>Where it's used, its effect, who decides</summary><dl>
     ${src ? `<dt>Studied</dt><dd>${src}</dd>` : ''}${i.now ? `<dt>In SF now</dt><dd>${esc(i.now)}</dd>` : ''}
     ${i.eff ? `<dt>Effect</dt><dd>${esc(i.eff)}. Evidence: ${esc(f.grade || 'not graded')}</dd>` : `<dt>Evidence</dt><dd>${esc(f.grade || 'not graded')}</dd>`}
+    <dt>On guidance lists</dt><dd>${f.gl.length ? f.gl.map(k => esc(D.guides.find(g => g[0] === k)[1])).join('; ') : 'None of the major lists'}</dd>
+    ${f.ms ? `<dt>Car trips, measured</dt><dd>${esc(f.ms.measured)}</dd>` : f.msn ? `<dt>Car trips</dt><dd>${esc(f.msn)}</dd>` : ''}
     ${i.who ? `<dt>Who decides</dt><dd>${i.bodies.length ? `<b>${esc(i.bodies.join(', '))}.</b> ` : ''}${esc(i.who)}</dd>` : ''}</dl></details>`;
 }
 function costLine(f) {
@@ -1262,8 +1246,9 @@ function fixDetail(id) {
     <div class="big">${num(f.ah.mid)}</div><p class="bigsub">fewer people hurt a year</p>
     <div class="fx sec" style="border:0"><dl>
     ${num(f.ah.low) !== num(f.ah.high) ? `<dt>Range, people hurt</dt><dd>${span(f.ah)} a year</dd>` : ''}
-    <dt>Killed or seriously hurt</dt><dd>${num(f.ak.mid)} fewer a year${rg(f.ak)}</dd>
+    <dt>Killed or seriously hurt</dt><dd>${more(f.ak.mid, '')} a year${rg(f.ak)}</dd>
     <dt>Cost</dt><dd>${costLine(f)}</dd>
+    ${f.ms ? `<dt>Fewer car trips</dt><dd>${f.ms.cut[1]}% of SF's car trips (${num(f.ms.trips / 1e6)} million a year)${f.ms.per && f.ms.per.mid != null ? `, ${money2(f.ms.per.mid)} a trip` : ''}</dd>` : ''}
     ${f.top.length > 1 ? `<dt>Groups it helps most</dt><dd>${f.top.map(([g]) => esc(g)).join('; ')}</dd>` : f.top.length ? `<dt>Group it helps most</dt><dd>${esc(f.top[0][0])}</dd>` : ''}
     ${f.lowconf ? `<dt>Reach uncertain</dt><dd>${esc(f.lowconf)}</dd>` : ''}
     ${f.sf ? `<dt>SF's own result</dt><dd>${esc(f.sf)}</dd>` : ''}
@@ -1275,7 +1260,7 @@ function about() {
   const a = D.about;
   const h = `<p>Crashes are SF's injury crashes ${a.years[0]} to ${a.years[1]} from the Transportation Injury Mapping System and DataSF, about ${a.people_year.toLocaleString('en-US')} people hurt and ${a.ksi_year} killed or seriously hurt a year. Places come from DataSF street, signal, stop sign and High Injury Network data read ${esc(a.read)}.</p>
   <p><b>What is stacked.</b> Area-wide fixes are everything that takes effect across the city, a district or a zone rather than at chosen corners or streets: laws and limits such as stop-as-yield for people biking and a 20 mph limit on every street (which needs a state law), vehicle and fleet rules such as automatic emergency braking, which federal rules require on new cars, and citywide programs and enforcement such as rotating mobile cameras. The vehicle rules cost the city nothing, and their effect is the one once most cars on the road have them. Corner and corridor fixes go at chosen places. <i>Both</i> holds every fix that can be counted.${a.hierarchy ? ` A street hierarchy that keeps through traffic on main streets would avoid about ${num(a.hierarchy[0])} people hurt a year if its sources hold, but SF has no cost for it, so it isn't stacked.` : ''}</p>
-  <p><b>Fewer trips by car.</b> Today ${esc(D.car_shares[0])}% of trips to, from and within SF go by car (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf" target="_blank" rel="noopener">SFMTA Travel Decision Survey 2019</a>). The 30% and 20% choices move those trips to walking, transit and biking (${['30', '20'].map(s => `at ${s}%: walk ${a.traffic[s].shares.walk}%, transit ${a.traffic[s].shares.transit}%, bike ${a.traffic[s].shares.bike}%`).join('; ')}), with the bike network built first. The trips that switch are short, so vehicle miles fall only ${pct(a.traffic['30'].miles)} and ${pct(a.traffic['20'].miles)}. People in cars are hurt in step with vehicle miles. People walking and biking are hurt in step with about the square root of traffic, and per trip they're hurt less as more of them ride and walk, as London's and New York's riders were while their networks grew. New transit riders add about ${a.traffic['30'].transit[0]} and ${a.traffic['20'].transit[0]} people hurt a year. On today's crashes alone, the cut avoids ${pct(a.traffic['30'].alone[0])} and ${pct(a.traffic['20'].alone[0])} of people hurt, and ${pct(a.traffic['30'].alone[1])} and ${pct(a.traffic['20'].alone[1])} of those killed or seriously hurt. It is counted after the street fixes, on the people they leave, so no one is counted twice. Before the network is built, riders face today's risk per trip, and the row under the step shows that case. For scale, congestion charges cut vehicle miles in their zones by 14% in Stockholm (<a href="http://www.probeinternational.org/old_drupal/UrbanNewSite/FinalReportStockholmTrial.pdf" target="_blank" rel="noopener">Facts and Results from the Stockholm Trials</a>, chapter 6) and 7.1% in New York (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13537840/" target="_blank" rel="noopener">Itzkowitz et al. 2026</a>, Table 1). The cut's cost isn't counted. Its sources: ${a.traffic_sources.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}. New transit riders' injuries are on no crash, so a crash group's figure leaves them out.</p>
+  <p><b>Fewer trips by car.</b> Today ${esc(a.car_today)}% of trips to, from and within SF go by car (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf" target="_blank" rel="noopener">SFMTA Travel Decision Survey 2019</a>). Where a study measured fewer car trips, cars or miles, as for a downtown charge, a per-mile charge, parking cash-out and low traffic neighborhoods, that cut is part of the fix's effect, and the car share falls by it, fix after fix. The trips that leave cars go to walking, transit and biking in the mix our model of a 30% car share uses. The trips that switch are short, so vehicle miles fall less than car trips. People in cars are hurt in step with vehicle miles. People walking and biking are hurt in step with about the square root of traffic, and per trip they're hurt less as more of them ride and walk, as London's and New York's riders were while their networks grew. New transit riders add a few injuries, which are on no crash, so a crash group's figure leaves them out. Where a fix's own study already counted its area's fall in traffic, the cut counts only outside that area. Its sources: ${a.traffic_sources.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
   <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. Costs are a year: a build cost is spread over its service life, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them.</p>
   <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
   <p><b>What SF's own results did.</b> Where SF has tested a fix on its own streets, its result sets the low end where the studies were more hopeful:</p>
@@ -1297,18 +1282,19 @@ function readHash() {
   if (['stack', 'groups', 'rank'].includes(q.get('v'))) S.view = q.get('v');
   if (D.stacks[q.get('s')]) S.stack = q.get('s');
   if (['h', 'k'].includes(q.get('m'))) S.measure = q.get('m');
-  if (D.car_shares.includes(q.get('c'))) S.car = q.get('c');
   if (q.get('n') && +q.get('n') >= 1) S.step = Math.floor(+q.get('n')) - 1;
   if (D.groupings[q.get('g')]) S.grouping = q.get('g');
   if (q.get('r')) S.group = q.get('r');
   if (D.levers.some(([k]) => k === q.get('l'))) S.lever = q.get('l');
+  if (q.get('src') === 'none' || D.guides.some(([k]) => k === q.get('src'))) S.src = q.get('src');
   if (F[q.get('f')]) S.fix = q.get('f');
 }
 function writeHash() {
   const q = new URLSearchParams();
-  q.set('v', S.view); q.set('s', S.stack); q.set('m', S.measure); q.set('c', S.car); q.set('n', S.step + 1); q.set('g', S.grouping);
+  q.set('v', S.view); q.set('s', S.stack); q.set('m', S.measure); q.set('n', S.step + 1); q.set('g', S.grouping);
   if (S.group) q.set('r', S.group);
   if (S.lever !== 'all') q.set('l', S.lever);
+  if (S.src !== 'all') q.set('src', S.src);
   if (S.fix) q.set('f', S.fix);
   try { history.replaceState(null, '', '#' + q.toString()); } catch (e) { /* a sandboxed frame may refuse; the page still works */ }
 }
@@ -1322,9 +1308,6 @@ readHash();
 setView(S.view);
 chips('stackChips', D.stack_order.map(k => [k, D.stacks[k].label]), 'stack', () => { S.step = 0; render(); });
 chips('measureChips', [['h', 'People hurt'], ['k', 'Killed or seriously hurt']], 'measure', render);
-chips('carChips', D.car_shares.map((v, i) => [v, i ? v + '%' : 'Today, ' + v + '%']), 'car', () => {
-  const n = stepsOf(S.stack).length; S.step = Math.min(S.step, n - 1); if (D.stacks[S.stack].traffic[S.car]) S.step = n - 1;
-  render(); const sel = document.querySelector('#stepList .sel'); if (sel) sel.scrollIntoView({ block: 'nearest' }); });
 const gsel = document.getElementById('groupSel');
 gsel.innerHTML = D.grouping_order.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
 gsel.value = S.grouping;
@@ -1332,6 +1315,12 @@ gsel.onchange = () => { S.grouping = gsel.value; S.group = null; render(); };
 const leverItems = [['all', 'All']].concat(D.levers.filter(([k]) => D.ranking.some(i => F[i].lever === k)));
 if (!leverItems.some(([k]) => k === S.lever)) S.lever = 'all';
 chips('leverChips', leverItems, 'lever', render);
+const ssel = document.getElementById('srcSel');
+const nOn = k => Object.keys(F).filter(i => k === 'none' ? !F[i].gl.length : F[i].gl.includes(k)).length;
+ssel.innerHTML = [['all', 'All sources']].concat(D.guides, [['none', 'On no major list']])
+  .map(([v, t]) => `<option value="${esc(v)}">${esc(t)}${v === 'all' ? '' : ` (${nOn(v)})`}</option>`).join('');
+ssel.value = S.src;
+ssel.onchange = () => { S.src = ssel.value; render(); };
 const shareBtn = document.getElementById('share');
 shareBtn.onclick = async () => { writeHash(); const u = location.href; let ok = false;
   try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {

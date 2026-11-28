@@ -72,8 +72,18 @@ The stacks in `fix-map.json`:
 - `greedy_by_ksi`: the same, ranked by cost per KSI person avoided.
 - `area_wide_only`, `corner_and_corridor_only`, `area_wide_and_corner_corridor`: the greedy stack within each kind.
 - Every step of these stacks also carries its cumulative people avoided with every effect at its low and at its high, in the same order.
-- `traffic` on `greedy_by_people_hurt` and the three kind stacks: fewer car trips (30% or 20% of trips by car) after the stack's street fixes, at low, mid and high, with the network built and with no network, and at each budget. [`traffic-lever.json`](traffic-lever.json) carries modeshift.py's factor per road-user group (written by `scripts/crash-fixes/traffic-lever-export.py` in the research repo; there is one model of fewer car trips, and this applies it). Each crash's people take their group's factor from what the street fixes left, and the people hurt on the new transit trips are taken off. The lever adds no city cost and is not ranked. `traffic_lever` at the top of `fix-map.json` holds its sources and each scenario's shares on its own.
+- `car_share` on every step: the share of trips by car after the fixes so far, today's 53% times (1 - cut) over the fixes with a measured car-trip cut (below).
 - `greedy_by_people_hurt_optimistic` and `_pessimistic`: `greedy_by_people_hurt`'s fixes in its order with every effect at its high and every cost at its low, and every effect at its low (harmful ones included) and every cost at its high.
+
+## Fewer car trips
+
+[`mode-shift.json`](mode-shift.json) gives the share of SF's car trips a fix removes, low, mid and high, where a study measured fewer car trips, fewer cars or fewer miles: the downtown cordon (New York and Stockholm, through the road pricing note's 0.4 to 1.3 points), a citywide per-mile charge (price elasticities of miles, turned into trips at Puget Sound's 7 to 12), parking cash-out (Shoup's firms, at SF's covered workers), the low traffic neighborhood program (outer London's car ownership fall) and a circulation plan (Ghent). Its `none` list names the fixes looked at with no such study: 20 mph limits, road diets, superblocks, Slow Streets, SFpark, weight-based fees and permit prices.
+
+Each entry also gives the miles removed where the study measured miles, and where the removed trips go: transit for the cordon (Stockholm) and cash-out, nowhere for the per-mile charge (Melbourne's drivers dropped trips), biking for most of Ghent's, and modeshift's 30% mix for low traffic cells, where London measured no mode share. `fix-map.py` applies modeshift.py's multipliers per road-user group, written out from [`traffic-lever.json`](traffic-lever.json)'s own inputs (written by `scripts/crash-fixes/traffic-lever-export.py` in the research repo; `check_lever` stops the run unless they reproduce that file's 30% and 20% factors), to every crash, or only to the part of each crash outside the fix's area when its own study already counted its area's traffic fall (`outside_reach`), and takes off the people hurt on the new transit trips. So the cut is part of the fix's people avoided, its rank and its stack step. Each fix's `mode_shift` carries the cut, the car share after it, car trips removed a year and the cost per car trip removed. The product of the fixes' factors in a stack stands in for the factor at the stack's combined car share. The lever's 30% and 20% scenarios, alone on every crash, are still checked against modeshift's own result (`traffic_lever`).
+
+## Guidance lists
+
+[`guidance-lists.json`](guidance-lists.json) names the authoritative lists each fix is on (FHWA Proven Safety Countermeasures, the FHWA CMF Clearinghouse, NHTSA Countermeasures That Work, NACTO's guides, the Danish road directorate's handbook, Vision Zero city toolkits, WHO or iRAP), each tag with the item's own name and how it was checked. The explorer's Source filter reads it.
 
 ## Counting crash by crash, for any grouping
 

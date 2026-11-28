@@ -35,10 +35,12 @@ COUNTING
 
   Stacks: each stack in STACKS is replayed in fix-map.json's order, crash by crash at mid: a step's people avoided on
   a crash are its people x what the steps before left on it x (1 - the step's factor). Each step's sum must equal
-  fix-map.json's marginal at that step, and the same allocation bounds hold for every group at every step. After
-  the last step, the traffic lever (fix-map.json's traffic_lever, network built, mid) multiplies what is left on each
-  crash by its road-user group's factor, written as the stack's "|traffic30" and "|traffic20" entries. Their sums, less the
-  people hurt on new transit trips (which have no crash, so are in no group), must equal fix-map.json's traffic marginal.
+  fix-map.json's marginal at that step, and the same allocation bounds hold for every group at every step.
+
+  Fewer car trips: a fix with fix-map.json's mode_shift also multiplies each crash by its road-user groups' factors
+  from modeshift's multipliers at its cut, miles and mix (fmap.fix_lever), on every crash, or only on the part of
+  each crash its own terms don't count as in its area (outside_reach), as fix-map.py does. The people hurt on its new transit trips have no crash, so they are
+  in no group: the fix's crash sum less them must equal fix-map.json's total, and a step's its marginal.
 
 OUTPUT, out/crash-augment/profiles/fix-groups.json
   groupings[]      id, name, unit and every group: its key, people hurt and KSI people over the years (equal to
@@ -176,16 +178,18 @@ def main():
             held[c] = (f.h[i], f.k[i])
 
     # ---- each fix, crash by crash
-    fixes = sorted((f for f in fm["fixes"] if f.get("stack_terms")), key=lambda f: f["id"])
+    fixes = sorted((f for f in fm["fixes"] if f.get("stack_terms") or f.get("mode_shift")), key=lambda f: f["id"])
     per_fix = {}       # fid -> {case: [h low, mid, high, k low, mid, high]}
     main_row = {}      # fid -> {case: (term weight, row)} for the term that carries most on each crash
     factors = {}       # fid -> {q: {case: (KSI factor, other factor)}}
+    added_of = {}      # fid -> {q: (people hurt, KSI people) a year on the fix's new transit trips, on no crash}
     checks = {"fixes": len(fixes), "fix_totals_match_fix_map": True, "rho_match_fix_map": True,
               "stack_steps_match_fix_map": True, "allocation_within_people": True}
     for f in fixes:
         fid = f["id"]
         alloc, best = {}, {}
         fac = {q: {} for q in Q}
+        inside = {}  # case -> how much of it the fix's own terms count as in its area (for outside_reach)
         for gname, terms in f["stack_terms"].items():
             fam = fams[gname]
             fk_, fo_ = {q: {} for q in Q}, {q: {} for q in Q}
@@ -194,6 +198,10 @@ def main():
                 if len(idx) != t["crashes_reached"] or any(abs(ro[q] - t["rho_other"][q]) > 1e-8 or abs(rk[q] - t["rho_ksi"][q]) > 1e-8 for q in Q):
                     raise SystemExit("fix-groups: %s in %s reaches %d crashes with rho %s / %s; fix-map.json has %d, %s / %s"
                                      % (fid, gname, len(idx), ro["mid"], rk["mid"], t["crashes_reached"], t["rho_other"]["mid"], t["rho_ksi"]["mid"]))
+                H_ = sum(fam.h)
+                fh_ = sum(fam.h[i] for i in idx) / H_ if H_ else 0.0
+                for i in idx:
+                    inside[fam.cases[i]] = max(inside.get(fam.cases[i], 0.0), min(1.0, t["share_hurt"] / fh_) if fh_ else 1.0)
                 for q in Q:
                     for i in idx:
                         fo_[q][i] = fo_[q].get(i, 1.0) * (1 - ro[q])
@@ -217,10 +225,34 @@ def main():
                     v = alloc.setdefault(c, [0.0] * 6)
                     v[Q.index(q)] += dk + do
                     v[3 + Q.index(q)] += dk
+        ms = f.get("mode_shift")
+        added = {q: (0.0, 0.0) for q in Q}
+        if ms:
+            # the fix's car-trip cut, as fix-map.py reads it: the lever's grid at 53% x (1 - cut) on every crash, or
+            # only outside the crashes its own effect reaches (outside_reach); its new transit riders are on no crash
+            alloc = {}
+            for q in Q:
+                F, added[q] = fmap.fix_lever(lever, ms, q)
+                for c in sorted(held):
+                    a, b = fac[q].get(c, (1.0, 1.0))
+                    w = 1 - (inside.get(c, 0.0) if ms["outside_reach"] else 0.0)
+                    if w > 0:
+                        tk, to = fmap.crash_traffic_factor(users[c], F, q)
+                        a, b = a * tk ** w, b * to ** w
+                    fac[q][c] = (a, b)
+                    h, k = held[c]
+                    dk = k * (1 - a) / n_years
+                    do = (h - k) * (1 - b) / n_years
+                    within(dk, k / n_years, "%s on crash %s (KSI)" % (fid, c))
+                    within(do, (h - k) / n_years, "%s on crash %s (other hurt)" % (fid, c))
+                    v = alloc.setdefault(c, [0.0] * 6)
+                    v[Q.index(q)] += dk + do
+                    v[3 + Q.index(q)] += dk
+        added_of[fid] = added
         for q in Q:
             fh, fk = f["hurt_avoided_per_year"][q], f["ksi_avoided_per_year"][q]
-            sh = sum(a[Q.index(q)] for a in alloc.values())
-            sk = sum(a[3 + Q.index(q)] for a in alloc.values())
+            sh = sum(a[Q.index(q)] for a in alloc.values()) - added[q][0]
+            sk = sum(a[3 + Q.index(q)] for a in alloc.values()) - added[q][1]
             if not (near(sh, fh, 2) and near(sk, fk, 3)):
                 raise SystemExit("fix-groups: %s %s counts %.6f hurt and %.6f KSI crash by crash; fix-map.json has %s and %s"
                                  % (fid, q, sh, sk, fh, fk))
@@ -243,30 +275,13 @@ def main():
                 remk[c], remo[c] = x, y
                 within(k * (1 - x), k, "%s step %d on crash %s (KSI)" % (sname, s["step"], c))
                 within((h - k) * (1 - y), h - k, "%s step %d on crash %s (other hurt)" % (sname, s["step"], c))
-            sh = sum(v[0] for v in step.values())
-            sk = sum(v[1] for v in step.values())
+            sh = sum(v[0] for v in step.values()) - added_of[s["id"]]["mid"][0]
+            sk = sum(v[1] for v in step.values()) - added_of[s["id"]]["mid"][1]
             if not (near(sh, s["marginal_hurt_avoided"], 2) and near(sk, s["marginal_ksi_avoided"], 3)):
                 raise SystemExit("fix-groups: %s step %d (%s) counts %.4f hurt and %.4f KSI; fix-map.json has %s and %s"
                                  % (sname, s["step"], s["id"], sh, sk, s["marginal_hurt_avoided"], s["marginal_ksi_avoided"]))
             steps.append(step)
         stack_alloc[sname] = steps
-        # the traffic lever after the stack's street fixes, network built, mid: "<stack>|traffic<car share>"
-        for scen, cell in sorted((st.get("traffic") or {}).items()):
-            F = lever["scenarios"][scen]["network_built"]["factors"]
-            add = lever["scenarios"][scen]["network_built"]["transit_riders_added_a_year"]
-            step = {}
-            for c in sorted(held):
-                h, k = held[c]
-                a, b = fmap.crash_traffic_factor(users[c], F, "mid")
-                step[c] = [(k * remk[c] * (1 - a) + (h - k) * remo[c] * (1 - b)) / n_years, k * remk[c] * (1 - a) / n_years]
-            sh = sum(v[0] for v in step.values()) - add["hurt"]["mid"]
-            sk = sum(v[1] for v in step.values()) - add["ksi"]["mid"]
-            if not (near(sh, cell["network_built"]["marginal_hurt_avoided"]["mid"], 2) and \
-                    near(sk, cell["network_built"]["marginal_ksi_avoided"]["mid"], 3)):
-                raise SystemExit("fix-groups: %s's traffic step at %s%% counts %.4f hurt and %.4f KSI; fix-map.json has %s and %s"
-                                 % (sname, scen, sh, sk, cell["network_built"]["marginal_hurt_avoided"]["mid"],
-                                    cell["network_built"]["marginal_ksi_avoided"]["mid"]))
-            stack_alloc["%s|traffic%s" % (sname, scen)] = [step]
 
     # ---- sum by grouping
     def crash_key(gid, key):

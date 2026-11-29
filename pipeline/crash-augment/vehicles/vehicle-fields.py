@@ -141,7 +141,7 @@ BODY_AVG_MIN_ROWS = 100
 TEXT_BODY = {"pickup": "Pickup or Panel Truck", "minivan": "Minivan", "suv": "Sport Utility Vehicle"}
 # Minivan models, which take the Minivan average when Transport Canada has no trims for their year whatever the
 # officer's body type (a 1990s DODGE/CARAVAN coded Passenger Car).
-MINIVAN_MODELS = {"DODGE": {"Caravan", "Grand Caravan", "Caravan/Grand Caravan"}, "CHRYSLER": {"Town and Country", "Voyager"},
+MINIVAN_MODELS = {"DODGE": {"Caravan", "Grand Caravan", "Caravan/Grand Caravan"}, "CHRYSLER": {"Town and Country", "Voyager", "Caravan", "Grand Caravan"},
                   "PLYMOUTH": {"Voyager", "Grand Voyager"}, "TOYOTA": {"Sienna", "Previa"}, "HONDA": {"Odyssey"},
                   "NISSAN": {"Quest"}, "KIA": {"Sedona", "Carnival"}, "FORD": {"Windstar", "Freestar"},
                   "MERCURY": {"Villager"}, "CHEVROLET": {"Venture", "Uplander", "Lumina APV"}, "MAZDA": {"MPV"}}

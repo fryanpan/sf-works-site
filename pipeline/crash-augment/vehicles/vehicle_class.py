@@ -181,7 +181,7 @@ BICYCLE_ONLY = {"GT", "DIAMOND", "DIAMONDB"}
 NOT_BRAND_WORDS = {"BLACK", "WHITE", "GREEN", "BROWN", "SILVER", "ORANGE", "PURPLE", "YELLOW", "GRAY", "GREY", "BLUE",
                    "ELECTRIC", "SCOOTER", "BICYCLE", "BIKES", "MOTOR", "MOPED", "BOARD", "MOUNTAIN", "MODEL",
                    "UNKNOWN", "SPORT", "CRUISER", "HYBRID", "ROAD", "CITY", "URBAN", "PEDAL", "ALLEN", "JAMES",
-                   "JENSON", "HOMER", "GRANT", "TRACK", "KLEEN", "GENUE", "MARINE"}
+                   "JENSON", "HOMER", "GRANT", "TRACK", "KLEEN", "GENUE", "MARINE", "TRUCK", "CIVIC"}
 # Shared fleets that rent only, or mostly, e-scooters: on a Motorized Bicycle row their vehicle is an e-scooter.
 SCOOTER_FLEETS = {"LIME", "SKIP", "SPIN", "BIRD"}
 

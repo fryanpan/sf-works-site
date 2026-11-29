@@ -3520,8 +3520,8 @@ GENISIS/ALLOY,,,,,make not recognised,1,1
 GENISIS/GV70,,,,,make not recognised,1,0
 GENIU,,,,,make not recognised,1,1
 GENIUNE,,,,,make not recognised,1,1
-GENSE,,,,,make not recognised,1,1
-GENSE/SCOOT,,,,,make not recognised,1,0
+GENSE,GENZE,,alias,,no model named,1,1
+GENSE/SCOOT,GENZE,,alias,,model not in vPIC for this make,1,0
 GENU,GENUINE SCOOTERS,,alias,,no model named,8,10
 GENU 125,GENUINE SCOOTERS,,alias,,model not in vPIC for this make,1,1
 GENU BUDDY,GENUINE SCOOTERS,Buddy,alias,exact,,1,1
@@ -4615,7 +4615,7 @@ HONDA/CRV/UT,HONDA,CR-V,vpic,exact,,1,2
 HONDA/CRVBLUE,HONDA,CR-V,vpic,exact,,1,0
 HONDA/CRW,HONDA,,vpic,,model not in vPIC for this make,1,0
 HONDA/CRX,HONDA,,vpic,,model not in vPIC for this make,1,1
-HONDA/CRY,HONDA,,vpic,,model not in vPIC for this make,1,0
+HONDA/CRY,HONDA,CR-V,vpic,exact,,1,0
 HONDA/CRZ,HONDA,CR-Z,vpic,exact,,4,2
 HONDA/CT90,HONDA,,vpic,,model not in vPIC for this make,1,1
 HONDA/CTX,HONDA,,vpic,,model abbreviation matches more than one vPIC model,2,2
@@ -5353,8 +5353,8 @@ ISU/OASIS,ISUZU,Oasis,alias,exact,,1,1
 ISU/RODEO,ISUZU,Rodeo,alias,exact,,2,0
 ISU/TRUCK,ISUZU,,alias,,no model named,3,0
 ISU/VAN,ISUZU,,alias,,no model named,1,0
-ISUSU 1500 CGW,,,,,make not recognised,1,0
-ISUSU/PANEL VAN,,,,,make not recognised,1,0
+ISUSU 1500 CGW,ISUZU,,alias,,model not in vPIC for this make,1,0
+ISUSU/PANEL VAN,ISUZU,,alias,,model not in vPIC for this make,1,0
 ISUZ/NPR,ISUZU,NPR,alias,exact,,1,0
 ISUZ/NRR,ISUZU,NRR,alias,exact,,1,2
 ISUZU,ISUZU,,vpic,,no model named,242,94
@@ -10755,7 +10755,7 @@ TOYOTA/CAMRYBEIGE,TOYOTA,Camry,vpic,exact,,1,0
 TOYOTA/CAMY,TOYOTA,,vpic,,model not in vPIC for this make,1,2
 TOYOTA/CANIRY,TOYOTA,,vpic,,model not in vPIC for this make,1,0
 TOYOTA/CANNY,TOYOTA,,vpic,,model not in vPIC for this make,2,1
-TOYOTA/CAROLA,TOYOTA,,vpic,,model not in vPIC for this make,1,0
+TOYOTA/CAROLA,TOYOTA,Corolla,vpic,fuzzy,,1,0
 TOYOTA/CAROLLA,TOYOTA,Corolla,vpic,fuzzy,,13,8
 TOYOTA/CARROLA,TOYOTA,Corolla,vpic,fuzzy,,1,1
 TOYOTA/CARROLLA,TOYOTA,Corolla,vpic,fuzzy,,2,0
@@ -10768,8 +10768,8 @@ TOYOTA/CMRY,TOYOTA,,vpic,,model not in vPIC for this make,1,0
 TOYOTA/COR,TOYOTA,,vpic,,model abbreviation matches more than one vPIC model,1,1
 TOYOTA/CORLLA,TOYOTA,Corolla,vpic,fuzzy,,1,0
 TOYOTA/CORO,TOYOTA,,vpic,,model abbreviation matches more than one vPIC model,1,0
-TOYOTA/COROLA,TOYOTA,,vpic,,model spelling matches more than one vPIC model,2,0
-TOYOTA/COROLA/LBLUE,TOYOTA,,vpic,,model spelling matches more than one vPIC model,1,0
+TOYOTA/COROLA,TOYOTA,Corolla,vpic,exact,,2,0
+TOYOTA/COROLA/LBLUE,TOYOTA,Corolla,vpic,exact,,1,0
 TOYOTA/COROLL,TOYOTA,Corolla,vpic,abbrev,,2,1
 TOYOTA/COROLLA,TOYOTA,Corolla,vpic,exact,,920,561
 TOYOTA/COROLLA CE,TOYOTA,Corolla,vpic,exact,,2,3
@@ -11001,7 +11001,7 @@ TOYT CAMRY WHUWHI,TOYOTA,Camry,alias,exact,,1,1
 TOYT CELICA,TOYOTA,Celica,alias,exact,,1,0
 TOYT COR,TOYOTA,,alias,,model abbreviation matches more than one vPIC model,1,1
 TOYT CORO,TOYOTA,,alias,,model abbreviation matches more than one vPIC model,2,2
-TOYT COROLA,TOYOTA,,alias,,model spelling matches more than one vPIC model,1,0
+TOYT COROLA,TOYOTA,Corolla,alias,exact,,1,0
 TOYT COROLLA,TOYOTA,Corolla,alias,exact,,14,8
 TOYT COROLLA SE,TOYOTA,Corolla,alias,exact,,1,1
 TOYT CORROLA,TOYOTA,Corolla,alias,exact,,1,1
@@ -11055,7 +11055,7 @@ TOYT/COA,TOYOTA,,alias,,model not in vPIC for this make,2,1
 TOYT/COR,TOYOTA,,alias,,model abbreviation matches more than one vPIC model,8,3
 TOYT/CORALLA,TOYOTA,Corolla,alias,fuzzy,,1,0
 TOYT/CORO,TOYOTA,,alias,,model abbreviation matches more than one vPIC model,1,0
-TOYT/COROLA,TOYOTA,,alias,,model spelling matches more than one vPIC model,1,0
+TOYT/COROLA,TOYOTA,Corolla,alias,exact,,1,0
 TOYT/COROLLA,TOYOTA,Corolla,alias,exact,,182,103
 TOYT/COROLLACROSS/W,TOYOTA,Corolla Cross,alias,exact,,1,0
 TOYT/CORROLA,TOYOTA,Corolla,alias,exact,,7,3

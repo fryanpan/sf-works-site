@@ -625,6 +625,62 @@
    "gaps": "The 88% car share of new riders is the model's own split, and Litman puts 10% to 50% of added transit trips as car substitutes. The sim's CHANGES still applies a different rule (21% cost share times 50% take-up within 15 minutes), so the sim and the page do not share one rule. No study measures caregiver school trips under free fares."
   },
   {
+   "id": "cicchino-2020-protected-lane-types",
+   "citation": "Cicchino et al. 2020, Not all protected bike lanes are the same: infrastructure and risk of cyclist collisions and falls leading to emergency department visits in three U.S. cities, Accident Analysis and Prevention 144:105490",
+   "url": "https://doi.org/10.1016/j.aap.2020.105490",
+   "levers": [
+    "crash-fixes:quick-build-separated-lane",
+    "crash-fixes:connected-network-plan"
+   ],
+   "use": "The injury check on counting flex-post lanes as calm: light separation (parked cars, posts, low curb) carried about the risk of a major road with no facility when one way, OR 1.19, and far more when two way, OR 11.38 (1.40 to 92.57), against heavy separation's OR 0.10 (0.01 to 0.95). Calm routes counts flex-post lanes by Bryan's ruling (2026-11-29); calm_if_hard_only is the reading this study supports. It sets no crash effect in the explorer.",
+   "kind": "crash",
+   "design": "Case-crossover: 604 emergency department patients injured riding in Washington DC, New York City and Portland, 2015 to 2017, each injury site against a randomly chosen control point on the same trip.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "Not in the Clearinghouse as the note records. A case-crossover design controls for the rider; the light-separation estimates rest on few sites, and the two-way figure is driven by one lane in Washington (per the abstract)."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Riders in three US cities with recent quick-build networks; SF has steeper hills (downhill grades nearly doubled the odds, OR 1.92)."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "'Light separation' pools parked cars, posts and low curbs, so it is not posts alone, and SF's parking-protected lanes would sit in the same class."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Against riding a major road with no facility; Bryan's question is whether a post lane is calm, not whether it beats nothing."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Emergency visits including falls, not traffic stress or comfort, which is what calm routes measures."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Light separation one way OR 1.19, two way OR 11.38 (1.40 to 92.57); heavy separation OR 0.10 (0.01 to 0.95), against a major road with no facility",
+    "ourEffect": "None applied: flex-post lanes count as calm for biking (Bryan, 2026-11-29); the sensitivity counts only curb, concrete, parking or off-street separation",
+    "studyExtent": "Injury sites on routes in three cities",
+    "ourExtent": "SF's 520 separated blocks that count, of 540",
+    "sizeMatch": "partial",
+    "why": "The same kinds of lane, but an injury outcome read against a comfort rule."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "No cost pairs with this study."
+   },
+   "test": {
+    "low": "calm_if_hard_only: flex-post lanes face the traffic and speed tests (bike 10.2% today)",
+    "high": "Bryan's rule: flex-post lanes count (bike 14.2% today)"
+   },
+   "gradedFrom": [
+    "research/notes/protected-bike-network-2026-10/2026-10-31-evidence.md (sf-works), section 1"
+   ],
+   "gaps": "Read from the abstract only; the two-way and downhill figures came from a first pass of the note that the rerun couldn't confirm."
+  },
+  {
    "id": "comandon-boarnet-2025-distance-charges",
    "citation": "Comandon and Boarnet 2025, Gas taxes, distance-based charges, and transportation network company charges, policy brief for the California Air Resources Board (citing the Dimitropoulos et al. 2018 meta-analysis of 74 studies)",
    "url": "https://escholarship.org/uc/item/8pm9q4xs",
@@ -1301,6 +1357,63 @@
     "site/src/school-trips-model.mjs"
    ],
    "gaps": "No confounder adjustment; the treatments in the 30 tracts are not listed in the notes."
+  },
+  {
+   "id": "dixon-2023-separated-lane-cmfs",
+   "citation": "Dixon, Avelar-Moran and Seyedeh 2023, Developing Crash Modification Factors for Separated Bicycle Lanes, FHWA-HRT-23-078",
+   "url": "https://cmfclearinghouse.fhwa.dot.gov/detail.php?facid=11294",
+   "levers": [
+    "crash-fixes:quick-build-separated-lane",
+    "crash-fixes:connected-network-plan"
+   ],
+   "use": "Supports counting flex-post lanes in calm routes: a painted lane converted to one with flexible posts had 50.2% fewer vehicle and bicycle crashes (CMF 0.498, 4 stars), with posts blended with other vertical elements CMF 0.64, and a flush painted buffer 12.8% more (CMF 1.128). The connected network plan's crash effect (-50.2% mid on bicycle families midblock) already cites CMF 11294.",
+   "kind": "crash",
+   "design": "Cross-sectional crash models with exposure, crash data 2015 to 2019 in Cambridge MA, San Francisco and Seattle, a three-city composite, validated on Austin and Denver.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": 4,
+    "cmfWhy": "FHWA CMF Clearinghouse CMF 11294, 4 stars (posts against a painted lane); CMF 11301 4 stars (posts and other vertical elements); CMF 11293 3 stars (flush buffer). The Clearinghouse leaves the methodology field blank."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "none",
+     "why": "San Francisco is one of the three model cities."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "Flexible posts, SF's own quick-build treatment."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Against a painted lane, not against no facility or a curb."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Police-reported vehicle and bicycle crashes, not traffic stress or comfort."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Posts against paint CMF 0.498; posts plus other elements 0.64; flush buffer 1.128",
+    "ourEffect": "Flex-post lanes count as calm for biking; paint and painted buffers don't. Connected network plan: -50.2% bicycle crashes midblock (mid and high), low no effect",
+    "studyExtent": "Separated lane segments in three cities",
+    "ourExtent": "SF's separated blocks and the plan's 56.5 unbuilt miles",
+    "sizeMatch": "match",
+    "why": "SF's own streets and treatment, in the study's unit for the crash effect."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The quick-build lane's cost is SF's own per-mile figure, not the study's."
+   },
+   "test": {
+    "low": "No effect (Li, Graham and Liu 2017, London's mostly painted superhighways), for the crash effect",
+    "high": "-50.2% (CMF 0.498)"
+   },
+   "gradedFrom": [
+    "research/notes/protected-bike-network-2026-10/2026-10-31-evidence.md (sf-works), section 1",
+    "CMF Clearinghouse CMF 11294, 11301, 11293 and study 673, as the note read them 2026-10-31"
+   ],
+   "gaps": "The FHWA report itself was not opened; figures are the Clearinghouse's. It conflicts with Cicchino 2020 on posts because the baselines differ (paint against no facility); that conflict is recorded rather than resolved."
   },
   {
    "id": "dowling-2025-bradford",
@@ -2898,6 +3011,62 @@
    "gaps": "Speed figures by distance were not tabulated in the note; only the report's summary sentence."
   },
   {
+   "id": "itf-2022-netherlands-sustainable-safety",
+   "citation": "ITF (2022), Sustainable Safety in the Netherlands, Case Study (Weijermars, Aarts, Stipdonk, Schermers, van Vliet, Ploeger and Dijkstra), for the ITF and World Bank working group report The Safe System Approach in Action",
+   "url": "https://itf-oecd.org/sites/default/files/itf-safe-system-case-study-netherlands.pdf",
+   "levers": [
+    "crash-fixes:street-hierarchy-through-network"
+   ],
+   "use": "Street hierarchy: the high end, -30% on the crash families it reaches on residential and collector streets (KSI scope), read as Sustainable Safety's first phase, 1998 to 2007, cutting road deaths about 30% nationally with benefits about four times costs.",
+   "kind": "crash",
+   "design": "A policy case study of the Dutch Sustainable Safety programme since 1998, its start-up programme (1998 to 2002) and lessons; it cites the national evaluation (Wegman et al. 2006) and prints no effect estimate of its own.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "Not in the Clearinghouse. A case study, not an evaluation: the copy read prints no death or crash reduction and no benefit-cost ratio, so it carries no design to rate."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "The whole Dutch road network, rural roads included, where most of the fall in deaths came; SF's residential and collector streets only."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "A national programme: road categorisation, 30 and 60 km/h zones, roundabouts and rules; SF's version is the categorisation with filters, corridor calming and retiming."
+    },
+    "comparison": {
+     "rating": "very serious",
+     "why": "A national trend over time with no comparison country or road set in the copy read."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Road deaths nationally; the model applies the figure to killed or seriously hurt people in its crash families."
+    }
+   },
+   "transfer": {
+    "studyEffect": "About 30% fewer road deaths, 1998 to 2007, benefits about four times costs (as the fix record reads it, via search; not printed in the case study)",
+    "ourEffect": "-30% high end, killed or seriously hurt only, on seven crash families on collector and residential streets",
+    "studyExtent": "The Netherlands, every road, ten years",
+    "ourExtent": "SF's residential and collector blocks, about 2,700 people hurt a year in the families reached",
+    "sizeMatch": "mismatch",
+    "why": "A national programme's death count over every road, applied as a share of injuries on one street class."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The hierarchy is priced from SF's own unit costs (LTN cells, corridor calming, signal retiming), not the Dutch programme's spend."
+   },
+   "test": {
+    "low": "Unmeasured: the record's low is blank, and the map then runs the mid (-22%) as the low",
+    "high": "-30%, as above"
+   },
+   "gradedFrom": [
+    "ITF case study PDF (Wayback copy 2025-02-14), read 2026-11-29",
+    "analysis/crash-profiles/fixes/lanes/area.json, street-hierarchy-through-network"
+   ],
+   "gaps": "The -30% and four-to-one figures are not in the case study read on 2026-11-29; they came from search when the record was written. The likely source, the national evaluation (Wegman et al. 2006; Weijermars and van Schagen 2009), was not opened. Until it is, the high end has no source that prints it."
+  },
+  {
    "id": "itzkowitz-2026-nyc-pricing",
    "citation": "Itzkowitz et al. 2026, New York congestion pricing and traffic crashes, Table 1",
    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13537840/",
@@ -4148,6 +4317,60 @@
     "notes/school-trips-2026-10/2026-10-13-more-lever-studies.md"
    ],
    "gaps": "SMS cannot be set without the share of included studies that were controlled. Studies with objective measures found smaller changes than surveys, which the notes do not quantify."
+  },
+  {
+   "id": "monsere-2014-green-lanes-comfort",
+   "citation": "Monsere et al. 2014, Lessons from the Green Lanes: Evaluating Protected Bike Lanes in the U.S., NITC-RR-583",
+   "url": "https://www.littlerock.gov/media/3155/nitc-rr-583_protectedlanes_finalreportb.pdf",
+   "levers": [
+    "crash-fixes:quick-build-separated-lane",
+    "crash-fixes:connected-network-plan"
+   ],
+   "use": "The perception side of counting flex-post lanes as calm: riders rated SF's Oak and Fell posts 3.58 on 'makes me feel safe', close to a curbed path's 3.73 and parked cars' 3.60, against painted lanes' 3.06 and 3.04; the abstract adds that flexpost buffers 'got very high ratings even though they provide little actual physical protection'.",
+   "kind": "behaviour",
+   "design": "Before and after counts on eight new protected lanes in five US cities including SF, with resident and rider surveys rating each buffer type (Table 8-5).",
+   "quality": {
+    "sms": 1,
+    "smsWhy": "The comfort ratings are a cross-section of riders on each lane after it opened, with no before rating or comparison group."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "none",
+     "why": "Includes riders on SF's own Oak and Fell posts."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "Flex-post buffers like SF's quick-build lanes."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Ratings across lanes of different streets, not the same street before and after."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Riders' feeling of safety, the comfort a calm route stands for."
+    }
+   },
+   "transfer": {
+    "studyEffect": "'Makes me feel safe': posts 3.58, curbed path 3.73, parked cars 3.60, paint 3.04 to 3.06",
+    "ourEffect": "Flex-post lanes count as calm for biking, as curb, concrete and parking separation do; painted lanes don't",
+    "studyExtent": "Eight lanes in five cities, 2012 to 2013",
+    "ourExtent": "SF's separated blocks",
+    "sizeMatch": "match",
+    "why": "The rule is a yes or no on the same kinds of lane the riders rated."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "No cost pairs with this study."
+   },
+   "test": {
+    "low": "calm_if_hard_only, flex posts don't count",
+    "high": "Bryan's rule, flex posts count"
+   },
+   "gradedFrom": [
+    "research/notes/connected-bike-network-comfort-standard-2026-11/2026-11-05-evidence.md (sf-works), comfort scores and barrier type"
+   ],
+   "gaps": "Read through the note's text extraction (abstract, Table 8-5). McNeil, Monsere and Dill 2015 (posts rated about as high as curbs) was found by search only."
   },
   {
    "id": "morency-2018",
@@ -6181,6 +6404,61 @@
    "gaps": "No interval or test on the car figures. The widely quoted 18% is a net perception score, not a drop in driving."
   },
   {
+   "id": "thomas-aldred-2024-ltn-traffic",
+   "citation": "Thomas and Aldred 2024, Changes in motor traffic in London's Low Traffic Neighbourhoods and boundary roads, Case Studies on Transport Policy 15:101124",
+   "url": "https://researchonline.lshtm.ac.uk/id/eprint/4676732/1/Furlong-etal-2025-Low-traffic-neighbourhoods.pdf",
+   "levers": [
+    "crash-fixes:ltn-cell-program-citywide",
+    "crash-fixes:street-hierarchy-through-network"
+   ],
+   "use": "Calm routes: filters cut a counted block's peak-hour traffic to 0.68 of today (the -32% median) inside LTN cells, and the street hierarchy's access-only side streets take the same factor; the -46% mean (0.54) is reported as the high and not ranked (outcomes.py FILTER_TRAFFIC, FILTER_HIGH).",
+   "kind": "behaviour",
+   "design": "A review of London boroughs' own monitoring counts on LTN roads and boundary roads, each change taken relative to background traffic trends (design as Furlong et al. 2025 report it, p. 5).",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after counts set against background trends, not matched comparison streets, and pooled from local authority monitoring of differing quality [as Furlong et al. 2025 describe it]."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "London residential streets; SF's side streets on a denser grid with more transit and less through traffic on some."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "London's modal filters, many camera enforced; SF's cells would use diverters and turn rules, and the hierarchy reaches every side street rather than chosen cells."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Background trends, not comparison streets."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Motor traffic volume on the treated roads, the quantity the calm test checks against 100 cars at the peak hour."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Motor traffic on LTN roads -46% mean, -32% median; boundary roads +1% mean, +4% median",
+    "ourEffect": "Peak-hour traffic x 0.68 on counted side streets in the cells (LTN) or off the through network (hierarchy); x 0.54 as a reported high",
+    "studyExtent": "London LTN schemes with borough monitoring",
+    "ourExtent": "Every counted side street in SF's candidate cells, or off the Street Roles through network",
+    "sizeMatch": "partial",
+    "why": "Same unit on the same kind of street, but the hierarchy applies a cell effect to every side street citywide, and SF's turn-rule filters may cut less than London's."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The cells are priced from SF unit prices and the hierarchy from SF's own cell, corridor and signal costs, not London's scheme costs."
+   },
+   "test": {
+    "low": "x 0.68, the median (the calm ranking has no lower filter case)",
+    "high": "x 0.54, the mean, reported in calm_high, not ranked"
+   },
+   "gradedFrom": [
+    "Furlong et al. 2025, Injury Prevention, p. 5, read 2026-11-29",
+    "research/notes/low-traffic-cells-2026-11/2026-11-05-what-we-know.mdx (sf-works)"
+   ],
+   "gaps": "The paper itself was not opened: the Westminster repository returned HTTP 405 (low-traffic-cells evidence note), so the figures and design are as Furlong et al. 2025 cite them. The url is the citing paper's."
+  },
+  {
    "id": "tilahun-2023-chicago",
    "citation": "Tilahun 2023, Safety Impact of Automated Speed Camera Enforcement: Empirical Findings Based on Chicago's Speed Cameras, Transportation Research Record 2677(1); results as published in Sutton and Tilahun, Red-Light and Speed Cameras: Analyzing the Equity and Efficacy of Chicago's Automated Camera Enforcement Program, Executive Summary, University of Illinois Chicago, January 2022, p. 6",
    "url": "https://tilahunpapers.s3.amazonaws.com/Papers/Sutton%2BTilahun_CameraStudy_ExecSum_Final.pdf",
@@ -6407,6 +6685,116 @@
     "notes/school-trips-2026-10/2026-10-14-more-mode-shift-levers.md"
    ],
    "gaps": "The notes read the E-liveable report and the Leeds and Brighton press releases, not this UKRI page. It reports the same trial as elevate-2025, so it is not independent evidence."
+  },
+  {
+   "id": "vejdirektoratet-2023-effekthandbog-roundabouts",
+   "citation": "Vejdirektoratet, Effekthåndbog: Trafiksikkerhed og vejtekniske virkemidler, 3rd edition, 2023, section 5.5 Rundkørsler",
+   "url": "https://albertslund.dk/media/2qud31w3/vejdirektoratet_2023b_effekthaandbog-trafiksikkerhed-og-vejtekniske-virkemidler.pdf",
+   "levers": [
+    "crash-fixes:separated-path-roundabout"
+   ],
+   "use": "Separated-path roundabout: people hurt -20% (mid, all urban junctions), 0% (low, urban three-leg yield junctions) and -30% (high, urban four-leg yield junctions) on bike crashes at stop-controlled corners at unsignalized arterial junctions.",
+   "kind": "crash",
+   "design": "The Danish road directorate's adopted effects, set from the Norwegian handbook's meta-analysis of 44 evaluations and two Danish studies (332 conversions; 149 urban conversions), p. 85.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "Not in the Clearinghouse. An agency's adopted estimate pooling a meta-analysis and before-and-after studies; the urban table has no intervals, and one Danish urban study (149 conversions) found injury crashes +28%."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Danish and Norwegian junctions, all road users pooled; the model applies the figure to bike crashes at SF arterial corners."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Conversions of every design; the handbook says roundabouts often make cyclists less safe unless riders use a separate path outside the circle, and no bike-specific number for that design is given."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Before and after studies; only the black-spot evaluation is said to correct for regression to the mean, and it is not in the adopted table."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "People hurt of every mode (personskader); the model applies it to cyclists, whose direction the handbook says often runs the other way."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Urban: people hurt -20% all junctions, 0% three-leg yield, -30% four-leg yield; injury crashes -10% all junctions",
+    "ourEffect": "-20% mid (0% low, -30% high) on bike crashes at stop-controlled corners",
+    "studyExtent": "Converted urban junctions in Denmark and Norway",
+    "ourExtent": "533 unsignalized arterial corners in SF",
+    "sizeMatch": "partial",
+    "why": "The same treatment and place type, but an all-mode effect applied to cyclists only."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "Priced from Bushell et al. 2013's US roundabout costs, not Danish costs."
+   },
+   "test": {
+    "low": "0%, urban three-leg yield junctions",
+    "high": "-30%, urban four-leg yield junctions"
+   },
+   "gradedFrom": [
+    "Effekthåndbog 2023 PDF, section 5.5, pp. 84 and 85, read 2026-11-29"
+   ],
+   "gaps": "No bike-specific effect for a separated path outside the circle was found; the handbook's bike studies (its /3, 4/) were not opened."
+  },
+  {
+   "id": "vis-kaal-30kmh-zones",
+   "citation": "Vis and Kaal, 150 Dutch 30 km/h zones without through traffic, as summarised in SWOV, What are the road safety effects of 30 km/h zones? (fact page)",
+   "url": "https://www.swov.nl/en/fact/30-kmh-zones-what-are-road-safety-effects-30-kmh-zones",
+   "levers": [
+    "crash-fixes:street-hierarchy-through-network"
+   ],
+   "use": "Street hierarchy: the mid, injury crashes -22%, on seven crash families on collector and residential streets.",
+   "kind": "crash",
+   "design": "Before and after analysis of 150 Dutch 30 km/h zones \"without through traffic and with sufficient speed-reduction measures\" (SWOV fact page); comparison and years not given there.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "Not in the Clearinghouse. Read through SWOV's summary only, which reports an average with no interval and says \"there were large differences in effect between zones\", mainly with zone size."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Dutch residential zones in the 1980s and 1990s; SF's residential and collector streets today."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Zones built with speed measures and no through traffic; the hierarchy's SF version filters through traffic and calms the mains, and its speed effect on side streets is not sized."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison group stated in the summary read."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Injury crashes, applied to people hurt in the crash families reached."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Injury crashes -22% on average, with large differences between zones",
+    "ourEffect": "-22% mid on seven crash families on collector and residential streets",
+    "studyExtent": "150 zones with speed measures and no through traffic",
+    "ourExtent": "Every SF residential and collector block in the families reached, about 2,700 people hurt a year",
+    "sizeMatch": "partial",
+    "why": "Zones of the same kind, but the model applies the average to all of SF's side streets, including collectors the hierarchy may not downgrade."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The hierarchy is priced from SF's own unit costs, not the Dutch zones' cost."
+   },
+   "test": {
+    "low": "Unmeasured: the record's low is blank, and the map then runs the mid as the low",
+    "high": "-30% (itf-2022-netherlands-sustainable-safety)"
+   },
+   "gradedFrom": [
+    "SWOV fact page (Wayback copy 2025-02-08), read 2026-11-29"
+   ],
+   "gaps": "The Vis and Kaal report (SWOV's reference 14) was not opened; its year, design and comparison are not known here. The live SWOV page sits behind a bot check."
   },
   {
    "id": "wales-20mph-2025",

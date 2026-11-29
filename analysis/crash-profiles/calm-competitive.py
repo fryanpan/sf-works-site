@@ -8,22 +8,16 @@
 Bryan, 2026-11-29: "Calm routes is not just about commutes. Consider all trips from all places." And: "Calm routes is
 correlated with everything else. Especially if we add calm, competitive mini routes to the mix."
 
-THE CALM TEST  lib/calm.py's CalmNetwork, built as outcomes.py builds it, with Bryan's 2026-11-29 rulings applied
-  here until outcomes.py carries them (docs/decisions/street-safety.md in sf-works):
-    walking   BCI stress 1 or 2, under 100 cars at the peak hour, no stressful crossing; no speed test ("Biking only").
-    biking    the same plus an 85th percentile speed of 20 mph or less, as a probability where the block wasn't
-              counted (calm.py's pools).
-    separated a block with a Class I path or Class IV separated lane today (crash-profiles.py's separated_today():
-              SFMTA's Class IV is separation by curb, posts or parked cars; a painted buffer is Class II) is calm
-              for biking whatever its traffic, speed and BCI rating ("Separated bike lanes if they're high quality
-              are fine regardless of traffic beside"; "Lanes with paint don't count. Flex posts do count."). Its
-              corners still face the crossing test.
-  A crossing is stressful as calm.py's cross_stress() says: going straight through a corner with no signal, where
-  not every approach bringing traffic in faces a stop sign, and HCM's mean wait for a gap is over 10 seconds.
+THE CALM TEST  lib/calm.py's CalmNetwork, built exactly as outcomes.py builds its headline network C, with Bryan's
+  2026-11-29 rulings as lib/calm.py carries them: walking takes no speed test (SPEED_MODES); biking takes the 85th
+  percentile 20 mph test, as a probability where the block wasn't counted (calm.py's pools); a separated bikeway
+  that counts (separated_calm(): a Class I path, or a Class IV lane separated by flex posts, curb, concrete or
+  parked cars, never paint) is calm for biking whatever its traffic and speed, its corners still tested. A crossing
+  is stressful as calm.py's cross_stress() says: going straight through a corner with no signal, where not every
+  approach bringing traffic in faces a stop sign, and HCM's mean wait for a gap is over 10 seconds.
 
-CALM SHARE  calm.py's low_share() with the trip weighting swapped: per-block use and turns from lib/trip_weights.py
-  (every trip, each mode's window) in place of the LODES commutes. The commute figure under the same rule is printed
-  beside it.
+CALM SHARE  calm.py's low_share() weighted by every trip (lib/trip_weights.py), as outcomes.py now computes it,
+  with the LODES commute figure under the same rule beside it.
 
 COMPETITIVE  For each trip in a mode's window, a calm route exists when the shortest route using only calm blocks,
   never going straight through a stressful crossing, is at most 25% longer or at most 1,760 ft longer than the
@@ -95,38 +89,22 @@ def state():
         elif r.get("daily"):
             layer[r["cnn"]] = r["daily"] * lay["k"]
     xv = CALM.crossing_volumes(B, traffic, layer)
-    sep = CP.separated_today()
-    bike_over, walk_over = CP.calm_cut(), CP.calm_cut(bikes=False)
-    all_inputs = TW.with_turns(inputs)
+    # the separated bikeways that count, as outcomes.py main() picks them
+    separated = CP.separated_today()
+    class_one = {str(k).split(".")[0] for k, v in json.load(open(CP.BIKEWAYS))["blocks"].items() if "1" in v.get("m", {})}
+    ok_posts, _ = CALM.separated_calm(json.load(open(OC.BIKE_NETWORK, encoding="utf-8"))["records"])
+    sep_posts = (class_one | (ok_posts & separated)) & separated
+    walk_over = CP.calm_cut(bikes=False)
+    over = ({c: v for c, v in walk_over.items() if c not in sep_posts}, walk_over)
     trips = TW.use()
-    nets = {
-        # main's rule: separated lanes held to every test, walking with the speed test
-        "main": CALM.CalmNetwork(B, B["today"], walk_stress, walk_role, (walk_over, walk_over), sep, inputs, xv,
-                                 low=SR.LOW),
-        # tonight's rule (patched here): separated lanes off the volume line for bikes
-        "rule": CALM.CalmNetwork(B, B["today"], walk_stress, walk_role, (bike_over, walk_over), sep, inputs, xv,
-                                 low=SR.LOW, sep_exempt=True),
-    }
-    nets_all = {k: CALM.CalmNetwork(B, B["today"], walk_stress, walk_role, c_over, sep, all_inputs, xv, low=SR.LOW,
-                                    sep_exempt=k == "rule")
-                for k, c_over in (("main", (walk_over, walk_over)), ("rule", (bike_over, walk_over)))}
-
-    def rule_weights(C, mode):
-        if mode == "walk":
-            return C.weights("walk", speed=False)
-        w = C.weights("bike")
-        return [1.0 if C.sep[i] and not C.walk_role[i] and C.bk_raw[i] is not None else w[i] for i in range(n)]
-
-    def main_weights(C, mode):
-        return C.weights(mode)
-
-    shares = {}
-    for rule, wf in (("main", main_weights), ("rule", rule_weights)):
-        for basis, C, use in (("commutes", nets[rule], commutes["use"]), ("all_trips", nets_all[rule], trips)):
-            shares.setdefault(rule, {})[basis] = {
-                m: round(100 * CALM.low_share(B, use[m], wf(C, m), C.hits(m, C.turns(m), {})), 2) for m in ("bike", "walk")}
-    C = nets_all["rule"]
-    w = {m: rule_weights(C, m) for m in ("bike", "walk")}
+    nets = {"commutes": (CALM.CalmNetwork(B, B["today"], walk_stress, walk_role, over, separated, inputs, xv,
+                                          low=SR.LOW, sep_calm=sep_posts), commutes["use"]),
+            "all_trips": (CALM.CalmNetwork(B, B["today"], walk_stress, walk_role, over, separated,
+                                           TW.with_turns(inputs), xv, low=SR.LOW, sep_calm=sep_posts), trips)}
+    shares = {basis: {m: round(100 * CALM.low_share(B, use[m], C.weights(m), C.hits(m, C.turns(m), {})), 2)
+                      for m in ("bike", "walk")} for basis, (C, use) in nets.items()}
+    C = nets["all_trips"][0]
+    w = {m: C.weights(m) for m in ("bike", "walk")}
     # straight-through moves across a stressful crossing, every one on the network (not only those trips use)
     bad = {}
     for mode in ("bike", "walk"):
@@ -144,27 +122,23 @@ def state():
                     if any(C.cross_stress(mode, j, p, tuple(g), {}) > 0 for _, g in sorted(groups.items())):
                         out.append([j, p, i])
         bad[mode] = out
-    sep_hi = sum(1 for i in range(n) if C.sep[i] and not walk_role[i] and (C.bk[i] is None or C.bk[i] > SR.LOW))
     out = {
         "about": __doc__.split("\n")[0],
         "shares_pct": shares,
-        "shares_note": "main: lib/calm.py as merged (separated lanes held to every test, walking with the 20 mph test);"
-                       " rule: Bryan's 2026-11-29 rulings (walking without the speed test; Class I and IV separated "
-                       "blocks calm for biking whatever traffic, speed and BCI). Crossings count in both.",
+        "shares_note": "lib/calm.py's rule as merged (Bryan's 2026-11-29 rulings); crossings count. all_trips is the "
+                       "headline, commutes the LODES weighting it replaces.",
         "trips": {m: trips[m + "_trips"] for m in ("bike", "walk")},
         "commuters": {m: commutes["use"][m + "_commuters"] for m in ("bike", "walk")},
-        "separated_blocks": sum(1 for i in range(n) if C.sep[i] and not walk_role[i]),
-        "separated_blocks_bci_over_2": sep_hi,
+        "separated_blocks_calm": sum(1 for i in range(n) if C.sep_ok[i] and not walk_role[i]),
         "calm_p": {m: [round(x, 4) for x in w[m]] for m in ("bike", "walk")},
-        "calm_p_bike_no_speed": [1.0 if C.sep[i] and not walk_role[i] and C.bk_raw[i] is not None else x
-                                 for i, x in enumerate(C.weights("bike", speed=False))],
+        "calm_p_bike_no_speed": C.weights("bike", speed=False),
         "bad_moves": bad,
     }
     OUT.mkdir(parents=True, exist_ok=True)
     write_json(str(STATE), out, separators=(",", ":"), sort_keys=True)
     print(json.dumps({"shares_pct": shares, "trips": out["trips"], "commuters": out["commuters"],
-                      "bad_moves": {m: len(v) for m, v in bad.items()}, "separated_blocks": out["separated_blocks"],
-                      "separated_blocks_bci_over_2": sep_hi}, indent=1))
+                      "bad_moves": {m: len(v) for m, v in bad.items()},
+                      "separated_blocks_calm": out["separated_blocks_calm"]}, indent=1))
 
 
 # ---- run (VM: numpy, scipy) ---------------------------------------------------------------------------------------

@@ -11,10 +11,12 @@ usual international criteria are in terms of characterizing the distribution) so
 distribution are also important" (2026-11-29), and the speed test applies to biking only ("Biking only", 2026-11-29).
 The test itself is lib/calm.py, shared with the Street Roles Map.
 
-  Trips. The Street Roles Map's commutes (site/data/street-roles/commutes.json), each on its shortest route: bike
-  commutes half a mile to a 30-minute e-bike ride, walking commutes up to a 30-minute walk. The measure is the share of
-  commute-feet that is calm, once for bike trips and once for walking trips. Every trip, not only commutes, comes next,
-  from SF's ActivitySim run.
+  Trips. Every trip SF residents make in SF's ActivitySim run, all purposes and modes (lib/trip_weights.py, from
+  analysis/crash-profiles/trip-pairs.py; Bryan, 2026-11-29: "Calm routes is not just about commutes. Consider all
+  trips from all places"), each on its shortest route: biking trips half a mile to 8 miles (the model's bike
+  range), walking trips up to a 30-minute walk. The measure is the share of trip-feet that is calm, once for bike
+  trips and once for walking trips. The Street Roles Map's commutes (site/data/street-roles/commutes.json) stay as
+  a check: before the volume line, their share must equal the map's own figure.
 
   A block is calm when all three hold (the second for biking only):
   1. Stress 1 or 2 (the Bike Comfort Index, or Mekuria, Furth and Nixon's Table 4 where it has no score; walking takes
@@ -125,6 +127,7 @@ SR = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(SR)
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 import calm as CALM  # noqa: E402  (lib/calm.py: the calm street test, shared with the Street Roles Map)
+import trip_weights  # noqa: E402  (lib/trip_weights.py: per-block use and turns from every trip)
 _spec = importlib.util.spec_from_file_location("crash_profiles", os.path.join(HERE, "crash-profiles.py"))
 CP = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(CP)
@@ -546,7 +549,7 @@ def main():
     global LEVER_IN, LEVER_CAR_SHARE
     streets = json.load(open(STREETS, encoding="utf-8"))
     commutes = json.load(open(COMMUTES, encoding="utf-8"))
-    inputs = json.load(open(INPUTS, encoding="utf-8"))
+    inputs = trip_weights.with_turns(json.load(open(INPUTS, encoding="utf-8")))
     place = json.load(open(os.path.join(PROFILES, "fix-reach.json"), encoding="utf-8"))["place_blocks"]
     fm = json.load(open(os.path.join(PROFILES, "fix-map.json"), encoding="utf-8"))
     lever = json.load(open(LEVER, encoding="utf-8"))
@@ -596,7 +599,8 @@ def main():
     C.posts_ok, C_ex.posts_ok = True, False
     C.place = C_ex.place = place
     commute = {m: commutes["use"][m] for m in ("bike", "walk")}
-    trips = commute   # the trip weighting the fixes are ranked on
+    all_use = trip_weights.use()
+    trips = {m: all_use[m] for m in ("bike", "walk")}   # the trip weighting the fixes are ranked on: every trip
     turns = {m: C.turns(m) for m in ("bike", "walk")}
 
     # today's share under each step of the definition
@@ -614,8 +618,8 @@ def main():
     raw_commute = {m: round(low_share(B, commute[m], raw_w[m]), 4) for m in ("bike", "walk")}
     both = lambda f: {m: pct(f(m)) for m in ("bike", "walk")}  # noqa: E731
     steps = [
-        ["Bike Comfort Index or speed and lanes only", both(lambda m: low_share(B, commute[m], raw_w[m]))],
-        ["and under 100 cars at the peak hour", both(lambda m: low_share(B, commute[m], vol_w[m]))],
+        ["Bike Comfort Index or speed and lanes only", both(lambda m: low_share(B, trips[m], raw_w[m]))],
+        ["and under 100 cars at the peak hour", both(lambda m: low_share(B, trips[m], vol_w[m]))],
         ["and, biking only, an 85th percentile speed of 20 mph or less", both(lambda m: low_share(B, trips[m], spd_w[m]))],
         ["and calm crossings", both(lambda m: low_share(B, trips[m], spd_w[m], hits[m]))],
         ["with the 95th percentile in place of the 85th", both(lambda m: low_share(B, trips[m], p95_w[m], hits[m]))],
@@ -743,14 +747,14 @@ def main():
                           "adult_share": ADULT_SHARE, "vsl": VSL},
         "health_sources": HEAT_SOURCES,
         "calm_pool": {"length_bands_ft": list(CALM.LEN_BANDS), "volume_bands_vph": list(CALM.VOL_BANDS) + [CALM_PEAK]},
-        "commuters": {m: json.load(open(SUMMARY, encoding="utf-8"))["trip_low_share"][m]["commuters"] for m in ("bike", "walk")},
+        "calm_trips": {m: all_use[m + "_trips"] for m in ("bike", "walk")},
     }
     text = json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
     old = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else None
     if text != old:
         with open(OUT, "w", encoding="utf-8") as f:
             f.write(text)
-    print("calm today (commutes): bike %.2f%%, walk %.2f%%; %d fixes with calm points, %d with health; wrote %s%s" % (
+    print("calm today (all trips): bike %.2f%%, walk %.2f%%; %d fixes with calm points, %d with health; wrote %s%s" % (
         100 * base["bike"], 100 * base["walk"], sum(1 for v in cal.values() if v["mean"] > 0), len(heal),
         os.path.relpath(OUT, ROOT), "" if text != old else " (unchanged)"))
     for k_, v in steps:

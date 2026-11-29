@@ -16,25 +16,25 @@
    "walk": 0.0
   },
   "connected-network-plan": {
-   "bike": 8.584,
-   "mean": 4.292,
-   "miles_changed": 50.4,
+   "bike": 8.601,
+   "mean": 4.301,
+   "miles_changed": 50.5,
    "rule": "the plan's separated, car-free and path blocks become bike stress 1",
    "walk": 0.0
   },
   "curb-protected-bike-lane": {
-   "bike": 46.392,
-   "mean": 23.196,
-   "miles_changed": 265.5,
+   "bike": 46.544,
+   "mean": 23.272,
+   "miles_changed": 266.7,
    "rule": "every arterial and collector block becomes a separated bikeway, bike stress 1",
    "walk": 0.0
   },
   "lane-reduction-road-diet": {
-   "bike": 2.857,
-   "mean": 8.951,
-   "miles_changed": 91.6,
+   "bike": 2.667,
+   "mean": 8.356,
+   "miles_changed": 90.8,
    "rule": "two-lane-a-direction main streets go to one lane a direction",
-   "walk": 15.046
+   "walk": 14.045
   },
   "lower-speed-limits": {
    "bike": 0.002,
@@ -44,11 +44,11 @@
    "walk": 0.036
   },
   "ltn-cell-program-citywide": {
-   "bike": 0.0,
-   "mean": 0.002,
-   "miles_changed": 568.3,
-   "rule": "nearly all its side streets already count as calm (stress 1 or 2), and filters moving them to 1 don't count here",
-   "walk": 0.004
+   "bike": 0.449,
+   "mean": 0.452,
+   "miles_changed": 549.5,
+   "rule": "filters halve traffic in its cells, so counted side streets drop under 100 cars at the peak hour",
+   "walk": 0.454
   },
   "neighbourhood-signed-20mph-zones": {
    "bike": 0.0,
@@ -58,25 +58,32 @@
    "walk": 0.0
   },
   "quick-build-separated-lane": {
-   "bike": 46.392,
-   "mean": 23.196,
-   "miles_changed": 265.5,
+   "bike": 46.544,
+   "mean": 23.272,
+   "miles_changed": 266.7,
    "rule": "every arterial and collector block becomes a separated bikeway, bike stress 1",
    "walk": 0.0
   },
   "slow-streets-network": {
-   "bike": 0.0,
-   "mean": 0.0,
-   "miles_changed": 55.6,
-   "rule": "its side streets already count as calm (stress 1 or 2), so a Slow Street moves them to 1, which this measure doesn't count",
-   "walk": 0.0
+   "bike": 0.075,
+   "mean": 0.072,
+   "miles_changed": 54.6,
+   "rule": "a Slow Street cuts traffic to 0.38, so counted side streets drop under 100 cars at the peak hour",
+   "walk": 0.069
+  },
+  "street-hierarchy-through-network": {
+   "bike": 0.373,
+   "mean": 0.388,
+   "miles_changed": 13.1,
+   "rule": "side streets off the through network go access-only, so counted ones drop under 100 cars at the peak hour",
+   "walk": 0.402
   },
   "twenty-mph-every-street-state-law": {
    "bike": 0.321,
-   "mean": 0.252,
-   "miles_changed": 53.0,
+   "mean": 0.25,
+   "miles_changed": 52.8,
    "rule": "every street over 20 mph is posted 20",
-   "walk": 0.183
+   "walk": 0.179
   },
   "vertical-calming-residential": {
    "bike": 0.0,
@@ -85,6 +92,13 @@
    "rule": "its streets are 25 mph today, the stress table's lowest band",
    "walk": 0.0
   }
+ },
+ "calm_cutoff": {
+  "blocks_held_bike": 734,
+  "blocks_held_walk": 792,
+  "peak_hour_vehicles": 100,
+  "source": "data/extract/residential-traffic/blocks.json",
+  "stress": 3
  },
  "calm_sources": [
   {
@@ -99,12 +113,35 @@
   }
  ],
  "calm_today": {
+  "bike": 37.56,
+  "walk": 52.52
+ },
+ "calm_today_before_cutoff": {
   "bike": 39.61,
   "walk": 55.6
  },
  "commuters": {
   "bike": 225424,
   "walk": 60982
+ },
+ "filter_blocks_brought_under": {
+  "ltn-cell-program-citywide": 128,
+  "slow-streets-network": 194,
+  "street-hierarchy-through-network": 129
+ },
+ "filter_traffic": {
+  "hierarchy": {
+   "basis": "no figure of its own in the record; it keeps through traffic off side streets with filters, so it takes the London LTN figure (Thomas and Aldred 2024) [inference -- mine]",
+   "factor": 0.54
+  },
+  "ltn": {
+   "basis": "London LTNs: traffic inside about halved, -46% mean against background trends (Thomas and Aldred 2024, the ltn-cell-program-citywide record's displacement note)",
+   "factor": 0.54
+  },
+  "slow": {
+   "basis": "SF's Slow Streets: traffic down to 0.38 on ten Slow Streets (the slow-streets-network record's sf_evidence, SFMTA's evaluation)",
+   "factor": 0.38
+  }
  },
  "health": {
   "circulation-plan-sectors": {

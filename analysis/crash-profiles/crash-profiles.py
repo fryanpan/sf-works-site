@@ -120,7 +120,9 @@ TRAFFIC STRESS. Each crash's blocks are looked up in SFMTA's 2023 draft Bike Com
   and Rolling Plan's all ages and abilities line, BCI_AAA, when any of its blocks is) and the traffic category (the
   heaviest). People hurt and KSI people by each, for all crashes and by mode, against each
   value's share of active surface street miles (3psu-pn9h blocks by CNN; freeways, ramps and class 0 left out).
-  High stress is LTS 3 or 4. The traffic category read here is checked against the crash table's own
+  High stress is LTS 3 or 4. A block counts as calm (LTS 1 or 2) only if its measured peak hour is under CALM_PEAK
+  vehicles two-way (Bryan, 2026-11-29): an LTS 1 or 2 block with a measured peak of 100 or more and no separated
+  bikeway reads 3 here (calm_cut()), and a block with no measured peak hour keeps the layer's rating. The traffic category read here is checked against the crash table's own
   bci_traffic_category column, which came from the same layer. The layer is today's, so this pools every year. Miles
   are the only denominator: there is no residents' or traffic-volume one, and most people are hurt at intersections,
   so high_stress_by_block_join gives the share among crashes coded to one block, and high_stress_by_street_class the
@@ -158,6 +160,12 @@ NOT_HURT = {"No Injury", ""}
 BCI_SCORES = os.path.join(ROOT, "data", "extract", "sfmta-bci", "scores.json")
 BCI_AAA = 80  # Biking and Rolling Plan: all ages and abilities network is "BCI > 80" (tools/street-safety/street-safety-map.py)
 HIGH_STRESS = {"3", "4"}
+# Bryan, 2026-11-29 (docs/decisions/street-safety.md in sf-works): "Actually make 100 at peak hour the cutoff for calm.
+# Like Portland." A block counts as calm (stress 1 or 2) only if its measured peak hour is under CALM_PEAK motor
+# vehicles, two-way; a block with no measured peak hour keeps its Bike Comfort Index rating (calm_cut()).
+CALM_PEAK = 100
+TRAFFIC_LAYER = os.path.join(ROOT, "data", "extract", "residential-traffic", "blocks.json")
+BIKEWAYS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
 CHART_TOP = 8  # size.chart: the top groups by people hurt and by KSI people
 SIZE_FLOOR_WITHIN_MODE = 20  # size.cells_within_mode lists cells with this many people hurt; the rest is one row
 
@@ -509,11 +517,49 @@ def network(rows):
     return miles, corners, corner_nodes
 
 
-def bci_blocks():
+def measured_peaks():
+    """{cnn: two-way peak-hour vehicles} for every block whose peak hour was measured, from the traffic layer
+    (tools/street-safety/hin-cut-through.py): the busiest weekday hour from SFMTA's 2014 to 2019 AM and PM peak columns
+    ("own peak hour" with no "x K" in the row's src), or a Telraam counter's median Tue to Thu busiest hour, April to
+    September. A peak made as the day's count x K is not measured, and SF-CHAMP is a model, so neither is read."""
+    with open(TRAFFIC_LAYER) as f:
+        rows = json.load(f)["blocks"]
+    out = {}
+    for r in rows:
+        src = r.get("src") or ""
+        if r.get("kind") != "measured" or r.get("peak") is None:
+            continue
+        if (src.startswith("Telraam") and "April to September" in src) or \
+                (src.startswith("SFMTA count") and "own peak hour" in src and "x K" not in src):
+            out[r["cnn"]] = r["peak"]
+    if len(out) < 800:
+        raise SystemExit("crash-profiles: only %d blocks with a measured peak hour in %s" % (len(out), TRAFFIC_LAYER))
+    return out
+
+
+def separated_today():
+    """CNNs with a Class I path or a Class IV separated bike lane today (the extended bikeway data, as the Street
+    Roles Map reads it), where a bike doesn't ride in the traffic the calm cutoff counts."""
+    with open(BIKEWAYS) as f:
+        d = json.load(f)
+    return {str(k).split(".")[0] for k, v in d["blocks"].items() if set(v.get("m", {})) & {"1", "4"}}
+
+
+def calm_cut():
+    """{cnn: peak} for the blocks the calm cutoff takes out of stress 1 and 2: a measured peak hour of CALM_PEAK or
+    more, two-way, and no separated bikeway."""
+    sep = separated_today()
+    return {c: p for c, p in measured_peaks().items() if p >= CALM_PEAK and c not in sep}
+
+
+def bci_blocks(cut=True):
     """{cnn: (lts, bci band, traffic)} from the held BCI layer, and the layer's fetch date. lts is the higher of the
-    two directions as a string 1 to 4, the band says which side of BCI_AAA the combined score falls on."""
+    two directions as a string 1 to 4, the band says which side of BCI_AAA the combined score falls on. With cut, an
+    LTS 1 or 2 block that calm_cut() names reads 3: it isn't calm. fix-reach.py draws its candidate cells on the
+    layer's own rating (cut=False), since a filter is how a busy side street inside a cell gets calm."""
     with open(BCI_SCORES) as f:
         d = json.load(f)
+    over = calm_cut() if cut else {}
     out = {}
     for r in d["records"]:
         c = str(r.get("cnn") or "").split(".")[0]
@@ -521,8 +567,10 @@ def bci_blocks():
             continue
         lts = [x for x in (r.get("lts_ft"), r.get("lts_tf")) if x]
         traffic = [TRAFFIC[x] for x in (r.get("traffic_ft"), r.get("traffic_tf")) if x in TRAFFIC]
-        out[c] = (str(max(lts)) if lts else None, bci_band(r.get("bci")),
-                  max(traffic, key=TRAFFIC_RANK.get) if traffic else None)
+        v = str(max(lts)) if lts else None
+        if v in ("1", "2") and c in over:
+            v = "3"
+        out[c] = (v, bci_band(r.get("bci")), max(traffic, key=TRAFFIC_RANK.get) if traffic else None)
     return out, d["fetched_on"]
 
 
@@ -739,6 +787,8 @@ def main():
                   "number_killed": sum(int(c["number_killed"] or 0) for c in nv)}
 
     bci, bci_read_on = bci_blocks()
+    raw_bci, _ = bci_blocks(cut=False)
+    calm_lifted = sum(1 for c, v in raw_bci.items() if v[0] != bci[c][0])
     recs, how, ped_victims = crash_records(crashes, parties, victims, bci)
 
     N = len(recs)
@@ -1129,7 +1179,10 @@ def main():
         for f, val in zip(stress_miles, v):
             stress_miles[f][val or "unknown"] += length
     stress = {"source": BCI_SCORES.replace(ROOT + os.sep, ""), "fetched_on": bci_read_on, "bci_aaa": BCI_AAA,
-              "high_stress": "LTS 3 or 4", "fields": []}
+              "high_stress": "LTS 3 or 4, or LTS 1 or 2 with a measured peak hour of %d or more vehicles two-way and "
+                             "no separated bikeway" % CALM_PEAK,
+              "calm_cutoff": {"peak_hour_vehicles": CALM_PEAK, "blocks_lifted_to_3": calm_lifted,
+                              "source": TRAFFIC_LAYER.replace(ROOT + os.sep, "")}, "fields": []}
     for f, mi in stress_miles.items():
         total_mi = sum(mi.values())
         vals = []

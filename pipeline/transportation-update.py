@@ -552,6 +552,8 @@ AFTER = {
                           "hin-densest", "street-safety-light", "hin-cut-through"),
     "injury-map": ("street-safety-crashes",),
     "injury-severe-why": ("street-safety-crashes", "injury-map"),
+    # its calm cutoff reads the measured peak hours in hin-cut-through's blocks.json (crash-profiles.py calm_cut())
+    "crash-profiles": ("hin-cut-through",),
 }
 
 _named = (set(MANUAL) | set(INTERVAL_DAYS) | set(AFTER) | {u for v in AFTER.values() for u in v}) - {s[0] for s in STEPS}

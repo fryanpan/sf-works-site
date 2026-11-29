@@ -1,89 +1,90 @@
 {
- "distinct_strings": 12624,
+ "distinct_strings": 12596,
  "distinct_strings_by_make_and_model_how": {
   "alias/abbrev": 127,
-  "alias/exact": 1263,
-  "alias/family": 22,
+  "alias/exact": 1296,
+  "alias/family": 23,
   "alias/fuzzy": 103,
-  "alias/none": 975,
-  "alias/series": 410,
+  "alias/none": 984,
+  "alias/series": 412,
+  "from_model/exact": 74,
   "fuzzy/abbrev": 1,
   "fuzzy/exact": 68,
   "fuzzy/family": 1,
   "fuzzy/fuzzy": 4,
-  "fuzzy/none": 47,
-  "fuzzy/series": 3,
-  "none/none": 4811,
-  "vpic/abbrev": 132,
-  "vpic/exact": 2167,
+  "fuzzy/none": 52,
+  "fuzzy/series": 4,
+  "none/none": 4694,
+  "vpic/abbrev": 131,
+  "vpic/exact": 2175,
   "vpic/family": 21,
-  "vpic/fuzzy": 211,
-  "vpic/none": 2066,
-  "vpic/series": 192
+  "vpic/fuzzy": 209,
+  "vpic/none": 2028,
+  "vpic/series": 189
  },
- "distinct_strings_with_make": 7813,
- "distinct_strings_with_model": 4725,
+ "distinct_strings_with_make": 7902,
+ "distinct_strings_with_model": 4838,
  "parties": {
   "body_type_avg": {
-   "rows": 56972,
-   "share": 0.4045,
-   "share_of_motor_vehicles": 0.518
+   "rows": 56890,
+   "share": 0.4039,
+   "share_of_motor_vehicles": 0.5174
   },
   "exact_make_model_year": {
-   "rows": 29200,
-   "share": 0.2073,
-   "share_of_motor_vehicles": 0.2655
+   "rows": 29263,
+   "share": 0.2078,
+   "share_of_motor_vehicles": 0.2661
   },
   "model_10yr_avg": {
-   "rows": 1482,
-   "share": 0.0105,
-   "share_of_motor_vehicles": 0.0135
+   "rows": 1498,
+   "share": 0.0106,
+   "share_of_motor_vehicles": 0.0136
   },
   "not_applicable": {
-   "rows": 30865,
-   "share": 0.2191,
+   "rows": 30891,
+   "share": 0.2193,
    "share_of_motor_vehicles": null
   },
   "type_typical": {
-   "rows": 8226,
-   "share": 0.0584,
-   "share_of_motor_vehicles": 0.0748
+   "rows": 8198,
+   "share": 0.0582,
+   "share_of_motor_vehicles": 0.0746
   },
   "unmatched": {
-   "rows": 14098,
+   "rows": 14103,
    "share": 0.1001,
-   "share_of_motor_vehicles": 0.1282
+   "share_of_motor_vehicles": 0.1283
   }
  },
  "parties_class": {
-  "bus": 2407,
-  "construction or heavy equipment": 13,
-  "full-size van": 582,
+  "bus": 2486,
+  "construction or heavy equipment": 27,
+  "full-size van": 583,
   "heavy truck (7-8)": 182,
-  "light vehicle": 87551,
+  "light vehicle": 87534,
   "medium truck (3-6)": 178,
-  "motorcycle or scooter": 7929,
-  "none": 11136
+  "motorcycle or scooter": 7909,
+  "none": 11053
  },
  "parties_front_end": {
   "body_type_avg": {
-   "rows": 56963,
-   "share": 0.4044,
-   "share_of_motor_vehicles": 0.5179
+   "rows": 56881,
+   "share": 0.4039,
+   "share_of_motor_vehicles": 0.5173
   },
   "exact_make_model_year": {
-   "rows": 29126,
-   "share": 0.2068,
-   "share_of_motor_vehicles": 0.2648
+   "rows": 29186,
+   "share": 0.2072,
+   "share_of_motor_vehicles": 0.2654
   },
   "model_10yr_avg": {
-   "rows": 1513,
-   "share": 0.0107,
-   "share_of_motor_vehicles": 0.0138
+   "rows": 1532,
+   "share": 0.0109,
+   "share_of_motor_vehicles": 0.0139
   },
   "not_applicable": {
-   "rows": 30865,
-   "share": 0.2191,
+   "rows": 30891,
+   "share": 0.2193,
    "share_of_motor_vehicles": null
   },
   "type_typical": {
@@ -92,30 +93,30 @@
    "share_of_motor_vehicles": 0.0
   },
   "unmatched": {
-   "rows": 22376,
-   "share": 0.1589,
-   "share_of_motor_vehicles": 0.2035
+   "rows": 22353,
+   "share": 0.1587,
+   "share_of_motor_vehicles": 0.2033
   }
  },
  "parties_height": {
   "body_type_avg": {
-   "rows": 56963,
-   "share": 0.4044,
-   "share_of_motor_vehicles": 0.5179
+   "rows": 56881,
+   "share": 0.4039,
+   "share_of_motor_vehicles": 0.5173
   },
   "exact_make_model_year": {
-   "rows": 29201,
-   "share": 0.2073,
-   "share_of_motor_vehicles": 0.2655
+   "rows": 29263,
+   "share": 0.2078,
+   "share_of_motor_vehicles": 0.2661
   },
   "model_10yr_avg": {
-   "rows": 1487,
-   "share": 0.0106,
-   "share_of_motor_vehicles": 0.0135
+   "rows": 1504,
+   "share": 0.0107,
+   "share_of_motor_vehicles": 0.0137
   },
   "not_applicable": {
-   "rows": 30865,
-   "share": 0.2191,
+   "rows": 30891,
+   "share": 0.2193,
    "share_of_motor_vehicles": null
   },
   "type_typical": {
@@ -124,66 +125,66 @@
    "share_of_motor_vehicles": 0.0
   },
   "unmatched": {
-   "rows": 22327,
-   "share": 0.1585,
-   "share_of_motor_vehicles": 0.203
+   "rows": 22304,
+   "share": 0.1584,
+   "share_of_motor_vehicles": 0.2029
   }
  },
- "parties_motor_vehicle_make_clean": 102611,
- "parties_motor_vehicle_model_clean": 33024,
- "parties_motor_vehicle_rows": 109978,
- "parties_motor_vehicle_rows_with_text": 106684,
+ "parties_motor_vehicle_make_clean": 102800,
+ "parties_motor_vehicle_model_clean": 33172,
+ "parties_motor_vehicle_rows": 109952,
+ "parties_motor_vehicle_rows_with_text": 106656,
  "victims": {
   "body_type_avg": {
-   "rows": 25977,
-   "share": 0.3058,
-   "share_of_motor_vehicles": 0.4722
+   "rows": 25939,
+   "share": 0.3054,
+   "share_of_motor_vehicles": 0.4717
   },
   "exact_make_model_year": {
-   "rows": 14639,
-   "share": 0.1723,
-   "share_of_motor_vehicles": 0.2661
+   "rows": 14671,
+   "share": 0.1727,
+   "share_of_motor_vehicles": 0.2668
   },
   "model_10yr_avg": {
-   "rows": 458,
+   "rows": 460,
    "share": 0.0054,
-   "share_of_motor_vehicles": 0.0083
+   "share_of_motor_vehicles": 0.0084
   },
   "not_applicable": {
-   "rows": 29931,
-   "share": 0.3524,
+   "rows": 29956,
+   "share": 0.3527,
    "share_of_motor_vehicles": null
   },
   "type_typical": {
-   "rows": 7613,
-   "share": 0.0896,
-   "share_of_motor_vehicles": 0.1384
+   "rows": 7586,
+   "share": 0.0893,
+   "share_of_motor_vehicles": 0.138
   },
   "unmatched": {
-   "rows": 6325,
+   "rows": 6331,
    "share": 0.0745,
-   "share_of_motor_vehicles": 0.115
+   "share_of_motor_vehicles": 0.1151
   }
  },
  "victims_height": {
   "body_type_avg": {
-   "rows": 25974,
-   "share": 0.3058,
-   "share_of_motor_vehicles": 0.4722
+   "rows": 25936,
+   "share": 0.3053,
+   "share_of_motor_vehicles": 0.4717
   },
   "exact_make_model_year": {
-   "rows": 14646,
-   "share": 0.1724,
-   "share_of_motor_vehicles": 0.2662
+   "rows": 14678,
+   "share": 0.1728,
+   "share_of_motor_vehicles": 0.2669
   },
   "model_10yr_avg": {
-   "rows": 454,
-   "share": 0.0053,
+   "rows": 456,
+   "share": 0.0054,
    "share_of_motor_vehicles": 0.0083
   },
   "not_applicable": {
-   "rows": 29931,
-   "share": 0.3524,
+   "rows": 29956,
+   "share": 0.3527,
    "share_of_motor_vehicles": null
   },
   "type_typical": {
@@ -192,9 +193,9 @@
    "share_of_motor_vehicles": 0.0
   },
   "unmatched": {
-   "rows": 13938,
-   "share": 0.1641,
-   "share_of_motor_vehicles": 0.2534
+   "rows": 13917,
+   "share": 0.1638,
+   "share_of_motor_vehicles": 0.2531
   }
  }
 }

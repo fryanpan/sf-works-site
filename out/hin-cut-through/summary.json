@@ -402,15 +402,15 @@
  },
  "count_rows": 8099,
  "count_stats": {
-  "blank_cnn_rows_repeating_cnn_rows_dropped": 15,
+  "blank_cnn_rows_repeating_cnn_rows_dropped": 293,
   "csv_cnn_other_street_or_inactive": 321,
   "failed_count_days": 48,
-  "off_axis_rows_dropped": 10,
+  "off_axis_rows_dropped": 8,
   "placed_by_street_and_cross_streets": 1904,
-  "repeated_rows_dropped": 459,
+  "repeated_rows_dropped": 183,
   "row_block_pairs": 6241,
   "same_day_direction_rows_disagree": 4,
-  "two_rows_relabelled_to_block_axis": 6,
+  "two_rows_relabelled_to_block_axis": 10,
   "unplaced": 842
  },
  "coverage": {

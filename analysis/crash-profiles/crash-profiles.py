@@ -121,8 +121,9 @@ TRAFFIC STRESS. Each crash's blocks are looked up in SFMTA's 2023 draft Bike Com
   heaviest). People hurt and KSI people by each, for all crashes and by mode, against each
   value's share of active surface street miles (3psu-pn9h blocks by CNN; freeways, ramps and class 0 left out).
   High stress is LTS 3 or 4. A block counts as calm (LTS 1 or 2) only if its measured peak hour is under CALM_PEAK
-  vehicles two-way (Bryan, 2026-11-29): an LTS 1 or 2 block with a measured peak of 100 or more and no separated
-  bikeway reads 3 here (calm_cut()), and a block with no measured peak hour keeps the layer's rating. The traffic category read here is checked against the crash table's own
+  vehicles two-way (Bryan, 2026-11-28): an LTS 1 or 2 block with a measured peak of 100 or more, or with no measured
+  peak and a counted day of CALM_DAY or more, and no separated bikeway, reads 3 here (calm_cut(), traffic_tests()), and
+  a block with no traffic count keeps the layer's rating. The traffic category read here is checked against the crash table's own
   bci_traffic_category column, which came from the same layer. The layer is today's, so this pools every year. Miles
   are the only denominator: there is no residents' or traffic-volume one, and most people are hurt at intersections,
   so high_stress_by_block_join gives the share among crashes coded to one block, and high_stress_by_street_class the
@@ -160,10 +161,11 @@ NOT_HURT = {"No Injury", ""}
 BCI_SCORES = os.path.join(ROOT, "data", "extract", "sfmta-bci", "scores.json")
 BCI_AAA = 80  # Biking and Rolling Plan: all ages and abilities network is "BCI > 80" (tools/street-safety/street-safety-map.py)
 HIGH_STRESS = {"3", "4"}
-# Bryan, 2026-11-29 (docs/decisions/street-safety.md in sf-works): "Actually make 100 at peak hour the cutoff for calm.
+# Bryan, 2026-11-28 (docs/decisions/street-safety.md in sf-works): "Actually make 100 at peak hour the cutoff for calm.
 # Like Portland." A block counts as calm (stress 1 or 2) only if its measured peak hour is under CALM_PEAK motor
-# vehicles, two-way; a block with no measured peak hour keeps its Bike Comfort Index rating (calm_cut()).
+# vehicles, two-way; a block with no traffic count keeps its Bike Comfort Index rating (calm_cut()).
 CALM_PEAK = 100
+CALM_DAY = 1130   # a block with only a day count is held at 1,130 or more a day (traffic_tests())
 TRAFFIC_LAYER = os.path.join(ROOT, "data", "extract", "residential-traffic", "blocks.json")
 BIKEWAYS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
 CHART_TOP = 8  # size.chart: the top groups by people hurt and by KSI people
@@ -517,22 +519,48 @@ def network(rows):
     return miles, corners, corner_nodes
 
 
-def measured_peaks():
-    """{cnn: two-way peak-hour vehicles} for every block whose peak hour was measured, from the traffic layer
-    (tools/street-safety/hin-cut-through.py): the busiest weekday hour from SFMTA's 2014 to 2019 AM and PM peak columns
-    ("own peak hour" with no "x K" in the row's src), or a Telraam counter's median Tue to Thu busiest hour, April to
-    September. A peak made as the day's count x K is not measured, and SF-CHAMP is a model, so neither is read."""
+def _slow_installed():
+    """{cnn: the year it became an Implemented Slow Street} from the street lane's held hkz3-itiu copy."""
+    out = {}
+    for r in street_sources.held("slow_streets").rows:
+        c = str(r.get("cnn") or "").split(".")[0]
+        y = str(r.get("install_date") or "")[:4]
+        if c and r.get("status") == "Implemented" and y.isdigit():
+            out[c] = min(out.get(c, 9999), int(y))
+    return out
+
+
+def traffic_tests():
+    """{cnn: (load, how)} for every block with a usable traffic count in the traffic layer
+    (tools/street-safety/hin-cut-through.py), where load is the count over its calm line, so a block is calm only
+    under 1:
+      measured peak   the busiest weekday hour from SFMTA's 2014 to 2019 AM and PM peak columns ("own peak hour"
+                      with no "x K" in the row's src), or a Telraam counter's median Tue to Thu busiest hour, April to
+                      September, over CALM_PEAK.
+      day count       a block with no measured peak but a counted day (an SFMTA 24-hour count, or SFMTA's 2023 Slow
+                      Streets evaluation), over CALM_DAY: a day of 1,130 makes 100 at the peak hour even at the low
+                      quartile of SF's peak share (K's 25th percentile, 0.0885, out/hin-cut-through/summary.json), so
+                      the day x K clears 100 with margin. A measured peak wins where both exist.
+    Left out: a figure the layer doubled from one direction or one carriageway, any SF-CHAMP or estimated figure, and
+    on a block that is an Implemented Slow Street today a count from before the year it became one (hkz3-itiu
+    install_date; a count in that same year can't be placed either side, so it is left out too)."""
     with open(TRAFFIC_LAYER) as f:
         rows = json.load(f)["blocks"]
+    slow = _slow_installed()
     out = {}
     for r in rows:
         src = r.get("src") or ""
-        if r.get("kind") != "measured" or r.get("peak") is None:
+        if r.get("kind") != "measured" or "doubled" in src:
             continue
-        if (src.startswith("Telraam") and "April to September" in src) or \
-                (src.startswith("SFMTA count") and "own peak hour" in src and "x K" not in src):
-            out[r["cnn"]] = r["peak"]
-    if len(out) < 800:
+        c = r["cnn"]
+        if c in slow and (r.get("year") or 0) <= slow[c]:
+            continue
+        if r.get("peak") is not None and ((src.startswith("Telraam") and "April to September" in src) or
+                                          (src.startswith("SFMTA count") and "own peak hour" in src and "x K" not in src)):
+            out[c] = (r["peak"] / CALM_PEAK, "peak")
+        elif r.get("daily") and (src.startswith("SFMTA count") and "x K" in src or src.startswith("SFMTA Slow Streets")):
+            out[c] = (r["daily"] / CALM_DAY, "day")
+    if sum(1 for v in out.values() if v[1] == "peak") < 700:
         raise SystemExit("crash-profiles: only %d blocks with a measured peak hour in %s" % (len(out), TRAFFIC_LAYER))
     return out
 
@@ -545,11 +573,11 @@ def separated_today():
     return {str(k).split(".")[0] for k, v in d["blocks"].items() if set(v.get("m", {})) & {"1", "4"}}
 
 
-def calm_cut():
-    """{cnn: peak} for the blocks the calm cutoff takes out of stress 1 and 2: a measured peak hour of CALM_PEAK or
-    more, two-way, and no separated bikeway."""
-    sep = separated_today()
-    return {c: p for c, p in measured_peaks().items() if p >= CALM_PEAK and c not in sep}
+def calm_cut(bikes=True):
+    """{cnn: load} for the blocks the calm cutoff takes out of stress 1 and 2 (traffic_tests() load of 1 or more).
+    For bikes, a block with a separated bikeway isn't held."""
+    sep = separated_today() if bikes else set()
+    return {c: v[0] for c, v in traffic_tests().items() if v[0] >= 1 and c not in sep}
 
 
 def bci_blocks(cut=True):
@@ -1179,9 +1207,9 @@ def main():
         for f, val in zip(stress_miles, v):
             stress_miles[f][val or "unknown"] += length
     stress = {"source": BCI_SCORES.replace(ROOT + os.sep, ""), "fetched_on": bci_read_on, "bci_aaa": BCI_AAA,
-              "high_stress": "LTS 3 or 4, or LTS 1 or 2 with a measured peak hour of %d or more vehicles two-way and "
-                             "no separated bikeway" % CALM_PEAK,
-              "calm_cutoff": {"peak_hour_vehicles": CALM_PEAK, "blocks_lifted_to_3": calm_lifted,
+              "high_stress": "LTS 3 or 4, or LTS 1 or 2 with a measured peak hour of %d or more vehicles two-way (or "
+                             "no measured peak and a counted day of %d or more) and no separated bikeway" % (CALM_PEAK, CALM_DAY),
+              "calm_cutoff": {"peak_hour_vehicles": CALM_PEAK, "day_vehicles": CALM_DAY, "blocks_lifted_to_3": calm_lifted,
                               "source": TRAFFIC_LAYER.replace(ROOT + os.sep, "")}, "fields": []}
     for f, mi in stress_miles.items():
         total_mi = sum(mi.values())

@@ -16,25 +16,25 @@
    "walk": 0.0
   },
   "connected-network-plan": {
-   "bike": 8.601,
-   "mean": 4.301,
-   "miles_changed": 50.5,
+   "bike": 8.619,
+   "mean": 4.309,
+   "miles_changed": 50.6,
    "rule": "the plan's separated, car-free and path blocks become bike stress 1",
    "walk": 0.0
   },
   "curb-protected-bike-lane": {
-   "bike": 46.544,
-   "mean": 23.272,
-   "miles_changed": 266.7,
+   "bike": 46.562,
+   "mean": 23.281,
+   "miles_changed": 266.8,
    "rule": "every arterial and collector block becomes a separated bikeway, bike stress 1",
    "walk": 0.0
   },
   "lane-reduction-road-diet": {
    "bike": 2.667,
-   "mean": 8.356,
-   "miles_changed": 90.8,
+   "mean": 8.361,
+   "miles_changed": 90.9,
    "rule": "two-lane-a-direction main streets go to one lane a direction",
-   "walk": 14.045
+   "walk": 14.056
   },
   "lower-speed-limits": {
    "bike": 0.002,
@@ -44,11 +44,11 @@
    "walk": 0.036
   },
   "ltn-cell-program-citywide": {
-   "bike": 0.449,
-   "mean": 0.452,
-   "miles_changed": 549.5,
-   "rule": "filters halve traffic in its cells, so counted side streets drop under 100 cars at the peak hour",
-   "walk": 0.454
+   "bike": 0.371,
+   "mean": 0.4,
+   "miles_changed": 535.6,
+   "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour",
+   "walk": 0.429
   },
   "neighbourhood-signed-20mph-zones": {
    "bike": 0.0,
@@ -58,32 +58,32 @@
    "walk": 0.0
   },
   "quick-build-separated-lane": {
-   "bike": 46.544,
-   "mean": 23.272,
-   "miles_changed": 266.7,
+   "bike": 46.562,
+   "mean": 23.281,
+   "miles_changed": 266.8,
    "rule": "every arterial and collector block becomes a separated bikeway, bike stress 1",
    "walk": 0.0
   },
   "slow-streets-network": {
-   "bike": 0.075,
-   "mean": 0.072,
-   "miles_changed": 54.6,
-   "rule": "a Slow Street cuts traffic to 0.38, so counted side streets drop under 100 cars at the peak hour",
-   "walk": 0.069
+   "bike": 0.09,
+   "mean": 0.097,
+   "miles_changed": 53.9,
+   "rule": "a Slow Street cuts traffic by more than half, so counted side streets drop under 100 cars at the peak hour",
+   "walk": 0.103
   },
   "street-hierarchy-through-network": {
-   "bike": 0.373,
-   "mean": 0.388,
-   "miles_changed": 13.1,
-   "rule": "side streets off the through network go access-only, so counted ones drop under 100 cars at the peak hour",
-   "walk": 0.402
+   "bike": 0.315,
+   "mean": 0.369,
+   "miles_changed": 12.7,
+   "rule": "side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour",
+   "walk": 0.423
   },
   "twenty-mph-every-street-state-law": {
    "bike": 0.321,
-   "mean": 0.25,
-   "miles_changed": 52.8,
+   "mean": 0.246,
+   "miles_changed": 52.3,
    "rule": "every street over 20 mph is posted 20",
-   "walk": 0.179
+   "walk": 0.171
   },
   "vertical-calming-residential": {
    "bike": 0.0,
@@ -94,11 +94,30 @@
   }
  },
  "calm_cutoff": {
-  "blocks_held_bike": 734,
-  "blocks_held_walk": 792,
+  "blocks_held_bike": 982,
+  "blocks_held_walk": 1043,
+  "day_vehicles": 1130,
   "peak_hour_vehicles": 100,
   "source": "data/extract/residential-traffic/blocks.json",
   "stress": 3
+ },
+ "calm_high": {
+  "ltn-cell-program-citywide": {
+   "bike": 0.67,
+   "blocks_brought_under": 215.0,
+   "mean": 0.739,
+   "miles_changed": 544.0,
+   "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour",
+   "walk": 0.807
+  },
+  "street-hierarchy-through-network": {
+   "bike": 0.573,
+   "blocks_brought_under": 216.0,
+   "mean": 0.672,
+   "miles_changed": 21.4,
+   "rule": "side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour",
+   "walk": 0.771
+  }
  },
  "calm_sources": [
   {
@@ -113,8 +132,8 @@
   }
  ],
  "calm_today": {
-  "bike": 37.56,
-  "walk": 52.52
+  "bike": 36.78,
+  "walk": 51.34
  },
  "calm_today_before_cutoff": {
   "bike": 39.61,
@@ -125,22 +144,26 @@
   "walk": 60982
  },
  "filter_blocks_brought_under": {
-  "ltn-cell-program-citywide": 128,
-  "slow-streets-network": 194,
-  "street-hierarchy-through-network": 129
+  "ltn-cell-program-citywide": 130.0,
+  "slow-streets-network": 27.9,
+  "street-hierarchy-through-network": 130.0
+ },
+ "filter_tested": {
+  "cell_blocks": 7551,
+  "with_a_count": 863
  },
  "filter_traffic": {
   "hierarchy": {
-   "basis": "no figure of its own in the record; it keeps through traffic off side streets with filters, so it takes the London LTN figure (Thomas and Aldred 2024) [inference -- mine]",
-   "factor": 0.54
+   "basis": "no figure of its own in the record; it keeps through traffic off side streets with filters, so it takes the London LTN median (Thomas and Aldred 2024) [inference -- mine]",
+   "factor": 0.68
   },
   "ltn": {
-   "basis": "London LTNs: traffic inside about halved, -46% mean against background trends (Thomas and Aldred 2024, the ltn-cell-program-citywide record's displacement note)",
-   "factor": 0.54
+   "basis": "London LTNs: traffic inside down 32% at the median against background trends (Thomas and Aldred 2024, Case Stud Transp Policy 15:101124; the mean is -46%, which calm_high carries)",
+   "factor": 0.68
   },
   "slow": {
-   "basis": "SF's Slow Streets: traffic down to 0.38 on ten Slow Streets (the slow-streets-network record's sf_evidence, SFMTA's evaluation)",
-   "factor": 0.38
+   "basis": "SF's Slow Streets: traffic down to 0.38 on eleven Slow Streets from counts before the program to 2023 (the slow-streets-network record's sf_evidence, SFMTA's 2023 evaluation, Table 6), over SF's own background change in the same years, SFCTA's mid-block counts down 12.5% from 2019 to 2023 (CMP 2025, Attachment 3-1, https://www.sfcta.org/reports/congestion-management-program-2025): 0.38 / 0.875. The record grades it low: SF's own before-and-after with no comparison streets",
+   "factor": 0.434
   }
  },
  "health": {

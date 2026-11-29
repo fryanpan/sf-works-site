@@ -524,11 +524,16 @@ def read_counts(blocks):
                 days[cnn][key][d] = (v, am, pm, dow)
                 stats["row_block_pairs"] += 1
     stats["failed_count_days"] = sum(len(v) for v in failed.values())
+    check_pairs(days)
+    return days, failed, stats, len(rows), date_fix
+
+
+def check_pairs(days):
+    """Stop the run if any block-day sums more than one opposing pair of directions (one_pair())."""
     bad = sorted((cnn, key, "".join(sorted(dd))) for cnn, kd in days.items() for key, dd in kd.items()
                  if len(dd) > 2 or (len(dd) == 2 and OPP[min(dd)] != max(dd)))
     check(not bad, "every count-day sums at most one opposing pair of directions (%d block-days do not%s)"
           % (len(bad), "".join(": %s %s %s" % b for b in bad[:1])))
-    return days, failed, stats, len(rows), date_fix
 
 
 def one_pair(rows, brg, stats):
@@ -537,15 +542,21 @@ def one_pair(rows, brg, stats):
     SFMTA's corridor CSV repeats some counts. Its early-2020 batches list a block's two volumes twice, once on rows
     carrying the CNN and once on rows with a blank CNN under other direction labels: 22nd St, Bartlett to Valencia,
     20 February 2020, is WB 3,000 and EB 2,715 with the CNN, and NB 3,000 and SB 2,715 without it. Summing every label
-    counted that block twice. So a row repeating another's label and volume is dropped (keeping the copy that carries
-    AM and PM peak volumes: 10th Ave, Lawton to Moraga, January 2019, is listed once with them and once without), and
-    blank-CNN rows whose volumes repeat the CNN rows' go. Two rows left under labels that are not opposite (23rd St,
+    counted that block twice. So blank-CNN rows whose volumes all repeat the CNN rows' go first (before repeats are
+    merged, so a blank row is never folded into a CNN row it happens to match), then a row repeating another's label
+    and volume is dropped (keeping the copy that carries AM and PM peak volumes: 10th Ave, Lawton to Moraga, January
+    2019, is listed once with them and once without). Two rows left under labels that are not opposite (23rd St,
     3rd to Illinois: EB 1,054 and NB 971) are one count under a wrong label and take the block's own axis. Where more
     than two directions remain (Bradford St, Bernal Heights to Powhattan, January 2022, four tube readings and no CNN;
     Diamond Heights Blvd, Clipper to Duncan, and Gold Mine Dr, Diamond Heights to Topaz, four each), the CSV does not
     say which pair is the block's. A block carries two directions of travel, not four, so the pair on the block's own
     axis (bearing()) is kept and the other dropped. read_counts() fails on any block-day left with more than one
     opposing pair."""
+    with_cnn = [r for r in rows if r[5]]
+    blank = [r for r in rows if not r[5]]
+    if with_cnn and blank and {r[1] for r in blank} <= {r[1] for r in with_cnn}:
+        stats["blank_cnn_rows_repeating_cnn_rows_dropped"] += len(blank)
+        rows = with_cnn
     seen, kept = {}, []
     for r in rows:
         j = seen.get(r[:2])
@@ -555,11 +566,6 @@ def one_pair(rows, brg, stats):
         elif r[2] and r[3] and not (kept[j][2] and kept[j][3]):
             kept[j] = r   # of two copies, the one carrying the peak-hour columns
     stats["repeated_rows_dropped"] += len(rows) - len(kept)
-    with_cnn = [r for r in kept if r[5]]
-    blank = [r for r in kept if not r[5]]
-    if with_cnn and blank and sorted(r[1] for r in blank) == sorted(r[1] for r in with_cnn):
-        stats["blank_cnn_rows_repeating_cnn_rows_dropped"] += len(blank)
-        kept = with_cnn
     axis = ("N", "S") if 45 <= brg < 135 else ("E", "W")
     labels = {r[0] for r in kept}
     if len(kept) == 2 and len(labels) == 2 and OPP[min(labels)] != max(labels):

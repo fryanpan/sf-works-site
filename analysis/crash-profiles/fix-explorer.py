@@ -28,8 +28,8 @@ no separate car-share control.
 
 The Fixes Ranked view's Rank by choice ranks on cost per unit of one outcome:
 a person hurt avoided (the default), a person killed or seriously hurt
-avoided, a point of commute route length made calm (outcomes.py, the mean of
-the bike and walk windows), a car trip cut (fixes/mode-shift.json) or a
+avoided, a point of commute route length made calm (outcomes.py and lib/calm.py,
+the mean of the bike and walk shares), a car trip cut (fixes/mode-shift.json) or a
 premature death avoided by more walking and biking (outcomes.py, WHO HEAT).
 The last three are citywide, so in a district they use the citywide cost.
 
@@ -155,7 +155,8 @@ TECH_NOTES = [
     "At an intersection it is the most major street meeting there.",
     "High bike traffic stress is level of traffic stress (LTS) 3 or 4 in SFMTA's Bike Comfort Index on any block the crash touches. "
     "LTS rises with posted speed, lanes and traffic volume, and falls with separated bike lanes. "
-    "A street counts as calm (LTS 1 or 2) only if its measured peak hour is under 100 cars, both directions together, unless it has a separated bike lane. "
+    "The calm routes measure is stricter: a street counts as calm only at LTS 1 or 2 with under 100 cars at its measured peak hour, both directions together, "
+    "and a measured 85th percentile speed of 20 mph or less, unless it has a separated bike lane. "
     "A street counted only by the day is held at 1,130 cars a day or more. A street with no count keeps its Bike Comfort Index rating.",
 ]
 # Study-design terms in the evidence grades, said in plain words on the page; About the Data defines them.
@@ -863,7 +864,7 @@ def build(profiles):
             "msn": f.get("mode_shift_none"),
             "calm": None if f["id"] not in oc["calm"] else {
                 "b": oc["calm"][f["id"]]["bike"], "w": oc["calm"][f["id"]]["walk"], "m": oc["calm"][f["id"]]["mean"],
-                "rule": oc["calm"][f["id"]]["rule"]},
+                "rule": oc["calm"][f["id"]]["rule"], "l": oc["calm_range"][f["id"]]["low"], "h": oc["calm_range"][f["id"]]["high"]},
             "hl": None if f["id"] not in oc["health"] else {
                 "d": oc["health"][f["id"]]["deaths_avoided"], "v": oc["health"][f["id"]]["value"]["mid"]},
             "gl": sorted({x["list"] for x in guide["fixes"][f["id"]]}, key=[k for k, _ in GUIDES].index),
@@ -895,6 +896,11 @@ def build(profiles):
     tl = fm["traffic_lever"]
     about["car_today"] = tl["car_share_today"]
     about["calm_today"] = {k: round(v, 1) for k, v in oc["calm_today"].items()}
+    about["calm_steps"] = [[k, round(v["bike"], 1), round(v["walk"], 1)] for k, v in oc["calm_steps"].items()]
+    about["calm_trips"] = {m: oc["commuters"][m] for m in ("bike", "walk")}
+    about["calm_speed"] = [oc["calm_cutoff"]["blocks_with_speed"], oc["calm_cutoff"]["speed_kinds"].get("res le25 single", {}).get("share_20_or_less")]
+    about["calm_effects"] = oc["calm_effects"]
+    about["calm_not_sized"] = [[i, r] for i, r in sorted(oc["calm_not_sized"].items()) if i in fx]
     about["filter_tested"] = [oc["filter_tested"]["cell_blocks"], oc["filter_tested"]["with_a_count"]]
     about["calm_sources"] = [{"t": x["title"], "u": x["url"]} for x in oc["calm_sources"] if x["url"].startswith("http")]
     about["heat"] = {"rate": oc["health_inputs"]["death_rate_per_100k"], "vsl": oc["health_inputs"]["vsl"],
@@ -1173,7 +1179,7 @@ const phone = () => window.innerWidth <= 760;
 function sig(x, n=2) { if (x === 0) return '0'; const a = Math.abs(x); const e = Math.floor(Math.log10(a)) - n + 1; const v = Math.round(x / Math.pow(10, e)) * Math.pow(10, e); return e < 0 ? v.toFixed(-e) : String(Math.round(v)); }
 function num(x) { if (x == null) return ''; const a = Math.abs(x); if (a >= 100) return Number(sig(x)).toLocaleString('en-US'); if (a >= 10) return sig(x); if (a >= 1) return Number(sig(x)).toFixed(a < 10 && Number(sig(x)) % 1 ? 1 : 0); return Number(sig(x)).toString(); }
 function money2(x) { return x == null ? '' : '$' + (x >= 10 ? Math.round(x).toLocaleString('en-US') : x.toFixed(2)); }
-function money(x) { if (x == null) return ''; if (x === 0) return '$0'; const a = Math.abs(x);
+function money(x) { if (x == null) return ''; if (x === 0) return '$0'; const a = Math.abs(Number(sig(x)));
   if (a >= 1e9) return '$' + sig(x / 1e9) + 'B'; if (a >= 1e6) return '$' + sig(x / 1e6) + 'M'; if (a >= 1e3) return '$' + Number(sig(x)).toLocaleString('en-US'); return '$' + sig(x); }
 function pct(x) { return (x == null) ? '' : (Math.round(x * 1000) / 10 >= 10 || Math.abs(x) < 0.001 ? Math.round(x * 100) : (Math.round(x * 1000) / 10)) + '%'; }
 function effText(e) { if (!e) return ''; if (e.pm) return `${pct(e.hm)} fewer people hurt and ${pct(e.m)} fewer killed or seriously hurt, from the power model on a ${e.pm}`; const f = v => v >= 0 ? pct(v) + ' fewer' : pct(-v) + ' more';
@@ -1388,9 +1394,9 @@ const BY = {
   k: { label: 'Killed or seriously hurt', axis: 'Cost per person killed or seriously hurt avoided', unit: 'per person killed or seriously hurt avoided',
        amt: i => F[i].ak, per: i => F[i].cpk,
        ids: () => RANK.filter(i => F[i].cpk && F[i].cpk.mid != null && F[i].ak.mid > 0).sort((a, b) => F[a].cpk.mid - F[b].cpk.mid || F[b].ak.mid - F[a].ak.mid || (a < b ? -1 : 1)) },
-  c: { label: 'Calm routes', axis: 'Cost a year per point of calm route', unit: 'a year per point of commute route made calm',
-       amt: i => D.fixes[i].calm && D.fixes[i].calm.m > 0 ? { low: D.fixes[i].calm.m, mid: D.fixes[i].calm.m, high: D.fixes[i].calm.m } : null,
-       note: () => `Calm routes: the share of commute route length on stress 1 or 2 streets with under 100 cars at a counted peak hour, today ${D.about.calm_today.bike}% biking and ${D.about.calm_today.walk}% walking. Streets with no count keep their Bike Comfort Index rating. ` },
+  c: { label: 'Calm routes', axis: 'Cost a year per point of calm route', unit: 'a year per point of commute route length made calm',
+       amt: i => { const c = D.fixes[i].calm; return c && c.m > 0 ? { low: c.l, mid: c.m, high: c.h } : null; },
+       note: () => `Calm routes: the share of commute route length on calm streets, today ${D.about.calm_today.bike}% biking and ${D.about.calm_today.walk}% walking. A calm street has under 100 cars at the peak hour, an 85th percentile speed of 20 mph or less, and calm crossings. ` },
   t: { label: 'Car trips cut', axis: 'Cost per car trip cut', unit: 'per car trip cut', amt: i => tripsOf(D.fixes[i]),
        note: () => `Car trips cut: SF's car trips a year that the fix's studies measured falling. ` },
   x: { label: 'Health (deaths avoided)', axis: 'Cost per premature death avoided', unit: 'per premature death avoided by more walking and biking',
@@ -1435,9 +1441,13 @@ function drawRank() {
     const warn = i => F[i].ah && F[i].ah.mid < 0 ? `<b class="warn">Warning: about ${num(-F[i].ah.mid)} more people hurt a year (${span(F[i].ah)}).</b> ` : '';
     document.getElementById('unrList').innerHTML = un.map(i => `<li>${esc(F[i].name)}${tags(i)}: ${warn(i)}${esc(F[i].why)}${infoBlock(i)}</li>`).join('') + (un.length ? `<li style="list-style:none">${legend(un)}</li>` : '');
   } else {
-    const rest = Object.keys(D.fixes).filter(i => keep(i) && !ids.includes(i)).length;
-    document.getElementById('unrTitle').textContent = '';
-    document.getElementById('unrList').innerHTML = rest ? `<li style="list-style:none" class="note">${rest} other fixes ${{ c: "change no street's traffic, lanes, speed or bikeway in a way that moves its stress level, or have no cost yet", t: 'have no study that measured fewer car trips, or no cost yet', x: 'add no measured walking or biking trips, or have no cost yet' }[S.by]}.</li>` : '';
+    const ns = S.by === 'c' ? D.about.calm_not_sized.filter(([i]) => keep(i) && !ids.includes(i)) : [];
+    const nc = S.by === 'c' ? Object.keys(D.fixes).filter(i => keep(i) && !ids.includes(i) && D.fixes[i].calm && D.fixes[i].calm.m > 0) : [];
+    const rest = Object.keys(D.fixes).filter(i => keep(i) && !ids.includes(i) && !nc.includes(i) && !ns.some(([j]) => j === i)).length;
+    document.getElementById('unrTitle').textContent = ns.length + nc.length ? `Not Sized for Calm Routes Yet (${ns.length + nc.length})` : '';
+    document.getElementById('unrList').innerHTML = nc.map(i => `<li>${esc(F[i].name)}${tags(i)}: +${num(D.fixes[i].calm.m)} points, but no cost yet, so it can't be ranked.</li>`).join('')
+      + ns.map(([i, r]) => `<li>${esc(F[i].name)}${tags(i)}: ${esc(r[0].toUpperCase() + r.slice(1))}.</li>`).join('')
+      + (rest ? `<li style="list-style:none" class="note">${rest} other fixes ${{ c: "change no street's traffic, speed, stress level or crossing control by a rule we can size, or have no cost yet", t: 'have no study that measured fewer car trips, or no cost yet', x: 'add no measured walking or biking trips, or have no cost yet' }[S.by]}.</li>` : '');
   }
   const d = document.getElementById('fixDetail');
   if (phone()) { d.innerHTML = ''; return; }
@@ -1505,7 +1515,9 @@ function about() {
   const h = `<p>Crashes are SF's injury crashes ${a.years[0]} to ${a.years[1]} from the Transportation Injury Mapping System and DataSF, about ${a.people_year.toLocaleString('en-US')} people hurt and ${a.ksi_year} killed or seriously hurt a year. Places come from DataSF street, signal, stop sign and High Injury Network data read ${esc(a.read)}.</p>
   <p><b>What is stacked.</b> Area-wide fixes are everything that takes effect across the city, a district or a zone rather than at chosen corners or streets: laws and limits such as stop-as-yield for people biking and a 20 mph limit on every street (which needs a state law), vehicle and fleet rules such as automatic emergency braking, which federal rules require on new cars, and citywide programs and enforcement such as rotating mobile cameras. The vehicle rules cost the city nothing, and their effect is the one once most cars on the road have them. Corner and corridor fixes go at chosen places. <i>Both</i> holds every fix that can be counted.${a.hierarchy ? ` A street hierarchy that keeps through traffic on main streets would avoid about ${num(a.hierarchy[0])} people hurt a year if its sources hold, but SF has no cost for it, so it isn't stacked.` : ''}</p>
   <p><b>Fewer trips by car.</b> Today ${esc(a.car_today)}% of trips to, from and within SF go by car (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf" target="_blank" rel="noopener">SFMTA Travel Decision Survey 2019</a>). Where a study measured fewer car trips, cars or miles, as for a downtown charge, a per-mile charge, parking cash-out and low traffic neighborhoods, that cut is part of the fix's effect, and the car share falls by it, fix after fix. The trips that leave cars go to walking, transit and biking in the mix our model of a 30% car share uses. The trips that switch are short, so vehicle miles fall less than car trips. People in cars are hurt in step with vehicle miles. People walking and biking are hurt in step with about the square root of traffic, and per trip they're hurt less as more of them ride and walk, as London's and New York's riders were while their networks grew. New transit riders add a few injuries, which are on no crash, so a crash group's figure leaves them out. Where a fix's own study already counted its area's fall in traffic, the cut counts only outside that area. Its sources: ${a.traffic_sources.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
-  <p><b>Calm routes and health.</b> Calm routes is the share of commute route length on stress 1 or 2 streets, on each commute's shortest route, for commutes up to a 30-minute e-bike ride and up to a 30-minute walk, as the <a href="https://sf-works.org/transportation/street-roles" target="_blank" rel="noopener">Street Roles Map</a> counts it. A street counts as calm only if its measured peak hour is under 100 cars, both directions together. A street counted only by the day is held at 1,130 cars a day or more, which makes 100 at the peak hour even on a flat day. A street with no count keeps its Bike Comfort Index rating. Filters get calm credit only on counted streets, ${a.filter_tested[1].toLocaleString('en-US')} of the ${a.filter_tested[0].toLocaleString('en-US')} blocks in the candidate cells, where their own traffic cut brings the count under the line: SF's Slow Streets cut traffic by 57% once the citywide drop is taken out (a low-grade before-and-after with no comparison streets), and London's low-traffic cells cut it by 32% at the median. The filter rows overlap, so their calm points don't add. A fix counts only where it changes a street's stress level on the streets it's priced on: a separated bikeway makes a street stress 1, and fewer lanes, a lower posted limit or filters that keep through drivers off a side street change the rating by Mekuria, Furth and Nixon's table, which reads the posted limit as the traffic speed, so a limit cut by signs alone gets the most it could. Streets at 25 mph are already in the table's lowest band, so a 20 mph limit there changes nothing. Health is the premature deaths a year that the walking and biking in a fix's new trips avoid, by the WHO's HEAT method: ${a.heat.rate.walk} deaths a year per 100,000 people aged 25 to 74 and ${a.heat.rate.bike} aged 25 to 64 in SF, each death valued at ${money(a.heat.vsl)}. Sources: ${a.calm_sources.concat(a.heat.sources).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
+  <p><b>Calm routes.</b> Calm routes is the share of commute route length on calm streets, on each commute's shortest route, for the ${a.calm_trips.walk.toLocaleString('en-US')} SF residents who work in SF within a 30-minute walk and the ${a.calm_trips.bike.toLocaleString('en-US')} within a half mile to a 30-minute e-bike ride, as the <a href="https://sf-works.org/transportation/street-roles" target="_blank" rel="noopener">Street Roles Map</a> counts them. A street is calm when three things hold. It's stress 1 or 2 with under 100 cars at its measured peak hour, both directions together; a street counted only by the day is held at 1,130 cars a day or more, and a street with no count keeps its Bike Comfort Index rating. Its 85th percentile car speed is 20 mph or less in SFMTA's speed counts (${a.calm_speed[0].toLocaleString('en-US')} blocks); a street with no count takes the share of counted streets of its kind that are that slow, ${a.calm_speed[1] == null ? '' : Math.round(a.calm_speed[1] * 100) + '% for residential 25 mph streets with one lane each way, '}so its trips count by that share. And the trip doesn't reach a stressful crossing at its end: going straight across a street with no signal and no stop sign facing that street's traffic, where the wait for a gap averages over 10 seconds by the Highway Capacity Manual's method. A separated bike lane is calm for biking whatever the traffic. Each step cuts the share: ${a.calm_steps.map(s => `${esc(s[0])}, ${s[1]}% biking and ${s[2]}% walking`).join('; ')}.</p>
+  <p><b>What earns calm points.</b> A fix counts only where it changes one of those three on the streets it's priced on. A separated bikeway takes biking out of the traffic. Filters cut a counted street's traffic: SF's Slow Streets by 57% once the citywide drop is taken out (a low-grade before-and-after with no comparison streets), and London's low-traffic cells by 32% at the median; only ${a.filter_tested[1].toLocaleString('en-US')} of the ${a.filter_tested[0].toLocaleString('en-US')} blocks in the candidate cells have a count. Speed fixes cut the 85th percentile by what their studies measured, in miles an hour: ${Object.entries(a.calm_effects).map(([k, v]) => `${esc(k)}, ${esc(v)}`).join('; ')}. Signals, all-way stops, beacons and refuges change who waits at a crossing, and a stop-as-yield law lets a rider roll a stop sign into a gap. A fix that cuts car trips citywide lowers every street's traffic by its share. The filter, speed limit and hump rows overlap, so their points don't add.</p>
+  <p><b>Health.</b> Health is the premature deaths a year that the walking and biking in a fix's new trips avoid, by the WHO's HEAT method: ${a.heat.rate.walk} deaths a year per 100,000 people aged 25 to 74 and ${a.heat.rate.bike} aged 25 to 64 in SF, each death valued at ${money(a.heat.vsl)}. Sources: ${a.calm_sources.concat(a.heat.sources).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
   <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. About ${num(a.no_motor[0])} people a year (${num(a.no_motor[1])} killed or seriously hurt) are hurt in crashes with no motor vehicle, such as a bike fall or a bike hitting someone walking. A fix that works on drivers or vehicles, like a camera, a lower limit or fewer car trips, can't prevent those, so only fixes to the street surface, the lighting, the rider or the bike count them. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. Costs are a year: a build cost is spread over its service life, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them. In a supervisor district, every fix, placed or citywide, costs its citywide cost times the district's share of the people hurt in the crashes the fix reaches citywide, and the district's budgets are a tenth of the city's.</p>
   <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
   <p><b>What SF's own results did.</b> Where SF has tested a fix on its own streets, its result sets the low end where the studies were more hopeful:</p>

@@ -1,0 +1,117 @@
+{
+ "about": "Calm routes for all trips: today's calm share of walking and biking trip length weighted by every trip in the ActivitySim run, and the share of trips with a calm route that competes on distance with the shortest one.",
+ "draws": 20,
+ "modes": {
+  "bike": {
+   "bad_moves": 925,
+   "blocks_with_uncertain_speed": 8340,
+   "competitive_pct": {
+    "draws": [
+     0.155,
+     0.169,
+     0.157,
+     0.157,
+     0.193,
+     0.187,
+     0.165,
+     0.159,
+     0.201,
+     0.16,
+     0.173,
+     0.182,
+     0.165,
+     0.178,
+     0.183,
+     0.187,
+     0.163,
+     0.188,
+     0.189,
+     0.179
+    ],
+    "max": 0.2,
+    "mean": 0.17,
+    "min": 0.16
+   },
+   "competitive_pct_bounds": {
+    "high": 5.34,
+    "low": 0.15,
+    "no_speed_test": 7.88
+   },
+   "competitive_pct_street_draws": {
+    "draws": [
+     0.168,
+     0.164,
+     0.202,
+     0.199,
+     0.211,
+     0.227,
+     0.229,
+     0.236,
+     0.202,
+     0.192,
+     0.203,
+     0.21,
+     0.18,
+     0.22,
+     0.213,
+     0.191,
+     0.212,
+     0.195,
+     0.191,
+     0.222
+    ],
+    "max": 0.24,
+    "mean": 0.2,
+    "min": 0.16
+   },
+   "pairs": 1310263,
+   "trips": 2274495,
+   "window_ft": [
+    2640,
+    42240
+   ]
+  },
+  "walk": {
+   "bad_moves": 1312,
+   "blocks_with_uncertain_speed": 0,
+   "competitive_pct": {
+    "draws": [
+     31.702
+    ],
+    "max": 31.7,
+    "mean": 31.7,
+    "min": 31.7
+   },
+   "competitive_pct_bounds": {
+    "high": 31.7,
+    "low": 31.7
+   },
+   "competitive_pct_street_draws": {
+    "draws": [
+     31.702
+    ],
+    "max": 31.7,
+    "mean": 31.7,
+    "min": 31.7
+   },
+   "pairs": 437587,
+   "trips": 1062459,
+   "window_ft": [
+    0,
+    8100
+   ]
+  }
+ },
+ "rule": "Mekuria: calm route at most 25% or 1,760 ft longer than the shortest",
+ "seed": 20261129,
+ "shares_pct": {
+  "all_trips": {
+   "bike": 12.95,
+   "walk": 52.97
+  },
+  "commutes": {
+   "bike": 14.21,
+   "walk": 50.13
+  }
+ }
+}

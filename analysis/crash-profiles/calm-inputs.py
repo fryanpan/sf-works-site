@@ -30,14 +30,15 @@ SPEED  SFMTA Corridor Counts (sfmta.com/media/40635, the file tools/street-safet
   a row with no CNN, or one on another street, is placed by its street and cross streets, as hin-cut-through.py places
   volume rows. On a block that is an Implemented Slow Street today, a count from before the year it opened, or that
   same year, is left out, as the calm volume rule does; such a block takes SFMTA's 2023 Slow Streets evaluation instead
-  (slow_speeds() says how). The file is fixed (2014 to 2022), so the output records its size and SHA-256: a changed
-  file shows as a changed hash.
+  (slow_speeds() says how). On a block with humps, a count from before the year of its first hump, or that year, is
+  left out too, and one with an undated hump keeps no count. The file is fixed (its rows run 2010 to 2023), so the
+  output records its size and SHA-256: a changed file shows as a changed hash.
 
-HUMPS  Blocks with a Complete speed hump, cushion, table or bump in SFMTA's traffic calming layer, so the hump fixes
-  leave them out.
+HUMPS  Blocks with a Complete speed hump, cushion, table or bump in SFMTA's traffic calming layer: the hump fixes
+  leave them out, and lib/calm.py pools them apart.
 
 Checks (stop on failure): block use equal to commutes.json's for both modes, route trips times route feet equal to
-block use times block feet, at least 1,000 blocks with a measured speed, and at least 90% of stop sign corners on the
+block use times block feet, at least 900 blocks with a counted speed, and at least 90% of stop sign corners on the
 network. Standard library only; a second run writes the same bytes.
 """
 import pathlib, sys  # noqa: E401
@@ -146,7 +147,7 @@ def control(B, n_cnn, toward):
                              "stop_corners": len(facing), "stop_corners_on_network": on_net}
 
 
-def speeds(B, place):
+def speeds(B, place, hump_year):
     """{cnn: [v85, mean, year, rows, "count"]} from SFMTA's corridor counts, and the (year, month) range of the rows used."""
     if not HCT.COUNTS.exists():   # a fixed file, read once per machine, as hin-cut-through.py does
         HCT.COUNTS.parent.mkdir(parents=True, exist_ok=True)
@@ -175,16 +176,21 @@ def speeds(B, place):
         for c in cs:
             if c in slow and y <= slow[c]:
                 continue
+            if c in hump_year and (hump_year[c] is None or y <= hump_year[c]):
+                continue   # a count from before the block's humps, or its install year, isn't today's speed
             by[c][y].append((v85, vm, (y, m)))
     out = {}
     used = []
+    pandemic = 0
     for c, ys in by.items():
         ok = [y for y in ys if not all(COVID[0] <= x[2] <= COVID[1] for x in ys[y])]
         y = max(ok) if ok else max(ys)
+        pandemic += not ok
         rs = [x for x in ys[y] if not (COVID[0] <= x[2] <= COVID[1])] or ys[y]
         used += [x[2] for x in rs]
         out[c] = [round(sum(x[0] for x in rs) / len(rs), 1), round(sum(x[1] for x in rs) / len(rs), 1), y, len(rs), "count"]
-    check(len(out) >= 1000, "only %d blocks with a measured speed" % len(out))
+    check(len(out) >= 900, "only %d blocks with a measured speed" % len(out))
+    placed["blocks with only pandemic counts"] = pandemic
     return out, (min(used), max(used)), dict(placed)
 
 
@@ -231,11 +237,18 @@ def slow_speeds(B, place):
 
 
 def humped():
-    """CNNs with a Complete speed hump, cushion, table or bump in SFMTA's traffic calming layer (abhw-ffzx, the street
-    lane's held copy)."""
+    """{cnn: the year its first Complete speed hump, cushion, table or bump went in (None: undated)} from SFMTA's
+    traffic calming layer (abhw-ffzx, the street lane's held copy)."""
     h = street_sources.held("traffic_calming")
-    out = sorted({cnn(r.get("cnn")) for r in h.rows if r.get("current_status") == "Complete" and cnn(r.get("cnn"))
-                  and any(w in (r.get("tc_measure") or "") for w in ("Hump", "Cushion", "Table", "Bump"))})
+    out = {}
+    for r in h.rows:
+        c = cnn(r.get("cnn"))
+        if not c or r.get("current_status") != "Complete" or \
+                not any(w in (r.get("tc_measure") or "") for w in ("Hump", "Cushion", "Table", "Bump")):
+            continue
+        y = str(r.get("install_datetime") or "")[:4]
+        y = int(y) if y.isdigit() else None
+        out[c] = y if c not in out else (None if out[c] is None or y is None else min(out[c], y))
     return out, "DataSF abhw-ffzx, read %s" % h.read_on
 
 
@@ -308,12 +321,12 @@ def main():
     signal, stopped, ctl_src = control(B, n_cnn, toward)
     cl, _, cl_tag = HCT.read_blocks()
     place = HCT.place_index(cl)
-    sp, span, placed = speeds(B, place)
+    bumps, bumps_src = humped()
+    sp, span, placed = speeds(B, place, bumps)
     slow, slow_seg = slow_speeds(B, place)
     n_count = len(sp)
     for c, v in slow.items():
         sp.setdefault(c, v)   # a count from after the street opened wins over the evaluation
-    bumps, bumps_src = humped()
     outbound = one_way(B, n_cnn, cl)
     C = json.load(open(COMMUTES, encoding="utf-8"))
     SRM = HCT_SR
@@ -349,7 +362,7 @@ def main():
         "signal_nodes": signal,
         "stopped_approaches": stopped,
         "outbound_only": outbound,
-        "humped": bumps,
+        "humped": sorted(bumps),
         "speed": {c: sp[c] for c in sorted(sp)},
         "speed_fields": ["v85 mph", "mean mph (median for slow)", "year", "rows", "count or slow"],
         "speed_span": [list(span[0]), list(span[1])],

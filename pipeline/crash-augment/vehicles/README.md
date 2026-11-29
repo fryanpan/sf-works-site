@@ -26,7 +26,7 @@ The tables have one `vehicle_make` field and no model field. Before 2018 it most
 | `vehicle_vpic.py` | The vPIC client, with an on-disk cache so a rerun makes no network call. Weights and heights come from the same cached answer | yes |
 | `vehicle_checks.py` | The quality checks that must pass before a build replaces the last one | yes |
 | `make-aliases.csv` | NCIC make codes and misspellings seen in the data, each to a vPIC make | yes |
-| `bicycle-brands.csv` | Bicycle, e-bike, e-scooter, shared-fleet and moped brands that vPIC does not list, each with its kind and the spellings seen in the data. A non-motor row's `vehicle_make_clean` is the brand; an e-bike or e-scooter brand on a moped row is that e-bike or e-scooter; a moped brand (`PUCH`) is a moped whatever the body type | yes |
+| `bicycle-brands.csv` | Bicycle, e-bike, e-scooter, shared-fleet and moped brands that vPIC does not list, each with its kind and the spellings seen in the data. A spelling one edit from an alias of five letters or more reads as that brand when no other is as close; `GT` and `DIAMOND` count only on a Bicycle body type. A non-motor row's `vehicle_make_clean` is the brand; an e-bike or e-scooter brand on a moped row is that e-bike or e-scooter; a moped brand (`PUCH`) is a moped whatever the body type | yes |
 | `model-aliases.csv` | Model names officers use that vPIC spells otherwise (`MIATA` is the MX-5, `TESLA/Y` the Model Y). A `parent` column lets a sub-model's trims count for its parent too (a Ram 1500 is also a Ram) | yes |
 | `golden.csv` | Raw strings read by hand, with the make and model each must come out as | yes |
 | `make-model-lookup.csv` | Every distinct string as the parser keys it, the make and model it reads, how, and how many rows carry it. The file to review | yes, generated |
@@ -103,7 +103,9 @@ Of the 140,843 parties rows, 109,978 are motor vehicles. Among those, 98% with a
 
 Shares are of motor-vehicle rows. Of the `type_typical` rows, 7,779 are motorcycles, scooters or mopeds, 182 heavy trucks, 165 medium trucks and 100 full-size vans named with no model. Away from `type_typical`, the height method differs from the weight method on 49 rows.
 
-By class, of the motor-vehicle rows: 87,534 light vehicles, 7,909 motorcycles or scooters, 2,486 buses, 583 full-size vans, 182 heavy and 178 medium trucks, 27 pieces of construction equipment, and 11,053 with no class, most of them a make and no model on a `Not Stated` body type. Of the non-motor rows: 10,809 bicycles, 1,974 e-scooters or boards and 670 e-bikes; 4,454 of them carry a brand.
+By class, of the motor-vehicle rows: 87,542 light vehicles, 7,908 motorcycles or scooters, 2,486 buses, 583 full-size vans, 182 heavy and 178 medium trucks, 27 pieces of construction equipment, and 11,042 with no class, most of them a make and no model on a `Not Stated` body type. Of the non-motor rows: 10,790 bicycles, 1,980 e-scooters or boards and 687 e-bikes; 4,637 of them carry a brand.
+
+Known gap: 615 rows on a heavy-truck body type (Truck or Truck Tractor 225, Two Axle Truck 101, Semi 82, and the tow, tank, fire and trailer types) have no class, 490 of them with a make. A make with no model there does not say which GVWR class the truck is in.
 
 The body-type averages: Passenger Car 3,299 lb, Sport Utility Vehicle 4,012, Minivan 4,416, Police Car 4,446, Pickup or Panel Truck 4,745. In height: Passenger Car 58.4 in, Police Car 65.5, Sport Utility Vehicle 67.4, Minivan 70.9, Pickup or Panel Truck 73.2. In front-end height: Passenger Car 41.8 in, Police Car 47.5, Sport Utility Vehicle 49.3, Minivan 50.1, Pickup or Panel Truck 53.3 (`body-type-averages.json`). Most `unmatched` rows are a make with no model on a body type with no average: Not Stated or a bus. Buses have no typical weight yet. `match-summary.json` has the full counts, for victims too.
 
@@ -125,7 +127,18 @@ Two stratified random samples of 200 distinct strings each (in each, 60 with 20 
 
 Random samples of rows, not strings, give the rate a reader meets. They are drawn from the 42,128 motor-vehicle parties since 2018 with make text. A sample of 300 rows (seed 20261130), read by a Fable agent, had 26 wrong before the 2026-11-28 fixes and 9 after. Six of the nine are motorcycle or scooter model codes, which already take a typical weight by type. A fresh sample of 50 that no rule was written against (seed 20261131) had 2 wrong, both now read: a trim run onto the model (`EquinoxLTZ`) and a model the officer put under the wrong make (`BUICK MARINER`). [inference — mine, from the samples]
 
-Four stratified samples of 500 rows (2026-11-29, seeds 20261129 to 20261202) cover the two-wheelers and micromobility as well: 325 motor-vehicle rows, 75 motorcycles, scooters and mopeds, 40 bicycles, 30 e-bikes and 30 e-scooters or boards each. Each was graded before that round's fixes. Wrong rows per 500: 26, 21, 16 and 17 (5.2%, 4.2%, 3.2% and 3.4%; the last has a 95% Wilson interval of 2.1% to 5.4%). Weighted back to the population, where the micromobility strata are about 6% of rows, the four rounds are 3.1%, 1.9%, 1.5% and 1.5% wrong (the last plus or minus 0.9 points); its motor-vehicle stratum alone is 2 of 325. What is left is mostly bicycle, e-bike and e-scooter brands seen once, each added to `bicycle-brands.csv` as it turns up. Not counted as wrong: a motorcycle model code read as no model, since the row takes its type's typical weight either way, and a model truncated so it fits two models (`SANTA F`, `PORSCHE/718`). [inference — mine, graded by the session that wrote the rules]
+Stratified samples of 500 rows cover the two-wheelers and micromobility as well: 325 motor-vehicle rows, 75 motorcycles, scooters and mopeds, 40 bicycles, 30 e-bikes and 30 e-scooters or boards each, weighted back to the 113,594 party rows with make text (where the micromobility strata are about 6%). Each round is a fresh draw graded before its own fixes. "Class or weight" counts the errors that change a row's class or weight; "all" adds a make, brand or model left empty that does not.
+
+| Round | Seed | Graded by | All wrong | All, weighted | Class or weight, weighted |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 20261129 | the parser's author | 26 | 3.1% | |
+| 2 | 20261130 | the parser's author | 21 | 1.9% | |
+| 3 | 20261201 | the parser's author | 16 | 1.5% | |
+| 4 | 20261202 | the parser's author | 17 | 1.5% | |
+| 5 | 20261210 | a Fable agent | 22 | 2.2% (plus or minus 1.2) | 1.2% |
+| 6 | 20261211 | the parser's author | 13 | 2.0% (plus or minus 1.3) | 1.1% (plus or minus 1.0) |
+
+Pooled over rounds 4 to 6, the motor-vehicle stratum is 11 wrong of 975 (1.1%, 95% Wilson interval 0.6% to 2.0%), 7 of them changing a class or weight (0.7%, 0.4% to 1.5%). A single round of 325 cannot show a rate under 1%: none wrong still leaves an upper bound of 1.2%. Every wrong row in rounds 1 to 6 now reads right except five: a Jazzy power wheelchair coded as a motor driven cycle, two brands no list carries (Bestou, Ankai), a Ford upfitter's van (`FORD/NOR-CALVAN`) and a Spartan fire truck that takes no class on its heavy body type. Not counted as wrong: a motorcycle model code read as no model, since the row takes its type's typical weight either way, and a model truncated so it fits two models (`SANTA F`, `PORSCHE/718`). [inference — mine, from the samples]
 
 The checks in `vehicle_checks.py` run after every build, on the new files, before they replace the last good build. A failing check keeps the previous build and exits 1:
 

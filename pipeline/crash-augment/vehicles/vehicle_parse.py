@@ -275,6 +275,12 @@ def lookup_key(raw):
     return "/".join(segs)
 
 
+# (parent, badge) pairs an officer writes together: the badge is the make (BMW/MINI COOPER is a MINI Cooper).
+BADGE_UNDER_PARENT = {("BMW", "MINI")}
+# First words that begin more than one make's name: read only when the rest of the text is a model of exactly one.
+SHARED_FIRST_WORDS = {"ROYAL": ("ROYAL ENFIELD", "ROYAL ALLOY")}
+
+
 class Matcher(object):
     """Parses raw strings against vPIC makes (a {NAME: types} dict) and a models_for(make) -> set callable."""
 
@@ -574,7 +580,7 @@ class Matcher(object):
         segs = [seg.split(" ") for seg in key.split("/") if seg]
         words = [w for seg in segs for w in seg]
         if not words or all(squash(w) in GENERIC for w in words):
-            return Parse(reason="no make named")
+            return Parse(reason="no make named", body=body_named(words))
         # A leading generic word ("OTHER/HONDA") is skipped, unless it is a make ("AUTO CAR" is Autocar).
         while len(segs) > 1 and all(squash(w) in GENERIC for w in segs[0]) and not self.find_make(segs[0]):
             segs = segs[1:]
@@ -586,14 +592,29 @@ class Matcher(object):
             # The model first, with the make after it or not at all (EQUINOX/CHEVY): read when the first segment is a
             # model of exactly one common make and no other segment names a different make.
             if any(squash(w) in BICYCLE_WORDS for w in words):
-                return Parse(reason="make not recognised")
+                return Parse(reason="make not recognised", body=body_named(words))
             el = self.model_first(segs)
             if el:
                 return Parse(make=el[0], model=el[1], make_how="from_model", model_how="exact")
-            return Parse(reason="make not recognised")
+            # A first word several makes begin with (ROYAL: Royal Enfield or Royal Alloy) names the one whose model
+            # the rest of the text is (ROYAL/CONT GT is a Continental GT); otherwise no make.
+            cands = SHARED_FIRST_WORDS.get(squash("".join(first)), ())
+            rest = [w for seg in segs[1:] for w in seg]
+            cands = [self.makes[squash(mk)] for mk in cands if squash(mk) in self.makes]
+            reads = [(mk, self.find_model(mk, rest, None)[0]) for mk in cands]
+            reads = [(mk, m) for mk, m in reads if m]
+            if len(reads) == 1:
+                return Parse(make=reads[0][0], model=reads[0][1], make_how="from_model", model_how="exact")
+            return Parse(reason="make not recognised", body=body_named(words))
         make, prefix, how, used = hit
         rest = first[used:] + [w for seg in segs[1:] for w in seg]
         other = self._other_make(make, rest)
+        if other and (make, other) in BADGE_UNDER_PARENT:
+            # BMW/MINI COOPER: the parent company first, then the badge, which is the make vPIC files the model under.
+            i = next(i for i in range(len(rest)) if self._make_of(squash(rest[i])) and self._make_of(squash(rest[i]))[0] == other)
+            model, mhow = self.find_model(other, rest[i + 1:], None)
+            return Parse(make=other, model=model, make_how=how, model_how=mhow if model else None,
+                         reason=None if model else mhow)
         if other:
             return Parse(reason="two makes named (%s, %s)" % (make, other))
         model, mhow = self.find_model(make, rest, prefix)

@@ -38,8 +38,10 @@ class StubVpic(object):
              "NEW FLYER": {"bus"}, "ROVER": {"low speed vehicle (lsv)"}, "ACURA": {"car"}, "KAWASAKI": {"motorcycle"},
              "LANCE": {"motorcycle"}, "HINO": {"truck", "bus"}, "MERCEDES-BENZ": {"car"}, "DODGE": {"car", "truck"},
              "RAM": {"truck"}, "VOLVO": {"car"}, "LAND ROVER": {"car"}, "JAGUAR": {"car"}, "NISSAN": {"car", "truck"},
-             "MINI": {"car"}, "CHEVROLET": {"car", "truck"}}
-    MODELS = {"TOYOTA": {"Camry", "Prius", "Prius C", "RAV4", "Van"}, "HONDA": {"Civic", "PCX"},
+             "MINI": {"car"}, "CHEVROLET": {"car", "truck"}, "ISUZU": {"truck"},
+             "CHRYSLER": {"car", "multipurpose passenger vehicle (mpv)"}, "GENZE": {"motorcycle"}}
+    MODELS = {"TOYOTA": {"Camry", "Prius", "Prius C", "RAV4", "Van", "Corolla", "Corona"}, "HONDA": {"Civic", "PCX", "CR-V"},
+              "ISUZU": {"NPR"}, "CHRYSLER": {"Caravan", "300"},
               "FORD": {"F-150"}, "YAMAHA": {"Zuma 125"}, "NEW FLYER": {"Xcelsior"}, "ACURA": {"CL", "TL"},
               "KAWASAKI": {"Ninja 400", "Ninja 650", "Ninja 7", "Vulcan 900"}, "LANCE": {"Havana"},
               "HINO": {"L6", "Conventional Type Truck"}, "MERCEDES-BENZ": {"M-Class", "C-Class"},
@@ -147,6 +149,17 @@ def fixture():
         "trek_bike": party(239, 2039, 2, "TREK/FX/BLK", year="", body="Bicycle", ptype="Bicyclist"),
         "talaria_mc": party(240, 2040, 1, "TALARIA/XXX/BLACK", year="", body="Motorcycle"),
         "ebike_text_moped": party(241, 2041, 1, "HONDA/ELECTRIC BIKE/BLK", year="", body="Motor Driven Cycle/Scooter"),
+        "lime_motorized": party(242, 2042, 1, "LIME / GRN & WHITE", year="", body="Motorized Bicycle"),
+        "genze_scoot": party(243, 2043, 1, "GENZE/ SCOOT/ MP/ RED", year="", body="Go-ped, ZIP Electric Scooter, Motorboard",
+                             ptype="Other"),
+        "moped_in_parens": party(244, 2044, 1, "MALAGA (MOPED)", year="", body="Motorcycle"),
+        # The fifteen fixes from the Fable grade of v6 (2026-11-29), one row each.
+        "corola": party(245, 2045, 1, "TOYT/COROLA"),
+        "honda_cry": party(246, 2046, 1, "HONDA/CRY", body="Sport Utility Vehicle"),
+        "chrysler_caravan": party(247, 2047, 1, "CHRYSLER/CARAVAN"),
+        "isusu": party(248, 2048, 1, "ISUSU/PANEL VAN", body="Two Axle Truck"),
+        "gense_scoot": party(249, 2049, 1, "GENSE/SCOOT", year="", body="Motor Driven Cycle/Scooter"),
+        "civic_on_bike": party(250, 2050, 2, "CIVIC", year="", body="Bicycle", ptype="Bicyclist"),
     }
     P += list(special.values())
     V = []
@@ -317,6 +330,18 @@ class Build(unittest.TestCase):
         self.assertEqual(row("trek_bike"), ("TREK", "bicycle", "not_applicable"))
         self.assertEqual(row("talaria_mc"), ("TALARIA", "motorcycle or scooter", "type_typical"))  # an electric dirt bike
         self.assertEqual(row("ebike_text_moped")[1:], ("e-bike", "not_applicable"))  # the text says electric bike
+        self.assertEqual(row("lime_motorized"), ("LIME", "e-scooter or board", "not_applicable"))  # a fleet's e-scooter
+        mm = lambda k: (s[k]["vehicle_make_clean"], s[k]["vehicle_model_clean"])  # noqa: E731
+        self.assertEqual(mm("corola"), ("TOYOTA", "Corolla"))            # one edit from Corona too: Corolla
+        self.assertEqual(mm("honda_cry"), ("HONDA", "CR-V"))
+        self.assertEqual(mm("chrysler_caravan"), ("CHRYSLER", "Caravan"))
+        self.assertIn("Caravan", VF.MINIVAN_MODELS["CHRYSLER"])  # a Chrysler Caravan takes the Minivan average
+        self.assertEqual(mm("isusu")[0], "ISUZU")
+        self.assertEqual(row("gense_scoot")[:2], ("GENZE", "motorcycle or scooter"))  # GENSE is GenZe
+        self.assertEqual(row("civic_on_bike")[0], "")                     # CIVIC is no bicycle brand
+        self.assertEqual(row("genze_scoot")[1:], ("motorcycle or scooter", "type_typical"))  # Scoot's seated GenZe
+        self.assertEqual((s["moped_in_parens"]["estimated_vehicle_weight_lb"], s["moped_in_parens"]["vehicle_match_method"]),
+                         ("%d" % vehicle_class.Classes().typical_weight("moped")[0], "type_typical"))  # (MOPED) is a moped
 
     def test_heights_and_methods(self):
         out = self.build()
@@ -574,6 +599,43 @@ class Parser(unittest.TestCase):
         self.assertEqual(mm("CAMRY/SCHWINN"), (None, None))                     # a word that is no make: not sure
         self.assertEqual(mm("KONA"), (None, None))                              # a bicycle brand too
         self.assertEqual(mm("GIANT/CAMRY"), ("GIANT", None))                    # named make not a car maker
+
+    def test_shared_first_word_badge_and_brands(self):
+        makes = {"ROYAL ENFIELD": {"motorcycle"}, "ROYAL ALLOY": {"motorcycle"}, "BMW": {"car", "motorcycle"},
+                 "MINI": {"car"}}
+        models = {"ROYAL ENFIELD": {"Continental GT", "Bullet"}, "ROYAL ALLOY": {"GT150"}, "MINI": {"Cooper"},
+                  "BMW": {"X5"}}
+        m = vehicle_parse.Matcher(makes, lambda k: set(models.get(k, ())), aliases={},
+                                  model_aliases={("ROYAL ENFIELD", "CONTGT"): "Continental GT"}, common_makes=["BMW", "MINI"])
+        mm = lambda raw: (lambda p: (p.make, p.model))(m.parse(raw))  # noqa: E731
+        self.assertEqual(mm("ROYAL/CONT GT"), ("ROYAL ENFIELD", "Continental GT"))  # the model says which ROYAL
+        self.assertEqual(mm("ROYAL/150"), (None, None))                              # neither's model: no make
+        self.assertEqual(mm("BMW/MINI COOPER"), ("MINI", "Cooper"))                  # the badge under its parent
+        self.assertEqual(m.parse("OTHER/MOPED").body, "moped")                       # a body word with no make
+        b = vehicle_class.load_brands()
+        bo = lambda k, body="x": (vehicle_class.brand_of(k, b, body) or (None,))[0]  # noqa: E731
+        self.assertEqual(bo("DURLTRON SCOOTER"), "DUALTRON")                         # one edit from a brand
+        self.assertEqual(bo("HIBAY/S2"), "HIBOY")
+        self.assertEqual(bo("BAY WHEEL BYCICLE"), "BAY WHEELS")
+        self.assertIsNone(bo("BLACK"))                                               # a colour is never a brand
+        self.assertIsNone(bo("JENSON BIKES"))
+        self.assertIsNone(bo("METEOR GT/M8"))                                        # GT only on a Bicycle body
+        self.assertEqual(bo("GT ZR 1000", "Bicycle"), "GT")
+        self.assertEqual(bo("DIAMOND/BIKE", "Bicycle"), "DIAMONDBACK")
+        self.assertEqual(bo("HOVERFLY"), "HOVERFLY")                                 # not HOVER-1
+        self.assertEqual(bo("HOVER/ELI"), "HOVER-1")
+        self.assertEqual(bo("CIRCOOTER/MATE"), "CIRCOOTER")
+        self.assertEqual(b[vehicle_class._words("CIRCOOTER")[0]][1], "e-scooter")
+        self.assertEqual(bo("ENGWE/EP-2 PRO"), "ENGWE")
+        self.assertEqual(bo("VIVI SPORT E BIKE"), "VIVI")
+        self.assertEqual(bo("MIKE BUFF/BIG RIPPER"), "SE BIKES")                   # an SE model names SE
+        for raw, brand in (("MISSION BICYCLE", "MISSION"), ("FAIRDALE/WEEKENDER", "FAIRDALE"), ("SWOBO", "SWOBO"),
+                           ("DACCORDI", "DACCORDI"), ("CNNONDLE", "CANNONDALE"), ("FARRADAY E-BIKE", "FARADAY"),
+                           ("JOYOR SCOOTER", "JOYOR"), ("SPLACH/E-SCOTER", "SPLACH"), ("GENSE", "GENZE")):
+            self.assertEqual(bo(raw), brand)
+        self.assertEqual(bo("RAD POWER/MISSION"), "RAD POWER BIKES")              # the Rad Mission stays Rad
+        self.assertIsNone(bo("TRUCK"))                                            # one edit from a brand, not one
+        self.assertIsNone(bo("CIVIC"))
 
     def test_text_body_word_sets_the_two_wheeler_type(self):
         t = vehicle_class.Classes()

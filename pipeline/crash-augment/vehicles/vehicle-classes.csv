@@ -114,3 +114,19 @@ CUSHMAN,,,light vehicle,,,"utility and parking three-wheelers; vPIC lists it as 
 ARCIMOTO,,,light vehicle,,,"three-wheeled car; vPIC lists it as a motorcycle"
 SEGWAY,,,motorcycle or scooter,,,"stand-up scooters and ATVs: no typical weight"
 GENZE,,,motorcycle or scooter,scooter,,electric scooter maker
+FORD,Transit,,full-size van,van,,"full-size van (Transit Connect is a compact van and stays a light vehicle)"
+FORD,E-150,E150;ECONOLINE 150,full-size van,van,,Econoline / E-Series van
+FORD,E-250,E250;ECONOLINE 250,full-size van,van,,Econoline / E-Series van
+FORD,E-350,E350;ECONOLINE 350,full-size van,van,,Econoline / E-Series van
+CHEVROLET,Express,,full-size van,van,,full-size van
+GMC,Savana,,full-size van,van,,full-size van
+RAM,ProMaster 1500,,full-size van,van,,full-size van (ProMaster City is a compact van)
+RAM,ProMaster 2500,,full-size van,van,,full-size van
+RAM,ProMaster 3500,,full-size van,van,,full-size van
+DODGE,Sprinter,,full-size van,van,,the Sprinter sold under Dodge to 2009
+DODGE,Ram Van,,full-size van,van,,full-size van
+MERCEDES-BENZ,Sprinter,,full-size van,van,,full-size van
+FREIGHTLINER,Sprinter,,full-size van,van,,the Sprinter sold under Freightliner
+NISSAN,NV,NV1500;NV2500;NV3500,full-size van,van,,"full-size van (the NV200 is a compact van)"
+FORD,Econoline,,full-size van,van,,Econoline / E-Series van with no load rating written
+RAM,ProMaster,,full-size van,van,,ProMaster with no load rating written

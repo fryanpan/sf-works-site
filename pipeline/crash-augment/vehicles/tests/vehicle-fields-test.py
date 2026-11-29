@@ -37,12 +37,15 @@ class StubVpic(object):
     MAKES = {"TOYOTA": {"car"}, "HONDA": {"car", "motorcycle"}, "FORD": {"truck"}, "YAMAHA": {"motorcycle"},
              "NEW FLYER": {"bus"}, "ROVER": {"low speed vehicle (lsv)"}, "ACURA": {"car"}, "KAWASAKI": {"motorcycle"},
              "LANCE": {"motorcycle"}, "HINO": {"truck", "bus"}, "MERCEDES-BENZ": {"car"}, "DODGE": {"car", "truck"},
-             "RAM": {"truck"}}
+             "RAM": {"truck"}, "VOLVO": {"car"}, "LAND ROVER": {"car"}, "JAGUAR": {"car"}, "NISSAN": {"car", "truck"},
+             "MINI": {"car"}, "CHEVROLET": {"car", "truck"}}
     MODELS = {"TOYOTA": {"Camry", "Prius", "Prius C", "RAV4", "Van"}, "HONDA": {"Civic", "PCX"},
               "FORD": {"F-150"}, "YAMAHA": {"Zuma 125"}, "NEW FLYER": {"Xcelsior"}, "ACURA": {"CL", "TL"},
               "KAWASAKI": {"Ninja 400", "Ninja 650", "Ninja 7", "Vulcan 900"}, "LANCE": {"Havana"},
               "HINO": {"L6", "Conventional Type Truck"}, "MERCEDES-BENZ": {"M-Class", "C-Class"},
-              "DODGE": {"Ram", "Charger"}, "RAM": {"1500", "2500"}}
+              "DODGE": {"Ram", "Charger"}, "RAM": {"1500", "2500"}, "VOLVO": {"XC90", "XC60"},
+              "LAND ROVER": {"Defender"}, "JAGUAR": {"XK"}, "NISSAN": {"NV", "Quest"}, "MINI": {"Cooper"},
+              "CHEVROLET": {"Silverado"}}
     MOTO = {"HONDA": {"PCX"}, "YAMAHA": {"Zuma 125"}, "KAWASAKI": {"Ninja 400", "Ninja 650", "Vulcan 900"}}
 
     def models_for_type(self, make, vehicle_type):
@@ -63,7 +66,11 @@ class StubVpic(object):
              "FORD": [("F-150 P/U REG CAB 2WD", 4500.0, 75.5, 18.0)],
              # Transport Canada's 1990s Acura trims lead with the engine size, and its early M-Class trims say ML320.
              "ACURA": [("3.0 CL 2DR COUPE", 3200.0, 54.7, 14.0)],
-             "MERCEDES-BENZ": [("ML320 4DR SUV 4WD", 4800.0, 69.8, 17.0)],
+             "MERCEDES-BENZ": [("ML320 4DR SUV 4WD", 4800.0, 69.8, 17.0),
+                               ("SPRINTER 2500 CARGO VAN 144-IN WB HIGH ROOF", 5800.0, 108.0, 20.0)],
+             "VOLVO": [("XC90 AWD 4DR SUV", 4600.0, 69.9, 17.0)],
+             "JAGUAR": [("XK 2DR COUPE", 3700.0, 52.0, 13.0), ("XKR 2DR COUPE", 3900.0, 52.0, 13.0)],
+             "LAND ROVER": [("DEFENDER 110 4DR SUV", 5000.0, 77.0, 18.0)],
              "RAM": [("RAM 1500 QUAD CAB 2WD", 4900.0, 76.0, 18.0), ("RAM 2500 CREW CAB 4WD", 6500.0, 78.0, 18.0)]}
     # A Ram is a Dodge to model year 2010 (the stub's years run 2010 to 2020): its trims are filed under DODGE.
     DODGE_2010 = [("RAM 1500 QUAD CAB 2WD", 4700.0, 75.0, 18.0), ("RAM 2500 QUAD CAB 4WD", 6100.0, 77.0, 18.0)]
@@ -125,6 +132,14 @@ def fixture():
         "dodge_ram_2010": party(226, 2026, 1, "DODGE/RAM/WHITE", year="2010", body="Pickup or Panel Truck"),
         "pcx": party(227, 2027, 1, "Honda/PCX 150/Black", body="Motor Driven Cycle/Scooter"),
         "honda_mc": party(228, 2028, 1, "HONDA BLACK", body="Moped"),
+        # The five rows Bryan flagged in the v3 sample (2026-11-28), and two more of the same kinds.
+        "mb_sprinter": party(229, 2029, 1, "MB/SPRINTER/WH", body="Minivan"),
+        "ford_van": party(230, 2030, 1, "FORD / VAN / WHITE", body="Minivan"),
+        "jaguar_xkr": party(231, 2031, 1, "Jaguar/ XKR/ Green"),
+        "volvo_xc90": party(232, 2032, 1, "VOLVO/XC90BLACK", body="Sport Utility Vehicle"),
+        "defender": party(233, 2033, 1, "LNDR/DEFN/BLK", body="Sport Utility Vehicle"),
+        "nissan_van_minivan": party(234, 2034, 1, "NISSAN/VAN", body="Minivan"),
+        "toyota_van": party(235, 2035, 1, "TOYOTA/VAN", body="Minivan"),
     }
     P += list(special.values())
     V = []
@@ -210,6 +225,27 @@ class Fixes(unittest.TestCase):
                          ("%.1f" % fe, "exact_make_model_year"))
         self.assertEqual(self.crashes["2001"]["heaviest_vehicle_front_end_height_in"], "%.1f" % fe)
         self.assertEqual(self.got("ninja", "estimated_front_end_height_in", "vehicle_front_end_match_method"), ("", "unmatched"))
+
+
+    def test_mb_is_mercedes_and_a_sprinter_is_a_full_size_van(self):
+        self.assertEqual(self.got("mb_sprinter", "vehicle_make_clean", "vehicle_model_clean", "vehicle_class",
+                                  "estimated_vehicle_weight_lb", "vehicle_match_method"),
+                         ("MERCEDES-BENZ", "Sprinter", "full-size van", "5800", "exact_make_model_year"))
+
+    def test_a_van_with_no_model_is_a_full_size_van(self):
+        lb = str(int(round(vehicle_class.Classes().typical_weight("van")[0])))
+        self.assertEqual(self.got("ford_van", "vehicle_make_clean", "vehicle_model_clean", "vehicle_class",
+                                  "estimated_vehicle_weight_lb", "vehicle_match_method"),
+                         ("FORD", "", "full-size van", lb, "type_typical"))
+        # Nissan sold the Quest, so a Nissan van coded as a minivan stays one; Toyota sells only minivans.
+        for k in ("nissan_van_minivan", "toyota_van"):
+            self.assertEqual(self.got(k, "vehicle_class", "vehicle_match_method"), ("light vehicle", "unmatched"))  # the stub has no Minivan average
+
+    def test_xkr_xc90_and_defender(self):
+        self.assertEqual(self.got("jaguar_xkr", "vehicle_model_clean", "estimated_vehicle_weight_lb"), ("XKR", "3900"))
+        self.assertEqual(self.got("volvo_xc90", "vehicle_model_clean", "estimated_vehicle_weight_lb"), ("XC90", "4600"))
+        self.assertEqual(self.got("defender", "vehicle_make_clean", "vehicle_model_clean", "estimated_vehicle_weight_lb"),
+                         ("LAND ROVER", "Defender", "5000"))
 
 
 class Build(unittest.TestCase):
@@ -473,7 +509,7 @@ class Build(unittest.TestCase):
 class Parser(unittest.TestCase):
     def setUp(self):
         s = StubVpic()
-        self.m = vehicle_parse.Matcher(s.makes(), s.models, common_makes=["TOYOTA"])
+        self.m = vehicle_parse.Matcher(s.makes(), s.models, common_makes=["TOYOTA", "HONDA", "DODGE"])
 
     def test_cases(self):
         def mm(raw):
@@ -485,6 +521,29 @@ class Parser(unittest.TestCase):
         self.assertEqual(mm("ROVER"), (None, None))                            # low speed vehicle maker needs an alias
         self.assertEqual(mm("WHITE/TOYOTA/RAV 4"), ("TOYOTA", "RAV4"))
         self.assertEqual(self.m.parse("TOYOTA/PRI").model, "Prius")            # Prius C only extends Prius
+        self.assertEqual(mm("VOLVO/XC90BLACK"), ("VOLVO", "XC90"))             # a colour run onto the model
+        self.assertEqual(mm("VOLVO/XC90BLK"), ("VOLVO", "XC90"))
+        self.assertEqual(mm("VOLVO/XC70BLACK"), ("VOLVO", None))               # peeled only onto a known model
+        self.assertEqual(mm("MINI VAN"), (None, None))                         # a minivan, not a MINI
+        self.assertEqual(mm("NISSAN/VAN/NV1500"), ("NISSAN", "NV"))            # a body word before the model
+        self.assertEqual(self.m.parse("FORD/VAN/WHITE").body, "van")
+        self.assertEqual(self.m.parse("FORD/MINI VAN").body, "minivan")
+        self.assertEqual(self.m.parse("CHEVROLET/PK/BROWN").body, "pickup")    # a body word in the text
+        self.assertEqual(self.m.parse("HONDA SCOOTER BLK").body, "scooter")
+        self.assertEqual(mm("TOYOTA OR HONDA/GREEN"), (None, None))            # two makes named: no make
+        self.assertEqual(mm("HONDA/TOYOTA"), (None, None))
+        self.assertEqual(mm("DODGE/RAM"), ("DODGE", "Ram"))                    # a model of the make, not a second make
+        self.assertEqual(mm("TOYOTA/CAMRY/OR"), ("TOYOTA", "Camry"))           # OR is orange here
+
+    def test_text_body_word_sets_the_two_wheeler_type(self):
+        t = vehicle_class.Classes()
+        self.assertEqual(t.classify("HONDA", None, "Motorcycle", {"car", "motorcycle"}, set(), named="scooter").type, "scooter")
+        self.assertEqual(t.classify("YAMAHA", None, "Motor Driven Cycle/Scooter", {"motorcycle"}, set(), named="moped").type,
+                         "moped")
+        van = t.classify("FORD", None, "Minivan", {"truck"}, set(), named="van")
+        self.assertEqual((van.vehicle_class, van.type), ("full-size van", "van"))
+        # A Transit coded as a bus is a cutaway shuttle bus.
+        self.assertEqual(t.classify("FORD", "Transit", "Paratransit", {"truck"}, set()).vehicle_class, "bus")
 
 
 class VpicCache(unittest.TestCase):

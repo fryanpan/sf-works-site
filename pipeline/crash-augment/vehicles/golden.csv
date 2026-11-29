@@ -85,3 +85,29 @@ DODGE/RAM1500/BLK,DODGE,Ram 1500,the parser keeps Dodge; the build files a 2011-
 YAMAHA/ZUMA,YAMAHA,Zuma,scooter family
 BMW/i4/BLUE,BMW,i4,I4 is a model here; not a cylinder count
 BMW/5.28i/BLU,BMW,528i,a model number with a dot; not an engine size
+MB/SPRINTER/WH,MERCEDES-BENZ,Sprinter,MB is Mercedes-Benz (2026-11-28 v3 sample)
+FORD / VAN / WHITE,FORD,,a van with no model; the build classes it a full-size van (v3 sample)
+Jaguar/ XKR/ Green,JAGUAR,XKR,spaces round the slashes; XKR is the XK's supercharged version (v3 sample)
+VOLVO/XC90BLACK,VOLVO,XC90,a colour run onto the model (v3 sample)
+LNDR/DEFN/BLK,LAND ROVER,Defender,DEFN is the Defender (v3 sample)
+MINI VAN,,,a minivan; not a MINI
+NISSAN/VAN/NV1500,NISSAN,NV,a body word before the model
+HON/ACCOR/GRN,HONDA,Accord,HON is Honda (2026-11-28 sample of 300)
+FOR/F-150/WHITE,FORD,F-150,FOR is Ford
+TSMR/Y,TESLA,Model Y,TSMR is the NCIC code for Tesla
+Mercedez/ C 300/ Black,MERCEDES-BENZ,C-Class,a series code written as two words
+MERZ/GLC 300,MERCEDES-BENZ,GLC-Class,
+TOYOTA/FOUR RUNNER,TOYOTA,4Runner,
+HYUNDAI/ICONIC/BLK,HYUNDAI,Ioniq,misspelling
+CADALLIAC/ELR/RED,CADILLAC,ELR,misspelt make
+HYUNDAI/ELENTRA,HYUNDAI,Elantra,misspelling; Elantra GT only extends Elantra
+INFINITI/G37S,INFINITI,G37,
+NISSAN/ROGUEBLK,NISSAN,Rogue,a colour run onto the model
+FORD/TRANSIT250,FORD,Transit,a load rating run onto the model
+FORD/ECONOLINE,FORD,Econoline,the E-Series van
+RAM/PROMASTER,RAM,ProMaster,
+JEEP/RUBICON,JEEP,Wrangler,the Rubicon is a Wrangler trim
+Toyota or Honda/Green,,,the officer named two makes
+CHEVY/CHRSYLER/GRAY,,,two makes
+DODGE/RAM,DODGE,Ram,RAM is a Dodge model here; not a second make
+TOYOTA/LAND CRUISER,TOYOTA,Land Cruiser,not Land Rover

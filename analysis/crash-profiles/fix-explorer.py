@@ -949,7 +949,7 @@ svg text { font-family: inherit; }
 .steps li.sel { background:var(--teal-soft); }
 .steps li.aside { cursor:default; color:var(--muted); font-size:12.5px; }
 .steps li .more { grid-column: 2 / 4; display:none; color:var(--muted); font-size:12.5px; }
-.steps li.sel .more { display:block; }
+.steps li.open .more { display:block; }
 .tag.q { background:#eef0f3; color:#59626f; }
 .tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:8px; background:#fdf1d3; color:#6b4e00; margin-left:4px; white-space:nowrap; vertical-align:1px; }
 /* group bars */
@@ -1271,19 +1271,27 @@ function drawStack() {
   // a tap anywhere on the plot picks the step nearest along x
   box.querySelector('.hit').onclick = e => { const r = box.querySelector('svg').getBoundingClientRect(), x = e.clientX - r.left;
     let best = 0; P.forEach(p => { if (Math.abs(p.x - x) < Math.abs(P[best].x - x)) best = p.i; });
-    S.step = best; drawStack(); drawSteps(true); writeHash();
+    S.step = best; OPEN = best; drawStack(); drawSteps(true); writeHash();
     if (phone()) document.querySelector('#stepList .sel').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 }
 function drawBudgets() {
   const st = D.stacks[S.stack], hk = S.measure === 'h';
-  if (S.dist) { document.getElementById('budTable').innerHTML = ''; document.getElementById('budNote').textContent = `Budgets are for the whole city; pick All of SF to see what each buys. In ${S.dist}, a fix costs its citywide cost times the district's share of the people hurt in the crashes it reaches.`; return; }
+  // a district's budgets are a tenth of the city's, and buy the stack's fixes in order, at their district cost, until
+  // the next would go over; the city's skip-ahead pick would need each skipped fix's effect recounted on the crashes
+  const steps = stepsOf(S.stack);
+  const budgets = !S.dist ? st.budgets : st.budgets.map(b0 => { const b = b0.b / 10; let n = 0, h = 0, k = 0, spent = 0;
+    while (n < steps.length && steps[n].add + spent <= b) { spent += steps[n].add; h += steps[n].dh; k += steps[n].dk; n++; }
+    return { b, n, h, k, spent }; });
   const row = b => b;
-  const all = b => b.n >= st.steps.length;
+  const all = b => b.n >= steps.length;
   const cols = [[hk ? 'People hurt avoided' : 'Killed or seriously hurt avoided', b => all(b) ? 'Every fix: the end of the line' : num(hk ? b.h : b.k)]];
   document.getElementById('budTable').innerHTML = `<tr><th>Budget a year</th><th>Spent</th><th class="wideOnly">Fixes</th>${cols.map(([t]) => `<th>${t}</th>`).join('')}</tr>`
-    + st.budgets.map((b, i) => `<tr><td>${money(b.b)}</td><td>${money(b.spent)}</td><td class="wideOnly">${b.n}</td>${cols.map(([, f]) => `<td>${f(row(b, i))}</td>`).join('')}</tr>`).join('');
-  document.getElementById('budNote').textContent = 'The cheapest fixes per person hurt avoided that fit, skipping any that would go over and going on to the next.';
+    + budgets.map((b, i) => `<tr><td>${money(b.b)}</td><td>${money(b.spent)}</td><td class="wideOnly">${b.n}</td>${cols.map(([, f]) => `<td>${f(row(b, i))}</td>`).join('')}</tr>`).join('');
+  document.getElementById('budNote').textContent = S.dist ? `A tenth of the citywide budgets, about one district's part of SF's. Each buys the stack's fixes in order, at their ${S.dist} cost, until the next would go over.`
+    : 'The cheapest fixes per person hurt avoided that fit, skipping any that would go over and going on to the next.';
 }
+// the step whose row is open: none until a row or the chart is tapped, so a row's details stay hidden until it opens
+let OPEN = -1;
 function drawSteps(scroll) {
   const st = D.stacks[S.stack], m = S.measure, steps = stepsOf(S.stack);
   const ol = document.getElementById('stepList');
@@ -1292,12 +1300,14 @@ function drawSteps(scroll) {
     const v = more(m === 'h' ? s.dh : s.dk, unit);
     const f = F[s.id];
     const per = s.add === 0 ? 'No city cost at this step.' : 'About ' + (m === 'h' ? money(s.add / Math.max(s.dh, 1e-9)) + ' per person hurt avoided' : money(s.add / Math.max(s.dk, 1e-9)) + ' per person killed or seriously hurt avoided') + ' at this step.';
-    return `<li data-i="${i}" class="${i === S.step ? 'sel' : ''}"><span class="n">${i + 1}</span><span>${esc(f.name)}${tags(s.id)}</span><span class="v">${v}</span>
+    return `<li data-i="${i}" class="${i === S.step ? 'sel' : ''}${i === OPEN ? ' open' : ''}" aria-expanded="${i === OPEN}"><span class="n">${i + 1}</span><span>${esc(f.name)}${tags(s.id)}</span><span class="v">${v}</span>
       <span class="more">${fullName(s.id)}${esc(f.how)}<br>${per}${f.ms ? ` Car trips fall to ${s.car}% of trips.` : ''}${infoBlock(s.id)}</span></li>`; }).join('')
     + (st.not_added.length ? `<li style="cursor:default;display:block;color:#59626f;font-size:12.5px">Not added, because a version of them is already in or they avoid no one on what is left: ${st.not_added.map(i => esc(F[i].name)).join('; ')}.</li>` : '');
   const endCar = steps.length ? steps[steps.length - 1].car : D.about.car_today;
   document.getElementById('stepLegend').innerHTML = (endCar < D.about.car_today ? `<p class="legend">Car trips: ${D.about.car_today}% of trips today, ${endCar}% with every fix here, from the fixes that measured fewer car trips.</p>` : '') + legend(st.steps.map(s => s.id));
-  ol.onclick = e => { const li = e.target.closest('li[data-i]'); if (!li) return; S.step = +li.dataset.i; drawStack(); drawSteps(false); writeHash(); };
+  // a tap inside a row's details block or on a link opens it; redrawing the list here would close it again
+  ol.onclick = e => { if (e.target.closest('details, a')) return; const li = e.target.closest('li[data-i]'); if (!li) return;
+    const i = +li.dataset.i; OPEN = OPEN === i ? -1 : i; S.step = i; drawStack(); drawSteps(false); writeHash(); };
   if (scroll) { const sel = ol.querySelector('.sel'); if (sel && !phone()) sel.scrollIntoView({ block: 'nearest' }); }
 }
 
@@ -1407,7 +1417,7 @@ function drawRank() {
   const inl = i => phone() && i === S.fix ? `<tr class="inl"><td colspan="3">${fixDetail(i)}</td></tr>` : '';
   const axis = `<tr class="axis"><td></td><td class="wideOnly"><div class="axt">${esc(B.axis)} (log scale)</div><svg width="${W}" height="14">${ticks.map(v => `<text x="${X(v)}" y="11" text-anchor="middle" font-size="11" fill="#59626f">${tick(v)}</text>`).join('')}</svg></td><td class="v"><span class="phoneOnly axt">${esc(B.axis.replace(/^Cost /, '').replace(/^per /, 'Per '))}</span></td></tr>`;
   const t = document.getElementById('rankTable');
-  document.getElementById('rankTitle').textContent = 'Fixes Ranked, Cheapest First' + (B.note ? ` (${ids.length})` : '');
+  document.getElementById('rankTitle').textContent = 'Fixes Ranked, Cheapest First' + (B.note ? ` (${ids.length}${ids.length < B.ids().length ? ' of ' + B.ids().length : ''})` : '');
   document.getElementById('rankNote').innerHTML = (B.note ? B.note() : '') + (S.dist && B.note ? 'Citywide figures. ' : '');
   t.innerHTML = paid.length ? axis + paid.map(i => { const f = F[i], c = B.per(i);
     const svg = `<svg width="${W}" height="16"><line x1="${X(lo)}" x2="${X(hi)}" y1="8" y2="8" stroke="#eceff2"/><line x1="${X(c.low || lo)}" x2="${X(c.high == null ? hi : c.high)}" y1="8" y2="8" stroke="#2f7d76" stroke-width="2.5" opacity="0.6"/><circle cx="${X(c.mid)}" cy="8" r="4.5" fill="#2f7d76"/></svg>`;
@@ -1496,7 +1506,7 @@ function about() {
   <p><b>What is stacked.</b> Area-wide fixes are everything that takes effect across the city, a district or a zone rather than at chosen corners or streets: laws and limits such as stop-as-yield for people biking and a 20 mph limit on every street (which needs a state law), vehicle and fleet rules such as automatic emergency braking, which federal rules require on new cars, and citywide programs and enforcement such as rotating mobile cameras. The vehicle rules cost the city nothing, and their effect is the one once most cars on the road have them. Corner and corridor fixes go at chosen places. <i>Both</i> holds every fix that can be counted.${a.hierarchy ? ` A street hierarchy that keeps through traffic on main streets would avoid about ${num(a.hierarchy[0])} people hurt a year if its sources hold, but SF has no cost for it, so it isn't stacked.` : ''}</p>
   <p><b>Fewer trips by car.</b> Today ${esc(a.car_today)}% of trips to, from and within SF go by car (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf" target="_blank" rel="noopener">SFMTA Travel Decision Survey 2019</a>). Where a study measured fewer car trips, cars or miles, as for a downtown charge, a per-mile charge, parking cash-out and low traffic neighborhoods, that cut is part of the fix's effect, and the car share falls by it, fix after fix. The trips that leave cars go to walking, transit and biking in the mix our model of a 30% car share uses. The trips that switch are short, so vehicle miles fall less than car trips. People in cars are hurt in step with vehicle miles. People walking and biking are hurt in step with about the square root of traffic, and per trip they're hurt less as more of them ride and walk, as London's and New York's riders were while their networks grew. New transit riders add a few injuries, which are on no crash, so a crash group's figure leaves them out. Where a fix's own study already counted its area's fall in traffic, the cut counts only outside that area. Its sources: ${a.traffic_sources.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
   <p><b>Calm routes and health.</b> Calm routes is the share of commute route length on stress 1 or 2 streets, on each commute's shortest route, for commutes up to a 30-minute e-bike ride and up to a 30-minute walk, as the <a href="https://sf-works.org/transportation/street-roles" target="_blank" rel="noopener">Street Roles Map</a> counts it. A street counts as calm only if its measured peak hour is under 100 cars, both directions together. A street counted only by the day is held at 1,130 cars a day or more, which makes 100 at the peak hour even on a flat day. A street with no count keeps its Bike Comfort Index rating. Filters get calm credit only on counted streets, ${a.filter_tested[1].toLocaleString('en-US')} of the ${a.filter_tested[0].toLocaleString('en-US')} blocks in the candidate cells, where their own traffic cut brings the count under the line: SF's Slow Streets cut traffic by 57% once the citywide drop is taken out (a low-grade before-and-after with no comparison streets), and London's low-traffic cells cut it by 32% at the median. The filter rows overlap, so their calm points don't add. A fix counts only where it changes a street's stress level on the streets it's priced on: a separated bikeway makes a street stress 1, and fewer lanes, a lower posted limit or filters that keep through drivers off a side street change the rating by Mekuria, Furth and Nixon's table, which reads the posted limit as the traffic speed, so a limit cut by signs alone gets the most it could. Streets at 25 mph are already in the table's lowest band, so a 20 mph limit there changes nothing. Health is the premature deaths a year that the walking and biking in a fix's new trips avoid, by the WHO's HEAT method: ${a.heat.rate.walk} deaths a year per 100,000 people aged 25 to 74 and ${a.heat.rate.bike} aged 25 to 64 in SF, each death valued at ${money(a.heat.vsl)}. Sources: ${a.calm_sources.concat(a.heat.sources).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
-  <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. About ${num(a.no_motor[0])} people a year (${num(a.no_motor[1])} killed or seriously hurt) are hurt in crashes with no motor vehicle, such as a bike fall or a bike hitting someone walking. A fix that works on drivers or vehicles, like a camera, a lower limit or fewer car trips, can't prevent those, so only fixes to the street surface, the lighting, the rider or the bike count them. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. Costs are a year: a build cost is spread over its service life, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them.</p>
+  <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. About ${num(a.no_motor[0])} people a year (${num(a.no_motor[1])} killed or seriously hurt) are hurt in crashes with no motor vehicle, such as a bike fall or a bike hitting someone walking. A fix that works on drivers or vehicles, like a camera, a lower limit or fewer car trips, can't prevent those, so only fixes to the street surface, the lighting, the rider or the bike count them. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. Costs are a year: a build cost is spread over its service life, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them. In a supervisor district, every fix, placed or citywide, costs its citywide cost times the district's share of the people hurt in the crashes the fix reaches citywide, and the district's budgets are a tenth of the city's.</p>
   <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
   <p><b>What SF's own results did.</b> Where SF has tested a fix on its own streets, its result sets the low end where the studies were more hopeful:</p>
   <ul>${a.sf.map(s => `<li>${esc(s.fixes.join('; '))}: ${esc(s.what)}. Low end set to ${s.low < 0 ? pct(-s.low) + ' more crashes' : s.low === 0 ? 'no effect' : pct(s.low) + ' fewer'}.</li>`).join('')}</ul>
@@ -1549,7 +1559,7 @@ dsel.innerHTML = [['', 'All of SF']].concat(D.districts.map(d => [d, d])).map(([
 dsel.value = S.dist;
 dsel.onchange = () => { S.dist = dsel.value; applyDist(); S.fix = null; S.group = null; render(); };
 setView(S.view);
-chips('stackChips', D.stack_order.map(k => [k, D.stacks[k].label]), 'stack', () => { S.step = 0; render(); });
+chips('stackChips', D.stack_order.map(k => [k, D.stacks[k].label]), 'stack', () => { S.step = 0; OPEN = -1; render(); });
 chips('measureChips', [['h', 'People hurt'], ['k', 'Killed or seriously hurt']], 'measure', render);
 const gsel = document.getElementById('groupSel');
 gsel.innerHTML = D.grouping_order.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');

@@ -159,3 +159,16 @@ GRADALL,GRADALL,,equipment maker vPIC does not list
 TAO TAO,TAOTAO,,scooter maker spelled as two words
 TAOTA,TAOTAO,,misspelling
 FUSO,MITSUBISHI FUSO,,
+MB,MERCEDES-BENZ,,"officers' short form; every MB string in the parties table (MB/SPRINTER, MB/C300, MB/S580) is a Mercedes"
+MBZ,MERCEDES-BENZ,,
+MBENZ,MERCEDES-BENZ,,
+HON,HONDA,,"officers' short form; every HON string (HON/CRV, HON/ACC, HON/PCX150) is a Honda"
+TSMR,TESLA,,NCIC code (Tesla Motors); every TSMR string is a Tesla model
+ETI,ETI ELECTRIC TRANSIT INC,,Muni's trolley coaches (ETI/MUNI BUS)
+NEOPL,NEOPLAN,,NCIC code
+SPARTAN,SPARTAN MOTORS,,fire apparatus chassis (SPARTAN METROSTAR)
+STERLING,STERLING TRUCK,,
+FOR,FORD,,officers' short form (FOR/F-150)
+YAMH,YAMAHA,,officers' short form (YAMH/ZUMA)
+CADALLIAC,CADILLAC,,misspelling
+LW,LIVEWIRE,,officers' short form (LW/LIVEWIRE)

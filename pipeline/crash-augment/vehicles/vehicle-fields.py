@@ -43,11 +43,13 @@ on, read from the victim row's own party fields):
       model_10yr_avg           the model with no usable year: mean over the ten model years ending at the
                                crash year, or, when a year is given but Transport Canada has no trims
                                for it, over the ten model years around it (year-5 to year+4)
-      type_typical             a motorcycle, scooter, moped or medium or heavy truck with no model weight: the
+      type_typical             a motorcycle, scooter, moped, full-size van or medium or heavy truck with no model weight: the
                                typical curb weight of its type or GVWR class (vehicle_class.py,
                                type-typical-weights.csv, which cites the spec sheets and NRC 2010 Table 2-1)
       body_type_avg            no model weight: the mean of every exact_make_model_year weight among
-                               parties rows of the same light body type (body-type-averages.json)
+                               parties rows of the same light body type (body-type-averages.json). The body
+                               type is the text's own where it names one (CHEVROLET/PK is a pickup) or the model
+                               is a minivan (MINIVAN_MODELS), else the officer's
       unmatched                no weight, for the reason given
       not_applicable           a pedestrian, a bicyclist, or a non-motor body type; its make and model
                                are left empty too, since vPIC lists no bicycles
@@ -62,7 +64,7 @@ on, read from the victim row's own party fields):
                                other for a model and year. A row whose weight conflicts with its body type has
                                no height either, and a two-wheeled or heavy row gets a height only when it got
                                a weight to check it against
-  vehicle_class                light vehicle, motorcycle or scooter, medium truck (3-6), heavy truck (7-8), bus,
+  vehicle_class                light vehicle, full-size van, motorcycle or scooter, medium truck (3-6), heavy truck (7-8), bus,
                                or construction or heavy equipment (no weight); empty when nothing says which
   vehicle_gvwr_class           a truck's GVWR class, 3 to 8, read from the maker's page (vehicle-classes.csv);
                                vPIC gives GVWR only when it decodes a VIN, which the tables do not carry
@@ -133,6 +135,15 @@ BODY_SPELLINGS = {"Passenge Car": "Passenger Car", "Sports Utility Vehicle": "Sp
 LIGHT_BODY = ("Passenger Car", "Sport Utility Vehicle", "Pickup or Panel Truck", "Minivan", "Police Car",
               "Passenger Car with Trailer", "Pickup or Panel Truck with Trailer")
 BODY_AVG_MIN_ROWS = 100
+# A body word in the text names the body type whose average a row with no model weight takes, over the officer's
+# (vehicle_parse.body_named). A full-size van, scooter or moped is classed and weighed by type instead.
+TEXT_BODY = {"pickup": "Pickup or Panel Truck", "minivan": "Minivan", "suv": "Sport Utility Vehicle"}
+# Minivan models, which take the Minivan average when Transport Canada has no trims for their year whatever the
+# officer's body type (a 1990s DODGE/CARAVAN coded Passenger Car).
+MINIVAN_MODELS = {"DODGE": {"Caravan", "Grand Caravan", "Caravan/Grand Caravan"}, "CHRYSLER": {"Town and Country", "Voyager"},
+                  "PLYMOUTH": {"Voyager", "Grand Voyager"}, "TOYOTA": {"Sienna", "Previa"}, "HONDA": {"Odyssey"},
+                  "NISSAN": {"Quest"}, "KIA": {"Sedona", "Carnival"}, "FORD": {"Windstar", "Freestar"},
+                  "MERCURY": {"Villager"}, "CHEVROLET": {"Venture", "Uplander", "Lumina APV"}, "MAZDA": {"MPV"}}
 # Two-wheelers and heavy vehicles, whose weight a light-vehicle model cannot be: Transport Canada's trims are
 # cars, SUVs, vans and pickups, so a motorcycle-coded row read as a car model is a conflict, and so is a
 # bus or tractor read as something under HEAVY_FLOOR_LB. Those rows are left unmatched and say so.
@@ -390,7 +401,8 @@ def build(tables, vpic=None, log=print):
         p = parsed[keys[r.get("vehicle_make") or ""]]
         y = model_year(r)
         make, model = era(p.make, p.model, y)
-        out = {"vehicle_make_clean": make, "vehicle_model_clean": model, "vehicle_class": "", "vehicle_gvwr_class": ""}
+        out = {"vehicle_make_clean": make, "vehicle_model_clean": model, "vehicle_class": "", "vehicle_gvwr_class": "",
+               "text_body": TEXT_BODY.get(p.body) or ("Minivan" if model in MINIVAN_MODELS.get(make or "", ()) else None)}
         pt, bt = r.get("party_type") or "", body_type(r)
         if pt in NON_MOTOR_PARTY or bt in NON_MOTOR_BODY:
             # vPIC lists no bicycles, so a bicycle brand that matches a vPIC make (RIDLEY, a motorcycle
@@ -400,7 +412,7 @@ def build(tables, vpic=None, log=print):
                        fe=None, femethod="not_applicable")
             return out
         k = classes.classify(make, model, bt, vpic.makes().get(make, set()) if make else set(),
-                             vpic.moto_models(make) if make else set())
+                             vpic.moto_models(make) if make else set(), named=p.body)
         if k.vehicle_class == vehicle_class.EQUIPMENT:
             out.update(vehicle_class=k.vehicle_class, w=None, method="unmatched", h=None, hmethod="unmatched",
                        fe=None, femethod="unmatched",
@@ -426,9 +438,11 @@ def build(tables, vpic=None, log=print):
             h, hmethod, fe, femethod = None, "unmatched", None, "unmatched"
         if w is not None and not k.vehicle_class:
             k.vehicle_class = vehicle_class.LIGHT  # Transport Canada measured the model, so it is a light vehicle
+        if not k.vehicle_class and out["text_body"]:
+            k.vehicle_class = vehicle_class.LIGHT  # the text names a pickup, minivan or SUV (TOYT/PICKUP)
         tw, basis = classes.typical_weight(k.type) if k.type else (None, None)
         if w is None and not conflict and tw is not None:
-            # A motorcycle, scooter, moped or truck with no model weight: the typical weight of its type.
+            # A motorcycle, scooter, moped, truck or full-size van with no model weight: the typical weight of its type.
             w, method = tw, "type_typical"
             reason = "%s; %s" % (reason, basis)
             # Its height is not the light body type's average either.
@@ -465,10 +479,16 @@ def build(tables, vpic=None, log=print):
         if len(v) >= BODY_AVG_MIN_ROWS:
             body_avg.setdefault(b, {}).update(front_end_height_in=round(sum(v) / len(v), 1), front_end_rows=len(v))
 
+    def avg_body(r, f):
+        """The body type whose average stands in: the text's own body word or minivan model where its body type has an
+        average (CHEVROLET/PK on a Passenger Car row takes the pickup's), else the officer's."""
+        tb = f.get("text_body")
+        return tb if tb and tb in body_avg else (body_type(r) or "Not Stated")
+
     def finish(r, f):
         w, method, reason = f["w"], f["method"], f["reason"]
         if method is None:
-            bt = body_type(r) or "Not Stated"
+            bt = avg_body(r, f)
             if bt in body_avg:
                 w, method, reason = body_avg[bt]["weight_lb"], "body_type_avg", "%s; %s average" % (reason, bt)
             else:
@@ -476,14 +496,14 @@ def build(tables, vpic=None, log=print):
                 reason = "%s; no body-type average for %s" % (reason, bt)
         h, hmethod = f["h"], f["hmethod"]
         if hmethod is None:
-            bt = body_type(r) or "Not Stated"
+            bt = avg_body(r, f)
             if "height_in" in body_avg.get(bt, {}):
                 h, hmethod = body_avg[bt]["height_in"], "body_type_avg"
             else:
                 hmethod = "unmatched"
         fe, femethod = f["fe"], f["femethod"]
         if femethod is None:
-            bt = body_type(r) or "Not Stated"
+            bt = avg_body(r, f)
             # The body type's average only beside the body type's average height: a model whose height is its own
             # but whose side glass Transport Canada did not measure (an MX-5) gets no front end rather than an SUV's.
             if hmethod == "body_type_avg" and "front_end_height_in" in body_avg.get(bt, {}):

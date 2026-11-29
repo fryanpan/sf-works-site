@@ -19,7 +19,7 @@ previous build when any fails (pipeline/README.md, rule 2). Each check is named 
                            exactly when the weight's is, and the height within HEIGHT_BOUNDS. The same for the
                            front-end height (FRONT_END_BOUNDS), which must also sit below the overall height. A known
                            vehicle_class; a GVWR class exactly on a truck, and in its class's range; type_typical only
-                           on a motorcycle, scooter or truck; and no weight on construction equipment. Weight bounds
+                           on a motorcycle, scooter, truck or full-size van; and no weight on construction equipment. Weight bounds
                            are read from the class where the row has one, and from the body type otherwise.
   body_avg[...]            each body type's average curb weight (body-type-averages.json, the mean of every exact
                            match of that body type) within BODY_AVG_BOUNDS. WEIGHT_BOUNDS is wide enough to hold a
@@ -50,11 +50,11 @@ OUT = os.environ.get("CRASH_AUGMENT_VEHICLES_OUT") or os.path.join(paths.ROOT, "
 PARTIES, VICTIMS, CRASHES = "8gtc-pjc6", "nwes-mmgh", "ubvf-ztfx"
 METHODS = ("exact_make_model_year", "model_10yr_avg", "type_typical", "body_type_avg", "unmatched", "not_applicable")
 WEIGHED = METHODS[:4]
-CLASSES = ("", "light vehicle", "motorcycle or scooter", "medium truck (3-6)", "heavy truck (7-8)", "bus",
+CLASSES = ("", "light vehicle", "full-size van", "motorcycle or scooter", "medium truck (3-6)", "heavy truck (7-8)", "bus",
            "construction or heavy equipment")
 # The class a weight's bounds are read from when the row has one; the body type otherwise.
 CLASS_BOUNDS = {"motorcycle or scooter": "two_wheel", "medium truck (3-6)": "heavy", "heavy truck (7-8)": "heavy",
-                "bus": "heavy", "light vehicle": "light"}
+                "bus": "heavy", "light vehicle": "light", "full-size van": "light"}
 GVWR = {"medium truck (3-6)": {"3", "4", "5", "6"}, "heavy truck (7-8)": {"7", "8"}}
 TWO_WHEEL = {"Motorcycle", "Motor Driven Cycle/Scooter", "Moped", "Police Motorcycle", "Motorized Bicycle"}
 HEAVY = {"Other Bus", "Public Transit Authority", "School Bus", "Tour Bus", "Truck or Truck Tractor",
@@ -159,7 +159,7 @@ def row_rule(o):
         return "%s: GVWR class %r on %r" % (uid, g, vc)
     if vc in GVWR and not g:
         return "%s: %s with no GVWR class" % (uid, vc)
-    if m == "type_typical" and vc not in ("motorcycle or scooter", "medium truck (3-6)", "heavy truck (7-8)"):
+    if m == "type_typical" and vc not in ("motorcycle or scooter", "medium truck (3-6)", "heavy truck (7-8)", "full-size van"):
         return "%s: type_typical on class %r" % (uid, vc)
     if vc == "construction or heavy equipment" and w:
         return "%s: construction equipment with a weight" % uid

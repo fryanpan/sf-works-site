@@ -8,7 +8,9 @@
 
 THE CLASSES (vehicle_class):
 
-  light vehicle                       a car, SUV, van or pickup: the vehicles Transport Canada measures
+  light vehicle                       a car, SUV, minivan, compact van or pickup: the vehicles Transport Canada measures
+  full-size van                       a Transit, E-Series, Express, Savana, ProMaster, Sprinter or NV, by model, or a
+                                      van named with no model by a maker that sells full-size vans (FORD/VAN)
   motorcycle or scooter               motorcycles, scooters and mopeds, by `type` motorcycle, scooter or moped
   medium truck (3-6)                  GVWR class 3 to 6, 10,001 to 26,000 lb
   heavy truck (7-8)                   GVWR class 7 and 8, over 26,000 lb
@@ -18,6 +20,9 @@ THE CLASSES (vehicle_class):
 HOW A ROW IS CLASSED, first rule that applies:
 
   1. vehicle-classes.csv names the make and model (ISUZU NPR, HINO 268, HONDA Ruckus, LANCE Cabo).
+  1b. The parser read a van and no model (FORD/VAN, CHEVY/VAN) from a make in VAN_MAKES: a full-size van. Dodge
+     and Nissan sold minivans too (Caravan, Quest), so theirs count only off a Minivan or Passenger Car body type.
+     Honda, Toyota, Chrysler and the like sell only minivans, so their VAN stays with the body type.
   2. vehicle-classes.csv names the make alone: construction makes (SKYTRAK, JLG, BOBCAT), scooter makes
      (LANCE, VESPA, KYMCO), and truck makers whose whole US range sits in one class (PETERBILT).
   3. The model is one of vPIC's motorcycle models for the make (GetModelsForMakeYear, vehicle type
@@ -32,7 +37,7 @@ or spec sheet it was read from.
 
 TYPICAL WEIGHT (type-typical-weights.csv). A motorcycle, scooter or moped gets the mean curb weight of the
 common models listed for its type, from the makers' spec sheets; a truck gets the typical curb weight of
-its GVWR class. Both are method `type_typical` in vehicle-fields.py, and both are used only when Transport
+its GVWR class; a full-size van gets the mean curb weight of six full-size vans from Transport Canada. All are method `type_typical` in vehicle-fields.py, and both are used only when Transport
 Canada has no weight for the model itself.
 """
 
@@ -51,7 +56,13 @@ MEDIUM = "medium truck (3-6)"
 HEAVY = "heavy truck (7-8)"
 BUS = "bus"
 EQUIPMENT = "construction or heavy equipment"
-ALL = (LIGHT, MOTO, MEDIUM, HEAVY, BUS, EQUIPMENT)
+VAN = "full-size van"
+ALL = (LIGHT, VAN, MOTO, MEDIUM, HEAVY, BUS, EQUIPMENT)
+# Makers whose "van" with no model is a full-size van. Ford, GM, Ram, Mercedes and Freightliner have sold no minivan
+# since 2007 (Ford Freestar, Chevrolet Uplander), and Bryan's 2026-11-28 review read FORD/VAN as a full-size van.
+VAN_MAKES = {"FORD", "CHEVROLET", "GMC", "RAM", "MERCEDES-BENZ", "FREIGHTLINER"}
+# Makers that sold both, whose van counts as full-size only when the body type is not a car or minivan.
+VAN_MAKES_UNLESS_MINIVAN = {"DODGE", "NISSAN"}
 TRUCKS = (MEDIUM, HEAVY)
 
 TWO_WHEEL_BODY = {"Motorcycle": "motorcycle", "Police Motorcycle": "motorcycle", "Moped": "moped",
@@ -113,17 +124,29 @@ class Classes(object):
         self.table, self.model_names = load_classes(classes_path)
         self.typical = load_typical(typical_path)
 
-    def classify(self, make, model, body, make_types, moto_models):
+    def classify(self, make, model, body, make_types, moto_models, named=None):
+        k = self._classify(make, model, body, make_types, moto_models, named)
+        if k.vehicle_class == MOTO and k.how != "model" and named in ("scooter", "moped") and k.type:
+            # The text says scooter or moped (HONDA SCOOTER on a Motorcycle row): its word wins over the body type.
+            k.type = named
+        return k
+
+    def _classify(self, make, model, body, make_types, moto_models, named=None):
         """The Klass of one row. `make_types` is vPIC's set of vehicle types for the make, `moto_models` its
-        motorcycle model names; `body` is the folded stwd_vehicle_type."""
+        motorcycle model names; `body` is the folded stwd_vehicle_type; `named` the parser's body word ("van")."""
         make = (make or "").upper()
         hit = self.table.get((make, squash(model))) if model else None
         how = "model"
+        if hit is None and not model and named == "van" and (
+                make in VAN_MAKES or make in VAN_MAKES_UNLESS_MINIVAN and body not in ("Minivan", "Passenger Car")):
+            return Klass(VAN, "van", None, "van named")
         if hit is None and make:
             hit, how = self.table.get((make, "")), "make"
         if hit is not None and how == "make" and hit["vehicle_class"] in TRUCKS and (
                 body in LIGHT_BODY or body in TWO_WHEEL_BODY or body in BUS_BODY):
             hit = None  # a truck maker's name alone does not outweigh a car, two-wheeler or bus body type
+        if hit is not None and hit["vehicle_class"] == VAN and body in BUS_BODY:
+            hit = None  # a Transit or E-350 coded as a bus is a cutaway shuttle bus, not a van
         if hit is not None:
             t = hit["type"]
             if hit["vehicle_class"] == MOTO and how == "make" and body in TWO_WHEEL_BODY and TWO_WHEEL_BODY[body] == "moped":

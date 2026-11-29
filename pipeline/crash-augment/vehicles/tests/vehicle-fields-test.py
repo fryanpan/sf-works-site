@@ -147,6 +147,10 @@ def fixture():
         "trek_bike": party(239, 2039, 2, "TREK/FX/BLK", year="", body="Bicycle", ptype="Bicyclist"),
         "talaria_mc": party(240, 2040, 1, "TALARIA/XXX/BLACK", year="", body="Motorcycle"),
         "ebike_text_moped": party(241, 2041, 1, "HONDA/ELECTRIC BIKE/BLK", year="", body="Motor Driven Cycle/Scooter"),
+        "lime_motorized": party(242, 2042, 1, "LIME / GRN & WHITE", year="", body="Motorized Bicycle"),
+        "genze_scoot": party(243, 2043, 1, "GENZE/ SCOOT/ MP/ RED", year="", body="Go-ped, ZIP Electric Scooter, Motorboard",
+                             ptype="Other"),
+        "moped_in_parens": party(244, 2044, 1, "MALAGA (MOPED)", year="", body="Motorcycle"),
     }
     P += list(special.values())
     V = []
@@ -317,6 +321,10 @@ class Build(unittest.TestCase):
         self.assertEqual(row("trek_bike"), ("TREK", "bicycle", "not_applicable"))
         self.assertEqual(row("talaria_mc"), ("TALARIA", "motorcycle or scooter", "type_typical"))  # an electric dirt bike
         self.assertEqual(row("ebike_text_moped")[1:], ("e-bike", "not_applicable"))  # the text says electric bike
+        self.assertEqual(row("lime_motorized"), ("LIME", "e-scooter or board", "not_applicable"))  # a fleet's e-scooter
+        self.assertEqual(row("genze_scoot")[1:], ("motorcycle or scooter", "type_typical"))  # Scoot's seated GenZe
+        self.assertEqual((s["moped_in_parens"]["estimated_vehicle_weight_lb"], s["moped_in_parens"]["vehicle_match_method"]),
+                         ("%d" % vehicle_class.Classes().typical_weight("moped")[0], "type_typical"))  # (MOPED) is a moped
 
     def test_heights_and_methods(self):
         out = self.build()
@@ -574,6 +582,31 @@ class Parser(unittest.TestCase):
         self.assertEqual(mm("CAMRY/SCHWINN"), (None, None))                     # a word that is no make: not sure
         self.assertEqual(mm("KONA"), (None, None))                              # a bicycle brand too
         self.assertEqual(mm("GIANT/CAMRY"), ("GIANT", None))                    # named make not a car maker
+
+    def test_shared_first_word_badge_and_brands(self):
+        makes = {"ROYAL ENFIELD": {"motorcycle"}, "ROYAL ALLOY": {"motorcycle"}, "BMW": {"car", "motorcycle"},
+                 "MINI": {"car"}}
+        models = {"ROYAL ENFIELD": {"Continental GT", "Bullet"}, "ROYAL ALLOY": {"GT150"}, "MINI": {"Cooper"},
+                  "BMW": {"X5"}}
+        m = vehicle_parse.Matcher(makes, lambda k: set(models.get(k, ())), aliases={},
+                                  model_aliases={("ROYAL ENFIELD", "CONTGT"): "Continental GT"}, common_makes=["BMW", "MINI"])
+        mm = lambda raw: (lambda p: (p.make, p.model))(m.parse(raw))  # noqa: E731
+        self.assertEqual(mm("ROYAL/CONT GT"), ("ROYAL ENFIELD", "Continental GT"))  # the model says which ROYAL
+        self.assertEqual(mm("ROYAL/150"), (None, None))                              # neither's model: no make
+        self.assertEqual(mm("BMW/MINI COOPER"), ("MINI", "Cooper"))                  # the badge under its parent
+        self.assertEqual(m.parse("OTHER/MOPED").body, "moped")                       # a body word with no make
+        b = vehicle_class.load_brands()
+        bo = lambda k, body="x": (vehicle_class.brand_of(k, b, body) or (None,))[0]  # noqa: E731
+        self.assertEqual(bo("DURLTRON SCOOTER"), "DUALTRON")                         # one edit from a brand
+        self.assertEqual(bo("HIBAY/S2"), "HIBOY")
+        self.assertEqual(bo("BAY WHEEL BYCICLE"), "BAY WHEELS")
+        self.assertIsNone(bo("BLACK"))                                               # a colour is never a brand
+        self.assertIsNone(bo("JENSON BIKES"))
+        self.assertIsNone(bo("METEOR GT/M8"))                                        # GT only on a Bicycle body
+        self.assertEqual(bo("GT ZR 1000", "Bicycle"), "GT")
+        self.assertEqual(bo("DIAMOND/BIKE", "Bicycle"), "DIAMONDBACK")
+        self.assertEqual(bo("HOVERFLY"), "HOVERFLY")                                 # not HOVER-1
+        self.assertEqual(bo("HOVER/ELI"), "HOVER-1")
 
     def test_text_body_word_sets_the_two_wheeler_type(self):
         t = vehicle_class.Classes()

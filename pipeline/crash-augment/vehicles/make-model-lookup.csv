@@ -1047,7 +1047,7 @@ BMW/M6,BMW,M6,vpic,exact,,1,0
 BMW/M850XI,BMW,,vpic,,model not in vPIC for this make,1,1
 BMW/MC,BMW,,vpic,,no model named,4,3
 BMW/MC/SILVER&BLACK,BMW,,vpic,,model not in vPIC for this make,1,1
-BMW/MINI COOPER,,,,,"two makes named (BMW, MINI)",4,1
+BMW/MINI COOPER,MINI,Cooper,vpic,exact,,4,1
 BMW/MOTORCYCLE,BMW,,vpic,,no model named,3,2
 BMW/NINE T,BMW,,vpic,,model not in vPIC for this make,2,3
 BMW/NINET,BMW,,vpic,,model not in vPIC for this make,2,2
@@ -1202,12 +1202,12 @@ BROOKLYN ARIES-ELEC,,,,,make not recognised,1,1
 BTWIN/540,,,,,make not recognised,1,1
 BTWIN/RIVERSIDE500,,,,,make not recognised,1,1
 BUD/125/PURP,,,,,make not recognised,1,1
-BUDDY,,,,,make not recognised,4,4
-BUDDY 125,,,,,make not recognised,1,1
-BUDDY 150I,,,,,make not recognised,1,1
-BUDDY SCOOTER,,,,,make not recognised,1,1
-BUDDY/125,,,,,make not recognised,1,1
-BUDDY/170I,,,,,make not recognised,1,0
+BUDDY,GENUINE SCOOTERS,Buddy,alias,exact,,4,4
+BUDDY 125,GENUINE SCOOTERS,Buddy 125,alias,exact,,1,1
+BUDDY 150I,GENUINE SCOOTERS,Buddy,alias,exact,,1,1
+BUDDY SCOOTER,GENUINE SCOOTERS,Buddy,alias,exact,,1,1
+BUDDY/125,GENUINE SCOOTERS,Buddy 125,alias,exact,,1,1
+BUDDY/170I,GENUINE SCOOTERS,Buddy 170i,alias,exact,,1,0
 BUEL,,,,,make not recognised,1,1
 BUELL,BUELL,,vpic,,no model named,4,4
 BUELL MC,BUELL,,vpic,,no model named,1,1
@@ -2652,7 +2652,7 @@ EMOVVOE CRUZ/E-SCOO,,,,,make not recognised,1,1
 EMPELLA,,,,,make not recognised,1,1
 ENERG/RED-GREEN,,,,,make not recognised,1,1
 ENERGICA EPERIA,ENERGICA,EXPERIA,vpic,fuzzy,,1,2
-ENFIELD/ROYAL,,,,,make not recognised,1,1
+ENFIELD/ROYAL,ROYAL ENFIELD,,alias,,no model named,1,1
 ENGER,,,,,make not recognised,1,1
 ENGINE 11 BICYCLE,,,,,make not recognised,1,1
 ENGINE11/BLUE&ORANGE,,,,,make not recognised,1,1
@@ -3509,7 +3509,7 @@ GENESIS G90,GENESIS,G90,vpic,exact,,1,1
 GENESIS/5061,GENESIS,,vpic,,model not in vPIC for this make,1,1
 GENESIS/G70,GENESIS,G70,vpic,exact,,2,1
 GENESIS/GV80,GENESIS,GV80,vpic,exact,,3,1
-GENESIS/GX80,GENESIS,,vpic,,model not in vPIC for this make,1,0
+GENESIS/GX80,GENESIS,GV80,vpic,exact,,1,0
 GENEZE,GENZE,,fuzzy,,no model named,2,2
 GENEZE/SCOOTER,GENZE,,fuzzy,,no model named,2,2
 GENI MS,,,,,make not recognised,1,1
@@ -4239,8 +4239,8 @@ HMP/INNO-A-PRO,HMP,,vpic,,model not in vPIC for this make,1,1
 HMP/LUYUAN,HMP,,vpic,,model not in vPIC for this make,4,3
 HMP/SCOOTER,HMP,,vpic,,no model named,1,1
 HMP/UNK/BABY,HMP,,vpic,,model not in vPIC for this make,1,1
-HNDA CBR600RR,,,,,make not recognised,1,1
-HNDA SILVERWING,,,,,make not recognised,1,1
+HNDA CBR600RR,HONDA,CBR600RR,alias,exact,,1,1
+HNDA SILVERWING,HONDA,Silver Wing,alias,exact,,1,1
 HODA,,,,,make not recognised,1,0
 HODAKA,,,,,make not recognised,6,8
 HOMD,,,,,make not recognised,1,1
@@ -5845,7 +5845,7 @@ KHS/URBAN SOUL 7,,,,,make not recognised,1,1
 KHS/URBAN-XPRESS,,,,,make not recognised,1,1
 KHS/URBN XSCAPE,,,,,make not recognised,1,1
 KHX/UNKNOWN,,,,,make not recognised,1,1
-KI/CADEZA,,,,,make not recognised,1,1
+KI/CADEZA,KIA,Cadenza,alias,exact,,1,1
 KIA,KIA,,vpic,,no model named,414,224
 KIA EV6,KIA,EV6,vpic,exact,,5,2
 KIA FORTE,KIA,Forte,vpic,exact,,16,11
@@ -9256,7 +9256,7 @@ ROYAL ENFIELD,ROYAL ENFIELD,,vpic,,no model named,3,3
 ROYAL ENFIELD/INT 650,ROYAL ENFIELD,INT 650,vpic,exact,,1,1
 ROYAL/150,,,,,make not recognised,1,2
 ROYAL/BEAR 650,,,,,make not recognised,1,1
-ROYAL/CONT GT,,,,,make not recognised,1,1
+ROYAL/CONT GT,ROYAL ENFIELD,Continental GT,from_model,exact,,1,1
 ROYALALLOY/SCOOTER,ROYAL ALLOY,,vpic,,no model named,1,2
 RUBI RYBIT,,,,,make not recognised,1,1
 RUIDOO/M5 PRO,,,,,make not recognised,1,1
@@ -9694,10 +9694,10 @@ SONDORS,SONDORS,,vpic,,no model named,2,2
 SONDORS/ELECTRIC BIKE,SONDORS,,vpic,,model not in vPIC for this make,1,1
 SOUTHWIND/FLEETWOO,,,,,make not recognised,1,2
 SPARROW/BICYCLE,,,,,make not recognised,1,1
-SPART,,,,,make not recognised,1,0
-SPART/FIRE ENGINE,,,,,make not recognised,1,1
-SPART/FIRE TRUCK,,,,,make not recognised,1,2
-SPART/GLADIATOR,,,,,make not recognised,2,0
+SPART,SPARTAN MOTORS,,alias,,no model named,1,0
+SPART/FIRE ENGINE,SPARTAN MOTORS,,alias,,model not in vPIC for this make,1,1
+SPART/FIRE TRUCK,SPARTAN MOTORS,,alias,,model not in vPIC for this make,1,2
+SPART/GLADIATOR,SPARTAN MOTORS,Gladiator,alias,exact,,2,0
 SPARTAN,SPARTAN MOTORS,,alias,,no model named,19,5
 SPARTAN CHASIS METRO STA,SPARTAN MOTORS,,alias,,model not in vPIC for this make,1,1
 SPARTAN METROSTAR,SPARTAN MOTORS,Metro Star,alias,exact,,1,0
@@ -9881,9 +9881,9 @@ SPORT SEDAN,,,,,make not recognised,1,0
 SPOT,,,,,make not recognised,1,1
 SPRINT,,,,,make not recognised,1,0
 SPRINTER/BLUETEC,,,,,make not recognised,1,1
-SPTN,,,,,make not recognised,1,0
-SPTN/FIRE TRUCK,,,,,make not recognised,2,0
-SPTN/FIRETRUCK,,,,,make not recognised,3,0
+SPTN,SPARTAN MOTORS,,alias,,no model named,1,0
+SPTN/FIRE TRUCK,SPARTAN MOTORS,,alias,,model not in vPIC for this make,2,0
+SPTN/FIRETRUCK,SPARTAN MOTORS,,alias,,model not in vPIC for this make,3,0
 SPUTNIK,,,,,make not recognised,1,1
 SR 12SPD,,,,,make not recognised,1,1
 SR SUNTOUR/DEXAN,,,,,make not recognised,1,1
@@ -10377,7 +10377,7 @@ TESLA 3,TESLA,Model 3,vpic,exact,,5,1
 TESLA MODEL 3,TESLA,Model 3,vpic,exact,,39,18
 TESLA MODEL 3 4D,TESLA,Model 3,vpic,exact,,1,1
 TESLA MODEL S,TESLA,Model S,vpic,exact,,2,0
-TESLA MODEL S85,TESLA,,vpic,,model abbreviation matches more than one vPIC model,1,0
+TESLA MODEL S85,TESLA,Model S,vpic,exact,,1,0
 TESLA MODEL X,TESLA,Model X,vpic,exact,,2,0
 TESLA MODEL X 75D,TESLA,Model X,vpic,exact,,1,0
 TESLA MODEL Y,TESLA,Model Y,vpic,exact,,27,9
@@ -10397,7 +10397,7 @@ TESLA/ES,TESLA,,vpic,,model not in vPIC for this make,1,0
 TESLA/LIME,TESLA,,vpic,,model not in vPIC for this make,1,0
 TESLA/M3,TESLA,Model 3,vpic,exact,,1,2
 TESLA/MDL3,TESLA,Model 3,vpic,exact,,2,2
-TESLA/MOD3,TESLA,,vpic,,model not in vPIC for this make,1,1
+TESLA/MOD3,TESLA,Model 3,vpic,exact,,1,1
 TESLA/MODEL,TESLA,,vpic,,model abbreviation matches more than one vPIC model,1,0
 TESLA/MODEL 1,TESLA,,vpic,,model abbreviation matches more than one vPIC model,1,1
 TESLA/MODEL 3,TESLA,Model 3,vpic,exact,,165,74
@@ -10415,9 +10415,9 @@ TESLA/MODEL3/UNK,TESLA,Model 3,vpic,exact,,1,0
 TESLA/MODELS,TESLA,Model S,vpic,exact,,2,1
 TESLA/MODELX,TESLA,Model X,vpic,exact,,1,1
 TESLA/MODELY,TESLA,Model Y,vpic,exact,,10,5
-TESLA/MODLE 3,TESLA,,vpic,,model not in vPIC for this make,1,0
-TESLA/MODLE S,TESLA,,vpic,,model not in vPIC for this make,1,1
-TESLA/MODLE Y,TESLA,,vpic,,model not in vPIC for this make,1,0
+TESLA/MODLE 3,TESLA,Model 3,vpic,exact,,1,0
+TESLA/MODLE S,TESLA,Model S,vpic,exact,,1,1
+TESLA/MODLE Y,TESLA,Model Y,vpic,exact,,1,0
 TESLA/MR,TESLA,,vpic,,model not in vPIC for this make,1,1
 TESLA/P100D,TESLA,,vpic,,model not in vPIC for this make,1,1
 TESLA/PREMIER,TESLA,,vpic,,model not in vPIC for this make,1,0
@@ -10425,9 +10425,9 @@ TESLA/S,TESLA,Model S,vpic,exact,,21,7
 TESLA/SEDAN,TESLA,,vpic,,no model named,1,0
 TESLA/SPACEX,TESLA,,vpic,,model not in vPIC for this make,1,1
 TESLA/SUV,TESLA,,vpic,,no model named,2,2
-TESLA/T3,TESLA,,vpic,,model not in vPIC for this make,4,3
+TESLA/T3,TESLA,Model 3,vpic,exact,,4,3
 TESLA/TSMR,TESLA,,vpic,,no model named,2,0
-TESLA/TY,TESLA,,vpic,,model not in vPIC for this make,1,1
+TESLA/TY,TESLA,Model Y,vpic,exact,,1,1
 TESLA/UNK,TESLA,,vpic,,no model named,4,0
 TESLA/UNK MOD,TESLA,,vpic,,model abbreviation matches more than one vPIC model,1,0
 TESLA/UNKNOWN,TESLA,,vpic,,no model named,2,0
@@ -10532,8 +10532,8 @@ TOY/COROLLA/NAV,TOYOTA,Corolla,alias,exact,,1,1
 TOY/CORR,TOYOTA,Corolla,alias,abbrev,,3,2
 TOY/CORROLA,TOYOTA,Corolla,alias,exact,,1,1
 TOY/ECHO,TOYOTA,Echo,alias,exact,,1,5
-TOY/GHIGHLANDER,TOYOTA,,alias,,model not in vPIC for this make,1,1
-TOY/GR-HIGHLANDER/B,TOYOTA,,alias,,model not in vPIC for this make,1,0
+TOY/GHIGHLANDER,TOYOTA,Grand Highlander,alias,fuzzy,,1,1
+TOY/GR-HIGHLANDER/B,TOYOTA,Grand Highlander,alias,exact,,1,0
 TOY/HIGH,TOYOTA,Highlander,alias,abbrev,,1,1
 TOY/HIGHLAND,TOYOTA,Highlander,alias,abbrev,,1,1
 TOY/HIGHLANDER,TOYOTA,Highlander,alias,exact,,34,15
@@ -12160,8 +12160,8 @@ WESTWARD GO-4 INTERCEPTOR,WESTWARD INDUSTRIES,GO-4 Interceptor,alias,exact,,1,0
 WESTWARD IND/GO4,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,1,1
 WESTWARD INDUSTRIES,WESTWARD INDUSTRIES,,vpic,,no model named,1,0
 WESTWARD INDUSTRIES/GO-4,WESTWARD INDUSTRIES,GO-4,vpic,exact,,1,1
-WESTWARD INDUSTRIES/INTERCEPT,WESTWARD INDUSTRIES,,vpic,,model not in vPIC for this make,1,1
-WESTWARD INTERCEPTOR 3,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,2,2
+WESTWARD INDUSTRIES/INTERCEPT,WESTWARD INDUSTRIES,GO-4 Interceptor,vpic,abbrev,,1,1
+WESTWARD INTERCEPTOR 3,WESTWARD INDUSTRIES,GO-4 Interceptor,alias,exact,,2,2
 WESTWARD/GO-4,WESTWARD INDUSTRIES,GO-4,alias,exact,,4,3
 WESTWARD/GO4,WESTWARD INDUSTRIES,GO-4,alias,exact,,2,2
 WESTWOOD INTERCEPTOR,,,,,make not recognised,1,1
@@ -12226,7 +12226,7 @@ WTIN/GO-4 INTERCEPTOR,WESTWARD INDUSTRIES,GO-4 Interceptor,alias,exact,,1,1
 WTIN/GO-4INTERCEPTOR,WESTWARD INDUSTRIES,GO-4 Interceptor,alias,exact,,1,1
 WTIN/GO4,WESTWARD INDUSTRIES,GO-4,alias,exact,,3,2
 WTIN/GOPHER,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,2,1
-WTIN/INTERCEPTOR,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,1,0
+WTIN/INTERCEPTOR,WESTWARD INDUSTRIES,GO-4 Interceptor,alias,exact,,1,0
 WTIN/MISC 15800412,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,1,0
 WTIN/UNK,WESTWARD INDUSTRIES,,alias,,no model named,1,1
 WTIN/VA,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,4,4
@@ -12236,10 +12236,10 @@ WTIND/GO-4,WESTWARD INDUSTRIES,GO-4,alias,exact,,3,3
 WTIND/GO-4 INTER,WESTWARD INDUSTRIES,GO-4,alias,exact,,1,1
 WTIND/GO-FOUR,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,1,0
 WTIND/GO4,WESTWARD INDUSTRIES,GO-4,alias,exact,,1,1
-WTIND/INTERCEP,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,1,1
-WTIND/INTERCEPTOR,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,4,3
-WTIND/INTERCEPTOR III,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,1,1
-WTIND/INTERCEPTOR/WI,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,1,1
+WTIND/INTERCEP,WESTWARD INDUSTRIES,GO-4 Interceptor,alias,abbrev,,1,1
+WTIND/INTERCEPTOR,WESTWARD INDUSTRIES,GO-4 Interceptor,alias,exact,,4,3
+WTIND/INTERCEPTOR III,WESTWARD INDUSTRIES,GO-4 Interceptor,alias,exact,,1,1
+WTIND/INTERCEPTOR/WI,WESTWARD INDUSTRIES,GO-4 Interceptor,alias,exact,,1,1
 WTIND/INTERIII,WESTWARD INDUSTRIES,,alias,,model not in vPIC for this make,1,1
 WTINF,,,,,make not recognised,1,3
 WW/BIKE,,,,,make not recognised,1,1

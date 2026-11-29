@@ -39,7 +39,8 @@ PLACE CLASSES (one crash can be in several). A crash is at an intersection when 
   arterial_corner    at an intersection where an arterial or major street meets (corner_type).
   arterial, collector, residential   the crash's street_class (major counts as arterial).
   high_stress, low_stress   the most stressful block the crash touches is LTS 3-4, or 1-2 (crash-profiles'
-                     crash_stress: at an intersection, every block meeting the node, cross street included).
+                     crash_stress: at an intersection, every block meeting the node, cross street included). An LTS
+                     1 or 2 block with a measured peak hour of 100 vehicles or more reads 3 (cp.calm_cut()).
   limit35_corner     at an intersection where a block posted 35 mph or more today meets (3t7b-gebn, status L
                      left out).
   multilane          the crash's blocks carry 2 or more lanes off-peak (the crash table's lanes column; on two-way
@@ -63,7 +64,8 @@ PLACE CLASSES (one crash can be in several). A crash is at an intersection when 
   camera_corridor    the crash is in a speed camera corridor, the street lane's rule (the site's block and the next
                      block of the same street each way, and their intersections), any date.
   ltn_cell           inside a candidate low-traffic cell: every block it is on is residential or collector and LTS 1
-                     or 2 (a block with no BCI score counts only if residential), and, at an intersection, no block
+                     or 2 in the BCI layer itself, before the calm cutoff, since a filter is how a busy side street
+                     in a cell gets calm (a block with no BCI score counts only if residential), and, at an intersection, no block
                      meeting the node is a boundary block. A cell is a connected set of such blocks joined at nodes no
                      boundary block touches, where a boundary block is any other active surface block (an arterial,
                      major, freeway or high-stress street). Only cells with at least CELL_MIN_MILES of street count.
@@ -525,6 +527,8 @@ def compute():
 
     bci, bci_read_on = cp.bci_blocks()
     lts = {c: v[0] for c, v in bci.items() if v[0]}
+    raw_bci, _ = cp.bci_blocks(cut=False)   # cells are drawn on the layer's own rating (cp.bci_blocks)
+    raw_lts = {c: v[0] for c, v in raw_bci.items() if v[0]}
 
     hin24 = hin_layer("enwt-3u8m", net)
     hin22 = hin_layer("8vtn-qytr", net)
@@ -549,7 +553,7 @@ def compute():
             continue
     schools.sort()
 
-    cells, in_cell, boundary_nodes, n_components = ltn_cells(net, lts)
+    cells, in_cell, boundary_nodes, n_components = ltn_cells(net, raw_lts)
 
     def node_class(n):
         if n in signal_nodes:

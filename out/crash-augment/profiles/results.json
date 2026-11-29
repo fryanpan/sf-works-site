@@ -17695,152 +17695,158 @@
   "source": "data/extract/sfmta-bci/scores.json",
   "fetched_on": "2026-10-04",
   "bci_aaa": 80,
-  "high_stress": "LTS 3 or 4",
+  "high_stress": "LTS 3 or 4, or LTS 1 or 2 with a measured peak hour of 100 or more vehicles two-way (or no measured peak and a counted day of 1130 or more) and no separated bikeway",
+  "calm_cutoff": {
+   "peak_hour_vehicles": 100,
+   "day_vehicles": 1130,
+   "blocks_lifted_to_3": 568,
+   "source": "data/extract/residential-traffic/blocks.json"
+  },
   "fields": [
    {
     "field": "bike traffic stress (LTS)",
     "values": [
      {
-      "injury_crashes": 2625,
-      "ksi_crashes": 228,
-      "ksi_people": 246,
-      "people_injured": 3148,
-      "ksi_rate": 0.0869,
-      "share_of_injury_crashes": 0.1104,
-      "share_of_ksi_people": 0.1028,
-      "share_of_people_injured": 0.1056,
-      "over_representation": 0.93,
+      "injury_crashes": 2076,
+      "ksi_crashes": 174,
+      "ksi_people": 189,
+      "people_injured": 2476,
+      "ksi_rate": 0.0838,
+      "share_of_injury_crashes": 0.0873,
+      "share_of_ksi_people": 0.079,
+      "share_of_people_injured": 0.0831,
+      "over_representation": 0.9,
       "value": "1",
-      "surface_street_miles": 597.1,
-      "share_of_surface_street_miles": 0.5304,
+      "surface_street_miles": 548.9,
+      "share_of_surface_street_miles": 0.4876,
       "by_victim_role": {
        "people_injured": {
-        "Bicyclist": 408,
-        "Driver": 1431,
-        "Other": 146,
-        "Passenger": 561,
-        "Pedestrian": 602
+        "Bicyclist": 328,
+        "Driver": 1125,
+        "Other": 111,
+        "Passenger": 435,
+        "Pedestrian": 477
        },
        "ksi_people": {
-        "Bicyclist": 54,
-        "Driver": 78,
-        "Other": 15,
-        "Passenger": 14,
-        "Pedestrian": 85
+        "Bicyclist": 40,
+        "Driver": 61,
+        "Other": 13,
+        "Passenger": 11,
+        "Pedestrian": 64
        }
       },
       "by_mode": {
        "bicycle involved": {
-        "people_injured": 418,
-        "ksi_people": 54
+        "people_injured": 337,
+        "ksi_people": 40
        },
        "not stated": {
         "people_injured": 2,
         "ksi_people": 0
        },
        "pedestrian involved": {
-        "people_injured": 622,
-        "ksi_people": 88
+        "people_injured": 494,
+        "ksi_people": 67
        },
        "vehicles only": {
-        "people_injured": 2106,
-        "ksi_people": 104
+        "people_injured": 1643,
+        "ksi_people": 82
        }
       }
      },
      {
-      "injury_crashes": 746,
-      "ksi_crashes": 62,
-      "ksi_people": 69,
-      "people_injured": 884,
-      "ksi_rate": 0.0831,
-      "share_of_injury_crashes": 0.0314,
-      "share_of_ksi_people": 0.0288,
-      "share_of_people_injured": 0.0297,
-      "over_representation": 0.92,
+      "injury_crashes": 598,
+      "ksi_crashes": 57,
+      "ksi_people": 63,
+      "people_injured": 720,
+      "ksi_rate": 0.0953,
+      "share_of_injury_crashes": 0.0251,
+      "share_of_ksi_people": 0.0263,
+      "share_of_people_injured": 0.0242,
+      "over_representation": 1.05,
       "value": "2",
-      "surface_street_miles": 86.3,
-      "share_of_surface_street_miles": 0.0767,
+      "surface_street_miles": 81.6,
+      "share_of_surface_street_miles": 0.0725,
       "by_victim_role": {
        "people_injured": {
-        "Bicyclist": 127,
-        "Driver": 348,
-        "Other": 42,
-        "Passenger": 141,
-        "Pedestrian": 226
+        "Bicyclist": 112,
+        "Driver": 285,
+        "Other": 33,
+        "Passenger": 122,
+        "Pedestrian": 168
        },
        "ksi_people": {
-        "Bicyclist": 7,
-        "Driver": 24,
+        "Bicyclist": 6,
+        "Driver": 23,
         "Other": 5,
-        "Passenger": 5,
-        "Pedestrian": 28
+        "Passenger": 4,
+        "Pedestrian": 25
        }
       },
       "by_mode": {
        "bicycle involved": {
-        "people_injured": 128,
-        "ksi_people": 7
+        "people_injured": 113,
+        "ksi_people": 6
        },
        "not stated": {
         "people_injured": 0,
         "ksi_people": 0
        },
        "pedestrian involved": {
-        "people_injured": 235,
-        "ksi_people": 30
+        "people_injured": 177,
+        "ksi_people": 27
        },
        "vehicles only": {
-        "people_injured": 521,
-        "ksi_people": 32
+        "people_injured": 430,
+        "ksi_people": 30
        }
       }
      },
      {
-      "injury_crashes": 3016,
-      "ksi_crashes": 261,
-      "ksi_people": 277,
-      "people_injured": 3582,
-      "ksi_rate": 0.0865,
-      "share_of_injury_crashes": 0.1268,
-      "share_of_ksi_people": 0.1158,
-      "share_of_people_injured": 0.1202,
+      "injury_crashes": 3713,
+      "ksi_crashes": 320,
+      "ksi_people": 340,
+      "people_injured": 4418,
+      "ksi_rate": 0.0862,
+      "share_of_injury_crashes": 0.1562,
+      "share_of_ksi_people": 0.1421,
+      "share_of_people_injured": 0.1482,
       "over_representation": 0.91,
       "value": "3",
-      "surface_street_miles": 118.9,
-      "share_of_surface_street_miles": 0.1056,
+      "surface_street_miles": 171.9,
+      "share_of_surface_street_miles": 0.1527,
       "by_victim_role": {
        "people_injured": {
-        "Bicyclist": 688,
-        "Driver": 1318,
-        "Other": 219,
-        "Passenger": 555,
-        "Pedestrian": 802
+        "Bicyclist": 783,
+        "Driver": 1687,
+        "Other": 263,
+        "Passenger": 700,
+        "Pedestrian": 985
        },
        "ksi_people": {
-        "Bicyclist": 67,
-        "Driver": 63,
-        "Other": 28,
-        "Passenger": 13,
-        "Pedestrian": 106
+        "Bicyclist": 82,
+        "Driver": 81,
+        "Other": 30,
+        "Passenger": 17,
+        "Pedestrian": 130
        }
       },
       "by_mode": {
        "bicycle involved": {
-        "people_injured": 696,
-        "ksi_people": 67
+        "people_injured": 792,
+        "ksi_people": 82
        },
        "not stated": {
         "people_injured": 1,
         "ksi_people": 1
        },
        "pedestrian involved": {
-        "people_injured": 849,
-        "ksi_people": 111
+        "people_injured": 1035,
+        "ksi_people": 135
        },
        "vehicles only": {
-        "people_injured": 2036,
-        "ksi_people": 98
+        "people_injured": 2590,
+        "ksi_people": 122
        }
       }
      },
@@ -18290,43 +18296,43 @@
    }
   ],
   "high_stress_total": {
-   "injury_crashes": 20137,
-   "ksi_crashes": 1891,
-   "ksi_people": 2047,
-   "people_injured": 25457,
-   "ksi_rate": 0.0939,
-   "share_of_injury_crashes": 0.8469,
-   "share_of_ksi_people": 0.8554,
-   "share_of_people_injured": 0.8539,
+   "injury_crashes": 20834,
+   "ksi_crashes": 1950,
+   "ksi_people": 2110,
+   "people_injured": 26293,
+   "ksi_rate": 0.0936,
+   "share_of_injury_crashes": 0.8762,
+   "share_of_ksi_people": 0.8817,
+   "share_of_people_injured": 0.882,
    "over_representation": 1.01,
-   "surface_street_miles": 408.0,
-   "share_of_surface_street_miles": 0.3624,
+   "surface_street_miles": 460.9,
+   "share_of_surface_street_miles": 0.4094,
    "by_victim_role": {
     "people_injured": {
-     "Bicyclist": 3090,
-     "Driver": 11501,
-     "Other": 1228,
-     "Passenger": 4819,
-     "Pedestrian": 4819
+     "Bicyclist": 3185,
+     "Driver": 11870,
+     "Other": 1272,
+     "Passenger": 4964,
+     "Pedestrian": 5002
     },
     "ksi_people": {
-     "Bicyclist": 340,
-     "Driver": 633,
-     "Other": 161,
-     "Passenger": 149,
-     "Pedestrian": 764
+     "Bicyclist": 355,
+     "Driver": 651,
+     "Other": 163,
+     "Passenger": 153,
+     "Pedestrian": 788
     }
    }
   },
   "high_stress_by_block_join": {
    "node_all": {
     "people_injured": 192,
-    "people_injured_high_stress": 139,
+    "people_injured_high_stress": 147,
     "people_injured_stress_known": 185
    },
    "node_primary_rd": {
     "people_injured": 18070,
-    "people_injured_high_stress": 16118,
+    "people_injured_high_stress": 16665,
     "people_injured_stress_known": 18060
    },
    "none": {
@@ -18336,7 +18342,7 @@
    },
    "segment": {
     "people_injured": 11498,
-    "people_injured_high_stress": 9200,
+    "people_injured_high_stress": 9481,
     "people_injured_stress_known": 11244
    }
   },
@@ -18349,9 +18355,9 @@
    },
    "collector": {
     "surface_street_miles": 173.1,
-    "high_stress_miles": 151.5,
+    "high_stress_miles": 154.1,
     "people_injured": 9620,
-    "people_injured_high_stress": 9357
+    "people_injured_high_stress": 9393
    },
    "major": {
     "surface_street_miles": 19.8,
@@ -18361,9 +18367,9 @@
    },
    "residential": {
     "surface_street_miles": 814.3,
-    "high_stress_miles": 118.1,
+    "high_stress_miles": 168.5,
     "people_injured": 9822,
-    "people_injured_high_stress": 5871
+    "people_injured_high_stress": 6669
    }
   },
   "check_traffic_category_matches_crash_column": {
@@ -25409,18 +25415,18 @@
  },
  "family_stress": {
   "about": "the FAMILY_STRESS_TOP biggest size_families by people hurt, split by the bike level of traffic stress of the crash's most stressful block (high is LTS 3 or 4) and by street class; segment_crashes_share is the high-stress share among crashes placed on one block, which carry no lean toward the intersection's busier street",
-  "surface_street_miles_share_high_stress": 0.3624,
+  "surface_street_miles_share_high_stress": 0.4094,
   "all_crashes": {
    "people_injured": 29811,
    "ksi_people": 2393,
    "by_stress": {
     "high (LTS 3-4)": {
-     "people_injured": 25457,
-     "ksi_people": 2047
+     "people_injured": 26293,
+     "ksi_people": 2110
     },
     "low (LTS 1-2)": {
-     "people_injured": 4032,
-     "ksi_people": 315
+     "people_injured": 3196,
+     "ksi_people": 252
     },
     "unknown": {
      "people_injured": 322,
@@ -25428,10 +25434,10 @@
     }
    },
    "share_high_stress_of_known": {
-    "people_injured": 0.8633,
-    "ksi_people": 0.8666
+    "people_injured": 0.8916,
+    "ksi_people": 0.8933
    },
-   "segment_crashes_share_high_stress_of_known": 0.8182,
+   "segment_crashes_share_high_stress_of_known": 0.8432,
    "by_street_class": [
     {
      "street_class": "arterial",
@@ -25444,8 +25450,8 @@
      "street_class": "collector",
      "people_injured": 9620,
      "ksi_people": 734,
-     "people_injured_high_stress": 9357,
-     "ksi_people_high_stress": 710
+     "people_injured_high_stress": 9393,
+     "ksi_people_high_stress": 714
     },
     {
      "street_class": "freeway",
@@ -25472,15 +25478,15 @@
      "street_class": "ramp",
      "people_injured": 36,
      "ksi_people": 4,
-     "people_injured_high_stress": 11,
+     "people_injured_high_stress": 13,
      "ksi_people_high_stress": 3
     },
     {
      "street_class": "residential",
      "people_injured": 9822,
      "ksi_people": 776,
-     "people_injured_high_stress": 5871,
-     "ksi_people_high_stress": 464
+     "people_injured_high_stress": 6669,
+     "ksi_people_high_stress": 523
     },
     {
      "street_class": "unknown",
@@ -25500,12 +25506,12 @@
     "ksi_people": 315,
     "by_stress": {
      "high (LTS 3-4)": {
-      "people_injured": 3832,
-      "ksi_people": 255
+      "people_injured": 3960,
+      "ksi_people": 264
      },
      "low (LTS 1-2)": {
-      "people_injured": 676,
-      "ksi_people": 49
+      "people_injured": 548,
+      "ksi_people": 40
      },
      "unknown": {
       "people_injured": 55,
@@ -25513,10 +25519,10 @@
      }
     },
     "share_high_stress_of_known": {
-     "people_injured": 0.85,
-     "ksi_people": 0.8388
+     "people_injured": 0.8784,
+     "ksi_people": 0.8684
     },
-    "segment_crashes_share_high_stress_of_known": 0.8311,
+    "segment_crashes_share_high_stress_of_known": 0.8569,
     "by_street_class": [
      {
       "street_class": "arterial",
@@ -25529,7 +25535,7 @@
       "street_class": "collector",
       "people_injured": 1353,
       "ksi_people": 74,
-      "people_injured_high_stress": 1306,
+      "people_injured_high_stress": 1310,
       "ksi_people_high_stress": 70
      },
      {
@@ -25557,15 +25563,15 @@
       "street_class": "ramp",
       "people_injured": 19,
       "ksi_people": 1,
-      "people_injured_high_stress": 5,
+      "people_injured_high_stress": 7,
       "ksi_people_high_stress": 1
      },
      {
       "street_class": "residential",
       "people_injured": 1354,
       "ksi_people": 108,
-      "people_injured_high_stress": 693,
-      "ksi_people_high_stress": 54
+      "people_injured_high_stress": 815,
+      "ksi_people_high_stress": 63
      },
      {
       "street_class": "unknown",
@@ -25584,12 +25590,12 @@
     "ksi_people": 219,
     "by_stress": {
      "high (LTS 3-4)": {
-      "people_injured": 3556,
-      "ksi_people": 190
+      "people_injured": 3628,
+      "ksi_people": 194
      },
      "low (LTS 1-2)": {
-      "people_injured": 411,
-      "ksi_people": 26
+      "people_injured": 339,
+      "ksi_people": 22
      },
      "unknown": {
       "people_injured": 88,
@@ -25597,10 +25603,10 @@
      }
     },
     "share_high_stress_of_known": {
-     "people_injured": 0.8964,
-     "ksi_people": 0.8796
+     "people_injured": 0.9145,
+     "ksi_people": 0.8981
     },
-    "segment_crashes_share_high_stress_of_known": 0.8393,
+    "segment_crashes_share_high_stress_of_known": 0.8662,
     "by_street_class": [
      {
       "street_class": "arterial",
@@ -25613,8 +25619,8 @@
       "street_class": "collector",
       "people_injured": 1433,
       "ksi_people": 63,
-      "people_injured_high_stress": 1406,
-      "ksi_people_high_stress": 61
+      "people_injured_high_stress": 1408,
+      "ksi_people_high_stress": 62
      },
      {
       "street_class": "freeway",
@@ -25648,8 +25654,8 @@
       "street_class": "residential",
       "people_injured": 1041,
       "ksi_people": 69,
-      "people_injured_high_stress": 599,
-      "ksi_people_high_stress": 44
+      "people_injured_high_stress": 669,
+      "ksi_people_high_stress": 47
      },
      {
       "street_class": "unknown",
@@ -25668,12 +25674,12 @@
     "ksi_people": 116,
     "by_stress": {
      "high (LTS 3-4)": {
-      "people_injured": 2476,
-      "ksi_people": 107
+      "people_injured": 2583,
+      "ksi_people": 108
      },
      "low (LTS 1-2)": {
-      "people_injured": 495,
-      "ksi_people": 9
+      "people_injured": 388,
+      "ksi_people": 8
      },
      "unknown": {
       "people_injured": 19,
@@ -25681,10 +25687,10 @@
      }
     },
     "share_high_stress_of_known": {
-     "people_injured": 0.8334,
-     "ksi_people": 0.9224
+     "people_injured": 0.8694,
+     "ksi_people": 0.931
     },
-    "segment_crashes_share_high_stress_of_known": 0.7148,
+    "segment_crashes_share_high_stress_of_known": 0.7598,
     "by_street_class": [
      {
       "street_class": "arterial",
@@ -25697,7 +25703,7 @@
       "street_class": "collector",
       "people_injured": 924,
       "ksi_people": 27,
-      "people_injured_high_stress": 894,
+      "people_injured_high_stress": 896,
       "ksi_people_high_stress": 25
      },
      {
@@ -25718,8 +25724,8 @@
       "street_class": "residential",
       "people_injured": 1021,
       "ksi_people": 23,
-      "people_injured_high_stress": 543,
-      "ksi_people_high_stress": 16
+      "people_injured_high_stress": 648,
+      "ksi_people_high_stress": 17
      },
      {
       "street_class": "unknown",
@@ -25738,11 +25744,11 @@
     "ksi_people": 148,
     "by_stress": {
      "high (LTS 3-4)": {
-      "people_injured": 2831,
+      "people_injured": 2836,
       "ksi_people": 144
      },
      "low (LTS 1-2)": {
-      "people_injured": 36,
+      "people_injured": 31,
       "ksi_people": 4
      },
      "unknown": {
@@ -25751,10 +25757,10 @@
      }
     },
     "share_high_stress_of_known": {
-     "people_injured": 0.9874,
+     "people_injured": 0.9892,
      "ksi_people": 0.973
     },
-    "segment_crashes_share_high_stress_of_known": 0.9558,
+    "segment_crashes_share_high_stress_of_known": 0.9669,
     "by_street_class": [
      {
       "street_class": "arterial",
@@ -25795,7 +25801,7 @@
       "street_class": "residential",
       "people_injured": 541,
       "ksi_people": 27,
-      "people_injured_high_stress": 506,
+      "people_injured_high_stress": 511,
       "ksi_people_high_stress": 24
      },
      {
@@ -25815,12 +25821,12 @@
     "ksi_people": 263,
     "by_stress": {
      "high (LTS 3-4)": {
-      "people_injured": 2062,
-      "ksi_people": 230
+      "people_injured": 2159,
+      "ksi_people": 237
      },
      "low (LTS 1-2)": {
-      "people_injured": 310,
-      "ksi_people": 32
+      "people_injured": 213,
+      "ksi_people": 25
      },
      "unknown": {
       "people_injured": 5,
@@ -25828,10 +25834,10 @@
      }
     },
     "share_high_stress_of_known": {
-     "people_injured": 0.8693,
-     "ksi_people": 0.8779
+     "people_injured": 0.9102,
+     "ksi_people": 0.9046
     },
-    "segment_crashes_share_high_stress_of_known": 0.854,
+    "segment_crashes_share_high_stress_of_known": 0.8817,
     "by_street_class": [
      {
       "street_class": "arterial",
@@ -25844,7 +25850,7 @@
       "street_class": "collector",
       "people_injured": 767,
       "ksi_people": 88,
-      "people_injured_high_stress": 756,
+      "people_injured_high_stress": 760,
       "ksi_people_high_stress": 87
      },
      {
@@ -25872,8 +25878,8 @@
       "street_class": "residential",
       "people_injured": 984,
       "ksi_people": 95,
-      "people_injured_high_stress": 683,
-      "ksi_people_high_stress": 64
+      "people_injured_high_stress": 776,
+      "ksi_people_high_stress": 71
      },
      {
       "street_class": "unknown",
@@ -25892,12 +25898,12 @@
     "ksi_people": 319,
     "by_stress": {
      "high (LTS 3-4)": {
-      "people_injured": 1348,
-      "ksi_people": 287
+      "people_injured": 1381,
+      "ksi_people": 294
      },
      "low (LTS 1-2)": {
-      "people_injured": 196,
-      "ksi_people": 29
+      "people_injured": 163,
+      "ksi_people": 22
      },
      "unknown": {
       "people_injured": 15,
@@ -25905,10 +25911,10 @@
      }
     },
     "share_high_stress_of_known": {
-     "people_injured": 0.8731,
-     "ksi_people": 0.9082
+     "people_injured": 0.8944,
+     "ksi_people": 0.9304
     },
-    "segment_crashes_share_high_stress_of_known": 0.8451,
+    "segment_crashes_share_high_stress_of_known": 0.8622,
     "by_street_class": [
      {
       "street_class": "arterial",
@@ -25921,7 +25927,7 @@
       "street_class": "collector",
       "people_injured": 571,
       "ksi_people": 105,
-      "people_injured_high_stress": 561,
+      "people_injured_high_stress": 562,
       "ksi_people_high_stress": 104
      },
      {
@@ -25949,8 +25955,8 @@
       "street_class": "residential",
       "people_injured": 500,
       "ksi_people": 80,
-      "people_injured_high_stress": 302,
-      "ksi_people_high_stress": 50
+      "people_injured_high_stress": 334,
+      "ksi_people_high_stress": 57
      },
      {
       "street_class": "unknown",
@@ -25969,11 +25975,11 @@
     "ksi_people": 22,
     "by_stress": {
      "high (LTS 3-4)": {
-      "people_injured": 1315,
+      "people_injured": 1322,
       "ksi_people": 20
      },
      "low (LTS 1-2)": {
-      "people_injured": 58,
+      "people_injured": 51,
       "ksi_people": 2
      },
      "unknown": {
@@ -25982,10 +25988,10 @@
      }
     },
     "share_high_stress_of_known": {
-     "people_injured": 0.9578,
+     "people_injured": 0.9629,
      "ksi_people": 0.9091
     },
-    "segment_crashes_share_high_stress_of_known": 0.9643,
+    "segment_crashes_share_high_stress_of_known": 0.9696,
     "by_street_class": [
      {
       "street_class": "arterial",
@@ -26033,7 +26039,7 @@
       "street_class": "residential",
       "people_injured": 253,
       "ksi_people": 6,
-      "people_injured_high_stress": 197,
+      "people_injured_high_stress": 204,
       "ksi_people_high_stress": 4
      },
      {
@@ -26053,12 +26059,12 @@
     "ksi_people": 51,
     "by_stress": {
      "high (LTS 3-4)": {
-      "people_injured": 889,
-      "ksi_people": 38
+      "people_injured": 1036,
+      "ksi_people": 43
      },
      "low (LTS 1-2)": {
-      "people_injured": 424,
-      "ksi_people": 13
+      "people_injured": 277,
+      "ksi_people": 8
      },
      "unknown": {
       "people_injured": 0,
@@ -26066,10 +26072,10 @@
      }
     },
     "share_high_stress_of_known": {
-     "people_injured": 0.6771,
-     "ksi_people": 0.7451
+     "people_injured": 0.789,
+     "ksi_people": 0.8431
     },
-    "segment_crashes_share_high_stress_of_known": 0.775,
+    "segment_crashes_share_high_stress_of_known": 0.85,
     "by_street_class": [
      {
       "street_class": "arterial",
@@ -26082,7 +26088,7 @@
       "street_class": "collector",
       "people_injured": 363,
       "ksi_people": 16,
-      "people_injured_high_stress": 335,
+      "people_injured_high_stress": 341,
       "ksi_people_high_stress": 13
      },
      {
@@ -26103,8 +26109,8 @@
       "street_class": "residential",
       "people_injured": 697,
       "ksi_people": 25,
-      "people_injured_high_stress": 301,
-      "ksi_people_high_stress": 15
+      "people_injured_high_stress": 442,
+      "ksi_people_high_stress": 20
      }
     ]
    },
@@ -26116,12 +26122,12 @@
     "ksi_people": 93,
     "by_stress": {
      "high (LTS 3-4)": {
-      "people_injured": 978,
-      "ksi_people": 81
+      "people_injured": 988,
+      "ksi_people": 82
      },
      "low (LTS 1-2)": {
-      "people_injured": 124,
-      "ksi_people": 10
+      "people_injured": 114,
+      "ksi_people": 9
      },
      "unknown": {
       "people_injured": 16,
@@ -26129,10 +26135,10 @@
      }
     },
     "share_high_stress_of_known": {
-     "people_injured": 0.8875,
-     "ksi_people": 0.8901
+     "people_injured": 0.8966,
+     "ksi_people": 0.9011
     },
-    "segment_crashes_share_high_stress_of_known": 0.8354,
+    "segment_crashes_share_high_stress_of_known": 0.8455,
     "by_street_class": [
      {
       "street_class": "arterial",
@@ -26173,8 +26179,8 @@
       "street_class": "residential",
       "people_injured": 429,
       "ksi_people": 33,
-      "people_injured_high_stress": 307,
-      "ksi_people_high_stress": 21
+      "people_injured_high_stress": 317,
+      "ksi_people_high_stress": 22
      },
      {
       "street_class": "unknown",
@@ -26193,11 +26199,11 @@
     "ksi_people": 82,
     "by_stress": {
      "high (LTS 3-4)": {
-      "people_injured": 827,
+      "people_injured": 850,
       "ksi_people": 71
      },
      "low (LTS 1-2)": {
-      "people_injured": 143,
+      "people_injured": 120,
       "ksi_people": 10
      },
      "unknown": {
@@ -26206,10 +26212,10 @@
      }
     },
     "share_high_stress_of_known": {
-     "people_injured": 0.8526,
+     "people_injured": 0.8763,
      "ksi_people": 0.8765
     },
-    "segment_crashes_share_high_stress_of_known": 0.8,
+    "segment_crashes_share_high_stress_of_known": 0.808,
     "by_street_class": [
      {
       "street_class": "arterial",
@@ -26257,7 +26263,7 @@
       "street_class": "residential",
       "people_injured": 291,
       "ksi_people": 16,
-      "people_injured_high_stress": 152,
+      "people_injured_high_stress": 175,
       "ksi_people_high_stress": 8
      },
      {
@@ -26440,9 +26446,9 @@
     "groups": 29,
     "share_of_people_injured_in_catch_all_groups": 0.0138,
     "bars_to_80pct_of_people_injured": 6,
-    "share_in_remainder_at_chart_bars": 0.0099,
+    "share_in_remainder_at_chart_bars": 0.0096,
     "share_in_catch_all_bars_at_chart_bars": 0.007,
-    "share_left_in_catch_all_or_remainder": 0.0169,
+    "share_left_in_catch_all_or_remainder": 0.0166,
     "top_bars": [
      {
       "group": [
@@ -26463,10 +26469,10 @@
        "intersection"
       ],
       "catch_all": false,
-      "people_injured": 7550,
-      "share_of_people_injured": 0.2533,
-      "ksi_people": 559,
-      "share_of_ksi_people": 0.2336
+      "people_injured": 7601,
+      "share_of_people_injured": 0.255,
+      "ksi_people": 564,
+      "share_of_ksi_people": 0.2357
      },
      {
       "group": [
@@ -26475,10 +26481,10 @@
        "intersection"
       ],
       "catch_all": false,
-      "people_injured": 2539,
-      "share_of_people_injured": 0.0852,
-      "ksi_people": 181,
-      "share_of_ksi_people": 0.0756
+      "people_injured": 3132,
+      "share_of_people_injured": 0.1051,
+      "ksi_people": 219,
+      "share_of_ksi_people": 0.0915
      },
      {
       "group": [
@@ -26487,22 +26493,10 @@
        "midblock"
       ],
       "catch_all": false,
-      "people_injured": 2230,
-      "share_of_people_injured": 0.0748,
-      "ksi_people": 210,
-      "share_of_ksi_people": 0.0878
-     },
-     {
-      "group": [
-       "low (LTS 1-2)",
-       "residential",
-       "intersection"
-      ],
-      "catch_all": false,
-      "people_injured": 2081,
-      "share_of_people_injured": 0.0698,
-      "ksi_people": 127,
-      "share_of_ksi_people": 0.0531
+      "people_injured": 2239,
+      "share_of_people_injured": 0.0751,
+      "ksi_people": 212,
+      "share_of_ksi_people": 0.0886
      },
      {
       "group": [
@@ -26532,13 +26526,25 @@
       "group": [
        "low (LTS 1-2)",
        "residential",
+       "intersection"
+      ],
+      "catch_all": false,
+      "people_injured": 1488,
+      "share_of_people_injured": 0.0499,
+      "ksi_people": 89,
+      "share_of_ksi_people": 0.0372
+     },
+     {
+      "group": [
+       "low (LTS 1-2)",
+       "residential",
        "midblock"
       ],
       "catch_all": false,
-      "people_injured": 1584,
-      "share_of_people_injured": 0.0531,
-      "ksi_people": 152,
-      "share_of_ksi_people": 0.0635
+      "people_injured": 1401,
+      "share_of_people_injured": 0.047,
+      "ksi_people": 134,
+      "share_of_ksi_people": 0.056
      },
      {
       "group": [
@@ -26547,10 +26553,10 @@
        "midblock"
       ],
       "catch_all": false,
-      "people_injured": 1141,
-      "share_of_people_injured": 0.0383,
-      "ksi_people": 122,
-      "share_of_ksi_people": 0.051
+      "people_injured": 1324,
+      "share_of_people_injured": 0.0444,
+      "ksi_people": 140,
+      "share_of_ksi_people": 0.0585
      },
      {
       "group": [
@@ -26566,18 +26572,6 @@
      },
      {
       "group": [
-       "low (LTS 1-2)",
-       "collector",
-       "intersection"
-      ],
-      "catch_all": false,
-      "people_injured": 244,
-      "share_of_people_injured": 0.0082,
-      "ksi_people": 23,
-      "share_of_ksi_people": 0.0096
-     },
-     {
-      "group": [
        "unknown",
        "residential",
        "midblock"
@@ -26587,11 +26581,23 @@
       "share_of_people_injured": 0.007,
       "ksi_people": 25,
       "share_of_ksi_people": 0.0104
+     },
+     {
+      "group": [
+       "low (LTS 1-2)",
+       "collector",
+       "intersection"
+      ],
+      "catch_all": false,
+      "people_injured": 193,
+      "share_of_people_injured": 0.0065,
+      "ksi_people": 18,
+      "share_of_ksi_people": 0.0075
      }
     ],
     "remainder": {
-     "people_injured": 295,
-     "ksi_people": 31
+     "people_injured": 286,
+     "ksi_people": 29
     },
     "id": "place",
     "name": "place: traffic stress x street class x intersection or midblock",
@@ -27210,12 +27216,12 @@
     "unit": "crash"
    },
    {
-    "groups": 124,
+    "groups": 123,
     "share_of_people_injured_in_catch_all_groups": 0.0775,
-    "bars_to_80pct_of_people_injured": 18,
-    "share_in_remainder_at_chart_bars": 0.2802,
-    "share_in_catch_all_bars_at_chart_bars": 0.0277,
-    "share_left_in_catch_all_or_remainder": 0.3079,
+    "bars_to_80pct_of_people_injured": 17,
+    "share_in_remainder_at_chart_bars": 0.2624,
+    "share_in_catch_all_bars_at_chart_bars": 0.0285,
+    "share_left_in_catch_all_or_remainder": 0.2909,
     "top_bars": [
      {
       "group": [
@@ -27224,10 +27230,10 @@
        "high (LTS 3-4)"
       ],
       "catch_all": false,
-      "people_injured": 3832,
-      "share_of_people_injured": 0.1285,
-      "ksi_people": 255,
-      "share_of_ksi_people": 0.1066
+      "people_injured": 3960,
+      "share_of_people_injured": 0.1328,
+      "ksi_people": 264,
+      "share_of_ksi_people": 0.1103
      },
      {
       "group": [
@@ -27236,10 +27242,10 @@
        "high (LTS 3-4)"
       ],
       "catch_all": false,
-      "people_injured": 3556,
-      "share_of_people_injured": 0.1193,
-      "ksi_people": 190,
-      "share_of_ksi_people": 0.0794
+      "people_injured": 3628,
+      "share_of_people_injured": 0.1217,
+      "ksi_people": 194,
+      "share_of_ksi_people": 0.0811
      },
      {
       "group": [
@@ -27248,8 +27254,8 @@
        "high (LTS 3-4)"
       ],
       "catch_all": false,
-      "people_injured": 2831,
-      "share_of_people_injured": 0.095,
+      "people_injured": 2836,
+      "share_of_people_injured": 0.0951,
       "ksi_people": 144,
       "share_of_ksi_people": 0.0602
      },
@@ -27260,10 +27266,10 @@
        "high (LTS 3-4)"
       ],
       "catch_all": false,
-      "people_injured": 2476,
-      "share_of_people_injured": 0.0831,
-      "ksi_people": 107,
-      "share_of_ksi_people": 0.0447
+      "people_injured": 2583,
+      "share_of_people_injured": 0.0866,
+      "ksi_people": 108,
+      "share_of_ksi_people": 0.0451
      },
      {
       "group": [
@@ -27272,10 +27278,10 @@
        "high (LTS 3-4)"
       ],
       "catch_all": false,
-      "people_injured": 2062,
-      "share_of_people_injured": 0.0692,
-      "ksi_people": 230,
-      "share_of_ksi_people": 0.0961
+      "people_injured": 2159,
+      "share_of_people_injured": 0.0724,
+      "ksi_people": 237,
+      "share_of_ksi_people": 0.099
      },
      {
       "group": [
@@ -27284,10 +27290,10 @@
        "high (LTS 3-4)"
       ],
       "catch_all": false,
-      "people_injured": 1348,
-      "share_of_people_injured": 0.0452,
-      "ksi_people": 287,
-      "share_of_ksi_people": 0.1199
+      "people_injured": 1381,
+      "share_of_people_injured": 0.0463,
+      "ksi_people": 294,
+      "share_of_ksi_people": 0.1229
      },
      {
       "group": [
@@ -27296,22 +27302,10 @@
        "high (LTS 3-4)"
       ],
       "catch_all": false,
-      "people_injured": 1315,
-      "share_of_people_injured": 0.0441,
+      "people_injured": 1322,
+      "share_of_people_injured": 0.0443,
       "ksi_people": 20,
       "share_of_ksi_people": 0.0084
-     },
-     {
-      "group": [
-       "bicycle involved",
-       "unsafe turn or lane use",
-       "high (LTS 3-4)"
-      ],
-      "catch_all": false,
-      "people_injured": 978,
-      "share_of_people_injured": 0.0328,
-      "ksi_people": 81,
-      "share_of_ksi_people": 0.0338
      },
      {
       "group": [
@@ -27320,10 +27314,22 @@
        "high (LTS 3-4)"
       ],
       "catch_all": false,
-      "people_injured": 889,
-      "share_of_people_injured": 0.0298,
-      "ksi_people": 38,
-      "share_of_ksi_people": 0.0159
+      "people_injured": 1036,
+      "share_of_people_injured": 0.0348,
+      "ksi_people": 43,
+      "share_of_ksi_people": 0.018
+     },
+     {
+      "group": [
+       "bicycle involved",
+       "unsafe turn or lane use",
+       "high (LTS 3-4)"
+      ],
+      "catch_all": false,
+      "people_injured": 988,
+      "share_of_people_injured": 0.0331,
+      "ksi_people": 82,
+      "share_of_ksi_people": 0.0343
      },
      {
       "group": [
@@ -27332,22 +27338,10 @@
        "high (LTS 3-4)"
       ],
       "catch_all": true,
-      "people_injured": 827,
-      "share_of_people_injured": 0.0277,
+      "people_injured": 850,
+      "share_of_people_injured": 0.0285,
       "ksi_people": 71,
       "share_of_ksi_people": 0.0297
-     },
-     {
-      "group": [
-       "vehicles only",
-       "unsafe speed",
-       "low (LTS 1-2)"
-      ],
-      "catch_all": false,
-      "people_injured": 676,
-      "share_of_people_injured": 0.0227,
-      "ksi_people": 49,
-      "share_of_ksi_people": 0.0205
      },
      {
       "group": [
@@ -27356,15 +27350,27 @@
        "high (LTS 3-4)"
       ],
       "catch_all": false,
-      "people_injured": 668,
-      "share_of_people_injured": 0.0224,
-      "ksi_people": 51,
-      "share_of_ksi_people": 0.0213
+      "people_injured": 697,
+      "share_of_people_injured": 0.0234,
+      "ksi_people": 55,
+      "share_of_ksi_people": 0.023
+     },
+     {
+      "group": [
+       "vehicles only",
+       "unsafe speed",
+       "low (LTS 1-2)"
+      ],
+      "catch_all": false,
+      "people_injured": 548,
+      "share_of_people_injured": 0.0184,
+      "ksi_people": 40,
+      "share_of_ksi_people": 0.0167
      }
     ],
     "remainder": {
-     "people_injured": 8353,
-     "ksi_people": 870
+     "people_injured": 7823,
+     "ksi_people": 841
     },
     "id": "what_where",
     "name": "what and where: mode x violation family x traffic stress",

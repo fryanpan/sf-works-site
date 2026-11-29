@@ -3935,10 +3935,8 @@
    "id": "newstead-2003-queensland-mobile-cameras",
    "citation": "Newstead and Cameron, Evaluation of the crash effects of the Queensland speed camera program, MUARC report 204 (2003)",
    "url": "https://www.monash.edu/muarc/archive/our-publications/reports/muarc204",
-   "levers": [
-    "crash-fixes:rotating-mobile-camera-coverage"
-   ],
-   "use": "Rotating mobile speed cameras: not counted. The tool sizes the program at Queensland's 5.49 camera hours per 1,000 residents a year (about 2.2 units for SF) and holds the effect until an urban area-wide study is read.",
+   "levers": [],
+   "use": "Not used: rotating mobile speed cameras take the ACT's urban evaluation (budd-2018-act-mobile-cameras) instead, because this report was never opened and the two readings of it disagree.",
    "kind": "crash",
    "design": "Controlled before and after, 1992 to 1996 against May 1997 to June 2001, areas within 2, 2 to 4 and 4 to 6 km of randomly scheduled mobile camera sites against areas more than 6 km away; 500 sites rising to 2,500.",
    "quality": {
@@ -3967,9 +3965,9 @@
    },
    "transfer": {
     "studyEffect": "Within 2 km of sites: fatal -45%, hospitalisation -31%, medically treated -39%, other injury -19% (Cochrane's table); serious injury -26% (NSW 2011)",
-    "ourEffect": "Not applied: the statewide, mostly rural result and its within-2-km rule don't transfer to SF's dense streets",
+    "ourEffect": "Not applied",
     "studyExtent": "About 2,017 camera hours a month for Queensland, 5.49 hours per 1,000 residents a year",
-    "ourExtent": "4,794 hours a year for SF's 873,965 residents, about 2.2 units",
+    "ourExtent": "Not applied",
     "sizeMatch": "mismatch",
     "why": "Sized at the study's own hours per resident, but on a far smaller and denser area."
    },
@@ -6084,6 +6082,116 @@
     "https://heat4.heatwalkingcycling.org/"
    ],
    "gaps": "Kelly and others 2014 was not opened; its relative risks were read from the HEAT v4.2 page on 2026-11-28. HEAT's five-year build-up is left out (steady state)."
+  },
+  {
+   "id": "budd-2018-act-mobile-cameras",
+   "citation": "Budd, Newstead and others (MUARC), Evaluation of the ACT Road Safety Camera Program, 2018, for the ACT Government",
+   "url": "https://www.cityservices.act.gov.au/__data/assets/pdf_file/0005/1686317/2018_Report_Evaluation_of_the_ACT_Road_Safety_Camera_Program_.pdf",
+   "levers": [
+    "crash-fixes:rotating-mobile-camera-coverage"
+   ],
+   "use": "Rotating mobile speed cameras: casualty crashes -19.7% (relative risk 0.803, 0.766 to 0.841) at every family outside today's camera corridors, low at no effect; sized at the ACT's 35.0 camera hours per 1,000 residents a year (about 14 units for SF), priced up to the ACT's own AUD 193 per extra camera hour.",
+   "kind": "crash",
+   "design": "Quasi-experimental: casualty crashes within 0.5 km of any mobile camera site against crashes farther away, before the program (to September 1999) and in each year after to January 2018, by district and by year (Table 17).",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "Not in the Clearinghouse. A government-commissioned evaluation with controls and confidence intervals; regression to the mean is not addressed for sites chosen on crash history."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Canberra is a planned, low-density city of 410,300 with wide arterials; SF is dense, with far more walking and biking."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Overt camera vans run by the ACT Government; SF would run vendor cameras under AB 645, whose mobile rules are untested."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Over 80% of the ACT's crashes fell within 0.5 km of a site, so the comparison crashes are few and differ from the treated ones."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Police-reported casualty crashes, the outcome the model applies."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Casualty crashes 0.803 (0.766 to 0.841), all years; yearly 0.555 to 0.992; 2016-17 0.781",
+    "ourEffect": "-19.7% mid, -23.4% high, no effect low, on every family outside today's 33 camera corridors",
+    "studyExtent": "6 units, 14,373 hours in 2017, 35.0 hours per 1,000 residents a year",
+    "ourExtent": "30,615 hours a year for SF's 873,965 residents, about 14 units at 6 hours a day",
+    "sizeMatch": "match",
+    "why": "Sized at the study's own hours per resident and applied in its own unit."
+   },
+   "cost": {
+    "sameProgram": true,
+    "why": "The high end is the ACT's own cost of more camera hours (Table 26); the low end is SF's fixed-location cost [inference — mine]."
+   },
+   "test": {
+    "low": "No effect: years 2009 to 2014 were not significant and SF's own camera result includes no change",
+    "high": "-23.4% (the 95% bound)"
+   },
+   "gradedFrom": [
+    "Wayback copy of the report, 2025-11-14, Tables 17, 23 and 26, read 2026-11-29"
+   ],
+   "gaps": "The report's Figure 30 (crash effect by hours of operation) is an image and was not read. ACT population from ABS 3101.0, June 2017."
+  },
+  {
+   "id": "retting-2002-change-interval-retiming",
+   "citation": "Retting and Chapline, Changes in crash risk following re-timing of traffic signal change intervals (2002), as CMF 384 in the FHWA CMF Clearinghouse",
+   "url": "https://cmfclearinghouse.fhwa.dot.gov/detail.php?facid=384",
+   "levers": [
+    "crash-fixes:yellow-change-interval-standard"
+   ],
+   "use": "Yellow change interval to standard: injury crashes -12% (CMF 0.88, standard error 0.11) at every family at SF's signals, low at no effect, high the 95% bound (-34%).",
+   "kind": "crash",
+   "design": "Before and after with control intersections, 3 years after retiming yellow and all-red to the ITE 1985 proposed practice at signalized 4-leg intersections.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "The Clearinghouse page lists it in the Highway Safety Manual; its star count did not render in the page text read."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Suburban New York intersections [model knowledge — verify]; SF's signals carry far more people walking."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Yellow and all-red retimed together; SF's current timing against the ITE practice is unknown, so SF's signals may already meet it."
+    },
+    "comparison": {
+     "rating": "none",
+     "why": "Control intersections."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Injury crashes (KABC), all types, the outcome applied."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Injury crashes 0.88 (standard error 0.11)",
+    "ourEffect": "-12% mid, -34% high, no effect low",
+    "studyExtent": "Retimed signals",
+    "ourExtent": "All 1,228 SF signals, none netted out (most it could reach)",
+    "sizeMatch": "match",
+    "why": "Applied in the study's own unit."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "Priced with the signal timing band in reach.json ($100 to $10,000 a signal), not the study's program."
+   },
+   "test": {
+    "low": "No effect (the 95% range reaches 1.10; Srinivasan et al. 2011, CMF 4210, angle crashes 1.076 for a 1-second longer yellow)",
+    "high": "-34% (the 95% bound)"
+   },
+   "gradedFrom": [
+    "CMF Clearinghouse CMF 384 and CMF 4210, read 2026-11-29"
+   ],
+   "gaps": "The 2002 paper was not opened. Whether SF's signals already meet the ITE practice is not checked, so the reach is a ceiling."
   }
  ],
  "documents": [

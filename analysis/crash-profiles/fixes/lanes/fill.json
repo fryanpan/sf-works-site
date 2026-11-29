@@ -7114,6 +7114,19 @@
      "tag": "[secondary — verify, per lever model]"
     }
    ]
+  },
+  {
+   "id": "rotating-mobile-camera-coverage",
+   "fill_action": "cost_added",
+   "extends": "area.json:rotating-mobile-camera-coverage",
+   "cost": {
+    "low": 85000,
+    "high": 324000,
+    "year": 2025,
+    "unit": "per unit per year. Low: SF's fixed-location cost, as before. High: the ACT's cost of more mobile camera hours, AUD 0.693M a year for 3,593 more hours (offence detection AUD 0.586M plus processing AUD 0.107M, Table 26), AUD 193 an hour, x 2,190 hours a unit a year x USD 0.7671 per AUD (2017 average) = about USD 324,000 in 2017 dollars, mixed with the low's 2025 dollars",
+    "source": "SFMTA 18-month report via repo note (low); Budd, Newstead et al. (MUARC), Evaluation of the ACT Road Safety Camera Program, 2018, Table 26 (high); FRED AEXUSAL, USD per AUD, 2017 annual",
+    "tag": "[secondary — verify] (low); [primary — read 2026-11-29] (high)"
+   }
   }
  ],
  "gaps": [

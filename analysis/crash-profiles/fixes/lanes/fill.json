@@ -1249,12 +1249,12 @@
      "mechanism": "Through traffic is assigned to fewer streets designed for it; access streets lose turns and lane changes.",
      "target_share": "residential 1,015 / 60 + collector 1,386 / 68 = 2,401 of 3,974 hurt and 128 of 208 KSI people on these street classes (family_stress.by_street_class). Access streets would be most residential and some collector blocks; which collectors SF would downgrade is not decided",
      "effect": {
-      "low": null,
+      "low": 0,
       "mid": -22,
       "high": -30,
-      "unit": "% change: low unmeasured; mid is injury crashes in Dutch 30 km/h zones without through traffic; high is national fatalities 1998-2007 for the whole programme",
-      "applies_to": "Mid: Vis and Kaal, 150 Dutch 30 km/h zones without through traffic and with speed measures, injury crashes -22% (via SWOV fact page). High: Sustainable Safety's first phase, 1998-2007, about 30% fewer road deaths nationally with benefits about four times costs (ITF Netherlands case study, via search). Neither applies only to the target group",
-      "source": "SWOV fact sheet 30 km/h zones; ITF Safe System case study Netherlands",
+      "unit": "% change: low no effect, a gap, since no source read prints a lower bound; mid is injury crashes in Dutch 30 km/h zones without through traffic; high is national fatalities 1998-2007 for the whole programme",
+      "applies_to": "Mid: Vis and Kaal, 150 Dutch 30 km/h zones without through traffic and with speed measures, injury crashes -22% (via SWOV fact page). High: Sustainable Safety's measures of 1998-2007 left road deaths in 2007 30% below the number expected without them, 1,600 to 1,700 deaths over the period, with benefits two to four times the costs (SWOV fact sheet Sustainable Road Safety, March 2019). Both cover all streets, not just these",
+      "source": "SWOV fact sheet 30 km/h zones; SWOV fact sheet Sustainable Road Safety (2019), which prints the 30%; graded in data/evidence/studies.json: vis-kaal-30kmh-zones (mid), swov-2019-sustainable-safety-effect (high)",
       "tag": "[web search — verify]"
      }
     },
@@ -1263,12 +1263,12 @@
      "mechanism": "Stop-controlled access-street corners lose through drivers, who run most stops.",
      "target_share": "residential 688 / 26 + collector 367 / 16 = 1,055 of 1,323 hurt and 42 of 53 KSI people on these street classes (family_stress.by_street_class). Access streets would be most residential and some collector blocks; which collectors SF would downgrade is not decided",
      "effect": {
-      "low": null,
+      "low": 0,
       "mid": -22,
       "high": -30,
-      "unit": "% change: low unmeasured; mid is injury crashes in Dutch 30 km/h zones without through traffic; high is national fatalities 1998-2007 for the whole programme",
-      "applies_to": "Mid: Vis and Kaal, 150 Dutch 30 km/h zones without through traffic and with speed measures, injury crashes -22% (via SWOV fact page). High: Sustainable Safety's first phase, 1998-2007, about 30% fewer road deaths nationally with benefits about four times costs (ITF Netherlands case study, via search). Neither applies only to the target group",
-      "source": "SWOV fact sheet 30 km/h zones; ITF Safe System case study Netherlands",
+      "unit": "% change: low no effect, a gap, since no source read prints a lower bound; mid is injury crashes in Dutch 30 km/h zones without through traffic; high is national fatalities 1998-2007 for the whole programme",
+      "applies_to": "Mid: Vis and Kaal, 150 Dutch 30 km/h zones without through traffic and with speed measures, injury crashes -22% (via SWOV fact page). High: Sustainable Safety's measures of 1998-2007 left road deaths in 2007 30% below the number expected without them, 1,600 to 1,700 deaths over the period, with benefits two to four times the costs (SWOV fact sheet Sustainable Road Safety, March 2019). Both cover all streets, not just these",
+      "source": "SWOV fact sheet 30 km/h zones; SWOV fact sheet Sustainable Road Safety (2019), which prints the 30%; graded in data/evidence/studies.json: vis-kaal-30kmh-zones (mid), swov-2019-sustainable-safety-effect (high)",
       "tag": "[web search — verify]"
      }
     },
@@ -1277,12 +1277,12 @@
      "mechanism": "Midblock crossings of access streets meet fewer and slower cars; through streets get crossings designed for them.",
      "target_share": "residential 542 / 91 + collector 603 / 112 = 1,145 of 1,649 hurt and 203 of 330 KSI people on these street classes (family_stress.by_street_class). Access streets would be most residential and some collector blocks; which collectors SF would downgrade is not decided",
      "effect": {
-      "low": null,
+      "low": 0,
       "mid": -22,
       "high": -30,
-      "unit": "% change: low unmeasured; mid is injury crashes in Dutch 30 km/h zones without through traffic; high is national fatalities 1998-2007 for the whole programme",
-      "applies_to": "Mid: Vis and Kaal, 150 Dutch 30 km/h zones without through traffic and with speed measures, injury crashes -22% (via SWOV fact page). High: Sustainable Safety's first phase, 1998-2007, about 30% fewer road deaths nationally with benefits about four times costs (ITF Netherlands case study, via search). Neither applies only to the target group",
-      "source": "SWOV fact sheet 30 km/h zones; ITF Safe System case study Netherlands",
+      "unit": "% change: low no effect, a gap, since no source read prints a lower bound; mid is injury crashes in Dutch 30 km/h zones without through traffic; high is national fatalities 1998-2007 for the whole programme",
+      "applies_to": "Mid: Vis and Kaal, 150 Dutch 30 km/h zones without through traffic and with speed measures, injury crashes -22% (via SWOV fact page). High: Sustainable Safety's measures of 1998-2007 left road deaths in 2007 30% below the number expected without them, 1,600 to 1,700 deaths over the period, with benefits two to four times the costs (SWOV fact sheet Sustainable Road Safety, March 2019). Both cover all streets, not just these",
+      "source": "SWOV fact sheet 30 km/h zones; SWOV fact sheet Sustainable Road Safety (2019), which prints the 30%; graded in data/evidence/studies.json: vis-kaal-30kmh-zones (mid), swov-2019-sustainable-safety-effect (high)",
       "tag": "[web search — verify]"
      }
     },
@@ -1291,12 +1291,12 @@
      "mechanism": "Riders on access streets meet fewer cars; through streets get separated lanes.",
      "target_share": "residential 443 / 33 + collector 375 / 22 = 818 of 1,137 hurt and 55 of 90 KSI people on these street classes (family_stress.by_street_class). Access streets would be most residential and some collector blocks; which collectors SF would downgrade is not decided",
      "effect": {
-      "low": null,
+      "low": 0,
       "mid": -22,
       "high": -30,
-      "unit": "% change: low unmeasured; mid is injury crashes in Dutch 30 km/h zones without through traffic; high is national fatalities 1998-2007 for the whole programme",
-      "applies_to": "Mid: Vis and Kaal, 150 Dutch 30 km/h zones without through traffic and with speed measures, injury crashes -22% (via SWOV fact page). High: Sustainable Safety's first phase, 1998-2007, about 30% fewer road deaths nationally with benefits about four times costs (ITF Netherlands case study, via search). Neither applies only to the target group",
-      "source": "SWOV fact sheet 30 km/h zones; ITF Safe System case study Netherlands",
+      "unit": "% change: low no effect, a gap, since no source read prints a lower bound; mid is injury crashes in Dutch 30 km/h zones without through traffic; high is national fatalities 1998-2007 for the whole programme",
+      "applies_to": "Mid: Vis and Kaal, 150 Dutch 30 km/h zones without through traffic and with speed measures, injury crashes -22% (via SWOV fact page). High: Sustainable Safety's measures of 1998-2007 left road deaths in 2007 30% below the number expected without them, 1,600 to 1,700 deaths over the period, with benefits two to four times the costs (SWOV fact sheet Sustainable Road Safety, March 2019). Both cover all streets, not just these",
+      "source": "SWOV fact sheet 30 km/h zones; SWOV fact sheet Sustainable Road Safety (2019), which prints the 30%; graded in data/evidence/studies.json: vis-kaal-30kmh-zones (mid), swov-2019-sustainable-safety-effect (high)",
       "tag": "[web search — verify]"
      }
     },
@@ -1305,12 +1305,12 @@
      "mechanism": "These are the access-street junctions the hierarchy empties of through traffic.",
      "target_share": "3,617 hurt / 232 KSI people (grouping_alternatives, place grouping)",
      "effect": {
-      "low": null,
+      "low": 0,
       "mid": -22,
       "high": -30,
-      "unit": "% change: low unmeasured; mid is injury crashes in Dutch 30 km/h zones without through traffic; high is national fatalities 1998-2007 for the whole programme",
-      "applies_to": "Mid: Vis and Kaal, 150 Dutch 30 km/h zones without through traffic and with speed measures, injury crashes -22% (via SWOV fact page). High: Sustainable Safety's first phase, 1998-2007, about 30% fewer road deaths nationally with benefits about four times costs (ITF Netherlands case study, via search). Neither applies only to the target group",
-      "source": "SWOV fact sheet 30 km/h zones; ITF Safe System case study Netherlands",
+      "unit": "% change: low no effect, a gap, since no source read prints a lower bound; mid is injury crashes in Dutch 30 km/h zones without through traffic; high is national fatalities 1998-2007 for the whole programme",
+      "applies_to": "Mid: Vis and Kaal, 150 Dutch 30 km/h zones without through traffic and with speed measures, injury crashes -22% (via SWOV fact page). High: Sustainable Safety's measures of 1998-2007 left road deaths in 2007 30% below the number expected without them, 1,600 to 1,700 deaths over the period, with benefits two to four times the costs (SWOV fact sheet Sustainable Road Safety, March 2019). Both cover all streets, not just these",
+      "source": "SWOV fact sheet 30 km/h zones; SWOV fact sheet Sustainable Road Safety (2019), which prints the 30%; graded in data/evidence/studies.json: vis-kaal-30kmh-zones (mid), swov-2019-sustainable-safety-effect (high)",
       "tag": "[web search — verify]"
      }
     }
@@ -1334,6 +1334,11 @@
      "title": "SWOV, 30 km/h zones fact sheet",
      "url": "https://www.swov.nl/en/fact/30-kmh-zones-what-are-road-safety-effects-30-kmh-zones",
      "tag": "[web search — verify]"
+    },
+    {
+     "title": "SWOV, Has Sustainable Safety increased road safety? (fact sheet Sustainable Road Safety, March 2019): road deaths 30% below expected in 2007",
+     "url": "https://swov.nl/en/fact/sustainable-safety-has-sustainable-safety-increased-road-safety",
+     "tag": "[secondary — read 2026-11-29, Wayback copy 2025-01-22]"
     },
     {
      "title": "ITF, Safe System case study: Netherlands",
@@ -7114,6 +7119,19 @@
      "tag": "[secondary — verify, per lever model]"
     }
    ]
+  },
+  {
+   "id": "rotating-mobile-camera-coverage",
+   "fill_action": "cost_added",
+   "extends": "area.json:rotating-mobile-camera-coverage",
+   "cost": {
+    "low": 85000,
+    "high": 324000,
+    "year": 2025,
+    "unit": "per unit per year. Low: SF's fixed-location cost, as before. High: the ACT's cost of more mobile camera hours, AUD 0.693M a year for 3,593 more hours (offence detection AUD 0.586M plus processing AUD 0.107M, Table 26), AUD 193 an hour, x 2,190 hours a unit a year x USD 0.7671 per AUD (2017 average) = about USD 324,000 in 2017 dollars, mixed with the low's 2025 dollars",
+    "source": "SFMTA 18-month report via repo note (low); Budd, Newstead et al. (MUARC), Evaluation of the ACT Road Safety Camera Program, 2018, Table 26 (high); FRED AEXUSAL, USD per AUD, 2017 annual",
+    "tag": "[secondary — verify] (low); [primary — read 2026-11-29] (high)"
+   }
   }
  ],
  "gaps": [

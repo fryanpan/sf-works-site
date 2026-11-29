@@ -298,9 +298,12 @@ _CONFLICT_SETS = [
     ["ltn-cell-program-citywide", "street-hierarchy-through-network", "superblock-and-car-free-centre-program", "slow-streets-network"],
     ["citywide-daylighting-every-corner", "daylighting-hardened", "parking-removal-near-junctions-and-on-bike-routes"],
     ["curb-protected-bike-lane", "quick-build-separated-lane", "connected-network-plan"],
-    ["roundabout-conversion", "mini-roundabout-traffic-circle", "all-way-stop-conversion", "new-traffic-signal"],
+    ["roundabout-conversion", "separated-path-roundabout", "mini-roundabout-traffic-circle", "all-way-stop-conversion",
+     "new-traffic-signal"],
     ["midblock-pedestrian-signal", "pedestrian-hybrid-beacon", "rectangular-rapid-flashing-beacon"],
     ["leading-pedestrian-interval", "exclusive-pedestrian-phase"],
+    # Retting and Chapline's retiming lengthened the yellow and the all-red together.
+    ["yellow-change-interval-standard", "all-red-clearance"],
     ["school-streets-citywide-program", "school-zone-measures"],
     # A Muni Forward corridor package already holds its transit lanes and signal priority.
     ["muni-corridor-package", "muni-signal-priority"],
@@ -356,13 +359,12 @@ UNITS = {
     "publicized-sobriety-checkpoints": (52, 52, "52 checkpoints a year, weekly, the schedule of the West Virginia low-staff "
                                         "program NHTSA evaluated (DOT HS 812 420); SFPD ran about 4 in 2025 (record sf_now)"),
 }
-# Rotating mobile speed cameras, sized at the enforcement Queensland ran while its area-wide result was measured:
-# 2,017 camera hours a month on average in 1998 to 2002, against 5,993 a month in 2003 at 16.3 hours per 1,000
-# residents a year (NSW Transport, 2011 Mobile Speed Camera Review), so 16.3 x 2,017 / 5,993 = 5.49 hours per 1,000
-# residents a year. SF's residents are Census 2020's 873,965 (denominators.json, DataSF p2fw-hsrv). A unit is
-# counted at 6 hours a day every day, Queensland's "up to six hours per day" (Wilson et al. 2012 Cochrane review),
-# 2,190 hours a year [inference — mine: a unit could run longer, which lowers the count].
-MOBILE_HOURS_PER_1000 = 16.3 * 2017 / 5993
+# Rotating mobile speed cameras, sized at the enforcement the ACT ran while its result was measured: 14,373 camera
+# hours in 2017 from 6 units (Budd, Newstead et al. 2018, Table 23) over the ACT's 410,300 residents at 30 June 2017
+# (ABS 3101.0, June 2017), 35.0 hours per 1,000 residents a year. SF's residents are Census 2020's 873,965
+# (denominators.json, DataSF p2fw-hsrv). A unit is counted at 6 hours a day every day, 2,190 hours a year
+# [inference — mine: the ACT ran its 6 units about 2,400 hours each, so a unit could run longer, which lowers the count].
+MOBILE_HOURS_PER_1000 = 14373 / 410.3
 MOBILE_UNIT_HOURS = 6 * 365
 DENOMINATORS = os.path.join(ROOT, "out", "crash-augment", "profiles", "denominators.json")
 
@@ -372,8 +374,8 @@ def mobile_units():
     residents = census["coverage"]["residents"]
     hours = MOBILE_HOURS_PER_1000 * residents / 1000
     n = hours / MOBILE_UNIT_HOURS
-    return (n, n, "%.1f camera units: Queensland's %.2f camera hours per 1,000 residents a year while its result was "
-            "measured (NSW 2011 review), x SF's %s residents (Census 2020) = %s hours, at %s hours a unit a year"
+    return (n, n, "%.1f camera units: the ACT's %.1f camera hours per 1,000 residents a year while its result was "
+            "measured (2017), x SF's %s residents (Census 2020) = %s hours, at %s hours a unit a year"
             % (n, MOBILE_HOURS_PER_1000, "{:,}".format(residents), "{:,.0f}".format(hours), "{:,}".format(MOBILE_UNIT_HOURS)))
 
 
@@ -384,6 +386,45 @@ SIGNAL_TIMING_IDS = [
 ]
 # The signal-count fixes take SF's signal count in main(), from fix-reach.json.
 SIGNAL_COUNT_IDS = SIGNAL_TIMING_IDS + ["systemic-hin-intersection-program"]
+# The street hierarchy, priced as Bryan chose on 2026-11-29 ("Cells and mains"): every neighbourhood cell filtered,
+# at the LTN cell program's own annual cost (build over its life plus filter upkeep), plus what the through streets need
+# to carry the traffic the cells push onto them: the corridor calming package (corridor-traffic-calming-through-roads'
+# per-mile build cost and life) on every through-street mile of the Street Roles map, and a signal retiming at every
+# SF signal (the timing band in reach.json, LRSM SI03's 10 years). No city has published the cost of a whole
+# hierarchy with its main streets, so the parts are SF's own unit costs [inference — mine].
+STREET_ROLES = os.path.join(ROOT, "out", "street-roles", "summary.json")
+HIERARCHY_ID = "street-hierarchy-through-network"
+HIERARCHY_PARTS = {"cells": "ltn-cell-program-citywide", "mains": "corridor-traffic-calming-through-roads",
+                   "signals": "yellow-change-interval-standard"}
+
+
+def hierarchy_cost(costs, merged, reach, units):
+    """The street hierarchy's annual cost from its parts' own costs and SF's through miles and signals."""
+    cells = costs.get(HIERARCHY_PARTS["cells"])
+    if cells is None:
+        return None, "the LTN cell program has no annual cost to build on"
+    roles = load(STREET_ROLES)
+    miles = roles["miles_by_role"]["through"]
+    mc = merged[HIERARCHY_PARTS["mains"]]["cost"]
+    life_m = merged[HIERARCHY_PARTS["mains"]]["life_years"]
+    m_lo, m_hi = mc["low"] * miles / life_m, mc["high"] * miles / life_m
+    sc = reach.cfg[HIERARCHY_PARTS["signals"]]["cost"]
+    life_s = reach.cfg[HIERARCHY_PARTS["signals"]]["life_years"]
+    nsig = units["signalized_intersections"]["value"]
+    s_lo, s_hi = sc["low"] * nsig / life_s, sc["high"] * nsig / life_s
+    lo, hi = cells["low"] + m_lo + s_lo, cells["high"] + m_hi + s_hi
+    basis = ("cells and mains: the LTN cell program's $%s to $%s a year; plus the corridor calming package at $%s to $%s a mile "
+             "over %s years on the Street Roles map's %s through-street miles (out/street-roles/summary.json, read %s), "
+             "$%s to $%s a year; plus a signal retiming at SF's %s signals at $%s to $%s each over %s years, $%s to $%s a year. "
+             "No published cost of a whole hierarchy with its main streets was found, so the parts are SF's own unit costs "
+             "[inference — mine]" % tuple(["{:,.0f}".format(x) for x in (cells["low"], cells["high"], mc["low"], mc["high"])] +
+                                           [life_m, miles, roles["data_read"]] +
+                                           ["{:,.0f}".format(x) for x in (m_lo, m_hi)] + ["{:,}".format(nsig)] +
+                                           ["{:,.0f}".format(x) for x in (sc["low"], sc["high"])] + [life_s] +
+                                           ["{:,.0f}".format(x) for x in (s_lo, s_hi)]))
+    return {"low": lo, "mid": (lo + hi) / 2, "high": hi, "basis": basis}, None
+
+
 # Cost text that gives a total over several years rather than a unit price.
 COST_TOTAL_OVER_YEARS = {"pedestrian-education": 5}  # "FY27 to 31 total"
 
@@ -1706,6 +1747,7 @@ def main():
         return None, None, None, {}, "cross-cut, no count found", None
 
     out_fixes, not_computable, pair_rows = [], [], {}
+    annual_costs = {}
     for cid in sorted(merged):
         rec = merged[cid]
         if cid in reach.cfg and reach.cfg[cid].get("every_family"):
@@ -1716,6 +1758,9 @@ def main():
             if cost is not None and up is not None:
                 cost = {"low": cost["low"] + up[0], "mid": cost["mid"] + (up[0] + up[1]) / 2, "high": cost["high"] + up[1],
                         "basis": cost["basis"] + "; plus " + up[2]}
+        if cid == HIERARCHY_ID:
+            cost, cost_reason = hierarchy_cost(annual_costs, merged, reach, reach.data["units"])
+        annual_costs[cid] = cost
         pairs = []
         chosen = {}
         last_share = {}

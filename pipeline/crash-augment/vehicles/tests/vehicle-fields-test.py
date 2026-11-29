@@ -140,6 +140,13 @@ def fixture():
         "defender": party(233, 2033, 1, "LNDR/DEFN/BLK", body="Sport Utility Vehicle"),
         "nissan_van_minivan": party(234, 2034, 1, "NISSAN/VAN", body="Minivan"),
         "toyota_van": party(235, 2035, 1, "TOYOTA/VAN", body="Minivan"),
+        # Two-wheelers and micromobility, from the v5 500-row samples (2026-11-29).
+        "puch_bicycle": party(236, 2036, 1, "PUCH MAXI S", year="", body="Motorized Bicycle", ptype="Bicyclist"),
+        "aventon_moped": party(237, 2037, 1, "Aventon/ blue", year="", body="Motor Driven Cycle/Scooter"),
+        "dodge_on_pedestrian": party(238, 2038, 1, "DODGE", body="Pedestrian", ptype="Parked Vehicle"),
+        "trek_bike": party(239, 2039, 2, "TREK/FX/BLK", year="", body="Bicycle", ptype="Bicyclist"),
+        "talaria_mc": party(240, 2040, 1, "TALARIA/XXX/BLACK", year="", body="Motorcycle"),
+        "ebike_text_moped": party(241, 2041, 1, "HONDA/ELECTRIC BIKE/BLK", year="", body="Motor Driven Cycle/Scooter"),
     }
     P += list(special.values())
     V = []
@@ -299,6 +306,17 @@ class Build(unittest.TestCase):
         self.assertEqual(s["unknown"]["vehicle_make_clean"], "")
         self.assertEqual(s["pickup"]["estimated_vehicle_weight_lb"], "4500")
         self.assertEqual(s["two_digit_year"]["vehicle_match_method"], "model_10yr_avg")  # "15" is not a model year
+
+    def test_two_wheelers_and_micromobility(self):
+        got = self.by_uid(self.build())
+        s = {k: got[v["unique_id"]] for k, v in self.special.items()}
+        row = lambda k: (s[k]["vehicle_make_clean"], s[k]["vehicle_class"], s[k]["vehicle_match_method"])  # noqa: E731
+        self.assertEqual(row("puch_bicycle"), ("PUCH", "motorcycle or scooter", "type_typical"))  # a moped brand
+        self.assertEqual(row("aventon_moped"), ("AVENTON", "e-bike", "not_applicable"))  # an e-bike brand on a moped row
+        self.assertEqual(row("dodge_on_pedestrian"), ("DODGE", "", "not_applicable"))  # the make kept, not weighed
+        self.assertEqual(row("trek_bike"), ("TREK", "bicycle", "not_applicable"))
+        self.assertEqual(row("talaria_mc"), ("TALARIA", "motorcycle or scooter", "type_typical"))  # an electric dirt bike
+        self.assertEqual(row("ebike_text_moped")[1:], ("e-bike", "not_applicable"))  # the text says electric bike
 
     def test_heights_and_methods(self):
         out = self.build()
@@ -534,6 +552,28 @@ class Parser(unittest.TestCase):
         self.assertEqual(mm("HONDA/TOYOTA"), (None, None))
         self.assertEqual(mm("DODGE/RAM"), ("DODGE", "Ram"))                    # a model of the make, not a second make
         self.assertEqual(mm("TOYOTA/CAMRY/OR"), ("TOYOTA", "Camry"))           # OR is orange here
+
+    def test_trim_model_first_and_wrong_make(self):
+        makes = {"CHEVROLET": {"car", "truck"}, "BUICK": {"car"}, "MERCURY": {"car", "truck"}, "TOYOTA": {"car"},
+                 "HONDA": {"car", "motorcycle"}, "GIANT": {"motorcycle"}, "HARLEY-DAVIDSON": {"motorcycle"},
+                 "HYUNDAI": {"car"}}
+        models = {"CHEVROLET": {"Equinox", "Silverado"}, "BUICK": {"Enclave"}, "MERCURY": {"Mariner"},
+                  "TOYOTA": {"Camry", "Prius"}, "HONDA": {"Civic", "Interceptor"}, "HYUNDAI": {"Kona"},
+                  "HARLEY-DAVIDSON": {"FXDLS / Low Rider S", "FXD"}}
+        m = vehicle_parse.Matcher(makes, lambda k: set(models.get(k, ())), aliases={"CHEVY": ("CHEVROLET", None)},
+                                  model_aliases={}, common_makes=["CHEVROLET", "BUICK", "MERCURY", "TOYOTA", "HONDA", "HYUNDAI"])
+        mm = lambda raw: (lambda p: (p.make, p.model))(m.parse(raw))
+        self.assertEqual(mm("Chevy/EquinoxLTZ/SLR"), ("CHEVROLET", "Equinox"))   # a trim run onto the model
+        self.assertEqual(mm("TOYOTA/CAMRYXLE"), ("TOYOTA", "Camry"))
+        self.assertEqual(mm("HARLEY/FXDLS"), (None, None))                      # no alias for HARLEY in this stub
+        self.assertEqual(mm("HARLEY-DAVIDSON/FXDLS"), ("HARLEY-DAVIDSON", "FXDLS / Low Rider S"))  # not FXD + LS
+        self.assertEqual(mm("BUICK MARINER/GRN"), ("MERCURY", "Mariner"))       # the model's make, not the one named
+        self.assertEqual(mm("HONDA/PRIUS"), ("TOYOTA", "Prius"))
+        self.assertEqual(mm("EQUINOX/CHEVY"), ("CHEVROLET", "Equinox"))         # the model first
+        self.assertEqual(mm("CAMRY/4D"), ("TOYOTA", "Camry"))
+        self.assertEqual(mm("CAMRY/SCHWINN"), (None, None))                     # a word that is no make: not sure
+        self.assertEqual(mm("KONA"), (None, None))                              # a bicycle brand too
+        self.assertEqual(mm("GIANT/CAMRY"), ("GIANT", None))                    # named make not a car maker
 
     def test_text_body_word_sets_the_two_wheeler_type(self):
         t = vehicle_class.Classes()

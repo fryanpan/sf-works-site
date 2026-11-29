@@ -50,6 +50,16 @@ says why, in `reason`.
                   letter from seven letters; an adjacent swap is one edit (CORROLLA, PRUIS). Never when
                   the word begins some model name (NINJA is not Ninja 7), and CHEVELLE is not Chevette.
                   Two hits count as one when the longer only extends the shorter (ELENTRA: Elantra, Elantra GT).
+     A trim code run onto a model word (EQUINOXLTZ, CAMRYXLE; TRIMS) comes off the same way, but never from a word that
+     begins one of the make's model names (FXDLS is the FXDLS / Low Rider S, not an FXD).
+  4. The model's own make. When the model words are no model of the named make but exactly a model of one other
+     common car maker (model_elsewhere), the model wins: BUICK MARINER is a Mercury Mariner, HONDA/PRIUS a Toyota
+     Prius. Only between car makers, only when the named make is common or an alias, and never for NOT_MODEL_WORDS,
+     words that are also bicycle or scooter brands or another maker's line (KONA, GIANT, AMIGO, INTERCEPTOR).
+  5. The model first (model_first). A string whose first segment names no make is read when that segment is exactly one
+     common car maker's model plus only trim, colour or body words, and every later segment is that make or only such
+     words: EQUINOX/CHEVY, CAMRY/4D, AVALON. CAMRY/SCHWINN is not read: a word that is no make may be a bicycle brand.
+     Both make_how "from_model".
      A generic word (VAN, TRUCK, SEDAN, UNK, a colour) is not a model. When no model is read, a body word in
      the text is kept as Parse.body (FORD/VAN is "van", CHEVROLET/PK "pickup"), which vehicle_class.py and
      vehicle-fields.py read over the officer's body type. Besides vPIC's names, a make's
@@ -87,6 +97,7 @@ RED RD BLUE BLU BLE BU GREEN GRN GN TAN BEIGE BGE BEI BRONZE BRZ GOLD GLD GOL MA
 BURGANDY BURG BUR BRN BROWN BRO BRWN ORANGE ORG ONG ORN YELLOW YEL YLW PURPLE PUR PRP PLE PINK PNK TEAL
 NAVY CHARCOAL CHAR CREAM CRM CHAMPAGNE CHAMP COPPER CPR BRONZ PEARL SILVR MAGENTA TURQUOISE TURQ
 BLA GRA SILVE SLIVER GREE GRAYISH LIGHT LT DARK DK DRK METALLIC MET MULTI MULTICOLOR MULTICOLORED CAMO OLIVE LAVENDER INDIGO VIOLET
+COLOR COLORS COLOUR
 """.split())
 # Words that name no make or model.
 GENERIC = set("""
@@ -104,6 +115,20 @@ RELATED_MAKES = {frozenset(p) for p in (("VESPA", "PIAGGIO"), ("FREIGHTLINER", "
                                         ("MAHINDRA", "GENZE"))}
 # Words that begin several motorcycle models but name no family of them (KTM SUPER DUKE, TRIUMPH STREET TRIPLE).
 NOT_FAMILIES = {"SUPER", "STREET", "IRON", "SPORT", "ROAD", "GRAND", "NEW", "CUSTOM", "SPECIAL", "CLASSIC"}
+# Trim and package codes officers run onto a model (EQUINOXLTZ is an Equinox, CAMRYLE a Camry). Taken off only when what is
+# left is a model of the make and the whole word is not, as with a colour.
+TRIMS = set("""
+LTZ LT LS LX EX EXL SE LE XLE XSE SLT SLE SR5 SXT RT GT GTS SV SL SR XL XLT LTD LIMITED SPORT TOURING TRD HYBRID
+PREMIUM BASE DX SI SS RS ST SEL SES ZX2 4X4 4WD AWD 2WD FWD DENALI XD
+""".split())
+# Words that are a car model of one maker but, written alone or after another make, are more often something else: a
+# bicycle or scooter brand (GIANT, KONA, CANYON, AMIGO, BAJA), a body or power word (HYBRID, SEMI, GOLF CART) or another
+# make's model or line (an INTERCEPTOR is also a Honda motorcycle, RAPTOR a Ford trim). model_elsewhere never reads them.
+NOT_MODEL_WORDS = set("""
+GIANT KONA CANYON SANTACRUZ ELECTRA TREK TREKKER ROADMASTER SCHWINN SPECIALIZED CANNONDALE RALEIGH FUJI BIANCHI
+AMIGO BAJA BUDDY ROVER MILLER HYBRID SEMI GOLF KING EXECUTIVE ELITE CRUISER INTERCEPTOR RAPTOR SPRINT STRIDER
+BOLT FOCUS FUSION QUANTUM RALLY STEALTH ARROW FLEX VOLT INTERSTATE SPYDER GSERIES CROSSFIRE TIGER ELDORADO
+""".split())
 # Words dropped from the model words wherever they stand: a performance line, not a model ("AMG C63" is a C-Class).
 SKIP_WORDS = {"AMG"}
 # vPIC makes whose names are also ordinary words or bicycle brands; read as a make only through
@@ -274,6 +299,7 @@ class Matcher(object):
         self.common = sorted({squash(m) for m in common_makes} | {squash(a[0]) for a in self.aliases.values()})
         self.common_exact = {m.upper() for m in common_makes}
         self.models_for = models_for
+        self.types = vpic_makes if isinstance(vpic_makes, dict) else {}
         self._index = {}
 
     # -- makes ---------------------------------------------------------------------------------------
@@ -373,6 +399,16 @@ class Matcher(object):
                 rest = k[:-len(c)]
                 if rest in idx or self._series(rest, idx):
                     return rest
+        if any(x.startswith(k) for x in idx):
+            return word  # FXDLS begins FXDLS / Low Rider S: not an FXD with an LS trim
+        m = re.match(r"^([A-Z]{5,})(\d)$", k)
+        if m and m.group(1) in idx:
+            return m.group(1)  # CARRERA4 is a Carrera: a drive or door count run onto the model
+        for c in sorted(TRIMS, key=lambda c: (-len(c), c)):
+            if k.endswith(c) and len(k) - len(c) >= 3:
+                rest = k[:-len(c)]
+                if rest in idx:
+                    return rest  # EQUINOXLTZ is an Equinox: a trim run onto the model
         return word
 
     def find_model(self, make, words, prefix=None):
@@ -468,6 +504,67 @@ class Matcher(object):
                 return hit[0]
         return None
 
+    def _model_index_all(self):
+        """{squashed model: set of (make, model)} over the common makes and every alias's make, built once."""
+        if getattr(self, "_all", None) is None:
+            makes = {self._make_of(k)[0] for k in self.common if self._make_of(k)}
+            makes = {m for m in makes if self.is_car_maker(m)}
+            allx = {}
+            for make in sorted(makes):
+                for k, v in self.index(make).items():
+                    allx.setdefault(k, set()).add((make, v))
+            self._all = allx
+        return self._all
+
+    def is_car_maker(self, make):
+        """vPIC lists the make as a maker of cars (types unknown counts as no)."""
+        return "car" in (self.types.get(make) or ())
+
+    def model_first(self, segs):
+        """(make, model) for a string that starts with a model and names no make before it (EQUINOX/CHEVY, CAMRY/4D).
+
+        Strict, because a lone word is often a bicycle or scooter brand: the first segment is the model plus only trim,
+        colour or body words, and every later segment is the model's make (or a related one) or only such words."""
+        first = segs[0]
+        allx = self._model_index_all()
+        for n in (3, 2, 1):
+            if len(first) < n:
+                continue
+            el = self.model_elsewhere(first[:n])
+            if not el or squash("".join(first[:n])) not in allx:
+                continue
+            filler = lambda ws: all(squash(w) in GENERIC or squash(w) in TRIMS or squash(w) in COLOURS for w in ws)
+            if not filler(first[n:]):
+                return None
+            for seg in segs[1:]:
+                if filler(seg):
+                    continue
+                h = self.find_make(seg)
+                if not h or (h[0] != el[0] and frozenset((h[0], el[0])) not in RELATED_MAKES) or not filler(seg[h[3]:]):
+                    return None
+            return el
+        return None
+
+    def model_elsewhere(self, words):
+        """(make, model) when the leading one to three words are exactly a model of one common make and of no other.
+
+        For a make the officer got wrong (BUICK MARINER: the Mariner is a Mercury) or left out (EQUINOX/CHEVY with the
+        model first). Words of four letters or more only, and never a body or generic word, so a short code is not
+        read as some make's model."""
+        words = [w for w in words if squash(w) and squash(w) not in COLOURS and squash(w) not in SKIP_WORDS]
+        if not words or squash(words[0]) in GENERIC or squash(words[0]) in BICYCLE_WORDS:
+            return None
+        allx = self._model_index_all()
+        for n in (3, 2, 1):
+            if len(words) >= n:
+                k = squash("".join(words[:n]))
+                if len(k) >= 4 and k.isalpha() and k not in GENERIC_MODELS and k not in NOT_MODEL_WORDS and k in allx:
+                    hits = {m for m, _ in allx[k]}
+                    if len(hits) == 1:
+                        return sorted(allx[k])[0]
+                    return None
+        return None
+
     # -- the whole string ----------------------------------------------------------------------------
     def parse(self, raw):
         """The Parse of a raw string; the same as parse_key(lookup_key(raw))."""
@@ -486,6 +583,13 @@ class Matcher(object):
         first = segs[0]
         hit = self.find_make(first)
         if not hit:
+            # The model first, with the make after it or not at all (EQUINOX/CHEVY): read when the first segment is a
+            # model of exactly one common make and no other segment names a different make.
+            if any(squash(w) in BICYCLE_WORDS for w in words):
+                return Parse(reason="make not recognised")
+            el = self.model_first(segs)
+            if el:
+                return Parse(make=el[0], model=el[1], make_how="from_model", model_how="exact")
             return Parse(reason="make not recognised")
         make, prefix, how, used = hit
         rest = first[used:] + [w for seg in segs[1:] for w in seg]
@@ -493,6 +597,12 @@ class Matcher(object):
         if other:
             return Parse(reason="two makes named (%s, %s)" % (make, other))
         model, mhow = self.find_model(make, rest, prefix)
+        if model is None and mhow == "model not in vPIC for this make":
+            # A model of another make where the officer named this one (BUICK MARINER: the Mariner is a Mercury). The
+            # model words are surer than the make: read the model's make.
+            el = self.model_elsewhere(rest)
+            if el and el[0] != make and self.is_car_maker(make) and (make in self.common_exact or how == "alias"):
+                return Parse(make=el[0], model=el[1], make_how="from_model", model_how="exact")
         if model is None:
             return Parse(make=make, make_how=how, reason=mhow, body=body_named(rest))
         return Parse(make=make, model=model, make_how=how, model_how=mhow)

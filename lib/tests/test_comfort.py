@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Tests for lib/comfort.py and its validation (analysis/crash-profiles/comfort-check.py).
+
+    python3 lib/tests/test_comfort.py
+
+Shows the transcribed Jensen coefficients reproducing the eight worked comparisons in his segments paper (pp. 16-17)
+and the crossing paper's per-level volume steps; the facility split by direction; a small network's block and
+crossing scores; and, on the held SF data, the validation's order and parallel-route checks.
+"""
+import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
+ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
+sys.path.insert(0, str(ROOT))
+from lib import paths  # noqa: E402,F401
+import importlib.util  # noqa: E402
+import os  # noqa: E402
+import unittest  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "lib"))
+import calm  # noqa: E402
+import comfort as C  # noqa: E402
+
+
+def ped_nominal(**kw):
+    return C.nominal(C.PED_ALPHA, C.ped_utility(**kw))
+
+
+def bike_nominal(**kw):
+    return C.nominal(C.BIKE_ALPHA, C.bike_utility(**kw))
+
+
+class Transcription(unittest.TestCase):
+    """Jensen 2007 pp. 16-17: his model's figures for a stated base condition and three changes to it."""
+
+    def test_pedestrian(self):
+        # "two 3.6 meters wide drive lanes, no bicycle facility, 1.8 meters wide sidewalks of asphalt, 500 motor
+        # vehicles per hour, average motor vehicle speed of 60 km/h, no parking ... rural fields"
+        base = dict(mot=500, speed=60, walk_area="sidewalk asphalt", sb=1.8, area="rural fields")
+        b = ped_nominal(**base)
+        self.assertAlmostEqual(b, 2.62, delta=0.02)
+        no_sw = ped_nominal(**dict(base, walk_area="driving lane", sb=0.0, bl=3.6))
+        self.assertAlmostEqual(no_sw - b, 2.64, delta=0.03)
+        self.assertAlmostEqual(ped_nominal(**dict(base, mot=1000)) - b, 0.23, delta=0.02)
+        self.assertAlmostEqual(ped_nominal(**dict(base, speed=70)) - b, 0.14, delta=0.02)
+
+    def test_bicycle(self):
+        # "two 5.1 meters wide drive lanes, no bicycle facility, 1.8 meters wide sidewalks, 500 motor vehicles per
+        # hour ... average ... speed of 60 ... no parking ... no bus stops and rural fields"
+        base = dict(mot=500, speed=60, dbl=5.1, sw=1, area="rural fields")
+        b = bike_nominal(**base)
+        self.assertAlmostEqual(b, 4.03, delta=0.02)
+        lane = bike_nominal(**dict(base, dbl=3.6, ulan=1.5))   # "1.5 meters wide bicycle lanes ... 3.6 meters"
+        self.assertAlmostEqual(b - lane, 1.28, delta=0.02)
+        self.assertAlmostEqual(bike_nominal(**dict(base, mot=1000)) - b, 0.27, delta=0.02)
+        self.assertAlmostEqual(bike_nominal(**dict(base, speed=70)) - b, 0.32, delta=0.02)
+
+    def test_crossing_steps(self):
+        # Crossings paper p. 13: walking, "decreases by one level when an increase of about 700 vehicles per hour";
+        # p. 16: biking, "improves about one level when the volume of vehicles per hour decreases 400".
+        self.assertAlmostEqual(-C.XPED_TRA * 700 / 3600, 1.0, delta=0.05)
+        self.assertTrue(0.9 <= -C.XBIKE_TRAFFI * 400 / 3600 <= 1.4)
+        # "A width increase of about 8 meters results in a worsening of one level"
+        self.assertTrue(0.9 <= -C.XBIKE_RW * 8 <= 1.4)
+
+
+class Shares(unittest.TestCase):
+    def test_bounds_and_order(self):
+        for mot in (0, 300, 1500):
+            t, l_, n = (C.bike_segment(mot, 40, f) for f in ("track", "lane", None))
+            self.assertTrue(0 < n < l_ < t < 1)
+            self.assertLess(C.ped_segment(mot, 40, None), C.ped_segment(mot, 40, "track") + 1e-12)
+        self.assertGreater(C.bike_segment(200, 30, None), C.bike_segment(1200, 30, None))
+        self.assertGreater(C.bike_segment(500, 30, None), C.bike_segment(500, 50, None))
+        self.assertGreater(C.ped_crossing(100), C.ped_crossing(1000))
+        self.assertGreater(C.bike_crossing(100, 7.5, 40), C.bike_crossing(1000, 7.5, 40))
+        self.assertGreater(C.bike_segment(800, 40, "lane", level="ls"), C.bike_segment(800, 40, "lane", level="ms"))
+
+
+class Directions(unittest.TestCase):
+    def test_split(self):
+        mi = 190 / 5280
+        d = C.directions({"4": 0.036, "2b": 0.036}, mi, False)   # Polk St, McAllister to Redwood
+        self.assertEqual([f for _, f in d], ["track", "lane"])
+        self.assertAlmostEqual(d[0][0], 0.5, delta=0.01)
+        self.assertAlmostEqual(sum(w for w, _ in d), 1.0)
+        self.assertEqual(C.directions({"4": 0.0723}, 191 / 5280, False), [(1.0, "track")])
+        self.assertEqual(C.directions({"3b": 0.07}, 0.035, False), [(1.0, None)])
+        self.assertEqual(C.directions({"2c": 0.03, "3b": 0.03}, 0.03, True), [(1.0, "lane")])
+        self.assertEqual(C.directions(None, 0.05, False), [(1.0, None)])
+
+
+def toy():
+    """A plus: block 0 (A St, a-c) and 1 (A St, c-d) cross block 2 and 3 (B St, b-c, c-e) at corner c = 2."""
+    B = {"cnn": ["1", "2", "3", "4"], "name": ["A ST", "A ST", "B ST", "B ST"], "cls": [5, 5, 3, 3],
+         "lanes": [2, 2, 4, 4], "dir": [1, 1, 2, 2], "mph": [25, 25, 30, 30], "a": [0, 2, 1, 2], "b": [2, 3, 2, 4],
+         "ft": [300, 300, 400, 400]}
+    inputs = {"speed": {"1": [22.0, 18.0, 2020, 1, "count"]}, "signal_nodes": [], "stopped_approaches": [[0, 2], [1, 2]],
+              "outbound_only": []}
+    vol = {0: 50.0, 1: 50.0, 2: 900.0, 3: 900.0}
+    bike = {"1": {"m": {"4": 2 * 300 / 5280}}}
+    return C.ComfortNetwork(B, inputs, vol, bike)
+
+
+class Network(unittest.TestCase):
+    def test_block(self):
+        net = toy()
+        b = net.block("1")
+        self.assertAlmostEqual(b["bike"], C.bike_segment(50, 18.0 * C.KMH_PER_MPH, "track"))
+        self.assertAlmostEqual(net.block("2")["bike"], C.bike_segment(50, 25 * C.KMH_PER_MPH, None))
+        self.assertEqual(net.road_lanes(2), 4)
+        self.assertGreater(net.block("1")["bike"], net.block("3")["bike"])
+        self.assertTrue(set(net.blocks()) == {"1", "2", "3", "4"})
+
+    def test_crossing(self):
+        net = toy()
+        c = net.crossing("walk", 0, 2, (2, 3))   # A St walker crossing B St: B St isn't stopped
+        self.assertEqual(c["control"], "none")
+        self.assertAlmostEqual(c["share"], C.ped_crossing(900))
+        W = calm.LANE_FT * 4 + calm.PARK_FT
+        self.assertAlmostEqual(c["hcm_wait_s"], round(calm.hcm_delay(900, W / calm.WALK_FPS + calm.WALK_TS), 1))
+        self.assertEqual(c["calm"], c["hcm_wait_s"] <= calm.CROSS_DELAY)
+        self.assertEqual(net.crossing("walk", 2, 2, (0, 1))["control"], "stop")   # crossing A St: both stopped
+        net.signal.add(2)
+        self.assertEqual(net.crossing("bike", 0, 2, (2, 3))["control"], "signal")
+
+
+HELD = os.path.exists(C.STREETS) and os.path.exists(C.INPUTS) and os.path.getsize(C.INPUTS) > 10000
+
+
+@unittest.skipUnless(HELD, "the held SF inputs are not here (git lfs pull)")
+class Validation(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location(
+            "comfort_check", os.path.join(str(ROOT), "analysis", "crash-profiles", "comfort-check.py"))
+        cls.V = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.V)
+        cls.net = C.load()
+        cls.v = cls.V.validate(cls.net)
+
+    def test_rows(self):
+        self.assertEqual([r["row"] for r in self.v["rows"]], [e[0] for e in self.V.EMC])
+        for r in self.v["rows"]:
+            self.assertGreater(r["blocks"], 50, r["row"])
+            self.assertTrue(0 < r["score"] < 1)
+            self.assertEqual(r["within"], abs(r["score"] - r["emc"]) <= self.V.TOL)
+        self.assertEqual(self.v["passes"], all(r["within"] for r in self.v["rows"] if r["required"])
+                         and self.v["order_holds"] and all(p["ranks_right"] for p in self.v["parallel"]))
+
+    def test_order_and_parallel_routes(self):
+        self.assertTrue(self.v["order_holds"])
+        for p in self.v["parallel"]:
+            self.assertTrue(p["ranks_right"], p)
+
+    def test_every_block_scores(self):
+        s = self.net.blocks()
+        self.assertEqual(len(s), self.net.n)
+        walk = [v["walk"] for v in s.values()]
+        self.assertTrue(all(w is not None and 0 < w < 1 for w in walk))
+        bike = [v["bike"] for v in s.values() if v["bike"] is not None]
+        self.assertGreater(len(bike), 0.95 * self.net.n)
+        self.assertTrue(all(0 < b < 1 for b in bike))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -441,8 +441,8 @@ def build(tables, vpic=None, log=print):
                        method="not_applicable", reason="%s body type; %s" % (bt, why), h=None,
                        hmethod="not_applicable", fe=None, femethod="not_applicable")
             return out
-        if b2 and b2[1] in ("bicycle", "shared"):
-            b2 = None  # a bicycle brand on a motorcycle or moped row is a conflict, not a make
+        if b2 and b2[1] == "bicycle":
+            b2 = None  # a bicycle brand on a motorcycle or moped row is a conflict, not a make (a SCOOT or LIME is kept)
         mb = vehicle_class.brand_of(key, micro_brands, bt) if not make else None
         moped = bool(mb and mb[1] == "moped" and pt != "Pedestrian")  # a PUCH coded as a bicycle is a moped
         # A GenZe whose text says scooter or moped (GENZE/SCOOT/MP, Scoot's shared GenZe 2.0) is a seated electric

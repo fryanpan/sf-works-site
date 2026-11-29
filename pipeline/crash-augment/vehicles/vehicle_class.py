@@ -134,8 +134,8 @@ def _words(key):
 def brand_of(key, brands, body=None):
     """(brand, kind) of the bicycle, e-bike or e-scooter brand the text names, or None.
 
-    In order: one to three words joined, matching an alias exactly; an alias of four letters or more that begins a
-    longer word (SEGWAYNINEBOT), unless it matches only as a whole word (HOVER is not HOVERFLY); one edit away from an
+    In order: one to three words joined, matching an alias exactly; an alias of three letters or more that begins a
+    longer word (SEGWAYNINEBOT, RADWAGON), unless it matches only as a whole word (HOVER is not HOVERFLY); one edit away from an
     alias of five letters or more, when only one brand is that close (DURLTRON is Dualtron, HIBAY is Hiboy). An alias
     in BICYCLE_ONLY (GT, DIAMOND) counts only on a Bicycle body type."""
     words = _words(key)
@@ -146,7 +146,7 @@ def brand_of(key, brands, body=None):
             if k in brands and ok(k):
                 return brands[k]
     for w in words:
-        hits = [a for a in brands if len(a) >= 4 and a not in WHOLE_WORD and ok(a) and w.startswith(a)
+        hits = [a for a in brands if len(a) >= 3 and a not in WHOLE_WORD and ok(a) and w.startswith(a)
                 and len(w) >= len(a) + 3]
         if hits:
             return brands[max(hits, key=lambda a: (len(a), a))]

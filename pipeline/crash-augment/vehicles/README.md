@@ -103,7 +103,7 @@ Of the 140,843 parties rows, 109,978 are motor vehicles. Among those, 98% with a
 
 Shares are of motor-vehicle rows. Of the `type_typical` rows, 7,779 are motorcycles, scooters or mopeds, 182 heavy trucks, 165 medium trucks and 100 full-size vans named with no model. Away from `type_typical`, the height method differs from the weight method on 49 rows.
 
-By class, of the motor-vehicle rows: 87,542 light vehicles, 7,908 motorcycles or scooters, 2,486 buses, 583 full-size vans, 182 heavy and 178 medium trucks, 27 pieces of construction equipment, and 11,042 with no class, most of them a make and no model on a `Not Stated` body type. Of the non-motor rows: 10,792 bicycles, 1,980 e-scooters or boards and 685 e-bikes; 4,630 of them carry a brand.
+By class, of the motor-vehicle rows: 87,542 light vehicles, 7,908 motorcycles or scooters, 2,486 buses, 583 full-size vans, 182 heavy and 178 medium trucks, 27 pieces of construction equipment, and 11,042 with no class, most of them a make and no model on a `Not Stated` body type. Of the non-motor rows: 10,790 bicycles, 1,980 e-scooters or boards and 687 e-bikes; 4,637 of them carry a brand.
 
 Known gap: 615 rows on a heavy-truck body type (Truck or Truck Tractor 225, Two Axle Truck 101, Semi 82, and the tow, tank, fire and trailer types) have no class, 490 of them with a make. A make with no model there does not say which GVWR class the truck is in.
 

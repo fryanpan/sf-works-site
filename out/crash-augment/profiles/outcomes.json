@@ -2,72 +2,72 @@
  "about": "Two more outcomes per fix for the crash fix explorer, beside people hurt, KSI and car trips cut: calm routes (the",
  "calm": {
   "all-way-stop-conversion": {
-   "bike": 0.054,
-   "mean": 0.075,
+   "bike": 0.08,
+   "mean": 0.325,
    "rule": "every two-way stop becomes an all-way stop, so nobody waits for a gap to cross there",
-   "walk": 0.097
+   "walk": 0.571
   },
   "area-cordon-congestion-charge": {
    "bike": 0.004,
-   "mean": 0.005,
+   "mean": 0.012,
    "rule": "its car trips cut lower traffic on every street by 1.94% at the middle estimate",
-   "walk": 0.006
+   "walk": 0.02
   },
   "area-wide-engineered-20mph-zones": {
-   "bike": 11.862,
+   "bike": 11.31,
    "cost_share": 0.8711,
-   "mean": 14.647,
+   "mean": 5.655,
    "rule": "humps and tables on residential 25 mph streets cut the 85th percentile speed 3 to 7 mph (5.3 at SF's median); blocks with humps, cushions or tables today (989) are left out of the blocks and the cost",
-   "walk": 17.432
+   "walk": 0.0
   },
   "circulation-plan-sectors": {
    "bike": 0.021,
-   "mean": 0.032,
+   "mean": 0.213,
    "rule": "its car trips cut lower traffic on every street by 10.59% at the middle estimate",
-   "walk": 0.043
+   "walk": 0.404
   },
   "citywide-default-20mph": {
-   "bike": 0.834,
-   "mean": 1.037,
-   "rule": "every 25 mph street's limit becomes 20 by law, with no new sign on each block; the lower limit alone moves the 85th percentile speed 0 to 0.44 mph a mph of limit (0 / 0.55 / 2.2 for 25 to 20), and the low end is 0",
-   "walk": 1.24
+   "bike": 0.776,
+   "mean": 0.388,
+   "rule": "every 25 mph street's limit becomes 20 by law, with no new sign on each block; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
+   "walk": 0.0
   },
   "citywide-per-mile-charge": {
    "bike": 0.004,
-   "mean": 0.005,
+   "mean": 0.009,
    "rule": "its car trips cut lower traffic on every street by 1.17% at the middle estimate",
-   "walk": 0.005
+   "walk": 0.015
   },
   "citywide-signal-retiming-safe-speed": {
-   "bike": 0.063,
-   "mean": 0.161,
+   "bike": 0.001,
+   "mean": 0.001,
    "rule": "signals on arterials are timed for the lower limit, cutting the 85th percentile speed 0 to 2 mph",
-   "walk": 0.258
+   "walk": 0.0
   },
   "citywide-speed-camera-network": {
-   "bike": 0.162,
-   "mean": 0.265,
+   "bike": 0.069,
+   "mean": 0.035,
    "rule": "cameras at 320 to 740 High Injury Network locations cut the 85th percentile speed 12% to 14% at each, a fifth of the network's blocks at the middle count",
-   "walk": 0.368
+   "walk": 0.0
   },
   "connected-network-plan": {
-   "bike": 0.197,
-   "mean": 0.099,
-   "rule": "the plan's separated, car-free and path blocks become bike stress 1, still calm only under 100 cars at the peak hour and at an 85th percentile of 20 mph or less",
+   "bike": 8.605,
+   "mean": 4.303,
+   "rule": "the plan's separated, car-free and path blocks become bike stress 1 and calm for biking whatever the traffic beside them (its separated lanes are priced as quick-build with flex posts); their intersections are still scored on their own. A signal counts as a calm crossing and turns aren't scored, so a busy intersection along the lane is mostly not tested. The low, 0.3 points, is the reading in which flex posts don't count (Cicchino et al. 2020)",
    "walk": 0.0
   },
   "curb-protected-bike-lane": {
-   "bike": 1.049,
+   "bike": 46.53,
    "cost_share": 0.881,
-   "mean": 0.524,
-   "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) become separated bikeways, bike stress 1, still calm only under 100 cars at the peak hour and at an 85th percentile of 20 mph or less; the cost leaves out the 37 miles already separated. Shortest routes overstate how much riding is on main streets",
+   "mean": 23.265,
+   "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get curb-protected lanes, the lowest bike stress and calm for biking whatever the traffic and speed beside them; their intersections are still scored on their own. The cost leaves out the 37 miles already separated. Our routes take the shortest path, so they overcount riding on main streets. A curb counts in every reading; the range runs to 24.8 points where only curb, concrete, parking or off-street separation counts today. No source we have says how many riders would switch to main streets. A signal counts as a calm crossing and turns aren't scored, so a busy intersection along the lane is mostly not tested",
    "walk": 0.0
   },
   "fixed-speed-cameras": {
-   "bike": 0.01,
-   "mean": 0.017,
+   "bike": 0.004,
+   "mean": 0.002,
    "rule": "SF's 33 camera sites cut the 85th percentile speed 12% to 14% on their blocks",
-   "walk": 0.023
+   "walk": 0.0
   },
   "lane-narrowing-same-lanes": {
    "bike": 0.0,
@@ -76,133 +76,133 @@
    "walk": 0.0
   },
   "lane-reduction-road-diet": {
-   "bike": 0.17,
-   "mean": 0.402,
+   "bike": 0.123,
+   "mean": 6.903,
    "rule": "two-lane-a-direction main streets go to one lane a direction, and their 85th percentile speed falls 1.0/2.0/4.0 mph",
-   "walk": 0.633
+   "walk": 13.683
   },
   "lower-speed-limits": {
-   "bike": 0.001,
-   "mean": 0.002,
-   "rule": "High Injury Network streets over 25 mph drop 5 mph; the lower limit alone moves the 85th percentile speed 0 to 0.44 mph a mph of limit (0 / 0.55 / 2.2 for 25 to 20), and the low end is 0",
-   "walk": 0.002
+   "bike": 0.0,
+   "mean": 0.0,
+   "rule": "High Injury Network streets over 25 mph drop 5 mph; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
+   "walk": 0.0
   },
   "ltn-cell-program-citywide": {
    "bike": 0.053,
-   "mean": 0.067,
+   "mean": 0.267,
    "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour; its effect on speed isn't sized",
-   "walk": 0.081
+   "walk": 0.481
   },
   "median-refuge-island": {
-   "bike": 0.013,
-   "mean": 0.007,
+   "bike": 0.157,
+   "mean": 0.088,
    "rule": "every unsignalized corner on an arterial gets a refuge, so the crossing is two shorter gaps",
-   "walk": 0.002
+   "walk": 0.02
   },
   "mini-roundabout-traffic-circle": {
-   "bike": 0.572,
+   "bike": 0.529,
    "cost_share": 0.3611,
-   "mean": 0.858,
+   "mean": 0.265,
    "rule": "circles at the 1519 corners where only residential streets meet and no approach has a stop sign cut the 85th percentile speed 0 to 3 mph on those blocks; corners with stop signs are left out of the blocks and the cost, as the study found no change there",
-   "walk": 1.144
+   "walk": 0.0
   },
   "muni-corridor-package": {
    "bike": 0.002,
    "mean": 0.003,
    "rule": "its car trips cut lower traffic on every street by 0.24% at the middle estimate",
-   "walk": 0.003
+   "walk": 0.004
   },
   "muni-frequency-10pct": {
    "bike": 0.002,
    "mean": 0.003,
    "rule": "its car trips cut lower traffic on every street by 0.17% at the middle estimate",
-   "walk": 0.003
+   "walk": 0.004
   },
   "muni-signal-priority": {
    "bike": 0.002,
-   "mean": 0.002,
+   "mean": 0.003,
    "rule": "its car trips cut lower traffic on every street by 0.03% at the middle estimate",
-   "walk": 0.002
+   "walk": 0.004
   },
   "neighbourhood-signed-20mph-zones": {
-   "bike": 0.759,
-   "mean": 0.911,
-   "rule": "residential 25 mph streets are signed 20; the lower limit alone moves the 85th percentile speed 0 to 0.44 mph a mph of limit (0 / 0.55 / 2.2 for 25 to 20), and the low end is 0",
-   "walk": 1.062
+   "bike": 0.738,
+   "mean": 0.369,
+   "rule": "residential 25 mph streets are signed 20; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
+   "walk": 0.0
   },
   "new-traffic-signal": {
-   "bike": 0.034,
-   "mean": 0.037,
+   "bike": 0.253,
+   "mean": 0.303,
    "rule": "every unsignalized corner on an arterial gets a signal, so crossing it is controlled",
-   "walk": 0.039
+   "walk": 0.353
   },
   "parking-cash-out-enforced": {
    "bike": 0.002,
-   "mean": 0.002,
+   "mean": 0.003,
    "rule": "its car trips cut lower traffic on every street by 0.04% at the middle estimate",
-   "walk": 0.002
+   "walk": 0.004
   },
   "pedestrian-hybrid-beacon": {
    "bike": 0.0,
-   "mean": 0.019,
+   "mean": 0.176,
    "rule": "every unsignalized corner on an arterial gets a beacon people walking can stop traffic with",
-   "walk": 0.039
+   "walk": 0.353
   },
   "quick-build-separated-lane": {
-   "bike": 1.049,
+   "bike": 46.53,
    "cost_share": 0.881,
-   "mean": 0.524,
-   "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) become separated bikeways, bike stress 1, still calm only under 100 cars at the peak hour and at an 85th percentile of 20 mph or less; the cost leaves out the 37 miles already separated. Shortest routes overstate how much riding is on main streets",
+   "mean": 23.265,
+   "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get quick-build lanes with flex posts, the lowest bike stress and calm for biking whatever the traffic and speed beside them; their intersections are still scored on their own. The cost leaves out the 37 miles already separated. Our routes take the shortest path, so they overcount riding on main streets. The low, 0.5 points, is the reading in which flex posts don't count, as Cicchino et al. 2020 found light separation no safer than a major road with no lane; the middle and high count them, since riders rate posts near the curb as calmer (Monsere et al. 2014). A signal counts as a calm crossing and turns aren't scored, so a busy intersection along the lane is mostly not tested",
    "walk": 0.0
   },
   "raised-crosswalk-or-intersection": {
-   "bike": 3.812,
-   "mean": 4.708,
+   "bike": 3.353,
+   "mean": 1.677,
    "rule": "raised crossings at every unsignalized corner cut the 85th percentile speed 0 to 2.5 mph on the blocks between them",
-   "walk": 5.604
+   "walk": 0.0
   },
   "rectangular-rapid-flashing-beacon": {
    "bike": 0.0,
-   "mean": 0.024,
+   "mean": 0.231,
    "rule": "beacons at every corner with no signal or stop sign; 35% to 96% of drivers yield, so that share of walkers needn't wait for a gap",
-   "walk": 0.047
+   "walk": 0.462
   },
   "red-transit-lanes": {
    "bike": 0.002,
-   "mean": 0.002,
+   "mean": 0.003,
    "rule": "its car trips cut lower traffic on every street by 0.03% at the middle estimate",
-   "walk": 0.002
+   "walk": 0.004
   },
   "slow-streets-network": {
-   "bike": 0.65,
-   "mean": 0.668,
+   "bike": 0.64,
+   "mean": 0.378,
    "rule": "a Slow Street cuts traffic by more than half, so counted side streets drop under 100 cars at the peak hour, and cuts the median speed 1.8/3.6/3.6 mph, taken as the same cut in the 85th percentile",
-   "walk": 0.686
+   "walk": 0.116
   },
   "stop-as-yield-law": {
-   "bike": 0.021,
-   "mean": 0.011,
+   "bike": 0.026,
+   "mean": 0.013,
    "rule": "riders may roll a stop sign when the way is clear, so crossing a busy street from a stop sign needs a shorter gap",
    "walk": 0.0
   },
   "street-hierarchy-through-network": {
    "bike": 0.054,
-   "mean": 0.071,
+   "mean": 0.301,
    "rule": "side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour; its effect on speed isn't sized",
-   "walk": 0.088
+   "walk": 0.547
   },
   "twenty-mph-every-street-state-law": {
-   "bike": 0.848,
-   "mean": 1.047,
-   "rule": "every street over 20 mph is posted 20; the lower limit alone moves the 85th percentile speed 0 to 0.44 mph a mph of limit (0 / 0.55 / 2.2 for 25 to 20), and the low end is 0",
-   "walk": 1.246
+   "bike": 0.779,
+   "mean": 0.39,
+   "rule": "every street over 20 mph is posted 20; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
+   "walk": 0.0
   },
   "vertical-calming-residential": {
-   "bike": 12.84,
+   "bike": 11.842,
    "cost_share": 0.8746,
-   "mean": 16.417,
+   "mean": 5.921,
    "rule": "humps on every residential street cut the 85th percentile speed 3 to 7 mph (5.3 at SF's median); blocks with humps, cushions or tables today (989) are left out of the blocks and the cost",
-   "walk": 19.994
+   "walk": 0.0
   }
  },
  "calm_cutoff": {
@@ -533,16 +533,16 @@
   "ltn-cell-program-citywide": {
    "bike": 0.096,
    "blocks_brought_under": 215,
-   "mean": 0.119,
+   "mean": 0.506,
    "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour; its effect on speed isn't sized",
-   "walk": 0.143
+   "walk": 0.916
   },
   "street-hierarchy-through-network": {
    "bike": 0.096,
    "blocks_brought_under": 216,
-   "mean": 0.121,
+   "mean": 0.523,
    "rule": "side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour; its effect on speed isn't sized",
-   "walk": 0.146
+   "walk": 0.95
   }
  },
  "calm_hump_check": {
@@ -551,33 +551,33 @@
   "unhumped_counted": 269,
   "unhumped_share_after_cut": 0.662
  },
- "calm_if_barrier_calm": {
-  "about": "sensitivity: a separated bikeway calm for bikes whatever its traffic and speed",
+ "calm_if_hard_only": {
+  "about": "sensitivity: only curb, concrete, parking-protected or off-street separation counts as calm whatever the traffic and speed; a lane with only flex posts faces the volume and speed tests",
   "fixes": {
    "connected-network-plan": {
-    "bike": 8.359,
-    "mean": 4.179,
-    "rule": "the plan's separated, car-free and path blocks become bike stress 1, still calm only under 100 cars at the peak hour and at an 85th percentile of 20 mph or less",
+    "bike": 0.503,
+    "mean": 0.252,
+    "rule": "the plan's separated, car-free and path blocks become bike stress 1 and calm for biking whatever the traffic beside them (its separated lanes are priced as quick-build with flex posts); their intersections are still scored on their own",
     "walk": 0.0
    },
    "curb-protected-bike-lane": {
-    "bike": 46.523,
+    "bike": 49.682,
     "cost_share": 0.881,
-    "mean": 23.262,
-    "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) become separated bikeways, bike stress 1, still calm only under 100 cars at the peak hour and at an 85th percentile of 20 mph or less; the cost leaves out the 37 miles already separated. Shortest routes overstate how much riding is on main streets",
+    "mean": 24.841,
+    "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get curb-protected lanes, the lowest bike stress and calm for biking whatever the traffic and speed beside them; their intersections are still scored on their own. The cost leaves out the 37 miles already separated. Our routes take the shortest path, so they overcount riding on main streets",
     "walk": 0.0
    },
    "quick-build-separated-lane": {
-    "bike": 46.523,
+    "bike": 1.049,
     "cost_share": 0.881,
-    "mean": 23.262,
-    "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) become separated bikeways, bike stress 1, still calm only under 100 cars at the peak hour and at an 85th percentile of 20 mph or less; the cost leaves out the 37 miles already separated. Shortest routes overstate how much riding is on main streets",
+    "mean": 0.524,
+    "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get quick-build lanes with flex posts, the lowest bike stress and calm for biking whatever the traffic and speed beside them; their intersections are still scored on their own. The cost leaves out the 37 miles already separated. Our routes take the shortest path, so they overcount riding on main streets",
     "walk": 0.0
    }
   },
   "today": {
-   "bike": 14.45,
-   "walk": 7.19
+   "bike": 10.24,
+   "walk": 50.13
   }
  },
  "calm_not_sized": {
@@ -620,137 +620,157 @@
  },
  "calm_range": {
   "all-way-stop-conversion": {
-   "high": 0.075,
-   "low": 0.075
+   "high": 0.325,
+   "low": 0.325
   },
   "area-cordon-congestion-charge": {
-   "high": 0.006,
-   "low": 0.003
+   "high": 0.024,
+   "low": 0.004
   },
   "area-wide-engineered-20mph-zones": {
-   "high": 18.846,
-   "low": 7.28
+   "high": 7.231,
+   "low": 2.737
   },
   "circulation-plan-sectors": {
-   "high": 0.032,
+   "high": 0.213,
    "low": 0.0
   },
   "citywide-default-20mph": {
-   "high": 5.32,
+   "high": 2.005,
    "low": 0.0
   },
   "citywide-per-mile-charge": {
-   "high": 0.006,
+   "high": 0.028,
    "low": 0.003
   },
   "citywide-signal-retiming-safe-speed": {
-   "high": 0.161,
+   "high": 0.001,
    "low": 0.0
   },
   "citywide-speed-camera-network": {
-   "high": 0.526,
-   "low": 0.148
+   "high": 0.072,
+   "low": 0.02
   },
   "connected-network-plan": {
-   "high": 0.11,
-   "low": 0.099
+   "high": 4.306,
+   "low": 0.252
   },
   "curb-protected-bike-lane": {
-   "high": 0.524,
-   "low": 0.515
+   "high": 24.841,
+   "low": 23.262
   },
   "fixed-speed-cameras": {
-   "high": 0.024,
-   "low": 0.015
+   "high": 0.003,
+   "low": 0.002
   },
   "lane-narrowing-same-lanes": {
    "high": 0.0,
    "low": 0.0
   },
   "lane-reduction-road-diet": {
-   "high": 1.101,
-   "low": 0.294
+   "high": 7.008,
+   "low": 6.888
   },
   "lower-speed-limits": {
-   "high": 0.004,
-   "low": 0.001
+   "high": 0.0,
+   "low": 0.0
   },
   "ltn-cell-program-citywide": {
-   "high": 0.067,
-   "low": 0.067
+   "high": 0.267,
+   "low": 0.267
   },
   "median-refuge-island": {
-   "high": 0.007,
-   "low": 0.007
+   "high": 0.088,
+   "low": 0.088
   },
   "mini-roundabout-traffic-circle": {
-   "high": 2.422,
+   "high": 0.742,
    "low": 0.0
   },
   "muni-corridor-package": {
-   "high": 0.005,
-   "low": 0.002
+   "high": 0.009,
+   "low": 0.003
   },
   "muni-frequency-10pct": {
    "high": 0.003,
-   "low": 0.002
+   "low": 0.003
   },
   "muni-signal-priority": {
    "high": 0.003,
-   "low": 0.002
+   "low": 0.003
   },
   "neighbourhood-signed-20mph-zones": {
-   "high": 4.828,
+   "high": 1.94,
    "low": 0.0
   },
   "new-traffic-signal": {
-   "high": 0.037,
-   "low": 0.037
+   "high": 0.303,
+   "low": 0.303
   },
   "parking-cash-out-enforced": {
-   "high": 0.002,
-   "low": 0.002
+   "high": 0.003,
+   "low": 0.003
   },
   "pedestrian-hybrid-beacon": {
-   "high": 0.019,
-   "low": 0.019
+   "high": 0.176,
+   "low": 0.176
   },
   "quick-build-separated-lane": {
-   "high": 0.524,
-   "low": 0.515
+   "high": 23.265,
+   "low": 0.524
   },
   "raised-crosswalk-or-intersection": {
-   "high": 6.71,
+   "high": 2.38,
    "low": 0.0
   },
   "rectangular-rapid-flashing-beacon": {
-   "high": 0.032,
-   "low": 0.011
+   "high": 0.308,
+   "low": 0.113
   },
   "red-transit-lanes": {
    "high": 0.003,
    "low": 0.0
   },
   "slow-streets-network": {
-   "high": 0.668,
-   "low": 0.224
+   "high": 0.378,
+   "low": 0.163
   },
   "stop-as-yield-law": {
-   "high": 0.011,
-   "low": 0.011
+   "high": 0.013,
+   "low": 0.013
   },
   "street-hierarchy-through-network": {
-   "high": 0.071,
-   "low": 0.071
+   "high": 0.301,
+   "low": 0.301
   },
   "twenty-mph-every-street-state-law": {
-   "high": 5.399,
-   "low": 0.003
+   "high": 2.017,
+   "low": 0.0
   },
   "vertical-calming-residential": {
-   "high": 21.072,
-   "low": 8.152
+   "high": 7.566,
+   "low": 2.861
   }
+ },
+ "calm_separated": {
+  "blocks": 540,
+  "class_iv_not_in_network": 20,
+  "count": 520,
+  "hard_only": 320,
+  "hard_words": [
+   "CONCRETE",
+   "CURB",
+   "K-RAIL",
+   "PLANTER",
+   "SIDEWALK LEVEL",
+   "PARKING",
+   "TRANSIT BOARDING ISLAND"
+  ],
+  "post_words": [
+   "SAFE-HIT",
+   "SAFE HIT",
+   "SAFE_HIT"
+  ]
  },
  "calm_sources": [
   {
@@ -836,129 +856,130 @@
   [
    "and under 100 cars at the peak hour",
    {
-    "bike": 35.13,
+    "bike": 36.78,
     "walk": 51.34
    }
   ],
   [
-   "and an 85th percentile speed of 20 mph or less",
+   "and, biking only, an 85th percentile speed of 20 mph or less",
    {
-    "bike": 4.22,
-    "walk": 7.35
+    "bike": 14.52,
+    "walk": 51.34
    }
   ],
   [
    "and calm crossings",
    {
-    "bike": 4.13,
-    "walk": 7.19
+    "bike": 14.21,
+    "walk": 50.13
    }
   ],
   [
    "with the 95th percentile in place of the 85th",
    {
-    "bike": 1.28,
-    "walk": 2.58
+    "bike": 11.67,
+    "walk": 50.13
    }
   ]
  ],
  "calm_today": {
-  "bike": 4.13,
-  "walk": 7.19
+  "bike": 14.21,
+  "walk": 50.13
  },
  "calm_today_pools": {
   "hump_cut": {
-   "bike": 4.57,
-   "walk": 7.85
+   "bike": 14.64,
+   "walk": 50.13
   },
   "len": {
-   "bike": 6.06,
-   "walk": 10.37
+   "bike": 15.97,
+   "walk": 50.13
   }
  },
  "calm_today_range": {
   "bike": [
-   4.13,
-   6.06
+   14.21,
+   15.97
   ],
   "walk": [
-   7.19,
-   10.37
+   50.13,
+   50.13
   ]
  },
  "calm_today_range_basis": "the headline pools unmeasured blocks with counted blocks of the same kind, length band and volume band (a count, else the traffic layer's estimate), humped blocks apart; len leaves the volume band out; hump_cut pools humped blocks with the rest less SF's 5.3 mph hump cut",
- "calm_walk_no_speed": {
+ "calm_walk_with_speed": {
+  "about": "sensitivity: walking held to the 85th percentile 20 mph test too, which Bryan's rule (2026-11-29) applies to biking only",
   "fixes": {
-   "all-way-stop-conversion": 0.571,
-   "area-cordon-congestion-charge": 0.02,
-   "area-wide-engineered-20mph-zones": 0.0,
-   "circulation-plan-sectors": 0.404,
-   "citywide-default-20mph": 0.0,
-   "citywide-per-mile-charge": 0.015,
-   "citywide-signal-retiming-safe-speed": 0.0,
-   "citywide-speed-camera-network": 0.0,
+   "all-way-stop-conversion": 0.097,
+   "area-cordon-congestion-charge": 0.006,
+   "area-wide-engineered-20mph-zones": 17.432,
+   "circulation-plan-sectors": 0.043,
+   "citywide-default-20mph": 1.24,
+   "citywide-per-mile-charge": 0.005,
+   "citywide-signal-retiming-safe-speed": 0.258,
+   "citywide-speed-camera-network": 0.368,
    "connected-network-plan": 0.0,
    "curb-protected-bike-lane": 0.0,
-   "fixed-speed-cameras": 0.0,
+   "fixed-speed-cameras": 0.023,
    "lane-narrowing-same-lanes": 0.0,
-   "lane-reduction-road-diet": 13.683,
-   "lower-speed-limits": 0.036,
-   "ltn-cell-program-citywide": 0.481,
-   "median-refuge-island": 0.02,
-   "mini-roundabout-traffic-circle": 0.0,
-   "muni-corridor-package": 0.004,
-   "muni-frequency-10pct": 0.004,
-   "muni-signal-priority": 0.004,
-   "neighbourhood-signed-20mph-zones": 0.0,
-   "new-traffic-signal": 0.353,
-   "parking-cash-out-enforced": 0.004,
-   "pedestrian-hybrid-beacon": 0.353,
+   "lane-reduction-road-diet": 0.633,
+   "lower-speed-limits": 0.0,
+   "ltn-cell-program-citywide": 0.081,
+   "median-refuge-island": 0.002,
+   "mini-roundabout-traffic-circle": 1.144,
+   "muni-corridor-package": 0.003,
+   "muni-frequency-10pct": 0.003,
+   "muni-signal-priority": 0.002,
+   "neighbourhood-signed-20mph-zones": 1.062,
+   "new-traffic-signal": 0.039,
+   "parking-cash-out-enforced": 0.002,
+   "pedestrian-hybrid-beacon": 0.039,
    "quick-build-separated-lane": 0.0,
-   "raised-crosswalk-or-intersection": 0.0,
-   "rectangular-rapid-flashing-beacon": 0.462,
-   "red-transit-lanes": 0.004,
-   "slow-streets-network": 0.116,
+   "raised-crosswalk-or-intersection": 5.604,
+   "rectangular-rapid-flashing-beacon": 0.047,
+   "red-transit-lanes": 0.002,
+   "slow-streets-network": 0.686,
    "stop-as-yield-law": 0.0,
-   "street-hierarchy-through-network": 0.547,
-   "twenty-mph-every-street-state-law": 0.171,
-   "vertical-calming-residential": 0.0
+   "street-hierarchy-through-network": 0.088,
+   "twenty-mph-every-street-state-law": 1.24,
+   "vertical-calming-residential": 19.994
   },
   "low": {
-   "all-way-stop-conversion": 0.312,
-   "area-cordon-congestion-charge": 0.004,
-   "area-wide-engineered-20mph-zones": 2.9,
+   "all-way-stop-conversion": 0.088,
+   "area-cordon-congestion-charge": 0.003,
+   "area-wide-engineered-20mph-zones": 7.119,
    "circulation-plan-sectors": 0.0,
    "citywide-default-20mph": 0.0,
    "citywide-per-mile-charge": 0.003,
    "citywide-signal-retiming-safe-speed": 0.0,
-   "citywide-speed-camera-network": 0.046,
-   "connected-network-plan": 0.099,
-   "curb-protected-bike-lane": 0.524,
-   "fixed-speed-cameras": 0.004,
+   "citywide-speed-camera-network": 0.122,
+   "connected-network-plan": 4.303,
+   "curb-protected-bike-lane": 23.265,
+   "fixed-speed-cameras": 0.013,
    "lane-narrowing-same-lanes": 0.0,
-   "lane-reduction-road-diet": 6.9,
-   "lower-speed-limits": 0.018,
-   "ltn-cell-program-citywide": 0.267,
-   "median-refuge-island": 0.017,
+   "lane-reduction-road-diet": 0.282,
+   "lower-speed-limits": 0.0,
+   "ltn-cell-program-citywide": 0.067,
+   "median-refuge-island": 0.08,
    "mini-roundabout-traffic-circle": 0.0,
-   "muni-corridor-package": 0.003,
-   "muni-frequency-10pct": 0.003,
-   "muni-signal-priority": 0.003,
+   "muni-corridor-package": 0.002,
+   "muni-frequency-10pct": 0.002,
+   "muni-signal-priority": 0.002,
    "neighbourhood-signed-20mph-zones": 0.0,
-   "new-traffic-signal": 0.194,
-   "parking-cash-out-enforced": 0.003,
-   "pedestrian-hybrid-beacon": 0.176,
-   "quick-build-separated-lane": 0.524,
+   "new-traffic-signal": 0.146,
+   "parking-cash-out-enforced": 0.002,
+   "pedestrian-hybrid-beacon": 0.019,
+   "quick-build-separated-lane": 23.265,
    "raised-crosswalk-or-intersection": 0.0,
-   "rectangular-rapid-flashing-beacon": 0.113,
+   "rectangular-rapid-flashing-beacon": 0.011,
    "red-transit-lanes": 0.0,
-   "slow-streets-network": 0.164,
-   "stop-as-yield-law": 0.011,
-   "street-hierarchy-through-network": 0.301,
-   "twenty-mph-every-street-state-law": 0.087,
-   "vertical-calming-residential": 3.13
+   "slow-streets-network": 0.222,
+   "stop-as-yield-law": 0.013,
+   "street-hierarchy-through-network": 0.071,
+   "twenty-mph-every-street-state-law": 0.0,
+   "vertical-calming-residential": 7.883
   },
-  "today": 50.13
+  "today": 7.19
  },
  "commuters": {
   "bike": 225424,
@@ -975,11 +996,11 @@
  },
  "filter_traffic": {
   "hierarchy": {
-   "basis": "no figure of its own in the record; it keeps through traffic off side streets with filters, so it takes the London LTN median (Thomas and Aldred 2024) [inference -- mine]",
+   "basis": "no figure of its own in the record; it keeps through traffic off side streets with filters, so it takes the London LTN median (Thomas and Aldred 2024) [inference -- mine]. Graded in data/evidence/studies.json: thomas-aldred-2024-ltn-traffic",
    "factor": 0.68
   },
   "ltn": {
-   "basis": "London LTNs: traffic inside down 32% at the median against background trends (Thomas and Aldred 2024, Case Stud Transp Policy 15:101124; the mean is -46%, which calm_high carries)",
+   "basis": "London LTNs: traffic inside down 32% at the median against background trends (Thomas and Aldred 2024, Case Stud Transp Policy 15:101124; the mean is -46%, which calm_high carries). Graded in data/evidence/studies.json: thomas-aldred-2024-ltn-traffic",
    "factor": 0.68
   },
   "slow": {

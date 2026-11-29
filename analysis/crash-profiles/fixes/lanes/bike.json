@@ -163,7 +163,7 @@
   },
   {
    "id": "quick-build-separated-lane",
-   "name": "Quick-build separated bike lane (paint, flexible posts, parking protection, some concrete)",
+   "name": "Quick-build bike lane separated by flex posts",
    "lever": "street design",
    "how_it_works": "Posts and a buffer, often with parked cars moved out, separate the bike lane from moving traffic at a fraction of a concrete rebuild.",
    "groups": [
@@ -917,7 +917,7 @@
       "high": -30,
       "unit": "% change in people hurt, urban junctions rebuilt as roundabouts",
       "applies_to": "Mid: people hurt -20% at all urban junctions, the handbook's adopted urban table (all crashes -5%, injury crashes -10%). Low: three-leg yield junctions, people hurt 0%. High: four-leg yield junctions, people hurt -30%. All road users; the handbook says roundabouts often make cyclists less safe unless they ride a separate path outside the circle, and advises against painted bike lanes in the circle",
-      "source": "Vejdirektoratet, Effekthåndbog 2023, section 5.5, urban table p. 85",
+      "source": "Vejdirektoratet, Effekthåndbog 2023, section 5.5, urban table p. 85; graded in data/evidence/studies.json: vejdirektoratet-2023-effekthandbog-roundabouts",
       "tag": "[primary — read 2026-11-26]"
      }
     }

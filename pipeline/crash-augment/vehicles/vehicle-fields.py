@@ -91,6 +91,7 @@ import csv
 import io
 import json
 import os
+import re
 import shutil
 import tempfile
 
@@ -140,7 +141,7 @@ BODY_AVG_MIN_ROWS = 100
 TEXT_BODY = {"pickup": "Pickup or Panel Truck", "minivan": "Minivan", "suv": "Sport Utility Vehicle"}
 # Minivan models, which take the Minivan average when Transport Canada has no trims for their year whatever the
 # officer's body type (a 1990s DODGE/CARAVAN coded Passenger Car).
-MINIVAN_MODELS = {"DODGE": {"Caravan", "Grand Caravan", "Caravan/Grand Caravan"}, "CHRYSLER": {"Town and Country", "Voyager"},
+MINIVAN_MODELS = {"DODGE": {"Caravan", "Grand Caravan", "Caravan/Grand Caravan"}, "CHRYSLER": {"Town and Country", "Voyager", "Caravan", "Grand Caravan"},
                   "PLYMOUTH": {"Voyager", "Grand Voyager"}, "TOYOTA": {"Sienna", "Previa"}, "HONDA": {"Odyssey"},
                   "NISSAN": {"Quest"}, "KIA": {"Sedona", "Carnival"}, "FORD": {"Windstar", "Freestar"},
                   "MERCURY": {"Villager"}, "CHEVROLET": {"Venture", "Uplander", "Lumina APV"}, "MAZDA": {"MPV"}}
@@ -154,6 +155,12 @@ HEAVY_BODY = ("Other Bus", "Public Transit Authority", "School Bus", "Tour Bus",
               "Motor Home", "Two Axle Tow Truck", "Three Axle Tow Truck")
 TWO_WHEEL_MAX_LB = 1500
 HEAVY_FLOOR_LB = 3000
+def paren_body(raw):
+    """"moped" or "scooter" when the officer put it in parentheses (MALAGA (MOPED)), which the parser drops."""
+    m = re.search(r"\((MOPED|SCOOTER)\)", (raw or "").upper())
+    return m.group(1).lower() if m else None
+
+
 E_MOTO = {"TALARIA", "SURRON"}  # electric dirt bikes: a two-wheeler with a motorcycle's speed, whatever the body type
 NON_MOTOR_PARTY = {"Pedestrian": "party is a pedestrian", "Bicyclist": "party is a bicyclist"}
 NON_MOTOR_BODY = {"Pedestrian", "Bicycle", "Electric Bicycle", "Misc. Non-Motor Vehicle",
@@ -415,19 +422,35 @@ def build(tables, vpic=None, log=print):
                        reason="non-motor body type %s conflicts with %s" % (bt, make), h=None, hmethod="not_applicable",
                        fe=None, femethod="not_applicable")
             return out
-        b2 = vehicle_class.brand_of(key, micro_brands) if not make and bt in TWO_WHEEL_BODY else None
-        if bt in TWO_WHEEL_BODY and bt != "Motorcycle" and not model and vehicle_class.says_ebike(key):
-            b2 = (b2 or (make, "e-bike"))[:1] + ("e-bike",)  # HMP/ELECTRIC BIKE on a Motor Driven Cycle row
-        if b2 and b2[1] in ("e-bike", "e-scooter") and bt != "Motorcycle" and b2[0] not in E_MOTO:
-            # An e-bike or e-scooter brand (AVENTON) coded as a moped or motor driven cycle is that e-bike or e-scooter.
-            out.update(vehicle_make_clean=b2[0], vehicle_model_clean=None,
-                       vehicle_class=vehicle_class.EBIKE if b2[1] == "e-bike" else vehicle_class.MICRO, w=None,
-                       method="not_applicable", reason=("%s body type; %s is an %s brand" % (bt, b2[0], b2[1]) if b2[0] and not vehicle_class.says_ebike(key)
-                               else "%s body type; the text says e-bike" % bt), h=None,
+        b2 = vehicle_class.brand_of(key, micro_brands, bt) if not make and bt in TWO_WHEEL_BODY else None
+        ebike_text = bt in TWO_WHEEL_BODY and bt != "Motorcycle" and vehicle_class.says_ebike(key)
+        fleet = bool(b2 and bt == "Motorized Bicycle" and b2[1] in ("shared", "bicycle"))
+        if ebike_text or fleet or (b2 and b2[1] in ("e-bike", "e-scooter") and bt != "Motorcycle" and b2[0] not in E_MOTO):
+            # An e-bike or e-scooter brand (AVENTON) coded as a moped or motor driven cycle is that e-bike or e-scooter;
+            # so is a row whose text says e-bike (HMP/INNO-A PRO E-BIKE), and a fleet's vehicle on a Motorized Bicycle
+            # row (a LIME or SKIP there is an e-scooter, a BAY WHEELS an e-bike).
+            if ebike_text:
+                mc, why = vehicle_class.EBIKE, "the text says e-bike"
+            elif fleet:
+                mc = vehicle_class.micro_class(bt, "Bicyclist", key, micro_brands)[0]
+                why = "%s is a %s brand" % (b2[0], b2[1])
+            else:
+                mc = vehicle_class.EBIKE if b2[1] == "e-bike" else vehicle_class.MICRO
+                why = "%s is an %s brand" % (b2[0], b2[1])
+            out.update(vehicle_make_clean=b2[0] if b2 else make, vehicle_model_clean=None, vehicle_class=mc, w=None,
+                       method="not_applicable", reason="%s body type; %s" % (bt, why), h=None,
                        hmethod="not_applicable", fe=None, femethod="not_applicable")
             return out
-        mb = vehicle_class.brand_of(key, micro_brands) if not make else None
+        if b2 and b2[1] == "bicycle":
+            b2 = None  # a bicycle brand on a motorcycle or moped row is a conflict, not a make (a SCOOT or LIME is kept)
+        mb = vehicle_class.brand_of(key, micro_brands, bt) if not make else None
         moped = bool(mb and mb[1] == "moped" and pt != "Pedestrian")  # a PUCH coded as a bicycle is a moped
+        # A GenZe whose text says scooter or moped (GENZE/SCOOT/MP, Scoot's shared GenZe 2.0) is a seated electric
+        # scooter, not one of GenZe's e-bikes.
+        genze = (make == "GENZE" or (mb and mb[0] == "GENZE")) and pt != "Pedestrian" and bool(
+            set(vehicle_class._words(key)) & {"SCOOT", "SCOOTER", "MP", "MOPED"})
+        if genze:
+            mb, moped = ("GENZE", "moped"), True
         if (pt in NON_MOTOR_PARTY or bt in NON_MOTOR_BODY) and not moped:
             # vPIC lists no bicycles, so a bicycle brand that matches a vPIC make (RIDLEY, a motorcycle
             # maker too) is a collision, not a reading. A non-motor row's model is left empty and its make is the brand.
@@ -438,8 +461,8 @@ def build(tables, vpic=None, log=print):
                        reason=NON_MOTOR_PARTY.get(pt) or "non-motor body type: %s" % bt, h=None, hmethod="not_applicable",
                        fe=None, femethod="not_applicable")
             return out
-        k = classes.classify(make, model, "Moped" if moped else bt, vpic.makes().get(make, set()) if make else set(),
-                             vpic.moto_models(make) if make else set(), named=p.body)
+        k = classes.classify(make, model, ("Motor Driven Cycle/Scooter" if genze else "Moped") if moped else bt, vpic.makes().get(make, set()) if make else set(),
+                             vpic.moto_models(make) if make else set(), named=p.body or paren_body(r.get("vehicle_make")))
         if b2 or moped:
             out["vehicle_make_clean"] = (b2 or mb)[0]  # an electric dirt bike (TALARIA) or other two-wheel brand vPIC does not list
         if k.vehicle_class == vehicle_class.EQUIPMENT:

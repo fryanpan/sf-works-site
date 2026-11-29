@@ -1,15 +1,18 @@
 // Checks the Street Roles Map's browser model (site/src/street-roles.mjs, model()) against the Python build
 // (tools/street-roles/street-roles.py route): on the default roles, both must count the same commuters connected
-// today and with the network, and rate every block's stress with the network the same. Exits 1 on any difference.
+// today and with the network, and rate every block's stress with the network the same; and the page's calm shares
+// (model().calmShare) must match tools/street-roles/street-roles.py calm today, with the default roles and on two
+// other role maps. Exits 1 on any difference.
 //
 //     node tools/street-roles/parity.mjs
 import fs from "node:fs";
 import path from "node:path";
-import { model, SUMMARY, STREETS_FILE, COMMUTES_FILE } from "../../site/src/street-roles.mjs";
+import { model, SUMMARY, STREETS_FILE, COMMUTES_FILE, CALM_FILE } from "../../site/src/street-roles.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const S = JSON.parse(fs.readFileSync(path.join(ROOT, STREETS_FILE), "utf8"));
 const C = JSON.parse(fs.readFileSync(path.join(ROOT, COMMUTES_FILE), "utf8"));
+const K = JSON.parse(fs.readFileSync(path.join(ROOT, CALM_FILE), "utf8"));
 const M = model();
 const B = S.blocks, roles = S.roles;
 const today = (i) => (roles[B.role[i]] === "walk" ? null : B.today[i]);
@@ -38,5 +41,17 @@ for (let i = 0; i < B.cnn.length; i++) { const s = net(i); if (s !== null) miles
 for (const [k, v] of Object.entries(SUMMARY.miles_by_stress.network)) {
   if (Math.abs((miles[k] || 0) - v) > 0.1) fails.push(`stress ${k} with the network: browser ${(miles[k] || 0).toFixed(1)} mi, build ${v}`);
 }
+const t3 = Date.now();
+const maps = {
+  today: null,
+  network: (i) => roles[B.role[i]],
+  all_local: (i) => (roles[B.role[i]] === "walk" ? "walk" : "local"),
+  all_through: (i) => (roles[B.role[i]] === "walk" ? "walk" : "through"),
+};
+for (const [k, roleOf] of Object.entries(maps)) for (const m of ["bike", "walk"]) {
+  const got = M.calmShare(S, K, m, roleOf), want = (K.shares[m] || {})[k] ?? K.checks[k][m];
+  if (!(Math.abs(got - want) <= 0.0001)) fails.push(`${m} calm share, ${k}: browser ${got.toFixed(4)}, build ${want}`);
+}
+const t4 = Date.now();
 if (fails.length) { console.error("street-roles parity failed:\n  " + fails.join("\n  ")); process.exit(1); }
-console.log(`street-roles parity: today ${c0}, with the network ${c1} of ${tot0}, as the build counts. Browser time ${t1 - t0} ms and ${t2 - t1} ms.`);
+console.log(`street-roles parity: today ${c0}, with the network ${c1} of ${tot0}, as the build counts. Browser time ${t1 - t0} ms and ${t2 - t1} ms; calm shares match on 4 role maps (${Math.round((t4 - t3) / 8)} ms each).`);

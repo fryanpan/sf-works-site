@@ -2,13 +2,13 @@
  "about": "Residential blocks (centerline classcode 5, STREETS layers) and main-street blocks (main_streets) by two-way peak-hour vehicles, by how the volume was found. See tools/street-safety/hin-cut-through.py.",
  "calibration": {
   "blocks": 547,
-  "class_agree": 154,
-  "class_within_one": 387,
-  "median": 0.1023,
-  "modal_class_guess": 207,
+  "class_agree": 152,
+  "class_within_one": 385,
+  "median": 0.1024,
+  "modal_class_guess": 208,
   "note": "counted residential block's daily / its parallel main block's daily (counted or modelled)",
-  "p25": 0.0415,
-  "p75": 0.2536
+  "p25": 0.0416,
+  "p75": 0.2543
  },
  "carried_validation": {
   "floor_held": 519,
@@ -27,8 +27,8 @@
    "0": 132,
    "1": 121,
    "2": 240,
-   "3": 251,
-   "4": 213,
+   "3": 250,
+   "4": 214,
    "5": 56
   }
  },
@@ -42,24 +42,24 @@
    },
    "class": 0,
    "daily_from": 0,
-   "daily_to": 903,
+   "daily_to": 901,
    "estimated": {
     "blocks": 711,
-    "blocks_after_residents": 809,
+    "blocks_after_residents": 811,
     "miles": 55.4,
     "people": 9
    },
    "label": "under 1.5 a minute",
    "measured": {
-    "blocks": 424,
-    "blocks_after_residents": 482,
-    "miles": 40.2,
+    "blocks": 427,
+    "blocks_after_residents": 484,
+    "miles": 40.6,
     "people": 8
    },
    "modelled": {
-    "blocks": 223,
-    "blocks_after_residents": 251,
-    "miles": 13.9,
+    "blocks": 219,
+    "blocks_after_residents": 249,
+    "miles": 13.6,
     "people": 9
    },
    "peak_from": 0,
@@ -67,31 +67,31 @@
   },
   {
    "carried": {
-    "blocks": 362,
-    "blocks_after_residents": 350,
+    "blocks": 360,
+    "blocks_after_residents": 348,
     "miles": 25.4,
     "people": 6
    },
    "class": 1,
-   "daily_from": 903,
-   "daily_to": 1805,
+   "daily_from": 901,
+   "daily_to": 1802,
    "estimated": {
-    "blocks": 1136,
-    "blocks_after_residents": 1112,
+    "blocks": 1135,
+    "blocks_after_residents": 1107,
     "miles": 76.5,
     "people": 22
    },
    "label": "1.5 to 3 a minute",
    "measured": {
-    "blocks": 288,
-    "blocks_after_residents": 275,
-    "miles": 28.5,
+    "blocks": 284,
+    "blocks_after_residents": 272,
+    "miles": 28.1,
     "people": 11
    },
    "modelled": {
-    "blocks": 215,
-    "blocks_after_residents": 212,
-    "miles": 12.7,
+    "blocks": 219,
+    "blocks_after_residents": 214,
+    "miles": 12.9,
     "people": 11
    },
    "peak_from": 90,
@@ -99,25 +99,25 @@
   },
   {
    "carried": {
-    "blocks": 410,
+    "blocks": 409,
     "blocks_after_residents": 393,
-    "miles": 25.5,
+    "miles": 25.4,
     "people": 7
    },
    "class": 2,
-   "daily_from": 1805,
-   "daily_to": 3611,
+   "daily_from": 1802,
+   "daily_to": 3604,
    "estimated": {
-    "blocks": 641,
-    "blocks_after_residents": 576,
-    "miles": 48.6,
+    "blocks": 636,
+    "blocks_after_residents": 578,
+    "miles": 48.0,
     "people": 9
    },
    "label": "3 to 6 a minute",
    "measured": {
-    "blocks": 301,
-    "blocks_after_residents": 275,
-    "miles": 27.9,
+    "blocks": 302,
+    "blocks_after_residents": 273,
+    "miles": 28.0,
     "people": 16
    },
    "modelled": {
@@ -131,31 +131,31 @@
   },
   {
    "carried": {
-    "blocks": 130,
-    "blocks_after_residents": 123,
-    "miles": 7.7,
+    "blocks": 141,
+    "blocks_after_residents": 133,
+    "miles": 8.3,
     "people": 2
    },
    "class": 3,
-   "daily_from": 3611,
-   "daily_to": 7221,
+   "daily_from": 3604,
+   "daily_to": 7208,
    "estimated": {
-    "blocks": 46,
-    "blocks_after_residents": 37,
-    "miles": 4.1,
+    "blocks": 52,
+    "blocks_after_residents": 38,
+    "miles": 4.8,
     "people": 1
    },
    "label": "6 to 12 a minute",
    "measured": {
-    "blocks": 146,
-    "blocks_after_residents": 127,
-    "miles": 11.3,
-    "people": 10
+    "blocks": 148,
+    "blocks_after_residents": 132,
+    "miles": 11.5,
+    "people": 12
    },
    "modelled": {
-    "blocks": 228,
+    "blocks": 227,
     "blocks_after_residents": 218,
-    "miles": 13.6,
+    "miles": 13.5,
     "people": 29
    },
    "peak_from": 360,
@@ -163,14 +163,14 @@
   },
   {
    "carried": {
-    "blocks": 14,
-    "blocks_after_residents": 14,
-    "miles": 0.7,
+    "blocks": 4,
+    "blocks_after_residents": 4,
+    "miles": 0.2,
     "people": 0
    },
    "class": 4,
-   "daily_from": 7221,
-   "daily_to": 14442,
+   "daily_from": 7208,
+   "daily_to": 14416,
    "estimated": {
     "blocks": 3,
     "blocks_after_residents": 3,
@@ -179,15 +179,15 @@
    },
    "label": "12 to 24 a minute",
    "measured": {
-    "blocks": 17,
-    "blocks_after_residents": 17,
-    "miles": 0.9,
-    "people": 4
+    "blocks": 15,
+    "blocks_after_residents": 15,
+    "miles": 0.8,
+    "people": 2
    },
    "modelled": {
-    "blocks": 84,
+    "blocks": 85,
     "blocks_after_residents": 83,
-    "miles": 4.7,
+    "miles": 4.8,
     "people": 8
    },
    "peak_from": 720,
@@ -201,8 +201,8 @@
     "people": 0
    },
    "class": 5,
-   "daily_from": 14442,
-   "daily_to": 28884,
+   "daily_from": 14416,
+   "daily_to": 28832,
    "estimated": {
     "blocks": 0,
     "blocks_after_residents": 0,
@@ -233,7 +233,7 @@
     "people": 0
    },
    "class": 6,
-   "daily_from": 28884,
+   "daily_from": 28832,
    "daily_to": null,
    "estimated": {
     "blocks": 0,
@@ -402,16 +402,20 @@
  },
  "count_rows": 8099,
  "count_stats": {
+  "blank_cnn_rows_repeating_cnn_rows_dropped": 293,
   "csv_cnn_other_street_or_inactive": 321,
   "failed_count_days": 48,
+  "off_axis_rows_dropped": 8,
   "placed_by_street_and_cross_streets": 1904,
-  "row_block_pairs": 6725,
+  "repeated_rows_dropped": 183,
+  "row_block_pairs": 6241,
   "same_day_direction_rows_disagree": 4,
+  "two_rows_relabelled_to_block_axis": 10,
   "unplaced": 842
  },
  "coverage": {
   "carried": {
-   "blocks": 916,
+   "blocks": 914,
    "miles": 59.3
   },
   "estimated": {
@@ -431,30 +435,30 @@
    "miles": 60.5
   },
   "none": {
-   "blocks": 4407,
-   "miles": 320.3
+   "blocks": 4409,
+   "miles": 320.4
   }
  },
  "estimated_range": {
   "high": {
    "0": 201,
-   "1": 350,
-   "2": 935,
-   "3": 935,
-   "4": 110,
+   "1": 352,
+   "2": 933,
+   "3": 931,
+   "4": 114,
    "5": 6
   },
   "low": {
-   "0": 2434,
-   "1": 97,
+   "0": 2433,
+   "1": 98,
    "2": 6
   }
  },
  "k": {
-  "count_days": 1339,
-  "k": 0.0997,
-  "p25": 0.0884,
-  "p75": 0.1134
+  "count_days": 1351,
+  "k": 0.0999,
+  "p25": 0.0885,
+  "p75": 0.1138
  },
  "main_streets": {
   "blocks": 4434,
@@ -465,36 +469,36 @@
   },
   "champ_vs_count": {
    "blocks": 342,
-   "class_agree_scaled_in_sample": 173,
+   "class_agree_scaled_in_sample": 175,
    "curve": {
-    "A": 16.9232,
-    "B": 0.6939,
+    "A": 16.3031,
+    "B": 0.6975,
     "applied": "count = A x model^B, model held within 361 to 108835"
    },
    "fit_on": "main-street blocks with a 2014 to 2019 count and an SF-CHAMP figure",
-   "median_ratio": 1.309,
-   "ratio_p25": 0.991,
+   "median_ratio": 1.313,
+   "ratio_p25": 0.992,
    "ratio_p75": 1.737,
    "scale_by_model_volume": [
     {
-     "curve_at_middle": 1.543,
+     "curve_at_middle": 1.53,
      "from": 0,
      "pairs": 23,
      "scale": 3.683,
      "to": 5000
     },
     {
-     "curve_at_middle": 1.102,
+     "curve_at_middle": 1.097,
      "from": 5000,
      "pairs": 29,
      "scale": 1.19,
      "to": 10000
     },
     {
-     "curve_at_middle": 0.891,
+     "curve_at_middle": 0.89,
      "from": 10000,
      "pairs": 118,
-     "scale": 0.75,
+     "scale": 0.741,
      "to": 20000
     },
     {
@@ -544,8 +548,8 @@
      "people": 1
     },
     "modelled": {
-     "blocks": 111,
-     "miles": 7.1,
+     "blocks": 114,
+     "miles": 7.2,
      "people": 3
     }
    },
@@ -558,22 +562,22 @@
      "people": 6
     },
     "modelled": {
-     "blocks": 496,
-     "miles": 28.3,
-     "people": 36
+     "blocks": 501,
+     "miles": 28.5,
+     "people": 37
     }
    },
    {
     "class": 4,
     "label": "12 to 24 a minute",
     "measured": {
-     "blocks": 131,
+     "blocks": 133,
      "miles": 10.0,
      "people": 20
     },
     "modelled": {
-     "blocks": 1550,
-     "miles": 84.1,
+     "blocks": 1543,
+     "miles": 83.8,
      "people": 190
     }
    },
@@ -581,14 +585,14 @@
     "class": 5,
     "label": "24 to 48 a minute",
     "measured": {
-     "blocks": 98,
-     "miles": 5.5,
-     "people": 32
+     "blocks": 96,
+     "miles": 5.4,
+     "people": 30
     },
     "modelled": {
-     "blocks": 1321,
-     "miles": 69.7,
-     "people": 318
+     "blocks": 1316,
+     "miles": 69.5,
+     "people": 319
     }
    },
    {
@@ -600,8 +604,8 @@
      "people": 22
     },
     "modelled": {
-     "blocks": 22,
-     "miles": 1.3,
+     "blocks": 26,
+     "miles": 1.4,
      "people": 13
     }
    }
@@ -720,7 +724,7 @@
    "rows": [
     {
      "cnn": "805000",
-     "model_peak": 811,
+     "model_peak": 808,
      "next_blocks": [
       "804000"
      ],
@@ -730,12 +734,12 @@
     },
     {
      "cnn": "2414000",
-     "model_peak": 395,
+     "model_peak": 392,
      "next_blocks": [
       "2413000",
       "2415000"
      ],
-     "ratio": 1.52,
+     "ratio": 1.53,
      "telraam": "9000009991",
      "telraam_peak": 600
     },
@@ -752,7 +756,7 @@
     },
     {
      "cnn": "8750201",
-     "model_peak": 928,
+     "model_peak": 925,
      "next_blocks": [
       "8749101",
       "8749201",
@@ -764,7 +768,7 @@
     },
     {
      "cnn": "9273101",
-     "model_peak": 1886,
+     "model_peak": 1888,
      "next_blocks": [
       "9272101",
       "9272201",
@@ -777,7 +781,7 @@
     },
     {
      "cnn": "9768000",
-     "model_peak": 1902,
+     "model_peak": 1904,
      "next_blocks": [
       "9767000",
       "9769000"
@@ -788,7 +792,7 @@
     },
     {
      "cnn": "11453000",
-     "model_peak": 1099,
+     "model_peak": 1096,
      "next_blocks": [
       "11452000",
       "11454000"
@@ -1021,7 +1025,7 @@
    {
     "cnn": "8014000",
     "group": "SFMTA count",
-    "ratio": 9.48,
+    "ratio": 9.46,
     "sfmta_pandemic": 1,
     "sfmta_value": 32,
     "sfmta_year": 2021,
@@ -1033,7 +1037,7 @@
    {
     "cnn": "8015000",
     "group": "SFMTA count",
-    "ratio": 8.08,
+    "ratio": 8.07,
     "sfmta_pandemic": 1,
     "sfmta_value": 24,
     "sfmta_year": 2021,

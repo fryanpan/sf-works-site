@@ -5725,9 +5725,10 @@
    "citation": "SFMTA, Slow Streets Evaluation Report, 2023, Table 4 (typical median speed) and Table 8 (quartiles)",
    "url": "https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf",
    "levers": [
-    "calm_routes"
+    "calm_routes",
+    "street-roles:calm-shares"
    ],
-   "use": "A new Slow Street cuts the median speed 3.6 mph (1.8 to 3.6), taken as the same cut in the 85th; built Slow Streets take the report's speeds.",
+   "use": "A new Slow Street cuts the median speed 3.6 mph (1.8 to 3.6), taken as the same cut in the 85th; built Slow Streets take the report's speeds. The Street Roles Map's calm shares take the 3.6 mph on a shared bike street that becomes a Slow Street.",
    "kind": "behaviour",
    "design": "Typical median speed before the program and in 2023 on 11 Slow Streets, no comparison streets.",
    "quality": {
@@ -6464,9 +6465,10 @@
    "url": "https://researchonline.lshtm.ac.uk/id/eprint/4676732/1/Furlong-etal-2025-Low-traffic-neighbourhoods.pdf",
    "levers": [
     "crash-fixes:ltn-cell-program-citywide",
-    "crash-fixes:street-hierarchy-through-network"
+    "crash-fixes:street-hierarchy-through-network",
+    "street-roles:calm-shares"
    ],
-   "use": "Calm routes: filters cut a counted block's peak-hour traffic to 0.68 of today (the -32% median) inside LTN cells, and the street hierarchy's access-only side streets take the same factor; the -46% mean (0.54) is reported as the high and not ranked (outcomes.py FILTER_TRAFFIC, FILTER_HIGH).",
+   "use": "Calm routes: filters cut a counted block's peak-hour traffic to 0.68 of today (the -32% median) inside LTN cells, and the street hierarchy's access-only side streets take the same factor; the -46% mean (0.54) is reported as the high and not ranked (outcomes.py FILTER_TRAFFIC, FILTER_HIGH). The Street Roles Map's calm shares take the same 0.68 on local streets and the boundary roads' +4% median (1.04) on through streets, on the peak hour the volume line and the crossing test read (tools/street-roles/street-roles.py BOUNDARY, role_effect()).",
    "kind": "behaviour",
    "design": "A review of London boroughs' own monitoring counts on LTN roads and boundary roads, each change taken relative to background traffic trends (design as Furlong et al. 2025 report it, p. 5).",
    "quality": {
@@ -6493,7 +6495,7 @@
    },
    "transfer": {
     "studyEffect": "Motor traffic on LTN roads -46% mean, -32% median; boundary roads +1% mean, +4% median",
-    "ourEffect": "Peak-hour traffic x 0.68 on counted side streets in the cells (LTN) or off the through network (hierarchy); x 0.54 as a reported high",
+    "ourEffect": "Peak-hour traffic x 0.68 on counted side streets in the cells (LTN) or off the through network (hierarchy); x 0.54 as a reported high. Street Roles: x 0.68 on local streets, x 1.04 on through streets",
     "studyExtent": "London LTN schemes with borough monitoring",
     "ourExtent": "Every counted side street in SF's candidate cells, or off the Street Roles through network",
     "sizeMatch": "partial",

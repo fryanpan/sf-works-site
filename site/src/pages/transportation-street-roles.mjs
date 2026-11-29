@@ -1,7 +1,8 @@
 // Street Roles Map: every San Francisco street gets one job (through traffic, local trips or bikes), its bike
 // traffic stress today and with those roles and the Biking and Rolling Plan network built, one stat row (SF
 // residents' short commutes connected on streets most adults will bike, today and with the network), and how much
-// of those commutes' routes, biking or walking, runs on low-stress streets.
+// of every walking and biking trip's route is calm, today and with the network (lib/calm.py's test, the crash fix
+// explorer's, on every trip in SF's ActivitySim run: tools/street-roles/street-roles.py calm).
 //
 // Bryan, on the preview, 2026-11-28: "we should be assessing traffic stress metrics somehow to summarize impact on
 // pedestrians on common trips and bikers", so the trip table. And "Where are these walking-specific streets? Local
@@ -25,13 +26,14 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
-import { SUMMARY, STREETS_FILE, COMMUTES_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
+import { SUMMARY, CALM, STREETS_FILE, COMMUTES_FILE, CALM_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles";
 export const file = "transportation/street-roles/index.html";
 const ABOUT = `${path}/about`;
 const STREETS_PATH = `${path}/streets.json`;
 const COMMUTES_PATH = `${path}/commutes.json`;
+const CALM_PATH = `${path}/calm.json`;
 const ROOT = nodePath.resolve(import.meta.dirname, "..", "..", "..");
 
 export const dataUpdated = SUMMARY.data_read;
@@ -39,7 +41,7 @@ export const dataUpdated = SUMMARY.data_read;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const pct = (n, d) => `${Math.round((100 * n) / d)}%`;
 const share = (x) => `${Math.round(100 * x)}%`;
-const T0 = SUMMARY.trip_low_share;
+const T0 = CALM.shares;
 const S0 = SUMMARY;
 const VIEWS = [["roles", "Street roles"], ["today", "How bikeable today"], ["network", "How bikeable with the network"]];
 
@@ -135,7 +137,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   var card = root.querySelector(".sr-card"), narrow = window.matchMedia("(max-width: 760px)");
   var $ = function (s) { return root.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
   var KEY = "sfworks.street-roles.edits";
-  var S = null, Cm = null, map = null, runs = null, nodeBlocks = null, net = null, count = C.network, sel = [];
+  var S = null, Cm = null, K = null, map = null, runs = null, nodeBlocks = null, net = null, count = C.network, sel = [];
   var st = { view: "roles", edits: {} };
   if (!narrow.matches) {
     var top = root.getBoundingClientRect().top + window.scrollY;
@@ -225,12 +227,11 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       : C.bands.map(function (b) { return '<li><i style="background:' + sfMapToken(b[2]) + '"></i>' + h(b[1]) + "</li>"; }).join("") + mine;
   }
   function sfMapToken(t) { return window.sfMap ? sfMap.token(t) : "var(" + t + ")"; }
-  // The trip table's "with the network" column, on the roles as they stand. Stairways and paths are car-free on foot.
+  // The trip table's "with the network" column: the calm share of every trip, on the roles as they stand.
   function trips() {
-    var B = S.blocks, walk = S.roles.indexOf("walk");
     var s = function (x) { return Math.round(100 * x) + "%"; };
-    $("[data-trip=bike]").textContent = s(M.lowShare(S, Cm.use.bike, function (i) { return net[i]; }));
-    $("[data-trip=walk]").textContent = s(M.lowShare(S, Cm.use.walk, function (i) { return M.walkStress(roleOf(i), B, i, true); }));
+    $("[data-trip=bike]").textContent = s(M.calmShare(S, K, "bike", roleOf));
+    $("[data-trip=walk]").textContent = s(M.calmShare(S, K, "walk", roleOf));
   }
   function figures() {
     $("[data-net]").textContent = sig2(count);
@@ -352,8 +353,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
 
   var load = function (p) { return fetch(p).then(function (r) { if (!r.ok) throw new Error(p + " " + r.status); return r.json(); }); };
   // <link> hrefs, not data- attributes, so a SITE_BASE_PATH build prefixes them like every other href.
-  var dataP = Promise.all([load(document.querySelector("link[rel=sr-streets]").href), load(document.querySelector("link[rel=sr-commutes]").href)]).then(function (d) {
-    S = d[0]; Cm = d[1];
+  var dataP = Promise.all(["streets", "commutes", "calm"].map(function (k) { return load(document.querySelector("link[rel=sr-" + k + "]").href); })).then(function (d) {
+    S = d[0]; Cm = d[1]; K = d[2];
     runs = sfMap.decode(S.lines);
     var B = S.blocks;
     nodeBlocks = []; for (var n = 0; n < S.nodes; n++) nodeBlocks.push([]);
@@ -394,6 +395,7 @@ export function pages() {
   return [
     { path: STREETS_PATH, file: STREETS_PATH.slice(1), html: raw(STREETS_FILE), sitemap: false },
     { path: COMMUTES_PATH, file: COMMUTES_PATH.slice(1), html: raw(COMMUTES_FILE), sitemap: false },
+    { path: CALM_PATH, file: CALM_PATH.slice(1), html: raw(CALM_FILE), sitemap: false },
   ];
 }
 
@@ -403,7 +405,7 @@ export function render() {
   <h1>Street Roles Map</h1>
   <p class="lede">Each street gets one role: through traffic, local trips, or bikes. With the network: these roles plus the full Biking and Rolling Plan.</p>
 </div>
-<link rel="sr-streets" href="${STREETS_PATH}"><link rel="sr-commutes" href="${COMMUTES_PATH}">
+<link rel="sr-streets" href="${STREETS_PATH}"><link rel="sr-commutes" href="${COMMUTES_PATH}"><link rel="sr-calm" href="${CALM_PATH}">
 <div class="sr" data-sr>
   <div class="sr-ctl">
     <div><h2>Show</h2><div class="sr-views" role="group" aria-label="What the map shows">${VIEWS.map(viewBtn).join("")}</div></div>
@@ -420,11 +422,11 @@ export function render() {
       <div class="sr-stat" data-card="today"><span class="when">Today</span><span class="big">${sig2(S0.connected_today)}</span><span class="pct">${pct(S0.connected_today, S0.commuters_in_window)}</span></div>
     </div>
     <div class="sr-trips">
-      <p>How much of each commuter's shortest route is on low-stress streets?</p>
+      <p>How much of each trip's shortest route is calm to walk or bike?</p>
       <table>
         <tbody>
-          <tr><th scope="row">Bike commutes</th><td>${share(T0.bike.today)}</td><td class="to" aria-label="rising to">\u2192</td><td class="net" data-trip="bike">${share(T0.bike.network)}</td></tr>
-          <tr><th scope="row">Walks up to 30 minutes</th><td>${share(T0.walk.today)}</td><td class="to" aria-label="rising to">\u2192</td><td class="net" data-trip="walk">${share(T0.walk.network)}</td></tr>
+          <tr><th scope="row">Bike trips</th><td>${share(T0.bike.today)}</td><td class="to" aria-label="with the network">\u2192</td><td class="net" data-trip="bike">${share(T0.bike.network)}</td></tr>
+          <tr><th scope="row">Walks up to 30 minutes</th><td>${share(T0.walk.today)}</td><td class="to" aria-label="with the network">\u2192</td><td class="net" data-trip="walk">${share(T0.walk.network)}</td></tr>
         </tbody>
       </table>
     </div>
@@ -436,12 +438,13 @@ export function render() {
   <li><a href="https://data.sfgov.org/d/3psu-pn9h">DataSF street centerlines</a>, the city's street classification</li>
   <li><a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a>, North Star network</li>
   <li><a href="https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/">Census LODES 2023</a>, where residents work</li>
+  <li><a href="https://github.com/ActivitySim/activitysim">ActivitySim</a>, our run of the travel model for every trip residents make in SF</li>
 </ul>
 ${MAP_HEAD}
 ${SCRIPT}`;
   return page({
     title: "Street Roles Map",
-    description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with the network, how many short commutes it connects, and how much of them runs on low-stress streets.",
+    description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with the network, how many short commutes it connects, and how much of every walking and biking trip is calm.",
     path,
     body,
     sources: SOURCES,

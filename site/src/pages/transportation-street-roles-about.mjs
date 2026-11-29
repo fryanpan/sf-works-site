@@ -1,10 +1,10 @@
 // About the data for the Street Roles Map: the role rules with their reasons, how bike stress is rated today and
-// with the network, what "short" and "connected" mean, how much of a commute's route is low stress, the sources and
-// the limits. The long form is the docstring of tools/street-roles/street-roles.py, and every number here is read
-// from out/street-roles/summary.json.
+// with the network, what "short" and "connected" mean, how much of every trip is calm, the sources and the limits.
+// The long form is the docstring of tools/street-roles/street-roles.py, and every number here is read from
+// out/street-roles/summary.json or site/data/street-roles/calm.json.
 
 import { page } from "../layout.mjs";
-import { SUMMARY, SOURCES, sig2 } from "../street-roles.mjs";
+import { SUMMARY, CALM, SOURCES, sig2 } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles/about";
 export const file = "transportation/street-roles/about/index.html";
@@ -13,11 +13,13 @@ export const dataUpdated = SUMMARY.data_read;
 const mi = (v) => sig2(v);
 const R = SUMMARY.miles_by_rule, M = SUMMARY.miles_by_role;
 const pc = (x) => `${Math.round(100 * x)}%`;
+const F = CALM.factor_basis;
+const chg = (f) => `${Math.round(100 * Math.abs(1 - f))}%`;
 
 export function render() {
   const body = `<div class="sr-about">
 <h1>About the Street Roles Map</h1>
-<p class="lede">How the <a href="/transportation/street-roles">Street Roles Map</a> picks each street's role, rates bike stress, counts connected commutes and measures how much of them runs on calm streets, and what it leaves out. The "with the network" figures rest on the assumptions we name below.</p>
+<p class="lede">How the <a href="/transportation/street-roles">Street Roles Map</a> picks each street's role, rates bike stress, counts connected commutes and measures how much of every walking and biking trip is calm, and what it leaves out. The "with the network" figures rest on the assumptions we name below.</p>
 
 <h2>The Three Roles</h2>
 <p>We follow the Dutch road safety approach, <a href="https://swov.nl/en/fact/sustainable-safety-has-sustainable-safety-increased-road-safety">Sustainable Safety</a>, where each street has one job and its design follows from it. We give each block the first role whose rule it fits, in this order:</p>
@@ -53,26 +55,28 @@ export function render() {
 <p>The report counts commutes of half a mile to 6 miles. We keep its half-mile floor and end the window at a 30-minute e-bike ride. At 13.6 mph (21.9 km/h), the average e-bike speed in <a href="https://www.swissinfo.ch/eng/various/e-bike-riders-regularly-break-speed-limit-in-residential-areas/89734992">ETH Zurich's GPS study of 17,000 rides</a>, that's ${SUMMARY.bike_max_mi.toFixed(1)} miles (Maurer and others, Journal of Cycling and Micromobility Research, 2025, as swissinfo.ch reported it on July 25, 2025 [secondary — verify]). That window holds ${sig2(SUMMARY.commuters_in_window)} of the ${sig2(SUMMARY.sf_to_sf_jobs)} jobs. The study measured speed along stretches of route, and whole trips door to door were slower, so ${SUMMARY.bike_max_mi.toFixed(1)} miles is on the long side. It doesn't adjust for hills, and neither do we.</p>
 <p>A commute is connected when a route on only level 1 or 2 streets is less than 25% longer than the shortest, or less than 1,760 feet (a third of a mile) longer, whichever allows more. Each trip runs from the street corner nearest the middle of a block group's residents to the corner nearest the middle of its jobs. That's our approximation, not anyone's real address.</p>
 
-<h2>Low-Stress Share of Commutes</h2>
-<p>The low-stress table on the <a href="/transportation/street-roles">map page</a> takes each commute's shortest route and shows how much of it runs on level 1 or 2 streets. Each share is the commuter miles on those streets out of all commuter miles on the routes. It shows today first, then with the network. Both use the same shortest route, so a change comes from calmer streets, not longer routes.</p>
-<p>The biking share covers the short commutes above. The walking share covers the ${sig2(SUMMARY.trip_low_share.walk.commuters)} commutes of a 30-minute walk or less, ${SUMMARY.walk_max_mi.toFixed(1)} miles at 270 feet a minute (about 3 mph), the average walking speed <a href="https://www.nyc.gov/assets/planning/download/pdf/plans/transportation/td_pedlosappendices.pdf">NYC City Planning's pedestrian study</a> takes from John Fruin's research (Pedestrian Level of Service Study, Phase I, April 2006, Appendix A, page 91 [secondary — verify]). Walking routes can use any street, stairway or path, and this set includes commutes under half a mile. Jobs in a resident's own block group aren't in either.</p>
-<p>We have no pedestrian stress rating for SF streets. So we rate the traffic beside a walking route with the 2012 report's mixed traffic table, by speed limit and lanes, and give no credit for a bike lane. That's our stand-in, not a published method. Today no street gets the light traffic level. With the network, local streets do, and so do the plan's Slow Streets. Stairways and paths count as low stress. Most residential streets already rate 2 or better this way, so the walking share moves only when a faster street changes role.</p>
-<p>Much of the biking gain rests on our assumption that local streets get filters. If local streets kept today's rating, ${pc(SUMMARY.trip_low_share.bike.network_without_filters)} of biking would be low stress with the network.</p>
+<h2 id="calm">Calm Share of Trips</h2>
+<p>The table on the <a href="/transportation/street-roles">map page</a> shows how much of each trip's shortest route is calm, today and with the network. It counts every trip San Francisco residents make in the city in our run of the <a href="https://github.com/ActivitySim/activitysim">ActivitySim</a> travel model, whatever its purpose or how the model sends it: ${sig2(CALM.trips.walk)} trips a day within a 30-minute walk and ${sig2(CALM.trips.bike)} from half a mile to 8 miles by bike.</p>
+<p>A block is calm when it's stress 1 or 2 with under 100 cars at its measured peak hour, both directions together (or under 1,130 a day where only a day was counted), and the trip doesn't reach a crossing where it waits over 10 seconds on average for a gap in traffic, by the Highway Capacity Manual's method. For biking, cars on the block must also go 20 mph or less at the 85th percentile, from <a href="https://www.sfmta.com/media/40635">SFMTA's speed counts</a>; a block with no count takes the share that slow among counted blocks like it. A bike lane with flex posts, a curb or parked cars between it and traffic is calm for biking whatever the traffic beside it, but its corners still face the crossing test. A street with no traffic count keeps its rating.</p>
+<p>With the network, each street's role changes its traffic. Local streets carry ${chg(F.local)} less, the median inside London's low traffic neighborhoods, and through streets ${chg(F.through)} more, the median on their boundary roads (Thomas and Aldred 2024, as <a href="https://researchonline.lshtm.ac.uk/id/eprint/4676732/1/Furlong-etal-2025-Low-traffic-neighbourhoods.pdf">Furlong and others, 2025</a>, report it). A shared bike street with one lane each way, off a Muni line and posted 25 mph or less, becomes a Slow Street, with ${chg(F.slow_street)} less traffic and cars ${F.slow_street_mph_cut} mph slower, as on SF's own Slow Streets (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf">SFMTA's 2023 evaluation</a>). We have no measured speed change for filtered local streets, so their speed stays as it is. Where the plan puts a separated bikeway, the block is calm for biking whatever its role.</p>
+<p>Most of the biking gain is the plan's separated bikeways: with them alone and every street as it is today, ${pc(CALM.plan_separated_only.bike)} of biking would be calm. The roles add the rest. One street's change rarely moves a citywide share by a whole point.</p>
+<p>We have no pedestrian stress rating for SF streets, so walking takes the 2012 report's mixed traffic table, by speed limit and lanes, with no credit for a bike lane. With the network, local streets get its light traffic level. Stairways and paths are calm. Walking takes no speed test.</p>
 
 <h2>What This Doesn't Show</h2>
 <ul>
-<li>Crossings aren't rated. The report rates a crossing of a wide or fast street on its own, but SFMTA's index rates blocks. So our connected counts and low-stress shares run high.</li>
+<li>The connected counts don't rate crossings, as SFMTA's index rates blocks, so they run high. The calm shares do rate crossings, but only going straight across: a left turn across traffic isn't tested.</li>
+<li>Only about a tenth of blocks have a traffic count, so a role's change in traffic moves a block over or under 100 cars only where one was counted. Elsewhere it changes the wait at crossings, where the crossed street has a count or a traffic model estimate.</li>
 <li>We route bikes both ways on every street, one-way or not, so connected counts run high. Bike paths that aren't in the city's centerlines, such as some in Golden Gate Park, aren't in the network.</li>
 <li>SFMTA's <a href="https://services.sfmta.com/arcgis/rest/services/DataSF/master/MapServer/54">lane layer</a> gives lanes in one direction, so we double it on two-way streets. A block with no count gets one lane each way. We don't remove lanes, so a local street with two lanes each way stays level 3 or 4.</li>
 <li>A divided street drawn as two lines can have sides with different ratings, and a shortest route takes just one side.</li>
-<li>LODES counts jobs, so someone with two jobs counts twice. It puts a job where the employer reports it, which can be a head office. We count only commutes, not errands or school trips.</li>
+<li>LODES counts jobs, so someone with two jobs counts twice. It puts a job where the employer reports it, which can be a head office. The connected counts are commutes only; the calm shares take every trip.</li>
 <li>We ignore hills.</li>
 <li>This map is a snapshot of the sources below, read on the dates given.</li>
 </ul>
 </div>`;
   return page({
     title: "About the Street Roles Map",
-    description: "How the Street Roles Map picks each San Francisco street's role, rates traffic stress, counts connected short commutes and measures how much of them runs on low-stress streets.",
+    description: "How the Street Roles Map picks each San Francisco street's role, rates traffic stress, counts connected short commutes and measures how much of every walking and biking trip is calm.",
     path,
     body,
     sources: SOURCES,

@@ -545,22 +545,10 @@ def checks(streets, commutes, raw_commute, cal, place, heal, base):
         sys.exit("outcomes.py checks failed:\n  " + "\n  ".join(errs))
 
 
-def main():
-    global LEVER_IN, LEVER_CAR_SHARE
-    streets = json.load(open(STREETS, encoding="utf-8"))
-    commutes = json.load(open(COMMUTES, encoding="utf-8"))
-    inputs = trip_weights.with_turns(json.load(open(INPUTS, encoding="utf-8")))
-    place = json.load(open(os.path.join(PROFILES, "fix-reach.json"), encoding="utf-8"))["place_blocks"]
-    fm = json.load(open(os.path.join(PROFILES, "fix-map.json"), encoding="utf-8"))
-    lever = json.load(open(LEVER, encoding="utf-8"))
-    LEVER_IN = lever["inputs"]
-    LEVER_CAR_SHARE = lever["car_share_today"] / 100
-    own_rule = {"ltn-cell-program-citywide", "connected-network-plan", "street-hierarchy-through-network", "slow-streets-network"}
-    for f in fm["fixes"]:
-        ms = f.get("mode_shift") or {}
-        c = ms.get("car_trips_removed_a_year")
-        if c and c.get("mid") and f["id"] not in own_rule:
-            MODE_SHIFT[f["id"]] = (c["low"], c["mid"], c["high"])
+def calm_network(streets, inputs):
+    """The calm test's network today, as the crash fix explorer ranks on it and the Street Roles Map starts from:
+    {"C": CalmNetwork with flex posts counting, "C_ex": the same with only hard separation counting, and the inputs
+    it was built from}. inputs: calm-inputs.json with each mode's turns (trip_weights.with_turns())."""
     walk_over = CP.calm_cut(bikes=False)
     traffic = CP.traffic_tests()
     with open(CP.TRAFFIC_LAYER) as fh:
@@ -597,6 +585,31 @@ def main():
     C_ex = CALM.CalmNetwork(B, B["today"], walk_stress, [r == "walk" for r in roles], (over_for(sep_hard), walk_over),
                             separated, inputs, xv, low=SR.LOW, sep_calm=sep_hard)
     C.posts_ok, C_ex.posts_ok = True, False
+    return {"C": C, "C_ex": C_ex, "walk_over": walk_over, "traffic": traffic, "layer": layer, "separated": separated,
+            "class_one": class_one, "net_sep": net_sep, "sep_posts": sep_posts, "sep_hard": sep_hard, "over_for": over_for,
+            "walk_stress": walk_stress, "roles": roles}
+
+
+def main():
+    global LEVER_IN, LEVER_CAR_SHARE
+    streets = json.load(open(STREETS, encoding="utf-8"))
+    commutes = json.load(open(COMMUTES, encoding="utf-8"))
+    inputs = trip_weights.with_turns(json.load(open(INPUTS, encoding="utf-8")))
+    place = json.load(open(os.path.join(PROFILES, "fix-reach.json"), encoding="utf-8"))["place_blocks"]
+    fm = json.load(open(os.path.join(PROFILES, "fix-map.json"), encoding="utf-8"))
+    lever = json.load(open(LEVER, encoding="utf-8"))
+    LEVER_IN = lever["inputs"]
+    LEVER_CAR_SHARE = lever["car_share_today"] / 100
+    own_rule = {"ltn-cell-program-citywide", "connected-network-plan", "street-hierarchy-through-network", "slow-streets-network"}
+    for f in fm["fixes"]:
+        ms = f.get("mode_shift") or {}
+        c = ms.get("car_trips_removed_a_year")
+        if c and c.get("mid") and f["id"] not in own_rule:
+            MODE_SHIFT[f["id"]] = (c["low"], c["mid"], c["high"])
+    N = calm_network(streets, inputs)
+    C, C_ex, walk_over, traffic, separated = N["C"], N["C_ex"], N["walk_over"], N["traffic"], N["separated"]
+    class_one, net_sep, sep_posts, sep_hard, over_for = N["class_one"], N["net_sep"], N["sep_posts"], N["sep_hard"], N["over_for"]
+    B = streets["blocks"]
     C.place = C_ex.place = place
     commute = {m: commutes["use"][m] for m in ("bike", "walk")}
     all_use = trip_weights.use()

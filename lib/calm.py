@@ -1,5 +1,6 @@
-"""The calm street test, shared by the crash fix explorer (analysis/crash-profiles/outcomes.py) and, next, the Street
-Roles Map. Standard library only.
+"""The calm street test, shared by the crash fix explorer (analysis/crash-profiles/outcomes.py) and the Street Roles
+Map (tools/street-roles/street-roles.py calm, which runs crossing_table() so its page can recount crossings in the
+browser). Standard library only.
 
 Bryan's rulings (docs/decisions/street-safety.md in sf-works): a street is calm only with under 100 cars at the
 peak hour, both directions together (2026-11-28), and, for biking only, at an 85th percentile speed of 20 mph or less
@@ -346,6 +347,80 @@ class CalmNetwork:
                 continue
             out.append(self.speed_ok(i, cut.get(i, 0.0), rel.get(i, 0.0), v, dist))
         return out
+
+
+def volume_limit(tc, delay=CROSS_DELAY):
+    """The two-way vehicles an hour at which hcm_delay(v, tc) reaches delay: a crossing is stressful above it. The
+    delay rises with v, so a bisection finds it."""
+    lo, hi = 0.0, 1.0
+    while hcm_delay(hi, tc) <= delay:
+        hi *= 2
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if hcm_delay(mid, tc) > delay:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
+def crossing_table(C, mode, turns):
+    """The straight-through crossings in turns whose stress can change with each crossed block's traffic factor, in a
+    form a page can run: [[approach block, trips, [[limit, [two-way blocks], [one-way blocks]], ...]], ...]. A group
+    is stressful when its volume (the largest two-way block's, or half the one-way blocks' sum, or the one one-way
+    block's, each times its factor) is over limit; limit -1 marks a group stressful whatever the traffic (no volume
+    figure, and stress 3 or more). Corners with a signal or a stop sign on every approach, and groups calm with no
+    volume figure, are left out, as cross_stress() scores them 0. Valid for a fix state that changes only
+    block_traffic (hits_from_table() checks it against hits())."""
+    B = C.B
+    out = []
+    for j, p, groups, t in turns:
+        if p in C.signal:
+            continue
+        rows = []
+        for g in groups:
+            if all((k, p) in C.stopped or (k, p) in C.outbound for k in g):
+                continue
+            two = [k for k in g if not C._one_way(k)]
+            one = [k for k in g if C._one_way(k)]
+            vt = [k for k in two if k in C.cross_v]
+            vo = [k for k in one if k in C.cross_v]
+            if not vt and not vo:
+                raw = C.bk_raw if mode == "bike" else C.wk_raw
+                if max((raw[k] or 1) for k in g) >= 3:
+                    rows.append([-1, [], []])
+                continue
+            lanes = max([B["lanes"][k] for k in two] + [sum(B["lanes"][k] for k in one) / 2.0 if len(one) > 1 else
+                                                         max([B["lanes"][k] for k in one] or [0])])
+            W = LANE_FT * lanes + PARK_FT
+            if mode == "walk":
+                tc = W / WALK_FPS + WALK_TS
+            else:
+                tc = W / BIKE_FPS + (BIKE_MARGIN if (j, p) not in C.stopped else BIKE_START)
+            rows.append([volume_limit(tc), vt, vo])
+        if rows:
+            out.append([j, t, rows])
+    return out
+
+
+def hits_from_table(table, cross_v, factor, n):
+    """hits() from a crossing_table(), with factor[k] the traffic factor on block k: trips meeting a stressful
+    crossing, per approach block."""
+    hit = [0.0] * n
+    for j, t, rows in table:
+        ok = 1.0
+        for lim, vt, vo in rows:
+            if lim < 0:
+                ok = 0.0
+                continue
+            vols = [cross_v[k] * factor[k] for k in vt]
+            ov = [cross_v[k] * factor[k] for k in vo]
+            vols += [sum(ov) / 2.0] if len(ov) > 1 else ov
+            if max(vols) > lim:
+                ok = 0.0
+        if ok < 1.0:
+            hit[j] += t
+    return hit
 
 
 def crossing_volumes(blocks, traffic_tests, layer):

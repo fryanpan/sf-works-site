@@ -16,6 +16,9 @@ THE CLASSES (vehicle_class):
   heavy truck (7-8)                   GVWR class 7 and 8, over 26,000 lb
   bus                                 a row stwd_vehicle_type codes as a bus
   construction or heavy equipment     telehandlers, loaders, lifts and the like: no weight is given
+  bicycle, e-bike, e-scooter or board non-motor rows (micro_class): the text's own word (EBIKE, SCOOTER), else the
+                                      kind of brand bicycle-brands.csv lists, else the body type, else a bicyclist
+                                      party is a bicycle. Their weight method stays not_applicable
 
 HOW A ROW IS CLASSED, first rule that applies:
 
@@ -28,7 +31,8 @@ HOW A ROW IS CLASSED, first rule that applies:
   3. The model is one of vPIC's motorcycle models for the make (GetModelsForMakeYear, vehicle type
      motorcycle), or vPIC lists the make as a motorcycle maker and nothing else: motorcycle.
   4. stwd_vehicle_type says so: a two-wheeled body type is a motorcycle (a Moped is a moped, a Motor Driven
-     Cycle/Scooter a scooter); a bus body type is a bus; a light body type is a light vehicle.
+     Cycle/Scooter a scooter); a bus body type is a bus; a Fork Lift is equipment; a make vPIC lists only as a bus
+     maker is a bus; a light body type is a light vehicle.
   5. Otherwise empty: nothing in the row says which.
 
 GVWR CLASS. vPIC gives a gross vehicle weight rating only when it decodes a VIN, and the crash tables carry no
@@ -57,7 +61,95 @@ HEAVY = "heavy truck (7-8)"
 BUS = "bus"
 EQUIPMENT = "construction or heavy equipment"
 VAN = "full-size van"
-ALL = (LIGHT, VAN, MOTO, MEDIUM, HEAVY, BUS, EQUIPMENT)
+BICYCLE = "bicycle"
+EBIKE = "e-bike"
+MICRO = "e-scooter or board"
+# Classes of a non-motor row (a bicyclist, or a micromobility body type): no make-and-model weight, method
+# not_applicable, but the class and the brand say what it was, for the weight work that gives each a typical weight.
+NON_MOTOR = (BICYCLE, EBIKE, MICRO)
+ALL = (LIGHT, VAN, MOTO, MEDIUM, HEAVY, BUS, EQUIPMENT) + NON_MOTOR
+BRANDS = os.path.join(HERE, "bicycle-brands.csv")
+# The body types of a non-motor row, as micro_class reads them.
+MICRO_BODY = {"Bicycle": BICYCLE, "Electric Bicycle": EBIKE, "Motorized Bicycle": EBIKE,
+              "Go-ped, ZIP Electric Scooter, Motorboard": MICRO, "Electrically Motorized Board": MICRO}
+# Words in the text that say which, read before the brand and the body type.
+EBIKE_WORDS = {"EBIKE", "EBICYCLE", "ELECTRICBIKE", "ELECTRICBICYCLE", "MOTORIZEDBICYCLE", "MOTORIZEDBIKE", "PEDELEC"}
+MICRO_WORDS = {"SCOOTER", "ESCOOTER", "KICKSCOOTER", "SKATEBOARD", "LONGBOARD", "BOARD", "UNICYCLE", "ONEWHEEL",
+               "HOVERBOARD", "SEGWAY", "ELECTRICSCOOTER"}
+
+
+def load_brands(path=BRANDS):
+    """{squashed alias: (brand, kind)} from bicycle-brands.csv."""
+    out = {}
+    with open(path, newline="") as fh:
+        for r in csv.DictReader(fh):
+            for a in r["aliases"].split("|"):
+                a = re.sub(r"[^A-Z0-9]", "", a.upper())
+                if a:
+                    out.setdefault(a, (r["brand"], r["kind"]))
+    return out
+
+
+def micro_class(body, party, key, brands):
+    """(class, brand) for a non-motor row: a bicycle, an e-bike or an e-scooter or board, and the brand the text names.
+
+    In order: the text names the kind (E-BIKE, SCOOTER, SKATEBOARD); a brand that makes only e-bikes or only e-scooters;
+    the body type; a bicyclist party is a bicycle. ("", None) for a pedestrian or any other non-motor row."""
+    words = _words(key)
+    pairs = {a + b for a, b in zip(words, words[1:])}
+    brand = brand_of(key, brands)
+    said = set(words) | pairs
+    if body == "Pedestrian" or (party == "Pedestrian" and body not in MICRO_BODY):
+        return "", None
+    if said & EBIKE_WORDS or ({"ELECTRIC", "E"} & said and {"BIKE", "BICYCLE"} & said):
+        k = EBIKE
+    elif said & MICRO_WORDS:
+        k = MICRO
+    elif brand and brand[1] == "e-bike":
+        k = EBIKE
+    elif brand and brand[1] == "e-scooter":
+        k = MICRO
+    elif body in MICRO_BODY:
+        k = MICRO_BODY[body]
+    elif party == "Bicyclist":
+        k = BICYCLE
+    else:
+        return "", None
+    return k, brand[0] if brand else None
+
+
+def says_ebike(key):
+    """True when the text itself says e-bike (EBIKE, ELECTRIC BIKE, E-BICYCLE)."""
+    words = _words(key)
+    said = set(words) | {a + b for a, b in zip(words, words[1:])}
+    return bool(said & EBIKE_WORDS or ({"ELECTRIC", "E"} & said and {"BIKE", "BICYCLE"} & said))
+
+
+def _words(key):
+    return [w for w in (re.sub(r"[^A-Z0-9]", "", w) for w in re.split(r"[\s/-]+", key or "")) if w]
+
+
+def brand_of(key, brands):
+    """(brand, kind) of the bicycle, e-bike or e-scooter brand the text names, or None."""
+    words = _words(key)
+    brand = None
+    for n in (3, 2, 1):
+        for i in range(len(words) - n + 1):
+            k = "".join(words[i:i + n])
+            if k in brands:
+                brand = brands[k]
+                break
+        if brand:
+            break
+    if not brand:
+        # A brand run onto other words (SEGWAYNINEBOT, KHSELITE): the longest alias of three letters or more that begins
+        # a longer word.
+        for w in words:
+            hits = [a for a in brands if len(a) >= 3 and w.startswith(a) and len(w) >= len(a) + 3]
+            if hits:
+                brand = brands[max(hits, key=lambda a: (len(a), a))]
+                break
+    return brand
 # Makers whose "van" with no model is a full-size van. Ford, GM, Ram, Mercedes and Freightliner have sold no minivan
 # since 2007 (Ford Freestar, Chevrolet Uplander), and Bryan's 2026-11-28 review read FORD/VAN as a full-size van.
 VAN_MAKES = {"FORD", "CHEVROLET", "GMC", "RAM", "MERCEDES-BENZ", "FREIGHTLINER"}
@@ -164,6 +256,10 @@ class Classes(object):
             return Klass(MOTO, TWO_WHEEL_BODY[body], None, "body type")
         if body in BUS_BODY:
             return Klass(BUS, "", None, "body type")
+        if body == "Fork Lift":
+            return Klass(EQUIPMENT, "", None, "body type")  # a forklift (YALE/50VX, UNICARRIERS) is equipment
+        if make and make_types and set(make_types) == {"bus"}:
+            return Klass(BUS, "", None, "vpic bus make")  # NEW FLYER on an Other Commercial row is still a bus
         if body in LIGHT_BODY:
             return Klass(LIGHT, "", None, "body type")
         return Klass()

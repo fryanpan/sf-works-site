@@ -98,7 +98,7 @@ Many other segments are about as bad over the long term.
 </MapStep>
 <MapStep state={{"view": "injuries", "hin": ["groups"], "filter": {"hinGroup": [1], "years": [2021, 2026]}, "chart": {"id": "by-hin-group"}}}>
 
-Plus, the worst 8.8 miles of streets only accounted for 14% of KSI from 2021 to August 2026 ([DataSF nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh)).
+Plus, the worst 8.8 miles of streets only accounted for 14% of KSI from 2021 to October 2026 ([DataSF nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh)).
 
 </MapStep>
 </MapStory>
@@ -111,14 +111,14 @@ The worst segments help us define one problem to solve, but it’s not clear it�
 
 When we look at only street segments, we miss why crashes happened. This leads us to focus too much on building out physical interventions and signal changes, and not enough on other tools in the toolbox.
 
-All observations below are based on KSI from 2021 to August 2026.
+All observations below are based on KSI from 2021 to October 2026.
 
 <MapStory map="street-safety">
 <MapStep state={{"view": "injuries", "hin": [], "filter": {"cause": ["unsafe-speed"], "severity": "pain", "years": [2021, 2026]}, "chart": {"id": "by-cause", "top": true}}}>
 
 #### Unsafe Speed
 
-Of the top-level police categories, unsafe speed accounts for the most injuries, about 1 in 5, and is one of the top causes of death ([DataSF nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh), 2021 to August 2026).
+Of the top-level police categories, unsafe speed accounts for the most injuries, about 1 in 5, and is one of the top causes of death ([DataSF nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh), 2021 to October 2026).
 
 </MapStep>
 <MapStep state={{"view": "injuries", "hin": [], "filter": {"cause": ["unsafe-speed"], "years": [2021, 2026]}, "chart": {"id": "by-cause", "top": true}}}>
@@ -130,26 +130,26 @@ Some of the tools we already use are effective at reducing speed (e.g., lower sp
 
 #### Pedestrian Violations
 
-Pedestrian violations accounted for 22% of deaths and 13% of KSI ([DataSF nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh), 2021 to August 2026). This includes cases such as a pedestrian walking into moving traffic in the mid-block or in a crosswalk while the "no crossing” light was up.
+Pedestrian violations accounted for 22% of deaths and 13% of KSI ([DataSF nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh), 2021 to October 2026). This includes cases such as a pedestrian walking into moving traffic in the mid-block or in a crosswalk while the "no crossing” light was up.
 
 </MapStep>
 <MapStep state={{"view": "injuries", "hin": [], "filter": {"cause": ["red-light"], "years": [2021, 2026]}, "chart": {"id": "by-cause", "top": true}}}>
 
 #### Running Red Lights
 
-About 12% of KSI came from vehicles running red lights ([DataSF nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh), 2021 to August 2026). Red light cameras help with this, but our current fleet of cameras at 18 intersections only covers 4% (7 of 165) of the intersections with a severe or fatal red light violation injury ([SFMTA](https://www.sfmta.com/RedLight), [DataSF uzmr-g2uc](https://data.sfgov.org/d/uzmr-g2uc)).
+About 12% of KSI came from vehicles running red lights ([DataSF nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh), 2021 to October 2026). Red light cameras help with this, but our current fleet of cameras at 18 intersections only covers 4% (7 of 165) of the intersections with a severe or fatal red light violation injury ([SFMTA](https://www.sfmta.com/RedLight), [DataSF uzmr-g2uc](https://data.sfgov.org/d/uzmr-g2uc)).
 
 </MapStep>
 <MapStep state={{"view": "injuries", "hin": [], "filter": {"cause": ["dui"], "severity": "killed", "years": [2021, 2026]}, "chart": {"id": "by-cause", "top": true}}}>
 
 #### DUI
 
-Police named driving under the influence of alcohol or drugs as the main cause of 8% of the deaths on streets from 2021 to August 2026 (14 of 178), at any hour. That's how the city counts it too ([Vision Zero 2024 End of Year Report](https://archivesystemprodsa.blob.core.windows.net/website-archive/visionzerosf-org/wp-content/uploads/2025/08/Vision-Zero-2024-End-of-Year-Traffic-Fatality-Report.pdf), Appendix C). It's likely higher, since police marked impairment "not known" for 12 of the 14 people killed late at night in crashes with only one vehicle ([DataSF nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh) and [8gtc-pjc6](https://data.sfgov.org/d/8gtc-pjc6)).
+Police named driving under the influence of alcohol or drugs as the main cause of 8% of the deaths on streets from 2021 to October 2026 (14 of 179), at any hour. That's how the city counts it too ([Vision Zero 2024 End of Year Report](https://archivesystemprodsa.blob.core.windows.net/website-archive/visionzerosf-org/wp-content/uploads/2025/08/Vision-Zero-2024-End-of-Year-Traffic-Fatality-Report.pdf), Appendix C). It's likely higher, since police marked impairment "not known" for 12 of the 14 people killed late at night in crashes with only one vehicle ([DataSF nwes-mmgh](https://data.sfgov.org/d/nwes-mmgh) and [8gtc-pjc6](https://data.sfgov.org/d/8gtc-pjc6)).
 
 </MapStep>
 <MapStep state={{"view": "injuries", "hin": [], "filter": {"time": ["night"], "years": [2021, 2026]}, "chart": {"id": "by-time"}}}>
 
-All late-night crashes, 10 pm to 4 am, led to more deaths (57 to 24) and more KSI (372 to 239) than the 8.8 miles of worst segments over the same years.
+All late-night crashes, 10 pm to 4 am, led to more deaths (57 to 24) and more KSI (382 to 247) than the 8.8 miles of worst segments over the same years.
 
 <p><small>The map's Night filter runs 10 pm to 6 am, so it shows more deaths and injuries than the 10 pm to 4 am figures here.</small></p>
 
@@ -200,7 +200,7 @@ Looking at only KSI misses all of the places people feel unsafe on the street.
 </MapStep>
 <MapStep state={{"view": "injuries", "hin": ["2024"], "filter": {"hin": "off", "years": [2021, 2026]}, "chart": {"id": "by-hin"}}}>
 
-First, about 1/3 of all injuries and 1/4 of severe injuries and deaths happen off of the HIN ([SFMTA](https://www.sfmta.com/blog/new-high-injury-network-map-helps-guide-us-safer-city) puts 74% of severe and fatal injuries on it; [police reports, 2021 to August 2026](https://data.sfgov.org/d/nwes-mmgh)).
+First, about 1/3 of all injuries and 1/4 of severe injuries and deaths happen off of the HIN ([SFMTA](https://www.sfmta.com/blog/new-high-injury-network-map-helps-guide-us-safer-city) puts 74% of severe and fatal injuries on it; [police reports, 2021 to October 2026](https://data.sfgov.org/d/nwes-mmgh)).
 
 </MapStep>
 <MapStep state={{"view": "stress"}}>

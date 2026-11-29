@@ -503,6 +503,10 @@ STEPS = [
      ["out/crash-augment/profiles/fix-map.json"], [], 0),
     ("fix-groups", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-groups.py")],
      ["out/crash-augment/profiles/fix-groups.json"], [], 0),
+    # The calm routes measure's commute turns, corner control and block speeds (lib/calm.py reads them). After
+    # crash-profiles' street sources; it reads the Street Roles commutes and SFMTA's fixed corridor counts.
+    ("calm-inputs", "build", [PY, os.path.join("analysis", "crash-profiles", "calm-inputs.py")],
+     ["data/extract/calm-inputs/calm-inputs.json"], [], 0),
     ("fix-outcomes", "build", [PY, os.path.join("analysis", "crash-profiles", "outcomes.py")],
      ["out/crash-augment/profiles/outcomes.json"], [], 0),
     ("fix-explorer", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-explorer.py")],
@@ -570,7 +574,8 @@ AFTER = {
     "fix-reach": ("crash-profiles",),
     "fix-map": ("crash-profiles", "fix-reach"),
     "fix-groups": ("crash-profiles", "fix-reach", "fix-map"),
-    "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map"),
+    "calm-inputs": ("crash-profiles",),
+    "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs"),
     "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-outcomes"),
 }
 

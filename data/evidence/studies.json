@@ -402,6 +402,61 @@
    "gaps": "Graded from the repo's notes, not from the study opened in this pass."
   },
   {
+   "id": "budd-2018-act-mobile-cameras",
+   "citation": "Budd, Newstead and others (MUARC), Evaluation of the ACT Road Safety Camera Program, 2018, for the ACT Government",
+   "url": "https://www.cityservices.act.gov.au/__data/assets/pdf_file/0005/1686317/2018_Report_Evaluation_of_the_ACT_Road_Safety_Camera_Program_.pdf",
+   "levers": [
+    "crash-fixes:rotating-mobile-camera-coverage"
+   ],
+   "use": "Rotating mobile speed cameras: casualty crashes -19.7% (relative risk 0.803, 0.766 to 0.841) at every family outside today's camera corridors, low at no effect; sized at the ACT's 35.0 camera hours per 1,000 residents a year (about 14 units for SF), priced up to the ACT's own AUD 193 per extra camera hour.",
+   "kind": "crash",
+   "design": "Quasi-experimental: casualty crashes within 0.5 km of any mobile camera site against crashes farther away, before the program (to September 1999) and in each year after to January 2018, by district and by year (Table 17).",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "Not in the Clearinghouse. A government-commissioned evaluation with controls and confidence intervals; regression to the mean is not addressed for sites chosen on crash history."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Canberra is a planned, low-density city of 410,300 with wide arterials; SF is dense, with far more walking and biking."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Overt camera vans run by the ACT Government; SF would run vendor cameras under AB 645, whose mobile rules are untested."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Over 80% of the ACT's crashes fell within 0.5 km of a site, so the comparison crashes are few and differ from the treated ones."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Police-reported casualty crashes, the outcome the model applies."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Casualty crashes 0.803 (0.766 to 0.841), all years; yearly 0.555 to 0.992; 2016-17 0.781",
+    "ourEffect": "-19.7% mid, -23.4% high, no effect low, on every family outside today's 33 camera corridors",
+    "studyExtent": "6 units, 14,373 hours in 2017, 35.0 hours per 1,000 residents a year",
+    "ourExtent": "30,615 hours a year for SF's 873,965 residents, about 14 units at 6 hours a day",
+    "sizeMatch": "match",
+    "why": "Sized at the study's own hours per resident and applied in its own unit."
+   },
+   "cost": {
+    "sameProgram": true,
+    "why": "The high end is the ACT's own cost of more camera hours (Table 26); the low end is SF's fixed-location cost [inference — mine]."
+   },
+   "test": {
+    "low": "No effect: years 2009 to 2014 were not significant and SF's own camera result includes no change",
+    "high": "-23.4% (the 95% bound)"
+   },
+   "gradedFrom": [
+    "Wayback copy of the report, 2025-11-14, Tables 17, 23 and 26, read 2026-11-29"
+   ],
+   "gaps": "The report's Figure 30 (crash effect by hours of operation) is an image and was not read. ACT population from ABS 3101.0, June 2017."
+  },
+  {
    "id": "cairgo-brussels",
    "citation": "Cairgo Bike, Brussels, free two-week cargo bike home trials through Pro Velo (Portico 2024 and POLIS 2023 interview)",
    "url": "https://portico.urban-initiative.eu/urban-stories/uia/cargo-bikes-family-alternative-car-ownership-brussels-6990",
@@ -1076,6 +1131,62 @@
    "gaps": "The Chalkbeat and Denverite figures appear only on the About page; none of the notes read for this row open them. The Samelson brief's URL (https://files.eric.ed.gov/fulltext/ED597970.pdf) is cited in the notes but is not in the About page's L map. The 2026-10-12 review recommended about 910 riders at Denver's 60%; the 2026-10-13 note and the model use all 1,520 seats."
   },
   {
+   "id": "dft-2018-20mph-signed",
+   "citation": "Atkins, AECOM and Maher for DfT, 20mph Research Study: Headline Report, November 2018",
+   "url": "https://assets.publishing.service.gov.uk/media/5bf2bab940f0b6078acc6f4d/20mph-headline-report.pdf",
+   "levers": [
+    "calm_routes"
+   ],
+   "use": "A lower posted limit alone moves the 85th percentile 0.11 mph a mph of limit (the middle of 0 / 0.11 / 0.44): 0.55 mph for 25 to 20.",
+   "kind": "behaviour",
+   "design": "TomTom GPS speeds on over 700 km of new signed-only 20 mph limits in 12 English schemes against three comparator areas kept at 30 mph.",
+   "quality": {
+    "sms": 3,
+    "smsWhy": "Before and after with comparator areas, so level 3.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study: a speed effect."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "English residential roads and town centres, against SF's residential and 25 mph streets."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "A 30 to 20 mph change; we scale it per mph to SF's 25 to 20 [inference -- mine]."
+    },
+    "comparison": {
+     "rating": "none",
+     "why": "Comparator areas kept at 30 mph, the counterfactual we want."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "85th percentile speed, the calm test's measure."
+    }
+   },
+   "transfer": {
+    "studyEffect": "85th percentile 1.1 mph lower on important residential roads, median 0.8 mph, from a 10 mph cut in the limit",
+    "ourEffect": "0.55 mph for a 5 mph cut (0.11 a mph of limit)",
+    "studyExtent": "12 schemes, over 700 km",
+    "ourExtent": "every 25 mph street, or the residential ones",
+    "sizeMatch": "partial",
+    "why": "Same kind of signs-only change; the limit falls half as far, so the effect is scaled per mph, which assumes the effect is linear in the change."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The calm routes measure takes only the speed effect; the fix's cost comes from fix-map.py, not this study."
+   },
+   "test": {
+    "low": "0 (SF's own 2022 corridors: 85th percentile +1 mph)",
+    "high": "0.44 a mph of limit (Seattle 2020)"
+   },
+   "gradedFrom": [
+    "sf-works research/notes/lower-speed-limits-2026-10/2026-10-31-evaluation.md",
+    "sf-works research/notes/lower-speed-limits-2026-10/2026-10-31-evidence.md"
+   ],
+   "gaps": "Whether a 5 mph cut gives half a 10 mph cut's effect isn't tested in the report."
+  },
+  {
    "id": "dimaggio-frangos-li-2016-cdc",
    "citation": "DiMaggio, Frangos and Li 2016, National Safe Routes to School program and risk of school-age pedestrian and bicyclist injury, Annals of Epidemiology 26(6), 18 US states",
    "url": "https://stacks.cdc.gov/view/cdc/43928",
@@ -1715,6 +1826,61 @@
    "gaps": "Abstract only; which crashes were counted (all collisions or pedestrian) is unresolved. The study did not split two-lane from multilane streets. The scorecard applies the 37% central, not the 13% to 60% interval, to its low and high."
   },
   {
+   "id": "fhwa-08067-rural-calming-gilbert-table",
+   "citation": "FHWA, Traffic Calming on Main Roads Through Rural Communities, TechBrief (Gilbert, Iowa speed table)",
+   "url": "https://www.fhwa.dot.gov/publications/research/safety/08067/",
+   "levers": [
+    "calm_routes"
+   ],
+   "use": "Raised crossings cut the 85th percentile 0 to 2.5 mph midblock (2 the middle): half the 4 and 5 mph at the device.",
+   "kind": "behaviour",
+   "design": "Before and after 12 months at one speed table in a small Iowa town, no comparison; the TechBrief's other towns test paint.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after on one site, so level 2.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study: a speed effect."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "very serious",
+     "why": "A rural state highway entering a small town at 40 to 50 mph, not an SF block."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "A speed table, read for raised crosswalks at corners."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Speed at the device; we take half of it midblock [inference -- mine]."
+    }
+   },
+   "transfer": {
+    "studyEffect": "85th percentile 34 to 30 and 32 to 27 mph at the device",
+    "ourEffect": "2 mph (0 to 2.5) on the blocks between raised corners",
+    "studyExtent": "one table",
+    "ourExtent": "every unsignalized corner",
+    "sizeMatch": "mismatch",
+    "why": "A rural device measured where it sits, applied to whole SF blocks."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The calm routes measure takes only the speed effect; the fix's cost comes from fix-map.py, not this study."
+   },
+   "test": {
+    "low": "0",
+    "high": "2.5 mph, half the larger drop"
+   },
+   "gradedFrom": [
+    "sf-works research/notes/school-placemaking-2026-10/2026-10-31-evidence.md"
+   ],
+   "gaps": "The TechBrief was read through a page summary tool; the midblock halving is ours."
+  },
+  {
    "id": "fhwa-2025-rrfb",
    "citation": "FHWA 2025, rectangular rapid flashing beacon report (ROSA P 88645)",
    "url": "https://rosap.ntl.bts.gov/view/dot/88645/dot_88645_DS1.pdf",
@@ -1946,6 +2112,61 @@
    "gaps": "Star rating, base condition and study design not recorded. Two figures disagree: the model and about page say 0.86 on injury crashes, while the 2026-10-10 and 2026-10-13 notes give 0.87 for vehicle and pedestrian crashes from a web search, unverified."
   },
   {
+   "id": "fhwa-hrt-10-053-road-diet",
+   "citation": "FHWA, Evaluation of Lane Reduction \"Road Diet\" Measures on Crashes, FHWA-HRT-10-053, June 2010",
+   "url": "https://www.fhwa.dot.gov/publications/research/safety/10053/10053.pdf",
+   "levers": [
+    "calm_routes"
+   ],
+   "use": "The high end of a road diet's 85th percentile cut, 4 mph.",
+   "kind": "behaviour",
+   "design": "A crash study (empirical Bayes); its speed line is one Iowa site's before and after free-flow speed, no comparison.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "The speed figure is one site before and after, so level 2, whatever the crash method.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study: a speed effect."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "very serious",
+     "why": "A small-town Iowa U.S. or state route, not an SF street."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "Four lanes to three, the lever's change."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison for the speed line."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "85th percentile speed, the calm test's measure."
+    }
+   },
+   "transfer": {
+    "studyEffect": "A 4 to 5 mph cut in 85th percentile free-flow speed at one Iowa site",
+    "ourEffect": "4 mph, the high",
+    "studyExtent": "one site",
+    "ourExtent": "every main street with two lanes a direction",
+    "sizeMatch": "mismatch",
+    "why": "One rural site sets the high end; it isn't a central figure."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The calm routes measure takes only the speed effect; the fix's cost comes from fix-map.py, not this study."
+   },
+   "test": {
+    "low": "1 mph",
+    "high": "4 mph"
+   },
+   "gradedFrom": [
+    "sf-works research/notes/road-diets-2026-10/2026-10-31-evidence.md"
+   ],
+   "gaps": "The report names neither the site nor its traffic."
+  },
+  {
    "id": "fitch-polse-2023",
    "citation": "Fitch-Polse, Johnson and Handy 2023, Impacts of E-Bike Ownership on Travel Behavior, three Northern California rebate programs (UC Davis for Caltrans)",
    "url": "https://rosap.ntl.bts.gov/view/dot/66159/dot_66159_DS1.pdf",
@@ -2059,6 +2280,62 @@
    "gaps": "Abstract only; the comparison design and the treatment mix are not recorded in the notes."
   },
   {
+   "id": "ghent-2019-circulation-plan",
+   "citation": "Stad Gent 2019, Evaluatierapport Circulatieplan Gent",
+   "url": "https://www.Stad.Gent/sites/default/files/onepager/cta/Evaluatierapport%20Circulatieplan%20Gent%202019%20finaal.pdf",
+   "levers": [
+    "crash-fixes:circulation-plan-sectors"
+   ],
+   "use": "Residents' trips as a car driver fell from 40% to 33%, 2015 to 2018, setting the circulation plan's car-trip cut at 10.6% of SF car trips (mid and high; low 0). The fix stays unranked for lack of an SF unit count.",
+   "kind": "behaviour",
+   "design": "Residents' travel surveys before and after the 2017 plan, no comparison city.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after with no comparison group.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Ghent's 260,000 residents, a quarter in the core, against SF."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Sectors reached from a ring road; SF has no ring."
+    },
+    "comparison": {
+     "rating": "very serious",
+     "why": "Ghent's own earlier years; the trend is not separated."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Car driver share of residents' trips, the unit used."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Car driver share 40% to 33% of residents' trips",
+    "ourEffect": "10.6% of SF car trips (17.5% of residents' car trips, on the about 60% of car trips residents make)",
+    "studyExtent": "Ghent, citywide residents",
+    "ourExtent": "SF, all trips",
+    "sizeMatch": "partial",
+    "why": "Same unit, but nothing separates the plan from the trend, so the low is 0."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "No cost is applied; the fix is unranked."
+   },
+   "test": {
+    "low": "0: no comparison city",
+    "high": "10.6% of SF car trips"
+   },
+   "gradedFrom": [
+    "notes/mobility-plan-2026-11/2026-11-05-methods.mdx",
+    "notes/school-trips-2026-10/2026-10-18-city-mode-shift-models.md"
+   ],
+   "gaps": "Graded from the repo's notes; the evaluation was read on 2026-10-18 by an earlier session, not in this pass."
+  },
+  {
    "id": "goldenbeld-2019-intersection-safety-devices",
    "citation": "Goldenbeld et al. 2019, Intersection safety devices in Edmonton, via FHWA CMF Clearinghouse 11111",
    "url": "https://cmfclearinghouse.fhwa.dot.gov/detail.php?facid=11111",
@@ -2113,6 +2390,61 @@
     "CMF Clearinghouse 11111, read 2026-11-28"
    ],
    "gaps": "The paper itself was not opened; read from its Clearinghouse entry."
+  },
+  {
+   "id": "goodman-2020-ltn-ownership",
+   "citation": "Goodman, Urban, Aldred 2020, The impact of low traffic neighbourhoods and other active travel interventions on vehicle ownership: findings from the Outer London Mini-Holland programme, Findings",
+   "url": "https://findingspress.org/article/18200-the-impact-of-low-traffic-neighbourhoods-and-other-active-travel-interventions-on-vehicle-ownership-findings-from-the-outer-london-mini-holland-programme",
+   "levers": [
+    "crash-fixes:ltn-cell-program-citywide"
+   ],
+   "use": "Car ownership down 4.8% (one year), 6.0% to 6.7% (two) and 7.6% (three to four) in low traffic neighbourhoods sets the explorer's low, mid and high car-trip cut for the low traffic neighborhood program: 0.66%, 2.9% and 5.3% of SF car trips, through the methods note's miles per vehicle and Duboce Triangle's 1,441 vehicles a cell.",
+   "kind": "behaviour",
+   "design": "Vehicle registrations (DVLA) in Mini-Holland low traffic neighbourhoods against other outer London areas, before and after, a quasi-experiment with a small treated group.",
+   "quality": {
+    "sms": 3,
+    "smsWhy": "Treated areas against untreated comparison areas before and after.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Outer London households, against SF's denser, more transit-served neighborhoods."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "Filtered residential cells, the same design."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Other outer London areas with their own trends."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Car ownership, read as car trips; the study measured no trips."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Car ownership down 4.8% to 7.6% in the cells",
+    "ourEffect": "0.66% to 5.3% of SF's car trips, through 68 to 544 fewer miles a vehicle and 1,441 vehicles in each of 219 cells",
+    "studyExtent": "A few outer London schemes",
+    "ourExtent": "219 candidate SF cells",
+    "sizeMatch": "partial",
+    "why": "The ownership effect is in its own unit, but turning it into car trips citywide takes Duboce Triangle's vehicles for every cell and assumes a car given up takes its trips with it."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The cell cost is SF's own estimate, not London's."
+   },
+   "test": {
+    "low": "4.8%: 0.66% of car trips",
+    "high": "7.6%: 5.3% of car trips"
+   },
+   "gradedFrom": [
+    "notes/mobility-plan-2026-11/2026-11-05-methods.mdx"
+   ],
+   "gaps": "Graded from the repo's methods note, not from the study opened in this pass. The miles per vehicle (68, 295, 544) and Duboce's 1,441 vehicles come from the note, which doesn't print how they were derived."
   },
   {
    "id": "goodman-2023-lambeth",
@@ -3367,6 +3699,61 @@
    "gaps": ""
   },
   {
+   "id": "madsen-2024-hamilton-circles",
+   "citation": "Madsen and Gleason, Western Transportation Institute, Hamilton Neighborhood Traffic Circle Traffic Calming Project, Final Report, 2024-01-25",
+   "url": "https://rosap.ntl.bts.gov/view/dot/78344/dot_78344_DS1.pdf",
+   "levers": [
+    "calm_routes"
+   ],
+   "use": "Traffic circles at uncontrolled local corners cut the 85th percentile 0 to 3 mph (1.5 the middle); none at stop-controlled corners.",
+   "kind": "behaviour",
+   "design": "Radar counts before and during at three painted circles in a small Montana town, June to October 2023, no comparison.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and during at the treated corners only, so level 2.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study: a speed effect."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Residential streets in a small Montana town at 25 mph."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Painted circles with posts, where SF builds concrete ones."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "85th percentile speed, the calm test's measure."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Uncontrolled corner: 23 to 20 and 22 to 20 mph at the corner, 23 to 22 and 24 to 21 midblock; two-way stop: no change",
+    "ourEffect": "1.5 mph (0 to 3) on blocks at uncontrolled local corners",
+    "studyExtent": "three corners",
+    "ourExtent": "every uncontrolled corner where only residential streets meet",
+    "sizeMatch": "partial",
+    "why": "Same kind of corner and limit; built circles may do more than paint."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The calm routes measure takes only the speed effect; the fix's cost comes from fix-map.py, not this study."
+   },
+   "test": {
+    "low": "0",
+    "high": "3 mph"
+   },
+   "gradedFrom": [
+    "sf-works research/notes/traffic-circles-diverters-2026-10/2026-10-31-evidence.md"
+   ],
+   "gaps": "One uncontrolled corner carries the effect."
+  },
+  {
    "id": "mcdonald-2014",
    "citation": "McDonald et al. 2014, Impact of the Safe Routes to School program on walking and bicycling, 801 schools in DC, Florida, Oregon and Texas",
    "url": "https://mcdonald.web.unc.edu/wp-content/uploads/sites/8583/2014/12/McDonald_etal_ImpactsSRTS_JAPA2014.pdf",
@@ -3935,8 +4322,10 @@
    "id": "newstead-2003-queensland-mobile-cameras",
    "citation": "Newstead and Cameron, Evaluation of the crash effects of the Queensland speed camera program, MUARC report 204 (2003)",
    "url": "https://www.monash.edu/muarc/archive/our-publications/reports/muarc204",
-   "levers": [],
-   "use": "Not used: rotating mobile speed cameras take the ACT's urban evaluation (budd-2018-act-mobile-cameras) instead, because this report was never opened and the two readings of it disagree.",
+   "levers": [
+    "crash-fixes:rotating-mobile-camera-coverage"
+   ],
+   "use": "Rotating mobile speed cameras: not counted. The tool sizes the program at Queensland's 5.49 camera hours per 1,000 residents a year (about 2.2 units for SF) and holds the effect until an urban area-wide study is read.",
    "kind": "crash",
    "design": "Controlled before and after, 1992 to 1996 against May 1997 to June 2001, areas within 2, 2 to 4 and 4 to 6 km of randomly scheduled mobile camera sites against areas more than 6 km away; 500 sites rising to 2,500.",
    "quality": {
@@ -3965,9 +4354,9 @@
    },
    "transfer": {
     "studyEffect": "Within 2 km of sites: fatal -45%, hospitalisation -31%, medically treated -39%, other injury -19% (Cochrane's table); serious injury -26% (NSW 2011)",
-    "ourEffect": "Not applied",
+    "ourEffect": "Not applied: the statewide, mostly rural result and its within-2-km rule don't transfer to SF's dense streets",
     "studyExtent": "About 2,017 camera hours a month for Queensland, 5.49 hours per 1,000 residents a year",
-    "ourExtent": "Not applied",
+    "ourExtent": "4,794 hours a year for SF's 873,965 residents, about 2.2 units",
     "sizeMatch": "mismatch",
     "why": "Sized at the study's own hours per resident, but on a far smaller and denser area."
    },
@@ -4665,6 +5054,61 @@
    "gaps": ""
   },
   {
+   "id": "puget-sound-traffic-choices-2008",
+   "citation": "Puget Sound Regional Council, Traffic Choices Study (2005 to 2006), as summarized by USDOT's ITS Knowledge Resources",
+   "url": "https://www.itskrs.its.dot.gov/2011-b00712",
+   "levers": [
+    "crash-fixes:citywide-per-mile-charge"
+   ],
+   "use": "Its weekly miles down 12% and trips down 7% give the 7/12 ratio that turns the per-mile charge's miles cut into car trips.",
+   "kind": "behaviour",
+   "design": "About 275 households' own driving before and after a per-mile charge account, no comparison group.",
+   "quality": {
+    "sms": 1,
+    "smsWhy": "Before and after on the same households with no comparison, and sources conflict on the interim result.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Seattle-area volunteer households."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "A drawdown account, not a bill."
+    },
+    "comparison": {
+     "rating": "very serious",
+     "why": "The households' own earlier months."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Only the ratio of trips to miles is used."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Miles down 12%, trips down 7%",
+    "ourEffect": "Car trips fall 7/12 as fast as miles: 0.58%, 1.17%, 4.67% of SF car trips",
+    "studyExtent": "275 households",
+    "ourExtent": "Every SF driver",
+    "sizeMatch": "mismatch",
+    "why": "A small volunteer pilot's ratio stands in for a citywide one."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The running cost is SB 339's share of revenue."
+   },
+   "test": {
+    "low": "not this study",
+    "high": "not this study"
+   },
+   "gradedFrom": [
+    "notes/road-pricing-2026-11/2026-11-05-evidence.md"
+   ],
+   "gaps": "Tagged web search in the note; the PSRC report was not reached."
+  },
+  {
    "id": "raleigh-ebike-ncdot-2025",
    "citation": "NCDOT research report TA2025-04, Raleigh e-bike lottery, as summarised in the 2026-10-13 lever-studies note",
    "url": "https://connect.ncdot.gov/projects/research/ResearchAnalysis/Final%20Report_TA2025-04.pdf",
@@ -4719,6 +5163,61 @@
     "notes/school-trips-2026-10/2026-10-14-deep-ecargo-loans.md"
    ],
    "gaps": "Sample size, confidence interval and comparison arm are in the 2026-10-13 lever-studies note, not given to this group."
+  },
+  {
+   "id": "retting-2002-change-interval-retiming",
+   "citation": "Retting and Chapline, Changes in crash risk following re-timing of traffic signal change intervals (2002), as CMF 384 in the FHWA CMF Clearinghouse",
+   "url": "https://cmfclearinghouse.fhwa.dot.gov/detail.php?facid=384",
+   "levers": [
+    "crash-fixes:yellow-change-interval-standard"
+   ],
+   "use": "Yellow change interval to standard: injury crashes -12% (CMF 0.88, standard error 0.11) at every family at SF's signals, low at no effect, high the 95% bound (-34%).",
+   "kind": "crash",
+   "design": "Before and after with control intersections, 3 years after retiming yellow and all-red to the ITE 1985 proposed practice at signalized 4-leg intersections.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "The Clearinghouse page lists it in the Highway Safety Manual; its star count did not render in the page text read."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Suburban New York intersections [model knowledge — verify]; SF's signals carry far more people walking."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Yellow and all-red retimed together; SF's current timing against the ITE practice is unknown, so SF's signals may already meet it."
+    },
+    "comparison": {
+     "rating": "none",
+     "why": "Control intersections."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Injury crashes (KABC), all types, the outcome applied."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Injury crashes 0.88 (standard error 0.11)",
+    "ourEffect": "-12% mid, -34% high, no effect low",
+    "studyExtent": "Retimed signals",
+    "ourExtent": "All 1,228 SF signals, none netted out (most it could reach)",
+    "sizeMatch": "match",
+    "why": "Applied in the study's own unit."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "Priced with the signal timing band in reach.json ($100 to $10,000 a signal), not the study's program."
+   },
+   "test": {
+    "low": "No effect (the 95% range reaches 1.10; Srinivasan et al. 2011, CMF 4210, angle crashes 1.076 for a 1-second longer yellow)",
+    "high": "-34% (the 95% bound)"
+   },
+   "gradedFrom": [
+    "CMF Clearinghouse CMF 384 and CMF 4210, read 2026-11-29"
+   ],
+   "gaps": "The 2002 paper was not opened. Whether SF's signals already meet the ITE practice is not checked, so the reach is a ceiling."
   },
   {
    "id": "roberts-2025-nyc-speed-humps",
@@ -4834,6 +5333,226 @@
    "gaps": "Not in the about page's L map, so the page doesn't cite it. Read from the abstract only."
   },
   {
+   "id": "sdot-2010-stone-way-rechannelization",
+   "citation": "Seattle DOT, Stone Way N Rechannelization: Before and After Study, May 2010",
+   "url": "https://www.seattle.gov/documents/departments/sdot/about/documentlibrary/reports/stonewaybeforeafterfinal.pdf",
+   "levers": [
+    "calm_routes"
+   ],
+   "use": "A road diet's 85th percentile cut, 1 to 4 mph (2 the middle).",
+   "kind": "behaviour",
+   "design": "28 months before against 28 months after on one corridor restriped from four lanes to two plus a turn lane and bike lanes, no comparison streets.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after on one treated street, so level 2.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study: a speed effect."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "none",
+     "why": "A mixed-use commercial street at 13,000 vehicles a day, close to an SF neighborhood corridor."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "Four lanes to two plus a turn lane, the change the lever makes."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison streets, in a period of falling Seattle traffic."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "85th percentile speed, the calm test's measure."
+    }
+   },
+   "transfer": {
+    "studyEffect": "85th percentile about 37 mph, down about 1 mph northbound and 3 southbound",
+    "ourEffect": "2 mph (1 to 4) on two-lane-a-direction main streets",
+    "studyExtent": "one corridor",
+    "ourExtent": "every main street with two lanes a direction",
+    "sizeMatch": "partial",
+    "why": "Same treatment, one street; SF's main streets vary more."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The calm routes measure takes only the speed effect; the fix's cost comes from fix-map.py, not this study."
+   },
+   "test": {
+    "low": "1 mph (Stone Way's smaller direction)",
+    "high": "4 mph (FHWA-HRT-10-053's Iowa site)"
+   },
+   "gradedFrom": [
+    "sf-works research/notes/road-diets-2026-10/2026-10-31-evidence.md"
+   ],
+   "gaps": "Speed figures are approximate in the report."
+  },
+  {
+   "id": "sdot-2020-speed-limit-case-studies",
+   "citation": "SDOT, Speed Limit Case Studies, July 2020",
+   "url": "https://seattle.gov/Documents/Departments/SDOT/VisionZero/SpeedLimit_CaseStudies_Report.pdf",
+   "levers": [
+    "calm_routes"
+   ],
+   "use": "The high end of a posted limit's speed effect: 0.44 mph off the 85th percentile a mph of limit.",
+   "kind": "behaviour",
+   "design": "Before and after at five Seattle arterial locations, 2018 to 2019, signs changed 30 to 25 mph or new 25 mph signs, no comparison streets, sites the city chose.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after on treated sites only, so level 2.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study: a speed effect."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Seattle arterials, faster than SF's residential streets."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "A 5 mph signs-only step, as SF's 25 to 20."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison streets, so citywide trends are inside the figure."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "85th percentile speed, the calm test's measure."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Pooled 85th percentile 31.2 to 29.0 mph, 2.2 mph for a 5 mph limit cut",
+    "ourEffect": "2.2 mph for 25 to 20 (the high)",
+    "studyExtent": "five arterial locations",
+    "ourExtent": "25 mph streets citywide",
+    "sizeMatch": "partial",
+    "why": "Same size of limit change on faster streets, where speeds fall more."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The calm routes measure takes only the speed effect; the fix's cost comes from fix-map.py, not this study."
+   },
+   "test": {
+    "low": "0",
+    "high": "this study's 0.44 a mph"
+   },
+   "gradedFrom": [
+    "sf-works research/notes/lower-speed-limits-2026-10/2026-10-31-evidence.md"
+   ],
+   "gaps": "Two of the five sites only got more signs at the same limit."
+  },
+  {
+   "id": "sfmta-2023-slow-streets-table-4",
+   "citation": "SFMTA, Slow Streets Evaluation Report, 2023, Table 4 (typical median speed) and Table 8 (quartiles)",
+   "url": "https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf",
+   "levers": [
+    "calm_routes"
+   ],
+   "use": "A new Slow Street cuts the median speed 3.6 mph (1.8 to 3.6), taken as the same cut in the 85th; built Slow Streets take the report's speeds.",
+   "kind": "behaviour",
+   "design": "Typical median speed before the program and in 2023 on 11 Slow Streets, no comparison streets.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after on treated streets only, so level 2.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study: a speed effect."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "none",
+     "why": "SF residential streets."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "SF's own Slow Streets."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison streets; SF's traffic fell over the same years."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "A median, not the 85th percentile; we assume the 85th falls as much [inference -- mine]."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Typical median 20.1 to 16.5 mph on average, 3.6 mph",
+    "ourEffect": "3.6 mph (1.8 to 3.6) off the 85th on new Slow Street blocks",
+    "studyExtent": "11 streets",
+    "ourExtent": "candidate cell blocks at 25 mph or less with one lane",
+    "sizeMatch": "match",
+    "why": "Same program on the same kind of street."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The calm routes measure takes only the speed effect; the fix's cost comes from fix-map.py, not this study."
+   },
+   "test": {
+    "low": "1.8 mph, half, for the citywide change",
+    "high": "3.6 mph"
+   },
+   "gradedFrom": [
+    "data/slow-streets/evaluations.csv"
+   ],
+   "gaps": "The report's median is a typical figure across count sites, not paired by site."
+  },
+  {
+   "id": "sfmta-2024-franklin-retiming",
+   "citation": "SFMTA, Franklin Street Quick-Build Project Update: Signal Retiming Results, August 2024",
+   "url": "https://www.sfmta.com/index%2Ephp/project-updates/august-2024-franklin-street-quick-build-project-update-signal-retiming-results",
+   "levers": [
+    "calm_routes"
+   ],
+   "use": "Signal retiming cuts the 85th percentile 0 to 2 mph on arterials (2 the middle).",
+   "kind": "behaviour",
+   "design": "Before and after on one SF corridor, no comparison.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after on one treated corridor, so level 2.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study: a speed effect."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "none",
+     "why": "An SF arterial."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "Retiming signals for a lower progression speed, the lever's change."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison corridor."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "85th percentile speed, the calm test's measure."
+    }
+   },
+   "transfer": {
+    "studyEffect": "85th percentile 27 to 25 mph",
+    "ourEffect": "2 mph (0 to 2) on signalized arterial blocks",
+    "studyExtent": "one corridor",
+    "ourExtent": "every arterial block at a signal",
+    "sizeMatch": "partial",
+    "why": "Same city and treatment, one corridor, so the low is 0."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The calm routes measure takes only the speed effect; the fix's cost comes from fix-map.py, not this study."
+   },
+   "test": {
+    "low": "0",
+    "high": "2 mph"
+   },
+   "gradedFrom": [
+    "sf-works research/notes/school-trips-2026-10/2026-10-13-signal-timing.md"
+   ],
+   "gaps": "The project page's count dates and sites weren't opened by the note."
+  },
+  {
    "id": "sfmta-2024-safe-streets-evaluation",
    "citation": "SFMTA 2024, Safe Streets Evaluation Program annual report: collisions before and after 27 of 34 quick-build and street safety projects",
    "url": "https://www.sfmta.com/reports/safe-streets-evaluation-program-2024-annual-report",
@@ -4890,6 +5609,118 @@
     "notes/main-street-quick-build-2026-10/2026-10-31-what-we-know.mdx"
    ],
    "gaps": "The equity note says the 2% was not read from SFMTA's own text (the page links an ArcGIS story); the evaluation note quotes the report's appendix. The two notes disagree on whether it was read. The repo's own comparison test (31 corridors, KSI -6%, -20% to +11%) is not graded here."
+  },
+  {
+   "id": "sfmta-2026-speed-camera-18-month",
+   "citation": "SFMTA, Speed Safety Camera Program 18-month report",
+   "url": "https://www.sfmta.com/media/50300/download",
+   "levers": [
+    "calm_routes"
+   ],
+   "use": "A camera cuts its block's 85th percentile 12% to 14% (13% the middle).",
+   "kind": "behaviour",
+   "design": "Before and after at SF's camera sites; the 85th percentile line comes from the two sites without counts of drivers 10 mph over, no comparison.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after at treated sites only, so level 2.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study: a speed effect."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "none",
+     "why": "SF High Injury Network streets."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "SF's own fixed cameras."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison sites for the speed line."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "85th percentile speed, the calm test's measure."
+    }
+   },
+   "transfer": {
+    "studyEffect": "85th percentile down 12% to 14% at two sites",
+    "ourEffect": "12% to 14% on the camera blocks",
+    "studyExtent": "two sites",
+    "ourExtent": "33 sites, or 320 to 740 locations",
+    "sizeMatch": "partial",
+    "why": "Same program; two sites set the figure."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The calm routes measure takes only the speed effect; the fix's cost comes from fix-map.py, not this study."
+   },
+   "test": {
+    "low": "12%",
+    "high": "14%"
+   },
+   "gradedFrom": [
+    "sf-works research/notes/speed-cameras-2026-10/2026-10-30-18-month-report-review.mdx"
+   ],
+   "gaps": "The two sites' counts weren't opened; the report gives the range."
+  },
+  {
+   "id": "sfmta-corridor-counts-hump-speeds",
+   "citation": "SFMTA Corridor Counts, before and after counts on 26 blocks that got speed humps (repo join)",
+   "url": "https://www.sfmta.com/TrafficCounts",
+   "levers": [
+    "calm_routes",
+    "speed_humps"
+   ],
+   "use": "A hump or table block's 85th percentile speed falls 5.3 mph (3 to 7), the speed figure for SFMTA's tables and the base for its cushions.",
+   "kind": "behaviour",
+   "design": "Last count before against first count after (median 357 days) on 26 SF blocks with a new hump, no comparison blocks.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after on treated blocks only, no comparison, so level 2.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "none",
+     "why": "SF residential blocks."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Mostly humps; the plan applies it to tables and, less 1 to 2 mph, to cushions."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison blocks, so citywide speed trends are inside the figure."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "85th percentile speed, the plan's measure."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Median 85th percentile 26.8 to 20.0 mph, median change 5.3 mph",
+    "ourEffect": "5.3 mph (3 to 7) a treated block",
+    "studyExtent": "26 blocks",
+    "ourExtent": "4 table blocks and 45 cushion blocks",
+    "sizeMatch": "match",
+    "why": "Same kind of block."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "Device costs come from SFCTA allocations, not this count file."
+   },
+   "test": {
+    "low": "3 mph",
+    "high": "7 mph, our range around the median [inference]"
+   },
+   "gradedFrom": [
+    "sf-works research/notes/speed-humps-2026-10/2026-10-31-evaluation.md",
+    "sf-works research/notes/speed-humps-2026-10/2026-10-31-what-we-know.mdx"
+   ],
+   "gaps": "The low and high are our range, not the spread of the 26 blocks, which the note doesn't give."
   },
   {
    "id": "shoup-1997-cash-out",
@@ -5691,6 +6522,63 @@
    ]
   },
   {
+   "id": "who-heat-v4-2",
+   "citation": "WHO Regional Office for Europe, Health economic assessment tool (HEAT) for walking and cycling, v4.2, physical activity module (relative risks from Kelly and others 2014's meta-analysis)",
+   "url": "https://heat4.heatwalkingcycling.org/",
+   "levers": [
+    "crash-fixes:ltn-cell-program-citywide",
+    "crash-fixes:connected-network-plan",
+    "crash-fixes:circulation-plan-sectors"
+   ],
+   "use": "Turns a fix's new walking and biking trips into premature deaths avoided a year: relative risk 0.89 per 168 minutes of walking a week and 0.90 per 100 minutes of cycling, linear below the caps, times SF's death rate.",
+   "kind": "behaviour",
+   "design": "A consensus method built on a meta-analysis of prospective cohort studies of walking, cycling and all-cause mortality.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Cohort studies adjusted for confounders, without a comparison group given a change in walking or cycling.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Mostly European and North American adult cohorts; SF adults are similar, but the rate is applied to everyone switching, scaled by the 60% to 80% assumed to be in HEAT's age range."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Habitual walking and cycling, against new commute and errand trips that a fix adds; e-bikes get cycling's full relative risk."
+    },
+    "comparison": {
+     "rating": "none",
+     "why": "Less active people in the same cohorts."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "All-cause mortality, the outcome valued."
+    }
+   },
+   "transfer": {
+    "studyEffect": "0.89 (0.83 to 0.96) per 168 walking minutes a week; 0.90 (0.87 to 0.94) per 100 cycling minutes",
+    "ourEffect": "0 to 74 premature deaths avoided a year for one fix",
+    "studyExtent": "Adults' habitual activity",
+    "ourExtent": "SF's new walking and biking trips from a fix's car trips cut",
+    "sizeMatch": "match",
+    "why": "Applied in HEAT's own units, minutes a week against the reference volume, with no rescale."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "A health method with no cost of its own."
+   },
+   "test": {
+    "low": "the confidence interval's weaker relative risk, the fewest trips and shortest lengths",
+    "high": "the stronger relative risk, the most trips and longest lengths"
+   },
+   "gradedFrom": [
+    "https://heat4.heatwalkingcycling.org/"
+   ],
+   "gaps": "Kelly and others 2014 was not opened; its relative risks were read from the HEAT v4.2 page on 2026-11-28. HEAT's five-year build-up is left out (steady state)."
+  },
+  {
    "id": "wow-scotland-2023",
    "citation": "DHC for Living Streets Scotland 2023, Evaluation of School Travel Behaviour Change Programme (WOW)",
    "url": "https://www.livingstreets.org.uk/media/ceueykb4/dch-schools-final_report_20_10_23.pdf",
@@ -5859,339 +6747,6 @@
     "notes/school-trips-2026-10/2026-10-13-more-lever-studies.md"
    ],
    "gaps": "The model applies the gross previous-mode share as a net car reduction; MyBus's own primary school car share fell only 3 points. The model takes 48% of riders from cars and the rest from the other modes in proportion."
-  },
-  {
-   "id": "goodman-2020-ltn-ownership",
-   "citation": "Goodman, Urban, Aldred 2020, The impact of low traffic neighbourhoods and other active travel interventions on vehicle ownership: findings from the Outer London Mini-Holland programme, Findings",
-   "url": "https://findingspress.org/article/18200-the-impact-of-low-traffic-neighbourhoods-and-other-active-travel-interventions-on-vehicle-ownership-findings-from-the-outer-london-mini-holland-programme",
-   "levers": [
-    "crash-fixes:ltn-cell-program-citywide"
-   ],
-   "use": "Car ownership down 4.8% (one year), 6.0% to 6.7% (two) and 7.6% (three to four) in low traffic neighbourhoods sets the explorer's low, mid and high car-trip cut for the low traffic neighborhood program: 0.66%, 2.9% and 5.3% of SF car trips, through the methods note's miles per vehicle and Duboce Triangle's 1,441 vehicles a cell.",
-   "kind": "behaviour",
-   "design": "Vehicle registrations (DVLA) in Mini-Holland low traffic neighbourhoods against other outer London areas, before and after, a quasi-experiment with a small treated group.",
-   "quality": {
-    "sms": 3,
-    "smsWhy": "Treated areas against untreated comparison areas before and after.",
-    "cmfStars": null,
-    "cmfWhy": "Not a crash study."
-   },
-   "indirectness": {
-    "population": {
-     "rating": "serious",
-     "why": "Outer London households, against SF's denser, more transit-served neighborhoods."
-    },
-    "intervention": {
-     "rating": "none",
-     "why": "Filtered residential cells, the same design."
-    },
-    "comparison": {
-     "rating": "serious",
-     "why": "Other outer London areas with their own trends."
-    },
-    "outcome": {
-     "rating": "serious",
-     "why": "Car ownership, read as car trips; the study measured no trips."
-    }
-   },
-   "transfer": {
-    "studyEffect": "Car ownership down 4.8% to 7.6% in the cells",
-    "ourEffect": "0.66% to 5.3% of SF's car trips, through 68 to 544 fewer miles a vehicle and 1,441 vehicles in each of 219 cells",
-    "studyExtent": "A few outer London schemes",
-    "ourExtent": "219 candidate SF cells",
-    "sizeMatch": "partial",
-    "why": "The ownership effect is in its own unit, but turning it into car trips citywide takes Duboce Triangle's vehicles for every cell and assumes a car given up takes its trips with it."
-   },
-   "cost": {
-    "sameProgram": false,
-    "why": "The cell cost is SF's own estimate, not London's."
-   },
-   "test": {
-    "low": "4.8%: 0.66% of car trips",
-    "high": "7.6%: 5.3% of car trips"
-   },
-   "gradedFrom": [
-    "notes/mobility-plan-2026-11/2026-11-05-methods.mdx"
-   ],
-   "gaps": "Graded from the repo's methods note, not from the study opened in this pass. The miles per vehicle (68, 295, 544) and Duboce's 1,441 vehicles come from the note, which doesn't print how they were derived."
-  },
-  {
-   "id": "ghent-2019-circulation-plan",
-   "citation": "Stad Gent 2019, Evaluatierapport Circulatieplan Gent",
-   "url": "https://www.Stad.Gent/sites/default/files/onepager/cta/Evaluatierapport%20Circulatieplan%20Gent%202019%20finaal.pdf",
-   "levers": [
-    "crash-fixes:circulation-plan-sectors"
-   ],
-   "use": "Residents' trips as a car driver fell from 40% to 33%, 2015 to 2018, setting the circulation plan's car-trip cut at 10.6% of SF car trips (mid and high; low 0). The fix stays unranked for lack of an SF unit count.",
-   "kind": "behaviour",
-   "design": "Residents' travel surveys before and after the 2017 plan, no comparison city.",
-   "quality": {
-    "sms": 2,
-    "smsWhy": "Before and after with no comparison group.",
-    "cmfStars": null,
-    "cmfWhy": "Not a crash study."
-   },
-   "indirectness": {
-    "population": {
-     "rating": "serious",
-     "why": "Ghent's 260,000 residents, a quarter in the core, against SF."
-    },
-    "intervention": {
-     "rating": "serious",
-     "why": "Sectors reached from a ring road; SF has no ring."
-    },
-    "comparison": {
-     "rating": "very serious",
-     "why": "Ghent's own earlier years; the trend is not separated."
-    },
-    "outcome": {
-     "rating": "none",
-     "why": "Car driver share of residents' trips, the unit used."
-    }
-   },
-   "transfer": {
-    "studyEffect": "Car driver share 40% to 33% of residents' trips",
-    "ourEffect": "10.6% of SF car trips (17.5% of residents' car trips, on the about 60% of car trips residents make)",
-    "studyExtent": "Ghent, citywide residents",
-    "ourExtent": "SF, all trips",
-    "sizeMatch": "partial",
-    "why": "Same unit, but nothing separates the plan from the trend, so the low is 0."
-   },
-   "cost": {
-    "sameProgram": false,
-    "why": "No cost is applied; the fix is unranked."
-   },
-   "test": {
-    "low": "0: no comparison city",
-    "high": "10.6% of SF car trips"
-   },
-   "gradedFrom": [
-    "notes/mobility-plan-2026-11/2026-11-05-methods.mdx",
-    "notes/school-trips-2026-10/2026-10-18-city-mode-shift-models.md"
-   ],
-   "gaps": "Graded from the repo's notes; the evaluation was read on 2026-10-18 by an earlier session, not in this pass."
-  },
-  {
-   "id": "puget-sound-traffic-choices-2008",
-   "citation": "Puget Sound Regional Council, Traffic Choices Study (2005 to 2006), as summarized by USDOT's ITS Knowledge Resources",
-   "url": "https://www.itskrs.its.dot.gov/2011-b00712",
-   "levers": [
-    "crash-fixes:citywide-per-mile-charge"
-   ],
-   "use": "Its weekly miles down 12% and trips down 7% give the 7/12 ratio that turns the per-mile charge's miles cut into car trips.",
-   "kind": "behaviour",
-   "design": "About 275 households' own driving before and after a per-mile charge account, no comparison group.",
-   "quality": {
-    "sms": 1,
-    "smsWhy": "Before and after on the same households with no comparison, and sources conflict on the interim result.",
-    "cmfStars": null,
-    "cmfWhy": "Not a crash study."
-   },
-   "indirectness": {
-    "population": {
-     "rating": "serious",
-     "why": "Seattle-area volunteer households."
-    },
-    "intervention": {
-     "rating": "serious",
-     "why": "A drawdown account, not a bill."
-    },
-    "comparison": {
-     "rating": "very serious",
-     "why": "The households' own earlier months."
-    },
-    "outcome": {
-     "rating": "serious",
-     "why": "Only the ratio of trips to miles is used."
-    }
-   },
-   "transfer": {
-    "studyEffect": "Miles down 12%, trips down 7%",
-    "ourEffect": "Car trips fall 7/12 as fast as miles: 0.58%, 1.17%, 4.67% of SF car trips",
-    "studyExtent": "275 households",
-    "ourExtent": "Every SF driver",
-    "sizeMatch": "mismatch",
-    "why": "A small volunteer pilot's ratio stands in for a citywide one."
-   },
-   "cost": {
-    "sameProgram": false,
-    "why": "The running cost is SB 339's share of revenue."
-   },
-   "test": {
-    "low": "not this study",
-    "high": "not this study"
-   },
-   "gradedFrom": [
-    "notes/road-pricing-2026-11/2026-11-05-evidence.md"
-   ],
-   "gaps": "Tagged web search in the note; the PSRC report was not reached."
-  },
-  {
-   "id": "who-heat-v4-2",
-   "citation": "WHO Regional Office for Europe, Health economic assessment tool (HEAT) for walking and cycling, v4.2, physical activity module (relative risks from Kelly and others 2014's meta-analysis)",
-   "url": "https://heat4.heatwalkingcycling.org/",
-   "levers": [
-    "crash-fixes:ltn-cell-program-citywide",
-    "crash-fixes:connected-network-plan",
-    "crash-fixes:circulation-plan-sectors"
-   ],
-   "use": "Turns a fix's new walking and biking trips into premature deaths avoided a year: relative risk 0.89 per 168 minutes of walking a week and 0.90 per 100 minutes of cycling, linear below the caps, times SF's death rate.",
-   "kind": "behaviour",
-   "design": "A consensus method built on a meta-analysis of prospective cohort studies of walking, cycling and all-cause mortality.",
-   "quality": {
-    "sms": 2,
-    "smsWhy": "Cohort studies adjusted for confounders, without a comparison group given a change in walking or cycling.",
-    "cmfStars": null,
-    "cmfWhy": "Not a crash study."
-   },
-   "indirectness": {
-    "population": {
-     "rating": "serious",
-     "why": "Mostly European and North American adult cohorts; SF adults are similar, but the rate is applied to everyone switching, scaled by the 60% to 80% assumed to be in HEAT's age range."
-    },
-    "intervention": {
-     "rating": "serious",
-     "why": "Habitual walking and cycling, against new commute and errand trips that a fix adds; e-bikes get cycling's full relative risk."
-    },
-    "comparison": {
-     "rating": "none",
-     "why": "Less active people in the same cohorts."
-    },
-    "outcome": {
-     "rating": "none",
-     "why": "All-cause mortality, the outcome valued."
-    }
-   },
-   "transfer": {
-    "studyEffect": "0.89 (0.83 to 0.96) per 168 walking minutes a week; 0.90 (0.87 to 0.94) per 100 cycling minutes",
-    "ourEffect": "0 to 74 premature deaths avoided a year for one fix",
-    "studyExtent": "Adults' habitual activity",
-    "ourExtent": "SF's new walking and biking trips from a fix's car trips cut",
-    "sizeMatch": "match",
-    "why": "Applied in HEAT's own units, minutes a week against the reference volume, with no rescale."
-   },
-   "cost": {
-    "sameProgram": false,
-    "why": "A health method with no cost of its own."
-   },
-   "test": {
-    "low": "the confidence interval's weaker relative risk, the fewest trips and shortest lengths",
-    "high": "the stronger relative risk, the most trips and longest lengths"
-   },
-   "gradedFrom": [
-    "https://heat4.heatwalkingcycling.org/"
-   ],
-   "gaps": "Kelly and others 2014 was not opened; its relative risks were read from the HEAT v4.2 page on 2026-11-28. HEAT's five-year build-up is left out (steady state)."
-  },
-  {
-   "id": "budd-2018-act-mobile-cameras",
-   "citation": "Budd, Newstead and others (MUARC), Evaluation of the ACT Road Safety Camera Program, 2018, for the ACT Government",
-   "url": "https://www.cityservices.act.gov.au/__data/assets/pdf_file/0005/1686317/2018_Report_Evaluation_of_the_ACT_Road_Safety_Camera_Program_.pdf",
-   "levers": [
-    "crash-fixes:rotating-mobile-camera-coverage"
-   ],
-   "use": "Rotating mobile speed cameras: casualty crashes -19.7% (relative risk 0.803, 0.766 to 0.841) at every family outside today's camera corridors, low at no effect; sized at the ACT's 35.0 camera hours per 1,000 residents a year (about 14 units for SF), priced up to the ACT's own AUD 193 per extra camera hour.",
-   "kind": "crash",
-   "design": "Quasi-experimental: casualty crashes within 0.5 km of any mobile camera site against crashes farther away, before the program (to September 1999) and in each year after to January 2018, by district and by year (Table 17).",
-   "quality": {
-    "sms": null,
-    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
-    "cmfStars": "unrated",
-    "cmfWhy": "Not in the Clearinghouse. A government-commissioned evaluation with controls and confidence intervals; regression to the mean is not addressed for sites chosen on crash history."
-   },
-   "indirectness": {
-    "population": {
-     "rating": "serious",
-     "why": "Canberra is a planned, low-density city of 410,300 with wide arterials; SF is dense, with far more walking and biking."
-    },
-    "intervention": {
-     "rating": "serious",
-     "why": "Overt camera vans run by the ACT Government; SF would run vendor cameras under AB 645, whose mobile rules are untested."
-    },
-    "comparison": {
-     "rating": "serious",
-     "why": "Over 80% of the ACT's crashes fell within 0.5 km of a site, so the comparison crashes are few and differ from the treated ones."
-    },
-    "outcome": {
-     "rating": "none",
-     "why": "Police-reported casualty crashes, the outcome the model applies."
-    }
-   },
-   "transfer": {
-    "studyEffect": "Casualty crashes 0.803 (0.766 to 0.841), all years; yearly 0.555 to 0.992; 2016-17 0.781",
-    "ourEffect": "-19.7% mid, -23.4% high, no effect low, on every family outside today's 33 camera corridors",
-    "studyExtent": "6 units, 14,373 hours in 2017, 35.0 hours per 1,000 residents a year",
-    "ourExtent": "30,615 hours a year for SF's 873,965 residents, about 14 units at 6 hours a day",
-    "sizeMatch": "match",
-    "why": "Sized at the study's own hours per resident and applied in its own unit."
-   },
-   "cost": {
-    "sameProgram": true,
-    "why": "The high end is the ACT's own cost of more camera hours (Table 26); the low end is SF's fixed-location cost [inference — mine]."
-   },
-   "test": {
-    "low": "No effect: years 2009 to 2014 were not significant and SF's own camera result includes no change",
-    "high": "-23.4% (the 95% bound)"
-   },
-   "gradedFrom": [
-    "Wayback copy of the report, 2025-11-14, Tables 17, 23 and 26, read 2026-11-29"
-   ],
-   "gaps": "The report's Figure 30 (crash effect by hours of operation) is an image and was not read. ACT population from ABS 3101.0, June 2017."
-  },
-  {
-   "id": "retting-2002-change-interval-retiming",
-   "citation": "Retting and Chapline, Changes in crash risk following re-timing of traffic signal change intervals (2002), as CMF 384 in the FHWA CMF Clearinghouse",
-   "url": "https://cmfclearinghouse.fhwa.dot.gov/detail.php?facid=384",
-   "levers": [
-    "crash-fixes:yellow-change-interval-standard"
-   ],
-   "use": "Yellow change interval to standard: injury crashes -12% (CMF 0.88, standard error 0.11) at every family at SF's signals, low at no effect, high the 95% bound (-34%).",
-   "kind": "crash",
-   "design": "Before and after with control intersections, 3 years after retiming yellow and all-red to the ITE 1985 proposed practice at signalized 4-leg intersections.",
-   "quality": {
-    "sms": null,
-    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
-    "cmfStars": "unrated",
-    "cmfWhy": "The Clearinghouse page lists it in the Highway Safety Manual; its star count did not render in the page text read."
-   },
-   "indirectness": {
-    "population": {
-     "rating": "serious",
-     "why": "Suburban New York intersections [model knowledge — verify]; SF's signals carry far more people walking."
-    },
-    "intervention": {
-     "rating": "serious",
-     "why": "Yellow and all-red retimed together; SF's current timing against the ITE practice is unknown, so SF's signals may already meet it."
-    },
-    "comparison": {
-     "rating": "none",
-     "why": "Control intersections."
-    },
-    "outcome": {
-     "rating": "none",
-     "why": "Injury crashes (KABC), all types, the outcome applied."
-    }
-   },
-   "transfer": {
-    "studyEffect": "Injury crashes 0.88 (standard error 0.11)",
-    "ourEffect": "-12% mid, -34% high, no effect low",
-    "studyExtent": "Retimed signals",
-    "ourExtent": "All 1,228 SF signals, none netted out (most it could reach)",
-    "sizeMatch": "match",
-    "why": "Applied in the study's own unit."
-   },
-   "cost": {
-    "sameProgram": false,
-    "why": "Priced with the signal timing band in reach.json ($100 to $10,000 a signal), not the study's program."
-   },
-   "test": {
-    "low": "No effect (the 95% range reaches 1.10; Srinivasan et al. 2011, CMF 4210, angle crashes 1.076 for a 1-second longer yellow)",
-    "high": "-34% (the 95% bound)"
-   },
-   "gradedFrom": [
-    "CMF Clearinghouse CMF 384 and CMF 4210, read 2026-11-29"
-   ],
-   "gaps": "The 2002 paper was not opened. Whether SF's signals already meet the ITE practice is not checked, so the reach is a ceiling."
   }
  ],
  "documents": [

@@ -51,7 +51,7 @@ PARTIES, VICTIMS, CRASHES = "8gtc-pjc6", "nwes-mmgh", "ubvf-ztfx"
 METHODS = ("exact_make_model_year", "model_10yr_avg", "type_typical", "body_type_avg", "unmatched", "not_applicable")
 WEIGHED = METHODS[:4]
 CLASSES = ("", "light vehicle", "full-size van", "motorcycle or scooter", "medium truck (3-6)", "heavy truck (7-8)", "bus",
-           "construction or heavy equipment")
+           "construction or heavy equipment", "bicycle", "e-bike", "e-scooter or board")
 # The class a weight's bounds are read from when the row has one; the body type otherwise.
 CLASS_BOUNDS = {"motorcycle or scooter": "two_wheel", "medium truck (3-6)": "heavy", "heavy truck (7-8)": "heavy",
                 "bus": "heavy", "light vehicle": "light", "full-size van": "light"}
@@ -153,7 +153,7 @@ def row_rule(o):
     vc, g = o.get("vehicle_class") or "", o.get("vehicle_gvwr_class") or ""
     if vc not in CLASSES:
         return "%s: class %r" % (uid, vc)
-    if (m == "not_applicable") and vc:
+    if (m == "not_applicable") and vc and vc not in ("bicycle", "e-bike", "e-scooter or board"):
         return "%s: not_applicable with class %r" % (uid, vc)
     if g and g not in GVWR.get(vc, ()):
         return "%s: GVWR class %r on %r" % (uid, g, vc)

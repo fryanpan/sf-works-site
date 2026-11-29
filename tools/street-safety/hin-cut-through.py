@@ -54,6 +54,9 @@ RULES
   24-hour figure and its peak becomes daily x K. A day with a zero in any direction is a failed count and is dropped.
   Matching a count to a block. The CSV's CNN is used only when the centerline's street name matches PRIMARY_STREET.
   Otherwise, and where CNN is blank, the row goes to every block with that street and both cross streets.
+  Repeated rows. A block-day sums one opposing pair of directions at most. The CSV repeats some counts, in early-2020
+  batches as blank-CNN rows under other direction labels, so repeats are dropped and a block-day left with more than
+  one pair keeps the pair on the block's own axis (one_pair()).
   Counted. The block's latest count year outside March 2020 to December 2021 (the pandemic years, used only when a
   block has nothing else). Within it, the day figures are averaged, unless they read DISAGREE-fold apart: then the
   block has no count and its row carries the counts_disagree caveat (caveats()). A two-way block counted in one direction only takes
@@ -107,7 +110,7 @@ OUTPUTS
                                                  carried, estimated, none), class, peak, daily, source, year, low, high.
   out/hin-cut-through/summary.json               class counts, miles and people by kind, coverage, K, checks.
 
-Checks (stop on failure): >= 8,000 count rows, >= 9,000 residential blocks, >= 1,000 residential count-days with peak
+Checks (stop on failure): >= 8,000 count rows, no count-day summing more than one opposing pair of directions, >= 9,000 residential blocks, >= 1,000 residential count-days with peak
 columns, K between 0.06 and 0.14, CHAMP >= 8,000 links with geometry, >= 50 blocks with both a count and SF-CHAMP,
 ACS tracts >= 200, one output row per residential block, people file within street_safety_reads.PEOPLE_BAND of 922 rows, >= 40 count-days per main classcode,
 >= 150 main blocks with a pre-2020 count and SF-CHAMP, >= 15 pairs per model-volume band, >= 4,000 SF-CHAMP 2019 Base links, no main block summing two SF-CHAMP links that
@@ -481,6 +484,7 @@ def read_counts(blocks):
     by_place = place_index(blocks)
     days = collections.defaultdict(lambda: collections.defaultdict(dict))  # cnn -> (y, m, d) -> dir -> (adt, am, pm, dow)
     failed = collections.defaultdict(set)
+    pending = collections.defaultdict(lambda: collections.defaultdict(list))  # cnn -> (y, m, d) -> rows, cut by one_pair()
     stats = collections.Counter()
     for i, r in enumerate(rows):
         d = fold_dir(r["DIRECTION"])
@@ -498,24 +502,80 @@ def read_counts(blocks):
         if not cnns:
             cnns = set(by_place.get(place(r), ()))
             stats["placed_by_street_and_cross_streets" if cnns else "unplaced"] += 1
-        day = (r["DAY_OF_MONTH"] or "").strip()
         key = years[i]
         for cnn in cnns:
             if zero:
                 failed[cnn].add(key)
                 continue
-            prev = days[cnn][key].get(d)
-            if prev and max(prev[0], v) >= DISAGREE * min(prev[0], v):
-                # two rows for one block, day and direction DISAGREE-fold apart (two count sites placed on one block, as
-                # on Roosevelt Way, Levant to Masonic, 15 July 2020: 773 and 2,400 eastbound): the day is unusable
-                failed[cnn].add(key)
-                days[cnn][key].pop(d)   # nor does the earlier row feed K
-                stats["same_day_direction_rows_disagree"] += 1
-                continue
-            days[cnn][key][d] = (v, num(r["VOLUME_AM_PEAK"]), num(r["VOLUME_PM_PEAK"]), r["DAY_OF_WEEK"].strip().upper())
-            stats["row_block_pairs"] += 1
+            pending[cnn][key].append((d, v, num(r["VOLUME_AM_PEAK"]), num(r["VOLUME_PM_PEAK"]),
+                                      r["DAY_OF_WEEK"].strip().upper(), bool(r["CNN"].strip())))
+    for cnn in sorted(pending):
+        for key in sorted(pending[cnn]):
+            for d, v, am, pm, dow in one_pair(pending[cnn][key], blocks[cnn]["brg"], stats):
+                prev = days[cnn][key].get(d)
+                if prev and max(prev[0], v) >= DISAGREE * min(prev[0], v):
+                    # two rows for one block, day and direction DISAGREE-fold apart (two count sites placed on one
+                    # block, as on Roosevelt Way, Levant to Masonic, 15 July 2020: 773 and 2,400 eastbound): the day is
+                    # unusable
+                    failed[cnn].add(key)
+                    days[cnn][key].pop(d)   # nor does the earlier row feed K
+                    stats["same_day_direction_rows_disagree"] += 1
+                    continue
+                days[cnn][key][d] = (v, am, pm, dow)
+                stats["row_block_pairs"] += 1
     stats["failed_count_days"] = sum(len(v) for v in failed.values())
+    check_pairs(days)
     return days, failed, stats, len(rows), date_fix
+
+
+def check_pairs(days):
+    """Stop the run if any block-day sums more than one opposing pair of directions (one_pair())."""
+    bad = sorted((cnn, key, "".join(sorted(dd))) for cnn, kd in days.items() for key, dd in kd.items()
+                 if len(dd) > 2 or (len(dd) == 2 and OPP[min(dd)] != max(dd)))
+    check(not bad, "every count-day sums at most one opposing pair of directions (%d block-days do not%s)"
+          % (len(bad), "".join(": %s %s %s" % b for b in bad[:1])))
+
+
+def one_pair(rows, brg, stats):
+    """One block-day's count rows cut to at most one opposing pair of directions: [(dir, adt, am, pm, dow)].
+
+    SFMTA's corridor CSV repeats some counts. Its early-2020 batches list a block's two volumes twice, once on rows
+    carrying the CNN and once on rows with a blank CNN under other direction labels: 22nd St, Bartlett to Valencia,
+    20 February 2020, is WB 3,000 and EB 2,715 with the CNN, and NB 3,000 and SB 2,715 without it. Summing every label
+    counted that block twice. So blank-CNN rows whose volumes all repeat the CNN rows' go first (before repeats are
+    merged, so a blank row is never folded into a CNN row it happens to match), then a row repeating another's label
+    and volume is dropped (keeping the copy that carries AM and PM peak volumes: 10th Ave, Lawton to Moraga, January
+    2019, is listed once with them and once without). Two rows left under labels that are not opposite (23rd St,
+    3rd to Illinois: EB 1,054 and NB 971) are one count under a wrong label and take the block's own axis. Where more
+    than two directions remain (Bradford St, Bernal Heights to Powhattan, January 2022, four tube readings and no CNN;
+    Diamond Heights Blvd, Clipper to Duncan, and Gold Mine Dr, Diamond Heights to Topaz, four each), the CSV does not
+    say which pair is the block's. A block carries two directions of travel, not four, so the pair on the block's own
+    axis (bearing()) is kept and the other dropped. read_counts() fails on any block-day left with more than one
+    opposing pair."""
+    with_cnn = [r for r in rows if r[5]]
+    blank = [r for r in rows if not r[5]]
+    if with_cnn and blank and {r[1] for r in blank} <= {r[1] for r in with_cnn}:
+        stats["blank_cnn_rows_repeating_cnn_rows_dropped"] += len(blank)
+        rows = with_cnn
+    seen, kept = {}, []
+    for r in rows:
+        j = seen.get(r[:2])
+        if j is None:
+            seen[r[:2]] = len(kept)
+            kept.append(r)
+        elif r[2] and r[3] and not (kept[j][2] and kept[j][3]):
+            kept[j] = r   # of two copies, the one carrying the peak-hour columns
+    stats["repeated_rows_dropped"] += len(rows) - len(kept)
+    axis = ("N", "S") if 45 <= brg < 135 else ("E", "W")
+    labels = {r[0] for r in kept}
+    if len(kept) == 2 and len(labels) == 2 and OPP[min(labels)] != max(labels):
+        stats["two_rows_relabelled_to_block_axis"] += 2
+        return [(axis[j], r[1], r[2], r[3], r[4]) for j, r in enumerate(kept)]
+    if len(labels) > 2 or (len(labels) == 2 and OPP[min(labels)] != max(labels)):
+        on_axis = [r for r in kept if r[0] in axis]
+        stats["off_axis_rows_dropped"] += len(kept) - len(on_axis)
+        kept = on_axis
+    return [r[:5] for r in kept]
 
 
 def k_factor(days, blocks, pick=lambda b: b["res"], floor=1000, what="residential"):

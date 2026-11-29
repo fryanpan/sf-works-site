@@ -1,0 +1,113 @@
+raw,expected_make,expected_model,note
+Toyota/Highlander/Silver,TOYOTA,Highlander,make/model/colour
+TOYOTA/PRIUS/SILVER,TOYOTA,Prius,
+HONDA/CRV/GRAY,HONDA,CR-V,hyphen dropped by the officer
+Toyota/Rav4/Silver,TOYOTA,RAV4,
+TOYOTA RAV 4 GRAY,TOYOTA,RAV4,model split over two words
+FORD/F150/WHITE,FORD,F-150,
+FORD/F-250/WHITE,FORD,F-250,
+FORD/E250/WHT,FORD,E-250,
+HONDA ACCORD BLACK,HONDA,Accord,spaces only
+Subaru / Forester / Silver,SUBARU,Forester,spaced slashes
+"Subaru, Forester, Gray",SUBARU,Forester,commas
+TOYT,TOYOTA,,NCIC code
+TOYT/CAMRY/WHI,TOYOTA,Camry,NCIC code with model
+MERZ,MERCEDES-BENZ,,NCIC code for Mercedes-Benz
+MERC,MERCURY,,NCIC code for Mercury (not Mercedes)
+CHEV,CHEVROLET,,
+CHEVY/IMPALA/WHITE,CHEVROLET,Impala,
+VOLK/JETTA/SILVER,VOLKSWAGEN,Jetta,
+VW / JETTA / GREY,VOLKSWAGEN,Jetta,
+LEXS,LEXUS,,
+INTERNATIONAL HARVESTER,INTERNATIONAL,,company name with a second word
+NFLY/Bus/Gray,NEW FLYER,,a bus with no model
+New Flyer/XDE40/RED,NEW FLYER,Xcelsior,Xcelsior model code
+AUTC/GG/White,AUTOCAR,,NCIC code for Autocar
+Auto Car/ Heil/ White,AUTOCAR,,make words that are also generic words
+SUB/OUTBACK./GRY,SUBARU,Outback,
+Mazda/3/Gray,MAZDA,Mazda3,vPIC spells it Mazda3
+MAZDA/MIATA/WHITE,MAZDA,MX-5,Miata is the MX-5
+Tesla/Y/White,TESLA,Model Y,letter alone
+TESLA MODEL-Y,TESLA,Model Y,
+TESLA/MODEL S/BLACK,TESLA,Model S,
+TOYOTA/MATRIX/BLUE,TOYOTA,Corolla Matrix,vPIC's name for the Matrix
+BMW 3Series Black,BMW,3 Series,
+BMW/ 3 series/ Grey,BMW,3 Series,
+BMW/328I/WHITE,BMW,328i,
+BMW/328,BMW,328i,three digits read as the i model
+MERCEDES/C300/Black,MERCEDES-BENZ,C-Class,series code
+MERCEDEZ/GRY/C300,MERCEDES-BENZ,C-Class,misspelt make and colour before the model
+MERZ/ML350,MERCEDES-BENZ,M-Class,Transport Canada files the ML under M CLASS
+MERCEDES/M CLASS,MERCEDES-BENZ,M-Class,make letter M is not dropped as part of MERCEDES
+MERZ/E CLASS,MERCEDES-BENZ,E-Class,
+LEXUS/RX350,LEXUS,RX,
+LEXUS/GS300/WGITE,LEXUS,GS,
+Lexus/NX 200T/White,LEXUS,NX,
+Infiniti/FX 35/Gray,INFINITI,FX35,
+TOYOTA/CAMERY,TOYOTA,Camry,misspelling
+TOYOTA/PRUIS,TOYOTA,Prius,swapped letters
+Toyota Corrolla White,TOYOTA,Corolla,
+NISSAN/ROUGE,NISSAN,Rogue,
+TOY/CAM,TOYOTA,Camry,three-letter abbreviation as the only model word
+TOYOTA/HIGHLAND,TOYOTA,Highlander,truncation
+FORD/CROWN VIC,FORD,Crown Victoria,
+WHITE/HONDA/ACCORD,HONDA,Accord,colour written first
+Silver Nissan Leaf,NISSAN,Leaf,colour written first
+PIAGGO/SCOOTER/BLUE,PIAGGIO,,misspelt make
+KAWK/NINJA/GREEN,KAWASAKI,Ninja,Ninja is the family (Ninja 400 and others); not Ninja 7
+KAWASAKI/NINJA,KAWASAKI,Ninja,
+CHEVROLET/CHEVELLE,CHEVROLET,,Chevelle is not the Chevette
+ISU/N-SERIES,ISUZU,,N-Series is not the H-Series
+SPART/FIRE TRUCK,,,Spartan fire apparatus is not SMART
+TYMCO/INTL,,,Tymco sweeper is not KYMCO
+VESPA/PIAGGIO,VESPA,,Piaggio is Vespa's maker; not the Piaggio Fly
+MERZ/AMG C63,MERCEDES-BENZ,C-Class,AMG is a line; C63 is a C-Class
+TOYOTA/PRE RUNNER,TOYOTA,,PreRunner is a Tacoma trim; not the Previa
+TOYOTA CAM OR COR 4D,TOYOTA,,the officer was unsure; no model
+HARLEY DAVIDSON/BLA,HARLEY-DAVIDSON,,BLA is black; not the Blackline
+YAMAHA/YW125,YAMAHA,,a model code; not the YZ125
+HONDA/CMX500,HONDA,,a model code; not the CX500
+TOYOTA/SCION/BLACK,TOYOTA,,Scion is a brand; no model
+TREK,,,bicycle brand
+SPECIALIZED,,,bicycle brand
+Lime Scooter,,,
+UNKNOWN/BLACK,,,
+-,,,
+OTHER - AUTO,,,
+Titan bike/10-speed/purple,,,TITAN is a vPIC motorcycle maker and a bicycle brand
+ACURA/3.0CL/WHITE,ACURA,CL,engine size before the model (2026-11-28 sample)
+SKYTRAK/10054/ORJ,SKYTRAK,,a telehandler; the model number is not a vPIC model
+KAWASAKI/NINJA/GRN,KAWASAKI,Ninja,motorcycle family
+LANCE/CABO/BLACK,LANCE,Cabo,scooter vPIC lists only under SYM
+Hino 268 White,HINO,268,class 6 truck
+MERZ/ML320/SLV,MERCEDES-BENZ,M-Class,
+DODGE/RAM1500/BLK,DODGE,Ram 1500,the parser keeps Dodge; the build files a 2011-on model year as RAM 1500
+YAMAHA/ZUMA,YAMAHA,Zuma,scooter family
+BMW/i4/BLUE,BMW,i4,I4 is a model here; not a cylinder count
+BMW/5.28i/BLU,BMW,528i,a model number with a dot; not an engine size
+MB/SPRINTER/WH,MERCEDES-BENZ,Sprinter,MB is Mercedes-Benz (2026-11-28 v3 sample)
+FORD / VAN / WHITE,FORD,,a van with no model; the build classes it a full-size van (v3 sample)
+Jaguar/ XKR/ Green,JAGUAR,XKR,spaces round the slashes; XKR is the XK's supercharged version (v3 sample)
+VOLVO/XC90BLACK,VOLVO,XC90,a colour run onto the model (v3 sample)
+LNDR/DEFN/BLK,LAND ROVER,Defender,DEFN is the Defender (v3 sample)
+MINI VAN,,,a minivan; not a MINI
+NISSAN/VAN/NV1500,NISSAN,NV,a body word before the model
+HON/ACCOR/GRN,HONDA,Accord,HON is Honda (2026-11-28 sample of 300)
+FOR/F-150/WHITE,FORD,F-150,FOR is Ford
+TSMR/Y,TESLA,Model Y,TSMR is the NCIC code for Tesla
+Mercedez/ C 300/ Black,MERCEDES-BENZ,C-Class,a series code written as two words
+MERZ/GLC 300,MERCEDES-BENZ,GLC-Class,
+TOYOTA/FOUR RUNNER,TOYOTA,4Runner,
+HYUNDAI/ICONIC/BLK,HYUNDAI,Ioniq,misspelling
+CADALLIAC/ELR/RED,CADILLAC,ELR,misspelt make
+HYUNDAI/ELENTRA,HYUNDAI,Elantra,misspelling; Elantra GT only extends Elantra
+INFINITI/G37S,INFINITI,G37,
+NISSAN/ROGUEBLK,NISSAN,Rogue,a colour run onto the model
+FORD/TRANSIT250,FORD,Transit,a load rating run onto the model
+FORD/ECONOLINE,FORD,Econoline,the E-Series van
+RAM/PROMASTER,RAM,ProMaster,
+JEEP/RUBICON,JEEP,Wrangler,the Rubicon is a Wrangler trim
+Toyota or Honda/Green,,,the officer named two makes
+CHEVY/CHRSYLER/GRAY,,,two makes
+DODGE/RAM,DODGE,Ram,RAM is a Dodge model here; not a second make
+TOYOTA/LAND CRUISER,TOYOTA,Land Cruiser,not Land Rover

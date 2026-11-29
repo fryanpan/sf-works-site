@@ -1149,6 +1149,18 @@ ${stepTable()}
         "<p class=proj-more>" + (p.url ? "<a href='" + esc(p.url) + "' target=_blank rel=noopener>SFMTA's project page</a>" : "No SFMTA page found") + "</p></div>";
     }
     window.projCard = function (label) { var p = PJ.projects.find(function (x) { return x.label === label; }); return p ? card(p, false) : null; };
+    // The same card as text fields, for the components map's card popups (?map=components), which take text only:
+    // a title, four lines and the SFMTA page. Null when the project has no card, as projCard.
+    window.projFields = function (label) {
+      var p = PJ.projects.find(function (x) { return x.label === label; });
+      if (!p) return null;
+      var ln = function (k, c) { return k + ": " + fmt(c.b) + " → " + fmt(c.a) + ", " + (c.ch ? c.ch + (c.clear ? ", clear drop" : ", no clear drop") : "too few to read"); };
+      // The cost may hold a link as markup; the card shows its words.
+      var txt = function (h) { return new DOMParser().parseFromString(String(h), "text/html").body.textContent; };
+      return { t: p.label, a: (p.extent ? p.extent + ". " : "") + "Work: " + p.note + ". Counted from " + p.after + ", " + p.years + " each side." + (p.extra ? " " + p.extra : ""),
+        b: "Cost: " + txt(p.kind === "camera" ? D0.fx.camCost : (p.cost || "No published cost found on SFMTA's project page or its documents.")),
+        c: ln("People hurt at the site", p.site), d: ln("Site plus two blocks", p.near), u: p.url || "" };
+    };
     function showPool(i) {
       dropMap(); pool = PJ.pools[i];
       if (pool.members.length === 1) { showProject(pool.members[0], false); return; }
@@ -1202,9 +1214,12 @@ ${stepTable()}
   // The components map switch (stack plan M7): ?map=components draws this map with @claude-workspaces/components
   // instead of MapLibre, and the MapLibre code below sees no map. Off by default. It draws the MapLibre map's
   // layers from the same data, under the same ids, and the page's layer menu drives them through the package's
-  // setVisible (cwSync below), with the package's own switches hidden. Not drawn yet: the picked school's grounds
-  // and rings, the kids hurt near it, and the zoomed-in crash dots; picking a school does not move the map.
-  var CW = /(?:^|[?&])map=components(?:&|$)/.test(location.search);
+  // setVisible (cwSync below), with the package's own switches hidden. A picked school redraws the map framed on its
+  // quarter mile, with its grounds, both rings and the kids hurt near it (cwSchool, cwFrame). It redraws rather than
+  // writing the map's state, because a state write is held to 256 KB and 8 levels deep, and this map's layers are
+  // megabytes and 9 deep. The basemap is the package's OpenStreetMap default: its Positron (carto-light) now draws
+  // "API KEY REQUIRED" on every tile (checked 2026-11-24), and the MapLibre map's Google roadmap needs a key.
+  var CW = /(?:^|[?&])map=components(?:&|$)/.test(location.search), cwSchool = null, cwFrame = null;
   var map = CW ? null : sfMap.create(el, { bounds: D.bounds, padding: function () { return 16; }, onReset: function () { pickSchool(null, true); } });
   // Its own scope, so its names cannot overwrite the page's: #529 declared var line here, which replaced
   // the school line element and hid the kids' count above the map.
@@ -1215,30 +1230,49 @@ ${stepTable()}
     var cwLines = function (enc, props) { return { type: "FeatureCollection", features: sfMap.decode(enc).map(function (r, i) { return { type: "Feature", properties: props ? props(i) : {}, geometry: { type: "LineString", coordinates: r } }; }) }; };
     var cwPts = function (enc, props) { return { type: "FeatureCollection", features: sfMap.points(enc).map(function (c, i) { return { type: "Feature", properties: props ? props(i) : {}, geometry: { type: "Point", coordinates: c } }; }) }; };
     var only = function (fc, test) { return { type: "FeatureCollection", features: fc.features.filter(function (f) { return test(f.properties); }) }; };
-    var heat = function (k, name) { return { type: "heatmap", id: "heat-" + k, name: name, data: cwPts(D[k]), radius: 14, intensity: 0.6, colors: HEATC, opacity: 0.9, visible: false }; };
+    var heat = function (k) { return { type: "heatmap", id: "heat", name: HEATNAME[k], data: cwPts(D[k]), radius: 14, intensity: 0.6, colors: HEATC, opacity: 0.9, visible: true }; };
     var line = function (id, name, data, color, o) { return Object.assign({ type: "line", id: id, name: name, data: data, color: color, width: 3, opacity: 0.9, visible: false }, o || {}); };
     var dot = function (id, name, data, fill, o) { return Object.assign({ type: "circle", id: id, name: name, data: data, fill: fill, fillOpacity: 1, stroke: "#ffffff", strokeWidth: 1, radius: 5, visible: false }, o || {}); };
-    var slow = cwLines(X.slow, function (i) { var r = X.slowP[i]; return { name: r[0], date: r[2] || "date not recorded", planned: r[3] }; });
-    var calm = cwLines(X.calm, function (i) { var r = X.calmP[i]; return { name: r[0], where: r[1], date: r[2] || "date not recorded", planned: r[3], status: r[4] }; });
-    var calmPts = cwPts(X.calmPts, function (i) { var r = X.calmPtsP[i]; return { name: r[0], where: r[1], date: r[2] || "date not recorded", planned: r[3], status: r[4] }; });
-    var plan = cwLines(X.plan, function (i) { var r = X.planP[X.planI[i]]; return { name: r[0], phase: r[1], kind: r[4] }; });
+    // One heat map, of the view the menu shows: the package draws at most 24 layers, and four heat maps plus the
+    // school's four layers would make 26. A change of view redraws the map with that view's heat map (cwSchool).
+    var HEATNAME = { all: "All reported injuries", sev: "Severe and fatal only", kid: "Kids on school trips", kidsev: "Kids severely hurt or killed" };
+    // Card popups, as the MapLibre map's fxCard and projCard draw them, in the package's text-only card: each feature
+    // carries its card's words (t title, a b c d lines, s source, u link), and a layer's popup names those keys.
+    var NOCOST = "Cost: No published cost.";
+    var txt = function (h) { return new DOMParser().parseFromString(String(h), "text/html").body.textContent; };
+    var ds = function (id, d) { return { s: "Source: DataSF " + id + ", read " + d + ".", u: "https://data.sfgov.org/d/" + id, ut: "DataSF " + id }; };
+    var fx = function (t, a, src) { return Object.assign({ t: t, a: a, b: NOCOST }, src); };
+    var FXCARD = { title: "{t}", lines: ["{a}", "{b}", "{s}"], link: { href: "{u}", text: "{ut}" } };
+    var PROJCARD = { title: "{t}", lines: ["{a}", "{b}", "{c}", "{d}"], link: { href: "{u}", text: "SFMTA's project page" } };
+    // A quick-build or camera with no project card keeps the one-line popup the MapLibre map falls back to.
+    var proj = function (name, t) { return window.projFields && window.projFields(name) || { t: t, a: "", b: "", c: "", d: "", u: "" }; };
+    var layers = null;
+    var buildLayers = function () {
+    var slow = cwLines(X.slow, function (i) { var r = X.slowP[i]; return Object.assign({ planned: r[3] }, fx(r[0], r[1] + ". " + (r[3] ? "Planned." : "In place since " + (r[2] || "date not recorded") + "."), ds("hkz3-itiu", X.fetched.slow))); });
+    var calm = cwLines(X.calm, function (i) { var r = X.calmP[i]; return Object.assign({ planned: r[3] }, fx(r[0], r[1] + ". " + (r[3] ? r[4] + "." : "Installed " + (r[2] || "date not recorded") + "."), ds("abhw-ffzx", X.fetched.calm))); });
+    var calmPts = cwPts(X.calmPts, function (i) { var r = X.calmPtsP[i]; return Object.assign({ planned: r[3] }, fx(r[0], r[1] + ". " + (r[3] ? r[4] + "." : "Installed " + (r[2] || "date not recorded") + "."), ds("bp3t-bd4t", X.fetched.calm))); });
+    var plan = cwLines(X.plan, function (i) { var r = X.planP[X.planI[i]];
+      return { kind: r[4], t: r[0], a: "Phase: " + r[1] + (r[3] ? ", expected " + r[3] : "") + ".", b: r[5] ? "Cost: " + txt(r[5]) : NOCOST,
+        s: "Source: SFMTA's project layer and pages, as gathered on " + X.fetched.planned + ".", u: r[2] || "", ut: "SFMTA project page" }; });
     var PLAN = [["qb", "Planned quick-builds", "#efb118"], ["safety", "Planned safety and traffic calming", "#a463f2"], ["bike", "Planned bike lanes and Slow Streets", "#6cc5b0"], ["sig", "Planned signal work", "#4269d0"], ["area", "Planned streetscapes and area plans", "#9c6b4e"]];
-    var layers = [heat("all", "All reported injuries"), heat("sev", "Severe and fatal only"), heat("kid", "Kids on school trips"), heat("kidsev", "Kids severely hurt or killed"),
-      line("hin", "High Injury Network", cwLines(D.hin), "#4a4f57", { width: 2, opacity: 0.85, visible: true }),
-      line("qb", "Quick-build corridors, 2018 to 2024", cwLines(D.qb, function (i) { return { name: D.qbNames[i] }; }), "#efb118", { popup: "{name}" }),
-      line("to20", "20 mph streets, 2022 on", cwLines(X.to20, function (i) { return { date: X.to20P[i] }; }), "#4269d0", { popup: "20 mph from {date}" }),
-      line("slow", "Slow Streets", only(slow, function (p) { return !p.planned; }), "#6cc5b0", { popup: "Slow Street: {name}, {date}" }),
-      line("slow-p", "Pending Slow Streets", only(slow, function (p) { return !!p.planned; }), "#6cc5b0", { dash: DASH, popup: "Pending Slow Street: {name}" }),
-      line("calm", "Speed humps and other calming, 2016 on", only(calm, function (p) { return !p.planned; }), "#a463f2", { popup: "{name}, {where}, {date}" }),
-      line("calm-p", "Pending calming", only(calm, function (p) { return !!p.planned; }), "#a463f2", { dash: DASH, popup: "{name}, {where}: {status}" }),
-    ].concat(PLAN.map(function (k) { return line("plan-" + k[0], k[1], only(plan, function (p) { return p.kind === k[0]; }), k[2], { dash: DASH, popup: "{name}: {phase}" }); }), [
-      { type: "polygon", id: "tl", name: "Tenderloin daylighting area", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [D.tl.concat([D.tl[0]])] } }, fill: "#ff8ab7", fillOpacity: 0, outline: "#15181c", outlineWidth: 1.5, visible: false },
-      dot("cam", "Speed cameras, 2025", cwPts(D.cam, function (i) { return { name: D.camNames[i] }; }), "#ffffff", { stroke: "#15181c", strokeWidth: 1.6, popup: "Speed camera: {name}" }),
-      dot("psz", "Painted safety zones", cwPts(X.psz, function (i) { var r = X.pszP[i]; return { where: r[0], date: r[1] || "date not recorded" }; }), "#ff8ab7", { popup: "Painted safety zone: {where}, {date}" }),
-      dot("calmPts", "Calming at a point", only(calmPts, function (p) { return !p.planned; }), "#a463f2", { popup: "{name}, {where}, {date}" }),
-      dot("calmPts-p", "Pending calming at a point", only(calmPts, function (p) { return !!p.planned; }), "#ffffff", { stroke: "#a463f2", strokeWidth: 2, popup: "{name}, {where}: {status}" }),
-      dot("sch", "Schools in the School Trips tool", cwPts(D.sch, function (i) { return { name: D.schNames[i] }; }), "#e8eaf6", { stroke: "#5b3fa0", strokeWidth: 2, radius: 6, popup: "{name}" }),
+    return [
+      line("hin", "High Injury Network", cwLines(D.hin), "#4a4f57", { width: 2, opacity: 0.85, visible: true, popup: "High Injury Network" }),
+      line("qb", "Quick-build corridors, 2018 to 2024", cwLines(D.qb, function (i) { return proj(D.qbNames[i], D.qbNames[i]); }), "#efb118", { popup: PROJCARD }),
+      line("to20", "20 mph streets, 2022 on", cwLines(X.to20, function (i) { return fx("Lowered to 20 mph", "Approved by the SFMTA Board on " + X.to20P[i] + " under the 2022 state law that lets cities post 20 mph. The data has no date the signs went up.", ds("3t7b-gebn", X.fetched.to20)); }), "#4269d0", { popup: FXCARD }),
+      line("slow", "Slow Streets", only(slow, function (p) { return !p.planned; }), "#6cc5b0", { popup: FXCARD }),
+      line("slow-p", "Pending Slow Streets", only(slow, function (p) { return !!p.planned; }), "#6cc5b0", { dash: DASH, popup: FXCARD }),
+      line("calm", "Speed humps and other calming, 2016 on", only(calm, function (p) { return !p.planned; }), "#a463f2", { popup: FXCARD }),
+      line("calm-p", "Pending calming", only(calm, function (p) { return !!p.planned; }), "#a463f2", { dash: DASH, popup: FXCARD }),
+    ].concat(PLAN.map(function (k) { return line("plan-" + k[0], k[1], only(plan, function (p) { return p.kind === k[0]; }), k[2], { dash: DASH, popup: FXCARD }); }), [
+      { type: "polygon", id: "tl", name: "Tenderloin daylighting area", data: { type: "Feature", properties: { t: "Tenderloin daylighting", a: "Red zones at about 80 intersections by March 2015.", b: NOCOST }, geometry: { type: "Polygon", coordinates: [D.tl.concat([D.tl[0]])] } }, fill: "#ff8ab7", fillOpacity: 0, outline: "#15181c", outlineWidth: 1.5, visible: false, popup: { title: "{t}", lines: ["{a}", "{b}"] } },
+      dot("cam", "Speed cameras, 2025", cwPts(D.cam, function (i) { return proj(D.camNames[i], "Speed camera: " + D.camNames[i]); }), "#ffffff", { stroke: "#15181c", strokeWidth: 1.6, popup: PROJCARD }),
+      dot("psz", "Painted safety zones", cwPts(X.psz, function (i) { var r = X.pszP[i]; return fx("Painted safety zone", r[0] + (r[1] ? ", installed " + r[1] : "") + ".", ds("vtn2-q8ky", X.fetched.psz)); }), "#ff8ab7", { popup: FXCARD }),
+      dot("calmPts", "Calming at a point", only(calmPts, function (p) { return !p.planned; }), "#a463f2", { popup: FXCARD }),
+      dot("calmPts-p", "Pending calming at a point", only(calmPts, function (p) { return !!p.planned; }), "#ffffff", { stroke: "#a463f2", strokeWidth: 2, popup: FXCARD }),
+      // A school shows its name on hover, and a tap picks it as the picker does (the cw-map-feature-click listener below).
+      dot("sch", "Schools in the School Trips tool", cwPts(D.sch, function (i) { return { name: D.schNames[i], cds: D.schCds[i] }; }), "#e8eaf6", { stroke: "#5b3fa0", strokeWidth: 2, radius: 6, tooltip: "{name}", clickable: true }),
     ]);
+    };
     // The menu's fix boxes, each to the layers it draws: the MapLibre map's FXL, under the same ids.
     var CWFX = { qb: ["qb"], cam: ["cam"], to20: ["to20"], day: ["tl", "psz"], slow: ["slow", "slow-p"], calm: ["calm", "calm-p", "calmPts", "calmPts-p"],
       "plan-qb": ["plan-qb"], "plan-safety": ["plan-safety", "calm-p", "calmPts-p"], "plan-bike": ["plan-bike", "slow-p"], "plan-sig": ["plan-sig"], "plan-area": ["plan-area"] };
@@ -1246,25 +1280,57 @@ ${stepTable()}
     var cwSync = function () {
       if (!cwMap) return;
       var set = (document.querySelector("input[name=set]:checked") || {}).value || "all";
-      ["all", "sev", "kid", "kidsev"].forEach(function (k) { cwMap.setVisible("heat-" + k, set === k); });
       cwMap.setVisible("sch", set === "kid" || set === "kidsev");
       var on = [];
       document.querySelectorAll("input[name=fx]:checked").forEach(function (x) { (CWFX[x.value] || []).forEach(function (id) { if (on.indexOf(id) < 0) on.push(id); }); });
       cwFxIds.forEach(function (id) { cwMap.setVisible(id, on.indexOf(id) >= 0); });
     };
+    // The picked school, as the MapLibre map's drawSchool draws it: grounds, the 500 ft ring, the quarter-mile ring
+    // dashed, and the kids hurt inside it as dark dots. Always in the list, empty with no school, so ids stay put.
+    var PURPLE = "#5b3fa0", EMPTY = { type: "FeatureCollection", features: [] };
+    var schoolLayers = function () {
+      var s = V.school && D.schools[V.school], fc = function (enc, kind) { return { type: "FeatureCollection", features: sfMap.decode(enc).map(function (r) { return { type: "Feature", properties: {}, geometry: kind === "poly" ? { type: "Polygon", coordinates: [r] } : { type: "LineString", coordinates: r } }; }) }; };
+      var sev = S.set === "kidsev", all = s ? sfMap.points(sev ? D.kidsev : D.kid) : [];
+      var kids = s ? { type: "FeatureCollection", features: (sev ? s.ks : s.k).map(function (i) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: all[i] } }; }) } : EMPTY;
+      return [
+        { type: "polygon", id: "sch-grounds", name: "School grounds", data: s ? fc(s.g, "poly") : EMPTY, fill: "#e8eaf6", fillOpacity: 0.7, outline: PURPLE, outlineWidth: 1, visible: !!s },
+        line("sch-zone", "500 ft from the school grounds", s ? fc(s.z) : EMPTY, PURPLE, { width: 2, opacity: 1, visible: !!s }),
+        line("sch-quarter", "A quarter mile from the grounds", s ? fc(s.q) : EMPTY, PURPLE, { width: 2, opacity: 1, dash: [6, 4], visible: !!s }),
+        dot("kid-near", "Kids hurt near the school", kids, "#15181c", { stroke: "#ffffff", strokeWidth: 1.5, radius: 5, visible: !!s }),
+      ];
+    };
+    var cwMod = null, cwDrawn = null;
+    // The view that frames lon/lat bounds [[w, s], [e, n]] in the map's box, as MapLibre's fitBounds does, at a whole
+    // zoom (Leaflet snaps to one). The city view is the opening one: the High Injury Network's bounds, centred, at 12.
+    var CITY = { center: [(D.bounds[0][1] + D.bounds[1][1]) / 2, (D.bounds[0][0] + D.bounds[1][0]) / 2], zoom: 12 };
+    var fit = function (b, pad) {
+      var y = function (lat) { var t = Math.sin(lat * Math.PI / 180); return 0.5 - Math.log((1 + t) / (1 - t)) / (4 * Math.PI); };
+      var W = el.clientWidth || 600, H = el.clientHeight || 600, dx = (b[1][0] - b[0][0]) / 360, dy = Math.abs(y(b[1][1]) - y(b[0][1]));
+      var z = Math.min(Math.log2((W - 2 * pad) / (256 * dx)), Math.log2((H - 2 * pad) / (256 * dy)));
+      return { center: [(b[0][1] + b[1][1]) / 2, (b[0][0] + b[1][0]) / 2], zoom: Math.max(10, Math.min(17, Math.floor(z))) };
+    };
+    var cwView = V.school && D.schools[V.school] ? fit(D.schools[V.school].b, 30) : CITY;
+    // Draw the map, again whenever the school or the menu's view of injuries changes; a change of fixes only
+    // switches layers (cwSync).
+    cwSchool = function () {
+      if (!cwMod) return;
+      var key = (V.school || "") + "|" + S.set;
+      if (key === cwDrawn) return;
+      cwDrawn = key;
+      if (cwMap) cwMap();
+      if (!layers) layers = buildLayers();
+      // Ctrl or Cmd with the wheel zooms, as the MapLibre map's cooperative gestures do; a plain wheel scrolls the page.
+      cwMap = cwMod.mountWithSnapshot(el, { id: "injury-map", layers: [heat(S.set)].concat(layers, schoolLayers()), legend: false,
+        cooperativeGestures: true, center: cwView.center, zoom: cwView.zoom, height: el.clientHeight || 600 });
+      cwSync();
+    };
+    cwFrame = function (b) { if (b !== null) cwView = b ? fit(b, 30) : CITY; };
     document.querySelectorAll("input[name=set], input[name=fx]").forEach(function (x) { x.addEventListener("change", cwSync); });
     el.removeAttribute("role");
+    el.addEventListener("cw-map-feature-click", function (e) { var d = e.detail || {}; if (d.layer === "sch" && d.item && d.item.cds) pickSchool(d.item.cds); });
     import(cwSrc.href).then(function (cw) {
-      cwMap = cw.mountWithSnapshot(el, {
-        id: "injury-map",
-        layers: layers,
-        legend: false,
-        // The MapLibre map's opening view: the High Injury Network's bounds (D.bounds), centred.
-        center: [(D.bounds[0][1] + D.bounds[1][1]) / 2, (D.bounds[0][0] + D.bounds[1][0]) / 2],
-        zoom: 12,
-        height: el.clientHeight || 600,
-      });
-      cwSync();
+      cwMod = cw;
+      cwSchool();
     }).catch(function (e) { if (window.console) console.warn("components map:", e && e.message); });
   })();
   if (map) {
@@ -1291,6 +1357,7 @@ ${stepTable()}
     line.innerHTML = kidLine(n, sev, s && s.name);
   }
   function drawSchool() {
+    if (cwSchool) cwSchool();
     if (!map || !map.getSource("sch-rings")) return;
     var s = V.school && D.schools[V.school], f = [], k = [];
     if (s) {
@@ -1314,6 +1381,7 @@ ${stepTable()}
     apply(); sumLyr();
     if (map && V.school) map.fitBounds(D.schools[V.school].b, { padding: 30, duration: 600 });
     else if (map && !homed) map.fitBounds(D.bounds, { padding: 16, duration: 400 });
+    if (cwFrame) cwFrame(V.school ? D.schools[V.school].b : homed ? null : undefined);
     drawSchool(); schoolLine(); save();
   }
   pick.addEventListener("change", function () { pickSchool(pick.value); });

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests the two gates on a Telraam counter with made-up input: the override gate in tools/street-safety/hin-cut-through.py (a counter replaces SFMTA's count only with 20 valid April to September days) and the one-side check (tools/street-safety/telraam-sf.py flags it, hin-cut-through.py fails it off a one-way street).
+"""Tests the two gates on a Telraam counter with made-up input: the override gate in tools/street-safety/hin-cut-through.py (a counter replaces SFMTA's count only with 20 valid April to September days) and the one-side check (tools/street-safety/telraam-sf.py flags it, hin-cut-through.py fails it off a one-way street), and hin-cut-through.py's one-pair rule for SFMTA count rows (one_pair() and the check_pairs() stop).
 
     python3 tools/street-safety/telraam-gates-test.py
 
@@ -105,6 +105,55 @@ def test_a_counter_seeing_both_sides_passes_anywhere():
 
 def test_hampshire_is_matched_as_the_counts_file_spells_it():
     assert H.base("HAMPHIRE ST") == H.base("HAMPSHIRE ST") == "HAMPSHIRE"
+
+
+# SFMTA count rows as read_counts() queues them: (direction, 24-hour volume, AM peak, PM peak, weekday, has a CNN)
+EW_BLOCK, NS_BLOCK = 5.0, 90.0   # bearing(): degrees off east
+
+
+def pair(rows, brg=EW_BLOCK):
+    import collections
+    return H.one_pair(rows, brg, collections.Counter())
+
+
+def test_blank_cnn_rows_repeating_the_cnn_rows_are_dropped():
+    # 22nd St, Bartlett to Valencia, 20 February 2020: WB 3,000 and EB 2,715, then the same two under NB and SB
+    rows = [("W", 3000, None, None, "THURSDAY", True), ("E", 2715, None, None, "THURSDAY", True),
+            ("N", 3000, None, None, "THURSDAY", False), ("S", 2715, None, None, "THURSDAY", False)]
+    out = pair(rows)
+    assert sorted(r[0] for r in out) == ["E", "W"] and sum(r[1] for r in out) == 5715, out
+
+
+def test_a_blank_row_matching_one_cnn_row_is_not_kept_beside_it():
+    # Pacific Ave, Franklin to Van Ness: CNN NB 1,672 and EB 2,800; blank WB 1,672 and EB 2,800
+    rows = [("N", 1672, None, None, "WEDNESDAY", True), ("E", 2800, None, None, "WEDNESDAY", True),
+            ("W", 1672, None, None, "WEDNESDAY", False), ("E", 2800, None, None, "WEDNESDAY", False)]
+    out = pair(rows)
+    assert len(out) == 2 and sum(r[1] for r in out) == 4472 and {r[0] for r in out} == {"E", "W"}, out
+
+
+def test_four_distinct_readings_keep_the_block_axis():
+    rows = [("N", 1386, None, None, "TUESDAY", False), ("S", 1085, None, None, "TUESDAY", False),
+            ("W", 1107, None, None, "TUESDAY", False), ("E", 1397, None, None, "TUESDAY", False)]
+    out = pair(rows, NS_BLOCK)
+    assert sorted(r[0] for r in out) == ["N", "S"], out
+
+
+def test_the_copy_with_peak_columns_wins_a_repeat():
+    rows = [("N", 1427, None, None, "WEDNESDAY", True), ("N", 1427, 271, 104, "WEDNESDAY", True)]
+    assert pair(rows, NS_BLOCK) == [("N", 1427, 271, 104, "WEDNESDAY")]
+
+
+def test_more_than_one_pair_stops_the_run():
+    days = {"1192000": {(2020, 2, 20): {"W": (3000, None, None, "THURSDAY"), "E": (2715, None, None, "THURSDAY"),
+                                        "N": (3000, None, None, "THURSDAY"), "S": (2715, None, None, "THURSDAY")}}}
+    try:
+        H.check_pairs(days)
+    except SystemExit as e:
+        assert "opposing pair" in str(e), e
+    else:
+        raise AssertionError("check_pairs passed a block-day with four directions")
+    H.check_pairs({"1192000": {(2020, 2, 20): {"W": (3000, None, None, "THURSDAY"), "E": (2715, None, None, "THURSDAY")}}})
 
 
 if __name__ == "__main__":

@@ -642,7 +642,8 @@
       if (!built) return "";
       var g = area();
       if (s.view === "injuries" && s.color === "hin") {
-        var on = 0, off = 0; shownFor(s, g).forEach(function (p) { if (p.hy & 4) on++; else off++; });
+        // The key counts the dots it explains: a person with no location is off no network and not drawn (the chart's own "No location" bar).
+        var on = 0, off = 0; shownFor(s, g).forEach(function (p) { if (p.hy & 4) on++; else if (!p.np) off++; });
         return HINC.map(function (x, i) { return '<span><i class="dot" style="background:' + x[1] + '"></i>' + x[0] + ' <span class="n">' + n0(i ? off : on) + "</span></span>"; }).join("");
       }
       if (s.view === "injuries") {
@@ -1474,7 +1475,9 @@
         { mark: "text", data: "rows", options: { y: "y", text: "label", frameAnchor: "left", textAnchor: "start", dy: -6, fontSize: 10 } },
         { mark: "barX", data: "parts", transform: "stackX", options: { y: "y", x: "value", fill: "fill", order: dom, insetTop: 11 + PAD2, insetBottom: 1 + PAD2 } },
         { mark: "text", data: "rows", options: { y: "y", x: "value", text: "fig", textAnchor: "start", dx: 4, dy: 5, fontSize: 10, fill: "var(--sm-muted, #59626f)" } }],
-        options: { height: rows.length * (24 + 2 * PAD2) + 4, marginTop: 2, marginBottom: 2, marginLeft: 1, marginRight: 122, y: { domain: rows.map(function (r) { return r.y; }), axis: null, padding: 0.08 },
+        options: { height: rows.length * (24 + 2 * PAD2) + 4, marginTop: 2, marginBottom: 2, marginLeft: 1,
+          // Room for the longest figure, so "392 severe, 46 killed (26%)" isn't cut at the frame's edge.
+          marginRight: Math.max(122, 8 + 6.4 * rows.reduce(function (a, r) { return Math.max(a, r.fig.length); }, 0)), y: { domain: rows.map(function (r) { return r.y; }), axis: null, padding: 0.08 },
           x: { axis: null, domain: [0, max] }, color: { domain: dom, range: rng } } };
     }
     // Hovering a bar: everyone outside it dims on the map (the people layers), or the heat map shows only its days.
@@ -1579,7 +1582,9 @@
       return people.slice(from).map(function (p, j) {
         if (p.np) return null;   // no point to draw; the feature ids stay each person's index
         var i = from + j, st = Math.min(p.si || 0, 4) * 3;
-        var sp = p.mi ? (LIGHT_ICON[p.u] || "dot") + (p.sv === 2 ? "-v" : "-p") : p.i + (p.k ? "-k" : "-s");
+        // A person drawn without a crash card takes its own severity's colour, as its dot does below the icon zoom:
+        // 740 severe or fatal injuries since 2021 have no card, and drew in the complaint-of-pain colour before.
+        var sp = p.mi ? (LIGHT_ICON[p.u] || "dot") + ["-k", "-s", "-v", "-p"][Math.min(Math.max(p.sv, 0), 3)] : p.i + (p.k ? "-k" : "-s");
         return { type: "Feature", id: i, properties: Object.assign({}, p, { ix: i, o: [st, -st], to: [st / 10, -st / 10 + 1.75], sp: sp, h: p.h == null ? -1 : p.h, wd: p.wd }), geometry: { type: "Point", coordinates: p.c } };
       }).filter(Boolean);
     }
@@ -1700,6 +1705,7 @@
     function build() {
       var DARK = col("--sm-outline");
       ICONS.forEach(function (k) { [["s", col("--sm-severe")], ["k", col("--sm-killed")]].forEach(function (v) { SPR[k + "-" + v[0]] = sprite(k, v[1], DARK); }); });
+      [["s", col("--sm-severe")], ["k", col("--sm-killed")]].forEach(function (v) { SPR["dot-" + v[0]] = dotSprite(v[1], DARK); });
       // The lower levels' icons, in their greys with a softer outline; "dot" for a mode with no icon.
       ICONS.concat(["dot"]).forEach(function (k) { [["v", col("--sm-visible")], ["p", col("--sm-pain")]].forEach(function (v) { SPR[k + "-" + v[0]] = k === "dot" ? dotSprite(v[1], "#6b737d") : sprite(k, v[1], "#6b737d"); }); });
       Object.keys(SPR).forEach(function (k) { map.addImage(k, SPR[k].getContext("2d").getImageData(0, 0, 48, 48), { pixelRatio: 2 }); });

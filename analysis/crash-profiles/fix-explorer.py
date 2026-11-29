@@ -214,6 +214,7 @@ DISPLAY = {
     "split-phase-bike-signal": "Fully split bike signal phase",
     "area-wide-engineered-20mph-zones": "Area-wide traffic calming",
     "lane-reduction-road-diet": "Road diet",
+    "quick-build-separated-lane": "Quick-build bike lane with flex posts",
     "school-zone-measures": "School zone measures",
     "setback-stop-line-and-bike-box": "Set-back stop line and bike box",
     "lower-speed-limits": "Lower posted limits without physical change",

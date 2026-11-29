@@ -163,7 +163,7 @@
   },
   {
    "id": "quick-build-separated-lane",
-   "name": "Quick-build separated bike lane (paint, flexible posts, parking protection, some concrete)",
+   "name": "Quick-build bike lane separated by flex posts",
    "lever": "street design",
    "how_it_works": "Posts and a buffer, often with parked cars moved out, separate the bike lane from moving traffic at a fraction of a concrete rebuild.",
    "groups": [

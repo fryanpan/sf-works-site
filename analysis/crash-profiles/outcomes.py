@@ -66,9 +66,10 @@ The test itself is lib/calm.py, shared with the Street Roles Map.
   priced on (fixes/reach.json), and the explorer ranks on the mean of the bike and walk point changes. Each rule is in
   calm_fixes()'s R with its effect and source: separated bikeways (stress 1 for bikes, and calm whatever the traffic
   and speed: curb-protected lanes always, quick-build lanes with flex posts except in calm_if_hard_only),
-  filters (a traffic factor on counted blocks), lane and posted-limit changes (Table 4's change), measured speed
-  effects in mph on the 85th percentile (humps, signs, cameras, road diets, retiming, raised crossings, circles,
-  Slow Streets),
+  filters (a traffic factor on counted blocks), lane changes (Table 4's change), measured speed effects in mph on
+  the 85th percentile (humps, signs, cameras, road diets, retiming, raised crossings, circles, Slow Streets; a posted
+  limit counts only through its measured effect on the 85th percentile, never through Table 4's posted-speed column,
+  so a sign-only fix moves nothing at its low and nothing for walking),
   crossing control (signals, all-way stops, beacons, refuges, stop-as-yield for riders) and citywide traffic cuts (a
   fix's car trips cut over SF's car trips, on every block's traffic). A fix whose priced scope includes blocks or corners the rule
   leaves out (humps where humps are, separated lanes where they are, circles at stop-controlled corners) carries a
@@ -344,15 +345,6 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None):
         return (max(1, bk_raw[i] - table_drop(i, B["mph"][i], lanes, 1)),
                 max(1, wk_raw[i] - table_drop(i, B["mph"][i], lanes, 1)))
 
-    def limit(new_mph):
-        def f(i):
-            m = new_mph(i)
-            if m is None or m >= B["mph"][i]:
-                return None
-            d = table_drop(i, m, B["lanes"][i], B["dir"][i])
-            return max(1, bk_raw[i] - d), max(1, wk_raw[i] - d)
-        return f
-
     def blocks(test):
         return [i for i in range(n) if not C.walk_role[i] and test(i)]
 
@@ -393,21 +385,21 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None):
     sep_miles = (ft(main_open) / 5280, ft(main_idx) / 5280, (ft(main_idx) - ft(main_open)) / 5280)
     R["quick-build-separated-lane"] = (
         "the %.0f miles of arterial and collector street without a separated bikeway today (of %.0f miles) get quick-build "
-        "lanes with flex posts, bike stress 1 and calm for biking whatever the traffic and speed beside them; their "
-        "corners still face the crossing test. The cost leaves out the %.0f miles already separated. Shortest routes "
-        "overstate how much riding is on main streets" % sep_miles,
+        "lanes with flex posts, the lowest bike stress and calm for biking whatever the traffic and speed beside them; "
+        "their intersections are still scored on their own. The cost leaves out the %.0f miles already separated. Our "
+        "routes take the shortest path, so they overcount riding on main streets" % sep_miles,
         lambda q: dict(fn=sep, separates="posts"))
     R["curb-protected-bike-lane"] = (
         "the %.0f miles of arterial and collector street without a separated bikeway today (of %.0f miles) get "
-        "curb-protected lanes, bike stress 1 and calm for biking whatever the traffic and speed beside them; their "
-        "corners still face the crossing test. The cost leaves out the %.0f miles already separated. Shortest routes "
-        "overstate how much riding is on main streets" % sep_miles,
+        "curb-protected lanes, the lowest bike stress and calm for biking whatever the traffic and speed beside them; "
+        "their intersections are still scored on their own. The cost leaves out the %.0f miles already separated. Our "
+        "routes take the shortest path, so they overcount riding on main streets" % sep_miles,
         lambda q: dict(fn=sep, separates="hard"))
     for fid in ("quick-build-separated-lane", "curb-protected-bike-lane"):
         cost_share[fid] = ft(main_open) / ft(main_idx)
     R["connected-network-plan"] = ("the plan's separated, car-free and path blocks become bike stress 1 and calm for biking whatever the "
-                                   "traffic beside them (its separated lanes are priced as quick-build with flex posts); their corners "
-                                   "still face the crossing test",
+                                   "traffic beside them (its separated lanes are priced as quick-build with flex posts); their "
+                                   "intersections are still scored on their own",
                                    lambda q: dict(fn=lambda i: (1, wk_raw[i]) if B["plan"][i] in ("S", "C", "P") else None,
                                                   separates=lambda i: "posts" if B["plan"][i] == "S" else "hard"))
     R["ltn-cell-program-citywide"] = ("filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour; its effect on speed isn't sized",
@@ -421,14 +413,14 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None):
                                                 st=cut_on(blocks(slow_new), SLOW, q)))
     R["lane-reduction-road-diet"] = ("two-lane-a-direction main streets go to one lane a direction, and their 85th percentile speed falls %s mph" % "/".join(str(x) for x in DIET["mph"]),
                                      lambda q: dict(fn=diet, st=cut_on(blocks(diet_blocks), DIET, q)))
-    lim_text = "; the lower limit alone moves the 85th percentile speed 0 to 0.44 mph a mph of limit (0 / 0.55 / 2.2 for 25 to 20), and the low end is 0"
+    lim_text = ("; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). "
+                "The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the "
+                "measured slowing counts. It counts for biking only")
     R["twenty-mph-every-street-state-law"] = ("every street over 20 mph is posted 20" + lim_text,
-                                              lambda q: dict(fn=limit(lambda i: 20 if over20(i) else None),
-                                                             st=cut_on(blocks(over20), SIGNS, q, lambda i: B["mph"][i] - 20)))
+                                              lambda q: dict(st=cut_on(blocks(over20), SIGNS, q, lambda i: B["mph"][i] - 20)))
     hin_fast = lambda i: B["cnn"][i] in hin and B["cnn"][i] not in lim20 and B["mph"][i] > 25  # noqa: E731
     R["lower-speed-limits"] = ("High Injury Network streets over 25 mph drop 5 mph" + lim_text,
-                               lambda q: dict(fn=limit(lambda i: B["mph"][i] - 5 if hin_fast(i) else None),
-                                              st=cut_on(blocks(hin_fast), SIGNS, q, lambda i: 5)))
+                               lambda q: dict(st=cut_on(blocks(hin_fast), SIGNS, q, lambda i: 5)))
     res25 = lambda i: B["mph"][i] == 25 and B["cls"][i] == 5  # noqa: E731
     R["citywide-default-20mph"] = ("every 25 mph street's limit becomes 20 by law, with no new sign on each block" + lim_text,
                                    lambda q: dict(st=cut_on(blocks(lambda i: B["mph"][i] == 25), SIGNS, q, lambda i: 5)))
@@ -657,6 +649,25 @@ def main():
     base, cal, unders, ranges = calm_fixes(C, trips, turns)
     sep_ids = ("quick-build-separated-lane", "curb-protected-bike-lane", "connected-network-plan")
     _, cal_ex, _, _ = calm_fixes(C_ex, trips, turns, only=sep_ids)
+    # The separated lanes' band (studies.json: cicchino-2020-protected-lane-types, monsere-2014-green-lanes-comfort,
+    # dixon-2023-separated-lane-cmfs): the low is calm_if_hard_only, the reading Cicchino et al. 2020 supports (light
+    # separation, posts among it, no safer than a major road with no lane); the mid and high are Bryan's rule that flex
+    # posts count, which Monsere et al. 2014 (riders rate posts near curbs) supports. A curb-protected lane counts in
+    # both, so its band is only the speed pools' spread below.
+    for fid in sep_ids:
+        ranges[fid] = {"low": min(ranges[fid]["low"], cal_ex[fid]["mean"]), "high": max(ranges[fid]["high"], cal_ex[fid]["mean"])}
+    cal["quick-build-separated-lane"]["rule"] += (
+        ". The low, %.1f points, is the reading in which flex posts don't count, as Cicchino et al. 2020 found light "
+        "separation no safer than a major road with no lane; the middle and high count them, since riders rate posts "
+        "near the curb as calmer (Monsere et al. 2014)" % cal_ex["quick-build-separated-lane"]["mean"])
+    cal["curb-protected-bike-lane"]["rule"] += (
+        ". A curb counts in every reading; the range runs to %.1f points where only curb, concrete, parking or "
+        "off-street separation counts today. No source we have says how many riders would switch to main streets" % cal_ex["curb-protected-bike-lane"]["mean"])
+    for fid in sep_ids:
+        cal[fid]["rule"] += (". A signal counts as a calm crossing and turns aren't scored, so a busy intersection along "
+                             "the lane is mostly not tested")
+    cal["connected-network-plan"]["rule"] += (
+        ". The low, %.1f points, is the reading in which flex posts don't count (Cicchino et al. 2020)" % cal_ex["connected-network-plan"]["mean"])
     for k_ in ("len", "hump_cut"):   # the bikeways' only spread is the pool their blocks' speed comes from
         if k_ == "len":
             C.use_strata("len")

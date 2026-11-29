@@ -29,7 +29,7 @@
   "citywide-default-20mph": {
    "bike": 0.776,
    "mean": 0.388,
-   "rule": "every 25 mph street's limit becomes 20 by law, with no new sign on each block; the lower limit alone moves the 85th percentile speed 0 to 0.44 mph a mph of limit (0 / 0.55 / 2.2 for 25 to 20), and the low end is 0",
+   "rule": "every 25 mph street's limit becomes 20 by law, with no new sign on each block; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
    "walk": 0.0
   },
   "citywide-per-mile-charge": {
@@ -53,14 +53,14 @@
   "connected-network-plan": {
    "bike": 8.605,
    "mean": 4.303,
-   "rule": "the plan's separated, car-free and path blocks become bike stress 1 and calm for biking whatever the traffic beside them (its separated lanes are priced as quick-build with flex posts); their corners still face the crossing test",
+   "rule": "the plan's separated, car-free and path blocks become bike stress 1 and calm for biking whatever the traffic beside them (its separated lanes are priced as quick-build with flex posts); their intersections are still scored on their own. A signal counts as a calm crossing and turns aren't scored, so a busy intersection along the lane is mostly not tested. The low, 0.3 points, is the reading in which flex posts don't count (Cicchino et al. 2020)",
    "walk": 0.0
   },
   "curb-protected-bike-lane": {
    "bike": 46.53,
    "cost_share": 0.881,
    "mean": 23.265,
-   "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get curb-protected lanes, bike stress 1 and calm for biking whatever the traffic and speed beside them; their corners still face the crossing test. The cost leaves out the 37 miles already separated. Shortest routes overstate how much riding is on main streets",
+   "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get curb-protected lanes, the lowest bike stress and calm for biking whatever the traffic and speed beside them; their intersections are still scored on their own. The cost leaves out the 37 miles already separated. Our routes take the shortest path, so they overcount riding on main streets. A curb counts in every reading; the range runs to 24.8 points where only curb, concrete, parking or off-street separation counts today. No source we have says how many riders would switch to main streets. A signal counts as a calm crossing and turns aren't scored, so a busy intersection along the lane is mostly not tested",
    "walk": 0.0
   },
   "fixed-speed-cameras": {
@@ -83,9 +83,9 @@
   },
   "lower-speed-limits": {
    "bike": 0.0,
-   "mean": 0.018,
-   "rule": "High Injury Network streets over 25 mph drop 5 mph; the lower limit alone moves the 85th percentile speed 0 to 0.44 mph a mph of limit (0 / 0.55 / 2.2 for 25 to 20), and the low end is 0",
-   "walk": 0.036
+   "mean": 0.0,
+   "rule": "High Injury Network streets over 25 mph drop 5 mph; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
+   "walk": 0.0
   },
   "ltn-cell-program-citywide": {
    "bike": 0.053,
@@ -127,7 +127,7 @@
   "neighbourhood-signed-20mph-zones": {
    "bike": 0.738,
    "mean": 0.369,
-   "rule": "residential 25 mph streets are signed 20; the lower limit alone moves the 85th percentile speed 0 to 0.44 mph a mph of limit (0 / 0.55 / 2.2 for 25 to 20), and the low end is 0",
+   "rule": "residential 25 mph streets are signed 20; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
    "walk": 0.0
   },
   "new-traffic-signal": {
@@ -152,7 +152,7 @@
    "bike": 46.53,
    "cost_share": 0.881,
    "mean": 23.265,
-   "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get quick-build lanes with flex posts, bike stress 1 and calm for biking whatever the traffic and speed beside them; their corners still face the crossing test. The cost leaves out the 37 miles already separated. Shortest routes overstate how much riding is on main streets",
+   "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get quick-build lanes with flex posts, the lowest bike stress and calm for biking whatever the traffic and speed beside them; their intersections are still scored on their own. The cost leaves out the 37 miles already separated. Our routes take the shortest path, so they overcount riding on main streets. The low, 0.5 points, is the reading in which flex posts don't count, as Cicchino et al. 2020 found light separation no safer than a major road with no lane; the middle and high count them, since riders rate posts near the curb as calmer (Monsere et al. 2014). A signal counts as a calm crossing and turns aren't scored, so a busy intersection along the lane is mostly not tested",
    "walk": 0.0
   },
   "raised-crosswalk-or-intersection": {
@@ -192,10 +192,10 @@
    "walk": 0.547
   },
   "twenty-mph-every-street-state-law": {
-   "bike": 0.784,
-   "mean": 0.478,
-   "rule": "every street over 20 mph is posted 20; the lower limit alone moves the 85th percentile speed 0 to 0.44 mph a mph of limit (0 / 0.55 / 2.2 for 25 to 20), and the low end is 0",
-   "walk": 0.171
+   "bike": 0.779,
+   "mean": 0.39,
+   "rule": "every street over 20 mph is posted 20; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
+   "walk": 0.0
   },
   "vertical-calming-residential": {
    "bike": 11.842,
@@ -557,21 +557,21 @@
    "connected-network-plan": {
     "bike": 0.503,
     "mean": 0.252,
-    "rule": "the plan's separated, car-free and path blocks become bike stress 1 and calm for biking whatever the traffic beside them (its separated lanes are priced as quick-build with flex posts); their corners still face the crossing test",
+    "rule": "the plan's separated, car-free and path blocks become bike stress 1 and calm for biking whatever the traffic beside them (its separated lanes are priced as quick-build with flex posts); their intersections are still scored on their own",
     "walk": 0.0
    },
    "curb-protected-bike-lane": {
     "bike": 49.682,
     "cost_share": 0.881,
     "mean": 24.841,
-    "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get curb-protected lanes, bike stress 1 and calm for biking whatever the traffic and speed beside them; their corners still face the crossing test. The cost leaves out the 37 miles already separated. Shortest routes overstate how much riding is on main streets",
+    "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get curb-protected lanes, the lowest bike stress and calm for biking whatever the traffic and speed beside them; their intersections are still scored on their own. The cost leaves out the 37 miles already separated. Our routes take the shortest path, so they overcount riding on main streets",
     "walk": 0.0
    },
    "quick-build-separated-lane": {
     "bike": 1.049,
     "cost_share": 0.881,
     "mean": 0.524,
-    "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get quick-build lanes with flex posts, bike stress 1 and calm for biking whatever the traffic and speed beside them; their corners still face the crossing test. The cost leaves out the 37 miles already separated. Shortest routes overstate how much riding is on main streets",
+    "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get quick-build lanes with flex posts, the lowest bike stress and calm for biking whatever the traffic and speed beside them; their intersections are still scored on their own. The cost leaves out the 37 miles already separated. Our routes take the shortest path, so they overcount riding on main streets",
     "walk": 0.0
    }
   },
@@ -653,10 +653,10 @@
   },
   "connected-network-plan": {
    "high": 4.306,
-   "low": 4.282
+   "low": 0.252
   },
   "curb-protected-bike-lane": {
-   "high": 23.265,
+   "high": 24.841,
    "low": 23.262
   },
   "fixed-speed-cameras": {
@@ -672,8 +672,8 @@
    "low": 6.888
   },
   "lower-speed-limits": {
-   "high": 0.018,
-   "low": 0.018
+   "high": 0.0,
+   "low": 0.0
   },
   "ltn-cell-program-citywide": {
    "high": 0.267,
@@ -717,7 +717,7 @@
   },
   "quick-build-separated-lane": {
    "high": 23.265,
-   "low": 23.262
+   "low": 0.524
   },
   "raised-crosswalk-or-intersection": {
    "high": 2.38,
@@ -744,8 +744,8 @@
    "low": 0.301
   },
   "twenty-mph-every-street-state-law": {
-   "high": 2.117,
-   "low": 0.087
+   "high": 2.017,
+   "low": 0.0
   },
   "vertical-calming-residential": {
    "high": 7.566,
@@ -923,7 +923,7 @@
    "fixed-speed-cameras": 0.023,
    "lane-narrowing-same-lanes": 0.0,
    "lane-reduction-road-diet": 0.633,
-   "lower-speed-limits": 0.002,
+   "lower-speed-limits": 0.0,
    "ltn-cell-program-citywide": 0.081,
    "median-refuge-island": 0.002,
    "mini-roundabout-traffic-circle": 1.144,
@@ -941,7 +941,7 @@
    "slow-streets-network": 0.686,
    "stop-as-yield-law": 0.0,
    "street-hierarchy-through-network": 0.088,
-   "twenty-mph-every-street-state-law": 1.246,
+   "twenty-mph-every-street-state-law": 1.24,
    "vertical-calming-residential": 19.994
   },
   "low": {
@@ -958,7 +958,7 @@
    "fixed-speed-cameras": 0.013,
    "lane-narrowing-same-lanes": 0.0,
    "lane-reduction-road-diet": 0.282,
-   "lower-speed-limits": 0.001,
+   "lower-speed-limits": 0.0,
    "ltn-cell-program-citywide": 0.067,
    "median-refuge-island": 0.08,
    "mini-roundabout-traffic-circle": 0.0,
@@ -976,7 +976,7 @@
    "slow-streets-network": 0.222,
    "stop-as-yield-law": 0.013,
    "street-hierarchy-through-network": 0.071,
-   "twenty-mph-every-street-state-law": 0.003,
+   "twenty-mph-every-street-state-law": 0.0,
    "vertical-calming-residential": 7.883
   },
   "today": 7.19

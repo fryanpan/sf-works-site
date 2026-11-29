@@ -3017,7 +3017,7 @@
    "levers": [
     "crash-fixes:street-hierarchy-through-network"
    ],
-   "use": "Street hierarchy: the high end, -30% on the crash families it reaches on residential and collector streets (KSI scope), read as Sustainable Safety's first phase, 1998 to 2007, cutting road deaths about 30% nationally with benefits about four times costs.",
+   "use": "Context for the street hierarchy: the policy case study of Dutch Sustainable Safety. It prints no effect estimate, so it sets no figure; the high end, -30%, comes from swov-2019-sustainable-safety-effect, which prints it.",
    "kind": "crash",
    "design": "A policy case study of the Dutch Sustainable Safety programme since 1998, its start-up programme (1998 to 2002) and lessons; it cites the national evaluation (Wegman et al. 2006) and prints no effect estimate of its own.",
    "quality": {
@@ -3045,7 +3045,63 @@
     }
    },
    "transfer": {
-    "studyEffect": "About 30% fewer road deaths, 1998 to 2007, benefits about four times costs (as the fix record reads it, via search; not printed in the case study)",
+    "studyEffect": "None printed in the case study read on 2026-11-29",
+    "ourEffect": "None: the hierarchy's high end takes swov-2019-sustainable-safety-effect",
+    "studyExtent": "The Netherlands, every road, ten years",
+    "ourExtent": "SF's residential and collector blocks, about 2,700 people hurt a year in the families reached",
+    "sizeMatch": "mismatch",
+    "why": "A national programme's death count over every road, applied as a share of injuries on one street class."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The hierarchy is priced from SF's own unit costs (LTN cells, corridor calming, signal retiming), not the Dutch programme's spend."
+   },
+   "test": {
+    "low": "Sets no figure",
+    "high": "Sets no figure"
+   },
+   "gradedFrom": [
+    "ITF case study PDF (Wayback copy 2025-02-14), read 2026-11-29",
+    "analysis/crash-profiles/fixes/lanes/area.json, street-hierarchy-through-network"
+   ],
+   "gaps": "The case study read on 2026-11-29 prints no death or crash reduction and no benefit-cost ratio. The 30% and two-to-four-times figures are printed by SWOV's 2019 fact sheet (swov-2019-sustainable-safety-effect)."
+  },
+  {
+   "id": "swov-2019-sustainable-safety-effect",
+   "citation": "SWOV (2019), Has Sustainable Safety increased road safety?, part of the fact sheet Sustainable Road Safety, March 2019, SWOV, The Hague (citing its references 55 and 56)",
+   "url": "https://swov.nl/en/fact/sustainable-safety-has-sustainable-safety-increased-road-safety",
+   "levers": [
+    "crash-fixes:street-hierarchy-through-network"
+   ],
+   "use": "Street hierarchy: the high end, -30% on the crash families it reaches on residential and collector streets (KSI scope). SWOV: \"The Sustainable Safety measures in the Netherlands, taken between 1998 and 2007, have resulted in a 30% decrease in road deaths in 2007 compared to the expected number of road deaths had these measures not been taken\", 1,600 to 1,700 deaths over the period, with benefits \"twice to four times as high as the costs\".",
+   "kind": "crash",
+   "design": "A national evaluation summarised by SWOV: registered road deaths against the trend expected had the existing policy continued (its Figure 5), 1998 to 2007. The underlying evaluations are its references 55 and 56, not opened here.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "Not in the Clearinghouse. A national trend-break estimate against an expected trend, with no comparison country or road set; read through SWOV's summary, which gives no interval."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Every Dutch road, rural roads included; SF's residential and collector streets only."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "A national programme of road categorisation, 30 and 60 km/h zones, roundabouts and rules; SF's version is categorisation with filters, corridor calming and retiming."
+    },
+    "comparison": {
+     "rating": "very serious",
+     "why": "Against a projected trend, not a comparison group."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Road deaths, mostly in motorised traffic crashes (SWOV says so); the model applies the figure to killed or seriously hurt people in its crash families."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Road deaths in 2007 30% below expected; 1,600 to 1,700 deaths avoided 1998 to 2007; benefits two to four times costs",
     "ourEffect": "-30% high end, killed or seriously hurt only, on seven crash families on collector and residential streets",
     "studyExtent": "The Netherlands, every road, ten years",
     "ourExtent": "SF's residential and collector blocks, about 2,700 people hurt a year in the families reached",
@@ -3057,14 +3113,13 @@
     "why": "The hierarchy is priced from SF's own unit costs (LTN cells, corridor calming, signal retiming), not the Dutch programme's spend."
    },
    "test": {
-    "low": "Unmeasured: the record's low is blank, and the map then runs the mid (-22%) as the low",
+    "low": "No effect: no source read prints a lower bound (a gap)",
     "high": "-30%, as above"
    },
    "gradedFrom": [
-    "ITF case study PDF (Wayback copy 2025-02-14), read 2026-11-29",
-    "analysis/crash-profiles/fixes/lanes/area.json, street-hierarchy-through-network"
+    "SWOV fact page (Wayback copy 2025-01-22), read 2026-11-29"
    ],
-   "gaps": "The -30% and four-to-one figures are not in the case study read on 2026-11-29; they came from search when the record was written. The likely source, the national evaluation (Wegman et al. 2006; Weijermars and van Schagen 2009), was not opened. Until it is, the high end has no source that prints it."
+   "gaps": "References 55 and 56 (likely Weijermars and van Schagen 2009 and its cost-benefit companion) were not opened; the live SWOV page sits behind a bot check. No interval is given, so the figure sets the high end only."
   },
   {
    "id": "itzkowitz-2026-nyc-pricing",
@@ -6788,8 +6843,8 @@
     "why": "The hierarchy is priced from SF's own unit costs, not the Dutch zones' cost."
    },
    "test": {
-    "low": "Unmeasured: the record's low is blank, and the map then runs the mid as the low",
-    "high": "-30% (itf-2022-netherlands-sustainable-safety)"
+    "low": "No effect: SWOV's summary gives no interval and no source read prints a lower bound, so the low is a gap held at no effect",
+    "high": "-30% (swov-2019-sustainable-safety-effect)"
    },
    "gradedFrom": [
     "SWOV fact page (Wayback copy 2025-02-08), read 2026-11-29"

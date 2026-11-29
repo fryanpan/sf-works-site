@@ -2,8 +2,8 @@
  "about": "Every trip SF residents make in the ActivitySim run, all purposes, placed on street corners and summed to corner-to-corner pairs short enough to walk or bike: the trip list the calm routes measure weights streets by.",
  "checks": "passed",
  "dropped_trips": {
-  "past_both_windows_or_unreachable": 13220,
-  "same_corner": 20946
+  "past_both_windows_or_unreachable": 13843,
+  "same_corner": 22116
  },
  "inputs": {
   "final_households.csv": "aa4c77c83f253988691598ebc82939ed7daf32df8e5d24401f5695486456d423",
@@ -13,21 +13,23 @@
   "land_use_maz.csv": "55726a1a897256bfb63f2a375ad48066032173e24d3c4b1ae06e7a59128f5ef5",
   "streets.json": "d594f4bd06f855af1cd108ce2cf18d8e1433eaeddd1d381f8d16298aad2a2f43"
  },
- "kept_trips": 2416720,
- "model_trips": 2450886,
+ "kept_trips": 2499561,
+ "model_trip_rows": 2450886,
+ "model_trips": 2535520,
  "model_trips_by_mode": {
-  "bike": 79709,
-  "car": 1158582,
-  "transit": 339002,
-  "walk": 873593
+  "bike": 80108,
+  "car": 1222466,
+  "transit": 340765,
+  "walk": 892181
  },
- "pairs": 1390415,
- "pairs_csv_sha256": "5fe21808eea9ff90fdd790d3efe101a05264c8dc898691237f3f98c069cdee2a",
+ "pairs": 1379531,
+ "pairs_csv_sha256": "93a41b116ee3aeeb5267046b95582e6e2ad324ac5b04fa6617793677488c1387",
  "placement": {
-  "grade_schoolers": 129683,
-  "grade_schoolers_moved_to_nearest_school": 43093,
+  "grade_schoolers": 95239,
+  "grade_schoolers_moved_to_nearest_school": 31379,
   "maz_snap_ft_median": 244.0,
   "maz_snap_ft_p95": 374.0,
+  "preschoolers": 34444,
   "tour_starts_redrawn": 0,
   "trip_ends_redrawn": {
    "home": 0,
@@ -38,25 +40,25 @@
  },
  "seed": 20261129,
  "trips_by_mode": {
-  "bike": 78901,
-  "car": 1144628,
-  "transit": 336858,
-  "walk": 856333
+  "bike": 79269,
+  "car": 1207477,
+  "transit": 338481,
+  "walk": 874334
  },
  "trips_by_purpose": {
   "atwork": 136560,
-  "eatout": 163053,
+  "eatout": 174317,
   "escort": 192067,
-  "othdiscr": 322814,
-  "othmaint": 216230,
-  "school": 202496,
-  "shopping": 418688,
-  "social": 94991,
+  "othdiscr": 346569,
+  "othmaint": 236176,
+  "school": 201782,
+  "shopping": 437691,
+  "social": 104578,
   "univ": 60296,
   "work": 609525
  },
- "trips_in_bike_window": 2416720,
- "trips_in_walk_window": 1016235,
+ "trips_in_bike_window": 2499561,
+ "trips_in_walk_window": 1062459,
  "windows_ft": {
   "bike_max": 42240,
   "walk_max": 8100

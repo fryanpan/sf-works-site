@@ -22,12 +22,15 @@ PLACES  A TAZ is about half a mile across, too coarse for a walk, so each trip e
     work       the person's workplace, drawn once per person by jobs (TOTEMP) in the model's work TAZ;
     school     the person's school, drawn once per person. The model picks a grade schooler's school TAZ by where
                children live (prototype_mtc's school size terms), so it is often a TAZ with no school. A grade
-               schooler goes to a real school site serving their grade band (age 10 or under TK-5, 11 to 13 6-8,
-               14 or over 9-12): one in the model's TAZ, drawn by that band's enrolment, else the nearest such
-               site to that TAZ's centre [inference -- mine]. A university student draws a block by health,
-               education and recreation jobs (HEREMPN) in the model's TAZ, as there is no campus layer;
+               schooler (5 or older) goes to a real school site serving their grade band (age 10 or under TK-5, 11
+               to 13 6-8, 14 or over 9-12): one in the model's TAZ, drawn by that band's enrolment, else the
+               nearest such site to the child's home [inference -- mine]. A child under 5 is at preschool or day
+               care, which has no site layer, so draws a block by residents and jobs in the model's TAZ. A
+               university student draws a block by health, education and recreation jobs (HEREMPN) in the
+               model's TAZ, as there is no campus layer;
     other      each stop drawn on its own by PURPOSE_WEIGHT below;
-  and each trip starts where the person's previous trip on the tour ended (the tour's first trip at home, or for an
+  A joint tour's trips are one row for all who go, so each counts once per participant (number_of_participants);
+  the model's total is its person-trips. And each trip starts where the person's previous trip on the tour ended (the tour's first trip at home, or for an
   at-work subtour at work). Each MAZ meets the street network at the nearest corner a ridden block touches, as the
   Street Roles Map attaches block groups (tools/street-roles/street-roles.py); corner numbers are streets.json's.
 
@@ -44,7 +47,7 @@ OUTPUT  data/extract/all-trips/pairs.csv.gz: o, d (corner), walk_ft, bike_ft (bl
   run has no change marker of its own; its files are the marker). A second build writes the same bytes.
 
 Checks (stop on failure, outputs left as they were): at least PAIR_FLOOR pairs; no null or out-of-range corner; trips
-kept plus trips dropped (same corner, unreachable, too long) equal the model's own total (its trip rows); every
+kept plus trips dropped (same corner, unreachable, too long) equal the model's own total (its person-trips: trip rows, a joint tour's once per participant); every
 trip end placed in its own TAZ except school trips moved to a real school; every school trip's school end at a
 school site; trips kept at least 80% of the model's total.
 
@@ -83,6 +86,7 @@ PURPOSE_WEIGHT = {
     "work": ("TOTEMP",), "atwork": ("TOTEMP",), "univ": ("HEREMPN",), "shopping": ("RETEMPN",), "eatout": ("RETEMPN",),
     "othmaint": ("RETEMPN", "HEREMPN", "OTHEMPN"), "social": ("HHPOP",), "othdiscr": ("HHPOP", "TOTEMP"),
     "escort": ("HHPOP", "TOTEMP", "ENR_TOTAL"), "home": ("TOTHH",), "school": ("ENR_TOTAL",),
+    "preschool": ("HHPOP", "TOTEMP"),
 }
 FALLBACK = ("HHPOP", "TOTEMP")
 BANDS = ("ENR_TK5", "ENR_6_8", "ENR_9_12")
@@ -227,12 +231,15 @@ def build(run, update):
     st = per["school_zone_id"] > 0
     uni = st & per["is_university"].astype(bool)
     per.loc[uni, "school"] = draw(PURPOSE_WEIGHT["univ"], per.loc[uni, "school_zone_id"].values)
-    grade = st & ~uni
+    pre = st & ~uni & (per["age"] < 5)   # preschool and day care: the model's school tour, not a school site
+    per.loc[pre, "school"] = draw(PURPOSE_WEIGHT["preschool"], per.loc[pre, "school_zone_id"].values)
+    grade = st & ~uni & ~pre
     band = np.where(per["age"] <= 10, 0, np.where(per["age"] <= 13, 1, 2))
     is_school = (maz["kind"] == "school").values
     moved = 0
     sch_rows = {b: np.flatnonzero(is_school & (maz[BANDS[b]].values > 0)) for b in range(3)}
     sch_tree = {b: cKDTree(np.c_[maz.loc[r, "x"].values * kx, maz.loc[r, "y"].values]) for b, r in sch_rows.items()}
+    home_of = per[["household_id"]].merge(hh[["household_id", "home"]], on="household_id", how="left")["home"].values
     gidx = np.flatnonzero(grade.values)
     u = rng.random(len(gidx))
     school_loc = np.full(len(per), -1, dtype=np.int64)
@@ -243,22 +250,26 @@ def build(run, update):
             wts = maz.loc[rows, BANDS[b]].values.astype(float)
             school_loc[p] = rows[min(np.searchsorted(np.cumsum(wts) / wts.sum(), uu, side="right"), len(rows) - 1)]
         else:
-            c = taz_xy.loc[t]
-            school_loc[p] = sch_rows[b][sch_tree[b].query([c["x"] * kx, c["y"]])[1]]
+            h = home_of[p]
+            school_loc[p] = sch_rows[b][sch_tree[b].query([maz["x"].values[h] * kx, maz["y"].values[h]])[1]]
             moved += 1
     per.loc[grade, "school"] = school_loc[grade.values]
+    per["grade"] = grade.values
     per = per.merge(hh[["household_id", "home"]], on="household_id", how="left")
     check(per["home"].notna().all(), "a person with no household home", errs)
 
     # ---- trips ----
     tr = pd.read_csv(files["final_trips.csv"], usecols=TRIP_COLS)
-    model_total = len(tr)
-    tours = pd.read_csv(files["final_tours.csv"], usecols=["tour_id", "tour_category", "origin"])
+    model_rows = len(tr)
+    tours = pd.read_csv(files["final_tours.csv"], usecols=["tour_id", "tour_category", "origin", "number_of_participants"])
     tr = tr.merge(tours.rename(columns={"origin": "tour_origin"}), on="tour_id", how="left")
-    tr = tr.merge(per[["person_id", "home", "work", "school", "school_zone_id", "workplace_zone_id"]], on="person_id",
+    tr = tr.merge(per[["person_id", "home", "work", "school", "school_zone_id", "workplace_zone_id", "grade"]], on="person_id",
                   how="left")
     tr["outbound"] = tr["outbound"].astype(str).str.lower() == "true"
     tr = tr.sort_values(["tour_id", "outbound", "trip_num"], ascending=[True, False, True]).reset_index(drop=True)
+    # a joint tour's trip is one row for all its participants: count it once per person
+    wt = np.where(tr["tour_category"].values == "joint", tr["number_of_participants"].values, 1).astype(np.int64)
+    model_total = int(wt.sum())
     dest = np.full(len(tr), -1, dtype=np.int64)
     pur = tr["purpose"].values
     dz = tr["destination"].values
@@ -285,16 +296,18 @@ def build(run, update):
     orig[first & start_ok] = start[first & start_ok]
     need = first & ~start_ok
     orig[need] = draw(PURPOSE_WEIGHT["atwork"], oz[need])
-    # a chained origin outside the trip's TAZ is a moved school, or a check failure
-    off_o = maz_taz[orig] != oz
-    school_end = is_school[orig]
-    check(int((off_o & ~school_end).sum()) == 0, "%d trip origins outside their TAZ that aren't a moved school"
-          % int((off_o & ~school_end).sum()), errs)
+    # a chained origin outside the trip's TAZ is the previous trip's moved school, or a check failure
     off_d = maz_taz[dest] != dz
+    moved_end = sch_ok & off_d
+    off_o = maz_taz[orig] != oz
+    after_moved = ~first & np.r_[False, moved_end[:-1]]
+    check(int((off_o & ~after_moved).sum()) == 0, "%d trip origins outside their TAZ that don't follow a moved school"
+          % int((off_o & ~after_moved).sum()), errs)
     check(int((off_d & ~is_school[dest]).sum()) == 0, "%d trip ends outside their TAZ that aren't a moved school"
           % int((off_d & ~is_school[dest]).sum()), errs)
-    gs = (pur == "school") & sch_ok & ~np.isin(tr["person_id"].values, per.loc[uni, "person_id"].values)
-    check(bool(is_school[dest[gs]].all()), "a grade school trip that doesn't end at a school site", errs)
+    gs = (pur == "school") & sch_ok & tr["grade"].values
+    check(bool(is_school[dest[gs]].all()), "%d grade school trips don't end at a school site"
+          % int((~is_school[dest[gs]]).sum()), errs)
 
     o_node = maz["node"].values[orig]
     d_node = maz["node"].values[dest]
@@ -319,16 +332,15 @@ def build(run, update):
     # ---- pairs ----
     df = pd.DataFrame({"o": o_node[reach], "d": d_node[reach], "walk_ft": dist["walk"][reach],
                        "bike_ft": dist["bike"][reach], "pp": tr["primary_purpose"].values[reach],
-                       "mode": tr["trip_mode"].values[reach]})
+                       "mode": tr["trip_mode"].values[reach], "trips": wt[reach]})
     mode_of = {m: g for g, ms in MODES.items() for m in ms}
     check(set(df["mode"]) <= set(mode_of), "a trip mode outside MODES: %s" % sorted(set(df["mode"]) - set(mode_of)), errs)
     check(set(df["pp"]) <= set(PURPOSES), "a primary purpose outside PURPOSES: %s" % sorted(set(df["pp"]) - set(PURPOSES)),
           errs)
-    df["trips"] = 1
     for p in PURPOSES:
-        df[p] = (df["pp"] == p).astype(int)
+        df[p] = (df["pp"] == p) * df["trips"]
     for g in MODES:
-        df["m_" + g] = df["mode"].map(mode_of).eq(g).astype(int)
+        df["m_" + g] = df["mode"].map(mode_of).eq(g) * df["trips"]
     cols = ["trips", *PURPOSES, *("m_" + g for g in MODES)]
     agg = df.groupby(["o", "d"], sort=True).agg({"walk_ft": "first", "bike_ft": "first", **{c: "sum" for c in cols}})
     agg = agg.reset_index()
@@ -337,7 +349,7 @@ def build(run, update):
           "a corner outside streets.json's", errs)
     check(not agg[["o", "d", "trips"]].isna().any().any(), "a null key", errs)
     kept = int(agg["trips"].sum())
-    dropped = {"same_corner": int(same.sum()), "past_both_windows_or_unreachable": int(unreachable.sum())}
+    dropped = {"same_corner": int(wt[same].sum()), "past_both_windows_or_unreachable": int(wt[unreachable].sum())}
     check(kept + sum(dropped.values()) == model_total, "kept %d + dropped %d != the model's %d trips"
           % (kept, sum(dropped.values()), model_total), errs)
     check(kept >= 0.8 * model_total, "kept only %d of the model's %d trips" % (kept, model_total), errs)
@@ -362,7 +374,8 @@ def build(run, update):
         "seed": SEED,
         "windows_ft": {"walk_max": WALK_MAX_FT, "bike_max": BIKE_MAX_FT},
         "model_trips": model_total,
-        "model_trips_by_mode": {g: int(tr["trip_mode"].map(mode_of).eq(g).sum()) for g in MODES},
+        "model_trip_rows": model_rows,
+        "model_trips_by_mode": {g: int(wt[tr["trip_mode"].map(mode_of).eq(g).values].sum()) for g in MODES},
         "kept_trips": kept,
         "dropped_trips": dropped,
         "pairs": len(agg),
@@ -373,6 +386,7 @@ def build(run, update):
         "trips_by_mode": {g: int(agg["m_" + g].sum()) for g in MODES},
         "placement": {"grade_schoolers_moved_to_nearest_school": moved,
                       "grade_schoolers": int(grade.sum()), "university_students": int(uni.sum()),
+                      "preschoolers": int(pre.sum()),
                       "trip_ends_redrawn": redrawn, "tour_starts_redrawn": int(need.sum()),
                       "maz_snap_ft_median": round(float(np.median(snap_ft)), 0),
                       "maz_snap_ft_p95": round(float(np.percentile(snap_ft, 95)), 0)},
@@ -386,7 +400,7 @@ def build(run, update):
         file=sys.stderr)
 
 
-def check_outputs():
+def check_outputs(with_use=True):
     """The checks on the written files, standard library only, so the pipeline runs them on any machine: pairs.csv.gz
     against meta.json, and use.json (lib/trip_weights.py) against pairs.csv.gz and streets.json."""
     import csv
@@ -417,7 +431,7 @@ def check_outputs():
     check(meta["inputs"]["streets.json"] == sha(STREETS), "streets.json changed since the pairs were built: rerun "
           "analysis/crash-profiles/trip-pairs-vm.sh", errs)
     use = OUT_DIR / "use.json"
-    if use.exists():
+    if with_use and use.exists():
         u = json.load(open(use))
         check(u["inputs"] == {"pairs.csv.gz": sha(PAIRS), "streets.json": sha(STREETS)},
               "use.json was built from other pairs or streets: rerun trip-pairs-vm.sh weights", errs)
@@ -438,7 +452,7 @@ def main():
     a = ap.parse_args()
     if a.cmd == "build":
         build(a.run, a.update)
-        check_outputs()
+        check_outputs(with_use=False)   # use.json is rebuilt after this (trip_weights.py)
     else:
         check_outputs()
 

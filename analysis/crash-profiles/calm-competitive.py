@@ -35,7 +35,8 @@ COMPETITIVE  For each trip in a mode's window, a calm route exists when the shor
   the result is the mean and range over the draws. Speeds along one street move together, which independent draws
   per block ignore and which breaks long calm chains, so a second set of draws decides each street at once (one
   number per street name, a block calm when it is under the block's own probability), and the bounds take every
-  uncertain block as calm (high) or none of them (low). Distance stands in for time: walking and riding speeds are
+  uncertain block as calm (high) or none of them (low); no_speed_test drops the 20 mph test for biking altogether,
+  so a counted block over 20 mph passes too. Distance stands in for time: walking and riding speeds are
   flat, so 25% longer is 25% slower [inference -- mine].
 
 Outputs: out/all-trips/calm-state.json (state; read by run), out/all-trips/calm-competitive.json (run).
@@ -155,6 +156,8 @@ def state():
         "separated_blocks": sum(1 for i in range(n) if C.sep[i] and not walk_role[i]),
         "separated_blocks_bci_over_2": sep_hi,
         "calm_p": {m: [round(x, 4) for x in w[m]] for m in ("bike", "walk")},
+        "calm_p_bike_no_speed": [1.0 if C.sep[i] and not walk_role[i] and C.bk_raw[i] is not None else x
+                                 for i, x in enumerate(C.weights("bike", speed=False))],
         "bad_moves": bad,
     }
     OUT.mkdir(parents=True, exist_ok=True)
@@ -274,7 +277,9 @@ def run():
             blocks = [share(rng.random(len(p)) < p, (mode, "block", k)) for k in range(DRAWS)]
             streets = [share(rng.random(street.max() + 1)[street] < p, (mode, "street", k)) for k in range(DRAWS)]
             bounds = {"low": round(100 * share(sure, (mode, "low")), 2),
-                      "high": round(100 * share(p > 0, (mode, "high")), 2)}
+                      "high": round(100 * share(p > 0, (mode, "high")), 2),
+                      "no_speed_test": round(100 * share(np.array(st["calm_p_bike_no_speed"]) > 0,
+                                                         (mode, "no_speed")), 2)}
         else:
             blocks = streets = [share(sure, (mode, "exact"))]
             bounds = {"low": round(100 * blocks[0], 2), "high": round(100 * blocks[0], 2)}

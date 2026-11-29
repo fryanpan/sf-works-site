@@ -10,47 +10,55 @@ at the peak hour, both directions together (2026-11-28), and "calm means 100 car
 usual international criteria are in terms of characterizing the distribution) so changes that affect speed
 distribution are also important" (2026-11-29). The test itself is lib/calm.py, shared with the Street Roles Map.
 
-  Trips. The Street Roles Map's commutes, each on its shortest route (commutes.json: bike commutes half a mile to a
-  30-minute e-bike ride, walking commutes up to a 30-minute walk). The measure is the share of commuter-feet that is
-  calm, once for bike commutes and once for walking ones. Bryan has asked for every trip, not only commutes
-  (2026-11-29); that weighting replaces this one when it's built.
+  Trips. The Street Roles Map's commutes (site/data/street-roles/commutes.json), each on its shortest route: bike
+  commutes half a mile to a 30-minute e-bike ride, walking commutes up to a 30-minute walk. The measure is the share of
+  commute-feet that is calm, once for bike trips and once for walking trips. Every trip, not only commutes, comes next,
+  from SF's ActivitySim run.
 
   A block is calm when all three hold:
   1. Stress 1 or 2 (the Bike Comfort Index, or Mekuria, Furth and Nixon's Table 4 where it has no score; walking takes
      street-roles.py's walk_stress), and under 100 cars at a measured peak hour (crash-profiles.py's traffic_tests():
      a block it loads at 1 or more reads at least stress 3). For bikes, a Class I or IV bikeway is exempt.
-  2. 85th percentile car speed of 20 mph or less (SFMTA's corridor counts, calm-inputs.py). A block with no measured
-     speed takes the share of measured blocks of its kind (residential or main street, posted 25 mph or less or over,
-     one lane a direction or more) at or under 20 mph, as a probability, so its trip-feet count by that share
-     [inference -- mine: the same "use the measured distribution of the street's kind" rule the volume line can't
-     use, since a block with no count keeps its rating]. At least SPEED_MIN measured blocks per kind, else the kind
-     is merged with the next coarser one. Counted blocks were often counted because neighbours asked, so the shares
-     may run fast [inference -- mine]. For bikes a Class I or IV bikeway is exempt, as for volume; stairways and paths
-     are calm for walking. The 95th percentile line is reported as a sensitivity, with each block's 95th estimated
-     from its mean and 85th on a normal curve, 95th = mean + (85th - mean) x 1.645 / 1.036 [inference -- mine].
+  2. 85th percentile car speed of 20 mph or less: SFMTA's corridor counts, or for a Slow Street SFMTA's 2023
+     evaluation (calm-inputs.py says how its medians become an 85th). A block with no speed takes, as a probability,
+     the share at or under 20 mph among counted blocks that pass the volume line, of its kind (residential or main,
+     posted 25 mph or less or over, one lane a direction or more), its length band and, where its traffic was counted,
+     its volume band (lib/calm.py) [inference -- mine: the volume line's own "use the measured distribution" rule can't
+     apply, since a block with no count keeps its rating]. Counted blocks were often counted because neighbours asked,
+     and long, busy ones run fast, so the pool leaves out blocks the volume line fails and bands by length. Banding by
+     the traffic layer's estimate instead, or not by volume, gives the range reported beside the headline. No sample of
+     side street speeds drawn other than by request is public (the 2026-11-12 citywide speed sources note in sf-works
+     finds INRIX, StreetLight and Replica, all paid or main streets only). For bikes a Class I or IV bikeway is exempt,
+     as for volume; stairways and paths are calm for walking. Whether the speed test applies to walking on a sidewalk
+     is open, so the walking share without it is reported too. The 95th percentile line is a sensitivity, with each
+     block's 95th estimated from its mean and 85th on a normal curve, 95th = mean + (85th - mean) x 1.645 / 1.036
+     [inference -- mine].
   3. The trip doesn't meet a stressful crossing at the block's far end (Mekuria, Furth and Nixon's rule that an
      approach takes the stress of the crossing it leads to). A route crosses a street where it goes straight through
      a corner, keeping its street name; a turn crosses nothing here [inference -- mine: a left turn crosses traffic,
-     which this leaves out]. The crossing is controlled, and calm, at a signal, or when every approach of the crossed
-     street at that corner faces a stop sign (calm-inputs.py). Otherwise the walker or rider needs a gap in the
-     crossed street's traffic, and HCM's uncontrolled crossing method gives the mean wait: t_c = L / S + t_s and
-     d = (1/v)(e^(v t_c) - v t_c - 1), v two-way vehicles a second (NCHRP Report 562, pp. 68-69, as the 2026-11-28
-     traffic volume note read it). Walking: S 3.5 ft/s, t_s 3 s. Biking: the crossing at 14.7 ft/s plus 6 s to start
-     from a stop, the California MUTCD bicycle minimum green as ITE summarizes it [secondary -- verify]; a rider who
-     needn't stop (no stop sign on the rider's approach) skips the start and keeps 3 s of margin [inference -- mine].
-     L is 11 ft a lane plus 16 ft of parking [inference -- mine]. The crossing is calm when d is 10 s or less, HCM
-     level of service A or B (NCHRP 562 Table 8). v is the crossed street's measured peak hour, else the traffic
-     layer's own figure (its daily count, model or estimate, times its K), else the street is calm to cross only at
-     stress 1 or 2. The crossing component uses the layer's estimates where the block rule doesn't [inference --
-     mine: without them most main streets would have no crossing figure].
+     which this leaves out]. The walker or rider has to find a gap in traffic that doesn't stop unless the corner has
+     a signal or every approach of the crossed street that brings traffic in faces a stop sign (a one-way block
+     leaving the corner brings none; calm-inputs.py). Then HCM's uncontrolled crossing method gives the mean wait:
+     t_c = L / S + t_s and d = (1/v)(e^(v t_c) - v t_c - 1), v two-way vehicles a second (NCHRP Report 562, pp. 68-69,
+     as the 2026-11-28 traffic volume note read it). Walking: S 3.5 ft/s, t_s 3 s. Biking: the crossing at 14.7 ft/s
+     plus 6 s to start from a stop, the California MUTCD bicycle minimum green as ITE summarizes it [secondary --
+     verify]; a rider who needn't stop (no stop sign on the rider's approach) skips the start and keeps 3 s of margin
+     [inference -- mine]. L is 11 ft a lane plus 16 ft of parking, both carriageways of a divided street [inference --
+     mine]. The crossing is calm when d is 10 s or less, HCM level of service A or B (NCHRP 562 Table 8). v is the
+     crossed street's measured peak hour, else the traffic layer's own figure (its daily count, model or estimate,
+     times its K), else the street is calm to cross only at stress 1 or 2 [inference -- mine: without the layer's
+     estimates most main streets would have no crossing figure].
 
   A fix is credited only where it changes one of these by a rule with a source, on the blocks or corners its cost is
   priced on (fixes/reach.json), and the explorer ranks on the mean of the bike and walk point changes. Each rule is in
-  RULES below with its effect and source: separated bikeways (stress 1 for bikes, exempt from volume and speed),
+  calm_fixes()'s R with its effect and source: separated bikeways (stress 1 for bikes, exempt from volume and speed),
   filters (a traffic factor on counted blocks), lane and posted-limit changes (Table 4's change), measured speed
-  effects in mph on the 85th percentile (humps, signs, cameras, road diets, retiming, raised crossings, circles),
+  effects in mph on the 85th percentile (humps, signs, cameras, road diets, retiming, raised crossings, circles,
+  Slow Streets),
   crossing control (signals, all-way stops, beacons, refuges, stop-as-yield for riders) and citywide traffic cuts (a
-  fix's car trips cut over SF's car trips, on every block's traffic). A fix not in RULES has no calm figure;
+  fix's car trips cut over SF's car trips, on every block's traffic). A fix whose priced scope includes blocks or corners the rule
+  leaves out (humps where humps are, separated lanes where they are, circles at stop-controlled corners) carries a
+  cost_share the explorer nets its cost by. A fix not in R has no calm figure;
   NOT_SIZED gives the reason for the street fixes. Credit falls only where a block's state can change: a speed effect
   on a block that fails volume or stress moves nothing. The filter, speed-limit and speed-hump rows overlap, so their
   points don't add.
@@ -148,8 +156,9 @@ FILTER_HIGH_FIXES = ("ltn-cell-program-citywide", "street-hierarchy-through-netw
 # Speed effects on a block's 85th percentile, in mph off (low, mid, high), or as a share off ("rel"). Each in its
 # study's own unit; data/evidence/studies.json and the sf-works notes named carry the grades.
 HUMP = {"mph": (3.0, 5.3, 7.0), "src": "SF's own before and after counts on 26 blocks that got speed humps: 85th "
-        "percentile 26.8 to 20.0 mph at the median, a 5.3 mph median drop, our range 3 to 7 (studies.json "
-        "sfmta-corridor-counts-hump-speeds, level 2, no comparison blocks)"}
+        "percentile 26.8 to 20.0 mph at the median, a 5.3 mph median drop, our range 3 to 7 (sf-works "
+        "data/evidence/studies.json row sfmta-corridor-counts-hump-speeds, level 2, no comparison blocks). The blocks "
+        "got humps because neighbours asked, which favours fast blocks, so the drop may run large on a typical block"}
 SIGNS = {"mph": (0.0, 1.1, 2.2), "src": "Signs alone: DfT 2018, 12 English schemes against comparison areas, 85th "
          "percentile 1.1 mph lower due to the limit (level 3); Seattle's 2020 case studies, 31.2 to 29.0 mph pooled, no "
          "comparison (level 2); SF's own nine 2022 corridors, 85th percentile 1 mph higher, so the low is 0 "
@@ -162,9 +171,13 @@ DIET = {"mph": (1.0, 2.0, 4.0), "src": "Road diets: Seattle's Stone Way, 85th pe
         "sf-works)"}
 RETIME = {"mph": (0.0, 2.0, 2.0), "src": "SF's Franklin Street retiming cut 85th percentile speeds from 27 to 25 mph "
           "(SFMTA project update, August 2024, signal timing note in sf-works); one corridor, so the low is 0"}
-RAISED = {"mph": (0.0, 2.0, 4.0), "src": "A speed table at Gilbert, Iowa: 85th percentile 34 to 30 and 32 to 27 mph at "
-          "the device (FHWA TechBrief, school placemaking evidence note in sf-works); a block with tables at its corners "
-          "is read at half that midblock [inference -- mine]"}
+RAISED = {"mph": (0.0, 2.0, 2.5), "src": "A speed table at Gilbert, Iowa: 85th percentile 34 to 30 and 32 to 27 mph at "
+          "the device, 4 and 5 mph (FHWA TechBrief, school placemaking evidence note in sf-works); a block with tables at "
+          "its corners is read at half that midblock, 2 to 2.5 mph [inference -- mine]"}
+SLOW = {"mph": (1.8, 3.6, 3.6), "src": "SF's Slow Streets: on the 11 streets with a typical median speed before the program "
+        "and in 2023, 20.1 to 16.5 mph on average, 3.6 mph lower (SFMTA 2023 evaluation, Table 4, "
+        "data/slow-streets/evaluations.csv). A median, not an 85th percentile; the 85th is taken to fall as much "
+        "[inference -- mine]; the low is half, for the citywide change over the same years. No comparison streets"}
 CIRCLE = {"mph": (0.0, 1.5, 3.0), "src": "Hamilton, Montana traffic circles: 85th percentile 23 to 20 and 22 to 20 mph at "
           "an uncontrolled intersection, 23 to 22 and 24 to 21 midblock, no change at a two-way stop (Madsen and "
           "Gleason 2024, traffic circles evidence note in sf-works)"}
@@ -175,7 +188,8 @@ RRFB_YIELD = (0.35, 0.72, 0.96)   # drivers yielding after an RRFB: Texas +35 po
 CALM_SOURCES = [
     {"title": "Mekuria, Furth and Nixon, Low-Stress Bicycling and Network Connectivity, MTI Report 11-19, 2012, Table 4",
      "url": "https://transweb.sjsu.edu/research/Low-Stress-Bicycling-and-Network-Connectivity", "tag": "[secondary — verify]"},
-    {"title": "MTC Travel Model 1.6, 2023 run, trip files", "url": "https://github.com/BayAreaMetro/travel-model-one", "tag": "[primary — read 2026-11-20, per repo source file]"},
+    {"title": "SFMTA, Slow Streets Evaluation Report, 2023 (Tables 4 and 8)", "url": "https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf", "tag": "[primary — read 2026-10-05, per data/slow-streets/evaluations.csv]"},
+    {"title": "SFMTA traffic calming measures (DataSF abhw-ffzx)", "url": "https://data.sfgov.org/d/abhw-ffzx", "tag": "[primary — queried 2026-11-25]"},
     {"title": "SFMTA Corridor Counts (85th percentile and mean speed)", "url": "https://www.sfmta.com/media/40635", "tag": "[primary — read 2026-11-29]"},
     {"title": "Fitzpatrick et al., NCHRP Report 562, 2006, pp. 68-69 and Table 8 (HCM uncontrolled crossing delay)",
      "url": "https://web.archive.org/web/20220627170143id_/https://onlinepubs.trb.org/onlinepubs/nchrp/nchrp_rpt_562.pdf", "tag": "[primary — read 2026-11-28, via our research agent]"},
@@ -216,16 +230,18 @@ NOT_SIZED = {
 }
 
 
-def calm_fixes(C, uses, turns, filters=None):
-    """(today {mode: share}, {fix: points}, {fix: blocks a filter brings under}). uses: {mode: per-block trips}."""
+def calm_fixes(C, uses, turns, filters=None, walk_speed=True):
+    """(today {mode: share}, {fix: points}, {fix: blocks a filter brings under}, {fix: low and high}). uses: {mode:
+    per-block trips}. walk_speed False leaves the speed test out for walking (the sidewalk reading)."""
     filters = filters or FILTER_TRAFFIC
+    spd = lambda m: m == "bike" or walk_speed  # noqa: E731
     B, n = C.B, C.n
     bk_raw, wk_raw, bk, wk = C.bk_raw, C.wk_raw, C.bk, C.wk
     place = C.place
     cells, slow = set(place["ltn_cell"]), set(place["slow_street"])
     hin, lim20 = set(place["hin"]), set(place["limit20"])
     base_hits = {m: C.hits(m, turns[m], {}) for m in uses}
-    base_w = {m: C.weights(m) for m in uses}
+    base_w = {m: C.weights(m, speed=spd(m)) for m in uses}
     base = {m: low_share(B, uses[m], base_w[m], base_hits[m]) for m in uses}
 
     def table_drop(i, mph, lanes, per_dir, low=False):
@@ -272,7 +288,7 @@ def calm_fixes(C, uses, turns, filters=None):
         pts = {}
         for m in uses:
             hit = C.hits(m, turns[m], st) if any(k in st for k in ("signal", "walk_signal", "allway", "refuge", "rrfb", "bike_yield", "traffic", "block_traffic")) else base_hits[m]
-            w = C.weights(m, b2, w2, st)
+            w = C.weights(m, b2, w2, st, speed=spd(m))
             pts[m] = round(100 * scale * (low_share(B, uses[m], w, hit) - base[m]), 3)
         pts["mean"] = round((pts["bike"] + pts["walk"]) / 2, 3)
         return pts, under
@@ -332,24 +348,38 @@ def calm_fixes(C, uses, turns, filters=None):
     art_unsig = {p for p in unsig if any(art(k) for k in C.at[p])}
     art_sig = {p for p in C.signal if any(art(k) for k in C.at[p])}
     local_unsig = {p for p in unsig if all(B["cls"][k] == 5 for k in C.at[p])}
+    local_open = local_unsig & uncontrolled   # the circle study found no change at two-way stops
+    bumps = set(C.inputs.get("humped", ()))
+    unhumped = lambda i: B["cnn"][i] not in bumps  # noqa: E731
+    ft = lambda idx: sum(B["ft"][i] for i in idx)  # noqa: E731
+    main_idx = blocks(main_)
+    main_open = [i for i in main_idx if not C.sep[i]]
+    cost_share = {}
     over20 = lambda i: B["mph"][i] > 20  # noqa: E731
     hin_idx = blocks(lambda i: B["cnn"][i] in hin)
     car_trips_day = LEVER_IN["trips_a_weekday"] * LEVER_CAR_SHARE
 
     # fix -> (rule text, function(q) -> apply kwargs, scale)
     R = {}
-    R["quick-build-separated-lane"] = ("every arterial and collector block becomes a separated bikeway, bike stress 1, with no car traffic or speed in the rider's lane",
-                                       lambda q: dict(fn=sep, separates=True))
+    sep_text = ("the %.0f miles of arterial and collector street without a separated bikeway today (of %.0f miles) become "
+                "separated bikeways, bike stress 1, with no car traffic or speed in the rider's lane; the cost leaves out "
+                "the %.0f miles already separated. Shortest routes overstate how much riding is on main streets"
+                % (ft(main_open) / 5280, ft(main_idx) / 5280, (ft(main_idx) - ft(main_open)) / 5280))
+    R["quick-build-separated-lane"] = (sep_text, lambda q: dict(fn=sep, separates=True))
+    for fid in ("quick-build-separated-lane", "curb-protected-bike-lane"):
+        cost_share[fid] = ft(main_open) / ft(main_idx)
     R["curb-protected-bike-lane"] = R["quick-build-separated-lane"]
     R["connected-network-plan"] = ("the plan's separated, car-free and path blocks become bike stress 1, with no car traffic or speed in the rider's lane",
                                    lambda q: dict(fn=lambda i: (1, wk_raw[i]) if B["plan"][i] in ("S", "C", "P") else None, separates=True))
-    R["ltn-cell-program-citywide"] = ("filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour",
+    R["ltn-cell-program-citywide"] = ("filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour; its effect on speed isn't sized",
                                       lambda q: dict(fn=ltn, factor=filters["ltn"][0]))
-    R["street-hierarchy-through-network"] = ("side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour",
+    R["street-hierarchy-through-network"] = ("side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour; its effect on speed isn't sized",
                                              lambda q: dict(fn=hierarchy, factor=filters["hierarchy"][0]))
-    R["slow-streets-network"] = ("a Slow Street cuts traffic by more than half, so counted side streets drop under 100 cars at the peak hour",
-                                 lambda q: dict(fn=lambda i: (1, 1) if B["cnn"][i] in cells and B["cnn"][i] not in slow
-                                                and B["dir"][i] < 2 and B["mph"][i] <= 25 else None, factor=filters["slow"][0], scale=0.1))
+    slow_new = lambda i: B["cnn"][i] in cells and B["cnn"][i] not in slow and B["dir"][i] < 2 and B["mph"][i] <= 25  # noqa: E731
+    R["slow-streets-network"] = ("a Slow Street cuts traffic by more than half, so counted side streets drop under 100 cars at the peak hour, and "
+                                 "cuts the median speed %s mph, taken as the same cut in the 85th percentile" % "/".join(str(x) for x in SLOW["mph"]),
+                                 lambda q: dict(fn=lambda i: (1, 1) if slow_new(i) else None, factor=filters["slow"][0], scale=0.1,
+                                                st=cut_on(blocks(slow_new), SLOW, q)))
     R["lane-reduction-road-diet"] = ("two-lane-a-direction main streets go to one lane a direction, and their 85th percentile speed falls %s mph" % "/".join(str(x) for x in DIET["mph"]),
                                      lambda q: dict(fn=diet, st=cut_on(blocks(diet_blocks), DIET, q)))
     R["twenty-mph-every-street-state-law"] = ("every street over 20 mph is posted 20, and signs move the 85th percentile speed 0 to 2.2 mph",
@@ -362,16 +392,22 @@ def calm_fixes(C, uses, turns, filters=None):
                                    lambda q: dict(st=cut_on(blocks(lambda i: B["mph"][i] == 25), SIGNS, q)))
     R["neighbourhood-signed-20mph-zones"] = ("residential 25 mph streets are posted 20, and signs move the 85th percentile speed 0 to 2.2 mph",
                                              lambda q: dict(st=cut_on(blocks(res25), SIGNS, q)))
-    R["area-wide-engineered-20mph-zones"] = ("humps and tables on residential 25 mph streets cut the 85th percentile speed 3 to 7 mph (5.3 at SF's median)",
-                                             lambda q: dict(st=cut_on(blocks(res25), HUMP, q)))
-    R["vertical-calming-residential"] = ("humps on every residential street cut the 85th percentile speed 3 to 7 mph (5.3 at SF's median)",
-                                         lambda q: dict(st=cut_on(blocks(lambda i: B["cls"][i] == 5), HUMP, q)))
+    res_all = lambda i: B["cls"][i] == 5  # noqa: E731
+    hump_note = ("; blocks with humps, cushions or tables today (%d) are left out of the blocks and the cost" % len(
+        [i for i in blocks(res_all) if not unhumped(i)]))
+    R["area-wide-engineered-20mph-zones"] = ("humps and tables on residential 25 mph streets cut the 85th percentile speed 3 to 7 mph (5.3 at SF's median)" + hump_note,
+                                             lambda q: dict(st=cut_on(blocks(lambda i: res25(i) and unhumped(i)), HUMP, q)))
+    R["vertical-calming-residential"] = ("humps on every residential street cut the 85th percentile speed 3 to 7 mph (5.3 at SF's median)" + hump_note,
+                                         lambda q: dict(st=cut_on(blocks(lambda i: res_all(i) and unhumped(i)), HUMP, q)))
+    cost_share["area-wide-engineered-20mph-zones"] = ft(blocks(lambda i: res25(i) and unhumped(i))) / ft(blocks(res25))
+    cost_share["vertical-calming-residential"] = ft(blocks(lambda i: res_all(i) and unhumped(i))) / ft(blocks(res_all))
     R["lane-narrowing-same-lanes"] = ("painted narrower lanes don't measurably slow traffic",
                                       lambda q: dict(st=cut_on(blocks(main_), NARROW, q)))
-    R["raised-crosswalk-or-intersection"] = ("raised crossings at every unsignalized corner cut the 85th percentile speed 0 to 4 mph on the blocks between them",
+    R["raised-crosswalk-or-intersection"] = ("raised crossings at every unsignalized corner cut the 85th percentile speed 0 to 2.5 mph on the blocks between them",
                                              lambda q: dict(st=cut_on(node_blocks(unsig), RAISED, q)))
-    R["mini-roundabout-traffic-circle"] = ("circles at corners where only residential streets meet cut the 85th percentile speed 0 to 3 mph on those blocks",
-                                           lambda q: dict(st=cut_on(node_blocks(local_unsig), CIRCLE, q)))
+    R["mini-roundabout-traffic-circle"] = ("circles at the %d corners where only residential streets meet and no approach has a stop sign cut the 85th percentile speed 0 to 3 mph on those blocks; corners with stop signs are left out of the blocks and the cost, as the study found no change there" % len(local_open),
+                                           lambda q: dict(st=cut_on(node_blocks(local_open), CIRCLE, q)))
+    cost_share["mini-roundabout-traffic-circle"] = len(local_open) / max(1, len(local_unsig))
     R["citywide-signal-retiming-safe-speed"] = ("signals on arterials are timed for the lower limit, cutting the 85th percentile speed 0 to 2 mph",
                                                 lambda q: dict(st=cut_on([k for k in node_blocks(art_sig) if art(k)], RETIME, q)))
     R["citywide-speed-camera-network"] = ("cameras at 320 to 740 High Injury Network locations cut the 85th percentile speed 12% to 14% at each, a fifth of the network's blocks at the middle count",
@@ -405,6 +441,8 @@ def calm_fixes(C, uses, turns, filters=None):
             res.append((pts, under, a))
         pts, under, a = res[0]
         out[fid] = dict(pts, rule=text)
+        if fid in cost_share:
+            out[fid]["cost_share"] = round(cost_share[fid], 4)
         ranges[fid] = {"low": res[1][0]["mean"], "high": res[2][0]["mean"]}
         if a.get("factor") is not None:
             unders[fid] = under
@@ -501,7 +539,8 @@ def main():
     walk_stress = [SR.walk_stress(roles[i], {"s": B["mph"][i], "l": B["lanes"][i], "d": B["dir"][i], "p": B["plan"][i],
                                              "m": B["muni"][i]}, False) for i in range(len(B["cnn"]))]
     C = CALM.CalmNetwork(B, B["today"], walk_stress, [r == "walk" for r in roles], (bike_over, walk_over),
-                         CP.separated_today(), inputs, CALM.crossing_volumes(B, traffic, layer), low=SR.LOW)
+                         CP.separated_today(), inputs, CALM.crossing_volumes(B, traffic, layer), low=SR.LOW,
+                         counted=traffic)
     C.place = place
     commute = {m: commutes["use"][m] for m in ("bike", "walk")}
     trips = commute   # the trip weighting the fixes are ranked on
@@ -527,7 +566,20 @@ def main():
     steps["and calm crossings"] = {m: pct(low_share(B, trips[m], spd_w[m], hits[m])) for m in ("bike", "walk")}
     steps["with the 95th percentile in place of the 85th"] = {m: pct(low_share(B, trips[m], p95_w[m], hits[m])) for m in ("bike", "walk")}
 
+    # the pool unmeasured blocks draw on: kind, length and volume band (headline) or kind and length only
+    alt = {}
+    for k_ in ("len", "len_vol_est"):
+        C.use_strata(k_)
+        alt[k_] = {m: low_share(B, trips[m], C.weights(m), hits[m]) for m in ("bike", "walk")}
+    C.use_strata("len_vol")
+    walk_ns = low_share(B, trips["walk"], C.weights("walk", speed=False), hits["walk"])
+    steps["walking with no speed test (sidewalks)"] = {"bike": None, "walk": pct(walk_ns)}
+    pool = [C.v85[i] for i in range(C.n) if C.v85[i] is not None and B["cls"][i] == 5 and C.peak_b[i] is None
+            and C.peak_w[i] is None and C._volume_band(i, True) != "vph>=%d" % CALM_PEAK]
+    cliff = {str(m): round(sum(1 for x in pool if x <= m + 1e-9) / len(pool), 3) for m in (20, 22, 25)}
+
     base, cal, unders, ranges = calm_fixes(C, trips, turns)
+    _, cal_ns, _, ranges_ns = calm_fixes(C, trips, turns, walk_speed=False)
     hi = dict(FILTER_TRAFFIC, ltn=(FILTER_HIGH["ltn"], ""), hierarchy=(FILTER_HIGH["hierarchy"], ""))
     _, cal_hi, unders_hi, _ = calm_fixes(C, trips, turns, hi)
     cells = set(place["ltn_cell"])
@@ -545,6 +597,19 @@ def main():
     out = {
         "about": __doc__.split("\n")[0],
         "calm_today": {m: pct(base[m]) for m in ("bike", "walk")},
+        "calm_today_range": {m: [pct(min(base[m], *(a[m] for a in alt.values()))), pct(max(base[m], *(a[m] for a in alt.values())))]
+                             for m in ("bike", "walk")},
+        "calm_today_pools": {k_: {m: pct(a[m]) for m in a} for k_, a in sorted(alt.items())},
+        "calm_today_range_basis": "unmeasured blocks' speed from counted blocks that pass the volume line, of the same "
+                                  "kind and length band: banded by volume where the block was counted (the headline), "
+                                  "by the traffic layer's estimate where it wasn't, or not by volume",
+        "calm_walk_no_speed": {"today": pct(walk_ns), "fixes": {fid: v["walk"] for fid, v in sorted(cal_ns.items())},
+                               "low": {fid: ranges_ns[fid]["low"] for fid in sorted(ranges_ns)}},
+        "calm_speed_cliff": {"blocks": len(pool), "share_at_or_under": cliff,
+                             "about": "residential counted blocks that pass the volume line: share with an 85th "
+                                      "percentile at or under 20, 22 and 25 mph"},
+        "calm_speed_span": inputs["speed_span"],
+        "calm_speed_sources": {k_: inputs["sources"][k_] for k_ in ("speeds", "speeds_placed", "speed_blocks_counted", "slow_speeds", "humps")},
         "calm_steps": steps,
         "calm_cutoff": {"peak_hour_vehicles": CALM_PEAK, "day_vehicles": CP.CALM_DAY, "speed_85th_mph": CALM_MPH,
                         "stress": CUT_STRESS, "blocks_held_bike": len(bike_over), "blocks_held_walk": len(walk_over),
@@ -558,7 +623,8 @@ def main():
         "calm_range": ranges,
         "calm_effects": {k_: v["src"] for k_, v in (("humps", HUMP), ("signs", SIGNS), ("cameras", CAMERA), ("road diets", DIET),
                                                      ("retiming", RETIME), ("raised crossings", RAISED), ("circles", CIRCLE),
-                                                     ("painted narrowing", NARROW))},
+                                                     ("painted narrowing", NARROW),
+                                                     ("Slow Streets", SLOW))},
         "calm_not_sized": {k_: v for k_, v in sorted(NOT_SIZED.items()) if k_ in fixes_ids and k_ not in cal},
         "calm_sources": CALM_SOURCES,
         "health": heal,
@@ -566,6 +632,7 @@ def main():
                           "death_rate_per_100k": {k_: round(v * 1e5, 1) for k_, v in MORT.items()},
                           "adult_share": ADULT_SHARE, "vsl": VSL},
         "health_sources": HEAT_SOURCES,
+        "calm_pool": {"length_bands_ft": list(CALM.LEN_BANDS), "volume_bands_vph": list(CALM.VOL_BANDS) + [CALM_PEAK]},
         "commuters": {m: json.load(open(SUMMARY, encoding="utf-8"))["trip_low_share"][m]["commuters"] for m in ("bike", "walk")},
     }
     text = json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
@@ -577,7 +644,8 @@ def main():
         100 * base["bike"], 100 * base["walk"], sum(1 for v in cal.values() if v["mean"] > 0), len(heal),
         os.path.relpath(OUT, ROOT), "" if text != old else " (unchanged)"))
     for k_, v in steps.items():
-        print("  %-48s bike %6.2f%%  walk %6.2f%%" % (k_, v["bike"], v["walk"]))
+        print("  %-48s bike %s  walk %6.2f%%" % (k_, "  -   " if v["bike"] is None else "%6.2f%%" % v["bike"], v["walk"]))
+    print("  range over pools: bike %s, walk %s; cliff %s" % (out["calm_today_range"]["bike"], out["calm_today_range"]["walk"], cliff))
 
 
 if __name__ == "__main__":

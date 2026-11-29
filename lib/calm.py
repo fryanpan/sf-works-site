@@ -2,24 +2,28 @@
 Roles Map. Standard library only.
 
 Bryan's rulings (docs/decisions/street-safety.md in sf-works): a street is calm only with under 100 cars at the
-peak hour, both directions together (2026-11-28), at an 85th percentile speed of 20 mph or less (2026-11-29), and
-calm routes count every walking and biking trip, not only commutes (2026-11-29).
+peak hour, both directions together (2026-11-28), and at an 85th percentile speed of 20 mph or less (2026-11-29).
 
     import calm
     net = calm.CalmNetwork(blocks, bike_stress, walk_stress, walk_role, (bike_over, walk_over), separated, inputs,
                            calm.crossing_volumes(blocks, traffic_tests, layer))
-    net.share("walk", inputs["modes"]["walk"]["use"])          # today's calm share of walking trip-feet
+    net.share("walk", use)                                       # today's calm share of walking trip-feet, use per block
     net.weights("bike", st={"cut": {i: 5.3}})                     # per-block calm weight after a speed cut
     net.hits("walk", net.turns("walk"), {"signal": {node}})       # trips meeting a stressful crossing, per block
+    net.use_strata("len")                                         # the other pool for unmeasured blocks' speed
 
-A block's weight is 0 unless its stress is LOW or less after the volume line (a block crash-profiles.py's
-calm_cut() holds reads CUT_STRESS); then it's 1 for stairways and paths and, for bikes, a separated bikeway;
-otherwise the probability its 85th percentile speed is CALM_MPH or less: 1 or 0 where SFMTA counted it, else the
-share of counted blocks of its kind (residential or main, posted 25 or less or over, one lane a direction or more;
-SPEED_MIN counted blocks a kind, else the next coarser kind). A trip's feet on a block count less the trips that meet
-a stressful crossing at its far end (hits()): going straight through a corner with no signal and no stop sign facing
-every approach of the crossed street, where HCM's gap wait is over CROSS_DELAY seconds, or, with no volume, the
-crossed street is stress 3 or more. outcomes.py's docstring gives the sources for each number here.
+inputs is calm-inputs.json (analysis/crash-profiles/calm-inputs.py). A block's weight is 0 unless its stress is LOW
+or less after the volume line (a block crash-profiles.py's calm_cut() holds reads CUT_STRESS); then it's 1 for
+stairways and paths and, for bikes, a separated bikeway; otherwise the probability its 85th percentile speed is
+CALM_MPH or less: 1 or 0 where it was measured, else the share at or under CALM_MPH among the counted blocks of its
+pool. A pool is the counted blocks that pass the volume line, of the same kind (residential or main, posted 25 or
+less or over, one lane a direction or more), the same length band (LEN_BANDS) and, where the block has a peak figure,
+the same volume band (VOL_BANDS; a block with an estimated peak of CALM_PEAK or more pools with counted blocks that
+busy). A pool needs SPEED_MIN blocks, else the volume band, then the length band, then the kind's detail drop out.
+A trip's feet on a block count less the trips that meet a stressful crossing at its far end (hits()): going straight
+through a corner where the walker or rider has to find a gap in traffic that doesn't stop (no signal, and not every
+approach bringing traffic in faces a stop sign) and HCM's mean wait for a gap is over CROSS_DELAY seconds, or, with
+no volume, the crossed street is stress 3 or more. outcomes.py's docstring gives the sources for each number here.
 """
 import bisect
 import collections
@@ -34,6 +38,8 @@ CROSS_DELAY = 10.0   # seconds: HCM pedestrian delay level B's upper bound (NCHR
 WALK_FPS, WALK_TS = 3.5, 3.0
 BIKE_FPS, BIKE_START, BIKE_MARGIN = 14.7, 6.0, 3.0
 LANE_FT, PARK_FT = 11, 16
+LEN_BANDS = (250, 600)   # feet: the pools' block length bands
+VOL_BANDS = (50,)        # peak vehicles an hour under CALM_PEAK: the pools' volume bands
 
 
 def low_share(B, use, calm_w, hit=None):
@@ -61,12 +67,14 @@ def hcm_delay(v_hr, tc):
 class CalmNetwork:
     """The calm test on a street network: block weights, crossings and a fix state's changes."""
 
-    def __init__(self, blocks, bike_stress, walk_stress, walk_role, over, separated, inputs, cross_volumes, low=LOW):
+    def __init__(self, blocks, bike_stress, walk_stress, walk_role, over, separated, inputs, cross_volumes, low=LOW,
+                 counted=()):
         """blocks: the Street Roles blocks columns (cnn, name, cls, mph, dir, lanes, a, b, ft). bike_stress and
         walk_stress: each block's 1 to 4 rating before the volume line (None: not ridden). walk_role: stairways and
         paths. over: ({cnn: peak load} for bikes, the same for walking), the blocks the volume line holds (a load of
         1 or more; crash-profiles.py's calm_cut()). separated: CNNs with a Class I or IV bikeway today. inputs:
-        calm-inputs.json. cross_volumes: crossing_volumes()'s {block index: two-way peak vehicles an hour}."""
+        calm-inputs.json. cross_volumes: crossing_volumes()'s {block index: two-way peak vehicles an hour}. counted:
+        CNNs whose traffic figure is a count (crash-profiles.py's traffic_tests()), so their volume band is known."""
         B = self.B = blocks
         self.n = n = len(B["cnn"])
         self.low = low
@@ -83,6 +91,10 @@ class CalmNetwork:
         sp = inputs["speed"]
         self.v85 = [sp[c][0] if c in sp else None for c in B["cnn"]]
         self.vm = [sp[c][1] if c in sp else None for c in B["cnn"]]
+        self.cross_v = cross_volumes
+        counted = set(counted)
+        self.counted = [B["cnn"][i] in counted for i in range(n)]
+        self.strata = "len_vol"
         self.kind, self.dist = self._speed_kinds()
         self.at = collections.defaultdict(list)
         for i in range(n):
@@ -90,7 +102,7 @@ class CalmNetwork:
             self.at[B["b"][i]].append(i)
         self.signal = set(inputs["signal_nodes"])
         self.stopped = {(i, p) for i, p in inputs["stopped_approaches"]}
-        self.cross_v = cross_volumes
+        self.outbound = {(i, p) for i, p in inputs.get("outbound_only", ())}
         self.inputs = inputs
 
     def v95(self):
@@ -116,19 +128,61 @@ class CalmNetwork:
         lanes = "multi" if B["dir"][i] >= 2 else "single"
         return [(res, lim, lanes), (res, lim), (res,)]
 
-    def _speed_kinds(self, field=None):
+    def _length_band(self, i):
+        f = self.B["ft"][i]
+        return "ft<%d" % LEN_BANDS[0] if f < LEN_BANDS[0] else "ft<%d" % LEN_BANDS[1] if f < LEN_BANDS[1] else \
+            "ft>=%d" % LEN_BANDS[1]
+
+    def _volume_band(self, i, estimated=False):
+        """The block's peak hour volume band, from a count, or with estimated=True from any figure the traffic layer
+        has (a model or an estimate on most side streets)."""
+        v = self.cross_v.get(i)
+        if v is None or not (self.counted[i] or estimated):
+            return None
+        return "vph<%d" % VOL_BANDS[0] if v < VOL_BANDS[0] else "vph%d-%d" % (VOL_BANDS[0], CALM_PEAK) if v < CALM_PEAK \
+            else "vph>=%d" % CALM_PEAK
+
+    def _strata(self, i, strata):
+        """Pool keys for block i, finest first: kind with length band and volume band, kind with length band, then
+        the same for each coarser kind, then the kinds alone. strata "len_vol" bands by a counted volume,
+        "len_vol_est" by any volume figure, "len" not at all."""
+        ln = self._length_band(i)
+        vb = self._volume_band(i) if strata == "len_vol" else self._volume_band(i, True) if strata == "len_vol_est" else None
+        out = []
+        for k in self._kind_keys(i):
+            if vb:
+                out.append(k + (ln, vb))
+            out.append(k + (ln,))
+        return out + self._kind_keys(i)
+
+    def _speed_kinds(self, field=None, strata=None):
+        """(each block's pool key or None, {pool key: sorted 85th percentiles}). A counted block joins the pools of
+        its keys with no volume band only when it passes the volume line (not held by calm_cut(), and under
+        CALM_PEAK where a peak figure is known); a volume band pools the counted blocks in that band."""
+        strata = strata or self.strata
         vals = collections.defaultdict(list)
         v = field or self.v85
         for i in range(self.n):
-            if v[i] is not None:
-                for k in self._kind_keys(i):
+            if v[i] is None:
+                continue
+            passes = self.peak_b[i] is None and self.peak_w[i] is None and \
+                self._volume_band(i, True) != "vph>=%d" % CALM_PEAK
+            for k in self._strata(i, "len_vol_est"):
+                if len(k) > 1 and k[-1].startswith("vph"):
+                    vals[k].append(v[i])
+                elif passes:
                     vals[k].append(v[i])
         dist = {k: sorted(x) for k, x in vals.items()}
         kind = []
         for i in range(self.n):
-            ks = [k for k in self._kind_keys(i) if len(dist.get(k, ())) >= SPEED_MIN]
+            ks = [k for k in self._strata(i, strata) if len(dist.get(k, ())) >= SPEED_MIN]
             kind.append(ks[0] if ks else None)
         return kind, dist
+
+    def use_strata(self, strata):
+        """Switch the pools unmeasured blocks draw on: "len_vol" (the default), "len_vol_est" or "len"."""
+        self.strata = strata
+        self.kind, self.dist = self._speed_kinds()
 
     def speed_ok(self, i, cut=0.0, rel=0.0, v=None, dist=None):
         """Probability block i's 85th percentile is at or under CALM_MPH after a cut of `cut` mph and `rel` share."""
@@ -168,15 +222,23 @@ class CalmNetwork:
             return 0.0
         if p in st.get("allway", ()):
             return 0.0
-        if all((k, p) in self.stopped for k in g):
-            return 0.0
-        vols = [self.cross_v[k] for k in g if k in self.cross_v]
+        if all((k, p) in self.stopped or (k, p) in self.outbound for k in g):
+            return 0.0   # every approach that brings traffic into the corner faces a stop sign
         B = self.B
-        lanes = max(B["lanes"][k] for k in g)
-        W = LANE_FT * lanes + PARK_FT
         f = st.get("traffic", 1.0)
+        bt = st.get("block_traffic", {})
+        # A divided street meets the corner as two one-way carriageways on each side: its width and volume are the
+        # sum over one side, taken here as half the sum over both.
+        two = [k for k in g if not self._one_way(k)]
+        one = [k for k in g if self._one_way(k)]
+        lanes = max([B["lanes"][k] for k in two] + [sum(B["lanes"][k] for k in one) / 2.0 if len(one) > 1 else
+                                                     max([B["lanes"][k] for k in one] or [0])])
+        W = LANE_FT * lanes + PARK_FT
+        vt = [self.cross_v[k] * bt.get(k, 1.0) for k in two if k in self.cross_v]
+        vo = [self.cross_v[k] * bt.get(k, 1.0) for k in one if k in self.cross_v]
+        vols = vt + ([sum(vo) / 2.0] if len(vo) > 1 else vo)
         if vols:
-            v = max(vols) * f * st.get("block_traffic", {}).get(g[0], 1.0)
+            v = max(vols) * f
             stages = [(W / 2, v / 2)] * 2 if p in st.get("refuge", ()) else [(W, v)]
             d = 0.0
             for L, vv in stages:
@@ -195,6 +257,9 @@ class CalmNetwork:
         if mode == "walk" and p in st.get("rrfb", ()):
             return 1.0 - st["rrfb_yield"]
         return 1.0
+
+    def _one_way(self, k):
+        return (k, self.B["a"][k]) in self.outbound or (k, self.B["b"][k]) in self.outbound
 
     def hits(self, mode, turns, st):
         hit = [0.0] * self.n

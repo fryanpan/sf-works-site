@@ -10,16 +10,17 @@
  "share_network": 0.5492,
  "sf_to_sf_jobs": 257933,
  "miles_by_role": {
-  "through": 247.1,
-  "local": 704.8,
-  "bike": 173.1,
+  "through": 243.2,
+  "local": 706.7,
+  "bike": 175.0,
   "walk": 7.2
  },
  "miles_by_rule": {
-  "art": 88.3,
+  "art": 86.3,
   "art-brp": 33.9,
-  "art-sep": 66.8,
+  "art-sep": 64.9,
   "brp": 139.1,
+  "carfree": 4.0,
   "col": 90.6,
   "loc": 673.4,
   "par": 31.4,
@@ -55,8 +56,8 @@
   }
  },
  "through_streets": 180,
- "local_far_from_through": 0.1365,
- "local_far_arterials_only": 0.4759,
+ "local_far_from_through": 0.1359,
+ "local_far_arterials_only": 0.4741,
  "walk_blocks": 170,
  "blocks": 15165,
  "unrated_blocks": 469

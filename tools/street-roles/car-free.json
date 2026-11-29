@@ -1,0 +1,11 @@
+{
+  "about": "Blocks the city's street classification still classes as main streets but that are closed to private cars. They carry no through traffic, so tools/street-roles/street-roles.py never gives them the through role and they can't make a parallel street local. Each row names the block by CNN, with its cross streets as the centerlines print them, why it is car-free and where that is published.",
+  "blocks": [
+    {"cnn": "6436101", "street": "GREAT HWY", "from": "LINCOLN WAY", "to": "SLOAT BLVD",
+     "why": "Upper Great Highway, closed to private cars after voters passed Prop K on November 5, 2024; SFMTA set the closure for spring 2025.",
+     "source": "https://www.sfmta.com/projects/great-highway-pilot-project", "read": "2026-11-28"},
+    {"cnn": "6436201", "street": "GREAT HWY", "from": "LINCOLN WAY", "to": "SLOAT BLVD",
+     "why": "Upper Great Highway, closed to private cars after voters passed Prop K on November 5, 2024; SFMTA set the closure for spring 2025.",
+     "source": "https://www.sfmta.com/projects/great-highway-pilot-project", "read": "2026-11-28"}
+  ]
+}

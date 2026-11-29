@@ -41,6 +41,8 @@ ROLES, the default, in this order (ROLE_RULES below carries the sentence the pag
            are not.
   bike     any other block on the plan's network.
   local    every other surface street: residential streets (5).
+  A block listed in car-free.json (closed to private cars, such as the Upper Great Highway since Prop K) is read as a
+  residential street ("carfree"), so it is never through and never shadows a parallel street.
   Road tunnels (classcode 5 rows named "... TUNL": Broadway's Robert C Levy Tunnel and the Stockton Street tunnel) are
   read as arterials, so they are through ("tunnel") unless the plan rule makes them bike streets. Then
   thin_parallel makes a through block local ("par") where a busier through street runs parallel within 700 ft,
@@ -104,6 +106,7 @@ COMPONENTS = os.path.join(ROOT, "site", "data", "bike-history", "components.json
 TRACED = os.path.join(ROOT, "site", "data", "north-star", "traced.geojson")
 MUNI = os.path.join(ROOT, "data", "muni-streets", "blocks.json")
 BLOCKS = os.path.join(ROOT, "data", "extract", "census-blocks", "2020.json")
+CAR_FREE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "car-free.json")
 
 CENTERLINE_SELECT = "cnn,streetname,f_st,t_st,f_node_cnn,t_node_cnn,classcode,layer,oneway,analysis_neighborhood,line"
 SF = "06075"
@@ -136,6 +139,8 @@ ROLE_RULES = {
     "loc": "A residential street in the city's street classification, so it serves local trips.",
     "walk": "A stairway or path for people on foot. It shows as a local street and isn't ridden.",
     "tunnel": "A road tunnel. There's no other way through the hill, so it carries through traffic.",
+    "carfree": "Closed to private cars, so it carries no through traffic, though the city's street classification "
+               "still lists it as a main street.",
     "par": "A main street in the city's street classification, but a busier parallel through street runs within a "
            "block, so this one serves local trips.",
 }
@@ -484,6 +489,7 @@ def prepare(args):
     aa, aa_year = all_ages_today()
     plan = plan_blocks()
     muni = set(json.load(open(MUNI, encoding="utf-8"))["blocks"])
+    car_free = {b["cnn"] for b in json.load(open(CAR_FREE, encoding="utf-8"))["blocks"]}
 
     blocks = []
     for r in rows:
@@ -501,6 +507,9 @@ def prepare(args):
     blocks.sort(key=lambda x: int(x[0]))
     if len({b[0] for b in blocks}) != len(blocks):
         raise SystemExit("prepare: duplicate CNNs among the kept blocks")
+    missing = car_free - {b[0] for b in blocks}
+    if missing:
+        raise SystemExit("prepare: car-free.json names CNNs the centerlines no longer keep: %s" % sorted(missing))
 
     node_ix, node_xy = {}, []
     for _, _, _, _, a, b, co in blocks:
@@ -514,7 +523,11 @@ def prepare(args):
     for cnn, r, cls, layer, a, b, co in blocks:
         p = plan.get(cnn, "")
         tunnel = (r.get("streetname") or "").endswith(" TUNL")
-        role, why = default_role("3" if tunnel else cls, layer, p)
+        if cnn in car_free:
+            role, why = default_role("5", layer, p)
+            why = "carfree"
+        else:
+            role, why = default_role("3" if tunnel else cls, layer, p)
         if tunnel and why == "art":
             why = "tunnel"
         two_way = (r.get("oneway") or "B") == "B"

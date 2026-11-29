@@ -9,10 +9,10 @@
  },
  "Passenger Car": {
   "front_end_height_in": 41.8,
-  "front_end_rows": 19221,
+  "front_end_rows": 19233,
   "height_in": 58.4,
-  "height_rows": 19277,
-  "rows": 19270,
+  "height_rows": 19289,
+  "rows": 19282,
   "weight_lb": 3298
  },
  "Pickup or Panel Truck": {
@@ -33,10 +33,10 @@
  },
  "Sport Utility Vehicle": {
   "front_end_height_in": 49.3,
-  "front_end_rows": 6981,
+  "front_end_rows": 6986,
   "height_in": 67.4,
-  "height_rows": 6998,
-  "rows": 6998,
+  "height_rows": 7003,
+  "rows": 7003,
   "weight_lb": 4009
  }
 }

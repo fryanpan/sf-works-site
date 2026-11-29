@@ -97,7 +97,7 @@ def micro_class(body, party, key, brands):
     the body type; a bicyclist party is a bicycle. ("", None) for a pedestrian or any other non-motor row."""
     words = _words(key)
     pairs = {a + b for a, b in zip(words, words[1:])}
-    brand = brand_of(key, brands)
+    brand = brand_of(key, brands, body)
     said = set(words) | pairs
     if body == "Pedestrian" or (party == "Pedestrian" and body not in MICRO_BODY):
         return "", None
@@ -109,6 +109,8 @@ def micro_class(body, party, key, brands):
         k = EBIKE
     elif brand and brand[1] == "e-scooter":
         k = MICRO
+    elif brand and brand[0] in SCOOTER_FLEETS and body == "Motorized Bicycle":
+        k = MICRO  # a LIME or SKIP coded as a motorized bicycle is the fleet's e-scooter
     elif body in MICRO_BODY:
         k = MICRO_BODY[body]
     elif party == "Bicyclist":
@@ -129,27 +131,60 @@ def _words(key):
     return [w for w in (re.sub(r"[^A-Z0-9]", "", w) for w in re.split(r"[\s/-]+", key or "")) if w]
 
 
-def brand_of(key, brands):
-    """(brand, kind) of the bicycle, e-bike or e-scooter brand the text names, or None."""
+def brand_of(key, brands, body=None):
+    """(brand, kind) of the bicycle, e-bike or e-scooter brand the text names, or None.
+
+    In order: one to three words joined, matching an alias exactly; an alias of four letters or more that begins a
+    longer word (SEGWAYNINEBOT), unless it matches only as a whole word (HOVER is not HOVERFLY); one edit away from an
+    alias of five letters or more, when only one brand is that close (DURLTRON is Dualtron, HIBAY is Hiboy). An alias
+    in BICYCLE_ONLY (GT, DIAMOND) counts only on a Bicycle body type."""
     words = _words(key)
-    brand = None
+    ok = (lambda a: a not in BICYCLE_ONLY or body == "Bicycle")  # noqa: E731
     for n in (3, 2, 1):
         for i in range(len(words) - n + 1):
             k = "".join(words[i:i + n])
-            if k in brands:
-                brand = brands[k]
-                break
-        if brand:
-            break
-    if not brand:
-        # A brand run onto other words (SEGWAYNINEBOT, KHSELITE): the longest alias of three letters or more that begins
-        # a longer word.
-        for w in words:
-            hits = [a for a in brands if len(a) >= 3 and w.startswith(a) and len(w) >= len(a) + 3]
-            if hits:
-                brand = brands[max(hits, key=lambda a: (len(a), a))]
-                break
-    return brand
+            if k in brands and ok(k):
+                return brands[k]
+    for w in words:
+        hits = [a for a in brands if len(a) >= 4 and a not in WHOLE_WORD and ok(a) and w.startswith(a)
+                and len(w) >= len(a) + 3]
+        if hits:
+            return brands[max(hits, key=lambda a: (len(a), a))]
+    for n in (2, 1):
+        for i in range(len(words) - n + 1):
+            k = "".join(words[i:i + n])
+            if len(k) < 5 or k in NOT_BRAND_WORDS or k.isdigit():
+                continue
+            near = {brands[a] for a in brands if len(a) >= 5 and ok(a) and a[0] == k[0] and one_edit(k, a)}
+            if len(near) == 1:
+                return near.pop()
+    return None
+
+
+def one_edit(a, b):
+    """True when a and b differ by exactly one inserted, deleted or changed character."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) == 1
+    if len(a) > len(b):
+        a, b = b, a
+    return any(b[:i] + b[i + 1:] == a for i in range(len(b)))
+
+
+# Aliases that match only as a whole word, never as the start of a longer one.
+WHOLE_WORD = {"HOVER", "SPEC", "SPECIAL", "WING", "FLUID", "TERN", "CUBE", "LOOK", "SKIP", "SPIN", "BIRD",
+              "SCOOT", "KING"}
+# Aliases read only on a Bicycle body type: GT is also a scooter or car model suffix (METEOR GT, CONT GT).
+BICYCLE_ONLY = {"GT", "DIAMOND", "DIAMONDB"}
+# Words one edit from a brand alias that are not brands (BLACK, ELECTRIC).
+NOT_BRAND_WORDS = {"BLACK", "WHITE", "GREEN", "BROWN", "SILVER", "ORANGE", "PURPLE", "YELLOW", "GRAY", "GREY", "BLUE",
+                   "ELECTRIC", "SCOOTER", "BICYCLE", "BIKES", "MOTOR", "MOPED", "BOARD", "MOUNTAIN", "MODEL",
+                   "UNKNOWN", "SPORT", "CRUISER", "HYBRID", "ROAD", "CITY", "URBAN", "PEDAL", "ALLEN", "JAMES",
+                   "JENSON", "HOMER", "GRANT", "TRACK", "KLEEN", "GENUE", "MARINE"}
+# Shared fleets that rent only, or mostly, e-scooters: on a Motorized Bicycle row their vehicle is an e-scooter.
+SCOOTER_FLEETS = {"LIME", "SKIP", "SPIN", "BIRD"}
+
 # Makers whose "van" with no model is a full-size van. Ford, GM, Ram, Mercedes and Freightliner have sold no minivan
 # since 2007 (Ford Freestar, Chevrolet Uplander), and Bryan's 2026-11-28 review read FORD/VAN as a full-size van.
 VAN_MAKES = {"FORD", "CHEVROLET", "GMC", "RAM", "MERCEDES-BENZ", "FREIGHTLINER"}

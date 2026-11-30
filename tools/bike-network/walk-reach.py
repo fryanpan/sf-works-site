@@ -104,11 +104,15 @@ def main():
         return "".join(out)
 
     G = walknet.graph()
+    # The network's Overpass base time goes under "osm_base", not a stamp key such as "fetched_on": lib/stable.py
+    # masks stamp keys, so a refetched network that moved no level kept the old time, and the quality check
+    # walk-reach/current-network and coordination-projects.py, which match it to the cache, failed (refresh of
+    # 2026-11-30). The time changes only when the cache does, so a run with no new data still writes nothing.
     doc = {
         "note": ("Per point, the first distance in `thresholds` within which a bikeway of the code lies by walking (lib/walknet.py); "
                  "len(thresholds) means none. Points: reach.json's census block rows, then its schools, then its libraries, in order."),
         "network": {"source": "OpenStreetMap via Overpass, OSMnx 2.1.1's walk filter plus cycle paths (tools/travel/osm-walk-network.py)",
-                    "fetched_on": G.osm_base, "ways": G.ways, "nodes": len(G.x), "edges": len(G.eu),
+                    "osm_base": G.osm_base, "ways": G.ways, "nodes": len(G.x), "edges": len(G.eu),
                     "largest_component_share": round(G.component_sizes[0] / len(G.x), 4)},
         "method": {"sample_m": walknet.SAMPLE_M, "source_snap_m": walknet.SOURCE_SNAP_M, "fallback_snap_m": walknet.FALLBACK_SNAP_M,
                    "target_slack_m": walknet.TARGET_SLACK_M, "min_component": walknet.MIN_COMPONENT},

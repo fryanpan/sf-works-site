@@ -21,7 +21,8 @@ share the same lane" 11% + 13% = 24%, a Slow Street 27% + 28% = 55%. https://www
 
 ROWS. Each row is the length-weighted mean over every direction of a ridden SF block of that type (a block with a
 lane one way and none the other counts half its length in each). The rigid row is Class IV blocks as they would read
-with a rigid barrier, the population its shift is fitted on. TOLERANCE 1 point: the shifts are fitted to 0.01 on the
+hardened with a rigid barrier, the population its shift is fitted on; the Class I row, shown beside it but not fitted,
+is the paths actually scored at the rigid level. TOLERANCE 1 point: the shifts are fitted to 0.01 on the
 logit, so a row can only miss by rounding. Matching the six rows is the fit, not a test. The tests are the order of
 the types, the parallel routes and a shift that stays put on a refit.
 
@@ -46,7 +47,7 @@ import comfort  # noqa: E402
 TOL = 0.01
 ROWS = [  # (row, type the score uses, type whose blocks it averages over)
     ("Flex posts", "flex", "flex"),
-    ("Rigid barrier", "rigid", "flex"),
+    ("Rigid barrier (Class IV hardened)", "rigid", "flex"),
     ("Painted lane", "paint", "paint"),
     ("Painted lane, busy street", "paint_busy", "paint_busy"),
     ("Slow Street", "slow", "slow"),
@@ -56,43 +57,49 @@ PARALLEL = [("POLK ST", "VAN NESS AVE"), ("VALENCIA ST", "GUERRERO ST")]
 
 
 def type_blocks(net, btype):
-    """{Jensen utility rounded to 0.01: feet} over every direction of a ridden block of type btype."""
+    """{(Jensen utility, utility riding in traffic on a Slow Street or None), both rounded to 0.01: feet} over every
+    direction of a ridden block of type btype, as ComfortNetwork.bike_parts() gives them."""
     B = net.B
     out = collections.Counter()
     for i in range(net.n):
         if net.walk_role[i]:
             continue
-        lane = 1 if net.road_lanes(i) >= 4 else 0
-        for w, f, t in net.bike_types(i):
+        for w, t, u, us in net.bike_parts(i):
             if t == btype:
-                out[round(comfort.bike_segment_utility(net.mot(i), net.speed_kmh(i), f, lane, net.d), 2)] += w * B["ft"][i]
+                out[(round(u, 2), None if us is None else round(us, 2))] += w * B["ft"][i]
     return out
 
 
-def mean_share(blocks, shift, level="ls"):
-    """Length-weighted share comfortable over type_blocks() at a cutoff shift."""
+def mean_share(blocks, btype, shift, shifts, level="ls"):
+    """Length-weighted share over type_blocks() with btype at `shift` and the other types at `shifts`, scored as
+    comfort.direction_share() scores a direction."""
     den = sum(blocks.values())
-    a = comfort.BIKE_ALPHA[level] + shift
-    return sum(comfort.logistic(a + u) * w for u, w in blocks.items()) / den if den else None
+    sh = dict(shifts, **{btype: shift})
+    return sum(comfort.direction_share(btype, u, us, level, sh) * w for (u, us), w in blocks.items()) / den \
+        if den else None
 
 
-def fit_one(blocks, target, level="ls"):
+def fit_one(blocks, btype, target, shifts, level="ls"):
     """The shift, to 0.01 on -10 to 5, whose mean share is nearest target (the mean rises with the shift)."""
     lo, hi = -1000, 500
     while hi - lo > 1:
         mid = (lo + hi) // 2
-        if mean_share(blocks, mid / 100.0, level) < target:
+        if mean_share(blocks, btype, mid / 100.0, shifts, level) < target:
             lo = mid
         else:
             hi = mid
-    return min((lo / 100.0, hi / 100.0), key=lambda sh: abs(mean_share(blocks, sh, level) - target))
+    return min((lo / 100.0, hi / 100.0), key=lambda x: abs(mean_share(blocks, btype, x, shifts, level) - target))
 
 
 def fit(net):
-    """{type: shift} so each type's mean over SF's ridden blocks equals EMC's share; rigid fitted on Class IV."""
-    pools = {t: type_blocks(net, t) for t in ("flex", "paint", "paint_busy", "slow", "shared")}
+    """{type: shift} so each type's mean over SF's ridden blocks equals EMC's share; rigid fitted on Class IV.
+    Slow Street first, since a Slow Street with a lane can take its share."""
+    pools = {t: type_blocks(net, t) for t in ("flex", "rigid", "paint", "paint_busy", "slow", "shared")}
     pools["rigid"] = pools["flex"]
-    return {t: fit_one(pools[t], comfort.EMC_SHARE[t], net.level) for t in comfort.EMC_SHARE}
+    out = dict(net.shifts)
+    for t in ("slow", "shared", "paint", "paint_busy", "flex", "rigid"):
+        out[t] = fit_one(pools[t], t, comfort.EMC_SHARE[t], out, net.level)
+    return out
 
 
 def street_share(net, name, mode="bike"):
@@ -149,13 +156,18 @@ def validate(net=None):
     net = net or comfort.load()
     pools = {}
     rows = []
+    one = {t: comfort.BIKE_CUTOFF_SHIFT for t in comfort.EMC_SHARE}
+    zero = {t: 0.0 for t in comfort.EMC_SHARE}
     for name, t, pop in ROWS:
         b = pools.setdefault(pop, type_blocks(net, pop))
-        sc = mean_share(b, net.shifts[t], net.level)
+        sc = mean_share(b, t, net.shifts[t], net.shifts, net.level)
         rows.append({"row": name, "type": t, "emc": comfort.EMC_SHARE[t], "score": sc,
-                     "one_shift": mean_share(b, comfort.BIKE_CUTOFF_SHIFT, net.level),
-                     "danish": mean_share(b, 0.0, net.level), "miles": sum(b.values()) / 5280.0,
+                     "one_shift": mean_share(b, t, one[t], one, net.level),
+                     "danish": mean_share(b, t, 0.0, zero, net.level), "miles": sum(b.values()) / 5280.0,
                      "within": abs(sc - comfort.EMC_SHARE[t]) <= TOL + 1e-9})
+    paths = type_blocks(net, "rigid")
+    class_i = {"score": mean_share(paths, "rigid", net.shifts["rigid"], net.shifts, net.level),
+               "miles": sum(paths.values()) / 5280.0}
     by = {r["type"]: r["score"] for r in rows}
     order = by["rigid"] > by["flex"] > by["paint"] > by["paint_busy"] and by["slow"] > by["shared"]
     par = [{"pick": a, "over": b, "pick_score": street_share(net, a), "over_score": street_share(net, b)}
@@ -167,6 +179,7 @@ def validate(net=None):
     no_vol = [i for i in range(net.n) if not net.walk_role[i] and i not in net.vol]
     passed = all(r["within"] for r in rows) and stable and all(r["ranks_right"] for r in par)
     return {"level": net.level, "shifts": net.shifts, "refit": refit, "shift_stable": stable, "rows": rows,
+            "class_i": class_i,
             "order_holds": order, "parallel": par, "passes": passed,
             "no_volume": {"blocks": len(no_vol), "miles": round(sum(net.B["ft"][i] for i in no_vol) / 5280.0)}}
 
@@ -186,12 +199,14 @@ def main():
         print(json.dumps(v, indent=1, sort_keys=True))
         sys.exit(0 if v["passes"] else 1)
     print("Bike comfort share by EMC picture: each type's level is EMC's share; Jensen ranks blocks within a type")
-    print("%-26s %6s %7s %6s %8s %7s %6s %6s" % ("EMC picture", "EMC", "score", "shift", "1 shift", "Danish", "miles",
+    print("%-34s %6s %7s %6s %8s %7s %6s %6s" % ("EMC picture", "EMC", "score", "shift", "1 shift", "Danish", "miles",
                                                 "match"))
     for r in v["rows"]:
-        print("%-26s %6s %7s %6.2f %8s %7s %6.0f %6s" % (r["row"], pct(r["emc"]), pct(r["score"]), v["shifts"][r["type"]],
+        print("%-34s %6s %7s %6.2f %8s %7s %6.0f %6s" % (r["row"], pct(r["emc"]), pct(r["score"]), v["shifts"][r["type"]],
                                                         pct(r["one_shift"]), pct(r["danish"]), r["miles"],
                                                         "yes" if r["within"] else "NO"))
+    print("Class I paths, scored at the rigid level (not fitted): %s over %.0f miles" % (pct(v["class_i"]["score"]),
+                                                                                  v["class_i"]["miles"]))
     print("one shift = %.2f for every type, fitted to flex posts, rigid barrier and busy-street paint alone"
           % comfort.BIKE_CUTOFF_SHIFT)
     print("order rigid > flex > paint > busy paint, Slow Street > shared: %s" % ("holds" if v["order_holds"] else "FAILS"))
@@ -203,7 +218,7 @@ def main():
               "wait passes, %s where it fails; order agrees with the HCM wait on %s of pairs"
               % (m, c["crossings"], c["trips"], pct(c["share"]), pct(c["share_hcm_calm"]), pct(c["share_hcm_not_calm"]),
                  pct(c["rank_agreement"])))
-    print("ridden blocks with no traffic volume, scored at 0 cars: %d (%d miles)" % (v["no_volume"]["blocks"],
+    print("ridden blocks with no traffic volume, given their class's median: %d (%d miles)" % (v["no_volume"]["blocks"],
                                                                                 v["no_volume"]["miles"]))
     print("refit shifts %s" % ("match the stored ones" if v["shift_stable"] else "DIFFER: %s" % json.dumps(v["refit"])))
     print("CHECK %s" % ("PASSES" if v["passes"] else "FAILS"))

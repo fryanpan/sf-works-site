@@ -105,6 +105,15 @@ class Types(unittest.TestCase):
                 self.assertGreater(slow, p[None])
 
 
+    def test_painting_a_slow_street(self):
+        # a Slow Street that gets a lane takes the better of the two, on an arterial too
+        for mot, art in ((100, False), (900, True), (2000, True)):
+            u_none = C.bike_segment_utility(mot, 18, None)
+            slow = C.direction_share("slow", u_none)
+            painted = C.direction_share(C.bike_type("lane", art, True), C.bike_segment_utility(mot, 18, "lane"), u_none)
+            self.assertGreaterEqual(painted, slow)
+
+
 class Directions(unittest.TestCase):
     def test_split(self):
         mi = 190 / 5280
@@ -167,6 +176,23 @@ class Network(unittest.TestCase):
         net.vol[2] = 300.0
         self.assertEqual(net.shifts, C.BIKE_TYPE_SHIFT)
         self.assertGreater(net.block("3")["bike"], before)
+
+    def test_missing_inputs(self):
+        net = toy()
+        del net.vol[1]                       # A St, class 5: takes class 5's median (block 0's 50)
+        self.assertEqual(net.mot(1), 50.0)
+        net.bikeways["2"] = {"m": {}, "s": 2 * 300 / 5280}   # a Slow Street with no count: 15 mph limit
+        self.assertAlmostEqual(net.speed_kmh(1), 15 * net.speed_ratio["res"] * C.KMH_PER_MPH)
+        self.assertEqual([t for _, _, t in net.bike_types(1)], ["slow"])
+
+    def test_shifts_need_their_inputs(self):
+        B = toy().B
+        args = (B, {"speed": {}, "signal_nodes": [], "stopped_approaches": []}, {}, {})
+        with self.assertRaises(ValueError):
+            C.ComfortNetwork(*args, level="ms")
+        with self.assertRaises(ValueError):
+            C.ComfortNetwork(*args, defaults={"park": 10})
+        C.ComfortNetwork(*args, level="ms", shifts=C.BIKE_TYPE_SHIFT)
 
     def test_crossing(self):
         net = toy()

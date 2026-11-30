@@ -125,7 +125,7 @@ const oneMap = (k, src) => `<figure class="nt-one">${key(k)}${mapEl(k, RANGE[k],
 // The five ways to work, on one scale, plus the shared key in the sixth cell.
 const modeHi = RANGE[MODES[0]];
 const modePanels = MODES.map((k) => `<div class="nt-panel"><h4>${esc(M[k].short)} <span class="u">SF ${fmt(k, CITY[k])}</span></h4>${mapEl(k, modeHi, `Map of the share who ${M[k].short.toLowerCase()}`)}</div>`).join("")
-  + `<div class="nt-panel nt-panel-key"><h4>Share of working residents</h4>${key(MODES[0], { hi: modeHi, city: null })}<p class="nt-src">${M[MODES[0]].src}</p></div>`;
+;
 
 // City Hall by each way, on one scale: 0 to an hour, with an hour or more in the darkest band.
 const CH = ["cityhall_muni", "cityhall_bike", "cityhall_car", "cityhall_walk"];
@@ -369,7 +369,6 @@ ${both((w) => calmChart("walk", w))}
 
 <h4 id="biking">Biking</h4>
 <p>The same, for a ${P.short_min}-minute ride at ${P.ride_mph} mph.</p>
-${calmKey()}
 ${both((w) => calmChart("bike", w))}
 
 <h3 id="crime">Crime</h3>
@@ -392,7 +391,7 @@ ${mapEl("stops", CRIME_HI, "Map of Muni stops by violent crime reports within 20
 <h2 id="convenience">Convenience</h2>
 <h3 id="how-workers-get-to-work">How Workers Get to Work</h3>
 <p>How each tract's workers usually get to work, from the ${a("https://data.census.gov/table?q=B08301&g=050XX00US06075$1400000", "Census Bureau's 2020 to 2024 survey")}. The maps share one scale.</p>
-<div class="fig wide"><div class="nt-grid g3">${modePanels}</div></div>
+<div class="fig wide"><p class="nt-src" style="margin:0 0 3px">Share of working residents</p>${key(MODES[0], { hi: modeHi, city: null })}<div class="nt-grid g3">${modePanels}</div><p class="nt-src">${M[MODES[0]].src}</p></div>
 <p class="nt-src">The five years include 2021's work-from-home peak. In ${a("https://data.census.gov/table/ACSDT1Y2024.B08301?g=050XX00US06075", "2024 alone")}, 21% worked from home and 25% took transit.</p>
 
 <h3 id="time-to-get-downtown">Time to Get Downtown</h3>

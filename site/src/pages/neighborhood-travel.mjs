@@ -73,7 +73,7 @@ const median = (k) => {
 
 // ---- calm trips ------------------------------------------------------------------------------------------------
 
-const KIND_LABEL = { work: "Work", grocery: "Grocery store", library: "Library", park: "Park", commercial: "Commercial district", elementary: "Elementary school" };
+const KIND_LABEL = { work: "Work", grocery: "Grocery store", library: "Library", park: "Park", commercial: "Commercial district", elementary: "Elementary school", high: "High school" };
 const DARK = RAMP[RAMP.length - 1], LIGHT = RAMP[1];
 function calmRows(mode) {
   return R.kinds.map(([k]) => {

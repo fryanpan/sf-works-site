@@ -87,7 +87,7 @@ DRAWS = 20
 SEED = 20261129
 # The kinds of place, in the order the page lists them. "work" is the commute, the rest the nearest place.
 KINDS = [("work", "Work"), ("grocery", "Grocery store"), ("library", "Library"), ("park", "Park"),
-         ("commercial", "Commercial district"), ("elementary", "Elementary school")]
+         ("commercial", "Commercial district"), ("elementary", "Elementary school"), ("high", "High school")]
 LAT0 = math.radians(37.76)
 FT_PER_DEG_LAT = 364000.0
 

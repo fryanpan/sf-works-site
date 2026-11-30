@@ -10,8 +10,8 @@ more than 0.01 from comfort.BIKE_CUTOFF_SHIFT (the inputs have moved since the s
 
 Bryan, 2026-11-29: the calm metric is a continuous comfort score (docs/decisions/street-safety.md in sf-works). The
 proposal (research/notes/street-safety-2026-11/2026-11-29-calm-metric-proposal.mdx) sets the tests and the fallback:
-"we go back to pass or fail if the block score can't reproduce the EMC shares". Bryan, 2026-11-30 (r-u-ZkMBs2jD52):
-"Calibrate to SF", shifting the model's comfort cutoff to match EMC's three SF shares (lib/comfort.py, CALIBRATED TO
+"we go back to pass or fail if the block score can't reproduce the EMC shares". Bryan, 2026-11-30
+(docs/decisions/street-safety.md in sf-works): "Calibrate to SF", shifting the model's comfort cutoff to match EMC's three SF shares (lib/comfort.py, CALIBRATED TO
 SF). The fit takes the three rows marked fitted below; the other two are held out, a check the fit didn't see.
 
 EMC SHARES. EMC Research for SFMTA, Active Communities Plan resident survey, 2023, pp. 27-28 (Q21-29), "how

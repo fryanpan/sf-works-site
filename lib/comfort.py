@@ -31,8 +31,8 @@ six levels, so P = 1 / (1 + exp(-(alpha_ls + U))) on Jensen's Danish scale (bike
 SHARE formulas, p. 11). The proposal treats satisfied as comfortable (research/notes/street-safety-2026-11/
 2026-11-29-calm-metric-proposal.mdx in sf-works). `level="ms"` gives the top two levels.
 
-CALIBRATED TO SF. Bryan, answering "Calibrate it to SF's survey, or keep pass or fail?" (r-u-ZkMBs2jD52, 2026-11-30):
-"Calibrate to SF", the option "Shift the model's comfort cutoff so it matches EMC's three SF shares, keeping Jensen's
+CALIBRATED TO SF. Bryan, answering "Calibrate it to SF's survey, or keep pass or fail?" on 2026-11-30
+(docs/decisions/street-safety.md in sf-works): "Calibrate to SF", the option "Shift the model's comfort cutoff so it matches EMC's three SF shares, keeping Jensen's
 weights for the order." Danish raters were far more satisfied with a painted lane than SF residents are comfortable in
 one, so the bike segment model's cutoff moves by BIKE_CUTOFF_SHIFT on the logit scale: every bike block's utility is
 compared against alpha_ls + BIKE_CUTOFF_SHIFT, and Jensen's weights, which set the order, are unchanged. The shift is

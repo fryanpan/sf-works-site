@@ -28,7 +28,8 @@ line, with how many of them are archive days. "comparison" carries the summary o
 score of the archive days against 511's record once 511 posts the month, for the About page.
 
 Checks before writing (a failure exits 1 and leaves the old file): every date once and in order; no archive day in a
-month 511 has posted; the newest 511 month pooled from its days within TOL_EWT minute of muni.json's excess wait for
+month 511 has posted; each archive day's scheduled departures, with those of its feed-outage hours, within TOL_EB of
+the nearest day-type median of the newest 511 month; the newest 511 month pooled from its days within TOL_EWT minute of muni.json's excess wait for
 that month, TOL_MPH of its speed and TOL_RUN of trip_analyze.py's running time; every listed line present.
 Idempotent: no run date written; "updated" moves only when new data is read. Reaches no network.
 Usage: python3 tools/muni/muni-ewt/muni_daily.py
@@ -139,7 +140,9 @@ if m511:
             a = [p + q for p, q in zip(a, x)]
     v = value(a)
     # Check: each archive day's scheduled frequent departures (cable cars out) within TOL_EB of the nearest day-type
-    # median of that month on 511's record, so a day missing lines or hours can't pass as a full one
+    # median of that month on 511's record, so a day missing lines or hours can't pass as a full one. The departures
+    # in the hours ewt_month.py's feed-outage rule left out (days.csv outage_eb, written by rt_daily.py) count back
+    # in: those hours are known and dropped by the same rule 511's own days go through, not missing.
     import datetime, statistics
     kind = lambda sd: datetime.date(int(sd[:4]), int(sd[4:6]), int(sd[6:])).weekday()
     meds = {}
@@ -148,10 +151,10 @@ if m511:
         if xs:
             meds[k] = statistics.median(xs)
     for sd in (x for x in city if src[x] == "rt-archive"):
-        eb = city[sd][1]
+        eb = city[sd][1] + num(rt_days.get(sd, {}).get("outage_eb"))
         near = min(meds.values(), key=lambda mv: abs(eb - mv)) if meds else None
         if near is None or abs(eb / near - 1) > TOL_EB:
-            errors.append(f"{sd}: archive day's scheduled departures {eb:.0f}, nearest day-type median of {m511} {near}")
+            errors.append(f"{sd}: archive day's scheduled departures {eb:.0f} (with feed-outage hours), nearest day-type median of {m511} {near}")
     tr = next((t for t in site["trend"] if t["month"] == m511), None)
     run = {r["month"]: float(r["run_share"]) for r in read(os.path.join(D, "summary_trip", "run_system_month.csv"))}
     if tr is None:

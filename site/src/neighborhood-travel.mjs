@@ -11,7 +11,7 @@ import nodePath from "node:path";
 
 const readData = (f) => JSON.parse(fs.readFileSync(nodePath.join(import.meta.dirname, "..", "data", f), "utf8"));
 export const D = readData("neighborhood-travel.json");
-// The article's added measures: calm trips to daily places, City Hall by bike and car, and crime at Muni stops
+// The article's added measures: comfortable trips to daily places, City Hall by bike and car, and crime at Muni stops
 // (tools/travel/residents-travel.py), and the Daily Trips map's block data for Muni frequency near home.
 export const R = readData("residents-travel.json");
 const DT = readData("daily-trips.json");
@@ -126,9 +126,9 @@ export const NONE = "#e4e7eb";
 const lastDay = (ym) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).toISOString().slice(0, 10);
 // The oldest read among the live sources (crashes, High Injury Network, street centerlines), so the page's
 // "Data updated" line never claims newer data than one of its maps holds.
-// The article's live sources are the crime reports and the calm street data; its "Data updated" line gives the
+// The article's live sources are the crime reports and the street data the comfort score reads; its "Data updated" line gives the
 // older of their reads, so it never claims newer data than one of its figures holds.
-export const READ = [R.crime.read, R.calm_basis.data_read].filter(Boolean).map((d) => String(d).slice(0, 10)).sort().slice(0, 1);
+export const READ = [R.crime.read, R.comfort_basis.data_read].filter(Boolean).map((d) => String(d).slice(0, 10)).sort().slice(0, 1);
 
 export const SOURCES = [
   { label: "U.S. Census Bureau, American Community Survey 2020-2024 5-year, tables B01003 and B08301, by tract (via Census Reporter)", href: "https://api.censusreporter.org/1.0/data/show/acs2024_5yr?table_ids=B01003,B08301,B25044&geo_ids=140|05000US06075", read: "2026-11-17" },
@@ -136,7 +136,9 @@ export const SOURCES = [
   { label: "DataSF, Census 2020: Census Tracts for San Francisco", href: "https://data.sfgov.org/d/sevw-6tgi", read: D.asof.tracts_read },
   { label: "DataSF, Census 2020: Blocks for San Francisco (residents per block)", href: "https://data.sfgov.org/d/p2fw-hsrv", read: "2026-09-22" },
   { label: "U.S. Census Bureau, LEHD Origin-Destination Employment Statistics (LODES 8), 2023, San Francisco residents who work in San Francisco", href: "https://lehd.ces.census.gov/data/", read: "2026-11-28" },
-  { label: "SF Works, Street Roles Map calm street test (DataSF street centerlines and speed surveys, SFMTA traffic lanes, counts and bikeways)", href: "/transportation/street-roles/about", read: R.calm_basis.data_read },
+  { label: "SF Works comfort score, on the Street Roles Map's street data (DataSF street centerlines and speed surveys, SFMTA traffic lanes, counts and bikeways)", href: "/transportation/street-roles/about", read: R.comfort_basis.data_read },
+  { label: "EMC Research for SFMTA, 2023 survey of residents' comfort on bike facilities", href: "https://www.sfmta.com/media/36093/download?inline", read: "2026-11-29" },
+  { label: "S. U. Jensen, Pedestrian and Bicycle Level of Service on Roadway Segments (2007), and at Intersections, Roundabouts and other Crossings", href: "https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf", read: "2026-11-29" },
   { label: "DataSF, Police Department Incident Reports: 2018 to Present", href: "https://data.sfgov.org/d/wg3w-h783", read: R.crime.read, through: R.crime.to },
   { label: "City Controller's Office, City Survey 2023 (DataSF)", href: "https://data.sfgov.org/d/nufj-bfbw", read: "2026-11-17" },
   { label: "DataSF, Analysis Neighborhoods (outlines for the City Survey map)", href: "https://data.sfgov.org/d/j2bu-swwd", read: "2026-11-27" },

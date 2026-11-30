@@ -1,26 +1,27 @@
 #!/usr/bin/env python3
-"""The measures "How Residents Travel" adds to the tract data: residents with a short walk or ride on calm streets the whole way to each kind of daily place, minutes to City Hall by bike and by car per tract, violent crime reports at frequent Muni stops, and the City Survey's night safety by neighborhood with outlines, in site/data/residents-travel.json.
+"""The measures "How Residents Travel" adds to the tract data: residents with a short walk or ride to each kind of daily place and how many would be comfortable making it (the comfort score), minutes to City Hall by bike and by car per tract, violent crime reports at frequent Muni stops, and the City Survey's night safety by neighborhood with outlines, in site/data/residents-travel.json.
 
     ~/.venvs/sf-works-geo/bin/python tools/travel/residents-travel.py          # writes site/data/residents-travel.json
     ~/.venvs/sf-works-geo/bin/python tools/travel/residents-travel.py --check  # the checks on the file on disk
 
 Every input is another step's output; this step fetches nothing.
 
-CALM TRIPS  The calm street test is the Street Roles Map's and the crash fix explorer's, as
-  analysis/crash-profiles/calm-competitive.py state writes it per block and corner (out/all-trips/calm-state.json):
-  calm_p is each block's chance of being calm (walking: 0 or 1; biking: the 20 mph pool probability where the
-  speed wasn't counted), and bad_moves the straight-through moves across a stressful crossing. A trip is calm when
-  every block it uses is calm and it never goes straight through a stressful crossing, on the same turn-aware graph
-  calm-competitive.py run builds (a vertex per block direction, stairways and paths not ridden). A trip is short
-  when it takes SHORT_MIN minutes or less: walking at WALK_FPM feet a minute (lib/trip_weights.py's pace, Bryan's
-  2026-11-28 ruling) and riding at RIDE_MPH (the Daily Trips map's riding speed, tools/travel/access-time.py).
-  So a resident counts for "short" when the nearest place of a kind is within that distance on any street, and
-  for "calm" when a calm route of that length or less reaches one. For biking, each of DRAWS draws decides every
-  street with an uncertain speed at once, one draw a street name (calm-competitive.py's street draws, since speeds
-  along a street move together and independent block draws break every long calm chain; fixed SEED), and the figure
-  is the mean over draws, with the low (only blocks known to be calm) and high (every block that might be) bounds
-  beside it. The straight-line gaps from home to its corner and from the place to its corner are walked or ridden
-  too, and count toward the trip's length.
+COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works, "The calm metric is a continuous
+  comfort score"): each block and crossing gets the share of people comfortable walking or biking it, from
+  lib/comfort.py (Jensen's Danish models, the bike levels calibrated to SFMTA's 2023 EMC survey). Each edge of the
+  turn-aware graph calm-competitive.py run builds (a vertex per block direction, stairways and paths not ridden)
+  enters one block and carries its share, lowered to the crossing's share when the move goes straight through a
+  corner across an uncontrolled crossing comfort.py scores. A trip is short when it takes SHORT_MIN minutes or less:
+  walking at WALK_FPM feet a minute (lib/trip_weights.py's pace, Bryan's 2026-11-28 ruling) and riding at RIDE_MPH
+  (the Daily Trips map's riding speed, tools/travel/access-time.py). A resident counts for "short" when the nearest
+  place of a kind is within that distance on any street. The trip's comfort is the best worst-edge share over the
+  routes that are both short and within the detour cap of the shortest route (DETOUR_PCT or DETOUR_FT longer,
+  whichever allows more: the calm metric proposal, research/notes/street-safety-2026-11/2026-11-29-calm-metric-
+  proposal.mdx in sf-works), found by searching the graph of edges at or above each whole-point level from the top
+  down. The route may end at a different place of the kind than the nearest. The figure is residents x trip comfort
+  summed over the residents with a short trip. The straight-line gaps from home to its corner and from the place to
+  its corner are walked or ridden too, count toward the trip's length, and carry no score. A home at the place's
+  own corner uses no block, so its trip scores as the best block leaving that corner (the street it stands on).
   Residents: each populated 2020 census block (DataSF p2fw-hsrv, data/extract/census-blocks/2020.json) at its
   interior point, joined to the nearest corner of the Street Roles network. Places: the Daily Trips map's points
   (data/full-map/destinations.json), each joined to its nearest corner; a point farther than SNAP_FT from every
@@ -42,7 +43,7 @@ CRIME AT STOPS  The newest 12 months of SFPD incident reports for violence and w
   test run on every corner of the Street Roles network gives the comparison: reports a year at a corner with a
   frequent stop against one without, each report counted once, at its nearest corner.
 
-Checks before writing (a failure exits 1 and leaves the old file): calm never exceeds short, short never exceeds
+Checks before writing (a failure exits 1 and leaves the old file): comfortable never exceeds short, short never exceeds
 the residents counted; residents sum to the 2020 Census total the Daily Trips map uses; commuters sum to
 commutes.json's SF-to-SF total; every tract has a bike and car minute figure in range; crime counts sum to no more
 than the extract's incidents. Idempotent: no run date is written and every float is rounded.
@@ -62,7 +63,6 @@ ROOT = paths.ROOT
 OUT_REL = "site/data/residents-travel.json"
 STREETS = "site/data/street-roles/streets.json"
 COMMUTES = "site/data/street-roles/commutes.json"
-STATE = "out/all-trips/calm-state.json"
 DESTS = "data/full-map/destinations.json"
 BLOCKS = "data/extract/census-blocks/2020.json"
 DAILY = "site/data/daily-trips.json"
@@ -83,8 +83,9 @@ RIDE_MPH = 10            # tools/travel/access-time.py's riding speed, the Daily
 RIDE_FPM = RIDE_MPH * 5280 / 60
 SNAP_FT = 1500   # Parkmerced's private streets aren't in the city's centerlines, so its centre is 1,087 ft from a corner
 STOP_FT = 200
-DRAWS = 20
-SEED = 20261129
+LEVELS = 100      # comfort is searched in whole points of share comfortable
+DETOUR_PCT = 25   # the calm metric proposal's detour cap: 25% or 1,760 ft longer than the shortest route,
+DETOUR_FT = 1760  # whichever allows more (Mekuria, Furth and Nixon 2012, pp. 14-15)
 # The kinds of place, in the order the page lists them. "work" is the commute, the rest the nearest place.
 KINDS = [("work", "Work"), ("grocery", "Grocery store"), ("library", "Library"), ("park", "Park"),
          ("commercial", "Commercial district"), ("elementary", "Elementary school"), ("high", "High school")]
@@ -121,26 +122,28 @@ def node_xy(S):
 
 class Net:
     """The turn-aware graph of calm-competitive.py: corners 0..nn-1 are sources only; vertex nn + 2i walks block i
-    from a to b (arriving at b), nn + 2i + 1 from b to a."""
+    from a to b (arriving at b), nn + 2i + 1 from b to a. Each edge enters one block, and carries that block's comfort
+    share, lowered to the crossing's share when the move goes straight through a corner across an uncontrolled
+    crossing (lib/comfort.py). Stairways and paths aren't ridden, and neither is a block comfort.py gives no bike
+    share."""
 
-    def __init__(self, S, st, mode):
+    def __init__(self, S, cnet, mode):
         import numpy as np
         B = S["blocks"]
         self.nn, self.nb = S["nodes"], len(B["cnn"])
-        walk = S["roles"].index("walk")
-        self.on = np.array([not (mode == "bike" and B["role"][i] == walk) and B["a"][i] != B["b"][i]
-                            for i in range(self.nb)])
-        bad = {tuple(x) for x in st["bad_moves"][mode]}
         nn = self.nn
+        share = [cnet.score(i, mode) for i in range(self.nb)]
+        self.on = np.array([share[i] is not None and B["a"][i] != B["b"][i] for i in range(self.nb)])
+        self.cross = crossing_shares(S, cnet, mode)
         leave = collections.defaultdict(list)
         for i in range(self.nb):
             if self.on[i]:
                 leave[B["a"][i]].append((nn + 2 * i, i))
                 leave[B["b"][i]].append((nn + 2 * i + 1, i))
-        src, dst, cost, blk, isbad = [], [], [], [], []
+        src, dst, cost, comf = [], [], [], []
         for u, outs in leave.items():
             for v, i in outs:
-                src.append(u); dst.append(v); cost.append(max(1, B["ft"][i])); blk.append(i); isbad.append(False)
+                src.append(u); dst.append(v); cost.append(max(1, B["ft"][i])); comf.append(share[i])
         arrive = np.full(nn + 2 * self.nb, -1, dtype=np.int64)
         for i in range(self.nb):
             if not self.on[i]:
@@ -150,26 +153,36 @@ class Net:
                 for w, k in leave[p]:
                     if k == i:
                         continue
-                    src.append(v); dst.append(w); cost.append(max(1, B["ft"][k])); blk.append(k)
-                    isbad.append((i, p, k) in bad)
+                    src.append(v); dst.append(w); cost.append(max(1, B["ft"][k]))
+                    comf.append(min(share[k], self.cross.get((i, p, k), 1.0)))
         self.src, self.dst = np.array(src), np.array(dst)
-        self.cost, self.blk, self.bad = np.array(cost, dtype=float), np.array(blk), np.array(isbad)
+        self.cost = np.array(cost, dtype=float)
+        self.comf = np.array(comf, dtype=float)
+        # comfort in whole points, rounded down: a route's level is its worst edge's
+        self.level = np.floor(self.comf * LEVELS + 1e-9).astype(int)
+        self.arrive = arrive
+        # Each corner's best level among the blocks leaving it: the score of a trip that uses no block, a home at
+        # the place's own corner, which still walks or rides the street it stands on.
+        self.corner_level = np.full(nn, -1)
+        first = self.src < nn
+        np.maximum.at(self.corner_level, self.src[first], self.level[first])
         order = np.argsort(arrive, kind="stable")
         self.order = order[arrive[order] >= 0]
         self.corners, self.starts = np.unique(arrive[self.order], return_index=True)
-        self.p = np.array(st["calm_p"][mode])
 
-    def graph(self, calm=None):
-        """Every street (calm None), or calm blocks only with no straight move across a stressful crossing."""
+    def graph(self, level=None, reverse=False):
+        """Every edge (level None), or the edges whose comfort is at least level / LEVELS. reverse: the transpose,
+        so a search from the places gives each corner's distance to them in the direction of travel."""
         import numpy as np
         from scipy.sparse import csr_matrix
-        m = np.ones(len(self.src), dtype=bool) if calm is None else (calm[self.blk] & ~self.bad)
+        m = np.ones(len(self.src), dtype=bool) if level is None else self.level >= level
         n = self.nn + 2 * self.nb
-        return csr_matrix((self.cost[m], (self.src[m], self.dst[m])), shape=(n, n))
+        a, b = (self.dst[m], self.src[m]) if reverse else (self.src[m], self.dst[m])
+        return csr_matrix((self.cost[m], (a, b)), shape=(n, n))
 
     def to_corners(self, D, sources=None):
-        """Distances to each corner from a dijkstra result (rows or one row): the nearest arriving block direction,
-        0 at a source corner itself."""
+        """Distances to each corner from a forward dijkstra result (rows or one row): the nearest arriving block
+        direction, 0 at a source corner itself."""
         import numpy as np
         D = np.atleast_2d(D)
         out = np.full((D.shape[0], self.nn), np.inf)
@@ -183,74 +196,124 @@ class Net:
         return out
 
 
-def nearest_any(G, net, sources, limit):
-    """Each corner's distance to the nearest of `sources`, {corner: feet from the place to that corner}: one search
-    from a virtual vertex joined to each source corner at its snap distance, so a place starts at the gap walked to
-    its corner, not at 0."""
+def crossing_shares(S, cnet, mode):
+    """{(arriving block, corner, leaving block): share comfortable} for every straight move through a corner (the
+    same street name on both sides) across an uncontrolled crossing that comfort.py scores: the lowest share over the
+    streets crossed. The calm rule's moves (calm-competitive.py state): turning moves cross nothing, and a signal or a
+    stop on every approach bringing traffic in, or a crossed street with no traffic figure, sets no share."""
+    B = S["blocks"]
+    at = collections.defaultdict(list)
+    for i in range(len(B["cnn"])):
+        at[B["a"][i]].append(i)
+        at[B["b"][i]].append(i)
+    out = {}
+    for p in sorted(at):
+        here = at[p]
+        for j in here:
+            for i in here:
+                if i == j or B["name"][i] != B["name"][j] or not B["name"][j]:
+                    continue
+                groups = collections.defaultdict(list)
+                for k in here:
+                    if k not in (i, j) and B["name"][k] != B["name"][j]:
+                        groups[B["name"][k]].append(k)
+                sh = [cnet.crossing(mode, j, p, tuple(g))["share"] for _, g in sorted(groups.items())]
+                sh = [x for x in sh if x is not None]
+                if sh:
+                    out[(j, p, i)] = min(sh)
+    return out
+
+
+def detour_cap(d):
+    """The longest route the comfort score may take for a trip whose shortest route is d feet: 25% longer or
+    DETOUR_FT longer, whichever allows more (the calm metric proposal's cap, Mekuria, Furth and Nixon 2012)."""
+    import numpy as np
+    return np.maximum(d * (1 + DETOUR_PCT / 100.0), d + DETOUR_FT)
+
+
+def nearest_any(G, net, sources, limit, level=None):
+    """Each corner's distance to the nearest of `sources` in the direction of travel, sources {corner: feet from the
+    corner to the place}. G is a reversed graph: one search from a virtual vertex joined to every block direction
+    arriving at a source corner, at that corner's snap gap, so a trip ends with the gap walked to the place."""
     import numpy as np
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import dijkstra
     n = G.shape[0]
-    src = sorted(sources)
     A = G.tocoo()
-    w = [max(sources[c], 1e-9) for c in src]
-    H = coo_matrix((np.concatenate([A.data, w]), (np.concatenate([A.row, [n] * len(src)]), np.concatenate([A.col, src]))),
+    gap = np.full(net.nn, np.inf)
+    for c, g in sources.items():
+        gap[c] = max(g, 1e-9)
+    ends = np.nonzero((net.arrive >= 0) & np.isfinite(gap[np.maximum(net.arrive, 0)]))[0]
+    w = gap[net.arrive[ends]]
+    H = coo_matrix((np.concatenate([A.data, w]), (np.concatenate([A.row, [n] * len(ends)]), np.concatenate([A.col, ends]))),
                    shape=(n + 1, n + 1)).tocsr()
     d = dijkstra(H, directed=True, indices=n, limit=limit)[:n]
-    out = net.to_corners(d)[0]
-    for c in src:
-        out[c] = min(out[c], sources[c])
+    out = d[:net.nn].copy()   # in the transpose, a corner is reached from the blocks leaving it
+    # a home at the place's own corner, when a block there is at the level searched
+    at = gap if level is None else np.where(net.corner_level >= level, gap, np.inf)
+    np.minimum(out, at, out=out)
     return out
 
 
-def calm_access(S, st, homes, hgap, pop, dest_nodes, commute, mode, limit):
-    """{kind: [residents short, calm (mean over draws), calm low, calm high]} for one mode."""
+def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit):
+    """{kind: [residents with a trip of `limit` feet or less on any street, expected residents comfortable making
+    it]} for one mode. A trip's comfort is the best worst-edge share over routes within both `limit` and the detour
+    cap of its shortest route, found by searching the graph of edges at or above each comfort level in turn."""
     import numpy as np
     from scipy.sparse.csgraph import dijkstra
-    net = Net(S, st, mode)
-    p = net.p
-    rng = np.random.default_rng(SEED)
-    if mode == "walk" or not ((p > 0) & (p < 1)).any():
-        draws, low, high = [p >= 1], p >= 1, p >= 1
-    else:
-        # One draw a street name, as calm-competitive.py's street draws: speeds along one street move together, and
-        # independent draws per block break every long calm chain.
-        names = S["blocks"]["name"]
-        street = np.unique(np.array([x or "#%d" % i for i, x in enumerate(names)]), return_inverse=True)[1]
-        draws = [rng.random(street.max() + 1)[street] < p for _ in range(DRAWS)]
-        low, high = p >= 1, p > 0
-    graphs = {"short": net.graph(), "low": net.graph(low), "high": net.graph(high)}
-    gdraws = [net.graph(c) for c in draws]
+    net = Net(S, cnet, mode)
+    levels = sorted(set(net.level.tolist()), reverse=True)
     ok_home = homes >= 0
     out = {}
     for kind, nodes in dest_nodes.items():
-        def reached(G):
-            d = nearest_any(G, net, nodes, limit)
-            got = np.zeros(len(homes), dtype=bool)
-            got[ok_home] = d[homes[ok_home]] + hgap[ok_home] <= limit
-            return float(pop[got].sum())
-        out[kind] = [reached(graphs["short"]), float(np.mean([reached(G) for G in gdraws])),
-                     reached(graphs["low"]), reached(graphs["high"])]
-    # The commute: each home block group's actual work block groups.
+        dist = lambda G, lv=None: nearest_any(G, net, nodes, limit, lv)[np.where(ok_home, homes, 0)] + hgap   # noqa: E731
+        D = np.where(ok_home, dist(net.graph(reverse=True)), np.inf)
+        short = D <= limit
+        room = np.minimum(limit, detour_cap(D))
+        best = np.zeros(len(homes))
+        todo = short.copy()
+        for lv in levels:
+            if not todo.any():
+                break
+            got = todo & (dist(net.graph(lv, reverse=True), lv) <= room + 1e-6)
+            best[got] = lv / LEVELS
+            todo &= ~got
+        assert not todo.any(), "%s %s: a short trip found no route at the lowest level" % (mode, kind)
+        out[kind] = [float(pop[short].sum()), float((pop * best)[short].sum())]
+    # The commute: each home block group's actual work block groups, corner to corner.
     hn, wn, pairs = commute
     origins = sorted({hn[o] for o in range(len(hn)) if hn[o] is not None and pairs[o]})
+    row = {c: r for r, c in enumerate(origins)}
+    trips = [(row[hn[o]], wn[wbg], n) for o in range(len(hn)) if hn[o] is not None and hn[o] in row
+             for wbg, n, _ft in pairs[o] if wn[wbg] is not None]
+    tr, tw, tn = (np.array(x) for x in zip(*trips))
 
-    def commuters(G):
-        tot = 0.0
+    home_corner = np.array(origins)[tr]
+
+    def corner_dist(G, lv=None):
+        out = np.empty(len(trips))
         for s in range(0, len(origins), 64):
             chunk = origins[s:s + 64]
-            D = net.to_corners(dijkstra(G, directed=True, indices=chunk, limit=limit), chunk)
-            row = {c: r for r, c in enumerate(chunk)}
-            for o in range(len(hn)):
-                if hn[o] is None or hn[o] not in row:
-                    continue
-                r = row[hn[o]]
-                for wbg, n, _ft in pairs[o]:
-                    if wn[wbg] is not None and D[r, wn[wbg]] <= limit:
-                        tot += n
-        return tot
-    out["work"] = [commuters(graphs["short"]), float(np.mean([commuters(G) for G in gdraws])),
-                   commuters(graphs["low"]), commuters(graphs["high"])]
+            Dc = net.to_corners(dijkstra(G, directed=True, indices=chunk, limit=limit))
+            m = (tr >= s) & (tr < s + 64)
+            out[m] = Dc[tr[m] - s, tw[m]]
+        # home and work at one corner: no block used, scored as the best block leaving it
+        same = (home_corner == tw) & (lv is None or net.corner_level[home_corner] >= lv)
+        out[same] = 0.0
+        return out
+    D = corner_dist(net.graph())
+    short = D <= limit
+    room = np.minimum(limit, detour_cap(D))
+    best = np.zeros(len(trips))
+    todo = short.copy()
+    for lv in levels:
+        if not todo.any():
+            break
+        got = todo & (corner_dist(net.graph(lv), lv) <= room + 1e-6)
+        best[got] = lv / LEVELS
+        todo &= ~got
+    assert not todo.any(), "%s work: a short trip found no route at the lowest level" % mode
+    out["work"] = [float(tn[short].sum()), float((tn * best)[short].sum())]
     return out
 
 
@@ -317,15 +380,13 @@ def build():
     import numpy as np
     from scipy.spatial import cKDTree
     from scipy.sparse.csgraph import dijkstra
-    S, st = read(STREETS), read(STATE)
-    # calm-state.json is indexed by streets.json's block order: a rebuilt streets.json must not misalign it.
-    nb = len(S["blocks"]["cnn"])
-    for m in ("walk", "bike"):
-        if len(st["calm_p"][m]) != nb:
-            sys.exit("calm-state.json has %d %s blocks, streets.json %d: rerun calm-competitive.py state" % (len(st["calm_p"][m]), m, nb))
-        bad = [x for x in st["bad_moves"][m] if x[1] not in (S["blocks"]["a"][x[0]], S["blocks"]["b"][x[0]])]
-        if bad:
-            sys.exit("calm-state.json's %s moves don't touch their corners in streets.json (%d): rerun its state step" % (m, len(bad)))
+    S = read(STREETS)
+    sys.path.insert(0, os.path.join(ROOT, "lib"))
+    import comfort
+    cnet = comfort.load()
+    # comfort.py reads the same streets.json, so its block indexes are this file's
+    if cnet.B["cnn"] != S["blocks"]["cnn"]:
+        sys.exit("lib/comfort.py's blocks differ from %s" % STREETS)
     pts = node_xy(S)
     B = S["blocks"]
     walk_role = S["roles"].index("walk")
@@ -361,19 +422,19 @@ def build():
     C = read(COMMUTES)
     commute = (C["home"], C["work"], C["pairs"])
     sf_jobs = C["lodes"]["sf_to_sf_jobs"]
-    calm = {}
+    comf = {}
     for mode, fpm in (("walk", WALK_FPM), ("bike", RIDE_FPM)):
         limit = SHORT_MIN * fpm
-        calm[mode] = calm_access(S, st, homes[mode][0], homes[mode][1], pop, {k: v[mode] for k, v in dest_nodes.items()}, commute, mode,
-                                 limit)
-        print(mode, {k: [round(x) for x in v] for k, v in calm[mode].items()}, file=sys.stderr)
+        comf[mode] = comfort_access(S, cnet, homes[mode][0], homes[mode][1], pop,
+                                    {k: v[mode] for k, v in dest_nodes.items()}, commute, mode, limit)
+        print(mode, {k: [round(x) for x in v] for k, v in comf[mode].items()}, file=sys.stderr)
 
     # City Hall by bike and by car, from each tract's resident-weighted centre
     T = read(TRACTS)
     geoids = T["geoid"]
     centres = tract_centres(geoids, read(BLOCKS)["records"])
     ch = read(CITY_HALL)["parameters"]["destination"]
-    bike = Net(S, st, "bike")
+    bike = Net(S, cnet, "bike")
     G = bike.graph()
     ch_node, ch_gap = snap([ch], "bike")
     d = bike.to_corners(dijkstra(G, directed=True, indices=[int(ch_node[0])]), [int(ch_node[0])])[0]
@@ -410,7 +471,7 @@ def build():
     out = {
         "about": __doc__.split("\n")[0],
         "params": {"short_min": SHORT_MIN, "walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "snap_ft": SNAP_FT,
-                   "draws": DRAWS, "seed": SEED, "stop_ft": STOP_FT},
+                   "detour_pct": DETOUR_PCT, "detour_ft": DETOUR_FT, "stop_ft": STOP_FT},
         "kinds": KINDS,
         "residents": int(pop.sum()),
         "residents_unsnapped": {m: int(pop[homes[m][0] < 0].sum()) for m in homes},
@@ -418,9 +479,10 @@ def build():
         "commuters": int(sum(n for ps in C["pairs"] for _w, n, _f in ps)),
         "sf_to_sf_jobs": sf_jobs,
         "dest_nodes": {k: {m: len(x) for m, x in v.items()} for k, v in dest_nodes.items()},
-        "calm": {m: {k: [round(x) for x in v] for k, v in calm[m].items()} for m in calm},
-        "calm_basis": {"data_read": read("site/data/street-roles/calm.json")["data_read"],
-                       "shares_pct": st["shares_pct"]["all_trips"]},
+        "comfort": {m: {k: [round(x) for x in v] for k, v in comf[m].items()} for m in comf},
+        # comfort.py reads the Street Roles Map's inputs, so their read date is the calm test's
+        "comfort_basis": {"data_read": read("site/data/street-roles/calm.json")["data_read"],
+                          "emc_share": comfort.EMC_SHARE},
         "night": night_areas(),
         "muni": muni_bands(),
         "city_hall": {"geoid": geoids, "bike": bike_min, "car": car_min, "point": ch},
@@ -444,11 +506,15 @@ def checks(d):
         bad.append("residents %d != Daily Trips' %d" % (R, d["census_residents"]))
     if not 0.95 * d["sf_to_sf_jobs"] <= d["commuters"] <= d["sf_to_sf_jobs"]:
         bad.append("placed commuters %d not within 5%% under LODES' %d" % (d["commuters"], d["sf_to_sf_jobs"]))
-    for m, kinds in d["calm"].items():
-        for k, (short, calm, low, high) in kinds.items():
+    for m, kinds in d["comfort"].items():
+        for k, (short, comfortable) in kinds.items():
             cap = d["sf_to_sf_jobs"] if k == "work" else R
-            if not (0 <= low <= calm <= high <= short <= cap):
-                bad.append("%s %s: not 0 <= low %s <= calm %s <= high %s <= short %s <= %s" % (m, k, low, calm, high, short, cap))
+            if not (0 < comfortable <= short <= cap):
+                bad.append("%s %s: not 0 < comfortable %s <= short %s <= %s" % (m, k, comfortable, short, cap))
+            # the lowest edge share bounds any trip's comfort from below: walking blocks sit near 76% or more,
+            # but an uncontrolled crossing can fall close to 0, so only the order is fixed
+        if set(kinds) != {k for k, _ in KINDS}:
+            bad.append("%s: kinds %s" % (m, sorted(kinds)))
     for mode in ("bike", "car"):
         v = d["city_hall"][mode]
         # Treasure Island has no bike or walking route to the city: the Bay Bridge has no path to SF.

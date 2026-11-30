@@ -47,7 +47,9 @@ Comparison with 511's month (set up 2026-11-12 to fire on its own): when 511 pos
 percentile error, for vp_arr, tu_arr and arr) and figure by figure (each day's citywide and each line's month figures
 from both). Written to data/muni-ewt/rt/compare-<m>.json for the dashboard's About page; rerun only when its inputs change.
 
-Outputs (repo): data/muni-ewt/rt/days.csv (one row per archive day: status, read date, timetable edition, coverage),
+Outputs (repo): data/muni-ewt/rt/days.csv (one row per archive day: status, read date, timetable edition, coverage,
+and the clock hours ewt_month.py's feed-outage rule left out of the figures with the frequent scheduled departures in
+them, cable cars out, so muni_daily.py's departures check can tell an hour dropped for an outage from a missing one),
 rt/daily/<m>.csv (ewt_daily.py), rt/compare-<m>.json. Off the VM (no ~/muni-511/history) it says so and exits 0, and
 the builds use the copy in the repo. A failed rebuild or metric run exits 1 before anything in the repo is written.
 511 usage: the timetable download is the only 511 request, counted in pull_all.py's log under the shared 58 an hour.
@@ -75,7 +77,7 @@ METRIC_ENV = dict(os.environ, PYTHONPATH=os.path.join(H, "pylib"), PYTHONHASHSEE
 METRIC_ENV.pop("NET_LOG", None); METRIC_ENV.pop("TRACE_LOG", None)
 SYS_PY = "/usr/bin/python3"
 DAY_FIELDS = ["sdate", "status", "source", "read", "gtfs", "trips_scheduled", "trips_with_positions", "visits_scheduled",
-              "visits_rebuilt", "visits_tu", "inputs"]
+              "visits_rebuilt", "visits_tu", "inputs", "outage_hours", "outage_eb"]
 
 
 def sha(*paths):
@@ -441,6 +443,23 @@ def publish():
     for p in sorted(glob.glob(os.path.join(W, "days", "20??-??-??.failed.json"))):
         r = json.load(open(p)); metas.setdefault(r["sdate"], r)
     metas = [r for k, r in metas.items() if k >= first]
+    # The hours ewt_month.py's rule 5 (feed outage bins) left out of each day, and the scheduled departures in them on
+    # the basis muni_daily.py's check counts (frequent lines, cable cars out, 05:00 to 22:59). On 24 November 2026
+    # 511's positions feed rebuilt few stop visits before 05:50, rule 5 dropped hours 5 and 6, and the day
+    # read 7.4% short of a full weekday's departures; this lets the check count those departures back in.
+    out = {}
+    hourly = sorted(glob.glob(os.path.join(W, "ewt", "hourly", "20??-??.parquet")))
+    if hourly:
+        import duckdb
+        from freq_rule import frequent_sql
+        src = ", ".join(f"'{p}'" for p in hourly)
+        for sd, hrs, eb in duckdb.connect().execute(f"""SELECT sdate, string_agg(DISTINCT CAST(hr AS VARCHAR), ' ' ORDER BY CAST(hr AS VARCHAR)),
+              sum(eb) FILTER (WHERE {frequent_sql()} AND route NOT IN ('CA', 'C', 'PH', 'PM'))
+              FROM read_parquet([{src}]) WHERE excl = 'feed_outage' AND hr BETWEEN 5 AND 22 GROUP BY 1""").fetchall():
+            out[str(sd)] = (" ".join(sorted(hrs.split(), key=int)), int(eb or 0))
+    for r in metas:
+        if r.get("status") == "ok":
+            r["outage_hours"], r["outage_eb"] = out.get(r["sdate"], ("", 0))
     buf = io.StringIO()
     w = csv.DictWriter(buf, DAY_FIELDS, lineterminator="\n")
     w.writeheader()

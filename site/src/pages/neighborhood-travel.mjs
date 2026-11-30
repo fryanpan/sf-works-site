@@ -14,7 +14,7 @@
 import { page } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { Plot, plotSVG } from "../plot.mjs";
-import { D, R, MEASURES, UNITS, MODES, RANGE, CITY, RAMP, NONE, READ, SOURCES, MUNI_BANDS, month } from "../neighborhood-travel.mjs";
+import { D, R, MEASURES, UNITS, MODES, RANGE, CITY, RAMP, NONE, READ, SOURCES } from "../neighborhood-travel.mjs";
 
 export const path = "/transportation/how-residents-travel";
 export const file = "transportation/how-residents-travel/index.html";
@@ -78,7 +78,7 @@ const DARK = RAMP[RAMP.length - 1], LIGHT = RAMP[1];
 function calmRows(mode) {
   return R.kinds.map(([k]) => {
     const [short, calm] = R.calm[mode][k];
-    const of = k === "work" ? R.sf_to_sf_jobs : R.residents;
+    const of = k === "work" ? R.commuters : R.residents;
     return { k, label: KIND_LABEL[k], short, calm, of };
   });
 }
@@ -101,7 +101,7 @@ function calmChart(mode, W) {
   }, { className: "nt-bars", label: `${mode === "walk" ? "Walking" : "Biking"}: residents with a 15-minute trip on calm streets, by kind of place` });
 }
 const both = (fn) => `<div class="cw">${fn(640)}</div><div class="cn">${fn(350)}</div>`;
-const calmKey = () => `<p class="nt-legend-line"><span><span class="sw" style="background:${DARK}"></span>Calm the whole way</span><span><span class="sw" style="background:${LIGHT}"></span>${R.params.short_min} minutes or less on any street</span></p><p class="nt-src">Each label reads calm, of those within ${R.params.short_min} minutes. Bars are out of all ${sig2(R.residents)} residents, and Work out of the ${sig2(R.sf_to_sf_jobs)} who work in the city.</p>`;
+const calmKey = () => `<p class="nt-legend-line"><span><span class="sw" style="background:${DARK}"></span>Calm the whole way</span><span><span class="sw" style="background:${LIGHT}"></span>${R.params.short_min} minutes or less on any street</span></p><p class="nt-src">Each label reads calm, of those within ${R.params.short_min} minutes. Bars are out of all ${sig2(R.residents)} residents, and Work out of the ${sig2(R.commuters)} commutes within the city.</p>`;
 
 const W_ = R.calm.walk, B_ = R.calm.bike;
 const P = R.params;
@@ -114,7 +114,7 @@ function key(k, { hi = RANGE[k], city = CITY[k], cityLabel = "SF" } = {}) {
   const x = city == null ? null : Math.max(0, Math.min(1, city / hi));
   const none = D.metrics[k].some((v) => v == null);
   const over = D.metrics[k].some((v) => v != null && v > hi);
-  return `<div class="nt-key"><span>${fmt(k, 0)}</span><span class="nt-ramp" style="background:${grad}">${x == null ? "" : `<span class="tick" style="left:calc(${(100 * x).toFixed(1)}% - 1px)"></span>`}</span><span>${fmt(k, hi)}${over ? "+" : ""}</span>${x == null ? "" : `<span>| ${cityLabel} ${fmt(k, city)}</span>`}${none ? `<span class="none"></span><span>no figure</span>` : ""}</div>`;
+  return `<div class="nt-key"><span>${fmt(k, 0)}</span><span class="nt-ramp" style="background:${grad}">${x == null ? "" : `<span class="tick" style="left:calc(${(100 * x).toFixed(1)}% - 1px)"></span>`}</span><span>${over ? fmt(k, hi).replace(/^([\d.]+%?)/, "$1+") : fmt(k, hi)}</span>${x == null ? "" : `<span>| ${cityLabel} ${fmt(k, city)}</span>`}${none ? `<span class="none"></span><span>no figure</span>` : ""}</div>`;
 }
 const mapEl = (k, hi, label) => `<div class="glmap" data-ntmap="${k}" data-hi="${hi}" role="region" aria-label="${esc(label)}"></div>`;
 // One map at the width of the text.
@@ -125,13 +125,19 @@ const modeHi = RANGE[MODES[0]];
 const modePanels = MODES.map((k) => `<div class="nt-panel"><h4>${esc(M[k].short)} <span class="u">SF ${fmt(k, CITY[k])}</span></h4>${mapEl(k, modeHi, `Map of the share who ${M[k].short.toLowerCase()}`)}</div>`).join("")
   + `<div class="nt-panel nt-panel-key"><h4>Share of working residents</h4>${key(MODES[0], { hi: modeHi, city: null })}<p class="nt-src">${M[MODES[0]].src}</p></div>`;
 
-// City Hall by each way, on one scale: 0 to an hour and a half.
+// City Hall by each way, on one scale: 0 to an hour, with an hour or more in the darkest band.
 const CH = ["cityhall_muni", "cityhall_bike", "cityhall_car", "cityhall_walk"];
 const CH_NAME = { cityhall_muni: "Muni", cityhall_bike: "Bike", cityhall_car: "Car", cityhall_walk: "Walk" };
-const CH_HI = 90;
+const CH_HI = 60;   // Bryan, 2026-11-30: "Just make 60+ minutes a single band to get more detail on the lower levels"
 const chPanels = CH.map((k) => `<div class="nt-panel"><h4>${CH_NAME[k]} <span class="u">${fmt(k, median(k))} for the typical resident</span></h4>${mapEl(k, CH_HI, `Map of ${M[k].title.toLowerCase()}`)}</div>`).join("");
 
 const crime = R.crime;
+// Muni near home in four ordered bands, darkest best, sampled from the page's one sequential ramp
+// (Bryan, 2026-11-30: "Color this categorically by 5 minutes or better, 6-10 minutes, 10-15 minutes, longer").
+const MB_LABEL = ["5 minutes or better", "6 to 10 minutes", "11 to 15 minutes", "Longer or no stop"];
+const MB_COLOR = [RAMP[5], RAMP[3], RAMP[1], "#f3f5f8"];
+// The night map's scale: 0 to the highest neighborhood, rounded up to a ten.
+const NIGHT_HI = Math.ceil(Math.max(...R.night.night.filter((v) => v != null)) / 10) * 10;
 const CRIME_HI = 10;
 
 const CSS = `<style>
@@ -146,7 +152,7 @@ const CSS = `<style>
 .nt-art .nt-toc { font-size: 0.92rem; margin: 10px 0 0; padding-left: 1.1em; }
 .nt-legend-line { font-size: 0.84rem; color: var(--muted); margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .nt-legend-line > span { white-space: nowrap; margin-right: 10px; }
-.nt-legend-line .sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.nt-legend-line .sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); margin-right: 5px; vertical-align: -1px; }
 .nt-art .plot-chart.nt-bars { margin: 4px 0 2px; }
 .cn { display: none; }
 @media (max-width: 640px) { .cw { display: none; } .cn { display: block; } }
@@ -154,6 +160,7 @@ const CSS = `<style>
 .nt-src a { color: inherit; }
 .nt-one { margin: 10px 0 6px; }
 .nt-one .glmap { height: min(520px, 90vw); }
+.nt-one .nt-legend-line b { font-variant-numeric: tabular-nums; color: var(--ink); }
 .nt-key { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; font-size: 0.78rem; color: var(--muted); margin: 0 0 5px; font-variant-numeric: tabular-nums; }
 .nt-ramp { position: relative; flex: 0 1 200px; min-width: 120px; height: 10px; border-radius: 2px; }
 .nt-ramp .tick { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--ink); }
@@ -170,8 +177,6 @@ const CSS = `<style>
 .nt-grid .maplibregl-ctrl-attrib { font-size: 0.58rem; line-height: 1.2; }
 .nt-pop { font-size: 0.82rem; line-height: 1.3; }
 .nt-pop b { font-weight: 600; }
-.nt-crime-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.9rem; margin: 8px 0 4px; }
-.nt-crime-stats b { font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .nt-grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .nt-art .nt-stats { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -190,12 +195,14 @@ const CONFIG = {
   title: Object.fromEntries(Object.values(M).map((m) => [m.k, m.title])),
   crimeHi: CRIME_HI,
 };
-const KEYS = ["night", "ewt", ...MODES, ...CH, "muni5"].filter((k) => D.metrics[k]);
+const KEYS = [...MODES, ...CH].filter((k) => D.metrics[k]);
 // The tract data the maps colour, inlined: 241 tracts. The stops carry [lon, lat, reports a year], fewest first so
 // the busiest draw on top.
 const DATA = {
   hood: D.hood, hoods: D.hoods, geoid: D.geoid, outline: D.outline,
   metrics: Object.fromEntries(KEYS.map((k) => [k, D.metrics[k]])),
+  muniBand: R.muni.band, mbColor: MB_COLOR, mbLabel: MB_LABEL,
+  night: { name: R.night.name, v: R.night.night, moe: R.night.moe, outline: R.night.outline },
   stops: crime.stops.map(([lon, lat, n]) => [lon, lat, n]).sort((x, y) => x[2] - y[2] || x[0] - y[0] || x[1] - y[1]),
 };
 
@@ -274,17 +281,68 @@ const SCRIPT = `<script type="application/json" id="nt-config">${inlineJson(CONF
         var ft = sfMap.near(m, e.point, ["s-dot"]);
         if (!ft.length) { if (m.sfPop) m.sfPop.remove(); return; }
         var n = ft.reduce(function (b, x) { return x.properties.n > b.properties.n ? x : b; }, ft[0]).properties.n;
-        popup(m, ft[0].geometry.coordinates, "<b>" + n + "</b> violent crime report" + (n === 1 ? "" : "s") + " at this stop's corner in 12 months");
+        popup(m, ft[0].geometry.coordinates, "<b>" + n + "</b> violent crime report" + (n === 1 ? "" : "s") + " within 200 feet of this stop in 12 months");
       }
       m.on("mousemove", show);
       m.on("click", show);
+    });
+  }
+  function nightMap(el, hi) {
+    var m = sfMap.create(el, { bounds: C.bounds, padding: function () { return { top: 6, bottom: 22, left: 6, right: 6 }; }, maxZoom: 16 });
+    if (!m) return;
+    m.on("load", function () {
+      var N = D.night, runs = sfMap.decode({ n: N.outline.n, d: N.outline.d }), k = 0, f = [];
+      for (var i = 0; i < N.name.length; i++) {
+        var polys = N.outline.shape[i].map(function (rings) { var p = runs.slice(k, k + rings); k += rings; return p; });
+        f.push({ type: "Feature", properties: { i: i, v: N.v[i], t: N.v[i] == null ? "" : Math.round(N.v[i]) + "%" }, geometry: { type: "MultiPolygon", coordinates: polys } });
+      }
+      var before = sfMap.under(m);
+      m.addSource("h", { type: "geojson", data: sfMap.collection(f) });
+      m.addLayer({ id: "h-fill", type: "fill", source: "h", paint: { "fill-color": ["case", ["==", ["get", "v"], null], C.none, ramp(hi, "v")],
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.85, 15, 0.55] } }, before);
+      m.addLayer({ id: "h-edge", type: "line", source: "h", paint: { "line-color": "#ffffff", "line-width": 1 } }, before);
+      m.addLayer({ id: "h-sel", type: "line", source: "h", filter: ["==", ["get", "i"], -1], paint: { "line-color": sfMap.token("--ink"), "line-width": 2 } });
+      m.addLayer({ id: "h-label", type: "symbol", source: "h", layout: { "text-field": ["get", "t"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-padding": 1 },
+        paint: { "text-color": sfMap.token("--ink"), "text-halo-color": "#ffffff", "text-halo-width": 1.4 } });
+      function show(e) {
+        var ft = e.features && e.features[0];
+        if (!ft) return;
+        var i = ft.properties.i;
+        m.setFilter("h-sel", ["==", ["get", "i"], i]);
+        popup(m, e.lngLat, "<b>" + escH(N.name[i]) + "</b><br>" + (N.v[i] == null ? "Too few answers to report" : Math.round(N.v[i]) + "% feel unsafe at night, give or take " + Math.round(N.moe[i]) + " points"));
+      }
+      m.on("mousemove", "h-fill", function (e) { m.getCanvas().style.cursor = "pointer"; show(e); });
+      m.on("click", "h-fill", show);
+      m.on("mouseleave", "h-fill", function () { m.getCanvas().style.cursor = ""; m.setFilter("h-sel", ["==", ["get", "i"], -1]); if (m.sfPop) m.sfPop.remove(); });
+    });
+  }
+  function muniMap(el) {
+    var m = sfMap.create(el, { bounds: C.bounds, padding: function () { return { top: 6, bottom: 22, left: 6, right: 6 }; }, maxZoom: 17 });
+    if (!m) return;
+    var dataP = fetch(el.getAttribute("data-src")).then(function (r) { if (!r.ok) throw new Error("blocks.json " + r.status); return r.json(); });
+    m.on("load", function () {
+      dataP.then(function (B) {
+        var runs = sfMap.decode({ n: B.outline.n, d: B.outline.d }), k = 0, f = [];
+        for (var i = 0; i < B.pop.length; i++) {
+          var polys = B.outline.shape[i].map(function (rings) { var p = runs.slice(k, k + rings); k += rings; return p; });
+          f.push({ type: "Feature", properties: { b: D.muniBand[i] }, geometry: { type: "MultiPolygon", coordinates: polys } });
+        }
+        var before = sfMap.under(m);
+        m.addSource("mb", { type: "geojson", data: sfMap.collection(f) });
+        m.addLayer({ id: "mb-fill", type: "fill", source: "mb", paint: { "fill-color": ["match", ["get", "b"], 0, D.mbColor[0], 1, D.mbColor[1], 2, D.mbColor[2], D.mbColor[3]],
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.9, 15, 0.6] } }, before);
+        function show(e) { var ft = e.features && e.features[0]; if (ft) popup(m, e.lngLat, "Muni nearby: <b>" + escH(D.mbLabel[ft.properties.b]) + "</b>"); }
+        m.on("mousemove", "mb-fill", function (e) { m.getCanvas().style.cursor = "pointer"; show(e); });
+        m.on("click", "mb-fill", show);
+        m.on("mouseleave", "mb-fill", function () { m.getCanvas().style.cursor = ""; if (m.sfPop) m.sfPop.remove(); });
+      }).catch(function (e) { if (window.console) console.warn("muni map:", e && e.message); });
     });
   }
   function draw(el) {
     if (el.sfDrawn) return;
     el.sfDrawn = true;
     var k = el.getAttribute("data-ntmap");
-    if (k === "stops") stopMap(el); else tractMap(el, k, Number(el.getAttribute("data-hi")));
+    if (k === "stops") stopMap(el); else if (k === "muni-bands") muniMap(el); else if (k === "night-areas") nightMap(el, Number(el.getAttribute("data-hi"))); else tractMap(el, k, Number(el.getAttribute("data-hi")));
   }
   var els = Array.prototype.slice.call(document.querySelectorAll("[data-ntmap]"));
   if ("IntersectionObserver" in window) {
@@ -306,43 +364,40 @@ export function render() {
 <div class="nt-stats">
   <div class="nt-stat"><b>${sig2(W_.grocery[1])}</b><span>of ${sig2(R.residents)} residents (${pct(W_.grocery[1], R.residents)}) can <em>walk</em> to a grocery store in ${P.short_min} minutes on calm streets the whole way</span></div>
   <div class="nt-stat"><b>${sig2(B_.grocery[1])}</b><span>(${pct(B_.grocery[1], R.residents)}) can <em>bike</em> to one in ${P.short_min} minutes on calm streets, where the speed test is stricter</span></div>
-  <div class="nt-stat"><b>${sig2(MUNI_BANDS.every5)}</b><span>(${pct(MUNI_BANDS.every5, MUNI_BANDS.residents)}) live within a quarter mile of a <em>Muni</em> route scheduled every 5 minutes or better</span></div>
+  <div class="nt-stat"><b>${sig2(R.muni.residents[0])}</b><span>(${pct(R.muni.residents[0], R.residents)}) live within a quarter mile of a <em>Muni</em> route scheduled every 5 minutes or better</span></div>
 </div>
 <p class="lede">How safe and how easy it is to get around San Francisco from where its ${sig2(R.residents)} residents live. ${a(ABOUT, "How we measured")}.</p>
 ${toc}
 
 <h2 id="safety">Safety</h2>
 <h3 id="traffic-stress">Traffic Stress</h3>
-<p>A street is calm for walking when it carries fewer than 100 cars in its busiest hour. For biking it also needs most drivers going 20 mph or less. A calm trip stays on calm streets and crosses busier ones only at a signal or an all-way stop, the test behind the ${a("/transportation/street-roles", "Street Roles Map")}, where ${Math.round(R.calm_basis.shares_pct.walk)}% of the distance people walk and ${Math.round(R.calm_basis.shares_pct.bike)}% of the distance they bike is on calm streets today.</p>
+<p>A street is calm for walking when it carries fewer than 100 cars in its busiest hour. For biking it also needs most drivers going 20 mph or less. A calm trip stays on calm streets and crosses busier ones only at a signal, an all-way stop or where a gap in traffic comes within 10 seconds, the test behind the ${a("/transportation/street-roles", "Street Roles Map")}, where ${Math.round(R.calm_basis.shares_pct.walk)}% of the distance people walk and ${Math.round(R.calm_basis.shares_pct.bike)}% of the distance they bike is on calm streets today.</p>
 
 <h4 id="walking">Walking</h4>
-<p>How many residents have the nearest place of each kind within a ${P.short_min}-minute walk at about ${walkMph} mph, and how many of them can get there on calm streets. Work is each person's own commute, for the ${sig2(R.sf_to_sf_jobs)} residents who work in the city (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>
+<p>How many residents have the nearest place of each kind within a ${P.short_min}-minute walk at about ${walkMph} mph, and how many of them can get there on calm streets. Work is each person's own commute, for the ${sig2(R.commuters)} residents who work in the city outside their own block group (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>
 ${calmKey()}
 ${both((w) => calmChart("walk", w))}
 <p class="nt-src">Restaurants aren't in our data, so the nearest commercial district stands in for shops and restaurants. Places: ${a("/daily-trips/about", "the Daily Trips map's")} schools, libraries, parks, grocery stores and commercial zoning.</p>
 
 <h4 id="biking">Biking</h4>
-<p>The same count for a ${P.short_min}-minute ride at ${P.ride_mph} mph. Few side streets have had their speeds measured, so we estimate each from similar measured streets, and the bars give the average of ${P.draws} estimates.</p>
+<p>The same count for a ${P.short_min}-minute ride at ${P.ride_mph} mph. Few side streets have had their speeds measured, so we estimate each from similar measured streets, and the bars give the average of ${P.draws} estimates. For grocery stores the true count could be anywhere from ${sig2(B_.grocery[2])}, counting only streets we know are calm, to ${sig2(B_.grocery[3])}, counting every street that might be.</p>
 ${calmKey()}
 ${both((w) => calmChart("bike", w))}
 
-<h4 id="driving">Driving</h4>
-<p>We don't have a stress measure for driving yet. It would take delay or crash risk along each resident's drive, which ${a("https://api.sfcta.org/api/inrix_rt_hourly_exp?date=eq.2026-09&period=eq.8", "SFCTA's street speed data")} and police crash reports could give.</p>
-
-<h4 id="muni-waits">Muni</h4>
-<p>We don't have a stress measure for riding Muni, so the closest we have is the wait: how much longer riders waited than the schedule promised at the frequent stop nearest home, ${month(D.asof.muni_wait[0])} to ${month(D.asof.muni_wait[1])}. Crowding is on each line's page in our ${a("/transportation/muni", "Muni section")}.</p>
-${oneMap("ewt", M.ewt.src)}
-
 <h3 id="crime">Crime</h3>
 <h4 id="feeling-unsafe-at-night">Feeling Unsafe at Night</h4>
-<p>In the city's 2023 survey, ${Math.round(CITY.night)}% of residents said they feel unsafe walking alone in their neighborhood at night. The survey reports neighborhoods, not tracts, so each tract shows its neighborhood's figure.</p>
-${oneMap("night", M.night.src)}
+<p>In the city's 2023 survey, ${Math.round(R.night.city)}% of residents said they feel unsafe walking alone in their neighborhood at night. The survey reports by neighborhood, so each one prints its own figure, and gray means fewer than ${R.night.min_answers} answers.</p>
+<figure class="nt-one">
+<div class="nt-key"><span>0%</span><span class="nt-ramp" style="background:${grad}"><span class="tick" style="left:calc(${(100 * R.night.city / NIGHT_HI).toFixed(1)}% - 1px)"></span></span><span>${NIGHT_HI}%</span><span>| SF ${Math.round(R.night.city)}%</span><span class="none"></span><span>too few answers</span></div>
+${mapEl("night-areas", NIGHT_HI, "Map of San Francisco neighborhoods by the share who feel unsafe walking alone at night")}
+<figcaption class="nt-src">${a("https://data.sfgov.org/d/nufj-bfbw", "City Survey")} 2023, residents rating their safety walking alone at night 1 or 2 of 5, by Analysis Neighborhood. Each figure is within about 10 points either way.</figcaption>
+</figure>
 
 <h4 id="crime-near-muni-stops">Crime Near Muni Stops</h4>
 <p>${crime.at_any_stop.toLocaleString("en-US")} of the city's ${crime.incidents.toLocaleString("en-US")} violent crime reports in the past year, about half, were within ${P.stop_ft} feet of a stop on a frequent Muni line, though those stops sit at only ${sig2(crime.corners_with_stop)} of the city's ${sig2(crime.corners_with_stop + crime.corners_without)} street corners. They're on the busiest streets, where more people are around, so this doesn't show that stops draw crime or that riding is riskier.</p>
 <figure class="nt-one">
-<div class="nt-key"><span>0</span><span class="nt-ramp" style="background:${grad}"></span><span>${CRIME_HI}+ reports at the stop's corner</span></div>
-${mapEl("stops", CRIME_HI, "Map of Muni stops by violent crime reports at their corner")}
+<div class="nt-key"><span>0</span><span class="nt-ramp" style="background:${grad}"></span><span>${CRIME_HI}+ reports within ${P.stop_ft} feet of the stop</span></div>
+${mapEl("stops", CRIME_HI, "Map of Muni stops by violent crime reports within 200 feet")}
 <figcaption class="nt-src">${a("https://data.sfgov.org/d/wg3w-h783", "SFPD incident reports")} for assault, robbery, rape and weapons, ${longDate(crime.from)} to ${longDate(crime.to)}. SFPD places each report at its nearest intersection, so we count reports within ${P.stop_ft} feet of the stop.</figcaption>
 </figure>
 
@@ -350,15 +405,19 @@ ${mapEl("stops", CRIME_HI, "Map of Muni stops by violent crime reports at their 
 <h3 id="how-workers-get-to-work">How Workers Get to Work</h3>
 <p>The share of each tract's working residents by how they usually get to work, from the ${a("https://data.census.gov/table?q=B08301&g=050XX00US06075$1400000", "Census Bureau's 2020 to 2024 survey")}. All five maps share one scale, so their colors compare. Taxi, motorcycle and other ways, about ${Math.round(100 * (1 - MODES.reduce((t, k) => t + CITY[k], 0)))}%, aren't shown.</p>
 <div class="fig wide"><div class="nt-grid g3">${modePanels}</div></div>
+<p>These five-year maps include 2021, when 45.6% of workers worked from home, so they overstate working from home and understate transit. The ${a("https://data.census.gov/table/ACSDT1Y2024.B08301?g=050XX00US06075", "2024 one-year survey")} has 21.4% working from home, 25.0% on transit, 30.4% driving alone, 10.0% walking and 3.8% biking citywide.</p>
 
 <h3 id="time-to-get-downtown">Time to Get Downtown</h3>
 <p>Minutes from the middle of each tract to City Hall. Muni trips leave between 8 and 9 AM on ${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")} and count the walk and the wait. Walking is at a child's 2 mph, as on our school maps, biking at ${P.ride_mph} mph on any street and driving at ${a("https://api.sfcta.org/api/inrix_rt_hourly_exp?date=eq.2026-09&period=eq.8", "SFCTA's 13.4 mph morning speed")} plus 3 minutes to park.</p>
 <div class="fig wide">${key("cityhall_muni", { hi: CH_HI, city: null })}<div class="nt-grid g4">${chPanels}</div></div>
 
 <h3 id="muni-frequency-near-home">Muni Frequency Near Home</h3>
-<p>How often the most frequent route comes at a stop within a quarter mile of home, from 7 to 9 AM on ${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}. The map shades each tract by its share of residents with a route every 5 minutes or better.</p>
-<p class="nt-crime-stats"><span>5 minutes or better: <b>${sig2(MUNI_BANDS.every5)}</b> (${pct(MUNI_BANDS.every5, MUNI_BANDS.residents)})</span><span>6 to 10 minutes: <b>${sig2(MUNI_BANDS.every10)}</b> (${pct(MUNI_BANDS.every10, MUNI_BANDS.residents)})</span><span>Less often or no stop: <b>${sig2(MUNI_BANDS.less)}</b> (${pct(MUNI_BANDS.less, MUNI_BANDS.residents)})</span></p>
-${oneMap("muni5", `Residents from the ${a("https://data.sfgov.org/d/p2fw-hsrv", "2020 Census")}, by block. ${M.muni5.src}`)}
+<p>How often the most frequent route comes at a stop within a quarter mile of home, from 7 to 9 AM on ${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}, for each census block.</p>
+<figure class="nt-one">
+<p class="nt-legend-line">${MB_LABEL.map((l, b) => `<span><span class="sw" style="background:${MB_COLOR[b]}"></span>${l}: <b>${sig2(R.muni.residents[b])}</b> (${pct(R.muni.residents[b], R.residents)})</span>`).join("")}</p>
+<div class="glmap" data-ntmap="muni-bands" data-src="/daily-trips/blocks.json" role="region" aria-label="Map of San Francisco blocks by how often Muni comes nearby"></div>
+<figcaption class="nt-src">Residents from the ${a("https://data.sfgov.org/d/p2fw-hsrv", "2020 Census")}. One route counts at a time, so two routes every 10 minutes at one stop still count as every 10.</figcaption>
+</figure>
 </div>
 ${MAP_HEAD}
 ${SCRIPT}`;

@@ -132,13 +132,14 @@ export const READ = [R.crime.read, R.calm_basis.data_read].filter(Boolean).map((
 
 export const SOURCES = [
   { label: "U.S. Census Bureau, American Community Survey 2020-2024 5-year, tables B01003 and B08301, by tract (via Census Reporter)", href: "https://api.censusreporter.org/1.0/data/show/acs2024_5yr?table_ids=B01003,B08301,B25044&geo_ids=140|05000US06075", read: "2026-11-17" },
+  { label: "U.S. Census Bureau, American Community Survey 2024 1-year, table B08301, San Francisco County", href: "https://data.census.gov/table/ACSDT1Y2024.B08301?g=050XX00US06075", read: "2026-09-24" },
   { label: "DataSF, Census 2020: Census Tracts for San Francisco", href: "https://data.sfgov.org/d/sevw-6tgi", read: D.asof.tracts_read },
   { label: "DataSF, Census 2020: Blocks for San Francisco (residents per block)", href: "https://data.sfgov.org/d/p2fw-hsrv", read: "2026-09-22" },
   { label: "U.S. Census Bureau, LEHD Origin-Destination Employment Statistics (LODES 8), 2023, San Francisco residents who work in San Francisco", href: "https://lehd.ces.census.gov/data/", read: "2026-11-28" },
   { label: "SF Works, Street Roles Map calm street test (DataSF street centerlines and speed surveys, SFMTA traffic lanes, counts and bikeways)", href: "/transportation/street-roles/about", read: R.calm_basis.data_read },
   { label: "DataSF, Police Department Incident Reports: 2018 to Present", href: "https://data.sfgov.org/d/wg3w-h783", read: R.crime.read, through: R.crime.to },
   { label: "City Controller's Office, City Survey 2023 (DataSF)", href: "https://data.sfgov.org/d/nufj-bfbw", read: "2026-11-17" },
-  { label: "511 SF Bay historic stop observations and SFMTA's GTFS (Muni excess wait)", href: "https://511.org/open-data/transit", read: "2026-11-10" },
+  { label: "DataSF, Analysis Neighborhoods (outlines for the City Survey map)", href: "https://data.sfgov.org/d/j2bu-swwd", read: "2026-11-27" },
   { label: "SFMTA, GTFS Transit Data (the Muni schedule)", href: "https://www.sfmta.com/reports/gtfs-transit-data", read: "2026-11-17" },
   { label: "SFCTA, INRIX speeds on Congestion Management Program segments, September 2026, 8 to 9 AM", href: "https://api.sfcta.org/api/inrix_rt_hourly_exp?date=eq.2026-09&period=eq.8", read: "2026-10-08" },
   { label: "California Department of Education, Public Schools and Districts data file", href: "https://www.cde.ca.gov/ds/si/ds/pubschls.asp", read: "2026-09-22" },

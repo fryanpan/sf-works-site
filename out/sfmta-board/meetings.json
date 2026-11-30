@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-19",
+ "generated": "2026-11-29",
  "view": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55",
  "since": "2019-01-01",
  "meetings": [
@@ -2668,9 +2668,9 @@
    "title": "Approving the Cesar Chavez Bikeways Project that improves transportation safety and connectivity, including the establishment of a new Class IV protected two-way bikeway on the south side of Cesar Chavez Street",
    "date": "2026-11-17",
    "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=55&clip_id=53604",
-   "minutes": null,
-   "disposition": null,
-   "parent": null
+   "minutes": "https://www.sfmta.com/node/46094",
+   "disposition": "ADOPTED \u2014 6 ayes (Resolution 261117-095)",
+   "parent": "Approving the Cesar Chavez Bikeways Project that improves transportation safety and connectivity, including the establishment of a new Class IV protected two-way bikeway on the south side of Cesar Chavez Street (currently being considered by the Board of Supervisors for renaming to Las Campesinas) between Kansas Street and Illinois Street by 8 consolidating existing eastbound and westbound bikeway"
   },
   {
    "no": "12A",

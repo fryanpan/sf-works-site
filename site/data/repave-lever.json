@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-11-29",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
@@ -38,21 +38,21 @@
    "hasTreatmentTypeColumn": false
   },
   "moratorium": {
-   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-11-24]",
-   "queried": "2026-11-24",
-   "rows": 3457,
+   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-11-29]",
+   "queried": "2026-11-29",
+   "rows": 3456,
    "window": [
-    "2021-11-25",
+    "2021-11-30",
     "2026-11-11"
    ],
-   "lockedBlocks": 2586,
-   "lockedWithRepaveWithin400Days": 2585,
-   "repavedBlocksInWindow": 2854,
-   "repavedBlocksInWindowLocked": 2575,
+   "lockedBlocks": 2585,
+   "lockedWithRepaveWithin400Days": 2584,
+   "repavedBlocksInWindow": 2850,
+   "repavedBlocksInWindowLocked": 2574,
    "lightTreatedBlocksInWindow": 554,
    "lightTreatedBlocksInWindowLocked": 0,
    "blocksWithTwoLockDates": 0,
-   "unlockedRepavedFirst60Days": 8,
+   "unlockedRepavedFirst60Days": 5,
    "unlockedRepavedStreets": [
     "Valencia St",
     "Fillmore St",
@@ -96,18 +96,18 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-11-24]",
-   "queried": "2026-11-24",
-   "rows": 7618,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-11-29]",
+   "queried": "2026-11-29",
+   "rows": 7561,
    "completedRows": 5
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-24]",
-   "queried": "2026-11-24",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-29]",
+   "queried": "2026-11-29",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-24]",
-    "queried": "2026-11-24",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-29]",
+    "queried": "2026-11-29",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
@@ -137,8 +137,8 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-24]",
-    "queried": "2026-11-24"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-29]",
+    "queried": "2026-11-29"
    }
   }
  },
@@ -1965,8 +1965,8 @@
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-24]",
-   "queried": "2026-11-24",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-29]",
+   "queried": "2026-11-29",
    "all": 17176,
    "active": 16378,
    "accepted": 13190

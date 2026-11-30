@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-11-29",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,14 +8,14 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-11-24",
-   "rows": 7618,
-   "jobs": 383
+   "queried": "2026-11-29",
+   "rows": 7561,
+   "jobs": 382
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-11-24"
+   "generated": "2026-11-29"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
   "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-11-10]",
@@ -58,23 +58,23 @@
  "remainingMiles": 286.5,
  "summary": {
   "others": {
-   "miles": 58.4,
-   "blocks": 464,
+   "miles": 57.5,
+   "blocks": 458,
    "byFlag": {
-    "other": 18.3,
-    "upgrade": 30.2,
+    "other": 18.0,
+    "upgrade": 29.6,
     "new": 9.9
    },
    "byWhen": {
     "in construction": 14.2,
-    "date passed, in design": 15.7,
+    "date passed, in design": 14.8,
     "2026": 1.1,
     "2027": 7.9,
     "2028": 19.5
    },
    "laterOrUndated": 18.3,
    "endPassed": 0.0,
-   "projects": 103
+   "projects": 102
   },
   "sfmta": {
    "miles": 34.6,
@@ -114,13 +114,13 @@
    "endPassed": 0.0,
    "projects": 8
   },
-  "othersNotSfmta": 47.4,
+  "othersNotSfmta": 46.5,
   "othersAlsoSfmta": 11.0,
-  "othersSharedNone": 22.2,
+  "othersSharedNone": 21.8,
   "byKind": {
    "repaving": 26.9,
    "streetscape and safety": 6.2,
-   "sewer, water and power": 25.3
+   "sewer, water and power": 24.4
   },
   "grid": {
    "repaving": {
@@ -139,7 +139,7 @@
    },
    "sewer, water and power": {
     "in construction": 4.0,
-    "date passed, in design": 10.1,
+    "date passed, in design": 9.2,
     "2026": 0.0,
     "2027": 2.9,
     "2028": 8.2
@@ -167,16 +167,16 @@
     "in construction",
     "date passed, in design"
    ],
-   "could": 29.3,
+   "could": 28.4,
    "got": 7.7,
-   "blocks": 220,
+   "blocks": 214,
    "byScope": 0.0,
    "bySfmta": 7.7,
    "byCategory": {
-    "already": 13.55,
-    "none": 10.51,
+    "already": 13.3,
+    "none": 10.14,
     "met": 8.53,
-    "short": 11.69
+    "short": 11.16
    },
    "segments": [
     {
@@ -3268,26 +3268,6 @@
      ]
     },
     {
-     "cnn": "2340000",
-     "cat": "already",
-     "street": "ANZA ST",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PW Various Locations Sewer Replacement No 17",
-     "slug": "4b2d53",
-     "start": "2024-11-14",
-     "line": [
-      [
-       -122.48138,
-       37.77831
-      ],
-      [
-       -122.48245,
-       37.77826
-      ]
-     ]
-    },
-    {
      "cnn": "2471000",
      "cat": "met",
      "street": "CESAR CHAVEZ ST",
@@ -3408,26 +3388,6 @@
       [
        -122.39729,
        37.74968
-      ]
-     ]
-    },
-    {
-     "cnn": "2608000",
-     "cat": "already",
-     "street": "BAKER ST",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PW Various Locations Sewer Replacement No 17",
-     "slug": "4b2d53",
-     "start": "2024-11-14",
-     "line": [
-      [
-       -122.44111,
-       37.77457
-      ],
-      [
-       -122.4413,
-       37.7755
       ]
      ]
     },
@@ -4576,66 +4536,6 @@
      ]
     },
     {
-     "cnn": "5776000",
-     "cat": "short",
-     "street": "FRANCISCO ST",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "PW Various Locations Sewer Replacement No 17",
-     "slug": "4b2d53",
-     "start": "2024-11-14",
-     "line": [
-      [
-       -122.44303,
-       37.80091
-      ],
-      [
-       -122.4447,
-       37.8007
-      ]
-     ]
-    },
-    {
-     "cnn": "5778000",
-     "cat": "short",
-     "street": "FRANCISCO ST",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "PW Various Locations Sewer Replacement No 17",
-     "slug": "4b2d53",
-     "start": "2024-11-14",
-     "line": [
-      [
-       -122.44635,
-       37.80049
-      ],
-      [
-       -122.44713,
-       37.80039
-      ]
-     ]
-    },
-    {
-     "cnn": "606000",
-     "cat": "short",
-     "street": "15TH AVE",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "PW Various Locations Sewer Replacement No 17",
-     "slug": "4b2d53",
-     "start": "2024-11-14",
-     "line": [
-      [
-       -122.47425,
-       37.78437
-      ],
-      [
-       -122.47411,
-       37.78251
-      ]
-     ]
-    },
-    {
      "cnn": "610000",
      "cat": "short",
      "street": "15TH AVE",
@@ -4828,66 +4728,6 @@
       [
        -122.44685,
        37.77767
-      ]
-     ]
-    },
-    {
-     "cnn": "6509000",
-     "cat": "none",
-     "street": "GREENWICH ST",
-     "wants": "Shared",
-     "has": "",
-     "job": "PW Various Locations Sewer Replacement No 17",
-     "slug": "4b2d53",
-     "start": "2024-11-14",
-     "line": [
-      [
-       -122.42271,
-       37.80062
-      ],
-      [
-       -122.42289,
-       37.8006
-      ]
-     ]
-    },
-    {
-     "cnn": "6510000",
-     "cat": "none",
-     "street": "GREENWICH ST",
-     "wants": "Shared",
-     "has": "",
-     "job": "PW Various Locations Sewer Replacement No 17",
-     "slug": "4b2d53",
-     "start": "2024-11-14",
-     "line": [
-      [
-       -122.42289,
-       37.8006
-      ],
-      [
-       -122.42436,
-       37.80042
-      ]
-     ]
-    },
-    {
-     "cnn": "6511000",
-     "cat": "none",
-     "street": "GREENWICH ST",
-     "wants": "Shared",
-     "has": "",
-     "job": "PW Various Locations Sewer Replacement No 17",
-     "slug": "4b2d53",
-     "start": "2024-11-14",
-     "line": [
-      [
-       -122.42436,
-       37.80042
-      ],
-      [
-       -122.426,
-       37.80021
       ]
      ]
     },
@@ -15800,25 +15640,6 @@
   }
  ],
  "jobs": {
-  "4b2d53": {
-   "cnns": [
-    "2340000",
-    "2608000",
-    "5776000",
-    "5778000",
-    "606000",
-    "6509000",
-    "6510000",
-    "6511000"
-   ],
-   "overlapMiles": 0.89,
-   "plannedMiles": 0.0,
-   "byCategory": {
-    "already": 0.25,
-    "short": 0.53,
-    "none": 0.36
-   }
-  },
   "b2e170": {
    "cnns": [
     "11381000",
@@ -18723,16 +18544,6 @@
    "start": "2021",
    "miles": 0.9,
    "slug": "6a34f6"
-  },
-  {
-   "name": "PW Various Locations Sewer Replacement No 17",
-   "department": "Public Works",
-   "kind": "sewer, water and power",
-   "when": "date passed, in design",
-   "bikeScope": null,
-   "start": "2024-11-14",
-   "miles": 0.89,
-   "slug": "4b2d53"
   },
   {
    "name": "PEFWS Pipeline Contract E - 24-inch GGP Crossing",

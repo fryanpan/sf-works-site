@@ -2,7 +2,7 @@
  "body": "sfmta-board",
  "name": "SFMTA Board of Directors",
  "source": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55",
- "generated": "2026-11-19",
+ "generated": "2026-11-29",
  "since": "2019-01-01",
  "range": [
   "2019-01-15",
@@ -13,7 +13,7 @@
  "mirrored": 185,
  "missing": 1,
  "missingShare": 0.0054,
- "items": 3711,
+ "items": 3717,
  "notes": [
   "Agendas from SFGovTV's Granicus view 55; dispositions from the minutes on https://www.sfmta.com/resolutions-legislation, which reach back to the 2018-12-18 meeting; a consent calendar the agenda index lacks, or holds only in part, gets its other items from the minutes."
  ],

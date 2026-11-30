@@ -2,18 +2,18 @@
  "body": "bos-meetings",
  "name": "Board of Supervisors and its committees",
  "source": "https://sfgov.legistar.com/Calendar.aspx",
- "generated": "2026-11-21",
+ "generated": "2026-11-30",
  "since": "2019-01-01",
  "range": [
   "2019-01-07",
-  "2026-11-19"
+  "2026-12-03"
  ],
- "listed": 1662,
- "held": 1662,
- "mirrored": 1658,
- "missing": 4,
- "missingShare": 0.0024,
- "items": 32356,
+ "listed": 1667,
+ "held": 1664,
+ "mirrored": 1660,
+ "missing": 7,
+ "missingShare": 0.0042,
+ "items": 32373,
  "notes": [
   "Agenda grids from sfgov.legistar.com MeetingDetail pages; no roll calls. The per-meeting files are gitignored; rebuild with scripts/fetch-bos-meetings.py."
  ],
@@ -9993,6 +9993,39 @@
    "id": "government-audit-and-oversight-committee-1462992",
    "committee": "Government Audit and Oversight Committee",
    "outcome": "mirrored"
+  },
+  {
+   "date": "2026-11-30",
+   "id": "land-use-and-transportation-committee-1466871",
+   "committee": "Land Use and Transportation Committee",
+   "outcome": "mirrored"
+  },
+  {
+   "date": "2026-11-30",
+   "id": "rules-committee-1462869",
+   "committee": "Rules Committee",
+   "outcome": "mirrored"
+  },
+  {
+   "date": "2026-12-01",
+   "id": "board-of-supervisors-1468746",
+   "committee": "Board of Supervisors",
+   "outcome": "no-agenda",
+   "reason": "not yet held"
+  },
+  {
+   "date": "2026-12-02",
+   "id": "budget-and-finance-committee-1465499",
+   "committee": "Budget and Finance Committee",
+   "outcome": "no-agenda",
+   "reason": "not yet held"
+  },
+  {
+   "date": "2026-12-03",
+   "id": "government-audit-and-oversight-committee-1466195",
+   "committee": "Government Audit and Oversight Committee",
+   "outcome": "no-agenda",
+   "reason": "not yet held"
   }
  ]
 }

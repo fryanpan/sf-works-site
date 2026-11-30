@@ -191,7 +191,7 @@
    },
    "bike": {
     "15": {
-     "residents": 616084,
+     "residents": 616178,
      "share": 70.5
     },
     "30": {
@@ -233,7 +233,7 @@
    },
    "bike": {
     "15": {
-     "residents": 707165,
+     "residents": 707244,
      "share": 80.9
     },
     "30": {
@@ -394,7 +394,7 @@
     "share": 17.3
    },
    "30": {
-    "residents": 352167,
+    "residents": 352065,
     "share": 40.3
    }
   },
@@ -953,8 +953,8 @@
    },
    "high": {
     "15": {
-     "residents": 838791,
-     "share": 96.0
+     "residents": 839673,
+     "share": 96.1
     },
     "30": {
      "residents": 873965,

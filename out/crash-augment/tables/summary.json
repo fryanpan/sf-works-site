@@ -55,9 +55,9 @@
    ],
    "datasf_columns": 56,
    "input": {
-    "content_sha": "1f522c2cb80e580d",
+    "content_sha": "51970fd31f996827",
     "id": "ubvf-ztfx",
-    "read_on": "2026-11-25",
+    "read_on": "2026-11-29",
     "rows": 66991
    },
    "key": "case_id_pkey",
@@ -98,9 +98,9 @@
    ],
    "datasf_columns": 81,
    "input": {
-    "content_sha": "b17549afb506e3f3",
+    "content_sha": "726e6c3dab1e37a0",
     "id": "8gtc-pjc6",
-    "read_on": "2026-11-25",
+    "read_on": "2026-11-29",
     "rows": 140843
    },
    "key": "unique_id",
@@ -138,9 +138,9 @@
    ],
    "datasf_columns": 89,
    "input": {
-    "content_sha": "8cff1fb3d27d71b6",
+    "content_sha": "1dd8d78b142fbeb9",
     "id": "nwes-mmgh",
-    "read_on": "2026-11-25",
+    "read_on": "2026-11-29",
     "rows": 84943
    },
    "key": "unique_id",
@@ -158,15 +158,15 @@
  },
  "vehicle_inputs": {
   "8gtc-pjc6": {
-   "content_sha": "b17549afb506e3f3",
+   "content_sha": "726e6c3dab1e37a0",
    "rows": 140843
   },
   "nwes-mmgh": {
-   "content_sha": "8cff1fb3d27d71b6",
+   "content_sha": "1dd8d78b142fbeb9",
    "rows": 84943
   },
   "ubvf-ztfx": {
-   "content_sha": "1f522c2cb80e580d",
+   "content_sha": "51970fd31f996827",
    "rows": 66991
   }
  }

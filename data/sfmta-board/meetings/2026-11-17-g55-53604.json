@@ -2,12 +2,13 @@
  "committee": "SFMTA Board of Directors",
  "date": "2026-11-17",
  "id": "g55-53604",
- "status": "draft",
+ "status": "final",
  "sources": {
   "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=55&clip_id=53604",
-  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55"
+  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55",
+  "minutes": "https://www.sfmta.com/node/46094"
  },
- "fetched": "2026-11-19",
+ "fetched": "2026-11-29",
  "form": "html",
  "items": [
   {
@@ -24,7 +25,8 @@
   },
   {
    "no": "4",
-   "title": "Approval of Minutes"
+   "title": "Approval of Minutes",
+   "decision": "ADOPTED — 5 ayes"
   },
   {
    "no": "5",
@@ -48,15 +50,67 @@
   },
   {
    "no": "10",
-   "title": "All matters listed hereunder constitute a Consent Calendar, are considered to be simple or routine by the San Francisco Municipal Transportation Agency Board of Directors and will"
+   "title": "All matters listed hereunder constitute a Consent Calendar, are considered to be simple or routine by the San Francisco Municipal Transportation Agency Board of Directors and will",
+   "decision": "ADOPTED — 6 ayes (Resolution 261117-087)"
+  },
+  {
+   "no": "10.1",
+   "title": "Requesting the Controller to allot funds and to draw warrants against such funds available or that will be available in payment of the following claims against the SFMTA or for the SFMTA to accept funds based on a collection effort",
+   "text": "Requesting the Controller to allot funds and to draw warrants against such funds available or that will be available in payment of the following claims against the SFMTA or for the SFMTA to accept funds based on a collection effort (Explanatory documents include a resolution): A. Li-Wen Deng v. CCSF, SF Superior Court, Case No. CGC-25-625851 filed 06/02/25 for $45,000. Lawsuit involving allegations of personal injury from operator negligence (Plaintiff vehicle and revenue vehicle). B. Joesiah Bell v. CCSF, SF Superior Court No. CGC-25-622919 filed 03/03/25 for $75,000. Lawsuit involving allegations of personal injury from operator negligence (fall on board revenue vehicle). C. Kyle Varela v. CCSF, SF Superior Court Case No. CGC-25-623035, filed 03/06/25 for $90,000. Lawsuit involving allegations of personal injury from operator negligence (Plaintiff and revenue vehicle). 5 D. Carl John Perez, File No. C26-0367 for $50,000 (SFMTA to receive). Collection/Claim involving allegations of property damage to SFMTA property. RESOLUTION No. 261117-087",
+   "parent": "Consent Calendar",
+   "from": "minutes",
+   "decision": "ADOPTED — 6 ayes (Resolution 261117-087)"
+  },
+  {
+   "no": "10.2",
+   "title": "Approving various routine parking and traffic modifications",
+   "text": "Approving various routine parking and traffic modifications (The Planning Department has found that Items A-L are exempt from the California Environmental Quality Act [CEQA]. For these parking and traffic modifications that received a categorical exemption, the proposed SFMTA Board action constitutes the Approval Action as defined by Chapter 31 of the SF Administrative Code. Explanatory documents include a staff report and resolution.): A. RESCIND – 1-HOUR PARKING, 8 AM TO 6 PM, EVERYDAY Geary Boulevard, north side, between 42nd Avenue and 43rd Avenue. B. ESTABLISH – 20 MPH SPEED LIMIT Eddy Street between Van Ness Avenue and Webster Street. C. RESCIND – 25 MPH SPEED LIMIT ESTABLISH – 20 MPH SPEED LIMIT Divisadero Street between O’Farrell Street and Golden Gate Avenue. D. ESTABLISH – 20 MPH SPEED LIMIT Grove Street between Steiner Street and Van Ness Avenue. E. ESTABLISH – 20 MPH SPEED LIMIT Fulton Street between Baker and Franklin Streets. F. ESTABLISH – GENERAL METERED PARKING, 4-HOUR TIME LIMIT, 9AM TO 6PM, MONDAY THROUGH SATURDAY Clay Street, north side, from 28 feet to 48 feet west of Fillmore Street. G. RESCIND – 2-HOUR RESIDENTIAL PERMIT PARKING EXCEPT AREA Q PERMITS, 9AM TO 8PM, MONDAY THROUGH FRIDAY ESTABLISH – GENERAL METERED PARKING, NO TIME LIMIT, 9AM TO 6PM MONDAY THROUGH SATURDAY Oak Street, north side, from 20 feet to 114 feet west of Divisadero Street. H. ESTABLISH – BLUE ZONE ACCESSIBLE PARKING Oak Street, north side, from 10 feet to 30 feet east of Broderick ",
+   "parent": "Consent Calendar",
+   "from": "minutes",
+   "decision": "ADOPTED — 6 ayes (Resolution 261117-088)"
+  },
+  {
+   "no": "10.3",
+   "title": "Authorizing the Director of Transportation to execute the Second Amendment to Contract No. SFMTA-2023-24 with Nomad Transit, LLC (Via) to operate, manage, and maintain the Bayview Shuttle on behalf of the San Francisco Municipal Transportation Agency (SFMTA) as part of the “Our Community, Our Shuttle: Bayview-Hunters Point Equitable Mobility” Program, to (1) increase the contract amount by $2,538,008, for a total contract amount not to exceed $6,880,000, (2) extend the term by 12 months through March 15, 2028, and (3) update the scope of services and certain standard contract clauses.",
+   "text": "Authorizing the Director of Transportation to execute the Second Amendment to Contract No. SFMTA-2023-24 with Nomad Transit, LLC (Via) to operate, manage, and maintain the Bayview Shuttle on behalf of the San Francisco Municipal Transportation Agency (SFMTA) as part of the “Our Community, Our Shuttle: Bayview-Hunters Point Equitable Mobility” Program, to (1) increase the contract amount by $2,538,008, for a total contract amount not to exceed $6,880,000, (2) extend the term by 12 months through March 15, 2028, and (3) update the scope of services and certain standard contract clauses. (Explanatory documents include a staff report and resolution.)",
+   "parent": "Consent Calendar",
+   "from": "minutes",
+   "severed": true,
+   "decision": "ADOPTED — 6 ayes (Resolution 261117-089)"
+  },
+  {
+   "no": "10.4",
+   "title": "Adopting various labor agreements",
+   "text": "Adopting various labor agreements (Explanatory documents include a staff report, resolution, budget impact analysis and memorandum of understanding.): A. Adopting and implementing an amendment to the Memorandum of Understanding (MOU) between the SFMTA and the Transport Workers’ Union (TWU), Local 250A (7410 Automotive Service Workers) setting wages, benefits and working conditions for represented employees for the term July 1, 2024 to June 30, 2031. B. Adopting and implementing an amendment to the Memorandum of Understanding (MOU) between the SFMTA and the Transport Workers’ Union (TWU), Local 250A (9132 Transit Fare Inspectors) setting wages, benefits and 7 working conditions for represented employees for the term July 1, 2024 to June 30, 2031. C. Adopting and implementing an amendment to the Memorandum of Understanding (MOU) between the SFMTA and the Transport Workers’ Union (TWU), Local 250A (9163 Transit Operators) setting wages, benefits and working conditions for represented employees for the term July 1, 2024 to June 30, 2031. RESOLUTION Nos. 261117-090, 261117-091, and 261117-092",
+   "parent": "Consent Calendar",
+   "from": "minutes",
+   "decision": "ADOPTED — 6 ayes"
+  },
+  {
+   "no": "10.5",
+   "title": "Authorizing the Director of Transportation to accept from Market Street Railway a gift of Blackpool Boat Tram 226 worth an estimated $50,000.",
+   "text": "Authorizing the Director of Transportation to accept from Market Street Railway a gift of Blackpool Boat Tram 226 worth an estimated $50,000. (Explanatory documents include a staff report and resolution.) RESOLUTION No. 261117-093",
+   "parent": "Consent Calendar",
+   "from": "minutes",
+   "decision": "ADOPTED — 6 ayes (Resolution 261117-093)"
+  },
+  {
+   "no": "10.6",
+   "title": "Amending the SFMTA Board’s Delegation of Authority Policy to increase the SFMTA Board’s delegation to the City Attorney’s Office to settle claims and lawsuits in favor of and against the City from no more than $25,000 to no more than $100,000 and to require annual reporting of settlements between $25,000 and $100,000 to the SFMTA Board; and delegating to the SFMTA Director of Human Resources with the approval of the City Attorney the authority to settle grievances under memoranda of understanding of up to $100,000 involving service critical employees.",
+   "text": "Amending the SFMTA Board’s Delegation of Authority Policy to increase the SFMTA Board’s delegation to the City Attorney’s Office to settle claims and lawsuits in favor of and against the City from no more than $25,000 to no more than $100,000 and to require annual reporting of settlements between $25,000 and $100,000 to the SFMTA Board; and delegating to the SFMTA Director of Human Resources with the approval of the City Attorney the authority to settle grievances under memoranda of understanding of up to $100,000 involving service critical employees. (Explanatory documents include a staff report and resolution.) RESOLUTION No. 261117-094",
+   "parent": "Consent Calendar",
+   "from": "minutes",
+   "decision": "ADOPTED — 6 ayes (Resolution 261117-094)"
   },
   {
    "no": "11",
-   "title": "Approving the Cesar Chavez Bikeways Project that improves transportation safety and connectivity, including the establishment of a new Class IV protected two-way bikeway on"
+   "title": "Approving the Cesar Chavez Bikeways Project that improves transportation safety and connectivity, including the establishment of a new Class IV protected two-way bikeway on",
+   "decision": "ADOPTED — 6 ayes (Resolution 261117-095)"
   },
   {
    "no": "12",
-   "title": "Authorizing the Director of Transportation to execute Contract No. SFMTA-2025-86-LOC with Hayden AI Technologies, Inc. (Hayden) for the implementation and operation of a"
+   "title": "Authorizing the Director of Transportation to execute Contract No. SFMTA-2025-86-LOC with Hayden AI Technologies, Inc. (Hayden) for the implementation and operation of a",
+   "decision": "ADOPTED — 6 ayes (Resolution 261117-096)"
   },
   {
    "no": "13",
@@ -64,7 +118,8 @@
   },
   {
    "no": "14",
-   "title": "Discussion and vote pursuant to Administrative Code Section 67.10(d) as to whether to invoke the attorney-client privilege and conduct a closed session conference with legal"
+   "title": "Discussion and vote pursuant to Administrative Code Section 67.10(d) as to whether to invoke the attorney-client privilege and conduct a closed session conference with legal",
+   "decision": "ADOPTED — 6 ayes (Resolution 261117-097)"
   },
   {
    "no": "15",
@@ -72,7 +127,8 @@
   },
   {
    "no": "16",
-   "title": "Motion to disclose or not disclose the information discussed in Closed Session"
+   "title": "Motion to disclose or not disclose the information discussed in Closed Session",
+   "decision": "ADOPTED — 5 ayes"
   }
  ],
  "parser": 4,

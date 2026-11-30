@@ -1,0 +1,418 @@
+"""The comfort score: each block's share of people who would be comfortable walking or biking it, and each
+uncontrolled crossing's share. Standard library only.
+
+Bryan's ruling (docs/decisions/street-safety.md in sf-works, 2026-11-29): the calm metric is a continuous comfort
+score, the share of people comfortable, counted over trips. This module is the block and crossing layer. The trip
+layer (best route within the detour cap, scored by its worst block or crossing) is built elsewhere and calls:
+
+    import comfort
+    net = comfort.load()                      # reads the held SF inputs (paths below)
+    net.block("10546000")                     # {"walk": 0.71, "bike": 0.62}: share comfortable, None if not ridden
+    net.blocks()                              # {cnn: {"walk": ..., "bike": ...}} for every block
+    net.crossing("walk", j, p, group)         # one crossing of street group `group` at corner p, arriving on block j
+
+THE MODEL. Jensen's Danish satisfaction models, fitted with cumulative logit regression to 7,596 bicyclist and 7,724
+pedestrian video ratings by 407 randomly selected Danes (segments), and to ratings of 158 crossings (crossings):
+  Segments:  S. U. Jensen, "Pedestrian and Bicycle Level of Service on Roadway Segments", TRR 2031 (2007), Table 4
+             (pedestrian) and Table 5 (bicycle).
+             https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf
+             [primary — read 2026-11-29]
+  Crossings: S. U. Jensen, "Pedestrian and Bicycle Level of Service at Intersections, Roundabouts and other
+             Crossings" (submitted 2012), Figure 2 (pedestrian) and Figure 3 (bicycle), the non-signalized
+             intersection models.
+             https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf
+             [primary — read 2026-11-29]
+Every coefficient below was transcribed from those tables (read as rendered page images, since the text layer drops
+minus signs), and the transcription reproduces all eight worked comparisons on pp. 16-17 of the segments paper to
+within 0.02 on the nominal scale (lib/tests/test_comfort.py).
+
+The share comfortable is Jensen's share "satisfied": very, moderately or a little satisfied, the top three of his
+six levels, so P = 1 / (1 + exp(-(alpha_ls + U))) on Jensen's Danish scale (bike blocks add the SF shift below) with alpha_ls the "a little satisfied" intercept (the paper's
+SHARE formulas, p. 11). The proposal treats satisfied as comfortable (research/notes/street-safety-2026-11/
+2026-11-29-calm-metric-proposal.mdx in sf-works). `level="ms"` gives the top two levels.
+
+CALIBRATED TO SF. Bryan, answering "Calibrate it to SF's survey, or keep pass or fail?" on 2026-11-30
+(docs/decisions/street-safety.md in sf-works): "Calibrate to SF", the option "Shift the model's comfort cutoff so it matches EMC's three SF shares, keeping Jensen's
+weights for the order." Danish raters were far more satisfied with a painted lane than SF residents are comfortable in
+one, so the bike segment model's cutoff moves by BIKE_CUTOFF_SHIFT on the logit scale: every bike block's utility is
+compared against alpha_ls + BIKE_CUTOFF_SHIFT, and Jensen's weights, which set the order, are unchanged. The shift is
+the one value (to 0.01) that minimises the squared gap, in share points, between the SF blocks' length-weighted scores
+and EMC's three shares: flex posts 74% and a rigid barrier 80% (both Jensen's one track category, so one score) and a
+painted lane on a busy street 24% (analysis/crash-profiles/comfort-check.py --fit, which also shows the fit). It is a
+fixed constant, not refit per run, so a fix that changes a street's traffic is scored on the same scale as today.
+Not calibrated, for want of SF ratings: walking (EMC asked about biking facilities only) and the crossing models.
+EMC's other three pictures, held out of the fit, come in low: a painted lane 42% (EMC 53%), sharing the lane 11% (24%)
+and a Slow Street 22% (55%). Jensen's gap between a track and a painted lane is about twice the gap in EMC's answers,
+and a cutoff shift moves every block alike, so it can't close both ends [inference — mine].
+
+NOT REFIT. The proposal asked to refit the weights on the UC Davis Bay Area ratings (rosap.ntl.bts.gov/view/dot/55698)
+where they allow. That page and its files returned HTTP 403 on 2026-11-29, so these are Jensen's published
+coefficients, unchanged, as the proposal's fallback says.
+
+INPUTS FOR SF. Jensen's models take inputs SF's held data does not carry (sidewalk and lane widths, parked cars,
+pedestrian and bicycle volumes, trees, medians, bus stops, land use). Where a value is missing, the default is
+Jensen's own base condition from the segments paper's Figure 2 caption ("Nearest drive lane is 3.75 m wide, urban
+residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) or his pp. 16-17 comparison base
+(1.8 m sidewalk), and every default is a named constant in DEFAULTS that a caller can override. What SF's data gives:
+  MOT    two-way peak hour vehicles: a measured peak (crash-profiles.py traffic_tests()), else the residential
+         traffic layer's peak, else its daily figure x K (the same order as calm.crossing_volumes() in outcomes.py).
+  SPEED  Jensen's average speed: the measured mean from calm-inputs.json where SFMTA counted the block, else the
+         posted limit times the median ratio of measured mean to posted limit over the counted blocks of the same
+         kind (residential or main street; speed_ratio()). SF has no mean speed for most blocks, and counted blocks
+         run well under their limit.
+  LANE   four or more drive lanes on the road: the block's lanes, plus its other carriageway's on a divided street
+         (the traffic layer's divided_with).
+  facility  the extended bikeway data (site/data/bike-history/components.json), by direction of travel: Class I
+         path and Class IV separated lane (flex posts or harder, Bryan's ruling of 2026-11-29) read as Jensen's
+         "bicycle path / track" (PATH); Class II painted lane as his urban bicycle lane (ULAN); Class III or nothing
+         as riding in the drive lane (DBL). A block with a facility in one direction only scores each direction
+         separately and averages them. Jensen's model has one track category, so it gives a flex-post lane and a
+         rigid barrier the same score. On a divided street the bikeway data can put both directions' miles on one
+         carriageway, so the two carriageways pool their miles and share one split.
+  Not in the held data, so the same everywhere (DEFAULTS): parked cars, pedestrians, land use (residential), bus
+         stops. On busy streets, where these differ most, the SF shift absorbs their average effect.
+"""
+import collections
+import importlib.util
+import json
+import math
+import os
+
+import calm as CALM
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+STREETS = os.path.join(ROOT, "site", "data", "street-roles", "streets.json")
+INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json")
+TRAFFIC = os.path.join(ROOT, "data", "extract", "residential-traffic", "blocks.json")
+BIKEWAYS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
+
+KMH_PER_MPH = 1.609344
+M_PER_FT = 0.3048
+
+# ---- Jensen 2007, segments. Table 5, bicycle model (p. 13). [primary — read 2026-11-29] ----
+BIKE_ALPHA = {"vs": -1.3652, "ms": 0.3741, "ls": 1.5512, "ld": 2.4805, "md": 3.8449}
+BIKE_AREA = {"residential": 0.0557, "shopping": -0.3400, "mixed": -0.0334, "rural fields": -0.0196,
+             "rural forest": 0.3369}
+BIKE_B = {
+    "MOT": -0.0005585, "LBUF": -2.3895, "MOT*LBUF": 0.0004691, "SPEED": -0.0958, "SPEED^2": 0.000421,
+    "MOT*SPEED": -0.000002913, "LBUF*SPEED": 0.0402, "MOT*LBUF*SPEED": 0.000002446, "PED": -0.001623,
+    "PED^2": 0.0000008309, "PARK": -0.09416, "PATH": 1.7782, "ULAN": 1.3938, "RSHO": 2.5196, "DBL": 0.2413,
+    "RBUF": -0.2593, "SW": 1.2694, "BUS": -0.6988, "LANE": 0.6821,
+}
+
+# ---- Jensen 2007, segments. Table 4, pedestrian model (p. 12). [primary — read 2026-11-29] ----
+PED_ALPHA = {"vs": -2.8526, "ms": -1.2477, "ls": -0.0646, "ld": 0.8758, "md": 2.2543}
+PED_WA = {"sidewalk concrete flags": 3.5486, "sidewalk asphalt": 1.9149, "bicycle path / track": 1.0124,
+          "bikelane / paved shoulder": -2.8293, "driving lane": -3.6464}
+PED_AREA = {"residential": 0.4871, "shopping": 0.5385, "mixed": -1.6349, "rural fields": 1.2380,
+            "rural forest": 0.5122}
+PED_B = {
+    "MOT": -0.002476, "MOT^2": 0.0000003364, "SPEED": -0.0303, "SPEED*MOT": 0.00002211, "PED": -0.005432,
+    "PED^2": 0.000005062, "BIKE": -0.003772, "BIKE^2": 0.000003111, "BUF": 0.4408, "BUF^2": -0.0365,
+    "PARK": -0.05286, "MED": 1.0180, "SB": 0.2938, "BL": 0.6277, "LANE": 0.7380, "TREE": 0.3311,
+}
+
+# ---- Jensen 2012, crossings. Figure 2, pedestrian, non-signalized intersections, crossing main road (p. 12). ----
+# [primary — read 2026-11-29]. TRA is vehicles per second on the crossed road.
+XPED_ALPHA = {"vs": -1.8957, "ms": -0.2380, "ls": 0.9503, "ld": 2.0246, "md": 3.4307}
+XPED_WALK = {"separate path": 1.2059, "sidewalk": 0.8540, "roadway": -2.0599}
+XPED_TRA = -5.1583
+XPED_CF = {"zebra": 0.3957, "roadway": -0.3957}
+
+# ---- Jensen 2012, crossings. Figure 3, bicycle, non-signalized intersections, crossing main road (p. 15). ----
+# [primary — read 2026-11-29]. TRAFFI vehicles per second on the crossed road, RW width of the roadway the rider
+# arrives on excluding parking (m), SPEED the crossed road's speed limit (km/h).
+XBIKE_ALPHA = {"vs": -0.1837, "ms": 1.5270, "ls": 2.6982, "ld": 3.8060, "md": 5.4034}
+XBIKE_TRAFFI, XBIKE_RW, XBIKE_SPEED = -11.1843, -0.1532, -0.0186
+
+# Inputs SF's data lacks: Jensen's base conditions (segments paper, Figure 2 caption and pp. 16-17). Not coefficients.
+DEFAULTS = {
+    "lane_m": 3.75,        # Figure 2: "Nearest drive lane is 3.75 m wide"
+    "track_m": 2.2,        # Figure 2: "2.2 m bicycle track"
+    "bike_lane_m": 1.5,    # Figure 2: "1.5 m bicycle lane on urban roads"
+    "sidewalk_m": 1.8,     # pp. 16-17 comparison base: "1.8 meters wide sidewalks"
+    "area": "residential",  # Figure 2: "urban residential road with sidewalks"
+    "walk_area": "sidewalk concrete flags",   # SF sidewalks are concrete [inference — mine]
+    "park": 0.0, "ped": 0.0, "bike_vol": 0.0, "median": 0, "tree": 0, "bus_stop": 0,  # not in the held data
+    "crosswalk": "roadway",  # a marked crosswalk isn't in the held data: score the crossing as unmarked
+}
+
+SNAP = 0.1
+# Fitted 2026-11-30 by comfort-check.py --fit against EMC's three shares (docstring, CALIBRATED TO SF).
+BIKE_CUTOFF_SHIFT = -3.15
+
+FACILITY_RANK = {"1": "track", "4": "track", "2b": "lane", "2c": "lane", "3b": None, "3c": None}
+
+
+def logistic(x):
+    return 1.0 / (1.0 + math.exp(-x))
+
+
+def share(alpha, u, level="ls"):
+    """Share at `level` or better: "ls" (very, moderately or a little satisfied) is the comfort share; "ms" the
+    top two levels. Jensen's SHARE formulas, segments paper p. 11."""
+    return logistic(alpha[level] + u)
+
+
+def nominal(alpha, u):
+    """Mean rating on Jensen's 1 (very satisfied) to 6 (very dissatisfied) scale, the figure his pp. 16-17
+    comparisons quote; used to check the transcription."""
+    cum = [logistic(alpha[k] + u) for k in ("vs", "ms", "ls", "ld", "md")] + [1.0]
+    shares = [cum[0]] + [cum[i] - cum[i - 1] for i in range(1, 6)]
+    return sum((i + 1) * s for i, s in enumerate(shares))
+
+
+def bike_utility(mot, speed, path=0.0, ulan=0.0, dbl=0.0, lbuf=0.0, rbuf=0.0, sw=1, park=0.0, ped=0.0, bus=0,
+                 lane=0, rsho=0.0, area="residential"):
+    """Jensen's Table 5 utility. mot vehicles an hour both directions, speed average km/h, widths in metres."""
+    b = BIKE_B
+    return (BIKE_AREA[area] + b["MOT"] * mot + b["LBUF"] * lbuf + b["MOT*LBUF"] * mot * lbuf + b["SPEED"] * speed
+            + b["SPEED^2"] * speed ** 2 + b["MOT*SPEED"] * mot * speed + b["LBUF*SPEED"] * lbuf * speed
+            + b["MOT*LBUF*SPEED"] * mot * lbuf * speed + b["PED"] * ped + b["PED^2"] * ped ** 2 + b["PARK"] * park
+            + b["PATH"] * path + b["ULAN"] * ulan + b["RSHO"] * rsho + b["DBL"] * dbl + b["RBUF"] * rbuf
+            + b["SW"] * sw + b["BUS"] * bus + b["LANE"] * lane)
+
+
+def ped_utility(mot, speed, walk_area="sidewalk concrete flags", sb=0.0, bl=0.0, buf=0.0, park=0.0, ped=0.0,
+                bike=0.0, med=0, lane=0, tree=0, area="residential"):
+    """Jensen's Table 4 utility. sb: sidewalk or track width; bl: walking area plus nearest drive lane width when
+    walking in a bike lane, shoulder or drive lane; buf: buffer between walking area and drive lane (m)."""
+    b = PED_B
+    return (PED_WA[walk_area] + PED_AREA[area] + b["MOT"] * mot + b["MOT^2"] * mot ** 2 + b["SPEED"] * speed
+            + b["SPEED*MOT"] * speed * mot + b["PED"] * ped + b["PED^2"] * ped ** 2 + b["BIKE"] * bike
+            + b["BIKE^2"] * bike ** 2 + b["BUF"] * buf + b["BUF^2"] * buf ** 2 + b["PARK"] * park + b["MED"] * med
+            + b["SB"] * sb + b["BL"] * bl + b["LANE"] * lane + b["TREE"] * tree)
+
+
+def bike_segment_utility(mot, speed, facility, lane=0, d=DEFAULTS):
+    """Jensen's utility for riding one direction of a block with facility "track", "lane" or None (in traffic)."""
+    kw = dict(mot=mot, speed=speed, dbl=d["lane_m"], sw=1, park=d["park"], ped=d["ped"], bus=d["bus_stop"],
+              lane=lane, area=d["area"])
+    if facility == "track":
+        kw["path"] = d["track_m"]
+    elif facility == "lane":
+        kw["ulan"] = d["bike_lane_m"]
+    return bike_utility(**kw)
+
+
+def bike_segment(mot, speed, facility, lane=0, d=DEFAULTS, level="ls", shift=BIKE_CUTOFF_SHIFT):
+    """Share comfortable riding one direction of a block with facility "track", "lane" or None (in traffic), with
+    the SF cutoff shift (shift=0.0 is Jensen's Danish scale)."""
+    return share(BIKE_ALPHA, bike_segment_utility(mot, speed, facility, lane, d) + shift, level)
+
+
+def ped_segment(mot, speed, facility=None, lane=0, d=DEFAULTS, level="ls"):
+    """Share comfortable walking a block's sidewalk; a bike lane or track beside it widens the buffer to traffic
+    (Jensen's BUF includes "bicycle facilities")."""
+    buf = {"track": d["track_m"], "lane": d["bike_lane_m"]}.get(facility, 0.0)
+    u = ped_utility(mot, speed, walk_area=d["walk_area"], sb=d["sidewalk_m"], buf=buf, park=d["park"], ped=d["ped"],
+                    bike=d["bike_vol"], med=d["median"], lane=lane, tree=d["tree"], area=d["area"])
+    return share(PED_ALPHA, u, level)
+
+
+def ped_crossing(vph, walk="sidewalk", crosswalk="roadway", level="ls"):
+    """Share comfortable crossing a road without a signal or stop, vph vehicles an hour on it."""
+    u = XPED_WALK[walk] + XPED_TRA * vph / 3600.0 + XPED_CF[crosswalk]
+    return share(XPED_ALPHA, u, level)
+
+
+def bike_crossing(vph, approach_width_m, limit_kmh, level="ls"):
+    """Share comfortable riding across a road without a signal or stop."""
+    u = XBIKE_TRAFFI * vph / 3600.0 + XBIKE_RW * approach_width_m + XBIKE_SPEED * limit_kmh
+    return share(XBIKE_ALPHA, u, level)
+
+
+def directions(codes, block_mi, one_way):
+    """[(fraction of directions, facility)] from the bikeway data's row miles by code (per direction of travel):
+    the best facility takes its share first, the rest rides in traffic. Row miles are rounded to 0.0001 and drawn on
+    the bikeway's own geometry, so a share within SNAP of one direction (0.5) or all (1.0) is taken as that; across
+    SF's blocks the shares cluster there (comfort-check.py's data, 2026-11-29)."""
+    span = block_mi * (1 if one_way else 2)
+    out, left = [], 1.0
+    for want in ("track", "lane"):
+        mi = sum(v for k, v in (codes or {}).items() if FACILITY_RANK.get(k) == want)
+        f = mi / span if span > 0 else 0.0
+        half = round(f * 2) / 2.0
+        if half and abs(f - half) <= SNAP:
+            f = half
+        f = min(left, f)
+        if f > 1e-9:
+            out.append((f, want))
+            left -= f
+    if left > 1e-9:
+        out.append((left, None))
+    return out
+
+
+class ComfortNetwork:
+    """Block and crossing comfort shares on the Street Roles network."""
+
+    def __init__(self, blocks, inputs, volumes, bikeways, pairs=None, walk_role=None, defaults=None, level="ls",
+                 bike_shift=BIKE_CUTOFF_SHIFT):
+        """blocks: streets.json blocks columns. inputs: calm-inputs.json. volumes: {block index: two-way peak
+        vehicles an hour} (calm.crossing_volumes()). bikeways: {cnn: {code: row miles}}. pairs: {block index: index
+        of the other carriageway} on divided streets. walk_role: stairways and paths, which carry no cars and no
+        bikes."""
+        self.B = B = blocks
+        self.n = len(B["cnn"])
+        self.ix = {c: i for i, c in enumerate(B["cnn"])}
+        self.inputs = inputs
+        self.vol = volumes
+        self.bikeways = bikeways
+        self.pairs = pairs or {}
+        self.walk_role = walk_role or [False] * self.n
+        self.d = dict(DEFAULTS, **(defaults or {}))
+        self.level = level
+        self.bike_shift = bike_shift
+        sp = inputs["speed"]
+        self.mean_mph = [sp[c][1] if c in sp and sp[c][4] == "count" else None for c in B["cnn"]]
+        self.speed_ratio = speed_ratio(B, self.mean_mph)
+        self.signal = set(inputs["signal_nodes"])
+        self.stopped = {(i, p) for i, p in inputs["stopped_approaches"]}
+        self.outbound = {(i, p) for i, p in inputs.get("outbound_only", ())}
+        self.at = collections.defaultdict(list)
+        for i in range(self.n):
+            self.at[B["a"][i]].append(i)
+            self.at[B["b"][i]].append(i)
+
+    # ---- block inputs ----
+    def one_way(self, i):
+        return (i, self.B["a"][i]) in self.outbound or (i, self.B["b"][i]) in self.outbound
+
+    def speed_kmh(self, i):
+        m = self.mean_mph[i]
+        if m is None:
+            m = self.B["mph"][i] * self.speed_ratio[road_kind(self.B, i)]
+        return m * KMH_PER_MPH
+
+    def road_lanes(self, i):
+        j = self.pairs.get(i)
+        return self.B["lanes"][i] + (self.B["lanes"][j] if j is not None else 0)
+
+    def mot(self, i):
+        return 0.0 if self.walk_role[i] else float(self.vol.get(i, 0.0))
+
+    def facilities(self, i):
+        """[(fraction of directions, facility)]; a divided street's two carriageways pool their miles and span."""
+        B = self.B
+        ks = [i] + ([self.pairs[i]] if i in self.pairs else [])
+        codes = collections.Counter()
+        span = 0.0
+        for k in ks:
+            codes.update(self.bikeways.get(B["cnn"][k], {}).get("m") or {})
+            span += B["ft"][k] / 5280.0 * (1 if self.one_way(k) else 2)
+        return directions(dict(codes), span, True)
+
+    # ---- block scores ----
+    def score(self, i, mode):
+        """Share comfortable on block index i for "walk" or "bike" (None: bikes don't ride it)."""
+        if self.walk_role[i]:
+            return None if mode == "bike" else ped_segment(0.0, 0.0, None, 0, self.d, self.level)
+        mot, spd = self.mot(i), self.speed_kmh(i)
+        lane = 1 if self.road_lanes(i) >= 4 else 0
+        if mode == "bike":
+            return sum(w * bike_segment(mot, spd, fac, lane, self.d, self.level, self.bike_shift)
+                       for w, fac in self.facilities(i))
+        return sum(w * ped_segment(mot, spd, fac, lane, self.d, self.level) for w, fac in self.facilities(i))
+
+    def block(self, cnn):
+        """{"walk": share, "bike": share or None} for one block: the call the trip layer makes."""
+        i = self.ix[cnn]
+        return {"walk": self.score(i, "walk"), "bike": self.score(i, "bike")}
+
+    def blocks(self):
+        return {c: self.block(c) for c in self.B["cnn"]}
+
+    # ---- crossings ----
+    def crossed(self, g):
+        """(lanes, two-way vehicles an hour, speed limit mph) of a crossed street group at a corner, read the way
+        calm.CalmNetwork.cross_stress() reads it: a divided street's width and volume are half the sum over both
+        carriageways."""
+        B = self.B
+        two = [k for k in g if not self.one_way(k)]
+        one = [k for k in g if self.one_way(k)]
+        lanes = max([B["lanes"][k] for k in two] + [sum(B["lanes"][k] for k in one) / 2.0 if len(one) > 1 else
+                                                     max([B["lanes"][k] for k in one] or [0])])
+        vt = [self.vol[k] for k in two if k in self.vol]
+        vo = [self.vol[k] for k in one if k in self.vol]
+        vols = vt + ([sum(vo) / 2.0] if len(vo) > 1 else vo)
+        return lanes, (max(vols) if vols else None), max(B["mph"][k] for k in g)
+
+    def crossing(self, mode, j, p, g):
+        """One crossing of street group g (block indexes) at corner p, arriving on block j. Returns {"control",
+        "share", "hcm_wait_s", "calm"}: control is "signal", "stop" (every approach bringing traffic in faces a stop
+        sign) or "none". Only an uncontrolled crossing gets a share; a controlled one returns share None for the
+        trip layer to treat as it decides. hcm_wait_s is HCM's mean wait for a gap (calm.hcm_delay(), the same
+        critical gap calm.py uses) and calm is calm.py's pass line on it (CROSS_DELAY seconds)."""
+        if p in self.signal:
+            return {"control": "signal", "share": None, "hcm_wait_s": None, "calm": True}
+        if all((k, p) in self.stopped or (k, p) in self.outbound for k in g):
+            return {"control": "stop", "share": None, "hcm_wait_s": None, "calm": True}
+        lanes, v, mph = self.crossed(g)
+        if v is None:
+            return {"control": "none", "share": None, "hcm_wait_s": None, "calm": None}
+        W = CALM.LANE_FT * lanes + CALM.PARK_FT
+        if mode == "walk":
+            tc = W / CALM.WALK_FPS + CALM.WALK_TS
+            s = ped_crossing(v, "sidewalk", self.d["crosswalk"], self.level)
+        else:
+            rolling = (j, p) not in self.stopped
+            tc = W / CALM.BIKE_FPS + (CALM.BIKE_MARGIN if rolling else CALM.BIKE_START)
+            rw = self.B["lanes"][j] * self.d["lane_m"]
+            s = bike_crossing(v, rw, mph * KMH_PER_MPH, self.level)
+        wait = CALM.hcm_delay(v, tc)
+        return {"control": "none", "share": s, "hcm_wait_s": round(wait, 1), "calm": wait <= CALM.CROSS_DELAY}
+
+
+def road_kind(B, i):
+    return "res" if B["cls"][i] == 5 else "main"
+
+
+def speed_ratio(B, mean_mph):
+    """{road kind: median of measured mean speed over posted limit} over SFMTA's counted blocks."""
+    r = collections.defaultdict(list)
+    for i, m in enumerate(mean_mph):
+        if m is not None and B["mph"][i]:
+            r[road_kind(B, i)].append(m / B["mph"][i])
+    out = {}
+    for k in ("res", "main"):
+        v = sorted(r[k] or [x for xs in r.values() for x in xs])
+        out[k] = (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2.0 if v else 1.0   # nothing counted: the limit
+    return out
+
+
+def divided_pairs(blocks, traffic_rows):
+    """{block index: other carriageway's index} from the traffic layer's divided_with."""
+    ix = {c: i for i, c in enumerate(blocks["cnn"])}
+    out = {}
+    for r in traffic_rows:
+        i, j = ix.get(r["cnn"]), ix.get(r.get("divided_with"))
+        if i is not None and j is not None and i != j:
+            out[i], out[j] = j, i
+    return out
+
+
+def load(level="ls", defaults=None, bike_shift=BIKE_CUTOFF_SHIFT):
+    """A ComfortNetwork over the held SF inputs, with volumes read as outcomes.py reads them."""
+    spec = importlib.util.spec_from_file_location(
+        "crash_profiles", os.path.join(ROOT, "analysis", "crash-profiles", "crash-profiles.py"))
+    CP = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(CP)
+    streets = json.load(open(STREETS, encoding="utf-8"))
+    inputs = json.load(open(INPUTS, encoding="utf-8"))
+    lay = json.load(open(TRAFFIC, encoding="utf-8"))
+    # keyed as segments.json's key, some with a ".0" suffix (crash-profiles.py separated_today() strips it too)
+    bikeways = {str(c).split(".")[0]: v for c, v in json.load(open(BIKEWAYS, encoding="utf-8"))["blocks"].items()}
+    k = float(lay["k"])
+    layer = {}
+    for r in lay["blocks"]:
+        if r.get("peak") is not None:
+            layer[r["cnn"]] = r["peak"]
+        elif r.get("daily"):
+            layer[r["cnn"]] = r["daily"] * k
+    B = streets["blocks"]
+    vol = CALM.crossing_volumes(B, CP.traffic_tests(), layer)
+    pairs = divided_pairs(B, lay["blocks"])
+    walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
+    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, bike_shift)

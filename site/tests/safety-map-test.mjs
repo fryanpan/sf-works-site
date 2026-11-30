@@ -221,7 +221,7 @@ test("the day and time toggles: any set of days and times, written in their shor
 });
 
 // The story's steps, read from the test story, each through the address and back, and each move between neighbours.
-const { parseSteps } = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
+const { parseSteps, fillFigures } = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
 const story = fs.readFileSync(path.join(ROOT, "site/content/transportation/street-safety/story-draft.md"), "utf8");
 const inner = story.slice(story.indexOf("<MapStory"), story.indexOf("</MapStory>"));
 const steps = parseSteps(inner, "story-draft.md");
@@ -322,10 +322,17 @@ test("a malformed step stops the build with the page's name", () => {
 test("the story's figures that the map's own data computes match it", () => {
   const F = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-safety/map.json"), "utf8")).meta.figures;
   const c = (v) => v.toLocaleString("en-US");
+  // The residential traffic figures move with every refresh of SFMTA's counts, so the story prints them from map.json
+  // ({{ map.<key> }}, story.mjs fillFigures) rather than typing them; the text as the page draws it must carry them.
+  for (const t of ["{{ map.residential_with_figure }}", "{{ map.residential_any_90_plus }}", "{{ map.residential_blocks }}"]) {
+    assert.ok(story.includes(t), `the story should print "${t}" from map.json, not a typed number`);
+  }
+  const drawn = fillFigures(story, F, "story-draft.md");
   for (const t of [`${c(F.on_hin_2022)} of the ${c(F.people)}`, `${c(F.off_hin_2024)} of the ${c(F.people)}`, `${c(F.residential_with_figure)} residential blocks with a measured, modelled or estimated figure, ${c(F.residential_any_90_plus)} carry`,
     `other ${c(F.residential_blocks - F.residential_with_figure)} of the city's ${c(F.residential_blocks)} have no figure`, `240 of 338`, `${c(F.at_intersection)} of ${c(F.people)} people were hurt at an intersection`]) {
-    assert.ok(story.includes(t), `the story should say "${t}"`);
+    assert.ok(drawn.includes(t), `the story should say "${t}"`);
   }
+  assert.throws(() => fillFigures("{{ map.no_such_figure }}", F, "bad.md"), /bad\.md: \{\{ map\.no_such_figure \}\} names no figure/);
   assert.equal(F.walking_at_intersection, 240);
   assert.equal(F.walking, 338);
 });

@@ -12,6 +12,11 @@
 //   ...
 //   </MapStory>
 //
+// A step's text may print a figure the map's own data computes as {{ map.<key> }}, or a difference of two as
+// {{ map.<a> - map.<b> }}, from map.json's meta.figures, so a refresh that moves the data moves the sentence with it
+// rather than leaving a typed number behind (the refresh of 2026-11-30 failed on one). A key map.json lacks stops the
+// build, naming the page.
+//
 // Each step is markdown plus a state object (src/safety-map/state.js); a step's state is laid over the defaults, not
 // over the step before, so scrolling back up lands on exactly the same map. Scrollama fires each step as it crosses
 // the middle of the screen, and the map's setState does the camera flight and the layer fades. A reader without
@@ -29,7 +34,7 @@
 import { marked } from "marked";
 import { esc } from "../html.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
-import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData } from "./index.mjs";
+import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
 
 const MAPS = { "street-safety": { data: DATA_URL, crashes: CRASHES_URL, dashboard: "/transportation/street-safety" } };
 
@@ -73,6 +78,18 @@ export function parseSteps(inner, owner) {
   return steps;
 }
 
+const FIGURE = /\{\{\s*map\.(\w+)(?:\s*-\s*map\.(\w+))?\s*\}\}/g;
+
+/** `md` with each {{ map.<key> }} (or {{ map.<a> - map.<b> }}) replaced by that figure from `figures`, en-US grouped. */
+export function fillFigures(md, figures, owner) {
+  return md.replace(FIGURE, (_, a, b) => {
+    for (const k of [a, b]) {
+      if (k !== undefined && typeof figures[k] !== "number") throw new Error(`${owner}: {{ map.${k} }} names no figure in map.json's meta.figures`);
+    }
+    return (b === undefined ? figures[a] : figures[a] - figures[b]).toLocaleString("en-US");
+  });
+}
+
 const STORY = /^<MapStory\s+map="([\w-]+)"\s*>[ \t]*\n([\s\S]*?)^<\/MapStory>[ \t]*$/gm;
 
 /**
@@ -87,7 +104,7 @@ export function mapStories(text, owner) {
     if (!m) throw new Error(`${owner}: <MapStory map="${name}"> names no map (known: ${Object.keys(MAPS).join(", ")})`);
     n++;
     const steps = parseSteps(inner, owner).map((s, k) =>
-      `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"><div class="sm-step-card">${marked.parse(s.md)}</div></div>`);
+      `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"><div class="sm-step-card">${marked.parse(fillFigures(s.md, dataMeta().figures, owner))}</div></div>`);
     // The first block of each map carries the stage (the map, its key, chart and card); later blocks an empty frame.
     const stage = staged.has(name) ? "" : `<div class="sm-story-stage"><div class="sm-story-map"></div>` +
       `<div class="sm-ov sm-legend"><div class="sm-key sm-story-key"></div></div>` +

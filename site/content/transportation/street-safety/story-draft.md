@@ -29,7 +29,7 @@ Test page. The map stays put while you scroll, and each step changes what it sho
 </MapStep>
 <MapStep state={{"view": "stress", "camera": {"center": [-122.432, 37.758], "zoom": 13.4}}}>
 
-The same streets by cars at the busiest hour. Of the 5,641 residential blocks with a measured, modelled or estimated figure, 4,284 carry 1.5 cars a minute or more. The other 4,409 of the city's 10,050 have no figure.
+The same streets by cars at the busiest hour. Of the {{ map.residential_with_figure }} residential blocks with a measured, modelled or estimated figure, {{ map.residential_any_90_plus }} carry 1.5 cars a minute or more. The other {{ map.residential_blocks - map.residential_with_figure }} of the city's {{ map.residential_blocks }} have no figure.
 
 </MapStep>
 <MapStep state={{"view": "through", "camera": {"center": [-122.46, 37.736], "zoom": 13.6}, "filter": {"area": {"hood": "West of Twin Peaks"}}}}>

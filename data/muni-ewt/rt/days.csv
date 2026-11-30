@@ -18,3 +18,4 @@ sdate,status,source,read,gtfs,trips_scheduled,trips_with_positions,visits_schedu
 20261126,ok,rt-archive,2026-11-29,20260829,7861,7335,292722,270975,270335,parquet+parquet+parquet+parquet,,0
 20261127,ok,rt-archive,2026-11-29,20260829,9464,8626,340685,309568,307438,parquet+parquet+parquet+parquet,,0
 20261128,ok,rt-archive,2026-11-29,20260829,7861,7423,292722,275326,276000,parquet+parquet+parquet+parquet,,0
+20261129,ok,rt-archive,2026-11-30,20260829,7861,7403,292722,276095,275288,parquet+raw+parquet+raw,,0

@@ -4,7 +4,7 @@
   2018,
   2025
  ],
- "inputs_read_on": "2026-11-25",
+ "inputs_read_on": "2026-11-29",
  "totals": {
   "injury_crashes": 23778,
   "ksi_crashes": 2209,
@@ -27617,50 +27617,50 @@
        "3,500 to 5,000 lb"
       ],
       "catch_all": false,
-      "people_injured": 10891,
-      "share_of_people_injured": 0.3653,
-      "ksi_people": 638,
-      "share_of_ksi_people": 0.2666
+      "people_injured": 11123,
+      "share_of_people_injured": 0.3731,
+      "ksi_people": 651,
+      "share_of_ksi_people": 0.272
      },
      {
       "group": [
        "under 3,500 lb"
       ],
       "catch_all": false,
-      "people_injured": 9730,
-      "share_of_people_injured": 0.3264,
-      "ksi_people": 666,
-      "share_of_ksi_people": 0.2783
+      "people_injured": 9715,
+      "share_of_people_injured": 0.3259,
+      "ksi_people": 680,
+      "share_of_ksi_people": 0.2842
      },
      {
       "group": [
        "weight from body type only"
       ],
       "catch_all": false,
-      "people_injured": 2962,
-      "share_of_people_injured": 0.0994,
-      "ksi_people": 296,
-      "share_of_ksi_people": 0.1237
+      "people_injured": 2857,
+      "share_of_people_injured": 0.0958,
+      "ksi_people": 281,
+      "share_of_ksi_people": 0.1174
      },
      {
       "group": [
        "over 5,000 lb"
       ],
       "catch_all": false,
-      "people_injured": 2277,
-      "share_of_people_injured": 0.0764,
-      "ksi_people": 143,
-      "share_of_ksi_people": 0.0598
+      "people_injured": 2297,
+      "share_of_people_injured": 0.0771,
+      "ksi_people": 148,
+      "share_of_ksi_people": 0.0618
      },
      {
       "group": [
        "motorcycle or scooter"
       ],
       "catch_all": false,
-      "people_injured": 1817,
-      "share_of_people_injured": 0.061,
-      "ksi_people": 312,
-      "share_of_ksi_people": 0.1304
+      "people_injured": 1762,
+      "share_of_people_injured": 0.0591,
+      "ksi_people": 305,
+      "share_of_ksi_people": 0.1275
      },
      {
       "group": [
@@ -27687,10 +27687,10 @@
        "no weight"
       ],
       "catch_all": false,
-      "people_injured": 413,
-      "share_of_people_injured": 0.0139,
-      "ksi_people": 89,
-      "share_of_ksi_people": 0.0372
+      "people_injured": 336,
+      "share_of_people_injured": 0.0113,
+      "ksi_people": 79,
+      "share_of_ksi_people": 0.033
      }
     ],
     "remainder": {
@@ -29086,8 +29086,8 @@
    "movement": "going straight",
    "violation": "unsafe speed",
    "time": "late night (11 pm-6 am)",
-   "p_value": 6.780383280999791e-07,
-   "p_bonferroni": 4.2038376342198703e-05,
+   "p_value": 6.780383280999582e-07,
+   "p_bonferroni": 4.203837634219741e-05,
    "profile": true,
    "by_years": [
     {
@@ -29101,8 +29101,8 @@
      "ksi_rate": 0.1532,
      "base_rate": 0.0893,
      "rate_vs_base": 1.72,
-     "p_value": 0.014200769608478677,
-     "p_bonferroni": 0.880447715725678
+     "p_value": 0.014200769608479017,
+     "p_bonferroni": 0.8804477157256991
     },
     {
      "years": [
@@ -29115,8 +29115,8 @@
      "ksi_rate": 0.1559,
      "base_rate": 0.0943,
      "rate_vs_base": 1.65,
-     "p_value": 1.241080382745951e-05,
-     "p_bonferroni": 0.0007694698373024896
+     "p_value": 1.241080382745961e-05,
+     "p_bonferroni": 0.0007694698373024958
     }
    ]
   },
@@ -29133,8 +29133,8 @@
    "movement": "going straight",
    "violation": "pedestrian violation",
    "time": "evening (7-11 pm)",
-   "p_value": 5.384787105683461e-18,
-   "p_bonferroni": 3.3385680055237456e-16,
+   "p_value": 5.384787105683468e-18,
+   "p_bonferroni": 3.33856800552375e-16,
    "profile": true,
    "by_years": [
     {
@@ -29148,8 +29148,8 @@
      "ksi_rate": 0.2692,
      "base_rate": 0.0893,
      "rate_vs_base": 3.01,
-     "p_value": 3.271874345655213e-06,
-     "p_bonferroni": 0.00020285620943062322
+     "p_value": 3.271874345655214e-06,
+     "p_bonferroni": 0.00020285620943062324
     },
     {
      "years": [
@@ -29162,8 +29162,8 @@
      "ksi_rate": 0.2881,
      "base_rate": 0.0943,
      "rate_vs_base": 3.05,
-     "p_value": 2.4577419983858757e-13,
-     "p_bonferroni": 1.523800038999243e-11
+     "p_value": 2.4577419983858823e-13,
+     "p_bonferroni": 1.523800038999247e-11
     }
    ]
   },
@@ -29180,8 +29180,8 @@
    "movement": "going straight",
    "violation": "pedestrian violation",
    "time": "late night (11 pm-6 am)",
-   "p_value": 2.445098212417309e-16,
-   "p_bonferroni": 1.5159608916987315e-14,
+   "p_value": 2.4450982124174184e-16,
+   "p_bonferroni": 1.5159608916987993e-14,
    "profile": true,
    "by_years": [
     {
@@ -29195,8 +29195,8 @@
      "ksi_rate": 0.2456,
      "base_rate": 0.0893,
      "rate_vs_base": 2.75,
-     "p_value": 0.000388768326650786,
-     "p_bonferroni": 0.024103636252348733
+     "p_value": 0.0003887683266507872,
+     "p_bonferroni": 0.024103636252348806
     },
     {
      "years": [
@@ -29209,8 +29209,8 @@
      "ksi_rate": 0.3475,
      "base_rate": 0.0943,
      "rate_vs_base": 3.68,
-     "p_value": 5.298306076563535e-14,
-     "p_bonferroni": 3.2849497674693917e-12
+     "p_value": 5.2983060765635385e-14,
+     "p_bonferroni": 3.284949767469394e-12
     }
    ]
   },
@@ -29227,8 +29227,8 @@
    "movement": "going straight",
    "violation": "pedestrian violation",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 2.1199682487792468e-05,
-   "p_bonferroni": 0.001314380314243133,
+   "p_value": 2.1199682487796212e-05,
+   "p_bonferroni": 0.0013143803142433652,
    "profile": true,
    "by_years": [
     {
@@ -29242,7 +29242,7 @@
      "ksi_rate": 0.1158,
      "base_rate": 0.0893,
      "rate_vs_base": 1.3,
-     "p_value": 0.22678976509011892,
+     "p_value": 0.22678976509010113,
      "p_bonferroni": 1.0
     },
     {
@@ -29256,8 +29256,8 @@
      "ksi_rate": 0.197,
      "base_rate": 0.0943,
      "rate_vs_base": 2.09,
-     "p_value": 8.21655766488842e-06,
-     "p_bonferroni": 0.0005094265752230821
+     "p_value": 8.216557664889579e-06,
+     "p_bonferroni": 0.0005094265752231538
     }
    ]
   },
@@ -29274,8 +29274,8 @@
    "movement": "going straight",
    "violation": "pedestrian violation",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 1.6260354818177925e-05,
-   "p_bonferroni": 0.0010081419987270314,
+   "p_value": 1.626035481817616e-05,
+   "p_bonferroni": 0.0010081419987269219,
    "profile": true,
    "by_years": [
     {
@@ -29303,8 +29303,8 @@
      "ksi_rate": 0.2264,
      "base_rate": 0.0943,
      "rate_vs_base": 2.4,
-     "p_value": 6.176149227041548e-07,
-     "p_bonferroni": 3.82921252076576e-05
+     "p_value": 6.176149227041558e-07,
+     "p_bonferroni": 3.8292125207657656e-05
     }
    ]
   },
@@ -29321,8 +29321,8 @@
    "movement": "going straight",
    "violation": "pedestrian violation",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 4.9499461560493656e-08,
-   "p_bonferroni": 3.0689666167506065e-06,
+   "p_value": 4.94994615604941e-08,
+   "p_bonferroni": 3.068966616750634e-06,
    "profile": true,
    "by_years": [
     {
@@ -29350,8 +29350,8 @@
      "ksi_rate": 0.28,
      "base_rate": 0.0943,
      "rate_vs_base": 2.97,
-     "p_value": 3.916687544894085e-06,
-     "p_bonferroni": 0.00024283462778343324
+     "p_value": 3.916687544894079e-06,
+     "p_bonferroni": 0.0002428346277834329
     }
    ]
   }
@@ -29370,8 +29370,8 @@
    "movement": "going straight",
    "violation": "unsafe speed",
    "time": "late night (11 pm-6 am)",
-   "p_value": 6.780383280999791e-07,
-   "p_bonferroni": 4.2038376342198703e-05,
+   "p_value": 6.780383280999582e-07,
+   "p_bonferroni": 4.203837634219741e-05,
    "profile": true,
    "by_years": [
     {
@@ -29385,8 +29385,8 @@
      "ksi_rate": 0.1532,
      "base_rate": 0.0893,
      "rate_vs_base": 1.72,
-     "p_value": 0.014200769608478677,
-     "p_bonferroni": 0.880447715725678
+     "p_value": 0.014200769608479017,
+     "p_bonferroni": 0.8804477157256991
     },
     {
      "years": [
@@ -29399,8 +29399,8 @@
      "ksi_rate": 0.1559,
      "base_rate": 0.0943,
      "rate_vs_base": 1.65,
-     "p_value": 1.241080382745951e-05,
-     "p_bonferroni": 0.0007694698373024896
+     "p_value": 1.241080382745961e-05,
+     "p_bonferroni": 0.0007694698373024958
     }
    ]
   },
@@ -29417,8 +29417,8 @@
    "movement": "going straight",
    "violation": "pedestrian violation",
    "time": "evening (7-11 pm)",
-   "p_value": 5.384787105683461e-18,
-   "p_bonferroni": 3.3385680055237456e-16,
+   "p_value": 5.384787105683468e-18,
+   "p_bonferroni": 3.33856800552375e-16,
    "profile": true,
    "by_years": [
     {
@@ -29432,8 +29432,8 @@
      "ksi_rate": 0.2692,
      "base_rate": 0.0893,
      "rate_vs_base": 3.01,
-     "p_value": 3.271874345655213e-06,
-     "p_bonferroni": 0.00020285620943062322
+     "p_value": 3.271874345655214e-06,
+     "p_bonferroni": 0.00020285620943062324
     },
     {
      "years": [
@@ -29446,8 +29446,8 @@
      "ksi_rate": 0.2881,
      "base_rate": 0.0943,
      "rate_vs_base": 3.05,
-     "p_value": 2.4577419983858757e-13,
-     "p_bonferroni": 1.523800038999243e-11
+     "p_value": 2.4577419983858823e-13,
+     "p_bonferroni": 1.523800038999247e-11
     }
    ]
   },
@@ -29464,8 +29464,8 @@
    "movement": "going straight",
    "violation": "pedestrian violation",
    "time": "late night (11 pm-6 am)",
-   "p_value": 2.445098212417309e-16,
-   "p_bonferroni": 1.5159608916987315e-14,
+   "p_value": 2.4450982124174184e-16,
+   "p_bonferroni": 1.5159608916987993e-14,
    "profile": true,
    "by_years": [
     {
@@ -29479,8 +29479,8 @@
      "ksi_rate": 0.2456,
      "base_rate": 0.0893,
      "rate_vs_base": 2.75,
-     "p_value": 0.000388768326650786,
-     "p_bonferroni": 0.024103636252348733
+     "p_value": 0.0003887683266507872,
+     "p_bonferroni": 0.024103636252348806
     },
     {
      "years": [
@@ -29493,8 +29493,8 @@
      "ksi_rate": 0.3475,
      "base_rate": 0.0943,
      "rate_vs_base": 3.68,
-     "p_value": 5.298306076563535e-14,
-     "p_bonferroni": 3.2849497674693917e-12
+     "p_value": 5.2983060765635385e-14,
+     "p_bonferroni": 3.284949767469394e-12
     }
    ]
   },
@@ -29511,8 +29511,8 @@
    "movement": "going straight",
    "violation": "pedestrian violation",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 2.1199682487792468e-05,
-   "p_bonferroni": 0.001314380314243133,
+   "p_value": 2.1199682487796212e-05,
+   "p_bonferroni": 0.0013143803142433652,
    "profile": true,
    "by_years": [
     {
@@ -29526,7 +29526,7 @@
      "ksi_rate": 0.1158,
      "base_rate": 0.0893,
      "rate_vs_base": 1.3,
-     "p_value": 0.22678976509011892,
+     "p_value": 0.22678976509010113,
      "p_bonferroni": 1.0
     },
     {
@@ -29540,8 +29540,8 @@
      "ksi_rate": 0.197,
      "base_rate": 0.0943,
      "rate_vs_base": 2.09,
-     "p_value": 8.21655766488842e-06,
-     "p_bonferroni": 0.0005094265752230821
+     "p_value": 8.216557664889579e-06,
+     "p_bonferroni": 0.0005094265752231538
     }
    ]
   },
@@ -29558,8 +29558,8 @@
    "movement": "going straight",
    "violation": "pedestrian violation",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 1.6260354818177925e-05,
-   "p_bonferroni": 0.0010081419987270314,
+   "p_value": 1.626035481817616e-05,
+   "p_bonferroni": 0.0010081419987269219,
    "profile": true,
    "by_years": [
     {
@@ -29587,8 +29587,8 @@
      "ksi_rate": 0.2264,
      "base_rate": 0.0943,
      "rate_vs_base": 2.4,
-     "p_value": 6.176149227041548e-07,
-     "p_bonferroni": 3.82921252076576e-05
+     "p_value": 6.176149227041558e-07,
+     "p_bonferroni": 3.8292125207657656e-05
     }
    ]
   },
@@ -29605,8 +29605,8 @@
    "movement": "going straight",
    "violation": "pedestrian violation",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 4.9499461560493656e-08,
-   "p_bonferroni": 3.0689666167506065e-06,
+   "p_value": 4.94994615604941e-08,
+   "p_bonferroni": 3.068966616750634e-06,
    "profile": true,
    "by_years": [
     {
@@ -29634,8 +29634,8 @@
      "ksi_rate": 0.28,
      "base_rate": 0.0943,
      "rate_vs_base": 2.97,
-     "p_value": 3.916687544894085e-06,
-     "p_bonferroni": 0.00024283462778343324
+     "p_value": 3.916687544894079e-06,
+     "p_bonferroni": 0.0002428346277834329
     }
    ]
   },
@@ -29652,7 +29652,7 @@
    "movement": "going straight",
    "violation": "signals and signs",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.2836306832617772,
+   "p_value": 0.28363068326173846,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29669,7 +29669,7 @@
    "movement": "going straight",
    "violation": "unsafe speed",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.6539555397133653,
+   "p_value": 0.6539555397133434,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29686,7 +29686,7 @@
    "movement": "going straight",
    "violation": "unsafe speed",
    "time": "evening (7-11 pm)",
-   "p_value": 0.2222341255286153,
+   "p_value": 0.22223412552864102,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29703,7 +29703,7 @@
    "movement": "going straight",
    "violation": "signals and signs",
    "time": "late night (11 pm-6 am)",
-   "p_value": 0.20658973761979157,
+   "p_value": 0.20658973761980562,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29720,7 +29720,7 @@
    "movement": "going straight",
    "violation": "unsafe speed",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.8346462651892333,
+   "p_value": 0.8346462651891913,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29737,7 +29737,7 @@
    "movement": "going straight",
    "violation": "unsafe speed",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.3529225842752244,
+   "p_value": 0.3529225842749962,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29754,7 +29754,7 @@
    "movement": "going straight",
    "violation": "signals and signs",
    "time": "evening (7-11 pm)",
-   "p_value": 0.8666164948594796,
+   "p_value": 0.8666164948594538,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29771,7 +29771,7 @@
    "movement": "going straight",
    "violation": "signals and signs",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.8626628591536686,
+   "p_value": 0.8626628591536729,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29788,8 +29788,8 @@
    "movement": "going straight",
    "violation": "not stated",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.0042802195593701345,
-   "p_bonferroni": 0.26537361268094833,
+   "p_value": 0.004280219559370127,
+   "p_bonferroni": 0.26537361268094783,
    "profile": false
   },
   {
@@ -29805,7 +29805,7 @@
    "movement": "going straight",
    "violation": "signals and signs",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.9958173659789944,
+   "p_value": 0.9958173659794657,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29822,8 +29822,8 @@
    "movement": "going straight",
    "violation": "failure to yield to pedestrian",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.007678472926792368,
-   "p_bonferroni": 0.47606532146112684,
+   "p_value": 0.007678472926792553,
+   "p_bonferroni": 0.4760653214611383,
    "profile": false
   },
   {
@@ -29839,7 +29839,7 @@
    "movement": "left or U-turn",
    "violation": "failure to yield to pedestrian",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.9047174144641685,
+   "p_value": 0.9047174144641855,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29856,7 +29856,7 @@
    "movement": "left or U-turn",
    "violation": "vehicle right of way",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.9966949396676487,
+   "p_value": 0.9966949396676692,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29873,7 +29873,7 @@
    "movement": "left or U-turn",
    "violation": "vehicle right of way",
    "time": "evening (7-11 pm)",
-   "p_value": 0.5976153748679618,
+   "p_value": 0.5976153748679635,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29890,7 +29890,7 @@
    "movement": "going straight",
    "violation": "unsafe turn or lane use",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.7526852263237455,
+   "p_value": 0.7526852263237502,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29907,7 +29907,7 @@
    "movement": "left or U-turn",
    "violation": "failure to yield to pedestrian",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.4490398977555322,
+   "p_value": 0.4490398977555486,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29924,7 +29924,7 @@
    "movement": "left or U-turn",
    "violation": "unsafe turn or lane use",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.9458528650211184,
+   "p_value": 0.9458528650211107,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29941,7 +29941,7 @@
    "movement": "going straight",
    "violation": "not stated",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.03015012547452272,
+   "p_value": 0.030150125474520072,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29958,7 +29958,7 @@
    "movement": "going straight",
    "violation": "unsafe turn or lane use",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.9051566983404484,
+   "p_value": 0.9051566983404566,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29975,7 +29975,7 @@
    "movement": "left or U-turn",
    "violation": "failure to yield to pedestrian",
    "time": "evening (7-11 pm)",
-   "p_value": 0.3998049599055058,
+   "p_value": 0.39980495990549497,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -29992,7 +29992,7 @@
    "movement": "left or U-turn",
    "violation": "vehicle right of way",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.8116909037128168,
+   "p_value": 0.8116909037128354,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30009,7 +30009,7 @@
    "movement": "going straight",
    "violation": "DUI",
    "time": "late night (11 pm-6 am)",
-   "p_value": 0.38351509022324765,
+   "p_value": 0.38351509022323643,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30026,7 +30026,7 @@
    "movement": "going straight",
    "violation": "unsafe turn or lane use",
    "time": "late night (11 pm-6 am)",
-   "p_value": 0.3158566460305981,
+   "p_value": 0.3158566460305843,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30043,7 +30043,7 @@
    "movement": "left or U-turn",
    "violation": "vehicle right of way",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.9918592254458621,
+   "p_value": 0.991859225445855,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30060,7 +30060,7 @@
    "movement": "left or U-turn",
    "violation": "failure to yield to pedestrian",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.1413595692519258,
+   "p_value": 0.14135956925190654,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30077,7 +30077,7 @@
    "movement": "going straight",
    "violation": "other",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.9996880901753442,
+   "p_value": 0.9996880901753178,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30094,7 +30094,7 @@
    "movement": "going straight",
    "violation": "unsafe turn or lane use",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.2555915952805002,
+   "p_value": 0.2555915952805006,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30111,7 +30111,7 @@
    "movement": "right turn",
    "violation": "unsafe turn or lane use",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.18045291043812578,
+   "p_value": 0.1804529104381272,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30128,7 +30128,7 @@
    "movement": "going straight",
    "violation": "not stated",
    "time": "evening (7-11 pm)",
-   "p_value": 0.06417857417221198,
+   "p_value": 0.06417857417221194,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30145,7 +30145,7 @@
    "movement": "going straight",
    "violation": "not stated",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.4125476177736378,
+   "p_value": 0.41254761777370264,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30162,7 +30162,7 @@
    "movement": "going straight",
    "violation": "DUI",
    "time": "evening (7-11 pm)",
-   "p_value": 0.6476495993805516,
+   "p_value": 0.6476495993805481,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30179,7 +30179,7 @@
    "movement": "going straight",
    "violation": "unsafe turn or lane use",
    "time": "evening (7-11 pm)",
-   "p_value": 0.6442047537614228,
+   "p_value": 0.644204753761514,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30196,7 +30196,7 @@
    "movement": "going straight",
    "violation": "failure to yield to pedestrian",
    "time": "evening (7-11 pm)",
-   "p_value": 0.018318389290408982,
+   "p_value": 0.018318389290409045,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30213,7 +30213,7 @@
    "movement": "lane change, merge, pass, entering",
    "violation": "unsafe turn or lane use",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.9924945882586986,
+   "p_value": 0.9924945882587044,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30230,7 +30230,7 @@
    "movement": "going straight",
    "violation": "other",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.9999996990778169,
+   "p_value": 0.9999996990778215,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30247,7 +30247,7 @@
    "movement": "going straight",
    "violation": "failure to yield to pedestrian",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.13702098727785383,
+   "p_value": 0.1370209872778538,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30264,7 +30264,7 @@
    "movement": "left or U-turn",
    "violation": "unsafe turn or lane use",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.9981257268780277,
+   "p_value": 0.998125726878053,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30281,7 +30281,7 @@
    "movement": "right turn",
    "violation": "unsafe turn or lane use",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.9467421234905053,
+   "p_value": 0.9467421234905042,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30298,7 +30298,7 @@
    "movement": "going straight",
    "violation": "other",
    "time": "evening (7-11 pm)",
-   "p_value": 0.9813383095977666,
+   "p_value": 0.9813383095977363,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30315,7 +30315,7 @@
    "movement": "left or U-turn",
    "violation": "unsafe turn or lane use",
    "time": "evening (7-11 pm)",
-   "p_value": 0.9575697149440604,
+   "p_value": 0.957569714944079,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30332,7 +30332,7 @@
    "movement": "going straight",
    "violation": "other",
    "time": "late night (11 pm-6 am)",
-   "p_value": 0.5083703434087137,
+   "p_value": 0.5083703434087067,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30349,7 +30349,7 @@
    "movement": "going straight",
    "violation": "other",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.9760598532792666,
+   "p_value": 0.9760598532792821,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30366,7 +30366,7 @@
    "movement": "lane change, merge, pass, entering",
    "violation": "unsafe turn or lane use",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.9977780876694025,
+   "p_value": 0.9977780876693935,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30383,7 +30383,7 @@
    "movement": "right turn",
    "violation": "failure to yield to pedestrian",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.5421306862227263,
+   "p_value": 0.542130686222729,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30400,7 +30400,7 @@
    "movement": "left or U-turn",
    "violation": "unsafe turn or lane use",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.9451731238992662,
+   "p_value": 0.9451731238992722,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30417,7 +30417,7 @@
    "movement": "right turn",
    "violation": "failure to yield to pedestrian",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.8802981240052578,
+   "p_value": 0.8802981240053263,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30434,7 +30434,7 @@
    "movement": "going straight",
    "violation": "vehicle right of way",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.9997045852655021,
+   "p_value": 0.9997045852654741,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30451,7 +30451,7 @@
    "movement": "backing",
    "violation": "unsafe starting or backing",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.9275568149622612,
+   "p_value": 0.9275568149623237,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30485,7 +30485,7 @@
    "movement": "right turn",
    "violation": "unsafe turn or lane use",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.9205995983641648,
+   "p_value": 0.920599598364211,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30502,7 +30502,7 @@
    "movement": "not stated or other",
    "violation": "unsafe turn or lane use",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.9205995983641648,
+   "p_value": 0.920599598364211,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30519,7 +30519,7 @@
    "movement": "left or U-turn",
    "violation": "vehicle right of way",
    "time": "late night (11 pm-6 am)",
-   "p_value": 0.9162168603261757,
+   "p_value": 0.9162168603261732,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30536,7 +30536,7 @@
    "movement": "going straight",
    "violation": "vehicle right of way",
    "time": "weekday midday (10 am-4 pm)",
-   "p_value": 0.9999480615897175,
+   "p_value": 0.9999480615898148,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30553,7 +30553,7 @@
    "movement": "going straight",
    "violation": "vehicle right of way",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.9970002869381975,
+   "p_value": 0.9970002869381921,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30570,7 +30570,7 @@
    "movement": "lane change, merge, pass, entering",
    "violation": "unsafe turn or lane use",
    "time": "weekend daytime (6 am-7 pm)",
-   "p_value": 0.9999591095537851,
+   "p_value": 0.9999591095538518,
    "p_bonferroni": 1.0,
    "profile": false
   },
@@ -30587,7 +30587,7 @@
    "movement": "not stated or other",
    "violation": "unsafe turn or lane use",
    "time": "weekday commute (6-10 am, 4-7 pm)",
-   "p_value": 0.999774466967013,
+   "p_value": 0.999774466967002,
    "p_bonferroni": 1.0,
    "profile": false
   }
@@ -30605,7 +30605,7 @@
     "share_of_people_injured": 0.5536,
     "over_representation": 1.14,
     "value": "going straight",
-    "p_bonferroni": 2.3498592155924234e-05
+    "p_bonferroni": 2.3498592155511634e-05
    },
    {
     "injury_crashes": 4640,
@@ -30631,7 +30631,7 @@
     "share_of_people_injured": 0.0494,
     "over_representation": 1.25,
     "value": "not stated or other",
-    "p_bonferroni": 0.010984327637016636
+    "p_bonferroni": 0.010984327637016487
    },
    {
     "injury_crashes": 1651,
@@ -30670,7 +30670,7 @@
     "share_of_people_injured": 0.0156,
     "over_representation": 1.68,
     "value": "wrong way or opposing lane",
-    "p_bonferroni": 0.1089208705320721
+    "p_bonferroni": 0.10892087053207279
    },
    {
     "injury_crashes": 830,
@@ -30724,7 +30724,7 @@
     "share_of_people_injured": 0.1868,
     "over_representation": 1.13,
     "value": "unsafe speed",
-    "p_bonferroni": 0.1060054582220777
+    "p_bonferroni": 0.10600545822162634
    },
    {
     "injury_crashes": 3546,
@@ -30763,7 +30763,7 @@
     "share_of_people_injured": 0.0531,
     "over_representation": 2.11,
     "value": "pedestrian violation",
-    "p_bonferroni": 4.272524015931779e-40
+    "p_bonferroni": 4.272524015934514e-40
    },
    {
     "injury_crashes": 2309,
@@ -30776,7 +30776,7 @@
     "share_of_people_injured": 0.0817,
     "over_representation": 1.14,
     "value": "failure to yield to pedestrian",
-    "p_bonferroni": 0.009237107888206069
+    "p_bonferroni": 0.009237107888187678
    },
    {
     "injury_crashes": 1403,
@@ -30789,7 +30789,7 @@
     "share_of_people_injured": 0.0561,
     "over_representation": 1.38,
     "value": "not stated",
-    "p_bonferroni": 1.8679774363272156e-05
+    "p_bonferroni": 1.8679774363277597e-05
    },
    {
     "injury_crashes": 2661,
@@ -30882,7 +30882,7 @@
     "share_of_people_injured": 0.1858,
     "over_representation": 1.14,
     "value": "evening (7-11 pm)",
-    "p_bonferroni": 0.01474374984248896
+    "p_bonferroni": 0.014743749842490446
    },
    {
     "injury_crashes": 5730,
@@ -30908,7 +30908,7 @@
     "share_of_people_injured": 0.1291,
     "over_representation": 1.54,
     "value": "late night (11 pm-6 am)",
-    "p_bonferroni": 1.3351604362886732e-13
+    "p_bonferroni": 1.3351604362879003e-13
    },
    {
     "injury_crashes": 3837,
@@ -30934,7 +30934,7 @@
     "share_of_people_injured": 0.0006,
     "over_representation": 1.99,
     "value": "time not stated",
-    "p_bonferroni": 0.9442799461214282
+    "p_bonferroni": 0.944279946121428
    }
   ]
  },
@@ -32251,7 +32251,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.1119,
    "rate_vs_mode": 1.37,
-   "p_value": 0.08170718377269234,
+   "p_value": 0.0817071837726932,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32272,7 +32272,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.1119,
    "rate_vs_mode": 1.12,
-   "p_value": 0.3355731690231035,
+   "p_value": 0.3355731690231007,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32293,7 +32293,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.1119,
    "rate_vs_mode": 0.94,
-   "p_value": 0.6379048357824751,
+   "p_value": 0.6379048357825066,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32314,7 +32314,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.1119,
    "rate_vs_mode": 0.68,
-   "p_value": 0.9304199129900872,
+   "p_value": 0.9304199129901451,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32335,7 +32335,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.1119,
    "rate_vs_mode": 0.4,
-   "p_value": 0.99801361950441,
+   "p_value": 0.9980136195045299,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32356,8 +32356,8 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 1.82,
-   "p_value": 2.4066147676117424e-07,
-   "p_bonferroni": 1.3477042698625758e-05,
+   "p_value": 2.4066147676117096e-07,
+   "p_bonferroni": 1.3477042698625573e-05,
    "profile": true,
    "movement_substituted_crashes": 240,
    "by_years": [
@@ -32372,8 +32372,8 @@
      "ksi_rate": 0.2727,
      "base_rate": 0.1452,
      "rate_vs_base": 1.88,
-     "p_value": 0.0026362844192612672,
-     "p_bonferroni": 0.14763192747863096
+     "p_value": 0.0026362844192612785,
+     "p_bonferroni": 0.1476319274786316
     },
     {
      "years": [
@@ -32386,8 +32386,8 @@
      "ksi_rate": 0.2934,
      "base_rate": 0.1633,
      "rate_vs_base": 1.8,
-     "p_value": 1.919380616471635e-05,
-     "p_bonferroni": 0.0010748531452241157
+     "p_value": 1.9193806164716604e-05,
+     "p_bonferroni": 0.0010748531452241298
     }
    ]
   },
@@ -32407,8 +32407,8 @@
    "time": "late night (11 pm-6 am)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 2.03,
-   "p_value": 9.547883734988841e-08,
-   "p_bonferroni": 5.346814891593751e-06,
+   "p_value": 9.547883734988076e-08,
+   "p_bonferroni": 5.346814891593322e-06,
    "profile": true,
    "movement_substituted_crashes": 167,
    "by_years": [
@@ -32423,7 +32423,7 @@
      "ksi_rate": 0.2456,
      "base_rate": 0.1452,
      "rate_vs_base": 1.69,
-     "p_value": 0.0308837244590951,
+     "p_value": 0.03088372445909524,
      "p_bonferroni": 1.0
     },
     {
@@ -32437,8 +32437,8 @@
      "ksi_rate": 0.3565,
      "base_rate": 0.1633,
      "rate_vs_base": 2.18,
-     "p_value": 4.025300777799112e-07,
-     "p_bonferroni": 2.2541684355675027e-05
+     "p_value": 4.0253007777991353e-07,
+     "p_bonferroni": 2.2541684355675156e-05
     }
    ]
   },
@@ -32458,7 +32458,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 1.12,
-   "p_value": 0.20876330951298694,
+   "p_value": 0.20876330951293484,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 278
@@ -32479,7 +32479,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 1.22,
-   "p_value": 0.09900022119589684,
+   "p_value": 0.09900022119590006,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 214
@@ -32500,7 +32500,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 0.93,
-   "p_value": 0.6972035577541646,
+   "p_value": 0.6972035577541759,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 4
@@ -32521,7 +32521,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 0.48,
-   "p_value": 0.9999995537036002,
+   "p_value": 0.9999995537033313,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32542,7 +32542,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 0.62,
-   "p_value": 0.9987038006366176,
+   "p_value": 0.9987038006366188,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 2
@@ -32563,7 +32563,7 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 0.65,
-   "p_value": 0.9948792174655157,
+   "p_value": 0.994879217465521,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32584,7 +32584,7 @@
    "time": "weekend daytime (6 am-7 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 0.76,
-   "p_value": 0.932919944480884,
+   "p_value": 0.9329199444808632,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32605,7 +32605,7 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 1.03,
-   "p_value": 0.49172123136518203,
+   "p_value": 0.4917212313652088,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 1
@@ -32626,7 +32626,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 0.85,
-   "p_value": 0.8008006451688618,
+   "p_value": 0.8008006451688147,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 1
@@ -32647,7 +32647,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 0.61,
-   "p_value": 0.9814584304557297,
+   "p_value": 0.9814584304557727,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32668,7 +32668,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.1575,
    "rate_vs_mode": 0.45,
-   "p_value": 0.9993657799813759,
+   "p_value": 0.9993657799813791,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32689,8 +32689,8 @@
    "time": "late night (11 pm-6 am)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.99,
-   "p_value": 2.2241826157715903e-07,
-   "p_bonferroni": 1.2455422648320906e-05,
+   "p_value": 2.2241826157716435e-07,
+   "p_bonferroni": 1.2455422648321204e-05,
    "profile": true,
    "movement_substituted_crashes": 0,
    "by_years": [
@@ -32705,7 +32705,7 @@
      "ksi_rate": 0.1122,
      "base_rate": 0.0608,
      "rate_vs_base": 1.85,
-     "p_value": 0.035771406397868084,
+     "p_value": 0.0357714063978686,
      "p_bonferroni": 1.0
     },
     {
@@ -32719,8 +32719,8 @@
      "ksi_rate": 0.1297,
      "base_rate": 0.0646,
      "rate_vs_base": 2.01,
-     "p_value": 1.694740285762172e-06,
-     "p_bonferroni": 9.490545600268163e-05
+     "p_value": 1.6947402857620753e-06,
+     "p_bonferroni": 9.490545600267621e-05
     }
    ]
   },
@@ -32740,7 +32740,7 @@
    "time": "late night (11 pm-6 am)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.3,
-   "p_value": 0.0660659583355142,
+   "p_value": 0.06606595833552088,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32761,7 +32761,7 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.33,
-   "p_value": 0.03646970469846606,
+   "p_value": 0.03646970469846493,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32782,7 +32782,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.12,
-   "p_value": 0.24096801227844433,
+   "p_value": 0.24096801227843395,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32803,8 +32803,8 @@
    "time": "weekend daytime (6 am-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.46,
-   "p_value": 0.012767363956012301,
-   "p_bonferroni": 0.7149723815366889,
+   "p_value": 0.012767363956011206,
+   "p_bonferroni": 0.7149723815366276,
    "profile": false,
    "movement_substituted_crashes": 0
   },
@@ -32824,7 +32824,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.91,
-   "p_value": 0.7403789049759475,
+   "p_value": 0.7403789049759616,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32845,7 +32845,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.04,
-   "p_value": 0.4340061220727818,
+   "p_value": 0.43400612207278105,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32866,7 +32866,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.89,
-   "p_value": 0.747058166284856,
+   "p_value": 0.7470581662845159,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32887,7 +32887,7 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.73,
-   "p_value": 0.9495770146781056,
+   "p_value": 0.9495770146781336,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32908,7 +32908,7 @@
    "time": "weekend daytime (6 am-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.84,
-   "p_value": 0.8227480222152647,
+   "p_value": 0.82274802221524,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32929,7 +32929,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.02,
-   "p_value": 0.48488538097023504,
+   "p_value": 0.48488538097034517,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32950,7 +32950,7 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.37,
-   "p_value": 0.08611674849961064,
+   "p_value": 0.08611674849961094,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32971,7 +32971,7 @@
    "time": "late night (11 pm-6 am)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.65,
-   "p_value": 0.03924105078734678,
+   "p_value": 0.039241050787346715,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -32992,7 +32992,7 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.35,
-   "p_value": 0.19195374977979476,
+   "p_value": 0.1919537497797982,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33013,7 +33013,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.01,
-   "p_value": 0.5252668823688177,
+   "p_value": 0.5252668823688051,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33034,7 +33034,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.19,
-   "p_value": 0.26638015689597355,
+   "p_value": 0.26638015689599853,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33055,8 +33055,8 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.88,
-   "p_value": 0.01136805615748537,
-   "p_bonferroni": 0.6366111448191807,
+   "p_value": 0.011368056157485526,
+   "p_bonferroni": 0.6366111448191895,
    "profile": false,
    "movement_substituted_crashes": 0
   },
@@ -33076,7 +33076,7 @@
    "time": "weekend daytime (6 am-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.13,
-   "p_value": 0.35253230155857695,
+   "p_value": 0.3525323015585776,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33097,7 +33097,7 @@
    "time": "late night (11 pm-6 am)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.39,
-   "p_value": 0.13665973527389835,
+   "p_value": 0.13665973527389874,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33118,7 +33118,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.8,
-   "p_value": 0.8343930477614123,
+   "p_value": 0.8343930477613791,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33139,7 +33139,7 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.22,
-   "p_value": 0.2828893778560769,
+   "p_value": 0.28288937785608037,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33160,7 +33160,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.87,
-   "p_value": 0.7360267507472693,
+   "p_value": 0.7360267507472465,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33181,7 +33181,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.8,
-   "p_value": 0.8149959578949199,
+   "p_value": 0.814995957894946,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33202,7 +33202,7 @@
    "time": "weekend daytime (6 am-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.3,
-   "p_value": 0.22644585672207332,
+   "p_value": 0.22644585672210152,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33223,7 +33223,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.53,
-   "p_value": 0.9787928100591183,
+   "p_value": 0.9787928100590965,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33244,7 +33244,7 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.84,
-   "p_value": 0.7373868962300034,
+   "p_value": 0.7373868962300162,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33265,7 +33265,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.59,
-   "p_value": 0.9640406741176535,
+   "p_value": 0.9640406741176732,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33286,7 +33286,7 @@
    "time": "weekend daytime (6 am-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.98,
-   "p_value": 0.5716813774195073,
+   "p_value": 0.571681377419519,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33307,7 +33307,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.89,
-   "p_value": 0.6721753173019425,
+   "p_value": 0.6721753173019354,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33328,7 +33328,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.54,
-   "p_value": 0.9761682764090531,
+   "p_value": 0.9761682764090348,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33349,7 +33349,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.31,
-   "p_value": 0.9999126823804055,
+   "p_value": 0.999912682380419,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33370,7 +33370,7 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 1.08,
-   "p_value": 0.4739762959453955,
+   "p_value": 0.47397629594542073,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33391,7 +33391,7 @@
    "time": "weekday commute (6-10 am, 4-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.28,
-   "p_value": 0.999981893466728,
+   "p_value": 0.9999818934667224,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33412,7 +33412,7 @@
    "time": "weekend daytime (6 am-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.56,
-   "p_value": 0.9611068329826683,
+   "p_value": 0.9611068329825564,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33433,7 +33433,7 @@
    "time": "evening (7-11 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.25,
-   "p_value": 0.9995163882488554,
+   "p_value": 0.9995163882488846,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33454,7 +33454,7 @@
    "time": "weekday midday (10 am-4 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.35,
-   "p_value": 0.9974478450902896,
+   "p_value": 0.9974478450903213,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33475,7 +33475,7 @@
    "time": "weekend daytime (6 am-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.31,
-   "p_value": 0.9908089118880918,
+   "p_value": 0.9908089118880978,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -33496,7 +33496,7 @@
    "time": "weekend daytime (6 am-7 pm)",
    "mode_ksi_rate": 0.0636,
    "rate_vs_mode": 0.15,
-   "p_value": 0.999172415018006,
+   "p_value": 0.9991724150179948,
    "p_bonferroni": 1.0,
    "profile": false,
    "movement_substituted_crashes": 0
@@ -34199,7 +34199,7 @@
     {
      "field": "collision type",
      "chi2": 31.31,
-     "p_value": 0.00012369621840549588,
+     "p_value": 0.00012369621840549577,
      "flagged": true,
      "categories": [
       {
@@ -34384,7 +34384,7 @@
     {
      "field": "corner type",
      "chi2": 15.57,
-     "p_value": 0.6227513515029257,
+     "p_value": 0.622751351502925,
      "flagged": false,
      "categories": [
       {
@@ -34625,37 +34625,37 @@
     },
     {
      "field": "heaviest vehicle weight",
-     "chi2": 6.72,
-     "p_value": 0.08129461384626192,
+     "chi2": 2.75,
+     "p_value": 0.4321572356686957,
      "flagged": false,
      "categories": [
       {
        "value": "under 3,500 lb",
-       "injury_crashes": 260,
-       "ksi_crashes": 38,
-       "ksi_people": 49,
-       "ksi_rate": 0.1462
+       "injury_crashes": 293,
+       "ksi_crashes": 48,
+       "ksi_people": 60,
+       "ksi_rate": 0.1638
       },
       {
        "value": "3,500 to 5,000 lb",
-       "injury_crashes": 211,
+       "injury_crashes": 209,
        "ksi_crashes": 28,
        "ksi_people": 35,
-       "ksi_rate": 0.1327
+       "ksi_rate": 0.134
       },
       {
        "value": "no weight",
-       "injury_crashes": 106,
-       "ksi_crashes": 25,
-       "ksi_people": 26,
-       "ksi_rate": 0.2358
+       "injury_crashes": 74,
+       "ksi_crashes": 15,
+       "ksi_people": 15,
+       "ksi_rate": 0.2027
       },
       {
        "value": "over 5,000 lb",
-       "injury_crashes": 28,
+       "injury_crashes": 29,
        "ksi_crashes": 3,
        "ksi_people": 3,
-       "ksi_rate": 0.1071
+       "ksi_rate": 0.1034
       }
      ]
     }
@@ -35071,37 +35071,37 @@
     },
     {
      "field": "heaviest vehicle weight",
-     "chi2": 0.62,
-     "p_value": 0.890966508618412,
+     "chi2": 4.31,
+     "p_value": 0.2297708818691192,
      "flagged": false,
      "categories": [
       {
        "value": "under 3,500 lb",
-       "injury_crashes": 123,
-       "ksi_crashes": 33,
-       "ksi_people": 34,
-       "ksi_rate": 0.2683
+       "injury_crashes": 131,
+       "ksi_crashes": 34,
+       "ksi_people": 35,
+       "ksi_rate": 0.2595
       },
       {
        "value": "3,500 to 5,000 lb",
-       "injury_crashes": 93,
-       "ksi_crashes": 26,
-       "ksi_people": 26,
-       "ksi_rate": 0.2796
+       "injury_crashes": 91,
+       "ksi_crashes": 24,
+       "ksi_people": 24,
+       "ksi_rate": 0.2637
       },
       {
        "value": "no weight",
-       "injury_crashes": 27,
+       "injury_crashes": 19,
        "ksi_crashes": 9,
        "ksi_people": 9,
-       "ksi_rate": 0.3333
+       "ksi_rate": 0.4737
       },
       {
        "value": "over 5,000 lb",
-       "injury_crashes": 12,
-       "ksi_crashes": 4,
-       "ksi_people": 5,
-       "ksi_rate": 0.3333
+       "injury_crashes": 14,
+       "ksi_crashes": 5,
+       "ksi_people": 6,
+       "ksi_rate": 0.3571
       }
      ]
     }
@@ -35503,37 +35503,37 @@
     },
     {
      "field": "heaviest vehicle weight",
-     "chi2": 3.4,
-     "p_value": 0.33438579044333394,
+     "chi2": 1.92,
+     "p_value": 0.5893947109170643,
      "flagged": false,
      "categories": [
       {
        "value": "under 3,500 lb",
-       "injury_crashes": 102,
-       "ksi_crashes": 33,
-       "ksi_people": 33,
-       "ksi_rate": 0.3235
+       "injury_crashes": 108,
+       "ksi_crashes": 34,
+       "ksi_people": 34,
+       "ksi_rate": 0.3148
       },
       {
        "value": "3,500 to 5,000 lb",
-       "injury_crashes": 46,
+       "injury_crashes": 47,
        "ksi_crashes": 15,
        "ksi_people": 15,
-       "ksi_rate": 0.3261
+       "ksi_rate": 0.3191
       },
       {
        "value": "no weight",
-       "injury_crashes": 20,
-       "ksi_crashes": 7,
-       "ksi_people": 7,
-       "ksi_rate": 0.35
+       "injury_crashes": 12,
+       "ksi_crashes": 5,
+       "ksi_people": 5,
+       "ksi_rate": 0.4167
       },
       {
        "value": "over 5,000 lb",
-       "injury_crashes": 7,
-       "ksi_crashes": 0,
-       "ksi_people": 0,
-       "ksi_rate": 0.0
+       "injury_crashes": 8,
+       "ksi_crashes": 1,
+       "ksi_people": 1,
+       "ksi_rate": 0.125
       }
      ]
     }
@@ -35977,16 +35977,16 @@
     },
     {
      "field": "heaviest vehicle weight",
-     "chi2": 5.62,
-     "p_value": 0.1315945452614808,
+     "chi2": 1.92,
+     "p_value": 0.5898249090849524,
      "flagged": false,
      "categories": [
       {
        "value": "under 3,500 lb",
-       "injury_crashes": 142,
-       "ksi_crashes": 19,
-       "ksi_people": 19,
-       "ksi_rate": 0.1338
+       "injury_crashes": 152,
+       "ksi_crashes": 23,
+       "ksi_people": 23,
+       "ksi_rate": 0.1513
       },
       {
        "value": "3,500 to 5,000 lb",
@@ -35997,17 +35997,17 @@
       },
       {
        "value": "no weight",
-       "injury_crashes": 37,
-       "ksi_crashes": 11,
-       "ksi_people": 11,
-       "ksi_rate": 0.2973
+       "injury_crashes": 23,
+       "ksi_crashes": 6,
+       "ksi_people": 6,
+       "ksi_rate": 0.2609
       },
       {
        "value": "over 5,000 lb",
-       "injury_crashes": 10,
-       "ksi_crashes": 2,
-       "ksi_people": 2,
-       "ksi_rate": 0.2
+       "injury_crashes": 14,
+       "ksi_crashes": 3,
+       "ksi_people": 3,
+       "ksi_rate": 0.2143
       }
      ]
     }
@@ -36430,16 +36430,16 @@
     },
     {
      "field": "heaviest vehicle weight",
-     "chi2": 0.67,
-     "p_value": 0.8793496781356158,
+     "chi2": 1.08,
+     "p_value": 0.781235572870264,
      "flagged": false,
      "categories": [
       {
        "value": "under 3,500 lb",
-       "injury_crashes": 113,
-       "ksi_crashes": 19,
-       "ksi_people": 18,
-       "ksi_rate": 0.1681
+       "injury_crashes": 127,
+       "ksi_crashes": 22,
+       "ksi_people": 21,
+       "ksi_rate": 0.1732
       },
       {
        "value": "3,500 to 5,000 lb",
@@ -36450,17 +36450,17 @@
       },
       {
        "value": "no weight",
-       "injury_crashes": 39,
-       "ksi_crashes": 8,
-       "ksi_people": 8,
-       "ksi_rate": 0.2051
+       "injury_crashes": 22,
+       "ksi_crashes": 5,
+       "ksi_people": 5,
+       "ksi_rate": 0.2273
       },
       {
        "value": "over 5,000 lb",
-       "injury_crashes": 14,
+       "injury_crashes": 17,
        "ksi_crashes": 2,
        "ksi_people": 2,
-       "ksi_rate": 0.1429
+       "ksi_rate": 0.1176
       }
      ]
     }
@@ -36848,37 +36848,37 @@
     },
     {
      "field": "heaviest vehicle weight",
-     "chi2": 3.13,
-     "p_value": 0.3725471058511274,
+     "chi2": 1.38,
+     "p_value": 0.7100952521721331,
      "flagged": false,
      "categories": [
       {
        "value": "under 3,500 lb",
-       "injury_crashes": 57,
-       "ksi_crashes": 15,
-       "ksi_people": 15,
-       "ksi_rate": 0.2632
+       "injury_crashes": 58,
+       "ksi_crashes": 14,
+       "ksi_people": 14,
+       "ksi_rate": 0.2414
       },
       {
        "value": "3,500 to 5,000 lb",
-       "injury_crashes": 32,
-       "ksi_crashes": 10,
-       "ksi_people": 10,
-       "ksi_rate": 0.3125
+       "injury_crashes": 33,
+       "ksi_crashes": 11,
+       "ksi_people": 11,
+       "ksi_rate": 0.3333
       },
       {
        "value": "no weight",
-       "injury_crashes": 14,
+       "injury_crashes": 11,
        "ksi_crashes": 3,
        "ksi_people": 3,
-       "ksi_rate": 0.2143
+       "ksi_rate": 0.2727
       },
       {
        "value": "over 5,000 lb",
-       "injury_crashes": 1,
+       "injury_crashes": 2,
        "ksi_crashes": 1,
        "ksi_people": 1,
-       "ksi_rate": 1.0
+       "ksi_rate": 0.5
       }
      ]
     }
@@ -37089,7 +37089,7 @@
     {
      "field": "corner type",
      "chi2": 22.58,
-     "p_value": 0.012425645367630484,
+     "p_value": 0.012425645367630479,
      "flagged": false,
      "categories": [
       {
@@ -37260,37 +37260,37 @@
     },
     {
      "field": "heaviest vehicle weight",
-     "chi2": 0.16,
-     "p_value": 0.9836108760071631,
+     "chi2": 2.38,
+     "p_value": 0.49791839161781404,
      "flagged": false,
      "categories": [
       {
        "value": "under 3,500 lb",
-       "injury_crashes": 118,
-       "ksi_crashes": 33,
-       "ksi_people": 34,
-       "ksi_rate": 0.2797
+       "injury_crashes": 126,
+       "ksi_crashes": 34,
+       "ksi_people": 35,
+       "ksi_rate": 0.2698
       },
       {
        "value": "3,500 to 5,000 lb",
-       "injury_crashes": 90,
-       "ksi_crashes": 26,
-       "ksi_people": 26,
-       "ksi_rate": 0.2889
+       "injury_crashes": 88,
+       "ksi_crashes": 24,
+       "ksi_people": 24,
+       "ksi_rate": 0.2727
       },
       {
        "value": "no weight",
-       "injury_crashes": 24,
+       "injury_crashes": 16,
        "ksi_crashes": 7,
        "ksi_people": 7,
-       "ksi_rate": 0.2917
+       "ksi_rate": 0.4375
       },
       {
        "value": "over 5,000 lb",
-       "injury_crashes": 12,
-       "ksi_crashes": 4,
-       "ksi_people": 5,
-       "ksi_rate": 0.3333
+       "injury_crashes": 14,
+       "ksi_crashes": 5,
+       "ksi_people": 6,
+       "ksi_rate": 0.3571
       }
      ]
     }
@@ -37658,37 +37658,37 @@
     },
     {
      "field": "heaviest vehicle weight",
-     "chi2": 3.46,
-     "p_value": 0.3258755540147301,
+     "chi2": 1.92,
+     "p_value": 0.5887306956877125,
      "flagged": false,
      "categories": [
       {
        "value": "under 3,500 lb",
-       "injury_crashes": 100,
-       "ksi_crashes": 33,
-       "ksi_people": 33,
-       "ksi_rate": 0.33
+       "injury_crashes": 106,
+       "ksi_crashes": 34,
+       "ksi_people": 34,
+       "ksi_rate": 0.3208
       },
       {
        "value": "3,500 to 5,000 lb",
-       "injury_crashes": 45,
+       "injury_crashes": 46,
        "ksi_crashes": 15,
        "ksi_people": 15,
-       "ksi_rate": 0.3333
+       "ksi_rate": 0.3261
       },
       {
        "value": "no weight",
-       "injury_crashes": 20,
-       "ksi_crashes": 7,
-       "ksi_people": 7,
-       "ksi_rate": 0.35
+       "injury_crashes": 12,
+       "ksi_crashes": 5,
+       "ksi_people": 5,
+       "ksi_rate": 0.4167
       },
       {
        "value": "over 5,000 lb",
-       "injury_crashes": 7,
-       "ksi_crashes": 0,
-       "ksi_people": 0,
-       "ksi_rate": 0.0
+       "injury_crashes": 8,
+       "ksi_crashes": 1,
+       "ksi_people": 1,
+       "ksi_rate": 0.125
       }
      ]
     }
@@ -37798,7 +37798,7 @@
     {
      "field": "collision type",
      "chi2": 30.05,
-     "p_value": 0.000207445418488175,
+     "p_value": 0.0002074454184881748,
      "flagged": true,
      "categories": [
       {
@@ -38182,37 +38182,37 @@
     },
     {
      "field": "heaviest vehicle weight",
-     "chi2": 4.15,
-     "p_value": 0.24609138652034934,
+     "chi2": 2.1,
+     "p_value": 0.5528716478995749,
      "flagged": false,
      "categories": [
       {
        "value": "under 3,500 lb",
-       "injury_crashes": 216,
-       "ksi_crashes": 25,
-       "ksi_people": 36,
-       "ksi_rate": 0.1157
+       "injury_crashes": 245,
+       "ksi_crashes": 35,
+       "ksi_people": 46,
+       "ksi_rate": 0.1429
       },
       {
        "value": "3,500 to 5,000 lb",
-       "injury_crashes": 191,
+       "injury_crashes": 189,
        "ksi_crashes": 23,
        "ksi_people": 30,
-       "ksi_rate": 0.1204
+       "ksi_rate": 0.1217
       },
       {
        "value": "no weight",
-       "injury_crashes": 65,
-       "ksi_crashes": 13,
-       "ksi_people": 13,
-       "ksi_rate": 0.2
+       "injury_crashes": 37,
+       "ksi_crashes": 3,
+       "ksi_people": 3,
+       "ksi_rate": 0.0811
       },
       {
        "value": "over 5,000 lb",
-       "injury_crashes": 27,
+       "injury_crashes": 28,
        "ksi_crashes": 2,
        "ksi_people": 2,
-       "ksi_rate": 0.0741
+       "ksi_rate": 0.0714
       }
      ]
     }
@@ -39166,8 +39166,8 @@
   }
  ],
  "street_sources_read_on": {
-  "3psu-pn9h": "2026-11-25",
-  "ybh5-27n2": "2026-11-25"
+  "3psu-pn9h": "2026-11-30",
+  "ybh5-27n2": "2026-11-29"
  },
  "network": {
   "miles_by_street_class": {
@@ -39751,63 +39751,63 @@
    "bands": [
     {
      "band": "under 3,500 lb",
-     "pedestrians_hurt": 2893,
-     "pedestrians_ksi": 397,
-     "ksi_rate": 0.1372
+     "pedestrians_hurt": 2966,
+     "pedestrians_ksi": 411,
+     "ksi_rate": 0.1386
     },
     {
      "band": "3,500 to 5,000 lb",
-     "pedestrians_hurt": 1609,
-     "pedestrians_ksi": 236,
-     "ksi_rate": 0.1467
+     "pedestrians_hurt": 1620,
+     "pedestrians_ksi": 235,
+     "ksi_rate": 0.1451
     },
     {
      "band": "over 5,000 lb",
-     "pedestrians_hurt": 248,
-     "pedestrians_ksi": 41,
-     "ksi_rate": 0.1653
+     "pedestrians_hurt": 310,
+     "pedestrians_ksi": 53,
+     "ksi_rate": 0.171
     },
     {
      "band": "no weight",
-     "pedestrians_hurt": 482,
-     "pedestrians_ksi": 109,
-     "ksi_rate": 0.2261
+     "pedestrians_hurt": 335,
+     "pedestrians_ksi": 84,
+     "ksi_rate": 0.2507
     }
    ],
    "heavy_vs_light_odds_ratio": {
     "pedestrian": {
      "heavy": [
-      248,
-      41
+      310,
+      53
      ],
      "light": [
-      2893,
-      397
+      2966,
+      411
      ],
-     "crude": 1.25,
-     "mantel_haenszel": 1.3,
+     "crude": 1.28,
+     "mantel_haenszel": 1.35,
      "ci95": [
-      0.91,
+      0.98,
       1.85
      ],
-     "strata": 20
+     "strata": 22
     },
     "crash": {
      "heavy": [
-      240,
-      40
+      299,
+      52
      ],
      "light": [
-      2769,
-      393
+      2839,
+      407
      ],
-     "crude": 1.21,
-     "mantel_haenszel": 1.26,
+     "crude": 1.26,
+     "mantel_haenszel": 1.32,
      "ci95": [
-      0.88,
-      1.81
+      0.96,
+      1.83
      ],
-     "strata": 20
+     "strata": 22
     }
    }
   },
@@ -39815,21 +39815,21 @@
    "bands": [
     {
      "band": "under 3,500 lb",
-     "pedestrians_hurt": 1884,
-     "pedestrians_ksi": 256,
-     "ksi_rate": 0.1359
+     "pedestrians_hurt": 1910,
+     "pedestrians_ksi": 261,
+     "ksi_rate": 0.1366
     },
     {
      "band": "3,500 to 5,000 lb",
-     "pedestrians_hurt": 1316,
-     "pedestrians_ksi": 187,
-     "ksi_rate": 0.1421
+     "pedestrians_hurt": 1343,
+     "pedestrians_ksi": 190,
+     "ksi_rate": 0.1415
     },
     {
      "band": "over 5,000 lb",
-     "pedestrians_hurt": 248,
-     "pedestrians_ksi": 41,
-     "ksi_rate": 0.1653
+     "pedestrians_hurt": 256,
+     "pedestrians_ksi": 44,
+     "ksi_rate": 0.1719
     },
     {
      "band": "no weight",
@@ -39841,35 +39841,35 @@
    "heavy_vs_light_odds_ratio": {
     "pedestrian": {
      "heavy": [
-      248,
-      41
+      256,
+      44
      ],
      "light": [
-      1884,
-      256
+      1910,
+      261
      ],
-     "crude": 1.26,
-     "mantel_haenszel": 1.3,
+     "crude": 1.31,
+     "mantel_haenszel": 1.35,
      "ci95": [
-      0.91,
-      1.88
+      0.95,
+      1.92
      ],
      "strata": 20
     },
     "crash": {
      "heavy": [
-      240,
-      40
+      248,
+      43
      ],
      "light": [
-      1802,
-      254
+      1828,
+      259
      ],
-     "crude": 1.22,
-     "mantel_haenszel": 1.26,
+     "crude": 1.27,
+     "mantel_haenszel": 1.3,
      "ci95": [
-      0.87,
-      1.82
+      0.91,
+      1.87
      ],
      "strata": 20
     }
@@ -39877,21 +39877,17 @@
   },
   "compares": "over 5,000 lb vs under 3,500 lb, Mantel-Haenszel stratified by street class and light; per pedestrian, and per crash with a crash KSI when any pedestrian in it was",
   "coverage_by_method": {
-   "body_type_avg": 1302,
-   "exact_make_model_year": 3175,
+   "body_type_avg": 1233,
+   "exact_make_model_year": 3236,
    "model_10yr_avg": 273,
-   "unmatched": 482
+   "type_typical": 154,
+   "unmatched": 335
   },
   "no_weight_by_body_type": [
    {
     "body_type": "Unknown Hit and Run",
-    "pedestrians_hurt": 84,
+    "pedestrians_hurt": 82,
     "pedestrians_ksi": 21
-   },
-   {
-    "body_type": "Motorcycle",
-    "pedestrians_hurt": 69,
-    "pedestrians_ksi": 15
    },
    {
     "body_type": "Public Transit Authority",
@@ -39900,13 +39896,8 @@
    },
    {
     "body_type": "Other Commercial",
-    "pedestrians_hurt": 50,
-    "pedestrians_ksi": 9
-   },
-   {
-    "body_type": "Motor Driven Cycle/Scooter",
-    "pedestrians_hurt": 36,
-    "pedestrians_ksi": 3
+    "pedestrians_hurt": 34,
+    "pedestrians_ksi": 7
    },
    {
     "body_type": "Not Stated",
@@ -39915,18 +39906,13 @@
    },
    {
     "body_type": "Paratransit",
-    "pedestrians_hurt": 26,
-    "pedestrians_ksi": 7
-   },
-   {
-    "body_type": "Two Axle Truck",
-    "pedestrians_hurt": 23,
+    "pedestrians_hurt": 21,
     "pedestrians_ksi": 5
    },
    {
-    "body_type": "Three or More Axle Truck",
-    "pedestrians_hurt": 15,
-    "pedestrians_ksi": 6
+    "body_type": "Two Axle Truck",
+    "pedestrians_hurt": 19,
+    "pedestrians_ksi": 5
    },
    {
     "body_type": "Misc. Motor Vehicle",
@@ -39934,14 +39920,14 @@
     "pedestrians_ksi": 3
    },
    {
+    "body_type": "Three or More Axle Truck",
+    "pedestrians_hurt": 11,
+    "pedestrians_ksi": 5
+   },
+   {
     "body_type": "Unknown",
     "pedestrians_hurt": 10,
     "pedestrians_ksi": 0
-   },
-   {
-    "body_type": "Truck or Truck Tractor",
-    "pedestrians_hurt": 9,
-    "pedestrians_ksi": 1
    },
    {
     "body_type": "Other Bus",
@@ -39950,32 +39936,37 @@
    },
    {
     "body_type": "Semi",
-    "pedestrians_hurt": 7,
-    "pedestrians_ksi": 3
-   },
-   {
-    "body_type": "Two Axle Tow Truck",
-    "pedestrians_hurt": 7,
-    "pedestrians_ksi": 1
-   },
-   {
-    "body_type": "Tour Bus",
     "pedestrians_hurt": 6,
     "pedestrians_ksi": 2
    },
    {
-    "body_type": "Two Axle Tank Truck",
+    "body_type": "Two Axle Tow Truck",
+    "pedestrians_hurt": 6,
+    "pedestrians_ksi": 1
+   },
+   {
+    "body_type": "Motorcycle",
     "pedestrians_hurt": 5,
     "pedestrians_ksi": 1
    },
    {
-    "body_type": "All Terrain Vehicle",
-    "pedestrians_hurt": 4,
-    "pedestrians_ksi": 1
+    "body_type": "Tour Bus",
+    "pedestrians_hurt": 5,
+    "pedestrians_ksi": 2
    },
    {
     "body_type": "School Bus",
     "pedestrians_hurt": 4,
+    "pedestrians_ksi": 1
+   },
+   {
+    "body_type": "Truck or Truck Tractor",
+    "pedestrians_hurt": 4,
+    "pedestrians_ksi": 0
+   },
+   {
+    "body_type": "All Terrain Vehicle",
+    "pedestrians_hurt": 3,
     "pedestrians_ksi": 1
    },
    {
@@ -39999,27 +39990,12 @@
     "pedestrians_ksi": 0
    },
    {
-    "body_type": "Pickup or Panel Truck with Trailer",
+    "body_type": "Two Axle Tank Truck",
     "pedestrians_hurt": 2,
-    "pedestrians_ksi": 1
-   },
-   {
-    "body_type": "Pull",
-    "pedestrians_hurt": 2,
-    "pedestrians_ksi": 1
-   },
-   {
-    "body_type": "Three Axle Tank Truck",
-    "pedestrians_hurt": 2,
-    "pedestrians_ksi": 1
-   },
-   {
-    "body_type": "Emergency Vehicle",
-    "pedestrians_hurt": 1,
     "pedestrians_ksi": 0
    },
    {
-    "body_type": "Fire Truck",
+    "body_type": "Emergency Vehicle",
     "pedestrians_hurt": 1,
     "pedestrians_ksi": 0
    },
@@ -40039,9 +40015,24 @@
     "pedestrians_ksi": 0
    },
    {
+    "body_type": "Pickup or Panel Truck with Trailer",
+    "pedestrians_hurt": 1,
+    "pedestrians_ksi": 1
+   },
+   {
     "body_type": "Police Motorcycle",
     "pedestrians_hurt": 1,
     "pedestrians_ksi": 0
+   },
+   {
+    "body_type": "Pull",
+    "pedestrians_hurt": 1,
+    "pedestrians_ksi": 1
+   },
+   {
+    "body_type": "Three Axle Tank Truck",
+    "pedestrians_hurt": 1,
+    "pedestrians_ksi": 1
    },
    {
     "body_type": "Two Trailers (Includes Semi & Pull)",
@@ -40115,13 +40106,14 @@
   "ksi_people_in_non_ksi_crashes": 82,
   "driver_parties": 35004,
   "driver_weight_method": {
-   "model_10yr_avg": 1289,
-   "exact_make_model_year": 23390,
-   "body_type_avg": 5810,
-   "unmatched": 4501,
-   "not_applicable": 14
+   "model_10yr_avg": 1281,
+   "exact_make_model_year": 23885,
+   "body_type_avg": 5303,
+   "type_typical": 3062,
+   "unmatched": 1436,
+   "not_applicable": 37
   },
-  "driver_model_named": 26403,
+  "driver_model_named": 27157,
   "violation_not_stated_crashes": 1403,
   "movement_not_stated_or_other_crashes": 1214
  }

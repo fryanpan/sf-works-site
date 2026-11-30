@@ -1387,8 +1387,9 @@ def walk_reach_checks(root):
              "at least 80 private K-12 schools, none within 30 m of a public school"),
         # Built from the walk network now on disk, not an earlier copy.
         Each("walk-reach/current-network", lambda r: None if read_json(r, rel) is None else [read_json(r, rel)["network"]],
-             lambda n: "built from the copy of %s; the cache is %s" % (n["fetched_on"], _walk_base(root))
-             if _walk_base(root) and n["fetched_on"] != _walk_base(root) else None, "walk-reach.json matches the walk network cache"),
+             lambda n: "built from the copy of %s; the cache is %s" % (n.get("osm_base", n.get("fetched_on")), _walk_base(root))
+             if _walk_base(root) and n.get("osm_base", n.get("fetched_on")) != _walk_base(root) else None,
+             "walk-reach.json matches the walk network cache"),
     ]
 
 

@@ -3,6 +3,7 @@
 
     python3 tools/street-roles/street-roles.py prepare --lodes <ca_od_main_JT00_2023.csv.gz>
     python3 tools/street-roles/street-roles.py route        # on the VM: tools/street-roles/street-roles-vm.sh
+    python3 tools/street-roles/street-roles.py calm         # on the laptop, after route: the calm shares
     python3 tools/street-roles/street-roles.py check        # the quality checks alone
 
 prepare writes site/data/street-roles/streets.json (blocks, roles, stress inputs, geometry) and
@@ -10,7 +11,8 @@ site/data/street-roles/commutes.json (block groups, where each meets the street 
 route adds each commute pair's shortest distance on every street (the yardstick for detour) to commutes.json and
 writes the default figures to out/street-roles/summary.json. The page recomputes the "with the network" figure in
 the browser when a reader changes a street's role, with the same rules (site/src/street-roles.mjs), and
-tools/street-roles/parity.mjs checks the two agree on the default roles.
+tools/street-roles/parity.mjs checks the two agree on the default roles. calm writes site/data/street-roles/calm.json:
+the share of walking and biking trip length that is calm, today and with the roles, on every trip (CALM below).
 
 INPUTS, all held copies read by the scripts named, none refetched here except the lane layer on a cold cache:
   DataSF 3psu-pn9h   street centerlines, active rows: CNN, street name, end node CNNs, classcode, layer, line.
@@ -80,6 +82,31 @@ A block group's trips start at the street corner nearest its residents' centre (
 the corner nearest its jobs' centre (LODES work blocks), as the report attaches demand to one point per zone
 [inference -- mine]. The street network is two-way for bikes, and crossings are not rated, as the Bike Comfort
 Index rates blocks, not crossings, so both figures are the upper end of what the method gives.
+
+CALM, the share of trip length on calm streets through calm crossings, the crash fix explorer's measure
+(analysis/crash-profiles/outcomes.py calm_network(), lib/calm.py), weighted by every trip SF residents make in SF's
+ActivitySim run (lib/trip_weights.py: walks up to 30 minutes, rides half a mile to 8 miles). Today it is the
+explorer's own figure. With the roles, each block takes its role's stress (stress_with, walk_stress), a traffic factor
+on its measured peak hour and its crossing volume, and for a new Slow Street a speed cut (role_effect()), and is then
+held to the same three tests: stress 1 or 2 with under 100 cars at the peak hour, for biking an 85th percentile of
+20 mph or less, and no stressful crossing at its far end. The factors are outcomes.py's, each with its source there:
+  local            0.68, the London LTN median inside the cells (Thomas and Aldred 2024, FILTER_TRAFFIC["ltn"]), the
+                   factor the explorer's street hierarchy fix uses for side streets kept to local access.
+  through          1.04, the same study's median change on boundary roads, +4% (mean +1%; data/evidence/studies.json
+                   thomas-aldred-2024-ltn-traffic). It can push a counted block over the line, and makes crossing
+                   a through street harder.
+  bike, shared     a new Slow Street (off a Muni line, one lane a direction, posted 25 mph or less): 0.434, SF's Slow
+                   Streets against background (FILTER_TRAFFIC["slow"]), and the 85th percentile 3.6 mph lower
+                   (outcomes.py SLOW, mid).
+  bike, undecided  as local. Other shared and Shared L3: 1.
+  any role         a block where the plan puts a Separated, Car-free or Shared-use Path facility is bike stress 1 and
+                   calm for biking whatever the traffic and speed beside it (flex posts or better, as
+                   connected-network-plan prices it), its corners still tested.
+A block that is a Slow Street today keeps its traffic and speed, unless it becomes a through street: its volume-line
+count and its speed are from after it became one. Its crossing volume can be an older count or the layer's estimate,
+as in the explorer's own figure. The local role takes the LTN rule's stress change too (the table's light-traffic
+value), on every local block, Muni streets included, where the explorer's hierarchy fix leaves stress alone. Filters' and roles' effect on speed elsewhere isn't sized in outcomes.py, so it isn't
+here. The speed pools unmeasured blocks draw on keep today's volume bands [inference -- mine].
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
@@ -107,6 +134,12 @@ TRACED = os.path.join(ROOT, "site", "data", "north-star", "traced.geojson")
 MUNI = os.path.join(ROOT, "data", "muni-streets", "blocks.json")
 BLOCKS = os.path.join(ROOT, "data", "extract", "census-blocks", "2020.json")
 CAR_FREE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "car-free.json")
+CALM_FILE = os.path.join(SITE_DATA, "calm.json")
+CALM_INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json")
+OUTCOMES = os.path.join(ROOT, "analysis", "crash-profiles", "outcomes.py")
+# Traffic factors on a block's peak hour by role (module docstring, CALM). BOUNDARY: Thomas and Aldred 2024's median
+# change on LTN boundary roads, +4%; LTN and SLOW_STREET are read from outcomes.py's FILTER_TRAFFIC in calm().
+BOUNDARY = 1.04
 
 CENTERLINE_SELECT = "cnn,streetname,f_st,t_st,f_node_cnn,t_node_cnn,classcode,layer,oneway,analysis_neighborhood,line"
 SF = "06075"
@@ -215,7 +248,7 @@ def walk_stress(role, b, network):
     if not network:
         return base
     p = b["p"]
-    if role == "local" or (role == "bike" and p == "U"):
+    if role == "local" or (role == "bike" and p in ("U", "")):
         return min(base, mixed(b["s"], b["l"], b["d"], True))
     if role == "bike" and p == "H" and not b["m"] and b["d"] < 2:
         return 1
@@ -371,6 +404,63 @@ def thin_parallel(cols, runs, ramp_nodes):
             cols["role"][i] = ROLES.index("local")
             cols["why"][i] = "par"
     return {"demoted": {k: list(v) for k, v in sorted(demoted.items())}, "kept": dict(sorted(kept.items()))}
+
+
+def role_effect(role, b, slow_today, ltn, slow_f):
+    """What a block's role does to it with the network, for the calm test: (traffic factor, bike stress, walk stress,
+    separated for biking, new Slow Street). b as for stress_with; slow_today: the block is a Slow Street today; ltn and
+    slow_f: the local and Slow Street traffic factors. Stress is before the volume line. None: a stairway or path."""
+    if role == "walk":
+        return None
+    p = b["p"]
+    # The plan's separated bikeway is built whatever the street's role, as outcomes.py's connected-network-plan
+    # credits it, so a parallel street made local keeps it (the stress map's stress_with() doesn't, on 168 blocks).
+    sep = p in ("S", "C", "P")
+    # A new Slow Street: outcomes.py's slow_new() rule (one lane a direction, posted 25 mph or less) on a shared plan
+    # street off a Muni line; the explorer also asks for an LTN cell, which the roles don't use.
+    slow = role == "bike" and p == "H" and not b["m"] and b["d"] < 2 and b["s"] <= 25
+    if role == "through":
+        f = BOUNDARY
+    elif role == "local" or (role == "bike" and p in ("U", "")):
+        f = ltn
+    elif slow:
+        f = slow_f
+    else:
+        f = 1.0
+    if slow_today and role != "through":
+        f, slow = 1.0, False
+    return f, 1 if sep else stress_with(role, b), walk_stress(role, b, True), sep, slow
+
+
+def calm_state(C, effects, loads, cut_mph):
+    """(bike stress, walk stress, fix state) for lib/calm.py's CalmNetwork weights() and hits(), with each block's
+    role_effect() in effects (None: a stairway or path, as today). loads: {block index: measured peak load over the
+    calm line} (crash-profiles.py traffic_tests()). A block is held out of stress 1 and 2 when its load times its
+    factor is 1 or more; for biking, not when it is separated (today's counted bikeways or the plan's)."""
+    from lib.calm import CUT_STRESS
+    n = C.n
+    b2, w2 = list(C.bk_raw), list(C.wk_raw)
+    factor, cut, seps = [1.0] * n, {}, set()
+    for i in range(n):
+        e = effects[i]
+        if e is None:
+            b2[i], w2[i] = C.bk[i], C.wk[i]
+            continue
+        f, nb, nw, sep, slow = e
+        factor[i] = f
+        if sep:
+            seps.add(i)
+        if slow:
+            cut[i] = cut_mph
+        held = loads.get(i, 0) * f >= 1
+        if C.bk_raw[i] is not None:
+            b2[i] = min(C.bk_raw[i], nb)
+            if held and not (sep or C.sep_ok[i]):
+                b2[i] = max(b2[i], CUT_STRESS)
+        w2[i] = min(C.wk_raw[i], nw)
+        if held:
+            w2[i] = max(w2[i], CUT_STRESS)
+    return b2, w2, {"cut": cut, "separates": seps, "block_traffic": {i: f for i, f in enumerate(factor) if f != 1.0}}, factor
 
 
 def encode_runs(runs):
@@ -878,6 +968,125 @@ def route(args):
     check()
 
 
+# ---- calm ---------------------------------------------------------------------------------------------------------
+
+def _outcomes():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("outcomes", OUTCOMES)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def page_share(B, use, w, table, vol, factor):
+    """The calm share as the page computes it (site/src/street-roles.mjs calmShare): weights w, crossings from a
+    crossing_table() with volumes vol and traffic factors factor."""
+    from lib import calm as CALM
+    hit = CALM.hits_from_table(table, vol, factor, len(use))
+    return CALM.low_share(B, use, w, hit)
+
+
+def calm(args):
+    from lib import calm as CALM
+    from lib import trip_weights
+    O = _outcomes()
+    streets = json.load(open(STREETS, encoding="utf-8"))
+    B = streets["blocks"]
+    n = len(B["cnn"])
+    inputs = trip_weights.with_turns(json.load(open(CALM_INPUTS, encoding="utf-8")))
+    N = O.calm_network(streets, inputs)
+    C = N["C"]
+    allu = trip_weights.use()
+    if len(allu["bike"]) != n or len(allu["walk"]) != n:
+        raise SystemExit("calm: data/extract/all-trips/use.json holds %d and %d blocks, streets.json %d; rebuild it "
+                         "(lib/trip_weights.py build)" % (len(allu["bike"]), len(allu["walk"]), n))
+    import hashlib
+    streets_sha = hashlib.sha256(open(STREETS, "rb").read()).hexdigest()
+    if trip_weights.load()["inputs"].get("streets.json") != streets_sha:
+        raise SystemExit("calm: data/extract/all-trips/use.json was built from another streets.json; rebuild it "
+                         "(lib/trip_weights.py build, on the VM)")
+    use = {m: allu[m] for m in ("bike", "walk")}
+    turns = {m: C.turns(m) for m in ("bike", "walk")}
+    ix = {c: i for i, c in enumerate(B["cnn"])}
+    loads = {ix[c]: v[0] for c, v in N["traffic"].items() if c in ix}
+    slow_today = {str(k).split(".")[0] for k, v in json.load(open(COMPONENTS, encoding="utf-8"))["blocks"].items()
+                  if v.get("s") is not None}
+    ltn, slow_f, cut_mph = O.FILTER_TRAFFIC["ltn"][0], O.FILTER_TRAFFIC["slow"][0], O.SLOW["mph"][1]
+    role_of = [ROLES[r] for r in B["role"]]
+
+    def bk(i):
+        return {"t": B["today"][i], "l": B["lanes"][i], "d": B["dir"][i], "s": B["mph"][i], "p": B["plan"][i],
+                "m": B["muni"][i]}
+
+    def effects(role):   # role(i): the block's role
+        return [role_effect(role(i), bk(i), B["cnn"][i] in slow_today, ltn, slow_f) for i in range(n)]
+
+    # Today: the crash fix explorer's own figure.
+    today_w = {m: C.weights(m) for m in ("bike", "walk")}
+    today = {m: CALM.low_share(B, use[m], today_w[m], C.hits(m, turns[m], {})) for m in ("bike", "walk")}
+    # With the roles: every block as its default role.
+    b2, w2, st, factor = calm_state(C, effects(lambda i: role_of[i]), loads, cut_mph)
+    net_w = {m: C.weights(m, b2, w2, st) for m in ("bike", "walk")}
+    net = {m: CALM.low_share(B, use[m], net_w[m], C.hits(m, turns[m], st)) for m in ("bike", "walk")}
+    # The page's tables: each block's weight and factor as each role, so a reader's change recounts in the browser.
+    # Two of these, every street local and every street through, are role maps unlike the default; their shares,
+    # computed the build's way, let tools/street-roles/parity.mjs check the page's arithmetic off the default map too.
+    per_role, fac_role, checks = {}, {}, {}
+    for r in ("through", "local", "bike"):
+        rb, rw, rst, rf = calm_state(C, effects(lambda i: "walk" if role_of[i] == "walk" else r), loads, cut_mph)
+        per_role[r] = {m: C.weights(m, rb, rw, rst) for m in ("bike", "walk")}
+        fac_role[r] = rf
+        if r != "bike":
+            checks["all_" + r] = {m: round(CALM.low_share(B, use[m], per_role[r][m], C.hits(m, turns[m], rst)), 4)
+                                  for m in ("bike", "walk")}
+    # The plan's separated bikeways alone, every street keeping today's stress and traffic: the part of the gain the
+    # roles don't make, for the About page.
+    pb, pw, pst, _ = calm_state(C, [None if role_of[i] == "walk" else
+                                    (1.0, 1 if B["plan"][i] in ("S", "C", "P") else B["today"][i], C.wk_raw[i],
+                                     B["plan"][i] in ("S", "C", "P"), False) for i in range(n)], loads, cut_mph)
+    plan_only = {m: round(CALM.low_share(B, use[m], C.weights(m, pb, pw, pst), C.hits(m, turns[m], pst)), 4)
+                 for m in ("bike", "walk")}
+    tables = {m: CALM.crossing_table(C, m, turns[m]) for m in ("bike", "walk")}
+    vol = [round(C.cross_v[i], 2) if i in C.cross_v else None for i in range(n)]
+    rnd = lambda xs: [int(x) if x in (0.0, 1.0) else round(x, 4) for x in xs]  # noqa: E731
+    fvals = sorted({f for r in fac_role.values() for f in r})
+    tables_out = {m: [[j, int(round(t)), [[round(lim, 2), vt, vo] for lim, vt, vo in rows]] for j, t, rows in tb]
+                  for m, tb in tables.items()}
+    out = {
+        "about": "Street Roles Map calm shares, by tools/street-roles/street-roles.py calm: the share of walking and "
+                 "biking trip length on calm streets through calm crossings, every trip in SF's ActivitySim run. "
+                 "use[m][i]: trips along block i; w[m][r][i]: block i's calm weight as role r (today: as it is); "
+                 "fac[r][i]: index into factors, its traffic factor as role r; vol[i]: its two-way peak vehicles an "
+                 "hour for crossing it; crossings[m]: [approach block, trips, [[volume limit, two-way blocks, one-way "
+                 "blocks], ...]], limit -1 always stressful.",
+        "data_read": streets["meta"]["data_read"],
+        "streets_sha256": streets_sha,
+        "shares": {m: {"today": round(today[m], 4), "network": round(net[m], 4)} for m in ("bike", "walk")},
+        "trips": {m: allu[m + "_trips"] for m in ("bike", "walk")},
+        "checks": checks,
+        "plan_separated_only": plan_only,
+        "factors": fvals,
+        "factor_basis": {"local": ltn, "through": BOUNDARY, "slow_street": slow_f, "slow_street_mph_cut": cut_mph},
+        "use": use,
+        "w": {m: {"today": rnd(today_w[m]), **{r: rnd(per_role[r][m]) for r in per_role}} for m in ("bike", "walk")},
+        "fac": {r: [fvals.index(f) for f in fac_role[r]] for r in fac_role},
+        "vol": vol,
+        "crossings": tables_out,
+    }
+    # The page's arithmetic on the rounded tables must give the build's figures.
+    for m in ("bike", "walk"):
+        for k, w_, f_ in (("today", out["w"][m]["today"], [1.0] * n),
+                          ("network", [out["w"][m][role_of[i]] [i] if role_of[i] != "walk" else out["w"][m]["local"][i]
+                                       for i in range(n)], factor)):
+            got = page_share(B, use[m], w_, tables_out[m], [v if v is not None else 0 for v in vol], f_)
+            if abs(got - out["shares"][m][k]) > 0.0001:
+                raise SystemExit("calm: the page's %s %s share %.4f differs from the build's %.4f" % (m, k, got, out["shares"][m][k]))
+    stable.write_json(CALM_FILE, out, separators=(",", ":"))
+    print("calm: today bike %.2f%%, walk %.2f%%; with the roles bike %.2f%%, walk %.2f%%; %d and %d crossings" % (
+        100 * today["bike"], 100 * today["walk"], 100 * net["bike"], 100 * net["walk"], len(tables["bike"]), len(tables["walk"])))
+    check()
+
+
 # ---- checks -------------------------------------------------------------------------------------------------------
 
 def check():
@@ -934,6 +1143,30 @@ def check():
         if not (0 < m["connected_today"] <= m["connected_network"] <= m["commuters_in_window"] <= placed):
             fails.append("figures out of order: today %d, network %d, window %d, placed %d" % (
                 m["connected_today"], m["connected_network"], m["commuters_in_window"], placed))
+    if os.path.exists(CALM_FILE):
+        k = json.load(open(CALM_FILE, encoding="utf-8"))
+        import hashlib
+        if k.get("streets_sha256") != hashlib.sha256(open(STREETS, "rb").read()).hexdigest():
+            fails.append("calm.json was built from another streets.json; rerun calm")
+        nf = len(k["factors"])
+        for m in ("bike", "walk"):
+            if len(k["use"][m]) != n or any(u < 0 for u in k["use"][m]):
+                fails.append("calm.json use.%s doesn't cover the blocks" % m)
+            for r, w in k["w"][m].items():
+                if len(w) != n or any(not (0 <= x <= 1) for x in w):
+                    fails.append("calm.json %s weights as %s aren't %d values from 0 to 1" % (m, r, n))
+            for j, t, rows in k["crossings"][m]:
+                if not (0 <= j < n) or t < 0 or any(not (0 <= b < n) or k["vol"][b] is None for row in rows for b in row[1] + row[2]):
+                    fails.append("calm.json %s crossing at block %s names a block outside the list or with no volume" % (m, j))
+                    break
+            v = k["shares"][m]
+            if not (0.05 <= v["today"] <= v["network"] <= 0.95):
+                fails.append("%s calm shares out of order or outside 5%% to 95%%: today %s, with the roles %s" % (m, v["today"], v["network"]))
+            if k["trips"][m] < (1000000 if m == "bike" else 500000):
+                fails.append("only %d trips in the %s calm share" % (k["trips"][m], m))
+        for r, f in k["fac"].items():
+            if len(f) != n or any(not (0 <= x < nf) for x in f):
+                fails.append("calm.json factors as %s don't cover the blocks" % r)
     if fails:
         raise SystemExit("street-roles check failed:\n  " + "\n  ".join(fails))
     print("street-roles check: %d blocks, %d block groups, %d commuters paired, all checks pass" % (n, len(c["bg"]), paired))
@@ -945,9 +1178,10 @@ def main():
     p = sub.add_parser("prepare")
     p.add_argument("--lodes", required=True, help="ca_od_main_JT00_2023.csv.gz")
     sub.add_parser("route")
+    sub.add_parser("calm")
     sub.add_parser("check")
     a = ap.parse_args()
-    {"prepare": prepare, "route": route, "check": lambda _a: check()}[a.cmd](a)
+    {"prepare": prepare, "route": route, "calm": calm, "check": lambda _a: check()}[a.cmd](a)
 
 
 if __name__ == "__main__":

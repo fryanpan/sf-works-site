@@ -1,8 +1,15 @@
-"""The calm street test, shared by the crash fix explorer (analysis/crash-profiles/outcomes.py) and, next, the Street
-Roles Map. Standard library only.
+"""The calm street test, shared by the crash fix explorer (analysis/crash-profiles/outcomes.py) and the Street Roles
+Map (tools/street-roles/street-roles.py calm, which runs crossing_table() so its page can recount crossings in the
+browser). Standard library only.
 
 Bryan's rulings (docs/decisions/street-safety.md in sf-works): a street is calm only with under 100 cars at the
-peak hour, both directions together (2026-11-28), and at an 85th percentile speed of 20 mph or less (2026-11-29).
+peak hour, both directions together (2026-11-28), and, for biking only, at an 85th percentile speed of 20 mph or less
+(2026-11-29: "Biking only", answering whether the 20 mph test applies to walking). SPEED_MODES holds the modes the
+speed test applies to; weights(mode, speed=True) runs it for walking too, the sensitivity outcomes.py reports.
+A physically separated bikeway is calm for biking whatever the traffic and speed beside it, and its corners still
+face the crossing test (Bryan by voice, 2026-11-29: "Separated bike lanes if they're high quality are fine regardless
+of traffic beside. The issue is at intersections if there's a lot of traffic so the intersections might still be not
+calm.", then "Lanes with paint don't count. Flex posts do count."). separated_calm() says which bikeways count.
 
     import calm
     net = calm.CalmNetwork(blocks, bike_stress, walk_stress, walk_role, (bike_over, walk_over), separated, inputs,
@@ -14,8 +21,9 @@ peak hour, both directions together (2026-11-28), and at an 85th percentile spee
 
 inputs is calm-inputs.json (analysis/crash-profiles/calm-inputs.py). A block's weight is 0 unless its stress is LOW
 or less after the volume line (a block crash-profiles.py's calm_cut() holds reads CUT_STRESS); then it's 1 for
-stairways and paths; otherwise the probability its 85th percentile speed is CALM_MPH or less. A separated bikeway is
-held to both tests unless sep_exempt. The probability is 1 or 0 where the speed was counted or read off the Slow
+stairways and paths, and for walking (not in SPEED_MODES); otherwise, for biking, the probability its 85th percentile
+speed is CALM_MPH or less. For biking, a separated bikeway that counts (sep_calm) weighs 1, and the caller leaves its
+blocks out of the volume line; any other block is held to both tests. The probability is 1 or 0 where the speed was counted or read off the Slow
 Streets evaluation, else the share at or under CALM_MPH in the block's pool. A pool holds counted blocks only (not
 evaluation readings) that pass the volume line, of the same kind (residential with humps, residential without, or
 main; posted 25 or less or over; one lane a direction or more), the same length band (LEN_BANDS) and the same volume
@@ -36,6 +44,7 @@ import math
 CALM_PEAK = 100   # crash-profiles.py's CALM_PEAK
 LOW = 2
 CALM_MPH = 20
+SPEED_MODES = ("bike",)   # Bryan, 2026-11-29: the 20 mph test applies to biking only
 SPEED_MIN = 30
 CUT_STRESS = 3   # a block the calm cutoff holds out of stress 1 and 2 reads 3, the lowest stress that isn't calm
 CROSS_DELAY = 10.0   # seconds: HCM pedestrian delay level B's upper bound (NCHRP 562, Table 8)
@@ -45,6 +54,31 @@ LANE_FT, PARK_FT = 11, 16
 LEN_BANDS = (250, 600)   # feet: the pools' block length bands
 VOL_BANDS = (50,)        # peak vehicles an hour under CALM_PEAK: the pools' volume bands
 BUSY = "vph>=%d" % CALM_PEAK
+# SFMTA bikeway network BARRIER words for a Class IV lane's separation. HARD_BARRIER is curb or concrete separation
+# (concrete, concrete islands, curbs, K-rail, planters, a sidewalk-level lane, a boarding island) or parking
+# protection; POST_BARRIER is flex posts ("SAFE-HIT POSTS", spelled several ways in the data). Rubber speed bumps, a
+# bike share station or a blank BARRIER alone count as neither. Paint is Class II, never in this test.
+HARD_BARRIER = ("CONCRETE", "CURB", "K-RAIL", "PLANTER", "SIDEWALK LEVEL", "PARKING", "TRANSIT BOARDING ISLAND")
+POST_BARRIER = ("SAFE-HIT", "SAFE HIT", "SAFE_HIT")
+
+
+def separated_calm(records, posts=True):
+    """(CNNs whose separated bikeway counts as calm, every CNN with a Class I or IV row) from SFMTA bikeway network
+    rows (the fields of DataSF ygmz-vaxd: CNN, FACILITY_T, BARRIER, RAISED). A row counts when it is a Class I
+    off-street path, whatever its BARRIER, or a Class IV lane whose RAISED is YES (a raised lane is curb separated) or
+    whose BARRIER names a HARD_BARRIER word, or with posts (Bryan's rule, the default) a POST_BARRIER word; posts=False
+    is the sensitivity with only curb, concrete, parking or off-street separation. A block counts only when every
+    Class I or IV row on it counts."""
+    words = HARD_BARRIER + (POST_BARRIER if posts else ())
+    rows = collections.defaultdict(list)
+    for r in records:
+        fac = (r.get("FACILITY_T") or "").strip().upper()
+        if fac not in ("CLASS I", "CLASS IV") or r.get("CNN") is None:
+            continue
+        bar = (r.get("BARRIER") or "").upper()
+        ok = fac == "CLASS I" or (r.get("RAISED") or "").strip().upper() == "YES" or any(w in bar for w in words)
+        rows[str(r["CNN"]).split(".")[0]].append(ok)
+    return {c for c, v in rows.items() if all(v)}, set(rows)
 
 
 def low_share(B, use, calm_w, hit=None):
@@ -73,15 +107,14 @@ class CalmNetwork:
     """The calm test on a street network: block weights, crossings and a fix state's changes."""
 
     def __init__(self, blocks, bike_stress, walk_stress, walk_role, over, separated, inputs, cross_volumes, low=LOW,
-                 sep_exempt=False):
+                 sep_calm=()):
         """blocks: the Street Roles blocks columns (cnn, name, cls, mph, dir, lanes, a, b, ft). bike_stress and
         walk_stress: each block's 1 to 4 rating before the volume line (None: not ridden). walk_role: stairways and
         paths. over: ({cnn: peak load} for bikes, the same for walking), the blocks the volume line holds (a load of
         1 or more; crash-profiles.py's calm_cut()). separated: CNNs with a Class I or IV bikeway today. inputs:
         calm-inputs.json. cross_volumes: crossing_volumes()'s {block index: two-way peak vehicles an hour}.
-        sep_exempt: a separated bikeway is calm for bikes whatever the speed (pass over without its blocks too, for
-        volume). Bryan's rule as written holds it to both tests, so the default is False; True is the sensitivity
-        "if a barrier counted as calm"."""
+        sep_calm: CNNs of separated bikeways that count (separated_calm()), calm for bikes whatever the traffic and
+        speed (pass over without their blocks too, for volume)."""
         B = self.B = blocks
         self.n = n = len(B["cnn"])
         self.low = low
@@ -95,12 +128,12 @@ class CalmNetwork:
         self.bk = [cap(self.bk_raw[i], self.peak_b[i]) for i in range(n)]
         self.wk = [cap(self.wk_raw[i], self.peak_w[i]) for i in range(n)]
         self.sep = [B["cnn"][i] in separated for i in range(n)]
+        self.sep_ok = [B["cnn"][i] in sep_calm for i in range(n)]
         sp = inputs["speed"]
         self.v85 = [sp[c][0] if c in sp else None for c in B["cnn"]]
         self.vm = [sp[c][1] if c in sp else None for c in B["cnn"]]
         self.vsrc = [sp[c][4] if c in sp else None for c in B["cnn"]]
         self.cross_v = cross_volumes
-        self.sep_exempt = sep_exempt
         bumps = set(inputs.get("humped", ()))
         self.humped = [B["cnn"][i] in bumps for i in range(n)]
         self.strata, self.hump_pool = "len_vol", True
@@ -119,7 +152,7 @@ class CalmNetwork:
         return [None if self.v85[i] is None else round(self.vm[i] + (self.v85[i] - self.vm[i]) * 1.645 / 1.036, 1)
                 for i in range(self.n)]
 
-    def share(self, mode, use, hits=True, speed=True, v=None):
+    def share(self, mode, use, hits=True, speed=None, v=None):
         """Today's calm share for one mode and a per-block trip weighting (all trips: inputs["modes"][mode]["use"])."""
         dist = None
         kind = self.kind
@@ -294,7 +327,11 @@ class CalmNetwork:
         return hit
 
     # ---- calm weights ----
-    def weights(self, mode, b2=None, w2=None, st=None, speed=True, v=None, dist=None):
+    def weights(self, mode, b2=None, w2=None, st=None, speed=None, v=None, dist=None):
+        """Per-block calm weight. speed None runs the speed test for the modes in SPEED_MODES only; True or False
+        forces it on or off."""
+        if speed is None:
+            speed = mode in SPEED_MODES
         st = st or {}
         stress = (b2 or self.bk) if mode == "bike" else (w2 or self.wk)
         out = []
@@ -305,11 +342,85 @@ class CalmNetwork:
             if s is None or s > self.low:
                 out.append(0.0)
                 continue
-            if self.walk_role[i] or not speed or (mode == "bike" and self.sep_exempt and (self.sep[i] or i in seps)):
+            if self.walk_role[i] or not speed or (mode == "bike" and (self.sep_ok[i] or i in seps)):
                 out.append(1.0)
                 continue
             out.append(self.speed_ok(i, cut.get(i, 0.0), rel.get(i, 0.0), v, dist))
         return out
+
+
+def volume_limit(tc, delay=CROSS_DELAY):
+    """The two-way vehicles an hour at which hcm_delay(v, tc) reaches delay: a crossing is stressful above it. The
+    delay rises with v, so a bisection finds it."""
+    lo, hi = 0.0, 1.0
+    while hcm_delay(hi, tc) <= delay:
+        hi *= 2
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if hcm_delay(mid, tc) > delay:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
+def crossing_table(C, mode, turns):
+    """The straight-through crossings in turns whose stress can change with each crossed block's traffic factor, in a
+    form a page can run: [[approach block, trips, [[limit, [two-way blocks], [one-way blocks]], ...]], ...]. A group
+    is stressful when its volume (the largest two-way block's, or half the one-way blocks' sum, or the one one-way
+    block's, each times its factor) is over limit; limit -1 marks a group stressful whatever the traffic (no volume
+    figure, and stress 3 or more). Corners with a signal or a stop sign on every approach, and groups calm with no
+    volume figure, are left out, as cross_stress() scores them 0. Valid for a fix state that changes only
+    block_traffic (hits_from_table() checks it against hits())."""
+    B = C.B
+    out = []
+    for j, p, groups, t in turns:
+        if p in C.signal:
+            continue
+        rows = []
+        for g in groups:
+            if all((k, p) in C.stopped or (k, p) in C.outbound for k in g):
+                continue
+            two = [k for k in g if not C._one_way(k)]
+            one = [k for k in g if C._one_way(k)]
+            vt = [k for k in two if k in C.cross_v]
+            vo = [k for k in one if k in C.cross_v]
+            if not vt and not vo:
+                raw = C.bk_raw if mode == "bike" else C.wk_raw
+                if max((raw[k] or 1) for k in g) >= 3:
+                    rows.append([-1, [], []])
+                continue
+            lanes = max([B["lanes"][k] for k in two] + [sum(B["lanes"][k] for k in one) / 2.0 if len(one) > 1 else
+                                                         max([B["lanes"][k] for k in one] or [0])])
+            W = LANE_FT * lanes + PARK_FT
+            if mode == "walk":
+                tc = W / WALK_FPS + WALK_TS
+            else:
+                tc = W / BIKE_FPS + (BIKE_MARGIN if (j, p) not in C.stopped else BIKE_START)
+            rows.append([volume_limit(tc), vt, vo])
+        if rows:
+            out.append([j, t, rows])
+    return out
+
+
+def hits_from_table(table, cross_v, factor, n):
+    """hits() from a crossing_table(), with factor[k] the traffic factor on block k: trips meeting a stressful
+    crossing, per approach block."""
+    hit = [0.0] * n
+    for j, t, rows in table:
+        ok = 1.0
+        for lim, vt, vo in rows:
+            if lim < 0:
+                ok = 0.0
+                continue
+            vols = [cross_v[k] * factor[k] for k in vt]
+            ov = [cross_v[k] * factor[k] for k in vo]
+            vols += [sum(ov) / 2.0] if len(ov) > 1 else ov
+            if max(vols) > lim:
+                ok = 0.0
+        if ok < 1.0:
+            hit[j] += t
+    return hit
 
 
 def crossing_volumes(blocks, traffic_tests, layer):

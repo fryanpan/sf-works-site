@@ -14,6 +14,9 @@ const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
 export const SUMMARY = read("out/street-roles/summary.json");
 export const STREETS_FILE = "site/data/street-roles/streets.json";
 export const COMMUTES_FILE = "site/data/street-roles/commutes.json";
+export const CALM_FILE = "site/data/street-roles/calm.json";
+// The calm shares the build wrote (tools/street-roles/street-roles.py calm), today and with the default roles.
+export const CALM = (({ shares, trips, factor_basis, plan_separated_only, data_read }) => ({ shares, trips, factor_basis, plan_separated_only, data_read }))(read(CALM_FILE));
 
 // The role colours: an unordered set, so Observable 10's first, second, fourth and seventh hues (CLAUDE.md,
 // colour rule: observable10 for categories; its third, a coral, is left out because red is not a category).
@@ -46,6 +49,11 @@ export const SOURCES = [
   { label: "DataSF, Census 2020 blocks (where residents live, for each trip's start)", href: "https://data.sfgov.org/d/p2fw-hsrv", read: "2026-09-22" },
   { label: "DataSF, speed limits", href: "https://data.sfgov.org/d/3t7b-gebn", read: readOf(META.speed) },
   { label: "U.S. Census Bureau, LODES 8 origin-destination data, 2023 (where SF residents work)", href: "https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/", read: "2026-11-06" },
+  { label: "ActivitySim, our run of the open-source travel model for San Francisco (every trip residents make in the city, for the calm shares)", href: "https://github.com/ActivitySim/activitysim", read: "2026-11-29" },
+  { label: "SFMTA, corridor counts (85th percentile car speeds)", href: "https://www.sfmta.com/media/40635", read: "2026-11-29" },
+  { label: "SFMTA, stop signs and traffic signals (DataSF)", href: "https://data.sfgov.org/d/4542-gpa3", read: "2026-11-26" },
+  { label: "SFMTA, Slow Streets Evaluation Report, 2023 (traffic and speed on Slow Streets)", href: "https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf", read: "2026-10-05" },
+  { label: "Furlong and others, Injury Prevention, 2025, reporting Thomas and Aldred 2024 on motor traffic inside London's low traffic neighborhoods and on their boundary roads", href: "https://researchonline.lshtm.ac.uk/id/eprint/4676732/1/Furlong-etal-2025-Low-traffic-neighbourhoods.pdf", read: "2026-11-29" },
   { label: "Mekuria, Furth and Nixon, Low-Stress Bicycling and Network Connectivity, Mineta Transportation Institute, 2012 (the stress and connectivity method)", href: "https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf", read: "2026-11-27" },
 ];
 
@@ -61,7 +69,9 @@ export function sig2(n) {
  *   stress(role, B, i)                        block i's stress with the network as role; null where it isn't ridden
  *   connected(S, C, stressOf)                [commuters connected at stress 2 or lower, commuters counted]
  *   lowShare(S, use, stressOf)               share of trip length on blocks of stress 2 or lower
- * S is streets.json, C commutes.json, stressOf(i) a block's stress (null: not ridden).
+ *   calmShare(S, K, mode, roleOf)            share of every trip's length that is calm, roleOf null for today
+ * S is streets.json, C commutes.json, K calm.json, stressOf(i) a block's stress (null: not ridden), roleOf(i) a
+ * block's role.
  */
 export function model() {
   var LOW = 2, MILE = 5280, MIN_FT = 0.5 * MILE, MAX_FT = Math.round(30 * 21.9 * 1000 * 3.28084 / 60), RATIO = 1.25, EXTRA = 1760;
@@ -86,7 +96,7 @@ export function model() {
     if (role === "walk") return 1;
     var base = mixed(B.mph[i], B.lanes[i], B.dir[i], false), p = B.plan[i];
     if (!network) return base;
-    if (role === "local" || (role === "bike" && p === "U")) return Math.min(base, mixed(B.mph[i], B.lanes[i], B.dir[i], true));
+    if (role === "local" || (role === "bike" && (p === "U" || !p))) return Math.min(base, mixed(B.mph[i], B.lanes[i], B.dir[i], true));
     if (role === "bike" && p === "H" && !B.muni[i] && B.dir[i] < 2) return 1;
     return base;
   }
@@ -168,7 +178,40 @@ export function model() {
     }
     return tot ? low / tot : 0;
   }
-  return { stress: stress, walkStress: walkStress, connected: connected, lowShare: lowShare, LOW: LOW };
+  // The calm share of walking or biking trip length (lib/calm.py's measure, every trip in SF's ActivitySim run), as
+  // tools/street-roles/street-roles.py calm and page_share() compute it: each block's calm weight as its role, less
+  // the trips that meet a stressful crossing at its far end, where a crossing is stressful when the crossed
+  // street's peak hour, times its role's traffic factor, is over the crossing's limit. roleOf null: today.
+  function calmShare(S, K, mode, roleOf) {
+    var B = S.blocks, n = B.cnn.length, use = K.use[mode], W = K.w[mode], ft = B.ft, vol = K.vol;
+    var f = new Float64Array(n), w = new Float64Array(n), hit = new Float64Array(n), i, k, q;
+    for (i = 0; i < n; i++) {
+      var r = roleOf ? roleOf(i) : null;
+      if (r === "walk") r = "local";
+      f[i] = r ? K.factors[K.fac[r][i]] : 1;
+      w[i] = r ? W[r][i] : W.today[i];
+    }
+    var T = K.crossings[mode];
+    for (var t = 0; t < T.length; t++) {
+      var g = T[t][2], bad = false;
+      for (k = 0; k < g.length && !bad; k++) {
+        var lim = g[k][0], two = g[k][1], one = g[k][2], mx = -Infinity, sum = 0;
+        if (lim < 0) { bad = true; break; }
+        for (q = 0; q < two.length; q++) mx = Math.max(mx, vol[two[q]] * f[two[q]]);
+        for (q = 0; q < one.length; q++) sum += vol[one[q]] * f[one[q]];
+        if (one.length > 1) mx = Math.max(mx, sum / 2); else if (one.length) mx = Math.max(mx, sum);
+        if (mx > lim) bad = true;
+      }
+      if (bad) hit[T[t][0]] += T[t][1];
+    }
+    var tot = 0, low = 0;
+    for (i = 0; i < n; i++) if (use[i]) {
+      tot += use[i] * ft[i];
+      if (w[i]) low += (use[i] - hit[i]) * ft[i] * w[i];
+    }
+    return low / tot;
+  }
+  return { stress: stress, walkStress: walkStress, connected: connected, lowShare: lowShare, calmShare: calmShare, LOW: LOW };
 }
 
 export const MODEL_SRC = `(${model.toString()})()`;

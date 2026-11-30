@@ -695,7 +695,7 @@
   "Arlington Mateo-Richland"
  ],
  "sources": {
-  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-24]",
+  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-29]",
   "champ": "https://api.sfcta.org/api/hwynet_weekday",
   "counts": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635",
   "housing": "data/extract/census-blocks/2020.json",
@@ -822,34 +822,38 @@
   ],
   "override_gate": {
    "min_season_days": 20,
-   "read": "2026-11-19"
+   "read": "2026-11-29"
   },
-  "residential_blocks": 30,
-  "segments_joined": 39,
+  "residential_blocks": 29,
+  "segments_joined": 38,
   "skipped": [
    {
     "segment": "9000005033",
-    "why": "38% of days dead; one season; 5 valid days"
+    "why": "50% of days dead; one season; 5 valid days"
    },
    {
     "segment": "9000005230",
-    "why": "13 valid days"
+    "why": "16% of days dead; 16 valid days"
    },
    {
     "segment": "9000005347",
-    "why": "16% of days dead"
+    "why": "17% of days dead"
    },
    {
     "segment": "9000005365",
-    "why": "6 valid days"
+    "why": "2 valid days"
    },
    {
     "segment": "9000005517",
-    "why": "33% of days dead; 2 valid days"
+    "why": "50% of days dead; 5 valid days"
+   },
+   {
+    "segment": "9000006818",
+    "why": "16 valid days"
    },
    {
     "segment": "9000009959",
-    "why": "10 valid days"
+    "why": "7 valid days"
    },
    {
     "segment": "9000010509",
@@ -861,15 +865,15 @@
    },
    {
     "segment": "9000012395",
-    "why": "one season; 8 valid days"
+    "why": "one season; 12 valid days"
    }
   ],
   "source": "data/extract/telraam/segments.json (tools/street-safety/telraam-sf.py)",
   "vs_sfmta_by_group": {
    "SFMTA count": {
-    "blocks": 14,
-    "median_ratio": 0.76,
-    "within_half_to_1_5": 10
+    "blocks": 13,
+    "median_ratio": 0.77,
+    "within_half_to_1_5": 9
    },
    "Slow Streets 2023 (day count)": {
     "blocks": 4,
@@ -925,18 +929,6 @@
     "telraam_value": 192,
     "unit": "peak hour",
     "uses": "telraam"
-   },
-   {
-    "cnn": "1536000",
-    "group": "SFMTA count",
-    "ratio": 0.75,
-    "sfmta_pandemic": 0,
-    "sfmta_value": 416,
-    "sfmta_year": 2017,
-    "telraam": "9000006818",
-    "telraam_value": 312,
-    "unit": "peak hour",
-    "uses": "sfmta"
    },
    {
     "cnn": "1566000",

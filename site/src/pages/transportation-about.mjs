@@ -187,7 +187,7 @@ function sourceGroupsHtml() {
         src("2023 Draft Bike Comfort Index", S.bci.url, "The comfort score the all-ages test applies to painted lanes and signed routes", S.bci.queried),
         src("Public Works Code §2.4.13", "https://codelibrary.amlegal.com/codes/san_francisco/latest/sf_publicworks/0-0-0-4453", "What a repaving project must include"),
         src("DataSF street centerlines (3psu-pn9h) and Census 2020 blocks (p2fw-hsrv)", BLOCK_SOURCE.url, "The typical length of a city block, weighted by where people live", BLOCK_SOURCE.read),
-        src("OpenStreetMap, walkable ways via Overpass", "https://www.openstreetmap.org/copyright", "The streets, stairways and paths walking distance is measured along", walkNet.fetched_on.slice(0, 10)),
+        src("OpenStreetMap, walkable ways via Overpass", "https://www.openstreetmap.org/copyright", "The streets, stairways and paths walking distance is measured along", (walkNet.osm_base || walkNet.fetched_on).slice(0, 10)),
       ],
     },
     {
@@ -297,7 +297,7 @@ export function render() {
     lastYear: years[years.length - 1],
     blockFt: BLOCK_SOURCE.used_ft.toLocaleString(),
     twoBlockFt: (2 * BLOCK_SOURCE.used_ft).toLocaleString(),
-    walkRead: walkNet.fetched_on.slice(0, 10),
+    walkRead: (walkNet.osm_base || walkNet.fetched_on).slice(0, 10),
     quarterFt: ft(at(last, "quarter").metres),
     planUrl: PLAN_URL,
     appendixUrl: APPENDIX_G_URL,

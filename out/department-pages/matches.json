@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-11-29",
  "method": "url, contract number, contract series with a shared street, name, the streets a title names, an acronym, or a contract number shared with another feed job; high and medium are linked. pageKind project is the job's own page, contract the department's page for its contract (a bid page), program a programme page listing it; only project and contract count as the job's page, and a job with neither may carry its closest official source",
  "published": {
   "Public Works": {
@@ -205,7 +205,7 @@
     "estStart": "Summer 2026",
     "estEnd": "Summer 2027",
     "blocks": 178,
-    "matchedBy": "PeopleSoft id 10043403, 100% of the job's blocks"
+    "matchedBy": "PeopleSoft id 10043403, 99% of the job's blocks"
    },
    "closest": {
     "url": "https://sfpublicworks.org/street-resurfacing",
@@ -5606,27 +5606,6 @@
     "department": "Public Works",
     "why": "the map lists this contract as “Various Locations Pavement Renovation No 87” (Planning, projected for FY26-27)"
    }
-  },
-  {
-   "id": "dotmaps:8179",
-   "name": "PW Various Locations Sewer Replacement No 17",
-   "department": "Public Works",
-   "contracts": [
-    "2219I",
-    "WW-729"
-   ],
-   "series": [
-    "sewer 17"
-   ],
-   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4507",
-   "title": "WW-729 Various Locations Sewer Replacement No. 17",
-   "pageDepartment": "SFPUC",
-   "pageStatus": "Bid posted",
-   "method": "contract",
-   "confidence": "high",
-   "detail": "the page is contract WW-729's bid",
-   "ownDepartment": false,
-   "pageKind": "contract"
   },
   {
    "id": "dotmaps:8188",

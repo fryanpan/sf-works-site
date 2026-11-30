@@ -1,7 +1,7 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-11-30",
  "coordination": "site/data/coordination.json",
- "coordinationGenerated": "2026-11-24",
+ "coordinationGenerated": "2026-11-30",
  "C1": [
   {
    "body": "SFMTA engineering hearings",
@@ -9,7 +9,7 @@
    "read": true,
    "first": "2019-08-16",
    "last": "2026-11-13",
-   "daysSinceLast": 11,
+   "daysSinceLast": 17,
    "held": 148,
    "missing": 1,
    "missingShare": 0.0068,
@@ -27,11 +27,11 @@
    "read": true,
    "first": "2019-01-15",
    "last": "2026-11-17",
-   "daysSinceLast": 7,
+   "daysSinceLast": 13,
    "held": 186,
    "missing": 1,
    "missingShare": 0.0054,
-   "items": 3711,
+   "items": 3717,
    "fullTitles": true,
    "startsBy2019": true,
    "notes": [
@@ -44,12 +44,12 @@
    "mirror": "bos-meetings",
    "read": true,
    "first": "2019-01-07",
-   "last": "2026-11-19",
-   "daysSinceLast": 5,
-   "held": 1662,
+   "last": "2026-11-30",
+   "daysSinceLast": 0,
+   "held": 1664,
    "missing": 4,
    "missingShare": 0.0024,
-   "items": 32356,
+   "items": 32373,
    "fullTitles": true,
    "startsBy2019": true,
    "notes": [
@@ -63,7 +63,7 @@
    "read": true,
    "first": "2019-01-22",
    "last": "2026-11-10",
-   "daysSinceLast": 14,
+   "daysSinceLast": 20,
    "held": 182,
    "missing": 1,
    "missingShare": 0.0055,
@@ -81,7 +81,7 @@
    "read": true,
    "first": "2022-07-28",
    "last": "2026-11-12",
-   "daysSinceLast": 12,
+   "daysSinceLast": 18,
    "held": 80,
    "missing": 1,
    "missingShare": 0.0125,
@@ -103,7 +103,7 @@
    "read": true,
    "first": "2019-01-29",
    "last": "2026-11-17",
-   "daysSinceLast": 7,
+   "daysSinceLast": 13,
    "held": 173,
    "missing": 1,
    "missingShare": 0.0058,
@@ -122,7 +122,7 @@
    "read": true,
    "first": "2019-01-17",
    "last": "2026-11-19",
-   "daysSinceLast": 5,
+   "daysSinceLast": 11,
    "held": 97,
    "missing": 0,
    "missingShare": 0.0,
@@ -136,18 +136,18 @@
   }
  ],
  "C2": {
-  "major": 100,
+  "major": 99,
   "threeOrMore": 10,
-  "share": 0.1,
+  "share": 0.101,
   "distribution": {
-   "1": 17,
    "0": 63,
    "3": 10,
+   "1": 16,
    "2": 10
   },
   "byDepartment": {
    "Public Works": {
-    "major": 45,
+    "major": 44,
     "threeOrMore": 0
    },
    "SFMTA": {
@@ -516,11 +516,6 @@
     "dates": 1
    },
    {
-    "name": "PW Various Locations Sewer Replacement No 17",
-    "department": "Public Works",
-    "dates": 1
-   },
-   {
     "name": "Pay or Permit Parking Expansion Project",
     "department": "SFMTA",
     "dates": 1
@@ -681,12 +676,12 @@
   "pass": false
  },
  "C4": {
-  "withStart": 218,
-  "withPriorRecord": 64,
-  "share": 0.2936,
+  "withStart": 217,
+  "withPriorRecord": 63,
+  "share": 0.2903,
   "byDepartment": {
    "Public Works": {
-    "withStart": 125,
+    "withStart": 124,
     "without": 94
    },
    "SFMTA": {
@@ -1934,9 +1929,9 @@
   ],
   "pass": false,
   "startedByToday": {
-   "withStart": 110,
-   "withPriorRecord": 54,
-   "share": 0.4909
+   "withStart": 109,
+   "withPriorRecord": 53,
+   "share": 0.4862
   },
   "notYetStarted": {
    "withStart": 108,

@@ -507,6 +507,11 @@ STEPS = [
     # crash-profiles' street sources; it reads the Street Roles commutes and SFMTA's fixed corridor counts.
     ("calm-inputs", "build", [PY, os.path.join("analysis", "crash-profiles", "calm-inputs.py")],
      ["data/extract/calm-inputs/calm-inputs.json"], [], 0),
+    # Every trip in the ActivitySim run on street corner pairs, and their per-block walking and biking use (the calm
+    # routes measure's all-trip weighting, lib/trip_weights.py). Built on the routing VM by
+    # analysis/crash-profiles/trip-pairs-vm.sh; this step reruns the checks on the tracked files.
+    ("all-trip-pairs", "build", [PY, os.path.join("analysis", "crash-profiles", "trip-pairs.py"), "check"],
+     ["data/extract/all-trips/*"], [], 0),
     ("fix-outcomes", "build", [PY, os.path.join("analysis", "crash-profiles", "outcomes.py")],
      ["out/crash-augment/profiles/outcomes.json"], [], 0),
     ("fix-explorer", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-explorer.py")],
@@ -547,6 +552,10 @@ MANUAL["where-traffic-modes"] = ("its trip files and skims are MTC's fixed 2023 
 # The full map's Muni minutes (out/full-map/transit.json) come from a sim-VM run (scripts/full-map-transit-vm.sh) on
 # these origins, and full-map refuses minutes built on other origins. A daily OSM walk edit would rebuild the origins
 # and stop full-map and every step after it until someone reran the sim, so the origins move only with that rerun.
+# The all-trip pairs come from one fitted ActivitySim run, which changes only when someone reruns the model; a new run
+# or a new streets.json means rerunning analysis/crash-profiles/trip-pairs-vm.sh by hand on the VM.
+MANUAL["all-trip-pairs"] = ("built from a fixed ActivitySim run on the VM; rerun analysis/crash-profiles/trip-pairs-vm.sh "
+                            "after a new model run or a new streets.json")
 MANUAL["full-map-transit-origins"] = "rebuilt by hand with the Muni minutes' sim-VM run (scripts/full-map-transit-vm.sh)"
 # The destinations' points are the Muni minutes' other input, keyed by full_map_dests.points_sha, and they move with
 # OSM too: a park or district edge sample is kept only within EDGE_M of a walk-network street, so a daily walk edit
@@ -575,7 +584,7 @@ AFTER = {
     "fix-map": ("crash-profiles", "fix-reach"),
     "fix-groups": ("crash-profiles", "fix-reach", "fix-map"),
     "calm-inputs": ("crash-profiles",),
-    "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs"),
+    "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
     "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-outcomes"),
 }
 

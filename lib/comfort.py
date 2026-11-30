@@ -41,6 +41,9 @@ and EMC's three shares: flex posts 74% and a rigid barrier 80% (both Jensen's on
 painted lane on a busy street 24% (analysis/crash-profiles/comfort-check.py --fit, which also shows the fit). It is a
 fixed constant, not refit per run, so a fix that changes a street's traffic is scored on the same scale as today.
 Not calibrated, for want of SF ratings: walking (EMC asked about biking facilities only) and the crossing models.
+EMC's other three pictures, held out of the fit, come in low: a painted lane 42% (EMC 53%), sharing the lane 11% (24%)
+and a Slow Street 22% (55%). Jensen's gap between a track and a painted lane is about twice the gap in EMC's answers,
+and a cutoff shift moves every block alike, so it can't close both ends [inference — mine].
 
 NOT REFIT. The proposal asked to refit the weights on the UC Davis Bay Area ratings (rosap.ntl.bts.gov/view/dot/55698)
 where they allow. That page and its files returned HTTP 403 on 2026-11-29, so these are Jensen's published
@@ -53,15 +56,21 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
 (1.8 m sidewalk), and every default is a named constant in DEFAULTS that a caller can override. What SF's data gives:
   MOT    two-way peak hour vehicles: a measured peak (crash-profiles.py traffic_tests()), else the residential
          traffic layer's peak, else its daily figure x K (the same order as calm.crossing_volumes() in outcomes.py).
-  SPEED  Jensen's average speed: the measured mean from calm-inputs.json where the block was counted, else the
-         posted limit read as the mean [inference — mine: SF has no mean speed for most blocks].
-  LANE   four or more drive lanes on the road: the block's lanes, plus its paired carriageway's on a divided street.
+  SPEED  Jensen's average speed: the measured mean from calm-inputs.json where SFMTA counted the block, else the
+         posted limit times the median ratio of measured mean to posted limit over the counted blocks of the same
+         kind (residential or main street; speed_ratio()). SF has no mean speed for most blocks, and counted blocks
+         run well under their limit.
+  LANE   four or more drive lanes on the road: the block's lanes, plus its other carriageway's on a divided street
+         (the traffic layer's divided_with).
   facility  the extended bikeway data (site/data/bike-history/components.json), by direction of travel: Class I
          path and Class IV separated lane (flex posts or harder, Bryan's ruling of 2026-11-29) read as Jensen's
          "bicycle path / track" (PATH); Class II painted lane as his urban bicycle lane (ULAN); Class III or nothing
          as riding in the drive lane (DBL). A block with a facility in one direction only scores each direction
          separately and averages them. Jensen's model has one track category, so it gives a flex-post lane and a
-         rigid barrier the same score.
+         rigid barrier the same score. On a divided street the bikeway data can put both directions' miles on one
+         carriageway, so the two carriageways pool their miles and share one split.
+  Not in the held data, so the same everywhere (DEFAULTS): parked cars, pedestrians, land use (residential), bus
+         stops. On busy streets, where these differ most, the SF shift absorbs their average effect.
 """
 import collections
 import importlib.util
@@ -131,7 +140,7 @@ DEFAULTS = {
 
 SNAP = 0.1
 # Fitted 2026-11-30 by comfort-check.py --fit against EMC's three shares (docstring, CALIBRATED TO SF).
-BIKE_CUTOFF_SHIFT = -2.77
+BIKE_CUTOFF_SHIFT = -3.15
 
 FACILITY_RANK = {"1": "track", "4": "track", "2b": "lane", "2c": "lane", "3b": None, "3c": None}
 
@@ -257,7 +266,8 @@ class ComfortNetwork:
         self.level = level
         self.bike_shift = bike_shift
         sp = inputs["speed"]
-        self.mean_mph = [sp[c][1] if c in sp else None for c in B["cnn"]]
+        self.mean_mph = [sp[c][1] if c in sp and sp[c][4] == "count" else None for c in B["cnn"]]
+        self.speed_ratio = speed_ratio(B, self.mean_mph)
         self.signal = set(inputs["signal_nodes"])
         self.stopped = {(i, p) for i, p in inputs["stopped_approaches"]}
         self.outbound = {(i, p) for i, p in inputs.get("outbound_only", ())}
@@ -272,7 +282,9 @@ class ComfortNetwork:
 
     def speed_kmh(self, i):
         m = self.mean_mph[i]
-        return (m if m is not None else self.B["mph"][i]) * KMH_PER_MPH
+        if m is None:
+            m = self.B["mph"][i] * self.speed_ratio[road_kind(self.B, i)]
+        return m * KMH_PER_MPH
 
     def road_lanes(self, i):
         j = self.pairs.get(i)
@@ -282,8 +294,15 @@ class ComfortNetwork:
         return 0.0 if self.walk_role[i] else float(self.vol.get(i, 0.0))
 
     def facilities(self, i):
+        """[(fraction of directions, facility)]; a divided street's two carriageways pool their miles and span."""
         B = self.B
-        return directions(self.bikeways.get(B["cnn"][i], {}).get("m"), B["ft"][i] / 5280.0, self.one_way(i))
+        ks = [i] + ([self.pairs[i]] if i in self.pairs else [])
+        codes = collections.Counter()
+        span = 0.0
+        for k in ks:
+            codes.update(self.bikeways.get(B["cnn"][k], {}).get("m") or {})
+            span += B["ft"][k] / 5280.0 * (1 if self.one_way(k) else 2)
+        return directions(dict(codes), span, True)
 
     # ---- block scores ----
     def score(self, i, mode):
@@ -346,21 +365,31 @@ class ComfortNetwork:
         return {"control": "none", "share": s, "hcm_wait_s": round(wait, 1), "calm": wait <= CALM.CROSS_DELAY}
 
 
-def divided_pairs(blocks, traffic_rows, outbound):
-    """{block index: other carriageway's index}: two one-way blocks of the same street between the same cross
-    streets (the traffic layer's from and to)."""
-    B = blocks
-    ix = {c: i for i, c in enumerate(B["cnn"])}
-    one = lambda i: (i, B["a"][i]) in outbound or (i, B["b"][i]) in outbound  # noqa: E731
-    seen = collections.defaultdict(list)
-    for r in traffic_rows:
-        i = ix.get(r["cnn"])
-        if i is not None and one(i) and r.get("from") and r.get("to"):
-            seen[(B["name"][i], frozenset((r["from"], r["to"])))].append(i)
+def road_kind(B, i):
+    return "res" if B["cls"][i] == 5 else "main"
+
+
+def speed_ratio(B, mean_mph):
+    """{road kind: median of measured mean speed over posted limit} over SFMTA's counted blocks."""
+    r = collections.defaultdict(list)
+    for i, m in enumerate(mean_mph):
+        if m is not None and B["mph"][i]:
+            r[road_kind(B, i)].append(m / B["mph"][i])
     out = {}
-    for v in seen.values():
-        if len(v) == 2:
-            out[v[0]], out[v[1]] = v[1], v[0]
+    for k in ("res", "main"):
+        v = sorted(r[k] or [x for xs in r.values() for x in xs])
+        out[k] = (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2.0 if v else 1.0   # nothing counted: the limit
+    return out
+
+
+def divided_pairs(blocks, traffic_rows):
+    """{block index: other carriageway's index} from the traffic layer's divided_with."""
+    ix = {c: i for i, c in enumerate(blocks["cnn"])}
+    out = {}
+    for r in traffic_rows:
+        i, j = ix.get(r["cnn"]), ix.get(r.get("divided_with"))
+        if i is not None and j is not None and i != j:
+            out[i], out[j] = j, i
     return out
 
 
@@ -384,7 +413,6 @@ def load(level="ls", defaults=None, bike_shift=BIKE_CUTOFF_SHIFT):
             layer[r["cnn"]] = r["daily"] * k
     B = streets["blocks"]
     vol = CALM.crossing_volumes(B, CP.traffic_tests(), layer)
-    outbound = {(i, p) for i, p in inputs.get("outbound_only", ())}
-    pairs = divided_pairs(B, lay["blocks"], outbound)
+    pairs = divided_pairs(B, lay["blocks"])
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
     return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, bike_shift)

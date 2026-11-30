@@ -110,12 +110,28 @@ def toy():
     return C.ComfortNetwork(B, inputs, vol, bike)
 
 
+class Pairs(unittest.TestCase):
+    def test_divided_pool(self):
+        # two one-way carriageways, the bikeway data putting both directions' miles on one of them
+        B = {"cnn": ["1", "2"], "name": ["X ST", "X ST"], "cls": [3, 3], "lanes": [2, 2], "dir": [2, 2],
+             "mph": [25, 25], "a": [0, 3], "b": [1, 2], "ft": [528, 528]}
+        inputs = {"speed": {}, "signal_nodes": [], "stopped_approaches": [], "outbound_only": [[0, 0], [1, 3]]}
+        pairs = C.divided_pairs(B, [{"cnn": "1", "divided_with": "2"}])
+        self.assertEqual(pairs, {0: 1, 1: 0})
+        net = C.ComfortNetwork(B, inputs, {0: 400.0, 1: 400.0}, {"1": {"m": {"4": 0.2}}}, pairs)
+        self.assertEqual(net.facilities(0), [(1.0, "track")])
+        self.assertEqual(net.facilities(1), [(1.0, "track")])
+        self.assertEqual(net.road_lanes(0), 4)
+
+
 class Network(unittest.TestCase):
     def test_block(self):
         net = toy()
         b = net.block("1")
         self.assertAlmostEqual(b["bike"], C.bike_segment(50, 18.0 * C.KMH_PER_MPH, "track"))
-        self.assertAlmostEqual(net.block("2")["bike"], C.bike_segment(50, 25 * C.KMH_PER_MPH, None))
+        # uncounted: the posted limit times the counted blocks' median ratio (here the one counted block, 18 / 25)
+        self.assertAlmostEqual(net.speed_ratio["res"], 18.0 / 25)
+        self.assertAlmostEqual(net.block("2")["bike"], C.bike_segment(50, 25 * 18.0 / 25 * C.KMH_PER_MPH, None))
         self.assertEqual(net.road_lanes(2), 4)
         self.assertGreater(net.block("1")["bike"], net.block("3")["bike"])
         self.assertTrue(set(net.blocks()) == {"1", "2", "3", "4"})
@@ -158,7 +174,7 @@ class Validation(unittest.TestCase):
     def test_rows(self):
         self.assertEqual([r["row"] for r in self.v["rows"]], [e[0] for e in self.V.EMC])
         for r in self.v["rows"]:
-            self.assertGreater(r["blocks"], 50, r["row"])
+            self.assertGreater(r["feet"], 5 * 5280, r["row"])
             self.assertTrue(0 < r["score"] < 1)
             self.assertEqual(r["within"], abs(r["score"] - r["emc"]) <= self.V.TOL)
         self.assertEqual(self.v["passes"], all(r["within"] for r in self.v["rows"] if r["fitted"])
@@ -174,6 +190,7 @@ class Validation(unittest.TestCase):
                 self.assertTrue(r["within"], r)
             self.assertGreater(r["danish"], r["score"])   # the shift only lowers bike shares
         self.assertTrue(self.v["passes"])
+        self.assertEqual(self.v["held_out_missed"], sum(1 for r in self.v["rows"] if not r["fitted"] and not r["within"]))
 
     def test_order_and_parallel_routes(self):
         self.assertTrue(self.v["order_holds"])

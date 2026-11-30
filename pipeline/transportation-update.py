@@ -358,6 +358,9 @@ STEPS = [
     ("full-map", "build", venv("full-map.py"), ["out/full-map/blocks.json", "out/full-map/summary.json"], [], 0),
     # The Daily Trips map's slim copy for the site, with block outlines; its checks reproduce summary.json's counts.
     ("daily-trips-site", "build", py("daily-trips-site.py"), ["site/data/daily-trips.json"], [], 0),
+    # How Residents Travel's calm walks and rides to daily places, City Hall by bike and car, and violent crime
+    # reports at frequent Muni stops; reads daily-trips.json, the Street Roles calm state and the SFPD extract.
+    ("residents-travel", "build", venv("residents-travel.py"), ["site/data/residents-travel.json"], [], 0),
     # SFMTA's Safe School Connections map read school by school, which school-sim
     # reads for its walk to today's network.
     ("ssc-school-map-compare", "build", venv("ssc-school-map-compare.py"), ["out/ssc-school-map/*"], [], 0),

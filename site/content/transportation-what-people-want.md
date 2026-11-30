@@ -1,5 +1,11 @@
 # Survey Results on What People Want
 
+Citywide surveys asked people in San Francisco what they want from getting around, and their answers fall under safety and convenience. Each survey asked its own question, so compare shares within one survey, not across surveys.
+
+{{# tree }}
+
+## Four Neighborhood Plans
+
 These are the published survey results from four of San Francisco's Community-Based Transportation Plans. They come from MTC's [planning program for low-income communities]({{ mtcUrl }}), which the Visitacion Valley plan calls [Equity Priority Communities]({{ vvPlanUrl }}). So the results speak for those neighborhoods, not the whole city.
 
 {{# grid }}

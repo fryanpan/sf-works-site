@@ -1,6 +1,7 @@
-// Survey Results on What People Want: the published survey results from four
-// of San Francisco's Community-Based Transportation Plans, MTC's planning
-// program for low-income communities (Equity Priority Communities).
+// Survey Results on What People Want: a tree of what citywide polls found
+// (src/survey-tree.mjs), then the published survey results from four of San
+// Francisco's Community-Based Transportation Plans, MTC's planning program for
+// low-income communities (Equity Priority Communities).
 //
 // Bryan, 2026-11-17, on the whitepaper draft's section on what people in
 // Equity Priority Communities care about: "let's move this content into a
@@ -25,13 +26,14 @@ import nodePath from "node:path";
 import { renderPage, lastUpdated, CONTENT } from "../md-pages.mjs";
 import { plotChartHTML } from "../md-components.mjs";
 import { esc } from "../html.mjs";
+import { treeHTML, TREE_CSS } from "../survey-tree.mjs";
 
 export const path = "/transportation/what-people-want";
 export const file = "transportation/what-people-want/index.html";
 // How this page is listed on the home page and the page above it (src/directory.mjs).
 export const listing = {
   title: "Survey Results on What People Want",
-  line: "What residents asked for in four neighborhood transportation plans' surveys: safer crossings, lighting and more Muni.",
+  line: "What citywide polls and four neighborhood transportation plans' surveys found people want: safer streets, safety on Muni and more frequent, faster Muni.",
   parent: "section",
   order: 3,
 };
@@ -148,11 +150,11 @@ const GRID_KEY = `<p class="chart-source">★ in that survey's top 3. ● ranked
 const CSS = `<style>
 .md-page .chart-source { font-size: 0.85rem; color: var(--muted); margin: -8px 0 20px; }
 .md-page .md-chart svg text { paint-order: stroke; }
-</style>`;
+${TREE_CSS}</style>`;
 
 /** The page body: the prose with its charts filled in. */
 export function body() {
-  const blocks = { grid: plotChartHTML(gridSpec(), PROSE) + "\n\n" + GRID_KEY };
+  const blocks = { tree: treeHTML(), grid: plotChartHTML(gridSpec(), PROSE) + "\n\n" + GRID_KEY };
   for (const p of D.plans) blocks[p.id] = plotChartHTML(planSpec(p), PROSE) + "\n\n" + sourceLine(p);
   const values = { mtcUrl: D.mtc_program, vvPlanUrl: D.plans.find((p) => p.id === "visitacion-valley").plan_url };
   const text = fs.readFileSync(nodePath.join(CONTENT, PROSE), "utf8").replace(/\r/g, "");

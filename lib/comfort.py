@@ -27,15 +27,20 @@ minus signs), and the transcription reproduces all eight worked comparisons on p
 within 0.02 on the nominal scale (lib/tests/test_comfort.py).
 
 The share comfortable is Jensen's share "satisfied": very, moderately or a little satisfied, the top three of his
-six levels, so P = 1 / (1 + exp(-(alpha_ls + U))) with alpha_ls the "a little satisfied" intercept (the paper's
+six levels, so P = 1 / (1 + exp(-(alpha_ls + U))) on Jensen's Danish scale (bike blocks add the SF shift below) with alpha_ls the "a little satisfied" intercept (the paper's
 SHARE formulas, p. 11). The proposal treats satisfied as comfortable (research/notes/street-safety-2026-11/
-2026-11-29-calm-metric-proposal.mdx in sf-works). `level="ms"` gives the top two levels as a sensitivity.
+2026-11-29-calm-metric-proposal.mdx in sf-works). `level="ms"` gives the top two levels.
 
-VALIDATION FAILS, SO DON'T RANK FIXES ON IT YET. analysis/crash-profiles/comfort-check.py scores SF's blocks against
-the shares SF residents gave EMC Research in 2023. The order is right (separated above paint above paint on a busy
-street; Polk above Van Ness, Valencia above Guerrero), but the levels are 17 to 58 points too high: Danish raters
-were far more satisfied with a painted lane than SF residents are comfortable in one. The proposal's fallback for this
-is the pass or fail rule (lib/calm.py) until the weights are refit on SF or Bay Area ratings.
+CALIBRATED TO SF. Bryan, answering "Calibrate it to SF's survey, or keep pass or fail?" (r-u-ZkMBs2jD52, 2026-11-30):
+"Calibrate to SF", the option "Shift the model's comfort cutoff so it matches EMC's three SF shares, keeping Jensen's
+weights for the order." Danish raters were far more satisfied with a painted lane than SF residents are comfortable in
+one, so the bike segment model's cutoff moves by BIKE_CUTOFF_SHIFT on the logit scale: every bike block's utility is
+compared against alpha_ls + BIKE_CUTOFF_SHIFT, and Jensen's weights, which set the order, are unchanged. The shift is
+the one value (to 0.01) that minimises the squared gap, in share points, between the SF blocks' length-weighted scores
+and EMC's three shares: flex posts 74% and a rigid barrier 80% (both Jensen's one track category, so one score) and a
+painted lane on a busy street 24% (analysis/crash-profiles/comfort-check.py --fit, which also shows the fit). It is a
+fixed constant, not refit per run, so a fix that changes a street's traffic is scored on the same scale as today.
+Not calibrated, for want of SF ratings: walking (EMC asked about biking facilities only) and the crossing models.
 
 NOT REFIT. The proposal asked to refit the weights on the UC Davis Bay Area ratings (rosap.ntl.bts.gov/view/dot/55698)
 where they allow. That page and its files returned HTTP 403 on 2026-11-29, so these are Jensen's published
@@ -125,6 +130,9 @@ DEFAULTS = {
 }
 
 SNAP = 0.1
+# Fitted 2026-11-30 by comfort-check.py --fit against EMC's three shares (docstring, CALIBRATED TO SF).
+BIKE_CUTOFF_SHIFT = -2.77
+
 FACILITY_RANK = {"1": "track", "4": "track", "2b": "lane", "2c": "lane", "3b": None, "3c": None}
 
 
@@ -168,15 +176,21 @@ def ped_utility(mot, speed, walk_area="sidewalk concrete flags", sb=0.0, bl=0.0,
             + b["SB"] * sb + b["BL"] * bl + b["LANE"] * lane + b["TREE"] * tree)
 
 
-def bike_segment(mot, speed, facility, lane=0, d=DEFAULTS, level="ls"):
-    """Share comfortable riding one direction of a block with facility "track", "lane" or None (in traffic)."""
+def bike_segment_utility(mot, speed, facility, lane=0, d=DEFAULTS):
+    """Jensen's utility for riding one direction of a block with facility "track", "lane" or None (in traffic)."""
     kw = dict(mot=mot, speed=speed, dbl=d["lane_m"], sw=1, park=d["park"], ped=d["ped"], bus=d["bus_stop"],
               lane=lane, area=d["area"])
     if facility == "track":
         kw["path"] = d["track_m"]
     elif facility == "lane":
         kw["ulan"] = d["bike_lane_m"]
-    return share(BIKE_ALPHA, bike_utility(**kw), level)
+    return bike_utility(**kw)
+
+
+def bike_segment(mot, speed, facility, lane=0, d=DEFAULTS, level="ls", shift=BIKE_CUTOFF_SHIFT):
+    """Share comfortable riding one direction of a block with facility "track", "lane" or None (in traffic), with
+    the SF cutoff shift (shift=0.0 is Jensen's Danish scale)."""
+    return share(BIKE_ALPHA, bike_segment_utility(mot, speed, facility, lane, d) + shift, level)
 
 
 def ped_segment(mot, speed, facility=None, lane=0, d=DEFAULTS, level="ls"):
@@ -225,7 +239,8 @@ def directions(codes, block_mi, one_way):
 class ComfortNetwork:
     """Block and crossing comfort shares on the Street Roles network."""
 
-    def __init__(self, blocks, inputs, volumes, bikeways, pairs=None, walk_role=None, defaults=None, level="ls"):
+    def __init__(self, blocks, inputs, volumes, bikeways, pairs=None, walk_role=None, defaults=None, level="ls",
+                 bike_shift=BIKE_CUTOFF_SHIFT):
         """blocks: streets.json blocks columns. inputs: calm-inputs.json. volumes: {block index: two-way peak
         vehicles an hour} (calm.crossing_volumes()). bikeways: {cnn: {code: row miles}}. pairs: {block index: index
         of the other carriageway} on divided streets. walk_role: stairways and paths, which carry no cars and no
@@ -240,6 +255,7 @@ class ComfortNetwork:
         self.walk_role = walk_role or [False] * self.n
         self.d = dict(DEFAULTS, **(defaults or {}))
         self.level = level
+        self.bike_shift = bike_shift
         sp = inputs["speed"]
         self.mean_mph = [sp[c][1] if c in sp else None for c in B["cnn"]]
         self.signal = set(inputs["signal_nodes"])
@@ -276,8 +292,10 @@ class ComfortNetwork:
             return None if mode == "bike" else ped_segment(0.0, 0.0, None, 0, self.d, self.level)
         mot, spd = self.mot(i), self.speed_kmh(i)
         lane = 1 if self.road_lanes(i) >= 4 else 0
-        f = bike_segment if mode == "bike" else ped_segment
-        return sum(w * f(mot, spd, fac, lane, self.d, self.level) for w, fac in self.facilities(i))
+        if mode == "bike":
+            return sum(w * bike_segment(mot, spd, fac, lane, self.d, self.level, self.bike_shift)
+                       for w, fac in self.facilities(i))
+        return sum(w * ped_segment(mot, spd, fac, lane, self.d, self.level) for w, fac in self.facilities(i))
 
     def block(self, cnn):
         """{"walk": share, "bike": share or None} for one block: the call the trip layer makes."""
@@ -346,7 +364,7 @@ def divided_pairs(blocks, traffic_rows, outbound):
     return out
 
 
-def load(level="ls", defaults=None):
+def load(level="ls", defaults=None, bike_shift=BIKE_CUTOFF_SHIFT):
     """A ComfortNetwork over the held SF inputs, with volumes read as outcomes.py reads them."""
     spec = importlib.util.spec_from_file_location(
         "crash_profiles", os.path.join(ROOT, "analysis", "crash-profiles", "crash-profiles.py"))
@@ -369,4 +387,4 @@ def load(level="ls", defaults=None):
     outbound = {(i, p) for i, p in inputs.get("outbound_only", ())}
     pairs = divided_pairs(B, lay["blocks"], outbound)
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
-    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level)
+    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, bike_shift)

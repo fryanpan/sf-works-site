@@ -74,6 +74,16 @@ class Shares(unittest.TestCase):
         self.assertGreater(C.bike_crossing(100, 7.5, 40), C.bike_crossing(1000, 7.5, 40))
         self.assertGreater(C.bike_segment(800, 40, "lane", level="ls"), C.bike_segment(800, 40, "lane", level="ms"))
 
+    def test_cutoff_shift(self):
+        u = C.bike_segment_utility(800, 40, "lane")
+        self.assertAlmostEqual(C.bike_segment(800, 40, "lane", shift=0.0), C.logistic(C.BIKE_ALPHA["ls"] + u))
+        self.assertAlmostEqual(C.bike_segment(800, 40, "lane"),
+                               C.logistic(C.BIKE_ALPHA["ls"] + u + C.BIKE_CUTOFF_SHIFT))
+        self.assertLess(C.BIKE_CUTOFF_SHIFT, 0)
+        # walking has no SF ratings to calibrate to, so it stays on Jensen's scale
+        self.assertAlmostEqual(C.ped_segment(800, 40, None), C.share(C.PED_ALPHA, C.ped_utility(
+            800, 40, sb=C.DEFAULTS["sidewalk_m"]), "ls"))
+
 
 class Directions(unittest.TestCase):
     def test_split(self):
@@ -110,6 +120,14 @@ class Network(unittest.TestCase):
         self.assertGreater(net.block("1")["bike"], net.block("3")["bike"])
         self.assertTrue(set(net.blocks()) == {"1", "2", "3", "4"})
 
+    def test_fix_keeps_the_scale(self):
+        # a fix that changes traffic is scored with the same fixed shift, never a refit
+        net = toy()
+        before = net.block("3")["bike"]
+        net.vol[2] = 300.0
+        self.assertEqual(net.bike_shift, C.BIKE_CUTOFF_SHIFT)
+        self.assertGreater(net.block("3")["bike"], before)
+
     def test_crossing(self):
         net = toy()
         c = net.crossing("walk", 0, 2, (2, 3))   # A St walker crossing B St: B St isn't stopped
@@ -143,8 +161,19 @@ class Validation(unittest.TestCase):
             self.assertGreater(r["blocks"], 50, r["row"])
             self.assertTrue(0 < r["score"] < 1)
             self.assertEqual(r["within"], abs(r["score"] - r["emc"]) <= self.V.TOL)
-        self.assertEqual(self.v["passes"], all(r["within"] for r in self.v["rows"] if r["required"])
-                         and self.v["order_holds"] and all(p["ranks_right"] for p in self.v["parallel"]))
+        self.assertEqual(self.v["passes"], all(r["within"] for r in self.v["rows"] if r["fitted"])
+                         and self.v["order_holds"] and all(p["ranks_right"] for p in self.v["parallel"])
+                         and self.v["shift_stable"])
+
+    def test_calibrated_to_emc(self):
+        # Bryan, 2026-11-30: "Calibrate to SF". The three fitted shares are each within TOL of EMC's, and the stored
+        # shift is the refit one.
+        self.assertTrue(self.v["shift_stable"], (self.v["shift"], self.v["refit"]))
+        for r in self.v["rows"]:
+            if r["fitted"]:
+                self.assertTrue(r["within"], r)
+            self.assertGreater(r["danish"], r["score"])   # the shift only lowers bike shares
+        self.assertTrue(self.v["passes"])
 
     def test_order_and_parallel_routes(self):
         self.assertTrue(self.v["order_holds"])

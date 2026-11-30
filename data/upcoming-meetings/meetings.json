@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-11-30",
  "windowDays": 90,
  "sources": [
   {
@@ -7,16 +7,16 @@
    "name": "SFMTA meetings and events",
    "listing": "https://www.sfmta.com/meetings-events",
    "status": "read",
-   "meetings": 10,
-   "withAgenda": 0
+   "meetings": 12,
+   "withAgenda": 1
   },
   {
    "id": "bos",
    "name": "Board of Supervisors and its committees",
    "listing": "https://sfgov.legistar.com/Calendar.aspx",
    "status": "read",
-   "meetings": 0,
-   "withAgenda": 0
+   "meetings": 3,
+   "withAgenda": 3
   },
   {
    "id": "pwc",
@@ -51,6 +51,333 @@
  ],
  "meetings": [
   {
+   "source": "bos",
+   "kind": "supervisors",
+   "body": "Board of Supervisors",
+   "date": "2026-12-01",
+   "time": "2:00 PM",
+   "title": "Board of Supervisors, 12/1/2026",
+   "url": "https://sfgov.legistar.com/MeetingDetail.aspx?ID=1468746&GUID=7E9D54E9-3C2A-4895-8A8D-159B38D9DD8B&Options=info|&Search=",
+   "agenda": "https://sfgov.legistar.com/View.ashx?M=A&ID=1468746&GUID=7E9D54E9-3C2A-4895-8A8D-159B38D9DD8B",
+   "items": [
+    {
+     "no": "261068",
+     "title": "Ordinance authorizing settlement of the lawsuit filed by Latasha C. Kemp against the City and County of San Francisco for $185,000; the lawsuit was filed on January 5, 2024, in San Francisco Superior Court, Case No. CGC-24-611414; entitled Latasha C. Kemp v. City and County of San Francisco; the lawsuit involves alleged personal injury on a City street.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8252605&GUID=CA943DFF-5ADC-49EF-A0A2-66F598F5F373&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261071",
+     "title": "Ordinance authorizing settlement of the lawsuit filed by M.B. against the City and County of San Francisco, et al. for $65,000; the lawsuit was filed on January 18, 2024, in the United States District Court, Case No. 24-cv-00301; entitled M.B. v. City and County of San Francisco, et al.; the lawsuit involves an alleged civil rights violation.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8252606&GUID=8554261C-9B47-4293-A1CB-A4451F711DC3&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261072",
+     "title": "Ordinance authorizing settlement of the lawsuit filed by Lauren F. against the City and County of San Francisco for $250,000; the lawsuit was filed on December 22, 2022, in San Francisco Superior Court, Case No. CGC-22-603633; entitled Lauren F. v. City and County of San Francisco, et al.; the lawsuit involves alleged sexual abuse while in foster care.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8252705&GUID=4C63B3FC-961B-4C5E-BE53-6310D6F54610&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261127",
+     "title": "Ordinance authorizing settlement of the lawsuit filed by Douglas Carlson and Maya Zubkovskaya against the City and County of San Francisco for $59,762; the lawsuit was filed on March 15, 2021, in San Francisco Superior Court, Case No. CGC-21-590135; entitled Douglas Carlson et al. v. City and County of San Francisco, et al. and on April 21, 2021 was removed to United States District Court, Case No. 21-cv-02876; the lawsuit involves alleged civil rights violations.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8293645&GUID=FD35BE52-8E72-4687-B6E8-1A4F78212A59&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261128",
+     "title": "Ordinance authorizing settlement of the lawsuit filed by Jessica Yang Wong against the City and County of San Francisco for $400,000; the lawsuit was filed on May 24, 2024, in San Francisco Superior Court, Case No. CGC-24-614932; entitled Jessica Yang Wong v. City and County of San Francisco, et al.; the lawsuit involves alleged personal injury on a City sidewalk.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8293641&GUID=599B1B41-3854-4FBD-A73F-D5948A9C9183&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261155",
+     "title": "Ordinance authorizing settlement of the lawsuit filed by Julia Jackson against the City and County of San Francisco for $57,500; the lawsuit was filed on October 10, 2025, in San Francisco Superior Court, Case No. CGC-25-630029; entitled Julia Jackson v. City and County of San Francisco, et al.; the lawsuit involves alleged personal injuries arising from an alleged dangerous condition of public property.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8300393&GUID=C5C24A24-2EAB-4B9B-A1A9-C4ACAA42C9DB&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261156",
+     "title": "Ordinance authorizing settlement of the lawsuit filed by Maria Fedel against the City and County of San Francisco for $175,000; the lawsuit was filed on October 6, 2023, in San Francisco Superior Court, Case No. CGC-23-609568; entitled Maria Fedel v. City and County of San Francisco, et al.; the lawsuit involves alleged personal injuries arising from an alleged dangerous condition of public property.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8300396&GUID=1B24D054-547C-4E6D-94C5-A198BA3E2087&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261073",
+     "title": "Resolution approving the settlement of the unlitigated claim filed by Ronald Mirkovich against the City and County of San Francisco for $118,088; the claim was filed on March 2, 2026; the claim involves property damage arising from flooding alleged to be caused by a water main rupture.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8252617&GUID=003507A4-2FAE-49E7-B7DC-48E05873F75F&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261164",
+     "title": "Resolution approving the settlement of the unlitigated claim filed by Farmers Insurance as Subrogee of Prem Tamang against the City and County of San Francisco for $121,837.78; the claim was filed on September 18, 2024; the claim involves property damage arising from flooding alleged to be caused by a water main rupture.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8300440&GUID=5F3721CD-F1ED-4BF1-8F7E-03CC6F1CACE2&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261087",
+     "title": "Ordinance amending the Administrative Code to exempt certain capital improvement projects of the Port of San Francisco that address risks of flooding, sea level rise, or seismic activity from the requirement to submit a financial feasibility study to the Board of Supervisors for a determination of fiscal feasibility and responsibility before initiating environmental review for the project.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8259914&GUID=967401D5-18E4-4F9E-8735-E24924C5B73D&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "260987",
+     "title": "Ordinance amending the Campaign and Governmental Conduct Code to require the Ethics Commission to designate the website to be used in campaign advertisement and electioneering disclaimers.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8212581&GUID=F96A8077-039A-4F2F-B958-605CEAB4C138&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261035",
+     "title": "Ordinance approving the amended Airport Surveillance Technology Policy governing the use of Automated License Plate Readers, Ground Transportation Management System, Parking Assist Parking Guidance System, and Parking Access and Revenue Control System.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8219286&GUID=CB3A594E-AF2F-4D70-B02C-C58D8EA316DD&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "241212",
+     "title": "Ordinance amending the Health Code to authorize employees of tourist hotels, or the labor organizations that represent those employees, to file civil lawsuits against tourist hotels or operators for violations of certain cleaning and disease prevention standards and practices required in tourist hotels; and authorizing courts to impose appropriate legal and equitable relief, including civil penalties, against the defendants in any such lawsuits.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=7076266&GUID=8FF4AF0A-3C4E-4866-9651-AC8F8F71E261&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261053",
+     "title": "Ordinance amending the Administrative Code to require competitive solicitation to procure non-Commercial Off-the-shelf software products and clarify the role of the Purchaser in administering waivers for procurement of software.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8238554&GUID=E91F228A-001D-4B19-A6BA-26AA676236AF&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261101",
+     "title": "Ordinance amending the Administrative Code to establish the “Sober Spaces Program” (Program) through which meeting spaces under the control of the Police Department or the Recreation and Park Department shall be made available whenever reasonably possible any day of the year, including weekends and holidays, to assist abstinence-based mutual help programs in fulfilling their meeting requirements without paying a fee or paying a nominal fee to use such space; and to establish a fund to cover costs associated with hosting meetings in City-owned spaces for the Program and for funding grants to nonprofit spaces not owned by the City to cover costs associated with hosting meetings for the Program.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8283726&GUID=C2CD6D5E-16CF-4837-91FA-A12E3C415A64&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261115",
+     "title": "Resolution approving Terminal 3 West Travel Convenience Stores Lease No. 26-0202 between Hudson Group (HG) Retail, LLC, as Tenant, and the City and County of San Francisco, acting by and through its Airport Commission, as Landlord, for a 14-year term, and a minimum annual guarantee of $2,352,457 effective upon approval of this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8284640&GUID=8047EFC7-BC9B-4DD3-A8E0-AF2DDB871782&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261116",
+     "title": "Resolution approving the Lease Termination Agreement for Harvey Milk Terminal 1, Retail Concession Lease 6, Lease No. 18-0207 between RAKH, Inc., as Tenant, and the City and County of San Francisco acting by and through its Airport Commission, as Landlord.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8284759&GUID=033AC182-AC75-41F6-9E49-FF6F8AD2B9BF&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261166",
+     "title": "Resolution approving the Fixed Base Operator Lease and Operating Agreement between the City and County of San Francisco, acting by and through its Airport Commission, and Signature Flight Support LLC dba Signature Aviation, for the operation of the sole fixed base operation at the San Francisco International Airport for a 25-year term, with one five-year option to extend the term exercisable at the sole and absolute discretion of the Airport Commission, with a first year Minimum Annual Guarantee of $42,500,000; and affirming the Planning Department’s determination under the California Environmental Quality Act.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8300523&GUID=8EA1991F-3C20-4208-B742-FDCBB9595E51&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261119",
+     "title": "Resolution approving Amendment No. 5 to the agreement between the City and County of San Francisco, acting by and through the Department of Public Health (DPH), and the Bayview Hunters Point Foundation, to provide methadone services; to extend the term by six months from December 31, 2026, for a new term of July 1, 2017, through June 30, 2027, and to increase the amount by $2,315,855 for a new total not to exceed amount of $18,253,903; and to authorize DPH to enter into amendments or modifications to the agreement that do not materially increase the obligations or liabilities to the City and are necessary to effectuate the purposes of the agreement or this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8284846&GUID=47C5B3DF-4AB0-459D-ACAF-24175E819EFD&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261151",
+     "title": "Resolution retroactively authorizing the Department of Public Health to accept and expend an in-kind gift of newborn care packages valued in the amount of $118,800 from Welcome Baby USA Inc in support of the Department of Public Health, for the period of October 1, 2026, through September 30, 2027.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8298235&GUID=7EF07F91-7A84-480E-8D94-28BCE64361A5&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261152",
+     "title": "Resolution retroactively authorizing the Department of Public Health to accept and expend an in-kind gift of hepatitis C virus (HCV) antibody rapid test cartridges, machines and HCV testing supplies valued in the amount of $50,000 from the California Department of Public Health in support of the Department of Public Health, for the period of October 1, 2026, through June 30, 2027.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8298236&GUID=8484B787-DCA1-436E-A41F-B006DF511AD5&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261131",
+     "title": "Resolution approving the Fifth Amendment to the grant agreement between the City and County of San Francisco, acting by and through the Department of Homelessness and Supportive Housing (“HSH”), and Episcopal Community Services of San Francisco, for housing navigation services, extending the term by 17 months from January 31, 2027, for a total term of July 1, 2021, through June 30, 2028, and increasing the agreement amount by $5,554,351 for a new total amount not to exceed $22,749,253; and to authorize HSH to enter into any amendments or other modifications to the Amendment that do not materially increase the obligations or liabilities, or materially decrease the benefits to the City and are necessary or advisable to effectuate the purposes of the Agreement.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8293594&GUID=BFFBD6BD-F09D-4CE9-A3AE-447812967E63&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261153",
+     "title": "Resolution approving the Second Amendment to the grant agreement between the City, acting by and through the Department of Homelessness and Supportive Housing (“HSH”), and Abode Services for prevention fiscal agent services; extending the term by 24 months from June 30, 2027, for a total term of April 1, 2024, through June 30, 2029, and increasing the agreement amount by $19,062,175 for a new total amount not to exceed $29,062,174; and to authorize HSH to enter into any amendments or other modifications to the Amendment that do not materially increase the obligations or liabilities, or materially decrease the benefits to the City and are necessary or advisable to effectuate the purposes of the Agreement.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8298237&GUID=503569FD-0111-4457-9C45-2FB317C451C2&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261212",
+     "title": "Resolution authorizing the City and County of San Francisco (“City”), through the Department of Homelessness and Supportive Housing (“HSH”), to execute a Standard Agreement with the California Department of Housing and Community Development to retroactively accept and expend a grant in an amount not to exceed $17,291,506 under the Homekey+ Program, including up to $3,561,599 for operating costs and up to $13,729,907 for the rehabilitation and associated relocation for costs incurred from March 5, 2024, through January 30, 2028, for capital costs and from March 5, 2024, through February 1, 2038, for operating costs for the real property located at 835 Turk Street for permanent supportive housing (the “Property”); and authorizing HSH to enter into any additions, amendments, or other modifications to the Standard Agreement and the Homekey+ Documents that do not materially increase the obligations or liabilities of the City or materially decrease the benefits to the City.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8311707&GUID=D8008D10-1CA7-4D1C-8438-FD82B77FDBCF&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261157",
+     "title": "Resolution approving and authorizing the Mayor and Director of the Mayor’s Office of Housing and Community Development (“MOHCD”) to execute a Loan Agreement to provide a loan to San Francisco SafeHouse Holdings, LLC (“Borrower”) in a total amount not to exceed $15,850,000 to finance the acquisition and rehabilitation of 100% affordable housing located at 101 Gough Street, consisting of a total of 23 residential rental units as transitional housing for extremely low income households, very low income households, and/or lower income households who need safe and stable housing, and are experiencing i) trauma-informed homelessness, ii) street violence, iii) domestic violence and abuse, iv) sexual abuse and assault, and/or v) human trafficking (the “Project”), including a provision allowing for the retroactive financing of certain acquisition costs on January 17, 2024, and certain predevelopment expenses after September 22, 2025; affirming the Planning Department’s determination under the California Environmental Quality Act; adopting findings that the Project and the proposed transaction",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8298239&GUID=BF09E170-CA03-4E03-896D-47F687658B66&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261178",
+     "title": "Resolution retroactively authorizing the Department of Emergency Management to accept and expend funds from the Department of Homeland Security through the Federal Emergency Management Agency (FEMA), through the Bay Area Host Committee for the FIFA World Cup Grant Program to support public safety efforts around the 2026 World Cup in the amount of $2,737,002 for the period of July 4, 2025, through July 31, 2026; and authorizing the Department of Emergency Management to execute the Grant Agreement.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8304819&GUID=431E14D9-A191-4C13-8DF1-441296F7ABA3&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261215",
+     "title": "Resolution approving the Director of Public Works' declaration of emergency under Administrative Code, Section 6.60, for fire damage remediation work at 25 Van Ness Avenue, estimated to cost in excess of $250,000; and affirming the Planning Department's determination under the California Environmental Quality Act.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8311710&GUID=5E63A677-5A38-42AA-9577-EA21DE00508D&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261165",
+     "title": "Resolution approving an Agreement between the City and County of San Francisco (the “City”), acting by and through the Recreation and Park Department (“RPD”), and Twin Peaks Boulevard, LLC, to accept a donation of certain unimproved real property located at 1230-1240 Twin Peaks Boulevard (Assessor’s Parcel Block No. 2821, Lot Nos. 025, 026, 027, and 028), totaling 0.24 acres and with an estimated value of $8,350,000, and a one-time grant of $50,000 for RPD to maintain and improve the property, for a total estimated amount of $8,400,000; authorizing RPD to accept and expend the $50,000 as provided in the Agreement; adopting findings that the conveyance is consistent with the General Plan, and eight priority policies of Planning Code, Section 101.1; and authorizing the Director of Property to execute documents, make certain modifications, and take certain actions in furtherance of the Agreement and this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8300494&GUID=4D2CFCF4-A7BE-4136-BE97-2BF83C1A957A&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261181",
+     "title": "Resolution approving a Mills Act historical property contract between College of the Law, San Francisco the owners of 100 McAllister Street, and the City and County of San Francisco, under Administrative Code, Chapter 71; and authorizing the Planning Director and the Assessor-Recorder to execute and record the historical property contract.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8304822&GUID=11C87C54-AE82-4986-931F-EFC726B2893A&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261232",
+     "title": "Resolution exempting from the competitive bidding policy set forth in Administrative Code, Sections 2.6-1 and 23.33, Port Lease L-17402 for the operation of a marine fueling station at Seawall Lot 303 between the Port of San Francisco and Pilot Thomas Logistics, LLC, for a five-year term with one five-year extension option, commencing on or about January 1, 2027, for a monthly base rent of $10,683 with annual increases of at least 3%, plus percentage rent of 8% to 8.5% of gross sales, for a total estimated amount of $1,469,623.47.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8311727&GUID=37E3F395-5707-40FA-92BC-327AEC2CD272&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261000",
+     "title": "Resolution determining that the issuance of a Type-42 on-sale beer and wine liquor license to MCELENEY, FEARGHAL doing business as Bark 77, located at 77 Cambon Drive (District 7), will not serve the public convenience or necessity of the City and County of San Francisco; and requesting that the California Department of Alcoholic Beverage Control deny the issuance of the license, in accordance with California Business and Professions Code, Section 23958.4.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8203527&GUID=5076B6DB-1370-434C-8505-2676B06A6443&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "260963",
+     "title": "Ordinance amending the Planning Code to extend eligibility for noncomplying status to unpermitted residential yard structures from those structures constructed before 2003 to those constructed before 2010; affirming the Planning Department’s determination under the California Environmental Quality Act, making findings of consistency with the General Plan, and the eight priority policies of Planning Code, Section 101.1, and making findings of public necessity, convenience, and welfare under Planning Code, Section 302.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8201430&GUID=4C1CBC56-02A1-4AD9-AD5B-F9A7A5BD6066&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261019",
+     "title": "Ordinance amending the Planning Code to exempt Adult Sex Venues and Adult Businesses from storefront window transparency and fenestration requirements; affirming the Planning Department’s determination under the California Environmental Quality Act; making findings of consistency with the General Plan, and the eight priority policies of Planning Code, Section 101.1; and making public necessity, convenience, and welfare findings under Planning Code, Section 302.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8217303&GUID=70056BF6-FBC7-45CB-8CA0-A557E7B96D9A&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261104",
+     "title": "Ordinance amending the Administrative Code to clarify requirements and raise the threshold for evicting residential tenants due to nuisances; prohibit eviction due to property damage when landlords have allowed tenants to pay for the damage; extend the statute of limitations period for wrongful eviction claims to three years, with limited exceptions; and deleting certain obsolete provisions.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8283729&GUID=F4906E9C-B22E-42A4-99BB-446104B246CE&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261150",
+     "title": "Ordinance conditionally accepting irrevocable offers of public infrastructure associated with the Sunnydale HOPE SF Project, Phase 3, including an offer of improvements for infrastructure located within portions of Blythdale, Brookdale, Geneva, Sunnydale, and Velasco Avenues, Santos Street, and Sunrise Way, and an offer of dedication of real property and easements underlying a portion of the streets; dedicating the public improvements for public use; designating the public improvements for public street and roadway purposes, as specified; accepting the public infrastructure for City maintenance and liability purposes, subject to specified limitations; establishing official street grades, sidewalk, and public right-of-way widths, as specified; amending Ordinance No. 1061, entitled “Regulating the Width of Sidewalks,” to establish official sidewalk widths on Blythdale, Brookdale, Sunnydale, and Velasco Avenues, Santos Street, and Sunrise Way; delegating authority to the Public Works Director to determine and confirm completion of all conditions required to effect acceptance of the publ",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8298234&GUID=68D6ABF0-4B25-463D-869B-BF6BE4A3B073&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261255",
+     "title": "Motion reappointing Supervisor Chyanne Chen to the Children and Families First Commission, term ending October 8, 2030, or the conclusion of her term as a Member of the Board of Supervisors.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326652&GUID=3ADDF8B0-E809-4DD2-A114-8CCE4AF4BE66&Options=&Search=",
+     "type": "Motion"
+    },
+    {
+     "no": "261268",
+     "title": "Resolution urging the San Francisco Police Commission and San Francisco Police Department to implement recommendations identified and discussed at the Joint Hearing of the Board of Supervisors’ Public Safety and Neighborhood Services Committee and the Commission on the Status of Women on October 8, 2026 (File No. 260893) regarding the staffing needs, policies, and procedures for responding to and addressing reports of sexual assault.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326664&GUID=6FE0AEF4-1830-4192-847C-D9EF03E82304&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261286",
+     "title": "Resolution extending by an additional 90 days the prescribed time within which the Historic Preservation Commission may respond to a landmark designation of the Old First Presbyterian Church, located at 1751 Sacramento Street, Assessor's Parcel Block No. 0643, Lot No. 015, from the Board of Supervisors (File No. 260321).",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8329694&GUID=91E88792-17AA-4D1B-8C94-0762792432EE&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261254",
+     "title": "Ordinance authorizing settlement of the lawsuit filed by Juliani Rodriguez against the City and County of San Francisco for $375,000; the lawsuit was filed on July 16, 2024, in San Francisco Superior Court; the lawsuit involves alleged personal injury on a City street.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328845&GUID=A138C0A0-4A7B-4EDB-956F-53A15EACEF55&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261274",
+     "title": "Resolution approving the settlement of the unlitigated claim filed by Lucas Allgeyer against the City and County of San Francisco for $2,000,000; the claim was filed on July 9, 2026; the claim involves alleged civil rights violations.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328846&GUID=BE1BB112-F31B-4353-A5F9-678729DBDA25&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261275",
+     "title": "Resolution approving the settlement of the unlitigated claims filed by Anderson Enterprises, Inc. against the City and County of San Francisco for a payment to the City of $122,456; the claims were filed on March 6, 2026; the claims involve a refund of gross receipts and homelessness gross receipts taxes for tax year 2023; additional material terms of the settlement are settlement of tax year 2024 and Anderson Enterprises, Inc.’s agreement to take certain filing positions in future tax years.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328844&GUID=382CE1DE-EE23-41FC-90E2-997BEB1B4C21&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261276",
+     "title": "Resolution approving Amendment No. 1 to Lease No. 20-0048, between ALD Development Corporation, operating as the Club SFO, as tenant, and the City and County of San Francisco, acting by and through its Airport Commission, as landlord, adding approximately 2,446 square feet to 12,466 square feet for approximately a total of 14,912 square feet to the premises and converting the base rent into a minimum annual guarantee rent of $4,697,280 effective upon approval of this Resolution with no changes to the term of August 11, 2021, through June 30, 2036.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328939&GUID=B28D722B-EEFB-454F-8967-53A077BE6F25&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261277",
+     "title": "Resolution approving The Registered Traveler Service Lease No. 26-0253, between Alclear LLC, as tenant, and the City and County of San Francisco, acting by and through its Airport Commission, as landlord, for a five-year term plus two two-year options, and a minimum annual guarantee of $5,000,000.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328865&GUID=4FF4B476-A3B6-4C6B-8C4F-5CAEBAA0BAF8&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261278",
+     "title": "Resolution approving the Biannual Surveillance Report 2026, submitted by the Ethics Commission, under Administrative Code, Section 19B.6.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328864&GUID=783AAF8C-BB63-4B27-947E-2A7EF8DD3688&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261279",
+     "title": "Resolution approving the Biannual Surveillance Report 2026 that includes the Surveillance Technologies, security cameras, submitted by the Residential Rent Stabilization and Arbitration Board under Administrative Code, Section 19B.6.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328990&GUID=DDDC353A-FABC-40DF-A296-0207C1A18A8E&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261280",
+     "title": "Resolution approving the Department of Emergency Management’s Biannual Surveillance Report for security cameras and social media monitoring software under Administrative Code, Section 19B.6.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328935&GUID=0F9885C8-FFDA-4831-A629-B2727D5AF712&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261281",
+     "title": "Resolution approving the Biannual Surveillance Report 2026, submitted by the Department of Police Accountability, under Administrative Code, Section 19B.6.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328936&GUID=6D8A5A2B-A1DB-47BD-A0B8-D7CFACA67AC2&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261282",
+     "title": "Resolution approving the Biannual Surveillance Report 2026 that includes the Surveillance Technologies, Global Positioning System (GPS) Devices and Continuous Alcohol Monitoring (CAM) Devices, submitted by the Juvenile Probation Department, under Administrative Code, Section 19B.6.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8329003&GUID=1220FC4E-6509-41CF-93B3-012BCED9CEC5&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261283",
+     "title": "Resolution approving the Biannual Surveillance Report 2026, submitted by the Controller's Office under Administrative Code, Section 19B.6.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328968&GUID=BC287EA6-CE15-492C-8B63-0D96A125EF22&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261284",
+     "title": "Resolution approving the Biannual Surveillance Report 2026, submitted by the Recreation and Park Department, under Administrative Code, Section 19B.6.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8328969&GUID=9372F01B-0C83-4766-BBAF-D4442402B756&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261285",
+     "title": "Resolution retroactively approving the Agreement between the City, acting by and through the Department of Children, Youth and Their Families (“DCYF”), and San Francisco Unified School District (“SFUSD”) for the Student Success Fund, for a term of one year from July 1, 2026, through June 30, 2027; for a total not to exceed amount of $36,855,645; and to authorize DCYF to make any modifications to the Agreement that do not materially increase the obligations or liabilities of the City, and are necessary or advisable to effectuate the purposes of the Agreement or this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8329040&GUID=43A28F75-85ED-41AF-B9D9-2928950D8949&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261287",
+     "title": "Petitions and Communications received from November 5, 2026, through November 12, 2026, and November 12, 2026, through November 24, 2026, for reference by the President to Committee considering related matters, or to be ordered filed by the Clerk on December 1, 2026. Select items from November 5, 2026, through November 12, 2026, were previously omitted from the Petitions and Communications due to a nationwide Microsoft outage on November 12, 2026. Personal information that is provided in communications to the Board of Supervisors is subject to disclosure under the California Public Records Act and the San Francisco Sunshine Ordinance. Personal information will not be redacted. From the California Fish and Game Commission, submitting a Notice of Proposed Changes in Regulations related to recreational White Seabass minimum size limits; and submitting a Notice of Proposed Emergency Regulations regarding recreational gear restrictions for White Shark. 2 Letters. Copy: Each Supervisor. (1) From Supervisor Connie Chan, submitting an excusal notice for the Board of Supervisors meeting",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8329872&GUID=12FF587B-F263-408F-B47C-1632D615BDCB&Options=&Search=",
+     "type": "Communication"
+    }
+   ],
+   "projectPages": [],
+   "id": "bos:2026-12-01:1468746",
+   "agendaPosted": true
+  },
+  {
    "source": "sfmta",
    "kind": "board",
    "body": "SFMTA Board of Directors",
@@ -58,11 +385,227 @@
    "time": "1:00pm",
    "title": "Board of Directors Meeting, December 1, 2026",
    "url": "https://www.sfmta.com/calendar/board-directors-meeting-december-1-2026",
-   "agenda": null,
-   "items": [],
+   "agenda": "https://www.sfmta.com/media/50550/download?inline",
+   "items": [
+    {
+     "no": "10.1",
+     "title": "Traffic Modifications",
+     "url": "https://www.sfmta.com/reports/12-1-26-mtab-item-101-traffic-modifications"
+    },
+    {
+     "no": "10.2",
+     "title": "Roadway Shared Spaces - Elm St",
+     "url": "https://www.sfmta.com/reports/12-1-26-mtab-item-102-roadway-shared-spaces-elm-st"
+    },
+    {
+     "no": "10.3",
+     "title": "Contract Approval - As-needed Services TDG Engineering and Fehr & Peers",
+     "url": "https://www.sfmta.com/reports/12-1-26-mtab-item-103-contract-approval-needed-services-tdg-engineering-and-fehr-peers"
+    },
+    {
+     "no": "10.4",
+     "title": "2027 MTAB Meeting Schedule",
+     "url": "https://www.sfmta.com/reports/12-1-26-mtab-item-104-2027-mtab-meeting-schedule"
+    },
+    {
+     "no": "11",
+     "title": "Roadway Shared Spaces - Hayes St",
+     "url": "https://www.sfmta.com/reports/12-1-26-mtab-item-11-roadway-shared-spaces-hayes-st"
+    },
+    {
+     "no": "12",
+     "title": "SFMTA 2027 Legislative Program",
+     "url": "https://www.sfmta.com/reports/12-1-26-mtab-item-12-sfmta-2027-legislative-program"
+    },
+    {
+     "no": "1",
+     "title": "Call to Order",
+     "url": "https://www.sfmta.com/media/50550/download?inline"
+    },
+    {
+     "no": "2",
+     "title": "Roll Call",
+     "url": "https://www.sfmta.com/media/50550/download?inline"
+    },
+    {
+     "no": "3",
+     "title": "Announcement of prohibition of sound producing devices during the meeting",
+     "url": "https://www.sfmta.com/media/50550/download?inline"
+    },
+    {
+     "no": "4",
+     "title": "Approval of Minutes",
+     "url": "https://www.sfmta.com/media/50550/download?inline"
+    },
+    {
+     "no": "5",
+     "title": "Communications",
+     "url": "https://www.sfmta.com/media/50550/download?inline"
+    },
+    {
+     "no": "6",
+     "title": "Director’s Report (For discussion only)",
+     "url": "https://www.sfmta.com/media/50550/download?inline"
+    },
+    {
+     "no": "7",
+     "title": "Citizens’ Advisory Council Report",
+     "url": "https://www.sfmta.com/media/50550/download?inline"
+    },
+    {
+     "no": "8",
+     "title": "New or Unfinished Business by Board Members",
+     "url": "https://www.sfmta.com/media/50550/download?inline"
+    },
+    {
+     "no": "9",
+     "title": "Public Comment",
+     "url": "https://www.sfmta.com/media/50550/download?inline"
+    },
+    {
+     "no": "10",
+     "title": "All matters listed hereunder constitute a Consent Calendar, are considered to be simple or routine by the San Francisco Municipal Transportation Agency Board of Directors and will be acted upon by a single vote. There will be no separate discussion of these items unless a member of the Board of Directors or the public so requests, in which event the matter shall be removed from the Consent Calendar and considered as a separate item.",
+     "url": "https://www.sfmta.com/media/50550/download?inline"
+    }
+   ],
    "projectPages": [],
    "id": "sfmta:2026-12-01:board-directors-meeting-december-1-2026",
-   "agendaPosted": false
+   "agendaPosted": true
+  },
+  {
+   "source": "bos",
+   "kind": "supervisors",
+   "body": "Budget and Finance Committee",
+   "date": "2026-12-02",
+   "time": "10:00 AM",
+   "title": "Budget and Finance Committee, 12/2/2026",
+   "url": "https://sfgov.legistar.com/MeetingDetail.aspx?ID=1465499&GUID=2AE0E84D-B815-469D-AF7C-0975C23E114F&Options=info|&Search=",
+   "agenda": "https://sfgov.legistar.com/View.ashx?M=A&ID=1465499&GUID=2AE0E84D-B815-469D-AF7C-0975C23E114F",
+   "items": [
+    {
+     "no": "261167",
+     "title": "Hearing to consider the release of reserved funds to the Department of Elections, placed on Budget and Finance Committee reserve by Ordinance No. 140-26, in the amount of $251,712 to fund the hiring of an 0951 Deputy Director 1 position.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8300302&GUID=A1C180F8-DA2B-4598-81B3-681680E8715A&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261220",
+     "title": "Resolution approving and authorizing the Director of Property, on behalf of the City and County of San Francisco (“City”), to enter into a Permit to Enter and Use Property Agreement (“Permit”) with Sutro Tower, Inc., a California corporation (“Permittee”) for Permittee’s installation of three Interpretive Panels along the sidewalk railing at 1 Christmas Tree Point Road for a term of approximately 15 years, effective upon approval of this Resolution, with Permittee’s payment to the City of a permit fee in the amount of $30,166.67 to be paid in full upon term commencement and an administrative fee in the amount of $22,000; and authorizing the Director of Property to execute documents, make certain modifications, and take certain actions in furtherance of the Permit and this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8311715&GUID=B4D47E38-5FFE-405B-B204-4E25C5660922&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261262",
+     "title": "Resolution approving and adopting the Multifamily Securities Program Manual of the Mayor’s Office of Housing and Community Development, including the City’s bond issuance and post-issuance compliance policies, as required by the regulations of the California Debt Limit Allocation Committee; delegating authority to the Director of the Mayor’s Office of Housing and Community Development to make future revisions to the Manual; authorizing submission of the Manual to the California Debt Limit Allocation Committee; ratifying and approving any action heretofore taken in connection with the Manual; granting general authority to City officials to take actions necessary to implement this Resolution; and related matters, as defined herein.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326658&GUID=12B54756-AE5E-44FD-AE78-1C7491DA9647&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261270",
+     "title": "Resolution approving the Director of Public Works' declaration of emergency under Administrative Code, Section 6.60, to replace the existing Autocall fire alarm system at the Zuckerberg San Francisco General Campus located at 1001 Potrero Avenue, estimated to cost in excess of $250,000; and affirming the Planning Department's determination under the California Environmental Quality Act.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326666&GUID=9D36B43A-1503-4A59-AD55-B8A74B36C57F&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261122",
+     "title": "Resolution approving Amendment No. 5 to the agreement between the City and County of San Francisco, acting by and through the Department of Public Health (DPH), and Health Right 360, to provide check writing services for providers who are unable to receive reimbursement for services through the City’s payroll system; to extend the term by one year and six months from June 30, 2027, for a new term of January 1, 2021, through December 31, 2028, and to increase the amount by $29,827,176 for a new total not to exceed amount of $137,243,348; and to authorize DPH to enter into amendments or modifications to the agreement that do not materially increase the obligations or liabilities to the City and are necessary to effectuate the purposes of the agreement or this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8284964&GUID=EBA47F1A-0D73-4ADF-A0C4-A20B67CEF616&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261121",
+     "title": "Resolution approving Amendment No. 1 to the agreement between the City and County of San Francisco, acting by and through, the Department of Public Health (DPH), and The Regents of the University of California, to provide addiction treatment and reduce dangers of drug abuse through Opiate Treatment Outpatient Program services, to extend the term by three year from December 31, 2026, for a new term of July 1, 2025, through December 31, 2029, and to increase the amount by $33,786,751 for a new total not to exceed amount of $43,781,617; and to authorize DPH to enter into amendments or modifications to the agreement that do not materially increase the obligations or liabilities to the City and are necessary to effectuate the purposes of the agreement or this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8284742&GUID=BEDE93BB-0823-42A3-952E-2FA0312C3862&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261117",
+     "title": "Resolution approving Amendment No. 1 to the agreement between the City and County of San Francisco, acting by and through, the Department of Public Health (DPH), and Westside Community Mental Health Center Inc., to provide outpatient mental health services to chronically mentally ill clients from diverse ethnic backgrounds with a focus on the African American community and provide psychiatric crisis and urgent care services to San Francisco residents, to extend the term by one year and six months from December 31, 2026, for a new term of January 1, 2024, through June 30, 2028, and to increase the agreement amount by $7,525,890 for a new total not to exceed amount of $17,525,883; and to authorize DPH to enter into amendments or modifications to the agreement that do not materially increase the obligations or liabilities to the City and are necessary to effectuate the purposes of the agreement or this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8284663&GUID=7FFE87D6-9B62-451F-B25F-66DDC4511CD1&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261211",
+     "title": "Resolution approving the First Amendment to the grant agreement between the City, acting by and through the Department of Homelessness and Supportive Housing (“HSH”), and Brilliant Corners to administer the Flexible Housing Subsidy Pool program, extending the term by six months from June 30, 2027, for a total term of July 1, 2026, through December 31, 2027; increasing the agreement amount by $18,884,307 for a new total amount not to exceed $28,831,105; and to authorize HSH to enter into any amendments or other modifications to the Amendment that do not materially increase the obligations or liabilities, or materially decrease the benefits to the City and are necessary or advisable to effectuate the purposes of the Agreement.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8311706&GUID=1F69B98C-FC8A-4010-9C8E-1660704D6174&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261210",
+     "title": "Resolution approving a grant agreement between the City, acting by and through the Department of Homelessness and Supportive Housing (“HSH”), and Larkin Street Youth Services to provide transitional housing and supportive services to transitional age youth; approving a term of January 1, 2026, through June 30, 2032, and a total amount not to exceed $15,206,400; and to authorize HSH to enter into any amendments or other modifications to the Agreement that do not materially increase the obligations or liabilities, or materially decrease the benefits to the City and are necessary or advisable to effectuate the purposes of the Agreement.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8311705&GUID=A613EE89-2C7C-4A84-833D-82A9B034C403&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261267",
+     "title": "Resolution retroactively authorizing the City and County of San Francisco (“City”), through the Department of Homelessness and Supportive Housing (“HSH”), to increase retroactive accept and expend authority up to $11,294,030 under an executed Standard Agreement between the California Department of Housing and Community Development (“HCD”), the City, and Swords to Plowshares (“STP”) for a total grant of $39,044,030 under the HomeKey+ Program, of which $27,750,000 was disbursed directly by HCD to the acquisition lender, and $11,294,030 of which will be disbursed to the City to support the rehabilitation and operating costs for the real property located at 1035 Van Ness for permanent supportive housing for veterans (the “Property”) for costs incurred from March 5, 2024, through February 18, 2027, for capital costs and from March 5, 2024, through February 18, 2037, for operating costs; and authorizing HSH to enter into any additions, amendments, or other modifications to the Standard Agreement and the Homekey+ Documents that do not materially increase the obligations or liabilities of t",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326663&GUID=10F13A9A-5CE8-419E-AAD7-3E271B9505E0&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261263",
+     "title": "Resolution authorizing the Police Department to accept and expend a gift of $2,000,000 from the San Francisco Downtown Development Corporation to fund the One-Time Funded Lateral Signing Bonus for laterally hired police officers under the Memorandum of Understanding between the City and County of San Francisco and the San Francisco Police Officers’ Association.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326659&GUID=88EA2D18-F0F3-4140-B86E-25224D5A856B&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261264",
+     "title": "Resolution retroactively authorizing the Police Department to accept and expend an in-kind gift of digital marketing and creative production services, valued at approximately $250,000 from the San Francisco Downtown Development Corporation to support a lateral officer recruitment pilot program for the term of August 2025 through completion of the final pilot program phase.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326660&GUID=A91ECD8D-4AC1-4E44-860D-CE6ABBB90DE9&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261216",
+     "title": "Resolution authorizing the Police Department to accept and expend an in-kind gift of office space valued at approximately $5,517,786 from Ripple Labs, Inc. for the Police Department’s Real Time Investigations Center, for the period of January 1, 2027, through March 31, 2032.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8311711&GUID=6C42333B-D045-4BFB-95F3-480C1EE692BA&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261217",
+     "title": "Resolution approving and authorizing the Director of Property, on behalf of the Police Department, to execute a First Amendment to the Sublease for real property located at 315 Montgomery Street, 8th Floor, from Ripple Labs Inc., for the Real Time Investigation Center; for a term commencing January 1, 2027, through March 31, 2032, for an annual base rent of $0; and authorizing the Director of Property to execute documents, make certain modifications and take certain actions in furtherance of the First Amendment to Sublease and this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8311712&GUID=07FCE663-77F4-4344-87E9-B5F8AB0AB64F&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261173",
+     "title": "Ordinance amending the Business and Tax Regulations Code to relieve certain lessees and sublessees who do not owe tax from the obligation to file Vacancy Tax returns.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8304814&GUID=CE402A9C-93B7-478E-B45A-08A50885CCDD&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261269",
+     "title": "Resolution authorizing the San Francisco Planning Department to accept and expend a conditional grant in an amount up to $6,500,000 from the Crankstart Foundation to support permitting reform in San Francisco through process redesign, policy implementation, and technology integration, for the period beginning January 1, 2027, through December 31, 2029; and waiving the requirement to provide for the reimbursement of indirect costs in the grant.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326665&GUID=D5C141F0-6042-4031-8530-C4783731F207&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "260542",
+     "title": "Ordinance amending the Planning Code to exempt projects on corner lots approved under the Housing Choice-San Francisco program from development impact fees and requirements, except for Citywide inclusionary housing requirements; affirming the Planning Department’s determination under the California Environmental Quality Act; making findings of consistency with the General Plan, and the eight priority policies of Planning Code, Section 101.1; and making public necessity, convenience, and welfare findings under Planning Code, Section 302.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8037410&GUID=A5565A8F-1232-4F92-895B-7462A7999367&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "260178",
+     "title": "Ordinance amending the Business and Tax Regulations Code to, for transfers occurring on or after July 1, 2026: halve the real property transfer tax rate from 5.5% to 2.75% when the consideration or value of the property conveyed equals or exceeds $10,000,000 but is less than $25,000,000, and from 6% to 3% when the consideration or value equals or exceeds $25,000,000; exempt from these reductions the transfer of single-family residences; reduce the penalties for delinquent real property transfer taxes; and affirming the Planning Department’s determination under the California Environmental Quality Act.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=7933667&GUID=AC759C0E-DED0-450B-BA55-A54F7F19F8D0&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261206",
+     "title": "Ordinance authorizing the Port of San Francisco to amend a sole-source Grant Agreement Amendment No. 3 with the Fisherman’s Wharf Community Benefit District to increase the not to exceed amount by $1,953,902 for a total not to exceed grant amount of $8,322,138; to extend the term by 12 months from January 9, 2027, for a total term of July 10, 2023, through January 10, 2028; and waiving the competitive solicitation requirements of the Administrative Code for the purpose of funding a multi-faceted public space activation and stewardship program.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8311701&GUID=3C336B2A-7A67-4309-B207-35F7AA9CE56C&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261260",
+     "title": "Ordinance amending the Transportation Code to waive fees related to the temporary closure of streets for events occupying up to six continuous blocks along Balboa Street between 34th Avenue and 40th Avenue that are organized by community-serving nonprofit arts and culture organizations, small businesses, merchant associations, neighborhood resident associations, or property and business improvement districts.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326656&GUID=6E9B5832-CBA3-45AB-B7AD-E0942217F84C&Options=&Search=",
+     "type": "Ordinance"
+    }
+   ],
+   "projectPages": [],
+   "id": "bos:2026-12-02:1465499",
+   "agendaPosted": true
   },
   {
    "source": "sfmta",
@@ -77,6 +620,135 @@
    "projectPages": [],
    "id": "sfmta:2026-12-02:muni-skate-night-holiday-ice-rink-union-square",
    "agendaPosted": false
+  },
+  {
+   "source": "bos",
+   "kind": "supervisors",
+   "body": "Government Audit and Oversight Committee",
+   "date": "2026-12-03",
+   "time": "10:00 AM",
+   "title": "Government Audit and Oversight Committee, 12/3/2026",
+   "url": "https://sfgov.legistar.com/MeetingDetail.aspx?ID=1466195&GUID=117F3F27-36EE-4C6E-AA56-A6D681313DC1&Options=info|&Search=",
+   "agenda": "https://sfgov.legistar.com/View.ashx?M=A&ID=1466195&GUID=117F3F27-36EE-4C6E-AA56-A6D681313DC1",
+   "items": [
+    {
+     "no": "260799",
+     "title": "Hearing to investigate the mass evictions and concerns around habitability, affordable housing recertification, payment processing, and resident safety at Martin Luther King-Marcus Garvey Square Cooperative Apartments, Thomas Paine Square Apartments, and other properties currently or previously under the management of Domus Management Company; and requesting Domus Management Company (Cathy Metcalf and Christine Mason), Mercedes Gavin, Board of Directors of the Martin Luther King-Marcus Garvey Square Cooperative Apartments, Inc. (Linda Yoakum, Sean Kim, Emilia Penate, Lavonne McIntosh, Quincy Collins, Martina Roland, Daniel Landry), Officers of the Allen Community Development Corporation (Rev. Cecil L. Williams, Jr., Alice Johnson, Nicole Acker, Bobby Sisk), United States Department of Housing and Urban Development Northern California Field Office, and San Francisco Human Rights Commission to report.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8132902&GUID=C09EDB88-AA28-4B9F-8924-D17EC0B4C8E6&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261251",
+     "title": "Hearing to receive and review external auditors' Annual Comprehensive Financial Reports (ACFR), Single Audits, and Management Letters, if any, related to the City audits for Fiscal Years (FYs) ending June 30, 2024 and June 30, 2025; to present their audit plan for FY2025-2026 as required under Charter, Section 9.117; and requesting the City’s external auditors Macias Gini & O’Connell and Crowe LLP to report.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8319965&GUID=CA5A86B3-3B93-437E-941A-3B8C069D2A09&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261257",
+     "title": "Ordinance adopting and implementing the First Amendment to the 2024-2027 Memorandum of Understanding (MOU) between the City and County of San Francisco and the Municipal Attorneys’ Association, to extend the term of the agreement through June 30, 2031; implement base wage increases for Fiscal Years (FYs) 2027-2028, 2028-2029, 2029-2030, and 2030-2031; agree that the City shall not issue any layoff notices or lay off any Permanent Civil Service employees through June 30, 2029; extend existing MOU provisions scheduled to sunset through June 30, 2027, or any other relevant date occurring during the term of the 2024-2027 MOU, through June 30, 2031; and agree that the parties may establish a City Wide Labor Management Committee to operate between FYs 2027-2031.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326653&GUID=774CACC1-959B-4835-BEDE-FEE4F961913E&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261258",
+     "title": "Ordinance adopting and implementing the First Amendment to the 2024-2027 Memorandum of Understanding (MOU) between the City and County of San Francisco and the San Francisco City Workers United (Painters), to extend the term of the agreement through June 30, 2031; implement base wage increases for Fiscal Years (FYs) 2027-2028, 2028-2029, 2029-2030, and 2030-2031; agree that the City shall not issue any layoff notices or lay off any Permanent Civil Service employees through June 30, 2029; extend existing MOU provisions scheduled to sunset through June 30, 2027, or any other relevant date occurring during the term of the 2024-2027 MOU, through June 30, 2031; and agree that the parties may establish a City Wide Labor Management Committee to operate between FYs 2027-2031.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326654&GUID=930B6405-C45D-4884-BF33-84C91942E367&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261259",
+     "title": "Ordinance adopting and implementing the First Amendment to the 2024-2027 Collective Bargaining Agreement (CBA) between the City and County of San Francisco and the International Brotherhood of Electrical Workers, Local 6, to extend the term of the agreement through June 30, 2031; implement base wage increases for Fiscal Years (FYs) 2027-2028, 2028-2029, 2029-2030, and 2030-2031; agree that the City shall not issue any layoff notices or lay off any Permanent Civil Service employees through June 30, 2029; extend existing CBA provisions scheduled to sunset through June 30, 2027, or any other relevant date occurring during the term of the 2024-2027 CBA, through June 30, 2031; and agree that the parties may establish a City Wide Labor Management Committee to operate between FYs 2027-2031.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326655&GUID=59B021D5-2582-48FD-A417-A1B0C97B89E1&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261103",
+     "title": "Ordinance amending the Labor and Employment Code to require minimum staffing levels when self-service checkout is used in certain drug retail establishments and food retail establishments; require an employee-staffed checkout station when self-service checkout is in operation; establish enforcement processes and penalties for violations; authorize the City Attorney to seek injunctive and monetary relief and attorneys’ fees; and authorize the Office of Labor Standards Enforcement to enforce, and establish rules, forms, and guidance for compliance.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8283728&GUID=F89BBFAE-70DA-448B-A5B3-C8675F7B9146&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261172",
+     "title": "Ordinance amending the Labor and Employment Code to grant the San Francisco Health Service System Executive Director, in lieu of the City Human Resources Director, the authority to determine when a contract for employee benefits for City employees does not qualify as a contract under the Health Care Accountability Ordinance.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8304813&GUID=F5B7D773-98D7-4D16-9518-4EE56E929A9A&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261194",
+     "title": "Resolution approving a Mills Act historical property contract between 1 Montgomery LLC, the owners of 1-25 Montgomery Street, and the City and County of San Francisco, under Administrative Code, Chapter 71; and authorizing the Planning Director and the Assessor-Recorder to execute and record the historical property contract.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8307216&GUID=467CB53A-05CE-4E26-8566-17D8696DA76F&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261195",
+     "title": "Resolution approving a Mills Act historical property contract between Tomaso Pozzi Living Trust, the owners of 67 Potomac Street, and the City and County of San Francisco, under Administrative Code, Chapter 71; and authorizing the Planning Director and the Assessor-Recorder to execute and record the historical property contract.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8307159&GUID=57ED4985-72BE-4CCB-851B-C57F976D9A04&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261196",
+     "title": "Resolution approving a Mills Act historical property contract between Fillmore Reserve LLC, the owners of 2261 Fillmore Street, and the City and County of San Francisco, under Administrative Code, Chapter 71; and authorizing the Planning Director and the Assessor-Recorder to execute and record the historical property contract.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8307261&GUID=484560D7-BA2E-44D8-A5E9-5BC95A1CFAEA&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261154",
+     "title": "Resolution authorizing the Department of Homelessness and Supportive Housing’s Executive Director, Chief Deputies, Deputy Directors and Program Directors to solicit donations from various private entities and organizations to support the expansion of temporary shelter and other homeless services to support people experiencing homelessness, notwithstanding the Behested Payment Ordinance.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8298238&GUID=8D449869-E03C-4E3C-87AA-6C026FF31834&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261179",
+     "title": "Resolution urging the San Francisco Employees’ Retirement System to review potential concentration and correlated risks associated with artificial intelligence investments; urging the California Public Employees’ Retirement System to re-evaluate their investments in and use of artificial intelligence; and urging Congress to reject bailouts of private entities from economic collapses as a result of the over valuation of artificial intelligence companies and technologies.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8304820&GUID=59AF3029-0723-4A39-84E3-10E9DB78B082&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261246",
+     "title": "Resolution authorizing the commencement of a judicial foreclosure action pursuant to the Mello-Roos Community Facilities Act of 1982, as amended, to collect delinquent special tax installments for City and County of San Francisco Community Facilities District No 2014-1 (Transbay Transit Center); and directing the removal of delinquent special tax installments from the county tax roll.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8314355&GUID=06CD1EB1-E8F4-414E-BBB7-238B5785325E&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261176",
+     "title": "Resolution approving an amendment to the Lease Agreement between the Port and Historic Pier 70, LLC for the Pier 70 Historic Core to 1) delete the facilities special tax, 2) create a single services special tax pursuant to a formula mutually agreed upon by Pier 70 Historic Developer, as tenant, and Port, as landowner, 3) delete provisions in the Original Lease which could impact the issuance of tax exempt bonds, 4) memorialize the storm water management responsibilities at the Historic Core, and to pass such responsibilities to the subtenants, as applicable, 5) correct a scrivener’s error in the calculation of Cash Flow Bonus eligibility (as described and defined in the Lease), and 6) memorialize and incorporate into the Lease certain other agreements and ordinances that have previously been entered into and adopted by the parties since the date of the Original Lease with no changes to the minimum monthly rent amount of $16,667 upon its commencement and no changes to the lease term of 66-years that commenced on July 29, 2015, and expiring on July 28, 2081; authorizing the Executive D",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8304817&GUID=37ACC5F2-C0C8-4DBA-A497-A0829C17EA87&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261177",
+     "title": "Resolution declaring the intention to establish the City and County of San Francisco Special Tax District No. 2026-1 (Pier 70 Historic Core Services); ordering and setting a time and place for a public hearing of the Board of Supervisors, sitting as a Committee of the Whole; determining other matters in connection therewith, as defined herein; and making findings under the California Environmental Quality Act.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8304818&GUID=6676BFD8-2AFD-4CDB-B616-3E5C0601148E&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261189",
+     "title": "Ordinance authorizing settlement of the lawsuit filed by Anthony Lewis against City and County of San Francisco for $150,000 and non-monetary terms; the lawsuit was filed on October 28, 2025, in the United States District Court, Northern District, Case No. 25-cv-09276-JCS; entitled Anthony Lewis v. City and County of San Francisco; the lawsuit involves San Francisco Public Library’s current policy which permits the Library to exclude dogs, including service dogs, when the person having control over the animal is unable to provide proof of the animal’s current rabies vaccination.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8307048&GUID=9F1F6688-DC23-47F8-9491-38E502C386E6&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261240",
+     "title": "Resolution approving settlement of the claim by the People of the State of California represented by the San Mateo County District Attorney against the City and County of San Francisco for $130,000 and a stipulated injunction; the People will file a lawsuit in San Mateo County Superior Court to obtain the stipulated judgment and injunction as part of the settlement; the claim involves alleged violations of the California Hazardous Waste Control Law and the Underground Storage of Hazardous Substances Law at the San Francisco International Airport’s Maintenance Yard.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8314169&GUID=1A1EFD67-03D8-466B-AE87-4925C3906B0B&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261241",
+     "title": "Resolution authorizing settlement of unlitigated claims on behalf of the City and County of San Francisco and the People of the State of California against Albertsons Companies, Inc. for abatement funds between $1,181,106 and $3,170,338 paid over nine years; the claims relate to Albertsons’ allegedly improper and unlawful practices, which contributed to the epidemic of opioid abuse and misuse and caused a public nuisance.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8314168&GUID=D0468430-31C4-4324-BEB7-09F2D0BDBEC5&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261248",
+     "title": "Ordinance amending the Labor and Employment Code to provide increases in minimum compensation to certain employees of San Francisco International Airport contractors and lessees at or near the San Francisco International Airport.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8319962&GUID=BC97101D-0309-42FC-9550-1DA942AA5440&Options=&Search=",
+     "type": "Ordinance"
+    }
+   ],
+   "projectPages": [],
+   "id": "bos:2026-12-03:1466195",
+   "agendaPosted": true
   },
   {
    "source": "sfmta",
@@ -154,6 +826,20 @@
   },
   {
    "source": "sfmta",
+   "kind": "sfmta-event",
+   "body": "SFMTA Santa's Cable Car",
+   "date": "2026-12-12",
+   "time": "11:00am",
+   "title": "Santa's Cable Car",
+   "url": "https://www.sfmta.com/calendar/santas-cable-car-0",
+   "agenda": null,
+   "items": [],
+   "projectPages": [],
+   "id": "sfmta:2026-12-12:santas-cable-car-0",
+   "agendaPosted": false
+  },
+  {
+   "source": "sfmta",
    "kind": "board",
    "body": "SFMTA Board of Directors",
    "date": "2026-12-15",
@@ -178,6 +864,20 @@
    "items": [],
    "projectPages": [],
    "id": "sfmta:2026-12-17:iscott-meeting-1629",
+   "agendaPosted": false
+  },
+  {
+   "source": "sfmta",
+   "kind": "sfmta-event",
+   "body": "SFMTA Santa's Cable Car",
+   "date": "2026-12-19",
+   "time": "11:00am",
+   "title": "Santa's Cable Car",
+   "url": "https://www.sfmta.com/calendar/santas-cable-car-1",
+   "agenda": null,
+   "items": [],
+   "projectPages": [],
+   "id": "sfmta:2026-12-19:santas-cable-car-1",
    "agendaPosted": false
   },
   {

@@ -1234,57 +1234,57 @@
  "sources": {
   "bci": {
    "id": "https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-29",
    "rows": 15280
   },
   "cameras": {
    "id": "d5uh-bk84",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-29",
    "rows": 27734
   },
   "crashes": {
    "id": "ubvf-ztfx",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-29",
    "rows": 66991
   },
   "epc": {
    "id": "https://services3.arcgis.com/i2dkYWmb4wHvYPda/arcgis/rest/services/draft_equity_priority_communities_pba2050plus_acs2022a/FeatureServer/0",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-29",
    "rows": 242
   },
   "lanes": {
    "id": "https://services.sfmta.com/arcgis/rest/services/DataSF/master/MapServer/54",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-29",
    "rows": 15444
   },
   "safety_zones": {
    "id": "vtn2-q8ky",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-29",
    "rows": 286
   },
   "signals": {
    "id": "ybh5-27n2",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-29",
    "rows": 1507
   },
   "slow_streets": {
    "id": "hkz3-itiu",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-29",
    "rows": 240
   },
   "speed_limits": {
    "id": "3t7b-gebn",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-29",
    "rows": 16083
   },
   "streets": {
    "id": "3psu-pn9h",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-30",
    "rows": 17176
   },
   "traffic_calming": {
    "id": "abhw-ffzx",
-   "read_on": "2026-11-25",
+   "read_on": "2026-11-29",
    "rows": 1686
   }
  },

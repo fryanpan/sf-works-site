@@ -1148,8 +1148,8 @@
   "reason": null
  },
  "dotmaps:8179": {
-  "listed": true,
-  "reason": null
+  "listed": false,
+  "reason": "finished: its published end, 2026-11-25, has passed, though the coordination feed still gives its status as Design"
  },
  "dotmaps:8181": {
   "listed": true,

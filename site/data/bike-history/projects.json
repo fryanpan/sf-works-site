@@ -67,7 +67,7 @@
    "page": "https://www.sfmta.com/node/28582"
   }
  ],
- "generated": "2026-11-24",
+ "generated": "2026-11-29",
  "years": [
   2015,
   2016,
@@ -1779,8 +1779,8 @@
    "phase": "Legislated",
    "stand_in": false,
    "teaser": null,
-   "image": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/images/2026-04/Sloat%20at%20Zoo.jpeg?itok=JUVBaVdJ",
-   "thumb": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/images/2026-04/Sloat%20at%20Zoo.jpeg?itok=JUVBaVdJ",
+   "image": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/images/2026-11/IMG_3112_1.jpeg?itok=ZDE2IQdW",
+   "thumb": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/images/2026-11/IMG_3112_1.jpeg?itok=ZDE2IQdW",
    "types": [
     "Accessibility",
     "Bike",
@@ -4347,7 +4347,7 @@
  "sources": {
   "project_geometry": {
    "name": "SFMTA project layer, live from its ArcGIS service, matched to blocks by tools/projects/project-blocks.py",
-   "generated": "2026-11-24",
+   "generated": "2026-11-29",
    "tolerances_m": {
     "point": 25.0,
     "line": 15.0,

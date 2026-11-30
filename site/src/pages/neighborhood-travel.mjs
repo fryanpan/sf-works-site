@@ -73,7 +73,7 @@ const median = (k) => {
 
 // ---- comfortable trips ------------------------------------------------------------------------------------------------
 
-const KIND_LABEL = { work: "Work", grocery: "Grocery store", library: "Library", park: "Park", commercial: "Commercial district", elementary: "Elementary school", high: "High school" };
+const KIND_LABEL = { work: "Work in SF", grocery: "Grocery store", library: "Library", park: "Park", commercial: "Commercial district", elementary: "Elementary school", high: "High school" };
 const DARK = RAMP[RAMP.length - 1], LIGHT = RAMP[1];
 function calmRows(mode) {
   return R.kinds.map(([k]) => {
@@ -101,7 +101,7 @@ function calmChart(mode, W) {
   }, { className: "nt-bars", label: `${mode === "walk" ? "Walking" : "Biking"}: residents expected to be comfortable on a 15-minute trip, by kind of place` });
 }
 const both = (fn) => `<div class="cw">${fn(640)}</div><div class="cn">${fn(350)}</div>`;
-const calmKey = () => `<p class="nt-legend-line"><span><span class="sw" style="background:${DARK}"></span>Expected to be comfortable making it</span><span><span class="sw" style="background:${LIGHT}"></span>${R.params.short_min} minutes or less on any street</span></p><p class="nt-src">Each label reads residents expected to be comfortable, of those within ${R.params.short_min} minutes. Bars are out of all ${sig2(R.residents)} residents, and Work out of the ${sig2(R.commuters)} commutes within the city.</p>`;
+const calmKey = () => `<p class="nt-legend-line"><span><span class="sw" style="background:${DARK}"></span>Expected to be comfortable making it</span><span><span class="sw" style="background:${LIGHT}"></span>${R.params.short_min} minutes or less on any street</span></p><p class="nt-src">Bars are out of all ${sig2(R.residents)} residents. Work is out of the ${sig2(R.commuters)} residents with a job in SF (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>`;
 
 const W_ = R.comfort.walk, B_ = R.comfort.bike;
 const EMC = R.comfort_basis.emc_share;
@@ -143,11 +143,6 @@ const NIGHT_HI = Math.ceil(Math.max(...R.night.night.filter((v) => v != null)) /
 const CRIME_HI = 10;
 
 const CSS = `<style>
-.nt-art .nt-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 6px; }
-.nt-art .nt-stat { border-top: 3px solid ${DARK}; padding-top: 6px; }
-.nt-art .nt-stat b { display: block; font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--ink); }
-.nt-art .nt-stat span { display: block; font-size: 0.86rem; color: var(--muted); line-height: 1.3; margin-top: 2px; }
-.nt-art .nt-stat em { font-style: normal; color: var(--ink); }
 .nt-art h2 { margin-top: 2.2em; }
 .nt-art h3 { margin-top: 1.6em; }
 .nt-art h4 { margin: 1.4em 0 0.3em; font-size: 1rem; }
@@ -181,9 +176,6 @@ const CSS = `<style>
 .nt-pop b { font-weight: 600; }
 @media (max-width: 900px) { .nt-grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
-  .nt-art .nt-stats { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .nt-art .nt-stat b { font-size: 1.3rem; display: inline; margin-right: 6px; }
-  .nt-art .nt-stat span { display: inline; }
   .nt-grid.g3, .nt-grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .nt-panel .glmap { height: 190px; }
   .nt-panel h4 { font-size: 0.82rem; }
@@ -363,62 +355,56 @@ export function render() {
   const body = `${CSS}
 <div class="nt-art">
 <h1>${esc(TITLE)}</h1>
-<div class="nt-stats">
-  <div class="nt-stat"><b>${sig2(W_.grocery[1])}</b><span>of ${sig2(R.residents)} residents (${pct(W_.grocery[1], R.residents)}) would be comfortable on a ${P.short_min}-minute <em>walk</em> to a grocery store</span></div>
-  <div class="nt-stat"><b>${sig2(B_.grocery[1])}</b><span>(${pct(B_.grocery[1], R.residents)}) would be comfortable on a ${P.short_min}-minute <em>bike</em> ride to one</span></div>
-  <div class="nt-stat"><b>${sig2(R.muni.residents[0])}</b><span>(${pct(R.muni.residents[0], R.residents)}) live within a quarter mile of a <em>Muni</em> route scheduled every 5 minutes or better</span></div>
-</div>
-<p class="lede">How safe and how easy it is to get around San Francisco from where its ${sig2(R.residents)} residents live. ${a(ABOUT, "How we measured")}.</p>
+<p class="lede">Of ${sig2(R.residents)} San Franciscans, ${sig2(W_.grocery[1])} (${pct(W_.grocery[1], R.residents)}) would be comfortable walking to a grocery store within ${P.short_min} minutes, ${sig2(B_.grocery[1])} (${pct(B_.grocery[1], R.residents)}) biking there, and ${sig2(R.muni.residents[0])} (${pct(R.muni.residents[0], R.residents)}) live near a Muni route that comes every 5 minutes. ${a(ABOUT, "How we measured")}.</p>
 ${toc}
 
 <h2 id="safety">Safety</h2>
 <h3 id="traffic-stress">Traffic Stress</h3>
-<p>Each block and crossing gets a comfort score, the share of people who'd be comfortable walking or biking it, from Danish street ratings with the biking levels set to San Franciscans' own answers in ${a("https://www.sfmta.com/media/36093/download?inline", "SFMTA's 2023 survey")}. A trip takes the most comfortable route that's within ${P.short_min} minutes and no more than ${P.detour_pct}% longer than the shortest, and it scores as its least comfortable block or crossing.</p>
+<p>Each trip scores as its least comfortable block or crossing: the share of people who'd be comfortable on it, set to San Franciscans' answers in ${a("https://www.sfmta.com/media/36093/download?inline", "SFMTA's 2023 survey")}.</p>
 
 <h4 id="walking">Walking</h4>
-<p>How many residents have the nearest place of each kind within a ${P.short_min}-minute walk at about ${walkMph} mph, and how many of them we'd expect to be comfortable making the trip. Work is each person's own commute, for the ${sig2(R.commuters)} residents who work in the city outside their own block group (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>
 ${calmKey()}
 ${both((w) => calmChart("walk", w))}
-<p class="nt-src">Restaurants aren't in our data, so the nearest commercial district stands in for shops and restaurants. Places: ${a("/daily-trips/about", "the Daily Trips map's")} schools, libraries, parks, grocery stores and commercial zoning.</p>
+<p class="nt-src">Places from ${a("/daily-trips/about", "the Daily Trips map")}. A commercial district stands in for shops and restaurants.</p>
 
 <h4 id="biking">Biking</h4>
-<p>The same count for a ${P.short_min}-minute ride at ${P.ride_mph} mph. In SFMTA's survey, ${p100(EMC.flex)} of residents were comfortable in a bike lane with flexible posts, ${p100(EMC.paint)} in a painted lane and ${p100(EMC.shared)} sharing a lane with cars.</p>
+<p>The same, for a ${P.short_min}-minute ride at ${P.ride_mph} mph.</p>
 ${calmKey()}
 ${both((w) => calmChart("bike", w))}
 
 <h3 id="crime">Crime</h3>
-<h4 id="feeling-unsafe-at-night">Feeling Unsafe at Night</h4>
-<p>In the city's 2023 survey, ${Math.round(R.night.city)}% of residents said they feel unsafe walking alone in their neighborhood at night. The survey reports by neighborhood, so each one prints its own figure, and gray means fewer than ${R.night.min_answers} answers.</p>
+<h4 id="feel-unsafe-walking-at-night">Feel Unsafe Walking at Night</h4>
+<p>${Math.round(R.night.city)}% of residents feel unsafe walking alone in their neighborhood at night.</p>
 <figure class="nt-one">
 <div class="nt-key"><span>0%</span><span class="nt-ramp" style="background:${grad}"><span class="tick" style="left:calc(${(100 * R.night.city / NIGHT_HI).toFixed(1)}% - 1px)"></span></span><span>${NIGHT_HI}%</span><span>| SF ${Math.round(R.night.city)}%</span><span class="none"></span><span>too few answers</span></div>
 ${mapEl("night-areas", NIGHT_HI, "Map of San Francisco neighborhoods by the share who feel unsafe walking alone at night")}
-<figcaption class="nt-src">${a("https://data.sfgov.org/d/nufj-bfbw", "City Survey")} 2023, residents rating their safety walking alone at night 1 or 2 of 5, by Analysis Neighborhood. Each figure is within about 10 points either way.</figcaption>
+<figcaption class="nt-src">${a("https://data.sfgov.org/d/nufj-bfbw", "City Survey")} 2023, rating it 1 or 2 of 5. Each figure is within about 10 points.</figcaption>
 </figure>
 
 <h4 id="crime-near-muni-stops">Crime Near Muni Stops</h4>
-<p>${crime.at_any_stop.toLocaleString("en-US")} of the city's ${crime.incidents.toLocaleString("en-US")} violent crime reports in the past year, about half, were within ${P.stop_ft} feet of a stop on a frequent Muni line, though those stops sit at only ${sig2(crime.corners_with_stop)} of the city's ${sig2(crime.corners_with_stop + crime.corners_without)} street corners. They're on the busiest streets, where more people are around, so this doesn't show that stops draw crime or that riding is riskier.</p>
+<p>About half of last year's violent crime reports (${crime.at_any_stop.toLocaleString("en-US")} of ${crime.incidents.toLocaleString("en-US")}) were within ${P.stop_ft} feet of a frequent Muni stop. Those stops are on the busiest streets, so this doesn't show that stops draw crime.</p>
 <figure class="nt-one">
 <div class="nt-key"><span>0</span><span class="nt-ramp" style="background:${grad}"></span><span>${CRIME_HI}+ reports within ${P.stop_ft} feet of the stop</span></div>
 ${mapEl("stops", CRIME_HI, "Map of Muni stops by violent crime reports within 200 feet")}
-<figcaption class="nt-src">${a("https://data.sfgov.org/d/wg3w-h783", "SFPD incident reports")} for assault, robbery, rape and weapons, ${longDate(crime.from)} to ${longDate(crime.to)}. SFPD places each report at its nearest intersection, so we count reports within ${P.stop_ft} feet of the stop.</figcaption>
+<figcaption class="nt-src">${a("https://data.sfgov.org/d/wg3w-h783", "SFPD incident reports")} for assault, robbery, rape and weapons, ${longDate(crime.from)} to ${longDate(crime.to)}.</figcaption>
 </figure>
 
 <h2 id="convenience">Convenience</h2>
 <h3 id="how-workers-get-to-work">How Workers Get to Work</h3>
-<p>The share of each tract's working residents by how they usually get to work, from the ${a("https://data.census.gov/table?q=B08301&g=050XX00US06075$1400000", "Census Bureau's 2020 to 2024 survey")}. All five maps share one scale, so their colors compare. Taxi, motorcycle and other ways, about ${Math.round(100 * (1 - MODES.reduce((t, k) => t + CITY[k], 0)))}%, aren't shown.</p>
+<p>How each tract's workers usually get to work, from the ${a("https://data.census.gov/table?q=B08301&g=050XX00US06075$1400000", "Census Bureau's 2020 to 2024 survey")}. The maps share one scale.</p>
 <div class="fig wide"><div class="nt-grid g3">${modePanels}</div></div>
-<p>These five-year maps include 2021, when 45.6% of workers worked from home, so they overstate working from home and understate transit. The ${a("https://data.census.gov/table/ACSDT1Y2024.B08301?g=050XX00US06075", "2024 one-year survey")} has 21.4% working from home, 25.0% on transit, 30.4% driving alone, 10.0% walking and 3.8% biking citywide.</p>
+<p class="nt-src">The five years include 2021's work-from-home peak. In ${a("https://data.census.gov/table/ACSDT1Y2024.B08301?g=050XX00US06075", "2024 alone")}, 21% worked from home and 25% took transit.</p>
 
 <h3 id="time-to-get-downtown">Time to Get Downtown</h3>
-<p>Minutes from the middle of each tract to City Hall. Muni trips leave between 8 and 9 AM on ${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")} and count the walk and the wait. Walking is at a child's 2 mph, as on our school maps, biking at ${P.ride_mph} mph on any street and driving at ${a("https://api.sfcta.org/api/inrix_rt_hourly_exp?date=eq.2026-09&period=eq.8", "SFCTA's 13.4 mph morning speed")} plus 3 minutes to park.</p>
+<p>Minutes to City Hall at 8 AM: Muni with the walk and wait (${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}), biking at ${P.ride_mph} mph, driving at ${a("https://api.sfcta.org/api/inrix_rt_hourly_exp?date=eq.2026-09&period=eq.8", "SFCTA's morning speed")} plus 3 minutes to park, and walking at 2 mph.</p>
 <div class="fig wide">${key("cityhall_muni", { hi: CH_HI, city: null })}<div class="nt-grid g4">${chPanels}</div></div>
 
 <h3 id="muni-frequency-near-home">Muni Frequency Near Home</h3>
-<p>How often the most frequent route comes at a stop within a quarter mile of home, from 7 to 9 AM on ${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}, for each census block.</p>
+<p>How often the most frequent route comes within a quarter mile of home, 7 to 9 AM (${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}).</p>
 <figure class="nt-one">
 <p class="nt-legend-line">${MB_LABEL.map((l, b) => `<span><span class="sw" style="background:${MB_COLOR[b]}"></span>${l}: <b>${sig2(R.muni.residents[b])}</b> (${pct(R.muni.residents[b], R.residents)})</span>`).join("")}</p>
 <div class="glmap" data-ntmap="muni-bands" data-src="/daily-trips/blocks.json" role="region" aria-label="Map of San Francisco blocks by how often Muni comes nearby"></div>
-<figcaption class="nt-src">Residents from the ${a("https://data.sfgov.org/d/p2fw-hsrv", "2020 Census")}. One route counts at a time, so two routes every 10 minutes at one stop still count as every 10.</figcaption>
+<figcaption class="nt-src">Residents from the ${a("https://data.sfgov.org/d/p2fw-hsrv", "2020 Census")}. Routes aren't combined.</figcaption>
 </figure>
 </div>
 ${MAP_HEAD}

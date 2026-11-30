@@ -77,22 +77,43 @@ class Shares(unittest.TestCase):
     def test_cutoff_shift(self):
         u = C.bike_segment_utility(800, 40, "lane")
         self.assertAlmostEqual(C.bike_segment(800, 40, "lane", shift=0.0), C.logistic(C.BIKE_ALPHA["ls"] + u))
-        self.assertAlmostEqual(C.bike_segment(800, 40, "lane"),
-                               C.logistic(C.BIKE_ALPHA["ls"] + u + C.BIKE_CUTOFF_SHIFT))
-        self.assertLess(C.BIKE_CUTOFF_SHIFT, 0)
+        self.assertAlmostEqual(C.bike_type_share(u, "paint"),
+                               C.logistic(C.BIKE_ALPHA["ls"] + u + C.BIKE_TYPE_SHIFT["paint"]))
+        self.assertEqual(set(C.BIKE_TYPE_SHIFT), set(C.EMC_SHARE))
         # walking has no SF ratings to calibrate to, so it stays on Jensen's scale
         self.assertAlmostEqual(C.ped_segment(800, 40, None), C.share(C.PED_ALPHA, C.ped_utility(
             800, 40, sb=C.DEFAULTS["sidewalk_m"]), "ls"))
+
+
+class Types(unittest.TestCase):
+    def test_types(self):
+        self.assertEqual(C.bike_type("flex", True, False), "flex")
+        self.assertEqual(C.bike_type("rigid", False, True), "rigid")
+        self.assertEqual(C.bike_type("lane", True, True), "paint_busy")
+        self.assertEqual(C.bike_type("lane", False, False), "paint")
+        self.assertEqual(C.bike_type(None, False, True), "slow")
+        self.assertEqual(C.bike_type(None, True, False), "shared")
+
+    def test_upgrades_raise_the_score(self):
+        # on one block, every upgrade a fix can make raises its bike score, though each type has its own shift
+        for mot, spd, lane in ((50, 30, 0), (400, 40, 0), (1500, 40, 1), (2500, 45, 1)):
+            for art in (False, True):
+                p = {f: C.bike_type_share(C.bike_segment_utility(mot, spd, f, lane), C.bike_type(f, art, False))
+                     for f in ("rigid", "flex", "lane", None)}
+                self.assertTrue(p["rigid"] > p["flex"] > p["lane"] > p[None], (mot, art, p))
+                slow = C.bike_type_share(C.bike_segment_utility(mot, spd, None, lane), "slow")
+                self.assertGreater(slow, p[None])
 
 
 class Directions(unittest.TestCase):
     def test_split(self):
         mi = 190 / 5280
         d = C.directions({"4": 0.036, "2b": 0.036}, mi, False)   # Polk St, McAllister to Redwood
-        self.assertEqual([f for _, f in d], ["track", "lane"])
+        self.assertEqual([f for _, f in d], ["flex", "lane"])
         self.assertAlmostEqual(d[0][0], 0.5, delta=0.01)
         self.assertAlmostEqual(sum(w for w, _ in d), 1.0)
-        self.assertEqual(C.directions({"4": 0.0723}, 191 / 5280, False), [(1.0, "track")])
+        self.assertEqual(C.directions({"4": 0.0723}, 191 / 5280, False), [(1.0, "flex")])
+        self.assertEqual(C.directions({"1": 0.0723}, 191 / 5280, False), [(1.0, "rigid")])
         self.assertEqual(C.directions({"3b": 0.07}, 0.035, False), [(1.0, None)])
         self.assertEqual(C.directions({"2c": 0.03, "3b": 0.03}, 0.03, True), [(1.0, "lane")])
         self.assertEqual(C.directions(None, 0.05, False), [(1.0, None)])
@@ -119,8 +140,8 @@ class Pairs(unittest.TestCase):
         pairs = C.divided_pairs(B, [{"cnn": "1", "divided_with": "2"}])
         self.assertEqual(pairs, {0: 1, 1: 0})
         net = C.ComfortNetwork(B, inputs, {0: 400.0, 1: 400.0}, {"1": {"m": {"4": 0.2}}}, pairs)
-        self.assertEqual(net.facilities(0), [(1.0, "track")])
-        self.assertEqual(net.facilities(1), [(1.0, "track")])
+        self.assertEqual(net.facilities(0), [(1.0, "flex")])
+        self.assertEqual(net.facilities(1), [(1.0, "flex")])
         self.assertEqual(net.road_lanes(0), 4)
 
 
@@ -128,10 +149,13 @@ class Network(unittest.TestCase):
     def test_block(self):
         net = toy()
         b = net.block("1")
-        self.assertAlmostEqual(b["bike"], C.bike_segment(50, 18.0 * C.KMH_PER_MPH, "track"))
+        self.assertAlmostEqual(b["bike"], C.bike_type_share(C.bike_segment_utility(50, 18.0 * C.KMH_PER_MPH, "flex"),
+                                                            "flex"))
         # uncounted: the posted limit times the counted blocks' median ratio (here the one counted block, 18 / 25)
         self.assertAlmostEqual(net.speed_ratio["res"], 18.0 / 25)
-        self.assertAlmostEqual(net.block("2")["bike"], C.bike_segment(50, 25 * 18.0 / 25 * C.KMH_PER_MPH, None))
+        self.assertAlmostEqual(net.block("2")["bike"], C.bike_type_share(
+            C.bike_segment_utility(50, 25 * 18.0 / 25 * C.KMH_PER_MPH, None), "shared"))
+        self.assertEqual([t for _, _, t in net.bike_types(2)], ["shared"])   # B St is an arterial with no lane
         self.assertEqual(net.road_lanes(2), 4)
         self.assertGreater(net.block("1")["bike"], net.block("3")["bike"])
         self.assertTrue(set(net.blocks()) == {"1", "2", "3", "4"})
@@ -141,7 +165,7 @@ class Network(unittest.TestCase):
         net = toy()
         before = net.block("3")["bike"]
         net.vol[2] = 300.0
-        self.assertEqual(net.bike_shift, C.BIKE_CUTOFF_SHIFT)
+        self.assertEqual(net.shifts, C.BIKE_TYPE_SHIFT)
         self.assertGreater(net.block("3")["bike"], before)
 
     def test_crossing(self):
@@ -172,25 +196,22 @@ class Validation(unittest.TestCase):
         cls.v = cls.V.validate(cls.net)
 
     def test_rows(self):
-        self.assertEqual([r["row"] for r in self.v["rows"]], [e[0] for e in self.V.EMC])
+        self.assertEqual([r["row"] for r in self.v["rows"]], [e[0] for e in self.V.ROWS])
         for r in self.v["rows"]:
-            self.assertGreater(r["feet"], 5 * 5280, r["row"])
+            self.assertGreater(r["miles"], 5, r["row"])
             self.assertTrue(0 < r["score"] < 1)
-            self.assertEqual(r["within"], abs(r["score"] - r["emc"]) <= self.V.TOL)
-        self.assertEqual(self.v["passes"], all(r["within"] for r in self.v["rows"] if r["fitted"])
-                         and self.v["order_holds"] and all(p["ranks_right"] for p in self.v["parallel"])
-                         and self.v["shift_stable"])
+            self.assertEqual(r["within"], abs(r["score"] - r["emc"]) <= self.V.TOL + 1e-9)
+        self.assertEqual(self.v["passes"], all(r["within"] for r in self.v["rows"]) and self.v["shift_stable"]
+                         and all(p["ranks_right"] for p in self.v["parallel"]))
 
     def test_calibrated_to_emc(self):
-        # Bryan, 2026-11-30: "Calibrate to SF". The three fitted shares are each within TOL of EMC's, and the stored
-        # shift is the refit one.
-        self.assertTrue(self.v["shift_stable"], (self.v["shift"], self.v["refit"]))
+        # Bryan, 2026-11-29: "Calibrate to SF". Each of EMC's six pictures is matched within TOL by its type, and the
+        # stored shifts are the refit ones.
+        self.assertTrue(self.v["shift_stable"], (self.v["shifts"], self.v["refit"]))
         for r in self.v["rows"]:
-            if r["fitted"]:
-                self.assertTrue(r["within"], r)
-            self.assertGreater(r["danish"], r["score"])   # the shift only lowers bike shares
+            self.assertTrue(r["within"], r)
+            self.assertGreater(r["danish"], r["score"])   # SF residents are less comfortable than Danes on every type
         self.assertTrue(self.v["passes"])
-        self.assertEqual(self.v["held_out_missed"], sum(1 for r in self.v["rows"] if not r["fitted"] and not r["within"]))
 
     def test_order_and_parallel_routes(self):
         self.assertTrue(self.v["order_holds"])

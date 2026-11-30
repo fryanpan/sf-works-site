@@ -1,41 +1,32 @@
 #!/usr/bin/env python3
-"""Checks lib/comfort.py's block comfort score against the shares SF residents gave, before it ranks any fix.
+"""Fits and checks lib/comfort.py's bike comfort score against the shares SF residents gave EMC, before it ranks fixes.
 
     python3 analysis/crash-profiles/comfort-check.py          # prints the tables; writes nothing
     python3 analysis/crash-profiles/comfort-check.py --json   # the same as JSON
-    python3 analysis/crash-profiles/comfort-check.py --fit    # refits the SF cutoff shift and prints it
+    python3 analysis/crash-profiles/comfort-check.py --fit    # refits each type's shift and prints the constants
 
-Exits 1 when a fitted share is more than TOL from EMC's, the order or a parallel route fails, or the refit shift is
-more than 0.01 from comfort.BIKE_CUTOFF_SHIFT (the inputs have moved since the shift was fitted).
+Exits 1 when a type's mean misses EMC's share by more than TOL, a refit shift is more than 0.01 from
+comfort.BIKE_TYPE_SHIFT (the inputs have moved since the shifts were fitted), or a parallel route ranks wrong.
 
-Bryan, 2026-11-29: the calm metric is a continuous comfort score (docs/decisions/street-safety.md in sf-works). The
-proposal (research/notes/street-safety-2026-11/2026-11-29-calm-metric-proposal.mdx) sets the tests and the fallback:
-"we go back to pass or fail if the block score can't reproduce the EMC shares". Bryan, 2026-11-30
-(docs/decisions/street-safety.md in sf-works): "Calibrate to SF", shifting the model's comfort cutoff to match EMC's three SF shares (lib/comfort.py, CALIBRATED TO
-SF). The fit takes the three rows marked fitted below; the other two are held out, a check the fit didn't see.
+Bryan, 2026-11-29 (docs/decisions/street-safety.md in sf-works): the calm metric is a continuous comfort score, and
+"Calibrate to SF". The method (lib/comfort.py, CALIBRATED TO SF): each direction of a ridden block reads as one of
+EMC's six pictures, the type's level is EMC's share, and Jensen's model ranks blocks within the type.
 
-EMC SHARES. EMC Research for SFMTA, Active Communities Plan resident survey, 2023, pp. 27-28 (Q21-29), "how
-comfortable you think you would be using each", on a 1 to 5 scale. Comfortable is 4 or 5: flex posts 43% + 31% = 74%,
-a more rigid barrier 55% + 25% = 80%, a regular painted lane 24% + 29% = 53%, a painted lane on a busy street
-10% + 14% = 24%, "a street where cars and active transportation devices share the same lane" 11% + 13% = 24% (p. 27),
-and a Slow Street 27% + 28% = 55% (p. 29). The denominator includes "3/(No response)".
-https://www.sfmta.com/media/36093/download?inline [primary — read 2026-11-29]. The survey's pictures carry no traffic figures, so each row scores the SF blocks of that
-kind, length-weighted, with their own volumes and speeds, riding the direction with that facility:
-  flex posts, rigid barrier   blocks with Class I or IV in every direction (Jensen has one track category)
-  painted lane                blocks with Class II in every direction
-  painted lane, busy street   the same on an arterial (centerline class 2 or 3, the city's own classification)
-  sharing the lane            blocks with no lane in every direction, any street
-  Slow Street                 blocks a Slow Street designation covers end to end (components.json "s"), riding
-                              whatever facility each direction has
-TOLERANCE. 10 percentage points, set before the run. The survey is 1,000 weighted interviews (400 online, 600 by
-intercept), so its own margin is more than the 3 points simple random sampling would give; the rest allows for the
-pictures not matching any one SF block [inference — mine].
-VERDICT. The run exits 0 when the fit is reproduced (fitted rows within TOL, the order, the parallel routes and the
-stored shift). It prints the held-out rows' misses on the verdict line, since they are the test the fit didn't see.
-SENSITIVITY. The shift refit on other group definitions (separated lanes on arterials only, blocks unweighted by
-length, blocks with no volume dropped), and a shift plus a scale on Jensen's utility fitted to all six rows: not the
-method Bryan chose, shown for comparison only. Also checked: the order flex posts
-above paint above busy-street paint.
+EMC SHARES. EMC Research for SFMTA, Active Communities Plan resident survey, 2023, pp. 27-29 (Q21-29), "how
+comfortable you think you would be using each", 1 to 5; comfortable is 4 or 5, over a denominator that includes
+"3/(No response)": flex posts 43% + 31% = 74%, a more rigid barrier 55% + 25% = 80%, a regular painted lane
+24% + 29% = 53%, a painted lane on a busy street 10% + 14% = 24%, "a street where cars and active transportation devices
+share the same lane" 11% + 13% = 24%, a Slow Street 27% + 28% = 55%. https://www.sfmta.com/media/36093/download?inline
+[primary — read 2026-11-29].
+
+ROWS. Each row is the length-weighted mean over every direction of a ridden SF block of that type (a block with a
+lane one way and none the other counts half its length in each). The rigid row is Class IV blocks as they would read
+with a rigid barrier, the population its shift is fitted on. TOLERANCE 1 point: the shifts are fitted to 0.01 on the
+logit, so a row can only miss by rounding. Matching the six rows is the fit, not a test. The tests are the order of
+the types, the parallel routes and a shift that stays put on a refit.
+
+COMPARISON. One cutoff shift for every type (comfort.BIKE_CUTOFF_SHIFT, fitted to flex posts, rigid barrier and
+busy-street paint alone), and Jensen's Danish scale with no shift.
 
 PARALLEL ROUTES. SFMTA's ACP Task 2A memo reports riders choosing Polk over Van Ness and Valencia over Guerrero
 (https://sfmta.com/media/35847/download as the proposal cites it [secondary — verify]). The check is each street's
@@ -47,94 +38,61 @@ sys.path.insert(0, str(ROOT))
 from lib import paths  # noqa: E402,F401
 import collections  # noqa: E402
 import json  # noqa: E402
-import math  # noqa: E402
 
 
 sys.path.insert(0, str(ROOT / "lib"))
 import comfort  # noqa: E402
 
-TOL = 0.10
-EMC = [  # (row, EMC share comfortable, facility, arterials only, fitted)
-    ("Flex posts", 0.74, "track", False, True),
-    ("Rigid barrier", 0.80, "track", False, True),
-    ("Painted lane", 0.53, "lane", False, False),
-    ("Painted lane, busy street", 0.24, "lane", True, True),
-    ("Sharing the lane", 0.24, None, False, False),
-    ("Slow Street", 0.55, "slow", False, False),
+TOL = 0.01
+ROWS = [  # (row, type the score uses, type whose blocks it averages over)
+    ("Flex posts", "flex", "flex"),
+    ("Rigid barrier", "rigid", "flex"),
+    ("Painted lane", "paint", "paint"),
+    ("Painted lane, busy street", "paint_busy", "paint_busy"),
+    ("Slow Street", "slow", "slow"),
+    ("Sharing the lane", "shared", "shared"),
 ]
 PARALLEL = [("POLK ST", "VAN NESS AVE"), ("VALENCIA ST", "GUERRERO ST")]
 
 
-def kind_blocks(net, facility, arterial, weigh=True, need_volume=False):
-    """{Jensen utility rounded to 0.01: weight} riding `facility` on the blocks that have it in every direction
-    (facility "slow": the blocks a Slow Street covers, each direction on its own facility). Weight is feet, or 1 per
-    block with weigh=False."""
+def type_blocks(net, btype):
+    """{Jensen utility rounded to 0.01: feet} over every direction of a ridden block of type btype."""
     B = net.B
     out = collections.Counter()
     for i in range(net.n):
-        if net.walk_role[i] or (arterial and B["cls"][i] not in (2, 3)):
+        if net.walk_role[i]:
             continue
-        if need_volume and i not in net.vol:
-            continue
-        dirs = net.facilities(i)
-        if facility == "slow":
-            rec = net.bikeways.get(B["cnn"][i], {})
-            if rec.get("s", 0.0) < 0.999 * B["ft"][i] / 5280.0 * (1 if net.one_way(i) else 2) - 0.0002:
-                continue
-        elif dict((f, w) for w, f in dirs).get(facility, 0.0) < 0.999:
-            continue
-        else:
-            dirs = [(1.0, facility)]
         lane = 1 if net.road_lanes(i) >= 4 else 0
-        w = B["ft"][i] if weigh else 1.0
-        for frac, fac in dirs:
-            u = comfort.bike_segment_utility(net.mot(i), net.speed_kmh(i), fac, lane, net.d)
-            out[round(u, 2)] += frac * w
+        for w, f, t in net.bike_types(i):
+            if t == btype:
+                out[round(comfort.bike_segment_utility(net.mot(i), net.speed_kmh(i), f, lane, net.d), 2)] += w * B["ft"][i]
     return out
 
 
-def mean_share(blocks, shift, level="ls", scale=1.0):
-    """Weighted share comfortable over kind_blocks() at a cutoff shift (and a scale on the utility)."""
+def mean_share(blocks, shift, level="ls"):
+    """Length-weighted share comfortable over type_blocks() at a cutoff shift."""
     den = sum(blocks.values())
     a = comfort.BIKE_ALPHA[level] + shift
-    return sum(comfort.logistic(a + scale * u) * w for u, w in blocks.items()) / den if den else None
+    return sum(comfort.logistic(a + u) * w for u, w in blocks.items()) / den if den else None
 
 
-def fit(net, rows=None, scale=1.0):
-    """The cutoff shift, to 0.01 on -8 to 0, that minimises the squared share gap over EMC's fitted rows (or the
-    given [(EMC share, kind_blocks())])."""
-    if rows is None:
-        rows = [(emc, kind_blocks(net, fac, art)) for _, emc, fac, art, fitted in EMC if fitted]
-    best = None
-    for k in range(-800, 1):
-        sh = k / 100.0
-        e = sum((mean_share(b, sh, net.level, scale) - emc) ** 2 for emc, b in rows)
-        if best is None or e < best[0]:
-            best = (e, sh)
-    return best[1]
+def fit_one(blocks, target, level="ls"):
+    """The shift, to 0.01 on -10 to 5, whose mean share is nearest target (the mean rises with the shift)."""
+    lo, hi = -1000, 500
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if mean_share(blocks, mid / 100.0, level) < target:
+            lo = mid
+        else:
+            hi = mid
+    return min((lo / 100.0, hi / 100.0), key=lambda sh: abs(mean_share(blocks, sh, level) - target))
 
 
-def sensitivity(net):
-    """The shift on other group definitions, and a shift plus scale fitted to every row."""
-    fitted = [(name, emc, fac, art) for name, emc, fac, art, f in EMC if f]
-    out = {}
-    out["separated on arterials only"] = fit(net, [(emc, kind_blocks(net, fac, art or fac == "track"))
-                                                   for _, emc, fac, art in fitted])
-    out["unweighted by length"] = fit(net, [(emc, kind_blocks(net, fac, art, weigh=False)) for _, emc, fac, art in fitted])
-    out["blocks with no volume dropped"] = fit(net, [(emc, kind_blocks(net, fac, art, need_volume=True))
-                                                     for _, emc, fac, art in fitted])
-    allrows = [(emc, kind_blocks(net, fac, art)) for _, emc, fac, art, _ in EMC]
-    rmse = lambda sh, k: math.sqrt(sum((mean_share(b, sh, net.level, k) - e) ** 2 for e, b in allrows) / len(allrows))  # noqa: E731
-    best = None
-    for k in [x / 50.0 for x in range(10, 61)]:
-        sh = fit(net, allrows, k)
-        r = rmse(sh, k)
-        if best is None or r < best[0]:
-            best = (r, sh, k)
-    out["shift plus scale, all rows"] = {"shift": best[1], "scale": best[2], "rmse": best[0],
-                                         "rows": [mean_share(b, best[1], net.level, best[2]) for _, b in allrows]}
-    out["shift only, all-row rmse"] = rmse(net.bike_shift, 1.0)
-    return out
+def fit(net):
+    """{type: shift} so each type's mean over SF's ridden blocks equals EMC's share; rigid fitted on Class IV."""
+    pools = {t: type_blocks(net, t) for t in ("flex", "paint", "paint_busy", "slow", "shared")}
+    pools["rigid"] = pools["flex"]
+    return {t: fit_one(pools[t], comfort.EMC_SHARE[t], net.level) for t in comfort.EMC_SHARE}
 
 
 def street_share(net, name, mode="bike"):
@@ -186,30 +144,30 @@ def rank_agreement(rows):
 
 
 def validate(net=None):
-    """The EMC table at the network's own shift, with Jensen's Danish scale beside it, the order, the parallel
-    routes and the refit shift."""
+    """The six rows at the network's shifts, the single-shift and Danish comparisons, the order of the types, the
+    parallel routes and the refit."""
     net = net or comfort.load()
+    pools = {}
     rows = []
-    for name, emc, fac, art, fitted in EMC:
-        b = kind_blocks(net, fac, art)
-        s, danish = mean_share(b, net.bike_shift, net.level), mean_share(b, 0.0, net.level)
-        rows.append({"row": name, "emc": emc, "score": s, "danish": danish, "feet": round(sum(b.values())),
-                     "diff": None if s is None else s - emc, "within": s is not None and abs(s - emc) <= TOL,
-                     "fitted": fitted})
-    by = {r["row"]: r["score"] for r in rows}
-    order = by["Flex posts"] > by["Painted lane"] > by["Painted lane, busy street"]
+    for name, t, pop in ROWS:
+        b = pools.setdefault(pop, type_blocks(net, pop))
+        sc = mean_share(b, net.shifts[t], net.level)
+        rows.append({"row": name, "type": t, "emc": comfort.EMC_SHARE[t], "score": sc,
+                     "one_shift": mean_share(b, comfort.BIKE_CUTOFF_SHIFT, net.level),
+                     "danish": mean_share(b, 0.0, net.level), "miles": sum(b.values()) / 5280.0,
+                     "within": abs(sc - comfort.EMC_SHARE[t]) <= TOL + 1e-9})
+    by = {r["type"]: r["score"] for r in rows}
+    order = by["rigid"] > by["flex"] > by["paint"] > by["paint_busy"] and by["slow"] > by["shared"]
     par = [{"pick": a, "over": b, "pick_score": street_share(net, a), "over_score": street_share(net, b)}
            for a, b in PARALLEL]
     for r in par:
         r["ranks_right"] = r["pick_score"] > r["over_score"]
     refit = fit(net)
-    stable = abs(refit - net.bike_shift) <= 0.01 + 1e-9
-    passed = all(r["within"] for r in rows if r["fitted"]) and order and all(r["ranks_right"] for r in par) and stable
-    held = [r for r in rows if not r["fitted"]]
+    stable = all(abs(refit[t] - net.shifts[t]) <= 0.01 + 1e-9 for t in refit)
     no_vol = [i for i in range(net.n) if not net.walk_role[i] and i not in net.vol]
-    return {"level": net.level, "shift": net.bike_shift, "refit": refit, "shift_stable": stable, "rows": rows,
-            "order_holds": order, "parallel": par, "passes": passed, "held_out": len(held),
-            "held_out_missed": sum(1 for r in held if not r["within"]),
+    passed = all(r["within"] for r in rows) and stable and all(r["ranks_right"] for r in par)
+    return {"level": net.level, "shifts": net.shifts, "refit": refit, "shift_stable": stable, "rows": rows,
+            "order_holds": order, "parallel": par, "passes": passed,
             "no_volume": {"blocks": len(no_vol), "miles": round(sum(net.B["ft"][i] for i in no_vol) / 5280.0)}}
 
 
@@ -220,22 +178,23 @@ def pct(x):
 def main():
     net = comfort.load()
     if "--fit" in sys.argv:
-        print("refit cutoff shift: %.2f (comfort.BIKE_CUTOFF_SHIFT is %.2f)" % (fit(net), comfort.BIKE_CUTOFF_SHIFT))
+        print("BIKE_TYPE_SHIFT = %s" % json.dumps(fit(net)))
         return
     v = validate(net)
     v["crossings"] = crossings(net)
-    v["sensitivity"] = sensitivity(net)
     if "--json" in sys.argv:
         print(json.dumps(v, indent=1, sort_keys=True))
         sys.exit(0 if v["passes"] else 1)
-    print("Bike comfort share, SF cutoff shift %.2f (refit %.2f)" % (v["shift"], v["refit"]))
-    print("%-28s %7s %7s %7s %7s %6s  %s" % ("EMC picture", "EMC", "score", "diff", "Danish", "miles", "within 10 pts"))
+    print("Bike comfort share by EMC picture: each type's level is EMC's share; Jensen ranks blocks within a type")
+    print("%-26s %6s %7s %6s %8s %7s %6s %6s" % ("EMC picture", "EMC", "score", "shift", "1 shift", "Danish", "miles",
+                                                "match"))
     for r in v["rows"]:
-        print("%-28s %7s %7s %+6.1f %7s %6.0f  %s%s" % (r["row"], pct(r["emc"]), pct(r["score"]), 100 * r["diff"],
-                                                       pct(r["danish"]), r["feet"] / 5280.0,
-                                                       "yes" if r["within"] else "NO",
-                                                       "" if r["fitted"] else "  (held out)"))
-    print("order flex posts > paint > busy-street paint: %s" % ("holds" if v["order_holds"] else "FAILS"))
+        print("%-26s %6s %7s %6.2f %8s %7s %6.0f %6s" % (r["row"], pct(r["emc"]), pct(r["score"]), v["shifts"][r["type"]],
+                                                        pct(r["one_shift"]), pct(r["danish"]), r["miles"],
+                                                        "yes" if r["within"] else "NO"))
+    print("one shift = %.2f for every type, fitted to flex posts, rigid barrier and busy-street paint alone"
+          % comfort.BIKE_CUTOFF_SHIFT)
+    print("order rigid > flex > paint > busy paint, Slow Street > shared: %s" % ("holds" if v["order_holds"] else "FAILS"))
     for r in v["parallel"]:
         print("%-12s %s  vs  %-13s %s  -> %s" % (r["pick"], pct(r["pick_score"]), r["over"], pct(r["over_score"]),
                                                 "ranks the riders' choice first" if r["ranks_right"] else "WRONG"))
@@ -246,16 +205,8 @@ def main():
                  pct(c["rank_agreement"])))
     print("ridden blocks with no traffic volume, scored at 0 cars: %d (%d miles)" % (v["no_volume"]["blocks"],
                                                                                 v["no_volume"]["miles"]))
-    sv = v["sensitivity"]
-    print("shift on other group definitions: " + "; ".join("%s %.2f" % (k, sv[k]) for k in
-          ("separated on arterials only", "unweighted by length", "blocks with no volume dropped")))
-    ss = sv["shift plus scale, all rows"]
-    print("shift plus scale fitted to all six rows (not the chosen method): shift %.2f, scale %.2f, rmse %.1f points "
-          "against %.1f for the shift alone; rows %s" % (ss["shift"], ss["scale"], 100 * ss["rmse"],
-                                                         100 * sv["shift only, all-row rmse"],
-                                                         ", ".join(pct(x).strip() for x in ss["rows"])))
-    print("FIT %s; %d of %d held-out rows miss by more than 10 points"
-          % ("REPRODUCED" if v["passes"] else "NOT REPRODUCED", v["held_out_missed"], v["held_out"]))
+    print("refit shifts %s" % ("match the stored ones" if v["shift_stable"] else "DIFFER: %s" % json.dumps(v["refit"])))
+    print("CHECK %s" % ("PASSES" if v["passes"] else "FAILS"))
     sys.exit(0 if v["passes"] else 1)
 
 

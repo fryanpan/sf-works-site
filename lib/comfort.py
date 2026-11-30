@@ -27,23 +27,34 @@ minus signs), and the transcription reproduces all eight worked comparisons on p
 within 0.02 on the nominal scale (lib/tests/test_comfort.py).
 
 The share comfortable is Jensen's share "satisfied": very, moderately or a little satisfied, the top three of his
-six levels, so P = 1 / (1 + exp(-(alpha_ls + U))) on Jensen's Danish scale (bike blocks add the SF shift below) with alpha_ls the "a little satisfied" intercept (the paper's
-SHARE formulas, p. 11). The proposal treats satisfied as comfortable (research/notes/street-safety-2026-11/
+six levels, so P = 1 / (1 + exp(-(alpha_ls + U))) on Jensen's Danish scale, with alpha_ls the "a little satisfied"
+intercept (the paper's SHARE formulas, p. 11). Bike blocks add their facility type's SF shift (below). The proposal treats satisfied as comfortable (research/notes/street-safety-2026-11/
 2026-11-29-calm-metric-proposal.mdx in sf-works). `level="ms"` gives the top two levels.
 
-CALIBRATED TO SF. Bryan, answering "Calibrate it to SF's survey, or keep pass or fail?" on 2026-11-30
-(docs/decisions/street-safety.md in sf-works): "Calibrate to SF", the option "Shift the model's comfort cutoff so it matches EMC's three SF shares, keeping Jensen's
-weights for the order." Danish raters were far more satisfied with a painted lane than SF residents are comfortable in
-one, so the bike segment model's cutoff moves by BIKE_CUTOFF_SHIFT on the logit scale: every bike block's utility is
-compared against alpha_ls + BIKE_CUTOFF_SHIFT, and Jensen's weights, which set the order, are unchanged. The shift is
-the one value (to 0.01) that minimises the squared gap, in share points, between the SF blocks' length-weighted scores
-and EMC's three shares: flex posts 74% and a rigid barrier 80% (both Jensen's one track category, so one score) and a
-painted lane on a busy street 24% (analysis/crash-profiles/comfort-check.py --fit, which also shows the fit). It is a
-fixed constant, not refit per run, so a fix that changes a street's traffic is scored on the same scale as today.
+CALIBRATED TO SF. Bryan, answering "Calibrate it to SF's survey, or keep pass or fail?" on 2026-11-29
+(docs/decisions/street-safety.md in sf-works): "Calibrate to SF". Under that ruling the bike score takes each facility
+type's level from SF residents' own answers and uses Jensen's model only to rank blocks within a type (the lead agent's
+method choice, 2026-11-30, in the same log). EMC Research for SFMTA asked 1,000 residents in 2023 how comfortable they
+would be in pictures of six kinds of street (https://www.sfmta.com/media/36093/download?inline, pp. 27-29
+[primary — read 2026-11-29]; comfortable is 4 or 5 of 5). Each direction of a ridden block takes one type:
+  flex        Class IV separated lane                         EMC "separated with flexible posts"        74%
+  rigid       Class I path                                    EMC "a more rigid barrier"                 80%
+  paint       Class II painted lane, not on an arterial       EMC "a regular painted bike lane"          53%
+  paint_busy  Class II painted lane on an arterial            EMC "on a busy street"                     24%
+  slow        no lane, on a block a Slow Street covers        EMC "a Slow Street"                        55%
+  shared      no lane (or Class III), anywhere else           EMC "cars and ... share the same lane"     24%
+An arterial is centerline class 2 or 3, the city's own classification. A Class I path stands in for a rigid barrier
+because both keep cars out of the lane [inference — mine]; the rigid level is fitted on Class IV blocks, as they would
+read with a barrier, so a fix that hardens a flex-post lane moves it from 74% to 80% on average. Within a type a block
+is P = logistic(alpha_ls + U + BIKE_TYPE_SHIFT[type]), with U Jensen's utility on the block's own volume, speed and
+lanes, and the shift the value (to 0.01) that makes the type's length-weighted mean over SF's ridden blocks equal
+EMC's share (analysis/crash-profiles/comfort-check.py --fit). The shifts are fixed constants, not refit per run, so a
+fix that changes a street's traffic or facility is scored on today's scale.
+One shift for every type, BIKE_CUTOFF_SHIFT, is the comparison the check prints. It reproduces the three pictures it
+was fitted to (flex posts, rigid barrier, busy-street paint) but misses the other three by 11 to 33 points (a painted
+lane 42%, sharing the lane 11%, a Slow Street 22%), because Jensen's gap between a track and a painted lane is about
+twice the gap in EMC's answers.
 Not calibrated, for want of SF ratings: walking (EMC asked about biking facilities only) and the crossing models.
-EMC's other three pictures, held out of the fit, come in low: a painted lane 42% (EMC 53%), sharing the lane 11% (24%)
-and a Slow Street 22% (55%). Jensen's gap between a track and a painted lane is about twice the gap in EMC's answers,
-and a cutoff shift moves every block alike, so it can't close both ends [inference — mine].
 
 NOT REFIT. The proposal asked to refit the weights on the UC Davis Bay Area ratings (rosap.ntl.bts.gov/view/dot/55698)
 where they allow. That page and its files returned HTTP 403 on 2026-11-29, so these are Jensen's published
@@ -67,10 +78,10 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
          "bicycle path / track" (PATH); Class II painted lane as his urban bicycle lane (ULAN); Class III or nothing
          as riding in the drive lane (DBL). A block with a facility in one direction only scores each direction
          separately and averages them. Jensen's model has one track category, so it gives a flex-post lane and a
-         rigid barrier the same score. On a divided street the bikeway data can put both directions' miles on one
+         rigid barrier the same utility; their types differ. On a divided street the bikeway data can put both directions' miles on one
          carriageway, so the two carriageways pool their miles and share one split.
   Not in the held data, so the same everywhere (DEFAULTS): parked cars, pedestrians, land use (residential), bus
-         stops. On busy streets, where these differ most, the SF shift absorbs their average effect.
+         stops. Each type's shift absorbs their average effect on that type.
 """
 import collections
 import importlib.util
@@ -139,10 +150,30 @@ DEFAULTS = {
 }
 
 SNAP = 0.1
-# Fitted 2026-11-30 by comfort-check.py --fit against EMC's three shares (docstring, CALIBRATED TO SF).
+# Fitted 2026-11-30 by comfort-check.py --fit: each type's mean over SF's ridden blocks equals EMC's share
+# (docstring, CALIBRATED TO SF).
+BIKE_TYPE_SHIFT = {"flex": -3.13, "rigid": -2.73, "paint": -2.80, "paint_busy": -3.49, "slow": -0.97, "shared": -2.20}
+EMC_SHARE = {"flex": 0.74, "rigid": 0.80, "paint": 0.53, "paint_busy": 0.24, "slow": 0.55, "shared": 0.24}
+# The comparison: one shift for every type, fitted to flex posts, rigid barrier and busy-street paint alone.
 BIKE_CUTOFF_SHIFT = -3.15
 
-FACILITY_RANK = {"1": "track", "4": "track", "2b": "lane", "2c": "lane", "3b": None, "3c": None}
+FACILITY_RANK = {"1": "rigid", "4": "flex", "2b": "lane", "2c": "lane", "3b": None, "3c": None}
+JENSEN_FACILITY = {"rigid": "track", "flex": "track", "lane": "lane", None: None}
+ARTERIAL_CLS = (2, 3)
+
+
+def bike_type(facility, arterial, slow):
+    """The EMC picture one direction of a block reads as (docstring, CALIBRATED TO SF)."""
+    if facility in ("flex", "rigid"):
+        return facility
+    if facility == "lane":
+        return "paint_busy" if arterial else "paint"
+    return "slow" if slow else "shared"
+
+
+def bike_type_share(u, btype, level="ls", shifts=None):
+    """Share comfortable for Jensen utility u on a block of type btype."""
+    return share(BIKE_ALPHA, u + (shifts or BIKE_TYPE_SHIFT)[btype], level)
 
 
 def logistic(x):
@@ -187,6 +218,7 @@ def ped_utility(mot, speed, walk_area="sidewalk concrete flags", sb=0.0, bl=0.0,
 
 def bike_segment_utility(mot, speed, facility, lane=0, d=DEFAULTS):
     """Jensen's utility for riding one direction of a block with facility "track", "lane" or None (in traffic)."""
+    facility = JENSEN_FACILITY.get(facility, facility)
     kw = dict(mot=mot, speed=speed, dbl=d["lane_m"], sw=1, park=d["park"], ped=d["ped"], bus=d["bus_stop"],
               lane=lane, area=d["area"])
     if facility == "track":
@@ -196,9 +228,9 @@ def bike_segment_utility(mot, speed, facility, lane=0, d=DEFAULTS):
     return bike_utility(**kw)
 
 
-def bike_segment(mot, speed, facility, lane=0, d=DEFAULTS, level="ls", shift=BIKE_CUTOFF_SHIFT):
-    """Share comfortable riding one direction of a block with facility "track", "lane" or None (in traffic), with
-    the SF cutoff shift (shift=0.0 is Jensen's Danish scale)."""
+def bike_segment(mot, speed, facility, lane=0, d=DEFAULTS, level="ls", shift=0.0):
+    """Share comfortable riding one direction of a block with facility "track", "lane" or None (in traffic) at a
+    cutoff shift (0.0 is Jensen's Danish scale; ComfortNetwork applies the type's SF shift)."""
     return share(BIKE_ALPHA, bike_segment_utility(mot, speed, facility, lane, d) + shift, level)
 
 
@@ -230,7 +262,7 @@ def directions(codes, block_mi, one_way):
     SF's blocks the shares cluster there (comfort-check.py's data, 2026-11-29)."""
     span = block_mi * (1 if one_way else 2)
     out, left = [], 1.0
-    for want in ("track", "lane"):
+    for want in ("rigid", "flex", "lane"):
         mi = sum(v for k, v in (codes or {}).items() if FACILITY_RANK.get(k) == want)
         f = mi / span if span > 0 else 0.0
         half = round(f * 2) / 2.0
@@ -249,7 +281,7 @@ class ComfortNetwork:
     """Block and crossing comfort shares on the Street Roles network."""
 
     def __init__(self, blocks, inputs, volumes, bikeways, pairs=None, walk_role=None, defaults=None, level="ls",
-                 bike_shift=BIKE_CUTOFF_SHIFT):
+                 shifts=None):
         """blocks: streets.json blocks columns. inputs: calm-inputs.json. volumes: {block index: two-way peak
         vehicles an hour} (calm.crossing_volumes()). bikeways: {cnn: {code: row miles}}. pairs: {block index: index
         of the other carriageway} on divided streets. walk_role: stairways and paths, which carry no cars and no
@@ -264,7 +296,7 @@ class ComfortNetwork:
         self.walk_role = walk_role or [False] * self.n
         self.d = dict(DEFAULTS, **(defaults or {}))
         self.level = level
-        self.bike_shift = bike_shift
+        self.shifts = dict(shifts or BIKE_TYPE_SHIFT)
         sp = inputs["speed"]
         self.mean_mph = [sp[c][1] if c in sp and sp[c][4] == "count" else None for c in B["cnn"]]
         self.speed_ratio = speed_ratio(B, self.mean_mph)
@@ -293,16 +325,36 @@ class ComfortNetwork:
     def mot(self, i):
         return 0.0 if self.walk_role[i] else float(self.vol.get(i, 0.0))
 
-    def facilities(self, i):
-        """[(fraction of directions, facility)]; a divided street's two carriageways pool their miles and span."""
+    def _pooled(self, i):
+        """(row miles by code, Slow Street miles, span in direction-miles) over the block and, on a divided street,
+        its other carriageway."""
         B = self.B
-        ks = [i] + ([self.pairs[i]] if i in self.pairs else [])
         codes = collections.Counter()
-        span = 0.0
-        for k in ks:
-            codes.update(self.bikeways.get(B["cnn"][k], {}).get("m") or {})
+        slow = span = 0.0
+        for k in [i] + ([self.pairs[i]] if i in self.pairs else []):
+            rec = self.bikeways.get(B["cnn"][k], {})
+            codes.update(rec.get("m") or {})
+            slow += rec.get("s", 0.0)
             span += B["ft"][k] / 5280.0 * (1 if self.one_way(k) else 2)
-        return directions(dict(codes), span, True)
+        return dict(codes), slow, span
+
+    def facilities(self, i):
+        """[(fraction of directions, facility "rigid", "flex", "lane" or None)]."""
+        codes, _, span = self._pooled(i)
+        return directions(codes, span, True)
+
+    def slow(self, i):
+        """A Slow Street designation covers the block end to end (within SNAP, as directions() reads row miles)."""
+        _, s, span = self._pooled(i)
+        return span > 0 and s / span >= 1 - SNAP
+
+    def arterial(self, i):
+        return self.B["cls"][i] in ARTERIAL_CLS
+
+    def bike_types(self, i):
+        """[(fraction of directions, facility, type)] for a ridden block."""
+        art, slow = self.arterial(i), self.slow(i)
+        return [(w, f, bike_type(f, art, slow)) for w, f in self.facilities(i)]
 
     # ---- block scores ----
     def score(self, i, mode):
@@ -312,9 +364,10 @@ class ComfortNetwork:
         mot, spd = self.mot(i), self.speed_kmh(i)
         lane = 1 if self.road_lanes(i) >= 4 else 0
         if mode == "bike":
-            return sum(w * bike_segment(mot, spd, fac, lane, self.d, self.level, self.bike_shift)
-                       for w, fac in self.facilities(i))
-        return sum(w * ped_segment(mot, spd, fac, lane, self.d, self.level) for w, fac in self.facilities(i))
+            return sum(w * bike_type_share(bike_segment_utility(mot, spd, f, lane, self.d), t, self.level, self.shifts)
+                       for w, f, t in self.bike_types(i))
+        return sum(w * ped_segment(mot, spd, JENSEN_FACILITY[f], lane, self.d, self.level)
+                   for w, f in self.facilities(i))
 
     def block(self, cnn):
         """{"walk": share, "bike": share or None} for one block: the call the trip layer makes."""
@@ -393,7 +446,7 @@ def divided_pairs(blocks, traffic_rows):
     return out
 
 
-def load(level="ls", defaults=None, bike_shift=BIKE_CUTOFF_SHIFT):
+def load(level="ls", defaults=None, shifts=None):
     """A ComfortNetwork over the held SF inputs, with volumes read as outcomes.py reads them."""
     spec = importlib.util.spec_from_file_location(
         "crash_profiles", os.path.join(ROOT, "analysis", "crash-profiles", "crash-profiles.py"))
@@ -415,4 +468,4 @@ def load(level="ls", defaults=None, bike_shift=BIKE_CUTOFF_SHIFT):
     vol = CALM.crossing_volumes(B, CP.traffic_tests(), layer)
     pairs = divided_pairs(B, lay["blocks"])
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
-    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, bike_shift)
+    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts)

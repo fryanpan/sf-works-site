@@ -1604,9 +1604,10 @@ def main():
     # the same pipeline run; a network refetched since would measure the
     # project and the network it adds to on different streets.
     walk_doc = json.load(open(WALK_REACH))
-    assert walk_doc["network"]["fetched_on"] == walknet.graph().osm_base, (
+    walk_base = walk_doc["network"].get("osm_base", walk_doc["network"].get("fetched_on"))
+    assert walk_base == walknet.graph().osm_base, (
         "data/osm-cache/sf-walk.json (%s) is not the network the overview was walked on (%s); rerun the bike steps"
-        % (walknet.graph().osm_base, walk_doc["network"]["fetched_on"]))
+        % (walknet.graph().osm_base, walk_base))
     # Points unreached today at one distance or more: the only ones a project can add.
     cand_blocks = [b for b in all_blocks if not all(b[3].values())]
     cand_schools = [s for s in all_schools if not all(s[1].values())]

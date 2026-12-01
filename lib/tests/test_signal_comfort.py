@@ -97,6 +97,30 @@ class Examples(unittest.TestCase):
         self.assertLess(big["share"], 0.2)
 
 
+class Bike(unittest.TestCase):
+    def test_equation(self):
+        # Huff and Liggett 2014 Table 10 defaults: Wcd 66, 200 + 400 + 300 an hour on 1 through lane, Wol 11, Wbl 6,
+        # parking occupied so the shoulder doesn't count. Our inputs: two-way 1,800 on 2 lanes is the same flow.
+        want = 4.1324 + 0.0153 * 66 - 0.2144 * (11 + 6) + 0.0066 * (200 + 400 + 300) / (4 * 1)
+        self.assertAlmostEqual(S.bike_terms(66, 17, 1800, 2)["score"], want)
+
+    def test_traffic_width_and_lanes(self):
+        quiet = S.bike_crossing(40, 200, 2)
+        self.assertGreater(quiet["share"], S.bike_crossing(40, 1200, 2)["share"])   # busier street ridden
+        self.assertGreater(quiet["share"], S.bike_crossing(80, 200, 2)["share"])    # wider street crossed
+        self.assertGreater(S.bike_crossing(40, 200, 2, S.BIKE_LANE_FT)["share"], quiet["share"])   # a bike lane
+
+    def test_stored_fit(self):
+        f = S.bike_fit()
+        self.assertEqual((f["A"], f["B"]), (S.BIKE_FIT["A"], S.BIKE_FIT["B"]))
+        self.assertAlmostEqual(S.bike_share_from_score(f["score_at_plts2"]), 0.66, places=2)
+
+    def test_band_keeps_order(self):
+        for fit in S.bike_fit_band().values():
+            a, b = fit["A"], fit["B"]
+            self.assertGreater(S.bike_share_from_score(2.0, a, b), S.bike_share_from_score(4.0, a, b))
+
+
 class Network(unittest.TestCase):
     def test_walk_signal_scored(self):
         net = TC.toy()
@@ -107,7 +131,9 @@ class Network(unittest.TestCase):
         self.assertEqual(c["lanes"], 4)
         self.assertEqual(c["vph"], 900.0)
         self.assertEqual(c["width_src"], "lanes")
-        self.assertIsNone(net.crossing("bike", 0, 2, (2, 3))["share"])   # biking keeps no share at a signal
+        bike = net.crossing("bike", 0, 2, (2, 3))   # riding A St straight through the signal across B St
+        self.assertEqual(bike["control"], "signal")
+        self.assertTrue(0 < bike["share"] < 1)
         easier = net.crossing("walk", 2, 2, (0, 1))   # crossing quiet A St at the same signal
         self.assertGreater(easier["share"], c["share"])
 
@@ -141,6 +167,25 @@ class Network(unittest.TestCase):
 
     def test_n15_cap(self):
         self.assertEqual(S.hcm_terms(1, 2000, 30, 0, 10)["n15"], S.N15_CAP)
+
+    def test_bike_divided_approach(self):
+        # Riding one carriageway of 19th Ave through Noriega: the pair's lanes and its two-way volume once.
+        C = TC.C
+        B = {"cnn": ["n", "w1", "w2", "e1", "e2", "s"], "name": ["NORIEGA ST"] + ["19TH AVE"] * 4 + ["NORIEGA ST"],
+             "cls": [5, 2, 2, 2, 2, 5], "lanes": [2, 3, 3, 3, 3, 2], "dir": [1, 2, 2, 2, 2, 1],
+             "mph": [25, 30, 30, 30, 30, 25], "a": [0, 1, 0, 3, 0, 0], "b": [1, 0, 2, 0, 4, 5], "ft": [300] * 6}
+        inputs = {"speed": {}, "signal_nodes": [0], "stopped_approaches": [],
+                  "outbound_only": [[1, 1], [2, 0], [3, 0], [4, 4]]}
+        pairs = {1: 3, 3: 1, 2: 4, 4: 2}
+        vol = {0: 100.0, 5: 100.0, 1: 4600.0, 3: 4600.0, 2: 4600.0, 4: 4600.0}
+        net = C.ComfortNetwork(B, inputs, vol, {}, pairs)
+        net._sig = S.Inputs(net, widths={"n": 36.0, "s": 36.0})
+        along = net.crossing("bike", 1, 0, (0, 5))
+        self.assertEqual((along["approach_lanes"], along["approach_vph"]), (6, 4600.0))
+        self.assertAlmostEqual(along["n15"], 4600.0 / 24)
+        across = net.crossing("bike", 0, 0, (1, 2, 3, 4))   # riding Noriega across both carriageways
+        self.assertEqual(across["width_ft"], 2 * (11 * 3 + 16))
+        self.assertLess(across["share"], 0.75)
 
     def test_path_corner_unscored(self):
         net = TC.toy()

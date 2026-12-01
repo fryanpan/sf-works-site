@@ -248,6 +248,51 @@ class Network(unittest.TestCase):
         self.assertEqual(net.crossing("bike", 0, 2, (2, 3))["control"], "signal")
 
 
+def toy_marked(markings):
+    t = toy()
+    return C.ComfortNetwork(t.B, t.inputs, t.vol, t.bikeways, markings=markings)
+
+
+class MarkedCrosswalks(unittest.TestCase):
+    """tools/travel/crossing-markings.py's legs: OSM first, then a continental corner, else unmarked."""
+
+    def test_zebra_term(self):
+        self.assertGreater(C.ped_crossing(900, crosswalk="zebra"), C.ped_crossing(900))
+
+    def test_leg_sources(self):
+        z, r = C.ped_crossing(900, crosswalk="zebra"), C.ped_crossing(900)
+        net = toy_marked({"legs": [[2, 2, 1]], "continental_nodes": [], "ntor_signal_nodes": []})
+        c = net.crossing("walk", 0, 2, (2,))
+        self.assertEqual((c["marked"], c["marked_src"]), (1.0, "osm"))
+        self.assertAlmostEqual(c["share"], z)
+        c = net.crossing("walk", 0, 2, (2, 3))    # one leg marked, the other untagged and unmarked: the mean
+        self.assertAlmostEqual(c["share"], 0.5 * z + 0.5 * r)
+        self.assertAlmostEqual(net.crossing("walk", 0, 2, (3,))["share"], r)   # untagged, no continental: unmarked
+        net = toy_marked({"legs": [[2, 2, 1], [3, 2, 0]], "continental_nodes": [2], "ntor_signal_nodes": []})
+        c = net.crossing("walk", 0, 2, (2, 3))    # half the legs marked: the mix
+        self.assertEqual(c["marked"], 0.5)
+        self.assertAlmostEqual(c["share"], 0.5 * z + 0.5 * r)
+        net = toy_marked({"legs": [], "continental_nodes": [2], "ntor_signal_nodes": []})
+        c = net.crossing("walk", 0, 2, (3,))
+        self.assertEqual((c["marked"], c["marked_src"]), (1.0, "continental"))   # no tagged legs there: 1
+        net = toy_marked({"legs": [[2, 2, 0], [1, 2, 1]], "continental_nodes": [2], "ntor_signal_nodes": []})
+        c = net.crossing("walk", 0, 2, (3,))   # a tagged leg here is marked, so the row is accounted for
+        self.assertEqual((c["marked"], c["marked_src"]), (0.0, "none"))
+        net = toy_marked({"legs": [[2, 2, 0], [0, 2, 0]], "continental_nodes": [2], "ntor_signal_nodes": []})
+        c = net.crossing("walk", 0, 2, (3,))   # none marked: the share over tagged uncontrolled legs (block 2's 0;
+        self.assertEqual((c["marked"], c["marked_src"]), (0.0, "continental"))   # block 0's approach is stopped)
+        net = toy_marked({"legs": [[0, 2, 0]], "continental_nodes": [2], "ntor_signal_nodes": []})
+        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["marked"], 1.0)   # no uncontrolled tag to learn from: 1
+        self.assertNotIn("marked", net.crossing("bike", 0, 2, (3,)))   # biking keeps its own model
+
+    def test_without_markings_and_forced(self):
+        self.assertAlmostEqual(toy().crossing("walk", 0, 2, (2, 3))["share"], C.ped_crossing(900))
+        t = toy()
+        net = C.ComfortNetwork(t.B, t.inputs, t.vol, t.bikeways, defaults={"crosswalk": "zebra"},
+                               shifts=C.BIKE_TYPE_SHIFT, markings={"legs": [[2, 2, 0]]})
+        self.assertAlmostEqual(net.crossing("walk", 0, 2, (2,))["share"], C.ped_crossing(900, crosswalk="zebra"))
+
+
 class ReviewFixes(unittest.TestCase):
     """The Fable review of 2026-12-01: crossings of streets with no traffic figure, two-way stops, Jensen's walking
     upturn and the per-lane class volume."""

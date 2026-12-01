@@ -478,6 +478,9 @@ STEPS = [
     # (out/all-trips/calm-state.json, which it checks against streets.json's block order), the SFPD extract and
     # walk-inputs' blocks.json.
     ("residents-travel", "build", venv("residents-travel.py"), ["site/data/residents-travel.json"], [], 0),
+    # How Residents Travel's Traffic Stress block map: each residential block's rush-hour count where it has a real
+    # figure (counted, modelled or carried), gray where not; reads hin-cut-through's blocks.json and streets.json.
+    ("residential-traffic-map", "build", py("residential-traffic-map.py"), ["site/data/residential-traffic-map.json"], [], 0),
     # Speed along each line, from the stop-to-stop times post_all.sh keeps on the VM (~/muni-511/ewt/pairs, rebuilt
     # only for months that moved); muni-detail below carries it into muni-lines.json. Off the VM it says so and
     # keeps the last good data/muni-ewt/speed_along_line.json.
@@ -595,6 +598,7 @@ AFTER = {
     "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
     "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-outcomes"),
     "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs"),
+    "residential-traffic-map": ("hin-cut-through",),
 }
 
 _named = (set(MANUAL) | set(INTERVAL_DAYS) | set(AFTER) | {u for v in AFTER.values() for u in v}) - {s[0] for s in STEPS}

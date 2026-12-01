@@ -11,6 +11,8 @@
 //
 // Maps are drawn when they scroll near the screen, so the page doesn't open a dozen maps at once.
 
+import fs from "node:fs";
+import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { Plot, plotSVG } from "../plot.mjs";
@@ -142,6 +144,16 @@ const MB_COLOR = [RAMP[5], RAMP[3], RAMP[1], "#f3f5f8"];
 const NIGHT_HI = Math.ceil(Math.max(...R.night.night.filter((v) => v != null)) / 10) * 10;
 const CRIME_HI = 10;
 
+// Traffic Stress block map: residential blocks with a real rush-hour figure (counted, modelled, or a count carried
+// along the same street), split at 100 cars, the rest gray (Bryan, 2026-11-30, "Counted blocks only").
+// site/data/residential-traffic-map.json, by tools/travel/residential-traffic-map.py; the page fetches it.
+const TRAFFIC_FILE = nodePath.join(import.meta.dirname, "..", "..", "data", "residential-traffic-map.json");
+const TRAFFIC_PATH = `${path}/residential-traffic.json`;
+const TM = JSON.parse(fs.readFileSync(TRAFFIC_FILE, "utf8"));
+const TM_COLOR = ["#4269d0", "#efb118", "#b4bac2"];   // observable10's two-way split, then gray for no real figure
+const TM_LABEL = [`Over ${TM.over} cars an hour`, `${TM.over} or fewer`, "No real figure"];
+const miles = (x) => `${Math.round(x)} miles`;
+
 const CSS = `<style>
 .nt-art h2 { margin-top: 2.2em; }
 .nt-art h3 { margin-top: 1.6em; }
@@ -172,6 +184,7 @@ const CSS = `<style>
 .nt-panel-key { display: flex; flex-direction: column; justify-content: center; }
 .nt-grid .glmap .maplibregl-ctrl-top-right { display: none; }
 .nt-grid .maplibregl-ctrl-attrib { font-size: 0.58rem; line-height: 1.2; }
+.nt-one .glmap.nt-tm { height: min(600px, 110vw); }
 .nt-pop { font-size: 0.82rem; line-height: 1.3; }
 .nt-pop b { font-weight: 600; }
 @media (max-width: 900px) { .nt-grid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -187,7 +200,7 @@ const CONFIG = {
   bounds: bounds(), ramp: RAMP, none: NONE,
   fmt: Object.fromEntries(Object.values(M).map((m) => [m.k, m.fmt])),
   title: Object.fromEntries(Object.values(M).map((m) => [m.k, m.title])),
-  crimeHi: CRIME_HI,
+  crimeHi: CRIME_HI, tmColor: TM_COLOR,
 };
 const KEYS = [...MODES, ...CH].filter((k) => D.metrics[k]);
 // The tract data the maps colour, inlined: 241 tracts. The stops carry [lon, lat, reports a year], fewest first so
@@ -336,7 +349,42 @@ const SCRIPT = `<script type="application/json" id="nt-config">${inlineJson(CONF
     if (el.sfDrawn) return;
     el.sfDrawn = true;
     var k = el.getAttribute("data-ntmap");
-    if (k === "stops") stopMap(el); else if (k === "muni-bands") muniMap(el); else if (k === "night-areas") nightMap(el, Number(el.getAttribute("data-hi"))); else tractMap(el, k, Number(el.getAttribute("data-hi")));
+    if (k === "stops") stopMap(el); else if (k === "res-traffic") trafficMap(el); else if (k === "muni-bands") muniMap(el); else if (k === "night-areas") nightMap(el, Number(el.getAttribute("data-hi"))); else tractMap(el, k, Number(el.getAttribute("data-hi")));
+  }
+  function trafficMap(el) {
+    var m = sfMap.create(el, { bounds: C.bounds, padding: function () { return { top: 6, bottom: 22, left: 6, right: 6 }; }, maxZoom: 18 });
+    if (!m) return;
+    var dataP = fetch(document.querySelector('link[rel="nt-traffic"]').href).then(function (r) { if (!r.ok) throw new Error("residential-traffic.json " + r.status); return r.json(); });
+    m.on("load", function () {
+      dataP.then(function (T) {
+        var runs = sfMap.decode(T.lines), f = [];
+        for (var i = 0; i < T.cnn.length; i++) {
+          var p = T.peak[i], c = p == null ? 2 : (p > T.over ? 0 : 1);
+          f.push({ type: "Feature", properties: { i: i, c: c }, geometry: { type: "LineString", coordinates: runs[i] } });
+        }
+        var before = sfMap.under(m);
+        m.addSource("tm", { type: "geojson", data: sfMap.collection(f) });
+        var w = function (a, b) { return ["interpolate", ["linear"], ["zoom"], 11, a, 16, b]; };
+        m.addLayer({ id: "tm-none", type: "line", source: "tm", filter: ["==", ["get", "c"], 2], layout: { "line-cap": "round" },
+          paint: { "line-color": C.tmColor[2], "line-width": w(0.7, 3) } }, before);
+        m.addLayer({ id: "tm-real", type: "line", source: "tm", filter: ["!=", ["get", "c"], 2], layout: { "line-cap": "round" },
+          paint: { "line-color": ["match", ["get", "c"], 0, C.tmColor[0], C.tmColor[1]], "line-width": w(1.6, 6) } }, before);
+        m.addLayer({ id: "tm-sel", type: "line", source: "tm", filter: ["==", ["get", "i"], -1], layout: { "line-cap": "round" },
+          paint: { "line-color": sfMap.token("--ink"), "line-width": w(3, 9), "line-gap-width": 0, "line-opacity": 0.85 } }, "tm-real");
+        function show(e) {
+          var ft = sfMap.near(m, e.point, ["tm-real", "tm-none"]);
+          if (!ft.length) { m.setFilter("tm-sel", ["==", ["get", "i"], -1]); if (m.sfPop) m.sfPop.remove(); m.getCanvas().style.cursor = ""; return; }
+          var r = ft.filter(function (x) { return x.properties.c !== 2; })[0] || ft[0], i = r.properties.i, p = T.peak[i];
+          m.getCanvas().style.cursor = "pointer";
+          m.setFilter("tm-sel", ["==", ["get", "i"], i]);
+          popup(m, e.lngLat, "<b>" + escH(T.names[T.name[i]]) + "</b><br>" + (p == null ? "No real figure: unknown, not calm"
+            : "<b>" + p.toLocaleString("en-US") + "</b> cars in the busiest rush hour, both ways<br>" + escH(T.src[i])));
+        }
+        m.on("mousemove", show);
+        m.on("click", show);
+        m.on("mouseout", function () { m.setFilter("tm-sel", ["==", ["get", "i"], -1]); if (m.sfPop) m.sfPop.remove(); });
+      }).catch(function (e) { if (window.console) console.warn("traffic map:", e && e.message); });
+    });
   }
   var els = Array.prototype.slice.call(document.querySelectorAll("[data-ntmap]"));
   if ("IntersectionObserver" in window) {
@@ -351,6 +399,11 @@ const toc = `<ul class="nt-toc">
 <li><a href="#convenience">Convenience</a>: <a href="#how-workers-get-to-work">getting to work</a>, <a href="#time-to-get-downtown">time downtown</a>, <a href="#muni-frequency-near-home">Muni frequency</a></li>
 </ul>`;
 
+// The block map's data, fetched by the page so it draws before 600 KB arrives.
+export function pages() {
+  return [{ path: TRAFFIC_PATH, file: TRAFFIC_PATH.slice(1), html: fs.readFileSync(TRAFFIC_FILE), sitemap: false }];
+}
+
 export function render() {
   const body = `${CSS}
 <div class="nt-art">
@@ -361,6 +414,14 @@ ${toc}
 <h2 id="safety">Safety</h2>
 <h3 id="traffic-stress">Traffic Stress</h3>
 <p>Each trip scores as its least comfortable block or crossing: the share of people who'd be comfortable on it, set to San Franciscans' answers in ${a("https://www.sfmta.com/media/36093/download?inline", "SFMTA's 2023 survey")}. Walking also counts each block's sidewalk width, parked cars, street trees and median.</p>
+
+<h4 id="cars-on-residential-streets">Cars on Residential Streets</h4>
+<p>Of ${miles(TM.miles)} of residential street, ${miles(TM.real_miles)} (${pct(TM.real_miles, TM.miles)}) have a real rush-hour figure: an ${a("https://www.sfmta.com/media/40635", "SFMTA count")} or ${a("https://telraam.net/", "resident's Telraam counter")}, the ${a("https://www.sfcta.org/tools-data/tools/sf-champ", "SF-CHAMP model")}, or a count carried along the same street. On ${pct(TM.over_miles, TM.real_miles)} of those miles, more than ${TM.over} cars pass in the busiest hour, both ways together. SFMTA counts where it suspects traffic, so counted blocks lean busy, and gray streets are unknown, not calm.</p>
+<figure class="nt-one">
+<p class="nt-legend-line">${[[TM_LABEL[0], TM.over_miles], [TM_LABEL[1], TM.real_miles - TM.over_miles], [TM_LABEL[2], TM.miles - TM.real_miles]].map(([l, mi], c) => `<span><span class="sw" style="background:${TM_COLOR[c]}"></span>${l}: <b>${miles(mi)}</b></span>`).join("")}</p>
+<link rel="nt-traffic" href="${TRAFFIC_PATH}"><div class="glmap nt-tm" data-ntmap="res-traffic" role="region" aria-label="Map of San Francisco residential blocks by rush-hour car count, gray where there is no real figure"></div>
+<figcaption class="nt-src">Counts ${TM.count_years[0]} to ${TM.count_years[1]}. Residential means the city's ${a("https://data.sfgov.org/d/3psu-pn9h", "residential street class")}. ${a(ABOUT, "How we measured")}.</figcaption>
+</figure>
 
 <h4 id="walking">Walking</h4>
 ${calmKey()}

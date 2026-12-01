@@ -11,7 +11,8 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   lib/comfort.py (Jensen's Danish models, the bike levels calibrated to SFMTA's 2023 EMC survey). Each edge of the
   turn-aware graph calm-competitive.py run builds (a vertex per block direction, stairways and paths not ridden)
   enters one block and carries its share, lowered to the crossing's share when the move goes straight through a
-  corner across an uncontrolled crossing comfort.py scores. A trip is short when it takes SHORT_MIN minutes or less:
+  corner across a crossing comfort.py scores: an uncontrolled one, or walking across a street at a signal
+  (lib/signal_comfort.py, the HCM pedestrian score turned into a share, less older walkers who can't finish in time). A trip is short when it takes SHORT_MIN minutes or less:
   walking at WALK_FPM feet a minute (lib/trip_weights.py's pace, Bryan's 2026-11-28 ruling) and riding at RIDE_MPH
   (the Daily Trips map's riding speed, tools/travel/access-time.py). A resident counts for "short" when the nearest
   place of a kind is within that distance on any street. The trip's comfort is the best worst-edge share over the
@@ -126,8 +127,8 @@ def node_xy(S):
 class Net:
     """The turn-aware graph of calm-competitive.py: corners 0..nn-1 are sources only; vertex nn + 2i walks block i
     from a to b (arriving at b), nn + 2i + 1 from b to a. Each edge enters one block, and carries that block's comfort
-    share, lowered to the crossing's share when the move goes straight through a corner across an uncontrolled
-    crossing (lib/comfort.py). Stairways and paths aren't ridden, and neither is a block comfort.py gives no bike
+    share, lowered to the crossing's share when the move goes straight through a corner across a crossing
+    lib/comfort.py scores (uncontrolled, or walking at a signal). Stairways and paths aren't ridden, and neither is a block comfort.py gives no bike
     share."""
 
     def __init__(self, S, cnet, mode):
@@ -201,9 +202,10 @@ class Net:
 
 def crossing_shares(S, cnet, mode):
     """{(arriving block, corner, leaving block): share comfortable} for every straight move through a corner (the
-    same street name on both sides) across an uncontrolled crossing that comfort.py scores: the lowest share over the
-    streets crossed. The calm rule's moves (calm-competitive.py state): turning moves cross nothing, and a signal or a
-    stop on every approach bringing traffic in, or a crossed street with no traffic figure, sets no share."""
+    same street name on both sides) across a crossing that comfort.py scores: the lowest share over the streets
+    crossed. The calm rule's moves (calm-competitive.py state): turning moves cross nothing. Walking across a street
+    at a signal has a share (lib/signal_comfort.py). Biking through a signal, a stop on every approach bringing traffic
+    in, or an uncontrolled crossed street with no traffic figure sets no share."""
     B = S["blocks"]
     at = collections.defaultdict(list)
     for i in range(len(B["cnn"])):

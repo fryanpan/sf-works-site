@@ -14,9 +14,10 @@ const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
 export const SUMMARY = read("out/street-roles/summary.json");
 export const STREETS_FILE = "site/data/street-roles/streets.json";
 export const COMMUTES_FILE = "site/data/street-roles/commutes.json";
-export const CALM_FILE = "site/data/street-roles/calm.json";
-// The calm shares the build wrote (tools/street-roles/street-roles.py calm), today and with the default roles.
-export const CALM = (({ shares, trips, factor_basis, plan_separated_only, data_read }) => ({ shares, trips, factor_basis, plan_separated_only, data_read }))(read(CALM_FILE));
+export const COMFORT_FILE = "site/data/street-roles/comfort.json";
+// The comfort figures the build wrote (tools/street-roles/street-roles.py comfort, lib/comfort.py on How Residents
+// Travel's trips), today and with the default roles: everything but the per-trip tables the page loads.
+export const COMFORT = (({ figures, kinds, residents, params, factor_basis, checks, data_read }) => ({ figures, kinds, residents, params, factor_basis, checks, data_read }))(read(COMFORT_FILE));
 
 // The role colours: an unordered set, so Observable 10's first, second, fourth and seventh hues (CLAUDE.md,
 // colour rule: observable10 for categories; its third, a coral, is left out because red is not a category).
@@ -49,8 +50,11 @@ export const SOURCES = [
   { label: "DataSF, Census 2020 blocks (where residents live, for each trip's start)", href: "https://data.sfgov.org/d/p2fw-hsrv", read: "2026-09-22" },
   { label: "DataSF, speed limits", href: "https://data.sfgov.org/d/3t7b-gebn", read: readOf(META.speed) },
   { label: "U.S. Census Bureau, LODES 8 origin-destination data, 2023 (where SF residents work)", href: "https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/", read: "2026-11-06" },
-  { label: "ActivitySim, our run of the open-source travel model for San Francisco (every trip residents make in the city, for the calm shares)", href: "https://github.com/ActivitySim/activitysim", read: "2026-11-29" },
-  { label: "SFMTA, corridor counts (85th percentile car speeds)", href: "https://www.sfmta.com/media/40635", read: "2026-11-29" },
+  { label: "SF Works comfort score (lib/comfort.py), the one How Residents Travel uses, on the same trips", href: "/transportation/how-residents-travel/about", read: COMFORT.data_read },
+  { label: "EMC Research for SFMTA, 2023 survey of residents' comfort on bike facilities", href: "https://www.sfmta.com/media/36093/download?inline", read: "2026-11-29" },
+  { label: "S. U. Jensen, Pedestrian and Bicycle Level of Service on Roadway Segments (2007), and at Intersections, Roundabouts and other Crossings", href: "https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf", read: "2026-11-29" },
+  { label: "SF Works, Daily Trips map's places (schools, libraries, parks, grocery stores and commercial districts)", href: "/daily-trips/about", read: "2026-11-29" },
+  { label: "SFMTA, corridor counts (car speeds)", href: "https://www.sfmta.com/media/40635", read: "2026-11-29" },
   { label: "SFMTA, stop signs and traffic signals (DataSF)", href: "https://data.sfgov.org/d/4542-gpa3", read: "2026-11-26" },
   { label: "SFMTA, Slow Streets Evaluation Report, 2023 (traffic and speed on Slow Streets)", href: "https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf", read: "2026-10-05" },
   { label: "Furlong and others, Injury Prevention, 2025, reporting Thomas and Aldred 2024 on motor traffic inside London's low traffic neighborhoods and on their boundary roads", href: "https://researchonline.lshtm.ac.uk/id/eprint/4676732/1/Furlong-etal-2025-Low-traffic-neighbourhoods.pdf", read: "2026-11-29" },
@@ -69,8 +73,8 @@ export function sig2(n) {
  *   stress(role, B, i)                        block i's stress with the network as role; null where it isn't ridden
  *   connected(S, C, stressOf)                [commuters connected at stress 2 or lower, commuters counted]
  *   lowShare(S, use, stressOf)               share of trip length on blocks of stress 2 or lower
- *   calmShare(S, K, mode, roleOf)            share of every trip's length that is calm, roleOf null for today
- * S is streets.json, C commutes.json, K calm.json, stressOf(i) a block's stress (null: not ridden), roleOf(i) a
+ *   comfortable(S, Q, mode, roleOf)          expected trips comfortable with the roles as roleOf gives them
+ * S is streets.json, C commutes.json, Q comfort.json, stressOf(i) a block's stress (null: not ridden), roleOf(i) a
  * block's role.
  */
 export function model() {
@@ -178,40 +182,48 @@ export function model() {
     }
     return tot ? low / tot : 0;
   }
-  // The calm share of walking or biking trip length (lib/calm.py's measure, every trip in SF's ActivitySim run), as
-  // tools/street-roles/street-roles.py calm and page_share() compute it: each block's calm weight as its role, less
-  // the trips that meet a stressful crossing at its far end, where a crossing is stressful when the crossed
-  // street's peak hour, times its role's traffic factor, is over the crossing's limit. roleOf null: today.
-  function calmShare(S, K, mode, roleOf) {
-    var B = S.blocks, n = B.cnn.length, use = K.use[mode], W = K.w[mode], ft = B.ft, vol = K.vol;
-    var f = new Float64Array(n), w = new Float64Array(n), hit = new Float64Array(n), i, k, q;
-    for (i = 0; i < n; i++) {
-      var r = roleOf ? roleOf(i) : null;
-      if (r === "walk") r = "local";
-      f[i] = r ? K.factors[K.fac[r][i]] : 1;
-      w[i] = r ? W[r][i] : W.today[i];
-    }
-    var T = K.crossings[mode];
-    for (var t = 0; t < T.length; t++) {
-      var g = T[t][2], bad = false;
-      for (k = 0; k < g.length && !bad; k++) {
-        var lim = g[k][0], two = g[k][1], one = g[k][2], mx = -Infinity, sum = 0;
-        if (lim < 0) { bad = true; break; }
-        for (q = 0; q < two.length; q++) mx = Math.max(mx, vol[two[q]] * f[two[q]]);
-        for (q = 0; q < one.length; q++) sum += vol[one[q]] * f[one[q]];
-        if (one.length > 1) mx = Math.max(mx, sum / 2); else if (one.length) mx = Math.max(mx, sum);
-        if (mx > lim) bad = true;
-      }
-      if (bad) hit[T[t][0]] += T[t][1];
-    }
-    var tot = 0, low = 0;
-    for (i = 0; i < n; i++) if (use[i]) {
-      tot += use[i] * ft[i];
-      if (w[i]) low += (use[i] - hit[i]) * ft[i] * w[i];
-    }
-    return low / tot;
+  // Expected trips comfortable (lib/comfort.py, summed over How Residents Travel's daily places), as
+  // tools/street-roles/street-roles.py comfort and fixed_route_estimate() compute it: the build's figure with the
+  // default roles, plus the change the roles as they stand make with every trip kept on its default route. A block
+  // not at its default role takes its default share plus its role's change on the role tables, and a corner move
+  // does the same by its key block's role. Shares are in 1e-4, a trip's level its lowest share in whole points. The
+  // routes are a tree grown from their ends (encode_routes()), so one pass down it gives every route's lowest share.
+  function decode(el, tr) {
+    if (tr.parent) return;
+    var i, acc = 0, n = tr.p.length;
+    el.block = new Int32Array(el.c.length);
+    for (i = 0; i < el.c.length; i++) { acc += el.c[i]; el.block[i] = acc; }
+    tr.parent = new Int32Array(n);
+    for (i = 0; i < n; i++) tr.parent[i] = tr.p[i] ? i - tr.p[i] : -1;
+    tr.start = new Int32Array(tr.at.length); acc = 0;
+    for (i = 0; i < tr.at.length; i++) { acc += tr.at[i]; tr.start[i] = acc; }
+    tr.lo0 = new Int32Array(n); tr.lo1 = new Int32Array(n);
   }
-  return { stress: stress, walkStress: walkStress, connected: connected, lowShare: lowShare, calmShare: calmShare, LOW: LOW };
+  function comfortable(S, Q, mode, roleOf) {
+    var B = S.blocks, n = B.cnn.length, el = Q.el[mode], tr = Q.trips[mode], i;
+    var to = new Array(n), any = false;
+    for (i = 0; i < n; i++) {
+      var r0 = S.roles[B.role[i]], r1 = roleOf ? roleOf(i) : r0;
+      if (r1 !== r0 && r0 !== "walk") { to[i] = r1; any = true; }
+    }
+    if (!any) return Q.figures[mode].network;
+    decode(el, tr);
+    var d = el.d, dt = el.dt, blk = el.block, par = tr.parent, es = tr.e, lo0 = tr.lo0, lo1 = tr.lo1;
+    for (i = 0; i < par.length; i++) {
+      var x = es[i], c = blk[x], r = to[c], s0 = d[x], s1 = s0;
+      if (r) {
+        s1 = s0 + dt[r][x] - dt[S.roles[B.role[c]]][x];
+        s1 = s1 < 0 ? 0 : s1 > 10000 ? 10000 : s1;
+      }
+      var p = par[i];
+      if (p >= 0) { if (lo0[p] < s0) s0 = lo0[p]; if (lo1[p] < s1) s1 = lo1[p]; }
+      lo0[i] = s0; lo1[i] = s1;
+    }
+    var out = 0, w = tr.w, st = tr.start;
+    for (i = 0; i < w.length; i++) out += w[i] * (Math.floor(lo1[st[i]] / 100) - Math.floor(lo0[st[i]] / 100));
+    return Q.figures[mode].network + out / 100;
+  }
+  return { stress: stress, walkStress: walkStress, connected: connected, lowShare: lowShare, comfortable: comfortable, LOW: LOW };
 }
 
 export const MODEL_SRC = `(${model.toString()})()`;

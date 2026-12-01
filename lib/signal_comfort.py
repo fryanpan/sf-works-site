@@ -1,5 +1,6 @@
-"""Walking comfort at a signalized crossing: the share of people comfortable crossing one street at a signal, from
-the HCM pedestrian score, a conversion to a share, and a seniors' walk-time term. Standard library only.
+"""Comfort at a signalized crossing: the share of people comfortable walking across one street at a signal, from
+the HCM pedestrian score, a conversion to a share, and a seniors' walk-time term, and the share comfortable riding
+straight through one, from the HCM bicycle score and the same conversion (5). Standard library only.
 
 We score a signal from its lanes, its traffic and its speed, because a signal doesn't make a wide, busy street
 comfortable to cross. Older walkers who can't finish in the walk and clearance time count as not comfortable.
@@ -99,8 +100,37 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    from standing, slower than a crossing pace [model knowledge — verify], which points the same way.
 
 4. LEFT OUT. Drivers running red lights: no study found ties it to comfort (prior-work notes), so it has no term.
-   All-way stops keep comfort.py's behaviour (no share): the notes give no model for them. Biking through a signal
-   keeps no share too: the HCM score is a walking model.
+   All-way stops keep comfort.py's behaviour (no share): the notes give no model for them.
+
+5. BIKING STRAIGHT THROUGH A SIGNAL. Bryan asked why signals had no biking score: busy, fast signals add stress.
+   We use the HCM 2010 bicycle score at a signalized intersection (Landis et al. 2003, carried into HCM 2010), as
+   printed in Huff and Liggett 2014, Table 9 p. 40 and p. 41 [primary — read 2026-11-30]:
+
+       Ib,int = 4.1324 + Fw + Fv
+       Fw     = 0.0153 Wcd − 0.2144 Wt
+       Fv     = 0.0066 (vlt + vth + vrt) / (4 Nth)
+       Wt     = Wol + Wbl + Ipk W*os
+
+   Wcd is the cross street's curb-to-curb width, Wol and Wbl the outside lane and bike lane, W*os the shoulder,
+   counted only where no parking is taken (Ipk = 1 then, else 0), and the volume term is vehicles per through lane
+   per 15 minutes on the approach the rider arrives on. Fournier's bike.I_int()
+   (https://raw.githubusercontent.com/nick-fournier/complete-streets-los/master/R/bicycles.R [primary — read
+   2026-11-30]) has the same four coefficients but adds a speed and a delay term Huff and Liggett don't print; we
+   follow Huff and Liggett. HCM 7th edition's Chapter 19 version wasn't opened [unretrieved — verify].
+   WHY THIS ONE: it's fitted to about a thousand riders' ratings of real signals and rises with the traffic on the
+   street ridden and the width of the street crossed. Jensen 2012's signalized bicycle model has no traffic term
+   at all, and FHWA's Bike ISI (FHWA-HRT-06-125, Table 16) reads speed only as a posted 35 mph or more, which few SF
+   signals have, on an expert safety rating rather than comfort. No model we found has a continuous speed term at a
+   signal; a fast street's speed reaches a trip through its blocks' scores.
+   SF inputs: Wcd as the walking score's width (arm_figures(): the widest arm, a divided street's carriageways
+   added). Wol = OUTSIDE_LANE_FT, Wbl = BIKE_LANE_FT where the approach has a bike lane of any kind, weighted by the
+   share of its directions that do (comfort.facilities()). W*os = 0, taking SF's curb parking as occupied. The
+   approach's two-way peak volume on its drive lanes, both directions (a divided street's pair counted once), gives
+   the same per-lane flow as one direction on its own lanes. Turns aren't split out: they're in the approach flow.
+   GRADE TO SHARE [inference — mine]: as walking (2), logistic(A − B x score). HCM 2010 puts both modes on the same
+   A to F bands, so the walking anchor carries over: the score CPBS's PLTS 2 sits at, 2.17, is 66% comfortable. B is
+   Jensen's bicycle crossing model's cut-point spacing, 1.40 a level (comfort.XBIKE_ALPHA). bike_fit_band() refits
+   with walking's B, a grade as a level, and the anchor at the lowest and highest PLTS 2 cell.
 """
 import json
 import math
@@ -414,6 +444,74 @@ def check_levels(fit=None):
     f = fit or FIT
     m, c = plts_line()
     return {lv: round(share_from_score(c + lv * m, f["A"], f["B"]), 3) for lv in (1, 2, 3, 4)}
+
+
+# ---- Biking straight through a signal (docstring, 5) ----
+# HCM 2010 bicycle score at a signalized intersection, Huff and Liggett 2014, Table 9 p. 40 and p. 41.
+BIKE_CONST = 4.1324
+BIKE_WCD_COEF = 0.0153     # per foot of the cross street's curb-to-curb width
+BIKE_WT_COEF = 0.2144      # per foot of the rider's operating space, Wt
+BIKE_V_COEF = 0.0066       # per vehicle per through lane per 15 minutes on the approach
+OUTSIDE_LANE_FT = 11.0     # Wol, calm.LANE_FT: SF's lane widths aren't in the held data [inference — mine]
+BIKE_LANE_FT = 5.0         # Wbl for any bike lane or separated lane on the approach [inference — mine]
+JENSEN_XBIKE_SPACING = (5.4034 - -0.1837) / 4   # comfort.XBIKE_ALPHA, mean gap between its five cut points: 1.40
+
+
+def bike_terms(cross_width_ft, wt_ft, approach_vph, approach_lanes):
+    """The HCM bicycle terms {"Fw", "Fv", "n15", "score"} for riding straight through a signal. cross_width_ft: the
+    street crossed, curb to curb. wt_ft: outside lane plus bike lane (the shoulder term is 0, parking being taken).
+    approach_vph: the street ridden, two-way vehicles an hour. approach_lanes: its drive lanes, both directions. The
+    per-lane flow is the same for a one-way street (all of it one way) and a two-way one (half each way on half the
+    lanes), and is capped at N15_CAP as the walking score's is."""
+    n15 = min(N15_CAP, approach_vph / (4.0 * max(1.0, float(approach_lanes))))
+    fw = BIKE_WCD_COEF * cross_width_ft - BIKE_WT_COEF * wt_ft
+    fv = BIKE_V_COEF * n15
+    return {"Fw": fw, "Fv": fv, "n15": n15, "score": BIKE_CONST + fw + fv}
+
+
+def bike_fit(b=JENSEN_XBIKE_SPACING, anchor=None):
+    """{"B", "A", "score_at_plts2"}: the walking conversion's anchor (the HCM score CPBS's PLTS 2 sits at, put at
+    C.L14's 66%) with Jensen's bicycle crossing spacing for B (docstring, 5) [inference — mine]."""
+    s2 = fit_conversion()["score_at_plts2"] if anchor is None else anchor
+    a = logit(sum(CPBS_BASELINE[:COMFORT_TOP_LEVELS])) + b * s2
+    return {"B": round(b, 3), "A": round(a, 3), "score_at_plts2": round(s2, 3)}
+
+
+BIKE_FIT = {"B": 1.397, "A": 3.698, "score_at_plts2": 2.173}
+
+
+def bike_share_from_score(score, a=None, b=None):
+    return logistic((BIKE_FIT["A"] if a is None else a) - (BIKE_FIT["B"] if b is None else b) * score)
+
+
+def bike_fit_band():
+    """The bicycle conversion under each alternative (docstring, 5): {name: fit}."""
+    plts2 = [sc for p, sc in cpbs_cell_scores() if p == 2]
+    return {"central": bike_fit(), "walking_spacing": bike_fit(SHARE_B),
+            "grade_is_a_level": bike_fit(JENSEN_XBIKE_SPACING / GRADE_WIDTH),
+            "anchor_low": bike_fit(anchor=min(plts2)), "anchor_high": bike_fit(anchor=max(plts2))}
+
+
+def bike_crossing(cross_width_ft, approach_vph, approach_lanes, bike_lane_ft=0.0):
+    """Everything about riding straight through one signal: HCM terms, grade and share comfortable."""
+    t = bike_terms(cross_width_ft, OUTSIDE_LANE_FT + bike_lane_ft, approach_vph, approach_lanes)
+    return dict(t, grade=grade(t["score"]), share=bike_share_from_score(t["score"]))
+
+
+def bike_score(net, j, p, g):
+    """Riding along block j straight through signal corner p across street group g: bike_crossing() averaged over
+    the approach's facilities (comfort.facilities(): the share of its directions with a bike lane), plus inputs."""
+    if getattr(net, "_sig", None) is None:
+        net._sig = Inputs(net)
+    _, _, w, width_src = arm_figures(net, g)
+    v, lanes = net.mot(j), net.road_lanes(j)
+    parts = [(f, bike_crossing(w, v, lanes, BIKE_LANE_FT if fac else 0.0)) for f, fac in net.facilities(j)]
+    out = dict(max(parts, key=lambda x: x[0])[1]) if parts else bike_crossing(w, v, lanes)
+    if parts:
+        out["share"] = sum(f * x["share"] for f, x in parts)
+    out.update(approach_vph=v, approach_lanes=lanes, width_ft=w, width_src=width_src,
+               bike_lane_frac=sum(f for f, fac in net.facilities(j) if fac))
+    return out
 
 
 if __name__ == "__main__":

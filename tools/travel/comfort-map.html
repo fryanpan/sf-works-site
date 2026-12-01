@@ -117,6 +117,7 @@ tr.worst td { background: var(--seq-2-soft); }
 
   var CTX = [
     { id: "only", label: "Corners only", sub: "Hide the blocks" },
+    { id: "bci", label: "Bicycle Comfort Index", sub: "SFMTA 2023 draft, 4 to 146: darker is less comfortable; over 80 is comfortable for most", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#4a4a4a,#8a8a8a,#d4d4d4);height:9px"></span>' },
     { id: "ksi", label: "Killed or seriously injured", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#9e9ac8,#3f007d);height:9px"></span>' },
     { id: "inj", label: "All other injuries", sub: "Heat maps; dots as you zoom in", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#d2d2d2,#a3a3a3,#525252);height:9px"></span>' },
     { id: "hin", label: "High Injury Network, 2024", sub: "", mk: '<span class="mk sw" style="background:rgba(30,30,30,.25);height:9px"></span>' },
@@ -145,7 +146,7 @@ tr.worst td { background: var(--seq-2-soft); }
   function draw() {
     var b = D.b, runs = sfMap.decode(b.lines);
     D.runs = runs;
-    var walkF = [], bikeF = [], offF = [], facF = [], spdF = [];
+    var walkF = [], bikeF = [], offF = [], facF = [], spdF = [], bciF = [];
     D.miles = { walk: [0, 0, 0, 0, 0], bike: [0, 0, 0, 0, 0] };
     runs.forEach(function (run, i) {
       if (run.length < 2) return;
@@ -161,6 +162,7 @@ tr.worst td { background: var(--seq-2-soft); }
           D.miles.bike[cls(p[2])] += mi * p[0] / 100;
         });
       }
+      if (b.bci && b.bci[i] != null) bciF.push({ type: "Feature", properties: { v: b.bci[i] }, geometry: g });
       if (b.fac[i] >= 0 || b.slow[i]) facF.push({ type: "Feature", properties: { i: i, f: b.fac[i], sl: b.slow[i] }, geometry: g });
       if (b.mph[i] != null) spdF.push({ type: "Feature", properties: { t: (b.sm[i] ? "" : "~") + Math.round(b.mph[i]) }, geometry: g });
     });
@@ -176,11 +178,17 @@ tr.worst td { background: var(--seq-2-soft); }
     map.addSource("spd", { type: "geojson", data: sfMap.collection(spdF) });
     map.addSource("corners", { type: "geojson", data: sfMap.collection(cF) });
     map.addSource("pick", { type: "geojson", data: sfMap.collection([]) });
+    map.addSource("bci", { type: "geojson", data: sfMap.collection(bciF) });
     var round = { "line-cap": "round", "line-join": "round" };
     map.addLayer({ id: "vph", type: "line", source: "walk", layout: { visibility: "none", "line-join": "round" },
       paint: { "line-color": "rgba(66,105,208,0.32)", "line-width": ["interpolate", ["linear"], ["zoom"],
         11, ["interpolate", ["linear"], ["get", "vph"], 0, 1, 500, 3, 1500, 7, 3000, 11],
         15, ["interpolate", ["linear"], ["get", "vph"], 0, 4, 500, 9, 1500, 20, 3000, 32]] } });
+    // SFMTA's BCI in the Street Safety map's five classes (4-30, 31-60, 61-80, 81-120, 121-146), a dark-to-light grey
+    // band under the comfort lines: higher is more comfortable, so lighter.
+    map.addLayer({ id: "bci", type: "line", source: "bci", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: {
+      "line-color": ["step", ["get", "v"], "#4a4a4a", 31, "#6e6e6e", 61, "#929292", 81, "#b5b5b5", 121, "#d4d4d4"],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 4, 13, 7, 15, 13, 17, 20] } });
     map.addLayer({ id: "pick-case", type: "line", source: "pick", layout: round, paint: { "line-color": "#111", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 10, 17, 14] } });
     map.addLayer({ id: "walk", type: "line", source: "walk", layout: round, paint: { "line-color": colorExpr("s"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2.2, 15, 4, 17, 7] } });
     map.addLayer({ id: "noride", type: "line", source: "noride", layout: { visibility: "none" }, paint: { "line-color": "#9a9a9a", "line-width": 1, "line-dasharray": [2, 2] } });
@@ -244,6 +252,9 @@ tr.worst td { background: var(--seq-2-soft); }
     map.setLayoutProperty("walk", "visibility", m === "walk" && !cornersOnly ? "visible" : "none");
     map.setLayoutProperty("bike", "visibility", m === "bike" && !cornersOnly ? "visible" : "none");
     map.setLayoutProperty("noride", "visibility", m === "bike" && !cornersOnly ? "visible" : "none");
+    // The BCI layer and its checkbox are for biking only (Bryan, 2026-11-30).
+    document.getElementById("lb-bci").style.display = m === "bike" ? "" : "none";
+    map.setLayoutProperty("bci", "visibility", m === "bike" && document.getElementById("cx-bci").checked ? "visible" : "none");
     var cp = cornerPaint(m === "walk" ? "w" : "b");
     Object.keys(cp).forEach(function (k) { map.setPaintProperty("corners", k, cp[k]); });
     keys();
@@ -268,7 +279,7 @@ tr.worst td { background: var(--seq-2-soft); }
 
   function buildCtx() {
     document.getElementById("ctx").innerHTML = CTX.map(function (c) {
-      return '<label><input type="checkbox" id="cx-' + c.id + '"><span>' + (c.mk || "") + esc(c.label) + (c.sub ? '<span class="sub">' + esc(c.sub) + "</span>" : "") +
+      return '<label id="lb-' + c.id + '"' + (c.bike ? ' style="display:none"' : "") + '><input type="checkbox" id="cx-' + c.id + '"><span>' + (c.mk || "") + esc(c.label) + (c.sub ? '<span class="sub">' + esc(c.sub) + "</span>" : "") +
         (c.id === "mph" ? '<span class="zoomhint" id="mph-hint">Zoom in to read speeds</span>' : "") + "</span></label>";
     }).join("");
     CTX.forEach(function (c) { document.getElementById("cx-" + c.id).addEventListener("change", function (e) { toggleCtx(c.id, e.target.checked); }); });
@@ -290,16 +301,16 @@ tr.worst td { background: var(--seq-2-soft); }
       // Injuries: a heatmap at city zoom that fades out by zoom 15 as the dots fade in. Both ramps are single-hue
       // and sequential, lightness carrying density: purple for killed or seriously injured, grey for the rest,
       // so the two read apart when both are on and neither clashes with the brown and teal comfort colours.
-      var HEAT_FADE = ["interpolate", ["linear"], ["zoom"], 13.5, 0.85, 15, 0];
+      var HEAT_FADE = ["interpolate", ["linear"], ["zoom"], 13.5, 0.6, 15, 0];   // above the block lines, under the corners
       var DOT_FADE = function (o) { return ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15, o]; };
       map.addLayer({ id: "inj-heat", type: "heatmap", source: "inj", maxzoom: 15.2, filter: [">=", ["get", "l"], 2], layout: { visibility: "none" }, paint: {
         "heatmap-weight": 1, "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.3, 15, 0.9],
         "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6, 15, 18], "heatmap-opacity": HEAT_FADE,
-        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(230,230,230,0)", 0.2, "rgba(210,210,210,0.55)", 0.5, "#b0b0b0", 0.8, "#8a8a8a", 1, "#6b6b6b"] } }, "vph");
+        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(230,230,230,0)", 0.2, "rgba(210,210,210,0.55)", 0.5, "#b0b0b0", 0.8, "#8a8a8a", 1, "#6b6b6b"] } }, "corners");
       map.addLayer({ id: "ksi-heat", type: "heatmap", source: "inj", maxzoom: 15.2, filter: ["<=", ["get", "l"], 1], layout: { visibility: "none" }, paint: {
         "heatmap-weight": 1, "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.7, 15, 1.6],
         "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 9, 15, 24], "heatmap-opacity": HEAT_FADE,
-        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(239,237,245,0)", 0.15, "rgba(218,218,235,0.6)", 0.4, "#9e9ac8", 0.7, "#6a51a3", 1, "#3f007d"] } }, "vph");
+        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(239,237,245,0)", 0.15, "rgba(218,218,235,0.6)", 0.4, "#9e9ac8", 0.7, "#6a51a3", 1, "#3f007d"] } }, "corners");
       map.addLayer({ id: "inj", type: "circle", source: "inj", minzoom: 13.4, filter: [">=", ["get", "l"], 2], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 15, 2.6, 17, 4], "circle-color": "#8c8c8c", "circle-opacity": DOT_FADE(0.6) } }, "spd");
       map.addLayer({ id: "ksi", type: "circle", source: "inj", minzoom: 13.4, filter: ["<=", ["get", "l"], 1], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 4, 17, 6], "circle-color": "#1d1d1d", "circle-stroke-color": "#fff", "circle-stroke-width": 1, "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "spd");
       setSub("ksi", inj.from.slice(0, 4) + " to " + inj.to.slice(0, 7));
@@ -314,6 +325,7 @@ tr.worst td { background: var(--seq-2-soft); }
   }
   function toggleCtx(id, on) {
     if (id === "only") { cornersOnly = on; return setMode(mode); }
+    if (id === "bci") return vis("bci", on && mode === "bike");
     if (id === "vph") return vis("vph", on);
     if (id === "mph") { vis("spd", on); return zoomHint(); }
     if (id === "fac") return ["fac-solid", "fac-paint", "fac-route", "fac-slow"].forEach(function (l) { vis(l, on); });
@@ -377,6 +389,10 @@ tr.worst td { background: var(--seq-2-soft); }
     var bikeAvg = parts ? Math.round(parts.reduce(function (s, p) { return s + p[0] * p[2]; }, 0) / 100) : null;
     var h = "<h3>" + esc(name || "Unnamed block") + "</h3><p class='meta'>" + esc(info.cls.charAt(0).toUpperCase() + info.cls.slice(1)) + " street, " + fmt(info.ft) + " ft" + (info.one_way ? ", one way" : "") + ", CNN " + esc(info.cnn) + "</p>";
     h += mode === "walk" ? bigs(b.walk[i], bikeAvg, "comfortable walking", "biking") : bigs(bikeAvg, b.walk[i], parts && parts.length > 1 ? "comfortable biking, directions averaged" : "comfortable biking", "walking");
+    if (mode === "bike" && info.bci) h += "<p class='meta'>SFMTA Bike Comfort Index <b>" + info.bci[0] + "</b> of 146" + (info.bci[1] != null && info.bci[2] != null && info.bci[1] !== info.bci[2] ? " (one direction " + info.bci[1] + ", the other " + info.bci[2] + ")" : "") +
+      (info.bci[3] != null ? ", level of traffic stress " + info.bci[3] + (info.bci[4] != null && info.bci[4] !== info.bci[3] ? " and " + info.bci[4] : "") : "") +
+      '. <a href="https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4" target="_blank" rel="noopener">SFMTA and Toole Design 2023 draft</a>, read ' + esc(D.meta.bci_read || "") + ".</p>";
+    else if (mode === "bike") h += "<p class='meta'>No SFMTA Bike Comfort Index score for this block.</p>";
     var rows = mode === "walk" ? d.s.concat(d.w) : (d.b ? d.s.concat(d.b) : null);
     h += "<h2>Inputs</h2>";
     h += rows ? "<table><thead><tr><th>Input and source</th><th>Value</th><th>Kind</th></tr></thead><tbody>" + rowsHtml(rows) + "</tbody></table>" : "<p class='meta'>Not ridden: a stairway or path.</p>";

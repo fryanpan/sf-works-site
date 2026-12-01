@@ -14,9 +14,9 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   tracks which side of each block the walker is on, and a move pays every street it crosses to get from one corner
   of the intersection to another, by the easier way round (Net, corner_costs()), so a walker who reaches the far
   side of a street has crossed it whichever corner they used. Biking pays a crossing only on a straight move
-  (crossing_shares()). Crossings are scored by comfort.py: an uncontrolled one, or walking across a street at a
+  (crossing_shares()). Crossings are scored by comfort.py: an uncontrolled one, walking across a street at a
   signal (lib/signal_comfort.py, the HCM pedestrian score turned into a share, less older walkers who can't finish
-  in time). A trip is short when it takes SHORT_MIN minutes or less:
+  in time), or riding straight through a signal (the HCM bicycle score, turned into a share the same way). A trip is short when it takes SHORT_MIN minutes or less:
   walking at WALK_FPM feet a minute (lib/trip_weights.py's pace, Bryan's 2026-11-28 ruling) and riding at RIDE_MPH
   (the Daily Trips map's riding speed, tools/travel/access-time.py). A resident counts for "short" when the nearest
   place of a kind is within that distance on any street. The trip's comfort is the best worst-edge share over the
@@ -239,8 +239,8 @@ def crossing_shares(S, cnet, mode):
     """{(arriving block, corner, leaving block): share comfortable} for every straight move through a corner (the
     same street name on both sides) across a crossing that comfort.py scores: the lowest share over the streets
     crossed. Biking uses it (walking uses corner_costs()). The calm rule's moves (calm-competitive.py state): turning
-    moves cross nothing. Biking through a signal, a stop on every approach bringing traffic in, or an uncontrolled
-    crossed street with no traffic figure sets no share."""
+    moves cross nothing. A stop on every approach bringing traffic in, or an uncontrolled crossed street with no
+    traffic figure, sets no share."""
     B = S["blocks"]
     at = collections.defaultdict(list)
     for i in range(len(B["cnn"])):

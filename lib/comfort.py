@@ -1,5 +1,6 @@
 """The comfort score: each block's share of people who would be comfortable walking or biking it, each
-uncontrolled crossing's share, and each walking crossing at a signal (lib/signal_comfort.py). Standard library only.
+uncontrolled crossing's share, and each walking or biking crossing at a signal (lib/signal_comfort.py). Standard
+library only.
 
 Bryan's ruling (docs/decisions/street-safety.md in sf-works, 2026-11-29): the calm metric is a continuous comfort
 score, the share of people comfortable, counted over trips. This module is the block and crossing layer. The trip
@@ -58,7 +59,8 @@ was fitted to (flex posts, rigid barrier, busy-street paint) but misses the othe
 lane 42%, sharing the lane 11%, a Slow Street 22%), because Jensen's gap between a track and a painted lane is about
 twice the gap in EMC's answers.
 Not calibrated, for want of SF ratings: walking (EMC asked about biking facilities only) and the crossing models.
-Walking across a signal is scored by lib/signal_comfort.py, which explains its own model and sources.
+Walking across a signal and biking straight through one are scored by lib/signal_comfort.py, which explains its own
+models and sources.
 
 NOT REFIT. The proposal asked to refit the weights on the UC Davis Bay Area ratings (rosap.ntl.bts.gov/view/dot/55698)
 where they allow. That page and its files returned HTTP 403 on 2026-11-29, so these are Jensen's published
@@ -529,14 +531,16 @@ class ComfortNetwork:
         "share", "hcm_wait_s", "calm"}: control is "signal", "stop" (every approach bringing traffic in faces a stop
         sign) or "none". Walking across a street at a signal gets lib/signal_comfort.py's share, because a signal
         doesn't make a wide, busy, fast street comfortable to cross: the HCM pedestrian score turned into a share, less
-        the older walkers who can't cross in the walk time (its other figures ride along). Biking through a signal, an
-        all-way stop, and a signal corner where only stairways or paths meet the walker return share None, for the trip
-        layer to treat as it decides. hcm_wait_s is HCM's mean wait for a gap (calm.hcm_delay(), the same critical gap
+        the older walkers who can't cross in the walk time (its other figures ride along). Biking through a signal gets
+        its HCM bicycle score turned into a share the same way, from the traffic on the street ridden and the width of
+        the street crossed. An all-way stop, and a signal corner where only stairways or paths are crossed, return
+        share None, for the trip layer to treat as it decides. hcm_wait_s is HCM's mean wait for a gap (calm.hcm_delay(), the same critical gap
         calm.py uses) and calm is calm.py's pass line on it (CROSS_DELAY seconds). Both are None at a control."""
         if p in self.signal:
-            if mode == "walk" and not all(self.walk_role[k] for k in g):
-                return dict(SIGNAL.score(self, j, p, g), control="signal", hcm_wait_s=None, calm=True)
-            return {"control": "signal", "share": None, "hcm_wait_s": None, "calm": True}
+            if all(self.walk_role[k] for k in g):
+                return {"control": "signal", "share": None, "hcm_wait_s": None, "calm": True}
+            f = SIGNAL.score if mode == "walk" else SIGNAL.bike_score
+            return dict(f(self, j, p, g), control="signal", hcm_wait_s=None, calm=True)
         if all((k, p) in self.stopped or (k, p) in self.outbound for k in g):
             return {"control": "stop", "share": None, "hcm_wait_s": None, "calm": True}
         lanes, v, mph = self.crossed(g)

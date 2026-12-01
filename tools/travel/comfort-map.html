@@ -387,7 +387,8 @@ tr.worst td { background: var(--seq-2-soft); }
     var h = "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal; stop signs on some approaches or none") + ", network node " + c.node[k] + "</p>";
     var col = mode === "walk" ? 6 : 7, worst = -1, wv = Infinity;
     rows.forEach(function (r, j) { var x = r[col]; if (r[5] && x && x[1] != null && x[1] < wv) { wv = x[1]; worst = j; } });
-    if (mine == null) h += "<p class='meta'>" + (st === "signal" ? (mode === "walk" ? "This signal's crossings have no walking score." : "Signals have no biking score yet, so routes through here aren't marked down.") : st === "stop" ? "All-way stops have no score yet, so routes through here aren't marked down." : "No crossing here gets a score: the street crossed has no traffic figure, or no route goes straight across.") + "</p>";
+    var why = mode === "walk" ? c.why[k] : c.whyb[k];
+    if (mine == null && why != null && why >= 0) h += "<p class='meta'><b>" + esc(c.whys[why]) + ".</b></p>";
     if (worst >= 0) h += "<p class='meta'>The dot's colour is the worst crossing a route going straight through takes, marked below.</p>";
     h += "<h2>Crossings</h2><table><thead><tr><th>Crossing</th><th>Walk</th><th>Bike</th><th>Street crossed</th></tr></thead><tbody>";
     rows.forEach(function (r, j) {

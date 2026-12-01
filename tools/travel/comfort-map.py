@@ -16,7 +16,8 @@ inputs), rerunning this script redraws the map from the new code with no change 
   corners   residents-travel.py crossing_shares(): the share the trip layer charges for each straight move through a
             corner; a corner's dot is the lowest of those (a trip is scored by its worst crossing). The panel lists
             ComfortNetwork.crossing() for every street crossed from every arriving street, with any extra figures the
-            model returns. A signal or all-way stop with no share is drawn neutral and says it has no score yet.
+            model returns. A corner with no share carries a reason code (corner_why(), mirroring crossing_shares() and
+            crossing()), shown as one line in its panel; meta.json counts them, on arterials too.
   context   injuries: site/data/street-safety/map.json people (severe and fatal 2022 to 2024, with points) and
             data/extract/street-safety/light-injuries.json (every other injured person), DataSF nwes-mmgh, from
             FROM_DATE to the newest report, the Street Safety map's own reads. HIN: data/extract/access/hin-2024.json.
@@ -283,6 +284,47 @@ def compact(rows):
 OWN_SRC = "Traffic layer"
 
 
+WHY = ["no_through", "stop", "no_traffic", "all_way", "signal_paths", "signal_bike"]
+WHY_TEXT = {
+    "no_through": "No score: no street continues straight across this corner, so no walk goes straight through it",
+    "stop": "No score: the crossed street has a stop sign here",
+    "no_traffic": "No score: no traffic figure for the street crossed",
+    "all_way": "No score: all-way stop, not modelled yet",
+    "signal_paths": "No score: only stairways or paths are crossed at this signal",
+    "signal_bike": "No score: biking through a signal isn't modelled yet",
+}
+
+
+def corner_why(B, cnet, here, p, mode, state):
+    """Why residents-travel.py crossing_shares() sets no share at corner p, as a WHY code. It mirrors that function:
+    a straight move (j to i, same non-empty name) is charged the lowest share over the other streets crossed, and
+    comfort.py crossing() returns no share for a signal (biking; or walking where only stairways or paths are crossed),
+    for a street every one of whose approaches here faces a stop sign or leaves the corner ("stop"), and for an
+    uncontrolled street with no traffic figure ("none"). With no straight move there is nothing to charge."""
+    seen = set()
+    for j in here:
+        for i in here:
+            if i == j or B["name"][i] != B["name"][j] or not B["name"][j]:
+                continue
+            groups = collections.defaultdict(list)
+            for k in here:
+                if k not in (i, j) and B["name"][k] != B["name"][j]:
+                    groups[B["name"][k]].append(k)
+            for _, g in sorted(groups.items()):
+                c = cnet.crossing(mode, j, p, tuple(g))
+                if c["control"] == "signal":
+                    seen.add("signal_bike" if mode == "bike" else "signal_paths")
+                elif c["control"] == "stop":
+                    seen.add("all_way" if state == "stop" else "stop")
+                else:
+                    seen.add("no_traffic")
+    if not seen:
+        return "no_through"
+    for w in ("signal_bike", "signal_paths", "all_way", "no_traffic", "stop"):
+        if w in seen:
+            return w
+
+
 def build(use_mapillary=True):
     sys.path.insert(0, str(ROOT / "lib"))
     import comfort
@@ -379,7 +421,9 @@ def build(use_mapillary=True):
         rows = [[sid(r["from"]), sid(r["across"]), r["lanes"], r["vph"], r["limit"], int(r["straight"]),
                  crossing_cell(r.get("walk")), crossing_cell(r.get("bike"))] for r in rows]
         state = "signal" if signal else ("stop" if ctl == {"stop"} else "open")
-        corners.append([p, pct(corner_min["walk"].get(p)), pct(corner_min["bike"].get(p)), ["open", "signal", "stop"].index(state)])
+        why = [-1 if corner_min[m].get(p) is not None else WHY.index(corner_why(B, cnet, at[p], p, m, state)) for m in ("walk", "bike")]
+        art = int(any(cnet.arterial(k) for k in at[p]))
+        corners.append([p, pct(corner_min["walk"].get(p)), pct(corner_min["bike"].get(p)), ["open", "signal", "stop"].index(state), why[0], why[1], art])
         corner_details[p] = rows
 
     # ---- Mapillary images near each corner and along each block ----
@@ -437,6 +481,7 @@ def build(use_mapillary=True):
         "pts": enc_points([nodes[c[0]] for c in corners]), "node": [c[0] for c in corners],
         "walk": [c[1] for c in corners], "bike": [c[2] for c in corners], "state": [c[3] for c in corners],
         "states": ["open", "signal", "stop"], "ct": [tile_keys.index(t) for t in corner_tile],
+        "why": [c[4] for c in corners], "whyb": [c[5] for c in corners], "whys": [WHY_TEXT[w] for w in WHY],
     }
     context = {
         "hin": encode(hin_runs, TOL), "signals": enc_points([nodes[p] for p in signals]),
@@ -452,11 +497,24 @@ def build(use_mapillary=True):
         "counts": {"blocks": nb, "ridden": sum(1 for b in bike if b), "corners": len(corners),
                    "corners_walk_scored": sum(1 for c in corners if c[1] is not None),
                    "corners_bike_scored": sum(1 for c in corners if c[2] is not None),
+                   "why_walk": {w: sum(1 for c in corners if c[4] == k) for k, w in enumerate(WHY)},
+                   "why_walk_arterial": {w: sum(1 for c in corners if c[4] == k and c[6]) for k, w in enumerate(WHY)},
+                   "corners_arterial": sum(1 for c in corners if c[6]),
+                   "corners_arterial_walk_scored": sum(1 for c in corners if c[6] and c[1] is not None),
+                   "why_walk_charged_by_trip_layer": walk_charged(S, cnet, RT, corners),
                    "signals": len(signals), "hin_lines": len(hin_runs), "injuries": inj["count"],
                    "mapillary_points": len(targets), "mapillary_points_with_image": None if near is None else sum(1 for x in near if x)},
     }
     return {"blocks": blocks, "corners": corners_out, "context": context, "meta": meta, "tiles": dict(tiles),
             "strings": {"s": STR, "kinds": KINDS}}
+
+
+def walk_charged(S, cnet, RT, corners):
+    """{WHY code: corners with that reason that residents-travel.py's walking graph (corner_costs(): every move between
+    two sides of the corner, by its worst leg crossed) still charges}: the map's dot follows crossing_shares()'s
+    straight moves, the trip layer's walking routes do not."""
+    _, cost_at = RT.corner_costs(S, cnet, "walk")
+    return {w: sum(1 for c in corners if c[4] == k and cost_at.get(c[0])) for k, w in enumerate(WHY)}
 
 
 def commit():

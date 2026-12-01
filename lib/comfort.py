@@ -84,7 +84,7 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
          kind (residential or main street; speed_ratio()). A Slow Street's limit is SLOW_MPH. SF has no mean speed for most blocks, and counted blocks
          run well under their limit.
   LANE   four or more drive lanes on the road: the block's lanes, plus its other carriageway's on a divided street
-         (the traffic layer's divided_with).
+         (the traffic layer's divided_with). The bike score drops it when riding in traffic (bike_segment_utility()).
   facility  the extended bikeway data (site/data/bike-history/components.json), by direction of travel: Class I
          path and Class IV separated lane (flex posts or harder, Bryan's ruling of 2026-11-29) read as Jensen's
          "bicycle path / track" (PATH); Class II painted lane as his urban bicycle lane (ULAN); Class III or nothing
@@ -217,8 +217,8 @@ OCCUPANCY_RANGE = (0.60, 0.95)
 
 SNAP = 0.1
 # Fitted 2026-12-01 by comfort-check.py --fit: each type's mean over SF's ridden blocks equals EMC's share
-# (docstring, CALIBRATED TO SF). Refit when a block with no traffic figure moved to the per-lane class volume (mot()).
-BIKE_TYPE_SHIFT = {"flex": -3.05, "rigid": -2.65, "paint": -2.81, "paint_busy": -3.37, "slow": -1.86, "shared": -2.15}
+# (docstring, CALIBRATED TO SF). Refit when riding in traffic dropped the four-lane term (bike_segment_utility()).
+BIKE_TYPE_SHIFT = {"flex": -3.05, "rigid": -2.65, "paint": -2.81, "paint_busy": -3.37, "slow": -1.86, "shared": -2.09}
 EMC_SHARE = {"flex": 0.74, "rigid": 0.80, "paint": 0.53, "paint_busy": 0.24, "slow": 0.55, "shared": 0.24}
 # The comparison: one shift for every type, fitted to flex posts, rigid barrier and busy-street paint alone.
 BIKE_CUTOFF_SHIFT = -3.15
@@ -293,8 +293,22 @@ def ped_utility(mot, speed, walk_area="sidewalk concrete flags", sb=0.0, bl=0.0,
 
 
 def bike_segment_utility(mot, speed, facility, lane=0, d=DEFAULTS):
-    """Jensen's utility for riding one direction of a block with facility "track", "lane" or None (in traffic)."""
+    """Jensen's utility for riding one direction of a block with facility "track", "lane" or None (in traffic).
+
+    OUR ADJUSTMENT [inference — mine], like ped_segment()'s cap on the walking upturn: riding in traffic (no
+    facility) drops Jensen's LANE term, +0.68 for four or more drive lanes, so a wider road never scores better for
+    a rider sharing the lane. Jensen's reason for the term is that "the average motor vehicle drives further away
+    from pedestrians and bicyclists as the number of drive lanes increases" given the same volume (segments paper,
+    p. 14 [primary — read 2026-12-01]). That holds for a rider in a lane or on a track of their own, so the term
+    stays there; a rider in the outer drive lane is passed in that lane whatever the road's width. The UC Davis
+    videos agree: the two four-lane arterials with no bike lane rate among the lowest five of 25 (sf-works
+    research/notes/street-safety-2026-11/2026-12-01-ucdavis-bike-refit.md). Dropping the term for shared directions
+    raises the Spearman correlation with SFMTA's draft BCI from 0.31 to 0.37 over 14,663 blocks; dropping it for
+    painted lanes too lifts the painted type (0.26 to 0.36) but lowers busy-street paint (0.08 to 0.04) and the
+    whole (0.37 to 0.36), so the BCI doesn't argue against Jensen's reason there."""
     facility = JENSEN_FACILITY.get(facility, facility)
+    if facility is None:
+        lane = 0
     kw = dict(mot=mot, speed=speed, dbl=d["lane_m"], sw=1, park=d["park"], ped=d["ped"], bus=d["bus_stop"],
               lane=lane, area=d["area"])
     if facility == "track":

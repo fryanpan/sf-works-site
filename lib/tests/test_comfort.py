@@ -145,6 +145,16 @@ class Types(unittest.TestCase):
                 slow = C.bike_type_share(C.bike_segment_utility(mot, spd, None, lane), "slow")
                 self.assertGreater(slow, p[None])
 
+    def test_four_lanes_never_help_in_traffic(self):
+        # riding in traffic, a 4-lane block never scores above an otherwise identical 2-lane one (Jensen's LANE term
+        # is dropped there); with a lane or track of the rider's own it stays
+        for mot in (50, 400, 1500, 3000):
+            for spd in (25, 40, 55):
+                for btype in ("shared", "slow"):
+                    two = C.bike_type_share(C.bike_segment_utility(mot, spd, None, 0), btype)
+                    four = C.bike_type_share(C.bike_segment_utility(mot, spd, None, 1), btype)
+                    self.assertLessEqual(four, two, (mot, spd, btype))
+                self.assertGreater(C.bike_segment_utility(mot, spd, "lane", 1), C.bike_segment_utility(mot, spd, "lane", 0))
 
     def test_painting_a_slow_street(self):
         # a Slow Street that gets a lane takes the better of the two, on an arterial too

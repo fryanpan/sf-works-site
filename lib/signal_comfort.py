@@ -318,13 +318,15 @@ class Inputs:
         for i, v in net.vol.items():
             if not net.walk_role[i] and net.road_lanes(i):
                 per[B["cls"][i]].append(v / net.road_lanes(i))
+        # the same medians comfort.ComfortNetwork.mot() gives a block with no figure (comfort.class_per_lane())
         self.per_lane = {c: _median(v) for c, v in per.items()}
 
 
 def class_vph(net, i):
     """Two-way vehicles an hour for block i (a divided street's pair together) with no figure of its own: its class's
     median per lane times its lanes, since a class median alone gives a two-lane street a six-lane street's traffic
-    (Fable review, 2026-11-30)."""
+    (Fable review, 2026-11-30). Blocks take the same rule (comfort.ComfortNetwork.mot()), so a street with no figure
+    carries one volume at its signals, its other crossings and along its blocks."""
     if i in net.vol:
         return float(net.vol[i])
     f = net.vol_factor(i) if hasattr(net, "vol_factor") else 1.0

@@ -74,7 +74,11 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
 (1.8 m sidewalk), and every default is a named constant in DEFAULTS that a caller can override. What SF's data gives:
   MOT    two-way peak hour vehicles: a measured peak (crash-profiles.py traffic_tests()), else the residential
          traffic layer's peak, else its daily figure x K (the same order as calm.crossing_volumes() in outcomes.py),
-         else the median over blocks of the same centerline class (class_volumes()).
+         else the median per lane over blocks of the same centerline class times the road's lanes
+         (class_per_lane(), the rule signals use too). A crossed street with no
+         figure takes the same fallback, so its uncontrolled crossing is scored (crossed_volume()). Walking holds
+         MOT at the bottom of Jensen's quadratic (ped_mot_floor(), our adjustment [inference — mine]), since his
+         MOT^2 term would otherwise score a 6,000-an-hour arterial 99.9% comfortable.
   SPEED  Jensen's average speed: the measured mean from calm-inputs.json where SFMTA counted the block, else the
          posted limit times the median ratio of measured mean to posted limit over the counted blocks of the same
          kind (residential or main street; speed_ratio()). A Slow Street's limit is SLOW_MPH. SF has no mean speed for most blocks, and counted blocks
@@ -212,9 +216,9 @@ OCCUPANCY = 0.86             # SFMTA RPP Evaluation, Table 3, pp. 22-23, weekday
 OCCUPANCY_RANGE = (0.60, 0.95)
 
 SNAP = 0.1
-# Fitted 2026-11-30 by comfort-check.py --fit: each type's mean over SF's ridden blocks equals EMC's share
-# (docstring, CALIBRATED TO SF).
-BIKE_TYPE_SHIFT = {"flex": -3.07, "rigid": -2.67, "paint": -2.80, "paint_busy": -3.36, "slow": -1.86, "shared": -2.15}
+# Fitted 2026-12-01 by comfort-check.py --fit: each type's mean over SF's ridden blocks equals EMC's share
+# (docstring, CALIBRATED TO SF). Refit when a block with no traffic figure moved to the per-lane class volume (mot()).
+BIKE_TYPE_SHIFT = {"flex": -3.05, "rigid": -2.65, "paint": -2.81, "paint_busy": -3.37, "slow": -1.86, "shared": -2.15}
 EMC_SHARE = {"flex": 0.74, "rigid": 0.80, "paint": 0.53, "paint_busy": 0.24, "slow": 0.55, "shared": 0.24}
 # The comparison: one shift for every type, fitted to flex posts, rigid barrier and busy-street paint alone.
 BIKE_CUTOFF_SHIFT = -3.15
@@ -306,11 +310,25 @@ def bike_segment(mot, speed, facility, lane=0, d=DEFAULTS, level="ls", shift=0.0
     return share(BIKE_ALPHA, bike_segment_utility(mot, speed, facility, lane, d) + shift, level)
 
 
+def ped_mot_floor(speed):
+    """The two-way vehicles an hour at which Jensen's pedestrian utility is lowest for average speed `speed` (km/h):
+    d/dMOT of MOT*b1 + MOT^2*b2 + SPEED*MOT*b3 is zero at MOT = -(b1 + b3*SPEED) / (2*b2). Table 4's MOT^2 term is
+    positive, so past this point the fitted curve climbs again: at 40 km/h it bottoms near 2,400 an hour and is back
+    to 99.9% comfortable by about 6,000. Never negative (at 112 km/h and up the minimum would sit below zero)."""
+    b = PED_B
+    return max(0.0, -(b["MOT"] + b["SPEED*MOT"] * speed) / (2 * b["MOT^2"]))
+
+
 def ped_segment(mot, speed, facility=None, lane=0, d=DEFAULTS, level="ls", inp=None):
     """Share comfortable walking a block's sidewalk; a bike lane or track beside it widens the buffer to traffic
     (Jensen's BUF includes "bicycle facilities"). inp: the block's own walking inputs (walk_inputs()): sidewalk_m,
-    park, park_lane_m, median, tree; any left out takes DEFAULTS."""
+    park, park_lane_m, median, tree; any left out takes DEFAULTS.
+    OUR ADJUSTMENT [inference — mine]: the vehicle volume is held at ped_mot_floor(speed), the bottom of Table 4's
+    quadratic in MOT, so more traffic never scores better. Jensen's rated roads carried up to roughly 30,000 vehicles
+    a day (about 3,000 an hour at a 10% peak), so the upturn past the bottom is the fitted curve read beyond its
+    data, not something his raters said."""
     inp = inp or {}
+    mot = min(mot, ped_mot_floor(speed))
     buf = {"track": d["track_m"], "lane": d["bike_lane_m"]}.get(facility, 0.0) + inp.get("park_lane_m", 0.0)
     u = ped_utility(mot, speed, walk_area=d["walk_area"], sb=inp.get("sidewalk_m", d["sidewalk_m"]), buf=buf,
                     park=inp.get("park", d["park"]), ped=d["ped"], bike=d["bike_vol"],
@@ -391,12 +409,14 @@ class ComfortNetwork:
     """Block and crossing comfort shares on the Street Roles network."""
 
     def __init__(self, blocks, inputs, volumes, bikeways, pairs=None, walk_role=None, defaults=None, level="ls",
-                 shifts=None, walk_data=None, occupancy=OCCUPANCY):
+                 shifts=None, walk_data=None, occupancy=OCCUPANCY, res_peak=None, nofig_vol="class"):
         """blocks: streets.json blocks columns. inputs: calm-inputs.json. volumes: {block index: two-way peak
         vehicles an hour} (calm.crossing_volumes()). bikeways: {cnn: {code: row miles}}. pairs: {block index: index
         of the other carriageway} on divided streets. walk_role: stairways and paths, which carry no cars and no
         bikes. walk_data: {cnn: walk-inputs.json record}, the walking inputs per block (None: DEFAULTS everywhere).
-        occupancy: the share of curb spaces taken, for PARK."""
+        occupancy: the share of curb spaces taken, for PARK. res_peak: {block index: the traffic layer's residents-only
+        peak} and nofig_vol ("class" or "res_peak"): the volume a crossed street with no figure takes
+        (crossed_volume())."""
         self.B = B = blocks
         self.n = len(B["cnn"])
         self.ix = {c: i for i, c in enumerate(B["cnn"])}
@@ -407,6 +427,8 @@ class ComfortNetwork:
         self.walk_role = walk_role or [False] * self.n
         self.walk_data = walk_data
         self.occupancy = occupancy
+        self.res_peak = res_peak or {}
+        self.nofig_vol = nofig_vol
         self.sw_class = sidewalk_class_medians(B, walk_data, self.walk_role) if walk_data else {}
         self.d = dict(DEFAULTS, **(defaults or {}))
         self.level = level
@@ -418,6 +440,7 @@ class ComfortNetwork:
         self.mean_mph = [sp[c][1] if c in sp and sp[c][4] == "count" else None for c in B["cnn"]]
         self.speed_ratio = speed_ratio(B, self.mean_mph)
         self.cls_volume = class_volumes(B, volumes, self.walk_role)
+        self.cls_per_lane = class_per_lane(B, volumes, self.walk_role, self.road_lanes)
         self.signal = set(inputs["signal_nodes"])
         self.stopped = {(i, p) for i, p in inputs["stopped_approaches"]}
         self.outbound = {(i, p) for i, p in inputs.get("outbound_only", ())}
@@ -504,11 +527,21 @@ class ComfortNetwork:
         return self.B["lanes"][i] + (self.B["lanes"][j] if j is not None else 0)
 
     def mot(self, i):
-        """Two-way peak vehicles an hour: the block's figure, else the median over blocks of its centerline class."""
+        """Two-way peak vehicles an hour: the block's figure, else the median per lane over blocks of its centerline
+        class with a figure, times the road's lanes (class_per_lane()), the same rule lib/signal_comfort.py
+        class_vph() uses at signals. A whole-road class median gave a two-lane collector 1,030 an hour where the
+        class's two-lane blocks run about 700, and a two-lane arterial 1,533 for about 755 (held data, 2026-12-01);
+        on two-lane residential blocks, most of those with no figure, the two agree (160 and 170). A road with no
+        lanes recorded keeps the whole-road class median (class_volumes())."""
         if self.walk_role[i]:
             return 0.0
         v = self.vol.get(i)
-        return float(v) if v is not None else self.cls_volume.get(self.B["cls"][i], 0.0) * self.vol_factor(i)
+        if v is not None:
+            return float(v)
+        cls, lanes = self.B["cls"][i], self.road_lanes(i)
+        if lanes and cls in self.cls_per_lane:
+            return self.cls_per_lane[cls] * lanes * self.vol_factor(i)
+        return self.cls_volume.get(cls, 0.0) * self.vol_factor(i)
 
     def _pooled(self, i):
         """(row miles by code, Slow Street miles, span in direction-miles) over the block and, on a divided street,
@@ -588,9 +621,35 @@ class ComfortNetwork:
         """(lanes, two-way vehicles an hour, speed limit mph) of a crossed street group at a corner, read the way
         calm.CalmNetwork.cross_stress() reads it (calm.arm_lanes_volume()): a divided street's two carriageways are
         one arm, their lanes added and their volume, the pair's two-way total on each, counted once, then the widest
-        and busiest arm."""
-        lanes, v = CALM.arm_lanes_volume(self.B, g, self.pairs, self.vol)
+        and busiest arm. A street with no traffic figure takes the volume its blocks are scored on (crossed_volume())."""
+        lanes, v, _ = self.crossed_volume(g)
         return lanes, v, max(self.B["mph"][k] for k in g)
+
+    def crossed_volume(self, g):
+        """(lanes, two-way vehicles an hour or None, source) of a crossed street group. source "figure": a measured
+        count or the residential traffic layer's peak (self.vol, calm.crossing_volumes()). Where no block of the
+        group has one, the same fallback its blocks take in mot(), the median over blocks of the street's centerline
+        class (times the block's traffic factor on a changed network): source "class". So an uncontrolled crossing of
+        a street with no figure gets a Jensen share instead of no score, which the trip layer used to count as fully
+        comfortable (Fable review, 2026-12-01: 4,581 crossing legs, 169 of them collectors and 66 arterials).
+        nofig_vol "res_peak" (the sensitivity run) uses the traffic layer's residents-only peak (res_peak, its
+        housing units times the residential trip rate) for those blocks where it has one, else the class median.
+        Stairways and paths carry no cars: a group of only those has no volume (None, None)."""
+        lanes, v = CALM.arm_lanes_volume(self.B, g, self.pairs, self.vol)
+        if v is not None:
+            return lanes, v, "figure"
+        fb, src = {}, "class"
+        for k in g:
+            if self.walk_role[k]:
+                continue
+            if self.nofig_vol == "res_peak" and k in self.res_peak:
+                fb[k] = self.res_peak[k] * self.vol_factor(k)
+                src = "res_peak"
+            else:
+                fb[k] = self.mot(k)
+        if not fb:
+            return lanes, None, None
+        return lanes, CALM.arm_lanes_volume(self.B, g, self.pairs, fb)[1], src
 
     def all_way(self, p):
         """Every block bringing cars into corner p faces a stop sign."""
@@ -606,21 +665,26 @@ class ComfortNetwork:
         doesn't make a wide, busy, fast street comfortable to cross: the HCM pedestrian score turned into a share, less
         the older walkers who can't cross in the walk time (its other figures ride along). Biking through a signal gets
         its HCM bicycle score turned into a share the same way, from the traffic on the street ridden and the width of
-        the street crossed. An all-way stop, and a signal corner where only stairways or paths are crossed, return
-        share None, for the trip layer to treat as it decides. hcm_wait_s is HCM's mean wait for a gap (calm.hcm_delay(), the same critical gap
+        the street crossed. A crossed street every one of whose approaches here faces a stop sign (an all-way stop,
+        or the stopped side street at a two-way stop), and a corner where only stairways or paths are crossed, return
+        share None: not scored, and the trip layer counts it as comfortable. Crossing the unstopped major street at a
+        two-way stop is scored as an uncontrolled crossing, since the stop test asks whether the crossed street's own
+        approaches stop. A street with no traffic figure takes its class median (crossed_volume()), and the result then
+        carries "vph" and "vol_src". hcm_wait_s is HCM's mean wait for a gap (calm.hcm_delay(), the same critical gap
         calm.py uses) and calm is calm.py's pass line on it (CROSS_DELAY seconds). Both are None at a control."""
         if p in self.signal:
             if all(self.walk_role[k] for k in g):
                 return {"control": "signal", "share": None, "hcm_wait_s": None, "calm": True}
             f = SIGNAL.score if mode == "walk" else SIGNAL.bike_score
             return dict(f(self, j, p, g), control="signal", hcm_wait_s=None, calm=True)
-        lanes, v, mph = self.crossed(g)
+        lanes, v, src = self.crossed_volume(g)
+        mph = max(self.B["mph"][k] for k in g)
         # the gate catches a sign matched to the wrong street, a fact about today's street: it reads today's volume
         v0 = v if getattr(self, "vol0", None) is None else CALM.arm_lanes_volume(self.B, g, self.pairs, self.vol0)[1]
         if all((k, p) in self.stopped or (k, p) in self.outbound for k in g) and not (
                 lanes >= BIG_LANES and v0 is not None and v0 >= BIG_VPH and not self.all_way(p)):
             return {"control": "stop", "share": None, "hcm_wait_s": None, "calm": True}
-        if v is None:
+        if v is None:   # only stairways or paths crossed
             return {"control": "none", "share": None, "hcm_wait_s": None, "calm": None}
         W = CALM.LANE_FT * lanes + CALM.PARK_FT
         if mode == "walk":
@@ -632,7 +696,10 @@ class ComfortNetwork:
             rw = self.B["lanes"][j] * self.d["lane_m"]
             s = bike_crossing(v, rw, mph * KMH_PER_MPH, self.level)
         wait = CALM.hcm_delay(v, tc)
-        return {"control": "none", "share": s, "hcm_wait_s": round(wait, 1), "calm": wait <= CALM.CROSS_DELAY}
+        out = {"control": "none", "share": s, "hcm_wait_s": round(wait, 1), "calm": wait <= CALM.CROSS_DELAY}
+        if src != "figure":
+            out.update(vph=round(v, 1), vol_src=src)   # no traffic figure: the volume is estimated
+        return out
 
 
     def left_turn(self, j, p, k, legs):
@@ -671,6 +738,20 @@ def class_volumes(B, volumes, walk_role):
     return out
 
 
+def class_per_lane(B, volumes, walk_role, road_lanes):
+    """{centerline class: median two-way peak vehicles an hour per lane of road over the ridden blocks with a figure
+    and a lane count}, a divided street's lanes and volume both counted over the pair (road_lanes())."""
+    by = collections.defaultdict(list)
+    for i, v in volumes.items():
+        if not walk_role[i] and road_lanes(i):
+            by[B["cls"][i]].append(v / road_lanes(i))
+    out = {}
+    for c, v in by.items():
+        v = sorted(v)
+        out[c] = (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2.0
+    return out
+
+
 def road_kind(B, i):
     return "res" if B["cls"][i] == 5 else "main"
 
@@ -698,9 +779,9 @@ def load_walk_data(path=WALK_INPUTS):
     return {c: dict(zip(cols, vals)) for c, *vals in zip(W["cnn"], *(W[k] for k in cols))}
 
 
-def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUPANCY):
+def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUPANCY, nofig_vol="class"):
     """A ComfortNetwork over the held SF inputs, with volumes read as outcomes.py reads them. walk_data False scores
-    walking on DEFAULTS alone (the score before the per-block walking inputs)."""
+    walking on DEFAULTS alone (the score before the per-block walking inputs). nofig_vol: crossed_volume()."""
     spec = importlib.util.spec_from_file_location(
         "crash_profiles", os.path.join(ROOT, "analysis", "crash-profiles", "crash-profiles.py"))
     CP = importlib.util.module_from_spec(spec)
@@ -720,7 +801,11 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
             layer[r["cnn"]] = r["daily"] * k
     B = streets["blocks"]
     vol = CALM.crossing_volumes(B, CP.traffic_tests(), layer)
+    ix = {c: i for i, c in enumerate(B["cnn"])}
+    res_peak = {ix[r["cnn"]]: float(r["res_peak"]) for r in lay["blocks"]
+                if r.get("res_peak") is not None and r["cnn"] in ix}
     pairs = divided_pairs(B, lay["blocks"])
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
     wd = load_walk_data() if walk_data else None
-    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy)
+    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy,
+                          res_peak, nofig_vol)

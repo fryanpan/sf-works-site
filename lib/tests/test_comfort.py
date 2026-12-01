@@ -248,6 +248,73 @@ class Network(unittest.TestCase):
         self.assertEqual(net.crossing("bike", 0, 2, (2, 3))["control"], "signal")
 
 
+class ReviewFixes(unittest.TestCase):
+    """The Fable review of 2026-12-01: crossings of streets with no traffic figure, two-way stops, Jensen's walking
+    upturn and the per-lane class volume."""
+
+    def test_no_figure_crossing_is_scored(self):
+        net = toy()
+        del net.vol[2], net.vol[3]   # B St (class 3, 4 lanes) has no traffic figure
+        net.cls_per_lane[3] = 200.0
+        c = net.crossing("walk", 0, 2, (2, 3))
+        self.assertEqual((c["control"], c["vol_src"], c["vph"]), ("none", "class", 800.0))
+        self.assertAlmostEqual(c["share"], C.ped_crossing(800.0))
+        self.assertEqual(net.mot(2), 800.0)   # the same volume its blocks are scored on
+        b = net.crossing("bike", 0, 2, (2, 3))
+        self.assertIsNotNone(b["share"])
+        # the sensitivity: the traffic layer's residents-only peak where it has one
+        net.res_peak, net.nofig_vol = {2: 120.0}, "res_peak"
+        c = net.crossing("walk", 0, 2, (2, 3))
+        self.assertEqual(c["vol_src"], "res_peak")
+        self.assertEqual(c["vph"], 800.0)   # block 3 has no res_peak: its class volume is the busier arm
+        net.res_peak = {2: 120.0, 3: 100.0}
+        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["vph"], 120.0)
+        # a street with a figure carries no vol_src
+        self.assertNotIn("vol_src", toy().crossing("walk", 0, 2, (2, 3)))
+
+    def test_paths_only_unscored(self):
+        net = toy()
+        del net.vol[2], net.vol[3]
+        net.walk_role = [False, False, True, True]
+        self.assertIsNone(net.crossing("walk", 0, 2, (2, 3))["share"])
+
+    def test_two_way_stop(self):
+        # only A St (the side street) stops: crossing B St, the major street, is an uncontrolled crossing ...
+        net = toy()
+        self.assertEqual(net.stopped, {(0, 2), (1, 2)})
+        c = net.crossing("walk", 0, 2, (2, 3))
+        self.assertEqual(c["control"], "none")
+        self.assertLess(c["share"], 1.0)
+        self.assertLess(net.crossing("bike", 0, 2, (2, 3))["share"], 1.0)
+        # ... and crossing A St in front of its stopped cars is unscored, as at an all-way stop
+        self.assertEqual(net.crossing("walk", 2, 2, (0, 1))["control"], "stop")
+        self.assertFalse(net.all_way(2))
+        net.stopped |= {(2, 2), (3, 2)}
+        self.assertTrue(net.all_way(2))
+        self.assertIsNone(net.crossing("walk", 0, 2, (2, 3))["share"])
+
+    def test_walk_volume_never_helps(self):
+        for kmh in (20, 30, 40, 50, 60):
+            m = C.ped_mot_floor(kmh)
+            u = lambda v: C.ped_utility(v, kmh)   # noqa: E731
+            self.assertLess(u(m), u(m - 50))
+            self.assertLess(u(m), u(m + 50))      # the raw curve turns up past the bottom ...
+            prev = 1.0
+            for v in range(0, 10001, 250):        # ... the block score doesn't
+                s = C.ped_segment(v, kmh)
+                self.assertLessEqual(s, prev + 1e-12, (kmh, v))
+                prev = s
+        self.assertAlmostEqual(C.ped_mot_floor(40), 2366, delta=1)
+
+    def test_per_lane_class_volume(self):
+        net = toy()
+        self.assertEqual(net.cls_per_lane, {5: 25.0, 3: 225.0})
+        del net.vol[3]
+        self.assertEqual(net.mot(3), 900.0)   # 225 a lane times 4 lanes
+        net.B = dict(net.B, lanes=[2, 2, 4, 2])
+        self.assertEqual(net.mot(3), 450.0)   # a two-lane block of the same class takes half
+
+
 class Changes(unittest.TestCase):
     """ComfortNetwork.with_changes(), the Street Roles Map's roles applied to a copy of today's network."""
 

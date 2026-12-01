@@ -13,8 +13,8 @@ inputs), rerunning this script redraws the map from the new code with no change 
             Biking is drawn per direction where the block's directions take different types (a lane one way only):
             the bikeway data gives row miles per direction of travel but not which side, so the panel says "one
             direction" and "the other".
-  corners   biking: residents-travel.py crossing_shares(), the share the trip layer charges for each straight move through a
-            corner, and left_turns(), its share for each left (lib/bike_turns.py: FHWA's Bike ISI left-turn
+  corners   biking: residents-travel.py crossing_shares(), the share the trip layer charges for each through move (by angle,
+            not street name) through a corner, and left_turns(), its share for each left (lib/bike_turns.py: FHWA's Bike ISI left-turn
             model turned into a share, or two crossings on a separated lane), moves classed by turn_moves() (SFCTA
             BikeRouter's angle rule), legal moves only (no riding a one-way against traffic); a corner's dot is the
             lowest of those (a trip is scored by its worst crossing).
@@ -379,9 +379,9 @@ OWN_SRC = "Traffic layer"
 WHY = ["no_through", "stop", "no_traffic", "all_way", "signal_paths", "signal_bike", "go_round", "paths"]
 WHY_TEXT = {
     "no_through": "No score: no street continues straight across this corner, so no walk goes straight through it",
-    "stop": "No score: the crossed street has a stop sign here",
-    "no_traffic": "No score: no traffic figure for the street crossed",
-    "all_way": "No score: all-way stop, not modelled yet",
+    "stop": "Stop sign facing the street crossed: not scored, counted as comfortable",
+    "no_traffic": "No score: no street with traffic is crossed here",
+    "all_way": "All-way stop: not scored, counted as comfortable",
     "signal_paths": "No score: only stairways or paths are crossed at this signal",
     "signal_bike": "No score: biking through a signal isn't modelled yet",
     "go_round": "No score: a walker can always go round the corner the other way, across streets with no score",
@@ -405,23 +405,19 @@ def walk_why(legs, state):
     return "paths"
 
 
-def corner_why(B, cnet, here, p, mode, state):
+def corner_why(B, cnet, here, p, mode, state, RT, turns):
     """Why residents-travel.py crossing_shares() sets no share at corner p, as a WHY code. It mirrors that function:
-    a straight move (j to i, same non-empty name) is charged the lowest share over the other streets crossed, and
-    comfort.py crossing() returns no share for a signal where only stairways or paths are crossed,
-    for a street every one of whose approaches here faces a stop sign or leaves the corner ("stop"), and for an
-    uncontrolled street with no traffic figure ("none"). With no straight move there is nothing to charge."""
+    a through move (turn_moves() "T", by angle) is charged the lowest share over the streets it crosses
+    (through_crossed()), and comfort.py crossing() returns no share for a signal where only stairways or paths are
+    crossed, for a street every one of whose approaches here faces a stop sign or leaves the corner ("stop"), and
+    where only paths are crossed ("none"). With no through move there is nothing to charge."""
     seen = set()
     for j in here:
         for i in here:
-            if i == j or B["name"][i] != B["name"][j] or not B["name"][j]:
+            if i == j or turns.get((j, p, i)) != "T":
                 continue
-            groups = collections.defaultdict(list)
-            for k in here:
-                if k not in (i, j) and B["name"][k] != B["name"][j]:
-                    groups[B["name"][k]].append(k)
-            for _, g in sorted(groups.items()):
-                c = cnet.crossing(mode, j, p, tuple(g))
+            for g in RT.through_crossed(B, cnet, here, j, i):
+                c = cnet.crossing(mode, j, p, g)
                 if c["control"] == "signal":
                     seen.add("signal_paths")
                 elif c["control"] == "stop":
@@ -530,15 +526,16 @@ def build(use_mapillary=True):
                     if m == "bike" and cnet.walk_role[j]:
                         continue
                     row[m] = cnet.crossing(m, j, p, tuple(g))
-                lanes, v, lim = cnet.crossed(tuple(g))
+                lanes, v, vsrc = cnet.crossed_volume(tuple(g))
+                lim = max(B["mph"][k] for k in g)
                 tl = [walk_legs.get(p, {}).get(k) for k in at[p] if B["name"][k] == gname]
                 tl = [x for x in tl if x]
                 charged = [x[0] for x in tl if x[2]]
                 row["trip"] = [2, min(charged)] if charged else ([1, min(x[0] for x in tl if x[0] is not None)]
                                                                  if any(x[0] is not None for x in tl) else [0, None])
                 row.update(lanes=lanes, vph=None if v is None else round(v), limit=lim,
-                           nocount=int(not any(k in cnet.vol for k in g)),
-                           straight=any(B["name"][i] == B["name"][j] and i != j for i in at[p]))
+                           nocount=int(vsrc not in ("figure", None)),
+                           straight=any(turns.get((j, p, i)) == "T" and i not in g for i in at[p]))
                 rows.append(row)
         # one row per (arriving street, street crossed): the lowest share over that street's arriving blocks
         merged = {}
@@ -560,7 +557,7 @@ def build(use_mapillary=True):
                  crossing_cell(r.get("walk")), crossing_cell(r.get("bike")), r["trip"][0], pct(r["trip"][1]), r["nocount"]] for r in rows]
         state = "signal" if signal else ("stop" if ctl == {"stop"} else "open")
         why = [-1 if corner_min["walk"].get(p) is not None else WHY.index(walk_why(walk_legs.get(p, {}), state)),
-               -1 if corner_min["bike"].get(p) is not None else WHY.index(corner_why(B, cnet, at[p], p, "bike", state))]
+               -1 if corner_min["bike"].get(p) is not None else WHY.index(corner_why(B, cnet, at[p], p, "bike", state, RT, turns))]
         art = int(any(cnet.arterial(k) for k in at[p]))
         corners.append([p, pct(corner_min["walk"].get(p)), pct(corner_min["bike"].get(p)), ["open", "signal", "stop"].index(state), why[0], why[1], art])
         corner_details[p] = rows
@@ -653,7 +650,11 @@ def build(use_mapillary=True):
         "data_read": read(ROOT / "site/data/street-roles/calm.json")["data_read"],
         "walk_inputs_read": walk_read, "traffic_k": lay["k"], "occupancy": cnet.occupancy,
         "speed_ratio": {k: round(v, 3) for k, v in cnet.speed_ratio.items()},
-        "emc_share": comfort.EMC_SHARE, "hin": hin["meta"]["source"], "hin_read": hin["fetched_on"],
+        "emc_share": comfort.EMC_SHARE,
+        "unscored": {"all_way": WHY_TEXT["all_way"], "stop": WHY_TEXT["stop"],
+                     "estimated_volume": "A crossed street with no traffic figure takes its street class's median "
+                                         "peak volume per lane times its lanes (comfort.py crossed_volume()); its "
+                                         "panel marks the volume as estimated"}, "hin": hin["meta"]["source"], "hin_read": hin["fetched_on"],
         "bci_read": bci_doc["fetched_on"],
         "counts": {"blocks": nb, "ridden": sum(1 for b in bike if b), "corners": len(corners),
                    "corners_walk_scored": sum(1 for c in corners if c[1] is not None),
@@ -661,6 +662,7 @@ def build(use_mapillary=True):
                    "why_walk": {w: sum(1 for c in corners if c[4] == k) for k, w in enumerate(WHY)},
                    "why_walk_arterial": {w: sum(1 for c in corners if c[4] == k and c[6]) for k, w in enumerate(WHY)},
                    "corners_arterial": sum(1 for c in corners if c[6]),
+                   "crossing_rows_estimated_volume": sum(1 for rs in corner_details.values() for r in rs["r"] if r[10]),
                    "corners_arterial_walk_scored": sum(1 for c in corners if c[6] and c[1] is not None),
                    "blocks_bci": sum(1 for x in bci if x is not None),
                    "signals": len(signals), "hin_lines": len(hin_runs), "injuries": inj["count"],
@@ -676,9 +678,8 @@ def bike_moves_at(B, here, p, turns, bike_moves, lefts, ridden_ix):
     """Every legal riding move through corner p as [arriving block, leaving block, kind 0 through / 1 left / 2 right /
     3 U-turn, share per mille]: kinds from residents-travel.py turn_moves() (SFCTA BikeRouter's angle rule), which
     lists no move riding a one-way against traffic. The share is what the trip layer charges: a left its left-turn
-    share (left_turns()); a through move on the same street name crossing_shares()' share, -1 where it sets none; -2 a
-    right turn, a U-turn or a through move onto another street name, which the trip layer charges nothing at the
-    corner."""
+    share (left_turns()); a through move crossing_shares()' share, -1 where it sets none; -2 a right turn or a U-turn,
+    which the trip layer charges nothing at the corner."""
     legs = [k for k in here if k in ridden_ix]
     out = []
     for j in legs:
@@ -690,11 +691,11 @@ def bike_moves_at(B, here, p, turns, bike_moves, lefts, ridden_ix):
                 out.append([j, i, 1, pct(lefts[(j, p, i)]["share"])])
             elif t == "U":
                 out.append([j, i, 3, -2])
-            elif B["name"][i] == B["name"][j] and B["name"][j]:
+            elif t == "T":
                 s = bike_moves.get((j, p, i))
-                out.append([j, i, 0 if t == "T" else 2, -1 if s is None else pct(s)])
+                out.append([j, i, 0, -1 if s is None else pct(s)])
             else:
-                out.append([j, i, 0 if t == "T" else 2, -2])
+                out.append([j, i, 2, -2])
     return out
 
 

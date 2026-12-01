@@ -66,17 +66,24 @@ ODOT: a two-stage left counts as two crossings. The background is research/notes
    gives BLTS 2, 3 and 4 for no lane, one lane and two or more lanes crossed; 30 mph gives 3, 4 and 4; 35 mph or more
    gives 4; any dual left-turn lane gives 4 (footnote 1), and "no lane crossed" covers shared through-left lanes and
    mixed traffic (footnote 2). odot_left() reads the approach's posted limit and LTCROSS; dual left lanes aren't in the
-   held data. Rounded speeds between the table's rows go to the higher row (26 to 30 mph reads as 30).
+   held data. Rounded speeds between the table's rows go to the higher row (26 to 30 mph reads as 30). On SF's legal
+   lefts from the lane the check is largely mechanical: 93% of approaches are posted 25 mph, so ODOT's level follows
+   lanes crossed alone (rank correlation 0.989 on 2026-11-30).
+
+5. U-TURNS aren't scored. Most of them are moves from one carriageway of a divided street onto the other, through
+   the median opening.
 
 6. THE STREET TURNED ONTO. A left crosses the near-side traffic of the street it turns onto, which the Bike ISI
    left-turn model doesn't read (its inputs are all the approach's). So with no signal, a left from the traffic lane
    takes the lower of its Bike ISI share and comfort.ComfortNetwork.crossing() for the street turned onto, arriving on
    the approach: the share crossing_shares() gives a straight move across that street (an all-way stop or a street
-   with no traffic figure gives none, and the left keeps its ISI share). At a signal the signal covers that crossing,
-   so the ISI share stands (the lead agent's correctness call on t-ZNyWj2bl9SZK, 2026-11-30).
+   with no traffic figure gives none, and the left keeps its ISI share). That crossing is charged only where the street
+   turned onto has traffic to cross (crosses_onto()): a two-way street, a divided street (its near carriageway), or a
+   one-way whose cars come toward the rider. A one-way flowing with the turn has none. At a signal the signal covers
+   that crossing, so the ISI share stands (the lead agent's correctness call on t-ZNyWj2bl9SZK, 2026-11-30).
 
-5. U-TURNS. A move the turn rule calls a U-turn onto another block (from one carriageway of a divided street onto the
-   other) crosses the opposing traffic as a left does, so it takes the left-turn score [inference — mine].
+7. LEFT-SIDE LANES. The bikeway data has no lane side, so a separated lane on the left of a one-way street, as on
+   Fell, is scored as a two-stage left like any other separated lane, though a rider there can turn left directly.
 """
 import signal_comfort as SIGNAL
 
@@ -144,6 +151,15 @@ def two_stage(net, j, p, k, legs):
     return s, [c1, c2]
 
 
+def crosses_onto(net, p, k):
+    """Whether a left onto block k at corner p crosses traffic on the street turned onto (docstring, 6): a two-way
+    street, one carriageway of a divided street (the other carriageway is crossed), or a one-way whose cars come toward
+    the rider (riding a contraflow lane out of p). A one-way flowing away from p, with the turn, has none."""
+    if k in net.pairs or not net.one_way(k):
+        return True
+    return (k, p) not in net.outbound   # outbound: cars on k only leave p, so they flow with the rider
+
+
 def left_turn(net, j, p, k, legs):
     """Everything about a left from block j onto block k at corner p (legs: the blocks at p): {"share", "how"
     ("traffic", "two_stage" or "mixed" where the approach's directions differ), "isi" (over the traffic-lane
@@ -154,7 +170,7 @@ def left_turn(net, j, p, k, legs):
     inp = approach_inputs(net, j, p)
     parts = net.facilities(j) or [(1.0, None)]
     onto = None
-    if not inp["signal"]:
+    if not inp["signal"] and crosses_onto(net, p, k):
         # the street turned onto's near-side traffic, crossed with no signal (docstring, 6)
         nk = net.B["name"][k]
         g = tuple(x for x in legs if net.B["name"][x] == nk) if nk and nk != net.B["name"][j] else (k,)

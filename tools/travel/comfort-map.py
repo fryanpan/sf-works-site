@@ -14,11 +14,12 @@ inputs), rerunning this script redraws the map from the new code with no change 
             the bikeway data gives row miles per direction of travel but not which side, so the panel says "one
             direction" and "the other".
   corners   biking: residents-travel.py crossing_shares(), the share the trip layer charges for each straight move through a
-            corner, and left_turns(), its share for each left or U-turn (lib/bike_turns.py: FHWA's Bike ISI left-turn
+            corner, and left_turns(), its share for each left (lib/bike_turns.py: FHWA's Bike ISI left-turn
             model turned into a share, or two crossings on a separated lane), moves classed by turn_moves() (SFCTA
-            BikeRouter's angle rule); a corner's dot is the lowest of those (a trip is scored by its worst crossing).
-            The corner's move arrows are coloured by those shares, right turns dashed (the trip layer charges them
-            nothing), and the panel lists each left with its score and inputs. meta.json "left_turns" holds the
+            BikeRouter's angle rule), legal moves only (no riding a one-way against traffic); a corner's dot is the
+            lowest of those (a trip is scored by its worst crossing).
+            The corner's move arrows are coloured by those shares, right turns and U-turns dashed (the trip layer
+            charges them nothing), and the panel lists each left with its score and inputs. meta.json "left_turns" holds the
             share's spread and its check against ODOT's Exhibit 14-10 left-turn table. The panel lists
             ComfortNetwork.crossing() for every street crossed from every arriving street, with any extra figures the
             model returns. Walking follows the trip layer's sided walking graph instead (corner_costs(): every move between two
@@ -491,13 +492,15 @@ def build(use_mapillary=True):
     for p, costs in cost_at.items():
         if costs:
             corner_min["walk"][p] = min(costs.values())
-    bike_moves = RT.crossing_shares(S, cnet, "bike")
-    for (j, p, i), s in bike_moves.items():
-        corner_min["bike"][p] = min(s, corner_min["bike"].get(p, 1.0))
-    # Lefts and U-turns: the share the trip layer charges them (residents-travel.py left_turns(), lib/bike_turns.py),
-    # between ridden blocks only, as the bike graph rides them.
+    # Legal riding moves only (residents-travel.py turn_moves(): no riding a one-way against traffic unless the
+    # bikeway data shows a lane both ways), between ridden blocks, as the bike graph rides them.
     turns = RT.turn_moves(S, cnet)
     ridden_ix = {i for i in range(nb) if cnet.score(i, "bike") is not None and B["a"][i] != B["b"][i]}
+    bike_moves = {key: s for key, s in RT.crossing_shares(S, cnet, "bike").items()
+                  if key in turns and key[0] in ridden_ix and key[2] in ridden_ix}
+    for (j, p, i), s in bike_moves.items():
+        corner_min["bike"][p] = min(s, corner_min["bike"].get(p, 1.0))
+    # Lefts: the share the trip layer charges them (residents-travel.py left_turns(), lib/bike_turns.py).
     lefts = {key: x for key, x in RT.left_turns(S, cnet, turns).items() if key[0] in ridden_ix and key[2] in ridden_ix}
     for (j, p, i), x in lefts.items():
         corner_min["bike"][p] = min(x["share"], corner_min["bike"].get(p, 1.0))
@@ -663,11 +666,12 @@ def build(use_mapillary=True):
 
 
 def bike_moves_at(B, here, p, turns, bike_moves, lefts, ridden_ix):
-    """Every riding move through corner p as [arriving block, leaving block, kind 0 through / 1 left / 2 right / 3
-    U-turn, share per mille]: kinds from residents-travel.py turn_moves() (SFCTA BikeRouter's angle rule). The share is
-    what the trip layer charges: a left or U-turn its left-turn share (left_turns()); a through move on the same
-    street name crossing_shares()' share, -1 where it sets none; -2 a right turn or a through move onto another street
-    name, which the trip layer charges nothing at the corner."""
+    """Every legal riding move through corner p as [arriving block, leaving block, kind 0 through / 1 left / 2 right /
+    3 U-turn, share per mille]: kinds from residents-travel.py turn_moves() (SFCTA BikeRouter's angle rule), which
+    lists no move riding a one-way against traffic. The share is what the trip layer charges: a left its left-turn
+    share (left_turns()); a through move on the same street name crossing_shares()' share, -1 where it sets none; -2 a
+    right turn, a U-turn or a through move onto another street name, which the trip layer charges nothing at the
+    corner."""
     legs = [k for k in here if k in ridden_ix]
     out = []
     for j in legs:
@@ -675,8 +679,10 @@ def bike_moves_at(B, here, p, turns, bike_moves, lefts, ridden_ix):
             t = turns.get((j, p, i))
             if i == j or t is None:
                 continue
-            if t in ("L", "U"):
-                out.append([j, i, 1 if t == "L" else 3, pct(lefts[(j, p, i)]["share"])])
+            if t == "L":
+                out.append([j, i, 1, pct(lefts[(j, p, i)]["share"])])
+            elif t == "U":
+                out.append([j, i, 3, -2])
             elif B["name"][i] == B["name"][j] and B["name"][j]:
                 s = bike_moves.get((j, p, i))
                 out.append([j, i, 0 if t == "T" else 2, -1 if s is None else pct(s)])

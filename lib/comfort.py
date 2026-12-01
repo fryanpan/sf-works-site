@@ -573,7 +573,7 @@ class ComfortNetwork:
 
 
     def left_turn(self, j, p, k, legs):
-        """A bike left (or U-turn) from block j onto block k at corner p, legs the blocks at p: lib/bike_turns.py
+        """A bike left from block j onto block k at corner p, legs the blocks at p: lib/bike_turns.py
         left_turn(), the FHWA Bike ISI left-turn score turned into a share, or two crossings on a separated lane."""
         return TURNS.left_turn(self, j, p, k, legs)
 

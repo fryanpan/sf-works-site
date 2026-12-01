@@ -14,10 +14,11 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   tracks which side of each block the walker is on, and a move pays every street it crosses to get from one corner
   of the intersection to another, by the easier way round (Net, corner_costs()), so a walker who reaches the far
   side of a street has crossed it whichever corner they used. Biking pays a crossing on a straight move
-  (crossing_shares()) and a left-turn share on a left or U-turn (turn_moves(), SFCTA BikeRouter's angle rule;
+  (crossing_shares()) and a left-turn share on a left (turn_moves(), SFCTA BikeRouter's angle rule;
   left_turns(), lib/bike_turns.py: FHWA's Bike ISI left-turn model turned into a share [inference — mine], or two
-  crossings where the approach is a separated lane, Bryan's 2026-11-30 ruling on bike left turns); right turns pay
-  nothing at the corner and there is no generic cost per turn. "bike_turns" in the output counts the moves of each
+  crossings where the approach is a separated lane, Bryan's 2026-11-30 ruling on bike left turns); right turns and
+  U-turns pay nothing at the corner and there is no generic cost per turn. A one-way block is ridden only with its
+  traffic, unless the bikeway data shows a lane both ways (wrong_way()); walking uses either direction. "bike_turns" in the output counts the moves of each
   kind and summarizes the left shares. Crossings are scored by comfort.py: an uncontrolled one, walking across a street at a
   signal (lib/signal_comfort.py, the HCM pedestrian score turned into a share, less older walkers who can't finish
   in time), or riding straight through a signal (the HCM bicycle score, turned into a share the same way). A trip is short when it takes SHORT_MIN minutes or less:
@@ -48,7 +49,7 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
 
 CITY HALL  Riding time only (the snap gaps ridden, no time to lock up). From each tract's resident-weighted centre (2020 blocks), to City Hall at the point
   out/neighborhood-travel/city-hall.json routes Muni and walking to. Bike: the shortest ride on the Street Roles
-  network's rideable blocks at RIDE_MPH, every street allowed, hills not counted. Car: the Daily Trips map's car rule
+  network's rideable blocks at RIDE_MPH, every street allowed (one-ways with traffic only), hills not counted. Car: the Daily Trips map's car rule
   (tools/travel/full-map.py car_times: OpenStreetMap's drivable streets at SFCTA's 13.4 mph morning median, re-timed
   to Google's drive times, plus 3 minutes to park and walk in).
 
@@ -146,9 +147,10 @@ class Net:
     walked or ridden in one direction, arriving at its far corner. Each edge enters one block and carries that block's
     comfort share, lowered by the crossings the move through the corner makes.
 
-    Biking (sides False): vertex nn + 2i rides block i from a to b, nn + 2i + 1 from b to a, a straight move
+    Biking (sides False): vertex nn + 2i rides block i from a to b, nn + 2i + 1 from b to a, a one-way block only in
+    its direction of traffic unless the bikeway data shows a contraflow or two-way facility (wrong_way()), a straight move
     through a corner across a crossing comfort.py scores takes that crossing's share (crossing_shares()), and a left
-    or U-turn takes its left-turn share (turn_moves(), left_turns(), lib/bike_turns.py). Right turns cost nothing at
+    takes its left-turn share (turn_moves(), left_turns(), lib/bike_turns.py). Right turns and U-turns cost nothing at
     the corner, and no move pays a generic cost per turn.
 
     Walking (sides True): vertex nn + 4i + 2d + s walks block i in direction d (0 a to b, 1 b to a) on side s (0 the
@@ -175,8 +177,11 @@ class Net:
             self.wedge, self.cost_at = corner_costs(S, cnet, mode)
         else:
             self.cross = crossing_shares(S, cnet, mode)
-            self.turns = turn_moves(S, cnet)
+            self.wrong = wrong_way(S, cnet)
+            self.turns = turn_moves(S, cnet, self.wrong)
             self.left = {key: x["share"] for key, x in left_turns(S, cnet, self.turns).items()}
+        # riding a one-way against traffic (wrong_way()): those block directions aren't in the bike graph
+        closed = set() if self.sides else {nn + 2 * i + (0 if q == B["b"][i] else 1) for i, q in self.wrong}
 
         def verts(i, p):
             """[(vertex leaving corner p along block i, side)] and [(vertex arriving at p along block i, side)]."""
@@ -192,8 +197,8 @@ class Net:
             if self.on[i]:
                 for p in (B["a"][i], B["b"][i]):
                     out, inn = verts(i, p)
-                    leave[p] += [(v, i, sd) for v, sd in out]
-                    arrive_at[p] += [(v, i, sd) for v, sd in inn]
+                    leave[p] += [(v, i, sd) for v, sd in out if v not in closed]
+                    arrive_at[p] += [(v, i, sd) for v, sd in inn if v not in closed]
         src, dst, cost, comf = [], [], [], []
         for u, outs in leave.items():
             for v, i, _sd in outs:
@@ -217,11 +222,14 @@ class Net:
         # comfort in whole points, rounded down: a route's level is its worst edge's
         self.level = np.floor(self.comf * LEVELS + 1e-9).astype(int)
         self.arrive = arrive
-        # Each corner's best level among the blocks leaving it: the score of a trip that uses no block, a home at
-        # the place's own corner, which still walks or rides the street it stands on.
+        # Each corner's best level among the blocks leaving or reaching it: the score of a trip that uses no block, a
+        # home at the place's own corner, which still walks or rides the street it stands on. Reaching counts too,
+        # since biking closes a one-way's wrong direction and a corner can have no block leaving it legally.
         self.corner_level = np.full(nn, -1)
         first = self.src < nn
         np.maximum.at(self.corner_level, self.src[first], self.level[first])
+        into = arrive[self.dst] >= 0
+        np.maximum.at(self.corner_level, arrive[self.dst[into]], self.level[into])
         order = np.argsort(arrive, kind="stable")
         self.order = order[arrive[order] >= 0]
         self.corners, self.starts = np.unique(arrive[self.order], return_index=True)
@@ -340,7 +348,33 @@ TURN_RATIO = 3                  # ... and over 3 times the smallest angle out of
 U_MIN_RAD = 5 * math.pi / 6     # turn_dir(): over 150 degrees is a U-turn
 
 
-def turn_moves(S, cnet):
+CONTRA_RATIO = 1.5   # a one-way block whose bike facility row miles reach this many times its length has a lane both ways
+
+
+def wrong_way(S, cnet):
+    """{(block, corner)}: riding the block into that corner is against its one-way traffic (calm-inputs.json
+    outbound_only, from DataSF 3psu-pn9h oneway: (block, corner) there means cars on the block only leave the corner).
+    A one-way block keeps both directions when the bikeway data (site/data/bike-history/components.json, row miles per
+    direction of travel) gives its painted, separated or path facilities CONTRA_RATIO times its length or more, which
+    means a facility runs both ways: a contraflow lane or a two-way track (76 blocks on 2026-11-30, Polk, Folsom and
+    Battery among them) [inference — mine: the data has no direction field]. A divided street's carriageways always
+    keep their direction, since the data can put both directions' miles on one of them (comfort.py, facility)."""
+    B = S["blocks"]
+    bikeways = getattr(cnet, "bikeways", {}) or {}
+    pairs = getattr(cnet, "pairs", {}) or {}
+    out = set()
+    for i, p in sorted(getattr(cnet, "outbound", ()) or ()):
+        if i not in pairs:
+            m = (bikeways.get(B["cnn"][i]) or {}).get("m") or {}
+            fac = sum(v for k, v in m.items() if k in ("1", "4", "2b", "2c"))
+            mi = B["ft"][i] / 5280.0
+            if mi > 0 and fac >= CONTRA_RATIO * mi:
+                continue
+        out.add((i, p))
+    return out
+
+
+def turn_moves(S, cnet, wrong=None):
     """{(arriving block, corner, leaving block): "L", "R", "U" or "T"} for every riding move through a corner, by
     SFCTA BikeRouter's angle rule (route_model/transport_network.py, is_turn() and turn_dir(),
     https://github.com/sfcta/BikeRouter [primary — read 2026-11-30]). Each block is the straight line between its
@@ -352,7 +386,11 @@ def turn_moves(S, cnet):
     ahead, so both moves out of the stem of a T read as through. Here a move over 30 degrees at such a corner is a
     turn too, where the corner has a third block so the rider has a choice (the stem of a T is where a left onto a busy
     street happens with no straight option) [inference — mine]; a bend with no other block stays through.
-    Stairways and paths aren't ridden, so they are left out of the angles."""
+    Only legal moves are listed: no arrival riding a one-way against traffic and no departure doing so (wrong_way(),
+    computed when not given), and the smallest angle is taken over the blocks the rider may leave on, as BikeRouter's
+    directed network takes its successors. A curving block is read as its chord, corner to corner, as BikeRouter's
+    links are. Stairways and paths aren't ridden, so they are left out of the angles."""
+    wrong = wrong_way(S, cnet) if wrong is None else wrong
     B = S["blocks"]
     bear = leg_bearings(S)
     at = collections.defaultdict(list)
@@ -364,11 +402,15 @@ def turn_moves(S, cnet):
     out = {}
     for p in sorted(at):
         legs = at[p]
+        far = lambda k: B["b"][k] if B["a"][k] == p else B["a"][k]   # noqa: E731
+        outs = [k for k in legs if (k, far(k)) not in wrong]
         for j in legs:
+            if (j, p) in wrong:
+                continue
             e1 = bear[(j, p)][1] + math.pi            # the arriving line's direction, toward p
-            ang = {k: wrap(bear[(k, p)][1] - e1) for k in legs}
+            ang = {k: wrap(bear[(k, p)][1] - e1) for k in outs + [j]}
             smallest = min(abs(a) for a in ang.values())
-            for k in legs:
+            for k in outs:
                 if k == j:
                     continue
                 a = abs(ang[k])
@@ -378,8 +420,9 @@ def turn_moves(S, cnet):
 
 
 def left_turns(S, cnet, turns=None):
-    """{(arriving block, corner, leaving block): ComfortNetwork.left_turn() (lib/bike_turns.py)} for every left and
-    U-turn a rider can make (turn_moves()), each with its share comfortable and every input."""
+    """{(arriving block, corner, leaving block): ComfortNetwork.left_turn() (lib/bike_turns.py)} for every legal left a
+    rider can make (turn_moves()), each with its share comfortable and every input. U-turns aren't scored: most are
+    between a divided street's two carriageways, where the rider crosses the median opening and not oncoming lanes."""
     B = S["blocks"]
     turns = turns if turns is not None else turn_moves(S, cnet)
     at = collections.defaultdict(list)
@@ -389,7 +432,7 @@ def left_turns(S, cnet, turns=None):
             at[B["b"][i]].append(i)
     out = {}
     for (j, p, k), t in sorted(turns.items()):
-        if t in ("L", "U"):
+        if t == "L":
             out[(j, p, k)] = cnet.left_turn(j, p, k, at[p])
     return out
 
@@ -612,8 +655,8 @@ def verify_routes(net, levels, origins, tr, tw, short, D, room, blev, what, n=VE
 
 
 def turn_summary(net):
-    """{"moves": {kind: count}, "lefts": scored lefts and U-turns, "left_share": [10th, 25th, 50th, 75th, 90th
-    percentile share]} over the bike Net's riding moves between ridden blocks."""
+    """{"moves": {kind: count}, "lefts": scored lefts, "left_share": [10th, 25th, 50th, 75th, 90th
+    percentile share]} over the bike Net's legal riding moves between ridden blocks (U-turns counted, not scored)."""
     on = set(int(i) for i in net.on.nonzero()[0])
     kinds = collections.Counter(t for (j, p, k), t in net.turns.items() if j in on and k in on)
     sh = sorted(v for (j, p, k), v in net.left.items() if j in on and k in on)

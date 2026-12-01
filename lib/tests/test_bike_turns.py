@@ -53,7 +53,7 @@ def toy(legs, extra=()):
     import math
     kx = 1 / (math.cos(math.radians(37.76)) * 364000.0)
     ky = 1 / 364000.0
-    B = {"cnn": [], "a": [], "b": [], "name": []}
+    B = {"cnn": [], "a": [], "b": [], "name": [], "ft": []}
     d, n = [], []
     cx = cy = 0
     for t, (dx, dy) in enumerate(legs):
@@ -62,7 +62,7 @@ def toy(legs, extra=()):
         for x, y in pts:
             d += [x - cx, y - cy]
             cx, cy = x, y
-        B["cnn"].append(str(t)); B["a"].append(0); B["b"].append(t + 1); B["name"].append("S%d" % t)
+        B["cnn"].append(str(t)); B["a"].append(0); B["b"].append(t + 1); B["name"].append("S%d" % t); B["ft"].append(math.hypot(dx, dy))
     return {"blocks": B, "lines": {"n": n, "d": d}, "nodes": len(legs) + 1}
 
 
@@ -88,6 +88,18 @@ class Rule(unittest.TestCase):
         S = toy([(400, 0), (0, 400)])
         t = RT.turn_moves(S, _Net(2))
         self.assertEqual(t[(0, 0, 1)], "T")
+
+    def test_one_way(self):
+        # block 0 (east leg) is one-way with cars only leaving the corner: no arriving on it, leaving is fine
+        S = toy([(400, 0), (0, 400), (-400, 0), (0, -400)])
+        n = _Net(4)
+        n.outbound = {(0, 0)}
+        t = RT.turn_moves(S, n)
+        self.assertFalse(any(j == 0 for j, _p, _k in t))
+        self.assertEqual(t[(3, 0, 0)], "R")
+        # a contraflow lane both ways keeps both directions
+        n.bikeways = {"0": {"m": {"2b": 2 * 400 / 5280.0}}}
+        self.assertIn((0, 0, 2), RT.turn_moves(S, n))
 
     def test_u(self):
         S = toy([(400, 0), (400, 60), (-400, 0)])   # two legs east 8.5 degrees apart: one carriageway to the other

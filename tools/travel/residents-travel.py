@@ -308,6 +308,25 @@ def leg_bearings(S):
     return out
 
 
+STRAIGHT_DEG = 30.0   # a leg within this of straight across from another continues it (straight_across())
+
+
+def straight_across(arm, legs, bear, p):
+    """The leg at corner p that continues the arm straight across the corner, its bearing within STRAIGHT_DEG of
+    opposite the arm's, or None."""
+    import math
+    b0 = bear[(arm[0], p)][0]
+    best = None
+    for k in legs:
+        if k in arm:
+            continue
+        d = abs((bear[(k, p)][0] - b0 + math.pi) % (2 * math.pi) - math.pi)   # 0 to pi
+        off = math.degrees(math.pi - d)
+        if off <= STRAIGHT_DEG and (best is None or off < best[0]):
+            best = (off, k)
+    return best[1] if best else None
+
+
 def corner_costs(S, cnet, mode, detail=None):
     """(wedge, cost_at) for the sided walking graph (Net). wedge {(block, corner, side): wedge index}: side 0 is the
     left of the block's a to b direction. cost_at {corner: {(from wedge, to wedge): share}}: the share comfortable of
@@ -346,6 +365,12 @@ def corner_costs(S, cnet, mode, detail=None):
                 # round can't pick a leg that only looks free.
                 if sh is None and c["control"] in ("stop", "none") and set(street) != set(arm):
                     sh = cnet.crossing(mode, j, p, street)["share"]
+                # A street that changes name at the corner has no same-name leg to read with: take the leg straight
+                # across from the arm instead (Fable review, 2026-11-30: Cesar Chavez, Richardson).
+                if sh is None and c["control"] in ("stop", "none"):
+                    k2 = straight_across(arm, legs, bear, p)
+                    if k2 is not None and B["name"][k2] != name:
+                        sh = cnet.crossing(mode, j, p, tuple(arm) + (k2,))["share"]
             for k in arm:
                 leg_share[k] = 1.0 if sh is None else sh
                 if detail is not None:

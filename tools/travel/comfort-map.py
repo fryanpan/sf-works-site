@@ -322,7 +322,7 @@ def walk_why(legs, state):
 def corner_why(B, cnet, here, p, mode, state):
     """Why residents-travel.py crossing_shares() sets no share at corner p, as a WHY code. It mirrors that function:
     a straight move (j to i, same non-empty name) is charged the lowest share over the other streets crossed, and
-    comfort.py crossing() returns no share for a signal (biking; or walking where only stairways or paths are crossed),
+    comfort.py crossing() returns no share for a signal where only stairways or paths are crossed,
     for a street every one of whose approaches here faces a stop sign or leaves the corner ("stop"), and for an
     uncontrolled street with no traffic figure ("none"). With no straight move there is nothing to charge."""
     seen = set()
@@ -337,7 +337,7 @@ def corner_why(B, cnet, here, p, mode, state):
             for _, g in sorted(groups.items()):
                 c = cnet.crossing(mode, j, p, tuple(g))
                 if c["control"] == "signal":
-                    seen.add("signal_bike" if mode == "bike" else "signal_paths")
+                    seen.add("signal_paths")
                 elif c["control"] == "stop":
                     seen.add("all_way" if state == "stop" else "stop")
                 else:

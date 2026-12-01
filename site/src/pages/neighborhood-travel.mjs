@@ -77,8 +77,9 @@ const median = (k) => {
 
 const KIND_LABEL = { work: "Work in SF", grocery: "Grocery store", library: "Library", park: "Park", commercial: "Commercial district", elementary: "Elementary school", high: "High school" };
 const DARK = RAMP[RAMP.length - 1], LIGHT = RAMP[1];
+// Biking leaves Work to its own 2x2 below the chart (workGrid), so the chart lists daily places only.
 function calmRows(mode) {
-  return R.kinds.map(([k]) => {
+  return R.kinds.filter(([k]) => !(mode === "bike" && k === "work")).map(([k]) => {
     const [short, comf] = R.comfort[mode][k];
     const of = k === "work" ? R.commuters : R.residents;
     return { k, label: KIND_LABEL[k], short, comf, of };
@@ -101,6 +102,19 @@ function calmChart(mode, W) {
       Plot.text(rows, { x: 1, y: "label", text: (r) => `${sig2(r.comf)} of ${sig2(r.short)}`, textAnchor: "end", dy: -10, fill: "var(--ink)", fontSize: 13.5 }),
     ],
   }, { className: "nt-bars", label: `${mode === "walk" ? "Walking" : "Biking"}: residents expected to be comfortable on a 15-minute trip, by kind of place` });
+}
+// Work by bike: the commute within 15 and 30 minutes, by bike at 10 mph and e-bike at 15 mph (Bryan, 2026-11-30:
+// "For work, let's score vs. 15 minute and 30 minute using bike or e-bike"). Each cell leads with the residents
+// expected to be comfortable, out of those whose job is that close on any street, and repeats the chart's bar.
+function workGrid() {
+  const W = R.work_bike, mins = R.params.work_min.map(String);
+  const cols = [["bike", `Bike, ${R.params.ride_mph} mph`], ["ebike", `E-bike, ${R.params.ebike_mph} mph`]];
+  const cell = (key, m) => {
+    const [short, comf] = W[key][m];
+    const bar = (v, c) => `<span style="width:${(100 * v / R.commuters).toFixed(1)}%;background:${c}"></span>`;
+    return `<td><b>${sig2(comf)}</b> <span class="of">of ${sig2(short)} (${pct(comf, short)})</span><span class="nt-wbar">${bar(short, LIGHT)}${bar(comf, DARK)}</span></td>`;
+  };
+  return `<table class="nt-work"><thead><tr><th></th>${cols.map(([, l]) => `<th scope="col">${l}</th>`).join("")}</tr></thead><tbody>${mins.map((m) => `<tr><th scope="row">${m} min</th>${cols.map(([k]) => cell(k, m)).join("")}</tr>`).join("")}</tbody></table>`;
 }
 const both = (fn) => `<div class="cw">${fn(640)}</div><div class="cn">${fn(350)}</div>`;
 const calmKey = () => `<p class="nt-legend-line"><span><span class="sw" style="background:${DARK}"></span>Expected to be comfortable making it</span><span><span class="sw" style="background:${LIGHT}"></span>${R.params.short_min} minutes or less on any street</span></p><p class="nt-src">Bars are out of all ${sig2(R.residents)} residents. Work is out of the ${sig2(R.commuters)} residents with a job in SF (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>`;
@@ -163,6 +177,15 @@ const CSS = `<style>
 .nt-legend-line > span { white-space: nowrap; margin-right: 10px; }
 .nt-legend-line .sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); margin-right: 5px; vertical-align: -1px; }
 .nt-art .plot-chart.nt-bars { margin: 4px 0 2px; }
+.nt-work { border-collapse: collapse; margin: 8px 0 4px; width: 100%; max-width: 640px; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.nt-work th, .nt-work td { text-align: left; vertical-align: top; padding: 6px 12px 8px 0; font-size: 0.86rem; text-transform: none; letter-spacing: normal; }
+.nt-work thead th { font-weight: 600; color: var(--ink); }
+.nt-work tbody th { font-weight: 600; width: 64px; }
+.nt-work td b { font-size: 1.25rem; font-weight: 600; color: var(--ink); }
+.nt-work td .of { display: block; color: var(--muted); font-size: 0.8rem; }
+.nt-wbar { position: relative; display: block; height: 10px; margin-top: 5px; background: #f1f3f5; border-radius: 2px; overflow: hidden; }
+.nt-wbar span { position: absolute; left: 0; top: 0; bottom: 0; }
+@media (max-width: 640px) { .nt-work tbody th { width: 52px; } }
 .cn { display: none; }
 @media (max-width: 640px) { .cw { display: none; } .cn { display: block; } }
 .nt-src { margin: 4px 0 0; font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
@@ -431,6 +454,9 @@ ${both((w) => calmChart("walk", w))}
 <h4 id="biking">Biking</h4>
 <p>The same, for a ${P.short_min}-minute ride at ${P.ride_mph} mph.</p>
 ${both((w) => calmChart("bike", w))}
+<p>Work is the hard trip, so we also count each resident's own commute at 30 minutes and on an e-bike at ${P.ebike_mph} mph.</p>
+${workGrid()}
+<p class="nt-src">Residents expected to be comfortable riding to their job, of those whose job is that close on any street. Bars are out of the ${sig2(R.commuters)} residents with a job in SF (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>
 
 <h3 id="crime">Crime</h3>
 <h4 id="feel-unsafe-walking-at-night">Feel Unsafe Walking at Night</h4>

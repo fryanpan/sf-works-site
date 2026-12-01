@@ -31,6 +31,11 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   Walking blocks take their own sidewalk width, curb parking, trees and median (lib/comfort.py, WALKING INPUTS PER
   BLOCK, from tools/travel/walk-inputs.py); "walk_inputs" in the output says how many blocks and street miles each
   input reached, and the rest take Jensen's base condition.
+  The commute by bike is also scored at WORK_MIN minutes (15 and 30) at RIDE_MPH and at EBIKE_MPH, on the same
+  bike network, comfort rule and detour cap (Bryan, 2026-11-30: "For work, let's score vs. 15 minute and 30 minute
+  using bike or e-bike"), in "work_bike": each figure's short count is its own denominator. Daily places stay at
+  SHORT_MIN by bike at RIDE_MPH only. verify_routes rebuilds VERIFY_N routes per figure and checks each is within the
+  time and the detour cap, at the trip's level, with nothing fitting a level higher.
 
 CITY HALL  Riding time only (the snap gaps ridden, no time to lock up). From each tract's resident-weighted centre (2020 blocks), to City Hall at the point
   out/neighborhood-travel/city-hall.json routes Muni and walking to. Bike: the shortest ride on the Street Roles
@@ -47,7 +52,7 @@ CRIME AT STOPS  The newest 12 months of SFPD incident reports for violence and w
   frequent stop against one without, each report counted once, at its nearest corner.
 
 Checks before writing (a failure exits 1 and leaves the old file): comfortable never exceeds short, short never exceeds
-the residents counted; residents sum to the 2020 Census total the Daily Trips map uses; commuters sum to
+the residents counted; the e-bike work counts never fall below the bike's, nor 15 minutes' below 30's; residents sum to the 2020 Census total the Daily Trips map uses; commuters sum to
 commutes.json's SF-to-SF total; every tract has a bike and car minute figure in range; crime counts sum to no more
 than the extract's incidents. Idempotent: no run date is written and every float is rounded.
 """
@@ -84,6 +89,10 @@ SHORT_MIN = 15
 WALK_FPM = 270           # lib/trip_weights.py: WALK_MAX_FT = 30 * 270
 RIDE_MPH = 10            # tools/travel/access-time.py's riding speed, the Daily Trips map's
 RIDE_FPM = RIDE_MPH * 5280 / 60
+EBIKE_MPH = 15           # Bryan, 2026-11-30: "e-bike at average of 15mph"
+EBIKE_FPM = EBIKE_MPH * 5280 / 60
+VERIFY_N = 300           # commute routes rebuilt and checked per figure (verify_routes)
+WORK_MIN = (15, 30)      # Bryan, 2026-11-30: work "vs. 15 minute and 30 minute using bike or e-bike"
 SNAP_FT = 1500   # Parkmerced's private streets aren't in the city's centerlines, so its centre is 1,087 ft from a corner
 STOP_FT = 200
 LEVELS = 100      # comfort is searched in whole points of share comfortable
@@ -258,13 +267,13 @@ def nearest_any(G, net, sources, limit, level=None):
     return out
 
 
-def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit):
+def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit, net=None):
     """{kind: [residents with a trip of `limit` feet or less on any street, expected residents comfortable making
     it]} for one mode. A trip's comfort is the best worst-edge share over routes within both `limit` and the detour
     cap of its shortest route, found by searching the graph of edges at or above each comfort level in turn."""
     import numpy as np
     from scipy.sparse.csgraph import dijkstra
-    net = Net(S, cnet, mode)
+    net = net or Net(S, cnet, mode)
     levels = sorted(set(net.level.tolist()), reverse=True)
     ok_home = homes >= 0
     out = {}
@@ -283,7 +292,17 @@ def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit):
             todo &= ~got
         assert not todo.any(), "%s %s: a short trip found no route at the lowest level" % (mode, kind)
         out[kind] = [float(pop[short].sum()), float((pop * best)[short].sum())]
-    # The commute: each home block group's actual work block groups, corner to corner.
+    out["work"] = commute_access(net, commute, limit, "%s work" % mode)
+    return out
+
+
+def commute_access(net, commute, limit, what):
+    """[commuters whose actual work corner is within `limit` feet on any street, expected commuters comfortable making
+    it]: each home block group's work block groups, corner to corner, scored as comfort_access scores a trip. Asserts
+    every comfortable route found is within both `limit` and the detour cap of its shortest route."""
+    import numpy as np
+    from scipy.sparse.csgraph import dijkstra
+    levels = sorted(set(net.level.tolist()), reverse=True)
     hn, wn, pairs = commute
     origins = sorted({hn[o] for o in range(len(hn)) if hn[o] is not None and pairs[o]})
     row = {c: r for r, c in enumerate(origins)}
@@ -308,16 +327,50 @@ def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit):
     short = D <= limit
     room = np.minimum(limit, detour_cap(D))
     best = np.zeros(len(trips))
+    blev = np.full(len(trips), -1)
     todo = short.copy()
     for lv in levels:
         if not todo.any():
             break
         got = todo & (corner_dist(net.graph(lv), lv) <= room + 1e-6)
         best[got] = lv / LEVELS
+        blev[got] = lv
         todo &= ~got
-    assert not todo.any(), "%s work: a short trip found no route at the lowest level" % mode
-    out["work"] = [float(tn[short].sum()), float((tn * best)[short].sum())]
-    return out
+    assert not todo.any(), "%s: a short trip found no route at the lowest level" % what
+    verify_routes(net, levels, np.array(origins), tr, tw, short, D, room, blev, what)
+    return [float(tn[short].sum()), float((tn * best)[short].sum())]
+
+
+def verify_routes(net, levels, origins, tr, tw, short, D, room, blev, what, n=VERIFY_N):
+    """An independent check of the level search on n trips (a fixed spread, so the run stays idempotent): rebuild
+    each trip's route at its winning level from dijkstra's predecessors, sum its blocks' feet and take its lowest edge
+    level, and assert the route is within the time and the detour cap of the shortest route, its lowest edge is the
+    trip's level, and no route at the next level up fits. Trips at one corner use no block and are skipped."""
+    import numpy as np
+    from scipy.sparse.csgraph import dijkstra
+    lev_of = {(int(a), int(b)): int(lv) for a, b, lv in zip(net.src, net.dst, net.level)}
+    cost_of = {(int(a), int(b)): float(c) for a, b, c in zip(net.src, net.dst, net.cost)}
+    up = {lv: h for lv, h in zip(levels[1:], levels)}   # each level's next level up
+    idx = [i for i in np.nonzero(short & (origins[tr] != tw))[0]]
+    idx = idx[::max(1, len(idx) // n)][:n]
+    ends = collections.defaultdict(list)
+    for v in np.nonzero(net.arrive >= 0)[0]:
+        ends[int(net.arrive[v])].append(int(v))
+    for i in idx:
+        o, w, lv = int(origins[tr[i]]), int(tw[i]), int(blev[i])
+        dist, pred = dijkstra(net.graph(lv), directed=True, indices=o, return_predecessors=True)
+        v = min(ends[w], key=lambda x: dist[x])
+        ft, low, x = 0.0, 10 ** 9, v
+        while x != o:
+            p = int(pred[x])
+            ft += cost_of[(p, x)]; low = min(low, lev_of[(p, x)]); x = p
+        assert abs(ft - dist[v]) < 1e-6 and ft <= room[i] + 1e-6 and room[i] <= detour_cap(D[i]) + 1e-6, \
+            "%s: trip %d route %.0f ft over its room %.0f" % (what, i, ft, room[i])
+        assert low == lv, "%s: trip %d route's lowest level %d, not its %d" % (what, i, low, lv)
+        if lv in up:
+            d2 = dijkstra(net.graph(up[lv]), directed=True, indices=o, limit=room[i] + 1)
+            assert min(d2[x] for x in ends[w]) > room[i] + 1e-6, "%s: trip %d fits a level higher" % (what, i)
+    print(what, "verified %d routes: within time and detour cap, lowest edge at the trip's level" % len(idx), file=sys.stderr)
 
 
 def tract_centres(geoids, blocks):
@@ -447,18 +500,23 @@ def build():
     commute = (C["home"], C["work"], C["pairs"])
     sf_jobs = C["lodes"]["sf_to_sf_jobs"]
     comf = {}
+    nets = {m: Net(S, cnet, m) for m in ("walk", "bike")}
     for mode, fpm in (("walk", WALK_FPM), ("bike", RIDE_FPM)):
         limit = SHORT_MIN * fpm
         comf[mode] = comfort_access(S, cnet, homes[mode][0], homes[mode][1], pop,
-                                    {k: v[mode] for k, v in dest_nodes.items()}, commute, mode, limit)
+                                    {k: v[mode] for k, v in dest_nodes.items()}, commute, mode, limit, nets[mode])
         print(mode, {k: [round(x) for x in v] for k, v in comf[mode].items()}, file=sys.stderr)
+    # The commute by bike and e-bike at 15 and 30 minutes: {"bike"|"ebike": {"15"|"30": [short, comfortable]}}
+    bike = nets["bike"]
+    work_bike = {key: {str(m): commute_access(bike, commute, m * fpm, "%s %d min work" % (key, m)) for m in WORK_MIN}
+                 for key, fpm in (("bike", RIDE_FPM), ("ebike", EBIKE_FPM))}
+    print("work_bike", work_bike, file=sys.stderr)
 
     # City Hall by bike and by car, from each tract's resident-weighted centre
     T = read(TRACTS)
     geoids = T["geoid"]
     centres = tract_centres(geoids, read(BLOCKS)["records"])
     ch = read(CITY_HALL)["parameters"]["destination"]
-    bike = Net(S, cnet, "bike")
     G = bike.graph()
     ch_node, ch_gap = snap([ch], "bike")
     d = bike.to_corners(dijkstra(G, directed=True, indices=[int(ch_node[0])]), [int(ch_node[0])])[0]
@@ -494,7 +552,8 @@ def build():
     with_stop = sd <= STOP_FT
     out = {
         "about": __doc__.split("\n")[0],
-        "params": {"short_min": SHORT_MIN, "walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "snap_ft": SNAP_FT,
+        "params": {"short_min": SHORT_MIN, "walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "ebike_mph": EBIKE_MPH,
+                   "work_min": list(WORK_MIN), "snap_ft": SNAP_FT,
                    "detour_pct": DETOUR_PCT, "detour_ft": DETOUR_FT, "stop_ft": STOP_FT},
         "kinds": KINDS,
         "residents": int(pop.sum()),
@@ -504,6 +563,7 @@ def build():
         "sf_to_sf_jobs": sf_jobs,
         "dest_nodes": {k: {m: len(x) for m, x in v.items()} for k, v in dest_nodes.items()},
         "comfort": {m: {k: [round(x) for x in v] for k, v in comf[m].items()} for m in comf},
+        "work_bike": {key: {m: [round(x) for x in v] for m, v in w.items()} for key, w in work_bike.items()},
         # comfort.py reads the Street Roles Map's inputs, so their read date is the calm test's
         "comfort_basis": {"data_read": read("site/data/street-roles/calm.json")["data_read"],
                           "emc_share": comfort.EMC_SHARE},
@@ -545,6 +605,27 @@ def checks(d):
     for k, floor in (("sidewalk", 0.5), ("parking", 0.75), ("tree", 0.4)):
         if wc.get(k, [0])[0] < floor * wc["all"][0]:
             bad.append("walk inputs: %s on %s of %d blocks, under %d%%" % (k, wc.get(k, [0])[0], wc["all"][0], floor * 100))
+    wb = d.get("work_bike", {})
+    mins = [str(m) for m in d["params"].get("work_min", [])]
+    if set(wb) != {"bike", "ebike"} or any(set(wb[k]) != set(mins) for k in wb) or not mins:
+        bad.append("work_bike: %s" % {k: sorted(v) for k, v in wb.items()})
+    else:
+        for key in wb:
+            for m in mins:
+                short, comfortable = wb[key][m]
+                if not (0 < comfortable <= short <= d["commuters"]):
+                    bad.append("work_bike %s %s: not 0 < %s <= %s <= %s" % (key, m, comfortable, short, d["commuters"]))
+        if str(SHORT_MIN) in wb["bike"] and wb["bike"][str(SHORT_MIN)] != d["comfort"]["bike"]["work"]:
+            bad.append("work_bike bike %d %s != comfort bike work %s" % (SHORT_MIN, wb["bike"][str(SHORT_MIN)], d["comfort"]["bike"]["work"]))
+        # a faster ride or a longer time reaches farther and loosens the cap, so it never counts fewer
+        for m in mins:
+            (bs, bc), (es, ec) = wb["bike"][m], wb["ebike"][m]
+            if es < bs or ec < bc:
+                bad.append("ebike %s min work %s, %s below bike's %s, %s" % (m, es, ec, bs, bc))
+        for key in wb:
+            for a_, b_ in zip(mins, mins[1:]):
+                if wb[key][b_][0] < wb[key][a_][0] or wb[key][b_][1] < wb[key][a_][1]:
+                    bad.append("%s work %s min below %s min" % (key, b_, a_))
     for mode in ("bike", "car"):
         v = d["city_hall"][mode]
         # Treasure Island has no bike or walking route to the city: the Bay Bridge has no path to SF.

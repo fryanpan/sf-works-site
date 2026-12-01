@@ -270,8 +270,7 @@ tr.worst td { background: var(--seq-2-soft); }
     document.getElementById("key-blocks").innerHTML = h;
     document.getElementById("key-corners").innerHTML =
       '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[4] + '"></span>Corner, by its worst crossing</li>' +
-      (mode === "walk" ? '<li><span class="dot" style="background:' + COLORS[4] + ';border:2px solid #1d1d1d;width:14px;height:14px;margin:0 3px 0 5px"></span>Signal, by its worst crossing (HCM model)</li>' :
-        '<li><span class="dot" style="background:#fff;border:2px solid #1d1d1d;width:14px;height:14px;margin:0 3px 0 5px"></span>Signal, no biking score yet</li>') +
+      '<li><span class="dot" style="background:' + COLORS[4] + ';border:2px solid #1d1d1d;width:14px;height:14px;margin:0 3px 0 5px"></span>Signal, by its worst crossing (HCM ' + (mode === "walk" ? "pedestrian" : "bicycle") + " model)</li>" +
       '<li><span class="dot" style="background:#c9cdd2;border:1.2px solid #59626f"></span>All-way stop, no score yet</li>' +
       '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>' +
       '<li class="pill">Corners with no score appear as you zoom in.</li>';
@@ -411,6 +410,16 @@ tr.worst td { background: var(--seq-2-soft); }
       '<span class="src">' + n((f.senior_cant || 0) * 100) + "% of older walkers can't finish in the walk time</span>";
   }
 
+  // The HCM bicycle figures for riding straight through a signal (lib/signal_comfort.py bike_score()), in words.
+  function bikeSigFigs(f) {
+    var n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); };
+    var bl = f.bike_lane_frac || 0;
+    return '<span class="src">HCM bike score ' + n(f.score, 2) + " (grade " + esc(f.grade) + ")</span>" +
+      '<span class="src">' + n(f.width_ft) + " ft crossed" + (f.width_src === "row" ? "" : " (from lanes)") + "</span>" +
+      '<span class="src">' + n(f.n15 * 4) + " vehicles an hour per lane on the street ridden</span>" +
+      '<span class="src">' + (bl >= 0.99 ? "Bike lane on the approach" : bl > 0 ? "Bike lane on " + n(bl * 100) + "% of approach directions" : "No bike lane on the approach") + "</span>";
+  }
+
   function cornerPanel(k, cd, pt) {
     var rows = cd.r;
     var c = D.c, st = c.states[c.state[k]], streets = {};
@@ -434,7 +443,8 @@ tr.worst td { background: var(--seq-2-soft); }
         var s = x[1] == null ? '<span class="pill">' + (ctl === "none" ? "no score" : esc(ctl) + ", no score") + "</span>" : "<b>" + pc(x[1]) + "</b>";
         // HCM's mean wait for a gap grows without bound on a busy street; past ten minutes the figure means "no gap".
         if (x[2] != null) s += '<span class="src">gap wait ' + (x[2] > 600 ? "over 10 min" : Math.round(x[2]) + " s") + "</span>";
-        if (x[3] && ctl === "signal" && x[3].score != null) s += sigFigs(x[3]);
+        if (x[3] && ctl === "signal" && x[3].approach_vph != null) s += bikeSigFigs(x[3]);
+        else if (x[3] && ctl === "signal" && x[3].score != null) s += sigFigs(x[3]);
         else if (x[3]) s += '<span class="src">' + Object.keys(x[3]).map(function (key) { return esc(key) + " " + esc(x[3][key]); }).join(", ") + "</span>";
         return "<td>" + s + "</td>";
       };
@@ -442,7 +452,7 @@ tr.worst td { background: var(--seq-2-soft); }
           (r[5] ? ", going straight" : ", turning only: routes don't charge it")) + "</span></td>" + cell(r[6]) + cell(r[7]) +
         '<td class="v">' + (r[3] == null ? "no traffic figure" : fmt(r[3]) + " vph") + '<span class="src">' + r[2] + " lanes, " + r[4] + " mph limit</span></td></tr>";
     });
-    h += "</tbody></table><p class='meta'>Uncontrolled crossings use Jensen's Danish crossing ratings, not calibrated to SF; walking across a signal uses the HCM signalized pedestrian score. All-way stops have no score yet, and biking through a signal has none. Traffic is the crossed street's two-way peak hour.</p>";
+    h += "</tbody></table><p class='meta'>Uncontrolled crossings use Jensen's Danish crossing ratings, not calibrated to SF; walking across a signal uses the HCM signalized pedestrian score, and riding straight through one the HCM bicycle score. All-way stops have no score yet. Traffic is the crossed street's two-way peak hour.</p>";
     h += mly(pt, cd.m, "this corner");
     document.getElementById("panel").innerHTML = h;
     wireMly();

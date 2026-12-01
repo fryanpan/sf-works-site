@@ -42,8 +42,8 @@ from lib import mirror as mirror_lib  # noqa: E402
 
 # DataSF datasets the transportation scripts read through lib/sfdata.py;
 # pipeline/transportation-update.py imports this list.
-SOCRATA = ["3i4a-hu95", "3psu-pn9h", "5wbp-dwzt", "78va-8dhi", "7e7j-59qk", "9ivs-nf5y", "abhw-ffzx",
-           "bp3t-bd4t", "btxj-k9uh", "e6tr-sxwg", "gtr9-ntp6", "i28k-bkz6", "ygmz-vaxd"]
+SOCRATA = ["3i4a-hu95", "3psu-pn9h", "4g86-grxu", "5wbp-dwzt", "78va-8dhi", "7e7j-59qk", "9ivs-nf5y", "abhw-ffzx",
+           "bp3t-bd4t", "btxj-k9uh", "e6tr-sxwg", "gtr9-ntp6", "i28k-bkz6", "tkzw-k3nq", "ygmz-vaxd"]
 
 # Per dataset: the key that is unique in a whole-row query, the fields every
 # row carries (with the share allowed to lack one), and date fields' ranges.
@@ -58,6 +58,10 @@ SOCRATA_RULES = {
     "7e7j-59qk": dict(key="cds_code", required=["cds_code", "latitude", "longitude", "open_date"],
                       dates={"open_date": ("1850-01-01", "+1")}),
     "9ivs-nf5y": dict(key="objectid", required=["cnn"]),
+    # Sidewalk widths and the street tree inventory, for tools/travel/walk-inputs.py. Measured 2026-11-30: 16,174
+    # rows, every one with a cnn; 144,654 trees, 73 without a cnn.
+    "4g86-grxu": dict(key="objectid", required=["cnn"]),
+    "tkzw-k3nq": dict(key="treeid", required=[("cnn", 0.01)]),
     "abhw-ffzx": dict(required=[("cnn", 0.01)]),
     "bp3t-bd4t": dict(required=[("cnn", 0.10)]),
     "btxj-k9uh": dict(required=["dotmapsid", "cnn"],

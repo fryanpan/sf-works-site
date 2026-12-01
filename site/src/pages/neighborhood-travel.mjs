@@ -360,7 +360,7 @@ ${toc}
 
 <h2 id="safety">Safety</h2>
 <h3 id="traffic-stress">Traffic Stress</h3>
-<p>Each trip scores as its least comfortable block or crossing: the share of people who'd be comfortable on it, set to San Franciscans' answers in ${a("https://www.sfmta.com/media/36093/download?inline", "SFMTA's 2023 survey")}.</p>
+<p>Each trip scores as its least comfortable block or crossing: the share of people who'd be comfortable on it, set to San Franciscans' answers in ${a("https://www.sfmta.com/media/36093/download?inline", "SFMTA's 2023 survey")}. Walking also counts each block's sidewalk width, parked cars, street trees and median.</p>
 
 <h4 id="walking">Walking</h4>
 ${calmKey()}

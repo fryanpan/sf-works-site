@@ -28,6 +28,9 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   corner is left out. Work: the actual commute, not the nearest job: LEHD LODES 2023 SF-to-SF commuters by home and
   work block group, each at the network corner site/data/street-roles/commutes.json gives it. commutes.json pairs
   only commuters who leave their home block group, so the measure counts those (its "commuters"), not every job.
+  Walking blocks take their own sidewalk width, curb parking, trees and median (lib/comfort.py, WALKING INPUTS PER
+  BLOCK, from tools/travel/walk-inputs.py); "walk_inputs" in the output says how many blocks and street miles each
+  input reached, and the rest take Jensen's base condition.
 
 CITY HALL  Riding time only (the snap gaps ridden, no time to lock up). From each tract's resident-weighted centre (2020 blocks), to City Hall at the point
   out/neighborhood-travel/city-hall.json routes Muni and walking to. Bike: the shortest ride on the Street Roles
@@ -376,6 +379,27 @@ def muni_bands():
     return {"band": band, "residents": counts, "missing": sum(1 for g in dt["geoid"] if g not in hw)}
 
 
+def walk_coverage(cnet):
+    """{input: [blocks, street miles]} over the walked street blocks (stairways and paths left out) for each walking
+    input the data gave, plus the totals, the blocks with a median or a tree, and the parking occupancy used."""
+    acc = collections.defaultdict(lambda: [0, 0.0])
+    for i in range(cnet.n):
+        if cnet.walk_role[i]:
+            continue
+        mi = cnet.B["ft"][i] / 5280.0
+        inp = cnet.ped_inputs(i)
+        keys = ["all"] + inp.get("src", []) + [k for k in ("median", "tree") if inp.get(k)]
+        keys += ["sidewalk_class_median"] if inp.get("sidewalk_from") == "class median" else []
+        keys += ["parking_lane"] if inp.get("park_lane_m") else []
+        keys += ["divided"] if i in cnet.pairs else []
+        for k in keys:
+            acc[k][0] += 1
+            acc[k][1] += mi
+    out = {k: [n, round(m, 1)] for k, (n, m) in sorted(acc.items())}
+    W = read("data/extract/walk-inputs/blocks.json")
+    return {"blocks": out, "occupancy": cnet.occupancy, "read": W["read"]}
+
+
 def build():
     import numpy as np
     from scipy.spatial import cKDTree
@@ -483,6 +507,7 @@ def build():
         # comfort.py reads the Street Roles Map's inputs, so their read date is the calm test's
         "comfort_basis": {"data_read": read("site/data/street-roles/calm.json")["data_read"],
                           "emc_share": comfort.EMC_SHARE},
+        "walk_inputs": walk_coverage(cnet),
         "night": night_areas(),
         "muni": muni_bands(),
         "city_hall": {"geoid": geoids, "bike": bike_min, "car": car_min, "point": ch},
@@ -515,6 +540,11 @@ def checks(d):
             # but an uncontrolled crossing can fall close to 0, so only the order is fixed
         if set(kinds) != {k for k, _ in KINDS}:
             bad.append("%s: kinds %s" % (m, sorted(kinds)))
+    wc = d["walk_inputs"]["blocks"]
+    # trees: 69% of blocks reached one per 50 m on 2026-11-30, so a tree inventory that stopped joining shows here
+    for k, floor in (("sidewalk", 0.5), ("parking", 0.75), ("tree", 0.4)):
+        if wc.get(k, [0])[0] < floor * wc["all"][0]:
+            bad.append("walk inputs: %s on %s of %d blocks, under %d%%" % (k, wc.get(k, [0])[0], wc["all"][0], floor * 100))
     for mode in ("bike", "car"):
         v = d["city_hall"][mode]
         # Treasure Island has no bike or walking route to the city: the Bay Bridge has no path to SF.

@@ -470,9 +470,13 @@ STEPS = [
     # month at a time, so a new month lands within a day of posting.
     ("muni-site-data", "build", venv("muni-ewt/site_data.py"), ["site/data/muni.json", "site/data/muni-heat.json"], [], 0),
     ("muni-map", "build", venv("muni-ewt/muni_map.py"), ["site/data/muni-map.json"], [], 0),
+    # The walking comfort score's per-block inputs: sidewalk widths, curb parking and street trees by cnn, from the
+    # held DataSF copies the socrata step keeps current (4g86-grxu, 9ivs-nf5y, tkzw-k3nq).
+    ("walk-inputs", "build", venv("walk-inputs.py"), ["data/extract/walk-inputs/blocks.json"], [], 0),
     # How Residents Travel's calm walks and rides to daily places, City Hall by bike and car, and violent crime
     # reports at frequent Muni stops; reads daily-trips.json, muni-map.json (above), the Street Roles calm state
-    # (out/all-trips/calm-state.json, which it checks against streets.json's block order) and the SFPD extract.
+    # (out/all-trips/calm-state.json, which it checks against streets.json's block order), the SFPD extract and
+    # walk-inputs' blocks.json.
     ("residents-travel", "build", venv("residents-travel.py"), ["site/data/residents-travel.json"], [], 0),
     # Speed along each line, from the stop-to-stop times post_all.sh keeps on the VM (~/muni-511/ewt/pairs, rebuilt
     # only for months that moved); muni-detail below carries it into muni-lines.json. Off the VM it says so and
@@ -590,7 +594,7 @@ AFTER = {
     "calm-inputs": ("crash-profiles",),
     "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
     "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-outcomes"),
-    "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime"),
+    "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs"),
 }
 
 _named = (set(MANUAL) | set(INTERVAL_DAYS) | set(AFTER) | {u for v in AFTER.values() for u in v}) - {s[0] for s in STEPS}

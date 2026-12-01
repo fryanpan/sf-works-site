@@ -85,6 +85,47 @@ class Shares(unittest.TestCase):
             800, 40, sb=C.DEFAULTS["sidewalk_m"]), "ls"))
 
 
+class WalkInputs(unittest.TestCase):
+    """walk_inputs(): Jensen's Table 4 definitions applied to one block's SF figures."""
+
+    def test_definitions(self):
+        # a 400 ft (121.9 m) block, 12 ft sidewalk, 30 spaces both sides, 2 trees
+        w = C.walk_inputs({"sw_ft": 12, "spaces": 30, "trees": 2, "median_trees": 0}, 400, False, occupancy=0.8)
+        self.assertAlmostEqual(w["sidewalk_m"], 12 * 0.3048)
+        per100 = 30 / 1.2192
+        self.assertAlmostEqual(w["park"], per100 * 0.8)
+        self.assertEqual(w["park_lane_m"], 2.0)          # 12.3 a roadside is 3 or more
+        self.assertEqual(w["tree"], 0)                   # 2 trees on 121.9 m is under one per 50 m
+        self.assertNotIn("median", w)
+        self.assertEqual(w["src"], ["sidewalk", "parking"])
+        self.assertEqual(w["sidewalk_from"], "data")
+
+    def test_bounds_and_fallbacks(self):
+        self.assertEqual(C.walk_inputs({"sw_ft": 40}, 300, False)["sidewalk_m"], 4.5)   # held within Jensen's data
+        self.assertEqual(C.walk_inputs({"sw_ft": 1}, 300, False)["sidewalk_m"], 0.8)
+        w = C.walk_inputs(None, 300, True)
+        self.assertEqual((w["median"], w["src"]), (1, []))
+        self.assertNotIn("sidewalk_m", w)
+        self.assertNotIn("park", w)
+        w = C.walk_inputs({"spaces": 4, "trees": 2, "median_trees": 2}, 300, False)   # 91.4 m
+        self.assertEqual((w["park_lane_m"], w["tree"], w["median"]), (0.0, 1, 1))   # 2.2 a roadside; 2 per 91 m
+        self.assertNotIn("median", C.walk_inputs({"trees": 2, "median_trees": 1}, 300, False))   # one tree isn't a median
+        self.assertEqual(C.walk_inputs(None, 300, False, sidewalk_fallback_m=3.0)["sidewalk_from"], "class median")
+        # divided: the road's spaces are both carriageways', the lane test the carriageway's own curb
+        w = C.walk_inputs({"spaces": 4}, 300, True, 1.0, {"spaces": 4})
+        self.assertAlmostEqual(w["park"], 8 / 0.9144)
+        self.assertEqual(w["park_lane_m"], 2.0)
+        self.assertLessEqual(C.walk_inputs({"spaces": 500}, 50, False, 1.0)["park"], C.PARK_MAX + 1e-9)
+
+    def test_ped_segment_reads_them(self):
+        base = C.ped_segment(300, 40, None)
+        self.assertEqual(C.ped_segment(300, 40, None, inp={}), base)
+        self.assertGreater(C.ped_segment(300, 40, None, inp={"tree": 1}), base)
+        self.assertGreater(C.ped_segment(300, 40, None, inp={"median": 1}), base)
+        self.assertLess(C.ped_segment(300, 40, None, inp={"park": 10}), base)
+        self.assertGreater(C.ped_segment(300, 40, None, inp={"park_lane_m": 2.0}), base)
+
+
 class Types(unittest.TestCase):
     def test_types(self):
         self.assertEqual(C.bike_type("flex", True, False), "flex")

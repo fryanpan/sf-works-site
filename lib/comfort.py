@@ -84,8 +84,47 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
          separately and averages them. Jensen's model has one track category, so it gives a flex-post lane and a
          rigid barrier the same utility; their types differ. On a divided street the bikeway data can put both directions' miles on one
          carriageway, so the two carriageways pool their miles and share one split.
-  Not in the held data, so the same everywhere (DEFAULTS): parked cars, pedestrians, land use (residential), bus
-         stops. Each type's shift absorbs their average effect on that type.
+  Not in the held data, so the same everywhere (DEFAULTS): pedestrians, land use (residential), bus stops. Each
+         bike type's shift absorbs their average effect on that type, and the bike score keeps DEFAULTS for parked
+         cars too, because the shifts were fitted with them.
+
+WALKING INPUTS PER BLOCK (Bryan approved adding the rest of Jensen's pedestrian inputs, 2026-11-30). Jensen's Table 4
+definitions [primary — read 2026-11-30]: SB "width of walking area, if this is a sidewalk" (m); BUF "width of buffer
+area between walking area and drive lane" (m), which "includes the width of marked or curbed on-street parking, but
+also a 2 meter wide 'parking lane' if there is 3 or more parked cars per 100 meter roadside with no marking/curbing"
+(p. 11) and bicycle facilities; PARK "parked motor vehicle on road per 100 meters"; MED "median dummy"; TREE "one tree
+or more on road per 50 meters". tools/travel/walk-inputs.py writes the SF figures per cnn
+(data/extract/walk-inputs/blocks.json), and walk_inputs() turns them into the model's:
+  SB     DataSF 4g86-grxu sidewalk_f (feet, AECOM 2014) x 0.3048, held within Jensen's sampled sidewalks, 0.8 to 4.5 m
+         (segments paper p. 6), so the model isn't read past its data. A row naming one side stands for both. No
+         width (0, varies, or no row): the median measured width of the block's centerline class
+         (sidewalk_class_medians()), since DEFAULTS' 1.8 m sits below nearly every measured SF sidewalk. Some
+         zeros are streets with no sidewalk at all, scored as having the class's. The width is curb to property
+         line, so it includes the furniture and tree zone a Danish "walking area" may not [inference — mine], and
+         about half the measured blocks reach the 4.5 m hold.
+  PARK   DataSF 9ivs-nf5y prkg_sply (both sides, SFMTA 2008-2014) per 100 m of the block's centerline length, capped
+         at PARK_MAX (both curbs full at the census's 17 ft a space; about 190 blocks count more, angled parking or
+         a census segment longer than the block), times OCCUPANCY. "On road" is read as both sides, as Jensen's
+         bicycle model says "nearest roadside" when it means one side [inference — mine]; the build's one-side
+         sensitivity is OCCUPANCY 0.43. On a divided street the road's spaces are both carriageways'. No census
+         row: DEFAULTS.
+  BUF    PARK_LANE_M (Jensen's 2 m rule; SF records no parking lane width per block) when the census gives 3 or more
+         spaces per 100 m of one roadside, taking half the block's spaces as the walker's side (symmetric
+         [assumption — mine]), or on a divided street the carriageway's own spaces; plus the bike lane or track
+         width, as before. Spaces stand in for parked cars here,
+         since Jensen's rule counts cars and OCCUPANCY times spaces under 3.5 rarely decides it [inference — mine].
+  MED    1 on a divided street (the traffic layer's divided_with, as LANE reads it) or where the Street Tree
+         Inventory has median trees (siteinfo "Median") at one or more per 50 m of the block. Jensen's +1.02 for a
+         median holds on six-lane arterials too, so Geary and 19th Avenue rise most [inference — mine: his
+         urban roads carried at most 30,000 vehicles a day].
+  TREE   1 when the block's trees (DataSF tkzw-k3nq by cnn, yard trees left out, both sides and median) number one or
+         more per 50 m of its length. "On road" again read as the whole road, not per side.
+  OCCUPANCY  0.86: the mean weekday 10am-12pm and 2-4pm occupancy over the 15 neighborhood routes SFMTA and Arup
+         counted in late 2015 and early 2016, Residential Permit Parking Evaluation and Reform Project, Table 3,
+         pp. 22-23 (https://www.sfmta.com/media/10164/download) [primary — read 2026-11-30]. Those routes were picked
+         next to hospitals, transit centres and commercial corridors, so they likely run fuller than the average
+         block; OCCUPANCY_RANGE is the sensitivity the build reports (0.60, SFpark's target floor, to 0.95).
+Stairways and paths keep DEFAULTS: no curb parking, and the datasets key on street centerlines.
 """
 import collections
 import importlib.util
@@ -101,6 +140,7 @@ STREETS = os.path.join(ROOT, "site", "data", "street-roles", "streets.json")
 INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json")
 TRAFFIC = os.path.join(ROOT, "data", "extract", "residential-traffic", "blocks.json")
 BIKEWAYS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
+WALK_INPUTS = os.path.join(ROOT, "data", "extract", "walk-inputs", "blocks.json")
 
 KMH_PER_MPH = 1.609344
 M_PER_FT = 0.3048
@@ -152,6 +192,15 @@ DEFAULTS = {
     "park": 0.0, "ped": 0.0, "bike_vol": 0.0, "median": 0, "tree": 0, "bus_stop": 0,  # not in the held data
     "crosswalk": "roadway",  # a marked crosswalk isn't in the held data: score the crossing as unmarked
 }
+
+# Walking inputs per block (docstring, WALKING INPUTS PER BLOCK).
+SB_RANGE_M = (0.8, 4.5)      # Jensen 2007 p. 6: "Sidewalk width: 0.8-4.5 meters" in the rated videos
+PARK_LANE_M = 2.0            # Jensen 2007 p. 11: a "2 meter wide 'parking lane'"
+PARK_LANE_MIN = 3.0          # ... "if there is 3 or more parked cars per 100 meter roadside"
+PARK_MAX = 2 * 100 / (17 * M_PER_FT)   # both curbs full at 17 ft a space (9ivs-nf5y's rule): 38.6 per 100 m
+TREE_PER_M = 1 / 50.0        # Jensen 2007 Table 4: "one tree or more on road per 50 meters"
+OCCUPANCY = 0.86             # SFMTA RPP Evaluation, Table 3, pp. 22-23, weekday daytime mean (docstring)
+OCCUPANCY_RANGE = (0.60, 0.95)
 
 SNAP = 0.1
 # Fitted 2026-11-30 by comfort-check.py --fit: each type's mean over SF's ridden blocks equals EMC's share
@@ -248,13 +297,51 @@ def bike_segment(mot, speed, facility, lane=0, d=DEFAULTS, level="ls", shift=0.0
     return share(BIKE_ALPHA, bike_segment_utility(mot, speed, facility, lane, d) + shift, level)
 
 
-def ped_segment(mot, speed, facility=None, lane=0, d=DEFAULTS, level="ls"):
+def ped_segment(mot, speed, facility=None, lane=0, d=DEFAULTS, level="ls", inp=None):
     """Share comfortable walking a block's sidewalk; a bike lane or track beside it widens the buffer to traffic
-    (Jensen's BUF includes "bicycle facilities")."""
-    buf = {"track": d["track_m"], "lane": d["bike_lane_m"]}.get(facility, 0.0)
-    u = ped_utility(mot, speed, walk_area=d["walk_area"], sb=d["sidewalk_m"], buf=buf, park=d["park"], ped=d["ped"],
-                    bike=d["bike_vol"], med=d["median"], lane=lane, tree=d["tree"], area=d["area"])
+    (Jensen's BUF includes "bicycle facilities"). inp: the block's own walking inputs (walk_inputs()): sidewalk_m,
+    park, park_lane_m, median, tree; any left out takes DEFAULTS."""
+    inp = inp or {}
+    buf = {"track": d["track_m"], "lane": d["bike_lane_m"]}.get(facility, 0.0) + inp.get("park_lane_m", 0.0)
+    u = ped_utility(mot, speed, walk_area=d["walk_area"], sb=inp.get("sidewalk_m", d["sidewalk_m"]), buf=buf,
+                    park=inp.get("park", d["park"]), ped=d["ped"], bike=d["bike_vol"],
+                    med=inp.get("median", d["median"]), lane=lane, tree=inp.get("tree", d["tree"]), area=d["area"])
     return share(PED_ALPHA, u, level)
+
+
+def walk_inputs(rec, length_ft, divided, occupancy=OCCUPANCY, pair_rec=None, sidewalk_fallback_m=None):
+    """The block's Jensen pedestrian inputs from its walk-inputs.json record (or None), its centerline length and
+    whether it is a divided street (pair_rec: the other carriageway's record): {"sidewalk_m", "park",
+    "park_lane_m", "median", "tree"} for the values the data gives, "src", which of them came from the block's own
+    data, and "sidewalk_from". A block with no sidewalk width takes sidewalk_fallback_m (its street class's median
+    measured width) when given; values with no figure at all are left out, so DEFAULTS apply."""
+    out, src = {}, []
+    len_m = max(length_ft, 1) * M_PER_FT
+    rec = rec or {}
+    if rec.get("sw_ft"):
+        out["sidewalk_m"] = min(max(rec["sw_ft"] * M_PER_FT, SB_RANGE_M[0]), SB_RANGE_M[1])
+        out["sidewalk_from"] = "data"
+        src.append("sidewalk")
+    elif sidewalk_fallback_m is not None:
+        out["sidewalk_m"] = sidewalk_fallback_m
+        out["sidewalk_from"] = "class median"
+    if rec.get("spaces") is not None:
+        own = rec["spaces"] * 100.0 / len_m
+        if divided:
+            # A carriageway's spaces sit mostly on its own curb, the walker's side; the road's PARK adds the other
+            # carriageway's (taken as the same when the census has no row for it).
+            other = (pair_rec or {}).get("spaces")
+            road, side = own + (own if other is None else other * 100.0 / len_m), own
+        else:
+            road, side = own, own / 2.0   # both curbs; the walker's side taken as half (symmetric)
+        out["park"] = min(road, PARK_MAX) * occupancy
+        out["park_lane_m"] = PARK_LANE_M if side >= PARK_LANE_MIN else 0.0
+        src.append("parking")
+    if divided or rec.get("median_trees", 0) * 50.0 / len_m >= 1:
+        out["median"] = 1   # a planted median: its trees at Jensen's tree density, one or more per 50 m
+    out["tree"] = 1 if rec.get("trees", 0) * 50.0 / len_m >= 1 else 0
+    out["src"] = src
+    return out
 
 
 def ped_crossing(vph, walk="sidewalk", crosswalk="roadway", level="ls"):
@@ -295,11 +382,12 @@ class ComfortNetwork:
     """Block and crossing comfort shares on the Street Roles network."""
 
     def __init__(self, blocks, inputs, volumes, bikeways, pairs=None, walk_role=None, defaults=None, level="ls",
-                 shifts=None):
+                 shifts=None, walk_data=None, occupancy=OCCUPANCY):
         """blocks: streets.json blocks columns. inputs: calm-inputs.json. volumes: {block index: two-way peak
         vehicles an hour} (calm.crossing_volumes()). bikeways: {cnn: {code: row miles}}. pairs: {block index: index
         of the other carriageway} on divided streets. walk_role: stairways and paths, which carry no cars and no
-        bikes."""
+        bikes. walk_data: {cnn: walk-inputs.json record}, the walking inputs per block (None: DEFAULTS everywhere).
+        occupancy: the share of curb spaces taken, for PARK."""
         self.B = B = blocks
         self.n = len(B["cnn"])
         self.ix = {c: i for i, c in enumerate(B["cnn"])}
@@ -308,6 +396,9 @@ class ComfortNetwork:
         self.bikeways = bikeways
         self.pairs = pairs or {}
         self.walk_role = walk_role or [False] * self.n
+        self.walk_data = walk_data
+        self.occupancy = occupancy
+        self.sw_class = sidewalk_class_medians(B, walk_data, self.walk_role) if walk_data else {}
         self.d = dict(DEFAULTS, **(defaults or {}))
         self.level = level
         if shifts is None and (level != "ls" or defaults):
@@ -392,6 +483,15 @@ class ComfortNetwork:
             out.append((w, t, u, u_slow))
         return out
 
+    def ped_inputs(self, i):
+        """The block's own Jensen pedestrian inputs (walk_inputs()); {} for a stairway or path, or with no walk data."""
+        if self.walk_data is None or self.walk_role[i]:
+            return {}
+        j = self.pairs.get(i)
+        pair = self.walk_data.get(self.B["cnn"][j]) if j is not None else None
+        return walk_inputs(self.walk_data.get(self.B["cnn"][i]), self.B["ft"][i], j is not None, self.occupancy,
+                           pair, self.sw_class.get(self.B["cls"][i]))
+
     # ---- block scores ----
     def score(self, i, mode):
         """Share comfortable on block index i for "walk" or "bike" (None: bikes don't ride it)."""
@@ -401,7 +501,8 @@ class ComfortNetwork:
         lane = 1 if self.road_lanes(i) >= 4 else 0
         if mode == "bike":
             return sum(w * direction_share(t, u, us, self.level, self.shifts) for w, t, u, us in self.bike_parts(i))
-        return sum(w * ped_segment(mot, spd, JENSEN_FACILITY[f], lane, self.d, self.level)
+        inp = self.ped_inputs(i)
+        return sum(w * ped_segment(mot, spd, JENSEN_FACILITY[f], lane, self.d, self.level, inp)
                    for w, f in self.facilities(i))
 
     def block(self, cnn):
@@ -453,6 +554,22 @@ class ComfortNetwork:
         return {"control": "none", "share": s, "hcm_wait_s": round(wait, 1), "calm": wait <= CALM.CROSS_DELAY}
 
 
+def sidewalk_class_medians(B, walk_data, walk_role):
+    """{centerline class: median sidewalk width (m, held within SB_RANGE_M) over the street blocks with one}, the
+    width a block with no figure takes: 1.8 m would sit below nearly every measured SF sidewalk (5th percentile
+    7 ft), so a missing width would read as a narrow one."""
+    by = collections.defaultdict(list)
+    for i, c in enumerate(B["cnn"]):
+        r = walk_data.get(c)
+        if r and r.get("sw_ft") and not walk_role[i]:
+            by[B["cls"][i]].append(min(max(r["sw_ft"] * M_PER_FT, SB_RANGE_M[0]), SB_RANGE_M[1]))
+    out = {}
+    for k, v in by.items():
+        v = sorted(v)
+        out[k] = (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2.0
+    return out
+
+
 def class_volumes(B, volumes, walk_role):
     """{centerline class: median two-way peak vehicles an hour over the ridden blocks with a figure}, for the blocks
     the traffic layer has no figure for."""
@@ -495,8 +612,16 @@ def divided_pairs(blocks, traffic_rows):
     return out
 
 
-def load(level="ls", defaults=None, shifts=None):
-    """A ComfortNetwork over the held SF inputs, with volumes read as outcomes.py reads them."""
+def load_walk_data(path=WALK_INPUTS):
+    """{cnn: {"sw_ft", "sw_side", "spaces", "trees", "median_trees"}} from tools/travel/walk-inputs.py's columns."""
+    W = json.load(open(path, encoding="utf-8"))
+    cols = ("sw_ft", "sw_side", "spaces", "trees", "median_trees")
+    return {c: dict(zip(cols, vals)) for c, *vals in zip(W["cnn"], *(W[k] for k in cols))}
+
+
+def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUPANCY):
+    """A ComfortNetwork over the held SF inputs, with volumes read as outcomes.py reads them. walk_data False scores
+    walking on DEFAULTS alone (the score before the per-block walking inputs)."""
     spec = importlib.util.spec_from_file_location(
         "crash_profiles", os.path.join(ROOT, "analysis", "crash-profiles", "crash-profiles.py"))
     CP = importlib.util.module_from_spec(spec)
@@ -518,4 +643,5 @@ def load(level="ls", defaults=None, shifts=None):
     vol = CALM.crossing_volumes(B, CP.traffic_tests(), layer)
     pairs = divided_pairs(B, lay["blocks"])
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
-    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts)
+    wd = load_walk_data() if walk_data else None
+    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy)

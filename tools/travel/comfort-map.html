@@ -60,6 +60,7 @@ details.inp summary::-webkit-details-marker { display: none; }
 details.inp summary::before { content: "▸ "; }
 details.inp[open] summary::before { content: "▾ "; }
 details.inp .src { margin-top: 2px; }
+details.inp .from { display: block; padding-left: 1.1em; font-size: 11px; color: var(--muted); font-weight: 400; }
 .aboutlink { font-size: 12px; margin: 0 0 10px; }
 dialog#about { max-width: 640px; width: calc(100% - 24px); max-height: 85vh; border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; color: var(--ink); }
 dialog#about::backdrop { background: rgba(0,0,0,.3); }
@@ -259,12 +260,17 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     map.addLayer({ id: "moves-case", type: "line", source: "moves", filter: [">=", ["get", "s"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1d1d1d", "line-width": 8 } });
     map.addLayer({ id: "moves", type: "line", source: "moves", filter: [">=", ["get", "s"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": colorExpr("s"), "line-width": 5 } });
     map.addLayer({ id: "moves-turn", type: "line", source: "moves", filter: ["<", ["get", "s"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#59626f", "line-width": 1.6, "line-dasharray": [1.5, 1.2] } });
+    // Where the photo was taken: the current one as a dot with a cone in its heading, the alternates as small dots.
+    map.addSource("views", { type: "geojson", data: sfMap.collection([]) });
+    map.addLayer({ id: "views-cone", type: "fill", source: "views", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#4269d0", "fill-opacity": 0.28, "fill-outline-color": "#4269d0" } });
+    map.addLayer({ id: "views-alt", type: "circle", source: "views", filter: ["all", ["==", ["geometry-type"], "Point"], ["==", ["get", "cur"], 0]], paint: { "circle-radius": 5, "circle-color": "#fff", "circle-stroke-color": "#4269d0", "circle-stroke-width": 2 } });
+    map.addLayer({ id: "views-cur", type: "circle", source: "views", filter: ["all", ["==", ["geometry-type"], "Point"], ["==", ["get", "cur"], 1]], paint: { "circle-radius": 7, "circle-color": "#4269d0", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
     map.addLayer({ id: "pick-pt", type: "circle", source: "pick", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 9, 17, 12], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 2.5 } });
     map.addLayer({ id: "spd", type: "symbol", source: "spd", minzoom: 14.5, layout: { visibility: "none", "symbol-placement": "line-center", "text-field": ["get", "t"], "text-font": ["Noto Sans Bold"], "text-size": 11 },
       paint: { "text-color": "#1d1d1d", "text-halo-color": "#fff", "text-halo-width": 1.6 } });
     setMode(mode);
     map.on("click", onClick);
-    map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) ? "pointer" : ""; });
+    map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) || map.queryRenderedFeatures(e.point, { layers: ["views-alt"] }).length ? "pointer" : ""; });
     map.on("zoomend", zoomHint);
     map.on("movestart", function (e) { if (detailView && e.originalEvent) userMoved = true; });
     var m = D.meta;
@@ -396,6 +402,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     return null;
   }
   function onClick(e) {
+    var v = map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ["views-alt"] });
+    if (v.length) return showView(v[0].properties.id);
     var h = hit(e.point);
     if (!h) { if (detailView) return exitDetail(); picked = null; map.getSource("pick").setData(sfMap.collection([])); return empty(); }
     if (h.kind === "block") h.at = [e.lngLat.lng, e.lngLat.lat];
@@ -470,6 +478,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     picked = null;
     map.getSource("pick").setData(sfMap.collection([]));
     map.getSource("moves").setData(sfMap.collection([]));
+    curIms = null; drawViews(null);
     empty();
     setTimeout(function () { map.resize(); if (saved && !userMoved) map.flyTo({ center: saved.center, zoom: saved.zoom, duration: 600 }); }, 0);
   }
@@ -485,6 +494,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     setTimeout(reveal, 0);
     var P = document.getElementById("panel");
     P.innerHTML = "<p class='pill'>Loading…</p>";
+    curIms = null; drawViews(null);
     if (h.kind === "block") {
       var i = h.i, run = D.runs[i];
       if (!h.at) h.at = run[Math.floor(run.length / 2)];
@@ -531,7 +541,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   // One crossing's inputs, collapsed: HCM figures at a signal, gap wait elsewhere.
   function inputsHtml(x, r, label) {
     var f = (x && x[3]) || {}, n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); }, L = [];
-    L.push("From " + title(S.s[r[0]]) + "; crossed street " + (r[3] == null ? "has no traffic figure" : fmt(r[3]) + " vph") + " · " + r[2] + " lanes");
+    L.push("Crossed street " + (r[3] == null ? "has no traffic figure" : fmt(r[3]) + " vph") + " · " + r[2] + " lanes");
     if (!x) x = [sid0, null, null, 0];
     if (S.s[x[0]] === "signal" && f.score != null) {
       L.push("HCM " + (f.approach_vph != null ? "bike" : "pedestrian") + " score " + n(f.score, 2));
@@ -550,7 +560,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       if (x[2] != null) L.push("Gap wait " + (x[2] > 600 ? "over 10 min" : Math.round(x[2]) + " s"));   // HCM's mean wait grows without bound
       L.push(r[4] + " mph limit");
     }
-    return '<details class="inp"><summary>' + esc(label) + "</summary>" + L.map(function (t) { return '<span class="src">' + esc(t) + "</span>"; }).join("") + "</details>";
+    return '<details class="inp"><summary>' + esc(label) + '<span class="from">from ' + esc(title(S.s[r[0]])) + "</span></summary>" + L.map(function (t) { return '<span class="src">' + esc(t) + "</span>"; }).join("") + "</details>";
   }
 
   var sid0 = -1;
@@ -594,24 +604,46 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var link = '<p class="meta"><a href="' + viewer(at) + '" target="_blank" rel="noopener">Open Mapillary at this spot</a></p>';
     if (ims == null) return "<h2>Street imagery</h2>" + link;
     if (!ims.length) return "<h2>Street imagery</h2><p class='meta'>No image within 250 ft.</p>" + link;
+    curIms = ims;
     var btns = ims.map(function (im, k) {
       var day = new Date(im[1] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric" });
-      return '<button type="button" class="mly-b" data-id="' + esc(im[0]) + '" aria-pressed="' + (k === 0) + '">' + esc(day) + ", " + im[3] + " ft" + (im[2] ? ", 360°" : "") + "</button>";
+      return '<button type="button" class="mly-b" data-id="' + esc(im[0]) + '" aria-pressed="' + (k === 0) + '">' + esc(day) + ", " + im[3] + " ft" + (im[2] ? ", 360°" : "") + (im[7] === 0 ? ", looks away" : "") + "</button>";
     }).join("");
     return "<h2>Street imagery</h2><div class='mly-f'><iframe title='Mapillary street image' loading='lazy' allowfullscreen src='" + embed(ims[0][0]) + "'></iframe></div>" +
       "<div class='mly-bs'>" + btns + "</div><p class='meta'>" +
       '<a href="https://www.mapillary.com/app/?pKey=' + esc(ims[0][0]) + '&focus=photo" target="_blank" rel="noopener" id="mly-open">Open this image in Mapillary</a> or <a href="' + viewer(at) + '" target="_blank" rel="noopener">explore around it</a>.</p>';
   }
   function embed(id) { return "https://www.mapillary.com/embed?image_key=" + encodeURIComponent(id) + "&style=photo"; }
+  var curIms = null;
   function wireMly() {
-    var bs = document.querySelectorAll("#panel .mly-b");
-    bs.forEach(function (b) {
-      b.addEventListener("click", function () {
-        bs.forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
-        document.querySelector("#panel .mly-f iframe").src = embed(b.dataset.id);
-        document.getElementById("mly-open").href = "https://www.mapillary.com/app/?pKey=" + encodeURIComponent(b.dataset.id) + "&focus=photo";
-      });
+    document.querySelectorAll("#panel .mly-b").forEach(function (b) {
+      b.addEventListener("click", function () { showView(b.dataset.id); });
     });
+    drawViews(curIms && curIms.length ? curIms[0][0] : null);
+  }
+  // Switch the photo: the iframe, the buttons and the dots on the map stay in step.
+  function showView(id) {
+    document.querySelectorAll("#panel .mly-b").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.id === String(id)); });
+    var f = document.querySelector("#panel .mly-f iframe");
+    if (f) f.src = embed(id);
+    var o = document.getElementById("mly-open");
+    if (o) o.href = "https://www.mapillary.com/app/?pKey=" + encodeURIComponent(id) + "&focus=photo";
+    drawViews(String(id));
+  }
+  function drawViews(id) {
+    var F = [];
+    (id && curIms || []).forEach(function (im) {
+      if (im[4] == null) return;
+      var p = [im[4] / 1e5, im[5] / 1e5], cur = String(im[0]) === id;
+      F.push({ type: "Feature", properties: { id: String(im[0]), cur: cur ? 1 : 0 }, geometry: { type: "Point", coordinates: p } });
+      if (cur && !im[2]) {   // a 360 image looks every way: no cone
+        var c = toFt(p), ring = [p], R = 120;
+        for (var a = -30; a <= 30; a += 10) { var t = (im[6] + a) * Math.PI / 180; ring.push(toLL([c[0] + R * Math.sin(t), c[1] + R * Math.cos(t)])); }
+        ring.push(p);
+        F.unshift({ type: "Feature", properties: { cur: 1 }, geometry: { type: "Polygon", coordinates: [ring] } });
+      }
+    });
+    if (map.getSource("views")) map.getSource("views").setData(sfMap.collection(F));
   }
   // The block's sample point nearest the spot tapped.
   function nearestSample(m, at) {

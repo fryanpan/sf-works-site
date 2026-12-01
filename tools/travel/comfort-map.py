@@ -226,8 +226,8 @@ def mapillary_near(targets, meta):
     x1, y0 = tile_of(max(lons) + 0.002, max(lats) + 0.002)
     cand = collections.defaultdict(list)   # target: [(rank, feet, -ms, id, pano, sequence, lon, lat, heading, ms)]
 
-    def order(v):   # facing and near: newest first; the rest: nearest first
-        return (v[0], v[2] if v[0] == 0 else v[1], v[1], v[3])
+    def order(v):   # facing and near: newest capture day first, then nearest (so a sequence offers its nearest frame); the rest: nearest first
+        return (v[0], -(v[9] // 86400000) if v[0] == 0 else v[1], v[1], v[3])
     for x in range(x0, x1 + 1):
         for y in range(y0, y1 + 1):
             t = mapbox_vector_tile.decode(mly_tile(x, y, tok).read_bytes()).get("image")

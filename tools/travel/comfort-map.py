@@ -18,8 +18,8 @@ inputs), rerunning this script redraws the map from the new code with no change 
             model turned into a share, or two crossings on a separated lane), moves classed by turn_moves() (SFCTA
             BikeRouter's angle rule), legal moves only (no riding a one-way against traffic); a corner's dot is the
             lowest of those (a trip is scored by its worst crossing).
-            The map draws the corner's straight moves (on the centreline, up to the corner) and lefts (square, along the
-            lanes) coloured by those shares, the lowest bold; right turns and U-turns, which the trip layer charges
+            The map draws the corner's moves, each approach on its own leg (straight on the centreline up to the corner,
+            a left on the right-hand lane bending once at its edge), coloured by those shares, the lowest bold; right turns and U-turns, which the trip layer charges
             nothing, aren't drawn. The panel names the move that sets the score and folds the rest, each with its
             inputs. meta.json "left_turns" holds the
             share's spread and its check against ODOT's Exhibit 14-10 left-turn table. The panel lists

@@ -504,7 +504,7 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
         src = r.get("src") or r.get("kind") or ""
         val = "%s vehicles an hour, both directions" % format(round(v), ",")
         if r.get("peak") is None and r.get("daily"):
-            val += " (%s a day x K %s)" % (format(r["daily"], ","), read_k())
+            src += "; %s a day x K %s" % (format(r["daily"], ","), read_k())
         shared.append(["Peak-hour traffic", val, kind, "Traffic layer (tools/street-safety/hin-cut-through.py): " + src])
     else:
         shared.append(["Peak-hour traffic", "%s vehicles an hour, both directions" % format(round(v), ","), "default",
@@ -515,15 +515,15 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
     if m is not None:
         row = speed_rows.get(cnn) or []
         yr = row[2] if len(row) > 2 else ""
-        shared.append(["Average speed", "%.1f mph (counted %s; 85th percentile %s mph)" % (spd, yr, row[0] if row else "?"),
-                       "measured", "SFMTA Corridor Counts, mean speed (calm-inputs.json)"])
+        shared.append(["Average speed", "%.1f mph" % spd, "measured",
+                       "SFMTA Corridor Counts mean speed, counted %s (85th percentile %s mph)" % (yr, row[0] if row else "?")])
     else:
         sl = cnet.slow(i)
         lim = min(B["mph"][i], comfort.SLOW_MPH) if sl else B["mph"][i]
         kind = comfort.road_kind(B, i)
-        shared.append(["Average speed", "%.1f mph = %s limit %d mph x %.2f" % (spd, "Slow Street" if sl else "posted", lim, cnet.speed_ratio[kind]),
-                       "modelled", "No count here: the limit times the median measured-to-posted ratio on counted %s blocks"
-                       % ("residential" if kind == "res" else "main-street")])
+        shared.append(["Average speed", "%.1f mph" % spd, "modelled",
+                       "No count here: the %s limit, %d mph, x %.2f, the median measured-to-posted ratio on counted %s blocks"
+                       % ("Slow Street" if sl else "posted", lim, cnet.speed_ratio[kind], "residential" if kind == "res" else "main-street")])
     lanes = cnet.road_lanes(i)
     pair = cnet.pairs.get(i)
     shared.append(["Drive lanes", "%d%s%s" % (lanes, " (both carriageways)" if pair is not None else "",
@@ -535,8 +535,10 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
     facs = cnet.facilities(i)
     for w, f in facs:
         if f:
-            walk.append(["Bike lane or track beside the sidewalk", "%s, %d%% of directions: adds %.1f m of buffer"
-                         % (FAC_LABEL[f], round(w * 100), cnet.d["track_m"] if f in ("rigid", "flex") else cnet.d["bike_lane_m"]),
+            one = len(facs) > 1 and abs(w - 0.5) < 1e-6
+            walk.append(["Bike facility beside the sidewalk" + (", one direction" if one else ""), "%s: adds %.0f ft of buffer"
+                         % (FAC_LABEL[f] + ("" if one or w > 0.99 else " on %d%% of directions" % round(w * 100)),
+                            (cnet.d["track_m"] if f in ("rigid", "flex") else cnet.d["bike_lane_m"]) / comfort.M_PER_FT),
                          "measured", "SFMTA bikeway network (site/data/bike-history/components.json); width is Jensen's default"])
     if "sidewalk_m" in inp:
         ft = inp["sidewalk_m"] / comfort.M_PER_FT
@@ -550,14 +552,14 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
             walk.append(["Sidewalk width", "%.0f ft" % ft, "default",
                          "No width recorded: the median measured width on %s blocks" % CLS_LABEL.get(B["cls"][i], "its class")])
     else:
-        walk.append(["Sidewalk width", "%.0f ft" % (cnet.d["sidewalk_m"] / comfort.M_PER_FT), "default", "Jensen's base, 1.8 m"])
+        walk.append(["Sidewalk width", "%.0f ft" % (cnet.d["sidewalk_m"] / comfort.M_PER_FT), "default", "Jensen's base, 1.8 m (6 ft)"])
     if "park" in inp:
         rec = (cnet.walk_data or {}).get(B["cnn"][i]) or {}
-        walk.append(["Parked cars", "%.1f per 100 m of road (%s curb spaces x %.2f occupancy)"
-                     % (inp["park"], rec.get("spaces"), cnet.occupancy), "measured",
-                     "DataSF 9ivs-nf5y parking census (SFMTA 2008-2014) spaces; occupancy from SFMTA's 2016 RPP evaluation"])
-        walk.append(["Parking lane as buffer", "yes, 2 m" if inp.get("park_lane_m") else "no (under 3 spaces per 100 m of curb)",
-                     "modelled", "Jensen's rule: a 2 m parking lane at 3 or more cars per 100 m of roadside"])
+        walk.append(["Parked cars", "%.1f per 330 ft of road" % inp["park"], "measured",
+                     "DataSF 9ivs-nf5y parking census (SFMTA 2008-2014): %s curb spaces x %.2f occupancy (SFMTA's 2016 RPP "
+                     "evaluation)" % (rec.get("spaces"), cnet.occupancy)])
+        walk.append(["Parking lane as buffer", "yes, 7 ft" if inp.get("park_lane_m") else "no", "modelled",
+                     "Jensen's rule: a 2 m (7 ft) parking lane at 3 or more cars per 100 m (330 ft) of curb"])
     else:
         walk.append(["Parked cars", "none counted", "default", "No parking census row: Jensen's base, no parked cars"])
     if inp.get("median"):
@@ -567,7 +569,7 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
         walk.append(["Median", "none", "measured", "No divided carriageway or median trees recorded"])
     rec = (cnet.walk_data or {}).get(B["cnn"][i]) or {}
     walk.append(["Street trees", "%s trees on %d ft: %s" % (rec.get("trees", 0), B["ft"][i],
-                                                          "one or more per 50 m" if inp.get("tree") else "under one per 50 m"),
+                                                          "one or more per 165 ft" if inp.get("tree") else "under one per 165 ft"),
                  "measured", "DataSF tkzw-k3nq Street Tree Inventory, read %s" % walk_read.get("tkzw-k3nq", "")])
     walk.append(["Pedestrian and bike volumes, land use", "none, residential", "default",
                  "Not in SF's data: Jensen's base condition on every block"])
@@ -582,7 +584,7 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
             lab = ("One direction" if k == 0 else "The other direction") if multi and abs(w - 0.5) < 1e-6 else (
                 "%d%% of directions" % round(w * 100) if multi else "Both directions")
             bike.append([lab, "%s: %d%% comfortable (SF survey level for this kind %d%%)"
-                         % (TYPE_LABEL[t], round(s * 100), round(comfort.EMC_SHARE[t] * 100)), "measured" if t not in ("shared",) else "default",
+                         % (TYPE_LABEL[t], round(s * 100), round(comfort.EMC_SHARE[t] * 100)), "measured",
                          "Facility from SFMTA's bikeway network; the kind's level from SFMTA's 2023 EMC survey, "
                          "Jensen's model ranks blocks within the kind"])
         if cnet.slow(i):

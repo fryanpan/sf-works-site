@@ -42,6 +42,7 @@ table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 0 0 1
 th, td { text-align: left; vertical-align: top; padding: 4px 4px 4px 0; border-bottom: 1px solid var(--rule); }
 th { font-weight: 600; font-size: 11.5px; color: var(--muted); }
 td.v { font-variant-numeric: tabular-nums; }
+tr.worst td { background: var(--seq-2-soft); }
 .src { display: block; font-size: 11px; color: var(--muted); }
 .k { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 1px 5px; border-radius: 3px; white-space: nowrap; }
 .k.measured { background: var(--seq-3-soft); color: #1f5a55; }
@@ -59,7 +60,7 @@ td.v { font-variant-numeric: tabular-nums; }
   .app { display: flex; flex-direction: column; }
   .side { display: contents; }
   .head { order: 1; padding: 10px 12px 0; }
-  #map { order: 2; height: 52vh; min-height: 320px; flex: none; }
+  #map { order: 2; height: min(52vh, 440px); min-height: 320px; flex: none; }
   .panel { order: 3; border: 0; overflow: visible; }
   .keys { order: 4; padding: 0 12px 16px; border-top: 1px solid var(--rule); }
   .big b { font-size: 22px; }
@@ -118,11 +119,11 @@ td.v { font-variant-numeric: tabular-nums; }
   var CTX = [
     { id: "ksi", label: "Killed or seriously injured", mk: '<span class="mk dot" style="background:#1d1d1d;border:1.5px solid #fff;box-shadow:0 0 0 1px #1d1d1d;margin:0 5px 0 0"></span>' },
     { id: "inj", label: "All other injuries", mk: '<span class="mk dot" style="background:#8c8c8c;margin:0 5px 0 0;width:8px;height:8px"></span>' },
-    { id: "hin", label: "High Injury Network, 2024", sub: "Wide grey band", mk: '<span class="mk sw" style="background:rgba(30,30,30,.25);height:9px"></span>' },
-    { id: "vph", label: "Peak-hour traffic", sub: "Wider blue band, more cars: the figure the score used", mk: '<span class="mk sw" style="background:rgba(66,105,208,.4);height:9px"></span>' },
-    { id: "mph", label: "Speed", sub: "Average mph the score used: 27 counted, ~19 from the limit", mk: '<span class="mk" style="font-weight:700;font-size:11px">27</span>' },
-    { id: "fac", label: "Bike facilities and Slow Streets", sub: "Solid: separated lane or path. Dashed: painted lane. Dotted: signed route. Long dash beside the street: Slow Street", mk: '<span class="mk sw" style="background:#222;height:2px"></span>' },
-    { id: "sig", label: "Signals", sub: "Ring around the corner", mk: '<span class="mk dot" style="border:1.5px solid #333;background:transparent;margin:0 5px 0 0"></span>' },
+    { id: "hin", label: "High Injury Network, 2024", sub: "", mk: '<span class="mk sw" style="background:rgba(30,30,30,.25);height:9px"></span>' },
+    { id: "vph", label: "Peak-hour traffic", sub: "Wider band, more cars", mk: '<span class="mk sw" style="background:rgba(66,105,208,.4);height:9px"></span>' },
+    { id: "mph", label: "Speed", sub: "27 counted, ~19 estimated", mk: '<span class="mk" style="font-weight:700;font-size:11px">27</span>' },
+    { id: "fac", label: "Bike facilities and Slow Streets", sub: "Solid separated, dashed painted, dotted route, long dash Slow Street", mk: '<span class="mk sw" style="background:#222;height:2px"></span>' },
+    { id: "sig", label: "Signals", sub: "", mk: '<span class="mk dot" style="border:1.5px solid #333;background:transparent;margin:0 5px 0 0"></span>' },
   ];
 
   function setup() {
@@ -201,7 +202,7 @@ td.v { font-variant-numeric: tabular-nums; }
     map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) ? "pointer" : ""; });
     map.on("zoomend", zoomHint);
     var m = D.meta;
-    document.getElementById("updated").textContent = "Data updated " + m.data_read + ". Scores from lib/comfort.py at " + (m.commit || "?") + ". A private review page, not on sf-works.org.";
+    document.getElementById("updated").textContent = "Data updated " + m.data_read + ". Private review page.";
     var q = new URLSearchParams(location.search);
     if (q.get("mode") === "bike") setMode("bike");
     (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { var el = document.getElementById("cx-" + id); if (el) { el.checked = true; toggleCtx(id, true); } });
@@ -251,16 +252,15 @@ td.v { font-variant-numeric: tabular-nums; }
     var mi = D.miles ? D.miles[mode] : null;
     document.getElementById("key-title").textContent = (mode === "walk" ? "Walking" : "Biking") + ": share comfortable";
     var h = "";
-    for (var k = COLORS.length - 1; k >= 0; k--) h += '<li><span class="sw" style="background:' + COLORS[k] + '"></span>' + LABELS[k] + (mi ? '<span class="n">' + fmt(Math.round(mi[k])) + " mi</span>" : "") + "</li>";
+    for (var k = COLORS.length - 1; k >= 0; k--) h += '<li><span class="sw" style="background:' + COLORS[k] + '"></span>' + LABELS[k] + "</li>";
     if (mode === "bike") h += '<li><span class="sw" style="background:repeating-linear-gradient(90deg,#9a9a9a 0 4px,transparent 4px 7px);height:2px"></span>Stairway or path, not ridden</li>';
     document.getElementById("key-blocks").innerHTML = h;
-    var c = D.c, n = { sc: 0, sig: 0, stop: 0, open: 0 };
-    if (c) c.state.forEach(function (st, k) { var v = mode === "walk" ? c.walk[k] : c.bike[k]; if (v != null) n.sc++; else if (st === 1) n.sig++; else if (st === 2) n.stop++; else n.open++; });
     document.getElementById("key-corners").innerHTML =
-      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[3] + '"></span>Corner, coloured by its worst crossing<span class="n">' + fmt(n.sc) + "</span></li>" +
-      '<li><span class="dot" style="background:#fff;border:1.2px solid #59626f"></span>Signal, no score yet (shown zoomed in)<span class="n">' + fmt(n.sig) + "</span></li>" +
-      '<li><span class="dot" style="background:#c9cdd2;border:1.2px solid #59626f"></span>All-way stop, no score yet (shown zoomed in)<span class="n">' + fmt(n.stop) + "</span></li>" +
-      '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored: no traffic figure, or no straight crossing (shown zoomed in)<span class="n">' + fmt(n.open) + "</span></li>";
+      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[3] + '"></span>Corner, by its worst crossing</li>' +
+      '<li><span class="dot" style="background:#fff;border:1.2px solid #59626f"></span>Signal, no score yet</li>' +
+      '<li><span class="dot" style="background:#c9cdd2;border:1.2px solid #59626f"></span>All-way stop, no score yet</li>' +
+      '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>' +
+      '<li class="pill">Corners with no score appear as you zoom in.</li>';
   }
 
   function buildCtx() {
@@ -286,8 +286,7 @@ td.v { font-variant-numeric: tabular-nums; }
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#333", "circle-stroke-width": 1.4 } }, "pick-pt");
       map.addLayer({ id: "inj", type: "circle", source: "inj", filter: [">=", ["get", "l"], 2], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 15, 2.6, 17, 4], "circle-color": "#8c8c8c", "circle-opacity": 0.6 } }, "spd");
       map.addLayer({ id: "ksi", type: "circle", source: "inj", filter: ["<=", ["get", "l"], 1], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 4, 17, 6], "circle-color": "#1d1d1d", "circle-stroke-color": "#fff", "circle-stroke-width": 1 } }, "spd");
-      setSub("ksi", fmt(inj.by_level[0] + inj.by_level[1]) + " people, " + inj.from.slice(0, 4) + " to " + inj.to + " (" + fmt(inj.by_level[0]) + " killed)");
-      setSub("inj", fmt(inj.by_level[2] + inj.by_level[3]) + " people, same dates");
+      setSub("ksi", inj.from.slice(0, 4) + " to " + inj.to.slice(0, 7));
       return x;
     });
     return ctxData;
@@ -328,8 +327,15 @@ td.v { font-variant-numeric: tabular-nums; }
     }).join("");
   }
 
+  // On a phone the panel sits under the map: scroll just far enough that its heading and score show.
+  function reveal() {
+    if (window.innerWidth > 760) return;
+    var top = document.getElementById("panel").getBoundingClientRect().top;
+    if (top > window.innerHeight - 160) window.scrollBy({ top: top - window.innerHeight + 200, behavior: "smooth" });
+  }
   function select(h) {
     picked = h;
+    setTimeout(reveal, 0);
     var P = document.getElementById("panel");
     P.innerHTML = "<p class='pill'>Loading…</p>";
     if (h.kind === "block") {
@@ -352,7 +358,7 @@ td.v { font-variant-numeric: tabular-nums; }
   function blockPanel(i, d, at) {
     var b = D.b, name = title(b.names[b.nm[i]]), parts = b.bike[i], info = d.i;
     var bikeAvg = parts ? Math.round(parts.reduce(function (s, p) { return s + p[0] * p[2]; }, 0) / 100) : null;
-    var h = "<h3>" + esc(name || "Unnamed block") + "</h3><p class='meta'>" + esc(info.cls.charAt(0).toUpperCase() + info.cls.slice(1)) + " street, " + fmt(info.ft) + " ft" + (info.one_way ? ", one way" : "") + ", block " + esc(info.cnn) + "</p>";
+    var h = "<h3>" + esc(name || "Unnamed block") + "</h3><p class='meta'>" + esc(info.cls.charAt(0).toUpperCase() + info.cls.slice(1)) + " street, " + fmt(info.ft) + " ft" + (info.one_way ? ", one way" : "") + ", CNN " + esc(info.cnn) + "</p>";
     h += mode === "walk" ? bigs(b.walk[i], bikeAvg, "comfortable walking", "biking") : bigs(bikeAvg, b.walk[i], parts && parts.length > 1 ? "comfortable biking, directions averaged" : "comfortable biking", "walking");
     var rows = mode === "walk" ? d.s.concat(d.w) : (d.b ? d.s.concat(d.b) : null);
     h += "<h2>Inputs</h2>";
@@ -369,11 +375,13 @@ td.v { font-variant-numeric: tabular-nums; }
     rows.forEach(function (r) { streets[S.s[r[0]]] = 1; streets[S.s[r[1]]] = 1; });
     var names = Object.keys(streets).filter(Boolean).sort().map(title);
     var w = c.walk[k], b = c.bike[k], mine = mode === "walk" ? w : b;
-    var h = "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal; stop signs on some approaches or none") + ", corner " + c.node[k] + "</p>";
-    h += mode === "walk" ? bigs(w, b, "walking: worst crossing a route takes", "biking") : bigs(b, w, "biking: worst crossing a route takes", "walking");
+    var h = "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal; stop signs on some approaches or none") + ", network node " + c.node[k] + "</p>";
+    var col = mode === "walk" ? 6 : 7, worst = -1, wv = Infinity;
+    rows.forEach(function (r, j) { var x = r[col]; if (r[5] && x && x[1] != null && x[1] < wv) { wv = x[1]; worst = j; } });
     if (mine == null) h += "<p class='meta'>" + (st === "signal" ? "Signals have no " + (mode === "walk" ? "walking" : "biking") + " score yet, so routes through here aren't marked down." : st === "stop" ? "All-way stops have no score yet, so routes through here aren't marked down." : "No crossing here gets a score: the street crossed has no traffic figure, or no route goes straight across.") + "</p>";
+    if (worst >= 0) h += "<p class='meta'>The dot's colour is the worst crossing a route going straight through takes, marked below.</p>";
     h += "<h2>Crossings</h2><table><thead><tr><th>Crossing</th><th>Walk</th><th>Bike</th><th>Street crossed</th></tr></thead><tbody>";
-    rows.forEach(function (r) {
+    rows.forEach(function (r, j) {
       var cell = function (x) {
         if (!x) return "<td>n/a</td>";
         var ctl = S.s[x[0]];
@@ -383,7 +391,7 @@ td.v { font-variant-numeric: tabular-nums; }
         if (x[3]) s += '<span class="src">' + Object.keys(x[3]).map(function (key) { return esc(key) + " " + esc(x[3][key]); }).join(", ") + "</span>";
         return "<td>" + s + "</td>";
       };
-      h += "<tr><td>Across " + esc(title(S.s[r[1]])) + '<span class="src">from ' + esc(title(S.s[r[0]])) + (r[5] ? ", going straight" : ", turning only: routes don't charge it") + "</span></td>" + cell(r[6]) + cell(r[7]) +
+      h += "<tr" + (j === worst ? ' class="worst"' : "") + "><td>" + (j === worst ? '<span class="k modelled">Worst</span> ' : "") + "Across " + esc(title(S.s[r[1]])) + '<span class="src">from ' + esc(title(S.s[r[0]])) + (r[5] ? ", going straight" : ", turning only: routes don't charge it") + "</span></td>" + cell(r[6]) + cell(r[7]) +
         '<td class="v">' + (r[3] == null ? "no traffic figure" : fmt(r[3]) + " vph") + '<span class="src">' + r[2] + " lanes, " + r[4] + " mph limit</span></td></tr>";
     });
     h += "</tbody></table><p class='meta'>Jensen's Danish crossing ratings, not calibrated to SF. A crossing gets a share only where no signal or all-way stop controls it and the street crossed has a traffic figure. Traffic is that street's two-way peak hour.</p>";
@@ -428,7 +436,7 @@ td.v { font-variant-numeric: tabular-nums; }
   function empty() {
     document.getElementById("panel").innerHTML = '<div class="empty"><h3>Tap a block or a corner</h3><p>The panel shows its score, every input behind it with where the input came from, and the nearest street imagery.</p>' +
       "<p class='meta'>A block's colour is the share of people who'd be comfortable " + (mode === "walk" ? "walking it: Jensen's Danish ratings, fed SF's sidewalk, parking, tree and median data." : "riding it: each kind of bike facility set to SF residents' answers in SFMTA's 2023 survey, with Jensen's model ranking blocks within a kind. Where a block's two directions differ, it's drawn as two lines.") +
-      " A corner's dot is the worst crossing a route going straight through it takes.</p></div>";
+      " A corner's dot is the worst crossing a route going straight through it takes.</p><p class='meta'>Scores from lib/comfort.py, " + esc((D.meta || {}).commit || "") + ".</p></div>";
   }
 
   document.getElementById("m-walk").addEventListener("click", function () { setMode("walk"); });

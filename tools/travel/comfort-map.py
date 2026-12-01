@@ -708,6 +708,8 @@ def left_rows_at(B, here, p, lefts):
                "odot": x["odot"]}
         if "stages" in x:
             inp["stages"] = [[c["control"], pct(c["share"])] for c in x["stages"]]
+        if "onto" in x:
+            inp["onto"] = [x["onto"]["control"], pct(x["onto"]["share"])]
         rows.append([sid(a), sid(b), pct(x["share"]), HOW.index(x["how"]), None if x["isi"] is None else round(x["isi"], 2), inp])
     return rows
 

@@ -68,6 +68,13 @@ ODOT: a two-stage left counts as two crossings. The background is research/notes
    mixed traffic (footnote 2). odot_left() reads the approach's posted limit and LTCROSS; dual left lanes aren't in the
    held data. Rounded speeds between the table's rows go to the higher row (26 to 30 mph reads as 30).
 
+6. THE STREET TURNED ONTO. A left crosses the near-side traffic of the street it turns onto, which the Bike ISI
+   left-turn model doesn't read (its inputs are all the approach's). So with no signal, a left from the traffic lane
+   takes the lower of its Bike ISI share and comfort.ComfortNetwork.crossing() for the street turned onto, arriving on
+   the approach: the share crossing_shares() gives a straight move across that street (an all-way stop or a street
+   with no traffic figure gives none, and the left keeps its ISI share). At a signal the signal covers that crossing,
+   so the ISI share stands (the lead agent's correctness call on t-ZNyWj2bl9SZK, 2026-11-30).
+
 5. U-TURNS. A move the turn rule calls a U-turn onto another block (from one carriageway of a divided street onto the
    other) crosses the opposing traffic as a left does, so it takes the left-turn score [inference — mine].
 """
@@ -141,10 +148,17 @@ def left_turn(net, j, p, k, legs):
     """Everything about a left from block j onto block k at corner p (legs: the blocks at p): {"share", "how"
     ("traffic", "two_stage" or "mixed" where the approach's directions differ), "isi" (over the traffic-lane
     directions, None if none), "bl" (share of directions with a painted lane), "odot", "stages" (the two crossings
-    where any direction turns in two stages), and approach_inputs()}. Each direction of the approach is scored on
+    where any direction turns in two stages), "onto" (the crossing of the street turned onto, at a corner with no
+    signal, docstring 6), and approach_inputs()}. Each direction of the approach is scored on
     its own facility and the shares averaged (comfort.facilities())."""
     inp = approach_inputs(net, j, p)
     parts = net.facilities(j) or [(1.0, None)]
+    onto = None
+    if not inp["signal"]:
+        # the street turned onto's near-side traffic, crossed with no signal (docstring, 6)
+        nk = net.B["name"][k]
+        g = tuple(x for x in legs if net.B["name"][x] == nk) if nk and nk != net.B["name"][j] else (k,)
+        onto = net.crossing("bike", j, p, g)
     share = isi_w = isi_sum = bl = 0.0
     stages = None
     hows = set()
@@ -156,6 +170,8 @@ def left_turn(net, j, p, k, legs):
             b = 1 if fac == "lane" else 0
             isi = isi_left(inp["main_adt_k"], b, inp["signal"], inp["hispd"], inp["ltcross"], inp["parking"])
             s = left_share(isi)
+            if onto is not None and onto["share"] is not None:
+                s = min(s, onto["share"])
             isi_sum += f * isi
             isi_w += f
             bl += f * b
@@ -165,4 +181,6 @@ def left_turn(net, j, p, k, legs):
                isi=isi_sum / isi_w if isi_w else None, bl=bl, odot=odot_left(inp["mph"], inp["ltcross"]))
     if stages is not None:
         out["stages"] = stages
+    if onto is not None:
+        out["onto"] = onto
     return out

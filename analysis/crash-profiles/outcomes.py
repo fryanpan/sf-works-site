@@ -565,6 +565,7 @@ def calm_network(streets, inputs):
     walk_stress = [SR.walk_stress(roles[i], {"s": B["mph"][i], "l": B["lanes"][i], "d": B["dir"][i], "p": B["plan"][i],
                                              "m": B["muni"][i]}, False) for i in range(len(B["cnn"]))]
     xv = CALM.crossing_volumes(B, traffic, layer)
+    pairs = CALM.divided_pairs(B, lay["blocks"])   # a divided street's crossing counts the pair's volume once
     # Bryan, by voice 2026-11-29: a physically separated bikeway (flex posts or better, not paint) is calm for biking
     # whatever the traffic and speed beside it, its corners still tested. The separated blocks are the extended bikeway
     # data's Class I and IV (CP.separated_today()); a Class I block there counts, and a Class IV block counts when
@@ -581,9 +582,9 @@ def calm_network(streets, inputs):
     sep_hard = (class_one | (ok_hard & separated)) & separated
     over_for = lambda keep: {c: v for c, v in walk_over.items() if c not in keep}  # noqa: E731
     C = CALM.CalmNetwork(B, B["today"], walk_stress, [r == "walk" for r in roles], (over_for(sep_posts), walk_over),
-                         separated, inputs, xv, low=SR.LOW, sep_calm=sep_posts)
+                         separated, inputs, xv, low=SR.LOW, sep_calm=sep_posts, pairs=pairs)
     C_ex = CALM.CalmNetwork(B, B["today"], walk_stress, [r == "walk" for r in roles], (over_for(sep_hard), walk_over),
-                            separated, inputs, xv, low=SR.LOW, sep_calm=sep_hard)
+                            separated, inputs, xv, low=SR.LOW, sep_calm=sep_hard, pairs=pairs)
     C.posts_ok, C_ex.posts_ok = True, False
     return {"C": C, "C_ex": C_ex, "walk_over": walk_over, "traffic": traffic, "layer": layer, "separated": separated,
             "class_one": class_one, "net_sep": net_sep, "sep_posts": sep_posts, "sep_hard": sep_hard, "over_for": over_for,

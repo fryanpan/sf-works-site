@@ -10,8 +10,13 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   comfort score"): each block and crossing gets the share of people comfortable walking or biking it, from
   lib/comfort.py (Jensen's Danish models, the bike levels calibrated to SFMTA's 2023 EMC survey). Each edge of the
   turn-aware graph calm-competitive.py run builds (a vertex per block direction, stairways and paths not ridden)
-  enters one block and carries its share, lowered to the crossing's share when the move goes straight through a
-  corner across an uncontrolled crossing comfort.py scores. A trip is short when it takes SHORT_MIN minutes or less:
+  enters one block and carries its share, lowered by the crossings the move through the corner makes. Walking
+  tracks which side of each block the walker is on, and a move pays every street it crosses to get from one corner
+  of the intersection to another, by the easier way round (Net, corner_costs()), so a walker who reaches the far
+  side of a street has crossed it whichever corner they used. Biking pays a crossing only on a straight move
+  (crossing_shares()). Crossings are scored by comfort.py: an uncontrolled one, walking across a street at a
+  signal (lib/signal_comfort.py, the HCM pedestrian score turned into a share, less older walkers who can't finish
+  in time), or riding straight through a signal (the HCM bicycle score, turned into a share the same way). A trip is short when it takes SHORT_MIN minutes or less:
   walking at WALK_FPM feet a minute (lib/trip_weights.py's pace, Bryan's 2026-11-28 ruling) and riding at RIDE_MPH
   (the Daily Trips map's riding speed, tools/travel/access-time.py). A resident counts for "short" when the nearest
   place of a kind is within that distance on any street. The trip's comfort is the best worst-edge share over the
@@ -133,40 +138,71 @@ def node_xy(S):
 
 
 class Net:
-    """The turn-aware graph of calm-competitive.py: corners 0..nn-1 are sources only; vertex nn + 2i walks block i
-    from a to b (arriving at b), nn + 2i + 1 from b to a. Each edge enters one block, and carries that block's comfort
-    share, lowered to the crossing's share when the move goes straight through a corner across an uncontrolled
-    crossing (lib/comfort.py). Stairways and paths aren't ridden, and neither is a block comfort.py gives no bike
-    share."""
+    """The turn-aware graph of calm-competitive.py: corners 0..nn-1 are sources only, and every other vertex is a block
+    walked or ridden in one direction, arriving at its far corner. Each edge enters one block and carries that block's
+    comfort share, lowered by the crossings the move through the corner makes.
 
-    def __init__(self, S, cnet, mode):
+    Biking (sides False): vertex nn + 2i rides block i from a to b, nn + 2i + 1 from b to a, and a straight move
+    through a corner across a crossing comfort.py scores takes that crossing's share (crossing_shares()).
+
+    Walking (sides True): vertex nn + 4i + 2d + s walks block i in direction d (0 a to b, 1 b to a) on side s (0 the
+    left of a to b, 1 the right), so the graph knows which corner of an intersection the walker stands on. The legs
+    at a corner are sorted by bearing, and a walker on one side of a leg stands in the wedge between it and the next
+    leg that way. A move from one wedge to another crosses every leg in between, going round one way or the other,
+    and we charge the way whose worst crossing is the more comfortable, since people pick the easier crosswalk
+    (corner_costs()). Going straight through crosses one leg, as before. Reaching the far side of 19th Ave by turning
+    onto it and off again now crosses it too. A home or place at a corner can be reached on any side of it.
+
+    Stairways and paths aren't ridden, and neither is a block comfort.py gives no bike share."""
+
+    def __init__(self, S, cnet, mode, sides=None):
         import numpy as np
         B = S["blocks"]
         self.nn, self.nb = S["nodes"], len(B["cnn"])
-        nn = self.nn
-        share = [cnet.score(i, mode) for i in range(self.nb)]
-        self.on = np.array([share[i] is not None and B["a"][i] != B["b"][i] for i in range(self.nb)])
-        self.cross = crossing_shares(S, cnet, mode)
+        nn, nb = self.nn, self.nb
+        self.sides = (mode == "walk") if sides is None else sides
+        per = 4 if self.sides else 2
+        self.nv = nn + per * nb
+        share = [cnet.score(i, mode) for i in range(nb)]
+        self.on = np.array([share[i] is not None and B["a"][i] != B["b"][i] for i in range(nb)])
+        if self.sides:
+            self.wedge, self.cost_at = corner_costs(S, cnet, mode)
+        else:
+            self.cross = crossing_shares(S, cnet, mode)
+
+        def verts(i, p):
+            """[(vertex leaving corner p along block i, side)] and [(vertex arriving at p along block i, side)]."""
+            d_out = 0 if B["a"][i] == p else 1
+            if self.sides:
+                return ([(nn + 4 * i + 2 * d_out + sd, sd) for sd in (0, 1)],
+                        [(nn + 4 * i + 2 * (1 - d_out) + sd, sd) for sd in (0, 1)])
+            return [(nn + 2 * i + d_out, None)], [(nn + 2 * i + 1 - d_out, None)]
+
         leave = collections.defaultdict(list)
-        for i in range(self.nb):
+        arrive_at = collections.defaultdict(list)
+        for i in range(nb):
             if self.on[i]:
-                leave[B["a"][i]].append((nn + 2 * i, i))
-                leave[B["b"][i]].append((nn + 2 * i + 1, i))
+                for p in (B["a"][i], B["b"][i]):
+                    out, inn = verts(i, p)
+                    leave[p] += [(v, i, sd) for v, sd in out]
+                    arrive_at[p] += [(v, i, sd) for v, sd in inn]
         src, dst, cost, comf = [], [], [], []
         for u, outs in leave.items():
-            for v, i in outs:
+            for v, i, _sd in outs:
                 src.append(u); dst.append(v); cost.append(max(1, B["ft"][i])); comf.append(share[i])
-        arrive = np.full(nn + 2 * self.nb, -1, dtype=np.int64)
-        for i in range(self.nb):
-            if not self.on[i]:
-                continue
-            for v, p in ((nn + 2 * i, B["b"][i]), (nn + 2 * i + 1, B["a"][i])):
+        arrive = np.full(self.nv, -1, dtype=np.int64)
+        for p in sorted(arrive_at):
+            for v, i, sd in arrive_at[p]:
                 arrive[v] = p
-                for w, k in leave[p]:
+                for w, k, td in leave[p]:
                     if k == i:
                         continue
+                    if self.sides:
+                        c = self.cost_at[p].get((self.wedge[(i, p, sd)], self.wedge[(k, p, td)]), 1.0)
+                    else:
+                        c = self.cross.get((i, p, k), 1.0)
                     src.append(v); dst.append(w); cost.append(max(1, B["ft"][k]))
-                    comf.append(min(share[k], self.cross.get((i, p, k), 1.0)))
+                    comf.append(min(share[k], c))
         self.src, self.dst = np.array(src), np.array(dst)
         self.cost = np.array(cost, dtype=float)
         self.comf = np.array(comf, dtype=float)
@@ -188,7 +224,7 @@ class Net:
         import numpy as np
         from scipy.sparse import csr_matrix
         m = np.ones(len(self.src), dtype=bool) if level is None else self.level >= level
-        n = self.nn + 2 * self.nb
+        n = self.nv
         a, b = (self.dst[m], self.src[m]) if reverse else (self.src[m], self.dst[m])
         return csr_matrix((self.cost[m], (a, b)), shape=(n, n))
 
@@ -210,9 +246,10 @@ class Net:
 
 def crossing_shares(S, cnet, mode):
     """{(arriving block, corner, leaving block): share comfortable} for every straight move through a corner (the
-    same street name on both sides) across an uncontrolled crossing that comfort.py scores: the lowest share over the
-    streets crossed. The calm rule's moves (calm-competitive.py state): turning moves cross nothing, and a signal or a
-    stop on every approach bringing traffic in, or a crossed street with no traffic figure, sets no share."""
+    same street name on both sides) across a crossing that comfort.py scores: the lowest share over the streets
+    crossed. Biking uses it (walking uses corner_costs()). The calm rule's moves (calm-competitive.py state): turning
+    moves cross nothing. A stop on every approach bringing traffic in, or an uncontrolled crossed street with no
+    traffic figure, sets no share."""
     B = S["blocks"]
     at = collections.defaultdict(list)
     for i in range(len(B["cnn"])):
@@ -234,6 +271,133 @@ def crossing_shares(S, cnet, mode):
                 if sh:
                     out[(j, p, i)] = min(sh)
     return out
+
+
+LEG_FT = 40.0   # a leg's bearing is read from the corner to the first point of its line this far away
+
+
+def leg_bearings(S):
+    """{(block, corner): (bearing near the corner, bearing to the block's far end)} of each block leaving each of its
+    corners, radians anticlockwise from east on the flat feet plane, from the block lines (sfMap encodeRuns, as
+    node_xy() decodes them). A few lines are drawn b to a, so each run is turned to start at the end nearer its a
+    corner's point (the median of the line ends meeting there)."""
+    B, L = S["blocks"], S["lines"]
+    d, k, cx, cy = L["d"], 0, 0, 0
+    runs = []
+    for n in L["n"]:
+        run = []
+        for _ in range(n):
+            cx += d[k]; cy += d[k + 1]; k += 2
+            run.append(fxy(cx / 1e5, cy / 1e5))
+        runs.append(run)
+    ends = collections.defaultdict(list)
+    for i, run in enumerate(runs):
+        ends[B["a"][i]].append(run[0])
+        ends[B["b"][i]].append(run[-1])
+    pt = {p: (sorted(x for x, _ in v)[len(v) // 2], sorted(y for _, y in v)[len(v) // 2]) for p, v in ends.items()}
+    dist = lambda u, v: math.hypot(u[0] - v[0], u[1] - v[1])  # noqa: E731
+    out = {}
+    for i, run in enumerate(runs):
+        a, b = pt[B["a"][i]], pt[B["b"][i]]
+        if dist(run[0], b) + dist(run[-1], a) < dist(run[0], a) + dist(run[-1], b):
+            run = run[::-1]
+        for p, pts in ((B["a"][i], run), (B["b"][i], run[::-1])):
+            x0, y0 = pts[0]
+            far = next(((x, y) for x, y in pts[1:] if math.hypot(x - x0, y - y0) >= LEG_FT), pts[-1])
+            out[(i, p)] = (math.atan2(far[1] - y0, far[0] - x0), math.atan2(pts[-1][1] - y0, pts[-1][0] - x0))
+    return out
+
+
+STRAIGHT_DEG = 30.0   # a leg within this of straight across from another continues it (straight_across())
+
+
+def straight_across(arm, legs, bear, p):
+    """The leg at corner p that continues the arm straight across the corner, its bearing within STRAIGHT_DEG of
+    opposite the arm's, or None."""
+    import math
+    b0 = bear[(arm[0], p)][0]
+    best = None
+    for k in legs:
+        if k in arm:
+            continue
+        d = abs((bear[(k, p)][0] - b0 + math.pi) % (2 * math.pi) - math.pi)   # 0 to pi
+        off = math.degrees(math.pi - d)
+        if off <= STRAIGHT_DEG and (best is None or off < best[0]):
+            best = (off, k)
+    return best[1] if best else None
+
+
+def corner_costs(S, cnet, mode, detail=None):
+    """(wedge, cost_at) for the sided walking graph (Net). wedge {(block, corner, side): wedge index}: side 0 is the
+    left of the block's a to b direction. cost_at {corner: {(from wedge, to wedge): share}}: the share comfortable of
+    the move between two wedges, the better of the two ways round, each scored by its worst leg crossed. A leg's share
+    is comfort.py's crossing of its arm (a divided street's two carriageways together) at that corner, read with the
+    rest of the street's legs there when the arm alone shows no share. No share (a stop on every approach, no traffic
+    figure on the street, a path) counts as 1. detail: a dict that, if given, gets {corner: {leg: (share or None,
+    control, charged)}}, charged meaning the leg sets the cost of at least one move (tools/travel/comfort-map.py
+    reads it; the costs are the same either way)."""
+    import calm
+    B = S["blocks"]
+    bear = leg_bearings(S)
+    at = collections.defaultdict(list)
+    for i in range(len(B["cnn"])):
+        if B["a"][i] != B["b"][i]:
+            at[B["a"][i]].append(i)
+            at[B["b"][i]].append(i)
+    wedge, cost_at = {}, {}
+    for p in sorted(at):
+        # near-equal bearings (within about half a degree) are ordered by the bearing to the far end
+        legs = sorted(at[p], key=lambda i: (round(bear[(i, p)][0], 2), bear[(i, p)][1], i))
+        m = len(legs)
+        pos = {i: t for t, i in enumerate(legs)}
+        leg_share = {}
+        for arm in calm.street_arms(legs, cnet.pairs):
+            name = B["name"][arm[0]]
+            others = [k for k in legs if k not in arm and B["name"][k] != name] or [k for k in legs if k not in arm]
+            j = max(others, key=lambda k: (cnet.mot(k), -k)) if others else arm[0]
+            sh, ctl = None, "path"
+            if others:
+                c = cnet.crossing(mode, j, p, tuple(arm))
+                sh, ctl = c["share"], c["control"]
+                street = tuple(k for k in legs if B["name"][k] == name)
+                # One leg alone can read as stopped (a one-way street's outbound leg) or as having no traffic figure
+                # when its street has one at this corner: score it with the whole street's legs, so the easier way
+                # round can't pick a leg that only looks free.
+                if sh is None and c["control"] in ("stop", "none") and set(street) != set(arm):
+                    sh = cnet.crossing(mode, j, p, street)["share"]
+                # A street that changes name at the corner has no same-name leg to read with: take the leg straight
+                # across from the arm instead (Fable review, 2026-11-30: Cesar Chavez, Richardson).
+                if sh is None and c["control"] in ("stop", "none"):
+                    k2 = straight_across(arm, legs, bear, p)
+                    if k2 is not None and B["name"][k2] != name:
+                        sh = cnet.crossing(mode, j, p, tuple(arm) + (k2,))["share"]
+            for k in arm:
+                leg_share[k] = 1.0 if sh is None else sh
+                if detail is not None:
+                    detail.setdefault(p, {})[k] = [sh, ctl, False]
+        for i in legs:
+            ccw, cw = pos[i], (pos[i] - 1) % m
+            left_ccw = B["a"][i] == p   # leaving along a to b, its left is the anticlockwise side
+            wedge[(i, p, 0)] = ccw if left_ccw else cw
+            wedge[(i, p, 1)] = cw if left_ccw else ccw
+        costs = {}
+        for x in range(m):
+            for y in range(m):
+                if x == y:
+                    continue
+                way_a = min([leg_share[legs[(x + t) % m]] for t in range(1, (y - x) % m + 1)], default=1.0)
+                way_b = min([leg_share[legs[(x - t) % m]] for t in range(0, (x - y) % m)], default=1.0)
+                c = max(way_a, way_b)
+                if c < 1.0:
+                    costs[(x, y)] = c
+                    if detail is not None:
+                        way = [legs[(x + t) % m] for t in range(1, (y - x) % m + 1)] if way_a >= way_b else \
+                            [legs[(x - t) % m] for t in range(0, (x - y) % m)]
+                        for k in way:
+                            if leg_share[k] == c:
+                                detail[p][k][2] = True
+        cost_at[p] = costs
+    return wedge, cost_at
 
 
 def detour_cap(d):
@@ -267,13 +431,15 @@ def nearest_any(G, net, sources, limit, level=None):
     return out
 
 
-def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit, net=None):
+def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit, net=None, sides=None, detail=None):
     """{kind: [residents with a trip of `limit` feet or less on any street, expected residents comfortable making
     it]} for one mode. A trip's comfort is the best worst-edge share over routes within both `limit` and the detour
-    cap of its shortest route, found by searching the graph of edges at or above each comfort level in turn."""
+    cap of its shortest route, found by searching the graph of edges at or above each comfort level in turn. net: a
+    Net built already (sides is then unused). sides: Net's, None for the mode's default. detail: a dict that, if given, gets {kind: (short mask, comfort per trip,
+    weights)} for comparing runs."""
     import numpy as np
     from scipy.sparse.csgraph import dijkstra
-    net = net or Net(S, cnet, mode)
+    net = net or Net(S, cnet, mode, sides)
     levels = sorted(set(net.level.tolist()), reverse=True)
     ok_home = homes >= 0
     out = {}
@@ -292,14 +458,17 @@ def comfort_access(S, cnet, homes, hgap, pop, dest_nodes, commute, mode, limit, 
             todo &= ~got
         assert not todo.any(), "%s %s: a short trip found no route at the lowest level" % (mode, kind)
         out[kind] = [float(pop[short].sum()), float((pop * best)[short].sum())]
-    out["work"] = commute_access(net, commute, limit, "%s work" % mode)
+        if detail is not None:
+            detail[kind] = (short, best, pop)
+    out["work"] = commute_access(net, commute, limit, "%s work" % mode, detail)
     return out
 
 
-def commute_access(net, commute, limit, what):
+def commute_access(net, commute, limit, what, detail=None):
     """[commuters whose actual work corner is within `limit` feet on any street, expected commuters comfortable making
     it]: each home block group's work block groups, corner to corner, scored as comfort_access scores a trip. Asserts
-    every comfortable route found is within both `limit` and the detour cap of its shortest route."""
+    every comfortable route found is within both `limit` and the detour cap of its shortest route. detail: as
+    comfort_access's, under "work"."""
     import numpy as np
     from scipy.sparse.csgraph import dijkstra
     levels = sorted(set(net.level.tolist()), reverse=True)
@@ -338,6 +507,8 @@ def commute_access(net, commute, limit, what):
         todo &= ~got
     assert not todo.any(), "%s: a short trip found no route at the lowest level" % what
     verify_routes(net, levels, np.array(origins), tr, tw, short, D, room, blev, what)
+    if detail is not None:
+        detail["work"] = (short, best, tn)
     return [float(tn[short].sum()), float((tn * best)[short].sum())]
 
 

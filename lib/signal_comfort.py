@@ -1,0 +1,538 @@
+"""Comfort at a signalized crossing: the share of people comfortable walking across one street at a signal, from
+the HCM pedestrian score, a conversion to a share, and a seniors' walk-time term, and the share comfortable riding
+straight through one, from the HCM bicycle score and the same conversion (5). Standard library only.
+
+We score a signal from its lanes, its traffic and its speed, because a signal doesn't make a wide, busy street
+comfortable to cross. Older walkers who can't finish in the walk and clearance time count as not comfortable.
+
+Bryan's rulings (docs/decisions/street-safety.md in sf-works, 2026-11-30): "Crossing at signals is not fully
+comfortable. Please look for a better model and see what you find", then "Find a better model". Earlier: "the traffic
+and speed at signals means there's risk of people making bad turns or running red lights ... which adds to stress",
+and "Walking stress also happens at signalized crossings, especially when the signal is short compared to width of
+street (for seniors) and from level of traffic". Jensen 2012's signalized model is not used: its traffic term raises
+the share as traffic grows. The method is the one research/notes/street-safety-2026-11/
+2026-11-30-signal-crossing-prior-work.md (in sf-works) recommends.
+
+1. THE HCM SCORE. Petritsch et al. (2005), carried into HCM 2010 Chapter 18, p. 18-69, as printed in Huff and
+   Liggett, "The Highway Capacity Manual's Method for Calculating Bicycle and Pedestrian Levels of Service: the
+   Ultimate White Paper" (UCLA Lewis Center, 2014), pp. 14-15,
+   https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf
+   [primary — read 2026-11-30]:
+
+       Ip,int = 0.5997 + Fw + Fv + Fs + Fdelay
+       Fw     = 0.681 (Nd)^0.514
+       Fv     = 0.00569 ((vrtor + vlt,perm) / 4) − Nrtci,d (0.0027 n15,mj − 0.1946)
+       Fs     = 0.00013 n15,mj S85,mj
+       Fdelay = 0.0401 ln(dp,d)
+       n15,mj = (0.25 / Nd) Σ vi   (vehicles per lane per 15 minutes over the movements crossing the crosswalk)
+       dp,d   = (C − gwalk,mi)^2 / (2C)
+
+   Nd is lanes crossed. vrtor and vlt,perm are right turns on red and permissive lefts across the crosswalk, vehicles
+   an hour. S85,mj is the crossed street's 85th percentile speed, mph. C and gwalk,mi are the cycle length and
+   effective walk time, seconds.
+   Every coefficient matches the open reference code, Fournier, complete-streets-los, R/pedestrians.R, ped.I_int()
+   (https://rdrr.io/github/nick-fournier/complete-streets-los/src/R/pedestrians.R and the GitHub raw file,
+   [primary — read 2026-11-30]), term for term. The grades are A to F at 2.00, 2.75, 3.50, 4.25 and 5.00 (Huff and
+   Liggett Table 2, p. 10, from HCM 2010 Exhibit 17-4, the bands they apply to every score of the method). WE DROP
+   the channelization island term (Nrtci,d = 0 everywhere): Huff and Liggett show it makes more traffic improve the
+   grade above 72 vehicles per lane per 15 minutes (p. 16), and SF's held data doesn't map right-turn islands anyway.
+
+   SF inputs for one crossing of street g at a signal, walking along street j:
+     Nd     the crossed street's drive lanes on the widest arm at the corner, a divided street's two carriageways
+            added together (street_arms()).
+     Σ vi   the crossed street's two-way peak hour vehicles on its busiest arm. The traffic layer gives each
+            carriageway of a divided street the pair's two-way total, so a pair counts once, and a carriageway
+            met without its partner carries half (one direction). A street with no figure takes its class's
+            median vehicles per lane times its lanes (class_vph()). Turns into the crossed street from
+            street j aren't added [inference — mine]. n15,mj is capped at N15_CAP, 225 vehicles per lane per 15
+            minutes (900 an hour, about what a signal lane passes on half the green), since a higher figure is a lane
+            count or volume mismatch [inference — mine].
+     S85    the crossed blocks' mean of SFMTA's measured 85th percentile speed (calm-inputs.json speed, v85) where
+            counted, else the posted limit times the median ratio of v85 to limit over counted blocks of the same
+            kind (residential or main street), a Slow Street's limit taken as comfort.SLOW_MPH.
+     vrtor + vlt,perm  no turn counts or turn phasing are in SF's open data (prior-work notes, "Searched with nothing
+            found"), so both are estimated: right turns on red = half the crossed street's peak volume (one
+            approach) x TURN_SHARE x ROR_SHARE, permissive lefts = half street j's peak volume x TURN_SHARE, every
+            left taken as permissive. TURN_SHARE = 10% is HCM's default turn percentage [model knowledge — verify].
+            ROR_SHARE = half the right turners turning on red is our assumption [inference — mine].
+     dp,d   SF timing cards are by records request only, so C = CYCLE_S (60 s) and gwalk = WALK_S + 4 s (HCM's
+            effective walk time) [model knowledge — verify]. Huff and Liggett p. 21: delay from 10 to 90 s moves the
+            score by under an eighth of a grade.
+
+2. GRADE TO SHARE [inference — mine]. The HCM score is a mean rating on six grades, not a share, and no source
+   publishes the spread of ratings around it. We use a cumulative logit, the form Jensen's models take: share
+   comfortable = logistic(A − B x Ip,int).
+   B, the spread: Jensen's six-level pedestrian crossing model puts its cut points 1.33 logits apart on average
+   (comfort.XPED_ALPHA), and we read one point of HCM score as one of six rating levels, so B = 1.33 per point.
+   A, the level: CPBS's national video survey is the one US source with a share comfortable at a rated crossing. At
+   its baseline crossing C.L14, rated PLTS 2, 17%, 49%, 31% and 3% chose stress levels 1 to 4, so 66% chose 1 or 2
+   (2 is "Low stress (I would feel comfortable and not mind crossing here)"). Schneider, Swift, Sanders et al., CPBS
+   PLTS Application and Validation (2025), Table 6, p. 35, https://rosap.ntl.bts.gov/view/dot/93236
+   [primary — read 2026-11-30]. To place PLTS 2 on the HCM scale we score every no-treatment signal cell of CPBS's
+   crossing table (Swift, Schneider, Nelson 2024, Tables 8 to 10, pp. 22-23, https://rosap.ntl.bts.gov/view/dot/77204
+   [primary — read 2026-11-30]) with the inputs in CPBS_* and fit a line of score on level. A puts the line's PLTS 2
+   score, 2.17, at 66%. fit_conversion() recomputes A and B and the tests hold the stored values to it.
+   THE CHECK AND ITS LIMITS. The same line puts PLTS 1, 3 and 4 at 1.82, 2.53 and 2.89, which the curve turns into
+   about 75%, 55% and 43%: falling with stress, and under half at PLTS 4, which CPBS calls "uncomfortable for most
+   users". C.L14 itself was an uncontrolled crossing, the only distribution CPBS publishes. CPBS's own cut points are
+   2.53 logits apart on four levels, so their span spread over a six-level scale's four gaps is about 1.27, and a grade of the HCM's is 0.75 points wide, not 1, which
+   would make B 1.78; Jensen's segment model gives 1.28. fit_band() refits with each, and with the anchor at the
+   lowest and highest PLTS 2 cell (1.98 and 2.56) and at C.L14 itself scored as if signalized (1.93). CPBS's table steps by only 0.36 HCM points per level, so a curve
+   fitted to the table's levels alone would be five times steeper (B about 7) and send every crossing of a big street
+   to zero; we don't use it, because the HCM's grades are fitted to ratings and the table's levels are not.
+
+3. SENIORS' WALK TIME [inference — mine]. A signal gives WALK_S seconds of walk (MUTCD 2009 Section 4E.06, at least
+   7 s [model knowledge — verify]) and clearance at SFMTA's 3.0 ft/s (prior-work notes, SFMTA Vision Zero Signal
+   Retiming). A walker who starts at the walk can't finish when their speed is under W / (WALK_S + W / 3.0). Older
+   walkers' speeds are normal, fitted per sex to Asher et al., Age and Ageing (2012): mean 0.9 m/s for men and
+   0.8 m/s for women aged 65 and over, and 76% of men and 85% of women under 1.2 m/s
+   (https://www.sciencedaily.com/releases/2012/06/120614082712.htm [primary — read 2026-11-30]), mixed by SF's
+   65+ men and women (Census 2020 DHC P12, San Francisco County: 65,137 men and 76,962 women of 873,965 residents,
+   https://data.census.gov/table?id=DECENNIALDHC2020.P12&g=050XX00US06075 [primary — queried 2026-11-30]).
+   W is the crossed street's curb-to-curb width on its widest arm, a divided street's two carriageways added
+   (data/extract/curb-widths, right of way less sidewalks), else calm.py's lanes x 11 ft + 16 ft where the figure is
+   missing or under 10 ft a lane.
+   HOW IT COMBINES: comfortable = HCM share x (1 − SENIOR_SHARE x share of 65+ who can't finish). The HCM and CPBS
+   raters were mostly under 65, so their share stands for everyone who can finish in time, and the 65+ walkers who
+   can't finish are counted as not comfortable. SENIOR_SHARE is SF's 65+ share of residents, 16.3%. Langlois et al.
+   (1997) found 11% of New Haven residents 72 and older reported difficulty crossing, the slowest walkers nearly
+   three times as often (https://pmc.ncbi.nlm.nih.gov/articles/PMC1381010 [primary — read 2026-11-30]), fewer than
+   the share our speeds say can't finish, so the term is if anything an upper bound. Asher's test was a short walk
+   from standing, slower than a crossing pace [model knowledge — verify], which points the same way.
+
+4. LEFT OUT. Drivers running red lights: no study found ties it to comfort (prior-work notes), so it has no term.
+   All-way stops keep comfort.py's behaviour (no share): the notes give no model for them.
+
+5. BIKING STRAIGHT THROUGH A SIGNAL. Bryan asked why signals had no biking score: busy, fast signals add stress.
+   We use the HCM 2010 bicycle score at a signalized intersection (Landis et al. 2003, carried into HCM 2010), as
+   printed in Huff and Liggett 2014, Table 9 p. 40 and p. 41 [primary — read 2026-11-30]:
+
+       Ib,int = 4.1324 + Fw + Fv
+       Fw     = 0.0153 Wcd − 0.2144 Wt
+       Fv     = 0.0066 (vlt + vth + vrt) / (4 Nth)
+       Wt     = Wol + Wbl + Ipk W*os
+
+   Wcd is the cross street's curb-to-curb width, Wol and Wbl the outside lane and bike lane, W*os the shoulder,
+   counted only where no parking is taken (Ipk = 1 then, else 0), and the volume term is vehicles per through lane
+   per 15 minutes on the approach the rider arrives on. Fournier's bike.I_int()
+   (https://raw.githubusercontent.com/nick-fournier/complete-streets-los/master/R/bicycles.R [primary — read
+   2026-11-30]) has the same four coefficients but adds a speed and a delay term Huff and Liggett don't print; we
+   follow Huff and Liggett. HCM 7th edition's Chapter 19 version wasn't opened [unretrieved — verify].
+   WHY THIS ONE: it's fitted to about a thousand riders' ratings of real signals and rises with the traffic on the
+   street ridden and the width of the street crossed. Jensen 2012's signalized bicycle model has no traffic term
+   at all, and FHWA's Bike ISI (FHWA-HRT-06-125, Table 16) reads speed only as a posted 35 mph or more, which few SF
+   signals have, on an expert safety rating rather than comfort. No model we found has a continuous speed term at a
+   signal; a fast street's speed reaches a trip through its blocks' scores.
+   SF inputs: Wcd as the walking score's width (arm_figures(): the widest arm, a divided street's carriageways
+   added). Wol = OUTSIDE_LANE_FT, Wbl = BIKE_LANE_FT where the approach has a bike lane of any kind, weighted by the
+   share of its directions that do (comfort.facilities()). W*os = 0, taking SF's curb parking as occupied. The
+   approach's two-way peak volume (class_vph() where it has no figure) on its drive lanes, both directions (a divided
+   street's pair counted once), gives
+   the same per-lane flow as one direction on its own lanes. Turns aren't split out: they're in the approach flow.
+   GRADE TO SHARE [inference — mine]: as walking (2), logistic(A − B x score). HCM 2010 puts both modes on the same
+   A to F bands, so the walking anchor carries over: the score CPBS's PLTS 2 sits at, 2.17, is 66% comfortable. B is
+   Jensen's bicycle crossing model's cut-point spacing, 1.40 a level (comfort.XBIKE_ALPHA). bike_fit_band() refits
+   with walking's B, a grade as a level, and the anchor at the lowest and highest PLTS 2 cell.
+"""
+import collections
+import json
+import math
+import os
+
+# ---- HCM 2010 p. 18-69 (Huff and Liggett 2014, pp. 14-15, and Fournier ped.I_int()). ----
+HCM_CONST = 0.5997
+HCM_W_COEF, HCM_W_EXP = 0.681, 0.514
+HCM_V_COEF = 0.00569
+HCM_S_COEF = 0.00013
+HCM_D_COEF = 0.0401
+N15_CAP = 225.0   # vehicles per lane per 15 minutes (docstring, 1) [inference — mine]
+# The channelization island term, -Nrtci,d (0.0027 n15,mj - 0.1946), is dropped (docstring, 1).
+GRADES = [(2.00, "A"), (2.75, "B"), (3.50, "C"), (4.25, "D"), (5.00, "E")]
+
+# ---- Inputs SF's open data lacks (docstring, 1 and 3). ----
+TURN_SHARE = 0.10     # HCM default turn percentage [model knowledge — verify]
+ROR_SHARE = 0.5       # right turners who turn on red [inference — mine]
+CYCLE_S = 60.0        # default cycle length [model knowledge — verify]
+WALK_S = 7.0          # MUTCD 2009 4E.06 minimum walk interval [model knowledge — verify]
+EFFECTIVE_WALK_EXTRA_S = 4.0   # HCM: effective walk time = walk + 4 s [model knowledge — verify]
+CLEAR_FPS = 3.0       # SFMTA clearance walking speed (prior-work notes)
+
+# ---- Seniors (docstring, 3). ----
+M_TO_FT = 1 / 0.3048
+SENIOR_MEN, SENIOR_WOMEN, SF_RESIDENTS = 65137, 76962, 873965   # Census 2020 DHC P12, SF County
+SENIOR_SHARE = round((SENIOR_MEN + SENIOR_WOMEN) / SF_RESIDENTS, 3)  # 0.163
+ASHER = {"men": (0.9, 0.76), "women": (0.8, 0.85)}   # (mean m/s, share under 1.2 m/s)
+ASHER_CUT_MPS = 1.2
+
+# ---- Grade to share (docstring, 2). ----
+CPBS_BASELINE = (0.17, 0.49, 0.31, 0.03)   # C.L14, PLTS 2, Table 6 (total column)
+COMFORT_TOP_LEVELS = 2                      # levels 1 and 2 are comfortable
+# CPBS crossing table, traffic signal, no crossing treatment: {(AADT band, lanes): PLTS} (Swift et al. 2024,
+# Tables 8-10). The inputs that stand for each cell are ours [inference — mine]: AADT at the band's middle (the open
+# top band at a typical figure for the lane count), lanes "1-2" as 2 and "5+" as 6, peak hour 10% of AADT (the
+# residential traffic layer's own K, 0.0999), posted 25 mph to 2 lanes, 30 to 3 and 4, 35 to 5+, and S85 the limit
+# plus 5 mph. The street the walker walks along carries 300 vehicles an hour.
+CPBS_TABLE = {
+    ("low", 2): 1, ("low", 3): 2, ("low", 4): 2, ("low", 6): 3,
+    ("mid", 2): 2, ("mid", 3): 2, ("mid", 4): 3, ("mid", 6): 4,
+    ("high", 2): 2, ("high", 3): 2, ("high", 4): 3, ("high", 6): 4,
+}
+CPBS_AADT = {"low": {2: 1500, 3: 1500, 4: 1500, 6: 1500}, "mid": {2: 5000, 3: 5000, 4: 5000, 6: 5000},
+             "high": {2: 10000, 3: 15000, 4: 20000, 6: 30000}}
+CPBS_K = 0.10
+CPBS_LIMIT = {2: 25, 3: 30, 4: 30, 6: 35}
+CPBS_MINOR_VPH = 300.0
+JENSEN_XPED_SPACING = (3.4307 - -1.8957) / 4   # comfort.XPED_ALPHA, mean gap between its five cut points: 1.33
+
+JENSEN_SEG_SPACING = (2.2543 - -2.8526) / 4     # comfort.PED_ALPHA: 1.28
+GRADE_WIDTH = 0.75                               # HCM grades B to E are 0.75 points wide
+
+# Fitted by fit_conversion() (2026-11-30). Share comfortable = logistic(SHARE_A - SHARE_B * score).
+FIT = {"B": 1.332, "hcm_per_level": 0.357, "score_at_plts2": 2.173, "A": 3.557}
+SHARE_A, SHARE_B = FIT["A"], FIT["B"]
+
+
+def logistic(x):
+    return 1.0 / (1.0 + math.exp(-x))
+
+
+def logit(p):
+    return math.log(p / (1.0 - p))
+
+
+def ped_delay(cycle_s=CYCLE_S, walk_s=WALK_S):
+    """HCM pedestrian delay, seconds: (C − gwalk)^2 / 2C with gwalk = walk + 4 s."""
+    g = min(cycle_s, walk_s + EFFECTIVE_WALK_EXTRA_S)
+    return (cycle_s - g) ** 2 / (2.0 * cycle_s)
+
+
+def turning_vph(major_vph, minor_vph):
+    """Estimated right turns on red plus permissive lefts across the crosswalk, vehicles an hour (docstring, 1)."""
+    return major_vph / 2.0 * TURN_SHARE * ROR_SHARE + minor_vph / 2.0 * TURN_SHARE
+
+
+def hcm_terms(lanes, major_vph, s85_mph, turn_vph, delay_s):
+    """The HCM terms {"Fw", "Fv", "Fs", "Fdelay", "n15", "score"} for one crosswalk, island term dropped. lanes:
+    drive lanes crossed. major_vph: vehicles an hour crossing the crosswalk (both directions). turn_vph: right on red
+    plus permissive left, vehicles an hour. n15 is vehicles per lane per 15 minutes, capped at N15_CAP."""
+    lanes = max(1.0, float(lanes))
+    n15 = min(N15_CAP, 0.25 * major_vph / lanes)
+    fw = HCM_W_COEF * lanes ** HCM_W_EXP
+    fv = HCM_V_COEF * turn_vph / 4.0
+    fs = HCM_S_COEF * n15 * s85_mph
+    fd = HCM_D_COEF * math.log(delay_s) if delay_s > 0 else 0.0
+    return {"Fw": fw, "Fv": fv, "Fs": fs, "Fdelay": fd, "n15": n15, "score": HCM_CONST + fw + fv + fs + fd}
+
+
+def grade(score):
+    for top, g in GRADES:
+        if score <= top:
+            return g
+    return "F"
+
+
+def share_from_score(score, a=None, b=None):
+    """Share comfortable for an HCM score (docstring, 2) [inference — mine]."""
+    return logistic((SHARE_A if a is None else a) - (SHARE_B if b is None else b) * score)
+
+
+# ---- seniors ----
+def _ncdf(z):
+    return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
+
+
+def _nppf(p):
+    """Inverse standard normal by bisection (standard library only)."""
+    lo, hi = -10.0, 10.0
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if _ncdf(mid) < p:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def normal_params(mean, share_under, cut=ASHER_CUT_MPS):
+    """(mean, sd) of a normal with this mean whose share under `cut` is share_under. A lognormal can't fit Asher's
+    figures (with a mean of 0.9 m/s at least 78% must fall under 1.2 m/s), so speeds are normal. Its few percent below
+    zero stand for people who can't walk the crossing at all, and count as unable to finish."""
+    return mean, (cut - mean) / _nppf(share_under)
+
+
+SPEED_PARAMS = {k: normal_params(*v) for k, v in ASHER.items()}
+SEX_WEIGHT = {"men": SENIOR_MEN / (SENIOR_MEN + SENIOR_WOMEN), "women": SENIOR_WOMEN / (SENIOR_MEN + SENIOR_WOMEN)}
+
+
+def senior_cant_finish(width_ft, walk_s=WALK_S, clear_fps=CLEAR_FPS):
+    """Share of walkers 65 and over too slow to cross width_ft in the walk plus clearance time, starting at the walk."""
+    need_fps = width_ft / (walk_s + width_ft / clear_fps)
+    v = need_fps / M_TO_FT   # m/s
+    return sum(SEX_WEIGHT[sex] * _ncdf((v - mu) / sd) for sex, (mu, sd) in SPEED_PARAMS.items())
+
+
+def senior_factor(width_ft):
+    """1 − SENIOR_SHARE x share of 65+ who can't finish (docstring, 3) [inference — mine]."""
+    return 1.0 - SENIOR_SHARE * senior_cant_finish(width_ft)
+
+
+def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, cycle_s=CYCLE_S):
+    """Everything about one signalized crossing: HCM terms, grade, HCM share, seniors' term and the share
+    comfortable."""
+    t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph), ped_delay(cycle_s))
+    s = share_from_score(t["score"])
+    cant = senior_cant_finish(width_ft)
+    f = 1.0 - SENIOR_SHARE * cant
+    return dict(t, grade=grade(t["score"]), hcm_share=s, senior_cant=cant, senior_factor=f, share=s * f)
+
+
+# ---- on the SF network (docstring, 1 and 3) ----
+HERE = os.path.dirname(os.path.abspath(__file__))
+CURB_WIDTHS = os.path.join(os.path.dirname(HERE), "data", "extract", "curb-widths", "curb-widths.json")
+SLOW_MPH = 15                      # comfort.SLOW_MPH
+LANE_FT, PARK_FT = 11, 16          # calm.LANE_FT, calm.PARK_FT: the width calm.py gives a street with no figure
+MIN_TWO_WAY_FT = 20.0              # lane_room.py: narrower on a two-way street is a polygon or sidewalk error
+
+
+MIN_FT_PER_LANE = 10.0             # a narrower width is a polygon or sidewalk error (Fable review, 2026-11-30)
+
+
+class Inputs:
+    """What a ComfortNetwork needs for its signals, read once: curb widths and SF's v85 to limit ratios."""
+
+    def __init__(self, net, widths=None):
+        if widths is None:
+            # fail loudly: without the file every signal would quietly take the lanes rule
+            widths = json.load(open(CURB_WIDTHS, encoding="utf-8"))["ft"]
+        self.widths = widths
+        sp = net.inputs["speed"]
+        B = net.B
+        self.v85 = [sp[c][0] if c in sp and sp[c][4] == "count" else None for c in B["cnn"]]
+        r = {"res": [], "main": []}
+        for i, v in enumerate(self.v85):
+            if v is not None and B["mph"][i]:
+                r["res" if B["cls"][i] == 5 else "main"].append(v / B["mph"][i])
+        allr = sorted(r["res"] + r["main"])
+        self.ratio = {k: _median(v or allr) if (v or allr) else 1.0 for k, v in r.items()}
+        per = collections.defaultdict(list)
+        for i, v in net.vol.items():
+            if not net.walk_role[i] and net.road_lanes(i):
+                per[B["cls"][i]].append(v / net.road_lanes(i))
+        self.per_lane = {c: _median(v) for c, v in per.items()}
+
+
+def class_vph(net, i):
+    """Two-way vehicles an hour for block i (a divided street's pair together) with no figure of its own: its class's
+    median per lane times its lanes, since a class median alone gives a two-lane street a six-lane street's traffic
+    (Fable review, 2026-11-30)."""
+    if i in net.vol:
+        return float(net.vol[i])
+    return net._sig.per_lane.get(net.B["cls"][i], 0.0) * net.road_lanes(i)
+
+
+def _median(v):
+    v = sorted(v)
+    return (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2.0
+
+
+def s85(net, i):
+    """(85th percentile mph, "count" or "limit") for block i: SFMTA's count, else the limit (a Slow Street's capped at
+    comfort's SLOW_MPH) times the ratio."""
+    x = net._sig.v85[i]
+    if x is not None:
+        return x, "count"
+    B = net.B
+    limit = min(B["mph"][i], SLOW_MPH) if net.slow(i) else B["mph"][i]
+    return limit * net._sig.ratio["res" if B["cls"][i] == 5 else "main"], "limit"
+
+
+def width_ft(net, i):
+    """(curb-to-curb feet, "row" or "lanes") for block i."""
+    w = net._sig.widths.get(net.B["cnn"][i])
+    lanes = net.B["lanes"][i]
+    if w is not None and w >= MIN_FT_PER_LANE * lanes and (net.one_way(i) or w >= MIN_TWO_WAY_FT):
+        return w, "row"
+    return LANE_FT * lanes + PARK_FT, "lanes"
+
+
+def street_arms(net, g):
+    """The crossed street group g split into arms (calm.street_arms(): a divided pair is one arm)."""
+    import calm
+    return calm.street_arms(g, net.pairs)
+
+
+def arm_figures(net, g):
+    """(lanes, two-way vehicles an hour or None, width ft, width source) across the arms of g: lanes and width added
+    within a divided pair, then the widest arm; volume per calm.arm_vehicles() (a pair's two-way total once, half of
+    it on a carriageway met without its partner), then the busiest arm."""
+    import calm
+    lanes, vols, widths, srcs = [], [], [], []
+    for arm in street_arms(net, g):
+        lanes.append(sum(net.B["lanes"][k] for k in arm))
+        v = calm.arm_vehicles(arm, net.pairs, net.vol)
+        if v is not None:
+            vols.append(v)
+        ws = [width_ft(net, k) for k in arm]
+        widths.append(sum(w for w, _ in ws))
+        srcs += [src for _, src in ws]
+    return max(lanes), (max(vols) if vols else None), max(widths), ("row" if all(x == "row" for x in srcs) else "lanes")
+
+
+def score(net, j, p, g):
+    """One walking crossing of street group g (block indexes) at signal corner p, arriving on block j: the
+    crossing() figures plus each input and where it came from."""
+    if getattr(net, "_sig", None) is None:
+        net._sig = Inputs(net)
+    lanes, v, w, width_src = arm_figures(net, g)
+    vol_src = "layer"
+    if v is None:   # no figure for the crossed street: its class's median per lane, times its lanes
+        v, vol_src = max(net._sig.per_lane.get(net.B["cls"][k], 0.0) for k in g) * lanes, "class"
+    sp = [s85(net, k) for k in g]
+    speed = sum(x for x, _ in sp) / len(sp)
+    out = crossing(lanes, v, speed, net.mot(j), w)
+    out.update(lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
+               s85_src="count" if all(src == "count" for _, src in sp) else "limit", width_src=width_src)
+    return out
+
+
+# ---- the fit (docstring, 2) ----
+def cpbs_cell_scores():
+    """[(PLTS, HCM score)] for every no-treatment signal cell of CPBS's table, with CPBS_* inputs."""
+    out = []
+    for (band, lanes), plts in sorted(CPBS_TABLE.items()):
+        v = CPBS_AADT[band][lanes] * CPBS_K
+        s85 = CPBS_LIMIT[lanes] + 5
+        t = hcm_terms(lanes, v, s85, turning_vph(v, CPBS_MINOR_VPH), ped_delay())
+        out.append((plts, t["score"]))
+    return out
+
+
+def baseline_spacing(shares=CPBS_BASELINE):
+    """Cut points of C.L14's distribution on the logit scale, and their mean gap."""
+    cum, cuts = 0.0, []
+    for s in shares[:-1]:
+        cum += s
+        cuts.append(logit(cum))
+    gaps = [b - a for a, b in zip(cuts, cuts[1:])]
+    return cuts, sum(gaps) / len(gaps), gaps
+
+
+def plts_line():
+    """(slope, intercept): least squares line of HCM score on PLTS over CPBS's signal cells."""
+    pts = cpbs_cell_scores()
+    n = len(pts)
+    mx = sum(p for p, _ in pts) / n
+    my = sum(sc for _, sc in pts) / n
+    m = sum((p - mx) * (sc - my) for p, sc in pts) / sum((p - mx) ** 2 for p, _ in pts)
+    return m, my - m * mx
+
+
+def fit_conversion(b=None, anchor=None):
+    """{"B", "hcm_per_level", "score_at_plts2", "A"}: B logits per HCM point (default Jensen's crossing spacing) and
+    A putting the anchor score (default the PLTS line's level 2) at C.L14's share comfortable."""
+    m, c = plts_line()
+    s2 = c + 2 * m if anchor is None else anchor
+    b = JENSEN_XPED_SPACING if b is None else b
+    a = logit(sum(CPBS_BASELINE[:COMFORT_TOP_LEVELS])) + b * s2
+    return {"B": round(b, 3), "hcm_per_level": round(m, 3), "score_at_plts2": round(s2, 3), "A": round(a, 3)}
+
+
+def cl14_score():
+    """CPBS's baseline crossing C.L14 scored as if signalized: 2 lanes, 6 vehicles a minute (360 an hour), 30 mph
+    posted (S85 35), the walked street at CPBS_MINOR_VPH (CPBS 2025, Tables 1 and 2)."""
+    return hcm_terms(2, 360, 35, turning_vph(360, CPBS_MINOR_VPH), ped_delay())["score"]
+
+
+def fit_band():
+    """The conversion refit under each alternative the docstring names: {name: fit}."""
+    _, cpbs_gap, _ = baseline_spacing()
+    m, _ = plts_line()
+    plts2 = [sc for p, sc in cpbs_cell_scores() if p == 2]
+    return {"central": fit_conversion(),
+            "jensen_segments": fit_conversion(JENSEN_SEG_SPACING),
+            "cpbs_on_six_levels": fit_conversion(cpbs_gap * 2 / 4),
+            "anchor_cl14": fit_conversion(anchor=cl14_score()),
+            "grade_is_a_level": fit_conversion(JENSEN_XPED_SPACING / GRADE_WIDTH),
+            "anchor_low": fit_conversion(anchor=min(plts2)), "anchor_high": fit_conversion(anchor=max(plts2)),
+            "table_levels_not_used": fit_conversion(cpbs_gap / m)}
+
+
+def check_levels(fit=None):
+    """{PLTS: share comfortable at the PLTS line's score for that level}."""
+    f = fit or FIT
+    m, c = plts_line()
+    return {lv: round(share_from_score(c + lv * m, f["A"], f["B"]), 3) for lv in (1, 2, 3, 4)}
+
+
+# ---- Biking straight through a signal (docstring, 5) ----
+# HCM 2010 bicycle score at a signalized intersection, Huff and Liggett 2014, Table 9 p. 40 and p. 41.
+BIKE_CONST = 4.1324
+BIKE_WCD_COEF = 0.0153     # per foot of the cross street's curb-to-curb width
+BIKE_WT_COEF = 0.2144      # per foot of the rider's operating space, Wt
+BIKE_V_COEF = 0.0066       # per vehicle per through lane per 15 minutes on the approach
+OUTSIDE_LANE_FT = 11.0     # Wol, calm.LANE_FT: SF's lane widths aren't in the held data [inference — mine]
+BIKE_LANE_FT = 5.0         # Wbl for any bike lane or separated lane on the approach [inference — mine]
+JENSEN_XBIKE_SPACING = (5.4034 - -0.1837) / 4   # comfort.XBIKE_ALPHA, mean gap between its five cut points: 1.40
+
+
+def bike_terms(cross_width_ft, wt_ft, approach_vph, approach_lanes):
+    """The HCM bicycle terms {"Fw", "Fv", "n15", "score"} for riding straight through a signal. cross_width_ft: the
+    street crossed, curb to curb. wt_ft: outside lane plus bike lane (the shoulder term is 0, parking being taken).
+    approach_vph: the street ridden, two-way vehicles an hour. approach_lanes: its drive lanes, both directions. The
+    per-lane flow is the same for a one-way street (all of it one way) and a two-way one (half each way on half the
+    lanes), and is capped at N15_CAP as the walking score's is."""
+    n15 = min(N15_CAP, approach_vph / (4.0 * max(1.0, float(approach_lanes))))
+    fw = BIKE_WCD_COEF * cross_width_ft - BIKE_WT_COEF * wt_ft
+    fv = BIKE_V_COEF * n15
+    return {"Fw": fw, "Fv": fv, "n15": n15, "score": BIKE_CONST + fw + fv}
+
+
+def bike_fit(b=JENSEN_XBIKE_SPACING, anchor=None):
+    """{"B", "A", "score_at_plts2"}: the walking conversion's anchor (the HCM score CPBS's PLTS 2 sits at, put at
+    C.L14's 66%) with Jensen's bicycle crossing spacing for B (docstring, 5) [inference — mine]."""
+    s2 = fit_conversion()["score_at_plts2"] if anchor is None else anchor
+    a = logit(sum(CPBS_BASELINE[:COMFORT_TOP_LEVELS])) + b * s2
+    return {"B": round(b, 3), "A": round(a, 3), "score_at_plts2": round(s2, 3)}
+
+
+BIKE_FIT = {"B": 1.397, "A": 3.698, "score_at_plts2": 2.173}
+
+
+def bike_share_from_score(score, a=None, b=None):
+    return logistic((BIKE_FIT["A"] if a is None else a) - (BIKE_FIT["B"] if b is None else b) * score)
+
+
+def bike_fit_band():
+    """The bicycle conversion under each alternative (docstring, 5): {name: fit}."""
+    plts2 = [sc for p, sc in cpbs_cell_scores() if p == 2]
+    return {"central": bike_fit(), "walking_spacing": bike_fit(SHARE_B),
+            "grade_is_a_level": bike_fit(JENSEN_XBIKE_SPACING / GRADE_WIDTH),
+            "anchor_low": bike_fit(anchor=min(plts2)), "anchor_high": bike_fit(anchor=max(plts2))}
+
+
+def bike_crossing(cross_width_ft, approach_vph, approach_lanes, bike_lane_ft=0.0):
+    """Everything about riding straight through one signal: HCM terms, grade and share comfortable."""
+    t = bike_terms(cross_width_ft, OUTSIDE_LANE_FT + bike_lane_ft, approach_vph, approach_lanes)
+    return dict(t, grade=grade(t["score"]), share=bike_share_from_score(t["score"]))
+
+
+def bike_score(net, j, p, g):
+    """Riding along block j straight through signal corner p across street group g: bike_crossing() averaged over
+    the approach's facilities (comfort.facilities(): the share of its directions with a bike lane), plus inputs."""
+    if getattr(net, "_sig", None) is None:
+        net._sig = Inputs(net)
+    _, _, w, width_src = arm_figures(net, g)
+    v, lanes = class_vph(net, j), net.road_lanes(j)
+    parts = [(f, bike_crossing(w, v, lanes, BIKE_LANE_FT if fac else 0.0)) for f, fac in net.facilities(j)]
+    out = dict(max(parts, key=lambda x: x[0])[1]) if parts else bike_crossing(w, v, lanes)
+    if parts:
+        out["share"] = sum(f * x["share"] for f, x in parts)
+    out.update(approach_vph=v, approach_lanes=lanes, width_ft=w, width_src=width_src,
+               bike_lane_frac=sum(f for f, fac in net.facilities(j) if fac))
+    return out
+
+
+if __name__ == "__main__":
+    import json
+    print(json.dumps({"fit": fit_conversion(), "check": check_levels(), "band": fit_band(), "cells": cpbs_cell_scores(),
+                      "baseline": baseline_spacing(), "speed_params": SPEED_PARAMS}, indent=1))

@@ -107,14 +107,15 @@ class CalmNetwork:
     """The calm test on a street network: block weights, crossings and a fix state's changes."""
 
     def __init__(self, blocks, bike_stress, walk_stress, walk_role, over, separated, inputs, cross_volumes, low=LOW,
-                 sep_calm=()):
+                 sep_calm=(), pairs=None):
         """blocks: the Street Roles blocks columns (cnn, name, cls, mph, dir, lanes, a, b, ft). bike_stress and
         walk_stress: each block's 1 to 4 rating before the volume line (None: not ridden). walk_role: stairways and
         paths. over: ({cnn: peak load} for bikes, the same for walking), the blocks the volume line holds (a load of
         1 or more; crash-profiles.py's calm_cut()). separated: CNNs with a Class I or IV bikeway today. inputs:
         calm-inputs.json. cross_volumes: crossing_volumes()'s {block index: two-way peak vehicles an hour}.
         sep_calm: CNNs of separated bikeways that count (separated_calm()), calm for bikes whatever the traffic and
-        speed (pass over without their blocks too, for volume)."""
+        speed (pass over without their blocks too, for volume). pairs: {block index: other carriageway} on divided
+        streets (divided_pairs()), so a crossing counts a pair's volume once."""
         B = self.B = blocks
         self.n = n = len(B["cnn"])
         self.low = low
@@ -134,6 +135,7 @@ class CalmNetwork:
         self.vm = [sp[c][1] if c in sp else None for c in B["cnn"]]
         self.vsrc = [sp[c][4] if c in sp else None for c in B["cnn"]]
         self.cross_v = cross_volumes
+        self.pairs = pairs or {}
         bumps = set(inputs.get("humped", ()))
         self.humped = [B["cnn"][i] in bumps for i in range(n)]
         self.strata, self.hump_pool = "len_vol", True
@@ -282,18 +284,11 @@ class CalmNetwork:
         B = self.B
         f = st.get("traffic", 1.0)
         bt = st.get("block_traffic", {})
-        # A divided street meets the corner as two one-way carriageways on each side: its width and volume are the
-        # sum over one side, taken here as half the sum over both.
-        two = [k for k in g if not self._one_way(k)]
-        one = [k for k in g if self._one_way(k)]
-        lanes = max([B["lanes"][k] for k in two] + [sum(B["lanes"][k] for k in one) / 2.0 if len(one) > 1 else
-                                                     max([B["lanes"][k] for k in one] or [0])])
+        lanes, v = arm_lanes_volume(B, g, self.pairs, {k: self.cross_v[k] * bt.get(k, 1.0) for k in g
+                                                       if k in self.cross_v})
         W = LANE_FT * lanes + PARK_FT
-        vt = [self.cross_v[k] * bt.get(k, 1.0) for k in two if k in self.cross_v]
-        vo = [self.cross_v[k] * bt.get(k, 1.0) for k in one if k in self.cross_v]
-        vols = vt + ([sum(vo) / 2.0] if len(vo) > 1 else vo)
-        if vols:
-            v = max(vols) * f
+        if v is not None:
+            v = v * f
             stages = [(W / 2, v / 2)] * 2 if p in st.get("refuge", ()) else [(W, v)]
             d = 0.0
             for L, vv in stages:
@@ -366,9 +361,10 @@ def volume_limit(tc, delay=CROSS_DELAY):
 
 def crossing_table(C, mode, turns):
     """The straight-through crossings in turns whose stress can change with each crossed block's traffic factor, in a
-    form a page can run: [[approach block, trips, [[limit, [two-way blocks], [one-way blocks]], ...]], ...]. A group
-    is stressful when its volume (the largest two-way block's, or half the one-way blocks' sum, or the one one-way
-    block's, each times its factor) is over limit; limit -1 marks a group stressful whatever the traffic (no volume
+    form a page can run: [[approach block, trips, [[limit, [blocks], [one-way blocks]], ...]], ...]. A group is
+    stressful when its volume (arm_lanes_volume(): the largest block's, each times its factor, since a divided pair
+    holds its two-way total on each carriageway) is over limit. The one-way list stays for the page's format and is
+    now always empty; limit -1 marks a group stressful whatever the traffic (no volume
     figure, and stress 3 or more). Corners with a signal or a stop sign on every approach, and groups calm with no
     volume figure, are left out, as cross_stress() scores them 0. Valid for a fix state that changes only
     block_traffic (hits_from_table() checks it against hits())."""
@@ -381,17 +377,13 @@ def crossing_table(C, mode, turns):
         for g in groups:
             if all((k, p) in C.stopped or (k, p) in C.outbound for k in g):
                 continue
-            two = [k for k in g if not C._one_way(k)]
-            one = [k for k in g if C._one_way(k)]
-            vt = [k for k in two if k in C.cross_v]
-            vo = [k for k in one if k in C.cross_v]
-            if not vt and not vo:
+            vt, vo = [k for k in g if k in C.cross_v], []
+            if not vt:
                 raw = C.bk_raw if mode == "bike" else C.wk_raw
                 if max((raw[k] or 1) for k in g) >= 3:
                     rows.append([-1, [], []])
                 continue
-            lanes = max([B["lanes"][k] for k in two] + [sum(B["lanes"][k] for k in one) / 2.0 if len(one) > 1 else
-                                                         max([B["lanes"][k] for k in one] or [0])])
+            lanes, _ = arm_lanes_volume(B, g, C.pairs, {})
             W = LANE_FT * lanes + PARK_FT
             if mode == "walk":
                 tc = W / WALK_FPS + WALK_TS
@@ -421,6 +413,54 @@ def hits_from_table(table, cross_v, factor, n):
         if ok < 1.0:
             hit[j] += t
     return hit
+
+
+def street_arms(g, pairs):
+    """A crossed street group g (block indexes at one corner) as arms: a divided street's two carriageways are one
+    arm, every other block an arm of its own. Two blocks pair when either is the other's pairs entry, since a
+    carriageway split into more blocks than its partner leaves the map one-sided (divided_pairs() keeps the last)."""
+    arms, done = [], set()
+    for k in sorted(g):
+        if k in done:
+            continue
+        q = next((q for q in sorted(g) if q != k and q not in done and (pairs.get(k) == q or pairs.get(q) == k)), None)
+        arm = [k] + ([q] if q is not None else [])
+        done.update(arm)
+        arms.append(arm)
+    return arms
+
+
+def arm_vehicles(arm, pairs, vol):
+    """Two-way vehicles an hour crossing one arm, or None. The traffic layer gives each carriageway of a divided pair
+    the pair's two-way total, so a pair's volume counts once (the larger of its two figures), and a carriageway met
+    without its partner carries one direction of it, half."""
+    v = [vol[k] for k in arm if k in vol]
+    if not v:
+        return None
+    return max(v) / 2.0 if len(arm) == 1 and arm[0] in pairs else max(v)
+
+
+def arm_lanes_volume(B, g, pairs, vol):
+    """(lanes, two-way vehicles an hour or None) of a crossed street group at a corner: lanes added within a divided
+    pair and the widest arm taken, volume per arm_vehicles() and the busiest arm taken. vol: {block: vehicles}."""
+    lanes, vols = [], []
+    for arm in street_arms(g, pairs):
+        lanes.append(sum(B["lanes"][k] for k in arm))
+        v = arm_vehicles(arm, pairs, vol)
+        if v is not None:
+            vols.append(v)
+    return max(lanes), (max(vols) if vols else None)
+
+
+def divided_pairs(blocks, traffic_rows):
+    """{block index: other carriageway's index} from the traffic layer's divided_with."""
+    ix = {c: i for i, c in enumerate(blocks["cnn"])}
+    out = {}
+    for r in traffic_rows:
+        i, j = ix.get(r["cnn"]), ix.get(r.get("divided_with"))
+        if i is not None and j is not None and i != j:
+            out[i], out[j] = j, i
+    return out
 
 
 def crossing_volumes(blocks, traffic_tests, layer):

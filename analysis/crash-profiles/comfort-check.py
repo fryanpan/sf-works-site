@@ -125,7 +125,7 @@ def crossings(net):
                     groups.setdefault(B["name"][k], []).append(k)
             for g in groups.values():
                 c = net.crossing(mode, j, p, tuple(g))
-                if c["share"] is not None:
+                if c["share"] is not None and c["control"] == "none":   # HCM wait is for uncontrolled crossings
                     rows.append((c["share"], c["hcm_wait_s"], c["calm"], t))
         mean = lambda rs: sum(r[0] * r[3] for r in rs) / sum(r[3] for r in rs) if rs else None  # noqa: E731
         out[mode] = {"crossings": len(rows), "trips": round(sum(r[3] for r in rows)), "share": mean(rows),

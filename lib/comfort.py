@@ -11,6 +11,7 @@ layer (best route within the detour cap, scored by its worst block or crossing) 
     net.block("10546000")                     # {"walk": 0.71, "bike": 0.62}: share comfortable, None if not ridden
     net.blocks()                              # {cnn: {"walk": ..., "bike": ...}} for every block
     net.crossing("walk", j, p, group)         # one crossing of street group `group` at corner p, arriving on block j
+    net.left_turn(j, p, k, legs)              # a bike left from block j onto block k at corner p (lib/bike_turns.py)
 
 THE MODEL. Jensen's Danish satisfaction models, fitted with cumulative logit regression to 7,596 bicyclist and 7,724
 pedestrian video ratings by 407 randomly selected Danes (segments), and to ratings of 158 crossings (crossings):
@@ -135,6 +136,7 @@ import json
 import math
 import os
 
+import bike_turns as TURNS
 import calm as CALM
 import signal_comfort as SIGNAL
 
@@ -568,6 +570,12 @@ class ComfortNetwork:
             s = bike_crossing(v, rw, mph * KMH_PER_MPH, self.level)
         wait = CALM.hcm_delay(v, tc)
         return {"control": "none", "share": s, "hcm_wait_s": round(wait, 1), "calm": wait <= CALM.CROSS_DELAY}
+
+
+    def left_turn(self, j, p, k, legs):
+        """A bike left (or U-turn) from block j onto block k at corner p, legs the blocks at p: lib/bike_turns.py
+        left_turn(), the FHWA Bike ISI left-turn score turned into a share, or two crossings on a separated lane."""
+        return TURNS.left_turn(self, j, p, k, legs)
 
 
 def sidewalk_class_medians(B, walk_data, walk_role):

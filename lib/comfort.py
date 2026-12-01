@@ -1,5 +1,5 @@
-"""The comfort score: each block's share of people who would be comfortable walking or biking it, and each
-uncontrolled crossing's share. Standard library only.
+"""The comfort score: each block's share of people who would be comfortable walking or biking it, each
+uncontrolled crossing's share, and each walking crossing at a signal (lib/signal_comfort.py). Standard library only.
 
 Bryan's ruling (docs/decisions/street-safety.md in sf-works, 2026-11-29): the calm metric is a continuous comfort
 score, the share of people comfortable, counted over trips. This module is the block and crossing layer. The trip
@@ -58,6 +58,7 @@ was fitted to (flex posts, rigid barrier, busy-street paint) but misses the othe
 lane 42%, sharing the lane 11%, a Slow Street 22%), because Jensen's gap between a track and a painted lane is about
 twice the gap in EMC's answers.
 Not calibrated, for want of SF ratings: walking (EMC asked about biking facilities only) and the crossing models.
+Walking across a signal is scored by lib/signal_comfort.py, which explains its own model and sources.
 
 NOT REFIT. The proposal asked to refit the weights on the UC Davis Bay Area ratings (rosap.ntl.bts.gov/view/dot/55698)
 where they allow. That page and its files returned HTTP 403 on 2026-11-29, so these are Jensen's published
@@ -133,6 +134,7 @@ import math
 import os
 
 import calm as CALM
+import signal_comfort as SIGNAL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -516,25 +518,24 @@ class ComfortNetwork:
     # ---- crossings ----
     def crossed(self, g):
         """(lanes, two-way vehicles an hour, speed limit mph) of a crossed street group at a corner, read the way
-        calm.CalmNetwork.cross_stress() reads it: a divided street's width and volume are half the sum over both
-        carriageways."""
-        B = self.B
-        two = [k for k in g if not self.one_way(k)]
-        one = [k for k in g if self.one_way(k)]
-        lanes = max([B["lanes"][k] for k in two] + [sum(B["lanes"][k] for k in one) / 2.0 if len(one) > 1 else
-                                                     max([B["lanes"][k] for k in one] or [0])])
-        vt = [self.vol[k] for k in two if k in self.vol]
-        vo = [self.vol[k] for k in one if k in self.vol]
-        vols = vt + ([sum(vo) / 2.0] if len(vo) > 1 else vo)
-        return lanes, (max(vols) if vols else None), max(B["mph"][k] for k in g)
+        calm.CalmNetwork.cross_stress() reads it (calm.arm_lanes_volume()): a divided street's two carriageways are
+        one arm, their lanes added and their volume, the pair's two-way total on each, counted once, then the widest
+        and busiest arm."""
+        lanes, v = CALM.arm_lanes_volume(self.B, g, self.pairs, self.vol)
+        return lanes, v, max(self.B["mph"][k] for k in g)
 
     def crossing(self, mode, j, p, g):
         """One crossing of street group g (block indexes) at corner p, arriving on block j. Returns {"control",
         "share", "hcm_wait_s", "calm"}: control is "signal", "stop" (every approach bringing traffic in faces a stop
-        sign) or "none". Only an uncontrolled crossing gets a share; a controlled one returns share None for the
-        trip layer to treat as it decides. hcm_wait_s is HCM's mean wait for a gap (calm.hcm_delay(), the same
-        critical gap calm.py uses) and calm is calm.py's pass line on it (CROSS_DELAY seconds)."""
+        sign) or "none". Walking across a street at a signal gets lib/signal_comfort.py's share, because a signal
+        doesn't make a wide, busy, fast street comfortable to cross: the HCM pedestrian score turned into a share, less
+        the older walkers who can't cross in the walk time (its other figures ride along). Biking through a signal, an
+        all-way stop, and a signal corner where only stairways or paths meet the walker return share None, for the trip
+        layer to treat as it decides. hcm_wait_s is HCM's mean wait for a gap (calm.hcm_delay(), the same critical gap
+        calm.py uses) and calm is calm.py's pass line on it (CROSS_DELAY seconds). Both are None at a control."""
         if p in self.signal:
+            if mode == "walk" and not all(self.walk_role[k] for k in g):
+                return dict(SIGNAL.score(self, j, p, g), control="signal", hcm_wait_s=None, calm=True)
             return {"control": "signal", "share": None, "hcm_wait_s": None, "calm": True}
         if all((k, p) in self.stopped or (k, p) in self.outbound for k in g):
             return {"control": "stop", "share": None, "hcm_wait_s": None, "calm": True}
@@ -601,15 +602,7 @@ def speed_ratio(B, mean_mph):
     return out
 
 
-def divided_pairs(blocks, traffic_rows):
-    """{block index: other carriageway's index} from the traffic layer's divided_with."""
-    ix = {c: i for i, c in enumerate(blocks["cnn"])}
-    out = {}
-    for r in traffic_rows:
-        i, j = ix.get(r["cnn"]), ix.get(r.get("divided_with"))
-        if i is not None and j is not None and i != j:
-            out[i], out[j] = j, i
-    return out
+divided_pairs = CALM.divided_pairs   # {block index: other carriageway's index} from the layer's divided_with
 
 
 def load_walk_data(path=WALK_INPUTS):

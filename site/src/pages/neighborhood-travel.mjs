@@ -117,7 +117,7 @@ function workGrid() {
   return `<table class="nt-work"><thead><tr><th></th>${cols.map(([, l]) => `<th scope="col">${l}</th>`).join("")}</tr></thead><tbody>${mins.map((m) => `<tr><th scope="row">${m} min</th>${cols.map(([k]) => cell(k, m)).join("")}</tr>`).join("")}</tbody></table>`;
 }
 const both = (fn) => `<div class="cw">${fn(640)}</div><div class="cn">${fn(350)}</div>`;
-const calmKey = () => `<p class="nt-legend-line"><span><span class="sw" style="background:${DARK}"></span>Expected to be comfortable making it</span><span><span class="sw" style="background:${LIGHT}"></span>${R.params.short_min} minutes or less on any street</span></p><p class="nt-src">Bars are out of all ${sig2(R.residents)} residents. Work is out of the ${sig2(R.commuters)} residents with a job in SF (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>`;
+const calmKey = () => `<p class="nt-legend-line"><span><span class="sw" style="background:${DARK}"></span>Expected to be comfortable making it</span><span><span class="sw" style="background:${LIGHT}"></span>${R.params.short_min} minutes or less on any street</span></p><p class="nt-src">Bars are out of all ${sig2(R.residents)} residents. Work is out of the ${sig2(R.commuters)} jobs in SF held by residents (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>`;
 
 const W_ = R.comfort.walk, B_ = R.comfort.bike;
 const EMC = R.comfort_basis.emc_share;
@@ -456,7 +456,7 @@ ${both((w) => calmChart("walk", w))}
 ${both((w) => calmChart("bike", w))}
 <p>Work is the hard trip, so we also count each resident's own commute at 30 minutes and on an e-bike at ${P.ebike_mph} mph.</p>
 ${workGrid()}
-<p class="nt-src">Residents expected to be comfortable riding to their job, of those whose job is that close on any street. Bars are out of the ${sig2(R.commuters)} residents with a job in SF (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>
+<p class="nt-src">Residents expected to be comfortable riding to their job, of those whose job is that close on any street. Bars are out of the ${sig2(R.commuters)} jobs in SF held by residents (${a("https://lehd.ces.census.gov/data/", "Census LODES 2023")}).</p>
 
 <h3 id="crime">Crime</h3>
 <h4 id="feel-unsafe-walking-at-night">Feel Unsafe Walking at Night</h4>

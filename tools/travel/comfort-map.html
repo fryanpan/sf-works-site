@@ -92,15 +92,14 @@ tr.worst td { background: var(--seq-2-soft); }
 (function () {
   "use strict";
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
-  var BREAKS = [250, 500, 750, 900, 950, 980];          // per mille; the seven classes below
-  var LABELS = ["Under 25%", "25 to 50%", "50 to 75%", "75 to 90%", "90 to 95%", "95 to 98%", "98% or more"];
+  var BREAKS = [250, 500, 750];                          // per mille; the four classes below
+  var LABELS = ["Under 25%", "25 to 50%", "50 to 75%", "75% or more"];
   var mode = "walk", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
 
-  // Seven classes sampled along the site's ordered scale, --seq-1 (fewest comfortable) through --seq-2 to --seq-3.
-  function hex(c) { c = c.replace("#", ""); return [0, 2, 4].map(function (k) { return parseInt(c.substr(k, 2), 16); }); }
-  function mix(a, b, t) { return "#" + a.map(function (v, k) { return Math.round(v + (b[k] - v) * t).toString(16).padStart(2, "0"); }).join(""); }
-  var s1 = hex(sfMap.token("--seq-1")), s2 = hex(sfMap.token("--seq-2")), s3 = hex(sfMap.token("--seq-3"));
-  var COLORS = [0, 1, 2, 3, 4, 5, 6].map(function (k) { var t = k / 6; return t <= 0.5 ? mix(s1, s2, t * 2) : mix(s2, s3, (t - 0.5) * 2); });
+  // Bryan, 2026-11-30: under 75% is bad, and the bands under it matter; 75% and up is one class.
+  // The three bad bands are viridis samples, dark to light, so lightness carries the order under
+  // every colour-vision deficiency; 75% and up is a pale neutral so the bad streets stand out.
+  var COLORS = ["#440154", "#3b528b", "#21918c", "#d3d8de"];
   function colorExpr(prop) {
     var e = ["step", ["get", prop], COLORS[0]];
     BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
@@ -146,7 +145,7 @@ tr.worst td { background: var(--seq-2-soft); }
     var b = D.b, runs = sfMap.decode(b.lines);
     D.runs = runs;
     var walkF = [], bikeF = [], offF = [], facF = [], spdF = [];
-    D.miles = { walk: [0, 0, 0, 0, 0, 0, 0], bike: [0, 0, 0, 0, 0, 0, 0] };
+    D.miles = { walk: [0, 0, 0, 0], bike: [0, 0, 0, 0] };
     runs.forEach(function (run, i) {
       if (run.length < 2) return;
       var g = { type: "LineString", coordinates: run }, mi = lengthFt(run) / 5280;
@@ -256,8 +255,9 @@ tr.worst td { background: var(--seq-2-soft); }
     if (mode === "bike") h += '<li><span class="sw" style="background:repeating-linear-gradient(90deg,#9a9a9a 0 4px,transparent 4px 7px);height:2px"></span>Stairway or path, not ridden</li>';
     document.getElementById("key-blocks").innerHTML = h;
     document.getElementById("key-corners").innerHTML =
-      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[3] + '"></span>Corner, by its worst crossing</li>' +
-      '<li><span class="dot" style="background:#fff;border:1.2px solid #59626f"></span>Signal, no score yet</li>' +
+      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[1] + '"></span>Corner, by its worst crossing</li>' +
+      (mode === "walk" ? '<li class="pill">Signals are scored too: HCM pedestrian model, worst crossing.</li>' :
+        '<li><span class="dot" style="background:#fff;border:1.2px solid #59626f"></span>Signal, no biking score yet</li>') +
       '<li><span class="dot" style="background:#c9cdd2;border:1.2px solid #59626f"></span>All-way stop, no score yet</li>' +
       '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>' +
       '<li class="pill">Corners with no score appear as you zoom in.</li>';
@@ -369,6 +369,15 @@ tr.worst td { background: var(--seq-2-soft); }
     wireMly();
   }
 
+  // The HCM signalized crossing figures lib/signal_comfort.py returns, in words.
+  function sigFigs(f) {
+    var n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); };
+    return '<span class="src">HCM score ' + n(f.score, 2) + " (grade " + esc(f.grade) + "), " + n((f.hcm_share || 0) * 100) + "% before older walkers</span>" +
+      '<span class="src">' + n(f.width_ft) + " ft curb to curb" + (f.width_src === "row" ? "" : " (from lanes)") + ", " + n(f.lanes) + " lanes</span>" +
+      '<span class="src">' + fmt(Math.round(f.vph || 0)) + " vph" + (f.vol_src === "class" ? " (class median)" : "") + ", 85th pct " + n(f.s85) + " mph" + (f.s85_src === "count" ? " counted" : " from limit") + "</span>" +
+      '<span class="src">' + n((f.senior_cant || 0) * 100) + "% of older walkers can't finish in the walk time</span>";
+  }
+
   function cornerPanel(k, cd, pt) {
     var rows = cd.r;
     var c = D.c, st = c.states[c.state[k]], streets = {};
@@ -378,7 +387,7 @@ tr.worst td { background: var(--seq-2-soft); }
     var h = "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal; stop signs on some approaches or none") + ", network node " + c.node[k] + "</p>";
     var col = mode === "walk" ? 6 : 7, worst = -1, wv = Infinity;
     rows.forEach(function (r, j) { var x = r[col]; if (r[5] && x && x[1] != null && x[1] < wv) { wv = x[1]; worst = j; } });
-    if (mine == null) h += "<p class='meta'>" + (st === "signal" ? "Signals have no " + (mode === "walk" ? "walking" : "biking") + " score yet, so routes through here aren't marked down." : st === "stop" ? "All-way stops have no score yet, so routes through here aren't marked down." : "No crossing here gets a score: the street crossed has no traffic figure, or no route goes straight across.") + "</p>";
+    if (mine == null) h += "<p class='meta'>" + (st === "signal" ? (mode === "walk" ? "This signal's crossings have no walking score." : "Signals have no biking score yet, so routes through here aren't marked down.") : st === "stop" ? "All-way stops have no score yet, so routes through here aren't marked down." : "No crossing here gets a score: the street crossed has no traffic figure, or no route goes straight across.") + "</p>";
     if (worst >= 0) h += "<p class='meta'>The dot's colour is the worst crossing a route going straight through takes, marked below.</p>";
     h += "<h2>Crossings</h2><table><thead><tr><th>Crossing</th><th>Walk</th><th>Bike</th><th>Street crossed</th></tr></thead><tbody>";
     rows.forEach(function (r, j) {
@@ -388,13 +397,14 @@ tr.worst td { background: var(--seq-2-soft); }
         var s = x[1] == null ? '<span class="pill">' + (ctl === "none" ? "no score" : esc(ctl) + ", no score") + "</span>" : "<b>" + pc(x[1]) + "</b>";
         // HCM's mean wait for a gap grows without bound on a busy street; past ten minutes the figure means "no gap".
         if (x[2] != null) s += '<span class="src">gap wait ' + (x[2] > 600 ? "over 10 min" : Math.round(x[2]) + " s") + "</span>";
-        if (x[3]) s += '<span class="src">' + Object.keys(x[3]).map(function (key) { return esc(key) + " " + esc(x[3][key]); }).join(", ") + "</span>";
+        if (x[3] && ctl === "signal" && x[3].score != null) s += sigFigs(x[3]);
+        else if (x[3]) s += '<span class="src">' + Object.keys(x[3]).map(function (key) { return esc(key) + " " + esc(x[3][key]); }).join(", ") + "</span>";
         return "<td>" + s + "</td>";
       };
       h += "<tr" + (j === worst ? ' class="worst"' : "") + "><td>" + (j === worst ? '<span class="k modelled">Worst</span> ' : "") + "Across " + esc(title(S.s[r[1]])) + '<span class="src">from ' + esc(title(S.s[r[0]])) + (r[5] ? ", going straight" : ", turning only: routes don't charge it") + "</span></td>" + cell(r[6]) + cell(r[7]) +
         '<td class="v">' + (r[3] == null ? "no traffic figure" : fmt(r[3]) + " vph") + '<span class="src">' + r[2] + " lanes, " + r[4] + " mph limit</span></td></tr>";
     });
-    h += "</tbody></table><p class='meta'>Jensen's Danish crossing ratings, not calibrated to SF. A crossing gets a share only where no signal or all-way stop controls it and the street crossed has a traffic figure. Traffic is that street's two-way peak hour.</p>";
+    h += "</tbody></table><p class='meta'>Uncontrolled crossings use Jensen's Danish crossing ratings, not calibrated to SF; walking across a signal uses the HCM signalized pedestrian score. All-way stops have no score yet, and biking through a signal has none. Traffic is the crossed street's two-way peak hour.</p>";
     h += mly(pt, cd.m, "this corner");
     document.getElementById("panel").innerHTML = h;
     wireMly();

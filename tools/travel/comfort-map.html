@@ -96,10 +96,10 @@ tr.worst td { background: var(--seq-2-soft); }
   var LABELS = ["Under 25%", "25 to 50%", "50 to 75%", "75 to 90%", "90% or more"];
   var mode = "walk", cornersOnly = false, D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
 
-  // Bryan, 2026-11-30: under 75% is bad and the bands under it matter; 75 to 90% and 90% or more split.
-  // The three bad bands are viridis samples, dark to light, so lightness carries the order under
-  // every colour-vision deficiency; 75 to 90% is the next viridis step and 90% or more a pale neutral.
-  var COLORS = ["#440154", "#3b528b", "#21918c", "#7ad151", "#d3d8de"];
+  // Bryan, 2026-11-30: under 75% is bad and the bands under it matter; 90% or more must pop as the best.
+  // ColorBrewer BrBG, diverging at 75%: browns darken as the share falls, teals darken as it rises, so lightness
+  // carries the order on each side and the scheme is colour-blind safe (ColorBrewer's own rating for BrBG).
+  var COLORS = ["#8c510a", "#bf812d", "#dfc27d", "#80cdc1", "#01665e"];
   function colorExpr(prop) {
     var e = ["step", ["get", prop], COLORS[0]];
     BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
@@ -117,8 +117,8 @@ tr.worst td { background: var(--seq-2-soft); }
 
   var CTX = [
     { id: "only", label: "Corners only", sub: "Hide the blocks" },
-    { id: "ksi", label: "Killed or seriously injured", mk: '<span class="mk dot" style="background:#1d1d1d;border:1.5px solid #fff;box-shadow:0 0 0 1px #1d1d1d;margin:0 5px 0 0"></span>' },
-    { id: "inj", label: "All other injuries", mk: '<span class="mk dot" style="background:#8c8c8c;margin:0 5px 0 0;width:8px;height:8px"></span>' },
+    { id: "ksi", label: "Killed or seriously injured", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#9e9ac8,#3f007d);height:9px"></span>' },
+    { id: "inj", label: "All other injuries", sub: "Heat maps; dots as you zoom in", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#d2d2d2,#a3a3a3,#525252);height:9px"></span>' },
     { id: "hin", label: "High Injury Network, 2024", sub: "", mk: '<span class="mk sw" style="background:rgba(30,30,30,.25);height:9px"></span>' },
     { id: "vph", label: "Peak-hour traffic", sub: "Wider band, more cars", mk: '<span class="mk sw" style="background:rgba(66,105,208,.4);height:9px"></span>' },
     { id: "mph", label: "Speed", sub: "27 counted, ~19 estimated", mk: '<span class="mk" style="font-weight:700;font-size:11px">27</span>' },
@@ -258,8 +258,8 @@ tr.worst td { background: var(--seq-2-soft); }
     if (mode === "bike") h += '<li><span class="sw" style="background:repeating-linear-gradient(90deg,#9a9a9a 0 4px,transparent 4px 7px);height:2px"></span>Stairway or path, not ridden</li>';
     document.getElementById("key-blocks").innerHTML = h;
     document.getElementById("key-corners").innerHTML =
-      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[1] + '"></span>Corner, by its worst crossing</li>' +
-      (mode === "walk" ? '<li><span class="dot" style="background:' + COLORS[1] + ';border:2px solid #1d1d1d;width:14px;height:14px;margin:0 3px 0 5px"></span>Signal, by its worst crossing (HCM model)</li>' :
+      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[4] + '"></span>Corner, by its worst crossing</li>' +
+      (mode === "walk" ? '<li><span class="dot" style="background:' + COLORS[4] + ';border:2px solid #1d1d1d;width:14px;height:14px;margin:0 3px 0 5px"></span>Signal, by its worst crossing (HCM model)</li>' :
         '<li><span class="dot" style="background:#fff;border:2px solid #1d1d1d;width:14px;height:14px;margin:0 3px 0 5px"></span>Signal, no biking score yet</li>') +
       '<li><span class="dot" style="background:#c9cdd2;border:1.2px solid #59626f"></span>All-way stop, no score yet</li>' +
       '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>' +
@@ -287,8 +287,21 @@ tr.worst td { background: var(--seq-2-soft); }
       map.addSource("sig", { type: "geojson", data: sfMap.collection(sfMap.points(x.signals).map(function (p) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } }; })) });
       map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "rgba(30,30,30,0.22)", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 6, 15, 16, 17, 26] } }, "vph");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#333", "circle-stroke-width": 1.4 } }, "pick-pt");
-      map.addLayer({ id: "inj", type: "circle", source: "inj", filter: [">=", ["get", "l"], 2], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 15, 2.6, 17, 4], "circle-color": "#8c8c8c", "circle-opacity": 0.6 } }, "spd");
-      map.addLayer({ id: "ksi", type: "circle", source: "inj", filter: ["<=", ["get", "l"], 1], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 4, 17, 6], "circle-color": "#1d1d1d", "circle-stroke-color": "#fff", "circle-stroke-width": 1 } }, "spd");
+      // Injuries: a heatmap at city zoom that fades out by zoom 15 as the dots fade in. Both ramps are single-hue
+      // and sequential, lightness carrying density: purple for killed or seriously injured, grey for the rest,
+      // so the two read apart when both are on and neither clashes with the brown and teal comfort colours.
+      var HEAT_FADE = ["interpolate", ["linear"], ["zoom"], 13.5, 0.85, 15, 0];
+      var DOT_FADE = function (o) { return ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15, o]; };
+      map.addLayer({ id: "inj-heat", type: "heatmap", source: "inj", maxzoom: 15.2, filter: [">=", ["get", "l"], 2], layout: { visibility: "none" }, paint: {
+        "heatmap-weight": 1, "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.3, 15, 0.9],
+        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6, 15, 18], "heatmap-opacity": HEAT_FADE,
+        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(230,230,230,0)", 0.2, "rgba(210,210,210,0.55)", 0.5, "#b0b0b0", 0.8, "#8a8a8a", 1, "#6b6b6b"] } }, "vph");
+      map.addLayer({ id: "ksi-heat", type: "heatmap", source: "inj", maxzoom: 15.2, filter: ["<=", ["get", "l"], 1], layout: { visibility: "none" }, paint: {
+        "heatmap-weight": 1, "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.7, 15, 1.6],
+        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 9, 15, 24], "heatmap-opacity": HEAT_FADE,
+        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(239,237,245,0)", 0.15, "rgba(218,218,235,0.6)", 0.4, "#9e9ac8", 0.7, "#6a51a3", 1, "#3f007d"] } }, "vph");
+      map.addLayer({ id: "inj", type: "circle", source: "inj", minzoom: 13.4, filter: [">=", ["get", "l"], 2], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 15, 2.6, 17, 4], "circle-color": "#8c8c8c", "circle-opacity": DOT_FADE(0.6) } }, "spd");
+      map.addLayer({ id: "ksi", type: "circle", source: "inj", minzoom: 13.4, filter: ["<=", ["get", "l"], 1], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 4, 17, 6], "circle-color": "#1d1d1d", "circle-stroke-color": "#fff", "circle-stroke-width": 1, "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "spd");
       setSub("ksi", inj.from.slice(0, 4) + " to " + inj.to.slice(0, 7));
       return x;
     });
@@ -304,7 +317,7 @@ tr.worst td { background: var(--seq-2-soft); }
     if (id === "vph") return vis("vph", on);
     if (id === "mph") { vis("spd", on); return zoomHint(); }
     if (id === "fac") return ["fac-solid", "fac-paint", "fac-route", "fac-slow"].forEach(function (l) { vis(l, on); });
-    loadCtx().then(function () { vis(id, on); });
+    loadCtx().then(function () { vis(id, on); if (id === "ksi" || id === "inj") vis(id + "-heat", on); });
   }
 
   function hit(pt) {

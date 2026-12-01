@@ -11,6 +11,7 @@ layer (best route within the detour cap, scored by its worst block or crossing) 
     net.block("10546000")                     # {"walk": 0.71, "bike": 0.62}: share comfortable, None if not ridden
     net.blocks()                              # {cnn: {"walk": ..., "bike": ...}} for every block
     net.crossing("walk", j, p, group)         # one crossing of street group `group` at corner p, arriving on block j
+    net.left_turn(j, p, k, legs)              # a bike left from block j onto block k at corner p (lib/bike_turns.py)
 
 THE MODEL. Jensen's Danish satisfaction models, fitted with cumulative logit regression to 7,596 bicyclist and 7,724
 pedestrian video ratings by 407 randomly selected Danes (segments), and to ratings of 158 crossings (crossings):
@@ -135,6 +136,7 @@ import json
 import math
 import os
 
+import bike_turns as TURNS
 import calm as CALM
 import signal_comfort as SIGNAL
 
@@ -424,6 +426,67 @@ class ComfortNetwork:
             self.at[B["a"][i]].append(i)
             self.at[B["b"][i]].append(i)
 
+    # ---- changed blocks (the Street Roles Map's roles) ----
+    factor = None   # per-block traffic factor from with_changes(); None: today's traffic
+    vol0 = None
+
+    def vol_factor(self, i):
+        """Block i's traffic factor (1.0 on today's network), for the volumes a block with no figure of its own takes."""
+        return 1.0 if self.factor is None else self.factor[i]
+
+    def with_changes(self, factor=None, separated=(), slow_on=(), slow_off=(), slow_cut_mph=0.0):
+        """A copy of this network with blocks changed, scored on today's scale. factor[i] multiplies block i's peak
+        traffic, its own figure or, where it has none, its class's median (mot(), and lib/signal_comfort.py's
+        class_vph()). separated: blocks given a separated lane (flex posts) in every direction they carry traffic,
+        a Class I path kept. slow_on: blocks made a Slow Street, their measured mean and 85th percentile speeds cut by
+        slow_cut_mph (an uncounted one already takes SLOW_MPH as its limit, speed_kmh()). slow_off: blocks no longer a
+        Slow Street, their counted speeds raised by slow_cut_mph. Everything fitted or read over the whole city stays today's: the class volume medians, the speed
+        ratios, the sidewalk medians, the bike type shifts and lib/signal_comfort.py's inputs, as the shifts do, so a
+        change is scored against today's scale. Used by tools/street-roles/street-roles.py comfort."""
+        import copy
+        if self.factor is not None:
+            raise ValueError("with_changes() applies to today's network, not to a changed one")
+        if getattr(self, "_sig", None) is None:
+            self._sig = SIGNAL.Inputs(self)
+        new = copy.copy(self)
+        B = self.B
+        new.factor = [1.0] * self.n if factor is None else [float(x) for x in factor]
+        new.vol = {i: v * new.factor[i] for i, v in self.vol.items()}
+        new.vol0 = self.vol   # today's volumes, for crossing()'s sign-mismatch gate
+        bw = dict(self.bikeways)
+
+        def rec(i):
+            r = dict(bw.get(B["cnn"][i]) or {})
+            r["m"] = dict(r.get("m") or {})
+            bw[B["cnn"][i]] = r
+            return r
+
+        def span_mi(i):   # direction-miles: a one-way block carries traffic one way
+            return B["ft"][i] / 5280.0 * (1 if self.one_way(i) else 2)
+        for i in separated:
+            # a divided street can hold both carriageways' miles on one of them (facilities() pools the pair), so
+            # the posts cover the pair's span, and never fewer miles than the block already has
+            r = rec(i)
+            j = self.pairs.get(i)
+            span = span_mi(i) + (span_mi(j) if j is not None else 0.0)
+            r["m"] = {k: v for k, v in r["m"].items() if k in ("1", "4")}
+            r["m"]["4"] = max(r["m"].get("4", 0.0), span)
+        for i in slow_off:
+            rec(i).pop("s", None)
+        cut = set(slow_on)
+        for i in cut:
+            rec(i)["s"] = span_mi(i)
+        new.bikeways = bw
+        off = set(slow_off)
+        # a new Slow Street's counted speeds drop by the cut; one that stops being a Slow Street gets it back
+        lower = lambda v, i: v if v is None else max(0.0, v - slow_cut_mph) if i in cut else \
+            v + slow_cut_mph if i in off else v   # noqa: E731
+        new.mean_mph = [lower(v, i) for i, v in enumerate(self.mean_mph)]
+        sig = copy.copy(self._sig)
+        sig.v85 = [lower(v, i) for i, v in enumerate(self._sig.v85)]
+        new._sig = sig
+        return new
+
     # ---- block inputs ----
     def one_way(self, i):
         return (i, self.B["a"][i]) in self.outbound or (i, self.B["b"][i]) in self.outbound
@@ -445,7 +508,7 @@ class ComfortNetwork:
         if self.walk_role[i]:
             return 0.0
         v = self.vol.get(i)
-        return float(v) if v is not None else self.cls_volume.get(self.B["cls"][i], 0.0)
+        return float(v) if v is not None else self.cls_volume.get(self.B["cls"][i], 0.0) * self.vol_factor(i)
 
     def _pooled(self, i):
         """(row miles by code, Slow Street miles, span in direction-miles) over the block and, on a divided street,
@@ -552,8 +615,10 @@ class ComfortNetwork:
             f = SIGNAL.score if mode == "walk" else SIGNAL.bike_score
             return dict(f(self, j, p, g), control="signal", hcm_wait_s=None, calm=True)
         lanes, v, mph = self.crossed(g)
+        # the gate catches a sign matched to the wrong street, a fact about today's street: it reads today's volume
+        v0 = v if getattr(self, "vol0", None) is None else CALM.arm_lanes_volume(self.B, g, self.pairs, self.vol0)[1]
         if all((k, p) in self.stopped or (k, p) in self.outbound for k in g) and not (
-                lanes >= BIG_LANES and v is not None and v >= BIG_VPH and not self.all_way(p)):
+                lanes >= BIG_LANES and v0 is not None and v0 >= BIG_VPH and not self.all_way(p)):
             return {"control": "stop", "share": None, "hcm_wait_s": None, "calm": True}
         if v is None:
             return {"control": "none", "share": None, "hcm_wait_s": None, "calm": None}
@@ -568,6 +633,12 @@ class ComfortNetwork:
             s = bike_crossing(v, rw, mph * KMH_PER_MPH, self.level)
         wait = CALM.hcm_delay(v, tc)
         return {"control": "none", "share": s, "hcm_wait_s": round(wait, 1), "calm": wait <= CALM.CROSS_DELAY}
+
+
+    def left_turn(self, j, p, k, legs):
+        """A bike left from block j onto block k at corner p, legs the blocks at p: lib/bike_turns.py
+        left_turn(), the FHWA Bike ISI left-turn score turned into a share, or two crossings on a separated lane."""
+        return TURNS.left_turn(self, j, p, k, legs)
 
 
 def sidewalk_class_medians(B, walk_data, walk_role):

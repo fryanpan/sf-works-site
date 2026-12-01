@@ -20,6 +20,9 @@ h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
 .seg button { flex: 1; border: 0; background: var(--paper); font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1; padding: 9px 4px; cursor: pointer; color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--grey-dark); color: #fff; }
 .seg button:focus-visible { outline: 3px solid var(--seq-3); outline-offset: -3px; }
+.dsel { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 0 0 10px; }
+.dsel select { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 6px 4px; border: 1px solid var(--grey-dark); border-radius: 6px; background: var(--paper); color: var(--ink); }
+.dsel select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 h2 { font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 12px 0 6px; }
 .key { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
 .key li { display: flex; align-items: center; gap: 7px; margin: 0 0 3px; }
@@ -55,10 +58,14 @@ tr.worst td { background: var(--seq-2-soft); }
 .mly-b[aria-pressed="true"] { border-color: var(--grey-dark); background: var(--raised); font-weight: 600; }
 .empty p { margin: 0 0 8px; }
 .pill { font-size: 11.5px; color: var(--muted); }
-details.inp summary { cursor: pointer; font-size: 11.5px; color: var(--muted); list-style: none; }
+details.inp summary { cursor: pointer; font-size: 11.5px; color: var(--ink); list-style: none; border-radius: 4px; padding: 1px 2px; }
+details.inp summary:hover { background: var(--raised); }
+details.inp summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 details.inp summary::-webkit-details-marker { display: none; }
-details.inp summary::before { content: "▸ "; }
-details.inp[open] summary::before { content: "▾ "; }
+details.inp summary::before { content: "▸"; display: inline-block; width: 1.1em; color: var(--accent); font-weight: 700; }
+details.inp[open] summary::before { content: "▾"; }
+details.inp summary::after { content: "See why"; margin-left: 6px; font-size: 10.5px; color: var(--accent); white-space: nowrap; border-bottom: 1px dotted var(--accent); }
+details.inp[open] summary::after { content: "Hide"; }
 details.inp .src { margin-top: 2px; }
 details.inp .from { display: block; padding-left: 1.1em; font-size: 11px; color: var(--muted); font-weight: 400; }
 .aboutlink { font-size: 12px; margin: 0 0 10px; }
@@ -104,6 +111,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         <button type="button" id="m-walk" aria-pressed="true">Walking</button>
         <button type="button" id="m-bike" aria-pressed="false">Biking</button>
       </div>
+      <label class="dsel">Show <select id="dist"><option value="0">All of SF</option></select></label>
     </div>
     <div class="keys">
       <h2 id="key-title">Share comfortable</h2>
@@ -134,6 +142,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     <li>Bicycle Comfort Index (biking only): SFMTA and Toole Design's 2023 draft, 4 to 146. Darker is less comfortable; SFMTA's plan treats over 80 as comfortable for most riders.</li>
     <li>Corners only hides the blocks.</li>
   </ul>
+  <p>District outlines are the city's current Supervisor Districts, drawn in the 2022 redistricting (<a href="https://data.sfgov.org/d/cqbw-m5m3" target="_blank" rel="noopener">DataSF cqbw-m5m3</a>).</p>
   <h2>Street imagery</h2>
   <p>Mapillary photos that show the spot come first: at a corner, ones taken 15 to 100 ft away and aimed within 45° of it; on a block, ones taken on the block and pointing along it, within 30°. 360° photos always count. The others follow, one per sequence, else the nearest within 250 ft. On the map the blue dot and cone are where the photo was taken and which way it looks; the small dots are the alternates.</p>
   <p class="meta" id="about-commit"></p>
@@ -145,6 +154,9 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   var BREAKS = [250, 500, 750, 900];                     // per mille; the five classes below
   var LABELS = ["Under 25%", "25 to 50%", "50 to 75%", "75 to 90%", "90% or more"];
   var mode = "walk", cornersOnly = false, D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
+  var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
+  // Reset fits mapOpts.bounds, which follows the district in focus.
+  var mapOpts = { bounds: BOUNDS, padding: function () { return 8; }, onReset: onReset };
 
   // Bryan, 2026-11-30: under 75% is bad and the bands under it matter; 90% or more must pop as the best.
   // ColorBrewer BrBG, diverging at 75%: browns darken as the share falls, teals darken as it rises, so lightness
@@ -178,7 +190,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   ];
 
   function setup() {
-    map = sfMap.create(document.getElementById("map"), { bounds: BOUNDS, padding: function () { return 8; } });
+    map = sfMap.create(document.getElementById("map"), mapOpts);
     if (!map) return;
     window.__ready = 1;
     Promise.all([get("blocks.json"), get("corners.json"), get("strings.json"), get("meta.json")]).then(function (r) {
@@ -274,35 +286,44 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) || map.queryRenderedFeatures(e.point, { layers: ["views-alt"] }).length ? "pointer" : ""; });
     map.on("zoomend", zoomHint);
     map.on("movestart", function (e) { if (detailView && e.originalEvent) userMoved = true; });
+    map.on("moveend", function () { if (restored) { moved = true; writeUrl(); } });
     var m = D.meta;
     document.getElementById("updated").textContent = "Data updated " + m.data_read + ". Private review page.";
     var q = new URLSearchParams(location.search);
     if (q.get("mode") === "bike") setMode("bike");
     (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { var el = document.getElementById("cx-" + id); if (el) { el.checked = true; toggleCtx(id, true); } });
-    if (q.get("z")) map.jumpTo({ center: [+q.get("lng"), +q.get("lat")], zoom: +q.get("z") });
-    if (q.get("block")) {
-      var br = D.runs[+q.get("block")];
-      if (!q.get("z")) map.jumpTo({ center: br[Math.floor(br.length / 2)], zoom: 16 });
-      select({ kind: "block", i: +q.get("block") }, true);
-    } else if (q.get("corner")) {
-      if (!q.get("z")) map.jumpTo({ center: D.cp[+q.get("corner")], zoom: 16 });
-      select({ kind: "corner", k: +q.get("corner") }, true);
+    // Every view is in the query string (Bryan, 2026-12-01): mode, d, ctx, block or corner, img, z/lat/lng.
+    var hasZ = q.get("z") && isFinite(+q.get("z")) && isFinite(+q.get("lat")) && isFinite(+q.get("lng"));
+    var bq = q.get("block"), cq = q.get("corner"), dq = +q.get("d") || dist;
+    if (bq && !D.runs[+bq]) bq = null;
+    if (cq && !D.cp[+cq]) cq = null;
+    pendingImg = q.get("img");
+    if (hasZ) { moved = true; map.jumpTo({ center: [+q.get("lng"), +q.get("lat")], zoom: +q.get("z") }); }
+    var distReady = dq >= 1 && dq <= 11 ? setDist(dq, !hasZ && !bq && !cq) : Promise.resolve();
+    if (bq) {
+      var br = D.runs[+bq];
+      if (!hasZ) map.jumpTo({ center: br[Math.floor(br.length / 2)], zoom: 16 });
+      select({ kind: "block", i: +bq }, true, hasZ);
+    } else if (cq) {
+      if (!hasZ) map.jumpTo({ center: D.cp[+cq], zoom: 16 });
+      select({ kind: "corner", k: +cq }, true, hasZ);
     }
-    var wait = ctxData || Promise.resolve();
-    wait.then(function () { map.once("idle", function () { window.__ready = 2; }); });
+    restored = true;
+    writeUrl();
+    Promise.all([ctxData || Promise.resolve(), distReady]).then(function () { map.once("idle", function () { window.__ready = 2; }); });
   }
 
   function cornerPaint(p) {
     var scored = [">=", ["get", p], 0];
     return {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat([[11, 1.3], [13, 2.4], [15, 4.5], [17, 7]].reduce(function (e, zr) {
-        return e.concat([zr[0], ["case", ["==", ["get", "st"], 1], zr[1] * 1.7 + 1, ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
+      "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat([[11, 2.3], [13, 3.4], [15, 5], [17, 7]].reduce(function (e, zr) {
+        return e.concat([zr[0], ["case", ["==", ["get", "st"], 1], zr[1] * 1.15, ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
       }, [])),
       "circle-color": ["case", scored, colorExpr(p), ["==", ["get", "st"], 2], "#c9cdd2", ["==", ["get", "st"], 1], "#ffffff", "rgba(255,255,255,0.6)"],
-      // Signals: larger, with a dark outline at every zoom, so they read apart from uncontrolled corners.
-      "circle-stroke-color": ["case", ["==", ["get", "st"], 1], "#1d1d1d", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "st"], 1], 1, scored, 0.8, 1.2],
-        14, ["case", ["==", ["get", "st"], 1], 1.6, scored, 0.8, 1.2], 17, ["case", ["==", ["get", "st"], 1], 2.2, scored, 0.8, 1.2]],
+      // Signals: a little larger, with a grey outline, so they read apart from uncontrolled corners without drowning them out.
+      "circle-stroke-color": ["case", ["==", ["get", "st"], 1], "#59626f", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "st"], 1], 0.5, scored, 0.7, 1],
+        14, ["case", ["==", ["get", "st"], 1], 1, scored, 0.6, 1.2], 17, ["case", ["==", ["get", "st"], 1], 1.8, scored, 0.8, 1.2]],
       // Corners with no score wait until a neighbourhood is in view, so the city view shows the scored ones.
       "circle-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", ["any", scored, ["==", ["get", "st"], 1]], 1, 0], 14, 1],
       "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", ["any", scored, ["==", ["get", "st"], 1]], 1, 0], 14, 1],
@@ -324,6 +345,74 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     Object.keys(cp).forEach(function (k) { map.setPaintProperty("corners", k, cp[k]); });
     keys();
     if (picked) select(picked); else empty();
+    writeUrl();
+  }
+
+  // ---- district focus: fit to one Supervisor District, outline it and dim the rest of the city ----
+  function loadDist() {
+    if (distData) return distData;
+    distData = get("districts.json").then(function (x) {
+      var F = x.d.map(function (r) { return { type: "Feature", properties: { n: r[0] }, geometry: { type: "MultiPolygon", coordinates: r[1] } }; });
+      map.addSource("dist", { type: "geojson", data: sfMap.collection(F) });
+      map.addLayer({ id: "dist-dim", type: "fill", source: "dist", layout: { visibility: "none" }, filter: ["!=", ["get", "n"], 0], paint: { "fill-color": "#ffffff", "fill-opacity": 0.55 } }, "moves-case");
+      map.addLayer({ id: "dist-line", type: "line", source: "dist", layout: { visibility: "none", "line-join": "round" }, filter: ["==", ["get", "n"], 0], paint: { "line-color": "#3a3f47", "line-width": 2.2 } }, "moves-case");
+      x.bb = {};
+      x.d.forEach(function (r) {
+        var b = [[180, 90], [-180, -90]];
+        r[1].forEach(function (poly) { poly[0].forEach(function (p) { b[0][0] = Math.min(b[0][0], p[0]); b[0][1] = Math.min(b[0][1], p[1]); b[1][0] = Math.max(b[1][0], p[0]); b[1][1] = Math.max(b[1][1], p[1]); }); });
+        x.bb[r[0]] = b;
+      });
+      return x;
+    });
+    return distData;
+  }
+  function setDist(n, fit) {
+    dist = n;
+    document.getElementById("dist").value = String(n);
+    if (!map || !map.getLayer("walk")) return Promise.resolve();   // draw() applies it
+    var go = function (bb) {
+      mapOpts.bounds = bb;
+      if (!fit) return;
+      if (detailView) { userMoved = true; exitDetail(); }
+      setTimeout(function () { map.fitBounds(bb, { padding: mapOpts.padding(), duration: 500 }); }, 0);
+    };
+    if (!n) {
+      vis("dist-dim", false); vis("dist-line", false);
+      go(BOUNDS); writeUrl();
+      return Promise.resolve();
+    }
+    return loadDist().then(function (x) {
+      if (dist !== n) return;
+      map.setFilter("dist-dim", ["!=", ["get", "n"], n]);
+      map.setFilter("dist-line", ["==", ["get", "n"], n]);
+      vis("dist-dim", true); vis("dist-line", true);
+      go(x.bb[n]); writeUrl();
+    });
+  }
+  function onReset() {
+    if (detailView) {
+      userMoved = true; exitDetail();
+      setTimeout(function () { map.fitBounds(mapOpts.bounds, { padding: mapOpts.padding(), duration: 400 }); }, 0);
+    } else if (picked) { picked = null; imgPicked = null; map.getSource("pick").setData(sfMap.collection([])); empty(); writeUrl(); }
+  }
+
+  // ---- the URL: rewritten in place as the view changes, keeping keys this page doesn't own (cw-frame) ----
+  var OWN = ["mode", "d", "ctx", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
+  function writeUrl() { clearTimeout(urlT); urlT = setTimeout(writeUrlNow, 300); }
+  function writeUrlNow() {
+    if (!restored) return;
+    var q = new URLSearchParams(location.search);
+    OWN.forEach(function (k) { q.delete(k); });
+    if (mode === "bike") q.set("mode", "bike");
+    if (dist) q.set("d", dist);
+    var on = CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return el && el.checked; }).map(function (c) { return c.id; });
+    if (on.length) q.set("ctx", on.join(","));
+    if (picked) q.set(picked.kind, picked.kind === "block" ? picked.i : picked.k);
+    if (picked && imgPicked) q.set("img", imgPicked);
+    if (moved) { var c = map.getCenter(); q.set("z", map.getZoom().toFixed(2)); q.set("lat", c.lat.toFixed(5)); q.set("lng", c.lng.toFixed(5)); }
+    var str = q.toString().replace(/%2C/g, ",");
+    var url = location.pathname + (str ? "?" + str : "") + location.hash;
+    if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", url);
   }
 
   function keys() {
@@ -335,7 +424,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     document.getElementById("key-blocks").innerHTML = h;
     document.getElementById("key-corners").innerHTML =
       '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[4] + '"></span>Corner</li>' +
-      '<li><span class="dot" style="background:' + COLORS[4] + ';border:2px solid #1d1d1d;width:14px;height:14px;margin:0 3px 0 5px"></span>Signal</li>' +
+      '<li><span class="dot" style="background:' + COLORS[4] + ';border:1.5px solid #59626f;width:12px;height:12px;margin:0 4px 0 6px"></span>Signal</li>' +
       '<li><span class="dot" style="background:#c9cdd2;border:1.2px solid #59626f"></span>All-way stop, no score yet</li>' +
       '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>';
   }
@@ -345,7 +434,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       return '<label id="lb-' + c.id + '"' + (c.bike ? ' style="display:none"' : "") + '><input type="checkbox" id="cx-' + c.id + '"><span>' + (c.mk || "") + esc(c.label) + (c.sub ? '<span class="sub">' + esc(c.sub) + "</span>" : "") +
         (c.id === "mph" ? '<span class="zoomhint" id="mph-hint">Zoom in to read speeds</span>' : "") + "</span></label>";
     }).join("");
-    CTX.forEach(function (c) { document.getElementById("cx-" + c.id).addEventListener("change", function (e) { toggleCtx(c.id, e.target.checked); }); });
+    CTX.forEach(function (c) { document.getElementById("cx-" + c.id).addEventListener("change", function (e) { toggleCtx(c.id, e.target.checked); writeUrl(); }); });
   }
 
   function vis(id, on) { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none"); }
@@ -406,7 +495,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var v = map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ["views-alt"] });
     if (v.length) return showView(v[0].properties.id);
     var h = hit(e.point);
-    if (!h) { if (detailView) return exitDetail(); picked = null; map.getSource("pick").setData(sfMap.collection([])); return empty(); }
+    if (!h) { if (detailView) return exitDetail(); picked = null; imgPicked = null; map.getSource("pick").setData(sfMap.collection([])); writeUrl(); return empty(); }
     if (h.kind === "block") h.at = [e.lngLat.lng, e.lngLat.lat];
     select(h, true);
   }
@@ -467,20 +556,21 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 
   // Back keeps the reader's own pan or zoom made in the detail view (Bryan, 2026-11-30); only our fly-to is undone.
   var detailView = false, saved = null, userMoved = false;
-  function enterDetail(center) {
+  function enterDetail(center, keepView) {
     if (!detailView) { saved = { center: map.getCenter(), zoom: map.getZoom() }; userMoved = false; }
     detailView = true;
     document.querySelector(".app").classList.add("detail");
-    setTimeout(function () { map.resize(); map.flyTo({ center: center, zoom: Math.max(map.getZoom(), picked && picked.kind === "corner" ? 16.6 : 16), duration: 700 }); }, 0);
+    setTimeout(function () { map.resize(); if (!keepView) map.flyTo({ center: center, zoom: Math.max(map.getZoom(), picked && picked.kind === "corner" ? 16.6 : 16), duration: 700 }); }, 0);
   }
   function exitDetail() {
     detailView = false;
     document.querySelector(".app").classList.remove("detail");
-    picked = null;
+    picked = null; imgPicked = null;
     map.getSource("pick").setData(sfMap.collection([]));
     map.getSource("moves").setData(sfMap.collection([]));
     curIms = null; drawViews(null);
     empty();
+    writeUrl();
     setTimeout(function () { map.resize(); if (saved && !userMoved) map.flyTo({ center: saved.center, zoom: saved.zoom, duration: 600 }); }, 0);
   }
   function dv(head, img, rows) {
@@ -489,9 +579,11 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function backBtn() { return '<button type="button" class="back" id="back">&larr; Back to the map</button>'; }
   function wireBack() { var b = document.getElementById("back"); if (b) b.addEventListener("click", exitDetail); }
 
-  function select(h, fly) {
+  function select(h, fly, keepView) {
+    if (h !== picked) imgPicked = null; else if (imgPicked) pendingImg = imgPicked;   // a mode switch keeps the photo picked
     picked = h;
-    if (fly) enterDetail(h.kind === "block" ? (h.at || D.runs[h.i][Math.floor(D.runs[h.i].length / 2)]) : D.cp[h.k]);
+    writeUrl();
+    if (fly) enterDetail(h.kind === "block" ? (h.at || D.runs[h.i][Math.floor(D.runs[h.i].length / 2)]) : D.cp[h.k], keepView);
     setTimeout(reveal, 0);
     var P = document.getElementById("panel");
     P.innerHTML = "<p class='pill'>Loading…</p>";
@@ -653,6 +745,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       b.addEventListener("click", function () { showView(b.dataset.id); });
     });
     drawViews(curIms && curIms.length ? curIms[0][0] : null);
+    var want = pendingImg; pendingImg = null;
+    if (want && curIms && curIms.some(function (im) { return String(im[0]) === want; })) showView(want);
   }
   // Switch the photo: the iframe, the buttons and the dots on the map stay in step.
   function showView(id) {
@@ -662,6 +756,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var o = document.getElementById("mly-open");
     if (o) o.href = "https://www.mapillary.com/app/?pKey=" + encodeURIComponent(id) + "&focus=photo";
     drawViews(String(id));
+    imgPicked = curIms && curIms.length && String(curIms[0][0]) === String(id) ? null : String(id);
+    writeUrl();
   }
   function drawViews(id) {
     var F = [];
@@ -698,6 +794,9 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   document.getElementById("about-close").addEventListener("click", function () { document.getElementById("about").close(); });
   document.getElementById("m-walk").addEventListener("click", function () { setMode("walk"); });
   document.getElementById("m-bike").addEventListener("click", function () { setMode("bike"); });
+  var ds = document.getElementById("dist");
+  for (var n = 1; n <= 11; n++) ds.insertAdjacentHTML("beforeend", '<option value="' + n + '">District ' + n + "</option>");
+  ds.addEventListener("change", function () { setDist(+ds.value, true); });
   buildCtx();
   setup();
 })();

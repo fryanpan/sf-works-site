@@ -92,14 +92,14 @@ tr.worst td { background: var(--seq-2-soft); }
 (function () {
   "use strict";
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
-  var BREAKS = [250, 500, 750];                          // per mille; the four classes below
-  var LABELS = ["Under 25%", "25 to 50%", "50 to 75%", "75% or more"];
+  var BREAKS = [250, 500, 750, 900];                     // per mille; the five classes below
+  var LABELS = ["Under 25%", "25 to 50%", "50 to 75%", "75 to 90%", "90% or more"];
   var mode = "walk", cornersOnly = false, D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
 
-  // Bryan, 2026-11-30: under 75% is bad, and the bands under it matter; 75% and up is one class.
+  // Bryan, 2026-11-30: under 75% is bad and the bands under it matter; 75 to 90% and 90% or more split.
   // The three bad bands are viridis samples, dark to light, so lightness carries the order under
-  // every colour-vision deficiency; 75% and up is a pale neutral so the bad streets stand out.
-  var COLORS = ["#440154", "#3b528b", "#21918c", "#d3d8de"];
+  // every colour-vision deficiency; 75 to 90% is the next viridis step and 90% or more a pale neutral.
+  var COLORS = ["#440154", "#3b528b", "#21918c", "#7ad151", "#d3d8de"];
   function colorExpr(prop) {
     var e = ["step", ["get", prop], COLORS[0]];
     BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
@@ -146,7 +146,7 @@ tr.worst td { background: var(--seq-2-soft); }
     var b = D.b, runs = sfMap.decode(b.lines);
     D.runs = runs;
     var walkF = [], bikeF = [], offF = [], facF = [], spdF = [];
-    D.miles = { walk: [0, 0, 0, 0], bike: [0, 0, 0, 0] };
+    D.miles = { walk: [0, 0, 0, 0, 0], bike: [0, 0, 0, 0, 0] };
     runs.forEach(function (run, i) {
       if (run.length < 2) return;
       var g = { type: "LineString", coordinates: run }, mi = lengthFt(run) / 5280;
@@ -390,10 +390,13 @@ tr.worst td { background: var(--seq-2-soft); }
     var w = c.walk[k], b = c.bike[k], mine = mode === "walk" ? w : b;
     var h = "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal; stop signs on some approaches or none") + ", network node " + c.node[k] + "</p>";
     var col = mode === "walk" ? 6 : 7, worst = -1, wv = Infinity;
-    rows.forEach(function (r, j) { var x = r[col]; if (r[5] && x && x[1] != null && x[1] < wv) { wv = x[1]; worst = j; } });
+    rows.forEach(function (r, j) {
+      if (mode === "walk") { if (r[8] === 2 && r[9] < wv) { wv = r[9]; worst = j; } return; }
+      var x = r[col]; if (r[5] && x && x[1] != null && x[1] < wv) { wv = x[1]; worst = j; }
+    });
     var why = mode === "walk" ? c.why[k] : c.whyb[k];
     if (mine == null && why != null && why >= 0) h += "<p class='meta'><b>" + esc(c.whys[why]) + ".</b></p>";
-    if (worst >= 0) h += "<p class='meta'>The dot's colour is the worst crossing a route going straight through takes, marked below.</p>";
+    if (worst >= 0) h += "<p class='meta'>The dot's colour is the worst crossing " + (mode === "walk" ? "a walking trip is charged here" : "a route going straight through takes") + ", marked below.</p>";
     h += "<h2>Crossings</h2><table><thead><tr><th>Crossing</th><th>Walk</th><th>Bike</th><th>Street crossed</th></tr></thead><tbody>";
     rows.forEach(function (r, j) {
       var cell = function (x) {
@@ -406,7 +409,8 @@ tr.worst td { background: var(--seq-2-soft); }
         else if (x[3]) s += '<span class="src">' + Object.keys(x[3]).map(function (key) { return esc(key) + " " + esc(x[3][key]); }).join(", ") + "</span>";
         return "<td>" + s + "</td>";
       };
-      h += "<tr" + (j === worst ? ' class="worst"' : "") + "><td>" + (j === worst ? '<span class="k modelled">Worst</span> ' : "") + "Across " + esc(title(S.s[r[1]])) + '<span class="src">from ' + esc(title(S.s[r[0]])) + (r[5] ? ", going straight" : ", turning only: routes don't charge it") + "</span></td>" + cell(r[6]) + cell(r[7]) +
+      h += "<tr" + (j === worst ? ' class="worst"' : "") + "><td>" + (j === worst ? '<span class="k modelled">Worst</span> ' : "") + "Across " + esc(title(S.s[r[1]])) + '<span class="src">from ' + esc(title(S.s[r[0]])) + (mode === "walk" ? (r[8] === 2 ? "; trips charge this crossing " + pc(r[9]) : r[8] === 1 ? "; trips don't charge it: a walker can go round the other way" : "; trips don't charge it: no score") :
+          (r[5] ? ", going straight" : ", turning only: routes don't charge it")) + "</span></td>" + cell(r[6]) + cell(r[7]) +
         '<td class="v">' + (r[3] == null ? "no traffic figure" : fmt(r[3]) + " vph") + '<span class="src">' + r[2] + " lanes, " + r[4] + " mph limit</span></td></tr>";
     });
     h += "</tbody></table><p class='meta'>Uncontrolled crossings use Jensen's Danish crossing ratings, not calibrated to SF; walking across a signal uses the HCM signalized pedestrian score. All-way stops have no score yet, and biking through a signal has none. Traffic is the crossed street's two-way peak hour.</p>";
@@ -451,7 +455,7 @@ tr.worst td { background: var(--seq-2-soft); }
   function empty() {
     document.getElementById("panel").innerHTML = '<div class="empty"><h3>Tap a block or a corner</h3><p>The panel shows its score, every input behind it with where the input came from, and the nearest street imagery.</p>' +
       "<p class='meta'>A block's colour is the share of people who'd be comfortable " + (mode === "walk" ? "walking it: Jensen's Danish ratings, fed SF's sidewalk, parking, tree and median data." : "riding it: each kind of bike facility set to SF residents' answers in SFMTA's 2023 survey, with Jensen's model ranking blocks within a kind. Where a block's two directions differ, it's drawn as two lines.") +
-      " A corner's dot is the worst crossing a route going straight through it takes.</p><p class='meta'>Scores from lib/comfort.py, " + esc((D.meta || {}).commit || "") + ".</p></div>";
+      " A corner's dot is the worst crossing " + (mode === "walk" ? "a walking trip is charged there, going any way round the corner" : "a route going straight through it takes") + ".</p><p class='meta'>Scores from lib/comfort.py, " + esc((D.meta || {}).commit || "") + ".</p></div>";
   }
 
   document.getElementById("m-walk").addEventListener("click", function () { setMode("walk"); });

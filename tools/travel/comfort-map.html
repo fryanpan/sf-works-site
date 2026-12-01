@@ -123,7 +123,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   <p>A block's colour is the share of people who'd be comfortable walking or riding it. Walking uses Jensen's Danish ratings, fed SF's sidewalk widths (DataSF 4g86-grxu), parking census (9ivs-nf5y), street trees (tkzw-k3nq) and medians. Biking sets each kind of bike facility to SF residents' answers in SFMTA's 2023 survey, with Jensen's model ranking blocks within a kind. Where a block's two directions differ for biking, it's drawn as two lines. The colours are ColorBrewer BrBG, diverging at 75%.</p>
   <p>Blocks with no traffic count use their street class's median. A test of three ways to estimate them on 1,130 counted residential blocks found none much better (67% against 64% on the right side of 100 vehicles an hour), so this is an open gap we haven't filled.</p>
   <h2>Corners</h2>
-  <p>A walking corner's dot is the worst crossing a walking trip is charged there, going any way round the corner (the trip layer's sided walking graph). A biking corner's dot is the worst crossing a route going straight through takes. Uncontrolled crossings use Jensen's Danish crossing ratings, not calibrated to SF. Walking across a signal uses the HCM signalized pedestrian score, less the older walkers who can't finish in the walk time; riding straight through a signal uses the HCM bicycle score. All-way stops have no score yet. Traffic is the crossed street's two-way peak hour. Corners with no score appear only once you zoom in. In a corner's panel, each crossing's inputs open under "Inputs".</p>
+  <p>A walking corner's dot is the worst crossing a walking trip is charged there, going any way round the corner (the trip layer's sided walking graph). A biking corner's dot is the worst move a route can make there: going straight through, or turning left. A left from the traffic lane uses FHWA's Bike Intersection Safety Index left-turn model (traffic and speed on the street ridden, a bike lane, lanes to cross, a signal, parking), put on the same scale as the signal crossings, which is our own step. On a separated lane we assume riders turn in two stages, so the left counts as two crossings, as Oregon DOT's method does. Right turns aren't charged. The arrows at a selected corner show each move by its share, right turns dashed. Uncontrolled crossings use Jensen's Danish crossing ratings, not calibrated to SF. Walking across a signal uses the HCM signalized pedestrian score, less the older walkers who can't finish in the walk time; riding straight through a signal uses the HCM bicycle score. All-way stops have no score yet. Traffic is the crossed street's two-way peak hour. Corners with no score appear only once you zoom in. In a corner's panel, each crossing's inputs open under "Inputs".</p>
   <h2>Context layers</h2>
   <ul>
     <li>Injuries: DataSF nwes-mmgh, via the Street Safety map's reads. Heat maps at city zoom, dots from about zoom 15.</li>
@@ -256,7 +256,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     map.addLayer({ id: "fac-route", type: "line", source: "fac", filter: ["==", ["get", "f"], 3], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [0.4, 2] } });
     map.addLayer({ id: "fac-slow", type: "line", source: "fac", filter: ["==", ["get", "sl"], 1], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [5, 2.5], "line-offset": ["interpolate", ["linear"], ["zoom"], 13, 2, 15, 4, 17, 6] } });
     map.addLayer({ id: "corners", type: "circle", source: "corners", paint: cornerPaint("w") });
-    // Moves through the selected corner (biking): straight moves by the share the trips charge, turns dashed.
+    // Moves through the selected corner (biking): straight moves and lefts by the share the trips charge, right turns dashed.
     map.addSource("moves", { type: "geojson", data: sfMap.collection([]) });
     map.addLayer({ id: "moves-case", type: "line", source: "moves", filter: [">=", ["get", "s"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1d1d1d", "line-width": 8 } });
     map.addLayer({ id: "moves", type: "line", source: "moves", filter: [">=", ["get", "s"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": colorExpr("s"), "line-width": 5 } });
@@ -564,6 +564,34 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     return '<details class="inp"><summary>' + esc(label) + '<span class="from">from ' + esc(title(S.s[r[0]])) + "</span></summary>" + L.map(function (t) { return '<span class="src">' + esc(t) + "</span>"; }).join("") + "</details>";
   }
 
+  // Left turns at the corner (biking): each street pair's share, how it's made, and its inputs collapsed.
+  function leftsHtml(lt, worstCross) {
+    var lowest = Math.min.apply(null, lt.map(function (r) { return r[2]; }));
+    var h = "<h2>Left turns</h2><table><thead><tr><th>Left</th><th>Value</th><th>How</th></tr></thead><tbody>";
+    lt.forEach(function (r) {
+      var f = r[5] || {}, L = [];
+      if (r[3] === 1) {
+        L.push("Two stages: across " + title(S.s[r[1]]) + ", then across " + title(S.s[r[0]]));
+        (f.stages || []).forEach(function (s, j) { L.push("Stage " + (j + 1) + ": " + (s[1] == null ? s[0] + ", no score (counts as 100%)" : pc(s[1]) + (s[0] === "signal" ? " at the signal" : ""))); });
+      } else {
+        L.push("Bike ISI left-turn score " + (r[4] == null ? "?" : Number(r[4]).toFixed(2)) + " (1 best, 6 worst)");
+        L.push(fmt(Math.round(f.adt_k * 1000)) + " cars a day on " + title(S.s[r[0]]));
+        L.push(f.bl >= 0.99 ? "Painted bike lane on the approach" : f.bl > 0 ? "Painted bike lane on " + Math.round(f.bl * 100) + "% of directions" : "No bike lane on the approach");
+        L.push(f.ltcross + (f.ltcross === 1 ? " lane" : " lanes") + " to cross to the left lane");
+        L.push(f.mph + " mph limit" + (f.hispd ? " (35 or more)" : ""));
+        L.push(f.signal ? "Signal" : "No signal");
+        L.push(f.parking ? "Curb parking" + (f.parking_src === "assumed" ? " (no census row, assumed)" : "") : "No curb parking");
+        if (r[3] === 2) L.push("One direction turns in two stages; the shares are averaged");
+      }
+      L.push("Oregon DOT left-turn stress: LTS " + f.odot + " of 4");
+      var how = r[3] === 1 ? '<span class="k measured">Two stages</span>' : r[3] === 2 ? '<span class="k modelled">Mixed</span>' : '<span class="k default">From the lane</span>';
+      var worst = r[2] === lowest && r[2] < worstCross;
+      h += "<tr" + (worst ? ' class="worst"' : "") + '><td><details class="inp"><summary>' + (worst ? "Worst: " : "") + esc(title(S.s[r[0]])) + " onto " + esc(title(S.s[r[1]])) + "</summary>" +
+        L.map(function (t) { return '<span class="src">' + esc(t) + "</span>"; }).join("") + '</details></td><td class="v">' + pc(r[2]) + "</td><td>" + how + "</td></tr>";
+    });
+    return h + "</tbody></table>";
+  }
+
   var sid0 = -1;
   function cornerPanel(k, cd, pt) {
     var rows = cd.r;
@@ -580,11 +608,13 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       if (mode === "walk") { if (r[8] === 2 && r[9] < wv) { wv = r[9]; worst = j; } return; }
       var x = r[col]; if (r[5] && x && x[1] != null && x[1] < wv) { wv = x[1]; worst = j; }
     });
+    var ltLow = mode === "bike" && cd.lt && cd.lt.length ? Math.min.apply(null, cd.lt.map(function (r) { return r[2]; })) : Infinity;
+    if (ltLow < wv) worst = -1;   // a left is the corner's worst move: it's marked in the left-turn table
     var why = mode === "walk" ? c.why[k] : c.whyb[k];
     if (mine == null && why != null && why >= 0) h += "<p class='meta'><b>" + esc(c.whys[why]) + ".</b></p>";
     var head = h, img = mly(pt, cd.m, "this corner");
     h = "";
-    if (mode === "bike" && cd.mv && cd.mv.length) h += '<p class="meta"><span class="sw" style="display:inline-block;vertical-align:middle;background:' + COLORS[2] + ';height:4px"></span> Straight, by share &nbsp; <span class="sw" style="display:inline-block;vertical-align:middle;background:repeating-linear-gradient(90deg,#59626f 0 4px,transparent 4px 7px);height:2px"></span> Turn, not charged</p>';
+    if (mode === "bike" && cd.mv && cd.mv.length) h += '<p class="meta"><span class="sw" style="display:inline-block;vertical-align:middle;background:' + COLORS[2] + ';height:4px"></span> Straight or left, by share &nbsp; <span class="sw" style="display:inline-block;vertical-align:middle;background:repeating-linear-gradient(90deg,#59626f 0 4px,transparent 4px 7px);height:2px"></span> Not charged</p>';
     h += "<h2>Why this score</h2><table><thead><tr><th>Crossing</th><th>Value</th><th>Trips</th></tr></thead><tbody>";
     rows.forEach(function (r, j) {
       var x = r[col], ctl = x ? S.s[x[0]] : null, f = (x && x[3]) || {};
@@ -595,6 +625,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         '</td><td class="v">' + share + "</td><td>" + tag + "</td></tr>";
     });
     h += "</tbody></table>";
+    if (mode === "bike" && cd.lt && cd.lt.length) h += leftsHtml(cd.lt, wv);
     document.getElementById("panel").innerHTML = dv(head, img, h);
     wireMly(); wireBack();
   }

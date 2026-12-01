@@ -14,7 +14,12 @@ inputs), rerunning this script redraws the map from the new code with no change 
             the bikeway data gives row miles per direction of travel but not which side, so the panel says "one
             direction" and "the other".
   corners   biking: residents-travel.py crossing_shares(), the share the trip layer charges for each straight move through a
-            corner; a corner's dot is the lowest of those (a trip is scored by its worst crossing). The panel lists
+            corner, and left_turns(), its share for each left or U-turn (lib/bike_turns.py: FHWA's Bike ISI left-turn
+            model turned into a share, or two crossings on a separated lane), moves classed by turn_moves() (SFCTA
+            BikeRouter's angle rule); a corner's dot is the lowest of those (a trip is scored by its worst crossing).
+            The corner's move arrows are coloured by those shares, right turns dashed (the trip layer charges them
+            nothing), and the panel lists each left with its score and inputs. meta.json "left_turns" holds the
+            share's spread and its check against ODOT's Exhibit 14-10 left-turn table. The panel lists
             ComfortNetwork.crossing() for every street crossed from every arriving street, with any extra figures the
             model returns. Walking follows the trip layer's sided walking graph instead (corner_costs(): every move between two
             sides of the corner, the easier way round, by its worst leg), so a walking dot is the lowest share over
@@ -489,8 +494,14 @@ def build(use_mapillary=True):
     bike_moves = RT.crossing_shares(S, cnet, "bike")
     for (j, p, i), s in bike_moves.items():
         corner_min["bike"][p] = min(s, corner_min["bike"].get(p, 1.0))
-    bear = RT.leg_bearings(S)
-    moves_at = {}
+    # Lefts and U-turns: the share the trip layer charges them (residents-travel.py left_turns(), lib/bike_turns.py),
+    # between ridden blocks only, as the bike graph rides them.
+    turns = RT.turn_moves(S, cnet)
+    ridden_ix = {i for i in range(nb) if cnet.score(i, "bike") is not None and B["a"][i] != B["b"][i]}
+    lefts = {key: x for key, x in RT.left_turns(S, cnet, turns).items() if key[0] in ridden_ix and key[2] in ridden_ix}
+    for (j, p, i), x in lefts.items():
+        corner_min["bike"][p] = min(x["share"], corner_min["bike"].get(p, 1.0))
+    moves_at, left_rows = {}, {}
     corners = []   # [node, walk per mille or None, bike per mille or None, state]
     corner_details = {}
     for p in sorted(at):
@@ -543,7 +554,8 @@ def build(use_mapillary=True):
         art = int(any(cnet.arterial(k) for k in at[p]))
         corners.append([p, pct(corner_min["walk"].get(p)), pct(corner_min["bike"].get(p)), ["open", "signal", "stop"].index(state), why[0], why[1], art])
         corner_details[p] = rows
-        moves_at[p] = bike_moves_at(B, cnet, at[p], p, bear, bike_moves)
+        moves_at[p] = bike_moves_at(B, at[p], p, turns, bike_moves, lefts, ridden_ix)
+        left_rows[p] = left_rows_at(B, at[p], p, lefts)
 
     # ---- Mapillary images near each corner and along each block ----
     targets, owner, tmeta = [], [], []
@@ -581,8 +593,8 @@ def build(use_mapillary=True):
                 mly_c[key] = im
     for i in range(nb):
         details[i]["m"] = mly_b.get(i) if near is not None else None
-    corner_details = {p: {"r": rows, "m": mly_c.get(p) if near is not None else None, "mv": moves_at[p]}
-                      for p, rows in corner_details.items()}
+    corner_details = {p: {"r": rows, "m": mly_c.get(p) if near is not None else None, "mv": moves_at[p],
+                          "lt": left_rows[p]} for p, rows in corner_details.items()}
 
     # ---- tiles of details, by block midpoint and corner point ----
     tiles = collections.defaultdict(lambda: {"b": {}, "c": {}})
@@ -626,6 +638,7 @@ def build(use_mapillary=True):
     }
     meta = {
         "about": __doc__.split("\n")[0],
+        "left_turns": left_summary(lefts),
         "commit": commit(),
         "data_read": read(ROOT / "site/data/street-roles/calm.json")["data_read"],
         "walk_inputs_read": walk_read, "traffic_k": lay["k"], "occupancy": cnet.occupancy,
@@ -649,26 +662,89 @@ def build(use_mapillary=True):
             "strings": {"s": STR, "kinds": KINDS}}
 
 
-def bike_moves_at(B, cnet, here, p, bear, bike_moves):
-    """Every riding move through corner p as [arriving block, leaving block, kind 0 straight / 1 left / 2 right, share
-    per mille]: share is what residents-travel.py crossing_shares() charges a straight move, -1 a straight move it
-    sets no share for, -2 a turn (the trip layer charges turns nothing at the corner). Straight is the same street
-    name on both sides, as crossing_shares() reads it; a turn's side comes from the legs' bearings (leg_bearings(),
-    radians anticlockwise from east)."""
-    legs = [k for k in here if B["a"][k] != B["b"][k] and not cnet.walk_role[k] and (k, p) in bear]
+def bike_moves_at(B, here, p, turns, bike_moves, lefts, ridden_ix):
+    """Every riding move through corner p as [arriving block, leaving block, kind 0 through / 1 left / 2 right / 3
+    U-turn, share per mille]: kinds from residents-travel.py turn_moves() (SFCTA BikeRouter's angle rule). The share is
+    what the trip layer charges: a left or U-turn its left-turn share (left_turns()); a through move on the same
+    street name crossing_shares()' share, -1 where it sets none; -2 a right turn or a through move onto another street
+    name, which the trip layer charges nothing at the corner."""
+    legs = [k for k in here if k in ridden_ix]
     out = []
     for j in legs:
         for i in legs:
-            if i == j:
+            t = turns.get((j, p, i))
+            if i == j or t is None:
                 continue
-            if B["name"][i] == B["name"][j] and B["name"][j]:
+            if t in ("L", "U"):
+                out.append([j, i, 1 if t == "L" else 3, pct(lefts[(j, p, i)]["share"])])
+            elif B["name"][i] == B["name"][j] and B["name"][j]:
                 s = bike_moves.get((j, p, i))
-                out.append([j, i, 0, -1 if s is None else pct(s)])
+                out.append([j, i, 0 if t == "T" else 2, -1 if s is None else pct(s)])
             else:
-                heading = bear[(j, p)][0] + math.pi          # riding in along j, toward the corner
-                turn = (bear[(i, p)][0] - heading + math.pi) % (2 * math.pi) - math.pi
-                out.append([j, i, 1 if turn > 0 else 2, -2])
+                out.append([j, i, 0 if t == "T" else 2, -2])
     return out
+
+
+HOW = ["traffic", "two_stage", "mixed"]
+
+
+def left_rows_at(B, here, p, lefts):
+    """The corner panel's left-turn rows, one per (street from, street onto), the lowest share over their blocks:
+    [from name, onto name, share per mille, how (HOW index), Bike ISI or None, {inputs}]. The inputs are
+    lib/bike_turns.py left_turn()'s, plus each stage's control and share on a two-stage left."""
+    best = {}
+    for j in here:
+        for k in here:
+            x = lefts.get((j, p, k))
+            if x is None:
+                continue
+            key = (B["name"][j], B["name"][k])
+            if key not in best or x["share"] < best[key]["share"]:
+                best[key] = x
+    rows = []
+    for (a, b), x in sorted(best.items()):
+        inp = {"adt_k": round(x["main_adt_k"], 1), "bl": round(x["bl"], 2), "signal": x["signal"], "hispd": x["hispd"],
+               "ltcross": x["ltcross"], "parking": x["parking"], "parking_src": x["parking_src"], "mph": x["mph"],
+               "odot": x["odot"]}
+        if "stages" in x:
+            inp["stages"] = [[c["control"], pct(c["share"])] for c in x["stages"]]
+        rows.append([sid(a), sid(b), pct(x["share"]), HOW.index(x["how"]), None if x["isi"] is None else round(x["isi"], 2), inp])
+    return rows
+
+
+def left_summary(lefts):
+    """{"count", "how": {how: count}, "share": [10th, 25th, 50th, 75th, 90th percentile], "odot": {BLTS: [count,
+    median share, 25th, 75th]} over the lefts made from the traffic lane, "spearman"}: the check against ODOT Exhibit
+    14-10 Bryan's ruling asks for."""
+    sh = sorted(x["share"] for x in lefts.values())
+    q = lambda v, f: round(v[min(len(v) - 1, int(f * len(v)))], 3) if v else None   # noqa: E731
+    by = collections.defaultdict(list)
+    tr = [x for x in lefts.values() if x["how"] == "traffic"]
+    for x in tr:
+        by[x["odot"]].append(x["share"])
+    # Spearman's rank correlation between ODOT's level and the share (ties at their mean rank), standard library only
+    def ranks(v):
+        order = sorted(range(len(v)), key=lambda i: v[i])
+        r = [0.0] * len(v)
+        i = 0
+        while i < len(order):
+            j = i
+            while j + 1 < len(order) and v[order[j + 1]] == v[order[i]]:
+                j += 1
+            for t in range(i, j + 1):
+                r[order[t]] = (i + j) / 2.0
+            i = j + 1
+        return r
+    rho = None
+    if len(tr) > 2:
+        a, b = ranks([x["odot"] for x in tr]), ranks([x["share"] for x in tr])
+        ma, mb = sum(a) / len(a), sum(b) / len(b)
+        cov = sum((x - ma) * (y - mb) for x, y in zip(a, b))
+        rho = round(cov / math.sqrt(sum((x - ma) ** 2 for x in a) * sum((y - mb) ** 2 for y in b)), 3)
+    return {"count": len(sh), "how": dict(sorted(collections.Counter(x["how"] for x in lefts.values()).items())),
+            "share": [q(sh, f) for f in (0.1, 0.25, 0.5, 0.75, 0.9)],
+            "odot": {str(k): [len(v), q(sorted(v), 0.5), q(sorted(v), 0.25), q(sorted(v), 0.75)] for k, v in sorted(by.items())},
+            "spearman": rho}
 
 
 def commit():

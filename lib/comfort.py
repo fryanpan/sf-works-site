@@ -518,17 +518,11 @@ class ComfortNetwork:
     # ---- crossings ----
     def crossed(self, g):
         """(lanes, two-way vehicles an hour, speed limit mph) of a crossed street group at a corner, read the way
-        calm.CalmNetwork.cross_stress() reads it: a divided street's width and volume are half the sum over both
-        carriageways."""
-        B = self.B
-        two = [k for k in g if not self.one_way(k)]
-        one = [k for k in g if self.one_way(k)]
-        lanes = max([B["lanes"][k] for k in two] + [sum(B["lanes"][k] for k in one) / 2.0 if len(one) > 1 else
-                                                     max([B["lanes"][k] for k in one] or [0])])
-        vt = [self.vol[k] for k in two if k in self.vol]
-        vo = [self.vol[k] for k in one if k in self.vol]
-        vols = vt + ([sum(vo) / 2.0] if len(vo) > 1 else vo)
-        return lanes, (max(vols) if vols else None), max(B["mph"][k] for k in g)
+        calm.CalmNetwork.cross_stress() reads it (calm.arm_lanes_volume()): a divided street's two carriageways are
+        one arm, their lanes added and their volume, the pair's two-way total on each, counted once, then the widest
+        and busiest arm."""
+        lanes, v = CALM.arm_lanes_volume(self.B, g, self.pairs, self.vol)
+        return lanes, v, max(self.B["mph"][k] for k in g)
 
     def crossing(self, mode, j, p, g):
         """One crossing of street group g (block indexes) at corner p, arriving on block j. Returns {"control",
@@ -608,15 +602,7 @@ def speed_ratio(B, mean_mph):
     return out
 
 
-def divided_pairs(blocks, traffic_rows):
-    """{block index: other carriageway's index} from the traffic layer's divided_with."""
-    ix = {c: i for i, c in enumerate(blocks["cnn"])}
-    out = {}
-    for r in traffic_rows:
-        i, j = ix.get(r["cnn"]), ix.get(r.get("divided_with"))
-        if i is not None and j is not None and i != j:
-            out[i], out[j] = j, i
-    return out
+divided_pairs = CALM.divided_pairs   # {block index: other carriageway's index} from the layer's divided_with
 
 
 def load_walk_data(path=WALK_INPUTS):

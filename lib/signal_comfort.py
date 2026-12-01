@@ -309,17 +309,9 @@ def width_ft(net, i):
 
 
 def street_arms(net, g):
-    """The crossed street group g split into arms: [[block, ...], ...], a divided street's two carriageways (each
-    other's net.pairs) as one arm, every other block an arm of its own."""
-    arms, done = [], set()
-    for k in sorted(g):
-        if k in done:
-            continue
-        q = net.pairs.get(k)
-        arm = [k] + ([q] if q is not None and q in g and q not in done else [])
-        done.update(arm)
-        arms.append(arm)
-    return arms
+    """The crossed street group g split into arms (calm.street_arms(): a divided pair is one arm)."""
+    import calm
+    return calm.street_arms(g, net.pairs)
 
 
 def arm_figures(net, g):

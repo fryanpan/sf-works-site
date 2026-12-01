@@ -327,7 +327,8 @@ def class_vph(net, i):
     (Fable review, 2026-11-30)."""
     if i in net.vol:
         return float(net.vol[i])
-    return net._sig.per_lane.get(net.B["cls"][i], 0.0) * net.road_lanes(i)
+    f = net.vol_factor(i) if hasattr(net, "vol_factor") else 1.0
+    return net._sig.per_lane.get(net.B["cls"][i], 0.0) * net.road_lanes(i) * f
 
 
 def _median(v):
@@ -386,7 +387,8 @@ def score(net, j, p, g):
     lanes, v, w, width_src = arm_figures(net, g)
     vol_src = "layer"
     if v is None:   # no figure for the crossed street: its class's median per lane, times its lanes
-        v, vol_src = max(net._sig.per_lane.get(net.B["cls"][k], 0.0) for k in g) * lanes, "class"
+        f = net.vol_factor if hasattr(net, "vol_factor") else (lambda k: 1.0)
+        v, vol_src = max(net._sig.per_lane.get(net.B["cls"][k], 0.0) * f(k) for k in g) * lanes, "class"
     sp = [s85(net, k) for k in g]
     speed = sum(x for x, _ in sp) / len(sp)
     out = crossing(lanes, v, speed, net.mot(j), w)

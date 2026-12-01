@@ -248,6 +248,41 @@ class Network(unittest.TestCase):
         self.assertEqual(net.crossing("bike", 0, 2, (2, 3))["control"], "signal")
 
 
+class Changes(unittest.TestCase):
+    """ComfortNetwork.with_changes(), the Street Roles Map's roles applied to a copy of today's network."""
+
+    def test_today_untouched(self):
+        net = toy()
+        before = {c: net.block(c) for c in ("1", "2", "3", "4")}
+        net.with_changes([0.5, 0.5, 1.04, 1.04], separated=[2], slow_on=[1], slow_cut_mph=3.6)
+        self.assertEqual({c: net.block(c) for c in ("1", "2", "3", "4")}, before)
+        self.assertIsNone(net.factor)
+
+    def test_factor_and_facilities(self):
+        net = toy()
+        new = net.with_changes([0.5, 0.5, 1.0, 1.0], separated=[2], slow_on=[1], slow_cut_mph=3.6)
+        self.assertEqual(new.mot(0), 25.0)
+        self.assertEqual([t for _, _, t in new.bike_types(2)], ["flex"])      # B St gets posts both ways
+        self.assertEqual([t for _, _, t in new.bike_types(1)], ["slow"])      # A St's second block a Slow Street
+        self.assertGreater(new.block("3")["bike"], net.block("3")["bike"])
+        self.assertGreater(new.block("2")["bike"], net.block("2")["bike"])
+        # a counted block made a Slow Street runs slower; block 0 is counted at 18 mph but not changed
+        self.assertAlmostEqual(new.speed_kmh(0), 18.0 * C.KMH_PER_MPH)
+        cut = net.with_changes(slow_on=[0], slow_cut_mph=3.6)
+        self.assertAlmostEqual(cut.speed_kmh(0), (18.0 - 3.6) * C.KMH_PER_MPH)
+        # a block with no figure takes its class median times its factor
+        del net.vol[1]
+        self.assertEqual(net.with_changes([1.0, 0.5, 1.0, 1.0]).mot(1), 25.0)
+        with self.assertRaises(ValueError):
+            new.with_changes()
+
+    def test_slow_off(self):
+        net = toy()
+        net.bikeways["2"] = {"m": {}, "s": 2 * 300 / 5280}
+        self.assertEqual([t for _, _, t in net.with_changes(slow_off=[1]).bike_types(1)], ["shared"])
+        self.assertEqual([t for _, _, t in net.bike_types(1)], ["slow"])
+
+
 HELD = os.path.exists(C.STREETS) and os.path.exists(C.INPUTS) and os.path.getsize(C.INPUTS) > 10000
 
 

@@ -1,8 +1,8 @@
 // Street Roles Map: every San Francisco street gets one job (through traffic, local trips or bikes), its bike
 // traffic stress today and with those roles and the Biking and Rolling Plan network built, one stat row (SF
-// residents' short commutes connected on streets most adults will bike, today and with the network), and how much
-// of every walking and biking trip's route is calm, today and with the network (lib/calm.py's test, the crash fix
-// explorer's, on every trip in SF's ActivitySim run: tools/street-roles/street-roles.py calm).
+// residents' short commutes connected on streets most adults will bike, today and with the network), and how many
+// residents would be comfortable walking or biking to daily places, today and with the network (lib/comfort.py, the
+// comfort score How Residents Travel uses, on its trips: tools/street-roles/street-roles.py comfort).
 //
 // Bryan, on the preview, 2026-11-28: "we should be assessing traffic stress metrics somehow to summarize impact on
 // pedestrians on common trips and bikers", so the trip table. And "Where are these walking-specific streets? Local
@@ -26,14 +26,14 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
-import { SUMMARY, CALM, STREETS_FILE, COMMUTES_FILE, CALM_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
+import { SUMMARY, COMFORT, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
 
 export const path = "/transportation/street-roles";
 export const file = "transportation/street-roles/index.html";
 const ABOUT = `${path}/about`;
 const STREETS_PATH = `${path}/streets.json`;
 const COMMUTES_PATH = `${path}/commutes.json`;
-const CALM_PATH = `${path}/calm.json`;
+const COMFORT_PATH = `${path}/comfort.json`;
 const ROOT = nodePath.resolve(import.meta.dirname, "..", "..", "..");
 
 export const dataUpdated = SUMMARY.data_read;
@@ -41,7 +41,9 @@ export const dataUpdated = SUMMARY.data_read;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const pct = (n, d) => `${Math.round((100 * n) / d)}%`;
 const share = (x) => `${Math.round(100 * x)}%`;
-const T0 = CALM.shares;
+const Q0 = COMFORT.figures, NK = COMFORT.kinds.length, RES = COMFORT.residents;
+// Expected residents comfortable, on average over the kinds of daily place, and their share of all residents.
+const avg = (x) => x / NK;
 const S0 = SUMMARY;
 const VIEWS = [["roles", "Street roles"], ["today", "How bikeable today"], ["network", "How bikeable with the network"]];
 
@@ -80,7 +82,8 @@ const CSS = `<style>
 .sr-trips th[scope=row] { text-align: left; }
 .sr-trips thead th { font-size: 0.76rem; color: var(--muted); }
 .sr-trips th[scope=row] { padding-left: 0; }
-.sr-trips td.net { font-weight: 700; width: 3.2em; }
+.sr-trips td.net { font-weight: 700; }
+.sr-trips td .p { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 400; }
 .sr-trips td.to { width: 1.4em; text-align: center; color: var(--muted); }
 .sr-key { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.84rem; }
 .sr-key li { display: flex; align-items: center; gap: 7px; }
@@ -125,7 +128,7 @@ const roleKey = Object.keys(ROLE_LABELS).filter((r) => r !== "walk").map((r) => 
 
 const CONFIG = {
   colours: ROLE_COLOURS, labels: ROLE_LABELS, bands: STRESS_BANDS, total: S0.commuters_in_window,
-  today: S0.connected_today, network: S0.connected_network, views: VIEWS.map((v) => v[0]),
+  today: S0.connected_today, network: S0.connected_network, views: VIEWS.map((v) => v[0]), kinds: NK, residents: RES,
 };
 
 const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONFIG)}</script>
@@ -137,7 +140,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   var card = root.querySelector(".sr-card"), narrow = window.matchMedia("(max-width: 760px)");
   var $ = function (s) { return root.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
   var KEY = "sfworks.street-roles.edits";
-  var S = null, Cm = null, K = null, map = null, runs = null, nodeBlocks = null, net = null, count = C.network, sel = [];
+  var S = null, Cm = null, Q = null, map = null, runs = null, nodeBlocks = null, net = null, count = C.network, sel = [], comf = { bike: 0, walk: 0 };
   var st = { view: "roles", edits: {} };
   if (!narrow.matches) {
     var top = root.getBoundingClientRect().top + window.scrollY;
@@ -218,20 +221,28 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     $$("[data-view]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === st.view)); });
     var n = Object.keys(st.edits).length;
     $("[data-reset]").disabled = !n;
-    var d = count - C.network;
+    var d = count - C.network, parts = [];
+    var more = function (x) { return x > 0 ? sig2(x) + " more" : sig2(-x) + " fewer"; };
+    if (d) parts.push(more(d) + " commutes connected");
+    var cb = Math.round(comf.bike), cw = Math.round(comf.walk);
+    if (cb) parts.push(more(cb) + " residents comfortable biking");
+    if (cw) parts.push(cb ? more(cw) + " walking" : more(cw) + " residents comfortable walking");
     $("[data-edits]").textContent = !n ? "Tap a street to change its role." : !S ? "Loading your changes."
-      : d === 0 ? "You changed " + streetsChanged() + "."
-      : "Your changes: " + (d > 0 ? sig2(d) + " more" : sig2(-d) + " fewer") + " commutes connected.";
+      : !parts.length ? "You changed " + streetsChanged() + "."
+      : "Your changes: " + parts.join(", ") + ".";
     var mine = n ? '<li class="mine"><i></i>Changed by you</li>' : "";
     $("[data-key]").innerHTML = st.view === "roles" ? ${JSON.stringify(roleKey)} + mine
       : C.bands.map(function (b) { return '<li><i style="background:' + sfMapToken(b[2]) + '"></i>' + h(b[1]) + "</li>"; }).join("") + mine;
   }
   function sfMapToken(t) { return window.sfMap ? sfMap.token(t) : "var(" + t + ")"; }
-  // The trip table's "with the network" column: the calm share of every trip, on the roles as they stand.
+  // The trip table's "with the network" column: residents expected to be comfortable, on average over the kinds of
+  // daily place, on the roles as they stand.
   function trips() {
-    var s = function (x) { return Math.round(100 * x) + "%"; };
-    $("[data-trip=bike]").textContent = s(M.calmShare(S, K, "bike", roleOf));
-    $("[data-trip=walk]").textContent = s(M.calmShare(S, K, "walk", roleOf));
+    ["bike", "walk"].forEach(function (m) {
+      var x = M.comfortable(S, Q, m, roleOf) / C.kinds;
+      comf[m] = x - Q.figures[m].network / C.kinds;
+      $("[data-trip=" + m + "]").innerHTML = sig2(x) + '<span class="p">' + Math.round(100 * x / C.residents) + "%</span>";
+    });
   }
   function figures() {
     $("[data-net]").textContent = sig2(count);
@@ -353,8 +364,8 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
 
   var load = function (p) { return fetch(p).then(function (r) { if (!r.ok) throw new Error(p + " " + r.status); return r.json(); }); };
   // <link> hrefs, not data- attributes, so a SITE_BASE_PATH build prefixes them like every other href.
-  var dataP = Promise.all(["streets", "commutes", "calm"].map(function (k) { return load(document.querySelector("link[rel=sr-" + k + "]").href); })).then(function (d) {
-    S = d[0]; Cm = d[1]; K = d[2];
+  var dataP = Promise.all(["streets", "commutes", "comfort"].map(function (k) { return load(document.querySelector("link[rel=sr-" + k + "]").href); })).then(function (d) {
+    S = d[0]; Cm = d[1]; Q = d[2];
     runs = sfMap.decode(S.lines);
     var B = S.blocks;
     nodeBlocks = []; for (var n = 0; n < S.nodes; n++) nodeBlocks.push([]);
@@ -395,7 +406,7 @@ export function pages() {
   return [
     { path: STREETS_PATH, file: STREETS_PATH.slice(1), html: raw(STREETS_FILE), sitemap: false },
     { path: COMMUTES_PATH, file: COMMUTES_PATH.slice(1), html: raw(COMMUTES_FILE), sitemap: false },
-    { path: CALM_PATH, file: CALM_PATH.slice(1), html: raw(CALM_FILE), sitemap: false },
+    { path: COMFORT_PATH, file: COMFORT_PATH.slice(1), html: raw(COMFORT_FILE), sitemap: false },
   ];
 }
 
@@ -405,7 +416,7 @@ export function render() {
   <h1>Street Roles Map</h1>
   <p class="lede">Each street gets one role: through traffic, local trips, or bikes. With the network: these roles plus the full Biking and Rolling Plan.</p>
 </div>
-<link rel="sr-streets" href="${STREETS_PATH}"><link rel="sr-commutes" href="${COMMUTES_PATH}"><link rel="sr-calm" href="${CALM_PATH}">
+<link rel="sr-streets" href="${STREETS_PATH}"><link rel="sr-commutes" href="${COMMUTES_PATH}"><link rel="sr-comfort" href="${COMFORT_PATH}">
 <div class="sr" data-sr>
   <div class="sr-ctl">
     <div><h2>Show</h2><div class="sr-views" role="group" aria-label="What the map shows">${VIEWS.map(viewBtn).join("")}</div></div>
@@ -422,11 +433,10 @@ export function render() {
       <div class="sr-stat" data-card="today"><span class="when">Today</span><span class="big">${sig2(S0.connected_today)}</span><span class="pct">${pct(S0.connected_today, S0.commuters_in_window)}</span></div>
     </div>
     <div class="sr-trips">
-      <p>How much of each trip's shortest route is calm to walk or bike?</p>
+      <p>Of ${sig2(RES)} residents, how many would be comfortable walking or biking up to ${COMFORT.params.short_min} minutes to a daily place?</p>
       <table>
         <tbody>
-          <tr><th scope="row">Bike trips</th><td>${share(T0.bike.today)}</td><td class="to" aria-label="with the network">\u2192</td><td class="net" data-trip="bike">${share(T0.bike.network)}</td></tr>
-          <tr><th scope="row">Walks up to 30 minutes</th><td>${share(T0.walk.today)}</td><td class="to" aria-label="with the network">\u2192</td><td class="net" data-trip="walk">${share(T0.walk.network)}</td></tr>
+          ${["bike", "walk"].map((m) => `<tr><th scope="row">${m === "bike" ? "Biking" : "Walking"}</th><td>${sig2(avg(Q0[m].today))}<span class="p">${share(avg(Q0[m].today) / RES)}</span></td><td class="to" aria-label="with the network">\u2192</td><td class="net" data-trip="${m}">${sig2(avg(Q0[m].network))}<span class="p">${share(avg(Q0[m].network) / RES)}</span></td></tr>`).join("\n          ")}
         </tbody>
       </table>
     </div>
@@ -438,13 +448,13 @@ export function render() {
   <li><a href="https://data.sfgov.org/d/3psu-pn9h">DataSF street centerlines</a>, the city's street classification</li>
   <li><a href="https://www.sfmta.com/media/41810/download">Biking and Rolling Plan</a>, North Star network</li>
   <li><a href="https://lehd.ces.census.gov/data/lodes/LODES8/ca/od/">Census LODES 2023</a>, where residents work</li>
-  <li><a href="https://github.com/ActivitySim/activitysim">ActivitySim</a>, our run of the travel model for every trip residents make in SF</li>
+  <li><a href="https://www.sfmta.com/media/36093/download?inline">SFMTA's 2023 survey</a> and <a href="https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf">Jensen's models</a>, the comfort score</li>
 </ul>
 ${MAP_HEAD}
 ${SCRIPT}`;
   return page({
     title: "Street Roles Map",
-    description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with the network, how many short commutes it connects, and how much of every walking and biking trip is calm.",
+    description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with the network, how many short commutes it connects, and how many residents would be comfortable walking or biking to daily places.",
     path,
     body,
     sources: SOURCES,

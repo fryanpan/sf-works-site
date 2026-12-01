@@ -1196,7 +1196,8 @@ def fixed_route_estimate(el, trips, role_of, roles=None):
     the default roles' routes; else the change from the default roles to roles, every trip kept on its route with the
     default roles. A block not at its default role takes its default share plus the change its role makes on the role
     tables (el["dt"], every street as that role), and a corner move does the same by its key block's role. Shares are
-    in 1e-4 and a trip's level is its lowest share in whole points, as the build's is."""
+    in 1e-4 and a trip's level is its lowest share in whole points, rounded to the nearest ((share + 50) // 100), as the
+    build's is (residents-travel.py Net.level)."""
     d, dt = el["d"], el["dt"]
     c, parent, at = decode_routes(el, trips)
 
@@ -1214,8 +1215,8 @@ def fixed_route_estimate(el, trips, role_of, roles=None):
         lo0.append(s0)
         lo1.append(s1)
     if roles is None:
-        return sum(w * (lo0[a] // 100) for a, w in zip(at, trips["w"])) / 100.0
-    return sum(w * (lo1[a] // 100 - lo0[a] // 100) for a, w in zip(at, trips["w"])) / 100.0
+        return sum(w * ((lo0[a] + 50) // 100) for a, w in zip(at, trips["w"])) / 100.0
+    return sum(w * ((lo1[a] + 50) // 100 - (lo0[a] + 50) // 100) for a, w in zip(at, trips["w"])) / 100.0
 
 
 def comfort(args):
@@ -1294,7 +1295,7 @@ def comfort(args):
                             ids.append(moves[e[1]])
                     els = tuple(ids)
                 agg[els] += int(pop[h])
-        q = lambda v: int(math.floor(10000 * v + 1e-6))   # floored, so a share never reads a whole point high   # noqa: E731
+        q = lambda v: int(math.floor(10000 * v + 1e-6))   # floored to 1e-4; the level rounds (q + 50) // 100   # noqa: E731
         d = [q(net.share[i] or 0.0) for i in range(n)] + [q(net.move_share(*m)) for m in mkey]
         t = {r: [q(G[r].share[i] or 0.0) for i in range(n)] + [q(G[r].move_share(*m)) for m in mkey]
              for r in ("through", "local", "bike")}

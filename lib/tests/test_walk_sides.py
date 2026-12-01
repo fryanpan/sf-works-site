@@ -138,6 +138,47 @@ class Graph(unittest.TestCase):
         self.assertEqual(sum(1 for c in bike.comf if abs(c - 0.5) < 1e-9), 4)
 
 
+class ThroughByGeometry(unittest.TestCase):
+    """Bike crossings are keyed on the corner's legs, not street names (Fable review, 2026-12-01)."""
+
+    def test_name_change_still_crosses(self):
+        S = plus()
+        S["blocks"]["name"][2] = "OTHER ST"   # BIG St becomes OTHER St west of the corner
+        net = FakeNet(S["blocks"])
+        SHARE["OTHER ST"] = 0.6
+        cross = RT.crossing_shares(S, net, "bike")
+        self.assertAlmostEqual(cross[(0, 0, 2)], 0.9)   # east to west crosses SMALL St
+        self.assertAlmostEqual(cross[(1, 0, 3)], 0.2)   # north to south crosses BIG St's east leg and OTHER St
+        self.assertNotIn((0, 0, 1), cross)              # a right turn crosses nothing
+
+    def test_t_name_change(self):
+        # a T: east BIG, west OTHER (the name changes along the top), stem SMALL to the south
+        S = plus()
+        B = S["blocks"]
+        keep = [0, 2, 3]
+        n = {k: [B[k][i] for i in keep] for k in B}
+        n["name"] = ["BIG ST", "OTHER ST", "SMALL ST"]
+        n["a"], n["b"] = [0, 3, 0], [1, 0, 4]
+        d, cx, cy, runs = [], 0, 0, []
+        x0, y0 = -12240000, 3776000
+        for run in ([(x0, y0), (x0 + 100, y0)], [(x0 - 100, y0), (x0, y0)], [(x0, y0), (x0, y0 - 100)]):
+            for x, y in run:
+                d += [x - cx, y - cy]
+                cx, cy = x, y
+        S = {"nodes": 5, "blocks": n, "lines": {"n": [2] * 3, "d": d}}
+        cross = RT.crossing_shares(S, FakeNet(n), "bike")
+        self.assertAlmostEqual(cross[(0, 0, 1)], 0.9)   # along the top crosses the stem, as a same-name move does
+
+    def test_levels_round(self):
+        class Fake(FakeNet):
+            def score(self, i, mode):
+                return 0.987
+        S = plus()
+        net = RT.Net(S, Fake(S["blocks"]), "walk")
+        self.assertIn(99, set(net.level.tolist()))     # 98.7 rounds to 99, not down to 98
+        self.assertNotIn(98, set(net.level.tolist()))
+
+
 class StraightAcross(unittest.TestCase):
     def test_picks_the_opposite_leg(self):
         import math

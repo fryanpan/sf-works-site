@@ -13,8 +13,8 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   enters one block and carries its share, lowered by the crossings the move through the corner makes. Walking
   tracks which side of each block the walker is on, and a move pays every street it crosses to get from one corner
   of the intersection to another, by the easier way round (Net, corner_costs()), so a walker who reaches the far
-  side of a street has crossed it whichever corner they used. Biking pays a crossing on a straight move
-  (crossing_shares()) and a left-turn share on a left (turn_moves(), SFCTA BikeRouter's angle rule;
+  side of a street has crossed it whichever corner they used. Biking pays a crossing on a through move
+  (crossing_shares(), the move classed by angle, not by street name) and a left-turn share on a left (turn_moves(), SFCTA BikeRouter's angle rule;
   left_turns(), lib/bike_turns.py: FHWA's Bike ISI left-turn model turned into a share [inference — mine], or two
   crossings where the approach is a separated lane, Bryan's 2026-11-30 ruling on bike left turns); right turns and
   U-turns pay nothing at the corner and there is no generic cost per turn. A one-way block is ridden only with its
@@ -148,8 +148,8 @@ class Net:
     comfort share, lowered by the crossings the move through the corner makes.
 
     Biking (sides False): vertex nn + 2i rides block i from a to b, nn + 2i + 1 from b to a, a one-way block only in
-    its direction of traffic unless the bikeway data shows a contraflow or two-way facility (wrong_way()), a straight move
-    through a corner across a crossing comfort.py scores takes that crossing's share (crossing_shares()), and a left
+    its direction of traffic unless the bikeway data shows a contraflow or two-way facility (wrong_way()), a through move
+    (by angle, turn_moves()) across a crossing comfort.py scores takes that crossing's share (crossing_shares()), and a left
     takes its left-turn share (turn_moves(), left_turns(), lib/bike_turns.py). Right turns and U-turns cost nothing at
     the corner, and no move pays a generic cost per turn.
 
@@ -178,9 +178,9 @@ class Net:
             self.cost_leg = {}
             self.wedge, self.cost_at = corner_costs(S, cnet, mode, legs=self.cost_leg)
         else:
-            self.cross = crossing_shares(S, cnet, mode)
             self.wrong = wrong_way(S, cnet)
             self.turns = turn_moves(S, cnet, self.wrong)
+            self.cross = crossing_shares(S, cnet, mode, self.turns)
             self.left = {key: x["share"] for key, x in left_turns(S, cnet, self.turns).items()}
         # riding a one-way against traffic (wrong_way()): those block directions aren't in the bike graph
         closed = set() if self.sides else {nn + 2 * i + (0 if q == B["b"][i] else 1) for i, q in self.wrong}
@@ -221,8 +221,8 @@ class Net:
         self.src, self.dst = np.array(src), np.array(dst)
         self.cost = np.array(cost, dtype=float)
         self.comf = np.array(comf, dtype=float)
-        # comfort in whole points, rounded down: a route's level is its worst edge's
-        self.level = np.floor(self.comf * LEVELS + 1e-9).astype(int)
+        # comfort in whole points, rounded to the nearest: a route's level is its worst edge's
+        self.level = np.floor(self.comf * LEVELS + 0.5).astype(int)
         self.arrive = arrive
         # Each corner's best level among the blocks leaving or reaching it: the score of a trip that uses no block, a
         # home at the place's own corner, which still walks or rides the street it stands on. Reaching counts too,
@@ -291,32 +291,44 @@ class Net:
         return out
 
 
-def crossing_shares(S, cnet, mode):
-    """{(arriving block, corner, leaving block): share comfortable} for every straight move through a corner (the
-    same street name on both sides) across a crossing that comfort.py scores: the lowest share over the streets
-    crossed. Biking uses it (walking uses corner_costs()). The calm rule's moves (calm-competitive.py state): turning
-    moves cross nothing. A stop on every approach bringing traffic in, or an uncontrolled crossed street with no
-    traffic figure, sets no share."""
+def through_crossed(B, cnet, here, j, i):
+    """The street groups a through move from block j onto block i at a corner crosses, by the corner's legs, not by
+    street name: every other leg at the corner (here) except stairways and paths, the other carriageway of j or i on
+    a divided street, and legs that carry j's or i's own name (the far carriageway or a split block of the street
+    ridden), grouped by street name, an unnamed leg on its own. So a through move where the street changes name
+    (Cesar Chavez into Bayshore, a T where the name changes along the top) crosses the streets beside it as a
+    same-name move does."""
+    skip = {j, i} | {cnet.pairs[x] for x in (j, i) if x in cnet.pairs}
+    own = {B["name"][j], B["name"][i]} - {"", None}
+    groups = collections.defaultdict(list)
+    for k in here:
+        if k in skip or cnet.walk_role[k] or B["name"][k] in own:
+            continue
+        groups[B["name"][k] or "#%d" % k].append(k)
+    return [tuple(g) for _, g in sorted(groups.items())]
+
+
+def crossing_shares(S, cnet, mode, turns=None):
+    """{(arriving block, corner, leaving block): share comfortable} for every through move through a corner that
+    crosses a street comfort.py scores: the lowest share over the streets crossed (through_crossed()). Biking uses it
+    (walking uses corner_costs()). A move is through when turn_moves() (SFCTA BikeRouter's angle rule, computed when
+    not given) classes it "T", whatever the streets' names; lefts take left_turns() and rights and U-turns cross
+    nothing. A stop on every approach of the street crossed, or only paths crossed, sets no share."""
     B = S["blocks"]
+    turns = turn_moves(S, cnet) if turns is None else turns
     at = collections.defaultdict(list)
-    for i in range(len(B["cnn"])):
-        at[B["a"][i]].append(i)
-        at[B["b"][i]].append(i)
+    for k in range(len(B["cnn"])):
+        if B["a"][k] != B["b"][k]:
+            at[B["a"][k]].append(k)
+            at[B["b"][k]].append(k)
     out = {}
-    for p in sorted(at):
-        here = at[p]
-        for j in here:
-            for i in here:
-                if i == j or B["name"][i] != B["name"][j] or not B["name"][j]:
-                    continue
-                groups = collections.defaultdict(list)
-                for k in here:
-                    if k not in (i, j) and B["name"][k] != B["name"][j]:
-                        groups[B["name"][k]].append(k)
-                sh = [cnet.crossing(mode, j, p, tuple(g))["share"] for _, g in sorted(groups.items())]
-                sh = [x for x in sh if x is not None]
-                if sh:
-                    out[(j, p, i)] = min(sh)
+    for (j, p, i), t in sorted(turns.items()):
+        if t != "T":
+            continue
+        sh = [cnet.crossing(mode, j, p, g)["share"] for g in through_crossed(B, cnet, at[p], j, i)]
+        sh = [x for x in sh if x is not None]
+        if sh:
+            out[(j, p, i)] = min(sh)
     return out
 
 
@@ -473,8 +485,9 @@ def corner_costs(S, cnet, mode, detail=None, legs=None):
     left of the block's a to b direction. cost_at {corner: {(from wedge, to wedge): share}}: the share comfortable of
     the move between two wedges, the better of the two ways round, each scored by its worst leg crossed. A leg's share
     is comfort.py's crossing of its arm (a divided street's two carriageways together) at that corner, read with the
-    rest of the street's legs there when the arm alone shows no share. No share (a stop on every approach, no traffic
-    figure on the street, a path) counts as 1. detail: a dict that, if given, gets {corner: {leg: (share or None,
+    rest of the street's legs there when the arm alone shows no share. No share (a stop on every approach of the street
+    crossed, such as an all-way stop: not scored, counted as comfortable; or only a path crossed) counts as 1. A
+    street with no traffic figure is scored on its class's volume (comfort.py crossed_volume()). detail: a dict that, if given, gets {corner: {leg: (share or None,
     control, charged)}}, charged meaning the leg sets the cost of at least one move (tools/travel/comfort-map.py
     reads it; the costs are the same either way). legs: a dict that, if given, gets {corner: {(from wedge, to wedge):
     the leg whose crossing sets the move's share}} (tools/street-roles/street-roles.py keys a move on it)."""

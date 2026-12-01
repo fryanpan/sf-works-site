@@ -186,7 +186,7 @@ export function model() {
   // tools/street-roles/street-roles.py comfort and fixed_route_estimate() compute it: the build's figure with the
   // default roles, plus the change the roles as they stand make with every trip kept on its default route. A block
   // not at its default role takes its default share plus its role's change on the role tables, and a corner move
-  // does the same by its key block's role. Shares are in 1e-4, a trip's level its lowest share in whole points. The
+  // does the same by its key block's role. Shares are in 1e-4, a trip's level its lowest share in whole points, rounded to the nearest. The
   // routes are a tree grown from their ends (encode_routes()), so one pass down it gives every route's lowest share.
   function decode(el, tr) {
     if (tr.parent) return;
@@ -220,7 +220,7 @@ export function model() {
       lo0[i] = s0; lo1[i] = s1;
     }
     var out = 0, w = tr.w, st = tr.start;
-    for (i = 0; i < w.length; i++) out += w[i] * (Math.floor(lo1[st[i]] / 100) - Math.floor(lo0[st[i]] / 100));
+    for (i = 0; i < w.length; i++) out += w[i] * (Math.floor((lo1[st[i]] + 50) / 100) - Math.floor((lo0[st[i]] + 50) / 100));
     return Q.figures[mode].network + out / 100;
   }
   return { stress: stress, walkStress: walkStress, connected: connected, lowShare: lowShare, comfortable: comfortable, LOW: LOW };

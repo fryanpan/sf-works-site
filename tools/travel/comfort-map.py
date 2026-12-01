@@ -1,0 +1,725 @@
+#!/usr/bin/env python3
+"""A private citywide review map of the walking and biking comfort scores: every block coloured by its share comfortable, every corner by its crossing score, context layers (injuries, High Injury Network, peak traffic, speed, bike facilities, signals) and a click panel with every input and its source, plus Mapillary imagery. Writes scratch/embeds/comfort-map/, not the public site.
+
+    SF_WORKS_SCRATCH=/Volumes/Data/Users/bryanchan/dev/sf-works/scratch \
+      ~/.venvs/sf-works-geo/bin/python tools/travel/comfort-map.py            # data files + index.html
+    ... comfort-map.py --check                                                # the checks on the files on disk
+
+Every input is another step's output; this step fetches nothing. It reads lib/comfort.py the way
+tools/travel/residents-travel.py does, so when a branch changes the score (a signal model, a routing fix, new walking
+inputs), rerunning this script redraws the map from the new code with no change here:
+
+  blocks    comfort.load(): ComfortNetwork.score(i, "walk") and bike_parts(i) per block of Street Roles' streets.json.
+            Biking is drawn per direction where the block's directions take different types (a lane one way only):
+            the bikeway data gives row miles per direction of travel but not which side, so the panel says "one
+            direction" and "the other".
+  corners   residents-travel.py crossing_shares(): the share the trip layer charges for each straight move through a
+            corner; a corner's dot is the lowest of those (a trip is scored by its worst crossing). The panel lists
+            ComfortNetwork.crossing() for every street crossed from every arriving street, with any extra figures the
+            model returns. A signal or all-way stop with no share is drawn neutral and says it has no score yet.
+  context   injuries: site/data/street-safety/map.json people (severe and fatal 2022 to 2024, with points) and
+            data/extract/street-safety/light-injuries.json (every other injured person), DataSF nwes-mmgh, from
+            FROM_DATE to the newest report, the Street Safety map's own reads. HIN: data/extract/access/hin-2024.json.
+            Peak traffic and speed: the figures the score itself used (ComfortNetwork.mot(), speed_kmh()). Bike
+            facilities and Slow Streets: site/data/bike-history/components.json, as comfort.py reads it. Signals:
+            calm-inputs.json signal_nodes (DataSF ybh5-27n2), the set comfort.py treats as signals.
+
+Mapillary: the Graph API answers browsers only from Mapillary's own domains for the client token on hand (mapillary_tools'
+token, from ~/.config/mapillary/configs/MLY_<id>_<secret>, or MAPILLARY_TOKEN), so the page can't ask it. Instead this
+step reads Mapillary's public coverage tiles (mly1_public, zoom 14, the layer scripts/mapillary-coverage.py in sf-works
+reads; CORS-free server side) and keeps, for each corner and for points every MLY_STEP_FT along each block, up to three
+images within MLY_NEAR_FT, newest first and one per sequence, else the nearest within MLY_FAR_FT. The page shows the
+first in Mapillary's own embed viewer (mapillary.com/embed) and the others as buttons. The token is used here only, is
+never printed and is written nowhere; the tiles are cached in scratch/runs/mapillary-coverage/tiles for MLY_MAX_AGE_D
+days. --no-mapillary skips it, and the page then links to Mapillary's viewer at the spot.
+
+Checks (a failure exits 1 and leaves the old files): every block has a walking share in 0..1; every ridden block's
+direction fractions sum to 1; the bike share is in 0..1; at least 1,000 corners scored for walking; the injury count
+within 2% of the sources' own totals for the same dates; HIN lines non-empty. Idempotent: no run date is written,
+floats are rounded and keys sorted.
+"""
+import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
+sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
+from lib import paths  # noqa: E402
+import argparse
+import collections
+import glob
+import json
+import math
+import os
+import subprocess
+
+ROOT = pathlib.Path(paths.ROOT)
+SCR = pathlib.Path(os.environ.get("SF_WORKS_SCRATCH") or ROOT / "scratch")
+OUT = SCR / "embeds" / "comfort-map"
+TEMPLATE = pathlib.Path(__file__).with_name("comfort-map.html")
+STREETS = ROOT / "site/data/street-roles/streets.json"
+TRAFFIC = ROOT / "data/extract/residential-traffic/blocks.json"
+WALK = ROOT / "data/extract/walk-inputs/blocks.json"
+INPUTS = ROOT / "data/extract/calm-inputs/calm-inputs.json"
+SAFETY = ROOT / "site/data/street-safety/map.json"
+LIGHT = ROOT / "data/extract/street-safety/light-injuries.json"
+HIN = ROOT / "data/extract/access/hin-2024.json"
+FROM_DATE = "2021-01-01"   # the Street Safety map's default range, 2021 to the newest report
+TOL = 2                    # line simplification, in 1e-5 degree steps (about 2 m)
+TILE = 0.01                # detail tiles, degrees on a side
+TYPES = ["flex", "rigid", "paint", "paint_busy", "slow", "shared"]
+TYPE_LABEL = {"flex": "Separated lane (flex posts)", "rigid": "Path or hard barrier", "paint": "Painted lane",
+              "paint_busy": "Painted lane on an arterial", "slow": "Slow Street, no lane", "shared": "No lane, sharing with cars"}
+FAC_LABEL = {"rigid": "Class I path", "flex": "Class IV separated lane", "lane": "Class II painted lane", None: "no lane"}
+CLS_LABEL = {0: "other", 1: "freeway", 2: "major arterial", 3: "arterial", 4: "collector", 5: "residential", 6: "freeway ramp"}
+
+
+def read(p):
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def decode_lines(L):
+    out, k, cx, cy = [], 0, 0, 0
+    d = L["d"]
+    for n in L["n"]:
+        run = []
+        for _ in range(n):
+            cx += d[k]; cy += d[k + 1]; k += 2
+            run.append((cx, cy))
+        out.append(run)
+    return out
+
+
+def simplify(run, tol):
+    if len(run) < 3:
+        return run
+    keep = [False] * len(run)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(run) - 1)]
+    while stack:
+        i, j = stack.pop()
+        (ax, ay), (bx, by) = run[i], run[j]
+        L = math.hypot(bx - ax, by - ay)
+        far, at = -1, -1
+        for m in range(i + 1, j):
+            px, py = run[m]
+            off = abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / L if L else math.hypot(px - ax, py - ay)
+            if off > far:
+                far, at = off, m
+        if far > tol:
+            keep[at] = True
+            stack += [(i, at), (at, j)]
+    return [p for p, k in zip(run, keep) if k]
+
+
+def encode(runs, tol=0):
+    """sfMap's encodeRuns on integer 1e-5 runs: {n, d}, each point the offset from the one before."""
+    n, d, cx, cy = [], [], 0, 0
+    for run in runs:
+        kept = simplify(run, tol)
+        n.append(len(kept))
+        for x, y in kept:
+            d += [x - cx, y - cy]
+            cx, cy = x, y
+    return {"n": n, "d": d}
+
+
+def enc_points(pts):
+    d, cx, cy = [], 0, 0
+    for x, y in pts:
+        x, y = round(x * 1e5), round(y * 1e5)
+        d += [x - cx, y - cy]
+        cx, cy = x, y
+    return d
+
+
+MLY_Z, MLY_STEP_FT, MLY_NEAR_FT, MLY_FAR_FT, MLY_MAX_AGE_D = 14, 250, 80, 250, 30
+FT_LAT = 364000.0
+FT_LON = FT_LAT * math.cos(math.radians(37.76))
+
+
+def mly_tile(x, y, tok):
+    import time
+    import urllib.request
+    d = SCR / "runs" / "mapillary-coverage" / "tiles"
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / ("%d_%d_%d.mvt" % (MLY_Z, x, y))
+    if not p.exists() or time.time() - p.stat().st_mtime > MLY_MAX_AGE_D * 86400:
+        url = "https://tiles.mapillary.com/maps/vtp/mly1_public/2/%d/%d/%d?access_token=%s" % (MLY_Z, x, y, tok)
+        try:
+            with urllib.request.urlopen(url, timeout=180) as r:
+                data = r.read()
+            tmp = p.with_suffix(".part")
+            tmp.write_bytes(data)
+            os.replace(tmp, p)
+        except OSError as e:
+            if not p.exists():
+                raise SystemExit("mapillary tile %d/%d/%d: %s" % (MLY_Z, x, y, type(e).__name__))
+            print("mapillary tile %d/%d not re-read; kept the cached copy" % (x, y), file=sys.stderr)
+    return p
+
+
+def mapillary_near(targets):
+    """For each (lon, lat) target, up to three images [[id, captured day "YYYY-MM-DD", is_pano 0/1, feet], ...]."""
+    import datetime
+    import mapbox_vector_tile
+    import numpy as np
+    from scipy.spatial import cKDTree
+    tok = mapillary_token()
+    if not tok:
+        return None
+    T = np.array([(lo * FT_LON, la * FT_LAT) for lo, la in targets])
+    tt = cKDTree(T)
+    n = 2 ** MLY_Z
+
+    def tile_of(lon, lat):
+        return (int((lon + 180) / 360 * n),
+                int((1 - math.log(math.tan(math.radians(lat)) + 1 / math.cos(math.radians(lat))) / math.pi) / 2 * n))
+    lons, lats = [t[0] for t in targets], [t[1] for t in targets]
+    x0, y1 = tile_of(min(lons) - 0.002, min(lats) - 0.002)
+    x1, y0 = tile_of(max(lons) + 0.002, max(lats) + 0.002)
+    cand = collections.defaultdict(list)   # target index: [(feet, ms, id, pano, sequence)]
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            t = mapbox_vector_tile.decode(mly_tile(x, y, tok).read_bytes()).get("image")
+            if not t:
+                continue
+            ext = t.get("extent", 4096)
+            F = t["features"]
+            px = np.array([f["geometry"]["coordinates"][0] for f in F], dtype=float)
+            py = np.array([f["geometry"]["coordinates"][1] for f in F], dtype=float)
+            lon = (x + px / ext) / n * 360 - 180
+            lat = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y + 1 - py / ext) / n))))
+            P = np.column_stack([lon * FT_LON, lat * FT_LAT])
+            hits = tt.query_ball_point(P, MLY_FAR_FT)
+            for k, hs in enumerate(hits):
+                if not hs:
+                    continue
+                pr = F[k]["properties"]
+                for h in hs:
+                    dft = float(np.hypot(*(P[k] - T[h])))
+                    cand[h].append((dft, pr.get("captured_at", 0), str(pr["id"]), 1 if pr.get("is_pano") else 0, pr.get("sequence_id")))
+            del t, F, P
+            for h, c in cand.items():   # keep each target's list short: what the pick below could still choose
+                if len(c) > 12:
+                    near_c = sorted((v for v in c if v[0] <= MLY_NEAR_FT), key=lambda v: (-v[1], v[0], v[2]))
+                    kept, seqs = [], set()
+                    for v in near_c:
+                        if v[4] not in seqs:
+                            seqs.add(v[4])
+                            kept.append(v)
+                        if len(kept) == 3:
+                            break
+                    cand[h] = kept + [min(c, key=lambda v: (v[0], -v[1], v[2]))]
+    out = []
+    for h in range(len(targets)):
+        c = cand.get(h, [])
+        near = sorted((v for v in c if v[0] <= MLY_NEAR_FT), key=lambda v: (-v[1], v[0], v[2]))
+        if not near:
+            near = sorted(c, key=lambda v: (v[0], -v[1], v[2]))[:1]
+        pick, seqs = [], set()
+        for v in near:
+            if v[4] in seqs:
+                continue
+            seqs.add(v[4])
+            day = datetime.datetime.fromtimestamp(v[1] / 1000, datetime.timezone.utc).strftime("%Y-%m-%d")
+            pick.append([v[2], day, v[3], round(v[0])])
+            if len(pick) == 3:
+                break
+        out.append(pick)
+    return out
+
+
+def samples_along(run, step_ft):
+    """Points (integer 1e-5 degrees) every step_ft along a block, at least its midpoint."""
+    pts = [(x / 1e5, y / 1e5) for x, y in run]
+    seg = [math.hypot((b[0] - a[0]) * FT_LON, (b[1] - a[1]) * FT_LAT) for a, b in zip(pts, pts[1:])]
+    total = sum(seg)
+    if total <= 0:
+        return [pts[0]]
+    k = max(1, int(round(total / step_ft)))
+    want = [total * (j + 0.5) / k for j in range(k)]
+    out, acc, si = [], 0.0, 0
+    for w in want:
+        while si < len(seg) - 1 and acc + seg[si] < w:
+            acc += seg[si]
+            si += 1
+        f = (w - acc) / seg[si] if seg[si] else 0
+        a, b = pts[si], pts[si + 1]
+        out.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
+    return out
+
+
+def mapillary_token():
+    t = os.environ.get("MAPILLARY_TOKEN")
+    if t:
+        return t.strip()
+    for p in sorted(glob.glob(os.path.expanduser("~/.config/mapillary/configs/MLY_*"))):
+        parts = os.path.basename(p).split("_")
+        if len(parts) == 3:
+            return "|".join(parts)
+    return None
+
+
+def pct(x):
+    return None if x is None else round(x * 1000)
+
+
+STR, _SID = [], {}
+KINDS = ["measured", "modelled", "default"]
+
+
+def sid(s):
+    """Index of s in the shared string table (strings.json), so a label or source repeated on every block travels once."""
+    if s not in _SID:
+        _SID[s] = len(STR)
+        STR.append(s)
+    return _SID[s]
+
+
+def compact(rows):
+    """Rows as [label id, value, kind id, source id], or the source text itself where it is the block's own (a traffic
+    figure's count or model link), which the string table would only carry once."""
+    return [[sid(lab), val, KINDS.index(kind), src if src.startswith(OWN_SRC) else sid(src)] for lab, val, kind, src in rows]
+
+
+OWN_SRC = "Traffic layer"
+
+
+def build(use_mapillary=True):
+    sys.path.insert(0, str(ROOT / "lib"))
+    import comfort
+    RT = paths.load("residents-travel.py")
+    S = read(STREETS)
+    B = S["blocks"]
+    nb = len(B["cnn"])
+    cnet = comfort.load()
+    if cnet.B["cnn"] != B["cnn"]:
+        sys.exit("lib/comfort.py's blocks differ from streets.json")
+    runs = decode_lines(S["lines"])
+    nodes = RT.node_xy(S)
+    lay = read(TRAFFIC)
+    layer_row = {r["cnn"]: r for r in lay["blocks"]}
+    walk_read = read(WALK)["read"]
+    inputs = read(INPUTS)
+    speed_rows = inputs["speed"]
+
+    # ---- blocks ----
+    walk, bike, vph, mph, sm, fac, slow, mid = [], [], [], [], [], [], [], []
+    details = {}
+    for i in range(nb):
+        w = cnet.score(i, "walk")
+        walk.append(pct(w))
+        ridden = cnet.score(i, "bike") is not None and not cnet.walk_role[i]
+        parts = []
+        if ridden:
+            for frac, t, u, us in cnet.bike_parts(i):
+                parts.append([round(frac * 100), TYPES.index(t), pct(comfort.direction_share(t, u, us, cnet.level, cnet.shifts))])
+        bike.append(parts or None)
+        vph.append(None if cnet.walk_role[i] else round(cnet.mot(i)))
+        mph.append(None if cnet.walk_role[i] else round(cnet.speed_kmh(i) / comfort.KMH_PER_MPH, 1))
+        sm.append(1 if cnet.mean_mph[i] is not None else 0)
+        codes, s_mi, span = cnet._pooled(i)
+        best = None
+        for want, keys in (("rigid", ("1",)), ("flex", ("4",)), ("lane", ("2b", "2c")), ("route", ("3b", "3c"))):
+            if sum(codes.get(k, 0) for k in keys) > 0:
+                best = want
+                break
+        fac.append(["rigid", "flex", "lane", "route"].index(best) if best else -1)
+        slow.append(1 if (not cnet.walk_role[i] and cnet.slow(i)) else 0)
+        r = runs[i]
+        mid.append(r[len(r) // 2])
+        details[i] = block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, span)
+
+    # ---- corners ----
+    at = collections.defaultdict(list)
+    for i in range(nb):
+        at[B["a"][i]].append(i)
+        at[B["b"][i]].append(i)
+    xs = {m: RT.crossing_shares(S, cnet, m) for m in ("walk", "bike")}
+    corner_min = {m: {} for m in xs}
+    for m, d in xs.items():
+        for (j, p, i), s in d.items():
+            corner_min[m][p] = min(s, corner_min[m].get(p, 1.0))
+    corners = []   # [node, walk per mille or None, bike per mille or None, state]
+    corner_details = {}
+    for p in sorted(at):
+        names = {B["name"][k] for k in at[p] if B["name"][k]}
+        if len(names) < 2:
+            continue
+        rows = []
+        for j in at[p]:
+            groups = collections.defaultdict(list)
+            for k in at[p]:
+                if k != j and B["name"][k] != B["name"][j]:
+                    groups[B["name"][k]].append(k)
+            for gname, g in sorted(groups.items()):
+                row = {"from": B["name"][j], "across": gname}
+                for m in ("walk", "bike"):
+                    if m == "bike" and cnet.walk_role[j]:
+                        continue
+                    row[m] = cnet.crossing(m, j, p, tuple(g))
+                lanes, v, lim = cnet.crossed(tuple(g))
+                row.update(lanes=lanes, vph=None if v is None else round(v), limit=lim,
+                           straight=any(B["name"][i] == B["name"][j] and i != j for i in at[p]))
+                rows.append(row)
+        # one row per (arriving street, street crossed): the lowest share over that street's arriving blocks
+        merged = {}
+        for r in rows:
+            key = (r["from"], r["across"])
+            o = merged.get(key)
+            if o is None:
+                merged[key] = r
+                continue
+            for m in ("walk", "bike"):
+                a, b = (o.get(m) or {}).get("share"), (r.get(m) or {}).get("share")
+                if b is not None and (a is None or b < a):
+                    o[m] = r[m]
+            o["straight"] = o["straight"] or r["straight"]
+        rows = [merged[k] for k in sorted(merged)]
+        signal = p in cnet.signal
+        ctl = {(r.get("walk") or {}).get("control") for r in rows}
+        rows = [[sid(r["from"]), sid(r["across"]), r["lanes"], r["vph"], r["limit"], int(r["straight"]),
+                 crossing_cell(r.get("walk")), crossing_cell(r.get("bike"))] for r in rows]
+        state = "signal" if signal else ("stop" if ctl == {"stop"} else "open")
+        corners.append([p, pct(corner_min["walk"].get(p)), pct(corner_min["bike"].get(p)), ["open", "signal", "stop"].index(state)])
+        corner_details[p] = rows
+
+    # ---- Mapillary images near each corner and along each block ----
+    targets, owner = [], []
+    for i in range(nb):
+        for pt in samples_along(runs[i], MLY_STEP_FT):
+            targets.append(pt)
+            owner.append(("b", i))
+    for c in corners:
+        targets.append(tuple(nodes[c[0]]))
+        owner.append(("c", c[0]))
+    near = mapillary_near(targets) if use_mapillary else None
+    mly_b, mly_c = collections.defaultdict(list), {}
+    if near is not None:
+        for (kind, key), pt, im in zip(owner, targets, near):
+            if kind == "b":
+                mly_b[key].append([round(pt[0] * 1e5), round(pt[1] * 1e5), im])
+            else:
+                mly_c[key] = im
+    for i in range(nb):
+        details[i]["m"] = mly_b.get(i) if near is not None else None
+    corner_details = {p: {"r": rows, "m": mly_c.get(p) if near is not None else None} for p, rows in corner_details.items()}
+
+    # ---- tiles of details, by block midpoint and corner point ----
+    tiles = collections.defaultdict(lambda: {"b": {}, "c": {}})
+
+    def tile_of(lon, lat):
+        return "%d_%d" % (math.floor(lon / TILE), math.floor(lat / TILE))
+    block_tile, corner_tile = [], []
+    for i, (x, y) in enumerate(mid):
+        t = tile_of(x / 1e5, y / 1e5)
+        tiles[t]["b"][str(i)] = details[i]
+        block_tile.append(t)
+    for c in corners:
+        lon, lat = nodes[c[0]]
+        t = tile_of(lon, lat)
+        tiles[t]["c"][str(c[0])] = corner_details[c[0]]
+        corner_tile.append(t)
+    tile_keys = sorted(tiles)
+    names = sorted(set(B["name"]))
+    name_ix = {n: k for k, n in enumerate(names)}
+
+    # ---- context ----
+    inj = injuries()
+    hin = read(HIN)
+    hin_runs = [[(round(x * 1e5), round(y * 1e5)) for x, y in r["pts"]] for r in hin["records"] if len(r["pts"]) > 1]
+    signals = sorted(p for p in cnet.signal if 0 <= p < len(nodes) and nodes[p] is not None)
+
+    blocks = {
+        "lines": encode(runs, TOL), "names": names, "nm": [name_ix[n] for n in B["name"]], "walk": walk, "bike": bike,
+        "vph": vph, "mph": mph, "sm": sm, "fac": fac, "slow": slow, "types": [TYPE_LABEL[t] for t in TYPES],
+        "tiles": tile_keys, "bt": [tile_keys.index(t) for t in block_tile],
+    }
+    corners_out = {
+        "pts": enc_points([nodes[c[0]] for c in corners]), "node": [c[0] for c in corners],
+        "walk": [c[1] for c in corners], "bike": [c[2] for c in corners], "state": [c[3] for c in corners],
+        "states": ["open", "signal", "stop"], "ct": [tile_keys.index(t) for t in corner_tile],
+    }
+    context = {
+        "hin": encode(hin_runs, TOL), "signals": enc_points([nodes[p] for p in signals]),
+        "injuries": inj,
+    }
+    meta = {
+        "about": __doc__.split("\n")[0],
+        "commit": commit(),
+        "data_read": read(ROOT / "site/data/street-roles/calm.json")["data_read"],
+        "walk_inputs_read": walk_read, "traffic_k": lay["k"], "occupancy": cnet.occupancy,
+        "speed_ratio": {k: round(v, 3) for k, v in cnet.speed_ratio.items()},
+        "emc_share": comfort.EMC_SHARE, "hin": hin["meta"]["source"], "hin_read": hin["fetched_on"],
+        "counts": {"blocks": nb, "ridden": sum(1 for b in bike if b), "corners": len(corners),
+                   "corners_walk_scored": sum(1 for c in corners if c[1] is not None),
+                   "corners_bike_scored": sum(1 for c in corners if c[2] is not None),
+                   "signals": len(signals), "hin_lines": len(hin_runs), "injuries": inj["count"],
+                   "mapillary_points": len(targets), "mapillary_points_with_image": None if near is None else sum(1 for x in near if x)},
+    }
+    return {"blocks": blocks, "corners": corners_out, "context": context, "meta": meta, "tiles": dict(tiles),
+            "strings": {"s": STR, "kinds": KINDS}}
+
+
+def commit():
+    """The branch and commit of lib/comfort.py the scores came from, so the page says which version it shows."""
+    def git(*a):
+        return subprocess.run(["git", "-C", str(ROOT)] + list(a), capture_output=True, text=True).stdout.strip()
+    dirty = git("status", "--porcelain", "--", "lib/comfort.py", "lib/calm.py", "tools/travel/residents-travel.py")
+    return "%s %s%s" % (git("rev-parse", "--abbrev-ref", "HEAD"), git("rev-parse", "--short", "HEAD"), " (uncommitted changes)" if dirty else "")
+
+
+def crossing_cell(c):
+    """A crossing() result as [control, share per mille, HCM wait s, {any other figure the model returns}]."""
+    if c is None:
+        return None
+    extra = {}
+    for k, v in sorted(c.items()):
+        if k in ("control", "share", "hcm_wait_s", "calm"):
+            continue
+        if isinstance(v, float):
+            v = round(v, 3)
+        if isinstance(v, (int, float, str, bool)) or v is None:
+            extra[k] = v
+    return [sid(c["control"]), pct(c.get("share")), c.get("hcm_wait_s"), extra or 0]
+
+
+def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, span):
+    """The panel's rows for block i: {"walk": [[label, value, kind, source]], "bike": [...] or None, "info": {...}}.
+    kind is "measured" (a count, survey or city inventory), "modelled" (estimated from other data) or "default"
+    (Jensen's base condition or a citywide figure, the same on every block like it)."""
+    B = cnet.B
+    cnn = B["cnn"][i]
+    info = {"cnn": cnn, "cls": CLS_LABEL.get(B["cls"][i], str(B["cls"][i])), "ft": B["ft"][i],
+            "posted": B["mph"][i], "lanes": B["lanes"][i], "one_way": cnet.one_way(i)}
+    if cnet.walk_role[i]:
+        info["path"] = True
+        return {"i": info, "s": [], "w": compact([["Stairway or path", "no cars, no curb", "default",
+                                                   "Jensen's base condition with no traffic (comfort.py: stairways and paths keep DEFAULTS)"]]),
+                "b": None}
+    shared = []
+    # traffic
+    v = cnet.mot(i)
+    r = layer_row.get(cnn)
+    if i in cnet.vol and r is not None:
+        kind = {"measured": "measured", "modelled": "modelled", "estimated": "modelled"}.get(r.get("kind"), "modelled")
+        src = r.get("src") or r.get("kind") or ""
+        val = "%s vehicles an hour, both directions" % format(round(v), ",")
+        if r.get("peak") is None and r.get("daily"):
+            val += " (%s a day x K %s)" % (format(r["daily"], ","), read_k())
+        shared.append(["Peak-hour traffic", val, kind, "Traffic layer (tools/street-safety/hin-cut-through.py): " + src])
+    else:
+        shared.append(["Peak-hour traffic", "%s vehicles an hour, both directions" % format(round(v), ","), "default",
+                       "No figure for this block: the median of %s blocks with one" % CLS_LABEL.get(B["cls"][i], "its class")])
+    # speed
+    m = cnet.mean_mph[i]
+    spd = cnet.speed_kmh(i) / comfort.KMH_PER_MPH
+    if m is not None:
+        row = speed_rows.get(cnn) or []
+        yr = row[2] if len(row) > 2 else ""
+        shared.append(["Average speed", "%.1f mph (counted %s; 85th percentile %s mph)" % (spd, yr, row[0] if row else "?"),
+                       "measured", "SFMTA Corridor Counts, mean speed (calm-inputs.json)"])
+    else:
+        sl = cnet.slow(i)
+        lim = min(B["mph"][i], comfort.SLOW_MPH) if sl else B["mph"][i]
+        kind = comfort.road_kind(B, i)
+        shared.append(["Average speed", "%.1f mph = %s limit %d mph x %.2f" % (spd, "Slow Street" if sl else "posted", lim, cnet.speed_ratio[kind]),
+                       "modelled", "No count here: the limit times the median measured-to-posted ratio on counted %s blocks"
+                       % ("residential" if kind == "res" else "main-street")])
+    lanes = cnet.road_lanes(i)
+    pair = cnet.pairs.get(i)
+    shared.append(["Drive lanes", "%d%s%s" % (lanes, " (both carriageways)" if pair is not None else "",
+                                              ": four or more counts against" if lanes >= 4 else ""),
+                   "measured", "DataSF 3psu-pn9h street centerlines (Street Roles streets.json)"])
+    # walking
+    walk = []
+    inp = cnet.ped_inputs(i)
+    facs = cnet.facilities(i)
+    for w, f in facs:
+        if f:
+            walk.append(["Bike lane or track beside the sidewalk", "%s, %d%% of directions: adds %.1f m of buffer"
+                         % (FAC_LABEL[f], round(w * 100), cnet.d["track_m"] if f in ("rigid", "flex") else cnet.d["bike_lane_m"]),
+                         "measured", "SFMTA bikeway network (site/data/bike-history/components.json); width is Jensen's default"])
+    if "sidewalk_m" in inp:
+        ft = inp["sidewalk_m"] / comfort.M_PER_FT
+        if inp.get("sidewalk_from") == "data":
+            rec = (cnet.walk_data or {}).get(B["cnn"][i]) or {}
+            raw = rec.get("sw_ft")
+            held = abs(raw - ft) > 0.5 if raw else False
+            walk.append(["Sidewalk width", "%.0f ft%s" % (raw or ft, " (model holds it at %.0f ft)" % ft if held else ""),
+                         "measured", "DataSF 4g86-grxu sidewalk widths (AECOM 2014), read %s" % walk_read.get("4g86-grxu", "")])
+        else:
+            walk.append(["Sidewalk width", "%.0f ft" % ft, "default",
+                         "No width recorded: the median measured width on %s blocks" % CLS_LABEL.get(B["cls"][i], "its class")])
+    else:
+        walk.append(["Sidewalk width", "%.0f ft" % (cnet.d["sidewalk_m"] / comfort.M_PER_FT), "default", "Jensen's base, 1.8 m"])
+    if "park" in inp:
+        rec = (cnet.walk_data or {}).get(B["cnn"][i]) or {}
+        walk.append(["Parked cars", "%.1f per 100 m of road (%s curb spaces x %.2f occupancy)"
+                     % (inp["park"], rec.get("spaces"), cnet.occupancy), "measured",
+                     "DataSF 9ivs-nf5y parking census (SFMTA 2008-2014) spaces; occupancy from SFMTA's 2016 RPP evaluation"])
+        walk.append(["Parking lane as buffer", "yes, 2 m" if inp.get("park_lane_m") else "no (under 3 spaces per 100 m of curb)",
+                     "modelled", "Jensen's rule: a 2 m parking lane at 3 or more cars per 100 m of roadside"])
+    else:
+        walk.append(["Parked cars", "none counted", "default", "No parking census row: Jensen's base, no parked cars"])
+    if inp.get("median"):
+        walk.append(["Median", "yes (%s)" % ("divided street" if pair is not None else "median trees"), "measured",
+                     "Traffic layer's divided_with, or Street Tree Inventory median trees (DataSF tkzw-k3nq)"])
+    else:
+        walk.append(["Median", "none", "measured", "No divided carriageway or median trees recorded"])
+    rec = (cnet.walk_data or {}).get(B["cnn"][i]) or {}
+    walk.append(["Street trees", "%s trees on %d ft: %s" % (rec.get("trees", 0), B["ft"][i],
+                                                          "one or more per 50 m" if inp.get("tree") else "under one per 50 m"),
+                 "measured", "DataSF tkzw-k3nq Street Tree Inventory, read %s" % walk_read.get("tkzw-k3nq", "")])
+    walk.append(["Pedestrian and bike volumes, land use", "none, residential", "default",
+                 "Not in SF's data: Jensen's base condition on every block"])
+    # biking
+    bike = None
+    if cnet.score(i, "bike") is not None:
+        bike = []
+        parts = cnet.bike_parts(i)
+        multi = len(parts) > 1
+        for k, (w, t, u, us) in enumerate(parts):
+            s = comfort.direction_share(t, u, us, cnet.level, cnet.shifts)
+            lab = ("One direction" if k == 0 else "The other direction") if multi and abs(w - 0.5) < 1e-6 else (
+                "%d%% of directions" % round(w * 100) if multi else "Both directions")
+            bike.append([lab, "%s: %d%% comfortable (SF survey level for this kind %d%%)"
+                         % (TYPE_LABEL[t], round(s * 100), round(comfort.EMC_SHARE[t] * 100)), "measured" if t not in ("shared",) else "default",
+                         "Facility from SFMTA's bikeway network; the kind's level from SFMTA's 2023 EMC survey, "
+                         "Jensen's model ranks blocks within the kind"])
+        if cnet.slow(i):
+            bike.append(["Slow Street", "yes", "measured", "Slow Street designation (components.json)"])
+        bike.append(["Arterial", "yes (class %d)" % B["cls"][i] if cnet.arterial(i) else "no", "measured",
+                     "Centerline class 2 or 3 makes a painted lane read as 'on a busy street'"])
+        bike.append(["Parked cars, pedestrians, bus stops, land use", "Jensen's base condition", "default",
+                     "Not per block for biking: each kind's SF level absorbs their average"])
+    return {"i": info, "s": compact(shared), "w": compact(walk), "b": None if bike is None else compact(bike)}
+
+
+_K = None
+
+
+def read_k():
+    global _K
+    if _K is None:
+        _K = read(TRAFFIC)["k"]
+    return _K
+
+
+def injuries():
+    """People injured from FROM_DATE: [lon, lat, level 0 killed / 1 severe / 2 other visible / 3 complaint of pain,
+    road user 0 walking / 1 biking / 2 other]. Severe and fatal 2022 to 2024 come from the Street Safety map's carded
+    people (light-injuries.json leaves them out), everyone else from light-injuries.json."""
+    L = read(LIGHT)
+    F = L["fields"]
+    ix = {k: F.index(k) for k in ("lon", "lat", "date", "level", "user")}
+    users = L["users"]
+    rows = []
+    unplaced = 0
+    for p in L["people"]:
+        if p[ix["date"]] < FROM_DATE:
+            continue
+        if p[ix["lon"]] is None:
+            unplaced += 1
+            continue
+        u = users[p[ix["user"]]] if isinstance(p[ix["user"]], int) else p[ix["user"]]
+        rows.append([p[ix["lon"]], p[ix["lat"]], int(p[ix["level"]]), 0 if u == "Walking" else 1 if u == "Biking" else 2])
+    M = read(SAFETY)
+    carded = 0
+    for p in M["people"]:
+        c = p.get("c")
+        if not c or p.get("d", "") < FROM_DATE or not ("2022" <= p["d"][:4] <= "2024"):
+            continue
+        carded += 1
+        u = p.get("u")
+        rows.append([c[0], c[1], 0 if p.get("k") else 1, 0 if u == "Walking" else 1 if u == "Biking" else 2])
+    rows.sort()
+    lv = collections.Counter(r[2] for r in rows)
+    return {"pts": enc_points([(r[0], r[1]) for r in rows]), "level": [r[2] for r in rows], "user": [r[3] for r in rows],
+            "from": FROM_DATE, "to": L["newest_row"], "count": len(rows), "by_level": [lv[k] for k in range(4)],
+            "unplaced_light": unplaced, "carded": carded,
+            "source": "DataSF nwes-mmgh, via the Street Safety map's reads " + L["sources"]["nwes-mmgh"]}
+
+
+def checks(d):
+    bad = []
+    b = d["blocks"]
+    if any(w is None or not 0 <= w <= 1000 for w in b["walk"]):
+        bad.append("a block without a walking share in 0..1")
+    for parts in b["bike"]:
+        if parts:
+            if abs(sum(p[0] for p in parts) - 100) > 1:
+                bad.append("bike direction fractions %s don't sum to 100" % parts)
+                break
+            if any(p[2] is None or not 0 <= p[2] <= 1000 for p in parts):
+                bad.append("bike share out of range %s" % parts)
+                break
+    c = d["meta"]["counts"]
+    if c["corners_walk_scored"] < 1000:
+        bad.append("only %d corners scored for walking" % c["corners_walk_scored"])
+    if c["hin_lines"] < 100:
+        bad.append("only %d HIN lines" % c["hin_lines"])
+    inj = d["context"]["injuries"]
+    L = read(LIGHT)
+    want = sum(v for k, v in L["by_level_year"].items() if k.split("/")[1] >= FROM_DATE[:4]) - inj["unplaced_light"]
+    # the 2022-2024 severe and fatal people are absent from by_level_year and come from the carded set
+    want += inj["carded"]
+    if abs(inj["count"] - want) > 0.02 * want:
+        bad.append("injuries %d vs the sources' %d" % (inj["count"], want))
+    return bad
+
+
+def write(d):
+    from lib.stable import write_json
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "tiles").mkdir(exist_ok=True)
+    for name in ("blocks", "corners", "context", "meta", "strings"):
+        write_json(str(OUT / (name + ".json")), d[name], separators=(",", ":"), sort_keys=True)
+    keep = set()
+    for t, v in d["tiles"].items():
+        write_json(str(OUT / "tiles" / (t + ".json")), v, separators=(",", ":"), sort_keys=True)
+        keep.add(t + ".json")
+    for f in (OUT / "tiles").glob("*.json"):
+        if f.name not in keep:
+            f.unlink()
+    write_html()
+
+
+def write_html():
+    map_head = subprocess.run(
+        ["node", "--input-type=module", "-e",
+         "const m = await import(%s); process.stdout.write(m.MAP_HEAD);" % json.dumps(str(ROOT / "site/src/maplibre.mjs"))],
+        check=True, capture_output=True, text=True, env={k: v for k, v in os.environ.items() if k != "GOOGLE_MAPS_KEY"}).stdout
+    layout_css = subprocess.run(
+        ["node", "--input-type=module", "-e",
+         "import fs from 'node:fs'; const s = fs.readFileSync(%s, 'utf8'); const m = s.match(/:root\\s*\\{[^}]*\\}/); process.stdout.write(m ? m[0] : '');"
+         % json.dumps(str(ROOT / "site/src/layout.mjs"))], check=True, capture_output=True, text=True).stdout
+    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__ROOT_TOKENS__", layout_css)
+    (OUT / "index.html").write_text(html)
+
+
+def load_written():
+    d = {k: read(OUT / (k + ".json")) for k in ("blocks", "corners", "context", "meta")}
+    return d
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--no-mapillary", action="store_true", help="skip the Mapillary coverage tiles")
+    ap.add_argument("--html", action="store_true", help="rewrite index.html from the template only")
+    a = ap.parse_args()
+    if a.html:
+        return write_html()
+    d = load_written() if a.check else build(not a.no_mapillary)
+    bad = checks(d)
+    for b in bad:
+        print("CHECK FAILED:", b, file=sys.stderr)
+    if bad:
+        sys.exit(1)
+    if not a.check:
+        write(d)
+        sizes = {f.name: f.stat().st_size // 1024 for f in OUT.glob("*.json")}
+        print("wrote %s: %s KB, %d tiles; %s" % (OUT, sizes, len(d["tiles"]), json.dumps(d["meta"]["counts"])), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

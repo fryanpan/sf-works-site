@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Walking and Biking Comfort Review Map</title>
+<!-- Written by tools/travel/comfort-map.py in sf-works-site; edit the template there, not this file. -->
+__MAP_HEAD__
+<style>
+__ROOT_TOKENS__
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+.app { display: grid; grid-template-columns: 250px minmax(0, 1fr) 360px; grid-template-rows: 100vh; }
+.side { overflow-y: auto; padding: 12px 14px 16px; border-right: 1px solid var(--rule); }
+.panel { overflow-y: auto; padding: 12px 14px 16px; border-left: 1px solid var(--rule); }
+#map { height: 100%; }
+h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
+.updated { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.seg { display: flex; border: 1px solid var(--grey-dark); border-radius: 6px; overflow: hidden; margin: 0 0 10px; }
+.seg button { flex: 1; border: 0; background: var(--paper); font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1; padding: 9px 4px; cursor: pointer; color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--grey-dark); color: #fff; }
+.seg button:focus-visible { outline: 3px solid var(--seq-3); outline-offset: -3px; }
+h2 { font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 12px 0 6px; }
+.key { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.key li { display: flex; align-items: center; gap: 7px; margin: 0 0 3px; }
+.key li span.n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sw { width: 22px; height: 6px; border-radius: 2px; flex: none; }
+.dot { width: 11px; height: 11px; border-radius: 50%; flex: none; margin: 0 5px 0 6px; }
+.note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.ctx label { display: flex; gap: 7px; align-items: flex-start; font-size: 13px; margin: 0 0 6px; cursor: pointer; }
+.ctx input { margin: 2px 0 0; accent-color: var(--grey-dark); }
+.ctx .sub { display: block; font-size: 11.5px; color: var(--muted); }
+.ctx .mk { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.panel h3 { font: 700 16px/1.25 Archivo, system-ui, sans-serif; margin: 0 0 2px; }
+.panel .meta { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.big { display: flex; gap: 14px; margin: 0 0 10px; }
+.big div { border-top: 4px solid var(--rule); padding-top: 4px; }
+.big b { display: block; font: 700 26px/1.05 Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.big span { font-size: 12px; color: var(--muted); }
+.big .other b { font-size: 18px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 0 0 10px; }
+th, td { text-align: left; vertical-align: top; padding: 4px 4px 4px 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 600; font-size: 11.5px; color: var(--muted); }
+td.v { font-variant-numeric: tabular-nums; }
+.src { display: block; font-size: 11px; color: var(--muted); }
+.k { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 1px 5px; border-radius: 3px; white-space: nowrap; }
+.k.measured { background: var(--seq-3-soft); color: #1f5a55; }
+.k.modelled { background: var(--seq-2-soft); color: #6d5426; }
+.k.default { background: #eceef1; color: var(--grey-dark); }
+.mly-f { aspect-ratio: 4 / 3; background: var(--raised); border-radius: 4px; overflow: hidden; margin: 4px 0 6px; }
+.mly-f iframe { width: 100%; height: 100%; border: 0; display: block; }
+.mly-bs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
+.mly-b { font: inherit; font-size: 12px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.mly-b[aria-pressed="true"] { border-color: var(--grey-dark); background: var(--raised); font-weight: 600; }
+.empty p { margin: 0 0 8px; }
+.pill { font-size: 11.5px; color: var(--muted); }
+.zoomhint { font-size: 11.5px; color: var(--muted); display: none; }
+@media (max-width: 760px) {
+  .app { display: flex; flex-direction: column; }
+  .side { display: contents; }
+  .head { order: 1; padding: 10px 12px 0; }
+  #map { order: 2; height: 52vh; min-height: 320px; flex: none; }
+  .panel { order: 3; border: 0; overflow: visible; }
+  .keys { order: 4; padding: 0 12px 16px; border-top: 1px solid var(--rule); }
+  .big b { font-size: 22px; }
+}
+</style></head><body>
+<div class="app">
+  <div class="side">
+    <div class="head">
+      <h1>Walking and Biking Comfort Review Map</h1>
+      <p class="updated" id="updated"></p>
+      <div class="seg" role="group" aria-label="Which score">
+        <button type="button" id="m-walk" aria-pressed="true">Walking</button>
+        <button type="button" id="m-bike" aria-pressed="false">Biking</button>
+      </div>
+    </div>
+    <div class="keys">
+      <h2 id="key-title">Share comfortable</h2>
+      <ul class="key" id="key-blocks"></ul>
+      <ul class="key" id="key-corners"></ul>
+      <h2>Context</h2>
+      <div class="ctx" id="ctx"></div>
+      <p class="note" id="srcnote"></p>
+    </div>
+  </div>
+  <div id="map" class="glmap" aria-label="Map of San Francisco streets coloured by comfort score"></div>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<script>
+(function () {
+  "use strict";
+  var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
+  var BREAKS = [250, 500, 750, 900, 950, 980];          // per mille; the seven classes below
+  var LABELS = ["Under 25%", "25 to 50%", "50 to 75%", "75 to 90%", "90 to 95%", "95 to 98%", "98% or more"];
+  var mode = "walk", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
+
+  // Seven classes sampled along the site's ordered scale, --seq-1 (fewest comfortable) through --seq-2 to --seq-3.
+  function hex(c) { c = c.replace("#", ""); return [0, 2, 4].map(function (k) { return parseInt(c.substr(k, 2), 16); }); }
+  function mix(a, b, t) { return "#" + a.map(function (v, k) { return Math.round(v + (b[k] - v) * t).toString(16).padStart(2, "0"); }).join(""); }
+  var s1 = hex(sfMap.token("--seq-1")), s2 = hex(sfMap.token("--seq-2")), s3 = hex(sfMap.token("--seq-3"));
+  var COLORS = [0, 1, 2, 3, 4, 5, 6].map(function (k) { var t = k / 6; return t <= 0.5 ? mix(s1, s2, t * 2) : mix(s2, s3, (t - 0.5) * 2); });
+  function colorExpr(prop) {
+    var e = ["step", ["get", prop], COLORS[0]];
+    BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
+    return e;
+  }
+  function cls(v) { var k = 0; while (k < BREAKS.length && v >= BREAKS[k]) k++; return k; }
+  function pc(v) { return v == null ? "none" : Math.round(v / 10) + "%"; }
+  function fmt(n) { return n == null ? "" : Number(n).toLocaleString("en-US"); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function title(s) {
+    return String(s || "").toLowerCase().replace(/\b0(\d)/g, "$1").replace(/\b([a-z])/g, function (c) { return c.toUpperCase(); })
+      .replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, function (_, d, x) { return d + x.toLowerCase(); });
+  }
+  function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
+
+  var CTX = [
+    { id: "ksi", label: "Killed or seriously injured", mk: '<span class="mk dot" style="background:#1d1d1d;border:1.5px solid #fff;box-shadow:0 0 0 1px #1d1d1d;margin:0 5px 0 0"></span>' },
+    { id: "inj", label: "All other injuries", mk: '<span class="mk dot" style="background:#8c8c8c;margin:0 5px 0 0;width:8px;height:8px"></span>' },
+    { id: "hin", label: "High Injury Network, 2024", sub: "Wide grey band", mk: '<span class="mk sw" style="background:rgba(30,30,30,.25);height:9px"></span>' },
+    { id: "vph", label: "Peak-hour traffic", sub: "Wider blue band, more cars: the figure the score used", mk: '<span class="mk sw" style="background:rgba(66,105,208,.4);height:9px"></span>' },
+    { id: "mph", label: "Speed", sub: "Average mph the score used: 27 counted, ~19 from the limit", mk: '<span class="mk" style="font-weight:700;font-size:11px">27</span>' },
+    { id: "fac", label: "Bike facilities and Slow Streets", sub: "Solid: separated lane or path. Dashed: painted lane. Dotted: signed route. Long dash beside the street: Slow Street", mk: '<span class="mk sw" style="background:#222;height:2px"></span>' },
+    { id: "sig", label: "Signals", sub: "Ring around the corner", mk: '<span class="mk dot" style="border:1.5px solid #333;background:transparent;margin:0 5px 0 0"></span>' },
+  ];
+
+  function setup() {
+    map = sfMap.create(document.getElementById("map"), { bounds: BOUNDS, padding: function () { return 8; } });
+    if (!map) return;
+    window.__ready = 1;
+    Promise.all([get("blocks.json"), get("corners.json"), get("strings.json"), get("meta.json")]).then(function (r) {
+      D.b = r[0]; D.c = r[1]; S = r[2]; D.meta = r[3];
+      if (map.sfLoaded) draw(); else map.once("load", draw);
+    }).catch(function (e) { document.getElementById("panel").innerHTML = "<p>Couldn't load the map data: " + esc(e.message) + "</p>"; });
+  }
+
+  function lengthFt(run) {
+    var ft = 0, k = Math.cos(37.76 * Math.PI / 180) * 364000;
+    for (var i = 1; i < run.length; i++) ft += Math.hypot((run[i][0] - run[i - 1][0]) * k, (run[i][1] - run[i - 1][1]) * 364000);
+    return ft;
+  }
+
+  function draw() {
+    var b = D.b, runs = sfMap.decode(b.lines);
+    D.runs = runs;
+    var walkF = [], bikeF = [], offF = [], facF = [], spdF = [];
+    D.miles = { walk: [0, 0, 0, 0, 0, 0, 0], bike: [0, 0, 0, 0, 0, 0, 0] };
+    runs.forEach(function (run, i) {
+      if (run.length < 2) return;
+      var g = { type: "LineString", coordinates: run }, mi = lengthFt(run) / 5280;
+      walkF.push({ type: "Feature", properties: { i: i, s: b.walk[i], vph: b.vph[i] || 0 }, geometry: g });
+      D.miles.walk[cls(b.walk[i])] += mi;
+      var parts = b.bike[i];
+      if (!parts) offF.push({ type: "Feature", properties: { i: i }, geometry: g });
+      else {
+        var n = parts.length;
+        parts.forEach(function (p, k) {
+          bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: n > 1 ? (k - (n - 1) / 2) * 2 : 0 }, geometry: g });
+          D.miles.bike[cls(p[2])] += mi * p[0] / 100;
+        });
+      }
+      if (b.fac[i] >= 0 || b.slow[i]) facF.push({ type: "Feature", properties: { i: i, f: b.fac[i], sl: b.slow[i] }, geometry: g });
+      if (b.mph[i] != null) spdF.push({ type: "Feature", properties: { t: (b.sm[i] ? "" : "~") + Math.round(b.mph[i]) }, geometry: g });
+    });
+    var c = D.c, cp = sfMap.points(c.pts), cF = [];
+    cp.forEach(function (pt, k) {
+      cF.push({ type: "Feature", properties: { k: k, w: c.walk[k] == null ? -1 : c.walk[k], b: c.bike[k] == null ? -1 : c.bike[k], st: c.state[k] }, geometry: { type: "Point", coordinates: pt } });
+    });
+    D.cp = cp;
+    map.addSource("walk", { type: "geojson", data: sfMap.collection(walkF) });
+    map.addSource("bike", { type: "geojson", data: sfMap.collection(bikeF) });
+    map.addSource("noride", { type: "geojson", data: sfMap.collection(offF) });
+    map.addSource("fac", { type: "geojson", data: sfMap.collection(facF) });
+    map.addSource("spd", { type: "geojson", data: sfMap.collection(spdF) });
+    map.addSource("corners", { type: "geojson", data: sfMap.collection(cF) });
+    map.addSource("pick", { type: "geojson", data: sfMap.collection([]) });
+    var round = { "line-cap": "round", "line-join": "round" };
+    map.addLayer({ id: "vph", type: "line", source: "walk", layout: { visibility: "none", "line-join": "round" },
+      paint: { "line-color": "rgba(66,105,208,0.32)", "line-width": ["interpolate", ["linear"], ["zoom"],
+        11, ["interpolate", ["linear"], ["get", "vph"], 0, 1, 500, 3, 1500, 7, 3000, 11],
+        15, ["interpolate", ["linear"], ["get", "vph"], 0, 4, 500, 9, 1500, 20, 3000, 32]] } });
+    map.addLayer({ id: "pick-case", type: "line", source: "pick", layout: round, paint: { "line-color": "#111", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 10, 17, 14] } });
+    map.addLayer({ id: "walk", type: "line", source: "walk", layout: round, paint: { "line-color": colorExpr("s"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2.2, 15, 4, 17, 7] } });
+    map.addLayer({ id: "noride", type: "line", source: "noride", layout: { visibility: "none" }, paint: { "line-color": "#9a9a9a", "line-width": 1, "line-dasharray": [2, 2] } });
+    map.addLayer({ id: "bike", type: "line", source: "bike", layout: { visibility: "none", "line-join": "round" }, paint: {
+      "line-color": colorExpr("s"),
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2, 15, 3, 17, 5],
+      "line-offset": ["interpolate", ["linear"], ["zoom"], 11, ["*", ["get", "o"], 0.5], 13, ["*", ["get", "o"], 1], 15, ["*", ["get", "o"], 1.5], 17, ["*", ["get", "o"], 2.5]] } });
+    var facW = ["interpolate", ["linear"], ["zoom"], 11, 0.8, 15, 1.6, 17, 2.2];
+    map.addLayer({ id: "fac-solid", type: "line", source: "fac", filter: ["any", ["==", ["get", "f"], 0], ["==", ["get", "f"], 1]], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW } });
+    map.addLayer({ id: "fac-paint", type: "line", source: "fac", filter: ["==", ["get", "f"], 2], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [2, 1.6] } });
+    map.addLayer({ id: "fac-route", type: "line", source: "fac", filter: ["==", ["get", "f"], 3], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [0.4, 2] } });
+    map.addLayer({ id: "fac-slow", type: "line", source: "fac", filter: ["==", ["get", "sl"], 1], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [5, 2.5], "line-offset": ["interpolate", ["linear"], ["zoom"], 13, 2, 15, 4, 17, 6] } });
+    map.addLayer({ id: "corners", type: "circle", source: "corners", paint: cornerPaint("w") });
+    map.addLayer({ id: "pick-pt", type: "circle", source: "pick", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 9, 17, 12], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 2.5 } });
+    map.addLayer({ id: "spd", type: "symbol", source: "spd", minzoom: 14.5, layout: { visibility: "none", "symbol-placement": "line-center", "text-field": ["get", "t"], "text-font": ["Noto Sans Bold"], "text-size": 11 },
+      paint: { "text-color": "#1d1d1d", "text-halo-color": "#fff", "text-halo-width": 1.6 } });
+    setMode(mode);
+    map.on("click", onClick);
+    map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) ? "pointer" : ""; });
+    map.on("zoomend", zoomHint);
+    var m = D.meta;
+    document.getElementById("updated").textContent = "Data updated " + m.data_read + ". Scores from lib/comfort.py at " + (m.commit || "?") + ". A private review page, not on sf-works.org.";
+    var q = new URLSearchParams(location.search);
+    if (q.get("mode") === "bike") setMode("bike");
+    (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { var el = document.getElementById("cx-" + id); if (el) { el.checked = true; toggleCtx(id, true); } });
+    if (q.get("z")) map.jumpTo({ center: [+q.get("lng"), +q.get("lat")], zoom: +q.get("z") });
+    if (q.get("block")) {
+      var br = D.runs[+q.get("block")];
+      if (!q.get("z")) map.jumpTo({ center: br[Math.floor(br.length / 2)], zoom: 16 });
+      select({ kind: "block", i: +q.get("block") });
+    } else if (q.get("corner")) {
+      if (!q.get("z")) map.jumpTo({ center: D.cp[+q.get("corner")], zoom: 16 });
+      select({ kind: "corner", k: +q.get("corner") });
+    }
+    var wait = ctxData || Promise.resolve();
+    wait.then(function () { map.once("idle", function () { window.__ready = 2; }); });
+  }
+
+  function cornerPaint(p) {
+    var scored = [">=", ["get", p], 0];
+    return {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat([[11, 1.3], [13, 2.4], [15, 4.5], [17, 7]].reduce(function (e, zr) {
+        return e.concat([zr[0], ["case", ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
+      }, [])),
+      "circle-color": ["case", scored, colorExpr(p), ["==", ["get", "st"], 2], "#c9cdd2", ["==", ["get", "st"], 1], "#ffffff", "rgba(255,255,255,0.6)"],
+      "circle-stroke-color": ["case", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
+      "circle-stroke-width": ["case", scored, 0.8, 1.2],
+      // Corners with no score wait until a neighbourhood is in view, so the city view shows the scored ones.
+      "circle-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", scored, 1, 0], 14, 1],
+      "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", scored, 1, 0], 14, 1],
+    };
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById("m-walk").setAttribute("aria-pressed", m === "walk");
+    document.getElementById("m-bike").setAttribute("aria-pressed", m === "bike");
+    if (!map || !map.getLayer("walk")) return;
+    map.setLayoutProperty("walk", "visibility", m === "walk" ? "visible" : "none");
+    map.setLayoutProperty("bike", "visibility", m === "bike" ? "visible" : "none");
+    map.setLayoutProperty("noride", "visibility", m === "bike" ? "visible" : "none");
+    var cp = cornerPaint(m === "walk" ? "w" : "b");
+    Object.keys(cp).forEach(function (k) { map.setPaintProperty("corners", k, cp[k]); });
+    keys();
+    if (picked) select(picked); else empty();
+  }
+
+  function keys() {
+    var mi = D.miles ? D.miles[mode] : null;
+    document.getElementById("key-title").textContent = (mode === "walk" ? "Walking" : "Biking") + ": share comfortable";
+    var h = "";
+    for (var k = COLORS.length - 1; k >= 0; k--) h += '<li><span class="sw" style="background:' + COLORS[k] + '"></span>' + LABELS[k] + (mi ? '<span class="n">' + fmt(Math.round(mi[k])) + " mi</span>" : "") + "</li>";
+    if (mode === "bike") h += '<li><span class="sw" style="background:repeating-linear-gradient(90deg,#9a9a9a 0 4px,transparent 4px 7px);height:2px"></span>Stairway or path, not ridden</li>';
+    document.getElementById("key-blocks").innerHTML = h;
+    var c = D.c, n = { sc: 0, sig: 0, stop: 0, open: 0 };
+    if (c) c.state.forEach(function (st, k) { var v = mode === "walk" ? c.walk[k] : c.bike[k]; if (v != null) n.sc++; else if (st === 1) n.sig++; else if (st === 2) n.stop++; else n.open++; });
+    document.getElementById("key-corners").innerHTML =
+      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[3] + '"></span>Corner, coloured by its worst crossing<span class="n">' + fmt(n.sc) + "</span></li>" +
+      '<li><span class="dot" style="background:#fff;border:1.2px solid #59626f"></span>Signal, no score yet (shown zoomed in)<span class="n">' + fmt(n.sig) + "</span></li>" +
+      '<li><span class="dot" style="background:#c9cdd2;border:1.2px solid #59626f"></span>All-way stop, no score yet (shown zoomed in)<span class="n">' + fmt(n.stop) + "</span></li>" +
+      '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored: no traffic figure, or no straight crossing (shown zoomed in)<span class="n">' + fmt(n.open) + "</span></li>";
+  }
+
+  function buildCtx() {
+    document.getElementById("ctx").innerHTML = CTX.map(function (c) {
+      return '<label><input type="checkbox" id="cx-' + c.id + '"><span>' + c.mk + esc(c.label) + (c.sub ? '<span class="sub">' + esc(c.sub) + "</span>" : "") +
+        (c.id === "mph" ? '<span class="zoomhint" id="mph-hint">Zoom in to read speeds</span>' : "") + "</span></label>";
+    }).join("");
+    CTX.forEach(function (c) { document.getElementById("cx-" + c.id).addEventListener("change", function (e) { toggleCtx(c.id, e.target.checked); }); });
+  }
+
+  function vis(id, on) { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none"); }
+  function zoomHint() { var h = document.getElementById("mph-hint"); if (h) h.style.display = map.getZoom() < 14.5 && document.getElementById("cx-mph").checked ? "block" : "none"; }
+
+  function loadCtx() {
+    if (ctxData) return ctxData;
+    ctxData = get("context.json").then(function (x) {
+      var inj = x.injuries, pts = sfMap.points(inj.pts);
+      var F = pts.map(function (p, k) { return { type: "Feature", properties: { l: inj.level[k], u: inj.user[k] }, geometry: { type: "Point", coordinates: p } }; });
+      map.addSource("inj", { type: "geojson", data: sfMap.collection(F) });
+      map.addSource("hin", { type: "geojson", data: sfMap.collection(sfMap.features(sfMap.decode(x.hin))) });
+      map.addSource("sig", { type: "geojson", data: sfMap.collection(sfMap.points(x.signals).map(function (p) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } }; })) });
+      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "rgba(30,30,30,0.22)", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 6, 15, 16, 17, 26] } }, "vph");
+      map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#333", "circle-stroke-width": 1.4 } }, "pick-pt");
+      map.addLayer({ id: "inj", type: "circle", source: "inj", filter: [">=", ["get", "l"], 2], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 15, 2.6, 17, 4], "circle-color": "#8c8c8c", "circle-opacity": 0.6 } }, "spd");
+      map.addLayer({ id: "ksi", type: "circle", source: "inj", filter: ["<=", ["get", "l"], 1], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 4, 17, 6], "circle-color": "#1d1d1d", "circle-stroke-color": "#fff", "circle-stroke-width": 1 } }, "spd");
+      setSub("ksi", fmt(inj.by_level[0] + inj.by_level[1]) + " people, " + inj.from.slice(0, 4) + " to " + inj.to + " (" + fmt(inj.by_level[0]) + " killed)");
+      setSub("inj", fmt(inj.by_level[2] + inj.by_level[3]) + " people, same dates");
+      return x;
+    });
+    return ctxData;
+  }
+  function setSub(id, text) {
+    var lab = document.getElementById("cx-" + id).nextElementSibling, s = lab.querySelector(".sub");
+    if (!s) { s = document.createElement("span"); s.className = "sub"; lab.appendChild(s); }
+    s.textContent = text;
+  }
+  function toggleCtx(id, on) {
+    if (id === "vph") return vis("vph", on);
+    if (id === "mph") { vis("spd", on); return zoomHint(); }
+    if (id === "fac") return ["fac-solid", "fac-paint", "fac-route", "fac-slow"].forEach(function (l) { vis(l, on); });
+    loadCtx().then(function () { vis(id, on); });
+  }
+
+  function hit(pt) {
+    var c = sfMap.near(map, pt, ["corners"]);
+    if (c.length) return { kind: "corner", k: c[0].properties.k };
+    var f = sfMap.near(map, pt, mode === "walk" ? ["walk"] : ["bike", "noride"]);
+    if (f.length) return { kind: "block", i: f[0].properties.i };
+    return null;
+  }
+  function onClick(e) {
+    var h = hit(e.point);
+    if (!h) { picked = null; map.getSource("pick").setData(sfMap.collection([])); return empty(); }
+    if (h.kind === "block") h.at = [e.lngLat.lng, e.lngLat.lat];
+    select(h);
+  }
+
+  function tile(key) { return tiles[key] || (tiles[key] = get("tiles/" + key + ".json")); }
+
+  function kindChip(k) { var n = S.kinds[k]; return '<span class="k ' + n + '">' + n.charAt(0).toUpperCase() + n.slice(1) + "</span>"; }
+  function rowsHtml(rows) {
+    return rows.map(function (r) {
+      var src = typeof r[3] === "string" ? r[3] : S.s[r[3]];
+      return "<tr><td>" + esc(S.s[r[0]]) + '<span class="src">' + esc(src) + '</span></td><td class="v">' + esc(r[1]) + "</td><td>" + kindChip(r[2]) + "</td></tr>";
+    }).join("");
+  }
+
+  function select(h) {
+    picked = h;
+    var P = document.getElementById("panel");
+    P.innerHTML = "<p class='pill'>Loading…</p>";
+    if (h.kind === "block") {
+      var i = h.i, run = D.runs[i];
+      if (!h.at) h.at = run[Math.floor(run.length / 2)];
+      map.getSource("pick").setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: run.length > 1 ? { type: "LineString", coordinates: run } : { type: "Point", coordinates: run[0] } }]));
+      tile(D.b.tiles[D.b.bt[i]]).then(function (t) { if (picked === h) blockPanel(i, t.b[String(i)], h.at); });
+    } else {
+      var k = h.k, pt = D.cp[k];
+      map.getSource("pick").setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: pt } }]));
+      tile(D.b.tiles[D.c.ct[k]]).then(function (t) { if (picked === h) cornerPanel(k, t.c[String(D.c.node[k])], pt); });
+    }
+  }
+
+  function bigs(main, other, mainLab, otherLab) {
+    var col = function (v) { return v == null ? "var(--rule)" : COLORS[cls(v)]; };
+    return '<div class="big"><div style="border-color:' + col(main) + '"><b>' + pc(main) + "</b><span>" + esc(mainLab) + '</span></div><div class="other" style="border-color:' + col(other) + '"><b>' + pc(other) + "</b><span>" + esc(otherLab) + "</span></div></div>";
+  }
+
+  function blockPanel(i, d, at) {
+    var b = D.b, name = title(b.names[b.nm[i]]), parts = b.bike[i], info = d.i;
+    var bikeAvg = parts ? Math.round(parts.reduce(function (s, p) { return s + p[0] * p[2]; }, 0) / 100) : null;
+    var h = "<h3>" + esc(name || "Unnamed block") + "</h3><p class='meta'>" + esc(info.cls.charAt(0).toUpperCase() + info.cls.slice(1)) + " street, " + fmt(info.ft) + " ft" + (info.one_way ? ", one way" : "") + ", block " + esc(info.cnn) + "</p>";
+    h += mode === "walk" ? bigs(b.walk[i], bikeAvg, "comfortable walking", "biking") : bigs(bikeAvg, b.walk[i], parts && parts.length > 1 ? "comfortable biking, directions averaged" : "comfortable biking", "walking");
+    var rows = mode === "walk" ? d.s.concat(d.w) : (d.b ? d.s.concat(d.b) : null);
+    h += "<h2>Inputs</h2>";
+    h += rows ? "<table><thead><tr><th>Input and source</th><th>Value</th><th>Kind</th></tr></thead><tbody>" + rowsHtml(rows) + "</tbody></table>" : "<p class='meta'>Not ridden: a stairway or path.</p>";
+    var ns = nearestSample(d.m, at);
+    h += mly(at, ns.ims, "the spot tapped");
+    document.getElementById("panel").innerHTML = h;
+    wireMly();
+  }
+
+  function cornerPanel(k, cd, pt) {
+    var rows = cd.r;
+    var c = D.c, st = c.states[c.state[k]], streets = {};
+    rows.forEach(function (r) { streets[S.s[r[0]]] = 1; streets[S.s[r[1]]] = 1; });
+    var names = Object.keys(streets).filter(Boolean).sort().map(title);
+    var w = c.walk[k], b = c.bike[k], mine = mode === "walk" ? w : b;
+    var h = "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal; stop signs on some approaches or none") + ", corner " + c.node[k] + "</p>";
+    h += mode === "walk" ? bigs(w, b, "walking: worst crossing a route takes", "biking") : bigs(b, w, "biking: worst crossing a route takes", "walking");
+    if (mine == null) h += "<p class='meta'>" + (st === "signal" ? "Signals have no " + (mode === "walk" ? "walking" : "biking") + " score yet, so routes through here aren't marked down." : st === "stop" ? "All-way stops have no score yet, so routes through here aren't marked down." : "No crossing here gets a score: the street crossed has no traffic figure, or no route goes straight across.") + "</p>";
+    h += "<h2>Crossings</h2><table><thead><tr><th>Crossing</th><th>Walk</th><th>Bike</th><th>Street crossed</th></tr></thead><tbody>";
+    rows.forEach(function (r) {
+      var cell = function (x) {
+        if (!x) return "<td>n/a</td>";
+        var ctl = S.s[x[0]];
+        var s = x[1] == null ? '<span class="pill">' + (ctl === "none" ? "no score" : esc(ctl) + ", no score") + "</span>" : "<b>" + pc(x[1]) + "</b>";
+        // HCM's mean wait for a gap grows without bound on a busy street; past ten minutes the figure means "no gap".
+        if (x[2] != null) s += '<span class="src">gap wait ' + (x[2] > 600 ? "over 10 min" : Math.round(x[2]) + " s") + "</span>";
+        if (x[3]) s += '<span class="src">' + Object.keys(x[3]).map(function (key) { return esc(key) + " " + esc(x[3][key]); }).join(", ") + "</span>";
+        return "<td>" + s + "</td>";
+      };
+      h += "<tr><td>Across " + esc(title(S.s[r[1]])) + '<span class="src">from ' + esc(title(S.s[r[0]])) + (r[5] ? ", going straight" : ", turning only: routes don't charge it") + "</span></td>" + cell(r[6]) + cell(r[7]) +
+        '<td class="v">' + (r[3] == null ? "no traffic figure" : fmt(r[3]) + " vph") + '<span class="src">' + r[2] + " lanes, " + r[4] + " mph limit</span></td></tr>";
+    });
+    h += "</tbody></table><p class='meta'>Jensen's Danish crossing ratings, not calibrated to SF. A crossing gets a share only where no signal or all-way stop controls it and the street crossed has a traffic figure. Traffic is that street's two-way peak hour.</p>";
+    h += mly(pt, cd.m, "this corner");
+    document.getElementById("panel").innerHTML = h;
+    wireMly();
+  }
+
+  // ---- Mapillary: the images the data step found nearest this spot, in Mapillary's own embed viewer ----
+  function viewer(at) { return "https://www.mapillary.com/app/?lat=" + at[1].toFixed(6) + "&lng=" + at[0].toFixed(6) + "&z=17"; }
+  function mly(at, ims, where) {
+    var link = '<p class="meta"><a href="' + viewer(at) + '" target="_blank" rel="noopener">Open Mapillary at this spot</a></p>';
+    if (ims == null) return "<h2>Street imagery</h2><p class='meta'>This copy of the map has no image index, so use the link below.</p>" + link;
+    if (!ims.length) return "<h2>Street imagery</h2><p class='meta'>Mapillary has no image within 250 ft of " + where + ".</p>" + link;
+    var btns = ims.map(function (im, k) {
+      var day = new Date(im[1] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric" });
+      return '<button type="button" class="mly-b" data-id="' + esc(im[0]) + '" aria-pressed="' + (k === 0) + '">' + esc(day) + ", " + im[3] + " ft" + (im[2] ? ", 360°" : "") + "</button>";
+    }).join("");
+    return "<h2>Street imagery</h2><div class='mly-f'><iframe title='Mapillary street image' loading='lazy' allowfullscreen src='" + embed(ims[0][0]) + "'></iframe></div>" +
+      "<div class='mly-bs'>" + btns + "</div><p class='meta'>Nearest images to " + esc(where) + ", newest first. " +
+      '<a href="https://www.mapillary.com/app/?pKey=' + esc(ims[0][0]) + '&focus=photo" target="_blank" rel="noopener" id="mly-open">Open this image in Mapillary</a> or <a href="' + viewer(at) + '" target="_blank" rel="noopener">explore around it</a>.</p>';
+  }
+  function embed(id) { return "https://www.mapillary.com/embed?image_key=" + encodeURIComponent(id) + "&style=photo"; }
+  function wireMly() {
+    var bs = document.querySelectorAll("#panel .mly-b");
+    bs.forEach(function (b) {
+      b.addEventListener("click", function () {
+        bs.forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+        document.querySelector("#panel .mly-f iframe").src = embed(b.dataset.id);
+        document.getElementById("mly-open").href = "https://www.mapillary.com/app/?pKey=" + encodeURIComponent(b.dataset.id) + "&focus=photo";
+      });
+    });
+  }
+  // The block's sample point nearest the spot tapped.
+  function nearestSample(m, at) {
+    if (!m || !m.length) return { at: at, ims: m ? [] : null };
+    var best = null, bd = Infinity, k = Math.cos(37.76 * Math.PI / 180);
+    m.forEach(function (s) { var d = Math.hypot((s[0] / 1e5 - at[0]) * k, s[1] / 1e5 - at[1]); if (d < bd) { bd = d; best = s; } });
+    return { at: at, ims: best[2] };
+  }
+
+  function empty() {
+    document.getElementById("panel").innerHTML = '<div class="empty"><h3>Tap a block or a corner</h3><p>The panel shows its score, every input behind it with where the input came from, and the nearest street imagery.</p>' +
+      "<p class='meta'>A block's colour is the share of people who'd be comfortable " + (mode === "walk" ? "walking it: Jensen's Danish ratings, fed SF's sidewalk, parking, tree and median data." : "riding it: each kind of bike facility set to SF residents' answers in SFMTA's 2023 survey, with Jensen's model ranking blocks within a kind. Where a block's two directions differ, it's drawn as two lines.") +
+      " A corner's dot is the worst crossing a route going straight through it takes.</p></div>";
+  }
+
+  document.getElementById("m-walk").addEventListener("click", function () { setMode("walk"); });
+  document.getElementById("m-bike").addEventListener("click", function () { setMode("bike"); });
+  buildCtx();
+  setup();
+})();
+</script>
+</body></html>

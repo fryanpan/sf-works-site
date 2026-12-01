@@ -35,6 +35,9 @@ inputs), rerunning this script redraws the map from the new code with no change 
             calm-inputs.json signal_nodes (DataSF ybh5-27n2), the set comfort.py treats as signals. Bike Comfort Index:
             data/extract/sfmta-bci/scores.json (SFMTA's 2023 draft BCI), each block's combined score and its two
             directions, the read the Street Safety map uses.
+  districts site/data/supervisor-districts.json (pipeline/sources/supervisor-districts.py: DataSF cqbw-m5m3, the
+            2022 redistricting, already simplified to about 30 ft), copied to districts.json with only the district
+            number and its rings, for the page's district focus.
 
 Mapillary: the Graph API answers browsers only from Mapillary's own domains for the client token on hand (mapillary_tools'
 token, from ~/.config/mapillary/configs/MLY_<id>_<secret>, or MAPILLARY_TOKEN), so the page can't ask it. Instead this
@@ -72,6 +75,7 @@ INPUTS = ROOT / "data/extract/calm-inputs/calm-inputs.json"
 SAFETY = ROOT / "site/data/street-safety/map.json"
 LIGHT = ROOT / "data/extract/street-safety/light-injuries.json"
 HIN = ROOT / "data/extract/access/hin-2024.json"
+DISTRICTS = ROOT / "site/data/supervisor-districts.json"   # DataSF cqbw-m5m3, the 2022 Supervisor District lines
 BCI = ROOT / "data/extract/sfmta-bci/scores.json"   # SFMTA and Toole Design's 2023 draft Bike Comfort Index, as the Street Safety map reads it
 FROM_DATE = "2021-01-01"   # the Street Safety map's default range, 2021 to the newest report
 TOL = 2                    # line simplification, in 1e-5 degree steps (about 2 m)
@@ -143,7 +147,7 @@ def enc_points(pts):
     return d
 
 
-MLY_Z, MLY_STEP_FT, MLY_NEAR_FT, MLY_FAR_FT, MLY_MAX_AGE_D = 14, 250, 100, 250, 30
+MLY_Z, MLY_STEP_FT, MLY_NEAR_FT, MLY_FAR_FT, MLY_MAX_AGE_D = 14, 250, 100, 250, 7
 MLY_CORNER_MIN_FT = 15  # a flat photo nearer the corner than this stands in the intersection and shows past it
 MLY_CORNER_DEG = 45     # a corner photo faces the corner when the camera-to-corner bearing is this close to its heading
 MLY_BLOCK_DEG = 30      # a block photo faces along the street when its heading is this close to the street, either way
@@ -184,7 +188,7 @@ def mapillary_near(targets, meta):
     ("b", street bearing, feet along the block, block length) for a point on a block. A corner photo faces the corner
     when the bearing from camera to corner is within MLY_CORNER_DEG of its heading; a block photo is one taken on the
     block (within MLY_BLOCK_PERP_FT of its line, MLY_BLOCK_END_FT from the ends) heading within MLY_BLOCK_DEG of the
-    street either way. A 360 image faces every way; a flat one nearer a corner than MLY_CORNER_MIN_FT does not count. Facing photos within MLY_NEAR_FT come first by distance, then the
+    street either way. A 360 image faces every way; a flat one nearer a corner than MLY_CORNER_MIN_FT does not count. Facing photos within MLY_NEAR_FT come first, newest first, then the
     rest by distance, one per sequence; with none near, the nearest within MLY_FAR_FT. Headings are the tiles'
     compass_angle; corner picks then take Mapillary's computed_compass_angle (mly_computed_angles())."""
     import datetime
@@ -220,7 +224,10 @@ def mapillary_near(targets, meta):
     lons, lats = [t[0] for t in targets], [t[1] for t in targets]
     x0, y1 = tile_of(min(lons) - 0.002, min(lats) - 0.002)
     x1, y0 = tile_of(max(lons) + 0.002, max(lats) + 0.002)
-    cand = collections.defaultdict(list)   # target: [(not facing, feet, -ms, id, pano, sequence, lon, lat, heading, ms)]
+    cand = collections.defaultdict(list)   # target: [(rank, feet, -ms, id, pano, sequence, lon, lat, heading, ms)]
+
+    def order(v):   # facing and near: newest first; the rest: nearest first
+        return (v[0], v[2] if v[0] == 0 else v[1], v[1], v[3])
     for x in range(x0, x1 + 1):
         for y in range(y0, y1 + 1):
             t = mapbox_vector_tile.decode(mly_tile(x, y, tok).read_bytes()).get("image")
@@ -252,7 +259,7 @@ def mapillary_near(targets, meta):
             del t, F, P
             for h, c in cand.items():   # keep each target's list short
                 if len(c) > 12:
-                    c.sort()
+                    c.sort(key=order)
                     kept, seqs = [], set()
                     for v in c:
                         if v[5] not in seqs:
@@ -263,7 +270,7 @@ def mapillary_near(targets, meta):
                     cand[h] = kept
     out = []
     for h in range(len(targets)):
-        c = sorted(cand.get(h, []))
+        c = sorted(cand.get(h, []), key=order)
         if c and c[0][0] == 2:
             c = c[:1]                   # nothing near: the nearest within MLY_FAR_FT
         else:
@@ -586,7 +593,7 @@ def build(use_mapillary=True):
                 dx, dy = T0[0] - im[4] / 1e5 * FT_LON, T0[1] - im[5] / 1e5 * FT_LAT
                 to = math.degrees(math.atan2(dx, dy)) % 360
                 im[7] = int(im[3] <= MLY_NEAR_FT and (bool(im[2]) or (im[3] >= MLY_CORNER_MIN_FT and angdiff(to, im[6]) <= MLY_CORNER_DEG)))
-            ims.sort(key=lambda im: (-im[7], im[3], im[0]))
+            ims.sort(key=lambda im: (-im[7], -int(im[1].replace("-", "")) if im[7] else 0, im[3], im[0]))   # facing: newest first
     mly_b, mly_c = collections.defaultdict(list), {}
     if near is not None:
         for (kind, key), pt, im in zip(owner, targets, near):
@@ -978,7 +985,23 @@ def write(d):
     for f in (OUT / "tiles").glob("*.json"):
         if f.name not in keep:
             f.unlink()
+    write_districts()
     write_html()
+
+
+def districts():
+    """The 11 Supervisor Districts for the page's focus control: [number, multipolygon rings], from the site's simplified copy."""
+    S = read(DISTRICTS)
+    ds = sorted(([int(x["district"]), x["coords"]] for x in S["districts"]), key=lambda r: r[0])
+    if [r[0] for r in ds] != list(range(1, 12)):
+        raise SystemExit("CHECK FAILED: supervisor districts are not 1 to 11: %s" % [r[0] for r in ds])
+    return {"d": ds, "source": S["source"], "dataset": S["dataset"], "read": S["read"]}
+
+
+def write_districts():
+    from lib.stable import write_json
+    OUT.mkdir(parents=True, exist_ok=True)
+    write_json(str(OUT / "districts.json"), districts(), separators=(",", ":"), sort_keys=True)
 
 
 def write_html():
@@ -1003,9 +1026,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--no-mapillary", action="store_true", help="skip the Mapillary coverage tiles")
-    ap.add_argument("--html", action="store_true", help="rewrite index.html from the template only")
+    ap.add_argument("--html", action="store_true", help="rewrite index.html from the template, and districts.json, only")
     a = ap.parse_args()
     if a.html:
+        write_districts()
         return write_html()
     d = load_written() if a.check else build(not a.no_mapillary)
     bad = checks(d)

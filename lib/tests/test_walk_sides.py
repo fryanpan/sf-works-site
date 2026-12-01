@@ -20,13 +20,18 @@ SHARE = {"BIG ST": 0.2, "SMALL ST": 0.9}
 
 
 class FakeNet:
-    """What corner_costs() and Net read from a ComfortNetwork: pairs, mot(), score() and crossing(). Blocks in
+    """What corner_costs() and Net read from a ComfortNetwork: pairs, walk_role, mot(), score(), crossing() and
+    left_turn(). Blocks in
     `outbound` read as stopped when scored alone, as comfort.crossing() reads a one-way street's outbound leg."""
     pairs = {}
 
     def __init__(self, B, outbound=()):
         self.B = B
         self.outbound = set(outbound)
+        self.walk_role = [False] * len(B["cnn"])
+
+    def left_turn(self, j, p, k, legs):
+        return {"share": 0.5}
 
     def mot(self, k):
         return 100.0
@@ -128,6 +133,9 @@ class Graph(unittest.TestCase):
         self.assertAlmostEqual(min(got.values()), 0.2)
         bike = RT.Net(S, FakeNet(S["blocks"]), "bike", sides=False)
         self.assertEqual(bike.nv, 5 + 2 * 4)
+        # a left takes its left-turn share (the fake's 0.5) and nothing else does: four lefts at a plus
+        self.assertEqual(sum(1 for t in bike.turns.values() if t == "L"), 4)
+        self.assertEqual(sum(1 for c in bike.comf if abs(c - 0.5) < 1e-9), 4)
 
 
 class StraightAcross(unittest.TestCase):

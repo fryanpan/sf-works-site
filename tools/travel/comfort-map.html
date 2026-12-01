@@ -67,7 +67,13 @@ dialog#about h2 { margin-top: 16px; }
 dialog#about p, dialog#about li { font-size: 13.5px; }
 dialog#about .close { position: sticky; top: 0; float: right; font: inherit; font-weight: 600; border: 1px solid var(--rule); background: var(--paper); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .zoomhint { font-size: 11.5px; color: var(--muted); display: none; }
+/* Detail view (Bryan, 2026-11-30): a tap zooms in, hides the legend and gives the imagery most of a wider panel. */
+.app.detail { grid-template-columns: 250px minmax(0, 1fr) 600px; }
+.app.detail .keys { display: none; }
+.back { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; font-size: 15px; padding: 9px 16px; margin: 0 0 12px; border: 0; border-radius: 6px; background: var(--grey-dark); color: #fff; cursor: pointer; }
+.back:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 2px; }
 @media (max-width: 760px) {
+  .app.detail #map { height: 36vh; min-height: 220px; }
   .app { display: flex; flex-direction: column; }
   .side { display: contents; }
   .head { order: 1; padding: 10px 12px 0; }
@@ -250,10 +256,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (q.get("block")) {
       var br = D.runs[+q.get("block")];
       if (!q.get("z")) map.jumpTo({ center: br[Math.floor(br.length / 2)], zoom: 16 });
-      select({ kind: "block", i: +q.get("block") });
+      select({ kind: "block", i: +q.get("block") }, true);
     } else if (q.get("corner")) {
       if (!q.get("z")) map.jumpTo({ center: D.cp[+q.get("corner")], zoom: 16 });
-      select({ kind: "corner", k: +q.get("corner") });
+      select({ kind: "corner", k: +q.get("corner") }, true);
     }
     var wait = ctxData || Promise.resolve();
     wait.then(function () { map.once("idle", function () { window.__ready = 2; }); });
@@ -371,9 +377,9 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   }
   function onClick(e) {
     var h = hit(e.point);
-    if (!h) { picked = null; map.getSource("pick").setData(sfMap.collection([])); return empty(); }
+    if (!h) { if (detailView) return exitDetail(); picked = null; map.getSource("pick").setData(sfMap.collection([])); return empty(); }
     if (h.kind === "block") h.at = [e.lngLat.lng, e.lngLat.lat];
-    select(h);
+    select(h, true);
   }
 
   function tile(key) { return tiles[key] || (tiles[key] = get("tiles/" + key + ".json")); }
@@ -392,8 +398,27 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var top = document.getElementById("panel").getBoundingClientRect().top;
     if (top > window.innerHeight - 160) window.scrollBy({ top: top - window.innerHeight + 200, behavior: "smooth" });
   }
-  function select(h) {
+  var detailView = false, saved = null;
+  function enterDetail(center) {
+    if (!detailView) saved = { center: map.getCenter(), zoom: map.getZoom() };
+    detailView = true;
+    document.querySelector(".app").classList.add("detail");
+    setTimeout(function () { map.resize(); map.flyTo({ center: center, zoom: Math.max(map.getZoom(), 17), duration: 700 }); }, 0);
+  }
+  function exitDetail() {
+    detailView = false;
+    document.querySelector(".app").classList.remove("detail");
+    picked = null;
+    map.getSource("pick").setData(sfMap.collection([]));
+    empty();
+    setTimeout(function () { map.resize(); if (saved) map.flyTo({ center: saved.center, zoom: saved.zoom, duration: 600 }); }, 0);
+  }
+  function backBtn() { return '<button type="button" class="back" id="back">&larr; Back to the map</button>'; }
+  function wireBack() { var b = document.getElementById("back"); if (b) b.addEventListener("click", exitDetail); }
+
+  function select(h, fly) {
     picked = h;
+    if (fly) enterDetail(h.kind === "block" ? (h.at || D.runs[h.i][Math.floor(D.runs[h.i].length / 2)]) : D.cp[h.k]);
     setTimeout(reveal, 0);
     var P = document.getElementById("panel");
     P.innerHTML = "<p class='pill'>Loading…</p>";
@@ -417,19 +442,19 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function blockPanel(i, d, at) {
     var b = D.b, name = title(b.names[b.nm[i]]), parts = b.bike[i], info = d.i;
     var bikeAvg = parts ? Math.round(parts.reduce(function (s, p) { return s + p[0] * p[2]; }, 0) / 100) : null;
-    var h = "<h3>" + esc(name || "Unnamed block") + "</h3><p class='meta'>" + esc(info.cls.charAt(0).toUpperCase() + info.cls.slice(1)) + " street, " + fmt(info.ft) + " ft" + (info.one_way ? ", one way" : "") + ", CNN " + esc(info.cnn) + "</p>";
+    var ns = nearestSample(d.m, at);
+    var h = backBtn() + "<h3>" + esc(name || "Unnamed block") + "</h3><p class='meta'>" + esc(info.cls.charAt(0).toUpperCase() + info.cls.slice(1)) + " street, " + fmt(info.ft) + " ft" + (info.one_way ? ", one way" : "") + ", CNN " + esc(info.cnn) + "</p>";
     h += mode === "walk" ? bigs(b.walk[i], bikeAvg, "comfortable walking", "biking") : bigs(bikeAvg, b.walk[i], parts && parts.length > 1 ? "comfortable biking, directions averaged" : "comfortable biking", "walking");
+    h += mly(at, ns.ims, "the spot tapped");
     if (mode === "bike" && info.bci) h += "<p class='meta'>SFMTA Bike Comfort Index <b>" + info.bci[0] + "</b> of 146" + (info.bci[1] != null && info.bci[2] != null && info.bci[1] !== info.bci[2] ? " (one direction " + info.bci[1] + ", the other " + info.bci[2] + ")" : "") +
       (info.bci[3] != null ? ", LTS " + info.bci[3] + (info.bci[4] != null && info.bci[4] !== info.bci[3] ? " and " + info.bci[4] : "") : "") +
       '. <a href="https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4" target="_blank" rel="noopener">SFMTA draft</a>, read ' + esc(D.meta.bci_read || "") + ".</p>";
     else if (mode === "bike") h += "<p class='meta'>No Bike Comfort Index score.</p>";
     var rows = mode === "walk" ? d.s.concat(d.w) : (d.b ? d.s.concat(d.b) : null);
-    h += "<h2>Inputs</h2>";
+    h += "<h2>Why this score</h2>";
     h += rows ? "<table><thead><tr><th>Input</th><th>Value</th><th>Kind</th></tr></thead><tbody>" + rowsHtml(rows) + "</tbody></table>" : "<p class='meta'>Not ridden: a stairway or path.</p>";
-    var ns = nearestSample(d.m, at);
-    h += mly(at, ns.ims, "the spot tapped");
     document.getElementById("panel").innerHTML = h;
-    wireMly();
+    wireMly(); wireBack();
   }
 
 
@@ -466,7 +491,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     rows.forEach(function (r) { streets[S.s[r[0]]] = 1; streets[S.s[r[1]]] = 1; });
     var names = Object.keys(streets).filter(Boolean).sort().map(title);
     var w = c.walk[k], b = c.bike[k], mine = mode === "walk" ? w : b;
-    var h = "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal") + "</p>";
+    var h = backBtn() + "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal") + "</p>";
     var col = mode === "walk" ? 6 : 7, worst = -1, wv = Infinity;
     rows.forEach(function (r, j) {
       if (mode === "walk") { if (r[8] === 2 && r[9] < wv) { wv = r[9]; worst = j; } return; }
@@ -474,7 +499,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     });
     var why = mode === "walk" ? c.why[k] : c.whyb[k];
     if (mine == null && why != null && why >= 0) h += "<p class='meta'><b>" + esc(c.whys[why]) + ".</b></p>";
-    h += "<h2>Crossings</h2><table><thead><tr><th>Crossing</th><th>" + (mode === "walk" ? "Walk" : "Bike") + "</th><th>Street crossed</th></tr></thead><tbody>";
+    h += mly(pt, cd.m, "this corner");
+    h += "<h2>Why this score: crossings</h2><table><thead><tr><th>Crossing</th><th>" + (mode === "walk" ? "Walk" : "Bike") + "</th><th>Street crossed</th></tr></thead><tbody>";
     rows.forEach(function (r, j) {
       var x = r[col], ctl = x ? S.s[x[0]] : null, f = (x && x[3]) || {};
       var share = !x ? "n/a" : x[1] == null ? '<span class="pill">' + (ctl === "none" ? "no score" : esc(ctl)) + "</span>" : "<b>" + pc(x[1]) + "</b>" + (f.grade ? " " + esc(f.grade) : "");
@@ -485,9 +511,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         '<td class="v" style="white-space:nowrap">' + (r[3] == null ? "no traffic figure" : fmt(r[3]) + " vph") + " · " + r[2] + " lanes</td></tr>";
     });
     h += "</tbody></table>";
-    h += mly(pt, cd.m, "this corner");
     document.getElementById("panel").innerHTML = h;
-    wireMly();
+    wireMly(); wireBack();
   }
 
   // ---- Mapillary: the images the data step found nearest this spot, in Mapillary's own embed viewer ----

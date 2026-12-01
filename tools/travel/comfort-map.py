@@ -137,7 +137,12 @@ def enc_points(pts):
     return d
 
 
-MLY_Z, MLY_STEP_FT, MLY_NEAR_FT, MLY_FAR_FT, MLY_MAX_AGE_D = 14, 250, 80, 250, 30
+MLY_Z, MLY_STEP_FT, MLY_NEAR_FT, MLY_FAR_FT, MLY_MAX_AGE_D = 14, 250, 100, 250, 30
+MLY_CORNER_MIN_FT = 15  # a flat photo nearer the corner than this stands in the intersection and shows past it
+MLY_CORNER_DEG = 45     # a corner photo faces the corner when the camera-to-corner bearing is this close to its heading
+MLY_BLOCK_DEG = 30      # a block photo faces along the street when its heading is this close to the street, either way
+MLY_BLOCK_PERP_FT = 40  # a block photo is taken on the block: this near its line ...
+MLY_BLOCK_END_FT = 30   # ... and this far from either end (less on a short block)
 FT_LAT = 364000.0
 FT_LON = FT_LAT * math.cos(math.radians(37.76))
 
@@ -163,8 +168,19 @@ def mly_tile(x, y, tok):
     return p
 
 
-def mapillary_near(targets):
-    """For each (lon, lat) target, up to three images [[id, captured day "YYYY-MM-DD", is_pano 0/1, feet], ...]."""
+def angdiff(a, b):
+    return abs((a - b + 180.0) % 360.0 - 180.0)
+
+
+def mapillary_near(targets, meta):
+    """For each (lon, lat) target, up to three images [[id, captured day "YYYY-MM-DD", is_pano 0/1, feet, lon 1e-5,
+    lat 1e-5, heading degrees], ...], the ones that show the target first. meta per target: ("c",) for a corner, or
+    ("b", street bearing, feet along the block, block length) for a point on a block. A corner photo faces the corner
+    when the bearing from camera to corner is within MLY_CORNER_DEG of its heading; a block photo is one taken on the
+    block (within MLY_BLOCK_PERP_FT of its line, MLY_BLOCK_END_FT from the ends) heading within MLY_BLOCK_DEG of the
+    street either way. A 360 image faces every way; a flat one nearer a corner than MLY_CORNER_MIN_FT does not count. Facing photos within MLY_NEAR_FT come first by distance, then the
+    rest by distance, one per sequence; with none near, the nearest within MLY_FAR_FT. Headings are the tiles'
+    compass_angle; corner picks then take Mapillary's computed_compass_angle (mly_computed_angles())."""
     import datetime
     import mapbox_vector_tile
     import numpy as np
@@ -179,10 +195,26 @@ def mapillary_near(targets):
     def tile_of(lon, lat):
         return (int((lon + 180) / 360 * n),
                 int((1 - math.log(math.tan(math.radians(lat)) + 1 / math.cos(math.radians(lat))) / math.pi) / 2 * n))
+
+    def judge(h, dft, cx, cy, heading, pano):
+        """(eligible, facing) of a photo at camera feet (cx, cy) for target h."""
+        m = meta[h]
+        dx, dy = T[h][0] - cx, T[h][1] - cy
+        if m[0] == "c":
+            to = math.degrees(math.atan2(dx, dy)) % 360
+            return True, bool(pano) or (dft >= MLY_CORNER_MIN_FT and angdiff(to, heading) <= MLY_CORNER_DEG)
+        _, th, along, L = m
+        ux, uy = math.sin(math.radians(th)), math.cos(math.radians(th))
+        a = along + (-dx * ux - dy * uy)          # the camera's feet along the block
+        perp = abs(-dx * uy + dy * ux)
+        end = min(MLY_BLOCK_END_FT, L / 4.0)
+        on = perp <= MLY_BLOCK_PERP_FT and end <= a <= L - end
+        return on, on and (bool(pano) or min(angdiff(heading, th), angdiff(heading, th + 180)) <= MLY_BLOCK_DEG)
+
     lons, lats = [t[0] for t in targets], [t[1] for t in targets]
     x0, y1 = tile_of(min(lons) - 0.002, min(lats) - 0.002)
     x1, y0 = tile_of(max(lons) + 0.002, max(lats) + 0.002)
-    cand = collections.defaultdict(list)   # target index: [(feet, ms, id, pano, sequence)]
+    cand = collections.defaultdict(list)   # target: [(not facing, feet, -ms, id, pano, sequence, lon, lat, heading, ms)]
     for x in range(x0, x1 + 1):
         for y in range(y0, y1 + 1):
             t = mapbox_vector_tile.decode(mly_tile(x, y, tok).read_bytes()).get("image")
@@ -200,47 +232,87 @@ def mapillary_near(targets):
                 if not hs:
                     continue
                 pr = F[k]["properties"]
+                heading = float(pr.get("compass_angle") or 0.0)
+                pano = 1 if pr.get("is_pano") else 0
+                ms = pr.get("captured_at", 0)
                 for h in hs:
                     dft = float(np.hypot(*(P[k] - T[h])))
-                    cand[h].append((dft, pr.get("captured_at", 0), str(pr["id"]), 1 if pr.get("is_pano") else 0, pr.get("sequence_id")))
+                    ok, facing = judge(h, dft, P[k][0], P[k][1], heading, pano)
+                    near = dft <= MLY_NEAR_FT and ok
+                    # rank 0: facing and near; 1: near, not facing; 2: anything else within MLY_FAR_FT
+                    rank = 0 if near and facing else 1 if near else 2
+                    cand[h].append((rank, dft, -ms, str(pr["id"]), pano, pr.get("sequence_id"),
+                                    float(lon[k]), float(lat[k]), heading, ms))
             del t, F, P
-            for h, c in cand.items():   # keep each target's list short: what the pick below could still choose
+            for h, c in cand.items():   # keep each target's list short
                 if len(c) > 12:
-                    near_c = sorted((v for v in c if v[0] <= MLY_NEAR_FT), key=lambda v: (-v[1], v[0], v[2]))
+                    c.sort()
                     kept, seqs = [], set()
-                    for v in near_c:
-                        if v[4] not in seqs:
-                            seqs.add(v[4])
+                    for v in c:
+                        if v[5] not in seqs:
+                            seqs.add(v[5])
                             kept.append(v)
-                        if len(kept) == 3:
+                        if len(kept) == 6:
                             break
-                    cand[h] = kept + [min(c, key=lambda v: (v[0], -v[1], v[2]))]
+                    cand[h] = kept
     out = []
     for h in range(len(targets)):
-        c = cand.get(h, [])
-        near = sorted((v for v in c if v[0] <= MLY_NEAR_FT), key=lambda v: (-v[1], v[0], v[2]))
-        if not near:
-            near = sorted(c, key=lambda v: (v[0], -v[1], v[2]))[:1]
+        c = sorted(cand.get(h, []))
+        if c and c[0][0] == 2:
+            c = c[:1]                   # nothing near: the nearest within MLY_FAR_FT
+        else:
+            c = [v for v in c if v[0] < 2]
         pick, seqs = [], set()
-        for v in near:
-            if v[4] in seqs:
+        for v in c:
+            if v[5] in seqs:
                 continue
-            seqs.add(v[4])
-            day = datetime.datetime.fromtimestamp(v[1] / 1000, datetime.timezone.utc).strftime("%Y-%m-%d")
-            pick.append([v[2], day, v[3], round(v[0])])
+            seqs.add(v[5])
+            day = datetime.datetime.fromtimestamp(v[9] / 1000, datetime.timezone.utc).strftime("%Y-%m-%d")
+            pick.append([v[3], day, v[4], round(v[1]), round(v[6] * 1e5), round(v[7] * 1e5), round(v[8]), int(v[0] == 0)])
             if len(pick) == 3:
                 break
         out.append(pick)
     return out
 
 
+ANGLES = None   # the cache file, set in mly_computed_angles()
+
+
+def mly_computed_angles(ids):
+    """{image id: computed_compass_angle} from Mapillary's Graph API, 50 ids a request, cached in
+    scratch/runs/mapillary-coverage/angles.json. The token goes in the Authorization header and is never printed."""
+    import urllib.request
+    import urllib.parse
+    path = SCR / "runs" / "mapillary-coverage" / "angles.json"
+    have = read(path) if path.exists() else {}
+    want = sorted(set(ids) - set(have))
+    tok = mapillary_token()
+    for k in range(0, len(want), 50):
+        url = "https://graph.mapillary.com/images?" + urllib.parse.urlencode(
+            {"image_ids": ",".join(want[k:k + 50]), "fields": "id,computed_compass_angle,compass_angle"})
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "OAuth " + tok}), timeout=120) as r:
+                for d in json.loads(r.read()).get("data", []):
+                    a = d.get("computed_compass_angle")
+                    have[str(d["id"])] = round(float(a if a is not None else d.get("compass_angle") or 0.0), 1)
+        except OSError as e:
+            print("mapillary angles batch %d not read (%s); using compass_angle" % (k // 50, type(e).__name__), file=sys.stderr)
+            break
+        if k % 2000 == 0 and k:
+            path.write_text(json.dumps(have, sort_keys=True))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(have, sort_keys=True))
+    return have
+
+
 def samples_along(run, step_ft):
-    """Points (integer 1e-5 degrees) every step_ft along a block, at least its midpoint."""
+    """([(lon, lat, street bearing degrees from north, feet along)] every step_ft along a block, at least its
+    midpoint; block length in feet). run is integer 1e-5 degrees."""
     pts = [(x / 1e5, y / 1e5) for x, y in run]
     seg = [math.hypot((b[0] - a[0]) * FT_LON, (b[1] - a[1]) * FT_LAT) for a, b in zip(pts, pts[1:])]
     total = sum(seg)
-    if total <= 0:
-        return [pts[0]]
+    if total <= 0 or len(pts) < 2:
+        return [(pts[0][0], pts[0][1], 0.0, 0.0)], 0.0
     k = max(1, int(round(total / step_ft)))
     want = [total * (j + 0.5) / k for j in range(k)]
     out, acc, si = [], 0.0, 0
@@ -250,8 +322,9 @@ def samples_along(run, step_ft):
             si += 1
         f = (w - acc) / seg[si] if seg[si] else 0
         a, b = pts[si], pts[si + 1]
-        out.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
-    return out
+        th = math.degrees(math.atan2((b[0] - a[0]) * FT_LON, (b[1] - a[1]) * FT_LAT)) % 360
+        out.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, th, w))
+    return out, total
 
 
 def mapillary_token():
@@ -472,15 +545,32 @@ def build(use_mapillary=True):
         moves_at[p] = bike_moves_at(B, cnet, at[p], p, bear, bike_moves)
 
     # ---- Mapillary images near each corner and along each block ----
-    targets, owner = [], []
+    targets, owner, tmeta = [], [], []
     for i in range(nb):
-        for pt in samples_along(runs[i], MLY_STEP_FT):
-            targets.append(pt)
+        smp, L = samples_along(runs[i], MLY_STEP_FT)
+        for lo, la, th, along in smp:
+            targets.append((lo, la))
             owner.append(("b", i))
+            tmeta.append(("b", th, along, L))
     for c in corners:
         targets.append(tuple(nodes[c[0]]))
         owner.append(("c", c[0]))
-    near = mapillary_near(targets) if use_mapillary else None
+        tmeta.append(("c",))
+    near = mapillary_near(targets, tmeta) if use_mapillary else None
+    if near is not None:
+        # corners: re-judge the picks on Mapillary's computed heading, facing ones first
+        cids = [im[0] for (kind, _), ims in zip(owner, near) if kind == "c" for im in ims]
+        ang = mly_computed_angles(cids)
+        for h, ((kind, _), ims) in enumerate(zip(owner, near)):
+            if kind != "c" or not ims:
+                continue
+            T0 = (targets[h][0] * FT_LON, targets[h][1] * FT_LAT)
+            for im in ims:
+                im[6] = round(ang.get(im[0], im[6]))
+                dx, dy = T0[0] - im[4] / 1e5 * FT_LON, T0[1] - im[5] / 1e5 * FT_LAT
+                to = math.degrees(math.atan2(dx, dy)) % 360
+                im[7] = int(im[3] <= MLY_NEAR_FT and (bool(im[2]) or (im[3] >= MLY_CORNER_MIN_FT and angdiff(to, im[6]) <= MLY_CORNER_DEG)))
+            ims.sort(key=lambda im: (-im[7], im[3], im[0]))
     mly_b, mly_c = collections.defaultdict(list), {}
     if near is not None:
         for (kind, key), pt, im in zip(owner, targets, near):
@@ -550,7 +640,9 @@ def build(use_mapillary=True):
                    "corners_arterial_walk_scored": sum(1 for c in corners if c[6] and c[1] is not None),
                    "blocks_bci": sum(1 for x in bci if x is not None),
                    "signals": len(signals), "hin_lines": len(hin_runs), "injuries": inj["count"],
-                   "mapillary_points": len(targets), "mapillary_points_with_image": None if near is None else sum(1 for x in near if x)},
+                   "mapillary_points": len(targets), "mapillary_points_with_image": None if near is None else sum(1 for x in near if x),
+                   "corners_no_facing_photo": None if near is None else sum(1 for (k2, _), x in zip(owner, near) if k2 == "c" and not any(im[7] for im in x)),
+                   "blocks_no_facing_photo": None if near is None else len({key for (k2, key) in owner if k2 == "b"} - {key for (k2, key), x in zip(owner, near) if k2 == "b" and any(im[7] for im in x)})},
     }
     return {"blocks": blocks, "corners": corners_out, "context": context, "meta": meta, "tiles": dict(tiles),
             "strings": {"s": STR, "kinds": KINDS}}

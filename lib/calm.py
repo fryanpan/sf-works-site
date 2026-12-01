@@ -416,29 +416,39 @@ def hits_from_table(table, cross_v, factor, n):
 
 
 def street_arms(g, pairs):
-    """A crossed street group g (block indexes at one corner) as arms: a divided street's two carriageways (each
-    other's pairs entry) are one arm, every other block an arm of its own."""
+    """A crossed street group g (block indexes at one corner) as arms: a divided street's two carriageways are one
+    arm, every other block an arm of its own. Two blocks pair when either is the other's pairs entry, since a
+    carriageway split into more blocks than its partner leaves the map one-sided (divided_pairs() keeps the last)."""
     arms, done = [], set()
     for k in sorted(g):
         if k in done:
             continue
-        q = pairs.get(k)
-        arm = [k] + ([q] if q is not None and q in g and q not in done else [])
+        q = next((q for q in sorted(g) if q != k and q not in done and (pairs.get(k) == q or pairs.get(q) == k)), None)
+        arm = [k] + ([q] if q is not None else [])
         done.update(arm)
         arms.append(arm)
     return arms
 
 
+def arm_vehicles(arm, pairs, vol):
+    """Two-way vehicles an hour crossing one arm, or None. The traffic layer gives each carriageway of a divided pair
+    the pair's two-way total, so a pair's volume counts once (the larger of its two figures), and a carriageway met
+    without its partner carries one direction of it, half."""
+    v = [vol[k] for k in arm if k in vol]
+    if not v:
+        return None
+    return max(v) / 2.0 if len(arm) == 1 and arm[0] in pairs else max(v)
+
+
 def arm_lanes_volume(B, g, pairs, vol):
     """(lanes, two-way vehicles an hour or None) of a crossed street group at a corner: lanes added within a divided
-    pair and the widest arm taken. The traffic layer gives each carriageway of a pair the pair's two-way total, so a
-    pair's volume counts once (the larger of its two figures) and the busiest arm is taken. vol: {block: vehicles}."""
+    pair and the widest arm taken, volume per arm_vehicles() and the busiest arm taken. vol: {block: vehicles}."""
     lanes, vols = [], []
     for arm in street_arms(g, pairs):
         lanes.append(sum(B["lanes"][k] for k in arm))
-        v = [vol[k] for k in arm if k in vol]
-        if v:
-            vols.append(max(v))
+        v = arm_vehicles(arm, pairs, vol)
+        if v is not None:
+            vols.append(v)
     return max(lanes), (max(vols) if vols else None)
 
 

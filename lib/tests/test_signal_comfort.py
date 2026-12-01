@@ -187,6 +187,29 @@ class Network(unittest.TestCase):
         self.assertEqual(across["width_ft"], 2 * (11 * 3 + 16))
         self.assertLess(across["share"], 0.75)
 
+    def test_fable_fixes(self):
+        import calm
+        # asymmetric pair map: 3 is paired to 1 but 1's entry names 5 (a carriageway split in two)
+        self.assertEqual(calm.street_arms([3, 1], {1: 5, 5: 1, 3: 1}), [[1, 3]])
+        # a carriageway met without its partner carries half the pair's two-way total
+        self.assertEqual(calm.arm_vehicles([1], {1: 3, 3: 1}, {1: 4000.0}), 2000.0)
+        self.assertEqual(calm.arm_vehicles([1, 3], {1: 3, 3: 1}, {1: 4000.0, 3: 4000.0}), 4000.0)
+        # a big street flagged stopped at a corner that isn't an all-way stop is still scored
+        net = TC.toy()
+        net.vol = {0: 50.0, 1: 50.0, 2: 1500.0, 3: 1500.0}
+        net.stopped = {(2, 2), (3, 2)}   # B St (4 lanes, 1,500 an hour) flagged; A St not
+        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["control"], "none")
+        net.stopped = {(0, 2), (1, 2), (2, 2), (3, 2)}   # a real all-way stop
+        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["control"], "stop")
+        # a signal street with no figure takes its class's per-lane median times its lanes
+        net = TC.toy()
+        net.signal.add(2)
+        net.vol = {0: 50.0, 1: 50.0}
+        net._sig = S.Inputs(net, widths={})
+        net._sig.per_lane = {3: 100.0}
+        c = net.crossing("walk", 0, 2, (2, 3))
+        self.assertEqual((c["vph"], c["vol_src"]), (400.0, "class"))
+
     def test_path_corner_unscored(self):
         net = TC.toy()
         net.signal.add(2)

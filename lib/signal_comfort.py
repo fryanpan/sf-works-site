@@ -41,8 +41,9 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
      Nd     the crossed street's drive lanes on the widest arm at the corner, a divided street's two carriageways
             added together (street_arms()).
      Σ vi   the crossed street's two-way peak hour vehicles on its busiest arm. The traffic layer gives each
-            carriageway of a divided street the pair's two-way total, so a pair counts once. An arm with no figure
-            takes its class median, as comfort.py reads a block with no figure. Turns into the crossed street from
+            carriageway of a divided street the pair's two-way total, so a pair counts once, and a carriageway
+            met without its partner carries half (one direction). A street with no figure takes its class's
+            median vehicles per lane times its lanes (class_vph()). Turns into the crossed street from
             street j aren't added [inference — mine]. n15,mj is capped at N15_CAP, 225 vehicles per lane per 15
             minutes (900 an hour, about what a signal lane passes on half the green), since a higher figure is a lane
             count or volume mismatch [inference — mine].
@@ -125,13 +126,15 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    SF inputs: Wcd as the walking score's width (arm_figures(): the widest arm, a divided street's carriageways
    added). Wol = OUTSIDE_LANE_FT, Wbl = BIKE_LANE_FT where the approach has a bike lane of any kind, weighted by the
    share of its directions that do (comfort.facilities()). W*os = 0, taking SF's curb parking as occupied. The
-   approach's two-way peak volume on its drive lanes, both directions (a divided street's pair counted once), gives
+   approach's two-way peak volume (class_vph() where it has no figure) on its drive lanes, both directions (a divided
+   street's pair counted once), gives
    the same per-lane flow as one direction on its own lanes. Turns aren't split out: they're in the approach flow.
    GRADE TO SHARE [inference — mine]: as walking (2), logistic(A − B x score). HCM 2010 puts both modes on the same
    A to F bands, so the walking anchor carries over: the score CPBS's PLTS 2 sits at, 2.17, is 66% comfortable. B is
    Jensen's bicycle crossing model's cut-point spacing, 1.40 a level (comfort.XBIKE_ALPHA). bike_fit_band() refits
    with walking's B, a grade as a level, and the anchor at the lowest and highest PLTS 2 cell.
 """
+import collections
 import json
 import math
 import os
@@ -311,6 +314,20 @@ class Inputs:
                 r["res" if B["cls"][i] == 5 else "main"].append(v / B["mph"][i])
         allr = sorted(r["res"] + r["main"])
         self.ratio = {k: _median(v or allr) if (v or allr) else 1.0 for k, v in r.items()}
+        per = collections.defaultdict(list)
+        for i, v in net.vol.items():
+            if not net.walk_role[i] and net.road_lanes(i):
+                per[B["cls"][i]].append(v / net.road_lanes(i))
+        self.per_lane = {c: _median(v) for c, v in per.items()}
+
+
+def class_vph(net, i):
+    """Two-way vehicles an hour for block i (a divided street's pair together) with no figure of its own: its class's
+    median per lane times its lanes, since a class median alone gives a two-lane street a six-lane street's traffic
+    (Fable review, 2026-11-30)."""
+    if i in net.vol:
+        return float(net.vol[i])
+    return net._sig.per_lane.get(net.B["cls"][i], 0.0) * net.road_lanes(i)
 
 
 def _median(v):
@@ -346,14 +363,15 @@ def street_arms(net, g):
 
 def arm_figures(net, g):
     """(lanes, two-way vehicles an hour or None, width ft, width source) across the arms of g: lanes and width added
-    within a divided pair, then the widest arm; volume one figure per pair (the layer gives each carriageway the
-    pair's two-way total, so the larger of the two), then the busiest arm."""
+    within a divided pair, then the widest arm; volume per calm.arm_vehicles() (a pair's two-way total once, half of
+    it on a carriageway met without its partner), then the busiest arm."""
+    import calm
     lanes, vols, widths, srcs = [], [], [], []
     for arm in street_arms(net, g):
         lanes.append(sum(net.B["lanes"][k] for k in arm))
-        v = [net.vol[k] for k in arm if k in net.vol]
-        if v:
-            vols.append(max(v))
+        v = calm.arm_vehicles(arm, net.pairs, net.vol)
+        if v is not None:
+            vols.append(v)
         ws = [width_ft(net, k) for k in arm]
         widths.append(sum(w for w, _ in ws))
         srcs += [src for _, src in ws]
@@ -367,8 +385,8 @@ def score(net, j, p, g):
         net._sig = Inputs(net)
     lanes, v, w, width_src = arm_figures(net, g)
     vol_src = "layer"
-    if v is None:   # no figure for the crossed street: its class's median, as a block's mot() reads it
-        v, vol_src = max(net.mot(k) for k in g), "class"
+    if v is None:   # no figure for the crossed street: its class's median per lane, times its lanes
+        v, vol_src = max(net._sig.per_lane.get(net.B["cls"][k], 0.0) for k in g) * lanes, "class"
     sp = [s85(net, k) for k in g]
     speed = sum(x for x, _ in sp) / len(sp)
     out = crossing(lanes, v, speed, net.mot(j), w)
@@ -504,7 +522,7 @@ def bike_score(net, j, p, g):
     if getattr(net, "_sig", None) is None:
         net._sig = Inputs(net)
     _, _, w, width_src = arm_figures(net, g)
-    v, lanes = net.mot(j), net.road_lanes(j)
+    v, lanes = class_vph(net, j), net.road_lanes(j)
     parts = [(f, bike_crossing(w, v, lanes, BIKE_LANE_FT if fac else 0.0)) for f, fac in net.facilities(j)]
     out = dict(max(parts, key=lambda x: x[0])[1]) if parts else bike_crossing(w, v, lanes)
     if parts:

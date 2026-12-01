@@ -182,6 +182,9 @@ XPED_CF = {"zebra": 0.3957, "roadway": -0.3957}
 # ---- Jensen 2012, crossings. Figure 3, bicycle, non-signalized intersections, crossing main road (p. 15). ----
 # [primary — read 2026-11-29]. TRAFFI vehicles per second on the crossed road, RW width of the roadway the rider
 # arrives on excluding parking (m), SPEED the crossed road's speed limit (km/h).
+# A street this big reads as stopped at a corner only at an all-way stop (ComfortNetwork.crossing()).
+BIG_LANES, BIG_VPH = 3, 1000
+
 XBIKE_ALPHA = {"vs": -0.1837, "ms": 1.5270, "ls": 2.6982, "ld": 3.8060, "md": 5.4034}
 XBIKE_TRAFFI, XBIKE_RW, XBIKE_SPEED = -11.1843, -0.1532, -0.0186
 
@@ -526,10 +529,17 @@ class ComfortNetwork:
         lanes, v = CALM.arm_lanes_volume(self.B, g, self.pairs, self.vol)
         return lanes, v, max(self.B["mph"][k] for k in g)
 
+    def all_way(self, p):
+        """Every block bringing cars into corner p faces a stop sign."""
+        return all((k, p) in self.stopped or (k, p) in self.outbound for k in self.at[p] if not self.walk_role[k])
+
     def crossing(self, mode, j, p, g):
         """One crossing of street group g (block indexes) at corner p, arriving on block j. Returns {"control",
         "share", "hcm_wait_s", "calm"}: control is "signal", "stop" (every approach bringing traffic in faces a stop
-        sign) or "none". Walking across a street at a signal gets lib/signal_comfort.py's share, because a signal
+        sign) or "none". A street of BIG_LANES lanes and BIG_VPH vehicles an hour reads as stopped only at an all-way
+        stop: calm-inputs.py matches a sign to any approach within 50 degrees of its facing, so on SoMa's 45-degree
+        grid an alley's sign also flags the arterial beside it (Fable review, 2026-11-30: 4th St at Clementina,
+        Bryant at Zoe). Walking across a street at a signal gets lib/signal_comfort.py's share, because a signal
         doesn't make a wide, busy, fast street comfortable to cross: the HCM pedestrian score turned into a share, less
         the older walkers who can't cross in the walk time (its other figures ride along). Biking through a signal gets
         its HCM bicycle score turned into a share the same way, from the traffic on the street ridden and the width of
@@ -541,9 +551,10 @@ class ComfortNetwork:
                 return {"control": "signal", "share": None, "hcm_wait_s": None, "calm": True}
             f = SIGNAL.score if mode == "walk" else SIGNAL.bike_score
             return dict(f(self, j, p, g), control="signal", hcm_wait_s=None, calm=True)
-        if all((k, p) in self.stopped or (k, p) in self.outbound for k in g):
-            return {"control": "stop", "share": None, "hcm_wait_s": None, "calm": True}
         lanes, v, mph = self.crossed(g)
+        if all((k, p) in self.stopped or (k, p) in self.outbound for k in g) and not (
+                lanes >= BIG_LANES and v is not None and v >= BIG_VPH and not self.all_way(p)):
+            return {"control": "stop", "share": None, "hcm_wait_s": None, "calm": True}
         if v is None:
             return {"control": "none", "share": None, "hcm_wait_s": None, "calm": None}
         W = CALM.LANE_FT * lanes + CALM.PARK_FT

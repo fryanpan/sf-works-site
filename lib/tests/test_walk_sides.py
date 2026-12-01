@@ -130,5 +130,14 @@ class Graph(unittest.TestCase):
         self.assertEqual(bike.nv, 5 + 2 * 4)
 
 
+class StraightAcross(unittest.TestCase):
+    def test_picks_the_opposite_leg(self):
+        import math
+        bear = {(0, 9): (0.0, 0.0), (1, 9): (math.radians(178), 0.0), (2, 9): (math.radians(90), 0.0),
+                (3, 9): (math.radians(140), 0.0)}
+        self.assertEqual(RT.straight_across([0], [0, 1, 2, 3], bear, 9), 1)
+        self.assertIsNone(RT.straight_across([0], [0, 2, 3], bear, 9))   # 140 degrees is 40 off straight
+
+
 if __name__ == "__main__":
     unittest.main()

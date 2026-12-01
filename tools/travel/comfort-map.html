@@ -68,8 +68,18 @@ dialog#about p, dialog#about li { font-size: 13.5px; }
 dialog#about .close { position: sticky; top: 0; float: right; font: inherit; font-weight: 600; border: 1px solid var(--rule); background: var(--paper); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .zoomhint { font-size: 11.5px; color: var(--muted); display: none; }
 /* Detail view (Bryan, 2026-11-30): a tap zooms in, hides the legend and gives the imagery most of a wider panel. */
-.app.detail { grid-template-columns: 250px minmax(0, 1fr) 600px; }
+/* Desktop detail (Bryan, 2026-11-30): no left column, the map a quarter of the page, then a large street view beside
+   a column with Back, the big figures and the rows. */
 .app.detail .keys { display: none; }
+@media (min-width: 761px) {
+  .app.detail { grid-template-columns: 25% minmax(0, 1fr); }
+  .app.detail .side { display: none; }
+  .app.detail .panel { padding: 14px 18px; }
+  .dv { display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-areas: "img head" "img rows"; grid-template-rows: auto 1fr; column-gap: 20px; }
+  .dv-head { grid-area: head; } .dv-img { grid-area: img; } .dv-rows { grid-area: rows; }
+  .dv-img .mly-f { max-height: calc(100vh - 150px); margin-top: 0; }
+  .dv-img h2 { margin-top: 2px; }
+}
 .back { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; font-size: 15px; padding: 9px 16px; margin: 0 0 12px; border: 0; border-radius: 6px; background: var(--grey-dark); color: #fff; cursor: pointer; }
 .back:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 2px; }
 @media (max-width: 760px) {
@@ -196,7 +206,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       else {
         var n = parts.length;
         parts.forEach(function (p, k) {
-          bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: n > 1 ? (k - (n - 1) / 2) * 2 : 0 }, geometry: g });
+          // A block whose two directions differ is two lines at every zoom; one that doesn't splits into two only at
+          // street level (dup), so each side reads as one direction of travel there.
+          if (n > 1) bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: (k - (n - 1) / 2) * 2, dup: 0 }, geometry: g });
+          else [-1, 1].forEach(function (o) { bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: o, dup: 1 }, geometry: g }); });
           D.miles.bike[cls(p[2])] += mi * p[0] / 100;
         });
       }
@@ -232,14 +245,20 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     map.addLayer({ id: "noride", type: "line", source: "noride", layout: { visibility: "none" }, paint: { "line-color": "#9a9a9a", "line-width": 1, "line-dasharray": [2, 2] } });
     map.addLayer({ id: "bike", type: "line", source: "bike", layout: { visibility: "none", "line-join": "round" }, paint: {
       "line-color": colorExpr("s"),
-      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2, 15, 3, 17, 5],
-      "line-offset": ["interpolate", ["linear"], ["zoom"], 11, ["*", ["get", "o"], 0.5], 13, ["*", ["get", "o"], 1], 15, ["*", ["get", "o"], 1.5], 17, ["*", ["get", "o"], 2.5]] } });
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2, 15, 3, 16.5, 3, 18, 4],
+      "line-offset": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 0.5]], 13, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1]],
+        15.5, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1.6]], 16.5, ["*", ["get", "o"], 2.6], 18, ["*", ["get", "o"], 4]] } });
     var facW = ["interpolate", ["linear"], ["zoom"], 11, 0.8, 15, 1.6, 17, 2.2];
     map.addLayer({ id: "fac-solid", type: "line", source: "fac", filter: ["any", ["==", ["get", "f"], 0], ["==", ["get", "f"], 1]], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW } });
     map.addLayer({ id: "fac-paint", type: "line", source: "fac", filter: ["==", ["get", "f"], 2], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [2, 1.6] } });
     map.addLayer({ id: "fac-route", type: "line", source: "fac", filter: ["==", ["get", "f"], 3], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [0.4, 2] } });
     map.addLayer({ id: "fac-slow", type: "line", source: "fac", filter: ["==", ["get", "sl"], 1], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [5, 2.5], "line-offset": ["interpolate", ["linear"], ["zoom"], 13, 2, 15, 4, 17, 6] } });
     map.addLayer({ id: "corners", type: "circle", source: "corners", paint: cornerPaint("w") });
+    // Moves through the selected corner (biking): straight moves by the share the trips charge, turns dashed.
+    map.addSource("moves", { type: "geojson", data: sfMap.collection([]) });
+    map.addLayer({ id: "moves-case", type: "line", source: "moves", filter: [">=", ["get", "s"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1d1d1d", "line-width": 8 } });
+    map.addLayer({ id: "moves", type: "line", source: "moves", filter: [">=", ["get", "s"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": colorExpr("s"), "line-width": 5 } });
+    map.addLayer({ id: "moves-turn", type: "line", source: "moves", filter: ["<", ["get", "s"], 0], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#59626f", "line-width": 1.6, "line-dasharray": [1.5, 1.2] } });
     map.addLayer({ id: "pick-pt", type: "circle", source: "pick", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 9, 17, 12], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 2.5 } });
     map.addLayer({ id: "spd", type: "symbol", source: "spd", minzoom: 14.5, layout: { visibility: "none", "symbol-placement": "line-center", "text-field": ["get", "t"], "text-font": ["Noto Sans Bold"], "text-size": 11 },
       paint: { "text-color": "#1d1d1d", "text-halo-color": "#fff", "text-halo-width": 1.6 } });
@@ -247,6 +266,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     map.on("click", onClick);
     map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) ? "pointer" : ""; });
     map.on("zoomend", zoomHint);
+    map.on("movestart", function (e) { if (detailView && e.originalEvent) userMoved = true; });
     var m = D.meta;
     document.getElementById("updated").textContent = "Data updated " + m.data_read + ". Private review page.";
     var q = new URLSearchParams(location.search);
@@ -398,20 +418,63 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var top = document.getElementById("panel").getBoundingClientRect().top;
     if (top > window.innerHeight - 160) window.scrollBy({ top: top - window.innerHeight + 200, behavior: "smooth" });
   }
-  var detailView = false, saved = null;
+  // ---- moves through a corner: approach 110 ft out along the arriving block, the corner, 110 ft out the leaving one,
+  // shifted to the right of travel so opposite moves don't overlap, with a chevron at the end ----
+  var KX = Math.cos(37.76 * Math.PI / 180) * 364000, KY = 364000;
+  function toFt(p) { return [p[0] * KX, p[1] * KY]; }
+  function toLL(q) { return [q[0] / KX, q[1] / KY]; }
+  function legOut(b, c, ft) {
+    var run = D.runs[b].map(toFt), cc = toFt(c);
+    var d0 = Math.hypot(run[0][0] - cc[0], run[0][1] - cc[1]), d1 = Math.hypot(run[run.length - 1][0] - cc[0], run[run.length - 1][1] - cc[1]);
+    if (d1 < d0) run = run.slice().reverse();
+    var acc = 0;
+    for (var k = 1; k < run.length; k++) {
+      var sl = Math.hypot(run[k][0] - run[k - 1][0], run[k][1] - run[k - 1][1]);
+      if (acc + sl >= ft) { var f = (ft - acc) / sl; return [run[k - 1][0] + (run[k][0] - run[k - 1][0]) * f, run[k - 1][1] + (run[k][1] - run[k - 1][1]) * f]; }
+      acc += sl;
+    }
+    return run[run.length - 1];
+  }
+  function shift(a, b, off) { var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [dy / L * off, -dx / L * off]; }
+  function drawMoves(k, mv) {
+    var F = [];
+    if (mode === "bike" && mv) {
+      var c = toFt(D.cp[k]);
+      mv.forEach(function (m) {
+        var turn = m[2] !== 0, len = turn ? 100 : 180, off = turn ? 32 : 16;
+        var a = legOut(m[0], D.cp[k], len), e = legOut(m[1], D.cp[k], len);
+        var s1 = shift(a, c, off), s2 = shift(c, e, off);
+        var A = [a[0] + s1[0], a[1] + s1[1]], C = [c[0] + (s1[0] + s2[0]) / 2, c[1] + (s1[1] + s2[1]) / 2], E = [e[0] + s2[0], e[1] + s2[1]];
+        var dx = E[0] - C[0], dy = E[1] - C[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, h = 22, w = 0.45;
+        var h1 = [E[0] - h * (ux * Math.cos(w) - uy * Math.sin(w)), E[1] - h * (uy * Math.cos(w) + ux * Math.sin(w))];
+        var h2 = [E[0] - h * (ux * Math.cos(-w) - uy * Math.sin(-w)), E[1] - h * (uy * Math.cos(-w) + ux * Math.sin(-w))];
+        var props = { s: m[3], kind: m[2] };
+        F.push({ type: "Feature", properties: props, geometry: { type: "LineString", coordinates: [A, C, E].map(toLL) } });
+        F.push({ type: "Feature", properties: props, geometry: { type: "LineString", coordinates: [h1, E, h2].map(toLL) } });
+      });
+    }
+    map.getSource("moves").setData(sfMap.collection(F));
+  }
+
+  // Back keeps the reader's own pan or zoom made in the detail view (Bryan, 2026-11-30); only our fly-to is undone.
+  var detailView = false, saved = null, userMoved = false;
   function enterDetail(center) {
-    if (!detailView) saved = { center: map.getCenter(), zoom: map.getZoom() };
+    if (!detailView) { saved = { center: map.getCenter(), zoom: map.getZoom() }; userMoved = false; }
     detailView = true;
     document.querySelector(".app").classList.add("detail");
-    setTimeout(function () { map.resize(); map.flyTo({ center: center, zoom: Math.max(map.getZoom(), 17), duration: 700 }); }, 0);
+    setTimeout(function () { map.resize(); map.flyTo({ center: center, zoom: Math.max(map.getZoom(), picked && picked.kind === "corner" ? 16.6 : 16), duration: 700 }); }, 0);
   }
   function exitDetail() {
     detailView = false;
     document.querySelector(".app").classList.remove("detail");
     picked = null;
     map.getSource("pick").setData(sfMap.collection([]));
+    map.getSource("moves").setData(sfMap.collection([]));
     empty();
-    setTimeout(function () { map.resize(); if (saved) map.flyTo({ center: saved.center, zoom: saved.zoom, duration: 600 }); }, 0);
+    setTimeout(function () { map.resize(); if (saved && !userMoved) map.flyTo({ center: saved.center, zoom: saved.zoom, duration: 600 }); }, 0);
+  }
+  function dv(head, img, rows) {
+    return '<div class="dv"><div class="dv-head">' + head + '</div><div class="dv-img">' + img + '</div><div class="dv-rows">' + rows + "</div></div>";
   }
   function backBtn() { return '<button type="button" class="back" id="back">&larr; Back to the map</button>'; }
   function wireBack() { var b = document.getElementById("back"); if (b) b.addEventListener("click", exitDetail); }
@@ -426,17 +489,20 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       var i = h.i, run = D.runs[i];
       if (!h.at) h.at = run[Math.floor(run.length / 2)];
       map.getSource("pick").setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: run.length > 1 ? { type: "LineString", coordinates: run } : { type: "Point", coordinates: run[0] } }]));
+      map.getSource("moves").setData(sfMap.collection([]));
       tile(D.b.tiles[D.b.bt[i]]).then(function (t) { if (picked === h) blockPanel(i, t.b[String(i)], h.at); });
     } else {
       var k = h.k, pt = D.cp[k];
       map.getSource("pick").setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: pt } }]));
-      tile(D.b.tiles[D.c.ct[k]]).then(function (t) { if (picked === h) cornerPanel(k, t.c[String(D.c.node[k])], pt); });
+      tile(D.b.tiles[D.c.ct[k]]).then(function (t) { if (picked === h) { var cd = t.c[String(D.c.node[k])]; drawMoves(k, cd.mv); cornerPanel(k, cd, pt); } });
     }
   }
 
   function bigs(main, other, mainLab, otherLab) {
     var col = function (v) { return v == null ? "var(--rule)" : COLORS[cls(v)]; };
-    return '<div class="big"><div style="border-color:' + col(main) + '"><b>' + pc(main) + "</b><span>" + esc(mainLab) + '</span></div><div class="other" style="border-color:' + col(other) + '"><b>' + pc(other) + "</b><span>" + esc(otherLab) + "</span></div></div>";
+    var pcs = function (v) { return v == null ? "no score" : pc(v); };
+    mainLab = mode === "walk" ? "Walking" : "Biking"; otherLab = mode === "walk" ? "Biking" : "Walking";   // Bryan, 2026-11-30
+    return '<h2>% of People Comfortable</h2><div class="big"><div style="border-color:' + col(main) + '"><b>' + pcs(main) + "</b><span>" + esc(mainLab) + '</span></div><div class="other" style="border-color:' + col(other) + '"><b>' + pcs(other) + "</b><span>" + esc(otherLab) + "</span></div></div>";
   }
 
   function blockPanel(i, d, at) {
@@ -445,7 +511,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var ns = nearestSample(d.m, at);
     var h = backBtn() + "<h3>" + esc(name || "Unnamed block") + "</h3><p class='meta'>" + esc(info.cls.charAt(0).toUpperCase() + info.cls.slice(1)) + " street, " + fmt(info.ft) + " ft" + (info.one_way ? ", one way" : "") + ", CNN " + esc(info.cnn) + "</p>";
     h += mode === "walk" ? bigs(b.walk[i], bikeAvg, "comfortable walking", "biking") : bigs(bikeAvg, b.walk[i], parts && parts.length > 1 ? "comfortable biking, directions averaged" : "comfortable biking", "walking");
-    h += mly(at, ns.ims, "the spot tapped");
+    var head = h, img = mly(at, ns.ims, "the spot tapped");
+    h = "";
     if (mode === "bike" && info.bci) h += "<p class='meta'>SFMTA Bike Comfort Index <b>" + info.bci[0] + "</b> of 146" + (info.bci[1] != null && info.bci[2] != null && info.bci[1] !== info.bci[2] ? " (one direction " + info.bci[1] + ", the other " + info.bci[2] + ")" : "") +
       (info.bci[3] != null ? ", LTS " + info.bci[3] + (info.bci[4] != null && info.bci[4] !== info.bci[3] ? " and " + info.bci[4] : "") : "") +
       '. <a href="https://services6.arcgis.com/bom7L4u7y1k0qkF1/arcgis/rest/services/Bike_Comfort_Index_Score/FeatureServer/4" target="_blank" rel="noopener">SFMTA draft</a>, read ' + esc(D.meta.bci_read || "") + ".</p>";
@@ -453,7 +520,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var rows = mode === "walk" ? d.s.concat(d.w) : (d.b ? d.s.concat(d.b) : null);
     h += "<h2>Why this score</h2>";
     h += rows ? "<table><thead><tr><th>Input</th><th>Value</th><th>Kind</th></tr></thead><tbody>" + rowsHtml(rows) + "</tbody></table>" : "<p class='meta'>Not ridden: a stairway or path.</p>";
-    document.getElementById("panel").innerHTML = h;
+    document.getElementById("panel").innerHTML = dv(head, img, h);
     wireMly(); wireBack();
   }
 
@@ -462,9 +529,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 
 
   // One crossing's inputs, collapsed: HCM figures at a signal, gap wait elsewhere.
-  function inputsHtml(x, r) {
-    if (!x) return "";
-    var f = x[3] || {}, n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); }, L = [];
+  function inputsHtml(x, r, label) {
+    var f = (x && x[3]) || {}, n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); }, L = [];
+    L.push("From " + title(S.s[r[0]]) + "; crossed street " + (r[3] == null ? "has no traffic figure" : fmt(r[3]) + " vph") + " · " + r[2] + " lanes");
+    if (!x) x = [sid0, null, null, 0];
     if (S.s[x[0]] === "signal" && f.score != null) {
       L.push("HCM " + (f.approach_vph != null ? "bike" : "pedestrian") + " score " + n(f.score, 2));
       L.push(n(f.width_ft) + " ft crossed" + (f.width_src === "row" ? " (curb data)" : " (from lanes)"));
@@ -482,16 +550,20 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       if (x[2] != null) L.push("Gap wait " + (x[2] > 600 ? "over 10 min" : Math.round(x[2]) + " s"));   // HCM's mean wait grows without bound
       L.push(r[4] + " mph limit");
     }
-    return '<details class="inp"><summary>Inputs</summary>' + L.map(function (t) { return '<span class="src">' + esc(t) + "</span>"; }).join("") + "</details>";
+    return '<details class="inp"><summary>' + esc(label) + "</summary>" + L.map(function (t) { return '<span class="src">' + esc(t) + "</span>"; }).join("") + "</details>";
   }
 
+  var sid0 = -1;
   function cornerPanel(k, cd, pt) {
     var rows = cd.r;
     var c = D.c, st = c.states[c.state[k]], streets = {};
     rows.forEach(function (r) { streets[S.s[r[0]]] = 1; streets[S.s[r[1]]] = 1; });
     var names = Object.keys(streets).filter(Boolean).sort().map(title);
     var w = c.walk[k], b = c.bike[k], mine = mode === "walk" ? w : b;
-    var h = backBtn() + "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal") + "</p>";
+    // One layout with the block detail (Bryan, 2026-11-30): the same big walking and biking figures, a corner's
+    // being its worst charged crossing in each mode, then its crossings as label, value and collapsed inputs.
+    var h = backBtn() + "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal") + ", node " + c.node[k] + "</p>";
+    h += mode === "walk" ? bigs(w, b, "comfortable walking", "biking") : bigs(b, w, "comfortable biking", "walking");
     var col = mode === "walk" ? 6 : 7, worst = -1, wv = Infinity;
     rows.forEach(function (r, j) {
       if (mode === "walk") { if (r[8] === 2 && r[9] < wv) { wv = r[9]; worst = j; } return; }
@@ -499,19 +571,20 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     });
     var why = mode === "walk" ? c.why[k] : c.whyb[k];
     if (mine == null && why != null && why >= 0) h += "<p class='meta'><b>" + esc(c.whys[why]) + ".</b></p>";
-    h += mly(pt, cd.m, "this corner");
-    h += "<h2>Why this score: crossings</h2><table><thead><tr><th>Crossing</th><th>" + (mode === "walk" ? "Walk" : "Bike") + "</th><th>Street crossed</th></tr></thead><tbody>";
+    var head = h, img = mly(pt, cd.m, "this corner");
+    h = "";
+    if (mode === "bike" && cd.mv && cd.mv.length) h += '<p class="meta"><span class="sw" style="display:inline-block;vertical-align:middle;background:' + COLORS[2] + ';height:4px"></span> Straight, by share &nbsp; <span class="sw" style="display:inline-block;vertical-align:middle;background:repeating-linear-gradient(90deg,#59626f 0 4px,transparent 4px 7px);height:2px"></span> Turn, not charged</p>';
+    h += "<h2>Why this score</h2><table><thead><tr><th>Crossing</th><th>Value</th><th>Trips</th></tr></thead><tbody>";
     rows.forEach(function (r, j) {
       var x = r[col], ctl = x ? S.s[x[0]] : null, f = (x && x[3]) || {};
-      var share = !x ? "n/a" : x[1] == null ? '<span class="pill">' + (ctl === "none" ? "no score" : esc(ctl)) + "</span>" : "<b>" + pc(x[1]) + "</b>" + (f.grade ? " " + esc(f.grade) : "");
+      var share = !x ? "n/a" : x[1] == null ? (ctl === "none" ? "no score" : esc(ctl) + ", no score") : pc(x[1]) + (f.grade ? " " + esc(f.grade) : "");
       var tag = mode === "walk" ? (r[8] === 2 ? '<span class="k measured">Charged</span>' : '<span class="k default">Not charged</span>') :
         (r[5] ? '<span class="k measured">Straight</span>' : '<span class="k default">Turn only</span>');
-      h += "<tr" + (j === worst ? ' class="worst"' : "") + "><td>" + (j === worst ? '<span class="k modelled">Worst</span> ' : "") + "Across " + esc(title(S.s[r[1]])) +
-        '<span class="src">from ' + esc(title(S.s[r[0]])) + "</span>" + inputsHtml(x, r) + "</td><td>" + share + "<br>" + tag + "</td>" +
-        '<td class="v" style="white-space:nowrap">' + (r[3] == null ? "no traffic figure" : fmt(r[3]) + " vph") + " · " + r[2] + " lanes</td></tr>";
+      h += "<tr" + (j === worst ? ' class="worst"' : "") + "><td>" + inputsHtml(x, r, (j === worst ? "Worst: across " : "Across ") + title(S.s[r[1]])) +
+        '</td><td class="v">' + share + "</td><td>" + tag + "</td></tr>";
     });
     h += "</tbody></table>";
-    document.getElementById("panel").innerHTML = h;
+    document.getElementById("panel").innerHTML = dv(head, img, h);
     wireMly(); wireBack();
   }
 

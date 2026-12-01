@@ -413,8 +413,11 @@ def build(use_mapillary=True):
     for p, costs in cost_at.items():
         if costs:
             corner_min["walk"][p] = min(costs.values())
-    for (j, p, i), s in RT.crossing_shares(S, cnet, "bike").items():
+    bike_moves = RT.crossing_shares(S, cnet, "bike")
+    for (j, p, i), s in bike_moves.items():
         corner_min["bike"][p] = min(s, corner_min["bike"].get(p, 1.0))
+    bear = RT.leg_bearings(S)
+    moves_at = {}
     corners = []   # [node, walk per mille or None, bike per mille or None, state]
     corner_details = {}
     for p in sorted(at):
@@ -466,6 +469,7 @@ def build(use_mapillary=True):
         art = int(any(cnet.arterial(k) for k in at[p]))
         corners.append([p, pct(corner_min["walk"].get(p)), pct(corner_min["bike"].get(p)), ["open", "signal", "stop"].index(state), why[0], why[1], art])
         corner_details[p] = rows
+        moves_at[p] = bike_moves_at(B, cnet, at[p], p, bear, bike_moves)
 
     # ---- Mapillary images near each corner and along each block ----
     targets, owner = [], []
@@ -486,7 +490,8 @@ def build(use_mapillary=True):
                 mly_c[key] = im
     for i in range(nb):
         details[i]["m"] = mly_b.get(i) if near is not None else None
-    corner_details = {p: {"r": rows, "m": mly_c.get(p) if near is not None else None} for p, rows in corner_details.items()}
+    corner_details = {p: {"r": rows, "m": mly_c.get(p) if near is not None else None, "mv": moves_at[p]}
+                      for p, rows in corner_details.items()}
 
     # ---- tiles of details, by block midpoint and corner point ----
     tiles = collections.defaultdict(lambda: {"b": {}, "c": {}})
@@ -549,6 +554,28 @@ def build(use_mapillary=True):
     }
     return {"blocks": blocks, "corners": corners_out, "context": context, "meta": meta, "tiles": dict(tiles),
             "strings": {"s": STR, "kinds": KINDS}}
+
+
+def bike_moves_at(B, cnet, here, p, bear, bike_moves):
+    """Every riding move through corner p as [arriving block, leaving block, kind 0 straight / 1 left / 2 right, share
+    per mille]: share is what residents-travel.py crossing_shares() charges a straight move, -1 a straight move it
+    sets no share for, -2 a turn (the trip layer charges turns nothing at the corner). Straight is the same street
+    name on both sides, as crossing_shares() reads it; a turn's side comes from the legs' bearings (leg_bearings(),
+    radians anticlockwise from east)."""
+    legs = [k for k in here if B["a"][k] != B["b"][k] and not cnet.walk_role[k] and (k, p) in bear]
+    out = []
+    for j in legs:
+        for i in legs:
+            if i == j:
+                continue
+            if B["name"][i] == B["name"][j] and B["name"][j]:
+                s = bike_moves.get((j, p, i))
+                out.append([j, i, 0, -1 if s is None else pct(s)])
+            else:
+                heading = bear[(j, p)][0] + math.pi          # riding in along j, toward the corner
+                turn = (bear[(i, p)][0] - heading + math.pi) % (2 * math.pi) - math.pi
+                out.append([j, i, 1 if turn > 0 else 2, -2])
+    return out
 
 
 def commit():

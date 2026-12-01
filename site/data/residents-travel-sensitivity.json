@@ -1,0 +1,247 @@
+{
+ "about": "How far the comfort score's residents-comfortable figures move under four of its assumptions: walking and biking to a grocery store, an elementary school, a high school and work, recounted by tools/travel/residents-travel.py's own trip layer with one input changed at a time, in site/data/residents-travel-sensitivity.json.",
+ "describe": {
+  "anchor_high": "Signal score-to-share anchor at the high end (fit_band anchor_high)",
+  "anchor_low": "Signal score-to-share anchor at the low end (fit_band anchor_low)",
+  "central": "As published",
+  "no_seniors": "No older-walker term at signals",
+  "res_peak": "Crossed streets with no traffic figure at the residential estimate, not the class median",
+  "zebra": "Every uncontrolled crossing a marked crosswalk (default: unmarked)"
+ },
+ "kinds": [
+  "grocery",
+  "elementary",
+  "high",
+  "work"
+ ],
+ "variants": {
+  "anchor_high": {
+   "bike": {
+    "elementary": [
+     870467,
+     234951
+    ],
+    "grocery": [
+     870359,
+     230437
+    ],
+    "high": [
+     870359,
+     204250
+    ],
+    "work": [
+     103457,
+     20012
+    ]
+   },
+   "walk": {
+    "elementary": [
+     826862,
+     744878
+    ],
+    "grocery": [
+     791509,
+     719014
+    ],
+    "high": [
+     562441,
+     449855
+    ],
+    "work": [
+     25987,
+     19828
+    ]
+   }
+  },
+  "anchor_low": {
+   "bike": {
+    "elementary": [
+     870467,
+     232593
+    ],
+    "grocery": [
+     870359,
+     228525
+    ],
+    "high": [
+     870359,
+     199629
+    ],
+    "work": [
+     103457,
+     19529
+    ]
+   },
+   "walk": {
+    "elementary": [
+     826862,
+     716481
+    ],
+    "grocery": [
+     791509,
+     695077
+    ],
+    "high": [
+     562441,
+     406068
+    ],
+    "work": [
+     25987,
+     17121
+    ]
+   }
+  },
+  "central": {
+   "bike": {
+    "elementary": [
+     870467,
+     233820
+    ],
+    "grocery": [
+     870359,
+     229435
+    ],
+    "high": [
+     870359,
+     201995
+    ],
+    "work": [
+     103457,
+     19853
+    ]
+   },
+   "walk": {
+    "elementary": [
+     826862,
+     725934
+    ],
+    "grocery": [
+     791509,
+     702927
+    ],
+    "high": [
+     562441,
+     420493
+    ],
+    "work": [
+     25987,
+     18039
+    ]
+   }
+  },
+  "no_seniors": {
+   "bike": {
+    "elementary": [
+     870467,
+     233820
+    ],
+    "grocery": [
+     870359,
+     229435
+    ],
+    "high": [
+     870359,
+     201995
+    ],
+    "work": [
+     103457,
+     19853
+    ]
+   },
+   "walk": {
+    "elementary": [
+     826862,
+     731549
+    ],
+    "grocery": [
+     791509,
+     707841
+    ],
+    "high": [
+     562441,
+     428528
+    ],
+    "work": [
+     25987,
+     18529
+    ]
+   }
+  },
+  "res_peak": {
+   "bike": {
+    "elementary": [
+     870467,
+     233856
+    ],
+    "grocery": [
+     870359,
+     229675
+    ],
+    "high": [
+     870359,
+     202382
+    ],
+    "work": [
+     103457,
+     19858
+    ]
+   },
+   "walk": {
+    "elementary": [
+     826862,
+     726508
+    ],
+    "grocery": [
+     791509,
+     703506
+    ],
+    "high": [
+     562441,
+     420956
+    ],
+    "work": [
+     25987,
+     18051
+    ]
+   }
+  },
+  "zebra": {
+   "bike": {
+    "elementary": [
+     870467,
+     233820
+    ],
+    "grocery": [
+     870359,
+     229435
+    ],
+    "high": [
+     870359,
+     201995
+    ],
+    "work": [
+     103457,
+     19853
+    ]
+   },
+   "walk": {
+    "elementary": [
+     826862,
+     738675
+    ],
+    "grocery": [
+     791509,
+     713151
+    ],
+    "high": [
+     562441,
+     433775
+    ],
+    "work": [
+     25987,
+     18571
+    ]
+   }
+  }
+ }
+}

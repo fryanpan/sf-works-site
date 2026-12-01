@@ -94,7 +94,7 @@ tr.worst td { background: var(--seq-2-soft); }
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
   var BREAKS = [250, 500, 750];                          // per mille; the four classes below
   var LABELS = ["Under 25%", "25 to 50%", "50 to 75%", "75% or more"];
-  var mode = "walk", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
+  var mode = "walk", cornersOnly = false, D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
 
   // Bryan, 2026-11-30: under 75% is bad, and the bands under it matter; 75% and up is one class.
   // The three bad bands are viridis samples, dark to light, so lightness carries the order under
@@ -116,6 +116,7 @@ tr.worst td { background: var(--seq-2-soft); }
   function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
 
   var CTX = [
+    { id: "only", label: "Corners only", sub: "Hide the blocks" },
     { id: "ksi", label: "Killed or seriously injured", mk: '<span class="mk dot" style="background:#1d1d1d;border:1.5px solid #fff;box-shadow:0 0 0 1px #1d1d1d;margin:0 5px 0 0"></span>' },
     { id: "inj", label: "All other injuries", mk: '<span class="mk dot" style="background:#8c8c8c;margin:0 5px 0 0;width:8px;height:8px"></span>' },
     { id: "hin", label: "High Injury Network, 2024", sub: "", mk: '<span class="mk sw" style="background:rgba(30,30,30,.25);height:9px"></span>' },
@@ -222,14 +223,16 @@ tr.worst td { background: var(--seq-2-soft); }
     var scored = [">=", ["get", p], 0];
     return {
       "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat([[11, 1.3], [13, 2.4], [15, 4.5], [17, 7]].reduce(function (e, zr) {
-        return e.concat([zr[0], ["case", ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
+        return e.concat([zr[0], ["case", ["==", ["get", "st"], 1], zr[1] * 1.7 + 1, ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
       }, [])),
       "circle-color": ["case", scored, colorExpr(p), ["==", ["get", "st"], 2], "#c9cdd2", ["==", ["get", "st"], 1], "#ffffff", "rgba(255,255,255,0.6)"],
-      "circle-stroke-color": ["case", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
-      "circle-stroke-width": ["case", scored, 0.8, 1.2],
+      // Signals: larger, with a dark outline at every zoom, so they read apart from uncontrolled corners.
+      "circle-stroke-color": ["case", ["==", ["get", "st"], 1], "#1d1d1d", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "st"], 1], 1, scored, 0.8, 1.2],
+        14, ["case", ["==", ["get", "st"], 1], 1.6, scored, 0.8, 1.2], 17, ["case", ["==", ["get", "st"], 1], 2.2, scored, 0.8, 1.2]],
       // Corners with no score wait until a neighbourhood is in view, so the city view shows the scored ones.
-      "circle-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", scored, 1, 0], 14, 1],
-      "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", scored, 1, 0], 14, 1],
+      "circle-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", ["any", scored, ["==", ["get", "st"], 1]], 1, 0], 14, 1],
+      "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", ["any", scored, ["==", ["get", "st"], 1]], 1, 0], 14, 1],
     };
   }
 
@@ -238,9 +241,9 @@ tr.worst td { background: var(--seq-2-soft); }
     document.getElementById("m-walk").setAttribute("aria-pressed", m === "walk");
     document.getElementById("m-bike").setAttribute("aria-pressed", m === "bike");
     if (!map || !map.getLayer("walk")) return;
-    map.setLayoutProperty("walk", "visibility", m === "walk" ? "visible" : "none");
-    map.setLayoutProperty("bike", "visibility", m === "bike" ? "visible" : "none");
-    map.setLayoutProperty("noride", "visibility", m === "bike" ? "visible" : "none");
+    map.setLayoutProperty("walk", "visibility", m === "walk" && !cornersOnly ? "visible" : "none");
+    map.setLayoutProperty("bike", "visibility", m === "bike" && !cornersOnly ? "visible" : "none");
+    map.setLayoutProperty("noride", "visibility", m === "bike" && !cornersOnly ? "visible" : "none");
     var cp = cornerPaint(m === "walk" ? "w" : "b");
     Object.keys(cp).forEach(function (k) { map.setPaintProperty("corners", k, cp[k]); });
     keys();
@@ -256,8 +259,8 @@ tr.worst td { background: var(--seq-2-soft); }
     document.getElementById("key-blocks").innerHTML = h;
     document.getElementById("key-corners").innerHTML =
       '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[1] + '"></span>Corner, by its worst crossing</li>' +
-      (mode === "walk" ? '<li class="pill">Signals are scored too: HCM pedestrian model, worst crossing.</li>' :
-        '<li><span class="dot" style="background:#fff;border:1.2px solid #59626f"></span>Signal, no biking score yet</li>') +
+      (mode === "walk" ? '<li><span class="dot" style="background:' + COLORS[1] + ';border:2px solid #1d1d1d;width:14px;height:14px;margin:0 3px 0 5px"></span>Signal, by its worst crossing (HCM model)</li>' :
+        '<li><span class="dot" style="background:#fff;border:2px solid #1d1d1d;width:14px;height:14px;margin:0 3px 0 5px"></span>Signal, no biking score yet</li>') +
       '<li><span class="dot" style="background:#c9cdd2;border:1.2px solid #59626f"></span>All-way stop, no score yet</li>' +
       '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>' +
       '<li class="pill">Corners with no score appear as you zoom in.</li>';
@@ -265,7 +268,7 @@ tr.worst td { background: var(--seq-2-soft); }
 
   function buildCtx() {
     document.getElementById("ctx").innerHTML = CTX.map(function (c) {
-      return '<label><input type="checkbox" id="cx-' + c.id + '"><span>' + c.mk + esc(c.label) + (c.sub ? '<span class="sub">' + esc(c.sub) + "</span>" : "") +
+      return '<label><input type="checkbox" id="cx-' + c.id + '"><span>' + (c.mk || "") + esc(c.label) + (c.sub ? '<span class="sub">' + esc(c.sub) + "</span>" : "") +
         (c.id === "mph" ? '<span class="zoomhint" id="mph-hint">Zoom in to read speeds</span>' : "") + "</span></label>";
     }).join("");
     CTX.forEach(function (c) { document.getElementById("cx-" + c.id).addEventListener("change", function (e) { toggleCtx(c.id, e.target.checked); }); });
@@ -297,6 +300,7 @@ tr.worst td { background: var(--seq-2-soft); }
     s.textContent = text;
   }
   function toggleCtx(id, on) {
+    if (id === "only") { cornersOnly = on; return setMode(mode); }
     if (id === "vph") return vis("vph", on);
     if (id === "mph") { vis("spd", on); return zoomHint(); }
     if (id === "fac") return ["fac-solid", "fac-paint", "fac-route", "fac-slow"].forEach(function (l) { vis(l, on); });

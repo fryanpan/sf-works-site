@@ -121,6 +121,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   <h3 id="about-h">About this data</h3>
   <h2>Blocks</h2>
   <p>A block's colour is the share of people who'd be comfortable walking or riding it. Walking uses Jensen's Danish ratings, fed SF's sidewalk widths (DataSF 4g86-grxu), parking census (9ivs-nf5y), street trees (tkzw-k3nq) and medians. Biking sets each kind of bike facility to SF residents' answers in SFMTA's 2023 survey, with Jensen's model ranking blocks within a kind. Where a block's two directions differ for biking, it's drawn as two lines. The colours are ColorBrewer BrBG, diverging at 75%.</p>
+  <p>Blocks with no traffic count use their street class's median. A test of three ways to estimate them on 1,130 counted residential blocks found none much better (67% against 64% on the right side of 100 vehicles an hour), so this is an open gap we haven't filled.</p>
   <h2>Corners</h2>
   <p>A walking corner's dot is the worst crossing a walking trip is charged there, going any way round the corner (the trip layer's sided walking graph). A biking corner's dot is the worst crossing a route going straight through takes. Uncontrolled crossings use Jensen's Danish crossing ratings, not calibrated to SF. Walking across a signal uses the HCM signalized pedestrian score, less the older walkers who can't finish in the walk time; riding straight through a signal uses the HCM bicycle score. All-way stops have no score yet. Traffic is the crossed street's two-way peak hour. Corners with no score appear only once you zoom in. In a corner's panel, each crossing's inputs open under "Inputs".</p>
   <h2>Context layers</h2>
@@ -134,7 +135,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     <li>Corners only hides the blocks.</li>
   </ul>
   <h2>Street imagery</h2>
-  <p>The nearest Mapillary images within 80 ft, newest first and one per sequence, else the nearest within 250 ft.</p>
+  <p>Mapillary photos that show the spot come first: at a corner, ones taken 15 to 100 ft away and aimed within 45° of it; on a block, ones taken on the block and pointing along it, within 30°. 360° photos always count. The others follow, one per sequence, else the nearest within 250 ft. On the map the blue dot and cone are where the photo was taken and which way it looks; the small dots are the alternates.</p>
   <p class="meta" id="about-commit"></p>
 </dialog>
 <script>
@@ -541,7 +542,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   // One crossing's inputs, collapsed: HCM figures at a signal, gap wait elsewhere.
   function inputsHtml(x, r, label) {
     var f = (x && x[3]) || {}, n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); }, L = [];
-    L.push("Crossed street " + (r[3] == null ? "has no traffic figure" : fmt(r[3]) + " vph") + " · " + r[2] + " lanes");
+    L.push("Crossed street " + (r[3] == null ? "has no traffic figure" : r[10] ? "has no traffic count (street-class median, " + fmt(r[3]) + " vph)" : fmt(r[3]) + " vph") + " · " + r[2] + " lanes");
     if (!x) x = [sid0, null, null, 0];
     if (S.s[x[0]] === "signal" && f.score != null) {
       L.push("HCM " + (f.approach_vph != null ? "bike" : "pedestrian") + " score " + n(f.score, 2));
@@ -551,7 +552,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         var bl = f.bike_lane_frac || 0;
         L.push(bl >= 0.99 ? "Bike lane on the approach" : bl > 0 ? "Bike lane on " + n(bl * 100) + "% of approach directions" : "No bike lane on the approach");
       } else {
-        L.push(n(f.lanes) + " lanes, " + fmt(Math.round(f.vph || 0)) + " vph" + (f.vol_src === "class" ? " (class median)" : ""));
+        L.push(n(f.lanes) + " lanes, " + fmt(Math.round(f.vph || 0)) + " vph" + (f.vol_src === "class" ? " (no traffic count: street-class median)" : ""));
         L.push("85th pct " + n(f.s85) + " mph" + (f.s85_src === "count" ? " (counted)" : " (from limit)"));
         L.push(n((f.senior_cant || 0) * 100) + "% of older walkers can't finish in the walk time");
         L.push(n((f.hcm_share || 0) * 100) + "% before the older-walker cut");

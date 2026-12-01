@@ -516,6 +516,7 @@ def build(use_mapillary=True):
                 row["trip"] = [2, min(charged)] if charged else ([1, min(x[0] for x in tl if x[0] is not None)]
                                                                  if any(x[0] is not None for x in tl) else [0, None])
                 row.update(lanes=lanes, vph=None if v is None else round(v), limit=lim,
+                           nocount=int(not any(k in cnet.vol for k in g)),
                            straight=any(B["name"][i] == B["name"][j] and i != j for i in at[p]))
                 rows.append(row)
         # one row per (arriving street, street crossed): the lowest share over that street's arriving blocks
@@ -535,7 +536,7 @@ def build(use_mapillary=True):
         signal = p in cnet.signal
         ctl = {(r.get("walk") or {}).get("control") for r in rows}
         rows = [[sid(r["from"]), sid(r["across"]), r["lanes"], r["vph"], r["limit"], int(r["straight"]),
-                 crossing_cell(r.get("walk")), crossing_cell(r.get("bike")), r["trip"][0], pct(r["trip"][1])] for r in rows]
+                 crossing_cell(r.get("walk")), crossing_cell(r.get("bike")), r["trip"][0], pct(r["trip"][1]), r["nocount"]] for r in rows]
         state = "signal" if signal else ("stop" if ctl == {"stop"} else "open")
         why = [-1 if corner_min["walk"].get(p) is not None else WHY.index(walk_why(walk_legs.get(p, {}), state)),
                -1 if corner_min["bike"].get(p) is not None else WHY.index(corner_why(B, cnet, at[p], p, "bike", state))]
@@ -719,7 +720,7 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
         shared.append(["Peak-hour traffic", val, kind, "Traffic layer (tools/street-safety/hin-cut-through.py): " + src])
     else:
         shared.append(["Peak-hour traffic", "%s vehicles an hour, both directions" % format(round(v), ","), "default",
-                       "No figure for this block: the median of %s blocks with one" % CLS_LABEL.get(B["cls"][i], "its class")])
+                       "No traffic count (street-class median)"])   # an open gap: Bryan, 2026-11-30, "Leave them uncounted"
     # speed
     m = cnet.mean_mph[i]
     spd = cnet.speed_kmh(i) / comfort.KMH_PER_MPH

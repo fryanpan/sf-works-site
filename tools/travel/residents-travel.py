@@ -299,13 +299,15 @@ def leg_bearings(S):
     return out
 
 
-def corner_costs(S, cnet, mode):
+def corner_costs(S, cnet, mode, detail=None):
     """(wedge, cost_at) for the sided walking graph (Net). wedge {(block, corner, side): wedge index}: side 0 is the
     left of the block's a to b direction. cost_at {corner: {(from wedge, to wedge): share}}: the share comfortable of
     the move between two wedges, the better of the two ways round, each scored by its worst leg crossed. A leg's share
     is comfort.py's crossing of its arm (a divided street's two carriageways together) at that corner, read with the
     rest of the street's legs there when the arm alone shows no share. No share (a stop on every approach, no traffic
-    figure on the street, a path) counts as 1."""
+    figure on the street, a path) counts as 1. detail: a dict that, if given, gets {corner: {leg: (share or None,
+    control, charged)}}, charged meaning the leg sets the cost of at least one move (tools/travel/comfort-map.py
+    reads it; the costs are the same either way)."""
     import calm
     B = S["blocks"]
     bear = leg_bearings(S)
@@ -325,10 +327,10 @@ def corner_costs(S, cnet, mode):
             name = B["name"][arm[0]]
             others = [k for k in legs if k not in arm and B["name"][k] != name] or [k for k in legs if k not in arm]
             j = max(others, key=lambda k: (cnet.mot(k), -k)) if others else arm[0]
-            sh = None
+            sh, ctl = None, "path"
             if others:
                 c = cnet.crossing(mode, j, p, tuple(arm))
-                sh = c["share"]
+                sh, ctl = c["share"], c["control"]
                 street = tuple(k for k in legs if B["name"][k] == name)
                 # One leg alone can read as stopped (a one-way street's outbound leg) or as having no traffic figure
                 # when its street has one at this corner: score it with the whole street's legs, so the easier way
@@ -337,6 +339,8 @@ def corner_costs(S, cnet, mode):
                     sh = cnet.crossing(mode, j, p, street)["share"]
             for k in arm:
                 leg_share[k] = 1.0 if sh is None else sh
+                if detail is not None:
+                    detail.setdefault(p, {})[k] = [sh, ctl, False]
         for i in legs:
             ccw, cw = pos[i], (pos[i] - 1) % m
             left_ccw = B["a"][i] == p   # leaving along a to b, its left is the anticlockwise side
@@ -352,6 +356,12 @@ def corner_costs(S, cnet, mode):
                 c = max(way_a, way_b)
                 if c < 1.0:
                     costs[(x, y)] = c
+                    if detail is not None:
+                        way = [legs[(x + t) % m] for t in range(1, (y - x) % m + 1)] if way_a >= way_b else \
+                            [legs[(x - t) % m] for t in range(0, (x - y) % m)]
+                        for k in way:
+                            if leg_share[k] == c:
+                                detail[p][k][2] = True
         cost_at[p] = costs
     return wedge, cost_at
 

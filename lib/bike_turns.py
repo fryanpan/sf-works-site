@@ -148,8 +148,9 @@ def two_stage(net, j, p, k, legs):
         j2 = next((x for x in g1 if x != k), k)
     else:
         g1, g2, j2 = (k,), (j,), k
-    c1 = net.crossing("bike", j, p, g1)
-    c2 = net.crossing("bike", j2, p, g2)
+    cross = getattr(net, "crossing_model", net.crossing)   # the FHWA model, never the simplified corner levels
+    c1 = cross("bike", j, p, g1)
+    c2 = cross("bike", j2, p, g2)
     s = min(1.0 if c1["share"] is None else c1["share"], 1.0 if c2["share"] is None else c2["share"])
     return s, [c1, c2]
 
@@ -177,7 +178,7 @@ def left_turn(net, j, p, k, legs):
         # the street turned onto's near-side traffic, crossed with no signal (docstring, 6)
         nk = net.B["name"][k]
         g = tuple(x for x in legs if net.B["name"][x] == nk) if nk and nk != net.B["name"][j] else (k,)
-        onto = net.crossing("bike", j, p, g)
+        onto = getattr(net, "crossing_model", net.crossing)("bike", j, p, g)
     share = isi_w = isi_sum = bl = 0.0
     stages = None
     hows = set()

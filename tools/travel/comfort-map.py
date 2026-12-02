@@ -1047,7 +1047,8 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
             bike.append([lab, "%s: %d%% comfortable (SF survey level for this kind %d%%)"
                          % (TYPE_LABEL[t], round(s * 100), round(comfort.EMC_SHARE[t] * 100)), "measured",
                          "Facility from SFMTA's bikeway network; the kind's level from SFMTA's 2023 EMC survey, "
-                         "Jensen's model ranks blocks within the kind"])
+                         + ("the Mekuria, Furth and Nixon mixed-traffic stress table ranks streets with no bike facility within the kind"
+                          if t == "shared" and cnet.simple else "Jensen's model ranks blocks within the kind")])
         if cnet.slow(i):
             bike.append(["Slow Street", "yes", "measured", "Slow Street designation (components.json)"])
         bike.append(["Arterial", "yes (class %d)" % B["cls"][i] if cnet.arterial(i) else "no", "measured",

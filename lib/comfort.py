@@ -157,6 +157,23 @@ or more on road per 50 meters". tools/travel/walk-inputs.py writes the SF figure
          next to hospitals, transit centres and commercial corridors, so they likely run fuller than the average
          block; OCCUPANCY_RANGE is the sensitivity the build reports (0.60, SFpark's target floor, to 0.95).
 Stairways and paths keep DEFAULTS: no curb parking, and the datasets key on street centerlines.
+
+MARKED CROSSWALKS (Bryan, 2026-12-01: "Are SFMTA's striping records available from DataSF? If so, let's use them.").
+Jensen 2012's crossing model scores a crossing facility: "zebra" (+0.3957) or "roadway" (-0.3957), so marking an
+uncontrolled crossing adds 0.79 logits. SFMTA publishes no citywide marked-crosswalk inventory: DataSF g9zy-srvv holds
+continental crosswalks only, one row per intersection with at least one, and leaves out pre-2015 ones off the High
+Injury Network. So each leg's marking comes from tools/travel/crossing-markings.py (MARKINGS): OpenStreetMap's crossing
+nodes, joined to the leg they sit on, first. A leg with no OSM node, at a corner g9zy-srvv lists as continental where
+no tagged leg is marked (so the row's "at least one" is still unaccounted for), reads as marked with the chance OSM's
+tags give at such corners (continental_share(): 0.49 on the held data of 2026-12-01, 165 of 337 tagged uncontrolled
+legs) [inference — mine: the row says one leg is marked, not which]. Any other leg stays unmarked, as before,
+though 42% of the OSM-tagged uncontrolled legs elsewhere are marked, because mappers draw a marked crossing more
+often than an unmarked one [inference — mine]. A crossing of several legs (a divided pair, or a whole street) takes
+the mean of its legs' values, the share comfortable then being that mix of the zebra and
+roadway shares, since we don't know which side of the street the walker crosses on [inference — mine]. We read OSM's
+marked crossing as Jensen's zebra: a Danish zebra crossing is a striped one with pedestrian priority, and a California
+driver must yield at any crosswalk, marked or not, so the marking is the difference the term carries [inference —
+mine]. defaults={"crosswalk": ...} still forces one facility everywhere (the sensitivity runs).
 """
 import collections
 import importlib.util
@@ -175,6 +192,7 @@ INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json"
 TRAFFIC = os.path.join(ROOT, "data", "extract", "residential-traffic", "blocks.json")
 BIKEWAYS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
 WALK_INPUTS = os.path.join(ROOT, "data", "extract", "walk-inputs", "blocks.json")
+MARKINGS = os.path.join(ROOT, "data", "extract", "crossing-markings", "crossing-markings.json")
 
 KMH_PER_MPH = 1.609344
 M_PER_FT = 0.3048
@@ -234,7 +252,7 @@ DEFAULTS = {
     "area": "residential",  # Figure 2: "urban residential road with sidewalks"
     "walk_area": "sidewalk concrete flags",   # SF sidewalks are concrete [inference — mine]
     "park": 0.0, "ped": 0.0, "bike_vol": 0.0, "median": 0, "tree": 0, "bus_stop": 0,  # not in the held data
-    "crosswalk": "roadway",  # a marked crosswalk isn't in the held data: score the crossing as unmarked
+    "crosswalk": "roadway",  # a leg with no marking record (docstring, MARKED CROSSWALKS) is scored unmarked
 }
 
 # Walking inputs per block (docstring, WALKING INPUTS PER BLOCK).
@@ -489,14 +507,15 @@ class ComfortNetwork:
     """Block and crossing comfort shares on the Street Roles network."""
 
     def __init__(self, blocks, inputs, volumes, bikeways, pairs=None, walk_role=None, defaults=None, level="ls",
-                 shifts=None, walk_data=None, occupancy=OCCUPANCY, res_peak=None, nofig_vol="class"):
+                 shifts=None, walk_data=None, occupancy=OCCUPANCY, res_peak=None, nofig_vol="class", markings=None):
         """blocks: streets.json blocks columns. inputs: calm-inputs.json. volumes: {block index: two-way peak
         vehicles an hour} (calm.crossing_volumes()). bikeways: {cnn: {code: row miles}}. pairs: {block index: index
         of the other carriageway} on divided streets. walk_role: stairways and paths, which carry no cars and no
         bikes. walk_data: {cnn: walk-inputs.json record}, the walking inputs per block (None: DEFAULTS everywhere).
         occupancy: the share of curb spaces taken, for PARK. res_peak: {block index: the traffic layer's residents-only
         peak} and nofig_vol ("class" or "res_peak"): the volume a crossed street with no figure takes
-        (crossed_volume())."""
+        (crossed_volume()). markings: crossing-markings.json (load_markings()), or None to score every uncontrolled
+        crossing with DEFAULTS' crosswalk and every signal with signal_comfort's ROR_SHARE."""
         self.B = B = blocks
         self.n = len(B["cnn"])
         self.ix = {c: i for i, c in enumerate(B["cnn"])}
@@ -511,6 +530,13 @@ class ComfortNetwork:
         self.nofig_vol = nofig_vol
         self.sw_class = sidewalk_class_medians(B, walk_data, self.walk_role) if walk_data else {}
         self.d = dict(DEFAULTS, **(defaults or {}))
+        self.cw_forced = "crosswalk" in (defaults or {})
+        m = markings or {}
+        self.leg_marked = {(k, p): v for k, p, v in m.get("legs", ())}
+        self.continental = set(m.get("continental_nodes", ()))
+        self.ntor = set(m.get("ntor_signal_nodes", ()))
+        self.marked_corners = {p for (k, p), v in self.leg_marked.items() if v}
+        self.has_markings = markings is not None
         self.level = level
         if shifts is None and (level != "ls" or defaults):
             raise ValueError("BIKE_TYPE_SHIFT was fitted at level 'ls' with DEFAULTS; refit (comfort-check.py --fit) "
@@ -732,6 +758,33 @@ class ComfortNetwork:
             return lanes, None, None
         return lanes, CALM.arm_lanes_volume(self.B, g, self.pairs, fb)[1], src
 
+    def marked(self, g, p):
+        """(share of the legs of g at corner p with a marked crosswalk, source): each leg its OSM tag ("osm"), else at
+        a corner g9zy-srvv lists where no OSM-tagged leg is marked, continental_share() ("continental"), else 0
+        ("none"); the mean over the legs, so a street group scores as the mean of its arms scored one by one
+        (docstring, MARKED CROSSWALKS). The source is "osm" when any leg of g has a tag."""
+        vals, srcs = [], set()
+        for k in g:
+            if (k, p) in self.leg_marked:
+                vals.append(self.leg_marked[(k, p)]); srcs.add("osm")
+            elif p in self.continental and p not in self.marked_corners:
+                vals.append(self.continental_share()); srcs.add("continental")
+            else:
+                vals.append(0.0); srcs.add("none")
+        src = "osm" if "osm" in srcs else ("continental" if "continental" in srcs else "none")
+        return sum(vals) / float(len(vals)), src
+
+    def continental_share(self):
+        """The share marked among OSM-tagged uncontrolled legs (no signal, the leg's own traffic not stopped) at the
+        corners g9zy-srvv lists where no other tagged leg is marked: the chance an untagged leg at such a corner is
+        the continental one."""
+        if getattr(self, "_cont_share", None) is None:
+            n_marked = collections.Counter(p for (k, p), m in self.leg_marked.items() if m)
+            v = [m for (k, p), m in self.leg_marked.items() if p in self.continental and p not in self.signal
+                 and (k, p) not in self.stopped and (k, p) not in self.outbound and n_marked[p] - m == 0]
+            self._cont_share = sum(v) / float(len(v)) if v else 1.0
+        return self._cont_share
+
     def all_way(self, p):
         """Every block bringing cars into corner p faces a stop sign."""
         return all((k, p) in self.stopped or (k, p) in self.outbound for k in self.at[p] if not self.walk_role[k])
@@ -795,7 +848,13 @@ class ComfortNetwork:
         W = CALM.LANE_FT * lanes + CALM.PARK_FT
         if mode == "walk":
             tc = W / CALM.WALK_FPS + CALM.WALK_TS
-            s = ped_crossing(v, "sidewalk", self.d["crosswalk"], self.level)
+            if self.has_markings and not self.cw_forced:
+                f, msrc = self.marked(g, p)
+                s = (f * ped_crossing(v, "sidewalk", "zebra", self.level)
+                     + (1 - f) * ped_crossing(v, "sidewalk", "roadway", self.level))
+            else:
+                f, msrc = (1.0 if self.d["crosswalk"] == "zebra" else 0.0), "default"
+                s = ped_crossing(v, "sidewalk", self.d["crosswalk"], self.level)
         else:
             rolling = (j, p) not in self.stopped
             tc = W / CALM.BIKE_FPS + (CALM.BIKE_MARGIN if rolling else CALM.BIKE_START)
@@ -803,6 +862,8 @@ class ComfortNetwork:
             s = bike_crossing(v, rw, mph * KMH_PER_MPH, self.level)
         wait = CALM.hcm_delay(v, tc)
         out = {"control": "none", "share": s, "hcm_wait_s": round(wait, 1), "calm": wait <= CALM.CROSS_DELAY}
+        if mode == "walk":
+            out.update(marked=f, marked_src=msrc)
         if src != "figure":
             out.update(vph=round(v, 1), vol_src=src)   # no traffic figure: the volume is estimated
         return out
@@ -885,9 +946,17 @@ def load_walk_data(path=WALK_INPUTS):
     return {c: dict(zip(cols, vals)) for c, *vals in zip(W["cnn"], *(W[k] for k in cols))}
 
 
-def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUPANCY, nofig_vol="class"):
+def load_markings(path=MARKINGS):
+    """tools/travel/crossing-markings.py's legs, continental corners and no-turn-on-red signals."""
+    return json.load(open(path, encoding="utf-8"))   # fail loudly: without it every leg would read unmarked
+
+
+def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUPANCY, nofig_vol="class",
+         markings=True):
     """A ComfortNetwork over the held SF inputs, with volumes read as outcomes.py reads them. walk_data False scores
-    walking on DEFAULTS alone (the score before the per-block walking inputs). nofig_vol: crossed_volume()."""
+    walking on DEFAULTS alone (the score before the per-block walking inputs). nofig_vol: crossed_volume(). markings
+    False scores every uncontrolled crossing unmarked and every signal with ROR_SHARE (the score before
+    crossing-markings.json)."""
     spec = importlib.util.spec_from_file_location(
         "crash_profiles", os.path.join(ROOT, "analysis", "crash-profiles", "crash-profiles.py"))
     CP = importlib.util.module_from_spec(spec)
@@ -913,5 +982,6 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
     pairs = divided_pairs(B, lay["blocks"])
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
     wd = load_walk_data() if walk_data else None
+    mk = load_markings() if markings is True else (markings or None)   # a dict: those markings (comparison runs)
     return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy,
-                          res_peak, nofig_vol)
+                          res_peak, nofig_vol, mk)

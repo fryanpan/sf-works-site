@@ -37,6 +37,12 @@ inputs), rerunning this script redraws the map from the new code with no change 
             calm-inputs.json signal_nodes (DataSF ybh5-27n2), the set comfort.py treats as signals. Bike Comfort Index:
             data/extract/sfmta-bci/scores.json (SFMTA's 2023 draft BCI), each block's combined score and its two
             directions, the read the Street Safety map uses.
+  time of day  lib/traffic_periods.py: seven periods (weekday AM peak, midday, PM peak, evening, night; weekend daytime and
+            night), each a factor on every block's peak-hour volume and speed from SF-CHAMP's weekday period shares and the
+            Telraam counters' hourly shape (its docstring has the rules). Every figure in blocks.json, corners.json and the
+            panel tiles is for the default period (TP.DEFAULT, weekday AM peak); periods/<id>.json holds each period's
+            block and corner scores, traffic and speed, which the page fetches when its period control changes. The
+            block panel's "Time of day" row names the shape's source (a counter, an SF-CHAMP link or the class median).
   districts site/data/supervisor-districts.json (pipeline/sources/supervisor-districts.py: DataSF cqbw-m5m3, the
             2022 redistricting, already simplified to about 30 ft), copied to districts.json with only the district
             number and its rings, for the page's district focus.
@@ -48,7 +54,8 @@ reads; CORS-free server side) and keeps, for each corner and for points every ML
 images within MLY_NEAR_FT, newest first and one per sequence, else the nearest within MLY_FAR_FT. The page shows the
 first in Mapillary's own embed viewer (mapillary.com/embed) and the others as buttons. The token is used here only, is
 never printed and is written nowhere; the tiles are cached in scratch/runs/mapillary-coverage/tiles for MLY_MAX_AGE_D
-days. --no-mapillary skips it, and the page then links to Mapillary's viewer at the spot.
+days. With no token, the photos the last build wrote are carried over unchanged (carry_photos()) and nothing is
+fetched. --no-mapillary skips it, and the page then links to Mapillary's viewer at the spot.
 
 Checks (a failure exits 1 and leaves the old files): every block has a walking share in 0..1; every ridden block's
 direction fractions sum to 1; the bike share is in 0..1; at least 1,000 corners scored for walking; the injury count
@@ -78,6 +85,7 @@ SAFETY = ROOT / "site/data/street-safety/map.json"
 LIGHT = ROOT / "data/extract/street-safety/light-injuries.json"
 HIN = ROOT / "data/extract/access/hin-2024.json"
 DISTRICTS = ROOT / "site/data/supervisor-districts.json"   # DataSF cqbw-m5m3, the 2022 Supervisor District lines
+TELRAAM = ROOT / "data/extract/telraam/segments.json"   # tools/street-safety/telraam-sf.py; its hourly reports are cached in scratch/runs/telraam
 BCI = ROOT / "data/extract/sfmta-bci/scores.json"   # SFMTA and Toole Design's 2023 draft Bike Comfort Index, as the Street Safety map reads it
 FROM_DATE = "2021-01-01"   # the Street Safety map's default range, 2021 to the newest report
 TOL = 2                    # line simplification, in 1e-5 degree steps (about 2 m)
@@ -342,6 +350,30 @@ def samples_along(run, step_ft):
     return out, total
 
 
+def carry_photos():
+    """With no Mapillary token, the photos the last build wrote ({block index: [[lon 1e-5, lat 1e-5, images], ...]},
+    {corner node: images}, read from OUT's tiles), so a rebuild without the token keeps them rather than dropping
+    them: a failed re-read keeps the last good copy. Nothing is fetched. Block indexes and corner nodes are Street
+    Roles' streets.json's, which a score change leaves alone. None when there is no earlier build."""
+    files = sorted((OUT / "tiles").glob("*.json"))
+    if not files:
+        return None
+    mly_b, mly_c = {}, {}
+    for f in files:
+        t = read(f)
+        for k, v in t.get("b", {}).items():
+            if v.get("m") is not None:
+                mly_b[int(k)] = v["m"]
+        for k, v in t.get("c", {}).items():
+            if v.get("m") is not None:
+                mly_c[int(k)] = v["m"]
+    if not mly_b and not mly_c:
+        return None
+    print("mapillary: no token; photos carried over from the last build (%d blocks, %d corners, none fetched)"
+          % (len(mly_b), len(mly_c)), file=sys.stderr)
+    return mly_b, mly_c
+
+
 def mapillary_token():
     t = os.environ.get("MAPILLARY_TOKEN")
     if t:
@@ -433,17 +465,101 @@ def corner_why(B, cnet, here, p, mode, state, RT, turns):
             return w
 
 
+def tod_shape(tp, i, B):
+    """(value, source) for block i's time-of-day shape, for its panel."""
+    k, src = tp["shaped_by"][i], tp["src"][i]
+    if src == 3:
+        c = tp["counters"][k]
+        if c["i"] == i:
+            return "this block's own Telraam counter %s" % c["id"], TOD_SRC["own"]
+        return "Telraam counter %s on %s" % (c["id"], title_case(c["street"])), TOD_SRC["telraam"]
+    if src == 1:
+        return "SF-CHAMP link %s" % tp["champ"][i][2], TOD_SRC["champ"]
+    return "SF-CHAMP median for its street class", TOD_SRC["class"]
+
+
+TOD_SRC = {
+    "own": "The block's own Telraam counter: its Tuesday to Thursday and weekend days with all 24 hours counted (lib/traffic_periods.py)",
+    "telraam": "Blocks with an SFMTA count take the hourly shape of the nearest Telraam counter on a street of the same class "
+               "within 1.5 miles whose day is within 2 times the block's (lib/traffic_periods.py)",
+    "champ": "Weekday: SF-CHAMP's period shares on this street's link (api.sfcta.org hwynet_weekday, an undated run of mid-2019 "
+             "or earlier). Weekend: the Telraam counters' weekend pattern for its street class (lib/traffic_periods.py)",
+    "class": "Not on SF-CHAMP's network. Weekday: the median SF-CHAMP period shares over blocks of its street class. Weekend: "
+             "the Telraam counters' weekend pattern for its street class (lib/traffic_periods.py)",
+}
+
+
+def title_case(s):
+    return " ".join(w[:1] + w[1:].lower() if not w[:1].isdigit() else w.lstrip("0").lower() for w in (s or "").split())
+
+
+def period_scores(S, RT, comfort, net, turns, ridden_ix, corner_nodes):
+    """One time of day's figures: block walking share, biking share per direction part, traffic, speed, and each corner's
+    lowest walking and biking share, by the rules build() uses for the default view."""
+    nb = len(net.B["cnn"])
+    walk, bike, vph, mph = [], [], [], []
+    for i in range(nb):
+        walk.append(pct(net.score(i, "walk")))
+        if net.score(i, "bike") is not None and not net.walk_role[i]:
+            bike.append([pct(comfort.direction_share(t, u, us, net.level, net.shifts)) for _, t, u, us in net.bike_parts(i)])
+        else:
+            bike.append(None)
+        vph.append(None if net.walk_role[i] else round(net.mot(i)))
+        mph.append(None if net.walk_role[i] else round(net.speed_kmh(i) / comfort.KMH_PER_MPH, 1))
+    cw, cb = {}, {}
+    _, cost_at = RT.corner_costs(S, net, "walk", {})
+    for p, costs in cost_at.items():
+        if costs:
+            cw[p] = min(costs.values())
+    for (j, p, i), x in RT.crossing_shares(S, net, "bike").items():
+        if (j, p, i) in turns and j in ridden_ix and i in ridden_ix:
+            cb[p] = min(x, cb.get(p, 1.0))
+    for (j, p, i), x in RT.left_turns(S, net, turns).items():
+        if j in ridden_ix and i in ridden_ix:
+            cb[p] = min(x["share"], cb.get(p, 1.0))
+    return {"walk": walk, "bike": bike, "vph": vph, "mph": mph,
+            "cw": [pct(cw.get(p)) for p in corner_nodes], "cb": [pct(cb.get(p)) for p in corner_nodes]}
+
+
+def citywide(B, ps):
+    """Length-weighted mean share comfortable over the blocks (walking: every block; biking: ridden blocks, each direction
+    part by its fraction), and the share of those miles at 75% or more."""
+    out = {}
+    for m in ("walk", "bike"):
+        tot = good = s = 0.0
+        for i, ft in enumerate(B["ft"]):
+            if m == "walk":
+                parts = [(1.0, ps["walk"][i])] if ps["walk"][i] is not None else []
+            else:
+                parts = [(fr / 100.0, sh) for fr, sh in zip(ps["bike_frac"][i], ps["bike"][i])] if ps["bike"][i] else []
+            for w, sh in parts:
+                tot += ft * w
+                s += ft * w * sh / 1000.0
+                good += ft * w * (sh >= 750)
+        out[m] = {"mean": round(s / tot, 3), "miles_75": round(good / tot, 3)}
+    return out
+
+
 def build(use_mapillary=True):
     sys.path.insert(0, str(ROOT / "lib"))
     import comfort
+    import traffic_periods as TP
     RT = paths.load("residents-travel.py")
+    HC = paths.load("hin-cut-through.py")
     S = read(STREETS)
     B = S["blocks"]
     nb = len(B["cnn"])
-    cnet = comfort.load()
-    if cnet.B["cnn"] != B["cnn"]:
+    cnet0 = comfort.load()
+    if cnet0.B["cnn"] != B["cnn"]:
         sys.exit("lib/comfort.py's blocks differ from streets.json")
     runs = decode_lines(S["lines"])
+    # Time of day (lib/traffic_periods.py): every figure below is for the default period; the others are scored after
+    # the corners, from the same today's network with that period's volume and speed factors.
+    tp = TP.build(B, runs, cnet0, read(TRAFFIC), read(TELRAAM)["segments"], str(SCR / "runs" / "telraam" / "reports"),
+                  str(SCR / "runs" / "traffic-periods"), str(SCR / "runs" / "hin-cut-through" / "hwy_base2020.json"), HC.base)
+    per = {p["id"]: p for p in tp["periods"]}
+    dflt = per[TP.DEFAULT]
+    cnet = cnet0.with_changes(factor=tp["f"][TP.DEFAULT], speed_factor=tp["g"][TP.DEFAULT], tod=True)
     nodes = RT.node_xy(S)
     lay = read(TRAFFIC)
     layer_row = {r["cnn"]: r for r in lay["blocks"]}
@@ -478,7 +594,10 @@ def build(use_mapillary=True):
         slow.append(1 if (not cnet.walk_role[i] and cnet.slow(i)) else 0)
         r = runs[i]
         mid.append(r[len(r) // 2])
-        details[i] = block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, span)
+        details[i] = block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, span,
+                                None if cnet.walk_role[i] else
+                                (dflt["label"], tp["f"][TP.DEFAULT][i],
+                                 tp["g"][TP.DEFAULT][i]) + tod_shape(tp, i, B))
         r = bci_rec.get(int(float(B["cnn"][i])))
         bci.append(None if r is None else r["bci"])
         if r is not None:
@@ -566,6 +685,16 @@ def build(use_mapillary=True):
         moves_at[p] = bike_moves_at(B, at[p], p, turns, bike_moves, lefts, ridden_ix)
         left_rows[p] = left_rows_at(B, at[p], p, lefts)
 
+    # ---- every other time of day: the same scoring on that period's network ----
+    corner_nodes = [c[0] for c in corners]
+    periods = {}
+    for p in tp["periods"]:
+        net = cnet if p["id"] == TP.DEFAULT else cnet0.with_changes(factor=tp["f"][p["id"]], speed_factor=tp["g"][p["id"]], tod=True)
+        periods[p["id"]] = period_scores(S, RT, comfort, net, turns, ridden_ix, corner_nodes)
+        print("  scored %s" % p["id"], file=sys.stderr)
+    frac = [[q[0] for q in b] if b else None for b in bike]
+    city = {pid: citywide(B, dict(ps, bike_frac=frac)) for pid, ps in periods.items()}
+
     # ---- Mapillary images near each corner and along each block ----
     targets, owner, tmeta = [], [], []
     for i in range(nb):
@@ -579,6 +708,7 @@ def build(use_mapillary=True):
         owner.append(("c", c[0]))
         tmeta.append(("c",))
     near = mapillary_near(targets, tmeta) if use_mapillary else None
+    carried = carry_photos() if use_mapillary and near is None else None
     if near is not None:
         # corners: re-judge the picks on Mapillary's computed heading, facing ones first
         cids = [im[0] for (kind, _), ims in zip(owner, near) if kind == "c" for im in ims]
@@ -600,10 +730,14 @@ def build(use_mapillary=True):
                 mly_b[key].append([round(pt[0] * 1e5), round(pt[1] * 1e5), im])
             else:
                 mly_c[key] = im
+    elif carried is not None:
+        mly_b, mly_c = carried
+    have = near is not None or carried is not None
     for i in range(nb):
-        details[i]["m"] = mly_b.get(i) if near is not None else None
-    corner_details = {p: {"r": rows, "m": mly_c.get(p) if near is not None else None, "mv": moves_at[p],
+        details[i]["m"] = mly_b.get(i) if have else None
+    corner_details = {p: {"r": rows, "m": mly_c.get(p, []) if have else None, "mv": moves_at[p],
                           "lt": left_rows[p]} for p, rows in corner_details.items()}
+    block_keys = {key for kind, key in owner if kind == "b"}
 
     # ---- tiles of details, by block midpoint and corner point ----
     tiles = collections.defaultdict(lambda: {"b": {}, "c": {}})
@@ -668,12 +802,28 @@ def build(use_mapillary=True):
                    "corners_arterial_walk_scored": sum(1 for c in corners if c[6] and c[1] is not None),
                    "blocks_bci": sum(1 for x in bci if x is not None),
                    "signals": len(signals), "hin_lines": len(hin_runs), "injuries": inj["count"],
-                   "mapillary_points": len(targets), "mapillary_points_with_image": None if near is None else sum(1 for x in near if x),
-                   "corners_no_facing_photo": None if near is None else sum(1 for (k2, _), x in zip(owner, near) if k2 == "c" and not any(im[7] for im in x)),
-                   "blocks_no_facing_photo": None if near is None else len({key for (k2, key) in owner if k2 == "b"} - {key for (k2, key), x in zip(owner, near) if k2 == "b" and any(im[7] for im in x)})},
+                   "mapillary_points": len(targets),
+                   "mapillary_points_with_image": None if not have else
+                   sum(1 for i in block_keys for _, _, x in mly_b.get(i, []) if x) + sum(1 for c in corners if mly_c.get(c[0])),
+                   "corners_no_facing_photo": None if not have else
+                   sum(1 for c in corners if not any(im[7] for im in mly_c.get(c[0], []))),
+                   "blocks_no_facing_photo": None if not have else
+                   sum(1 for i in block_keys if not any(im[7] for _, _, x in mly_b.get(i, []) for im in x))},
     }
+    used = [c for c in tp["counters"] if c["use"]]
+    tel_end = tp["telraam_last"]   # the newest day of counts the shapes use; SF-CHAMP is a fixed 2019-or-earlier run
+    meta["periods"] = [{"id": p["id"], "label": p["label"], "hours": p["hours"]} for p in tp["periods"]]
+    meta["period_default"] = TP.DEFAULT
+    meta["tod"] = {
+        "telraam_last": tel_end, "champ_scale": tp["champ_scale"], "coverage": tp["coverage"], "groups": tp["groups"],
+        "counters_used": [{k: c.get(k) for k in ("id", "street", "group", "daily", "n_wk", "n_we", "flag", "cnn")} for c in used],
+        "counters_not_used": [{"id": c["id"], "why": c["why"]} for c in tp["counters"] if not c["use"]],
+        "citywide": city, "shaped_blocks": collections.Counter(tp["counters"][k]["id"] for k in tp["shaped_by"] if k >= 0),
+    }
+    meta["data_updated"] = max(meta["data_read"], tel_end)
     return {"blocks": blocks, "corners": corners_out, "context": context, "meta": meta, "tiles": dict(tiles),
-            "strings": {"s": STR, "kinds": KINDS}}
+            "strings": {"s": STR, "kinds": KINDS}, "periods": periods,
+            "_tod": {"tp": tp, "vph0": [None if cnet0.walk_role[i] else cnet0.mot(i) for i in range(nb)]}}
 
 
 def bike_moves_at(B, here, p, turns, bike_moves, lefts, ridden_ix):
@@ -788,10 +938,11 @@ def crossing_cell(c):
     return [sid(c["control"]), pct(c.get("share")), c.get("hcm_wait_s"), extra or 0]
 
 
-def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, span):
+def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, span, tod=None):
     """The panel's rows for block i: {"walk": [[label, value, kind, source]], "bike": [...] or None, "info": {...}}.
     kind is "measured" (a count, survey or city inventory), "modelled" (estimated from other data) or "default"
-    (Jensen's base condition or a citywide figure, the same on every block like it)."""
+    (Jensen's base condition or a citywide figure, the same on every block like it). tod: (period label, volume factor,
+    speed factor, shape value, shape source) when cnet is a time of day's network (lib/traffic_periods.py)."""
     B = cnet.B
     cnn = B["cnn"][i]
     info = {"cnn": cnn, "cls": CLS_LABEL.get(B["cls"][i], str(B["cls"][i])), "ft": B["ft"][i],
@@ -804,6 +955,7 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
     shared = []
     # traffic
     v = cnet.mot(i)
+    tlab = "Peak-hour traffic" if tod is None else "Traffic, " + tod[0]
     r = layer_row.get(cnn)
     if i in cnet.vol and r is not None:
         kind = {"measured": "measured", "modelled": "modelled", "estimated": "modelled"}.get(r.get("kind"), "modelled")
@@ -811,9 +963,9 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
         val = "%s vehicles an hour, both directions" % format(round(v), ",")
         if r.get("peak") is None and r.get("daily"):
             src += "; %s a day x K %s" % (format(r["daily"], ","), read_k())
-        shared.append(["Peak-hour traffic", val, kind, "Traffic layer (tools/street-safety/hin-cut-through.py): " + src])
+        shared.append([tlab, val, kind, "Traffic layer (tools/street-safety/hin-cut-through.py): " + src])
     else:
-        shared.append(["Peak-hour traffic", "%s vehicles an hour, both directions" % format(round(v), ","), "default",
+        shared.append([tlab, "%s vehicles an hour, both directions" % format(round(v), ","), "default",
                        "No traffic count (street-class median)"])   # an open gap: Bryan, 2026-11-30, "Leave them uncounted"
     # speed
     m = cnet.mean_mph[i]
@@ -830,6 +982,9 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
         shared.append(["Average speed", "%.1f mph" % spd, "modelled",
                        "No count here: the %s limit, %d mph, x %.2f, the median measured-to-posted ratio on counted %s blocks"
                        % ("Slow Street" if sl else "posted", lim, cnet.speed_ratio[kind], "residential" if kind == "res" else "main-street")])
+    if tod is not None:
+        shared.append(["Time of day", "%.2f x the peak hour%s; %s" % (tod[1], "" if abs(tod[2] - 1) < 0.005 else
+                       ", speed x %.2f" % tod[2], tod[3]), "modelled", tod[4]])
     lanes = cnet.road_lanes(i)
     pair = cnet.pairs.get(i)
     shared.append(["Drive lanes", "%d%s%s" % (lanes, " (both carriageways)" if pair is not None else "",
@@ -892,7 +1047,8 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
             bike.append([lab, "%s: %d%% comfortable (SF survey level for this kind %d%%)"
                          % (TYPE_LABEL[t], round(s * 100), round(comfort.EMC_SHARE[t] * 100)), "measured",
                          "Facility from SFMTA's bikeway network; the kind's level from SFMTA's 2023 EMC survey, "
-                         "Jensen's model ranks blocks within the kind"])
+                         + ("the Mekuria, Furth and Nixon mixed-traffic stress table ranks streets with no bike facility within the kind"
+                          if t == "shared" and cnet.simple else "Jensen's model ranks blocks within the kind")])
         if cnet.slow(i):
             bike.append(["Slow Street", "yes", "measured", "Slow Street designation (components.json)"])
         bike.append(["Arterial", "yes (class %d)" % B["cls"][i] if cnet.arterial(i) else "no", "measured",
@@ -960,6 +1116,17 @@ def checks(d):
             if any(p[2] is None or not 0 <= p[2] <= 1000 for p in parts):
                 bad.append("bike share out of range %s" % parts)
                 break
+    for pid, ps in d.get("periods", {}).items():
+        if len(ps["walk"]) != len(b["walk"]) or any(w is None or not 0 <= w <= 1000 for w in ps["walk"]):
+            bad.append("period %s: a block without a walking share in 0..1" % pid)
+        if any((x is None) != (y is None) or (x and len(x) != len(y)) for x, y in zip(ps["bike"], b["bike"])):
+            bad.append("period %s: biking parts differ from the default's" % pid)
+        if any(v is not None and not 0 <= v <= 1000 for x in ps["bike"] if x for v in x):
+            bad.append("period %s: a bike share out of range" % pid)
+    am = d.get("periods", {}).get(d["meta"].get("period_default"))
+    if am is not None and (am["walk"] != b["walk"] or am["cw"] != d["corners"]["walk"] or am["cb"] != d["corners"]["bike"]
+                           or [[q[2] for q in x] if x else None for x in b["bike"]] != am["bike"]):
+        bad.append("the default period's own file differs from blocks.json and corners.json")
     c = d["meta"]["counts"]
     if c["corners_walk_scored"] < 1000:
         bad.append("only %d corners scored for walking" % c["corners_walk_scored"])
@@ -988,6 +1155,10 @@ def write(d):
     for f in (OUT / "tiles").glob("*.json"):
         if f.name not in keep:
             f.unlink()
+    # one small file per time of day, fetched when the page's period control changes
+    (OUT / "periods").mkdir(exist_ok=True)
+    for pid, ps in d.get("periods", {}).items():
+        write_json(str(OUT / "periods" / (pid + ".json")), ps, separators=(",", ":"), sort_keys=True)
     write_districts()
     write_html()
 
@@ -1022,6 +1193,7 @@ def write_html():
 
 def load_written():
     d = {k: read(OUT / (k + ".json")) for k in ("blocks", "corners", "context", "meta")}
+    d["periods"] = {f.stem: read(f) for f in sorted((OUT / "periods").glob("*.json"))}
     return d
 
 

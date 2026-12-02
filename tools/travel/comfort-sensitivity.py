@@ -69,7 +69,7 @@ def run(variant):
         SIGNAL.SENIOR_SHARE = 0.0
     elif variant == "res_peak":
         kw = dict(nofig_vol="res_peak")
-    cnet = comfort.load(**kw)
+    cnet = comfort.load(simple=False, **kw)   # the per-crossing models whose inputs this varies
     S = RT.read(RT.STREETS)
     T = RT.trip_set(S)
     C = RT.read(RT.COMMUTES)

@@ -63,6 +63,62 @@ Not calibrated, for want of SF ratings: walking (EMC asked about biking faciliti
 Walking across a signal and biking straight through one are scored by lib/signal_comfort.py, which explains its own
 models and sources.
 
+WALKING ACROSS A STOPPED STREET. Bryan answered "Find a model first" on 2026-12-01 (review item "All-way stops: how
+should walking be scored?"); the search is research/notes/street-safety-2026-11/2026-12-02-all-way-stop-walking-
+model.mdx in sf-works. A walking crossing of a street whose approaches here face a stop sign (an all-way stop, or the
+stopped side street at a two-way stop) is scored with the FHWA Pedestrian Intersection Safety Index: Carter, Hunter,
+Zegeer, Stewart and Huang, FHWA-HRT-06-125 (2006), Chapter 6, Tables 21 and 22
+(https://www.fhwa.dot.gov/publications/research/safety/pedbike/06125/chapter6.cfm) [primary — read 2026-12-01 in the
+note]. It is a regression (R² 0.83) on mean 1-to-6 comfort ratings of filmed US crosswalks:
+    ISI = 2.372 - 1.867 SIGNAL - 1.807 STOP + 0.335 THRULNS + 0.018 SPEED + 0.006 (MAINADT x SIGNAL) + 0.238 COMM
+with STOP = 1 and SIGNAL = 0 here (volume enters only at signals, so it plays no part at a stop). THRULNS is the
+crossed street's lanes, both directions, on its widest arm at the corner (a divided street's carriageways added,
+crossed()); SPEED its 85th percentile mph, SFMTA's count where it has one (calm-inputs.json speed, v85), else the
+posted limit (a Slow Street's taken as SLOW_MPH), averaged over the crossed blocks; COMM, the commercial land use
+flag, is ISI_COMM = 0 everywhere, since land use is not in the held data, which leaves a commercial corner up to 0.24
+rating points too comfortable. OUR CONVERSION [inference — mine]: the ISI is a mean rating, not a share, so it is
+read as the mean rating on Jensen's six-level crossing scale. isi_share() finds the Jensen crossing utility whose
+mean rating (nominal() on XPED_ALPHA) equals the ISI and returns Jensen's comfortable share at that utility, borrowing
+his spread of individual ratings around a mean. Both scales run 1 (very comfortable or satisfied) to 6, but the ISI
+raters were mostly professionals and Jensen's were the Danish public, so that the two line up is our assumption.
+Driver compliance (rolling stops) is not modelled: no study found links it to a pedestrian's rated comfort.
+analysis/crash-profiles/stop-crossing-check.py compares the result with the CPBS 2024 Pedestrian LTS stop-sign rows.
+A group whose approaches all leave the corner (a one-way street's outbound leg) has no stopped traffic to score and
+keeps share None, so the trip layer reads it with the rest of its street. Biking across a stopped street is not
+scored yet (share None, counted as comfortable by the trip layer).
+
+SIMPLIFIED CORNERS AND SHARED STREETS (adopted 2026-12-02, after
+research/notes/street-safety-2026-11/2026-12-02-comfort-validation.md in sf-works tested the options against injury
+crashes per modelled walker and rider). load() turns both on (simple=True); ComfortNetwork(simple=False), the default
+for a network built by hand, keeps the per-crossing models below.
+  Corners: walking across a signal keeps its per-crossing HCM share, which moves with traffic, speed and width
+  (Bryan's ruling on walking signal stress). Biking across a signal takes the signal level for its traffic class,
+  the mean HCM bicycle share over the signal cell: inside signals the HCM bicycle score didn't track bicyclist
+  crashes (0.97 per 10 points), so a level loses nothing measured. Every other crossing takes CORNER_LEVELS[mode] for its control and whether the crossed street
+  carries BUSY_VPH or more two-way vehicles on the network's own hour (crossed_volume(); on a time-of-day network the
+  period's), so a corner's dot, its lowest crossing, is set by its busiest street. Control is the per-crossing
+  model's own (crossing_model(), so the BIG_LANES gate holds): all-way stop or side-street stop (corner_control())
+  where the crossed street's traffic stops; else uncontrolled, which takes in the unstopped street at a two-way stop.
+  The levels are set by analysis/crash-profiles/corner-levels.py from the comfort research, not from crashes.
+  Uncontrolled is the mean share Jensen 2012 gives over the crossings in its cell. A stopped crossing, at an all-way
+  or a side-street stop, takes the higher of that and the signal cell's mean HCM share for the same traffic: the FHWA
+  Ped ISI conversion alone put walking across one near 95%, above nearly every uncontrolled corner, while the ISI
+  weights a stop sign almost as a signal (-1.807 against -1.867) and CPBS 2024's PLTS grades stop signs in the same
+  controlled-crossing tables as signals (the all-way stop note named under WALKING ACROSS A STOPPED STREET). Taking
+  the higher keeps a stop sign from scoring below the same traffic with no control (signals sit on bigger streets, so
+  the signal cells' means run lower), and today it gives a stopped crossing the uncontrolled level. Biking across an
+  all-way stop takes the same level; biking across a stopped side street has no level and stays unscored. The
+  per-crossing share rides along as model_share. Left turns keep the per-crossing models (lib/bike_turns.py calls
+  crossing_model()). The rulings (walking signals keep HCM, biking signals levelled, stops, the network's own hour)
+  are dated 2026-12-02 in docs/decisions/street-safety.md in sf-works.
+  Shared streets: a shared-lane direction takes SHARED_TABLE for its block's mixed-traffic LTS (mixed_lts(), Mekuria,
+  Furth and Nixon's Table 4 from posted limit, lanes and lanes a direction, low traffic under BUSY_VPH) and traffic,
+  both read on the network's own hour, so a time of day moves shared streets as it moves the other kinds. The table
+  deals today's shared shares out again in that order, so the EMC 24% for sharing the lane holds on today's network
+  (24.1% before and after, length-weighted over today's ridden blocks; binning gives shared streets about 18
+  values, so a quiet alley takes its bin's mean). Separated lanes, paint and Slow Streets keep Jensen's ranking
+  within their EMC level.
+
 NOT REFIT. The proposal asked to refit the weights on the UC Davis Bay Area ratings (rosap.ntl.bts.gov/view/dot/55698)
 where they allow. That page and its files returned HTTP 403 on 2026-11-29, so these are Jensen's published
 coefficients, unchanged, as the proposal's fallback says.
@@ -84,7 +140,7 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
          kind (residential or main street; speed_ratio()). A Slow Street's limit is SLOW_MPH. SF has no mean speed for most blocks, and counted blocks
          run well under their limit.
   LANE   four or more drive lanes on the road: the block's lanes, plus its other carriageway's on a divided street
-         (the traffic layer's divided_with).
+         (the traffic layer's divided_with). The bike score drops it when riding in traffic (bike_segment_utility()).
   facility  the extended bikeway data (site/data/bike-history/components.json), by direction of travel: Class I
          path and Class IV separated lane (flex posts or harder, Bryan's ruling of 2026-11-29) read as Jensen's
          "bicycle path / track" (PATH); Class II painted lane as his urban bicycle lane (ULAN); Class III or nothing
@@ -133,6 +189,23 @@ or more on road per 50 meters". tools/travel/walk-inputs.py writes the SF figure
          next to hospitals, transit centres and commercial corridors, so they likely run fuller than the average
          block; OCCUPANCY_RANGE is the sensitivity the build reports (0.60, SFpark's target floor, to 0.95).
 Stairways and paths keep DEFAULTS: no curb parking, and the datasets key on street centerlines.
+
+MARKED CROSSWALKS (Bryan, 2026-12-01: "Are SFMTA's striping records available from DataSF? If so, let's use them.").
+Jensen 2012's crossing model scores a crossing facility: "zebra" (+0.3957) or "roadway" (-0.3957), so marking an
+uncontrolled crossing adds 0.79 logits. SFMTA publishes no citywide marked-crosswalk inventory: DataSF g9zy-srvv holds
+continental crosswalks only, one row per intersection with at least one, and leaves out pre-2015 ones off the High
+Injury Network. So each leg's marking comes from tools/travel/crossing-markings.py (MARKINGS): OpenStreetMap's crossing
+nodes, joined to the leg they sit on, first. A leg with no OSM node, at a corner g9zy-srvv lists as continental where
+no tagged leg is marked (so the row's "at least one" is still unaccounted for), reads as marked with the chance OSM's
+tags give at such corners (continental_share(): 0.49 on the held data of 2026-12-01, 165 of 337 tagged uncontrolled
+legs) [inference — mine: the row says one leg is marked, not which]. Any other leg stays unmarked, as before,
+though 42% of the OSM-tagged uncontrolled legs elsewhere are marked, because mappers draw a marked crossing more
+often than an unmarked one [inference — mine]. A crossing of several legs (a divided pair, or a whole street) takes
+the mean of its legs' values, the share comfortable then being that mix of the zebra and
+roadway shares, since we don't know which side of the street the walker crosses on [inference — mine]. We read OSM's
+marked crossing as Jensen's zebra: a Danish zebra crossing is a striped one with pedestrian priority, and a California
+driver must yield at any crosswalk, marked or not, so the marking is the difference the term carries [inference —
+mine]. defaults={"crosswalk": ...} still forces one facility everywhere (the sensitivity runs).
 """
 import collections
 import importlib.util
@@ -151,6 +224,7 @@ INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json"
 TRAFFIC = os.path.join(ROOT, "data", "extract", "residential-traffic", "blocks.json")
 BIKEWAYS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
 WALK_INPUTS = os.path.join(ROOT, "data", "extract", "walk-inputs", "blocks.json")
+MARKINGS = os.path.join(ROOT, "data", "extract", "crossing-markings", "crossing-markings.json")
 
 KMH_PER_MPH = 1.609344
 M_PER_FT = 0.3048
@@ -194,6 +268,13 @@ BIG_LANES, BIG_VPH = 3, 1000
 XBIKE_ALPHA = {"vs": -0.1837, "ms": 1.5270, "ls": 2.6982, "ld": 3.8060, "md": 5.4034}
 XBIKE_TRAFFI, XBIKE_RW, XBIKE_SPEED = -11.1843, -0.1532, -0.0186
 
+# ---- FHWA Pedestrian Intersection Safety Index, FHWA-HRT-06-125, Chapter 6, Tables 21 and 22. ----
+# [primary — read 2026-12-01, research/notes/street-safety-2026-11/2026-12-02-all-way-stop-walking-model.mdx in
+# sf-works]. Walking across a stopped street (docstring, WALKING ACROSS A STOPPED STREET).
+ISI_B = {"const": 2.372, "SIGNAL": -1.867, "STOP": -1.807, "THRULNS": 0.335, "SPEED": 0.018, "MAINADT*SIGNAL": 0.006,
+         "COMM": 0.238}
+ISI_COMM = 0   # commercial land use: not in the held data, so 0 everywhere (docstring)
+
 # Inputs SF's data lacks: Jensen's base conditions (segments paper, Figure 2 caption and pp. 16-17). Not coefficients.
 DEFAULTS = {
     "lane_m": 3.75,        # Figure 2: "Nearest drive lane is 3.75 m wide"
@@ -203,7 +284,7 @@ DEFAULTS = {
     "area": "residential",  # Figure 2: "urban residential road with sidewalks"
     "walk_area": "sidewalk concrete flags",   # SF sidewalks are concrete [inference — mine]
     "park": 0.0, "ped": 0.0, "bike_vol": 0.0, "median": 0, "tree": 0, "bus_stop": 0,  # not in the held data
-    "crosswalk": "roadway",  # a marked crosswalk isn't in the held data: score the crossing as unmarked
+    "crosswalk": "roadway",  # a leg with no marking record (docstring, MARKED CROSSWALKS) is scored unmarked
 }
 
 # Walking inputs per block (docstring, WALKING INPUTS PER BLOCK).
@@ -217,8 +298,8 @@ OCCUPANCY_RANGE = (0.60, 0.95)
 
 SNAP = 0.1
 # Fitted 2026-12-01 by comfort-check.py --fit: each type's mean over SF's ridden blocks equals EMC's share
-# (docstring, CALIBRATED TO SF). Refit when a block with no traffic figure moved to the per-lane class volume (mot()).
-BIKE_TYPE_SHIFT = {"flex": -3.05, "rigid": -2.65, "paint": -2.81, "paint_busy": -3.37, "slow": -1.86, "shared": -2.15}
+# (docstring, CALIBRATED TO SF). Refit when riding in traffic dropped the four-lane term (bike_segment_utility()).
+BIKE_TYPE_SHIFT = {"flex": -3.05, "rigid": -2.65, "paint": -2.81, "paint_busy": -3.37, "slow": -1.86, "shared": -2.09}
 EMC_SHARE = {"flex": 0.74, "rigid": 0.80, "paint": 0.53, "paint_busy": 0.24, "slow": 0.55, "shared": 0.24}
 # The comparison: one shift for every type, fitted to flex posts, rigid barrier and busy-street paint alone.
 BIKE_CUTOFF_SHIFT = -3.15
@@ -229,6 +310,38 @@ ARTERIAL_CLS = (2, 3)
 # A Slow Street's posted limit where SFMTA hasn't counted it: EMC's question to residents, "the speed limit is 15 mph"
 # (EMC 2023, p. 29); the street layer still reads 25 for these blocks.
 SLOW_MPH = 15
+
+# SIMPLIFIED CORNERS AND SHARED STREETS (docstring). Set by analysis/crash-profiles/corner-levels.py on today's network.
+BUSY_VPH = 90   # 1.5 cars a minute, Bryan's busy line (docs/decisions/street-safety.md in sf-works), on the network's own hour
+CORNER_CONTROLS = ("signal", "all_way", "side_stop", "uncontrolled")   # walking at a signal keeps its HCM share
+# {mode: {"control busy|quiet": share}}: a stopped crossing (all-way or side street) at the higher of the models' mean
+# over signal and over uncontrolled crossings of its traffic class; biking across a signal at the signal mean;
+# biking across a stopped side street has none; walking across a signal has none (its HCM share)
+CORNER_LEVELS = {
+    "walk": {"all_way busy": 0.721, "all_way quiet": 0.808, "side_stop busy": 0.721, "side_stop quiet": 0.808,
+             "uncontrolled busy": 0.721, "uncontrolled quiet": 0.808},
+    "bike": {"signal busy": 0.423, "signal quiet": 0.5, "all_way busy": 0.461, "all_way quiet": 0.653,
+             "uncontrolled busy": 0.461, "uncontrolled quiet": 0.653},
+}
+SHARED_TABLE = {
+    "1": [[34.0, 0.387], [58.0, 0.299], [74.0, 0.294], [85.0, 0.29], [None, 0.289]],
+    "2": [[170.0, 0.28], [296.0, 0.27], [None, 0.213]],
+    "3": [[709.0, 0.15], [1128.0, 0.13], [1502.0, 0.107], [1891.0, 0.084], [None, 0.058]],
+    "4": [[755.2, 0.037], [1098.0, 0.033], [1547.0, 0.027], [2254.0, 0.021], [None, 0.012]],
+}
+
+
+def mixed_lts(mph, total, per_dir, low):
+    """Mekuria, Furth and Nixon, Table 4, mixed traffic (MTI Report 11-19, 2012), as tools/street-roles/street-roles.py
+    mixed() reads it: up to 25 mph, 2-3 lanes LTS 1 (the lower value, with low traffic) or 2, 4-5 lanes 3, 6+ 4;
+    30 mph, 2-3 lanes 2 or 3, 4+ 4; 35+ mph 4; two or more lanes a direction at least 3."""
+    if mph > 30 or total >= 6:
+        return 4
+    if total >= 4:
+        return 3 if mph <= 25 else 4
+    lower = low and total < 3
+    v = (1 if lower else 2) if mph <= 25 else (2 if lower else 3)
+    return max(v, 3) if per_dir >= 2 else v
 
 
 def bike_type(facility, arterial, slow):
@@ -293,8 +406,22 @@ def ped_utility(mot, speed, walk_area="sidewalk concrete flags", sb=0.0, bl=0.0,
 
 
 def bike_segment_utility(mot, speed, facility, lane=0, d=DEFAULTS):
-    """Jensen's utility for riding one direction of a block with facility "track", "lane" or None (in traffic)."""
+    """Jensen's utility for riding one direction of a block with facility "track", "lane" or None (in traffic).
+
+    OUR ADJUSTMENT [inference — mine], like ped_segment()'s cap on the walking upturn: riding in traffic (no
+    facility) drops Jensen's LANE term, +0.68 for four or more drive lanes, so a wider road never scores better for
+    a rider sharing the lane. Jensen's reason for the term is that "the average motor vehicle drives further away
+    from pedestrians and bicyclists as the number of drive lanes increases" given the same volume (segments paper,
+    p. 14 [primary — read 2026-12-01]). That holds for a rider in a lane or on a track of their own, so the term
+    stays there; a rider in the outer drive lane is passed in that lane whatever the road's width. The UC Davis
+    videos agree: the two four-lane arterials with no bike lane rate among the lowest five of 25 (sf-works
+    research/notes/street-safety-2026-11/2026-12-01-ucdavis-bike-refit.md). Dropping the term for shared directions
+    raises the Spearman correlation with SFMTA's draft BCI from 0.31 to 0.37 over 14,663 blocks; dropping it for
+    painted lanes too lifts the painted type (0.26 to 0.36) but lowers busy-street paint (0.08 to 0.04) and the
+    whole (0.37 to 0.36), so the BCI doesn't argue against Jensen's reason there."""
     facility = JENSEN_FACILITY.get(facility, facility)
+    if facility is None:
+        lane = 0
     kw = dict(mot=mot, speed=speed, dbl=d["lane_m"], sw=1, park=d["park"], ped=d["ped"], bus=d["bus_stop"],
               lane=lane, area=d["area"])
     if facility == "track":
@@ -383,6 +510,41 @@ def bike_crossing(vph, approach_width_m, limit_kmh, level="ls"):
     return share(XBIKE_ALPHA, u, level)
 
 
+def ped_isi(thru_lanes, speed_mph, stop=1, signal=0, main_adt_k=0.0, comm=ISI_COMM):
+    """FHWA Pedestrian Intersection Safety Index (FHWA-HRT-06-125, Chapter 6, Tables 21 and 22): the predicted mean
+    rating, 1 (very comfortable) to 6 (very uncomfortable), of one crosswalk (docstring, WALKING ACROSS A STOPPED
+    STREET). thru_lanes: through lanes crossed, both directions; speed_mph: the crossed street's 85th percentile;
+    main_adt_k: its ADT in thousands (used only at a signal); comm: commercial land use."""
+    b = ISI_B
+    return (b["const"] + b["SIGNAL"] * signal + b["STOP"] * stop + b["THRULNS"] * thru_lanes + b["SPEED"] * speed_mph
+            + b["MAINADT*SIGNAL"] * main_adt_k * signal + b["COMM"] * comm)
+
+
+def utility_at_rating(alpha, rating, lo=-30.0, hi=30.0):
+    """The utility u at which nominal(alpha, u) equals rating, by bisection: the inverse of nominal(). nominal()
+    falls as u rises, from 6 towards 1, so a rating outside that range returns the nearer end of [lo, hi]."""
+    for _ in range(100):
+        mid = (lo + hi) / 2.0
+        if nominal(alpha, mid) > rating:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2.0
+
+
+def isi_share(isi, level="ls"):
+    """OUR CONVERSION [inference — mine]: a Ped ISI mean rating read as a mean rating on Jensen's six-level crossing
+    scale, turned into Jensen's comfortable share at the crossing utility with that mean (docstring, WALKING ACROSS
+    A STOPPED STREET)."""
+    return share(XPED_ALPHA, utility_at_rating(XPED_ALPHA, isi), level)
+
+
+def ped_stop_crossing(thru_lanes, speed_mph, comm=ISI_COMM, level="ls"):
+    """(share comfortable, ISI) walking across a stop-controlled street."""
+    isi = ped_isi(thru_lanes, speed_mph, comm=comm)
+    return isi_share(isi, level), isi
+
+
 def directions(codes, block_mi, one_way):
     """[(fraction of directions, facility)] from the bikeway data's row miles by code (per direction of travel):
     the best facility takes its share first, the rest rides in traffic. Row miles are rounded to 0.0001 and drawn on
@@ -409,14 +571,16 @@ class ComfortNetwork:
     """Block and crossing comfort shares on the Street Roles network."""
 
     def __init__(self, blocks, inputs, volumes, bikeways, pairs=None, walk_role=None, defaults=None, level="ls",
-                 shifts=None, walk_data=None, occupancy=OCCUPANCY, res_peak=None, nofig_vol="class"):
+                 shifts=None, walk_data=None, occupancy=OCCUPANCY, res_peak=None, nofig_vol="class", markings=None,
+                 simple=False):
         """blocks: streets.json blocks columns. inputs: calm-inputs.json. volumes: {block index: two-way peak
         vehicles an hour} (calm.crossing_volumes()). bikeways: {cnn: {code: row miles}}. pairs: {block index: index
         of the other carriageway} on divided streets. walk_role: stairways and paths, which carry no cars and no
         bikes. walk_data: {cnn: walk-inputs.json record}, the walking inputs per block (None: DEFAULTS everywhere).
         occupancy: the share of curb spaces taken, for PARK. res_peak: {block index: the traffic layer's residents-only
         peak} and nofig_vol ("class" or "res_peak"): the volume a crossed street with no figure takes
-        (crossed_volume())."""
+        (crossed_volume()). markings: crossing-markings.json (load_markings()), or None to score every uncontrolled
+        crossing with DEFAULTS' crosswalk and every signal with signal_comfort's ROR_SHARE."""
         self.B = B = blocks
         self.n = len(B["cnn"])
         self.ix = {c: i for i, c in enumerate(B["cnn"])}
@@ -431,6 +595,16 @@ class ComfortNetwork:
         self.nofig_vol = nofig_vol
         self.sw_class = sidewalk_class_medians(B, walk_data, self.walk_role) if walk_data else {}
         self.d = dict(DEFAULTS, **(defaults or {}))
+        self.cw_forced = "crosswalk" in (defaults or {})
+        m = markings or {}
+        self.leg_marked = {(k, p): v for k, p, v in m.get("legs", ())}
+        self.continental = set(m.get("continental_nodes", ()))
+        self.ntor = set(m.get("ntor_signal_nodes", ()))
+        self.marked_corners = {p for (k, p), v in self.leg_marked.items() if v}
+        self.has_markings = markings is not None
+        # simple: corners take CORNER_LEVELS and shared-lane directions SHARED_TABLE (docstring, SIMPLIFIED CORNERS
+        # AND SHARED STREETS); False keeps the per-crossing models and Jensen's ranking of shared streets
+        self.simple = simple and CORNER_LEVELS is not None and level == "ls"
         self.level = level
         if shifts is None and (level != "ls" or defaults):
             raise ValueError("BIKE_TYPE_SHIFT was fitted at level 'ls' with DEFAULTS; refit (comfort-check.py --fit) "
@@ -438,6 +612,7 @@ class ComfortNetwork:
         self.shifts = dict(shifts or BIKE_TYPE_SHIFT)
         sp = inputs["speed"]
         self.mean_mph = [sp[c][1] if c in sp and sp[c][4] == "count" else None for c in B["cnn"]]
+        self.v85 = [sp[c][0] if c in sp and sp[c][4] == "count" else None for c in B["cnn"]]
         self.speed_ratio = speed_ratio(B, self.mean_mph)
         self.cls_volume = class_volumes(B, volumes, self.walk_role)
         self.cls_per_lane = class_per_lane(B, volumes, self.walk_role, self.road_lanes)
@@ -452,18 +627,29 @@ class ComfortNetwork:
     # ---- changed blocks (the Street Roles Map's roles) ----
     factor = None   # per-block traffic factor from with_changes(); None: today's traffic
     vol0 = None
+    base = None   # on a changed network (with_changes()), today's network
 
     def vol_factor(self, i):
         """Block i's traffic factor (1.0 on today's network), for the volumes a block with no figure of its own takes."""
         return 1.0 if self.factor is None else self.factor[i]
 
-    def with_changes(self, factor=None, separated=(), slow_on=(), slow_off=(), slow_cut_mph=0.0):
+    tod_factor = None     # the factor when it is a time of day's (with_changes(tod=True))
+    speed_factor = None   # per-block speed factor from with_changes(); None: today's speeds
+
+    def spd_factor(self, i):
+        """Block i's speed factor (1.0 on today's network): multiplies its average and 85th percentile speeds, counted
+        or from the limit (speed_kmh(), stop_s85(), lib/signal_comfort.py s85()). Used for a time of day."""
+        return 1.0 if self.speed_factor is None else self.speed_factor[i]
+
+    def with_changes(self, factor=None, separated=(), slow_on=(), slow_off=(), slow_cut_mph=0.0, speed_factor=None, tod=False):
         """A copy of this network with blocks changed, scored on today's scale. factor[i] multiplies block i's peak
         traffic, its own figure or, where it has none, its class's median (mot(), and lib/signal_comfort.py's
         class_vph()). separated: blocks given a separated lane (flex posts) in every direction they carry traffic,
         a Class I path kept. slow_on: blocks made a Slow Street, their measured mean and 85th percentile speeds cut by
         slow_cut_mph (an uncounted one already takes SLOW_MPH as its limit, speed_kmh()). slow_off: blocks no longer a
-        Slow Street, their counted speeds raised by slow_cut_mph. Everything fitted or read over the whole city stays today's: the class volume medians, the speed
+        Slow Street, their counted speeds raised by slow_cut_mph. speed_factor[i] multiplies block i's speeds, counted or from the
+        limit (spd_factor(); lib/traffic_periods.py's time-of-day factors). tod True marks factor as a time of day's, which
+        leaves daily traffic alone (lib/bike_turns.py's ADT divides it back out). Everything fitted or read over the whole city stays today's: the class volume medians, the speed
         ratios, the sidewalk medians, the bike type shifts and lib/signal_comfort.py's inputs, as the shifts do, so a
         change is scored against today's scale. Used by tools/street-roles/street-roles.py comfort."""
         import copy
@@ -474,8 +660,11 @@ class ComfortNetwork:
         new = copy.copy(self)
         B = self.B
         new.factor = [1.0] * self.n if factor is None else [float(x) for x in factor]
+        new.speed_factor = None if speed_factor is None else [float(x) for x in speed_factor]
+        new.tod_factor = new.factor if tod else None
         new.vol = {i: v * new.factor[i] for i, v in self.vol.items()}
         new.vol0 = self.vol   # today's volumes, for crossing()'s sign-mismatch gate
+        new.base = self.base if self.base is not None else self   # today's network, for the same gate with its fallbacks
         bw = dict(self.bikeways)
 
         def rec(i):
@@ -520,7 +709,7 @@ class ComfortNetwork:
         if m is None:
             limit = min(self.B["mph"][i], SLOW_MPH) if self.slow(i) else self.B["mph"][i]
             m = limit * self.speed_ratio[road_kind(self.B, i)]
-        return m * KMH_PER_MPH
+        return m * self.spd_factor(i) * KMH_PER_MPH
 
     def road_lanes(self, i):
         j = self.pairs.get(i)
@@ -582,9 +771,44 @@ class ComfortNetwork:
         out = []
         for w, f, t in self.bike_types(i):
             u = bike_segment_utility(mot, spd, f, lane, self.d)
+            if t == "shared" and self.simple and SHARED_TABLE is not None and self.level == "ls":
+                u = self.shared_utility(i)
             u_slow = bike_segment_utility(mot, spd, None, lane, self.d) if slow and f is not None else None
             out.append((w, t, u, u_slow))
         return out
+
+    def shared_lts(self, i):
+        """The block's mixed-traffic LTS (mixed_lts()) from its posted limit, lanes and lanes a direction, with the
+        low-traffic value where its traffic on this network (mot(), the time of day's on a time-of-day network) is under
+        BUSY_VPH."""
+        B = self.B
+        return mixed_lts(B["mph"][i], B["lanes"][i], B["dir"][i], self.mot(i) < BUSY_VPH)
+
+    def shared_share(self, i):
+        """A shared-lane direction's share: SHARED_TABLE's value for the block's LTS and its traffic on this network."""
+        rows = SHARED_TABLE[str(self.shared_lts(i))]
+        m = self.mot(i)
+        for edge, sh in rows:
+            if edge is None or m <= edge:
+                return sh
+        return rows[-1][1]
+
+    def shared_utility(self, i):
+        """The utility that, with the shared type's shift, gives shared_share(): so every caller of bike_parts() and
+        direction_share() reads the table's share."""
+        s = min(max(self.shared_share(i), 1e-6), 1 - 1e-6)
+        return math.log(s / (1 - s)) - BIKE_ALPHA["ls"] - self.shifts["shared"]
+
+    def corner_control(self, p):
+        """"signal", "all_way" (every block bringing cars in faces a stop sign), "side_stop" (some do) or
+        "uncontrolled"."""
+        if p in self.signal:
+            return "signal"
+        app = [k for k in self.at[p] if not self.walk_role[k] and (k, p) not in self.outbound]
+        st = [k for k in app if (k, p) in self.stopped]
+        if app and len(st) == len(app):
+            return "all_way"
+        return "side_stop" if st else "uncontrolled"
 
     def ped_inputs(self, i):
         """The block's own Jensen pedestrian inputs (walk_inputs()); {} for a stairway or path, or with no walk data."""
@@ -651,23 +875,106 @@ class ComfortNetwork:
             return lanes, None, None
         return lanes, CALM.arm_lanes_volume(self.B, g, self.pairs, fb)[1], src
 
+    def marked(self, g, p):
+        """(share of the legs of g at corner p with a marked crosswalk, source): each leg its OSM tag ("osm"), else at
+        a corner g9zy-srvv lists where no OSM-tagged leg is marked, continental_share() ("continental"), else 0
+        ("none"); the mean over the legs, so a street group scores as the mean of its arms scored one by one
+        (docstring, MARKED CROSSWALKS). The source is "osm" when any leg of g has a tag."""
+        vals, srcs = [], set()
+        for k in g:
+            if (k, p) in self.leg_marked:
+                vals.append(self.leg_marked[(k, p)]); srcs.add("osm")
+            elif p in self.continental and p not in self.marked_corners:
+                vals.append(self.continental_share()); srcs.add("continental")
+            else:
+                vals.append(0.0); srcs.add("none")
+        src = "osm" if "osm" in srcs else ("continental" if "continental" in srcs else "none")
+        return sum(vals) / float(len(vals)), src
+
+    def continental_share(self):
+        """The share marked among OSM-tagged uncontrolled legs (no signal, the leg's own traffic not stopped) at the
+        corners g9zy-srvv lists where no other tagged leg is marked: the chance an untagged leg at such a corner is
+        the continental one."""
+        if getattr(self, "_cont_share", None) is None:
+            n_marked = collections.Counter(p for (k, p), m in self.leg_marked.items() if m)
+            v = [m for (k, p), m in self.leg_marked.items() if p in self.continental and p not in self.signal
+                 and (k, p) not in self.stopped and (k, p) not in self.outbound and n_marked[p] - m == 0]
+            self._cont_share = sum(v) / float(len(v)) if v else 1.0
+        return self._cont_share
+
     def all_way(self, p):
         """Every block bringing cars into corner p faces a stop sign."""
         return all((k, p) in self.stopped or (k, p) in self.outbound for k in self.at[p] if not self.walk_role[k])
 
+    def stop_s85(self, i):
+        """(85th percentile mph, "count" or "limit") for block i, as the Ped ISI takes it: SFMTA's count, else the
+        posted limit, a Slow Street's taken as SLOW_MPH (docstring, WALKING ACROSS A STOPPED STREET)."""
+        sig = getattr(self, "_sig", None)   # with_changes() lowers a new Slow Street's counts there
+        x = (sig.v85 if sig is not None else self.v85)[i]
+        f = self.spd_factor(i)
+        if x is not None:
+            return x * f, "count"
+        return (min(self.B["mph"][i], SLOW_MPH) if self.slow(i) else self.B["mph"][i]) * f, "limit"
+
+    def stop_crossing(self, g, lanes):
+        """{"share", "isi", "lanes", "s85", "s85_src"} walking across stopped street group g with `lanes` lanes on
+        its widest arm: the Ped ISI and our conversion to a share (ped_stop_crossing()). s85_src is "count" when
+        every crossed block is counted, "limit" when none is, else "mixed"."""
+        sp = [self.stop_s85(k) for k in g if not self.walk_role[k]]
+        speed = sum(x for x, _ in sp) / len(sp)
+        s, isi = ped_stop_crossing(lanes, speed, ISI_COMM, self.level)
+        return {"share": s, "isi": round(isi, 3), "lanes": lanes, "s85": round(speed, 1),
+                "s85_src": "count" if all(src == "count" for _, src in sp) else
+                "limit" if all(src == "limit" for _, src in sp) else "mixed"}
+
     def crossing(self, mode, j, p, g):
+        """One crossing of street group g at corner p, arriving on block j. With simple on, walking across a signal
+        keeps the per-crossing model's share (the HCM score, which moves with traffic, speed and width), and any other
+        crossing (biking across a signal included)
+        takes CORNER_LEVELS[mode] for its control and whether the crossed street carries BUSY_VPH or more on this
+        network (docstring, SIMPLIFIED CORNERS AND SHARED STREETS), the model's share riding along as model_share.
+        Control: "signal"; "all_way" or "side_stop" where the crossed street's traffic stops (crossing_model()'s "stop", so its
+        BIG_LANES gate holds) at an all-way or a two-way stop; else "uncontrolled", which takes in the unstopped
+        street at a two-way stop. A crossing of only stairways or paths, or of a stopped group whose legs only leave
+        the corner, keeps the model's share None, and so does biking across a stopped side street (no level: the
+        rider has the right of way, as before)."""
+        out = self.crossing_model(mode, j, p, g)
+        if not self.simple or (out["control"] == "signal" and mode == "walk"):
+            return out
+        if not [k for k in g if not self.walk_role[k]]:
+            return out
+        _, v, _ = self.crossed_volume(g)
+        if v is None:
+            return out
+        if out["control"] == "signal":
+            ctl = "signal"
+        elif out["control"] == "stop":
+            if out.get("share") is None and all((k, p) in self.outbound for k in g if not self.walk_role[k]):
+                return out
+            ctl = "all_way" if self.corner_control(p) == "all_way" else "side_stop"
+        else:
+            ctl = "uncontrolled"
+        key = "%s %s" % (ctl, "busy" if v >= BUSY_VPH else "quiet")
+        lv = CORNER_LEVELS[mode].get(key)
+        if lv is None:
+            return dict(out, model_share=out.get("share"), corner_control=ctl, level_key=key)
+        return dict(out, model_share=out.get("share"), share=lv, corner_control=ctl, level_key=key)
+
+    def crossing_model(self, mode, j, p, g):
         """One crossing of street group g (block indexes) at corner p, arriving on block j. Returns {"control",
         "share", "hcm_wait_s", "calm"}: control is "signal", "stop" (every approach bringing traffic in faces a stop
         sign) or "none". A street of BIG_LANES lanes and BIG_VPH vehicles an hour reads as stopped only at an all-way
-        stop: calm-inputs.py matches a sign to any approach within 50 degrees of its facing, so on SoMa's 45-degree
-        grid an alley's sign also flags the arterial beside it (Fable review, 2026-11-30: 4th St at Clementina,
-        Bryant at Zoe). Walking across a street at a signal gets lib/signal_comfort.py's share, because a signal
+        stop. calm-inputs.py match_stops() gives a sign only to an arm of the street it names, but a sign row can
+        still be wrong, and an arterial read as stopped is the costliest error (Fable review, 2026-11-30: 4th St at
+        Clementina, Bryant at Zoe); the gate also scores a big one-way street's leaving arm as uncontrolled. Walking across a street at a signal gets lib/signal_comfort.py's share, because a signal
         doesn't make a wide, busy, fast street comfortable to cross: the HCM pedestrian score turned into a share, less
         the older walkers who can't cross in the walk time (its other figures ride along). Biking through a signal gets
         its HCM bicycle score turned into a share the same way, from the traffic on the street ridden and the width of
-        the street crossed. A crossed street every one of whose approaches here faces a stop sign (an all-way stop,
-        or the stopped side street at a two-way stop), and a corner where only stairways or paths are crossed, return
-        share None: not scored, and the trip layer counts it as comfortable. Crossing the unstopped major street at a
+        the street crossed. Walking across a crossed street every one of whose approaches here faces a stop sign (an
+        all-way stop, or the stopped side street at a two-way stop) gets the FHWA Ped ISI turned into a share by our
+        conversion (stop_crossing(); docstring, WALKING ACROSS A STOPPED STREET), its inputs riding along. Biking
+        across one, a group whose approaches only leave the corner, and a corner where only stairways or paths are
+        crossed return share None: not scored, and the trip layer counts it as comfortable. Crossing the unstopped major street at a
         two-way stop is scored as an uncontrolled crossing, since the stop test asks whether the crossed street's own
         approaches stop. A street with no traffic figure takes its class median (crossed_volume()), and the result then
         carries "vph" and "vol_src". hcm_wait_s is HCM's mean wait for a gap (calm.hcm_delay(), the same critical gap
@@ -680,16 +987,26 @@ class ComfortNetwork:
         lanes, v, src = self.crossed_volume(g)
         mph = max(self.B["mph"][k] for k in g)
         # the gate catches a sign matched to the wrong street, a fact about today's street: it reads today's volume
-        v0 = v if getattr(self, "vol0", None) is None else CALM.arm_lanes_volume(self.B, g, self.pairs, self.vol0)[1]
+        # on a changed network, today's crossed_volume(), so a street with no count takes the same class median
+        v0 = v if self.base is None else self.base.crossed_volume(g)[1]
         if all((k, p) in self.stopped or (k, p) in self.outbound for k in g) and not (
                 lanes >= BIG_LANES and v0 is not None and v0 >= BIG_VPH and not self.all_way(p)):
-            return {"control": "stop", "share": None, "hcm_wait_s": None, "calm": True}
+            out = {"control": "stop", "share": None, "hcm_wait_s": None, "calm": True}
+            if mode == "walk" and any((k, p) in self.stopped and not self.walk_role[k] for k in g):
+                out.update(self.stop_crossing(g, lanes))
+            return out
         if v is None:   # only stairways or paths crossed
             return {"control": "none", "share": None, "hcm_wait_s": None, "calm": None}
         W = CALM.LANE_FT * lanes + CALM.PARK_FT
         if mode == "walk":
             tc = W / CALM.WALK_FPS + CALM.WALK_TS
-            s = ped_crossing(v, "sidewalk", self.d["crosswalk"], self.level)
+            if self.has_markings and not self.cw_forced:
+                f, msrc = self.marked(g, p)
+                s = (f * ped_crossing(v, "sidewalk", "zebra", self.level)
+                     + (1 - f) * ped_crossing(v, "sidewalk", "roadway", self.level))
+            else:
+                f, msrc = (1.0 if self.d["crosswalk"] == "zebra" else 0.0), "default"
+                s = ped_crossing(v, "sidewalk", self.d["crosswalk"], self.level)
         else:
             rolling = (j, p) not in self.stopped
             tc = W / CALM.BIKE_FPS + (CALM.BIKE_MARGIN if rolling else CALM.BIKE_START)
@@ -697,6 +1014,8 @@ class ComfortNetwork:
             s = bike_crossing(v, rw, mph * KMH_PER_MPH, self.level)
         wait = CALM.hcm_delay(v, tc)
         out = {"control": "none", "share": s, "hcm_wait_s": round(wait, 1), "calm": wait <= CALM.CROSS_DELAY}
+        if mode == "walk":
+            out.update(marked=f, marked_src=msrc)
         if src != "figure":
             out.update(vph=round(v, 1), vol_src=src)   # no traffic figure: the volume is estimated
         return out
@@ -779,9 +1098,17 @@ def load_walk_data(path=WALK_INPUTS):
     return {c: dict(zip(cols, vals)) for c, *vals in zip(W["cnn"], *(W[k] for k in cols))}
 
 
-def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUPANCY, nofig_vol="class"):
+def load_markings(path=MARKINGS):
+    """tools/travel/crossing-markings.py's legs, continental corners and no-turn-on-red signals."""
+    return json.load(open(path, encoding="utf-8"))   # fail loudly: without it every leg would read unmarked
+
+
+def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUPANCY, nofig_vol="class",
+         markings=True, simple=True):
     """A ComfortNetwork over the held SF inputs, with volumes read as outcomes.py reads them. walk_data False scores
-    walking on DEFAULTS alone (the score before the per-block walking inputs). nofig_vol: crossed_volume()."""
+    walking on DEFAULTS alone (the score before the per-block walking inputs). nofig_vol: crossed_volume(). markings
+    False scores every uncontrolled crossing unmarked and every signal with ROR_SHARE (the score before
+    crossing-markings.json)."""
     spec = importlib.util.spec_from_file_location(
         "crash_profiles", os.path.join(ROOT, "analysis", "crash-profiles", "crash-profiles.py"))
     CP = importlib.util.module_from_spec(spec)
@@ -807,5 +1134,6 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
     pairs = divided_pairs(B, lay["blocks"])
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
     wd = load_walk_data() if walk_data else None
+    mk = load_markings() if markings is True else (markings or None)   # a dict: those markings (comparison runs)
     return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy,
-                          res_peak, nofig_vol)
+                          res_peak, nofig_vol, mk, simple)

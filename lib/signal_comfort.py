@@ -54,7 +54,12 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
             found"), so both are estimated: right turns on red = half the crossed street's peak volume (one
             approach) x TURN_SHARE x ROR_SHARE, permissive lefts = half street j's peak volume x TURN_SHARE, every
             left taken as permissive. TURN_SHARE = 10% is HCM's default turn percentage [model knowledge — verify].
-            ROR_SHARE = half the right turners turning on red is our assumption [inference — mine].
+            ROR_SHARE = half the right turners turning on red is our assumption [inference — mine]. At a signal
+            whose cnn carries an in-service no-turn-on-red sign (DataSF m48z-6ji4, sign_code R13A* or R10-11A*,
+            left-on-red-only legends left out; tools/travel/crossing-markings.py, ntor_signal_nodes) right turns on
+            red are none. We treat the sign as covering every approach at all hours: the inventory places each sign
+            at the intersection's cnn, and its corner_side_facing ("SOUTH EAST CORNER, EASTBOUND TRAFFIC") and a few
+            legends ("7AM-7PM EVERYDAY") would allow an approach and hours rule we haven't built [inference — mine].
      dp,d   SF timing cards are by records request only, so C = CYCLE_S (60 s) and gwalk = WALK_S + 4 s (HCM's
             effective walk time) [model knowledge — verify]. Huff and Liggett p. 21: delay from 10 to 90 s moves the
             score by under an eighth of a grade.
@@ -206,9 +211,10 @@ def ped_delay(cycle_s=CYCLE_S, walk_s=WALK_S):
     return (cycle_s - g) ** 2 / (2.0 * cycle_s)
 
 
-def turning_vph(major_vph, minor_vph):
-    """Estimated right turns on red plus permissive lefts across the crosswalk, vehicles an hour (docstring, 1)."""
-    return major_vph / 2.0 * TURN_SHARE * ROR_SHARE + minor_vph / 2.0 * TURN_SHARE
+def turning_vph(major_vph, minor_vph, ror_share=ROR_SHARE):
+    """Estimated right turns on red plus permissive lefts across the crosswalk, vehicles an hour (docstring, 1).
+    ror_share 0 at a signal with a no-turn-on-red sign."""
+    return major_vph / 2.0 * TURN_SHARE * ror_share + minor_vph / 2.0 * TURN_SHARE
 
 
 def hcm_terms(lanes, major_vph, s85_mph, turn_vph, delay_s):
@@ -276,10 +282,10 @@ def senior_factor(width_ft):
     return 1.0 - SENIOR_SHARE * senior_cant_finish(width_ft)
 
 
-def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, cycle_s=CYCLE_S):
+def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, cycle_s=CYCLE_S, ror_share=ROR_SHARE):
     """Everything about one signalized crossing: HCM terms, grade, HCM share, seniors' term and the share
     comfortable."""
-    t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph), ped_delay(cycle_s))
+    t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph, ror_share), ped_delay(cycle_s))
     s = share_from_score(t["score"])
     cant = senior_cant_finish(width_ft)
     f = 1.0 - SENIOR_SHARE * cant
@@ -341,12 +347,13 @@ def _median(v):
 def s85(net, i):
     """(85th percentile mph, "count" or "limit") for block i: SFMTA's count, else the limit (a Slow Street's capped at
     comfort's SLOW_MPH) times the ratio."""
+    f = net.spd_factor(i) if hasattr(net, "spd_factor") else 1.0   # a time of day's speed factor (comfort.py)
     x = net._sig.v85[i]
     if x is not None:
-        return x, "count"
+        return x * f, "count"
     B = net.B
     limit = min(B["mph"][i], SLOW_MPH) if net.slow(i) else B["mph"][i]
-    return limit * net._sig.ratio["res" if B["cls"][i] == 5 else "main"], "limit"
+    return limit * net._sig.ratio["res" if B["cls"][i] == 5 else "main"] * f, "limit"
 
 
 def width_ft(net, i):
@@ -393,8 +400,9 @@ def score(net, j, p, g):
         v, vol_src = max(net._sig.per_lane.get(net.B["cls"][k], 0.0) * f(k) for k in g) * lanes, "class"
     sp = [s85(net, k) for k in g]
     speed = sum(x for x, _ in sp) / len(sp)
-    out = crossing(lanes, v, speed, net.mot(j), w)
-    out.update(lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
+    ntor = p in getattr(net, "ntor", ())
+    out = crossing(lanes, v, speed, net.mot(j), w, ror_share=0.0 if ntor else ROR_SHARE)
+    out.update(no_turn_on_red=ntor, lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
                s85_src="count" if all(src == "count" for _, src in sp) else "limit", width_src=width_src)
     return out
 

@@ -137,6 +137,17 @@ class Network(unittest.TestCase):
         easier = net.crossing("walk", 2, 2, (0, 1))   # crossing quiet A St at the same signal
         self.assertGreater(easier["share"], c["share"])
 
+    def test_no_turn_on_red(self):
+        self.assertLess(S.turning_vph(900, 50, 0.0), S.turning_vph(900, 50))
+        self.assertGreater(S.crossing(4, 900, 30, 50, 60, ror_share=0.0)["share"], S.crossing(4, 900, 30, 50, 60)["share"])
+        plain = TC.toy()
+        plain.signal.add(2)
+        net = TC.toy_marked({"legs": [], "continental_nodes": [], "ntor_signal_nodes": [2]})
+        net.signal.add(2)
+        a, b = plain.crossing("walk", 0, 2, (2, 3)), net.crossing("walk", 0, 2, (2, 3))
+        self.assertEqual((a["no_turn_on_red"], b["no_turn_on_red"]), (False, True))
+        self.assertGreater(b["share"], a["share"])
+
     def test_widths_used(self):
         net = TC.toy()
         net.signal.add(2)

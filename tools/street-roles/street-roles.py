@@ -4,6 +4,7 @@
     python3 tools/street-roles/street-roles.py prepare --lodes <ca_od_main_JT00_2023.csv.gz>
     python3 tools/street-roles/street-roles.py route        # on the VM: tools/street-roles/street-roles-vm.sh
     python3 tools/street-roles/street-roles.py calm         # on the laptop, after route: the calm shares
+    python3 tools/street-roles/street-roles.py comfort      # on the VM: tools/street-roles/street-roles-vm.sh comfort
     python3 tools/street-roles/street-roles.py check        # the quality checks alone
 
 prepare writes site/data/street-roles/streets.json (blocks, roles, stress inputs, geometry) and
@@ -12,7 +13,10 @@ route adds each commute pair's shortest distance on every street (the yardstick 
 writes the default figures to out/street-roles/summary.json. The page recomputes the "with the network" figure in
 the browser when a reader changes a street's role, with the same rules (site/src/street-roles.mjs), and
 tools/street-roles/parity.mjs checks the two agree on the default roles. calm writes site/data/street-roles/calm.json:
-the share of walking and biking trip length that is calm, today and with the roles, on every trip (CALM below).
+the share of walking and biking trip length that is calm, today and with the roles, on every trip (CALM below); the
+page no longer shows it, and tools/travel/residents-travel.py reads its read date. comfort writes
+site/data/street-roles/comfort.json, the figure the page shows: residents comfortable walking and biking to daily
+places, today and with the roles (COMFORT below).
 
 INPUTS, all held copies read by the scripts named, none refetched here except the lane layer on a cold cache:
   DataSF 3psu-pn9h   street centerlines, active rows: CNN, street name, end node CNNs, classcode, layer, line.
@@ -107,6 +111,26 @@ count and its speed are from after it became one. Its crossing volume can be an 
 as in the explorer's own figure. The local role takes the LTN rule's stress change too (the table's light-traffic
 value), on every local block, Muni streets included, where the explorer's hierarchy fix leaves stress alone. Filters' and roles' effect on speed elsewhere isn't sized in outcomes.py, so it isn't
 here. The speed pools unmeasured blocks draw on keep today's volume bands [inference -- mine].
+
+COMFORT, the comfort score (lib/comfort.py; Bryan's ruling of 2026-11-29 that it is the main measure, and his
+2026-12-01 ask that the map "use the latest from comfort map ... share some underlying components"). The trips and
+the trip layer are tools/travel/residents-travel.py's, imported, not copied: every populated 2020 census block's walk
+or ride of up to 15 minutes to the nearest grocery store, library, park, commercial district, elementary and high
+school (trip_set()), each scored as its least comfortable block or corner move on its best route within the detour
+cap (Net, comfort_access()). Work is left out: How Residents Travel scores the commute on other trips. Today's figures
+are How Residents Travel's, and comfort() reports any kind that differs. With the roles, role_changes() turns each
+block's role into what lib/comfort.py reads, by role_effect()'s rules (CALM above): the traffic factor (local 0.68,
+through 1.04, a new Slow Street 0.434), which also scales the class median a block with no count takes; a lane with
+flex posts in every direction a block carries traffic where the plan puts a separated bikeway; a new Slow Street
+scored as one, its counted speeds 3.6 mph lower; and a Slow Street made a through street scored as an ordinary
+street, its counted traffic divided by 0.434 and its counted speeds 3.6 mph higher before the through rise. ComfortNetwork.with_changes() applies them on today's scale (its own docstring). The page's table is the
+expected residents comfortable averaged over the six kinds, out of every resident.
+The page recounts a reader's role changes in the browser with every trip kept on its route with the default roles
+(fixed_route_estimate(), site/src/street-roles.mjs comfortable()): a block's share moves by its role's change on the
+every-street-as-that-role tables, and a corner move's by the role of its key block, the busiest block at the corner on
+another street than the one arrived on [inference -- mine]. A trip at its place's own corner is scored as the best
+block there. The rerouted build gets the default roles' figure exactly; comfort.json's checks print how far the
+fixed-route recount sits from rerouting on two whole-city maps, every street local and every street through.
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
@@ -135,6 +159,7 @@ MUNI = os.path.join(ROOT, "data", "muni-streets", "blocks.json")
 BLOCKS = os.path.join(ROOT, "data", "extract", "census-blocks", "2020.json")
 CAR_FREE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "car-free.json")
 CALM_FILE = os.path.join(SITE_DATA, "calm.json")
+COMFORT_FILE = os.path.join(SITE_DATA, "comfort.json")
 CALM_INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json")
 OUTCOMES = os.path.join(ROOT, "analysis", "crash-profiles", "outcomes.py")
 # Traffic factors on a block's peak hour by role (module docstring, CALM). BOUNDARY: Thomas and Aldred 2024's median
@@ -1087,6 +1112,245 @@ def calm(args):
     check()
 
 
+# ---- comfort ------------------------------------------------------------------------------------------------------
+
+def block_inputs(B, i):
+    return {"t": B["today"][i], "l": B["lanes"][i], "d": B["dir"][i], "s": B["mph"][i], "p": B["plan"][i],
+            "m": B["muni"][i]}
+
+
+def role_changes(B, roles, slow_today, ltn, slow_f):
+    """(factor, separated, slow_on, slow_off) for lib/comfort.py ComfortNetwork.with_changes(), every block as roles[i]
+    with the plan network built (module docstring, COMFORT): role_effect()'s traffic factor, the plan's separated
+    bikeways, the new Slow Streets, and today's Slow Streets made through streets."""
+    n = len(B["cnn"])
+    factor, sep, on, off = [1.0] * n, [], [], []
+    for i in range(n):
+        slow_now = B["cnn"][i] in slow_today
+        e = role_effect(roles[i], block_inputs(B, i), slow_now, ltn, slow_f)
+        if e is None:
+            continue
+        f, _nb, _nw, separated, slow = e
+        factor[i] = f
+        if separated:
+            sep.append(i)
+        if slow:
+            on.append(i)
+        if slow_now and roles[i] == "through":
+            # its counted traffic is from after it became a Slow Street: undo that before the boundary-road rise
+            off.append(i)
+            factor[i] = f / slow_f
+    return factor, sep, on, off
+
+
+def encode_routes(agg, d, key, t, n):
+    """The page's compact form of the default-role routes. agg: {element tuple, start to end: residents}, with elements
+    0..n-1 the blocks and n + j corner move j; d, t[r]: each element's share (1e-4) with the default roles and with every
+    street as role r; key[j]: the block corner move j answers to. Returns (el, trips): el {"c": the block each used
+    element answers to (a block itself), "d": its default share, "dt": {r: its share as role r less d}}, and trips, the
+    routes as a tree grown from their ends, since routes to one place share their last blocks: {"p": each node's parent
+    (-1 at an end, a parent always before its children), "e": its element, "at": each route's start node, "w": its
+    residents}. Element ids are renumbered in the order of the elements' old ids. To keep the file small, p is written
+    as each node's distance back to its parent (0 at an end), the routes are sorted by start node and at is written as
+    the step from the previous route's, and c as the step from the previous element's (decode_routes() undoes it)."""
+    used = sorted({e for els in agg for e in els})
+    new = {e: x for x, e in enumerate(used)}
+    el = {"c": [e if e < n else key[e - n] for e in used], "d": [d[e] for e in used],
+          "dt": {r: [t[r][e] - d[e] for e in used] for r in sorted(t)}}
+    tr = {"p": [], "e": [], "at": [], "w": []}
+    node, starts = {}, []
+    for els in sorted(agg):
+        par = -1
+        for e in reversed(els):
+            k = (par, new[e])
+            if k not in node:
+                node[k] = len(tr["p"])
+                tr["p"].append(par)
+                tr["e"].append(new[e])
+            par = node[k]
+        starts.append((par, agg[els]))
+    starts.sort()
+    tr["w"] = [w for _, w in starts]
+    tr["at"] = [a - b for a, b in zip([a for a, _ in starts], [0] + [a for a, _ in starts[:-1]])]
+    tr["p"] = [x - q if q >= 0 else 0 for x, q in enumerate(tr["p"])]
+    el["c"] = [a - b for a, b in zip(el["c"], [0] + el["c"][:-1])]
+    return el, tr
+
+
+def decode_routes(el, tr):
+    """(block per element, parent per node, start node per route) from encode_routes()' steps."""
+    c, acc = [], 0
+    for x in el["c"]:
+        acc += x
+        c.append(acc)
+    par = [x - q if q else -1 for x, q in enumerate(tr["p"])]
+    at, acc = [], 0
+    for x in tr["at"]:
+        acc += x
+        at.append(acc)
+    return c, par, at
+
+
+def fixed_route_estimate(el, trips, role_of, roles=None):
+    """The page's recount (site/src/street-roles.mjs comfortable()): with roles None, expected trips comfortable on
+    the default roles' routes; else the change from the default roles to roles, every trip kept on its route with the
+    default roles. A block not at its default role takes its default share plus the change its role makes on the role
+    tables (el["dt"], every street as that role), and a corner move does the same by its key block's role. Shares are
+    in 1e-4 and a trip's level is its lowest share in whole points, rounded to the nearest ((share + 50) // 100), as the
+    build's is (residents-travel.py Net.level)."""
+    d, dt = el["d"], el["dt"]
+    c, parent, at = decode_routes(el, trips)
+
+    def share(x):
+        r0, r1 = role_of[c[x]], roles[c[x]]
+        if r1 == r0 or r0 == "walk":   # stairways and paths keep their role
+            return d[x]
+        return max(0, min(10000, d[x] + dt[r1][x] - dt[r0][x]))
+    lo0, lo1 = [], []
+    for par, x in zip(parent, trips["e"]):
+        s0 = d[x]
+        s1 = s0 if roles is None else share(x)
+        if par >= 0:
+            s0, s1 = min(s0, lo0[par]), min(s1, lo1[par])
+        lo0.append(s0)
+        lo1.append(s1)
+    if roles is None:
+        return sum(w * ((lo0[a] + 50) // 100) for a, w in zip(at, trips["w"])) / 100.0
+    return sum(w * ((lo1[a] + 50) // 100 - (lo0[a] + 50) // 100) for a, w in zip(at, trips["w"])) / 100.0
+
+
+def comfort(args):
+    """site/data/street-roles/comfort.json: residents comfortable walking and biking their 15-minute trips to daily
+    places, today and with the roles (module docstring, COMFORT)."""
+    import hashlib
+    sys.path.insert(0, os.path.join(ROOT, "lib"))
+    import comfort as CF
+    RT = paths.load("residents-travel.py", "residents_travel")
+    O = _outcomes()
+    streets = json.load(open(STREETS, encoding="utf-8"))
+    B = streets["blocks"]
+    n = len(B["cnn"])
+    today = CF.load()
+    if today.B["cnn"] != B["cnn"]:
+        raise SystemExit("comfort: lib/comfort.py's blocks differ from streets.json")
+    slow_today = {str(k).split(".")[0] for k, v in json.load(open(COMPONENTS, encoding="utf-8"))["blocks"].items()
+                  if v.get("s") is not None}
+    ltn, slow_f, cut_mph = O.FILTER_TRAFFIC["ltn"][0], O.FILTER_TRAFFIC["slow"][0], O.SLOW["mph"][1]
+    role_of = [ROLES[r] for r in B["role"]]
+    maps = {"network": role_of}
+    for r in ("through", "local", "bike"):
+        maps[r] = ["walk" if x == "walk" else r for x in role_of]
+    nets = {"today": today}
+    for k, roles in maps.items():
+        nets[k] = today.with_changes(*role_changes(B, roles, slow_today, ltn, slow_f), slow_cut_mph=cut_mph)
+    T = RT.trip_set(streets)
+    kinds = [k for k, _ in RT.KINDS if k != "work"]
+    pop = T["pop"]
+    at = today.at
+    walk_role = today.walk_role
+
+    def key_block(net, m):
+        """The block whose role a corner move answers to. Walking: the leg whose crossing sets the move's share
+        (residents-travel.py corner_costs()). Biking: the busiest block at the corner on another street than the one
+        arrived on (the street crossed or turned onto), else the block turned onto."""
+        i, p, k, sd, td = m
+        if net.sides:
+            leg = net.cost_leg.get(p, {}).get((net.wedge[(i, p, sd)], net.wedge[(k, p, td)]))
+            if leg is not None:
+                return leg
+        c = [x for x in at[p] if not walk_role[x] and B["name"][x] != B["name"][i]]
+        return max(c, key=lambda x: (today.mot(x), -x)) if c else k
+
+    out = {"figures": {}, "checks": {}, "trips": {}, "el": {}}
+    for mode, fpm in (("walk", RT.WALK_FPM), ("bike", RT.RIDE_FPM)):
+        limit = RT.SHORT_MIN * fpm
+        homes, gaps = T["homes"][mode]
+        places = {k: T["places"][k][mode] for k in kinds}
+        G = {k: RT.Net(streets, nets[k], mode) for k in nets}
+        fig, routes = {}, {}
+        for k in ("today", "network", "local", "through"):
+            fig[k] = RT.comfort_access(streets, nets[k], homes, gaps, pop, places, None, mode, limit, G[k],
+                                       routes=routes if k == "network" else None)
+            print("comfort %s %s: %s" % (mode, k, {x: [round(v) for v in fig[k][x]] for x in kinds}), file=sys.stderr)
+        for k in fig:
+            if [fig[k][x][0] for x in kinds] != [fig["today"][x][0] for x in kinds]:
+                raise SystemExit("comfort: %s %s counts other short trips than today" % (mode, k))
+        # Each short trip's route with the default roles, as the blocks and corner moves it is scored on.
+        net = G["network"]
+        moves, mkey, agg = {}, [], collections.Counter()
+        for kind in kinds:
+            for h, (how, x) in sorted(routes[kind].items()):
+                if how == "own":   # at the place's own corner: scored as the best block there
+                    best = max((b for b in at[x] if net.on[b]), key=lambda b: (net.share[b], -b))
+                    els = (best,)
+                else:
+                    ids = []
+                    for e in net.elements(x):
+                        if e[0] == "b":
+                            ids.append(e[1])
+                        else:
+                            if e[1] not in moves:
+                                moves[e[1]] = n + len(mkey)
+                                mkey.append(e[1])
+                            ids.append(moves[e[1]])
+                    els = tuple(ids)
+                agg[els] += int(pop[h])
+        q = lambda v: int(math.floor(10000 * v + 1e-6))   # floored to 1e-4; the level rounds (q + 50) // 100   # noqa: E731
+        d = [q(net.share[i] or 0.0) for i in range(n)] + [q(net.move_share(*m)) for m in mkey]
+        t = {r: [q(G[r].share[i] or 0.0) for i in range(n)] + [q(G[r].move_share(*m)) for m in mkey]
+             for r in ("through", "local", "bike")}
+        el, tr = encode_routes(agg, d, [key_block(net, m) for m in mkey], t, n)
+        short = sum(fig["today"][x][0] for x in kinds)
+        comf = {k: sum(fig[k][x][1] for x in kinds) for k in fig}
+        fixed = fixed_route_estimate(el, tr, role_of)
+        out["figures"][mode] = {"short": round(short), "today": round(comf["today"]), "network": round(comf["network"]),
+                                "kinds": {x: {"short": round(fig["today"][x][0]), "today": round(fig["today"][x][1]),
+                                              "network": round(fig["network"][x][1])} for x in kinds}}
+        out["checks"][mode] = {"fixed_routes_default": round(fixed, 1),
+                               **{"all_" + r: {"rerouted": round(comf[r] - comf["network"], 1),
+                                               "estimate": round(fixed_route_estimate(el, tr, role_of, maps[r]), 1)}
+                                  for r in ("local", "through")}}
+        out["trips"][mode] = tr
+        out["el"][mode] = el
+        print("comfort %s: %d trips on %d routes, %d corner moves; checks %s" % (
+            mode, sum(tr["w"]), len(tr["w"]), len(mkey), out["checks"][mode]), file=sys.stderr)
+        print("comfort %s: the routes' tree has %d nodes for %d route elements" % (
+            mode, len(tr["p"]), sum(len(x) for x in agg)), file=sys.stderr)
+    doc = {
+        "about": "Street Roles Map comfort figures, by tools/street-roles/street-roles.py comfort: residents with a "
+                 "15-minute walk or ride to each kind of daily place (tools/travel/residents-travel.py's trips) and the "
+                 "expected number comfortable making it (lib/comfort.py), today and with the default roles, summed over "
+                 "the kinds. trips[m]: each distinct route with the default roles as a tree grown from the route ends: "
+                 "p[x] node x's distance back to its parent (0 at an end), e[x] its element, at[k] route k's start node "
+                 "less the previous route's, w[k] its residents. "
+                 "el[m]: per element (a block or a corner move it is scored on), c the block whose role it answers to "
+                 "less the previous element's, "
+                 "d its share comfortable with the default roles in 1e-4, dt[r] its share with every street as role r "
+                 "less d. checks: the fixed-route recount against the rerouted build "
+                 "(tools/street-roles/street-roles.py encode_routes(), fixed_route_estimate()).",
+        "data_read": streets["meta"]["data_read"],
+        "streets_sha256": hashlib.sha256(open(STREETS, "rb").read()).hexdigest(),
+        "kinds": kinds,
+        "residents": int(pop.sum()),
+        "params": {"short_min": RT.SHORT_MIN, "walk_fpm": RT.WALK_FPM, "ride_mph": RT.RIDE_MPH,
+                   "detour_pct": RT.DETOUR_PCT, "detour_ft": RT.DETOUR_FT},
+        "factor_basis": {"local": ltn, "through": BOUNDARY, "slow_street": slow_f, "slow_street_mph_cut": cut_mph},
+        **out,
+    }
+    # The same trips and the same lib/comfort.py give How Residents Travel's figures today.
+    rt_file = os.path.join(ROOT, "site", "data", "residents-travel.json")
+    if os.path.exists(rt_file):
+        rt = json.load(open(rt_file, encoding="utf-8"))["comfort"]
+        for mode in ("walk", "bike"):
+            for x in kinds:
+                got = [doc["figures"][mode]["kinds"][x][k] for k in ("short", "today")]
+                if got != rt[mode][x]:
+                    raise SystemExit("comfort: %s %s today %s, How Residents Travel %s; rebuild one of them" % (
+                        mode, x, got, rt[mode][x]))
+    stable.write_json(COMFORT_FILE, doc, separators=(",", ":"))
+    check()
+
+
 # ---- checks -------------------------------------------------------------------------------------------------------
 
 def check():
@@ -1167,6 +1431,34 @@ def check():
         for r, f in k["fac"].items():
             if len(f) != n or any(not (0 <= x < nf) for x in f):
                 fails.append("calm.json factors as %s don't cover the blocks" % r)
+    if os.path.exists(COMFORT_FILE):
+        k = json.load(open(COMFORT_FILE, encoding="utf-8"))
+        import hashlib
+        if k.get("streets_sha256") != hashlib.sha256(open(STREETS, "rb").read()).hexdigest():
+            fails.append("comfort.json was built from another streets.json; rerun comfort")
+        for m in ("walk", "bike"):
+            f, el, tr = k["figures"][m], k["el"][m], k["trips"][m]
+            if f["short"] < 2000000 or not (0 < f["today"] <= f["short"] and 0 < f["network"] <= f["short"]):
+                fails.append("comfort.json %s figures out of order: today %s, with the roles %s, short %s" % (
+                    m, f["today"], f["network"], f["short"]))
+            ne = len(el["d"])
+            if len(el["c"]) != ne or set(el["dt"]) != {"through", "local", "bike"} or any(len(v) != ne for v in el["dt"].values()):
+                fails.append("comfort.json %s element tables don't line up" % m)
+            if any(not (0 <= x <= 10000) for x in el["d"]) or any(
+                    not (0 <= x + y <= 10000) for v in el["dt"].values() for x, y in zip(el["d"], v)):
+                fails.append("comfort.json %s shares outside 0 to 1" % m)
+            cb, parent, at = decode_routes(el, tr)
+            if any(not (0 <= x < n) for x in cb):
+                fails.append("comfort.json %s an element's block is outside the list" % m)
+            nn = len(tr["p"])
+            if len(tr["e"]) != nn or any(not (-1 <= q < x) for x, q in enumerate(parent)) or any(not (0 <= e < ne) for e in tr["e"]) \
+                    or len(at) != len(tr["w"]) or any(not (0 <= a < nn) for a in at) or any(w <= 0 for w in tr["w"]):
+                fails.append("comfort.json %s route tree doesn't line up with its elements" % m)
+            if abs(sum(tr["w"]) - f["short"]) > 0.001 * f["short"]:
+                fails.append("comfort.json %s routes carry %d trips, the figures %d short" % (m, sum(tr["w"]), f["short"]))
+            fx = k["checks"][m]["fixed_routes_default"]
+            if abs(fx - f["network"]) > 1000:
+                fails.append("comfort.json %s routes give %.0f comfortable with the roles, the build %d" % (m, fx, f["network"]))
     if fails:
         raise SystemExit("street-roles check failed:\n  " + "\n  ".join(fails))
     print("street-roles check: %d blocks, %d block groups, %d commuters paired, all checks pass" % (n, len(c["bg"]), paired))
@@ -1179,9 +1471,10 @@ def main():
     p.add_argument("--lodes", required=True, help="ca_od_main_JT00_2023.csv.gz")
     sub.add_parser("route")
     sub.add_parser("calm")
+    sub.add_parser("comfort")
     sub.add_parser("check")
     a = ap.parse_args()
-    {"prepare": prepare, "route": route, "calm": calm, "check": lambda _a: check()}[a.cmd](a)
+    {"prepare": prepare, "route": route, "calm": calm, "comfort": comfort, "check": lambda _a: check()}[a.cmd](a)
 
 
 if __name__ == "__main__":

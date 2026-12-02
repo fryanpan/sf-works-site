@@ -18,10 +18,19 @@ TURNS  For every route, each corner it passes through gives (block in, corner, b
 
 CONTROL  Each corner's signal (DataSF ybh5-27n2, the street lane's held copy, the types SIGNAL_TYPES counts) and, for
   each block meeting it, whether traffic arriving on that block faces a stop sign (DataSF 4542-gpa3, one row per sign
-  with the corner's CNN and the direction of traffic it faces; status L left out, as fix-reach.py does). A sign facing
-  traffic bound in a direction within 50 degrees of the direction a car on the block travels toward the corner stops
-  that approach. A one-way block (3psu-pn9h oneway) whose traffic only leaves a corner is listed in outbound_only:
-  no car arrives on it to stop.
+  with the corner's CNN, its street and cross street, and the direction of traffic it faces; status L left out, as
+  fix-reach.py does). A sign stops arms of one street only (match_stops()). The facing is only ever N, S, E or W, so
+  on SoMa's 45-degree grid it is as near an alley's arm as the arterial's beside it, and the street names decide: of
+  the arms whose direction of travel toward the corner is within 50 degrees of the facing, the sign goes to those on
+  its street, else (when its street meets the corner, and not only from the far side) those on its cross street,
+  since some rows name the street the pole stands on (23RD AVE at Kirkham facing WB); else the nearest arm of its
+  street within 90 degrees (an alley a little off the facing, a street that bends). An arm whose traffic only leaves
+  the corner is passed over for one that brings traffic in. A sign left over goes, once every other sign is placed,
+  to the one arm within 50 degrees that no sign stops and that isn't on its cross street, when its street or cross
+  street meets the corner: a street that changes name across it (15th St becomes 8th St at Carolina). A sign naming
+  no street at the corner stops nothing: its approach isn't on the network or its row is wrong, and handing it to
+  whatever arm is nearest its facing is how an alley's sign stopped 3rd St. A one-way block (3psu-pn9h oneway) whose
+  traffic only leaves a corner is listed in outbound_only: no car arrives on it to stop.
 
 SPEED  SFMTA Corridor Counts (sfmta.com/media/40635, the file tools/street-safety/hin-cut-through.py reads): a block's
   85th percentile and mean speed are the means over its count rows with a speed, in its latest count year outside March
@@ -38,20 +47,22 @@ HUMPS  Blocks with a Complete speed hump, cushion, table or bump in SFMTA's traf
   leave them out, and lib/calm.py pools them apart.
 
 Checks (stop on failure): block use equal to commutes.json's for both modes, route trips times route feet equal to
-block use times block feet, at least 900 blocks with a counted speed, and at least 90% of stop sign corners on the
-network. Standard library only; a second run writes the same bytes.
+block use times block feet, at least 900 blocks with a counted speed, at least 90% of stop sign corners on the
+network, and at least 97% of the signs on network corners matched to an approach. Standard library only; a second run writes the same bytes.
 """
 import pathlib, sys  # noqa: E401
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
 from lib import paths  # noqa: E402
 import collections
 import csv
+import difflib
 import hashlib
 import heapq
 import importlib.util
 import json
 import math
 import os
+import re
 
 ROOT = pathlib.Path(paths.ROOT)
 HERE = pathlib.Path(__file__).resolve().parent
@@ -66,7 +77,14 @@ STREETS = ROOT / "site/data/street-roles/streets.json"
 COMMUTES = ROOT / "site/data/street-roles/commutes.json"
 OUT = ROOT / "data/extract/calm-inputs/calm-inputs.json"
 FACING_DEG = {"NB": 0, "NE": 45, "EB": 90, "SE": 135, "SB": 180, "SW": 225, "WB": 270, "NW": 315}
-FACING_TOL = 50
+FACING_TOL = 50   # degrees between a sign's facing and an arm's direction of travel toward the corner
+OWN_TOL = 70      # the same, for an arm of the sign's own street bringing traffic in, before its cross street
+NAMED_TOL = 90    # the same, for an arm of the sign's own street, when nothing nearer matched
+STREET_SUFFIX = {"ST", "STREET", "AVE", "AV", "AVENUE", "BLVD", "BL", "WAY", "WY", "DR", "TER", "PL", "CT", "LN",
+                 "RD", "ALY", "AL", "HWY", "HIGHWAY", "CIR", "PLZ", "STWY", "LOOP", "ROW", "SQ", "EXPY", "RAMP",
+                 "PATH", "TI", "JR"}
+STREET_ALIAS = {"ST": "SAINT", "MT": "MOUNT"}   # a first word only: ST JOSEPHS is SAINT JOSEPHS AVE
+STREET_SIDE = {"N": "NORTH", "S": "SOUTH", "E": "EAST", "W": "WEST"}   # a last word only: MISSION BAY BLVD N
 COVID = ((2020, 3), (2021, 12))
 SLOW_EVAL = ROOT / "data/slow-streets/evaluations.csv"
 TURN_MIN = 0.05
@@ -123,28 +141,148 @@ def network(B):
     return n_cnn, n_xy, toward
 
 
-def control(B, n_cnn, toward):
+def street_words(s):
+    """A street name's words for matching: upper case, apostrophes and periods dropped, a first ST or MT and a last
+    N, S, E or W spelled out, type words (STREET_SUFFIX) dropped after the first word, leading zeros off numbers
+    (03RD ST, 3RD ST and 3RD are one street)."""
+    t = re.sub(r"[^A-Z0-9 ]", " ", re.sub(r"['.]", "", (s or "").upper())).split()
+    if not t:
+        return []
+    t = [STREET_ALIAS.get(t[0], t[0])] + [w for w in t[1:] if w not in STREET_SUFFIX]
+    if len(t) > 1:
+        t[-1] = STREET_SIDE.get(t[-1], t[-1])
+    return [re.sub(r"^0+(?=\d)", "", w) for w in t]
+
+
+def same_street(a, b):
+    """2 when two spellings name one street word for word (MIDDLEPOINT and MIDDLE POINT RD run together the same),
+    1 when one name's words are all in the other's (LOWER GREAT HWY, GREAT HWY), the words match but for initials
+    (MARTIN L KING, MARTIN LUTHER KING JR DR), or one is a typo of the other (TENNEESSEE; difflib ratio 0.85 and the
+    same first two letters, so never EASTWOOD for WESTWOOD, and never for a numbered street, where 8TH and 48TH
+    differ by one character), else 0."""
+    ta, tb = street_words(a), street_words(b)
+    if not ta or not tb:
+        return 0
+    ca, cb = "".join(ta), "".join(tb)
+    if ca == cb:
+        return 2
+    if set(ta) <= set(tb) or set(tb) <= set(ta):
+        return 1
+    if len(ta) == len(tb) and all(x == y or (len(x) == 1 and y.startswith(x)) or (len(y) == 1 and x.startswith(y))
+                                  for x, y in zip(ta, tb)):
+        return 1
+    if ca[:2] == cb[:2] and not ca[0].isdigit() and difflib.SequenceMatcher(None, ca, cb).ratio() >= 0.85:
+        return 1
+    return 0
+
+
+def match_stops(approaches, signs, outbound=frozenset()):
+    """The approaches at one corner that face a stop sign. approaches: [(key, bearing of travel toward the corner,
+    street name)]. signs: [(facing bearing, street, cross street)], street "" when the row has none. outbound: keys
+    whose traffic only leaves the corner. Each sign stops arms of one street, from the first of these that has any:
+    1. arms of its street (same_street(), word-for-word matches first) bringing traffic in, within FACING_TOL of its
+       facing; once every sign has had that step, such arms within OWN_TOL that no sign stops yet (a SoMa alley a
+       little off the N, S, E or W facing, where the arm a perpendicular facing reaches is already taken);
+    2. arms of its street within FACING_TOL whose traffic only leaves the corner;
+    3. arms of its cross street within FACING_TOL, inbound first, when its street has an arm here and not every one
+       arrives opposite the facing (more than 180 - FACING_TOL off: the sign's own approach is off the network,
+       HAMPSHIRE facing SB where Hampshire only arrives northbound). Some rows name the pole's street;
+    4. the nearest arm of its street within NAMED_TOL, inbound first.
+    A sign with no street takes the nearest arm within FACING_TOL. Once all are placed, a sign left over takes the
+    one inbound arm within FACING_TOL that no sign stops and that isn't on its cross street, if its street or cross
+    street meets the corner (a street renamed across it). More than one arm only where one street meets the corner
+    in two blocks from the same side (a split or divided leg). Returns (set of keys, number of signs that stopped
+    nothing)."""
+    def off(brg, f):
+        d = abs(brg - f) % 360
+        return min(d, 360 - d)
+
+    def inbound_first(keys):
+        keys = sorted(keys)
+        inb = [k for k in keys if k not in outbound]
+        return inb or keys
+
+    def on(name, f, tol, inbound=False):
+        """Keys of the arms of street `name` within tol of facing f, best name match only; arms bringing traffic in
+        only, with inbound."""
+        score = [(same_street(name, nm), k) for k, b, nm in approaches
+                 if off(b, f) <= tol and not (inbound and k in outbound)]
+        best = max((sc for sc, _ in score), default=0)
+        return [k for sc, k in score if best and sc == best]
+
+    def nearest(name, f, tol):
+        """The nearest arm of street `name` within tol of facing f, inbound before outbound."""
+        wide = sorted((k in outbound, off(b, f), k) for k, b, nm in approaches
+                      if off(b, f) <= tol and same_street(name, nm))
+        return [wide[0][2]] if wide else []
+
+    stopped, rest, left = set(), [], []
+    for f, street, cross in signs:   # first every sign whose own street brings traffic in within FACING_TOL
+        pick = on(street, f, FACING_TOL, inbound=True) if street else []
+        if pick:
+            stopped.update(pick)
+        else:
+            rest.append((f, street, cross))
+    for f, street, cross in rest:
+        if not street:
+            near = sorted((off(b, f), k) for k, b, _ in approaches if off(b, f) <= FACING_TOL)
+            pick = [near[0][1]] if near else []
+        else:
+            own = [off(b, f) for k, b, nm in approaches if same_street(street, nm)]
+            cross_ok = cross and own and not all(d > 180 - FACING_TOL for d in own)
+            pick = ([k for k in on(street, f, OWN_TOL, inbound=True) if k not in stopped]
+                    or on(street, f, FACING_TOL) or (cross_ok and inbound_first(on(cross, f, FACING_TOL)))
+                    or nearest(street, f, NAMED_TOL))
+        if pick:
+            stopped.update(pick)
+        else:
+            left.append((f, street, cross))
+    unmatched = 0
+    for f, street, cross in left:
+        here = any(same_street(street, nm) or (cross and same_street(cross, nm)) for _, _, nm in approaches)
+        free = [k for k, b, nm in approaches if off(b, f) <= FACING_TOL and k not in stopped and k not in outbound
+                and not (cross and same_street(cross, nm))]
+        if street and here and len(free) == 1:
+            stopped.add(free[0])
+        else:
+            unmatched += 1
+    return stopped, unmatched
+
+
+def control(B, n_cnn, toward, outbound):
     sig = {cnn(r.get("cnn")) for r in street_sources.held("signals").rows if r.get("type") in SIGNAL_TYPES}
-    stops = sfdata.fetch("4542-gpa3", select="cnn,st_facing,status", floor=10000)
-    facing = collections.defaultdict(set)
+    stops = sfdata.fetch("4542-gpa3", select="cnn,street,x_street,st_facing,status", floor=10000)
+    signs = collections.defaultdict(list)   # corner CNN -> [(facing bearing, street, cross street)], one per sign
     for r in stops.rows:
         if r.get("status") == "L":
             continue
         f = (r.get("st_facing") or "").strip().upper()
         if cnn(r.get("cnn")) and f in FACING_DEG:
-            facing[cnn(r.get("cnn"))].add(FACING_DEG[f])
+            signs[cnn(r.get("cnn"))].append((FACING_DEG[f], (r.get("street") or "").strip(),
+                                             (r.get("x_street") or "").strip()))
     node_of = {v: k for k, v in n_cnn.items()}
-    on_net = sum(1 for c in facing if c in node_of)
-    check(on_net >= 0.9 * len(facing), "only %d of %d stop sign corners are network corners" % (on_net, len(facing)))
+    on_net = sum(1 for c in signs if c in node_of)
+    check(on_net >= 0.9 * len(signs), "only %d of %d stop sign corners are network corners" % (on_net, len(signs)))
     signal = sorted(node_of[c] for c in sig if c in node_of)
-    stopped = []   # [block, node] pairs whose arriving traffic faces a stop sign
+    at = collections.defaultdict(list)   # node -> [(block, bearing toward it, street name)]
     for (i, n), brg in sorted(toward.items()):
-        fs = facing.get(n_cnn.get(n))
-        if fs and any(min(abs(brg - f), 360 - abs(brg - f)) <= FACING_TOL for f in fs):
-            stopped.append([i, n])
+        at[n].append((i, brg, B["name"][i]))
+    stopped = []   # [block, node] pairs whose arriving traffic faces a stop sign
+    n_signs = n_unmatched = 0
+    for c in sorted(signs):
+        n = node_of.get(c)
+        if n is None:
+            continue
+        got, miss = match_stops(at[n], sorted(signs[c]), {i for i, _, _ in at[n] if (i, n) in outbound})
+        n_signs += len(signs[c])
+        n_unmatched += miss
+        stopped.extend([i, n] for i in sorted(got))
+    stopped.sort()
+    check(n_unmatched <= 0.03 * n_signs, "%d of %d stop signs on network corners match no approach" % (n_unmatched, n_signs))
     return signal, stopped, {"signals": "DataSF ybh5-27n2, read %s" % street_sources.held("signals").read_on,
                              "stops": "DataSF 4542-gpa3, read %s" % stops.fetched_on,
-                             "stop_corners": len(facing), "stop_corners_on_network": on_net}
+                             "stop_corners": len(signs), "stop_corners_on_network": on_net,
+                             "stop_signs_on_network": n_signs, "stop_signs_unmatched": n_unmatched}
 
 
 def speeds(B, place, hump_year):
@@ -318,8 +456,9 @@ def main():
     B = S["blocks"]
     walk_only = [S["roles"][r] == "walk" for r in B["role"]]
     n_cnn, n_xy, toward = network(B)
-    signal, stopped, ctl_src = control(B, n_cnn, toward)
     cl, _, cl_tag = HCT.read_blocks()
+    outbound = one_way(B, n_cnn, cl)
+    signal, stopped, ctl_src = control(B, n_cnn, toward, {tuple(x) for x in outbound})
     place = HCT.place_index(cl)
     bumps, bumps_src = humped()
     sp, span, placed = speeds(B, place, bumps)
@@ -327,7 +466,6 @@ def main():
     n_count = len(sp)
     for c, v in slow.items():
         sp.setdefault(c, v)   # a count from after the street opened wins over the evaluation
-    outbound = one_way(B, n_cnn, cl)
     C = json.load(open(COMMUTES, encoding="utf-8"))
     SRM = HCT_SR
     od = collections.defaultdict(lambda: collections.defaultdict(float))

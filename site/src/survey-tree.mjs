@@ -4,9 +4,11 @@
 //
 // Bryan, 2026-11-30, on Part 1.1: "Can you also add the citywide surveys into a
 // similar top level diagram on the survey detail page?" His diagram: Safety to
-// Low traffic stress and Low risk of crime. Convenience to Shorter trips (to
-// Easier parking, Living closer to transit, Faster transit) and More frequent
-// transit.
+// Low traffic stress and Low risk of crime. Convenience to Shorter trips and
+// More frequent transit. Bryan, same day: "Remove easier parking and living
+// closer to transit and faster transit from this diagram ... Move the faster
+// transit survey request into shorter trips." So the tree is two roots over
+// four leaves in one row, and Shorter trips carries the faster-transit polls.
 //
 // No figure is typed here. Each result names a survey and a row in
 // src/survey-blocks.mjs SURVEYS (each survey's own report, read 2026-10-23),
@@ -91,17 +93,10 @@ export function tree() {
       kids: [
         {
           k: "Shorter trips",
-          res: [poll("SFCTA School Access Plan caregiver survey", "Long trips", "Long trips make the school trip stressful")],
-          kids: [
-            { k: "Easier parking", res: [] },
-            { k: "Living closer to transit", res: [] },
-            {
-              k: "Faster transit",
-              res: [
-                poll("SFMTA citywide survey", "Quick, convenient transit to all of SF", "Quick, convenient transit to all of SF"),
-                poll("SFMTA citywide survey", "Fewer Muni delays", "Fewer Muni delays"),
-              ],
-            },
+          res: [
+            poll("SFCTA School Access Plan caregiver survey", "Long trips", "Long trips make the school trip stressful"),
+            poll("SFMTA citywide survey", "Quick, convenient transit to all of SF", "Quick, convenient transit to all of SF"),
+            poll("SFMTA citywide survey", "Fewer Muni delays", "Fewer Muni delays"),
           ],
         },
         {
@@ -211,19 +206,13 @@ export function wideSVG(T = tree()) {
   const rootY = 22;
   const y1 = 92;
   const h1 = Math.max(...row1.map(([n, g]) => measure(n, g, cw)));
-  const y2 = y1 + h1 + 58;
-  const row2 = shorter.kids;
-  const h2 = Math.max(...row2.map((n) => measure(n, "Convenience", cw)));
-  const H = y2 + h2 + 2;
+  const H = y1 + h1 + 2;
   const out = [];
   const sx = (colX(0) + colX(1) + cw) / 2;
   const cx = (colX(2) + colX(3) + cw) / 2;
   out.push(rootLabel(sx, rootY, "Safety"), rootLabel(cx, rootY, "Convenience"));
   for (let i = 0; i < 4; i++) out.push(curve(i < 2 ? sx : cx, rootY + 16, colX(i) + cw / 2, y1));
-  const stX = colX(2) + cw / 2;
-  for (let i = 0; i < 3; i++) out.push(curve(stX, y1 + h1, colX(i + 1) + cw / 2, y2));
   row1.forEach(([n, g], i) => out.push(box(n, g, colX(i), y1, cw).svg));
-  row2.forEach((n, i) => out.push(box(n, "Convenience", colX(i + 1), y2, cw).svg));
   return `${svgOpen("wide", W, H, T)}${out.join("")}</svg>`;
 }
 

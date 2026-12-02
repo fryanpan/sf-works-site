@@ -760,9 +760,9 @@ class ComfortNetwork:
         """One crossing of street group g (block indexes) at corner p, arriving on block j. Returns {"control",
         "share", "hcm_wait_s", "calm"}: control is "signal", "stop" (every approach bringing traffic in faces a stop
         sign) or "none". A street of BIG_LANES lanes and BIG_VPH vehicles an hour reads as stopped only at an all-way
-        stop: calm-inputs.py matches a sign to any approach within 50 degrees of its facing, so on SoMa's 45-degree
-        grid an alley's sign also flags the arterial beside it (Fable review, 2026-11-30: 4th St at Clementina,
-        Bryant at Zoe). Walking across a street at a signal gets lib/signal_comfort.py's share, because a signal
+        stop. calm-inputs.py match_stops() gives a sign only to an arm of the street it names, but a sign row can
+        still be wrong, and an arterial read as stopped is the costliest error (Fable review, 2026-11-30: 4th St at
+        Clementina, Bryant at Zoe); the gate also scores a big one-way street's leaving arm as uncontrolled. Walking across a street at a signal gets lib/signal_comfort.py's share, because a signal
         doesn't make a wide, busy, fast street comfortable to cross: the HCM pedestrian score turned into a share, less
         the older walkers who can't cross in the walk time (its other figures ride along). Biking through a signal gets
         its HCM bicycle score turned into a share the same way, from the traffic on the street ridden and the width of

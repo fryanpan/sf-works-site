@@ -100,7 +100,9 @@ for a network built by hand, keeps the per-crossing models below.
   model's own (crossing_model(), so the BIG_LANES gate holds): all-way stop or side-street stop (corner_control())
   where the crossed street's traffic stops; else uncontrolled, which takes in the unstopped street at a two-way stop.
   The levels are set by analysis/crash-profiles/corner-levels.py from the comfort research, not from crashes.
-  Uncontrolled is the mean share Jensen 2012 gives over the crossings in its cell. A stopped crossing, at an all-way
+  Uncontrolled is the mean share Jensen 2012 gives over the crossings in its cell; walking
+  splits it into a marked and an unmarked level (every crossing in the cell scored as Jensen's zebra, then as roadway)
+  and mixes the two by the crossing's marked share (MARKED CROSSWALKS), so a marking moves a level by Jensen's term. A stopped crossing, at an all-way
   or a side-street stop, takes the higher of that and the signal cell's mean HCM share for the same traffic: the FHWA
   Ped ISI conversion alone put walking across one near 95%, above nearly every uncontrolled corner, while the ISI
   weights a stop sign almost as a signal (-1.807 against -1.867) and CPBS 2024's PLTS grades stop signs in the same
@@ -319,7 +321,9 @@ CORNER_CONTROLS = ("signal", "all_way", "side_stop", "uncontrolled")   # walking
 # biking across a stopped side street has none; walking across a signal has none (its HCM share)
 CORNER_LEVELS = {
     "walk": {"all_way busy": 0.721, "all_way quiet": 0.808, "side_stop busy": 0.721, "side_stop quiet": 0.808,
-             "uncontrolled busy": 0.721, "uncontrolled quiet": 0.808},
+             "uncontrolled busy": 0.721, "uncontrolled quiet": 0.808,
+             "uncontrolled busy marked": 0.819, "uncontrolled busy unmarked": 0.691,
+             "uncontrolled quiet marked": 0.892, "uncontrolled quiet unmarked": 0.789},
     "bike": {"signal busy": 0.423, "signal quiet": 0.5, "all_way busy": 0.461, "all_way quiet": 0.653,
              "uncontrolled busy": 0.461, "uncontrolled quiet": 0.653},
 }
@@ -932,7 +936,7 @@ class ComfortNetwork:
         keeps the per-crossing model's share (the HCM score, which moves with traffic, speed and width), and any other
         crossing (biking across a signal included)
         takes CORNER_LEVELS[mode] for its control and whether the crossed street carries BUSY_VPH or more on this
-        network (docstring, SIMPLIFIED CORNERS AND SHARED STREETS), the model's share riding along as model_share.
+        network (walking with no control: its marked and unmarked levels mixed by the crossing's marked share) (docstring, SIMPLIFIED CORNERS AND SHARED STREETS), the model's share riding along as model_share.
         Control: "signal"; "all_way" or "side_stop" where the crossed street's traffic stops (crossing_model()'s "stop", so its
         BIG_LANES gate holds) at an all-way or a two-way stop; else "uncontrolled", which takes in the unstopped
         street at a two-way stop. A crossing of only stairways or paths, or of a stopped group whose legs only leave
@@ -956,6 +960,12 @@ class ComfortNetwork:
             ctl = "uncontrolled"
         key = "%s %s" % (ctl, "busy" if v >= BUSY_VPH else "quiet")
         lv = CORNER_LEVELS[mode].get(key)
+        if mode == "walk" and ctl == "uncontrolled":
+            # marked against unmarked, at the size Jensen 2012's zebra term gives (docstring, MARKED CROSSWALKS);
+            # crossing_model() always sets "marked" here (the default facility where there is no marking data), so
+            # the unsplit level_key names the cell and share is its marked and unmarked levels mixed by "marked"
+            f = out["marked"]
+            lv = round(f * CORNER_LEVELS[mode][key + " marked"] + (1 - f) * CORNER_LEVELS[mode][key + " unmarked"], 4)
         if lv is None:
             return dict(out, model_share=out.get("share"), corner_control=ctl, level_key=key)
         return dict(out, model_share=out.get("share"), share=lv, corner_control=ctl, level_key=key)

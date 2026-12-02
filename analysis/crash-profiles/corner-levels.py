@@ -19,7 +19,11 @@ pedestrian and bicycle scores at signals (lib/signal_comfort.py), Jensen 2012 fo
   that score didn't track bicyclist crashes (0.97 per 10 points), so the level loses nothing measured. Both rulings
   2026-12-02, docs/decisions/street-safety.md in sf-works. The walking signal means are still computed, for the
   stopped crossings.
-  uncontrolled: the mean share Jensen's model gives over every crossing in the cell.
+  uncontrolled: the mean share Jensen's model gives over every crossing in the cell. Walking also gets a marked and an
+  unmarked level: the mean over the same crossings with every one scored as Jensen's "zebra" (+0.3957) or "roadway"
+  (-0.3957) facility (Jensen 2012, Figure 2), so a marking moves a crossing by the size Jensen's ratings give it
+  (Bryan, 2026-12-01, on the striping records: "let's use them"). ComfortNetwork.crossing() mixes the two by the
+  crossing's marked share (MARKED CROSSWALKS in lib/comfort.py). The unsplit level still feeds the stopped crossings.
   all_way and side_stop: the higher of the signal and uncontrolled means for the same traffic class. The FHWA Ped ISI
   conversion rates walking across a stopped street near 95%, above nearly every uncontrolled corner, while the ISI
   gives a stop sign almost the same weight as a signal (-1.807 against -1.867) and CPBS 2024's PLTS grades stop signs
@@ -89,6 +93,10 @@ def corner_levels(net):
                     else:
                         ctl = "uncontrolled"
                     cells[m]["%s %s" % (ctl, busy)].append(out.get("share"))
+                    if m == "walk" and ctl == "uncontrolled":
+                        for fac, tag in (("zebra", "marked"), ("roadway", "unmarked")):
+                            cells[m]["%s %s %s" % (ctl, busy, tag)].append(
+                                comfort.ped_crossing(v, "sidewalk", fac, net.level))
     levels, counts, model = {}, {}, {}
     for m in ("walk", "bike"):
         levels[m], counts[m], model[m] = {}, {}, {}
@@ -106,6 +114,10 @@ def corner_levels(net):
                     v = [x for x in cells[m]["%s %s" % (src, b)] if x is not None]
                     means.append(round(sum(v) / len(v), 3))
                 levels[m][key] = max(means)
+                if m == "walk" and c == "uncontrolled":
+                    for tag in ("marked", "unmarked"):
+                        v = cells[m]["%s %s" % (key, tag)]
+                        levels[m]["%s %s" % (key, tag)] = round(sum(v) / len(v), 3)
     return levels, counts, model
 
 

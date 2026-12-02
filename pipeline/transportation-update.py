@@ -824,11 +824,14 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--only", help="comma-separated step names")
     ap.add_argument("--skip-sources", action="store_true", help="run build steps only")
+    ap.add_argument("--force", help="comma-separated build steps to rebuild even when their inputs are unchanged, "
+                                    "each in its own place in STEPS so it reads what the steps before it wrote")
     ap.add_argument("--scheduled", action="store_true",
                     help="the scheduled run: every step but MANUAL's (pipeline/site-refresh/run.sh passes it)")
     args = ap.parse_args()
     only = set(args.only.split(",")) if args.only else None
-    unknown = (only or set()) - {s[0] for s in STEPS}
+    force = set(args.force.split(",")) if args.force else set()
+    unknown = ((only or set()) | force) - {s[0] for s in STEPS}
     if unknown:
         sys.exit("unknown step(s): %s" % ", ".join(sorted(unknown)))
     if args.scheduled:
@@ -880,7 +883,7 @@ def main():
                 print(f"  {name:26} skipped: ran {st['good'][:10]}, runs at most every {min_days} day(s)")
                 continue
         trace = st.get("trace")
-        if kind == "build" and not args.all and trace and all(os.path.exists(f) for f in expand(guard)):
+        if kind == "build" and not args.all and name not in force and trace and all(os.path.exists(f) for f in expand(guard)):
             outs = st.get("outputs")
             moved = [f for f, h in (outs or {}).items() if file_hash(f) != h]
             if inputs_hash(trace, cmd) == st.get("inputs") and outs is not None and not moved:

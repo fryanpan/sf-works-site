@@ -747,12 +747,14 @@ class ComfortNetwork:
 
     def stop_crossing(self, g, lanes):
         """{"share", "isi", "lanes", "s85", "s85_src"} walking across stopped street group g with `lanes` lanes on
-        its widest arm: the Ped ISI and our conversion to a share (ped_stop_crossing())."""
+        its widest arm: the Ped ISI and our conversion to a share (ped_stop_crossing()). s85_src is "count" when
+        every crossed block is counted, "limit" when none is, else "mixed"."""
         sp = [self.stop_s85(k) for k in g if not self.walk_role[k]]
         speed = sum(x for x, _ in sp) / len(sp)
         s, isi = ped_stop_crossing(lanes, speed, ISI_COMM, self.level)
         return {"share": s, "isi": round(isi, 3), "lanes": lanes, "s85": round(speed, 1),
-                "s85_src": "count" if all(src == "count" for _, src in sp) else "limit"}
+                "s85_src": "count" if all(src == "count" for _, src in sp) else
+                "limit" if all(src == "limit" for _, src in sp) else "mixed"}
 
     def crossing(self, mode, j, p, g):
         """One crossing of street group g (block indexes) at corner p, arriving on block j. Returns {"control",

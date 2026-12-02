@@ -516,17 +516,25 @@ def corner_costs(S, cnet, mode, detail=None, legs=None):
                 c = cnet.crossing(mode, j, p, tuple(arm))
                 sh, ctl = c["share"], c["control"]
                 street = tuple(k for k in legs_ if B["name"][k] == name)
-                # One leg alone can read as stopped (a one-way street's outbound leg) or as having no traffic figure
-                # when its street has one at this corner: score it with the whole street's legs, so the easier way
-                # round can't pick a leg that only looks free.
-                if sh is None and c["control"] in ("stop", "none") and set(street) != set(arm):
-                    sh = cnet.crossing(mode, j, p, street)["share"]
+                # One leg alone can read as stopped (a one-way street's outbound leg, or one arm of a street whose
+                # other arm doesn't stop) or as having no traffic figure when its street has one at this corner:
+                # score it with the whole street's legs, so the easier way round can't pick a leg that only looks
+                # free. A stop share on one arm is not taken as it stands either, since traffic from an unstopped
+                # arm of the same street drives through that crosswalk (Fable review, 2026-12-01: Mission at Annie,
+                # 7th at Berry); the street read decides.
+                reread = c["control"] == "stop" or (sh is None and c["control"] == "none")
+                if reread and set(street) != set(arm):
+                    c = cnet.crossing(mode, j, p, street)
+                    sh, ctl = c["share"], c["control"]
+                    reread = c["control"] == "stop" or (sh is None and c["control"] == "none")
                 # A street that changes name at the corner has no same-name leg to read with: take the leg straight
                 # across from the arm instead (Fable review, 2026-11-30: Cesar Chavez, Richardson).
-                if sh is None and c["control"] in ("stop", "none"):
+                if reread:
                     k2 = straight_across(arm, legs_, bear, p)
                     if k2 is not None and B["name"][k2] != name:
-                        sh = cnet.crossing(mode, j, p, tuple(arm) + (k2,))["share"]
+                        c2 = cnet.crossing(mode, j, p, tuple(arm) + (k2,))
+                        if c2["share"] is not None or sh is None:
+                            sh, ctl = c2["share"], c2["control"]
             for k in arm:
                 leg_share[k] = 1.0 if sh is None else sh
                 if detail is not None:

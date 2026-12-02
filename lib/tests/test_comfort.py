@@ -349,7 +349,7 @@ class StopCrossings(unittest.TestCase):
         net.stopped |= {(2, 2), (3, 2)}
         # crossing A St (2 lanes): block 0 counted at v85 22 mph, block 1 uncounted at its 25 mph limit
         c = net.crossing("walk", 2, 2, (0, 1))
-        self.assertEqual((c["lanes"], c["s85"], c["s85_src"]), (2, 23.5, "limit"))
+        self.assertEqual((c["lanes"], c["s85"], c["s85_src"]), (2, 23.5, "mixed"))
         self.assertAlmostEqual(c["share"], C.ped_stop_crossing(2, 23.5)[0])
         self.assertAlmostEqual(c["isi"], round(C.ped_isi(2, 23.5), 3))
         self.assertEqual(net.crossing("walk", 2, 2, (0,))["s85_src"], "count")

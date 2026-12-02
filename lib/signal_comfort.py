@@ -347,12 +347,13 @@ def _median(v):
 def s85(net, i):
     """(85th percentile mph, "count" or "limit") for block i: SFMTA's count, else the limit (a Slow Street's capped at
     comfort's SLOW_MPH) times the ratio."""
+    f = net.spd_factor(i) if hasattr(net, "spd_factor") else 1.0   # a time of day's speed factor (comfort.py)
     x = net._sig.v85[i]
     if x is not None:
-        return x, "count"
+        return x * f, "count"
     B = net.B
     limit = min(B["mph"][i], SLOW_MPH) if net.slow(i) else B["mph"][i]
-    return limit * net._sig.ratio["res" if B["cls"][i] == 5 else "main"], "limit"
+    return limit * net._sig.ratio["res" if B["cls"][i] == 5 else "main"] * f, "limit"
 
 
 def width_ft(net, i):

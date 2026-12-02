@@ -564,13 +564,23 @@ class ComfortNetwork:
         """Block i's traffic factor (1.0 on today's network), for the volumes a block with no figure of its own takes."""
         return 1.0 if self.factor is None else self.factor[i]
 
-    def with_changes(self, factor=None, separated=(), slow_on=(), slow_off=(), slow_cut_mph=0.0):
+    tod_factor = None     # the factor when it is a time of day's (with_changes(tod=True))
+    speed_factor = None   # per-block speed factor from with_changes(); None: today's speeds
+
+    def spd_factor(self, i):
+        """Block i's speed factor (1.0 on today's network): multiplies its average and 85th percentile speeds, counted
+        or from the limit (speed_kmh(), stop_s85(), lib/signal_comfort.py s85()). Used for a time of day."""
+        return 1.0 if self.speed_factor is None else self.speed_factor[i]
+
+    def with_changes(self, factor=None, separated=(), slow_on=(), slow_off=(), slow_cut_mph=0.0, speed_factor=None, tod=False):
         """A copy of this network with blocks changed, scored on today's scale. factor[i] multiplies block i's peak
         traffic, its own figure or, where it has none, its class's median (mot(), and lib/signal_comfort.py's
         class_vph()). separated: blocks given a separated lane (flex posts) in every direction they carry traffic,
         a Class I path kept. slow_on: blocks made a Slow Street, their measured mean and 85th percentile speeds cut by
         slow_cut_mph (an uncounted one already takes SLOW_MPH as its limit, speed_kmh()). slow_off: blocks no longer a
-        Slow Street, their counted speeds raised by slow_cut_mph. Everything fitted or read over the whole city stays today's: the class volume medians, the speed
+        Slow Street, their counted speeds raised by slow_cut_mph. speed_factor[i] multiplies block i's speeds, counted or from the
+        limit (spd_factor(); lib/traffic_periods.py's time-of-day factors). tod True marks factor as a time of day's, which
+        leaves daily traffic alone (lib/bike_turns.py's ADT divides it back out). Everything fitted or read over the whole city stays today's: the class volume medians, the speed
         ratios, the sidewalk medians, the bike type shifts and lib/signal_comfort.py's inputs, as the shifts do, so a
         change is scored against today's scale. Used by tools/street-roles/street-roles.py comfort."""
         import copy
@@ -581,6 +591,8 @@ class ComfortNetwork:
         new = copy.copy(self)
         B = self.B
         new.factor = [1.0] * self.n if factor is None else [float(x) for x in factor]
+        new.speed_factor = None if speed_factor is None else [float(x) for x in speed_factor]
+        new.tod_factor = new.factor if tod else None
         new.vol = {i: v * new.factor[i] for i, v in self.vol.items()}
         new.vol0 = self.vol   # today's volumes, for crossing()'s sign-mismatch gate
         bw = dict(self.bikeways)
@@ -627,7 +639,7 @@ class ComfortNetwork:
         if m is None:
             limit = min(self.B["mph"][i], SLOW_MPH) if self.slow(i) else self.B["mph"][i]
             m = limit * self.speed_ratio[road_kind(self.B, i)]
-        return m * KMH_PER_MPH
+        return m * self.spd_factor(i) * KMH_PER_MPH
 
     def road_lanes(self, i):
         j = self.pairs.get(i)
@@ -794,9 +806,10 @@ class ComfortNetwork:
         posted limit, a Slow Street's taken as SLOW_MPH (docstring, WALKING ACROSS A STOPPED STREET)."""
         sig = getattr(self, "_sig", None)   # with_changes() lowers a new Slow Street's counts there
         x = (sig.v85 if sig is not None else self.v85)[i]
+        f = self.spd_factor(i)
         if x is not None:
-            return x, "count"
-        return (min(self.B["mph"][i], SLOW_MPH) if self.slow(i) else self.B["mph"][i]), "limit"
+            return x * f, "count"
+        return (min(self.B["mph"][i], SLOW_MPH) if self.slow(i) else self.B["mph"][i]) * f, "limit"
 
     def stop_crossing(self, g, lanes):
         """{"share", "isi", "lanes", "s85", "s85_src"} walking across stopped street group g with `lanes` lanes on

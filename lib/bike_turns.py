@@ -123,6 +123,9 @@ def approach_inputs(net, j, p):
         net._sig = SIGNAL.Inputs(net)
     B = net.B
     adt_k = SIGNAL.class_vph(net, j) / K_DAILY / 1000.0
+    tod = getattr(net, "tod_factor", None)   # a time of day's network (comfort.py with_changes(tod=True)): the ISI
+    if tod is not None and tod[j] > 0:       # takes daily traffic, which the time of day doesn't change
+        adt_k /= tod[j]
     rec = (net.walk_data or {}).get(B["cnn"][j])
     if rec is not None and rec.get("spaces") is not None:
         parking, psrc = (1 if rec["spaces"] > 0 else 0), "census"

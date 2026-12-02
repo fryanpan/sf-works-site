@@ -46,7 +46,8 @@ reads; CORS-free server side) and keeps, for each corner and for points every ML
 images within MLY_NEAR_FT, newest first and one per sequence, else the nearest within MLY_FAR_FT. The page shows the
 first in Mapillary's own embed viewer (mapillary.com/embed) and the others as buttons. The token is used here only, is
 never printed and is written nowhere; the tiles are cached in scratch/runs/mapillary-coverage/tiles for MLY_MAX_AGE_D
-days. --no-mapillary skips it, and the page then links to Mapillary's viewer at the spot.
+days. With no token, the photos the last build wrote are carried over unchanged (carry_photos()) and nothing is
+fetched. --no-mapillary skips it, and the page then links to Mapillary's viewer at the spot.
 
 Checks (a failure exits 1 and leaves the old files): every block has a walking share in 0..1; every ridden block's
 direction fractions sum to 1; the bike share is in 0..1; at least 1,000 corners scored for walking; the injury count
@@ -340,6 +341,30 @@ def samples_along(run, step_ft):
     return out, total
 
 
+def carry_photos():
+    """With no Mapillary token, the photos the last build wrote ({block index: [[lon 1e-5, lat 1e-5, images], ...]},
+    {corner node: images}, read from OUT's tiles), so a rebuild without the token keeps them rather than dropping
+    them: a failed re-read keeps the last good copy. Nothing is fetched. Block indexes and corner nodes are Street
+    Roles' streets.json's, which a score change leaves alone. None when there is no earlier build."""
+    files = sorted((OUT / "tiles").glob("*.json"))
+    if not files:
+        return None
+    mly_b, mly_c = {}, {}
+    for f in files:
+        t = read(f)
+        for k, v in t.get("b", {}).items():
+            if v.get("m") is not None:
+                mly_b[int(k)] = v["m"]
+        for k, v in t.get("c", {}).items():
+            if v.get("m") is not None:
+                mly_c[int(k)] = v["m"]
+    if not mly_b and not mly_c:
+        return None
+    print("mapillary: no token; photos carried over from the last build (%d blocks, %d corners, none fetched)"
+          % (len(mly_b), len(mly_c)), file=sys.stderr)
+    return mly_b, mly_c
+
+
 def mapillary_token():
     t = os.environ.get("MAPILLARY_TOKEN")
     if t:
@@ -577,6 +602,7 @@ def build(use_mapillary=True):
         owner.append(("c", c[0]))
         tmeta.append(("c",))
     near = mapillary_near(targets, tmeta) if use_mapillary else None
+    carried = carry_photos() if use_mapillary and near is None else None
     if near is not None:
         # corners: re-judge the picks on Mapillary's computed heading, facing ones first
         cids = [im[0] for (kind, _), ims in zip(owner, near) if kind == "c" for im in ims]
@@ -598,10 +624,14 @@ def build(use_mapillary=True):
                 mly_b[key].append([round(pt[0] * 1e5), round(pt[1] * 1e5), im])
             else:
                 mly_c[key] = im
+    elif carried is not None:
+        mly_b, mly_c = carried
+    have = near is not None or carried is not None
     for i in range(nb):
-        details[i]["m"] = mly_b.get(i) if near is not None else None
-    corner_details = {p: {"r": rows, "m": mly_c.get(p) if near is not None else None, "mv": moves_at[p],
+        details[i]["m"] = mly_b.get(i) if have else None
+    corner_details = {p: {"r": rows, "m": mly_c.get(p, []) if have else None, "mv": moves_at[p],
                           "lt": left_rows[p]} for p, rows in corner_details.items()}
+    block_keys = {key for kind, key in owner if kind == "b"}
 
     # ---- tiles of details, by block midpoint and corner point ----
     tiles = collections.defaultdict(lambda: {"b": {}, "c": {}})
@@ -666,9 +696,13 @@ def build(use_mapillary=True):
                    "corners_arterial_walk_scored": sum(1 for c in corners if c[6] and c[1] is not None),
                    "blocks_bci": sum(1 for x in bci if x is not None),
                    "signals": len(signals), "hin_lines": len(hin_runs), "injuries": inj["count"],
-                   "mapillary_points": len(targets), "mapillary_points_with_image": None if near is None else sum(1 for x in near if x),
-                   "corners_no_facing_photo": None if near is None else sum(1 for (k2, _), x in zip(owner, near) if k2 == "c" and not any(im[7] for im in x)),
-                   "blocks_no_facing_photo": None if near is None else len({key for (k2, key) in owner if k2 == "b"} - {key for (k2, key), x in zip(owner, near) if k2 == "b" and any(im[7] for im in x)})},
+                   "mapillary_points": len(targets),
+                   "mapillary_points_with_image": None if not have else
+                   sum(1 for i in block_keys for _, _, x in mly_b.get(i, []) if x) + sum(1 for c in corners if mly_c.get(c[0])),
+                   "corners_no_facing_photo": None if not have else
+                   sum(1 for c in corners if not any(im[7] for im in mly_c.get(c[0], []))),
+                   "blocks_no_facing_photo": None if not have else
+                   sum(1 for i in block_keys if not any(im[7] for _, _, x in mly_b.get(i, []) for im in x))},
     }
     return {"blocks": blocks, "corners": corners_out, "context": context, "meta": meta, "tiles": dict(tiles),
             "strings": {"s": STR, "kinds": KINDS}}

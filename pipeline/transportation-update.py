@@ -473,11 +473,6 @@ STEPS = [
     # The walking comfort score's per-block inputs: sidewalk widths, curb parking and street trees by cnn, from the
     # held DataSF copies the socrata step keeps current (4g86-grxu, 9ivs-nf5y, tkzw-k3nq).
     ("walk-inputs", "build", venv("walk-inputs.py"), ["data/extract/walk-inputs/blocks.json"], [], 0),
-    # How Residents Travel's calm walks and rides to daily places, City Hall by bike and car, and violent crime
-    # reports at frequent Muni stops; reads daily-trips.json, muni-map.json (above), the Street Roles calm state
-    # (out/all-trips/calm-state.json, which it checks against streets.json's block order), the SFPD extract and
-    # walk-inputs' blocks.json.
-    ("residents-travel", "build", venv("residents-travel.py"), ["site/data/residents-travel.json"], [], 0),
     # How Residents Travel's Traffic Stress block map: each residential block's rush-hour count where it has a real
     # figure (counted, modelled or carried), gray where not; reads hin-cut-through's blocks.json and streets.json.
     ("residential-traffic-map", "build", py("residential-traffic-map.py"), ["site/data/residential-traffic-map.json"], [], 0),
@@ -518,6 +513,12 @@ STEPS = [
     # crash-profiles' street sources; it reads the Street Roles commutes and SFMTA's fixed corridor counts.
     ("calm-inputs", "build", [PY, os.path.join("analysis", "crash-profiles", "calm-inputs.py")],
      ["data/extract/calm-inputs/calm-inputs.json"], [], 0),
+    # How Residents Travel's calm walks and rides to daily places, City Hall by bike and car, and violent crime
+    # reports at frequent Muni stops; reads daily-trips.json, muni-map.json (above), the Street Roles calm state
+    # (out/all-trips/calm-state.json, which it checks against streets.json's block order), the SFPD extract and
+    # walk-inputs' blocks.json, and its comfort score reads calm-inputs.json (above), so it
+    # runs after calm-inputs.
+    ("residents-travel", "build", venv("residents-travel.py"), ["site/data/residents-travel.json"], [], 0),
     # Every trip in the ActivitySim run on street corner pairs, and their per-block walking and biking use (the calm
     # routes measure's all-trip weighting, lib/trip_weights.py). Built on the routing VM by
     # analysis/crash-profiles/trip-pairs-vm.sh; this step reruns the checks on the tracked files.
@@ -597,7 +598,7 @@ AFTER = {
     "calm-inputs": ("crash-profiles",),
     "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
     "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-outcomes"),
-    "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs"),
+    "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs"),
     "residential-traffic-map": ("hin-cut-through",),
 }
 

@@ -80,7 +80,7 @@ ODOT: a two-stage left counts as two crossings. The background is research/notes
    with no traffic figure gives none, and the left keeps its ISI share). That crossing is charged only where the street
    turned onto has traffic to cross (crosses_onto()): a two-way street, a divided street (its near carriageway), or a
    one-way whose cars come toward the rider. A one-way flowing with the turn has none. At a signal the signal covers
-   that crossing, so the ISI share stands (the lead agent's correctness call on t-ZNyWj2bl9SZK, 2026-11-30).
+   that crossing, so the ISI share stands (a correctness call made 2026-11-30).
 
 7. LEFT-SIDE LANES. The bikeway data has no lane side, so a separated lane on the left of a one-way street, as on
    Fell, is scored as a two-stage left like any other separated lane, though a rider there can turn left directly.

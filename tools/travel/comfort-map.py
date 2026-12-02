@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A private citywide review map of the walking and biking comfort scores: every block coloured by its share comfortable, every corner by its crossing score, context layers (injuries, High Injury Network, peak traffic, speed, bike facilities, signals) and a click panel with every input and its source, plus Mapillary imagery. Writes scratch/embeds/comfort-map/, not the public site.
 
-    SF_WORKS_SCRATCH=/Volumes/Data/Users/bryanchan/dev/sf-works/scratch \
+    SF_WORKS_SCRATCH=<path to sf-works>/scratch \
       ~/.venvs/sf-works-geo/bin/python tools/travel/comfort-map.py            # data files + index.html
     ... comfort-map.py --check                                                # the checks on the files on disk
 

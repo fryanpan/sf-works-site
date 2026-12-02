@@ -572,6 +572,8 @@ class Simplified(unittest.TestCase):
             self.assertEqual(c["marked"], f)
             want = f * L["uncontrolled busy marked"] + (1 - f) * L["uncontrolled busy unmarked"]
             self.assertAlmostEqual(c["share"], want, places=4)
+        c = net.crossing("walk", 2, 2, (0, 1))   # a stopped street at a marked corner keeps the unsplit level
+        self.assertEqual(c["share"], L["side_stop quiet"])
         net = C.ComfortNetwork(t.B, t.inputs, t.vol, t.bikeways, simple=True, defaults={"crosswalk": "zebra"},
                                shifts=C.BIKE_TYPE_SHIFT)
         self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["share"], L["uncontrolled busy marked"])   # forced

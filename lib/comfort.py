@@ -936,7 +936,7 @@ class ComfortNetwork:
         keeps the per-crossing model's share (the HCM score, which moves with traffic, speed and width), and any other
         crossing (biking across a signal included)
         takes CORNER_LEVELS[mode] for its control and whether the crossed street carries BUSY_VPH or more on this
-        network (docstring, SIMPLIFIED CORNERS AND SHARED STREETS), the model's share riding along as model_share.
+        network (walking with no control: its marked and unmarked levels mixed by the crossing's marked share) (docstring, SIMPLIFIED CORNERS AND SHARED STREETS), the model's share riding along as model_share.
         Control: "signal"; "all_way" or "side_stop" where the crossed street's traffic stops (crossing_model()'s "stop", so its
         BIG_LANES gate holds) at an all-way or a two-way stop; else "uncontrolled", which takes in the unstopped
         street at a two-way stop. A crossing of only stairways or paths, or of a stopped group whose legs only leave
@@ -960,8 +960,10 @@ class ComfortNetwork:
             ctl = "uncontrolled"
         key = "%s %s" % (ctl, "busy" if v >= BUSY_VPH else "quiet")
         lv = CORNER_LEVELS[mode].get(key)
-        if mode == "walk" and ctl == "uncontrolled" and out.get("marked") is not None:
-            # marked against unmarked, at the size Jensen 2012's zebra term gives (docstring, MARKED CROSSWALKS)
+        if mode == "walk" and ctl == "uncontrolled":
+            # marked against unmarked, at the size Jensen 2012's zebra term gives (docstring, MARKED CROSSWALKS);
+            # crossing_model() always sets "marked" here (the default facility where there is no marking data), so
+            # the unsplit level_key names the cell and share is its marked and unmarked levels mixed by "marked"
             f = out["marked"]
             lv = round(f * CORNER_LEVELS[mode][key + " marked"] + (1 - f) * CORNER_LEVELS[mode][key + " unmarked"], 4)
         if lv is None:

@@ -89,6 +89,7 @@ def state():
         elif r.get("daily"):
             layer[r["cnn"]] = r["daily"] * lay["k"]
     xv = CALM.crossing_volumes(B, traffic, layer)
+    pairs = CALM.divided_pairs(B, lay["blocks"])   # a divided street's crossing counts the pair's volume once
     # the separated bikeways that count, as outcomes.py main() picks them
     separated = CP.separated_today()
     class_one = {str(k).split(".")[0] for k, v in json.load(open(CP.BIKEWAYS))["blocks"].items() if "1" in v.get("m", {})}
@@ -98,9 +99,9 @@ def state():
     over = ({c: v for c, v in walk_over.items() if c not in sep_posts}, walk_over)
     trips = TW.use()
     nets = {"commutes": (CALM.CalmNetwork(B, B["today"], walk_stress, walk_role, over, separated, inputs, xv,
-                                          low=SR.LOW, sep_calm=sep_posts), commutes["use"]),
+                                          low=SR.LOW, sep_calm=sep_posts, pairs=pairs), commutes["use"]),
             "all_trips": (CALM.CalmNetwork(B, B["today"], walk_stress, walk_role, over, separated,
-                                           TW.with_turns(inputs), xv, low=SR.LOW, sep_calm=sep_posts), trips)}
+                                           TW.with_turns(inputs), xv, low=SR.LOW, sep_calm=sep_posts, pairs=pairs), trips)}
     shares = {basis: {m: round(100 * CALM.low_share(B, use[m], C.weights(m), C.hits(m, C.turns(m), {})), 2)
                       for m in ("bike", "walk")} for basis, (C, use) in nets.items()}
     C = nets["all_trips"][0]

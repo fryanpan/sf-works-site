@@ -296,12 +296,68 @@ class ReviewFixes(unittest.TestCase):
         self.assertEqual(c["control"], "none")
         self.assertLess(c["share"], 1.0)
         self.assertLess(net.crossing("bike", 0, 2, (2, 3))["share"], 1.0)
-        # ... and crossing A St in front of its stopped cars is unscored, as at an all-way stop
+        # ... and crossing A St in front of its stopped cars is a stop crossing, as at an all-way stop
         self.assertEqual(net.crossing("walk", 2, 2, (0, 1))["control"], "stop")
         self.assertFalse(net.all_way(2))
         net.stopped |= {(2, 2), (3, 2)}
         self.assertTrue(net.all_way(2))
-        self.assertIsNone(net.crossing("walk", 0, 2, (2, 3))["share"])
+        c = net.crossing("walk", 0, 2, (2, 3))
+        self.assertEqual(c["control"], "stop")
+        self.assertAlmostEqual(c["share"], C.ped_stop_crossing(4, 30)[0])   # B St: 4 lanes, uncounted, 30 mph limit
+        self.assertIsNone(net.crossing("bike", 0, 2, (2, 3))["share"])     # biking across a stop: not scored yet
+
+
+class StopCrossings(unittest.TestCase):
+    """Walking across a stopped street: FHWA's Ped ISI and our conversion to a share (research/notes/street-safety-
+    2026-11/2026-12-02-all-way-stop-walking-model.mdx in sf-works, the worked rows)."""
+
+    def test_isi(self):
+        # FHWA-HRT-06-125 Chapter 6: 2.372 - 1.807 STOP + 0.335 THRULNS + 0.018 SPEED + 0.238 COMM
+        self.assertAlmostEqual(C.ped_isi(2, 25), 1.685, places=3)
+        self.assertAlmostEqual(C.ped_isi(2, 25, comm=1), 1.923, places=3)
+        self.assertAlmostEqual(C.ped_isi(4, 30, comm=1), 2.683, places=3)
+        self.assertAlmostEqual(C.ped_isi(6, 35, comm=1), 3.443, places=3)
+        self.assertAlmostEqual(C.ped_isi(2, 25, stop=0), 3.492, places=3)
+        self.assertAlmostEqual(C.ped_isi(4, 30, stop=0, signal=1, main_adt_k=20, comm=1), 2.743, places=3)
+
+    def test_inverse_of_nominal(self):
+        for r in (1.2, 1.685, 2.5, 3.443, 5.0):
+            u = C.utility_at_rating(C.XPED_ALPHA, r)
+            self.assertAlmostEqual(C.nominal(C.XPED_ALPHA, u), r, places=9)
+
+    def test_worked_rows(self):
+        # the note's table: two-lane 25 mph about 92-95%, four-lane 30 mph about 77%, six-lane 35 mph about 53%
+        rows = [((2, 25, 0), 0.95), ((2, 25, 1), 0.92), ((4, 30, 1), 0.77), ((6, 35, 1), 0.53)]
+        for (lanes, mph, comm), want in rows:
+            self.assertAlmostEqual(C.ped_stop_crossing(lanes, mph, comm)[0], want, delta=0.005)
+        self.assertAlmostEqual(C.isi_share(C.ped_isi(2, 25, stop=0)), 0.52, delta=0.005)    # uncontrolled
+        self.assertAlmostEqual(C.isi_share(C.ped_isi(4, 30, stop=0, signal=1, main_adt_k=20, comm=1)), 0.75,
+                               delta=0.005)                                                  # signal
+        # COMM is 0 in the score: the commercial rows read higher there
+        self.assertGreater(C.ped_stop_crossing(4, 30)[0], C.ped_stop_crossing(4, 30, 1)[0])
+
+    def test_more_lanes_and_speed_never_help(self):
+        prev = 1.0
+        for lanes in range(1, 9):
+            s = C.ped_stop_crossing(lanes, 25)[0]
+            self.assertLess(s, prev)
+            prev = s
+        self.assertLess(C.ped_stop_crossing(2, 35)[0], C.ped_stop_crossing(2, 25)[0])
+
+    def test_network_inputs(self):
+        net = toy()
+        net.stopped |= {(2, 2), (3, 2)}
+        # crossing A St (2 lanes): block 0 counted at v85 22 mph, block 1 uncounted at its 25 mph limit
+        c = net.crossing("walk", 2, 2, (0, 1))
+        self.assertEqual((c["lanes"], c["s85"], c["s85_src"]), (2, 23.5, "limit"))
+        self.assertAlmostEqual(c["share"], C.ped_stop_crossing(2, 23.5)[0])
+        self.assertAlmostEqual(c["isi"], round(C.ped_isi(2, 23.5), 3))
+        self.assertEqual(net.crossing("walk", 2, 2, (0,))["s85_src"], "count")
+        # an outbound-only leg has no stopped traffic: unscored, so the trip layer reads its whole street
+        net.stopped -= {(1, 2)}
+        net.outbound = {(1, 2)}
+        self.assertIsNone(net.crossing("walk", 2, 2, (1,))["share"])
+        self.assertIsNotNone(net.crossing("walk", 2, 2, (0, 1))["share"])
 
     def test_walk_volume_never_helps(self):
         for kmh in (20, 30, 40, 50, 60):

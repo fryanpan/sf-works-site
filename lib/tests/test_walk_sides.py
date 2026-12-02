@@ -112,6 +112,20 @@ class OneWay(unittest.TestCase):
         self.assertAlmostEqual(cost[0][(ne, sw)], 0.2)
 
 
+class OneArmStopped(unittest.TestCase):
+    def test_stopped_arm_reads_with_its_street(self):
+        # BIG St's west arm alone is flagged stopped (a stop share), its east arm isn't: traffic from the east drives
+        # through the west crosswalk, so the corner takes the street's uncontrolled share, not the arm's stop share
+        class Fake(FakeNet):
+            def crossing(self, mode, j, p, g):
+                if set(g) == {2}:
+                    return {"share": 0.95, "control": "stop"}
+                return FakeNet.crossing(self, mode, j, p, g)
+        S = plus()
+        wedge, cost = RT.corner_costs(S, Fake(S["blocks"]), "walk")
+        self.assertAlmostEqual(cost[0][(wedge[(1, 0, 0)], wedge[(3, 0, 1)])], 0.2)   # across BIG St's west leg
+
+
 class Graph(unittest.TestCase):
     def test_net_sides(self):
         S = plus()

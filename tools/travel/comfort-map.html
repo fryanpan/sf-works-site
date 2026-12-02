@@ -658,7 +658,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       }
     } else if (S.s[x[0]] === "stop" && f.isi != null) {
       L.push("FHWA Ped ISI " + n(f.isi, 2) + " (stop sign, " + n(f.lanes) + " lanes)");
-      L.push("85th pct " + n(f.s85) + " mph" + (f.s85_src === "count" ? " (counted)" : " (limit)"));
+      L.push("85th pct " + n(f.s85) + " mph" + (f.s85_src === "count" ? " (counted)" : f.s85_src === "mixed" ? " (counted on part, limit on the rest)" : " (limit)"));
       L.push("Traffic volume doesn't enter at a stop");
     } else {
       if (x[2] != null) L.push("Gap wait " + (x[2] > 600 ? "over 10 min" : Math.round(x[2]) + " s"));   // HCM's mean wait grows without bound

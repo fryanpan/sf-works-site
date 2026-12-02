@@ -8,7 +8,8 @@ with no crossing treatment (https://rosap.ntl.bts.gov/view/dot/77204) [primary â
 research/notes/street-safety-2026-11/2026-12-02-all-way-stop-walking-model.mdx in sf-works]. The crossed street's
 AADT is its two-way peak hour over the residential traffic layer's K (0.0999). Every crossing is read as having no
 treatment: curb extensions, refuge islands and accessible curb ramps aren't in the held data, so a treated crossing
-would grade lower in CPBS than it does here.
+would grade lower in CPBS than it does here. What it tests is order, not level: PLTS 3 and 4 need three or more
+lanes, and the ISI falls with lanes, so it fails only if speed outweighs a lane somewhere (Fable review, 2026-12-01).
 """
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())

@@ -80,7 +80,7 @@ ODOT: a two-stage left counts as two crossings. The background is research/notes
    with no traffic figure gives none, and the left keeps its ISI share). That crossing is charged only where the street
    turned onto has traffic to cross (crosses_onto()): a two-way street, a divided street (its near carriageway), or a
    one-way whose cars come toward the rider. A one-way flowing with the turn has none. At a signal the signal covers
-   that crossing, so the ISI share stands (the lead agent's correctness call on t-ZNyWj2bl9SZK, 2026-11-30).
+   that crossing, so the ISI share stands (a correctness call made 2026-11-30).
 
 7. LEFT-SIDE LANES. The bikeway data has no lane side, so a separated lane on the left of a one-way street, as on
    Fell, is scored as a two-stage left like any other separated lane, though a rider there can turn left directly.
@@ -123,6 +123,9 @@ def approach_inputs(net, j, p):
         net._sig = SIGNAL.Inputs(net)
     B = net.B
     adt_k = SIGNAL.class_vph(net, j) / K_DAILY / 1000.0
+    tod = getattr(net, "tod_factor", None)   # a time of day's network (comfort.py with_changes(tod=True)): the ISI
+    if tod is not None and tod[j] > 0:       # takes daily traffic, which the time of day doesn't change
+        adt_k /= tod[j]
     rec = (net.walk_data or {}).get(B["cnn"][j])
     if rec is not None and rec.get("spaces") is not None:
         parking, psrc = (1 if rec["spaces"] > 0 else 0), "census"
@@ -145,8 +148,9 @@ def two_stage(net, j, p, k, legs):
         j2 = next((x for x in g1 if x != k), k)
     else:
         g1, g2, j2 = (k,), (j,), k
-    c1 = net.crossing("bike", j, p, g1)
-    c2 = net.crossing("bike", j2, p, g2)
+    cross = getattr(net, "crossing_model", net.crossing)   # the FHWA model, never the simplified corner levels
+    c1 = cross("bike", j, p, g1)
+    c2 = cross("bike", j2, p, g2)
     s = min(1.0 if c1["share"] is None else c1["share"], 1.0 if c2["share"] is None else c2["share"])
     return s, [c1, c2]
 
@@ -174,7 +178,7 @@ def left_turn(net, j, p, k, legs):
         # the street turned onto's near-side traffic, crossed with no signal (docstring, 6)
         nk = net.B["name"][k]
         g = tuple(x for x in legs if net.B["name"][x] == nk) if nk and nk != net.B["name"][j] else (k,)
-        onto = net.crossing("bike", j, p, g)
+        onto = getattr(net, "crossing_model", net.crossing)("bike", j, p, g)
     share = isi_w = isi_sum = bl = 0.0
     stages = None
     hows = set()

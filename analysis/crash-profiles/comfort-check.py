@@ -153,7 +153,7 @@ def rank_agreement(rows):
 def validate(net=None):
     """The six rows at the network's shifts, the single-shift and Danish comparisons, the order of the types, the
     parallel routes and the refit."""
-    net = net or comfort.load()
+    net = net or comfort.load(simple=False)   # the per-crossing models this check tests
     pools = {}
     rows = []
     one = {t: comfort.BIKE_CUTOFF_SHIFT for t in comfort.EMC_SHARE}
@@ -189,7 +189,7 @@ def pct(x):
 
 
 def main():
-    net = comfort.load()
+    net = comfort.load(simple=False)
     if "--fit" in sys.argv:
         print("BIKE_TYPE_SHIFT = %s" % json.dumps(fit(net)))
         return

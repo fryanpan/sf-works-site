@@ -21,7 +21,7 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   traffic, unless the bikeway data shows a lane both ways (wrong_way()); walking uses either direction. "bike_turns" in the output counts the moves of each
   kind and summarizes the left shares. Crossings are scored by comfort.py: an uncontrolled one, walking across a street at a
   signal (lib/signal_comfort.py, the HCM pedestrian score turned into a share, less older walkers who can't finish
-  in time), or riding straight through a signal (the HCM bicycle score, turned into a share the same way). A trip is short when it takes SHORT_MIN minutes or less:
+  in time), walking across a stopped street (FHWA's Ped ISI turned into a share, our conversion), or riding straight through a signal (the HCM bicycle score, turned into a share the same way). A trip is short when it takes SHORT_MIN minutes or less:
   walking at WALK_FPM feet a minute (lib/trip_weights.py's pace, Bryan's 2026-11-28 ruling) and riding at RIDE_MPH
   (the Daily Trips map's riding speed, tools/travel/access-time.py). A resident counts for "short" when the nearest
   place of a kind is within that distance on any street. The trip's comfort is the best worst-edge share over the
@@ -485,8 +485,9 @@ def corner_costs(S, cnet, mode, detail=None, legs=None):
     left of the block's a to b direction. cost_at {corner: {(from wedge, to wedge): share}}: the share comfortable of
     the move between two wedges, the better of the two ways round, each scored by its worst leg crossed. A leg's share
     is comfort.py's crossing of its arm (a divided street's two carriageways together) at that corner, read with the
-    rest of the street's legs there when the arm alone shows no share. No share (a stop on every approach of the street
-    crossed, such as an all-way stop: not scored, counted as comfortable; or only a path crossed) counts as 1. A
+    rest of the street's legs there when the arm alone shows no share. A street every one of whose approaches stops gets
+    comfort.py's FHWA Ped ISI share. No share (an arm whose traffic only leaves the corner, read with its street and
+    still unscored, or only a path crossed) counts as 1. A
     street with no traffic figure is scored on its class's volume (comfort.py crossed_volume()). detail: a dict that, if given, gets {corner: {leg: (share or None,
     control, charged)}}, charged meaning the leg sets the cost of at least one move (tools/travel/comfort-map.py
     reads it; the costs are the same either way). legs: a dict that, if given, gets {corner: {(from wedge, to wedge):
@@ -515,17 +516,25 @@ def corner_costs(S, cnet, mode, detail=None, legs=None):
                 c = cnet.crossing(mode, j, p, tuple(arm))
                 sh, ctl = c["share"], c["control"]
                 street = tuple(k for k in legs_ if B["name"][k] == name)
-                # One leg alone can read as stopped (a one-way street's outbound leg) or as having no traffic figure
-                # when its street has one at this corner: score it with the whole street's legs, so the easier way
-                # round can't pick a leg that only looks free.
-                if sh is None and c["control"] in ("stop", "none") and set(street) != set(arm):
-                    sh = cnet.crossing(mode, j, p, street)["share"]
+                # One leg alone can read as stopped (a one-way street's outbound leg, or one arm of a street whose
+                # other arm doesn't stop) or as having no traffic figure when its street has one at this corner:
+                # score it with the whole street's legs, so the easier way round can't pick a leg that only looks
+                # free. A stop share on one arm is not taken as it stands either, since traffic from an unstopped
+                # arm of the same street drives through that crosswalk (Fable review, 2026-12-01: Mission at Annie,
+                # 7th at Berry); the street read decides.
+                reread = c["control"] == "stop" or (sh is None and c["control"] == "none")
+                if reread and set(street) != set(arm):
+                    c = cnet.crossing(mode, j, p, street)
+                    sh, ctl = c["share"], c["control"]
+                    reread = c["control"] == "stop" or (sh is None and c["control"] == "none")
                 # A street that changes name at the corner has no same-name leg to read with: take the leg straight
                 # across from the arm instead (Fable review, 2026-11-30: Cesar Chavez, Richardson).
-                if sh is None and c["control"] in ("stop", "none"):
+                if reread:
                     k2 = straight_across(arm, legs_, bear, p)
                     if k2 is not None and B["name"][k2] != name:
-                        sh = cnet.crossing(mode, j, p, tuple(arm) + (k2,))["share"]
+                        c2 = cnet.crossing(mode, j, p, tuple(arm) + (k2,))
+                        if c2["share"] is not None or sh is None:
+                            sh, ctl = c2["share"], c2["control"]
             for k in arm:
                 leg_share[k] = 1.0 if sh is None else sh
                 if detail is not None:

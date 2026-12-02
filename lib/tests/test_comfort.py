@@ -508,5 +508,62 @@ class Validation(unittest.TestCase):
         self.assertTrue(all(0 < b < 1 for b in bike))
 
 
+
+class Simplified(unittest.TestCase):
+    """The simplified corners and shared streets (comfort.py docstring, SIMPLIFIED CORNERS AND SHARED STREETS)."""
+
+    def test_mixed_lts(self):
+        self.assertEqual(C.mixed_lts(25, 2, 1, True), 1)    # quiet two-lane residential street
+        self.assertEqual(C.mixed_lts(25, 2, 1, False), 2)
+        self.assertEqual(C.mixed_lts(25, 4, 2, False), 3)
+        self.assertEqual(C.mixed_lts(30, 4, 2, False), 4)
+        self.assertEqual(C.mixed_lts(35, 2, 1, True), 4)
+        self.assertEqual(C.mixed_lts(25, 2, 2, True), 3)    # two lanes one way
+
+    def test_levels(self):
+        for m, lv in C.CORNER_LEVELS.items():
+            for b in ("busy", "quiet"):
+                # a stop never scores below the same traffic with no control
+                self.assertGreaterEqual(lv["all_way " + b], lv["uncontrolled " + b])
+            self.assertLess(lv["uncontrolled busy"], lv["uncontrolled quiet"])
+        for b in ("busy", "quiet"):
+            self.assertGreaterEqual(C.CORNER_LEVELS["walk"]["side_stop " + b], C.CORNER_LEVELS["walk"]["uncontrolled " + b])
+            self.assertNotIn("side_stop " + b, C.CORNER_LEVELS["bike"])   # biking across a stopped side street: none
+        self.assertLess(C.CORNER_LEVELS["walk"]["all_way quiet"], 0.9)
+        for b in ("busy", "quiet"):
+            self.assertNotIn("signal " + b, C.CORNER_LEVELS["walk"])   # walking at a signal keeps its HCM share
+            self.assertIn("signal " + b, C.CORNER_LEVELS["bike"])      # biking at a signal takes a level
+
+    def test_simple_crossing(self):
+        t = toy()
+        net = C.ComfortNetwork(t.B, t.inputs, t.vol, t.bikeways, simple=True)
+        L = C.CORNER_LEVELS
+        c = net.crossing("walk", 0, 2, (2, 3))   # crossing B St (900 an hour, not stopped) at a two-way stop
+        self.assertEqual((c["corner_control"], c["level_key"]), ("uncontrolled", "uncontrolled busy"))
+        self.assertEqual(c["share"], L["walk"]["uncontrolled busy"])
+        self.assertAlmostEqual(c["model_share"], C.ped_crossing(900))
+        c = net.crossing("walk", 2, 2, (0, 1))   # crossing stopped A St (50 an hour)
+        self.assertEqual((c["control"], c["level_key"]), ("stop", "side_stop quiet"))
+        self.assertEqual(c["share"], L["walk"]["side_stop quiet"])
+        self.assertIsNone(net.crossing("bike", 2, 2, (0, 1))["share"])   # biking across it: unscored
+        self.assertEqual(net.crossing("bike", 0, 2, (2, 3))["share"], L["bike"]["uncontrolled busy"])
+        self.assertAlmostEqual(toy().crossing("walk", 0, 2, (2, 3))["share"], C.ped_crossing(900))   # simple off
+        net.signal.add(2)
+        self.assertEqual(net.crossing("walk", 0, 2, (2, 3)), net.crossing_model("walk", 0, 2, (2, 3)))   # HCM kept
+        self.assertEqual(net.crossing("bike", 0, 2, (2, 3))["level_key"], "signal busy")   # biking: levelled
+        tod = net.with_changes(factor=[0.05] * 4, tod=True)   # the period's own volume sets the busy line
+        net.signal.discard(2)
+        tod.signal.discard(2)
+        self.assertEqual(tod.crossing("walk", 0, 2, (2, 3))["level_key"], "uncontrolled quiet")
+
+    def test_shared_table_falls_with_stress(self):
+        firsts = [C.SHARED_TABLE[str(L)][0][1] for L in (1, 2, 3, 4)]
+        self.assertEqual(firsts, sorted(firsts, reverse=True))
+        for rows in C.SHARED_TABLE.values():
+            shares = [s for _, s in rows]
+            self.assertEqual(shares, sorted(shares, reverse=True))
+            self.assertIsNone(rows[-1][0])
+
+
 if __name__ == "__main__":
     unittest.main()

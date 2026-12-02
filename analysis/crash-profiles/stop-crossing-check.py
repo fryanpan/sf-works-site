@@ -26,7 +26,7 @@ def plts(lanes, aadt):
     return row[0 if aadt < 2500 else 1 if aadt <= 7500 else 2]
 
 
-net = comfort.load()
+net = comfort.load(simple=False)   # the per-crossing stop model this check tests
 B, rows = net.B, []
 for p in sorted(net.at):
     legs = [k for k in net.at[p] if B["a"][k] != B["b"][k]]

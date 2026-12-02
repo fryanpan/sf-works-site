@@ -97,6 +97,18 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   .app.detail .dv-img > h2 { margin: 0 0 4px; }
   .app.detail .dv-img .mly-f { aspect-ratio: auto; flex: 1 1 auto; min-height: 0; margin: 0 0 4px; }
 }
+/* Share (rule 18, Bryan 2026-12-02): top right of the page, copying the page's own URL, which holds every state. */
+.share { position: fixed; top: 10px; right: 12px; z-index: 6; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px;
+  border: 1px solid var(--grey-dark); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.share:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 2px; }
+.panel > :first-child { margin-right: 84px; }
+.app.detail .maplibregl-ctrl-top-right { top: 40px; }
+@media (max-width: 760px) {
+  .share { position: absolute; }
+  .head h1 { margin-right: 84px; }
+  .app.detail .maplibregl-ctrl-top-right { top: 0; }
+  .app.detail .dv-head .back { margin-right: 84px; }
+}
 .back { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; font-size: 15px; padding: 9px 16px; margin: 0 0 12px; border: 0; border-radius: 6px; background: var(--grey-dark); color: #fff; cursor: pointer; }
 .back:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 2px; }
 @media (max-width: 760px) {
@@ -118,6 +130,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   .dv-head { order: 1; } .dv-rows { order: 2; } .dv-img { order: 3; }
 }
 </style></head><body>
+<button type="button" class="share" id="share">Share</button>
 <div class="app">
   <div class="side">
     <div class="head">
@@ -988,6 +1001,27 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   for (var n = 1; n <= 11; n++) ds.insertAdjacentHTML("beforeend", '<option value="' + n + '">District ' + n + "</option>");
   ds.addEventListener("change", function () { setDist(+ds.value, true); });
   document.getElementById("tod").addEventListener("change", function (e) { setTod(e.target.value); });
+  // Share the view: the URL already carries mode, time, district, layers, the selection, the photo and the map view.
+  document.getElementById("share").addEventListener("click", function () {
+    clearTimeout(urlT); writeUrlNow();
+    var url = location.href, btn = document.getElementById("share");
+    var done = function (t) { btn.textContent = t; setTimeout(function () { btn.textContent = "Share"; }, 1600); };
+    if (navigator.share && window.matchMedia("(max-width: 760px)").matches) {
+      navigator.share({ title: document.title, url: url }).catch(function () {});
+    } else {
+      // A framed page (the board) may refuse the clipboard API, so fall back to a selected textarea, then a prompt.
+      var old = function () {
+        var ta = document.createElement("textarea");
+        ta.value = url; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        if (ok) done("Link copied"); else window.prompt("Copy this link", url);
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { done("Link copied"); }, old);
+      else old();
+    }
+  });
   buildCtx();
   setup();
 })();

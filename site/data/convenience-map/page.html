@@ -47,7 +47,7 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .adv-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; white-space: nowrap; min-width: 0; }
 .adv-row label { font-size: 13px; color: var(--ink); }
 .adv-row select { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; margin: 0; padding: 4px 6px; text-overflow: ellipsis; }
-/* the "Household already owns a car" switch (C.carPicker), beside the mode checkboxes */
+/* the "Resident has easy access to a car" switch (C.carPicker), beside the mode checkboxes */
 .car { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0 0 10px; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .car input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .car .tg { position: relative; flex: none; width: 30px; height: 18px; border-radius: 9px; background: #b3bac4; transition: background .15s; }
@@ -151,7 +151,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       <label class="pick" for="kind">Trip</label>
       <select id="kind"></select>
       <div class="row2">
-        <div><label class="pick" for="where">Where</label>
+        <div><label class="pick" for="where">Choose District</label>
         <select id="where"></select></div>
         <div id="modes-w"></div>
         <div id="car-w"></div>
@@ -214,7 +214,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     // top of map.json and at each other cut in its own block ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut
     // for trips other than school and C.SCUT for school trips, C.alt and C.altS the ALTS block each reads (null for
     // 1.5x); all are read live, since C.setCut changes them. C.cutMode: "" the default, else "1.1", "1.5" or "2" for every trip.
-    // The "Household already owns a car" switch (C.car, Bryan, 2026-12-03: "add a slider that says whether family already
+    // The "Resident has easy access to a car" switch (C.car, Bryan, 2026-12-03: "add a slider that says whether family already
     // owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x") applies on top of the cutoff picked:
     // whichever trips the pick puts at 1.5x count at 1.1x instead, and trips on another cut keep it (school stays at 2x).
     var ALTS = {};
@@ -284,7 +284,11 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     }
     function schWeight(i, k) { return k === "high" ? (D.school.high.students[i] || 0) : D.pop[i]; }
     function scolor(v) { if (v == null) return NODATA; for (var j = 0; j < SBANDS.length; j++) if (v <= SBANDS[j][0] + 1e-9) return SBANDS[j][1]; return SBANDS[SBANDS.length - 1][1]; }
-    function rcolor(r) { if (r == null) return NONE; for (var j = 0; j < RBANDS.length; j++) if (r <= RBANDS[j][0] + 1e-9) return RBANDS[j][1]; return NONE; }
+    function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the car switch moves the map
+      if (r == null) return NONE;
+      for (var j = 0; j < RBANDS.length; j++) if (r <= RBANDS[j][0] + 1e-9) return cut != null && r > cut + 1e-9 && RBANDS[j][0] <= 1.5 ? RBANDS[2][1] : RBANDS[j][1];
+      return NONE;
+    }
     // a bike trip dropped because the comfortable walk is as quick (the build's bike_rule): its own shade and legend
     // line, so the map doesn't read it as "no trip"
     var WALKQ = C.WALKQ = "#d6dde4";
@@ -300,7 +304,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       var r = ratioOf(i, k, m);
       if (r == null && m === "bike_c" && walkQuicker(i, k)) return WALKQ;
       if (r == null && m === "bike_c" && bikeWalked(i, k)) return BIKEW;
-      return rcolor(r);
+      return rcolor(r, C.cutFor(k));
     }
     C.cell = cell; C.ratioOf = ratioOf; C.schShare = schShare; C.schWeight = schWeight; C.scolor = scolor; C.rcolor = rcolor; C.colorFor = colorFor;
 
@@ -429,7 +433,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         box.dataset.built = 1;
         if (opts.onPick) box.addEventListener("click", function (e) { var b = e.target.closest(".sm[data-k]"); if (b) opts.onPick(b.dataset.k); });
       }
-      box.querySelector(".key-cell .key").innerHTML = RBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
+      box.querySelector(".key-cell .key").innerHTML = RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
         el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
@@ -498,11 +502,11 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       C.syncAdvanced = sync;
       return d;
     };
-    // The "Household already owns a car" switch beside the mode checkboxes; onChange(on) on a flip. Hidden over a build
+    // The "Resident has easy access to a car" switch beside the mode checkboxes; onChange(on) on a flip. Hidden over a build
     // without the 1.1x figures. A flip also refreshes the Cutoff select, whose choices it changes.
     C.carPicker = function (box, onChange) {
       if (!HAS_CAR || !A2) { box.style.display = "none"; return; }
-      box.innerHTML = '<label class="car"><input type="checkbox" role="switch" id="car"><span class="tg" aria-hidden="true"></span> Household already owns a car</label>';
+      box.innerHTML = '<span class="pick" id="car-l">Car Ownership</span><label class="car"><input type="checkbox" role="switch" id="car" aria-describedby="car-l"><span class="tg" aria-hidden="true"></span> Resident has easy access to a car</label>';
       var c = box.querySelector("input");
       c.checked = C.car;
       c.addEventListener("change", function () { onChange(c.checked); if (C.syncAdvanced) C.syncAdvanced(); });
@@ -528,7 +532,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   var C = CMCore(D);   // the shared core: trip types, colours, verdicts, district filter, overview grid
   C.setModes(C.parseModes(new URLSearchParams(location.search).get("modes")));   // the Muni, Bike and Walk checkboxes
   C.setCut(C.parseCut(new URLSearchParams(location.search).get("cut")));          // Advanced options' cutoff
-  C.setCar(C.parseCar(new URLSearchParams(location.search).get("car")));          // the "Household already owns a car" switch
+  C.setCar(C.parseCar(new URLSearchParams(location.search).get("car")));          // the "Resident has easy access to a car" switch
   var KINDS = C.KINDS, LABEL = C.LABEL, MI = C.MI, BEST = C.BEST, P = C.P, CUT = C.CUT, GROUPS = C.GROUPS;
   var MODES = [
     ["best", "Best comfortable option"],

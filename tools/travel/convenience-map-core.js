@@ -26,12 +26,16 @@
     var P = C.P = D.params;
     // The competitive cuts. By default school trips (elementary, middle, high) count within 2x the car and every other
     // trip within 1.5x (Bryan, 2026-12-03: "Okay, let's use 2x for school trips"); Advanced
-    // options can put every trip at 1.5x or at 2x (Bryan, 2026-12-02). C.CUT is the cut for trips
-    // other than school and C.SCUT for school trips, C.alt and C.altS whether each is map.json's "cut2"; all are read
-    // live, since C.setCut changes them. C.cutMode: "" the default, else "1.5" or "2" for every trip.
-    var A2 = D.cut2 || null;
+    // options can put every trip at 1.5x or at 2x (Bryan, 2026-12-02), or at 1.1x (Bryan, 2026-12-03:
+    // "can we make it possible to change the switching threshold to 1.1?"). The build writes the figures at 1.5x at the
+    // top of map.json and at each other cut in its own block ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut
+    // for trips other than school and C.SCUT for school trips, C.alt and C.altS the ALTS block each reads (null for
+    // 1.5x); all are read live, since C.setCut changes them. C.cutMode: "" the default, else "1.1", "1.5" or "2" for every trip.
+    var ALTS = {};
+    Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
+    var A2 = D.cut2 || null;   // the default's school cut
     var SCHOOL_KINDS = C.SCHOOL_KINDS = { elementary: 1, middle: 1, high: 1 };
-    C.cutMode = A2 ? "" : String(P.competitive); C.CUT = P.competitive; C.SCUT = A2 ? A2.cut : P.competitive; C.alt = false; C.altS = !!A2;
+    C.cutMode = A2 ? "" : String(P.competitive); C.CUT = P.competitive; C.SCUT = A2 ? A2.cut : P.competitive; C.alt = null; C.altS = A2;
     C.cutFor = function (k) { return SCHOOL_KINDS[k] ? C.SCUT : C.CUT; };
     var GROUPS = C.GROUPS = [["Work", ["work"]], ["School", ["elementary", "middle", "high"]], ["Errands", ["grocery", "major", "pharmacy", "clinic", "commercial", "post", "laundry", "hardware", "restaurant", "pizza", "coffee"]], ["Parks and libraries", ["park", "park50", "ggp", "library"]], ["Train stations", ["bart", "caltrain"]]];
     (function () { var seen = {}; GROUPS.forEach(function (g) { g[1].forEach(function (k) { seen[k] = 1; }); }); var rest = KINDS.filter(function (k) { return !seen[k]; }); if (rest.length) GROUPS.push(["Other", rest]); })();
@@ -86,8 +90,8 @@
     var SBANDS = C.SBANDS = [[0, "#ffffd9", "None"], [0.25, "#c7e9b4", "Up to a quarter"], [0.5, "#7fcdbb", "Up to half"], [0.75, "#1d91c0", "Up to three quarters"], [1, "#0c2c84", "More than three quarters"]];
     function schShare(i, k, m) {
       if (!cell(i, k)) return null;
-      if (k === "high" && m === "best" && C.mask !== 7 && D.subsets) { var s = (C.altS ? A2.subsets : D.subsets).high[i]; return s ? s[C.mask - 1] / 1000 : null; }
-      if (k === "high") { var a = C.altS ? A2.high_share[m] : D.school && D.school.high.share[m]; return a ? a[i] : null; }
+      if (k === "high" && m === "best" && C.mask !== 7 && D.subsets) { var s = (C.altS ? C.altS.subsets : D.subsets).high[i]; return s ? s[C.mask - 1] / 1000 : null; }
+      if (k === "high") { var a = C.altS ? C.altS.high_share[m] : D.school && D.school.high.share[m]; return a ? a[i] : null; }
       var r = ratioOf(i, k, m); return r != null && r <= C.cutFor(k) + 1e-9 ? 1 : 0;
     }
     function schWeight(i, k) { return k === "high" ? (D.school.high.students[i] || 0) : D.pop[i]; }
@@ -146,13 +150,13 @@
     C.district = 0;
     // a work block group's share of commuters with a competitive option among the checked modes
     function workShare(i, x) {
-      if (C.mask === 7 || !D.subsets) return C.alt ? A2.work_share[i] : x[BEST + 2];
-      var s = (C.alt ? A2.subsets : D.subsets).work[i]; return s ? s[C.mask - 1] / 1000 : 0;
+      if (C.mask === 7 || !D.subsets) return C.alt ? C.alt.work_share[i] : x[BEST + 2];
+      var s = (C.alt ? C.alt.subsets : D.subsets).work[i]; return s ? s[C.mask - 1] / 1000 : 0;
     }
     // each block's count of competitive trip types among the checked modes (the build's D.count with all three)
     function counts() {
       // the build's counts hold one cut for every trip, so the default's mixed cuts are counted here
-      if (C.mask === 7 && C.alt === C.altS) return C.alt ? A2.count : D.count;
+      if (C.mask === 7 && C.alt === C.altS) return C.alt ? C.alt.count : D.count;
       return D.pop.map(function (p, i) {
         var n = 0;
         KINDS.forEach(function (k, ki) {
@@ -175,7 +179,7 @@
         if (SCH[k]) { POP.forEach(function (p, i) { if (!IN[i] || !cell(i, k)) return; var wgt = schWeight(i, k); n += wgt; y += wgt * schShare(i, k, "best"); }); perKind[k] = [y, n]; return; }
         POP.forEach(function (p, i) { var r = ratioOf(i, k, "best"); if (cell(i, k)) { n += p; if (r != null && r <= C.cutFor(k) + 1e-9) y += p; } }); perKind[k] = [y, n];
       });
-      if (!C.district && C.mask === 7) { C.WS = C.alt ? A2.work_commuter_share : D.work_commuter_share; C.WC = D.commuters; return; }
+      if (!C.district && C.mask === 7) { C.WS = C.alt ? C.alt.work_commuter_share : D.work_commuter_share; C.WC = D.commuters; return; }
       var seen = {}, wy = 0, wn = 0, kw = KINDS.indexOf("work");
       for (var i = 0; i < D.pop.length; i++) { var x = IN[i] && D.rows[i][kw], g = D.geoid[i].slice(0, 12); if (!x || seen[g]) continue; seen[g] = 1; wn += x[BEST + 1]; wy += x[BEST + 1] * workShare(i, x); }
       C.WS = wn ? wy / wn : 0; C.WC = wn;
@@ -184,14 +188,16 @@
     C.setDistrict(0);
     C.setModes = function (m) { C.mask = m || 7; recount(); };
     // the Advanced options' choices: [value, label]; "" is the default and leaves no cut= in the URL
-    C.cuts = A2 ? [["", "School " + A2.cut + "×, others " + P.competitive + "×"],
-                   [String(P.competitive), P.competitive + "× for all trips"], [String(A2.cut), A2.cut + "× for all trips"]] : [];
+    // then one choice per cut, smallest first
+    C.cuts = A2 ? [["", "School " + A2.cut + "×, others " + P.competitive + "×"]].concat(
+      [P.competitive].concat(Object.keys(ALTS).map(Number)).sort(function (a, b) { return a - b; })
+        .map(function (c) { return [String(c), c + "× for all trips"]; })) : [];
     C.setCut = function (v) {
       v = v == null ? "" : String(v);
-      C.cutMode = !A2 ? String(P.competitive) : (v === String(P.competitive) || v === String(A2.cut)) ? v : "";
-      C.alt = !!A2 && C.cutMode === String(A2.cut);
-      C.altS = !!A2 && C.cutMode !== String(P.competitive);
-      C.CUT = C.alt ? A2.cut : P.competitive; C.SCUT = C.altS ? A2.cut : P.competitive;
+      C.cutMode = !A2 ? String(P.competitive) : (v === String(P.competitive) || ALTS[v]) ? v : "";
+      C.alt = C.cutMode === "" || C.cutMode === String(P.competitive) ? null : ALTS[C.cutMode];
+      C.altS = C.cutMode === "" ? A2 : C.alt;
+      C.CUT = C.alt ? C.alt.cut : P.competitive; C.SCUT = C.altS ? C.altS.cut : P.competitive;
       setBands(); recount();
     };
     C.parseCut = function (v) { return v == null ? "" : String(+v); };

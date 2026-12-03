@@ -260,8 +260,18 @@ PARK_SOURCE = ("MTC Travel Model One TERMINAL time of the home zone and the dest
 COMPETITIVE = 1.5
 # The reader can switch the cut to 2x in the map's Advanced options (Bryan, 2026-12-02: "Let
 # the reader choose in advanced options a 2x cutoff vs a 1.5x cutoff and default to 1.5x"); the build writes each
-# cut-dependent figure at ALT_CUT too, under map.json's "cut2"
+# cut-dependent figure at ALT_CUT too, under map.json's "cut2". Bryan, 2026-12-03, by voice: "can we make it possible
+# to change the switching threshold to 1.1? That's what the research shows is needed to mode shift a household member
+# where everyone who needs to travel has a car", so each figure is written at every cut in ALT_CUTS, under
+# map.json's alt_key(cut): "cut2" and "cut1.1"
 ALT_CUT = 2.0
+ALT_CUTS = (ALT_CUT, 1.1)
+
+
+def alt_key(c):
+    """map.json's key for the figures at cut c: "cut2", "cut1.1"."""
+    return "cut%g" % c
+
 COMPETITIVE_SOURCE = ("Gartsman et al. 2020, TR-D 87 (pmc.ncbi.nlm.nih.gov/articles/PMC7430282): 1.5x to 2x car "
                       "time still competitive; the strict end")
 DEPART_HHMM = (8, 0)
@@ -1990,7 +2000,7 @@ def spread(per, wt):
     w["n"] = sum(wt)
     w["best_ratio"] = best[jm]
     w["share"] = sum(n for b, n in zip(best, wt) if b is not None and b <= COMPETITIVE) / float(sum(wt))
-    w["share2"] = sum(n for b, n in zip(best, wt) if b is not None and b <= ALT_CUT) / float(sum(wt))
+    w["share_alt"] = {c: sum(n for b, n in zip(best, wt) if b is not None and b <= c) / float(sum(wt)) for c in ALT_CUTS}
     w["_pairs"] = [(c, b, n) for c, b, n in zip(carp, bmin, wt)]
     w["_mid"] = jm
     w["_per"], w["_wt"], w["_best"] = per, wt, best
@@ -2134,18 +2144,20 @@ def build():
                 x["_js"] = js
                 # Bryan, 2026-12-02: count students, not blocks: per mode, the share of the block's students whose
                 # trip is within COMPETITIVE x the drop-off drive ("best", the best comfortable option)
-                x["_msh"], x["_msh2"] = {}, {}
+                x["_msh"], x["_msh_alt"] = {}, {a: {} for a in ALT_CUTS}
                 for m in ("best", "transit", "walk", "walk_c", "bike", "bike_c"):
-                    yes = yes2 = 0.0
+                    yes, yes_alt = 0.0, {a: 0.0 for a in ALT_CUTS}
                     for j in range(len(js)):
                         c = per["car"][j]
                         v = min([per[q][j] for q in COMFORT_MODES if q in per and per[q][j] is not None], default=None) if m == "best" else per[m][j]
                         if v is not None and c and v <= COMPETITIVE * c:
                             yes += wt[j]
-                        if v is not None and c and v <= ALT_CUT * c:
-                            yes2 += wt[j]
+                        for a in ALT_CUTS:
+                            if v is not None and c and v <= a * c:
+                                yes_alt[a] += wt[j]
                     x["_msh"][m] = yes / sum(wt)
-                    x["_msh2"][m] = yes2 / sum(wt)
+                    for a in ALT_CUTS:
+                        x["_msh_alt"][a][m] = yes_alt[a] / sum(wt)
                 mins[k] = x
                 continue
             car_raw = car_of[g][k][3]
@@ -2245,10 +2257,10 @@ def build():
     out_rows = []
     wq = []   # per block, a bit per trip type (KINDS order) whose bike_c the comfortable walk beat (bike_rule)
     bw = []   # ... and whose bike_c route walks the bike over BIKE_WALK_MAX of its length
-    count, count2 = [], []
+    count, count_alt = [], {a: [] for a in ALT_CUTS}
     for bi, mins in enumerate(blocks):
         row = []
-        yes = yes2 = 0
+        yes, yes_alt = 0, {a: 0 for a in ALT_CUTS}
         for k, _label in KINDS:
             x = mins[k]
             if x is None:
@@ -2263,12 +2275,14 @@ def build():
             # the verdict on the unrounded ratio (work: at least half the block group's commuters); round for display
             ok = (x["share"] >= 0.5) if k in SPREAD else (br is not None and br <= COMPETITIVE)
             yes += ok
-            yes2 += (x["share2"] >= 0.5) if k in SPREAD else (br is not None and br <= ALT_CUT)
+            for a in ALT_CUTS:
+                yes_alt[a] += (x["share_alt"][a] >= 0.5) if k in SPREAD else (br is not None and br <= a)
             br = None if br is None else round(br, 2)
             row.append(vals + [br] + ([x["n"], round(x["share"], 3)] if k in SPREAD else [])
                        + ([x.get(m) for m in WORK_EXTRA] if k == "work" else []))
         count.append(yes)
-        count2.append(yes2)
+        for a in ALT_CUTS:
+            count_alt[a].append(yes_alt[a])
         out_rows.append(row)
         wq.append(sum(1 << j for j, (k, _l) in enumerate(KINDS) if mins[k] is not None and mins[k].get("_wq")))
         bw.append(sum(1 << j for j, (k, _l) in enumerate(KINDS) if mins[k] is not None and mins[k].get("_bw")))
@@ -2305,12 +2319,13 @@ def build():
         row["work"] = round(100.0 * y / n)
         sens[acc] = row
     # Work by commuter, each home block group once
-    seen, wy, wy2, wn = set(), 0.0, 0.0, 0
+    seen, wy, wy_alt, wn = set(), 0.0, {a: 0.0 for a in ALT_CUTS}, 0
     for g, mins in zip(geoids, blocks):
         if mins["work"] is not None and g[:12] not in seen:
             seen.add(g[:12])
             wy += mins["work"]["share"] * mins["work"]["n"]
-            wy2 += mins["work"]["share2"] * mins["work"]["n"]
+            for a in ALT_CUTS:
+                wy_alt[a] += mins["work"]["share_alt"][a] * mins["work"]["n"]
             wn += mins["work"]["n"]
     rtot = 0 if RW is None else sum(n for _o, _w, n in RW["pairs"])
     if wn != sum(n for _o, _w, n in pairs) + rtot:
@@ -2323,27 +2338,31 @@ def build():
     for bi, g in enumerate(geoids):
         zpop[HS["block_zip"][bi]] = zpop.get(HS["block_zip"][bi], 0) + pop[bi]
     stud, msh = [], {m: [] for m in ("best", "transit", "walk", "walk_c", "bike", "bike_c")}
-    msh2 = {m: [] for m in msh}
+    msh_alt = {a: {m: [] for m in msh} for a in ALT_CUTS}
     for bi, mins in enumerate(blocks):
         x = mins["high"]
         if x is None:
             stud.append(None)
             for m in msh:
                 msh[m].append(None)
-                msh2[m].append(None)
+                for a in ALT_CUTS:
+                    msh_alt[a][m].append(None)
             continue
         stud.append(round(x["n"] * pop[bi] / zpop[HS["block_zip"][bi]], 2) if zpop[HS["block_zip"][bi]] else 0)
         for m in msh:
             msh[m].append(round(x["_msh"][m], 3))
-            msh2[m].append(round(x["_msh2"][m], 3))
-    return {
+            for a in ALT_CUTS:
+                msh_alt[a][m].append(round(x["_msh_alt"][a][m], 3))
+    # every cut-dependent figure again at each of ALT_CUTS, for the Advanced options' cutoffs, under alt_key(cut): the
+    # count of trip types, high school's per-mode student shares, work's per-block share and citywide share, the
+    # mode-subset shares
+    alt = {alt_key(a): {"cut": a, "count": count_alt[a], "high_share": msh_alt[a],
+                        "work_share": [None if b["work"] is None else round(b["work"]["share_alt"][a], 3) for b in blocks],
+                        "work_commuter_share": round(wy_alt[a] / wn, 3),
+                        "subsets": {k: [None if b[k] is None else subset_shares(b[k], a) for b in blocks] for k in ("work", "high")}}
+           for a in ALT_CUTS}
+    return dict(alt, **{
         "school": {"high": {"students": stud, "share": msh}},
-        # every cut-dependent figure again at ALT_CUT, for the Advanced options' 2x cutoff: the count of trip types,
-        # high school's per-mode student shares, work's per-block share and citywide share, the mode-subset shares
-        "cut2": {"cut": ALT_CUT, "count": count2, "high_share": msh2,
-                 "work_share": [None if b["work"] is None else round(b["work"]["share2"], 3) for b in blocks],
-                 "work_commuter_share": round(wy2 / wn, 3),
-                 "subsets": {k: [None if b[k] is None else subset_shares(b[k], ALT_CUT) for b in blocks] for k in ("work", "high")}},
         # the overview's mode checkboxes (Muni, Bike, Walk): for each spread trip, each block's share of its trips with
         # a competitive option among the checked modes, per subset (subset_shares()), in thousandths; subset_ratio, its middle trip's ratio (subset_ratios())
         "subsets": {k: [None if b[k] is None else subset_shares(b[k]) for b in blocks] for k in ("work", "high")},
@@ -2370,7 +2389,7 @@ def build():
         "residents": sum(pop), "census_residents": daily["residents"],
         "commuters": sum(n for _o, _w, n in pairs) + rtot, "commuters_sf": sum(n for _o, _w, n in pairs),
         "commuters_regional": rtot,
-    }
+    })
 
 
 def checks(d):
@@ -2710,7 +2729,7 @@ def about(d):
         "<p><b>Competitive</b> means at most 2&times; the car's time for school trips and %s&times; for every other trip by default; the cutoff in use is <span class='cutx'>the default</span>. <a href='https://pmc.ncbi.nlm.nih.gov/articles/"
         "PMC7430282'>Gartsman et al. 2020</a>, citing the Transit Capacity and Quality of Service Manual, say transit "
         "&ldquo;can take up to 1.5&times; to 2&times; as long as driving and still be sufficiently competitive&rdquo;; "
-        "school trips take the loose end of that range and other trips the strict end, and Advanced options puts every trip at 1.5&times; or at 2&times;. Drivers who regularly ride transit see it at about 1.6&times; car time "
+        "school trips take the loose end of that range and other trips the strict end, and Advanced options puts every trip at 1.1&times;, 1.5&times; or 2&times;. Drivers who regularly ride transit see it at about 1.6&times; car time "
         "(<a href='https://research.vu.nl/ws/files/2817896/perceptionsofpublictransport.pdf'>van Exel and Rietveld "
         "2010</a>). The cutoff is a rough line: how much slower a trip people will accept varies by person and by trip, even "
         "within one mode, and depends on things like parking cost, car ownership and habit.</p>" % p["competitive"],

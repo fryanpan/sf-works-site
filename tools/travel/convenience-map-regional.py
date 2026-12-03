@@ -2,7 +2,7 @@
 """SF residents' commutes to jobs in the other eight Bay Area counties, for the convenience map's Work trip type: per home block group and work block group, LEHD LODES 2023 commuters and door-to-door minutes by car, transit, bike, and bike plus transit (bike at one or both ends). Writes out/convenience-map/regional-work.json.
 
     # light, on the Mac: LODES and the points (writes $SF_WORKS_SCRATCH/runs/conv-map-regional/inputs.json)
-    SF_WORKS_SCRATCH=<path to sf-works>/scratch \
+    SF_WORKS_SCRATCH=<path to the sf-works checkout>/scratch \
       ~/.venvs/sf-works-geo/bin/python tools/travel/convenience-map-regional.py --prep --lodes DIR
     # heavy, on a VM (never the Mac): r5py over the Bay Area's OpenStreetMap and nineteen operators' GTFS
     python convenience-map-regional.py --route --inputs inputs.json --osm bayarea.osm.pbf --gtfs-dir gtfs/ --out raw.json

@@ -11,7 +11,7 @@
     python tools/travel/convenience-map.py --transit-only --osm sf.osm.pbf --gtfs muni.zip --workers 30
     python tools/travel/convenience-map.py --paths
     # light, on the Mac: join the VM's files, write the map data, the page and its routes/ files
-    SF_WORKS_SCRATCH=<path to sf-works>/scratch \
+    SF_WORKS_SCRATCH=<path to the sf-works checkout>/scratch \
       ~/.venvs/sf-works-geo/bin/python tools/travel/convenience-map.py
     ... convenience-map.py --html     # rewrite index.html from the template only
     ... convenience-map.py --check    # the checks on out/convenience-map/map.json

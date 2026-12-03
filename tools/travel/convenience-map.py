@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A private prototype map of how convenient walking, biking and Muni are against driving, for each daily trip type: per populated 2020 census block, door-to-door minutes by each mode, each mode's ratio to the car, and whether a comfortable option is competitive with driving. Writes out/convenience-map/ and scratch/embeds/convenience-map/index.html, not the public site.
+"""A prototype map of how convenient walking, biking and Muni are against driving, for each daily trip type: per populated 2020 census block, door-to-door minutes by each mode, each mode's ratio to the car, and whether a comfortable option is competitive with driving. Writes out/convenience-map/ and scratch/embeds/convenience-map/index.html for review, and with --site the draft page's files in site/data/convenience-map/.
 
     # on the Mac first: the SFUSD high schools and each block's zip
     python tools/travel/convenience-map.py --high-schools
@@ -15,6 +15,13 @@
       ~/.venvs/sf-works-geo/bin/python tools/travel/convenience-map.py
     ... convenience-map.py --html     # rewrite index.html from the template only
     ... convenience-map.py --check    # the checks on out/convenience-map/map.json
+    ... convenience-map.py --html --site   # the draft page's files, site/data/convenience-map/
+
+--site writes page.html (the template with the shared core filled in; the map head and colour tokens are left for
+the site build), data.json (the page data) and markers.json to site/data/convenience-map/, which
+site/src/pages/transportation-convenience-map.mjs publishes at /transportation/convenience-map as a draft. It writes no
+routes: the per-block route files run to over 400 MB, more than the site repository can carry, so the draft page shows
+each block's figures on a tap and draws no route. The overview embed is not written.
 
 Bryan, 2026-12-01 (whitepaper front page): "would like to see for each trip type (trip types
 we've been looking at) plus also consider nearest High School, how convenient is it to use transit, biking and walking
@@ -90,6 +97,8 @@ CORE_CSS = pathlib.Path(__file__).with_name("convenience-map-core.css")
 OVERVIEW_TEMPLATE = pathlib.Path(__file__).with_name("convenience-overview.html")
 OVERVIEW = SCR / "embeds" / "convenience-overview"   # the overview embed, ::scratch{block="convenience-overview"}
 OUT = ROOT / "out" / "convenience-map"
+SITE_OUT = ROOT / "site" / "data" / "convenience-map"   # --site: the draft page's files
+SITE = False
 ROUTES = OUT / "routes.json"
 TRANSIT = OUT / "transit.json"
 MAP = OUT / "map.json"
@@ -2440,7 +2449,17 @@ def write_html(d):
                       'district (<a href="%s">%s</a>, rows updated %s, read %s). Work counts commuters by their home block '
                       'group.</p>' % (sd["dataset"], sd["source"], sd["rowsUpdatedAt"], sd["read"]))
     EMBED.mkdir(parents=True, exist_ok=True)
-    if {k for k, _l in KINDS} <= {x[0] for x in d["kinds"]}:
+    if SITE:   # no routes on the site (the docstring says why); markers beside the page
+        page["routes"] = False
+        drawn = page["about"].index("The map draws the route")
+        page["about"] = (page["about"][:drawn] + "This draft doesn't draw the route, or the circle for each work or high "
+                         "school destination: those files are too large for the site for now. "
+                         + page["about"][page["about"].index("The share line counts"):])
+        page["about"] += ("<p><b>Updates.</b> This draft is a snapshot: Muni's schedule was read %s and the rest of the "
+                          "data comes from the sources named above. We rebuild it by hand; it isn't on a regular "
+                          "refresh yet.</p>" % page["updated"]["transit_read"])
+        page["markers"] = write_markers(d, SITE_OUT)
+    elif {k for k, _l in KINDS} <= {x[0] for x in d["kinds"]}:
         page["routes"] = write_routes(d)
         page["markers"] = write_markers(d)
     else:   # an --html preview over an older build: keep the served routes and markers as they are
@@ -2458,6 +2477,12 @@ def write_html(d):
     def fill(t):
         return (t.replace("__MAP_HEAD__", map_head).replace("__ROOT_TOKENS__", layout_css).replace("__CORE_CSS__", core_css)
                 .replace("__CORE_JS__", core_js).replace("__DATA__", blob))
+    if SITE:   # the site build fills __MAP_HEAD__, __ROOT_TOKENS__ and __DATA__ (site/src/pages/transportation-convenience-map.mjs)
+        from lib.stable import write_json
+        SITE_OUT.mkdir(parents=True, exist_ok=True)
+        (SITE_OUT / "page.html").write_text(TEMPLATE.read_text().replace("__CORE_CSS__", core_css).replace("__CORE_JS__", core_js))
+        write_json(str(SITE_OUT / "data.json"), page, separators=(",", ":"), sort_keys=True)
+        return
     EMBED.mkdir(parents=True, exist_ok=True)
     (EMBED / "index.html").write_text(fill(TEMPLATE.read_text()))
     OVERVIEW.mkdir(parents=True, exist_ok=True)
@@ -2490,7 +2515,7 @@ def grocery_label(x, y, name):
 MARKER_DENSE = 60   # a trip type with more places than this shows its markers only zoomed in
 
 
-def write_markers(d):
+def write_markers(d, where=None):
     """markers.json beside index.html: every place of each single-destination trip type, one marker each
     [lon, lat, name], for the page's place layer. Point types as listed (same name at the same spot once); park types
     one marker per park, at the mean of its edge points (Golden Gate Park's sections as one park); high school the
@@ -2518,7 +2543,8 @@ def write_markers(d):
         out[k] = by_name(pts) if k in PARK_KINDS else [list(t) for t in uniq(pts)]
     out["major"] = [[x, y, grocery_label(x, y, n)] for x, y, n in out["major"]]
     out["high"] = [[x, y, n] for n, x, y in d["high_schools"]]
-    (EMBED / "markers.json").write_text(json.dumps(out, separators=(",", ":"), sort_keys=True))
+    (where or EMBED).mkdir(parents=True, exist_ok=True)
+    ((where or EMBED) / "markers.json").write_text(json.dumps(out, separators=(",", ":"), sort_keys=True))
     return {k: len(v) > MARKER_DENSE for k, v in out.items()}
 
 
@@ -2891,12 +2917,14 @@ def main():
     ap.add_argument("--nth", action="store_true", help="walk, bike and car minutes to the NTH-nearest place (VM)")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--html", action="store_true")
+    ap.add_argument("--site", action="store_true", help="with --html: the draft page's files, to site/data/convenience-map/")
     ap.add_argument("--flat-parking", action="store_true",
                     help="build with the flat CAR_ACCESS_MIN instead of each zone's TERMINAL, to map-flat.json only, for comparison")
     ap.add_argument("--no-bike-rule", action="store_true",
                     help="build without bike_rule (BIKE_WALK_MAX and the walk comparison), to map-nobike.json only, for comparison")
     a = ap.parse_args()
-    global PARKING, BIKE_RULE
+    global PARKING, BIKE_RULE, SITE
+    SITE = a.site
     if a.no_bike_rule:
         BIKE_RULE = False
         from lib.stable import write_json
@@ -2938,7 +2966,7 @@ def main():
     if not a.html:
         write_json(str(MAP), d, separators=(",", ":"), sort_keys=True)
     write_html(d)
-    print("wrote %s and %s" % (MAP, EMBED / "index.html"), file=sys.stderr)
+    print("wrote %s and %s" % (MAP, SITE_OUT if SITE else EMBED / "index.html"), file=sys.stderr)
 
 
 if __name__ == "__main__":

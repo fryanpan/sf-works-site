@@ -142,7 +142,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         <button type="button" id="m-bike" aria-pressed="false">Biking</button>
       </div>
       <label class="dsel">When <select id="tod"><option value="am">Weekday AM peak</option></select></label>
-      <p class="todh" id="todh"></p>
+      <p class="todh" id="todh" hidden></p>
       <label class="dsel">Show <select id="dist"><option value="0">All of SF</option></select></label>
     </div>
     <div class="keys">
@@ -185,8 +185,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 (function () {
   "use strict";
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
-  var BREAKS = [250, 500, 750, 900];                     // per mille; the five classes below
-  var LABELS = ["Under 25%", "25 to 50%", "50 to 75%", "75 to 90%", "90% or more"];
+  var BREAKS = [200, 350, 500, 600, 750, 825, 900, 950]; // per mille; the nine classes below
+  var LABELS = ["Under 20%", "20 to 35%", "35 to 50%", "50 to 60%", "60 to 75%", "75 to 82%", "82 to 90%", "90 to 95%", "95% or more"];
   var mode = "walk", cornersOnly = false, D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
   // Reset fits mapOpts.bounds, which follows the district in focus.
@@ -195,7 +195,9 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   // Bryan, 2026-11-30: under 75% is bad and the bands under it matter; 90% or more must pop as the best.
   // ColorBrewer BrBG, diverging at 75%: browns darken as the share falls, teals darken as it rises, so lightness
   // carries the order on each side and the scheme is colour-blind safe (ColorBrewer's own rating for BrBG).
-  var COLORS = ["#8c510a", "#bf812d", "#dfc27d", "#80cdc1", "#01665e"];
+  // Bryan, 2026-12-03: finer steps. Nine classes from ColorBrewer BrBG, still diverging at 75%; the palest middle
+  // steps are left out so every class shows on the grey base map.
+  var COLORS = ["#543005", "#8c510a", "#a8692a", "#bf812d", "#dfc27d", "#80cdc1", "#35978f", "#01665e", "#003c30"];
   function colorExpr(prop) {
     var e = ["step", ["get", prop], COLORS[0]];
     BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
@@ -258,7 +260,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function feats() {
     var b = D.b, runs = D.runs;
     var walkF = [], bikeF = [], offF = [], facF = [], spdF = [], bciF = [];
-    D.miles = { walk: [0, 0, 0, 0, 0], bike: [0, 0, 0, 0, 0] };
+    D.miles = { walk: COLORS.map(function () { return 0; }), bike: COLORS.map(function () { return 0; }) };
     runs.forEach(function (run, i) {
       if (run.length < 2) return;
       var g = { type: "LineString", coordinates: run }, mi = lengthFt(run) / 5280;
@@ -419,8 +421,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 
   function cornerPaint(p) {
     var scored = [">=", ["get", p], 0];
+    // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger.
+    var size = p === "w" ? [[11, 3.2], [13, 5], [15, 7.5], [17, 10.5]] : [[11, 2.3], [13, 3.4], [15, 5], [17, 7]];
     return {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat([[11, 2.3], [13, 3.4], [15, 5], [17, 7]].reduce(function (e, zr) {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) {
         return e.concat([zr[0], ["case", ["==", ["get", "st"], 1], zr[1] * 1.15, ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
       }, [])),
       "circle-color": ["case", scored, colorExpr(p), ["==", ["get", "st"], 2], "#c9cdd2", ["==", ["get", "st"], 1], "#ffffff", "rgba(255,255,255,0.6)"],
@@ -528,8 +532,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (mode === "bike") h += '<li><span class="sw" style="background:repeating-linear-gradient(90deg,#9a9a9a 0 4px,transparent 4px 7px);height:2px"></span>Stairway or path, not ridden</li>';
     document.getElementById("key-blocks").innerHTML = h;
     document.getElementById("key-corners").innerHTML =
-      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[4] + '"></span>Corner</li>' +
-      '<li><span class="dot" style="background:' + COLORS[4] + ';border:1.5px solid #59626f;width:12px;height:12px;margin:0 4px 0 6px"></span>Signal</li>' +
+      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[COLORS.length - 1] + '"></span>Corner</li>' +
+      '<li><span class="dot" style="background:' + COLORS[COLORS.length - 1] + ';border:1.5px solid #59626f;width:12px;height:12px;margin:0 4px 0 6px"></span>Signal</li>' +
       '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>';
   }
 

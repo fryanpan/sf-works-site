@@ -142,12 +142,12 @@ __CORE_JS__
     ["transit", "Muni"],
     ["walk_c", "Walk"],
     ["bike_c", "Bike"],
-    ["bt_c", "Bike + Muni + walk", "work"],
-    ["btb_c", "Bike + Muni + bike", "work"],
+    ["bt_c", "Bike + transit + walk", "work"],
+    ["btb_c", "Bike + transit + bike", "work"],
   ];
   // Only routes most people are comfortable on count (Bryan, 2026-12-02), so the fastest-route walk and bike times
   // are not offered: every walk and bike mode here is the comfortable route
-  var MLABEL = { car: "Car, with parking", transit: "Muni", walk_c: "Walk", bike_c: "Bike", bt_c: "Bike + Muni + walk", btb_c: "Bike + Muni + bike" };
+  var MLABEL = { car: "Car, with parking", transit: "Muni", walk_c: "Walk", bike_c: "Bike", bt_c: "Bike + transit + walk", btb_c: "Bike + transit + bike" };
   var NT = C.NT, RAMP8 = C.RAMP8, CBANDS = C.CBANDS, RBANDS = C.RBANDS, NONE = C.NONE;
   var S = { kind: "all", mode: "best", sel: null, spSel: null, overview: "multiples", district: 0 };
   var q = new URLSearchParams(location.search);
@@ -180,7 +180,7 @@ __CORE_JS__
 
 
   $("updated").textContent = "Data updated " + D.updated.transit_read;   // the Muni schedule date is in About this data
-  var LEDE = "Nearly everyone can walk, bike or take Muni comfortably to the nearest grocery, park or shops in about the time a drive and parking take, and most can reach a library, clinic or pharmacy that way. High school, big supermarkets and Caltrain are where those options fall behind.";
+  var LEDE = "At the default cutoff, nearly everyone can walk, bike or take Muni comfortably to the nearest grocery, park or shops in about the time a drive and parking take, and most can reach a library, clinic or pharmacy that way. High school, big supermarkets and Caltrain are where those options fall behind.";
   $("lede").style.display = "none";   // the summary sentence lives in About this data, with the method (labels stay under five words)
 
   // controls

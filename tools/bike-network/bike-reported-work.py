@@ -152,7 +152,10 @@ PLANNED_UNCOUNTED = [
     # "Installing safe-hit posts on the existing bike lane on Mission Bay Drive
     # west of the roundabout": the page gives no cross streets for the stretch.
     ("44135", "This project is complete as of as of August 2026", 2026, "posts on an existing lane; the page gives no cross streets"),
-    ("2403", "Fall 2022 - Early 2026 Full Project Construction Pending", 2026, "\"bike lane connectivity upgrades\" on Geneva, no bikeway type named"),
+    # Re-read 2026-12-03: the timeline row now reads "2022 - 2026 Full Project
+    # Construction Completed" and the status "Completed". Built, but the page
+    # still names no bikeway type, so it stays here without miles.
+    ("2403", "2022 - 2026 Full Project Construction Completed", 2026, "\"bike lane connectivity upgrades\" on Geneva, completed 2026; no bikeway type named"),
     ("1146", "once funding is secured", None, "separated bikeway named, no date: construction \"once funding is secured\""),
     ("21212", "Summer 2021 Construction Pending", None, "date passed, page not updated"),
     ("18897", "Summer & Winter 2020 Construction Pending", None, "date passed, page not updated"),

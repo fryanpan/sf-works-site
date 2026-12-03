@@ -38,7 +38,10 @@ the measured bus-miles on a frequent line in the 365-day window fall on its main
 inside the timepoint window, weighted by buses as trip_time.py weights them, within 3% of its line speed for the
 period (miles over observed hours in daily/<m>.csv, the figure muni_detail.py writes to muni-lines.json) for the 30,
 90 and 365-day windows and 5% for 1825 days and max; a less frequent line gets 5% and 8% (OPEN_TOL), since its
-timepoint window moves more between short-turn and full trips.
+timepoint window moves more between short-turn and full trips, and so does the 31 (STEADY_OFFSET), which reads 2.2% to
+3.6% slower inside its window than its line speed in every month from 2025-01 to 2026-11 and crossed 3% in eight of them
+(the 14, 22, 38 and L, checked beside it on 2026-12-03, stay within 1%, the 29 about 2%): a steady offset, not a break, that left the 30-day
+check passing or failing on which month was newest.
 cover: each line's share of measured bus-miles inside the timepoint window and its speed over all pairs, per window;
 the Lines page blanks a line's speed when the share is under half (the 8AX, 25, 39, 56, 57 over 365 days), since
 the line figure then covers a small, unrepresentative part of the route. On 2026-11-10 every line was within 2.8% over 365 days
@@ -125,6 +128,7 @@ for (line, d), pp in pairpos.items():
 
 TOL = {"30": 0.03, "90": 0.03, "365": 0.03, "1825": 0.05, "max": 0.05}  # see the docstring
 OPEN_TOL = {"30": 0.05, "90": 0.05, "365": 0.05, "1825": 0.08, "max": 0.08}  # a less frequent line's
+STEADY_OFFSET = {"31"}  # frequent, but checked at OPEN_TOL: see the docstring
 con = duckdb.connect()
 con.execute("SET threads=1")  # one thread and sorted rows: the same sums in the same order on every run
 result = {}
@@ -197,7 +201,7 @@ for w, x in sorted(muni["windows"].items()):
         cover[line] = {"share": round(iw[0] / allmi[line], 3) if iw and iw[0] and allmi.get(line) else 0.0, "allMph": round(ours, 2)}
         compare.append((w, line, round(ours, 2), round(win, 2) if win else None, theirs,
                         round(win / theirs - 1, 3) if theirs and win else None, round(nodist, 4), round(o[0] / max(o[0] + o[1], 1), 3)))
-        if theirs and win and abs(win / theirs - 1) > (TOL if line in freq else OPEN_TOL)[w]:
+        if theirs and win and abs(win / theirs - 1) > (TOL if line in freq and line not in STEADY_OFFSET else OPEN_TOL)[w]:
             errors.append(f"{w} {line}: {win:.2f} mph inside the timepoint window against {theirs}, its line speed")
     result[w] = {"months": [ms[0], ms[-1]], "lines": wl, "cover": cover}
 

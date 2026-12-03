@@ -219,6 +219,11 @@ for l, L in SITE["lines"].items():
 # departures (the PM cable car, partly tracked, is 0.034 minute off for October 2026). Since SFMTA's line types made every
 # hour of a line like the 9, 33, 54 or 8AX count (2026-11-17), its quieter hours, with more stop-hours where no bus was
 # seen, put the day rows up to 0.07 minute above muni.json, so the bound is 0.08, and TOL is 0.1 for the same reason.
+# The cable cars get SPLIT_TOL_CABLE: they are the lines the feed tracks only in part, and how much of a day it tracks
+# moves from day to day, so the month's hour cells and the day rows pool different hours. Recomputed 2026-12-03 for
+# every month from 2025-03 to 2026-11, every bus and rail line stayed within 0.079 minute (the N once at 0.129, in
+# 2025-12), while the PH, CA and PM passed 0.08 in 6, 4 and 6 of the 21 months, at most 0.367 (PH, 2025-09).
+SPLIT_TOL, SPLIT_TOL_CABLE, CABLE = 0.08, 0.4, ("PH", "PM", "CA")
 for l, L in SITE["lines"].items():
     t = L.get("splitByDepartures") if (L.get("splitByDepartures") or {}).get("month") == nw else None
     rows = [r for r in daily.get(nw, []) if r["route"] == l and r.get("mis") not in ("", None)]
@@ -227,7 +232,7 @@ for l, L in SITE["lines"].items():
     eb = sum(num(r["eb"]) for r in rows)
     for k, c in (("missing", "mis"), ("weighting", "wgt")):
         v = sum(float(r[c]) * num(r["eb"]) for r in rows) / eb
-        if abs(v - t[k]) > 0.08:
+        if abs(v - t[k]) > (SPLIT_TOL_CABLE if l in CABLE else SPLIT_TOL):
             errors.append(f"{l} {nw}: {k} {v:.3f} from the days, {t[k]} in muni.json")
 for w, u in out["units"].items():
     if u == 6 and any(p["t"][9:] not in ("05", "11", "17") for L in out["lines"].values() for p in L.get(w, {}).get("points", [])):

@@ -137,12 +137,13 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       <h1>Walking and Biking Comfort Review Map</h1>
       <p class="updated" id="updated"></p>
       <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
+      <p class="aboutlink" id="full-p" hidden><a id="full-a" href="./" target="_blank" rel="noopener">Open the full map</a></p>
       <div class="seg" role="group" aria-label="Which score">
         <button type="button" id="m-walk" aria-pressed="true">Walking</button>
         <button type="button" id="m-bike" aria-pressed="false">Biking</button>
       </div>
       <label class="dsel">When <select id="tod"><option value="am">Weekday AM peak</option></select></label>
-      <p class="todh" id="todh"></p>
+      <p class="todh" id="todh" hidden></p>
       <label class="dsel">Show <select id="dist"><option value="0">All of SF</option></select></label>
     </div>
     <div class="keys">
@@ -172,7 +173,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     <li>High Injury Network: SFMTA's 2024 network.</li>
     <li>Traffic at this time: the average hour the score used for the time of day picked; a wider band means more cars.</li>
     <li>Speed: SFMTA Corridor Counts mean speed where counted; a "~" marks a speed estimated from the limit.</li>
-    <li>Bike facilities: solid is separated, dashed painted, dotted a route, long dash a Slow Street.</li>
+    <li>Bike facilities sit as a blue band under the comfort colour: dark blue is separated, light blue painted, light blue dotted a route, and a dark blue dashed line beside the street a Slow Street.</li>
     <li>Bicycle Comfort Index (biking only): SFMTA and Toole Design's 2023 draft, 4 to 146. Darker is less comfortable; SFMTA's plan treats over 80 as comfortable for most riders.</li>
     <li>Corners only hides the blocks.</li>
   </ul>
@@ -185,8 +186,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 (function () {
   "use strict";
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
-  var BREAKS = [250, 500, 750, 900];                     // per mille; the five classes below
-  var LABELS = ["Under 25%", "25 to 50%", "50 to 75%", "75 to 90%", "90% or more"];
+  var BREAKS = [200, 350, 500, 600, 750, 825, 900, 950]; // per mille; the nine classes below
+  var LABELS = ["Under 20%", "20 to 35%", "35 to 50%", "50 to 60%", "60 to 75%", "75 to 82%", "82 to 90%", "90 to 95%", "95% or more"];
   var mode = "walk", cornersOnly = false, D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
   // Reset fits mapOpts.bounds, which follows the district in focus.
@@ -195,7 +196,9 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   // Bryan, 2026-11-30: under 75% is bad and the bands under it matter; 90% or more must pop as the best.
   // ColorBrewer BrBG, diverging at 75%: browns darken as the share falls, teals darken as it rises, so lightness
   // carries the order on each side and the scheme is colour-blind safe (ColorBrewer's own rating for BrBG).
-  var COLORS = ["#8c510a", "#bf812d", "#dfc27d", "#80cdc1", "#01665e"];
+  // Bryan, 2026-12-03: finer steps. Nine classes from ColorBrewer BrBG, still diverging at 75%; the palest middle
+  // steps are left out so every class shows on the grey base map.
+  var COLORS = ["#543005", "#8c510a", "#a8692a", "#bf812d", "#dfc27d", "#80cdc1", "#35978f", "#01665e", "#003c30"];
   function colorExpr(prop) {
     var e = ["step", ["get", prop], COLORS[0]];
     BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
@@ -213,14 +216,13 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 
   var CTX = [
     { id: "only", label: "Corners only" },
-    { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#4a4a4a,#8a8a8a,#d4d4d4);height:9px"></span>' },
-    { id: "ksi", label: "Killed or seriously injured", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#9e9ac8,#3f007d);height:9px"></span>' },
-    { id: "inj", label: "All other injuries", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#d2d2d2,#a3a3a3,#525252);height:9px"></span>' },
-    { id: "hin", label: "High Injury Network, 2024", sub: "", mk: '<span class="mk sw" style="background:rgba(30,30,30,.25);height:9px"></span>' },
-    { id: "vph", label: "Traffic at this time", mk: '<span class="mk sw" style="background:rgba(66,105,208,.4);height:9px"></span>' },
+    { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
+    { id: "ksi", label: "Killed or seriously injured", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#807dba,#54278f,#3f007d);height:9px"></span>' },
+    { id: "inj", label: "All injuries", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#8c8c8c,#4d4d4d,#1f1f1f);height:9px"></span>' },
+    { id: "hin", label: "High Injury Network, 2024", sub: "", mk: '<span class="mk sw" style="background:rgba(20,20,20,.55);height:6px"></span>' },
+    { id: "vph", label: "Traffic at this time", mk: '<span class="mk sw" style="background:rgba(52,88,190,.6);height:6px"></span>' },
     { id: "mph", label: "Speed", mk: '<span class="mk" style="font-weight:700;font-size:11px">27</span>' },
-    { id: "fac", label: "Bike facilities and Slow Streets", mk: '<span class="mk sw" style="background:#222;height:2px"></span>' },
-    { id: "sig", label: "Signals", sub: "", mk: '<span class="mk dot" style="border:1.5px solid #333;background:transparent;margin:0 5px 0 0"></span>' },
+    { id: "fac", label: "Bike facilities and Slow Streets", sub: "Dark blue separated, light blue painted, dotted a route, dashed beside the street a Slow Street", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#1f4fa8 50%,#7fa3e6 50%);height:6px"></span>' },
   ];
 
   function setup() {
@@ -258,7 +260,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function feats() {
     var b = D.b, runs = D.runs;
     var walkF = [], bikeF = [], offF = [], facF = [], spdF = [], bciF = [];
-    D.miles = { walk: [0, 0, 0, 0, 0], bike: [0, 0, 0, 0, 0] };
+    D.miles = { walk: COLORS.map(function () { return 0; }), bike: COLORS.map(function () { return 0; }) };
     runs.forEach(function (run, i) {
       if (run.length < 2) return;
       var g = { type: "LineString", coordinates: run }, mi = lengthFt(run) / 5280;
@@ -323,14 +325,14 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function layers() {
     var round = { "line-cap": "round", "line-join": "round" };
     map.addLayer({ id: "vph", type: "line", source: "walk", layout: { visibility: "none", "line-join": "round" },
-      paint: { "line-color": "rgba(66,105,208,0.32)", "line-width": ["interpolate", ["linear"], ["zoom"],
-        11, ["interpolate", ["linear"], ["get", "vph"], 0, 1, 500, 3, 1500, 7, 3000, 11],
-        15, ["interpolate", ["linear"], ["get", "vph"], 0, 4, 500, 9, 1500, 20, 3000, 32]] } });
+      paint: { "line-color": "rgba(52,88,190,0.6)", "line-width": ["interpolate", ["linear"], ["zoom"],
+        11, ["interpolate", ["linear"], ["get", "vph"], 0, 1, 500, 2, 1500, 3.5, 3000, 5.5],
+        15, ["interpolate", ["linear"], ["get", "vph"], 0, 2, 500, 4.5, 1500, 9, 3000, 14]] } });
     // SFMTA's BCI in the Street Safety map's five classes (4-30, 31-60, 61-80, 81-120, 121-146), a dark-to-light grey
     // band under the comfort lines: higher is more comfortable, so lighter.
     map.addLayer({ id: "bci", type: "line", source: "bci", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: {
-      "line-color": ["step", ["get", "v"], "#4a4a4a", 31, "#6e6e6e", 61, "#929292", 81, "#b5b5b5", 121, "#d4d4d4"],
-      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 4, 13, 7, 15, 13, 17, 20] } });
+      "line-color": ["step", ["get", "v"], "#262626", 31, "#555555", 61, "#858585", 81, "#b3b3b3", 121, "#dedede"],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 13, 4.5, 15, 8, 17, 12] } });
     map.addLayer({ id: "pick-case", type: "line", source: "pick", layout: round, paint: { "line-color": "#111", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 10, 17, 14] } });
     map.addLayer({ id: "walk", type: "line", source: "walk", layout: round, paint: { "line-color": colorExpr("s"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2.2, 15, 4, 17, 7] } });
     map.addLayer({ id: "noride", type: "line", source: "noride", layout: { visibility: "none" }, paint: { "line-color": "#9a9a9a", "line-width": 1, "line-dasharray": [2, 2] } });
@@ -339,11 +341,11 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2, 15, 3, 16.5, 3, 18, 4],
       "line-offset": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 0.5]], 13, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1]],
         15.5, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1.6]], 16.5, ["*", ["get", "o"], 2.6], 18, ["*", ["get", "o"], 4]] } });
-    var facW = ["interpolate", ["linear"], ["zoom"], 11, 0.8, 15, 1.6, 17, 2.2];
-    map.addLayer({ id: "fac-solid", type: "line", source: "fac", filter: ["any", ["==", ["get", "f"], 0], ["==", ["get", "f"], 1]], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW } });
-    map.addLayer({ id: "fac-paint", type: "line", source: "fac", filter: ["==", ["get", "f"], 2], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [2, 1.6] } });
-    map.addLayer({ id: "fac-route", type: "line", source: "fac", filter: ["==", ["get", "f"], 3], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [0.4, 2] } });
-    map.addLayer({ id: "fac-slow", type: "line", source: "fac", filter: ["==", ["get", "sl"], 1], layout: { visibility: "none" }, paint: { "line-color": "#1d1d1d", "line-width": facW, "line-dasharray": [5, 2.5], "line-offset": ["interpolate", ["linear"], ["zoom"], 13, 2, 15, 4, 17, 6] } });
+    var facW = ["interpolate", ["linear"], ["zoom"], 11, 3, 13, 4.5, 15, 7, 17, 10];   // a band under the comfort line, a little wider than it
+    map.addLayer({ id: "fac-solid", type: "line", source: "fac", filter: ["any", ["==", ["get", "f"], 0], ["==", ["get", "f"], 1]], layout: { visibility: "none", "line-cap": "round" }, paint: { "line-color": "#1f4fa8", "line-width": facW } }, "pick-case");
+    map.addLayer({ id: "fac-paint", type: "line", source: "fac", filter: ["==", ["get", "f"], 2], layout: { visibility: "none", "line-cap": "round" }, paint: { "line-color": "#7fa3e6", "line-width": facW } }, "pick-case");
+    map.addLayer({ id: "fac-route", type: "line", source: "fac", filter: ["==", ["get", "f"], 3], layout: { visibility: "none" }, paint: { "line-color": "#7fa3e6", "line-width": facW, "line-dasharray": [0.5, 0.8] } }, "pick-case");
+    map.addLayer({ id: "fac-slow", type: "line", source: "fac", filter: ["==", ["get", "sl"], 1], layout: { visibility: "none" }, paint: { "line-color": "#1f4fa8", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.5, 15, 2.5, 17, 3.5], "line-dasharray": [3, 1.5], "line-offset": ["interpolate", ["linear"], ["zoom"], 13, 2, 15, 4, 17, 6] } });
     map.addLayer({ id: "corners", type: "circle", source: "corners", paint: cornerPaint("w") });
     // The selected corner's moves (Bryan, 2026-12-01): biking, a straight move on its street's centreline stopping at
     // the corner, a left as a square path along the lanes; walking, a bar across each crossing trips use. Each is
@@ -367,12 +369,14 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     map.addLayer({ id: "spd", type: "symbol", source: "spd", minzoom: 14.5, layout: { visibility: "none", "symbol-placement": "line-center", "text-field": ["get", "t"], "text-font": ["Noto Sans Bold"], "text-size": 11 },
       paint: { "text-color": "#1d1d1d", "text-halo-color": "#fff", "text-halo-width": 1.6 } });
     setMode(mode);
-    // A single click selects, but waits a moment so a double click can zoom instead (MapLibre's own dblclick zoom).
+    // A single click selects, but waits a moment so a double click or double tap can zoom instead (MapLibre's own
+    // zoom): a second click inside the wait cancels the first and is ignored, which also covers touch, where the
+    // click carries no detail count.
     var clickTimer = null;
     map.on("click", function (e) {
-      clearTimeout(clickTimer);
+      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; return; }
       if (e.originalEvent && e.originalEvent.detail > 1) return;
-      clickTimer = setTimeout(function () { onClick(e); }, 250);
+      clickTimer = setTimeout(function () { clickTimer = null; onClick(e); }, 250);
     });
     map.on("dblclick", function () { clearTimeout(clickTimer); });
     map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) || map.queryRenderedFeatures(e.point, { layers: ["views-alt"] }).length ? "pointer" : ""; });
@@ -410,15 +414,17 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       if (!hasZ) map.jumpTo({ center: D.cp[+cq], zoom: 16 });
       select({ kind: "corner", k: +cq }, true, hasZ);
     }
-    restored = true;
+    restored = true; fullLink();
     writeUrl();
     Promise.all([ctxData || Promise.resolve(), distReady]).then(function () { map.once("idle", function () { window.__ready = 2; }); });
   }
 
   function cornerPaint(p) {
     var scored = [">=", ["get", p], 0];
+    // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger.
+    var size = p === "w" ? [[11, 3.2], [13, 5], [15, 7.5], [17, 10.5]] : [[11, 2.3], [13, 3.4], [15, 5], [17, 7]];
     return {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat([[11, 2.3], [13, 3.4], [15, 5], [17, 7]].reduce(function (e, zr) {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) {
         return e.concat([zr[0], ["case", ["==", ["get", "st"], 1], zr[1] * 1.15, ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
       }, [])),
       "circle-color": ["case", scored, colorExpr(p), ["==", ["get", "st"], 2], "#c9cdd2", ["==", ["get", "st"], 1], "#ffffff", "rgba(255,255,255,0.6)"],
@@ -516,7 +522,19 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var str = q.toString().replace(/%2C/g, ",");
     var url = location.pathname + (str ? "?" + str : "") + location.hash;
     if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", url);
+    fullLink(str);
   }
+  // Embedded in a doc (framed, without the board app's cw-frame flag): the same page, plus a link that opens
+  // the full-page map at the current view.
+  var EMBEDDED = (function () { try { return window.self !== window.top && !new URLSearchParams(location.search).has("cw-frame"); } catch (e) { return true; } })();
+  function fullLink(str) {
+    if (!EMBEDDED) return;
+    var q = new URLSearchParams(str || location.search); q.delete("cw-frame");
+    var qs = q.toString().replace(/%2C/g, ",");
+    document.getElementById("full-a").href = location.pathname + (qs ? "?" + qs : "");
+    document.getElementById("full-p").hidden = false;
+  }
+  fullLink();
 
   function keys() {
     var mi = D.miles ? D.miles[mode] : null;
@@ -526,8 +544,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (mode === "bike") h += '<li><span class="sw" style="background:repeating-linear-gradient(90deg,#9a9a9a 0 4px,transparent 4px 7px);height:2px"></span>Stairway or path, not ridden</li>';
     document.getElementById("key-blocks").innerHTML = h;
     document.getElementById("key-corners").innerHTML =
-      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[4] + '"></span>Corner</li>' +
-      '<li><span class="dot" style="background:' + COLORS[4] + ';border:1.5px solid #59626f;width:12px;height:12px;margin:0 4px 0 6px"></span>Signal</li>' +
+      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[COLORS.length - 1] + '"></span>Corner</li>' +
+      '<li><span class="dot" style="background:' + COLORS[COLORS.length - 1] + ';border:1.5px solid #59626f;width:12px;height:12px;margin:0 4px 0 6px"></span>Signal</li>' +
       '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>';
   }
 
@@ -550,23 +568,23 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       map.addSource("inj", { type: "geojson", data: sfMap.collection(F) });
       map.addSource("hin", { type: "geojson", data: sfMap.collection(sfMap.features(sfMap.decode(x.hin))) });
       map.addSource("sig", { type: "geojson", data: sfMap.collection(sfMap.points(x.signals).map(function (p) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } }; })) });
-      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "rgba(30,30,30,0.22)", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 6, 15, 16, 17, 26] } }, "vph");
-      map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#333", "circle-stroke-width": 1.4 } }, "pick-pt");
+      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "rgba(20,20,20,0.55)", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3.5, 13, 5, 15, 8, 17, 12] } }, "vph");
+      map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");
       // Injuries: a heatmap at city zoom that fades out by zoom 15 as the dots fade in. Both ramps are single-hue
       // and sequential, lightness carrying density: purple for killed or seriously injured, grey for the rest,
       // so the two read apart when both are on and neither clashes with the brown and teal comfort colours.
-      var HEAT_FADE = ["interpolate", ["linear"], ["zoom"], 13.5, 0.6, 15, 0];   // above the block lines, under the corners
+      var HEAT_FADE = ["interpolate", ["linear"], ["zoom"], 13.5, 0.7, 15, 0];   // above the block lines and corners, once a reader turns it on
       var DOT_FADE = function (o) { return ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15, o]; };
-      map.addLayer({ id: "inj-heat", type: "heatmap", source: "inj", maxzoom: 15.2, filter: [">=", ["get", "l"], 2], layout: { visibility: "none" }, paint: {
+      map.addLayer({ id: "inj-heat", type: "heatmap", source: "inj", maxzoom: 15.2, layout: { visibility: "none" }, paint: {
         "heatmap-weight": 1, "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.3, 15, 0.9],
-        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6, 15, 18], "heatmap-opacity": HEAT_FADE,
-        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(230,230,230,0)", 0.2, "rgba(210,210,210,0.55)", 0.5, "#b0b0b0", 0.8, "#8a8a8a", 1, "#6b6b6b"] } }, "corners");
+        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 4, 15, 12], "heatmap-opacity": HEAT_FADE,
+        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(200,200,200,0)", 0.2, "rgba(140,140,140,0.6)", 0.5, "#6b6b6b", 0.8, "#404040", 1, "#1f1f1f"] } }, "spd");
       map.addLayer({ id: "ksi-heat", type: "heatmap", source: "inj", maxzoom: 15.2, filter: ["<=", ["get", "l"], 1], layout: { visibility: "none" }, paint: {
         "heatmap-weight": 1, "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.7, 15, 1.6],
-        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 9, 15, 24], "heatmap-opacity": HEAT_FADE,
-        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(239,237,245,0)", 0.15, "rgba(218,218,235,0.6)", 0.4, "#9e9ac8", 0.7, "#6a51a3", 1, "#3f007d"] } }, "corners");
-      map.addLayer({ id: "inj", type: "circle", source: "inj", minzoom: 13.4, filter: [">=", ["get", "l"], 2], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 15, 2.6, 17, 4], "circle-color": "#8c8c8c", "circle-opacity": DOT_FADE(0.6) } }, "spd");
-      map.addLayer({ id: "ksi", type: "circle", source: "inj", minzoom: 13.4, filter: ["<=", ["get", "l"], 1], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 4, 17, 6], "circle-color": "#1d1d1d", "circle-stroke-color": "#fff", "circle-stroke-width": 1, "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "spd");
+        "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6, 15, 16], "heatmap-opacity": HEAT_FADE,
+        "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(188,189,220,0)", 0.15, "rgba(128,125,186,0.7)", 0.4, "#6a51a3", 0.7, "#54278f", 1, "#3f007d"] } }, "spd");
+      map.addLayer({ id: "inj", type: "circle", source: "inj", minzoom: 13.4, layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1.2, 15, 2.6, 17, 4], "circle-color": "#4d4d4d", "circle-stroke-color": "#fff", "circle-stroke-width": 0.6, "circle-opacity": DOT_FADE(0.9), "circle-stroke-opacity": DOT_FADE(0.9) } }, "spd");
+      map.addLayer({ id: "ksi", type: "circle", source: "inj", minzoom: 13.4, filter: ["<=", ["get", "l"], 1], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 4, 17, 6], "circle-color": "#54278f", "circle-stroke-color": "#fff", "circle-stroke-width": 1, "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "spd");
       setSub("ksi", inj.from.slice(0, 4) + " to " + inj.to.slice(0, 7));
       return x;
     });

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Safe and Convenient Trips from Each Community</title>
+<!-- Written by tools/travel/convenience-map.py in sf-works-site; edit tools/travel/convenience-overview.html, not this file.
+     The overview of the convenience map for a board doc: the district picker and the small maps, from the same data and
+     the same core as the full map, both written into this file by the builder. -->
+<style>
+__CORE_CSS__
+</style>
+<style>
+__ROOT_TOKENS__
+html, body { margin: 0; }
+body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+.wrap { position: relative; padding: 10px; }
+.top { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 0 0 8px; }
+.top .where-w, .top .modes { margin: 0; }
+.top select { width: auto; min-width: 180px; }
+h1.title { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 8px; padding-right: 80px; min-height: 1.2em; }
+.share { top: 10px; right: 10px; }
+#grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+#grid .sm { text-decoration: none; }
+#grid .sm .cw { flex: none; aspect-ratio: 1 / 1; }
+#grid .key-cell .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.msg { color: var(--muted); }
+@media (max-width: 1100px) { #grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) { #grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } h1.title { min-height: 2.4em; } }
+/* a subset in a doc: five across down to phone width (three on a phone), the maps and the key in a few rows */
+#grid.few { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+#grid.few h3 { font-size: 13px; }
+#grid.few .n { font-size: 12px; }
+@media (max-width: 560px) { #grid.few { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style></head><body>
+<div class="wrap">
+  <button type="button" class="share" id="share" aria-live="polite">Share</button>
+  <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
+  <div class="top"><div><label class="pick" for="where">Where</label><select id="where"></select></div><div id="modes-w"></div></div>
+  <div id="adv-w"></div>
+  <div id="grid" aria-label="One small map per trip type"><p class="msg">Loading…</p></div>
+</div>
+<script>
+__CORE_JS__
+</script>
+<script>window.CM_DATA = __DATA__;</script>
+<script>
+(function () {
+  var BLOCK = new URLSearchParams(location.search).get("block") || "convenience-overview";   // a doc embeds a subset under its own block
+  function height() { try { parent.postMessage({ type: "sfworks:height", block: BLOCK, height: Math.ceil(document.querySelector(".wrap").getBoundingClientRect().height) }, "*"); } catch (e) {} }
+  // everything is inline: behind the board's sign-in its frame loads no other files
+  Promise.resolve(window.CM_DATA).then(function (D) {
+    var C = CMCore(D), where = document.getElementById("where"), grid = document.getElementById("grid");
+    var q = new URLSearchParams(location.search);
+    C.mask = C.parseModes(q.get("modes"));
+    C.setCut(C.parseCut(q.get("cut")));
+    var adv = q.get("adv") === "1";
+    // kinds=work,pizza,…: only those tiles, in the full map's order (a doc embeds a few of the most telling ones)
+    var only = (q.get("kinds") || "").split(",").filter(function (k) { return C.LABEL[k]; });
+    // with no kinds=, the overview's own list: twelve trip types, the most frequent first (Bryan, 2026-12-03: "sorting the
+    // trips by frequency ... And reducing the list by a lot"), in the order he gave; the full map keeps every trip type
+    var OVERVIEW_KINDS = ["work", "elementary", "high", "grocery", "major", "restaurant", "pizza", "park", "park50", "ggp", "bart", "caltrain"];
+    var kinds = only.length ? C.ORDER.filter(function (k) { return only.indexOf(k) >= 0; }) : OVERVIEW_KINDS.filter(function (k) { return C.LABEL[k]; });
+    C.setDistrict(C.parseDistrict(q.get("district")));
+    grid.innerHTML = "";
+    grid.classList.add("few");
+    // a tile opens the full map for that trip and district in this frame; from=overview sends its Back button here
+    var opts = { hint: "Tap a map to open", kinds: kinds,
+                 href: function (k) { return "../convenience-map/?from=overview&kind=" + k + (C.district ? "&district=" + C.district : "") + (C.modesParam() ? "&modes=" + C.modesParam() : "") + (C.cutParam() ? "&cut=" + C.cutParam() : "") + (adv ? "&adv=1" : "") + boardQ(); } };
+    // the board's own frame keys ride along, or the board 404s the frame; and a tap navigates by script, because the
+    // board retargets <a> clicks to _top, which the doc's allow-scripts sandbox silently blocks
+    function boardQ() { var q = new URLSearchParams(location.search), o = ""; ["cw-frame", "cw-embed"].forEach(function (k) { if (q.get(k)) o += "&" + k + "=" + encodeURIComponent(q.get(k)); }); return o; }
+    grid.addEventListener("click", function (e) { var a = e.target.closest("a.sm[data-k]"); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); location.href = opts.href(a.dataset.k); });
+    function draw() { document.getElementById("title").textContent = C.title(); C.grid(grid, opts); height(); }
+    function syncURL() {   // the district in the query string, so a copied link reopens this view; other keys are kept
+      var u = new URLSearchParams(location.search); ["district", "modes", "cut", "adv"].forEach(function (k) { u.delete(k); });
+      if (C.district) u.set("district", C.district);
+      if (C.modesParam()) u.set("modes", C.modesParam());
+      if (C.cutParam()) u.set("cut", C.cutParam());
+      if (adv) u.set("adv", "1");
+      history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash);
+    }
+    C.wherePicker(where, function (d) { C.setDistrict(d); syncURL(); draw(); });
+    C.modesPicker(document.getElementById("modes-w"), function (m) { C.setModes(m); syncURL(); draw(); });
+    C.advanced(document.getElementById("adv-w"), adv, function (c) { C.setCut(c); syncURL(); draw(); }, function (o) { adv = o; syncURL(); height(); });
+    C.shareButton(document.getElementById("share"));
+    var rz = null; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(draw, 150); });
+    draw(); window.__ready = 1;
+  }).catch(function (e) { document.getElementById("grid").innerHTML = '<p class="msg">The map data didn’t load (' + e.message + ").</p>"; height(); });
+  window.addEventListener("load", height);
+})();
+</script>
+</body></html>

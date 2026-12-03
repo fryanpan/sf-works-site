@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-"""A private citywide review map of the walking and biking comfort scores: every block coloured by its share comfortable, every corner by its crossing score, context layers (injuries, High Injury Network, peak traffic, speed, bike facilities, signals) and a click panel with every input and its source, plus Mapillary imagery. Writes scratch/embeds/comfort-map/, not the public site.
+"""A citywide map of the walking and biking comfort scores: every block coloured by its share comfortable, every corner by its crossing score, context layers (injuries, High Injury Network, peak traffic, speed, bike facilities, signals) and a click panel with every input and its source, plus Mapillary imagery. Writes scratch/embeds/comfort-map/ for review, or with --site the draft page's files in site/data/comfort-map/.
 
     SF_WORKS_SCRATCH=<path to sf-works>/scratch \
       ~/.venvs/sf-works-geo/bin/python tools/travel/comfort-map.py            # data files + index.html
     ... comfort-map.py --check                                                # the checks on the files on disk
+    ... comfort-map.py --site                                                 # the same, to site/data/comfort-map/
+
+--site writes the data files and page.html (the template, unfilled) to site/data/comfort-map/, which
+site/src/pages/transportation-comfort-map.mjs publishes at /transportation/comfort-map as a draft. Its meta.json leaves
+out this docstring and the branch name, keeping only the commit; carry_photos() reads the photos the last site build
+wrote there, so a run without a Mapillary token keeps them.
 
 Every input is another step's output; this step fetches nothing. It reads lib/comfort.py the way
 tools/travel/residents-travel.py does, so when a branch changes the score (a signal model, a routing fix, new walking
@@ -76,6 +82,8 @@ import subprocess
 ROOT = pathlib.Path(paths.ROOT)
 SCR = pathlib.Path(os.environ.get("SF_WORKS_SCRATCH") or ROOT / "scratch")
 OUT = SCR / "embeds" / "comfort-map"
+SITE_OUT = ROOT / "site" / "data" / "comfort-map"   # --site: the draft page's files
+SITE = False
 TEMPLATE = pathlib.Path(__file__).with_name("comfort-map.html")
 STREETS = ROOT / "site/data/street-roles/streets.json"
 TRAFFIC = ROOT / "data/extract/residential-traffic/blocks.json"
@@ -1147,7 +1155,11 @@ def write(d):
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "tiles").mkdir(exist_ok=True)
     for name in ("blocks", "corners", "context", "meta", "strings"):
-        write_json(str(OUT / (name + ".json")), d[name], separators=(",", ":"), sort_keys=True)
+        v = d[name]
+        if SITE and name == "meta":   # the public copy: no docstring, no branch name, just the commit
+            v = {k: x for k, x in v.items() if k != "about"}
+            v["commit"] = v["commit"].split(" ", 1)[-1]
+        write_json(str(OUT / (name + ".json")), v, separators=(",", ":"), sort_keys=True)
     keep = set()
     for t, v in d["tiles"].items():
         write_json(str(OUT / "tiles" / (t + ".json")), v, separators=(",", ":"), sort_keys=True)
@@ -1179,6 +1191,9 @@ def write_districts():
 
 
 def write_html():
+    if SITE:   # the site's page module fills the map head and the colour tokens at build time
+        (OUT / "page.html").write_text(TEMPLATE.read_text())
+        return
     map_head = subprocess.run(
         ["node", "--input-type=module", "-e",
          "const m = await import(%s); process.stdout.write(m.MAP_HEAD);" % json.dumps(str(ROOT / "site/src/maplibre.mjs"))],
@@ -1202,7 +1217,11 @@ def main():
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--no-mapillary", action="store_true", help="skip the Mapillary coverage tiles")
     ap.add_argument("--html", action="store_true", help="rewrite index.html from the template, and districts.json, only")
+    ap.add_argument("--site", action="store_true", help="write to site/data/comfort-map/ for the draft page")
     a = ap.parse_args()
+    global OUT, SITE
+    if a.site:
+        OUT, SITE = SITE_OUT, True
     if a.html:
         write_districts()
         return write_html()

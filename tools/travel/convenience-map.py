@@ -2010,8 +2010,8 @@ def spread(per, wt):
 # A comfortable bike trip counts only when it is mostly ridden and beats walking (Bryan, 2026-12-02: "Nobody walks
 # their bike around -- you'd just choose to drive"; the trip he named walks "most of the trip with a bike"). Both
 # cuts are our own reading, not a published threshold: at most BIKE_WALK_MAX of the route's length walked with the bike
-# ("most" taken as over half), and faster than the comfortable walk to the same kind of place (bike + Muni: faster
-# than Muni without the bike). An option that fails is no option (None).
+# ("most" taken as over half), and faster than the comfortable walk to the same kind of place (bike + transit: faster
+# than transit without the bike). An option that fails is no option (None).
 BIKE_WALK_MAX = 0.50
 BIKE_RULE = True   # --no-bike-rule turns it off, to map-nobike.json only, for comparison
 
@@ -2039,7 +2039,7 @@ def bike_walk_share(PB, k, bi):
 
 def bike_rule(bike, walk, share=None):
     """bike minutes, or None when the trip walks the bike over BIKE_WALK_MAX of its length or is no faster than walk
-    (the comfortable walk; for bike + Muni, Muni)."""
+    (the comfortable walk; for bike + transit, transit)."""
     if bike is None or not BIKE_RULE:
         return bike
     if share is not None and share > BIKE_WALK_MAX:
@@ -2218,7 +2218,7 @@ def build():
                 per["bt_c"].append(RW["bike_transit_c"][r]); per["btb_c"].append(RW["bike_transit_bike_c"][r])
                 wt.append(RW["pairs"][r][2])
             # the bike rule, with each commute's walked share where routes.json carries it (SF commutes; R5's outside SF
-            # never walks the bike); bike + Muni against Muni alone
+            # never walks the bike); bike + transit against transit alone
             ww = R["work"].get("bike_c_walk")
             nsf = len(ix)
             per["bike_c"] = [bike_rule(b, w, ww[ix[t]] if ww and t < nsf else None)
@@ -2714,8 +2714,10 @@ def about(d):
         "50 acres, Golden Gate Park, pharmacy, BART station and Caltrain station, to the third-nearest major grocery "
         "store and doctor or clinic, to the high schools its zip "
         "code's students actually attend, and to work using the block group's actual commutes (<a "
-        "href='https://lehd.ces.census.gov/data/'>LEHD LODES 2023</a>, SF residents working elsewhere in SF; the "
-        "block's figure is the middle commuter's). Each mode's door-to-door time is divided by the car's.</p>",
+        "href='https://lehd.ces.census.gov/data/'>LEHD LODES 2023</a>, SF residents' jobs anywhere in the Bay Area%s; "
+        "the block's figure is the middle commuter's). Each mode's door-to-door time is divided by the car's.</p>" % (
+            ": %s of the %s commuters work outside SF" % ("{:,}".format(d["commuters_regional"]), "{:,}".format(d["commuters"]))
+            if d.get("commuters_regional") else ""),
         high_about(d), extra_about(d),
         # what the block panel and the map show, moved here from the page (Bryan, 2026-12-02: "Too much explanatory
         # text ... We will explain the method in 'About this Data'")
@@ -2767,9 +2769,7 @@ def about(d):
         "a traffic signal doesn't count against a ride: <a href='https://transweb.sjsu.edu/research/Low-Stress-Bicycling-"
         "and-Network-Connectivity'>Mekuria, Furth and Nixon 2012</a> (p. 27) find signalized crossings &ldquo;do not "
         "usually present a barrier to cycling&rdquo;, so a ride through a signal is only as comfortable as its blocks. Nothing "
-        "is added for locking a bike. Hills aren't counted. For work, <b>Bike + Muni + walk</b> rides a comfortable "
-        "route to a stop and walks from the last one, and <b>Bike + Muni + bike</b> takes the bike aboard and rides "
-        "at both ends, on buses and trains but not the streetcars and Metro (GTFS tram routes), which take no bikes.</p>" % (p["walk_fpm"], p["ride_mph"], p["comfort_pct"]),
+        "is added for locking a bike. Hills aren't counted.</p>" % (p["walk_fpm"], p["ride_mph"], p["comfort_pct"]),
         "<p><b>The parking minutes decide a lot.</b> At 1.5&times; the car, with both ends' parking and walking, %s of residents have a "
         "competitive comfortable option to the nearest grocery and %d%% of commuters to work. With the home end's "
         "only, it's %s and %s; with none, as Access Across America counts, %s and %s.</p>" % (
@@ -2777,10 +2777,10 @@ def about(d):
             pct(d, "grocery", "home"), pct(d, "work", "home"), pct(d, "grocery", "0.0"), pct(d, "work", "0.0"))
         if "home" in d["sensitivity"] else "",
         "<p>The car's time is fitted to Google's; the bike's isn't (no lock-up minute, a flat 10 mph), which favours "
-        "biking. The drive network has no freeways and a flat speed, which slows long drives across town.</p>",
+        "biking.</p>",
         "<p>Walk and bike times start at the block's centre point and Muni times at its street frontage, so a short "
         "walk or ride reads a minute or two longer than Muni's would.</p>",
-        "<p>Trips over %d minutes count as no trip. Work covers %s of LODES's %s SF-to-SF commuters: those who stay "
+        "<p>Trips over %d minutes count as no trip. Inside SF, work covers %s of LODES's %s SF-to-SF commuters: those who stay "
         "in their home block group, the shortest commutes, aren't in it. A block's work verdict is yes when at least "
         "half its block group's commuters have a competitive comfortable option, and its minutes are the middle "
         "commute's. Muni times are SFMTA's schedule for Wednesday %s, the last Wednesday the current feed covers; R5's "
@@ -2797,8 +2797,10 @@ def regional_about(d):
             "2023) count too, so a block's work verdict covers both. Their trips come from R5 over the Bay Area's "
             "OpenStreetMap and its operators' timetables (tools/travel/convenience-map-regional.py): transit is any "
             "operator, the car is fitted to Google's typical 8 AM drive times plus the same parking minutes, bridge "
-            "tolls aren't priced, and trips run to 180 minutes. They add two comfortable options, riding to transit "
-            "and riding at both ends with the bike on board. The comfortable bike times outside SF use R5's own "
+            "tolls aren't priced, and trips run to 180 minutes. These commutes add two comfortable options with your own "
+            "bike and BART, Caltrain, a ferry or a regional bus: <b>Bike + transit + walk</b> rides to the station or "
+            "stop and walks from the last one, and <b>Bike + transit + bike</b> takes the bike aboard and rides at "
+            "both ends, leaving out Muni Metro, streetcars, VTA light rail and cable cars, which take no bikes. The comfortable bike times outside SF use R5's own "
             "traffic stress rating (level 2 or lower on every ride leg), not our comfort score, which R5 can't read."
             "</p>" % "{:,}".format(d["commuters_regional"]))
 

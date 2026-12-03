@@ -540,7 +540,7 @@ class Simplified(unittest.TestCase):
         L = C.CORNER_LEVELS
         c = net.crossing("walk", 0, 2, (2, 3))   # crossing B St (900 an hour, not stopped) at a two-way stop
         self.assertEqual((c["corner_control"], c["level_key"]), ("uncontrolled", "uncontrolled busy"))
-        self.assertEqual(c["share"], L["walk"]["uncontrolled busy"])
+        self.assertEqual(c["share"], L["walk"]["uncontrolled busy unmarked"])   # no marking data: unmarked
         self.assertAlmostEqual(c["model_share"], C.ped_crossing(900))
         c = net.crossing("walk", 2, 2, (0, 1))   # crossing stopped A St (50 an hour)
         self.assertEqual((c["control"], c["level_key"]), ("stop", "side_stop quiet"))
@@ -555,6 +555,28 @@ class Simplified(unittest.TestCase):
         net.signal.discard(2)
         tod.signal.discard(2)
         self.assertEqual(tod.crossing("walk", 0, 2, (2, 3))["level_key"], "uncontrolled quiet")
+
+    def test_marked_levels(self):
+        L = C.CORNER_LEVELS["walk"]
+        for b in ("busy", "quiet"):
+            # a marking raises the level; the unsplit level, which stops are held to, sits between the two
+            self.assertLess(L["uncontrolled %s unmarked" % b], L["uncontrolled " + b])
+            self.assertLess(L["uncontrolled " + b], L["uncontrolled %s marked" % b])
+            self.assertNotIn("uncontrolled %s marked" % b, C.CORNER_LEVELS["bike"])   # biking: no marking term
+        t = toy()
+        for legs, f in (([[2, 2, 1]], 1.0), ([[2, 2, 0]], 0.0), ([[2, 2, 1], [3, 2, 0]], 0.5)):
+            net = C.ComfortNetwork(t.B, t.inputs, t.vol, t.bikeways, simple=True,
+                                   markings={"legs": legs, "continental_nodes": [], "ntor_signal_nodes": []})
+            g = (2, 3) if len(legs) == 2 else (2,)
+            c = net.crossing("walk", 0, 2, g)
+            self.assertEqual(c["marked"], f)
+            want = f * L["uncontrolled busy marked"] + (1 - f) * L["uncontrolled busy unmarked"]
+            self.assertAlmostEqual(c["share"], want, places=4)
+        c = net.crossing("walk", 2, 2, (0, 1))   # a stopped street at a marked corner keeps the unsplit level
+        self.assertEqual(c["share"], L["side_stop quiet"])
+        net = C.ComfortNetwork(t.B, t.inputs, t.vol, t.bikeways, simple=True, defaults={"crosswalk": "zebra"},
+                               shifts=C.BIKE_TYPE_SHIFT)
+        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["share"], L["uncontrolled busy marked"])   # forced
 
     def test_shared_table_falls_with_stress(self):
         firsts = [C.SHARED_TABLE[str(L)][0][1] for L in (1, 2, 3, 4)]

@@ -20,9 +20,47 @@
  "champ_vs_count": {
   "blocks": 103,
   "median_ratio": 1.722,
+  "pre_2020_blocks": 56,
   "ratio_p25": 0.655,
   "ratio_p75": 2.886,
+  "refit_since_2020": {
+   "applied": false,
+   "block_median": 1.176,
+   "blocks": 7,
+   "ci95": [
+    0.345,
+    1.663
+   ],
+   "error_before": 1.712,
+   "error_holdout": 2.314,
+   "factor": 1.1759,
+   "slow_streets_check": {
+    "blocks": 5,
+    "error_after": 3.223,
+    "error_before": 2.741,
+    "median_after": 1.251,
+    "median_before": 1.471
+   },
+   "street_medians": {
+    "23RD": 1.176,
+    "29TH": 1.663,
+    "COLE": 1.528,
+    "CORBETT": 2.225,
+    "DIAMOND": 0.584,
+    "GOLDEN GATE": 0.167,
+    "SUNNYDALE": 0.345
+   },
+   "streets": 7,
+   "telraam_check": {
+    "blocks": 5,
+    "error_after": 1.234,
+    "error_before": 1.355,
+    "median_after": 1.088,
+    "median_before": 1.279
+   }
+  },
   "scale_applied": 0.581,
+  "scale_pre_2020": 0.691,
   "unscaled_classes": {
    "0": 132,
    "1": 121,
@@ -479,6 +517,89 @@
    "median_ratio": 1.313,
    "ratio_p25": 0.992,
    "ratio_p75": 1.737,
+   "refit_since_2020": {
+    "applied_to": "classcode 4; classcode 2 and 3 and residential-class main blocks keep the 2014 to 2019 fit",
+    "block_median": 0.497,
+    "blocks": 15,
+    "by_class_era": {
+     "2, 2014 to 2019": {
+      "blocks": 28,
+      "ci95": [
+       1.135,
+       2.627
+      ],
+      "factor": 1.6841,
+      "streets": 4
+     },
+     "3, 2014 to 2019": {
+      "blocks": 108,
+      "ci95": [
+       0.842,
+       1.04
+      ],
+      "factor": 1.0032,
+      "streets": 29
+     },
+     "4, 2014 to 2019": {
+      "blocks": 171,
+      "ci95": [
+       0.736,
+       1.076
+      ],
+      "factor": 0.9195,
+      "streets": 59
+     },
+     "4, 2022 on": {
+      "blocks": 15,
+      "ci95": [
+       0.376,
+       1.512
+      ],
+      "factor": 0.4965,
+      "streets": 9
+     },
+     "5, 2014 to 2019": {
+      "blocks": 35,
+      "ci95": [
+       0.439,
+       2.236
+      ],
+      "factor": 0.8206,
+      "streets": 11
+     }
+    },
+    "by_classcode": {
+     "2": 0,
+     "3": 0,
+     "4": 15
+    },
+    "ci95": [
+     0.376,
+     1.512
+    ],
+    "error_before": 2.014,
+    "error_holdout": 1.424,
+    "factor": 0.4965,
+    "street_medians": {
+     "CALIFORNIA": 0.95,
+     "CASTRO": 0.476,
+     "FOERSTER": 1.803,
+     "MARIPOSA": 0.376,
+     "PLYMOUTH": 0.36,
+     "PRESIDIO": 0.464,
+     "SILVER": 0.673,
+     "VICENTE": 0.497,
+     "VISITACION": 1.512
+    },
+    "streets": 9,
+    "telraam_check": {
+     "blocks": 6,
+     "error_after": 1.591,
+     "error_before": 1.93,
+     "median_after": 1.05,
+     "median_before": 0.521
+    }
+   },
    "scale_by_model_volume": [
     {
      "curve_at_middle": 1.53,
@@ -520,9 +641,9 @@
      "people": 0
     },
     "modelled": {
-     "blocks": 43,
-     "miles": 3.9,
-     "people": 2
+     "blocks": 113,
+     "miles": 8.8,
+     "people": 7
     }
    },
    {
@@ -534,9 +655,9 @@
      "people": 1
     },
     "modelled": {
-     "blocks": 92,
-     "miles": 5.9,
-     "people": 11
+     "blocks": 80,
+     "miles": 5.1,
+     "people": 7
     }
    },
    {
@@ -545,12 +666,12 @@
     "measured": {
      "blocks": 38,
      "miles": 3.2,
-     "people": 1
+     "people": 2
     },
     "modelled": {
-     "blocks": 114,
-     "miles": 7.2,
-     "people": 3
+     "blocks": 383,
+     "miles": 22.3,
+     "people": 32
     }
    },
    {
@@ -559,12 +680,12 @@
     "measured": {
      "blocks": 98,
      "miles": 7.4,
-     "people": 6
+     "people": 9
     },
     "modelled": {
-     "blocks": 501,
-     "miles": 28.5,
-     "people": 37
+     "blocks": 1067,
+     "miles": 60.5,
+     "people": 103
     }
    },
    {
@@ -573,12 +694,12 @@
     "measured": {
      "blocks": 133,
      "miles": 10.0,
-     "people": 20
+     "people": 29
     },
     "modelled": {
-     "blocks": 1543,
-     "miles": 83.8,
-     "people": 190
+     "blocks": 1124,
+     "miles": 57.7,
+     "people": 184
     }
    },
    {
@@ -587,12 +708,12 @@
     "measured": {
      "blocks": 96,
      "miles": 5.4,
-     "people": 30
+     "people": 38
     },
     "modelled": {
-     "blocks": 1316,
-     "miles": 69.5,
-     "people": 319
+     "blocks": 842,
+     "miles": 44.5,
+     "people": 208
     }
    },
    {
@@ -695,15 +816,15 @@
   "Arlington Mateo-Richland"
  ],
  "sources": {
-  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-29]",
+  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-02]",
   "champ": "https://api.sfcta.org/api/hwynet_weekday",
   "counts": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635",
   "housing": "data/extract/census-blocks/2020.json",
   "people": {
-   "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-24]",
-   "fatality_log": "[DataSF dau3-4s8f \u2014 queried 2026-11-22]",
-   "parties": "[DataSF 8gtc-pjc6 \u2014 queried 2026-11-22]",
-   "victims": "[DataSF nwes-mmgh \u2014 queried 2026-11-22]"
+   "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-19]",
+   "fatality_log": "[DataSF dau3-4s8f \u2014 queried 2026-11-19]",
+   "parties": "[DataSF 8gtc-pjc6 \u2014 queried 2026-11-19]",
+   "victims": "[DataSF nwes-mmgh \u2014 queried 2026-11-19]"
   },
   "slow_streets": "data/slow-streets/evaluations.csv",
   "vehicles": "https://api.censusreporter.org/1.0/data/show/acs2024_5yr?table_ids=B25044&geo_ids=140|05000US06075"
@@ -720,49 +841,49 @@
   "main_blocks": 9,
   "main_vs_next_model_blocks": {
    "blocks": 7,
-   "median_ratio": 0.48,
+   "median_ratio": 0.83,
    "rows": [
     {
      "cnn": "805000",
-     "model_peak": 808,
+     "model_peak": 401,
      "next_blocks": [
       "804000"
      ],
-     "ratio": 0.48,
+     "ratio": 0.97,
      "telraam": "9000010981",
      "telraam_peak": 388
     },
     {
      "cnn": "2414000",
-     "model_peak": 392,
+     "model_peak": 194,
      "next_blocks": [
       "2413000",
       "2415000"
      ],
-     "ratio": 1.53,
+     "ratio": 3.08,
      "telraam": "9000009991",
      "telraam_peak": 600
     },
     {
      "cnn": "3576000",
-     "model_peak": 1554,
+     "model_peak": 772,
      "next_blocks": [
       "3575000",
       "3577000"
      ],
-     "ratio": 0.3,
+     "ratio": 0.61,
      "telraam": "9000005491",
      "telraam_peak": 470
     },
     {
      "cnn": "8750201",
-     "model_peak": 925,
+     "model_peak": 459,
      "next_blocks": [
       "8749101",
       "8749201",
       "8750202"
      ],
-     "ratio": 0.11,
+     "ratio": 0.23,
      "telraam": "9000010369",
      "telraam_peak": 105
     },
@@ -792,12 +913,12 @@
     },
     {
      "cnn": "11453000",
-     "model_peak": 1096,
+     "model_peak": 544,
      "next_blocks": [
       "11452000",
       "11454000"
      ],
-     "ratio": 0.48,
+     "ratio": 0.97,
      "telraam": "9000005731",
      "telraam_peak": 526
     }

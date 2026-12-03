@@ -940,7 +940,13 @@ def dept_pages_checks(root):
         Table("department-pages/matches", matches, floor=250, max_drop=0.10, key="id",
               required=["id", "department", "name"]),
         # A job linked to its own page carries the page's address, title and department.
-        Table("department-pages/linked", linked, floor=120, max_drop=0.15, key="id",
+        # The jobs are the coordination feed's current ones (btxj-k9uh), which leave the
+        # feed once their end date passes, so the linked count drifts down between new
+        # jobs arriving. The floor sits below that churn; max_drop catches a broken read.
+        # It was 120, the count on 2026-09-29; on 2026-12-01 it fell to 118 when
+        # dotmaps:31562 (Various Locations Pavement Renovation No 68, end 2026-11-30)
+        # and dotmaps:8136 (Hoffman Avenue Sewer Replacement, end 2026-11-29) left the feed.
+        Table("department-pages/linked", linked, floor=100, max_drop=0.15, key="id",
               required=["url", "title", "pageDepartment", "method"]),
         # A closest official source says what it is and why it is the closest.
         Table("department-pages/closest", closest, floor=40, max_drop=0.20, key="id",

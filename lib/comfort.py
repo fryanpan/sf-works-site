@@ -112,7 +112,8 @@ for a network built by hand, keeps the per-crossing models below.
   uncontrolled level. Walking across an all-way stop sits between the uncontrolled and signal levels for its traffic,
   placed by its pedestrian crash rate per walker on a log scale (ALL_WAY_WALK_CRASH_RR): Bryan approved a walking
   penalty at all-way stops on 2026-12-03 (review item r-dnCmocXJ7u4v, docs/decisions/street-safety.md in sf-works),
-  after the injury check found all-way stop corners at 2.2 times the per-walker rate of uncontrolled ones. Biking
+  after the injury check found all-way stop corners at 2.2 times the per-walker rate of corners with neither a signal
+  nor an all-way stop (two-way stops included). Biking
   across an all-way stop keeps the higher of the two levels; biking across a stopped side street has no level and stays unscored. The
   per-crossing share rides along as model_share. Left turns keep the per-crossing models (lib/bike_turns.py calls
   crossing_model()). The rulings (walking signals keep HCM, biking signals levelled, stops, the network's own hour)
@@ -329,7 +330,11 @@ CORNER_CONTROLS = ("signal", "all_way", "side_stop", "uncontrolled")   # walking
 # (analysis/crash-profiles/corner-levels.py). Stop signs also go where crashes already were, so the ratio overstates
 # what the sign itself does: Lovell and Hauer (1986) found fewer pedestrian crashes after conversions to all-way stops,
 # and Deng (2019, 53 conversions in Washington, DC) found all pedestrian crashes not significantly changed and
-# straight-hit pedestrian crashes up. The research is in the comfort validation note.
+# straight-hit pedestrian crashes up. The research is in the comfort validation note. The placement is a convention:
+# the fit's exposure elasticity is 0.42, not 1, and other specifications put w between 0.30 (the low end of the
+# all-way interval) and 0.84 (crashes per modelled walker taken literally), a busy level of 0.70 to 0.63; adding the
+# crossed street's traffic, lanes and marking gives 0.65 to 0.67. This one sits at the small end. The level is flat by
+# marking, so a marked all-way crossing scores below a marked uncontrolled one (Fable review, 2026-12-03).
 ALL_WAY_WALK_CRASH_RR = {"all_way": 2.204, "signal": 6.9}
 # {mode: {"control busy|quiet": share}}: a stopped crossing (all-way or side street) at the higher of the models' mean
 # over signal and over uncontrolled crossings of its traffic class, except walking across an all-way stop, placed
@@ -339,15 +344,15 @@ CORNER_LEVELS = {
     "walk": {"all_way busy": 0.688, "all_way quiet": 0.779, "side_stop busy": 0.74, "side_stop quiet": 0.809,
              "uncontrolled busy": 0.74, "uncontrolled quiet": 0.809,
              "uncontrolled busy marked": 0.836, "uncontrolled busy unmarked": 0.711,
-             "uncontrolled quiet marked": 0.892, "uncontrolled quiet unmarked": 0.789},
-    "bike": {"signal busy": 0.448, "signal quiet": 0.533, "all_way busy": 0.485, "all_way quiet": 0.655,
+             "uncontrolled quiet marked": 0.892, "uncontrolled quiet unmarked": 0.79},
+    "bike": {"signal busy": 0.448, "signal quiet": 0.531, "all_way busy": 0.485, "all_way quiet": 0.655,
              "uncontrolled busy": 0.485, "uncontrolled quiet": 0.655},
 }
 SHARED_TABLE = {
-    "1": [[35.0, 0.377], [57.0, 0.292], [74.0, 0.288], [84.5, 0.284], [None, 0.283]],
+    "1": [[35.0, 0.377], [57.0, 0.292], [73.0, 0.288], [84.5, 0.284], [None, 0.283]],
     "2": [[169.0, 0.274], [277.0, 0.265], [None, 0.218]],
-    "3": [[500.0, 0.173], [778.0, 0.152], [1156.0, 0.128], [1718.0, 0.093], [None, 0.062]],
-    "4": [[494.0, 0.04], [969.0, 0.033], [1508.0, 0.026], [2275.0, 0.02], [None, 0.012]],
+    "3": [[501.0, 0.173], [783.0, 0.152], [1158.0, 0.128], [1729.0, 0.093], [None, 0.062]],
+    "4": [[483.0, 0.04], [961.0, 0.032], [1509.0, 0.025], [2296.0, 0.02], [None, 0.012]],
 }
 
 

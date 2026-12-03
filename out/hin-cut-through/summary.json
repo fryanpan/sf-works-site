@@ -1,14 +1,14 @@
 {
  "about": "Residential blocks (centerline classcode 5, STREETS layers) and main-street blocks (main_streets) by two-way peak-hour vehicles, by how the volume was found. See tools/street-safety/hin-cut-through.py.",
  "calibration": {
-  "blocks": 550,
+  "blocks": 549,
   "class_agree": 151,
-  "class_within_one": 383,
+  "class_within_one": 382,
   "median": 0.1027,
   "modal_class_guess": 208,
   "note": "counted residential block's daily / its parallel main block's daily (counted or modelled)",
-  "p25": 0.0421,
-  "p75": 0.2568
+  "p25": 0.0423,
+  "p75": 0.256
  },
  "carried_validation": {
   "floor_held": 519,
@@ -82,9 +82,9 @@
    "daily_from": 0,
    "daily_to": 901,
    "estimated": {
-    "blocks": 725,
-    "blocks_after_residents": 830,
-    "miles": 56.3,
+    "blocks": 739,
+    "blocks_after_residents": 845,
+    "miles": 57.4,
     "people": 10
    },
    "label": "under 1.5 a minute",
@@ -114,9 +114,9 @@
    "daily_from": 901,
    "daily_to": 1802,
    "estimated": {
-    "blocks": 1121,
-    "blocks_after_residents": 1085,
-    "miles": 75.6,
+    "blocks": 1107,
+    "blocks_after_residents": 1068,
+    "miles": 74.4,
     "people": 21
    },
    "label": "1.5 to 3 a minute",
@@ -146,9 +146,9 @@
    "daily_from": 1802,
    "daily_to": 3604,
    "estimated": {
-    "blocks": 627,
+    "blocks": 623,
     "blocks_after_residents": 577,
-    "miles": 46.9,
+    "miles": 46.3,
     "people": 8
    },
    "label": "3 to 6 a minute",
@@ -178,9 +178,9 @@
    "daily_from": 3604,
    "daily_to": 7208,
    "estimated": {
-    "blocks": 64,
-    "blocks_after_residents": 45,
-    "miles": 6.0,
+    "blocks": 70,
+    "blocks_after_residents": 49,
+    "miles": 6.7,
     "people": 2
    },
    "label": "6 to 12 a minute",
@@ -233,8 +233,8 @@
   },
   {
    "carried": {
-    "blocks": 1,
-    "blocks_after_residents": 1,
+    "blocks": 0,
+    "blocks_after_residents": 0,
     "miles": 0.0,
     "people": 0
    },
@@ -249,9 +249,9 @@
    },
    "label": "24 to 48 a minute",
    "measured": {
-    "blocks": 2,
-    "blocks_after_residents": 2,
-    "miles": 0.2,
+    "blocks": 1,
+    "blocks_after_residents": 1,
+    "miles": 0.1,
     "people": 0
    },
    "modelled": {
@@ -453,20 +453,20 @@
  },
  "coverage": {
   "carried": {
-   "blocks": 916,
+   "blocks": 915,
    "miles": 59.3
   },
   "estimated": {
-   "blocks": 2540,
-   "miles": 184.9
+   "blocks": 2542,
+   "miles": 185.0
   },
   "main": {
    "blocks": 348,
    "miles": 25.7
   },
   "measured": {
-   "blocks": 1180,
-   "miles": 109.1
+   "blocks": 1179,
+   "miles": 109.0
   },
   "modelled": {
    "blocks": 1013,
@@ -480,21 +480,37 @@
  "estimated_range": {
   "high": {
    "0": 204,
-   "1": 359,
-   "2": 930,
-   "3": 924,
-   "4": 117,
+   "1": 369,
+   "2": 925,
+   "3": 918,
+   "4": 120,
    "5": 6
   },
   "low": {
-   "0": 2435,
-   "1": 99,
+   "0": 2431,
+   "1": 105,
    "2": 6
   }
  },
  "frontage_roads": {
   "blocks": 37,
-  "rule": "a residential-class block beside a same-named classcode 2 to 4 block, not its other carriageway, takes no SF-CHAMP link (frontage_roads())",
+  "counts_moved_to_main": [
+   [
+    "9875101",
+    "9875301"
+   ]
+  ],
+  "main_counts_dropped": [
+   [
+    "9878101",
+    "9878301"
+   ],
+   [
+    "9878201",
+    "9878401"
+   ]
+  ],
+  "rule": "a residential-class block beside a same-named classcode 2 to 4 block whose road carries both directions there takes no SF-CHAMP link (frontage_roads())",
   "streets": {
    "GEARY BLVD": 3,
    "GREAT HWY": 1,
@@ -518,65 +534,65 @@
    "note": "undated hwynet_weekday v_1 / SFMTA's SF-CHAMP 2019 Base DAILY_TOT (links >= 5,001 a day only), same directed link"
   },
   "champ_vs_count": {
-   "blocks": 337,
+   "blocks": 338,
    "class_agree_scaled_in_sample": 174,
    "curve": {
-    "A": 13.6847,
-    "B": 0.7151,
+    "A": 11.7943,
+    "B": 0.7299,
     "applied": "count = A x model^B, model held within 361 to 108835"
    },
    "fit_on": "main-street blocks with a 2014 to 2019 count and an SF-CHAMP figure",
-   "median_ratio": 1.306,
+   "median_ratio": 1.309,
    "ratio_p25": 0.992,
-   "ratio_p75": 1.678,
+   "ratio_p75": 1.666,
    "refit_since_2020": {
     "applied_to": "classcode 4; classcode 2 and 3 and residential-class main blocks keep the 2014 to 2019 fit",
-    "block_median": 0.501,
+    "block_median": 0.508,
     "blocks": 15,
     "by_class_era": {
      "2, 2014 to 2019": {
       "blocks": 28,
       "ci95": [
-       1.113,
-       2.645
+       1.097,
+       2.662
       ],
-      "factor": 1.6467,
+      "factor": 1.617,
       "streets": 4
      },
      "3, 2014 to 2019": {
-      "blocks": 108,
+      "blocks": 109,
       "ci95": [
-       0.847,
-       1.048
+       0.852,
+       1.055
       ],
-      "factor": 0.9905,
+      "factor": 0.9993,
       "streets": 29
      },
      "4, 2014 to 2019": {
       "blocks": 171,
       "ci95": [
-       0.748,
-       1.084
+       0.758,
+       1.091
       ],
-      "factor": 0.9149,
+      "factor": 0.9144,
       "streets": 59
      },
      "4, 2022 on": {
       "blocks": 15,
       "ci95": [
-       0.385,
-       1.595
+       0.392,
+       1.67
       ],
-      "factor": 0.5007,
+      "factor": 0.5046,
       "streets": 9
      },
      "5, 2014 to 2019": {
       "blocks": 30,
       "ci95": [
-       0.61,
-       2.297
+       0.612,
+       2.35
       ],
-      "factor": 1.0429,
+      "factor": 1.053,
       "streets": 10
      }
     },
@@ -586,58 +602,58 @@
      "4": 15
     },
     "ci95": [
-     0.385,
-     1.595
+     0.392,
+     1.67
     ],
-    "error_before": 1.997,
-    "error_holdout": 1.432,
-    "factor": 0.5007,
+    "error_before": 1.982,
+    "error_holdout": 1.438,
+    "factor": 0.5046,
     "street_medians": {
-     "CALIFORNIA": 0.968,
-     "CASTRO": 0.481,
-     "FOERSTER": 1.916,
-     "MARIPOSA": 0.385,
-     "PLYMOUTH": 0.368,
-     "PRESIDIO": 0.466,
-     "SILVER": 0.682,
-     "VICENTE": 0.501,
-     "VISITACION": 1.595
+     "CALIFORNIA": 0.984,
+     "CASTRO": 0.486,
+     "FOERSTER": 2.02,
+     "MARIPOSA": 0.392,
+     "PLYMOUTH": 0.376,
+     "PRESIDIO": 0.468,
+     "SILVER": 0.691,
+     "VICENTE": 0.505,
+     "VISITACION": 1.67
     },
     "streets": 9,
     "telraam_check": {
      "blocks": 6,
-     "error_after": 1.586,
-     "error_before": 1.929,
-     "median_after": 1.041,
+     "error_after": 1.581,
+     "error_before": 1.927,
+     "median_after": 1.033,
      "median_before": 0.521
     }
    },
    "scale_by_model_volume": [
     {
-     "curve_at_middle": 1.473,
+     "curve_at_middle": 1.425,
      "from": 0,
      "pairs": 23,
      "scale": 3.683,
      "to": 5000
     },
     {
-     "curve_at_middle": 1.077,
+     "curve_at_middle": 1.059,
      "from": 5000,
      "pairs": 29,
      "scale": 1.19,
      "to": 10000
     },
     {
-     "curve_at_middle": 0.884,
+     "curve_at_middle": 0.878,
      "from": 10000,
      "pairs": 118,
      "scale": 0.741,
      "to": 20000
     },
     {
-     "curve_at_middle": 0.725,
+     "curve_at_middle": 0.728,
      "from": 20000,
-     "pairs": 167,
+     "pairs": 168,
      "scale": 0.72,
      "to": null
     }
@@ -653,9 +669,9 @@
      "people": 0
     },
     "modelled": {
-     "blocks": 118,
-     "miles": 9.1,
-     "people": 7
+     "blocks": 121,
+     "miles": 9.5,
+     "people": 12
     }
    },
    {
@@ -667,17 +683,17 @@
      "people": 1
     },
     "modelled": {
-     "blocks": 87,
-     "miles": 5.3,
-     "people": 7
+     "blocks": 89,
+     "miles": 5.2,
+     "people": 2
     }
    },
    {
     "class": 2,
     "label": "3 to 6 a minute",
     "measured": {
-     "blocks": 35,
-     "miles": 3.2,
+     "blocks": 33,
+     "miles": 3.1,
      "people": 2
     },
     "modelled": {
@@ -695,9 +711,9 @@
      "people": 9
     },
     "modelled": {
-     "blocks": 1047,
-     "miles": 59.2,
-     "people": 102
+     "blocks": 1045,
+     "miles": 59.3,
+     "people": 99
     }
    },
    {
@@ -709,23 +725,23 @@
      "people": 27
     },
     "modelled": {
-     "blocks": 1125,
-     "miles": 58.1,
-     "people": 184
+     "blocks": 1118,
+     "miles": 57.6,
+     "people": 187
     }
    },
    {
     "class": 5,
     "label": "24 to 48 a minute",
     "measured": {
-     "blocks": 95,
-     "miles": 5.4,
-     "people": 38
+     "blocks": 98,
+     "miles": 5.5,
+     "people": 40
     },
     "modelled": {
-     "blocks": 834,
-     "miles": 43.8,
-     "people": 209
+     "blocks": 838,
+     "miles": 43.9,
+     "people": 208
     }
    },
    {
@@ -737,19 +753,19 @@
      "people": 22
     },
     "modelled": {
-     "blocks": 26,
+     "blocks": 25,
      "miles": 1.4,
-     "people": 14
+     "people": 13
     }
    }
   ],
   "coverage": {
    "measured": {
-    "blocks": 426,
+    "blocks": 427,
     "miles": 30.9
    },
    "modelled": {
-    "blocks": 3624,
+    "blocks": 3623,
     "miles": 199.6
    },
    "none": {
@@ -793,7 +809,7 @@
  "measured_pandemic_only": 148,
  "measured_years": {
   "2014": 31,
-  "2015": 160,
+  "2015": 159,
   "2016": 52,
   "2017": 230,
   "2018": 90,
@@ -853,32 +869,32 @@
   "main_blocks": 9,
   "main_vs_next_model_blocks": {
    "blocks": 7,
-   "median_ratio": 0.83,
+   "median_ratio": 0.82,
    "rows": [
     {
      "cnn": "805000",
-     "model_peak": 398,
+     "model_peak": 396,
      "next_blocks": [
       "804000"
      ],
-     "ratio": 0.97,
+     "ratio": 0.98,
      "telraam": "9000010981",
      "telraam_peak": 388
     },
     {
      "cnn": "2414000",
-     "model_peak": 190,
+     "model_peak": 186,
      "next_blocks": [
       "2413000",
       "2415000"
      ],
-     "ratio": 3.17,
+     "ratio": 3.23,
      "telraam": "9000009991",
      "telraam_peak": 600
     },
     {
      "cnn": "3576000",
-     "model_peak": 779,
+     "model_peak": 785,
      "next_blocks": [
       "3575000",
       "3577000"
@@ -889,7 +905,7 @@
     },
     {
      "cnn": "8750201",
-     "model_peak": 458,
+     "model_peak": 457,
      "next_blocks": [
       "8749101",
       "8749201",
@@ -901,7 +917,7 @@
     },
     {
      "cnn": "9273101",
-     "model_peak": 1902,
+     "model_peak": 1913,
      "next_blocks": [
       "9272101",
       "9272201",
@@ -914,12 +930,12 @@
     },
     {
      "cnn": "9768000",
-     "model_peak": 1919,
+     "model_peak": 1930,
      "next_blocks": [
       "9767000",
       "9769000"
      ],
-     "ratio": 0.83,
+     "ratio": 0.82,
      "telraam": "9000009987",
      "telraam_peak": 1588
     },

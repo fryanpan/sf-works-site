@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sets lib/comfort.py's simplified scores: CORNER_LEVELS (eight corner levels per mode, from the comfort models, not from crashes) and SHARED_TABLE (shared-lane shares ranked by the Mekuria, Furth and Nixon mixed-traffic table, keeping the EMC calibration), and prints them to paste in.
+"""Sets lib/comfort.py's simplified scores: CORNER_LEVELS (eight corner levels per mode, from the comfort models; walking across an all-way stop is placed between two of them by crash rates) and SHARED_TABLE (shared-lane shares ranked by the Mekuria, Furth and Nixon mixed-traffic table, keeping the EMC calibration), and prints them to paste in.
 
     python3 analysis/crash-profiles/corner-levels.py          # prints both tables as Python and a summary
     python3 analysis/crash-profiles/corner-levels.py --check  # exit 1 if lib/comfort.py's tables differ from a refit

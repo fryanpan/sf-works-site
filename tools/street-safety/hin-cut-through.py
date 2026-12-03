@@ -174,6 +174,10 @@ KINDS = ("measured", "modelled", "carried", "estimated")
 MATCH_FT, ANGLE, PAR_FT, NEAR_FT, CELL = 60, 20, 660, 60, 500
 OPPOSED = 30     # degrees off antiparallel that two one-way halves of a divided road may run
 DISAGREE = 3     # count-days on one block this many times apart are not averaged (measured())
+# A count on a frontage road or the main road beside it, as a share of the main road's SF-CHAMP daily, that says which
+# roadway was counted (frontage_roads(), main()). Octavia's misfiled counts read 0.05 and 0.65 of the model; the middle
+# half of the main-street count/model ratios fitted below runs from 0.60 to 1.01 (summary main_streets.champ_vs_count).
+FRONT_COUNT_MAIN, FRONT_COUNT_LOCAL = 0.25, 0.1
 DUAL_FT = 150    # a divided road's other carriageway, or the other one-direction link of a two-way street, lies within this
 # SF-CHAMP over the counts on main streets is not flat: it overstates small mains and understates big ones, so the
 # count/model scale is fitted per band of the model's own daily volume.
@@ -1145,6 +1149,9 @@ def main():
             meas[cnn] = m
     mod = modelled(blocks, champ_links())
     front = frontage_roads(blocks, res)   # a frontage road never takes the main road's link beside it
+    check(all(c in front for c in ("7704000", "12957000", "9877101")) and
+          not any(c in front for c in ("2170102", "8048102", "185207", "7710206")),
+          "frontage_roads() flags Junipero Serra's and Octavia's frontage roads and none of the classcode-5 carriageways")
     for c in front:
         mod.pop(c, None)
     main_like ={c for c in res if res[c]["rampish"] or (c in mod and mod[c]["ft"] in MAJOR_FT)}
@@ -1190,6 +1197,24 @@ def main():
             by_name[(b["street"], frozenset((base(b["fname"]), base(b["tname"]))))].append(c)
     dual_by_name = sum(len(cs) for cs in by_name.values()
                        if len(cs) == 2 and opposed(mains[cs[0]], mains[cs[1]]))
+    # A count filed on the wrong one of a frontage road and its main road, which share a street name. A frontage road's
+    # count of FRONT_COUNT_MAIN or more of the main road's model is the main road's (Octavia Blvd's central roadway,
+    # 44.8k a day, is filed on local lane 9875101): it moves to the main block, unless that has a count of its own. A
+    # main block beside a frontage road whose count is under FRONT_COUNT_LOCAL of its model counted the local lane
+    # (Octavia's central roadway Page to Oak, 9878301 and 9878401, at 0.05 of the model) and takes no count.
+    count_moves = {"to_main": [], "dropped_main": []}
+    for f, m in sorted(front.items(), key=lambda kv: int(kv[0])):
+        model = mod_main.get(m, {}).get("daily")
+        if not model:
+            continue
+        if f in meas_main and meas_main[f]["daily"] >= FRONT_COUNT_MAIN * model:
+            if m not in meas_main:
+                meas_main[m] = meas_main[f]
+            meas.pop(f, None)
+            count_moves["to_main"].append([f, m])
+        if m in meas_main and meas_main[m]["daily"] < FRONT_COUNT_LOCAL * model and [f, m] not in count_moves["to_main"]:
+            del meas_main[m]
+            count_moves["dropped_main"].append([f, m])
     mmeas = {}
     for c in sorted(mains, key=int):
         m, o = meas_main.get(c), dual.get(c)
@@ -1577,8 +1602,9 @@ def main():
         "k": kinfo, "spill": SPILL, "spill_source": SPILL_SOURCE, "res_rate": RES_RATE, "res_source": RES_SOURCE,
         "residential_blocks": len(rows), "residential_miles": round(sum(r["ft"] for r in rows) / 5280, 1),
         "frontage_roads": {"blocks": len(front), "streets": dict(sorted(collections.Counter(res[c]["name"] for c in front).items())),
-                           "rule": "a residential-class block beside a same-named classcode 2 to 4 block, not its other "
-                                   "carriageway, takes no SF-CHAMP link (frontage_roads())"},
+                           "rule": "a residential-class block beside a same-named classcode 2 to 4 block whose road carries "
+                                   "both directions there takes no SF-CHAMP link (frontage_roads())",
+                           "counts_moved_to_main": count_moves["to_main"], "main_counts_dropped": count_moves["dropped_main"]},
         "coverage": {k: {"blocks": sum(1 for r in rows if r["kind"] == k),
                          "miles": round(sum(r["ft"] for r in rows if r["kind"] == k) / 5280, 1)} for k in KINDS + ("none", "main")},
         "measured_years": dict(sorted(collections.Counter(str(r["year"]) for r in mrows).items())),

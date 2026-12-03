@@ -184,8 +184,8 @@
   "reason": null
  },
  "dotmaps:25938": {
-  "listed": true,
-  "reason": null
+  "listed": false,
+  "reason": "finished: its published end, 2026-11-30, has passed, though the coordination feed still gives its status as Construction"
  },
  "dotmaps:25941": {
   "listed": true,
@@ -428,8 +428,8 @@
   "reason": null
  },
  "dotmaps:31562": {
-  "listed": true,
-  "reason": null
+  "listed": false,
+  "reason": "finished: its published end, 2026-11-30, has passed, though the coordination feed still gives its status as Construction"
  },
  "dotmaps:31563": {
   "listed": true,
@@ -628,8 +628,8 @@
   "reason": null
  },
  "dotmaps:40672": {
-  "listed": true,
-  "reason": null
+  "listed": false,
+  "reason": "finished: its published end, 2026-11-30, has passed, though the coordination feed still gives its status as Design"
  },
  "dotmaps:42062": {
   "listed": true,
@@ -944,8 +944,8 @@
   "reason": null
  },
  "dotmaps:63615": {
-  "listed": true,
-  "reason": null
+  "listed": false,
+  "reason": "finished: its published end, 2026-11-30, has passed, though the coordination feed still gives its status as Construction"
  },
  "dotmaps:63616": {
   "listed": true,
@@ -1048,6 +1048,10 @@
   "reason": null
  },
  "dotmaps:68789": {
+  "listed": true,
+  "reason": null
+ },
+ "dotmaps:69184": {
   "listed": true,
   "reason": null
  },
@@ -1376,8 +1380,8 @@
   "reason": "finished: its published end, 2025-12-31, has passed, though Public Works' project page (Status) still gives its status as In progress"
  },
  "dpw:35204": {
-  "listed": true,
-  "reason": null
+  "listed": false,
+  "reason": "finished: its published end, 2026-11-30, has passed, though Public Works' project page (Status) still gives its status as In progress"
  },
  "dpw:35214": {
   "listed": true,
@@ -1388,8 +1392,8 @@
   "reason": "finished: its published end, 2025-11-30, has passed, though Public Works' project page (Status) still gives its status as In progress"
  },
  "dpw:35461": {
-  "listed": true,
-  "reason": null
+  "listed": false,
+  "reason": "finished: its published end, 2026-11-30, has passed, though Public Works' project page (Status) still gives its status as In progress"
  },
  "dpw:35514": {
   "listed": true,
@@ -1399,11 +1403,19 @@
   "listed": true,
   "reason": null
  },
- "dpw:35732": {
+ "dpw:35692": {
   "listed": true,
   "reason": null
  },
+ "dpw:35732": {
+  "listed": false,
+  "reason": "finished: its published end, 2026-11-30, has passed, though Public Works' project page (Status) still gives its status as In progress"
+ },
  "dpw:35785": {
+  "listed": true,
+  "reason": null
+ },
+ "dpw:35852": {
   "listed": true,
   "reason": null
  },
@@ -1748,8 +1760,8 @@
   "reason": "finished: its published end, 2025-11-30, has passed, though SFMTA's project layer still gives its status as Legislated"
  },
  "sfmta:29746": {
-  "listed": true,
-  "reason": null
+  "listed": false,
+  "reason": "finished: its published end, 2026-11-30, has passed, though SFMTA's project layer still gives its status as Implementation / Construction"
  },
  "sfmta:29747": {
   "listed": false,
@@ -1808,6 +1820,10 @@
   "reason": null
  },
  "sfmta:44135": {
+  "listed": true,
+  "reason": null
+ },
+ "sfmta:44139": {
   "listed": true,
   "reason": null
  },
@@ -1927,9 +1943,13 @@
   "listed": true,
   "reason": null
  },
- "sfpuc-page:sanbrunoandblanken": {
+ "sfpuc-page:potrerohill": {
   "listed": true,
   "reason": null
+ },
+ "sfpuc-page:sanbrunoandblanken": {
+  "listed": false,
+  "reason": "finished: its published end, 2026-11-30, has passed, though SFPUC's project page (Project Phase) still gives its status as Construction"
  },
  "sfpuc-page:sepconstruction": {
   "listed": true,

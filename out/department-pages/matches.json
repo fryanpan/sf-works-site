@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29",
+ "generated": "2026-12-02",
  "method": "url, contract number, contract series with a shared street, name, the streets a title names, an acronym, or a contract number shared with another feed job; high and medium are linked. pageKind project is the job's own page, contract the department's page for its contract (a bid page), program a programme page listing it; only project and contract count as the job's page, and a job with neither may carry its closest official source",
  "published": {
   "Public Works": {
@@ -204,8 +204,8 @@
     "projectedYear": null,
     "estStart": "Summer 2026",
     "estEnd": "Summer 2027",
-    "blocks": 178,
-    "matchedBy": "PeopleSoft id 10043403, 99% of the job's blocks"
+    "blocks": 179,
+    "matchedBy": "PeopleSoft id 10043403, 100% of the job's blocks"
    },
    "closest": {
     "url": "https://sfpublicworks.org/street-resurfacing",
@@ -943,13 +943,6 @@
     "blocks": 40,
     "matchedBy": "PeopleSoft id 10038034, 100% of the job's blocks"
    }
-  },
-  {
-   "id": "dotmaps:25938",
-   "name": "PW Oceanside Treatment Plant Construction",
-   "department": "Public Works",
-   "contracts": [],
-   "series": []
   },
   {
    "id": "dotmaps:26063",
@@ -2299,36 +2292,6 @@
    "pageKind": "project"
   },
   {
-   "id": "dotmaps:31562",
-   "name": "Various Locations Pavement Renovation No 68",
-   "department": "Public Works",
-   "contracts": [
-    "1947I"
-   ],
-   "series": [
-    "pavement 68"
-   ],
-   "url": "https://sfpublicworks.org/index.php/VL68",
-   "title": "Various Locations Pavement Renovation Project #68",
-   "pageDepartment": "Public Works",
-   "pageStatus": "In progress",
-   "method": "series",
-   "confidence": "high",
-   "detail": "same contract series pavement No. 68, and the page names brightst, broadmoordr, cargoway",
-   "ownDepartment": true,
-   "pageKind": "project",
-   "pavingMap": {
-    "contract": "Various Locations Pavement Renovation No 68",
-    "jo": "10037805",
-    "phase": "Complete",
-    "projectedYear": "FY25-26",
-    "estStart": "Summer 2024",
-    "estEnd": "Fall 2026",
-    "blocks": 56,
-    "matchedBy": "PeopleSoft id 10037805, 64% of the job's blocks"
-   }
-  },
-  {
    "id": "dotmaps:31563",
    "name": "PW Various Locations Sewer Replacement No 19",
    "department": "Public Works",
@@ -2576,15 +2539,15 @@
    "department": "Public Works",
    "contracts": [],
    "series": [],
-   "url": "https://sfpublicworks.org/node/35692",
-   "title": "Mission Street Pavement Renovation and Sewer Rehabilitation Project",
+   "url": "https://bidopportunities.apps.sfdpw.org/CaseLoad/Details/2703",
+   "title": "Mission Street Pavement and Sewer Rehabilitation in the Mission District [Citywide Project Labor Agreement (PLA)]",
    "pageDepartment": "Public Works",
-   "pageStatus": "In progress",
-   "method": "name",
-   "confidence": "medium",
-   "detail": "names share 4 of 6 distinctive words (mission, pavement, rehabilitation, sewer)",
+   "pageStatus": "Out to bid",
+   "method": "manager",
+   "confidence": "high",
+   "detail": "the bid names the feed row's project manager, and both name missionst",
    "ownDepartment": true,
-   "pageKind": "project",
+   "pageKind": "contract",
    "pavingMap": {
     "contract": "Mission Street Pavement and Sewer Rehabilitation in the Mission District",
     "jo": "10041177",
@@ -2594,6 +2557,12 @@
     "estEnd": "Fall 2028",
     "blocks": 60,
     "matchedBy": "PeopleSoft id 10041177, 100% of the job's blocks"
+   },
+   "fallback": {
+    "url": "https://sfpublicworks.org/street-resurfacing",
+    "title": "Public Works paving map",
+    "department": "Public Works",
+    "why": "the map lists this contract as “Mission Street Pavement and Sewer Rehabilitation in the Mission District” (Planning, projected for FY26-27)"
    }
   },
   {
@@ -3169,8 +3138,8 @@
     "projectedYear": "FY26-27",
     "estStart": "Summer 2026",
     "estEnd": "Summer 2027",
-    "blocks": 128,
-    "matchedBy": "PeopleSoft id 10043402, 99% of the job's blocks"
+    "blocks": 126,
+    "matchedBy": "PeopleSoft id 10043402, 97% of the job's blocks"
    },
    "closest": {
     "url": "https://sfpublicworks.org/street-resurfacing",
@@ -3336,13 +3305,6 @@
   {
    "id": "dotmaps:39465",
    "name": "LHH M & O Wings",
-   "department": "Public Works",
-   "contracts": [],
-   "series": []
-  },
-  {
-   "id": "dotmaps:40672",
-   "name": "PW Saint Francis Wood Pedestrian Improvements",
    "department": "Public Works",
    "contracts": [],
    "series": []
@@ -4646,13 +4608,6 @@
    }
   },
   {
-   "id": "dotmaps:63615",
-   "name": "PW FS 19 Emergency Generator Replacement",
-   "department": "Public Works",
-   "contracts": [],
-   "series": []
-  },
-  {
    "id": "dotmaps:63616",
    "name": "As Needed Citywide Pavement Preservation Contract 5 (General As-Needed Contract G23)",
    "department": "Public Works",
@@ -5166,6 +5121,25 @@
    ]
   },
   {
+   "id": "dotmaps:69184",
+   "name": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+   "department": "Public Works",
+   "contracts": [
+    "1223I",
+    "WW-754"
+   ],
+   "series": [],
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4529",
+   "title": "WW-754 West SOMA, Panhandle, and Inner Sunset Sewer Improvements",
+   "pageDepartment": "SFPUC",
+   "pageStatus": "Bid posted",
+   "method": "contract",
+   "confidence": "high",
+   "detail": "the page is contract WW-754's bid",
+   "ownDepartment": false,
+   "pageKind": "contract"
+  },
+  {
    "id": "dotmaps:7980",
    "name": "PW Main St Streetscape Drainage Improvements",
    "department": "Public Works",
@@ -5474,25 +5448,6 @@
    "series": []
   },
   {
-   "id": "dotmaps:8136",
-   "name": "PW Hoffman Avenue Sewer Replacement (JV w PUC WD-2875)",
-   "department": "Public Works",
-   "contracts": [
-    "1275I",
-    "WD-2875"
-   ],
-   "series": [],
-   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4512",
-   "title": "WD-2875 8-inch and 12-inch Ductile Iron Water Main and Sewer Replacement on Grand View Avenue from Clipper Street to Romain Street, and Various Area Streets",
-   "pageDepartment": "SFPUC",
-   "pageStatus": "Bid posted",
-   "method": "contract",
-   "confidence": "high",
-   "detail": "the page is contract WD-2875's bid",
-   "ownDepartment": false,
-   "pageKind": "contract"
-  },
-  {
    "id": "dotmaps:8138",
    "name": "PW Various Locations Sewer Replacement No 18",
    "department": "Public Works",
@@ -5710,22 +5665,6 @@
   {
    "id": "dotmaps:8717",
    "name": "PEFWS Pipeline Contract E - 24-inch GGP Crossing",
-   "department": "SFPUC",
-   "contracts": [],
-   "series": [],
-   "url": "https://www.sfpuc.gov/construction-contracts/construction-projects/westside-fire",
-   "title": "Westside Emergency Firefighting Water System",
-   "pageDepartment": "SFPUC",
-   "pageStatus": null,
-   "method": "acronym",
-   "confidence": "medium",
-   "detail": "the page spells out PEFWS as “Potable Emergency Firefighting Water System”",
-   "ownDepartment": true,
-   "pageKind": "project"
-  },
-  {
-   "id": "dotmaps:8718",
-   "name": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
    "department": "SFPUC",
    "contracts": [],
    "series": [],

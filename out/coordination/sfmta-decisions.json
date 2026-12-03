@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-12-03",
  "rule": "An SFMTA project is listed when SFMTA tags it Bike, Walk, Vision Zero or Quick-Build, or its name or page names bike, slow street, quick-build, pedestrian, crossing, signal, traffic calming, safety or streetscape work, and it is not finished (by the layer's phase or its own page), not station, fleet or parking work, and, if SFMTA does not map it, its page shows something dated this year or last. A mapped project with no phase on the layer or its page whose timeline ends before last year, or one whose only walking or safety scope is in its page's words, is listed while its page dates work in the last year or to come, or the coordination feed carries its job. Any other project SFMTA maps on a plan block (transit, parking or wiring work on the same streets) is listed too, as transit or parking work, while its page dates a milestone, notice or construction date in the last two years or to come, or the coordination feed carries its job, unless it is a study, a plan, a pilot or work inside a station, tunnel, transit center, yard or vehicle.",
  "decisions": [
   {
@@ -171,7 +171,7 @@
    "layerPhase": "Legislated",
    "pagePhase": null,
    "listed": false,
-   "reason": "not current: listed only because its page's words name crossing, pedestrian, and its page dates no work since 2025-11 (latest nothing dated) and the coordination feed carries no job for it"
+   "reason": "not current: listed only because its page's words name crossing, pedestrian, and its page dates no work since 2025-12 (latest nothing dated) and the coordination feed carries no job for it"
   },
   {
    "id": "sfmta:22060",
@@ -522,7 +522,7 @@
    "layerPhase": null,
    "pagePhase": null,
    "listed": false,
-   "reason": "not current: no bike or pedestrian scope, and its page dates nothing since 2024-11 (latest 2021) and the coordination feed carries no job for it"
+   "reason": "not current: no bike or pedestrian scope, and its page dates nothing since 2024-12 (latest 2021) and the coordination feed carries no job for it"
   },
   {
    "id": "sfmta:1146",
@@ -2885,10 +2885,10 @@
     "Vision Zero",
     "Walk"
    ],
-   "layerPhase": "Legislated",
-   "pagePhase": "Construction",
+   "layerPhase": "Completed",
+   "pagePhase": null,
    "listed": false,
-   "reason": "finished: its published end, 2026-04-30, has passed, though SFMTA's project layer still gives its status as Legislated"
+   "reason": "finished: the layer's phase is Completed"
   },
   {
    "id": "sfmta:44135",
@@ -3300,7 +3300,7 @@
    "layerPhase": "Planning",
    "pagePhase": null,
    "listed": false,
-   "reason": "not current: listed only because its page's words name crossing, pedestrian, signal, traffic calming, and its page dates no work since 2025-11 (latest nothing dated) and the coordination feed carries no job for it"
+   "reason": "not current: listed only because its page's words name crossing, pedestrian, signal, traffic calming, and its page dates no work since 2025-12 (latest nothing dated) and the coordination feed carries no job for it"
   },
   {
    "id": "sfmta:823",
@@ -3313,7 +3313,7 @@
    "layerPhase": "Current",
    "pagePhase": null,
    "listed": false,
-   "reason": "not current: listed only because its page's words name pedestrian, signal, and its page dates no work since 2025-11 (latest nothing dated) and the coordination feed carries no job for it"
+   "reason": "not current: listed only because its page's words name pedestrian, signal, and its page dates no work since 2025-12 (latest nothing dated) and the coordination feed carries no job for it"
   },
   {
    "id": "sfmta-page:muni-forward-rapid-network",
@@ -3605,18 +3605,23 @@
    "layerPhase": null,
    "pagePhase": null,
    "listed": false,
-   "reason": "not current: no bike or pedestrian scope, and its page dates nothing since 2024-11 (latest nothing dated) and the coordination feed carries no job for it"
+   "reason": "not current: no bike or pedestrian scope, and its page dates nothing since 2024-12 (latest nothing dated) and the coordination feed carries no job for it"
   },
   {
-   "id": "sfmta-page:northern-embarcadero-quick-build-project",
+   "id": "sfmta:44139",
    "name": "Northern Embarcadero Quick-Build Project",
-   "page": "https://www.sfmta.com/projects/northern-embarcadero-quick-build-project",
-   "onLayer": false,
-   "tags": [],
+   "page": "https://www.sfmta.com/node/44139",
+   "onLayer": true,
+   "tags": [
+    "Accessibility",
+    "Bike",
+    "Drive and Park",
+    "Quick-Build"
+   ],
    "layerPhase": null,
    "pagePhase": null,
-   "listed": false,
-   "reason": "not on SFMTA's project map and nothing dated 2025 or later on its page (latest none, from nothing dated)"
+   "listed": true,
+   "reason": "SFMTA tags it Bike, Quick-Build"
   },
   {
    "id": "sfmta:1049",
@@ -3796,7 +3801,7 @@
    "layerPhase": "Implementation / Construction",
    "pagePhase": null,
    "listed": false,
-   "reason": "not current: no bike or pedestrian scope, and its page dates nothing since 2024-11 (latest 2020-02) and the coordination feed carries no job for it"
+   "reason": "not current: no bike or pedestrian scope, and its page dates nothing since 2024-12 (latest 2020-02) and the coordination feed carries no job for it"
   },
   {
    "id": "sfmta:762",
@@ -5486,8 +5491,8 @@
    ],
    "layerPhase": "Implementation / Construction",
    "pagePhase": null,
-   "listed": true,
-   "reason": "SFMTA tags it Vision Zero, Walk"
+   "listed": false,
+   "reason": "finished: its published end, 2026-11-30, has passed, though SFMTA's project layer still gives its status as Implementation / Construction"
   },
   {
    "id": "sfmta-page:whats-proposition-l",

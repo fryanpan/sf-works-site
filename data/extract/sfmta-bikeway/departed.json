@@ -1,5 +1,5 @@
 {
- "note": "Rows SFMTA deleted from its live bikeway layer, with their last attributes and line. Written by pipeline/refresh-extracts.py (scripts/lib/bikeway_departed.py); read by scripts/bike-network-history.py so a deletion does not change a closed year. Grow-only.",
+ "note": "Rows SFMTA deleted from its live bikeway layer, with their last attributes and line. Written by pipeline/refresh-extracts.py (lib/bikeway_departed.py); read by tools/bike-network/bike-network-history.py so a deletion does not change a closed year. Grow-only.",
  "records": [
   {
    "oid": 341,
@@ -736,6 +736,47 @@
     [
      -122.379992,
      37.727785
+    ]
+   ]
+  },
+  {
+   "oid": 14722,
+   "departed": "2026-12-02",
+   "row": {
+    "OBJECTID": 14722,
+    "CNN": 2847000.0,
+    "STREETNAME": "BEACH ST",
+    "FROM_ST": "POLK ST",
+    "TO_ST": "LARKIN ST",
+    "FACILITY_T": "CLASS IV",
+    "DIRECT": null,
+    "BARRIER": "SAFE-HIT POSTS",
+    "NOTES": null,
+    "FY": null,
+    "QTR": null,
+    "LENGTH": null,
+    "LENGTH_FT": null,
+    "INSTALL_YR": null,
+    "INSTALL_MO": null,
+    "UPDATE_YR": null,
+    "UPDATE_MO": null,
+    "CREATED_DATE": 1790967527000,
+    "LAST_EDITED_DATE": 1790967527000,
+    "SYMBOLOGY": null,
+    "BUFFERED": null,
+    "RAISED": null,
+    "CONTRAFLOW": null,
+    "BIKE_NTWK_SEG_ID": 11124,
+    "INROW": null
+   },
+   "pts": [
+    [
+     -122.422196,
+     37.806436
+    ],
+    [
+     -122.422208,
+     37.806435
     ]
    ]
   }

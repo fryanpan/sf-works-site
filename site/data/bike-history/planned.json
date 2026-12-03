@@ -1,9 +1,9 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-12-03",
  "source": "SFMTA project pages and project layer, as mirrored in out/sfmta-projects",
  "centerlines": {
   "dataset": "https://data.sf.gov/d/3psu-pn9h",
-  "queried": "2026-11-24"
+  "queried": "2026-12-02"
  },
  "projects": [
   {
@@ -1646,8 +1646,8 @@
    "name": "Mission / Geneva Safety Project",
    "page": "https://www.sfmta.com/node/2403",
    "year": 2026,
-   "quote": "Fall 2022 - Early 2026 Full Project Construction Pending",
-   "why": "\"bike lane connectivity upgrades\" on Geneva, no bikeway type named"
+   "quote": "2022 - 2026 Full Project Construction Completed",
+   "why": "\"bike lane connectivity upgrades\" on Geneva, completed 2026; no bikeway type named"
   },
   {
    "node": "1146",

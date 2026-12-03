@@ -1,7 +1,7 @@
 {
  "source": "dpw-projects",
  "key": "projects",
- "fetched_on": "2026-11-10",
+ "fetched_on": "2026-12-02",
  "meta": {
   "site": "https://sfpublicworks.org/projects"
  },
@@ -419,7 +419,7 @@
     "Alex Murillo",
     "Mission"
    ],
-   "description": "•    The contractor completed medians at the western and eastern side of 13th St & Folsom St and the southeast median at 13th & South Van Ness Ave •    Crews are finishing up curb ramp work at the US-101 On Ramp & South Van Ness & southeast corner of Mission/13th/Otis. •    Crews continue curb ramp and median work at the 13th & Folsom, 13th & South Van Ness, and the Mission/13th/Otis intersections. •    The Contractor is working on the traffic signals at the 13th & Folsom, 13th St & South Van Ness and the Mission/13th/Otis intersections.",
+   "description": "Crews continue curb ramp and median work at the US-101 On Ramp & South Van Ness Avenue, 13th Street & South Van Ness Avenue and the Mission/13th/Otis intersections. The Contractor is working on the traffic signals at the 13th Street & Folsom Street, 13th Street & South Van Ness Avenue and the Mission/13th/Otis intersections. First of its kind in San Francisco, new horizontal traffic lights were installed at the intersections of 13th Street/Folsom Street and 13th Street/South Van Ness Avenue. The 13th Street Safety Project will enhance safety and comfort for everyone who travels along the 13th Street corridor between Folsom Street and Valencia Street. The project aims to reduce conflicts among people walking, biking, and driving by implementing a series of targeted transportation safety improvements.",
    "documents": [],
    "streets": [
     "13th st",
@@ -427,12 +427,11 @@
     "isis st"
    ],
    "streetsMentioned": [
-    "folsom st",
-    "south van ness ave"
+    "south van ness ave",
+    "folsom st"
    ],
    "streetsRejected": [
-    "ness ave",
-    "13th folsom 13th st"
+    "ness ave"
    ],
    "cnns": [
     "13052101",
@@ -19901,6 +19900,102 @@
    ]
   },
   {
+   "id": "dpw:35852",
+   "node": "35852",
+   "url": "https://sfpublicworks.org/Station7",
+   "name": "San Francisco Fire Station No. 7 Replacement Project",
+   "status": "In progress",
+   "districts": [
+    9
+   ],
+   "costBand": "a",
+   "pageStatus": "In Progress",
+   "location": "2300 Folsom Street",
+   "budget": null,
+   "projectManager": "Ricardo Trejo",
+   "team": [
+    "San Francisco Public Works",
+    "Ricardo Trejo",
+    "Mission"
+   ],
+   "description": "The Fire Station 7 Replacement Project will provide a new, seismically resilient facility to support the San Francisco Fire Department’s (SFFD) emergency response operations and ensure continued delivery of essential fire and emergency medical services for the Mission District and surrounding communities. The existing station is outdated and requires major building and seismic improvements. Following a seismic evaluation, replacement of the existing station was determined to be a more practical approach than undertaking a comprehensive seismic retrofit. The new station will provide updated facilities to support firefighters, emergency response personnel and specialized units, while improving the station’s seismic safety, functionality and long-term operational reliability. The Fire Station 7 Replacement Project is funded through San Francisco's Earthquake Safety and Emergency Response (ESER) 2020 bond program, which supports seismic upgrades and improvements to City-owned public safety facilities.",
+   "documents": [],
+   "streets": [
+    "folsom st"
+   ],
+   "streetsMentioned": [],
+   "streetsRejected": [],
+   "cnns": [
+    "5650000",
+    "5651000",
+    "5652000",
+    "5653000",
+    "5654000",
+    "5655000",
+    "5656000",
+    "5657000",
+    "5658000",
+    "5659000",
+    "5660000",
+    "5661000",
+    "5662000",
+    "5663000",
+    "5664000",
+    "5665000",
+    "5666000",
+    "5667000",
+    "5668000",
+    "5669000",
+    "5670000",
+    "5671000",
+    "5672000",
+    "5673000",
+    "5674000",
+    "5675000",
+    "5676000",
+    "5677000",
+    "5678000",
+    "5679000",
+    "5680000",
+    "5681000",
+    "5682000",
+    "5683000",
+    "5684000",
+    "5685000",
+    "5686000",
+    "5687000",
+    "5688000",
+    "5689000",
+    "5690000",
+    "5691000",
+    "5692000",
+    "5693000",
+    "5694000",
+    "5695000",
+    "5696000",
+    "5697000",
+    "5698000",
+    "5699000",
+    "5700000",
+    "5701001",
+    "5701002",
+    "5702000",
+    "5703000",
+    "5704000",
+    "5705000",
+    "5706001",
+    "5707000",
+    "5708000",
+    "5709000",
+    "5710000",
+    "5711000",
+    "5712000",
+    "5713000",
+    "5714000",
+    "5715000"
+   ]
+  },
+  {
    "id": "dpw:35062",
    "node": "35062",
    "url": "https://sfpublicworks.org/index.php/navigationcenter",
@@ -22978,7 +23073,7 @@
     "Benjamin Peterson",
     "Mission"
    ],
-   "description": "Starting on Monday, November 2nd, our construction crews will be replacing the water line and installing a new fire hydrant on Fremont Street near the Mission Street intersection. This work is expected to take roughly 1 month to complete. Water line replacement work will be taking place on Fremont Street in the bus lane and parking lane and will not have any impact on Mission Street traffic. This work will require temporary lane closures on Fremont Street and restrictions to the white curb loading zone at 50 Fremont Street. The first step of this work is to demolish the roadway above the existing water line. Demolition work will produce sustained loud noise over the first few days of construction. Once water line replacement and fire hydrant installation are complete, we will begin sidewalk reconstruction work at Fremont and Mission Streets. On Thursday, September 24th, we will begin constructing a new concrete bus pad on Mission Street, near the Fremont Street intersection at the bus island. This work will take 2 to 3 days to complete, with about a week needed post-construction for the newly-poured concrete to cure and harden before the lane can be reopened to vehicle traffic. We are aiming to have the impacted lane of Mission Street reopened by mid-late next week.",
+   "description": "November 30, 2026: New Emergency Firefighting Water System line to be installed this week, sidewalk work starting in mid-December. Starting on Monday, November 30th, our crews will be installing a new main line for the Emergency Firefighting Water System (EFWS) on Fremont Street near the Mission Street intersection. Barring any unforeseen issues, we expect this work to be complete by Friday, December 4th. Once this, and all related water line work is complete, we will begin reconstructing the sidewalk, curb, gutter and curb ramps on Fremont Street near the Mission Street intersection, in front of 50 Fremont Street. We expect this work to begin on December 18th. Additional notice will be provided before the start of this work. Starting on Monday, November 2nd, our construction crews will be replacing the water line and installing a new fire hydrant on Fremont Street near the Mission Street intersection. This work is expected to take roughly 1 month to complete.",
    "documents": [],
    "streets": [
     "fremont st",
@@ -22987,11 +23082,7 @@
     "01st st"
    ],
    "streetsMentioned": [],
-   "streetsRejected": [
-    "will be taking pl",
-    "taking pl",
-    "impacted ln"
-   ],
+   "streetsRejected": [],
    "cnns": [
     "100000",
     "101000",

@@ -1,7 +1,7 @@
 {
- "generated": "2026-11-30",
+ "generated": "2026-12-03",
  "coordination": "site/data/coordination.json",
- "coordinationGenerated": "2026-11-30",
+ "coordinationGenerated": "2026-12-03",
  "C1": [
   {
    "body": "SFMTA engineering hearings",
@@ -9,7 +9,7 @@
    "read": true,
    "first": "2019-08-16",
    "last": "2026-11-13",
-   "daysSinceLast": 17,
+   "daysSinceLast": 20,
    "held": 148,
    "missing": 1,
    "missingShare": 0.0068,
@@ -26,11 +26,11 @@
    "mirror": "sfmta-board",
    "read": true,
    "first": "2019-01-15",
-   "last": "2026-11-17",
-   "daysSinceLast": 13,
-   "held": 186,
-   "missing": 1,
-   "missingShare": 0.0054,
+   "last": "2026-12-01",
+   "daysSinceLast": 2,
+   "held": 187,
+   "missing": 2,
+   "missingShare": 0.0107,
    "items": 3717,
    "fullTitles": true,
    "startsBy2019": true,
@@ -44,12 +44,12 @@
    "mirror": "bos-meetings",
    "read": true,
    "first": "2019-01-07",
-   "last": "2026-11-30",
+   "last": "2026-12-03",
    "daysSinceLast": 0,
-   "held": 1664,
+   "held": 1667,
    "missing": 4,
    "missingShare": 0.0024,
-   "items": 32373,
+   "items": 32464,
    "fullTitles": true,
    "startsBy2019": true,
    "notes": [
@@ -63,7 +63,7 @@
    "read": true,
    "first": "2019-01-22",
    "last": "2026-11-10",
-   "daysSinceLast": 20,
+   "daysSinceLast": 23,
    "held": 182,
    "missing": 1,
    "missingShare": 0.0055,
@@ -81,7 +81,7 @@
    "read": true,
    "first": "2022-07-28",
    "last": "2026-11-12",
-   "daysSinceLast": 18,
+   "daysSinceLast": 21,
    "held": 80,
    "missing": 1,
    "missingShare": 0.0125,
@@ -103,7 +103,7 @@
    "read": true,
    "first": "2019-01-29",
    "last": "2026-11-17",
-   "daysSinceLast": 13,
+   "daysSinceLast": 16,
    "held": 173,
    "missing": 1,
    "missingShare": 0.0058,
@@ -122,7 +122,7 @@
    "read": true,
    "first": "2019-01-17",
    "last": "2026-11-19",
-   "daysSinceLast": 11,
+   "daysSinceLast": 14,
    "held": 97,
    "missing": 0,
    "missingShare": 0.0,
@@ -136,13 +136,13 @@
   }
  ],
  "C2": {
-  "major": 99,
+  "major": 98,
   "threeOrMore": 10,
-  "share": 0.101,
+  "share": 0.102,
   "distribution": {
-   "0": 63,
    "3": 10,
-   "1": 16,
+   "1": 17,
+   "0": 61,
    "2": 10
   },
   "byDepartment": {
@@ -151,11 +151,11 @@
     "threeOrMore": 0
    },
    "SFMTA": {
-    "major": 47,
+    "major": 48,
     "threeOrMore": 9
    },
    "SFPUC": {
-    "major": 8,
+    "major": 6,
     "threeOrMore": 1
    }
   },
@@ -261,11 +261,6 @@
     "dates": 0
    },
    {
-    "name": "Folsom Streetscape/SOMA",
-    "department": "Public Works",
-    "dates": 0
-   },
-   {
     "name": "Geneva Ave and Sloat Blvd Pavement Renovation",
     "department": "Public Works",
     "dates": 0
@@ -336,6 +331,11 @@
     "dates": 0
    },
    {
+    "name": "Northern Embarcadero Quick-Build Project",
+    "department": "SFMTA",
+    "dates": 0
+   },
+   {
     "name": "Northern Waterfront Electrical Improvements (NWEI)",
     "department": "SFPUC",
     "dates": 0
@@ -343,11 +343,6 @@
    {
     "name": "OShaughnessy and Woodside Ave Pavement Renovation",
     "department": "Public Works",
-    "dates": 0
-   },
-   {
-    "name": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-    "department": "SFPUC",
     "dates": 0
    },
    {
@@ -388,11 +383,6 @@
    {
     "name": "San Bruno Ave Pavement Renovation",
     "department": "Public Works",
-    "dates": 0
-   },
-   {
-    "name": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-    "department": "SFPUC",
     "dates": 0
    },
    {
@@ -508,6 +498,11 @@
    {
     "name": "K Ingleside Rapid Project",
     "department": "SFMTA",
+    "dates": 1
+   },
+   {
+    "name": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+    "department": "Public Works",
     "dates": 1
    },
    {
@@ -676,21 +671,21 @@
   "pass": false
  },
  "C4": {
-  "withStart": 217,
-  "withPriorRecord": 63,
-  "share": 0.2903,
+  "withStart": 215,
+  "withPriorRecord": 62,
+  "share": 0.2884,
   "byDepartment": {
    "Public Works": {
-    "withStart": 124,
-    "without": 94
+    "withStart": 122,
+    "without": 93
    },
    "SFMTA": {
-    "withStart": 63,
-    "without": 36
+    "withStart": 64,
+    "without": 37
    },
    "SFPUC": {
-    "withStart": 30,
-    "without": 24
+    "withStart": 29,
+    "without": 23
    }
   },
   "without": [
@@ -731,14 +726,6 @@
     "department": "Public Works",
     "start": "2024-02-27",
     "phase": "Design",
-    "cityRecordsAfterStart": 0,
-    "shouldDecide": "Public Works Commission (contract award)"
-   },
-   {
-    "name": "Folsom Streetscape/SOMA",
-    "department": "Public Works",
-    "start": "2024-04",
-    "phase": "In progress",
     "cityRecordsAfterStart": 0,
     "shouldDecide": "Public Works Commission (contract award)"
    },
@@ -818,6 +805,14 @@
     "name": "Visitacion Avenue Streetscape Project",
     "department": "Public Works",
     "start": "2026-12-28",
+    "phase": "Design",
+    "cityRecordsAfterStart": 0,
+    "shouldDecide": "Public Works Commission (contract award)"
+   },
+   {
+    "name": "Ocean Beach Climate Adaptation Project",
+    "department": "Public Works",
+    "start": "2027",
     "phase": "Design",
     "cityRecordsAfterStart": 0,
     "shouldDecide": "Public Works Commission (contract award)"
@@ -1263,14 +1258,6 @@
     "shouldDecide": "Public Works Commission (contract award)"
    },
    {
-    "name": "Ocean Beach Climate Adaptation Project",
-    "department": "Public Works",
-    "start": "2029",
-    "phase": "Design",
-    "cityRecordsAfterStart": 0,
-    "shouldDecide": "Public Works Commission (contract award)"
-   },
-   {
     "name": "Market St from Octavia St to Castro St Pavement Renovation",
     "department": "Public Works",
     "start": "2029-01-24",
@@ -1535,14 +1522,6 @@
     "shouldDecide": "SFMTA engineering hearing or SFMTA Board (legislation); SFCTA Board if Prop K/L funds it"
    },
    {
-    "name": "Western Addition Traffic Signal Upgrades Phase 1",
-    "department": "SFMTA",
-    "start": "2022-10",
-    "phase": "Implementation / Construction",
-    "cityRecordsAfterStart": 3,
-    "shouldDecide": "SFMTA engineering hearing or SFMTA Board (legislation); SFCTA Board if Prop K/L funds it"
-   },
-   {
     "name": "Brotherhood/Alemany Safety Improvements Project",
     "department": "SFMTA",
     "start": "2023-02-01",
@@ -1695,6 +1674,14 @@
     "shouldDecide": "SFMTA engineering hearing or SFMTA Board (legislation); SFCTA Board if Prop K/L funds it"
    },
    {
+    "name": "Ocean Beach Climate Change Adaptation Project: Initial Improvements",
+    "department": "SFMTA",
+    "start": "2027",
+    "phase": null,
+    "cityRecordsAfterStart": 0,
+    "shouldDecide": "SFMTA engineering hearing or SFMTA Board (legislation); SFCTA Board if Prop K/L funds it"
+   },
+   {
     "name": "Arguello Safety Project",
     "department": "SFMTA",
     "start": "2027-04",
@@ -1703,10 +1690,10 @@
     "shouldDecide": "SFMTA engineering hearing or SFMTA Board (legislation); SFCTA Board if Prop K/L funds it"
    },
    {
-    "name": "Fillmore Street Transit and Safety Project",
+    "name": "Northern Embarcadero Quick-Build Project",
     "department": "SFMTA",
     "start": "2027-04",
-    "phase": "Planning",
+    "phase": null,
     "cityRecordsAfterStart": 0,
     "shouldDecide": "SFMTA engineering hearing or SFMTA Board (legislation); SFCTA Board if Prop K/L funds it"
    },
@@ -1735,6 +1722,14 @@
     "shouldDecide": "SFMTA engineering hearing or SFMTA Board (legislation); SFCTA Board if Prop K/L funds it"
    },
    {
+    "name": "Fillmore Street Transit and Safety Project",
+    "department": "SFMTA",
+    "start": "2028-04",
+    "phase": "Planning",
+    "cityRecordsAfterStart": 0,
+    "shouldDecide": "SFMTA engineering hearing or SFMTA Board (legislation); SFCTA Board if Prop K/L funds it"
+   },
+   {
     "name": "Northern Waterfront Electrical Improvements (NWEI)",
     "department": "SFPUC",
     "start": "2023-04-01",
@@ -1748,14 +1743,6 @@
     "start": "2024-02-03",
     "phase": "Design",
     "cityRecordsAfterStart": 1,
-    "shouldDecide": "SFPUC Commission (contract award)"
-   },
-   {
-    "name": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-    "department": "SFPUC",
-    "start": "2024-04-01",
-    "phase": "Design",
-    "cityRecordsAfterStart": 0,
     "shouldDecide": "SFPUC Commission (contract award)"
    },
    {
@@ -1779,14 +1766,6 @@
     "department": "SFPUC",
     "start": "2025-04-21",
     "phase": "Design",
-    "cityRecordsAfterStart": 0,
-    "shouldDecide": "SFPUC Commission (contract award)"
-   },
-   {
-    "name": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-    "department": "SFPUC",
-    "start": "2025-06",
-    "phase": "Construction",
     "cityRecordsAfterStart": 0,
     "shouldDecide": "SFPUC Commission (contract award)"
    },
@@ -1871,6 +1850,14 @@
     "shouldDecide": "SFPUC Commission (contract award)"
    },
    {
+    "name": "Potrero Hill Water and Sewer Improvements Project",
+    "department": "SFPUC",
+    "start": "2027-07",
+    "phase": "Bid & Award",
+    "cityRecordsAfterStart": 0,
+    "shouldDecide": "SFPUC Commission (contract award)"
+   },
+   {
     "name": "WD-2937 2425-003: 8-inch Ductile Iron Water Main Replacement on Underwood, Thomas, and Shafter Aves from 3rd St to Griffith St",
     "department": "SFPUC",
     "start": "2027-08-04",
@@ -1929,12 +1916,12 @@
   ],
   "pass": false,
   "startedByToday": {
-   "withStart": 109,
-   "withPriorRecord": 53,
-   "share": 0.4862
+   "withStart": 105,
+   "withPriorRecord": 52,
+   "share": 0.4952
   },
   "notYetStarted": {
-   "withStart": 108,
+   "withStart": 110,
    "withPriorRecord": 10
   }
  }

@@ -941,14 +941,14 @@
    "all": {
     "by_basis": {
      "current_state_only": {
-      "rows": 52735,
-      "share": 0.7872,
-      "with_value": 52735
+      "rows": 52730,
+      "share": 0.7871,
+      "with_value": 52730
      },
      "dated": {
-      "rows": 13084,
-      "share": 0.1953,
-      "with_value": 13084
+      "rows": 13089,
+      "share": 0.1954,
+      "with_value": 13089
      },
      "unknown": {
       "rows": 1172,
@@ -971,14 +971,14 @@
    "ksi": {
     "by_basis": {
      "current_state_only": {
-      "rows": 4163,
-      "share": 0.7757,
-      "with_value": 4163
+      "rows": 4162,
+      "share": 0.7755,
+      "with_value": 4162
      },
      "dated": {
-      "rows": 1085,
-      "share": 0.2022,
-      "with_value": 1085
+      "rows": 1086,
+      "share": 0.2023,
+      "with_value": 1086
      },
      "unknown": {
       "rows": 119,
@@ -1274,18 +1274,18 @@
   },
   "speed_limits": {
    "id": "3t7b-gebn",
-   "read_on": "2026-11-29",
+   "read_on": "2026-12-01",
    "rows": 16083
   },
   "streets": {
    "id": "3psu-pn9h",
-   "read_on": "2026-11-30",
+   "read_on": "2026-12-03",
    "rows": 17176
   },
   "traffic_calming": {
    "id": "abhw-ffzx",
-   "read_on": "2026-11-29",
-   "rows": 1686
+   "read_on": "2026-12-01",
+   "rows": 1687
   }
  },
  "street_block_join": {

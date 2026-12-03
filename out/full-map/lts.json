@@ -18,33 +18,33 @@
    "trunk_link": 40,
    "unclassified": 25
   },
-  "osm_base": "2026-11-30T05:19:44Z"
+  "osm_base": "2026-12-03T19:51:21Z"
  },
  "walk_network": {
-  "n/a": 1464.0,
-  "LTS 1": 765.6,
-  "LTS 2": 73.7,
-  "LTS 3": 54.9,
+  "n/a": 1483.1,
+  "LTS 1": 758.1,
+  "LTS 2": 68.4,
+  "LTS 3": 53.9,
   "LTS 4": 17.1
  },
  "all_ages": {
-  "n/a": 90.9,
-  "LTS 1": 57.3,
-  "LTS 2": 3.3,
-  "LTS 3": 6.1,
+  "n/a": 92.6,
+  "LTS 1": 56.4,
+  "LTS 2": 2.1,
+  "LTS 3": 6.0,
   "LTS 4": 1.6
  },
  "explorer": {
-  "n/a": 129.3,
-  "LTS 1": 61.8,
-  "LTS 2": 8.6,
-  "LTS 3": 13.3,
+  "n/a": 133.1,
+  "LTS 1": 60.9,
+  "LTS 2": 6.3,
+  "LTS 3": 13.1,
   "LTS 4": 1.8
  },
- "all_ages_miles": 159.2,
+ "all_ages_miles": 158.8,
  "lts1_not_all_ages_by_class": {
-  "residential": 437.4,
-  "service": 212.5,
+  "residential": 431.0,
+  "service": 212.3,
   "unclassified": 17.9,
   "footway": 15.4,
   "cycleway": 12.4,
@@ -59,10 +59,10 @@
   "primary_link": 0.0,
   "secondary_link": 0.0
  },
- "lts1_miles": 765.6,
- "lts1_share_in_all_ages": 7.5,
- "all_ages_share_lts1": 36.0,
- "all_ages_rated_share_lts1": 83.9,
+ "lts1_miles": 758.1,
+ "lts1_share_in_all_ages": 7.4,
+ "all_ages_share_lts1": 35.5,
+ "all_ages_rated_share_lts1": 85.2,
  "all_ages_lts3plus_by_street": {
   "Mason Street": 0.74,
   "The Embarcadero": 0.71,

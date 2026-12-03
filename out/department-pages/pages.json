@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29",
+ "generated": "2026-12-02",
  "pages": [
   {
    "department": "Public Works",
@@ -149,6 +149,15 @@
    "department": "Public Works",
    "url": "https://bidopportunities.apps.sfdpw.org/CaseLoad/Details/2702",
    "title": "City Hall Mechanical Renewal - Phase III",
+   "status": "Out to bid",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "Public Works",
+   "url": "https://bidopportunities.apps.sfdpw.org/CaseLoad/Details/2703",
+   "title": "Mission Street Pavement and Sewer Rehabilitation in the Mission District [Citywide Project Labor Agreement (PLA)]",
    "status": "Out to bid",
    "location": null,
    "listed": false,
@@ -413,6 +422,16 @@
    "listed": true,
    "start": "Summer, 2024",
    "completion": "Summer, 2025",
+   "kind": "project"
+  },
+  {
+   "department": "Public Works",
+   "url": "https://sfpublicworks.org/Station7",
+   "title": "San Francisco Fire Station No. 7 Replacement Project",
+   "status": "In progress",
+   "location": "2300 Folsom Street",
+   "listed": true,
+   "start": "Fall, 2028",
    "kind": "project"
   },
   {
@@ -3386,17 +3405,8 @@
   },
   {
    "department": "Public Works",
-   "url": "https://sfpublicworks.org/project/press-release-volunteers-clean-and-green-mayor%E2%80%99s-day-service-1916",
+   "url": "https://sfpublicworks.org/project/press-release-volunteers-clean-and-green-mayor%25E2%2580%2599s-day-service-1916",
    "title": "PRESS RELEASE: Volunteers Clean and Green on Mayor’s Day of Service - 1/9/16",
-   "status": null,
-   "location": null,
-   "listed": false,
-   "kind": "project"
-  },
-  {
-   "department": "Public Works",
-   "url": "https://sfpublicworks.org/project/public-works-celebrate-national-public-works-week-may-20-26",
-   "title": "Public Works to Celebrate National Public Works Week May 20-26",
    "status": null,
    "location": null,
    "listed": false,
@@ -3505,6 +3515,15 @@
    "department": "Public Works",
    "url": "https://sfpublicworks.org/services/graffiti-abatement-tips",
    "title": "Graffiti Abatement Tips",
+   "status": null,
+   "location": null,
+   "listed": false,
+   "kind": "project"
+  },
+  {
+   "department": "Public Works",
+   "url": "https://sfpublicworks.org/services/monument-preservation",
+   "title": "Monument Preservation",
    "status": null,
    "location": null,
    "listed": false,
@@ -5469,7 +5488,7 @@
    "department": "SFMTA",
    "url": "https://www.sfmta.com/projects/mission-geneva-safety-project",
    "title": "Mission / Geneva Safety Project",
-   "status": "Construction",
+   "status": null,
    "location": null,
    "listed": true,
    "kind": "project"
@@ -7384,15 +7403,6 @@
   },
   {
    "department": "SFPUC",
-   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4512",
-   "title": "WD-2875 8-inch and 12-inch Ductile Iron Water Main and Sewer Replacement on Grand View Avenue from Clipper Street to Romain Street, and Various Area Streets",
-   "status": "Bid posted",
-   "location": null,
-   "listed": false,
-   "kind": "contract"
-  },
-  {
-   "department": "SFPUC",
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4513",
    "title": "WW-727 Various Locations Sewer Replacement No. 16",
    "status": "Bid posted",
@@ -7413,6 +7423,15 @@
    "department": "SFPUC",
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4516",
    "title": "RFQ for WW-719CR Folsom Area Stormwater Improvements – Harrison/Treat Box Sewers and Connecting Auxiliary Sewers -->",
+   "status": "Bid posted",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "SFPUC",
+   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4529",
+   "title": "WW-754 West SOMA, Panhandle, and Inner Sunset Sewer Improvements",
    "status": "Bid posted",
    "location": null,
    "listed": false,
@@ -7647,6 +7666,15 @@
    "department": "SFPUC",
    "url": "https://www.sfpuc.gov/construction-contracts/construction-projects/Pine_Lake_Park_Slope_Restoration",
    "title": "Pine Lake Park Slope Restoration Project",
+   "status": null,
+   "location": null,
+   "listed": true,
+   "kind": "project"
+  },
+  {
+   "department": "SFPUC",
+   "url": "https://www.sfpuc.gov/construction-contracts/construction-projects/PotreroHill",
+   "title": "Potrero Hill Water and Sewer Improvements Project",
    "status": null,
    "location": null,
    "listed": true,

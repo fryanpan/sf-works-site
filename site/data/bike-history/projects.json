@@ -67,7 +67,7 @@
    "page": "https://www.sfmta.com/node/28582"
   }
  ],
- "generated": "2026-11-29",
+ "generated": "2026-12-03",
  "years": [
   2015,
   2016,
@@ -88,7 +88,7 @@
  "baseline": {
   "miles": 134.5,
   "segments": 512,
-  "residents": 552532,
+  "residents": 552029,
   "schools": 100,
   "libraries": 12
  },
@@ -97,20 +97,20 @@
   "segments": 731
  },
  "attributed": {
-  "miles": 65.2,
-  "segments": 481,
+  "miles": 65.1,
+  "segments": 480,
   "projects": 66
  },
  "unattributed": {
-  "miles": 33.6,
-  "segments": 250,
+  "miles": 33.8,
+  "segments": 251,
   "no_project_on_block": {
-   "miles": 28.1,
-   "segments": 204
+   "miles": 28.0,
+   "segments": 203
   },
   "more_than_one_project_on_block": {
-   "miles": 5.5,
-   "segments": 46,
+   "miles": 5.8,
+   "segments": 48,
    "pairs": [
     [
      "7th Street and 8th Street Safety Projects / Folsom-Howard Streetscape Project",
@@ -133,20 +133,20 @@
      2
     ],
     [
+     "Northern Embarcadero Quick-Build Project / Sansome and Battery Connections Project",
+     2
+    ],
+    [
      "Better Market Street / Valencia Bikeway Improvements",
      2
     ],
     [
      "7th Street and 8th Street Safety Projects / Mission Bay Blvd Quick-Build Project",
      2
-    ],
-    [
-     "Alemany Bikeway Project / Alemany Interchange Bike Lanes Project",
-     2
     ]
    ]
   },
-  "residents": 104427,
+  "residents": 104616,
   "schools": 39,
   "libraries": 7
  },
@@ -251,13 +251,6 @@
     "street": "FELL ST",
     "year": 2017,
     "miles": 0.09
-   }
-  ],
-  "Sansome and Battery Connections Project": [
-   {
-    "street": "THE EMBARCADERO",
-    "year": 2024,
-    "miles": 0.11
    }
   ],
   "Second Street Improvement Project": [
@@ -815,7 +808,7 @@
     2021
    ],
    "dated_by": "page",
-   "residents": 947,
+   "residents": 979,
    "schools": [],
    "libraries": [],
    "streets": [
@@ -1600,7 +1593,7 @@
     2018
    ],
    "dated_by": "page",
-   "residents": 1792,
+   "residents": 1931,
    "schools": [],
    "libraries": [],
    "streets": [
@@ -2224,66 +2217,6 @@
    ]
   },
   {
-   "node": "17912",
-   "name": "Sansome and Battery Connections Project",
-   "page": "https://www.sfmta.com/node/17912",
-   "phase": "Completed",
-   "stand_in": false,
-   "teaser": null,
-   "image": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/hero-images/2019/12/img_2640.jpg?itok=ljs1goGz",
-   "thumb": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/hero-images/2019/12/img_2640.jpg?itok=ljs1goGz",
-   "types": [
-    "Bike",
-    "Walk"
-   ],
-   "bike_from_page": false,
-   "blocks": [
-    "11561000",
-    "12559201",
-    "13080000",
-    "2769000",
-    "4609000",
-    "4610000"
-   ],
-   "facilities": {
-    "2b": 0.16,
-    "2c": 0.51,
-    "4": 0.3
-   },
-   "added": {
-    "2c": 0.51,
-    "4": 0.14
-   },
-   "upgraded": {
-    "2b": 0.16,
-    "4": 0.16
-   },
-   "miles": 0.82,
-   "segments": 6,
-   "years": [
-    2019,
-    2019
-   ],
-   "dated_by": "page",
-   "residents": 208,
-   "schools": [],
-   "libraries": [],
-   "streets": [
-    "DAVIS ST",
-    "SANSOME ST",
-    "THE EMBARCADERO",
-    "VALLEJO ST"
-   ],
-   "by_year": [
-    {
-     "year": 2019,
-     "miles": 0.82,
-     "lon": -122.40084,
-     "lat": 37.80154
-    }
-   ]
-  },
-  {
    "node": "22078",
    "name": "Evans Avenue Quick-Build",
    "page": "https://www.sfmta.com/node/22078",
@@ -2517,14 +2450,69 @@
    ]
   },
   {
+   "node": "17912",
+   "name": "Sansome and Battery Connections Project",
+   "page": "https://www.sfmta.com/node/17912",
+   "phase": "Completed",
+   "stand_in": false,
+   "teaser": null,
+   "image": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/hero-images/2019/12/img_2640.jpg?itok=ljs1goGz",
+   "thumb": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/hero-images/2019/12/img_2640.jpg?itok=ljs1goGz",
+   "types": [
+    "Bike",
+    "Walk"
+   ],
+   "bike_from_page": false,
+   "blocks": [
+    "11561000",
+    "13080000",
+    "2769000",
+    "4609000",
+    "4610000"
+   ],
+   "facilities": {
+    "2c": 0.51,
+    "4": 0.14
+   },
+   "added": {
+    "2c": 0.51,
+    "4": 0.14
+   },
+   "upgraded": {},
+   "miles": 0.66,
+   "segments": 5,
+   "years": [
+    2019,
+    2019
+   ],
+   "dated_by": "page",
+   "residents": 208,
+   "schools": [],
+   "libraries": [],
+   "streets": [
+    "DAVIS ST",
+    "SANSOME ST",
+    "VALLEJO ST",
+    "BATTERY ST"
+   ],
+   "by_year": [
+    {
+     "year": 2019,
+     "miles": 0.66,
+     "lon": -122.39992,
+     "lat": 37.80044
+    }
+   ]
+  },
+  {
    "node": "45035",
    "name": "Winston Drive Quick-Build Project",
    "page": "https://www.sfmta.com/node/45035",
    "phase": "Completed",
    "stand_in": false,
    "teaser": null,
-   "image": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/images/2026-11/IMG_2485.jpg?itok=FSkA-iM6",
-   "thumb": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/images/2026-11/IMG_2485.jpg?itok=FSkA-iM6",
+   "image": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/images/2026-11/Image%20%281%29.jpg?itok=nW36I1Zx",
+   "thumb": "https://www.sfmta.com/files/styles/hero_slideshow_small_1x/public/images/2026-11/Image%20%281%29.jpg?itok=nW36I1Zx",
    "types": [
     "Accessibility",
     "Bike",
@@ -3461,7 +3449,7 @@
     2017
    ],
    "dated_by": "page",
-   "residents": 2661,
+   "residents": 2629,
    "schools": [
     "Life Learning Academy Charter"
    ],
@@ -4347,7 +4335,7 @@
  "sources": {
   "project_geometry": {
    "name": "SFMTA project layer, live from its ArcGIS service, matched to blocks by tools/projects/project-blocks.py",
-   "generated": "2026-11-29",
+   "generated": "2026-12-03",
    "tolerances_m": {
     "point": 25.0,
     "line": 15.0,
@@ -4357,8 +4345,8 @@
   "network": {
    "name": "SFMTA bikeway layer (ArcGIS Bicycle/bicycle, layer 0)",
    "url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0",
-   "queried": "2026-11-10",
-   "geometry_queried": "2026-11-10"
+   "queried": "2026-12-02",
+   "geometry_queried": "2026-12-02"
   },
   "reach": {
    "schools": {

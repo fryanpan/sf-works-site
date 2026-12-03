@@ -1068,8 +1068,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       var noPark = (P.no_parking || []).indexOf(S.kind) >= 0;
       // the home end's parking and walk minutes are this block's zone's (D.t_orig); an older build has one flat figure
       var to = D.t_orig && S.sel != null ? D.t_orig[S.sel] : null, here = to != null ? ", " + fmt1(to) + " min at this home" : "";
-      note = P.parking !== "zone" ? (noPark ? (S.kind === "major" ? "Car time has no parking for this trip. " : "School trips are a drop-off, so car time has no parking. ") : "Car time includes " + P.car_access_min + " minutes to park and walk" + (S.kind === "bart" || S.kind === "caltrain" ? ", and station parking is scarce. " : ". "))
-        : noPark ? "Car time adds the walk to the car at home (MTC's time for the area" + here + ") but no parking at " + (S.kind === "major" ? "the store. " : "a school drop-off. ")
+      note = P.parking !== "zone" ? (noPark ? "School trips are a drop-off, so car time has no parking. " : "Car time includes " + P.car_access_min + " minutes to park and walk" + (S.kind === "bart" || S.kind === "caltrain" ? ", and station parking is scarce. " : ". "))
+        : noPark ? "Car time adds the walk to the car at home (MTC's time for the area" + here + ") but no parking at a school drop-off. "
         : "Car time adds parking and walking at both ends, MTC's time for each area (1 to 6 min an end" + here + ")" + (S.kind === "bart" || S.kind === "caltrain" ? "; station parking is scarce. " : ". ") + (S.kind === "work" ? "Work is each block group's actual commutes (LODES 2023), the middle commuter." : S.kind === "high" ? "High school is the SFUSD schools each zip's students attend (2025-26), the middle trip." : "To the nearest place of the kind.") + " Muni is timed riding Muni, even where walking is faster.";
     }
     $("key-title").textContent = t; $("key").innerHTML = h; $("key-note").textContent = t === "Time vs. car" ? C.CAR_NOTE : "";   // the method notes live in About this data
@@ -1105,7 +1105,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       h += "<table><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th></tr>";
       ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return m === "car" || C.allowed(m); }).forEach(function (m) {
         var v = x[MI[m]], r = m === "car" ? null : (v == null || !x[MI.car] ? null : v / x[MI.car]);
-        var lab = m === "car" && (P.no_parking || []).indexOf(S.kind) >= 0 ? (S.kind === "major" ? "Car, no parking" : "Car, drop-off") : MLABEL[m];
+        var lab = m === "car" && (P.no_parking || []).indexOf(S.kind) >= 0 ? "Car, drop-off" : MLABEL[m];
         var wk = "";
         var mi = v != null && /^(walk|bike)/.test(m) ? routeMi(i, m) : null;
         if (mi != null) wk += ' <span class="hint">· ' + mi.toFixed(1) + " mi</span>";

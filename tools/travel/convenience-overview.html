@@ -17,7 +17,8 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
 .top { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 0 0 8px; }
 .top .where-w, .top .modes { margin: 0; }
 .top select { width: auto; min-width: 180px; }
-h1.title { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 8px; padding-right: 80px; min-height: 1.2em; }
+h1.title { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 2px; padding-right: 80px; min-height: 1.2em; }
+p.sub { margin: 0 0 10px; padding-right: 80px; color: var(--muted); font-size: 13px; }
 .share { top: 10px; right: 10px; }
 #grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 #grid .sm { text-decoration: none; }
@@ -25,7 +26,7 @@ h1.title { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 8px; p
 #grid .key-cell .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
 .msg { color: var(--muted); }
 @media (max-width: 1100px) { #grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 760px) { #grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } h1.title { min-height: 2.4em; } }
+@media (max-width: 760px) { #grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } h1.title { min-height: 2.4em; } p.sub { padding-right: 0; } }
 /* a subset in a doc: five across down to phone width (three on a phone), the maps and the key in a few rows */
 #grid.few { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 #grid.few h3 { font-size: 13px; }
@@ -35,6 +36,7 @@ h1.title { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 8px; p
 <div class="wrap">
   <button type="button" class="share" id="share" aria-live="polite">Share</button>
   <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
+  <p class="sub">Shows where residents have the freedom to not drive because a safe and convenient enough alternative exists</p>
   <div class="top"><div><label class="pick" for="where">Where</label><select id="where"></select></div><div id="modes-w"></div></div>
   <div id="adv-w"></div>
   <div id="grid" aria-label="One small map per trip type"><p class="msg">Loading…</p></div>

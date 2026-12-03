@@ -10,6 +10,7 @@
     "summary": { "type": "string", "description": "One or two sentences, used in the recent-changes list and link previews." },
     "status": { "type": "string", "enum": ["draft", "teaser", "published"], "default": "draft", "description": "teaser: public as a stub that says what's coming and invites requests." },
     "updated": { "type": "string", "format": "date", "readOnly": true, "x-workspaces-default": "git-last-modified", "description": "Last change. Filled from git when blank; never written by the editor." },
+    "draft": { "type": "boolean", "description": "With status published: on sf-works.org marked Draft, and left out of Recent Changes and the sitemap." },
     "published": { "type": "string", "format": "date", "description": "First public date." },
     "series": { "type": "string", "description": "e.g. SFMTA Whitepaper." },
     "order": { "type": "number", "description": "Position within the series." },

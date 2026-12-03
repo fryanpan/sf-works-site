@@ -35,8 +35,7 @@ pedestrian and bicycle scores at signals (lib/signal_comfort.py), Jensen 2012 fo
   walking across all_way: uncontrolled - w x (uncontrolled - signal), the two means for the same traffic class, with
   w = log(2.204) / log(6.9) = 0.41 from comfort.ALL_WAY_WALK_CRASH_RR: all-way stop corners have 2.2 times and signal
   corners 6.9 times the pedestrian crash rate per modelled walker of the other corners, so the level sits where the
-  crash rate sits between them on a log scale. Bryan approved a walking penalty at all-way stops on 2026-12-03
-  (review item r-dnCmocXJ7u4v).
+  crash rate sits between them on a log scale. Bryan approved a walking penalty at all-way stops on 2026-12-03.
 
 SHARED_TABLE. Every shared-lane direction of every ridden block (type "shared") keeps today's set of shares, dealt out
 again by stress and by length: most comfortable to the least stressful. Stress = comfort.mixed_lts() from the block's posted limit,

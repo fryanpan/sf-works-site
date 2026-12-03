@@ -111,7 +111,7 @@ for a network built by hand, keeps the per-crossing models below.
   sit on bigger streets, so the signal cells' means run lower), and today it gives a stopped side street the
   uncontrolled level. Walking across an all-way stop sits between the uncontrolled and signal levels for its traffic,
   placed by its pedestrian crash rate per walker on a log scale (ALL_WAY_WALK_CRASH_RR): Bryan approved a walking
-  penalty at all-way stops on 2026-12-03 (review item r-dnCmocXJ7u4v, docs/decisions/street-safety.md in sf-works),
+  penalty at all-way stops on 2026-12-03 (docs/decisions/street-safety.md in sf-works),
   after the injury check found all-way stop corners at 2.2 times the per-walker rate of corners with neither a signal
   nor an all-way stop (two-way stops included). Biking
   across an all-way stop keeps the higher of the two levels; biking across a stopped side street has no level and stays unscored. The

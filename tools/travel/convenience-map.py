@@ -135,8 +135,10 @@ TAZ_SHAPES = ROOT / "data/extract/asim/taz1454-sf.json"   # MTC's TAZ1454 polygo
 CAR_ACCESS_MIN = 6.2      # the flat figure, both ends (--flat-parking only)
 PARKING = "zone"          # "zone": each end's TERMINAL; "flat": CAR_ACCESS_MIN
 # School trips are a drop-off at the school's zone, so they get no parking time at the school end (Bryan, 2026-12-02:
-# school trips use a drop-off zone); the home end's walk to the car still counts.
-NO_PARKING = {"elementary", "middle", "high", "major"}   # major grocery: Bryan, 2026-12-02, "major grocery store (no parking time)"
+# school trips use a drop-off zone); the home end's walk to the car still counts. A major grocery trip parks like any other
+# (Bryan, 2026-12-03: "you do need to park at a major grocery store and it easily takes a few minutes to walk into the
+# store and back out ... So can we add back in standard parking time for grocery store").
+NO_PARKING = {"elementary", "middle", "high"}
 
 # Biking across a signal: no barrier on this map (Bryan, 2026-12-03, "Let signals pass"). MTI Report
 # 11-19 (Mekuria, Furth & Nixon 2012, p. 27) finds signalized crossings "do not usually present a barrier to cycling",
@@ -926,7 +928,7 @@ def high_minutes(a):
         mc = FM.car_times(D, bxy, np.array([FM.xy(x, y) for x, y, _n in XP[k]])) - FM.SIM.CAR_FIXED_MIN
         out["extra"][k]["car_moving"] = [r1(x) for x in mc]
     # each zone's own parking and walk time (terminal()): the block's at home, and per place at the far end, where the
-    # car goes to the place with the least moving + terminal ("car_term"); none at a drop-off or a major grocery
+    # car goes to the place with the least moving + terminal ("car_term"); none at a school drop-off
     out["t_orig"] = [r1(x) for x in terminal_at([(r["lon"], r["lat"]) for r in recs])]
     dests = dest_types()
     out["daily"] = {}
@@ -1297,7 +1299,7 @@ def nth_minutes(a):
             print("  %s %s done (%.0fs)" % (k, name, time.time() - t0), flush=True)
         M["car_moving"] = np.array([FM.car_times(D, bxy, np.array([FM.xy(xp[j][0], xp[j][1])])) - FM.SIM.CAR_FIXED_MIN
                                     for j in rj], dtype=np.float32)
-        # moving + the place's zone TERMINAL, ranked on that sum (none at a major grocery: NO_PARKING)
+        # moving + the place's zone TERMINAL, ranked on that sum (none for a NO_PARKING kind)
         tj = [0.0] * len(rj) if k in NO_PARKING else terminal_at([(xp[j][0], xp[j][1]) for j in rj])
         M["car_term"] = M["car_moving"] + np.array(tj, dtype=np.float32)[:, None]
         n = NTH[k]
@@ -1317,6 +1319,7 @@ def nth_minutes(a):
 
 # Major grocery stores: the big-name supermarkets among destinations.json's grocery features, by name (Bryan,
 # 2026-12-02: "separate access to a major grocery store (no parking time) vs any grocery store").
+# Its parking time was put back on 2026-12-03 (NO_PARKING).
 MAJOR_GROCERY = {"Safeway", "Trader Joe's", "Whole Foods Market", "Grocery Outlet", "Gus's Community Market",
                  "Gus's Market", "Mollie Stone's", "Bi-Rite Market", "Foods Co", "Lucky", "Rainbow Grocery Coop",
                  "Smart & Final", "Nijiya Market", "Andronico's", "Andronico's Community Market", "H Mart"}
@@ -2769,14 +2772,14 @@ def about(d):
         "land-use file. SF's zones run from about 1 minute to 6 in the downtown core (median %s "
         "a trip end). The car goes to whichever place has the least drive plus parking. One zone, around SF General, "
         "reads %s minutes, nearly three times any other, with no stated reason, so we cap it at the next highest, %s. "
-        "School trips are a drop-off and the major grocery trip counts as having its own lot, so neither gets "
+        "School trips are a drop-off, so they get no "
         "parking time at the far end; the walk to the car at home still counts. BART and Caltrain trips use the station zone's time, "
         "though parking at SF's stations is scarce, so a real drive there often ends in a longer search or doesn't "
         "work at all.</p>" % (p["terminal"]["median"], p["terminal"]["raw_max"], p["terminal"]["cap"])
         if p.get("parking") == "zone" else
         # a build from before the zone times (an --html preview): its flat figure
         "<p><b>Car</b>: the Daily Trips map's drive times, plus %s minutes to park and walk (MTC Travel Model One's "
-        "terminal time, SF's median, at each end). School trips and the major grocery trip get no parking time.</p>"
+        "terminal time, SF's median, at each end). School trips get no parking time.</p>"
         % p["car_access_min"],
         "<p><b>Muni</b>: <a href='https://r5py.readthedocs.io/'>r5py</a> (Conveyal R5) on SFMTA's GTFS, a trip that "
         "rides Muni at least once, with its walks to and from the stops and its waits, even where walking the whole "

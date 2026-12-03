@@ -16,7 +16,8 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { ROOT } from "../scripts/lib/repo.mjs";
-const { loadPages, renderPage, renderParts, mdPageFiles, recentChanges, lastUpdated, stripTags, docAddress } = await import(path.join(ROOT, "site", "src", "md-pages.mjs"));
+const { loadPages, renderPage, renderParts, mdPageFiles, recentChanges, lastUpdated, stripTags, docAddress, mdListings } = await import(path.join(ROOT, "site", "src", "md-pages.mjs"));
+const { shownFor, draftTitle } = await import(path.join(ROOT, "site", "src", "directory.mjs"));
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "md-pages-test-"));
 process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -171,6 +172,38 @@ const md = (front, body = "Body.\n") => `---\n${front}\n---\n\n${body}`;
   assert.match(recentChanges(pages), /Listed/);
   const files = mdPageFiles(pages, {});
   assert.deepEqual(files.filter((f) => !Buffer.isBuffer(f.html)).map((f) => [f.path, f.sitemap]), [["/pd", false], ["/pub", true]]);
+}
+
+// A listed draft (`listed: true` beside `draft: true`) keeps its Draft band, ends its title "(Draft)" on its page
+// and in Recent Changes, and is in the sitemap and the directory, nested under the listed page above its address.
+// A title that already says draft is not marked twice. An unlisted draft listing stays hidden from other pages.
+{
+  const dir = repo({
+    "paper/page.mdx": md("title: The Paper\nsummary: About it.\nstatus: published\ndraft: true\nlisted: true\norder: 0\nupdated: 2026-02-03"),
+    "paper/part-1.mdx": md("title: Part 1 DRAFT\nstatus: published\ndraft: true\nlisted: true\nupdated: 2026-02-03"),
+    "pd.md": md("title: Public Draft\nstatus: published\ndraft: true\nupdated: 2026-02-02"),
+  });
+  const pages = loadPages({ dir, showDrafts: false });
+  const paper = pages.find((p) => p.path === "/paper");
+  const html = renderPage(paper);
+  assert.match(html, /<h1>The Paper \(Draft\)<\/h1>/);
+  assert.match(html, /<title>The Paper \(Draft\)/);
+  assert.match(html, /<p class="draft-band"><strong>Draft\.<\/strong>/);
+  assert.match(renderPage(pages.find((p) => p.path === "/paper/part-1")), /<h1>Part 1 DRAFT<\/h1>/);
+  const rc = recentChanges(pages);
+  assert.match(rc, /The Paper \(Draft\)/);
+  assert.ok(!rc.includes("Public Draft"));
+  const files = mdPageFiles(pages, {});
+  assert.deepEqual(files.filter((f) => !Buffer.isBuffer(f.html)).map((f) => [f.path, f.sitemap]), [["/paper", true], ["/paper/part-1", true], ["/pd", false]]);
+  assert.deepEqual(mdListings(pages).map((e) => [e.path, e.title, e.line, e.order, e.draft, e.listed, e.date.date]), [
+    ["/paper", "The Paper (Draft)", "About it.", 0, true, true, "2026-02-03"],
+    ["/paper/part-1", "Part 1 DRAFT", "", undefined, true, true, "2026-02-03"],
+  ]);
+  assert.equal(draftTitle("Map"), "Map (Draft)");
+  assert.equal(draftTitle("Map (DRAFT)"), "Map (DRAFT)");
+  const entries = [{ path: "/a", draft: true, listed: true }, { path: "/b", draft: true }, { path: "/c" }];
+  assert.deepEqual(shownFor(entries, "/").map((e) => e.path), ["/a", "/c"]);
+  assert.deepEqual(shownFor(entries, "/b/x").map((e) => e.path), ["/a", "/b", "/c"]);
 }
 
 // A published page renders its markdown with marked, takes its <h1> from the front matter (dropping

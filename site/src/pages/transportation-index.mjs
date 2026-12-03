@@ -16,6 +16,10 @@
 // this build hides (src/features.mjs) is left out, so Daily Trips shows on
 // staging only, as its page does. Each link also shows when its page's data was read or the page last changed
 // (src/page-dates.mjs), filled in by scripts/site-files.mjs.
+//
+// A listed draft (src/directory.mjs) shows with "(Draft)" in its title rather than the Draft tag, and the white
+// paper, a markdown page (src/md-pages.mjs), lists its parts under it as its section's lists do (Bryan, 2026-12-03:
+// "I meant to start publishing them as listed drafts. But mark them as draft in the title.").
 
 import { page } from "../layout.mjs";
 import { esc } from "../html.mjs";
@@ -27,22 +31,43 @@ import * as dailyTrips from "./daily-trips.mjs";
 import * as bike from "./post-sf-bike-network.mjs";
 import * as travel from "./neighborhood-travel.mjs";
 import * as wants from "./transportation-what-people-want.mjs";
+import * as comfortMap from "./transportation-comfort-map.mjs";
+import * as convenienceMap from "./transportation-convenience-map.mjs";
+import { mdListings } from "../md-pages.mjs";
+import { draftTitle } from "../directory.mjs";
 
 export const path = "/transportation";
 export const file = "transportation/index.html";
 
+// A page module as a list entry: {path, title, line, tag}, where `tag` marks a draft that isn't listed elsewhere.
+const fromModule = (m) => ({
+  path: m.path,
+  title: m.listing.draft && m.listing.listed ? draftTitle(m.listing.title) : m.listing.title,
+  line: m.listing.line,
+  tag: Boolean(m.listing.draft && !m.listing.listed),
+});
+
+// The white paper and its parts, from their pages' front matter, nested by address.
+const MD = mdListings();
+const fromPage = (p) => ({ ...MD.find((e) => e.path === p), tag: false });
+const WHITEPAPER = "/transportation/safer-streets-whitepaper";
+
 const GROUPS = [
-  ["Dashboards", [streetSafety, muni, dailyTrips]],
-  ["Reports", [bike, travel, wants]],
+  ["Dashboards", [streetSafety, muni, dailyTrips, comfortMap, convenienceMap].filter((m) => pathShown(m.path)).map(fromModule)],
+  ["Reports", [...(MD.some((e) => e.path === WHITEPAPER) ? [fromPage(WHITEPAPER)] : []), ...[bike, travel, wants].filter((m) => pathShown(m.path)).map(fromModule)]],
 ];
 
-const item = (m) =>
-  `<li><a href="${m.path}">${esc(m.listing.title)}</a>${m.listing.draft ? ' <span class="tag">Draft</span>' : ""}<span class="dir-line">${esc(m.listing.line)}</span>${dateMark(m.path)}</li>`;
+// The listed markdown pages directly under `path`: those with no other listed page between.
+const under = (path) => MD.filter((e) => e.path.startsWith(`${path}/`) && !MD.some((x) => x.path !== e.path && x.path.startsWith(`${path}/`) && e.path.startsWith(`${x.path}/`)));
 
-const groups = GROUPS.map(([heading, mods]) => {
-  const shown = mods.filter((m) => pathShown(m.path));
-  return shown.length ? `<h2>${heading}</h2>\n<ul class="dir-list">\n${shown.map(item).join("\n")}\n</ul>` : "";
-}).filter(Boolean).join("\n");
+const item = (e) => {
+  const kids = under(e.path).map((k) => item({ ...k, tag: false }));
+  return `<li><a href="${e.path}">${esc(e.title)}</a>${e.tag ? ' <span class="tag">Draft</span>' : ""}${e.line ? `<span class="dir-line">${esc(e.line)}</span>` : ""}${dateMark(e.path)}${kids.length ? `\n<ul class="dir-list">\n${kids.join("\n")}\n</ul>` : ""}</li>`;
+};
+
+const groups = GROUPS.map(([heading, entries]) =>
+  entries.length ? `<h2>${heading}</h2>\n<ul class="dir-list">\n${entries.map(item).join("\n")}\n</ul>` : "",
+).filter(Boolean).join("\n");
 
 const BODY = `<h1>Mobility</h1>
 <p class="lede">SF residents regularly say three things are important as they move around the city.</p>

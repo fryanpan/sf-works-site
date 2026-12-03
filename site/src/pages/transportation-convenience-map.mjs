@@ -5,16 +5,18 @@
 // onto the public site? I think they're good enough to go out." The page and its data are written by
 // tools/travel/convenience-map.py --html --site into site/data/convenience-map/; src/travel-maps.mjs turns its
 // page.html into this page, with data.json inlined where the template asks for it. The draft draws no routes (the
-// generator's docstring says why). Published as a draft like the Muni dashboard: live, out of the sitemap and every list.
+// generator's docstring says why). A listed draft (src/directory.mjs): marked Draft on the page and "(Draft)" in its
+// title, and listed like a published page (Bryan, 2026-12-03: "I meant to start publishing them as listed drafts. But
+// mark them as draft in the title.").
 
 import fs from "node:fs";
 import nodePath from "node:path";
 import { mapPage, DATA, readJSON } from "../travel-maps.mjs";
+import { draftTitle } from "../directory.mjs";
 
 export const path = "/transportation/convenience-map";
 export const file = "transportation/convenience-map/index.html";
-export const sitemap = false;
-export const listing = { draft: true, title: "Safe and Convenient Trips", line: "Where walking, biking or Muni is a comfortable trip that competes with driving, for each kind of trip.", parent: "section", order: 6, crumb: "Convenience Map" };
+export const listing = { draft: true, listed: true, title: "Safe and Convenient Trips", line: "Where walking, biking or Muni is a comfortable trip that competes with driving, for each kind of trip.", parent: "section", order: 6, crumb: "Convenience Map" };
 
 const RAW = fs.readFileSync(nodePath.join(DATA, "convenience-map", "data.json"), "utf8").trim();
 const D = readJSON("convenience-map", "data.json");
@@ -24,7 +26,12 @@ export const dataUpdated = D.updated.transit_read;
 export function render() {
   return mapPage("convenience-map", {
     fill: { __DATA__: RAW.replace(/</g, "\\u003c") },
-    edits: [["<title>Safe and Convenient Trips from Each Community</title>", "<title>Safe and Convenient Trips from Each Community — SF Works</title>"]],
+    edits: [
+      ["<title>Safe and Convenient Trips from Each Community</title>", `<title>${draftTitle("Safe and Convenient Trips from Each Community")} — SF Works</title>`],
+      ['<h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>', `<h1 class="title" id="title">${draftTitle("Safe and Convenient Trips from Each Community")}</h1>`],
+      // The map rewrites its title as the district in view changes, so the rewritten title keeps the mark too.
+      ['return "Safe and Convenient Trips from " + (C.district ? "District " + C.district : "Each Community");', 'return "Safe and Convenient Trips from " + (C.district ? "District " + C.district : "Each Community") + " (Draft)";'],
+    ],
   });
 }
 

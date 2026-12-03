@@ -7,8 +7,8 @@
 // generator in tools/travel/ (comfort-map.py --site, convenience-map.py --html --site) into site/data/<map>/page.html,
 // with its data files beside it. The page module fills the map head and the colour tokens here, at build time, so the
 // published map draws on the same base map as every other map on the site, and adds the Draft tag, the way back to
-// the site and the trailing slash its relative data fetches need. Published as drafts like the Muni dashboard: live,
-// out of the sitemap and every list outside their own pages.
+// the site and the trailing slash its relative data fetches need. Published as listed drafts (src/directory.mjs):
+// marked Draft, with "(Draft)" in their titles, and listed like published pages.
 
 import fs from "node:fs";
 import nodePath from "node:path";

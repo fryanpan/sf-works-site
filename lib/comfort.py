@@ -301,7 +301,7 @@ OCCUPANCY_RANGE = (0.60, 0.95)
 SNAP = 0.1
 # Fitted 2026-12-01 by comfort-check.py --fit: each type's mean over SF's ridden blocks equals EMC's share
 # (docstring, CALIBRATED TO SF). Refit when riding in traffic dropped the four-lane term (bike_segment_utility()).
-BIKE_TYPE_SHIFT = {"flex": -3.05, "rigid": -2.65, "paint": -2.81, "paint_busy": -3.37, "slow": -1.86, "shared": -2.09}
+BIKE_TYPE_SHIFT = {"flex": -3.22, "rigid": -2.82, "paint": -2.94, "paint_busy": -3.37, "slow": -1.86, "shared": -2.12}
 EMC_SHARE = {"flex": 0.74, "rigid": 0.80, "paint": 0.53, "paint_busy": 0.24, "slow": 0.55, "shared": 0.24}
 # The comparison: one shift for every type, fitted to flex posts, rigid barrier and busy-street paint alone.
 BIKE_CUTOFF_SHIFT = -3.15
@@ -320,18 +320,18 @@ CORNER_CONTROLS = ("signal", "all_way", "side_stop", "uncontrolled")   # walking
 # over signal and over uncontrolled crossings of its traffic class; biking across a signal at the signal mean;
 # biking across a stopped side street has none; walking across a signal has none (its HCM share)
 CORNER_LEVELS = {
-    "walk": {"all_way busy": 0.721, "all_way quiet": 0.808, "side_stop busy": 0.721, "side_stop quiet": 0.808,
-             "uncontrolled busy": 0.721, "uncontrolled quiet": 0.808,
-             "uncontrolled busy marked": 0.819, "uncontrolled busy unmarked": 0.691,
+    "walk": {"all_way busy": 0.739, "all_way quiet": 0.808, "side_stop busy": 0.739, "side_stop quiet": 0.808,
+             "uncontrolled busy": 0.739, "uncontrolled quiet": 0.808,
+             "uncontrolled busy marked": 0.836, "uncontrolled busy unmarked": 0.71,
              "uncontrolled quiet marked": 0.892, "uncontrolled quiet unmarked": 0.789},
-    "bike": {"signal busy": 0.423, "signal quiet": 0.5, "all_way busy": 0.461, "all_way quiet": 0.653,
-             "uncontrolled busy": 0.461, "uncontrolled quiet": 0.653},
+    "bike": {"signal busy": 0.448, "signal quiet": 0.533, "all_way busy": 0.484, "all_way quiet": 0.655,
+             "uncontrolled busy": 0.484, "uncontrolled quiet": 0.655},
 }
 SHARED_TABLE = {
-    "1": [[34.0, 0.387], [58.0, 0.299], [74.0, 0.294], [85.0, 0.29], [None, 0.289]],
-    "2": [[170.0, 0.28], [296.0, 0.27], [None, 0.213]],
-    "3": [[709.0, 0.15], [1128.0, 0.13], [1502.0, 0.107], [1891.0, 0.084], [None, 0.058]],
-    "4": [[755.2, 0.037], [1098.0, 0.033], [1547.0, 0.027], [2254.0, 0.021], [None, 0.012]],
+    "1": [[35.0, 0.378], [58.0, 0.292], [74.0, 0.288], [85.0, 0.284], [None, 0.283]],
+    "2": [[170.0, 0.274], [280.0, 0.264], [None, 0.217]],
+    "3": [[506.0, 0.172], [775.0, 0.152], [1148.0, 0.127], [1711.0, 0.093], [None, 0.063]],
+    "4": [[495.0, 0.041], [978.0, 0.033], [1506.0, 0.026], [2248.0, 0.02], [None, 0.012]],
 }
 
 

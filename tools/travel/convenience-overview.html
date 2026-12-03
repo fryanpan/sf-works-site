@@ -15,7 +15,7 @@ html, body { margin: 0; }
 body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
 .wrap { position: relative; padding: 10px; }
 .top { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 0 0 8px; }
-.top .where-w, .top .modes { margin: 0; }
+.top .where-w, .top .modes, .top .car { margin: 0; }
 .top select { width: auto; min-width: 180px; }
 h1.title { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 2px; padding-right: 80px; min-height: 1.2em; }
 p.sub { margin: 0 0 10px; padding-right: 80px; color: var(--muted); font-size: 13px; }
@@ -37,7 +37,7 @@ p.sub { margin: 0 0 10px; padding-right: 80px; color: var(--muted); font-size: 1
   <button type="button" class="share" id="share" aria-live="polite">Share</button>
   <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
   <p class="sub">Shows where residents have the freedom to not drive because a safe and convenient enough alternative exists</p>
-  <div class="top"><div><label class="pick" for="where">Where</label><select id="where"></select></div><div id="modes-w"></div></div>
+  <div class="top"><div><label class="pick" for="where">Where</label><select id="where"></select></div><div id="modes-w"></div><div id="car-w"></div></div>
   <div id="adv-w"></div>
   <div id="grid" aria-label="One small map per trip type"><p class="msg">Loading…</p></div>
 </div>
@@ -55,6 +55,7 @@ __CORE_JS__
     var q = new URLSearchParams(location.search);
     C.mask = C.parseModes(q.get("modes"));
     C.setCut(C.parseCut(q.get("cut")));
+    C.setCar(C.parseCar(q.get("car")));
     var adv = q.get("adv") === "1";
     // kinds=work,pizza,…: only those tiles, in the full map's order (a doc embeds a few of the most telling ones)
     var only = (q.get("kinds") || "").split(",").filter(function (k) { return C.LABEL[k]; });
@@ -67,22 +68,24 @@ __CORE_JS__
     grid.classList.add("few");
     // a tile opens the full map for that trip and district in this frame; from=overview sends its Back button here
     var opts = { hint: "Tap a map to open", kinds: kinds,
-                 href: function (k) { return "../convenience-map/?from=overview&kind=" + k + (C.district ? "&district=" + C.district : "") + (C.modesParam() ? "&modes=" + C.modesParam() : "") + (C.cutParam() ? "&cut=" + C.cutParam() : "") + (adv ? "&adv=1" : "") + boardQ(); } };
+                 href: function (k) { return "../convenience-map/?from=overview&kind=" + k + (C.district ? "&district=" + C.district : "") + (C.modesParam() ? "&modes=" + C.modesParam() : "") + (C.cutParam() ? "&cut=" + C.cutParam() : "") + (C.carParam() ? "&car=" + C.carParam() : "") + (adv ? "&adv=1" : "") + boardQ(); } };
     // the board's own frame keys ride along, or the board 404s the frame; and a tap navigates by script, because the
     // board retargets <a> clicks to _top, which the doc's allow-scripts sandbox silently blocks
     function boardQ() { var q = new URLSearchParams(location.search), o = ""; ["cw-frame", "cw-embed"].forEach(function (k) { if (q.get(k)) o += "&" + k + "=" + encodeURIComponent(q.get(k)); }); return o; }
     grid.addEventListener("click", function (e) { var a = e.target.closest("a.sm[data-k]"); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); location.href = opts.href(a.dataset.k); });
     function draw() { document.getElementById("title").textContent = C.title(); C.grid(grid, opts); height(); }
     function syncURL() {   // the district in the query string, so a copied link reopens this view; other keys are kept
-      var u = new URLSearchParams(location.search); ["district", "modes", "cut", "adv"].forEach(function (k) { u.delete(k); });
+      var u = new URLSearchParams(location.search); ["district", "modes", "cut", "car", "adv"].forEach(function (k) { u.delete(k); });
       if (C.district) u.set("district", C.district);
       if (C.modesParam()) u.set("modes", C.modesParam());
       if (C.cutParam()) u.set("cut", C.cutParam());
+      if (C.carParam()) u.set("car", C.carParam());
       if (adv) u.set("adv", "1");
       history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash);
     }
     C.wherePicker(where, function (d) { C.setDistrict(d); syncURL(); draw(); });
     C.modesPicker(document.getElementById("modes-w"), function (m) { C.setModes(m); syncURL(); draw(); });
+    C.carPicker(document.getElementById("car-w"), function (on) { C.setCar(on); syncURL(); draw(); });
     C.advanced(document.getElementById("adv-w"), adv, function (c) { C.setCut(c); syncURL(); draw(); }, function (o) { adv = o; syncURL(); height(); });
     C.shareButton(document.getElementById("share"));
     var rz = null; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(draw, 150); });

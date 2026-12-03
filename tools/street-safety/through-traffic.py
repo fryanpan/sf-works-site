@@ -643,10 +643,13 @@ def blocks(a):
     items = hct.champ_links()
     # Main blocks take every same-named parallel link beside them (a divided road's two halves, never the link before or
     # after along the street: hin-cut-through.py beside()); residential blocks only the one link within 60 ft, as the
-    # traffic rows do, so a frontage road doesn't take the arterial beside it.
+    # traffic rows do. A frontage road (hin-cut-through.py frontage_roads()) takes no link, as in the traffic rows, so it
+    # never carries the main road's through traffic beside it and is drawn grey.
     match = hct.modelled_main({c: b for c, b in want.items() if road[c] == "main"}, items)
+    front = hct.frontage_roads(B, {c: b for c, b in B.items() if b["res"]})
     for c, m in hct.modelled({c: b for c, b in want.items() if road[c] == "res"}, items).items():
-        match[c] = {"a_b": m["a_b"], "daily": m["daily"]}
+        if c not in front:
+            match[c] = {"a_b": m["a_b"], "daily": m["daily"]}
     daily = {(int(it["a_b"].split("_")[0]), int(it["a_b"].split("_")[1])): it["daily"] for _, it in items}
     names = sorted(f["properties"]["nhood"] for f in json.loads(NHOODS.read_text())["features"])
     bins, n_runs = L["bins"], L["runs"]

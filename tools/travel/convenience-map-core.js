@@ -1,4 +1,4 @@
-// The convenience map's shared core (board task t-ZNyWj2bl9SZK): the trip types and colour scales, each block's
+// The convenience map's shared core: the trip types and colour scales, each block's
 // verdict, the supervisor-district filter and its recounted shares, and the overview grid of small maps. The full map
 // (convenience-map/index.html) and the overview embed (convenience-overview/index.html) both load this file, written
 // next to the map by tools/travel/convenience-map.py from tools/travel/convenience-map-core.js.
@@ -25,7 +25,7 @@
     MI.bt_c = BEST + 3; MI.btb_c = BEST + 4;   // work only, after its commuters and share: bike to transit, bike at both ends
     var P = C.P = D.params;
     // The competitive cuts. By default school trips (elementary, middle, high) count within 2x the car and every other
-    // trip within 1.5x (Bryan, 2026-12-03, thread t353n89qlwfq: "Okay, let's use 2x for school trips"); Advanced
+    // trip within 1.5x (Bryan, 2026-12-03: "Okay, let's use 2x for school trips"); Advanced
     // options can put every trip at 1.5x or at 2x (Bryan, 2026-12-02), or at 1.1x (Bryan, 2026-12-03:
     // "can we make it possible to change the switching threshold to 1.1?"). The build writes the figures at 1.5x at the
     // top of map.json and at each other cut in its own block ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut

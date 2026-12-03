@@ -11,12 +11,12 @@
     python tools/travel/convenience-map.py --transit-only --osm sf.osm.pbf --gtfs muni.zip --workers 30
     python tools/travel/convenience-map.py --paths
     # light, on the Mac: join the VM's files, write the map data, the page and its routes/ files
-    SF_WORKS_SCRATCH=/Volumes/Data/Users/bryanchan/dev/sf-works/scratch \
+    SF_WORKS_SCRATCH=<path to the sf-works checkout>/scratch \
       ~/.venvs/sf-works-geo/bin/python tools/travel/convenience-map.py
     ... convenience-map.py --html     # rewrite index.html from the template only
     ... convenience-map.py --check    # the checks on out/convenience-map/map.json
 
-Bryan, 2026-12-01 (whitepaper front page, thread 5l7e35byvpz4): "would like to see for each trip type (trip types
+Bryan, 2026-12-01 (whitepaper front page): "would like to see for each trip type (trip types
 we've been looking at) plus also consider nearest High School, how convenient is it to use transit, biking and walking
 vs. driving? ... I would prefer to see maps", then: "think about how to get the whole idea across in one overview map
 (or small multiples overview) that covers all trip types, citywide, and captures whether there's a safe enough
@@ -129,7 +129,7 @@ PARKING = "zone"          # "zone": each end's TERMINAL; "flat": CAR_ACCESS_MIN
 # school trips use a drop-off zone); the home end's walk to the car still counts.
 NO_PARKING = {"elementary", "middle", "high", "major"}   # major grocery: Bryan, 2026-12-02, "major grocery store (no parking time)"
 
-# Biking across a signal: no barrier on this map (Bryan, 2026-12-03, r-pANQWrCIAh8H, "Let signals pass"). MTI Report
+# Biking across a signal: no barrier on this map (Bryan, 2026-12-03, "Let signals pass"). MTI Report
 # 11-19 (Mekuria, Furth & Nixon 2012, p. 27) finds signalized crossings "do not usually present a barrier to cycling",
 # so a through move across a signal takes the block's own level, not comfort.py's signal corner level. Lefts keep
 # their Bike ISI left-turn share (lib/bike_turns.py), walking keeps every crossing, and lib/comfort.py and How
@@ -258,7 +258,7 @@ PARK_SOURCE = ("MTC Travel Model One TERMINAL time of the home zone and the dest
 # as long as driving and still be sufficiently competitive"; van Exel and Rietveld 2010 find drivers who regularly use
 # transit perceive it at 1.6x car time. We take the strict end of that band.
 COMPETITIVE = 1.5
-# The reader can switch the cut to 2x in the map's Advanced options (Bryan, 2026-12-02, review item r-v_8crjRN3yCj: "Let
+# The reader can switch the cut to 2x in the map's Advanced options (Bryan, 2026-12-02: "Let
 # the reader choose in advanced options a 2x cutoff vs a 1.5x cutoff and default to 1.5x"); the build writes each
 # cut-dependent figure at ALT_CUT too, under map.json's "cut2". Bryan, 2026-12-03, by voice: "can we make it possible
 # to change the switching threshold to 1.1? That's what the research shows is needed to mode shift a household member
@@ -1926,7 +1926,7 @@ def tnear(TO, k, bi):
     return None if x is None or x["min"] > LIMIT_MIN else x["min"]
 
 
-# The overview's mode checkboxes, as bits: Muni 1, Bike 2, Walk 4 (Bryan, 2026-12-02, thread cao7f35np2td). Bike +
+# The overview's mode checkboxes, as bits: Muni 1, Bike 2, Walk 4 (Bryan, 2026-12-02). Bike +
 # Muni counts only with both checked.
 SUBSET_MODES = {1: ["transit"], 2: ["bike_c"], 4: ["walk_c"]}
 

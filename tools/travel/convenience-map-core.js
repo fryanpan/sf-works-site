@@ -289,7 +289,7 @@
     };
     // the mode checkboxes, all checked by default; the last checked box can't be cleared. onChange(mask) on any change.
     C.modesPicker = function (box, onChange) {
-      box.innerHTML = '<span class="pick" id="modes-l">Modes</span><div class="modes" role="group" aria-labelledby="modes-l">' + MBITS.map(function (b) { return '<label><input type="checkbox" value="' + b[1] + '"> ' + esc(b[2]) + "</label>"; }).join("") + "</div>";
+      box.innerHTML = '<span class="pick" id="modes-l">Available Modes</span><div class="modes" role="group" aria-labelledby="modes-l">' + MBITS.map(function (b) { return '<label><input type="checkbox" value="' + b[1] + '"> ' + esc(b[2]) + "</label>"; }).join("") + "</div>";
       var boxes = Array.prototype.slice.call(box.querySelectorAll("input"));
       function sync() { boxes.forEach(function (c) { c.checked = !!(C.mask & +c.value); }); var one = boxes.filter(function (o) { return o.checked; }).length === 1; boxes.forEach(function (c) { c.disabled = one && c.checked; }); }
       boxes.forEach(function (c) { c.addEventListener("change", function () { var m = 0; boxes.forEach(function (o) { if (o.checked) m |= +o.value; }); if (!m) { sync(); return; } onChange(m); sync(); }); });

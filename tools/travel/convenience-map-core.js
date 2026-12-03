@@ -60,7 +60,7 @@
     var NODATA = C.NODATA = "#ececec";   // work or high school with no trips in the source data
     C.NODATA_TXT = { work: "No commute data", high: "No SFUSD students counted" };
     var OUTSIDE = C.OUTSIDE = "#ececec";   // blocks outside the picked district
-    // The mode checkboxes (Muni, Bike, Walk) as a bitmask, the build's subset bits: 1 Muni, 2 Bike, 4 Walk. Bike + Muni
+    // The mode checkboxes (Muni, Bike, Walk) as a bitmask, the build's subset bits: 1 Muni, 2 Bike, 4 Walk. Bike + transit
     // counts only with both checked. "best" is then the best comfortable option among the checked modes.
     var MBITS = C.MBITS = [["muni", 1, "Muni"], ["bike", 2, "Bike"], ["walk", 4, "Walk"]];
     var BEST_MODES = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"];
@@ -213,7 +213,7 @@
     // opts.tile(k) gives a tile's tag ("button" or an <a> with its href); opts.hint is the key's last line.
     C.grid = function (box, opts) {
       if (!box.dataset.built) {
-        box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in ORDER
+        box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
           return open + '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p><div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
         }).join("") + '<div class="sm key-cell"><h3>Best comfortable option vs. car</h3><ul class="key"></ul><p class="hint">' + esc(opts.hint) + "</p></div>";

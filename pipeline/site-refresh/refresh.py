@@ -367,21 +367,18 @@ def run(a, lock, killed):
         os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
 
     # A listed project whose end has passed since the list was built: coordination-projects judges ends against the
-    # day it runs, but a build whose inputs are unchanged does not run, so force it today. The scheduled run below then
-    # rebuilds whatever reads the new list.
-    import importlib.util
+    # day it runs, but a build whose inputs are unchanged does not run, so force it today. It is forced inside the
+    # scheduled run, in its own place among the steps, not run ahead of them: it reads walk-reach.json and the walk
+    # network, and a run carried over from a failed one can hold a refetched network that only the scheduled run's
+    # walk-reach step catches up with (2026-12-02: the forced step ran first and stopped on the mismatch).
     tq = paths.load("transportation-quality.py", "tq")
     ended = tq.finished_listed()
+    force = []
     if ended:
-        say("%d listed project(s) have ended since the list was built (%s); rebuilding it first"
+        say("%d listed project(s) have ended since the list was built (%s); the scheduled run rebuilds the list"
             % (len(ended), ", ".join(ended[:5])))
-        fp = subprocess.run([sys.executable, "pipeline/transportation-update.py", "--only", "coordination-projects",
-                             "--all"], cwd=ROOT, capture_output=True, text=True, env=dict(os.environ, PYTHONUNBUFFERED="1"))
-        say(fp.stdout.strip())
-        if fp.returncode not in (0, 2):
-            alert("rebuilding the project list for ended projects failed", fp.stdout + fp.stderr)
-            return 1
-    p = subprocess.Popen([sys.executable, "pipeline/transportation-update.py", "--scheduled"], cwd=ROOT,
+        force = ["--force", "coordination-projects"]
+    p = subprocess.Popen([sys.executable, "pipeline/transportation-update.py", "--scheduled"] + force, cwd=ROOT,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                          env=dict(os.environ, PYTHONUNBUFFERED="1"))
     lines = []

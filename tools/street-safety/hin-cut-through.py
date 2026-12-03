@@ -74,7 +74,9 @@ RULES
   count like any count.
   Modelled. SF-CHAMP link within MATCH_FT of the block's midpoint, within ANGLE degrees of parallel, with the same
   street name. The model ran high against the counts on the residential blocks with both, so its daily volume is
-  scaled by their median count/model ratio, computed here. A block the model codes as a major road (MAJOR_FT), and any
+  scaled by their median count/model ratio, computed here. The refit to SFMTA's counts since 2022 that classcode 4 main
+  streets get (below) was tested here too and not applied: it doesn't lower the holdout error, and the Telraam counters and Slow
+  Streets figures both read further from it (summary champ_vs_count.refit_since_2020). A block the model codes as a major road (MAJOR_FT), and any
   block named RAMP or TUNL, is a main street's block and leaves the residential layer.
   Carried. From each counted block, walk the same street block by block through shared centerline nodes. Each next
   block keeps peak = previous peak minus the most peak-hour trips that could end on it, taken generously as every
@@ -96,7 +98,13 @@ RULES
   (carriageways()), and both halves take the pair's two-way figure (two counts summed, one doubled). Card caveats
   (caveats()) mark a main-street Telraam figure, a winter-only counter and a block whose counts disagree. The model is scaled per band of its own volume (MAIN_BANDS) by the median count/model
   ratio on main blocks with a 2014 to 2019 count, because the ratio falls as volume rises; it is applied as one curve
-  fitted on logs (Theil-Sen), with the band medians kept as its check. SFMTA's
+  fitted on logs (Theil-Sen), with the band medians kept as its check. On classcode 4 the curve is then multiplied
+  by one factor (lib/volume_refit.py): the median over streets of each street's median SFMTA count from 2022 on over
+  the curve. Those counts are all classcode 4 and read about half the curve, though the same class's 2014 to 2019
+  counts sat near it, and no main block was counted in both eras, so the gap may be which streets were counted as much
+  as a change in traffic (summary refit_since_2020.by_class_era). Telraam joins later, so the counters are its check.
+  Classcode 2 and 3 have no count since 2022 and keep the curve, and the parallel-street estimate reads the curve
+  without the factor, since SPILL was set on it. Bryan approved the refit on 2026-12-02 ("Refit now"). SFMTA's
   SF-CHAMP 2019 Base run (DTX_URL, links of 5,001 a day and up) is compared link by link as a vintage check only.
   Residents. Housing units fronting each block x RES_RATE peak-hour trips per unit. Peak minus that is the remainder
   not from the block's own homes, an inference that still counts neighbours from the next blocks along.
@@ -113,7 +121,8 @@ OUTPUTS
 Checks (stop on failure): >= 8,000 count rows, no count-day summing more than one opposing pair of directions, >= 9,000 residential blocks, >= 1,000 residential count-days with peak
 columns, K between 0.06 and 0.14, CHAMP >= 8,000 links with geometry, >= 50 blocks with both a count and SF-CHAMP,
 ACS tracts >= 200, one output row per residential block, people file within street_safety_reads.PEOPLE_BAND of 922 rows, >= 40 count-days per main classcode,
->= 150 main blocks with a pre-2020 count and SF-CHAMP, >= 15 pairs per model-volume band, >= 4,000 SF-CHAMP 2019 Base links, no main block summing two SF-CHAMP links that
+>= 150 main blocks with a pre-2020 count and SF-CHAMP, >= 15 pairs per model-volume band, >= 8 main streets and >= 5
+residential streets with a count since 2022 and SF-CHAMP, each refit factor within 0.3 to 1.2, >= 4,000 SF-CHAMP 2019 Base links, no main block summing two SF-CHAMP links that
 lie end to end along it (in_series()).
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
@@ -136,6 +145,7 @@ import sfdata  # noqa: E402
 from lib.fetch import read as read_url  # noqa: E402 - a named User-Agent; censusreporter refuses Python's default
 from lib import street_safety_reads  # noqa: E402
 from lib.stable import write_text  # noqa: E402
+from lib import volume_refit  # noqa: E402
 
 # Downloads and caches too big to track live in the gitignored scratch/ folder, or wherever $SF_WORKS_SCRATCH names.
 # Nothing is read from it when this module is imported (street-safety-map.py imports it for its rules); a step that
@@ -298,6 +308,12 @@ def fold_dir(d):
 
 def pandemic(key):
     return (key[0] == 2020 and key[1] >= 3) or key[0] == 2021
+
+
+def is_post(m):
+    """An SFMTA count from 2022 on: the counts the refit is fitted to. January and February 2020 are before the
+    pandemic, and March 2020 to 2021 are its months, so neither counts as since the pandemic."""
+    return not m["pandemic"] and m["year"] >= 2022 and not m.get("telraam") and not m.get("slow")
 
 
 def read_blocks():
@@ -1101,6 +1117,24 @@ def main():
     check(len(res_both) >= 50, "residential blocks with both a count and SF-CHAMP >= 50 (%d)" % len(res_both))
     CHAMP_SCALE = statistics.median(c / m for c, m in res_both)
     rq = statistics.quantiles([m / c for c, m in res_both], n=4)
+    # Tested, not applied: the same refit to SFMTA's counts since 2022 as main streets get below (lib/volume_refit.py),
+    # from a pre-2020 scale. On residential streets it fails its checks (summary champ_vs_count.refit_since_2020): the
+    # holdout error doesn't fall and the Telraam counters and Slow Streets figures both move further off, so the
+    # residential scale stays the median over every count. Slow Streets figures are left out of the fit, since the
+    # program set out to cut traffic on those streets.
+    res_pre = [(meas[x]["daily"], mod[x]["daily"]) for x in sorted(meas) if x in res and x in mod and x not in main_like
+               and not meas[x]["pandemic"] and meas[x]["year"] <= 2019]
+    check(len(res_pre) >= 40, "residential blocks with both a pre-2020 count and SF-CHAMP >= 40 (%d)" % len(res_pre))
+    RES_PRE = statistics.median(c / m for c, m in res_pre)
+    res_post = [(blocks[x]["street"], meas[x]["daily"], mod[x]["daily"] * RES_PRE) for x in sorted(meas)
+                if x in res and x in mod and x not in main_like and is_post(meas[x]) and not meas[x].get("slow")]
+    RES_REFIT = volume_refit.refit(res_post)
+    check(RES_REFIT["streets"] >= 5, "residential streets with a count since 2022 and SF-CHAMP >= 5 (%d)" % RES_REFIT["streets"])
+    check(0.3 <= RES_REFIT["factor"] <= 1.2, "residential refit factor within 0.3 to 1.2 (%.3f)" % RES_REFIT["factor"])
+    RES_REFIT["applied"] = False
+    RES_REFIT["slow_streets_check"] = volume_refit.check_against(
+        [(meas[x]["daily"], mod[x]["daily"] * RES_PRE) for x in sorted(meas)
+         if x in res and x in mod and x not in main_like and meas[x].get("slow")], RES_REFIT["factor"])
 
     # Main streets: every other surface street block (classcode 2 to 4 on a STREETS or PARKS layer), plus the
     # residential-class blocks found above to be a main street's block. Counted first, then SF-CHAMP scaled to the
@@ -1166,6 +1200,30 @@ def main():
         b_["curve_at_middle"] = round(mscale(mid), 3)
     mq = statistics.quantiles([m / c for _, c, m in main_both], n=4)
     main_agree = sum(cls_of(mmeas[x]["peak"]) == cls_of(m * mscale(m) * kmain(x)) for x, c, m in main_both)
+    # Then the level of SFMTA's counts since 2022, one factor, applied on classcode 4 below (lib/volume_refit.py). Telraam
+    # joins below, so the fit rests on SFMTA's counts and the counters are the check on it.
+    main_post = [(blocks[x]["street"], mmeas[x]["daily"], mod_main[x]["daily"] * mscale(mod_main[x]["daily"]))
+                 for x in sorted(mains, key=int) if x in mmeas and x in mod_main and is_post(mmeas[x])]
+    MAIN_REFIT = volume_refit.refit(main_post)
+    MAIN_REFIT["by_classcode"] = {cc: sum(1 for x in sorted(mains) if x in mmeas and x in mod_main and is_post(mmeas[x])
+                                          and blocks[x]["cls"] == cc) for cc in ("2", "3", "4")}
+    check(MAIN_REFIT["streets"] >= 8, "main streets with a count since 2022 and SF-CHAMP >= 8 (%d)" % MAIN_REFIT["streets"])
+    check(0.3 <= MAIN_REFIT["factor"] <= 1.2, "main-street refit factor within 0.3 to 1.2 (%.3f)" % MAIN_REFIT["factor"])
+    # Applied on classcode 4 only, the class every block in the fit is. Classcode 2 and 3 and the residential-class
+    # main blocks have no count since 2022, and their 2014 to 2019 counts sit at or above the curve (by_class_era),
+    # so they keep it.
+    mscale_pre = mscale
+    REFIT_ON = {"4"}
+    MAIN_REFIT["applied_to"] = "classcode 4; classcode 2 and 3 and residential-class main blocks keep the 2014 to 2019 fit"
+    mscale_at = lambda cnn, v: mscale_pre(v) * (MAIN_REFIT["factor"] if blocks[cnn]["cls"] in REFIT_ON else 1.0)  # noqa: E731
+    by_ce = collections.defaultdict(list)
+    for x in sorted(mains, key=int):
+        m = mmeas.get(x)
+        if m and x in mod_main and not m["pandemic"]:
+            era = "2014 to 2019" if m["year"] <= 2019 else "January and February 2020" if m["year"] == 2020 else "2022 on"
+            by_ce[(blocks[x]["cls"], era)].append((blocks[x]["street"], m["daily"], mod_main[x]["daily"] * mscale_pre(mod_main[x]["daily"])))
+    MAIN_REFIT["by_class_era"] = {"%s, %s" % k: {kk: r[kk] for kk in ("factor", "streets", "blocks", "ci95")}
+                                  for k, v in sorted(by_ce.items()) if len({s_ for s_, _, _ in v}) >= 2 for r in [volume_refit.refit(v)]}
     road_w = lambda c: 0.5 if c in dual else 1.0  # noqa: E731  (a divided road's two centerlines are one road)
 
     # Telraam: residents' counters, the 12 months to the extract's read date. Joined after the model scales are fitted, so SF-CHAMP stays
@@ -1219,6 +1277,13 @@ def main():
         tel_groups[g] = {"blocks": len(rs), "median_ratio": round(statistics.median(rs), 2),
                          "within_half_to_1_5": sum(1 for r in rs if 0.5 <= r <= 1.5)}
 
+    MAIN_REFIT["telraam_check"] = volume_refit.check_against(
+        [(mmeas[x]["daily"], mod_main[x]["daily"] * mscale_pre(mod_main[x]["daily"])) for x in sorted(tel_main, key=int)
+         if x in mod_main and mmeas.get(x, {}).get("telraam")], MAIN_REFIT["factor"])
+    RES_REFIT["telraam_check"] = volume_refit.check_against(
+        [(meas[x]["daily"], mod[x]["daily"] * RES_PRE) for x in sorted(tel_res, key=int)
+         if x in mod and x not in main_like and meas.get(x, {}).get("telraam")], RES_REFIT["factor"])
+
     vph = tract_vehicles()
     units, cars = frontage(blocks, vph)
 
@@ -1271,7 +1336,7 @@ def main():
             if cnn in mmeas:
                 main_vol[cnn] = (mmeas[cnn]["daily"], "counted", mmeas[cnn]["year"])
             elif cnn in mod_main:
-                main_vol[cnn] = (mod_main[cnn]["daily"] * mscale(mod_main[cnn]["daily"]), "modelled", None)
+                main_vol[cnn] = (mod_main[cnn]["daily"] * mscale_pre(mod_main[cnn]["daily"]), "modelled", None)  # SPILL was set on this scale
     G_main = Grid([(blocks[c]["P"], c) for c in sorted(main_vol, key=int)])
 
     def parallel_main(b):
@@ -1359,12 +1424,14 @@ def main():
             row.update(tel_fields(m))
         elif cnn in mod_main:
             m = mod_main[cnn]
-            sc, kk = mscale(m["daily"]), kmain(cnn)
+            sc, kk = mscale_at(cnn, m["daily"]), kmain(cnn)
             row.update(kind="modelled", daily=round(m["daily"] * sc), peak=round(m["daily"] * sc * kk),
                        raw_daily=round(m["daily"]),
                        src="SF-CHAMP weekday daily, link%s %s, undated run (mid-2019 or earlier), x %.2f (count/model on main "
-                           "streets, fitted on model volume) x %.3f (main-street peak share, classcode %s)"
-                           % ("s" if m["links"] > 1 else "", m["a_b"], sc, kk, blocks[cnn]["cls"]))
+                           "streets, fitted on model volume%s) x %.3f (main-street peak share, classcode %s)"
+                           % ("s" if m["links"] > 1 else "", m["a_b"], sc,
+                              ", at the level of SFMTA's counts since 2022" if blocks[cnn]["cls"] in REFIT_ON else "",
+                              kk, blocks[cnn]["cls"]))
         else:
             row.update(kind="none")
         if "peak" in row:
@@ -1497,6 +1564,7 @@ def main():
                  "residential_block_vehicles_median": round(statistics.median(cars.get(c, 0.0) for c in res), 1)},
         "champ_vs_count": {"blocks": len(res_both), "median_ratio": round(statistics.median(m / c for c, m in res_both), 3),
                            "ratio_p25": round(rq[0], 3), "ratio_p75": round(rq[2], 3), "scale_applied": round(CHAMP_SCALE, 3),
+                           "scale_pre_2020": round(RES_PRE, 3), "pre_2020_blocks": len(res_pre), "refit_since_2020": RES_REFIT,
                            "unscaled_classes": dict(sorted(collections.Counter(str(r["raw_cls"]) for r in rows if r["kind"] == "modelled").items()))},
         "people": {"on_residential_streets": people_res, "at_corners_with_several_legs": corner_legs,
                    "no_block": people[("none", "no block within 60 ft")], "no_data": people[("none", "none")],
@@ -1513,7 +1581,7 @@ def main():
             "champ_vs_count": {"blocks": len(main_both), "median_ratio": round(statistics.median(m / c for _, c, m in main_both), 3),
                                "ratio_p25": round(mq[0], 3), "ratio_p75": round(mq[2], 3), "scale_by_model_volume": MAIN_SCALES,
                                "curve": {"A": round(A, 4), "B": round(B, 4), "applied": "count = A x model^B, model held within %d to %d" % (lo_m, hi_m)},
-                               "class_agree_scaled_in_sample": main_agree,
+                               "class_agree_scaled_in_sample": main_agree, "refit_since_2020": MAIN_REFIT,
                                "fit_on": "main-street blocks with a 2014 to 2019 count and an SF-CHAMP figure"},
             "champ_vs_2019_base": {"links": len(dtx_ratio), "median_ratio": round(statistics.median(dtx_ratio), 3),
                                    "note": "undated hwynet_weekday v_1 / SFMTA's SF-CHAMP 2019 Base DAILY_TOT (links >= 5,001 a day only), same directed link"}},
@@ -1538,7 +1606,7 @@ def main():
                                                   if tel_main_vs_model else None, "rows": tel_main_vs_model}},
     }
     out_rows = [{k: v for k, v in r.items() if v is not None} for r in [dict(r, road="res") for r in rows if r["kind"] != "main"] + mrows_all]
-    write_text(OUT_BLOCKS, json.dumps({"about": summary["about"], "k": kinfo["k"], "spill": SPILL, "champ_scale": round(CHAMP_SCALE, 3), "main_curve": [round(A, 4), round(B, 4)], "k_main": {c: round(v, 4) for c, v in KM.items()},
+    write_text(OUT_BLOCKS, json.dumps({"about": summary["about"], "k": kinfo["k"], "spill": SPILL, "champ_scale": round(CHAMP_SCALE, 3), "main_curve": [round(A, 4), round(B, 4)], "main_refit": MAIN_REFIT["factor"], "k_main": {c: round(v, 4) for c, v in KM.items()},
                                        "count_rule": {"rule": COUNT_RULE, "text": COUNT_RULE_TEXT[COUNT_RULE], "min_season_days": OVERRIDE_MIN_DAYS,
                                                       "read": tel_read},
                                        "classes": [c[2] for c in CLASSES], "blocks": out_rows}, indent=0, sort_keys=True) + "\n")

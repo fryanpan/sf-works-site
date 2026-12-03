@@ -1,0 +1,41 @@
+/* The convenience map's shared styles (board task t-ZNyWj2bl9SZK): the overview tiles, the colour key, the pickers and
+   the Share button, for the full map and the overview embed. Written next to the map by tools/travel/convenience-map.py. */
+.share { position: absolute; top: 10px; right: 12px; z-index: 5; font: 600 13px/1 system-ui, sans-serif; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 4px; padding: 7px 10px; cursor: pointer; }
+.share:hover, .share:focus-visible { border-color: var(--grey-dark); }
+.sm { border: 1px solid var(--rule); border-radius: 6px; padding: 6px 6px 4px; background: var(--paper); cursor: pointer; display: flex; flex-direction: column; min-height: 0; font: inherit; color: inherit; text-align: left; }
+.sm:hover, .sm:focus-visible { border-color: var(--grey-dark); outline: none; }
+.sm h3 { font: 700 13px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 2px; }
+.sm .n { font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+.sm .n b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.sm .cw { position: relative; flex: 1 1 0; min-height: 0; }
+.sm .g { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 1px; }
+.sm { overflow: hidden; }
+/* The canvas is sized by its wrapper, never by its own pixel buffer, so a redraw can't grow the layout. */
+.sm canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sm.key-cell { cursor: default; overflow: hidden; }
+label.pick, span.pick { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 3px; }
+select { width: 100%; font: inherit; font-size: 14px; padding: 7px 6px; border: 1px solid var(--grey-dark); border-radius: 6px; background: var(--paper); color: var(--ink); margin: 0 0 10px; }
+select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
+.key { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.key li { display: flex; align-items: center; gap: 7px; margin: 0 0 3px; }
+.key li .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sw { width: 18px; height: 12px; border-radius: 2px; flex: none; border: 1px solid rgba(0,0,0,.12); }
+/* the Where picker's clear button sits inside the select, before its arrow; hidden, not removed, when no district is set */
+.where-w { position: relative; display: block; margin: 0 0 10px; }
+.where-w select { margin: 0; padding-right: 54px; }
+.where-x { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); visibility: hidden; border: 0; background: transparent; color: var(--muted); font: 18px/1 system-ui, sans-serif; padding: 2px 6px; cursor: pointer; }
+.where-x.on { visibility: visible; }
+.where-x:hover, .where-x:focus-visible { color: var(--ink); }
+/* the title keeps two lines' height, so "from District 11" and "from Each Community" take the same room */
+.title { min-height: 2.4em; }
+/* the mode checkboxes beside Where (C.modesPicker) */
+.modes { display: flex; gap: 10px; align-items: center; min-height: 34px; margin: 0 0 10px; white-space: nowrap; }
+.modes label { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; cursor: pointer; }
+.modes input { margin: 0; width: 16px; height: 16px; accent-color: #1d91c0; }
+.modes label:has(input:disabled) { cursor: default; }
+/* Advanced options (C.advanced): a closed disclosure holding one select, one line when open */
+.adv { margin: 0 0 10px; font-size: 13px; }
+.adv summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 12px; }
+.adv-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; white-space: nowrap; min-width: 0; }
+.adv-row label { font-size: 13px; color: var(--ink); }
+.adv-row select { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; margin: 0; padding: 4px 6px; text-overflow: ellipsis; }

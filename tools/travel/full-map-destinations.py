@@ -296,7 +296,7 @@ def build():
                                "features": f, "points": p}
     g, fetched = groceries()
     f, p = points_type(g)
-    out["types"]["grocery"] = {"source": "OpenStreetMap shop=supermarket|grocery|greengrocer, "
+    out["types"]["grocery"] = {"source": "OpenStreetMap shop=supermarket|grocery|greengrocer (any one of a ;-list), "
                                          "data/extract/access/groceries.json, fetched %s" % fetched,
                                "features": f, "points": p}
     pf, pp, pr = parks(G)

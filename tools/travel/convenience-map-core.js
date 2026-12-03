@@ -31,7 +31,7 @@
     // top of map.json and at each other cut in its own block ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut
     // for trips other than school and C.SCUT for school trips, C.alt and C.altS the ALTS block each reads (null for
     // 1.5x); all are read live, since C.setCut changes them. C.cutMode: "" the default, else "1.1", "1.5" or "2" for every trip.
-    // The "Household already owns a car" switch (C.car, Bryan, 2026-12-03: "add a slider that says whether family already
+    // The "Resident has easy access to a car" switch (C.car, Bryan, 2026-12-03: "add a slider that says whether family already
     // owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x") applies on top of the cutoff picked:
     // whichever trips the pick puts at 1.5x count at 1.1x instead, and trips on another cut keep it (school stays at 2x).
     var ALTS = {};
@@ -101,7 +101,11 @@
     }
     function schWeight(i, k) { return k === "high" ? (D.school.high.students[i] || 0) : D.pop[i]; }
     function scolor(v) { if (v == null) return NODATA; for (var j = 0; j < SBANDS.length; j++) if (v <= SBANDS[j][0] + 1e-9) return SBANDS[j][1]; return SBANDS[SBANDS.length - 1][1]; }
-    function rcolor(r) { if (r == null) return NONE; for (var j = 0; j < RBANDS.length; j++) if (r <= RBANDS[j][0] + 1e-9) return RBANDS[j][1]; return NONE; }
+    function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the car switch moves the map
+      if (r == null) return NONE;
+      for (var j = 0; j < RBANDS.length; j++) if (r <= RBANDS[j][0] + 1e-9) return cut != null && r > cut + 1e-9 && RBANDS[j][0] <= 1.5 ? RBANDS[2][1] : RBANDS[j][1];
+      return NONE;
+    }
     // a bike trip dropped because the comfortable walk is as quick (the build's bike_rule): its own shade and legend
     // line, so the map doesn't read it as "no trip"
     var WALKQ = C.WALKQ = "#d6dde4";
@@ -117,7 +121,7 @@
       var r = ratioOf(i, k, m);
       if (r == null && m === "bike_c" && walkQuicker(i, k)) return WALKQ;
       if (r == null && m === "bike_c" && bikeWalked(i, k)) return BIKEW;
-      return rcolor(r);
+      return rcolor(r, C.cutFor(k));
     }
     C.cell = cell; C.ratioOf = ratioOf; C.schShare = schShare; C.schWeight = schWeight; C.scolor = scolor; C.rcolor = rcolor; C.colorFor = colorFor;
 
@@ -246,7 +250,7 @@
         box.dataset.built = 1;
         if (opts.onPick) box.addEventListener("click", function (e) { var b = e.target.closest(".sm[data-k]"); if (b) opts.onPick(b.dataset.k); });
       }
-      box.querySelector(".key-cell .key").innerHTML = RBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
+      box.querySelector(".key-cell .key").innerHTML = RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
         el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
@@ -315,11 +319,11 @@
       C.syncAdvanced = sync;
       return d;
     };
-    // The "Household already owns a car" switch beside the mode checkboxes; onChange(on) on a flip. Hidden over a build
+    // The "Resident has easy access to a car" switch beside the mode checkboxes; onChange(on) on a flip. Hidden over a build
     // without the 1.1x figures. A flip also refreshes the Cutoff select, whose choices it changes.
     C.carPicker = function (box, onChange) {
       if (!HAS_CAR || !A2) { box.style.display = "none"; return; }
-      box.innerHTML = '<label class="car"><input type="checkbox" role="switch" id="car"><span class="tg" aria-hidden="true"></span> Household already owns a car</label>';
+      box.innerHTML = '<span class="pick" id="car-l">Car Ownership</span><label class="car"><input type="checkbox" role="switch" id="car" aria-describedby="car-l"><span class="tg" aria-hidden="true"></span> Resident has easy access to a car</label>';
       var c = box.querySelector("input");
       c.checked = C.car;
       c.addEventListener("change", function () { onChange(c.checked); if (C.syncAdvanced) C.syncAdvanced(); });

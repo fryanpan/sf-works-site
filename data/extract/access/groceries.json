@@ -1,8 +1,8 @@
 {
-"fetched_on": "2026-09-30",
+"fetched_on": "2026-12-02",
 "meta": {
-"source": "OpenStreetMap via Overpass, shop=supermarket|grocery|greengrocer",
-"osm_base": "2026-09-30T14:06:34Z",
+"source": "OpenStreetMap via Overpass, each shop value supermarket|grocery|greengrocer",
+"osm_base": "2026-12-02T19:59:30Z",
 "licence": "ODbL",
 "clip": "SF bounding box, south of 37.7081 N dropped"
 },
@@ -172,8 +172,8 @@
 "osm": "node/12863374035",
 "name": "Mission Food Center",
 "shop": "supermarket",
-"lat": 37.759213,
-"lon": -122.419276
+"lat": 37.759236,
+"lon": -122.419293
 },
 {
 "osm": "node/12900454244",
@@ -258,6 +258,13 @@
 "shop": "supermarket",
 "lat": 37.754205,
 "lon": -122.40613
+},
+{
+"osm": "node/14443193424",
+"name": "T&T Supermarket",
+"shop": "supermarket",
+"lat": 37.782028,
+"lon": -122.446124
 },
 {
 "osm": "node/1478520948",
@@ -498,6 +505,13 @@
 "lon": -122.411637
 },
 {
+"osm": "node/3811475327",
+"name": "Bi-Rite Market",
+"shop": "supermarket;convenience",
+"lat": 37.761401,
+"lon": -122.424704
+},
+{
 "osm": "node/3850073315",
 "name": "Gus's Community Market",
 "shop": "supermarket",
@@ -531,6 +545,13 @@
 "shop": "supermarket",
 "lat": 37.795529,
 "lon": -122.410025
+},
+{
+"osm": "node/3987053470",
+"name": "King Poultry & Produce",
+"shop": "supermarket",
+"lat": 37.797636,
+"lon": -122.409593
 },
 {
 "osm": "node/3993039687",
@@ -692,6 +713,13 @@
 "shop": "greengrocer",
 "lat": 37.797573,
 "lon": -122.40815
+},
+{
+"osm": "node/4614040554",
+"name": "Natural Foods",
+"shop": "greengrocer",
+"lat": 37.79936,
+"lon": -122.407236
 },
 {
 "osm": "node/4625007238",
@@ -902,6 +930,13 @@
 "shop": "supermarket",
 "lat": 37.75287,
 "lon": -122.503437
+},
+{
+"osm": "node/974351666",
+"name": "Church Produce",
+"shop": "greengrocer;grocery",
+"lat": 37.742216,
+"lon": -122.426702
 },
 {
 "osm": "node/9794184321",
@@ -1224,13 +1259,6 @@
 "shop": "supermarket",
 "lat": 37.783389,
 "lon": -122.447839
-},
-{
-"osm": "way/42916777",
-"name": "Chef'Store",
-"shop": "supermarket",
-"lat": 37.770524,
-"lon": -122.418439
 },
 {
 "osm": "way/503144637",

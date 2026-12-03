@@ -2,18 +2,18 @@
  "body": "bos-meetings",
  "name": "Board of Supervisors and its committees",
  "source": "https://sfgov.legistar.com/Calendar.aspx",
- "generated": "2026-11-30",
+ "generated": "2026-12-03",
  "since": "2019-01-01",
  "range": [
   "2019-01-07",
   "2026-12-03"
  ],
  "listed": 1667,
- "held": 1664,
- "mirrored": 1660,
- "missing": 7,
- "missingShare": 0.0042,
- "items": 32373,
+ "held": 1667,
+ "mirrored": 1663,
+ "missing": 4,
+ "missingShare": 0.0024,
+ "items": 32464,
  "notes": [
   "Agenda grids from sfgov.legistar.com MeetingDetail pages; no roll calls. The per-meeting files are gitignored; rebuild with scripts/fetch-bos-meetings.py."
  ],
@@ -10010,22 +10010,19 @@
    "date": "2026-12-01",
    "id": "board-of-supervisors-1468746",
    "committee": "Board of Supervisors",
-   "outcome": "no-agenda",
-   "reason": "not yet held"
+   "outcome": "mirrored"
   },
   {
    "date": "2026-12-02",
    "id": "budget-and-finance-committee-1465499",
    "committee": "Budget and Finance Committee",
-   "outcome": "no-agenda",
-   "reason": "not yet held"
+   "outcome": "mirrored"
   },
   {
    "date": "2026-12-03",
    "id": "government-audit-and-oversight-committee-1466195",
    "committee": "Government Audit and Oversight Committee",
-   "outcome": "no-agenda",
-   "reason": "not yet held"
+   "outcome": "mirrored"
   }
  ]
 }

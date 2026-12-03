@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-12-01",
  "source": "https://maps.sfdpw.org/arcgis/rest/services/Capital_Projects/Paving/MapServer",
  "page": "https://sfpublicworks.org/street-resurfacing",
  "contracts": [
@@ -2584,7 +2584,7 @@
    "projectedYear": "FY26-27",
    "estStart": "Summer 2026",
    "estEnd": "Summer 2027",
-   "blocks": 128
+   "blocks": 126
   },
   {
    "contract": "PW Sunset Blvd Pavement Renovation",
@@ -3250,7 +3250,7 @@
    "projectedYear": null,
    "estStart": "Summer 2026",
    "estEnd": "Summer 2027",
-   "blocks": 178
+   "blocks": 179
   },
   {
    "contract": "Street Resurfacing Program- BBSR Paving FY 28-29",

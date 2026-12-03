@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29",
+ "generated": "2026-12-03",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,17 +8,17 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-11-29",
-   "rows": 7561,
-   "jobs": 382
+   "queried": "2026-12-02",
+   "rows": 7582,
+   "jobs": 377
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-11-29"
+   "generated": "2026-12-03"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
-  "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-11-10]",
+  "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
   "pci": {
    "id": "78va-8dhi",
    "tag": "[DataSF 78va-8dhi \u2014 queried 2026-11-19]",
@@ -58,29 +58,29 @@
  "remainingMiles": 286.5,
  "summary": {
   "others": {
-   "miles": 57.5,
-   "blocks": 458,
+   "miles": 57.4,
+   "blocks": 454,
    "byFlag": {
     "other": 18.0,
-    "upgrade": 29.6,
-    "new": 9.9
+    "upgrade": 29.3,
+    "new": 10.1
    },
    "byWhen": {
-    "in construction": 14.2,
-    "date passed, in design": 14.8,
+    "in construction": 13.5,
+    "date passed, in design": 14.2,
     "2026": 1.1,
-    "2027": 7.9,
+    "2027": 9.1,
     "2028": 19.5
    },
-   "laterOrUndated": 18.3,
+   "laterOrUndated": 17.5,
    "endPassed": 0.0,
    "projects": 102
   },
   "sfmta": {
-   "miles": 34.6,
-   "blocks": 232,
+   "miles": 35.3,
+   "blocks": 237,
    "byFlag": {
-    "upgrade": 16.3,
+    "upgrade": 16.9,
     "other": 15.5,
     "new": 2.9
    },
@@ -88,12 +88,12 @@
     "in construction": 13.1,
     "date passed, in design": 14.3,
     "2026": 0.0,
-    "2027": 4.5,
+    "2027": 5.1,
     "2028": 2.7
    },
    "laterOrUndated": 3.0,
    "endPassed": 0.0,
-   "projects": 28
+   "projects": 29
   },
   "spot": {
    "miles": 4.9,
@@ -114,32 +114,32 @@
    "endPassed": 0.0,
    "projects": 8
   },
-  "othersNotSfmta": 46.5,
-  "othersAlsoSfmta": 11.0,
-  "othersSharedNone": 21.8,
+  "othersNotSfmta": 45.9,
+  "othersAlsoSfmta": 11.4,
+  "othersSharedNone": 22.0,
   "byKind": {
-   "repaving": 26.9,
-   "streetscape and safety": 6.2,
-   "sewer, water and power": 24.4
+   "repaving": 26.7,
+   "streetscape and safety": 7.0,
+   "sewer, water and power": 23.8
   },
   "grid": {
    "repaving": {
-    "in construction": 9.7,
+    "in construction": 9.1,
     "date passed, in design": 3.0,
     "2026": 0.0,
-    "2027": 4.5,
+    "2027": 4.9,
     "2028": 9.7
    },
    "streetscape and safety": {
     "in construction": 0.5,
     "date passed, in design": 2.6,
     "2026": 1.1,
-    "2027": 0.4,
+    "2027": 1.2,
     "2028": 1.5
    },
    "sewer, water and power": {
     "in construction": 4.0,
-    "date passed, in design": 9.2,
+    "date passed, in design": 8.6,
     "2026": 0.0,
     "2027": 2.9,
     "2028": 8.2
@@ -167,16 +167,16 @@
     "in construction",
     "date passed, in design"
    ],
-   "could": 28.4,
-   "got": 7.7,
-   "blocks": 214,
+   "could": 27.1,
+   "got": 8.0,
+   "blocks": 204,
    "byScope": 0.0,
-   "bySfmta": 7.7,
+   "bySfmta": 8.0,
    "byCategory": {
-    "already": 13.3,
-    "none": 10.14,
-    "met": 8.53,
-    "short": 11.16
+    "already": 10.24,
+    "none": 8.96,
+    "met": 9.01,
+    "short": 10.62
    },
    "segments": [
     {
@@ -932,290 +932,6 @@
       [
        -122.48098,
        37.77272
-      ]
-     ]
-    },
-    {
-     "cnn": "11381000",
-     "cat": "none",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40211,
-       37.72404
-      ],
-      [
-       -122.40206,
-       37.72392
-      ]
-     ]
-    },
-    {
-     "cnn": "11382000",
-     "cat": "short",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40206,
-       37.72392
-      ],
-      [
-       -122.40161,
-       37.72283
-      ]
-     ]
-    },
-    {
-     "cnn": "11383000",
-     "cat": "short",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40161,
-       37.72283
-      ],
-      [
-       -122.40142,
-       37.72237
-      ]
-     ]
-    },
-    {
-     "cnn": "11384000",
-     "cat": "met",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40142,
-       37.72237
-      ],
-      [
-       -122.40113,
-       37.72167
-      ]
-     ]
-    },
-    {
-     "cnn": "11384001",
-     "cat": "met",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "sharrow",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40113,
-       37.72167
-      ],
-      [
-       -122.40107,
-       37.72153
-      ]
-     ]
-    },
-    {
-     "cnn": "11385000",
-     "cat": "already",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40107,
-       37.72153
-      ],
-      [
-       -122.40092,
-       37.72118
-      ],
-      [
-       -122.40074,
-       37.72041
-      ]
-     ]
-    },
-    {
-     "cnn": "11386000",
-     "cat": "already",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40074,
-       37.72041
-      ],
-      [
-       -122.40043,
-       37.71916
-      ]
-     ]
-    },
-    {
-     "cnn": "11387000",
-     "cat": "already",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40043,
-       37.71916
-      ],
-      [
-       -122.40028,
-       37.71851
-      ]
-     ]
-    },
-    {
-     "cnn": "11388000",
-     "cat": "already",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40028,
-       37.71851
-      ],
-      [
-       -122.40013,
-       37.71791
-      ]
-     ]
-    },
-    {
-     "cnn": "11389000",
-     "cat": "already",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40013,
-       37.71791
-      ],
-      [
-       -122.40004,
-       37.71754
-      ]
-     ]
-    },
-    {
-     "cnn": "11390000",
-     "cat": "already",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40004,
-       37.71754
-      ],
-      [
-       -122.40001,
-       37.71741
-      ]
-     ]
-    },
-    {
-     "cnn": "11391000",
-     "cat": "already",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.40001,
-       37.71741
-      ],
-      [
-       -122.39983,
-       37.71665
-      ]
-     ]
-    },
-    {
-     "cnn": "11392000",
-     "cat": "already",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.39983,
-       37.71665
-      ],
-      [
-       -122.39974,
-       37.71618
-      ]
-     ]
-    },
-    {
-     "cnn": "11393000",
-     "cat": "already",
-     "street": "SAN BRUNO AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-     "slug": "b2e170",
-     "start": "2025-06",
-     "line": [
-      [
-       -122.39974,
-       37.71618
-      ],
-      [
-       -122.39955,
-       37.71539
       ]
      ]
     },
@@ -2493,7 +2209,7 @@
     },
     {
      "cnn": "12557101",
-     "cat": "none",
+     "cat": "met",
      "street": "THE EMBARCADERO",
      "wants": "Separated",
      "has": "",
@@ -2521,7 +2237,7 @@
     },
     {
      "cnn": "12559101",
-     "cat": "none",
+     "cat": "met",
      "street": "THE EMBARCADERO",
      "wants": "Separated",
      "has": "",
@@ -2553,7 +2269,7 @@
     },
     {
      "cnn": "12559201",
-     "cat": "short",
+     "cat": "met",
      "street": "THE EMBARCADERO",
      "wants": "Separated",
      "has": "separated lane",
@@ -3392,34 +3108,14 @@
      ]
     },
     {
-     "cnn": "2864000",
-     "cat": "already",
-     "street": "BEALE ST",
-     "wants": "Separated",
-     "has": "separated lane",
-     "job": "Beale Street Improvement Project",
-     "slug": "9badf2",
-     "start": "2025-07",
-     "line": [
-      [
-       -122.39581,
-       37.79115
-      ],
-      [
-       -122.39428,
-       37.78993
-      ]
-     ]
-    },
-    {
      "cnn": "2865001",
      "cat": "already",
      "street": "BEALE ST",
      "wants": "Separated",
      "has": "separated lane",
-     "job": "Beale Street Improvement Project",
-     "slug": "9badf2",
-     "start": "2025-07",
+     "job": "PW Various Locations Sewer Replacement No 20",
+     "slug": "73533b",
+     "start": "2026-11-06",
      "line": [
       [
        -122.39428,
@@ -3437,9 +3133,9 @@
      "street": "BEALE ST",
      "wants": "Separated",
      "has": "separated lane",
-     "job": "Beale Street Improvement Project",
-     "slug": "9badf2",
-     "start": "2025-07",
+     "job": "PW Various Locations Sewer Replacement No 20",
+     "slug": "73533b",
+     "start": "2026-11-06",
      "line": [
       [
        -122.39372,
@@ -3457,9 +3153,9 @@
      "street": "BEALE ST",
      "wants": "Separated",
      "has": "separated lane",
-     "job": "Beale Street Improvement Project",
-     "slug": "9badf2",
-     "start": "2025-07",
+     "job": "PW Various Locations Sewer Replacement No 20",
+     "slug": "73533b",
+     "start": "2026-11-06",
      "line": [
       [
        -122.39325,
@@ -3661,9 +3357,9 @@
      "street": "07TH AVE",
      "wants": "Shared",
      "has": "painted lane",
-     "job": "Street Resurfacing Program- BBSR Paving FY 26-27",
-     "slug": "cad03a",
-     "start": "2026-07-01",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
      "line": [
       [
        -122.46404,
@@ -3681,9 +3377,9 @@
      "street": "07TH AVE",
      "wants": "Separated",
      "has": "painted lane",
-     "job": "Street Resurfacing Program- BBSR Paving FY 26-27",
-     "slug": "cad03a",
-     "start": "2026-07-01",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
      "line": [
       [
        -122.46391,
@@ -3860,6 +3556,66 @@
       [
        -122.41316,
        37.77746
+      ]
+     ]
+    },
+    {
+     "cnn": "415000",
+     "cat": "already",
+     "street": "08TH ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
+     "line": [
+      [
+       -122.40852,
+       37.77376
+      ],
+      [
+       -122.40843,
+       37.77369
+      ]
+     ]
+    },
+    {
+     "cnn": "415001",
+     "cat": "already",
+     "street": "08TH ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
+     "line": [
+      [
+       -122.40843,
+       37.77369
+      ],
+      [
+       -122.40777,
+       37.77317
+      ]
+     ]
+    },
+    {
+     "cnn": "415002",
+     "cat": "already",
+     "street": "08TH ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
+     "line": [
+      [
+       -122.40777,
+       37.77317
+      ],
+      [
+       -122.40697,
+       37.77253
       ]
      ]
     },
@@ -4376,6 +4132,26 @@
      ]
     },
     {
+     "cnn": "5458000",
+     "cat": "already",
+     "street": "FELL ST",
+     "wants": "Separated",
+     "has": "separated lane",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
+     "line": [
+      [
+       -122.44914,
+       37.77258
+      ],
+      [
+       -122.45079,
+       37.77237
+      ]
+     ]
+    },
+    {
      "cnn": "5645000",
      "cat": "none",
      "street": "FOERSTER ST",
@@ -4840,30 +4616,6 @@
      ]
     },
     {
-     "cnn": "6998201",
-     "cat": "none",
-     "street": "HOLLOWAY AVE",
-     "wants": "Separated",
-     "has": "",
-     "job": "Various Locations Pavement Renovation No 68",
-     "slug": "ee500b",
-     "start": "2024-11",
-     "line": [
-      [
-       -122.47899,
-       37.72088
-      ],
-      [
-       -122.47905,
-       37.72091
-      ],
-      [
-       -122.48067,
-       37.72097
-      ]
-     ]
-    },
-    {
      "cnn": "7027000",
      "cat": "already",
      "street": "HOWARD ST",
@@ -5129,9 +4881,9 @@
      "street": "HOWARD ST",
      "wants": "Separated",
      "has": "separated lane",
-     "job": "Howard Streetscape Project",
-     "slug": "3eb676",
-     "start": "2026-07",
+     "job": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "slug": "e424f2",
+     "start": "2025-08-11",
      "line": [
       [
        -122.41161,
@@ -5380,46 +5132,6 @@
       [
        -122.42182,
        37.80746
-      ]
-     ]
-    },
-    {
-     "cnn": "7469000",
-     "cat": "none",
-     "street": "JENNINGS ST",
-     "wants": "Separated",
-     "has": "",
-     "job": "Various Locations Pavement Renovation No 68",
-     "slug": "ee500b",
-     "start": "2024-11",
-     "line": [
-      [
-       -122.37685,
-       37.74019
-      ],
-      [
-       -122.37742,
-       37.73956
-      ]
-     ]
-    },
-    {
-     "cnn": "7470000",
-     "cat": "none",
-     "street": "JENNINGS ST",
-     "wants": "Separated",
-     "has": "",
-     "job": "Various Locations Pavement Renovation No 68",
-     "slug": "ee500b",
-     "start": "2024-11",
-     "line": [
-      [
-       -122.37742,
-       37.73956
-      ],
-      [
-       -122.37772,
-       37.73922
       ]
      ]
     },
@@ -5988,174 +5700,6 @@
       [
        -122.4679,
        37.78653
-      ]
-     ]
-    },
-    {
-     "cnn": "8047201",
-     "cat": "already",
-     "street": "LAKE MERCED BLVD",
-     "wants": "Separated",
-     "has": "path",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48655,
-       37.72959
-      ],
-      [
-       -122.48647,
-       37.7295
-      ],
-      [
-       -122.48572,
-       37.72929
-      ],
-      [
-       -122.4854,
-       37.72902
-      ],
-      [
-       -122.48405,
-       37.72741
-      ],
-      [
-       -122.48396,
-       37.72709
-      ],
-      [
-       -122.48386,
-       37.72702
-      ]
-     ]
-    },
-    {
-     "cnn": "8048201",
-     "cat": "already",
-     "street": "LAKE MERCED BLVD",
-     "wants": "Shared-use Path",
-     "has": "path",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48386,
-       37.72702
-      ],
-      [
-       -122.48396,
-       37.72693
-      ],
-      [
-       -122.48402,
-       37.7267
-      ],
-      [
-       -122.4851,
-       37.72412
-      ],
-      [
-       -122.48508,
-       37.724
-      ]
-     ]
-    },
-    {
-     "cnn": "8049101",
-     "cat": "none",
-     "street": "LAKE MERCED BLVD",
-     "wants": "Shared-use Path",
-     "has": "",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48508,
-       37.724
-      ],
-      [
-       -122.48502,
-       37.72393
-      ],
-      [
-       -122.48502,
-       37.72317
-      ],
-      [
-       -122.48504,
-       37.7229
-      ],
-      [
-       -122.48503,
-       37.71863
-      ],
-      [
-       -122.48508,
-       37.71857
-      ]
-     ]
-    },
-    {
-     "cnn": "8050101",
-     "cat": "already",
-     "street": "LAKE MERCED BLVD",
-     "wants": "Shared-use Path",
-     "has": "path",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48508,
-       37.71857
-      ],
-      [
-       -122.48502,
-       37.71853
-      ],
-      [
-       -122.48502,
-       37.71836
-      ],
-      [
-       -122.48508,
-       37.71833
-      ]
-     ]
-    },
-    {
-     "cnn": "8051201",
-     "cat": "none",
-     "street": "LAKE MERCED BLVD",
-     "wants": "Shared-use Path",
-     "has": "",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48508,
-       37.71833
-      ],
-      [
-       -122.48513,
-       37.71828
-      ],
-      [
-       -122.48513,
-       37.71806
-      ],
-      [
-       -122.48528,
-       37.71479
-      ],
-      [
-       -122.48523,
-       37.71469
       ]
      ]
     },
@@ -6980,166 +6524,6 @@
      ]
     },
     {
-     "cnn": "9855000",
-     "cat": "already",
-     "street": "OCEAN AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.47923,
-       37.73255
-      ],
-      [
-       -122.48011,
-       37.73251
-      ]
-     ]
-    },
-    {
-     "cnn": "9856000",
-     "cat": "already",
-     "street": "OCEAN AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48011,
-       37.73251
-      ],
-      [
-       -122.48099,
-       37.73247
-      ]
-     ]
-    },
-    {
-     "cnn": "9857000",
-     "cat": "already",
-     "street": "OCEAN AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48099,
-       37.73247
-      ],
-      [
-       -122.48188,
-       37.73243
-      ]
-     ]
-    },
-    {
-     "cnn": "9858000",
-     "cat": "already",
-     "street": "OCEAN AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48188,
-       37.73243
-      ],
-      [
-       -122.48275,
-       37.73239
-      ]
-     ]
-    },
-    {
-     "cnn": "9859000",
-     "cat": "already",
-     "street": "OCEAN AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48275,
-       37.73239
-      ],
-      [
-       -122.48363,
-       37.73235
-      ]
-     ]
-    },
-    {
-     "cnn": "9860000",
-     "cat": "already",
-     "street": "OCEAN AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48363,
-       37.73235
-      ],
-      [
-       -122.48452,
-       37.73232
-      ]
-     ]
-    },
-    {
-     "cnn": "9861000",
-     "cat": "already",
-     "street": "OCEAN AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.48452,
-       37.73232
-      ],
-      [
-       -122.4854,
-       37.73228
-      ]
-     ]
-    },
-    {
-     "cnn": "9862000",
-     "cat": "already",
-     "street": "OCEAN AVE",
-     "wants": "Shared",
-     "has": "painted lane",
-     "job": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-     "slug": "67c1fa",
-     "start": "2024-04-01",
-     "line": [
-      [
-       -122.4854,
-       37.73228
-      ],
-      [
-       -122.48627,
-       37.73224
-      ]
-     ]
-    },
-    {
      "cnn": "9874001",
      "cat": "short",
      "street": "OCTAVIA ST",
@@ -7520,16 +6904,16 @@
     "2027",
     "2028"
    ],
-   "could": 28.0,
-   "got": 3.2,
-   "blocks": 234,
+   "could": 29.1,
+   "got": 3.3,
+   "blocks": 240,
    "byScope": 0.1,
-   "bySfmta": 3.1,
+   "bySfmta": 3.2,
    "byCategory": {
-    "already": 13.03,
-    "none": 13.41,
-    "short": 13.63,
-    "met": 3.37
+    "already": 13.8,
+    "none": 14.22,
+    "short": 13.85,
+    "met": 3.49
    },
    "segments": [
     {
@@ -8981,6 +8365,290 @@
       [
        -122.40211,
        37.72404
+      ]
+     ]
+    },
+    {
+     "cnn": "11381000",
+     "cat": "none",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40211,
+       37.72404
+      ],
+      [
+       -122.40206,
+       37.72392
+      ]
+     ]
+    },
+    {
+     "cnn": "11382000",
+     "cat": "short",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "sharrow",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40206,
+       37.72392
+      ],
+      [
+       -122.40161,
+       37.72283
+      ]
+     ]
+    },
+    {
+     "cnn": "11383000",
+     "cat": "short",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "sharrow",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40161,
+       37.72283
+      ],
+      [
+       -122.40142,
+       37.72237
+      ]
+     ]
+    },
+    {
+     "cnn": "11384000",
+     "cat": "met",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "sharrow",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40142,
+       37.72237
+      ],
+      [
+       -122.40113,
+       37.72167
+      ]
+     ]
+    },
+    {
+     "cnn": "11384001",
+     "cat": "met",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "sharrow",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40113,
+       37.72167
+      ],
+      [
+       -122.40107,
+       37.72153
+      ]
+     ]
+    },
+    {
+     "cnn": "11385000",
+     "cat": "already",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "painted lane",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40107,
+       37.72153
+      ],
+      [
+       -122.40092,
+       37.72118
+      ],
+      [
+       -122.40074,
+       37.72041
+      ]
+     ]
+    },
+    {
+     "cnn": "11386000",
+     "cat": "already",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "painted lane",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40074,
+       37.72041
+      ],
+      [
+       -122.40043,
+       37.71916
+      ]
+     ]
+    },
+    {
+     "cnn": "11387000",
+     "cat": "already",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "painted lane",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40043,
+       37.71916
+      ],
+      [
+       -122.40028,
+       37.71851
+      ]
+     ]
+    },
+    {
+     "cnn": "11388000",
+     "cat": "already",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "painted lane",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40028,
+       37.71851
+      ],
+      [
+       -122.40013,
+       37.71791
+      ]
+     ]
+    },
+    {
+     "cnn": "11389000",
+     "cat": "already",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "painted lane",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40013,
+       37.71791
+      ],
+      [
+       -122.40004,
+       37.71754
+      ]
+     ]
+    },
+    {
+     "cnn": "11390000",
+     "cat": "already",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "painted lane",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40004,
+       37.71754
+      ],
+      [
+       -122.40001,
+       37.71741
+      ]
+     ]
+    },
+    {
+     "cnn": "11391000",
+     "cat": "already",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "painted lane",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.40001,
+       37.71741
+      ],
+      [
+       -122.39983,
+       37.71665
+      ]
+     ]
+    },
+    {
+     "cnn": "11392000",
+     "cat": "already",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "painted lane",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.39983,
+       37.71665
+      ],
+      [
+       -122.39974,
+       37.71618
+      ]
+     ]
+    },
+    {
+     "cnn": "11393000",
+     "cat": "already",
+     "street": "SAN BRUNO AVE",
+     "wants": "Shared",
+     "has": "painted lane",
+     "job": "San Bruno Ave Pavement Renovation",
+     "slug": "16272e",
+     "start": "2027-06-05",
+     "line": [
+      [
+       -122.39974,
+       37.71618
+      ],
+      [
+       -122.39955,
+       37.71539
       ]
      ]
     },
@@ -13133,26 +12801,6 @@
      ]
     },
     {
-     "cnn": "5458000",
-     "cat": "already",
-     "street": "FELL ST",
-     "wants": "Separated",
-     "has": "separated lane",
-     "job": "Hayes St, Fell St and Van Ness Ave Pavement Renovation",
-     "slug": "d1285a",
-     "start": "2028-02-21",
-     "line": [
-      [
-       -122.44914,
-       37.77258
-      ],
-      [
-       -122.45079,
-       37.77237
-      ]
-     ]
-    },
-    {
      "cnn": "5459000",
      "cat": "already",
      "street": "FELL ST",
@@ -13677,6 +13325,106 @@
       [
        -122.45319,
        37.77685
+      ]
+     ]
+    },
+    {
+     "cnn": "6437101",
+     "cat": "none",
+     "street": "GREAT HWY",
+     "wants": "Shared-use Path",
+     "has": "",
+     "job": "Ocean Beach Climate Adaptation Project",
+     "slug": "0740ae",
+     "start": "2027",
+     "line": [
+      [
+       -122.50672,
+       37.73547
+      ],
+      [
+       -122.50666,
+       37.73532
+      ],
+      [
+       -122.50666,
+       37.73509
+      ],
+      [
+       -122.50673,
+       37.73473
+      ],
+      [
+       -122.50698,
+       37.73353
+      ],
+      [
+       -122.50703,
+       37.73311
+      ],
+      [
+       -122.507,
+       37.73277
+      ],
+      [
+       -122.50693,
+       37.73235
+      ],
+      [
+       -122.50695,
+       37.73209
+      ],
+      [
+       -122.50695,
+       37.73152
+      ],
+      [
+       -122.50678,
+       37.73067
+      ],
+      [
+       -122.50655,
+       37.72913
+      ],
+      [
+       -122.50648,
+       37.72851
+      ],
+      [
+       -122.5064,
+       37.72792
+      ],
+      [
+       -122.50622,
+       37.72745
+      ],
+      [
+       -122.50588,
+       37.72692
+      ],
+      [
+       -122.50555,
+       37.7266
+      ],
+      [
+       -122.50527,
+       37.72638
+      ],
+      [
+       -122.50497,
+       37.72621
+      ],
+      [
+       -122.50419,
+       37.72591
+      ],
+      [
+       -122.50352,
+       37.72557
+      ],
+      [
+       -122.50304,
+       37.72526
       ]
      ]
     },
@@ -15640,67 +15388,6 @@
   }
  ],
  "jobs": {
-  "b2e170": {
-   "cnns": [
-    "11381000",
-    "11382000",
-    "11383000",
-    "11384000",
-    "11384001",
-    "11385000",
-    "11386000",
-    "11387000",
-    "11388000",
-    "11389000",
-    "11390000",
-    "11391000",
-    "11392000",
-    "11393000"
-   ],
-   "overlapMiles": 0.36,
-   "plannedMiles": 0.12,
-   "byCategory": {
-    "none": 0.02,
-    "short": 0.22,
-    "met": 0.12,
-    "already": 0.87
-   }
-  },
-  "ee500b": {
-   "cnns": [
-    "6998201",
-    "7469000",
-    "7470000"
-   ],
-   "overlapMiles": 0.26,
-   "plannedMiles": 0.0,
-   "byCategory": {
-    "none": 0.26
-   }
-  },
-  "67c1fa": {
-   "cnns": [
-    "8047201",
-    "8048201",
-    "8049101",
-    "8050101",
-    "8051201",
-    "9855000",
-    "9856000",
-    "9857000",
-    "9858000",
-    "9859000",
-    "9860000",
-    "9861000",
-    "9862000"
-   ],
-   "overlapMiles": 0.63,
-   "plannedMiles": 0.0,
-   "byCategory": {
-    "already": 2.17,
-    "none": 0.63
-   }
-  },
   "5ef87e": {
    "cnns": [
     "11714000",
@@ -15775,12 +15462,11 @@
     "7028000"
    ],
    "overlapMiles": 2.49,
-   "plannedMiles": 1.55,
+   "plannedMiles": 1.99,
    "byCategory": {
-    "met": 1.55,
+    "met": 1.99,
     "already": 1.15,
-    "short": 0.83,
-    "none": 0.11
+    "short": 0.51
    }
   },
   "53e998": {
@@ -15791,11 +15477,9 @@
     "12559201"
    ],
    "overlapMiles": 0.99,
-   "plannedMiles": 0.49,
+   "plannedMiles": 0.99,
    "byCategory": {
-    "met": 0.49,
-    "none": 0.17,
-    "short": 0.32
+    "met": 0.99
    }
   },
   "1d463b": {
@@ -15843,6 +15527,27 @@
    "plannedMiles": 2.56,
    "byCategory": {
     "met": 2.56
+   }
+  },
+  "e424f2": {
+   "cnns": [
+    "361000",
+    "362000",
+    "404000",
+    "405000",
+    "407000",
+    "408000",
+    "415000",
+    "415001",
+    "415002",
+    "5458000",
+    "7051000"
+   ],
+   "overlapMiles": 0.26,
+   "plannedMiles": 0.0,
+   "byCategory": {
+    "already": 0.79,
+    "short": 0.26
    }
   },
   "98ee5b": {
@@ -16843,6 +16548,20 @@
     "short": 0.24
    }
   },
+  "1376ec": {
+   "cnns": [
+    "7728000",
+    "8722000",
+    "8723000",
+    "8724000",
+    "8725000"
+   ],
+   "overlapMiles": 0.71,
+   "plannedMiles": 0.0,
+   "byCategory": {
+    "none": 0.71
+   }
+  },
   "5bdfc6": {
    "cnns": [
     "12829000",
@@ -16895,6 +16614,16 @@
    "byCategory": {
     "short": 0.68,
     "none": 0.36
+   }
+  },
+  "0740ae": {
+   "cnns": [
+    "6437101"
+   ],
+   "overlapMiles": 0.79,
+   "plannedMiles": 0.0,
+   "byCategory": {
+    "none": 0.79
    }
   },
   "af9ade": {
@@ -17596,8 +17325,8 @@
    ],
    "from": "2025-08-25",
    "to": "2026-03-06",
-   "feedName": "Various Locations Pavement Renovation No 68",
-   "slug": "ee500b"
+   "feedName": null,
+   "slug": null
   },
   "10037891": {
    "jobOrder": "10037891",
@@ -18639,9 +18368,9 @@
    "name": "Ocean Beach Climate Adaptation Project",
    "department": "Public Works",
    "kind": "streetscape and safety",
-   "when": "later",
+   "when": "2027",
    "bikeScope": null,
-   "start": "2029",
+   "start": "2027",
    "miles": 0.79,
    "slug": "0740ae"
   },
@@ -18666,6 +18395,16 @@
    "slug": "9cbcf3"
   },
   {
+   "name": "Potrero Hill Water and Sewer Improvements Project",
+   "department": "SFPUC",
+   "kind": "sewer, water and power",
+   "when": "2027",
+   "bikeScope": null,
+   "start": "2027-07",
+   "miles": 0.71,
+   "slug": "1376ec"
+  },
+  {
    "name": "Folsom-Howard Streetscape Project",
    "department": "SFMTA",
    "kind": "SFMTA bike and safety",
@@ -18686,6 +18425,16 @@
    "slug": "4ea429"
   },
   {
+   "name": "Northern Embarcadero Quick-Build Project",
+   "department": "SFMTA",
+   "kind": "SFMTA bike and safety",
+   "when": "2027",
+   "bikeScope": true,
+   "start": "2027-04",
+   "miles": 0.66,
+   "slug": "d82aa3"
+  },
+  {
    "name": "Transit U Improvement Project",
    "department": "SFMTA",
    "kind": "SFMTA bike and safety",
@@ -18704,16 +18453,6 @@
    "start": "2027-07-14",
    "miles": 0.64,
    "slug": "1b9974"
-  },
-  {
-   "name": "PEFWS Pipeline - 36- & 42-inch Welded Steel Pipe",
-   "department": "SFPUC",
-   "kind": "sewer, water and power",
-   "when": "date passed, in design",
-   "bikeScope": null,
-   "start": "2024-04-01",
-   "miles": 0.63,
-   "slug": "67c1fa"
   },
   {
    "name": "Various Locations Sewer Replacement No 39",
@@ -19036,16 +18775,6 @@
    "slug": "a75fe5"
   },
   {
-   "name": "San Bruno Avenue & Blanken Avenue Water Main Replacement Project",
-   "department": "SFPUC",
-   "kind": "sewer, water and power",
-   "when": "in construction",
-   "bikeScope": null,
-   "start": "2025-06",
-   "miles": 0.36,
-   "slug": "b2e170"
-  },
-  {
    "name": "8 & 12-Inch Ductile Iron Water Main Replacement on Palou, Quesada and Revere From 3rd St to Griffith St",
    "department": "Public Works",
    "kind": "sewer, water and power",
@@ -19206,14 +18935,14 @@
    "slug": "fb8907"
   },
   {
-   "name": "Various Locations Pavement Renovation No 68",
+   "name": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
    "department": "Public Works",
-   "kind": "repaving",
+   "kind": "sewer, water and power",
    "when": "in construction",
    "bikeScope": null,
-   "start": "2024-11",
+   "start": "2025-08-11",
    "miles": 0.26,
-   "slug": "ee500b"
+   "slug": "e424f2"
   },
   {
    "name": "Various Locations Sewer Replacement #21",
@@ -19414,16 +19143,6 @@
    "start": "2026-01-12",
    "miles": 0.19,
    "slug": "41fa0d"
-  },
-  {
-   "name": "Western Addition Traffic Signal Upgrades Phase 1",
-   "department": "SFMTA",
-   "kind": "SFMTA bike and safety",
-   "when": "in construction",
-   "bikeScope": false,
-   "start": "2022-10",
-   "miles": 0.18,
-   "slug": "639c3a"
   },
   {
    "name": "16th St, 17th St, and 18th St Pavement Renovation",
@@ -19766,6 +19485,16 @@
    "slug": "3fb39a"
   },
   {
+   "name": "Fell & Octavia Improvement Project",
+   "department": "SFMTA",
+   "kind": "SFMTA bike and safety",
+   "when": "in construction",
+   "bikeScope": false,
+   "start": "2026-12-01",
+   "miles": 0.04,
+   "slug": "066525"
+  },
+  {
    "name": "PW Various Locations Sewer Replacement (JV VL PR No 69)",
    "department": "Public Works",
    "kind": "sewer, water and power",
@@ -19774,16 +19503,6 @@
    "start": "2025-10",
    "miles": 0.04,
    "slug": "12e1b0"
-  },
-  {
-   "name": "Fell & Octavia Improvement Project",
-   "department": "SFMTA",
-   "kind": "SFMTA bike and safety",
-   "when": "2026",
-   "bikeScope": false,
-   "start": "2026-12-01",
-   "miles": 0.04,
-   "slug": "066525"
   },
   {
    "name": "PW Various Locations Sewer Replacement No 20",
@@ -19821,11 +19540,6 @@
    "name": "Train Control Upgrade Project - Phase 1",
    "department": "Public Works",
    "miles": 0.83
-  },
-  {
-   "name": "PW Oceanside Treatment Plant Construction",
-   "department": "Public Works",
-   "miles": 0.79
   },
   {
    "name": "Westside Pump Station Reliability Improvements Project",

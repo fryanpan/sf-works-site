@@ -57,3 +57,4 @@ month src obs_rows ooo_drop% dedupe% outage_days(>=57bins) partial_outage_bins l
 2026-08 511 histo 9844563 0.71 1.09 0 0 9 3222 0 68
 2026-09 511 histo 9889601 0.69 1.04 0 2 17 3219 0 68
 2026-10 511 histo 10103564 0.74 1.14 0 11 5 3219 0 68
+2026-11 511 histo 9827341 0.71 1.39 0 5 22 3219 0 68

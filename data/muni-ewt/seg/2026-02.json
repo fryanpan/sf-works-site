@@ -2,7 +2,7 @@
  "month": "2026-02",
  "own_timepoints": true,
  "stop_pairs_with_distance": 1.0,
- "obs_clean": 8723809,
+ "obs_clean": 8723808,
  "timepoints_scheduled": 1255411,
  "timepoints_observed": 1240896,
  "seg_both_ends": 1001837,

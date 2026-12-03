@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29",
+ "generated": "2026-12-03",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
@@ -38,17 +38,17 @@
    "hasTreatmentTypeColumn": false
   },
   "moratorium": {
-   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-11-29]",
-   "queried": "2026-11-29",
-   "rows": 3456,
+   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-01]",
+   "queried": "2026-12-01",
+   "rows": 3455,
    "window": [
-    "2021-11-30",
+    "2021-12-06",
     "2026-11-11"
    ],
-   "lockedBlocks": 2585,
-   "lockedWithRepaveWithin400Days": 2584,
-   "repavedBlocksInWindow": 2850,
-   "repavedBlocksInWindowLocked": 2574,
+   "lockedBlocks": 2584,
+   "lockedWithRepaveWithin400Days": 2583,
+   "repavedBlocksInWindow": 2849,
+   "repavedBlocksInWindowLocked": 2573,
    "lightTreatedBlocksInWindow": 554,
    "lightTreatedBlocksInWindowLocked": 0,
    "blocksWithTwoLockDates": 0,
@@ -61,10 +61,10 @@
    ]
   },
   "layer": {
-   "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-11-10]",
-   "queried": "2026-11-10",
-   "rows": 5481,
-   "lastEdited": "2026-10-19"
+   "tag": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
+   "queried": "2026-12-02",
+   "rows": 5480,
+   "lastEdited": "2026-12-02"
   },
   "snapshots": {
    "tag": "[web.archive.org captures of DataSF ygmz-vaxd \u2014 read 2026-09-22]",
@@ -96,18 +96,18 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-11-29]",
-   "queried": "2026-11-29",
-   "rows": 7561,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-02]",
+   "queried": "2026-12-02",
+   "rows": 7582,
    "completedRows": 5
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-29]",
-   "queried": "2026-11-29",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-02]",
+   "queried": "2026-12-02",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-29]",
-    "queried": "2026-11-29",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-02]",
+    "queried": "2026-12-02",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
@@ -133,12 +133,12 @@
     "centerline one-way": 614
    },
    "layer": {
-    "queried": "2026-11-10"
+    "queried": "2026-12-02"
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-29]",
-    "queried": "2026-11-29"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-02]",
+    "queried": "2026-12-02"
    }
   }
  },
@@ -1965,8 +1965,8 @@
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-11-29]",
-   "queried": "2026-11-29",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-02]",
+   "queried": "2026-12-02",
    "all": 17176,
    "active": 16378,
    "accepted": 13190
@@ -2041,14 +2041,6 @@
  },
  "openings": [
   {
-   "year": 2017,
-   "agency": "Public Works",
-   "blocks": 1,
-   "miles": 0.79,
-   "milesShort": 0.79,
-   "blocksAlsoRepavedSameOrNextYear": 0
-  },
-  {
    "year": 2023,
    "agency": "Public Works",
    "blocks": 7,
@@ -2059,17 +2051,17 @@
   {
    "year": 2024,
    "agency": "Public Works",
-   "blocks": 14,
-   "miles": 1.75,
-   "milesShort": 1.75,
+   "blocks": 11,
+   "miles": 1.5,
+   "milesShort": 1.5,
    "blocksAlsoRepavedSameOrNextYear": 0
   },
   {
    "year": 2025,
    "agency": "Public Works",
-   "blocks": 46,
-   "miles": 3.94,
-   "milesShort": 1.89,
+   "blocks": 53,
+   "miles": 4.79,
+   "milesShort": 2.15,
    "blocksAlsoRepavedSameOrNextYear": 14
   },
   {
@@ -2082,9 +2074,9 @@
   }
  ],
  "openingAgencies": {
-  "SF DPW IDC - Streets & Highways": 128,
-  "SF DPW IDC - Hydraulic": 39,
-  "SF DPW BDC - Architecture": 9,
+  "SF DPW IDC - Streets & Highways": 125,
+  "SF DPW IDC - Hydraulic": 50,
+  "SF DPW BDC - Architecture": 8,
   "SF DPW BDC - Building Project Management": 1
  },
  "sinceAdoption": {

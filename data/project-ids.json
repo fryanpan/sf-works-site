@@ -165,6 +165,14 @@
   ],
   "listed": true
  },
+ "1376ec": {
+  "id": "sfpuc-page:potrerohill",
+  "name": "Potrero Hill Water and Sewer Improvements Project",
+  "pages": [
+   "https://www.sfpuc.gov/construction-contracts/construction-projects/PotreroHill"
+  ],
+  "listed": true
+ },
  "13th-street-safety-project": {
   "alias": "dc1b89",
   "name": "13th Street Safety Project"
@@ -881,7 +889,7 @@
   "pages": [
    "https://www.sfmta.com/node/29746"
   ],
-  "listed": true
+  "listed": false
  },
  "6494c0": {
   "id": "dotmaps:34913",
@@ -937,7 +945,8 @@
   "pages": [
    "https://www.sfpuc.gov/construction-contracts/construction-projects/westside-fire"
   ],
-  "listed": true
+  "listed": false,
+  "redirect": "b4fd24"
  },
  "6979a3": {
   "id": "dotmaps:8711",
@@ -1156,7 +1165,7 @@
   "pages": [
    "https://sfpublicworks.org/FolsomSOMA"
   ],
-  "listed": true,
+  "listed": false,
   "formerIds": [
    "dotmaps:7991"
   ]
@@ -1404,7 +1413,7 @@
   "pages": [
    "https://sfpublicworks.org/index.php/BealeStreet"
   ],
-  "listed": true
+  "listed": false
  },
  "9cbcf3": {
   "id": "dotmaps:48972",
@@ -1704,7 +1713,7 @@
   "pages": [
    "https://www.sfpuc.gov/construction-contracts/construction-projects/SanBrunoandBlanken"
   ],
-  "listed": true
+  "listed": false
  },
  "b2ea41": {
   "id": "dotmaps:8175",
@@ -2153,6 +2162,14 @@
   "pages": [],
   "listed": true
  },
+ "d82aa3": {
+  "id": "sfmta:44139",
+  "name": "Northern Embarcadero Quick-Build Project",
+  "pages": [
+   "https://www.sfmta.com/node/44139"
+  ],
+  "listed": true
+ },
  "d9358b": {
   "id": "sfmta:1267",
   "name": "Laurel Heights/Jordan Park Traffic Calming Project",
@@ -2250,12 +2267,15 @@
   "listed": false
  },
  "e424f2": {
-  "id": "dotmaps:7976",
+  "id": "dotmaps:69184",
   "name": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
   "pages": [
    "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4529"
   ],
-  "listed": false
+  "listed": true,
+  "formerIds": [
+   "dotmaps:7976"
+  ]
  },
  "e4aa05": {
   "id": "sfmta:24767",
@@ -2346,7 +2366,7 @@
   "pages": [
    "https://sfpublicworks.org/index.php/VL68"
   ],
-  "listed": true
+  "listed": false
  },
  "eedeb5": {
   "id": "sfmta:27622",
@@ -2539,8 +2559,7 @@
   "pages": [
    "https://sfpublicworks.org/FolsomSOMA"
   ],
-  "listed": false,
-  "redirect": "81524c"
+  "listed": false
  },
  "folsom-howard-streetscape-project": {
   "alias": "4e9fb2",

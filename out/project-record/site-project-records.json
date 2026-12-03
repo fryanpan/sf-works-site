@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29",
+ "generated": "2026-12-02",
  "since": "2010-01-01",
  "windows": {
   "engineering order": "since 2010-01-01",
@@ -7,7 +7,7 @@
   "Board of Supervisors": "2019\u20132026",
   "SFPUC Commission": "2021-01-26 to 2026-10-27",
   "SFMTA engineering hearing (every item, by name)": "2019-08-16 to 2026-11-13",
-  "SFMTA Board of Directors (every item, by name)": "2019-01-15 to 2026-11-17",
+  "SFMTA Board of Directors (every item, by name)": "2019-01-15 to 2026-12-01",
   "Board of Supervisors (every item, by name)": "2019-01-07 to 2026-12-03",
   "SFPUC Commission (every item, by name)": "2019-01-22 to 2026-11-10",
   "Public Works Commission (every item, by name)": "2022-07-28 to 2026-11-12",
@@ -26,55 +26,9 @@
  "counts": {
   "records": 639,
   "unmatched": 124,
-  "jobsWithRecord": 79
+  "jobsWithRecord": 78
  },
  "byDotmapsId": {
-  "8136": [
-   {
-    "date": "2024-12-10",
-    "kind": "sfpuc",
-    "item": "7c",
-    "title": "Award Contract No. WD-2875, 8-Inch and 12-Inch Ductile Iron Water Main and Sewer Replacement on Grand View Avenue from Clipper Street to Romain Street, and Various Area Streets, to the responsible bid",
-    "url": "https://www.sfpuc.gov/sites/default/files/about-us/commission/12.10.2024_M.pdf",
-    "decision": "approve Consent Calendar Items 7a through 7g",
-    "grade": "exact",
-    "matchedOn": [
-     "PW Hoffman Avenue Sewer Replacement (JV w PUC WD-2875)",
-     "named as \u201cwd2875\u201d"
-    ],
-    "means": "the SFPUC Commission acted on this project by name"
-   }
-  ],
-  "31562": [
-   {
-    "date": "2026-02-18",
-    "kind": "pwdelegated",
-    "item": "1000032343",
-    "title": "Various Locations Pavement Renovation No.68: Extend contract duration by 50 calendar days",
-    "url": "https://sfpublicworks.org/sites/default/files/Commissions/Feb%2026%2C%202026/Item%202_PWC%20Delegated%20Contract%20Approvals%202-18-26.pdf",
-    "decision": "Contract change approved by the Director",
-    "grade": "exact",
-    "matchedOn": [
-     "Various Locations Pavement Renovation No 68",
-     "named as \u201cvarious locations pavement renovation no 68\u201d"
-    ],
-    "means": "the Director of Public Works approved a change to this project's contract under the Public Works Commission's delegation, and reported it to the Commission"
-   },
-   {
-    "date": "2024-03-11",
-    "kind": "pwc",
-    "item": "6",
-    "title": "Various Locations Pavement Renovation No. 68 - Contract Award",
-    "url": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=218&clip_id=45620",
-    "decision": null,
-    "grade": "exact",
-    "matchedOn": [
-     "Various Locations Pavement Renovation No 68",
-     "named as \u201cvarious locations pavement renovation no 68\u201d"
-    ],
-    "means": "the Public Works Commission acted on this project by name"
-   }
-  ],
   "8138": [
    {
     "date": "2025-06-24",
@@ -246,6 +200,22 @@
      "named as \u201c13th st safety improvement project\u201d"
     ],
     "means": "the Public Works Commission acted on this project by name"
+   }
+  ],
+  "69184": [
+   {
+    "date": "2025-05-13",
+    "kind": "sfpuc",
+    "item": "7a",
+    "title": "Award Contract No. WW-754, West SOMA, Panhandle, and Inner Sunset Sewer Improvements, to responsible bidder that submitted the lowest responsive bid, Precision Engineering, Inc., in the amount $17,912",
+    "url": "https://www.sfpuc.gov/sites/default/files/about-us/commission/5.13.2025_M.pdf",
+    "decision": "approve the Consent Calendar",
+    "grade": "exact",
+    "matchedOn": [
+     "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
+     "named as \u201cww754\u201d"
+    ],
+    "means": "the SFPUC Commission acted on this project by name"
    }
   ],
   "8066": [

@@ -1,0 +1,18 @@
+{
+ "month": "2026-11",
+ "own_timepoints": true,
+ "stop_pairs_with_distance": 1.0,
+ "obs_clean": 9366596,
+ "timepoints_scheduled": 1356936,
+ "timepoints_observed": 1337758,
+ "seg_both_ends": 1082014,
+ "seg_one_end_missing": 12626,
+ "seg_no_distance": 0,
+ "seg_out_of_bounds": 1329,
+ "seg_excluded_outage": 1811,
+ "seg_kept": 1078874,
+ "trips_observed": 259064,
+ "trips_both_ends": 228579,
+ "trips_both_ends_under_75pct": 221,
+ "trips_kept": 227506
+}

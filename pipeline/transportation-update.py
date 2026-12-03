@@ -504,6 +504,11 @@ STEPS = [
     # Reruns whenever those tables or the street lane's held copies change, so results.json follows the daily data.
     ("crash-profiles", "build", [PY, os.path.join("analysis", "crash-profiles", "crash-profiles.py")],
      ["out/crash-augment/profiles/results.json"], [], 0),
+    # The calm routes measure's commute turns, corner control and block speeds (lib/calm.py reads them). After
+    # crash-profiles' street sources; it reads the Street Roles commutes and SFMTA's fixed corridor counts.
+    # Before fix-map, which prices the LTN package's humps on the corridor blocks without humps in it (lib/ltn_corridors.py).
+    ("calm-inputs", "build", [PY, os.path.join("analysis", "crash-profiles", "calm-inputs.py")],
+     ["data/extract/calm-inputs/calm-inputs.json"], [], 0),
     # The crash fix tool reads results.json and the traffic layer's calm cutoff, so it follows them: where each fix
     # reaches, the fix map, the crash groups, the calm-routes and health outcomes, then the explorer page. fix-map and
     # fix-groups sit in the chain because outcomes.py and fix-explorer.py read their files.
@@ -513,10 +518,6 @@ STEPS = [
      ["out/crash-augment/profiles/fix-map.json"], [], 0),
     ("fix-groups", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-groups.py")],
      ["out/crash-augment/profiles/fix-groups.json"], [], 0),
-    # The calm routes measure's commute turns, corner control and block speeds (lib/calm.py reads them). After
-    # crash-profiles' street sources; it reads the Street Roles commutes and SFMTA's fixed corridor counts.
-    ("calm-inputs", "build", [PY, os.path.join("analysis", "crash-profiles", "calm-inputs.py")],
-     ["data/extract/calm-inputs/calm-inputs.json"], [], 0),
     # How Residents Travel's calm walks and rides to daily places, City Hall by bike and car, and violent crime
     # reports at frequent Muni stops; reads daily-trips.json, muni-map.json (above), the Street Roles calm state
     # (out/all-trips/calm-state.json, which it checks against streets.json's block order), the SFPD extract and

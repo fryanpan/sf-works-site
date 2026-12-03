@@ -88,9 +88,15 @@
    "walk": 0.0
   },
   "ltn-cell-program-citywide": {
-   "bike": 0.074,
-   "mean": 0.336,
-   "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour; its effect on speed isn't sized",
+   "bike": 1.309,
+   "mean": 0.954,
+   "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour, and slow the 85th percentile speed 0/1.5/3.5 mph on cell blocks with no humps or Slow Street today, off Muni lines and one lane a direction",
+   "walk": 0.599
+  },
+  "ltn-cells-calmed-bike-corridors": {
+   "bike": 2.652,
+   "mean": 1.626,
+   "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour, and slow the 85th percentile speed 0/1.5/3.5 mph on cell blocks with no humps or Slow Street today, off Muni lines and one lane a direction; and 69 miles of the Biking and Rolling Plan's Shared streets and today's Slow Streets through the cells become calmed bike corridors, with humps on the 50 miles that have none, carry no Muni line and have one lane a direction, cutting the 85th percentile 3.0/5.3/7.0 mph there in place of the filters' cut (SF's hump figure is from blocks at 26.8 mph before; today's Slow Streets, 10 of those miles, already run slower, so it may run high there)",
    "walk": 0.599
   },
   "median-refuge-island": {
@@ -522,6 +528,7 @@
   "Slow Streets": "SF's Slow Streets: on the 11 streets with a typical median speed before the program and in 2023, 20.1 to 16.5 mph on average, 3.6 mph lower (SFMTA 2023 evaluation, Table 4, data/slow-streets/evaluations.csv). A median, not an 85th percentile; the 85th is taken to fall as much [inference -- mine]; the low is half, for the citywide change over the same years. No comparison streets. Graded in data/evidence/studies.json: sfmta-2023-slow-streets-table-4",
   "cameras": "SF's 18-month speed camera report: the two sites without counts passed on a 12% to 14% drop in their 85th percentile speed, before and after with no comparison (speed cameras 18-month report review note in sf-works). Graded in data/evidence/studies.json: sfmta-2026-speed-camera-18-month",
   "circles": "Hamilton, Montana traffic circles: 85th percentile 23 to 20 and 22 to 20 mph at an uncontrolled intersection, 23 to 22 and 24 to 21 midblock, no change at a two-way stop (Madsen and Gleason 2024, traffic circles evidence note in sf-works). Graded in data/evidence/studies.json: madsen-2024-hamilton-circles",
+  "filters": "Filters alone, on every block inside a low-traffic cell: Haringey's three LTNs, internal 85th percentile +0.6, +0.2 and -0.9 mph from November 2021 to November 2023, the boundary roads moving about as much, so the low is 0 (haringey-2024-ltn-final-monitoring); Islington's LTNs net of their boundary roads, -1.3 and -0.9 mph, with diagonal diverters at -1.4 mph in Ewing and Brown's US table, the middle 1.5 (islington-2023-ltn-final-monitoring, ewing-brown-2009-diverter-speeds); SF's Slow Streets, typical median speed down 3.5 mph on the 10 streets with before counts, the high (sfmta-2023-slow-streets-eval). The LTN speed effects note of 2026-12-03 in sf-works; Bryan chose this range on 2026-12-03. Graded in data/evidence/studies.json",
   "humps": "SF's own before and after counts on 26 blocks that got speed humps: 85th percentile 26.8 to 20.0 mph at the median, a 5.3 mph median drop, our range 3 to 7 (data/evidence/studies.json row sfmta-corridor-counts-hump-speeds, level 2, no comparison blocks). The blocks got humps because neighbours asked, which favours fast blocks, so the drop may run large on a typical block",
   "painted narrowing": "FHWA's rural traffic calming TechBrief: \"Lane narrowing using just pavement markings ... was not effective\" (school placemaking evidence note in sf-works)",
   "raised crossings": "A speed table at Gilbert, Iowa: 85th percentile 34 to 30 and 32 to 27 mph at the device, 4 and 5 mph (FHWA TechBrief, school placemaking evidence note in sf-works); a block with tables at its corners is read at half that midblock, 2 to 2.5 mph [inference -- mine]. Graded in data/evidence/studies.json: fhwa-08067-rural-calming-gilbert-table",
@@ -531,10 +538,17 @@
  },
  "calm_high": {
   "ltn-cell-program-citywide": {
-   "bike": 0.132,
+   "bike": 1.378,
    "blocks_brought_under": 215,
-   "mean": 0.545,
-   "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour; its effect on speed isn't sized",
+   "mean": 1.168,
+   "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour, and slow the 85th percentile speed 0/1.5/3.5 mph on cell blocks with no humps or Slow Street today, off Muni lines and one lane a direction",
+   "walk": 0.959
+  },
+  "ltn-cells-calmed-bike-corridors": {
+   "bike": 2.773,
+   "blocks_brought_under": 215,
+   "mean": 1.866,
+   "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour, and slow the 85th percentile speed 0/1.5/3.5 mph on cell blocks with no humps or Slow Street today, off Muni lines and one lane a direction; and 69 miles of the Biking and Rolling Plan's Shared streets and today's Slow Streets through the cells become calmed bike corridors, with humps on the 50 miles that have none, carry no Muni line and have one lane a direction, cutting the 85th percentile 3.0/5.3/7.0 mph there in place of the filters' cut (SF's hump figure is from blocks at 26.8 mph before; today's Slow Streets, 10 of those miles, already run slower, so it may run high there)",
    "walk": 0.959
   },
   "street-hierarchy-through-network": {
@@ -676,8 +690,12 @@
    "low": 0.0
   },
   "ltn-cell-program-citywide": {
-   "high": 0.336,
+   "high": 2.675,
    "low": 0.336
+  },
+  "ltn-cells-calmed-bike-corridors": {
+   "high": 3.296,
+   "low": 0.732
   },
   "median-refuge-island": {
    "high": 0.066,
@@ -928,7 +946,8 @@
    "lane-narrowing-same-lanes": 0.0,
    "lane-reduction-road-diet": 0.596,
    "lower-speed-limits": 0.0,
-   "ltn-cell-program-citywide": 0.094,
+   "ltn-cell-program-citywide": 1.435,
+   "ltn-cells-calmed-bike-corridors": 2.726,
    "median-refuge-island": 0.014,
    "mini-roundabout-traffic-circle": 1.031,
    "muni-corridor-package": 0.007,
@@ -964,6 +983,7 @@
    "lane-reduction-road-diet": 0.255,
    "lower-speed-limits": 0.0,
    "ltn-cell-program-citywide": 0.084,
+   "ltn-cells-calmed-bike-corridors": 0.877,
    "median-refuge-island": 0.041,
    "mini-roundabout-traffic-circle": 0.0,
    "muni-corridor-package": 0.005,
@@ -987,6 +1007,7 @@
  },
  "filter_blocks_brought_under": {
   "ltn-cell-program-citywide": 130,
+  "ltn-cells-calmed-bike-corridors": 130,
   "slow-streets-network": 279,
   "street-hierarchy-through-network": 130
  },
@@ -1071,6 +1092,27 @@
     "low": 7644600,
     "mid": 98955100
    }
+  },
+  "ltn-cells-calmed-bike-corridors": {
+   "active_minutes_a_week": {
+    "high": 7548509,
+    "low": 424888,
+    "mid": 2864997
+   },
+   "deaths_avoided": {
+    "high": 26.626,
+    "low": 0.558,
+    "mid": 7.223
+   },
+   "mix": {
+    "bike": 0.347826,
+    "walk": 0.26087
+   },
+   "value": {
+    "high": 364776200,
+    "low": 7644600,
+    "mid": 98955100
+   }
   }
  },
  "health_inputs": {
@@ -1121,5 +1163,9 @@
    "title": "Census Bureau, ACS 2024 1-year, table B01001, San Francisco County",
    "url": "https://data.census.gov/table/ACSDT1Y2024.B01001?g=050XX00US06075"
   }
- ]
+ ],
+ "ltn_corridors": {
+  "corridor_miles": 68.8,
+  "hump_miles": 49.9
+ }
 }

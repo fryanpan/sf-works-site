@@ -68,7 +68,9 @@ The test itself is lib/calm.py, shared with the Street Roles Map.
   priced on (fixes/reach.json), and the explorer ranks on the mean of the bike and walk point changes. Each rule is in
   calm_fixes()'s R with its effect and source: separated bikeways (stress 1 for bikes, and calm whatever the traffic
   and speed: curb-protected lanes always, quick-build lanes with flex posts except in calm_if_hard_only),
-  filters (a traffic factor on counted blocks), lane changes (Table 4's change), measured speed effects in mph on
+  filters (a traffic factor on counted blocks, and for the LTN cells FILTERS' 0 / 1.5 / 3.5 mph off the 85th percentile of
+  cell blocks with no humps or Slow Street today, off Muni lines, one lane a direction; the package of cells with calmed bike corridors adds humps on the bike streets through the cells,
+  lib/ltn_corridors.py, where the hump's cut replaces the filters'), lane changes (Table 4's change), measured speed effects in mph on
   the 85th percentile (humps, signs, cameras, road diets, retiming, raised crossings, circles, Slow Streets; a posted
   limit counts only through its measured effect on the 85th percentile, never through Table 4's posted-speed column,
   so a sign-only fix moves nothing at its low and nothing for walking),
@@ -128,6 +130,7 @@ _spec.loader.exec_module(SR)
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 import calm as CALM  # noqa: E402  (lib/calm.py: the calm street test, shared with the Street Roles Map)
 import trip_weights  # noqa: E402  (lib/trip_weights.py: per-block use and turns from every trip)
+import ltn_corridors  # noqa: E402  (lib/ltn_corridors.py: the calmed bike corridors through low-traffic cells)
 _spec = importlib.util.spec_from_file_location("crash_profiles", os.path.join(HERE, "crash-profiles.py"))
 CP = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(CP)
@@ -172,7 +175,8 @@ FILTER_TRAFFIC = {
                         "data/evidence/studies.json: thomas-aldred-2024-ltn-traffic"),
 }
 FILTER_HIGH = {"ltn": 0.54, "hierarchy": 0.54}   # Thomas and Aldred's mean, -46%: the high end, reported, not ranked
-FILTER_HIGH_FIXES = ("ltn-cell-program-citywide", "street-hierarchy-through-network")
+LTN_ID, LTN_PACKAGE_ID = "ltn-cell-program-citywide", "ltn-cells-calmed-bike-corridors"
+FILTER_HIGH_FIXES = (LTN_ID, LTN_PACKAGE_ID, "street-hierarchy-through-network")
 
 # Speed effects on a block's 85th percentile, in mph off (low, mid, high), or as a share off ("rel"). Each in its
 # study's own unit; data/evidence/studies.json and the sf-works notes named carry the grades.
@@ -203,7 +207,15 @@ SLOW = {"mph": (1.8, 3.6, 3.6), "src": "SF's Slow Streets: on the 11 streets wit
 CIRCLE = {"mph": (0.0, 1.5, 3.0), "src": "Hamilton, Montana traffic circles: 85th percentile 23 to 20 and 22 to 20 mph at "
           "an uncontrolled intersection, 23 to 22 and 24 to 21 midblock, no change at a two-way stop (Madsen and "
           "Gleason 2024, traffic circles evidence note in sf-works). Graded in data/evidence/studies.json: madsen-2024-hamilton-circles"}
-NARROW = {"mph": (0.0, 0.0, 0.0), "src": "FHWA's rural traffic calming TechBrief: \"Lane narrowing using just pavement "
+FILTERS = {"mph": (0.0, 1.5, 3.5), "src": "Filters alone, on every block inside a low-traffic cell: Haringey's three LTNs, "
+           "internal 85th percentile +0.6, +0.2 and -0.9 mph from November 2021 to November 2023, the boundary roads moving "
+           "about as much, so the low is 0 (haringey-2024-ltn-final-monitoring); Islington's LTNs net of their boundary "
+           "roads, -1.3 and -0.9 mph, with diagonal diverters at -1.4 mph in Ewing and Brown's US table, the middle 1.5 "
+           "(islington-2023-ltn-final-monitoring, ewing-brown-2009-diverter-speeds); SF's Slow Streets, typical median "
+           "speed down 3.5 mph on the 10 streets with before counts, the high (sfmta-2023-slow-streets-eval). The LTN "
+           "speed effects note of 2026-12-03 in sf-works; Bryan chose this range on 2026-12-03. Graded in "
+           "data/evidence/studies.json"}
+NARROW = {"mph": (0.0, 0.0, 0.0), "src":"FHWA's rural traffic calming TechBrief: \"Lane narrowing using just pavement "
           "markings ... was not effective\" (school placemaking evidence note in sf-works)"}
 RRFB_YIELD = (0.35, 0.72, 0.96)   # drivers yielding after an RRFB: Texas +35 points (low), St. Petersburg 72% to 96% at 730 days (FHWA-HRT-10-043)
 
@@ -405,8 +417,31 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None):
                                    "intersections are still scored on their own",
                                    lambda q: dict(fn=lambda i: (1, wk_raw[i]) if B["plan"][i] in ("S", "C", "P") else None,
                                                   separates=lambda i: "posts" if B["plan"][i] == "S" else "hard"))
-    R["ltn-cell-program-citywide"] = ("filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour; its effect on speed isn't sized",
-                                      lambda q: dict(fn=ltn, factor=filters["ltn"][0]))
+    # Filters slow the cell blocks they'd sit on that have had no speed treatment (lib/ltn_corridors.py filter_slowed):
+    # a block humped today or a Slow Street today keeps its own measured or pooled speed. The package adds humps on the
+    # plan's Shared streets and today's Slow Streets through the cells; on a block it humps, the hump's cut replaces the
+    # filters' rather than adding to it, as SF's hump counts were on streets without filters and no study we hold
+    # measured the two together [inference -- mine].
+    lc = ltn_corridors.corridors(B, SR.ROLES, place, bumps)
+    slowed, hump_set = [i for i in lc["filter_slowed"] if not C.walk_role[i]], set(lc["humps"])
+    filt_text = ("filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at "
+                 "the peak hour, and slow the 85th percentile speed %s mph on cell blocks with no humps or Slow Street today, "
+                 "off Muni lines and one lane a direction" % "/".join("%g" % x for x in FILTERS["mph"]))
+    R[LTN_ID] = (filt_text, lambda q: dict(fn=ltn, factor=filters["ltn"][0], st=cut_on(slowed, FILTERS, q)))
+
+    def package_cut(q):
+        cut = cut_on(slowed, FILTERS, q)["cut"]
+        for i in hump_set:
+            cut[i] = max(cut.get(i, 0.0), HUMP["mph"][q])
+        return {"cut": cut}
+    R[LTN_PACKAGE_ID] = (
+        filt_text + "; and %.0f miles of the Biking and Rolling Plan's Shared streets and today's Slow Streets through the "
+        "cells become calmed bike corridors, with humps on the %.0f miles that have none, carry no Muni line and have one lane a direction, cutting "
+        "the 85th percentile %s mph there in place of the filters' cut (SF's hump figure is from blocks at 26.8 mph before; "
+        "today's Slow Streets, %.0f of those miles, already run slower, so it may run high there)" % (
+            lc["corridor_ft"] / 5280, lc["hump_ft"] / 5280, "/".join(str(x) for x in HUMP["mph"]),
+            sum(B["ft"][i] for i in hump_set if B["cnn"][i] in slow) / 5280),
+        lambda q: dict(fn=ltn, factor=filters["ltn"][0], st=package_cut(q)))
     R["street-hierarchy-through-network"] = ("side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour; its effect on speed isn't sized",
                                              lambda q: dict(fn=hierarchy, factor=filters["hierarchy"][0]))
     slow_new = lambda i: B["cnn"][i] in cells and B["cnn"][i] not in slow and B["dir"][i] < 2 and B["mph"][i] <= 25  # noqa: E731
@@ -601,7 +636,7 @@ def main():
     lever = json.load(open(LEVER, encoding="utf-8"))
     LEVER_IN = lever["inputs"]
     LEVER_CAR_SHARE = lever["car_share_today"] / 100
-    own_rule = {"ltn-cell-program-citywide", "connected-network-plan", "street-hierarchy-through-network", "slow-streets-network"}
+    own_rule = {LTN_ID, LTN_PACKAGE_ID, "connected-network-plan", "street-hierarchy-through-network", "slow-streets-network"}
     for f in fm["fixes"]:
         ms = f.get("mode_shift") or {}
         c = ms.get("car_trips_removed_a_year")
@@ -699,6 +734,7 @@ def main():
     hi = dict(FILTER_TRAFFIC, ltn=(FILTER_HIGH["ltn"], ""), hierarchy=(FILTER_HIGH["hierarchy"], ""))
     _, cal_hi, unders_hi, _ = calm_fixes(C, trips, turns, hi)
     cells = set(place["ltn_cell"])
+    lcor = ltn_corridors.corridors(B, SR.ROLES, place, C.inputs.get("humped", ()))
     tested = sum(1 for c in cells if c in traffic)
     heal = {}
     for f in fm["fixes"]:
@@ -745,11 +781,12 @@ def main():
                         "source": os.path.relpath(CP.TRAFFIC_LAYER, ROOT)},
         "filter_traffic": {k_: {"factor": v[0], "basis": v[1]} for k_, v in FILTER_TRAFFIC.items()},
         "filter_blocks_brought_under": unders,
+        "ltn_corridors": {k_: round(v / 5280, 1) for k_, v in (("corridor_miles", lcor["corridor_ft"]), ("hump_miles", lcor["hump_ft"]))},
         "filter_tested": {"cell_blocks": len(cells), "with_a_count": tested},
         "calm_high": {fid: dict(cal_hi[fid], blocks_brought_under=unders_hi.get(fid)) for fid in sorted(FILTER_HIGH_FIXES)},
         "calm": cal,
         "calm_range": ranges,
-        "calm_effects": {k_: v["src"] for k_, v in (("humps", HUMP), ("signs", SIGNS), ("cameras", CAMERA), ("road diets", DIET),
+        "calm_effects": {k_: v["src"] for k_, v in (("humps", HUMP), ("filters", FILTERS), ("signs", SIGNS), ("cameras", CAMERA), ("road diets", DIET),
                                                      ("retiming", RETIME), ("raised crossings", RAISED), ("circles", CIRCLE),
                                                      ("painted narrowing", NARROW),
                                                      ("Slow Streets", SLOW))},

@@ -367,12 +367,14 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     map.addLayer({ id: "spd", type: "symbol", source: "spd", minzoom: 14.5, layout: { visibility: "none", "symbol-placement": "line-center", "text-field": ["get", "t"], "text-font": ["Noto Sans Bold"], "text-size": 11 },
       paint: { "text-color": "#1d1d1d", "text-halo-color": "#fff", "text-halo-width": 1.6 } });
     setMode(mode);
-    // A single click selects, but waits a moment so a double click can zoom instead (MapLibre's own dblclick zoom).
+    // A single click selects, but waits a moment so a double click or double tap can zoom instead (MapLibre's own
+    // zoom): a second click inside the wait cancels the first and is ignored, which also covers touch, where the
+    // click carries no detail count.
     var clickTimer = null;
     map.on("click", function (e) {
-      clearTimeout(clickTimer);
+      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; return; }
       if (e.originalEvent && e.originalEvent.detail > 1) return;
-      clickTimer = setTimeout(function () { onClick(e); }, 250);
+      clickTimer = setTimeout(function () { clickTimer = null; onClick(e); }, 250);
     });
     map.on("dblclick", function () { clearTimeout(clickTimer); });
     map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) || map.queryRenderedFeatures(e.point, { layers: ["views-alt"] }).length ? "pointer" : ""; });

@@ -42,7 +42,7 @@
     C.car = false;
     C.cutMode = A2 ? "" : String(P.competitive); C.CUT = P.competitive; C.SCUT = A2 ? A2.cut : P.competitive; C.alt = null; C.altS = A2;
     C.cutFor = function (k) { return SCHOOL_KINDS[k] ? C.SCUT : C.CUT; };
-    var GROUPS = C.GROUPS = [["Work", ["work"]], ["School", ["elementary", "middle", "high"]], ["Errands", ["grocery", "major", "pharmacy", "clinic", "commercial", "post", "laundry", "hardware", "restaurant", "pizza", "coffee"]], ["Parks and libraries", ["park", "park50", "ggp", "library"]], ["Train stations", ["bart", "caltrain"]]];
+    var GROUPS = C.GROUPS = [["Work", ["work"]], ["School", ["elementary", "middle", "high"]], ["Errands", ["grocery", "major", "pharmacy", "clinic", "commercial", "post", "laundry", "hardware", "restaurant", "pizza", "coffee"]], ["Leisure", ["park", "park50", "ggp", "library"]], ["Train stations", ["bart", "caltrain"]]];
     (function () { var seen = {}; GROUPS.forEach(function (g) { g[1].forEach(function (k) { seen[k] = 1; }); }); var rest = KINDS.filter(function (k) { return !seen[k]; }); if (rest.length) GROUPS.push(["Other", rest]); })();
     var ORDER = C.ORDER = [], GROUP_OF = C.GROUP_OF = {};
     GROUPS.forEach(function (g) { g[1].forEach(function (k) { if (LABEL[k]) { ORDER.push(k); GROUP_OF[k] = g[0]; } }); });

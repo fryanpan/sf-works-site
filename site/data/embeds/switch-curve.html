@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share who don't drive, by how much longer the trip takes</title>
+<style>
+body{margin:0;padding:8px 12px;font:13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#15181c;background:#fff}
+.t{font-weight:600;font-size:15px;margin-bottom:2px}
+.sub{color:#59626f;font-size:12px;margin-bottom:6px}
+svg{display:block;overflow:visible}
+.src{margin:8px 0 0;font-size:11px;color:#59626f}
+a{color:#4269d0}
+#tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #d0d5db;border-radius:4px;padding:4px 6px;font-size:12px;display:none;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+</style></head><body>
+<div class="t">Fewer people skip the car as the trip gets slower than driving</div>
+<div class="sub">Share of trips not made by car, by walk-or-Muni time divided by driving time</div>
+<div id="c"></div><div id="tip"></div>
+<p class="src">Lines: our SF ActivitySim run on MTC's coefficients, 998,106 modelled tours. Dashed: observed Dutch commutes, <a href="https://open.rijkswaterstaat.nl/publish/pages/155615/de_verplaatsingstijdfactor_de_betekenis_van_de_vf-waarden_voor_het_verkeers-en_vervoersbeleid.pdf" target="_blank">Rijkswaterstaat 1995</a>. Each point is the middle of a ratio band.</p>
+<script>
+const S=[{"name": "Errands", "c": "#4269d0", "pts": [[0.625, 76, 23353], [0.875, 70, 38178], [1.125, 62, 52535], [1.375, 53, 70494], [1.625, 39, 83422], [1.875, 28, 87894], [2.25, 20, 142328], [2.75, 13, 54875]]}, {"name": "Work, free parking", "c": "#efb118", "pts": [[0.625, 71, 1558], [0.875, 62, 2365], [1.125, 63, 4908], [1.375, 57, 6737], [1.625, 47, 11077], [1.875, 38, 16517], [2.25, 31, 33644], [2.75, 24, 15341]]}, {"name": "Work, paid parking", "c": "#ff725c", "pts": [[0.625, 91, 7898], [0.875, 87, 16524], [1.125, 83, 20451], [1.375, 77, 29802], [1.625, 71, 27624], [1.875, 64, 18025], [2.25, 57, 19276], [2.75, 46, 4344]]}], NL=[[1, 60], [1.5, 40], [2, 20]];
+const ink="#15181c", mute="#59626f", grid="#e6e9ed";
+function draw(){
+  const box=document.getElementById("c"); const W=Math.min(box.clientWidth||700, 760);
+  const ml=38, mr=W<520?12:130, mt=10, mb=34, H=W<520?260:300;
+  const x0=0.5,x1=3, X=v=>ml+(v-x0)/(x1-x0)*(W-ml-mr), Y=v=>mt+(1-v/100)*(H-mt-mb);
+  let s=`<svg width="${W}" height="${H}" font-size="11">`;
+  for(const v of [0,25,50,75,100]) s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===50?'#9aa3ad':grid}" ${v===50?'stroke-dasharray="3 3"':''}/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" fill="${mute}">${v}%</text>`;
+  for(const v of [0.5,1,1.5,2,2.5,3]) s+=`<text x="${X(v)}" y="${H-mb+16}" text-anchor="middle" fill="${mute}">${v}x</text>`;
+  s+=`<line x1="${X(1.5)}" x2="${X(1.5)}" y1="${mt}" y2="${H-mb}" stroke="#9aa3ad" stroke-dasharray="3 3"/><text x="${X(1.5)+4}" y="${mt+10}" fill="${mute}">Our 1.5x line</text>`;
+  s+=`<text x="${(ml+W-mr)/2}" y="${H-4}" text-anchor="middle" fill="${mute}">Times as long as driving</text>`;
+  const path=p=>p.map((q,i)=>(i?"L":"M")+X(q[0]).toFixed(1)+","+Y(q[1]).toFixed(1)).join("");
+  s+=`<path d="${path(NL)}" fill="none" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 4"/>`;
+  NL.forEach(q=>s+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="4" fill="#6b7280" data-t="Dutch commutes, observed: ${q[1]}% at ${q[0]}x"/>`);
+  S.forEach(L=>{ s+=`<path d="${path(L.pts)}" fill="none" stroke="${L.c}" stroke-width="2.5"/>`;
+    L.pts.forEach(q=>s+=`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="4" fill="${L.c}" data-t="${L.name}: ${q[1]}% at about ${q[0]}x (${q[2].toLocaleString()} tours)"/>`);});
+  if(W>=520){ const labs=S.map(L=>({n:L.name,c:L.c,y:Y(L.pts[L.pts.length-1][1])})).concat([{n:"Dutch commutes",c:"#6b7280",y:Y(20)}]);
+    labs.sort((a,b)=>a.y-b.y); for(let i=1;i<labs.length;i++) if(labs[i].y-labs[i-1].y<14) labs[i].y=labs[i-1].y+14;
+    labs.forEach(l=>s+=`<text x="${W-mr+6}" y="${l.y+4}" fill="${l.c==="#efb118"?"#a87800":l.c}" font-weight="600">${l.n}</text>`);
+  } else { s+=""; }
+  s+=`</svg>`;
+  if(W<520) s+=`<div style="font-size:11.5px;margin-top:4px">`+S.map(L=>`<span style="color:${L.c==="#efb118"?"#a87800":L.c};font-weight:600;margin-right:10px">● ${L.name}</span>`).join("")+`<span style="color:#6b7280;font-weight:600">- - Dutch commutes</span></div>`;
+  box.innerHTML=s;
+  const tip=document.getElementById("tip");
+  box.querySelectorAll("circle").forEach(c=>{c.onmouseenter=e=>{tip.textContent=c.dataset.t;tip.style.display="block";const r=c.getBoundingClientRect();tip.style.left=(r.left+window.scrollX+8)+"px";tip.style.top=(r.top+window.scrollY-28)+"px";};c.onmouseleave=()=>tip.style.display="none";});
+  post();
+}
+function post(){var h=Math.ceil(document.body.scrollHeight)+8;try{parent.postMessage({type:"sfworks:height",block:new URLSearchParams(location.search).get("block")||"switch-curve",height:h},"*")}catch(e){}}
+draw(); addEventListener("resize",draw); setTimeout(post,300);
+</script></body></html>

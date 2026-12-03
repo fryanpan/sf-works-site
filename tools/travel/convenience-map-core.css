@@ -1,4 +1,4 @@
-/* The convenience map's shared styles (board task t-ZNyWj2bl9SZK): the overview tiles, the colour key, the pickers and
+/* The convenience map's shared styles: the overview tiles, the colour key, the pickers and
    the Share button, for the full map and the overview embed. Written next to the map by tools/travel/convenience-map.py. */
 .share { position: absolute; top: 10px; right: 12px; z-index: 5; font: 600 13px/1 system-ui, sans-serif; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 4px; padding: 7px 10px; cursor: pointer; }
 .share:hover, .share:focus-visible { border-color: var(--grey-dark); }

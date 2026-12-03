@@ -15,7 +15,8 @@ May 2022 to May 2026 for 63 routes.
 Incremental (--update): the source carries no change marker (no Last-Modified or ETag; Cache-Control private), so the
 bound is the whole file, about 110 KB, re-read each run and kept only when it parses and passes the checks. A failed
 or short read keeps the cached copy (.cache/sfmta-crowding/CrowdingbyRoute.csv). The output is rewritten only when its
-bytes change, so a run with no new month changes no file.
+bytes change, so a run with no new month changes no file. A transient failure (HTTP 5xx or 429, a timeout) is retried
+after 5, 20 and 60 seconds (lib/fetch.read) before the read counts as failed.
 
 The date the current content was read goes to data/muni-ewt/optimizer/sfmta_crowding_read.json, rewritten only when
 the content changes; each run's check date goes to the gitignored data/pipeline-state/sfmta-crowding.json. A line the
@@ -32,11 +33,12 @@ Usage: ~/.venvs/sf-works-geo/bin/python -I tools/muni/muni-ewt/sfmta_crowding.py
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
 from lib import paths  # noqa: E402
-import csv, datetime as dt, io, json, os, sys, urllib.request
+import csv, datetime as dt, io, json, os, sys
 
 ROOT = paths.ROOT
 sys.path.insert(0, paths.LIB)
 from lib import pipeline_state, stable  # noqa: E402
+from lib.fetch import read  # noqa: E402
 MARKER = "transtat:sfmta-crowding"
 
 URL = "https://transtat-public.sfmta.com/t/public/views/CrowdingbyRoute/CrowdingbyRoute.csv"
@@ -57,9 +59,9 @@ def fetch():
     """Download the route CSV to the cache; keep the cached copy on a failed or short read. Returns True on success."""
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
     try:
-        req = urllib.request.Request(URL, headers={"User-Agent": "sf-works-pipeline"})
-        with urllib.request.urlopen(req, timeout=120) as r:
-            body = r.read()
+        # read() retries a transient failure (HTTP 5xx or 429, a timeout) after 5, 20 and 60 seconds: transtat
+        # answered one run's read with HTTP 500 and the next minute's with the full file.
+        body = read(URL, headers={"User-Agent": "sf-works-pipeline"}, timeout=120)
     except Exception as e:  # noqa: BLE001
         print(f"sfmta_crowding: read failed, keeping the cached copy: {e}")
         pipeline_state.record(MARKER, "failed", detail=f"read failed: {e}")

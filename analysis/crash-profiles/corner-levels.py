@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sets lib/comfort.py's simplified scores: CORNER_LEVELS (eight corner levels per mode, from the comfort models, not from crashes) and SHARED_TABLE (shared-lane shares ranked by the Mekuria, Furth and Nixon mixed-traffic table, keeping the EMC calibration), and prints them to paste in.
+"""Sets lib/comfort.py's simplified scores: CORNER_LEVELS (eight corner levels per mode, from the comfort models; walking across an all-way stop is placed between two of them by crash rates) and SHARED_TABLE (shared-lane shares ranked by the Mekuria, Furth and Nixon mixed-traffic table, keeping the EMC calibration), and prints them to paste in.
 
     python3 analysis/crash-profiles/corner-levels.py          # prints both tables as Python and a summary
     python3 analysis/crash-profiles/corner-levels.py --check  # exit 1 if lib/comfort.py's tables differ from a refit
@@ -24,7 +24,7 @@ pedestrian and bicycle scores at signals (lib/signal_comfort.py), Jensen 2012 fo
   (-0.3957) facility (Jensen 2012, Figure 2), so a marking moves a crossing by the size Jensen's ratings give it
   (Bryan, 2026-12-01, on the striping records: "let's use them"). ComfortNetwork.crossing() mixes the two by the
   crossing's marked share (MARKED CROSSWALKS in lib/comfort.py). The unsplit level still feeds the stopped crossings.
-  all_way and side_stop: the higher of the signal and uncontrolled means for the same traffic class. The FHWA Ped ISI
+  side_stop, and biking across all_way: the higher of the signal and uncontrolled means for the same traffic class. The FHWA Ped ISI
   conversion rates walking across a stopped street near 95%, above nearly every uncontrolled corner, while the ISI
   gives a stop sign almost the same weight as a signal (-1.807 against -1.867) and CPBS 2024's PLTS grades stop signs
   in the same controlled-crossing tables as signals (research/notes/street-safety-2026-11/
@@ -32,6 +32,10 @@ pedestrian and bicycle scores at signals (lib/signal_comfort.py), Jensen 2012 fo
   same traffic with no control: signals sit on bigger streets than most stops, so the signal cells' means run lower.
   Biking across an all-way stop takes the same level; biking across a stopped side street has no level and stays
   unscored (counted comfortable by the trip layer), as before.
+  walking across all_way: uncontrolled - w x (uncontrolled - signal), the two means for the same traffic class, with
+  w = log(2.204) / log(6.9) = 0.41 from comfort.ALL_WAY_WALK_CRASH_RR: all-way stop corners have 2.2 times and signal
+  corners 6.9 times the pedestrian crash rate per modelled walker of the other corners, so the level sits where the
+  crash rate sits between them on a log scale. Bryan approved a walking penalty at all-way stops on 2026-12-03.
 
 SHARED_TABLE. Every shared-lane direction of every ridden block (type "shared") keeps today's set of shares, dealt out
 again by stress and by length: most comfortable to the least stressful. Stress = comfort.mixed_lts() from the block's posted limit,
@@ -49,6 +53,7 @@ from lib import paths  # noqa: E402,F401
 import argparse  # noqa: E402
 import collections  # noqa: E402
 import json  # noqa: E402
+import math  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "lib"))
 import comfort  # noqa: E402
@@ -114,6 +119,12 @@ def corner_levels(net):
                     v = [x for x in cells[m]["%s %s" % (src, b)] if x is not None]
                     means.append(round(sum(v) / len(v), 3))
                 levels[m][key] = max(means)
+                if m == "walk" and c == "all_way":
+                    # between the uncontrolled and signal levels, where its crash rate per walker sits on a log scale
+                    sig, unc = means
+                    rr = comfort.ALL_WAY_WALK_CRASH_RR
+                    w = math.log(rr["all_way"]) / math.log(rr["signal"])
+                    levels[m][key] = round(unc - w * (unc - sig), 3)
                 if m == "walk" and c == "uncontrolled":
                     for tag in ("marked", "unmarked"):
                         v = cells[m]["%s %s" % (key, tag)]

@@ -174,6 +174,10 @@ KINDS = ("measured", "modelled", "carried", "estimated")
 MATCH_FT, ANGLE, PAR_FT, NEAR_FT, CELL = 60, 20, 660, 60, 500
 OPPOSED = 30     # degrees off antiparallel that two one-way halves of a divided road may run
 DISAGREE = 3     # count-days on one block this many times apart are not averaged (measured())
+# A count on a frontage road or the main road beside it, as a share of the main road's SF-CHAMP daily, that says which
+# roadway was counted (frontage_roads(), main()). Octavia's misfiled counts read 0.05 and 0.65 of the model; the middle
+# half of the main-street count/model ratios fitted below runs from 0.60 to 1.01 (summary main_streets.champ_vs_count).
+FRONT_COUNT_MAIN, FRONT_COUNT_LOCAL = 0.25, 0.1
 DUAL_FT = 150    # a divided road's other carriageway, or the other one-direction link of a two-way street, lies within this
 # SF-CHAMP over the counts on main streets is not flat: it overstates small mains and understates big ones, so the
 # count/model scale is fitted per band of the model's own daily volume.
@@ -738,6 +742,38 @@ def carriageways(mains):
     return dict(mates)
 
 
+def frontage_roads(blocks, res):
+    """cnn -> the main block beside it, for each residential-class block that is a frontage road. A frontage road runs
+    beside a block of the same street coded classcode 2 to 4 (parallel, its midpoint within DUAL_FT and projecting
+    inside that block, so never the next block along) whose road already carries both directions there: the main
+    block is two-way, or its other carriageway (carriageways()) also lies beside the frontage road's midpoint. A
+    frontage road carries local access, not the main road's through traffic, so it never takes the main road's
+    SF-CHAMP link. Before this rule Junipero Serra Blvd's frontage roads beside its divided main road (7703000 to
+    7705000 in St Francis Wood, 12956000 to 12963000 in Lakeside and by SF State) matched the main road's links
+    within MATCH_FT and were scored at 1,973 to 2,378 vehicles an hour on one or two lanes, and Octavia Blvd's local
+    lanes at up to 3,497. Where the main block is one-way and its other carriageway isn't beside the block, the
+    residential-class block is that other carriageway, coded classcode 5 for part of its length, and keeps its
+    match: Alemany Blvd, Geneva to Niagara (2170102 beside 2170201), Lake Merced Blvd, State Dr to Font (8048102
+    continuing 8048101), and 3rd St at Chase Center (185207 continuing 185204)."""
+    mains = {c: b for c, b in blocks.items() if b["cls"] in ("2", "3", "4") and b["layer"].startswith(("STREETS", "PARKS"))
+             and not b["rampish"]}
+    mates = carriageways(mains)
+    G = Grid([(b["P"], c) for c, b in sorted(mains.items(), key=lambda kv: int(kv[0]))])
+    out = {}
+    for c in sorted(res, key=int):
+        b = res[c]
+        for d, m in G.near(b["mid"], DUAL_FT):
+            mb = mains[m]
+            if mb["street"] != b["street"] or not parallel(mb["brg"], b["brg"]) or not interior(b["mid"], mb["P"], DUAL_FT):
+                continue
+            both_ways = mb["oneway"] not in ("F", "T") or any(
+                interior(b["mid"], mains[o]["P"], 2 * DUAL_FT) for o in sorted(mates.get(m, ()), key=int))
+            if both_ways:
+                out[c] = m
+                break
+    return out
+
+
 # Which count a block uses when it has both an SFMTA count and a resident's Telraam counter: its colour, every figure
 # built on it, and the blocks carried from it. Bryan's answer (Telraam against SFMTA),
 # 2026-11-21: "Telraam wins" (docs/decisions/street-safety.md), where the option he chose says a working counter. A
@@ -1112,7 +1148,13 @@ def main():
         if cnn not in meas or meas[cnn]["year"] < 2023:
             meas[cnn] = m
     mod = modelled(blocks, champ_links())
-    main_like = {c for c in res if res[c]["rampish"] or (c in mod and mod[c]["ft"] in MAJOR_FT)}
+    front = frontage_roads(blocks, res)   # a frontage road never takes the main road's link beside it
+    check(all(c in front for c in ("7704000", "12957000", "9877101")) and
+          not any(c in front for c in ("2170102", "8048102", "185207", "7710206")),
+          "frontage_roads() flags Junipero Serra's and Octavia's frontage roads and none of the classcode-5 carriageways")
+    for c in front:
+        mod.pop(c, None)
+    main_like ={c for c in res if res[c]["rampish"] or (c in mod and mod[c]["ft"] in MAJOR_FT)}
     res_both = [(meas[c]["daily"], mod[c]["daily"]) for c in sorted(meas) if c in res and c in mod and c not in main_like]
     check(len(res_both) >= 50, "residential blocks with both a count and SF-CHAMP >= 50 (%d)" % len(res_both))
     CHAMP_SCALE = statistics.median(c / m for c, m in res_both)
@@ -1155,6 +1197,24 @@ def main():
             by_name[(b["street"], frozenset((base(b["fname"]), base(b["tname"]))))].append(c)
     dual_by_name = sum(len(cs) for cs in by_name.values()
                        if len(cs) == 2 and opposed(mains[cs[0]], mains[cs[1]]))
+    # A count filed on the wrong one of a frontage road and its main road, which share a street name. A frontage road's
+    # count of FRONT_COUNT_MAIN or more of the main road's model is the main road's (Octavia Blvd's central roadway,
+    # 44.8k a day, is filed on local lane 9875101): it moves to the main block, unless that has a count of its own. A
+    # main block beside a frontage road whose count is under FRONT_COUNT_LOCAL of its model counted the local lane
+    # (Octavia's central roadway Page to Oak, 9878301 and 9878401, at 0.05 of the model) and takes no count.
+    count_moves = {"to_main": [], "dropped_main": []}
+    for f, m in sorted(front.items(), key=lambda kv: int(kv[0])):
+        model = mod_main.get(m, {}).get("daily")
+        if not model:
+            continue
+        if f in meas_main and meas_main[f]["daily"] >= FRONT_COUNT_MAIN * model:
+            if m not in meas_main:
+                meas_main[m] = meas_main[f]
+            meas.pop(f, None)
+            count_moves["to_main"].append([f, m])
+        if m in meas_main and meas_main[m]["daily"] < FRONT_COUNT_LOCAL * model and [f, m] not in count_moves["to_main"]:
+            del meas_main[m]
+            count_moves["dropped_main"].append([f, m])
     mmeas = {}
     for c in sorted(mains, key=int):
         m, o = meas_main.get(c), dual.get(c)
@@ -1360,6 +1420,8 @@ def main():
         u = units.get(cnn, 0.0)
         row = {"cnn": cnn, "street": b["name"], "from": b["fname"], "to": b["tname"], "ft": round(b["len"]),
                "units": round(u, 1), "cars": round(cars.get(cnn, 0.0), 1), "res_peak": round(u * RES_RATE["central"], 1)}
+        if cnn in front:
+            row["frontage_of"] = front[cnn]
         if cnn in main_like:
             row.update(kind="main", src="a main street's block: %s" % ("named a ramp or tunnel" if b["rampish"] else
                                                                       "SF-CHAMP codes it as a major road (ft %s)" % mod[cnn]["ft"]))
@@ -1539,6 +1601,10 @@ def main():
                     "housing": "data/extract/census-blocks/2020.json", "vehicles": ACS_URL, "people": G.get("sources")},
         "k": kinfo, "spill": SPILL, "spill_source": SPILL_SOURCE, "res_rate": RES_RATE, "res_source": RES_SOURCE,
         "residential_blocks": len(rows), "residential_miles": round(sum(r["ft"] for r in rows) / 5280, 1),
+        "frontage_roads": {"blocks": len(front), "streets": dict(sorted(collections.Counter(res[c]["name"] for c in front).items())),
+                           "rule": "a residential-class block beside a same-named classcode 2 to 4 block whose road carries "
+                                   "both directions there takes no SF-CHAMP link (frontage_roads())",
+                           "counts_moved_to_main": count_moves["to_main"], "main_counts_dropped": count_moves["dropped_main"]},
         "coverage": {k: {"blocks": sum(1 for r in rows if r["kind"] == k),
                          "miles": round(sum(r["ft"] for r in rows if r["kind"] == k) / 5280, 1)} for k in KINDS + ("none", "main")},
         "measured_years": dict(sorted(collections.Counter(str(r["year"]) for r in mrows).items())),

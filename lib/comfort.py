@@ -125,6 +125,13 @@ for a network built by hand, keeps the per-crossing models below.
   (24.1% before and after, length-weighted over today's ridden blocks; binning gives shared streets about 18
   values, so a quiet alley takes its bin's mean). Separated lanes, paint and Slow Streets keep Jensen's ranking
   within their EMC level.
+  Quiet shared streets: a shared-lane direction at mixed-traffic LTS 1 (posted 25 mph or less, two or three lanes,
+  under BUSY_VPH on the network's own hour) takes QUIET_SHARED_SHARE in place of its table row. Bryan, 2026-12-03:
+  "Use 49% for quiet streets, use traffic for busier streets" (docs/decisions/street-safety.md in sf-works). 49% is
+  the mean share comfortable UC Davis's panel gave its four quiet two-lane 25 mph urban streets with no bike lane
+  (Fitch, Carlen and Handy 2020; research/notes/street-safety-2026-11/2026-12-01-ucdavis-bike-refit.md in sf-works).
+  Busier shared streets keep SHARED_TABLE, so they fall with traffic toward and below the EMC 24%; the shared mean is
+  no longer held at 24%.
 
 NOT REFIT. The proposal asked to refit the weights on the UC Davis Bay Area ratings (rosap.ntl.bts.gov/view/dot/55698)
 where they allow. That page and its files returned HTTP 403 on 2026-11-29, so these are Jensen's published
@@ -348,6 +355,7 @@ CORNER_LEVELS = {
     "bike": {"signal busy": 0.448, "signal quiet": 0.531, "all_way busy": 0.485, "all_way quiet": 0.655,
              "uncontrolled busy": 0.485, "uncontrolled quiet": 0.655},
 }
+QUIET_SHARED_SHARE = 0.49   # quiet shared streets (LTS 1): UC Davis's quiet-street mean (docstring, Quiet shared streets)
 SHARED_TABLE = {
     "1": [[35.0, 0.377], [57.0, 0.292], [73.0, 0.288], [84.5, 0.284], [None, 0.283]],
     "2": [[169.0, 0.274], [277.0, 0.265], [None, 0.218]],
@@ -810,8 +818,12 @@ class ComfortNetwork:
         return mixed_lts(B["mph"][i], B["lanes"][i], B["dir"][i], self.mot(i) < BUSY_VPH)
 
     def shared_share(self, i):
-        """A shared-lane direction's share: SHARED_TABLE's value for the block's LTS and its traffic on this network."""
-        rows = SHARED_TABLE[str(self.shared_lts(i))]
+        """A shared-lane direction's share: QUIET_SHARED_SHARE at LTS 1, else SHARED_TABLE's value for the block's LTS
+        and its traffic on this network."""
+        lts = self.shared_lts(i)
+        if lts == 1 and QUIET_SHARED_SHARE is not None:
+            return QUIET_SHARED_SHARE
+        rows = SHARED_TABLE[str(lts)]
         m = self.mot(i)
         for edge, sh in rows:
             if edge is None or m <= edge:

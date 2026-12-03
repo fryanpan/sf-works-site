@@ -121,7 +121,7 @@ KINDS = [("grocery", "Any grocery store"), ("major", "Major grocery store"), ("e
 WALK_FPM = 270            # Bryan's 2026-11-28 ruling (lib/trip_weights.py), residents-travel.py's WALK_FPM
 RIDE_MPH = 10             # residents-travel.py's RIDE_MPH, the Daily Trips map's riding speed
 RIDE_FPM = RIDE_MPH * 5280 / 60
-COMFORT_PCT = 75          # a block or move counts as comfortable when at least three in four people are comfortable on it (Bryan, 2026-12-03)
+COMFORT_PCT = 70          # a block or move counts as comfortable when at least 70% of people are comfortable on it (Bryan, 2026-12-03: "a bit more lenient and accepts streets with hit posts as \"separated\"")
 LIMIT_MIN = 60            # longest trip timed, as the Daily Trips map's Muni matrix
 CAR_FIXED_MIN = 3.0       # school-sim.py's CAR_FIXED_MIN inside full-map.py's car minutes, taken out here
 # Parking and the walks to and from the car: MTC Travel Model One's TERMINAL time ("Average time to travel from

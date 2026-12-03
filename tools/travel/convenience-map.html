@@ -764,7 +764,7 @@ __CORE_JS__
   C.wherePicker($("where"), function (d) { S.district = d; setIN(); render(); fitWhere(); });
   // the tiles, shares, panel and route follow the checked modes; the picked block stays picked
   C.modesPicker($("modes-w"), function (m) { C.setModes(m); render(); });
-  // Advanced options: the 1.5x or 2x cutoff; tiles, shading, the panel and About follow it
+  // Advanced options: the cutoff (the default, or 1.1x, 1.5x or 2x for every trip); tiles, shading, the panel and About follow it
   S.adv = new URLSearchParams(location.search).get("adv") === "1";
   function cutText() { Array.prototype.forEach.call(document.querySelectorAll(".cutx"), function (e) { e.textContent = C.cutLabel().replace(/^School/, "school"); }); }
   C.advanced($("adv-w"), S.adv, function (c) { C.setCut(c); cutText(); render(); }, function (o) { S.adv = o; syncURL(); });

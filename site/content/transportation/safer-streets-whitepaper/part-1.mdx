@@ -42,9 +42,7 @@ In short, both our community feedback and economic models say we should have a b
 
 To do this, let’s start by getting a more accurate, holistic picture of safety and convenience.  This foundation will help us see how well San Francisco is doing today and give us a framework for assessing and prioritizing changes.
 
-## Frameworks for Understanding Safety and Convenience
-
-### Safety Framework: Would Most People Feel Comfortable Walking or Biking Here?
+## Safety Framework: Would Most People Feel Comfortable Walking or Biking Here?
 
 To assess traffic stress for bikers and pedestrians (and, by extension, people walking to transit), the main question is, “How comfortable would you feel here?”
 
@@ -52,26 +50,85 @@ Researchers initially approached this question by creating guidelines based on e
 
 A few years later, the [Level of Traffic Stress](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf) (LTS) model from Mekuria, Furth and Nixon (2012) built on Geller’s work and again used expert judgment to classify how stressful each road segment might be based on factors like traffic volume, speed, and separation from cars (e.g., ranging from nothing to painted bike lanes or physically separate bikeways).
 
-More recently, researchers have tried to calibrate these stress models against survey data from people rating examples of different street and intersection types.  SFMTA’s [Bicycle Comfort Index](https://tooledesign.com/insights/2023/10/expanding-our-understanding-of-bike-comfort/) (Toole Design 2023) expands on LTS by adding factors like slope, road surface quality, the presence of heavy vehicles, and the availability of bike facilities.  They calibrated their stress ratings by asking 1000 San Franciscans how comfortable they are on different road types.  Fitch et al. at UC Davis [ran a similar survey](https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/final-reports/task3396-finalreport-a11y.pdf) in 2017, showing 10-second videos of Bay Area streets to 3,089 people and asking them to rate their comfort.
+Early models were built from expert rules and Dutch design standards, not from asking riders, and later surveys found they don't track how comfortable people feel, especially women and older people, who want more separation from cars.^[[Mekuria, Furth and Nixon 2012](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf); [Fitch, Carlen and Handy 2020](https://escholarship.org/uc/item/7jn8h79x); [Aldred et al. 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5259802).]
 
-Our bike comfort model is calibrated to produce similar answers to the BCI model. But we chose to keep intersection-level stress scores separate from street segment scores to highlight that even if the middle of the block is low-stress, intersections can still be uncomfortable for most (like on the Valencia bikeway during rush hour in the dark).  And we deliberately did not include factors like slope (e-bikes are making this less relevant over time).
+More recently, researchers have tried to fill these gaps by calibrating stress models against survey data from actual people.  SFMTA’s [Bicycle Comfort Index](https://tooledesign.com/insights/2023/10/expanding-our-understanding-of-bike-comfort/)^[[Toole Design 2023](https://tooledesign.com/insights/2023/10/expanding-our-understanding-of-bike-comfort/).] expands on LTS by adding factors like slope, road surface quality, the presence of heavy vehicles, and the availability of bike facilities.  They calibrated their stress ratings by asking 1000 San Franciscans how comfortable they are on different road types.  Fitch et al. at UC Davis [ran a similar survey](https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/final-reports/task3396-finalreport-a11y.pdf) in 2017, showing 10-second videos of Bay Area streets to 3,089 people and asking them to rate their comfort.
 
-Our walking model, based on S. U. Jensen’s Danish ratings of real streets ([blocks, 2007](https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf); [crossings, 2012](https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf)) and the USDOT Highway Capacity Manual’s pedestrian model at signals ([Huff and Liggett 2014](https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf)), also focuses mainly on intersections.  For pedestrians, sidewalks provide decent protection mid-block, so intersections are where they feel most unsafe — whether because the pedestrian signals might be too short to allow a senior to cross in time. 
+::scratch{block="bike-comfort-types"}
+
+Our bike comfort model is calibrated to produce similar answers to the BCI model. But we kept intersection-level stress scores separate from street segment scores.  This helps show that even if the middle of a block is low-stress, intersections can still be uncomfortable for most (like on the Valencia bikeway during rush hour in the dark).  We also deliberately did not include factors like slope (e-bikes are making this less relevant over time), but could easily build this in later.
+
+Our walking model, based on S. U. Jensen’s Danish ratings of real streets^[S. U. Jensen, [blocks, 2007](https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf); [crossings, 2012](https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf).] and the USDOT Highway Capacity Manual’s pedestrian model at signals,^[[Huff and Liggett 2014](https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf).] also focuses mainly on intersections.  For pedestrians, sidewalks provide decent protection mid-block, so intersections are where they feel most unsafe — whether because the pedestrian signals might be too short to allow a senior to cross in time. 
 
 For more details about our comfort model, see [About Comfort Score](part-1/comfort-score.mdx). 
 
 
 > **Note: We've Left Crime for Future Work**We're investigating how to integrate feeling unsafe from crime into our stress model, but this still needs work (and likely real-world calibration).  There's less established research to build on.  So we've left this for future work.
 >
-> As a result, our stress estimates are likely too low, especially at nighttime, as we don't take factors like high criminal activity, insufficient lighting, and insufficient police enforcement.
+> As a result, our stress estimates are likely too low, especially at nighttime, as we don't take crime factors into account like high crime report volumes, insufficient lighting, and lack of police enforcement.
 
-### Convenience Framework: Can People Get Places Almost as Fast as by Car?
+## Convenience Framework: Can People Get Places Fast Enough to Switch Modes?
 
 So now that we have a way to guess what fraction of residents might consider a street “safe”, how do we tell if communities have an alternative that’s safe and convenient enough so they can be free to choose not to drive?
 
-Let’s dig into the research on what's good enough to give people freedom of choice and independence from being forced to drive.
+Let’s dig into the research on what’s good enough to give people freedom of choice and independence from having to drive.
 
-This work uses the comfort model to determine whether a “safe” trip is available and how long it might take.  Then we start with assumptions about how much faster a trip must be than driving for at least half of people to switch.
+Here are some research-backed guidelines we build into our convenience model.
 
-Research shows that this number is probably around ~1.5x for most trips, and 2x for school dropoff/pickup (and other trips where a driver is escorting a passenger).  
- 
+### The Worst Segment Determines What’s "Safe Enough"
+
+When there’s no comfortable way around a street or crossing that feels unsafe, a lot of people won't walk or bike that trip. They drive, take transit, or skip it instead.^[[LTS](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf); [Portland GPS study](https://ppms.trec.pdx.edu/media/project_files/Bike%20model%20brief.pdf); [UK severance research](https://discovery.ucl.ac.uk/10161372/2/Anciaes_2022%20Eight%20years%20of%20research%20on%20transport-related%20community%20severance.pdf).]
+
+So these are the criteria we use to assess whether we can find safe routes by biking and walking:
+
+> **Safe Route Criteria**
+>
+> - Route is no more than 25% longer than the direct route
+> - All blocks and intersections feel safe for at least 70% of people
+
+This means we include car-free bike paths, physically separated bikeways as safe.  But we don't include painted bike lanes or Slow Streets (which have generally been failing either the vehicle speed or traffic volume targets)
+
+### About Half of People Choose Not to Drive If There's a Safe Alternative that Takes 1.5x Longer
+
+::scratch{block="switch-curve"}
+
+In the literature, behavior also changes depending on personal situation and the trip.
+
+- **Car owners (1.1x)**For people who already own a car, the point where 50% would choose not to drive is likely closer to 1.1xIt’s harder to give someone a better alternative if they’ve already sunk money and time into using a car
+- **Caregivers (2.0x)**For parents dropping off a kid, the point moves higher.  Often these trips require the parent to go both ways.So when a kid can safely and independently go to school themselves without a parent, that’s a powerful alternative to driving, even if it means the kid has to take twice as long to get to school :)
+- **Paid parking at work (2.4x)**For people who need to pay for parking at work, the threshold moves up
+
+In our convenience analyses, this is where we set our thresholds to mean freedom to not drive:
+
+> #### **Our Bar for Freedom**
+>
+> When an alternative mode of travel is no slower than this much compared to driving, it's competitive
+>
+> - 1.5x for most trips
+> - 1.1x if you choose to simulate existing car owner deciding on other modes
+> - 2x for school trips
+
+Our 1.5x threshold is roughly in line with other sources. The Dutch national transport plan set a target of transit taking at most 1.5x driving including time for parking.^[[Rijkswaterstaat, 1995](https://open.rijkswaterstaat.nl/publish/pages/155615/de_verplaatsingstijdfactor_de_betekenis_van_de_vf-waarden_voor_het_verkeers-en_vervoersbeleid.pdf).] The US Transit Capacity and Quality of Service Manual calls under 1.5x “comparable or tolerable for choice transit riders".^[Transit Capacity and Quality of Service Manual, 3rd edition, Exhibit 5-24, as quoted in a [City of Bellevue memo, 2021](https://bellevue.legistar.com/View.ashx?GUID=41CC8565-181F-4E53-AF2B-B1D729B4132A&ID=9619958&M=F).] And LA Metro says "transit is most competitive when no more than 2x slower than auto".^[LA Metro, [NextGen Bus Study, 2019](https://caltransit.org/cta/assets/File/2019%20Fall%20Conference/Concurrent%20Sessions/FPPC-Pulling%20Out%20All%20the%20Stops%20-%20Tu.pdf).]
+
+We're in roughly the same ballpark, but we should remember this threshold is not a hard cutoff.
+
+### Total Trip Time Matters
+
+All the numbers in the previous section are based on total trip time, so walking to parking, finding parking, walking to a transit stop, and getting to secure bike parking all count against it.
+
+This is the current parking assumption we've baked into our convenience model.
+
+> #### **Our Parking Assumption**
+>
+> - Most people park where they live, or within one block, so we don't include 
+> - We include a 1-3 minute time for 
+
+## A Safety & Convenience Map 
+
+Putting these pieces together, we get a convenience map that helps us understand whether residents in each community can go places without driving.
+
+Note: the map below only shows some trip types and has a simplified interface.  Go to the [standalone map page](https://sf-works.org/transportation/convenience-map/) to get the full experience.
+
+::scratch{block="convenience-highlights"}
+
+## What's Next?

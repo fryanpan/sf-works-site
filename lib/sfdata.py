@@ -53,6 +53,7 @@ import json
 import os
 import pathlib
 import sys
+import time
 import urllib.parse
 import urllib.request
 
@@ -154,10 +155,23 @@ def _url(fxf, params):
     return "https://%s/resource/%s.json?%s" % (HOST, fxf, urllib.parse.urlencode(params))
 
 
-def _get(url, timeout):
+def _get(url, timeout, tries=4):
+    """The parsed JSON at `url`. A transient failure (lib/fetch.is_transient: HTTP 5xx or 429, a timeout, a dropped
+    connection) or a body that does not parse is retried after 5, 20 and 60 seconds; the last error is raised. A body
+    cut short parses as invalid JSON (78va-8dhi on 2026-12-03, "Expecting value" at char 16,736,437), so it counts as
+    transient here."""
+    from lib.fetch import BACKOFF, is_transient
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r)
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.loads(r.read())
+        except Exception as exc:  # noqa: BLE001
+            if not (is_transient(exc) or isinstance(exc, ValueError)) or i == tries - 1:
+                raise
+            wait = BACKOFF[min(i, len(BACKOFF) - 1)]
+            print("  %s: %s; retrying in %ds" % (url.split("?")[0], exc, wait), file=sys.stderr)
+            time.sleep(wait)
 
 
 def _key(fxf, params):

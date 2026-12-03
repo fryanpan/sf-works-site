@@ -137,6 +137,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       <h1>Walking and Biking Comfort Review Map</h1>
       <p class="updated" id="updated"></p>
       <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
+      <p class="aboutlink" id="full-p" hidden><a id="full-a" href="./" target="_blank" rel="noopener">Open the full map</a></p>
       <div class="seg" role="group" aria-label="Which score">
         <button type="button" id="m-walk" aria-pressed="true">Walking</button>
         <button type="button" id="m-bike" aria-pressed="false">Biking</button>
@@ -413,7 +414,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       if (!hasZ) map.jumpTo({ center: D.cp[+cq], zoom: 16 });
       select({ kind: "corner", k: +cq }, true, hasZ);
     }
-    restored = true;
+    restored = true; fullLink();
     writeUrl();
     Promise.all([ctxData || Promise.resolve(), distReady]).then(function () { map.once("idle", function () { window.__ready = 2; }); });
   }
@@ -521,7 +522,19 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var str = q.toString().replace(/%2C/g, ",");
     var url = location.pathname + (str ? "?" + str : "") + location.hash;
     if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", url);
+    fullLink(str);
   }
+  // Embedded in a doc (framed, without the board app's cw-frame flag): the same page, plus a link that opens
+  // the full-page map at the current view.
+  var EMBEDDED = (function () { try { return window.self !== window.top && !new URLSearchParams(location.search).has("cw-frame"); } catch (e) { return true; } })();
+  function fullLink(str) {
+    if (!EMBEDDED) return;
+    var q = new URLSearchParams(str || location.search); q.delete("cw-frame");
+    var qs = q.toString().replace(/%2C/g, ",");
+    document.getElementById("full-a").href = location.pathname + (qs ? "?" + qs : "");
+    document.getElementById("full-p").hidden = false;
+  }
+  fullLink();
 
   function keys() {
     var mi = D.miles ? D.miles[mode] : null;

@@ -2902,6 +2902,80 @@
     }
    ]
   },
+  "ltn-cells-calmed-bike-corridors": {
+   "path": "filters-closures",
+   "bodies": [
+    "City Traffic Engineer",
+    "SFMTA Board",
+    "SFFD (review)",
+    "SFCTA Board (Prop L)"
+   ],
+   "who": "SFMTA can place physical filters under its street powers and state slow streets law [primary — read 2026-11-28]; SFFD reviews each one but has no veto [primary — read 2026-11-18, per note]. Camera filters would need a state law [primary — read 2026-11-28]. SFMTA places humps and tables [primary — read 2026-11-28]; SFFD reviews but has no veto [primary — read 2026-11-18, per note].",
+   "where": "London's 113 cells cut injuries 35% inside (Furlong 2025) [primary — read 2026-11-25, per note]; SF has none built as a cell, and a Duboce Triangle study stalled [secondary — verify]. SF's Slow Streets added humps and diversion to their toolkit in December 2022 [primary — read 2026-12-02, per note].",
+   "effect": "place | low (LTS 1-2) | residential | intersection: -35 % change in injuries inside the cell (range -4 to -40), from Furlong et al. 2025, Injury Prevention, Tables 2 and 4 [primary — read 2026-11-25, per note]; place | high (LTS 3-4) | collector | intersection: -2 % change in injuries on boundary roads (95% CI -5% to +2%) (range 2 to -5), from Furlong et al. 2025, Table 2 and p. 5 [primary — read 2026-11-25, per note]; pedestrian involved | DUI: -35 % change in injuries inside the cell (Poisson rate ratio against the rest of London) (range -4 to -40), from Furlong et al. 2025, Injury Prevention, Tables 2 and 4 [primary — read 2026-11-25, per note]",
+   "sources": [
+    {
+     "title": "Vehicle Code §21101(a) and (f), street closures and slow streets (california.public.law copy)",
+     "url": "https://california.public.law/codes/vehicle_code_section_21101",
+     "tag": "[primary — read 2026-11-28]"
+    },
+    {
+     "title": "Vehicle Code §21101.6, no gates or selective devices",
+     "url": "https://california.public.law/codes/vehicle_code_section_21101.6",
+     "tag": "[primary — read 2026-11-28]"
+    },
+    {
+     "title": "SFMTA and SFFD, Street Design Review Manual, per repo note 2026-11-18-4-other-departments-research.md",
+     "url": "https://www.sfmta.com/media/45260/download?inline",
+     "tag": "[primary — read 2026-11-18, per note]"
+    },
+    {
+     "title": "Furlong, Fevyer, Armstrong, Edwards, Aldred and Goodman, Low Traffic Neighbourhoods in London reduce road traffic injuries: a controlled before-and-after analysis (2012-2024), Injury Prevention 2025",
+     "url": "https://researchonline.lshtm.ac.uk/id/eprint/4676732/1/Furlong-etal-2025-Low-traffic-neighbourhoods.pdf",
+     "tag": "[primary — read 2026-11-25, per note]"
+    },
+    {
+     "title": "Laverty, Aldred and Goodman 2021, The impact of introducing low traffic neighbourhoods on road traffic injuries (Waltham Forest)",
+     "url": "https://findingspress.org/article/18330",
+     "tag": "[secondary — verify]"
+    },
+    {
+     "title": "Goodman, Laverty and Aldred 2020, LTNs and fire response times in Waltham Forest",
+     "url": "https://findingspress.org/article/18198",
+     "tag": "[secondary — verify]"
+    },
+    {
+     "title": "Cell costs and city counts (repo note)",
+     "url": "research/notes/low-traffic-cells-2026-11/2026-11-15-cell-costs-and-city-counts.md",
+     "tag": "[secondary — verify]"
+    },
+    {
+     "title": "SF Charter §8A.102(b)(7) and (8), SFMTA powers over traffic, devices and parking (American Legal printout dated 2013-07-08; later amendments not checked)",
+     "url": "https://codelibrary.amlegal.com/codes/san_francisco/latest/sf_charter/",
+     "tag": "[primary — read 2026-11-28]"
+    },
+    {
+     "title": "Vejdirektoratet, Effekthåndbog: trafiksikkerhed og vejtekniske virkemidler, 3rd ed. 2023 (sections 4.3, 4.4, 4.5, 4.6, 4.8, 4.14, 4.16, 4.17, 5.4, 5.7)",
+     "url": "https://albertslund.dk/media/2qud31w3/vejdirektoratet_2023b_effekthaandbog-trafiksikkerhed-og-vejtekniske-virkemidler.pdf",
+     "tag": "[primary — read 2026-11-25, per note]"
+    },
+    {
+     "title": "SF Works uncertainty log, data/evidence/studies.json (rows norway-handbook-3-12-humps, grundy-2009-policy-humps, kokka-2024, tilahun-2023-chicago, li-graham-2016-speed-cameras, pa-ucl-2004-uk-cameras, wilson-2010-cochrane-speed-cameras, allsop-2013-gb-fixed-cameras, elvik-2009-speed, wales-20mph-2025, cappellari-weber-2022-nyc-volume, hughes-2020-covid)",
+     "url": "data/evidence/studies.json",
+     "tag": "[secondary — verify]"
+    },
+    {
+     "title": "SF Works, Did SF's street safety projects cut injury crashes? (Empirical Bayes on cameras, humps, corridors), research/notes/whitepaper-2026-11/part-1/2026-11-24-outcomes-section.mdx",
+     "url": "research/notes/whitepaper-2026-11/part-1/2026-11-24-outcomes-section.mdx",
+     "tag": "[primary — read 2026-11-24, per note]"
+    },
+    {
+     "title": "SFCTA Resolution 26-06 (July 2025), FY21 and FY22 application-based traffic calming request forms, $28,592 and $37,169 a device, via research/notes/speed-humps-2026-10/2026-10-31-equity-costs.md",
+     "url": "https://www.sfcta.org/sites/default/files/2025-07/R26-06%20TNC%20Allocations.pdf",
+     "tag": "[secondary — verify]"
+    }
+   ]
+  },
   "mass-media-with-dui-enforcement": {
    "path": "policing",
    "bodies": [

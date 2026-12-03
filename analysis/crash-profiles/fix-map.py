@@ -295,7 +295,8 @@ _CONFLICT_SETS = [
     # Engineered 20 mph zones lower the limit too: with any of the limit changes, the limit would count twice.
     ["area-wide-engineered-20mph-zones", "citywide-default-20mph", "neighbourhood-signed-20mph-zones", "lower-speed-limits",
      "twenty-mph-every-street-state-law"],
-    ["ltn-cell-program-citywide", "street-hierarchy-through-network", "superblock-and-car-free-centre-program", "slow-streets-network"],
+    ["ltn-cell-program-citywide", "ltn-cells-calmed-bike-corridors", "street-hierarchy-through-network",
+     "superblock-and-car-free-centre-program", "slow-streets-network"],
     ["citywide-daylighting-every-corner", "daylighting-hardened", "parking-removal-near-junctions-and-on-bike-routes"],
     ["curb-protected-bike-lane", "quick-build-separated-lane", "connected-network-plan"],
     ["roundabout-conversion", "separated-path-roundabout", "mini-roundabout-traffic-circle", "all-way-stop-conversion",
@@ -422,6 +423,41 @@ def hierarchy_cost(costs, merged, reach, units):
                                            ["{:,.0f}".format(x) for x in (m_lo, m_hi)] + ["{:,}".format(nsig)] +
                                            ["{:,.0f}".format(x) for x in (sc["low"], sc["high"])] + [life_s] +
                                            ["{:,.0f}".format(x) for x in (s_lo, s_hi)]))
+    return {"low": lo, "mid": (lo + hi) / 2, "high": hi, "basis": basis}, None
+
+
+# LTN cells with calmed bike corridors, the package Bryan described on 2026-12-03 ("LTNs need to be combined with humps
+# and/or Slow Streets or bike priority streets on some corridors to create a safe bikeway"): the LTN cell program's own
+# annual cost, plus speed humps on the corridor blocks lib/ltn_corridors.py picks, at vertical-calming-residential's
+# cost a device and its devices a mile and life from reach.json. The record takes the LTN program's crash groups
+# (groups_from in fill.json): SF's own hump result is about no change (SF_EVIDENCE), so the humps add no crash effect.
+PACKAGE_ID = "ltn-cells-calmed-bike-corridors"
+PACKAGE_PARTS = {"cells": "ltn-cell-program-citywide", "humps": "vertical-calming-residential"}
+STREETS = os.path.join(ROOT, "site", "data", "street-roles", "streets.json")
+CALM_INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json")
+
+
+def package_cost(costs, merged, reach):
+    """The package's annual cost: the LTN program's, plus humps on the corridors' unhumped miles."""
+    cells = costs.get(PACKAGE_PARTS["cells"])
+    if cells is None:
+        return None, "the LTN cell program has no annual cost to build on"
+    sys.path.insert(0, os.path.join(ROOT, "lib"))
+    import ltn_corridors  # lib/ltn_corridors.py, the same blocks outcomes.py scores
+    streets = load(STREETS)
+    lc = ltn_corridors.corridors(streets["blocks"], streets["roles"], reach.data["place_blocks"], load(CALM_INPUTS)["humped"])
+    miles = lc["hump_ft"] / 5280
+    hc = merged[PACKAGE_PARTS["humps"]]["cost"]
+    hr = reach.cfg[PACKAGE_PARTS["humps"]]
+    per_mile, life = hr["units_scale"], hr["life_years"]
+    h_lo, h_hi = hc["low"] * per_mile * miles / life, hc["high"] * per_mile * miles / life
+    lo, hi = cells["low"] + h_lo, cells["high"] + h_hi
+    basis = ("the LTN cell program's $%s to $%s a year; plus speed humps on %.1f of the %.1f miles of calmed bike corridor "
+             "through the cells (the Biking and Rolling Plan's Shared streets and today's Slow Streets, less blocks with "
+             "humps today, on a Muni line or with two lanes a direction; lib/ltn_corridors.py), %s devices a mile at $%s to "
+             "$%s a device over %s years, $%s to $%s a year [inference — mine]" % (
+                 "{:,.0f}".format(cells["low"]), "{:,.0f}".format(cells["high"]), miles, lc["corridor_ft"] / 5280, per_mile,
+                 "{:,.0f}".format(hc["low"]), "{:,.0f}".format(hc["high"]), life, "{:,.0f}".format(h_lo), "{:,.0f}".format(h_hi)))
     return {"low": lo, "mid": (lo + hi) / 2, "high": hi, "basis": basis}, None
 
 
@@ -1550,7 +1586,7 @@ def annual_cost(rec):
 # ---------------------------------------------------------------- scope
 
 AREA_IDS = {
-    "ltn-cell-program-citywide", "street-hierarchy-through-network", "circulation-plan-sectors",
+    "ltn-cell-program-citywide", "ltn-cells-calmed-bike-corridors", "street-hierarchy-through-network", "circulation-plan-sectors",
     "superblock-and-car-free-centre-program", "citywide-default-20mph", "neighbourhood-signed-20mph-zones",
     "area-wide-engineered-20mph-zones", "citywide-speed-camera-network", "rotating-mobile-camera-coverage",
     "school-streets-citywide-program", "citywide-daylighting-every-corner", "slow-streets-network",
@@ -1667,6 +1703,12 @@ def main():
             records[(ln, x["id"])] = json.loads(json.dumps(x))
     fill_log = apply_fill(records, fill)
     merged = merge(records)
+    for cid in sorted(merged):   # a package record takes another fix's crash groups (fill.json groups_from)
+        src = merged[cid].pop("groups_from", None)
+        if src:
+            if src not in merged:
+                raise SystemExit("fix-map: %s takes its groups from %s, which is no fix" % (cid, src))
+            merged[cid]["groups"] = json.loads(json.dumps(merged[src]["groups"]))
     critique = load(os.path.join(LANES, "critique.json"))
 
     family_names = set(fam)
@@ -1760,6 +1802,8 @@ def main():
                         "basis": cost["basis"] + "; plus " + up[2]}
         if cid == HIERARCHY_ID:
             cost, cost_reason = hierarchy_cost(annual_costs, merged, reach, reach.data["units"])
+        if cid == PACKAGE_ID:
+            cost, cost_reason = package_cost(annual_costs, merged, reach)
         annual_costs[cid] = cost
         pairs = []
         chosen = {}

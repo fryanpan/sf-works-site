@@ -4734,6 +4734,50 @@
    "extends": "area.json:ltn-cell-program-citywide"
   },
   {
+   "id": "ltn-cells-calmed-bike-corridors",
+   "fill_action": "new",
+   "name": "Low traffic neighbourhoods with calmed bike corridors: filter every cell and hump the bike streets through it",
+   "lever": "traffic volume and filtering",
+   "how_it_works": "Filters close each cell of side streets to through driving, as the LTN cell program does, and the bike streets that run through the cells (the Biking and Rolling Plan's Shared streets and today's Slow Streets) get speed humps, so riders have a corridor with few cars and slow ones.",
+   "unit": "the LTN cell program's cells, plus speed humps on the calmed bike corridor miles through them (lib/ltn_corridors.py)",
+   "cost": {
+    "low": null,
+    "high": null,
+    "year": 2025,
+    "unit": "package: the LTN cell program's annual cost plus vertical-calming-residential's hump cost on the corridor miles (fix-map.py package_cost)",
+    "source": "the two records' own costs",
+    "tag": "[inference — mine]"
+   },
+   "life_years": null,
+   "groups_from": "ltn-cell-program-citywide",
+   "sf_now": "None built as a package. SF has no filtered cell; Slow Streets are single corridors, and SFMTA added humps and diversion to the Slow Streets toolkit in December 2022 (SFMTA, Slow Streets Evaluation 2023).",
+   "sf_evidence": "None for a cell. Slow Streets (corridor filters) on 19 streets: injury crashes 0.73 (0.58 to 0.88), with traffic at 0.38 of before; 818 hump blocks: about no change in injury crashes (2026-11-24-methods-by-intervention.mdx).",
+   "who_decides": "City Traffic Engineer and SFMTA Board for filters and humps; SFFD reviews each; Board of Supervisors through SFCTA Prop L allocations.",
+   "evidence_grade": "moderate for the filters' crash effect (Furlong et al. 2025, which this package takes whole); low for speed: filters alone slow the 85th percentile 0 to 3.5 mph (Haringey, Islington and SF Slow Streets, all before and after), and the humps' 3 to 7 mph is SF's own before and after counts on 26 blocks, with no comparison blocks. No study measured filters and humps together.",
+   "sources": [
+    {
+     "title": "Furlong, Fevyer, Armstrong, Edwards, Aldred and Goodman, Low Traffic Neighbourhoods in London reduce road traffic injuries, Injury Prevention 2025",
+     "url": "https://researchonline.lshtm.ac.uk/id/eprint/4676732/1/Furlong-etal-2025-Low-traffic-neighbourhoods.pdf",
+     "tag": "[primary — read 2026-11-25, per note]"
+    },
+    {
+     "title": "SYSTRA for Haringey, St Ann's LTN Final Monitoring Report, 2024",
+     "url": "https://www.minutes.haringey.gov.uk/documents/s148732/Appendix+A1+-+Monitoring+report+Systra.pdf",
+     "tag": "[primary — read 2026-12-02, per note]"
+    },
+    {
+     "title": "SFMTA, Slow Streets Evaluation 2023",
+     "url": "https://www.sfmta.com/media/37916/download",
+     "tag": "[primary — read 2026-12-02, per note]"
+    },
+    {
+     "title": "SFMTA Corridor Counts (85th percentile speed before and after humps)",
+     "url": "https://www.sfmta.com/TrafficCounts",
+     "tag": "[primary — read 2026-11-29]"
+    }
+   ]
+  },
+  {
    "id": "fixed-speed-cameras",
    "name": "Fixed speed safety cameras (SF's 33 locations under AB 645)",
    "lever": "automated enforcement",

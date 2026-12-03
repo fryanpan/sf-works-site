@@ -2341,7 +2341,8 @@
    "url": "https://researchonline.lshtm.ac.uk/id/eprint/4676732",
    "levers": [
     "options:circulation-plans",
-    "crash-fixes:ltn-cell-program-citywide"
+    "crash-fixes:ltn-cell-program-citywide",
+    "crash-fixes:ltn-cells-calmed-bike-corridors"
    ],
    "use": "Its 35% (29% to 40%) fall in all injuries inside 113 London schemes sets a cell's 0.58 (0.29 to 0.66) people hurt avoided a year; the low takes half of 35%, and the boundary's -2% (-5% to +2%) is taken as zero in the central. Crash fix explorer: all injuries inside the LTN -35% (-40% to -29%) as the mid and high on every group in the cell (KSI -37%, -48% to -24%, within it); the low is the large-LTN stratum's far end, -4% (stratum -22%, -37% to -4%), the size SF's cells fall in [primary, read 2026-11-25].",
    "kind": "crash",
@@ -5950,7 +5951,8 @@
    "url": "https://www.sfmta.com/TrafficCounts",
    "levers": [
     "calm_routes",
-    "speed_humps"
+    "speed_humps",
+    "crash-fixes:ltn-cells-calmed-bike-corridors"
    ],
    "use": "A hump or table block's 85th percentile speed falls 5.3 mph (3 to 7), the speed figure for SFMTA's tables and the base for its cushions.",
    "kind": "behaviour",
@@ -6466,7 +6468,8 @@
    "levers": [
     "crash-fixes:ltn-cell-program-citywide",
     "crash-fixes:street-hierarchy-through-network",
-    "street-roles:calm-shares"
+    "street-roles:calm-shares",
+    "crash-fixes:ltn-cells-calmed-bike-corridors"
    ],
    "use": "Calm routes: filters cut a counted block's peak-hour traffic to 0.68 of today (the -32% median) inside LTN cells, and the street hierarchy's access-only side streets take the same factor; the -46% mean (0.54) is reported as the high and not ranked (outcomes.py FILTER_TRAFFIC, FILTER_HIGH). The Street Roles Map's calm shares take the same 0.68 on local streets and the boundary roads' +4% median (1.04) on through streets, on the peak hour the volume line and the crossing test read (tools/street-roles/street-roles.py BOUNDARY, role_effect()).",
    "kind": "behaviour",
@@ -7192,6 +7195,234 @@
     "notes/school-trips-2026-10/2026-10-13-more-lever-studies.md"
    ],
    "gaps": "The model applies the gross previous-mode share as a net car reduction; MyBus's own primary school car share fell only 3 points. The model takes 48% of riders from cars and the rest from the other modes in proportion."
+  },
+  {
+   "id": "haringey-2024-ltn-final-monitoring",
+   "citation": "SYSTRA for London Borough of Haringey 2024, St Ann's, Bounds Green and Bruce Grove West Green LTN Final Monitoring Reports (Cabinet, 10 December 2024, Appendix A1 to each item)",
+   "url": "https://www.minutes.haringey.gov.uk/documents/s148732/Appendix+A1+-+Monitoring+report+Systra.pdf",
+   "levers": [
+    "calm_routes",
+    "crash-fixes:ltn-cell-program-citywide",
+    "crash-fixes:ltn-cells-calmed-bike-corridors"
+   ],
+   "use": "Sets the low of the filters' speed effect (outcomes.py FILTERS): 0 mph on the 85th percentile. Internal 85th 19.7 to 20.3 (St Ann's), 18.0 to 18.2 (Bounds Green), 19.5 to 18.6 (Bruce Grove West Green), Nov 2021 to Nov 2023; boundary +0.6, +0.1, -1.9.",
+   "kind": "behaviour",
+   "design": "Before and after at seven-day tube counters on internal and boundary roads of three Outer London LTNs (live August to November 2022), November 2021 against November 2023; St Ann's 48 internal sites, Bounds Green 13 internal roads; volume-weighted averages.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after; boundary roads of the same scheme are a partial comparison, not an untreated control.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Outer London terraced streets with a 20 mph limit and parked cars both sides; SF residential blocks with a 25 mph limit."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "Camera and physical filters closing a cell to through traffic, the LTN the model prices."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Boundary roads gain traffic, so their speed change isn't the counterfactual for internal streets."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "85th percentile speed per site, the model's own test statistic."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Internal 85th +0.6, +0.2, -0.9 mph; net of boundary 0.0, +0.1, +1.0",
+    "ourEffect": "Shift of each LTN block's 85th percentile: 0 / -1.5 / -3.5 mph",
+    "studyExtent": "Internal count sites of three LTNs, 12 to 15 months after",
+    "ourExtent": "Every residential block in an SF LTN cell",
+    "sizeMatch": "partial",
+    "why": "Internal streets started at an 85th of 18 to 20 mph, so there was little speed to lose; SF blocks may start faster."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "LTN costs are SF's."
+   },
+   "test": {
+    "low": "0 mph (this study)",
+    "high": "-3.5 mph (sfmta-2023-slow-streets-eval)"
+   },
+   "gradedFrom": [
+    "The three PDFs' speed tables and Insights: Vehicle Speeds, opened 2026-12-02 (sf-works research/notes/street-safety-2026-11/2026-12-03-ltn-speed-effects.md)"
+   ],
+   "gaps": "Bruce Grove West Green's internal site count and boundary per-site rows not read; Bounds Green and Bruce Grove URLs are s148746 and s148759."
+  },
+  {
+   "id": "islington-2023-ltn-final-monitoring",
+   "citation": "London Borough of Islington 2022 to 2023, Canonbury East, Highbury, Amwell and St Peter's LTN final monitoring reports (Appendix 4a)",
+   "url": "https://www.islington.gov.uk/~/media/sharepoint-lists/public-records/transportandinfrastructure/information/adviceandinformation/20222023/canonbury-east-monitoring-report-appendix-4a.pdf",
+   "levers": [
+    "calm_routes",
+    "crash-fixes:ltn-cell-program-citywide",
+    "crash-fixes:ltn-cells-calmed-bike-corridors"
+   ],
+   "use": "Middle of the filters' speed effect (outcomes.py FILTERS), with Ewing's diagonal diverters: internal 85th net of boundary -1.3 (Canonbury East) and -0.9 mph (Highbury); share over 20 mph -7, -10, -11 points against baseline for the high of the share column.",
+   "kind": "behaviour",
+   "design": "Before and after at seven-day tube counters, internal and boundary roads, baselines July to November 2020, finals July 2022 to May 2023; volume-weighted internal averages.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after with boundary roads as a partial comparison; every baseline taken during the pandemic.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Inner London streets already at an 85th of 18 to 20 mph before filtering."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "Filters closing cells to through traffic."
+    },
+    "comparison": {
+     "rating": "very serious",
+     "why": "Pandemic baselines: boundary 85th also fell 0.9 to 7.7 mph, so the internal change mixes the filter with the end of fast pandemic-era driving."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "85th percentile speed."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Internal 85th -2.8, -1.8, -2.9 mph (Canonbury East, Highbury, Amwell); net of boundary -1.3, -0.9, +4.8",
+    "ourEffect": "-1.5 mph middle",
+    "studyExtent": "Internal count sites, about two years after",
+    "ourExtent": "Every residential block in an SF LTN cell",
+    "sizeMatch": "partial",
+    "why": "Same as Haringey; plus baseline confounding."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "LTN costs are SF's."
+   },
+   "test": {
+    "low": "0 mph",
+    "high": "-3.5 mph"
+   },
+   "gradedFrom": [
+    "The four Appendix 4a PDFs and Canonbury East Appendix 4b, opened 2026-12-02"
+   ],
+   "gaps": "St Peter's 85th against baseline not printed; Clerkenwell Green and St Mary's Church reports not read."
+  },
+  {
+   "id": "sfmta-2023-slow-streets-eval",
+   "citation": "SFMTA 2023, Slow Streets Evaluation 2023",
+   "url": "https://www.sfmta.com/media/37916/download",
+   "levers": [
+    "calm_routes",
+    "crash-fixes:ltn-cell-program-citywide",
+    "crash-fixes:ltn-cells-calmed-bike-corridors"
+   ],
+   "use": "Sets the high of the filters' speed effect (outcomes.py FILTERS): -3.5 mph, the mean change in typical median speed on the 10 Slow Streets with before data (Table 7), applied to the 85th percentile as a shift of the whole distribution.",
+   "kind": "behaviour",
+   "design": "48-hour weekday tube counts, January to April 2023, against before counts of unstated date; 16 Slow Streets, 10 with before speeds; soft closures with signs and barricades.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after, no comparison streets.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "none",
+     "why": "SF residential streets."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Signed soft closures on one corridor each, not filters across a cell; whether humps were in by January 2023 is not stated."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No control; before dates not given."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Typical median speed, not the 85th percentile; the conversion assumes a shift of the whole distribution (spread scaling would give -4.4 mph)."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Median 19.9 to 16.4 mph (mean of 10); -5.4 on the six that started at 20 or above, -0.7 on the four below",
+    "ourEffect": "-3.5 mph on each LTN block's 85th",
+    "studyExtent": "10 corridors",
+    "ourExtent": "Every residential block in an SF LTN cell",
+    "sizeMatch": "partial",
+    "why": "Corridor soft closures, not cells; median, not 85th."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "LTN costs not taken from this report."
+   },
+   "test": {
+    "low": "0 mph",
+    "high": "-3.5 mph (this study)"
+   },
+   "gradedFrom": [
+    "https://www.sfmta.com/media/37916/download, Tables 1, 4, 7 and 8, opened 2026-12-02"
+   ],
+   "gaps": "Before-count dates; which streets had humps or diverters by January 2023; Table 8 medians differ by a mph from Table 1 on some streets (Lake 18 against 17). The row sfmta-2023-slow-streets-table-4 reads the accessible edition of the same report as 11 streets, 20.1 to 16.5 mph (3.6 mph, Table 4), and sets the new Slow Street effect; this row's 10 streets and 3.5 mph are Table 7 of the edition at media/37916. The two readings differ by 0.1 mph."
+  },
+  {
+   "id": "ewing-brown-2009-diverter-speeds",
+   "citation": "Ewing and Brown 2009, as Table 2 in Ewing et al., Effectiveness of Traffic Calming Measures in Salt Lake City (University of Utah for Salt Lake City)",
+   "url": "https://www.slc.gov/transportation/wp-content/uploads/sites/11/2021/05/U-of-U-Traffic-Calming-Effectiveness.pdf",
+   "levers": [
+    "calm_routes",
+    "crash-fixes:ltn-cell-program-citywide",
+    "crash-fixes:ltn-cells-calmed-bike-corridors"
+   ],
+   "use": "Supports the middle: diagonal diverters -1.4 mph (7 sites). Half closures -6.0 mph (16 sites) read for the high but not used, as those sites started at about 32 mph.",
+   "kind": "behaviour",
+   "design": "Pooled before and after speeds from US and Canadian programmes; sites, design and statistic not stated in the table read.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after pooled across programmes, no comparison, as far as the reproduction shows.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "US and Canadian streets at about 29 to 35 mph before calming."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Single diverters on a street, not a cell of filters."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "No comparison stated."
+    },
+    "outcome": {
+     "rating": "serious",
+     "why": "Speed statistic not named in the reproduction."
+    }
+   },
+   "transfer": {
+    "studyEffect": "Diagonal diverters -1.4 mph (SD 4.7); half closures -6.0 (3.6); 12 ft humps -7.8 (3.7)",
+    "ourEffect": "-1.5 mph middle",
+    "studyExtent": "Treated streets",
+    "ourExtent": "Every residential block in an LTN cell",
+    "sizeMatch": "partial",
+    "why": "Single devices on faster streets."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "No cost paired."
+   },
+   "test": {
+    "low": "0 mph",
+    "high": "-3.5 mph"
+   },
+   "gradedFrom": [
+    "https://www.slc.gov/transportation/wp-content/uploads/sites/11/2021/05/U-of-U-Traffic-Calming-Effectiveness.pdf, Table 2, p. 5, opened 2026-12-02 (secondary)"
+   ],
+   "gaps": "Original 1999 ITE/FHWA report (rosap.ntl.bts.gov/view/dot/42943) not opened; statistic and measurement position unverified."
   }
  ],
  "documents": [

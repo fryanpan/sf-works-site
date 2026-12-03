@@ -1039,6 +1039,63 @@
     "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
    }
   ],
+  "ltn-cells-calmed-bike-corridors": [
+   {
+    "list": "vz-cities",
+    "item": "Filtered neighborhoods, diverters, LTNs (London, 113 LTNs)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Restrict traffic and speed in residential, commercial and school zones",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Separate access roads from through-roads",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Global Street Design Guide: Designing for Cyclists: Filtered Permeability",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Bikeway Design Guide, 3rd ed. (2025): Vehicle Speed and Volume Management: Managing Vehicle Volumes",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   },
+   {
+    "list": "cmf-clearinghouse",
+    "item": "Install speed humps (countermeasure 85, 12 CMFs)",
+    "how": "primary — read 2026-11-28 (CMF Clearinghouse full export, cached 2026-10-31 at .cache/scratch-archive-2026-10-31/cmf/cmf.csv; queried by cmid)"
+   },
+   {
+    "list": "danish-list",
+    "item": "4.5 Hastighedsdæmpende foranstaltninger (humps and raised tables)",
+    "how": "per note research/notes/whitepaper-2026-11/part-1/2026-11-26-danish-list-crosswalk-grading.mdx"
+   },
+   {
+    "list": "vz-cities",
+    "item": "Speed humps, signal progression, radar signs (VZ SF table)",
+    "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx"
+   },
+   {
+    "list": "who-irap",
+    "item": "WHO Save LIVES (2017), Table 2.1: Build or modify roads which calm traffic, e.g. roundabouts, road narrowing, speed bumps, chicanes and rumble strips",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "who-irap",
+    "item": "iRAP Road Safety Toolkit: Speed Management and Traffic Calming",
+    "how": "primary — read 2026-11-28 (subagent opened the document this session)"
+   },
+   {
+    "list": "nacto",
+    "item": "Urban Street Design Guide: Vertical Speed Control Elements (Speed Hump; Speed Table; Speed Cushion)",
+    "how": "primary — read 2026-11-28 (subagent read the guide pages, nacto.org via Wayback captures 2026; GSDG live)"
+   }
+  ],
   "mass-media-with-dui-enforcement": [
    {
     "list": "who-irap",

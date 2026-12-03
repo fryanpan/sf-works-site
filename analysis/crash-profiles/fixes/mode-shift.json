@@ -131,6 +131,34 @@
     "tag": "[inference — mine], Goodman [primary — read 2026-11-04, per note]"
    }
   },
+  "ltn-cells-calmed-bike-corridors": {
+   "cut": {
+    "low": 0.006604,
+    "mid": 0.028638,
+    "high": 0.05283
+   },
+   "miles": {
+    "low": 0.006604,
+    "mid": 0.028638,
+    "high": 0.05283
+   },
+   "mix": {
+    "walk": 0.26087,
+    "transit": 0.391304,
+    "bike": 0.347826
+   },
+   "measured": "Outer London low traffic neighbourhoods: car ownership down 4.8% after one year, 6.0% to 6.7% after two, 7.6% after three to four (Goodman et al. 2020, vehicle registration data).",
+   "how": "68, 295 or 544 fewer miles a year per vehicle (the ownership fall times a car's miles) x 1,441 vehicles a cell (Duboce Triangle's car households) x the 219 candidate cells the program is priced on = 21M, 93M and 172M miles of SF's 3.25 billion, applied as miles; a car given up takes its trips with it, so car trips fall by the same share. London measured no mode share, so the trips go to walking, transit and biking in modeshift's 30% mix (6 : 9 : 8) [inference — mine]. At most: every cell is taken to hold Duboce's vehicles. The package's humps add no car-trip cut of their own [inference — mine]",
+   "outside_reach": true,
+   "studies": [
+    "goodman-2020-ltn-ownership"
+   ],
+   "source": {
+    "title": "Mobility plan methods, row B1 and the low traffic cell conversion (SF Works research note, 2026-11-05)",
+    "url": "https://findingspress.org/article/18200-the-impact-of-low-traffic-neighbourhoods-and-other-active-travel-interventions-on-vehicle-ownership-findings-from-the-outer-london-mini-holland-programme",
+    "tag": "[inference — mine], Goodman [primary — read 2026-11-04, per note]"
+   }
+  },
   "muni-corridor-package": {
    "cut": {
     "low": 0.000466,

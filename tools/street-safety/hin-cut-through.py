@@ -738,6 +738,38 @@ def carriageways(mains):
     return dict(mates)
 
 
+def frontage_roads(blocks, res):
+    """cnn -> the main block beside it, for each residential-class block that is a frontage road. A frontage road runs
+    beside a block of the same street coded classcode 2 to 4 (parallel, its midpoint within DUAL_FT and projecting
+    inside that block, so never the next block along) whose road already carries both directions there: the main
+    block is two-way, or its other carriageway (carriageways()) also lies beside the frontage road's midpoint. A
+    frontage road carries local access, not the main road's through traffic, so it never takes the main road's
+    SF-CHAMP link. Before this rule Junipero Serra Blvd's frontage roads beside its divided main road (7703000 to
+    7705000 in St Francis Wood, 12956000 to 12963000 in Lakeside and by SF State) matched the main road's links
+    within MATCH_FT and were scored at 1,973 to 2,378 vehicles an hour on one or two lanes, and Octavia Blvd's local
+    lanes at up to 3,497. Where the main block is one-way and its other carriageway isn't beside the block, the
+    residential-class block is that other carriageway, coded classcode 5 for part of its length, and keeps its
+    match: Alemany Blvd, Geneva to Niagara (2170102 beside 2170201), Lake Merced Blvd, State Dr to Font (8048102
+    continuing 8048101), and 3rd St at Chase Center (185207 continuing 185204)."""
+    mains = {c: b for c, b in blocks.items() if b["cls"] in ("2", "3", "4") and b["layer"].startswith(("STREETS", "PARKS"))
+             and not b["rampish"]}
+    mates = carriageways(mains)
+    G = Grid([(b["P"], c) for c, b in sorted(mains.items(), key=lambda kv: int(kv[0]))])
+    out = {}
+    for c in sorted(res, key=int):
+        b = res[c]
+        for d, m in G.near(b["mid"], DUAL_FT):
+            mb = mains[m]
+            if mb["street"] != b["street"] or not parallel(mb["brg"], b["brg"]) or not interior(b["mid"], mb["P"], DUAL_FT):
+                continue
+            both_ways = mb["oneway"] not in ("F", "T") or any(
+                interior(b["mid"], mains[o]["P"], 2 * DUAL_FT) for o in sorted(mates.get(m, ()), key=int))
+            if both_ways:
+                out[c] = m
+                break
+    return out
+
+
 # Which count a block uses when it has both an SFMTA count and a resident's Telraam counter: its colour, every figure
 # built on it, and the blocks carried from it. Bryan's answer (Telraam against SFMTA),
 # 2026-11-21: "Telraam wins" (docs/decisions/street-safety.md), where the option he chose says a working counter. A
@@ -1112,7 +1144,10 @@ def main():
         if cnn not in meas or meas[cnn]["year"] < 2023:
             meas[cnn] = m
     mod = modelled(blocks, champ_links())
-    main_like = {c for c in res if res[c]["rampish"] or (c in mod and mod[c]["ft"] in MAJOR_FT)}
+    front = frontage_roads(blocks, res)   # a frontage road never takes the main road's link beside it
+    for c in front:
+        mod.pop(c, None)
+    main_like ={c for c in res if res[c]["rampish"] or (c in mod and mod[c]["ft"] in MAJOR_FT)}
     res_both = [(meas[c]["daily"], mod[c]["daily"]) for c in sorted(meas) if c in res and c in mod and c not in main_like]
     check(len(res_both) >= 50, "residential blocks with both a count and SF-CHAMP >= 50 (%d)" % len(res_both))
     CHAMP_SCALE = statistics.median(c / m for c, m in res_both)
@@ -1360,6 +1395,8 @@ def main():
         u = units.get(cnn, 0.0)
         row = {"cnn": cnn, "street": b["name"], "from": b["fname"], "to": b["tname"], "ft": round(b["len"]),
                "units": round(u, 1), "cars": round(cars.get(cnn, 0.0), 1), "res_peak": round(u * RES_RATE["central"], 1)}
+        if cnn in front:
+            row["frontage_of"] = front[cnn]
         if cnn in main_like:
             row.update(kind="main", src="a main street's block: %s" % ("named a ramp or tunnel" if b["rampish"] else
                                                                       "SF-CHAMP codes it as a major road (ft %s)" % mod[cnn]["ft"]))
@@ -1539,6 +1576,9 @@ def main():
                     "housing": "data/extract/census-blocks/2020.json", "vehicles": ACS_URL, "people": G.get("sources")},
         "k": kinfo, "spill": SPILL, "spill_source": SPILL_SOURCE, "res_rate": RES_RATE, "res_source": RES_SOURCE,
         "residential_blocks": len(rows), "residential_miles": round(sum(r["ft"] for r in rows) / 5280, 1),
+        "frontage_roads": {"blocks": len(front), "streets": dict(sorted(collections.Counter(res[c]["name"] for c in front).items())),
+                           "rule": "a residential-class block beside a same-named classcode 2 to 4 block, not its other "
+                                   "carriageway, takes no SF-CHAMP link (frontage_roads())"},
         "coverage": {k: {"blocks": sum(1 for r in rows if r["kind"] == k),
                          "miles": round(sum(r["ft"] for r in rows if r["kind"] == k) / 5280, 1)} for k in KINDS + ("none", "main")},
         "measured_years": dict(sorted(collections.Counter(str(r["year"]) for r in mrows).items())),

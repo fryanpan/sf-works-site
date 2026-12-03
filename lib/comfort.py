@@ -102,14 +102,18 @@ for a network built by hand, keeps the per-crossing models below.
   The levels are set by analysis/crash-profiles/corner-levels.py from the comfort research, not from crashes.
   Uncontrolled is the mean share Jensen 2012 gives over the crossings in its cell; walking
   splits it into a marked and an unmarked level (every crossing in the cell scored as Jensen's zebra, then as roadway)
-  and mixes the two by the crossing's marked share (MARKED CROSSWALKS), so a marking moves a level by Jensen's term. A stopped crossing, at an all-way
-  or a side-street stop, takes the higher of that and the signal cell's mean HCM share for the same traffic: the FHWA
-  Ped ISI conversion alone put walking across one near 95%, above nearly every uncontrolled corner, while the ISI
-  weights a stop sign almost as a signal (-1.807 against -1.867) and CPBS 2024's PLTS grades stop signs in the same
-  controlled-crossing tables as signals (the all-way stop note named under WALKING ACROSS A STOPPED STREET). Taking
-  the higher keeps a stop sign from scoring below the same traffic with no control (signals sit on bigger streets, so
-  the signal cells' means run lower), and today it gives a stopped crossing the uncontrolled level. Biking across an
-  all-way stop takes the same level; biking across a stopped side street has no level and stays unscored. The
+  and mixes the two by the crossing's marked share (MARKED CROSSWALKS), so a marking moves a level by Jensen's term. A
+  crossing of a stopped side street takes the higher of that and the signal cell's mean HCM share for the same
+  traffic: the FHWA Ped ISI conversion alone put walking across one near 95%, above nearly every uncontrolled
+  corner, while the ISI weights a stop sign almost as a signal (-1.807 against -1.867) and CPBS 2024's PLTS grades
+  stop signs in the same controlled-crossing tables as signals (the all-way stop note named under WALKING ACROSS A
+  STOPPED STREET). Taking the higher keeps a stop sign from scoring below the same traffic with no control (signals
+  sit on bigger streets, so the signal cells' means run lower), and today it gives a stopped side street the
+  uncontrolled level. Walking across an all-way stop sits between the uncontrolled and signal levels for its traffic,
+  placed by its pedestrian crash rate per walker on a log scale (ALL_WAY_WALK_CRASH_RR): Bryan approved a walking
+  penalty at all-way stops on 2026-12-03 (review item r-dnCmocXJ7u4v, docs/decisions/street-safety.md in sf-works),
+  after the injury check found all-way stop corners at 2.2 times the per-walker rate of uncontrolled ones. Biking
+  across an all-way stop keeps the higher of the two levels; biking across a stopped side street has no level and stays unscored. The
   per-crossing share rides along as model_share. Left turns keep the per-crossing models (lib/bike_turns.py calls
   crossing_model()). The rulings (walking signals keep HCM, biking signals levelled, stops, the network's own hour)
   are dated 2026-12-02 in docs/decisions/street-safety.md in sf-works.
@@ -316,22 +320,34 @@ SLOW_MPH = 15
 # SIMPLIFIED CORNERS AND SHARED STREETS (docstring). Set by analysis/crash-profiles/corner-levels.py on today's network.
 BUSY_VPH = 90   # 1.5 cars a minute, Bryan's busy line (docs/decisions/street-safety.md in sf-works), on the network's own hour
 CORNER_CONTROLS = ("signal", "all_way", "side_stop", "uncontrolled")   # walking at a signal keeps its HCM share
+# Pedestrian injury crashes per modelled walker at all-way stop and signal corners, as multiples of the other corners
+# (no signal and no all-way stop), from one Poisson fit with modelled walkers held: DataSF ubvf-ztfx, 2021 to 2025,
+# research/notes/street-safety-2026-11/2026-12-02-comfort-validation.md in sf-works (scripts/comfort-validation.py,
+# results.json tests.walk_corners.stop_vs_open; 95% intervals 1.88 to 2.58 and 5.91 to 8.06) [DataSF ubvf-ztfx —
+# queried 2026-11-24]. Walking across an all-way stop takes uncontrolled - w x (uncontrolled - signal) for its traffic
+# class, w = log(all_way) / log(signal) (0.41), so its level sits where its crash rate sits between the two
+# (analysis/crash-profiles/corner-levels.py). Stop signs also go where crashes already were, so the ratio overstates
+# what the sign itself does: Lovell and Hauer (1986) found fewer pedestrian crashes after conversions to all-way stops,
+# and Deng (2019, 53 conversions in Washington, DC) found all pedestrian crashes not significantly changed and
+# straight-hit pedestrian crashes up. The research is in the comfort validation note.
+ALL_WAY_WALK_CRASH_RR = {"all_way": 2.204, "signal": 6.9}
 # {mode: {"control busy|quiet": share}}: a stopped crossing (all-way or side street) at the higher of the models' mean
-# over signal and over uncontrolled crossings of its traffic class; biking across a signal at the signal mean;
+# over signal and over uncontrolled crossings of its traffic class, except walking across an all-way stop, placed
+# between the two by ALL_WAY_WALK_CRASH_RR; biking across a signal at the signal mean;
 # biking across a stopped side street has none; walking across a signal has none (its HCM share)
 CORNER_LEVELS = {
-    "walk": {"all_way busy": 0.739, "all_way quiet": 0.808, "side_stop busy": 0.739, "side_stop quiet": 0.808,
-             "uncontrolled busy": 0.739, "uncontrolled quiet": 0.808,
-             "uncontrolled busy marked": 0.836, "uncontrolled busy unmarked": 0.71,
+    "walk": {"all_way busy": 0.688, "all_way quiet": 0.779, "side_stop busy": 0.74, "side_stop quiet": 0.809,
+             "uncontrolled busy": 0.74, "uncontrolled quiet": 0.809,
+             "uncontrolled busy marked": 0.836, "uncontrolled busy unmarked": 0.711,
              "uncontrolled quiet marked": 0.892, "uncontrolled quiet unmarked": 0.789},
-    "bike": {"signal busy": 0.448, "signal quiet": 0.533, "all_way busy": 0.484, "all_way quiet": 0.655,
-             "uncontrolled busy": 0.484, "uncontrolled quiet": 0.655},
+    "bike": {"signal busy": 0.448, "signal quiet": 0.533, "all_way busy": 0.485, "all_way quiet": 0.655,
+             "uncontrolled busy": 0.485, "uncontrolled quiet": 0.655},
 }
 SHARED_TABLE = {
-    "1": [[35.0, 0.378], [58.0, 0.292], [74.0, 0.288], [85.0, 0.284], [None, 0.283]],
-    "2": [[170.0, 0.274], [280.0, 0.264], [None, 0.217]],
-    "3": [[506.0, 0.172], [775.0, 0.152], [1148.0, 0.127], [1711.0, 0.093], [None, 0.063]],
-    "4": [[495.0, 0.041], [978.0, 0.033], [1506.0, 0.026], [2248.0, 0.02], [None, 0.012]],
+    "1": [[35.0, 0.377], [57.0, 0.292], [74.0, 0.288], [84.5, 0.284], [None, 0.283]],
+    "2": [[169.0, 0.274], [277.0, 0.265], [None, 0.218]],
+    "3": [[500.0, 0.173], [778.0, 0.152], [1156.0, 0.128], [1718.0, 0.093], [None, 0.062]],
+    "4": [[494.0, 0.04], [969.0, 0.033], [1508.0, 0.026], [2275.0, 0.02], [None, 0.012]],
 }
 
 

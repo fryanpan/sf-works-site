@@ -523,9 +523,14 @@ class Simplified(unittest.TestCase):
     def test_levels(self):
         for m, lv in C.CORNER_LEVELS.items():
             for b in ("busy", "quiet"):
-                # a stop never scores below the same traffic with no control
-                self.assertGreaterEqual(lv["all_way " + b], lv["uncontrolled " + b])
+                if m == "bike":   # biking across an all-way stop never scores below the same traffic with no control
+                    self.assertGreaterEqual(lv["all_way " + b], lv["uncontrolled " + b])
+                else:   # walking across one sits below it, by its crash rate per walker (ALL_WAY_WALK_CRASH_RR)
+                    self.assertLess(lv["all_way " + b], lv["uncontrolled " + b])
+                    self.assertNotEqual(lv["all_way " + b], 0.5)
             self.assertLess(lv["uncontrolled busy"], lv["uncontrolled quiet"])
+        rr = C.ALL_WAY_WALK_CRASH_RR
+        self.assertTrue(1 < rr["all_way"] < rr["signal"])   # the placement weight stays between 0 and 1
         for b in ("busy", "quiet"):
             self.assertGreaterEqual(C.CORNER_LEVELS["walk"]["side_stop " + b], C.CORNER_LEVELS["walk"]["uncontrolled " + b])
             self.assertNotIn("side_stop " + b, C.CORNER_LEVELS["bike"])   # biking across a stopped side street: none

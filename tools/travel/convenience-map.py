@@ -2757,7 +2757,7 @@ def about(d):
         "<p><b>Competitive</b> means at most 2&times; the car's time for school trips and %s&times; for every other trip by default; the cutoff in use is <span class='cutx'>the default</span>. <a href='https://pmc.ncbi.nlm.nih.gov/articles/"
         "PMC7430282'>Gartsman et al. 2020</a>, citing the Transit Capacity and Quality of Service Manual, say transit "
         "&ldquo;can take up to 1.5&times; to 2&times; as long as driving and still be sufficiently competitive&rdquo;; "
-        "school trips take the loose end of that range and other trips the strict end, and Advanced options puts every trip at 1.1&times;, 1.5&times; or 2&times;. Drivers who regularly ride transit see it at about 1.6&times; car time "
+        "school trips take the loose end of that range and other trips the strict end, and Advanced options puts every trip at 1.1&times;, 1.5&times; or 2&times;. The Household already owns a car switch counts every trip at 1.1&times; that would otherwise count at 1.5&times;, and school trips keep 2&times;: research shows it takes 1.1&times; car time or less to shift someone in a household where everyone who travels has a car. Drivers who regularly ride transit see it at about 1.6&times; car time "
         "(<a href='https://research.vu.nl/ws/files/2817896/perceptionsofpublictransport.pdf'>van Exel and Rietveld "
         "2010</a>). The cutoff is a rough line: how much slower a trip people will accept varies by person and by trip, even "
         "within one mode, and depends on things like parking cost, car ownership and habit.</p>" % p["competitive"],

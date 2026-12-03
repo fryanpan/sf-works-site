@@ -101,7 +101,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       <label class="pick" for="kind">Trip</label>
       <select id="kind"></select>
       <div class="row2">
-        <div><label class="pick" for="where">Where</label>
+        <div><label class="pick" for="where">Choose District</label>
         <select id="where"></select></div>
         <div id="modes-w"></div>
         <div id="car-w"></div>
@@ -139,7 +139,7 @@ __CORE_JS__
   var C = CMCore(D);   // the shared core: trip types, colours, verdicts, district filter, overview grid
   C.setModes(C.parseModes(new URLSearchParams(location.search).get("modes")));   // the Muni, Bike and Walk checkboxes
   C.setCut(C.parseCut(new URLSearchParams(location.search).get("cut")));          // Advanced options' cutoff
-  C.setCar(C.parseCar(new URLSearchParams(location.search).get("car")));          // the "Household already owns a car" switch
+  C.setCar(C.parseCar(new URLSearchParams(location.search).get("car")));          // the "Resident has easy access to a car" switch
   var KINDS = C.KINDS, LABEL = C.LABEL, MI = C.MI, BEST = C.BEST, P = C.P, CUT = C.CUT, GROUPS = C.GROUPS;
   var MODES = [
     ["best", "Best comfortable option"],

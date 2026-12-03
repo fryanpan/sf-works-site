@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Tests the site's markdown pages (site/src/md-pages.mjs): front matter checked against
 // site/content/.workspaces/doc-metadata.schema.json, the Updated date (front matter, then git, then mtime),
-// the front page's Recent Changes order, teaser rendering, drafts left out of the public build, and a
+// the front page's Recent Changes order, teaser rendering, drafts left out of the public build, published drafts built but unlisted, and a
 // board .mdx doc published as it is: <PlotChart>, <Carousel>, ::scratch frames, inline ^[...] notes with
 // ¶ paragraph breaks, and images beside the doc.
 //
@@ -16,7 +16,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { ROOT } from "../scripts/lib/repo.mjs";
-const { loadPages, renderPage, renderParts, mdPageFiles, recentChanges, lastUpdated } = await import(path.join(ROOT, "site", "src", "md-pages.mjs"));
+const { loadPages, renderPage, renderParts, mdPageFiles, recentChanges, lastUpdated, stripTags, docAddress } = await import(path.join(ROOT, "site", "src", "md-pages.mjs"));
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "md-pages-test-"));
 process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -154,6 +154,25 @@ const md = (front, body = "Body.\n") => `---\n${front}\n---\n\n${body}`;
   assert.match(renderPage(shown[0]), /<p class="draft-band"><strong>Draft, not public\.<\/strong>/);
 }
 
+// A published draft (`draft: true`) is built for sf-works.org under a Draft band, and is left out of
+// Recent Changes and the sitemap, so nothing else on the site links to it.
+{
+  const dir = repo({
+    "pd.md": md("title: Public Draft\nstatus: published\ndraft: true\nupdated: 2026-02-02"),
+    "pub.md": md("title: Listed\nstatus: published\nupdated: 2026-02-01"),
+  });
+  const pages = loadPages({ dir, showDrafts: false });
+  assert.deepEqual(pages.map((p) => p.path), ["/pd", "/pub"]);
+  const html = renderPage(pages[0]);
+  assert.match(html, /<p class="draft-band"><strong>Draft\.<\/strong> A work in progress, shared for feedback\.<\/p>/);
+  assert.ok(!html.includes("not public"));
+  assert.ok(!renderPage(pages[1]).includes(`class="draft-band"`));
+  assert.ok(!recentChanges(pages).includes("Public Draft"));
+  assert.match(recentChanges(pages), /Listed/);
+  const files = mdPageFiles(pages, {});
+  assert.deepEqual(files.filter((f) => !Buffer.isBuffer(f.html)).map((f) => [f.path, f.sitemap]), [["/pd", false], ["/pub", true]]);
+}
+
 // A published page renders its markdown with marked, takes its <h1> from the front matter (dropping
 // the body's own), and turns an ::sfworks line into that block, with credits for it at the end.
 {
@@ -214,7 +233,7 @@ Another note.^[Only one paragraph.]
   assert.match(html, /<table>/);
   assert.match(html, /<sup class="fn"><a href="#fn-inline-1" id="fnref-inline-1">1<\/a><\/sup>/);
   assert.match(html, /<sup class="fn"><a href="#fn-inline-2" id="fnref-inline-2">2<\/a><\/sup>/);
-  assert.match(html, /<li id="fn-inline-1"><p>First paragraph, with <a href="https:\/\/example\.com"[^>]*>a link<\/a> and a \[primary — read 2026-11-17\] tag\.<\/p>\s*<p>Second paragraph\.<\/p>/);
+  assert.match(html, /<li id="fn-inline-1"><p>First paragraph, with <a href="https:\/\/example\.com"[^>]*>a link<\/a> and a tag\.<\/p>\s*<p>Second paragraph\.<\/p>/);
   assert.deepEqual(assets.map((a) => [a.file, Buffer.isBuffer(a.html), a.sitemap]), [["embed/figures/intro-vmt/index.html", true, false], ["w/images/pic.png", true, false]]);
   // The build's list carries each figure page and image once, after the pages, out of the sitemap.
   const files = mdPageFiles([page, { ...page, path: "/w/copy", file: "w/copy/index.html" }], {});
@@ -244,6 +263,48 @@ Another note.^[Only one paragraph.]
   // A draft's figures and images stay out of a production build with the draft.
   const draftDir = repo({ "w/d.mdx": md("title: D\nstatus: draft", '::scratch{block="intro-vmt"}\n\n![](images/pic.png)\n'), "w/images/pic.png": "x" });
   assert.deepEqual(mdPageFiles(loadPages({ dir: draftDir, showDrafts: false }), {}), []);
+}
+
+// Provenance tags stay in the board doc and leave the published page; the source links beside them stay.
+{
+  const cases = [
+    ["Figure.^[SFMTA, [Report](https://x.org). [primary — read 2026-11-12]]", "Figure.^[SFMTA, [Report](https://x.org).]"],
+    ["A [web search — verify] claim.", "A claim."],
+    ["Rows [DataSF ubvf-ztfx — queried 2026-11-01].", "Rows."],
+    ["[Legistar — read 2026-10-01] [settled — last confirmed 2026-09-01] [model knowledge — verify]", ""],
+    ["Mine [inference — mine], gap [unretrieved — verify], quote [verify exact quote — cite pending].", "Mine, gap, quote."],
+    ["[secondary — verify] and [web fetch — verify]", " and"],
+  ];
+  for (const [inp, out] of cases) assert.equal(stripTags(inp), out, inp);
+  // A markdown link whose text looks like a tag is a link, and plain brackets stay.
+  for (const keep of ["[primary — read the plan](https://x.org)", "a [note] here", "[primary] alone"]) assert.equal(stripTags(keep), keep);
+  const dir = repo({ "t.mdx": md("title: T\nstatus: published", "Claim.^[Source, [link](https://s.org). [primary — read 2026-11-12]]\n\nBody [web search — verify] text.\n") });
+  const html = renderPage(loadPages({ dir })[0]);
+  assert.ok(!/primary —|web search —/.test(html), "a tag reached the page");
+  assert.match(html, /<a href="https:\/\/s\.org"[^>]*>link<\/a>/);
+}
+
+// A relative link to a sibling doc's file becomes that page's address, on the page and in its notes,
+// so one link works on the board and on the site. A missing target or a left-out draft stops the build.
+{
+  assert.equal(docAddress("paper/part-1.mdx"), "/paper/part-1");
+  assert.equal(docAddress("paper/page.mdx"), "/paper");
+  assert.equal(docAddress("paper/index.md"), "/paper");
+  const files = {
+    "paper/page.mdx": md("title: Paper\nstatus: published", "## [Part 1](part-1.mdx)\n\nSee [section 2](./part-1/2-hin.mdx#zoom) and [ext](https://e.org/a.mdx).^[Also [Part 1](part-1.mdx).]\n"),
+    "paper/part-1.mdx": md("title: Part 1\nstatus: teaser", "Body.\n"),
+    "paper/part-1/2-hin.mdx": md("title: HIN\nstatus: published", "Body.\n"),
+  };
+  const pages = loadPages({ dir: repo(files), showDrafts: false });
+  const html = renderPage(pages.find((p) => p.path === "/paper"));
+  assert.match(html, /<a href="\/paper\/part-1">Part 1<\/a>/);
+  assert.match(html, /<a href="\/paper\/part-1\/2-hin#zoom">section 2<\/a>/);
+  assert.match(html, /href="https:\/\/e\.org\/a\.mdx"/);
+  assert.equal((html.match(/href="\/paper\/part-1"/g) || []).length, 2);
+  const one = (f) => () => renderPage(loadPages({ dir: repo(f), showDrafts: false }).find((p) => p.path === "/paper"));
+  assert.throws(one({ "paper/page.mdx": md("title: P\nstatus: published", "[gone](part-9.mdx)\n") }), /link part-9\.mdx is not there/);
+  assert.throws(one({ "paper/page.mdx": md("title: P\nstatus: published", "[d](d.mdx)\n"), "paper/d.mdx": md("title: D\nstatus: draft") }), /goes to a draft/);
+  assert.throws(one({ "paper/page.mdx": md("title: P\nstatus: published", `[x](${["..", "..", "x.mdx"].join("/")})\n`) }), /outside content/);
 }
 
 console.log("md-pages-test: all passed");

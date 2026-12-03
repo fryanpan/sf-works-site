@@ -29,6 +29,15 @@
 //               server (SITE_SHOW_HIDDEN=1, src/features.mjs) build it with a
 //               "not public" band, so it can be reviewed there.
 //
+// `draft: true` beside `status: published` publishes the page on sf-works.org
+// marked Draft and linked from nowhere else: no Recent Changes entry and no
+// sitemap line, so a reader reaches it only by its address or a link from
+// another page of the same draft. Bryan, 2026-11-19, on the Muni dashboard:
+// "marked Draft with its data date, linked from nowhere else", the rule
+// src/directory.mjs's `draft` listings follow; and 2026-12-03, on the safer
+// streets white paper: "publish the main page as a draft and part one and all
+// linked articles as a draft ... But do make it public."
+//
 // A folder page, content/<path>/page.mdx (or page.md) with the images and
 // figure pages it uses beside it, also publishes at /<path>, and keeps every
 // published version at /<path>/v/<n> with a revision history at /<path>/v/
@@ -201,6 +210,12 @@ export function loadPages({ dir = CONTENT, showDrafts = process.env.SITE_SHOW_HI
     const versions = folder ? readVersions(folder) : [];
     // A page with versions is dated by its latest, so Recent Changes and its own line agree.
     const { date, from } = versions.length ? { date: versions[versions.length - 1].date, from: "versions.json" } : lastUpdated(src, front);
+    const line = VERSION_LINE.exec(r.body);
+    if (line && versions.length) {
+      const last = versions[versions.length - 1];
+      const iso = new Date(`${line[1]} UTC`).toISOString().slice(0, 10);
+      if (Number(line[2]) !== last.n || iso !== last.date) errors.push(`content/${rel}: its line says Version ${line[2]}, ${line[1]}, but versions.json's latest is version ${last.n}, ${last.date}; publish a new version (npm run new-version) rather than editing the line`);
+    }
     pages.push({ root: dir, src: rel, path, file: `${segments.join("/")}/index.html`, front, body: r.body, status, updated: date, updatedFrom: from, folder, versions });
     // Each published version, rendered from its own copy of the folder at /<path>/v/<n>.
     for (const v of versions) {
@@ -242,9 +257,11 @@ const updatedLine = (p) => `<p class="data-updated">Updated <time datetime="${p.
 const dateLine = (p) =>
   p.version
     ? olderLine(p.version.of, p.version, p.version.latest)
-    : p.versions?.length
-      ? versionLine(p.path, p.versions[p.versions.length - 1])
-      : updatedLine(p);
+    : VERSION_LINE.test(p.body)
+      ? "" // the page's own version line says it, under the title
+      : p.versions?.length
+        ? versionLine(p.path, p.versions[p.versions.length - 1])
+        : updatedLine(p);
 
 // The body's own `# Title` line, if it opens with one, gives way to the front
 // matter's title, so a doc written in the board editor (which keeps its title
@@ -257,6 +274,7 @@ const PAGE_CSS = `<style>
 .md-page p, .md-page li { text-wrap: pretty; }
 .md-page .draft-band { background: var(--seq-2-soft); border-left: 3px solid var(--seq-2); padding: 8px 12px; margin: 0 0 16px; font-size: 0.9rem; }
 .md-page .coming { display: inline-block; margin: 0 0 8px; padding: 2px 10px; border-radius: 999px; background: var(--seq-3-soft); color: var(--seq-3); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; }
+.md-page :is(h2, h3, li) .coming { margin: 0 0 0 8px; vertical-align: middle; white-space: nowrap; }
 .md-page .ask { margin: 28px 0 0; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 10px; }
 .md-page .ask h2 { margin-top: 0; }
 .md-page .ask-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
@@ -265,6 +283,8 @@ const PAGE_CSS = `<style>
 ${COMPONENT_CSS}
 .md-page .placeholder { font-size: 0.9rem; color: var(--muted); border: 1px dashed var(--rule); padding: 8px 12px; border-radius: 8px; }
 .post .sfw .fig.wide { width: min(1200px, 100vw - 48px); margin-left: calc(50% - min(600px, 50vw - 24px)); }
+.md-page figure.diagram { margin: 16px 0 24px; padding: 16px; background: var(--raised); border-radius: 6px; overflow-x: auto; }
+.md-page figure.diagram pre.mermaid { margin: 0; text-align: center; font-size: 0.8rem; color: var(--muted); white-space: pre-wrap; }
 .post sup.fn { font-size: 0.75em; line-height: 0; }
 .post sup.fn a { text-decoration: none; padding: 0 1px; }
 .post .fn-list { font-size: 0.9em; }
@@ -338,6 +358,91 @@ function localImages(html, p) {
   return { html: out, assets };
 }
 
+/** Whether a page is listed (Recent Changes, the sitemap): not a draft, not a published draft, not an older version. */
+export const listed = (p) => p.status !== "draft" && !p.front.draft && !p.version;
+
+// A provenance tag (the working repo's citation rule), such as [primary — read 2026-11-12]
+// or [web search — verify]. The board doc keeps them for its readers and the
+// published page drops them, keeping the source link beside each. Bryan,
+// 2026-11-19: source tags "should also transfer over using some sort of
+// programmatic method when we publish". A markdown link, [text](url), is never
+// a tag.
+const TAG = /[ \t]*\[(?:primary|secondary|web search|web fetch|DataSF|Legistar|settled|model knowledge|inference|unretrieved|verify exact quote)\b[^\[\]\n]*?\s[\u2014\u2013-]\s[^\[\]\n]*\](?!\()/g;
+export const stripTags = (text) => text.replace(TAG, "");
+
+// A link to another page's source file, relative to this doc (part-1.mdx,
+// ./part-1.mdx#x, part-1/2-hin-data.mdx), as the board writes them. It becomes
+// that page's address, so the same link works on the board and on the site
+// (Bryan, 2026-11-19: links between the paper's pages "should just be relative
+// links in the folder where the paper is. And they should work whether it's in
+// the board or published"). A missing target, or one this build leaves out,
+// stops the build rather than publishing a dead link.
+const LOCAL_DOC = /(<a\b[^>]*?\shref=")(?![a-z][a-z0-9+.-]*:|\/|#)([^"#?]+\.mdx?)(#[^"]*)?"/gi;
+
+/** The address of the page a content/-relative source file publishes at. */
+export function docAddress(rel) {
+  const segments = rel.replace(/\.mdx?$/, "").split("/");
+  const last = segments[segments.length - 1];
+  if (last === "index" || last === "page") segments.pop();
+  return `/${segments.join("/")}`;
+}
+
+function localDocs(html, p, showDrafts = process.env.SITE_SHOW_HIDDEN === "1") {
+  const root = fs.realpathSync(p.root ?? CONTENT);
+  return html.replace(LOCAL_DOC, (_, head, href, hash = "") => {
+    let decoded;
+    try {
+      decoded = decodeURI(href.replace(/&amp;/g, "&"));
+    } catch {
+      decoded = href;
+    }
+    const target = nodePath.resolve(nodePath.dirname(nodePath.join(root, p.src)), decoded);
+    const under = nodePath.relative(root, target);
+    if (under.startsWith("..") || nodePath.isAbsolute(under)) throw new Error(`content/${p.src}: link ${href} is outside content/`);
+    // An older version links from its copy under versions/<n>/ to the live
+    // page beside the folder page, which is where its address is.
+    const live = under.split(nodePath.sep).join("/").replace(/(^|\/)versions\/\d+\//, "$1");
+    const file = fs.existsSync(nodePath.join(root, live)) ? nodePath.join(root, live) : target;
+    if (!fs.existsSync(file)) throw new Error(`content/${p.src}: link ${href} is not there (looked for content/${under})`);
+    const m = FRONT.exec(fs.readFileSync(file, "utf8").replace(/\r/g, ""));
+    if (!m) throw new Error(`content/${p.src}: link ${href} goes to content/${under}, which has no front matter, so it is not a page`);
+    const front = yaml.load(m[1] ?? "", { schema: yaml.CORE_SCHEMA }) ?? {};
+    if ((front.status || "draft") === "draft" && !showDrafts) throw new Error(`content/${p.src}: link ${href} goes to a draft, which this build leaves out`);
+    return `${head}${docAddress(live)}${hash}"`;
+  });
+}
+
+// A section whose heading ends "(draft)", down to the next heading of its
+// level or higher, stays on the board and out of the page, such as the next
+// changelog entry before Bryan says publish.
+export function dropDraftSections(text) {
+  const out = [];
+  let skip = 0; // the level of the draft heading being dropped, or 0
+  for (const line of text.split("\n")) {
+    const h = /^(#{1,6})[ \t]/.exec(line);
+    if (skip && h && h[1].length <= skip) skip = 0;
+    if (!skip && h && /\(draft\)[ \t]*$/.test(line)) skip = h[1].length;
+    if (!skip) out.push(line);
+  }
+  return out.join("\n");
+}
+
+// The version line a folder page carries in its own text, so the board doc
+// and the page show the same line:
+// "Last updated November 19, 2026. Version 1. See the [changelog](changelog.mdx)."
+export const VERSION_LINE = /^Last updated ([A-Z][a-z]+ \d{1,2}, \d{4})\. Version (\d+)\./m;
+
+// Mermaid, pinned to a major version and themed as on the About page
+// (src/pages/transportation-about.mjs), for a page with a diagram.
+const MERMAID_SCRIPT = `<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "base", flowchart: { curve: "basis", useMaxWidth: true, wrappingWidth: 340 },
+  themeVariables: { fontFamily: getComputedStyle(document.body).fontFamily, fontSize: "14px",
+    primaryColor: "#ffffff", primaryBorderColor: "#4a5560", primaryTextColor: "#1d2a36", lineColor: "#7a8590" } });
+</script>`;
+
+const scrollTables = (html) => html.replace(/<table>/g, '<div class="scroll"><table>').replace(/<\/table>/g, "</table></div>");
+
 /** One page's HTML, as page() renders it. */
 export const renderPage = (p, opts) => renderParts(p, opts).html;
 
@@ -348,7 +453,11 @@ export const renderPage = (p, opts) => renderParts(p, opts).html;
  */
 export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN) } = {}) {
   let assets = [];
-  const draft = p.status === "draft" ? `<p class="draft-band"><strong>Draft, not public.</strong> Shown on staging only; sf-works.org does not build it.</p>\n` : "";
+  const draft = p.status === "draft"
+    ? `<p class="draft-band"><strong>Draft, not public.</strong> Shown on staging only; sf-works.org does not build it.</p>\n`
+    : p.front.draft
+      ? `<p class="draft-band"><strong>Draft.</strong> A work in progress, shared for feedback.</p>\n`
+      : "";
   let inner;
   let scripts = [];
   let style = PAGE_CSS;
@@ -362,7 +471,14 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     // Code (fences and `spans`) is set aside first, so an example of board
     // syntax inside it stays an example.
     const code = [];
-    const masked = dropLeadingH1(p.body).replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$|`[^`\n]+`/gm, (m) => `\uE000${code.push(m) - 1}\uE001`);
+    // A ```mermaid block is drawn in the reader's browser, as on the About
+    // page (src/content.mjs), so it is lifted out before code is set aside.
+    let diagrams = 0;
+    const withDiagrams = dropLeadingH1(p.body).replace(/^```mermaid[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm, (_, src) => {
+      diagrams++;
+      return `<figure class="diagram"><pre class="mermaid">${esc(src)}</pre></figure>`;
+    });
+    const masked = withDiagrams.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$|`[^`\n]+`/gm, (m) => `\uE000${code.push(m) - 1}\uE001`);
     const unmask = (t) => t.replace(/\uE000(\d+)\uE001/g, (_, i) => code[Number(i)]);
     // A folder page frames the figure pages in its own embeds/ folder, published
     // beside it, so each version keeps the figures it was published with.
@@ -371,12 +487,13 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     const local = ownEmbeds && fs.existsSync(ownEmbeds)
       ? { names: fs.readdirSync(ownEmbeds).filter((f) => f.endsWith(".html")).map((f) => f.slice(0, -5)), path: (n) => `${ownUrl}/${n}` }
       : null;
-    const drawn = mdComponents(masked, `content/${p.src}`, { embeds: embedNames(), local });
+    const drawn = mdComponents(stripTags(dropDraftSections(masked)), `content/${p.src}`, { embeds: embedNames(), local });
     const notes = footnotes(drawn.text.replace(/^## References[ \t]*\n/m, ""), { name: p.src });
     const refs = unmask(notes.text);
     const references = notes.references.replace(/\uE000(\d+)\uE001/g, (_, i) => esc(code[Number(i)].replace(/^`|`$/g, "")).replace(/^/, "<code>").replace(/$/, "</code>"));
     const blocks = sfworksBlocks(refs, `content/${p.src}`);
     scripts = blocks.scripts;
+    if (diagrams) scripts.push(MERMAID_SCRIPT);
     if (drawn.framed.length) scripts.push(EMBED_SCRIPT);
     // A Buffer is written as it is, so the base-path rewrite leaves the
     // figure's own links alone.
@@ -402,8 +519,9 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     }
     // page() prints the newest of the dates it is given.
     if (dates.length) dataUpdated = dates;
-    const body = localImages(marked.parse(blocks.text), p);
-    const notesHTML = localImages(references, p);
+    // A table wider than a phone scrolls inside its own box, not the page.
+    const body = localImages(localDocs(scrollTables(marked.parse(blocks.text)), p), p);
+    const notesHTML = localImages(localDocs(references, p), p);
     assets = assets.concat(body.assets, notesHTML.assets);
     inner = `<h1>${esc(p.front.title)}</h1>
 ${story && !p.version && !p.versions?.length ? "" : dateLine(p)}
@@ -439,7 +557,7 @@ export function mdPageFiles(pages, opts) {
   for (const p of pages ?? mdPages()) {
     const r = renderParts(p, opts);
     // An older version stays out of the sitemap: the latest is the page to find.
-    files.push({ path: p.path, file: p.file, html: r.html, sitemap: p.status !== "draft" && !p.version });
+    files.push({ path: p.path, file: p.file, html: r.html, sitemap: listed(p) });
     for (const a of r.assets) assets.set(a.file, a);
     // The revision history, at /<path>/v/.
     if (p.versions?.length) files.push({ path: `${p.path}/v`, file: `${p.file.replace(/index\.html$/, "")}v/index.html`, html: historyPage(p), sitemap: false });
@@ -458,7 +576,7 @@ function historyPage(p) {
     body: `${PAGE_CSS}
 <article class="post md-page">
 <h1>Revision History</h1>
-<p class="lede">Every published version of <a href="${p.path}">${esc(p.front.title)}</a>. Each opens the page as it was published, with the figures and images it had then.</p>
+<p class="lede">Every published version of <a href="${p.path}">${esc(p.front.title)}</a>. Each opens the page as it was published, with the figures and images it had then.${p.folder && fs.existsSync(nodePath.join(p.folder, "changelog.mdx")) ? ` What changed in each is in the <a href="${p.path}/changelog">changelog</a>.` : ""}</p>
 <ol class="versions" reversed>
 ${rows.join("\n")}
 </ol>
@@ -486,7 +604,7 @@ export const RECENT_DAYS = 30;
 export const RECENT_MARK = "<!--recent-changes-->";
 export function recentChanges(pages = mdPages(), n = 12, extra = []) {
   const all = [
-    ...pages.filter((p) => p.status !== "draft" && !p.version).map((p) => ({ path: p.path, title: p.front.title, summary: p.front.summary, updated: p.updated, teaser: p.status === "teaser" })),
+    ...pages.filter(listed).map((p) => ({ path: p.path, title: p.front.title, summary: p.front.summary, updated: p.updated, teaser: p.status === "teaser" })),
     ...extra.filter((e) => /^\d{4}-\d{2}-\d{2}/.test(e.updated || "")),
   ];
   const newest = all.map((p) => p.updated).sort().pop();

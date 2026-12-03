@@ -207,7 +207,7 @@
     // opts.tile(k) gives a tile's tag ("button" or an <a> with its href); opts.hint is the key's last line.
     C.grid = function (box, opts) {
       if (!box.dataset.built) {
-        box.innerHTML = ORDER.map(function (k) {
+        box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in ORDER
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
           return open + '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p><div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
         }).join("") + '<div class="sm key-cell"><h3>Best comfortable option vs. car</h3><ul class="key"></ul><p class="hint">' + esc(opts.hint) + "</p></div>";

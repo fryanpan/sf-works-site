@@ -38,6 +38,16 @@
 // streets white paper: "publish the main page as a draft and part one and all
 // linked articles as a draft ... But do make it public."
 //
+// `listed: true` beside `draft: true` makes it a listed draft: still under the
+// Draft band, but listed where a published page is, in Recent Changes, the
+// sitemap and its section's lists on the home page and the section's front
+// page, with "(Draft)" after its title everywhere it shows (titleOf). Bryan,
+// 2026-12-03, on the white paper: "I meant to start publishing them as listed
+// drafts. But mark them as draft in the title." A listed page sits in the
+// lists under the nearest listed page above its address, so a paper's parts
+// nest under it; one with none above it is a top item of its section, placed
+// by its `order`.
+//
 // A folder page, content/<path>/page.mdx (or page.md) with the images and
 // figure pages it uses beside it, also publishes at /<path>, and keeps every
 // published version at /<path>/v/<n> with a revision history at /<path>/v/
@@ -78,6 +88,7 @@ import { embedNames, embedHTML, embedPath } from "./doc-embeds.mjs";
 import { STORY_HEAD, STORY_SCRIPTS } from "./safety-map/story.mjs";
 import { dataMeta } from "./safety-map/index.mjs";
 import { readVersions, versionDir, pageFileIn, versionLine, olderLine, longDate } from "./page-versions.mjs";
+import { draftTitle } from "./directory.mjs";
 
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const addFormats = addFormatsModule.default ?? addFormatsModule;
@@ -358,8 +369,29 @@ function localImages(html, p) {
   return { html: out, assets };
 }
 
-/** Whether a page is listed (Recent Changes, the sitemap): not a draft, not a published draft, not an older version. */
-export const listed = (p) => p.status !== "draft" && !p.front.draft && !p.version;
+/** Whether a page is a listed draft: published, marked `draft: true` and `listed: true`. */
+export const listedDraft = (p) => p.status !== "draft" && Boolean(p.front.draft && p.front.listed);
+
+/** Whether a page is listed (Recent Changes, the sitemap): not a draft, not an unlisted published draft, not an older version. */
+export const listed = (p) => p.status !== "draft" && (!p.front.draft || listedDraft(p)) && !p.version;
+
+/** The page's title as it shows on its page and in every list: a listed draft's ends "(Draft)". */
+export const titleOf = (p) => (listedDraft(p) ? draftTitle(p.front.title) : p.front.title);
+
+/**
+ * The directory entries (src/directory.mjs) for the pages marked `listed: true`:
+ * [{path, title, line, order?, crumb?, draft, listed, date}]. scripts/site-files.mjs
+ * adds them to the page modules' listings.
+ */
+export const mdListings = (pages = mdPages()) =>
+  pages
+    .filter((p) => listed(p) && p.front.listed && p.status === "published")
+    .map((p) => ({
+      path: p.path, title: titleOf(p), line: p.front.summary || "",
+      ...(typeof p.front.order === "number" ? { order: p.front.order } : {}),
+      ...(p.front.crumb ? { crumb: p.front.crumb } : {}),
+      draft: Boolean(p.front.draft), listed: true, date: { label: "Updated", date: p.updated },
+    }));
 
 // A provenance tag (the working repo's citation rule), such as [primary — read 2026-11-12]
 // or [web search — verify]. The board doc keeps them for its readers and the
@@ -523,15 +555,15 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     const body = localImages(localDocs(scrollTables(marked.parse(blocks.text)), p), p);
     const notesHTML = localImages(localDocs(references, p), p);
     assets = assets.concat(body.assets, notesHTML.assets);
-    inner = `<h1>${esc(p.front.title)}</h1>
+    inner = `<h1>${esc(titleOf(p))}</h1>
 ${story && !p.version && !p.versions?.length ? "" : dateLine(p)}
 ${body.html}
 ${used.length ? marked.parse(postCredits(used)) : ""}
 ${notesHTML.html}`;
   }
   const html = page({
-    title: p.front.title,
-    description: p.front.summary || p.front.title,
+    title: titleOf(p),
+    description: p.front.summary || titleOf(p),
     path: p.path,
     dataUpdated,
     body: `${style}
@@ -604,7 +636,7 @@ export const RECENT_DAYS = 30;
 export const RECENT_MARK = "<!--recent-changes-->";
 export function recentChanges(pages = mdPages(), n = 12, extra = []) {
   const all = [
-    ...pages.filter(listed).map((p) => ({ path: p.path, title: p.front.title, summary: p.front.summary, updated: p.updated, teaser: p.status === "teaser" })),
+    ...pages.filter(listed).map((p) => ({ path: p.path, title: titleOf(p), summary: p.front.summary, updated: p.updated, teaser: p.status === "teaser" })),
     ...extra.filter((e) => /^\d{4}-\d{2}-\d{2}/.test(e.updated || "")),
   ];
   const newest = all.map((p) => p.updated).sort().pop();

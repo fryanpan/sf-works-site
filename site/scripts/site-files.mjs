@@ -26,8 +26,8 @@ import { pathToFileURL } from "node:url";
 import { ORIGIN } from "../src/layout.mjs";
 import { pathShown, archivedTo } from "../src/features.mjs";
 import { redirectPage } from "../src/redirect.mjs";
-import { fillDirectory, fillCrumbs } from "../src/directory.mjs";
-import { mdPageFiles, mdPages, recentChanges, RECENT_MARK } from "../src/md-pages.mjs";
+import { fillDirectory, fillCrumbs, draftTitle } from "../src/directory.mjs";
+import { mdPageFiles, mdPages, mdListings, recentChanges, RECENT_MARK } from "../src/md-pages.mjs";
 import { resolveDate, checkDates, fillDates, sourceFiles, gitDate, readFallback } from "../src/page-dates.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -100,9 +100,14 @@ function listingsOf(mods) {
   const listed = mods
     .map((m, i) => [m, names[i]])
     .filter(([m]) => m.listing && !m.redirect && !m.asset && pathShown(m.path))
-    .map(([m, name]) => ({ ...m.listing, path: m.path, line: m.listing.line || "", date: dateOf(m, name) }));
-  checkDates(listed);
-  return listed;
+    .map(([m, name]) => ({ ...m.listing, title: listingTitle(m.listing), path: m.path, line: m.listing.line || "", date: dateOf(m, name) }));
+  // The markdown pages marked `listed: true` (src/md-pages.mjs). One with no listed page above its address is a
+  // top item of its section, as a page module sets with `parent: "section"`.
+  const md = mdListings();
+  const all = [...listed, ...md];
+  for (const e of md) if (!all.some((x) => x !== e && e.path.startsWith(`${x.path}/`))) e.parent = "section";
+  checkDates(all);
+  return all;
 }
 // A page module's code, from site/, for dating its last change of function: the module and the local
 // modules it imports directly, leaving out any that more than SHARED page modules import (layout, the
@@ -122,7 +127,9 @@ function codeFiles(names) {
   return (name) => [`src/pages/${name}`, ...imports.get(name).filter((f) => uses.get(f) <= SHARED)];
 }
 // The listed pages Recent Changes shows beside the markdown pages, each dated by its code's last commit.
-// A draft listing stays off the front page, as it stays off every list outside its own section.
+// A draft listing stays off the front page, as it stays off every list outside its own section; a listed draft
+// (`listed: true` beside `draft: true`, src/directory.mjs) is shown, with "(Draft)" after its title.
+const listingTitle = (l) => (l.draft && l.listed ? draftTitle(l.title) : l.title);
 let recentExtra = null;
 function recentOf(mods) {
   if (recentExtra) return recentExtra;
@@ -131,8 +138,8 @@ function recentOf(mods) {
   const fallback = readFallback();
   recentExtra = mods
     .map((m, i) => [m, names[i]])
-    .filter(([m]) => m.listing && !m.listing.draft && !m.redirect && !m.asset && pathShown(m.path))
-    .map(([m, name]) => ({ path: m.path, title: m.listing.title, summary: m.listing.line || "", updated: gitDate(filesOf(name)) || fallback[m.path] || "" }));
+    .filter(([m]) => m.listing && (!m.listing.draft || m.listing.listed) && !m.redirect && !m.asset && pathShown(m.path))
+    .map(([m, name]) => ({ path: m.path, title: listingTitle(m.listing), summary: m.listing.line || "", updated: gitDate(filesOf(name)) || fallback[m.path] || "" }));
   return recentExtra;
 }
 const withRecentChanges = (html, mods) => (html.includes(RECENT_MARK) ? html.replace(RECENT_MARK, recentChanges(mdPages(), undefined, recentOf(mods))) : html);

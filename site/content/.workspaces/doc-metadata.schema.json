@@ -11,6 +11,8 @@
     "status": { "type": "string", "enum": ["draft", "teaser", "published"], "default": "draft", "description": "teaser: public as a stub that says what's coming and invites requests." },
     "updated": { "type": "string", "format": "date", "readOnly": true, "x-workspaces-default": "git-last-modified", "description": "Last change. Filled from git when blank; never written by the editor." },
     "draft": { "type": "boolean", "description": "With status published: on sf-works.org marked Draft, and left out of Recent Changes and the sitemap." },
+    "crumb": { "type": "string", "description": "A short name for the page's step in the breadcrumb, when it is listed; its lists keep the title." },
+    "listed": { "type": "boolean", "description": "With draft true: a listed draft, still marked Draft but listed in Recent Changes, the sitemap and its section's lists, with (Draft) after its title." },
     "published": { "type": "string", "format": "date", "description": "First public date." },
     "series": { "type": "string", "description": "e.g. SFMTA Whitepaper." },
     "order": { "type": "number", "description": "Position within the series." },

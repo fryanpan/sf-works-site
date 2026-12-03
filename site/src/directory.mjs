@@ -70,10 +70,22 @@ export function parentOf(entry, entries) {
 // marked Draft with its data date, linked from nowhere else"). It stays in
 // the lists and breadcrumbs of a page at or under a draft listing's path, and
 // is left out of every other page's.
+//
+// A listing marked `listed: true` as well is a listed draft: still marked
+// Draft on its own page, but listed everywhere a published page is (the home
+// page, its section's lists, Recent Changes, the sitemap), with "(Draft)"
+// after its title (draftTitle). Bryan, 2026-12-03, on the white paper and the
+// two travel maps: "I meant to start publishing them as listed drafts. But
+// mark them as draft in the title."
+export const hiddenDraft = (e) => Boolean(e.draft && !e.listed);
 export function shownFor(entries, pagePath) {
-  const inDraft = entries.some((d) => d.draft && (pagePath === d.path || String(pagePath).startsWith(`${d.path}/`)));
-  return inDraft ? entries : entries.filter((e) => !e.draft);
+  const inDraft = entries.some((d) => hiddenDraft(d) && (pagePath === d.path || String(pagePath).startsWith(`${d.path}/`)));
+  return inDraft ? entries : entries.filter((e) => !hiddenDraft(e));
 }
+
+// A listed draft's title, wherever it shows: "<title> (Draft)", or the title
+// as it is when it already says draft.
+export const draftTitle = (title) => (/\bdraft\b/i.test(String(title)) ? String(title) : `${title} (Draft)`);
 
 // [{path, title, line, parent?, order?, views?}] sorted by path, so every
 // build lists them in the same order.

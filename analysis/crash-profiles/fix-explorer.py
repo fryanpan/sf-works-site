@@ -325,7 +325,7 @@ DISPLAY = {
     "ride-hail-and-safe-ride-home": "Subsidized safe rides home at closing time",
     "twenty-four-seven-sobriety": "24/7 Sobriety program for DUI offenders",
     "municipal-fleet-bus-safety-standard": "Safety standard for Muni buses and city trucks",
-    "corridor-traffic-calming-through-roads": "Islands, raised crossings and bulb-outs along whole HIN streets",
+    "corridor-traffic-calming-through-roads": "Islands, raised crossings and bulb-outs on High Injury Network streets",
     "delivery-and-ride-hail-fleet-rules": "Speed limiters and direct vision in delivery and ride-hail permits",
     "double-parking-and-loading-enforcement": "Camera tickets for blocking bike and bus lanes; loading zones",
     "left-turn-calming-hardened-centerline": "Centerline bumps that slow left turns at intersections",

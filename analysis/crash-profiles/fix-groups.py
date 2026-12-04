@@ -71,8 +71,15 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 PROFILES = os.path.join(ROOT, "out", "crash-augment", "profiles")
 OUT = os.path.join(PROFILES, "fix-groups.json")
 STACKS = ["greedy_by_people_hurt", "greedy_by_ksi", "area_wide_only", "corner_and_corridor_only",
-          "area_wide_and_corner_corridor"]
+          "area_wide_and_corner_corridor", "corner_only", "corridor_only", "area_wide_and_corner", "area_wide_and_corridor"]
 Q = ("low", "mid", "high")
+
+
+def union2(a, b):
+    """outcomes.py union_gain() of a block's running value a (None: no fix yet) and a new fix's gain b."""
+    if a is None:
+        return b
+    return max(a, b) if a > 0 or b > 0 else min(a, b)
 
 
 def module(name, file):
@@ -149,7 +156,8 @@ def near(x, rounded, places):
     return abs(x - rounded) <= 0.5 * 10 ** -places + 1e-9
 
 
-ORDER_STACKS = ("area_wide_only", "corner_and_corridor_only", "area_wide_and_corner_corridor")  # fix-explorer.py's
+ORDER_STACKS = ("area_wide_and_corner_corridor", "area_wide_only", "corner_only", "corridor_only", "area_wide_and_corner",
+                "area_wide_and_corridor", "corner_and_corridor_only")  # fix-explorer.py's
 
 
 def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
@@ -239,10 +247,11 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
         left, order = list(ids), []
 
         def gain(fid):
+            # outcomes.py union_gain(): on each block the biggest gain, or where none, the biggest loss
             f = cb["fixes"].get(fid)
             if not f:
                 return 0.0
-            return sum(100 * sum(max(0.0, dd - best[m].get(i, 0)) for i, dd in f[m]) / cb["trip_feet"][m]
+            return sum(100 * sum(union2(best[m].get(i), dd) - (best[m].get(i) or 0) for i, dd in f[m]) / cb["trip_feet"][m]
                        for m in ("bike", "walk")) / 2
         while left:
             pick = None
@@ -258,8 +267,7 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
             fid = pick[1]
             for m in ("bike", "walk"):
                 for i, dd in cb["fixes"][fid][m]:
-                    if dd > best[m].get(i, 0):
-                        best[m][i] = dd
+                    best[m][i] = union2(best[m].get(i), dd)
             take(fid, order, left)
         return finish(order, left, keep)
 

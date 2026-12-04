@@ -142,7 +142,7 @@ STATUS_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "fix-sta
 QUAL = {"proxy": "a stand-in", "upper bound": "an upper bound", "floor": "a floor"}
 
 
-def in_place_line(fid, st, dep, built, card):
+def in_place_line(fid, st, dep, built, card, netted=True):
     """How much SF already has. pct, the Done so far column: the share ("38%") or "Unknown". text, the row's detail:
     the share of what, the count, the year it began and what the figures count because of it. The share is
     fix-status.json's; the built count, where we hold one, is BUILT's."""
@@ -167,7 +167,9 @@ def in_place_line(fid, st, dep, built, card):
     since = st.get("since")
     since = ", since %s" % since.split(";")[0].split(" (")[0] if since and since[:1].isdigit() else ""
     rest = ("; the figures count every eligible place" if sh == 0 else
-            "; listed under Already in place, not ranked" if sh >= 0.9 else "; the figures count the rest")
+            "; listed under Already in place, not ranked" if sh >= 0.9 else "; the figures count the rest" if netted else
+            "; the figures count every eligible place" + (", since %s" % st["net_why"][0].lower() + st["net_why"][1:].rstrip(".")
+                                                         if st.get("net_why") else ""))
     head = head[0].upper() + head[1:]
     return dict(src, pct=pct, text="%s%s%s%s" % (head, " (%s)" % "; ".join(cnt) if cnt else "", since, rest))
 
@@ -1325,7 +1327,10 @@ def build(profiles):
             if (f.get("reach_confidence") or {}).get("level") == "low" else None,
             "most": (f.get("reach_treated") or "").startswith("most it could reach"),
             "inplace": in_place_line(f["id"], status["fixes"].get(f["id"]), deployment_of(deploy.get(f["id"])),
-                                     BUILT.get(f["id"]), f.get("in_place")),
+                                     BUILT.get(f["id"]), f.get("in_place"),
+                                     f["computable"] and ((f.get("reach_treated") or "").startswith("already") or (
+                                         (status["fixes"].get(f["id"]) or {}).get("net") is False
+                                         and not status["fixes"][f["id"]].get("net_none")))),
             "done": f.get("already_in_place") is not None,
             "plan": PLAN_COST.get(f["id"]),
             "phase": feet(f.get("phase_in")) or None,
@@ -2121,7 +2126,7 @@ function about() {
   <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
   <p><b>What SF's own results did.</b> Where SF has tested a fix on its own streets, its result sets the low end where the studies were more hopeful:</p>
   <ul>${a.sf.map(s => `<li>${esc(s.fixes.join('; '))}: ${esc(s.what)}. Low end set to ${s.low < 0 ? pct(-s.low) + ' more crashes' : s.low === 0 ? 'no effect' : pct(s.low) + ' fewer'}.</li>`).join('')}</ul>
-  <p><b>Done so far.</b> The share of the places a fix could go that SF already has, from fixes/fix-status.json (each fix's count, source and since-year are in its detail). A fix's figures count only the places left; one at 90% or more is listed as already in place and is not ranked.</p>
+  <p><b>Done so far.</b> The share of the places a fix could go that SF already has, from fixes/fix-status.json (each fix's count, source and since-year are in its detail). Where that count covers the places a fix is priced on, its figures count only the places left, and the detail says when they don't; one at 90% or more is listed as already in place and is not ranked.</p>
   <p><b>Place and bike traffic stress.</b> ${a.tech.map(esc).join(' ')}</p>
   <p><b>Study terms.</b> ${a.glossary}</p>
   <p><b>Gaps.</b> ${a.computable} of ${a.fixes} fixes can be counted and ${a.ranked} ranked, so the stacks understate what a full package could do. The most common reasons a fix and group can't be counted:</p>

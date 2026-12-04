@@ -63,6 +63,9 @@ PLACE CLASSES (one crash can be in several). A crash is at an intersection when 
   unposted           every block the crash is on is unposted today (3t7b-gebn speedlimit 0, the 25 mph default).
   camera_corridor    the crash is in a speed camera corridor, the street lane's rule (the site's block and the next
                      block of the same street each way, and their intersections), any date.
+  plan_sep_new       one of the crash's blocks is a Biking and Rolling Plan separated block (streets.json blocks.plan
+                     "S") with no Class I path or Class IV lane today (crash-profiles.separated_today()): the unbuilt
+                     separated miles the plan's bike card is placed on.
   local_main         on a main street the Street Roles map makes local (lib/local_mains.py: streets.json blocks.role
                      "local" on blocks.cls 2, 3 or 4) in District 3, lib/local_mains.DEFAULT_AREA: one of the crash's
                      blocks is such a block, the counting rule of SF's own car-free Market Street result that sizes
@@ -143,7 +146,7 @@ SURFACE = ("arterial", "major", "collector", "residential")
 
 BASE = ["intersection", "midblock", "signalized", "unsignalized", "all_way_stop", "stop_controlled", "uncontrolled",
         "arterial_corner", "arterial", "collector", "residential", "high_stress", "low_stress", "multilane", "two_lane", "single_lane", "local_corner", "limit35_corner", "hin",
-        "hin2022", "school_zone", "slow_street", "limit20", "unposted", "camera_corridor", "ltn_cell", "local_main", "dark", "daylight", "dusk",
+        "hin2022", "school_zone", "slow_street", "limit20", "unposted", "camera_corridor", "ltn_cell", "local_main", "plan_sep_new", "dark", "daylight", "dusk",
         "late_night", "evening"]
 # Crash-type tags, not places: fix-map.py spreads a lane's text share ("Driver at fault 692 of 1,137", "Sideswipes
 # 420 of ...", "Solo 227 of 581") over the crashes it describes with them. They are on every crash's tags and in
@@ -564,6 +567,9 @@ def compute():
     lm_idx = local_mains.blocks(sr, local_mains.DEFAULT_AREA, sr_dist)
     lm_all = local_mains.blocks(sr, None, sr_dist)
     local_main = {sr["blocks"]["cnn"][i] for i in lm_idx}
+    sep_now = cp.separated_today()
+    plan_new_idx = [i for i, c in enumerate(sr["blocks"]["cnn"]) if sr["blocks"]["plan"][i] == "S" and str(c) not in sep_now]
+    plan_sep_new = {str(sr["blocks"]["cnn"][i]) for i in plan_new_idx}
 
     def node_class(n):
         if n in signal_nodes:
@@ -658,6 +664,8 @@ def compute():
             tags.add("ltn_cell")
         if any(b in local_main for b in blocks):
             tags.add("local_main")
+        if any(b in plan_sep_new for b in blocks):
+            tags.add("plan_sep_new")
         lt = c["lighting"]
         if lt.startswith("Dark"):
             tags.add("dark")
@@ -763,6 +771,8 @@ def compute():
     mid_ped = {b for r in recs if r["mode"] == "pedestrian involved" and "midblock" in r["tags"] and "arterial" in r["tags"]
                for b in [x for x in r["c"]["street_block_cnns"].split(";") if x][:1]}
     unsig_art = sum(1 for n in art_corner if node_class(n) != "signalized")
+    art_blocks = sum(1 for c in net.surface if net.cls(c) == "arterial")
+    coll_blocks = sum(1 for c in net.surface if net.cls(c) == "collector")
     hin_c = hin24["nodes"] & set(corners)
     hin_c_once = {"all": merge_corners(hin_c, net, pts), "signalized": merge_corners(hin_c & signal_nodes, net, pts),
                   "unsignalized": merge_corners(hin_c - signal_nodes, net, pts)}
@@ -829,8 +839,13 @@ def compute():
         "speed_camera_corridor_miles": u(sum(once.get(c, 0) for c in cam_segs), "miles of camera corridor blocks" + ONCE, "DataSF d5uh-bk84, 3psu-pn9h", q % ("d5uh-bk84", cam_src.read_on)),
         "arterial_midblock_ped_blocks": u(len(mid_ped), "arterial and major blocks with at least one midblock crash injuring a pedestrian in the window (the crash's first street_block_cnns block)",
                                           "DataSF crash records via crash-profiles.py; " + st_src, "[inference — mine]"),
-        "phb_sites": u(unsig_art + len(mid_ped), "unsignalized arterial intersections (%d) plus arterial blocks with a midblock pedestrian injury in the window (%d), one beacon each" % (unsig_art, len(mid_ped)),
+        "phb_sites": u(unsig_art + art_blocks, "unsignalized arterial intersections (%d) plus every arterial and major block (%d), one beacon each: the reach counts midblock crashes on any arterial block, so every one is priced, not only the blocks that had a crash in the window" % (unsig_art, art_blocks),
                        st_src + "; " + sig_tag, "[inference — mine]"),
+        "rrfb_sites": u(ctrl["uncontrolled"] + coll_blocks, "intersections with no signal and no stop sign (%d) plus every collector block (%d), one beacon each, for the midblock crossings the reach counts" % (ctrl["uncontrolled"], coll_blocks),
+                        st_src + "; " + stop_tag, "[inference — mine]"),
+        "plan_sep_new_miles": u(sum(sr["blocks"]["ft"][i] for i in plan_new_idx) / 5280.0,
+                                "miles of Biking and Rolling Plan separated blocks (streets.json plan S) with no Class I path or Class IV lane today (components.json), as drawn",
+                                "site/data/street-roles/streets.json; site/data/bike-history/components.json", "[inference — mine]"),
         "local_main_corners": u(len({sr["blocks"][e][i] for i in lm_idx for e in ("a", "b")}),
                                 "corners along the main-street blocks the Street Roles map makes local in %s, each a turn rule's site"
                                 % local_mains.DEFAULT_AREA, "site/data/street-roles/streets.json blocks role, cls, a, b",

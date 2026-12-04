@@ -1657,6 +1657,8 @@ with open(STEPS_FILE, encoding="utf-8") as _f:
     FOLDED = {k: {"class": v["class"], "parents": v["parent"] if isinstance(v["parent"], list) else [v["parent"]]}
               for k, v in json.load(_f)["fixes"].items() if v["class"] != "fix"}
 MERGED_INTO = {k: v["parents"][0] for k, v in FOLDED.items()}
+_bad = {k: p for k, v in FOLDED.items() for p in v["parents"] if p in FOLDED}
+assert not _bad, "fix-steps.json: every parent must be class fix: %s" % _bad
 with open(STEPS_FILE, encoding="utf-8") as _f:
     REMOVED = json.load(_f).get("removed", {})
 BIKE_CARD = "quick-build-separated-lane"
@@ -2219,15 +2221,15 @@ def main():
 
     # ---------------------------------------------------------------- ranking
     # the merged Protected bike lanes card also shows curb protection on its own miles: the curb-protected record's
-    # cost a mile, on the plan's unbuilt miles (the card's share_scale of the same arterial and collector miles)
+    # cost a mile, on the plan's unbuilt separated miles (the card's units, plan_sep_new_miles)
     by_id = {f["id"]: f for f in out_fixes}
     cnp, curb = by_id.get(BIKE_CARD), by_id.get("curb-protected-bike-lane")
-    if cnp and curb and curb.get("annual_cost") and reach.cfg.get(BIKE_CARD, {}).get("share_scale"):
-        k_ = reach.cfg[BIKE_CARD]["share_scale"]
-        k_ = k_ / reach.left("curb-protected-bike-lane")   # the curb record's own miles are netted; the card's are not
+    u_card, u_curb = reach.units(BIKE_CARD), reach.units("curb-protected-bike-lane")
+    if cnp and curb and curb.get("annual_cost") and u_card and u_curb and u_curb[0]:
+        k_ = round(u_card[0] / u_curb[0], 4)   # the card's unbuilt plan miles over the curb record's own (netted) miles
         cnp["alt_cost"] = {"label": "concrete curbs", "low": r0(curb["annual_cost"]["low"] * k_, 0),
                            "mid": r0(curb["annual_cost"]["mid"] * k_, 0), "high": r0(curb["annual_cost"]["high"] * k_, 0),
-                           "basis": "curb-protected-bike-lane's cost a mile x %s (%s)" % (k_, reach.cfg[BIKE_CARD].get("scale_basis", ""))}
+                           "basis": "curb-protected-bike-lane's cost a mile on the card's %s miles (x %s of the curb record's miles)" % (round(u_card[0], 1), k_)}
     ranked = [f for f in out_fixes if f["computable"] and f["cost_per_person_hurt_avoided"] and f["id"] not in MERGED_INTO
               and f["id"] not in IN_PLACE and f["id"] not in REMOVED
               and f["cost_per_person_hurt_avoided"]["mid"] is not None and f["avoided_basis"] == "families"]
@@ -2243,7 +2245,8 @@ def main():
         "reach_confidence": (f.get("reach_confidence") or {}).get("level"),
         "most_it_could_reach": str(f.get("reach_treated", "")).startswith("most it could reach"),
     } for i, f in enumerate(ranked)]
-    ksi_ranked = [f for f in out_fixes if f["computable"] and f["cost_per_ksi_avoided"]
+    ksi_ranked = [f for f in out_fixes if f["computable"] and f["cost_per_ksi_avoided"] and f["id"] not in MERGED_INTO
+                  and f["id"] not in IN_PLACE and f["id"] not in REMOVED
                   and f["cost_per_ksi_avoided"]["mid"] is not None and f["avoided_basis"] == "families"]
     ksi_ranked.sort(key=lambda f: (f["cost_per_ksi_avoided"]["mid"], -f["ksi_avoided_per_year"]["mid"], f["id"]))
     ranking_ksi = [{"rank": i + 1, "id": f["id"], "cost_per_ksi_avoided_mid": f["cost_per_ksi_avoided"]["mid"],

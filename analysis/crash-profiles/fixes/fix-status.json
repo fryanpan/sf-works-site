@@ -1,5 +1,5 @@
 {
- "about": "How much of each fix SF already has, from the fix-status research of 2026-12-02 and 2026-12-03: share_in_place (0 to 1, null when unknown), since, the source and its tag. fix-map.py nets a fix's reach and its per-unit cost to the share not yet in place, unless reach.json already nets it (treated) or its place rule leaves the built part out (net: false, with why). A fix at 0.9 or more is listed as already in place and is neither ranked nor stacked.",
+ "about": "How much of each fix SF already has, from the fix-status research of 2026-12-02 and 2026-12-03: share_in_place (0 to 1, null when unknown), since, the source and its tag. fix-map.py nets a fix's reach and its per-unit cost to the share not yet in place, unless reach.json already nets it (treated) or its place rule leaves the built part out (net: false, with why); net_none: true marks a net: false fix whose figures net out nothing, because the count doesn't match the places it is priced on. A fix at 0.9 or more is listed as already in place and is neither ranked nor stacked.",
  "threshold_in_place": 0.9,
  "fixes": {
   "aeb-fleet-and-mandate": {
@@ -272,7 +272,7 @@
    "denominator": 1291,
    "since": "2000s (SF pilot, Markowitz 2006)",
    "confidence": "measured",
-   "note": "SF.gov, 2024-03-28: 'pedestrian countdown signals at 93% of traffic signals citywide'; SFMTA's 2024 needs assessment says 'Nearly all'. The explorer nets out nothing.",
+   "note": "SF.gov, 2024-03-28: 'pedestrian countdown signals at 93% of traffic signals citywide'; SFMTA's 2024 needs assessment says 'Nearly all'.",
    "source_url": "https://www.sf.gov/news/mayor-breed-and-city-officials-mark-10-years-vision-zero-and-next-steps-street-safety",
    "tag": "[primary — read 2026-12-03]"
   },
@@ -322,7 +322,7 @@
    "denominator": 2013,
    "since": "2010s",
    "confidence": "estimated",
-   "note": "SFMTA blog 2026: 11 safety zones in Oct to Dec 2025. The explorer nets out nothing.",
+   "note": "SFMTA blog 2026: 11 safety zones in Oct to Dec 2025.",
    "source_url": "https://data.sfgov.org/d/vtn2-q8ky",
    "tag": "[DataSF vtn2-q8ky — queried 2026-12-02, per deployment.json] [inference — mine that painted safety zones count]"
   },
@@ -507,12 +507,12 @@
    "tag": null
   },
   "high-visibility-crosswalk": {
-   "share_in_place": 0.48,
+   "share_in_place": 0.396,
    "count_in_place": 3683,
-   "denominator": 7669,
+   "denominator": 6203,
    "since": "2000s; continental default at schools",
    "confidence": "measured",
-   "note": "Intersections with at least one continental leg. SF.gov 2024: 'Painted 95% (2,026) of intersection crosswalks with a high-visibility wide pattern' (the base is not stated; likely the HIN). CGJ: 2,461 high-visibility crosswalks by early 2025. The explorer places this at all 6,203 unsignalized corners and nets out nothing.",
+   "note": "3,683 of 7,669 intersections have at least one continental leg. The explorer prices unsignalized corners, so this counts 3,683 less SF's 1,228 signals (taken as all marked) over 6,203 unsignalized intersections, a floor on the share done there [inference — mine]. SF.gov 2024: 'Painted 95% (2,026) of intersection crosswalks with a high-visibility wide pattern' (the base is not stated; likely the HIN). CGJ: 2,461 high-visibility crosswalks by early 2025.",
    "source_url": "https://data.sfgov.org/d/g9zy-srvv",
    "tag": "[DataSF g9zy-srvv — queried 2026-12-02, per deployment.json]"
   },
@@ -627,12 +627,12 @@
    "tag": "[primary — read 2026-12-02]"
   },
   "leading-pedestrian-interval": {
-   "share_in_place": 0.79,
+   "share_in_place": 0.81,
    "count_in_place": null,
-   "denominator": 1291,
+   "denominator": 1292,
    "since": "about 2014 (Vision Zero)",
    "confidence": "measured",
-   "note": "SF.gov, 2024-03-28: pedestrian 'head starts at 79% of signals'. CGJ (data early 2025): LPIs 'on 1035 crosswalks' (crosswalks, not intersections). The explorer nets out 0.81, which matches.",
+   "note": "SFMTA 2024: 81% of 1,292 signals have an LPI on at least one crosswalk or no turn conflict, the share reach.json nets out. SF.gov, 2024-03-28: pedestrian 'head starts at 79% of signals'. CGJ (data early 2025): LPIs 'on 1035 crosswalks' (crosswalks, not intersections).",
    "source_url": "https://www.sf.gov/news/mayor-breed-and-city-officials-mark-10-years-vision-zero-and-next-steps-street-safety",
    "tag": "[primary — read 2026-12-03]"
   },
@@ -662,9 +662,12 @@
    "denominator": 1190,
    "since": "decades",
    "confidence": "estimated",
-   "note": "SF.gov 2024: 'remaining double turn lanes ... down from over 80 in 2005' to a dozen. The explorer prices bans at all 1,112 arterial corners and nets out nothing.",
+   "note": "SF.gov 2024: 'remaining double turn lanes ... down from over 80 in 2005' to a dozen.",
    "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/6",
-   "tag": "[primary — read 2026-12-02, per deployment.json]"
+   "tag": "[primary — read 2026-12-02, per deployment.json]",
+   "net": false,
+   "net_why": "282 of 1,190 counts any corner with a turn sign, part-time or one approach, not a full ban; there is no count of full bans to net out.",
+   "net_none": true
   },
   "left-turn-safety-campaign": {
    "share_in_place": null,
@@ -888,7 +891,7 @@
    "denominator": 1302,
    "since": "2021 (Tenderloin pilot)",
    "confidence": "measured",
-   "note": "398 of 1,302 signals carry an in-service no-right-on-red sign in SFMTA's Sign Shop layer (deployment.json, read 2026-12-02, an upper bound on approaches). SF.gov counted 319 intersections in March 2024; the downtown Phase 2 (about 200) has since gone in. The explorer nets out nothing.",
+   "note": "398 of 1,302 signals carry an in-service no-right-on-red sign in SFMTA's Sign Shop layer (deployment.json, read 2026-12-02, an upper bound on approaches). SF.gov counted 319 intersections in March 2024; the downtown Phase 2 (about 200) has since gone in.",
    "source_url": "https://www.sfmta.com/ar/node/46040",
    "tag": "[primary — read 2026-12-03]"
   },
@@ -928,7 +931,7 @@
    "denominator": "intersections (corner half only)",
    "since": "2024",
    "confidence": "estimated",
-   "note": "Uses SFMTA's 65% daylit for the corner half; the explorer places this fix at unsignalized corners and nets out nothing.",
+   "note": "Uses SFMTA's 65% daylit for the corner half; the explorer places this fix at unsignalized corners.",
    "source_url": "https://www.sfmta.com/getting-around/daylighting",
    "tag": "[primary — read 2026-12-03]"
   },
@@ -960,7 +963,10 @@
    "confidence": "measured",
    "note": "CALTRANS - HAWK rows in MTA.signals. ",
    "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
-   "tag": "[primary — read 2026-12-02]"
+   "tag": "[primary — read 2026-12-02]",
+   "net": false,
+   "net_why": "9 beacons against the thousands of arterial corners and blocks the explorer prices, well under 1%.",
+   "net_none": true
   },
   "pedestrian-protecting-front-ends": {
    "share_in_place": 0.0,
@@ -1033,12 +1039,12 @@
    "tag": "[secondary — verify, per fix-map sf_now]"
   },
   "quick-build-separated-lane": {
-   "share_in_place": 0.149,
+   "share_in_place": 0.382,
    "count_in_place": 34.5,
-   "denominator": 232.1,
+   "denominator": 90.3,
    "since": "2014 (7 miles) ",
    "confidence": "measured",
-   "note": "34.5 miles of any Class IV on planned-separated blocks (deployment.json, MTA.bikewaynetwork, read 2026-12-02) over the 232.1 arterial and collector miles the explorer places it on [inference — mine]. Against the plan's 90.3 separated miles it is 0.38. SF.gov 2024: 41 to 48 miles of protected lanes; CGJ: 51 miles. The explorer nets out nothing.",
+   "note": "34.5 of the Biking and Rolling Plan's 90.3 separated miles have a Class IV lane (deployment.json, MTA.bikewaynetwork, read 2026-12-02). SF.gov 2024: 41 to 48 miles of protected lanes; CGJ: 51 miles.",
    "source_url": "https://www.sf.gov/news/mayor-breed-and-city-officials-mark-10-years-vision-zero-and-next-steps-street-safety",
    "tag": "[primary — read 2026-12-03]",
    "net": false,
@@ -1102,7 +1108,10 @@
    "confidence": "measured",
    "note": "BEACON - RRFB rows in MTA.signals; some sit at midblock crossings, which the denominator does not count. ",
    "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
-   "tag": "[primary — read 2026-12-02]"
+   "tag": "[primary — read 2026-12-02]",
+   "net": false,
+   "net_why": "40 beacons, some midblock, against the uncontrolled corners and collector blocks the explorer prices, under 1%.",
+   "net_none": true
   },
   "red-light-cameras": {
    "share_in_place": 0.028,
@@ -1247,12 +1256,12 @@
    "tag": null
   },
   "setback-stop-line-and-bike-box": {
-   "share_in_place": 0.09,
+   "share_in_place": 0.008,
    "count_in_place": 41,
-   "denominator": 454,
+   "denominator": 4912,
    "since": null,
    "confidence": "measured",
-   "note": "Bike boxes only; set-back stop lines without a box are not inventoried. ",
+   "note": "41 bike boxes over 1,228 signals x 4 approaches, the approaches the explorer prices; set-back stop lines without a box are not inventoried [inference — mine].",
    "source_url": "https://data.sfgov.org/d/k6qg-djmi",
    "tag": "[DataSF k6qg-djmi — queried 2026-12-02]"
   },
@@ -1337,12 +1346,12 @@
    "tag": "[primary — read 2026-12-02, per deployment.json]"
   },
   "split-phase-bike-signal": {
-   "share_in_place": 0.172,
+   "share_in_place": 0.064,
    "count_in_place": 78,
-   "denominator": 454,
+   "denominator": 1228,
    "since": "2010s",
    "confidence": "estimated",
-   "note": "The explorer places it at signals on high-stress streets and nets out nothing.",
+   "note": "78 split-phase bike signals on SFMTA's bikeway signals (454) over all 1,228 signals, the signals the explorer prices [inference — mine].",
    "source_url": "https://data.sfgov.org/d/k6qg-djmi",
    "tag": "[DataSF k6qg-djmi — queried 2026-12-02, per deployment.json]"
   },
@@ -1522,7 +1531,7 @@
    "denominator": 794.8,
    "since": "1990s (application program); paused 2025",
    "confidence": "measured",
-   "note": "SF.gov 2024: 'over 700 traffic-calming devices' (Vision Zero era); fix record: 1,672 finished units on 118 miles. The explorer places humps on all residential miles and nets out nothing.",
+   "note": "SF.gov 2024: 'over 700 traffic-calming devices' (Vision Zero era); fix record: 1,672 finished units on 118 miles.",
    "source_url": "https://data.sfgov.org/d/abhw-ffzx",
    "tag": "[DataSF abhw-ffzx — queried 2026-12-02, per deployment.json]"
   },

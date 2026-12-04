@@ -2219,21 +2219,26 @@ def muni_511_checks(root):
         return load
     def big_daily(r):
         # every by-hour and 6-hour file of 1 MB or more (pipeline/check-large-files.py's limit), with whether
-        # .gitattributes names it for Git LFS on a line of its own, as vm_local.sh writes it
+        # `git check-attr filter` reports lfs for it, the test check-large-files applies. Outside a git work tree (a
+        # test's temporary root) it reads .gitattributes for a line naming the file, as vm_local.sh writes it.
         import glob as _glob
-        attrs = os.path.join(r, ".gitattributes")
-        named = set()
-        for line in (open(attrs).read().splitlines() if os.path.exists(attrs) else []):
-            parts = line.split()
-            if parts and "filter=lfs" in parts[1:]:
-                named.add(parts[0])
-        out = []
+        import subprocess as _sp
+        rels = []
         for pat in ("hourly-*.csv", "6h-*.csv"):
             for f in sorted(_glob.glob(os.path.join(r, "data", "muni-ewt", "daily", pat))):
                 if os.path.getsize(f) >= 1 << 20:
-                    rel = os.path.relpath(f, r).replace(os.sep, "/")
-                    out.append({"path": rel, "lfs": rel in named})
-        return out
+                    rels.append(os.path.relpath(f, r).replace(os.sep, "/"))
+        if not rels:
+            return []
+        if os.path.exists(os.path.join(r, ".git")):
+            res = _sp.run(["git", "check-attr", "-z", "--stdin", "filter"], cwd=r, input="\0".join(rels) + "\0",
+                          capture_output=True, text=True, check=True).stdout.split("\0")
+            lfs = {res[i] for i in range(0, len(res) - 2, 3) if res[i + 2] == "lfs"}
+        else:
+            attrs = os.path.join(r, ".gitattributes")
+            lfs = {l.split()[0] for l in (open(attrs).read().splitlines() if os.path.exists(attrs) else [])
+                   if len(l.split()) > 1 and "filter=lfs" in l.split()[1:]}
+        return [{"path": p, "lfs": p in lfs} for p in rels]
     return [
         # a new month's by-hour file is over 1 MB: vm_local.sh names it in .gitattributes, or the refresh PR fails
         # its large-file check (it did on 2026-12-03, for hourly-2026-11.csv)

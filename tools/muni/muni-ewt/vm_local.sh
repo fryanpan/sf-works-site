@@ -4,7 +4,8 @@
 # (rerun_all.py), summarise (post_all.sh), then copy the small outputs into data/muni-ewt/ of this repo, the same set
 # vm_sync.sh pull brings back. Change marker: a month directory gains DONE only when 511 has posted it and it was
 # extracted; a run with no new month rebuilds nothing and copies identical files. A failed rebuild or summary exits
-# non-zero before anything is copied, so the last good data/muni-ewt/ stays. A month 511 hasn't posted, or a failed
+# non-zero before anything is copied, so the last good data/muni-ewt/ stays; a failure after the copy (the LFS line
+# below) exits non-zero too, and the orchestrator puts data/muni-ewt/ back. A month 511 hasn't posted, or a failed
 # fetch, is logged by pull_all.py and left for the next run; the muni/newest-month check fails once the newest month is
 # over 40 days old. pull_all.py runs without the orchestrator's NET_LOG, whose request log would hold the token in the
 # 511 URL. Not on the VM (no ~/muni-511): says so and exits 0,

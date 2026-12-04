@@ -165,9 +165,12 @@ def lfs_lines_only(diff):
     pipeline/check-large-files.py's form "<path> filter=lfs diff=lfs merge=lfs -text", with the path under OUTPUTS.
     A step that makes a new big file (tools/muni/muni-ewt/vm_local.sh, each month's by-hour file) names it this way, in
     the same refresh PR; any other change to the file, a removed line among them, is still a write outside the outputs."""
-    added = 0
+    added, in_hunk = 0, False
     for line in diff.splitlines():
-        if line.startswith(("diff ", "index ", "--- ", "+++ ", "@@")):
+        if line.startswith("@@"):
+            in_hunk = True
+            continue
+        if not in_hunk and line.startswith(("diff ", "index ", "--- ", "+++ ")):
             continue
         if not line.startswith("+"):
             return False
@@ -182,7 +185,7 @@ def lfs_lines_only(diff):
 
 
 def attrs_diff():
-    return subprocess.run(["git", "diff", "-U0", "--", ATTRS], cwd=ROOT, capture_output=True, text=True).stdout
+    return subprocess.run(["git", "diff", "--no-color", "--no-ext-diff", "-U0", "--", ATTRS], cwd=ROOT, capture_output=True, text=True).stdout
 
 
 def changed_files(against=None):

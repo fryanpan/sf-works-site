@@ -48,7 +48,14 @@ def uncovered(files):
 
 def only_patterns(argv):
     """The --only globs in argv, or None when there are none."""
-    pats = [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == "--only"]
+    pats = []
+    for i, a in enumerate(argv):
+        if a == "--only":
+            if i + 1 >= len(argv) or argv[i + 1].startswith("--"):
+                sys.exit("check-large-files: --only needs a glob")
+            pats.append(argv[i + 1])
+        elif a.startswith("--only="):
+            pats.append(a[len("--only="):])
     return pats or None
 
 
@@ -59,6 +66,9 @@ def main():
         big = [n for n in big if any(fnmatch.fnmatchcase(n, p) for p in pats)]
     bad = uncovered(big)
     if "--write" in sys.argv and bad:
+        if os.path.getsize(ATTRS) and not open(ATTRS, "rb").read().endswith(b"\n"):
+            with open(ATTRS, "a") as fh:
+                fh.write("\n")  # a new line glued onto the last rule would break both
         with open(ATTRS, "a") as fh:
             for n in bad:
                 fh.write(LINE % n.replace(" ", "[[:space:]]"))

@@ -128,7 +128,10 @@ for diff, want in [
         (HEAD + "+data/x.csv filter=lfs", False),                             # not the checker's line
         (HEAD + "+*.csv" + L, False),                                         # a pattern, not one file
         (HEAD + "+data/muni-ewt/daily/*.csv" + L, False),                     # a pattern under the outputs
-        (HEAD + "+data/x.csv" + L + "\n+* text=auto", False)]:              # one good line beside a bad one
+        (HEAD + "+data/x.csv" + L + "\n+* text=auto", False),               # one good line beside a bad one
+        (HEAD + "-- data/x.csv" + L, False),                                  # a removed line that looks like a header
+        (HEAD + "+data/x.csv" + L + "\n\\ No newline at end of file", False),  # the file lost its final newline
+        (HEAD.replace("\n", "\r\n") + "+data/x.csv" + L + "\r\n", True)]:   # CRLF output
     assert R.lfs_lines_only(diff) is want, (diff, want)
     n += 1
 

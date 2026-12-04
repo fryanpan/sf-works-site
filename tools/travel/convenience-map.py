@@ -189,6 +189,9 @@ class SignalsPass:
 def comfort_nets(RT, S, cnet):
     """{"walk": Net, "bike": Net} on residents-travel.py's graph, the bike one with BIKE_SIGNALS_PASS applied, and with
     --older the walk one with OlderWalk's two rules."""
+    if AA:   # --profile all-ages (lib/all_ages.py)
+        from lib import all_ages
+        return all_ages.nets(RT, S, cnet, AA, ROOT, SignalsPass if BIKE_SIGNALS_PASS else None)
     bike = SignalsPass(cnet) if BIKE_SIGNALS_PASS else cnet
     walk = OlderWalk(cnet) if OLDER else cnet
     return {"walk": RT.Net(S, walk, "walk"), "bike": RT.Net(S, bike, "bike")}
@@ -216,6 +219,7 @@ def comfort_nets(RT, S, cnet):
 # Left out, for want of a published number: a stricter comfort bar and a shorter longest walk. Walking time stays at
 # WALK_FPM, so the view times a slow walker's trip as a typical walker's.
 OLDER = False
+AA = None   # --profile all-ages: the group's settings (lib/all_ages.py setup())
 OLDER_OUT = ROOT / "out" / "convenience-map-older"
 GRADES = ROOT / "data/street-grades/grades.json"
 OLDER_GRADE_MAX_PCT = 8.33     # ADA 2010 405.2, 1:12
@@ -2324,9 +2328,18 @@ def bike_rule(bike, transit):
     return None if bike >= transit else bike
 
 
+def read_min(p):
+    """read(), with --profile all-ages' farthest walk and ride applied to the minutes (lib/all_ages.py cap_minutes())."""
+    if not AA:
+        return read(p)
+    from lib import all_ages
+    return all_ages.cap_minutes(read(p), AA["caps"])
+
+
 def build():
-    R, Tr = read(ROUTES), read(TRANSIT)
-    HM, HS = read(HIGH), read(HIGH_SCHOOLS)
+    import math
+    R, Tr = read_min(ROUTES), read(TRANSIT)
+    HM, HS = read_min(HIGH), read(HIGH_SCHOOLS)
     if HM["geoid"] != R["geoid"] or HS["geoid"] != R["geoid"] or HM["schools"] != HS["schools"]:
         sys.exit("CHECK FAILED: high.json or high-schools.json lists other blocks or schools")
     hmin = HM["minutes"]
@@ -2372,7 +2385,7 @@ def build():
     # every tier's minutes (routes(), high_minutes(), nth_minutes()) and each Muni trip's walk legs (muni_walk())
     if R["params"].get("tiers") != TIERS or HM.get("tiers") != TIERS or HM.get("bike_c_rule") != BIKE_C_RULE:
         sys.exit("CHECK FAILED: routes.json or high.json has no tiers (rerun --routes and --high)")
-    TI = read(TIERS_FILE)
+    TI = read_min(TIERS_FILE)   # the all-ages caps apply to every tier's minutes too
     if TI["geoid"] != R["geoid"] or TI["tiers"] != TIERS or TI["kinds"] != PLACES:
         sys.exit("CHECK FAILED: tiers.json lists other blocks, tiers or kinds (rerun --routes)")
     MW = read(MUNI_WALK)
@@ -2382,7 +2395,7 @@ def build():
     if any(k in NTH for k, _l in EXTRA):
         if not NTH_FILE.exists():
             sys.exit("CHECK FAILED: no %s for the third-nearest kinds (run --nth)" % NTH_FILE)
-        NT = read(NTH_FILE)
+        NT = read_min(NTH_FILE)
         if NT["geoid"] != R["geoid"] or NT["n"] != NTH or NT.get("tiers") != TIERS:
             sys.exit("CHECK FAILED: nth.json lists other blocks, another NTH or no tiers (rerun --nth)")
 
@@ -3247,6 +3260,12 @@ def main():
                     help="the older and disabled view (OlderWalk): with a routing flag or none, to out/convenience-map-older/ only")
     ap.add_argument("--older-compare", action="store_true",
                     help="out/convenience-map-older/compare.json: the main view against --older, per trip type")
+    ap.add_argument("--profile", choices=["default", "all-ages"], default="default",
+                    help="all-ages: the all-ages-and-abilities profile (lib/all_ages.py), with --group, to "
+                         "out/convenience-map-all-ages/<group>/ only")
+    ap.add_argument("--group", help="--profile all-ages: kids or seniors")
+    ap.add_argument("--all-ages-compare", action="store_true",
+                    help="out/convenience-map-all-ages/compare.json: the default model against each all-ages group")
     a = ap.parse_args()
     global PARKING, SITE, MUNI_WAITS, CROWD_MULT
     SITE = a.site
@@ -3256,6 +3275,19 @@ def main():
         for k, x in d["kinds"].items():
             print("%-26s %8s  main %8d  older %8d  only main %s" % (x["label"], x["of"], x["main"], x["older"], x.get("only_main")))
         return write_json(str(OLDER_OUT / "compare.json"), d, indent=1, sort_keys=True)
+    if a.all_ages_compare:
+        from lib import all_ages
+        from lib.stable import write_json
+        d = all_ages.compare(read, ROOT, KINDS, SPREAD, COMPETITIVE, ALT_CUT, SCHOOL_KINDS - {"high"})
+        for k, x in d["kinds"].items():
+            print("%-26s of %8s  default %8d  default_70 %8d  kids %8d  seniors %8d  both %8d" % (
+                x["label"], x["of"], x["default"], x["default_70"], x["kids"], x["seniors"], x["both"]))
+        return write_json(str(ROOT / "out" / all_ages.OUT_NAME / "compare.json"), d, indent=1, sort_keys=True)
+    if a.profile == "all-ages":
+        if a.site or a.html or a.check or a.older:
+            sys.exit("--profile all-ages writes map.json to out/convenience-map-all-ages/<group>/ only; no page, no --older")
+        from lib import all_ages
+        all_ages.setup(globals(), a.group)
     if a.older:
         if a.site or a.html or a.check:
             sys.exit("--older writes map.json to out/convenience-map-older/ only; no page, no --site")
@@ -3311,7 +3343,7 @@ def main():
         return
     if not a.html:
         write_json(str(MAP), d, separators=(",", ":"), sort_keys=True)
-    if OLDER:
+    if OLDER or AA:
         return print("wrote %s" % MAP, file=sys.stderr)
     write_html(d)
     print("wrote %s and %s" % (MAP, SITE_OUT if SITE else EMBED / "index.html"), file=sys.stderr)

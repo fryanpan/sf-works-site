@@ -14,11 +14,13 @@
 //   <MapStory map="street-safety"><MapStep state={{...}}>...</MapStep></MapStory>
 //       the Street Safety map pinned beside the text, stepping through each
 //       step's state as the reader scrolls (src/safety-map/story.mjs).
-//   <ToolGallery items={[{"label": "...", "image": "images/x.webp", "href": "https://...", "caption": "..."}]} />
-//       a row of thumbnails, each a picture of a tool or chart beside the
-//       doc. Tapping one opens it large in GLightbox, where the reader flips
-//       through the row (arrows, swipe, arrow keys, Esc to close) and the
-//       caption links to the live tool. Without script each thumbnail is a
+//   <ToolGallery items={[{"label": "...", "image": "images/x.webp", "frame": "https://...", "href": "https://...", "caption": "..."}]} />
+//       a row of thumbnails, each titled above a picture of a tool or chart
+//       beside the doc. Tapping one opens the live chart or tool (`frame`, a
+//       page that may be framed) large in GLightbox, title on top, where the
+//       reader flips through the row with the arrow buttons or keys (Esc
+//       closes) and the caption links to the full tool (`href`). Touches
+//       inside the frame stay with the chart, so a map still pans and zooms. Without script each thumbnail is a
 //       link to its tool. The board draws the same row with the doc's own
 //       components/tool-gallery.mjs.
 //   ::scratch{block="<name>"}
@@ -124,8 +126,10 @@ export function toolGalleryHTML(props, owner) {
       if (typeof it?.[k] !== "string" || !it[k]) throw new Error(`${owner}: <ToolGallery> item ${n + 1} has no ${k}`);
     }
     if (!/^(https:\/\/|\/|[\w.-]+\.mdx?(#|$))/.test(it.href)) throw new Error(`${owner}: <ToolGallery> item ${n + 1} href must be https://, a site path or a doc`);
+    if (it.frame !== undefined && !/^(https:\/\/|\/)/.test(it.frame)) throw new Error(`${owner}: <ToolGallery> item ${n + 1} frame must be https:// or a site path`);
     const cap = it.caption ? ` data-caption="${esc(it.caption)}"` : "";
-    return `<li class="tg-item"><a class="tg-thumb" href="${esc(it.href)}" data-label="${esc(it.label)}"${cap}><img src="${esc(it.image)}" alt="${esc(it.label)}" loading="lazy"><span class="tg-label">${esc(it.label)}</span></a></li>`;
+    const frame = it.frame ? ` data-frame="${esc(it.frame)}"` : "";
+    return `<li class="tg-item"><a class="tg-thumb" href="${esc(it.href)}" data-label="${esc(it.label)}"${frame}${cap}><span class="tg-label">${esc(it.label)}</span><img src="${esc(it.image)}" alt="${esc(it.label)}" loading="lazy"></a></li>`;
   });
   return `<ul class="tool-gallery"${props.label ? ` aria-label="${esc(props.label)}"` : ""}>${cells.join("")}</ul>`;
 }
@@ -201,6 +205,19 @@ export const GALLERY_SCRIPT = `<link rel="stylesheet" href="${GLIGHTBOX}/css/gli
 .glightbox-clean .gslide-title { font-weight: 600; margin-bottom: 6px; }
 .glightbox-clean .gdesc-inner p { margin: 0 0 6px; }
 .glightbox-clean a.tg-open { font-weight: 600; }
+.glightbox-container .ginner-container.desc-top { display: flex; flex-direction: column; background: #fff; }
+.glightbox-container .desc-top .gslide-description { position: static; order: 0; width: 100%; max-width: none; flex: 0 0 auto; background: #fff; }
+.glightbox-container .desc-top .gslide-description .gdesc-inner { padding: 12px 16px 6px; }
+.glightbox-container .desc-top .gslide-media { order: 1; }
+.glightbox-container .desc-top .gslide-external { flex: 1 1 auto; min-height: 0; height: auto; width: 100%; max-height: none; background: #fff; }
+.glightbox-container .gslide-external iframe { border: 0; width: 100%; height: 100%; }
+.glightbox-mobile .glightbox-container .desc-top .gslide-description { order: 0 !important; position: static !important; background: #fff !important; padding: 0 !important; flex: 0 0 auto !important; }
+.glightbox-mobile .glightbox-container .desc-top .gslide-description .gdesc-inner { padding: 10px 12px 4px !important; }
+.glightbox-mobile .glightbox-container .desc-top .gslide-media { order: 1 !important; flex: 1 1 auto !important; min-height: 0; }
+.glightbox-mobile .glightbox-container .gslide-title, .glightbox-mobile .glightbox-container .gslide-desc { color: #15181c !important; font-size: 14px; }
+.glightbox-mobile .glightbox-container .gslide-title { font-size: 16px; margin-bottom: 4px; }
+.glightbox-mobile .glightbox-container .gslide-desc a { color: #2b59c3 !important; }
+.glightbox-mobile .glightbox-container .gnext, .glightbox-mobile .glightbox-container .gprev { display: flex; top: auto !important; bottom: 12px !important; }
 </style>
 <script src="${GLIGHTBOX}/js/glightbox.min.js" integrity="${GLIGHTBOX_JS_SRI}" crossorigin="anonymous"></script>
 <script>
@@ -212,10 +229,11 @@ export const GALLERY_SCRIPT = `<link rel="stylesheet" href="${GLIGHTBOX}/css/gli
     var lb = GLightbox({
       elements: links.map(function (a) {
         var cap = a.dataset.caption ? "<p>" + esc(a.dataset.caption) + "</p>" : "";
-        return { href: a.querySelector("img").currentSrc || a.querySelector("img").src, type: "image", title: a.dataset.label,
-          description: cap + '<p><a class="tg-open" href="' + esc(a.href) + '">Open the tool</a></p>' };
+        var desc = cap + '<p><a class="tg-open" href="' + esc(a.href) + '">Open the tool</a></p>';
+        if (a.dataset.frame) return { href: a.dataset.frame, type: "external", width: "min(1100px, 94vw)", height: "84vh", title: a.dataset.label, description: desc, descPosition: "top" };
+        return { href: a.querySelector("img").currentSrc || a.querySelector("img").src, type: "image", title: a.dataset.label, description: desc, descPosition: "top" };
       }),
-      loop: true, touchNavigation: true, keyboardNavigation: true, closeOnOutsideClick: true, descPosition: "bottom"
+      loop: true, touchNavigation: false, keyboardNavigation: true, closeOnOutsideClick: true, descPosition: "top"
     });
     links.forEach(function (a, n) {
       a.addEventListener("click", function (e) {
@@ -240,5 +258,5 @@ export const COMPONENT_CSS = `
 .md-page a.tg-thumb { display: block; color: inherit; text-decoration: none; }
 .md-page a.tg-thumb img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border: 1px solid var(--rule, #dde1e6); border-radius: 6px; background: #fff; }
 .md-page a.tg-thumb:hover img, .md-page a.tg-thumb:focus-visible img { border-color: var(--link, #2b59c3); }
-.md-page .tg-label { display: block; margin-top: 6px; font-size: 14px; line-height: 1.3; font-weight: 600; }
+.md-page .tg-label { display: block; margin-bottom: 6px; font-size: 14px; line-height: 1.3; font-weight: 600; }
 `;

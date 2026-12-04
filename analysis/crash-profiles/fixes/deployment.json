@@ -41,7 +41,7 @@
   "share": 0.45,
   "tag": "Widespread",
   "eligibility_rule": "every unsignalized intersection with at least one stop sign; the fix converts the two-way ones",
-  "source": "https://data.sfgov.org/d/4542-gpa3 [DataSF 4542-gpa3 — queried 2026-11-26] via out/crash-augment/profiles/fix-reach.json",
+  "source": "https://data.sfgov.org/d/4542-gpa3 [DataSF 4542-gpa3 — queried 2026-12-04] via out/crash-augment/profiles/fix-reach.json",
   "read": "2026-11-26",
   "note": "All-way stops are a floor: one-way streets need no sign on their outgoing side, so some all-way stops read as partial.",
   "qualifier": "floor"
@@ -824,6 +824,17 @@
   "read": "2026-11-28",
   "note": "No cell is filtered as a whole; Page Street and Slow Streets are corridor filters."
  },
+ "ltn-cells-calmed-bike-corridors": {
+  "unit": "candidate low-traffic cells",
+  "eligible": 219,
+  "deployed": 0,
+  "share": 0.0,
+  "tag": "Not used in SF",
+  "eligibility_rule": "reach.json's candidate cells of at least 0.5 miles, the LTN cell program's cells [inference — mine]",
+  "source": "fix-map.json sf_now (lane research)",
+  "read": "2026-11-28",
+  "note": "No cell is filtered as a whole, so no cell has calmed bike corridors through it either."
+ },
  "mass-media-with-dui-enforcement": {
   "unit": "citywide program, law or fleet",
   "eligible": null,
@@ -971,7 +982,7 @@
   "share": 0.521,
   "tag": "Widespread",
   "eligibility_rule": "every intersection an arterial or major street meets (3psu-pn9h); a signal on a local corner is not the fix's place",
-  "source": "https://data.sfgov.org/d/3psu-pn9h, https://data.sfgov.org/d/ybh5-27n2 [DataSF 3psu-pn9h, ybh5-27n2 — queried 2026-11-25] via fix-reach.json",
+  "source": "https://data.sfgov.org/d/3psu-pn9h, https://data.sfgov.org/d/ybh5-27n2 [DataSF 3psu-pn9h, ybh5-27n2 — queried 2026-12-04] via fix-reach.json",
   "read": "2026-11-25"
  },
  "no-late-night-signal-flash": {

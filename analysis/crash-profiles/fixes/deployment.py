@@ -25,9 +25,9 @@ OUTPUT  fixes/deployment.json, {fix_id: {unit, eligible, deployed, share, tag, e
   posted20   for the two 20 mph laws not in effect: tag "Not in effect" and the share of surface miles already
              posted 20 mph or less, which the explorer labels as that.
 
-SOURCES (each cached under SCRATCH: the FIX_DEPLOY_CACHE environment variable, default the main checkout's
-    /Volumes/Data/Users/bryanchan/dev/sf-works/scratch/runs/fix-deployment-2026-12-02, which holds the 2026-12-02 reads;
-    scratch/ is gitignored, so a worktree has no copy of its own)
+SOURCES (each cached under SCRATCH: the FIX_DEPLOY_CACHE environment variable, default the checkout's
+    scratch/runs/fix-deployment-2026-12-02, which holds the 2026-12-02 reads; scratch/ is not tracked, so a
+    worktree points the variable at the main checkout's copy)
   DataSF, through lib/sfdata.py: abhw-ffzx and bp3t-bd4t (traffic calming, block and intersection), c5wg-gcqb
     (traffic circles), vtn2-q8ky (painted safety zones), k6qg-djmi (bikeway point features), hkz3-itiu (Slow
     Streets), jmdm-q43s (crossing guard schools), 7e7j-59qk (schools), 3t7b-gebn (speed limits, school zones),
@@ -68,7 +68,7 @@ sys.path.insert(0, ROOT)
 from lib import sfdata  # noqa: E402
 
 OUT = os.path.join(HERE, "deployment.json")
-DEFAULT_CACHE = "/Volumes/Data/Users/bryanchan/dev/sf-works/scratch/runs/fix-deployment-2026-12-02"
+DEFAULT_CACHE = os.path.join(ROOT, "scratch", "runs", "fix-deployment-2026-12-02")
 SCRATCH = os.environ.get("FIX_DEPLOY_CACHE") or DEFAULT_CACHE
 STREETS = os.path.join(ROOT, "site", "data", "street-roles", "streets.json")
 REACH = os.path.join(ROOT, "out", "crash-augment", "profiles", "fix-reach.json")

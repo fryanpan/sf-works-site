@@ -1096,7 +1096,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       var x = cell(i, S.kind);
       if (!x) { h += "<p>" + (S.kind === "work" ? "No commuters in the data" : "No SFUSD students counted") + "</p>"; el.innerHTML = h; return; }
       // one line, in the overview tiles' wording; the method is in About this data (Bryan, 2026-12-02: "Too much explanatory text")
-      if (SCH[S.kind]) { var sv = schShare(i, S.kind, S.mode), sw = schWeight(i, S.kind); h += '<p class="route"><b>' + Math.round(100 * sv) + "%</b> of " + n0(Math.round(sw)) + (S.kind === "high" ? " students" : " residents") + " free to not drive</p>"; }
+      if (SCH[S.kind]) { var sv = schShare(i, S.kind, S.mode), sw = schWeight(i, S.kind); h += '<p class="route"><b>' + Math.round(100 * sv) + "%</b> of " + (Math.round(sw) >= 1 ? n0(Math.round(sw)) + " " : "its ") + (S.kind === "high" ? "students" : "residents") + " free to not drive</p>"; }   // a block's share of its zip's students is often under one
       else if (S.kind !== "work" && C.tierShare(i, S.kind, S.mode) != null) h += '<p class="route"><b>' + Math.round(100 * C.tierShare(i, S.kind, S.mode)) + "%</b> of " + n0(D.pop[i]) + " residents free to not drive</p>";
       if (S.kind === "work") h += '<p class="route"><b>' + Math.round(100 * C.workShare(i, x)) + "%</b> of " + n0(x[BEST + 1]) + " commuters free to not drive</p>";
       h += "<table><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th></tr>";

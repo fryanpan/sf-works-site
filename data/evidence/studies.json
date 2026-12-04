@@ -1528,6 +1528,61 @@
    "gaps": "The notes proposed 0, 0.5 and 2 points; the model runs 0, 0 and 1, and the notes read here do not give the reason. The survey was taken in September, before the full effect, per the report."
   },
   {
+   "id": "ebert-2025-smartphone-feedback-rct",
+   "citation": "Ebert et al. 2025, randomized field trial of smartphone-based feedback to encourage safe driving, AAA Foundation for Traffic Safety, 1,449 US drivers",
+   "url": "https://aaafoundation.org/a-randomized-field-trial-of-smartphone-based-feedback-designed-to-encourage-safe-driving/",
+   "levers": [
+    "crash-fixes:usage-based-insurance-telematics"
+   ],
+   "use": "The study behind usage-based insurance and telematics in the tools-by-source table: speeding fell 11% to 13% against a monitored control, which passes the table's speed test. The explorer applies no crash effect from it.",
+   "kind": "behaviour",
+   "design": "Randomized controlled trial, four arms: monitored only (control), standard feedback, an assigned goal and a chosen goal, the feedback arms paid up to $100. Drivers recruited nationally through social media ads; 6-week baseline, 12-week intervention, 6-week follow-up; speeding and hard braking read by a phone app.",
+   "quality": {
+    "sms": 5,
+    "smsWhy": "Drivers randomized to feedback arms or a monitored-only control, so level 5.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study: it measured speeding, hard braking and phone use."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "serious",
+     "why": "Volunteers recruited through social media who met a minimum-drives threshold; our use is insured drivers or fleet drivers in SF."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "App feedback with up to $100 in incentives for 12 weeks; our tool is an insurance price or an employer's coaching program, run indefinitely."
+    },
+    "comparison": {
+     "rating": "none",
+     "why": "Drivers monitored by the same app with no feedback."
+    },
+    "outcome": {
+     "rating": "very serious",
+     "why": "Speeding incidents scored by the app, not crashes or injuries; for an injury effect the fit is indirect, through the speed-crash relationship."
+    }
+   },
+   "transfer": {
+    "studyEffect": "11% to 13% less speeding than control, by app score, over 12 weeks",
+    "ourEffect": "no injury figure; the table cites the speeding cut as the tool's measured effect",
+    "studyExtent": "1,449 enrolled US drivers for 12 weeks",
+    "ourExtent": "drivers enrolled in a UBI or fleet program in SF",
+    "sizeMatch": "partial",
+    "why": "The table uses the study's own outcome in its own units; no crash effect is derived from it."
+   },
+   "cost": {
+    "sameProgram": "no cost",
+    "why": "The tool has no cost paired with this study."
+   },
+   "test": {
+    "low": "11% less speeding",
+    "high": "13% less speeding"
+   },
+   "gradedFrom": [
+    "notes/street-safety-2026-11/2026-12-04-no-result-tools-search.md (sf-works repo)"
+   ],
+   "gaps": "Graded from the AAA Foundation's summary page, not the full report: no confidence interval for the speeding result, no definition of a speeding event, and no attrition or follow-up-period figures on the page. No crash outcome."
+  },
+  {
    "id": "el-monte-2018",
    "citation": "City of El Monte and Alta 2018, Walk With Us El Monte program evaluation, one school",
    "url": "https://altago.com/wp-content/uploads/ElMonteWSB_Evaluation.pdf",

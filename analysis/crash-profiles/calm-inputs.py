@@ -16,7 +16,8 @@ TRIPS  The Street Roles Map's commutes (site/data/street-roles/commutes.json: SF
 TURNS  For every route, each corner it passes through gives (block in, corner, block out, trips): the route arrives
   on `block in` and leaves on `block out`. outcomes.py decides from these which street the route crosses.
 
-CONTROL  Each corner's signal (DataSF ybh5-27n2, the street lane's held copy, the types SIGNAL_TYPES counts) and, for
+CONTROL  Each corner's signal (DataSF ybh5-27n2, the types SIGNAL_TYPES counts, plus the PENDING and FUTURE SIGNAL
+  rows osm-built-signals.json lists because OpenStreetMap shows them built) and, for
   each block meeting it, whether traffic arriving on that block faces a stop sign (DataSF 4542-gpa3, one row per sign
   with the corner's CNN, its street and cross street, and the direction of traffic it faces; status L left out, as
   fix-reach.py does). A sign stops arms of one street only (match_stops()). The facing is only ever N, S, E or W, so
@@ -31,6 +32,13 @@ CONTROL  Each corner's signal (DataSF ybh5-27n2, the street lane's held copy, th
   no street at the corner stops nothing: its approach isn't on the network or its row is wrong, and handing it to
   whatever arm is nearest its facing is how an alley's sign stopped 3rd St. A one-way block (3psu-pn9h oneway) whose
   traffic only leaves a corner is listed in outbound_only: no car arrives on it to stop.
+  A signal row goes to a corner by its point, not its cnn: the nearest network corner within SIGNAL_SNAP_FT
+  (signal_corners()). Its cnn's corner keeps the signal too when it is also that near, since a split intersection
+  (Gough, Haight and Market) is two corners under one signal. The cnn alone places a row with no point, no corner
+  that near, or a MIDBLOCK cross street, whose point should not move it to the next corner. The cnn
+  alone missed 24 signalled corners (QA, 2026-12-04): rows carrying the neighbouring node's cnn at a split intersection
+  (Gough and Market, Franklin and Market, Gough and Haight), rows whose cnn is no node (Cook and Geary's 2692400 for
+  26924000), and rows whose node sits 80 ft or more from the signal.
 
 SPEED  SFMTA Corridor Counts (sfmta.com/media/40635, the file tools/street-safety/hin-cut-through.py reads): a block's
   85th percentile and mean speed are the means over its count rows with a speed, in its latest count year outside March
@@ -77,6 +85,8 @@ STREETS = ROOT / "site/data/street-roles/streets.json"
 COMMUTES = ROOT / "site/data/street-roles/commutes.json"
 OUT = ROOT / "data/extract/calm-inputs/calm-inputs.json"
 FACING_DEG = {"NB": 0, "NE": 45, "EB": 90, "SE": 135, "SB": 180, "SW": 225, "WB": 270, "NW": 315}
+SIGNAL_SNAP_FT = 100   # a signal's point to its corner: the nearest network corner this near (signal_corners())
+OSM_BUILT = HERE / "osm-built-signals.json"
 FACING_TOL = 50   # degrees between a sign's facing and an arm's direction of travel toward the corner
 OWN_TOL = 70      # the same, for an arm of the sign's own street bringing traffic in, before its cross street
 NAMED_TOL = 90    # the same, for an arm of the sign's own street, when nothing nearer matched
@@ -249,8 +259,57 @@ def match_stops(approaches, signs, outbound=frozenset()):
     return stopped, unmatched
 
 
-def control(B, n_cnn, toward, outbound):
-    sig = {cnn(r.get("cnn")) for r in street_sources.held("signals").rows if r.get("type") in SIGNAL_TYPES}
+def signal_corners(rows, n_cnn, n_xy, built=()):
+    """Sorted network corners with a signal, from ybh5-27n2 rows ({"cnn", "type", "street1", "street2", "shape"}):
+    each counted row (a SIGNAL_TYPES type, or a cnn in `built` typed PENDING or FUTURE SIGNAL) goes to the nearest
+    corner within SIGNAL_SNAP_FT of its point, and to its cnn's corner as well when that is within SIGNAL_SNAP_FT
+    too; else (no point, no corner that near, or a MIDBLOCK row) to the corner its cnn names. Returns (corners,
+    {"by_point", "by_cnn", "unplaced"} row counts)."""
+    built = set(built)
+    k = math.cos(math.radians(37.76))
+    ft = lambda lo, la: (lo * 364000.0 * k, la * 364000.0)  # noqa: E731
+    cell = SIGNAL_SNAP_FT
+    grid = collections.defaultdict(list)
+    for n, (lo, la) in n_xy.items():
+        x, y = ft(lo, la)
+        grid[(int(x // cell), int(y // cell))].append((x, y, n))
+    node_of = {v: k_ for k_, v in n_cnn.items()}
+    out, tally = set(), collections.Counter()
+    for r in rows:
+        t = r.get("type") or ""
+        c = cnn(r.get("cnn"))
+        if not (t in SIGNAL_TYPES or (c in built and ("PENDING SIGNAL" in t or "FUTURE SIGNAL" in t))):
+            continue
+        co = ((r.get("shape") or {}).get("coordinates") or [])
+        best = None
+        mid = "MIDBLOCK" in ((r.get("street1") or "") + " " + (r.get("street2") or "")).upper()
+        if len(co) == 2 and not mid:
+            x, y = ft(float(co[0]), float(co[1]))
+            gx, gy = int(x // cell), int(y // cell)
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for nx, ny, n in grid.get((gx + dx, gy + dy), ()):
+                        d = math.hypot(nx - x, ny - y)
+                        if d <= SIGNAL_SNAP_FT and (best is None or (d, n) < best):
+                            best = (d, n)
+        if best is not None:
+            out.add(best[1])
+            own = node_of.get(c)
+            if own is not None and own in n_xy and math.hypot(*(a - b for a, b in zip(ft(*n_xy[own]), (x, y)))) <= SIGNAL_SNAP_FT:
+                out.add(own)
+            tally["by_point"] += 1
+        elif c in node_of:
+            out.add(node_of[c])
+            tally["by_cnn"] += 1
+        else:
+            tally["unplaced"] += 1
+    return sorted(out), dict(sorted(tally.items()))
+
+
+def control(B, n_cnn, n_xy, toward, outbound):
+    sig_src = sfdata.fetch("ybh5-27n2", select="cnn,type,street1,street2,shape", floor=1400)
+    built = {r["cnn"] for r in json.load(open(OSM_BUILT, encoding="utf-8"))["rows"]}
+    signal, sig_tally = signal_corners(sig_src.rows, n_cnn, n_xy, built)
     stops = sfdata.fetch("4542-gpa3", select="cnn,street,x_street,st_facing,status", floor=10000)
     signs = collections.defaultdict(list)   # corner CNN -> [(facing bearing, street, cross street)], one per sign
     for r in stops.rows:
@@ -263,7 +322,8 @@ def control(B, n_cnn, toward, outbound):
     node_of = {v: k for k, v in n_cnn.items()}
     on_net = sum(1 for c in signs if c in node_of)
     check(on_net >= 0.9 * len(signs), "only %d of %d stop sign corners are network corners" % (on_net, len(signs)))
-    signal = sorted(node_of[c] for c in sig if c in node_of)
+    check(sig_tally.get("by_point", 0) >= 0.95 * sum(sig_tally.values()),
+          "only %s of the signal rows placed by their point" % sig_tally)
     at = collections.defaultdict(list)   # node -> [(block, bearing toward it, street name)]
     for (i, n), brg in sorted(toward.items()):
         at[n].append((i, brg, B["name"][i]))
@@ -279,7 +339,8 @@ def control(B, n_cnn, toward, outbound):
         stopped.extend([i, n] for i in sorted(got))
     stopped.sort()
     check(n_unmatched <= 0.03 * n_signs, "%d of %d stop signs on network corners match no approach" % (n_unmatched, n_signs))
-    return signal, stopped, {"signals": "DataSF ybh5-27n2, read %s" % street_sources.held("signals").read_on,
+    return signal, stopped, {"signals": "DataSF ybh5-27n2, read %s; rows placed %s; PENDING or FUTURE SIGNAL rows OSM "
+                                        "shows built: %d (osm-built-signals.json)" % (sig_src.fetched_on, sig_tally, len(built)),
                              "stops": "DataSF 4542-gpa3, read %s" % stops.fetched_on,
                              "stop_corners": len(signs), "stop_corners_on_network": on_net,
                              "stop_signs_on_network": n_signs, "stop_signs_unmatched": n_unmatched}
@@ -458,7 +519,7 @@ def main():
     n_cnn, n_xy, toward = network(B)
     cl, _, cl_tag = HCT.read_blocks()
     outbound = one_way(B, n_cnn, cl)
-    signal, stopped, ctl_src = control(B, n_cnn, toward, {tuple(x) for x in outbound})
+    signal, stopped, ctl_src = control(B, n_cnn, n_xy, toward, {tuple(x) for x in outbound})
     place = HCT.place_index(cl)
     bumps, bumps_src = humped()
     sp, span, placed = speeds(B, place, bumps)

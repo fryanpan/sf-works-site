@@ -1,0 +1,137 @@
+{
+ "about": "DataSF ybh5-27n2 rows typed PENDING SIGNAL or FUTURE SIGNAL that OpenStreetMap shows as built: a highway=traffic_signals node within 100 ft of the row's point. analysis/crash-profiles/calm-inputs.py counts these as signals; the other pending and future rows stay uncounted.",
+ "osm_read": "2026-12-04T18:39:21Z",
+ "source": "OpenStreetMap via Overpass (https://www.openstreetmap.org/node/<osm_node>); DataSF ybh5-27n2 (https://data.sfgov.org/d/ybh5-27n2)",
+ "rows": [
+  {
+   "cnn": "184001",
+   "street1": "03RD ST",
+   "street2": "TONI STONE",
+   "type": "PENDING SIGNAL",
+   "lon": -122.389943,
+   "lat": 37.775406,
+   "osm_node": 11976933640,
+   "osm_ft": 14
+  },
+  {
+   "cnn": "21766001",
+   "street1": "ALEMANY",
+   "street2": "THERESA",
+   "type": "PENDING SIGNAL",
+   "lon": -122.434479,
+   "lat": 37.728732,
+   "osm_node": 258972869,
+   "osm_ft": 11
+  },
+  {
+   "cnn": "23179000",
+   "street1": "17TH AVE",
+   "street2": "TARAVAL",
+   "type": "PENDING SIGNAL",
+   "lon": -122.473553,
+   "lat": 37.743144,
+   "osm_node": 11337742047,
+   "osm_ft": 10
+  },
+  {
+   "cnn": "23182000",
+   "street1": "18TH AVE",
+   "street2": "TARAVAL",
+   "type": "PENDING SIGNAL",
+   "lon": -122.474624,
+   "lat": 37.743097,
+   "osm_node": 12195577866,
+   "osm_ft": 15
+  },
+  {
+   "cnn": "23199000",
+   "street1": "22ND AVE",
+   "street2": "TARAVAL",
+   "type": "PENDING SIGNAL",
+   "lon": -122.478905,
+   "lat": 37.742909,
+   "osm_node": 12195577841,
+   "osm_ft": 20
+  },
+  {
+   "cnn": "23261000",
+   "street1": "24TH AVE",
+   "street2": "TARAVAL",
+   "type": "PENDING SIGNAL",
+   "lon": -122.48105,
+   "lat": 37.742814,
+   "osm_node": 65297144,
+   "osm_ft": 5
+  },
+  {
+   "cnn": "23277000",
+   "street1": "28TH AVE",
+   "street2": "TARAVAL",
+   "type": "PENDING SIGNAL",
+   "lon": -122.485335,
+   "lat": 37.742626,
+   "osm_node": 65306600,
+   "osm_ft": 5
+  },
+  {
+   "cnn": "23553000",
+   "street1": "22ND ST",
+   "street2": "ILLINOIS",
+   "type": "FUTURE SIGNAL",
+   "lon": -122.387313,
+   "lat": 37.758,
+   "osm_node": 7721992910,
+   "osm_ft": 8
+  },
+  {
+   "cnn": "23562000",
+   "street1": "20TH ST",
+   "street2": "ILLINOIS",
+   "type": "FUTURE SIGNAL",
+   "lon": -122.387569,
+   "lat": 37.76055,
+   "osm_node": 65332772,
+   "osm_ft": 6
+  },
+  {
+   "cnn": "27804001",
+   "street1": "41ST AVE",
+   "street2": "CHAIN OF LAKES",
+   "type": "PENDING SIGNAL",
+   "lon": -122.500832,
+   "lat": 37.764398,
+   "osm_node": 8708694062,
+   "osm_ft": 39
+  },
+  {
+   "cnn": "32890000",
+   "street1": "39TH AVE",
+   "street2": "SKYLINE",
+   "type": "PENDING SIGNAL",
+   "lon": -122.496636,
+   "lat": 37.733771,
+   "osm_node": 9345537886,
+   "osm_ft": 39
+  },
+  {
+   "cnn": "34022000",
+   "street1": "CLIPPER COVE",
+   "street2": "TREASURE ISLAND",
+   "type": "PENDING SIGNAL",
+   "lon": -122.371329,
+   "lat": 37.816006,
+   "osm_node": 6903647260,
+   "osm_ft": 47
+  },
+  {
+   "cnn": "34026000",
+   "street1": "SEVEN SEAS",
+   "street2": "TRADE WINDS",
+   "type": "PENDING SIGNAL",
+   "lon": -122.370388,
+   "lat": 37.818187,
+   "osm_node": 65362617,
+   "osm_ft": 21
+  }
+ ]
+}

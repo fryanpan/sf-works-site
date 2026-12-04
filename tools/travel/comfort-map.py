@@ -209,13 +209,13 @@ def mapillary_near(targets, meta):
     street either way. A 360 image faces every way; a flat one nearer a corner than MLY_CORNER_MIN_FT does not count. Facing photos within MLY_NEAR_FT come first, newest first, then the
     rest by distance, one per sequence; with none near, the nearest within MLY_FAR_FT. Headings are the tiles'
     compass_angle; corner picks then take Mapillary's computed_compass_angle (mly_computed_angles())."""
+    tok = mapillary_token()
+    if not tok:   # before the imports, so a machine without the Mapillary packages carries the last photos
+        return None
     import datetime
     import mapbox_vector_tile
     import numpy as np
     from scipy.spatial import cKDTree
-    tok = mapillary_token()
-    if not tok:
-        return None
     T = np.array([(lo * FT_LON, la * FT_LAT) for lo, la in targets])
     tt = cKDTree(T)
     n = 2 ** MLY_Z
@@ -568,6 +568,14 @@ def build(use_mapillary=True):
     per = {p["id"]: p for p in tp["periods"]}
     dflt = per[TP.DEFAULT]
     cnet = cnet0.with_changes(factor=tp["f"][TP.DEFAULT], speed_factor=tp["g"][TP.DEFAULT], tod=True)
+    # the default period's factors, for the trip tools to score on this network (comfort.load(period=...))
+    from lib.stable import write_json
+    os.makedirs(os.path.dirname(comfort.PERIOD_FACTORS), exist_ok=True)
+    write_json(comfort.PERIOD_FACTORS, {"about": "Per-block traffic (f) and speed (g) factors for one time of day, from "
+                                        "tools/travel/comfort-map.py (lib/traffic_periods.py); comfort.load(period=) "
+                                        "applies them.", "period": TP.DEFAULT, "cnn": B["cnn"],
+                                        "f": [float(x) for x in tp["f"][TP.DEFAULT]],
+                                        "g": [float(x) for x in tp["g"][TP.DEFAULT]]}, separators=(",", ":"))
     nodes = RT.node_xy(S)
     lay = read(TRAFFIC)
     layer_row = {r["cnn"]: r for r in lay["blocks"]}
@@ -965,7 +973,11 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
     v = cnet.mot(i)
     tlab = "Peak-hour traffic" if tod is None else "Traffic, " + tod[0]
     r = layer_row.get(cnn)
-    if i in cnet.vol and r is not None:
+    if i in cnet.car_free:   # tools/street-roles/car-free.json: closed to private cars
+        vv, vsrc = cnet.car_free[i]
+        shared.append([tlab, "%s vehicles an hour, both directions" % format(round(v), ","),
+                       "default" if vv == 0 else "modelled", "tools/street-roles/car-free.json: " + vsrc])
+    elif i in cnet.vol and r is not None:
         kind = {"measured": "measured", "modelled": "modelled", "estimated": "modelled"}.get(r.get("kind"), "modelled")
         src = r.get("src") or r.get("kind") or ""
         val = "%s vehicles an hour, both directions" % format(round(v), ",")

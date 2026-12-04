@@ -145,7 +145,9 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
   MOT    two-way peak hour vehicles: a measured peak (crash-profiles.py traffic_tests()), else the residential
          traffic layer's peak, else its daily figure x K (the same order as calm.crossing_volumes() in outcomes.py),
          else the median per lane over blocks of the same centerline class times the road's lanes
-         (class_per_lane(), the rule signals use too). A crossed street with no
+         (class_per_lane(), the rule signals use too). A block closed to private cars
+         (tools/street-roles/car-free.json) takes that file's figure instead, 0 where no vehicle may use it, and
+         is left out of the class medians (load_car_free()). A crossed street with no
          figure takes the same fallback, so its uncontrolled crossing is scored (crossed_volume()). Walking holds
          MOT at the bottom of Jensen's quadratic (ped_mot_floor(), our adjustment [inference — mine]), since his
          MOT^2 term would otherwise score a 6,000-an-hour arterial 99.9% comfortable.
@@ -154,7 +156,9 @@ residential road with sidewalks", a 2.2 m bicycle track, a 1.5 m bicycle lane) o
          kind (residential or main street; speed_ratio()). A Slow Street's limit is SLOW_MPH. SF has no mean speed for most blocks, and counted blocks
          run well under their limit.
   LANE   four or more drive lanes on the road: the block's lanes, plus its other carriageway's on a divided street
-         (the traffic layer's divided_with). The bike score drops it when riding in traffic (bike_segment_utility()).
+         (the traffic layer's divided_with). A block tools/street-roles/one-way-lanes.json lists (two-way in the
+         centerlines, one way with LANES_OP lanes in OpenStreetMap) has LANES_OP lanes, not twice it
+         (load_one_way_lanes()). The bike score drops it when riding in traffic (bike_segment_utility()).
   facility  the extended bikeway data (site/data/bike-history/components.json), by direction of travel: Class I
          path and Class IV separated lane (flex posts or harder, Bryan's ruling of 2026-11-29) read as Jensen's
          "bicycle path / track" (PATH); Class II painted lane as his urban bicycle lane (ULAN); Class III or nothing
@@ -239,6 +243,11 @@ TRAFFIC = os.path.join(ROOT, "data", "extract", "residential-traffic", "blocks.j
 BIKEWAYS = os.path.join(ROOT, "site", "data", "bike-history", "components.json")
 WALK_INPUTS = os.path.join(ROOT, "data", "extract", "walk-inputs", "blocks.json")
 MARKINGS = os.path.join(ROOT, "data", "extract", "crossing-markings", "crossing-markings.json")
+CAR_FREE = os.path.join(ROOT, "tools", "street-roles", "car-free.json")
+ONE_WAY_LANES = os.path.join(ROOT, "tools", "street-roles", "one-way-lanes.json")
+# Per-block traffic and speed factors for a time of day (lib/traffic_periods.py), written by tools/travel/comfort-map.py
+# for the period its map shows by default, so a trip tool can score on the same network: load(period=...).
+PERIOD_FACTORS = os.path.join(ROOT, "data", "extract", "traffic-periods", "factors.json")
 
 KMH_PER_MPH = 1.609344
 M_PER_FT = 0.3048
@@ -605,7 +614,7 @@ class ComfortNetwork:
 
     def __init__(self, blocks, inputs, volumes, bikeways, pairs=None, walk_role=None, defaults=None, level="ls",
                  shifts=None, walk_data=None, occupancy=OCCUPANCY, res_peak=None, nofig_vol="class", markings=None,
-                 simple=False):
+                 simple=False, car_free=None):
         """blocks: streets.json blocks columns. inputs: calm-inputs.json. volumes: {block index: two-way peak
         vehicles an hour} (calm.crossing_volumes()). bikeways: {cnn: {code: row miles}}. pairs: {block index: index
         of the other carriageway} on divided streets. walk_role: stairways and paths, which carry no cars and no
@@ -613,12 +622,17 @@ class ComfortNetwork:
         occupancy: the share of curb spaces taken, for PARK. res_peak: {block index: the traffic layer's residents-only
         peak} and nofig_vol ("class" or "res_peak"): the volume a crossed street with no figure takes
         (crossed_volume()). markings: crossing-markings.json (load_markings()), or None to score every uncontrolled
-        crossing with DEFAULTS' crosswalk and every signal with signal_comfort's ROR_SHARE."""
+        crossing with DEFAULTS' crosswalk and every signal with signal_comfort's ROR_SHARE. car_free: {block index:
+        (two-way peak vehicles an hour, source)} for blocks closed to private cars (load_car_free()): that figure
+        replaces the block's own, and the block is left out of the class medians."""
         self.B = B = blocks
         self.n = len(B["cnn"])
         self.ix = {c: i for i, c in enumerate(B["cnn"])}
         self.inputs = inputs
-        self.vol = volumes
+        self.car_free = dict(car_free or {})
+        open_vol = {i: v for i, v in volumes.items() if i not in self.car_free}   # the class medians' blocks
+        self.vol = dict(open_vol)
+        self.vol.update({i: float(v) for i, (v, _src) in self.car_free.items()})
         self.bikeways = bikeways
         self.pairs = pairs or {}
         self.walk_role = walk_role or [False] * self.n
@@ -647,8 +661,8 @@ class ComfortNetwork:
         self.mean_mph = [sp[c][1] if c in sp and sp[c][4] == "count" else None for c in B["cnn"]]
         self.v85 = [sp[c][0] if c in sp and sp[c][4] == "count" else None for c in B["cnn"]]
         self.speed_ratio = speed_ratio(B, self.mean_mph)
-        self.cls_volume = class_volumes(B, volumes, self.walk_role)
-        self.cls_per_lane = class_per_lane(B, volumes, self.walk_role, self.road_lanes)
+        self.cls_volume = class_volumes(B, open_vol, self.walk_role)
+        self.cls_per_lane = class_per_lane(B, open_vol, self.walk_role, self.road_lanes)
         self.signal = set(inputs["signal_nodes"])
         self.stopped = {(i, p) for i, p in inputs["stopped_approaches"]}
         self.outbound = {(i, p) for i, p in inputs.get("outbound_only", ())}
@@ -1146,12 +1160,55 @@ def load_markings(path=MARKINGS):
     return json.load(open(path, encoding="utf-8"))   # fail loudly: without it every leg would read unmarked
 
 
+def load_car_free(B, path=CAR_FREE):
+    """{block index: (two-way peak vehicles an hour, source)} for the blocks car-free.json lists: its vph (Market
+    Street's buses, taxis and commercial vehicles), else 0, no cars at all."""
+    with open(path, encoding="utf-8") as fh:
+        rows = json.load(fh)["blocks"]
+    ix = {c: i for i, c in enumerate(B["cnn"])}
+    missing = sorted(r["cnn"] for r in rows if r["cnn"] not in ix)
+    if missing:
+        raise ValueError("car-free.json names CNNs streets.json doesn't hold: %s" % missing)
+    return {ix[r["cnn"]]: (float(r.get("vph", 0)), r.get("vph_source") or "Closed to private cars: " + r["why"])
+            for r in rows}
+
+
+def load_one_way_lanes(B, path=ONE_WAY_LANES):
+    """Set each listed block's lanes to its lanes a direction where streets.json doubled them (a streets.json built
+    before one-way-lanes.json existed; one built since already has them). Returns the block indexes changed."""
+    with open(path, encoding="utf-8") as fh:
+        rows = json.load(fh)["blocks"]
+    ix = {c: i for i, c in enumerate(B["cnn"])}
+    changed = []
+    for r in rows:
+        i = ix.get(r["cnn"])
+        if i is None:
+            raise ValueError("one-way-lanes.json names a CNN streets.json doesn't hold: %s" % r["cnn"])
+        if B["lanes"][i] == 2 * B["dir"][i] and B["dir"][i] == r["lanes_op"]:
+            B["lanes"][i] = B["dir"][i]
+            changed.append(i)
+    return changed
+
+
+def period_factors(B, period, path=PERIOD_FACTORS):
+    """([traffic factor], [speed factor]) per block for a time of day, from tools/travel/comfort-map.py's file."""
+    with open(path, encoding="utf-8") as fh:
+        d = json.load(fh)
+    if d["period"] != period:
+        raise ValueError("%s holds period %r, not %r (rerun tools/travel/comfort-map.py)" % (path, d["period"], period))
+    if d["cnn"] != B["cnn"]:
+        raise ValueError("%s lists other blocks than streets.json (rerun tools/travel/comfort-map.py)" % path)
+    return d["f"], d["g"]
+
+
 def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUPANCY, nofig_vol="class",
-         markings=True, simple=True):
+         markings=True, simple=True, period=None):
     """A ComfortNetwork over the held SF inputs, with volumes read as outcomes.py reads them. walk_data False scores
     walking on DEFAULTS alone (the score before the per-block walking inputs). nofig_vol: crossed_volume(). markings
     False scores every uncontrolled crossing unmarked and every signal with ROR_SHARE (the score before
-    crossing-markings.json)."""
+    crossing-markings.json). period: a lib/traffic_periods.py period id ("am"): the network at that time of day,
+    with_changes(tod=True) on the factors tools/travel/comfort-map.py wrote for it, the network its map shows; None,
+    the peak hour."""
     spec = importlib.util.spec_from_file_location(
         "crash_profiles", os.path.join(ROOT, "analysis", "crash-profiles", "crash-profiles.py"))
     CP = importlib.util.module_from_spec(spec)
@@ -1170,6 +1227,7 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
         elif r.get("daily"):
             layer[r["cnn"]] = r["daily"] * k
     B = streets["blocks"]
+    load_one_way_lanes(B)
     vol = CALM.crossing_volumes(B, CP.traffic_tests(), layer)
     ix = {c: i for i, c in enumerate(B["cnn"])}
     res_peak = {ix[r["cnn"]]: float(r["res_peak"]) for r in lay["blocks"]
@@ -1178,5 +1236,9 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
     wd = load_walk_data() if walk_data else None
     mk = load_markings() if markings is True else (markings or None)   # a dict: those markings (comparison runs)
-    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy,
-                          res_peak, nofig_vol, mk, simple)
+    net = ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy,
+                         res_peak, nofig_vol, mk, simple, load_car_free(B))
+    if period is None:
+        return net
+    f, g = period_factors(B, period)
+    return net.with_changes(factor=f, speed_factor=g, tod=True)

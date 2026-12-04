@@ -18,7 +18,7 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 
 **R3. High school uses the schools each zip's students attend, and counts students.** Each block's trips are its zip's SFUSD 9-12 students by school (2025-26). A block is shaded by the share of its students whose trip is competitive, and the citywide or district figure is students over students. Elementary and middle school go to the nearest SFUSD school.
 - 2026-12-02: "Yeah, high school is like work, people go all over. For elementary, more people go to the local school." Then: "Count students instead of blocks and use the same 1.5x threshold. And have. away to summarize that per block and over the whole city or district."
-- Test: `py` MapData.test_high_school_counts_students; `js` R3.
+- Test: `py` MapData.test_high_school_counts_students, SchoolSet (walk, bike and car go to the same 72 elementary and 21 middle schools); `js` R3.
 
 **R4. Some trips go to the third-nearest place.** Doctor or clinic, major grocery, restaurant, pizza and coffee shop use the third-nearest place; every other single-place trip uses the nearest.
 - 2026-12-02: "In other people's research, check how they search for this -- like is it just the closest doctor? Or closest couple of doctors and clinics? People don't always go to the closest doctor." On the food types and the third-nearest rule: "Sounds good".

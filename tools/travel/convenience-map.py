@@ -124,6 +124,11 @@ COMMUTES = ROOT / "site/data/street-roles/commutes.json"
 
 # routes.json, transit.json and out/full-map/blocks.json are by these six, in this order
 PLACES = ["grocery", "elementary", "high", "library", "park", "commercial"]
+# The walk and bike trips are scored on the network at the comfort map's default time of day (lib/traffic_periods.py
+# DEFAULT, the weekday AM peak, 6 to 9 am; tools/travel/comfort-map.py writes its factors), the window DEPART_HHMM's
+# 8:00 departure falls in, so a trip and the comfort map read the same traffic on every block (QA, 2026-12-04: on the
+# peak hour an uncounted two-lane residential street read 169 vehicles an hour, on the map about 83).
+TRIP_PERIOD = "am"
 KINDS = [("grocery", "Any grocery store"), ("major", "Major grocery store"), ("elementary", "Elementary school"),
          ("middle", "Middle school"), ("high", "High school"), ("library", "Library"),
          ("park", "All parks"), ("park50", "Large parks (> 50 acres)"), ("ggp", "Golden Gate Park"),
@@ -573,10 +578,10 @@ def routes():
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load()
+    cnet = comfort.load(period=TRIP_PERIOD)
     if cnet.B["cnn"] != S["blocks"]["cnn"]:
         sys.exit("lib/comfort.py's blocks differ from %s" % RT.STREETS)
-    T = RT.trip_set(S)
+    T = RT.trip_set(S, dest_types())
     pop, homes, places, pts = T["pop"], T["homes"], T["places"], T["pts"]
     geoids = [r["geoid"] for r in T["recs"]]
     C = read(COMMUTES)
@@ -764,8 +769,8 @@ def walkbike_paths():
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load()
-    T = RT.trip_set(S)
+    cnet = comfort.load(period=TRIP_PERIOD)
+    T = RT.trip_set(S, dest_types())
     homes, places, pts, recs = T["homes"], T["places"], T["pts"], T["recs"]
     R = read(ROUTES)
     HM = read(HIGH)
@@ -999,8 +1004,8 @@ def high_minutes(a):
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load()
-    T = RT.trip_set(S)
+    cnet = comfort.load(period=TRIP_PERIOD)
+    T = RT.trip_set(S, dest_types())
     H = read(HIGH_SCHOOLS)
     sch = H["schools"]
     homes, recs = T["homes"], T["recs"]
@@ -1232,8 +1237,8 @@ def assigned_minutes(a):
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load()
-    T = RT.trip_set(S)
+    cnet = comfort.load(period=TRIP_PERIOD)
+    T = RT.trip_set(S, dest_types())
     A = read(ASSIGNED_SCHOOLS)
     sch = A["schools"]
     homes, recs = T["homes"], T["recs"]
@@ -1408,8 +1413,8 @@ def nth_minutes(a):
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load()
-    T = RT.trip_set(S)
+    cnet = comfort.load(period=TRIP_PERIOD)
+    T = RT.trip_set(S, dest_types())
     recs = T["recs"]
     nets = comfort_nets(RT, S, cnet)
     variants = {"walk": ("walk", WALK_FPM, WALK_FPM), "walk_c": ("walk", WALK_FPM, None),

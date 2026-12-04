@@ -58,6 +58,37 @@ class Params(unittest.TestCase):
         self.assertEqual(p["limit_min"], 60)
 
 
+class SchoolSet(unittest.TestCase):   # R3
+    """Elementary and middle school: walk, bike and car go to the same SFUSD schools (dest_types()), not the walk and
+    bike to the nearest of every school destinations.json lists, private and charter included (QA C1, 2026-12-04)."""
+
+    def test_every_trip_set_takes_the_sfusd_schools(self):
+        src = (ROOT / "tools/travel/convenience-map.py").read_text()
+        calls = src.count("RT.trip_set(")
+        self.assertGreater(calls, 0)
+        self.assertEqual(src.count("RT.trip_set(S, dest_types())"), calls)
+
+    def test_sfusd_set(self):
+        t = CM.dest_types()
+        self.assertEqual(len(t["elementary"]["points"]), 72)
+        self.assertEqual(len(t["middle"]["points"]), 21)
+        self.assertLess(72, len(CM.read(CM.DESTS)["types"]["elementary"]["points"]))
+
+    def test_walk_places_are_sfusd_schools(self):   # needs numpy and scipy (not in CI)
+        try:
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy and scipy")
+        RT = paths.load("residents-travel.py", "residents_travel")
+        S = RT.read(RT.STREETS)
+        T = RT.trip_set(S, CM.dest_types())
+        pts = CM.dest_types()["elementary"]["points"]
+        for m in ("walk", "bike"):
+            nodes, _g = T["snap"]([(x, y) for x, y, _f in pts], m)
+            self.assertEqual(set(T["places"]["elementary"][m]), {int(n) for n in nodes if n >= 0})
+
+
 class BikeRule(unittest.TestCase):   # R13
     def test_mostly_walked_is_no_bike_trip(self):
         self.assertIsNone(CM.bike_rule(10.0, None, 0.6))

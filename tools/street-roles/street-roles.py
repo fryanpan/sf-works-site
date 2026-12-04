@@ -23,7 +23,9 @@ INPUTS, all held copies read by the scripts named, none refetched here except th
   DataSF 3t7b-gebn   posted speed limits by CNN. 0 is the 25 mph default, 99 a freeway (read as 45 here).
   SFMTA MTA.CTA_trafficlanes  LANES_OP by CNN, through pipeline/crash-augment/street/street_sources.py. On a
                      two-way street the count reads as one direction (street_fields.py), so a two-way block's
-                     total is twice it. A block with no count, or 0, takes 1 a direction.
+                     total is twice it, except on the blocks one-way-lanes.json lists (two-way in the
+                     centerlines, one way with LANES_OP lanes in OpenStreetMap). A block with no count, or
+                     0, takes 1 a direction.
   SFMTA Bike Comfort Index, 2023 draft  data/extract/sfmta-bci/scores.json: lts_ft and lts_tf, 1 to 4. A block's
                      stress is the higher direction's, as analysis/crash-profiles/crash-profiles.py reads it.
   Bikeways today     site/data/bike-history/components.json (the extended bikeway data: SFMTA's layer plus
@@ -48,7 +50,8 @@ ROLES, the default, in this order (ROLE_RULES below carries the sentence the pag
   bike     any other block on the plan's network.
   local    every other surface street: residential streets (5).
   A block listed in car-free.json (closed to private cars, such as the Upper Great Highway since Prop K) is read as a
-  residential street ("carfree"), so it is never through and never shadows a parallel street.
+  residential street ("carfree"), so it is never through and never shadows a parallel street; a row marked keep_role
+  (Market Street, where Muni, taxis and commercial vehicles still run) keeps its class's role.
   Road tunnels (classcode 5 rows named "... TUNL": Broadway's Robert C Levy Tunnel and the Stockton Street tunnel) are
   read as arterials, so they are through ("tunnel") unless the plan rule makes them bike streets. Then
   thin_parallel makes a through block local ("par") where a busier through street runs parallel within 700 ft,
@@ -158,6 +161,7 @@ TRACED = os.path.join(ROOT, "site", "data", "north-star", "traced.geojson")
 MUNI = os.path.join(ROOT, "data", "muni-streets", "blocks.json")
 BLOCKS = os.path.join(ROOT, "data", "extract", "census-blocks", "2020.json")
 CAR_FREE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "car-free.json")
+ONE_WAY_LANES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "one-way-lanes.json")
 CALM_FILE = os.path.join(SITE_DATA, "calm.json")
 COMFORT_FILE = os.path.join(SITE_DATA, "comfort.json")
 CALM_INPUTS = os.path.join(ROOT, "data", "extract", "calm-inputs", "calm-inputs.json")
@@ -604,7 +608,9 @@ def prepare(args):
     aa, aa_year = all_ages_today()
     plan = plan_blocks()
     muni = set(json.load(open(MUNI, encoding="utf-8"))["blocks"])
-    car_free = {b["cnn"] for b in json.load(open(CAR_FREE, encoding="utf-8"))["blocks"]}
+    cf_rows = json.load(open(CAR_FREE, encoding="utf-8"))["blocks"]
+    car_free = {b["cnn"] for b in cf_rows if not b.get("keep_role")}
+    one_way_lanes = {b["cnn"] for b in json.load(open(ONE_WAY_LANES, encoding="utf-8"))["blocks"]}
 
     blocks = []
     for r in rows:
@@ -622,9 +628,10 @@ def prepare(args):
     blocks.sort(key=lambda x: int(x[0]))
     if len({b[0] for b in blocks}) != len(blocks):
         raise SystemExit("prepare: duplicate CNNs among the kept blocks")
-    missing = car_free - {b[0] for b in blocks}
-    if missing:
-        raise SystemExit("prepare: car-free.json names CNNs the centerlines no longer keep: %s" % sorted(missing))
+    for f, listed in ((CAR_FREE, {b["cnn"] for b in cf_rows}), (ONE_WAY_LANES, one_way_lanes)):
+        missing = listed - {b[0] for b in blocks}
+        if missing:
+            raise SystemExit("prepare: %s names CNNs the centerlines no longer keep: %s" % (os.path.basename(f), sorted(missing)))
 
     node_ix, node_xy = {}, []
     for _, _, _, _, a, b, co in blocks:
@@ -648,7 +655,8 @@ def prepare(args):
         two_way = (r.get("oneway") or "B") == "B"
         per = lane.get(cnn) or 1
         mph = speed.get(cnn, 25)
-        total_lanes = per * 2 if two_way else per
+        # one-way-lanes.json: two-way in the centerlines, one way with LANES_OP lanes in OpenStreetMap, so not doubled
+        total_lanes = per * 2 if two_way and cnn not in one_way_lanes else per
         rated = cnn in lts
         if rated:
             t = lts[cnn]

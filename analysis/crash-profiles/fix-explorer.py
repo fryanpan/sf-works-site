@@ -311,6 +311,7 @@ DISPLAY = {
     "area-wide-engineered-20mph-zones": "20 mph zones with speed humps on residential streets",
     "lane-reduction-road-diet": "Road diet",
     "quick-build-separated-lane": "Build the Biking and Rolling Plan's separated bikeways with posts",
+    "connected-network-plan": "The Biking and Rolling Plan's connected network",
     "school-zone-measures": "School zone measures",
     "setback-stop-line-and-bike-box": "Set-back stop line and bike box",
     "lower-speed-limits": "Lower posted limits without physical change",

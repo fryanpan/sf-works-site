@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-20T13:33:25",
+ "generated": "2026-12-04T04:58:43",
  "years": "2019\u20132026",
  "terms": [
   "bikeway",
@@ -40,15 +40,15 @@
   "encroachment": 441,
   "street renaming": 17,
   "sidewalk widening": 72,
-  "streetscape": 582,
+  "streetscape": 583,
   "Slow Streets": 87,
   "car-free": 57,
   "street closure": 64,
   "transit-only": 87,
   "road diet": 5,
-  "pedestrian safety": 343,
+  "pedestrian safety": 344,
   "Better Streets": 176,
-  "traffic signal": 141,
+  "traffic signal": 142,
   "crosswalk": 142,
   "curb ramp": 71,
   "bicycle network": 65
@@ -58,9 +58,9 @@
    "2020: Discussion"
   ]
  },
- "files": 1632,
+ "files": 1634,
  "addressOnly": 2,
- "offTopic": 1503,
+ "offTopic": 1505,
  "unparsed": [
   "https://sfgov.legistar.com/LegislationDetail.aspx?ID=4630830&GUID=A4507D7C-74A7-4729-9CCB-44B719157E75&FullText=1",
   "https://sfgov.legistar.com/LegislationDetail.aspx?ID=4553871&GUID=4E70B526-9A85-4641-9CF2-39882548436F&FullText=1",

@@ -147,6 +147,7 @@ sys.path.insert(0, os.path.join(ROOT, "lib"))
 import calm as CALM  # noqa: E402  (lib/calm.py: the calm street test, shared with the Street Roles Map)
 import trip_weights  # noqa: E402  (lib/trip_weights.py: per-block use and turns from every trip)
 import ltn_corridors  # noqa: E402  (lib/ltn_corridors.py: the calmed bike corridors through low-traffic cells)
+import local_mains  # noqa: E402  (lib/local_mains.py: the Street Roles map's local-role main streets)
 import comfort as CF  # noqa: E402  (lib/comfort.py: the continuous comfort score the calm routes figure uses)
 _spec = importlib.util.spec_from_file_location("crash_profiles", os.path.join(HERE, "crash-profiles.py"))
 CP = importlib.util.module_from_spec(_spec)
@@ -176,6 +177,14 @@ CALM_PEAK = CALM.CALM_PEAK
 CALM_MPH, SPEED_MIN, CUT_STRESS, CROSS_DELAY = CALM.CALM_MPH, CALM.SPEED_MIN, CALM.CUT_STRESS, CALM.CROSS_DELAY
 low_share = CALM.low_share
 WEEKDAYS_A_YEAR = 328.99   # fixes/traffic-lever.json's weekday equivalents a year
+# A local-access-only main street's traffic (low, mid, high calm), as a factor on today's on the treated blocks and on
+# the parallel through blocks its through drivers move to: Toronto's King Street pilot, King down 64.4%, about 80% and
+# 88.6% at its screenlines, the parallel streets up 4.6% and 5.6% at the peaks and Wellington 12% (City of Toronto,
+# King Street Transit Pilot annual summary, 2019, p. 7, https://www.toronto.ca/wp-content/uploads/2019/04/8fb5-TS_King-
+# Street-Annual-Dashboard_Final.pdf [primary — read 2026-12-03]). Graded in data/evidence/studies.json:
+# toronto-2019-king-street-pilot.
+LOCAL_MAIN_TRAFFIC = (0.356, 0.2, 0.114)
+LOCAL_MAIN_PARALLEL = (1.12, 1.05, 1.0)
 # Each filtering fix's own traffic effect on the streets it filters, as a factor on today's measured peak hour.
 FILTER_TRAFFIC = {
     "slow": (round(0.38 / 0.875, 3),
@@ -434,25 +443,18 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None, per_bl
     # fix -> (rule text, function(q) -> apply kwargs, scale)
     R = {}
     sep_miles = (ft(main_open) / 5280, ft(main_idx) / 5280, (ft(main_idx) - ft(main_open)) / 5280)
-    R["quick-build-separated-lane"] = (
-        "the %.0f miles of arterial and collector street without a separated bikeway today (of %.0f miles) get quick-build "
-        "lanes with flex posts, the lowest bike stress and calm for biking whatever the traffic and speed beside them; "
-        "their intersections are still scored on their own. The cost leaves out the %.0f miles already separated. Our "
-        "routes take the shortest path, so they overcount riding on main streets" % sep_miles,
-        lambda q: dict(fn=sep, separates="posts"))
+    R["quick-build-separated-lane"] = ("the plan's separated, car-free and path blocks become bike stress 1 and calm for biking whatever the "
+                                   "traffic beside them (its separated lanes are priced as quick-build with flex posts); their "
+                                   "intersections are still scored on their own",
+                                   lambda q: dict(fn=lambda i: (1, wk_raw[i]) if B["plan"][i] in ("S", "C", "P") else None,
+                                                  separates=lambda i: "posts" if B["plan"][i] == "S" else "hard"))
     R["curb-protected-bike-lane"] = (
         "the %.0f miles of arterial and collector street without a separated bikeway today (of %.0f miles) get "
         "curb-protected lanes, the lowest bike stress and calm for biking whatever the traffic and speed beside them; "
         "their intersections are still scored on their own. The cost leaves out the %.0f miles already separated. Our "
         "routes take the shortest path, so they overcount riding on main streets" % sep_miles,
         lambda q: dict(fn=sep, separates="hard"))
-    for fid in ("quick-build-separated-lane", "curb-protected-bike-lane"):
-        cost_share[fid] = ft(main_open) / ft(main_idx)
-    R["connected-network-plan"] = ("the plan's separated, car-free and path blocks become bike stress 1 and calm for biking whatever the "
-                                   "traffic beside them (its separated lanes are priced as quick-build with flex posts); their "
-                                   "intersections are still scored on their own",
-                                   lambda q: dict(fn=lambda i: (1, wk_raw[i]) if B["plan"][i] in ("S", "C", "P") else None,
-                                                  separates=lambda i: "posts" if B["plan"][i] == "S" else "hard"))
+    cost_share["curb-protected-bike-lane"] = ft(main_open) / ft(main_idx)
     # Filters slow the cell blocks they'd sit on that have had no speed treatment (lib/ltn_corridors.py filter_slowed):
     # a block humped today or a Slow Street today keeps its own measured or pooled speed. The package adds humps on the
     # plan's Shared streets and today's Slow Streets through the cells; on a block it humps, the hump's cut replaces the
@@ -630,6 +632,9 @@ COMFORT_NOT_SIZED = {
     "leading-bike-interval": "the HCM bicycle score at a signal has no term for a head start",
     "countdown-signals": "the HCM walking score at a signal has no term for a countdown",
     "stop-as-yield-at-red-lights": "biking through a signal takes the signal's level; the score has no term for a rider's own red",
+    "circulation-plan-sectors": "Ghent's sector streets lost 37% of their peak-hour traffic (Stad Gent, Evaluatierapport "
+                                "Circulatieplan 2019, Tabel 4-2 and 4-3), but the record names no SF district to split into "
+                                "sectors, so there are no blocks to apply it to",
 }
 COMFORT_SCRAMBLE_SRC = (
     "an exclusive pedestrian phase stops every car while people cross, so the HCM walking score's turning term, "
@@ -642,23 +647,27 @@ COMFORT_SCRAMBLE_SRC = (
 
 SPEED_NOTE = (". The comfort score reads a shared street by its posted limit, lanes and traffic, so a slower 85th "
               "percentile counts on walking and on streets with a bike lane, not on a shared street")
+FID_LOCAL_MAIN = "local-access-main-streets"
 COMFORT_RULE = {
-    "quick-build-separated-lane": "the %.0f miles of arterial and collector street without a separated bikeway today get "
-                                  "quick-build lanes with flex posts, which SF residents rate 74%% comfortable on average "
-                                  "(EMC 2023); their corners are still scored on their own",
+    "quick-build-separated-lane": "the plan's separated blocks get lanes with flex posts and its car-free and path blocks a "
+                                  "rigid barrier, scored at SF residents' 74% and 80% (EMC 2023); their corners are still "
+                                  "scored on their own",
     "curb-protected-bike-lane": "the %.0f miles of arterial and collector street without a separated bikeway today get "
                                 "curb-protected lanes, which SF residents rate 80%% comfortable on average (EMC 2023, a more "
                                 "rigid barrier); their corners are still scored on their own",
-    "connected-network-plan": "the plan's separated blocks get lanes with flex posts and its car-free and path blocks a rigid "
-                              "barrier, scored at SF residents' 74% and 80%; their corners are still scored on their own",
-    LTN_ID: "filters cut traffic on every cell block by about a third (London's median), so each block and each crossing of "
+    LTN_ID: "filters cut traffic on every cell block by about a third (London's median, Thomas and Aldred 2024), and not on "
+            "the main roads around the cells, where diverted traffic goes, so each block and each crossing of "
             "a cell street scores on the lower traffic, and slow the 85th percentile 0/1.5/3.5 mph on cell blocks with no "
             "humps or Slow Street today" + SPEED_NOTE,
     LTN_PACKAGE_ID: "the cell program's filters, plus humps on the cells' calmed bike corridors (the Biking and Rolling Plan's "
                     "Shared streets and today's Slow Streets through the cells), cutting the 85th percentile 3/5.3/7 mph there in "
                     "place of the filters' cut" + SPEED_NOTE,
+    FID_LOCAL_MAIN: "the main streets the Street Roles map makes local in District 3 go local-access only, their traffic "
+                    "down to 0.2 of today's (0.36 to 0.11, Toronto's King Street), and the parallel through streets take "
+                    "5% more (0 to 12%); Muni stays",
     "street-hierarchy-through-network": "side streets off the through network go access-only, their traffic down by about a "
-                                        "third (London's LTN median), which each block and crossing scores; its effect on speed "
+                                        "third (London's LTN median, Thomas and Aldred 2024), and not on the through network, "
+                                        "where diverted traffic goes, which each block and crossing scores; its effect on speed "
                                         "isn't sized",
     "slow-streets-network": "new Slow Streets on one-lane cell streets posted 25 mph or less score at SF residents' 55% for a "
                             "Slow Street (EMC 2023), with traffic down to 0.43 of today's and speeds 1.8/3.6 mph lower; a "
@@ -882,6 +891,10 @@ def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
     slowed, hump_set = [i for i in lc["filter_slowed"] if not C.walk_role[i]], set(lc["humps"])
     cell_idx = blocks(lambda i: B["cnn"][i] in cells)
     hier_idx = blocks(lambda i: B["cls"][i] == 5 and not B["muni"][i] and B["cnn"][i] not in hin)
+    lm_set = set(place.get("local_main", ()))
+    lm_idx = blocks(lambda i: B["cnn"][i] in lm_set)
+    sr = local_mains.load()
+    lm_par = [j for j in local_mains.parallel(sr, lm_idx, dist or local_mains.districts(sr)) if B["cnn"][j] not in lm_set]
     slow_new = blocks(lambda i: B["cnn"][i] in cells and B["cnn"][i] not in slow and B["dir"][i] < 2 and B["mph"][i] <= 25)
     diet_idx = blocks(lambda i: main_(i) and B["dir"][i] == 2)
     res25 = lambda i: B["mph"][i] == 25 and B["cls"][i] == 5  # noqa: E731
@@ -905,13 +918,14 @@ def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
     plan_s = blocks(lambda i: B["plan"][i] == "S")
     plan_cp = blocks(lambda i: B["plan"][i] in ("C", "P"))
     K = {
-        "quick-build-separated-lane": lambda q: {"separated": main_open},
+        "quick-build-separated-lane": lambda q: {"separated": plan_s, "hard": plan_cp},
         "curb-protected-bike-lane": lambda q: {"hard": main_open},
-        "connected-network-plan": lambda q: {"separated": plan_s, "hard": plan_cp},
-        "connected-network-plan-curb": lambda q: {"hard": plan_s + plan_cp},
+        "quick-build-separated-lane-curb": lambda q: {"hard": plan_s + plan_cp},
         LTN_ID: lambda q: ltn_kw(q),
         LTN_PACKAGE_ID: lambda q: ltn_kw(q, True),
         "street-hierarchy-through-network": lambda q: {"factor": {i: FILTER_TRAFFIC["hierarchy"][0] for i in hier_idx}},
+        FID_LOCAL_MAIN: lambda q: {"factor": dict({j: LOCAL_MAIN_PARALLEL[q] for j in lm_par},
+                                                  **{i: LOCAL_MAIN_TRAFFIC[q] for i in lm_idx})},
         "slow-streets-network": lambda q: {"slow_on": slow_new, "slow_cut": SLOW["mph"][q],
                                            "factor": {i: FILTER_TRAFFIC["slow"][0] for i in slow_new}, "scale": 0.1},
         "lane-reduction-road-diet": lambda q: dict(cut(diet_idx, DIET, q), lanes={i: (B["lanes"][i] // 2, 1) for i in diet_idx}),
@@ -1134,7 +1148,7 @@ def main():
     lever = json.load(open(LEVER, encoding="utf-8"))
     LEVER_IN = lever["inputs"]
     LEVER_CAR_SHARE = lever["car_share_today"] / 100
-    own_rule = {LTN_ID, LTN_PACKAGE_ID, "connected-network-plan", "street-hierarchy-through-network", "slow-streets-network"}
+    own_rule = {LTN_ID, LTN_PACKAGE_ID, "quick-build-separated-lane", "street-hierarchy-through-network", "slow-streets-network"}
     for f in fm["fixes"]:
         ms = f.get("mode_shift") or {}
         c = ms.get("car_trips_removed_a_year")
@@ -1199,7 +1213,7 @@ def main():
 
     stack_ids = {k_: [x["id"] for x in v["steps"]] for k_, v in fm["stacks"].items() if k_ in STACK_KEYS}
     base, cal, unders, ranges = calm_fixes(C, trips, turns)
-    sep_ids = ("quick-build-separated-lane", "curb-protected-bike-lane", "connected-network-plan")
+    sep_ids = ("quick-build-separated-lane", "curb-protected-bike-lane")
     _, cal_ex, _, _ = calm_fixes(C_ex, trips, turns, only=sep_ids)
     # The separated lanes' band (studies.json: cicchino-2020-protected-lane-types, monsere-2014-green-lanes-comfort,
     # dixon-2023-separated-lane-cmfs): the low is calm_if_hard_only, the reading Cicchino et al. 2020 supports (light
@@ -1218,8 +1232,6 @@ def main():
     for fid in sep_ids:
         cal[fid]["rule"] += (". A signal counts as a calm crossing and turns aren't scored, so a busy intersection along "
                              "the lane is mostly not tested")
-    cal["connected-network-plan"]["rule"] += (
-        ". The low, %.1f points, is the reading in which flex posts don't count (Cicchino et al. 2020)" % cal_ex["connected-network-plan"]["mean"])
     for k_ in ("len", "hump_cut"):   # the bikeways' only spread is the pool their blocks' speed comes from
         if k_ == "len":
             C.use_strata("len")
@@ -1245,13 +1257,13 @@ def main():
     # calm test stays beside it as calm_passfail, the summary figure.
     per_block = {}
     cbase, ccal, cranges, cdist = comfort_fixes(C, trips, turns, dist=block_districts(streets), per_block=per_block)
-    per_block.pop("connected-network-plan-curb", None)
+    per_block.pop("quick-build-separated-lane-curb", None)
     open_mi = sum(B["ft"][i] for i in range(C.n) if not C.walk_role[i] and B["cls"][i] in (2, 3, 4) and not C.sep[i]) / 5280
     comfort_calm = {}
-    curb = ccal.pop("connected-network-plan-curb")
-    cranges.pop("connected-network-plan-curb")
+    curb = ccal.pop("quick-build-separated-lane-curb")
+    cranges.pop("quick-build-separated-lane-curb")
     for d_ in cdist.values():
-        d_.pop("connected-network-plan-curb", None)
+        d_.pop("quick-build-separated-lane-curb", None)
     for fid, v in ccal.items():
         rule = COMFORT_RULE.get(fid)
         if rule is None:
@@ -1261,7 +1273,7 @@ def main():
         comfort_calm[fid] = dict(v, rule=rule)
         if "cost_share" in cal.get(fid, {}):
             comfort_calm[fid]["cost_share"] = cal[fid]["cost_share"]
-    comfort_calm["connected-network-plan"]["curb"] = curb["mean"]   # the merged card's curb-protected line
+    comfort_calm["quick-build-separated-lane"]["curb"] = curb["mean"]   # the merged card's curb-protected line
     for fid, v in comfort_calm.items():
         if not v["rule"]:
             sys.exit("outcomes.py: %s has a comfort figure but no rule text" % fid)

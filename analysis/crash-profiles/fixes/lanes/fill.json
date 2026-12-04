@@ -7176,6 +7176,51 @@
     "source": "SFMTA 18-month report via repo note (low); Budd, Newstead et al. (MUARC), Evaluation of the ACT Road Safety Camera Program, 2018, Table 26 (high); FRED AEXUSAL, USD per AUD, 2017 annual",
     "tag": "[secondary — verify] (low); [primary — read 2026-11-29] (high)"
    }
+  },
+  {
+   "id": "local-access-main-streets",
+   "fill_action": "new",
+   "name": "Local-access-only main streets: the main streets the Street Roles map makes local, with through traffic turned off at each corner",
+   "lever": "traffic volume and filtering",
+   "how_it_works": "Turn rules at each corner (right turn only, no straight through, Muni and bikes excepted) keep every address reachable by car but send through drivers to the busier parallel street a block away, as Toronto's King Street and SF's Market Street did.",
+   "groups": [],
+   "unit": "corner along the treated blocks, one set of turn signs at each",
+   "cost": {
+    "low": 1000,
+    "high": 12000,
+    "year": 2026,
+    "unit": "per corner: entry-ban signs at $1,000 to $5,000 (the LTN cell program record's SFCTA figure) up to a blank-out turn sign with warning signs and striping at $12,000 (SFCTA District 2 Safety Study, Table 6-1, in the left-turn-restrictions record). Enforcement, which King Street and Market Street both needed, isn't priced",
+    "source": "ltn-cell-program-citywide and left-turn-restrictions records (SFCTA memos 2025-02-25 and 2025-09-03; SFCTA District 2 Safety Study)",
+    "tag": "[secondary — repo records, verify]"
+   },
+   "life_years": 10,
+   "sf_now": "No main street is local-access only. Market Street has been closed to private cars from 10th Street to Steuart since January 29, 2020, with Muni, taxis and commercial vehicles allowed [secondary — verify]; ride-hail and robotaxis were let back on in 2025 [web search — verify].",
+   "sf_evidence": "SF's own result: injury crashes on car-free Market Street (10th to Steuart, private cars off from January 2020) against the other main-street blocks of Districts 3 and 6, 2018-2019 against 2021-2024: people hurt 0.67 of before (95% range 0.53 to 0.84), crashes 0.62 (0.49 to 0.79), killed or seriously hurt 0.53 (0.27 to 1.03) (analysis/crash-profiles/market-street-result.py, out/crash-augment/profiles/market-street-result.json) [inference — mine, from the SWITRS crash table]",
+   "who_decides": "SFMTA Board: turn restrictions and limiting a street to certain vehicles are SFMTA's under Charter §8A.102(b) [primary — read 2026-11-28, per the filters-closures path]. A sign-posted turn rule is not the selective gate that Vehicle Code §21101.6 bars [primary — read 2026-11-28, per the filters-closures path].",
+   "evidence_grade": "low: one SF street with a stronger treatment, before and after against comparison blocks; Toronto's King Street measured traffic, not crashes; Ghent, Oslo and Barcelona's superblocks published no injury comparison.",
+   "displacement": "Toronto's King Street: King down 64% to 89% at its screenlines, parallel streets up 4.6% and 5.6% at the peaks (Wellington up to 12%), and all traffic across Bay Street down 7% (City of Toronto, King Street Transit Pilot annual summary, 2019) [primary — read 2026-12-03]. Barcelona's 11 streets: +0.7% on adjacent parallel streets [web search — verify].",
+   "sources": [
+    {
+     "title": "City of Toronto 2019, King Street Transit Pilot annual summary, Nov 2017 to Dec 2018 (car volumes, p. 7)",
+     "url": "https://www.toronto.ca/wp-content/uploads/2019/04/8fb5-TS_King-Street-Annual-Dashboard_Final.pdf",
+     "tag": "[primary — read 2026-12-03]"
+    },
+    {
+     "title": "SF Works, market-street-result.py (car-free Market Street crashes against District 3 and 6 main streets)",
+     "url": "analysis/crash-profiles/market-street-result.py",
+     "tag": "[inference — mine]"
+    },
+    {
+     "title": "Pérez et al. 2025, Environmental and health effects of the Barcelona superblocks, BMC Public Health (no injury outcome)",
+     "url": "https://doi.org/10.1186/s12889-025-21835-z",
+     "tag": "[primary — read 2026-12-03, abstract]"
+    },
+    {
+     "title": "Stad Gent 2019, Evaluatierapport Circulatieplan Gent (no injury comparison area)",
+     "url": "https://www.Stad.Gent/sites/default/files/onepager/cta/Evaluatierapport%20Circulatieplan%20Gent%202019%20finaal.pdf",
+     "tag": "[secondary — verify]"
+    }
+   ]
   }
  ],
  "gaps": [

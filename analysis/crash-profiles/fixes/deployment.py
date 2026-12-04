@@ -582,6 +582,10 @@ def main():
     P["ltn-cells-calmed-bike-corridors"] = place(
         "candidate low-traffic cells", u("ltn_cells"), 0, "reach.json's candidate cells of at least 0.5 miles, the LTN cell program's cells [inference — mine]", "fix-map.json sf_now (lane research)", "2026-11-28",
         "No cell is filtered as a whole, so no cell has calmed bike corridors through it either.")
+    P["local-access-main-streets"] = place("local-role main-street miles", u("local_main_miles"), 0,
+                    "reach.json's local_main_miles: main-street blocks the Street Roles map gives the local role, District 3",
+                    "site/data/street-roles/streets.json", "2026-12-03",
+                    "None is access-only today; car-free Market Street east of 10th (2020) is SF's one main street closed to through cars.")
     P["superblock-and-car-free-centre-program"] = place("superblocks", None, 0, "no SF count of superblock-sized areas", "fix-map.json sf_now (lane research)", "2026-11-28",
                                                         "None; car-free JFK Drive and the Great Highway are park roads.", share=0.0)
     P["school-streets-citywide-program"] = place(

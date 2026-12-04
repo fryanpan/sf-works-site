@@ -5414,6 +5414,28 @@
      "tag": "[secondary — verify]"
     }
    ]
+  },
+  "local-access-main-streets": {
+   "path": "filters-closures",
+   "bodies": [
+    "SFMTA Board",
+    "City Traffic Engineer"
+   ],
+   "who": "The SFMTA Board sets turn restrictions and can limit a street to certain vehicles (Charter §8A.102(b)) [primary — read 2026-11-28]; a sign-posted turn rule needs no state law, unlike a camera or permit gate (Vehicle Code §21101.6) [primary — read 2026-11-28].",
+   "where": "Toronto's King Street (through ban with local access, 2017, made permanent 2019) and SF's own car-free Market Street (2020) [primary — read 2026-12-03].",
+   "effect": "every family on the treated blocks: -33% people hurt at most (SF's car-free Market Street, 0.67 of before against comparison blocks), -16% mid, no effect low [inference — mine]",
+   "sources": [
+    {
+     "title": "City of Toronto 2019, King Street Transit Pilot annual summary, Nov 2017 to Dec 2018 (car volumes, p. 7)",
+     "url": "https://www.toronto.ca/wp-content/uploads/2019/04/8fb5-TS_King-Street-Annual-Dashboard_Final.pdf",
+     "tag": "[primary — read 2026-12-03]"
+    },
+    {
+     "title": "Vehicle Code §21101.6, no gates or selective devices",
+     "url": "https://california.public.law/codes/vehicle_code_section_21101.6",
+     "tag": "[primary — read 2026-11-28]"
+    }
+   ]
   }
  }
 }

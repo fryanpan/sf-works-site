@@ -619,12 +619,22 @@ class Reach(object):
         return place, mvs
 
     def left(self, cid):
-        """The fraction of sites not yet treated, where reach.json gives SF's count of what is done."""
+        """The fraction of sites not yet treated: reach.json's count of what is done, else fixes/fix-status.json's
+        share in place, unless reach.json nets by place or the fix's place rule already leaves the built part out."""
         t = (self.cfg.get(cid) or {}).get("treated") or {}
-        return 1.0 - t["fraction"] if "fraction" in t else 1.0
+        if "fraction" in t:
+            return 1.0 - t["fraction"]
+        st = STATUS["fixes"].get(cid) or {}
+        if "by_place" in t or st.get("net") is False or not st.get("share_in_place"):
+            return 1.0
+        return max(0.0, 1.0 - st["share_in_place"])
 
     def net_note(self, cid):
         t = (self.cfg.get(cid) or {}).get("treated") or {}
+        if not t and self.left(cid) != 1.0:
+            st = STATUS["fixes"][cid]
+            return "already in place netted out: %s%% (fixes/fix-status.json: %s %s)" % (
+                round(100 * st["share_in_place"], 1), st.get("source_url") or "", st.get("tag") or "")
         if t.get("fraction") == 0:
             return "nothing to net out: " + t["basis"]
         if "fraction" in t:
@@ -1636,12 +1646,24 @@ CORNER_IDS = {  # corner fixes reach.json doesn't place
 }
 
 
-# Bryan, 2026-12-03: "Why is build protected bike network as a whole separate from quick build and curb protected
-# lanes?" So the three are one fix, Protected bike lanes, kept under connected-network-plan's id: the plan's unbuilt
-# separated miles, its mode-shift credit, priced as quick-build lanes with flex posts, with curb protection on the same
-# miles shown beside it. The other two keep their records and ids (fix-explorer.py points them at the merged card) but
-# are neither ranked nor stacked.
-MERGED_INTO = {"quick-build-separated-lane": "connected-network-plan", "curb-protected-bike-lane": "connected-network-plan"}
+# fixes/fix-steps.json: a step (a law or plan a fix needs), a subset (a part of a fix) or a duplicate keeps its record
+# and id, but is neither ranked nor stacked; fix-explorer.py folds its card into its first parent's. Protected bike
+# lanes is quick-build-separated-lane on the plan's unbuilt separated miles (reach.json), with the plan's car-trip
+# credit (mode-shift.json) and curb protection on the same miles beside it; the plan and the curb-protected lane fold
+# into it (Bryan, 2026-12-03: "Why is build protected bike network as a whole separate from quick build and curb
+# protected lanes?").
+STEPS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixes", "fix-steps.json")
+with open(STEPS_FILE, encoding="utf-8") as _f:
+    FOLDED = {k: {"class": v["class"], "parents": v["parent"] if isinstance(v["parent"], list) else [v["parent"]]}
+              for k, v in json.load(_f)["fixes"].items() if v["class"] != "fix"}
+MERGED_INTO = {k: v["parents"][0] for k, v in FOLDED.items()}
+with open(STEPS_FILE, encoding="utf-8") as _f:
+    REMOVED = json.load(_f).get("removed", {})
+BIKE_CARD = "quick-build-separated-lane"
+# How much of each fix SF already has; at threshold_in_place or more a fix is listed as already in place, not ranked
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixes", "fix-status.json"), encoding="utf-8") as _f:
+    STATUS = json.load(_f)
+IN_PLACE = {k for k, v in STATUS["fixes"].items() if (v.get("share_in_place") or 0) >= STATUS["threshold_in_place"]}
 
 
 def spot_of(rec, place):
@@ -2088,6 +2110,11 @@ def main():
         rec_out["spot"] = spot_of(rec, (reach.cfg.get(cid) or {}).get("place"))
         if cid in MERGED_INTO:
             rec_out["merged_into"] = MERGED_INTO[cid]
+            rec_out["folded"] = FOLDED[cid]
+        if cid in REMOVED:
+            rec_out["removed"] = REMOVED[cid]
+        if cid in IN_PLACE:
+            rec_out["already_in_place"] = STATUS["fixes"][cid]["share_in_place"]
         if cid in MOST_IT_COULD_REACH:
             rec_out["reach_treated"] = "most it could reach: " + MOST_IT_COULD_REACH[cid]
         if cid in reach.cfg:
@@ -2175,6 +2202,8 @@ def main():
                     "high": r0(cost["high"] / removed["low"], 2) if removed["low"] > 0 else None},
                 "outside_reach": ms["outside_reach"], "mix": ms["mix"], "miles": ms.get("miles"), "measured": ms["measured"], "how": ms["how"],
                 "studies": ms["studies"], "source": ms["source"]}
+        elif cid in MODE_SHIFT.get("audit", {}):
+            rec_out["mode_shift_none"] = MODE_SHIFT["audit"][cid]["line"]
         elif cid in MODE_SHIFT["none"]:
             rec_out["mode_shift_none"] = MODE_SHIFT["none"][cid]
         rec_out["stack_terms"] = {g: [{k: v for k, v in t.items() if not k.startswith("_")} for t in ts]
@@ -2190,15 +2219,16 @@ def main():
 
     # ---------------------------------------------------------------- ranking
     # the merged Protected bike lanes card also shows curb protection on its own miles: the curb-protected record's
-    # cost a mile, on the plan's unbuilt miles (connected-network-plan's share_scale of the same arterial and collector miles)
+    # cost a mile, on the plan's unbuilt miles (the card's share_scale of the same arterial and collector miles)
     by_id = {f["id"]: f for f in out_fixes}
-    cnp, curb = by_id.get("connected-network-plan"), by_id.get("curb-protected-bike-lane")
-    if cnp and curb and curb.get("annual_cost") and reach.cfg.get("connected-network-plan", {}).get("share_scale"):
-        k_ = reach.cfg["connected-network-plan"]["share_scale"]
+    cnp, curb = by_id.get(BIKE_CARD), by_id.get("curb-protected-bike-lane")
+    if cnp and curb and curb.get("annual_cost") and reach.cfg.get(BIKE_CARD, {}).get("share_scale"):
+        k_ = reach.cfg[BIKE_CARD]["share_scale"]
         cnp["alt_cost"] = {"label": "curb-protected", "low": r0(curb["annual_cost"]["low"] * k_, 0),
                            "mid": r0(curb["annual_cost"]["mid"] * k_, 0), "high": r0(curb["annual_cost"]["high"] * k_, 0),
-                           "basis": "curb-protected-bike-lane's cost a mile x %s (%s)" % (k_, reach.cfg["connected-network-plan"].get("scale_basis", ""))}
+                           "basis": "curb-protected-bike-lane's cost a mile x %s (%s)" % (k_, reach.cfg[BIKE_CARD].get("scale_basis", ""))}
     ranked = [f for f in out_fixes if f["computable"] and f["cost_per_person_hurt_avoided"] and f["id"] not in MERGED_INTO
+              and f["id"] not in IN_PLACE and f["id"] not in REMOVED
               and f["cost_per_person_hurt_avoided"]["mid"] is not None and f["avoided_basis"] == "families"]
     ranked.sort(key=lambda f: (f["cost_per_person_hurt_avoided"]["mid"], -f["hurt_avoided_per_year"]["mid"], f["id"]))
     ranking = [{
@@ -2220,7 +2250,8 @@ def main():
 
     # ---------------------------------------------------------------- stacks
     stackable = [f for f in out_fixes if f["computable"] and f["avoided_basis"] == "families"
-                 and f["annual_cost"] is not None and not f.get("not_stackable") and f["id"] not in MERGED_INTO]
+                 and f["annual_cost"] is not None and not f.get("not_stackable") and f["id"] not in MERGED_INTO
+                 and f["id"] not in IN_PLACE and f["id"] not in REMOVED]
     year_h, year_k = tot_h / YEARS, tot_k / YEARS
     K, O = crashes.k, crashes.o
 
@@ -2390,6 +2421,13 @@ def main():
         st["ranked_by"] = "cost per %s avoided on what remains, mid" % ("person hurt" if metric == "hurt" else "KSI person")
         st["candidates"] = len(cands)
         stacks[name] = st
+        # no two fixes in one stack credit the same mode-shift study, or the car trips it found count twice
+        seen = {}
+        for x in st["steps"]:
+            for sid in (MODE_SHIFT["fixes"].get(x["id"]) or {}).get("studies", []):
+                if sid in seen:
+                    sys.exit("fix-map: %s and %s in stack %s both credit mode-shift study %s" % (seen[sid], x["id"], name, sid))
+                seen[sid] = x["id"]
     order = [x["id"] for x in stacks["greedy_by_people_hurt"]["steps"]]
     for label, eq, cq in (("optimistic", "high", "low"), ("pessimistic", "low", "high")):
         st = {"steps": replay(order, eq, cq)}

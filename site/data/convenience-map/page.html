@@ -113,6 +113,11 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 .route .ln.dash { border-top-style: dashed; }
 .route .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; border: 2px solid var(--ink); background: #fff; }
 .route .dot.worst { background: #efb118; }
+.route .ln.alt { border-top: 2.5px dashed #5b6470; }
+tr.pick { cursor: pointer; }
+tr.pick td:first-child { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+tr.pick:hover td, tr.pick:focus-visible td { background: rgba(0, 0, 0, .035); }
+tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
 @media (max-width: 1100px) { .app { grid-template-columns: 270px minmax(0, 1fr) 280px; } .app.multi { grid-template-columns: 270px minmax(0, 1fr); } #multi { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .panel { padding-top: 12px !important; }
@@ -303,6 +308,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     // most commuters can't bike to work but four in ten can (Bryan, 2026-12-04: "I thought work was taking into account
     // distribution of work trips from each location"). SHARE: the trip types shaded by a share.
     var SHARE = C.SHARE = { work: 1 }; Object.keys(SCH).forEach(function (k) { SHARE[k] = 1; });
+    // Every trip type is shaded by its share once the build carries D.tshare (Bryan, 2026-12-04: "don't have a 70%
+    // cutoff for comfort"): a block's colour is the share of its residents free to not drive, each counted by how
+    // comfortable their own route is, not the 70% route's time against the car.
+    if (TS) KINDS.forEach(function (k) { SHARE[k] = 1; });
     var MODE_BIT = { transit: 1, bike_c: 2, walk_c: 4 };
     // a block's share of its trips that are competitive by mode m ("best": the best comfortable option among the checked
     // modes). For work, one mode alone is the subset holding only it, so "best" with one box checked equals that mode.
@@ -437,11 +446,11 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
           return open + '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p><div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
-        }).join("") + '<div class="sm key-cell"><h3>Best comfortable option vs. car</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>";
+        }).join("") + '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>";
         box.dataset.built = 1;
         if (opts.onPick) box.addEventListener("click", function (e) { var b = e.target.closest(".sm[data-k]"); if (b) opts.onPick(b.dataset.k); });
       }
-      box.querySelector(".key-cell .key").innerHTML = RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
+      box.querySelector(".key-cell .key").innerHTML = TS ? SBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") : RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
         // with Bike checked, the shade for a ride that walks the bike most of the way; then the share tiles' scale
         // (work and school), a row from none to more than three quarters
         + '<li class="kh">Work and school: share</li><li class="srow">None' + SBANDS.map(function (b) { return '<span class="sw" style="background:' + b[1] + '"></span>'; }).join("") + "All</li>";
@@ -537,7 +546,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   // are not offered: every walk and bike mode here is the comfortable route
   var MLABEL = { car: "Car, with parking", transit: "Muni", walk_c: "Walk", bike_c: "Bike", bt_c: "Bike + transit + walk", btb_c: "Bike + transit + bike" };
   var NT = C.NT, RAMP8 = C.RAMP8, CBANDS = C.CBANDS, RBANDS = C.RBANDS, NONE = C.NONE;
-  var S = { kind: "all", mode: "best", sel: null, spSel: null, overview: "multiples", district: 0 };
+  var S = { kind: "all", mode: "best", sel: null, spSel: null, overview: "multiples", district: 0, rm: null };
   var q = new URLSearchParams(location.search);
   if (q.get("overview") === "count") S.overview = "count";
   S.district = C.parseDistrict(q.get("district"));
@@ -546,6 +555,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   // the home block (its geoid less the state and county) and, for a spread trip, the destination tapped
   if (q.get("block")) { var bi0 = D.geoid.indexOf("06075" + q.get("block")); if (bi0 >= 0) S.sel = bi0; }
   if (q.get("dest") && S.sel != null && /^\d+$/.test(q.get("dest"))) S.spSel = +q.get("dest");
+  var ROUTE_MODES = ["transit", "walk_c", "bike_c"];   // the modes whose route a block's route file carries
+  if (S.sel != null && ROUTE_MODES.indexOf(q.get("route")) >= 0) S.rm = q.get("route");
   var $ = function (id) { return document.getElementById(id); };
   var n0 = C.n0, esc = C.esc;
 
@@ -597,7 +608,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   // the cross-fade between one route and the next: the layers that draw a route, each one's opacity properties, and
   // which of the two copies (source "rt" or "rt-b") is showing
   var WK = "#8fa3b8";
-  var XF = 180, RT_IDS = ["rt-case", "rt-line", "rt-walk", "rt-gap", "rt-worst-l", "rt-pt", "sp-l", "sp-c", "wk-l", "wk-a", "sp-a", "sp-t", "rt-stop", "rt-home"];
+  var XF = 180, RT_IDS = ["rt-alt", "rt-case", "rt-line", "rt-walk", "rt-gap", "rt-worst-l", "rt-pt", "sp-l", "sp-c", "wk-l", "wk-a", "sp-a", "sp-t", "rt-stop", "rt-home"];
   var RT_SRC = ["rt", "rt-b"], RT_SUF = ["", "-b"], ACT = 0, BASE_OP = {}, drawnKey = null, xfTimer = null;
   function opProps(id) { var t = map.getLayer(id).type; return t === "line" ? ["line-opacity"] : t === "circle" ? ["circle-opacity", "circle-stroke-opacity"] : ["icon-opacity", "text-opacity"]; }
   function setCopy(c, on) { RT_IDS.forEach(function (id) { opProps(id).forEach(function (pp) { map.setPaintProperty(id + RT_SUF[c], pp, on ? BASE_OP[id + "|" + pp] : 0); }); }); }
@@ -644,12 +655,13 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     // work: wide pale arrows from the block toward where its commuters mostly go (workClusters()), under everything
     // else of the trip; a pale grey-blue, so it reads under every colour-vision type and never competes with the route
     (function () { var n = 32, c = document.createElement("canvas"); c.width = c.height = n; var x = c.getContext("2d"); x.fillStyle = "#000"; x.beginPath(); x.moveTo(n / 2, 0); x.lineTo(n, n); x.lineTo(0, n); x.closePath(); x.fill(); map.addImage("cm-wk-head", x.getImageData(0, 0, n, n), { pixelRatio: 2, sdf: true }); })();
+    map.addLayer({ id: "rt-alt", type: "line", source: "rt", filter: ["in", ["get", "t"], ["literal", ["alt", "agap"]]], layout: { "line-join": "round" }, paint: { "line-color": "#5b6470", "line-width": ["match", ["get", "t"], "agap", 1.5, 2.5], "line-dasharray": [2, 1.5], "line-opacity": 0.9 } });
     map.addLayer({ id: "rt-case", type: "line", source: "rt", filter: LN, layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": ["match", ["get", "t"], "muni", 7, "gap", 3.5, 5] } });
     map.addLayer({ id: "rt-line", type: "line", source: "rt", filter: ["in", ["get", "t"], ["literal", ["go", "muni"]]], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ROUTE, "line-width": ["match", ["get", "t"], "muni", 5, 3] } });
     map.addLayer({ id: "rt-walk", type: "line", source: "rt", filter: ["==", ["get", "t"], "walk"], layout: { "line-join": "round" }, paint: { "line-color": ROUTE, "line-width": 3, "line-dasharray": [1.2, 1.2] } });
     map.addLayer({ id: "rt-gap", type: "line", source: "rt", filter: ["==", ["get", "t"], "gap"], paint: { "line-color": ROUTE, "line-width": 1.5, "line-dasharray": [1, 2] } });
     map.addLayer({ id: "rt-worst-l", type: "line", source: "rt", filter: ["==", ["get", "t"], "worstl"], layout: { "line-cap": "round" }, paint: { "line-color": "#efb118", "line-width": 6 } });
-    map.addLayer({ id: "rt-pt", type: "circle", source: "rt", filter: ["in", ["get", "t"], ["literal", ["dest", "worstp"]]], paint: { "circle-radius": ["match", ["get", "t"], "dest", 8, 6], "circle-color": ["match", ["get", "t"], "dest", "#ffffff", "#efb118"], "circle-stroke-color": ["match", ["get", "t"], "dest", ROUTE, "#15181c"], "circle-stroke-width": ["match", ["get", "t"], "dest", 3, 2] } });
+    map.addLayer({ id: "rt-pt", type: "circle", source: "rt", filter: ["in", ["get", "t"], ["literal", ["dest", "adest", "worstp"]]], paint: { "circle-radius": ["match", ["get", "t"], "dest", 8, "adest", 6, 6], "circle-color": ["match", ["get", "t"], "worstp", "#efb118", "#ffffff"], "circle-stroke-color": ["match", ["get", "t"], "dest", ROUTE, "adest", "#5b6470", "#15181c"], "circle-stroke-width": ["match", ["get", "t"], "dest", 3, 2] } });
     // a spread trip's arrows: a line from the home block to each school, wider for more trips, with an arrowhead just
     // short of the school's circle
     (function () { var n = 24, c = document.createElement("canvas"); c.width = c.height = n; var x = c.getContext("2d"); x.fillStyle = "#000"; x.beginPath(); x.moveTo(n / 2, 1); x.lineTo(n - 3, n - 3); x.lineTo(3, n - 3); x.closePath(); x.fill(); map.addImage("cm-arrow", x.getImageData(0, 0, n, n), { pixelRatio: 2, sdf: true }); })();
@@ -660,7 +672,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     map.addLayer({ id: "sp-a", type: "symbol", source: "rt", filter: ["==", ["get", "t"], "spa"], layout: { "icon-image": "cm-arrow", "icon-size": ["get", "s"], "icon-rotate": ["get", "b"], "icon-rotation-alignment": "map", "icon-offset": ["get", "o"], "icon-allow-overlap": true, "icon-ignore-placement": true }, paint: { "icon-color": "#3a4049", "icon-opacity": 0.9 } });
     map.addLayer({ id: "sp-t", type: "symbol", source: "rt", filter: ["all", ["==", ["get", "t"], "sp"], ["has", "n"]], layout: { "text-field": ["get", "n"], "text-size": 11.5, "text-font": ["Noto Sans Bold"], "text-variable-anchor": ["left", "right", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"], "text-radial-offset": ["+", 0.3, ["/", ["get", "r"], 11.5]], "text-justify": "auto", "text-max-width": 9, "text-padding": 2, "symbol-sort-key": ["get", "k"] }, paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
     ["sp-c", "sp-c-b"].forEach(function (id) {
-      map.on("click", id, tapOnly(function (e) { var f = e.features && e.features[0]; if (!f || id !== "sp-c" + RT_SUF[ACT]) return; S.spSel = f.properties.j; drawRoute(true); card(S.sel); syncURL(); }));
+      map.on("click", id, tapOnly(function (e) { var f = e.features && e.features[0]; if (!f || id !== "sp-c" + RT_SUF[ACT]) return; S.spSel = f.properties.j; drawRoute(!(S.kind === "high" && RT && RT.data.high && RT.data.high.paths)); card(S.sel); syncURL(); }));
       map.on("mouseenter", id, function () { map.getCanvas().style.cursor = "pointer"; });
     });
     // what each drawn line is ("Walk", "Bike", "Muni: N") along it, and the destination's name beside its marker
@@ -710,7 +722,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (D.markers) getJSON("markers.json").then(function (x) { MK = x; placeMarkers(); }).catch(function () {});
     map.on("click", "b-fill", tapOnly(function (e) { var f = e.features && e.features[0]; if (!f) return;
       if (map.getLayer("sp-c-b") && map.queryRenderedFeatures(e.point, { layers: ["sp-c" + RT_SUF[ACT]] }).length) return;
-      S.sel = f.properties.i; S.spSel = null; render(); loadRoute(S.sel);
+      S.sel = f.properties.i; S.spSel = null; S.rm = null; render(); loadRoute(S.sel);
       if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); }));
     map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (!f || S.sel != null) return; card(f.properties.i, true); map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null) card(null); });
@@ -758,9 +770,13 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       return b == null || !t[4] ? null : b / t[4];
     }
     var v = t[TI[S.mode]], c = t[4]; return v == null || !c ? null : v / c; }
-  function routeMode(x) {   // the mode whose route the map shows: the picked one, or the best comfortable option
-    if (S.mode !== "best") return S.mode;
-    var o = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return C.allowed(m) && x[MI[m]] != null; }).sort(function (a, b) { return x[MI[a]] - x[MI[b]]; });
+  // the mode whose route the map shows: the row tapped, else the picked one, else the best comfortable option. mv(m):
+  // the trip's minutes by m; only: the modes that have a route (a high school trip has no Muni route on file)
+  function routeMode(mv, only) {
+    var ok = function (m) { return C.allowed(m) && (!only || only.indexOf(m) >= 0); };
+    if (S.rm && ok(S.rm)) return S.rm;
+    if (S.mode !== "best") return ok(S.mode) ? S.mode : null;
+    var o = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return ok(m) && mv(m) != null; }).sort(function (a, b) { return mv(a) - mv(b); });
     return o[0] || null;
   }
   // Where a block's commuters mostly go: weighted k-means (k = 4, seeded at the heaviest destination and then each
@@ -837,10 +853,31 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         if (arrows) pr.n = t[3];
         f.push({ type: "Feature", properties: pr, geometry: { type: "Point", coordinates: [t[0], t[1]] } });
       });
-      info.spread = r; return { f: f, info: info };
+      info.spread = r;
+      // high school: the route to the school tapped, else to the one most of the block's students attend
+      if (S.kind !== "high" || !r.paths) return { f: f, info: info };
+      var ti = S.spSel != null ? S.spSel : r.trips.reduce(function (b, t, j) { return t[2] > r.trips[b][2] ? j : b; }, 0), st = r.trips[ti];
+      if (!st) return { f: f, info: info };
+      var rec = {}; ["walk", "walk_c", "bike", "bike_c"].forEach(function (k) { rec[k] = r.paths[k] && r.paths[k][ti]; });
+      var mv = function (k) { return st[TI[k]]; }, placeOf = function () { return null; };   // the school's circle carries its name
+      info.school = st[3];
+    } else {
+      var rec = r, mv = function (k) { return x[MI[k]]; }, placeOf = function (d) { return d != null && PLACES[S.kind] && PLACES[S.kind][d]; };
     }
-    var m = routeMode(x); info.mode = m;
-    var y = m && r[m]; if (!y || (m !== "transit" && x[MI[m]] == null)) return { f: f, info: info };   // no trip by that mode
+    var m = routeMode(mv, SPREAD[S.kind] ? ["walk_c", "bike_c"] : null); info.mode = m;
+    // A comfortable walk or ride that takes a minute or more longer than the shortest one, or that doesn't exist,
+    // detours around a block or crossing below the bar: the shortest route is drawn too, grey and dashed, with the
+    // spot that rules it out, so the detour explains itself (Bryan, 2026-12-04, on a 24-minute walk to a school four
+    // blocks away).
+    var am = m === "walk_c" ? "walk" : m === "bike_c" ? "bike" : null, ya = am && rec[am], va = am && mv(am);
+    if (ya && ya.l && va != null && (mv(m) == null || mv(m) - va >= 1)) {
+      ya.l.forEach(function (seg) { var c = pairs(seg.slice(1)); if (c.length < 2) return; line(seg[0] === 2 ? "agap" : "alt", c, seg[0] === 2 ? {} : { lab: am === "walk" ? "Shortest walk" : "Shortest ride" }); });
+      if (ya.w) { if (ya.w.t === "corner") pt("worstp", ya.w.g); else line("worstl", pairs(ya.w.g)); }
+      var pla = placeOf(ya.d), la = ya.l[ya.l.length - 1];
+      info.alt = { m: am, v: va, w: ya.w, place: pla ? pla[3] : null };
+      if (pla) { pt("adest", la[0] !== 2 ? [la[la.length - 2], la[la.length - 1]] : [pla[1], pla[2]]); f[f.length - 1].properties.n = pla[3]; }
+    }
+    var y = m && rec[m]; if (!y || (m !== "transit" && mv(m) == null)) return { f: f, info: info };   // no trip by that mode
     if (m === "transit") {
       y.legs.forEach(function (g) { var c = pairs(g[2]); if (c.length < 2) return; if (g[0] === "WALK") line("walk", c, { lab: "Walk" }); else line("muni", c, { r: g[1], lab: "Muni: " + (g[1] || "line") }); });
       // each boarding and alighting stop: a dot and its name; the first boarding and the last stop off rank first
@@ -854,13 +891,17 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     } else {
       y.l.forEach(function (seg) { var c = pairs(seg.slice(1)); if (c.length < 2) return; var bk = m.indexOf("bike") === 0; line(seg[0] === 2 ? "gap" : seg[0] === 0 ? "walk" : "go", c, seg[0] === 2 ? {} : { lab: seg[0] === 0 ? "Bike walked" : bk ? "Bike" : "Walk" }); });
       info.walked = y.l.some(function (seg) { return seg[0] === 0; });
-      if (y.w) { if (y.w.t === "corner") pt("worstp", y.w.g); else line("worstl", pairs(y.w.g)); info.worst = y.w; }
+      if (y.w && !info.alt) { if (y.w.t === "corner") pt("worstp", y.w.g); else line("worstl", pairs(y.w.g)); info.worst = y.w; }
     }
-    var pl = y.d != null && PLACES[S.kind] && PLACES[S.kind][y.d];
+    var pl = placeOf(y.d);
     // a walk or bike route ends on the street in front of the place (write_routes' snap_ends), so its marker goes there
     var endAt = null;
     if (m !== "transit" && y.l && y.l.length) { var ls = y.l[y.l.length - 1]; if (ls[0] !== 2) endAt = [ls[ls.length - 2], ls[ls.length - 1]]; }
-    if (pl) { pt("dest", endAt || [pl[1], pl[2]]); f[f.length - 1].properties.n = pl[3]; info.place = pl[3]; }
+    if (pl) {
+      // the same place as the shortest route's: one marker, one name
+      if (info.alt && info.alt.place === pl[3]) f = f.filter(function (ft) { return ft.properties.t !== "adest"; });
+      pt("dest", endAt || [pl[1], pl[2]]); f[f.length - 1].properties.n = pl[3]; info.place = pl[3];
+    }
     return { f: f, info: info };
   }
   // -- route labels: a greedy placer. Each label, most important first (Home and the destination, then the first
@@ -869,8 +910,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   // stays on the map. Recomputed on every move and resize.
   var RAIL_NAMES = ["Embarcadero", "Montgomery Street", "Powell Street", "Civic Center", "16th Street Mission", "16th St Mission", "24th Street Mission", "24th St Mission", "Glen Park", "Balboa Park",
     "Caltrain", "San Francisco", "San Francisco 4th & King", "22nd Street", "Bayshore", "Van Ness", "Church", "Castro", "Forest Hill", "West Portal", "Chinatown-Rose Pak", "Union Square/Market Street", "Yerba Buena/Moscone"];
-  var CTX_GREY = "#a9aeb3", QUIET_ON = false, BASE_KEEP = {}, OURS = ["b-fill", "b-edge", "b-sel", "pl-m", "pl-t", "rt-case", "rt-line", "rt-walk", "rt-gap", "rt-worst-l", "rt-pt", "sp-l", "sp-c", "wk-l", "wk-a", "sp-a", "sp-t", "rt-stop", "rt-home",
-    "rt-case-b", "rt-line-b", "rt-walk-b", "rt-gap-b", "rt-worst-l-b", "rt-pt-b", "sp-l-b", "sp-c-b", "wk-l-b", "wk-a-b", "sp-a-b", "sp-t-b", "rt-stop-b", "rt-home-b", "ctx-park", "ctx-rail", "rt-blk-l", "rt-blk"];
+  var CTX_GREY = "#a9aeb3", QUIET_ON = false, BASE_KEEP = {}, OURS = ["b-fill", "b-edge", "b-sel", "pl-m", "pl-t", "rt-alt", "rt-case", "rt-line", "rt-walk", "rt-gap", "rt-worst-l", "rt-pt", "sp-l", "sp-c", "wk-l", "wk-a", "sp-a", "sp-t", "rt-stop", "rt-home",
+    "rt-alt-b", "rt-case-b", "rt-line-b", "rt-walk-b", "rt-gap-b", "rt-worst-l-b", "rt-pt-b", "sp-l-b", "sp-c-b", "wk-l-b", "wk-a-b", "sp-a-b", "sp-t-b", "rt-stop-b", "rt-home-b", "ctx-park", "ctx-rail", "rt-blk-l", "rt-blk"];
   var OWN = {}; OURS.forEach(function (id) { OWN[id] = 1; });
   function quietBase(on) {
     QUIET_ON = on; if (!map || !map.getStyle()) return;
@@ -924,10 +965,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         }
         return;
       }
-      var txt = t === "home" ? "Home" : t === "dest" ? f.properties.n : (t === "stop" || t === "lab") ? f.properties.lab : null;
-      if (t === "dest" || t === "stop" || t === "home") { var pp = map.project(g.coordinates); obst.push([pp.x, pp.y]); }
+      var txt = t === "home" ? "Home" : t === "dest" || t === "adest" ? f.properties.n : (t === "stop" || t === "lab") ? f.properties.lab : null;
+      if (t === "dest" || t === "adest" || t === "stop" || t === "home") { var pp = map.project(g.coordinates); obst.push([pp.x, pp.y]); }
       if (!txt) return;
-      var pr = t === "home" || t === "dest" ? 0 : t === "stop" ? (f.properties.k === 0 ? 1 : 2) : 3;
+      var pr = t === "home" || t === "dest" ? 0 : t === "adest" ? 1 : t === "stop" ? (f.properties.k === 0 ? 1 : 2) : 3;
       // a line's label sits halfway along the part of the line on screen, so a long Muni leg zoomed into still
       // carries its name (Bryan, 2026-12-02: the 38R's label was off screen); none if the line is all off screen
       if (f._line) { var vp = visibleMid(f._line, W, H); if (!vp) return; items.push({ p: vp, txt: txt, pr: pr, r0: 6 }); return; }
@@ -981,7 +1022,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       if (o) rf.f.push({ type: "Feature", properties: { t: "home" }, geometry: { type: "Point", coordinates: o } });
     }
     // the same trip redrawn (a circle tapped) updates in place; a new trip cross-fades
-    var fs = rf ? rf.f : [], key = S.sel + "|" + S.kind + "|" + S.mode + "|" + (RT ? RT.i : "");
+    var fs = rf ? rf.f : [], key = S.sel + "|" + S.kind + "|" + S.mode + "|" + (S.rm || "") + "|" + (RT ? RT.i : "");
     if (key === drawnKey) map.getSource(RT_SRC[ACT]).setData(sfMap.collection(fs)); else xfade(fs);
     drawnKey = key;
     map.getSource("rtl").setData(sfMap.collection(fs));
@@ -997,13 +1038,17 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     // labels need room beside the line on a laptop; a phone's map is too narrow to give up 100 px a side
     var mx = map.getCanvas().clientWidth < 600 ? 16 : 100;
     var bb = map.getBounds(), out = false, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    rf.f.forEach(function (ft) { var c = ft.geometry.type === "Point" ? [ft.geometry.coordinates] : ft.geometry.coordinates; c.forEach(function (p) { var px = map.project(p), cv = map.getCanvas(); if (!bb.contains(p) || px.x < mx || px.y < 24 || px.x > cv.clientWidth - mx || px.y > cv.clientHeight - 24) out = true; x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
+    // a high school route frames the route, not every school's circle
+    var SPX = { sp: 1, spl: 1, spa: 1, wkl: 1, wka: 1 }, onlyRoute = rf.info.spread && rf.info.mode;
+    rf.f.forEach(function (ft) { if (onlyRoute && SPX[ft.properties.t]) return; var c = ft.geometry.type === "Point" ? [ft.geometry.coordinates] : ft.geometry.coordinates; c.forEach(function (p) { var px = map.project(p), cv = map.getCanvas(); if (!bb.contains(p) || px.x < mx || px.y < 24 || px.x > cv.clientWidth - mx || px.y > cv.clientHeight - 24) out = true; x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
     polys[S.sel].forEach(function (poly) { poly[0].forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
-    if (out) map.fitBounds([[x0, y0], [x1, y1]], { padding: { top: 40, bottom: 40, left: mx, right: mx }, maxZoom: 16, duration: 250 });
+    // and zoom in on a short trip that would otherwise be a few pixels across at the citywide view
+    var a0 = map.project([x0, y1]), a1 = map.project([x1, y0]), small = (!rf.info.spread || onlyRoute) && Math.abs(a1.x - a0.x) < 120 && Math.abs(a1.y - a0.y) < 120;
+    if (out || small) map.fitBounds([[x0, y0], [x1, y1]], { padding: { top: 40, bottom: 40, left: mx, right: mx }, maxZoom: 16, duration: 250 });
   }
   function routeNote() {
     var rf = routeFeats(); if (!rf) return D.routes && S.sel != null && S.kind !== "all" && (!RT || RT.i !== S.sel) && SLOW === S.sel ? "<p class=\"route hint\">Loading the route…</p>" : "";
-    var n = rf.info, h = "";
+    var n = rf.info, h = "", xc = cell(S.sel, S.kind), x0 = xc && n.mode ? xc[MI[n.mode]] : null;
     if (n.spread) {
       var sp = n.spread, tot = sp.trips.reduce(function (a, t) { return a + t[2]; }, 0);
       h = "";
@@ -1014,13 +1059,26 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
           h += "<tr><td>" + esc(MLABEL[m]) + '</td><td class="v">' + fmtM(v) + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(rr) + '"></span>' + (v == null ? "—" : fmtR(rr))) + "</td></tr>"; });
         h += "</table>";
       }
+      h += wbNote(n);
       h += '<p><button type="button" class="back" id="sp-back" style="display:inline-block">Back to citywide</button></p>';
       return h;
     }
     if (!n.mode) return "<p class=\"route hint\">Nothing comfortable within " + P.limit_min + " min</p>";
+    if (n.alt && x0 == null && !n.spread) h += "<p class=\"route hint\">No " + (n.alt.m === "walk" ? "walk" : "ride") + " within " + P.limit_min + " min on streets at least " + P.comfort_pct + "% of people are comfortable on</p>";
     var lab = MLABEL[n.mode];
     // the map labels the place, each line's mode and the Muni stops, so the panel keeps only what the map can't say
+    return h + wbNote(n);
+  }
+  // the drawn walk or ride's least comfortable spot, or the shortest route beside a comfortable one that detours
+  function wbNote(n) {
+    var h = "";
+    if (n.school && n.mode && S.spSel == null) h += "<p class=\"route\">Route to " + esc(n.school) + "</p>";
+    // the drawn walk or ride is one level's route, not the trip's score: the map counts every comfort level as a share
+    // (Bryan, 2026-12-04: free to choose at 1.5x, comfort counted as a share, no 70% gate)
+    if (n.mode === "walk_c" || n.mode === "bike_c") h += "<p class=\"route hint\">One example route, on streets at least " + P.comfort_pct + "% of people are comfortable on</p>";
     if (n.worst) h += "<p class=\"route\"><span class=\"dot worst\"></span>Least comfortable: " + Math.round(100 * n.worst.s) + "% comfortable</p>";
+    if (n.alt) h += "<p class=\"route\"><span class=\"ln alt\"></span>Shortest " + (n.alt.m === "walk" ? "walk" : "ride") + ", " + fmtM(n.alt.v) + (n.alt.place ? " to " + esc(n.alt.place) : "") +
+      (n.alt.w ? ": <span class=\"dot worst\"></span>" + (n.alt.w.t === "corner" ? "a crossing" : "a block") + " only " + Math.round(100 * n.alt.w.s) + "% comfortable" : "") + "</p>";
     return h;
   }
 
@@ -1035,7 +1093,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     } else if (C.SHARE[S.kind]) {
       // work counts each home block group's commuters once; school counts students (high) or residents
       var sk = S.kind, unit = sk === "work" ? " commuters" : sk === "high" ? " students" : " residents";
-      t = sk === "work" ? "Commuters free to not drive" : "Students free to not drive";
+      t = sk === "work" ? "Commuters free to not drive" : sk === "high" ? "Students free to not drive" : "Residents free to not drive";
       SBANDS.forEach(function (b, j) {
         var n = 0, seenBG = {}; C.POP.forEach(function (p, i) {
           if (!C.IN[i] || !cell(i, sk)) return;
@@ -1099,6 +1157,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       if (SCH[S.kind]) { var sv = schShare(i, S.kind, S.mode), sw = schWeight(i, S.kind); h += '<p class="route"><b>' + Math.round(100 * sv) + "%</b> of " + (Math.round(sw) >= 1 ? n0(Math.round(sw)) + " " : "its ") + (S.kind === "high" ? "students" : "residents") + " free to not drive</p>"; }   // a block's share of its zip's students is often under one
       else if (S.kind !== "work" && C.tierShare(i, S.kind, S.mode) != null) h += '<p class="route"><b>' + Math.round(100 * C.tierShare(i, S.kind, S.mode)) + "%</b> of " + n0(D.pop[i]) + " residents free to not drive</p>";
       if (S.kind === "work") h += '<p class="route"><b>' + Math.round(100 * C.workShare(i, x)) + "%</b> of " + n0(x[BEST + 1]) + " commuters free to not drive</p>";
+      var rf0 = RT && RT.i === i ? routeFeats() : null, shown = rf0 && rf0.info.mode;
+      var hp = S.kind === "high" && RT && RT.i === i && RT.data.high && RT.data.high.paths;
       h += "<table><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th></tr>";
       ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return m === "car" || C.allowed(m); }).forEach(function (m) {
         var v = x[MI[m]], r = m === "car" ? null : (v == null || !x[MI.car] ? null : v / x[MI.car]);
@@ -1106,9 +1166,12 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         var wk = "";
         var mi = v != null && /^(walk|bike)/.test(m) ? routeMi(i, m) : null;
         if (mi != null) wk += ' <span class="hint">· ' + mi.toFixed(1) + " mi</span>";
-        h += "<tr" + (m === S.mode ? ' class="on"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + "</td></tr>";
+        var pick = (!SPREAD[S.kind] || (hp && m !== "transit")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null));
+        var cls = (m === S.mode ? " on" : "") + (pick ? " pick" : "") + (pick && m === shown ? " rt" : "");
+        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" tabindex="0"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + "</td></tr>";
       });
       h += "</table>";
+      if (!hover && D.routes && (!SPREAD[S.kind] || hp)) h += '<p class="hint">Tap a mode to see its route' + (hp ? ", a school's circle for its trip" : "") + "</p>";
       if (!hover) h += routeNote();
     }
     el.innerHTML = h;
@@ -1131,7 +1194,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function syncURL() {
     // every control in the query string, so a copied link reopens this view; other keys (the board's) are kept
     var u = new URLSearchParams(location.search);
-    ["overview", "kind", "mode", "block", "dest", "district", "modes", "cut", "car", "adv"].forEach(function (k) { u.delete(k); });
+    ["overview", "kind", "mode", "block", "dest", "route", "district", "modes", "cut", "car", "adv"].forEach(function (k) { u.delete(k); });
     if (S.district) u.set("district", S.district);
     if (C.carParam()) u.set("car", C.carParam());
     if (C.modesParam()) u.set("modes", C.modesParam());
@@ -1139,6 +1202,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (S.kind !== "all") u.set("kind", S.kind);
     if (S.sel != null) u.set("block", D.geoid[S.sel].slice(5));
     if (S.sel != null && S.spSel != null && SPREAD[S.kind]) u.set("dest", S.spSel);
+    if (S.sel != null && S.rm && S.kind !== "all" && S.kind !== "work") u.set("route", S.rm);
     history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash);
   }
   function fitWhere() { if (!map) return; var b = S.district && DBOX[S.district], nb = b ? [[b[0], b[1]], [b[2], b[3]]] : BOUNDS;
@@ -1146,7 +1210,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     map.fitBounds(nb, { padding: 12, duration: $("app").classList.contains("multi") ? 0 : 250 }); }
   // opened from the overview embed: Back returns to it, keeping the district
   if (new URLSearchParams(location.search).get("from") === "overview") $("home").addEventListener("click", function (e) { e.stopImmediatePropagation(); var u = new URLSearchParams(), q = new URLSearchParams(location.search); if (S.district) u.set("district", S.district); if (C.modesParam()) u.set("modes", C.modesParam()); if (C.carParam()) u.set("car", C.carParam()); ["cw-frame", "cw-embed"].forEach(function (k) { if (q.get(k)) u.set(k, q.get(k)); }); location.href = "../convenience-overview/" + (u.toString() ? "?" + u : ""); });
-  $("home").addEventListener("click", function () { S.kind = "all"; S.sel = null; S.spSel = null; render(); fitWhere(); });
+  $("home").addEventListener("click", function () { S.kind = "all"; S.sel = null; S.spSel = null; S.rm = null; render(); fitWhere(); });
   C.district = S.district;
   C.wherePicker($("where"), function (d) { S.district = d; setIN(); render(); fitWhere(); });
   // the tiles, shares, panel and route follow the checked modes; the picked block stays picked
@@ -1155,8 +1219,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function cutText() { Array.prototype.forEach.call(document.querySelectorAll(".cutx"), function (e) { e.textContent = C.cutLabel().replace(/^School/, "school"); }); }
   C.carPicker($("car-w"), function (on) { C.setCar(on); cutText(); render(); });
   // a picked block stays picked across trip types, its new route cross-fading in; All trip types clears it
-  $("kind").addEventListener("change", function (e) { S.kind = e.target.value; modeOptions(); if (S.kind !== "all" && !S.mode) S.mode = "best"; if (S.kind === "all") S.sel = null; S.spSel = null; render(); if (S.sel != null) loadRoute(S.sel); });
-  $("panel").addEventListener("click", function (e) { if (e.target.id === "sp-back") { S.sel = null; S.spSel = null; render(); return; } var a = e.target.closest("a[data-k]"); if (!a) return; e.preventDefault(); S.kind = a.dataset.k; S.mode = "best"; render(); });
+  $("kind").addEventListener("change", function (e) { S.kind = e.target.value; S.rm = null; modeOptions(); if (S.kind !== "all" && !S.mode) S.mode = "best"; if (S.kind === "all") S.sel = null; S.spSel = null; render(); if (S.sel != null) loadRoute(S.sel); });
+  function pickRoute(e) { var tr = e.target.closest && e.target.closest("tr[data-rm]"); if (!tr) return false; S.rm = tr.dataset.rm; drawRoute(); card(S.sel); syncURL(); return true; }
+  $("panel").addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && pickRoute(e)) e.preventDefault(); });
+  $("panel").addEventListener("click", function (e) { if (pickRoute(e)) return; if (e.target.id === "sp-back") { S.sel = null; S.spSel = null; render(); return; } var a = e.target.closest("a[data-k]"); if (!a) return; e.preventDefault(); S.kind = a.dataset.k; S.mode = "best"; render(); });
   var rz = null;
   window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if ($("app").classList.contains("multi")) drawMulti(); }, 150); });
   $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });

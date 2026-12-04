@@ -127,6 +127,10 @@
     // most commuters can't bike to work but four in ten can (Bryan, 2026-12-04: "I thought work was taking into account
     // distribution of work trips from each location"). SHARE: the trip types shaded by a share.
     var SHARE = C.SHARE = { work: 1 }; Object.keys(SCH).forEach(function (k) { SHARE[k] = 1; });
+    // Every trip type is shaded by its share once the build carries D.tshare (Bryan, 2026-12-04: "don't have a 70%
+    // cutoff for comfort"): a block's colour is the share of its residents free to not drive, each counted by how
+    // comfortable their own route is, not the 70% route's time against the car.
+    if (TS) KINDS.forEach(function (k) { SHARE[k] = 1; });
     var MODE_BIT = { transit: 1, bike_c: 2, walk_c: 4 };
     // a block's share of its trips that are competitive by mode m ("best": the best comfortable option among the checked
     // modes). For work, one mode alone is the subset holding only it, so "best" with one box checked equals that mode.
@@ -261,11 +265,11 @@
         box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
           return open + '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p><div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
-        }).join("") + '<div class="sm key-cell"><h3>Best comfortable option vs. car</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>";
+        }).join("") + '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>";
         box.dataset.built = 1;
         if (opts.onPick) box.addEventListener("click", function (e) { var b = e.target.closest(".sm[data-k]"); if (b) opts.onPick(b.dataset.k); });
       }
-      box.querySelector(".key-cell .key").innerHTML = RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
+      box.querySelector(".key-cell .key").innerHTML = TS ? SBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") : RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
         // with Bike checked, the shade for a ride that walks the bike most of the way; then the share tiles' scale
         // (work and school), a row from none to more than three quarters
         + '<li class="kh">Work and school: share</li><li class="srow">None' + SBANDS.map(function (b) { return '<span class="sw" style="background:' + b[1] + '"></span>'; }).join("") + "All</li>";

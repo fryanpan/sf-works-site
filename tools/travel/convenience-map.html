@@ -701,7 +701,7 @@ __CORE_JS__
     } else if (C.SHARE[S.kind]) {
       // work counts each home block group's commuters once; school counts students (high) or residents
       var sk = S.kind, unit = sk === "work" ? " commuters" : sk === "high" ? " students" : " residents";
-      t = sk === "work" ? "Commuters free to not drive" : "Students free to not drive";
+      t = sk === "work" ? "Commuters free to not drive" : sk === "high" ? "Students free to not drive" : "Residents free to not drive";
       SBANDS.forEach(function (b, j) {
         var n = 0, seenBG = {}; C.POP.forEach(function (p, i) {
           if (!C.IN[i] || !cell(i, sk)) return;

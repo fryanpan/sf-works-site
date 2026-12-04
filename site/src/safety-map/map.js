@@ -723,6 +723,12 @@
       }
       return run[0];
     }
+    // A run's length in miles, on the same flat-earth scale as mid() (69.05 miles a degree of latitude).
+    function runMiles(run) {
+      var k = Math.cos(37.76 * Math.PI / 180), d = 0;
+      for (var i = 0; i + 1 < run.length; i++) d += Math.hypot((run[i + 1][0] - run[i][0]) * k, run[i + 1][1] - run[i][1]);
+      return d * 69.05;
+    }
     var trMid = null, bciMid = null, memo = { key: null, val: null };
     // Which traffic blocks, BCI runs and crime places the area holds, as index lists, or null with no area. A
     // neighborhood uses the build's index (the unthinned outlines); a drawn shape tests each block's midpoint and each
@@ -763,7 +769,11 @@
       // district takes its land from the area-based network's build, which measures it on land.
       var dn = cur.filter.area.district, land = dn && D.hinAreas ? D.hinAreas.districts.filter(function (r) { return r.district === dn; })[0] : null;
       // Without that file a district has no land figure, and its outline's would be wrong, so it gets no density.
-      return { sqmi: land ? land.area_sqmi : dn ? 0 : S.areaSqMi(g), cityPeople: city.length, cityKilled: city.filter(function (p) { return p.k; }).length };
+      // Street miles: the length of the street blocks whose midpoint the area holds (the same blocks members() counts
+      // for traffic), from the map's block layer, which covers about 1,070 miles citywide.
+      var m = members(), mi = 0;
+      if (m && trRuns.length) m.traffic.forEach(function (i) { mi += runMiles(trRuns[i]); });
+      return { sqmi: land ? land.area_sqmi : dn ? 0 : S.areaSqMi(g), streetMi: mi, cityPeople: city.length, cityKilled: city.filter(function (p) { return p.k; }).length };
     };
     // The residential blocks in the area by class of cars an hour (index 0: under 1.5 a minute; -1: no figure).
     function stressMix() {

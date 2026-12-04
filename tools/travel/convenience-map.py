@@ -57,8 +57,9 @@ WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph
              with the comfort score in place of the facility list.
   The straight gaps from home and from the place to their corners are walked or ridden at the mode's speed.
 CAR  The Daily Trips map's car rule (full-map.py car_minutes: OpenStreetMap's drivable streets at SFCTA's 13.4 mph
-  morning median, re-timed to Google's drive times), with its fixed 3 minutes replaced by CAR_ACCESS_MIN for parking
-  and the walks to and from the car (the prior-work note's source). Daily places reuse out/full-map/blocks.json's car
+  morning median, re-timed to Google's drive times), with its fixed 3 minutes replaced by each end's zone TERMINAL
+  time (MTC Travel Model One) for parking and the walks to and from the car; the flat CAR_ACCESS_MIN applies only
+  with --flat-parking. Daily places reuse out/full-map/blocks.json's car
   minutes; work is driven corner to corner here (--routes).
 MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a trip that rides Muni at least once,
   even where walking is faster (Bryan, 2026-12-02): transit_only() says how. Departures every minute from 8:00 to 8:59
@@ -563,7 +564,8 @@ def bike_c_home(d2, d3, h, hg_ft):
 
 def routes():
     """out/convenience-map/routes.json: walk, walk_c, bike, bike_c minutes per block and place kind, and per commute
-    pair, plus car minutes per commute pair (moving time only: CAR_ACCESS_MIN is added at build)."""
+    pair, plus car minutes per commute pair (moving time only: each end's zone TERMINAL time is added at build, or
+    the flat CAR_ACCESS_MIN with --flat-parking)."""
     import numpy as np
     from scipy.sparse import csr_matrix
     from scipy.sparse.csgraph import dijkstra
@@ -3067,13 +3069,14 @@ def about(d):
         "BayAreaMetro/modeling-website/wiki/TazData'>MTC Travel Model One</a>'s terminal time (&ldquo;average time to "
         "travel from automobile storage location to origin/destination&rdquo;) for the home's zone and for the "
         "place's zone, read from <a href='https://github.com/ActivitySim/activitysim'>ActivitySim</a>'s MTC example "
-        "land-use file. SF's zones run from about 1 minute to 6 in the downtown core (median %s "
+        "land-use file. SF's zones run from about 1 minute to %.0f (median %s "
         "a trip end). The car goes to whichever place has the least drive plus parking. One zone, around SF General, "
         "reads %s minutes, nearly three times any other, with no stated reason, so we cap it at the next highest, %s. "
         "School trips are a drop-off, so they get no "
         "parking time at the far end; the walk to the car at home still counts. BART and Caltrain trips use the station zone's time, "
         "though parking at SF's stations is scarce, so a real drive there often ends in a longer search or doesn't "
-        "work at all.</p>" % (p["terminal"]["median"], p["terminal"]["raw_max"], p["terminal"]["cap"])
+        "work at all.</p>" % (p["terminal"]["cap"], p["terminal"]["median"], p["terminal"]["raw_max"],
+                             p["terminal"]["cap"])
         if p.get("parking") == "zone" else
         # a build from before the zone times (an --html preview): its flat figure
         "<p><b>Car</b>: the Daily Trips map's drive times, plus %s minutes to park and walk (MTC Travel Model One's "

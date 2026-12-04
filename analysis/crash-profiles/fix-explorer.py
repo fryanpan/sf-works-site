@@ -1592,6 +1592,7 @@ td.dn { white-space:nowrap; } @media (max-width: 600px) { td.dn { font-size:12px
   .wideOnly { display:none !important; }
   .rk .v { width:84px; font-size:12.5px; }
   .rk td.v .axt.phoneOnly { display:block !important; }
+  .rk .v { width:auto; white-space:normal; padding-right:4px; } .rk td.dn { width:40px; white-space:normal; }
   body[data-view=groups] #right, body[data-view=rank] #right { display:none; }
   header h1 { order:1; } .share { order:2; padding:3px 10px; } nav { order:3; flex-basis:100%; }
 }

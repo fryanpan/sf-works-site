@@ -1827,7 +1827,7 @@ function drawCalm() {
   const steps = D.stacks[S.stack].steps.c, t0 = D.about.calm_today_x;
   if (S.step >= steps.length) S.step = 0;
   document.getElementById('stackTitle').textContent = 'Share of SF Trip Length on Calm Streets';
-  document.getElementById('stackNote').textContent = `Fixes are added cheapest per point of calm trip length first, then the ones that add no calm, by people hurt; where fixes are alternatives, a stronger one replaces a cheaper one where it reaches more. Every trip SF residents make within a 30-minute walk or by bike, today ${D.about.calm_today.bike}% of biking and ${D.about.calm_today.walk}% of walking trip length on calm streets. A block two fixes calm counts once.${S.dist ? ' Calm routes are citywide only, so this chart is all of SF.' : ''}`;
+  document.getElementById('stackNote').textContent = `Fixes are added cheapest per point of calm trip length first, then the ones that add no calm, by people hurt; where fixes are alternatives, a stronger one replaces a cheaper one where it reaches more. Every trip SF residents make within a 30-minute walk or by bike, today ${D.about.comfort_today.bike}% of biking and ${D.about.comfort_today.walk}% of walking trip length on calm streets. A block two fixes calm counts once.${S.dist ? ' Calm routes are citywide only, so this chart is all of SF.' : ''}`;
   const box = document.getElementById('stackChart');
   const W = Math.max(300, box.clientWidth || 600), ph = W < 520;
   const H = ph ? 300 : Math.min(470, Math.max(320, window.innerHeight - 56 - 150));

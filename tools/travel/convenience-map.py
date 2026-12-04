@@ -3035,7 +3035,7 @@ def about(d):
         "<p><b>Reading a block.</b> Each block is shaded by the share of its residents (students for high school, "
         "commuters for work) free to not drive, each counted by how comfortable their own route is. Tap a block for its "
         "minutes by each mode against the car; tap elsewhere or Back to clear it. The minutes and the route drawn are one "
-        "example. The map draws the route of the best option most people are comfortable on (or the mode picked), at the 70%% level below, and a yellow mark shows "
+        "example route, on streets at least 70%% of people are comfortable on. The map draws the route of the best option most people are comfortable on (or the mode picked), at the 70%% level below, and a yellow mark shows "
         "its least comfortable block or crossing with the share of people comfortable there. For work and high school "
         "a block has many destinations: one circle per work block group or school, sized by its share of the block's "
         "commuters or students and shaded by the best comfortable option against the car; tap a circle for its "

@@ -779,11 +779,7 @@ __CORE_JS__
         h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" tabindex="0"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + "</td></tr>";
       });
       h += "</table>";
-      // the walk and ride timed here are one example, the route 70% of people are comfortable on; the share above counts
-      // each resident by their own route
-      var ex = D.tshare ? "Walk and bike times are one example route, comfortable for 70% of people. " : "";
-      if (!hover && D.routes && (!SPREAD[S.kind] || hp)) h += '<p class="hint">' + ex + "Tap a mode to see its route" + (hp ? ", a school's circle for its trip" : "") + "</p>";
-      else if (ex) h += '<p class="hint">' + ex.trim() + "</p>";
+      if (!hover && D.routes && (!SPREAD[S.kind] || hp)) h += '<p class="hint">Tap a mode to see its route' + (hp ? ", a school's circle for its trip" : "") + "</p>";
       if (!hover) h += routeNote();
     }
     el.innerHTML = h;

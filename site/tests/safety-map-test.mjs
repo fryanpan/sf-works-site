@@ -86,6 +86,32 @@ test("the 10-mile groups follow the HIN edition picked", () => {
   assert.ok(S.layersFor(S.fromHash("#hin=groups22")).includes("hin-groups"));
 });
 
+test("the area-based network: its layers, its chart and its address", () => {
+  const s = S.fromHash("#hin=areas");
+  assert.deepEqual(plain(s.hin), ["areas"]);
+  assert.equal(S.toHash(s), "#hin=areas");
+  for (const l of ["hin-areas-fill", "hin-areas-line", "hin-areas-dist"]) assert.ok(S.layersFor(s).includes(l), l);
+  assert.ok(!S.layersFor(s).includes("hin"));
+  assert.equal(S.chartFor(s), "hin-areas");
+  assert.equal(S.chartFor(S.fromHash("#hin=areas&chart=by-cause")), "by-cause");
+  assert.ok(S.CHARTS.injuries.includes("hin-areas"));
+  assert.equal(S.chartFor(S.fromHash("#hin=areas&view=crime")), S.CHARTS.crime[0]);
+});
+
+test("an area's square miles", () => {
+  // A square 0.01 degrees on a side at SF's latitude: 0.01 * 69.1 mi tall by 0.01 * 69.1 * cos(37.76) mi wide.
+  const side = 0.01, ftLat = 6371008.8 * Math.PI / 180 / 0.3048, ftLon = ftLat * Math.cos(37.76 * Math.PI / 180);
+  const sq = { type: "Polygon", coordinates: [[[-122.42, 37.78], [-122.41, 37.78], [-122.41, 37.79], [-122.42, 37.79], [-122.42, 37.78]]] };
+  const want = side * ftLat * side * ftLon / 5280 / 5280;
+  assert.ok(Math.abs(S.areaSqMi(sq) - want) < 1e-9, S.areaSqMi(sq) + " vs " + want);
+  const holed = { type: "MultiPolygon", coordinates: [[sq.coordinates[0], [[-122.418, 37.782], [-122.412, 37.782], [-122.412, 37.788], [-122.418, 37.788], [-122.418, 37.782]]]] };
+  assert.ok(Math.abs(S.areaSqMi(holed) - want * (1 - 0.36)) < 1e-9);
+  assert.equal(S.areaSqMi(null), 0);
+  // The drawn-area address carries the polygon the figure is taken from.
+  const d = S.fromHash("#poly=-122.42,37.78;-122.41,37.78;-122.41,37.79;-122.42,37.79");
+  assert.ok(Math.abs(S.areaSqMi(S.areaGeom(d)) - want) < 1e-9);
+});
+
 test("bad values fall back to the defaults rather than breaking the map", () => {
   const s = S.normalize({ view: "nope", hin: ["1999", "2022"], filter: { user: "Horse", severity: "some" }, camera: { center: ["x", 37.7], zoom: 99 }, highlight: { area: "" } });
   assert.equal(s.view, "injuries");

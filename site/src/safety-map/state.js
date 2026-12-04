@@ -13,8 +13,10 @@
 //     thru:      the where-from view counts only the cars passing through the area (neither trip end in it); false
 //                is the default. A drawn area has no through count, so there it changes nothing.
 //     camera:    null (all of San Francisco) or { center: [lon, lat], zoom, bearing }
-//     hin:       High Injury Network editions drawn on the injuries view, any of "2024", "2022", "2017", and "groups":
-//                the 2024 network coloured by 10-mile group, worst first
+//     hin:       High Injury Network editions drawn on the injuries view, any of "2024", "2022", "2017", "groups":
+//                the 2024 network coloured by 10-mile group, worst first, and "areas": in each Supervisor district the
+//                smallest connected area holding 70% of its people severely hurt or killed (hin-areas.json, from
+//                tools/street-safety/hin-areas.py; Bryan, 2026-12-04: "make the HIN area-based rather than segment based")
 //     rank:      the years the 10-mile groups are ranked on, "2020-2024" (DPH's own window) or "2022-2024" (the map's)
 //     worst:     null, or a year 2020 to 2025 whose worst 10 miles of street are drawn
 //     color:     "people" (figures and heat) or "hin" (each person coloured by whether they're on the 2024 High Injury
@@ -50,7 +52,7 @@
   // Where traffic comes from (Bryan, 2026-11-19: "let the user choose which group to include --
   // where traffic is coming from, where is it going to, and both"): [id, label].
   var ENDS = [["from", "Coming from"], ["to", "Going to"], ["both", "Both"]];
-  var HINS = ["groups", "2024", "groups22", "2022", "2017"];
+  var HINS = ["groups", "2024", "groups22", "2022", "2017", "areas"];
   // Police report levels, most severe first, in DataSF nwes-mmgh's own words: [id, label, level]. A choice shows its
   // level and every one above it (Bryan, 2026-11-19: "a range slider where you can filter to that
   // level and anything more severe").
@@ -112,7 +114,7 @@
   // Each view's charts, the first its default; the injuries view has one for every filter it takes (Bryan,
   // 2026-11-19: "Each thing you can filter by should also be in the dropdown"). "by-hin" splits the people on and off the 2024 network, by the same
   // 60 ft rule as the filter.
-  var CHARTS = { injuries: ["by-year", "by-severity", "by-cause", "by-user", "by-other", "by-day", "by-time", "by-hood", "by-district", "by-hin", "by-hin-group", "worst-overlap"], stress: ["stress-mix"], through: ["through-mix"], bike: ["bci-mix"], from: ["from-groups", "from-time"],
+  var CHARTS = { injuries: ["by-year", "by-severity", "by-cause", "by-user", "by-other", "by-day", "by-time", "by-hood", "by-district", "by-hin", "by-hin-group", "worst-overlap", "hin-areas"], stress: ["stress-mix"], through: ["through-mix"], bike: ["bci-mix"], from: ["from-groups", "from-time"],
     crime: ["crime-groups", "crime-by-year", "crime-by-day", "crime-by-time"] };
   // The charts whose bars have no order of their own are sorted by the count they show, largest first, under whatever
   // filters are on, with the leftover bars ("Other", "Unknown or not stated", "No neighborhood") last in their own order (Bryan, 2026-11-19:
@@ -350,6 +352,8 @@
   function chartFor(s) {
     s = normalize(s);
     if (s.chart) return s.chart.id === "none" ? null : s.chart.id;
+    // The area-based network's own chart, each district's land against its people, opens with it.
+    if (s.view === "injuries" && s.hin.indexOf("areas") >= 0) return "hin-areas";
     return CHARTS[s.view][0];
   }
 
@@ -362,6 +366,7 @@
       if (s.hin.indexOf("2022") >= 0) L.push("hin22");
       if (s.hin.indexOf("2024") >= 0) L.push("hin", "hin-outline");
       if (s.hin.indexOf("groups") >= 0 || s.hin.indexOf("groups22") >= 0) L.push("hin-groups");
+      if (s.hin.indexOf("areas") >= 0) L.push("hin-areas-fill", "hin-areas-line", "hin-areas-dist");
       if (s.worst) L.push("worst");
       L.push("minor", "minor-fan");
       L = L.concat(s.color === "hin" ? ["hinc"] : ["heat", "fan", "fan-lab"]);
@@ -421,6 +426,26 @@
     if (a.district) { for (var j = 0; j < (districts || []).length; j++) if (districts[j].district === a.district) return districts[j].geom; return null; }
     for (var i = 0; i < (hoods || []).length; i++) if (hoods[i].name === a.hood) return hoods[i].geom;
     return null;
+  }
+
+  // The land a GeoJSON Polygon or MultiPolygon covers, in square miles: each ring's shoelace area on the same flat
+  // projection tools/street-safety/hin-areas.py measures with (lib/hin_areas.py, equirectangular at 37.76 degrees),
+  // holes subtracted. A drawn area that runs into the bay counts the water too.
+  var FT_LAT = 6371008.8 * Math.PI / 180 / 0.3048, FT_LON = FT_LAT * Math.cos(37.76 * Math.PI / 180);
+  function areaSqMi(geom) {
+    if (!geom) return 0;
+    var polys = geom.type === "MultiPolygon" ? geom.coordinates : [geom.coordinates], tot = 0;
+    polys.forEach(function (poly) {
+      poly.forEach(function (ring, k) {
+        var a = 0;
+        for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          var xj = (ring[j][0] + 122.44) * FT_LON, yj = (ring[j][1] - 37.76) * FT_LAT, xi = (ring[i][0] + 122.44) * FT_LON, yi = (ring[i][1] - 37.76) * FT_LAT;
+          a += xj * yi - xi * yj;
+        }
+        tot += (k ? -1 : 1) * Math.abs(a / 2);
+      });
+    });
+    return Math.max(0, tot) / (5280 * 5280);
   }
 
   function sevLevel(id) { for (var i = 0; i < SEVERITIES.length; i++) if (SEVERITIES[i][0] === id) return SEVERITIES[i][2]; return 1; }
@@ -547,6 +572,7 @@
       if (f.hinGroup.length === 1) net = f.hinGroup[0] < ORD.length ? "on the network's " + ORD[f.hinGroup[0]] + "worst 10 miles" : "on network miles " + (f.hinGroup[0] - 1) * 10 + " to " + f.hinGroup[0] * 10;
       else if (s.hin.indexOf("groups") >= 0 && !subject && !f.cause.length) subject = "The High Injury Network, worst to best";
       else if (s.hin.indexOf("groups22") >= 0 && !subject && !f.cause.length) subject = "The 2022 High Injury Network, worst to best";
+      else if (s.hin.indexOf("areas") >= 0 && !subject && !f.cause.length) subject = "The area-based High Injury Network";
       if (s.worst && !subject && !f.cause.length) subject = "Worst 10 miles of street in " + s.worst;
     }
     // One kind of crime picked names the subject: "Drugs reports".
@@ -573,6 +599,6 @@
 
   root.SafetyMapState = { NEARS: NEARS, ENDS: ENDS, hinEdition: hinEdition, groupKey: groupKey, NEWEST_YEAR: NEWEST_YEAR, INLINE_FROM: INLINE_FROM, SEVERITIES: SEVERITIES, RANKS: RANKS, WORST_YEARS: WORST_YEARS, sevLevel: sevLevel, VIEWS: VIEWS, HINS: HINS, USERS: USERS, OTHERS: OTHERS, YEARS: YEARS, CRIME_YEARS: CRIME_YEARS, CRIME_KINDS: CRIME_KINDS, TIMES: TIMES, DAYS: DAYS, WEEK: WEEK, FILTERS: FILTERS, whenLabel: whenLabel, DAY_GROUPING: DAY_GROUPING, CHARTS: CHARTS, DEFAULTS: DEFAULTS, FILTER_VALUES: FILTER_VALUES,
     normalize: normalize, merge: merge, toHash: toHash, fromHash: fromHash, chartFor: chartFor, layersFor: layersFor, plan: plan,
-    inside: inside, areaGeom: areaGeom, hourIn: hourIn, dayIn: dayIn, weekdays: weekdays, yearList: yearList, timeOf: timeOf, timesOf: timesOf, timeExpr: timeExpr,
+    inside: inside, areaGeom: areaGeom, areaSqMi: areaSqMi, hourIn: hourIn, dayIn: dayIn, weekdays: weekdays, yearList: yearList, timeOf: timeOf, timesOf: timesOf, timeExpr: timeExpr,
     causeExpr: causeExpr, causeIn: causeIn, whenFilter: whenFilter, peopleFilter: peopleFilter, personShown: personShown, shownTest: shownTest, title: title, sortRows: sortRows };
 })(this);

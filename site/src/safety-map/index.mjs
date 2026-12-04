@@ -277,6 +277,16 @@ export function districtsData() {
   const d = JSON.parse(fs.readFileSync(path.join(SITE, "data", "supervisor-districts.json"), "utf8"));
   return d.districts.map((x) => ({ district: x.district, coords: x.coords })).sort((a, b) => a.district - b.district);
 }
+/** The area-based High Injury Network, site/data/street-safety/hin-areas.json (tools/street-safety/hin-areas.py): the grid,
+ *  the years, the city's totals and each district's squares and figures. About 8 kB, so the page carries it inline. */
+export function hinAreasData() {
+  const f = path.join(DATA_DIR, "hin-areas.json");
+  if (!fs.existsSync(f)) return null;
+  const d = JSON.parse(fs.readFileSync(f, "utf8"));
+  return { years: d.years, share: d.share, grid: d.grid, city: d.city, fetched_on: d.fetched_on, left_out: d.left_out,
+    districts: d.districts.map((r) => ({ district: r.district, people: r.people, people_in: r.people_in, killed: r.killed, killed_in: r.killed_in,
+      area_sqmi: r.area_sqmi, area_in_sqmi: r.area_in_sqmi, share_area: r.share_area, share_people: r.share_people, cells: r.cells })) };
+}
 /** The analysis neighborhoods the area filter offers, in name order. */
 export function hoodNames() {
   return smallData().hoods;

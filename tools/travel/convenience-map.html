@@ -647,7 +647,7 @@ __CORE_JS__
     } else if (C.SHARE[S.kind]) {
       // work counts each home block group's commuters once; school counts students (high) or residents
       var sk = S.kind, unit = sk === "work" ? " commuters" : sk === "high" ? " students" : " residents";
-      t = sk === "work" ? "Commuters free to not drive" : "Students free to not drive";
+      t = sk === "work" ? "Commuters free to not drive" : sk === "high" ? "Students free to not drive" : "Residents free to not drive";
       SBANDS.forEach(function (b, j) {
         var n = 0, seenBG = {}; C.POP.forEach(function (p, i) {
           if (!C.IN[i] || !cell(i, sk)) return;
@@ -721,6 +721,9 @@ __CORE_JS__
         h += "<tr" + (m === S.mode ? ' class="on"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + "</td></tr>";
       });
       h += "</table>";
+      // the walk and ride timed here are one example, the route 70% of people are comfortable on; the share above counts
+      // each resident by their own route
+      if (C.tierShare && D.tshare) h += '<p class="hint">Walk and bike: one example route, comfortable for 70% of people</p>';
       if (!hover) h += routeNote();
     }
     el.innerHTML = h;

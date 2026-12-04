@@ -47,7 +47,7 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 - 2026-12-02: "Uh, how are we coloring the commute bubbles? We should only be counting routes that are both safe and comfortable enough for most people."
 - 2026-12-03, on the 70% threshold: "a bit more lenient and accepts streets with hit posts as 'separated'".
 - 2026-12-04: "for bikers that are in the top 20% most comfortable, would be fine going on routes that only 20% of people feel safe on. And so on."
-- 2026-12-04: the competitive test sits behind one function so a probability curve on the time ratio can replace the step.
+- 2026-12-04: the competitive test sits behind one function, `p_competitive`, a step at the cutoff. The map shows who is free to choose, so it stays a step (Bryan, same day: "Let's just start with freedom to choose. But keep the threshold at 1.5x").
 - Test: `py` Params.test_comfort_and_speeds, Tiers, MapData.test_headline_is_residents_times_share, MapData.test_shares_are_whole_tiers; `js` R9.
 
 **R10. Speeds and limits.** Walking at 270 feet a minute, riding at 10 mph, and any trip over 60 minutes counts as no trip. A bike crossing a signal isn't stopped by it.
@@ -103,9 +103,10 @@ These are checked in review, at 1366 and 390 pixels wide.
 **R22. Routes are labelled on the map, not in a legend.** Each leg reads "Walk", "Bike" or "Muni: line", stays labelled when zoomed in, and Muni legs name where you board and get off. The start has a home icon labelled "Home". Labels don't overlap, and few basemap labels show while a route is drawn. Routes follow streets to the door. Walk and bike rows give miles as well as minutes.
 - 2026-12-02: "No need for a legend if you label clearly enough on the map". "indicate the starting point with a home icon and "Home" label". "For Muni trips, show station where you get on and station name where you get off on the map drawing". "Can you choose a label layout method where the labels don't overlap? Use callouts where needed". "Can we have fewer landmarks for context, but a few might be helpful". "Directions should respect streets for the destination, and not just go directly through the final block into the desination". "Show me number of miles too for biking and walking routes".
 
-**R23. The route colour stands out for colour-blind readers**, and the shading's darkest step is "about as fast as driving", at 1.1x or less.
+**R23. The route colour stands out for colour-blind readers**, and the time-against-the-car chips' darkest step is "about as fast as driving", at 1.1x or less. Blocks are shaded by their share free to not drive, every trip type alike (R9).
 - 2026-12-02: "Black as a path color doesn't pop out enough ... Please use a different color that stands out for color blind users from the other colors on the map already".
 - 2026-12-03: "change the color scheme so the hue split happens above 1.1x and 1.1x and below is 'about as fast as driving' and keeps the dark blue color".
+- 2026-12-04: "I want the map to mainly show who's free to choose ... keep the threshold at 1.5x and try to make all other upgrades from this morning's discussion (i.e. don't have a 70% cutoff for comfort)". So the shading is the share, not the 70% route's ratio.
 
 **R24. Markers for every place of a kind** when there aren't too many of them.
 - 2026-12-02: "In the zoomed in single trip type maps, please show the locations of each thing on the map when there's not too many things".

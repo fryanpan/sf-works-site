@@ -95,7 +95,7 @@ MIN_SHOWN = (0.05, 0.005)  # a fix is listed on a row when it avoids this many p
 # How much of a fix is built, where the card should say so up top. Bryan, 2026-12-03, on Protected bike lanes:
 # "How is protected bike network widespread? We're maybe less than half done?"
 BUILT = {
-    "connected-network-plan": {
+    "quick-build-separated-lane": {
         "text": "About 38% of planned separated miles built (34.5 of 90.3; 11.2 with a curb)",
         "source": "SFMTA bikeway layer, read 2026-12-02",
         "url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/MapServer/0"},
@@ -130,6 +130,36 @@ WHO_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "who-decide
 # The Solutions view's per-fix extras, each optional until its research lands: how much of SF a fix already covers,
 # who is likely to oppose it and what steps it needs, and a photo with its credit (files in IMAGE_DIR).
 DEPLOY_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "deployment.json")
+STATUS_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "fix-status.json")
+QUAL = {"proxy": "a stand-in", "upper bound": "an upper bound", "floor": "a floor"}
+
+
+def in_place_line(fid, st, dep, built, card):
+    """The card's one line on how much SF already has: the built count where we hold one, else fix-status.json's share
+    in plain words with its unit, and what the figures count because of it."""
+    if built:
+        return {"text": built["text"] + "; counts the rest", "source": built["source"], "url": built["url"]}
+    if card:
+        return {"text": card["text"], "source": card.get("source"), "url": card.get("url")}
+    st = st or {}
+    sh = st.get("share_in_place")
+    src = {"source": "source", "url": st.get("source_url")} if st.get("source_url") else {"source": None, "url": None}
+    if sh is None:
+        return dict(src, text="How much is already in place is unknown; counts every eligible place")
+    if sh == 0:
+        return dict(src, text="None in place in SF yet; counts every eligible place")
+    p = "Under 1%" if sh < 0.01 else "About %d%%" % round(100 * sh)
+    dep = dep or {}
+    unit = " of %s" % dep["u"] if dep.get("u") else ""
+    cnt = []
+    if dep.get("d") is not None and dep.get("e") is not None:
+        cnt.append("{:,} of {:,}".format(*(int(x) if float(x).is_integer() else x for x in (dep["d"], dep["e"]))))
+    if dep.get("q"):
+        cnt.append(QUAL.get(dep["q"], dep["q"]))
+    since = st.get("since")
+    since = ", since %s" % since.split(";")[0].split(" (")[0] if since and since[:1].isdigit() else ""
+    rest = "; listed under Already in place" if sh >= 0.9 else "; counts the rest"
+    return dict(src, text="%s%s already has it%s%s%s" % (p, unit, " (%s)" % "; ".join(cnt) if cnt else "", since, rest))
 OPPOSE_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "opposition.json")
 IMAGES_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "images.json")
 IMAGE_DIR = os.path.join(ROOT, "site", "static", "fix-images")
@@ -240,8 +270,7 @@ DISPLAY = {
     "blind-spot-and-lane-keeping-assist": "Blind spot and lane departure warning",
     "citywide-speed-camera-network": "Citywide speed camera network",
     "civil-red-light-penalty-opt-in": "Civil red-light tickets to fund more cameras",
-    "community-area-safety-plans": "Neighborhood safety plans",
-    "connected-network-plan": "Protected bike lanes",
+    "community-area-safety-plans": "Neighborhood packages of bulb-outs, signals and calming",
     "muni-corridor-package": "Muni corridor packages on every frequent bus line",
     "muni-frequency-10pct": "Muni: 10% more trips on every frequent bus line",
     "muni-signal-priority": "Muni signal priority on every frequent bus line",
@@ -265,10 +294,11 @@ DISPLAY = {
     "fleet-purchasing-safety-rating-rule": "City purchasing rule for safer vehicles",
     "circulation-plan-sectors": "Circulation plan with sectors cars can't cross",
     "street-hierarchy-through-network": "Street hierarchy with access-only side streets",
+    "local-access-main-streets": "Local-access-only main streets, District 3",
     "split-phase-bike-signal": "Fully split bike signal phase",
-    "area-wide-engineered-20mph-zones": "Area-wide traffic calming",
+    "area-wide-engineered-20mph-zones": "20 mph zones with speed humps on residential streets",
     "lane-reduction-road-diet": "Road diet",
-    "quick-build-separated-lane": "Quick-build bike lane with flex posts",
+    "quick-build-separated-lane": "Protected bike lanes",
     "school-zone-measures": "School zone measures",
     "setback-stop-line-and-bike-box": "Set-back stop line and bike box",
     "lower-speed-limits": "Lower posted limits without physical change",
@@ -280,6 +310,16 @@ DISPLAY = {
     "ride-hail-and-safe-ride-home": "Subsidized safe rides home at closing time",
     "twenty-four-seven-sobriety": "24/7 Sobriety program for DUI offenders",
     "municipal-fleet-bus-safety-standard": "Safety standard for Muni buses and city trucks",
+    "corridor-traffic-calming-through-roads": "Islands, raised crossings and bulb-outs along whole HIN streets",
+    "delivery-and-ride-hail-fleet-rules": "Speed limiters and direct vision in delivery and ride-hail permits",
+    "double-parking-and-loading-enforcement": "Camera tickets for blocking bike and bus lanes; loading zones",
+    "left-turn-calming-hardened-centerline": "Centerline bumps that slow left turns at intersections",
+    "left-turn-safety-campaign": "Left-turn safety campaign at 7 high-crash intersections",
+    "rail-track-crossings": "Square track crossings and bike routes off streetcar streets",
+    "safe-passing-enforcement": "Tickets for passing bike riders closer than 3 feet",
+    "section-control-corridor-cameras": "Average-speed cameras that time drivers along a whole street",
+    "sideshow-and-street-racing-countermeasures": "Raised dots, islands and posts at sideshow intersections",
+    "yield-enforcement-and-education": "Failure-to-yield tickets back to 2019's 6,500 a year",
 }
 DISPLAY_WORDS = 10
 
@@ -741,6 +781,61 @@ def image_of(r):
             "lic": r.get("licence") or None, "lu": r.get("licence_url") or None}
 
 
+NORTH_STAR = {"plan": "https://www.sfmta.com/projects/biking-and-rolling-plan",
+              "bikeways": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/MapServer/0"}
+
+
+def north_star_map(built_text):
+    """A small static map for the Protected bike lanes card, as an SVG data URI: blocks with a Class I path or Class IV
+    separated lane today (site/data/bike-history/components.json) in the ramp's top colour, the North Star map's
+    Separated, Car-free and Path blocks not yet built (streets.json plan S, C, P) in its middle colour, every other
+    street faint. Geometry is streets.json's lines: per block n points, coordinates in 1e-5 degrees as running deltas."""
+    st = json.load(open(os.path.join(ROOT, "site", "data", "street-roles", "streets.json"), encoding="utf-8"))
+    bw = json.load(open(os.path.join(ROOT, "site", "data", "bike-history", "components.json"), encoding="utf-8"))
+    built = {(c[:-2] if c.endswith(".0") else c) for c, v in bw["blocks"].items() if set(v.get("m", {})) & {"1", "4"}}
+    B, L = st["blocks"], st["lines"]
+    x = y = 0
+    k = 0
+    pts = []
+    for n in L["n"]:
+        line = []
+        for _ in range(n):
+            x += L["d"][2 * k]
+            y += L["d"][2 * k + 1]
+            k += 1
+            line.append((x, y))
+        pts.append(line)
+    xs = [p[0] for ln in pts for p in ln]
+    ys = [p[1] for ln in pts for p in ln]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    import math
+    kx = math.cos(math.radians((y0 + y1) / 2e5))
+    W = 600
+    sc = W / ((x1 - x0) * kx)
+    H = int((y1 - y0) * sc) + 1
+    P = lambda p: "%d %d" % (round((p[0] - x0) * kx * sc), round((y1 - p[1]) * sc))  # noqa: E731
+    paths = {"o": [], "p": [], "b": []}
+    for i, ln in enumerate(pts):
+        if len(ln) < 2:
+            continue
+        cnn = str(B["cnn"][i])
+        key = "b" if cnn in built else "p" if B["plan"][i] in ("S", "C", "P") else "o"
+        paths[key].append("M" + "L".join(P(p) for p in ln))
+    style = {"o": 'stroke="#dfe3e8" stroke-width="1"', "p": 'stroke="#c8a25e" stroke-width="3"',
+             "b": 'stroke="#2f7d76" stroke-width="3"'}
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">'
+           '<rect width="100%%" height="100%%" fill="#fff"/>' % (W, H, W, H)
+           + "".join('<path fill="none" stroke-linecap="round" %s d="%s"/>' % (style[k_], "".join(paths[k_])) for k_ in ("o", "p", "b"))
+           + '<g font-family="sans-serif" font-size="15"><rect x="0" y="%d" width="250" height="52" fill="#fff" opacity="0.9"/>'
+             '<rect x="8" y="%d" width="14" height="4" fill="#2f7d76"/>'
+             '<text x="28" y="%d">Separated bikeway built</text><rect x="8" y="%d" width="14" height="4" fill="#c8a25e"/>'
+             '<text x="28" y="%d">Planned separated, not yet built</text></g></svg>' % (H - 54, H - 40, H - 34, H - 18, H - 12))
+    return {"u": "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode("ascii"), "map": True,
+            "a": "Map of San Francisco's built separated bikeways and the North Star network's unbuilt separated miles",
+            "c": "SFMTA Biking and Rolling Plan North Star map (March 2025) on SFMTA's bikeway layer. " + built_text,
+            "l": NORTH_STAR["plan"], "lic": None, "lu": None}
+
+
 def embed_copy(path, raw):
     """A smaller copy of a WebP photo for the page, EMBED_WIDTH px wide, cached by the original's hash; the original
     when cwebp is missing or fails."""
@@ -814,6 +909,7 @@ def build(profiles):
     guide = json.load(open(GUIDE_FILE, encoding="utf-8"))
     who = json.load(open(WHO_FILE, encoding="utf-8"))["fixes"]
     deploy, oppose, images = per_fix(DEPLOY_FILE), per_fix(OPPOSE_FILE), per_fix(IMAGES_FILE)
+    status = json.load(open(STATUS_FILE, encoding="utf-8"))
     for name_, d_ in (("deployment.json", deploy), ("opposition.json", oppose), ("images.json", images)):
         extra = sorted(set(d_) - set(fixes))
         if extra:
@@ -1200,6 +1296,8 @@ def build(profiles):
             "name": display_name(f["id"], f["name"]), "full": feet(f["name"]), "lever": f["lever"], "area": f["scope"] == "area-wide",
             "sc": "a" if f["scope"] == "area-wide" else "c" if f.get("spot") == "corner" else "r",
             "merged": f.get("merged_into"),
+            "fold": (f.get("folded") or {}).get("class"),
+            "removed": f.get("removed"),
             "alt": None if not f.get("alt_cost") else {"label": f["alt_cost"]["label"], "cost": q3(f["alt_cost"])},
             "how": feet(f.get("how_it_works")), "grade": plain(feet(f.get("evidence_grade"))),
             "cost": q3(f.get("annual_cost")) if f.get("annual_cost") else None,
@@ -1213,8 +1311,9 @@ def build(profiles):
             "lowconf": feet(((f.get("reach_confidence") or {}).get("why") or "").replace("Low confidence on reach: ", "")) or None
             if (f.get("reach_confidence") or {}).get("level") == "low" else None,
             "most": (f.get("reach_treated") or "").startswith("most it could reach"),
-            "inplace": f.get("in_place"),
-            "built": BUILT.get(f["id"]),
+            "inplace": in_place_line(f["id"], status["fixes"].get(f["id"]), deployment_of(deploy.get(f["id"])),
+                                     BUILT.get(f["id"]), f.get("in_place")),
+            "done": f.get("already_in_place") is not None,
             "phase": feet(f.get("phase_in")) or None,
             "pip": bool((f.get("annual_cost") or {}).get("put_in_place")),
             "nst": f.get("not_stackable"),
@@ -1238,10 +1337,24 @@ def build(profiles):
                 "k": oc["calm"][f["id"]].get("cost_share", 1), "curb": oc["calm"][f["id"]].get("curb")},
             "hl": None if f["id"] not in oc["health"] else {
                 "d": oc["health"][f["id"]]["deaths_avoided"], "v": oc["health"][f["id"]]["value"]["mid"]},
-            "gl": sorted({x["list"] for x in guide["fixes"][f["id"]]}, key=[k for k, _ in GUIDES].index),
+            # the source filter and counts use lists that name the fix itself; general entries show on a smaller line
+            "gl": sorted({x["list"] for x in guide["fixes"][f["id"]] if x["match"] == "specific"}, key=[k for k, _ in GUIDES].index),
+            "glg": sorted({x["list"] for x in guide["fixes"][f["id"]] if x["match"] == "general"}
+                          - {x["list"] for x in guide["fixes"][f["id"]] if x["match"] == "specific"}, key=[k for k, _ in GUIDES].index),
+            "glr": any(x["match"] == "removed" for x in guide["fixes"][f["id"]]),
             "dep": deployment_of(deploy.get(f["id"])), "opp": opposition_of(oppose.get(f["id"])),
-            "img": image_of(images.get(f["id"])),
+            "img": north_star_map(BUILT[f["id"]]["text"]) if f["id"] in BUILT else image_of(images.get(f["id"])),
         }
+    # fixes/fix-steps.json: each parent card names the steps it needs and the parts and duplicates it includes
+    for f in fm["fixes"]:
+        fo = f.get("folded")
+        if fo:
+            for p in fo["parents"]:
+                fx[p].setdefault("needs" if fo["class"] == "step" else "incl", []).append(fx[f["id"]]["name"])
+    for v in fx.values():
+        for k_ in ("needs", "incl"):
+            if k_ in v:
+                v[k_].sort()
     ranking = [r["id"] for r in fm["ranking"]]
 
     # about
@@ -1409,6 +1522,7 @@ details.info dt { color:var(--muted); } details.info dd { margin:0; overflow-wra
 .rk tr.axis td.axt { font-size:11.5px; color:var(--muted); white-space:normal; line-height:1.2; }
 .pv { color:#59626f; font-size:11px; margin-left:2px; } ul.opp { margin:4px 0 4px 16px; padding:0; } ul.opp li { margin:2px 0; }
 figure.ph { margin:4px 0 8px; } figure.ph img { width:100%; max-height:240px; object-fit:cover; border-radius:4px; display:block; }
+figure.ph img.map { max-height:none; object-fit:contain; border:1px solid #eceff2; }
 figure.ph figcaption { font-size:11.5px; color:var(--muted); margin-top:2px; }
 .big { font: 700 30px/1.1 Archivo, "Public Sans", sans-serif; color:var(--teal); margin:4px 0 2px; }
 details.about summary { cursor:pointer; font-weight:600; }
@@ -1569,7 +1683,7 @@ const distName = () => S.dist || 'SF';
 const S = { view:'stack', stack:'acr', measure:'c', by:'c', src:'all', dist:'', grouping:'family', group:null, lever:'all', fix:null, step:0 };
 // the Kind of fix and Source filters: a fix on several lists shows under each
 const onList = i => S.src === 'all' || (S.src === 'none' ? !F[i].gl.length : F[i].gl.includes(S.src));
-const keep = i => !F[i].merged && (S.lever === 'all' || F[i].lever === S.lever) && onList(i) && S.stack.includes(F[i].sc);
+const keep = i => !F[i].merged && !F[i].done && !F[i].removed && (S.lever === 'all' || F[i].lever === S.lever) && onList(i) && S.stack.includes(F[i].sc);
 function stepsOf(key) {
   const city = D.stacks[key].steps[S.measure];
   if (!S.dist) return city;
@@ -1882,7 +1996,7 @@ const BY = {
        fmt: v => '+' + num(v), none: i => F[i].calm ? (F[i].calm.m < 0 ? sgn(F[i].calm.m) + ', less comfortable' : 'No change') : 'Not sized' },
   h: { label: 'People hurt', head: 'People hurt', amt: i => F[i].ah, fmt: v => more(v, ''), none: () => 'Not counted' },
   k: { label: 'Killed or seriously hurt', head: 'Killed or seriously hurt', amt: i => F[i].ak, fmt: v => more(v, ''), none: () => 'Not counted' },
-  t: { label: 'Car trips cut', head: 'Car trips cut', amt: i => tripsOf(D.fixes[i]), fmt: v => num(v / 1e6) + 'M', none: () => 'None measured' },
+  t: { label: 'Car trips cut', head: 'Car trips cut', amt: i => tripsOf(D.fixes[i]), fmt: v => num(v / 1e6) + 'M', none: i => { const t = D.fixes[i].msn || ''; return /^(Not expected|No study)/.test(t) ? t : t ? 'Not counted' : 'Not yet checked'; } },
   x: { label: 'Health (deaths avoided)', head: 'Deaths avoided', amt: i => D.fixes[i].hl ? D.fixes[i].hl.d : null, fmt: v => num(v), none: () => 'None measured' },
 };
 // a calm fix whose low estimate calms nothing
@@ -1900,19 +2014,16 @@ function drawRank() {
   const W = 150, X = v => 6 + (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * (W - 12);
   const inl = i => phone() && i === S.fix ? `<tr class="inl"><td colspan="4">${fixDetail(i)}</td></tr>` : '';
   const svg = a => `<svg width="${W}" height="16"><line x1="${X(lo)}" x2="${X(hi)}" y1="8" y2="8" stroke="#eceff2"/>${lo < 0 ? `<line x1="${X(0)}" x2="${X(0)}" y1="3" y2="13" stroke="#9aa3ad"/>` : ''}<line x1="${X(a.low != null ? a.low : a.mid)}" x2="${X(a.high != null ? a.high : a.mid)}" y1="8" y2="8" stroke="#2f7d76" stroke-width="2.5" opacity="0.6"/><circle cx="${X(a.mid)}" cy="8" r="4.5" fill="#2f7d76"/></svg>`;
-  // the deployment tag only where it says how far SF has gone; citywide programs carry theirs in the detail
-  const depTag = i => { const d = D.fixes[i].dep; if (!d) return '';
-    if (d.t === 'Not in effect' && d.p20 != null) return `<span class="tag dep">${pct(d.p20)} already posted 20 mph</span>`;
-    return ['Widespread', 'Trial', 'Not used in SF'].includes(d.t) ? `<span class="tag dep">${esc(d.t)}${d.q ? ` (${esc(d.q)})` : ''}</span>` : ''; };
   const n = Object.keys(F).length;
   document.getElementById('rankTitle').textContent = `Solutions (${ids.length}${ids.length < n ? ' of ' + n : ''})`;
   document.getElementById('rankNote').textContent = S.dist && !['h', 'k'].includes(S.by) ? 'Citywide figures. ' : '';
   const t = document.getElementById('rankTable');
   t.innerHTML = `<tr class="axis"><td></td><td class="wideOnly"></td><td class="v axt">${esc(B.head)}</td><td class="v axt">Cost a year</td></tr>`
     + ids.map(i => { const f = F[i], a = val(i);
-      return `<tr class="row ${i === S.fix ? 'sel' : ''}${a ? '' : ' unsz'}" data-i="${i}"><td class="name">${esc(f.name)}${tags(i, true)}${depTag(i)}</td><td class="wideOnly">${a ? svg(a) : ''}</td><td class="v">${a ? B.fmt(a.mid) : B.none(i)}</td><td class="v">${f.nst ? 'In other programs' : f.cost ? money(f.cost.mid) : 'Not priced'}</td></tr>` + inl(i); }).join('');
+      return `<tr class="row ${i === S.fix ? 'sel' : ''}${a ? '' : ' unsz'}" data-i="${i}"><td class="name">${esc(f.name)}${tags(i, true)}</td><td class="wideOnly">${a ? svg(a) : ''}</td><td class="v">${a ? B.fmt(a.mid) : B.none(i)}</td><td class="v">${f.nst ? 'In other programs' : f.cost ? money(f.cost.mid) : 'Not priced'}</td></tr>` + inl(i); }).join('');
+  const done = Object.keys(F).filter(i => F[i].done && !F[i].merged && (S.lever === 'all' || F[i].lever === S.lever));
   document.getElementById('rankLegend').innerHTML = legend(ids, true)
-    + (ids.some(i => depTag(i)) ? `<p class="legend"><span class="tag dep">Widespread</span> SF has it at over 10% of the places it could go; <span class="tag dep">Trial</span> at 10% or fewer.</p>` : '');
+    + (done.length ? `<p class="legend"><b>Already in place</b> (90% or more built, so not ranked): ${done.map(i => `${esc(F[i].name)} (${esc(F[i].inplace.text.split(' already')[0].toLowerCase())})`).join('; ')}.</p>` : '');
   t.onclick = e => { const tr = e.target.closest('tr.row'); if (!tr) return;
     S.fix = phone() && S.fix === tr.dataset.i ? null : tr.dataset.i; drawRank(); writeHash();
     if (phone()) { const now = document.querySelector(`#mid tr.row[data-i="${CSS.escape(tr.dataset.i)}"]`); if (now) now.scrollIntoView({ block: 'nearest' }); } };
@@ -1927,10 +2038,11 @@ function infoBlock(id, noWho) {
   return `<details class="info"><summary>Where it's used, its effect, who decides</summary><dl>
     ${i.where || src ? `<dt>Used and studied</dt><dd>${i.where ? esc(i.where) + (src ? ' ' : '') : ''}${src}</dd>` : ''}${i.now ? `<dt>In SF now</dt><dd>${esc(i.now)}</dd>` : ''}
     ${i.eff ? `<dt>Effect</dt><dd>${esc(i.eff)}. Evidence: ${esc(f.grade || 'not graded')}</dd>` : `<dt>Evidence</dt><dd>${esc(f.grade || 'not graded')}</dd>`}
-    <dt>On guidance lists</dt><dd>${f.gl.length ? f.gl.map(k => esc(D.guides.find(g => g[0] === k)[1])).join('; ') : 'None of the major lists'}</dd>
+    <dt>On guidance lists</dt><dd>${f.gl.length ? f.gl.map(gName).join('; ') : 'None of the major lists by name'}${f.glr ? `<br>Formerly on FHWA's Proven list (removed July 2026)` : ''}${f.glg.length ? `<br><small>Also covered generally by ${f.glg.map(gName).join('; ')}</small>` : ''}</dd>
     ${f.ms ? `<dt>Car trips, measured</dt><dd>${esc(f.ms.measured)}</dd>` : f.msn ? `<dt>Car trips</dt><dd>${esc(f.msn)}</dd>` : ''}
     ${i.who && !noWho ? `<dt>Who decides</dt><dd>${i.bodies.length ? `<b>${esc(i.bodies.join(', '))}.</b> ` : ''}${esc(i.who)}${i.law.length ? ' ' + i.law.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t.length > 60 ? s.t.slice(0, 58) + '…' : s.t)}</a>`).join('; ') : ''}</dd>` : ''}</dl></details>`;
 }
+const gName = k => esc(D.guides.find(g => g[0] === k)[1]);
 const short = t => t.length > 60 ? t.slice(0, 58) + '…' : t;
 const links = ls => ls && ls.length ? ' ' + ls.map(s => s.u ? `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(short(s.t))}</a>` : esc(short(s.t))).join('; ') : '';
 // provenance tags shown as written, beside the reason they back
@@ -1973,11 +2085,6 @@ function fixDetail(id) {
   if (c.alt) rows.push([`Cost, ${esc(c.alt.label)}`, `${money(c.alt.cost.mid)} a year${rg(c.alt.cost, true)} on the same miles`
     + (c.calm && c.calm.curb != null ? `, ${sgn(c.calm.curb)} points of calm routes` : '')]);
   if (S.dist && f.cost && !c.nst) rows.push([`Cost, ${esc(S.dist)}`, `${money(f.cost.mid)} a year${rg(f.cost, true)}`]);
-  const dep = c.dep;
-  const depHead = !dep ? '' : dep.t === 'Not in effect' ? `Not in effect; ${pct(dep.p20)} of ${esc(dep.u || 'miles')} already posted 20 mph or less`
-    : dep.s != null && dep.d != null && dep.e != null ? `${num(dep.d)} of ${num(dep.e)} ${esc(dep.u || 'places')} (${pct(dep.s)}${dep.q ? ', ' + esc(dep.q) : ''})`
-    : dep.s != null ? `${pct(dep.s)} of places${dep.q ? ` (${esc(dep.q)})` : ''}` : dep.t && dep.q ? `${esc(dep.t)} (${esc(dep.q)})` : dep.has === true ? 'Yes' : dep.has === false ? 'No' : '';
-  rows.push(['In place in SF', !dep ? 'Not yet counted' : [depHead, dep.n ? esc(dep.n) : ''].filter(Boolean).join('. ') + links(dep.src) || 'Not counted']);
   if (c.ms && by !== 't') rows.push(['Fewer car trips', `${c.ms.cut[1]}% of SF's car trips (${num(c.ms.trips / 1e6)} million a year)`]);
   const cm = f.calm;
   if (cm && by !== 'c') rows.push(['Calm routes', Math.abs(cm.m) >= 0.0005 ? `${sgn(cm.m)} points: ${esc(cm.rule)} (biking ${sgn(cm.b)}, walking ${sgn(cm.w)})` : `No change: ${esc(cm.rule)}`]);
@@ -1985,8 +2092,9 @@ function fixDetail(id) {
   if (c.hl && by !== 'x') rows.push(['Health', `${num(c.hl.d.mid)} premature deaths avoided a year (${span(c.hl.d)})`]);
   else if (c.hl && by === 'x') rows.push(['Range, deaths avoided', `${span(c.hl.d)} a year`]);
   if (f.top.length) rows.push([f.top.length > 1 ? 'Groups it helps most' : 'Group it helps most', f.top.map(([g]) => esc(g)).join('; ')]);
-  if (f.built) rows.unshift(['Built so far', `${esc(f.built.text)} (<a href="${esc(f.built.url)}">${esc(f.built.source)}</a>)`]);
-  if (f.inplace) rows.unshift(['Already in place', `${esc(f.inplace.text)} (<a href="${esc(f.inplace.url)}">${esc(f.inplace.source)}</a>)`]);
+  if (f.needs) rows.push(['Needs', esc(f.needs.join('; '))]);
+  if (f.incl) rows.push(['Includes', esc(f.incl.join('; '))]);
+  if (f.inplace) rows.unshift(['In place in SF', esc(f.inplace.text) + (f.inplace.url ? ` (<a href="${esc(f.inplace.url)}" target="_blank" rel="noopener">${esc(f.inplace.source || 'source')}</a>)` : '')]);
   if (f.lowconf) rows.push(['Rough count of where it fits', esc(f.lowconf)]);
   if (f.sf) rows.push(["SF's own result", esc(f.sf)]);
   if (coverOf(id)) rows.push(['In the stack', `Covers the same ground as ${esc(F[coverOf(id)].name)}`]);
@@ -1994,7 +2102,7 @@ function fixDetail(id) {
   if (inf.who) rows.push(['Who decides', `${inf.bodies.length ? `<b>${esc(inf.bodies.join(', '))}.</b> ` : ''}${esc(inf.who)}${links(inf.law)}`]);
   if (op && op.st) rows.push(['Key steps', esc(op.st)]);
   rows.push(['Likely opposition', oppHtml(op)]);
-  const img = c.img ? `<figure class="ph"><img src="${c.img.u}" alt="${esc(c.img.a || '')}">${c.img.c ? `<figcaption>${credit(c.img)}</figcaption>` : ''}</figure>` : '';
+  const img = c.img ? `<figure class="ph"><img${c.img.map ? ' class="map"' : ''} src="${c.img.u}" alt="${esc(c.img.a || '')}">${c.img.c ? `<figcaption>${credit(c.img)}</figcaption>` : ''}</figure>` : '';
   return `<h2>${esc(f.full)}${tags(id, true)}</h2>${img}<p>${esc(f.how)}</p>
     ${BIG ? `<div class="big">${BIG[0]}</div><p class="bigsub">${esc(BIG[1])}</p>` : ''}
     <div class="fx sec" style="border:0"><dl>${rows.map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('')}</dl></div>${infoBlock(id, true)}`;
@@ -2039,7 +2147,7 @@ function readHash() {
   if (q.get('r')) S.group = q.get('r');
   if (D.levers.some(([k]) => k === q.get('l'))) S.lever = q.get('l');
   if (q.get('src') === 'none' || D.guides.some(([k]) => k === q.get('src'))) S.src = q.get('src');
-  if (F[q.get('f')]) S.fix = F[q.get('f')].merged || q.get('f');   // an id merged into another opens that card
+  if (F[q.get('f')] && !F[q.get('f')].removed) S.fix = F[q.get('f')].merged || q.get('f');   // an id merged into another opens that card
 }
 function writeHash() {
   const q = new URLSearchParams();

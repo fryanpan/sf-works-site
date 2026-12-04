@@ -1,5 +1,5 @@
 {
- "about": "Car trips a fix removes, as a share of SF's car trips (TDS 2019: 53% of 4,457,310 trips a weekday to, from and within SF), where a study measured fewer car trips, fewer cars or fewer miles. cut: the share of car trips removed. miles: the share of SF's vehicle miles removed, where the study measured miles; otherwise the miles come from the shifted trips as modeshift.py counts them. mix: where the removed trips go (walk, transit, bike, as shares of the removed trips; the rest are trips not made), from the study where it says. fix-map.py applies modeshift.py's road-user multipliers (traffic-lever.json's inputs, network built) to every crash, takes off the new transit riders' injuries, and moves the car share to 53% x (1 - cut); a stack's car share is 53% times the product of (1 - cut) over its fixes. outside_reach: the fix's own crash effect was measured in its area and already holds that area's traffic fall, so the cut acts only on the part of each crash outside it. A fix with no study measuring car trips, cars or miles gets no entry, and the none list says what was looked for.",
+ "about": "Car trips a fix removes, as a share of SF's car trips (TDS 2019: 53% of 4,457,310 trips a weekday to, from and within SF), where a study measured fewer car trips, fewer cars or fewer miles. cut: the share of car trips removed. miles: the share of SF's vehicle miles removed, where the study measured miles; otherwise the miles come from the shifted trips as modeshift.py counts them. mix: where the removed trips go (walk, transit, bike, as shares of the removed trips; the rest are trips not made), from the study where it says. fix-map.py applies modeshift.py's road-user multipliers (traffic-lever.json's inputs, network built) to every crash, takes off the new transit riders' injuries, and moves the car share to 53% x (1 - cut); a stack's car share is 53% times the product of (1 - cut) over its fixes. outside_reach: the fix's own crash effect was measured in its area and already holds that area's traffic fall, so the cut acts only on the part of each crash outside it. A fix with no study measuring car trips, cars or miles gets no entry, and the none list says what was looked for. audit: for each fix with no figure here, why: not expected (the fix doesn't change whether a trip is made), none found (searched, no study measured it), or a study that found something the explorer can't count as car trips (2026-12-03 audit).",
  "fixes": {
   "area-cordon-congestion-charge": {
    "cut": {
@@ -75,32 +75,6 @@
     "title": "Citywide driving charges: what we know (SF Works research note, 2026-10-31)",
     "url": "https://escholarship.org/uc/item/8pm9q4xs",
     "tag": "[inference — mine], elasticities [secondary — verify, per note]"
-   }
-  },
-  "connected-network-plan": {
-   "cut": {
-    "low": 0.0,
-    "mid": 0.01,
-    "high": 0.016
-   },
-   "miles": {
-    "low": 0.0,
-    "mid": 0.01,
-    "high": 0.016
-   },
-   "mix": {
-    "bike": 1.0
-   },
-   "measured": "New Zealand cities with new walking and cycling networks: 1% less distance per vehicle, 1.6% by year 3, against two cities without (Keall et al. 2018). London's mini-Hollands: car use only a non-significant downward trend (Aldred 2019).",
-   "how": "Low 0 (London), mid 1% and high 1.6% of SF's vehicle miles (Keall), applied as miles; car trips taken to fall as fast as miles, which is cautious, since the trips moved to bikes are shorter than the average car trip [inference — mine]. The trips go to biking. New Zealand started far below SF's 80% coverage, so the transfer leans high.",
-   "outside_reach": false,
-   "studies": [
-    "keall-2018-new-zealand"
-   ],
-   "source": {
-    "title": "Mobility plan methods, row D1 (SF Works research note, 2026-11-05)",
-    "url": "https://doi.org/10.1016/j.trd.2018.10.004",
-    "tag": "[secondary — verify, per note]"
    }
   },
   "ltn-cell-program-citywide": {
@@ -259,6 +233,32 @@
     "tag": "[inference — mine], Shoup [primary — read 2026-11-04, abstract only, per note]"
    }
   },
+  "quick-build-separated-lane": {
+   "cut": {
+    "low": 0.0,
+    "mid": 0.01,
+    "high": 0.016
+   },
+   "miles": {
+    "low": 0.0,
+    "mid": 0.01,
+    "high": 0.016
+   },
+   "mix": {
+    "bike": 1.0
+   },
+   "measured": "New Zealand cities with new walking and cycling networks: 1% less distance per vehicle, 1.6% by year 3, against two cities without (Keall et al. 2018). London's mini-Hollands: car use only a non-significant downward trend (Aldred 2019).",
+   "how": "Low 0 (London), mid 1% and high 1.6% of SF's vehicle miles (Keall), applied as miles; car trips taken to fall as fast as miles, which is cautious, since the trips moved to bikes are shorter than the average car trip [inference — mine]. The trips go to biking. New Zealand started far below SF's 80% coverage, so the transfer leans high.",
+   "outside_reach": false,
+   "studies": [
+    "keall-2018-new-zealand"
+   ],
+   "source": {
+    "title": "Mobility plan methods, row D1 (SF Works research note, 2026-11-05)",
+    "url": "https://doi.org/10.1016/j.trd.2018.10.004",
+    "tag": "[secondary — verify, per note]"
+   }
+  },
   "red-transit-lanes": {
    "cut": {
     "low": 0.0,
@@ -284,6 +284,28 @@
     "url": "https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf",
     "tag": "[inference — mine], elasticities and diversion share [secondary — verify, per lever model]"
    }
+  },
+  "school-streets-citywide-program": {
+   "cut": {
+    "low": 0.0,
+    "mid": 0.000284,
+    "high": 0.000599
+   },
+   "mix": {
+    "walk": 0.5,
+    "bike": 0.5
+   },
+   "measured": "Share of children travelling by private motor vehicle: -5.3 points (95% CI 2.5 to 8.2) against controls, from 21.8%. Of the 5.9-point rise in active travel, 2.68 points is park-and-stride, which is still a car trip. Mode share of the school trip, not diversion.",
+   "how": "Car trips removed = points no longer driven (net of park-and-stride) x 23,429 SFUSD TK-5 students x 2 trips a school day x 180 days, over 777M SF car trips a year. Mid: (5.3 - 2.68) = 2.62 points -> 0.0262 x 23,429 x 360 = 220,982 -> 0.000284. High: upper CI 8.2 - 2.68 = 5.52 points -> 465,581 -> 0.000599. Low 0: the lower CI (2.5) is below the park-and-stride share, and Bradford's study found no change. Points applied as points, not rescaled to SF's higher car share. One child trip is taken as one car trip; siblings sharing a car lower it, an escort's empty return leg raises it [inference — mine]. Private and secondary schools left out. The trips go to walking and biking, split evenly [inference — mine]; vehicle miles come from the shifted trips.",
+   "outside_reach": false,
+   "studies": [
+    "patterson-2025"
+   ],
+   "source": {
+    "title": "Patterson R, Carey EG, Garrott K, et al., Effectiveness and equity impacts of traffic restriction schemes outside schools: a controlled natural experimental study, Int J Behav Nutr Phys Act 23:19, 2025",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12964863/",
+    "tag": "[primary — read 2026-12-03]; park-and-stride +2.68 points from Figure 2 [secondary — verify, per research/notes/school-trips-2026-10/2026-10-12-lever-evidence-review.md]; 23,429 SFUSD TK-5 students [secondary — verify, per CDE census 2025-26 in the school-trips notes]"
+   }
   }
  },
  "none": {
@@ -295,8 +317,623 @@
   "lane-reduction-road-diet": "Citywide miles or car share: no measured effect found; Cairns 1998's 14% median is traffic on the changed roads, not car trips (mobility plan methods, row B3).",
   "superblock-and-car-free-centre-program": "No measured effect found on mode share; Vitoria-Gasteiz counted streets only (mobility plan methods, row B6).",
   "slow-streets-network": "No measured effect found on mode; SF volumes fell 61% on ten Slow Streets, which is traffic on them, not car trips (row B5).",
-  "demand-based-parking-pricing": "No measured effect found on car share; SFpark cut search time 15% (row A9).",
   "vehicle-weight-pricing": "No study found measuring fewer car trips from weight-based parking or registration fees.",
   "rpp-permit-price-increase": "No measured effect found: SF's permit rose from $27 to $127, 2004 to 2016, and sales still grew (SFMTA 2017 permit report, p. 10); Amsterdam measured waiting lists, not prices (row A5)."
+ },
+ "audit": {
+  "aeb-fleet-and-mandate": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "alcohol-tax-increase": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Targets impairment, not trip-making: the measured outcomes are drink-driving and crashes; the trips still happen, sober or by another car."
+  },
+  "all-red-clearance": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "all-way-stop-conversion": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "area-wide-engineered-20mph-zones": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Calming studies count traffic on the calmed streets, which is diversion; none counted the surrounding roads or residents' trips (calmer streets and speed humps notes)."
+  },
+  "automated-vehicle-fleets": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Moves ride-hail miles from human-driven to automated cars; a robotaxi trip is still a car trip."
+  },
+  "bac-limit-0-05": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Targets impairment, not trip-making: the measured outcomes are drink-driving and crashes; the trips still happen, sober or by another car."
+  },
+  "back-in-angle-parking-and-driveway-design": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "bar-hours-outlets-and-server-rules": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Targets impairment, not trip-making: the measured outcomes are drink-driving and crashes; the trips still happen, sober or by another car."
+  },
+  "bike-running-lights": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Equipment or a rule for people biking or scooting; changes their crash risk, not car trips."
+  },
+  "blind-spot-and-lane-keeping-assist": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "bus-stop-boarding-islands": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "child-restraint-distribution-and-inspection": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Education or a campaign about how to behave on a trip; no plausible effect on how many car trips people make."
+  },
+  "citywide-daylighting-every-corner": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "citywide-default-20mph": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Edinburgh's 20 mph limits: traffic down 2% (3,641 to 3,555) in the changed zones, before and after with no control and counted only on the streets that changed, so it cannot be told from diversion to the 30 mph roads (Kokka et al. 2024). Wales and Bristol report speeds and journey times, not trips or area traffic."
+  },
+  "citywide-signal-retiming-safe-speed": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "citywide-speed-camera-network": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "corridor-traffic-calming-through-roads": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Danish corridor calming studies report crashes and speeds; no study found counting area traffic or trips."
+  },
+  "countdown-signals": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "crossing-guardrail": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Paint, markings, signs or a spot treatment at one crossing or corner: changes conflicts there, not trip-making."
+  },
+  "curb-extension-tighter-corner": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "curbed-median": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "daylighting-hardened": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "delivery-and-ride-hail-fleet-rules": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Safety conditions on fleet vehicles and drivers (telematics, ISA, hours); the deliveries and rides still happen."
+  },
+  "dilemma-zone-detection": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "direct-vision-standard-trucks": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "door-awareness-education": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Education or a campaign about how to behave on a trip; no plausible effect on how many car trips people make."
+  },
+  "door-zone-buffer": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Paint, markings, signs or a spot treatment at one crossing or corner: changes conflicts there, not trip-making."
+  },
+  "double-parking-and-loading-enforcement": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Keeps vehicles out of moving lanes; the loading trips still happen. Muni speed gains from transit-lane cameras are agency claims with no ridership measured (mobility plan methods, row C11)."
+  },
+  "electronic-stability-control": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "exclusive-pedestrian-phase": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "failure-to-yield-cameras": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "fixed-object-removal-breakaway": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Paint, markings, signs or a spot treatment at one crossing or corner: changes conflicts there, not trip-making."
+  },
+  "fixed-speed-cameras": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "grade-separated-crossing": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "heavy-truck-street-and-time-limits": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Moves trucks to named streets or hours; the deliveries still happen, so it is diversion."
+  },
+  "helmet-promotion": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Equipment or a rule for people biking or scooting; changes their crash risk, not car trips."
+  },
+  "high-friction-surface": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Paint, markings, signs or a spot treatment at one crossing or corner: changes conflicts there, not trip-making."
+  },
+  "high-visibility-crosswalk": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Paint, markings, signs or a spot treatment at one crossing or corner: changes conflicts there, not trip-making."
+  },
+  "ignition-interlocks-all-offenders": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Targets impairment, not trip-making: the measured outcomes are drink-driving and crashes; the trips still happen, sober or by another car."
+  },
+  "in-vehicle-impairment-detection": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "income-scaled-speeding-fines": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "isa-city-fleet": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "isa-for-repeat-speeders": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "isa-new-vehicles-mandate": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "lane-narrowing-same-lanes": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Same number of lanes, narrower: lowers speeds; capacity and trips unchanged."
+  },
+  "lane-reduction-road-diet": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Road diet evaluations count the corridor and at most a few parallel streets (Seattle's Stone Way fell on all four parallels during a citywide decline). Cairns 1998's median 14% fall in traffic across affected and alternative roads comes from closures and large capacity cuts, not four-to-three conversions under 20,000 cars a day, which FHWA finds keep their traffic (road diets note; mobility plan methods, row B3)."
+  },
+  "late-night-transit": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Jackson and Owens 2011 measured DUI arrests and crashes after DC Metro's later closing, not car trips. CARB's service elasticities (Handy et al.) would apply once the fix has a service-hour scope; it has none in fix-map."
+  },
+  "leading-bike-interval": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "leading-pedestrian-interval": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "left-turn-calming-hardened-centerline": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "left-turn-lane-channelisation": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "left-turn-restrictions": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "A turn ban moves the turning trip to another route; diversion, not fewer trips."
+  },
+  "left-turn-safety-campaign": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Education or a campaign about how to behave on a trip; no plausible effect on how many car trips people make."
+  },
+  "longer-crossing-time-older-pedestrians": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "lower-speed-limits": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Same evidence as the citywide default: Edinburgh's 2% fall was counted on the changed streets only, with no control (Kokka et al. 2024)."
+  },
+  "median-refuge-island": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "micromobility-speed-and-night-limits": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Equipment or a rule for people biking or scooting; changes their crash risk, not car trips. If anything, a cap could move a few scooter trips to cars."
+  },
+  "midblock-pedestrian-signal": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "mini-roundabout-traffic-circle": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "motorcycle-abs-and-protective-gear": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "municipal-fleet-bus-safety-standard": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "neighbourhood-signed-20mph-zones": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Edinburgh's zones: traffic down 2% on the changed streets, no control, no count on the boundary roads (Kokka et al. 2024)."
+  },
+  "new-traffic-signal": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "no-late-night-signal-flash": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "no-turn-on-red": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "older-driver-signs-and-licensing": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Larger signs and a vision check at renewal: the signs change no trips; the vision check removes few drivers, and no study measured their trips."
+  },
+  "one-way-to-two-way-conversion": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Changes routes on a street; any traffic change is diversion, not fewer trips."
+  },
+  "pedestrian-education": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Education or a campaign about how to behave on a trip; no plausible effect on how many car trips people make."
+  },
+  "pedestrian-hybrid-beacon": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "pedestrian-protecting-front-ends": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "phone-detection-cameras": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "police-speed-enforcement": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "post-crash-care-ems-and-trauma": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Acts after a crash or on survival in one; no effect on trips."
+  },
+  "protected-intersection": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "protected-left-turn-phase": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "publicized-sobriety-checkpoints": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Targets impairment, not trip-making: the measured outcomes are drink-driving and crashes; the trips still happen, sober or by another car."
+  },
+  "rail-track-crossings": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "raised-crosswalk-or-intersection": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "raised-side-street-crossing": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "random-breath-testing": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Targets impairment, not trip-making: the measured outcomes are drink-driving and crashes; the trips still happen, sober or by another car."
+  },
+  "rear-visibility": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "rectangular-rapid-flashing-beacon": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "red-light-cameras": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "ride-hail-and-safe-ride-home": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Replaces a drink-driving trip with a ride-hail trip, which is still a car trip."
+  },
+  "rotating-mobile-camera-coverage": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "roundabout-conversion": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "rpp-permit-price-increase": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "SF's permit rose from $27 to $127 (2004 to 2016) and sales still grew (SFMTA 2017 permit report, p. 10); Amsterdam measured waiting lists, not prices (mobility plan methods, row A5)."
+  },
+  "safe-passing-enforcement": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "school-crossing-guards": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Guard studies report crashes and children's crossing behaviour; none measured how children travel to school."
+  },
+  "seat-belt-enforcement-rear-seat": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "section-control-corridor-cameras": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "separated-path-roundabout": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "setback-stop-line-and-bike-box": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Paint, markings, signs or a spot treatment at one crossing or corner: changes conflicts there, not trip-making."
+  },
+  "shorter-pedestrian-waits": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "No measured effect on walking or car trips found (mobility plan methods, row B9)."
+  },
+  "sideshow-and-street-racing-countermeasures": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Targets sideshows and racing, not ordinary trips."
+  },
+  "signal-head-visibility": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "single-colored-bike-crossing": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Paint, markings, signs or a spot treatment at one crossing or corner: changes conflicts there, not trip-making."
+  },
+  "slip-lane-removal": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "slow-streets-network": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "SF's Slow Streets cut traffic 61% on ten streets, which is traffic on them; the Great Highway screenline fell 24% but 19th Avenue was not counted (street-space note). No study of residents' trips or area traffic."
+  },
+  "speed-awareness-courses": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "speed-feedback-signs": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Paint, markings, signs or a spot treatment at one crossing or corner: changes conflicts there, not trip-making."
+  },
+  "split-phase-bike-signal": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "stop-and-turn-cameras": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "stop-as-yield-at-red-lights": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Studies report crashes; no study of bike or car trips found."
+  },
+  "stop-as-yield-law": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Studies of Idaho and Delaware stops report crashes; no study of bike or car trips found."
+  },
+  "stop-warning-beacons": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "street-hierarchy-through-network": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Dutch Sustainable Safety evaluations report crashes, not trips. The closest measured case, Ghent's circulation plan, is already its own fix with an entry."
+  },
+  "street-lighting-upgrade": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Paint, markings, signs or a spot treatment at one crossing or corner: changes conflicts there, not trip-making."
+  },
+  "superblock-and-car-free-centre-program": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Barcelona counted traffic on the superblock's own streets (Sant Antoni down 17%) and never the edge streets; Vitoria-Gasteiz's car share fell from 36.6% to 24.7% but its daily car trips rose 5% (superblocks article)."
+  },
+  "surface-hazard-repair": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Equipment or a rule for people biking or scooting; changes their crash risk, not car trips."
+  },
+  "truncated-cycle-track": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "twenty-four-seven-sobriety": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Targets impairment, not trip-making: the measured outcomes are drink-driving and crashes; the trips still happen, sober or by another car."
+  },
+  "twenty-mph-every-street-state-law": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Same evidence as the citywide default: Edinburgh's 2% fall was counted on the changed streets only, with no control (Kokka et al. 2024)."
+  },
+  "two-way-track-crossing-redesign": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Spot geometry change at a junction or crossing: changes speeds and conflicts there; any traffic change is rerouting, not fewer trips."
+  },
+  "vehicle-exit-warning": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Vehicle technology or a vehicle standard: changes what happens in a crash or how a car is driven, not whether the trip is made."
+  },
+  "vehicle-weight-pricing": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Paris tripled visitor parking prices for heavy cars from October 2024; the city's published parking review for 2024 does not report heavy-car numbers, and no study of trips, ownership or the fleet's weight was found."
+  },
+  "vertical-calming-residential": {
+   "class": "none found",
+   "line": "No study has measured it",
+   "why": "Hump studies count traffic on the humped street, which is diversion; none measured trips or area traffic (speed humps note)."
+  },
+  "yellow-change-interval-standard": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Signal timing or control change at junctions: changes conflicts and delay by seconds, too small to change how many car trips people make."
+  },
+  "yield-enforcement-and-education": {
+   "class": "not expected",
+   "line": "Not expected to change car trips",
+   "why": "Enforcement or a penalty aimed at how people drive (speed, yield, red lights): it targets behaviour on the trip, not whether the trip is made."
+  },
+  "demand-based-parking-pricing": {
+   "class": "found, not trips",
+   "line": "SFpark cut cruising miles, not car trips: counted as 0 car trips, and vehicle miles at the study's low, 0",
+   "why": "Modelled circling miles in the pilot areas fell 30% (8,134 to 5,721 a day) against 6% in control areas (SFMTA). Krishnamurthy and Ngo, difference in differences by Census block: weekday vehicle counts -6% (not significant), weekend -12% (significant), as the CARB brief reports. Block counts are traffic on the priced blocks, which includes diversion, so they are not used. Fewer search miles, no measured fall in trips.",
+   "url": "https://www.sfmta.com/sites/default/files/reports-and-documents/2018/04/sfpark_eval_summary_2014.pdf",
+   "tag": "SFMTA [primary — read 2026-10-31, per research/notes/parking-pricing-2026-10]; CARB brief [primary — read 2026-12-03]; 28,000 citywide meters [model knowledge — verify]"
+  },
+  "usage-based-insurance-telematics": {
+   "class": "found, take-up unknown",
+   "line": "Sydney trial cut trips 9% among enrolled drivers; SF take-up unknown",
+   "why": "Five weeks of GPS before and five weeks of charging after, 106 motorists: trips -8.7% (95% CI -6% to -12%), VKT -9.8% (p = .02), speeding VKT -41.8% (Table 3). Fewer trips by the enrolled drivers, not diversion. The control group's compliance (9 of 29) was too poor to use.",
+   "url": "https://opus.lib.uts.edu.au/bitstream/10453/28571/1/2013003758OK.pdf",
+   "tag": "[primary — read 2026-12-03]; take-up [inference — mine]"
+  }
  }
 }

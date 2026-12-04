@@ -629,8 +629,8 @@
    "citation": "Cicchino et al. 2020, Not all protected bike lanes are the same: infrastructure and risk of cyclist collisions and falls leading to emergency department visits in three U.S. cities, Accident Analysis and Prevention 144:105490",
    "url": "https://doi.org/10.1016/j.aap.2020.105490",
    "levers": [
-    "crash-fixes:quick-build-separated-lane",
-    "crash-fixes:connected-network-plan"
+    "crash-fixes:connected-network-plan",
+    "crash-fixes:quick-build-separated-lane"
    ],
    "use": "The injury check on counting flex-post lanes as calm: light separation (parked cars, posts, low curb) carried about the risk of a major road with no facility when one way, OR 1.19, and far more when two way, OR 11.38 (1.40 to 92.57), against heavy separation's OR 0.10 (0.01 to 0.95). Calm routes counts flex-post lanes by Bryan's ruling (2026-11-29); calm_if_hard_only is the reading this study supports. It sets no crash effect in the explorer.",
    "kind": "crash",
@@ -1363,8 +1363,8 @@
    "citation": "Dixon, Avelar-Moran and Seyedeh 2023, Developing Crash Modification Factors for Separated Bicycle Lanes, FHWA-HRT-23-078",
    "url": "https://cmfclearinghouse.fhwa.dot.gov/detail.php?facid=11294",
    "levers": [
-    "crash-fixes:quick-build-separated-lane",
-    "crash-fixes:connected-network-plan"
+    "crash-fixes:connected-network-plan",
+    "crash-fixes:quick-build-separated-lane"
    ],
    "use": "Supports counting flex-post lanes in calm routes: a painted lane converted to one with flexible posts had 50.2% fewer vehicle and bicycle crashes (CMF 0.498, 4 stars), with posts blended with other vertical elements CMF 0.64, and a flush painted buffer 12.8% more (CMF 1.128). The connected network plan's crash effect (-50.2% mid on bicycle families midblock) already cites CMF 11294.",
    "kind": "crash",
@@ -3298,7 +3298,8 @@
    "url": "https://doi.org/10.1016/j.trd.2018.10.004",
    "levers": [
     "options:protected-bike-network",
-    "crash-fixes:connected-network-plan"
+    "crash-fixes:connected-network-plan",
+    "crash-fixes:quick-build-separated-lane"
    ],
    "use": "Sets the top of the protected bike network's miles: 1% less distance per vehicle, 1.6% by year 3, times SF in-city miles.",
    "kind": "behaviour",
@@ -4379,8 +4380,8 @@
    "citation": "Monsere et al. 2014, Lessons from the Green Lanes: Evaluating Protected Bike Lanes in the U.S., NITC-RR-583",
    "url": "https://www.littlerock.gov/media/3155/nitc-rr-583_protectedlanes_finalreportb.pdf",
    "levers": [
-    "crash-fixes:quick-build-separated-lane",
-    "crash-fixes:connected-network-plan"
+    "crash-fixes:connected-network-plan",
+    "crash-fixes:quick-build-separated-lane"
    ],
    "use": "The perception side of counting flex-post lanes as calm: riders rated SF's Oak and Fell posts 3.58 on 'makes me feel safe', close to a curbed path's 3.73 and parked cars' 3.60, against painted lanes' 3.06 and 3.04; the abstract adds that flexpost buffers 'got very high ratings even though they provide little actual physical protection'.",
    "kind": "behaviour",
@@ -5055,7 +5056,8 @@
    "citation": "Patterson et al. 2025, School Streets and children's travel mode, 166 intervention and 332 matched control primary schools in England and Scotland",
    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12964863/",
    "levers": [
-    "school_street"
+    "school_street",
+    "crash-fixes:school-streets-citywide-program"
    ],
    "use": "Each TK-5 school's single-family car share falls 2.7 points (0 to 5.3): the study's 5.40-point car drop less the 2.68 points that were park-and-stride, which the SF Travel Tally would still count as driven.",
    "kind": "behaviour",
@@ -7423,6 +7425,116 @@
     "https://www.slc.gov/transportation/wp-content/uploads/sites/11/2021/05/U-of-U-Traffic-Calming-Effectiveness.pdf, Table 2, p. 5, opened 2026-12-02 (secondary)"
    ],
    "gaps": "Original 1999 ITE/FHWA report (rosap.ntl.bts.gov/view/dot/42943) not opened; statistic and measurement position unverified."
+  },
+  {
+   "id": "sf-works-2026-market-street-car-free",
+   "citation": "SF Works 2026, car-free Market Street injury crashes against District 3 and 6 main streets, 2018-2019 and 2021-2024 (analysis/crash-profiles/market-street-result.py)",
+   "url": "analysis/crash-profiles/market-street-result.py",
+   "levers": [
+    "crash-fixes:local-access-main-streets"
+   ],
+   "use": "Sets the local-access-main-streets fix's high (people hurt 0.67 of before) and mid (0.841, the top of its 95% range) on every family on the treated blocks; the low is no effect.",
+   "kind": "crash",
+   "design": "Before and after with comparison blocks: Market Street east of 10th against every other major, arterial or collector block police put in Districts 3 and 6, 2018-2019 against 2021-2024, ratio of ratios with a Poisson range. 2020 and 2025 left out.",
+   "quality": {
+    "sms": null,
+    "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
+    "cmfStars": "unrated",
+    "cmfWhy": "Our own analysis, not a Clearinghouse CMF; one treated street, a comparison group, no control for the pandemic's uneven effect downtown."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "none",
+     "why": "SF's own downtown streets and crashes."
+    },
+    "intervention": {
+     "rating": "serious",
+     "why": "Market banned private cars outright and added loading and transit changes; a local-access street keeps its own addresses' traffic."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "Other downtown main streets, which the pandemic and the parallel streets' added traffic also changed."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "People hurt in police-reported crashes, the unit used."
+    }
+   },
+   "transfer": {
+    "studyEffect": "People hurt 0.67 (0.53 to 0.84) of before against the comparison",
+    "ourEffect": "-33% high, -15.9% mid, 0 low on every family on the treated blocks",
+    "studyExtent": "Market Street, 10th to Steuart",
+    "ourExtent": "the Street Roles map's local-role main-street blocks in District 3",
+    "sizeMatch": "partial",
+    "why": "Same city, same kind of street and counting rule, but a stronger treatment, so the mid takes the weak end of the range."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "The cost is turn signs at each corner from SFCTA figures, not Market's own implementation cost, which wasn't found."
+   },
+   "test": {
+    "low": "0 (no study of the weaker treatment)",
+    "high": "0.67, this result"
+   },
+   "gradedFrom": [
+    "analysis/crash-profiles/market-street-result.py"
+   ],
+   "gaps": "SFMTA's own Market Street evaluation wasn't found; a fact sheet reports 82 injury collisions a year (2016-2019) falling to 46, about 40%, with no comparison [web search — verify]."
+  },
+  {
+   "id": "toronto-2019-king-street-pilot",
+   "citation": "City of Toronto 2019, King Street Transit Pilot annual summary, November 2017 to December 2018",
+   "url": "https://www.toronto.ca/wp-content/uploads/2019/04/8fb5-TS_King-Street-Annual-Dashboard_Final.pdf",
+   "levers": [
+    "crash-fixes:local-access-main-streets"
+   ],
+   "use": "Sets the local-access-main-streets fix's traffic on the treated blocks (King down 64.4%, about 80%, 88.6%) and on the parallel through streets (up 12%, 5%, 0) for the calm routes figure.",
+   "kind": "behaviour",
+   "design": "Video counts at two screenlines, each month of the pilot against the months before it, no comparison corridor.",
+   "quality": {
+    "sms": 2,
+    "smsWhy": "Before and after counts with no comparison area.",
+    "cmfStars": null,
+    "cmfWhy": "Not a crash study."
+   },
+   "indirectness": {
+    "population": {
+     "rating": "none",
+     "why": "A downtown grid street like SF's."
+    },
+    "intervention": {
+     "rating": "none",
+     "why": "A through ban with local access kept, the treatment itself."
+    },
+    "comparison": {
+     "rating": "serious",
+     "why": "The corridor's own earlier months."
+    },
+    "outcome": {
+     "rating": "none",
+     "why": "Vehicle counts, the unit used."
+    }
+   },
+   "transfer": {
+    "studyEffect": "King -64.4% to -88.6% at its screenlines; parallel streets +4.6% and +5.6% at the peaks",
+    "ourEffect": "treated blocks to 0.36, 0.2, 0.11 of today's traffic; parallel through blocks to 1.12, 1.05, 1.0",
+    "studyExtent": "King Street, Bathurst to Jarvis",
+    "ourExtent": "District 3's local-role main streets",
+    "sizeMatch": "partial",
+    "why": "Same treatment and unit; one corridor."
+   },
+   "cost": {
+    "sameProgram": false,
+    "why": "No cost applied from this source."
+   },
+   "test": {
+    "low": "-64.4%",
+    "high": "-88.6%"
+   },
+   "gradedFrom": [
+    "https://www.toronto.ca/wp-content/uploads/2019/04/8fb5-TS_King-Street-Annual-Dashboard_Final.pdf"
+   ],
+   "gaps": "The summary reports no collision figures."
   }
  ],
  "documents": [

@@ -2421,13 +2421,18 @@ def main():
         st["ranked_by"] = "cost per %s avoided on what remains, mid" % ("person hurt" if metric == "hurt" else "KSI person")
         st["candidates"] = len(cands)
         stacks[name] = st
-        # no two fixes in one stack credit the same mode-shift study, or the car trips it found count twice
+        # no two fixes in one stack credit the same mode-shift source, or the car trips it found count twice. A source
+        # is a study and the effect taken from it: Handy et al.'s review gives the Muni levers two different
+        # elasticities (in-vehicle time, frequency), which are two sources
         seen = {}
         for x in st["steps"]:
-            for sid in (MODE_SHIFT["fixes"].get(x["id"]) or {}).get("studies", []):
-                if sid in seen:
-                    sys.exit("fix-map: %s and %s in stack %s both credit mode-shift study %s" % (seen[sid], x["id"], name, sid))
-                seen[sid] = x["id"]
+            ms_ = MODE_SHIFT["fixes"].get(x["id"]) or {}
+            for sid in ms_.get("studies", []):
+                key = (sid, ms_.get("measured"))
+                if key in seen:
+                    sys.exit("fix-map: %s and %s in stack %s both credit mode-shift study %s for the same effect"
+                             % (seen[key], x["id"], name, sid))
+                seen[key] = x["id"]
     order = [x["id"] for x in stacks["greedy_by_people_hurt"]["steps"]]
     for label, eq, cq in (("optimistic", "high", "low"), ("pessimistic", "low", "high")):
         st = {"steps": replay(order, eq, cq)}

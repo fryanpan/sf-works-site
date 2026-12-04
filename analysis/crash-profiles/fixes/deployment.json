@@ -791,6 +791,17 @@
   "read": "2026-11-28",
   "note": "AB 645's cap of 33 systems still binds SF."
  },
+ "local-access-main-streets": {
+  "unit": "local-role main-street miles",
+  "eligible": 4.2,
+  "deployed": 0,
+  "share": 0.0,
+  "tag": "Not used in SF",
+  "eligibility_rule": "reach.json's local_main_miles: main-street blocks the Street Roles map gives the local role, District 3",
+  "source": "site/data/street-roles/streets.json",
+  "read": "2026-12-03",
+  "note": "None is access-only today; car-free Market Street east of 10th (2020) is SF's one main street closed to through cars."
+ },
  "longer-crossing-time-older-pedestrians": {
   "unit": "signalized intersections",
   "eligible": 1292,

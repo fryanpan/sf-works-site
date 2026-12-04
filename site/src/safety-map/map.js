@@ -657,7 +657,7 @@
         var modes = MODE_KEY.filter(function (m) { return !s.filter.user.length || s.filter.user.indexOf(m[0]) >= 0; })
           .map(function (m) { return "<span>" + img(m[1] + "-n") + esc(m[2]) + "</span>"; }).join("");
         return (zoomedIn ? '<span class="sm-key-h">Severity</span>' + sev + (modes ? '<span class="sm-key-h">Travel mode</span>' + modes : "")
-          : '<span><i class="ramp"></i>Fewer to more people hurt, in this view</span>') +
+          : '<span><i class="ramp"></i>Fewer to more people hurt</span>') +
           hins.map(function (h) { return '<span><i class="ln" style="' + (h[0] === "2017" ? "height:0;border-top:3px dashed " + h[1] : "background:" + h[1]) + '"></i>' + h[0] + " High Injury Network</span>"; }).join("") +
           // The groups: one ramp step per 10 miles, worst first; the corner chart names each group's miles.
           ((s.hin.indexOf("groups") >= 0 || s.hin.indexOf("groups22") >= 0) && D.hinGroups ? '<span><i class="steps">' + groupColours((s.hin.indexOf("groups22") >= 0 && D.hinGroups22 ? D.hinGroups22 : D.hinGroups).groups[s.rank].length).map(function (c) { return '<b style="background:' + c + '"></b>'; }).join("") +
@@ -690,7 +690,7 @@
         return '<span class="sm-key-h" style="font-weight:600">Over ' + A.score + ': comfortable for most riders</span>' + side(D.bci.labels.length - 1, A.below) +
           '<span class="sm-key-h" style="font-weight:600;border-top:1px solid ' + col("--sm-muted") + ';padding-top:3px">' + A.score + ' or under: below the all ages line</span>' + side(A.below - 1, 0);
       }
-      if (s.view === "crime") return '<span><i class="ramp"></i>Fewer to more SFPD reports, in this view</span>' +
+      if (s.view === "crime") return '<span><i class="ramp"></i>Fewer to more SFPD reports</span>' +
         '<span><img alt="" style="width:12px;height:12px" src="' + (SPRURL["stop-square"] = SPRURL["stop-square"] || SPR["stop-square"].toDataURL()) + '">Muni stop</span>' +
         muniKey();
       return "";
@@ -1396,18 +1396,18 @@
         // The leftover bar only where someone is in it; unordered charts largest first under the current filters.
         rows = S.sortRows(id, rows.filter(function (r) { return r.key !== "" || r.value > 0 || id === "by-time"; }));
         if (id === "by-cause" && drillCause() && causeNode(drillCause())) { var nd = causeNode(drillCause()); sub = nd.label + ", by Vehicle Code section"; up = "All causes"; }
-        if (rows.some(function (r) { return r.pick; })) note = rows.some(function (r) { return r.on; }) ? "Click a chosen bar again to clear it." : "Click a bar to filter the map.";
+        if (rows.some(function (r) { return r.pick; })) note = rows.some(function (r) { return r.on; }) ? "Click again to clear." : "Click a bar to filter.";
       } else if (/^crime-/.test(id) && !CR) {
         rows = [];
         note = "Loading SFPD reports.";
       } else if (id === "crime-by-day") {
         var lifted = !lift(id) ? false : true, wk = crimeByWeekday(lifted);
         rows = B0.map(function (b) { var d = S.DAYS.filter(function (x) { return x[0] === b[0]; })[0][2], n = 0; d.forEach(function (w) { n += wk[w]; }); return { label: b[1], value: n, key: b[0], pick: true, on: lifted && isOn(id, b[0]) }; });
-        note = rows.some(function (r) { return r.on; }) ? "Click a chosen bar again to clear it." : "Click a bar to filter the map.";
+        note = rows.some(function (r) { return r.on; }) ? "Click again to clear." : "Click a bar to filter.";
       } else if (id === "crime-by-time") {
         var tl = !!lift(id), pq = crimeByPeriod(tl);
         rows = B0.map(function (b, q) { return { label: b[1], value: pq[q], key: b[0], pick: !!b[4], on: tl && isOn(id, b[0]) }; }).filter(function (r) { return r.key || r.value; });
-        note = rows.some(function (r) { return r.on; }) ? "Click a chosen bar again to clear it." : "Click a bar to filter the map.";
+        note = rows.some(function (r) { return r.on; }) ? "Click again to clear." : "Click a bar to filter.";
       } else if (id === "stress-mix") {
         var m = stressMix();
         rows = [["Under 1.5", 0], ["1.5 to 3", 1], ["3 to 6", 2], ["6 to 12", 3], ["12 to 24", 4], ["24 to 48", 5], ["48 or more", 6]].map(function (x) { return { label: x[0], value: m.cls[x[1]] }; });
@@ -1431,7 +1431,7 @@
       } else if (id === "crime-groups" || id === "crime-by-year") {
         var cm = id === "crime-groups" ? crimeMix().groups : crimeBy(crimeSel({ years: true }), "y");
         rows = B0.map(function (b, i) { return { label: b[1], value: cm[i], key: b[0], pick: true, on: isOn(id, b[0]) }; });
-        note = rows.some(function (r) { return r.on; }) ? "Click a chosen bar again to clear it." : "Click a bar to filter the map.";
+        note = rows.some(function (r) { return r.on; }) ? "Click again to clear." : "Click a bar to filter.";
       }
       // A chart whose bars split one total prints each bar's share after its count (Bryan, 2026-11-19, thread
       // ejssnxf4thic: "Show (%) on these charts where appropriate"); the years are a series, not a split.
@@ -2016,6 +2016,9 @@
       S.layersFor(cur).forEach(function (l) { fade(l, 1, 0); });
       if (cur.camera || cur.view === "from") moveCamera(0);
       else if (cur.filter.area) fitArea(0);
+      // A link that opens on an area fits it before the page has laid out its title card, filter card and chart, so
+      // on a phone the area landed under them: fit it again once the map has settled (fitArea skips a moved camera).
+      map.once("idle", function () { if (cur.filter.area) fitArea(0); });
       if (cur.crash) openCard(cur.crash);
       fromCardHtml = fromCard; syncFromCard();
       // The bubbles' labels go above every line layer (the chosen area's outline ran over a label's first letter).

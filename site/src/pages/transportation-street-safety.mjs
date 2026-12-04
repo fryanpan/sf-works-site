@@ -319,7 +319,7 @@ const Y0 = STATE.YEARS[0], Y1 = STATE.YEARS.at(-1), CY0 = STATE.CRIME_YEARS[0];
 const panel = `<div class="sm-ov ss-panel" data-panel>
   <div class="ss-top"><button type="button" class="ss-sum" data-toggle aria-expanded="true" aria-label="Hide the filters"><span class="ss-sum-text">Filters</span><wa-icon library="system" name="chevron-down" variant="solid"></wa-icon></button><div class="ss-headhome" data-headline-home></div><wa-button size="small" variant="brand" appearance="accent" data-reset-filters hidden>Reset filters</wa-button></div>
   <div class="ss-body wa-stack wa-gap-s">
-  <div class="ss-slot ss-sev" id="ss-slot-severity" data-filter="severity"><wa-slider class="ss-sev-in" size="small" label="Injuries shown, up to the most severe" min="0" max="3" step="1" value="2" indicator-offset="3" with-markers></wa-slider>
+  <div class="ss-slot ss-sev" id="ss-slot-severity" data-filter="severity"><wa-slider class="ss-sev-in" size="small" label="Least severe injury shown" min="0" max="3" step="1" value="2" indicator-offset="3" with-markers></wa-slider>
     <div class="ss-sev-ticks" aria-hidden="true">${STATE.SEVERITIES.slice().reverse().map((x) => `<span>${x[1].replace(" injury", "").replace("Other visible", "Other<br>visible")}</span>`).join("")}</div></div>
   ${areaControl}
   ${whenControl}

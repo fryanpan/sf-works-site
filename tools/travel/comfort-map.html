@@ -171,8 +171,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   <ul>
     <li>Injuries: DataSF nwes-mmgh, via the Street Safety map's reads. Heat maps at city zoom, dots from about zoom 15.</li>
     <li>High Injury Network: SFMTA's 2024 network.</li>
-    <li>Traffic at this time: the average hour the score used for the time of day picked; a wider band means more cars.</li>
-    <li>Speed: SFMTA Corridor Counts mean speed where counted; a "~" marks a speed estimated from the limit.</li>
+    <li>Traffic volume: the average hour the score used for the time of day picked; a wider band means more cars.</li>
     <li>Bike facilities sit as a blue band under the comfort colour: dark blue is separated, light blue painted, light blue dotted a route, and a dark blue dashed line beside the street a Slow Street.</li>
     <li>Bicycle Comfort Index (biking only): SFMTA and Toole Design's 2023 draft, 4 to 146. Darker is less comfortable; SFMTA's plan treats over 80 as comfortable for most riders.</li>
     <li>Corners only hides the blocks.</li>
@@ -214,14 +213,15 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   }
   function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
 
+  var curCtx = null;
   var CTX = [
     { id: "only", label: "Corners only" },
+    { id: "none", label: "No context layer" },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
     { id: "ksi", label: "Killed or severely injured", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#807dba,#54278f,#3f007d);height:9px"></span>' },
     { id: "inj", label: "All injuries", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#8c8c8c,#4d4d4d,#1f1f1f);height:9px"></span>' },
     { id: "hin", label: "High Injury Network, 2024", sub: "", mk: '<span class="mk sw" style="background:rgba(20,20,20,.55);height:6px"></span>' },
-    { id: "vph", label: "Traffic at this time", mk: '<span class="mk sw" style="background:rgba(52,88,190,.6);height:6px"></span>' },
-    { id: "mph", label: "Speed", mk: '<span class="mk" style="font-weight:700;font-size:11px">27</span>' },
+    { id: "vph", label: "Traffic volume", mk: '<span class="mk sw" style="background:rgba(52,88,190,.6);height:6px"></span>' },
     { id: "fac", label: "Bike facilities and Slow Streets", sub: "Dark blue separated, light blue painted, dotted a route, dashed beside the street a Slow Street", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#1f4fa8 50%,#7fa3e6 50%);height:6px"></span>' },
   ];
 
@@ -397,7 +397,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var q = new URLSearchParams(location.search);
     if (q.get("mode") === "bike") setMode("bike");
     if (q.get("t") && q.get("t") !== tod) setTod(q.get("t"));
-    (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { var el = document.getElementById("cx-" + id); if (el) { el.checked = true; toggleCtx(id, true); } });
+    (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { var el = document.getElementById("cx-" + id); if (!el || id === "none" || (id !== "only" && curCtx)) return; el.checked = true; toggleCtx(id, true); if (id !== "only") curCtx = id; });
     // Every view is in the query string (Bryan, 2026-12-01): mode, d, ctx, block or corner, img, z/lat/lng.
     var hasZ = q.get("z") && isFinite(+q.get("z")) && isFinite(+q.get("lat")) && isFinite(+q.get("lng"));
     var bq = q.get("block"), cq = q.get("corner"), dq = +q.get("d") || dist;
@@ -514,7 +514,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (mode === "bike") q.set("mode", "bike");
     if (tod && D.meta && tod !== D.meta.period_default) q.set("t", tod);
     if (dist) q.set("d", dist);
-    var on = CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return el && el.checked; }).map(function (c) { return c.id; });
+    var on = CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return el && el.checked && c.id !== "none"; }).map(function (c) { return c.id; });
     if (on.length) q.set("ctx", on.join(","));
     if (picked) q.set(picked.kind, picked.kind === "block" ? picked.i : picked.k);
     if (picked && imgPicked) q.set("img", imgPicked);
@@ -551,14 +551,18 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 
   function buildCtx() {
     document.getElementById("ctx").innerHTML = CTX.map(function (c) {
-      return '<label id="lb-' + c.id + '"' + (c.bike ? ' style="display:none"' : "") + '><input type="checkbox" id="cx-' + c.id + '"><span>' + (c.mk || "") + esc(c.label) + (c.sub ? '<span class="sub">' + esc(c.sub) + "</span>" : "") +
+      return '<label id="lb-' + c.id + '"' + (c.bike ? ' style="display:none"' : "") + '><input type="' + (c.id === "only" ? "checkbox" : "radio") + '"' + (c.id === "only" ? "" : ' name="ctxl"') + ' id="cx-' + c.id + '"' + (c.id === "none" ? " checked" : "") + '><span>' + (c.mk || "") + esc(c.label) + (c.sub ? '<span class="sub">' + esc(c.sub) + "</span>" : "") +
         (c.id === "mph" ? '<span class="zoomhint" id="mph-hint">Zoom in to read speeds</span>' : "") + "</span></label>";
     }).join("");
-    CTX.forEach(function (c) { document.getElementById("cx-" + c.id).addEventListener("change", function (e) { toggleCtx(c.id, e.target.checked); writeUrl(); }); });
+    // One context layer at a time; "Corners only" stays its own switch.
+    CTX.forEach(function (c) { document.getElementById("cx-" + c.id).addEventListener("change", function (e) {
+      if (c.id === "only") { toggleCtx(c.id, e.target.checked); return writeUrl(); }
+      if (curCtx && curCtx !== c.id) toggleCtx(curCtx, false);
+      curCtx = c.id === "none" ? null : c.id; if (curCtx) toggleCtx(curCtx, true); writeUrl(); }); });
   }
 
   function vis(id, on) { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none"); }
-  function zoomHint() { var h = document.getElementById("mph-hint"); if (h) h.style.display = map.getZoom() < 14.5 && document.getElementById("cx-mph").checked ? "block" : "none"; }
+  function zoomHint() { var h = document.getElementById("mph-hint"), c = document.getElementById("cx-mph"); if (h && c) h.style.display = map.getZoom() < 14.5 && c.checked ? "block" : "none"; }
 
   function loadCtx() {
     if (ctxData) return ctxData;

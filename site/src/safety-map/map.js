@@ -662,7 +662,9 @@
           // The groups: one ramp step per 10 miles, worst first; the corner chart names each group's miles.
           ((s.hin.indexOf("groups") >= 0 || s.hin.indexOf("groups22") >= 0) && D.hinGroups ? '<span><i class="steps">' + groupColours((s.hin.indexOf("groups22") >= 0 && D.hinGroups22 ? D.hinGroups22 : D.hinGroups).groups[s.rank].length).map(function (c) { return '<b style="background:' + c + '"></b>'; }).join("") +
             "</i>" + (s.hin.indexOf("groups22") >= 0 ? "2022" : "2024") + " High Injury Network, worst to best, 10 miles a step</span>" : "") +
-          (s.worst ? '<span><i class="ln" style="background:' + WORST_COL + ';height:5px"></i>Worst 10 miles of ' + s.worst + "</span>" : "");
+          (s.worst ? '<span><i class="ln" style="background:' + WORST_COL + ';height:5px"></i>Worst 10 miles of ' + s.worst + "</span>" : "") +
+          (s.hin.indexOf("areas") >= 0 && D.hinAreas ? '<span><i class="sq" style="display:inline-block;width:12px;height:12px;background:rgba(74,79,87,.18);border:1.5px solid ' + col("--sm-hin") +
+            '"></i>Area-based network, ' + D.hinAreas.years.join(" to ") + "</span>" : "");
       }
       // Traffic stress: one row of blocks, each class its own block with its own label (Bryan, 2026-11-19, thread
       // h0p9mkzup4ww: "a heat-map like single row of blocks that shows each item separately"), then how each block's
@@ -752,6 +754,16 @@
         onHin: shown.filter(function (p) { return p.hy & 4; }).length, atCorner: shown.filter(function (p) { return p.at === 1; }).length,
         walking: shown.filter(function (p) { return p.u === "Walking"; }).length, total: D.meta.figures.people, later: D.meta.figures.deaths_outside_police_reports,
         rows: shown };
+    };
+    // A picked or drawn area's size and the city's count under the same filters, for the headline's share and density.
+    ctl.areaFigures = function () {
+      if (!D || !cur.filter.area) return null;
+      var g = area(), city = shownFor(Object.assign({}, cur, { filter: Object.assign({}, cur.filter, { area: null }) }), null);
+      // A district's outline runs out into the bay and the ocean (District 4's covers about 100 square miles of it), so a
+      // district takes its land from the area-based network's build, which measures it on land.
+      var dn = cur.filter.area.district, land = dn && D.hinAreas ? D.hinAreas.districts.filter(function (r) { return r.district === dn; })[0] : null;
+      // Without that file a district has no land figure, and its outline's would be wrong, so it gets no density.
+      return { sqmi: land ? land.area_sqmi : dn ? 0 : S.areaSqMi(g), cityPeople: city.length, cityKilled: city.filter(function (p) { return p.k; }).length };
     };
     // The residential blocks in the area by class of cars an hour (index 0: under 1.5 a minute; -1: no figure).
     function stressMix() {
@@ -1219,6 +1231,7 @@
       "by-hin": "People hurt by High Injury Network", "by-severity": "People hurt by severity", "by-hood": "People hurt by neighborhood",
       "by-district": "People hurt by Supervisor district",
       "by-hin-group": "People hurt by 10 miles of the HIN, worst first", "worst-overlap": "Each year's worst 10 miles",
+      "hin-areas": "Area-based HIN by district",
       "stress-mix": "Residential blocks by cars a minute", "through-mix": "Main streets and residential blocks", "bci-mix": "Blocks by Bike Comfort Index",
       "crime-groups": "SFPD reports by kind", "crime-by-year": "SFPD reports by year", "crime-by-day": "SFPD reports by day of week", "crime-by-time": "SFPD reports by time of day",
       "from-groups": "Share of cars by where they start", "from-time": "Cars an hour by time of day" };
@@ -1277,6 +1290,9 @@
           return [String(g), "Miles " + Math.round(gr.from) + " to " + Math.round(gr.to), function (p) { return p[hk] === g; }, ["==", ["get", hk], g], { hinGroup: same(f.hinGroup, [g]) ? [] : [g] }]; })
           // Everyone more than 60 ft from the network, so the bars add up to the headline; not a pick.
           .concat([["off", "Off the network", function (p) { return !p.np && !p[hk]; }, ["==", ["get", hk], 0], null], NO_PLACE]); }
+      // The area-based network's districts; a pick filters the map to the district, a second clears it.
+      if (id === "hin-areas") return D.hinAreas ? D.hinAreas.districts.map(function (r) { var n = r.district;
+        return [String(n), "District " + n, null, null, { area: f.area && f.area.district === n ? null : { district: n } }]; }) : null;
       // Each year's worst 10 miles; a pick draws that year's.
       if (id === "worst-overlap") return D.worst ? D.worst.summary.map(function (r) { return [String(r.year), String(r.year), null, null, { state: { worst: cur.worst === r.year ? null : r.year } }]; }) : null;
       // Bike comfort: a pick shows only that class, as a click on its key entry does.
@@ -1309,7 +1325,7 @@
       if (id === "bci-mix") return f.bci.indexOf(+key) >= 0;
       if (id === "by-severity") return S.sevLevel(key) <= S.sevLevel(f.severity);
       if (id === "by-hood") return !!f.area && f.area.hood === key;
-      if (id === "by-district") return !!f.area && f.area.district === +key;
+      if (id === "by-district" || id === "hin-areas") return !!f.area && f.area.district === +key;
       return false;
     }
     // The filter patch that lifts a chart's own dimension, or null where the filter isn't a set of the chart's bars (a
@@ -1358,6 +1374,7 @@
         return barsTop({ id: id, title: title, note: "Click a year to draw its worst 10 miles.", max: 10 }, rows);
       }
       if (id === "by-hin-group") return hinGroupChart(id, title, B0);
+      if (id === "hin-areas") return hinAreaChart(id, title);
       if (id === "from-groups") return fromChart(id, CHART_TITLES[id]);
       if (id === "from-time") return fromTimeChart(id, title);
       if (cur.view === "injuries") {
@@ -1447,6 +1464,18 @@
     // its counts printed (Bryan, 2026-11-19: "a bar chart on the bottom right showing seriously
     // injured, killed for each 10 mile segment"). It counts under every filter but its own, so a picked group is
     // highlighted rather than left alone.
+    // The area-based network's chart: one bar per district, its length the share of the district's land the area
+    // covers, printing that share and the people the area holds, under a row for the whole city. Fixed figures from
+    // the build (severe injuries and deaths over its five years), so the map's filters don't move it.
+    function hinAreaChart(id, title) {
+      var A = D.hinAreas;
+      if (!A) return { id: id, title: title, note: "", data: { rows: [] }, marks: [], options: { height: 1 } };
+      var land = function (r) { return ": " + Math.round(100 * r.share_area) + "% of land"; }, fig = function (r) { return n0(r.people_in) + " of " + n0(r.people); };
+      var rows = [{ label: "All districts" + land(A.city), value: 100 * A.city.share_area, key: "", pick: false, on: false, fig: fig(A.city) }].concat(A.districts.map(function (r) {
+        return { label: "District " + r.district + land(r), value: 100 * r.share_area, key: String(r.district), pick: true, on: isOn(id, String(r.district)), fig: fig(r) }; }));
+      var any = rows.some(function (r) { return r.on; });
+      return barsTop({ id: id, title: title, subtitle: "Smallest area with 70%", note: any ? "Click again to clear." : "Click a district to filter." }, rows);
+    }
     function hinGroupChart(id, title, B0) {
       var PAD2 = rowPad(24);
       if (!groupData()) return { id: id, title: title, note: "10-mile groups aren't available for the 2017 network: its public map has no block ids.", data: { rows: [] }, marks: [], options: { height: 1 } };
@@ -1663,7 +1692,7 @@
       BASE["hin-groups"]["line-opacity"] = sel.length ? ["case", ["in", ["get", "g"], ["literal", sel]], 0.95, 0.12] : 0.95;
       applyFactor("hin-groups");
       // With every group drawn, the heat at full strength hides the ramp, so it softens until a group is picked.
-      var soft = (cur.hin.indexOf("groups") >= 0 || cur.hin.indexOf("groups22") >= 0) && !sel.length;
+      var soft = ((cur.hin.indexOf("groups") >= 0 || cur.hin.indexOf("groups22") >= 0) && !sel.length) || cur.hin.indexOf("areas") >= 0;
       if (BASE.heat && extras.soft !== soft) { BASE.heat["heatmap-opacity"] = soft ? 0.4 : 0.8; applyFactor("heat"); extras.soft = soft; }
       var k = S.WORST_YEARS.indexOf(cur.worst);
       map.setFilter("worst", ["!=", ["%", ["floor", ["/", ["get", "y"], Math.pow(2, Math.max(0, k))]], 2], 0]);
@@ -1672,6 +1701,8 @@
     dataP.then(function (data) {
       D = data;
       D.districts = (opts.districts || []).map(function (d) { return { district: d.district, geom: { type: "MultiPolygon", coordinates: d.coords } }; });
+      // The area-based network (site/data/street-safety/hin-areas.json, tools/street-safety/hin-areas.py), inline like the districts.
+      D.hinAreas = opts.hinAreas || null;
       cur = fitCause(cur);
       people = D.people;
       if (D.light) people = people.concat(lightPeople(D.light));
@@ -1701,6 +1732,30 @@
       // A resize keeps the centre, but a story's frame should keep the step's camera too.
       map.on("resize", function () { if (opts.story && cur.camera && !map.isMoving()) map.jumpTo({ center: cur.camera.center, zoom: cur.camera.zoom, bearing: cur.camera.bearing || 0 }); });
     }).catch(function (e) { if (window.console) console.warn("safety map:", e && e.message); rejectReady(e); });
+
+    // The area-based network as GeoJSON: each district's squares as one MultiPolygon, and the squares' outer edges (the
+    // sides no other square of the area shares, lib/hin_areas.py edges()) as one MultiLineString, so the outline has no
+    // lines between squares. Squares go from grid index to lon and lat on the build's own grid.
+    function hinAreaFeatures() {
+      var A = D.hinAreas, g = A.grid, ll = function (i, j) { return [+(g.lon0 + i * g.cell_ft / g.ft_per_deg_lon).toFixed(6), +(g.lat0 + j * g.cell_ft / g.ft_per_deg_lat).toFixed(6)]; };
+      var areas = [], dists = [];
+      A.districts.forEach(function (r) {
+        var on = {}, sq = [], ed = [];
+        r.cells.forEach(function (c) { on[c[0] + "," + c[1]] = 1; });
+        r.cells.forEach(function (c) {
+          var i = c[0], j = c[1], has = function (a, b) { return on[a + "," + b]; };
+          sq.push([[ll(i, j), ll(i + 1, j), ll(i + 1, j + 1), ll(i, j + 1), ll(i, j)]]);
+          if (!has(i, j - 1)) ed.push([ll(i, j), ll(i + 1, j)]);
+          if (!has(i + 1, j)) ed.push([ll(i + 1, j), ll(i + 1, j + 1)]);
+          if (!has(i, j + 1)) ed.push([ll(i, j + 1), ll(i + 1, j + 1)]);
+          if (!has(i - 1, j)) ed.push([ll(i, j), ll(i, j + 1)]);
+        });
+        areas.push({ type: "Feature", properties: { district: r.district }, geometry: { type: "MultiPolygon", coordinates: sq } });
+        areas.push({ type: "Feature", properties: { district: r.district }, geometry: { type: "MultiLineString", coordinates: ed } });
+      });
+      (D.districts || []).forEach(function (d) { dists.push({ type: "Feature", properties: { district: d.district }, geometry: d.geom }); });
+      return { areas: B.collection(areas), districts: B.collection(dists) };
+    }
 
     function build() {
       var DARK = col("--sm-outline");
@@ -1739,6 +1794,17 @@
         map.addSource("worst", { type: "geojson", data: B.collection(B.decode(D.worst.runs).map(function (r, i) { return { type: "Feature", properties: { y: D.worst.y[i] }, geometry: { type: "LineString", coordinates: r } }; })) });
         add({ id: "worst", type: "line", source: "worst", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": WORST_COL, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2.4, 14, 4, 17, 8], "line-opacity": 0.9 } }, b);
       }
+      if (D.hinAreas) {
+        // Each district's area as its squares (fill) and their outline (line), in the network's own grey, with the
+        // district lines faint beside it so a reader can see which district an area answers to.
+        var HA = hinAreaFeatures();
+        map.addSource("hin-areas", { type: "geojson", data: HA.areas });
+        map.addSource("hin-areas-dist", { type: "geojson", data: HA.districts });
+        add({ id: "hin-areas-dist", type: "line", source: "hin-areas-dist", paint: { "line-color": col("--sm-muted"), "line-width": 1, "line-dasharray": [3, 2], "line-opacity": 0.7 } }, b);
+        add({ id: "hin-areas-fill", type: "fill", source: "hin-areas", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": col("--sm-hin"), "fill-opacity": 0.16, "fill-antialias": false } }, b);
+        add({ id: "hin-areas-line", type: "line", source: "hin-areas", filter: ["==", ["geometry-type"], "LineString"], layout: { "line-cap": "square" },
+          paint: { "line-color": col("--sm-hin"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.6, 15, 3], "line-opacity": 0.95 } }, b);
+      }
       add({ id: "hin-outline", type: "line", source: "hin", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": col("--sm-muted"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.6, 16, 1.4], "line-opacity": 0.7 } }, b);
       // Highlights sit under the data, over the basemap.
       map.addSource("hl-area", { type: "geojson", data: B.collection([]) });
@@ -1766,6 +1832,8 @@
       // From the icon zoom, where the severe and killed become icons, so do these, the same size and under them.
       add({ id: "minor-fan", type: "symbol", source: "exact", minzoom: ICON_Z, layout: { "icon-image": ["get", "sp"], "icon-allow-overlap": true, "icon-ignore-placement": true,
         "icon-size": iconSize(), "symbol-sort-key": ["-", 3, ["get", "sv"]] }, paint: { "icon-opacity": 1 } }, "fan");
+      // The area-based network's outline sits over the heat map, under the people, so the heat can't hide its edge.
+      if (map.getLayer("hin-areas-line")) map.moveLayer("hin-areas-line", "minor");
       // A dot opens its crash's card too (Bryan, 2026-11-20).
       ["minor", "minor-fan"].forEach(function (l) {
         map.on("click", l, function (e) { ctl.setState({ crash: keyOf(people[e.features[0].properties.ix]) }); });

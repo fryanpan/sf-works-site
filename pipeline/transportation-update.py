@@ -438,6 +438,10 @@ STEPS = [
     # The 2024 and 2022 HIN segments ranked worst to best (tools/street-safety/hin-densest-stretches.py), for the map's HIN groups.
     # After project-record, whose blocks it reads.
     ("hin-densest", "build", py("hin-densest-stretches.py"), ["out/hin-densest/*"], [], 0),
+    # The area-based High Injury Network (tools/street-safety/hin-areas.py): in each Supervisor district the smallest
+    # connected area holding 70% of its people killed or severely injured over the last five full years, for the map's
+    # "Area based" network. Daily with the scheduled run; reruns when the crash reads move.
+    ("hin-areas", "build", py("hin-areas.py"), ["site/data/street-safety/hin-areas.json"], [], 0),
     # Every injured person since 2005 without a card (tools/street-safety/street-safety-light.py): the map's dots. Needs numpy.
     ("street-safety-light", "build", venv("street-safety-light.py"), ["data/extract/street-safety/light-injuries.json"], [], 0),
     # Cars per minute at rush hour on every block (tools/street-safety/hin-cut-through.py), the map's traffic stress layer, with the
@@ -597,6 +601,7 @@ AFTER = {
     "hin-injuries": ("street-safety-crashes",),
     "hin-densest": ("street-safety-crashes", "project-record"),
     "street-safety-light": ("street-safety-crashes",),
+    "hin-areas": ("street-safety-crashes",),
     "hin-cut-through": ("telraam", "hin-injuries"),
     "street-safety-map": ("street-safety-crashes", "street-safety-cards", "sfpd-crime", "telraam", "hin-injuries",
                           "hin-densest", "street-safety-light", "hin-cut-through"),

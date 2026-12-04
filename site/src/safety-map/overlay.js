@@ -27,6 +27,13 @@
       var W = s.worst && D.worst ? D.worst.summary.filter(function (x) { return x.year === s.worst; })[0] : null;
       if (W) return "<b>" + n0(W.people) + "</b> of the " + n0(W.people_in_year) + " people severely hurt or killed in " + W.year + " were on its worst 10 miles, in teal" +
         (W.complete ? "" : " (" + W.year + " is not yet complete)") + '.<span class="sm-na">' + line.replace(/<\/?b>/g, "") + ".</span>";
+      // A picked or drawn area: its share of the city's people under the same filters, and people per square mile
+      // (Bryan, 2026-12-04: draw an area and see the injuries inside it, per area and as a share of the city).
+      var A = ctl.areaFigures && ctl.areaFigures();
+      if (A && A.cityPeople) {
+        var pct = 100 * f.people / A.cityPeople, dens = A.sqmi > 0 ? f.people / A.sqmi : null;
+        line += '<br><span class="sm-na">' + (pct > 0 && pct < 1 ? "Under 1" : Math.round(pct)) + "% of city" + (dens != null ? ", " + n2(dens) + " per sq mi" : "") + "</span>";
+      }
       return line;
     }
     return other(ctl, s, where) + na(s);

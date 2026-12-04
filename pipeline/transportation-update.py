@@ -516,8 +516,6 @@ STEPS = [
      ["out/crash-augment/profiles/fix-reach.json"], [], 0),
     ("fix-map", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-map.py")],
      ["out/crash-augment/profiles/fix-map.json"], [], 0),
-    ("fix-groups", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-groups.py")],
-     ["out/crash-augment/profiles/fix-groups.json"], [], 0),
     # How Residents Travel's calm walks and rides to daily places, City Hall by bike and car, and violent crime
     # reports at frequent Muni stops; reads daily-trips.json, muni-map.json (above), the Street Roles calm state
     # (out/all-trips/calm-state.json, which it checks against streets.json's block order), the SFPD extract and
@@ -608,7 +606,7 @@ AFTER = {
     "crash-profiles": ("hin-cut-through",),
     "fix-reach": ("crash-profiles",),
     "fix-map": ("crash-profiles", "fix-reach"),
-    "fix-groups": ("crash-profiles", "fix-reach", "fix-map"),
+    "fix-groups": ("crash-profiles", "fix-reach", "fix-map", "fix-outcomes"),
     "calm-inputs": ("crash-profiles",),
     "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
     "fix-deployment": ("fix-reach",),

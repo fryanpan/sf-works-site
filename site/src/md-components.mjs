@@ -14,6 +14,13 @@
 //   <MapStory map="street-safety"><MapStep state={{...}}>...</MapStep></MapStory>
 //       the Street Safety map pinned beside the text, stepping through each
 //       step's state as the reader scrolls (src/safety-map/story.mjs).
+//   <ToolGallery items={[{"label": "...", "image": "images/x.webp", "href": "https://...", "caption": "..."}]} />
+//       a row of thumbnails, each a picture of a tool or chart beside the
+//       doc. Tapping one opens it large in GLightbox, where the reader flips
+//       through the row (arrows, swipe, arrow keys, Esc to close) and the
+//       caption links to the live tool. Without script each thumbnail is a
+//       link to its tool. The board draws the same row with the doc's own
+//       components/tool-gallery.mjs.
 //   ::scratch{block="<name>"}
 //       the board's live figure frame. On the board it frames
 //       scratch/embeds/<name>/; here it frames the site's copy of that page,
@@ -58,18 +65,18 @@ function balanced(s, i) {
   return -1;
 }
 
-/** The props of one `<PlotChart ... />`, starting just after its name. */
-function readProps(s, start, owner) {
+/** The props of one `<PlotChart ... />` (or `<ToolGallery ... />`), starting just after its name. */
+function readProps(s, start, owner, tag = "PlotChart") {
   const props = {};
   let i = start;
   for (;;) {
     while (/\s/.test(s[i] ?? "")) i++;
     if (s.startsWith("/>", i)) return { props, end: i + 2 };
     const m = /^([A-Za-z]+)=/.exec(s.slice(i, i + 40));
-    if (!m) throw new Error(`${owner}: a <PlotChart> prop near "${s.slice(i, i + 30)}" is not name=value`);
+    if (!m) throw new Error(`${owner}: a <${tag}> prop near "${s.slice(i, i + 30)}" is not name=value`);
     i += m[0].length;
     const close = balanced(s, i);
-    if (close < 0) throw new Error(`${owner}: <PlotChart> prop ${m[1]} never closes`);
+    if (close < 0) throw new Error(`${owner}: <${tag}> prop ${m[1]} never closes`);
     const raw = s.slice(i, close);
     // "text" is a string; {expr} is a JSON literal inside JSX braces.
     props[m[1]] = raw.startsWith('"') ? JSON.parse(raw) : JSON.parse(raw.slice(1, -1));
@@ -104,6 +111,25 @@ export function plotChartHTML(props, owner) {
   return `<figure class="md-chart">${title}${sub}${fig.outerHTML}${note}</figure>`.replace(/\n+/g, " ");
 }
 
+/**
+ * One <ToolGallery> as a single line of HTML. Each item needs a label, an
+ * image beside the doc (published by md-pages' localImages) and the href of
+ * the live tool; caption is optional.
+ */
+export function toolGalleryHTML(props, owner) {
+  const items = props.items;
+  if (!Array.isArray(items) || !items.length) throw new Error(`${owner}: <ToolGallery> needs items={[...]}`);
+  const cells = items.map((it, n) => {
+    for (const k of ["label", "image", "href"]) {
+      if (typeof it?.[k] !== "string" || !it[k]) throw new Error(`${owner}: <ToolGallery> item ${n + 1} has no ${k}`);
+    }
+    if (!/^(https:\/\/|\/|[\w.-]+\.mdx?(#|$))/.test(it.href)) throw new Error(`${owner}: <ToolGallery> item ${n + 1} href must be https://, a site path or a doc`);
+    const cap = it.caption ? ` data-caption="${esc(it.caption)}"` : "";
+    return `<li class="tg-item"><a class="tg-thumb" href="${esc(it.href)}" data-label="${esc(it.label)}"${cap}><img src="${esc(it.image)}" alt="${esc(it.label)}" loading="lazy"><span class="tg-label">${esc(it.label)}</span></a></li>`;
+  });
+  return `<ul class="tool-gallery"${props.label ? ` aria-label="${esc(props.label)}"` : ""}>${cells.join("")}</ul>`;
+}
+
 const SCRATCH = /^::scratch\{block="([\w-]+)"\}[ \t]*$/gm;
 
 /**
@@ -121,6 +147,12 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
   while ((i = out.indexOf("<PlotChart")) >= 0) {
     const { props, end } = readProps(out, i + "<PlotChart".length, owner);
     out = out.slice(0, i) + plotChartHTML(props, owner) + out.slice(end);
+  }
+  let galleries = 0;
+  while ((i = out.indexOf("<ToolGallery")) >= 0) {
+    const { props, end } = readProps(out, i + "<ToolGallery".length, owner, "ToolGallery");
+    out = out.slice(0, i) + toolGalleryHTML(props, owner) + out.slice(end);
+    galleries++;
   }
   out = out
     .replace(/^<Carousel(?:\s+label="([^"]*)")?\s*>[ \t]*$/gm, (_, label) => `<div class="chart-stack"${label ? ` role="group" aria-label="${esc(label)}"` : ""}>`)
@@ -142,7 +174,7 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
     framed.push(name);
     return `<iframe class="md-embed" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
   });
-  return { text: out, framed: [...new Set(framed)], stories: story.stories };
+  return { text: out, framed: [...new Set(framed)], stories: story.stories, galleries };
 }
 
 // Sizes each frame to the height its page reports.
@@ -156,6 +188,46 @@ window.addEventListener("message", function (e) {
 });
 </script>`;
 
+// GLightbox, pinned. The hashes are of the files at these addresses (jsDelivr, 2026-12-04).
+const GLIGHTBOX = "https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist";
+const GLIGHTBOX_JS_SRI = "sha384-MZZbZ6RXJudK43v1qY1zOWKOU2yfeBPatuFoKyHAaAgHTUZhwblRTc9CphTt4IGQ";
+const GLIGHTBOX_CSS_SRI = "sha384-GPAzSuZc0kFvdIev6wm9zg8gnafE8tLso7rsAYQfc9hAdWCpOcpcNI5W9lWkYcsd";
+
+// Opens a <ToolGallery> thumbnail large, with the row to flip through. The
+// slide's caption carries the label, the caption and a link to the live tool.
+export const GALLERY_SCRIPT = `<link rel="stylesheet" href="${GLIGHTBOX}/css/glightbox.min.css" integrity="${GLIGHTBOX_CSS_SRI}" crossorigin="anonymous">
+<style>
+.glightbox-clean .gslide-description { background: #fff; }
+.glightbox-clean .gslide-title { font-weight: 600; margin-bottom: 6px; }
+.glightbox-clean .gdesc-inner p { margin: 0 0 6px; }
+.glightbox-clean a.tg-open { font-weight: 600; }
+</style>
+<script src="${GLIGHTBOX}/js/glightbox.min.js" integrity="${GLIGHTBOX_JS_SRI}" crossorigin="anonymous"></script>
+<script>
+(function () {
+  if (typeof GLightbox !== "function") return;
+  function esc(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+  document.querySelectorAll("ul.tool-gallery").forEach(function (ul) {
+    var links = [].slice.call(ul.querySelectorAll("a.tg-thumb"));
+    var lb = GLightbox({
+      elements: links.map(function (a) {
+        var cap = a.dataset.caption ? "<p>" + esc(a.dataset.caption) + "</p>" : "";
+        return { href: a.querySelector("img").currentSrc || a.querySelector("img").src, type: "image", title: a.dataset.label,
+          description: cap + '<p><a class="tg-open" href="' + esc(a.href) + '">Open the tool</a></p>' };
+      }),
+      loop: true, touchNavigation: true, keyboardNavigation: true, closeOnOutsideClick: true, descPosition: "bottom"
+    });
+    links.forEach(function (a, n) {
+      a.addEventListener("click", function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+        e.preventDefault();
+        lb.openAt(n);
+      });
+    });
+  });
+})();
+</script>`;
+
 export const COMPONENT_CSS = `
 .md-page .md-chart { margin: 20px 0; }
 .md-page .md-chart .chart-title { font-weight: 600; margin: 0 0 6px; }
@@ -163,4 +235,10 @@ export const COMPONENT_CSS = `
 .md-page .chart-stack .md-chart + .md-chart { margin-top: 28px; }
 .md-page iframe.md-embed { display: block; width: 100%; border: 0; margin: 12px 0; }
 .md-page img { max-width: 100%; height: auto; }
+.md-page ul.tool-gallery { list-style: none; padding: 0; margin: 12px 0 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.md-page .tg-item { margin: 0; }
+.md-page a.tg-thumb { display: block; color: inherit; text-decoration: none; }
+.md-page a.tg-thumb img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border: 1px solid var(--rule, #dde1e6); border-radius: 6px; background: #fff; }
+.md-page a.tg-thumb:hover img, .md-page a.tg-thumb:focus-visible img { border-color: var(--link, #2b59c3); }
+.md-page .tg-label { display: block; margin-top: 6px; font-size: 14px; line-height: 1.3; font-weight: 600; }
 `;

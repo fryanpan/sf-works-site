@@ -672,7 +672,7 @@ __CORE_JS__
       return h;
     }
     if (!n.mode) return "<p class=\"route hint\">Nothing comfortable within " + P.limit_min + " min</p>";
-    if (n.alt && x0 == null && !n.spread) h += "<p class=\"route hint\">No " + (n.alt.m === "walk" ? "walk" : "ride") + " on comfortable streets within " + P.limit_min + " min</p>";
+    if (n.alt && x0 == null && !n.spread) h += "<p class=\"route hint\">No " + (n.alt.m === "walk" ? "walk" : "ride") + " within " + P.limit_min + " min on streets at least " + P.comfort_pct + "% of people are comfortable on</p>";
     var lab = MLABEL[n.mode];
     // the map labels the place, each line's mode and the Muni stops, so the panel keeps only what the map can't say
     return h + wbNote(n);
@@ -681,6 +681,9 @@ __CORE_JS__
   function wbNote(n) {
     var h = "";
     if (n.school && n.mode && S.spSel == null) h += "<p class=\"route\">Route to " + esc(n.school) + "</p>";
+    // the drawn walk or ride is one level's route, not the trip's score: the map counts every comfort level as a share
+    // (Bryan, 2026-12-04: free to choose at 1.5x, comfort counted as a share, no 70% gate)
+    if (n.mode === "walk_c" || n.mode === "bike_c") h += "<p class=\"route hint\">One example route, on streets at least " + P.comfort_pct + "% of people are comfortable on</p>";
     if (n.worst) h += "<p class=\"route\"><span class=\"dot worst\"></span>Least comfortable: " + Math.round(100 * n.worst.s) + "% comfortable</p>";
     if (n.alt) h += "<p class=\"route\"><span class=\"ln alt\"></span>Shortest " + (n.alt.m === "walk" ? "walk" : "ride") + ", " + fmtM(n.alt.v) + (n.alt.place ? " to " + esc(n.alt.place) : "") +
       (n.alt.w ? ": <span class=\"dot worst\"></span>" + (n.alt.w.t === "corner" ? "a crossing" : "a block") + " only " + Math.round(100 * n.alt.w.s) + "% comfortable" : "") + "</p>";

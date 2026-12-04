@@ -12,6 +12,7 @@ ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / 
 sys.path.insert(0, str(ROOT))
 from lib import paths  # noqa: E402,F401
 import importlib.util  # noqa: E402
+import math  # noqa: E402
 import os  # noqa: E402
 import unittest  # noqa: E402
 
@@ -520,54 +521,77 @@ class Simplified(unittest.TestCase):
         self.assertEqual(C.mixed_lts(35, 2, 1, True), 4)
         self.assertEqual(C.mixed_lts(25, 2, 2, True), 3)    # two lanes one way
 
-    def test_levels(self):
-        for m, lv in C.CORNER_LEVELS.items():
-            for b in ("busy", "quiet"):
-                if m == "bike":   # biking across an all-way stop never scores below the same traffic with no control
-                    self.assertGreaterEqual(lv["all_way " + b], lv["uncontrolled " + b])
-                else:   # walking across one sits below it, by its crash rate per walker (ALL_WAY_WALK_CRASH_RR)
-                    self.assertLess(lv["all_way " + b], lv["uncontrolled " + b])
-                    self.assertNotEqual(lv["all_way " + b], 0.5)
-            self.assertLess(lv["uncontrolled busy"], lv["uncontrolled quiet"])
-        rr = C.ALL_WAY_WALK_CRASH_RR
-        self.assertTrue(1 < rr["all_way"] < rr["signal"])   # the placement weight stays between 0 and 1
-        for b in ("busy", "quiet"):
-            self.assertGreaterEqual(C.CORNER_LEVELS["walk"]["side_stop " + b], C.CORNER_LEVELS["walk"]["uncontrolled " + b])
-            self.assertNotIn("side_stop " + b, C.CORNER_LEVELS["bike"])   # biking across a stopped side street: none
-        self.assertLess(C.CORNER_LEVELS["walk"]["all_way quiet"], 0.9)
-        for b in ("busy", "quiet"):
-            self.assertNotIn("signal " + b, C.CORNER_LEVELS["walk"])   # walking at a signal keeps its HCM share
-            self.assertIn("signal " + b, C.CORNER_LEVELS["bike"])      # biking at a signal takes a level
+    def test_shared_curve_is_continuous(self):
+        # no jump at 90 vehicles an hour, or anywhere: the share falls smoothly and never rises with traffic
+        sp = 25 * 0.76 * C.KMH_PER_MPH
+        f = lambda v: C.logistic(C.SHARED_A + C.SHARED_B * C.bike_segment_utility(v, sp, None, 0))  # noqa: E731
+        prev = f(0)
+        for v in range(1, 2000):
+            x = f(v)
+            self.assertLessEqual(x, prev + 1e-12)
+            self.assertLess(prev - x, 0.002, v)   # no step: one more car an hour moves it by under 0.2 points
+            prev = x
+        self.assertAlmostEqual(f(89.5), f(90.5), places=3)
+
+    def test_shared_anchors(self):
+        # the quiet anchor is UC Davis's 49% and the curve falls toward and past EMC's 24% for sharing the lane
+        self.assertEqual(C.QUIET_ANCHOR, 0.49)
+        self.assertEqual(C.SHARED_B, 1.0)   # Jensen's own slope
+        res, main = 25 * 0.76 * C.KMH_PER_MPH, 30 * 0.91 * C.KMH_PER_MPH
+        f = lambda v, sp: C.logistic(C.SHARED_A + C.SHARED_B * C.bike_segment_utility(v, sp, None, 0))  # noqa: E731
+        self.assertTrue(0.45 < f(60, res) < 0.53)   # a quiet two-lane 25 mph street sits near 49%
+        self.assertLess(f(600, main), C.EMC_SHARE["shared"])   # a busy 30 mph street falls past 24%
+
+    def test_shared_block_reads_the_curve(self):
+        t = toy()
+        net = C.ComfortNetwork(t.B, t.inputs, t.vol, t.bikeways, simple=True)
+        u = C.bike_segment_utility(900, net.speed_kmh(2), None, 0)
+        self.assertAlmostEqual(net.score(2, "bike"), C.logistic(C.SHARED_A + C.SHARED_B * u), places=6)
 
     def test_simple_crossing(self):
         t = toy()
         net = C.ComfortNetwork(t.B, t.inputs, t.vol, t.bikeways, simple=True)
-        L = C.CORNER_LEVELS
         c = net.crossing("walk", 0, 2, (2, 3))   # crossing B St (900 an hour, not stopped) at a two-way stop
-        self.assertEqual((c["corner_control"], c["level_key"]), ("uncontrolled", "uncontrolled busy"))
-        self.assertEqual(c["share"], L["walk"]["uncontrolled busy unmarked"])   # no marking data: unmarked
-        self.assertAlmostEqual(c["model_share"], C.ped_crossing(900))
-        c = net.crossing("walk", 2, 2, (0, 1))   # crossing stopped A St (50 an hour)
-        self.assertEqual((c["control"], c["level_key"]), ("stop", "side_stop quiet"))
-        self.assertEqual(c["share"], L["walk"]["side_stop quiet"])
+        self.assertEqual(c["corner_control"], "uncontrolled")
+        self.assertAlmostEqual(c["share"], C.ped_crossing(900))   # its own Jensen share, unmarked with no data
+        c = net.crossing("walk", 2, 2, (0, 1))   # crossing stopped A St (50 an hour): its own Jensen share
+        self.assertEqual((c["control"], c["corner_control"]), ("stop", "side_stop"))
+        self.assertAlmostEqual(c["share"], C.ped_crossing(50))
         self.assertIsNone(net.crossing("bike", 2, 2, (0, 1))["share"])   # biking across it: unscored
-        self.assertEqual(net.crossing("bike", 0, 2, (2, 3))["share"], L["bike"]["uncontrolled busy"])
-        self.assertAlmostEqual(toy().crossing("walk", 0, 2, (2, 3))["share"], C.ped_crossing(900))   # simple off
+        self.assertAlmostEqual(net.crossing("bike", 0, 2, (2, 3))["share"],
+                               C.bike_crossing(900, 2 * C.DEFAULTS["lane_m"], 30 * C.KMH_PER_MPH))
         net.signal.add(2)
-        self.assertEqual(net.crossing("walk", 0, 2, (2, 3)), net.crossing_model("walk", 0, 2, (2, 3)))   # HCM kept
-        self.assertEqual(net.crossing("bike", 0, 2, (2, 3))["level_key"], "signal busy")   # biking: levelled
-        tod = net.with_changes(factor=[0.05] * 4, tod=True)   # the period's own volume sets the busy line
+        m = net.crossing_model("bike", 0, 2, (2, 3))
+        self.assertEqual(net.crossing("bike", 0, 2, (2, 3))["share"], m["share"])   # biking: its own HCM share
+        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["share"], net.crossing_model("walk", 0, 2, (2, 3))["share"])
         net.signal.discard(2)
-        tod.signal.discard(2)
-        self.assertEqual(tod.crossing("walk", 0, 2, (2, 3))["level_key"], "uncontrolled quiet")
 
-    def test_marked_levels(self):
-        L = C.CORNER_LEVELS["walk"]
-        for b in ("busy", "quiet"):
-            # a marking raises the level; the unsplit level, which stops are held to, sits between the two
-            self.assertLess(L["uncontrolled %s unmarked" % b], L["uncontrolled " + b])
-            self.assertLess(L["uncontrolled " + b], L["uncontrolled %s marked" % b])
-            self.assertNotIn("uncontrolled %s marked" % b, C.CORNER_LEVELS["bike"])   # biking: no marking term
+    def test_crossing_is_continuous(self):
+        # the crossing share moves smoothly with the crossed street's traffic: no step at 90 an hour
+        t = toy()
+        prev = None
+        for v in [80 + k * 0.5 for k in range(41)]:
+            vol = dict(t.vol)
+            vol.update({2: v, 3: v})
+            net = C.ComfortNetwork(t.B, t.inputs, vol, t.bikeways, simple=True)
+            x = net.crossing("walk", 0, 2, (2, 3))["share"]
+            if prev is not None:
+                self.assertLess(abs(prev - x), 0.005)
+            prev = x
+
+    def test_all_way_shift(self):
+        t = toy()
+        inputs = dict(t.inputs, stopped_approaches=[[0, 2], [1, 2], [2, 2], [3, 2]])   # an all-way stop at c
+        net = C.ComfortNetwork(t.B, inputs, t.vol, t.bikeways, simple=True)
+        c = net.crossing("walk", 0, 2, (2, 3))
+        self.assertEqual(c["corner_control"], "all_way")
+        s = C.ped_crossing(900)
+        self.assertAlmostEqual(c["share"], C.logistic(math.log(s / (1 - s)) + C.ALL_WAY_WALK_LOGIT))
+        self.assertLess(C.ALL_WAY_WALK_LOGIT, 0)
+        b = net.crossing("bike", 0, 2, (2, 3))   # biking across an all-way stop: its own share, no penalty
+        self.assertAlmostEqual(b["share"], C.bike_crossing(900, 2 * C.DEFAULTS["lane_m"], 30 * C.KMH_PER_MPH))
+
+    def test_marking_term_kept(self):
         t = toy()
         for legs, f in (([[2, 2, 1]], 1.0), ([[2, 2, 0]], 0.0), ([[2, 2, 1], [3, 2, 0]], 0.5)):
             net = C.ComfortNetwork(t.B, t.inputs, t.vol, t.bikeways, simple=True,
@@ -575,21 +599,29 @@ class Simplified(unittest.TestCase):
             g = (2, 3) if len(legs) == 2 else (2,)
             c = net.crossing("walk", 0, 2, g)
             self.assertEqual(c["marked"], f)
-            want = f * L["uncontrolled busy marked"] + (1 - f) * L["uncontrolled busy unmarked"]
-            self.assertAlmostEqual(c["share"], want, places=4)
-        c = net.crossing("walk", 2, 2, (0, 1))   # a stopped street at a marked corner keeps the unsplit level
-        self.assertEqual(c["share"], L["side_stop quiet"])
-        net = C.ComfortNetwork(t.B, t.inputs, t.vol, t.bikeways, simple=True, defaults={"crosswalk": "zebra"},
-                               shifts=C.BIKE_TYPE_SHIFT)
-        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["share"], L["uncontrolled busy marked"])   # forced
+            want = f * C.ped_crossing(900, crosswalk="zebra") + (1 - f) * C.ped_crossing(900)
+            self.assertAlmostEqual(c["share"], want, places=6)
 
-    def test_shared_table_falls_with_stress(self):
-        firsts = [C.SHARED_TABLE[str(L)][0][1] for L in (1, 2, 3, 4)]
-        self.assertEqual(firsts, sorted(firsts, reverse=True))
-        for rows in C.SHARED_TABLE.values():
-            shares = [s for _, s in rows]
-            self.assertEqual(shares, sorted(shares, reverse=True))
-            self.assertIsNone(rows[-1][0])
+    def test_uncounted_takes_expected_share(self):
+        # an uncounted block's share is the mean over its class's measured per-lane volumes, not the share at the median
+        B = {"cnn": ["1", "2", "3", "4"], "name": ["A ST", "B ST", "C ST", "D ST"], "cls": [5, 5, 5, 5],
+             "lanes": [2, 2, 2, 2], "dir": [1, 1, 1, 1], "mph": [25, 25, 25, 25], "a": [0, 1, 2, 3],
+             "b": [1, 2, 3, 4], "ft": [300, 300, 300, 300]}
+        inputs = {"speed": {}, "signal_nodes": [], "stopped_approaches": [], "outbound_only": []}
+        vol = {0: 20.0, 1: 200.0, 2: 1400.0}
+        net = C.ComfortNetwork(B, inputs, vol, {}, simple=True)
+        self.assertTrue(net.uncounted(3))
+        self.assertFalse(net.uncounted(0))
+        q = net.cls_lane_q[5]
+        self.assertEqual(len(q), C.VOLUME_QUANTILES)
+        shares = []
+        for k in range(C.VOLUME_QUANTILES):
+            u = C.bike_segment_utility(q[k] * 2, net.speed_kmh(3), None, 0)
+            shares.append(C.logistic(C.SHARED_A + C.SHARED_B * u))
+        self.assertAlmostEqual(net.score(3, "bike"), sum(shares) / len(shares), places=9)
+        net._q = None
+        med = C.logistic(C.SHARED_A + C.SHARED_B * C.bike_segment_utility(net.mot(3), net.speed_kmh(3), None, 0))
+        self.assertNotAlmostEqual(net.score(3, "bike"), med, places=3)
 
 
 if __name__ == "__main__":

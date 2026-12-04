@@ -58,14 +58,77 @@ class Params(unittest.TestCase):
         self.assertEqual(p["limit_min"], 60)
 
 
-class BikeRule(unittest.TestCase):   # R13
-    def test_mostly_walked_is_no_bike_trip(self):
-        self.assertIsNone(CM.bike_rule(10.0, None, 0.6))
-        self.assertEqual(CM.bike_rule(10.0, None, 0.5), 10.0)
+class SchoolSet(unittest.TestCase):   # R3
+    """Elementary and middle school: walk, bike and car go to the same SFUSD schools (dest_types()), not the walk and
+    bike to the nearest of every school destinations.json lists, private and charter included (QA C1, 2026-12-04)."""
 
-    def test_a_ride_slower_than_the_walk_is_kept(self):
-        # the comfortable bike passes no walk, so a ride the walk beats still counts when Walk is unchecked
-        self.assertEqual(CM.bike_rule(10.0, None, 0.2), 10.0)
+    def test_every_trip_set_takes_the_sfusd_schools(self):
+        src = (ROOT / "tools/travel/convenience-map.py").read_text()
+        calls = src.count("RT.trip_set(")
+        self.assertGreater(calls, 0)
+        self.assertEqual(src.count("RT.trip_set(S, dest_types())"), calls)
+
+    def test_sfusd_set(self):
+        t = CM.dest_types()
+        self.assertEqual(len(t["elementary"]["points"]), 72)
+        self.assertEqual(len(t["middle"]["points"]), 21)
+        self.assertLess(72, len(CM.read(CM.DESTS)["types"]["elementary"]["points"]))
+
+    def test_walk_places_are_sfusd_schools(self):   # needs numpy and scipy (not in CI)
+        try:
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy and scipy")
+        RT = paths.load("residents-travel.py", "residents_travel")
+        S = RT.read(RT.STREETS)
+        T = RT.trip_set(S, CM.dest_types())
+        pts = CM.dest_types()["elementary"]["points"]
+        for m in ("walk", "bike"):
+            nodes, _g = T["snap"]([(x, y) for x, y, _f in pts], m)
+            self.assertEqual(set(T["places"]["elementary"][m]), {int(n) for n in nodes if n >= 0})
+
+
+def flat(x):
+    """the same minutes at every tier"""
+    return [x] * len(CM.TIERS)
+
+
+def upto(x, r):
+    """x minutes at every tier up to r percent, no route above it"""
+    return [x if t <= r else None for t in CM.TIERS]
+
+
+class Tiers(unittest.TestCase):   # counting by share (Bryan, 2026-12-04)
+    def test_p_competitive_is_the_step(self):
+        self.assertEqual(CM.p_competitive(15.0, 10.0, "grocery"), 1.0)
+        self.assertEqual(CM.p_competitive(15.1, 10.0, "grocery"), 0.0)
+        self.assertEqual(CM.p_competitive(20.0, 10.0, "elementary"), 1.0)   # school trips at 2x
+        self.assertEqual(CM.p_competitive(12.0, 10.0, "grocery", 1.1), 0.0)
+        self.assertEqual(CM.p_competitive(None, 10.0, "grocery"), 0.0)
+        self.assertEqual(CM.p_competitive(5.0, None, "grocery"), 0.0)
+
+    def test_share_is_the_largest_competitive_tier(self):
+        # under the step, the sum over tiers of width x p is the largest tier whose route is competitive
+        self.assertAlmostEqual(CM.tier_share(upto(12.0, 50), 10.0, "grocery"), 0.50)
+        self.assertAlmostEqual(CM.tier_share(flat(12.0), 10.0, "grocery"), 0.90)   # nobody's bar is past 90%
+        self.assertAlmostEqual(CM.tier_share(flat(16.0), 10.0, "grocery"), 0.0)
+        tl = [10.0 + 2.5 * q for q in range(len(CM.TIERS))]   # slower at each stricter tier: 15.0 at tier 30
+        self.assertAlmostEqual(CM.tier_share(tl, 10.0, "grocery"), 0.30)
+
+    def test_seventy_tier_is_the_drawn_route(self):
+        self.assertEqual(CM.TIERS[CM.I70], CM.COMFORT_PCT)
+
+    def test_best_of_modes_per_tier(self):
+        self.assertEqual(CM.tier_best([upto(10.0, 20), upto(20.0, 60)])[:5], [10.0, 10.0, 20.0, 20.0, 20.0])
+
+    def test_transit_walk_legs(self):
+        ex = [0.0] * 5 + [2.0] * 2 + [None] * 2   # a leg with a detour from 60% and no comfortable walk past 70%
+        tt = CM.transit_tiers(20.0, ex)
+        self.assertEqual(tt[0], 20.0)
+        self.assertEqual(tt[5], 22.0)
+        self.assertIsNone(tt[-1])
+        self.assertEqual(CM.transit_tiers(20.0, None), flat(20.0))   # no legs on file: not scored
 
     def test_bike_and_transit_must_beat_transit(self):
         self.assertIsNone(CM.bike_rule(30.0, 30.0))
@@ -78,19 +141,25 @@ class Spread(unittest.TestCase):   # R2, R3
            "bt_c": [None] * 4, "btb_c": [None] * 4}
     WT = [5, 3, 2, 10]
 
+    def pt(self):
+        # transit every tier; the walk to 50%; the ride to 80%
+        P = self.PER
+        return {"transit": [flat(v) for v in P["transit"]], "walk_c": [upto(v, 50) for v in P["walk_c"]],
+                "bike_c": [upto(v, 80) for v in P["bike_c"]], "bt_c": [flat(None)] * 4, "btb_c": [flat(None)] * 4}
+
     def test_share_is_flow_weighted(self):
-        x = CM.spread(self.PER, self.WT)
-        # competitive at 1.5x: trip 0 (12 vs 15) and trip 1 (25 vs 30); 8 of 20 commuters
-        self.assertAlmostEqual(x["share"], 8 / 20)
+        x = CM.spread(self.PER, self.WT, self.pt(), "work")
+        # trip 0 by Muni at every tier (0.90 of 5), trip 1 by bike to 80% (0.80 of 3)
+        self.assertAlmostEqual(x["share"], (5 * 0.90 + 3 * 0.80) / 20)
         self.assertEqual(x["n"], 20)
 
     def test_subsets(self):
-        x = CM.spread(self.PER, self.WT)
+        x = CM.spread(self.PER, self.WT, self.pt(), "work")
         s = CM.subset_shares(x)
-        self.assertEqual(s[1 - 1], 250)    # Muni only: trip 0
-        self.assertEqual(s[2 - 1], 150)    # Bike only: trip 1
-        self.assertEqual(s[4 - 1], 250)    # Walk only: trip 0 (14 vs 15)
-        self.assertEqual(s[7 - 1], 400)    # all three: the spread's own share
+        self.assertEqual(s[1 - 1], round(1000 * 5 * 0.90 / 20))    # Muni only: trip 0
+        self.assertEqual(s[2 - 1], round(1000 * 3 * 0.80 / 20))    # Bike only: trip 1
+        self.assertEqual(s[4 - 1], round(1000 * 5 * 0.50 / 20))    # Walk only: trip 0 to 50%
+        self.assertEqual(s[7 - 1], round(1000 * x["share"]))
         for b in range(1, 8):
             for a in masks_within(b):
                 self.assertLessEqual(s[a - 1], s[b - 1], (a, b))
@@ -136,6 +205,26 @@ class MapData(unittest.TestCase):
                 continue
             for m in ("transit", "walk_c", "bike_c"):
                 self.assertLessEqual(share[m][i], share["best"][i] + 1e-9, (MAP["geoid"][i], m))
+
+    def test_headline_is_residents_times_share(self):
+        # each trip type's headline is the sum over blocks of its people times its expected share (every mode checked)
+        for k in KINDS:
+            if k in ("work", "high"):
+                continue
+            c = "2" if k in ("elementary", "middle") else "1.5"
+            y = sum(p * max(v) / 100.0 for p, v in zip(MAP["pop"], MAP["tshare"][c][k]) if v is not None)
+            self.assertAlmostEqual(MAP["headline"][k], y, delta=1, msg=k)
+        st, sh = MAP["school"]["high"]["students"], MAP["cut2"]["high_share"]["best"]
+        self.assertAlmostEqual(MAP["headline"]["high"], sum((a or 0) * (b or 0) for a, b in zip(st, sh)), delta=1)
+        self.assertAlmostEqual(MAP["headline"]["work"], MAP["work_commuter_share"] * MAP["commuters"], delta=0.001 * MAP["commuters"])
+
+    def test_shares_are_whole_tiers(self):
+        # under the step every share is a whole number of 10-point tiers, and none passes 90%
+        for c, kinds in MAP["tshare"].items():
+            for k, col in kinds.items():
+                for v in col:
+                    if v is not None:
+                        self.assertTrue(all(x % 10 == 0 and 0 <= x <= 90 for x in v), (c, k, v))
 
     def test_build_checks(self):   # R15
         self.assertEqual(CM.checks(MAP), [])

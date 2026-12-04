@@ -342,9 +342,10 @@ def checks(d):
 
 def keys():
     """The high school and commute pairs whose verdict at the page's default cut (KEY_CUT) or below can turn on the
-    Muni minutes: Muni within KEY_CUT of the car and quicker than the comfortable walk (the comfortable bike is left out, since bike_rule can drop
-    it). An adjustment only adds minutes, so any other pair keeps its verdict at those cuts; their minutes stay on the
-    schedule. The car is the build's: drive plus each end's parking, the home end taken at its block group's longest."""
+    Muni minutes: Muni within KEY_CUT of the car. The comfortable walk doesn't rule a pair out, since at a stricter
+    comfort tier the walk can be slower than Muni (convenience-map.py TIERS). An adjustment only adds minutes (and so
+    does scoring the walk legs' comfort, convenience-map.py --muni-walk), so any other pair keeps its verdict at those
+    cuts; their minutes stay on the schedule. convenience-map.py --muni-legs routes the same pairs for the walk legs. The car is the build's: drive plus each end's parking, the home end taken at its block group's longest."""
     TO, HM, HS, R = read(TO_FILE), read(OUT / "high.json"), read(OUT / "high-schools.json"), read(OUT / "routes.json")
     C = read(ROOT / "site/data/street-roles/commutes.json")
     H, tor = HM["minutes"], HM["t_orig"]
@@ -360,8 +361,7 @@ def keys():
             t, c = rmin(TO["high"][b][j]), H["car_moving"][b][j]
             if t is None or c is None:
                 continue
-            w = H["walk_c"][b][j]
-            if t <= KEY_CUT["high"] * (c + tor[b]) and (w is None or t < w):
+            if t <= KEY_CUT["high"] * (c + tor[b]):
                 out.append("h|%d|%d" % (b, j))
     far = {}
     for bi, g in enumerate(TO["geoid"]):
@@ -370,8 +370,7 @@ def keys():
         t, c = rmin(TO["work"][i]), R["work"]["car_moving"][i]
         if t is None or not c:
             continue
-        w = R["work"]["walk_c"][i]
-        if t <= KEY_CUT["work"] * (c + R["work"]["t_dest"][i] + far[C["bg"][o]]) and (w is None or t < w):
+        if t <= KEY_CUT["work"] * (c + R["work"]["t_dest"][i] + far[C["bg"][o]]):
             out.append("w|%d" % i)
     return {"cut": KEY_CUT, "keys": out}
 

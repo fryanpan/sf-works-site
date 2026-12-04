@@ -87,14 +87,27 @@
       var c = x[MI.car], v = x[MI[m]];
       return v == null || !c ? null : v / c;
     }
-    // School trips count students (Bryan, 2026-12-02): a block's share of students whose trip by the mode is within
-    // CUT x the drop-off drive. High school from the build's per-block shares; elementary and middle are one trip per block, so 0 or 1.
+    // A trip counts by its share (Bryan, 2026-12-04): the build's D.tshare holds, per cut, trip type and block, the
+    // expected share of residents with a competitive comfortable trip by Muni, walk and bike, in percent (each comfort
+    // tier's own route, convenience-map.py tier_share()). With several modes checked the share is the largest of
+    // theirs: under the step rule a mode's competitive tiers run from the lowest up, so the union is the longest run.
+    var TS = D.tshare || null, TIX = { transit: 0, walk_c: 1, bike_c: 2 };
+    function tierShare(i, k, m) {
+      var a = TS && TS[String(C.cutFor(k))], v = a && a[k] ? a[k][i] : null;
+      if (!v) return null;
+      if (m === "best") { var b = 0; Object.keys(TIX).forEach(function (q) { if (allowed(q) && v[TIX[q]] > b) b = v[TIX[q]]; }); return b / 100; }
+      return TIX[m] != null ? v[TIX[m]] / 100 : null;
+    }
+    C.tierShare = tierShare;
+    // School trips count students (Bryan, 2026-12-02): a block's expected share of students with a competitive trip
+    // by the mode. High school from the build's per-block shares; elementary and middle from D.tshare.
     var SCH = C.SCH = D.school ? { high: 1, elementary: 1, middle: 1 } : {};   // a preview over a build without student counts shades schools as before
     var SBANDS = C.SBANDS = [[0, "#ffffd9", "None"], [0.25, "#c7e9b4", "Up to a quarter"], [0.5, "#7fcdbb", "Up to half"], [0.75, "#1d91c0", "Up to three quarters"], [1, "#0c2c84", "More than three quarters"]];
     function schShare(i, k, m) {
       if (!cell(i, k)) return null;
       if (k === "high" && m === "best" && C.mask !== 7 && D.subsets) { var s = (C.altS ? C.altS.subsets : D.subsets).high[i]; return s ? s[C.mask - 1] / 1000 : null; }
       if (k === "high") { var a = C.altS ? C.altS.high_share[m] : D.school && D.school.high.share[m]; return a ? a[i] : null; }
+      if (TS) return tierShare(i, k, m) || 0;
       var r = ratioOf(i, k, m); return r != null && r <= C.cutFor(k) + 1e-9 ? 1 : 0;
     }
     function schWeight(i, k) { return k === "high" ? (D.school.high.students[i] || 0) : D.pop[i]; }
@@ -109,10 +122,6 @@
     var WALKQ = C.WALKQ = "#d6dde4";
     function walkQuicker(i, k) { return !!(D.walk_quicker && (D.walk_quicker[i] >> KINDS.indexOf(k)) & 1); }
     C.walkQuicker = walkQuicker;
-    // a bike trip dropped because its comfortable route walks the bike for most of the way
-    var BIKEW = C.BIKEW = "#e4ddd1";
-    function bikeWalked(i, k) { return !!(D.bike_walked && (D.bike_walked[i] >> KINDS.indexOf(k)) & 1); }
-    C.bikeWalked = bikeWalked;
     // Work is shaded like school: by the share of the block group's commuters whose own commute is competitive, from the
     // spread of commutes (LODES), not by one middle commute's ratio, which read "No trip within 60 min" for a block where
     // most commuters can't bike to work but four in ten can (Bryan, 2026-12-04: "I thought work was taking into account
@@ -130,15 +139,14 @@
     }
     // the block's weight in a share: students for high school, commuters for work (its block group's), else residents
     function shareWeight(i, k) { var x = cell(i, k); return k === "work" ? (x ? x[BEST + 1] : 0) : schWeight(i, k); }
-    // with Bike checked, a block whose bike trip was dropped says why ("Mostly walking the bike") under "best" as under
-    // the bike alone, so one checked box draws the same map either way
+    // with Bike checked, a block whose ride the walk beats says so under "best" as under the bike alone, so one checked
+    // box draws the same map either way
     function bikeWhy(m) { return m === "bike_c" || (m === "best" && allowed("bike_c")); }
     function colorFor(i, k, m) {
       if (!cell(i, k)) return NODATA;
       if (SHARE[k]) return scolor(shareOf(i, k, m));
       var r = ratioOf(i, k, m);
       if (r == null && bikeWhy(m) && walkQuicker(i, k)) return WALKQ;
-      if (r == null && bikeWhy(m) && bikeWalked(i, k)) return BIKEW;
       return rcolor(r, C.cutFor(k));
     }
     C.cell = cell; C.ratioOf = ratioOf; C.schShare = schShare; C.schWeight = schWeight; C.scolor = scolor; C.rcolor = rcolor; C.colorFor = colorFor;
@@ -181,19 +189,19 @@
       if (C.mask === 7 || !D.subsets) return C.alt ? C.alt.work_share[i] : x[BEST + 2];
       var s = (C.alt ? C.alt.subsets : D.subsets).work[i]; return s ? s[C.mask - 1] / 1000 : 0;
     }
-    // each block's count of competitive trip types among the checked modes (the build's D.count with all three)
+    // each block's expected count of trip types with a competitive comfortable trip among the checked modes: the sum
+    // of its shares, rounded to a whole number for the shading
     function counts() {
-      // the build's counts hold one cut for every trip, so the default's mixed cuts are counted here
-      if (C.mask === 7 && C.alt === C.altS) return C.alt ? C.alt.count : D.count;
       return D.pop.map(function (p, i) {
         var n = 0;
         KINDS.forEach(function (k, ki) {
           var x = D.rows[i][ki]; if (!x) return;
-          if (k === "work") n += workShare(i, x) >= 0.5;
-          else if (k === "high" && D.subsets) n += schShare(i, k, "best") >= 0.5;
-          else { var r = ratioOf(i, k, "best"); n += r != null && r <= C.cutFor(k) + 1e-9; }
+          if (k === "work") n += workShare(i, x) || 0;
+          else if (SCH[k]) n += schShare(i, k, "best") || 0;
+          else if (TS) n += tierShare(i, k, "best") || 0;
+          else { var r = ratioOf(i, k, "best"); n += r != null && r <= C.cutFor(k) + 1e-9 ? 1 : 0; }
         });
-        return n;
+        return Math.round(n);
       });
     }
     function recount() {
@@ -205,7 +213,11 @@
       KINDS.forEach(function (k) {
         var y = 0, n = 0;
         if (SCH[k]) { POP.forEach(function (p, i) { if (!IN[i] || !cell(i, k)) return; var wgt = schWeight(i, k); n += wgt; y += wgt * schShare(i, k, "best"); }); perKind[k] = [y, n]; return; }
-        POP.forEach(function (p, i) { var r = ratioOf(i, k, "best"); if (cell(i, k)) { n += p; if (r != null && r <= C.cutFor(k) + 1e-9) y += p; } }); perKind[k] = [y, n];
+        POP.forEach(function (p, i) {
+          if (!cell(i, k)) return; n += p;
+          if (TS) { y += p * (tierShare(i, k, "best") || 0); return; }
+          var r = ratioOf(i, k, "best"); if (r != null && r <= C.cutFor(k) + 1e-9) y += p;
+        }); perKind[k] = [y, n];
       });
       if (!C.district && C.mask === 7) { C.WS = C.alt ? C.alt.work_commuter_share : D.work_commuter_share; C.WC = D.commuters; return; }
       var seen = {}, wy = 0, wn = 0, kw = KINDS.indexOf("work");
@@ -256,7 +268,6 @@
       box.querySelector(".key-cell .key").innerHTML = RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
         // with Bike checked, the shade for a ride that walks the bike most of the way; then the share tiles' scale
         // (work and school), a row from none to more than three quarters
-        + (allowed("bike_c") ? '<li><span class="sw" style="background:' + BIKEW + '"></span>Mostly walking the bike</li>' : "")
         + '<li class="kh">Work and school: share</li><li class="srow">None' + SBANDS.map(function (b) { return '<span class="sw" style="background:' + b[1] + '"></span>'; }).join("") + "All</li>";
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {

@@ -255,7 +255,10 @@ html:has(.ss) { overflow-x: clip; }
   /* The key and the chart in smaller type, so the overlays a phone opens with leave three quarters of the map clear. */
   .ss .sm-legend .sm-key { font-size: 0.7rem; gap: 0 8px; line-height: 1.35; }
   .ss .sm-legend .sm-key img { width: 15px; height: 15px; }
-  .ss .sm-chart { max-height: 20%; }
+  /* The chart folds to its title row on a phone and opens to its full height, so nothing scrolls inside a small box. */
+  .ss .sm-chart { max-height: calc(100% - 150px); }
+  .ss .sm-chart-fold { display: inline-flex; }
+  .ss:not([data-from-area]) .sm-chart.folded > :not(.sm-chart-head) { display: none; }
   /* The where-from layer's name is the longest: its card runs the map's width so the name isn't cut. */
   .ss[data-view="from"] .ss-layer { right: 6px; }
   .ss[data-view="from"] .ss-layer wa-select { width: 100%; }
@@ -319,9 +322,20 @@ const Y0 = STATE.YEARS[0], Y1 = STATE.YEARS.at(-1), CY0 = STATE.CRIME_YEARS[0];
 const panel = `<div class="sm-ov ss-panel" data-panel>
   <div class="ss-top"><button type="button" class="ss-sum" data-toggle aria-expanded="true" aria-label="Hide the filters"><span class="ss-sum-text">Filters</span><wa-icon library="system" name="chevron-down" variant="solid"></wa-icon></button><div class="ss-headhome" data-headline-home></div><wa-button size="small" variant="brand" appearance="accent" data-reset-filters hidden>Reset filters</wa-button></div>
   <div class="ss-body wa-stack wa-gap-s">
-  <div class="ss-slot ss-sev" id="ss-slot-severity" data-filter="severity"><wa-slider class="ss-sev-in" size="small" label="Injuries shown, up to the most severe" min="0" max="3" step="1" value="2" indicator-offset="3" with-markers></wa-slider>
+  <div class="ss-slot ss-sev" id="ss-slot-severity" data-filter="severity"><wa-slider class="ss-sev-in" size="small" label="Least severe injury shown" min="0" max="3" step="1" value="2" indicator-offset="3" with-markers></wa-slider>
     <div class="ss-sev-ticks" aria-hidden="true">${STATE.SEVERITIES.slice().reverse().map((x) => `<span>${x[1].replace(" injury", "").replace("Other visible", "Other<br>visible")}</span>`).join("")}</div></div>
   ${areaControl}
+  <div class="ss-hins wa-stack wa-gap-s" data-filter="network">
+      <!-- One network at a time (Bryan, 2026-11-19: "HIN choices should be single select"), and no
+           10-mile group choices ("Drop the 'worst to best in 10 mile group' options in the dropdown").
+           A link that opens the groups still draws them, and the menu shows their edition. -->
+      <wa-select class="ss-hin" size="small" label="High Injury Network" value="2024">
+        <wa-option value="none">None</wa-option>
+        <wa-option value="2024"><i slot="start" class="hinln" style="border-color:#4a4f57"></i>2024, the current one</wa-option>
+        <wa-option value="2022"><i slot="start" class="hinln" style="border-color:#9c5f3c"></i>2022</wa-option>
+        <wa-option value="2017"><i slot="start" class="hinln" style="border-color:#c8a25e;border-top-style:dashed"></i>2017</wa-option>
+        <wa-option value="areas"><i slot="start" class="hinsq"></i>Area based (70%)</wa-option>
+      </wa-select></div>
   ${whenControl}
     <div class="ss-stay wa-stack wa-gap-s">
     <div class="ss-who wa-stack wa-gap-s">
@@ -338,17 +352,6 @@ const panel = `<div class="sm-ov ss-panel" data-panel>
       <wa-select data-filter="crimeKinds" class="ss-kinds" multiple with-clear size="small" label="Kind of crime" placeholder="Every kind">${STATE.CRIME_KINDS.map((k) => opt(k[0], k[1])).join("")}</wa-select>
       <wa-slider data-filter="crimeYears" class="ss-cyears" range size="small" label="Years" min="${CY0}" max="${Y1}" step="1" min-value="${CY0}" max-value="${Y1}" with-markers with-tooltip><span slot="reference">${CY0}</span><span slot="reference">${Y1} so far</span></wa-slider>
     </div>
-    <div class="ss-hins wa-stack wa-gap-s" data-filter="network">
-      <!-- One network at a time (Bryan, 2026-11-19: "HIN choices should be single select"), and no
-           10-mile group choices ("Drop the 'worst to best in 10 mile group' options in the dropdown").
-           A link that opens the groups still draws them, and the menu shows their edition. -->
-      <wa-select class="ss-hin" size="small" label="High Injury Network" value="2024">
-        <wa-option value="none">None</wa-option>
-        <wa-option value="2024"><i slot="start" class="hinln" style="border-color:#4a4f57"></i>2024, the current one</wa-option>
-        <wa-option value="2022"><i slot="start" class="hinln" style="border-color:#9c5f3c"></i>2022</wa-option>
-        <wa-option value="2017"><i slot="start" class="hinln" style="border-color:#c8a25e;border-top-style:dashed"></i>2017</wa-option>
-        <wa-option value="areas"><i slot="start" class="hinsq"></i>Area based (70%)</wa-option>
-      </wa-select></div>
     </div>
   </div>
 </div>`;
@@ -363,7 +366,7 @@ const scriptPage = (preset) => `<script>
   var START_FOLDED = ${preset ? "true" : "false"};
   var S = SafetyMapState, root = document.querySelector("[data-ss]"), $ = function (q) { return root.querySelector(q); }, $$ = function (q) { return Array.prototype.slice.call(root.querySelectorAll(q)); };
   // The edges of the map the filter card, the key and the corner chart cover, so a fitted area lands in the open
-  // part. On a phone the card folds after a pick, so only its folded bar and the key below count.
+  // part; on a laptop the key along the bottom counts too (District 6 opened under it). On a phone the card folds after a pick, so only its folded bar and the key below count.
   function fitPadding(mode) {
     var r = root.getBoundingClientRect(), box = function (sel) { var e = root.querySelector(sel); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; };
     var pan = box("[data-panel]"), leg = box(".sm-legend"), ch = box("[data-chart]"), ttl = box("[data-maptitle]"), m = 16;
@@ -373,7 +376,7 @@ const scriptPage = (preset) => `<script>
     if (mode === "all" && r.width >= 760) return { top: Math.max(pan ? pan.bottom - r.top : 0, ttl ? ttl.bottom - r.top : 0) + m, bottom: (leg ? r.bottom - leg.top : 0) + m, left: m, right: (ch ? r.right - ch.left : 0) + m };
     var p = r.width < 760
       ? { top: (pan && folded() ? pan.bottom - r.top : 60) + m, bottom: Math.max(0, leg ? mp.bottom - leg.top : 0, ch ? mp.bottom - ch.top : 0) + m, left: m, right: m }
-      : { top: (ttl ? ttl.bottom - r.top : m) + m, bottom: m * 2, left: (pan ? pan.right - r.left : 0) + m, right: (ch ? r.right - ch.left : 0) + m };
+      : { top: (ttl ? ttl.bottom - r.top : m) + m, bottom: Math.max(m * 2, (leg ? mp.bottom - leg.top : 0) + m), left: (pan ? pan.right - r.left : 0) + m, right: (ch ? r.right - ch.left : 0) + m };
     // Padding wider than the map leaves nothing to fit into: fall back to a plain margin.
     return p.left + p.right > r.width - 120 || p.top + p.bottom > mp.height - 120 ? m * 2 : p;
   }
@@ -386,6 +389,15 @@ const scriptPage = (preset) => `<script>
     keyBox: function () { var e = root.querySelector(".sm-legend"); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; } });
   var overlay = SafetyOverlay.attach(ctl, { key: $(".sm-legend [data-key]"), headline: $("[data-headline]"), chart: $("[data-chart]"), picker: true, chartLabel: "Summary Chart",
     noWhere: function (s) { return !!s.filter.area; } });
+  // On a phone the corner chart opens folded to its title row; its button opens it to full height (the CSS shows the
+  // button under 760px only), so the chart never scrolls inside a small box over the map.
+  (function () {
+    var box = $("[data-chart]"), head = box && box.querySelector(".sm-chart-head"); if (!head) return;
+    var b = document.createElement("button"); b.type = "button"; b.className = "sm-chart-fold";
+    function set(f) { box.classList.toggle("folded", f); b.textContent = f ? "Show" : "Hide"; b.setAttribute("aria-expanded", String(!f)); }
+    b.addEventListener("click", function () { set(!box.classList.contains("folded")); });
+    head.appendChild(b); set(true);
+  })();
   var arr = SafetyArrangements.attach($("[data-arr]"));
   var syncing = false, u = function (v) { return String(v).replace(/ /g, "_"); }, un = function (v) { return String(v).replace(/_/g, " "); };
   var customDays = false;
@@ -475,7 +487,7 @@ const scriptPage = (preset) => `<script>
   // The map's title says what it shows and over which years (Bryan, 2026-11-19: "e.g. 'Map of
   // Injuries and Deaths in San Francisco (2024-2026)'"). The severity names the injuries; every other filter is in the
   // drawer's header, one place per fact.
-  var NOUN = { killed: "Deaths", severe: "Injuries and Deaths", visible: "Visible Injuries and Deaths", pain: "All Reported Injuries and Deaths" };
+  var NOUN = { killed: "Deaths", severe: "Severe Injuries and Deaths", visible: "Visible Injuries and Deaths", pain: "All Reported Injuries and Deaths" };
   var VIEW_TITLE = { stress: "Traffic Stress", through: "Through Traffic", bike: "Bike Comfort", crime: "Crime" };
   var VIEW_SPAN = { stress: "", through: " (2023 Model)", bike: " (2023)" };
   // The crime view's title follows its Years filter (Bryan, 2026-11-19).
@@ -821,7 +833,7 @@ ${CSS}
 ${ARR_CSS}
 <div class="ss sm-stage" data-ss>
   <div class="ss-map"></div>
-  <div class="sm-ov ss-maptitle" data-maptitle><h1><span data-title>Map of Injuries and Deaths in San Francisco (${STATE.INLINE_FROM}–${Y1})</span> <wa-badge variant="neutral" appearance="outlined">Draft</wa-badge></h1><p class="ss-count" data-headline aria-live="polite"></p></div>
+  <div class="sm-ov ss-maptitle" data-maptitle><h1><span data-title>Map of Severe Injuries and Deaths in San Francisco (${STATE.INLINE_FROM}–${Y1})</span> <wa-badge variant="neutral" appearance="outlined">Draft</wa-badge></h1><p class="ss-count" data-headline aria-live="polite"></p></div>
   <div class="sm-ov ss-layer" data-layer><wa-select class="ss-view" value="injuries" size="small" label="Layer">${VIEWS.map(([v, l]) => opt(v, l)).join("")}</wa-select>
     <div class="ss-layer-opt" data-layer-opt="through" hidden><wa-slider class="ss-near" size="small" label="Through: neither trip end within" min="0" max="${STATE.NEARS.length - 1}" step="1" value="${STATE.NEARS.findIndex((n) => n[0] === STATE.DEFAULTS.near)}" with-markers with-tooltip></wa-slider>
       <div class="ss-near-ticks" aria-hidden="true">${STATE.NEARS.map((n) => `<span>${n[1]}</span>`).join("")}</div></div>
@@ -896,7 +908,7 @@ function aboutPage() {
 <h2>Crime</h2>
 <p>Every SFPD incident report of any kind from ${CR.from.slice(0, 4)}, the dataset's first year, to ${CR.to} (<a href="https://data.sfgov.org/d/wg3w-h783">DataSF wg3w-h783</a>), one count per incident, supplements left out, drawn as a heat map; the map opens on every year. Each year's count matches DataSF's own count of distinct incidents with a location. Kind of crime sorts SFPD's categories into five groups: violence and weapons (assault, robbery, homicide, sex offenses, weapons), theft, burglary and fraud (including car theft), vandalism and arson, drugs, and other (warrants, lost property, non-criminal and the rest); a report with categories in several groups goes in the first of them in that order. Reports are filed days to weeks after the incident, so the newest weeks undercount. The heat map leaves out Other unless you pick it. SFPD records a report at the nearest intersection, so tap a spot zoomed in for the count there. Muni stops are every stop in SFMTA's published transit schedule data (GTFS), and the numbered lines, in SFMTA's own colour for each line, are ${M.muni.drawn} of Muni's ${M.muni.frequent} frequent lines (the ${M.muni.dropped.join(" and ")} have no route shape in the data), drawn as on the <a href="/transportation/muni/lines">Muni dashboard</a>. The day and time choice counts each report by the weekday of its incident date and the hour of its incident time.</p>
 <h2>Area, Time and Day</h2>
-<p>The area filter is one of SF's 41 Analysis Neighborhoods, one of the 11 <a href="https://data.sfgov.org/d/cqbw-m5m3">Supervisor districts</a> as drawn in 2022, or a shape you draw, and it scopes every view, the headline and the chart. A person counts in the district whose outline holds their point, or, for the few just outside every outline, the nearest one, so the 11 add up to the city. A person counts in the neighborhood their crash report's point falls in, a street block in the one its midpoint falls in, and a crime report in the one its intersection falls in, all against the city's full neighborhood outlines, so each sits in exactly one; ${n0(M.figures.people)} people across the 41 add up to ${n0(M.figures.people)}. A drawn shape counts the same points. With an area picked or drawn, the headline adds its share of the people the same filters show citywide ("% of city") and how many that is per square mile of the area. A district's square miles are its land; a shape you draw counts everything inside it, water too. The day filter is weekdays, weekends or any days you pick, and the time filter any of five times of day: the morning rush, 6 to 9 am; midday, 9 am to 3 pm; the evening rush, 3 to 7 pm; evening, 7 to 10 pm; and night. It reads each crash report's own hour and date, and each crime report's. Night runs from 10 pm to 6 am and the day is the calendar date, so a Saturday 1 am crash counts as a weekend crash and a Friday 11 pm one as a weekday crash. Traffic stress figures are for the busiest weekday hour, so the choice doesn't change that view. The through-traffic model is one weekday: one time of day picked applies, several show the whole day, and a weekend or single day shows weekday traffic. Every chart counts what the map shows under the filters, so its bars add up to the headline; a click on a bar filters the map to it, and a second click clears it. Where people hurt in an area were travelling to and from isn't in the crash reports, so the map can't show it yet.</p>
+<p>The area filter is one of SF's 41 Analysis Neighborhoods, one of the 11 <a href="https://data.sfgov.org/d/cqbw-m5m3">Supervisor districts</a> as drawn in 2022, or a shape you draw, and it scopes every view, the headline and the chart. A person counts in the district whose outline holds their point, or, for the few just outside every outline, the nearest one, so the 11 add up to the city. A person counts in the neighborhood their crash report's point falls in, a street block in the one its midpoint falls in, and a crime report in the one its intersection falls in, all against the city's full neighborhood outlines, so each sits in exactly one; ${n0(M.figures.people)} people across the 41 add up to ${n0(M.figures.people)}. A drawn shape counts the same points. With an area picked or drawn, the headline adds its share of the people the same filters show citywide ("% of injuries") and how many that is per mile of street, counting the street blocks whose midpoint the area holds. The day filter is weekdays, weekends or any days you pick, and the time filter any of five times of day: the morning rush, 6 to 9 am; midday, 9 am to 3 pm; the evening rush, 3 to 7 pm; evening, 7 to 10 pm; and night. It reads each crash report's own hour and date, and each crime report's. Night runs from 10 pm to 6 am and the day is the calendar date, so a Saturday 1 am crash counts as a weekend crash and a Friday 11 pm one as a weekday crash. Traffic stress figures are for the busiest weekday hour, so the choice doesn't change that view. The through-traffic model is one weekday: one time of day picked applies, several show the whole day, and a weekend or single day shows weekday traffic. Every chart counts what the map shows under the filters, so its bars add up to the headline; a click on a bar filters the map to it, and a second click clears it. Where people hurt in an area were travelling to and from isn't in the crash reports, so the map can't show it yet.</p>
 <h2>Updates</h2>
 <p>The data was last read on ${M.read}. The map is a draft and we rebuild it by hand for now; it isn't on the site's daily refresh yet.</p>`;
   return page({ title: "About the Street Safety Map", description: "How the Street Safety Map counts and places each person hurt, and where its traffic, bike comfort and crime views come from.", path: ABOUT, body, dataUpdated, directory: false });

@@ -38,6 +38,8 @@ COMFORT  Bryan's 2026-11-29 ruling (docs/decisions/street-safety.md in sf-works,
   corner is left out. Work: the actual commute, not the nearest job: LEHD LODES 2023 SF-to-SF commuters by home and
   work block group, each at the network corner site/data/street-roles/commutes.json gives it. commutes.json pairs
   only commuters who leave their home block group, so the measure counts those (its "commuters"), not every job.
+  Traffic is the comfort map's default time of day, the weekday AM peak (TRIP_PERIOD, comfort.load(period=)), not
+  the peak hour, so a trip and tools/travel/comfort-map.py read the same traffic on every block.
   Walking blocks take their own sidewalk width, curb parking, trees and median (lib/comfort.py, WALKING INPUTS PER
   BLOCK, from tools/travel/walk-inputs.py); "walk_inputs" in the output says how many blocks and street miles each
   input reached, and the rest take Jensen's base condition.
@@ -96,6 +98,9 @@ NIGHT_CSV = "data/neighborhood-city-data/neighborhoods.csv"
 HOODS = "data/extract/neighborhoods/analysis-neighborhoods.geojson"
 NIGHT_MIN_N = 30   # neighborhood-travel.py's rule: a neighborhood with fewer answers gets no figure
 SHORT_MIN = 15
+# Trips are scored on the comfort map's default time of day (lib/traffic_periods.py DEFAULT, the weekday AM peak;
+# tools/travel/comfort-map.py writes its factors, comfort.load(period=)), so a trip and the map read the same traffic.
+TRIP_PERIOD = "am"
 WALK_FPM = 270           # lib/trip_weights.py: WALK_MAX_FT = 30 * 270
 RIDE_MPH = 10            # tools/travel/access-time.py's riding speed, the Daily Trips map's
 RIDE_FPM = RIDE_MPH * 5280 / 60
@@ -836,9 +841,11 @@ def walk_coverage(cnet):
     return {"blocks": out, "occupancy": cnet.occupancy, "read": W["read"]}
 
 
-def trip_set(S):
+def trip_set(S, types=None):
     """The comfort score's trips (module docstring, COMFORT): {"pop": residents per populated 2020 block, "homes":
-    {mode: (corner or -1, gap ft)}, "places": {kind: {mode: {corner: gap ft}}} for every kind but work, "snap":
+    {mode: (corner or -1, gap ft)}, "places": {kind: {mode: {corner: gap ft}}} for every kind but work, from
+    destinations.json's points, or from `types` (its "types" with some kinds cut, as tools/travel/convenience-map.py
+    dest_types() cuts schools to SFUSD's own, so its walk, bike and car trips go to the same places), "snap":
     snap(lonlat, mode), "pts": node_xy(S), "usable": {mode: corners}, "recs": the populated blocks}. The Street Roles Map
     (tools/street-roles/street-roles.py comfort) scores the same trips."""
     import numpy as np
@@ -861,7 +868,7 @@ def trip_set(S):
     pop = np.array([r["pop"] for r in recs], dtype=float)
     homes = {m: snap([(r["lon"], r["lat"]) for r in recs], m) for m in ("walk", "bike")}
     # places
-    dests = read(DESTS)["types"]
+    dests = read(DESTS)["types"] if types is None else types
     dest_nodes = {}
     for kind, _label in KINDS:
         if kind == "work":
@@ -884,7 +891,7 @@ def build():
     S = read(STREETS)
     sys.path.insert(0, os.path.join(ROOT, "lib"))
     import comfort
-    cnet = comfort.load()
+    cnet = comfort.load(period=TRIP_PERIOD)
     # comfort.py reads the same streets.json, so its block indexes are this file's
     if cnet.B["cnn"] != S["blocks"]["cnn"]:
         sys.exit("lib/comfort.py's blocks differ from %s" % STREETS)

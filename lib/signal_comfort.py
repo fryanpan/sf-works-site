@@ -323,8 +323,8 @@ class Inputs:
         allr = sorted(r["res"] + r["main"])
         self.ratio = {k: _median(v or allr) if (v or allr) else 1.0 for k, v in r.items()}
         per = collections.defaultdict(list)
-        for i, v in net.vol.items():
-            if not net.walk_role[i] and net.road_lanes(i):
+        for i, v in net.vol.items():   # blocks closed to private cars aren't in comfort's class medians either
+            if not net.walk_role[i] and net.road_lanes(i) and i not in getattr(net, "car_free", ()):
                 per[B["cls"][i]].append(v / net.road_lanes(i))
         # the same medians comfort.ComfortNetwork.mot() gives a block with no figure (comfort.class_per_lane())
         self.per_lane = {c: _median(v) for c, v in per.items()}

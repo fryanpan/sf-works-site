@@ -1,0 +1,271 @@
+{
+ "about": "Blocks DataSF 3psu-pn9h marks two-way where OpenStreetMap maps the street as one way (oneway=yes on the single way matched to the block, by name, within 25 m) with exactly SFMTA's LANES_OP lanes. Here LANES_OP is the whole road's lanes, so tools/street-roles/street-roles.py does not double it and lib/comfort.py scores the block on LANES_OP lanes. Only blocks where the two sources agree on the count are listed; the other disagreements are not resolved here.",
+ "read": "2026-12-04",
+ "source": "OpenStreetMap ways via Overpass (https://www.openstreetmap.org/way/<osm_way>), read 2026-12-04; SFMTA MTA.CTA_trafficlanes LANES_OP",
+ "blocks": [
+  {
+   "cnn": "2157203",
+   "street": "ALEMANY BLVD",
+   "from": "I-280 S OFF RAMP",
+   "to": "ALEMANY BLVD",
+   "lanes_op": 3,
+   "osm_way": 254448790,
+   "osm_lanes": 3,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-08-25"
+  },
+  {
+   "cnn": "2637000",
+   "street": "BAKER ST",
+   "from": "RICHARDSON AVE",
+   "to": "FRANCISCO ST",
+   "lanes_op": 1,
+   "osm_way": 8919174,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2025-12-17"
+  },
+  {
+   "cnn": "4077000",
+   "street": "CLARION ALY",
+   "from": "MISSION ST",
+   "to": "VALENCIA ST",
+   "lanes_op": 1,
+   "osm_way": 8916752,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2025-05-04"
+  },
+  {
+   "cnn": "4574000",
+   "street": "DAGGETT ST",
+   "from": "07TH ST",
+   "to": "16TH ST",
+   "lanes_op": 1,
+   "osm_way": 215531273,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-10-18"
+  },
+  {
+   "cnn": "4985000",
+   "street": "DUBOCE AVE",
+   "from": "CHURCH ST",
+   "to": "FILLMORE ST",
+   "lanes_op": 1,
+   "osm_way": 280404914,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2023-12-03"
+  },
+  {
+   "cnn": "5052000",
+   "street": "ECKER ST",
+   "from": "STEVENSON ST",
+   "to": "JESSIE ST",
+   "lanes_op": 1,
+   "osm_way": 666800413,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-11-24"
+  },
+  {
+   "cnn": "5865000",
+   "street": "FRESNO ST",
+   "from": "KEARNY ST",
+   "to": "ROMOLO PL",
+   "lanes_op": 1,
+   "osm_way": 8919057,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-05-23"
+  },
+  {
+   "cnn": "5866000",
+   "street": "FRESNO ST",
+   "from": "ROMOLO PL",
+   "to": "GRANT AVE",
+   "lanes_op": 1,
+   "osm_way": 8919057,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-05-23"
+  },
+  {
+   "cnn": "6893000",
+   "street": "HERON ST",
+   "from": "BERWICK PL",
+   "to": "08TH ST",
+   "lanes_op": 1,
+   "osm_way": 8917165,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-12-01"
+  },
+  {
+   "cnn": "7506000",
+   "street": "JERROLD AVE",
+   "from": "JERROLD AVE",
+   "to": "BAY SHORE BLVD",
+   "lanes_op": 1,
+   "osm_way": 27274511,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2025-06-24"
+  },
+  {
+   "cnn": "9408000",
+   "street": "MOULTON ST",
+   "from": "WEBSTER ST",
+   "to": "FILLMORE ST",
+   "lanes_op": 1,
+   "osm_way": 287139864,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-11-16"
+  },
+  {
+   "cnn": "9509000",
+   "street": "NATOMA ST",
+   "from": "NEW MONTGOMERY ST",
+   "to": "END: 133-199 BLOCK",
+   "lanes_op": 1,
+   "osm_way": 8917804,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-02-04"
+  },
+  {
+   "cnn": "9568000",
+   "street": "NEWHALL ST",
+   "from": "INNES AVE",
+   "to": "03RD ST",
+   "lanes_op": 1,
+   "osm_way": 405292734,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2025-01-02"
+  },
+  {
+   "cnn": "11138000",
+   "street": "ROMOLO PL",
+   "from": "FRESNO ST",
+   "to": "VALLEJO ST",
+   "lanes_op": 1,
+   "osm_way": 87376700,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-05-23"
+  },
+  {
+   "cnn": "11144001",
+   "street": "ROOSEVELT WAY",
+   "from": "LEVANT ST",
+   "to": "MASONIC AVE",
+   "lanes_op": 1,
+   "osm_way": 689049939,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-07-22"
+  },
+  {
+   "cnn": "11467101",
+   "street": "SAN JOSE AVE",
+   "from": "FARRAGUT AVE",
+   "to": "PLYMOUTH AVE",
+   "lanes_op": 1,
+   "osm_way": 37573562,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2025-06-26"
+  },
+  {
+   "cnn": "11474000",
+   "street": "SAN JOSE AV OFF RAMP",
+   "from": "SAN JOSE AVE",
+   "to": "SAN JOSE AVE",
+   "lanes_op": 2,
+   "osm_way": 31487913,
+   "osm_lanes": 2,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-07-10"
+  },
+  {
+   "cnn": "11944102",
+   "street": "SKYLINE BLVD",
+   "from": "JOHN MUIR DR",
+   "to": "OLYMPIC COUNTRY CLUB RD",
+   "lanes_op": 2,
+   "osm_way": 133354894,
+   "osm_lanes": 2,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-02-12"
+  },
+  {
+   "cnn": "12192000",
+   "street": "STILLMAN ST",
+   "from": "03RD ST",
+   "to": "04TH ST",
+   "lanes_op": 1,
+   "osm_way": 47172784,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-07-20"
+  },
+  {
+   "cnn": "14229000",
+   "street": "YERBA BUENA DR",
+   "from": "FOREST RD",
+   "to": "NIMITZ LN",
+   "lanes_op": 1,
+   "osm_way": 1055870064,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-09-28"
+  },
+  {
+   "cnn": "19049000",
+   "street": "BOWLEY ST",
+   "from": "LINCOLN BLVD",
+   "to": "GIBSON RD",
+   "lanes_op": 1,
+   "osm_way": 24334516,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-06-21"
+  },
+  {
+   "cnn": "19050000",
+   "street": "BOWLEY ST",
+   "from": "GIBSON RD",
+   "to": "LINCOLN BLVD",
+   "lanes_op": 1,
+   "osm_way": 8917970,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-06-21"
+  },
+  {
+   "cnn": "19733000",
+   "street": "STOREY AVE",
+   "from": "BATTERY WAGNER RD",
+   "to": "UPTON AVE",
+   "lanes_op": 1,
+   "osm_way": 1197551453,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-11-24"
+  },
+  {
+   "cnn": "19863000",
+   "street": "BATTERY WAGNER RD",
+   "from": "STOREY AVE",
+   "to": "STOREY AVE",
+   "lanes_op": 1,
+   "osm_way": 8917515,
+   "osm_lanes": 1,
+   "osm_oneway": "yes",
+   "osm_edited": "2026-06-01"
+  }
+ ]
+}

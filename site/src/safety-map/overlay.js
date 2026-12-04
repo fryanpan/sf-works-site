@@ -27,12 +27,13 @@
       var W = s.worst && D.worst ? D.worst.summary.filter(function (x) { return x.year === s.worst; })[0] : null;
       if (W) return "<b>" + n0(W.people) + "</b> of the " + n0(W.people_in_year) + " people severely hurt or killed in " + W.year + " were on its worst 10 miles, in teal" +
         (W.complete ? "" : " (" + W.year + " is not yet complete)") + '.<span class="sm-na">' + line.replace(/<\/?b>/g, "") + ".</span>";
-      // A picked or drawn area: its share of the city's people under the same filters, and people per square mile
-      // (Bryan, 2026-12-04: draw an area and see the injuries inside it, per area and as a share of the city).
+      // A picked or drawn area: its share of the city's people under the same filters, and people per mile of street
+      // (Bryan, 2026-12-04: draw an area and see the injuries inside it, per area and as a share of the city). Per mile of
+      // street, the High Injury Network's own unit, so a park or the bay inside a drawn shape doesn't thin the figure.
       var A = ctl.areaFigures && ctl.areaFigures();
       if (A && A.cityPeople) {
-        var pct = 100 * f.people / A.cityPeople, dens = A.sqmi > 0 ? f.people / A.sqmi : null;
-        line += '<br><span class="sm-na">' + (pct > 0 && pct < 1 ? "Under 1" : Math.round(pct)) + "% of city" + (dens != null ? ", " + n2(dens) + " per sq mi" : "") + "</span>";
+        var pct = 100 * f.people / A.cityPeople, dens = A.streetMi >= 0.1 ? f.people / A.streetMi : null;
+        line += '<br><span class="sm-na">' + (pct > 0 && pct < 1 ? "Under 1" : Math.round(pct)) + "% of injuries" + (dens != null ? ", " + (dens < 10 ? dens.toFixed(1) : n2(dens)) + " per mile of street" : "") + "</span>";
       }
       return line;
     }

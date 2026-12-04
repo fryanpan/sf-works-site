@@ -366,7 +366,7 @@ const scriptPage = (preset) => `<script>
   var START_FOLDED = ${preset ? "true" : "false"};
   var S = SafetyMapState, root = document.querySelector("[data-ss]"), $ = function (q) { return root.querySelector(q); }, $$ = function (q) { return Array.prototype.slice.call(root.querySelectorAll(q)); };
   // The edges of the map the filter card, the key and the corner chart cover, so a fitted area lands in the open
-  // part. On a phone the card folds after a pick, so only its folded bar and the key below count.
+  // part; on a laptop the key along the bottom counts too (District 6 opened under it). On a phone the card folds after a pick, so only its folded bar and the key below count.
   function fitPadding(mode) {
     var r = root.getBoundingClientRect(), box = function (sel) { var e = root.querySelector(sel); return e && !e.hidden && e.offsetWidth ? e.getBoundingClientRect() : null; };
     var pan = box("[data-panel]"), leg = box(".sm-legend"), ch = box("[data-chart]"), ttl = box("[data-maptitle]"), m = 16;
@@ -376,7 +376,7 @@ const scriptPage = (preset) => `<script>
     if (mode === "all" && r.width >= 760) return { top: Math.max(pan ? pan.bottom - r.top : 0, ttl ? ttl.bottom - r.top : 0) + m, bottom: (leg ? r.bottom - leg.top : 0) + m, left: m, right: (ch ? r.right - ch.left : 0) + m };
     var p = r.width < 760
       ? { top: (pan && folded() ? pan.bottom - r.top : 60) + m, bottom: Math.max(0, leg ? mp.bottom - leg.top : 0, ch ? mp.bottom - ch.top : 0) + m, left: m, right: m }
-      : { top: (ttl ? ttl.bottom - r.top : m) + m, bottom: m * 2, left: (pan ? pan.right - r.left : 0) + m, right: (ch ? r.right - ch.left : 0) + m };
+      : { top: (ttl ? ttl.bottom - r.top : m) + m, bottom: Math.max(m * 2, (leg ? mp.bottom - leg.top : 0) + m), left: (pan ? pan.right - r.left : 0) + m, right: (ch ? r.right - ch.left : 0) + m };
     // Padding wider than the map leaves nothing to fit into: fall back to a plain margin.
     return p.left + p.right > r.width - 120 || p.top + p.bottom > mp.height - 120 ? m * 2 : p;
   }

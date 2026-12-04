@@ -134,6 +134,18 @@ export function toolGalleryHTML(props, owner) {
   return `<ul class="tool-gallery"${props.label ? ` aria-label="${esc(props.label)}"` : ""}>${cells.join("")}</ul>`;
 }
 
+/** The items of every <ToolGallery> in `text`, in order, for scripts/thumbnails.mjs. */
+export function toolGalleryItems(text, owner) {
+  const items = [];
+  let i = 0;
+  while ((i = text.indexOf("<ToolGallery", i)) >= 0) {
+    const { props, end } = readProps(text, i + "<ToolGallery".length, owner, "ToolGallery");
+    items.push(...(Array.isArray(props.items) ? props.items : []));
+    i = end;
+  }
+  return items;
+}
+
 const SCRATCH = /^::scratch\{block="([\w-]+)"\}[ \t]*$/gm;
 
 /**

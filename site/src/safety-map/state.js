@@ -597,7 +597,15 @@
     return t;
   }
 
-  root.SafetyMapState = { NEARS: NEARS, ENDS: ENDS, hinEdition: hinEdition, groupKey: groupKey, NEWEST_YEAR: NEWEST_YEAR, INLINE_FROM: INLINE_FROM, SEVERITIES: SEVERITIES, RANKS: RANKS, WORST_YEARS: WORST_YEARS, sevLevel: sevLevel, VIEWS: VIEWS, HINS: HINS, USERS: USERS, OTHERS: OTHERS, YEARS: YEARS, CRIME_YEARS: CRIME_YEARS, CRIME_KINDS: CRIME_KINDS, TIMES: TIMES, DAYS: DAYS, WEEK: WEEK, FILTERS: FILTERS, whenLabel: whenLabel, DAY_GROUPING: DAY_GROUPING, CHARTS: CHARTS, DEFAULTS: DEFAULTS, FILTER_VALUES: FILTER_VALUES,
+  // The area-based network is a prototype behind a flag (Bryan, 2026-12-04: "Leave it in a separate prototype or behind
+  // a feature flag"). The page calls this unless its address carries ?flags=area-hin: the editions and the charts drop
+  // it in place, so an old #hin=areas link opens with no network and the chart menu never lists it.
+  function hideAreas() {
+    var i = HINS.indexOf("areas"); if (i >= 0) HINS.splice(i, 1);
+    i = CHARTS.injuries.indexOf("hin-areas"); if (i >= 0) CHARTS.injuries.splice(i, 1);
+  }
+
+  root.SafetyMapState = { hideAreas: hideAreas, NEARS: NEARS, ENDS: ENDS, hinEdition: hinEdition, groupKey: groupKey, NEWEST_YEAR: NEWEST_YEAR, INLINE_FROM: INLINE_FROM, SEVERITIES: SEVERITIES, RANKS: RANKS, WORST_YEARS: WORST_YEARS, sevLevel: sevLevel, VIEWS: VIEWS, HINS: HINS, USERS: USERS, OTHERS: OTHERS, YEARS: YEARS, CRIME_YEARS: CRIME_YEARS, CRIME_KINDS: CRIME_KINDS, TIMES: TIMES, DAYS: DAYS, WEEK: WEEK, FILTERS: FILTERS, whenLabel: whenLabel, DAY_GROUPING: DAY_GROUPING, CHARTS: CHARTS, DEFAULTS: DEFAULTS, FILTER_VALUES: FILTER_VALUES,
     normalize: normalize, merge: merge, toHash: toHash, fromHash: fromHash, chartFor: chartFor, layersFor: layersFor, plan: plan,
     inside: inside, areaGeom: areaGeom, areaSqMi: areaSqMi, hourIn: hourIn, dayIn: dayIn, weekdays: weekdays, yearList: yearList, timeOf: timeOf, timesOf: timesOf, timeExpr: timeExpr,
     causeExpr: causeExpr, causeIn: causeIn, whenFilter: whenFilter, peopleFilter: peopleFilter, personShown: personShown, shownTest: shownTest, title: title, sortRows: sortRows };

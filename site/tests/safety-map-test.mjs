@@ -98,6 +98,20 @@ test("the area-based network: its layers, its chart and its address", () => {
   assert.equal(S.chartFor(S.fromHash("#hin=areas&view=crime")), S.CHARTS.crime[0]);
 });
 
+test("without its flag the area-based network leaves no trace: no edition, no chart, no layers", () => {
+  const c2 = {};
+  vm.createContext(c2);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "site/src/safety-map/state.js"), "utf8"), c2);
+  const H = c2.SafetyMapState;
+  H.hideAreas();
+  const s = H.fromHash("#hin=areas&chart=hin-areas");
+  assert.deepEqual(plain(s.hin), []);
+  assert.ok(!H.CHARTS.injuries.includes("hin-areas"));
+  assert.ok(!H.layersFor(s).some((l) => l.startsWith("hin-areas")));
+  assert.notEqual(H.chartFor(s), "hin-areas");
+  assert.deepEqual(plain(H.fromHash("#hin=2022").hin), ["2022"]);
+});
+
 test("an area's square miles", () => {
   // A square 0.01 degrees on a side at SF's latitude: 0.01 * 69.1 mi tall by 0.01 * 69.1 * cos(37.76) mi wide.
   const side = 0.01, ftLat = 6371008.8 * Math.PI / 180 / 0.3048, ftLon = ftLat * Math.cos(37.76 * Math.PI / 180);

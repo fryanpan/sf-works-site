@@ -217,7 +217,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   var CTX = [
     { id: "only", label: "Corners only" },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
-    { id: "ksi", label: "Killed or seriously injured", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#807dba,#54278f,#3f007d);height:9px"></span>' },
+    { id: "ksi", label: "Killed or severely injured", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#807dba,#54278f,#3f007d);height:9px"></span>' },
     { id: "inj", label: "All injuries", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#8c8c8c,#4d4d4d,#1f1f1f);height:9px"></span>' },
     { id: "hin", label: "High Injury Network, 2024", sub: "", mk: '<span class="mk sw" style="background:rgba(20,20,20,.55);height:6px"></span>' },
     { id: "vph", label: "Traffic at this time", mk: '<span class="mk sw" style="background:rgba(52,88,190,.6);height:6px"></span>' },
@@ -571,7 +571,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "rgba(20,20,20,0.55)", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3.5, 13, 5, 15, 8, 17, 12] } }, "vph");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");
       // Injuries: a heatmap at city zoom that fades out by zoom 15 as the dots fade in. Both ramps are single-hue
-      // and sequential, lightness carrying density: purple for killed or seriously injured, grey for the rest,
+      // and sequential, lightness carrying density: purple for killed or severely injured, grey for the rest,
       // so the two read apart when both are on and neither clashes with the brown and teal comfort colours.
       var HEAT_FADE = ["interpolate", ["linear"], ["zoom"], 13.5, 0.7, 15, 0];   // above the block lines and corners, once a reader turns it on
       var DOT_FADE = function (o) { return ["interpolate", ["linear"], ["zoom"], 13.5, 0, 15, o]; };

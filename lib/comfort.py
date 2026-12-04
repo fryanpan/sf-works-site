@@ -811,6 +811,12 @@ class ComfortNetwork:
             out.append((w, t, u, u_slow))
         return out
 
+    def no_cars(self, g):
+        """True when every block of group g that isn't a stairway or path is car-free.json's with no vehicles (JFK
+        Promenade, the Upper Great Highway): crossing it is crossing a path."""
+        rest = [k for k in g if not self.walk_role[k]]
+        return bool(rest) and all(k in self.car_free and self.car_free[k][0] == 0 for k in rest)
+
     def shared_share(self, i):
         """A shared-lane direction's share: the shared curve (SHARED_A, SHARED_B) on Jensen's utility for riding in
         the drive lane at the block's traffic and speed on this network (docstring, SIMPLIFIED CORNERS AND SHARED
@@ -1012,7 +1018,8 @@ class ComfortNetwork:
             return out
         if out["control"] == "signal":
             return dict(out, model_share=out.get("share"), corner_control="signal")
-        if not [k for k in g if not self.walk_role[k]] or (out["control"] == "none" and out.get("share") is None):
+        if not [k for k in g if not self.walk_role[k]] or self.no_cars(g) or \
+                (out["control"] == "none" and out.get("share") is None):
             return out
         if out["control"] == "stop":
             if out.get("share") is None and all((k, p) in self.outbound for k in g if not self.walk_role[k]):
@@ -1086,7 +1093,7 @@ class ComfortNetwork:
             if mode == "walk" and any((k, p) in self.stopped and not self.walk_role[k] for k in g):
                 out.update(self.stop_crossing(g, lanes))
             return out
-        if v is None:   # only stairways or paths crossed
+        if v is None or self.no_cars(g):   # only stairways or paths crossed, or only blocks closed to every vehicle
             return {"control": "none", "share": None, "hcm_wait_s": None, "calm": None}
         W = CALM.LANE_FT * lanes + CALM.PARK_FT
         if mode == "walk":
@@ -1289,17 +1296,21 @@ def load_markings(path=MARKINGS):
     return json.load(open(path, encoding="utf-8"))   # fail loudly: without it every leg would read unmarked
 
 
-def load_car_free(B, path=CAR_FREE):
+def load_car_free(B, path=CAR_FREE, counted=None):
     """{block index: (two-way peak vehicles an hour, source)} for the blocks car-free.json lists: its vph (Market
-    Street's buses, taxis and commercial vehicles), else 0, no cars at all."""
+    Street's buses, taxis and commercial vehicles), else 0, no cars at all. counted: {cnn: year} of the traffic
+    layer's measured counts; a count taken in or after a row's ban_year keeps its block's figure, since an estimate
+    never replaces a count of the same street since the ban (Market St, Taylor to 7th: Telraam's 105 in 2026)."""
     with open(path, encoding="utf-8") as fh:
         rows = json.load(fh)["blocks"]
     ix = {c: i for i, c in enumerate(B["cnn"])}
     missing = sorted(r["cnn"] for r in rows if r["cnn"] not in ix)
     if missing:
         raise ValueError("car-free.json names CNNs streets.json doesn't hold: %s" % missing)
+    counted = counted or {}
     return {ix[r["cnn"]]: (float(r.get("vph", 0)), r.get("vph_source") or "Closed to private cars: " + r["why"])
-            for r in rows}
+            for r in rows
+            if not (r.get("vph") and r.get("ban_year") and counted.get(r["cnn"], 0) >= r["ban_year"])}
 
 
 def load_one_way_lanes(B, path=ONE_WAY_LANES):
@@ -1362,11 +1373,12 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
     res_peak = {ix[r["cnn"]]: float(r["res_peak"]) for r in lay["blocks"]
                 if r.get("res_peak") is not None and r["cnn"] in ix}
     pairs = divided_pairs(B, lay["blocks"])
+    counted = {r["cnn"]: int(r.get("year") or 0) for r in lay["blocks"] if r.get("kind") == "measured"}
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
     wd = load_walk_data() if walk_data else None
     mk = load_markings() if markings is True else (markings or None)   # a dict: those markings (comparison runs)
     net = ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy,
-                         res_peak, nofig_vol, mk, simple, load_car_free(B))
+                         res_peak, nofig_vol, mk, simple, load_car_free(B, counted=counted))
     # ONE SCORE PER STREET at each corner, bike lefts keeping their own (Bryan, 2026-12-04, "One per street").
     # COMFORT_CORNER_MODE "off" (per-crossing scores) or "one" (one per corner), and COMFORT_CORNER_LEFTS "fold",
     # are for comparison runs of whole pipelines (analysis/crash-profiles/intersection-options.py).

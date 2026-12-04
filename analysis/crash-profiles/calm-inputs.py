@@ -34,7 +34,10 @@ CONTROL  Each corner's signal (DataSF ybh5-27n2, the types SIGNAL_TYPES counts, 
   traffic only leaves a corner is listed in outbound_only: no car arrives on it to stop.
   A signal row goes to a corner by its point, not its cnn: the nearest network corner within SIGNAL_SNAP_FT
   (signal_corners()). Its cnn's corner keeps the signal too when it is also that near, since a split intersection
-  (Gough, Haight and Market) is two corners under one signal. The cnn alone places a row with no point, no corner
+  (Gough, Haight and Market) is two corners under one signal, or when it is within SIGNAL_KEEP_FT and one of the
+  row's two streets meets it: a signal complex such as 12th St, Market and Franklin, or Alemany and Crescent, whose
+  point sits at one corner and whose cnn names another (Fable review, 2026-12-04: six such corners lost their signal
+  at 100 ft). The cnn alone places a row with no point, no corner
   that near, or a MIDBLOCK cross street, whose point should not move it to the next corner. The cnn
   alone missed 24 signalled corners (QA, 2026-12-04): rows carrying the neighbouring node's cnn at a split intersection
   (Gough and Market, Franklin and Market, Gough and Haight), rows whose cnn is no node (Cook and Geary's 2692400 for
@@ -86,6 +89,7 @@ COMMUTES = ROOT / "site/data/street-roles/commutes.json"
 OUT = ROOT / "data/extract/calm-inputs/calm-inputs.json"
 FACING_DEG = {"NB": 0, "NE": 45, "EB": 90, "SE": 135, "SB": 180, "SW": 225, "WB": 270, "NW": 315}
 SIGNAL_SNAP_FT = 100   # a signal's point to its corner: the nearest network corner this near (signal_corners())
+SIGNAL_KEEP_FT = 250   # its cnn's corner keeps the signal up to this far when it is on one of the row's streets
 OSM_BUILT = HERE / "osm-built-signals.json"
 FACING_TOL = 50   # degrees between a sign's facing and an arm's direction of travel toward the corner
 OWN_TOL = 70      # the same, for an arm of the sign's own street bringing traffic in, before its cross street
@@ -259,13 +263,15 @@ def match_stops(approaches, signs, outbound=frozenset()):
     return stopped, unmatched
 
 
-def signal_corners(rows, n_cnn, n_xy, built=()):
+def signal_corners(rows, n_cnn, n_xy, built=(), n_names=None):
     """Sorted network corners with a signal, from ybh5-27n2 rows ({"cnn", "type", "street1", "street2", "shape"}):
     each counted row (a SIGNAL_TYPES type, or a cnn in `built` typed PENDING or FUTURE SIGNAL) goes to the nearest
     corner within SIGNAL_SNAP_FT of its point, and to its cnn's corner as well when that is within SIGNAL_SNAP_FT
-    too; else (no point, no corner that near, or a MIDBLOCK row) to the corner its cnn names. Returns (corners,
-    {"by_point", "by_cnn", "unplaced"} row counts)."""
+    too, or within SIGNAL_KEEP_FT and on one of the row's streets (n_names: {corner: street names meeting it});
+    else (no point, no corner that near, or a MIDBLOCK row) to the corner its cnn names. Returns (corners,
+    {"by_point", "by_cnn", "midblock", "unplaced"} row counts)."""
     built = set(built)
+    n_names = n_names or {}
     k = math.cos(math.radians(37.76))
     ft = lambda lo, la: (lo * 364000.0 * k, la * 364000.0)  # noqa: E731
     cell = SIGNAL_SNAP_FT
@@ -282,7 +288,8 @@ def signal_corners(rows, n_cnn, n_xy, built=()):
             continue
         co = ((r.get("shape") or {}).get("coordinates") or [])
         best = None
-        mid = "MIDBLOCK" in ((r.get("street1") or "") + " " + (r.get("street2") or "")).upper()
+        names = {street_key(r.get("street1")), street_key(r.get("street2"))} - {""}
+        mid = any("MIDBLOCK" in s for s in names)
         if len(co) == 2 and not mid:
             x, y = ft(float(co[0]), float(co[1]))
             gx, gy = int(x // cell), int(y // cell)
@@ -295,21 +302,41 @@ def signal_corners(rows, n_cnn, n_xy, built=()):
         if best is not None:
             out.add(best[1])
             own = node_of.get(c)
-            if own is not None and own in n_xy and math.hypot(*(a - b for a, b in zip(ft(*n_xy[own]), (x, y)))) <= SIGNAL_SNAP_FT:
-                out.add(own)
+            if own is not None and own in n_xy and own != best[1]:
+                d = math.hypot(*(a - b for a, b in zip(ft(*n_xy[own]), (x, y))))
+                if d <= SIGNAL_SNAP_FT or (d <= SIGNAL_KEEP_FT and on_street(names, n_names.get(own, ()))):
+                    out.add(own)
             tally["by_point"] += 1
         elif c in node_of:
             out.add(node_of[c])
-            tally["by_cnn"] += 1
+            tally["midblock" if mid else "by_cnn"] += 1
         else:
             tally["unplaced"] += 1
     return sorted(out), dict(sorted(tally.items()))
 
 
+def on_street(names, corner_names):
+    """True when one of a ybh5-27n2 row's street names (often without its suffix: "DOLORES") is a street at the
+    corner ("DOLORES ST")."""
+    cs = {street_key(c) for c in corner_names}
+    return any(c == n or c.startswith(n + " ") for n in names for c in cs)
+
+
+def street_key(s):
+    """A street name as both ybh5-27n2 and the centerlines can print it: upper case, a numbered street's leading
+    zeros dropped ("03RD ST" and "3RD ST")."""
+    s = (s or "").strip().upper()
+    return s.lstrip("0") if s[:1] == "0" else s
+
+
 def control(B, n_cnn, n_xy, toward, outbound):
     sig_src = sfdata.fetch("ybh5-27n2", select="cnn,type,street1,street2,shape", floor=1400)
     built = {r["cnn"] for r in json.load(open(OSM_BUILT, encoding="utf-8"))["rows"]}
-    signal, sig_tally = signal_corners(sig_src.rows, n_cnn, n_xy, built)
+    n_names = collections.defaultdict(set)
+    for i, nm in enumerate(B["name"]):
+        n_names[B["a"][i]].add(nm)
+        n_names[B["b"][i]].add(nm)
+    signal, sig_tally = signal_corners(sig_src.rows, n_cnn, n_xy, built, n_names)
     stops = sfdata.fetch("4542-gpa3", select="cnn,street,x_street,st_facing,status", floor=10000)
     signs = collections.defaultdict(list)   # corner CNN -> [(facing bearing, street, cross street)], one per sign
     for r in stops.rows:
@@ -322,7 +349,8 @@ def control(B, n_cnn, n_xy, toward, outbound):
     node_of = {v: k for k, v in n_cnn.items()}
     on_net = sum(1 for c in signs if c in node_of)
     check(on_net >= 0.9 * len(signs), "only %d of %d stop sign corners are network corners" % (on_net, len(signs)))
-    check(sig_tally.get("by_point", 0) >= 0.95 * sum(sig_tally.values()),
+    # a MIDBLOCK row goes by its cnn on purpose, so the share is over the rows at a corner
+    check(sig_tally.get("by_point", 0) >= 0.95 * (sum(sig_tally.values()) - sig_tally.get("midblock", 0)),
           "only %s of the signal rows placed by their point" % sig_tally)
     at = collections.defaultdict(list)   # node -> [(block, bearing toward it, street name)]
     for (i, n), brg in sorted(toward.items()):

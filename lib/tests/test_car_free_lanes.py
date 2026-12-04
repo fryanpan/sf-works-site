@@ -22,6 +22,12 @@ sys.path.insert(0, os.path.join(ROOT, "lib"))
 import comfort as C  # noqa: E402
 
 
+# comfort.load() reads the street lane's held DataSF copies (data/socrata-cache/, gitignored): a clean CI runner
+# would fetch them live, so the tests on the held network run only where the copies are
+HELD = os.path.isdir(os.path.join(ROOT, "data", "socrata-cache"))
+held_only = unittest.skipUnless(HELD, "no held DataSF copies (data/socrata-cache/)")
+
+
 def jload(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -46,6 +52,31 @@ class CarFree(unittest.TestCase):
         # a time-of-day factor leaves a closed block closed
         self.assertEqual(net.with_changes(factor=[0.5, 0.5, 0.5], tod=True).mot(1), 0.0)
 
+    def test_no_cars_is_a_path(self):
+        B, inputs = tiny(lanes=(4, 4, 4), dirs=(2, 2, 2))
+        net = C.ComfortNetwork(B, inputs, {0: 400.0}, {}, car_free={1: (0.0, "closed"), 2: (200.0, "buses")})
+        self.assertTrue(net.no_cars([1]))
+        self.assertFalse(net.no_cars([2]))   # buses still run
+        self.assertFalse(net.no_cars([0, 1]))
+        # four lanes, but no car on them: the shared curve at zero traffic, above the bus street's
+        self.assertGreater(net.shared_share(1), net.shared_share(2))
+        self.assertIsNone(net.crossing_model("walk", 0, 1, [1])["share"])
+
+    def test_a_count_since_the_ban_beats_the_estimate(self):
+        B, _ = tiny()
+        rows = [{"cnn": "1", "vph": 200, "ban_year": 2020, "vph_source": "estimate"}, {"cnn": "2", "why": "closed"},
+                {"cnn": "3", "vph": 200, "ban_year": 2020, "vph_source": "estimate"}]
+        path = os.path.join(HERE, "_car_free_test.json")
+        try:
+            with open(path, "w") as f:
+                json.dump({"blocks": rows}, f)
+            got = C.load_car_free(B, path, counted={"1": 2026, "3": 2018})
+        finally:
+            os.remove(path)
+        self.assertEqual(sorted(got), [1, 2])   # block 0's 2026 count stands; block 2's count predates the ban
+        self.assertEqual(got[1][0], 0.0)
+        self.assertEqual(got[2][0], 200.0)
+
     def test_list(self):
         rows = {r["cnn"]: r for r in jload(C.CAR_FREE)["blocks"]}
         # JFK Promenade, Kezar to Transverse; the Upper Great Highway; Twin Peaks Blvd's east side
@@ -58,13 +89,16 @@ class CarFree(unittest.TestCase):
             self.assertGreater(r["vph"], 0)
             self.assertTrue(r["vph_source"] and r["vph_url"].startswith("https://"))
             self.assertTrue(r["keep_role"])
+            self.assertEqual(r["ban_year"], 2020)
 
+    @held_only
     def test_held_network(self):
         net = C.load()
         ix = net.ix
         for c in ("7535000", "7540000", "6436101", "4356000"):
             self.assertEqual(net.mot(ix[c]), 0.0, c)
         self.assertEqual(net.mot(ix["8745101"]), 200.0)   # Market St, 3rd to Grant, eastbound
+        self.assertEqual(net.mot(ix["8750101"]), 105.0)   # Taylor to 7th: Telraam's 2026 count, not the estimate
 
 
 class OneWayLanes(unittest.TestCase):
@@ -81,6 +115,7 @@ class OneWayLanes(unittest.TestCase):
         finally:
             os.remove(path)
 
+    @held_only
     def test_held_network(self):
         net = C.load()
         for r in jload(C.ONE_WAY_LANES)["blocks"]:
@@ -89,6 +124,7 @@ class OneWayLanes(unittest.TestCase):
         self.assertEqual(net.B["lanes"][net.ix["4077000"]], 1)   # Clarion Alley, one way in OSM
 
 
+@held_only
 class TripsMatchTheMap(unittest.TestCase):
     def test_same_traffic_as_the_comfort_map(self):
         net = C.load(period="am")

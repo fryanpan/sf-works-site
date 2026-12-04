@@ -975,8 +975,10 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
     r = layer_row.get(cnn)
     if i in cnet.car_free:   # tools/street-roles/car-free.json: closed to private cars
         vv, vsrc = cnet.car_free[i]
+        scaled = "" if round(v) == round(vv) else \
+            " (its %s at the peak hour, times this time of day's traffic factor)" % format(round(vv), ",")
         shared.append([tlab, "%s vehicles an hour, both directions" % format(round(v), ","),
-                       "default" if vv == 0 else "modelled", "tools/street-roles/car-free.json: " + vsrc])
+                       "default" if vv == 0 else "modelled", "tools/street-roles/car-free.json: " + vsrc + scaled])
     elif i in cnet.vol and r is not None:
         kind = {"measured": "measured", "modelled": "modelled", "estimated": "modelled"}.get(r.get("kind"), "modelled")
         src = r.get("src") or r.get("kind") or ""

@@ -42,6 +42,15 @@ class SignalCorners(unittest.TestCase):
         got, _ = CI.signal_corners([row("102", -122.42, 37.77 + 5 * DEG_FT)], N_CNN, N_XY)
         self.assertEqual(got, [0])
 
+    def test_complex_keeps_named_corner(self):   # 12th St, Market and Franklin: the cnn's corner 170 ft off, same street
+        xy = dict(N_XY, **{}); xy[3] = (-122.42, 37.77 + 170 * DEG_FT)
+        cn = dict(N_CNN); cn[3] = "103"
+        r = row("103", -122.42, 37.77 + 5 * DEG_FT)   # streets A ST and X ST
+        self.assertEqual(CI.signal_corners([r], cn, xy, n_names={3: {"A ST", "B ST"}})[0], [0, 3])
+        self.assertEqual(CI.signal_corners([r], cn, xy, n_names={3: {"B ST", "C ST"}})[0], [0])   # not its street
+        self.assertTrue(CI.on_street({"DOLORES"}, {"DOLORES ST", "SAN JOSE AVE"}))
+        self.assertTrue(CI.on_street({"3RD ST"}, {"03RD ST"}))
+
     def test_fallbacks(self):
         rows = [{"cnn": "101", "type": "SIGNAL"},                                   # no point: its cnn
                 row("102", -122.42, 37.77, street2="MIDBLOCK"),                     # midblock: its cnn, not the point
@@ -49,7 +58,7 @@ class SignalCorners(unittest.TestCase):
                 row("999", -122.40, 37.77)]                                         # nothing: unplaced
         got, tally = CI.signal_corners(rows, N_CNN, N_XY)
         self.assertEqual(got, [0, 1, 2])
-        self.assertEqual(tally, {"by_cnn": 3, "unplaced": 1})
+        self.assertEqual(tally, {"by_cnn": 2, "midblock": 1, "unplaced": 1})
 
     def test_pending_counted_only_when_osm_shows_it(self):
         rows = [row("10", -122.42, 37.77, typ="PENDING SIGNAL")]

@@ -1,0 +1,1559 @@
+{
+ "about": "How much of each fix SF already has, from the fix-status research of 2026-12-02 and 2026-12-03: share_in_place (0 to 1, null when unknown), since, the source and its tag. fix-map.py nets a fix's reach and its per-unit cost to the share not yet in place, unless reach.json already nets it (treated) or its place rule leaves the built part out (net: false, with why); net_none: true marks a net: false fix whose figures net out nothing, because the count doesn't match the places it is priced on. A fix at 0.9 or more is listed as already in place and is neither ranked nor stacked.",
+ "threshold_in_place": 0.9,
+ "fixes": {
+  "aeb-fleet-and-mandate": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": "light vehicles driven in SF",
+   "since": "voluntary fitment from about 2016; FMVSS 127 from September 2029",
+   "confidence": "unknown",
+   "note": "The mandate is not in force, but AEB is already fitted to many new cars, so the explorer's 0% in place overstates the gain. No count of SF-registered vehicles with AEB was retrieved [unretrieved — verify].",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "alcohol-tax-increase": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No local alcohol tax; state law. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "all-red-clearance": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 67,
+   "since": "unknown",
+   "confidence": "unknown",
+   "note": "The 2019 deck lists 'All-red pauses to help vehicles clear intersection after yellow light' as an SFMTA tool but gives no durations or count.",
+   "source_url": "https://sfmta.com/media/19709/download",
+   "tag": "[primary — read 2026-12-03]"
+  },
+  "all-way-stop-conversion": {
+   "share_in_place": 0.45,
+   "count_in_place": 1799,
+   "denominator": 4002,
+   "since": "decades",
+   "confidence": "measured",
+   "note": "The explorer already places it only at partial stops, so no overcount.",
+   "source_url": "https://data.sfgov.org/d/4542-gpa3",
+   "tag": "[DataSF 4542-gpa3 — queried 2026-11-29, per fix-reach.json]",
+   "net": false,
+   "net_why": "placed only at partial stops"
+  },
+  "area-cordon-congestion-charge": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "Studied by SFCTA 2019-2021, not adopted; needs state authority. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "area-wide-engineered-20mph-zones": {
+   "share_in_place": 0.13,
+   "count_in_place": null,
+   "denominator": "706 unposted residential miles",
+   "since": "1990s (humps); 2025 proactive pilot",
+   "confidence": "estimated",
+   "note": "Only 0.7% of residential miles were calmed as whole areas (Areawide programs), but about 13% have humps block by block, which deliver part of the zone's speed change. The explorer leaves out 20 mph blocks but not humped blocks. The 0.13 is the humped share [inference — mine], an upper bound on the area-wide treatment.",
+   "source_url": "https://data.sfgov.org/d/abhw-ffzx",
+   "tag": "[DataSF abhw-ffzx — queried 2026-12-02, per deployment.json] [inference — mine]"
+  },
+  "automated-vehicle-fleets": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Waymo runs driverless ride-hail in SF under CPUC and DMV permits [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "bac-limit-0-05": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "California's limit is 0.08. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "back-in-angle-parking-and-driveway-design": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory of back-in angle parking. ",
+   "source_url": null,
+   "tag": null
+  },
+  "bar-hours-outlets-and-server-rules": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "State law holds a 2 a.m. cutoff [model knowledge — verify]; outlet limits not checked. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "bike-lane-parking-cameras": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "State authority for bike-lane cameras not checked [unretrieved — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[unretrieved — verify]"
+  },
+  "bike-running-lights": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Not checked [unretrieved — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[unretrieved — verify]"
+  },
+  "blind-spot-and-lane-keeping-assist": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": "light vehicles driven in SF",
+   "since": null,
+   "confidence": "unknown",
+   "note": "Not required, but common on new cars (fix-map sf_now); no fleet share retrieved.",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "bus-stop-boarding-islands": {
+   "share_in_place": 0.071,
+   "count_in_place": 233,
+   "denominator": 3260,
+   "since": null,
+   "confidence": "measured",
+   "note": "Boarding islands of any kind; most are rail platforms, and only Folsom's and 8th Street's are floating stops with a bike lane behind. ",
+   "source_url": null,
+   "tag": null
+  },
+  "camera-enforced-filters-state-law": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "Not allowed in California. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "child-restraint-distribution-and-inspection": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SF DPH and SFFD run car seat checks [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "circulation-plan-sectors": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "None; Market Street east of 10th is car-free, a single street. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "citywide-daylighting-every-corner": {
+   "share_in_place": 0.65,
+   "count_in_place": null,
+   "denominator": "SFMTA's citywide intersections (8,900 in the fix record)",
+   "since": "2024 (AB 413 in force 2025)",
+   "confidence": "measured",
+   "note": "SFMTA: 'As of May 2026, we have completed daylighting at 65% of citywide intersections.' SFMTA's blog adds 441 red zones in Oct to Dec 2025. The explorer nets out 0.61, the middle of 57% to 65%; 0.65 is the current figure.",
+   "source_url": "https://www.sfmta.com/getting-around/daylighting",
+   "tag": "[primary — read 2026-12-03]"
+  },
+  "citywide-default-20mph": {
+   "share_in_place": 0.045,
+   "count_in_place": 46.3,
+   "denominator": 1024.2,
+   "since": "2021 (Tenderloin), 2022 (AB 43)",
+   "confidence": "measured",
+   "note": "No default exists; the share is posted 20 mph miles, which the explorer leaves out.",
+   "source_url": "https://data.sfgov.org/d/3t7b-gebn",
+   "tag": "[DataSF 3t7b-gebn — queried 2026-12-01, per fix-reach.json]"
+  },
+  "citywide-per-mile-charge": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No charge exists. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "citywide-signal-retiming-safe-speed": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 1302,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory of signals retimed to a lower progression speed; Franklin Street (2024) and some corridors only. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "citywide-speed-camera-network": {
+   "share_in_place": 0.043,
+   "count_in_place": 9.9,
+   "denominator": 232.1,
+   "since": null,
+   "confidence": "measured",
+   "note": "Camera corridor miles over the streets a dense network would cover. ",
+   "source_url": "https://data.sfgov.org/d/d5uh-bk84",
+   "tag": "[DataSF d5uh-bk84 — queried 2026-12-02]"
+  },
+  "civil-red-light-penalty-opt-in": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No sign SF has opted into SB 720. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "community-area-safety-plans": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SFCTA and SFMTA Community-Based Transportation Plans and NTIP studies. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "connected-network-plan": {
+   "share_in_place": 0.271,
+   "count_in_place": 64.9,
+   "denominator": 239.4,
+   "since": "2014",
+   "confidence": "measured",
+   "note": "The explorer already scales reach to the plan's 56.5 unbuilt separated miles, so it does not overcount.",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/MapServer/0",
+   "tag": "[primary — read 2026-12-02, per deployment.json]",
+   "net": false,
+   "net_why": "reach is the plan's unbuilt separated miles"
+  },
+  "corridor-traffic-calming-through-roads": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 34.2,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No block list of quick-build corridors; SFMTA did 34 HIN quick-build projects 2018 to 2024 (lane research). ",
+   "source_url": null,
+   "tag": null
+  },
+  "countdown-signals": {
+   "share_in_place": 0.93,
+   "count_in_place": null,
+   "denominator": 1291,
+   "since": "2000s (SF pilot, Markowitz 2006)",
+   "confidence": "measured",
+   "note": "SF.gov, 2024-03-28: 'pedestrian countdown signals at 93% of traffic signals citywide'; SFMTA's 2024 needs assessment says 'Nearly all'.",
+   "source_url": "https://www.sf.gov/news/mayor-breed-and-city-officials-mark-10-years-vision-zero-and-next-steps-street-safety",
+   "tag": "[primary — read 2026-12-03]"
+  },
+  "crossing-guardrail": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory; rare in SF. ",
+   "source_url": null,
+   "tag": null
+  },
+  "curb-extension-tighter-corner": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 1846,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SFMTA publishes no bulb-out inventory; painted safety zones (286) are the painted form, counted under daylighting-hardened. ",
+   "source_url": null,
+   "tag": null
+  },
+  "curb-protected-bike-lane": {
+   "share_in_place": 0.048,
+   "count_in_place": 11.2,
+   "denominator": 232.1,
+   "since": "2010s",
+   "confidence": "measured",
+   "note": "Over the planned 90.3 separated miles it is 0.12. Not computed in the explorer today.",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/MapServer/0",
+   "tag": "[primary — read 2026-12-02, per deployment.json] [inference — mine for the share]"
+  },
+  "curbed-median": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 1112,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No median inventory. ",
+   "source_url": null,
+   "tag": null
+  },
+  "daylighting-hardened": {
+   "share_in_place": 0.102,
+   "count_in_place": 205,
+   "denominator": 2013,
+   "since": "2010s",
+   "confidence": "estimated",
+   "note": "SFMTA blog 2026: 11 safety zones in Oct to Dec 2025.",
+   "source_url": "https://data.sfgov.org/d/vtn2-q8ky",
+   "tag": "[DataSF vtn2-q8ky — queried 2026-12-02, per deployment.json] [inference — mine that painted safety zones count]"
+  },
+  "delivery-and-ride-hail-fleet-rules": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No SF safety condition on these fleets found. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "demand-based-parking-pricing": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SFMTA runs demand-responsive meter pricing citywide [secondary — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify]"
+  },
+  "dilemma-zone-detection": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 1302,
+   "since": null,
+   "confidence": "unknown",
+   "note": "MTA.signals' DETECTION field lists transit and emergency detection, not dilemma-zone loops. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "direct-vision-standard-trucks": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No SF direct vision rule found [unretrieved — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[unretrieved — verify]"
+  },
+  "door-awareness-education": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Not checked [unretrieved — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[unretrieved — verify]"
+  },
+  "door-zone-buffer": {
+   "share_in_place": 0.151,
+   "count_in_place": 103302,
+   "denominator": 683851,
+   "since": null,
+   "confidence": "measured",
+   "note": "BUFFERED = YES; the layer does not say which side the buffer is on. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/MapServer/0",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "double-parking-and-loading-enforcement": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SFMTA parking enforcement and forward-facing transit-lane cameras [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "dui-checkpoints-and-limits": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SFPD ran about four checkpoints in 2025 on OTS grants. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "electronic-stability-control": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Required on new US light vehicles since model year 2012 [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "exclusive-pedestrian-phase": {
+   "share_in_place": 0.012,
+   "count_in_place": 16,
+   "denominator": 1292,
+   "since": "2002 (Chinatown); Tenderloin 2021",
+   "confidence": "estimated",
+   "note": "A floor.",
+   "source_url": "https://www.sfmta.com/getting-around/walk/pedestrian-improvements-toolkit/pedestrian-scramble",
+   "tag": "[primary — read 2026-12-02, per deployment.json]"
+  },
+  "failure-to-yield-cameras": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "Not authorized in California [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "fixed-object-removal-breakaway": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory. ",
+   "source_url": null,
+   "tag": null
+  },
+  "fixed-speed-cameras": {
+   "share_in_place": 1.0,
+   "count_in_place": 33,
+   "denominator": 33,
+   "since": "2025-03 (warnings), fines since",
+   "confidence": "measured",
+   "note": "This fix is today's 33 locations, so it is fully in place; the explorer still lists it as a fix to add. Its reach is the camera corridors' 9.9 of 132.9 HIN miles.",
+   "source_url": "https://data.sfgov.org/d/d5uh-bk84",
+   "tag": "[DataSF d5uh-bk84 — queried 2026-12-02, per deployment.json]"
+  },
+  "fleet-purchasing-safety-rating-rule": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SF fleet purchasing rules not checked. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "grade-separated-crossing": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No count of crossings that would need a bridge. ",
+   "source_url": null,
+   "tag": null
+  },
+  "heavy-truck-street-and-time-limits": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "MTA.vehiclerestrictions holds 1039 restricted street segments (truck weight limits on named streets). ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/11",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "helmet-promotion": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Not checked [unretrieved — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[unretrieved — verify]"
+  },
+  "high-friction-surface": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory; not found in SF programs. ",
+   "source_url": null,
+   "tag": null
+  },
+  "high-visibility-crosswalk": {
+   "share_in_place": 0.396,
+   "count_in_place": 3683,
+   "denominator": 6203,
+   "since": "2000s; continental default at schools",
+   "confidence": "measured",
+   "note": "3,683 of 7,669 intersections have at least one continental leg. The explorer prices unsignalized corners, so this counts 3,683 less SF's 1,228 signals (taken as all marked) over 6,203 unsignalized intersections, a floor on the share done there [inference — mine]. SF.gov 2024: 'Painted 95% (2,026) of intersection crosswalks with a high-visibility wide pattern' (the base is not stated; likely the HIN). CGJ: 2,461 high-visibility crosswalks by early 2025.",
+   "source_url": "https://data.sfgov.org/d/g9zy-srvv",
+   "tag": "[DataSF g9zy-srvv — queried 2026-12-02, per deployment.json]"
+  },
+  "ignition-interlocks-all-offenders": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "Required for repeat and injury DUI only (SB 1046); first offenders discretionary. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "in-vehicle-impairment-detection": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "NHTSA has no proposed rule. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "income-scaled-speeding-fines": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "California fines are flat by offence. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "isa-city-fleet": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No SF fleet ISA pilot found [web search — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[web search — verify]"
+  },
+  "isa-for-repeat-speeders": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No limiter consequence in California. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "isa-new-vehicles-mandate": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No federal standard; SB 961 vetoed in 2024. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "jaywalking-law-and-crossing-network": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "The legal half is in place statewide (Freedom to Walk Act, AB 2147) [model knowledge — verify]; the crossings half is not counted. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "lane-narrowing-same-lanes": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 232.1,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Lane widths are not inventoried. ",
+   "source_url": null,
+   "tag": null
+  },
+  "lane-reduction-road-diet": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 88.6,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No dataset marks streets that had a lane removed. ",
+   "source_url": null,
+   "tag": null
+  },
+  "late-night-transit": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Muni runs an Owl network. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "leading-bike-interval": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 1302,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory of leading bike intervals; the bikeway point layer lists bike signals but not their phasing. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "leading-pedestrian-interval": {
+   "share_in_place": 0.81,
+   "count_in_place": null,
+   "denominator": 1292,
+   "since": "about 2014 (Vision Zero)",
+   "confidence": "measured",
+   "note": "SFMTA 2024: 81% of 1,292 signals have an LPI on at least one crosswalk or no turn conflict, the share reach.json nets out. SF.gov, 2024-03-28: pedestrian 'head starts at 79% of signals'. CGJ (data early 2025): LPIs 'on 1035 crosswalks' (crosswalks, not intersections).",
+   "source_url": "https://www.sf.gov/news/mayor-breed-and-city-officials-mark-10-years-vision-zero-and-next-steps-street-safety",
+   "tag": "[primary — read 2026-12-03]"
+  },
+  "left-turn-calming-hardened-centerline": {
+   "share_in_place": 0.031,
+   "count_in_place": 35,
+   "denominator": 1112,
+   "since": "2017 (pilot); 2021 evaluation",
+   "confidence": "estimated",
+   "note": "SFCTA 2026-01-28: 35 high-priority locations done. SF.gov 2024: 'turn-calming devices at 36 intersections'. The CGJ says 'used turn calming on 223 intersections' by early 2025, which the city's own counts do not reach; the 223 may include other turn treatments. The sources disagree.",
+   "source_url": "https://www.sfcta.org/blogs/left-turn-traffic-calming-treatments-installed-35-high-priority-locations",
+   "tag": "[primary — read 2026-12-02, per deployment.json]"
+  },
+  "left-turn-lane-channelisation": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 1112,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory of curbed versus painted left pockets. ",
+   "source_url": null,
+   "tag": null
+  },
+  "left-turn-restrictions": {
+   "share_in_place": 0.237,
+   "count_in_place": 282,
+   "denominator": 1190,
+   "since": "decades",
+   "confidence": "estimated",
+   "note": "SF.gov 2024: 'remaining double turn lanes ... down from over 80 in 2005' to a dozen.",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/6",
+   "tag": "[primary — read 2026-12-02, per deployment.json]",
+   "net": false,
+   "net_why": "282 of 1,190 counts any corner with a turn sign, part-time or one approach, not a full ban; there is no count of full bans to net out.",
+   "net_none": true
+  },
+  "left-turn-safety-campaign": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "'Safety: It's Your Turn' ran with six community groups. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "lift-camera-cap": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "AB 645's cap of 33 systems still binds SF. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "local-access-main-streets": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": "local-role main-street miles, District 3",
+   "since": null,
+   "confidence": "measured",
+   "note": "No local-role main-street block is access-only today; car-free Market Street east of 10th is a single street and not one of these blocks.",
+   "source_url": null,
+   "tag": "[inference — mine]"
+  },
+  "longer-crossing-time-older-pedestrians": {
+   "share_in_place": 0.92,
+   "count_in_place": 1189,
+   "denominator": 1292,
+   "since": "about 2000 (2.5 ft/s total crossing time)",
+   "confidence": "measured",
+   "note": "SFMTA 2024: 92% of 1,292 signals meet the 3.0 ft/s walk speed. SF.gov 2024: longer WALK time 'at 91% of traffic signals'.",
+   "source_url": "https://sfmta.com/accessibility-strategy-needs-assessment-2024/streets-capital-projects/12-accessible-pedestrian-signals",
+   "tag": "[primary — read 2026-12-02, per 2026-12-03-fix-deployment.md]"
+  },
+  "lower-speed-limits": {
+   "share_in_place": 0.35,
+   "count_in_place": 46.3,
+   "denominator": 132.9,
+   "since": "2022-01 (AB 43)",
+   "confidence": "estimated",
+   "note": "46.3 surface miles posted 20 mph (fix-reach.json limit20_miles); SF.gov 2024: 44 miles, '56 corridors, 43 street miles' since January 2022; CGJ: 46 miles. Not all 46.3 miles are on the HIN, so 0.35 overstates the HIN share; deployment.json counts 36.0 of 180.1 HIN miles (0.20). The explorer already leaves posted blocks out.",
+   "source_url": "https://data.sfgov.org/d/3t7b-gebn",
+   "tag": "[DataSF 3t7b-gebn — queried 2026-12-01, per fix-reach.json] [inference — mine for the share]"
+  },
+  "ltn-cell-program-citywide": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": 219,
+   "since": null,
+   "confidence": "measured",
+   "note": "No cell is filtered as a whole; Page Street and Slow Streets are corridor filters. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": null
+  },
+  "ltn-cells-calmed-bike-corridors": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": 219,
+   "since": null,
+   "confidence": "measured",
+   "note": "No filtered cell exists; Slow Streets (15.6 miles) are corridors. Same status as ltn-cell-program-citywide.",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "mass-media-with-dui-enforcement": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Not found whether SF runs paid DUI media. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "median-refuge-island": {
+   "share_in_place": 0.008,
+   "count_in_place": 9,
+   "denominator": 1190,
+   "since": null,
+   "confidence": "estimated",
+   "note": "Islands, refuges and median extensions in the calming layer at arterial nodes; islands built in corridor projects are not inventoried, so this is a floor. ",
+   "source_url": "https://data.sfgov.org/d/bp3t-bd4t",
+   "tag": "[DataSF bp3t-bd4t — queried 2026-12-02]"
+  },
+  "micromobility-speed-and-night-limits": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Permit speed caps not checked. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "midblock-pedestrian-signal": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No count of midblock crossing sites (reach.json not_placed). ",
+   "source_url": null,
+   "tag": null
+  },
+  "mini-roundabout-traffic-circle": {
+   "share_in_place": 0.008,
+   "count_in_place": 36,
+   "denominator": 4333,
+   "since": "decades",
+   "confidence": "measured",
+   "note": "",
+   "source_url": "https://data.sfgov.org/d/c5wg-gcqb",
+   "tag": "[DataSF c5wg-gcqb — queried 2026-12-02, per deployment.json]"
+  },
+  "mode-shift-safety-in-numbers": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "A city goal (25% per-capita VMT cut by 2030), not a funded program. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "motorcycle-abs-and-protective-gear": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No US ABS mandate; California has a universal helmet law [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "muni-corridor-package": {
+   "share_in_place": 0.141,
+   "count_in_place": 12.84,
+   "denominator": 90.82,
+   "since": "2014 (Muni Forward)",
+   "confidence": "estimated",
+   "note": "Transit lanes stand for the package.",
+   "source_url": "https://data.sfgov.org/d/tzh6-6j82",
+   "tag": "[DataSF tzh6-6j82 — 2021 layer, per corridor-miles.json]",
+   "net": false,
+   "net_why": "only built transit lanes are netted out (fixes/corridor-miles.json)"
+  },
+  "muni-frequency-10pct": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No 10% increase funded. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "muni-signal-priority": {
+   "share_in_place": 0.83,
+   "count_in_place": 500,
+   "denominator": 600,
+   "since": "2010s",
+   "confidence": "estimated",
+   "note": "The explorer's lever model already counts only the rest.",
+   "source_url": "https://www.sfcta.org/sites/default/files/2025-02/R25-22%20Prop%20L%20TSP%20and%20Bayview%20Allocations%20Nov.pdf",
+   "tag": "[secondary — verify, per research/sources/sfmta-traffic-signals.md]",
+   "net": false,
+   "net_why": "the lever model counts only the rest"
+  },
+  "municipal-fleet-bus-safety-standard": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SFMTA bus specs not checked. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "neighbourhood-signed-20mph-zones": {
+   "share_in_place": 0.026,
+   "count_in_place": 21.4,
+   "denominator": 813.9,
+   "since": "2021-03-16 (Tenderloin)",
+   "confidence": "measured",
+   "note": "Mostly the Tenderloin.",
+   "source_url": "https://data.sfgov.org/d/3t7b-gebn",
+   "tag": "[DataSF 3t7b-gebn — queried 2026-12-02, per deployment.json]"
+  },
+  "new-traffic-signal": {
+   "share_in_place": 0.521,
+   "count_in_place": 579,
+   "denominator": 1112,
+   "since": "decades",
+   "confidence": "measured",
+   "note": "The explorer already places it only at unsignalized arterial corners, so no overcount.",
+   "source_url": "https://data.sfgov.org/d/ybh5-27n2",
+   "tag": "[DataSF ybh5-27n2 — queried 2026-11-25, per fix-reach.json]",
+   "net": false,
+   "net_why": "placed only at unsignalized arterial corners"
+  },
+  "no-late-night-signal-flash": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 1302,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Whether SF signals flash at night is not in MTA.signals. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "no-turn-on-red": {
+   "share_in_place": 0.306,
+   "count_in_place": 398,
+   "denominator": 1302,
+   "since": "2021 (Tenderloin pilot)",
+   "confidence": "measured",
+   "note": "398 of 1,302 signals carry an in-service no-right-on-red sign in SFMTA's Sign Shop layer (deployment.json, read 2026-12-02, an upper bound on approaches). SF.gov counted 319 intersections in March 2024; the downtown Phase 2 (about 200) has since gone in.",
+   "source_url": "https://www.sfmta.com/ar/node/46040",
+   "tag": "[primary — read 2026-12-03]"
+  },
+  "older-driver-signs-and-licensing": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "The licensing half: DMV in-office renewal with a vision test from 70 [model knowledge — verify]; signs not counted. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "one-way-to-two-way-conversion": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No record of conversions; MTA.oneway_streets lists today's one-way streets only. ",
+   "source_url": null,
+   "tag": null
+  },
+  "parking-cash-out-enforced": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "State law requires cash-out; SF has no enforcement ordinance. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "parking-removal-near-junctions-and-on-bike-routes": {
+   "share_in_place": 0.65,
+   "count_in_place": null,
+   "denominator": "intersections (corner half only)",
+   "since": "2024",
+   "confidence": "estimated",
+   "note": "Uses SFMTA's 65% daylit for the corner half; the explorer places this fix at unsignalized corners.",
+   "source_url": "https://www.sfmta.com/getting-around/daylighting",
+   "tag": "[primary — read 2026-12-03]"
+  },
+  "passenger-loading-zones": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SFMTA's Digital Curb holds 2,038 passenger and general loading zones (research/sources/sfmta-curb-zones.md, read 2026-11-16), but no count of the places one belongs. ",
+   "source_url": null,
+   "tag": null
+  },
+  "pedestrian-education": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Vision Zero education ($0.6M) and Safe Routes non-infrastructure ($7.2M) in the FY27-31 plan. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "pedestrian-hybrid-beacon": {
+   "share_in_place": 0.017,
+   "count_in_place": 9,
+   "denominator": 533,
+   "since": null,
+   "confidence": "measured",
+   "note": "CALTRANS - HAWK rows in MTA.signals. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02]",
+   "net": false,
+   "net_why": "9 beacons against the thousands of arterial corners and blocks the explorer prices, well under 1%.",
+   "net_none": true
+  },
+  "pedestrian-protecting-front-ends": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "NHTSA proposed a standard in 2024; not final as checked. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "phone-detection-cameras": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "Not legal in California [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "police-speed-enforcement": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SFPD made 5,008 speeding stops in 2024 and 2025. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "post-crash-care-ems-and-trauma": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "ZSFG is SF's Level 1 trauma center; SFFD runs EMS [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "protected-intersection": {
+   "share_in_place": 0.04,
+   "count_in_place": 9,
+   "denominator": 227,
+   "since": null,
+   "confidence": "measured",
+   "note": "PROTECTED INTERSECTION locations (9th and Division, and eight on Valencia); 34 more locations have a single PROTECTED CORNER. ",
+   "source_url": "https://data.sfgov.org/d/k6qg-djmi",
+   "tag": "[DataSF k6qg-djmi — queried 2026-12-02]"
+  },
+  "protected-left-turn-phase": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 1302,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SFMTA publishes no count of protected versus permissive left-turn approaches. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "publicized-sobriety-checkpoints": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Four checkpoints and two saturation patrols in 2025. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "quick-build-separated-lane": {
+   "share_in_place": 0.382,
+   "count_in_place": 34.5,
+   "denominator": 90.3,
+   "since": "2014 (7 miles) ",
+   "confidence": "measured",
+   "note": "34.5 of the Biking and Rolling Plan's 90.3 separated miles have a Class IV lane (deployment.json, MTA.bikewaynetwork, read 2026-12-02). SF.gov 2024: 41 to 48 miles of protected lanes; CGJ: 51 miles.",
+   "source_url": "https://www.sf.gov/news/mayor-breed-and-city-officials-mark-10-years-vision-zero-and-next-steps-street-safety",
+   "tag": "[primary — read 2026-12-03]",
+   "net": false,
+   "net_why": "reach is the plan's unbuilt separated miles"
+  },
+  "rail-track-crossings": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory of track crossing treatments. ",
+   "source_url": null,
+   "tag": null
+  },
+  "raised-crosswalk-or-intersection": {
+   "share_in_place": 0.026,
+   "count_in_place": 159,
+   "denominator": 6203,
+   "since": "2010s",
+   "confidence": "estimated",
+   "note": "",
+   "source_url": "https://data.sfgov.org/d/bp3t-bd4t",
+   "tag": "[DataSF bp3t-bd4t — queried 2026-12-02, per deployment.json]"
+  },
+  "raised-side-street-crossing": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 533,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory, and not a standard SF treatment that the lane research found. ",
+   "source_url": null,
+   "tag": null
+  },
+  "random-breath-testing": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "Not done in California. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "rear-visibility": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Rear cameras federally required on new light vehicles since 2018 [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "rectangular-rapid-flashing-beacon": {
+   "share_in_place": 0.018,
+   "count_in_place": 40,
+   "denominator": 2201,
+   "since": null,
+   "confidence": "measured",
+   "note": "BEACON - RRFB rows in MTA.signals; some sit at midblock crossings, which the denominator does not count. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02]",
+   "net": false,
+   "net_why": "40 beacons, some midblock, against the uncontrolled corners and collector blocks the explorer prices, under 1%.",
+   "net_none": true
+  },
+  "red-light-cameras": {
+   "share_in_place": 0.028,
+   "count_in_place": 24,
+   "denominator": 863,
+   "since": "1996",
+   "confidence": "measured",
+   "note": "SFMTA lists 25 approaches at 18 intersections and switched on 6 more sites on 2026-11-15 (24); citations show 13 (DataSF uzmr-g2uc); SF.gov 2024 says 18; CGJ says 19. Placed program is new sites, so no overcount beyond the 24.",
+   "source_url": "https://www.sfmta.com/RedLight",
+   "tag": "[primary — read 2026-11-20, per red-light note]"
+  },
+  "red-transit-lanes": {
+   "share_in_place": 0.141,
+   "count_in_place": 12.84,
+   "denominator": 90.82,
+   "since": "2014",
+   "confidence": "estimated",
+   "note": "The explorer prices 16 new miles only, so it does not overcount.",
+   "source_url": "https://data.sfgov.org/d/tzh6-6j82",
+   "tag": "[DataSF tzh6-6j82 — 2021 layer, per corridor-miles.json]",
+   "net": false,
+   "net_why": "prices the 16 new miles only"
+  },
+  "ride-hail-and-safe-ride-home": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Ride-hail is widespread in SF; no subsidised safe-ride-home program found. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "rotating-mobile-camera-coverage": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": 132.9,
+   "since": null,
+   "confidence": "measured",
+   "note": "No mobile or rotating cameras. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": null
+  },
+  "roundabout-conversion": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 533,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No list of full roundabouts; SF's 36 traffic circles are mini circles on local streets, and none is known on an arterial. ",
+   "source_url": null,
+   "tag": null
+  },
+  "rpp-permit-price-increase": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "RPP costs $224 a year; no increase adopted. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "safe-passing-enforcement": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Not checked [unretrieved — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[unretrieved — verify]"
+  },
+  "safe-streets-for-seniors-program": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No senior focus-area program by that name. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "school-crossing-guards": {
+   "share_in_place": 0.44,
+   "count_in_place": 97,
+   "denominator": 221,
+   "since": "decades",
+   "confidence": "estimated",
+   "note": "SFMTA's undated page: about 174 guards at 97 schools; DataSF (as of 2017) lists 108.",
+   "source_url": "https://data.sfgov.org/d/jmdm-q43s",
+   "tag": "[DataSF jmdm-q43s — queried 2026-12-02, per deployment.json]"
+  },
+  "school-streets-citywide-program": {
+   "share_in_place": 0.005,
+   "count_in_place": 1,
+   "denominator": 221,
+   "since": null,
+   "confidence": "measured",
+   "note": "Elm Street at Tenderloin Community School, daily since 2021. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": null
+  },
+  "school-zone-measures": {
+   "share_in_place": 0.819,
+   "count_in_place": 181,
+   "denominator": 221,
+   "since": null,
+   "confidence": "estimated",
+   "note": "A school counts with a block flagged schoolzone YES in 3t7b-gebn within 500 ft of its point; Safe Routes and School Streets are not counted here. ",
+   "source_url": "https://data.sfgov.org/d/3t7b-gebn",
+   "tag": "[DataSF 3t7b-gebn — queried 2026-12-02] [DataSF 7e7j-59qk — queried 2026-12-02]"
+  },
+  "seat-belt-enforcement-rear-seat": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "California's primary belt law covers all seats [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "section-control-corridor-cameras": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": 86.4,
+   "since": null,
+   "confidence": "measured",
+   "note": "Not used; AB 645 does not appear to allow point-to-point timing. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": null
+  },
+  "separated-path-roundabout": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 533,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory; no roundabout with an outside bike path is known in SF. ",
+   "source_url": null,
+   "tag": null
+  },
+  "setback-stop-line-and-bike-box": {
+   "share_in_place": 0.008,
+   "count_in_place": 41,
+   "denominator": 4912,
+   "since": null,
+   "confidence": "measured",
+   "note": "41 bike boxes over 1,228 signals x 4 approaches, the approaches the explorer prices; set-back stop lines without a box are not inventoried [inference — mine].",
+   "source_url": "https://data.sfgov.org/d/k6qg-djmi",
+   "tag": "[DataSF k6qg-djmi — queried 2026-12-02]"
+  },
+  "shorter-pedestrian-waits": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 1302,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No published cycle length by signal. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "sideshow-and-street-racing-countermeasures": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Botts dots and posts at some sideshow sites [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "signal-head-visibility": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 1302,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No published inventory of backplates or extra heads. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "single-colored-bike-crossing": {
+   "share_in_place": 0.15,
+   "count_in_place": 68,
+   "denominator": 454,
+   "since": null,
+   "confidence": "measured",
+   "note": "CROSSBIKE points in k6qg-djmi; green conflict paint without a crossbike point is not counted. ",
+   "source_url": "https://data.sfgov.org/d/k6qg-djmi",
+   "tag": "[DataSF k6qg-djmi — queried 2026-12-02]"
+  },
+  "slip-lane-removal": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No city dataset of slip lanes (DataSF catalog, 2026-11-25). ",
+   "source_url": null,
+   "tag": null
+  },
+  "slow-streets-network": {
+   "share_in_place": 0.029,
+   "count_in_place": 15.6,
+   "denominator": 544.0,
+   "since": "2020 (about 30); 15 removed 2022; program adopted 2022-12-06",
+   "confidence": "measured",
+   "note": "15.6 miles in hkz3-itiu, last edited January 2024. SF.gov 2024 says 'more than 32 miles of Slow Streets' installed; the two disagree, and the city figure may count corridors since removed.",
+   "source_url": "https://data.sfgov.org/d/hkz3-itiu",
+   "tag": "[DataSF hkz3-itiu — queried 2026-12-02, per deployment.json]"
+  },
+  "speed-awareness-courses": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "AB 645 camera tickets carry no course option [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "speed-feedback-signs": {
+   "share_in_place": 0.053,
+   "count_in_place": 14,
+   "denominator": 266,
+   "since": "unknown",
+   "confidence": "estimated",
+   "note": "31 radar signs citywide in MTA.signals; calming-program signs are not located.",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02, per deployment.json]"
+  },
+  "split-phase-bike-signal": {
+   "share_in_place": 0.064,
+   "count_in_place": 78,
+   "denominator": 1228,
+   "since": "2010s",
+   "confidence": "estimated",
+   "note": "78 split-phase bike signals on SFMTA's bikeway signals (454) over all 1,228 signals, the signals the explorer prices [inference — mine].",
+   "source_url": "https://data.sfgov.org/d/k6qg-djmi",
+   "tag": "[DataSF k6qg-djmi — queried 2026-12-02, per deployment.json]"
+  },
+  "stop-and-turn-cameras": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "Not authorized for stop signs; one red-light camera (Market and Octavia) enforces a turn ban. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "stop-as-yield-at-red-lights": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No California law. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "stop-as-yield-law": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No California law; vetoed in 2022. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "stop-warning-beacons": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 4002,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No inventory of stop-ahead markings; MTA.signals lists 17 BEACON and 9 FLASHER rows without saying which guard a stop. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Traffic/traffic/MapServer/7",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "street-hierarchy-through-network": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No plan says which streets may carry through traffic. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "street-lighting-upgrade": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No streetlight inventory by block was read; SFPUC owns most streetlights. ",
+   "source_url": null,
+   "tag": null
+  },
+  "superblock-and-car-free-centre-program": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "measured",
+   "note": "None; car-free JFK Drive and the Great Highway are park roads. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": null
+  },
+  "surface-hazard-repair": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Public Works repairs potholes on request [model knowledge — verify]; no bike-route program found. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  },
+  "systemic-hin-intersection-program": {
+   "share_in_place": 0.5,
+   "count_in_place": 925,
+   "denominator": 1846,
+   "since": "2024",
+   "confidence": "estimated",
+   "note": "SFMTA blog 2026-03-19: improvements 'covered 925 intersections'. SF.gov 2024 set the goal of 'quick-build safety treatments on all 900 intersections' on the HIN. Not computed in the explorer.",
+   "source_url": "https://www.sfmta.com/blog/building-safer-streets-everyone-new-data-our-progress-citywide",
+   "tag": "[primary — read 2026-12-03]"
+  },
+  "truck-side-guards": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Not checked [unretrieved — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[unretrieved — verify]"
+  },
+  "truncated-cycle-track": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": 227,
+   "since": null,
+   "confidence": "unknown",
+   "note": "No truncated-track inventory; k6qg-djmi lists 35 MIXING ZONE nodes, a different design. ",
+   "source_url": "https://data.sfgov.org/d/k6qg-djmi",
+   "tag": "[DataSF k6qg-djmi — queried 2026-12-02]"
+  },
+  "twenty-four-seven-sobriety": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No 24/7 program in California. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "twenty-mph-every-street-state-law": {
+   "share_in_place": 0.045,
+   "count_in_place": 46.3,
+   "denominator": 1024.2,
+   "since": "2021 (Tenderloin), 2022 (AB 43)",
+   "confidence": "measured",
+   "note": "Share of surface miles already posted 20 mph; the explorer leaves those blocks out.",
+   "source_url": "https://data.sfgov.org/d/3t7b-gebn",
+   "tag": "[DataSF 3t7b-gebn — queried 2026-12-01, per fix-reach.json]"
+  },
+  "two-way-track-crossing-redesign": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "MTA.bikewaynetwork does not mark two-way tracks or their crossings. ",
+   "source_url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/MapServer/0",
+   "tag": "[primary — read 2026-12-02]"
+  },
+  "usage-based-insurance-telematics": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "Not a City program. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "vehicle-exit-warning": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "Not checked [unretrieved — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[unretrieved — verify]"
+  },
+  "vehicle-weight-pricing": {
+   "share_in_place": 0.0,
+   "count_in_place": 0,
+   "denominator": null,
+   "since": null,
+   "confidence": "estimated",
+   "note": "No weight-based fee in SF. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[secondary — verify, per fix-map sf_now]"
+  },
+  "vertical-calming-residential": {
+   "share_in_place": 0.127,
+   "count_in_place": 101.0,
+   "denominator": 794.8,
+   "since": "1990s (application program); paused 2025",
+   "confidence": "measured",
+   "note": "SF.gov 2024: 'over 700 traffic-calming devices' (Vision Zero era); fix record: 1,672 finished units on 118 miles.",
+   "source_url": "https://data.sfgov.org/d/abhw-ffzx",
+   "tag": "[DataSF abhw-ffzx — queried 2026-12-02, per deployment.json]"
+  },
+  "yellow-change-interval-standard": {
+   "share_in_place": 0.95,
+   "count_in_place": null,
+   "denominator": "all SF signals (1,228 to 1,302 by source)",
+   "since": "2014",
+   "confidence": "estimated",
+   "note": "SFMTA's 2019 red-light deck: 'SFMTA use yellow lights longer than state minimums', with a '2014 San Francisco Yellow Light' of 4.0 s at 25 and 30 mph, 4.5 s at 35, 5.0 s at 40, against the state equation's 3.6, 3.9, 4.3 and 4.7 s, which already adds 10 mph to the posted speed. So SF's yellows meet or exceed the kinematic standard the fix moves signals to. The 0.95 is [inference — mine]: the deck states a citywide practice, not a count of signals checked.",
+   "source_url": "https://sfmta.com/media/19709/download",
+   "tag": "[primary — read 2026-12-03]"
+  },
+  "yield-enforcement-and-education": {
+   "share_in_place": null,
+   "count_in_place": null,
+   "denominator": null,
+   "since": null,
+   "confidence": "unknown",
+   "note": "SFPD Focus on the Five and Vision Zero education [model knowledge — verify]. Status from the lane research (fix-map sf_now).",
+   "source_url": null,
+   "tag": "[model knowledge — verify]"
+  }
+ }
+}

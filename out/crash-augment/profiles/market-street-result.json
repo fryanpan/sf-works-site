@@ -1,0 +1,159 @@
+{
+ "about": "SF's own result for taking through traffic off a downtown main street: police-reported injury crashes on car-free Market Street (10th Street to Steuart, private cars banned from 2020-01-29) against the main-street blocks of core downtown less the streets that took Market's diverted cars, 2018-2019 before and 2021-2024 after, as a ratio of ratios with a crash-clustered 95% range.",
+ "after_years": [
+  2021,
+  2022,
+  2023,
+  2024
+ ],
+ "before_years": [
+  2018,
+  2019
+ ],
+ "comparison": {
+  "analysis_neighborhoods": [
+   "Chinatown",
+   "Financial District/South Beach",
+   "Nob Hill",
+   "South of Market",
+   "Tenderloin"
+  ],
+  "excluded_streets": {
+   "10TH ST": "where eastbound private cars must turn off Market at the car-free span's west end [inference]",
+   "FOLSOM ST": "the third parallel street south, the other of the two nearest unnamed adjacent streets [inference]",
+   "HOWARD ST": "the next parallel street south: the same SFCTA memo found car speeds on the other adjacent streets 1% slower on average without naming them, and this is one of the two nearest [inference]",
+   "MISSION ST": "the parallel street one block south: SFMTA expected about 100 cars an hour to shift to it (Update: Car-Free Market Street and FAQ, 2020-01-23), and SFCTA measured its morning southbound speeds 4% slower after the change (Better Market Street memo, 2020-07-24, p. 2)"
+  },
+  "street_classes": [
+   2,
+   3,
+   4
+  ]
+ },
+ "crashes_at_market_and_10th": 42,
+ "dropped": {
+  "comparison_on_diverted_streets": 572,
+  "market_no_longitude": 0,
+  "market_west_of_10th": 308
+ },
+ "market_east_of_longitude": -122.417501,
+ "measures": {
+  "crashes": {
+   "bootstrap_check": {
+    "draws": 2000,
+    "high": 0.733,
+    "low": 0.433
+   },
+   "comparison_a_year": {
+    "after": 392.2,
+    "before": 452.0
+   },
+   "market_a_year": {
+    "after": 34.5,
+    "before": 70.5
+   },
+   "ratio_of_ratios": {
+    "high": 0.723,
+    "low": 0.44,
+    "mid": 0.564
+   }
+  },
+  "hurt": {
+   "bootstrap_check": {
+    "draws": 2000,
+    "high": 0.837,
+    "low": 0.476
+   },
+   "comparison_a_year": {
+    "after": 469.2,
+    "before": 553.5
+   },
+   "market_a_year": {
+    "after": 41.5,
+    "before": 77.5
+   },
+   "ratio_of_ratios": {
+    "high": 0.833,
+    "low": 0.479,
+    "mid": 0.632
+   }
+  },
+  "ksi": {
+   "bootstrap_check": {
+    "draws": 2000,
+    "high": 0.916,
+    "low": 0.213
+   },
+   "comparison_a_year": {
+    "after": 36.5,
+    "before": 37.5
+   },
+   "market_a_year": {
+    "after": 4.5,
+    "before": 10.0
+   },
+   "ratio_of_ratios": {
+    "high": 0.926,
+    "low": 0.231,
+    "mid": 0.462
+   }
+  }
+ },
+ "people_hurt_change_pct": {
+  "high": -52.1,
+  "low": -16.7,
+  "mid": -36.8,
+  "unit": "% change in people hurt (all injuries), every road user"
+ },
+ "range": "crash-clustered (compound Poisson) 95% range; mid is the centre estimate",
+ "sensitivity": {
+  "comparison": "every main-street block police put in supervisor district 3 or 6, the diverted streets included",
+  "measures": {
+   "crashes": {
+    "comparison_a_year": {
+     "after": 522.0,
+     "before": 661.5
+    },
+    "market_a_year": {
+     "after": 34.5,
+     "before": 70.5
+    },
+    "ratio_of_ratios": {
+     "high": 0.792,
+     "low": 0.486,
+     "mid": 0.62
+    }
+   },
+   "hurt": {
+    "comparison_a_year": {
+     "after": 642.0,
+     "before": 803.0
+    },
+    "market_a_year": {
+     "after": 41.5,
+     "before": 77.5
+    },
+    "ratio_of_ratios": {
+     "high": 0.879,
+     "low": 0.51,
+     "mid": 0.67
+    }
+   },
+   "ksi": {
+    "comparison_a_year": {
+     "after": 48.0,
+     "before": 56.0
+    },
+    "market_a_year": {
+     "after": 4.5,
+     "before": 10.0
+    },
+    "ratio_of_ratios": {
+     "high": 1.034,
+     "low": 0.266,
+     "mid": 0.525
+    }
+   }
+  }
+ }
+}

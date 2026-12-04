@@ -58,11 +58,22 @@ PLACE CLASSES (one crash can be in several). A crash is at an intersection when 
                      and both ends are within HIN_MATCH_FT (120 ft) of the row's line. A node counts only as the end
                      of a matched block.
   school_zone        the crash point (tb_latitude, tb_longitude) within SCHOOL_FT (500 ft) of a school's point.
+  mobile_site_500m   the crash point within MOBILE_SITE_FT (0.5 km, 1,640 ft) of a 2022 HIN block or a school's point:
+                     the ACT mobile camera study's counting rule (casualty crashes within 0.5 km of a camera site),
+                     on the sites of SF's rotation design, which cover the whole 2022 HIN and every school zone. A HIN
+                     block is sampled every MOBILE_SAMPLE_FT along its line.
   slow_street        one of the crash's blocks is an Implemented Slow Street block (hkz3-itiu, any date).
   limit20            one of the crash's blocks is posted 20 mph today (3t7b-gebn speedlimit 20, status not L).
   unposted           every block the crash is on is unposted today (3t7b-gebn speedlimit 0, the 25 mph default).
   camera_corridor    the crash is in a speed camera corridor, the street lane's rule (the site's block and the next
                      block of the same street each way, and their intersections), any date.
+  plan_sep_new       one of the crash's blocks is a Biking and Rolling Plan separated block (streets.json blocks.plan
+                     "S") with no Class I path or Class IV lane today (crash-profiles.separated_today()): the unbuilt
+                     separated miles the plan's bike card is placed on.
+  local_main         on a main street the Street Roles map makes local (lib/local_mains.py: streets.json blocks.role
+                     "local" on blocks.cls 2, 3 or 4) in District 3, lib/local_mains.DEFAULT_AREA: one of the crash's
+                     blocks is such a block, the counting rule of SF's own car-free Market Street result that sizes
+                     the local-access-main-streets fix.
   ltn_cell           inside a candidate low-traffic cell: every block it is on is residential or collector and LTS 1
                      or 2 in the BCI layer itself, before the calm cutoff, since a filter is how a busy side street
                      in a cell gets calm (a block with no BCI score counts only if residential), and, at an intersection, no block
@@ -116,6 +127,7 @@ _spec = importlib.util.spec_from_file_location("crash_profiles", os.path.join(HE
 cp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(cp)
 
+import local_mains  # noqa: E402  (lib/local_mains.py: the Street Roles map's local-role main-street blocks)
 import sfdata  # noqa: E402
 import street_sources  # noqa: E402
 from street_fields import Context, ROAD_CLASS, SIGNAL_TYPES, street_key, day  # noqa: E402
@@ -126,6 +138,8 @@ RESULTS = os.path.join(ROOT, "out", "crash-augment", "profiles", "results.json")
 REACH = os.path.join(HERE, "fixes", "reach.json")
 LANES = os.path.join(ROOT, ".cache", "crash-augment", "street", "lanes.json")
 SCHOOL_FT = 500
+MOBILE_SITE_FT = 1640.4  # 0.5 km: Budd, Newstead et al. (MUARC) 2018 counted crashes within 0.5 km of a mobile camera site
+MOBILE_SAMPLE_FT = 100
 CELL_MIN_MILES = 0.5
 HIN_MATCH_FT = 120  # a divided street's two sides sit about 40 to 100 ft from its centerline
 # Counting a divided street once, tools/street-safety/hin-densest-stretches.py's rule: each block is cut into
@@ -138,7 +152,7 @@ SURFACE = ("arterial", "major", "collector", "residential")
 
 BASE = ["intersection", "midblock", "signalized", "unsignalized", "all_way_stop", "stop_controlled", "uncontrolled",
         "arterial_corner", "arterial", "collector", "residential", "high_stress", "low_stress", "multilane", "two_lane", "single_lane", "local_corner", "limit35_corner", "hin",
-        "hin2022", "school_zone", "slow_street", "limit20", "unposted", "camera_corridor", "ltn_cell", "dark", "daylight", "dusk",
+        "hin2022", "school_zone", "mobile_site_500m", "slow_street", "limit20", "unposted", "camera_corridor", "ltn_cell", "local_main", "plan_sep_new", "dark", "daylight", "dusk",
         "late_night", "evening"]
 # Crash-type tags, not places: fix-map.py spreads a lane's text share ("Driver at fault 692 of 1,137", "Sideswipes
 # 420 of ...", "Solo 227 of 581") over the crashes it describes with them. They are on every crash's tags and in
@@ -235,6 +249,19 @@ class Net(object):
     def cls(self, c):
         k = self.seg[c]["cls"]
         return "arterial" if k == "major" else k
+
+
+def add_mobile_site(grid, x, y):
+    """Put a mobile camera site (feet, _xy()) in grid's MOBILE_SITE_FT cell."""
+    grid[(int(x // MOBILE_SITE_FT), int(y // MOBILE_SITE_FT))].append((x, y))
+
+
+def near_mobile_site_xy(grid, x, y):
+    """True when the point (feet) is within MOBILE_SITE_FT of a site in grid: it looks at its own cell and the eight
+    around it, which hold every site that close."""
+    gx, gy = int(x // MOBILE_SITE_FT), int(y // MOBILE_SITE_FT)
+    return any(math.dist((x, y), q) <= MOBILE_SITE_FT
+               for dx in (-1, 0, 1) for dy in (-1, 0, 1) for q in grid.get((gx + dx, gy + dy), ()))
 
 
 def _xy(lon, lat):
@@ -554,6 +581,14 @@ def compute():
     schools.sort()
 
     cells, in_cell, boundary_nodes, n_components = ltn_cells(net, raw_lts)
+    sr = local_mains.load()
+    sr_dist = local_mains.districts(sr)
+    lm_idx = local_mains.blocks(sr, local_mains.DEFAULT_AREA, sr_dist)
+    lm_all = local_mains.blocks(sr, None, sr_dist)
+    local_main = {sr["blocks"]["cnn"][i] for i in lm_idx}
+    sep_now = cp.separated_today()
+    plan_new_idx = [i for i, c in enumerate(sr["blocks"]["cnn"]) if sr["blocks"]["plan"][i] == "S" and str(c) not in sep_now]
+    plan_sep_new = {str(sr["blocks"]["cnn"][i]) for i in plan_new_idx}
 
     def node_class(n):
         if n in signal_nodes:
@@ -581,6 +616,25 @@ def compute():
                 return True
             i += 1
         return False
+
+    # mobile camera sites: points every MOBILE_SAMPLE_FT along the 2022 HIN's blocks, and every school's point, on a
+    # grid of MOBILE_SITE_FT cells so a crash looks only at its own cell and the eight around it
+    site_grid = collections.defaultdict(list)
+
+    def add_site(x, y):
+        add_mobile_site(site_grid, x, y)
+    for c in sorted(hin22["blocks"]):
+        for ln in net.seg[c]["lines"]:
+            pts = [_xy(p[0], p[1]) for p in ln]
+            for a, b in zip(pts, pts[1:]):
+                n = max(1, int(math.ceil(math.dist(a, b) / MOBILE_SAMPLE_FT)))
+                for j in range(n + 1):
+                    add_site(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n)
+    for slat, slon in schools:
+        add_site(*_xy(slon, slat))
+
+    def near_mobile_site(lat, lon):
+        return near_mobile_site_xy(site_grid, *_xy(lon, lat))
 
     unread = collections.Counter()
     for r in recs:
@@ -633,6 +687,8 @@ def compute():
         try:
             if near_school(float(c["tb_latitude"]), float(c["tb_longitude"])):
                 tags.add("school_zone")
+            if near_mobile_site(float(c["tb_latitude"]), float(c["tb_longitude"])):
+                tags.add("mobile_site_500m")
         except ValueError:
             unread["point"] += 1
         if any(b in slow for b in blocks):
@@ -646,6 +702,10 @@ def compute():
             tags.add("camera_corridor")
         if blocks and all(b in in_cell for b in blocks) and not (at_int and node in boundary_nodes):
             tags.add("ltn_cell")
+        if any(b in local_main for b in blocks):
+            tags.add("local_main")
+        if any(b in plan_sep_new for b in blocks):
+            tags.add("plan_sep_new")
         lt = c["lighting"]
         if lt.startswith("Dark"):
             tags.add("dark")
@@ -747,6 +807,12 @@ def compute():
     local_unsig = {n for n, segs in corners.items()
                    if segs and all(net.cls(c) == "residential" for c in segs) and node_class(n) != "signalized"}
     pts = node_points(net)
+    # arterial blocks with at least one midblock pedestrian injury in the window: one midblock beacon each
+    mid_ped = {b for r in recs if r["mode"] == "pedestrian involved" and "midblock" in r["tags"] and "arterial" in r["tags"]
+               for b in [x for x in r["c"]["street_block_cnns"].split(";") if x][:1]}
+    unsig_art = sum(1 for n in art_corner if node_class(n) != "signalized")
+    art_blocks = sum(1 for c in net.surface if net.cls(c) == "arterial")
+    coll_blocks = sum(1 for c in net.surface if net.cls(c) == "collector")
     hin_c = hin24["nodes"] & set(corners)
     hin_c_once = {"all": merge_corners(hin_c, net, pts), "signalized": merge_corners(hin_c & signal_nodes, net, pts),
                   "unsignalized": merge_corners(hin_c - signal_nodes, net, pts)}
@@ -811,6 +877,24 @@ def compute():
                                "residential miles with speedlimit 0, the 25 mph default" + ONCE, "DataSF 3t7b-gebn", q % ("3t7b-gebn", speed_src.read_on)),
         "speed_camera_sites": u(len(cameras), "speed camera site ids placed on a block (the street lane's rule): one id per direction of travel, at %d distinct points; SFMTA counts the same cameras as 33 locations, the count its cost per location is for" % len(cam_points), "DataSF d5uh-bk84", q % ("d5uh-bk84", cam_src.read_on)),
         "speed_camera_corridor_miles": u(sum(once.get(c, 0) for c in cam_segs), "miles of camera corridor blocks" + ONCE, "DataSF d5uh-bk84, 3psu-pn9h", q % ("d5uh-bk84", cam_src.read_on)),
+        "arterial_midblock_ped_blocks": u(len(mid_ped), "arterial and major blocks with at least one midblock crash injuring a pedestrian in the window (the crash's first street_block_cnns block)",
+                                          "DataSF crash records via crash-profiles.py; " + st_src, "[inference — mine]"),
+        "phb_sites": u(unsig_art + art_blocks, "unsignalized arterial intersections (%d) plus every arterial and major block (%d), one beacon each: the reach counts midblock crashes on any arterial block, so every one is priced, not only the blocks that had a crash in the window" % (unsig_art, art_blocks),
+                       st_src + "; " + sig_tag, "[inference — mine]"),
+        "rrfb_sites": u(ctrl["uncontrolled"] + coll_blocks, "intersections with no signal and no stop sign (%d) plus every collector block (%d), one beacon each, for the midblock crossings the reach counts" % (ctrl["uncontrolled"], coll_blocks),
+                        st_src + "; " + stop_tag, "[inference — mine]"),
+        "plan_sep_new_miles": u(sum(sr["blocks"]["ft"][i] for i in plan_new_idx) / 5280.0,
+                                "miles of Biking and Rolling Plan separated blocks (streets.json plan S) with no Class I path or Class IV lane today (components.json), as drawn",
+                                "site/data/street-roles/streets.json; site/data/bike-history/components.json", "[inference — mine]"),
+        "local_main_corners": u(len({sr["blocks"][e][i] for i in lm_idx for e in ("a", "b")}),
+                                "corners along the main-street blocks the Street Roles map makes local in %s, each a turn rule's site"
+                                % local_mains.DEFAULT_AREA, "site/data/street-roles/streets.json blocks role, cls, a, b",
+                                "[inference — mine]"),
+        "local_main_miles": u(sum(sr["blocks"]["ft"][i] for i in lm_idx) / 5280.0,
+                              "miles of those blocks in %s (streets.json ft, as drawn)" % local_mains.DEFAULT_AREA,
+                              "site/data/street-roles/streets.json", "[inference — mine]"),
+        "local_main_miles_citywide": u(sum(sr["blocks"]["ft"][i] for i in lm_all) / 5280.0,
+                                       "miles of the same blocks citywide", "site/data/street-roles/streets.json", "[inference — mine]"),
         "slip_lanes": {"value": None, "how": "no city dataset of slip lanes (channelized right turns) was found in the DataSF catalog on 2026-11-25", "source": None, "tag": "[unretrieved — verify]"},
     }
 
@@ -826,6 +910,8 @@ def compute():
         "miles_drawn_vs_once": {k: [round(raw[k], 1), round(miles[k], 1)] for k in sorted(raw)},
         "police_control_device_by_node_class": police_ctrl,
         "results_json_signals_at_intersections": res.get("signals_at_intersections", {}).get("intersections_with_signal"),
+        # how much the 0.5 km mobile camera site rule keeps: near 1 means it barely restricts the mobile cameras' reach
+        "mobile_site_500m_share": round(sum(1 for r in recs if "mobile_site_500m" in r["tags"]) / len(recs), 4) if recs else None,
     }
     out = {
         "about": __doc__.split("\n")[0],
@@ -836,7 +922,7 @@ def compute():
         "groups": groups,
         "units": units,
         # the blocks two place classes stand on, for analysis/crash-profiles/outcomes.py
-        "place_blocks": {"ltn_cell": sorted(in_cell), "slow_street": sorted(c for c in slow if c in net.surface),
+        "place_blocks": {"local_main": sorted(local_main), "ltn_cell": sorted(in_cell), "slow_street": sorted(c for c in slow if c in net.surface),
                          "hin": sorted(hin24["blocks"]), "limit20": sorted(c for c in limit20 if c in net.surface)},
         "checks": checks,
         "sources": {
@@ -857,6 +943,8 @@ def main():
     if text != old:
         with open(OUT, "w", encoding="utf-8") as f:
             f.write(text)
+    print("mobile camera sites: %s of crashes within 0.5 km of a 2022 HIN block or a school"
+          % out["checks"]["mobile_site_500m_share"])
     print("crashes %d, %d groups, %d place classes; wrote %s%s" % (len(recs), len(groups), len(classes),
           os.path.relpath(OUT, ROOT), "" if text != old else " (unchanged)"), file=sys.stderr)
 

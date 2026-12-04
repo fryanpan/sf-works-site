@@ -1,0 +1,800 @@
+{
+ "about": "Each fix's place in the explorer. A fix is ranked and stacked on its own; a step is something a fix needs before it can be built (a law, a plan, a pilot); a subset is a part of a fix; a duplicate is the same thing as another fix under another name. A step, subset or duplicate keeps no figures of its own: its card is folded into its parent's, which lists it under Needs or Includes, and its id opens the parent. parent is a fix id or a list of them. removed: fixes taken off the explorer because their records name no concrete SF program, place or amount (2026-12-03); they are neither listed, ranked nor stacked.",
+ "fixes": {
+  "aeb-fleet-and-mandate": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A vehicle technology with its own crash effect; the parent of the city purchasing rule."
+  },
+  "alcohol-tax-increase": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A price that cuts driving or a risky behaviour directly."
+  },
+  "all-red-clearance": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "all-way-stop-conversion": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "area-cordon-congestion-charge": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A price that cuts driving or a risky behaviour directly."
+  },
+  "area-wide-engineered-20mph-zones": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A planned area-wide calming scheme with its own area studies; a scope alternative to street-by-street humps in its conflict set."
+  },
+  "automated-vehicle-fleets": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A vehicle change with its own crash effect."
+  },
+  "bac-limit-0-05": {
+   "class": "fix",
+   "parent": null,
+   "reason": "The lower limit itself changes drinking before driving; it is the treatment, not an enabler of another fix."
+  },
+  "back-in-angle-parking-and-driveway-design": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "bar-hours-outlets-and-server-rules": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A rule whose change itself alters behaviour on the street."
+  },
+  "bike-lane-parking-cameras": {
+   "class": "subset",
+   "parent": "double-parking-and-loading-enforcement",
+   "reason": "Camera tickets for blocking bike lanes are named inside the double-parking and loading enforcement fix."
+  },
+  "bike-running-lights": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "blind-spot-and-lane-keeping-assist": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A vehicle change with its own crash effect."
+  },
+  "bus-stop-boarding-islands": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A transit or curb change with its own effect."
+  },
+  "camera-enforced-filters-state-law": {
+   "class": "step",
+   "parent": "ltn-cell-program-citywide",
+   "reason": "A state law letting a camera stand in for a planter; the crash cut comes from filtering the cells, which the LTN cell program already ranks."
+  },
+  "child-restraint-distribution-and-inspection": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "circulation-plan-sectors": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A downtown sector plan, a different geometry from residential cells; an alternative in its conflict set."
+  },
+  "citywide-daylighting-every-corner": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Paint everywhere with posts only where ignored, an alternative to hardening at chosen corners."
+  },
+  "citywide-default-20mph": {
+   "class": "fix",
+   "parent": null,
+   "reason": "The unposted-street version of the 20 mph limit; a scope alternative in its conflict set."
+  },
+  "citywide-per-mile-charge": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A price that cuts driving or a risky behaviour directly."
+  },
+  "citywide-signal-retiming-safe-speed": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect."
+  },
+  "citywide-speed-camera-network": {
+   "class": "fix",
+   "parent": null,
+   "reason": "The parent of the camera-cap step: hundreds of fixed and mobile sites, a scale-up of fixed cameras that needs state law."
+  },
+  "civil-red-light-penalty-opt-in": {
+   "class": "step",
+   "parent": "red-light-cameras",
+   "reason": "Opting into SB 720's civil fine is a funding and legal route to more red-light camera sites, so its benefit is that of red-light cameras."
+  },
+  "community-area-safety-plans": {
+   "class": "step",
+   "parent": [
+    "curb-extension-tighter-corner",
+    "new-traffic-signal",
+    "vertical-calming-residential",
+    "high-visibility-crosswalk"
+   ],
+   "reason": "A neighbourhood planning process whose crash cut comes from the bulb-outs, signals, signs and calming it installs, all listed separately."
+  },
+  "connected-network-plan": {
+   "class": "step",
+   "parent": "quick-build-separated-lane",
+   "reason": "A plan and schedule for building protected lanes, merged into the one Protected bike lanes card (already decided)."
+  },
+  "corridor-traffic-calming-through-roads": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "countdown-signals": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect."
+  },
+  "crossing-guardrail": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "curb-extension-tighter-corner": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "curb-protected-bike-lane": {
+   "class": "duplicate",
+   "parent": "quick-build-separated-lane",
+   "reason": "The same protected bike lane in concrete instead of posts, merged into the one Protected bike lanes card (already decided)."
+  },
+  "curbed-median": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A corridor median that stops mid-block turns; an alternative left-turn treatment in its conflict set."
+  },
+  "daylighting-hardened": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Hardened corners at a place, an alternative to citywide paint in the daylighting conflict set."
+  },
+  "delivery-and-ride-hail-fleet-rules": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Covers private delivery and ride-hail fleets, which the city fleet cards do not."
+  },
+  "demand-based-parking-pricing": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A price that cuts driving or a risky behaviour directly."
+  },
+  "dilemma-zone-detection": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect."
+  },
+  "direct-vision-standard-trucks": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A truck design standard that includes side guards."
+  },
+  "door-awareness-education": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "door-zone-buffer": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "double-parking-and-loading-enforcement": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Curb management plus camera tickets keep vehicles out of moving lanes; the parent of bike-lane cameras and loading zones."
+  },
+  "dui-checkpoints-and-limits": {
+   "class": "duplicate",
+   "parent": [
+    "publicized-sobriety-checkpoints",
+    "bac-limit-0-05",
+    "ignition-interlocks-all-offenders",
+    "late-night-transit"
+   ],
+   "reason": "A bundle of four drink-driving fixes that are each listed on their own; keep the four (fix-map.py already bundles it with them)."
+  },
+  "electronic-stability-control": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A vehicle change with its own crash effect."
+  },
+  "exclusive-pedestrian-phase": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "failure-to-yield-cameras": {
+   "class": "fix",
+   "parent": null,
+   "reason": "An enforcement treatment with its own crash effect."
+  },
+  "fixed-object-removal-breakaway": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "fixed-speed-cameras": {
+   "class": "fix",
+   "parent": null,
+   "reason": "SF's current 33 sites, the version possible under today's cap; kept as the alternative to the larger network that needs the cap lifted."
+  },
+  "fleet-purchasing-safety-rating-rule": {
+   "class": "subset",
+   "parent": "aeb-fleet-and-mandate",
+   "reason": "The AEB fix is priced as exactly this city fleet purchasing rule, so the purchasing rule's AEB part is inside it; the front-end rating part overlaps pedestrian-protecting-front-ends."
+  },
+  "grade-separated-crossing": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "heavy-truck-street-and-time-limits": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A vehicle change with its own crash effect."
+  },
+  "helmet-promotion": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "high-friction-surface": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "high-visibility-crosswalk": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "ignition-interlocks-all-offenders": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A sanction on convicted drivers with its own crash effect."
+  },
+  "in-vehicle-impairment-detection": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Covers every driver in new cars, not only convicted ones as interlocks do."
+  },
+  "income-scaled-speeding-fines": {
+   "class": "fix",
+   "parent": null,
+   "reason": "The penalty structure is itself the deterrent; no other card ranks it."
+  },
+  "isa-city-fleet": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Reaches only city and contracted vehicles, a different fleet from the new-car mandate."
+  },
+  "isa-for-repeat-speeders": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Reaches only repeat offenders, a different group from the fleet and new-car versions."
+  },
+  "isa-new-vehicles-mandate": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Reaches every new car, a different fleet from the city fleet or repeat offenders."
+  },
+  "jaywalking-law-and-crossing-network": {
+   "class": "step",
+   "parent": "pedestrian-hybrid-beacon",
+   "reason": "The street change it calls for is a controlled crossing at desire lines, which the midblock signal, beacon and RRFB fixes already rank; the law part only frames it."
+  },
+  "lane-narrowing-same-lanes": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "lane-reduction-road-diet": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "late-night-transit": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A service change with its own effect on drink-driving."
+  },
+  "leading-bike-interval": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect."
+  },
+  "leading-pedestrian-interval": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "left-turn-calming-hardened-centerline": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "left-turn-lane-channelisation": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "left-turn-restrictions": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A real alternative to the other left-turn treatments in its conflict set."
+  },
+  "left-turn-safety-campaign": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "lift-camera-cap": {
+   "class": "step",
+   "parent": "citywide-speed-camera-network",
+   "reason": "A state law change that only allows more camera sites; its benefit is the larger camera network (already decided)."
+  },
+  "local-access-main-streets": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A street change with its own crash effect, measured on SF's own car-free Market Street."
+  },
+  "longer-crossing-time-older-pedestrians": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "lower-speed-limits": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A corridor-by-corridor posted limit under AB 43, a scope alternative to the citywide limits in its conflict set."
+  },
+  "ltn-cell-program-citywide": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Filters every residential cell; the parent of the camera-filter law step."
+  },
+  "ltn-cells-calmed-bike-corridors": {
+   "class": "duplicate",
+   "parent": "ltn-cell-program-citywide",
+   "reason": "The LTN cell program plus humps on its bike streets, and it scores the same 13.11 KSI a year as the LTN program alone, so the two rank as one."
+  },
+  "mass-media-with-dui-enforcement": {
+   "class": "subset",
+   "parent": "publicized-sobriety-checkpoints",
+   "reason": "Paid media only works alongside enforcement and is the publicity half of publicized sobriety checkpoints, which are in a conflict set with it."
+  },
+  "median-refuge-island": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A crossing refuge at one place, a different scope and purpose from a corridor median."
+  },
+  "micromobility-speed-and-night-limits": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A vehicle change with its own crash effect."
+  },
+  "midblock-pedestrian-signal": {
+   "class": "duplicate",
+   "parent": "pedestrian-hybrid-beacon",
+   "reason": "A signal for people crossing midblock, which the hybrid beacon now covers at arterial midblock crossings with the same crashes; the beacon is the one SF installs and the one priced."
+  },
+  "mini-roundabout-traffic-circle": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A speed treatment with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "mode-shift-safety-in-numbers": {
+   "class": "step",
+   "parent": [
+    "area-cordon-congestion-charge",
+    "citywide-per-mile-charge",
+    "muni-corridor-package",
+    "muni-frequency-10pct",
+    "ltn-cell-program-citywide"
+   ],
+   "reason": "Its own record calls it a crediting rule, not a fix: it says how much a traffic cut from pricing, transit or filters is worth, so its benefit belongs to those levers."
+  },
+  "motorcycle-abs-and-protective-gear": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A vehicle change with its own crash effect."
+  },
+  "muni-corridor-package": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Lanes, bulbs and priority along whole bus lines; the parent of transit signal priority."
+  },
+  "muni-frequency-10pct": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A transit or curb change with its own effect."
+  },
+  "muni-signal-priority": {
+   "class": "subset",
+   "parent": "muni-corridor-package",
+   "reason": "Transit signal priority is one component of the Muni Forward corridor package, which fix-map.py says already holds it."
+  },
+  "municipal-fleet-bus-safety-standard": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Covers Muni buses, which the truck standard and ISA fleet cards do not."
+  },
+  "neighbourhood-signed-20mph-zones": {
+   "class": "fix",
+   "parent": null,
+   "reason": "The neighbourhood version of the signed 20 mph limit, doable without the citywide change; a scope alternative in its conflict set."
+  },
+  "new-traffic-signal": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "no-late-night-signal-flash": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect."
+  },
+  "no-turn-on-red": {
+   "class": "fix",
+   "parent": null,
+   "reason": "The rule itself removes the conflict at the corner; it is the treatment, not an enabler."
+  },
+  "older-driver-signs-and-licensing": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A rule whose change itself alters behaviour on the street."
+  },
+  "one-way-to-two-way-conversion": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "parking-cash-out-enforced": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A price that cuts driving or a risky behaviour directly."
+  },
+  "parking-removal-near-junctions-and-on-bike-routes": {
+   "class": "duplicate",
+   "parent": "daylighting-hardened",
+   "reason": "The bike lane's record of corner daylighting, the same treatment as hardened daylighting and in its conflict set; its along-the-lane part is the door-zone buffer."
+  },
+  "passenger-loading-zones": {
+   "class": "subset",
+   "parent": "double-parking-and-loading-enforcement",
+   "reason": "Loading zones away from moving lanes are the curb-management half of the double-parking and loading enforcement fix."
+  },
+  "pedestrian-education": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "pedestrian-hybrid-beacon": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "pedestrian-protecting-front-ends": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A new-vehicle design standard with its own effect."
+  },
+  "phone-detection-cameras": {
+   "class": "fix",
+   "parent": null,
+   "reason": "An enforcement treatment with its own crash effect."
+  },
+  "police-speed-enforcement": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "post-crash-care-ems-and-trauma": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A rule whose change itself alters behaviour on the street."
+  },
+  "protected-intersection": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "protected-left-turn-phase": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "publicized-sobriety-checkpoints": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Enforcement with its own crash effect; the parent of the paid-media fix."
+  },
+  "quick-build-separated-lane": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Carries the merged Protected bike lanes card (already decided), since it is the computable record of the three."
+  },
+  "rail-track-crossings": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A transit or curb change with its own effect."
+  },
+  "raised-crosswalk-or-intersection": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "raised-side-street-crossing": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "random-breath-testing": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A different enforcement model (no suspicion, very high volume) from publicized checkpoints."
+  },
+  "rear-visibility": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A vehicle change with its own crash effect."
+  },
+  "rectangular-rapid-flashing-beacon": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "red-light-cameras": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A camera program with its own crash effect; the parent of the civil-penalty opt-in."
+  },
+  "red-transit-lanes": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Has its own crash effect for lane separation, which the Muni corridor package's mode-shift-only figure does not hold."
+  },
+  "ride-hail-and-safe-ride-home": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A transit or curb change with its own effect."
+  },
+  "rotating-mobile-camera-coverage": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A different delivery model (few units moving weekly among signed sites) from fixed sites, with its own Victoria and ACT evidence."
+  },
+  "roundabout-conversion": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "rpp-permit-price-increase": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A price that cuts driving or a risky behaviour directly."
+  },
+  "safe-passing-enforcement": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A rule whose change itself alters behaviour on the street."
+  },
+  "safe-streets-for-seniors-program": {
+   "class": "step",
+   "parent": [
+    "median-refuge-island",
+    "longer-crossing-time-older-pedestrians",
+    "curb-extension-tighter-corner"
+   ],
+   "reason": "A targeting program that places refuges, longer crossing times and curb extensions where older people walk; each of those is already a listed fix."
+  },
+  "school-crossing-guards": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "school-streets-citywide-program": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Closes the block in front of each school; the parent of school zone measures."
+  },
+  "school-zone-measures": {
+   "class": "duplicate",
+   "parent": "school-streets-citywide-program",
+   "reason": "Its School Streets part is the citywide School Streets program and its 15 mph limits are the posted-limit fix at schools; keep the citywide program."
+  },
+  "seat-belt-enforcement-rear-seat": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "section-control-corridor-cameras": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Average-speed timing over a stretch is a different treatment from spot cameras and stops the slow-at-the-camera effect."
+  },
+  "separated-path-roundabout": {
+   "class": "fix",
+   "parent": null,
+   "reason": "The bike-path version of a roundabout, an alternative in its conflict set."
+  },
+  "setback-stop-line-and-bike-box": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "shorter-pedestrian-waits": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect."
+  },
+  "sideshow-and-street-racing-countermeasures": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A rule whose change itself alters behaviour on the street."
+  },
+  "signal-head-visibility": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect."
+  },
+  "single-colored-bike-crossing": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "slip-lane-removal": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "slow-streets-network": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A lighter signed network, an alternative to full cell filtering in its conflict set."
+  },
+  "speed-awareness-courses": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "speed-feedback-signs": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A speed treatment with its own crash effect."
+  },
+  "split-phase-bike-signal": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect."
+  },
+  "stop-and-turn-cameras": {
+   "class": "fix",
+   "parent": null,
+   "reason": "An enforcement treatment with its own crash effect."
+  },
+  "stop-as-yield-at-red-lights": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Applies to red lights, a different rule from the stop-sign version."
+  },
+  "stop-as-yield-law": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Applies to stop signs, a different rule from the red-light version."
+  },
+  "stop-warning-beacons": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "street-hierarchy-through-network": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Kept as a fix: its effect comes from Dutch Sustainable Safety evaluations and Bryan chose its cells-and-mains pricing on 2026-11-29; it is an alternative to the LTN program in its conflict set."
+  },
+  "street-lighting-upgrade": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "superblock-and-car-free-centre-program": {
+   "class": "duplicate",
+   "parent": "ltn-cell-program-citywide",
+   "reason": "Its record names no SF place or scope, a superblock is a low-traffic cell by another name, and it already takes the LTN cell program's effect."
+  },
+  "surface-hazard-repair": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "systemic-hin-intersection-program": {
+   "class": "step",
+   "parent": [
+    "leading-pedestrian-interval",
+    "daylighting-hardened",
+    "left-turn-calming-hardened-centerline",
+    "protected-left-turn-phase"
+   ],
+   "reason": "A program that installs a fixed package of four listed fixes at every qualifying HIN signal, so its benefit is theirs (fix-map.py already bundles it with them)."
+  },
+  "truck-side-guards": {
+   "class": "subset",
+   "parent": "direct-vision-standard-trucks",
+   "reason": "The direct vision standard's own text requires side guards on the same city, franchise, contractor and permitted trucks."
+  },
+  "truncated-cycle-track": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "twenty-four-seven-sobriety": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A rule whose change itself alters behaviour on the street."
+  },
+  "twenty-mph-every-street-state-law": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Kept as a fix: it is the only card where arterials and collectors get 20 mph, and the state law is its legal path, not a separate benefit."
+  },
+  "two-way-track-crossing-redesign": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A physical change to the street with its own crash effect."
+  },
+  "usage-based-insurance-telematics": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  },
+  "vehicle-exit-warning": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A vehicle change with its own crash effect."
+  },
+  "vehicle-weight-pricing": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A price that cuts driving or a risky behaviour directly."
+  },
+  "vertical-calming-residential": {
+   "class": "fix",
+   "parent": null,
+   "reason": "Street-by-street humps, a scope alternative to the area-wide engineered zones in its conflict set."
+  },
+  "yellow-change-interval-standard": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A signal operation change with its own crash effect. It is an alternative within a conflict set, not a step of another fix."
+  },
+  "yield-enforcement-and-education": {
+   "class": "fix",
+   "parent": null,
+   "reason": "A behaviour program that acts on crashes directly, not through another listed fix."
+  }
+ },
+ "removed": {
+  "post-crash-care-ems-and-trauma": "Its record names no SF program, place or amount to add to today's EMS and trauma care.",
+  "pedestrian-education": "Its record names no SF pedestrian campaign; the one budget line it cites is a general street safety education and communications budget.",
+  "door-awareness-education": "Its record names no SF dooring campaign, place or amount."
+ }
+}

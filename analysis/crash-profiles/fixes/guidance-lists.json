@@ -756,7 +756,7 @@
     "list": "vz-cities",
     "item": "Speed cameras (Helsinki; VZ SF table)",
     "how": "per note research/notes/safe-streets-2026-10/2026-10-22-fhwa-and-vz-cities.mdx",
-    "match": "specific"
+    "match": "general"
    },
    {
     "list": "who-irap",
@@ -768,7 +768,7 @@
     "list": "nhtsa-ctw",
     "item": "Ch. 4 Speeding and Speed Management: Speed Safety Camera Enforcement (5 stars)",
     "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)",
-    "match": "specific"
+    "match": "general"
    },
    {
     "list": "fhwa-psc",
@@ -2001,7 +2001,7 @@
     "list": "nhtsa-ctw",
     "item": "Ch. 4 Speeding and Speed Management: Speed Safety Camera Enforcement (5 stars)",
     "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)",
-    "match": "specific"
+    "match": "general"
    },
    {
     "list": "fhwa-psc",
@@ -2161,7 +2161,7 @@
     "list": "nhtsa-ctw",
     "item": "Ch. 4 Speeding and Speed Management: Speed Safety Camera Enforcement (5 stars)",
     "how": "primary — read 2026-11-28 (subagent read the full 11th ed. PDF via Wayback snapshot 20260611165646; nhtsa.gov returns 403)",
-    "match": "specific"
+    "match": "general"
    },
    {
     "list": "fhwa-psc",
@@ -2897,6 +2897,30 @@
    "list": "nacto",
    "why": "Dropped: City Limits names slow zones \"in sensitive areas\" without naming schools.",
    "resolution": "dropped"
+  },
+  {
+   "fix": "rotating-mobile-camera-coverage",
+   "list": "nhtsa-ctw",
+   "why": "Countermeasures That Work's item is Speed Safety Camera Enforcement, every camera type together; it does not name mobile cameras as a countermeasure of their own, so it is a general match.",
+   "resolution": "general"
+  },
+  {
+   "fix": "fixed-speed-cameras",
+   "list": "nhtsa-ctw",
+   "why": "Countermeasures That Work's item is Speed Safety Camera Enforcement, every camera type together; it does not name fixed cameras as a countermeasure of their own, so it is a general match.",
+   "resolution": "general"
+  },
+  {
+   "fix": "section-control-corridor-cameras",
+   "list": "nhtsa-ctw",
+   "why": "Countermeasures That Work's item is Speed Safety Camera Enforcement, every camera type together; it does not name section (point-to-point) control as a countermeasure of its own, so it is a general match.",
+   "resolution": "general"
+  },
+  {
+   "fix": "fixed-speed-cameras",
+   "list": "vz-cities",
+   "why": "The toolkits' item is \"Speed cameras\", with no camera type named, so it is a general match for fixed cameras (and a specific one for the camera network).",
+   "resolution": "general"
   }
  ]
 }

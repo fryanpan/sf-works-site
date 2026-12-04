@@ -163,7 +163,7 @@
   },
   {
    "id": "quick-build-separated-lane",
-   "name": "Quick-build bike lane separated by flex posts",
+   "name": "Build the Biking and Rolling Plan's separated bikeways with posts",
    "lever": "street design",
    "how_it_works": "Posts and a buffer, often with parked cars moved out, separate the bike lane from moving traffic at a fraction of a concrete rebuild.",
    "groups": [

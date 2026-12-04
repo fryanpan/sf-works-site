@@ -50,6 +50,27 @@
     "title": "Ghent circulation plan evaluation 2019",
     "url": "https://www.Stad.Gent/sites/default/files/onepager/cta/Evaluatierapport%20Circulatieplan%20Gent%202019%20finaal.pdf",
     "tag": "[primary — read 2026-10-18, per note]"
+   },
+   "sectors": {
+    "area": "District 3 (Financial District, Union Square, Chinatown, North Beach), lib/local_mains.DEFAULT_AREA, the downtown core the local-access-main-streets fix also uses. The fix record names no SF area of its own, only \"a downtown with no single ring\".",
+    "blocks": "Every block of the Street Roles map (site/data/street-roles/streets.json) in District 3 whose role is local or bike, the map's local-traffic-only roles, of any street class (lib/local_mains.sectors()). The area's through-role blocks are the ring that takes the traffic that can no longer cross a sector.",
+    "traffic": {
+     "low": 0.83,
+     "mid": 0.63,
+     "high": 0.56
+    },
+    "traffic_how": "Traffic on the sector blocks as a share of today's. Middle: Ghent's motor traffic toward the core, -37% at the peaks, 2016 to 2018 (Stad Gent, Evaluatierapport Circulatieplan 2019, p. 71; p. 141 prints -36%). Low: Ghent's traffic into and out of the centre, -17% (p. 140). High: Groningen's inner city, -44% after its 1977 sector plan (From Woonerf to Residential Area, 1982, as TRID 187413 summarises it [secondary — verify]). All before and after, with no comparison area. The measured fall holds the plan's own mode shift, so it replaces the car-trip cut on these blocks; the citywide car-trip cut stays on residential streets elsewhere.",
+    "ring": {
+     "low": 1.14,
+     "mid": 1.14,
+     "high": 1.0
+    },
+    "ring_how": "Traffic on the area's through-role blocks as a share of today's: Ghent's R40 ring road, +14% at the peaks (p. 140), at the low and middle; none at the high, as London's LTN boundary roads rose only 1% on the mean (Thomas and Aldred 2024). Ghent's inner distributor N430 rose 40%, which no through block here takes [inference — mine].",
+    "source": {
+     "title": "Stad Gent, Evaluatierapport Circulatieplan Gent 2019",
+     "url": "https://www.Stad.Gent/sites/default/files/onepager/cta/Evaluatierapport%20Circulatieplan%20Gent%202019%20finaal.pdf",
+     "tag": "[primary — read 2026-10-31, per the circulation plans evidence note in sf-works]"
+    }
    }
   },
   "citywide-per-mile-charge": {

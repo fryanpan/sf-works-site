@@ -53,7 +53,7 @@ WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph
              on; null where no such route exists within LIMIT_MIN.
     bike     the shortest legal ride at RIDE_MPH (10 mph), any street.
     bike_c   the fastest ride using only blocks and moves at least COMFORT_PCT% of riders are comfortable on.
-    tiers    walk and bike again at each of TIERS (5% to 95%), each its own search (tiers.json); walk_c and bike_c
+    tiers    walk and bike again at each of TIERS (10% to 90%), each its own search (tiers.json); walk_c and bike_c
              are the COMFORT_PCT tier's. No stretch mid route is walked with the bike.
   The straight gaps from home and from the place to their corners are walked or ridden at the mode's speed.
 CAR  The Daily Trips map's car rule (full-map.py car_minutes: OpenStreetMap's drivable streets at SFCTA's 13.4 mph
@@ -473,10 +473,9 @@ BIKE_C_RULE = "tiers"   # recorded in routes.json, high.json, nth.json and assig
 # search keeps only the blocks and corner moves at least r% of people are comfortable on (the network's whole-point
 # levels, residents-travel.py Net.level) and finds the fastest route on them, walking or riding the whole way; the
 # straight gaps from home and to the place are walked or ridden at the mode's speed. A tier's route is its own, so a
-# confident rider's is faster. Steps of 5 points: each search runs in seconds on the VM, so 19 tiers cost little more
-# than the 9 of a 10-point step and halve the rounding. The 70% tier is the "comfortable route" the page draws and
+# confident rider's is faster. Steps of 10 points, 10% to 90%: nine searches per mode. The 70% tier is the "comfortable route" the page draws and
 # times (walk_c, bike_c: COMFORT_PCT).
-TIERS = list(range(5, 100, 5))
+TIERS = list(range(10, 100, 10))
 SPEED = {"walk": WALK_FPM, "bike": RIDE_FPM}
 
 
@@ -2186,11 +2185,11 @@ def subset_modes(mask):
 # Counting by share (Bryan, 2026-12-04: "for bikers that are in the top 20% most comfortable, would be fine going on
 # routes that only 20% of people feel safe on. And so on."). Tier r's route (TIERS) is the one open to the people at
 # ease on every block and crossing that r% of people are comfortable on, so it stands for the residents whose own bar
-# lies between r - 5 and r percent: each tier carries TIER_W of them, and the 5% whose bar is above 95% have no tier
+# lies between r - 10 and r percent: each tier carries TIER_W of them, and the 10% whose bar is above 90% have no tier
 # (no block scores 100%). A trip's expected share is the sum over tiers of TIER_W x p_competitive() of that tier's
 # route; a block's figure is its residents times that share. Under the step below that sum is the largest competitive
 # tier (a stricter tier's route is never faster), so every share is a whole number of tiers.
-TIER_W = 0.05
+TIER_W = 0.10
 I70 = TIERS.index(COMFORT_PCT)   # the 70% tier: the route the page draws and times
 
 
@@ -3066,7 +3065,7 @@ def about(d):
         "<p><b>Walk and bike</b> on the Street Roles network the comfort score uses, walking at %d feet a minute "
         "(about 3 mph) and riding at %d mph. People differ in what they'll walk or ride on, so we count each trip by "
         "share. Our comfort score (Jensen's Danish ratings, the bike levels set to SFMTA's 2023 survey) gives every "
-        "block and crossing the share of people comfortable on it. For each level from 5%% to 95%%, in steps of 5, we "
+        "block and crossing the share of people comfortable on it. For each level from 10%% to 90%%, in steps of 10, we "
         "find the fastest walk and the fastest ride that use only blocks and crossings at that level or higher. "
         "Someone whose bar sits at that level takes that route. A trip type's figure is the share of residents whose "
         "own route is competitive with the car, so a confident rider can count where a cautious one doesn't. The "

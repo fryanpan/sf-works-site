@@ -111,22 +111,22 @@ class Tiers(unittest.TestCase):   # counting by share (Bryan, 2026-12-04)
     def test_share_is_the_largest_competitive_tier(self):
         # under the step, the sum over tiers of width x p is the largest tier whose route is competitive
         self.assertAlmostEqual(CM.tier_share(upto(12.0, 50), 10.0, "grocery"), 0.50)
-        self.assertAlmostEqual(CM.tier_share(flat(12.0), 10.0, "grocery"), 0.95)   # nobody's bar is past 95%
+        self.assertAlmostEqual(CM.tier_share(flat(12.0), 10.0, "grocery"), 0.90)   # nobody's bar is past 90%
         self.assertAlmostEqual(CM.tier_share(flat(16.0), 10.0, "grocery"), 0.0)
-        tl = [10.0 + 1.0 * q for q in range(len(CM.TIERS))]   # slower at each stricter tier: 15.0 at tier 30
+        tl = [10.0 + 2.5 * q for q in range(len(CM.TIERS))]   # slower at each stricter tier: 15.0 at tier 30
         self.assertAlmostEqual(CM.tier_share(tl, 10.0, "grocery"), 0.30)
 
     def test_seventy_tier_is_the_drawn_route(self):
         self.assertEqual(CM.TIERS[CM.I70], CM.COMFORT_PCT)
 
     def test_best_of_modes_per_tier(self):
-        self.assertEqual(CM.tier_best([upto(10.0, 20), upto(20.0, 60)])[:5], [10.0, 10.0, 10.0, 10.0, 20.0])
+        self.assertEqual(CM.tier_best([upto(10.0, 20), upto(20.0, 60)])[:5], [10.0, 10.0, 20.0, 20.0, 20.0])
 
     def test_transit_walk_legs(self):
-        ex = [0.0] * 10 + [2.0] * 5 + [None] * 4   # a leg with a detour from 55% and no comfortable walk past 75%
+        ex = [0.0] * 5 + [2.0] * 2 + [None] * 2   # a leg with a detour from 60% and no comfortable walk past 70%
         tt = CM.transit_tiers(20.0, ex)
         self.assertEqual(tt[0], 20.0)
-        self.assertEqual(tt[10], 22.0)
+        self.assertEqual(tt[5], 22.0)
         self.assertIsNone(tt[-1])
         self.assertEqual(CM.transit_tiers(20.0, None), flat(20.0))   # no legs on file: not scored
 
@@ -149,14 +149,14 @@ class Spread(unittest.TestCase):   # R2, R3
 
     def test_share_is_flow_weighted(self):
         x = CM.spread(self.PER, self.WT, self.pt(), "work")
-        # trip 0 by Muni at every tier (0.95 of 5), trip 1 by bike to 80% (0.80 of 3)
-        self.assertAlmostEqual(x["share"], (5 * 0.95 + 3 * 0.80) / 20)
+        # trip 0 by Muni at every tier (0.90 of 5), trip 1 by bike to 80% (0.80 of 3)
+        self.assertAlmostEqual(x["share"], (5 * 0.90 + 3 * 0.80) / 20)
         self.assertEqual(x["n"], 20)
 
     def test_subsets(self):
         x = CM.spread(self.PER, self.WT, self.pt(), "work")
         s = CM.subset_shares(x)
-        self.assertEqual(s[1 - 1], round(1000 * 5 * 0.95 / 20))    # Muni only: trip 0
+        self.assertEqual(s[1 - 1], round(1000 * 5 * 0.90 / 20))    # Muni only: trip 0
         self.assertEqual(s[2 - 1], round(1000 * 3 * 0.80 / 20))    # Bike only: trip 1
         self.assertEqual(s[4 - 1], round(1000 * 5 * 0.50 / 20))    # Walk only: trip 0 to 50%
         self.assertEqual(s[7 - 1], round(1000 * x["share"]))
@@ -219,12 +219,12 @@ class MapData(unittest.TestCase):
         self.assertAlmostEqual(MAP["headline"]["work"], MAP["work_commuter_share"] * MAP["commuters"], delta=0.001 * MAP["commuters"])
 
     def test_shares_are_whole_tiers(self):
-        # under the step every share is a whole number of 5-point tiers, and none passes 95%
+        # under the step every share is a whole number of 10-point tiers, and none passes 90%
         for c, kinds in MAP["tshare"].items():
             for k, col in kinds.items():
                 for v in col:
                     if v is not None:
-                        self.assertTrue(all(x % 5 == 0 and 0 <= x <= 95 for x in v), (c, k, v))
+                        self.assertTrue(all(x % 10 == 0 and 0 <= x <= 90 for x in v), (c, k, v))
 
     def test_build_checks(self):   # R15
         self.assertEqual(CM.checks(MAP), [])

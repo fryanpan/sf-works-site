@@ -3,6 +3,7 @@
 
     ~/.venvs/sf-works-geo/bin/python tools/travel/muni-actual-waits.py --gtfs muni.zip     # Mac, light
     ~/.venvs/sf-works-geo/bin/python tools/travel/muni-actual-waits.py --check
+    python3 tools/travel/muni-actual-waits.py --compare out/convenience-map/map.json out/convenience-map/map-ewt.json ...
 
 Bryan, 2026-12-03, on the convenience map's Muni times: "let's use actual wait times per line from our excess wait
 analysis", then crowding as an in-vehicle multiplier of 1.4 from our own 511 occupancy reads, buses only, with 1.2 to
@@ -55,6 +56,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import statistics
 import zipfile
 
@@ -374,12 +376,53 @@ def keys():
     return {"cut": KEY_CUT, "keys": out}
 
 
+SCHOOL = {"elementary", "middle", "high"}
+
+
+def headline(d, car=False):
+    """The page's headline per trip type, as convenience-map-core.js recount() counts it for the whole city with every
+    mode checked: residents whose best comfortable option is within the cut, schools at 2x (cut2; high school weighted
+    by students), work as work_commuter_share; with the car switch, trips other than school at 1.1x. Percent."""
+    best, out = len(d["modes"]), {}
+    for ki, (k, _l) in enumerate(d["kinds"]):
+        if k == "work":
+            out[k] = 100 * (d["cut1.1"] if car else d)["work_commuter_share"]
+            continue
+        y = n = 0.0
+        for i, p in enumerate(d["pop"]):
+            x = d["rows"][i][ki]
+            if not x:
+                continue
+            if k == "high":
+                w = d["school"]["high"]["students"][i] or 0
+                n += w
+                y += w * (d["cut2"]["high_share"]["best"][i] or 0)
+                continue
+            cut = 2.0 if k in SCHOOL else (1.1 if car else 1.5)
+            n += p
+            y += p if x[best] is not None and x[best] <= cut + 1e-9 else 0
+        out[k] = 100 * y / n if n else None
+    return out
+
+
+def compare(files):
+    maps = [(os.path.basename(f), read(f)) for f in files]
+    for car in (False, True):
+        cols = [(n, headline(d, car)) for n, d in maps]
+        print("\n%s | %s" % ("car switch on" if car else "default cuts", " | ".join(n for n, _ in cols)))
+        for k in cols[0][1]:
+            print("%-11s | %s" % (k, " | ".join("%.1f" % c[k] for _, c in cols)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--gtfs", help="SFMTA's GTFS zip transit-only.json was routed on")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--keys", action="store_true", help="write muni-legs-keys.json, the pairs --muni-legs routes")
+    ap.add_argument("--compare", nargs="+", metavar="MAP", help="print the page's headline per trip type for each map file")
     a = ap.parse_args()
+    if a.compare:
+        return compare(a.compare)
     from lib.stable import write_json
     if a.keys:
         k = keys()

@@ -1,0 +1,177 @@
+{
+ "kinds": {
+  "bart": {
+   "label": "BART station",
+   "main": 525417,
+   "of": 873965,
+   "older": 516245,
+   "only_main": 9172,
+   "only_older": 0
+  },
+  "caltrain": {
+   "label": "Caltrain station",
+   "main": 121737,
+   "of": 873965,
+   "older": 118005,
+   "only_main": 3732,
+   "only_older": 0
+  },
+  "clinic": {
+   "label": "Doctor or clinic",
+   "main": 487240,
+   "of": 873965,
+   "older": 476427,
+   "only_main": 10813,
+   "only_older": 0
+  },
+  "coffee": {
+   "label": "Coffee shop",
+   "main": 675996,
+   "of": 873965,
+   "older": 636264,
+   "only_main": 39732,
+   "only_older": 0
+  },
+  "commercial": {
+   "label": "Shops and services",
+   "main": 846607,
+   "of": 873965,
+   "older": 780973,
+   "only_main": 65634,
+   "only_older": 0
+  },
+  "elementary": {
+   "label": "Elementary school",
+   "main": 567293,
+   "of": 873965,
+   "older": 437178,
+   "only_main": 130115,
+   "only_older": 0
+  },
+  "ggp": {
+   "label": "Golden Gate Park",
+   "main": 349548,
+   "of": 873965,
+   "older": 334348,
+   "only_main": 15200,
+   "only_older": 0
+  },
+  "grocery": {
+   "label": "Any grocery store",
+   "main": 726693,
+   "of": 873965,
+   "older": 688773,
+   "only_main": 37920,
+   "only_older": 0
+  },
+  "hardware": {
+   "label": "Hardware store",
+   "main": 544844,
+   "of": 873965,
+   "older": 527182,
+   "only_main": 17662,
+   "only_older": 0
+  },
+  "high": {
+   "label": "High school",
+   "main": 2012,
+   "of": 14605,
+   "older": 1924,
+   "unit": "SFUSD students"
+  },
+  "laundry": {
+   "label": "Laundromat",
+   "main": 707730,
+   "of": 873965,
+   "older": 665211,
+   "only_main": 42519,
+   "only_older": 0
+  },
+  "library": {
+   "label": "Library",
+   "main": 596900,
+   "of": 873965,
+   "older": 569919,
+   "only_main": 26981,
+   "only_older": 0
+  },
+  "major": {
+   "label": "Major grocery store",
+   "main": 439337,
+   "of": 873965,
+   "older": 436998,
+   "only_main": 2339,
+   "only_older": 0
+  },
+  "middle": {
+   "label": "Middle school",
+   "main": 199205,
+   "of": 873965,
+   "older": 176885,
+   "only_main": 22320,
+   "only_older": 0
+  },
+  "park": {
+   "label": "All parks",
+   "main": 834536,
+   "of": 873965,
+   "older": 736158,
+   "only_main": 98378,
+   "only_older": 0
+  },
+  "park50": {
+   "label": "Large parks (> 50 acres)",
+   "main": 410166,
+   "of": 873965,
+   "older": 353504,
+   "only_main": 56662,
+   "only_older": 0
+  },
+  "pharmacy": {
+   "label": "Pharmacy",
+   "main": 584884,
+   "of": 873965,
+   "older": 565598,
+   "only_main": 19286,
+   "only_older": 0
+  },
+  "pizza": {
+   "label": "Pizza",
+   "main": 556714,
+   "of": 873965,
+   "older": 534753,
+   "only_main": 21961,
+   "only_older": 0
+  },
+  "post": {
+   "label": "Post office",
+   "main": 586017,
+   "of": 873965,
+   "older": 566740,
+   "only_main": 19277,
+   "only_older": 0
+  },
+  "restaurant": {
+   "label": "Restaurant",
+   "main": 765854,
+   "of": 873965,
+   "older": 719554,
+   "only_main": 46300,
+   "only_older": 0
+  },
+  "work": {
+   "label": "Work",
+   "main": 145711,
+   "of": 251660,
+   "older": 144453,
+   "unit": "SF commuters"
+  }
+ },
+ "params": {
+  "comfort_pct": 70,
+  "competitive": 1.5,
+  "grade_max_pct": 8.33,
+  "older_fps": 2.8,
+  "timing_fps": 3.5
+ }
+}

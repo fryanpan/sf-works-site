@@ -10,6 +10,9 @@
     python tools/travel/convenience-map.py --high
     python tools/travel/convenience-map.py --transit-only --osm sf.osm.pbf --gtfs muni.zip --workers 30
     python tools/travel/convenience-map.py --paths
+    # the older and disabled view (OlderWalk), on a VM, then on the Mac its map.json and the comparison
+    python tools/travel/convenience-map.py --older --routes; ... --older --high; ... --older --nth --workers 12
+    ... convenience-map.py --older; ... convenience-map.py --older-compare
     # light, on the Mac: join the VM's files, write the map data, the page and its routes/ files
     SF_WORKS_SCRATCH=<path to the sf-works checkout>/scratch \
       ~/.venvs/sf-works-geo/bin/python tools/travel/convenience-map.py
@@ -201,9 +204,10 @@ OLDER_GRADE_MAX_PCT = 8.33     # ADA 2010 405.2, 1:12
 OLDER_FPS = 2.8                # CA MUTCD 4E.06 para 10a
 OLDER_TIMING_FPS = 3.5         # federal MUTCD 2009 4E.06 para 7 (environment OLDER_TIMING_FPS for 3.0)
 OLDER_TOTAL_FPS, OLDER_BEHIND_FT = 3.0, 6.0   # MUTCD 2009 4E.06 para 14
-# the files --older reads from the main run unchanged (no walk_c in them)
+# the files --older reads from the main run unchanged (no walk_c in them, or none the comparison reads: assigned.json
+# times the assigned elementary and middle school, a side figure older_compare() leaves out, and its rerun needs r5py)
 OLDER_SHARED = ["transit.json", "transit-only.json", "regional-work.json", "high-schools.json", "assigned-schools.json",
-                "extra-places.json", "paths.json", "work-outside.json"]
+                "extra-places.json", "paths.json", "work-outside.json", "assigned.json"]
 
 
 def older_signal_ok(width_ft, walk_s=None):

@@ -3,7 +3,7 @@
 share of walking and biking route length on calm streets, through calm crossings) and health (premature deaths avoided
 by the walking and biking new trips add, WHO HEAT).
 
-    python3 analysis/crash-profiles/outcomes.py    # after fix-reach.py, fix-map.py and calm-inputs.py; writes out/crash-augment/profiles/outcomes.json
+    python3 analysis/crash-profiles/outcomes.py    # after fix-reach.py, fix-map.py and calm-inputs.py; writes out/crash-augment/profiles/outcomes.json and calm-blocks.json
 
 CALM ROUTES. Bryan's rulings (docs/decisions/street-safety.md in sf-works): a street is calm only with under 100 cars
 at the peak hour, both directions together (2026-11-28), and "calm means 100 cars at peak at under 20mph (whatever the
@@ -82,6 +82,12 @@ The test itself is lib/calm.py, shared with the Street Roles Map.
   on a block that fails volume or stress moves nothing. The filter, speed-limit and speed-hump rows overlap, so their
   points don't add.
 
+  STACKS. calm-blocks.json keeps each fix's gain in calm trip-feet on every block it changes, at the middle estimate,
+  so the explorer can stack fix-map.json's packages block by block: a block two fixes calm counts once, at the bigger
+  gain. calm_stack_check gives each package with all its fixes at once two ways, that union from the unrounded figures
+  and every fix's state merged and scored together (calm_joint()); the merge also credits a block only two fixes
+  together make calm (a slower street that a filter also brings under the volume line), so it runs at or above the union.
+
 
 HEALTH is HEAT's physical activity model (WHO, HEAT v4.2, heat4.heatwalkingcycling.org, read 2026-11-28 [primary]):
 all-cause mortality relative risk 0.89 (95% CI 0.83 to 0.96) at 168 minutes of walking a week at 5.3 km/h, ages 20
@@ -116,6 +122,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PROFILES = os.path.join(ROOT, "out", "crash-augment", "profiles")
 OUT = os.path.join(PROFILES, "outcomes.json")
+BLOCKS_OUT = os.path.join(PROFILES, "calm-blocks.json")   # per-block calm gains per fix, for the explorer's stacks
+STACK_KEYS = ("area_wide_only", "corner_and_corridor_only", "area_wide_and_corner_corridor")   # fix-explorer.py's STACKS
 STREETS = os.path.join(ROOT, "site", "data", "street-roles", "streets.json")
 COMMUTES = os.path.join(ROOT, "site", "data", "street-roles", "commutes.json")
 SUMMARY = os.path.join(ROOT, "out", "street-roles", "summary.json")
@@ -264,10 +272,14 @@ NOT_SIZED = {
 }
 
 
-def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None):
+def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None, per_block=None, joint=None):
     """(today {mode: share}, {fix: points}, {fix: blocks a filter brings under}, {fix: low and high}). uses: {mode:
     per-block trips}. walk_speed True holds walking to the speed test too (the sensitivity; Bryan's rule, 2026-11-29,
-    applies it to biking only)."""
+    applies it to biking only). per_block, a dict, gets each fix's calm trip-feet per block at the middle estimate
+    ({fix: {mode: [block's (trips - crossing hits) x feet x calm weight]}}, "_base" for today, "_tot" for each mode's
+    trip-feet, "_scale" for the fixes priced on a share of their blocks), which the explorer's stack unions block by
+    block. joint, {name: [fix ids]}, puts in per_block["_joint"][name] the share with those fixes' states merged and
+    applied at once, the stack's independent check (see calm_joint())."""
     filters = filters or FILTER_TRAFFIC
     spd = lambda m: m == "bike" or walk_speed  # noqa: E731
     B, n = C.B, C.n
@@ -282,7 +294,24 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None):
     def table_drop(i, mph, lanes, per_dir, low=False):
         return max(0, SR.mixed(B["mph"][i], B["lanes"][i], B["dir"][i], low) - SR.mixed(mph, lanes, per_dir, low))
 
-    def apply(fn=None, scale=1.0, factor=None, separates=False, st=None, q=1):
+    def contrib(m, w, hit):
+        """Each block's calm trip-feet, the terms low_share() sums."""
+        u, ftb = uses[m], B["ft"]
+        return [(u[i] - (hit[i] if hit else 0.0)) * ftb[i] * w[i] if u[i] and w[i] else 0.0 for i in range(n)]
+
+    def score(b2, w2, st, scale=1.0):
+        """Points from a fix state, and each mode's per-block calm trip-feet."""
+        pts, cv = {}, {}
+        for m in uses:
+            hit = C.hits(m, turns[m], st) if any(k in st for k in ("signal", "walk_signal", "allway", "refuge", "rrfb", "bike_yield", "traffic", "block_traffic")) else base_hits[m]
+            w = C.weights(m, b2, w2, st, speed=spd(m))
+            pts[m] = round(100 * scale * (low_share(B, uses[m], w, hit) - base[m]), 3)
+            if per_block is not None:
+                cv[m] = contrib(m, w, hit)
+        pts["mean"] = round((pts["bike"] + pts["walk"]) / 2, 3)
+        return pts, cv
+
+    def apply(fn=None, scale=1.0, factor=None, separates=False, st=None, q=1, keep=None):
         """fn(i) -> (bike, walk) stress or None, as before; st: speed cuts and crossing changes. separates: "hard" for
         a bikeway with curb, concrete or parking separation or off street, "posts" for one with flex posts (both calm
         for bikes whatever the traffic and speed, posts only while C.posts_ok), or a function of the block giving one
@@ -328,12 +357,9 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None):
                 if C.peak_w[i] is not None and C.peak_w[i] * f < 1:
                     w2[i] = min(w2[i], wk_raw[i])
                     under += 1
-        pts = {}
-        for m in uses:
-            hit = C.hits(m, turns[m], st) if any(k in st for k in ("signal", "walk_signal", "allway", "refuge", "rrfb", "bike_yield", "traffic", "block_traffic")) else base_hits[m]
-            w = C.weights(m, b2, w2, st, speed=spd(m))
-            pts[m] = round(100 * scale * (low_share(B, uses[m], w, hit) - base[m]), 3)
-        pts["mean"] = round((pts["bike"] + pts["walk"]) / 2, 3)
+        pts, cv = score(b2, w2, st, scale)
+        if keep is not None:
+            keep.update(c=cv, state=(b2, w2, st))
         return pts, under
 
     main_ = lambda i: B["cls"][i] in (2, 3, 4)  # noqa: E731
@@ -503,6 +529,11 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None):
         R[fid] = ("its car trips cut lower traffic on every street by %.2f%% at the middle estimate" % (100 * cut[1] / car_trips_day / WEEKDAYS_A_YEAR),
                   (lambda c: lambda q: dict(st={"traffic": 1 - c[q] / car_trips_day / WEEKDAYS_A_YEAR}))(cut))
     out, unders, ranges = {}, {}, {}
+    states = {}
+    if per_block is not None:
+        per_block["_base"] = {m: contrib(m, base_w[m], base_hits[m]) for m in uses}
+        per_block["_tot"] = {m: sum(u * B["ft"][i] for i, u in enumerate(uses[m]) if u) for m in uses}
+        per_block["_scale"] = {}
     for fid in sorted(R):
         if only is not None and fid not in only:
             continue
@@ -511,8 +542,14 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None):
         for q in (1, 0, 2):
             a = kw(q)
             sc = a.pop("scale", 1.0)
-            pts, under = apply(scale=sc, q=q, **a)
+            keep = {} if (per_block is not None and q == 1) else None
+            pts, under = apply(scale=sc, q=q, keep=keep, **a)
             res.append((pts, under, a))
+            if keep:
+                per_block[fid] = keep["c"]
+                states[fid] = keep["state"]
+                if sc != 1.0:
+                    per_block["_scale"][fid] = sc
         pts, under, a = res[0]
         out[fid] = dict(pts, rule=text)
         if fid in cost_share:
@@ -520,7 +557,56 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None):
         ranges[fid] = {"low": res[1][0]["mean"], "high": res[2][0]["mean"]}
         if a.get("factor") is not None:
             unders[fid] = under
+    if per_block is not None and joint:
+        per_block["_joint"] = {}
+        for name, ids in sorted(joint.items()):
+            ids = [i for i in ids if i in states]
+            whole = [i for i in ids if i not in per_block["_scale"]]
+            _, cv = score(*calm_joint([states[i] for i in whole], bk, wk))
+            res_, uni = {}, {}
+            for m in uses:
+                c0 = per_block["_base"][m]
+                cj, cu = list(cv[m]), list(c0)
+                for fid in ids:
+                    sc, cf = per_block["_scale"].get(fid, 1.0), per_block[fid][m]
+                    cs = [c0[i] + sc * (cf[i] - c0[i]) for i in range(n)]
+                    cu = [max(a_, b_) for a_, b_ in zip(cu, cs)]
+                    if fid in per_block["_scale"]:   # a fix priced on a share of its blocks adds that share of its gain, block by block
+                        cj = [max(a_, b_) for a_, b_ in zip(cj, cs)]
+                res_[m] = sum(cj) / per_block["_tot"][m]
+                uni[m] = sum(cu) / per_block["_tot"][m]
+            per_block["_joint"][name] = res_
+            per_block.setdefault("_union", {})[name] = uni
     return base, out, unders, ranges
+
+
+def calm_joint(states, bk, wk):
+    """One fix state from several applied at once: each block keeps its lowest stress, its biggest speed cut and its
+    lowest traffic factor, the crossing changes are pooled, and citywide traffic cuts multiply. Speed cuts on one block
+    don't add, so a block slowed by two fixes is slowed by the bigger [inference -- mine: no source sizes humps and a
+    camera together]."""
+    b2, w2, st = list(bk), list(wk), {}
+    for sb, sw, s_ in states:
+        b2 = [min(x, y) if x is not None and y is not None else (x if y is None else y) for x, y in zip(b2, sb)]
+        w2 = [min(x, y) if x is not None and y is not None else (x if y is None else y) for x, y in zip(w2, sw)]
+        for k, v in s_.items():
+            if k in ("cut", "rel"):
+                d = st.setdefault(k, {})
+                for i, x in v.items():
+                    d[i] = max(d.get(i, 0.0), x)
+            elif k == "block_traffic":
+                d = st.setdefault(k, {})
+                for i, x in v.items():
+                    d[i] = min(d.get(i, 1.0), x)
+            elif k == "traffic":
+                st[k] = st.get(k, 1.0) * v
+            elif k in ("bike_yield",):
+                st[k] = st.get(k) or v
+            elif k == "rrfb_yield":
+                st[k] = max(st.get(k, 0.0), v)
+            else:   # signal, walk_signal, allway, refuge, rrfb, separates: sets of corners or blocks
+                st[k] = set(st.get(k, ())) | set(v)
+    return b2, w2, st
 
 
 LEVER_IN = {}
@@ -578,6 +664,34 @@ def checks(streets, commutes, raw_commute, cal, place, heal, base):
             errs.append("%s: deaths avoided not ordered low <= mid <= high: %s" % (fid, d))
     if errs:
         sys.exit("outcomes.py checks failed:\n  " + "\n  ".join(errs))
+
+
+def calm_blocks(per_block, B):
+    """calm-blocks.json: each fix's gain in calm trip-feet a day on each block it changes, at the middle estimate,
+    so a stack can union fixes block by block: a block two fixes make calm counts once."""
+    fixes = {}
+    for fid in sorted(k for k in per_block if not k.startswith("_")):
+        sc = per_block["_scale"].get(fid, 1.0)
+        fixes[fid] = {m: [[i, round(sc * (c - c0))] for i, (c, c0) in enumerate(zip(per_block[fid][m], per_block["_base"][m]))
+                          if round(sc * (c - c0))] for m in ("bike", "walk")}
+    return {"about": "Calm trip-feet a day each fix adds on each block it changes, at the middle estimate (outcomes.py "
+                     "calm_fixes(): the block's trips less those meeting a stressful crossing at its end, times its feet, "
+                     "times its calm weight, after the fix less today, to the nearest trip-foot), already times the share of "
+                     "blocks a fix is priced on where it is priced on a share. A block's index is its place in "
+                     "site/data/street-roles/streets.json's blocks columns. "
+                     "A stack's share is today's calm trip-feet plus, on each block, the biggest gain of any fix in it, "
+                     "over all trip-feet.",
+            "blocks": len(B["cnn"]),
+            "today": {m: round(sum(per_block["_base"][m]), 1) for m in ("bike", "walk")},
+            "trip_feet": {m: round(per_block["_tot"][m], 1) for m in ("bike", "walk")},
+            "fixes": fixes}
+
+
+def write_if_changed(path, text):
+    old = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+    if text != old:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
 
 
 def calm_network(streets, inputs):
@@ -699,7 +813,9 @@ def main():
     hump_check = {"humped_counted": len(hpool), "humped_share_20_or_less": at(hpool, CALM_MPH),
                   "unhumped_counted": len(pool), "unhumped_share_after_cut": at(pool, CALM_MPH + HUMP["mph"][1])}
 
-    base, cal, unders, ranges = calm_fixes(C, trips, turns)
+    per_block = {}
+    stack_ids = {k_: [x["id"] for x in v["steps"]] for k_, v in fm["stacks"].items() if k_ in STACK_KEYS}
+    base, cal, unders, ranges = calm_fixes(C, trips, turns, per_block=per_block, joint=stack_ids)
     sep_ids = ("quick-build-separated-lane", "curb-protected-bike-lane", "connected-network-plan")
     _, cal_ex, _, _ = calm_fixes(C_ex, trips, turns, only=sep_ids)
     # The separated lanes' band (studies.json: cicchino-2020-protected-lane-types, monsere-2014-green-lanes-comfort,
@@ -800,6 +916,13 @@ def main():
         "calm_pool": {"length_bands_ft": list(CALM.LEN_BANDS), "volume_bands_vph": list(CALM.VOL_BANDS) + [CALM_PEAK]},
         "calm_trips": {m: all_use[m + "_trips"] for m in ("bike", "walk")},
     }
+    # each stack with all its fixes at once, two ways: the block-by-block union the explorer draws (from the full
+    # per-block figures, not calm-blocks.json's rounded ones), and every fix's state merged and scored together
+    # (calm_joint()), which also credits blocks only two fixes together make calm
+    out["calm_stack_check"] = {k_: {"union": {m: round(100 * per_block["_union"][k_][m], 3) for m in ("bike", "walk")},
+                                    "joint": {m: round(100 * v[m], 3) for m in ("bike", "walk")}}
+                               for k_, v in sorted(per_block["_joint"].items())}
+    write_if_changed(BLOCKS_OUT, json.dumps(calm_blocks(per_block, B), sort_keys=True, separators=(",", ":")) + "\n")
     text = json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
     old = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else None
     if text != old:

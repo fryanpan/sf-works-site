@@ -1,5 +1,5 @@
 {
- "about": "What it costs the public to put in place each fix whose record says it has no public cost (Bryan, 2026-11-28: \"There must be some cost to implementing these programs. Like lawmaking time or something to change procedures or implement new laws.\"). Each entry counts lawmaking and staff time, rollout (signs, training, procedures, outreach) and ongoing administration, spread over life_years; a state law's statewide cost is counted at SF's share of California's residents, since the tool counts only SF's people avoided. Every figure is [inference — mine] with its inputs, except where outside_budget names a published source; published gives the nearest published fiscal analysis for a fix, with use saying whether it sets the figure (its numbers are in the inputs), bounds it or is context only. outside_budget is a cost that falls on others (car buyers, bars); it is shown on its own line and kept out of the public cost. Read by ../fix-map.py.",
+ "about": "What it costs the public to put in place each fix whose record says it has no public cost (Bryan, 2026-11-28: \"There must be some cost to implementing these programs. Like lawmaking time or something to change procedures or implement new laws.\"). Each entry counts lawmaking and staff time, rollout (signs, training, procedures, outreach) and ongoing administration, spread over life_years (20 years for every entry, the Caltrans LRSM expected life most of the build costs take, so a one-off law and a one-off build are spread over the same period); a state law's statewide cost is counted at SF's share of California's residents, since the tool counts only SF's people avoided. Every figure is [inference — mine] with its inputs, except where outside_budget names a published source; published gives the nearest published fiscal analysis for a fix, with use saying whether it sets the figure (its numbers are in the inputs), bounds it or is context only. outside_budget is a cost that falls on others (car buyers, bars); it is shown on its own line and kept out of the public cost. Read by ../fix-map.py.",
  "sf_residents": 873965,
  "california_residents": 39538223,
  "us_residents": 331449281,
@@ -16,8 +16,8 @@
     80000,
     340000
    ],
-   "life_years": 10,
-   "inputs": "FMVSS 127 already requires AEB on new light vehicles from September 2029, so no new law is needed; the city's cost is a fleet purchasing rule and its rollout, priced as a city ordinance (200 to 600 staff hours at $150 an hour, plus procedure changes and outreach, $50,000 to $250,000), spread over 10 years.",
+   "life_years": 20,
+   "inputs": "FMVSS 127 already requires AEB on new light vehicles from September 2029, so no new law is needed; the city's cost is a fleet purchasing rule and its rollout, priced as a city ordinance (200 to 600 staff hours at $150 an hour, plus procedure changes and outreach, $50,000 to $250,000), spread over 20 years.",
    "outside_budget": {
     "who": "car buyers, in the price of new vehicles",
     "low": 933427,
@@ -46,8 +46,8 @@
     0,
     0
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the collecting agency's forms, systems and notices, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years. Collection itself rides on the existing tax.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the collecting agency's forms, systems and notices, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 20 years. Collection itself rides on the existing tax.",
    "published": {
     "figure": "LAO, 2010 initiative analysis (alcohol fee about $1 a drink): state collection and administration \"unknown costs—probably in the low millions of dollars annually,\" covered by proceeds.",
     "low": 1000000,
@@ -68,8 +68,8 @@
     0,
     0
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus DMV's cost from SB 915's fiscal analysis, over $100,000 and potentially low hundreds of thousands ($100,000 to $300,000). Yearly: CPUC's about $276,000 a year (1.0 PY) from the same analysis. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus DMV's cost from SB 915's fiscal analysis, over $100,000 and potentially low hundreds of thousands ($100,000 to $300,000). Yearly: CPUC's about $276,000 a year (1.0 PY) from the same analysis. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 20 years.",
    "published": {
     "figure": "SB 915 (2024), Senate Appropriations as quoted in the Assembly Transportation analysis: DMV likely over $100,000, potentially low hundreds of thousands; CPUC about $276,000 a year (1.0 PY) ongoing.",
     "low": 100000,
@@ -94,8 +94,8 @@
     50000,
     250000
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 20 years.",
    "published": {
     "figure": "No California bill reached analysis (AB 1713 of 2019-20 has none). Utah HB 155 (2017) fiscal note: state cost $1,068,800 in FY2018 rising to $1,273,800 a year (corrections, courts, AG, parole), plus $19,400 one-time DPS programming; offset by about $0.67M a year in fees.",
     "low": 1068800,
@@ -116,8 +116,8 @@
     50000,
     250000
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus SB 58's (2019) fiscal analysis: ABC about $600,000 and CHP up to $545,000 one-time (task forces and a report); ABC's $2M to $3M a year ongoing is mostly recovered from license fees and is not added. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus SB 58's (2019) fiscal analysis: ABC about $600,000 and CHP up to $545,000 one-time (task forces and a report); ABC's $2M to $3M a year ongoing is mostly recovered from license fees and is not added. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 20 years.",
    "outside_budget": {
     "who": "bars and outlets, in lost late-night sales",
     "low": null,
@@ -146,8 +146,8 @@
     50000,
     250000
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 20 years.",
    "published": {
     "figure": "Nearest bills AB 917 (2021, bus-lane cameras) and AB 361 (2023, bike-lane cameras) were keyed non-fiscal by Legislative Counsel (\"Fiscal Com.: No\"); no state cost figure exists. Read from the Legislature bulk data (downloads.leginfo.legislature.ca.gov pubinfo archive); leginfo pages blocked automated fetch.",
     "low": 0,
@@ -168,8 +168,8 @@
     80000,
     340000
    ],
-   "life_years": 10,
-   "inputs": "SF, once: City Attorney drafting, an SFMTA Board or Board of Supervisors hearing cycle and departmental rollout, 200 to 600 staff hours at $150 an hour ($30,000 to $90,000), plus procedure changes and outreach, $50,000 to $250,000. Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "SF, once: City Attorney drafting, an SFMTA Board or Board of Supervisors hearing cycle and departmental rollout, 200 to 600 staff hours at $150 an hour ($30,000 to $90,000), plus procedure changes and outreach, $50,000 to $250,000. Spread over 20 years.",
    "published": {
     "figure": "SB 720 (2025) Appropriations: unknown, potentially significant court workload (one hour of court time costs about $1,000) and forgone state assessments (about $286 per criminal violation); local costs \"likely to be fully offset by revenue gains from civil penalties.\" Read from the Legislature bulk data (downloads.leginfo.legislature.ca.gov pubinfo archive); leginfo pages blocked automated fetch.",
     "low": null,
@@ -190,8 +190,8 @@
     80000,
     340000
    ],
-   "life_years": 10,
-   "inputs": "SF, once: City Attorney drafting, an SFMTA Board or Board of Supervisors hearing cycle and departmental rollout, 200 to 600 staff hours at $150 an hour ($30,000 to $90,000), plus procedure changes and outreach, $50,000 to $250,000. Spread over 10 years."
+   "life_years": 20,
+   "inputs": "SF, once: City Attorney drafting, an SFMTA Board or Board of Supervisors hearing cycle and departmental rollout, 200 to 600 staff hours at $150 an hour ($30,000 to $90,000), plus procedure changes and outreach, $50,000 to $250,000. Spread over 20 years."
   },
   "income-scaled-speeding-fines": {
    "kind": "state tax or pricing law",
@@ -203,8 +203,8 @@
     0,
     0
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the collecting agency's forms, systems and notices, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years. Collection itself rides on the existing tax.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the collecting agency's forms, systems and notices, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 20 years. Collection itself rides on the existing tax.",
    "published": {
     "figure": "SB 185 (2017, ability to pay for traffic infractions) Senate Appropriations: DMV $330,000 one-time and $380,000 ongoing; courts \"major costs in the hundreds of millions of dollars annually\" (later revised to unknown); fine reductions in the millions to tens of millions a year. Read from the Legislature bulk data (downloads.leginfo.legislature.ca.gov pubinfo archive); leginfo pages blocked automated fetch.",
     "low": 330000,
@@ -225,8 +225,8 @@
     0,
     0
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the regulator's rulemaking and guidance, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the regulator's rulemaking and guidance, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 20 years.",
    "outside_budget": {
     "who": "car buyers, in the price of new vehicles",
     "low": null,
@@ -255,8 +255,8 @@
     50000,
     250000
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 20 years.",
    "published": {
     "figure": "AB 1238 (2021) and AB 2147 (2022) Appropriations: CHP reporting \"minor and absorbable\"; lost fine and assessment revenue unknown, illustrated as $568,000 (Senate, 4,000 fewer citations) to $3.94 million (Assembly, 20,000 fewer) a year statewide. Read from the Legislature bulk data (downloads.leginfo.legislature.ca.gov pubinfo archive); leginfo pages blocked automated fetch.",
     "low": 568000,
@@ -277,8 +277,8 @@
     80000,
     340000
    ],
-   "life_years": 10,
-   "inputs": "SF, once: City Attorney drafting, an SFMTA Board or Board of Supervisors hearing cycle and departmental rollout, 200 to 600 staff hours at $150 an hour ($30,000 to $90,000), plus procedure changes and outreach, $50,000 to $250,000. Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "SF, once: City Attorney drafting, an SFMTA Board or Board of Supervisors hearing cycle and departmental rollout, 200 to 600 staff hours at $150 an hour ($30,000 to $90,000), plus procedure changes and outreach, $50,000 to $250,000. Spread over 20 years.",
    "published": {
     "figure": "SFMTA powered scooter share permit: program cost recovered through fees; 2021 resolution sets $38,480-39,322 annual permit fee and $5,394-5,512 application fee, set to staff cost. Speed and night limits would be a permit term inside this program.",
     "low": 38480,
@@ -299,8 +299,8 @@
     50000,
     250000
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 20 years.",
    "published": {
     "figure": "No California bill covers red lights; the stop-sign bills (AB 122, AB 1713, AB 73) were scored \"Minor, absorbable\" CHP costs, the nearest analogue. Read from the Legislature bulk data (downloads.leginfo.legislature.ca.gov pubinfo archive); leginfo pages blocked automated fetch.",
     "low": 0,
@@ -321,8 +321,8 @@
     50000,
     250000
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus forms, officer training and public outreach, $1M to $5M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). SF, once: SFMTA and SFPD outreach, signs where needed and roll-call training, $50,000 to $250,000. Spread over 20 years.",
    "published": {
     "figure": "AB 1713 (2022) and AB 122 (2021) Assembly Appropriations: \"Minor, absorbable costs for CHP to collect data and prepare a report to the Legislature\"; Senate Appropriations filed under Senate Rule 28.8 (negligible state cost). Read from the Legislature bulk data (downloads.leginfo.legislature.ca.gov pubinfo archive); leginfo pages blocked automated fetch.",
     "low": 0,
@@ -343,8 +343,8 @@
     0,
     0
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000). Yearly: the Department of Insurance's $2.03M to $3.62M a year for 14 positions, AB 311's fiscal analysis as Capitol Weekly quotes it. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting and hearings, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000). Yearly: the Department of Insurance's $2.03M to $3.62M a year for 14 positions, AB 311's fiscal analysis as Capitol Weekly quotes it. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 20 years.",
    "published": {
     "figure": "AB 311 (2025-26), Senate Appropriations as quoted by Capitol Weekly: CDI $2.03M (FY 2026-27), $3.90M (FY 2027-28), $3.62M a year ongoing for 14 positions. Analysis itself not opened.",
     "low": 2030000,
@@ -369,8 +369,8 @@
     0,
     0
    ],
-   "life_years": 10,
-   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the collecting agency's forms, systems and notices, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 10 years. Collection itself rides on the existing tax.",
+   "life_years": 20,
+   "inputs": "Statewide, once: drafting, two policy committees, appropriations and floor analyses, 1,500 to 4,000 staff hours at $100 to $150 an hour ($150,000 to $600,000), plus the collecting agency's forms, systems and notices, $500,000 to $2M. SF's share is its residents over California's (873,965 / 39,538,223, Census 2020). Spread over 20 years. Collection itself rides on the existing tax.",
    "published": {
     "figure": "CTC Vehicle Weight Safety Study (AB 251), May 2026: no administration cost given; advises collecting at registration \"to minimize administrative costs.\" Owner cost of a $0.10/lb fee above 3,800 lb: mean $77 a year.",
     "low": null,

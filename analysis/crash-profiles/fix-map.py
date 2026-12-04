@@ -395,6 +395,10 @@ SIGNAL_COUNT_IDS = SIGNAL_TIMING_IDS + ["systemic-hin-intersection-program"]
 # hierarchy with its main streets, so the parts are SF's own unit costs [inference — mine].
 STREET_ROLES = os.path.join(ROOT, "out", "street-roles", "summary.json")
 HIERARCHY_ID = "street-hierarchy-through-network"
+# Listed and priced, but never stacked: the hierarchy's cost is the LTN cell program, the corridor calming package and a
+# signal retiming added up (hierarchy_cost()), and its lane record says building it "is priced in the LTN, calming and
+# arterial records", so stacking it beside those fixes would count the same work twice.
+NOT_STACKABLE = {HIERARCHY_ID: "built through the LTN cell, corridor calming and signal programs, which are stacked on their own"}
 HIERARCHY_PARTS = {"cells": "ltn-cell-program-citywide", "mains": "corridor-traffic-calming-through-roads",
                    "signals": "yellow-change-interval-standard"}
 
@@ -2139,6 +2143,8 @@ def main():
             rec_out["mode_shift_none"] = MODE_SHIFT["none"][cid]
         rec_out["stack_terms"] = {g: [{k: v for k, v in t.items() if not k.startswith("_")} for t in ts]
                                   for g, ts in term_sets.items()} if any_pair else None
+        if cid in NOT_STACKABLE:
+            rec_out["not_stackable"] = NOT_STACKABLE[cid]
         out_fixes.append(rec_out)
         for row in pairs:
             if not row["computable"]:
@@ -2169,7 +2175,7 @@ def main():
 
     # ---------------------------------------------------------------- stacks
     stackable = [f for f in out_fixes if f["computable"] and f["avoided_basis"] == "families"
-                 and f["annual_cost"] is not None]
+                 and f["annual_cost"] is not None and not f.get("not_stackable")]
     year_h, year_k = tot_h / YEARS, tot_k / YEARS
     K, O = crashes.k, crashes.o
 

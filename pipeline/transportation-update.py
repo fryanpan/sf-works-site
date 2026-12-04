@@ -510,7 +510,7 @@ STEPS = [
     ("calm-inputs", "build", [PY, os.path.join("analysis", "crash-profiles", "calm-inputs.py")],
      ["data/extract/calm-inputs/calm-inputs.json"], [], 0),
     # The crash fix tool reads results.json and the traffic layer's calm cutoff, so it follows them: where each fix
-    # reaches, the fix map, the crash groups, the calm-routes and health outcomes, then the explorer page. fix-map and
+    # reaches, the fix map, the calm-routes and health outcomes, the crash groups, then the explorer page. fix-map and
     # fix-groups sit in the chain because outcomes.py and fix-explorer.py read their files.
     ("fix-reach", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-reach.py")],
      ["out/crash-augment/profiles/fix-reach.json"], [], 0),
@@ -530,7 +530,14 @@ STEPS = [
     ("all-trip-pairs", "build", [PY, os.path.join("analysis", "crash-profiles", "trip-pairs.py"), "check"],
      ["data/extract/all-trips/*"], [], 0),
     ("fix-outcomes", "build", [PY, os.path.join("analysis", "crash-profiles", "outcomes.py")],
-     ["out/crash-augment/profiles/outcomes.json"], [], 0),
+     ["out/crash-augment/profiles/outcomes.json", "out/crash-augment/profiles/calm-blocks.json"], [], 0),
+    # fix-groups reads calm-blocks.json for the stacks' calm routes order, so it follows fix-outcomes
+    ("fix-groups", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-groups.py")],
+     ["out/crash-augment/profiles/fix-groups.json"], [], 0),
+    # How far SF has deployed each fix, from cached DataSF and SFMTA ArcGIS reads (FIX_DEPLOY_CACHE, default the main
+    # checkout's scratch/runs/fix-deployment-2026-12-02); the explorer's Solutions tags read it. --refresh re-reads.
+    ("fix-deployment", "build", [PY, os.path.join("analysis", "crash-profiles", "fixes", "deployment.py")],
+     ["analysis/crash-profiles/fixes/deployment.json"], [], 0),
     ("fix-explorer", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-explorer.py")],
      ["out/crash-augment/profiles/fix-explorer.html"], [], 0),
     # The site's own collectors are node and fast; they run every time and
@@ -604,7 +611,8 @@ AFTER = {
     "fix-groups": ("crash-profiles", "fix-reach", "fix-map"),
     "calm-inputs": ("crash-profiles",),
     "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
-    "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-outcomes"),
+    "fix-deployment": ("fix-reach",),
+    "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-outcomes", "fix-deployment"),
     "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs", "crossing-markings"),
     "residential-traffic-map": ("hin-cut-through",),
 }

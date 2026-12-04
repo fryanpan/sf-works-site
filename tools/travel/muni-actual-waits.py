@@ -26,7 +26,8 @@ date. The hour of boarding: R5's clock time where carried, else BOARD_HOUR.
 EXCESS WAIT. Added once per boarding (transfers included): the line's weekday excess wait in the boarding hour over the
 latest twelve months in data/muni-ewt/summary/heat_line_hour.csv ("last12", periods.txt), TfL's method
 (tools/muni/muni-ewt/ewt_aggregate.py: actual average wait minus scheduled average wait from SFMTA's vehicle
-positions). R5's 8:00 to 8:59 median already carries the scheduled wait, so the two add to the actual wait. A line
+positions). R5's minutes already carry the scheduled wait (the matrix's median over the hour as an average rider
+meets it; an itinerary's median option often less, so on those trips the sum still runs under the actual wait). A line
 with no figure for that hour takes its nearest hour's (NEAREST_HOURS); a line with none is left at its schedule and
 counted. A negative figure (buses closer together than scheduled) is applied as measured.
 
@@ -63,7 +64,9 @@ TO_FILE = OUT / "transit-only.json"
 LEGS_FILE = OUT / "muni-legs.json"
 ADJ_FILE = OUT / "muni-adjust.json"
 KEYS_FILE = OUT / "muni-legs-keys.json"
-KEY_CUT = 1.5         # --keys: route a high school or commute pair only where Muni could decide the verdict at this cut or below
+# --keys: route a high school or commute pair only where Muni could decide the verdict at the page's default cut or below:
+# 2x for schools (convenience-map-core.js C.SCUT, cut2), 1.5x for work, whose car switch moves it to 1.1x
+KEY_CUT = {"high": 2.0, "work": 1.5}
 EWT_FILE = ROOT / "data/muni-ewt/summary/heat_line_hour.csv"
 PERIODS = ROOT / "data/muni-ewt/summary/periods.txt"
 CROWD_FILE = ROOT / "data/muni-ewt/optimizer/crowding_levels_hour.csv"
@@ -336,8 +339,8 @@ def checks(d):
 
 
 def keys():
-    """The high school and commute pairs whose verdict at KEY_CUT or 1.1x can turn on the Muni minutes: Muni within
-    KEY_CUT of the car and quicker than the comfortable walk (the comfortable bike is left out, since bike_rule can drop
+    """The high school and commute pairs whose verdict at the page's default cut (KEY_CUT) or below can turn on the
+    Muni minutes: Muni within KEY_CUT of the car and quicker than the comfortable walk (the comfortable bike is left out, since bike_rule can drop
     it). An adjustment only adds minutes, so any other pair keeps its verdict at those cuts; their minutes stay on the
     schedule. The car is the build's: drive plus each end's parking, the home end taken at its block group's longest."""
     TO, HM, HS, R = read(TO_FILE), read(OUT / "high.json"), read(OUT / "high-schools.json"), read(OUT / "routes.json")
@@ -356,7 +359,7 @@ def keys():
             if t is None or c is None:
                 continue
             w = H["walk_c"][b][j]
-            if t <= KEY_CUT * (c + tor[b]) and (w is None or t < w):
+            if t <= KEY_CUT["high"] * (c + tor[b]) and (w is None or t < w):
                 out.append("h|%d|%d" % (b, j))
     far = {}
     for bi, g in enumerate(TO["geoid"]):
@@ -366,7 +369,7 @@ def keys():
         if t is None or not c:
             continue
         w = R["work"]["walk_c"][i]
-        if t <= KEY_CUT * (c + R["work"]["t_dest"][i] + far[C["bg"][o]]) and (w is None or t < w):
+        if t <= KEY_CUT["work"] * (c + R["work"]["t_dest"][i] + far[C["bg"][o]]) and (w is None or t < w):
             out.append("w|%d" % i)
     return {"cut": KEY_CUT, "keys": out}
 

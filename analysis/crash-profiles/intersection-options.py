@@ -3,7 +3,7 @@
 
     ~/.venvs/sf-works-geo/bin/python analysis/crash-profiles/intersection-options.py [--out FILE] [--no-work]
 
-Bryan, by voice, 2026-12-03 (task t-ZNyWj2bl9SZK): "Please consider using an alternative where there's just one score
+Bryan, by voice, 2026-12-03: "Please consider using an alternative where there's just one score
 per intersection. Or two scores, one from each street that you might be coming from ... So please investigate and
 review." Runs tools/travel/residents-travel.py's comfort_access() for walking and biking on today's network (no time
 of day) once per option, and writes, per option and mode, each kind's residents with a short trip, expected residents

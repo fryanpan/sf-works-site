@@ -2555,7 +2555,10 @@ def build():
                 if x["car"] is None:
                     continue
                 c = x["_c0"] if acc == "0.0" else x["_c1"]
-                y += p * tier_share(tier_best(list(x["_t"].values())), c, k, COMPETITIVE)
+                # a spread kind (high school) has no "_t": its middle trip's tiers, as its minutes and drive are
+                tl = tier_best(list(x["_t"].values())) if "_t" in x else \
+                    tier_best([x["_pt"][m][x["_mid"]] for m in COMFORT_MODES if m in x["_pt"]])
+                y += p * tier_share(tl, c, k, COMPETITIVE)
             row[k] = round(100.0 * y / n)
         y = n = 0
         seen = set()

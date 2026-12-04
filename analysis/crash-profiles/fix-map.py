@@ -597,6 +597,8 @@ class Reach(object):
                     raise KeyError("an or-place with a time movement is not supported")
             ph, pk, gh, gk, mh, mk = self.counts(gname, place, mvs)
         except (KeyError, ValueError) as e:
+            if cid in STUDY_SCOPE:   # a stale fix-reach.json must not quietly drop a site-scoped fix's figure
+                raise SystemExit("fix-map: %s's place %s can't be counted (%s); rerun fix-reach.py" % (cid, place, e.args[0]))
             return None, None, "reach: %s" % e.args[0]
         if not gh:
             return None, None, "reach: group has nobody hurt"
@@ -1225,8 +1227,13 @@ def parse_share(text, tot_h, tot_k, movement, movements, lane=None):
     sh = sk = None
     # "H / K of BH / BK" is a movement's people hurt and KSI people out of the group's: the share is H of BH and K of
     # BK. Read as "K of BH" it was the KSI count over the people-hurt total, a share several times too small.
-    for lead, a, b, tail in re.findall(r"(?:" + NUM + r"\s*/\s*)?" + NUM + r"\s+of\s+(?:the\s+)?" + NUM
-                                       + r"(?:\s*/\s*" + NUM + r")?", t):
+    # "H / K / D of BH / BK" (D killed) reads the same: the first two counts are hurt and KSI.
+    for lead0, lead, a, b, tail in re.findall(r"(?:" + NUM + r"\s*/\s*)?(?:" + NUM + r"\s*/\s*)?" + NUM
+                                              + r"\s+of\s+(?:the\s+)?" + NUM + r"(?:\s*/\s*" + NUM + r")?", t):
+        if lead0 and lead:
+            lead, a = lead0, lead
+        elif lead0:
+            lead = lead0
         if lead:
             h_, k_, b = num(lead), num(a), num(b)
             if sh is None and is_h(b) and h_ <= b:
@@ -1426,20 +1433,40 @@ CAMERA_NETWORK = "citywide-speed-camera-network"
 FIXED_CAMERA_LOCATIONS = 33
 
 
+def camera_network_locations():
+    """The camera network's new locations at the middle of its priced count: the record's 320 to 740 include SF's 33
+    locations today, whose corridors the reach already leaves out."""
+    return (UNITS[CAMERA_NETWORK][0] + UNITS[CAMERA_NETWORK][1]) / 2 - FIXED_CAMERA_LOCATIONS
+
+
 def camera_network_scale(units):
-    """The share of the arterial and collector miles outside today's camera corridors that the camera network's priced
-    locations cover, at the middle of its count, each covering what one of SF's 33 locations covers today."""
+    """The share of the arterial and collector miles outside today's camera corridors that the camera network's new
+    locations cover, each covering what one of SF's 33 locations covers today."""
     corridor = units["speed_camera_corridor_miles"]["value"]
-    n = (UNITS[CAMERA_NETWORK][0] + UNITS[CAMERA_NETWORK][1]) / 2
+    n = camera_network_locations()
     return min(1.0, n * corridor / FIXED_CAMERA_LOCATIONS / (units["arterial_collector_miles"]["value"] - corridor))
 
 
-def check_study_scope(cid, reach, factors, crashes, any_pair):
-    """Stop the run when a step or a fix with no known reach carries a figure, or a site-scoped fix reaches a crash
-    outside the place its study counted."""
+def camera_network_basis(units):
+    corridor = units["speed_camera_corridor_miles"]["value"]
+    return ("%d new locations (the middle of the record's 320 to 740, less SF's 33 today), each covering the %.2f mile of "
+            "camera street one of SF's 33 locations covers today (%.1f corridor miles), over the %.1f arterial and collector "
+            "miles outside today's corridors. The 320 to 740 is the number of locations a network design test would "
+            "need, not a network anyone has drawn; the reach assumes the new corridors carry the average crashes a mile "
+            "of those streets; the cost prices the whole 320 to 740 while the benefit counts these %d [inference — mine]"
+            % (camera_network_locations(), corridor / FIXED_CAMERA_LOCATIONS, corridor,
+               units["arterial_collector_miles"]["value"] - corridor, camera_network_locations()))
+
+
+def check_study_scope(cid, reach, factors, crashes, any_pair, spot=None):
+    """Stop the run when a step or a fix with no known reach carries a figure, a spot fix (spot_of() set) carries one
+    with no place in reach.json, or a site-scoped fix reaches a crash outside the place its study counted."""
     if (cid in STEP_IDS or cid in REACH_UNKNOWN) and any_pair:
         raise SystemExit("fix-map: %s carries a figure, but it is %s" % (
             cid, "a step" if cid in STEP_IDS else "a fix whose reach no record gives (REACH_UNKNOWN)"))
+    if spot and any_pair and reach is not None and cid not in reach.cfg:
+        raise SystemExit("fix-map: %s is a %s fix with a figure but no place in reach.json, so its study's sites would "
+                         "be spread over every crash" % (cid, spot))
     if cid not in STUDY_SCOPE or not factors:
         return
     expr, what = STUDY_SCOPE[cid]
@@ -1849,6 +1876,13 @@ def main():
     for _i in SIGNAL_COUNT_IDS:
         UNITS[_i] = (sig["value"], sig["value"], SIGNALS_NOTE % ("{:,}".format(sig["value"]), sig["tag"]))
     UNITS["rotating-mobile-camera-coverage"] = mobile_units()
+    reach.cfg[CAMERA_NETWORK]["share_scale"] = round(camera_network_scale(reach.data["units"]), 4)
+    reach.cfg[CAMERA_NETWORK]["scale_basis"] = camera_network_basis(reach.data["units"])
+    reach.cfg[CAMERA_NETWORK]["reach_confidence"] = {
+        "level": "low", "why": "Low confidence on reach: the 320 to 740 is how many locations a network design test would "
+        "need, not a network anyone has drawn; the reach assumes the new corridors carry the average crashes a mile of "
+        "SF's arterials and collectors; and the benefit counts %d new locations while the cost prices all 320 to 740."
+        % camera_network_locations()}
     crashes = Crashes()
     lever = load(TRAFFIC_FILE)
     check_lever(lever)
@@ -2131,6 +2165,8 @@ def main():
                 sets.append(t)
             term_sets[gname] = sets
         factors = crashes.factors(term_sets)
+        # the study's place, on the fix's own terms, before mode shift spreads its factors to every crash
+        check_study_scope(cid, reach, factors if term_sets else None, crashes, False)
         ms = None if cid in STEP_IDS else MODE_SHIFT["fixes"].get(cid)
         added_fix = {q: (0.0, 0.0) for q in Q}
         if ms:
@@ -2181,6 +2217,7 @@ def main():
         hurt = {q: tot[q][0] for q in tot}
         ksi = {q: tot[q][1] for q in tot}
         any_pair = bool(stack_terms or cross_effects or ms)
+        check_study_scope(cid, reach, None, crashes, any_pair, spot_of(rec, (reach.cfg.get(cid) or {}).get("place")))
         rec_out = {k: rec.get(k) for k in ("id", "name", "lever", "how_it_works", "unit", "cost", "life_years",
                                           "sf_now", "sf_evidence", "who_decides", "evidence_grade", "sources",
                                           "merged_from", "notes", "displacement", "phase_in")}
@@ -2226,7 +2263,6 @@ def main():
             reasons.append("enabler: its benefit comes from building %s, which carries the cost and is ranked instead" % ENABLERS[cid])
         if cid in STEP_IDS:
             reasons.append(STEP_REASON % ", ".join(FOLDED[cid]["parents"]))
-        check_study_scope(cid, reach, factors if stack_terms else None, crashes, any_pair)
         if side:
             reasons.append(side)
         elif not any_pair:

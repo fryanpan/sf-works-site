@@ -63,11 +63,32 @@ class ShareText(unittest.TestCase):
         self.assertAlmostEqual(sh, 873 / 3974)
         self.assertAlmostEqual(sk, 31 / 208)
 
+    def test_hurt_ksi_killed_over_both_totals(self):
+        sh, sk, _ = FM.parse_share("turning left 873 / 31 / 5 of 3,974 / 208 (size_families)", 3974, 208, None, {})
+        self.assertAlmostEqual(sh, 873 / 3974)
+        self.assertAlmostEqual(sk, 31 / 208)
+
+    def test_lead_with_no_tail(self):
+        sh, sk, _ = FM.parse_share("turning left 873 / 31 of 3,974 people hurt", 3974, 208, None, {})
+        self.assertAlmostEqual(sh, 873 / 3974)
+        self.assertNotAlmostEqual(sk or 0, 31 / 3974)
+
     def test_plain_a_of_b_unchanged(self):
         sh, sk, _ = FM.parse_share("going straight 3,658 / 247: 3,658 of 4,611 hurt and 247 of 298 KSI people",
                                    4611, 298, None, {})
         self.assertAlmostEqual(sh, 3658 / 4611)
         self.assertAlmostEqual(sk, 247 / 298)
+
+
+class MobileSites(unittest.TestCase):
+    def test_half_a_kilometre(self):
+        import collections
+        grid = collections.defaultdict(list)
+        FR.add_mobile_site(grid, 10000.0, 10000.0)
+        self.assertTrue(FR.near_mobile_site_xy(grid, 10000.0 + 1600, 10000.0))
+        self.assertFalse(FR.near_mobile_site_xy(grid, 10000.0 + 1700, 10000.0))
+        self.assertTrue(FR.near_mobile_site_xy(grid, 10000.0 - 1131, 10000.0 - 1131))   # 1,600 ft on a diagonal
+        self.assertFalse(FR.near_mobile_site_xy(grid, 10000.0 + 1203, 10000.0 + 1203))  # 1,701 ft
 
 
 class StudyScope(unittest.TestCase):
@@ -117,7 +138,17 @@ class StudyScope(unittest.TestCase):
                 one = {t for t, b in zip(toks, bits) if b}
                 if FR.evaluate(place, one):
                     self.assertTrue(FR.evaluate(expr, one), (cid, place, sorted(one)))
-        self.assertLessEqual(cfg[FM.CAMERA_NETWORK]["share_scale"], 1.0)
+        self.assertNotIn("share_scale", cfg[FM.CAMERA_NETWORK])   # computed in fix-map.py, never hand-copied
+
+    def test_camera_network_counts_new_locations_only(self):
+        self.assertEqual(FM.camera_network_locations(), 497)
+        self.assertAlmostEqual(FM.camera_network_scale(FakeReach(1.0).data["units"]), 0.6707, places=3)
+
+    def test_spot_fix_with_no_place_stops_the_run(self):
+        with self.assertRaises(SystemExit):
+            FM.check_study_scope("some-corner-fix", FakeReach(1.0), None, crashes([]), True, "corner")
+        FM.check_study_scope("some-corner-fix", FakeReach(1.0), None, crashes([]), True, None)
+        FM.check_study_scope("some-corner-fix", FakeReach(1.0), None, crashes([]), False, "corner")
 
 
 if __name__ == "__main__":

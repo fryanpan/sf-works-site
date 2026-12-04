@@ -251,6 +251,19 @@ class Net(object):
         return "arterial" if k == "major" else k
 
 
+def add_mobile_site(grid, x, y):
+    """Put a mobile camera site (feet, _xy()) in grid's MOBILE_SITE_FT cell."""
+    grid[(int(x // MOBILE_SITE_FT), int(y // MOBILE_SITE_FT))].append((x, y))
+
+
+def near_mobile_site_xy(grid, x, y):
+    """True when the point (feet) is within MOBILE_SITE_FT of a site in grid: it looks at its own cell and the eight
+    around it, which hold every site that close."""
+    gx, gy = int(x // MOBILE_SITE_FT), int(y // MOBILE_SITE_FT)
+    return any(math.dist((x, y), q) <= MOBILE_SITE_FT
+               for dx in (-1, 0, 1) for dy in (-1, 0, 1) for q in grid.get((gx + dx, gy + dy), ()))
+
+
 def _xy(lon, lat):
     return ((lon + 122.44) * FT_PER_DEG_LAT * math.cos(math.radians(37.76)), (lat - 37.76) * FT_PER_DEG_LAT)
 
@@ -609,7 +622,7 @@ def compute():
     site_grid = collections.defaultdict(list)
 
     def add_site(x, y):
-        site_grid[(int(x // MOBILE_SITE_FT), int(y // MOBILE_SITE_FT))].append((x, y))
+        add_mobile_site(site_grid, x, y)
     for c in sorted(hin22["blocks"]):
         for ln in net.seg[c]["lines"]:
             pts = [_xy(p[0], p[1]) for p in ln]
@@ -621,10 +634,7 @@ def compute():
         add_site(*_xy(slon, slat))
 
     def near_mobile_site(lat, lon):
-        x, y = _xy(lon, lat)
-        gx, gy = int(x // MOBILE_SITE_FT), int(y // MOBILE_SITE_FT)
-        return any(math.dist((x, y), q) <= MOBILE_SITE_FT
-                   for dx in (-1, 0, 1) for dy in (-1, 0, 1) for q in site_grid.get((gx + dx, gy + dy), ()))
+        return near_mobile_site_xy(site_grid, *_xy(lon, lat))
 
     unread = collections.Counter()
     for r in recs:
@@ -900,6 +910,8 @@ def compute():
         "miles_drawn_vs_once": {k: [round(raw[k], 1), round(miles[k], 1)] for k in sorted(raw)},
         "police_control_device_by_node_class": police_ctrl,
         "results_json_signals_at_intersections": res.get("signals_at_intersections", {}).get("intersections_with_signal"),
+        # how much the 0.5 km mobile camera site rule keeps: near 1 means it barely restricts the mobile cameras' reach
+        "mobile_site_500m_share": round(sum(1 for r in recs if "mobile_site_500m" in r["tags"]) / len(recs), 4) if recs else None,
     }
     out = {
         "about": __doc__.split("\n")[0],
@@ -931,6 +943,8 @@ def main():
     if text != old:
         with open(OUT, "w", encoding="utf-8") as f:
             f.write(text)
+    print("mobile camera sites: %s of crashes within 0.5 km of a 2022 HIN block or a school"
+          % out["checks"]["mobile_site_500m_share"])
     print("crashes %d, %d groups, %d place classes; wrote %s%s" % (len(recs), len(groups), len(classes),
           os.path.relpath(OUT, ROOT), "" if text != old else " (unchanged)"), file=sys.stderr)
 

@@ -6,16 +6,18 @@ takes through trips off the block (diverters, turn rules, through bans at the bl
 analysis/crash-profiles fix local-access-main-streets.
 
     blocks(streets, area)    the block indexes, for area None (citywide) or a district name ("District 3")
-    districts(streets)       each block's supervisor district, by its drawn line's middle point
+    districts(streets)       each block's supervisor district: outcomes.py's block_districts()
     parallel(streets, idx, dist)   the through blocks of the parallel streets those blocks' through traffic moves to
 
-Standard library only; lib/pip.py tests the points."""
+Standard library only."""
+import importlib.util
 import json
 import os
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STREETS = os.path.join(ROOT, "site", "data", "street-roles", "streets.json")
-DISTRICTS = os.path.join(ROOT, "site", "data", "supervisor-districts.json")
+OUTCOMES = os.path.join(ROOT, "analysis", "crash-profiles", "outcomes.py")   # block_districts()
 MAIN_CLASSES = (2, 3, 4)
 DEFAULT_AREA = "District 3"   # Financial District, Union Square, Chinatown, North Beach: downtown's core
 
@@ -25,27 +27,15 @@ def load():
 
 
 def districts(streets):
-    """Each block's supervisor district ("District 1" to "District 11"), by the middle point of its drawn line
-    (streets.json lines, offsets in 1e-5 degrees) in DataSF cqbw-m5m3's 2022 lines (site/data/supervisor-districts.json);
-    None where the point falls in no district or in two."""
-    import pip
-    S = json.load(open(DISTRICTS, encoding="utf-8"))
-    idx = pip.PolygonIndex([("District %d" % int(x["district"]), x["coords"]) for x in S["districts"]])
-    L = streets["lines"]
-    out, k, cx, cy = [], 0, 0, 0
-    for n_ in L["n"]:
-        pts = []
-        for _ in range(n_):
-            cx += L["d"][k]
-            cy += L["d"][k + 1]
-            k += 2
-            pts.append((cx / 1e5, cy / 1e5))
-        a, b = pts[(len(pts) - 1) // 2], pts[len(pts) // 2]
-        hit = idx.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        out.append(hit[0] if len(hit) == 1 else None)
-    if len(out) != len(streets["blocks"]["cnn"]):
-        raise SystemExit("local_mains.py: streets.json has %d lines for %d blocks" % (len(out), len(streets["blocks"]["cnn"])))
-    return out
+    """Each block's supervisor district ("District 1" to "District 11"), or None: analysis/crash-profiles/outcomes.py's
+    block_districts(), loaded from there so the two scripts place blocks with one rule."""
+    mod = sys.modules.get("crash_outcomes")
+    if mod is None:
+        spec = importlib.util.spec_from_file_location("crash_outcomes", OUTCOMES)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["crash_outcomes"] = mod
+        spec.loader.exec_module(mod)
+    return mod.block_districts(streets)
 
 
 def parallel(streets, idx, dist):

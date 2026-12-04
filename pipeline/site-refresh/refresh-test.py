@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for the refresh's merge gate in pipeline/site-refresh/refresh.py: it merges only once every PR check has passed;
-and for lfs_lines_only(), which lets a .gitattributes change ship only when it adds LFS lines for output paths.
+for lfs_lines_only(), which lets a .gitattributes change ship only when it adds LFS lines for output paths;
+and for is_output(), which counts a step's declared outputs as the pipeline's own.
 
     python3 pipeline/site-refresh/refresh-test.py     # exits 1 on the first failure
 
@@ -134,5 +135,18 @@ for diff, want in [
         (HEAD.replace("\n", "\r\n") + "+data/x.csv" + L + "\r\n", True)]:   # CRLF output
     assert R.lfs_lines_only(diff) is want, (diff, want)
     n += 1
+
+# is_output(): a step's declared output counts as the pipeline's, wherever it lives. The 2026-12-04 refresh stopped
+# on analysis/crash-profiles/fixes/deployment.json, which the fix-deployment step declares beside its script.
+for path, want in [
+        ("out/osm-compare/summary.json", True),                         # under OUTPUTS
+        ("analysis/crash-profiles/fixes/deployment.json", True),        # declared by fix-deployment
+        ("analysis/crash-profiles/fixes/deployment.py", False),         # the step's script is not its output
+        ("lib/paths.py", False),                                        # neither
+        ("pipeline/transportation-update.py", False)]:
+    assert R.is_output(path) is want, (path, want)
+    n += 1
+assert R.is_output("x/y.json", declared=("x/*",)) and not R.is_output("x/y.json", declared=())
+n += 1
 
 print("refresh-test: %d passed" % n)

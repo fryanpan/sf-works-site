@@ -202,6 +202,7 @@ FILTER_TRAFFIC = {
 }
 FILTER_HIGH = {"ltn": 0.54, "hierarchy": 0.54}   # Thomas and Aldred's mean, -46%: the high end, reported, not ranked
 LTN_ID, LTN_PACKAGE_ID = "ltn-cell-program-citywide", "ltn-cells-calmed-bike-corridors"
+CIRC_ID = "circulation-plan-sectors"
 FILTER_HIGH_FIXES = (LTN_ID, LTN_PACKAGE_ID, "street-hierarchy-through-network")
 
 # Speed effects on a block's 85th percentile, in mph off (low, mid, high), or as a share off ("rel"). Each in its
@@ -632,9 +633,6 @@ COMFORT_NOT_SIZED = {
     "leading-bike-interval": "the HCM bicycle score at a signal has no term for a head start",
     "countdown-signals": "the HCM walking score at a signal has no term for a countdown",
     "stop-as-yield-at-red-lights": "biking through a signal takes the signal's level; the score has no term for a rider's own red",
-    "circulation-plan-sectors": "Ghent's sector streets lost 37% of their peak-hour traffic (Stad Gent, Evaluatierapport "
-                                "Circulatieplan 2019, Tabel 4-2 and 4-3), but the record names no SF district to split into "
-                                "sectors, so there are no blocks to apply it to",
 }
 COMFORT_SCRAMBLE_SRC = (
     "an exclusive pedestrian phase stops every car while people cross, so the HCM walking score's turning term, "
@@ -649,6 +647,9 @@ SPEED_NOTE = (". The comfort score reads a shared street by its posted limit, la
               "percentile counts on walking and on streets with a bike lane, not on a shared street")
 FID_LOCAL_MAIN = "local-access-main-streets"
 COMFORT_RULE = {
+    CIRC_ID: "its car trips cut (Ghent's residents' travel survey, Stad Gent 2019) lowers traffic on residential streets by "
+             "the same share, and not on main roads, where Ghent's through traffic went: its sector streets lost 37% of "
+             "their peak-hour traffic (Stad Gent, Evaluatierapport Circulatieplan 2019, Tabel 4-2 and 4-3)",
     "quick-build-separated-lane": "the plan's separated blocks get lanes with flex posts and its car-free and path blocks a "
                                   "rigid barrier, scored at SF residents' 74% and 80% (EMC 2023); their corners are still "
                                   "scored on their own",
@@ -951,6 +952,12 @@ def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
     for fid in sorted(MODE_SHIFT):
         c = MODE_SHIFT[fid]
         K[fid] = (lambda c: lambda q: {"traffic": 1 - c[q] / car_trips_day / WEEKDAYS_A_YEAR})(c)
+    # A circulation plan moves through traffic off the sector streets onto the main roads around them (Stad Gent,
+    # Evaluatierapport Circulatieplan 2019, Tabel 4-2 and 4-3: sector streets' peak traffic -37%), so its car-trip cut
+    # lowers traffic on residential streets only, not on main roads [inference -- mine]
+    if CIRC_ID in MODE_SHIFT:
+        res_idx = blocks(lambda i: B["cls"][i] == 5)
+        K[CIRC_ID] = (lambda c: lambda q: {"factor": {i: 1 - c[q] / car_trips_day / WEEKDAYS_A_YEAR for i in res_idx}})(MODE_SHIFT[CIRC_ID])
     base_net = today.with_changes()
     caches = {m: {} for m in uses}
     pb = {m: [0.0] * n for m in uses}

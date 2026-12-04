@@ -23,7 +23,7 @@ that fails, no checks appearing, or checks still running after CHECKS_TIMEOUT le
 The next run then refuses to start until somebody merges or closes it (step 1). Never `gh pr merge --auto`.
 
 A failed quality check (transportation-update exits 1), a failed freshness check, a write outside the pipeline's
-output directories (other than .gitattributes lines that only add a new output file to Git LFS, lfs_lines_only()), a failed or unfinished check on the pull request, or a failed push or merge opens a GitHub issue labelled data-refresh (or comments on the open
+output directories and the outputs its steps declare (other than .gitattributes lines that only add a new output file to Git LFS, lfs_lines_only()), a failed or unfinished check on the pull request, or a failed push or merge opens a GitHub issue labelled data-refresh (or comments on the open
 one) in the ALERT_REPO setting's repo, or this one when that is unset. The orchestrator has already put the failing
 source's previous data back, and nothing is pushed, so the site keeps the last good data.
 
@@ -37,6 +37,8 @@ from lib import paths  # noqa: E402
 import argparse
 import datetime as dt
 import fcntl
+import fnmatch
+import importlib.util
 import json
 import os
 import subprocess
@@ -58,6 +60,28 @@ ALERT_REPO = settings.get("ALERT_REPO")
 # Where the pipeline writes. A changed tracked file anywhere else is a step writing where it should not, and stops
 # the ship rather than reaching main.
 OUTPUTS = ("out/", "site/data/", "data/")
+_DECLARED = None
+
+
+def declared_outputs():
+    """Every output glob a step declares in pipeline/transportation-update.py's STEPS. A step may write beside its
+    own script rather than under OUTPUTS (fix-deployment writes analysis/crash-profiles/fixes/deployment.json), and
+    what a step declares is its output, not a stray write. The refresh of 2026-12-04 stopped on that file because
+    this list was kept apart from STEPS; reading STEPS means a new step can't trip the guard the same way."""
+    global _DECLARED
+    if _DECLARED is None:
+        spec = importlib.util.spec_from_file_location(
+            "transportation_update", os.path.join(ROOT, "pipeline", "transportation-update.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _DECLARED = tuple(sorted({g for step in mod.STEPS for g in step[3]}))
+    return _DECLARED
+
+
+def is_output(path, declared=None):
+    """Whether a changed tracked file is the pipeline's to write: under OUTPUTS, or matching a step's declared output."""
+    globs = declared_outputs() if declared is None else declared
+    return path.startswith(OUTPUTS) or any(fnmatch.fnmatchcase(path, g) for g in globs)
 
 # The PR's checks: how long to wait for them to finish, how often to look, and how long to wait for the first one
 # to appear. main requires its repo and build checks (.github/workflows/checks.yml), and the wait covers every check
@@ -215,7 +239,7 @@ def sync_to_main(carry_over=True):
     case for a refresh PR that merged. Anything outside the output directories is reset. Returns the paths carried."""
     _, base = sh("git", "merge-base", "HEAD", "origin/main", quiet=True, check=False)
     main_moved = set(changed_files_between(base.strip(), "origin/main")) if base.strip() else set()
-    carry = [f for f in changed_files(against="origin/main") if f.startswith(OUTPUTS) and f not in main_moved] \
+    carry = [f for f in changed_files(against="origin/main") if is_output(f) and f not in main_moved] \
         if carry_over else []
     saved = {}
     for f in carry:
@@ -433,7 +457,7 @@ def run(a, lock, killed):
         return 1
 
     files = changed_files()
-    stray = [f for f in files if not f.startswith(OUTPUTS) and not (f == ATTRS and lfs_lines_only(attrs_diff()))]
+    stray = [f for f in files if not is_output(f) and not (f == ATTRS and lfs_lines_only(attrs_diff()))]
     if stray:
         alert("the run wrote outside the pipeline's output directories", "\n".join(stray[:50]))
         return 1

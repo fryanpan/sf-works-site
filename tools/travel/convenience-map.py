@@ -3025,17 +3025,17 @@ def about(d):
         "2010</a>). The cutoff is a rough line: how much slower a trip people will accept varies by person and by trip, even "
         "within one mode, and depends on things like parking cost, car ownership and habit.</p>" % p["competitive"],
         "<p><b>Car</b>: the Daily Trips map's drive times (OpenStreetMap streets at SFCTA's 13.4 mph morning median, "
-        "re-timed to Google's drive times), plus the time to park and walk at each end: <a href='https://github.com/"
-        "BayAreaMetro/modeling-website/wiki/TazData'>MTC Travel Model One</a>'s terminal time (&ldquo;average time to "
-        "travel from automobile storage location to origin/destination&rdquo;) for the home's zone and for the "
-        "place's zone, read from <a href='https://github.com/ActivitySim/activitysim'>ActivitySim</a>'s MTC example "
-        "land-use file. SF's zones run from about 1 minute to %.0f (median %s "
-        "a trip end). The car goes to whichever place has the least drive plus parking. One zone, around SF General, "
-        "reads %s minutes, nearly three times any other, with no stated reason, so we cap it at the next highest, %s. "
-        "School trips are a drop-off, so they get no "
-        "parking time at the far end; the walk to the car at home still counts. BART and Caltrain trips use the station zone's time, "
+        "re-timed to Google's drive times), plus the time to park and walk at each end. Both ends use <a href='https://github.com/"
+        "BayAreaMetro/modeling-website/wiki/TazData'>MTC Travel Model One</a>'s terminal time for their zone "
+        "(&ldquo;average time to travel from automobile storage location to origin/destination&rdquo;), read from "
+        "<a href='https://github.com/ActivitySim/activitysim'>ActivitySim</a>'s MTC example land-use file. At home it "
+        "averages %.1f minutes per resident. Every trip type adds it at both ends, except school trips: they're a "
+        "drop-off, so they add none at the school, though the walk to the car at home still counts. SF's zones run "
+        "from about 1 minute to %.0f (median %s a trip end). The car goes to whichever place has the least drive "
+        "plus parking. One zone, around SF General, reads %s minutes, nearly three times any other, with no stated "
+        "reason, so we cap it at the next highest, %s. BART and Caltrain trips use the station zone's time, "
         "though parking at SF's stations is scarce, so a real drive there often ends in a longer search or doesn't "
-        "work at all.</p>" % (p["terminal"]["cap"], p["terminal"]["median"], p["terminal"]["raw_max"],
+        "work at all.</p>" % (home_terminal(d), p["terminal"]["cap"], p["terminal"]["median"], p["terminal"]["raw_max"],
                              p["terminal"]["cap"])
         if p.get("parking") == "zone" else
         # a build from before the zone times (an --html preview): its flat figure
@@ -3152,6 +3152,12 @@ def high_about(d):
             "counted, show in light grey as no data.</p>" % (
                 len(d["high_schools"]), "{:,}".format(d["high_enrolled"]), "{:,}".format(d["high_students"] + sum(ns.values())),
                 "{:,}".format(sum(ns.values())), " and ".join(sorted(ns)), len(nod), "{:,}".format(sum(nod))))
+
+
+def home_terminal(d):
+    """The home end's parking and walk minutes (each block's zone TERMINAL, d["t_orig"]), averaged over residents."""
+    w = [(p, t) for p, t in zip(d["pop"], d["t_orig"]) if t is not None]
+    return sum(p * t for p, t in w) / sum(p for p, _t in w)
 
 
 def pct(d, kind, acc):

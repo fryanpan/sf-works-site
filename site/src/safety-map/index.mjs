@@ -147,6 +147,7 @@ export const CSS = `<style>
 .sm-chart-pick:hover, .sm-chart-pick:focus-visible { border-color: var(--rule, #dfe3e9); background-color: #fff; }
 .sm-chart-up { flex: none; font: inherit; font-size: 0.75rem; color: var(--sm-highlight, #2f7d76); background: none; border: 0; padding: 2px 4px; cursor: pointer; }
 .sm-chart-up[hidden] { display: none; }
+.sm-chart-fold { display: none; flex: none; font: inherit; font-size: 0.75rem; color: var(--sm-highlight, #2f7d76); background: none; border: 0; padding: 2px 4px; cursor: pointer; }
 /* One button over each bar's row: hover or focus tints the row, a chosen bar is marked at its left. */
 .sm-chart-hits { position: absolute; pointer-events: none; }
 .sm-hit { position: absolute; left: 0; right: 0; pointer-events: auto; background: transparent; border: 0; border-radius: 3px; padding: 0; margin: 0; cursor: pointer; }

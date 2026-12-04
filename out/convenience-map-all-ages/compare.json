@@ -3,173 +3,194 @@
  "competitive": 1.5,
  "kinds": {
   "bart": {
-   "both": 509821,
-   "default": 525417,
-   "kids": 513662,
+   "both": 285066,
+   "default": 484122,
+   "default_70": 318134,
+   "kids": 296511,
    "label": "BART station",
    "of": 873965,
-   "seniors": 510666
+   "seniors": 286139
   },
   "caltrain": {
-   "both": 64100,
-   "default": 121737,
-   "kids": 73614,
+   "both": 25789,
+   "default": 332479,
+   "default_70": 35675,
+   "kids": 31921,
    "label": "Caltrain station",
    "of": 873965,
-   "seniors": 68572
+   "seniors": 25869
   },
   "clinic": {
-   "both": 466048,
-   "default": 487240,
-   "kids": 476255,
+   "both": 300102,
+   "default": 510589,
+   "default_70": 397235,
+   "kids": 345168,
    "label": "Doctor or clinic",
    "of": 873965,
-   "seniors": 467263
+   "seniors": 301941
   },
   "coffee": {
-   "both": 603300,
-   "default": 675996,
-   "kids": 650570,
+   "both": 606849,
+   "default": 639877,
+   "default_70": 704476,
+   "kids": 681080,
    "label": "Coffee shop",
    "of": 873965,
-   "seniors": 607427
+   "seniors": 612740
   },
   "commercial": {
-   "both": 757738,
-   "default": 846607,
-   "kids": 837098,
+   "both": 782397,
+   "default": 753342,
+   "default_70": 862209,
+   "kids": 853726,
    "label": "Shops and services",
    "of": 873965,
-   "seniors": 758475
+   "seniors": 785412
   },
   "elementary": {
-   "both": 319375,
-   "default": 567293,
-   "kids": 488784,
+   "both": 488180,
+   "default": 625743,
+   "default_70": 652980,
+   "kids": 600238,
    "label": "Elementary school",
    "of": 873965,
-   "seniors": 345014
+   "seniors": 496941
   },
   "ggp": {
-   "both": 307450,
-   "default": 349548,
-   "kids": 321496,
+   "both": 257941,
+   "default": 464519,
+   "default_70": 290314,
+   "kids": 274179,
    "label": "Golden Gate Park",
    "of": 873965,
-   "seniors": 310767
+   "seniors": 259285
   },
   "grocery": {
-   "both": 657598,
-   "default": 726693,
-   "kids": 703960,
+   "both": 650745,
+   "default": 663916,
+   "default_70": 757825,
+   "kids": 721319,
    "label": "Any grocery store",
    "of": 873965,
-   "seniors": 660280
+   "seniors": 662183
   },
   "hardware": {
-   "both": 502737,
-   "default": 544844,
-   "kids": 524142,
+   "both": 367125,
+   "default": 530808,
+   "default_70": 447177,
+   "kids": 418787,
    "label": "Hardware store",
    "of": 873965,
-   "seniors": 503859
+   "seniors": 370457
   },
   "high": {
-   "both": 1853,
-   "default": 2012,
-   "kids": 1919,
+   "both": 4001,
+   "default": 5540,
+   "default_70": 5540,
+   "kids": 4007,
    "label": "High school",
    "of": 14605,
-   "seniors": 1853,
+   "seniors": 5493,
    "unit": "SFUSD students"
   },
   "laundry": {
-   "both": 630321,
-   "default": 707730,
-   "kids": 685842,
+   "both": 591110,
+   "default": 640084,
+   "default_70": 691673,
+   "kids": 658563,
    "label": "Laundromat",
    "of": 873965,
-   "seniors": 632933
+   "seniors": 597262
   },
   "library": {
-   "both": 552750,
-   "default": 596900,
-   "kids": 578461,
+   "both": 429588,
+   "default": 566746,
+   "default_70": 541857,
+   "kids": 499218,
    "label": "Library",
    "of": 873965,
-   "seniors": 554025
+   "seniors": 437654
   },
   "major": {
-   "both": 426297,
-   "default": 439337,
-   "kids": 428752,
+   "both": 199243,
+   "default": 458027,
+   "default_70": 228101,
+   "kids": 202866,
    "label": "Major grocery store",
    "of": 873965,
-   "seniors": 430215
+   "seniors": 199772
   },
   "middle": {
-   "both": 111930,
-   "default": 199205,
-   "kids": 147077,
+   "both": 273617,
+   "default": 501182,
+   "default_70": 359621,
+   "kids": 329614,
    "label": "Middle school",
    "of": 873965,
-   "seniors": 116644
+   "seniors": 277322
   },
   "park": {
-   "both": 686175,
-   "default": 834536,
-   "kids": 814458,
+   "both": 722746,
+   "default": 730706,
+   "default_70": 846088,
+   "kids": 827250,
    "label": "All parks",
    "of": 873965,
-   "seniors": 690557
+   "seniors": 734251
   },
   "park50": {
-   "both": 311770,
-   "default": 410166,
-   "kids": 381443,
+   "both": 302482,
+   "default": 515683,
+   "default_70": 401295,
+   "kids": 365790,
    "label": "Large parks (> 50 acres)",
    "of": 873965,
-   "seniors": 312428
+   "seniors": 305709
   },
   "pharmacy": {
-   "both": 543237,
-   "default": 584884,
-   "kids": 563752,
+   "both": 430970,
+   "default": 560717,
+   "default_70": 516364,
+   "kids": 481151,
    "label": "Pharmacy",
    "of": 873965,
-   "seniors": 545759
+   "seniors": 438057
   },
   "pizza": {
-   "both": 510639,
-   "default": 556714,
-   "kids": 534414,
+   "both": 387494,
+   "default": 545873,
+   "default_70": 502181,
+   "kids": 468786,
    "label": "Pizza",
    "of": 873965,
-   "seniors": 515521
+   "seniors": 395420
   },
   "post": {
-   "both": 544683,
-   "default": 586017,
-   "kids": 563773,
+   "both": 360880,
+   "default": 550139,
+   "default_70": 473512,
+   "kids": 418047,
    "label": "Post office",
    "of": 873965,
-   "seniors": 545730
+   "seniors": 370004
   },
   "restaurant": {
-   "both": 679539,
-   "default": 765854,
-   "kids": 747117,
+   "both": 716617,
+   "default": 701565,
+   "default_70": 806179,
+   "kids": 790811,
    "label": "Restaurant",
    "of": 873965,
-   "seniors": 681231
+   "seniors": 719486
   },
   "work": {
-   "both": 225712,
-   "default": 232561,
-   "kids": 227503,
+   "both": 177129,
+   "default": 195671,
+   "default_70": 195671,
+   "kids": 177323,
    "label": "Work",
    "of": 401338,
-   "seniors": 226731,
+   "seniors": 193181,
    "unit": "commuters"
   }
  },

@@ -3256,8 +3256,8 @@ def main():
         from lib.stable import write_json
         d = all_ages.compare(read, ROOT, KINDS, SPREAD, COMPETITIVE, ALT_CUT, SCHOOL_KINDS - {"high"})
         for k, x in d["kinds"].items():
-            print("%-26s of %8s  default %8d  kids %8d  seniors %8d  both %8d" % (
-                x["label"], x["of"], x["default"], x["kids"], x["seniors"], x["both"]))
+            print("%-26s of %8s  default %8d  default_70 %8d  kids %8d  seniors %8d  both %8d" % (
+                x["label"], x["of"], x["default"], x["default_70"], x["kids"], x["seniors"], x["both"]))
         return write_json(str(ROOT / "out" / all_ages.OUT_NAME / "compare.json"), d, indent=1, sort_keys=True)
     if a.profile == "all-ages":
         if a.site or a.html or a.check or a.older:

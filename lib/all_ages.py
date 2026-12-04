@@ -248,13 +248,16 @@ def compare(read, root, kinds, spread, competitive, school_cut=None, school_kind
     for grp, x in G.items():
         if x["geoid"] != D["geoid"]:
             sys.exit("CHECK FAILED: %s map.json lists other blocks than the default" % grp)
-    H = {"default": headline(D, kinds, spread, competitive, school_cut, school_kinds, expected=True)}
+    # default: everyone, each counted by how comfortable their own route is (the map's headline); default_70: the same
+    # model held to the 70% route the groups use, so a group compares like for like
+    H = {"default": headline(D, kinds, spread, competitive, school_cut, school_kinds, expected=True),
+         "default_70": headline(D, kinds, spread, competitive, school_cut, school_kinds)}
     H.update({grp: headline(x, kinds, spread, competitive, school_cut, school_kinds) for grp, x in G.items()})
     pop = D["pop"]
     out = {"params": {grp: {k: v for k, v in cfg.items()} for grp, cfg in ALL_AGES.items()},
            "comfort_pct": COMFORT_PCT, "competitive": competitive, "kinds": {}}
     for k, h in H["default"].items():
-        row = {"label": h["label"], "of": h["of"], "default": h["yes"]}
+        row = {"label": h["label"], "of": h["of"], "default": h["yes"], "default_70": H["default_70"][k]["yes"]}
         if "unit" in h:
             row["unit"] = h["unit"]
         for grp in GROUPS:

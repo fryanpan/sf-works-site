@@ -691,6 +691,8 @@ class ComfortNetwork:
         if getattr(self, "_sig", None) is None:
             self._sig = SIGNAL.Inputs(self)
         new = copy.copy(self)
+        new._street_cache = None   # street scores read this network's traffic (INTERSECTION SCORE OPTIONS)
+        new.changed = None
         B = self.B
         new.factor = [1.0] * self.n if factor is None else [float(x) for x in factor]
         new.speed_factor = None if speed_factor is None else [float(x) for x in speed_factor]
@@ -974,7 +976,20 @@ class ComfortNetwork:
         BIG_LANES gate holds) at an all-way or a two-way stop; else "uncontrolled", which takes in the unstopped
         street at a two-way stop. A crossing of only stairways or paths, or of a stopped group whose legs only leave
         the corner, keeps the model's share None, and so does biking across a stopped side street (no level: the
-        rider has the right of way, as before)."""
+        rider has the right of way, as before). With corner_mode set, the share is the street's or the corner's
+        score instead (INTERSECTION SCORE OPTIONS), today's riding along as today_share."""
+        out = self._crossing_today(mode, j, p, g)
+        if self.corner_mode is None:
+            return out
+        keys = {self._street_key(k) for k in g if not self.walk_role[k]}
+        if not keys:
+            return out
+        s = self.corner_score(mode, p) if self.corner_mode == "one" else self._min_streets(mode, p, keys)
+        self._note(mode, p, out.get("share"), s)
+        return dict(out, share=s, today_share=out.get("share"))
+
+    def _crossing_today(self, mode, j, p, g):
+        """crossing() as it is today, with corner_mode off."""
         out = self.crossing_model(mode, j, p, g)
         if not self.simple or (out["control"] == "signal" and mode == "walk"):
             return out
@@ -1066,8 +1081,87 @@ class ComfortNetwork:
 
     def left_turn(self, j, p, k, legs):
         """A bike left from block j onto block k at corner p, legs the blocks at p: lib/bike_turns.py
-        left_turn(), the FHWA Bike ISI left-turn score turned into a share, or two crossings on a separated lane."""
-        return TURNS.left_turn(self, j, p, k, legs)
+        left_turn(), the FHWA Bike ISI left-turn score turned into a share, or two crossings on a separated lane.
+        With corner_mode set and corner_lefts "fold", the left takes the corner's score instead (INTERSECTION SCORE
+        OPTIONS)."""
+        out = TURNS.left_turn(self, j, p, k, legs)
+        if self.corner_mode is None or self.corner_lefts != "fold":
+            return out
+        if self.corner_mode == "one":
+            s = self.corner_score("bike", p)
+        else:
+            s = self._min_streets("bike", p, {self._street_key(j), self._street_key(k)})
+        s = 1.0 if s is None else s
+        self._note("bike", p, out["share"], s)
+        return dict(out, share=s, today_share=out["share"])
+
+    # ---- INTERSECTION SCORE OPTIONS (task t-ZNyWj2bl9SZK, Bryan 2026-12-03; off by default) ----
+    # corner_mode None: today's per-crossing scores. "two": one score per street at the corner, per mode, whatever
+    # block the walker or rider arrives on. "one": one score per corner per mode, the lowest of its streets' scores.
+    # A street at a corner is its legs there with one name (a divided street's two carriageways are one street, and
+    # an unnamed leg is a street of its own); a corner with three or more streets gets one score per street under
+    # "two". A street's score is today's crossing() of all its legs together, arriving on the busiest other leg (the
+    # arrival corner_costs() in tools/travel/residents-travel.py already uses for walking), so its control, traffic
+    # class, marking and (walking at a signal) HCM share are today's rules read on the whole street. corner_lefts
+    # "fold": a bike left takes the corner's score ("one") or the lower of the street ridden and the street turned
+    # onto ("two"); "keep": today's Bike ISI left-turn share.
+    corner_mode = None
+    corner_lefts = "fold"
+
+    def _street_key(self, k):
+        return self.B["name"][k] or "#%d" % k
+
+    def corner_streets(self, p):
+        """{street key: tuple of legs} at corner p, stairways and paths left out."""
+        if getattr(self, "_streets_at", None) is None:
+            self._streets_at = {}
+        if p not in self._streets_at:
+            g = collections.defaultdict(list)
+            for k in sorted(set(self.at[p])):
+                if not self.walk_role[k] and self.B["a"][k] != self.B["b"][k]:
+                    g[self._street_key(k)].append(k)
+            self._streets_at[p] = {key: tuple(v) for key, v in sorted(g.items())}
+        return self._streets_at[p]
+
+    def street_score(self, mode, p, key):
+        """The one score for crossing street `key` at corner p (None: today's rules give it none)."""
+        if getattr(self, "_street_cache", None) is None:
+            self._street_cache = {}
+        ck = (mode, p, key)
+        if ck not in self._street_cache:
+            streets = self.corner_streets(p)
+            g = streets.get(key)
+            s = None
+            if g:
+                others = [k for kk, v in streets.items() if kk != key for k in v]
+                if others:
+                    # the lowest of the whole street's read and each arm's alone, so a street whose arms differ
+                    # (one without a traffic figure, one stopped) takes its harder arm
+                    j = max(others, key=lambda k: (self.mot(k), -k))
+                    reads = [g] + [tuple(a) for a in CALM.street_arms(list(g), self.pairs) if tuple(a) != g]
+                    v = [self._crossing_today(mode, j, p, x).get("share") for x in reads]
+                    v = [x for x in v if x is not None]
+                    s = min(v) if v else None
+            self._street_cache[ck] = s
+        return self._street_cache[ck]
+
+    def corner_score(self, mode, p):
+        """The one score for corner p: the lowest of its streets' scores (None if none is scored)."""
+        return self._min_streets(mode, p, set(self.corner_streets(p)))
+
+    def _min_streets(self, mode, p, keys):
+        v = [self.street_score(mode, p, key) for key in sorted(keys) if key in self.corner_streets(p)]
+        v = [x for x in v if x is not None]
+        return min(v) if v else None
+
+    def _note(self, mode, p, old, new):
+        """Record the largest change from today's share at each corner (for the comparison script)."""
+        if getattr(self, "changed", None) is None:
+            self.changed = {}
+        a = 1.0 if old is None else old
+        b = 1.0 if new is None else new
+        key = (mode, p)
+        self.changed[key] = max(self.changed.get(key, 0.0), abs(a - b))
 
 
 def sidewalk_class_medians(B, walk_data, walk_role):
@@ -1178,5 +1272,12 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
     walk_role = [streets["roles"][r] == "walk" for r in B["role"]]
     wd = load_walk_data() if walk_data else None
     mk = load_markings() if markings is True else (markings or None)   # a dict: those markings (comparison runs)
-    return ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy,
-                          res_peak, nofig_vol, mk, simple)
+    net = ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy,
+                         res_peak, nofig_vol, mk, simple)
+    # INTERSECTION SCORE OPTIONS, for comparison runs of whole pipelines (analysis/crash-profiles/
+    # intersection-options.py): unset, the default, is today's per-crossing scores
+    net.corner_mode = os.environ.get("COMFORT_CORNER_MODE") or None
+    net.corner_lefts = os.environ.get("COMFORT_CORNER_LEFTS") or "fold"
+    if net.corner_mode not in (None, "one", "two") or net.corner_lefts not in ("fold", "keep"):
+        raise ValueError("COMFORT_CORNER_MODE is one or two, COMFORT_CORNER_LEFTS fold or keep")
+    return net

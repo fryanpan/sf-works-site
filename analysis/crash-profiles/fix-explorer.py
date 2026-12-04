@@ -96,7 +96,8 @@ MIN_SHOWN = (0.05, 0.005)  # a fix is listed on a row when it avoids this many p
 # "How is protected bike network widespread? We're maybe less than half done?"
 BUILT = {
     "quick-build-separated-lane": {
-        "text": "About 38% of planned separated miles built (34.5 of 90.3; 11.2 with a curb)",
+        "text": "34.5 of 90.3 planned separated miles built, 11.2 with a curb", "share": 34.5 / 90.3,
+        "unit": "the plan's separated miles",
         "source": "SFMTA bikeway layer, read 2026-12-02",
         "url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/MapServer/0"},
 }
@@ -142,22 +143,27 @@ QUAL = {"proxy": "a stand-in", "upper bound": "an upper bound", "floor": "a floo
 
 
 def in_place_line(fid, st, dep, built, card):
-    """The card's one line on how much SF already has: the built count where we hold one, else fix-status.json's share
-    in plain words with its unit, and what the figures count because of it."""
-    if built:
-        return {"text": built["text"] + "; counts the rest", "source": built["source"], "url": built["url"]}
-    if card:
-        return {"text": card["text"], "source": card.get("source"), "url": card.get("url")}
+    """How much SF already has: tag, a short "N% done (of <unit>)" or "% done unknown" for the ranked list; text, the
+    card's line with the count, the year it began and what the figures count because of it. The share is
+    fix-status.json's; the built count, where we hold one, is BUILT's."""
     st = st or {}
+    dep = dep or {}
     sh = st.get("share_in_place")
+    unit = built["unit"] if built else dep.get("u") or (st.get("denominator") if isinstance(st.get("denominator"), str) else None)
+    if built:
+        sh = built["share"]
+    if sh is None:
+        tag = "% done unknown"
+    else:
+        tag = ("under 1%" if 0 < sh < 0.01 else "%d%%" % round(100 * sh)) + " done" + (" (of %s)" % unit if unit else "")
+        tag = tag[0].upper() + tag[1:]
+    if built:
+        return {"tag": tag, "text": "%s: %s; counts the rest" % (tag, built["text"]), "source": built["source"], "url": built["url"]}
+    if card:
+        return {"tag": tag, "text": "%s: %s" % (tag, card["text"]), "source": card.get("source"), "url": card.get("url")}
     src = {"source": "source", "url": st.get("source_url")} if st.get("source_url") else {"source": None, "url": None}
     if sh is None:
-        return dict(src, text="How much is already in place is unknown; counts every eligible place")
-    if sh == 0:
-        return dict(src, text="None in place in SF yet; counts every eligible place")
-    p = "Under 1%" if sh < 0.01 else "About %d%%" % round(100 * sh)
-    dep = dep or {}
-    unit = " of %s" % dep["u"] if dep.get("u") else ""
+        return dict(src, tag=tag, text="% done unknown; counts every eligible place")
     cnt = []
     if dep.get("d") is not None and dep.get("e") is not None:
         cnt.append("{:,} of {:,}".format(*(int(x) if float(x).is_integer() else x for x in (dep["d"], dep["e"]))))
@@ -165,8 +171,11 @@ def in_place_line(fid, st, dep, built, card):
         cnt.append(QUAL.get(dep["q"], dep["q"]))
     since = st.get("since")
     since = ", since %s" % since.split(";")[0].split(" (")[0] if since and since[:1].isdigit() else ""
-    rest = "; listed under Already in place" if sh >= 0.9 else "; counts the rest"
-    return dict(src, text="%s%s already has it%s%s%s" % (p, unit, " (%s)" % "; ".join(cnt) if cnt else "", since, rest))
+    rest = ("; counts every eligible place" if sh == 0 else
+            "; listed under Already in place" if sh >= 0.9 else "; counts the rest")
+    return dict(src, tag=tag, text="%s%s%s%s" % (tag, " (%s)" % "; ".join(cnt) if cnt else "", since, rest))
+
+
 OPPOSE_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "opposition.json")
 IMAGES_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "images.json")
 IMAGE_DIR = os.path.join(ROOT, "site", "static", "fix-images")
@@ -1351,7 +1360,7 @@ def build(profiles):
                           - {x["list"] for x in guide["fixes"][f["id"]] if x["match"] == "specific"}, key=[k for k, _ in GUIDES].index),
             "glr": any(x["match"] == "removed" for x in guide["fixes"][f["id"]]),
             "dep": deployment_of(deploy.get(f["id"])), "opp": opposition_of(oppose.get(f["id"])),
-            "img": north_star_map(BUILT[f["id"]]["text"]) if f["id"] in BUILT else image_of(images.get(f["id"])),
+            "img": north_star_map("%d%% done: %s." % (round(100 * BUILT[f["id"]]["share"]), BUILT[f["id"]]["text"])) if f["id"] in BUILT else image_of(images.get(f["id"])),
         }
     # fixes/fix-steps.json: each parent card names the steps it needs and the parts and duplicates it includes
     for f in fm["fixes"]:
@@ -2028,10 +2037,10 @@ function drawRank() {
   const t = document.getElementById('rankTable');
   t.innerHTML = `<tr class="axis"><td></td><td class="wideOnly"></td><td class="v axt">${esc(B.head)}</td><td class="v axt">Cost a year</td></tr>`
     + ids.map(i => { const f = F[i], a = val(i);
-      return `<tr class="row ${i === S.fix ? 'sel' : ''}${a ? '' : ' unsz'}" data-i="${i}"><td class="name">${esc(f.name)}${tags(i, true)}</td><td class="wideOnly">${a ? svg(a) : ''}</td><td class="v">${a ? B.fmt(a.mid) : B.none(i)}</td><td class="v">${f.nst ? 'In other programs' : f.cost ? money(f.cost.mid) : 'Not priced'}</td></tr>` + inl(i); }).join('');
+      return `<tr class="row ${i === S.fix ? 'sel' : ''}${a ? '' : ' unsz'}" data-i="${i}"><td class="name">${esc(f.name)}${tags(i, true)}${f.inplace ? `<span class="tag dep">${esc(f.inplace.tag)}</span>` : ''}</td><td class="wideOnly">${a ? svg(a) : ''}</td><td class="v">${a ? B.fmt(a.mid) : B.none(i)}</td><td class="v">${f.nst ? 'In other programs' : f.cost ? money(f.cost.mid) : 'Not priced'}</td></tr>` + inl(i); }).join('');
   const done = Object.keys(F).filter(i => F[i].done && !F[i].merged && (S.lever === 'all' || F[i].lever === S.lever));
   document.getElementById('rankLegend').innerHTML = legend(ids, true)
-    + (done.length ? `<p class="legend"><b>Already in place</b> (90% or more built, so not ranked): ${done.map(i => `${esc(F[i].name)} (${esc(F[i].inplace.text.split(' already')[0].toLowerCase())})`).join('; ')}.</p>` : '');
+    + (done.length ? `<p class="legend"><b>Already in place</b> (90% or more built, so not ranked): ${done.map(i => `${esc(F[i].name)} (${esc(F[i].inplace.tag.toLowerCase())})`).join('; ')}.</p>` : '');
   t.onclick = e => { const tr = e.target.closest('tr.row'); if (!tr) return;
     S.fix = phone() && S.fix === tr.dataset.i ? null : tr.dataset.i; drawRank(); writeHash();
     if (phone()) { const now = document.querySelector(`#mid tr.row[data-i="${CSS.escape(tr.dataset.i)}"]`); if (now) now.scrollIntoView({ block: 'nearest' }); } };

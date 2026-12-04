@@ -111,12 +111,12 @@
    ],
    "unit": "street mile",
    "cost": {
-    "low": 16000000,
-    "high": 24000000,
-    "year": 2025,
-    "unit": "per street mile, concrete rebuild (Central Embarcadero), budget at approval",
-    "source": "SF unit costs file",
-    "tag": "[secondary — repo data/school-budget/unit-costs.json via research/notes/protected-bike-network-2026-10/2026-10-31-equity-costs.md, verify]"
+    "low": 1600000,
+    "high": 2700000,
+    "year": 2024,
+    "unit": "per centerline mile, both directions, the lane only: SF's quick-build lane ($0.89M low, $1.5M median of five SFMTA budgets) plus a continuous concrete buffer at $65 a linear foot and about 20 protected corners at $15,000 a mile, with 20% contingency at the high; no sidewalk, paving or signal rebuild. The Central Embarcadero full rebuild ($16M to $24M a mile) is not used",
+    "source": "SFCTA Prop L allocation request replacing posts with concrete, CAC 2024-09-04, PDF p. 30 (https://www.sfcta.org/sites/default/files/2024-08/SFCTA_CAC_ITEM5_PropL_TNCAllocationsMEMO_2024-09-04.pdf); data/school-budget/unit-costs.json for the quick-build lane",
+    "tag": "[primary — read 2026-12-03] [inference — mine for the sum]"
    },
    "life_years": null,
    "sf_now": "SF's 2023 crash analysis found Class IV separated lanes had the second-lowest share of crashes ending in a KSI outcome (9.0%), and 11 of 13 KSI crashes on Class IV lanes were at intersections (SFBRP memo, p. 4) [primary — read 2026-11-25]. The SFMTA Board's draft plan to June 2027 lists 3 miles of protected lanes [secondary — repo note research/notes/protected-bike-network-2026-10/2026-10-31-evidence.md, verify].",

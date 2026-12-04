@@ -2224,7 +2224,8 @@ def main():
     cnp, curb = by_id.get(BIKE_CARD), by_id.get("curb-protected-bike-lane")
     if cnp and curb and curb.get("annual_cost") and reach.cfg.get(BIKE_CARD, {}).get("share_scale"):
         k_ = reach.cfg[BIKE_CARD]["share_scale"]
-        cnp["alt_cost"] = {"label": "curb-protected", "low": r0(curb["annual_cost"]["low"] * k_, 0),
+        k_ = k_ / reach.left("curb-protected-bike-lane")   # the curb record's own miles are netted; the card's are not
+        cnp["alt_cost"] = {"label": "concrete curbs", "low": r0(curb["annual_cost"]["low"] * k_, 0),
                            "mid": r0(curb["annual_cost"]["mid"] * k_, 0), "high": r0(curb["annual_cost"]["high"] * k_, 0),
                            "basis": "curb-protected-bike-lane's cost a mile x %s (%s)" % (k_, reach.cfg[BIKE_CARD].get("scale_basis", ""))}
     ranked = [f for f in out_fixes if f["computable"] and f["cost_per_person_hurt_avoided"] and f["id"] not in MERGED_INTO

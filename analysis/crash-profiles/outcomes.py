@@ -1077,12 +1077,15 @@ def calm_blocks(per_block, B):
     fixes = {}
     for fid in sorted(k for k in per_block if not k.startswith("_")):
         sc = per_block["_scale"].get(fid, 1.0)
-        fixes[fid] = {m: [[i, round(sc * (c - c0))] for i, (c, c0) in enumerate(zip(per_block[fid][m], per_block["_base"][m]))
-                          if round(sc * (c - c0))] for m in ("bike", "walk")}
+        # to a tenth of a trip-foot, and never rounded to nothing: the union takes a block's biggest gain, or its
+        # biggest loss only where no fix gains, so a tiny gain dropped here would flip the block to a loss
+        fixes[fid] = {m: [[i, round(d, 1) or math.copysign(0.1, d)] for i, d in
+                          ((i, sc * (c - c0)) for i, (c, c0) in enumerate(zip(per_block[fid][m], per_block["_base"][m])))
+                          if abs(d) > 1e-9] for m in ("bike", "walk")}
     return {"about": "Comfort-weighted trip-feet a day each fix adds (or takes away) on each block it changes, at the "
                      "middle estimate (outcomes.py comfort_share(): the block's feet times its trips times its share "
                      "comfortable, less the trips whose crossing at its end is less comfortable, after the fix less today, "
-                     "to the nearest trip-foot), already times the share of blocks a fix is priced on where it is priced on "
+                     "to a tenth of a trip-foot, never rounded to zero), already times the share of blocks a fix is priced on where it is priced on "
                      "a share. A block's index is its place in site/data/street-roles/streets.json's blocks columns. "
                      "A stack's share is today's comfort-weighted trip-feet plus, on each block, the biggest gain of any fix "
                      "in it (or, where no fix gains, the biggest loss), over all trip-feet.",

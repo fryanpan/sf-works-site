@@ -2548,14 +2548,14 @@
      }
     }
    ],
-   "unit": "per signalized approach",
+   "unit": "per signalized intersection, every approach with a left turn",
    "cost": {
     "low": null,
     "high": 50000,
     "year": 2025,
     "unit": "per intersection: timing labour where controller and heads allow a phase ($100 to $1,200, as LPI) up to $50,000 with engineering and signal hardware (the LPI record's high); a signal that can't run the phase needs a full upgrade, not priced here, as the other signal-phase records say",
-    "source": "Caltrans LRSM SI06 text; SFCTA Contract 35",
-    "tag": "[primary — read 2026-11-25]"
+    "source": "pedestrian.json leading-pedestrian-interval (the LPI record's $100 to $50,000 a signal); a full signal upgrade, which LRSM SI06 and SFCTA Contract 35 price, is not priced here",
+    "tag": "[secondary — verify]"
    },
    "life_years": 20,
    "sf_now": "SF signal upgrade contracts add left-turn signals (Contract 35, 2025); the count of SF approaches with permissive versus protected lefts is not published [unretrieved — verify]",
@@ -3679,9 +3679,9 @@
    "unit": "per mile",
    "cost": {
     "low": 100000,
-    "high": 536680,
+    "high": 554000,
     "year": 2015,
-    "unit": "per mile: FHWA paint-only four-to-three $100,000 (2015 dollars) to Bushell et al.'s bicycle lane striping high, $536,680 (2012 dollars), the restripe cost lane-narrowing-same-lanes uses; a protected bike lane is its own fix",
+    "unit": "per mile: FHWA paint-only four-to-three $100,000 (2015 dollars) to Bushell et al.'s bicycle lane striping high, $536,680 in 2012 dollars, about $554,000 in 2015 dollars by CPI-U (229.6 to 237.0) [inference — mine], the restripe cost lane-narrowing-same-lanes uses; a protected bike lane is its own fix",
     "source": "Road diets equity and costs note",
     "tag": "[primary — read 2026-10-31, per road diet note]"
    },
@@ -5133,10 +5133,10 @@
    ],
    "unit": "street mile",
    "cost": {
-    "low": 1600000,
-    "high": 2700000,
+    "low": 1880000,
+    "high": 4050000,
     "year": 2024,
-    "unit": "per centerline mile, both directions, the lane only: SF's quick-build lane ($0.89M low, $1.5M median of five SFMTA budgets) plus a continuous concrete buffer at $65 a linear foot and about 20 protected corners at $15,000 a mile, with 20% contingency at the high; no sidewalk, paving or signal rebuild. The Central Embarcadero full rebuild ($16M to $24M a mile) is not used",
+    "unit": "per centerline mile, both directions, the lane only: SF's quick-build lane ($0.89M low, $2.39M high of five SFMTA budgets) plus a continuous concrete buffer on both sides at $65 a linear foot ($686,400 a mile) and about 20 protected corners a mile at $15,000 a corner ($300,000), with 20% contingency at the high: $0.89M + $0.69M + $0.30M low, ($2.39M + $0.69M + $0.30M) x 1.2 high. No sidewalk, paving or signal rebuild. The Central Embarcadero full rebuild ($16M to $24M a mile) is not used",
     "source": "SFCTA Prop L allocation request replacing posts with concrete, CAC 2024-09-04, PDF p. 30 (https://www.sfcta.org/sites/default/files/2024-08/SFCTA_CAC_ITEM5_PropL_TNCAllocationsMEMO_2024-09-04.pdf); data/school-budget/unit-costs.json for the quick-build lane",
     "tag": "[primary — read 2026-12-03] [inference — mine for the sum]"
    },

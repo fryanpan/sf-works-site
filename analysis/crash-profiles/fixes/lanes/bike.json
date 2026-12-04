@@ -111,10 +111,10 @@
    ],
    "unit": "street mile",
    "cost": {
-    "low": 1600000,
-    "high": 2700000,
+    "low": 1880000,
+    "high": 4050000,
     "year": 2024,
-    "unit": "per centerline mile, both directions, the lane only: SF's quick-build lane ($0.89M low, $1.5M median of five SFMTA budgets) plus a continuous concrete buffer at $65 a linear foot and about 20 protected corners at $15,000 a mile, with 20% contingency at the high; no sidewalk, paving or signal rebuild. The Central Embarcadero full rebuild ($16M to $24M a mile) is not used",
+    "unit": "per centerline mile, both directions, the lane only: SF's quick-build lane ($0.89M low, $2.39M high of five SFMTA budgets) plus a continuous concrete buffer on both sides at $65 a linear foot ($686,400 a mile) and about 20 protected corners a mile at $15,000 a corner ($300,000), with 20% contingency at the high: $0.89M + $0.69M + $0.30M low, ($2.39M + $0.69M + $0.30M) x 1.2 high. No sidewalk, paving or signal rebuild. The Central Embarcadero full rebuild ($16M to $24M a mile) is not used",
     "source": "SFCTA Prop L allocation request replacing posts with concrete, CAC 2024-09-04, PDF p. 30 (https://www.sfcta.org/sites/default/files/2024-08/SFCTA_CAC_ITEM5_PropL_TNCAllocationsMEMO_2024-09-04.pdf); data/school-budget/unit-costs.json for the quick-build lane",
     "tag": "[primary — read 2026-12-03] [inference — mine for the sum]"
    },

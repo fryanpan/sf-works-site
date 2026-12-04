@@ -298,7 +298,7 @@
   },
   "jaywalking-law-and-crossing-network": {
    "class": "step",
-   "parent": "midblock-pedestrian-signal",
+   "parent": "pedestrian-hybrid-beacon",
    "reason": "The street change it calls for is a controlled crossing at desire lines, which the midblock signal, beacon and RRFB fixes already rank; the law part only frames it."
   },
   "lane-narrowing-same-lanes": {

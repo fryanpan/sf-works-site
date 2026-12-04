@@ -444,11 +444,14 @@ def calm_fixes(C, uses, turns, filters=None, walk_speed=False, only=None, per_bl
     # fix -> (rule text, function(q) -> apply kwargs, scale)
     R = {}
     sep_miles = (ft(main_open) / 5280, ft(main_idx) / 5280, (ft(main_idx) - ft(main_open)) / 5280)
-    R["quick-build-separated-lane"] = ("the plan's separated, car-free and path blocks become bike stress 1 and calm for biking whatever the "
-                                   "traffic beside them (its separated lanes are priced as quick-build with flex posts); their "
+    # Only the plan's separated blocks with no separated bikeway today: the miles the card prices (fix-reach.json plan_sep_new_miles).
+    # Its car-free and path blocks are not priced by this card, so they get no credit here either.
+    plan_s_new = lambda i: B["plan"][i] == "S" and not C.sep[i]  # noqa: E731
+    R["quick-build-separated-lane"] = ("the plan's separated blocks with no separated bikeway today become bike stress 1 and calm for "
+                                   "biking whatever the traffic beside them (priced as quick-build with flex posts); their "
                                    "intersections are still scored on their own",
-                                   lambda q: dict(fn=lambda i: (1, wk_raw[i]) if B["plan"][i] in ("S", "C", "P") else None,
-                                                  separates=lambda i: "posts" if B["plan"][i] == "S" else "hard"))
+                                   lambda q: dict(fn=lambda i: (1, wk_raw[i]) if plan_s_new(i) else None,
+                                                  separates=lambda i: "posts"))
     R["curb-protected-bike-lane"] = (
         "the %.0f miles of arterial and collector street without a separated bikeway today (of %.0f miles) get "
         "curb-protected lanes, the lowest bike stress and calm for biking whatever the traffic and speed beside them; "
@@ -650,9 +653,8 @@ COMFORT_RULE = {
     CIRC_ID: "its car trips cut (Ghent's residents' travel survey, Stad Gent 2019) lowers traffic on residential streets by "
              "the same share, and not on main roads, where Ghent's through traffic went: its sector streets lost 37% of "
              "their peak-hour traffic (Stad Gent, Evaluatierapport Circulatieplan 2019, Tabel 4-2 and 4-3)",
-    "quick-build-separated-lane": "the plan's separated blocks get lanes with flex posts and its car-free and path blocks a "
-                                  "rigid barrier, scored at SF residents' 74% and 80% (EMC 2023); their corners are still "
-                                  "scored on their own",
+    "quick-build-separated-lane": "the plan's separated blocks with no separated bikeway today get lanes with flex posts, "
+                                  "scored at SF residents' 74% (EMC 2023); their corners are still scored on their own",
     "curb-protected-bike-lane": "the %.0f miles of arterial and collector street without a separated bikeway today get "
                                 "curb-protected lanes, which SF residents rate 80%% comfortable on average (EMC 2023, a more "
                                 "rigid barrier); their corners are still scored on their own",
@@ -916,12 +918,11 @@ def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
                 c[i] = max(c.get(i, 0.0), HUMP["mph"][q])
         return {"factor": {i: FILTER_TRAFFIC["ltn"][0] for i in cell_idx}, "cut": c}
 
-    plan_s = blocks(lambda i: B["plan"][i] == "S")
-    plan_cp = blocks(lambda i: B["plan"][i] in ("C", "P"))
+    plan_s = blocks(lambda i: B["plan"][i] == "S" and not C.sep[i])   # the unbuilt separated miles the card prices
     K = {
-        "quick-build-separated-lane": lambda q: {"separated": plan_s, "hard": plan_cp},
+        "quick-build-separated-lane": lambda q: {"separated": plan_s},
         "curb-protected-bike-lane": lambda q: {"hard": main_open},
-        "quick-build-separated-lane-curb": lambda q: {"hard": plan_s + plan_cp},
+        "quick-build-separated-lane-curb": lambda q: {"hard": plan_s},
         LTN_ID: lambda q: ltn_kw(q),
         LTN_PACKAGE_ID: lambda q: ltn_kw(q, True),
         "street-hierarchy-through-network": lambda q: {"factor": {i: FILTER_TRAFFIC["hierarchy"][0] for i in hier_idx}},

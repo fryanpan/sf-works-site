@@ -73,7 +73,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   .app.multi #multi { padding-top: 10px; }
   .head h1 { padding-right: 70px; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }   /* Where and the mode checkboxes share a line on a phone */
-  #mode-w, #car-w { grid-column: 1 / -1; }
+  #car-w { grid-column: 1 / -1; }
   .app { display: flex; flex-direction: column; height: auto; }
   .side { display: contents; }
   .head { order: 1; padding: 10px 12px 0; }
@@ -105,8 +105,6 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         <select id="where"></select></div>
         <div id="modes-w"></div>
         <div id="car-w"></div>
-        <div id="mode-w"><label class="pick" for="mode" id="mode-l">Getting there by</label>
-        <select id="mode"></select></div>
       </div>
       <div id="adv-w"></div>
       <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
@@ -159,8 +157,6 @@ __CORE_JS__
   S.district = C.parseDistrict(q.get("district"));
   if (q.get("kind") === "major_park" || q.get("kind") === "park15") q.set("kind", "park50");   // old park links open the large parks
   if (q.get("kind") && LABEL[q.get("kind")]) S.kind = q.get("kind");
-  if (q.get("mode") === "bike" || q.get("mode") === "walk") q.set("mode", q.get("mode") + "_c");   // an old fastest-route link opens the comfortable one
-  if (q.get("mode") && (q.get("mode") === "best" || MLABEL[q.get("mode")])) S.mode = q.get("mode");
   // the home block (its geoid less the state and county) and, for a spread trip, the destination tapped
   if (q.get("block")) { var bi0 = D.geoid.indexOf("06075" + q.get("block")); if (bi0 >= 0) S.sel = bi0; }
   if (q.get("dest") && S.sel != null && /^\d+$/.test(q.get("dest"))) S.spSel = +q.get("dest");
@@ -190,7 +186,6 @@ __CORE_JS__
   // controls
   $("kind").innerHTML = '<option value="all">All trip types</option>' + GROUPS.map(function (g) { var ks = g[1].filter(function (k) { return LABEL[k]; }); return ks.length ? '<optgroup label="' + esc(g[0]) + '">' + ks.map(function (k) { return '<option value="' + k + '">' + esc(LABEL[k]) + "</option>"; }).join("") + "</optgroup>" : ""; }).join("");
   function modeOptions() {   // the bike-and-transit modes exist for work only; an unchecked mode isn't offered
-    $("mode").innerHTML = MODES.filter(function (m) { return (!m[2] || m[2] === S.kind) && C.allowed(m[0]); }).map(function (m) { return '<option value="' + m[0] + '">' + esc(m[1]) + "</option>"; }).join("");
     if (!MODES.some(function (m) { return m[0] === S.mode && (!m[2] || m[2] === S.kind) && C.allowed(m[0]); })) S.mode = "best";
   }
   modeOptions();
@@ -732,9 +727,7 @@ __CORE_JS__
     var app = $("app");
     app.classList.toggle("multi", S.kind === "all" && S.overview === "multiples");
     app.classList.toggle("drill", S.kind !== "all");
-    modeOptions(); $("kind").value = S.kind; $("mode").value = S.mode;
-    var showMode = S.kind !== "all";
-    $("mode").style.display = $("mode-l").style.display = showMode ? "" : "none";
+    modeOptions(); $("kind").value = S.kind;
     if (S.sel == null || S.kind === "all") RT = RT && S.sel === RT.i ? RT : null;
     legend(); card(S.sel); paint(); if (ready) { drawRoute(); placeMarkers(); }
     if (S.kind === "all" && S.overview === "multiples") drawMulti();
@@ -754,7 +747,7 @@ __CORE_JS__
     if (S.adv) u.set("adv", "1");
     if (C.modesParam()) u.set("modes", C.modesParam());
     if (S.overview !== "multiples") u.set("overview", S.overview);
-    if (S.kind !== "all") { u.set("kind", S.kind); u.set("mode", S.mode); }
+    if (S.kind !== "all") u.set("kind", S.kind);
     if (S.sel != null) u.set("block", D.geoid[S.sel].slice(5));
     if (S.sel != null && S.spSel != null && SPREAD[S.kind]) u.set("dest", S.spSel);
     history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash);
@@ -776,7 +769,6 @@ __CORE_JS__
   C.advanced($("adv-w"), S.adv, function (c) { C.setCut(c); cutText(); render(); }, function (o) { S.adv = o; syncURL(); });
   // a picked block stays picked across trip types, its new route cross-fading in; All trip types clears it
   $("kind").addEventListener("change", function (e) { S.kind = e.target.value; modeOptions(); if (S.kind !== "all" && !S.mode) S.mode = "best"; if (S.kind === "all") S.sel = null; S.spSel = null; render(); if (S.sel != null) loadRoute(S.sel); });
-  $("mode").addEventListener("change", function (e) { S.mode = e.target.value; render(); });
   $("panel").addEventListener("click", function (e) { if (e.target.id === "sp-back") { S.sel = null; S.spSel = null; render(); return; } var a = e.target.closest("a[data-k]"); if (!a) return; e.preventDefault(); S.kind = a.dataset.k; S.mode = "best"; render(); });
   var rz = null;
   window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if ($("app").classList.contains("multi")) drawMulti(); }, 150); });

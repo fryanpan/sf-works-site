@@ -632,7 +632,7 @@
     "crash-fixes:connected-network-plan",
     "crash-fixes:quick-build-separated-lane"
    ],
-   "use": "The injury check on counting flex-post lanes as calm: light separation (parked cars, posts, low curb) carried about the risk of a major road with no facility when one way, OR 1.19, and far more when two way, OR 11.38 (1.40 to 92.57), against heavy separation's OR 0.10 (0.01 to 0.95). Calm routes counts flex-post lanes by Bryan's ruling (2026-11-29); calm_if_hard_only is the reading this study supports. It sets no crash effect in the explorer.",
+   "use": "The injury check on counting flex-post lanes as calm: light separation (parked cars, posts, low curb) carried about the risk of a major road with no facility when one way, OR 1.19, and far more when two way, OR 11.38 (1.40 to 92.57), against heavy separation's OR 0.10 (0.01 to 0.95). Calm routes counts flex-post lanes by Bryan's ruling (2026-11-29); calm_if_hard_only is the reading this study supports. In the explorer its one-way light-separation OR 1.19 sets the low (+19%) of the posts card's crash effect.",
    "kind": "crash",
    "design": "Case-crossover: 604 emergency department patients injured riding in Washington DC, New York City and Portland, 2015 to 2017, each injury site against a randomly chosen control point on the same trip.",
    "quality": {

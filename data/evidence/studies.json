@@ -7433,9 +7433,9 @@
    "levers": [
     "crash-fixes:local-access-main-streets"
    ],
-   "use": "Sets the local-access-main-streets fix's high (people hurt 0.67 of before) and mid (0.841, the top of its 95% range) on every family on the treated blocks; the low is no effect.",
+   "use": "Sets the local-access-main-streets fix's high (people hurt 0.632 of before) and mid (0.833, the top of its 95% range) on every family on the treated blocks; the low is no effect.",
    "kind": "crash",
-   "design": "Before and after with comparison blocks: Market Street east of 10th against every other major, arterial or collector block police put in Districts 3 and 6, 2018-2019 against 2021-2024, ratio of ratios with a Poisson range. 2020 and 2025 left out.",
+   "design": "Before and after with comparison blocks: Market Street east of 10th against the major, arterial and collector blocks of core downtown (Chinatown, Financial District/South Beach, Nob Hill, South of Market, Tenderloin) less Mission, Howard, Folsom and 10th, the streets that took Market's diverted cars, 2018-2019 against 2021-2024, ratio of ratios with a crash-clustered range. 2020 and 2025 left out.",
    "quality": {
     "sms": null,
     "smsWhy": "Not scored: SMS is for behaviour studies; this is a crash effect.",
@@ -7461,8 +7461,8 @@
     }
    },
    "transfer": {
-    "studyEffect": "People hurt 0.67 (0.53 to 0.84) of before against the comparison",
-    "ourEffect": "-33% high, -15.9% mid, 0 low on every family on the treated blocks",
+    "studyEffect": "People hurt 0.632 (0.479 to 0.833) of before against the comparison",
+    "ourEffect": "-36.8% high, -16.7% mid, 0 low on every family on the treated blocks",
     "studyExtent": "Market Street, 10th to Steuart",
     "ourExtent": "the Street Roles map's local-role main-street blocks in District 3",
     "sizeMatch": "partial",

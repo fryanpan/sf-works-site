@@ -1,5 +1,5 @@
 {
- "about": "Each fix's place in the explorer. A fix is ranked and stacked on its own; a step is something a fix needs before it can be built (a law, a plan, a pilot); a subset is a part of a fix; a duplicate is the same thing as another fix under another name. A step, subset or duplicate keeps no figures of its own: its card is folded into its parent's, which lists it under Needs or Includes, and its id opens the parent. parent is a fix id or a list of them. removed: fixes taken off the explorer because their records name no concrete SF program, place or amount (2026-12-03); they are neither listed, ranked nor stacked.",
+ "about": "Each fix's place in the explorer. A fix is ranked and stacked on its own; a step is something a fix needs before it can be built (a law, a plan, a pilot); a subset is a part of a fix; a duplicate is the same thing as another fix under another name. A step, subset or duplicate keeps no figures of its own: its card is folded into its parent's, which lists it under Needs or Includes, and its id opens the parent. parent is a fix id or a list of them. removed: fixes taken off the explorer, because their records name no concrete SF program, place or amount (2026-12-03), or because no source shows them working on any outcome (tools-by-source review, 2026-12-04); they are neither listed, ranked nor stacked.",
  "fixes": {
   "aeb-fleet-and-mandate": {
    "class": "fix",
@@ -67,9 +67,9 @@
    "reason": "A vehicle change with its own crash effect."
   },
   "bus-stop-boarding-islands": {
-   "class": "fix",
-   "parent": null,
-   "reason": "A transit or curb change with its own effect."
+   "class": "subset",
+   "parent": "quick-build-separated-lane",
+   "reason": "A bus boarding island with the bike lane behind it is part of a separated bike lane at a stop; no crash study measures it on its own."
   },
   "camera-enforced-filters-state-law": {
    "class": "step",
@@ -795,6 +795,30 @@
  "removed": {
   "post-crash-care-ems-and-trauma": "Its record names no SF program, place or amount to add to today's EMS and trauma care.",
   "pedestrian-education": "Its record names no SF pedestrian campaign; the one budget line it cites is a general street safety education and communications budget.",
-  "door-awareness-education": "Its record names no SF dooring campaign, place or amount."
+  "door-awareness-education": "Its record names no SF dooring campaign, place or amount.",
+  "back-in-angle-parking-and-driveway-design": "No source names it and no measured result was found.",
+  "bar-hours-outlets-and-server-rules": "NHTSA lists server training as unproven; in Norway later closing cut crashes in larger towns, so holding the hour isn't shown to help.",
+  "delivery-and-ride-hail-fleet-rules": "Only WHO lists it; no measured result was found for a city or operator rule.",
+  "demand-based-parking-pricing": "SFMTA's SFpark evaluation measured less double parking and search driving but printed no range, so it fails the range test.",
+  "double-parking-and-loading-enforcement": "NYC DOT reports fewer collisions on bus-camera routes with no period, method or range.",
+  "failure-to-yield-cameras": "No source names it and no measured result was found.",
+  "heavy-truck-street-and-time-limits": "No source names it and no measured result was found.",
+  "in-vehicle-impairment-detection": "Its benefit is modelled only; the measured cut is for interlocks on convicted drivers.",
+  "isa-for-repeat-speeders": "No study measures a court-ordered limiter; NYC's fleet result is indirect.",
+  "lane-narrowing-same-lanes": "Its rated CMFs have a middle value of 1.07, more crashes, and the Danish handbook finds wider lanes safer.",
+  "leading-bike-interval": "Only NACTO lists it; one video study measured conflicts but no effect size, and no crash result was found.",
+  "left-turn-safety-campaign": "No measured result was found for an education-only campaign.",
+  "pedestrian-protecting-front-ends": "Folded into pedestrian crash test standards for vehicles, a state or federal law, in the tools-by-source table.",
+  "phone-detection-cameras": "Offending fell, but no measured crash result was found.",
+  "rpp-permit-price-increase": "Higher parking costs cut car ownership, but no study measures car trips.",
+  "safe-passing-enforcement": "NHTSA gives passing laws 1 star, its lowest rating.",
+  "school-crossing-guards": "Toronto's new guards brought no change in pedestrian collisions (rate ratio 1.02, 0.74 to 1.40).",
+  "speed-awareness-courses": "NHTSA lists it as unproven and DfT's 2018 evaluation found no effect on injury collisions.",
+  "stop-and-turn-cameras": "No source names it and no measured result was found.",
+  "stop-as-yield-at-red-lights": "NHTSA's 2024 study has one red-light test city, with too few crashes to tell.",
+  "vehicle-exit-warning": "No source names it and no measured result was found.",
+  "vehicle-weight-pricing": "No source names it and no measured result was found.",
+  "citywide-signal-retiming-safe-speed": "NYC's 2014 retiming found 2% fewer pedestrian injuries, within the range of no change, and it adds almost no comfort.",
+  "passenger-loading-zones": "Only NACTO lists it and no crash result was found; its parent, the double-parking fix, is removed too."
  }
 }

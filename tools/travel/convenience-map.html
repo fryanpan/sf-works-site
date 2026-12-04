@@ -378,10 +378,13 @@ __CORE_JS__
       return b == null || !t[4] ? null : b / t[4];
     }
     var v = t[TI[S.mode]], c = t[4]; return v == null || !c ? null : v / c; }
-  function routeMode(x) {   // the mode whose route the map shows: the row tapped, else the picked one, else the best comfortable option
-    if (S.rm && C.allowed(S.rm)) return S.rm;
-    if (S.mode !== "best") return S.mode;
-    var o = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return C.allowed(m) && x[MI[m]] != null; }).sort(function (a, b) { return x[MI[a]] - x[MI[b]]; });
+  // the mode whose route the map shows: the row tapped, else the picked one, else the best comfortable option. mv(m):
+  // the trip's minutes by m; only: the modes that have a route (a high school trip has no Muni route on file)
+  function routeMode(mv, only) {
+    var ok = function (m) { return C.allowed(m) && (!only || only.indexOf(m) >= 0); };
+    if (S.rm && ok(S.rm)) return S.rm;
+    if (S.mode !== "best") return ok(S.mode) ? S.mode : null;
+    var o = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return ok(m) && mv(m) != null; }).sort(function (a, b) { return mv(a) - mv(b); });
     return o[0] || null;
   }
   // Where a block's commuters mostly go: weighted k-means (k = 4, seeded at the heaviest destination and then each
@@ -458,22 +461,31 @@ __CORE_JS__
         if (arrows) pr.n = t[3];
         f.push({ type: "Feature", properties: pr, geometry: { type: "Point", coordinates: [t[0], t[1]] } });
       });
-      info.spread = r; return { f: f, info: info };
+      info.spread = r;
+      // high school: the route to the school tapped, else to the one most of the block's students attend
+      if (S.kind !== "high" || !r.paths) return { f: f, info: info };
+      var ti = S.spSel != null ? S.spSel : r.trips.reduce(function (b, t, j) { return t[2] > r.trips[b][2] ? j : b; }, 0), st = r.trips[ti];
+      if (!st) return { f: f, info: info };
+      var rec = {}; ["walk", "walk_c", "bike", "bike_c"].forEach(function (k) { rec[k] = r.paths[k] && r.paths[k][ti]; });
+      var mv = function (k) { return st[TI[k]]; }, placeOf = function () { return null; };   // the school's circle carries its name
+      info.school = st[3];
+    } else {
+      var rec = r, mv = function (k) { return x[MI[k]]; }, placeOf = function (d) { return d != null && PLACES[S.kind] && PLACES[S.kind][d]; };
     }
-    var m = routeMode(x); info.mode = m;
+    var m = routeMode(mv, SPREAD[S.kind] ? ["walk_c", "bike_c"] : null); info.mode = m;
     // A comfortable walk or ride that takes a minute or more longer than the shortest one, or that doesn't exist,
     // detours around a block or crossing below the bar: the shortest route is drawn too, grey and dashed, with the
     // spot that rules it out, so the detour explains itself (Bryan, 2026-12-04, on a 24-minute walk to a school four
     // blocks away).
-    var am = m === "walk_c" ? "walk" : m === "bike_c" ? "bike" : null, ya = am && r[am], va = am && x[MI[am]];
-    if (ya && ya.l && va != null && (x[MI[m]] == null || x[MI[m]] - va >= 1)) {
+    var am = m === "walk_c" ? "walk" : m === "bike_c" ? "bike" : null, ya = am && rec[am], va = am && mv(am);
+    if (ya && ya.l && va != null && (mv(m) == null || mv(m) - va >= 1)) {
       ya.l.forEach(function (seg) { var c = pairs(seg.slice(1)); if (c.length < 2) return; line(seg[0] === 2 ? "agap" : "alt", c, seg[0] === 2 ? {} : { lab: am === "walk" ? "Shortest walk" : "Shortest ride" }); });
       if (ya.w) { if (ya.w.t === "corner") pt("worstp", ya.w.g); else line("worstl", pairs(ya.w.g)); }
-      var pla = ya.d != null && PLACES[S.kind] && PLACES[S.kind][ya.d], la = ya.l[ya.l.length - 1];
+      var pla = placeOf(ya.d), la = ya.l[ya.l.length - 1];
       info.alt = { m: am, v: va, w: ya.w, place: pla ? pla[3] : null };
       if (pla) { pt("adest", la[0] !== 2 ? [la[la.length - 2], la[la.length - 1]] : [pla[1], pla[2]]); f[f.length - 1].properties.n = pla[3]; }
     }
-    var y = m && r[m]; if (!y || (m !== "transit" && x[MI[m]] == null)) return { f: f, info: info };   // no trip by that mode
+    var y = m && rec[m]; if (!y || (m !== "transit" && mv(m) == null)) return { f: f, info: info };   // no trip by that mode
     if (m === "transit") {
       y.legs.forEach(function (g) { var c = pairs(g[2]); if (c.length < 2) return; if (g[0] === "WALK") line("walk", c, { lab: "Walk" }); else line("muni", c, { r: g[1], lab: "Muni: " + (g[1] || "line") }); });
       // each boarding and alighting stop: a dot and its name; the first boarding and the last stop off rank first
@@ -489,7 +501,7 @@ __CORE_JS__
       info.walked = y.l.some(function (seg) { return seg[0] === 0; });
       if (y.w && !info.alt) { if (y.w.t === "corner") pt("worstp", y.w.g); else line("worstl", pairs(y.w.g)); info.worst = y.w; }
     }
-    var pl = y.d != null && PLACES[S.kind] && PLACES[S.kind][y.d];
+    var pl = placeOf(y.d);
     // a walk or bike route ends on the street in front of the place (write_routes' snap_ends), so its marker goes there
     var endAt = null;
     if (m !== "transit" && y.l && y.l.length) { var ls = y.l[y.l.length - 1]; if (ls[0] !== 2) endAt = [ls[ls.length - 2], ls[ls.length - 1]]; }
@@ -651,13 +663,20 @@ __CORE_JS__
           h += "<tr><td>" + esc(MLABEL[m]) + '</td><td class="v">' + fmtM(v) + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(rr) + '"></span>' + (v == null ? "—" : fmtR(rr))) + "</td></tr>"; });
         h += "</table>";
       }
+      h += wbNote(n);
       h += '<p><button type="button" class="back" id="sp-back" style="display:inline-block">Back to citywide</button></p>';
       return h;
     }
     if (!n.mode) return "<p class=\"route hint\">Nothing comfortable within " + P.limit_min + " min</p>";
-    if (n.alt && x0 == null) h += "<p class=\"route hint\">No " + (n.alt.m === "walk" ? "walk" : "ride") + " on comfortable streets within " + P.limit_min + " min</p>";
+    if (n.alt && x0 == null && !n.spread) h += "<p class=\"route hint\">No " + (n.alt.m === "walk" ? "walk" : "ride") + " on comfortable streets within " + P.limit_min + " min</p>";
     var lab = MLABEL[n.mode];
     // the map labels the place, each line's mode and the Muni stops, so the panel keeps only what the map can't say
+    return h + wbNote(n);
+  }
+  // the drawn walk or ride's least comfortable spot, or the shortest route beside a comfortable one that detours
+  function wbNote(n) {
+    var h = "";
+    if (n.school && n.mode && S.spSel == null) h += "<p class=\"route\">Route to " + esc(n.school) + "</p>";
     if (n.worst) h += "<p class=\"route\"><span class=\"dot worst\"></span>Least comfortable: " + Math.round(100 * n.worst.s) + "% comfortable</p>";
     if (n.alt) h += "<p class=\"route\"><span class=\"ln alt\"></span>Shortest " + (n.alt.m === "walk" ? "walk" : "ride") + ", " + fmtM(n.alt.v) + (n.alt.place ? " to " + esc(n.alt.place) : "") +
       (n.alt.w ? ": <span class=\"dot worst\"></span>" + (n.alt.w.t === "corner" ? "a crossing" : "a block") + " only " + Math.round(100 * n.alt.w.s) + "% comfortable" : "") + "</p>";
@@ -739,7 +758,8 @@ __CORE_JS__
       if (SCH[S.kind]) { var sv = schShare(i, S.kind, S.mode), sw = schWeight(i, S.kind); h += '<p class="route"><b>' + Math.round(100 * sv) + "%</b> of " + (Math.round(sw) >= 1 ? n0(Math.round(sw)) + " " : "its ") + (S.kind === "high" ? "students" : "residents") + " free to not drive</p>"; }   // a block's share of its zip's students is often under one
       else if (S.kind !== "work" && C.tierShare(i, S.kind, S.mode) != null) h += '<p class="route"><b>' + Math.round(100 * C.tierShare(i, S.kind, S.mode)) + "%</b> of " + n0(D.pop[i]) + " residents free to not drive</p>";
       if (S.kind === "work") h += '<p class="route"><b>' + Math.round(100 * C.workShare(i, x)) + "%</b> of " + n0(x[BEST + 1]) + " commuters free to not drive</p>";
-      var shown = !SPREAD[S.kind] && RT && RT.i === i ? routeMode(x) : null;
+      var rf0 = RT && RT.i === i ? routeFeats() : null, shown = rf0 && rf0.info.mode;
+      var hp = S.kind === "high" && RT && RT.i === i && RT.data.high && RT.data.high.paths;
       h += "<table><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th></tr>";
       ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return m === "car" || C.allowed(m); }).forEach(function (m) {
         var v = x[MI[m]], r = m === "car" ? null : (v == null || !x[MI.car] ? null : v / x[MI.car]);
@@ -747,12 +767,12 @@ __CORE_JS__
         var wk = "";
         var mi = v != null && /^(walk|bike)/.test(m) ? routeMi(i, m) : null;
         if (mi != null) wk += ' <span class="hint">· ' + mi.toFixed(1) + " mi</span>";
-        var pick = !SPREAD[S.kind] && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null));
+        var pick = (!SPREAD[S.kind] || (hp && m !== "transit")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null));
         var cls = (m === S.mode ? " on" : "") + (pick ? " pick" : "") + (pick && m === shown ? " rt" : "");
         h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" tabindex="0"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + "</td></tr>";
       });
       h += "</table>";
-      if (!hover && D.routes && !SPREAD[S.kind]) h += '<p class="hint">Tap a mode to see its route</p>';
+      if (!hover && D.routes && (!SPREAD[S.kind] || hp)) h += '<p class="hint">Tap a mode to see its route' + (hp ? ", a school's circle for its trip" : "") + "</p>";
       if (!hover) h += routeNote();
     }
     el.innerHTML = h;
@@ -783,7 +803,7 @@ __CORE_JS__
     if (S.kind !== "all") u.set("kind", S.kind);
     if (S.sel != null) u.set("block", D.geoid[S.sel].slice(5));
     if (S.sel != null && S.spSel != null && SPREAD[S.kind]) u.set("dest", S.spSel);
-    if (S.sel != null && S.rm && S.kind !== "all" && !SPREAD[S.kind]) u.set("route", S.rm);
+    if (S.sel != null && S.rm && S.kind !== "all" && S.kind !== "work") u.set("route", S.rm);
     history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash);
   }
   function fitWhere() { if (!map) return; var b = S.district && DBOX[S.district], nb = b ? [[b[0], b[1]], [b[2], b[3]]] : BOUNDS;

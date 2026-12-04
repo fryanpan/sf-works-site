@@ -19,6 +19,12 @@
     ... convenience-map.py --html     # rewrite index.html from the template only
     ... convenience-map.py --check    # the checks on out/convenience-map/map.json
     ... convenience-map.py --html --site   # the draft page's files, site/data/convenience-map/
+    # Muni with each line's measured excess wait, and crowding (map-ewt.json, map-ewt-crowd-<mult>.json only):
+    ... tools/travel/muni-actual-waits.py --keys                     # Mac: the school and commute pairs to route
+    python tools/travel/convenience-map.py --muni-legs --legs-keys muni-legs-keys.json --osm sf.osm.pbf --gtfs muni.zip  # VM
+    ... tools/travel/muni-actual-waits.py --gtfs muni.zip            # Mac: muni-adjust.json
+    ... convenience-map.py --muni-waits ewt
+    ... convenience-map.py --muni-waits ewt-crowd --crowd-mult 1.4   # and 1.2, 2.3 for the range
 
 --site writes page.html (the template with the shared core filled in; the map head and colour tokens are left for
 the site build), data.json (the page data) and markers.json to site/data/convenience-map/, which
@@ -60,6 +66,9 @@ MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a t
   street-frontage origins (data/full-map/transit-origins.json). Up to LIMIT_MIN minutes. Transit has no comfort score
   here: its walk legs and waits are not scored, so it counts as a comfortable option wherever it runs. (--transit, the
   older Muni-or-walk matrix, is kept for transit.json, which the build still checks block order against.)
+MUNI'S ACTUAL WAITS (--muni-waits, off by default)  Bryan, 2026-12-03: "let's use actual wait times per line from our
+  excess wait analysis". ewt adds each boarding's line excess wait; ewt-crowd also counts crowded bus rides at
+  --crowd-mult. tools/travel/muni-actual-waits.py says how; the published map.json stays on the schedule.
 HIGH SCHOOL (--high-schools, --high)  Bryan, 2026-12-02: "high school is like work, people go all over". A block's
   trips are its 2020 ZCTA's SFUSD 9-12 students by school (high_schools()), scored as work is (spread()).
 OTHER PLACES (--extra-places, --high, --nth)  EXTRA: major grocery, parks over 15 and over 50 acres, Golden Gate Park,
@@ -1659,9 +1668,10 @@ def _itins(job):
     try:
         it = r5py.DetailedItineraries(
             W["net"], origins=o, destinations=dd, departure=W["depart"],
-            departure_time_window=dt.timedelta(minutes=WINDOW_MIN),
+            departure_time_window=dt.timedelta(minutes=W.get("legs_window", WINDOW_MIN)),
             transport_modes=[r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK], speed_walking=R5_WALK_KMH,
-            max_time=dt.timedelta(minutes=LIMIT_MIN), snap_to_network=True, force_all_to_all=False)
+            max_time=dt.timedelta(minutes=LIMIT_MIN), snap_to_network=True, force_all_to_all=False,
+            **({"max_time_walking": dt.timedelta(minutes=W["legs_walk_max"])} if W.get("legs_walk_max") else {}))
     except Exception as e:  # noqa: BLE001  (a chunk with no routable origin)
         print("  itinerary chunk failed: %s" % str(e)[:200], flush=True)
         return res
@@ -1691,6 +1701,10 @@ def _itins(job):
             route = r.get("route_id")
             legs.append([str(r["transport_mode"]).split(".")[-1], "" if route is None or route != route else str(route),
                          [round(c, 5) for part in parts for xy in part.coords for c in xy[:2]]])
+            if W.get("leg_times"):   # --muni-legs: R5's own clock time, ride and wait per leg, as a check on the GTFS read
+                dep = r.get("departure_time")
+                legs[-1] += [None if dep is None or dep != dep else dep.strftime("%H:%M"),
+                             round(mins(r["travel_time"]), 1), round(mins(r["wait_time"]), 1)]
         res[fr] = {"min": round(tot, 1), "legs": legs}
     return res
 
@@ -1915,6 +1929,124 @@ def transit_only(a):
 WALK_MARGIN_MIN = 4.0   # a matrix time this far under the Street Roles walk is a Muni trip (that walk runs 2 to 3.5 min long)
 
 
+MUNI_LEGS = OUT / "muni-legs.json"
+
+
+def _init_legs(osm, gtfs, dcoords, depart, coords, window, walk_max):
+    _init(osm, gtfs, dcoords, depart, coords)
+    W.update(legs_window=window, leg_times=True, legs_walk_max=walk_max)
+
+
+def muni_legs(a):
+    """out/convenience-map/muni-legs.json (VM): the Muni legs behind transit-only.json's high school and commute
+    minutes, which that file keeps as minutes only, for tools/travel/muni-actual-waits.py. transit-only.json's
+    nearest-place trips already carry their legs. Per (block, school) pair, the block's fastest frontage point by R5's
+    Muni-or-walk matrix to that school, as transit_only() picks it; per commute pair, home corner to work corner. Then
+    _itins() over --legs-window minutes of departures from 8:00 (default WINDOW_MIN, transit_only()'s own), each leg
+    with R5's clock time, ride and wait minutes. Only pairs with a transit-only.json minute are routed, and with
+    --legs-keys only those listed (muni-actual-waits.py --keys: about 45,000 of 154,000 pairs, since the itineraries
+    run about 4 a second on 16 cores)."""
+    import concurrent.futures
+    import multiprocessing
+    import numpy as np
+    RT = paths.load("residents-travel.py", "residents_travel")
+    S = RT.read(RT.STREETS)
+    pts = RT.node_xy(S)
+    day = dt.date.fromisoformat(read(STOPS)["feed"]["serviceDate"])
+    depart = dt.datetime.combine(day, dt.time(*DEPART_HHMM))
+    TO, HS = read(OUT / "transit-only.json"), read(HIGH_SCHOOLS)
+    if TO["params"].get("departure") != depart.isoformat():
+        sys.exit("CHECK FAILED: transit-only.json departs %s, this run %s" % (TO["params"].get("departure"), depart))
+    org = read(ORIGINS)
+    sch = HS["schools"]
+    coords, ob = [], []
+    for bi, (_g, ps) in enumerate(org["blocks"]):
+        for lon, lat in ps:
+            coords.append((lon, lat))
+            ob.append(bi)
+    nblocks = len(org["blocks"])
+    dcoords = [(x, y) for _n, x, y in sch]
+    window = a.legs_window or WINDOW_MIN
+    t0 = time.time()
+    pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
+                                                  initializer=_init_legs,
+                                                  initargs=(a.osm, a.gtfs, dcoords, depart, coords, window, a.legs_walk_max))
+    jobs = []
+    if not a.legs_only or "high" in a.legs_only:
+        best = np.full((len(coords), len(sch)), np.inf)
+        tasks = [list(range(s0, min(s0 + a.chunk, len(coords)))) for s0 in range(0, len(coords), a.chunk)]
+        for f in concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]):
+            _ids, res = f.result()
+            if len(res):
+                best[res[:, 0].astype(int), res[:, 1].astype(int)] = res[:, 2]
+        print("  school matrix done (%.0fs)" % (time.time() - t0), flush=True)
+        bmin = np.full((nblocks, len(sch)), np.inf)
+        bpt = np.full((nblocks, len(sch)), -1, dtype=np.int64)
+        for p in range(len(coords)):
+            b = ob[p]
+            better = best[p] < bmin[b]
+            bmin[b, better] = best[p, better]
+            bpt[b, better] = p
+        for b in range(nblocks):
+            for j, _n in HS["zips"].get(HS["block_zip"][b] or "", []):
+                if TO["high"][b][j] is not None and bpt[b, j] >= 0:
+                    o = coords[bpt[b, j]]
+                    jobs.append(("h|%d|%d" % (b, j), o[0], o[1], sch[j][1], sch[j][2]))
+    if not a.legs_only or "work" in a.legs_only:
+        C = read(COMMUTES)
+        hn, wn, pairs = C["home"], C["work"], C["pairs"]
+        trips = [(o, w) for o in range(len(hn)) if hn[o] is not None and pairs[o]
+                 for w, _n, _f in pairs[o] if wn[w] is not None]
+        if len(trips) != len(TO["work"]):
+            sys.exit("CHECK FAILED: %d commute pairs against transit-only.json's %d" % (len(trips), len(TO["work"])))
+        for t_i, (o, w) in enumerate(trips):
+            if hn[o] != wn[w] and TO["work"][t_i] is not None:
+                jobs.append(("w|%d" % t_i, pts[hn[o]][0], pts[hn[o]][1], pts[wn[w]][0], pts[wn[w]][1]))
+    if a.legs_keys:   # only these pairs (muni-actual-waits.py --keys: the ones Muni could decide)
+        want = set(read(a.legs_keys)["keys"])
+        jobs = [j for j in jobs if j[0] in want]
+    if a.sample:
+        jobs = jobs[::max(1, len(jobs) // a.sample)][:a.sample]
+    log = OUT / "muni-legs-itins.jsonl"   # found so far, so a rerun picks up where a failed one stopped
+    got = {}
+    if log.exists():
+        for line in open(log):
+            got.update(json.loads(line))
+    todo = [j for j in jobs if j[0] not in got]
+    print("  %d itineraries, %d already found, %d to go, %d-minute window (%.0fs)" % (
+        len(jobs), len(jobs) - len(todo), len(todo), window, time.time() - t0), flush=True)
+    step = 25
+    futs = [pool.submit(_itins, todo[s0:s0 + step]) for s0 in range(0, len(todo), step)]
+    with open(log, "a") as logf:
+        for done, f in enumerate(concurrent.futures.as_completed(futs), 1):
+            try:
+                r_ = f.result()
+            except Exception as e:  # noqa: BLE001
+                print("  itinerary chunk failed: %s" % str(e)[:200], flush=True)
+                continue
+            logf.write(json.dumps(r_) + "\n")
+            logf.flush()
+            got.update(r_)
+            if done % 100 == 0:
+                print("  itineraries chunk %d of %d (%.0fs)" % (done, len(futs), time.time() - t0), flush=True)
+    pool.shutdown()
+    import r5py
+    keys = {j[0] for j in jobs}
+    out = {"high": {}, "work": {}}
+    for k, v in got.items():
+        if k in keys and v is not None:
+            parts = k.split("|")
+            out["high" if parts[0] == "h" else "work"]["|".join(parts[1:])] = v
+    print("  %d of %d itineraries found (%.0fs)" % (sum(len(x) for x in out.values()), len(jobs), time.time() - t0),
+          flush=True)
+    out["params"] = {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
+                     "window_minutes": window, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
+                     "gtfs_sha256": a.gtfs_sha, "osm_timestamp": a.osm_timestamp, "sample": a.sample or None,
+                     "walk_max_minutes": a.legs_walk_max, "keys": sorted(keys),
+                     "jobs": len(jobs)}
+    return out
+
+
 # -- Muni (VM) ------------------------------------------------------------------------
 
 W = {}
@@ -2063,7 +2195,36 @@ def rmin(t):
 
 def tnear(TO, k, bi):
     x = TO["near"][k][bi]
-    return None if x is None or x["min"] > LIMIT_MIN else x["min"]
+    if x is None:
+        return None
+    t = round(x["min"] + muni_add(MADJ["near"][k][bi]), 1) if MADJ else x["min"]
+    return None if t > LIMIT_MIN else t
+
+
+# Muni on the schedule (the published map), or with each line's measured excess wait, or with excess wait and crowding
+# (--muni-waits; tools/travel/muni-actual-waits.py writes muni-adjust.json). Bryan, 2026-12-03: "let's use actual wait
+# times per line from our excess wait analysis", and crowding at 1.4 from our 511 occupancy reads, buses only.
+MUNI_WAITS = "schedule"
+CROWD_MULT = 1.4
+MADJ = None
+MUNI_ADJUST = OUT / "muni-adjust.json"
+
+
+def muni_add(adj):
+    """The minutes muni-adjust.json adds to one Muni trip: its excess wait, and with crowding (CROWD_MULT - 1) times
+    its crowded ride minutes. A trip with no entry (no itinerary found) stays on the schedule."""
+    if adj is None:
+        return 0.0
+    return adj[0] + ((CROWD_MULT - 1.0) * adj[1] if MUNI_WAITS == "ewt-crowd" else 0.0)
+
+
+def tpair(t, adj):
+    """rmin() for a high school or commute minute, with muni_add() when --muni-waits is set."""
+    t = rmin(t)
+    if t is None or not MADJ:
+        return t
+    t = round(t + muni_add(adj), 1)
+    return t if t <= LIMIT_MIN else None
 
 
 # The overview's mode checkboxes, as bits: Muni 1, Bike 2, Walk 4 (Bryan, 2026-12-02). Bike +
@@ -2231,6 +2392,14 @@ def build():
     TO = read(OUT / "transit-only.json")
     if TO["geoid"] != R["geoid"] or len(TO["work"]) != len(R["work"]["pairs"]):
         sys.exit("CHECK FAILED: transit-only.json lists other blocks or commute pairs")
+    global MADJ
+    MADJ = None
+    if MUNI_WAITS != "schedule":
+        MADJ = read(MUNI_ADJUST)
+        if MADJ["params"]["gtfs_sha256"] != TO["params"]["gtfs_sha256"] or set(MADJ["near"]) != set(TO["near"]):
+            sys.exit("CHECK FAILED: muni-adjust.json was made from another transit-only.json (rerun muni-actual-waits.py)")
+        if MADJ["high"] is None or MADJ["work"] is None:
+            sys.exit("CHECK FAILED: muni-adjust.json has no high school or commute legs (run --muni-legs, then muni-actual-waits.py)")
     FMB = read(BLOCKS_FM)
     car_of = {b[0]: b[4] for b in FMB["blocks"]}
     if R["geoid"] != Tr["geoid"]:
@@ -2272,7 +2441,7 @@ def build():
                 js, wt = [j for j, _n in dist], [n for _j, n in dist]
                 hc = [hmin["car_moving"][bi][j] for j in js]
                 per = {"car": [None if c is None else round(c + (home_end(bi) if zone else 0.0), 1) for c in hc],
-                       "transit": [rmin(TO["high"][bi][j]) for j in js],
+                       "transit": [tpair(TO["high"][bi][j], MADJ and MADJ["high"][bi][j]) for j in js],
                        **{m: [hmin[m][bi][j] for j in js] for m in ("walk", "walk_c", "bike", "bike_c")}}
                 # the bike rule, with each school route's walked share where high.json carries it
                 hw = HM.get("bike_c_walk")
@@ -2344,7 +2513,7 @@ def build():
             ix, wt = [i for i, _n in home], [n for _i, n in home]
             wmv = [R["work"]["car_moving"][i] for i in ix]
             carp = [None if c is None else c + (home_end(bi) + R["work"]["t_dest"][i] if zone else CAR_ACCESS_MIN) for c, i in zip(wmv, ix)]
-            per = {"car": carp, "transit": [0.0 if R["work"]["car_moving"][i] == 0 else rmin(TO["work"][i]) for i in ix],
+            per = {"car": carp, "transit": [0.0 if R["work"]["car_moving"][i] == 0 else tpair(TO["work"][i], MADJ and MADJ["work"][i]) for i in ix],
                    **{m: [R["work"][m][i] for i in ix] for m in ("walk", "walk_c", "bike", "bike_c")},
                    "bt_c": [None] * len(ix), "btb_c": [None] * len(ix)}
             # commutes to the other eight counties: R5's times there (no walk-only trip, bike comfort by R5's stress)
@@ -2524,7 +2693,9 @@ def build():
         "params": {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
                    "car_access_min": CAR_ACCESS_MIN, "parking": PARKING, "terminal": HM.get("terminal"),
                    "no_parking": sorted(NO_PARKING), "park_source": PARK_SOURCE, "competitive": COMPETITIVE,
-                   "competitive_source": COMPETITIVE_SOURCE, "transit": TO["params"], "routes": R["params"]},
+                   "competitive_source": COMPETITIVE_SOURCE, "transit": TO["params"], "routes": R["params"],
+                   **({} if MUNI_WAITS == "schedule" else {"muni_waits": {"setting": MUNI_WAITS, "crowd_mult": CROWD_MULT if MUNI_WAITS == "ewt-crowd" else None,
+                                                                          "adjust": MADJ["params"]}})},
         "t_orig": TOR,   # each block's home-end parking and walk minutes (zone TERMINAL), for the panel note
         "residents": sum(pop), "census_residents": daily["residents"],
         "commuters": sum(n for _o, _w, n in pairs) + rtot, "commuters_sf": sum(n for _o, _w, n in pairs),
@@ -2917,6 +3088,19 @@ def about(d):
         "minutes, else those itineraries. Waits and walks to stops aren't scored for comfort, so Muni counts as a "
         "comfortable option wherever it runs; the best comfortable option still picks walking when that's faster."
         "</p>" % (tp["departure"][:10], p["walk_fpm"], WALK_MARGIN_MIN),
+        # --muni-waits: the measured waits and crowding added to the scheduled trip (muni-actual-waits.py)
+        "" if not p.get("muni_waits") else (
+            "<p><b>Muni's actual waits</b>: each boarding adds that line's measured excess wait at that hour on "
+            "weekdays, how much longer riders actually waited than the schedule says, from SFMTA's vehicle positions "
+            "over the latest twelve months (<a href='https://github.com/fryanpan/sf-works-site/blob/main/tools/muni/muni-ewt/ewt_aggregate.py'>"
+            "TfL's method</a>)." + ("" if p["muni_waits"]["setting"] != "ewt-crowd" else
+            " Riding a crowded bus counts %sx its minutes, weighted by the share of that line's weekday reads in "
+            "that direction and hour that SFMTA's buses report standing room only or fuller to 511. MTC's "
+            "<a href='https://github.com/BayAreaMetro/tm2py'>tm2py</a> puts the weight where seats run out at 1.4x; <a "
+            "href='https://ideas.repec.org/a/taf/transr/v31y2011i3p379-398.html'>Wardman and Whelan (2011)</a> put "
+            "it at 1.2x for a seat on a crowded vehicle and 2.3x for standing. Light rail, the F and "
+            "cable cars report no passenger counts there, so their rides stay at the schedule's minutes."
+            % p["muni_waits"]["crowd_mult"]) + "</p>"),
         "<p><b>Walk and bike</b> on the Street Roles network the comfort score uses, walking at %d feet a minute "
         "(about 3 mph) and riding at %d mph. We count only routes most people are comfortable on: a route "
         "counts a block or crossing as comfortable when at least %d%% of people are "
@@ -3046,6 +3230,18 @@ def main():
     ap.add_argument("--extra-places", action="store_true", help="write extra-places.json from --osm (VM)")
     ap.add_argument("--kinds", help="--transit-only for just these nearest-place kinds, comma-separated, merged into the file")
     ap.add_argument("--nth", action="store_true", help="walk, bike and car minutes to the NTH-nearest place (VM)")
+    ap.add_argument("--muni-legs", action="store_true", help="the Muni legs behind the high school and commute minutes (VM)")
+    ap.add_argument("--legs-window", type=int, help="--muni-legs: minutes of departures from 8:00 (default WINDOW_MIN)")
+    ap.add_argument("--legs-walk-max", type=int,
+                    help="--muni-legs: longest walk to, from or between stops, minutes (default R5's, up to LIMIT_MIN)")
+    ap.add_argument("--legs-keys", help="--muni-legs: a JSON file whose \"keys\" list the pairs to route")
+    ap.add_argument("--legs-only", help="--muni-legs: high, work or both, comma-separated (default both)")
+    ap.add_argument("--sample", type=int, help="--muni-legs: N evenly spaced pairs only, for a timing test")
+    ap.add_argument("--muni-waits", choices=["schedule", "ewt", "ewt-crowd"], default="schedule",
+                    help="Muni minutes on the schedule (the published map), plus each line's measured excess wait, or "
+                         "plus excess wait and crowding (muni-adjust.json); not schedule writes map-<setting>.json only")
+    ap.add_argument("--crowd-mult", type=float, default=1.4,
+                    help="--muni-waits ewt-crowd: the in-vehicle multiplier for a crowded ride (default 1.4)")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--html", action="store_true")
     ap.add_argument("--site", action="store_true", help="with --html: the draft page's files, to site/data/convenience-map/")
@@ -3058,7 +3254,7 @@ def main():
     ap.add_argument("--older-compare", action="store_true",
                     help="out/convenience-map-older/compare.json: the main view against --older, per trip type")
     a = ap.parse_args()
-    global PARKING, BIKE_RULE, SITE
+    global PARKING, BIKE_RULE, SITE, MUNI_WAITS, CROWD_MULT
     SITE = a.site
     if a.older_compare:
         from lib.stable import write_json
@@ -3070,6 +3266,17 @@ def main():
         if a.site or a.html or a.check:
             sys.exit("--older writes map.json to out/convenience-map-older/ only; no page, no --site")
         older_setup()
+    if a.muni_waits != "schedule":
+        MUNI_WAITS, CROWD_MULT = a.muni_waits, a.crowd_mult
+        from lib.stable import write_json
+        name = "map-ewt.json" if a.muni_waits == "ewt" else "map-ewt-crowd-%s.json" % a.crowd_mult
+        d = build()
+        bad = checks(d)
+        for b in bad:
+            print("CHECK FAILED:", b, file=sys.stderr)
+        if bad:
+            sys.exit(1)
+        return write_json(str(OUT / name), d, separators=(",", ":"), sort_keys=True)
     if a.no_bike_rule:
         BIKE_RULE = False
         from lib.stable import write_json
@@ -3100,6 +3307,8 @@ def main():
         return write_json(str(PATHS), walkbike_paths(), separators=(",", ":"), sort_keys=True)
     if a.nth:
         return write_json(str(NTH_FILE), nth_minutes(a), separators=(",", ":"), sort_keys=True)
+    if a.muni_legs:
+        return write_json(str(MUNI_LEGS), muni_legs(a), separators=(",", ":"), sort_keys=True)
     d = read(MAP) if (a.check or a.html) else build()
     bad = checks(d)
     for b in bad:

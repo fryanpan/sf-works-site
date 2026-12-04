@@ -346,7 +346,8 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
         ids = [x["id"] for x in st["steps"]]
         # the alternatives the stack left out: each conflicts with a stack fix, is counted crash by crash and priced
         alts = sorted(y for y in st["not_added"] if y in factors and y in added_of and fm_by[y].get("annual_cost")
-                      and not fm_by[y].get("not_stackable") and any((y, x) in conf for x in ids))
+                      and not fm_by[y].get("not_stackable") and not fm_by[y].get("merged_into")
+                      and any((y, x) in conf for x in ids))
         pool = ids + alts
         city_h = greedy_crash(ids, 0, None)
         if city_h != ids or greedy_crash(pool, 0, None, ids) != ids:

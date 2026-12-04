@@ -1624,6 +1624,36 @@ def scope_of(rec):
     return "area-wide"
 
 
+# Bryan, 2026-12-03, on the explorer's scope control: "Separate this to show Area-wide, corner, and corridor as
+# checkbox multiselect and default to all selected." So a corner-or-corridor fix is one or the other: a corner fix acts
+# at intersections (its reach.json place names a corner class, or it is a signal, crossing or turn treatment with no
+# place), a corridor fix along blocks.
+CORNER_PLACES = ("signalized", "unsignalized", "intersection", "stop_controlled", "uncontrolled", "all_way_stop")
+CORNER_IDS = {  # corner fixes reach.json doesn't place
+    "crossing-guardrail", "grade-separated-crossing", "protected-intersection", "single-colored-bike-crossing",
+    "slip-lane-removal", "two-way-track-crossing-redesign", "school-crossing-guards", "stop-and-turn-cameras",
+    "failure-to-yield-cameras", "rail-track-crossings",
+}
+
+
+# Bryan, 2026-12-03: "Why is build protected bike network as a whole separate from quick build and curb protected
+# lanes?" So the three are one fix, Protected bike lanes, kept under connected-network-plan's id: the plan's unbuilt
+# separated miles, its mode-shift credit, priced as quick-build lanes with flex posts, with curb protection on the same
+# miles shown beside it. The other two keep their records and ids (fix-explorer.py points them at the merged card) but
+# are neither ranked nor stacked.
+MERGED_INTO = {"quick-build-separated-lane": "connected-network-plan", "curb-protected-bike-lane": "connected-network-plan"}
+
+
+def spot_of(rec, place):
+    """"corner" or "corridor" for a corner-or-corridor fix; None for an area-wide one."""
+    if scope_of(rec) != "corner or corridor":
+        return None
+    if place:
+        toks = [t for t in re.split(r"[&|]", place) if not t.startswith("!")]
+        return "corner" if any(t in CORNER_PLACES or t.endswith("_corner") for t in toks) else "corridor"
+    return "corner" if rec["id"] in CORNER_IDS or rec.get("lever") == "signals" else "corridor"
+
+
 # ---------------------------------------------------------------- main
 
 def r0(x, n=2):
@@ -2055,10 +2085,16 @@ def main():
                                           "sf_now", "sf_evidence", "who_decides", "evidence_grade", "sources",
                                           "merged_from", "notes", "displacement", "phase_in")}
         rec_out["scope"] = scope_of(rec)
+        rec_out["spot"] = spot_of(rec, (reach.cfg.get(cid) or {}).get("place"))
+        if cid in MERGED_INTO:
+            rec_out["merged_into"] = MERGED_INTO[cid]
         if cid in MOST_IT_COULD_REACH:
             rec_out["reach_treated"] = "most it could reach: " + MOST_IT_COULD_REACH[cid]
         if cid in reach.cfg:
             rec_out["reach_treated"] = reach.net_note(cid)
+            t_ = reach.cfg[cid].get("treated") or {}
+            if t_.get("card"):   # a fix SF already runs in full: the card says so, with its source
+                rec_out["in_place"] = {"text": t_["card"], "url": t_.get("card_url"), "source": t_.get("card_source")}
             rec_out["reach_confidence"] = reach.cfg[cid].get("reach_confidence", {"level": "as mapped"})
             if reach.cfg[cid].get("cost"):
                 rec_out["cost_replaced_by_reach_json"] = True
@@ -2153,7 +2189,16 @@ def main():
             not_computable.append({"fix": cid, "group": "(cost)", "movement": None, "reason": cost_reason})
 
     # ---------------------------------------------------------------- ranking
-    ranked = [f for f in out_fixes if f["computable"] and f["cost_per_person_hurt_avoided"]
+    # the merged Protected bike lanes card also shows curb protection on its own miles: the curb-protected record's
+    # cost a mile, on the plan's unbuilt miles (connected-network-plan's share_scale of the same arterial and collector miles)
+    by_id = {f["id"]: f for f in out_fixes}
+    cnp, curb = by_id.get("connected-network-plan"), by_id.get("curb-protected-bike-lane")
+    if cnp and curb and curb.get("annual_cost") and reach.cfg.get("connected-network-plan", {}).get("share_scale"):
+        k_ = reach.cfg["connected-network-plan"]["share_scale"]
+        cnp["alt_cost"] = {"label": "curb-protected", "low": r0(curb["annual_cost"]["low"] * k_, 0),
+                           "mid": r0(curb["annual_cost"]["mid"] * k_, 0), "high": r0(curb["annual_cost"]["high"] * k_, 0),
+                           "basis": "curb-protected-bike-lane's cost a mile x %s (%s)" % (k_, reach.cfg["connected-network-plan"].get("scale_basis", ""))}
+    ranked = [f for f in out_fixes if f["computable"] and f["cost_per_person_hurt_avoided"] and f["id"] not in MERGED_INTO
               and f["cost_per_person_hurt_avoided"]["mid"] is not None and f["avoided_basis"] == "families"]
     ranked.sort(key=lambda f: (f["cost_per_person_hurt_avoided"]["mid"], -f["hurt_avoided_per_year"]["mid"], f["id"]))
     ranking = [{
@@ -2175,7 +2220,7 @@ def main():
 
     # ---------------------------------------------------------------- stacks
     stackable = [f for f in out_fixes if f["computable"] and f["avoided_basis"] == "families"
-                 and f["annual_cost"] is not None and not f.get("not_stackable")]
+                 and f["annual_cost"] is not None and not f.get("not_stackable") and f["id"] not in MERGED_INTO]
     year_h, year_k = tot_h / YEARS, tot_k / YEARS
     K, O = crashes.k, crashes.o
 
@@ -2333,6 +2378,11 @@ def main():
         ("area_wide_only", [f for f in stackable if f["scope"] == "area-wide"], "hurt"),
         ("corner_and_corridor_only", [f for f in stackable if f["scope"] == "corner or corridor"], "hurt"),
         ("area_wide_and_corner_corridor", [f for f in stackable if f["scope"] in ("area-wide", "corner or corridor")], "hurt"),
+        # the explorer's scope checkboxes take any union of area-wide, corner and corridor (spot_of())
+        ("corner_only", [f for f in stackable if f.get("spot") == "corner"], "hurt"),
+        ("corridor_only", [f for f in stackable if f.get("spot") == "corridor"], "hurt"),
+        ("area_wide_and_corner", [f for f in stackable if f["scope"] == "area-wide" or f.get("spot") == "corner"], "hurt"),
+        ("area_wide_and_corridor", [f for f in stackable if f["scope"] == "area-wide" or f.get("spot") == "corridor"], "hurt"),
     ]:
         st = build_stack(cands, metric)
         add_band(st)

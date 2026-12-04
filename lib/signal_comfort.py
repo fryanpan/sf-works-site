@@ -211,10 +211,11 @@ def ped_delay(cycle_s=CYCLE_S, walk_s=WALK_S):
     return (cycle_s - g) ** 2 / (2.0 * cycle_s)
 
 
-def turning_vph(major_vph, minor_vph, ror_share=ROR_SHARE):
+def turning_vph(major_vph, minor_vph, ror_share=ROR_SHARE, left_share=1.0):
     """Estimated right turns on red plus permissive lefts across the crosswalk, vehicles an hour (docstring, 1).
-    ror_share 0 at a signal with a no-turn-on-red sign."""
-    return major_vph / 2.0 * TURN_SHARE * ror_share + minor_vph / 2.0 * TURN_SHARE
+    ror_share 0 at a signal with a no-turn-on-red sign; left_share 0 where no left turn crosses the walk on a
+    permissive green (a protected left phase, or an exclusive pedestrian phase, which stops every car)."""
+    return major_vph / 2.0 * TURN_SHARE * ror_share + minor_vph / 2.0 * TURN_SHARE * left_share
 
 
 def hcm_terms(lanes, major_vph, s85_mph, turn_vph, delay_s):
@@ -282,10 +283,11 @@ def senior_factor(width_ft):
     return 1.0 - SENIOR_SHARE * senior_cant_finish(width_ft)
 
 
-def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, cycle_s=CYCLE_S, ror_share=ROR_SHARE):
+def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, cycle_s=CYCLE_S, ror_share=ROR_SHARE, left_share=1.0):
     """Everything about one signalized crossing: HCM terms, grade, HCM share, seniors' term and the share
     comfortable."""
-    t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph, ror_share), ped_delay(cycle_s))
+    t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph, ror_share, left_share),
+                  ped_delay(cycle_s))
     s = share_from_score(t["score"])
     cant = senior_cant_finish(width_ft)
     f = 1.0 - SENIOR_SHARE * cant
@@ -400,9 +402,15 @@ def score(net, j, p, g):
         v, vol_src = max(net._sig.per_lane.get(net.B["cls"][k], 0.0) * f(k) for k in g) * lanes, "class"
     sp = [s85(net, k) for k in g]
     speed = sum(x for x, _ in sp) / len(sp)
-    ntor = p in getattr(net, "ntor", ())
-    out = crossing(lanes, v, speed, net.mot(j), w, ror_share=0.0 if ntor else ROR_SHARE)
-    out.update(no_turn_on_red=ntor, lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
+    # A fix state (analysis/crash-profiles/outcomes.py) can take turning cars out of the walk: an exclusive pedestrian
+    # phase stops every car while people cross (excl_ped), a protected left phase ends permissive lefts (prot_left).
+    # Both act through the HCM's own turning term, Fv, which counts only right turns on red and permissive lefts.
+    excl = p in getattr(net, "excl_ped", ())
+    ntor = excl or p in getattr(net, "ntor", ())
+    no_left = excl or p in getattr(net, "prot_left", ())
+    out = crossing(lanes, v, speed, net.mot(j), w, ror_share=0.0 if ntor else ROR_SHARE,
+                   left_share=0.0 if no_left else 1.0)
+    out.update(no_turn_on_red=ntor,lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
                s85_src="count" if all(src == "count" for _, src in sp) else "limit", width_src=width_src)
     return out
 

@@ -96,6 +96,14 @@ class Examples(unittest.TestCase):
         self.assertEqual(big["grade"], "D")
         self.assertLess(big["share"], 0.2)
 
+    def test_turning_conflicts(self):
+        # a scramble takes right turns on red and permissive lefts out of the walk; no turn on red only the first
+        base = S.crossing(2, 1673, 29, 1549, 38)
+        ntor = S.crossing(2, 1673, 29, 1549, 38, ror_share=0.0)
+        excl = S.crossing(2, 1673, 29, 1549, 38, ror_share=0.0, left_share=0.0)
+        self.assertTrue(base["share"] < ntor["share"] < excl["share"])
+        self.assertEqual(excl["Fv"], 0.0)
+
 
 class Bike(unittest.TestCase):
     def test_equation(self):

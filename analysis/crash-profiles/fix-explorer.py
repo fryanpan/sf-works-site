@@ -101,6 +101,13 @@ BUILT = {
         "url": "https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/MapServer/0"},
 }
 
+# The plan's own cost, shown beside the bike card's as a cross-check: it covers 90 prioritized miles of every facility
+# type, not the separated miles alone, so it doesn't set the card's figure.
+PLAN_COST = {"quick-build-separated-lane": {
+    "text": "The plan's appendix quotes \"roughly $250-$300 million\" for \"90 miles of prioritized 'corridors'\" of every "
+            "facility type (ConnectSF Active Transportation Study, 2022), about $12.5M to $15M a year over 20 years",
+    "source": "Biking and Rolling Plan appendix", "url": "https://www.sfmta.com/media/41946/download"}}
+
 # Each union of the scope checkboxes, keyed by its letters: a, c, r. Bryan, 2026-12-03: "Separate this to show
 # Area-wide, corner, and corridor as checkbox multiselect and default to all selected." The labels say where a fix
 # is placed (Whole area, Corner, Street), because "Area-wide" read as how far along it is ("How is protected bike
@@ -298,7 +305,7 @@ DISPLAY = {
     "split-phase-bike-signal": "Fully split bike signal phase",
     "area-wide-engineered-20mph-zones": "20 mph zones with speed humps on residential streets",
     "lane-reduction-road-diet": "Road diet",
-    "quick-build-separated-lane": "Protected bike lanes",
+    "quick-build-separated-lane": "Build the Biking and Rolling Plan's separated bikeways with posts",
     "school-zone-measures": "School zone measures",
     "setback-stop-line-and-bike-box": "Set-back stop line and bike box",
     "lower-speed-limits": "Lower posted limits without physical change",
@@ -1314,6 +1321,7 @@ def build(profiles):
             "inplace": in_place_line(f["id"], status["fixes"].get(f["id"]), deployment_of(deploy.get(f["id"])),
                                      BUILT.get(f["id"]), f.get("in_place")),
             "done": f.get("already_in_place") is not None,
+            "plan": PLAN_COST.get(f["id"]),
             "phase": feet(f.get("phase_in")) or None,
             "pip": bool((f.get("annual_cost") or {}).get("put_in_place")),
             "nst": f.get("not_stackable"),
@@ -2081,8 +2089,8 @@ function fixDetail(id) {
   if (!f.ah && f.why) rows.push(['People hurt', esc(f.why)]);
   if (f.ak && by !== 'k') rows.push(['Killed or seriously hurt', `${more(f.ak.mid, '')} a year${rg(f.ak)}`]);
   else if (f.ak && by === 'k' && num(f.ak.low) !== num(f.ak.high)) rows.push(['Range, killed or seriously hurt', `${span(f.ak)} a year`]);
-  rows.push([(c.alt ? 'Cost, flex posts' : 'Cost') + (S.dist ? ', citywide' : ''), costLine(c)]);
-  if (c.alt) rows.push([`Cost, ${esc(c.alt.label)}`, `${money(c.alt.cost.mid)} a year${rg(c.alt.cost, true)} on the same miles`
+  rows.push(['Cost' + (S.dist ? ', citywide' : ''), costLine(c)]);
+  if (c.alt) rows.push(['With concrete curbs instead', `${money(c.alt.cost.mid)} a year${rg(c.alt.cost, true)} on the same miles`
     + (c.calm && c.calm.curb != null ? `, ${sgn(c.calm.curb)} points of calm routes` : '')]);
   if (S.dist && f.cost && !c.nst) rows.push([`Cost, ${esc(S.dist)}`, `${money(f.cost.mid)} a year${rg(f.cost, true)}`]);
   if (c.ms && by !== 't') rows.push(['Fewer car trips', `${c.ms.cut[1]}% of SF's car trips (${num(c.ms.trips / 1e6)} million a year)`]);
@@ -2092,6 +2100,7 @@ function fixDetail(id) {
   if (c.hl && by !== 'x') rows.push(['Health', `${num(c.hl.d.mid)} premature deaths avoided a year (${span(c.hl.d)})`]);
   else if (c.hl && by === 'x') rows.push(['Range, deaths avoided', `${span(c.hl.d)} a year`]);
   if (f.top.length) rows.push([f.top.length > 1 ? 'Groups it helps most' : 'Group it helps most', f.top.map(([g]) => esc(g)).join('; ')]);
+  if (f.plan) rows.push(["The plan's own figure", `${esc(f.plan.text)} (<a href="${esc(f.plan.url)}" target="_blank" rel="noopener">${esc(f.plan.source)}</a>)`]);
   if (f.needs) rows.push(['Needs', esc(f.needs.join('; '))]);
   if (f.incl) rows.push(['Includes', esc(f.incl.join('; '))]);
   if (f.inplace) rows.unshift(['In place in SF', esc(f.inplace.text) + (f.inplace.url ? ` (<a href="${esc(f.inplace.url)}" target="_blank" rel="noopener">${esc(f.inplace.source || 'source')}</a>)` : '')]);

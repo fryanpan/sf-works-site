@@ -2551,9 +2551,9 @@
    "unit": "per signalized approach",
    "cost": {
     "low": null,
-    "high": 1180000,
+    "high": 50000,
     "year": 2025,
-    "unit": "per intersection; low where the controller and heads allow a phase change (LRSM: 'the cost would also be low', in-house work), up to a full SF signal upgrade at about $1.18M a location where new heads and mast arms are needed",
+    "unit": "per intersection: timing labour where controller and heads allow a phase ($100 to $1,200, as LPI) up to $50,000 with engineering and signal hardware (the LPI record's high); a signal that can't run the phase needs a full upgrade, not priced here, as the other signal-phase records say",
     "source": "Caltrans LRSM SI06 text; SFCTA Contract 35",
     "tag": "[primary — read 2026-11-25]"
    },
@@ -2626,9 +2626,9 @@
    "unit": "per corner",
    "cost": {
     "low": 10000,
-    "high": 244000,
+    "high": 25000,
     "year": null,
-    "unit": "per corner: paint and posts $10,000 to $25,000 (derived, 5-year life), concrete $169,000 to $244,000",
+    "unit": "per corner: paint and posts $10,000 to $25,000 (derived, 5-year life); a concrete corner is the separate fix curb-extension-tighter-corner",
     "source": "repo curb-extension cost note",
     "tag": "[secondary — verify]"
    },
@@ -3679,9 +3679,9 @@
    "unit": "per mile",
    "cost": {
     "low": 100000,
-    "high": 2390000,
+    "high": 536680,
     "year": 2015,
-    "unit": "per mile: FHWA paint-only four-to-three $100,000 (2015 dollars) to SF quick-build protected bike lane $0.89M to $2.39M (SFMTA Board budgets, years vary)",
+    "unit": "per mile: FHWA paint-only four-to-three $100,000 (2015 dollars) to Bushell et al.'s bicycle lane striping high, $536,680 (2012 dollars), the restripe cost lane-narrowing-same-lanes uses; a protected bike lane is its own fix",
     "source": "Road diets equity and costs note",
     "tag": "[primary — read 2026-10-31, per road diet note]"
    },
@@ -5133,12 +5133,12 @@
    ],
    "unit": "street mile",
    "cost": {
-    "low": 16000000,
-    "high": 24000000,
-    "year": 2025,
-    "unit": "per street mile, concrete rebuild (Central Embarcadero), budget at approval",
-    "source": "SF unit costs file",
-    "tag": "[secondary — repo data/school-budget/unit-costs.json via research/notes/protected-bike-network-2026-10/2026-10-31-equity-costs.md, verify]"
+    "low": 1600000,
+    "high": 2700000,
+    "year": 2024,
+    "unit": "per centerline mile, both directions, the lane only: SF's quick-build lane ($0.89M low, $1.5M median of five SFMTA budgets) plus a continuous concrete buffer at $65 a linear foot and about 20 protected corners at $15,000 a mile, with 20% contingency at the high; no sidewalk, paving or signal rebuild. The Central Embarcadero full rebuild ($16M to $24M a mile) is not used",
+    "source": "SFCTA Prop L allocation request replacing posts with concrete, CAC 2024-09-04, PDF p. 30 (https://www.sfcta.org/sites/default/files/2024-08/SFCTA_CAC_ITEM5_PropL_TNCAllocationsMEMO_2024-09-04.pdf); data/school-budget/unit-costs.json for the quick-build lane",
+    "tag": "[primary — read 2026-12-03] [inference — mine for the sum]"
    },
    "life_years": null,
    "sf_now": "SF's 2023 crash analysis found Class IV separated lanes had the second-lowest share of crashes ending in a KSI outcome (9.0%), and 11 of 13 KSI crashes on Class IV lanes were at intersections (SFBRP memo, p. 4) [primary — read 2026-11-25]. The SFMTA Board's draft plan to June 2027 lists 3 miles of protected lanes [secondary — repo note research/notes/protected-bike-network-2026-10/2026-10-31-evidence.md, verify].",
@@ -5511,9 +5511,9 @@
    "unit": "signalized approach",
    "cost": {
     "low": 100,
-    "high": 1180000,
+    "high": 50000,
     "year": 2025,
-    "unit": "per intersection: timing labour where heads allow ($100 to $1,200) up to a full SF signal upgrade ($1.18M)",
+    "unit": "per intersection: timing labour where controller and heads allow a phase ($100 to $1,200, as LPI) up to $50,000 with engineering and signal hardware (the LPI record's high); a signal that can't run the phase needs a full upgrade, not priced here, as the other signal-phase records say",
     "source": "junction.json; pedestrian.json",
     "tag": "[secondary — verify]"
    }
@@ -6141,9 +6141,9 @@
    "unit": "per intersection approach",
    "cost": {
     "low": 100,
-    "high": 1180000,
+    "high": 50000,
     "year": 2025,
-    "unit": "per intersection: timing labour where heads allow ($100 to $1,200) up to a full SF signal upgrade ($1.18M)",
+    "unit": "per intersection: timing labour where controller and heads allow a phase ($100 to $1,200, as LPI) up to $50,000 with engineering and signal hardware (the LPI record's high); a signal that can't run the phase needs a full upgrade, not priced here, as the other signal-phase records say",
     "source": "junction.json; pedestrian.json",
     "tag": "[secondary — verify]"
    }
@@ -6831,9 +6831,9 @@
    "unit": null,
    "cost": {
     "low": 100,
-    "high": 1180000,
+    "high": 50000,
     "year": 2025,
-    "unit": "per intersection: timing labour where controller and heads allow a phase ($100 to $1,200, as LPI), up to a full SF signal upgrade ($1.18M, SFCTA Contract 35)",
+    "unit": "per intersection: timing labour where controller and heads allow a phase ($100 to $1,200, as LPI) up to $50,000 with engineering and signal hardware (the LPI record's high); a signal that can't run the phase needs a full upgrade, not priced here, as the other signal-phase records say",
     "source": "junction.json; pedestrian.json leading-pedestrian-interval",
     "tag": "[secondary — verify]"
    }

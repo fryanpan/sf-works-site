@@ -348,6 +348,17 @@ PARTIAL_UNITS = {"fixed-speed-cameras", "slow-streets-network", "school-crossing
 REACH_UNKNOWN = {
     "automated-vehicle-fleets": "reach is the share of SF vehicle miles moved to driverless cars, which no record gives (critique misfit)",
     "micromobility-speed-and-night-limits": "reach is the shared-scooter share of the group, which no record gives",
+    # Equipment: the study compares equipped riders or vehicles with unequipped ones, so its effect reaches only the
+    # crashes of the share a program would equip, which no record gives (effect scope audit, 2026-12-03).
+    "bike-running-lights": "reach is the share of SF's riders a giveaway or shared-bike rule would equip with lights, which no record gives",
+    "fleet-purchasing-safety-rating-rule": "reach is the share of these crashes involving City-owned or permitted vehicles, which no record gives",
+    "blind-spot-and-lane-keeping-assist": "reach is the share of vehicle miles driven in equipped vehicles, which no record gives",
+    "rear-visibility": "reach is the share of the fleet without rear sensors and rear braking, which no record gives",
+    # Site studies with no count of the sites SF would treat: a whole-family or movement share would credit crashes
+    # far from any treated site.
+    "midblock-pedestrian-signal": "the study counts pedestrian crashes at the crossing and up to 150 m from it, and SF has no list or count of candidate midblock crossings",
+    "two-way-track-crossing-redesign": "the study counts crashes where a two-way cycle track crosses a side street, and SF's two-way track crossings are not listed",
+    "fixed-object-removal-breakaway": "the study counts run-off crashes at treated rural sites, and SF has no count of the objects that would be removed",
 }
 UNITS = {
     "ltn-cell-program-citywide": (152, 152, "SF's 152 candidate cells (record unit, out/low-traffic-cells/candidates.json)"),
@@ -1181,8 +1192,9 @@ def apply_speed_change(sc, eff, ereason):
 
 DISQUALIFY = re.compile(
     r"not computed|not in results\.json|not split|not known|unknown|not linkable|not measured|is not coded|"
-    r"\bonly (?:on|at|in|inside|where|blocks|treated|camera|crashes|the part|miles|approaches|the zone)\b|"
-    r"\bonly\b[^.;]{0,30}\b(?:blocks|streets|corridors?|sites|corners|zone|cells)\b", re.I)
+    r"\bonly (?:on|at|in|inside|where|blocks|treated|camera|crashes|the part|miles|approaches|the zone|"
+    r"the (?:treated |plan )?areas?)\b|"
+    r"\bonly\b[^.;]{0,30}\b(?:blocks|streets|corridors?|sites|corners|zones?|cells|treated areas?)\b", re.I)
 WHOLE = re.compile(r"whole group|all in reach|every crash in the group|the whole family|group in reach|\ball\s+" + NUM + r"\s+people hurt", re.I)
 
 
@@ -1211,7 +1223,17 @@ def parse_share(text, tot_h, tot_k, movement, movements, lane=None):
     if d:
         return None, None, "text says the reachable share is not computed or narrower than the counts given ('%s')" % d.group(0)
     sh = sk = None
-    for a, b in re.findall(NUM + r"\s+of\s+(?:the\s+)?" + NUM, t):
+    # "H / K of BH / BK" is a movement's people hurt and KSI people out of the group's: the share is H of BH and K of
+    # BK. Read as "K of BH" it was the KSI count over the people-hurt total, a share several times too small.
+    for lead, a, b, tail in re.findall(r"(?:" + NUM + r"\s*/\s*)?" + NUM + r"\s+of\s+(?:the\s+)?" + NUM
+                                       + r"(?:\s*/\s*" + NUM + r")?", t):
+        if lead:
+            h_, k_, b = num(lead), num(a), num(b)
+            if sh is None and is_h(b) and h_ <= b:
+                sh = h_ / b
+                if sk is None and tail and is_k(num(tail)) and k_ <= num(tail):
+                    sk = k_ / num(tail)
+            continue
         a, b = num(a), num(b)
         if sh is None and is_h(b) and a <= b:
             sh = a / b
@@ -1384,6 +1406,54 @@ class Crashes(object):
         dk = sum(self.k[i] * (1 - a) for i, a in zip(ix, fk))
         do = sum(self.o[i] * (1 - b) for i, b in zip(ix, fo))
         return (dk + do) / YEARS, dk / YEARS
+
+
+# ---------------------------------------------------------------- study scope
+
+# Spot and site studies, each with the places its study counted crashes in (effect scope audit, 2026-12-03, Bryan:
+# "Check that all effects are being handled correctly and we're not upgrading spot fixes to community wide effects").
+# Every crash a fix's own terms reach must be in that place, as fix-reach.py tags it; check_study_scope stops the run
+# otherwise. A fix in STEP_IDS or REACH_UNKNOWN must carry no figure at all.
+STUDY_SCOPE = {
+    "rotating-mobile-camera-coverage": ("mobile_site_500m&!camera_corridor",
+                                        "casualty crashes within 0.5 km of a mobile camera site (ACT)"),
+    "citywide-speed-camera-network": ("arterial&!camera_corridor|collector&!camera_corridor",
+                                      "crashes on the camera's street near the camera (SF, NYC)"),
+    "street-hierarchy-through-network": ("residential", "crashes inside residential zones with no through traffic"),
+    "single-colored-bike-crossing": ("signalized", "bike crashes at signalized junctions with a coloured crossing"),
+}
+CAMERA_NETWORK = "citywide-speed-camera-network"
+FIXED_CAMERA_LOCATIONS = 33
+
+
+def camera_network_scale(units):
+    """The share of the arterial and collector miles outside today's camera corridors that the camera network's priced
+    locations cover, at the middle of its count, each covering what one of SF's 33 locations covers today."""
+    corridor = units["speed_camera_corridor_miles"]["value"]
+    n = (UNITS[CAMERA_NETWORK][0] + UNITS[CAMERA_NETWORK][1]) / 2
+    return min(1.0, n * corridor / FIXED_CAMERA_LOCATIONS / (units["arterial_collector_miles"]["value"] - corridor))
+
+
+def check_study_scope(cid, reach, factors, crashes, any_pair):
+    """Stop the run when a step or a fix with no known reach carries a figure, or a site-scoped fix reaches a crash
+    outside the place its study counted."""
+    if (cid in STEP_IDS or cid in REACH_UNKNOWN) and any_pair:
+        raise SystemExit("fix-map: %s carries a figure, but it is %s" % (
+            cid, "a step" if cid in STEP_IDS else "a fix whose reach no record gives (REACH_UNKNOWN)"))
+    if cid not in STUDY_SCOPE or not factors:
+        return
+    expr, what = STUDY_SCOPE[cid]
+    ev = crashes.fr.evaluate
+    out = sorted({i for q in Q for i in factors[q][0] if not ev(expr, crashes.tags[i])})
+    if out:
+        raise SystemExit("fix-map: %s reaches %d crashes outside its study's scope (%s: %s), e.g. case %s"
+                         % (cid, len(out), what, expr, crashes.case[out[0]]))
+    if cid == CAMERA_NETWORK and reach.data is not None:
+        want = camera_network_scale(reach.data["units"])
+        have = reach.cfg[cid].get("share_scale", 1.0)
+        if have > want + 0.005:
+            raise SystemExit("fix-map: %s's share_scale %s is wider than the corridors its priced locations cover (%.4f)"
+                             % (cid, have, want))
 
 
 # ---------------------------------------------------------------- traffic lever (fixes/traffic-lever.json)
@@ -1659,6 +1729,10 @@ with open(STEPS_FILE, encoding="utf-8") as _f:
 MERGED_INTO = {k: v["parents"][0] for k, v in FOLDED.items()}
 _bad = {k: p for k, v in FOLDED.items() for p in v["parents"] if p in FOLDED}
 assert not _bad, "fix-steps.json: every parent must be class fix: %s" % _bad
+# A step (a law, plan or pilot a fix needs) carries no figure of its own: its studies measured the places the fixes it
+# leads to were built, so its benefit is those fixes' (effect scope audit, 2026-12-03).
+STEP_IDS = {k for k, v in FOLDED.items() if v["class"] == "step"}
+STEP_REASON = "step: a law, plan or pilot that leads to %s, which carry the benefit, so it has no figure of its own"
 with open(STEPS_FILE, encoding="utf-8") as _f:
     REMOVED = json.load(_f).get("removed", {})
 BIKE_CARD = "quick-build-separated-lane"
@@ -1883,6 +1957,8 @@ def main():
                 eff, ereason = None, g["_no_effect"]
             elif cid in reach.cfg and reach.cfg[cid].get("not_computable"):
                 eff, ereason = None, reach.cfg[cid]["not_computable"]
+            elif cid in STEP_IDS:
+                eff, ereason = None, STEP_REASON % ", ".join(FOLDED[cid]["parents"])
             eff, ereason, speed_note = apply_speed_change(g.get("speed_change"), eff, ereason)
             sh = sk = None
             sbasis = None
@@ -2055,7 +2131,7 @@ def main():
                 sets.append(t)
             term_sets[gname] = sets
         factors = crashes.factors(term_sets)
-        ms = MODE_SHIFT["fixes"].get(cid)
+        ms = None if cid in STEP_IDS else MODE_SHIFT["fixes"].get(cid)
         added_fix = {q: (0.0, 0.0) for q in Q}
         if ms:
             # the car trips the fix removes, priced by the traffic lever at 53% x (1 - cut), crash by crash; on the
@@ -2148,6 +2224,9 @@ def main():
         reasons = []
         if cid in ENABLERS:
             reasons.append("enabler: its benefit comes from building %s, which carries the cost and is ranked instead" % ENABLERS[cid])
+        if cid in STEP_IDS:
+            reasons.append(STEP_REASON % ", ".join(FOLDED[cid]["parents"]))
+        check_study_scope(cid, reach, factors if stack_terms else None, crashes, any_pair)
         if side:
             reasons.append(side)
         elif not any_pair:

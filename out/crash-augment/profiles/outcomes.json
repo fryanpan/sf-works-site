@@ -21,10 +21,10 @@
    "walk": 0.12
   },
   "circulation-plan-sectors": {
-   "bike": 0.022,
-   "mean": 0.018,
-   "rule": "its car trips cut (Ghent's residents' travel survey, Stad Gent 2019) lowers traffic on residential streets by the same share, and not on main roads, where Ghent's through traffic went: its sector streets lost 37% of their peak-hour traffic (Stad Gent, Evaluatierapport Circulatieplan 2019, Tabel 4-2 and 4-3)",
-   "walk": 0.015
+   "bike": 0.139,
+   "mean": 0.186,
+   "rule": "sectors on the Street Roles map's local and bike streets in District 3 lose 37% of their peak-hour traffic (17% to 44%), as the streets toward Ghent's core did (Stad Gent, Evaluatierapport Circulatieplan 2019), and District 3's through streets take 14% more (0 to 14%), as Ghent's ring road did; elsewhere its car trips cut lowers traffic on residential streets by the same share",
+   "walk": 0.233
   },
   "citywide-default-20mph": {
    "bike": 0.074,
@@ -251,7 +251,7 @@
      0.012,
      0.0,
      0.012,
-     0.0796
+     0.0779
     ],
     "citywide-default-20mph": [
      0.12,
@@ -533,7 +533,7 @@
      0.023,
      0.0,
      0.023,
-     0.1275
+     0.1248
     ],
     "citywide-default-20mph": [
      0.077,
@@ -815,7 +815,7 @@
      0.003,
      0.0,
      0.003,
-     0.0876
+     0.0857
     ],
     "citywide-default-20mph": [
      0.067,
@@ -1093,11 +1093,11 @@
     ],
     "circulation-plan-sectors": [
      0.002,
-     0.009,
-     0.006,
-     0.0,
-     0.006,
-     0.099
+     -0.003,
+     -0.001,
+     -0.007,
+     0.007,
+     0.0969
     ],
     "citywide-default-20mph": [
      0.066,
@@ -1374,12 +1374,12 @@
      0.0588
     ],
     "circulation-plan-sectors": [
-     0.009,
-     0.021,
-     0.015,
-     0.0,
-     0.015,
-     0.0601
+     1.797,
+     1.126,
+     1.461,
+     0.369,
+     2.054,
+     0.0798
     ],
     "citywide-default-20mph": [
      0.023,
@@ -1661,7 +1661,7 @@
      0.037,
      0.0,
      0.037,
-     0.1047
+     0.1025
     ],
     "citywide-default-20mph": [
      0.125,
@@ -1939,11 +1939,11 @@
     ],
     "circulation-plan-sectors": [
      0.037,
-     0.024,
-     0.03,
-     0.0,
-     0.03,
-     0.0404
+     0.058,
+     0.048,
+     0.011,
+     0.048,
+     0.0395
     ],
     "citywide-default-20mph": [
      0.028,
@@ -2221,11 +2221,11 @@
     ],
     "circulation-plan-sectors": [
      0.015,
-     0.015,
-     0.015,
-     0.0,
-     0.015,
-     0.0737
+     0.058,
+     0.037,
+     0.012,
+     0.039,
+     0.0721
     ],
     "citywide-default-20mph": [
      0.1,
@@ -2507,7 +2507,7 @@
      0.008,
      0.0,
      0.008,
-     0.1407
+     0.1377
     ],
     "citywide-default-20mph": [
      0.087,
@@ -2789,7 +2789,7 @@
      0.017,
      0.0,
      0.017,
-     0.0949
+     0.0929
     ],
     "citywide-default-20mph": [
      0.036,
@@ -3071,7 +3071,7 @@
      0.034,
      0.0,
      0.034,
-     0.0893
+     0.0874
     ],
     "citywide-default-20mph": [
      0.09,
@@ -4100,8 +4100,8 @@
    "low": 0.099
   },
   "circulation-plan-sectors": {
-   "high": 0.018,
-   "low": 0.0
+   "high": 0.253,
+   "low": 0.048
   },
   "citywide-default-20mph": {
    "high": 0.212,

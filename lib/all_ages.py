@@ -1,5 +1,5 @@
 """The convenience map's all-ages-and-abilities profile (--profile all-ages): the comfort tier held at 70%, and the
-travel needs of two groups, kids and seniors, each routed and built on its own. Board task t-ZNyWj2bl9SZK.
+travel needs of two groups, kids and seniors, each routed and built on its own.
 
     python tools/travel/convenience-map.py --profile all-ages --group kids --routes     # and --high, --nth, --paths (VM)
     python tools/travel/convenience-map.py --profile all-ages --group kids             # build its map.json

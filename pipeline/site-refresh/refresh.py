@@ -23,7 +23,7 @@ that fails, no checks appearing, or checks still running after CHECKS_TIMEOUT le
 The next run then refuses to start until somebody merges or closes it (step 1). Never `gh pr merge --auto`.
 
 A failed quality check (transportation-update exits 1), a failed freshness check, a write outside the pipeline's
-output directories, a failed or unfinished check on the pull request, or a failed push or merge opens a GitHub issue labelled data-refresh (or comments on the open
+output directories (other than .gitattributes lines that only add a new output file to Git LFS, lfs_lines_only()), a failed or unfinished check on the pull request, or a failed push or merge opens a GitHub issue labelled data-refresh (or comments on the open
 one) in the ALERT_REPO setting's repo, or this one when that is unset. The orchestrator has already put the failing
 source's previous data back, and nothing is pushed, so the site keeps the last good data.
 
@@ -154,6 +154,35 @@ def previous_pr_open():
         # Closed without merging: somebody rejected that data. Carrying it over would ship it again tomorrow.
         return {"rejected": pending["pr"]}
     return None
+
+
+ATTRS = ".gitattributes"
+LFS_SUFFIX = " filter=lfs diff=lfs merge=lfs -text"
+
+
+def lfs_lines_only(diff):
+    """True when `diff` (git diff -U0 of .gitattributes) only adds lines that put one output path in Git LFS, in
+    pipeline/check-large-files.py's form "<path> filter=lfs diff=lfs merge=lfs -text", with the path under OUTPUTS.
+    A step that makes a new big file (tools/muni/muni-ewt/vm_local.sh, each month's by-hour file) names it this way, in
+    the same refresh PR; any other change to the file, a removed line among them, is still a write outside the outputs."""
+    added = 0
+    for line in diff.splitlines():
+        if line.startswith(("diff ", "index ", "--- ", "+++ ", "@@")):
+            continue
+        if not line.startswith("+"):
+            return False
+        body = line[1:]
+        if not body.endswith(LFS_SUFFIX):
+            return False
+        path = body[:-len(LFS_SUFFIX)]
+        if not path.startswith(OUTPUTS) or ".." in path or any(c in path for c in " *?[!"):
+            return False
+        added += 1
+    return added > 0
+
+
+def attrs_diff():
+    return subprocess.run(["git", "diff", "-U0", "--", ATTRS], cwd=ROOT, capture_output=True, text=True).stdout
 
 
 def changed_files(against=None):
@@ -401,7 +430,7 @@ def run(a, lock, killed):
         return 1
 
     files = changed_files()
-    stray = [f for f in files if not f.startswith(OUTPUTS)]
+    stray = [f for f in files if not f.startswith(OUTPUTS) and not (f == ATTRS and lfs_lines_only(attrs_diff()))]
     if stray:
         alert("the run wrote outside the pipeline's output directories", "\n".join(stray[:50]))
         return 1

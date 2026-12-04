@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for the refresh's merge gate in pipeline/site-refresh/refresh.py: it merges only once every PR check has passed.
+"""Tests for the refresh's merge gate in pipeline/site-refresh/refresh.py: it merges only once every PR check has passed;
+and for lfs_lines_only(), which lets a .gitattributes change ship only when it adds LFS lines for output paths.
 
     python3 pipeline/site-refresh/refresh-test.py     # exits 1 on the first failure
 
@@ -113,5 +114,22 @@ merge = [cmd for cmd in calls if cmd[:3] == ("gh", "pr", "merge")]
 assert merge and "--auto" not in merge[0] and merge[0][-2:] == ("--match-head-commit", "abc123"), merge
 n += 1
 os.path.exists(R.PENDING) and os.remove(R.PENDING)
+
+# lfs_lines_only: a .gitattributes diff ships only when every change adds one output path to Git LFS.
+HEAD = "diff --git a/.gitattributes b/.gitattributes\nindex 1..2 100644\n--- a/.gitattributes\n+++ b/.gitattributes\n@@ -27,0 +28 @@\n"
+L = " filter=lfs diff=lfs merge=lfs -text"
+for diff, want in [
+        (HEAD + "+data/muni-ewt/daily/hourly-2026-12.csv" + L, True),
+        (HEAD + "+data/muni-ewt/daily/hourly-2026-12.csv" + L + "\n+data/muni-ewt/daily/6h-2026-12.csv" + L, True),
+        ("", False),                                                          # nothing changed: nothing to allow
+        (HEAD + "-data/muni-ewt/daily/hourly-2026-08.csv" + L, False),        # a removed line
+        (HEAD + "+lib/paths.py" + L, False),                                  # not an output path
+        (HEAD + "+data/../lib/x.py" + L, False),                              # climbs out of the outputs
+        (HEAD + "+data/x.csv filter=lfs", False),                             # not the checker's line
+        (HEAD + "+*.csv" + L, False),                                         # a pattern, not one file
+        (HEAD + "+data/muni-ewt/daily/*.csv" + L, False),                     # a pattern under the outputs
+        (HEAD + "+data/x.csv" + L + "\n+* text=auto", False)]:              # one good line beside a bad one
+    assert R.lfs_lines_only(diff) is want, (diff, want)
+    n += 1
 
 print("refresh-test: %d passed" % n)

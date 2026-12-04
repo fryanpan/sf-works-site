@@ -30,4 +30,8 @@ tar cf - extract.csv extract_months.csv extract_freq.csv summary diag feed_quali
 rm -f "$R"/data/muni-ewt/daily/hourly-*.csv "$R"/data/muni-ewt/daily/6h-*.csv
 cp -R "$T"/. "$R/data/muni-ewt/"
 rm -r "$T"
+# A new month's by-hour file is over 1 MB, so it must go in Git LFS: name it in .gitattributes, one line per file as
+# the large-file check asks, in the same refresh PR (pipeline/site-refresh/refresh.py ships a .gitattributes change
+# that only adds LFS lines for output paths). The muni/daily-lfs check then confirms every big one is named.
+python3 "$R/pipeline/check-large-files.py" --write --only 'data/muni-ewt/daily/hourly-*.csv' --only 'data/muni-ewt/daily/6h-*.csv'
 echo "muni-511: data/muni-ewt refreshed through $(tail -1 extract_months.csv | cut -d, -f1)"

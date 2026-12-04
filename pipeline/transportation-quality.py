@@ -2217,7 +2217,33 @@ def muni_511_checks(root):
             return [{"month": m} for m in have]
         load.__name__ = "data/muni-ewt/%s/*%s" % (sub, suffix)
         return load
+    def big_daily(r):
+        # every by-hour and 6-hour file of 1 MB or more (pipeline/check-large-files.py's limit), with whether
+        # `git check-attr filter` reports lfs for it, the test check-large-files applies. Outside a git work tree (a
+        # test's temporary root) it reads .gitattributes for a line naming the file, as vm_local.sh writes it.
+        import glob as _glob
+        import subprocess as _sp
+        rels = []
+        for pat in ("hourly-*.csv", "6h-*.csv"):
+            for f in sorted(_glob.glob(os.path.join(r, "data", "muni-ewt", "daily", pat))):
+                if os.path.getsize(f) >= 1 << 20:
+                    rels.append(os.path.relpath(f, r).replace(os.sep, "/"))
+        if not rels:
+            return []
+        if os.path.exists(os.path.join(r, ".git")):
+            res = _sp.run(["git", "check-attr", "-z", "--stdin", "filter"], cwd=r, input="\0".join(rels) + "\0",
+                          capture_output=True, text=True, check=True).stdout.split("\0")
+            lfs = {res[i] for i in range(0, len(res) - 2, 3) if res[i + 2] == "lfs"}
+        else:
+            attrs = os.path.join(r, ".gitattributes")
+            lfs = {l.split()[0] for l in (open(attrs).read().splitlines() if os.path.exists(attrs) else [])
+                   if len(l.split()) > 1 and "filter=lfs" in l.split()[1:]}
+        return [{"path": p, "lfs": p in lfs} for p in rels]
     return [
+        # a new month's by-hour file is over 1 MB: vm_local.sh names it in .gitattributes, or the refresh PR fails
+        # its large-file check (it did on 2026-12-03, for hourly-2026-11.csv)
+        Each("muni/daily-lfs", big_daily, lambda x: None if x["lfs"] else x["path"] + " has no LFS line in .gitattributes",
+             "every daily/ by-hour or 6-hour file of 1 MB or more is named for Git LFS in .gitattributes"),
         Table("muni/extract-months", months, floor=50, max_drop=0.0, key="month", required=["month", "kept_share"],
               dates={_month: ("2019-01-01", "+0")}),
         Table("muni/extract", _csv("data/muni-ewt/extract.csv"), floor=100000, max_drop=0.05),

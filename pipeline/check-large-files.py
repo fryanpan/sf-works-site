@@ -3,11 +3,17 @@
 
     python3 pipeline/check-large-files.py            # check every tracked file, and untracked ones git doesn't ignore
     python3 pipeline/check-large-files.py --write    # add a line to .gitattributes for each big file it lacks
+    python3 pipeline/check-large-files.py --write --only 'data/muni-ewt/daily/hourly-*.csv'   # those files only
 
 1 MB here is 1,048,576 bytes. A file is covered when `git check-attr filter` reports `lfs` for it, which reads
 .gitattributes and needs no git-lfs install. Each big file is named on its own line in .gitattributes, so a new
 big file fails until someone adds it there on purpose (--write does that). Exits 1 on any uncovered file.
+--only GLOB (repeatable, fnmatch on the repo path) limits both the writing and the verdict to the matching files: a
+pipeline step that makes a new big file each month (tools/muni/muni-ewt/vm_local.sh, the newest month's
+data/muni-ewt/daily/hourly-<month>.csv) names its own file with it, still one line per file, and never adds a line
+for a big file some other change left uncovered.
 """
+import fnmatch
 import os
 import subprocess
 import sys
@@ -40,10 +46,29 @@ def uncovered(files):
     return [path for path, _attr, value in triples if value != "lfs"]
 
 
+def only_patterns(argv):
+    """The --only globs in argv, or None when there are none."""
+    pats = []
+    for i, a in enumerate(argv):
+        if a == "--only":
+            if i + 1 >= len(argv) or argv[i + 1].startswith("--"):
+                sys.exit("check-large-files: --only needs a glob")
+            pats.append(argv[i + 1])
+        elif a.startswith("--only="):
+            pats.append(a[len("--only="):])
+    return pats or None
+
+
 def main():
     big = big_files()
+    pats = only_patterns(sys.argv)
+    if pats:
+        big = [n for n in big if any(fnmatch.fnmatchcase(n, p) for p in pats)]
     bad = uncovered(big)
     if "--write" in sys.argv and bad:
+        if os.path.getsize(ATTRS) and not open(ATTRS, "rb").read().endswith(b"\n"):
+            with open(ATTRS, "a") as fh:
+                fh.write("\n")  # a new line glued onto the last rule would break both
         with open(ATTRS, "a") as fh:
             for n in bad:
                 fh.write(LINE % n.replace(" ", "[[:space:]]"))

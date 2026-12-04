@@ -52,9 +52,9 @@ WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph
     walk_c   the shortest walk using only blocks and crossings at least COMFORT_PCT% of people are comfortable
              on; null where no such route exists within LIMIT_MIN.
     bike     the shortest legal ride at RIDE_MPH (10 mph), any street.
-    bike_c   the fastest route riding only blocks and moves at least COMFORT_PCT% of riders are comfortable on, and
-             walking the bike at WALK_FPM everywhere else: the Daily Trips map's low-stress rule (full-map.py "bike")
-             with the comfort score in place of the facility list.
+    bike_c   the fastest ride using only blocks and moves at least COMFORT_PCT% of riders are comfortable on.
+    tiers    walk and bike again at each of TIERS (5% to 95%), each its own search (tiers.json); walk_c and bike_c
+             are the COMFORT_PCT tier's. No stretch mid route is walked with the bike.
   The straight gaps from home and from the place to their corners are walked or ridden at the mode's speed.
 CAR  The Daily Trips map's car rule (full-map.py car_minutes: OpenStreetMap's drivable streets at SFCTA's 13.4 mph
   morning median, re-timed to Google's drive times), with its fixed 3 minutes replaced by each end's zone TERMINAL
@@ -64,9 +64,11 @@ CAR  The Daily Trips map's car rule (full-map.py car_minutes: OpenStreetMap's dr
 MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a trip that rides Muni at least once,
   even where walking is faster (Bryan, 2026-12-02): transit_only() says how. Departures every minute from 8:00 to 8:59
   AM on the feed's service date (out/full-map/muni-stops.json feed.serviceDate), walking at WALK_FPM, from each block's
-  street-frontage origins (data/full-map/transit-origins.json). Up to LIMIT_MIN minutes. Transit has no comfort score
-  here: its walk legs and waits are not scored, so it counts as a comfortable option wherever it runs. (--transit, the
-  older Muni-or-walk matrix, is kept for transit.json, which the build still checks block order against.)
+  street-frontage origins (data/full-map/transit-origins.json). Up to LIMIT_MIN minutes; R5's minutes are door to
+  door, so the walks to and from the stops are in them. --muni-walk scores those walks: at each tier, the extra
+  minutes a walk leg takes on that tier's blocks and crossings (muni-walk.json, transit_tiers()). Muni to an assigned
+  school or a job outside SF has no legs on file and isn't scored. Waits aren't scored. (--transit, the older
+  Muni-or-walk matrix, is kept for transit.json, which the build still checks block order against.)
 MUNI'S ACTUAL WAITS (--muni-waits, off by default)  Bryan, 2026-12-03: "let's use actual wait times per line from our
   excess wait analysis". ewt adds each boarding's line excess wait; ewt-crowd also counts crowded bus rides at
   --crowd-mult. tools/travel/muni-actual-waits.py says how; the published map.json stays on the schedule.
@@ -75,14 +77,15 @@ HIGH SCHOOL (--high-schools, --high)  Bryan, 2026-12-02: "high school is like wo
 OTHER PLACES (--extra-places, --high, --nth)  EXTRA: major grocery, parks over 15 and over 50 acres, Golden Gate Park,
   pharmacy, doctor or clinic, BART and Caltrain, nearest place by each mode as for the Daily Trips map's places
   (extra_places() says where the points come from); major grocery and doctor or clinic to the third-nearest (NTH,
-  nth_minutes()). BIKE_C: the comfortable bike trip must ride a block (bike_c_search()).
+  nth_minutes()).
 ROUTES (--paths, write_routes())  The route behind each walk and bike figure, and each nearest place's Muni itinerary,
   in scratch/embeds/convenience-map/routes/<block>.json, which the page fetches on a tap; spread trips (work, high
   school) list each destination there instead, drawn as circles.
 
-THE MEASURE  Each mode's minutes divided by the car's. An option is competitive when that ratio is at most
-  COMPETITIVE (the prior-work note's threshold). A block has a comfortable, competitive option for a trip type when
-  the best of walk_c, bike_c and transit is. For work, when that holds for at least half its block group's commuters.
+THE MEASURE  Each mode's minutes divided by the car's; p_competitive() says how likely that trip is to compete with
+  the drive (for now a step at COMPETITIVE, ALT_CUT for school). A trip's expected share is the sum over TIERS of
+  TIER_W x p_competitive() of the best of walk, bike and Muni at that tier (tier_share()), and a trip type's headline
+  is the sum over blocks of residents (students, commuters) x that share. The shading reads the COMFORT_PCT tier.
 
 Checks (a failure exits 1 and leaves the old files): every block once, residents sum to the 2020 Census total the
 Daily Trips map uses; every minute in 0..LIMIT_MIN or null; comfortable never faster than the fastest of its mode;
@@ -1143,29 +1146,23 @@ def assigned_minutes(a):
 
 
 def assigned_shares(geoids, pop, blocks, home_end):
-    """Residents within COMPETITIVE and 2x the car with their best comfortable option, to the assigned school
-    (assigned.json, with bike_rule) and to the nearest (the map's elementary and middle), per level; None when
+    """Residents' expected share (tier_share()) within COMPETITIVE and 2x the car with their best comfortable option, to
+    the assigned school (assigned.json) and to the nearest (the map's elementary and middle), per level; None when
     assigned.json is absent. The car is the drop-off: its moving minutes plus the home end, as the nearest-school
-    kinds (NO_PARKING)."""
+    kinds (NO_PARKING). Muni to an assigned school has no legs on file, so its walks aren't scored."""
     if not ASSIGNED.exists():
         return None
     A = read(ASSIGNED)
     if A["geoid"] != geoids:
         sys.exit("CHECK FAILED: assigned.json lists other blocks")
+    MS = ("best", "transit", "walk_c", "bike_c")
 
-    def verdict(x, car):
-        if car is None or not car:
-            return None
-        bc = bike_rule(x["bike_c"], None, x.get("bike_c_walk"))
-        opts = {"transit": x["transit"], "walk_c": x["walk_c"], "bike_c": bc}
-        r = {m: (None if v is None else v / car) for m, v in opts.items()}
-        b = [v for v in r.values() if v is not None]
-        r["best"] = min(b) if b else None
-        return r
+    def shares(tl, car, lvl, c):
+        tl = dict(tl, best=tier_best(list(tl.values())))
+        return {m: tier_share(tl[m], car, lvl, c) for m in MS}
     out = {}
     for lvl, key in (("elementary", "es"), ("middle", "ms")):
-        cuts = {"assigned": {c: {m: 0.0 for m in ("best", "transit", "walk_c", "bike_c")} for c in (COMPETITIVE, 2.0)},
-                "nearest": {c: {m: 0.0 for m in ("best", "transit", "walk_c", "bike_c")} for c in (COMPETITIVE, 2.0)}}
+        cuts = {run: {c: {m: 0.0 for m in MS} for c in (COMPETITIVE, 2.0)} for run in ("assigned", "nearest")}
         na = nn = 0.0
         for bi, p in enumerate(pop):
             trips = ([[1.0, A["es"][bi]]] if A["es"][bi] else []) if key == "es" else A["ms"][bi]
@@ -1173,23 +1170,16 @@ def assigned_shares(geoids, pop, blocks, home_end):
                 na += p
                 for w, x in trips:
                     car = None if x["car_moving"] is None else x["car_moving"] + home_end(bi, lvl)
-                    r = verdict(x, car)
+                    tl = {"transit": transit_tiers(x["transit"], None), "walk_c": x["tiers"]["walk"], "bike_c": x["tiers"]["bike"]}
                     for c in cuts["assigned"]:
-                        for m in cuts["assigned"][c]:
-                            if r and r[m] is not None and r[m] <= c + 1e-9:
-                                cuts["assigned"][c][m] += p * w
+                        for m, v in shares(tl, car, lvl, c).items():
+                            cuts["assigned"][c][m] += p * w * v
             y = blocks[bi][lvl]
             if y is not None and y["car"]:
                 nn += p
-                bc = y["bike_c"]
-                r = {m: (None if y[m] is None else y[m] / y["car"]) for m in ("transit", "walk_c")}
-                r["bike_c"] = None if bc is None else bc / y["car"]
-                b = [v for v in r.values() if v is not None]
-                r["best"] = min(b) if b else None
                 for c in cuts["nearest"]:
-                    for m in cuts["nearest"][c]:
-                        if r[m] is not None and r[m] <= c + 1e-9:
-                            cuts["nearest"][c][m] += p
+                    for m, v in shares(y["_t"], y["car"], lvl, c).items():
+                        cuts["nearest"][c][m] += p * v
         out[lvl] = {run: {str(c): {m: round(v / (na if run == "assigned" else nn), 3) for m, v in d.items()}
                           for c, d in cuts[run].items()} for run in cuts}
         out[lvl]["residents"] = {"assigned": int(na), "nearest": int(nn)}
@@ -2320,7 +2310,6 @@ def bike_rule(bike, transit):
 
 
 def build():
-    import math
     R, Tr = read(ROUTES), read(TRANSIT)
     HM, HS = read(HIGH), read(HIGH_SCHOOLS)
     if HM["geoid"] != R["geoid"] or HS["geoid"] != R["geoid"] or HM["schools"] != HS["schools"]:
@@ -2353,7 +2342,6 @@ def build():
         sys.exit("routes.json and transit.json list different blocks")
     geoids, pop = R["geoid"], R["pop"]
     C = read(COMMUTES)
-    hn = C["home"]
     bg_ids = C["bg"]
     # commute pairs grouped by home block group
     pairs = R["work"]["pairs"]
@@ -2519,13 +2507,25 @@ def build():
     write_json(str(OUT / "spread.json"), sp, separators=(",", ":"), sort_keys=True)
     # the per-block arrays the page draws
     out_rows = []
-    wq = []   # per block, a bit per trip type (KINDS order) whose bike_c the comfortable walk beat (bike_rule)
-    bw = []   # ... and whose bike_c route walks the bike over BIKE_WALK_MAX of its length
-    count, count_alt = [], {a: [] for a in ALT_CUTS}
+    wq = []   # per block, a bit per trip type (KINDS order) whose comfortable walk is as quick as its comfortable ride
+    # tshare[cut][kind]: per block, [transit, walk_c, bike_c] expected shares in percent (tier_share()), None for no
+    # cell; the page takes the largest over the checked modes, exact under the step (each mode's competitive tiers
+    # run from the lowest up, so the union is the longest run)
+    CUTS = (COMPETITIVE,) + ALT_CUTS
+    tshare = {"%g" % c: {k: [] for k, _l in KINDS if k not in SPREAD} for c in CUTS}
+    tiers_hist = {m: [0] * (len(TIERS) + 1) for m in ("best", "transit", "walk_c", "bike_c")}   # residents x kind, by largest competitive tier
     for bi, mins in enumerate(blocks):
         row = []
-        yes, yes_alt = 0, {a: 0 for a in ALT_CUTS}
         for k, _label in KINDS:
+            if k not in SPREAD:
+                x = mins[k]
+                for c in CUTS:
+                    tshare["%g" % c][k].append(None if x is None else
+                                               [round(100 * tier_share(x["_t"][m], x["car"], k, c)) for m in ("transit", "walk_c", "bike_c")])
+                if x is not None:
+                    for m in tiers_hist:
+                        tl = tier_best(list(x["_t"].values())) if m == "best" else x["_t"][m]
+                        tiers_hist[m][round(tier_share(tl, x["car"], k) / TIER_W)] += pop[bi]
             x = mins[k]
             if x is None:
                 row.append(None)
@@ -2536,20 +2536,11 @@ def build():
             else:
                 opts = [x[m] for m in ("transit", "walk_c", "bike_c") if x[m] is not None]
                 br = min(opts) / x["car"] if opts and x["car"] else None
-            # the verdict on the unrounded ratio (work: at least half the block group's commuters); round for display
-            ok = (x["share"] >= 0.5) if k in SPREAD else (br is not None and br <= COMPETITIVE)
-            yes += ok
-            for a in ALT_CUTS:
-                yes_alt[a] += (x["share_alt"][a] >= 0.5) if k in SPREAD else (br is not None and br <= a)
-            br = None if br is None else round(br, 2)
+            br = None if br is None else round(br, 2)   # the 70% tier's, for the shading
             row.append(vals + [br] + ([x["n"], round(x["share"], 3)] if k in SPREAD else [])
                        + ([x.get(m) for m in WORK_EXTRA] if k == "work" else []))
-        count.append(yes)
-        for a in ALT_CUTS:
-            count_alt[a].append(yes_alt[a])
         out_rows.append(row)
         wq.append(sum(1 << j for j, (k, _l) in enumerate(KINDS) if mins[k] is not None and mins[k].get("_wq")))
-        bw.append(sum(1 << j for j, (k, _l) in enumerate(KINDS) if mins[k] is not None and mins[k].get("_bw")))
     # How much the parking minutes decide it: the daily places' shares with none added to the car ("0.0") and with the
     # home end's only ("home")
     sens = {}
@@ -2564,10 +2555,8 @@ def build():
                 n += p
                 if x["car"] is None:
                     continue
-                opts = [x[m] for m in ("transit", "walk_c", "bike_c") if x[m] is not None]
                 c = x["_c0"] if acc == "0.0" else x["_c1"]
-                if opts and c and min(opts) <= COMPETITIVE * c:
-                    y += p
+                y += p * tier_share(tier_best(list(x["_t"].values())), c, k, COMPETITIVE)
             row[k] = round(100.0 * y / n)
         y = n = 0
         seen = set()
@@ -2578,8 +2567,7 @@ def build():
             for (c, b, w), (c0, c1) in zip(mins["work"]["_pairs"], mins["work"]["_c01"]):
                 n += w
                 cc = c0 if acc == "0.0" else c1
-                if cc is not None and b is not None and b <= COMPETITIVE * cc:
-                    y += w
+                y += w * tier_share(b, cc, "work", COMPETITIVE)
         row["work"] = round(100.0 * y / n)
         sens[acc] = row
     # Work by commuter, each home block group once
@@ -2620,7 +2608,18 @@ def build():
     # every cut-dependent figure again at each of ALT_CUTS, for the Advanced options' cutoffs, under alt_key(cut): the
     # count of trip types, high school's per-mode student shares, work's per-block share and citywide share, the
     # mode-subset shares
-    alt = {alt_key(a): {"cut": a, "count": count_alt[a], "high_share": msh_alt[a],
+    # the headline figures at the default cuts (school ALT_CUT, others COMPETITIVE), every mode checked: expected
+    # residents (students for high school, commuters for work), each block's people times its share
+    headline = {}
+    for k, _l in KINDS:
+        if k == "work":
+            headline[k] = round(wy)
+        elif k == "high":
+            headline[k] = round(sum((st or 0) * (sh or 0) for st, sh in zip(stud, msh_alt[ALT_CUT]["best"])))
+        else:
+            c = "%g" % (ALT_CUT if k in SCHOOL_KINDS else COMPETITIVE)
+            headline[k] = round(sum(p * max(v) / 100.0 for p, v in zip(pop, tshare[c][k]) if v is not None))
+    alt = {alt_key(a): {"cut": a, "high_share": msh_alt[a],
                         "work_share": [None if b["work"] is None else round(b["work"]["share_alt"][a], 3) for b in blocks],
                         "work_commuter_share": round(wy_alt[a] / wn, 3),
                         "subsets": {k: [None if b[k] is None else subset_shares(b[k], a) for b in blocks] for k in ("work", "high")}}
@@ -2636,7 +2635,11 @@ def build():
         "work_commuter_share": round(wy / wn, 3),
         "sf_to_sf_jobs": C["lodes"]["sf_to_sf_jobs"],
         "sensitivity": sens,
-        "kinds": KINDS, "modes": modes, "geoid": geoids, "pop": pop, "rows": out_rows, "count": count, "walk_quicker": wq, "bike_walked": bw,
+        "kinds": KINDS, "modes": modes, "geoid": geoids, "pop": pop, "rows": out_rows, "walk_quicker": wq,
+        "tshare": tshare, "tiers": TIERS, "headline": headline,
+        # residents x nearest-place kinds by their largest competitive tier at 1.5x (school 2x), per mode: the tier
+        # distribution; index 0 is no tier
+        "tier_hist": tiers_hist, "muni_walk_unscored": unscored, "muni_walk_unrouted_legs": MW["unrouted_legs"],
         "high_mid": [None if b["high"] is None else b["high"]["school"] for b in blocks],
         "high_schools": HS["schools"], "high_no_site": HS["no_site"], "high_students": HS["students"],
         "high_enrolled": HS["enrolled"],
@@ -2646,6 +2649,7 @@ def build():
                              **{k + "_spots": NT["kinds"][k]["spots"] for k in NTH}),
         "nth": NTH,
         "params": {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
+                   "tier_w": TIER_W, "p_competitive": "step",
                    "car_access_min": CAR_ACCESS_MIN, "parking": PARKING, "terminal": HM.get("terminal"),
                    "no_parking": sorted(NO_PARKING), "park_source": PARK_SOURCE, "competitive": COMPETITIVE,
                    "competitive_source": COMPETITIVE_SOURCE, "transit": TO["params"], "routes": R["params"],
@@ -3005,11 +3009,11 @@ def about(d):
         # what the block panel and the map show, moved here from the page (Bryan, 2026-12-02: "Too much explanatory
         # text ... We will explain the method in 'About this Data'")
         "<p><b>Reading a block.</b> Tap a block for its minutes by each mode against the car; tap elsewhere or Back to "
-        "clear it. The map draws the route of the best comfortable option (or the mode picked), and a yellow mark shows "
+        "clear it. The map draws the route of the best option most people are comfortable on (or the mode picked), at the 70%% level below, and a yellow mark shows "
         "its least comfortable block or crossing with the share of people comfortable there. For work and high school "
         "a block has many destinations: one circle per work block group or school, sized by its share of the block's "
         "commuters or students and shaded by the best comfortable option against the car; tap a circle for its "
-        "minutes. The share line counts the commuters or students with a trip within the cutoff (<span class='cutx'>school 2&times;, others %s&times;</span>), "
+        "minutes. The share line counts the people with a trip within the cutoff (<span class='cutx'>school 2&times;, others %s&times;</span>) on a route they're comfortable on, "
         "and the minutes in the table are the middle trip's, ranked by that ratio.</p>" % p["competitive"],
         "<p><b>Competitive</b> means at most 2&times; the car's time for school trips and %s&times; for every other trip. <a href='https://pmc.ncbi.nlm.nih.gov/articles/"
         "PMC7430282'>Gartsman et al. 2020</a>, citing the Transit Capacity and Quality of Service Manual, say transit "
@@ -3041,8 +3045,10 @@ def about(d):
         "way is faster: the median of the trips leaving every minute from 8:00 to 8:59 AM on %s, walking at %d feet "
         "a minute. To a nearest place, it's the place R5's Muni-or-walk search reaches first and the median of R5's "
         "detailed itineraries that ride; to a school or a job, R5's travel time matrix where it beats walking by %d "
-        "minutes, else those itineraries. Waits and walks to stops aren't scored for comfort, so Muni counts as a "
-        "comfortable option wherever it runs; the best comfortable option still picks walking when that's faster."
+        "minutes, else those itineraries. The walks to and from the stops are scored like any walk. At each comfort "
+        "level below, a walk leg that uses a block or crossing under that level takes the detour a comfortable walk "
+        "would, and the extra minutes count against the trip. Muni to an assigned school or a job outside SF has no "
+        "legs on file, so those walks aren't scored."
         "</p>" % (tp["departure"][:10], p["walk_fpm"], WALK_MARGIN_MIN),
         # --muni-waits: the measured waits and crowding added to the scheduled trip (muni-actual-waits.py)
         "" if not p.get("muni_waits") else (
@@ -3058,11 +3064,14 @@ def about(d):
             "cable cars report no passenger counts there, so their rides stay at the schedule's minutes."
             % p["muni_waits"]["crowd_mult"]) + "</p>"),
         "<p><b>Walk and bike</b> on the Street Roles network the comfort score uses, walking at %d feet a minute "
-        "(about 3 mph) and riding at %d mph. We count only routes most people are comfortable on: a route "
-        "counts a block or crossing as comfortable when at least %d%% of people are "
-        "comfortable on it, by our comfort score (Jensen's Danish ratings, the bike levels set to SFMTA's 2023 "
-        "survey); that cut is our assumption. A comfortable walk uses only such blocks and crossings. A comfortable "
-        "ride rides those and walks the bike on the rest, as the Daily Trips map's low-stress route does. Crossing at "
+        "(about 3 mph) and riding at %d mph. People differ in what they'll walk or ride on, so we count each trip by "
+        "share. Our comfort score (Jensen's Danish ratings, the bike levels set to SFMTA's 2023 survey) gives every "
+        "block and crossing the share of people comfortable on it. For each level from 5%% to 95%%, in steps of 5, we "
+        "find the fastest walk and the fastest ride that use only blocks and crossings at that level or higher. "
+        "Someone whose bar sits at that level takes that route. A trip type's figure is the share of residents whose "
+        "own route is competitive with the car, so a confident rider can count where a cautious one doesn't. The "
+        "map draws and times the %d%% level's route. Nobody walks a bike mid route; only the bit from home to the "
+        "street and from the street to the door is walked. Crossing at "
         "a traffic signal doesn't count against a ride: <a href='https://transweb.sjsu.edu/research/Low-Stress-Bicycling-"
         "and-Network-Connectivity'>Mekuria, Furth and Nixon 2012</a> (p. 27) find signalized crossings &ldquo;do not "
         "usually present a barrier to cycling&rdquo;, so a ride through a signal is only as comfortable as its blocks. Nothing "
@@ -3078,8 +3087,8 @@ def about(d):
         "<p>Walk and bike times start at the block's centre point and Muni times at its street frontage, so a short "
         "walk or ride reads a minute or two longer than Muni's would.</p>",
         "<p>Trips over %d minutes count as no trip. Inside SF, work covers %s of LODES's %s SF-to-SF commuters: those who stay "
-        "in their home block group, the shortest commutes, aren't in it. A block counts work among its competitive trip types when at least "
-        "half its block group's commuters have a competitive comfortable option, and its minutes are the middle "
+        "in their home block group, the shortest commutes, aren't in it. A block's work figure is the share of its block "
+        "group's commuters with a competitive trip they're comfortable on, and its minutes are the middle "
         "commute's. Muni times are SFMTA's schedule for Wednesday %s, the last Wednesday the current feed covers; R5's "
         "matrix rounds down to the minute, so we add half a minute to its times.</p>" % (
             p["limit_min"], "{:,}".format(d.get("commuters_sf", d["commuters"])), "{:,}".format(d["sf_to_sf_jobs"]), tp["departure"][:10]),
@@ -3098,7 +3107,8 @@ def regional_about(d):
             "bike and BART, Caltrain, a ferry or a regional bus: <b>Bike + transit + walk</b> rides to the station or "
             "stop and walks from the last one, and <b>Bike + transit + bike</b> takes the bike aboard and rides at "
             "both ends, leaving out Muni Metro, streetcars, VTA light rail and cable cars, which take no bikes. The comfortable bike times outside SF use R5's own "
-            "traffic stress rating (level 2 or lower on every ride leg), not our comfort score, which R5 can't read."
+            "traffic stress rating (level 2 or lower on every ride leg), not our comfort score, which R5 can't read. "
+            "We count those rides at the 70%% level and below."
             "</p>" % "{:,}".format(d["commuters_regional"]))
 
 
@@ -3118,13 +3128,10 @@ def extra_about(d):
             "and major grocery each mode is timed to its own third-nearest place (places at one address counted once), "
             "the dual measure <a href='https://transitcenter.org/wp-content/uploads/2021/07/TransitCenterEquityDashboard"
             "TechDocumentation_062421.pdf'>TransitCenter's Equity Dashboard</a> and <a href='https://docs.conveyal.com/"
-            "analysis/regional'>Conveyal</a> use for grocery and health care.</p>"
-            "<p><b>Comfortable bike</b>: a bike trip must ride at least one block that at least %d%% of people are "
-            "comfortable riding; on the others the bike is walked, and the stretch from home or to the place is timed at "
-            "walking speed where the block next to it is walked. A trip that would walk every block counts as a walk.</p>" % (
+            "analysis/regional'>Conveyal</a> use for grocery and health care.</p>" % (
                 n["major"], ", ".join(sorted(MAJOR_GROCERY)), n["park50_parks"],
                 d["params"]["transit"].get("osm_timestamp", "")[:10], n["pharmacy"], n["clinic"], n["clinic_all"],
-                n["bart"], n["caltrain"], d["params"]["comfort_pct"]))
+                n["bart"], n["caltrain"]))
 
 
 def high_about(d):
@@ -3135,8 +3142,8 @@ def high_about(d):
             "spread of SFUSD 9-12 students from its zip code over %d SFUSD high schools, each school weighted by its "
             "students (SFUSD's Public Data Dashboard, 2025-26, which counts %s students in 9-12 and places %s in an SF "
             "zip), the zip's students shared among its blocks by residents. We count students, not blocks: a block is "
-            "shaded by the share of its students whose trip is competitive, and the citywide figure is competitive "
-            "students over all students. Its minutes are the middle trip's. Elementary and middle school are the "
+            "shaded by the share of its students with a competitive trip they're comfortable on, and the citywide "
+            "figure adds those students up over all students. Its minutes are the middle trip's. Elementary and middle school are the "
             "nearest school, so their counts are residents, not students. Charter and private high schools aren't in the dashboard, a zip "
             "with fewer than five students at a school is left out there, and %s students at %s, which have no "
             "single site, are left out here. %d blocks (%s residents), in zips with no SFUSD high school students "
@@ -3204,14 +3211,12 @@ def main():
     ap.add_argument("--site", action="store_true", help="with --html: the draft page's files, to site/data/convenience-map/")
     ap.add_argument("--flat-parking", action="store_true",
                     help="build with the flat CAR_ACCESS_MIN instead of each zone's TERMINAL, to map-flat.json only, for comparison")
-    ap.add_argument("--no-bike-rule", action="store_true",
-                    help="build without bike_rule (BIKE_WALK_MAX and the walk comparison), to map-nobike.json only, for comparison")
     ap.add_argument("--older", action="store_true",
                     help="the older and disabled view (OlderWalk): with a routing flag or none, to out/convenience-map-older/ only")
     ap.add_argument("--older-compare", action="store_true",
                     help="out/convenience-map-older/compare.json: the main view against --older, per trip type")
     a = ap.parse_args()
-    global PARKING, BIKE_RULE, SITE, MUNI_WAITS, CROWD_MULT
+    global PARKING, SITE, MUNI_WAITS, CROWD_MULT
     SITE = a.site
     if a.older_compare:
         from lib.stable import write_json
@@ -3234,10 +3239,6 @@ def main():
         if bad:
             sys.exit(1)
         return write_json(str(OUT / name), d, separators=(",", ":"), sort_keys=True)
-    if a.no_bike_rule:
-        BIKE_RULE = False
-        from lib.stable import write_json
-        return write_json(str(OUT / "map-nobike.json"), build(), separators=(",", ":"), sort_keys=True)
     if a.flat_parking:
         PARKING = "flat"
         from lib.stable import write_json

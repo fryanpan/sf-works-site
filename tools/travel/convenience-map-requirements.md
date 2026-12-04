@@ -43,10 +43,12 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 - 2026-12-03: "add a slider that says whether family already owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x".
 - Test: `py` Params.test_cuts; `js` R8.
 
-**R9. Only comfortable routes count.** A comfortable walk or ride uses only blocks and crossings that at least 70% of people are comfortable on. Muni counts wherever it runs.
+**R9. A trip counts by the share of people comfortable on its route.** For each comfort level from 5% to 95% in steps of 5, the fastest walk and ride use only blocks and crossings at that level or higher, and that route stands for the 5% of people whose bar sits there. A block's figure for a trip type is its residents times the share of them whose own route is competitive (the sum over levels of 5% times `p_competitive`, a step at the cutoff for now). The map draws and times the 70% level's route. A Muni trip's walks to and from the stops are scored the same way.
 - 2026-12-02: "Uh, how are we coloring the commute bubbles? We should only be counting routes that are both safe and comfortable enough for most people."
 - 2026-12-03, on the 70% threshold: "a bit more lenient and accepts streets with hit posts as 'separated'".
-- Test: `py` Params.test_comfort_and_speeds.
+- 2026-12-04: "for bikers that are in the top 20% most comfortable, would be fine going on routes that only 20% of people feel safe on. And so on."
+- 2026-12-04: the competitive test sits behind one function so a probability curve on the time ratio can replace the step.
+- Test: `py` Params.test_comfort_and_speeds, Tiers, MapData.test_headline_is_residents_times_share, MapData.test_shares_are_whole_tiers; `js` R9.
 
 **R10. Speeds and limits.** Walking at 270 feet a minute, riding at 10 mph, and any trip over 60 minutes counts as no trip. A bike crossing a signal isn't stopped by it.
 - 2026-12-03: "Let signals pass".
@@ -64,12 +66,13 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 - 2026-12-04: "Remove the getting there by dropdown. It doesn't do anything anymore".
 - Test: `py` Spread.test_subsets, MapData.test_subsets_never_rise_when_a_mode_is_unchecked; `js` R12 (four checks).
 
-**R13. A bike trip must mostly be a ride.** A comfortable bike route that walks the bike over half its length is no bike trip, and the map says "Mostly walking the bike". A ride slower than the comfortable walk still counts: with Walk checked the walk wins anyway, and with Walk unchecked the ride is the trip. Bike plus transit counts only when it beats transit without the bike, and offers bike then transit then walk, or bike at both ends.
+**R13. A bike trip is a ride.** A route never walks the bike mid route; only the bit from home to the street and from the street to the door is walked. A ride slower than the comfortable walk still counts: with Walk checked the walk wins anyway, and with Walk unchecked the ride is the trip. Bike plus transit counts only when it beats transit without the bike, and offers bike then transit then walk, or bike at both ends.
 - 2026-12-02: "A trip where you need to walk most of the trip with a bike seems worse than walking if walking is similar in length. Nobody walks their bike around -- you'd just choose to drive. It's annoying." "We only need a bike to transit + walk option and bike + transit + bike option".
 - 2026-12-04: with only Bike checked, the small maps showed almost nothing, restaurants included.
-- Test: `py` BikeRule; `js` R13 and R12 (Bike alone).
+- 2026-12-04: "Bike routes that require lots of walking shouldn't count as comfortable." The walk-the-bike stretches went with the tiers (R9).
+- Test: `py` Tiers.test_bike_and_transit_must_beat_transit; `js` R13 and R12 (Bike alone).
 
-**R14. A block next door to a place scores competitive by walking.** A comfortable walk of 5 minutes or less to the place is competitive.
+**R14. A block next door to a place scores competitive by walking.** A comfortable walk of 5 minutes or less to the place counts for at least the 70% of people comfortable on it.
 - Test: `js` R14 (single-place trips); `py` Routes.test_high_school_next_door_is_walkable (local only, each school a block's students attend).
 
 **R15. The build checks itself.** Every block appears once, residents sum to the 2020 Census total, every time is in range, and a comfortable time is never faster than the fastest of its mode.

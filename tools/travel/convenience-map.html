@@ -643,7 +643,7 @@ __CORE_JS__
     if (S.kind === "all" && S.overview === "count") {
       t = "Competitive trip types";
       CBANDS.forEach(function (b) { var n = 0; for (var c = b[0]; c <= b[1]; c++) n += C.byCount[c]; if (n) h += '<li><span class="sw" style="background:' + RAMP8[b[1]] + '"></span>' + b[2] + '<span class="n">' + n0(n) + " people</span></li>"; });
-      note = "Competitive within " + C.cutLabel() + ". A comfortable option is a Muni trip, or a walk or ride on blocks and crossings at least " + P.comfort_pct + "% of people are comfortable on.";
+      note = "Competitive within " + C.cutLabel() + ". Each trip type counts the share of people who'd find a route they're comfortable on within that time.";
     } else if (C.SHARE[S.kind]) {
       // work counts each home block group's commuters once; school counts students (high) or residents
       var sk = S.kind, unit = sk === "work" ? " commuters" : sk === "high" ? " students" : " residents";
@@ -671,8 +671,6 @@ __CORE_JS__
       if (nn || !kk) h += '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min" + (kk ? '<span class="n">' + n0(nn) + "</span>" : "") + "</li>";
       var nw = 0; if (kk && C.bikeWhy(S.mode)) C.POP.forEach(function (p, i) { if (C.IN[i] && colorFor(i, kk, S.mode) === C.WALKQ) nw += p; });
       if (nw) h += '<li><span class="sw" style="background:' + C.WALKQ + '"></span>Walking is quicker<span class="n">' + n0(nw) + "</span></li>";
-      var nbw = 0; if (kk && C.bikeWhy(S.mode)) C.POP.forEach(function (p, i) { if (C.IN[i] && colorFor(i, kk, S.mode) === C.BIKEW) nbw += p; });
-      if (nbw) h += '<li><span class="sw" style="background:' + C.BIKEW + '"></span>Mostly walking the bike<span class="n">' + n0(nbw) + "</span></li>";
       var nd = 0; if (kk) C.POP.forEach(function (p, i) { if (!cell(i, kk)) nd += p; });
       if (nd) h += '<li><span class="sw" style="background:' + NODATA + '"></span>' + NODATA_TXT[kk] + '<span class="n">' + n0(nd) + "</span></li>";
       var noPark = (P.no_parking || []).indexOf(S.kind) >= 0;
@@ -705,12 +703,13 @@ __CORE_JS__
         if (x) { var o = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return C.allowed(m) && x[MI[m]] != null; }).sort(function (a, b) { return x[MI[a]] - x[MI[b]]; })[0]; if (o) { best = MLABEL[o]; bm = fmtM(x[MI[o]]); } }
         h += "<tr><td>" + esc(LABEL[k]) + "</td><td>" + (x ? best + '</td><td class="v">' + bm : (NODATA_TXT[k] || "no data").toLowerCase() + "</td><td>") + '</td><td class="v"><span class="chip" style="background:' + rcolor(r) + '"></span>' + (x ? fmtR(r) : "") + "</td></tr>";
       });
-      h += "</table><p class=\"hint\">" + C.COUNT[i] + " of " + NT + " trips competitive</p>";
+      h += "</table><p class=\"hint\">" + "About " + C.COUNT[i] + " of " + NT + " trips competitive</p>";
     } else {
       var x = cell(i, S.kind);
       if (!x) { h += "<p>" + (S.kind === "work" ? "No commuters in the data" : "No SFUSD students counted") + "</p>"; el.innerHTML = h; return; }
       // one line, in the overview tiles' wording; the method is in About this data (Bryan, 2026-12-02: "Too much explanatory text")
       if (SCH[S.kind]) { var sv = schShare(i, S.kind, S.mode), sw = schWeight(i, S.kind); h += '<p class="route"><b>' + Math.round(100 * sv) + "%</b> of " + n0(Math.round(sw)) + (S.kind === "high" ? " students" : " residents") + " free to not drive</p>"; }
+      else if (S.kind !== "work" && C.tierShare(i, S.kind, S.mode) != null) h += '<p class="route"><b>' + Math.round(100 * C.tierShare(i, S.kind, S.mode)) + "%</b> of " + n0(D.pop[i]) + " residents free to not drive</p>";
       if (S.kind === "work") h += '<p class="route"><b>' + Math.round(100 * C.workShare(i, x)) + "%</b> of " + n0(x[BEST + 1]) + " commuters free to not drive</p>";
       h += "<table><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th></tr>";
       ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return m === "car" || C.allowed(m); }).forEach(function (m) {
@@ -719,7 +718,7 @@ __CORE_JS__
         var wk = "";
         var mi = v != null && /^(walk|bike)/.test(m) ? routeMi(i, m) : null;
         if (mi != null) wk += ' <span class="hint">· ' + mi.toFixed(1) + " mi</span>";
-        h += "<tr" + (m === S.mode ? ' class="on"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : v == null && m === "bike_c" && C.bikeWalked(i, S.kind) ? "Mostly walked" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + "</td></tr>";
+        h += "<tr" + (m === S.mode ? ' class="on"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + "</td></tr>";
       });
       h += "</table>";
       if (!hover) h += routeNote();

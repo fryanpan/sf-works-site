@@ -863,6 +863,38 @@
    5
   ]
  ],
+ "calm_stack_check": {
+  "area_wide_and_corner_corridor": {
+   "joint": {
+    "bike": 35.823,
+    "walk": 67.642
+   },
+   "union": {
+    "bike": 35.486,
+    "walk": 67.45
+   }
+  },
+  "area_wide_only": {
+   "joint": {
+    "bike": 23.111,
+    "walk": 53.578
+   },
+   "union": {
+    "bike": 23.065,
+    "walk": 53.571
+   }
+  },
+  "corner_and_corridor_only": {
+   "joint": {
+    "bike": 71.873,
+    "walk": 67.088
+   },
+   "union": {
+    "bike": 71.475,
+    "walk": 66.903
+   }
+  }
+ },
  "calm_steps": [
   [
    "Bike Comfort Index or speed and lanes only",

@@ -507,7 +507,7 @@
     "SFFD (review)",
     "Caltrans (state highways)"
    ],
-   "text": "The SFMTA has exclusive power to design, place and remove traffic devices and roadway features on city streets, while Public Works keeps its rules on excavation, street design and grade [primary — read 2026-11-28]. The Board of Supervisors may reverse a stop sign or bike lane decision within 60 days [primary — read 2026-11-28]; the Fire Department reviews designs but holds no veto [primary — read 2026-11-18, per note]; on state highways Caltrans \"shall have full possession and control\" [primary — read 2026-11-28].",
+   "text": "The SFMTA has exclusive power to design, place and remove traffic devices and roadway features on city streets, while Public Works keeps its rules on excavation, street design and grade [primary — read 2026-11-28]. The Board of Supervisors may reverse a stop sign decision within 60 days [primary — read 2026-11-28], and under Ordinance 127-18 a Class III bike route decision but not a Class II or IV lane [primary — read 2026-10-31, per note]; the Fire Department reviews designs but holds no veto [primary — read 2026-11-18, per note]; on state highways Caltrans \"shall have full possession and control\" [primary — read 2026-11-28].",
    "sources": [
     {
      "title": "SF Charter §8A.102(b)(7) and (8), SFMTA powers over traffic, devices and parking (American Legal printout dated 2013-07-08; later amendments not checked)",
@@ -1380,7 +1380,7 @@
     "SFMTA Board",
     "Board of Supervisors (budget)"
    ],
-   "who": "The SFMTA Board adopts bike lanes and its budget [primary — read 2026-11-07, per note]; the Board of Supervisors may reverse a bike lane decision within 60 days [primary — read 2026-11-28].",
+   "who": "The SFMTA Board adopts bike lanes and its budget [primary — read 2026-11-07, per note]. The Supervisors may reverse a Class III bike route decision within 60 days, but not a Class II or IV lane [primary — read 2026-10-31, per note].",
    "where": "Studied across US cities by Marshall and Ferenchak 2019 [secondary — verify]; SF has 231 all-ages miles in about 215 separate pieces [secondary — verify].",
    "effect": "bicycle involved | unsafe turn or lane use: 0 no difference in cycle collision rates against 375 control segments; counts +38% with more riders, from Li, Graham and Liu 2017 [secondary — verify]",
    "sources": [
@@ -1388,6 +1388,11 @@
      "title": "SF Charter §8A.106(a) and (c), SFMTA budget (2013 printout), per repo note research/notes/measures-and-owners-2026-11/2026-11-06-sf-now.md",
      "url": "research/notes/measures-and-owners-2026-11/2026-11-06-sf-now.md",
      "tag": "[primary — read 2026-11-07, per note]"
+    },
+    {
+     "title": "Ordinance 127-18, Transportation Code §10.1, the Supervisors' review of SFMTA decisions (reviewable: \"creating or eliminating a Class III bikeway or bike route\"; excludes decisions \"directly related to the implementation of a Bicycle Lane\", defined as Class II or Class IV), per repo note research/notes/protected-bike-network-2026-10/2026-10-31-sf-now.md",
+     "url": "https://sfbos.org/sites/default/files/o0127-18.pdf",
+     "tag": "[primary — read 2026-10-31, per note]"
     },
     {
      "title": "SF Charter §8A.102(b)(7) and (8), SFMTA powers over traffic, devices and parking (American Legal printout dated 2013-07-08; later amendments not checked)",
@@ -1555,10 +1560,9 @@
    "path": "street-design",
    "bodies": [
     "SFMTA Board",
-    "Public Works",
-    "Board of Supervisors (review)"
+    "Public Works"
    ],
-   "who": "The SFMTA Board approves the lane and parking changes [primary — read 2026-11-28]; the Board of Supervisors may reverse a bike lane decision within 60 days [primary — read 2026-11-28], and Public Works builds concrete.",
+   "who": "The SFMTA Board approves the lane and parking changes [primary — read 2026-11-28], and Public Works builds concrete. The Supervisors' 60-day review covers only Class III bike routes and excludes parking changes tied to a bike lane, so it does not reach a Class IV lane [primary — read 2026-10-31, per note].",
    "where": "Studied by Teschke et al. 2012 in a case-crossover study [secondary — verify]; SF's 2023 analysis found 9.0% of crashes on Class IV lanes ended in death or serious injury [primary — read 2026-11-25, per note].",
    "effect": "bicycle involved | unsafe speed: -90 % change in injury risk per trip (odds ratio 0.10, 0.01 to 0.95) (range -99 to -5), from Cicchino et al. 2020, case-crossover, Washington DC, New York, Portland [secondary — verify]; bicycle involved | bike or scooter rules: -88 % change in share of riders on the sidewalk (16% to 2%), from City of Calgary, Centre City Cycle Track Network Pilot final report, 2016 [secondary — verify]; bicycle involved | unsafe turn or lane use: -89 % change in injury risk per trip (odds ratio 0.11, 95% CI 0.02 to 0.54) (low = smallest cut, -46%; high = largest, -98%, re-ordered to the area convention) (range -46 to -98), from Teschke et al. 2012, case-crossover, Toronto and Vancouver [secondary — verify]",
    "sources": [
@@ -1566,6 +1570,11 @@
      "title": "SF Charter §8A.102(b)(7) and (8), SFMTA powers over traffic, devices and parking (American Legal printout dated 2013-07-08; later amendments not checked)",
      "url": "https://codelibrary.amlegal.com/codes/san_francisco/latest/sf_charter/",
      "tag": "[primary — read 2026-11-28]"
+    },
+    {
+     "title": "Ordinance 127-18, Transportation Code §10.1, the Supervisors' review of SFMTA decisions (reviewable: \"creating or eliminating a Class III bikeway or bike route\"; excludes decisions \"directly related to the implementation of a Bicycle Lane\", defined as Class II or Class IV), per repo note research/notes/protected-bike-network-2026-10/2026-10-31-sf-now.md",
+     "url": "https://sfbos.org/sites/default/files/o0127-18.pdf",
+     "tag": "[primary — read 2026-10-31, per note]"
     },
     {
      "title": "Teschke et al., Route infrastructure and the risk of injuries to bicyclists: a case-crossover study, AJPH 102(12), 2012",
@@ -3850,10 +3859,9 @@
    "path": "street-design",
    "bodies": [
     "SFMTA Board",
-    "City Traffic Engineer",
-    "Board of Supervisors (review)"
+    "City Traffic Engineer"
    ],
-   "who": "The SFMTA Board legislates parking and lane changes [primary — read 2026-11-28]; the Board of Supervisors may reverse a bike lane within 60 days [primary — read 2026-11-28].",
+   "who": "The SFMTA Board legislates parking and lane changes [primary — read 2026-11-28]. The Supervisors' 60-day review covers only Class III bike routes, not Class II or IV lanes [primary — read 2026-10-31, per note].",
    "where": "FHWA built crash factors for separated lanes in 2023 [secondary — verify]; SF's 31 quick-build projects did no better than the rest of SF on all injuries [secondary — verify].",
    "effect": "bicycle involved | unsafe turn or lane use: -50.2 % change in vehicle-bicycle crashes (CMF 0.498), from Dixon et al. 2023, FHWA-HRT-23-078, CMF 11294 [secondary — verify]; bicycle involved | unsafe turn or lane use: 19 % change in injury risk per trip (odds ratio 1.19, one-way light separation; two-way OR 11.38, 1.40 to 92.57), from Cicchino et al. 2020 [secondary — verify]; pedestrian involved | failure to yield to pedestrian: 0.85 CMF (range 0.47 to 0.85), from NYC DOT 2016 left-turn study [primary — read 2026-11-25, per note]",
    "sources": [
@@ -3861,6 +3869,11 @@
      "title": "SF Charter §8A.102(b)(7) and (8), SFMTA powers over traffic, devices and parking (American Legal printout dated 2013-07-08; later amendments not checked)",
      "url": "https://codelibrary.amlegal.com/codes/san_francisco/latest/sf_charter/",
      "tag": "[primary — read 2026-11-28]"
+    },
+    {
+     "title": "Ordinance 127-18, Transportation Code §10.1, the Supervisors' review of SFMTA decisions (reviewable: \"creating or eliminating a Class III bikeway or bike route\"; excludes decisions \"directly related to the implementation of a Bicycle Lane\", defined as Class II or Class IV), per repo note research/notes/protected-bike-network-2026-10/2026-10-31-sf-now.md",
+     "url": "https://sfbos.org/sites/default/files/o0127-18.pdf",
+     "tag": "[primary — read 2026-10-31, per note]"
     },
     {
      "title": "Dixon, Avelar-Moran and Seyedeh, Developing Crash Modification Factors for Separated Bicycle Lanes, FHWA-HRT-23-078, 2023 (CMF Clearinghouse 11294)",

@@ -128,6 +128,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PROFILES = os.path.join(ROOT, "out", "crash-augment", "profiles")
 OUT = os.path.join(PROFILES, "outcomes.json")
+TRIPS_CONNECTED = os.path.join(PROFILES, "trips-connected.json")   # trips-connected.py: the calm figure the explorer ranks on
 BLOCKS_OUT = os.path.join(PROFILES, "calm-blocks.json")   # per-block calm gains per fix, for the explorer's stacks
 STACK_KEYS = ("area_wide_and_corner_corridor", "area_wide_only", "corner_only", "corridor_only", "area_wide_and_corner",
               "area_wide_and_corridor", "corner_and_corridor_only")   # fix-explorer.py's STACKS
@@ -859,14 +860,10 @@ def comfort_state(today, kw, mode):
     return net
 
 
-def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
-    """(today {mode: share}, {fix: {"bike", "walk", "mean", "rule"}}, {fix: {"low", "high"}}, {district: {fix: [bike,
-    walk, mean, low, high, cost share]}}): each fix's change in comfort_share(), in points, on the blocks and corners
-    calm_fixes() places it on, and the same inside each supervisor district (dist: block_districts()), where its cost
-    share is the district's share of the feet of the blocks it changes [inference -- mine]."""
-    today = CF.load()
-    if today.B["cnn"] != C.B["cnn"]:
-        raise SystemExit("outcomes.py: lib/comfort.py's blocks differ from streets.json")
+def comfort_kw(C, dist=None):
+    """{fix: q -> fix state}: each fix's change at estimate q (0 low, 1 mid, 2 high) in the form comfort_state()
+    takes, on the blocks and corners calm_fixes() places it on; a "scale" key is the share of those blocks the fix is
+    priced on. trips-connected.py builds its scenarios from the same states."""
     B, n = C.B, C.n
     place = C.place
     cells, slow = set(place["ltn_cell"]), set(place["slow_street"])
@@ -959,6 +956,19 @@ def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
     if CIRC_ID in MODE_SHIFT:
         res_idx = blocks(lambda i: B["cls"][i] == 5)
         K[CIRC_ID] = (lambda c: lambda q: {"factor": {i: 1 - c[q] / car_trips_day / WEEKDAYS_A_YEAR for i in res_idx}})(MODE_SHIFT[CIRC_ID])
+    return K
+
+
+def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
+    """(today {mode: share}, {fix: {"bike", "walk", "mean", "rule"}}, {fix: {"low", "high"}}, {district: {fix: [bike,
+    walk, mean, low, high, cost share]}}): each fix's change in comfort_share(), in points, on the blocks and corners
+    calm_fixes() places it on (comfort_kw()), and the same inside each supervisor district (dist: block_districts()),
+    where its cost share is the district's share of the feet of the blocks it changes [inference -- mine]."""
+    today = CF.load()
+    if today.B["cnn"] != C.B["cnn"]:
+        raise SystemExit("outcomes.py: lib/comfort.py's blocks differ from streets.json")
+    B, n = C.B, C.n
+    K = comfort_kw(C, dist)
     base_net = today.with_changes()
     caches = {m: {} for m in uses}
     pb = {m: [0.0] * n for m in uses}
@@ -1149,10 +1159,11 @@ def calm_network(streets, inputs):
             "walk_stress": walk_stress, "roles": roles}
 
 
-def main():
+def prepare():
+    """The inputs every fix state is built from: {"streets", "inputs", "place", "fm", "lever", "N" (calm_network())},
+    with LEVER_IN, LEVER_CAR_SHARE and MODE_SHIFT set. main() and trips-connected.py start here."""
     global LEVER_IN, LEVER_CAR_SHARE
     streets = json.load(open(STREETS, encoding="utf-8"))
-    commutes = json.load(open(COMMUTES, encoding="utf-8"))
     inputs = trip_weights.with_turns(json.load(open(INPUTS, encoding="utf-8")))
     place = json.load(open(os.path.join(PROFILES, "fix-reach.json"), encoding="utf-8"))["place_blocks"]
     fm = json.load(open(os.path.join(PROFILES, "fix-map.json"), encoding="utf-8"))
@@ -1160,16 +1171,24 @@ def main():
     LEVER_IN = lever["inputs"]
     LEVER_CAR_SHARE = lever["car_share_today"] / 100
     own_rule = {LTN_ID, LTN_PACKAGE_ID, "quick-build-separated-lane", "street-hierarchy-through-network", "slow-streets-network"}
+    MODE_SHIFT.clear()
     for f in fm["fixes"]:
         ms = f.get("mode_shift") or {}
         c = ms.get("car_trips_removed_a_year")
         if c and c.get("mid") and f["id"] not in own_rule:
             MODE_SHIFT[f["id"]] = (c["low"], c["mid"], c["high"])
     N = calm_network(streets, inputs)
+    N["C"].place = N["C_ex"].place = place
+    return {"streets": streets, "inputs": inputs, "place": place, "fm": fm, "lever": lever, "N": N}
+
+
+def main():
+    P = prepare()
+    streets, inputs, place, fm, lever, N = P["streets"], P["inputs"], P["place"], P["fm"], P["lever"], P["N"]
+    commutes = json.load(open(COMMUTES, encoding="utf-8"))
     C, C_ex, walk_over, traffic, separated = N["C"], N["C_ex"], N["walk_over"], N["traffic"], N["separated"]
     class_one, net_sep, sep_posts, sep_hard, over_for = N["class_one"], N["net_sep"], N["sep_posts"], N["sep_hard"], N["over_for"]
     B = streets["blocks"]
-    C.place = C_ex.place = place
     commute = {m: commutes["use"][m] for m in ("bike", "walk")}
     all_use = trip_weights.use()
     trips = {m: all_use[m] for m in ("bike", "walk")}   # the trip weighting the fixes are ranked on: every trip
@@ -1290,6 +1309,19 @@ def main():
             sys.exit("outcomes.py: %s has a comfort figure but no rule text" % fid)
         if not (cranges[fid]["low"] <= v["mean"] + 1e-9 and v["mean"] <= cranges[fid]["high"] + 1e-9):
             sys.exit("outcomes.py: %s comfort range does not hold its middle" % fid)
+    # The figure the explorer ranks on: trips possible on calm streets (trips-connected.py, Mekuria, Furth and Nixon's
+    # percent trips connected at the comfort score's 70% line), on the same fix states as the comfort figure, whose
+    # rule text it keeps. The comfort figure stays beside it as "comfort".
+    tc = json.load(open(TRIPS_CONNECTED, encoding="utf-8"))
+    if set(tc["fixes"]) != set(comfort_calm) | {"quick-build-separated-lane-curb"}:
+        sys.exit("outcomes.py: trips-connected.json's fixes differ from the comfort figure's; rerun trips-connected.py")
+    trips_calm = {}
+    for fid, v in comfort_calm.items():
+        t = {k_: tc["fixes"][fid][k_] for k_ in ("bike", "walk", "mean", "trips_bike", "trips_walk")}
+        trips_calm[fid] = dict(t, rule=v["rule"], **{k_: v[k_] for k_ in ("cost_share",) if k_ in v})
+    trips_calm["quick-build-separated-lane"]["curb"] = tc["fixes"]["quick-build-separated-lane-curb"]["mean"]
+    trips_dist = {d_: {fid: x + [cdist[d_][fid][5]] for fid, x in v.items() if fid in comfort_calm}
+                  for d_, v in tc["districts"].items()}
     not_sized = dict(NOT_SIZED, **COMFORT_NOT_SIZED)
     speed_meas = sum(1 for v in C.v85 if v is not None)
     kinds = {" ".join(k_): {"measured": len(v), "share_20_or_less": round(sum(1 for x in v if x <= CALM_MPH) / len(v), 3),
@@ -1333,13 +1365,19 @@ def main():
         "ltn_corridors": {k_: round(v / 5280, 1) for k_, v in (("corridor_miles", lcor["corridor_ft"]), ("hump_miles", lcor["hump_ft"]))},
         "filter_tested": {"cell_blocks": len(cells), "with_a_count": tested},
         "calm_high": {fid: dict(cal_hi[fid], blocks_brought_under=unders_hi.get(fid)) for fid in sorted(FILTER_HIGH_FIXES)},
-        "calm": comfort_calm,
-        "calm_range": cranges,
-        "calm_measure": "comfort",
+        "calm": trips_calm,
+        "calm_range": {fid: tc["ranges"][fid] for fid in trips_calm},
+        "calm_measure": "trips_connected",
+        "trips_connected": {k_: tc[k_] for k_ in ("rule", "today", "today_by_district", "calm_blocks", "barred_moves",
+                                                    "straight_moves")},
+        "comfort": comfort_calm,
+        "comfort_range": cranges,
         "comfort_today": {m: pct(cbase[m]) for m in ("bike", "walk")},
+        "comfort_by_district": cdist,
         "calm_by_district": {"about": "per supervisor district: each fix's [bike, walk, mean, low, high] points of the "
-                                      "district's own trip length, and the district's share of the feet of the blocks the "
-                                      "fix changes, its cost share there", "districts": cdist},
+                                      "trips starting in the district that are possible on calm streets, and the "
+                                      "district's share of the feet of the blocks the fix changes, its cost share there",
+                             "districts": trips_dist},
         "comfort_scramble": COMFORT_SCRAMBLE_SRC,
         "calm_passfail": cal,
         "calm_passfail_range": ranges,
@@ -1359,8 +1397,10 @@ def main():
     }
     # each stack with all its fixes, the block-by-block union the explorer draws, from the full per-block figures
     # rather than calm-blocks.json's rounded ones, so the explorer can check its own
-    out["calm_stack_check"] = {k_: {"union": {m: round(100 * v[m], 3) for m in ("bike", "walk")}}
-                               for k_, v in sorted((k_, stack_union(per_block, ids)) for k_, ids in stack_ids.items())}
+    out["comfort_stack_check"] = {k_: {"union": {m: round(100 * v[m], 3) for m in ("bike", "walk")}}
+                                  for k_, v in sorted((k_, stack_union(per_block, ids)) for k_, ids in stack_ids.items())}
+    # the trips connected stacks: the pair-by-pair union the explorer draws, and every fix routed together
+    out["calm_stack_check"] = tc["stacks"]
     write_if_changed(BLOCKS_OUT, json.dumps(calm_blocks(per_block, B), sort_keys=True, separators=(",", ":")) + "\n")
     text = json.dumps(out, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
     old = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else None

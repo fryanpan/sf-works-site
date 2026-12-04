@@ -2,8 +2,8 @@
 """Build the crash fix explorer, one self-contained HTML page of SF crash groups, the fixes mapped to them, their cost per person hurt avoided and stacked packages.
 
 Reads out/crash-augment/profiles/fix-map.json, fix-groups.json, fix-reach.json,
-outcomes.json, calm-blocks.json and results.json (written by fix-map.py,
-fix-groups.py, fix-reach.py, outcomes.py and crash-profiles.py) and writes
+outcomes.json, trips-connected-pairs.json and results.json (written by fix-map.py,
+fix-groups.py, fix-reach.py, outcomes.py, trips-connected.py and crash-profiles.py) and writes
 out/crash-augment/profiles/fix-explorer.html with the data inlined as JSON and
 plain SVG and HTML for the charts, so it opens with no network.
 
@@ -26,18 +26,18 @@ counts each one's car-trip cut in its people avoided, and each step carries the
 car share after it, today's 53% times (1 - cut) over the fixes so far. There is
 no separate car-share control.
 
-The Count choice "Calm routes" draws the same stacks as the share of walking
-and biking trip length on calm streets after each step, citywide. A stack's
-share is unioned block by block from outcomes.py's calm-blocks.json (CalmUnion):
-today's calm trip-feet plus, on each block, the biggest gain any fix so far
-makes there, so a block two fixes calm counts once. A fix with no calm figure
-adds nothing, and one in outcomes.json's calm_not_sized says so. The script
-stops if a stack's end differs from outcomes.py's union of the same fixes from
-its unrounded figures, or is above every fix's state merged and scored at once
-(calm_stack_check).
+The Count choice "Trips possible on calm streets" draws the same stacks as the
+share of walking and biking trips with a calm route at most 25% longer than
+the shortest after each step, citywide (trips-connected.py, Mekuria, Furth and
+Nixon's percent trips connected). A stack's share is unioned pair by pair from
+trips-connected-pairs.json (CalmUnion): today's connected trips plus, on each
+corner pair, the biggest gain any fix so far makes there, so a trip two fixes
+connect counts once. A fix with no calm figure adds nothing, and one in
+outcomes.json's calm_not_sized says so. The script stops if a stack's end
+differs from trips-connected.py's union of the same fixes (calm_stack_check).
 
 Each stack is shown in the order of the chosen count (fix-groups.json orders,
-fix-groups.py stack_orders()): added cheapest per calm route point, person hurt
+fix-groups.py stack_orders()): added cheapest per calm trips point, person hurt
 or KSI person first, each on what the steps before it left. Each count picks
 its own fix from each set of alternatives (fix-map.json conflicts), so the three
 counts can end on different fixes; KSI and calm routes then take a stronger
@@ -46,8 +46,8 @@ A fix a count's stack leaves out is listed
 under the step it is a version of, or as adding nothing on what is left.
 
 The Knowledge Base view (formerly Solutions; its hash is still v=rank) lists every fix on its own, sorted by its stand-alone effect
-on one outcome: calm routes (the default; outcomes.py and lib/calm.py, the mean
-of the bike and walk shares), people hurt, people killed or seriously hurt, car
+on one outcome: trips possible on calm streets (the default; trips-connected.py,
+the mean of the bike and walk points), people hurt, people killed or seriously hurt, car
 trips cut (fixes/mode-shift.json) or premature deaths avoided by more walking
 and biking (outcomes.py, WHO HEAT), with its cost a year. Its detail adds who
 decides (fixes/who-decides.json) and, once each lands, how much of SF already
@@ -255,8 +255,9 @@ TECH_NOTES = [
     "At an intersection it is the most major street meeting there.",
     "High bike traffic stress is level of traffic stress (LTS) 3 or 4 in SFMTA's Bike Comfort Index on any block the crash touches. "
     "LTS rises with posted speed, lanes and traffic volume, and falls with separated bike lanes. "
-    "The calm routes measure is the comfort score: the share of people who would be comfortable walking or biking each block and "
-    "each crossing, from its traffic, speed, lanes and bike facility, calibrated for biking to SF residents' own ratings.",
+    "Trips possible on calm streets is the share of trips with a route on calm streets no more than 25% longer than the shortest "
+    "(Mekuria, Furth and Nixon's percent trips connected). A street or crossing is calm when the comfort score puts it at 70% or "
+    "more: the share of people who would be comfortable walking or biking it, from its traffic, speed, lanes and bike facility.",
 ]
 # Study-design terms in the evidence grades, said in plain words on the page; About the Data defines them.
 PLAIN = [
@@ -325,7 +326,7 @@ DISPLAY = {
     "ride-hail-and-safe-ride-home": "Subsidized safe rides home at closing time",
     "twenty-four-seven-sobriety": "24/7 Sobriety program for DUI offenders",
     "municipal-fleet-bus-safety-standard": "Safety standard for Muni buses and city trucks",
-    "corridor-traffic-calming-through-roads": "Islands, raised crossings and bulb-outs along whole HIN streets",
+    "corridor-traffic-calming-through-roads": "Islands, raised crossings and bulb-outs on High Injury Network streets",
     "delivery-and-ride-hail-fleet-rules": "Speed limiters and direct vision in delivery and ride-hail permits",
     "double-parking-and-loading-enforcement": "Camera tickets for blocking bike and bus lanes; loading zones",
     "left-turn-calming-hardened-centerline": "Centerline bumps that slow left turns at intersections",
@@ -874,8 +875,8 @@ def embed_copy(path, raw):
 
 
 class CalmUnion:
-    """Calm routes for a set of fixes from outcomes.py's calm-blocks.json: today's calm trip-feet plus, on each block,
-    the biggest gain any fix in the set makes there, over all trip-feet, so a block two fixes make calm counts once.
+    """Trips possible on calm streets for a set of fixes from trips-connected-pairs.json: today's connected trips plus, on each corner pair,
+    the biggest gain any fix in the set makes there, over all trips, so a trip two fixes connect counts once.
     A fix with no calm figure adds nothing."""
 
     def __init__(self, cb):
@@ -897,7 +898,7 @@ class CalmUnion:
                 best[i] = d if a is None else (max(a, d) if a > 0 or d > 0 else min(a, d))
 
     def share(self):
-        return {m: 100 * (self.cb["today"][m] + sum(b.values())) / self.cb["trip_feet"][m] for m, b in self.best.items()}
+        return {m: 100 * (self.cb["today"][m] + sum(b.values())) / self.cb["total"][m] for m, b in self.best.items()}
 
     def of(self, ids):
         self.start()
@@ -913,7 +914,7 @@ def build(profiles):
     fg = load(os.path.join(profiles, "fix-groups.json"))
     fr = load(os.path.join(profiles, "fix-reach.json"))
     oc = load(os.path.join(profiles, "outcomes.json"))
-    cb = load(os.path.join(profiles, "calm-blocks.json"))
+    cb = load(os.path.join(profiles, "trips-connected-pairs.json"))
     res = load(os.path.join(profiles, "results.json"))
     years = res["years"]
     if fm["inputs"]["years"] != years or fg["years"] != years or fr["years"] != years:
@@ -973,7 +974,7 @@ def build(profiles):
             steps[-1]["c"] = [round(after[m], 3) for m in ("bike", "walk")]
             steps[-1]["dc"] = [round(after[m] - before[m], 3) for m in ("bike", "walk")]
             steps[-1]["cn"] = 1 if s["id"] in oc["calm_not_sized"] else 0
-        # the stack's end, unioned here from calm-blocks.json, against outcomes.py's union of the same fixes from its
+        # the stack's end, unioned here from trips-connected-pairs.json, against trips-connected.py's union of the same fixes from its
         # unrounded per-block figures
         chk = oc["calm_stack_check"][src]
         end = cu.share()
@@ -1353,7 +1354,8 @@ def build(profiles):
             "calm": None if f["id"] not in oc["calm"] else {
                 "b": oc["calm"][f["id"]]["bike"], "w": oc["calm"][f["id"]]["walk"], "m": oc["calm"][f["id"]]["mean"],
                 "rule": oc["calm"][f["id"]]["rule"], "l": oc["calm_range"][f["id"]]["low"], "h": oc["calm_range"][f["id"]]["high"],
-                "k": oc["calm"][f["id"]].get("cost_share", 1), "curb": oc["calm"][f["id"]].get("curb")},
+                "k": oc["calm"][f["id"]].get("cost_share", 1), "curb": oc["calm"][f["id"]].get("curb"),
+                "tb": oc["calm"][f["id"]]["trips_bike"], "tw": oc["calm"][f["id"]]["trips_walk"]},
             "hl": None if f["id"] not in oc["health"] else {
                 "d": oc["health"][f["id"]]["deaths_avoided"], "v": oc["health"][f["id"]]["value"]["mid"]},
             # the source filter and counts use lists that name the fix itself; general entries show on a smaller line
@@ -1411,8 +1413,15 @@ def build(profiles):
         raise SystemExit("fix-explorer: The all-scopes stack's districts (%.1f) and District not stated (%.1f) don't reach its citywide %.1f"
                          % (d_sum, d_none, city_b))
     about["dist_sum"] = [round(d_sum), round(d_none), round(transit), round(city_b)]
-    about["calm_today_x"] = [round(100 * cb["today"][m] / cb["trip_feet"][m], 3) for m in ("bike", "walk")]
+    about["calm_today_x"] = [round(100 * cb["today"][m] / cb["total"][m], 3) for m in ("bike", "walk")]
     about["comfort_today"] = {k: round(v, 1) for k, v in oc["comfort_today"].items()}
+    tc = oc["trips_connected"]
+    about["tc"] = {"pct": {m: tc["today"][m]["pct"] for m in ("bike", "walk")},
+                   "trips": {m: tc["today"][m]["trips"] for m in ("bike", "walk")},
+                   "connected": {m: round(tc["today"][m]["connected"]) for m in ("bike", "walk")},
+                   "mek": {m: tc["today"][m]["mekuria_pct"] for m in ("bike", "walk")},
+                   "share": round(100 * tc["rule"]["calm_share"]), "detour": round(100 * (tc["rule"]["detour_ratio"] - 1)),
+                   "src": tc["rule"]["source"], "url": tc["rule"]["url"]}
     about["calm_steps"] = [[k, round(v["bike"], 1), round(v["walk"], 1)] for k, v in oc["calm_steps"]]
     about["calm_hump"] = oc["calm_hump_check"]
     about["calm_hard"] = oc["calm_if_hard_only"]["today"]
@@ -1717,6 +1726,9 @@ function stepsOf(key) {
       h: [hl / dd.h, ch / dd.h, hh / dd.h], k: [kl / dd.k, ck / dd.k, kh / dd.k] }); });
 }
 const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));
+// trips a day, signed, rounded to whole trips: the calm trips measure's count beside its points
+const tday = v => (v < 0 ? '−' : '+') + Math.round(Math.abs(v)).toLocaleString('en-US');
+const calmTrips = c => S.dist ? '' : `, biking ${tday(c.tb)} and walking ${tday(c.tw)} trips a day citywide`;
 const more = (v, unit) => v < 0 ? `${num(-v)} more${unit}` : `${num(v)} fewer${unit}`;
 const untag = s => String(s == null ? '' : s).replace(/\s*\[(?:[^\]]*(?:—|verify|inference|queried|read|unretrieved|settled|cite pending))[^\]]*\]/g, '').replace(/,\s*\)/g, ')');
 const esc = s => untag(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1820,14 +1832,14 @@ function drawStack() {
     if (phone()) document.querySelector('#stepList .sel').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 }
 // Calm routes: the share of trip length on calm streets after each step, biking and walking, citywide. outcomes.py's
-// calm-blocks.json unions the fixes block by block (fix-explorer.py CalmUnion), so a block two fixes calm counts once
+// trips-connected-pairs.json unions the fixes pair by pair (fix-explorer.py CalmUnion), so a trip two fixes connect counts once
 const CALM_C = { bike: '#4269d0', walk: '#efb118' }, CALM_T = { bike: '#4269d0', walk: '#8a6100' };
 const calmPts = x => x < 0.005 ? '0' : x < 0.1 ? x.toFixed(2) : x < 10 ? x.toFixed(1) : String(Math.round(x));
 function drawCalm() {
   const steps = D.stacks[S.stack].steps.c, t0 = D.about.calm_today_x;
   if (S.step >= steps.length) S.step = 0;
-  document.getElementById('stackTitle').textContent = 'Share of SF Trip Length on Calm Streets';
-  document.getElementById('stackNote').textContent = `Fixes are added cheapest per point of calm trip length first, then the ones that add no calm, by people hurt; where fixes are alternatives, a stronger one replaces a cheaper one where it reaches more. Every trip SF residents make within a 30-minute walk or by bike, today ${D.about.calm_today.bike}% of biking and ${D.about.calm_today.walk}% of walking trip length on calm streets. A block two fixes calm counts once.${S.dist ? ' Calm routes are citywide only, so this chart is all of SF.' : ''}`;
+  document.getElementById('stackTitle').textContent = 'Share of SF Trips Possible on Calm Streets';
+  document.getElementById('stackNote').textContent = `Fixes are added cheapest per point first, then the ones that add nothing, by people hurt; where fixes are alternatives, a stronger one replaces a cheaper one where it reaches more. Today ${num(D.about.tc.pct.walk)}% of walking trips and ${num(D.about.tc.pct.bike)}% of biking trips can be made on calm streets with a detour of ${D.about.tc.detour}% or less. A trip two fixes connect counts once.${S.dist ? ' This count is citywide only, so this chart is all of SF.' : ''}`;
   const box = document.getElementById('stackChart');
   const W = Math.max(300, box.clientWidth || 600), ph = W < 520;
   const H = ph ? 300 : Math.min(470, Math.max(320, window.innerHeight - 56 - 150));
@@ -1866,7 +1878,7 @@ function drawCalm() {
   [['bike', yb, 'biking'], ['walk', yw, 'walking']].forEach(([mode, y, word]) => {
     g += `<text x="${ml + iw + 6}" y="${y + 2}" font-size="${ph ? 15 : 18}" font-weight="700" fill="${CALM_T[mode]}">${Math.round(ends[mode])}%</text><text x="${ml + iw + 6}" y="${y + 15}" font-size="10.5" fill="#59626f">${word}</text>`; });
   g += `<rect class="hit" x="${ml}" y="${mt}" width="${iw}" height="${ih}" fill="transparent" style="cursor:pointer"/>`;
-  box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Share of trip length on calm streets against cost a year">${g}</svg>`;
+  box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Share of trips possible on calm streets against cost a year">${g}</svg>`;
   box.querySelector('.hit').onclick = e => { const r = box.querySelector('svg').getBoundingClientRect(), x = e.clientX - r.left;
     let best = 0; P.forEach(p => { if (Math.abs(p.x - x) < Math.abs(P[best].x - x)) best = p.i; });
     S.step = best; OPEN = best; drawStack(); drawSteps(true); writeHash();
@@ -1887,7 +1899,7 @@ function drawBudgets() {
   const budgets = hk && !S.dist ? st.budgets : inOrder(cm ? st.steps.c : steps, S.dist && !cm ? 0.1 : 1);
   const row = b => b;
   const all = b => b.n >= steps.length;
-  const cols = cm ? [['Calm, biking', b => Math.round(b.c[0]) + '%'], ['Calm, walking', b => Math.round(b.c[1]) + '%']]
+  const cols = cm ? [['Calm trips, biking', b => calmPts(b.c[0]) + '%'], ['Calm trips, walking', b => calmPts(b.c[1]) + '%']]
     : [[hk ? 'People hurt avoided' : 'Killed or seriously hurt avoided', b => all(b) ? 'Every fix: the end of the line' : num(hk ? b.h : b.k)]];
   document.getElementById('budTable').innerHTML = `<tr><th>Budget a year</th><th>Spent</th><th class="wideOnly">Fixes</th>${cols.map(([t]) => `<th>${t}</th>`).join('')}</tr>`
     + budgets.map((b, i) => `<tr><td>${money(b.b)}</td><td>${money(b.spent)}</td><td class="wideOnly">${b.n}</td>${cols.map(([, f]) => `<td>${f(row(b, i))}</td>`).join('')}</tr>`).join('');
@@ -1906,10 +1918,10 @@ function drawSteps(scroll) {
     const f = F[s.id], cf = D.fixes[s.id] && D.fixes[s.id].calm;
     const v = m !== 'c' ? more(m === 'h' ? s.dh : s.dk, unit)
       : s.cn ? 'Not sized' : `biking +${calmPts(s.dc[0])}<br>walking +${calmPts(s.dc[1])}`;
-    const per = m === 'c' ? (s.cn ? `Its effect on calm routes isn't sized: ${esc(nsWhy[s.id] || '')}.`
-        : !cf || !(cf.m > 0) ? "It doesn't change a street's traffic, speed or crossings, so calm routes don't move."
-        : s.dc[0] < 0.005 && s.dc[1] < 0.005 ? 'The streets it calms are already calm from the fixes before it.'
-        : `After this step, ${calmPts(s.c[0])}% of biking and ${calmPts(s.c[1])}% of walking trip length is on calm streets.`)
+    const per = m === 'c' ? (s.cn ? `Its effect on calm trips isn't sized: ${esc(nsWhy[s.id] || '')}.`
+        : !cf || !(cf.m > 0) ? "It doesn't make a new trip possible on calm streets."
+        : s.dc[0] < 0.005 && s.dc[1] < 0.005 ? 'The trips it connects are already connected by the fixes before it.'
+        : `After this step, ${calmPts(s.c[0])}% of biking and ${calmPts(s.c[1])}% of walking trips are possible on calm streets.`)
       : s.add === 0 ? 'No city cost at this step.' : 'About ' + (m === 'h' ? money(s.add / Math.max(s.dh, 1e-9)) + ' per person hurt avoided' : money(s.add / Math.max(s.dk, 1e-9)) + ' per person killed or seriously hurt avoided') + ' at this step.';
     return `<li data-i="${i}" class="${i === S.step ? 'sel' : ''}${i === OPEN ? ' open' : ''}" aria-expanded="${i === OPEN}"><span class="n">${i + 1}</span><span>${esc(f.name)}${tags(s.id)}</span><span class="v${m === 'c' && s.cn ? ' ns' : ''}">${v}</span>
       <span class="more">${fullName(s.id)}${esc(f.how)}<br>${per}${f.ms ? ` Car trips fall to ${s.car}% of trips.` : ''}${infoBlock(s.id)}</span></li>`
@@ -1994,8 +2006,8 @@ function fixRow(x) {
 // the other three are citywide. The cost column is the fix's cost a year where the reader is (district or city).
 const tripsOf = f => f.ms ? { low: f.ms.tq[0], mid: f.ms.tq[1], high: f.ms.tq[2] } : null;
 const BY = {
-  c: { label: 'Calm routes', head: 'Calm points', amt: i => { const c = F[i].calm; return c && c.m > 0 ? { low: c.l, mid: c.m, high: c.h } : null; },
-       fmt: v => '+' + num(v), none: i => F[i].calm ? (F[i].calm.m < 0 ? sgn(F[i].calm.m) + ', less comfortable' : 'No change') : 'Not sized' },
+  c: { label: 'Trips possible on calm streets', head: 'Points', amt: i => { const c = F[i].calm; return c && c.m > 0 ? { low: c.l, mid: c.m, high: c.h } : null; },
+       fmt: v => '+' + num(v), none: i => F[i].calm ? (F[i].calm.m < 0 ? sgn(F[i].calm.m) + ', fewer calm trips' : 'No change') : 'Not sized' },
   h: { label: 'People hurt', head: 'People hurt', amt: i => F[i].ah, fmt: v => more(v, ''), none: () => 'Not counted' },
   k: { label: 'Killed or seriously hurt', head: 'Killed or seriously hurt', amt: i => F[i].ak, fmt: v => more(v, ''), none: () => 'Not counted' },
   t: { label: 'Car trips cut', head: 'Car trips cut', amt: i => tripsOf(D.fixes[i]), fmt: v => num(v / 1e6) + 'M', none: i => { const t = D.fixes[i].msn || ''; return /^(Not expected|No study)/.test(t) ? t : t ? 'Not counted' : 'Not yet checked'; } },
@@ -2073,7 +2085,7 @@ function fixDetail(id) {
   const BIG = {
     h: f.ah ? [num(f.ah.mid), 'fewer people hurt a year'] : null,
     k: f.ak ? [num(f.ak.mid), 'fewer killed or seriously hurt a year'] : null,
-    c: f.calm && f.calm.m > 0 ? ['+' + num(f.calm.m), `points of comfort over ${distName()}'s walking and biking trip length`] : null,
+    c: f.calm && f.calm.m > 0 ? ['+' + num(f.calm.m), `points of ${distName()}'s walking and biking trips possible on calm streets${calmTrips(f.calm)}`] : null,
     t: c.ms ? [num(c.ms.trips / 1e6) + 'M', `fewer car trips a year, ${c.ms.cut[1]}% of SF's`] : null,
     x: c.hl ? [num(c.hl.d.mid), 'premature deaths avoided a year from more walking and biking'] : null,
   }[by] || (f.ah ? [num(f.ah.mid), 'fewer people hurt a year'] : null);
@@ -2085,11 +2097,11 @@ function fixDetail(id) {
   else if (f.ak && by === 'k' && num(f.ak.low) !== num(f.ak.high)) rows.push(['Range, killed or seriously hurt', `${span(f.ak)} a year`]);
   rows.push(['Cost' + (S.dist ? ', citywide' : ''), costLine(c)]);
   if (c.alt) rows.push(['With concrete curbs instead', `${money(c.alt.cost.mid)} a year${rg(c.alt.cost, true)} on the same miles`
-    + (c.calm && c.calm.curb != null ? `, ${sgn(c.calm.curb)} points of calm routes` : '')]);
+    + (c.calm && c.calm.curb != null ? `, ${sgn(c.calm.curb)} points of trips possible on calm streets` : '')]);
   if (S.dist && f.cost && !c.nst) rows.push([`Cost, ${esc(S.dist)}`, `${money(f.cost.mid)} a year${rg(f.cost, true)}`]);
   if (c.ms && by !== 't') rows.push(['Fewer car trips', `${c.ms.cut[1]}% of SF's car trips (${num(c.ms.trips / 1e6)} million a year)`]);
   const cm = f.calm;
-  if (cm && by !== 'c') rows.push(['Calm routes', Math.abs(cm.m) >= 0.0005 ? `${sgn(cm.m)} points: ${esc(cm.rule)} (biking ${sgn(cm.b)}, walking ${sgn(cm.w)})` : `No change: ${esc(cm.rule)}`]);
+  if (cm && by !== 'c') rows.push(['Trips possible on calm streets', Math.abs(cm.m) >= 0.0005 ? `${sgn(cm.m)} points (biking ${sgn(cm.b)}, walking ${sgn(cm.w)})${calmTrips(cm)}: ${esc(cm.rule)}` : `No change: ${esc(cm.rule)}`]);
   else if (cm && by === 'c') rows.push(['What changes', `${esc(cm.rule)} (biking ${sgn(cm.b)}, walking ${sgn(cm.w)} points)`]);
   if (c.hl && by !== 'x') rows.push(['Health', `${num(c.hl.d.mid)} premature deaths avoided a year (${span(c.hl.d)})`]);
   else if (c.hl && by === 'x') rows.push(['Range, deaths avoided', `${span(c.hl.d)} a year`]);
@@ -2117,10 +2129,11 @@ function fixDetail(id) {
 function about() {
   const a = D.about;
   const h = `<p>Crashes are SF's injury crashes ${a.years[0]} to ${a.years[1]} from the Transportation Injury Mapping System and DataSF, about ${a.people_year.toLocaleString('en-US')} people hurt and ${a.ksi_year} killed or seriously hurt a year. Places come from DataSF street, signal, stop sign and High Injury Network data read ${esc(a.read)}.</p>
-  <p><b>What is stacked.</b> Whole-area fixes are everything that takes effect across the city, a district or a zone rather than at chosen corners or streets: laws and limits such as stop-as-yield for people biking and a 20 mph limit on every street (which needs a state law), vehicle and fleet rules such as automatic emergency braking, which federal rules require on new cars, and citywide programs and enforcement such as rotating mobile cameras. The vehicle rules cost the city nothing, and their effect is the one once most cars on the road have them. Corner fixes go at chosen intersections, such as signal timing, crossings and turn treatments; corridor fixes go along chosen streets, such as bike lanes, road diets and humps. The Which fixes boxes pick any mix of the three, and with all three ticked the stack holds every fix that can be counted. Where fixes are versions of one another, such as quick-build lanes on every main street and the connected bike network plan, a stack takes one: for Calm routes and KSI, cheapest first, then a stronger alternative replaces a cheaper one where it reaches more, so the three counts can end on different fixes.${a.hierarchy ? ` A street hierarchy that keeps through traffic on main streets would avoid about ${num(a.hierarchy[0])} people hurt a year if its sources hold, but SF has no cost for it, so it isn't stacked.` : ''}</p>
+  <p><b>What is stacked.</b> Whole-area fixes are everything that takes effect across the city, a district or a zone rather than at chosen corners or streets: laws and limits such as stop-as-yield for people biking and a 20 mph limit on every street (which needs a state law), vehicle and fleet rules such as automatic emergency braking, which federal rules require on new cars, and citywide programs and enforcement such as rotating mobile cameras. The vehicle rules cost the city nothing, and their effect is the one once most cars on the road have them. Corner fixes go at chosen intersections, such as signal timing, crossings and turn treatments; corridor fixes go along chosen streets, such as bike lanes, road diets and humps. The Which fixes boxes pick any mix of the three, and with all three ticked the stack holds every fix that can be counted. Where fixes are versions of one another, such as quick-build lanes on every main street and the connected bike network plan, a stack takes one: for Trips possible on calm streets and KSI, cheapest first, then a stronger alternative replaces a cheaper one where it reaches more, so the three counts can end on different fixes.${a.hierarchy ? ` A street hierarchy that keeps through traffic on main streets would avoid about ${num(a.hierarchy[0])} people hurt a year if its sources hold, but SF has no cost for it, so it isn't stacked.` : ''}</p>
   <p><b>Fewer trips by car.</b> Today ${esc(a.car_today)}% of trips to, from and within SF go by car (<a href="https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf" target="_blank" rel="noopener">SFMTA Travel Decision Survey 2019</a>). Where a study measured fewer car trips, cars or miles, as for a downtown charge, a per-mile charge, parking cash-out and low traffic neighborhoods, that cut is part of the fix's effect, and the car share falls by it, fix after fix. The trips that leave cars go to walking, transit and biking in the mix our model of a 30% car share uses. The trips that switch are short, so vehicle miles fall less than car trips. People in cars are hurt in step with vehicle miles. People walking and biking are hurt in step with about the square root of traffic, and per trip they're hurt less as more of them ride and walk, as London's and New York's riders were while their networks grew. New transit riders add a few injuries, which are on no crash, so a crash group's figure leaves them out. Where a fix's own study already counted its area's fall in traffic, the cut counts only outside that area. Its sources: ${a.traffic_sources.map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
-  <p><b>Calm routes.</b> Calm routes is the comfort score over trip length: on each trip's shortest route, over every trip SF residents make in the city in SF's ActivitySim travel model (the ${a.calm_trips.walk.toLocaleString('en-US')} trips a day within a 30-minute walk and the ${a.calm_trips.bike.toLocaleString('en-US')} from half a mile to 8 miles by bike), each block counts by the share of people who would be comfortable walking or biking it, and a trip that goes straight across a street at the block's end counts by the lower of that and the crossing's share. Today that's ${a.comfort_today.bike}% for biking and ${a.comfort_today.walk}% for walking. A block's share comes from its traffic, speed, lanes, sidewalk, parking and bike facility (Jensen's Danish rating models), and for biking each kind of street takes the share SF residents gave a picture of it in SFMTA's 2023 survey: a lane with flex posts 74%, a rigid barrier 80%, a painted lane 53%, on a busy street 24%, a Slow Street 55%, sharing the lane 24%, and 49% for a quiet street with no lane. Crossings at a signal count by the Highway Capacity Manual's signal models, so a signal on a wide, busy street isn't comfortable; other corners count by their control and whether the street crossed carries 90 or more cars an hour. A point is one percentage point of that share, averaged over biking and walking. The pass or fail calm test of earlier builds (under 100 cars at the peak hour, 20 mph) stays in the build's outcomes file as a summary.</p>
-  <p><b>What earns calm points.</b> A fix earns points where it changes a block's traffic, speed, lanes or bike facility, or a corner's control, on the streets it's priced on, and the comfort score is rerun with that change. Filters in low-traffic cells cut a cell street's traffic by 32% (London's median) and slow it 0 to 3.5 mph; speed fixes cut the 85th percentile by what their studies measured. The comfort score reads a shared street by its posted limit, lanes and traffic, so a speed cut counts on walking and on streets with a bike lane, not on a shared street. An exclusive pedestrian phase (scramble), no turn on red and a protected left phase take turning cars out of the walk, which the signal model's turning term counts. Some fixes score below zero: walking across an all-way stop or a busy signal scores below an uncontrolled crossing of the same street, so all-way stops, new signals and beacons make walking less comfortable on this score, and they're listed, not ranked. In a district, a fix's points are on the district's own trips, and its cost is the district's share of the street length it changes. The effects: ${Object.entries(a.calm_effects).map(([k, v]) => `${esc(k)}, ${esc(v)}`).join('; ')}. The filter, speed limit and hump rows overlap, so their points don't add.</p>
+  <p><b>Trips possible on calm streets.</b> This counts the trips that can be made entirely on calm streets with a detour of ${a.tc.detour}% or less over the shortest route, the measure Mekuria, Furth and Nixon call percent trips connected (<a href="${esc(a.tc.url)}" target="_blank" rel="noopener">${esc(a.tc.src)}</a>). The trips are every trip SF residents make in the city in SF's ActivitySim travel model, placed on street corners: the ${a.tc.trips.walk.toLocaleString('en-US')} a day within a 30-minute walk and the ${a.tc.trips.bike.toLocaleString('en-US')} from half a mile to 8 miles by bike. A block or crossing is calm when the comfort score says ${a.tc.share}% or more of people would be comfortable walking or biking it, and a route that goes straight across a street below that line isn't calm. Today ${num(a.tc.pct.walk)}% of walking trips and ${num(a.tc.pct.bike)}% of biking trips can be made that way, or ${num(a.tc.mek.walk)}% and ${num(a.tc.mek.bike)}% if a detour of up to 1,760 feet also counts, as Mekuria allows. A point is one percentage point of those trips, averaged over biking and walking.</p>
+  <p><b>The comfort score.</b> A block's share comes from its traffic, speed, lanes, sidewalk, parking and bike facility (Jensen's Danish rating models), and for biking each kind of street takes the share SF residents gave a picture of it in SFMTA's 2023 survey: a lane with flex posts 74%, a rigid barrier 80%, a painted lane 53%, on a busy street 24%, a Slow Street 55%, sharing the lane 24%, and 49% for a quiet street with no lane. Crossings at a signal count by the Highway Capacity Manual's signal models, so a signal on a wide, busy street isn't comfortable; other corners count by their control and whether the street crossed carries 90 or more cars an hour.</p>
+  <p><b>What earns points.</b> A fix earns points where it changes a block's traffic, speed, lanes or bike facility, or a corner's control, on the streets it's priced on, and the comfort score and every trip's routes are rerun with that change. Filters in low-traffic cells cut a cell street's traffic by 32% (London's median) and slow it 0 to 3.5 mph; speed fixes cut the 85th percentile by what their studies measured. The comfort score reads a shared street by its posted limit, lanes and traffic, so a speed cut counts on walking and on streets with a bike lane, not on a shared street. An exclusive pedestrian phase (scramble), no turn on red and a protected left phase take turning cars out of the walk, which the signal model's turning term counts. Some fixes score below zero: walking across an all-way stop or a busy signal scores below an uncontrolled crossing of the same street, so all-way stops, new signals and beacons can take walking trips off calm streets, and they're listed, not ranked. In a district, a fix's points are on the trips that start there, and its cost is the district's share of the street length it changes. The effects: ${Object.entries(a.calm_effects).map(([k, v]) => `${esc(k)}, ${esc(v)}`).join('; ')}. The filter, speed limit and hump rows overlap, so their points don't add.</p>
   <p><b>Health.</b> Health is the premature deaths a year that the walking and biking in a fix's new trips avoid, by the WHO's HEAT method: ${a.heat.rate.walk} deaths a year per 100,000 people aged 25 to 74 and ${a.heat.rate.bike} aged 25 to 64 in SF, each death valued at ${money(a.heat.vsl)}. Sources: ${a.calm_sources.concat(a.heat.sources).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
   <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. About ${num(a.no_motor[0])} people a year (${num(a.no_motor[1])} killed or seriously hurt) are hurt in crashes with no motor vehicle, such as a bike fall or a bike hitting someone walking. A fix that works on drivers or vehicles, like a camera, a lower limit or fewer car trips, can't prevent those, so only fixes to the street surface, the lighting, the rider or the bike count them. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. Costs are a year: a build cost is spread over its service life, the one-off cost of passing a law or rule over 20 years, the life most builds take, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them. In a supervisor district, every fix, placed or citywide, costs its citywide cost times the district's share of the people hurt in the crashes the fix reaches citywide, and the district's budgets are a tenth of the city's. The 11 districts add to more than the city: for Both by people hurt, ${a.dist_sum[0].toLocaleString('en-US')} across the districts, plus ${a.dist_sum[1].toLocaleString('en-US')} in crashes with no district stated, less ${a.dist_sum[2].toLocaleString('en-US')} hurt among new transit riders, who are on no crash, is about the citywide ${a.dist_sum[3].toLocaleString('en-US')}.</p>
   <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
@@ -2186,7 +2199,7 @@ scopeBox.innerHTML = [['a', 'Whole area'], ['c', 'Corner'], ['r', 'Street']].map
 scopeBox.onchange = e => { const on = [...scopeBox.querySelectorAll('input')].filter(x => x.checked).map(x => x.value).join('');
   if (!on) { e.target.checked = true; return; }
   S.stack = on; S.step = 0; OPEN = -1; render(); };
-chips('measureChips', [['c', 'Calm routes'], ['h', 'People hurt'], ['k', 'Killed or seriously hurt']], 'measure', () => { S.step = 0; OPEN = -1; render(); });
+chips('measureChips', [['c', 'Trips possible on calm streets'], ['h', 'People hurt'], ['k', 'Killed or seriously hurt']], 'measure', () => { S.step = 0; OPEN = -1; render(); });
 const gsel = document.getElementById('groupSel');
 gsel.innerHTML = D.grouping_order.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
 gsel.value = S.grouping;

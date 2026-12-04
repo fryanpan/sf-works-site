@@ -527,9 +527,14 @@ STEPS = [
     # analysis/crash-profiles/trip-pairs-vm.sh; this step reruns the checks on the tracked files.
     ("all-trip-pairs", "build", [PY, os.path.join("analysis", "crash-profiles", "trip-pairs.py"), "check"],
      ["data/extract/all-trips/*"], [], 0),
+    # Trips possible on calm streets: every trip's calm route today and with each fix (Mekuria's percent trips
+    # connected at the comfort score's 70% line). Routing needs numpy and scipy, so it runs in the analysis virtualenv,
+    # on the VM like the rest of the scheduled run, and only when a file it reads changes. fix-outcomes reads it.
+    ("trips-connected", "build", venv("trips-connected.py", "build"),
+     ["out/crash-augment/profiles/trips-connected.json", "out/crash-augment/profiles/trips-connected-pairs.json"], [], 0),
     ("fix-outcomes", "build", [PY, os.path.join("analysis", "crash-profiles", "outcomes.py")],
      ["out/crash-augment/profiles/outcomes.json", "out/crash-augment/profiles/calm-blocks.json"], [], 0),
-    # fix-groups reads calm-blocks.json for the stacks' calm routes order, so it follows fix-outcomes
+    # fix-groups reads trips-connected-pairs.json for the stacks' calm order, so it follows trips-connected and fix-outcomes
     ("fix-groups", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-groups.py")],
      ["out/crash-augment/profiles/fix-groups.json"], [], 0),
     # How far SF has deployed each fix, from cached DataSF and SFMTA ArcGIS reads (FIX_DEPLOY_CACHE, default the main
@@ -606,11 +611,12 @@ AFTER = {
     "crash-profiles": ("hin-cut-through",),
     "fix-reach": ("crash-profiles",),
     "fix-map": ("crash-profiles", "fix-reach"),
-    "fix-groups": ("crash-profiles", "fix-reach", "fix-map", "fix-outcomes"),
+    "fix-groups": ("crash-profiles", "fix-reach", "fix-map", "fix-outcomes", "trips-connected"),
     "calm-inputs": ("crash-profiles",),
-    "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
+    "trips-connected": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
+    "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs", "trips-connected"),
     "fix-deployment": ("fix-reach",),
-    "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-outcomes", "fix-deployment"),
+    "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-outcomes", "trips-connected", "fix-deployment"),
     "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs", "crossing-markings"),
     "residential-traffic-map": ("hin-cut-through",),
 }

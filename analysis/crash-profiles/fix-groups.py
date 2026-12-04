@@ -12,7 +12,8 @@ INPUTS
                    share of the family, an effect r (low, mid, high; scope all or KSI only) and the crashes it reaches
                    (a fix-reach.py place expression, or none for the whole family, and the movements, or none for all),
                    and the stacks' steps.
-  calm-blocks.json outcomes.py: each fix's calm trip-feet per block, for the stacks' calm routes order.
+  trips-connected-pairs.json trips-connected.py: the trips each fix connects on calm streets, by corner pair, for the
+                   stacks' calm order.
   crash tables     read through crash-profiles.py's load() and crash_records(), and placed by fix-reach.py's
                    compute(), so every crash's family, movement, place tags and grouping keys are the ones the
                    shares and the groupings were counted with.
@@ -172,13 +173,13 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
     of a cheaper one wherever that raises the count's end total. Each order is fix-map.py's greedy rule keyed on its
     count: add the fix with the lowest annual cost per unit gained on what the fixes before it left, ties to the
     bigger gain, then the id. h: people hurt, crash by crash (citywide this is fix-map.json's own order, checked). k: KSI people, the same
-    way. c: calm routes, the mean of the biking and walking points a fix adds on calm-blocks.json's block union, so a
-    block a fix before it already made calm adds nothing. In a district, h and k count only the district's crashes
+    way. c: trips possible on calm streets, the mean of the biking and walking points a fix adds on
+    trips-connected-pairs.json's pair union, so a trip a fix before it already connected adds nothing. In a district, h and k count only the district's crashes
     and price each fix at its citywide cost times the district's share of the people hurt in the crashes it reaches
     (as the explorer prices it), from the citywide set for the count; calm routes are citywide only, so c keeps the
     citywide order there. A stack fix that gains nothing on the count, and has no alternative already in the order,
     goes after the rest, in the h order."""
-    cb = load("calm-blocks.json")
+    cb = load("trips-connected-pairs.json")
     fm_by = {f["id"]: f for f in fm["fixes"]}
     cases = sorted(held, key=lambda c: (len(c), c))
     cix = {c: i for i, c in enumerate(cases)}
@@ -251,7 +252,7 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
             f = cb["fixes"].get(fid)
             if not f:
                 return 0.0
-            return sum(100 * sum(union2(best[m].get(i), dd) - (best[m].get(i) or 0) for i, dd in f[m]) / cb["trip_feet"][m]
+            return sum(100 * sum(union2(best[m].get(i), dd) - (best[m].get(i) or 0) for i, dd in f[m]) / cb["total"][m]
                        for m in ("bike", "walk")) / 2
         while left:
             pick = None
@@ -282,7 +283,7 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
                     for i, dd in (cb["fixes"].get(fid) or {}).get(mo, []):
                         if dd > best[mo].get(i, 0):
                             best[mo][i] = dd
-            return sum(100 * sum(best[mo].values()) / cb["trip_feet"][mo] for mo in ("bike", "walk")) / 2
+            return sum(100 * sum(best[mo].values()) / cb["total"][mo] for mo in ("bike", "walk")) / 2
         remk = [1.0] * n
         for fid in ids_:
             for i, a, _ in sel(fid, "mid", None):

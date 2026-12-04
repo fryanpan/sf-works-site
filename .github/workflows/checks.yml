@@ -43,6 +43,14 @@ jobs:
           restore-keys: lfs-
       - name: Fetch the LFS files the cache lacks
         run: git lfs pull
+      - name: Python tests (lib/tests and the crash fix map's; test_comfort and test_walk_sides wait on data fixes)
+        run: |
+          set -e
+          for t in lib/tests/test_bike_turns.py lib/tests/test_fix_scope.py lib/tests/test_signal_comfort.py \
+                   lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
+                   analysis/crash-profiles/tests/test_market_street_result.py; do
+            echo "== $t"; python3 "$t"
+          done
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"

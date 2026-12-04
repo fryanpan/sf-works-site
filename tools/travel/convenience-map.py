@@ -662,7 +662,8 @@ def walkbike_paths():
     to (an index into destinations.json's points for the kind), the line as runs [flag, lon, lat, lon, lat, ...]
     (flag 1 a block walked or ridden, 2 the straight gap from home or to the place),
     and the least comfortable block or corner move on the walked or ridden part with its share. The same search as
-    routes() with predecessors kept, and each route's minutes checked against routes.json's."""
+    routes() with predecessors kept, and each route's minutes checked against routes.json's. High school, a spread
+    trip, gets one route per block and school (high.json's minutes): "high" is, per block, {school index: route}."""
     import numpy as np
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import dijkstra
@@ -705,7 +706,7 @@ def walkbike_paths():
         for e in np.nonzero(mask)[0].tolist():
             eid[(int(net.src[e]), int(net.dst[e]))] = e
         h, hg = homes[mode]
-        out[name] = {k: [None] * len(recs) for k in PLACES + [k for k, _l in EXTRA] if k != "high"}
+        out[name] = {k: [None] * len(recs) for k in PLACES + [k for k, _l in EXTRA]}
         jobs = []   # (kind, sources {corner: minutes}, blocks, wanted minutes for block i, place at corner -> (index, lon, lat))
         for ki, kind in enumerate(PLACES):
             if kind == "high":   # a spread trip: the page shows its schools as circles, not one route
@@ -738,7 +739,16 @@ def walkbike_paths():
                          (lambda i, kind=kind: HM["extra"][kind][name][i]),
                          (lambda dc, bestc=bestc, xp=xp: None if dc not in bestc else
                           (bestc[dc][1], xp[bestc[dc][1]][0], xp[bestc[dc][1]][1]))))
+        # high school: one search per school, every block's route to it (write_routes keeps the schools each block's
+        # students attend)
+        hs = read(HIGH_SCHOOLS)["schools"]
+        hnodes, hgaps = T["snap"]([(x, y) for _n, x, y in hs], mode)
+        for j in range(len(hs)):
+            if int(hnodes[j]) >= 0:
+                jobs.append((("high", j), {int(hnodes[j]): float(hgaps[j]) / fast}, range(len(recs)),
+                             (lambda i, j=j: HM["minutes"][name][i][j]), (lambda dc, j=j: (j, hs[j][1], hs[j][2]))))
         for kind, src, blist, wantf, placef in jobs:
+            kind, sub = kind if isinstance(kind, tuple) else (kind, None)
             gap = np.full(net.nn, np.inf)
             for c, g in src.items():
                 gap[c] = max(g, 1e-9)
@@ -794,8 +804,14 @@ def walkbike_paths():
                             worst = (float(net.comf[e]), "block", [rnd(c) for xy in run for c in xy])
                 if pl is not None:
                     lines.append([2, rnd(pts[dc][0]), rnd(pts[dc][1]), rnd(pl[1]), rnd(pl[2])])
-                col[i] = {"d": None if pl is None else pl[0], "l": lines, "w": None if worst is None else
-                          {"s": round(worst[0], 2), "t": worst[1], "g": worst[2]}}
+                x = {"d": None if pl is None else pl[0], "l": lines, "w": None if worst is None else
+                     {"s": round(worst[0], 2), "t": worst[1], "g": worst[2]}}
+                if sub is None:
+                    col[i] = x
+                else:
+                    if col[i] is None:
+                        col[i] = {}
+                    col[i][str(sub)] = x
         print("  %s paths done (%.0fs)" % (name, time.time() - t0), flush=True)
     out["mismatch"] = bad
     print("  minutes differing from routes.json by more than 0.1: %d" % bad, flush=True)
@@ -2980,6 +2996,12 @@ def write_routes(d):
         h = SP["high"][i]
         if h is not None:
             rec["high"] = {"unit": "students", "trips": [[sch[t[0]][1], sch[t[0]][2], t[1], sch[t[0]][0]] + t[2:] for t in h]}
+            # each trip's walk and bike routes, in the trips' order (null where the mode has none), when paths.json has them
+            hp = {m: (P[m].get("high") or [None] * len(d["geoid"]))[i] or {} for m in ("walk", "walk_c", "bike", "bike_c")}
+            if any(hp.values()):
+                rec["high"]["paths"] = {m: [None if hp[m].get(str(t[0])) is None else
+                                            dict(hp[m][str(t[0])], l=snap_ends(hp[m][str(t[0])]["l"], SE, WALK_FPM))
+                                            for t in h] for m in hp}
         wk = SP["work"].get(g[:12], [])
         if d["rows"][i][ki_work] is not None:
             trips = []

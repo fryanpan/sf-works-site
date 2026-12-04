@@ -44,6 +44,7 @@ function figure(i, k, m = "best") {
     if (C.shareOf) return C.shareOf(i, k, m);
     return k === "work" ? C.workShare(i, C.cell(i, k)) : C.schShare(i, k, m);
   }
+  if (C.tierShare) return C.tierShare(i, k, m);
   const r = C.ratioOf(i, k, m);
   return r != null && r <= C.cutFor(k) + EPS ? 1 : 0;
 }
@@ -141,8 +142,7 @@ test("R13 a ridden bike trip the walk beats is kept, so it counts when Walk is u
   assert.equal(bad.length, 0, `${bad.length} block trips dropped their ride because the walk was quicker, e.g. ${bad.slice(0, 4).join("; ")}`);
 });
 
-// With Bike alone the short trips stay low (about 9% for the nearest restaurant), because most comfortable routes walk
-// the bike over half their length (R13); the floor here catches a rule that drops rides, not that modelling question.
+// the floor here catches a rule that drops rides, not the modelling question of how many ride
 test("R12 with only Bike checked, short trips still have a competitive ride for some residents (restaurant, grocery, library)", () => {
   C.setModes(BITS.bike_c);
   const got = Object.fromEntries(["restaurant", "grocery", "library"].map((k) => [k, citywide(k)]));
@@ -190,12 +190,22 @@ test("R14 a block with a short comfortable walk to the nearest place of a kind i
     if (C.SHARE ? C.SHARE[k] : (C.SCH[k] || k === "work")) continue;
     for (let i = 0; i < N; i++) {
       const x = C.cell(i, k); if (!x || x[mi.walk_c] == null || x[mi.walk_c] > 5) continue;
-      if (figure(i, k) !== 1) (bad[k] = bad[k] || []).push(`${D.geoid[i]} walk ${x[mi.walk_c]} car ${x[mi.car]}`);
+      if (figure(i, k) < 0.70 - EPS) (bad[k] = bad[k] || []).push(`${D.geoid[i]} walk ${x[mi.walk_c]} car ${x[mi.car]}`);
     }
   }
   C.setModes(7);
   const msg = Object.entries(bad).map(([k, v]) => `${k}: ${v.length} blocks, e.g. ${v.slice(0, 3).join("; ")}`).join("\n");
   assert.equal(Object.keys(bad).length, 0, msg);
+});
+
+test("R9 each trip type's headline is its residents times their share, summed over blocks", () => {
+  if (!D.headline) return;
+  C.setModes(7);
+  for (const k of KINDS) {
+    const pk = C.perKind[k];
+    const y = k === "work" ? C.WS * C.WC : pk[0];
+    assert.ok(Math.abs(y - D.headline[k]) <= Math.max(1, 0.001 * pk[1]), `${k}: page ${y} vs build ${D.headline[k]}`);
+  }
 });
 
 test("R12 the mode boxes are all checked by default; R17 the share line's wording", () => {

@@ -8,6 +8,8 @@ analysis/crash-profiles fix local-access-main-streets.
     blocks(streets, area)    the block indexes, for area None (citywide) or a district name ("District 3")
     districts(streets)       each block's supervisor district: outcomes.py's block_districts()
     parallel(streets, idx, dist)   the through blocks of the parallel streets those blocks' through traffic moves to
+    sectors(streets, area)   a circulation plan's sector streets and the through streets around them: every block
+                             with a local or bike role (local traffic only) in the area, and its through-role blocks
 
 Standard library only."""
 import importlib.util
@@ -60,3 +62,21 @@ def blocks(streets, area=DEFAULT_AREA, dist=None):
         dist = districts(streets)
     return [i for i in range(len(B["cnn"])) if B["role"][i] == local and B["cls"][i] in MAIN_CLASSES
             and (area is None or dist[i] == area)]
+
+
+SECTOR_ROLES = ("local", "bike")   # the map's local-traffic-only roles; walk blocks carry no cars
+
+
+def sectors(streets, area=DEFAULT_AREA, dist=None):
+    """(sector, through): indexes of the blocks inside a circulation plan's sectors, every block in the area whose
+    Street Roles role is local or bike (local traffic only, any street class), and of the area's through-role
+    blocks, where the traffic that can no longer cross a sector goes. analysis/crash-profiles/outcomes.py scores the
+    circulation-plan-sectors fix on them."""
+    B = streets["blocks"]
+    roles = streets["roles"]
+    want = {roles.index(r) for r in SECTOR_ROLES}
+    through = roles.index("through")
+    if dist is None:
+        dist = districts(streets)
+    inside = [i for i in range(len(B["cnn"])) if dist[i] == area]
+    return [i for i in inside if B["role"][i] in want], [i for i in inside if B["role"][i] == through]

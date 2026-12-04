@@ -895,6 +895,56 @@
    "notes": "Duplicate of speed.json:isa-new-vehicle-mandate; merge into one record."
   },
   {
+   "id": "isa-new-vehicles-mandate",
+   "fill_action": "misfit_corrected",
+   "extends": "crosscut.json:isa-new-vehicles-mandate",
+   "why": "The crosscut entries' Lai, Carsten and Tate 2012 value is fatal crashes only, with no low or high, so the record counted only KSI people and gave people hurt the same figure as KSI. The speed families take the record's own all-severity effect, the one its other families carry: ETSC's all collisions -30% in the middle, the Carsten-based fatal and serious -14% and fatal -59% as the low and high.",
+   "groups": [
+    {
+     "group": "vehicles only | unsafe speed",
+     "mechanism": "Speeding falls across the fleet as cars turn over.",
+     "target_share": "4,611 / 298, all in reach as the fleet turns over",
+     "effect": {
+      "low": -14,
+      "mid": -30,
+      "high": -59,
+      "unit": "% change in crashes at full fleet adoption (mid: all collisions; low: advisory fixed ISA, fatal and serious; high: mandatory dynamic ISA, fatal)",
+      "applies_to": "All crashes of equipped vehicles at 100% adoption, no adaptation. ETSC states mass ISA adoption would cut collisions about 30% and deaths about 20%; the Carsten-based range is per severity. Scale by the equipped share of SF vehicle-miles, which for an EU-style new-vehicle rule is near 0 in year one and grows with fleet turnover (about 15 to 20 years) [inference — mine]",
+      "source": "ETSC (speed lane); Carsten et al. estimates via search (speed lane); Lai, Carsten and Tate 2012 via rules note (crosscut lane)",
+      "tag": "[primary — read 2026-11-25] (ETSC, per speed lane); [web search — verify] (Carsten)"
+     }
+    },
+    {
+     "group": "pedestrian involved | unsafe speed",
+     "mechanism": "Speeding falls across the fleet as cars turn over.",
+     "target_share": "434 / 88",
+     "effect": {
+      "low": -14,
+      "mid": -30,
+      "high": -59,
+      "unit": "% change in crashes at full fleet adoption (mid: all collisions; low: advisory fixed ISA, fatal and serious; high: mandatory dynamic ISA, fatal)",
+      "applies_to": "All crashes of equipped vehicles at 100% adoption, no adaptation. ETSC states mass ISA adoption would cut collisions about 30% and deaths about 20%; the Carsten-based range is per severity. Scale by the equipped share of SF vehicle-miles, which for an EU-style new-vehicle rule is near 0 in year one and grows with fleet turnover (about 15 to 20 years) [inference — mine]",
+      "source": "ETSC (speed lane); Carsten et al. estimates via search (speed lane); Lai, Carsten and Tate 2012 via rules note (crosscut lane)",
+      "tag": "[primary — read 2026-11-25] (ETSC, per speed lane); [web search — verify] (Carsten)"
+     }
+    },
+    {
+     "group": "bicycle involved | unsafe speed",
+     "mechanism": "Speeding falls across the fleet as cars turn over.",
+     "target_share": "581 / 94",
+     "effect": {
+      "low": -14,
+      "mid": -30,
+      "high": -59,
+      "unit": "% change in crashes at full fleet adoption (mid: all collisions; low: advisory fixed ISA, fatal and serious; high: mandatory dynamic ISA, fatal)",
+      "applies_to": "All crashes of equipped vehicles at 100% adoption, no adaptation. ETSC states mass ISA adoption would cut collisions about 30% and deaths about 20%; the Carsten-based range is per severity. Scale by the equipped share of SF vehicle-miles, which for an EU-style new-vehicle rule is near 0 in year one and grows with fleet turnover (about 15 to 20 years) [inference — mine]",
+      "source": "ETSC (speed lane); Carsten et al. estimates via search (speed lane); Lai, Carsten and Tate 2012 via rules note (crosscut lane)",
+      "tag": "[primary — read 2026-11-25] (ETSC, per speed lane); [web search — verify] (Carsten)"
+     }
+    }
+   ]
+  },
+  {
    "id": "area-cordon-congestion-charge",
    "name": "Area cordon or congestion charge (London, Stockholm, New York, Milan Area C)",
    "lever": "pricing",

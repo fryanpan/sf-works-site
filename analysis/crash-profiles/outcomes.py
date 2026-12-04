@@ -81,7 +81,9 @@ The test itself is lib/calm.py, shared with the Street Roles Map.
   limit counts only through its measured effect on the 85th percentile, never through Table 4's posted-speed column,
   so a sign-only fix moves nothing at its low and nothing for walking),
   crossing control (signals, all-way stops, beacons, refuges, stop-as-yield for riders) and citywide traffic cuts (a
-  fix's car trips cut over SF's car trips, on every block's traffic). A fix whose priced scope includes blocks or corners the rule
+  fix's car trips cut over SF's car trips, on every block's traffic). The circulation plan's comfort figure also places
+  its sectors: the Street Roles map's local and bike blocks in District 3 at Ghent's measured traffic fall, and the
+  area's through blocks at its ring road's rise (fixes/mode-shift.json's sectors). A fix whose priced scope includes blocks or corners the rule
   leaves out (humps where humps are, separated lanes where they are, circles at stop-controlled corners) carries a
   cost_share the explorer nets its cost by. A fix not in R has no calm figure;
   NOT_SIZED gives the reason for the street fixes. Credit falls only where a block's state can change: a speed effect
@@ -184,6 +186,10 @@ WEEKDAYS_A_YEAR = 328.99   # fixes/traffic-lever.json's weekday equivalents a ye
 # Street-Annual-Dashboard_Final.pdf [primary — read 2026-12-03]). Graded in data/evidence/studies.json:
 # toronto-2019-king-street-pilot.
 LOCAL_MAIN_TRAFFIC = (0.356, 0.2, 0.114)
+# A circulation plan's sectors (fixes/mode-shift.json's circulation-plan-sectors "sectors": where, the traffic factors
+# on the sector blocks and on the through blocks around them, and their sources): the Street Roles map's local and bike
+# blocks in District 3 (lib/local_mains.sectors()), at Ghent's measured fall toward its core.
+CIRC_SECTORS = json.load(open(os.path.join(HERE, "fixes", "mode-shift.json"), encoding="utf-8"))["fixes"]["circulation-plan-sectors"]["sectors"]
 LOCAL_MAIN_PARALLEL = (1.12, 1.05, 1.0)
 # Each filtering fix's own traffic effect on the streets it filters, as a factor on today's measured peak hour.
 FILTER_TRAFFIC = {
@@ -650,9 +656,10 @@ SPEED_NOTE = (". The comfort score reads a shared street by its posted limit, la
               "percentile counts on walking and on streets with a bike lane, not on a shared street")
 FID_LOCAL_MAIN = "local-access-main-streets"
 COMFORT_RULE = {
-    CIRC_ID: "its car trips cut (Ghent's residents' travel survey, Stad Gent 2019) lowers traffic on residential streets by "
-             "the same share, and not on main roads, where Ghent's through traffic went: its sector streets lost 37% of "
-             "their peak-hour traffic (Stad Gent, Evaluatierapport Circulatieplan 2019, Tabel 4-2 and 4-3)",
+    CIRC_ID: "sectors on the Street Roles map's local and bike streets in District 3 lose 37% of their peak-hour traffic "
+             "(17% to 44%), as the streets toward Ghent's core did (Stad Gent, Evaluatierapport Circulatieplan 2019), and "
+             "District 3's through streets take 14% more (0 to 14%), as Ghent's ring road did; elsewhere its car trips cut "
+             "lowers traffic on residential streets by the same share",
     "quick-build-separated-lane": "the plan's separated blocks with no separated bikeway today get lanes with flex posts, "
                                   "scored at SF residents' 74% (EMC 2023); their corners are still scored on their own",
     "curb-protected-bike-lane": "the %.0f miles of arterial and collector street without a separated bikeway today get "
@@ -954,11 +961,18 @@ def comfort_fixes(C, uses, turns, only=None, dist=None, per_block=None):
         c = MODE_SHIFT[fid]
         K[fid] = (lambda c: lambda q: {"traffic": 1 - c[q] / car_trips_day / WEEKDAYS_A_YEAR})(c)
     # A circulation plan moves through traffic off the sector streets onto the main roads around them (Stad Gent,
-    # Evaluatierapport Circulatieplan 2019, Tabel 4-2 and 4-3: sector streets' peak traffic -37%), so its car-trip cut
-    # lowers traffic on residential streets only, not on main roads [inference -- mine]
-    if CIRC_ID in MODE_SHIFT:
-        res_idx = blocks(lambda i: B["cls"][i] == 5)
-        K[CIRC_ID] = (lambda c: lambda q: {"factor": {i: 1 - c[q] / car_trips_day / WEEKDAYS_A_YEAR for i in res_idx}})(MODE_SHIFT[CIRC_ID])
+    # Evaluatierapport Circulatieplan 2019, p. 71: traffic toward the core -37% at the peaks), so its car-trip cut
+    # lowers traffic on residential streets only, not on main roads [inference -- mine]. Inside its sectors (the Street
+    # Roles map's local and bike blocks in District 3, CIRC_SECTORS) the measured fall toward Ghent's core replaces that
+    # cut, as it holds the plan's own mode shift, and the area's through blocks take Ghent's ring road rise.
+    sec_sr, ring_sr = local_mains.sectors(sr, local_mains.DEFAULT_AREA, dist or local_mains.districts(sr))
+    sec_set, ring_set = {sr["blocks"]["cnn"][i] for i in sec_sr}, {sr["blocks"]["cnn"][i] for i in ring_sr}
+    sec_idx, ring_idx = blocks(lambda i: B["cnn"][i] in sec_set), blocks(lambda i: B["cnn"][i] in ring_set)
+    res_idx = blocks(lambda i: B["cls"][i] == 5)
+    circ_cut = MODE_SHIFT.get(CIRC_ID, (0.0, 0.0, 0.0))
+    K[CIRC_ID] = lambda q: {"factor": {**{i: 1 - circ_cut[q] / car_trips_day / WEEKDAYS_A_YEAR for i in res_idx},
+                                       **{j: CIRC_SECTORS["ring"][Q[q]] for j in ring_idx},
+                                       **{i: CIRC_SECTORS["traffic"][Q[q]] for i in sec_idx}}}
     base_net = today.with_changes()
     caches = {m: {} for m in uses}
     pb = {m: [0.0] * n for m in uses}

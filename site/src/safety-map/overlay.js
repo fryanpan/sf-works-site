@@ -33,7 +33,7 @@
       var A = ctl.areaFigures && ctl.areaFigures();
       if (A && A.cityPeople) {
         var pct = 100 * f.people / A.cityPeople, dens = A.streetMi >= 0.1 ? f.people / A.streetMi : null;
-        line += '<br><span class="sm-na">' + (pct > 0 && pct < 1 ? "Under 1" : Math.round(pct)) + "% of city" + (dens != null ? ", " + (dens < 10 ? dens.toFixed(1) : n2(dens)) + " per mile of street" : "") + "</span>";
+        line += '<br><span class="sm-na">' + (pct > 0 && pct < 1 ? "Under 1" : Math.round(pct)) + "% of injuries" + (dens != null ? ", " + (dens < 10 ? dens.toFixed(1) : n2(dens)) + " per mile of street" : "") + "</span>";
       }
       return line;
     }

@@ -664,7 +664,7 @@
             "</i>" + (s.hin.indexOf("groups22") >= 0 ? "2022" : "2024") + " High Injury Network, worst to best, 10 miles a step</span>" : "") +
           (s.worst ? '<span><i class="ln" style="background:' + WORST_COL + ';height:5px"></i>Worst 10 miles of ' + s.worst + "</span>" : "") +
           (s.hin.indexOf("areas") >= 0 && D.hinAreas ? '<span><i class="sq" style="display:inline-block;width:12px;height:12px;background:rgba(74,79,87,.18);border:1.5px solid ' + col("--sm-hin") +
-            '"></i>Area-based network, ' + D.hinAreas.years.join(" to ") + "</span>" : "");
+            '"></i>Area-based network</span>' : "");
       }
       // Traffic stress: one row of blocks, each class its own block with its own label (Bryan, 2026-11-19, thread
       // h0p9mkzup4ww: "a heat-map like single row of blocks that shows each item separately"), then how each block's
@@ -1484,7 +1484,7 @@
       var rows = [{ label: "All districts" + land(A.city), value: 100 * A.city.share_area, key: "", pick: false, on: false, fig: fig(A.city) }].concat(A.districts.map(function (r) {
         return { label: "District " + r.district + land(r), value: 100 * r.share_area, key: String(r.district), pick: true, on: isOn(id, String(r.district)), fig: fig(r) }; }));
       var any = rows.some(function (r) { return r.on; });
-      return barsTop({ id: id, title: title, subtitle: "Smallest area with 70%", note: any ? "Click again to clear." : "Click a district to filter." }, rows);
+      return barsTop({ id: id, title: title, subtitle: "70% of " + D.hinAreas.years.join("–") + " injuries", note: any ? "Click again to clear." : "Click a district to filter." }, rows);
     }
     function hinGroupChart(id, title, B0) {
       var PAD2 = rowPad(24);

@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Tests for lib/signal_comfort.py, the walking comfort of a signalized crossing.
+
+    python3 lib/tests/test_signal_comfort.py
+
+Shows the HCM terms computed from the printed equation with the island term gone, so more traffic, lanes or speed
+never helps; the grade-to-share fit matching its stored constants; the seniors' speeds reproducing Asher et al.'s
+shares; and a bigger, faster street scoring less comfortable than a quiet one, on numbers and on a toy network.
+"""
+import pathlib, sys  # noqa: E401
+ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "lib"))
+sys.path.insert(0, str(ROOT / "lib" / "tests"))
+import math  # noqa: E402
+import unittest  # noqa: E402
+
+import signal_comfort as S  # noqa: E402
+import test_comfort as TC  # noqa: E402
+
+
+class HCM(unittest.TestCase):
+    def test_equation(self):
+        # HCM 2010 p. 18-69 as Huff and Liggett print it, island term dropped: 4 lanes, 2,000 an hour, 35 mph,
+        # 100 turning an hour, 20 s delay
+        t = S.hcm_terms(4, 2000, 35, 100, 20)
+        n15 = 0.25 * 2000 / 4
+        self.assertAlmostEqual(t["n15"], n15)
+        want = 0.5997 + 0.681 * 4 ** 0.514 + 0.00569 * 100 / 4 + 0.00013 * n15 * 35 + 0.0401 * math.log(20)
+        self.assertAlmostEqual(t["score"], want)
+
+    def test_units_per_lane_per_15_minutes(self):
+        # n15 is vehicles per lane per 15 minutes: an hourly 1,200 on 2 lanes is 150
+        self.assertAlmostEqual(S.hcm_terms(2, 1200, 30, 0, 10)["n15"], 150.0)
+
+    def test_traffic_never_helps(self):
+        base = S.hcm_terms(2, 800, 30, 50, 20)["score"]
+        self.assertGreater(S.hcm_terms(2, 1600, 30, 50, 20)["score"], base)
+        self.assertGreater(S.hcm_terms(2, 800, 40, 50, 20)["score"], base)
+        self.assertGreater(S.hcm_terms(2, 800, 30, 150, 20)["score"], base)
+        self.assertGreater(S.crossing(4, 4000, 35, 300, 60)["score"], S.crossing(2, 2000, 35, 300, 60)["score"])
+
+    def test_grades(self):
+        self.assertEqual([S.grade(x) for x in (1.9, 2.0, 2.5, 3.0, 4.0, 4.5, 5.1)], list("AABCDEF"))
+
+    def test_delay_barely_matters(self):
+        # Huff and Liggett p. 21: 10 to 90 s of delay moves the score by under an eighth of a grade
+        lo = S.hcm_terms(2, 800, 30, 50, 10)["score"]
+        hi = S.hcm_terms(2, 800, 30, 50, 90)["score"]
+        self.assertLess(hi - lo, 0.75 / 8 + 0.01)
+
+
+class Conversion(unittest.TestCase):
+    def test_stored_fit(self):
+        self.assertEqual(S.fit_conversion(), S.FIT)
+
+    def test_anchor_and_order(self):
+        lv = S.check_levels()
+        self.assertAlmostEqual(lv[2], 0.66, places=2)
+        self.assertTrue(lv[1] > lv[2] > lv[3] > lv[4])
+        self.assertLess(lv[4], 0.5)   # CPBS: PLTS 4 "uncomfortable for most users"
+
+    def test_baseline_cuts(self):
+        cuts, mean, gaps = S.baseline_spacing()
+        self.assertAlmostEqual(S.logistic(cuts[1]), 0.66)
+        self.assertTrue(2.2 < mean < 2.9)
+
+    def test_band_brackets_central(self):
+        band = S.fit_band()
+        for name in ("jensen_segments", "cpbs_on_six_levels", "grade_is_a_level", "anchor_low", "anchor_high"):
+            self.assertIn(name, band)
+        self.assertGreater(band["table_levels_not_used"]["B"], 5 * band["central"]["B"])
+
+
+class Seniors(unittest.TestCase):
+    def test_asher_shares(self):
+        for sex, (mean, under) in S.ASHER.items():
+            mu, sd = S.SPEED_PARAMS[sex]
+            self.assertAlmostEqual(mu, mean)
+            self.assertAlmostEqual(S._ncdf((1.2 - mu) / sd), under, places=4)
+
+    def test_wider_is_harder(self):
+        f = [S.senior_cant_finish(w) for w in (24, 40, 60, 100)]
+        self.assertEqual(f, sorted(f))
+        self.assertTrue(0.1 < f[0] < f[-1] < 0.6)
+        self.assertAlmostEqual(S.SENIOR_SHARE, 0.163)
+        self.assertTrue(0.9 < S.senior_factor(100) < S.senior_factor(30) < 1)
+
+
+class Examples(unittest.TestCase):
+    def test_bigger_faster_scores_less(self):
+        big = S.crossing(6, 6969, 37, 160, 98)    # 19th Ave at Noriega
+        mid = S.crossing(2, 1673, 29, 1549, 38)   # 17th St at Clayton
+        quiet = S.crossing(2, 150, 23, 100, 30)
+        self.assertTrue(big["share"] < mid["share"] < quiet["share"])
+        self.assertEqual(big["grade"], "D")
+        self.assertLess(big["share"], 0.2)
+
+
+class Bike(unittest.TestCase):
+    def test_equation(self):
+        # Huff and Liggett 2014 Table 10 defaults: Wcd 66, 200 + 400 + 300 an hour on 1 through lane, Wol 11, Wbl 6,
+        # parking occupied so the shoulder doesn't count. Our inputs: two-way 1,800 on 2 lanes is the same flow.
+        want = 4.1324 + 0.0153 * 66 - 0.2144 * (11 + 6) + 0.0066 * (200 + 400 + 300) / (4 * 1)
+        self.assertAlmostEqual(S.bike_terms(66, 17, 1800, 2)["score"], want)
+
+    def test_traffic_width_and_lanes(self):
+        quiet = S.bike_crossing(40, 200, 2)
+        self.assertGreater(quiet["share"], S.bike_crossing(40, 1200, 2)["share"])   # busier street ridden
+        self.assertGreater(quiet["share"], S.bike_crossing(80, 200, 2)["share"])    # wider street crossed
+        self.assertGreater(S.bike_crossing(40, 200, 2, S.BIKE_LANE_FT)["share"], quiet["share"])   # a bike lane
+
+    def test_stored_fit(self):
+        f = S.bike_fit()
+        self.assertEqual((f["A"], f["B"]), (S.BIKE_FIT["A"], S.BIKE_FIT["B"]))
+        self.assertAlmostEqual(S.bike_share_from_score(f["score_at_plts2"]), 0.66, places=2)
+
+    def test_band_keeps_order(self):
+        for fit in S.bike_fit_band().values():
+            a, b = fit["A"], fit["B"]
+            self.assertGreater(S.bike_share_from_score(2.0, a, b), S.bike_share_from_score(4.0, a, b))
+
+
+class Network(unittest.TestCase):
+    def test_walk_signal_scored(self):
+        net = TC.toy()
+        net.signal.add(2)
+        c = net.crossing("walk", 0, 2, (2, 3))   # A St walker crossing B St at a signal
+        self.assertEqual(c["control"], "signal")
+        self.assertTrue(0 < c["share"] < 1)
+        self.assertEqual(c["lanes"], 4)
+        self.assertEqual(c["vph"], 900.0)
+        self.assertEqual(c["width_src"], "lanes")
+        bike = net.crossing("bike", 0, 2, (2, 3))   # riding A St straight through the signal across B St
+        self.assertEqual(bike["control"], "signal")
+        self.assertTrue(0 < bike["share"] < 1)
+        easier = net.crossing("walk", 2, 2, (0, 1))   # crossing quiet A St at the same signal
+        self.assertGreater(easier["share"], c["share"])
+
+    def test_no_turn_on_red(self):
+        self.assertLess(S.turning_vph(900, 50, 0.0), S.turning_vph(900, 50))
+        self.assertGreater(S.crossing(4, 900, 30, 50, 60, ror_share=0.0)["share"], S.crossing(4, 900, 30, 50, 60)["share"])
+        plain = TC.toy()
+        plain.signal.add(2)
+        net = TC.toy_marked({"legs": [], "continental_nodes": [], "ntor_signal_nodes": [2]})
+        net.signal.add(2)
+        a, b = plain.crossing("walk", 0, 2, (2, 3)), net.crossing("walk", 0, 2, (2, 3))
+        self.assertEqual((a["no_turn_on_red"], b["no_turn_on_red"]), (False, True))
+        self.assertGreater(b["share"], a["share"])
+
+    def test_widths_used(self):
+        net = TC.toy()
+        net.signal.add(2)
+        net._sig = S.Inputs(net, widths={"3": 60.0, "4": 60.0})
+        c = net.crossing("walk", 0, 2, (2, 3))
+        self.assertEqual(c["width_ft"], 60.0)
+        self.assertEqual(c["width_src"], "row")
+        net._sig = S.Inputs(net, widths={"3": 12.0, "4": 12.0})   # under 20 ft on a two-way street: a data error
+        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["width_src"], "lanes")
+
+    def test_divided_street(self):
+        # 19th Ave at Noriega: two one-way carriageways of 3 lanes, both arms, each carriageway holding the pair's
+        # two-way total (the traffic layer's reading). One arm only must give the same lanes and width.
+        C = TC.C
+        B = {"cnn": ["n", "w1", "w2", "e1", "e2"], "name": ["NORIEGA ST"] + ["19TH AVE"] * 4, "cls": [5, 2, 2, 2, 2],
+             "lanes": [2, 3, 3, 3, 3], "dir": [1, 2, 2, 2, 2], "mph": [25, 30, 30, 30, 30],
+             "a": [0, 1, 0, 3, 0], "b": [1, 0, 2, 0, 4], "ft": [300] * 5}
+        inputs = {"speed": {}, "signal_nodes": [0], "stopped_approaches": [],
+                  "outbound_only": [[1, 1], [2, 0], [3, 0], [4, 4]]}
+        pairs = {1: 3, 3: 1, 2: 4, 4: 2}
+        vol = {0: 100.0, 1: 4600.0, 3: 4600.0, 2: 2300.0, 4: 2300.0}
+        net = C.ComfortNetwork(B, inputs, vol, {}, pairs)
+        net._sig = S.Inputs(net, widths={"w1": 41.0, "w2": 41.0, "e1": 41.0, "e2": 41.0})
+        both = net.crossing("walk", 0, 0, (1, 2, 3, 4))
+        self.assertEqual((both["lanes"], both["vph"], both["width_ft"]), (6, 4600.0, 82.0))
+        one = net.crossing("walk", 0, 0, (1, 3))
+        self.assertEqual((one["lanes"], one["vph"], one["width_ft"]), (6, 4600.0, 82.0))
+
+    def test_n15_cap(self):
+        self.assertEqual(S.hcm_terms(1, 2000, 30, 0, 10)["n15"], S.N15_CAP)
+
+    def test_bike_divided_approach(self):
+        # Riding one carriageway of 19th Ave through Noriega: the pair's lanes and its two-way volume once.
+        C = TC.C
+        B = {"cnn": ["n", "w1", "w2", "e1", "e2", "s"], "name": ["NORIEGA ST"] + ["19TH AVE"] * 4 + ["NORIEGA ST"],
+             "cls": [5, 2, 2, 2, 2, 5], "lanes": [2, 3, 3, 3, 3, 2], "dir": [1, 2, 2, 2, 2, 1],
+             "mph": [25, 30, 30, 30, 30, 25], "a": [0, 1, 0, 3, 0, 0], "b": [1, 0, 2, 0, 4, 5], "ft": [300] * 6}
+        inputs = {"speed": {}, "signal_nodes": [0], "stopped_approaches": [],
+                  "outbound_only": [[1, 1], [2, 0], [3, 0], [4, 4]]}
+        pairs = {1: 3, 3: 1, 2: 4, 4: 2}
+        vol = {0: 100.0, 5: 100.0, 1: 4600.0, 3: 4600.0, 2: 4600.0, 4: 4600.0}
+        net = C.ComfortNetwork(B, inputs, vol, {}, pairs)
+        net._sig = S.Inputs(net, widths={"n": 36.0, "s": 36.0})
+        along = net.crossing("bike", 1, 0, (0, 5))
+        self.assertEqual((along["approach_lanes"], along["approach_vph"]), (6, 4600.0))
+        self.assertAlmostEqual(along["n15"], 4600.0 / 24)
+        across = net.crossing("bike", 0, 0, (1, 2, 3, 4))   # riding Noriega across both carriageways
+        self.assertEqual(across["width_ft"], 2 * (11 * 3 + 16))
+        self.assertLess(across["share"], 0.75)
+
+    def test_fable_fixes(self):
+        import calm
+        # asymmetric pair map: 3 is paired to 1 but 1's entry names 5 (a carriageway split in two)
+        self.assertEqual(calm.street_arms([3, 1], {1: 5, 5: 1, 3: 1}), [[1, 3]])
+        # a carriageway met without its partner carries half the pair's two-way total
+        self.assertEqual(calm.arm_vehicles([1], {1: 3, 3: 1}, {1: 4000.0}), 2000.0)
+        self.assertEqual(calm.arm_vehicles([1, 3], {1: 3, 3: 1}, {1: 4000.0, 3: 4000.0}), 4000.0)
+        # a big street flagged stopped at a corner that isn't an all-way stop is still scored
+        net = TC.toy()
+        net.vol = {0: 50.0, 1: 50.0, 2: 1500.0, 3: 1500.0}
+        net.stopped = {(2, 2), (3, 2)}   # B St (4 lanes, 1,500 an hour) flagged; A St not
+        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["control"], "none")
+        net.stopped = {(0, 2), (1, 2), (2, 2), (3, 2)}   # a real all-way stop
+        self.assertEqual(net.crossing("walk", 0, 2, (2, 3))["control"], "stop")
+        # a signal street with no figure takes its class's per-lane median times its lanes
+        net = TC.toy()
+        net.signal.add(2)
+        net.vol = {0: 50.0, 1: 50.0}
+        net._sig = S.Inputs(net, widths={})
+        net._sig.per_lane = {3: 100.0}
+        c = net.crossing("walk", 0, 2, (2, 3))
+        self.assertEqual((c["vph"], c["vol_src"]), (400.0, "class"))
+
+    def test_path_corner_unscored(self):
+        net = TC.toy()
+        net.signal.add(2)
+        net.walk_role = [False, False, True, True]
+        self.assertIsNone(net.crossing("walk", 0, 2, (2, 3))["share"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,198 @@
+{
+ "comfort_pct": 70,
+ "competitive": 1.5,
+ "kinds": {
+  "bart": {
+   "both": 509821,
+   "default": 525417,
+   "kids": 513662,
+   "label": "BART station",
+   "of": 873965,
+   "seniors": 510666
+  },
+  "caltrain": {
+   "both": 64100,
+   "default": 121737,
+   "kids": 73614,
+   "label": "Caltrain station",
+   "of": 873965,
+   "seniors": 68572
+  },
+  "clinic": {
+   "both": 466048,
+   "default": 487240,
+   "kids": 476255,
+   "label": "Doctor or clinic",
+   "of": 873965,
+   "seniors": 467263
+  },
+  "coffee": {
+   "both": 603300,
+   "default": 675996,
+   "kids": 650570,
+   "label": "Coffee shop",
+   "of": 873965,
+   "seniors": 607427
+  },
+  "commercial": {
+   "both": 757738,
+   "default": 846607,
+   "kids": 837098,
+   "label": "Shops and services",
+   "of": 873965,
+   "seniors": 758475
+  },
+  "elementary": {
+   "both": 319375,
+   "default": 567293,
+   "kids": 488784,
+   "label": "Elementary school",
+   "of": 873965,
+   "seniors": 345014
+  },
+  "ggp": {
+   "both": 307450,
+   "default": 349548,
+   "kids": 321496,
+   "label": "Golden Gate Park",
+   "of": 873965,
+   "seniors": 310767
+  },
+  "grocery": {
+   "both": 657598,
+   "default": 726693,
+   "kids": 703960,
+   "label": "Any grocery store",
+   "of": 873965,
+   "seniors": 660280
+  },
+  "hardware": {
+   "both": 502737,
+   "default": 544844,
+   "kids": 524142,
+   "label": "Hardware store",
+   "of": 873965,
+   "seniors": 503859
+  },
+  "high": {
+   "both": 1853,
+   "default": 2012,
+   "kids": 1919,
+   "label": "High school",
+   "of": 14605,
+   "seniors": 1853,
+   "unit": "SFUSD students"
+  },
+  "laundry": {
+   "both": 630321,
+   "default": 707730,
+   "kids": 685842,
+   "label": "Laundromat",
+   "of": 873965,
+   "seniors": 632933
+  },
+  "library": {
+   "both": 552750,
+   "default": 596900,
+   "kids": 578461,
+   "label": "Library",
+   "of": 873965,
+   "seniors": 554025
+  },
+  "major": {
+   "both": 426297,
+   "default": 439337,
+   "kids": 428752,
+   "label": "Major grocery store",
+   "of": 873965,
+   "seniors": 430215
+  },
+  "middle": {
+   "both": 111930,
+   "default": 199205,
+   "kids": 147077,
+   "label": "Middle school",
+   "of": 873965,
+   "seniors": 116644
+  },
+  "park": {
+   "both": 686175,
+   "default": 834536,
+   "kids": 814458,
+   "label": "All parks",
+   "of": 873965,
+   "seniors": 690557
+  },
+  "park50": {
+   "both": 311770,
+   "default": 410166,
+   "kids": 381443,
+   "label": "Large parks (> 50 acres)",
+   "of": 873965,
+   "seniors": 312428
+  },
+  "pharmacy": {
+   "both": 543237,
+   "default": 584884,
+   "kids": 563752,
+   "label": "Pharmacy",
+   "of": 873965,
+   "seniors": 545759
+  },
+  "pizza": {
+   "both": 510639,
+   "default": 556714,
+   "kids": 534414,
+   "label": "Pizza",
+   "of": 873965,
+   "seniors": 515521
+  },
+  "post": {
+   "both": 544683,
+   "default": 586017,
+   "kids": 563773,
+   "label": "Post office",
+   "of": 873965,
+   "seniors": 545730
+  },
+  "restaurant": {
+   "both": 679539,
+   "default": 765854,
+   "kids": 747117,
+   "label": "Restaurant",
+   "of": 873965,
+   "seniors": 681231
+  },
+  "work": {
+   "both": 225712,
+   "default": 232561,
+   "kids": 227503,
+   "label": "Work",
+   "of": 401338,
+   "seniors": 226731,
+   "unit": "commuters"
+  }
+ },
+ "params": {
+  "kids": {
+   "cross_max_lanes_dir": 1,
+   "cross_max_mph": 25,
+   "ride_max_ft": 10560.0,
+   "ride_mph": 5.0,
+   "steep_max_pct": null,
+   "tobler": true,
+   "walk_fpm": null,
+   "walk_max_ft": 5280.0
+  },
+  "seniors": {
+   "cross_max_lanes_dir": null,
+   "cross_max_mph": null,
+   "ride_max_ft": null,
+   "ride_mph": null,
+   "steep_max_pct": 8.33,
+   "tobler": true,
+   "walk_fpm": 180.0,
+   "walk_max_ft": 2640.0
+  }
+ }
+}

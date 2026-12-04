@@ -117,9 +117,14 @@
    "reason": "Opting into SB 720's civil fine is a funding and legal route to more red-light camera sites, so its benefit is that of red-light cameras."
   },
   "community-area-safety-plans": {
-   "class": "fix",
-   "parent": null,
-   "reason": "Kept as its own fix: SF runs it as a program with its own budget and plans (decided 2026-12-03)."
+   "class": "step",
+   "parent": [
+    "curb-extension-tighter-corner",
+    "new-traffic-signal",
+    "vertical-calming-residential",
+    "high-visibility-crosswalk"
+   ],
+   "reason": "A neighbourhood planning process whose crash cut comes from the bulb-outs, signals, signs and calming it installs, all listed separately."
   },
   "connected-network-plan": {
    "class": "step",

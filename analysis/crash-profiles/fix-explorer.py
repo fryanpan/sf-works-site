@@ -282,7 +282,7 @@ DISPLAY = {
     "blind-spot-and-lane-keeping-assist": "Blind spot and lane departure warning",
     "citywide-speed-camera-network": "Citywide speed camera network",
     "civil-red-light-penalty-opt-in": "Civil red-light tickets to fund more cameras",
-    "community-area-safety-plans": "Neighborhood packages of bulb-outs, signals and calming",
+    "community-area-safety-plans": "Neighborhood safety plans",
     "muni-corridor-package": "Muni corridor packages on every frequent bus line",
     "muni-frequency-10pct": "Muni: 10% more trips on every frequent bus line",
     "muni-signal-priority": "Muni signal priority on every frequent bus line",

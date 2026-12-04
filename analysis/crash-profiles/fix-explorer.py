@@ -143,27 +143,22 @@ QUAL = {"proxy": "a stand-in", "upper bound": "an upper bound", "floor": "a floo
 
 
 def in_place_line(fid, st, dep, built, card):
-    """How much SF already has: tag, a short "N% done (of <unit>)" or "% done unknown" for the ranked list; text, the
-    card's line with the count, the year it began and what the figures count because of it. The share is
+    """How much SF already has. pct, the Done so far column: the share ("38%") or "Unknown". text, the row's detail:
+    the share of what, the count, the year it began and what the figures count because of it. The share is
     fix-status.json's; the built count, where we hold one, is BUILT's."""
     st = st or {}
     dep = dep or {}
-    sh = st.get("share_in_place")
+    sh = built["share"] if built else st.get("share_in_place")
     unit = built["unit"] if built else dep.get("u") or (st.get("denominator") if isinstance(st.get("denominator"), str) else None)
+    pct = "Unknown" if sh is None else "<1%" if 0 < sh < 0.01 else "%d%%" % round(100 * sh)
+    head = "Unknown" if sh is None else ("under 1%" if pct == "<1%" else pct) + (" of %s" % unit if unit else "")
     if built:
-        sh = built["share"]
-    if sh is None:
-        tag = "% done unknown"
-    else:
-        tag = ("under 1%" if 0 < sh < 0.01 else "%d%%" % round(100 * sh)) + " done" + (" (of %s)" % unit if unit else "")
-        tag = tag[0].upper() + tag[1:]
-    if built:
-        return {"tag": tag, "text": "%s: %s; counts the rest" % (tag, built["text"]), "source": built["source"], "url": built["url"]}
+        return {"pct": pct, "text": "%s: %s; the figures count the rest" % (head, built["text"]), "source": built["source"], "url": built["url"]}
     if card:
-        return {"tag": tag, "text": "%s: %s" % (tag, card["text"]), "source": card.get("source"), "url": card.get("url")}
+        return {"pct": pct, "text": "%s: %s" % (head, card["text"]), "source": card.get("source"), "url": card.get("url")}
     src = {"source": "source", "url": st.get("source_url")} if st.get("source_url") else {"source": None, "url": None}
     if sh is None:
-        return dict(src, tag=tag, text="% done unknown; counts every eligible place")
+        return dict(src, pct=pct, text="Unknown; the figures count every eligible place")
     cnt = []
     if dep.get("d") is not None and dep.get("e") is not None:
         cnt.append("{:,} of {:,}".format(*(int(x) if float(x).is_integer() else x for x in (dep["d"], dep["e"]))))
@@ -171,9 +166,10 @@ def in_place_line(fid, st, dep, built, card):
         cnt.append(QUAL.get(dep["q"], dep["q"]))
     since = st.get("since")
     since = ", since %s" % since.split(";")[0].split(" (")[0] if since and since[:1].isdigit() else ""
-    rest = ("; counts every eligible place" if sh == 0 else
-            "; listed under Already in place" if sh >= 0.9 else "; counts the rest")
-    return dict(src, tag=tag, text="%s%s%s%s" % (tag, " (%s)" % "; ".join(cnt) if cnt else "", since, rest))
+    rest = ("; the figures count every eligible place" if sh == 0 else
+            "; listed under Already in place, not ranked" if sh >= 0.9 else "; the figures count the rest")
+    head = head[0].upper() + head[1:]
+    return dict(src, pct=pct, text="%s%s%s%s" % (head, " (%s)" % "; ".join(cnt) if cnt else "", since, rest))
 
 
 OPPOSE_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "opposition.json")
@@ -1559,6 +1555,7 @@ table.bud th:first-child, table.bud td:first-child { text-align:left; }
 .tag.ns { background:#fff; color:#59626f; border:1px solid var(--line); }
 .legend { color:var(--muted); font-size:12px; margin:8px 0 0; line-height:1.7; }
 .legend .tag { margin-left:0; }
+td.dn { white-space:nowrap; } @media (max-width: 600px) { td.dn { font-size:12px; } }
 .full { display:block; color:var(--muted); font-size:12.5px; margin:4px 0 2px; }
 .steps li .more .full { margin:0 0 4px; }
 .gb tr.rest td { border-top:1px solid var(--line); }
@@ -1743,26 +1740,8 @@ function alone(i, m) {
   const a = m === 'k' ? F[i].ak : F[i].ah;
   return a ? more(a.mid, m === 'k' ? ' KSI' : ' hurt') : 'Not counted';
 }
-const LEG = {
-  'Covers a whole area': "a law, rule, program or network placed across neighborhoods or the city, which says where it goes, not how much is built",
-  'Full effect in 15 to 20 years': 'a rule for new cars, which works once most cars on the road have it',
-  'Rough count of where it fits': "the city's data on where it could go is rough",
-  'Left out of the stack': "it can't be counted, or it helps no one the fixes before it left",
-  'Low estimate: no calmer': "ranks after every fix whose low estimate makes some street calmer",
-};
-function tagList(id, ns) { const f = F[id], t = [];
-  if (!f) return t;
-  if (f.area) t.push('Covers a whole area');
-  if (f.phase) t.push('Full effect in 15 to 20 years');
-  if (f.lowconf) t.push('Rough count of where it fits');
-  if (ns && coverOf(id)) t.push('Already counted under ' + F[coverOf(id)].name); else if (ns && !STACKED.has(id)) t.push('Left out of the stack');
-  if (S.by === 'c' && F[id] && F[id].calm && F[id].calm.m > 0 && lowZero(id)) t.push('Low estimate: no calmer');
-  return t; }
-const tagHtml = k => `<span class="tag${k === 'Covers a whole area' ? '' : k === 'Left out of the stack' || k.startsWith('Already counted under') ? ' ns' : ' q'}">${esc(k)}</span>`;
-const tags = (id, ns) => tagList(id, ns).map(tagHtml).join('');
-function legend(ids, ns) { const seen = new Set(); ids.forEach(i => tagList(i, ns).forEach(k => seen.add(k)));
-  const ks = Object.keys(LEG).filter(k => seen.has(k));
-  return ks.length ? `<p class="legend">${ks.map(k => `${tagHtml(k)} ${LEG[k]}`).join('. ')}.</p>` : ''; }
+const tags = () => '';   // no chips in any list (Bryan, 2026-12-03); what they said is in the row's detail
+const legend = () => '';
 const fullName = id => '';  // the record's long name lists its study cities, which About and Sources carry
 
 function chips(el, items, key, after) {
@@ -1928,7 +1907,7 @@ function drawSteps(scroll) {
       : s.add === 0 ? 'No city cost at this step.' : 'About ' + (m === 'h' ? money(s.add / Math.max(s.dh, 1e-9)) + ' per person hurt avoided' : money(s.add / Math.max(s.dk, 1e-9)) + ' per person killed or seriously hurt avoided') + ' at this step.';
     return `<li data-i="${i}" class="${i === S.step ? 'sel' : ''}${i === OPEN ? ' open' : ''}" aria-expanded="${i === OPEN}"><span class="n">${i + 1}</span><span>${esc(f.name)}${tags(s.id)}</span><span class="v${m === 'c' && s.cn ? ' ns' : ''}">${v}</span>
       <span class="more">${fullName(s.id)}${esc(f.how)}<br>${per}${f.ms ? ` Car trips fall to ${s.car}% of trips.` : ''}${infoBlock(s.id)}</span></li>`
-      + (st.covered[m][s.id] || []).map(j => `<li class="aside cov"><span></span><span>${esc(F[j].name)}<span class="tag ns">Already counted under the step above</span></span><span class="v">${alone(j, m)}</span></li>`).join(''); }).join('')
+      + (st.covered[m][s.id] || []).map(j => `<li class="aside cov"><span></span><span>${esc(F[j].name)}, already counted under the step above</span><span class="v">${alone(j, m)}</span></li>`).join(''); }).join('')
     + (st.nothing[m].length ? `<li class="aside" style="display:block">Add no one on what's left: ${st.nothing[m].map(j => `${esc(F[j].name)} (alone, ${alone(j, m)})`).join('; ')}.</li>` : '');
   const endCar = steps.length ? steps[steps.length - 1].car : D.about.car_today;
   document.getElementById('stepLegend').innerHTML = (endCar < D.about.car_today ? `<p class="legend">Car trips: ${D.about.car_today}% of trips today, ${endCar}% with every fix here, from the fixes that measured fewer car trips.</p>` : '') + legend(steps.map(s => s.id))
@@ -2029,18 +2008,18 @@ function drawRank() {
   const lo = Math.min(0, ...sized.map(i => val(i).low != null ? val(i).low : val(i).mid));
   const hi = Math.max(1e-9, ...sized.map(i => val(i).high != null ? val(i).high : val(i).mid));
   const W = 150, X = v => 6 + (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * (W - 12);
-  const inl = i => phone() && i === S.fix ? `<tr class="inl"><td colspan="4">${fixDetail(i)}</td></tr>` : '';
+  const inl = i => phone() && i === S.fix ? `<tr class="inl"><td colspan="5">${fixDetail(i)}</td></tr>` : '';
   const svg = a => `<svg width="${W}" height="16"><line x1="${X(lo)}" x2="${X(hi)}" y1="8" y2="8" stroke="#eceff2"/>${lo < 0 ? `<line x1="${X(0)}" x2="${X(0)}" y1="3" y2="13" stroke="#9aa3ad"/>` : ''}<line x1="${X(a.low != null ? a.low : a.mid)}" x2="${X(a.high != null ? a.high : a.mid)}" y1="8" y2="8" stroke="#2f7d76" stroke-width="2.5" opacity="0.6"/><circle cx="${X(a.mid)}" cy="8" r="4.5" fill="#2f7d76"/></svg>`;
   const n = Object.keys(F).length;
   document.getElementById('rankTitle').textContent = `Solutions (${ids.length}${ids.length < n ? ' of ' + n : ''})`;
   document.getElementById('rankNote').textContent = S.dist && !['h', 'k'].includes(S.by) ? 'Citywide figures. ' : '';
   const t = document.getElementById('rankTable');
-  t.innerHTML = `<tr class="axis"><td></td><td class="wideOnly"></td><td class="v axt">${esc(B.head)}</td><td class="v axt">Cost a year</td></tr>`
+  t.innerHTML = `<tr class="axis"><td></td><td class="wideOnly"></td><td class="v axt">${esc(B.head)}</td><td class="v axt">Cost a year</td><td class="v axt dn">Done so far</td></tr>`
     + ids.map(i => { const f = F[i], a = val(i);
-      return `<tr class="row ${i === S.fix ? 'sel' : ''}${a ? '' : ' unsz'}" data-i="${i}"><td class="name">${esc(f.name)}${tags(i, true)}${f.inplace ? `<span class="tag dep">${esc(f.inplace.tag)}</span>` : ''}</td><td class="wideOnly">${a ? svg(a) : ''}</td><td class="v">${a ? B.fmt(a.mid) : B.none(i)}</td><td class="v">${f.nst ? 'In other programs' : f.cost ? money(f.cost.mid) : 'Not priced'}</td></tr>` + inl(i); }).join('');
+      return `<tr class="row ${i === S.fix ? 'sel' : ''}${a ? '' : ' unsz'}" data-i="${i}"><td class="name">${esc(f.name)}</td><td class="wideOnly">${a ? svg(a) : ''}</td><td class="v">${a ? B.fmt(a.mid) : B.none(i)}</td><td class="v">${f.nst ? 'In other programs' : f.cost ? money(f.cost.mid) : 'Not priced'}</td><td class="v dn">${f.inplace ? esc(f.inplace.pct) : 'Unknown'}</td></tr>` + inl(i); }).join('');
   const done = Object.keys(F).filter(i => F[i].done && !F[i].merged && (S.lever === 'all' || F[i].lever === S.lever));
   document.getElementById('rankLegend').innerHTML = legend(ids, true)
-    + (done.length ? `<p class="legend"><b>Already in place</b> (90% or more built, so not ranked): ${done.map(i => `${esc(F[i].name)} (${esc(F[i].inplace.tag.toLowerCase())})`).join('; ')}.</p>` : '');
+    + (done.length ? `<p class="legend"><b>Already in place</b> (90% or more built, so not ranked): ${done.map(i => `${esc(F[i].name)} (${esc(F[i].inplace.pct)})`).join('; ')}.</p>` : '');
   t.onclick = e => { const tr = e.target.closest('tr.row'); if (!tr) return;
     S.fix = phone() && S.fix === tr.dataset.i ? null : tr.dataset.i; drawRank(); writeHash();
     if (phone()) { const now = document.querySelector(`#mid tr.row[data-i="${CSS.escape(tr.dataset.i)}"]`); if (now) now.scrollIntoView({ block: 'nearest' }); } };
@@ -2112,10 +2091,12 @@ function fixDetail(id) {
   if (f.plan) rows.push(["The plan's own figure", `${esc(f.plan.text)} (<a href="${esc(f.plan.url)}" target="_blank" rel="noopener">${esc(f.plan.source)}</a>)`]);
   if (f.needs) rows.push(['Needs', esc(f.needs.join('; '))]);
   if (f.incl) rows.push(['Includes', esc(f.incl.join('; '))]);
-  if (f.inplace) rows.unshift(['In place in SF', esc(f.inplace.text) + (f.inplace.url ? ` (<a href="${esc(f.inplace.url)}" target="_blank" rel="noopener">${esc(f.inplace.source || 'source')}</a>)` : '')]);
+  if (f.inplace) rows.unshift(['Done so far', esc(f.inplace.text) + (f.inplace.url ? ` (<a href="${esc(f.inplace.url)}" target="_blank" rel="noopener">${esc(f.inplace.source || 'source')}</a>)` : '')]);
   if (f.lowconf) rows.push(['Rough count of where it fits', esc(f.lowconf)]);
   if (f.sf) rows.push(["SF's own result", esc(f.sf)]);
-  if (coverOf(id)) rows.push(['In the stack', `Covers the same ground as ${esc(F[coverOf(id)].name)}`]);
+  if (coverOf(id)) rows.push(['In the stack', `Already counted under ${esc(F[coverOf(id)].name)}`]);
+  else if (!STACKED.has(id)) rows.push(['In the stack', "Left out: it can't be counted, or it helps no one the fixes before it left"]);
+  if (f.phase) rows.push(['Full effect', 'Takes 15 to 20 years, once most cars on the road have it']);
   const inf = f.info || {}, op = c.opp;
   if (inf.who) rows.push(['Who decides', `${inf.bodies.length ? `<b>${esc(inf.bodies.join(', '))}.</b> ` : ''}${esc(inf.who)}${links(inf.law)}`]);
   if (op && op.st) rows.push(['Key steps', esc(op.st)]);
@@ -2139,7 +2120,7 @@ function about() {
   <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
   <p><b>What SF's own results did.</b> Where SF has tested a fix on its own streets, its result sets the low end where the studies were more hopeful:</p>
   <ul>${a.sf.map(s => `<li>${esc(s.fixes.join('; '))}: ${esc(s.what)}. Low end set to ${s.low < 0 ? pct(-s.low) + ' more crashes' : s.low === 0 ? 'no effect' : pct(s.low) + ' fewer'}.</li>`).join('')}</ul>
-  <p><b>Markers.</b> <i>Covers a whole area</i>: the fix is placed across the city, a district or a zone (a law, a vehicle rule, a program or a network) rather than at chosen corners or streets. It says where the fix goes, not how much of it is built. <i>Rough count of where it fits</i>: the city data that decides where the fix could go is shaky, so how much of each group it reaches is a rough figure. <i>Already counted under</i> another fix: the two are versions of one another, so the stack counts the other. <i>Left out of the stack</i>: it can't be counted, or it helps no one the fixes before it left.</p>
+  <p><b>Done so far.</b> The share of the places a fix could go that SF already has, from fixes/fix-status.json (each fix's count, source and since-year are in its detail). A fix's figures count only the places left; one at 90% or more is listed as already in place and is not ranked.</p>
   <p><b>Place and bike traffic stress.</b> ${a.tech.map(esc).join(' ')}</p>
   <p><b>Study terms.</b> ${a.glossary}</p>
   <p><b>Gaps.</b> ${a.computable} of ${a.fixes} fixes can be counted and ${a.ranked} ranked, so the stacks understate what a full package could do. The most common reasons a fix and group can't be counted:</p>

@@ -1836,6 +1836,54 @@
     ],
     "note": "Fire is not a recorded veto: SFFD reviews but has no veto, and its one alleged veto was Holloway in 2020, second-hand [secondary — verify, per note research/notes/slow-streets-2026-11/2026-11-09-objections.md]. Opponents can refer a closure resolution or appeal a CEQA exemption, as the Page Street appeal did and lost [primary — read 2026-10-31, per note research/notes/low-traffic-cells-2026-11/2026-11-05-what-we-know.mdx]. Camera filters face the separate state-law bar (see camera-enforced-filters-state-law)."
   },
+  "ltn-cells-calmed-bike-corridors": {
+    "level": "high",
+    "level_why": "SF has never proposed a cell; the single diverters that would make one were dropped for lack of \"consensus\" on Lake (2022) and Noe (2024), and the Duboce Triangle study born of that fight has stalled.",
+    "who": [
+      {
+        "party": "Duboce Triangle Neighborhood Association",
+        "position": "sought changes: study the whole area before any diverter",
+        "why": "Asked SFMTA to \"consider the impacts of their implementation on the rest of the neighborhood\" [primary — read 2026-11-09, per note research/notes/low-traffic-cells-2026-11/2026-11-09-duboce-stall.md]",
+        "source": "DTNA meeting report, 2024-08-02, https://dtna.org/Minutes/13389588 [primary — read 2026-11-09, per note research/notes/low-traffic-cells-2026-11/2026-11-09-duboce-stall.md]"
+      },
+      {
+        "party": "Supervisor Rafael Mandelman (District 8)",
+        "position": "sought changes",
+        "why": "SFMTA \"should be looking at the broader picture rather than focusing on single streets\" [primary — read 2026-11-09, per note research/notes/low-traffic-cells-2026-11/2026-11-09-duboce-stall.md]",
+        "source": "DTNA meeting report, 2024-08-02, https://dtna.org/Minutes/13389588 [primary — read 2026-11-09, per note research/notes/low-traffic-cells-2026-11/2026-11-09-duboce-stall.md]"
+      },
+      {
+        "party": "Lake Street opponents (organised neighbors)",
+        "position": "opposed diverters",
+        "why": "\"Not against slow streets we are against how this was done. No outreach, no traffic study, no EIR.\" (as quoted by The Frisc) [secondary — verify, per note research/notes/slow-streets-2026-11/2026-11-09-objections.md]",
+        "source": "The Frisc, 2021-12-20, https://thefrisc.com/sf-could-see-a-permanent-slow-street-given-back-to-cars-for-the-first-time-8f8c6cc71b8b [secondary — verify, per note research/notes/slow-streets-2026-11/2026-11-09-objections.md]"
+      },
+      {
+        "party": "Mission Merchants",
+        "position": "opposed the Capp and Shotwell filters",
+        "why": "unknown in the note [primary — read 2026-11-05, per note research/notes/low-traffic-cells-2026-11/2026-11-05-what-we-know.mdx]",
+        "source": "SFMTA staff report, https://www.sfmta.com/fr/media/45217/download [primary — read 2026-11-05, per note research/notes/low-traffic-cells-2026-11/2026-11-05-what-we-know.mdx]"
+      }
+    ],
+    "history": [
+      {
+        "date": "2022-07",
+        "what": "Lake Street diverters dropped; staff \"unable to reach the level of consensus needed to approve traffic diversion changes\"",
+        "source": "SFMTA, Lake Street next steps, 2022-07-01, https://www.sfmta.com/index%2ephp/project-updates/lake-street-next-steps-july-1-2022 [primary — read 2026-11-09, per note research/notes/slow-streets-2026-11/2026-11-09-objections.md]"
+      },
+      {
+        "date": "2024-08",
+        "what": "Noe and 15th diverter dropped: \"We don't yet have consensus\"",
+        "source": "Streetsblog SF, 2024-08-20, https://sf.streetsblog.org/2024/08/20/traffic-diverter-removed-from-plan-for-slow-noe-street [secondary — read 2026-11-09, per note research/notes/low-traffic-cells-2026-11/2026-11-09-duboce-stall.md]"
+      },
+      {
+        "date": "2026-09-30",
+        "what": "Duboce Triangle study grant expired with the final report still pending, about nine months late; no reason published",
+        "source": "SFCTA allocation memo, PDF p. 41, https://www.sfcta.org/sites/default/files/2025-02/SFCTA_Board_Item6_PropLAllocationsMEMO_2025-02-25.pdf [primary — read 2026-11-09, per note research/notes/low-traffic-cells-2026-11/2026-11-09-duboce-stall.md]"
+      }
+    ],
+    "note": "Fire is not a recorded veto: SFFD reviews but has no veto, and its one alleged veto was Holloway in 2020, second-hand [secondary — verify, per note research/notes/slow-streets-2026-11/2026-11-09-objections.md]. Opponents can refer a closure resolution or appeal a CEQA exemption, as the Page Street appeal did and lost [primary — read 2026-10-31, per note research/notes/low-traffic-cells-2026-11/2026-11-05-what-we-know.mdx]. Camera filters face the separate state-law bar (see camera-enforced-filters-state-law)."
+  },
   "mass-media-with-dui-enforcement": {
     "level": "unknown",
     "level_why": "No opposition to paid DUI media found in SF's record; it is cheap and needs no new law. With no record either way, the level is unknown [inference — mine].",

@@ -45,7 +45,7 @@ alternative in place of a cheaper one where it raises their end (swap_pass()).
 A fix a count's stack leaves out is listed
 under the step it is a version of, or as adding nothing on what is left.
 
-The Solutions view lists every fix on its own, sorted by its stand-alone effect
+The Knowledge Base view (formerly Solutions; its hash is still v=rank) lists every fix on its own, sorted by its stand-alone effect
 on one outcome: calm routes (the default; outcomes.py and lib/calm.py, the mean
 of the bike and walk shares), people hurt, people killed or seriously hurt, car
 trips cut (fixes/mode-shift.json) or premature deaths avoided by more walking
@@ -135,7 +135,7 @@ GUIDES = [
 GUIDE_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "guidance-lists.json")
 # Who decides each fix, where it has been used and studied, researched per fix with provenance tags.
 WHO_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "who-decides.json")
-# The Solutions view's per-fix extras, each optional until its research lands: how much of SF a fix already covers,
+# The Knowledge Base view's per-fix extras, each optional until its research lands: how much of SF a fix already covers,
 # who is likely to oppose it and what steps it needs, and a photo with its credit (files in IMAGE_DIR).
 DEPLOY_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "deployment.json")
 STATUS_FILE = os.path.join(ROOT, "analysis", "crash-profiles", "fixes", "fix-status.json")
@@ -1597,7 +1597,7 @@ td.dn { white-space:nowrap; } @media (max-width: 600px) { td.dn { font-size:12px
   <nav aria-label="Views">
     <button data-view="stack" aria-pressed="true">Stacking Fixes</button>
     <button data-view="groups" aria-pressed="false">Crash Groups</button>
-    <button data-view="rank" aria-pressed="false">Solutions</button>
+    <button data-view="rank" aria-pressed="false">Knowledge Base</button>
   </nav>
   <button id="share" class="share" title="Copy a link to this view">Share</button>
 </header>
@@ -1641,7 +1641,7 @@ td.dn { white-space:nowrap; } @media (max-width: 600px) { td.dn { font-size:12px
       <p class="note" id="groupFoot"></p>
     </div>
     <div class="view" data-for="rank">
-      <h2 id="rankTitle">Solutions</h2>
+      <h2 id="rankTitle">Knowledge Base</h2>
       <table class="rk" id="rankTable"></table>
       <p class="note"><span id="rankNote"></span>Each fix on its own, a year, at every place of its kind in SF.<span class="wideOnly"> Dot: middle estimate; line: low to high.</span></p>
       <div id="rankLegend"></div>
@@ -2011,7 +2011,7 @@ function drawRank() {
   const inl = i => phone() && i === S.fix ? `<tr class="inl"><td colspan="5">${fixDetail(i)}</td></tr>` : '';
   const svg = a => `<svg width="${W}" height="16"><line x1="${X(lo)}" x2="${X(hi)}" y1="8" y2="8" stroke="#eceff2"/>${lo < 0 ? `<line x1="${X(0)}" x2="${X(0)}" y1="3" y2="13" stroke="#9aa3ad"/>` : ''}<line x1="${X(a.low != null ? a.low : a.mid)}" x2="${X(a.high != null ? a.high : a.mid)}" y1="8" y2="8" stroke="#2f7d76" stroke-width="2.5" opacity="0.6"/><circle cx="${X(a.mid)}" cy="8" r="4.5" fill="#2f7d76"/></svg>`;
   const n = Object.keys(F).length;
-  document.getElementById('rankTitle').textContent = `Solutions (${ids.length}${ids.length < n ? ' of ' + n : ''})`;
+  document.getElementById('rankTitle').textContent = `Knowledge Base (${ids.length}${ids.length < n ? ' of ' + n : ''})`;
   document.getElementById('rankNote').textContent = S.dist && !['h', 'k'].includes(S.by) ? 'Citywide figures. ' : '';
   const t = document.getElementById('rankTable');
   t.innerHTML = `<tr class="axis"><td></td><td class="wideOnly"></td><td class="v axt">${esc(B.head)}</td><td class="v axt">Cost a year</td><td class="v axt dn">Done so far</td></tr>`

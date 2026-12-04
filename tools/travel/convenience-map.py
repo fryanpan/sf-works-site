@@ -406,12 +406,10 @@ PARK_SOURCE = ("MTC Travel Model One TERMINAL time of the home zone and the dest
 # as long as driving and still be sufficiently competitive"; van Exel and Rietveld 2010 find drivers who regularly use
 # transit perceive it at 1.6x car time. We take the strict end of that band.
 COMPETITIVE = 1.5
-# The reader can switch the cut to 2x in the map's Advanced options (Bryan, 2026-12-02: "Let
-# the reader choose in advanced options a 2x cutoff vs a 1.5x cutoff and default to 1.5x"); the build writes each
-# cut-dependent figure at ALT_CUT too, under map.json's "cut2". Bryan, 2026-12-03, by voice: "can we make it possible
-# to change the switching threshold to 1.1? That's what the research shows is needed to mode shift a household member
-# where everyone who needs to travel has a car", so each figure is written at every cut in ALT_CUTS, under
-# map.json's alt_key(cut): "cut2" and "cut1.1"
+# School trips count at ALT_CUT (Bryan, 2026-12-03: "Okay, let's use 2x for school trips") and the car switch puts the
+# 1.5x trips at 1.1x (Bryan, 2026-12-03: "add a slider that says whether family already owns a car? If so, make all of
+# the places that have a 1.5x multiplier 1.1x"), so each cut-dependent figure is also written at every cut in
+# ALT_CUTS, under map.json's alt_key(cut): "cut2" and "cut1.1". The page has no control to pick a cut (2026-12-04).
 ALT_CUT = 2.0
 ALT_CUTS = (ALT_CUT, 1.1)
 
@@ -1332,7 +1330,7 @@ def assigned_shares(geoids, pop, blocks, home_end):
     def verdict(x, car):
         if car is None or not car:
             return None
-        bc = bike_rule(x["bike_c"], x["walk_c"], x.get("bike_c_walk"))
+        bc = bike_rule(x["bike_c"], None, x.get("bike_c_walk"))
         opts = {"transit": x["transit"], "walk_c": x["walk_c"], "bike_c": bc}
         r = {m: (None if v is None else v / car) for m, v in opts.items()}
         b = [v for v in r.values() if v is not None]
@@ -2308,11 +2306,13 @@ def spread(per, wt):
     return w
 
 
-# A comfortable bike trip counts only when it is mostly ridden and beats walking (Bryan, 2026-12-02: "Nobody walks
-# their bike around -- you'd just choose to drive"; the trip he named walks "most of the trip with a bike"). Both
-# cuts are our own reading, not a published threshold: at most BIKE_WALK_MAX of the route's length walked with the bike
-# ("most" taken as over half), and faster than the comfortable walk to the same kind of place (bike + transit: faster
-# than transit without the bike). An option that fails is no option (None).
+# A comfortable bike trip counts only when it is mostly ridden (Bryan, 2026-12-02: "Nobody walks their bike around --
+# you'd just choose to drive"; the trip he named walks "most of the trip with a bike"). The cut is our own reading,
+# not a published threshold: at most BIKE_WALK_MAX of the route's length walked with the bike ("most" taken as over
+# half). A bike trip slower than the comfortable walk is kept: with Walk checked the best option is the walk anyway,
+# and with Walk unchecked the ride is the trip (2026-12-04: with only Bike checked, restaurants read near zero because
+# the build had dropped every bike trip the walk beat). Bike + transit still has to beat transit without the bike.
+# An option that fails is no option (None).
 BIKE_WALK_MAX = 0.50
 BIKE_RULE = True   # --no-bike-rule turns it off, to map-nobike.json only, for comparison
 
@@ -2340,7 +2340,8 @@ def bike_walk_share(PB, k, bi):
 
 def bike_rule(bike, walk, share=None):
     """bike minutes, or None when the trip walks the bike over BIKE_WALK_MAX of its length or is no faster than walk
-    (the comfortable walk; for bike + transit, transit)."""
+    (for bike + transit, transit; the comfortable bike passes walk=None, since a ride slower than the walk still counts
+    when Walk is unchecked)."""
     if bike is None or not BIKE_RULE:
         return bike
     if share is not None and share > BIKE_WALK_MAX:
@@ -2445,7 +2446,7 @@ def build():
                        **{m: [hmin[m][bi][j] for j in js] for m in ("walk", "walk_c", "bike", "bike_c")}}
                 # the bike rule, with each school route's walked share where high.json carries it
                 hw = HM.get("bike_c_walk")
-                per["bike_c"] = [bike_rule(b, w, hw[bi][j] if hw else None) for b, w, j in zip(per["bike_c"], per["walk_c"], js)]
+                per["bike_c"] = [bike_rule(b, None, hw[bi][j] if hw else None) for b, j in zip(per["bike_c"], js)]
                 x = spread(per, wt)
                 x["school"] = js[x["_mid"]]
                 hm = hc[x["_mid"]]   # the middle school's drive, for the sensitivity rows
@@ -2483,12 +2484,11 @@ def build():
             if not fixed:
                 mins[k]["bike_c"] = bike_c_fix(PB, k, bi, mins[k]["bike_c"])
             b0, wsh = mins[k]["bike_c"], bike_walk_share(PB, k, bi)
-            mins[k]["bike_c"] = bike_rule(b0, mins[k]["walk_c"], wsh)
-            # why bike_rule dropped it, so the page says so rather than "no trip": the comfortable walk is as quick,
-            # or (else) the route walks the bike over BIKE_WALK_MAX of its length
-            drop = b0 is not None and mins[k]["bike_c"] is None
-            mins[k]["_wq"] = drop and mins[k]["walk_c"] is not None and b0 >= mins[k]["walk_c"]
-            mins[k]["_bw"] = drop and not mins[k]["_wq"]
+            mins[k]["bike_c"] = bike_rule(b0, None, wsh)
+            # _bw: bike_rule dropped it because the route walks the bike over BIKE_WALK_MAX of its length, so the page
+            # says so rather than "no trip"; _wq: the ride counts but the comfortable walk is as quick
+            mins[k]["_bw"] = b0 is not None and mins[k]["bike_c"] is None
+            mins[k]["_wq"] = mins[k]["bike_c"] is not None and mins[k]["walk_c"] is not None and mins[k]["bike_c"] >= mins[k]["walk_c"]
         for k, _l in EXTRA:
             X = NT["kinds"][k] if k in NTH else HM["extra"][k]   # a third-nearest kind: each mode to its own NTH-nearest
             mv = X["car_moving"][bi]
@@ -2501,12 +2501,11 @@ def build():
             if not fixed:
                 mins[k]["bike_c"] = bike_c_fix(PB, k, bi, mins[k]["bike_c"])
             b0, wsh = mins[k]["bike_c"], bike_walk_share(PB, k, bi)
-            mins[k]["bike_c"] = bike_rule(b0, mins[k]["walk_c"], wsh)
-            # why bike_rule dropped it, so the page says so rather than "no trip": the comfortable walk is as quick,
-            # or (else) the route walks the bike over BIKE_WALK_MAX of its length
-            drop = b0 is not None and mins[k]["bike_c"] is None
-            mins[k]["_wq"] = drop and mins[k]["walk_c"] is not None and b0 >= mins[k]["walk_c"]
-            mins[k]["_bw"] = drop and not mins[k]["_wq"]
+            mins[k]["bike_c"] = bike_rule(b0, None, wsh)
+            # _bw: bike_rule dropped it because the route walks the bike over BIKE_WALK_MAX of its length, so the page
+            # says so rather than "no trip"; _wq: the ride counts but the comfortable walk is as quick
+            mins[k]["_bw"] = b0 is not None and mins[k]["bike_c"] is None
+            mins[k]["_wq"] = mins[k]["bike_c"] is not None and mins[k]["walk_c"] is not None and mins[k]["bike_c"] >= mins[k]["walk_c"]
         home = by_home.get(g[:12], [])
         rhome = rby_home.get(g[:12], [])
         if home or rhome:
@@ -2530,8 +2529,8 @@ def build():
             # never walks the bike); bike + transit against transit alone
             ww = R["work"].get("bike_c_walk")
             nsf = len(ix)
-            per["bike_c"] = [bike_rule(b, w, ww[ix[t]] if ww and t < nsf else None)
-                             for t, (b, w) in enumerate(zip(per["bike_c"], per["walk_c"]))]
+            per["bike_c"] = [bike_rule(b, None, ww[ix[t]] if ww and t < nsf else None)
+                             for t, b in enumerate(per["bike_c"])]
             for m in WORK_EXTRA:
                 per[m] = [bike_rule(b, t) for b, t in zip(per[m], per["transit"])]
             mins["work"] = spread(per, wt)
@@ -3043,7 +3042,7 @@ def about(d):
         "store and doctor or clinic, to the high schools its zip "
         "code's students actually attend, and to work using the block group's actual commutes (<a "
         "href='https://lehd.ces.census.gov/data/'>LEHD LODES 2023</a>, SF residents' jobs anywhere in the Bay Area%s; "
-        "the block's figure is the middle commuter's). Each mode's door-to-door time is divided by the car's.</p>" % (
+        "a block is shaded by the share of its block group's commuters whose own commute is competitive). Each mode's door-to-door time is divided by the car's.</p>" % (
             ": %s of the %s commuters work outside SF" % ("{:,}".format(d["commuters_regional"]), "{:,}".format(d["commuters"]))
             if d.get("commuters_regional") else ""),
         high_about(d), extra_about(d),
@@ -3056,10 +3055,10 @@ def about(d):
         "commuters or students and shaded by the best comfortable option against the car; tap a circle for its "
         "minutes. The share line counts the commuters or students with a trip within the cutoff (<span class='cutx'>school 2&times;, others %s&times;</span>), "
         "and the minutes in the table are the middle trip's, ranked by that ratio.</p>" % p["competitive"],
-        "<p><b>Competitive</b> means at most 2&times; the car's time for school trips and %s&times; for every other trip by default; the cutoff in use is <span class='cutx'>the default</span>. <a href='https://pmc.ncbi.nlm.nih.gov/articles/"
+        "<p><b>Competitive</b> means at most 2&times; the car's time for school trips and %s&times; for every other trip. <a href='https://pmc.ncbi.nlm.nih.gov/articles/"
         "PMC7430282'>Gartsman et al. 2020</a>, citing the Transit Capacity and Quality of Service Manual, say transit "
         "&ldquo;can take up to 1.5&times; to 2&times; as long as driving and still be sufficiently competitive&rdquo;; "
-        "school trips take the loose end of that range and other trips the strict end, and Advanced options puts every trip at 1.1&times;, 1.5&times; or 2&times;. The Resident has easy access to a car switch counts every trip at 1.1&times; that would otherwise count at 1.5&times;, and school trips keep 2&times;: research shows it takes 1.1&times; car time or less to shift someone in a household where everyone who travels has a car. Drivers who regularly ride transit see it at about 1.6&times; car time "
+        "school trips take the loose end of that range and other trips the strict end. The Resident has easy access to a car switch counts every trip at 1.1&times; that would otherwise count at 1.5&times;, and school trips keep 2&times;: research shows it takes 1.1&times; car time or less to shift someone in a household where everyone who travels has a car. Drivers who regularly ride transit see it at about 1.6&times; car time "
         "(<a href='https://research.vu.nl/ws/files/2817896/perceptionsofpublictransport.pdf'>van Exel and Rietveld "
         "2010</a>). The cutoff is a rough line: how much slower a trip people will accept varies by person and by trip, even "
         "within one mode, and depends on things like parking cost, car ownership and habit.</p>" % p["competitive"],
@@ -3122,7 +3121,7 @@ def about(d):
         "<p>Walk and bike times start at the block's centre point and Muni times at its street frontage, so a short "
         "walk or ride reads a minute or two longer than Muni's would.</p>",
         "<p>Trips over %d minutes count as no trip. Inside SF, work covers %s of LODES's %s SF-to-SF commuters: those who stay "
-        "in their home block group, the shortest commutes, aren't in it. A block's work verdict is yes when at least "
+        "in their home block group, the shortest commutes, aren't in it. A block counts work among its competitive trip types when at least "
         "half its block group's commuters have a competitive comfortable option, and its minutes are the middle "
         "commute's. Muni times are SFMTA's schedule for Wednesday %s, the last Wednesday the current feed covers; R5's "
         "matrix rounds down to the minute, so we add half a minute to its times.</p>" % (

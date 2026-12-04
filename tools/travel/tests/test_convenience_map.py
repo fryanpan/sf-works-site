@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Tests for the convenience map's build (tools/travel/convenience-map.py) and its output, out/convenience-map/map.json.
+Each test names the requirement it checks in tools/travel/convenience-map-requirements.md (R1, R2, ...). The page's
+logic over the same figures is tested in site/tests/convenience-map-test.mjs.
+
+    python3 tools/travel/tests/test_convenience_map.py
+    CM_ROUTES=<scratch>/embeds/convenience-map/routes python3 tools/travel/tests/test_convenience_map.py
+        # also recompute each sampled block's work share from its own commutes (the per-block route files the
+        # generator writes for the board copy; they are too large for the repository, so CI skips this)
+"""
+import pathlib, sys  # noqa: E401
+ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
+sys.path.insert(0, str(ROOT))
+import json  # noqa: E402
+import os  # noqa: E402
+import unittest  # noqa: E402
+
+from lib import paths  # noqa: E402
+
+CM = paths.load("convenience-map.py")
+MAP = json.loads((ROOT / "out/convenience-map/map.json").read_text())
+KINDS = [k for k, _l in MAP["kinds"]]
+MODES = MAP["modes"]
+BEST = len(MODES)
+
+
+def masks_within(b):
+    """the masks that are b with one or more boxes unchecked"""
+    return [a for a in range(1, 8) if a != b and a & b == a]
+
+
+class Params(unittest.TestCase):
+    def test_trip_types(self):   # R1
+        need = {"work", "elementary", "middle", "high", "grocery", "major", "library", "park", "park50", "ggp",
+                "commercial", "post", "laundry", "hardware", "restaurant", "pizza", "coffee", "pharmacy", "clinic",
+                "bart", "caltrain"}
+        self.assertLessEqual(need, set(KINDS))
+
+    def test_third_nearest(self):   # R4
+        self.assertEqual(MAP["nth"], {"clinic": 3, "coffee": 3, "major": 3, "pizza": 3, "restaurant": 3})
+
+    def test_parking(self):   # R5
+        p = MAP["params"]
+        self.assertEqual(p["parking"], "zone")
+        self.assertEqual(sorted(p["no_parking"]), ["elementary", "high", "middle"])
+        self.assertNotIn("major", p["no_parking"])   # a major grocery trip parks (2026-12-03)
+
+    def test_cuts(self):   # R6, R8
+        self.assertEqual(MAP["params"]["competitive"], 1.5)
+        self.assertEqual(MAP["cut2"]["cut"], 2.0)      # school trips
+        self.assertEqual(MAP["cut1.1"]["cut"], 1.1)    # the car switch
+
+    def test_comfort_and_speeds(self):   # R9, R10
+        p = MAP["params"]
+        self.assertEqual(p["comfort_pct"], 70)
+        self.assertEqual(p["walk_fpm"], 270)
+        self.assertEqual(p["ride_mph"], 10)
+        self.assertEqual(p["limit_min"], 60)
+
+
+class BikeRule(unittest.TestCase):   # R13
+    def test_mostly_walked_is_no_bike_trip(self):
+        self.assertIsNone(CM.bike_rule(10.0, None, 0.6))
+        self.assertEqual(CM.bike_rule(10.0, None, 0.5), 10.0)
+
+    def test_a_ride_slower_than_the_walk_is_kept(self):
+        # the comfortable bike passes no walk, so a ride the walk beats still counts when Walk is unchecked
+        self.assertEqual(CM.bike_rule(10.0, None, 0.2), 10.0)
+
+    def test_bike_and_transit_must_beat_transit(self):
+        self.assertIsNone(CM.bike_rule(30.0, 30.0))
+        self.assertEqual(CM.bike_rule(25.0, 30.0), 25.0)
+
+
+class Spread(unittest.TestCase):   # R2, R3
+    PER = {"car": [10.0, 20.0, 30.0, 40.0], "transit": [12.0, 40.0, None, 70.0], "walk": [None] * 4,
+           "walk_c": [14.0, None, None, None], "bike": [None] * 4, "bike_c": [None, 25.0, 60.0, None],
+           "bt_c": [None] * 4, "btb_c": [None] * 4}
+    WT = [5, 3, 2, 10]
+
+    def test_share_is_flow_weighted(self):
+        x = CM.spread(self.PER, self.WT)
+        # competitive at 1.5x: trip 0 (12 vs 15) and trip 1 (25 vs 30); 8 of 20 commuters
+        self.assertAlmostEqual(x["share"], 8 / 20)
+        self.assertEqual(x["n"], 20)
+
+    def test_subsets(self):
+        x = CM.spread(self.PER, self.WT)
+        s = CM.subset_shares(x)
+        self.assertEqual(s[1 - 1], 250)    # Muni only: trip 0
+        self.assertEqual(s[2 - 1], 150)    # Bike only: trip 1
+        self.assertEqual(s[4 - 1], 250)    # Walk only: trip 0 (14 vs 15)
+        self.assertEqual(s[7 - 1], 400)    # all three: the spread's own share
+        for b in range(1, 8):
+            for a in masks_within(b):
+                self.assertLessEqual(s[a - 1], s[b - 1], (a, b))
+
+
+class MapData(unittest.TestCase):
+    def test_work_share_matches_its_subsets(self):   # R2
+        kw = KINDS.index("work")
+        for i, row in enumerate(MAP["rows"]):
+            x = row[kw]
+            if x is None:
+                continue
+            self.assertLessEqual(abs(MAP["subsets"]["work"][i][6] - 1000 * x[BEST + 2]), 1, MAP["geoid"][i])
+
+    def test_citywide_work_is_commuter_weighted(self):   # R2
+        kw, seen, y, w = KINDS.index("work"), set(), 0.0, 0
+        for g, row in zip(MAP["geoid"], MAP["rows"]):
+            x = row[kw]
+            if x is None or g[:12] in seen:
+                continue
+            seen.add(g[:12])
+            w += x[BEST + 1]
+            y += x[BEST + 1] * x[BEST + 2]
+        self.assertEqual(w, MAP["commuters"])
+        self.assertAlmostEqual(y / w, MAP["work_commuter_share"], places=3)
+
+    def test_subsets_never_rise_when_a_mode_is_unchecked(self):   # R12
+        for k in ("work", "high"):
+            for blk in [MAP] + [MAP[c] for c in ("cut2", "cut1.1")]:
+                for i, s in enumerate(blk["subsets"][k]):
+                    if s is None:
+                        continue
+                    for b in range(1, 8):
+                        for a in masks_within(b):
+                            self.assertLessEqual(s[a - 1], s[b - 1], (k, MAP["geoid"][i], a, b))
+
+    def test_high_school_counts_students(self):   # R3
+        st = MAP["school"]["high"]["students"]
+        self.assertAlmostEqual(sum(v or 0 for v in st), MAP["high_students"], delta=1)
+        share = MAP["school"]["high"]["share"]
+        for i in range(len(st)):
+            if share["best"][i] is None:
+                continue
+            for m in ("transit", "walk_c", "bike_c"):
+                self.assertLessEqual(share[m][i], share["best"][i] + 1e-9, (MAP["geoid"][i], m))
+
+    def test_build_checks(self):   # R15
+        self.assertEqual(CM.checks(MAP), [])
+
+
+@unittest.skipUnless(os.environ.get("CM_ROUTES"), "CM_ROUTES not set: the per-block route files aren't in the repository")
+class Routes(unittest.TestCase):
+    """Against the per-block route files: each sampled block's work share recomputed from its own commutes."""
+    def test_work_share_from_commutes(self):   # R2
+        d = pathlib.Path(os.environ["CM_ROUTES"])
+        kw, ti = KINDS.index("work"), {"car": 4, "transit": 5, "walk_c": 7, "bike_c": 9, "bt_c": 11, "btb_c": 12}
+        # the route files list a block group's commutes once, timed from its first block (each block's car adds its own
+        # zone's parking, so a block in another zone can differ by a few points): compare with that first block
+        first = {}
+        for i, g in enumerate(MAP["geoid"]):
+            first.setdefault(g[:12], i)
+        bad, n = [], 0
+        for i in sorted(set(first.values()))[::4]:
+            x = MAP["rows"][i][kw]
+            f = d / ("%d.json" % i)
+            if x is None or not f.exists():
+                continue
+            w = json.loads(f.read_text()).get("work") or {}
+            trips = w.get("trips", []) + w.get("out", [])
+            if not trips:
+                continue
+            n += 1
+            # the route files round minutes to 0.1, so a commute within 0.2 min of the cut may fall either way
+            lo = hi = tot = 0
+            for t in trips:
+                c = t[ti["car"]]
+                v = min([t[j] for m, j in ti.items() if m != "car" and j < len(t) and t[j] is not None], default=None)
+                tot += t[2]
+                if v is not None and c and v <= 1.5 * c - 0.2:
+                    lo += t[2]
+                if v is not None and c and v <= 1.5 * c + 0.2:
+                    hi += t[2]
+            self.assertEqual(tot, x[BEST + 1], MAP["geoid"][i])
+            if not lo / tot - 0.002 <= x[BEST + 2] <= hi / tot + 0.002:
+                bad.append("%s: %.3f to %.3f from its commutes, %.3f on the map" % (MAP["geoid"][i], lo / tot, hi / tot, x[BEST + 2]))
+        self.assertGreater(n, 50)
+        self.assertEqual(bad, [], "\n".join(bad[:8]))
+
+    def test_high_school_next_door_is_walkable(self):   # R14, for each school a block's students attend
+        d = pathlib.Path(os.environ["CM_ROUTES"])
+        bad, n = [], 0
+        for i in range(0, len(MAP["geoid"]), 3):
+            f = d / ("%d.json" % i)
+            h = json.loads(f.read_text()).get("high") if f.exists() else None
+            for t in (h or {}).get("trips", []):
+                car, walk, walk_c = t[4], t[6], t[7]
+                if walk is None or walk > 5:
+                    continue
+                n += 1
+                if walk_c is None or not car or walk_c > 2.0 * car:
+                    bad.append("%s to %s: walk %s, comfortable walk %s, drop-off %s" % (MAP["geoid"][i], t[3], walk, walk_c, car))
+        self.assertGreater(n, 0)
+        self.assertEqual(bad, [], "%d of %d school trips with a walk of 5 min or less:\n%s" % (len(bad), n, "\n".join(bad[:8])))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

@@ -20,6 +20,8 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .key li { display: flex; align-items: center; gap: 7px; margin: 0 0 3px; }
 .key li .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sw { width: 18px; height: 12px; border-radius: 2px; flex: none; border: 1px solid rgba(0,0,0,.12); }
+.key li.kh { font-weight: 600; margin: 6px 0 2px; }
+.key li.srow { gap: 3px; }
 /* the Where picker's clear button sits inside the select, before its arrow; hidden, not removed, when no district is set */
 .where-w { position: relative; display: block; margin: 0 0 10px; }
 .where-w select { margin: 0; padding-right: 54px; }
@@ -33,12 +35,6 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .modes label { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; cursor: pointer; }
 .modes input { margin: 0; width: 16px; height: 16px; accent-color: #1d91c0; }
 .modes label:has(input:disabled) { cursor: default; }
-/* Advanced options (C.advanced): a closed disclosure holding one select, one line when open */
-.adv { margin: 0 0 10px; font-size: 13px; }
-.adv summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 12px; }
-.adv-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; white-space: nowrap; min-width: 0; }
-.adv-row label { font-size: 13px; color: var(--ink); }
-.adv-row select { width: auto; min-width: 0; max-width: 100%; flex: 0 1 auto; margin: 0; padding: 4px 6px; text-overflow: ellipsis; }
 /* the "Resident has easy access to a car" switch (C.carPicker), beside the mode checkboxes */
 .car { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0 0 10px; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .car input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }

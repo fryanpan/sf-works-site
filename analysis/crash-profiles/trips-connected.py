@@ -91,7 +91,7 @@ def _load(name, path):
 
 def merge_kw(kws):
     """One fix state from several applied at once, as comfort_state() takes it: a block keeps its lowest traffic
-    factor, its biggest speed cut and its fewest lanes; facilities, Slow Streets and corner changes are pooled;
+    factor (or, where every fix raises it, its highest), its biggest speed cut and its fewest lanes; facilities, Slow Streets and corner changes are pooled;
     citywide traffic cuts multiply (outcomes.py calm_joint()'s rules on the comfort state's keys)."""
     out = {}
     for kw in kws:
@@ -99,7 +99,8 @@ def merge_kw(kws):
             if k == "factor":
                 d = out.setdefault(k, {})
                 for i, x in v.items():
-                    d[i] = min(d.get(i, 1.0), x)
+                    a = d.get(i)
+                    d[i] = x if a is None else (min(a, x) if min(a, x) < 1 else max(a, x))
             elif k in ("cut", "rel"):
                 d = out.setdefault(k, {})
                 for i, x in v.items():
@@ -182,10 +183,10 @@ def scenarios(OC, P, workers):
             kw = K[fid](q)
             sc = kw.pop("scale", 1.0)
             kws["fix|%s|%s" % (fid, Q[q])] = kw
-            scale[fid] = sc
+            scale[(fid, Q[q])] = sc   # the camera network's share of HIN blocks differs by estimate
     stacks = {k: [x["id"] for x in v["steps"]] for k, v in P["fm"]["stacks"].items() if k in OC.STACK_KEYS}
     for name, ids in sorted(stacks.items()):
-        kws["joint|" + name] = merge_kw([kws["fix|%s|mid" % f] for f in ids if f in K and scale[f] == 1.0])
+        kws["joint|" + name] = merge_kw([kws["fix|%s|mid" % f] for f in ids if f in K and scale[(f, "mid")] == 1.0])
     moves = straight_moves(B, C.at)
     _S.update(OC=OC, today=today, kw=kws, n=len(B["cnn"]), moves=moves)
     tasks = [(k, m) for k in sorted(kws) for m in MODES]
@@ -407,9 +408,9 @@ def build(workers):
     dbase = {mode: connected("base", mode, by=True) for mode in MODES}
     fixes, ranges, by_d, pair_out = {}, {}, {d: {} for d in names}, {}
     for fid in fids:
-        sc = scale[fid]
         res, res_d = [], []
         for q in Q:
+            sc = scale[(fid, q)]
             key = "fix|%s|%s" % (fid, q)
             r = {}
             rd = {}
@@ -427,6 +428,7 @@ def build(workers):
         fixes[fid] = {"bike": round(mid["bike"][1], 3), "walk": round(mid["walk"][1], 3),
                       "mean": round((mid["bike"][1] + mid["walk"][1]) / 2, 3),
                       "trips_bike": round(mid["bike"][0], 1), "trips_walk": round(mid["walk"][0], 1)}
+        sc = scale[(fid, "mid")]
         if sc != 1.0:
             fixes[fid]["scale"] = round(sc, 4)
         means = [(r["bike"][1] + r["walk"][1]) / 2 for r in res]
@@ -443,7 +445,7 @@ def build(workers):
             rows = win[mode]["row"][ix]
             vals = sc * ch[ix] * win[mode]["trips"][ix]
             srt = np.argsort(rows, kind="stable")
-            pf[mode] = [[int(a), round(float(b), 2)] for a, b in zip(rows[srt], vals[srt])]
+            pf[mode] = [[int(a), round(float(b), 4)] for a, b in zip(rows[srt], vals[srt])]
             if abs(sum(b for _, b in pf[mode]) - mid[mode][0]) > 0.05 * len(pf[mode]) + 0.5:
                 errs.append("%s %s: pair deltas add to %.1f, citywide %.1f" % (fid, mode, sum(b for _, b in pf[mode]), mid[mode][0]))
         pair_out[fid] = pf
@@ -460,7 +462,7 @@ def build(workers):
     stack_out = {}
     for name, ids in sorted(stacks.items()):
         ids = [f for f in ids if f in pair_out]
-        scaled = [f for f in ids if scale[f] != 1.0]
+        scaled = [f for f in ids if scale[(f, "mid")] != 1.0]
         st = {"union": {}, "joint": {}}
         for mode in MODES:
             st["union"][mode] = round(union(ids, mode, today[mode]["connected"]), 3)

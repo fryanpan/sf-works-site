@@ -118,6 +118,7 @@ Standard library only (calm-inputs.py does the routing); a second run writes the
 """
 import bisect
 import collections
+import hashlib
 import importlib.util
 import json
 import math
@@ -1313,6 +1314,9 @@ def main():
     # percent trips connected at the comfort score's 70% line), on the same fix states as the comfort figure, whose
     # rule text it keeps. The comfort figure stays beside it as "comfort".
     tc = json.load(open(TRIPS_CONNECTED, encoding="utf-8"))
+    for p_ in (trip_weights.PAIRS, trip_weights.USE):
+        if hashlib.sha256(open(p_, "rb").read()).hexdigest() != tc["inputs"].get(os.path.basename(p_)):
+            sys.exit("outcomes.py: %s changed since trips-connected.json was built; rerun trips-connected.py" % os.path.basename(p_))
     if set(tc["fixes"]) != set(comfort_calm) | {"quick-build-separated-lane-curb"}:
         sys.exit("outcomes.py: trips-connected.json's fixes differ from the comfort figure's; rerun trips-connected.py")
     trips_calm = {}

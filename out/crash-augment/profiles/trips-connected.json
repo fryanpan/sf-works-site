@@ -830,9 +830,9 @@
    ],
    "citywide-speed-camera-network": [
     0.0,
-    0.091,
-    0.045,
-    0.045,
+    0.065,
+    0.033,
+    0.02,
     0.057
    ],
    "curb-protected-bike-lane": [
@@ -1084,9 +1084,9 @@
    ],
    "citywide-speed-camera-network": [
     0.0,
-    0.112,
-    0.056,
-    0.056,
+    0.08,
+    0.04,
+    0.024,
     0.063
    ],
    "curb-protected-bike-lane": [
@@ -1592,9 +1592,9 @@
    ],
    "citywide-speed-camera-network": [
     0.0,
-    0.046,
-    0.023,
-    0.023,
+    0.033,
+    0.016,
+    0.01,
     0.025
    ],
    "curb-protected-bike-lane": [
@@ -1848,7 +1848,7 @@
     0.0,
     0.002,
     0.001,
-    0.001,
+    0.0,
     0.001
    ],
    "curb-protected-bike-lane": [
@@ -2354,9 +2354,9 @@
    ],
    "citywide-speed-camera-network": [
     0.0,
-    0.145,
-    0.073,
-    0.073,
+    0.104,
+    0.052,
+    0.031,
     0.073
    ],
    "curb-protected-bike-lane": [
@@ -2608,9 +2608,9 @@
    ],
    "citywide-speed-camera-network": [
     0.0,
-    0.007,
-    0.003,
-    0.003,
+    0.005,
+    0.002,
+    0.001,
     0.003
    ],
    "curb-protected-bike-lane": [
@@ -2863,11 +2863,11 @@
   },
   "citywide-speed-camera-network": {
    "bike": 0.0,
-   "mean": 0.022,
-   "scale": 0.2781,
+   "mean": 0.016,
+   "scale": 0.1992,
    "trips_bike": 0.0,
-   "trips_walk": 472.2,
-   "walk": 0.044
+   "trips_walk": 338.2,
+   "walk": 0.032
   },
   "curb-protected-bike-lane": {
    "bike": 0.039,
@@ -3104,7 +3104,7 @@
   },
   "citywide-speed-camera-network": {
    "high": 0.025,
-   "low": 0.022
+   "low": 0.01
   },
   "curb-protected-bike-lane": {
    "high": 0.019,

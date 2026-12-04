@@ -60,11 +60,11 @@
   },
   "citywide-speed-camera-network": {
    "bike": 0.0,
-   "mean": 0.022,
+   "mean": 0.016,
    "rule": "cameras at 320 to 740 High Injury Network locations cut the 85th percentile 12% to 14% at each. The comfort score reads a shared street by its posted limit, lanes and traffic, so a slower 85th percentile counts on walking and on streets with a bike lane, not on a shared street",
    "trips_bike": 0.0,
-   "trips_walk": 472.2,
-   "walk": 0.044
+   "trips_walk": 338.2,
+   "walk": 0.032
   },
   "curb-protected-bike-lane": {
    "bike": 0.039,
@@ -1195,9 +1195,9 @@
     ],
     "citywide-speed-camera-network": [
      0.0,
-     0.091,
-     0.045,
-     0.045,
+     0.065,
+     0.033,
+     0.02,
      0.057,
      0.0765
     ],
@@ -1477,9 +1477,9 @@
     ],
     "citywide-speed-camera-network": [
      0.0,
-     0.112,
-     0.056,
-     0.056,
+     0.08,
+     0.04,
+     0.024,
      0.063,
      0.0855
     ],
@@ -2041,9 +2041,9 @@
     ],
     "citywide-speed-camera-network": [
      0.0,
-     0.046,
-     0.023,
-     0.023,
+     0.033,
+     0.016,
+     0.01,
      0.025,
      0.1384
     ],
@@ -2325,7 +2325,7 @@
      0.0,
      0.002,
      0.001,
-     0.001,
+     0.0,
      0.001,
      0.1527
     ],
@@ -2887,9 +2887,9 @@
     ],
     "citywide-speed-camera-network": [
      0.0,
-     0.145,
-     0.073,
-     0.073,
+     0.104,
+     0.052,
+     0.031,
      0.073,
      0.0605
     ],
@@ -3169,9 +3169,9 @@
     ],
     "citywide-speed-camera-network": [
      0.0,
-     0.007,
-     0.003,
-     0.003,
+     0.005,
+     0.002,
+     0.001,
      0.003,
      0.1107
     ],
@@ -4187,7 +4187,7 @@
   },
   "citywide-speed-camera-network": {
    "high": 0.025,
-   "low": 0.022
+   "low": 0.01
   },
   "curb-protected-bike-lane": {
    "high": 0.019,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares How Residents Travel's comfort figures under today's per-crossing corner scores and two simpler options (lib/comfort.py INTERSECTION SCORE OPTIONS): one score per corner, or one per street at the corner.
+"""Compares How Residents Travel's comfort figures under today's per-crossing corner scores and two simpler options (lib/comfort.py ONE SCORE PER STREET, which load() now sets on): one score per corner, or one per street at the corner.
 
     ~/.venvs/sf-works-geo/bin/python analysis/crash-profiles/intersection-options.py [--out FILE] [--no-work]
 

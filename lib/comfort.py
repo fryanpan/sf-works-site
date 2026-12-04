@@ -1115,8 +1115,8 @@ class ComfortNetwork:
     def left_turn(self, j, p, k, legs):
         """A bike left from block j onto block k at corner p, legs the blocks at p: lib/bike_turns.py
         left_turn(), the FHWA Bike ISI left-turn score turned into a share, or two crossings on a separated lane.
-        With corner_mode set and corner_lefts "fold", the left takes the corner's score instead (INTERSECTION SCORE
-        OPTIONS)."""
+        With corner_mode set and corner_lefts "fold", the left takes the corner's score instead (ONE SCORE PER
+        STREET)."""
         out = TURNS.left_turn(self, j, p, k, legs)
         if self.corner_mode is None or self.corner_lefts != "fold":
             return out

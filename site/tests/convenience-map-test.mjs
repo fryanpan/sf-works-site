@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+// Tests for the convenience map's page logic (tools/travel/convenience-map-core.js, shared by the full map and the
+// overview of small maps) over the draft page's data (site/data/convenience-map/data.json). Each test names the
+// requirement it checks in tools/travel/convenience-map-requirements.md (R1, R2, ...).
+//
+//   node site/tests/convenience-map-test.mjs        # exits 1 on the first failure
+//   CM_CORE=<core.js> CM_DATA=<data.json> node site/tests/convenience-map-test.mjs   # the same checks on another build
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import assert from "node:assert/strict";
+
+import { ROOT } from "../scripts/lib/repo.mjs";
+
+const CORE = process.env.CM_CORE || path.join(ROOT, "tools/travel/convenience-map-core.js");
+const DATA = process.env.CM_DATA || path.join(ROOT, "site/data/convenience-map/data.json");
+const TEMPLATES = ["tools/travel/convenience-map.html", "tools/travel/convenience-overview.html", "site/data/convenience-map/page.html"];
+const STEP = /^const STEP = ([0-9e.]+);/m.exec(fs.readFileSync(path.join(ROOT, "site/src/maplibre.mjs"), "utf8"))[1];
+const D = JSON.parse(fs.readFileSync(DATA, "utf8"));
+
+// a fresh core over the data, as the page builds it
+function core() {
+  const ctx = { window: {}, document: {}, navigator: {}, location: { href: "" } };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(CORE, "utf8").replace("__STEP__", STEP), ctx);
+  return ctx.window.CMCore(D);
+}
+const C = core();
+const KINDS = C.KINDS, N = D.pop.length;
+const BITS = { transit: 1, bike_c: 2, walk_c: 4 };   // the Muni, Bike and Walk boxes
+const EPS = 1e-9;
+
+let n = 0, failed = 0;
+const test = (name, fn) => {
+  try { fn(); n++; console.log(`ok ${n} ${name}`); }
+  catch (e) { failed++; console.log(`not ok ${name}\n  ${String(e.message).split("\n").join("\n  ")}`); }
+};
+
+// a block's figure for a trip type under the boxes checked: the share of its trips that are competitive for a trip
+// type shaded by share (work, school), else 1 or 0 for its one trip
+function figure(i, k, m = "best") {
+  if (!C.cell(i, k)) return null;
+  if (C.SHARE ? C.SHARE[k] : C.SCH[k] || k === "work") {
+    if (C.shareOf) return C.shareOf(i, k, m);
+    return k === "work" ? C.workShare(i, C.cell(i, k)) : C.schShare(i, k, m);
+  }
+  const r = C.ratioOf(i, k, m);
+  return r != null && r <= C.cutFor(k) + EPS ? 1 : 0;
+}
+const subsets = (mask) => [1, 2, 4].filter((b) => mask & b);
+function citywide(k) {
+  if (k === "work") return C.WS;
+  const pk = C.perKind[k]; return pk[1] ? pk[0] / pk[1] : 0;
+}
+
+test("R6 the cuts are fixed: 1.5x the car for every trip but school, 2x for school", () => {
+  C.setModes(7);
+  assert.equal(C.CUT, 1.5);
+  assert.equal(C.SCUT, 2);
+  for (const k of KINDS) assert.equal(C.cutFor(k), ["elementary", "middle", "high"].includes(k) ? 2 : 1.5, k);
+});
+
+test("R7 no cutoff control: no Advanced options select on the map, the overview or the site page", () => {
+  assert.equal(typeof C.advanced, "undefined", "the core still builds an Advanced options control");
+  assert.equal(typeof C.setCut, "undefined", "the core still takes a cut from the URL");
+  for (const t of TEMPLATES) {
+    const s = fs.readFileSync(path.join(ROOT, t), "utf8");
+    assert.ok(!/id="adv-w"|Advanced options|C\.setCut|C\.advanced/.test(s), `${t} still holds the cutoff control`);
+  }
+});
+
+test("R8 the car switch counts the 1.5x trips at 1.1x and leaves school at 2x", () => {
+  if (!C.hasCar) return;
+  C.setCar(true);
+  try { assert.equal(C.CUT, 1.1); assert.equal(C.SCUT, 2); } finally { C.setCar(false); }
+  assert.equal(C.CUT, 1.5);
+});
+
+test("R12 with one box checked, the best option's map is that mode's map, block by block, for every trip type", () => {
+  const bad = [];
+  for (const [m, b] of Object.entries(BITS)) {
+    C.setModes(b);
+    for (const k of KINDS) for (let i = 0; i < N; i++) {
+      if (!C.cell(i, k)) continue;
+      const cb = C.colorFor(i, k, "best"), cm = C.colorFor(i, k, m);
+      if (cb !== cm && bad.length < 8) bad.push(`${m} ${k} block ${D.geoid[i]}: best ${cb}, ${m} ${cm} (figures ${figure(i, k)} vs ${figure(i, k, m)})`);
+      else if (cb !== cm) bad.push(null);
+    }
+  }
+  C.setModes(7);
+  assert.equal(bad.length, 0, `${bad.length} blocks differ:\n${bad.filter(Boolean).join("\n")}`);
+});
+
+test("R12 the best option is at least as good as each checked mode alone, for every block and trip type", () => {
+  const bad = [];
+  for (let mask = 1; mask <= 7; mask++) {
+    C.setModes(mask);
+    for (const k of KINDS) for (let i = 0; i < N; i++) {
+      const fb = figure(i, k); if (fb == null) continue;
+      for (const b of subsets(mask)) {
+        const m = Object.keys(BITS).find((q) => BITS[q] === b), fm = figure(i, k, m);
+        if (fm != null && fm > fb + 0.0015) bad.push(`mask ${mask} ${k} ${D.geoid[i]}: best ${fb} < ${m} ${fm}`);
+      }
+    }
+  }
+  C.setModes(7);
+  assert.equal(bad.length, 0, `${bad.length} cases:\n${bad.slice(0, 8).join("\n")}`);
+});
+
+test("R12 unchecking a mode never raises a share, for any block, trip type or the citywide figure", () => {
+  const block = {}, city = {};
+  for (let mask = 1; mask <= 7; mask++) {
+    C.setModes(mask);
+    block[mask] = KINDS.map((k) => Array.from({ length: N }, (_, i) => figure(i, k)));
+    city[mask] = KINDS.map((k) => citywide(k));
+  }
+  C.setModes(7);
+  const bad = [];
+  for (let a = 1; a <= 7; a++) for (let b = 1; b <= 7; b++) {
+    if (a === b || (a & b) !== a) continue;   // a is b with boxes unchecked
+    KINDS.forEach((k, ki) => {
+      if (city[a][ki] > city[b][ki] + 0.0015) bad.push(`${k} citywide: modes ${a} ${city[a][ki].toFixed(3)} > modes ${b} ${city[b][ki].toFixed(3)}`);
+      for (let i = 0; i < N; i++) {
+        const x = block[a][ki][i], y = block[b][ki][i];
+        if (x != null && y != null && x > y + 0.0015) bad.push(`${k} ${D.geoid[i]}: modes ${a} ${x} > modes ${b} ${y}`);
+      }
+    });
+  }
+  assert.equal(bad.length, 0, `${bad.length} cases:\n${bad.slice(0, 8).join("\n")}`);
+});
+
+test("R13 a ridden bike trip the walk beats is kept, so it counts when Walk is unchecked", () => {
+  // the walk-quicker flag marks a bike trip slower than the comfortable walk; it must still carry its minutes
+  const kb = C.MI.bike_c, bad = [];
+  KINDS.forEach((k, ki) => {
+    for (let i = 0; i < N; i++) {
+      const x = D.rows[i][ki];
+      if (x && D.walk_quicker && (D.walk_quicker[i] >> ki) & 1 && x[kb] == null) bad.push(`${k} ${D.geoid[i]}`);
+    }
+  });
+  assert.equal(bad.length, 0, `${bad.length} block trips dropped their ride because the walk was quicker, e.g. ${bad.slice(0, 4).join("; ")}`);
+});
+
+// With Bike alone the short trips stay low (about 9% for the nearest restaurant), because most comfortable routes walk
+// the bike over half their length (R13); the floor here catches a rule that drops rides, not that modelling question.
+test("R12 with only Bike checked, short trips still have a competitive ride for some residents (restaurant, grocery, library)", () => {
+  C.setModes(BITS.bike_c);
+  const got = Object.fromEntries(["restaurant", "grocery", "library"].map((k) => [k, citywide(k)]));
+  C.setModes(7);
+  for (const [k, v] of Object.entries(got)) assert.ok(v >= 0.06, `${k}: ${(100 * v).toFixed(1)}% of residents with Bike only`);
+});
+
+test("R2 Work is shaded by its share of commuters, the commuter-weighted share over the block group's commutes", () => {
+  const kw = KINDS.indexOf("work"), best = C.BEST, bad = [];
+  C.setModes(7);
+  for (let i = 0; i < N; i++) {
+    const x = D.rows[i][kw]; if (!x) continue;
+    const share = x[best + 2];
+    // the same commuters counted under every box (7: all three) agree with the build's share
+    if (D.subsets && Math.abs(D.subsets.work[i][6] / 1000 - share) > 0.0015) bad.push(`${D.geoid[i]}: subsets ${D.subsets.work[i][6]} vs share ${share}`);
+    if (Math.abs(figure(i, "work") - share) > 0.0015) bad.push(`${D.geoid[i]}: page figure ${figure(i, "work")} vs share ${share}`);
+    if (C.colorFor(i, "work", "best") !== C.scolor(share)) bad.push(`${D.geoid[i]}: shaded ${C.colorFor(i, "work", "best")}, share ${share} reads ${C.scolor(share)}`);
+  }
+  assert.equal(bad.length, 0, `${bad.length} blocks:\n${bad.slice(0, 8).join("\n")}`);
+});
+
+test("R2 the citywide Work figure is the commuter-weighted share, each home block group once", () => {
+  const kw = KINDS.indexOf("work"), best = C.BEST, seen = new Set();
+  let y = 0, w = 0;
+  D.rows.forEach((row, i) => { const x = row[kw], g = D.geoid[i].slice(0, 12); if (!x || seen.has(g)) return; seen.add(g); w += x[best + 1]; y += x[best + 1] * x[best + 2]; });
+  assert.equal(w, D.commuters, "commuters over the block groups");
+  assert.ok(Math.abs(y / w - D.work_commuter_share) < 0.001, `${y / w} vs work_commuter_share ${D.work_commuter_share}`);
+  C.setModes(7);
+  assert.ok(Math.abs(C.WS - D.work_commuter_share) < 0.001);
+});
+
+test("R3 High school counts students: a block's figure is its share of students, the citywide one students over students", () => {
+  C.setModes(7);
+  let y = 0, w = 0;
+  for (let i = 0; i < N; i++) { if (!C.cell(i, "high")) continue; const s = D.school.high.students[i] || 0; w += s; y += s * C.schShare(i, "high", "best"); }
+  const pk = C.perKind.high;
+  assert.ok(Math.abs(pk[1] - w) < 1e-6 && Math.abs(pk[0] - y) < 1e-6, `${pk} vs ${[y, w]}`);
+});
+
+test("R14 a block with a short comfortable walk to the nearest place of a kind is competitive by walking", () => {
+  // a comfortable walk of 5 minutes or less beats 1.5x any drive that pays the home end's walk to the car (R5)
+  const bad = {}, mi = C.MI;
+  C.setModes(BITS.walk_c);
+  for (const k of KINDS) {
+    if (C.SHARE ? C.SHARE[k] : (C.SCH[k] || k === "work")) continue;
+    for (let i = 0; i < N; i++) {
+      const x = C.cell(i, k); if (!x || x[mi.walk_c] == null || x[mi.walk_c] > 5) continue;
+      if (figure(i, k) !== 1) (bad[k] = bad[k] || []).push(`${D.geoid[i]} walk ${x[mi.walk_c]} car ${x[mi.car]}`);
+    }
+  }
+  C.setModes(7);
+  const msg = Object.entries(bad).map(([k, v]) => `${k}: ${v.length} blocks, e.g. ${v.slice(0, 3).join("; ")}`).join("\n");
+  assert.equal(Object.keys(bad).length, 0, msg);
+});
+
+test("R12 the mode boxes are all checked by default; R17 the share line's wording", () => {
+  assert.equal(C.parseModes(null), 7);
+  assert.equal(C.parseModes("bike"), 2);
+  assert.equal(C.parseModes("muni,walk"), 5);
+  C.setModes(7);
+  assert.match(C.shareText("work"), /% *<\/b> of commuters$/);
+  assert.match(C.shareText("high"), /<\/b> of students$/);
+  assert.match(C.shareText("grocery"), /<\/b> of residents$/);
+});
+
+console.log(failed ? `${failed} failed, ${n} passed` : `all ${n} passed`);
+process.exit(failed ? 1 : 0);

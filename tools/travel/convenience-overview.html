@@ -38,7 +38,6 @@ p.sub { margin: 0 0 10px; padding-right: 80px; color: var(--muted); font-size: 1
   <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
   <p class="sub">Shows where residents have the freedom to not drive because a safe and convenient enough alternative exists</p>
   <div class="top"><div><label class="pick" for="where">Choose District</label><select id="where"></select></div><div id="modes-w"></div><div id="car-w"></div></div>
-  <div id="adv-w"></div>
   <div id="grid" aria-label="One small map per trip type"><p class="msg">Loading…</p></div>
 </div>
 <script>
@@ -54,9 +53,7 @@ __CORE_JS__
     var C = CMCore(D), where = document.getElementById("where"), grid = document.getElementById("grid");
     var q = new URLSearchParams(location.search);
     C.mask = C.parseModes(q.get("modes"));
-    C.setCut(C.parseCut(q.get("cut")));
     C.setCar(C.parseCar(q.get("car")));
-    var adv = q.get("adv") === "1";
     // kinds=work,pizza,…: only those tiles, in the full map's order (a doc embeds a few of the most telling ones)
     var only = (q.get("kinds") || "").split(",").filter(function (k) { return C.LABEL[k]; });
     // with no kinds=, the overview's own list: twelve trip types, the most frequent first (Bryan, 2026-12-03: "sorting the
@@ -68,7 +65,7 @@ __CORE_JS__
     grid.classList.add("few");
     // a tile opens the full map for that trip and district in this frame; from=overview sends its Back button here
     var opts = { hint: "Tap a map to open", kinds: kinds,
-                 href: function (k) { return "../convenience-map/?from=overview&kind=" + k + (C.district ? "&district=" + C.district : "") + (C.modesParam() ? "&modes=" + C.modesParam() : "") + (C.cutParam() ? "&cut=" + C.cutParam() : "") + (C.carParam() ? "&car=" + C.carParam() : "") + (adv ? "&adv=1" : "") + boardQ(); } };
+                 href: function (k) { return "../convenience-map/?from=overview&kind=" + k + (C.district ? "&district=" + C.district : "") + (C.modesParam() ? "&modes=" + C.modesParam() : "") + (C.carParam() ? "&car=" + C.carParam() : "") + boardQ(); } };
     // the board's own frame keys ride along, or the board 404s the frame; and a tap navigates by script, because the
     // board retargets <a> clicks to _top, which the doc's allow-scripts sandbox silently blocks
     function boardQ() { var q = new URLSearchParams(location.search), o = ""; ["cw-frame", "cw-embed"].forEach(function (k) { if (q.get(k)) o += "&" + k + "=" + encodeURIComponent(q.get(k)); }); return o; }
@@ -78,15 +75,12 @@ __CORE_JS__
       var u = new URLSearchParams(location.search); ["district", "modes", "cut", "car", "adv"].forEach(function (k) { u.delete(k); });
       if (C.district) u.set("district", C.district);
       if (C.modesParam()) u.set("modes", C.modesParam());
-      if (C.cutParam()) u.set("cut", C.cutParam());
       if (C.carParam()) u.set("car", C.carParam());
-      if (adv) u.set("adv", "1");
       history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash);
     }
     C.wherePicker(where, function (d) { C.setDistrict(d); syncURL(); draw(); });
     C.modesPicker(document.getElementById("modes-w"), function (m) { C.setModes(m); syncURL(); draw(); });
     C.carPicker(document.getElementById("car-w"), function (on) { C.setCar(on); syncURL(); draw(); });
-    C.advanced(document.getElementById("adv-w"), adv, function (c) { C.setCut(c); syncURL(); draw(); }, function (o) { adv = o; syncURL(); height(); });
     C.shareButton(document.getElementById("share"));
     var rz = null; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(draw, 150); });
     draw(); window.__ready = 1;

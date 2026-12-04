@@ -25,15 +25,13 @@
     MI.bt_c = BEST + 3; MI.btb_c = BEST + 4;   // work only, after its commuters and share: bike to transit, bike at both ends
     var P = C.P = D.params;
     // The competitive cuts. By default school trips (elementary, middle, high) count within 2x the car and every other
-    // trip within 1.5x (Bryan, 2026-12-03: "Okay, let's use 2x for school trips"); Advanced
-    // options can put every trip at 1.5x or at 2x (Bryan, 2026-12-02), or at 1.1x (Bryan, 2026-12-03:
-    // "can we make it possible to change the switching threshold to 1.1?"). The build writes the figures at 1.5x at the
-    // top of map.json and at each other cut in its own block ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut
-    // for trips other than school and C.SCUT for school trips, C.alt and C.altS the ALTS block each reads (null for
-    // 1.5x); all are read live, since C.setCut changes them. C.cutMode: "" the default, else "1.1", "1.5" or "2" for every trip.
+    // trip within 1.5x (Bryan, 2026-12-03: "Okay, let's use 2x for school trips"); there is no control to change them
+    // (2026-12-04). The build writes the figures at 1.5x at the top of map.json and at each other cut in its own block
+    // ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut for trips other than school and C.SCUT for school trips,
+    // C.alt and C.altS the ALTS block each reads (null for 1.5x); the car switch changes them (applyCut).
     // The "Resident has easy access to a car" switch (C.car, Bryan, 2026-12-03: "add a slider that says whether family already
-    // owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x") applies on top of the cutoff picked:
-    // whichever trips the pick puts at 1.5x count at 1.1x instead, and trips on another cut keep it (school stays at 2x).
+    // owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x") applies on top of the cuts:
+    // whichever trips count at 1.5x count at 1.1x instead, and trips on another cut keep it (school stays at 2x).
     var ALTS = {};
     Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
     var A2 = D.cut2 || null;   // the default's school cut
@@ -115,15 +113,36 @@
     var BIKEW = C.BIKEW = "#e4ddd1";
     function bikeWalked(i, k) { return !!(D.bike_walked && (D.bike_walked[i] >> KINDS.indexOf(k)) & 1); }
     C.bikeWalked = bikeWalked;
+    // Work is shaded like school: by the share of the block group's commuters whose own commute is competitive, from the
+    // spread of commutes (LODES), not by one middle commute's ratio, which read "No trip within 60 min" for a block where
+    // most commuters can't bike to work but four in ten can (Bryan, 2026-12-04: "I thought work was taking into account
+    // distribution of work trips from each location"). SHARE: the trip types shaded by a share.
+    var SHARE = C.SHARE = { work: 1 }; Object.keys(SCH).forEach(function (k) { SHARE[k] = 1; });
+    var MODE_BIT = { transit: 1, bike_c: 2, walk_c: 4 };
+    // a block's share of its trips that are competitive by mode m ("best": the best comfortable option among the checked
+    // modes). For work, one mode alone is the subset holding only it, so "best" with one box checked equals that mode.
+    function shareOf(i, k, m) {
+      if (k !== "work") return schShare(i, k, m);
+      var x = cell(i, k); if (!x) return null;
+      if (m === "best") return workShare(i, x);
+      var s = (C.alt ? C.alt.subsets : D.subsets), b = MODE_BIT[m];
+      return s && b && s.work[i] ? s.work[i][b - 1] / 1000 : null;
+    }
+    // the block's weight in a share: students for high school, commuters for work (its block group's), else residents
+    function shareWeight(i, k) { var x = cell(i, k); return k === "work" ? (x ? x[BEST + 1] : 0) : schWeight(i, k); }
+    // with Bike checked, a block whose bike trip was dropped says why ("Mostly walking the bike") under "best" as under
+    // the bike alone, so one checked box draws the same map either way
+    function bikeWhy(m) { return m === "bike_c" || (m === "best" && allowed("bike_c")); }
     function colorFor(i, k, m) {
       if (!cell(i, k)) return NODATA;
-      if (SCH[k]) return scolor(schShare(i, k, m));
+      if (SHARE[k]) return scolor(shareOf(i, k, m));
       var r = ratioOf(i, k, m);
-      if (r == null && m === "bike_c" && walkQuicker(i, k)) return WALKQ;
-      if (r == null && m === "bike_c" && bikeWalked(i, k)) return BIKEW;
+      if (r == null && bikeWhy(m) && walkQuicker(i, k)) return WALKQ;
+      if (r == null && bikeWhy(m) && bikeWalked(i, k)) return BIKEW;
       return rcolor(r, C.cutFor(k));
     }
     C.cell = cell; C.ratioOf = ratioOf; C.schShare = schShare; C.schWeight = schWeight; C.scolor = scolor; C.rcolor = rcolor; C.colorFor = colorFor;
+    C.shareOf = shareOf; C.shareWeight = shareWeight; C.bikeWhy = bikeWhy;
 
     // block outlines, the city's extent, and the mainland extent the thumbnails frame
     var runs = C.runs = decode({ n: D.outlines.n, d: D.outlines.d }), polys = C.polys = [], k0 = 0;
@@ -196,20 +215,9 @@
     C.setDistrict = function (d) { C.district = d || 0; C.IN = DIST.map(function (x) { return !C.district || x === C.district; }); recount(); };
     C.setDistrict(0);
     C.setModes = function (m) { C.mask = m || 7; recount(); };
-    // the Advanced options' choices: [value, label]; "" is the default and leaves no cut= in the URL
-    // then one choice per cut, smallest first
     // With the car switch on, a cut of 1.5x reads as 1.1x
     function eff(c) { return C.car && c === P.competitive ? CAR_CUT : c; }
     function cutsLabel(o, s) { return o === s ? o + "× for all trips" : "School " + s + "×, others " + o + "×"; }
-    var CUTS = !A2 ? [] : [""].concat([P.competitive].concat(Object.keys(ALTS).map(Number)).sort(function (a, b) { return a - b; }).map(String));
-    // the Cutoff select's choices, [value, label], as the switch leaves them: with it on, "1.5x for all trips" would be the
-    // same as "1.1x for all trips", so it isn't offered, and the default reads "School 2x, others 1.1x"
-    C.cutChoices = function () {
-      return CUTS.filter(function (v) { return !(C.car && v === String(P.competitive)); }).map(function (v) {
-        var o = v === "" ? P.competitive : +v, s = v === "" ? A2.cut : +v; return [v, cutsLabel(eff(o), eff(s))];
-      });
-    };
-    C.cuts = C.cutChoices();
     function applyCut() {
       var o = C.cutMode === "" ? P.competitive : +C.cutMode, s = C.cutMode === "" && A2 ? A2.cut : o;
       C.CUT = eff(o); C.SCUT = eff(s);
@@ -217,14 +225,10 @@
       C.altS = C.SCUT === P.competitive ? null : ALTS[String(C.SCUT)];
       recount();
     }
-    C.setCut = function (v) {
-      v = v == null ? "" : String(v);
-      C.cutMode = !A2 ? String(P.competitive) : (v === String(P.competitive) || ALTS[v]) ? v : "";
-      applyCut();
-    };
-    C.parseCut = function (v) { return v == null ? "" : String(+v); };
-    C.cutParam = function () { return A2 && C.cutMode !== "" ? C.cutMode : null; };
-    // the cuts in use, as the select, its summary and About name them
+    // The cuts are fixed: school 2x, every other trip 1.5x. There is no cutoff select (Bryan, 2026-12-04: "Never asked
+    // for an advanced cutoff option that works like this. Remove this."), and an old link's cut= or adv= is ignored.
+    applyCut();
+    // the cuts in use, as About names them
     C.cutLabel = function () { return cutsLabel(C.CUT, C.SCUT); };
     // The switch: on, every trip the cutoff puts at 1.5x counts at 1.1x. The cutoff picked is kept, so turning the switch
     // off returns to it, and the select shows the cut actually in use (a picked 1.5x for all trips shows as 1.1x).
@@ -232,7 +236,6 @@
     C.setCar = function (on) { C.car = !!on && HAS_CAR; applyCut(); };
     C.parseCar = function (v) { return v === "1"; };
     C.carParam = function () { return C.car ? "1" : null; };
-    C.selValue = function () { return C.car && C.cutMode === String(P.competitive) ? String(CAR_CUT) : C.cutMode; };
     C.workShare = workShare;
     C.shareText = function (k) {
       var pk = C.perKind[k], pc = pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0;
@@ -251,6 +254,10 @@
         if (opts.onPick) box.addEventListener("click", function (e) { var b = e.target.closest(".sm[data-k]"); if (b) opts.onPick(b.dataset.k); });
       }
       box.querySelector(".key-cell .key").innerHTML = RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
+        // with Bike checked, the shade for a ride that walks the bike most of the way; then the share tiles' scale
+        // (work and school), a row from none to more than three quarters
+        + (allowed("bike_c") ? '<li><span class="sw" style="background:' + BIKEW + '"></span>Mostly walking the bike</li>' : "")
+        + '<li class="kh">Work and school: share</li><li class="srow">None' + SBANDS.map(function (b) { return '<span class="sw" style="background:' + b[1] + '"></span>'; }).join("") + "All</li>";
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
         el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
@@ -300,25 +307,6 @@
       sync();
       return sync;
     };
-    // Advanced options: a closed disclosure under the controls holding only the cutoff select (Bryan, 2026-12-02); its
-    // open state and the cut ride in the URL. onChange(cut) on a pick; onToggle() when it opens or closes.
-    C.advanced = function (box, open, onChange, onToggle) {
-      if (C.cuts.length < 2) { box.style.display = "none"; return; }
-      box.innerHTML = '<details class="adv"' + (open ? " open" : "") + '><summary>Advanced options</summary><div class="adv-row"><label for="cut">Cutoff</label><select id="cut"></select></div></details>';
-      var d = box.querySelector("details"), sel = box.querySelector("select"), sm = box.querySelector("summary");
-      // the choices and the summary as the car switch leaves them; a closed box still says when a non-default cut is
-      // on, so a shared cut= link doesn't read as the default
-      function sync() {
-        sel.innerHTML = C.cutChoices().map(function (c) { return '<option value="' + c[0] + '">' + esc(c[1]) + "</option>"; }).join("");
-        sel.value = C.selValue();
-        sm.textContent = "Advanced options" + (C.cutMode !== "" ? " (" + C.cutLabel() + ")" : "");
-      }
-      sync();
-      sel.addEventListener("change", function () { onChange(sel.value); sync(); });
-      d.addEventListener("toggle", function () { if (onToggle) onToggle(d.open); });
-      C.syncAdvanced = sync;
-      return d;
-    };
     // The "Resident has easy access to a car" switch beside the mode checkboxes; onChange(on) on a flip. Hidden over a build
     // without the 1.1x figures. A flip also refreshes the Cutoff select, whose choices it changes.
     C.carPicker = function (box, onChange) {
@@ -326,7 +314,7 @@
       box.innerHTML = '<span class="pick" id="car-l">Car Ownership</span><label class="car"><input type="checkbox" role="switch" id="car" aria-describedby="car-l"><span class="tg" aria-hidden="true"></span> Resident has easy access to a car</label>';
       var c = box.querySelector("input");
       c.checked = C.car;
-      c.addEventListener("change", function () { onChange(c.checked); if (C.syncAdvanced) C.syncAdvanced(); });
+      c.addEventListener("change", function () { onChange(c.checked); });
     };
     // the Share button: the phone's share sheet, else the clipboard
     C.shareButton = function (b) {

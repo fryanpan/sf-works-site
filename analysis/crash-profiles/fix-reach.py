@@ -58,6 +58,10 @@ PLACE CLASSES (one crash can be in several). A crash is at an intersection when 
                      and both ends are within HIN_MATCH_FT (120 ft) of the row's line. A node counts only as the end
                      of a matched block.
   school_zone        the crash point (tb_latitude, tb_longitude) within SCHOOL_FT (500 ft) of a school's point.
+  mobile_site_500m   the crash point within MOBILE_SITE_FT (0.5 km, 1,640 ft) of a 2022 HIN block or a school's point:
+                     the ACT mobile camera study's counting rule (casualty crashes within 0.5 km of a camera site),
+                     on the sites of SF's rotation design, which cover the whole 2022 HIN and every school zone. A HIN
+                     block is sampled every MOBILE_SAMPLE_FT along its line.
   slow_street        one of the crash's blocks is an Implemented Slow Street block (hkz3-itiu, any date).
   limit20            one of the crash's blocks is posted 20 mph today (3t7b-gebn speedlimit 20, status not L).
   unposted           every block the crash is on is unposted today (3t7b-gebn speedlimit 0, the 25 mph default).
@@ -134,6 +138,8 @@ RESULTS = os.path.join(ROOT, "out", "crash-augment", "profiles", "results.json")
 REACH = os.path.join(HERE, "fixes", "reach.json")
 LANES = os.path.join(ROOT, ".cache", "crash-augment", "street", "lanes.json")
 SCHOOL_FT = 500
+MOBILE_SITE_FT = 1640.4  # 0.5 km: Budd, Newstead et al. (MUARC) 2018 counted crashes within 0.5 km of a mobile camera site
+MOBILE_SAMPLE_FT = 100
 CELL_MIN_MILES = 0.5
 HIN_MATCH_FT = 120  # a divided street's two sides sit about 40 to 100 ft from its centerline
 # Counting a divided street once, tools/street-safety/hin-densest-stretches.py's rule: each block is cut into
@@ -146,7 +152,7 @@ SURFACE = ("arterial", "major", "collector", "residential")
 
 BASE = ["intersection", "midblock", "signalized", "unsignalized", "all_way_stop", "stop_controlled", "uncontrolled",
         "arterial_corner", "arterial", "collector", "residential", "high_stress", "low_stress", "multilane", "two_lane", "single_lane", "local_corner", "limit35_corner", "hin",
-        "hin2022", "school_zone", "slow_street", "limit20", "unposted", "camera_corridor", "ltn_cell", "local_main", "plan_sep_new", "dark", "daylight", "dusk",
+        "hin2022", "school_zone", "mobile_site_500m", "slow_street", "limit20", "unposted", "camera_corridor", "ltn_cell", "local_main", "plan_sep_new", "dark", "daylight", "dusk",
         "late_night", "evening"]
 # Crash-type tags, not places: fix-map.py spreads a lane's text share ("Driver at fault 692 of 1,137", "Sideswipes
 # 420 of ...", "Solo 227 of 581") over the crashes it describes with them. They are on every crash's tags and in
@@ -598,6 +604,28 @@ def compute():
             i += 1
         return False
 
+    # mobile camera sites: points every MOBILE_SAMPLE_FT along the 2022 HIN's blocks, and every school's point, on a
+    # grid of MOBILE_SITE_FT cells so a crash looks only at its own cell and the eight around it
+    site_grid = collections.defaultdict(list)
+
+    def add_site(x, y):
+        site_grid[(int(x // MOBILE_SITE_FT), int(y // MOBILE_SITE_FT))].append((x, y))
+    for c in sorted(hin22["blocks"]):
+        for ln in net.seg[c]["lines"]:
+            pts = [_xy(p[0], p[1]) for p in ln]
+            for a, b in zip(pts, pts[1:]):
+                n = max(1, int(math.ceil(math.dist(a, b) / MOBILE_SAMPLE_FT)))
+                for j in range(n + 1):
+                    add_site(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n)
+    for slat, slon in schools:
+        add_site(*_xy(slon, slat))
+
+    def near_mobile_site(lat, lon):
+        x, y = _xy(lon, lat)
+        gx, gy = int(x // MOBILE_SITE_FT), int(y // MOBILE_SITE_FT)
+        return any(math.dist((x, y), q) <= MOBILE_SITE_FT
+                   for dx in (-1, 0, 1) for dy in (-1, 0, 1) for q in site_grid.get((gx + dx, gy + dy), ()))
+
     unread = collections.Counter()
     for r in recs:
         c = r["c"]
@@ -649,6 +677,8 @@ def compute():
         try:
             if near_school(float(c["tb_latitude"]), float(c["tb_longitude"])):
                 tags.add("school_zone")
+            if near_mobile_site(float(c["tb_latitude"]), float(c["tb_longitude"])):
+                tags.add("mobile_site_500m")
         except ValueError:
             unread["point"] += 1
         if any(b in slow for b in blocks):

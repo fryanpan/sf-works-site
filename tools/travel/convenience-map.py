@@ -166,9 +166,133 @@ class SignalsPass:
 
 
 def comfort_nets(RT, S, cnet):
-    """{"walk": Net, "bike": Net} on residents-travel.py's graph, the bike one with BIKE_SIGNALS_PASS applied."""
+    """{"walk": Net, "bike": Net} on residents-travel.py's graph, the bike one with BIKE_SIGNALS_PASS applied, and with
+    --older the walk one with OlderWalk's two rules."""
     bike = SignalsPass(cnet) if BIKE_SIGNALS_PASS else cnet
-    return {"walk": RT.Net(S, cnet, "walk"), "bike": RT.Net(S, bike, "bike")}
+    walk = OlderWalk(cnet) if OLDER else cnet
+    return {"walk": RT.Net(S, walk, "walk"), "bike": RT.Net(S, bike, "bike")}
+
+
+# -- the older and disabled view (--older) -------------------------------------------------
+# Bryan, 2026-12-03, on the reader review that found the 70% bar leaves older and disabled residents out: "let's
+# figure out how to address this better". --older reruns every walk_c search with two more rules and writes to
+# OLDER_OUT; nothing in out/convenience-map/ changes. Sources and results: research/notes/convenience-map-2026-12/
+# 2026-12-03-older-disabled-view.mdx in sf-works.
+#   STEEP   a block whose steepest 100 ft (data/street-grades/grades.json, USGS 3DEP 1 m lidar) is over
+#           OLDER_GRADE_MAX_PCT is not comfortable to walk. 8.33% is 1:12, the steepest running slope the 2010 ADA
+#           Standards allow on any accessible route (405.2, ramps, with a landing every 30 in of rise, 405.6); a walking
+#           surface that isn't a ramp is held to 1:20 (403.3). PROWAG (2023) R302.4.1's exception lets a sidewalk
+#           follow a steeper street, so the street's grade is the sidewalk's. Stairways (Street Roles' walk role) fall
+#           under the same test; nearly all are far over it.
+#   SIGNAL  a signalized crossing a walker at OLDER_FPS can't finish, leaving the curb at the start of the walk, in
+#           the walk plus clearance time is not comfortable. 2.8 ft/s is the California MUTCD's value "where older or
+#           disabled pedestrians routinely use the crosswalk" (2014 Rev 7 4E.06 para 10a; 2026 4I.06 para 10a). The
+#           signal is taken as timed to the federal MUTCD's 3.5 ft/s clearance (4E.06 para 7) after a WALK_S walk, or
+#           longer where walk plus clearance must let a 3 ft/s walker cross from 6 ft behind the curb (para 14).
+#           SFMTA has moved signals to 3.0 ft/s clearance since 2018, "gradually over the next 10 years", and no list
+#           says which; at 3.0 ft/s a 2.8 ft/s walker finishes any street under about 290 ft, so this rule bites only
+#           at signals still on 3.5 [inference — mine]. OLDER_TIMING_FPS sets it.
+# Left out, for want of a published number: a stricter comfort bar and a shorter longest walk. Walking time stays at
+# WALK_FPM, so the view times a slow walker's trip as a typical walker's.
+OLDER = False
+OLDER_OUT = ROOT / "out" / "convenience-map-older"
+GRADES = ROOT / "data/street-grades/grades.json"
+OLDER_GRADE_MAX_PCT = 8.33     # ADA 2010 405.2, 1:12
+OLDER_FPS = 2.8                # CA MUTCD 4E.06 para 10a
+OLDER_TIMING_FPS = 3.5         # federal MUTCD 2009 4E.06 para 7 (environment OLDER_TIMING_FPS for 3.0)
+OLDER_TOTAL_FPS, OLDER_BEHIND_FT = 3.0, 6.0   # MUTCD 2009 4E.06 para 14
+# the files --older reads from the main run unchanged (no walk_c in them)
+OLDER_SHARED = ["transit.json", "transit-only.json", "regional-work.json", "high-schools.json", "assigned-schools.json",
+                "extra-places.json", "paths.json", "work-outside.json"]
+
+
+def older_signal_ok(width_ft, walk_s=None):
+    """Whether a walker at OLDER_FPS who leaves the curb at the start of the walk crosses width_ft before the
+    clearance ends (the --older SIGNAL rule)."""
+    import signal_comfort
+    walk_s = signal_comfort.WALK_S if walk_s is None else walk_s
+    total = max(walk_s + width_ft / OLDER_TIMING_FPS, (width_ft + OLDER_BEHIND_FT) / OLDER_TOTAL_FPS)
+    return width_ft / OLDER_FPS <= total
+
+
+class OlderWalk:
+    """comfort.load()'s network for the walk graph under --older: a block steeper than OLDER_GRADE_MAX_PCT and a
+    signalized crossing older_signal_ok() fails both score 0, so walk_c can't use them. Walking time is unchanged, and
+    so is the walk (any street) figure, which reads no share."""
+
+    def __init__(self, cnet):
+        self._cnet = cnet
+        g = read(GRADES)["blocks"]
+        cnn = cnet.B["cnn"]
+        miss = [c for c in cnn if str(c) not in g]
+        if miss:
+            sys.exit("CHECK FAILED: %d blocks have no grade in %s (%s ...)" % (len(miss), GRADES, miss[:3]))
+        self.steep = [g[str(c)][1] > OLDER_GRADE_MAX_PCT for c in cnn]
+        self.failed_signals = set()
+
+    def __getattr__(self, name):
+        return getattr(self._cnet, name)
+
+    def score(self, i, mode):
+        s = self._cnet.score(i, mode)
+        return 0.0 if mode == "walk" and s is not None and self.steep[i] else s
+
+    def crossing(self, mode, j, p, g):
+        out = self._cnet.crossing(mode, j, p, g)
+        if mode == "walk" and out.get("control") == "signal" and out.get("share") is not None \
+                and out.get("width_ft") and not older_signal_ok(out["width_ft"]):
+            self.failed_signals.add((p, tuple(g)))
+            return dict(out, share=0.0, older_signal_fail=True)
+        return out
+
+
+def older_setup():
+    """--older: every output path under OUT moves to OLDER_OUT, and OLDER_SHARED are linked from the main run."""
+    global OUT, OLDER, OLDER_TIMING_FPS
+    OLDER = True
+    OLDER_TIMING_FPS = float(os.environ.get("OLDER_TIMING_FPS") or OLDER_TIMING_FPS)
+    old = OUT
+    for k, v in list(globals().items()):
+        if isinstance(v, pathlib.Path) and v.parent == old:
+            globals()[k] = OLDER_OUT / v.name
+    OUT = OLDER_OUT
+    OUT.mkdir(parents=True, exist_ok=True)
+    for f in OLDER_SHARED:
+        if (old / f).exists() and not (OUT / f).exists():
+            os.symlink(os.path.relpath(old / f, OUT), OUT / f)
+
+
+def older_compare():
+    """out/convenience-map-older/compare.json: per trip type, residents (work: SF commuters; high school: SFUSD
+    students) with a comfortable option competitive with the car under the main view and under --older, and the
+    residents who have one only under the main view."""
+    main_d, old_d = read(ROOT / "out/convenience-map/map.json"), read(OLDER_OUT / "map.json")
+    if main_d["geoid"] != old_d["geoid"]:
+        sys.exit("CHECK FAILED: the two map.json files list different blocks")
+    b = len(main_d["modes"])
+    pop = main_d["pop"]
+    out = {"params": {"grade_max_pct": OLDER_GRADE_MAX_PCT, "older_fps": OLDER_FPS, "timing_fps": OLDER_TIMING_FPS,
+                      "competitive": COMPETITIVE, "comfort_pct": COMFORT_PCT}, "kinds": {}}
+    for ki, (k, label) in enumerate(KINDS):
+        if k in SPREAD:
+            continue
+        ok = lambda r: r[ki] is not None and r[ki][b] is not None and r[ki][b] <= COMPETITIVE  # noqa: E731
+        out["kinds"][k] = {"label": label, "of": sum(p for p, r in zip(pop, main_d["rows"]) if r[ki]),
+                           "main": sum(p for p, r in zip(pop, main_d["rows"]) if ok(r)),
+                           "older": sum(p for p, r in zip(pop, old_d["rows"]) if ok(r)),
+                           "only_main": sum(p for p, r, s in zip(pop, main_d["rows"], old_d["rows"]) if ok(r) and not ok(s)),
+                           "only_older": sum(p for p, r, s in zip(pop, main_d["rows"], old_d["rows"]) if ok(s) and not ok(r))}
+    c = main_d["commuters_sf"]
+    out["kinds"]["work"] = {"label": "Work", "unit": "SF commuters", "of": c,
+                            "main": round(main_d["work_commuter_share"] * c), "older": round(old_d["work_commuter_share"] * c)}
+    hs = []
+    for d in (main_d, old_d):
+        h = d["school"]["high"]
+        hs.append(sum(s * n for s, n in zip(h["share"]["best"], h["students"]) if s is not None and n))
+    out["kinds"]["high"] = {"label": "High school", "unit": "SFUSD students",
+                            "of": round(sum(n or 0 for n in main_d["school"]["high"]["students"])),
+                            "main": round(hs[0]), "older": round(hs[1])}
+    return out
 
 
 
@@ -2925,9 +3049,23 @@ def main():
                     help="build with the flat CAR_ACCESS_MIN instead of each zone's TERMINAL, to map-flat.json only, for comparison")
     ap.add_argument("--no-bike-rule", action="store_true",
                     help="build without bike_rule (BIKE_WALK_MAX and the walk comparison), to map-nobike.json only, for comparison")
+    ap.add_argument("--older", action="store_true",
+                    help="the older and disabled view (OlderWalk): with a routing flag or none, to out/convenience-map-older/ only")
+    ap.add_argument("--older-compare", action="store_true",
+                    help="out/convenience-map-older/compare.json: the main view against --older, per trip type")
     a = ap.parse_args()
     global PARKING, BIKE_RULE, SITE
     SITE = a.site
+    if a.older_compare:
+        from lib.stable import write_json
+        d = older_compare()
+        for k, x in d["kinds"].items():
+            print("%-26s %8s  main %8d  older %8d  only main %s" % (x["label"], x["of"], x["main"], x["older"], x.get("only_main")))
+        return write_json(str(OLDER_OUT / "compare.json"), d, indent=1, sort_keys=True)
+    if a.older:
+        if a.site or a.html or a.check:
+            sys.exit("--older writes map.json to out/convenience-map-older/ only; no page, no --site")
+        older_setup()
     if a.no_bike_rule:
         BIKE_RULE = False
         from lib.stable import write_json
@@ -2968,6 +3106,8 @@ def main():
         return
     if not a.html:
         write_json(str(MAP), d, separators=(",", ":"), sort_keys=True)
+    if OLDER:
+        return print("wrote %s" % MAP, file=sys.stderr)
     write_html(d)
     print("wrote %s and %s" % (MAP, SITE_OUT if SITE else EMBED / "index.html"), file=sys.stderr)
 

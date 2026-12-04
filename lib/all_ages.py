@@ -71,7 +71,8 @@ GROUPS = tuple(ALL_AGES)
 OUT_NAME = "convenience-map-all-ages"
 # read from the main run unchanged: Muni (R5), the place lists, the regional commutes and the assigned schools
 SHARED = ["transit.json", "transit-only.json", "regional-work.json", "high-schools.json", "assigned-schools.json",
-          "extra-places.json", "work-outside.json", "assigned.json", "muni-adjust.json"]
+          "extra-places.json", "work-outside.json", "assigned.json", "muni-adjust.json", "muni-walk.json",
+          "muni-legs.json"]
 
 
 def tobler_kmh(s):
@@ -204,7 +205,7 @@ def setup(g, group):
     return g["AA"]
 
 
-def headline(d, kinds, spread, competitive):
+def headline(d, kinds, spread, competitive, school_cut=None, school_kinds=(), expected=False):
     """Per trip type of map.json d: {"of", "yes"} in residents (work: commuters, SF and regional; high school: SFUSD
     students), and per block the "ok" flags compare() joins on."""
     b = len(d["modes"])
@@ -213,9 +214,14 @@ def headline(d, kinds, spread, competitive):
     for ki, (k, label) in enumerate(kinds):
         if k in spread:
             continue
-        ok = [r[ki] is not None and r[ki][b] is not None and r[ki][b] <= competitive for r in d["rows"]]
+        cut = school_cut if school_cut and k in school_kinds else competitive   # school trips at 2x, as on the map
+        ok = [r[ki] is not None and r[ki][b] is not None and r[ki][b] <= cut + 1e-9 for r in d["rows"]]
         out[k] = {"label": label, "of": sum(p for p, r in zip(pop, d["rows"]) if r[ki]),
                   "yes": sum(p for p, o in zip(pop, ok) if o), "_ok": ok}
+        if expected and k in d.get("headline", {}):
+            # the default model counts each resident by how comfortable their own route is (the map's headline), not
+            # by the 70% route alone; the groups keep the profile's 70% tier
+            out[k]["yes"] = round(d["headline"][k])
     wi = [k for k, _l in kinds].index("work")
     ws, seen = {}, set()
     for g, r in zip(d["geoid"], d["rows"]):
@@ -232,7 +238,7 @@ def headline(d, kinds, spread, competitive):
     return out
 
 
-def compare(read, root, kinds, spread, competitive):
+def compare(read, root, kinds, spread, competitive, school_cut=None, school_kinds=()):
     """out/convenience-map-all-ages/compare.json: per trip type, the default model's headline and each group's, and
     "both": residents whose block is competitive for kids and for seniors (work and high school: the smaller of the
     two shares, per home block group or block)."""
@@ -242,8 +248,8 @@ def compare(read, root, kinds, spread, competitive):
     for grp, x in G.items():
         if x["geoid"] != D["geoid"]:
             sys.exit("CHECK FAILED: %s map.json lists other blocks than the default" % grp)
-    H = {"default": headline(D, kinds, spread, competitive)}
-    H.update({grp: headline(x, kinds, spread, competitive) for grp, x in G.items()})
+    H = {"default": headline(D, kinds, spread, competitive, school_cut, school_kinds, expected=True)}
+    H.update({grp: headline(x, kinds, spread, competitive, school_cut, school_kinds) for grp, x in G.items()})
     pop = D["pop"]
     out = {"params": {grp: {k: v for k, v in cfg.items()} for grp, cfg in ALL_AGES.items()},
            "comfort_pct": COMFORT_PCT, "competitive": competitive, "kinds": {}}

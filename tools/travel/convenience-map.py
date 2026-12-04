@@ -2210,10 +2210,10 @@ I70 = TIERS.index(COMFORT_PCT)   # the 70% tier: the route the page draws and ti
 
 
 def p_competitive(t_mode, t_car, trip_type, cut=None):
-    """The probability a trip of t_mode minutes is competitive with a drive of t_car minutes. For now a step (Bryan,
-    2026-12-04): 1 within the trip type's cut times the drive, else 0; cut: COMPETITIVE, ALT_CUT for a school trip,
-    or the one given (the car switch's 1.1). A probability curve on the time ratio replaces the step once its own
-    research pass picks one; it goes here, and every share and headline sum reads it."""
+    """Whether a trip of t_mode minutes is competitive with a drive of t_car minutes: a step, 1 within the trip type's
+    cut times the drive, else 0; cut: COMPETITIVE, ALT_CUT for a school trip, or the one given (the car switch's 1.1).
+    The map shows who is free to choose, so the cut stays a step (Bryan, 2026-12-04: "keep the threshold at 1.5x").
+    Every share and headline sum reads it."""
     if t_mode is None or not t_car:
         return 0.0
     if cut is None:
@@ -3032,8 +3032,10 @@ def about(d):
         high_about(d), extra_about(d),
         # what the block panel and the map show, moved here from the page (Bryan, 2026-12-02: "Too much explanatory
         # text ... We will explain the method in 'About this Data'")
-        "<p><b>Reading a block.</b> Tap a block for its minutes by each mode against the car; tap elsewhere or Back to "
-        "clear it. The map draws the route of the best option most people are comfortable on (or the mode picked), at the 70%% level below, and a yellow mark shows "
+        "<p><b>Reading a block.</b> Each block is shaded by the share of its residents (students for high school, "
+        "commuters for work) free to not drive, each counted by how comfortable their own route is. Tap a block for its "
+        "minutes by each mode against the car; tap elsewhere or Back to clear it. The minutes and the route drawn are one "
+        "example route, on streets at least 70%% of people are comfortable on. The map draws the route of the best option most people are comfortable on (or the mode picked), at the 70%% level below, and a yellow mark shows "
         "its least comfortable block or crossing with the share of people comfortable there. For work and high school "
         "a block has many destinations: one circle per work block group or school, sized by its share of the block's "
         "commuters or students and shaded by the best comfortable option against the car; tap a circle for its "

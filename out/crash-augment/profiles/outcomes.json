@@ -4339,14 +4339,14 @@
  "calm_stack_check": {
   "area_wide_and_corner": {
    "union": {
-    "bike": 28.956,
-    "walk": 81.227
+    "bike": 28.934,
+    "walk": 81.226
    }
   },
   "area_wide_and_corner_corridor": {
    "union": {
-    "bike": 32.325,
-    "walk": 81.418
+    "bike": 32.315,
+    "walk": 81.417
    }
   },
   "area_wide_and_corridor": {
@@ -4363,14 +4363,14 @@
   },
   "corner_and_corridor_only": {
    "union": {
-    "bike": 31.539,
-    "walk": 81.281
+    "bike": 31.522,
+    "walk": 81.28
    }
   },
   "corner_only": {
    "union": {
-    "bike": 28.121,
-    "walk": 81.001
+    "bike": 28.078,
+    "walk": 81.0
    }
   },
   "corridor_only": {

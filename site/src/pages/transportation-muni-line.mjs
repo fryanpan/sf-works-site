@@ -16,7 +16,7 @@ import { page } from "../layout.mjs";
 import { esc } from "../html.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import {
-  data, map, detail, BASE, ABOUT, THROUGH, CSS, PERIOD_SCRIPT, PICKER_SCRIPT, periodSwitch, forPeriod, forView, picker, lineName, lineSpeed, MINCOVER, isRail,
+  data, map, detail, BASE, ABOUT, CSS, PERIOD_SCRIPT, PICKER_SCRIPT, periodSwitch, forPeriod, forView, picker, lineName, lineSpeed, MINCOVER, isRail,
   change, changeHtml, kpi, onTimeCard, versus, periodLine, minutes, mph, sig2, span, both, causeChart, periodChart, cite, SRC_511, SRC_GTFS, SOURCES_NOTE, RAMP, EARLY_RAMP, SPEED_RAMP, LINES, ROUTE_JS, PERIODS, DEFAULT, alongCharts, scheduleLine,
   monthChart, periodDomain, speedHourChart, levelsPair, SRC_CROWD, CAUSE_KEY, heatPair, HEAT_KEY, heatCells,
   crowdDays,
@@ -191,7 +191,7 @@ function body(line) {
 <h1>${esc(lineName(line))}</h1>
 ${DRAFT_NOTE}
 ${scheduleLine(data.lines[line]?.schedule, line).map((t) => `<p class="ln-sched">${esc(t)}</p>`).join("")}
-<div class="muni-top">${periodSwitch()}${picker()}<span class="asof">Data through ${esc(THROUGH)}</span></div>
+<div class="muni-top">${periodSwitch()}${picker()}</div>
 ${forPeriod((w) => figures(line, w))}
 
 <h2 id="trend">Trends over time</h2>

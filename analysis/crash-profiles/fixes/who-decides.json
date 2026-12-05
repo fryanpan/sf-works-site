@@ -3862,7 +3862,7 @@
     "City Traffic Engineer"
    ],
    "who": "The SFMTA Board legislates parking and lane changes [primary — read 2026-11-28]. The Supervisors' 60-day review covers only Class III bike routes, not Class II or IV lanes [primary — read 2026-10-31, per note].",
-   "where": "FHWA built crash factors for separated lanes in 2023 [secondary — verify]; SF's 31 quick-build projects did no better than the rest of SF on all injuries [secondary — verify].",
+   "where": "FHWA built crash factors for separated lanes in 2023 [secondary — verify]; SF's 7 separated bikeway corridors did no better than the rest of SF on all injuries [secondary — verify].",
    "effect": "bicycle involved | unsafe turn or lane use: -50.2 % change in vehicle-bicycle crashes (CMF 0.498), from Dixon et al. 2023, FHWA-HRT-23-078, CMF 11294 [secondary — verify]; bicycle involved | unsafe turn or lane use: 19 % change in injury risk per trip (odds ratio 1.19, one-way light separation; two-way OR 11.38, 1.40 to 92.57), from Cicchino et al. 2020 [secondary — verify]; pedestrian involved | failure to yield to pedestrian: 0.85 CMF (range 0.47 to 0.85), from NYC DOT 2016 left-turn study [primary — read 2026-11-25, per note]",
    "sources": [
     {

@@ -2,21 +2,49 @@
 title: "The Comfort Score: Measuring Safety the Way People Feel It"
 status: published
 draft: true
+crumb: Comfort Score
 listed: true
-crumb: "Comfort Score"
 ---
 
 # The Comfort Score: Measuring Safety the Way People Feel It
 
 *Written by Claude.* A method page behind [Part 1](../part-1.mdx). See every score on the [comfort map](/transportation/comfort-map/).
 
-## Why We Built It
+## What the Score Measures
 
-San Francisco judges street safety mostly by where people were killed or severely injured. That leaves out the people who never walk or bike a route because it feels too dangerous, so they never show up in a crash report.  And it misses all the places where people do walk, bike and take transit every day and feel traffic stress or risk of crime.
+How many San Franciscans would feel comfortable walking or biking to the places they need to go? Counting people killed or severely injured can't answer that, because people who avoid a scary street never show up in a crash report. Level of Traffic Stress, covered in [Part 1](../part-1.mdx), sorts streets into four grades of how stressful they feel to bike, but a grade doesn't tell us how many people would make the trip.
 
-We want to measure safety the way each road user feels it: a parent walking a child across a busy main street, a senior who can't finish crossing before the light changes, a new rider deciding whether to bike to the store.
+The comfort score gives every block, crossing and bike left turn the share of people who'd be comfortable there, from 0 to 100%. Multiplying each home's residents by its trips' shares lets us count people and compare fixes.
 
-The comfort score gives every block, crossing and bike left turn the share of people who'd be comfortable walking or biking there, from 0 to 100%. A trip is only as comfortable as its worst block, crossing or turn. Adding up trips across the city tells us how many residents could make an everyday trip comfortably today, and which fixes would add the most. Biking is set to match what San Franciscans told SFMTA in a 2023 survey. Walking and crossings use published models that haven't been checked against SF yet, and the table below shows what parts of this data are reliably backed by research and local SF data, versus parts that aren't or that we don't yet have enough data for.
+## How the Score Is Built
+
+```mermaid
+flowchart TD
+  subgraph W["Walking"]
+    WB["Along each block: a Danish street-rating model, from sidewalk width, trees, medians, parked cars, traffic, speed and lanes"]
+    WC{"Each crossing the route makes: signal or sign on the street crossed"}
+    WC -->|"Signal"| WS["That crossing's own score in the US traffic engineers' manual, converted to a share"]
+    WC -->|"No signal or stop"| WU["Fixed level by quiet or busy street, busy meaning 90 or more cars an hour, and marked or unmarked crosswalk"]
+    WC -->|"Stop sign for that street"| WSS["The no signal or stop level"]
+    WC -->|"All-way stop"| WA["Scored like a signal on the same street, never below the no signal or stop level"]
+  end
+  WB & WS & WU & WSS & WA --> R["A walk scores as its lowest block or crossing"]
+```
+
+```mermaid
+flowchart TD
+  subgraph B["Biking"]
+    BB{"Along each block: kind of bike lane in each direction"}
+    BB -->|"Path, protected or painted lane, Slow Street limited to local traffic"| BJ["The Danish model ranks blocks by traffic, speed and lanes, then each kind is moved to its share in SFMTA's survey of residents"]
+    BB -->|"No bike lane"| BT["Stress level 1 to 4 from speed limit and lanes. Quiet streets 49%, busier ones fall with traffic"]
+    BC{"Each crossing or left turn the route makes"}
+    BC -->|"Signal"| BS["Quiet or busy level"]
+    BC -->|"No signal, or all-way stop"| BU["Quiet or busy level"]
+    BC -->|"Stop sign for that street"| BN["Not scored yet, counts as comfortable"]
+    BC -->|"Left turn"| BL["Federal highway agency's risk rating, converted to a share"]
+  end
+  BJ & BT & BS & BU & BL --> R["A ride scores as its lowest block, crossing or turn"]
+```
 
 ## What It Shows Today
 
@@ -27,46 +55,30 @@ The comfort score gives every block, crossing and bike left turn the share of pe
   options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 640, "height": 440, "marginLeft": 150, "marginRight": 160, "marginTop": 8, "marginBottom": 36, "x": {"label": "Share of residents within reach who'd be comfortable making the trip", "labelAnchor": "left", "labelArrow": false, "grid": true, "tickSize": 0, "domain": [0, 100], "tickFormat": "pct"}, "y": {"label": null, "axis": null, "domain": ["Walking", "Biking"]}, "fy": {"label": null, "domain": ["Grocery store", "Elementary school", "Park", "Commercial district", "Library", "High school", "Work"], "tickSize": 0}, "color": {"domain": ["Walking", "Biking"], "range": ["#4269d0", "#efb118"], "legend": true}}}
 />
 
-About **703,000** San Franciscans could walk comfortably to a grocery store, 89% of the 791,509 who live within a 15-minute walk of one. Only about **229,000** could bike there comfortably, 26% of the 870,359 within a 15-minute ride. The gap holds for every kind of place, because most SF streets have no bike lane, so a ride usually shares the lane with cars somewhere, and the survey puts that at 24% comfortable. Figures come from the How Residents Travel analysis, with street data read on 27 November 2026.
+About **703,000** San Franciscans could walk comfortably to a grocery store, but only about **229,000** could bike there. Most SF streets have no bike lane, so most rides share the lane with cars somewhere, and few people are comfortable doing that.^[[How Residents Travel](/transportation/how-residents-travel/), street data read 27 November 2026.] The walking figures are likely high, since walking isn't yet checked against San Franciscans' own ratings.
 
-The walking figures are likely high, since walking isn't yet set to SF residents' own ratings. They are most sensitive to how we score signals: for high schools, other reasonable conversions move the walking figure from 2.6 points lower to 5.2 points higher.
+## Choice 1: A Trip Scores as Its Least Comfortable Part
 
-## How a Trip Is Scored
+One scary crossing can stop someone walking or biking a trip, as Part 1 explains, so a route scores as its lowest block, crossing or turn, and a trip takes its best route.
 
 ```mermaid
 flowchart TD
   A["A home"] --> B["Routes to the nearest grocery, school, library, park or job, within 15 minutes and a small detour"]
-  B --> C["Every block, crossing and bike left turn on a route gets a share comfortable"]
+  B --> C["Every block, crossing and bike left turn on a route gets the share of people comfortable there"]
   C --> D["A route scores as its lowest share"]
   D --> E["The trip takes its best route"]
   E --> F["Residents in that home times the trip's share, summed over the city"]
 ```
 
-A route can be up to 25% or 1,760 feet longer than the shortest one, whichever allows more, the standard from [Mekuria, Furth and Nixon 2012](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf) (pp. 14 to 15). So a short four-block walk may detour up to a third of a mile to avoid a busy crossing. We use 3 mph for walking and 10 mph for biking. Work trips are the real commutes of SF residents who work in SF, and also count e-bikes at 15 mph within 15 and 30 minutes. Each kind of place gets its own figure, not one combined count.
+People will detour a little to avoid a bad street, so a route can be up to 25% or 1,760 feet longer than the shortest, whichever allows more.^[[Mekuria, Furth and Nixon 2012](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf), pp. 14 to 15.] We use 3 mph for walking and 10 mph for biking.
 
-## What Each Score Responds To
+## Choice 2: Comfortable Means What People Said in Ratings of Real Streets
 
-| Where                      | What raises comfort                                          | What lowers it                                               | Model                                                        |
-| -------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| Walking along a block      | Wider sidewalk, trees, parked cars or a bike lane as a buffer, a median | More cars, faster cars, four or more lanes                   | Jensen 2007, Danish ratings                                  |
-| Walking across, no signal  | A marked crosswalk, a quiet street crossed                   | 90 or more cars an hour on the street crossed                | A fixed share by control, traffic and marking, averaged from Jensen 2012 and the Highway Capacity Manual |
-| Walking across at a signal |                                                              | More lanes to cross, more traffic and turning cars, a walk signal too short for older walkers | The Highway Capacity Manual, the national traffic engineering handbook |
-| Biking along a block       | A better bike facility, set to SF residents' own ratings     | More cars, faster cars, more lanes                           | SFMTA's 2023 survey, then Jensen 2007                        |
-| Biking through a corner    | A quiet street crossed                                       | A signal, or 90 or more cars an hour on the street crossed   | A fixed share by control and traffic, averaged from Jensen 2012 and the Highway Capacity Manual |
-| Biking left turns          | Crossing one direction at a time from a protected bike lane  | More traffic, more lanes to cross, parked cars               | A federal rating of how risky an intersection feels for bikes (FHWA) |
+We start from S. U. Jensen's Danish models, where randomly chosen people rated videos of real streets and crossings.^[S. U. Jensen, [blocks, 2007](https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf); [crossings, 2012](https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf).] They're built from ordinary people's ratings, and unlike Level of Traffic Stress they give a share of people. "Comfortable" is the top three of his six levels.
 
-The Danish models come from S. U. Jensen's studies, where randomly chosen Danes rated videos of real streets ([blocks, 2007](https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf) and [crossings, 2012](https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf)). "Comfortable" is the top three of his six levels. Walking across at a signal keeps the Highway Capacity Manual's score for that crossing ([Huff and Liggett 2014](https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf)), so it moves with the traffic, speed and width there. Every other straight crossing takes a fixed share, set by its control and by whether the street crossed is quiet or busy (90 or more cars an hour at the time of day scored), in the table below. With no signal or stop, the share is the average Jensen's crossing model gives over SF's crossings of that kind, scored once as marked and once as unmarked, so a marked crosswalk adds the 10 to 13 points his ratings give it. Riding straight across a signal takes the average of the manual's bicycle score. Walking across a street with a stop sign, and biking across an all-way stop, take the higher of the signal and no-signal averages, because [FHWA's pedestrian safety index](https://www.fhwa.dot.gov/publications/research/safety/pedbike/06125/chapter6.cfm) weighs a stop almost like a signal and the [2024 CPBS stress tables](https://rosap.ntl.bts.gov/view/dot/77204) grade stops with signals (prior work). Left turns keep FHWA's turn model ([FHWA-HRT-06-125](https://www.fhwa.dot.gov/publications/research/safety/pedbike/06125/chapter6.cfm), Table 16), converted to a share; most score about 85%, so they rarely set a trip's score (our review). How the scores are tested is in the validation note.
+## Choice 3: Biking Is Set to What San Franciscans Told SFMTA
 
-| Control on the street crossed    | Walking, quiet or busy                           | Biking, quiet or busy |
-| -------------------------------- | ------------------------------------------------ | --------------------- |
-| No signal or stop                | Marked crosswalk 89% or 84%, unmarked 79% or 71% | 66% or 48%            |
-| All-way stop                     | Its signal score, never below the no signal or stop level | 66% or 48%            |
-| A stop sign for that street only | 81% or 74%                                       | Not scored            |
-| Signal                           | Its own Highway Capacity Manual score            | 53% or 45%            |
-
-## Biking Is Set to What San Franciscans Told SFMTA
-
-EMC Research asked 1,000 residents for SFMTA in 2023 how comfortable they'd be biking on six kinds of street, where comfortable means 4 or 5 out of 5 ([survey](https://www.sfmta.com/media/36093/download?inline)).
+The polling firm EMC Research asked 1,000 residents for SFMTA in 2023 how comfortable they'd be biking on six kinds of street, counting 4 or 5 out of 5 as comfortable.^[EMC Research for SFMTA, [2023 survey](https://www.sfmta.com/media/36093/download?inline).]
 
 <PlotChart
   title="Share of San Franciscans Comfortable Biking on Each Kind of Street"
@@ -75,65 +87,71 @@ EMC Research asked 1,000 residents for SFMTA in 2023 how comfortable they'd be b
   options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 640, "height": 250, "marginLeft": 270, "marginRight": 50, "marginTop": 8, "marginBottom": 36, "x": {"label": "Share of residents comfortable biking there", "labelAnchor": "left", "labelArrow": false, "grid": true, "tickSize": 0, "domain": [0, 100], "tickFormat": "pct"}, "y": {"label": null, "domain": ["Bike lane with a concrete or rigid barrier", "Bike lane with flexible posts", "Slow Street", "Painted bike lane", "Painted bike lane on a busy street", "Sharing the lane with cars"], "tickSize": 0}}}
 />
 
-Each direction of a block takes the type that matches its bikeway: an off-street path counts as a rigid barrier, and a painted lane on a street the city classes as a main street counts as busy. A Slow Street is one SF has closed to through traffic. Jensen's formula then ranks blocks of the same type by their traffic, speed and lanes, and we shift each type so its average across SF equals the survey's share. Shared streets are ranked instead by the mixed-traffic stress table of [Mekuria, Furth and Nixon 2012](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf) (Table 4: speed limit and lanes), then by traffic, with each time of day read on its own traffic.
+Each direction of a block takes the kind that matches its bike lane, with an off-street path counted as a rigid barrier and a painted lane on a main street counted as busy. Within each kind, Jensen's model ranks blocks by traffic, speed and lanes, and we raise or lower every block of that kind by the same amount so their SF average matches the survey. Choice 4 covers streets with no bike lane.
+
+## Choice 4: Streets With No Bike Lane Are Ranked by Speed, Lanes and Traffic
+
+Streets with no bike lane are scored in two steps. First, the speed limit and the number of lanes give a stress level from 1 to 4, from the Level of Traffic Stress table for streets where bikes share the lane.^[[Mekuria, Furth and Nixon 2012](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf), Table 4.] A two-lane street at 25 mph or less with under 90 cars an hour is level 1. Then, within a level, more traffic scores lower, and each time of day uses its own traffic.
+
+Level 1 streets score 49%, the average share comfortable on quiet two-lane, 25 mph streets with no bike lane when Bay Area residents rated street videos for a UC Davis study.^[[Fitch, Carlen and Handy 2020](https://escholarship.org/uc/item/7jn8h79x).] Busier streets fall from about 27% toward 1% as speed, lanes and traffic rise.
+
+## Choice 5: Walking Along a Block Uses SF's Own Street Inventories
+
+With no SF walking survey, blocks use Jensen's walking model with SF's own data for sidewalk width, trees, medians and parked cars. Most blocks score 94% to 99%, so a walking trip's score is usually set by its crossings.^[Our model run, in our review of the code, 1 December 2026.]
+
+## Choice 6: Crossings Away From Signals Take a Few Fixed Levels
+
+An intersection has no single score. Each crossing gets its own, for walking and biking, by the street crossed, the block you arrive from and the time of day, and a route counts only the crossings it makes. A crossing without a signal takes a level set by its stop signs, if any, and by whether the street crossed is busy, with 90 or more cars an hour at that time of day. Each level is the average Jensen's crossing model gives over SF's crossings of that kind, and a marked crosswalk adds the 10 to 13 points his ratings give it.
+
+| Signal or sign on the street crossed | Walking, quiet or busy                                    | Biking, quiet or busy                    |
+| ------------------------------------ | --------------------------------------------------------- | ---------------------------------------- |
+| No signal or stop                    | Marked crosswalk 89% or 84%, unmarked 79% or 71%          | 66% or 48%                               |
+| A stop sign for that street only     | 81% or 74%                                                | Not scored yet, so counts as comfortable |
+| All-way stop                         | Its signal score, never below the no signal or stop level | 66% or 48%                               |
+| Signal                               | Its own Highway Capacity Manual score                     | 53% or 45%                               |
+
+A stop sign for the street crossed takes the no signal or stop level for a typical crosswalk, marked or not, because the Federal Highway Administration's (FHWA) pedestrian safety index weighs a stop almost like a signal and the 2024 national stress tables (CPBS) grade stops with signals.^[[FHWA pedestrian safety index](https://www.fhwa.dot.gov/publications/research/safety/pedbike/06125/chapter6.cfm); [CPBS 2024](https://rosap.ntl.bts.gov/view/dot/77204); prior work.] Walking across an all-way stop scores like a signal on the same street, and never below the same crossing with no stop sign.^[Decision note.]
+
+## Choice 7: Walking Across a Signal Scores Lower on Wider, Busier Streets
+
+A wide, busy street feels worse to cross even with a signal, so each signal keeps its own score from the Highway Capacity Manual, US traffic engineers' standard handbook, which falls as the street's traffic, speed and width rise.^[[Huff and Liggett 2014](https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf).] A walk signal too short for older walkers also lowers it. The manual grades a crossing A to F, and turning that grade into a share is our own step. The median signal scores 57%, and other reasonable conversions put it between 48% and 68%. Biking straight across a signal takes a quiet or busy level, because the manual's bike score didn't match the places where riders are hurt.
+
+## Choice 8: Bike Left Turns Use FHWA's Risk Rating
+
+A left turn across traffic gets its own score, from FHWA's rating of how risky an intersection feels for bikes, converted to a share.^[[FHWA-HRT-06-125](https://www.fhwa.dot.gov/publications/research/safety/pedbike/06125/chapter6.cfm), Table 16.] Most turns score about 85%, so they rarely set a trip's score.
 
 ## How Sure We Are
 
-Each part of the score is one of five kinds. **Set to SF's survey** means we adjusted it to match what San Franciscans told SFMTA. **SF data** means the input comes from city records. **Published model** means a standard published method, used as published and not yet checked against SF. **Our assumption** is a step we chose. **Default** means the data is missing and a typical value stands in. The figures come from our review of the code on 1 December 2026.
+| Part                              | How it's set                 | What it means for the figures                                |
+| --------------------------------- | ---------------------------- | ------------------------------------------------------------ |
+| Biking by kind of street          | Set to SF's survey           | Matched to the survey, so not an independent test            |
+| Walking, crossings, quiet streets | Published models and ratings | Not yet checked against SF                                   |
+| Marked crosswalks                 | SF data, partly              | Two thirds of crossings with no signal have no record and count as unmarked |
+| Walk time at signals              | Assumed                      | No SF signal timing, so every signal gets the same times     |
+| Traffic                           | Counted or modeled           | 95% of main-street blocks, about a third of residential street miles |
+| Speeds                            | Mostly estimated             | Measured on about 1,000 of 15,000 blocks, elsewhere scaled from the posted limit |
+| Worst part sets the trip's score  | Our assumption               | Assumes the same people balk at every bad spot, so figures are a ceiling |
 
-| Part                                                         | Kind                                      | What it means for the figures                                |
-| ------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------ |
-| Biking comfort by facility type                              | Set to SF's survey                        | Each type's average matches the survey's share. That's an adjustment, not an independent test |
-| Sidewalk width, trees, medians, parking spaces, one-way streets | SF data                                   | From city inventories on DataSF, linked below                |
-| Traffic on main streets                                      | SF data                                   | 95% of main-street blocks have a counted or modelled figure  |
-| Ranking blocks of the same bike type by traffic and speed    | Published model                           | Danish ratings, not checked in SF                            |
-| Walking along a block                                        | Published model                           | Barely varies across SF: most blocks score 94% to 99%        |
-| Walking and biking across a street with no signal            | Published model, averaged, with a default | One share for quiet streets and one for busy: walking 89% or 84% with a marked crosswalk and 79% or 71% without, biking 66% or 48%. Two thirds of these crossings have no marking record and count as unmarked |
-| Signals                                                      | Published model, our conversion           | The national handbook gives a letter grade, A to F, and turning it into a share comfortable is our step. The median signal scores 57%. Other reasonable conversions put a typical signal anywhere from 48% to 68%. Riding straight across takes the average for its traffic, 53% quiet or 45% busy |
-| Seniors' walk time at signals                                | Default                                   | We hold no SF signal timing, so every signal gets the same assumed walk and cycle times |
-| Bike left turns                                              | Published model, our conversion           | A risk rating placed on the comfort scale                    |
-| Quiet residential streets with no bike lane                  | Our assumption                            | The survey asked about sharing the lane (24%) but showed no quiet residential street, so these may be more comfortable than we score |
-| Stop signs                                                   | Our assumption                            | Walking across an all-way stop scores like a signal on the same street, and never below the same crossing with no stop sign. Walking across a stopped side street, and biking across an all-way stop, score as the average crossing with no signal or stop: 81% or 74% walking, 66% or 48% biking. Riding past a side street's stop sign isn't scored. Drivers rolling through stops aren't modelled |
-| Traffic on residential streets                               | Default                                   | Only about a third of residential street miles have a count or a modelled figure. The rest take an estimate from the parallel main street or a typical value for their street type |
-| Speeds                                                       | Default                                   | Measured on about 1,000 of 15,000 blocks. Elsewhere the posted limit times the typical ratio of measured to posted speed |
-| A trip scored by its worst part                              | Our assumption                            | Assumes the same people feel uncomfortable everywhere along a route, so the figures are an upper bound |
+| Input                        | Source                                                       |
+| ---------------------------- | ------------------------------------------------------------ |
+| Rush-hour traffic and speeds | SFMTA's counts, else the city's traffic model, else estimates by street type |
+| Bike lanes                   | SFMTA's bikeway network, by direction                        |
+| Sidewalk width               | [Sidewalk Widths, 4g86-grxu](https://data.sfgov.org/d/4g86-grxu) |
+| Parked cars                  | [Parking census, 9ivs-nf5y](https://data.sfgov.org/d/9ivs-nf5y), with 86% of spaces filled, the weekday average in SFMTA's [permit parking study](https://www.sfmta.com/media/10164/download) |
+| Trees and medians            | [Street Tree Inventory, tkzw-k3nq](https://data.sfgov.org/d/tkzw-k3nq) |
+| One-way streets              | [Street centerlines, 3psu-pn9h](https://data.sfgov.org/d/3psu-pn9h) |
+| Signals and stop signs       | [Traffic signals, ybh5-27n2](https://data.sfgov.org/d/ybh5-27n2) and [stop signs, 4542-gpa3](https://data.sfgov.org/d/4542-gpa3) |
 
-## Where the Inputs Come From
+## What It Doesn't Capture Yet
 
-| Input | Source |
-| --- | --- |
-| Rush-hour traffic | SFMTA's counts where measured. Elsewhere the city's traffic model, then an estimate from the parallel main street, then the median for the street type |
-| Average speed | SFMTA's measured speeds where counted. Elsewhere the posted limit times the typical ratio of measured to posted speed |
-| Bike facility | SFMTA's bikeway network, by direction |
-| Sidewalk width | [Sidewalk Widths, 4g86-grxu](https://data.sfgov.org/d/4g86-grxu) |
-| Parked cars | [Parking census, 9ivs-nf5y](https://data.sfgov.org/d/9ivs-nf5y). We assume 86% of spaces are filled, the weekday average in SFMTA's [permit parking study](https://www.sfmta.com/media/10164/download) |
-| Trees and medians | [Street Tree Inventory, tkzw-k3nq](https://data.sfgov.org/d/tkzw-k3nq) |
-| One-way streets | [Street centerlines, 3psu-pn9h](https://data.sfgov.org/d/3psu-pn9h) |
-| Signals and stop signs | [Traffic signals, ybh5-27n2](https://data.sfgov.org/d/ybh5-27n2) and [stop signs, 4542-gpa3](https://data.sfgov.org/d/4542-gpa3) |
+It leaves out crime, lighting, drivers rolling stop signs, and how often people make each trip. The [Street Roles tool](/transportation/street-roles/) cuts traffic on a changed street but doesn't yet move it onto nearby streets.^[Our review of the code.]
 
-## What Would Make It Better
-
-| Step                                                         | What it fixes                                                | Size                                                         |
-| ------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| Ask 500 to 800 San Franciscans to rate photos or videos of SF streets and crossings | Sets walking, every kind of crossing and quiet residential streets to SF. The biggest single gain | About $5,000 to $15,000 with online volunteers, or $25,000 to $60,000 with a randomly chosen group of residents. 3 to 4 weeks |
-| Map the rest of SF's marked crosswalks                       | OpenStreetMap and SFMTA's continental crosswalk list cover a third of uncontrolled crossings; the other two thirds count as unmarked | A records request for SFMTA's striping records, then about a day |
-| Get signal timing for SF's 1,255 signals by records request  | Replaces the assumed walk and cycle times                    | 2 to 6 weeks' wait, then 2 to 3 days                         |
-| Count traffic on 200 to 300 residential blocks               | Replaces estimates on quiet streets                          | About $40,000 to $120,000 for rubber-hose counters. A records request for SFMTA's unpublished counts comes first |
-| Weight places by the trips people actually make              | Counts trips, not just the nearest place of each kind        | 1 to 2 days of computing                                     |
-| Refit the bike ranking to UC Davis's [Bay Area video ratings](https://doi.org/10.25338/B8KG77) | Ranks blocks within a bike type by US riders' ratings        | 1 to 2 days                                                  |
-
-All sizes on this page are our estimates, not quotes.
-
-## From Describing Today to Predicting a Change
-
-Today the score describes the streets as they are. To predict what a change would do, it needs to know where traffic goes and to be tested against changes SF has already made. The [Street Roles tool](/transportation/street-roles) is where those changes get drawn. It marks each street as local or through.
-
-Today that tool cuts traffic on a street made local by 32% and adds 4% on a through street, from London's low-traffic neighborhoods, and cuts a new Slow Street's traffic by 57%, from SF's Slow Streets evaluation (our review). It doesn't yet move the cut traffic onto other streets. A new bike facility can already be scored, because the survey says how comfortable each type is.
-
-| Step | What it adds | Size |
-| --- | --- | --- |
-| 1. Test against SF's Slow Streets | Predict the before and after counts in SFMTA's Slow Streets evaluation and see how close we get | 3 to 5 days, no new data |
-| 2. Gather other SF before and after counts | A wider test set from past projects | 1 to 2 weeks, plus a records request |
-| 3. Reroute traffic when a street closes | Cars moved onto nearby streets, from SFCTA's travel model or our own | 2 to 3 weeks |
-| 4. Score SFMTA's plans | Bikeway plans first. Plans with fewer car lanes or new signals wait on steps 1 to 3 | 2 to 3 days for bikeway plans |
-| 5. Add lighting and crime | A separate night safety score from streetlights, incident data and survey ratings | 2 to 3 weeks after the survey |
+| Next step                                                    | What it fixes                                                | Size (our estimates)                |
+| ------------------------------------------------------------ | ------------------------------------------------------------ | ----------------------------------- |
+| Ask 500 to 800 San Franciscans to rate videos of SF streets  | Sets walking, crossings and quiet streets to SF, the biggest gain | $5,000 to $60,000, 3 to 4 weeks     |
+| Get SFMTA's striping records                                 | Marks the two thirds of crossings now counted as unmarked    | A records request, then about a day |
+| Get timing for SF's 1,255 signals                            | Replaces the assumed walk times                              | A records request, 2 to 6 weeks     |
+| Count traffic on 200 to 300 residential blocks               | Replaces estimates on quiet streets                          | $40,000 to $120,000                 |
+| Refit the bike ranking to UC Davis's [Bay Area video ratings](https://doi.org/10.25338/B8KG77) | Ranks blocks by US riders' ratings                           | 1 to 2 days                         |
+| Test against SF's Slow Streets before and after counts       | Shows how well it predicts a change                          | 3 to 5 days                         |
+| Reroute traffic when a street closes                         | Moves cars onto nearby streets                               | 2 to 3 weeks                        |

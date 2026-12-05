@@ -1,0 +1,616 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["numpy>=1.26", "scikit-learn>=1.4", "quantile-forest>=1.3", "shapely>=2.0"]
+# ///
+"""Modelled daily car traffic for every residential block without a count, fitted to SFMTA's and residents' Telraam counts with a quantile random forest, each figure with an 80% range, and its error measured by holding out whole neighborhoods.
+
+    uv run tools/street-safety/block-volume-model.py           # fit, cross-validate, write the two outputs
+    uv run tools/street-safety/block-volume-model.py --check   # the checks on the files on disk
+
+Bryan, 2026-12-05, answering "Seek traffic data for uncounted streets" with "Model our own": "Fit a model to our
+counts, about a day of agent work. Rough figures for every grey block, labelled modelled. No cost, no outreach."
+
+Method. Yao and Graham, "Interval Prediction of Annual Average Daily Traffic on Local Roads via Quantile Random
+Forest" (arXiv 2510.18548, 2025): log daily traffic, a quantile random forest (Meinshausen 2006) over road attributes,
+land use, population, jobs, access and spatial lags of counted traffic, an interval from the forest's quantiles. Adopted
+here, with features this repo already holds. Two changes: their test split is random 80/20, ours holds out whole
+analysis neighborhoods (Ma et al.'s spatial block validation), and the interval is then moved out or in by
+conformalized quantile regression (Romano et al. 2019) on the held-out residuals so it covers 80% of held-out
+residential counts. Its coverage is tested nested: each neighborhood's margin is fitted on the other neighborhoods.
+
+INPUTS (every one another step's output; this step fetches nothing)
+  streets    site/data/street-roles/streets.json: blocks with DataSF classcode `cls`, `lanes` (both ways), `dir` (lanes
+             a direction; a block with lanes == dir is one way), `mph`, `muni`, `role`, nodes `a` `b`, `ft`, lines.
+  traffic    data/extract/residential-traffic/blocks.json (tools/street-safety/hin-cut-through.py): the target, `daily`
+             on kind "measured" blocks (SFMTA corridor counts, the 2023 Slow Streets evaluation, Telraam), and the
+             main streets' rush-hour `peak` (road "main", any kind with a figure) for the main-street lag feature.
+  people     data/extract/census-blocks/2020.json: 2020 Census population and housing units per block, interior point.
+  jobs       data/extract/asim/lodes-wac-2023-sf.json: LEHD LODES 8 jobs per 2020 census block, all jobs (C000);
+             retail (CNS07) and food service (CNS18) kept apart as the trip-attracting share.
+  land use   data/extract/asim/taz1454-sf.json outlines + example-land-use-sf.csv: MTC TAZ1454 residential and
+             commercial-industrial acres per zone.
+  schools    data/extract/schools/cde-sf.json: CDE public school directory, Active schools with a location.
+  areas      data/extract/neighborhoods/analysis-neighborhoods.geojson: the 41 analysis neighborhoods, the CV groups.
+
+FEATURES (per block; FEATURES below lists them in order)
+  Street: classcode, lanes, lanes a direction, one way, speed limit, Muni line on it, length.
+  Network (undirected graph of streets.json blocks, footpaths and stairs left out): edge betweenness on shortest
+  distance paths within 1 mile from every node and within 3 miles from every fourth node (Brandes 2001 with a cutoff, each normalised by the
+  number of sources), the same within 1 mile on travel time (feet / speed limit) so main streets attract the paths,
+  the end nodes' degree, network distance to the nearest arterial (classcode 2 or 3) and to the nearest collector or
+  bigger (2 to 4).
+  Main-street lag: the largest rush-hour figure on a main-street block within 600 ft of the block's middle, and within
+  1,500 ft.
+  Count lag: inverse-distance mean of log daily on the 5 nearest counted blocks of the training data (never the block
+  itself, never the held-out neighborhood), and the distance to the nearest of them. Same-street lag: log daily on the
+  nearest training count on a block of the same street name, and its distance (the count lag where the street has
+  none), since traffic carries along a street (hin-cut-through.py's "carried" rule).
+  Street continuity: the whole named street's length and block count, as a long through street draws cut-through.
+  People: population, housing units and jobs (all, retail and food) within 1,300 ft and 3,300 ft of the block's middle.
+  Land use: the TAZ's commercial-industrial and residential share of its acres.
+  Schools within 1,300 ft and the distance to the nearest.
+  Count era: 2014-19, 2020-21 or 2022 on, from the count's year. Every modelled block is predicted in the latest era,
+  so a figure reads as a weekday since 2022 (held-out counted blocks keep their own era).
+
+RULES
+  Training: every counted block (kind measured), any class, so the forest sees the whole range; residential is a
+  feature. Scored on residential blocks only: classcode 5, no Muni line, not moved to the main-street layer (the side
+  street map's rule). Target log(daily). Counted 2014 to 2025: the year is not a feature, so a figure reads as a
+  typical count-year day.
+  Validation: leave one analysis neighborhood out. R2 is on log daily (the paper's measure) and on cars a day; the
+  median error is the median of |modelled - counted| over counted residential blocks, in cars a day and as a share.
+  Interval: the forest's 10th and 90th percentiles, moved on the log scale by the conformal margin Q so 80% of
+  held-out residential counts fall inside; Q is fitted on the leave-one-neighborhood-out residuals. The coverage
+  reported is nested (a neighborhood's margin never sees its own blocks), so the check on it can fail.
+  Applied to: residential blocks the traffic layer holds with no counted, SF-CHAMP or carried figure (kind none or
+  estimated), less the car-free blocks (tools/street-roles/car-free.json). Park, private and other roads the layer
+  leaves out stay grey. Rounded to two significant figures, because the model can't tell 1,240 from 1,200.
+
+OUTPUTS
+  data/extract/residential-traffic/modelled.json  per modelled block: cnn, daily, lo, hi; plus the CV results, the
+                                                  feature list and importances, and the conformal margin.
+  out/block-volume-model/cv.json                  every counted block's held-out prediction, for the review.
+
+Checks before writing (a failure exits 1 and leaves the old files): >= 1,400 counted blocks and >= 900 residential;
+6,000 to 8,000 blocks modelled, cnn unique; every daily > 0 with lo <= daily <= hi; residential CV R2 on log daily
+>= 0.15 and above the class-median baseline's, and nested interval coverage 0.72 to 0.88; no car-free block or block outside the traffic layer modelled; no counted block modelled. Idempotent: seeds fixed, keys sorted, no run date.
+"""
+import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
+sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
+from lib import paths  # noqa: E402
+import argparse
+import collections
+import csv
+import heapq
+import json
+import math
+import os
+
+import numpy as np
+from quantile_forest import RandomForestQuantileRegressor
+from shapely.geometry import Point, shape
+from shapely.strtree import STRtree
+
+from lib.stable import write_json  # noqa: E402
+
+ROOT = paths.ROOT
+STREETS = "site/data/street-roles/streets.json"
+TRAFFIC = "data/extract/residential-traffic/blocks.json"
+PEOPLE = "data/extract/census-blocks/2020.json"
+JOBS = "data/extract/asim/lodes-wac-2023-sf.json"
+TAZ = "data/extract/asim/taz1454-sf.json"
+LANDUSE = "data/extract/asim/example-land-use-sf.csv"
+SCHOOLS = "data/extract/schools/cde-sf.json"
+AREAS = "data/extract/neighborhoods/analysis-neighborhoods.geojson"
+CAR_FREE = "tools/street-roles/car-free.json"
+OUT = "data/extract/residential-traffic/modelled.json"
+CV_OUT = "out/block-volume-model/cv.json"
+
+FT_LAT = 364000.0
+FT_LON = FT_LAT * math.cos(math.radians(37.76))
+STEP = 1e5
+WALK_ROLE = "walk"
+SEED = 20261205
+FOREST = dict(n_estimators=400, min_samples_leaf=5, max_features=0.5, random_state=SEED, n_jobs=-1)
+Q_LO, Q_HI, COVER = 0.10, 0.90, 0.80
+K_LAG = 5
+FEATURES = ["cls", "lanes", "lanes_dir", "one_way", "mph", "muni", "length_ft", "residential",
+            "btw_1mi", "btw_3mi", "btw_time_1mi", "degree_min", "degree_max", "to_arterial_ft", "to_collector_ft",
+            "main_peak_600ft", "main_peak_1500ft", "count_lag", "count_lag_ft", "same_street_lag", "same_street_ft",
+            "street_length_ft", "street_blocks",
+            "pop_1300ft", "hu_1300ft", "jobs_1300ft", "retail_food_1300ft",
+            "pop_3300ft", "jobs_3300ft", "retail_food_3300ft",
+            "taz_commercial_share", "taz_residential_share", "schools_1300ft", "school_ft", "count_era"]
+
+
+def read(rel):
+    return json.load(open(os.path.join(ROOT, rel), encoding="utf-8"))
+
+
+def decode(L):
+    out, k, cx, cy = [], 0, 0, 0
+    d = L["d"]
+    for n in L["n"]:
+        run = []
+        for _ in range(n):
+            cx += d[k]; cy += d[k + 1]; k += 2
+            run.append((cx, cy))
+        out.append(run)
+    return out
+
+
+def ft_xy(lon, lat):
+    """Degrees to feet from a point in the middle of SF."""
+    return ((lon + 122.44) * FT_LON, (lat - 37.76) * FT_LAT)
+
+
+def midpoint(run):
+    """The point halfway along a block's line, in feet."""
+    pts = [ft_xy(a / STEP, b / STEP) for a, b in run]
+    seg = [math.dist(pts[j], pts[j + 1]) for j in range(len(pts) - 1)]
+    half, acc = sum(seg) / 2, 0.0
+    for j, s in enumerate(seg):
+        if acc + s >= half and s > 0:
+            t = (half - acc) / s
+            return (pts[j][0] + t * (pts[j + 1][0] - pts[j][0]), pts[j][1] + t * (pts[j + 1][1] - pts[j][1]))
+        acc += s
+    return pts[0]
+
+
+def brandes_edges(adj, n_nodes, cutoff, weight, every=1):
+    """Edge betweenness over shortest paths no longer than `cutoff` from every `every`th node (Brandes 2001), by
+    edge id, divided by the number of sources. adj[u] = [(v, edge id, length, time)]; weight 2 is length, 3 time."""
+    bet = collections.defaultdict(float)
+    sources = [s for s in range(0, n_nodes, every) if adj[s]]
+    for s in sources:
+        done, order = {}, []
+        seen, sigma, pred = {s: 0.0}, {s: 1.0}, {s: []}
+        heap = [(0.0, s)]
+        while heap:
+            d, v = heapq.heappop(heap)
+            if v in done:
+                continue
+            done[v] = d
+            order.append(v)
+            for e in adj[v]:
+                w, vw = e[0], d + e[weight]
+                if vw > cutoff or w in done:
+                    continue
+                if w not in seen or vw < seen[w] - 1e-9:
+                    seen[w] = vw
+                    sigma[w] = sigma[v]
+                    pred[w] = [(v, e[1])]
+                    heapq.heappush(heap, (vw, w))
+                elif abs(vw - seen[w]) <= 1e-9:
+                    sigma[w] += sigma[v]
+                    pred[w].append((v, e[1]))
+        delta = dict.fromkeys(order, 0.0)
+        for w in reversed(order):
+            for v, eid in pred[w]:
+                c = sigma[v] / sigma[w] * (1.0 + delta[w])
+                bet[eid] += c
+                delta[v] += c
+    return {k: v / len(sources) for k, v in bet.items()}
+
+
+def multi_source(adj, sources, n_nodes):
+    """Network distance in feet from the nearest of `sources` to every node."""
+    dist = [math.inf] * n_nodes
+    heap = [(0.0, s) for s in sources]
+    for s in sources:
+        dist[s] = 0.0
+    heapq.heapify(heap)
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d > dist[u]:
+            continue
+        for v, _, ln, _ in adj[u]:
+            if d + ln < dist[v]:
+                dist[v] = d + ln
+                heapq.heappush(heap, (d + ln, v))
+    return dist
+
+
+def grid_sum(points, weights, centres, radius):
+    """For each centre, the sum of weights of points within radius (feet), with a square grid of radius cells."""
+    cell = radius
+    grid = collections.defaultdict(list)
+    for (x, y), w in zip(points, weights):
+        grid[(int(x // cell), int(y // cell))].append((x, y, w))
+    r2 = radius * radius
+    out = np.zeros(len(centres))
+    for k, (x, y) in enumerate(centres):
+        gx, gy = int(x // cell), int(y // cell)
+        s = 0.0
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for px, py, w in grid.get((gx + dx, gy + dy), ()):
+                    if (px - x) ** 2 + (py - y) ** 2 <= r2:
+                        s += w
+        out[k] = s
+    return out
+
+
+def nearest_dist(points, centres, cap=20000.0):
+    """Distance in feet from each centre to the nearest point, capped."""
+    P = np.array(points)
+    C = np.array(centres)
+    out = np.full(len(C), cap)
+    for k in range(0, len(C), 500):
+        d = np.sqrt(((C[k:k + 500, None, :] - P[None, :, :]) ** 2).sum(-1)).min(1)
+        out[k:k + 500] = np.minimum(d, cap)
+    return out
+
+
+def era(year):
+    y = int(year or 0)
+    return 0 if y and y < 2020 else 1 if y in (2020, 2021) else 2
+
+
+def static_features():
+    """Every block's features that don't depend on which counts are in training, and the block facts the fit needs."""
+    S = read(STREETS)
+    B = S["blocks"]
+    nb = len(B["cnn"])
+    T = read(TRAFFIC)
+    lay = {r["cnn"]: r for r in T["blocks"]}
+    runs = decode(S["lines"])
+    mids = [midpoint(r) for r in runs]
+    walk = S["roles"].index(WALK_ROLE)
+
+    # Network. Node positions from the block ends.
+    n_nodes = max(max(B["a"]), max(B["b"])) + 1
+    adj = [[] for _ in range(n_nodes)]
+    for i in range(nb):
+        if B["role"][i] == walk:
+            continue
+        a, b, ln = B["a"][i], B["b"][i], max(float(B["ft"][i]), 1.0)
+        tm = ln / max(B["mph"][i], 5)
+        adj[a].append((b, i, ln, tm))
+        adj[b].append((a, i, ln, tm))
+    deg = [len(x) for x in adj]
+    btw1 = brandes_edges(adj, n_nodes, 5280.0, 2)
+    btw3 = brandes_edges(adj, n_nodes, 3 * 5280.0, 2, every=4)
+    btwt = brandes_edges(adj, n_nodes, 5280.0 / 25.0, 3)   # 1 mile at 25 mph, in feet / mph
+    art = {n for i in range(nb) if B["cls"][i] in (2, 3) and B["role"][i] != walk for n in (B["a"][i], B["b"][i])}
+    col = {n for i in range(nb) if B["cls"][i] in (2, 3, 4) and B["role"][i] != walk for n in (B["a"][i], B["b"][i])}
+    d_art, d_col = multi_source(adj, art, n_nodes), multi_source(adj, col, n_nodes)
+
+    # Main-street lag: the busiest main-street rush hour near the block.
+    mains = [(mids[i], lay[c]["peak"]) for i, c in enumerate(B["cnn"])
+             if c in lay and lay[c]["road"] == "main" and lay[c].get("peak") and lay[c]["kind"] in ("measured", "modelled")]
+    mgrid = collections.defaultdict(list)
+    for (x, y), pk in mains:
+        mgrid[(int(x // 1500), int(y // 1500))].append((x, y, pk))
+
+    def main_peak(i, r):
+        x, y = mids[i]
+        best = 0.0
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for px, py, pk in mgrid.get((int(x // 1500) + dx, int(y // 1500) + dy), ()):
+                    if (px - x) ** 2 + (py - y) ** 2 <= r * r and pk > best and (px, py) != (x, y):
+                        best = pk
+        return best
+
+    # People, jobs.
+    P = read(PEOPLE)["records"]
+    ppts = [ft_xy(r["lon"], r["lat"]) for r in P]
+    where = {r["geoid"]: ft_xy(r["lon"], r["lat"]) for r in P}
+    J = [r for r in read(JOBS)["records"] if r["geoid"] in where]
+    jpts = [where[r["geoid"]] for r in J]
+    jobs = [r["C000"] for r in J]
+    rf = [r["CNS07"] + r["CNS18"] for r in J]
+
+    # Land use by TAZ.
+    lu = {int(r["TAZ"]): r for r in csv.DictReader(open(os.path.join(ROOT, LANDUSE), encoding="utf-8"))}
+    tz_geoms, tz_ids = [], []
+    for r in read(TAZ)["records"]:
+        tz_geoms.append(shape({"type": "Polygon", "coordinates": r["rings"]}).buffer(0))
+        tz_ids.append(int(r["taz"]))
+    tz_tree = STRtree(tz_geoms)
+
+    # Schools.
+    sch = [ft_xy(r["lon"], r["lat"]) for r in read(SCHOOLS)["records"]
+           if r.get("status") == "Active" and r.get("lat") and r.get("school") not in (None, "No Data")]
+
+    # Analysis neighborhoods.
+    A = read(AREAS)["features"]
+    ar_geoms = [shape(f["geometry"]).buffer(0) for f in A]
+    ar_names = [f["properties"]["nhood"] for f in A]
+    ar_tree = STRtree(ar_geoms)
+
+    def deg_point(i):
+        x, y = mids[i]
+        return Point(x / FT_LON - 122.44, y / FT_LAT + 37.76)
+
+    taz_c, taz_r, hood = [], [], []
+    for i in range(nb):
+        p = deg_point(i)
+        hit = [j for j in tz_tree.query(p) if tz_geoms[j].covers(p)]
+        if not hit:
+            j = int(tz_tree.nearest(p))
+            hit = [j]
+        r = lu.get(tz_ids[hit[0]])
+        tot = float(r["TOTACRE"]) if r else 0.0
+        taz_c.append(float(r["CIACRE"]) / tot if r and tot else 0.0)
+        taz_r.append(float(r["RESACRE"]) / tot if r and tot else 0.0)
+        hit = [j for j in ar_tree.query(p) if ar_geoms[j].covers(p)]
+        hood.append(ar_names[hit[0]] if hit else ar_names[int(ar_tree.nearest(p))])
+
+    slen, sblk = collections.Counter(), collections.Counter()
+    for i in range(nb):
+        slen[B["name"][i]] += B["ft"][i]
+        sblk[B["name"][i]] += 1
+    is_main = [B["cnn"][i] in lay and lay[B["cnn"][i]]["road"] == "main" for i in range(nb)]
+    res = [B["cls"][i] == 5 and not B["muni"][i] and not is_main[i] for i in range(nb)]
+    X = np.zeros((nb, len(FEATURES)))
+    cols = {
+        "cls": B["cls"], "lanes": B["lanes"], "lanes_dir": B["dir"],
+        "one_way": [1 if B["lanes"][i] == B["dir"][i] else 0 for i in range(nb)],
+        "mph": B["mph"], "muni": B["muni"], "length_ft": B["ft"], "residential": [int(v) for v in res],
+        "btw_1mi": [btw1.get(i, 0.0) for i in range(nb)], "btw_3mi": [btw3.get(i, 0.0) for i in range(nb)],
+        "btw_time_1mi": [btwt.get(i, 0.0) for i in range(nb)],
+        "degree_min": [min(deg[B["a"][i]], deg[B["b"][i]]) for i in range(nb)],
+        "degree_max": [max(deg[B["a"][i]], deg[B["b"][i]]) for i in range(nb)],
+        "to_arterial_ft": [min(d_art[B["a"][i]], d_art[B["b"][i]], 30000.0) for i in range(nb)],
+        "to_collector_ft": [min(d_col[B["a"][i]], d_col[B["b"][i]], 30000.0) for i in range(nb)],
+        "main_peak_600ft": [main_peak(i, 600) for i in range(nb)],
+        "main_peak_1500ft": [main_peak(i, 1500) for i in range(nb)],
+        "pop_1300ft": grid_sum(ppts, [r["pop"] for r in P], mids, 1300),
+        "hu_1300ft": grid_sum(ppts, [r["hu"] for r in P], mids, 1300),
+        "jobs_1300ft": grid_sum(jpts, jobs, mids, 1300),
+        "retail_food_1300ft": grid_sum(jpts, rf, mids, 1300),
+        "pop_3300ft": grid_sum(ppts, [r["pop"] for r in P], mids, 3300),
+        "jobs_3300ft": grid_sum(jpts, jobs, mids, 3300),
+        "retail_food_3300ft": grid_sum(jpts, rf, mids, 3300),
+        "taz_commercial_share": taz_c, "taz_residential_share": taz_r,
+        "street_length_ft": [slen[B["name"][i]] for i in range(nb)],
+        "street_blocks": [sblk[B["name"][i]] for i in range(nb)],
+        "schools_1300ft": grid_sum(sch, [1] * len(sch), mids, 1300),
+        "school_ft": nearest_dist(sch, mids),
+        # The count's era: 0 2014-19, 1 2020-21, 2 2022 on. A block with no count is predicted as of today (2).
+        "count_era": [era(lay[c].get("year")) if c in lay and lay[c]["kind"] == "measured" else 2 for c in B["cnn"]],
+    }
+    for k, name in enumerate(FEATURES):
+        if name in cols:
+            X[:, k] = np.asarray(cols[name], dtype=float)
+    return dict(B=B, lay=lay, X=X, mids=np.array(mids), res=np.array(res), hood=np.array(hood), nb=nb, names=list(B["name"]))
+
+
+def count_lag(mids, train_ix, train_y, target_ix, exclude_self):
+    """Inverse-distance mean of log daily on the K_LAG nearest training counts, and the distance to the nearest."""
+    P = mids[train_ix]
+    lag, near = np.zeros(len(target_ix)), np.zeros(len(target_ix))
+    for k in range(0, len(target_ix), 500):
+        t = target_ix[k:k + 500]
+        d = np.sqrt(((mids[t][:, None, :] - P[None, :, :]) ** 2).sum(-1))
+        if exclude_self:
+            d[t[:, None] == train_ix[None, :]] = np.inf
+        o = np.argsort(d, axis=1)[:, :K_LAG]
+        dd = np.take_along_axis(d, o, 1)
+        w = 1.0 / np.maximum(dd, 100.0)
+        lag[k:k + 500] = (w * train_y[o]).sum(1) / w.sum(1)
+        near[k:k + 500] = np.minimum(dd[:, 0], 20000.0)
+    return lag, near
+
+
+def same_street(F, train_ix, train_y, target_ix, exclude_self):
+    """Log daily on the nearest training count with the same street name, and its distance (NaN, cap: none)."""
+    by = collections.defaultdict(list)
+    for k, i in enumerate(train_ix):
+        by[F["names"][i]].append((i, train_y[k]))
+    v, d = np.full(len(target_ix), np.nan), np.full(len(target_ix), 30000.0)
+    mids = F["mids"]
+    for k, i in enumerate(target_ix):
+        best = None
+        for j, yy in by.get(F["names"][i], ()):
+            if exclude_self and j == i:
+                continue
+            dd = float(np.hypot(*(mids[j] - mids[i])))
+            if best is None or dd < best[0]:
+                best = (dd, yy)
+        if best:
+            d[k], v[k] = min(best[0], 30000.0), best[1]
+    return v, d
+
+
+def with_lag(F, train_ix, train_y, target_ix, exclude_self):
+    X = F["X"][target_ix].copy()
+    lag, near = count_lag(F["mids"], train_ix, train_y, target_ix, exclude_self)
+    X[:, FEATURES.index("count_lag")] = lag
+    X[:, FEATURES.index("count_lag_ft")] = near
+    v, d = same_street(F, train_ix, train_y, target_ix, exclude_self)
+    X[:, FEATURES.index("same_street_lag")] = np.where(np.isnan(v), lag, v)
+    X[:, FEATURES.index("same_street_ft")] = d
+    return X
+
+
+def fit(F, train_ix, y):
+    """A forest on train_ix, its own count lags taken leave-one-out within training."""
+    Xt = with_lag(F, train_ix, y, train_ix, exclude_self=True)
+    m = RandomForestQuantileRegressor(**FOREST)
+    m.fit(Xt, y)
+    return m
+
+
+def predict(m, F, train_ix, y, target_ix):
+    X = with_lag(F, train_ix, y, target_ix, exclude_self=False)
+    q = m.predict(X, quantiles=[Q_LO, 0.5, Q_HI])
+    return q[:, 1], q[:, 0], q[:, 2]
+
+
+def r2(a, b):
+    a, b = np.asarray(a), np.asarray(b)
+    return float(1 - ((a - b) ** 2).sum() / ((a - a.mean()) ** 2).sum())
+
+
+def sig2(v):
+    """Two significant figures, as a whole number."""
+    if v <= 0:
+        return 0
+    e = int(math.floor(math.log10(v))) - 1
+    return int(round(v / 10 ** e) * 10 ** e)
+
+
+def build():
+    F = static_features()
+    B, lay, nb = F["B"], F["lay"], F["nb"]
+    cnn = B["cnn"]
+    counted = np.array([i for i in range(nb) if cnn[i] in lay and lay[cnn[i]]["kind"] == "measured"
+                        and (lay[cnn[i]].get("daily") or 0) > 0])
+    y = np.log(np.array([float(lay[cnn[i]]["daily"]) for i in counted]))
+    res_c = F["res"][counted]
+    hoods = F["hood"][counted]
+    assert len(counted) >= 1400 and res_c.sum() >= 900, f"{len(counted)} counted blocks, {res_c.sum()} residential"
+
+    # Leave one analysis neighborhood out.
+    oof = np.zeros((len(counted), 3))
+    for h in sorted(set(hoods)):
+        te = hoods == h
+        m = fit(F, counted[~te], y[~te])
+        oof[te] = np.column_stack(predict(m, F, counted[~te], y[~te], counted[te]))
+    # Same folds, class median only (what the comfort map gives a block with no figure), as the bar to clear.
+    base = np.zeros(len(counted))
+    cls_c = F["X"][counted, FEATURES.index("cls")]
+    for h in sorted(set(hoods)):
+        te = hoods == h
+        for c in set(cls_c[te]):
+            tr = (~te) & (cls_c == c)
+            base[te & (cls_c == c)] = np.median(y[tr]) if tr.any() else np.median(y[~te])
+    # Random 10-fold, for the gap spatial hold-out opens.
+    rng = np.random.default_rng(SEED)
+    fold = rng.integers(0, 10, len(counted))
+    oof_r = np.zeros(len(counted))
+    for f in range(10):
+        te = fold == f
+        m = fit(F, counted[~te], y[~te])
+        oof_r[te] = predict(m, F, counted[~te], y[~te], counted[te])[0]
+
+    # Conformal margin on the log scale so COVER of held-out residential counts fall inside.
+    lo, mid, hi = oof[:, 1], oof[:, 0], oof[:, 2]
+    score = np.maximum(lo - y, y - hi)
+
+    def margin(mask):
+        sc = score[mask]
+        return float(np.quantile(sc, min(1.0, math.ceil((len(sc) + 1) * COVER) / len(sc))))
+
+    Q = margin(res_c)
+    # Coverage tested honestly: each neighborhood's interval uses a margin fitted on the other neighborhoods only.
+    q_out = np.zeros(len(counted))
+    for h in sorted(set(hoods)):
+        te = hoods == h
+        q_out[te] = margin(res_c & ~te)
+
+    def metrics(mask, pred, lo_=None, hi_=None):
+        yt, pt = y[mask], pred[mask]
+        ae = np.abs(np.exp(pt) - np.exp(yt))
+        out = {"blocks": int(mask.sum()), "r2_log": round(r2(yt, pt), 3), "r2_cars": round(r2(np.exp(yt), np.exp(pt)), 3),
+               "median_error_cars": int(round(float(np.median(ae)))),
+               "median_error_share": round(float(np.median(ae / np.exp(yt))), 3),
+               "rmse_log": round(float(np.sqrt(((yt - pt) ** 2).mean())), 3),
+               "median_counted": int(round(float(np.median(np.exp(yt)))))}
+        if lo_ is not None:
+            inside = (y[mask] >= lo_[mask]) & (y[mask] <= hi_[mask])
+            out["interval_coverage"] = round(float(inside.mean()), 3)
+            out["interval_median_ratio_hi_lo"] = round(float(np.median(np.exp(hi_[mask] - lo_[mask]))), 2)
+        return out
+
+    every = np.ones(len(counted), bool)
+    cv = {
+        "folds": "leave one analysis neighborhood out (%d neighborhoods with counts)" % len(set(hoods)),
+        "residential": metrics(res_c, mid, lo - q_out, hi + q_out),
+        "residential_forest_interval_only": metrics(res_c, mid, lo, hi),
+        "all_counted": metrics(every, mid, lo - q_out, hi + q_out),
+        "residential_class_median_baseline": metrics(res_c, base),
+        "residential_random_10_fold": metrics(res_c, oof_r),
+        "residential_by_size": {},
+        "residential_by_neighborhood": {},
+    }
+    yc = np.exp(y)
+    for name, lo_c, hi_c in (("under 500 a day", 0, 500), ("500 to 1,500", 500, 1500), ("1,500 to 5,000", 1500, 5000),
+                             ("5,000 and up", 5000, 1e9)):
+        mk = res_c & (yc >= lo_c) & (yc < hi_c)
+        if mk.sum() >= 10:
+            e = np.exp(mid[mk]) / yc[mk]
+            cv["residential_by_size"][name] = {"blocks": int(mk.sum()), "median_modelled_over_counted": round(float(np.median(e)), 2),
+                                               "interval_coverage": round(float(((y[mk] >= lo[mk] - q_out[mk]) & (y[mk] <= hi[mk] + q_out[mk])).mean()), 3),
+                                               "median_error_share": round(float(np.median(np.abs(e - 1))), 3)}
+    for h in sorted(set(hoods[res_c])):
+        mk = res_c & (hoods == h)
+        if mk.sum() >= 15:
+            cv["residential_by_neighborhood"][h] = {"blocks": int(mk.sum()),
+                                                    "median_error_share": round(float(np.median(np.abs(np.exp(mid[mk]) / yc[mk] - 1))), 3),
+                                                    "median_modelled_over_counted": round(float(np.median(np.exp(mid[mk]) / yc[mk])), 2)}
+
+    # Final fit on every count, applied to the grey blocks.
+    m = fit(F, counted, y)
+    imp = dict(zip(FEATURES, (round(float(v), 4) for v in m.feature_importances_)))
+    # Only blocks the traffic layer holds: it leaves out park, private and other non-street roads, and car-free blocks
+    # carry no traffic to model.
+    car_free = {r["cnn"] for r in read(CAR_FREE)["blocks"]}
+    grey = np.array([i for i in range(nb) if F["res"][i] and cnn[i] in lay and lay[cnn[i]]["kind"] in ("none", "estimated")
+                     and cnn[i] not in car_free])
+    pm, pl, ph = predict(m, F, counted, y, grey)
+    rows = []
+    for k, i in enumerate(grey):
+        d = sig2(math.exp(pm[k]))
+        rows.append({"cnn": cnn[i], "daily": d, "lo": min(d, sig2(math.exp(pl[k] - Q))), "hi": max(d, sig2(math.exp(ph[k] + Q))),
+                     "hood": str(F["hood"][i])})
+    rows.sort(key=lambda r: int(r["cnn"]))
+    out = {
+        "about": "Modelled daily two-way car traffic on residential blocks with no counted, SF-CHAMP or carried figure, "
+                 "with an 80% range; tools/street-safety/block-volume-model.py. A quantile random forest fitted to "
+                 "SFMTA's and Telraam's counted blocks, after Yao and Graham (arXiv 2510.18548).",
+        "unit": "cars a day, both directions, a typical count-year weekday",
+        "interval": "%d%%: forest %d0th to %d0th percentile, moved out (or in) by the conformal margin on the log scale" % (COVER * 100, Q_LO * 10, Q_HI * 10),
+        "conformal_margin_log": round(Q, 4),
+        "training_blocks": int(len(counted)), "training_residential": int(res_c.sum()),
+        "cv": cv, "features": FEATURES, "importance": dict(sorted(imp.items(), key=lambda kv: -kv[1])),
+        "blocks": rows,
+    }
+    cvrows = [{"cnn": cnn[i], "hood": str(hoods[k]), "residential": bool(res_c[k]), "counted": int(round(yc[k])),
+               "modelled": int(round(math.exp(mid[k]))), "lo": int(round(math.exp(lo[k] - Q))), "hi": int(round(math.exp(hi[k] + Q))),
+               "src": lay[cnn[i]]["src"]} for k, i in enumerate(counted)]
+    cvrows.sort(key=lambda r: int(r["cnn"]))
+    return out, {"about": "Each counted block's prediction with its whole neighborhood held out; block-volume-model.py.",
+                 "blocks": cvrows}
+
+
+def check(out):
+    rows = out["blocks"]
+    assert out["training_blocks"] >= 1400 and out["training_residential"] >= 900, "too few counted blocks"
+    assert 6000 <= len(rows) <= 8000, f"{len(rows)} modelled blocks"
+    car_free = {r["cnn"] for r in read(CAR_FREE)["blocks"]}
+    assert not any(r["cnn"] in car_free for r in rows), "a car-free block modelled"
+    assert len({r["cnn"] for r in rows}) == len(rows), "cnn repeated"
+    assert all(r["daily"] > 0 and r["lo"] <= r["daily"] <= r["hi"] for r in rows), "a figure outside its range"
+    c = out["cv"]["residential"]
+    assert c["r2_log"] >= 0.15, f"residential CV R2 {c['r2_log']}"
+    assert c["r2_log"] > out["cv"]["residential_class_median_baseline"]["r2_log"], "no better than the class median"
+    assert 0.72 <= c["interval_coverage"] <= 0.88, f"coverage {c['interval_coverage']}"
+    lay = {r["cnn"]: r["kind"] for r in read(TRAFFIC)["blocks"]}
+    assert all(lay.get(r["cnn"]) in ("none", "estimated") for r in rows), "a block with a figure, or outside the traffic layer, modelled"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    if a.check:
+        check(read(OUT))
+        print("ok")
+        return
+    out, cvf = build()
+    check(out)
+    os.makedirs(os.path.join(ROOT, os.path.dirname(CV_OUT)), exist_ok=True)
+    write_json(os.path.join(ROOT, OUT), out, indent=0, sort_keys=True)
+    write_json(os.path.join(ROOT, CV_OUT), cvf, indent=0, sort_keys=True)
+    print(json.dumps(out["cv"]["residential"]), "\n", json.dumps({k: out["cv"][k] for k in out["cv"] if k.startswith("residential_")}, indent=1))
+    print("modelled blocks", len(out["blocks"]), "margin", out["conformal_margin_log"])
+    print("importance", list(out["importance"].items())[:12])
+
+
+if __name__ == "__main__":
+    main()

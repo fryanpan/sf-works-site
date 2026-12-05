@@ -787,7 +787,7 @@ def write_panels(feats, people, hin_runs, hin_older, map_head):
 
     Each page carries the 2024, 2022 and 2017 High Injury Networks once (the main map's encoded lines), and one row of
     checkboxes switches them on every small map at once."""
-    tpl = (HERE / "hin-people-panels.html").read_text()
+    tpl = _NOTE.sub("", (HERE / "hin-people-panels.html").read_text())
     SCHOOL = "School trips: kids 5 to 18 on weekdays, 6 am to 6 pm"
     TIME = [SCHOOL, "Late night, 10 pm to 4 am", "Weekday commute peaks, 6 to 10 am and 3 to 7 pm",
             "Weekday off-peak, 4 to 6 am, 10 am to 3 pm, 7 to 10 pm", "Weekend, 4 am to 10 pm"]
@@ -899,7 +899,11 @@ CRASH_JS = (ROOT / "site/src/safety-map/crash-cards.js").read_text()   # one cop
 # names it with --template PATH, or finds it beside this file.
 _TPL = next((sys.argv[i + 1] for i, a in enumerate(sys.argv[:-1]) if a == "--template"), None)
 _TPL = Path(_TPL) if _TPL else HERE / "hin-people-map.html"
-PAGE = _TPL.read_text() if _TPL.exists() else ""
+# The template's first-line comment names its placeholders, and a plain replace filled the comment too, so the page
+# carried a second, hidden copy of the map head, the crash cards and the whole data (7.9 MB where 4 MB is needed).
+# Every placeholder is filled outside comments only: the comment goes before the fill.
+_NOTE = re.compile(r"<!-- Template for [^>]*-->\n?")
+PAGE = _NOTE.sub("", _TPL.read_text()) if _TPL.exists() else ""
 
 if __name__ == "__main__":
     assert PAGE, f"{_TPL} is missing: pass --template with the private repo's scripts/hin-people-map.html"

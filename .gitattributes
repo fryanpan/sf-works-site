@@ -88,3 +88,5 @@ site/data/embeds/convenience-highlights.html filter=lfs diff=lfs merge=lfs -text
 site/data/embeds/convenience-overview.html filter=lfs diff=lfs merge=lfs -text
 out/crash-augment/profiles/calm-blocks.json filter=lfs diff=lfs merge=lfs -text
 data/extract/sfcta-champ/sf-link-speeds.json filter=lfs diff=lfs merge=lfs -text
+site/data/embeds/hin-people-injuries.html filter=lfs diff=lfs merge=lfs -text
+site/data/through-streets/page.html filter=lfs diff=lfs merge=lfs -text

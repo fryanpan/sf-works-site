@@ -12,6 +12,7 @@ import { page } from "../layout.mjs";
 import { draftTitle } from "../directory.mjs";
 import { DATA, readJSON, asPageText } from "../travel-maps.mjs";
 import { esc } from "../html.mjs";
+import { aboutText } from "./transportation-convenience-map.mjs";
 
 export const path = "/transportation/convenience-map/about";
 export const file = "transportation/convenience-map/about/index.html";
@@ -39,7 +40,7 @@ export function render() {
   const body = `<div class="cv-about">
 <h1>${TITLE}</h1>
 <p class="lede">How <a href="/transportation/convenience-map/">Safe and Convenient Trips</a> times each trip and decides whether walking, biking or Muni competes with driving. ${esc(lede())}</p>
-${asPageText(D.about)}
+${asPageText(aboutText(D.about))}
 </div>`;
   return page({
     title: TITLE,

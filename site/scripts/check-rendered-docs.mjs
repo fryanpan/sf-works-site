@@ -214,6 +214,7 @@ async function screenshot(tab, file, phone) {
 
 // One page at 1366 and then at 390 in the phone wrapper. Returns its report lines and whether it failed.
 async function checkPage(tab, p) {
+  const started = Date.now();
   const src = fs.readFileSync(p.source, "utf8");
   const expect = {
     charts: (src.match(/<PlotChart\b/g) || []).length,
@@ -252,7 +253,7 @@ async function checkPage(tab, p) {
   if (shots) saved.push(await screenshot(tab, path.join(shots, `${slug}-390.png`), true));
 
   const uniq = [...new Set(fails)];
-  const lines = [`${uniq.length ? "FAIL" : "PASS"} ${p.path}: ${r.charts} charts drawn as SVG, ${r.notes} footnotes, ${r.frames} frames, ${r.images} images`];
+  const lines = [`${uniq.length ? "FAIL" : "PASS"} ${p.path}: ${r.charts} charts drawn as SVG, ${r.notes} footnotes, ${r.frames} frames, ${r.images} images (${((Date.now() - started) / 1000).toFixed(1)} s)`];
   for (const f of uniq) lines.push(`  - ${f}`);
   for (const s of saved) lines.push(`  screenshot ${s}`);
   return { lines, failed: uniq.length > 0 };

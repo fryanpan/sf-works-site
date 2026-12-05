@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Walking and Biking Comfort Map</title>
+<script>
+// The doc embed of the comfort map on the site: the site's own map page, opened in its embedded layout.
+// The prefix before /embed/figures/ is kept, so it also works under the dev server's base path.
+var q = new URLSearchParams(location.search); q.set("embed", "1");
+var base = location.pathname.replace(/\/embed\/figures\/.*$/, "");
+location.replace(base + "/transportation/comfort-map/?" + q.toString());
+</script>

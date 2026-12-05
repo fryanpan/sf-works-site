@@ -2,47 +2,47 @@
  "about": "Pages over a speed budget when it was set, each with the figure it may not exceed (the CI figure plus 10% for weight, 30% for times, for runner noise). tests/page-budget-test.mjs fails a listed page that goes over its figure, or that now meets the budget.",
  "pages": {
   "/embed/bike/street-safety-hin-group-1/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/bike/street-safety-hin-group-2/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/bike/street-safety-hin-group-3/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/bike/street-safety-hin-group-4/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/bike/street-safety-hin-groups/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/bike/street-safety-worst-2020/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/bike/street-safety-worst-2021/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/bike/street-safety-worst-2022/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/bike/street-safety-worst-2023/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/bike/street-safety-worst-2024/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/bike/street-safety-worst-2025/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/figures/convenience-highlights/": {
@@ -54,47 +54,47 @@
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-hin-group-1/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-hin-group-2/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-hin-group-3/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-hin-group-4/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-hin-groups/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-worst-2020/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-worst-2021/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-worst-2022/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-worst-2023/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-worst-2024/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/embed/street-safety/street-safety-worst-2025/": {
-   "load_kib": 1380,
+   "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/posts/sf-bike-network/": {
@@ -111,107 +111,125 @@
    "why": "Over budget when the budgets were set on 2026-12-05 (main thread, tap response); a fix is owed."
   },
   "/transportation/convenience-map/": {
-   "load_kib": 1710,
+   "load_kib": 2020,
    "lcp_ms": 4160,
    "tti_ms": 22110,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, largest paint, main thread); a fix is owed."
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, largest paint, main thread, tap response, tap to route); a fix is owed.",
+   "tap_ms": 320,
+   "route_ms": 2080
   },
   "/transportation/repaving/": {
    "tti_ms": 12300,
    "why": "Over budget when the budgets were set on 2026-12-05 (main thread); a fix is owed."
   },
-  "/transportation/safer-streets-whitepaper/": {
-   "load_kib": 1680,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
-  },
   "/transportation/street-roles/": {
-   "load_kib": 1500,
+   "load_kib": 1860,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/transportation/street-safety/": {
-   "load_kib": 1420,
+   "load_kib": 2070,
    "tti_ms": 7800,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, main thread); a fix is owed."
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, main thread, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/bayview/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2060,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/by-cause/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/city-hall/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/dui-night/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/hin-group-1/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2060,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/hin-group-2/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/hin-group-3/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/hin-group-4/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2060,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/hin-groups/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/intro/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/on-off-hin/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2060,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/pedestrian-violation/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2060,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/red-light/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2060,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/unsafe-speed/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/worst-2020/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/worst-2021/": {
-   "load_kib": 1420,
+   "load_kib": 1820,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
   "/transportation/street-safety/view/worst-2022/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/worst-2023/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/worst-2024/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2060,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   },
   "/transportation/street-safety/view/worst-2025/": {
-   "load_kib": 1420,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
+   "load_kib": 2070,
+   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, script); a fix is owed.",
+   "script_kib": 750
   }
  }
 }

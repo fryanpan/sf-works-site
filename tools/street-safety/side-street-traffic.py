@@ -473,11 +473,11 @@ function start() {
   var SRC = ["counted", "modelled", "carried", "not measured"];
   function blockHtml(p) {
     var n = p[6].map(function (k) { return D.names[k]; });
-    return "<h3>" + esc(n[0] + (n.length > 1 ? ", " + n[1] + " to " + n[2] : "")) + "</h3>" +
+    var to = n.length > 1 && !/^Unnamed/.test(n[1]) && !/^Unnamed/.test(n[2]);
+    return "<h3>" + esc(n[0] + (to ? ", " + n[1] + " to " + n[2] : "")) + "</h3>" +
       (p[0] === -2 ? '<div class="row"><span>Bus or main street</span><span>Not counted</span></div>' : "") +
       '<div class="row"><span>Rush hour</span><span>' + (p[0] === -1 ? "Not measured" : (p[1] / 60).toFixed(1) + " a minute, " + SRC[p[2]]) + "</span></div>" +
-      '<div class="row"><span>Hurt since 2021</span><span>' + p[3] + " mid-block, " + p[5] + " at corners</span></div>" +
-      (p[4] ? '<div class="row"><span>Killed or severely injured</span><span>' + p[4] + " mid-block</span></div>" : "");
+      '<div class="row"><span>Hurt here since 2021</span><span>' + (p[3] + p[5]) + "</span></div>";
   }
   // A tap on a block or on its request dot shows the same card: the block's traffic and injuries, then its request.
   var reqOf = {};

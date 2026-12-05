@@ -33,6 +33,13 @@ class Names(unittest.TestCase):
         self.assertEqual(C.norm_name("19th Avenue"), "19TH")
         self.assertEqual(C.norm_name(None), "")
 
+    def test_directions_and_aliases(self):
+        self.assertEqual(C.norm_name("Buena Vista Avenue East"), C.norm_name("BUENA VISTA     EAST"))
+        self.assertEqual(C.norm_name("Martin Luther King Junior Drive"), C.norm_name("MLK"))
+        self.assertEqual(C.norm_name("Great Highway"), C.norm_name("LOWER GREAT HW"))
+        self.assertEqual(C.norm_name("Avenue N"), "AVENUEN")
+        self.assertEqual(C.norm_name("South Van Ness Avenue"), "SOUTHVANNESS")
+
 
 class Extract(unittest.TestCase):
     def setUp(self):
@@ -123,6 +130,15 @@ class Join(unittest.TestCase):
     def test_freeway_only_meets_freeway(self):
         self.assertEqual(self.M.speed({"highway": "motorway", "name": "Bayshore Freeway"}, (10, 302), (60, 302)), 50)
         self.assertIsNone(self.M.speed({"highway": "residential"}, (10, 302), (60, 302)))
+
+    def test_ramp_takes_a_ramp_and_slow_artefacts_are_dropped(self):
+        M = C.Matcher({"periods": C.PERIODS, "links": [[1, 2, 2, "US 101", [0, 0, 100, 0], [50] * 5],
+                                                       [3, 4, 5, None, [0, 10, 100, 10], [30] * 5],
+                                                       [5, 6, 11, "HAYES", [0, 200, 100, 200], [1] * 5]]}, "AM",
+                      lambda lon, lat: (lon, lat))
+        self.assertEqual(M.speed({"highway": "motorway_link"}, (10, 4), (60, 4)), 30)
+        self.assertEqual(M.speed({"highway": "motorway"}, (10, 6), (60, 6)), 50)
+        self.assertIsNone(M.speed({"highway": "residential", "name": "Hayes Street"}, (10, 200), (60, 200)))
 
     def test_opposite_only(self):
         M = C.Matcher({"periods": C.PERIODS, "links": [[1, 2, 11, "HAYES", [0, 0, 100, 0], [20] * 5]]}, "AM",

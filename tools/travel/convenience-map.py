@@ -180,7 +180,7 @@ CAR_FIXED_MIN = 3.0       # school-sim.py's CAR_FIXED_MIN inside full-map.py's c
 # miles an hour) of minutes once CAR_CHAMP_B is applied, and car_term_times() turns minutes into metres the same way.
 CAR_SPEEDS = "sfcta-champ"
 CAR_A_MIN = 0.58
-CAR_CHAMP_B = 1.485
+CAR_CHAMP_B = 1.49
 CAR_MOVE_MPH = 11.45
 # Each end of a drive joins the nearest street at its nearest point (full-map.py drive_graph(edge_snap=True)), as
 # Google starts a drive on the street in front of the address, and the straight gap to the street isn't driven (the

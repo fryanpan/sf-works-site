@@ -15,7 +15,7 @@ it, and extract() writes the SF links to EXTRACT, which the build reads.
 JOIN. Each OSM drive segment (two consecutive nodes of a way, each direction it may be driven) takes the speed of
 the nearest SF-CHAMP link running the same way: its midpoint within MATCH_M of the link, its heading within ANGLE
 degrees of the link's, and the same street name with the type word dropped (Franklin Street and FRANKLIN), or, on an
-OSM freeway or ramp, any SF-CHAMP freeway or ramp within FREEWAY_M, and on an unnamed segment any link within NONAME_M. Where only the opposite direction's link is near (a
+OSM freeway or ramp, a link of the matching freeway type (FT_FOR) within FREEWAY_M, and on an unnamed segment any link within NONAME_M. A link under MIN_MPH in the period is passed over. Where only the opposite direction's link is near (a
 street the model drives one way and OSM two), that link's speed is used. A segment with no link takes the median
 speed of the matched segments of its OSM class (highway tag), by length; service roads and anything else with no
 matched class take the median of every matched local street. matched() reports the shares.
@@ -36,20 +36,36 @@ SKIP_FT = {6, 13}                            # centroid connectors, bike paths
 MATCH_M, NONAME_M, ANGLE = 18.0, 12.0, 30.0  # 60 ft (lib/traffic_periods.py MATCH_FT), 40 ft, degrees off the heading
 FREEWAY_M = 40.0                             # 130 ft: the model draws a freeway's direction apart from OSM's carriageway
 FREEWAY = {"motorway", "motorway_link", "trunk_link"}
-FREEWAY_FT = {1, 2, 3, 5}                    # SF-CHAMP freeway-to-freeway, freeway, expressway, ramp
+# Which SF-CHAMP facility types (ft) each kind of OSM piece may take: 1 freeway-to-freeway connector, 2 freeway,
+# 3 expressway, 5 ramp. A ramp takes a ramp (or a connector), a freeway a freeway; ft 3 also codes surface roads
+# (Skyline, San Jose Avenue, Junipero Serra), so a surface street takes any type but 1, 2 and 5 [inference — mine].
+FT_FOR = {"motorway": {1, 2, 3}, "motorway_link": {1, 5}, "trunk_link": {1, 5}}
+NOT_SURFACE_FT = {1, 2, 5}
+# A link slower than MIN_MPH in the period is a model artefact here (20th and 22nd Streets east of Illinois under
+# 1.5 mph, a Golden Gate Bridge link at 0.55): the piece takes its class's median instead (Fable review, 2026-12-05).
+MIN_MPH = 5.0
 MIN_LINKS = 60000                            # rows a period must have, network-wide (62,879 when read on 2026-12-05)
 MIN_SF = 25000                               # SF links with every period (about 27,000)
 TYPE_WORDS = {"STREET", "ST", "AVENUE", "AVE", "BOULEVARD", "BLVD", "DRIVE", "DR", "ROAD", "RD", "WAY", "PLACE", "PL",
               "COURT", "CT", "LANE", "LN", "TERRACE", "TER", "ALLEY", "HIGHWAY", "HWY", "PARKWAY", "PKWY", "PLAZA",
               "CIRCLE", "EXPRESSWAY", "FREEWAY", "LOOP", "ROW", "WALK"}
+DIRECTION_WORDS = {"NORTH", "SOUTH", "EAST", "WEST"}   # not N, S, E, W: Treasure Island has Avenue N
+# names SF-CHAMP abbreviates or spells another way, after norm_name()'s other steps
+# (OSM's on the left, SF-CHAMP's on the right; Frida Kahlo Way was Phelan Avenue until 2018)
+ALIASES = {"MARTINLUTHERKINGJUNIOR": "MLK", "MARTINLUTHERKINGJR": "MLK", "LOWERGREATHW": "GREAT",
+           "TERRYAFRANCOIS": "TERRYFRANCOIS", "FRIDAKAHLO": "PHELAN", "BLUEHERONLAKE": "HERON"}
 
 
 def norm_name(s):
-    """A street name to compare on: upper case, the trailing type word dropped, no spaces, dots or apostrophes."""
-    w = (s or "").upper().replace(".", "").replace("'", "").split()
+    """A street name to compare on: upper case, a trailing direction and then type word dropped (Buena Vista Avenue
+    East, BUENA VISTA EAST), no spaces, dots or apostrophes, and ALIASES applied."""
+    w = (s or "").upper().replace(".", "").replace("'", "").replace(",", "").split()
+    if len(w) > 1 and w[-1] in DIRECTION_WORDS:
+        w = w[:-1]
     if len(w) > 1 and w[-1] in TYPE_WORDS:
         w = w[:-1]
-    return "".join(w)
+    n = "".join(w)
+    return ALIASES.get(n, n)
 
 
 def fetch(run_dir):
@@ -165,7 +181,7 @@ class Matcher(object):
         for i in self.tree.query_ball_point((mx, my), FREEWAY_M if free else MATCH_M):
             k, lh = self.owner[i]
             ft, lname, v = self.links[k]
-            if free != (ft in FREEWAY_FT):
+            if v < MIN_MPH or (ft not in FT_FOR[hw] if free else ft in NOT_SURFACE_FT):
                 continue
             named = bool(nm) and lname == nm
             d = math.hypot(self.P[i][0] - mx, self.P[i][1] - my)

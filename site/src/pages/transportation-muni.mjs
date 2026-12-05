@@ -15,7 +15,7 @@ import { page } from "../layout.mjs";
 import { esc } from "../html.mjs";
 import { Plot, plotSVG } from "../plot.mjs";
 import {
-  data, THROUGH, CSS, PERIOD_SCRIPT, periodSwitch, forPeriod, kpi, change, changeHtml,
+  data, CSS, PERIOD_SCRIPT, periodSwitch, forPeriod, kpi, change, changeHtml,
   versus, periodLine, SRC_RIDERS, minutes, mph, span, sig2, both, causeChart, bandChart, speedChart, deliveredChart, SRC_SFMTA, pointsChange, forView, cite, SRC_511, SRC_GTFS, SOURCES_NOTE, hourLineChart, hourBandChart, speedHourChart, levelsChart, matchVs, positionChart, satisfactionChart, SRC_SAT, SRC_RIDERS_SYS, ridersByDayChart, perPeriodText,
   crowdDays, PAGES,
   DRAFT_NOTE, DATA_READ_ISO,
@@ -218,7 +218,6 @@ export function render() {
   const body = `${CSS}${LINKS_CSS}
 <h1>Muni Performance Dashboard</h1>
 ${DRAFT_NOTE}
-<p class="asof">Data through ${esc(THROUGH)}</p>
 ${LINKS_HTML}
 
 <h2 id="ridership">Ridership</h2>

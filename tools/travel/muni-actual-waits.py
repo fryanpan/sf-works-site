@@ -6,7 +6,7 @@
     python3 tools/travel/muni-actual-waits.py --compare out/convenience-map/map-schedule.json out/convenience-map/map.json
 
 Bryan, 2026-12-03, on the convenience map's Muni times: "let's use actual wait times per line from our excess wait
-analysis". Then, answering review item r-QEeDTFGawgSs (approved 2026-12-05): "Add real waits and crowding based on
+analysis". Then, answering on task t-NJY3aI_gHB_n (approved 2026-12-05): "Add real waits and crowding based on
 time of day to the convenience map. And update convenience map to use different times of day (i.e. AM peak, PM peak,
 etc.)". So the published map adds both, in every period convenience-map.py --period routes (lib/traffic_periods.py
 TRIP_HOURS); convenience-map.py --muni-waits schedule writes the schedule-only map-schedule.json for comparison.

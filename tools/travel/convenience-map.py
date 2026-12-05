@@ -72,7 +72,7 @@ MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a t
   school or a job outside SF has no legs on file and isn't scored. Waits aren't scored. (--transit, the older
   Muni-or-walk matrix, is kept for transit.json, which the build still checks block order against.)
 MUNI'S ACTUAL WAITS AND CROWDING (--muni-waits, ewt-crowd by default)  Bryan, 2026-12-03: "let's use actual wait times
-  per line from our excess wait analysis", and answering review item r-QEeDTFGawgSs (approved 2026-12-05): "Add real
+  per line from our excess wait analysis", and answering on task t-NJY3aI_gHB_n (approved 2026-12-05): "Add real
   waits and crowding based on time of day to the convenience map". Each boarding adds its line's measured excess wait
   in that hour, and each bus ride MTC Travel Model One's crowding penalty for the line's measured occupancy that hour;
   tools/travel/muni-actual-waits.py says how. --muni-waits schedule or ewt writes map-<setting>.json only.
@@ -2212,7 +2212,7 @@ def tnear(TO, k, bi):
 
 # Muni with each line's measured excess wait and crowding penalty (the published map), or with excess wait only, or on
 # the schedule (--muni-waits; tools/travel/muni-actual-waits.py writes muni-adjust.json). Bryan, answering review item
-# r-QEeDTFGawgSs (approved 2026-12-05): "Add real waits and crowding based on time of day to the convenience map."
+# t-NJY3aI_gHB_n (approved 2026-12-05): "Add real waits and crowding based on time of day to the convenience map."
 MUNI_WAITS = "ewt-crowd"
 MADJ = None
 MUNI_ADJUST = OUT / "muni-adjust.json"

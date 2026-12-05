@@ -39,6 +39,13 @@ const DRAWS = "The map draws the route of the best option most people are comfor
 /** About's text with the route sentence back when the page draws routes (the About page reads it too) */
 export const aboutText = (t) => (routesOn ? t.replace(NO_ROUTES, DRAWS) : t);
 let RAW = fs.readFileSync(nodePath.join(DATA, "convenience-map", "data.json"), "utf8").trim();
+// Muni's per-line wait and crowding table (params.muni_waits.adjust, about 170 KB compressed) feeds the About text at
+// build time and nothing on the page, so the page goes without it (the site's speed budget: no page downloads what it
+// doesn't show). Only its setting stays.
+{
+  const P = JSON.parse(RAW);
+  if (P.params && P.params.muni_waits && P.params.muni_waits.adjust) { delete P.params.muni_waits.adjust; RAW = JSON.stringify(P); }
+}
 if (routesOn) {
   if (RAW.split('"routes":false').length !== 2) throw new Error('convenience map: data.json no longer carries "routes":false once');
   RAW = RAW.replace('"routes":false', `"routes":${JSON.stringify(ROUTES.v)}`).replace(NO_ROUTES, DRAWS);

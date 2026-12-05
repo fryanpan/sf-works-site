@@ -9,9 +9,11 @@ writes the same bytes.
 
 CELLS
   Two crashes that every fix treats alike (the same KSI and other-hurt factor from every fix, at low, mid and high) and
-  that sit in the same supervisor district are one cell: a stack keeps the same share of each one's people, so summing
-  their people hurt and KSI people first loses nothing. A cell holds [people hurt, KSI people, district index], over
-  all the years (the explorer divides by the years). The district index is into `districts`; -1 is no district stated.
+  that sit in the same supervisor district and the same analysis neighborhood are one cell: a stack keeps the same share
+  of each one's people, so summing their people hurt and KSI people first loses nothing. A cell holds [people hurt,
+  KSI people, district index, neighborhood index], over all the years (the explorer divides by the years). The
+  district index is into `districts`, the neighborhood index into `nhoods` (the crash table's analysis_neighborhood,
+  DataSF's 41 analysis neighborhoods); -1 is none stated.
 
 FIXES
   Each fix's cut on a cell is six numbers, [KSI, other people hurt] at low, mid and high, where a cut is 1 less the
@@ -36,6 +38,7 @@ CHECKS (the run stops on a failure; nothing is written)
   - the cells add to fix-map.json's people hurt and KSI totals.
 """
 
+import csv
 import importlib.util
 import json
 import os
@@ -125,7 +128,7 @@ def replay(order, cells, fixes, n_years, q, district=None):
         dh = dk = 0.0
         vals = f[q[0]]
         for j, ci in enumerate(f["c"]):
-            h, k, d = cells[ci]
+            h, k, d = cells[ci][:3]
             if district is not None and d != district:
                 continue
             lk, lo = left.get(ci, (1.0, 1.0))
@@ -149,6 +152,13 @@ def main():
     dist_key = next(k for g, _, _, k in fg.cp.GROUPINGS if g == "district")
     districts = sorted({dist_key(r)[0] for r in rec_of.values()} - {"District not stated"}, key=lambda d: int(d.split()[-1]))
     d_index = {d: i for i, d in enumerate(districts)}
+    nhood_of = {}
+    with open(os.path.join(fg.cp.TABLES, "crashes.csv"), newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["case_id_pkey"] in rec_of:
+                nhood_of[r["case_id_pkey"]] = r["analysis_neighborhood"]
+    nhoods = sorted({n for n in nhood_of.values() if n})
+    n_index = {n: i for i, n in enumerate(nhoods)}
     ids = sorted(factors)
     rf = lambda x: cut(1 - x)  # noqa: E731
 
@@ -162,15 +172,15 @@ def main():
                 p = tuple(rf(v) for g in got for v in (g or (1.0, 1.0)))
                 if any(p):
                     parts.append((fid,) + p)
-        key = (d_index.get(dist_key(rec_of[c])[0], -1), tuple(parts))
+        key = (d_index.get(dist_key(rec_of[c])[0], -1), n_index.get(nhood_of.get(c, ""), -1), tuple(parts))
         sig.setdefault(key, []).append(c)
-    keys = sorted(sig, key=lambda k: (k[0], k[1]))
+    keys = sorted(sig)
     cells = []
     members = {fid: [] for fid in ids}
     for ci, key in enumerate(keys):
         cs = sig[key]
-        cells.append([sum(held[c][0] for c in cs), sum(held[c][1] for c in cs), key[0]])
-        for p in key[1]:
+        cells.append([sum(held[c][0] for c in cs), sum(held[c][1] for c in cs), key[0], key[1]])
+        for p in key[2]:
             members[p[0]].append((ci, p[1:]))
     packed = {}
     for fid in ids:
@@ -208,7 +218,7 @@ def main():
                                          % (sname, place, m, r[0], h, k, [round(x, 3) for x in ch], r[1:7]))
                     checked += 1
 
-    out = {"about": __doc__.split("\n")[0], "years": n_years, "districts": districts, "cells": cells,
+    out = {"about": __doc__.split("\n")[0], "years": n_years, "districts": districts, "nhoods": nhoods, "cells": cells,
            "fixes": packed, "checks": {"stack_steps_checked": checked, "cells": len(cells), "crashes": len(held)}}
     text = json.dumps(out, sort_keys=True, separators=(",", ":")) + "\n"
     old = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else None

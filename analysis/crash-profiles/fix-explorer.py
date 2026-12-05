@@ -51,6 +51,12 @@ fix-map.json's stacks) and a packed copy of calm-blocks.json, which build() chec
 routes; the address carries it as `st=<slug>,<slug>,...`. Each fix's slug comes from lib/fix_slugs.py, which keeps
 data/fix-slugs.json growing only, and `#fix=<slug>` (or `v=rank&f=<slug>`) opens its Knowledge Base entry.
 
+Where: all of SF, a supervisor district (fix-groups.py's allocation) or an analysis neighborhood (recounted on the
+page from fix-cells.json's cells, which carry both). In either, a transit fix's cuts are scaled by the place's transit
+stress, transit_stress(): Muni's excess wait at the place's frequent stops (data/muni-ewt/stops, site/data/muni-map.json,
+the district and neighborhood outlines) against SF's (Bryan, 2026-12-04: "a best guess at how much each tool will
+work in a neighborhood based on its injury causes and traffic and transit stress sources").
+
 The Knowledge Base view (formerly Solutions; its hash is still v=rank) is the menu of every fix, grouped by where it
 goes (at corners, along streets, across a whole area), each row with its cost per person hurt avoided beside how much
 of it SF has built (Unknown where no sourced count exists), its effect, cost, evidence and who decides. It opens sorted
@@ -86,6 +92,7 @@ Standard library only. A second run on the same inputs writes the same bytes.
 import argparse
 import base64
 import collections
+import csv
 import json
 import math
 import os
@@ -1512,9 +1519,89 @@ def build(profiles):
     return {"stack_order": [k for k, _, _ in STACKS], "stacks": stacks, "groupings": groupings,
             "grouping_order": [[gid, label] for gid, label in GROUPINGS], "notes": NOTES, "refs": refs, "mix_max": mix_max,
             "fixes": fx, "ranking": ranking, "levers": LEVERS, "guides": [[k, t] for k, t in GUIDES], "about": about,
-            "districts": districts, "dist": dist, "slugs": slugs,
+            "districts": districts, "dist": dist, "slugs": slugs, "nhoods": fc["nhoods"],
             "cells": {"cells": fc["cells"], "years": fc["years"], "fixes": fc["fixes"]}, "cb": cbc,
+            "transit": transit_stress(districts, fc["nhoods"], fx),
             "conf": sorted([a, b] for a, b in fm["conflicts"])}
+
+
+MUNI_MAP = os.path.join(ROOT, "site", "data", "muni-map.json")
+MUNI_STOPS = os.path.join(ROOT, "data", "muni-ewt", "stops")
+DISTRICT_FILE = os.path.join(ROOT, "site", "data", "supervisor-districts.json")
+NHOOD_FILE = os.path.join(ROOT, "data", "extract", "neighborhoods", "analysis-neighborhoods.geojson")
+TRANSIT_MONTHS = 3  # the newest months of excess wait averaged
+CABLE_CARS = {"CA", "PH", "PM"}  # no bus lane, signal priority or frequency fix here runs on them
+
+
+def transit_stress(districts, nhoods, fx):
+    """Each place's transit stress, the best guess the page weights transit fixes by: the excess wait riders meet at
+    the place's frequent Muni stops (data/muni-ewt/stops, ewt_stops.py: actual less scheduled wait, minutes, weighted
+    by scheduled departures, over the newest TRANSIT_MONTHS months; cable cars left out), placed by the stop's
+    position in muni-map.json, against the citywide figure. A transit fix (lever "transit and land use", counted
+    through fewer car trips) cuts its crashes in a place by its citywide cut times that ratio, at most all of them
+    [inference — mine]. Returns {"fixes": [ids], "months": [...], "city": minutes, "d": {district: [minutes, ratio,
+    stops]}, "n": {neighborhood: ...}}."""
+    xy = {s["stop"]: (s["lon"], s["lat"]) for s in json.load(open(MUNI_MAP, encoding="utf-8"))["stops"]}
+    months = sorted(f for f in os.listdir(MUNI_STOPS) if f[:2] == "20" and f.endswith(".csv"))[-TRANSIT_MONTHS:]
+    ew = collections.defaultdict(lambda: [0.0, 0.0])
+    for mo in months:
+        with open(os.path.join(MUNI_STOPS, mo), newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r["route"] in CABLE_CARS or not r["ewt"] or not float(r["eb"]):
+                    continue
+                a = ew[r["stop"]]
+                a[0] += float(r["eb"]) * float(r["ewt"])
+                a[1] += float(r["eb"])
+
+    def inside(x, y, ring):
+        c = False
+        for i in range(len(ring)):
+            (x1, y1), (x2, y2) = ring[i][:2], ring[i - 1][:2]
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                c = not c
+        return c
+
+    def holds(polys, x, y):
+        # polys: [[outer ring, hole, ...], ...]
+        return any(inside(x, y, p[0]) and not any(inside(x, y, h) for h in p[1:]) for p in polys)
+
+    sd = json.load(open(DISTRICT_FILE, encoding="utf-8"))
+    d_poly = {"District %d" % d["district"]: d["coords"] for d in sd["districts"]}
+    nh = json.load(open(NHOOD_FILE, encoding="utf-8"))
+    n_poly = {f_["properties"]["nhood"]: (f_["geometry"]["coordinates"] if f_["geometry"]["type"] == "MultiPolygon"
+                                          else [f_["geometry"]["coordinates"]]) for f_ in nh["features"]}
+    if sorted(d_poly) != sorted(districts) or set(nhoods) - set(n_poly):
+        raise SystemExit("fix-explorer: the district or neighborhood boundaries don't match the crash places")
+    tot = [0.0, 0.0]
+    by = {"d": collections.defaultdict(lambda: [0.0, 0.0, 0]), "n": collections.defaultdict(lambda: [0.0, 0.0, 0])}
+    placed = 0
+    for s in sorted(ew):
+        if s not in xy:
+            continue
+        x, y = xy[s]
+        a, b = ew[s]
+        tot[0] += a
+        tot[1] += b
+        for kind, polys in (("d", d_poly), ("n", n_poly)):
+            for name in sorted(polys):
+                if holds(polys[name], x, y):
+                    g = by[kind][name]
+                    g[0] += a
+                    g[1] += b
+                    g[2] += 1
+                    placed += kind == "d"
+                    break
+    if tot[1] == 0 or placed < 0.9 * len(ew):
+        raise SystemExit("fix-explorer: transit stress placed %d of %d stops" % (placed, len(ew)))
+    city = tot[0] / tot[1]
+    out = {"months": [m[:-4] for m in months], "city": round(city, 2), "d": {}, "n": {}}
+    for kind, names in (("d", districts), ("n", nhoods)):
+        for name in names:
+            a, b, k = by[kind].get(name, (0.0, 0.0, 0))
+            # a place with no frequent stop keeps the citywide figure
+            out[kind][name] = [round(a / b, 2), round(a / b / city, 2), k] if b else [None, 1.0, 0]
+    out["fixes"] = sorted(i for i, f in fx.items() if f.get("lever") == "transit and land use" and f.get("ms"))
+    return out
 
 
 PAGE = r"""<!doctype html>
@@ -1761,15 +1848,36 @@ a.kb { display:inline-block; margin-top:4px; }
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
 let F = D.fixes, RANK = D.ranking, GROUPS = D.groupings;
-// One supervisor district: every view recounted on its crashes (fix-groups.py's allocation). A fix's cost there is
-// its citywide cost times the district's share of the people hurt in the crashes it reaches.
+// A place: a supervisor district or an analysis neighborhood, every view recounted on its crashes. A district reads
+// fix-groups.py's allocation; a neighborhood recounts fix-cells.json's cells here. A fix's cost there is its citywide
+// cost times the place's share of the people hurt in the crashes it reaches. A transit fix's cuts are scaled by the
+// place's transit stress (D.transit, fix-explorer.py transit_stress()).
+const isN = p => !!p && D.nhoods.includes(p);
+const placeOk = p => !!p && (!!D.dist[p] || isN(p));
+const TFIX = new Set(D.transit.fixes);
+// [minutes of excess wait, ratio to SF's, stops] in the place shown
+const tStress = () => S.dist ? (D.transit[isN(S.dist) ? 'n' : 'd'][S.dist] || [null, 1, 0]) : [D.transit.city, 1, 0];
+// a place's part of the citywide budgets: a tenth for a district, a neighborhood's share of SF's people hurt
+const budScale = () => !S.dist ? 1 : isN(S.dist) ? DD.h * D.cells.years / D.cells.cells.reduce((a, c) => a + c[0], 0) : 0.1;
+const tScale = id =>S.dist && TFIX.has(id) ? tStress()[1] : 1;
+// the cell field and index a place matches: [2, district] or [3, neighborhood]; null for all of SF
+const placeKey = () => !S.dist ? null : isN(S.dist) ? [3, D.nhoods.indexOf(S.dist)] : [2, D.districts.indexOf(S.dist)];
+let DD = null, SH = {};
 function applyDist() {
-  if (!S.dist || !D.dist[S.dist]) { S.dist = ''; F = D.fixes; RANK = D.ranking; GROUPS = D.groupings; return; }
-  const dd = D.dist[S.dist], q3 = (a, b, c) => ({ low: a, mid: b, high: c });
-  F = {};
-  const di = D.districts.indexOf(S.dist);
+  MEMO.clear();
+  if (!placeOk(S.dist)) { S.dist = ''; DD = null; SH = {}; F = D.fixes; RANK = D.ranking; GROUPS = D.groupings; return; }
+  const q3 = (a, b, c) => ({ low: a, mid: b, high: c });
+  if (isN(S.dist)) {
+    const pk = placeKey(), Y = D.cells.years;
+    let h = 0, k = 0;
+    for (const c of D.cells.cells) if (c[pk[0]] === pk[1]) { h += c[0]; k += c[1]; }
+    DD = { h: h / Y, k: k / Y, fx: {}, st: null, groupings: null, calm: {} };
+  } else DD = D.dist[S.dist];
+  const dd = DD;
+  F = {}; SH = {};
   for (const [i, f] of Object.entries(D.fixes)) {
-    const v = dd.fx[i] || cellFx(i, di);
+    const v = dd.fx[i] && !TFIX.has(i) ? dd.fx[i] : cellFx(i);
+    SH[i] = v ? v[6] : 0;
     if (!v || !f.cost) { F[i] = v ? Object.assign({}, f, { ah: q3(v[0], v[1], v[2]), ak: q3(v[3], v[4], v[5]) }) : f; continue; }
     const sh = v[6], cost = { low: f.cost.low * sh, mid: f.cost.mid * sh, high: f.cost.high * sh };
     const ah = q3(v[0], v[1], v[2]), ak = q3(v[3], v[4], v[5]);
@@ -1779,7 +1887,7 @@ function applyDist() {
       cpk: f.cpk ? q3(per(cost.low, ak.high), per(cost.mid, ak.mid), per(cost.high, ak.low)) : null,
       out: f.out ? Object.assign({}, f.out, { low: f.out.low != null ? f.out.low * sh : null }) : null });
   }
-  // calm routes inside the district: its own trip length, the fix's cost at the district's share of the blocks it changes
+  // calm routes inside a district: its own trip length, the fix's cost at the district's share of the blocks it changes
   for (const [i, v] of Object.entries(dd.calm || {})) {
     const f = F[i], c = D.fixes[i].calm;
     if (!f || !c) continue;
@@ -1788,6 +1896,7 @@ function applyDist() {
   }
   RANK = D.ranking.filter(i => F[i].cph && F[i].cph.mid != null && F[i].ah.mid > 0)
     .sort((a, b) => F[a].cph.mid - F[b].cph.mid || F[b].ah.mid - F[a].ah.mid);
+  if (!dd.groupings) { GROUPS = D.groupings; return; }   // a neighborhood's crash groups are the city's
   GROUPS = {};
   for (const [gid, rows] of Object.entries(dd.groupings)) {
     const city = Object.fromEntries(D.groupings[gid].map(r => [r.key, r]));
@@ -1797,14 +1906,15 @@ function applyDist() {
           .concat(c.fixes.filter(x => x.why)) }; });
   }
 }
-// a fix alone in one district from fix-cells.json: [hurt low, mid, high, KSI low, mid, high, the district's share of the
+// a fix alone in the place shown, from fix-cells.json: [hurt low, mid, high, KSI low, mid, high, the place's share of the
 // people hurt in the crashes it reaches], as fix-groups.py writes by_district; null for a fix with no crash cuts
-function cellFx(id, di) {
+function cellFx(id) {
   const cu = cutsOf(id); if (!cu) return null;
-  const cells = D.cells.cells, Y = D.cells.years, o = [0, 0, 0, 0, 0, 0];
+  const cells = D.cells.cells, Y = D.cells.years, o = [0, 0, 0, 0, 0, 0], pk = placeKey(), t = tScale(id);
   let inD = 0, all = 0;
-  cu.c.forEach((ci, j) => { const [h, k, d] = cells[ci]; all += h; if (d !== di) return; inD += h;
-    for (let q = 0; q < 3; q++) { const ak = k * cu.v[j][2 * q], ao = (h - k) * cu.v[j][2 * q + 1]; o[q] += (ak + ao) / Y; o[3 + q] += ak / Y; } });
+  cu.c.forEach((ci, j) => { const c = cells[ci], h = c[0], k = c[1]; all += h; if (pk && c[pk[0]] !== pk[1]) return; inD += h;
+    for (let q = 0; q < 3; q++) { const ak = k * Math.min(1, cu.v[j][2 * q] * t), ao = (h - k) * Math.min(1, cu.v[j][2 * q + 1] * t);
+      o[q] += (ak + ao) / Y; o[3 + q] += ak / Y; } });
   return o.concat([all ? inD / all : 0]);
 }
 const distName = () => S.dist || 'SF';
@@ -1817,6 +1927,9 @@ const keep = i => !F[i].merged && !F[i].done && !F[i].removed && (S.lever === 'a
 const SLUG = id => (D.fixes[id] && D.fixes[id].slug) || id;
 const BYSLUG = s => s in D.slugs ? D.slugs[s] : null;
 const guess = () => S.dist ? ' <span class="tag g">Best guess</span>' : '';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthSpan = ms => { const f = m => MONTHS[+m.slice(5) - 1], a = ms[0], b = ms[ms.length - 1];
+  return a === b ? `${f(a)} ${a.slice(0, 4)}` : `${f(a)}${a.slice(0, 4) === b.slice(0, 4) ? '' : ' ' + a.slice(0, 4)} to ${f(b)} ${b.slice(0, 4)}`; };
 
 /* ---------- a stack the reader builds, recounted here as fix-cells.py checks it against fix-map.py's stacks ---------- */
 const B62 = '0123456789abcdefghijklmnopqrstuvwxyz' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -1844,25 +1957,25 @@ const NOT_SIZED = new Set(D.about.calm_not_sized.map(x => x[0]));
 // a fix a reader can stack: priced, counted on crashes or on calm routes, and not already in place or folded into another
 const canStack = i => { const f = D.fixes[i]; return !!(f && f.cost && !f.merged && !f.removed && !f.done && !f.nst && !(f.ah && f.ah.mid < 0)
   && (D.cells.fixes[i] || D.cb.f[i])); };
-let MEMO = null;
+const MEMO = new Map();
 function customSteps(ids) {
   const key = ids.join(',') + '|' + S.dist;
-  if (MEMO && MEMO.key === key) return MEMO.steps;
+  if (MEMO.has(key)) return MEMO.get(key);
   const cells = D.cells.cells, n = cells.length, Y = D.cells.years;
-  const di = S.dist ? D.districts.indexOf(S.dist) : null, dd = S.dist ? D.dist[S.dist] : null;
+  const pk = placeKey(), dd = S.dist ? DD : null;
   const totH = dd ? dd.h : cells.reduce((a, c) => a + c[0], 0) / Y, totK = dd ? dd.k : cells.reduce((a, c) => a + c[1], 0) / Y;
   const left = [0, 1, 2].map(() => [new Float64Array(n).fill(1), new Float64Array(n).fill(1)]);
   const cum = [[0, 0], [0, 0], [0, 0]], best = [new Map(), new Map()], csum = [0, 0];
   const base = [0, 1].map(j => 100 * D.cb.today[j] / D.cb.tf[j]), calmNow = () => [0, 1].map(j => base[j] + 100 * D.cb.q * csum[j]);
   let cost = 0, car = D.about.car_today;
   const steps = ids.map(id => {
-    const f = D.fixes[id], cu = cutsOf(id), g = [[0, 0], [0, 0], [0, 0]];
+    const f = D.fixes[id], cu = cutsOf(id), g = [[0, 0], [0, 0], [0, 0]], t = tScale(id);
     if (cu) for (let q = 0; q < 3; q++) {
       const [lk, lo] = left[q];
       for (let j = 0; j < cu.c.length; j++) {
         const ci = cu.c[j], cell = cells[ci];
-        if (di !== null && cell[2] !== di) continue;
-        const nk = lk[ci] * (1 - cu.v[j][2 * q]), no = lo[ci] * (1 - cu.v[j][2 * q + 1]);
+        if (pk && cell[pk[0]] !== pk[1]) continue;
+        const nk = lk[ci] * (1 - Math.min(1, cu.v[j][2 * q] * t)), no = lo[ci] * (1 - Math.min(1, cu.v[j][2 * q + 1] * t));
         g[q][1] += cell[1] * (lk[ci] - nk);
         g[q][0] += cell[1] * (lk[ci] - nk) + (cell[0] - cell[1]) * (lo[ci] - no);
         lk[ci] = nk; lo[ci] = no;
@@ -1871,7 +1984,7 @@ function customSteps(ids) {
       if (!dd) { g[q][0] -= cu.add[q][0]; g[q][1] -= cu.add[q][1]; }   // new transit riders' injuries, on no crash
       cum[q][0] += g[q][0]; cum[q][1] += g[q][1];
     }
-    const add = f.cost.mid * (dd ? ((dd.fx[id] || [])[6] || 0) : 1);
+    const add = f.cost.mid * (dd ? SH[id] || 0 : 1);
     cost += add;
     if (f.ms) car *= 1 - f.ms.cut[1] / 100;
     const before = calmNow(), ca = calmOf(id);
@@ -1882,7 +1995,8 @@ function customSteps(ids) {
       h: [0, 1, 2].map(q => cum[q][0] / totH), k: [0, 1, 2].map(q => cum[q][1] / totK),
       c: after, dc: [after[0] - before[0], after[1] - before[1]], cn: NOT_SIZED.has(id) ? 1 : 0 };
   });
-  MEMO = { key, steps };
+  if (MEMO.size > 40) MEMO.clear();
+  MEMO.set(key, steps);
   return steps;
 }
 // the stack being shown: the reader's own, or the highest-return one for the boxes ticked
@@ -1895,15 +2009,18 @@ function setCustom(ids) { S.custom = ids; OPEN = -1; if (S.step >= ids.length) S
 function addFix(id) { const ids = editable().filter(x => !CONF.has(x + '|' + id) && x !== id); ids.push(id); setCustom(ids); }
 function baseSteps(key) {
   const city = D.stacks[key].steps[S.measure];
-  if (!S.dist) return city;
-  // the district's own order for the count, each step's people avoided there, its cost at the district's share;
-  // calm routes are citywide, so their order and figures are the city's
-  const dd = D.dist[S.dist], byId = Object.fromEntries(city.map(s => [s.id, s]));
-  let ch = 0, ck = 0, cost = 0;
-  return dd.st[key][S.measure].map(([id, dh, dk, hl, hh, kl, kh, car]) => { const s = byId[id], sh = (dd.fx[id] || [])[6] || 0, add = s.add * sh;
-    ch += dh; ck += dk; cost += add;
-    return Object.assign({}, s, { dh, dk, add, car, cost: Math.max(cost, 1),
-      h: [hl / dd.h, ch / dd.h, hh / dd.h], k: [kl / dd.k, ck / dd.k, kh / dd.k] }); });
+  if (!S.dist || S.measure === 'c') return city;
+  // in a place, the stack's fixes recounted on its crashes, each at its cost there. A district keeps its own order
+  // for the count (fix-groups.py); a neighborhood takes the city's fixes cheapest per person avoided there first.
+  // Calm routes are citywide, so their order and figures are the city's
+  const byId = Object.fromEntries(city.map(s => [s.id, s]));
+  let ids;
+  if (DD.st) ids = DD.st[key][S.measure].map(r => r[0]);
+  else {
+    const per = i => { const c = S.measure === 'k' ? F[i].cpk : F[i].cph; return c && c.mid != null ? c.mid : Infinity; };
+    ids = city.map(s => s.id).map((id, j) => [per(id), j, id]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  }
+  return customSteps(ids).map(s => Object.assign({}, byId[s.id], s));
 }
 const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));
 const more = (v, unit) => v < 0 ? `${num(-v)} more${unit}` : `${num(v)} fewer${unit}`;
@@ -2071,14 +2188,14 @@ function drawBudgets() {
     return { b, n, h, k, spent, c: n ? ss[n - 1].c : D.about.calm_today_x }; });
   // people hurt keeps fix-map.py's skip-ahead packages citywide; KSI and calm routes pick their own fixes, so their
   // budgets buy their own order
-  const budgets = hk && !S.dist && !S.custom ? st.budgets : inOrder(cm ? calmSteps() : steps, S.dist && !cm ? 0.1 : 1);
+  const budgets = hk && !S.dist && !S.custom ? st.budgets : inOrder(cm ? calmSteps() : steps, S.dist && !cm ? budScale() : 1);
   const row = b => b;
   const all = b => b.n >= steps.length;
   const cols = cm ? [['Calm, biking', b => Math.round(b.c[0]) + '%'], ['Calm, walking', b => Math.round(b.c[1]) + '%']]
     : [[hk ? 'People hurt avoided' : 'Killed or seriously hurt avoided', b => all(b) ? 'Every fix: the end of the line' : num(hk ? b.h : b.k)]];
   document.getElementById('budTable').innerHTML = `<tr><th>Budget a year</th><th>Spent</th><th class="wideOnly">Fixes</th>${cols.map(([t]) => `<th>${t}</th>`).join('')}</tr>`
     + budgets.map((b, i) => `<tr><td>${money(b.b)}</td><td>${money(b.spent)}</td><td class="wideOnly">${b.n}</td>${cols.map(([, f]) => `<td>${f(row(b, i))}</td>`).join('')}</tr>`).join('');
-  document.getElementById('budNote').textContent = S.dist && !cm ? `A tenth of the citywide budgets, about one district's part of SF's. Each buys the stack's fixes in order, at their ${S.dist} cost, until the next would go over.`
+  document.getElementById('budNote').textContent = S.dist && !cm ? `${isN(S.dist) ? `The citywide budgets times ${S.dist}'s share of SF's people hurt, ${pct(budScale())}.` : "A tenth of the citywide budgets, about one district's part of SF's."} Each buys the stack's fixes in order, at their ${S.dist} cost, until the next would go over.`
     : !hk || S.custom ? 'Each buys the fixes in the order above until the next would go over.'
     : 'The cheapest fixes per person hurt avoided that fit, skipping any that would go over and going on to the next.';
 }
@@ -2132,7 +2249,7 @@ const isRest = r => r.key === 'all other families' || / \| rest$/.test(r.key);
 function drawGroups() {
   const all = GROUPS[S.grouping], rows = all.filter(r => !isRest(r)).concat(all.filter(isRest));
   document.getElementById('groupNote').innerHTML = (D.notes[S.grouping] || []).map(t => `<p>${esc(t)}</p>`).join('');
-  document.getElementById('groupFoot').textContent = `${S.dist ? S.dist + ' ' : 'SF '}crashes ${D.about.years[0]} to ${D.about.years[1]}, a yearly average. Tap a group to see the fixes that reach it.`;
+  document.getElementById('groupFoot').textContent = `${S.dist && !isN(S.dist) ? S.dist + ' ' : 'SF '}crashes ${D.about.years[0]} to ${D.about.years[1]}, a yearly average.${isN(S.dist) ? ' Crash groups are counted for all of SF and for districts, not for neighborhoods.' : ''} Tap a group to see the fixes that reach it.`;
   if (S.group && !rows.some(r => r.key === S.group)) S.group = null;
   if (!S.group && !phone()) S.group = rows[0].key;
   const mh = Math.max(...rows.map(r => r.h)), mk = Math.max(...rows.map(r => r.k));
@@ -2290,7 +2407,7 @@ function fixDetail(id) {
   const BIG = {
     h: f.ah ? [num(f.ah.mid), 'fewer people hurt a year'] : null,
     k: f.ak ? [num(f.ak.mid), 'fewer killed or seriously hurt a year'] : null,
-    c: f.calm && f.calm.m > 0 ? ['+' + num(f.calm.m), `points of comfort over ${distName()}'s walking and biking trip length`] : null,
+    c: f.calm && f.calm.m > 0 ? ['+' + num(f.calm.m), `points of comfort over ${S.dist && !isN(S.dist) ? S.dist : 'SF'}'s walking and biking trip length`] : null,
     t: c.ms ? [num(c.ms.trips / 1e6) + 'M', `fewer car trips a year, ${c.ms.cut[1]}% of SF's`] : null,
     x: c.hl ? [num(c.hl.d.mid), 'premature deaths avoided a year from more walking and biking'] : null,
   }[by] || (f.ah ? [num(f.ah.mid), 'fewer people hurt a year'] : null);
@@ -2304,6 +2421,9 @@ function fixDetail(id) {
   if (c.alt) rows.push(['With concrete curbs instead', `${money(c.alt.cost.mid)} a year${rg(c.alt.cost, true)} on the same miles`
     + (c.calm && c.calm.curb != null ? `, ${sgn(c.calm.curb)} points of calm routes` : '')]);
   if (S.dist && f.cost && !c.nst) rows.push([`Cost, ${esc(S.dist)}`, `${money(f.cost.mid)} a year${rg(f.cost, true)}`]);
+  if (S.dist && TFIX.has(id)) { const [w, r] = tStress();
+    rows.push(['Transit stress', w == null ? `No frequent Muni stop in ${esc(S.dist)}, so its crashes get the citywide cut`
+      : `Muni riders here wait ${w.toFixed(1)} minutes longer than scheduled, against ${D.transit.city.toFixed(1)} across SF, so this fix's cut on crashes here is ${r.toFixed(2)} times its citywide cut`]); }
   if (c.ms && by !== 't') rows.push(['Fewer car trips', `${c.ms.cut[1]}% of SF's car trips (${num(c.ms.trips / 1e6)} million a year)`]);
   const cm = f.calm;
   if (cm && by !== 'c') rows.push(['Calm routes', Math.abs(cm.m) >= 0.0005 ? `${sgn(cm.m)} points: ${esc(cm.rule)} (biking ${sgn(cm.b)}, walking ${sgn(cm.w)})` : `No change: ${esc(cm.rule)}`]);
@@ -2346,7 +2466,7 @@ function about() {
   <p><b>Health.</b> Health is the premature deaths a year that the walking and biking in a fix's new trips avoid, by the WHO's HEAT method: ${a.heat.rate.walk} deaths a year per 100,000 people aged 25 to 74 and ${a.heat.rate.bike} aged 25 to 64 in SF, each death valued at ${money(a.heat.vsl)}. Sources: ${a.calm_sources.concat(a.heat.sources).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
   <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. About ${num(a.no_motor[0])} people a year (${num(a.no_motor[1])} killed or seriously hurt) are hurt in crashes with no motor vehicle, such as a bike fall or a bike hitting someone walking. A fix that works on drivers or vehicles, like a camera, a lower limit or fewer car trips, can't prevent those, so only fixes to the street surface, the lighting, the rider or the bike count them. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. A study measured at sites reaches only the kind of place it counted: mobile cameras the crashes within 0.5 km of a site on the High Injury Network or at a school, the camera network the stretches of main street its cameras cover, and the street hierarchy residential streets, not collectors. A fix whose study compared equipped riders or vehicles with unequipped ones has no figure until we know how many would be equipped, and a step, such as a plan or a law, has none of its own: its benefit is the fixes it leads to. Costs are a year: a build cost is spread over its service life, the one-off cost of passing a law or rule over 20 years, the life most builds take, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them. In a supervisor district, every fix, placed or citywide, costs its citywide cost times the district's share of the people hurt in the crashes the fix reaches citywide, and the district's budgets are a tenth of the city's. The 11 districts add to more than the city: for Both by people hurt, ${a.dist_sum[0].toLocaleString('en-US')} across the districts, plus ${a.dist_sum[1].toLocaleString('en-US')} in crashes with no district stated, less ${a.dist_sum[2].toLocaleString('en-US')} hurt among new transit riders, who are on no crash, is about the citywide ${a.dist_sum[3].toLocaleString('en-US')}.</p>
   <p><b>Your own stack.</b> The stack opens on the highest-return order for the boxes ticked: fixes added cheapest per unit of the chosen count first. Add, remove or move fixes and the chart, the budgets and the list recount in your order, with the same rule as the built-in stacks: each fix acts only on the people the fixes before it left in each crash, so no one is counted twice, and a block two fixes calm counts once. Adding a fix that is a version of one already in the stack, such as a raised and a high-visibility crosswalk at the same crossing, takes the other out. The page recounts from every fix's effect on each group of crashes it treats alike, kept to four significant figures, which matches the built-in stacks to within 1%. The link Copy link makes carries the stack as a list of each fix's short name (its slug), which never changes; a renamed fix's old name still opens it.</p>
-  <p><b>A supervisor district: a best guess.</b> In a district, each fix's people hurt and killed or seriously hurt are its effect on that district's own crashes: the same study effect, on the kinds of crash and the places it treats, counted only where those crashes happened there, so a fix aimed at a crash type the district has few of does little there. Its calm routes figure in the Knowledge Base is counted on the district's own walking and biking trips, from the comfort score's block-by-block traffic and speed. Its cost is its citywide cost times the district's share of the people hurt in the crashes it reaches citywide. Fixes that work by cutting car trips, such as transit service and pricing, keep their citywide traffic cut, applied to the district's crashes; the district's own transit stress isn't counted yet, and the few injuries new transit riders add, which are on no crash, are taken off the citywide figures only, so the districts add to a little more than the city. These are best guesses at how a fix would work in a district, not a district plan: the stacks' calm routes stay citywide, and no fix's effect is resized for the district beyond where its crashes and trips are.</p>
+  <p><b>A district or neighborhood: a best guess.</b> Under Where, pick a supervisor district or one of DataSF's 41 <a href="https://data.sfgov.org/d/j2bu-swwd" target="_blank" rel="noopener">analysis neighborhoods</a>. A fix's people hurt and killed or seriously hurt there are its effect on that place's own crashes: the same study effect, on the kinds of crash and places it treats, counted only where those crashes happened. So a fix aimed at a crash type the place has few of does little there. Its cost is its citywide cost times the place's share of the people hurt in the crashes it reaches. Transit fixes (${D.transit.fixes.map(i => esc(D.fixes[i].name)).join(", ")}) are also scaled by the place's transit stress: how many minutes past the schedule Muni riders wait at its frequent stops, from our <a href="https://sf-works.org/transportation/muni/about" target="_blank" rel="noopener">Muni wait measure</a> over ${monthSpan(D.transit.months)}, against ${num(D.transit.city)} minutes across SF. Where riders wait twice as long past the schedule, the fix's cut on crashes there doubles, up to all of them. That's our assumption, not a study's: better service should win back more car trips where service is worse. Crowding isn't counted. Fixes that cut car trips keep their citywide traffic cut, and the few injuries new transit riders add, which are on no crash, come off the citywide figures only, so places add up to a little more than the city. A district keeps its own stack order and its own calm routes figure. A neighborhood takes the city's stack cheapest there first, and its calm routes and crash groups are the city's. These are best guesses at how a fix would work in a place, not a plan for it.</p>
   <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
   <p><b>What SF's own results did.</b> Where SF has tested a fix on its own streets, its result sets the low end where the studies were more hopeful:</p>
   <ul>${a.sf.map(s => `<li>${esc(s.fixes.join('; '))}: ${esc(s.what)}. Low end set to ${s.low < 0 ? pct(-s.low) + ' more crashes' : s.low === 0 ? 'no effect' : pct(s.low) + ' fewer'}.</li>`).join('')}</ul>
@@ -2372,7 +2492,7 @@ function readHash() {
   if (BY[q.get('by')]) S.by = q.get('by');
   if (q.get('n') && +q.get('n') >= 1) S.step = Math.floor(+q.get('n')) - 1;
   if (D.groupings[q.get('g')]) S.grouping = q.get('g');
-  if (D.dist[q.get('d')]) S.dist = q.get('d');
+  if (placeOk(q.get('d'))) S.dist = q.get('d');
   if (q.get('r')) S.group = q.get('r');
   if (D.levers.some(([k]) => k === q.get('l'))) S.lever = q.get('l');
   if (q.get('src') === 'none' || D.guides.some(([k]) => k === q.get('src'))) S.src = q.get('src');
@@ -2404,7 +2524,9 @@ document.querySelector('nav').onclick = e => { const b = e.target.closest('butto
 readHash();
 applyDist();
 const dsel = document.getElementById('distSel');
-dsel.innerHTML = [['', 'All of SF']].concat(D.districts.map(d => [d, d])).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+const opt = v => `<option value="${esc(v)}">${esc(v)}</option>`;
+dsel.innerHTML = '<option value="">All of SF</option>' + `<optgroup label="Supervisor districts">${D.districts.map(opt).join('')}</optgroup>`
+  + `<optgroup label="Neighborhoods">${D.nhoods.map(opt).join('')}</optgroup>`;
 dsel.value = S.dist;
 dsel.onchange = () => { S.dist = dsel.value; applyDist(); S.fix = null; S.group = null; render(); };
 setView(S.view);

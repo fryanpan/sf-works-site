@@ -1,0 +1,47 @@
+// The convenience map's data as the public site serves it: what the first view needs inline, and each block's minutes
+// on demand. Bryan, 2026-12-05: "Every page on site must work quickly on mobile and every interaction needs to feel
+// smooth. Always. Site rules."
+//
+// data.json (tools/travel/convenience-map.py --site) carries every block's minutes for every trip type and mode
+// (rows, about 850 KB compressed), but the map shades every trip type by its share of people (tshare, the school and
+// work shares), so a block's minutes are read only when a reader opens that block's panel. So the page carries, per
+// block and trip type, only whether the trip exists ([] for a trip, null for none) and work's full row (its commuters
+// and share feed the counts). The minutes go in rows/<n>.json beside the page, ROWS_CHUNK blocks to a file, and the
+// page fetches a block's file when its panel opens (tools/travel/convenience-map.html, needRows()). The figure pages
+// (convenience-overview, convenience-highlights) draw no block panel, so they get the light rows and no files.
+//
+// Muni's per-line wait and crowding table (params.muni_waits.adjust, about 110 KB compressed) feeds the About text at
+// build time and nothing on the page, so it goes too; its setting stays.
+
+export const ROWS_CHUNK = 64;
+
+/** data.json, light: { data, chunks } with chunks[n] the full rows of blocks n*ROWS_CHUNK onward. */
+export function liteData(D, { chunked = true } = {}) {
+  const wk = D.kinds.findIndex((k) => (Array.isArray(k) ? k[0] : k) === "work");
+  const rows = D.rows.map((r) => r.map((c, ki) => (c == null ? null : ki === wk ? c : [])));
+  const out = { ...D, rows };
+  if (D.params && D.params.muni_waits && D.params.muni_waits.adjust) {
+    const { adjust, ...rest } = D.params.muni_waits;
+    out.params = { ...D.params, muni_waits: rest };
+  }
+  const chunks = [];
+  if (chunked) {
+    out.rows_chunk = ROWS_CHUNK;
+    for (let i = 0; i < D.rows.length; i += ROWS_CHUNK) chunks.push(D.rows.slice(i, i + ROWS_CHUNK));
+  }
+  return { data: out, chunks };
+}
+
+const EMBED_DATA = "window.CM_DATA = ";
+
+/** A convenience figure page (convenience-overview.html's template) with its inline data made light. */
+export function liteEmbed(html) {
+  const a = html.indexOf(EMBED_DATA);
+  if (a < 0) return html;
+  const s = a + EMBED_DATA.length, e = html.indexOf(";</script>", s);
+  if (e < 0) throw new Error("convenience figure page: no end to its inline data");
+  const D = JSON.parse(html.slice(s, e));
+  if (!Array.isArray(D.rows) || !Array.isArray(D.kinds)) return html;
+  const blob = JSON.stringify(liteData(D, { chunked: false }).data).replace(/</g, "\\u003c");
+  return html.slice(0, s) + blob + html.slice(e);
+}

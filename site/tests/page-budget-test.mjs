@@ -148,13 +148,14 @@ const OBSERVE = () => {
   new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__perf.long.push([e.startTime, e.startTime + e.duration]))).observe({ type: "longtask", buffered: true });
   new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__perf.events.push([e.name, e.startTime, e.duration]))).observe({ type: "event", durationThreshold: 16, buffered: true });
 };
-// the main thread quiet: the end of the last long task before a 2 s gap with none, after first contentful paint
+// the main thread quiet: the end of the last long task before a 2 s gap with none, after first contentful paint (a
+// page that has painted nothing yet is not quiet)
 async function tti(page) {
   const start = Date.now();
   for (;;) {
     const p = await page.evaluate(() => ({ now: performance.now(), long: window.__perf.long, fcp: (performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || 0 }));
     const last = p.long.reduce((m, x) => Math.max(m, x[1]), 0);
-    if (p.now - Math.max(last, p.fcp) >= 2000 || Date.now() - start > 45000) return Math.max(last, p.fcp);
+    if (p.fcp && p.now - Math.max(last, p.fcp) >= 2000 || Date.now() - start > 45000) return Math.max(last, p.fcp);
     await page.waitForTimeout(250);
   }
 }

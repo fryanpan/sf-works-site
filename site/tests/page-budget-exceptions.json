@@ -45,14 +45,6 @@
    "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
   },
-  "/embed/figures/convenience-highlights/": {
-   "load_kib": 1660,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
-  },
-  "/embed/figures/convenience-overview/": {
-   "load_kib": 1660,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
-  },
   "/embed/street-safety/street-safety-hin-group-1/": {
    "load_kib": 1740,
    "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
@@ -111,12 +103,9 @@
    "why": "Over budget when the budgets were set on 2026-12-05 (main thread, tap response); a fix is owed."
   },
   "/transportation/convenience-map/": {
-   "load_kib": 1940,
-   "lcp_ms": 4160,
-   "tti_ms": 22110,
-   "tap_ms": 320,
-   "route_ms": 2080,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight, largest paint, main thread, tap response, tap to route); a fix is owed."
+   "tap_ms": 280,
+   "route_ms": 1730,
+   "why": "Over budget in CI on 2026-12-05 (tap response, tap to route): the route file lands in about 0.3 s, then CI's GPU-less runner takes about 1 s to draw it. On the local phone profile the route draws in 0.65 to 0.83 s. A fix is owed."
   },
   "/transportation/repaving/": {
    "tti_ms": 12300,

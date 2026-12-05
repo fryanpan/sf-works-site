@@ -72,7 +72,9 @@ run("node", [path.join(SITE, "scripts", "check-rendered-docs.mjs")], REPO);
 
 // 5.
 const changed = out("git", ["status", "--porcelain", "--untracked-files=all", "--", "content", "data/embeds", "../.gitattributes"])
-  .split("\n").filter(Boolean).map((l) => l.slice(3).replace(/^.* -> /, ""));
+  // out() trims the whole output, which takes the leading space off the first line's status (" M"), so the status
+  // is matched rather than cut at a fixed width.
+  .split("\n").filter(Boolean).map((l) => l.replace(/^\s*\S{1,2}\s+/, "").replace(/^.* -> /, ""));
 if (!changed.length) {
   console.log("\ndeploy-docs: nothing under content/ or data/embeds/ differs from the last commit; main's next deploy already carries it");
   process.exit(0);

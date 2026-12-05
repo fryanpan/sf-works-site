@@ -53,7 +53,7 @@ TRIPS  residents-travel.py's: every populated 2020 census block (data/extract/ce
 
 WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph (Net), with its snapping, its
   one-way rule for bikes and its comfort shares per block and corner move (lib/comfort.py):
-    walk     the shortest walk at WALK_FPM (270 ft a minute, Bryan's 2026-11-28 ruling, lib/trip_weights.py).
+    walk     the shortest walk at WALK_FPM (230 ft a minute, Google's walking pace, Bryan's 2026-12-05 ruling).
     walk_c   the shortest walk using only blocks and crossings at least COMFORT_PCT% of people are comfortable
              on; null where no such route exists within LIMIT_MIN.
     bike     the shortest legal ride at RIDE_MPH (10 mph), any street, plus BIKE_START_MIN (added in the build).
@@ -157,20 +157,30 @@ KINDS = [("grocery", "Any grocery store"), ("major", "Major grocery store"), ("e
          ("hardware", "Hardware store"), ("restaurant", "Restaurant"), ("pizza", "Pizza"), ("coffee", "Coffee shop"),
          ("pharmacy", "Pharmacy"),
          ("clinic", "Doctor or clinic"), ("bart", "BART station"), ("caltrain", "Caltrain station"), ("work", "Work")]
-WALK_FPM = 270            # Bryan's 2026-11-28 ruling (lib/trip_weights.py), residents-travel.py's WALK_FPM
+# Walking pace, here and in R5's walks to and from Muni: Google's own, the median of its 180 WALK answers on the A8
+# trips (230 ft a minute; middle half 216 to 240), so our walks time the way Google's do (Bryan, 2026-12-05: "Let's
+# match Google"). It replaces the 270 of the 2026-11-28 ruling, which lib/trip_weights.py's walking window still uses.
+WALK_FPM = 230
 RIDE_MPH = 10             # residents-travel.py's RIDE_MPH, the Daily Trips map's riding speed
 RIDE_FPM = RIDE_MPH * 5280 / 60
 COMFORT_PCT = 70          # a block or move counts as comfortable when at least 70% of people are comfortable on it (Bryan, 2026-12-03: "a bit more lenient and accepts streets with hit posts as \"separated\"")
 LIMIT_MIN = 60            # longest trip timed, as the Daily Trips map's Muni matrix
 CAR_FIXED_MIN = 3.0       # school-sim.py's CAR_FIXED_MIN inside full-map.py's car minutes, taken out here
 # The car's moving minutes on general trips, fit to Google Routes (QA test A8): CAR_A_MIN plus the routed metres at
-# CAR_MOVE_MPH, on OSM's drive network with its one-way streets kept (full-map.py drive_graph(directed=True)). The
+# CAR_MOVE_MPH, on OSM's drive network with its one-way streets kept (full-map.py drive_graph(directed=True)), each end
+# on the nearest street (CAR_EDGE_SNAP). The
 # fit is Google's traffic-aware 8 AM drive (Wed 9 Dec 2026) on 150 trips of the map's own kinds from population-
 # weighted blocks, least squares on the log ratio (sf-works scripts/research/convenience-map-a8-google-check.py fit);
 # the A8 retest draws other blocks. School Trips' rule (1.68 + 0.955 x minutes at 13.4 mph) was fit to longer trips
 # at the school bell and put every drive at 1.7 minutes or more, where Google drives a short block in under one.
-CAR_A_MIN = 0.48
-CAR_MOVE_MPH = 11.45
+CAR_A_MIN = 0.54
+CAR_MOVE_MPH = 10.51
+# Each end of a drive joins the nearest street at its nearest point (full-map.py drive_graph(edge_snap=True)), as
+# Google starts a drive on the street in front of the address, and the straight gap to the street isn't driven (the
+# zone's TERMINAL time is the walk between car and door). Joining at the nearest node instead sent short drives round
+# the corner and back: on the A8 retest, 9 of the 13 drives whose length was over 15% off Google's
+# (sf-works research/notes/street-safety-2026-11/2026-12-05-routing-bug-trace.md).
+CAR_EDGE_SNAP = True
 # Getting going on a bike and off it at the far end, fit to Google's bike times the same way (QA test A8): the ride
 # stays at RIDE_MPH (Bryan's 10 mph), and every ride gets this many minutes on top. Applied when the build reads the
 # routing steps' minutes (read_min()), so the routes and the routing cache stand.
@@ -184,7 +194,7 @@ CAR_FALLBACK_MAX = 0.05
 def car_rule(D=None):
     """The car rule as the routing steps record it; with D, also how many snap nodes took the undirected drive because
     the one-ways left them no route (full-map.py to_dest_metres(), the most in any one search)."""
-    r = {"a_min": CAR_A_MIN, "move_mph": CAR_MOVE_MPH, "oneway": True}
+    r = {"a_min": CAR_A_MIN, "move_mph": CAR_MOVE_MPH, "oneway": True, "snap": "edge" if CAR_EDGE_SNAP else "node"}
     if D is not None:
         fb = sorted(D.get("fallback") or [0])
         r["fallback_max"], r["fallback_median"] = fb[-1], fb[len(fb) // 2]
@@ -476,17 +486,9 @@ def car_term_times(FM, D, bxy, dxy, offs):
     minutes (offs) turned into the distance that adds those minutes, so each block's car goes to the place with the
     least moving + parking time. Returns moving minutes plus that place's terminal (CAR_FIXED_MIN taken out)."""
     import numpy as np
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import dijkstra
     per_min = CAR_MOVE_MPH * 1609.344 / 60.0   # metres that add one car minute
-    dd, di = D["tree"].query(dxy)
-    nodes = D["keep"][di]
-    best = {}
-    for nd, c, o in zip(nodes.tolist(), dd.tolist(), list(offs)):
-        best[nd] = min(best.get(nd, np.inf), c + o * per_min)
-    dist = FM.to_dest_metres(D, best)
-    bd, bi = D["tree"].query(bxy)
-    m = dist[D["keep"][bi]] + bd
+    dist = FM.to_dest_metres(D, FM.dest_starts(D, dxy, np.asarray(offs, dtype=float) * per_min))
+    m = FM.block_metres(D, dist, bxy)
     return np.array([car_moving_min(x) if np.isfinite(x) else np.inf for x in m])
 PARK_SOURCE = ("MTC Travel Model One TERMINAL time of the home zone and the destination zone (TAZ1454), from "
                "ActivitySim's MTC example land-use file (data/extract/asim/example-land-use-sf.csv), zone 115 capped")
@@ -1012,7 +1014,7 @@ def high_minutes(a):
                                     for m in ("walk", "bike")}
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph(directed=True)
+    D = FM.drive_graph(directed=True, edge_snap=CAR_EDGE_SNAP)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
     car = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y in sch]
     out["minutes"]["car_moving"] = [[r1(car[j][i]) for j in range(len(sch))] for i in range(len(recs))]
@@ -1205,7 +1207,7 @@ def assigned_minutes(a):
     print("  walk and bike done (%.0fs)" % (time.time() - t0), flush=True)
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph(directed=True)
+    D = FM.drive_graph(directed=True, edge_snap=CAR_EDGE_SNAP)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
     cols["car_moving"] = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y, _l in sch]
     print("  car done (%.0fs)" % (time.time() - t0), flush=True)
@@ -1331,7 +1333,7 @@ def nth_minutes(a):
     _NW.update({"nets": nets, "variants": variants, "homes": T["homes"]})
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph(directed=True)
+    D = FM.drive_graph(directed=True, edge_snap=CAR_EDGE_SNAP)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
     out = {"geoid": [r["geoid"] for r in recs], "n": NTH, "kinds": {}, "bike_c_rule": BIKE_C_RULE, "tiers": TIERS}
     t0 = time.time()

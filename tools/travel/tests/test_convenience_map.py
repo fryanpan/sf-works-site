@@ -53,7 +53,7 @@ class Params(unittest.TestCase):
     def test_comfort_and_speeds(self):   # R9, R10
         p = MAP["params"]
         self.assertEqual(p["comfort_pct"], 70)
-        self.assertEqual(p["walk_fpm"], 270)
+        self.assertEqual(p["walk_fpm"], 230)
         self.assertEqual(p["ride_mph"], 10)
         self.assertEqual(p["limit_min"], 60)
 

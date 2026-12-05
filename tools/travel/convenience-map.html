@@ -263,7 +263,9 @@ __CORE_JS__
     map.addSource("b", { type: "geojson", data: sfMap.collection(feats) });
     map.addLayer({ id: "b-fill", type: "fill", source: "b", paint: { "fill-color": ["get", "c"], "fill-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.85, 15, 0.6] } }, before);
     map.addLayer({ id: "b-edge", type: "line", source: "b", minzoom: 13, paint: { "line-color": "#ffffff", "line-width": 0.5, "line-opacity": 0.8 } }, before);
-    map.addLayer({ id: "b-sel", type: "line", source: "b", filter: ["==", ["get", "i"], -1], paint: { "line-color": "#15181c", "line-width": 2.5 } }, before);
+    // the tapped block's outline has a source of its own, so a tap re-reads one block in the map's worker, not all 5,133
+    map.addSource("bsel", { type: "geojson", data: sfMap.collection([]) });
+    map.addLayer({ id: "b-sel", type: "line", source: "bsel", paint: { "line-color": "#15181c", "line-width": 2.5 } }, before);
     // The tapped block's trip: its route (walked parts dashed), the place it goes to, and the spot that sets its comfort.
     // every place of the picked trip type: small outlined dots, all zooms for types with few places, from zoom 14 for
     // the many-place ones; names from zoom 13.5, dropped where they collide
@@ -374,8 +376,9 @@ __CORE_JS__
       feats.forEach(function (f, i) { f.properties.c = colorOf(i); });
       map.getSource("b").setData(sfMap.collection(feats));
     }
-    map.setFilter("b-sel", ["==", ["get", "i"], S.sel == null ? -1 : S.sel]);
+    if (S.sel !== outlined) { outlined = S.sel; map.getSource("bsel").setData(sfMap.collection(S.sel == null || !feats[S.sel] ? [] : [feats[S.sel]])); }
   }
+  var outlined = null;
 
   // -- the tapped block's route, fetched from routes/<block>.json beside this page ---------------------------
   var RC = {}, PLACES = null, RT = null, SLOW = null;   // RT: {i, data} for the block whose route is loaded
@@ -612,6 +615,13 @@ __CORE_JS__
   var CTX_GREY = "#a9aeb3", QUIET_ON = false, BASE_KEEP = {}, OURS = ["b-fill", "b-edge", "b-sel", "pl-m", "pl-t", "rt-alt", "rt-case", "rt-line", "rt-walk", "rt-gap", "rt-worst-l", "rt-pt", "sp-l", "sp-c", "wk-l", "wk-a", "sp-a", "sp-t", "rt-stop", "rt-home",
     "rt-alt-b", "rt-case-b", "rt-line-b", "rt-walk-b", "rt-gap-b", "rt-worst-l-b", "rt-pt-b", "sp-l-b", "sp-c-b", "wk-l-b", "wk-a-b", "sp-a-b", "sp-t-b", "rt-stop-b", "rt-home-b", "ctx-park", "ctx-rail", "rt-blk-l", "rt-blk"];
   var OWN = {}; OURS.forEach(function (id) { OWN[id] = 1; });
+  // Quieting the basemap re-reads its tiles in the map's worker, so it waits for the route to be drawn: on a phone with
+  // one worker the route's own tile would otherwise queue behind every basemap tile on screen.
+  var quietWant = false;
+  function quietSoon(on) {
+    quietWant = on; if (on === QUIET_ON) return;
+    map.once("idle", function () { if (quietWant !== QUIET_ON) quietBase(quietWant); });
+  }
   function quietBase(on) {
     QUIET_ON = on; if (!map || !map.getStyle()) return;
     map.getStyle().layers.forEach(function (l) {
@@ -725,7 +735,7 @@ __CORE_JS__
     if (key === drawnKey) map.getSource(RT_SRC[ACT]).setData(sfMap.collection(fs)); else xfade(fs);
     drawnKey = key;
     map.getSource("rtl").setData(sfMap.collection(fs));
-    LABS = fs; layoutLabels(); quietBase(!!fs.length);
+    LABS = fs; layoutLabels(); quietSoon(!!fs.length);
     var spv = !!(rf && rf.info.spread);
     map.setLayoutProperty("pl-t", "visibility", spv ? "none" : "visible");   // the circles carry the names then
     // the route's own place is named by its route label, so the place layer leaves that name out

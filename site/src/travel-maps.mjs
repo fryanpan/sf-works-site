@@ -71,3 +71,42 @@ export function mapPage(dir, { edits = [], fill = {} }) {
   if (h1 < 0) throw new Error(`${dir}/page.html: no <h1>`);
   return `${html.slice(0, h1)}<p class="sfw-crumb"><a href="/">SF Works</a> › <a href="/transportation">Mobility</a></p>\n      ${html.slice(h1)}`;
 }
+
+// ---- Each map's own About page ----------------------------------------------------------------------------------
+//
+// Bryan, 2026-12-05: "about this data pages that are split up to match each tool and page that needs one". Each map's
+// generator writes its method into an "About this data" dialog in page.html. The site takes the dialog out of the map
+// and publishes its text as the map's own page at <map>/about (pages/transportation-*-about.mjs), so the method is
+// in one place and the map links to it.
+
+const DIALOG = /<dialog id="about"[\s\S]*?<\/dialog>\n?/g;
+
+/** The map page's HTML with its About dialog taken out; the build stops unless there is exactly one. */
+export function dropDialog(dir, html) {
+  const n = (html.match(DIALOG) || []).length;
+  if (n !== 1) throw new Error(`${dir}/page.html: ${n} About dialogs, want 1`);
+  return html.replace(DIALOG, "");
+}
+
+/** The dialog's text in a map's page.html, from just after `start` to just before `end` (each must be there). */
+export function dialogText(dir, start, end) {
+  const html = fs.readFileSync(nodePath.join(DATA, dir, "page.html"), "utf8");
+  const d = html.match(DIALOG);
+  if (!d || d.length !== 1) throw new Error(`${dir}/page.html: no single About dialog`);
+  const i = d[0].indexOf(start), j = d[0].indexOf(end, i + start.length);
+  if (i < 0 || j < 0) throw new Error(`${dir}/page.html: the About dialog has no ${JSON.stringify(i < 0 ? start : end)}`);
+  return d[0].slice(i + start.length, j).trim();
+}
+
+const SMALL = new Set(["a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to"]);
+const titleCase = (s) => s.replace(/[A-Za-z][\w']*/g, (w, at) => (at > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1)));
+
+/**
+ * Dialog text as page text: headings in Title Case, as on the site's other pages, and links that open in the same
+ * tab, since a page isn't a dialog over a map.
+ */
+export function asPageText(html) {
+  return html
+    .replace(/<h2>([^<]*)<\/h2>/g, (_, t) => `<h2>${titleCase(t)}</h2>`)
+    .replace(/ target="_blank" rel="noopener"/g, "");
+}

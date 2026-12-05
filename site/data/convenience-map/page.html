@@ -1027,17 +1027,17 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // spot that rules it out, so the detour explains itself (Bryan, 2026-12-04, on a 24-minute walk to a school four
     // blocks away).
     var am = m === "walk_c" ? "walk" : m === "bike_c" ? "bike" : null, ya = am && rec[am], va = am && mv(am);
-    info.noTier = !!am && !(rec[m] && rec[m].l);
+    info.noTier = !!am && mv(m) != null && !(rec[m] && rec[m].l) && !!(ya && ya.l);
     // The comfortable figure is the most comfortable ride within 1.5x the drive (comfort_pick()), so it can stand
-    // where the drawn 70% level has no route: the shortest one is drawn then.
-    if (ya && ya.l && va != null && (mv(m) == null || mv(m) - va >= 1 || !(rec[m] && rec[m].l))) {
+    // where the 70% level has no route: the shortest route is drawn as the trip then, with its least comfortable spot.
+    if (ya && ya.l && va != null && !info.noTier && (mv(m) == null || mv(m) - va >= 1)) {
       ya.l.forEach(function (seg) { var c = pairs(seg.slice(1)); if (c.length < 2) return; line(seg[0] === 2 ? "agap" : "alt", c, seg[0] === 2 ? {} : { lab: am === "walk" ? "Shortest walk" : "Shortest ride" }); });
       if (ya.w) { if (ya.w.t === "corner") pt("worstp", ya.w.g); else line("worstl", pairs(ya.w.g)); }
       var pla = placeOf(ya.d), la = ya.l[ya.l.length - 1];
       info.alt = { m: am, v: va, w: ya.w, place: pla ? pla[3] : null };
       if (pla) { pt("adest", la[0] !== 2 ? [la[la.length - 2], la[la.length - 1]] : [pla[1], pla[2]]); f[f.length - 1].properties.n = pla[3]; }
     }
-    var y = m && rec[m]; if (!y || (m !== "transit" && mv(m) == null)) return { f: f, info: info };   // no trip by that mode
+    var y = m && (info.noTier ? ya : rec[m]); if (!y || (m !== "transit" && mv(m) == null)) return { f: f, info: info };   // no trip by that mode
     if (m === "transit") {
       y.legs.forEach(function (g) { var c = pairs(g[2]); if (c.length < 2) return; if (g[0] === "WALK") line("walk", c, { lab: "Walk" }); else line("muni", c, { r: g[1], lab: "Muni: " + (g[1] || "line") }); });
       // each boarding and alighting stop: a dot and its name; the first boarding and the last stop off rank first
@@ -1229,7 +1229,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       return h;
     }
     if (!n.mode) return "<p class=\"route hint\">Nothing comfortable within " + P.limit_min + " min</p>";
-    if (n.alt && (x0 == null || n.noTier) && !n.spread) h += "<p class=\"route hint\">No " + (n.alt.m === "walk" ? "walk" : "ride") + " within " + P.limit_min + " min on streets at least " + P.comfort_pct + "% of people are comfortable on</p>";
+    if ((n.alt && x0 == null || n.noTier) && !n.spread) h += "<p class=\"route hint\">No " + ((n.alt ? n.alt.m : n.mode).indexOf("walk") === 0 ? "walk" : "ride") + " within " + P.limit_min + " min on streets at least " + P.comfort_pct + "% of people are comfortable on</p>";
     var lab = MLABEL[n.mode];
     // a trip timed to the Nth-nearest place (D.nth: major grocery, clinic, food) names the place the route goes to and
     // how far, so a long trip to the third-nearest store doesn't read as a long trip to the nearest

@@ -4345,14 +4345,14 @@
   },
   "area_wide_and_corner_corridor": {
    "union": {
-    "bike": 42.533,
-    "walk": 83.612
+    "bike": 42.698,
+    "walk": 83.705
    }
   },
   "area_wide_and_corridor": {
    "union": {
-    "bike": 41.807,
-    "walk": 82.939
+    "bike": 42.136,
+    "walk": 83.119
    }
   },
   "area_wide_only": {
@@ -4363,8 +4363,8 @@
   },
   "corner_and_corridor_only": {
    "union": {
-    "bike": 42.344,
-    "walk": 83.48
+    "bike": 42.553,
+    "walk": 83.575
    }
   },
   "corner_only": {
@@ -4375,8 +4375,8 @@
   },
   "corridor_only": {
    "union": {
-    "bike": 41.318,
-    "walk": 82.698
+    "bike": 41.751,
+    "walk": 82.893
    }
   }
  },

@@ -47,7 +47,7 @@ class Params(unittest.TestCase):
 
     def test_cuts(self):   # R6, R8
         self.assertEqual(MAP["params"]["competitive"], 1.5)
-        self.assertEqual(MAP["cut2"]["cut"], 2.0)      # school trips
+        self.assertEqual(MAP["cut2"]["cut"], 2.0)      # high school trips
         self.assertEqual(MAP["cut1.1"]["cut"], 1.1)    # the car switch
 
     def test_comfort_and_speeds(self):   # R9, R10
@@ -103,7 +103,9 @@ class Tiers(unittest.TestCase):   # counting by share (Bryan, 2026-12-04)
     def test_p_competitive_is_the_step(self):
         self.assertEqual(CM.p_competitive(15.0, 10.0, "grocery"), 1.0)
         self.assertEqual(CM.p_competitive(15.1, 10.0, "grocery"), 0.0)
-        self.assertEqual(CM.p_competitive(20.0, 10.0, "elementary"), 1.0)   # school trips at 2x
+        self.assertEqual(CM.p_competitive(15.0, 10.0, "elementary"), 1.0)   # elementary and middle at 1.5x (2026-12-04)
+        self.assertEqual(CM.p_competitive(15.1, 10.0, "middle"), 0.0)
+        self.assertEqual(CM.p_competitive(20.0, 10.0, "high"), 1.0)   # high school at 2x
         self.assertEqual(CM.p_competitive(12.0, 10.0, "grocery", 1.1), 0.0)
         self.assertEqual(CM.p_competitive(None, 10.0, "grocery"), 0.0)
         self.assertEqual(CM.p_competitive(5.0, None, "grocery"), 0.0)
@@ -211,7 +213,7 @@ class MapData(unittest.TestCase):
         for k in KINDS:
             if k in ("work", "high"):
                 continue
-            c = "2" if k in ("elementary", "middle") else "1.5"
+            c = "1.5"   # high school, the one trip at 2x, is a spread trip, skipped above
             y = sum(p * max(v) / 100.0 for p, v in zip(MAP["pop"], MAP["tshare"][c][k]) if v is not None)
             self.assertAlmostEqual(MAP["headline"][k], y, delta=1, msg=k)
         st, sh = MAP["school"]["high"]["students"], MAP["cut2"]["high_share"]["best"]

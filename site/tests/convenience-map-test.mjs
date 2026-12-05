@@ -54,11 +54,11 @@ function citywide(k) {
   const pk = C.perKind[k]; return pk[1] ? pk[0] / pk[1] : 0;
 }
 
-test("R6 the cuts are fixed: 1.5x the car for every trip but school, 2x for school", () => {
+test("R6 the cuts are fixed: 2x the car for high school, 1.5x for every other trip", () => {
   C.setModes(7);
   assert.equal(C.CUT, 1.5);
   assert.equal(C.SCUT, 2);
-  for (const k of KINDS) assert.equal(C.cutFor(k), ["elementary", "middle", "high"].includes(k) ? 2 : 1.5, k);
+  for (const k of KINDS) assert.equal(C.cutFor(k), k === "high" ? 2 : 1.5, k);
 });
 
 test("R7 no cutoff control: no Advanced options select on the map, the overview or the site page", () => {
@@ -70,10 +70,10 @@ test("R7 no cutoff control: no Advanced options select on the map, the overview 
   }
 });
 
-test("R8 the car switch counts the 1.5x trips at 1.1x and leaves school at 2x", () => {
+test("R8 the car switch counts the 1.5x trips at 1.1x and leaves high school at 2x", () => {
   if (!C.hasCar) return;
   C.setCar(true);
-  try { assert.equal(C.CUT, 1.1); assert.equal(C.SCUT, 2); } finally { C.setCar(false); }
+  try { assert.equal(C.CUT, 1.1); assert.equal(C.SCUT, 2); assert.equal(C.cutFor("elementary"), 1.1); assert.equal(C.cutFor("high"), 2); } finally { C.setCar(false); }
   assert.equal(C.CUT, 1.5);
 });
 

@@ -419,11 +419,14 @@ PARK_SOURCE = ("MTC Travel Model One TERMINAL time of the home zone and the dest
 # as long as driving and still be sufficiently competitive"; van Exel and Rietveld 2010 find drivers who regularly use
 # transit perceive it at 1.6x car time. We take the strict end of that band.
 COMPETITIVE = 1.5
-# School trips count at ALT_CUT (Bryan, 2026-12-03: "Okay, let's use 2x for school trips") and the car switch puts the
+# High school trips count at ALT_CUT and every other trip, elementary and middle school included, at COMPETITIVE (Bryan,
+# 2026-12-04: "Sounds good, let's keep it at 1.5x for elementary and 2x for high school", answering a proposal of 1.5x for
+# elementary and middle school; the 2026-12-03 ruling had put every school trip at 2x). The car switch puts the
 # 1.5x trips at 1.1x (Bryan, 2026-12-03: "add a slider that says whether family already owns a car? If so, make all of
 # the places that have a 1.5x multiplier 1.1x"), so each cut-dependent figure is also written at every cut in
 # ALT_CUTS, under map.json's alt_key(cut): "cut2" and "cut1.1". The page has no control to pick a cut (2026-12-04).
 ALT_CUT = 2.0
+ALT_CUT_KINDS = {"high"}   # the trip types counted at ALT_CUT by default
 ALT_CUTS = (ALT_CUT, 1.1)
 
 
@@ -2194,7 +2197,6 @@ def tpair(t, adj):
 # The overview's mode checkboxes, as bits: Muni 1, Bike 2, Walk 4 (Bryan, 2026-12-02). Bike +
 # Muni counts only with both checked.
 SUBSET_MODES = {1: ["transit"], 2: ["bike_c"], 4: ["walk_c"]}
-SCHOOL_KINDS = {"elementary", "middle", "high"}
 
 
 def subset_modes(mask):
@@ -2215,13 +2217,13 @@ I70 = TIERS.index(COMFORT_PCT)   # the 70% tier: the route the page draws and ti
 
 def p_competitive(t_mode, t_car, trip_type, cut=None):
     """Whether a trip of t_mode minutes is competitive with a drive of t_car minutes: a step, 1 within the trip type's
-    cut times the drive, else 0; cut: COMPETITIVE, ALT_CUT for a school trip, or the one given (the car switch's 1.1).
+    cut times the drive, else 0; cut: COMPETITIVE, ALT_CUT for a high school trip (ALT_CUT_KINDS), or the one given (the car switch's 1.1).
     The map shows who is free to choose, so the cut stays a step (Bryan, 2026-12-04: "keep the threshold at 1.5x").
     Every share and headline sum reads it."""
     if t_mode is None or not t_car:
         return 0.0
     if cut is None:
-        cut = ALT_CUT if trip_type in SCHOOL_KINDS else COMPETITIVE
+        cut = ALT_CUT if trip_type in ALT_CUT_KINDS else COMPETITIVE
     return 1.0 if t_mode <= cut * t_car + 1e-9 else 0.0
 
 
@@ -2639,7 +2641,7 @@ def build():
     # every cut-dependent figure again at each of ALT_CUTS, for the Advanced options' cutoffs, under alt_key(cut): the
     # count of trip types, high school's per-mode student shares, work's per-block share and citywide share, the
     # mode-subset shares
-    # the headline figures at the default cuts (school ALT_CUT, others COMPETITIVE), every mode checked: expected
+    # the headline figures at the default cuts (high school ALT_CUT, others COMPETITIVE), every mode checked: expected
     # residents (students for high school, commuters for work), each block's people times its share
     headline = {}
     for k, _l in KINDS:
@@ -2648,7 +2650,7 @@ def build():
         elif k == "high":
             headline[k] = round(sum((st or 0) * (sh or 0) for st, sh in zip(stud, msh_alt[ALT_CUT]["best"])))
         else:
-            c = "%g" % (ALT_CUT if k in SCHOOL_KINDS else COMPETITIVE)
+            c = "%g" % (ALT_CUT if k in ALT_CUT_KINDS else COMPETITIVE)
             headline[k] = round(sum(p * max(v) / 100.0 for p, v in zip(pop, tshare[c][k]) if v is not None))
     alt = {alt_key(a): {"cut": a, "high_share": msh_alt[a],
                         "work_share": [None if b["work"] is None else round(b["work"]["share_alt"][a], 3) for b in blocks],
@@ -2668,7 +2670,7 @@ def build():
         "sensitivity": sens,
         "kinds": KINDS, "modes": modes, "geoid": geoids, "pop": pop, "rows": out_rows, "walk_quicker": wq,
         "tshare": tshare, "tiers": TIERS, "headline": headline,
-        # residents x nearest-place kinds by their largest competitive tier at 1.5x (school 2x), per mode: the tier
+        # residents x nearest-place kinds by their largest competitive tier at 1.5x (high school 2x), per mode: the tier
         # distribution; index 0 is no tier
         "tier_hist": tiers_hist, "muni_walk_unscored": unscored, "muni_walk_unrouted_legs": MW["unrouted_legs"],
         "high_mid": [None if b["high"] is None else b["high"]["school"] for b in blocks],
@@ -3052,12 +3054,12 @@ def about(d):
         "its least comfortable block or crossing with the share of people comfortable there. For work and high school "
         "a block has many destinations: one circle per work block group or school, sized by its share of the block's "
         "commuters or students and shaded by the best comfortable option against the car; tap a circle for its "
-        "minutes. The share line counts the people with a trip within the cutoff (<span class='cutx'>school 2&times;, others %s&times;</span>) on a route they're comfortable on, "
+        "minutes. The share line counts the people with a trip within the cutoff (<span class='cutx'>high school 2&times;, others %s&times;</span>) on a route they're comfortable on, "
         "and the minutes in the table are the middle trip's, ranked by that ratio.</p>" % p["competitive"],
-        "<p><b>Competitive</b> means at most 2&times; the car's time for school trips and %s&times; for every other trip. <a href='https://pmc.ncbi.nlm.nih.gov/articles/"
+        "<p><b>Competitive</b> means at most 2&times; the car's time for high school trips and %s&times; for every other trip, elementary and middle school included. <a href='https://pmc.ncbi.nlm.nih.gov/articles/"
         "PMC7430282'>Gartsman et al. 2020</a>, citing the Transit Capacity and Quality of Service Manual, say transit "
         "&ldquo;can take up to 1.5&times; to 2&times; as long as driving and still be sufficiently competitive&rdquo;; "
-        "school trips take the loose end of that range and other trips the strict end. The Resident has easy access to a car switch counts every trip at 1.1&times; that would otherwise count at 1.5&times;, and school trips keep 2&times;: research shows it takes 1.1&times; car time or less to shift someone in a household where everyone who travels has a car. Drivers who regularly ride transit see it at about 1.6&times; car time "
+        "high school trips take the loose end of that range and other trips the strict end. Elementary and middle school trips stay at the strict end because most parents don't let a younger child go alone, so a slower trip costs the parent the extra time both ways. The Resident has easy access to a car switch counts every trip at 1.1&times; that would otherwise count at 1.5&times;, and high school trips keep 2&times;: research shows it takes 1.1&times; car time or less to shift someone in a household where everyone who travels has a car. Drivers who regularly ride transit see it at about 1.6&times; car time "
         "(<a href='https://research.vu.nl/ws/files/2817896/perceptionsofpublictransport.pdf'>van Exel and Rietveld "
         "2010</a>). The cutoff is a rough line: how much slower a trip people will accept varies by person and by trip, even "
         "within one mode, and depends on things like parking cost, car ownership and habit.</p>" % p["competitive"],
@@ -3278,7 +3280,7 @@ def main():
     if a.all_ages_compare:
         from lib import all_ages
         from lib.stable import write_json
-        d = all_ages.compare(read, ROOT, KINDS, SPREAD, COMPETITIVE, ALT_CUT, SCHOOL_KINDS - {"high"})
+        d = all_ages.compare(read, ROOT, KINDS, SPREAD, COMPETITIVE, ALT_CUT, ALT_CUT_KINDS)
         for k, x in d["kinds"].items():
             print("%-26s of %8s  default %8d  default_70 %8d  kids %8d  seniors %8d  both %8d" % (
                 x["label"], x["of"], x["default"], x["default_70"], x["kids"], x["seniors"], x["both"]))

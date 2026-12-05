@@ -205,22 +205,23 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var BEST = C.BEST = D.modes.length;       // index of the best comfortable option's ratio in a row cell
     MI.bt_c = BEST + 3; MI.btb_c = BEST + 4;   // work only, after its commuters and share: bike to transit, bike at both ends
     var P = C.P = D.params;
-    // The competitive cuts. By default school trips (elementary, middle, high) count within 2x the car and every other
-    // trip within 1.5x (Bryan, 2026-12-03: "Okay, let's use 2x for school trips"); there is no control to change them
-    // (2026-12-04). The build writes the figures at 1.5x at the top of map.json and at each other cut in its own block
-    // ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut for trips other than school and C.SCUT for school trips,
-    // C.alt and C.altS the ALTS block each reads (null for 1.5x); the car switch changes them (applyCut).
+    // The competitive cuts. High school trips count within 2x the car and every other trip, elementary and middle
+    // school included, within 1.5x (Bryan, 2026-12-04: "Sounds good, let's keep it at 1.5x for elementary and 2x for high
+    // school", answering 1.5x for elementary and middle; the 2026-12-03 ruling had put every school trip at 2x). There is
+    // no control to change them (2026-12-04). The build writes the figures at 1.5x at the top of map.json and at each other
+    // cut in its own block ("cut2", "cut1.1"), held in ALTS by cut. C.CUT is the cut for every trip but high school and
+    // C.SCUT for high school, C.alt and C.altS the ALTS block each reads (null for 1.5x); the car switch changes them (applyCut).
     // The "Resident has easy access to a car" switch (C.car, Bryan, 2026-12-03: "add a slider that says whether family already
     // owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x") applies on top of the cuts:
-    // whichever trips count at 1.5x count at 1.1x instead, and trips on another cut keep it (school stays at 2x).
+    // whichever trips count at 1.5x count at 1.1x instead, and trips on another cut keep it (high school stays at 2x).
     var ALTS = {};
     Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
-    var A2 = D.cut2 || null;   // the default's school cut
+    var A2 = D.cut2 || null;   // the default's high school cut
     var CAR_CUT = 1.1, HAS_CAR = !!ALTS[String(CAR_CUT)];   // the switch shows only over a build with the 1.1x figures
-    var SCHOOL_KINDS = C.SCHOOL_KINDS = { elementary: 1, middle: 1, high: 1 };
+    var SCUT_KINDS = C.SCUT_KINDS = { high: 1 };   // the trips on C.SCUT
     C.car = false;
     C.cutMode = A2 ? "" : String(P.competitive); C.CUT = P.competitive; C.SCUT = A2 ? A2.cut : P.competitive; C.alt = null; C.altS = A2;
-    C.cutFor = function (k) { return SCHOOL_KINDS[k] ? C.SCUT : C.CUT; };
+    C.cutFor = function (k) { return SCUT_KINDS[k] ? C.SCUT : C.CUT; };
     var GROUPS = C.GROUPS = [["Work", ["work"]], ["School", ["elementary", "middle", "high"]], ["Errands", ["grocery", "major", "pharmacy", "clinic", "commercial", "post", "laundry", "hardware", "restaurant", "pizza", "coffee"]], ["Leisure", ["park", "park50", "ggp", "library"]], ["Train stations", ["bart", "caltrain"]]];
     (function () { var seen = {}; GROUPS.forEach(function (g) { g[1].forEach(function (k) { seen[k] = 1; }); }); var rest = KINDS.filter(function (k) { return !seen[k]; }); if (rest.length) GROUPS.push(["Other", rest]); })();
     var ORDER = C.ORDER = [], GROUP_OF = C.GROUP_OF = {};
@@ -233,7 +234,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // The bands are fixed whatever the cutoff. The dark blue is 1.1x car time or less, "about as fast as driving", and the
     // ramp's biggest lightness step sits just above it (Bryan, 2026-12-03: "change the color scheme so the hue split
     // happens above 1.1x and 1.1x and below is 'about as fast as driving' and keeps the dark blue color"). The next step
-    // down is at 1.5x, the default cutoff for trips other than school, so the default's competitive band (1.1x to 1.5x)
+    // down is at 1.5x, the cutoff for every trip but high school, so the default's competitive band (1.1x to 1.5x)
     // still reads apart from the paler ones above it; past that, lightness keeps the order. YlGnBu throughout.
     var RBANDS = C.RBANDS = [[CAR_CUT, "#0c2c84", "About as fast as driving"], [1.5, "#41b6c4", "Up to 1.5× car time"], [2.0, "#c7e9b4", "Up to 2×"],
                              [3.0, "#edf8b1", "Up to 3×"], [Infinity, "#ffffd9", "More than 3×"]];
@@ -414,7 +415,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     C.setModes = function (m) { C.mask = m || 7; recount(); };
     // With the car switch on, a cut of 1.5x reads as 1.1x
     function eff(c) { return C.car && c === P.competitive ? CAR_CUT : c; }
-    function cutsLabel(o, s) { return o === s ? o + "× for all trips" : "School " + s + "×, others " + o + "×"; }
+    function cutsLabel(o, s) { return o === s ? o + "× for all trips" : "High school " + s + "×, others " + o + "×"; }
     function applyCut() {
       var o = C.cutMode === "" ? P.competitive : +C.cutMode, s = C.cutMode === "" && A2 ? A2.cut : o;
       C.CUT = eff(o); C.SCUT = eff(s);
@@ -422,7 +423,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       C.altS = C.SCUT === P.competitive ? null : ALTS[String(C.SCUT)];
       recount();
     }
-    // The cuts are fixed: school 2x, every other trip 1.5x. There is no cutoff select (Bryan, 2026-12-04: "Never asked
+    // The cuts are fixed: high school 2x, every other trip 1.5x. There is no cutoff select (Bryan, 2026-12-04: "Never asked
     // for an advanced cutoff option that works like this. Remove this."), and an old link's cut= or adv= is ignored.
     applyCut();
     // the cuts in use, as About names them
@@ -1105,7 +1106,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       var nd2 = 0; C.POP.forEach(function (p, i) { if (!cell(i, sk)) nd2 += p; });
       if (nd2) h += '<li><span class="sw" style="background:' + NODATA + '"></span>' + NODATA_TXT[sk] + '<span class="n">' + n0(nd2) + "</span></li>";
       note = sk === "work" ? "A commute is competitive when " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + " takes at most " + C.CUT + "× the drive. Each block shows its block group's commuters (LODES 2023)."
-        : "A trip is competitive when " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + " takes at most " + C.SCUT + "× the drop-off drive. " + (sk === "high" ? "Each block's students are its zip's SFUSD 9-12 students, shared by residents." : (sk === "middle" ? "Middle" : "Elementary") + " school is the nearest school, so this counts residents.");
+        : "A trip is competitive when " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + " takes at most " + C.cutFor(sk) + "× the drop-off drive. " + (sk === "high" ? "Each block's students are its zip's SFUSD 9-12 students, shared by residents." : (sk === "middle" ? "Middle" : "Elementary") + " school is the nearest school, so this counts residents.");
     } else {
       var kk = S.kind === "all" ? null : S.kind;
       t = "Time vs. car";
@@ -1215,8 +1216,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   C.wherePicker($("where"), function (d) { S.district = d; setIN(); render(); fitWhere(); });
   // the tiles, shares, panel and route follow the checked modes; the picked block stays picked
   C.modesPicker($("modes-w"), function (m) { C.setModes(m); render(); });
-  // the cuts About names (school 2x, others 1.5x; the car switch puts the 1.5x trips at 1.1x)
-  function cutText() { Array.prototype.forEach.call(document.querySelectorAll(".cutx"), function (e) { e.textContent = C.cutLabel().replace(/^School/, "school"); }); }
+  // the cuts About names (high school 2x, others 1.5x; the car switch puts the 1.5x trips at 1.1x)
+  function cutText() { Array.prototype.forEach.call(document.querySelectorAll(".cutx"), function (e) { e.textContent = C.cutLabel().replace(/^High school/, "high school"); }); }
   C.carPicker($("car-w"), function (on) { C.setCar(on); cutText(); render(); });
   // a picked block stays picked across trip types, its new route cross-fading in; All trip types clears it
   $("kind").addEventListener("change", function (e) { S.kind = e.target.value; S.rm = null; modeOptions(); if (S.kind !== "all" && !S.mode) S.mode = "best"; if (S.kind === "all") S.sel = null; S.spSel = null; render(); if (S.sel != null) loadRoute(S.sel); });

@@ -31,15 +31,15 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 
 ## What counts as competitive
 
-**R6. The cutoffs are fixed: school trips within 2x the car, every other trip within 1.5x.**
-- 2026-12-03: "Okay, let's use 2x for school trips".
+**R6. The cutoffs are fixed: high school trips within 2x the car, every other trip within 1.5x, elementary and middle school included.**
+- 2026-12-04: "for elementary, 2x is not right. Since most parents won't let elementary school students go independently. And so 2x would be super annoying for parents that walk both ways (or that need to go on to commute by car). For high school 2x might be good." On middle school: "parents probably still don't let their kids go alone mostly". Then, to the proposal of 1.5x for elementary and middle school and 2x for high school: "Sounds good, let's keep it at 1.5x for elementary and 2x for high school".
 - Test: `py` Params.test_cuts; `js` R6.
 
 **R7. There is no control to change the cutoff.** Old links that carry a cutoff open on the cutoffs in R6.
 - 2026-12-04: "Never asked for an advanced cutoff option that works like this. Remove this."
 - Test: `js` R7.
 
-**R8. The car switch.** "Resident has easy access to a car" counts every trip that would count at 1.5x at 1.1x instead. School trips keep 2x.
+**R8. The car switch.** "Resident has easy access to a car" counts every trip that would count at 1.5x at 1.1x instead, elementary and middle school included. High school trips keep 2x.
 - 2026-12-03: "add a slider that says whether family already owns a car? If so, make all of the places that have a 1.5x multiplier 1.1x".
 - Test: `py` Params.test_cuts; `js` R8.
 

@@ -214,7 +214,7 @@ def headline(d, kinds, spread, competitive, school_cut=None, school_kinds=(), ex
     for ki, (k, label) in enumerate(kinds):
         if k in spread:
             continue
-        cut = school_cut if school_cut and k in school_kinds else competitive   # school trips at 2x, as on the map
+        cut = school_cut if school_cut and k in school_kinds else competitive   # the map's cut per trip type (high school 2x)
         ok = [r[ki] is not None and r[ki][b] is not None and r[ki][b] <= cut + 1e-9 for r in d["rows"]]
         out[k] = {"label": label, "of": sum(p for p, r in zip(pop, d["rows"]) if r[ki]),
                   "yes": sum(p for p, o in zip(pop, ok) if o), "_ok": ok}

@@ -175,6 +175,15 @@ class Tiers(unittest.TestCase):   # counting by share (Bryan, 2026-12-04)
         self.assertEqual(CM.p_competitive(None, 10.0, "grocery"), 0.0)
         self.assertEqual(CM.p_competitive(5.0, None, "grocery"), 0.0)
 
+    def test_bike_c_is_the_most_comfortable_competitive_ride(self):   # Bryan, 2026-12-04: no 70% cutoff for comfort
+        n = len(CM.BANDS)
+        tl = [10.0] + [12.0] * 4 + [16.0] * (n - 5)   # any street, then the 10-40 tiers, then 50-90
+        self.assertEqual(CM.comfort_pick(tl, 10.0, "grocery"), 12.0)   # the 40 tier's ride, the last within 1.5x
+        self.assertEqual(CM.comfort_pick([20.0] + [None] * (n - 1), 10.0, "grocery"), 20.0)   # none: any street
+        rows = [c for r in MAP["rows"] for c in r if c is not None]
+        bi, b = MODES.index("bike_c"), MODES.index("bike")
+        self.assertLess(sum(c[bi] is None and c[b] is not None for c in rows), len(rows) * 0.01)
+
     def test_share_is_the_largest_competitive_band(self):
         # each tenth takes the looser route of its band (Bryan, 2026-12-04): the sum over bands of width x p is the
         # number of bands, from any street up, whose route is competitive

@@ -527,7 +527,7 @@ SF_EVIDENCE = {
 # windows can't separate the 2020-21 openings from the traffic collapse, and Market Street has no placebo run. Corridor
 # calming doesn't qualify: only 4 SF corridors were calming alone, and two of them have under 2 years after.
 SF_MIDDLE = {
-    # Road diets show both readings (Bryan, 2026-12-05, r-M9wxWJlmG8nl: "present both local and outside data"): SF's
+    # Road diets show both readings (Bryan, 2026-12-05: "present both local and outside data"): SF's
     # untouched streets, the 7 road diets with no other project at the time, set the rank under the ruling above, and
     # the outside study is shown beside it. "local" and "outside" label the two in the explorer's detail.
     "lane-reduction-road-diet": {"ratio": 0.789, "lo": 0.683, "hi": 0.895, "unit": None,

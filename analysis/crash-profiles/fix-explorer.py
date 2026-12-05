@@ -1826,7 +1826,7 @@ a.kb { display:inline-block; margin-top:4px; }
       <p class="note" id="budNote"></p>
     </div>
     <div class="view" data-for="groups">
-      <h2>Who Gets Hurt, a Year</h2>
+      <h2 id="groupTitle">Who Gets Hurt, a Year</h2>
       <table class="gb" id="groupTable"></table>
       <p class="note" id="groupFoot"></p>
     </div>
@@ -1992,7 +1992,8 @@ function customSteps(ids) {
       const v = a === undefined ? d : (a > 0 || d > 0 ? Math.max(a, d) : Math.min(a, d)); csum[j] += v - (a || 0); m.set(i, v); } });
     const after = calmNow();
     return { id, add, cost: Math.max(cost, 1), dh: g[1][0], dk: g[1][1], car: Math.round(car * 10) / 10,
-      h: [0, 1, 2].map(q => cum[q][0] / totH), k: [0, 1, 2].map(q => cum[q][1] / totK),
+      // a place with no one killed or seriously hurt in the years counted has nothing to avoid (Seacliff)
+      h: [0, 1, 2].map(q => totH ? cum[q][0] / totH : 0), k: [0, 1, 2].map(q => totK ? cum[q][1] / totK : 0),
       c: after, dc: [after[0] - before[0], after[1] - before[1]], cn: NOT_SIZED.has(id) ? 1 : 0 };
   });
   if (MEMO.size > 40) MEMO.clear();
@@ -2249,7 +2250,8 @@ const isRest = r => r.key === 'all other families' || / \| rest$/.test(r.key);
 function drawGroups() {
   const all = GROUPS[S.grouping], rows = all.filter(r => !isRest(r)).concat(all.filter(isRest));
   document.getElementById('groupNote').innerHTML = (D.notes[S.grouping] || []).map(t => `<p>${esc(t)}</p>`).join('');
-  document.getElementById('groupFoot').textContent = `${S.dist && !isN(S.dist) ? S.dist + ' ' : 'SF '}crashes ${D.about.years[0]} to ${D.about.years[1]}, a yearly average.${isN(S.dist) ? ' Crash groups are counted for all of SF and for districts, not for neighborhoods.' : ''} Tap a group to see the fixes that reach it.`;
+  document.getElementById('groupTitle').textContent = isN(S.dist) ? 'Who Gets Hurt in SF, a Year' : 'Who Gets Hurt, a Year';
+  document.getElementById('groupFoot').textContent =`${S.dist && !isN(S.dist) ? S.dist + ' ' : 'SF '}crashes ${D.about.years[0]} to ${D.about.years[1]}, a yearly average.${isN(S.dist) ? ' Groups are citywide, not by neighborhood.' : ''} Tap a group to see the fixes that reach it.`;
   if (S.group && !rows.some(r => r.key === S.group)) S.group = null;
   if (!S.group && !phone()) S.group = rows[0].key;
   const mh = Math.max(...rows.map(r => r.h)), mk = Math.max(...rows.map(r => r.k));
@@ -2270,7 +2272,7 @@ function groupDetail(g) {
   const j = S.measure === 'k' ? 1 : 0;
   const sv = g.st[S.stack][j], base = S.measure === 'k' ? g.k : g.h;
   const stackWho = 'every ' + D.stacks[S.stack].label.toLowerCase() + ' fix';
-  h += `<p class="note" style="margin:4px 0 0">Stacked, ${stackWho}: ${more(sv, S.measure === 'k' ? ' killed or seriously hurt' : ' people hurt')} a year here${base ? ', ' + pct(Math.abs(sv) / base) + ' of this group' : ''}.</p>`;
+  h += `<p class="note" style="margin:4px 0 0">Stacked, ${stackWho}: ${more(sv, S.measure === 'k' ? ' killed or seriously hurt' : ' people hurt')} a year${isN(S.dist) ? ' in SF' : ' here'}${base ? ', ' + pct(Math.abs(sv) / base) + ' of this group' : ''}.</p>`;
   if (g.where) h += `<h3>Where These Crashes Happen</h3><p class="note" style="margin:0 0 4px">Places overlap, so the shares add to more than 100%.</p><div class="where">` + g.where.map(([l, v]) => `<span>${esc(l)}</span><div class="bar"><i style="width:${Math.round((v || 0) * 50)}px"></i><b>${pct(v)}</b></div>`).join('') + `</div>`;
   if (g.mix) { const w = v => (100 * (v || 0) / D.mix_max).toFixed(1), whole = v => Math.round(100 * (v || 0)) + '%';
     const kOrder = S.measure === 'k', rows = g.mix.slice().sort((a, b) => kOrder ? ((b[3] - b[4]) - (a[3] - a[4])) : ((b[1] - b[2]) - (a[1] - a[2])));
@@ -2422,8 +2424,8 @@ function fixDetail(id) {
     + (c.calm && c.calm.curb != null ? `, ${sgn(c.calm.curb)} points of calm routes` : '')]);
   if (S.dist && f.cost && !c.nst) rows.push([`Cost, ${esc(S.dist)}`, `${money(f.cost.mid)} a year${rg(f.cost, true)}`]);
   if (S.dist && TFIX.has(id)) { const [w, r] = tStress();
-    rows.push(['Transit stress', w == null ? `No frequent Muni stop in ${esc(S.dist)}, so its crashes get the citywide cut`
-      : `Muni riders here wait ${w.toFixed(1)} minutes longer than scheduled, against ${D.transit.city.toFixed(1)} across SF, so this fix's cut on crashes here is ${r.toFixed(2)} times its citywide cut`]); }
+    rows.push(['Transit stress', w == null ? 'No frequent stop: citywide cut'
+      : `Waits ${w.toFixed(1)} min over schedule (SF ${D.transit.city.toFixed(1)}), so cut ×${r.toFixed(2)}`]); }
   if (c.ms && by !== 't') rows.push(['Fewer car trips', `${c.ms.cut[1]}% of SF's car trips (${num(c.ms.trips / 1e6)} million a year)`]);
   const cm = f.calm;
   if (cm && by !== 'c') rows.push(['Calm routes', Math.abs(cm.m) >= 0.0005 ? `${sgn(cm.m)} points: ${esc(cm.rule)} (biking ${sgn(cm.b)}, walking ${sgn(cm.w)})` : `No change: ${esc(cm.rule)}`]);
@@ -2466,7 +2468,7 @@ function about() {
   <p><b>Health.</b> Health is the premature deaths a year that the walking and biking in a fix's new trips avoid, by the WHO's HEAT method: ${a.heat.rate.walk} deaths a year per 100,000 people aged 25 to 74 and ${a.heat.rate.bike} aged 25 to 64 in SF, each death valued at ${money(a.heat.vsl)}. Sources: ${a.calm_sources.concat(a.heat.sources).map(s => `<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join('; ')}.</p>
   <p><b>Counting rule.</b> A fix's effect comes from its studies, applied to the crashes it reaches. In a stack, each fix acts only on the people the fixes before it left in each crash (TRL PPR844), which assumes the effects are independent. An effect measured on deaths and serious injuries only counts those people, who are also people hurt. About ${num(a.no_motor[0])} people a year (${num(a.no_motor[1])} killed or seriously hurt) are hurt in crashes with no motor vehicle, such as a bike fall or a bike hitting someone walking. A fix that works on drivers or vehicles, like a camera, a lower limit or fewer car trips, can't prevent those, so only fixes to the street surface, the lighting, the rider or the bike count them. Where a study's reach is a share of a group that the crash data can't pick out, such as the downtown charging zone, it is spread over the whole group. A study measured at sites reaches only the kind of place it counted: mobile cameras the crashes within 0.5 km of a site on the High Injury Network or at a school, the camera network the stretches of main street its cameras cover, and the street hierarchy residential streets, not collectors. A fix whose study compared equipped riders or vehicles with unequipped ones has no figure until we know how many would be equipped, and a step, such as a plan or a law, has none of its own: its benefit is the fixes it leads to. Costs are a year: a build cost is spread over its service life, the one-off cost of passing a law or rule over 20 years, the life most builds take, and a fix is priced at every place of its kind in SF. Dollar years are as each source gives them. In a supervisor district, every fix, placed or citywide, costs its citywide cost times the district's share of the people hurt in the crashes the fix reaches citywide, and the district's budgets are a tenth of the city's. The 11 districts add to more than the city: for Both by people hurt, ${a.dist_sum[0].toLocaleString('en-US')} across the districts, plus ${a.dist_sum[1].toLocaleString('en-US')} in crashes with no district stated, less ${a.dist_sum[2].toLocaleString('en-US')} hurt among new transit riders, who are on no crash, is about the citywide ${a.dist_sum[3].toLocaleString('en-US')}.</p>
   <p><b>Your own stack.</b> The stack opens on the highest-return order for the boxes ticked: fixes added cheapest per unit of the chosen count first. Add, remove or move fixes and the chart, the budgets and the list recount in your order, with the same rule as the built-in stacks: each fix acts only on the people the fixes before it left in each crash, so no one is counted twice, and a block two fixes calm counts once. Adding a fix that is a version of one already in the stack, such as a raised and a high-visibility crosswalk at the same crossing, takes the other out. The page recounts from every fix's effect on each group of crashes it treats alike, kept to four significant figures, which matches the built-in stacks to within 1%. The link Copy link makes carries the stack as a list of each fix's short name (its slug), which never changes; a renamed fix's old name still opens it.</p>
-  <p><b>A district or neighborhood: a best guess.</b> Under Where, pick a supervisor district or one of DataSF's 41 <a href="https://data.sfgov.org/d/j2bu-swwd" target="_blank" rel="noopener">analysis neighborhoods</a>. A fix's people hurt and killed or seriously hurt there are its effect on that place's own crashes: the same study effect, on the kinds of crash and places it treats, counted only where those crashes happened. So a fix aimed at a crash type the place has few of does little there. Its cost is its citywide cost times the place's share of the people hurt in the crashes it reaches. Transit fixes (${D.transit.fixes.map(i => esc(D.fixes[i].name)).join(", ")}) are also scaled by the place's transit stress: how many minutes past the schedule Muni riders wait at its frequent stops, from our <a href="https://sf-works.org/transportation/muni/about" target="_blank" rel="noopener">Muni wait measure</a> over ${monthSpan(D.transit.months)}, against ${num(D.transit.city)} minutes across SF. Where riders wait twice as long past the schedule, the fix's cut on crashes there doubles, up to all of them. That's our assumption, not a study's: better service should win back more car trips where service is worse. Crowding isn't counted. Fixes that cut car trips keep their citywide traffic cut, and the few injuries new transit riders add, which are on no crash, come off the citywide figures only, so places add up to a little more than the city. A district keeps its own stack order and its own calm routes figure. A neighborhood takes the city's stack cheapest there first, and its calm routes and crash groups are the city's. These are best guesses at how a fix would work in a place, not a plan for it.</p>
+  <p><b>A district or neighborhood: a best guess.</b> Under Where, pick a supervisor district or one of DataSF's 41 <a href="https://data.sfgov.org/d/j2bu-swwd" target="_blank" rel="noopener">analysis neighborhoods</a>. A fix's people hurt and killed or seriously hurt there are its effect on that place's own crashes: the same study effect, counted only on the crashes it treats that happened there. So a fix aimed at a crash type the place has few of does little there. Its cost is its citywide cost times the place's share of the people hurt in the crashes it reaches. Transit fixes (${D.transit.fixes.map(i => esc(D.fixes[i].name)).join(', ')}) also scale with transit stress: how many minutes past the schedule Muni riders wait at the place's frequent stops, from our <a href="https://sf-works.org/transportation/muni/about" target="_blank" rel="noopener">Muni wait measure</a> over ${monthSpan(D.transit.months)}, against ${num(D.transit.city)} minutes across SF. Where riders wait twice as long past the schedule, the fix prevents twice the share of crashes there. That's our assumption, not a study's: better service should win back more car trips where service is worse. Crowding isn't counted. New transit riders add a few injuries of their own, and we take those off the citywide figures only, so the places add up to slightly more than the city. In a district, each stack keeps the district's own order and its own calm routes figure. In a neighborhood, the stack's fixes go in order of cost per person avoided there, and calm routes and crash groups are citywide. These are best guesses at how a fix would work in a place, not a plan for it.</p>
   <p><b>The shaded band.</b> It runs from the studies' low to high effects. A fix's low end can be no effect, or even a few more crashes, so the band is cut off at zero rather than drawn below it.</p>
   <p><b>What SF's own results did.</b> Where SF has tested a fix on its own streets, its result sets the low end where the studies were more hopeful:</p>
   <ul>${a.sf.map(s => `<li>${esc(s.fixes.join('; '))}: ${esc(s.what)}. Low end set to ${s.low < 0 ? pct(-s.low) + ' more crashes' : s.low === 0 ? 'no effect' : pct(s.low) + ' fewer'}.</li>`).join('')}</ul>
@@ -2573,7 +2575,9 @@ function syncControls() {
 }
 window.addEventListener('hashchange', () => { readHash(); applyDist(); syncControls(); setView(S.view); render();
   if (S.view === 'rank' && phone()) { const r = document.querySelector('#mid tr.row.sel'); if (r) r.scrollIntoView({ block: 'center' }); } });
-function render() { if (S.view === 'stack') { drawStack(); drawBudgets(); drawSteps(false); } else if (S.view === 'groups') drawGroups(); else drawRank(); writeHash(); }
+// crash groups aren't counted by neighborhood, so on that tab the picker offers only what changes it
+function pickerFor() { const g = document.getElementById('distSel').querySelector('optgroup[label="Neighborhoods"]'); if (g) g.disabled = S.view === 'groups' && !isN(S.dist); }
+function render() { pickerFor(); if (S.view === 'stack') { drawStack(); drawBudgets(); drawSteps(false); } else if (S.view === 'groups') drawGroups(); else drawRank(); writeHash(); }
 about(); render();
 let rt, lastW = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(render, 120); });
 </script>

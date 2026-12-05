@@ -385,8 +385,11 @@ class RerunCaches(unittest.TestCase):
 
     def test_same_points(self):
         """The matrix routes each distinct point once (same_points(), matrix_tasks()) and _expand() gives every index
-        at a routed point back its rows, in R5's order once sorted."""
-        import numpy as np
+        at a routed point back its rows, in R5's order once sorted. Needs numpy (not in CI)."""
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy")
         pts = [(0, 0), (1, 1), (0, 0), (2, 2), (1, 1), (0, 0)]
         first, mem = CM.same_points(pts)
         self.assertEqual(first, [0, 1, 3])

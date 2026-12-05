@@ -358,4 +358,22 @@ Another note.^[Only one paragraph.]
   assert.throws(one({ "paper/page.mdx": md("title: P\nstatus: published", `[x](${["..", "..", "x.mdx"].join("/")})\n`) }), /outside content/);
 }
 
+// The white paper's quoted blocks are callouts (CALLOUT_PAGES): the article
+// carries the class, and a bold first line becomes the box's title. Elsewhere
+// a blockquote stays a quotation.
+{
+  const quote = "> **Safe Route Criteria**\n>\n> - Shorter\n";
+  const files = {
+    "transportation/safer-streets-whitepaper/part-1.mdx": md("title: Part 1\nstatus: published", quote),
+    "elsewhere.mdx": md("title: Elsewhere\nstatus: published", quote),
+  };
+  const pages = loadPages({ dir: repo(files), showDrafts: false });
+  const paper = renderPage(pages.find((p) => p.path === "/transportation/safer-streets-whitepaper/part-1"));
+  assert.match(paper, /<article class="post md-page callouts">/);
+  assert.match(paper, /<blockquote>\s*<p class="callout-title">Safe Route Criteria<\/p>/);
+  const other = renderPage(pages.find((p) => p.path === "/elsewhere"));
+  assert.match(other, /<article class="post md-page">/);
+  assert.doesNotMatch(other, /class="callout-title"/);
+}
+
 console.log("md-pages-test: all passed");

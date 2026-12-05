@@ -12,7 +12,7 @@ lane on the block's traffic and speed, every uncounted block averaged over its c
 it. SHARED_B is 1, Jensen's own slope, so traffic and speed move a shared street by as much as his raters said they
 do. SHARED_A is the one shift that puts the length-weighted mean over the quiet set (shared directions posted 25 mph or
 less, two or three lanes, one a direction, under comfort.QUIET_SET_VPH at the class median) at comfort.QUIET_ANCHOR
-(UC Davis's quiet streets, raters reweighted to SF adults, 40%). The summary prints where the curve then crosses EMC's
+(UC Davis's quiet streets, raters reweighted to SF adults, 42%). The summary prints where the curve then crosses EMC's
 24% for sharing the lane, and the mean over every shared direction. Holding that mean at 24% as well would need a
 slope many times Jensen's, at which speed alone swings a quiet block from near 100% to near 0 between 20 and 30 mph,
 because most shared miles are the quiet residential blocks the first anchor sets [inference — mine]. So the second

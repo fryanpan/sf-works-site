@@ -534,13 +534,13 @@ class Simplified(unittest.TestCase):
         self.assertAlmostEqual(f(89.5), f(90.5), places=3)
 
     def test_shared_anchors(self):
-        # the quiet anchor is UC Davis's quiet streets reweighted to SF adults, 40%, and the curve falls toward and past
+        # the quiet anchor is UC Davis's quiet streets reweighted to SF adults, 42%, and the curve falls toward and past
         # EMC's 24% for sharing the lane
-        self.assertEqual(C.QUIET_ANCHOR, 0.40)
+        self.assertEqual(C.QUIET_ANCHOR, 0.42)
         self.assertEqual(C.SHARED_B, 1.0)   # Jensen's own slope
         res, main = 25 * 0.76 * C.KMH_PER_MPH, 30 * 0.91 * C.KMH_PER_MPH
         f = lambda v, sp: C.logistic(C.SHARED_A + C.SHARED_B * C.bike_segment_utility(v, sp, None, 0))  # noqa: E731
-        self.assertTrue(0.36 < f(60, res) < 0.44)   # a quiet two-lane 25 mph street sits near 40%
+        self.assertTrue(0.38 < f(60, res) < 0.46)   # a quiet two-lane 25 mph street sits near 42%
         self.assertLess(f(600, main), C.EMC_SHARE["shared"])   # a busy 30 mph street falls past 24%
 
     def test_shared_block_reads_the_curve(self):
@@ -590,8 +590,9 @@ class Simplified(unittest.TestCase):
         # Bryan, 2026-12-04: scored like a signal on the same street, never below the same crossing with no stop sign
         self.assertAlmostEqual(c["jensen_share"], s)
         self.assertAlmostEqual(c["share"], max(s, c["signal_share"]))
-        self.assertEqual(c["Fdelay"], 0.0)       # no signal wait at a stop sign
-        self.assertEqual(c["senior_factor"], 1.0)   # no walk clock at a stop sign
+        self.assertEqual(c["signal"]["Fdelay"], 0.0)       # no signal wait at a stop sign
+        self.assertEqual(c["signal"]["senior_factor"], 1.0)   # no walk clock at a stop sign
+        self.assertIn("marked", c)
         self.assertFalse(hasattr(C, "ALL_WAY_WALK_LOGIT"))
         sig = C.SIGNAL.crossing(4, 800, 30, 50, 60, all_way=True)
         self.assertGreater(sig["share"], C.SIGNAL.crossing(4, 800, 30, 50, 60)["share"])

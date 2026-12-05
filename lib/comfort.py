@@ -110,7 +110,7 @@ time-of-day network, the period's).
   comfortable by the trip layer: the rider has the right of way). Control is the per-crossing model's own
   (crossing_model(), so the BIG_LANES gate holds). Left turns keep the per-crossing models (lib/bike_turns.py calls
   crossing_model()).
-  Shared streets (shared_share()): one smooth curve on Jensen's utility for riding in the drive lane, from 40% on quiet
+  Shared streets (shared_share()): one smooth curve on Jensen's utility for riding in the drive lane, from 42% on quiet
   streets (UC Davis's ratings reweighted to SF adults, QUIET_ANCHOR) falling with traffic and speed toward and past EMC's 24% (SHARED_A, SHARED_B). Separated lanes, paint and
   Slow Streets keep Jensen's ranking within their EMC level.
   Uncounted blocks (expected_share()): a block with no traffic figure, and a crossed street with none, takes the mean
@@ -332,18 +332,19 @@ CORNER_CONTROLS = ("signal", "all_way", "side_stop", "uncontrolled")
 # The panel is a 2017 UC Davis campus survey, 45% of whom usually biked to campus, so it is raked to three SF margins:
 # how often they bike (usual mode to campus a bike: daily; second mode a bike: weekly; else monthly or less), against
 # EMC's non-electric bicycle use, daily 4%, weekly 14%, monthly or less or never 82% (Q5-13, p. 8); and gender and
-# age (18-29 to 65+) against SF's adults in the ACS 2023 1-year table B01001. Share comfortable is a rating of 5 or more
-# of 7, each video's weighted share, averaged over the four. Unweighted that is 49%; reweighted it is 40% (90%
-# bootstrap interval 34% to 46%; bike frequency alone gives 42%) [inference — mine on the frequency mapping]. The
+# age (18-29 to 65+) against SF's adults in the ACS 2023 1-year table B01001, each video's own raters raked separately.
+# Share comfortable is a rating of 5 or more of 7, each video's weighted share, averaged over the four. Unweighted that
+# is 49%; reweighted it is 42% (90% bootstrap interval 39% to 47%; other weightings give 40% to 46%)
+# [inference — mine on the frequency mapping]. The
 # method and figures: research/notes/street-safety-2026-11/2026-12-04-ucdavis-sf-reweight.md in sf-works. The curve
 # then falls with traffic and speed toward and past EMC's 24% for "cars and ... share the same lane" (where it
 # crosses 24%: corner-levels.py's summary). Bryan, 2026-12-04, "#4 sounds good", on running the shared-street score
 # smoothly from the quiet streets' level toward EMC's 24% as traffic rises
 # (docs/decisions/street-safety.md in sf-works). The quiet set only picks which blocks the anchor averages over; no
 # block's score steps at QUIET_SET_VPH.
-QUIET_ANCHOR = 0.40
+QUIET_ANCHOR = 0.42
 QUIET_SET_VPH = 90
-SHARED_A, SHARED_B = -0.067, 1.0
+SHARED_A, SHARED_B = 0.016, 1.0
 # An uncounted block's volume: the measured per-lane volumes of its centerline class (class_per_lane_quantiles()),
 # read at VOLUME_QUANTILES evenly spaced quantiles. Its share is the mean of its shares at each (expected_share()).
 VOLUME_QUANTILES = 20
@@ -1027,17 +1028,19 @@ class ComfortNetwork:
         if mode == "bike" and ctl == "side_stop":
             return base
         sh = self.expected_share(lambda: self.jensen_share(mode, j, p, g), g)
-        if mode == "walk" and ctl == "all_way":   # as at a signal, never below the same crossing with no control
-            sig = SIGNAL.score(self, j, p, g, all_way=True)
-            base = dict(base, **sig, signal_share=sig["share"], jensen_share=sh)
-            if sh is None or sig["share"] >= sh:
-                return base
-        if sh is None:
-            return base
         if mode == "walk" and "marked" not in base:
             f, msrc = self.marked(g, p) if self.has_markings and not self.cw_forced else \
                 ((1.0 if self.d["crosswalk"] == "zebra" else 0.0), "default")
             base.update(marked=f, marked_src=msrc)
+        if mode == "walk" and ctl == "all_way":   # as at a signal, never below the same crossing with no control
+            # the signal figures ride along under "signal"; an uncounted crossed street takes its class median there,
+            # as at a signal (lib/signal_comfort.py class_vph()), and the expected share on the Jensen side
+            sig = SIGNAL.score(self, j, p, g, all_way=True)
+            win = "signal" if sh is None or sig["share"] >= sh else "jensen"
+            return dict(base, share=sig["share"] if win == "signal" else sh, signal=sig, signal_share=sig["share"],
+                        jensen_share=sh, share_src=win)
+        if sh is None:
+            return base
         return dict(base, share=sh)
 
     def jensen_share(self, mode, j, p, g):

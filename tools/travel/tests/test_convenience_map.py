@@ -311,5 +311,32 @@ class Routes(unittest.TestCase):
         self.assertEqual(bad, [], "%d of %d school trips with a walk of 5 min or less:\n%s" % (len(bad), n, "\n".join(bad[:8])))
 
 
+class RerunCaches(unittest.TestCase):
+    """The R5 steps' reuse (tools/travel/convenience-map-rerun.py): a pair routed once, a log kept only for its inputs."""
+
+    def test_same_pairs(self):
+        jobs = [("n|1|park|0", 1, 2, 3, 4), ("n|1|park50|0", 1, 2, 3, 4), ("w|7", 1, 2, 5, 6)]
+        todo, alias = CM.same_pairs(jobs)
+        self.assertEqual(todo, [("n|1|park|0", 1, 2, 3, 4), ("w|7", 1, 2, 5, 6)])
+        self.assertEqual(alias, {"n|1|park|0": ["n|1|park|0", "n|1|park50|0"], "w|7": ["w|7"]})
+
+    def test_itin_log(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            log = pathlib.Path(d) / "itins.jsonl"
+            self.assertEqual(CM.itin_log(log, "k1"), {})
+            with open(log, "a") as f:
+                f.write(json.dumps({"n|1|park|0": {"min": 12.0}}) + "\n")
+            self.assertEqual(CM.itin_log(log, "k1"), {"n|1|park|0": {"min": 12.0}})   # same inputs: kept
+            self.assertEqual(CM.itin_log(log, "k2"), {})                              # other inputs: set aside
+            self.assertTrue((pathlib.Path(d) / "itins.jsonl.old").exists())
+            old = pathlib.Path(d) / "before.jsonl"   # a log without the key line: set aside too
+            old.write_text(json.dumps({"w|3": None}) + "\n")
+            self.assertEqual(CM.itin_log(old, "k1"), {})
+            cut = pathlib.Path(d) / "cut.jsonl"   # a line cut short: its pairs are routed again
+            cut.write_text(json.dumps({"_inputs": "k1"}) + "\n" + json.dumps({"w|1": None}) + "\n" + '{"w|2": {"mi')
+            self.assertEqual(CM.itin_log(cut, "k1"), {"w|1": None})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

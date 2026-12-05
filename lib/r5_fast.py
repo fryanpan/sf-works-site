@@ -1,0 +1,328 @@
+"""A faster r5py DetailedItineraries with the same answers: builds a walk leg to or from a stop only when an itinerary uses it.
+
+r5py 1.1.7's TripPlanner, before it routes one origin-destination pair, turns the walk to every stop reachable within
+an hour (MAX_ACCESS_TIME), and from every stop to the destination, into a Python leg: a StreetPath, each edge's
+geometry read as WKT and parsed by shapely, merged, written out as WKT and parsed again. In San Francisco an hour's walk
+reaches most of Muni's stops, so each pair builds a few thousand such legs and uses two of them. That Python work holds
+the GIL, so each worker process runs at about one core however many threads joblib gives it (2026-12-05, the PM peak's
+transit-only step on a 16-core VM: 12 workers at about 110% CPU each, about 5 itineraries a second in all).
+
+patch() replaces the four cached properties that build those legs. The router still searches the same streets from
+the same point with the same request and time limit; McRaptor gets each reached stop's time from R5's own StreetPath
+(getDuration(), the number the original rounds out of the Python leg); and a stop's Python leg is built the original
+way, from the same router state, the first time an itinerary reads it. So the itineraries, their legs, times and
+geometry are the original's, which tools/travel/r5-fast-check.py tests pair by pair against unpatched r5py.
+
+Call patch() in each worker after r5py is imported and before the first DetailedItineraries. Only r5py 1.1.x is
+patched; any other version raises, so an upgrade can't change the answers silently.
+"""
+import copy
+import functools
+
+PATCHED = False
+JNI_CHECK = "-Xcheck:jni"
+
+
+def no_jni_check():
+    """Before r5py starts its JVM: start it without -Xcheck:jni, a debugging flag that validates every JNI call
+    (r5py/util/jvm.py passes it; r5py issue 554 names it as a cost on JPype-heavy paths). It checks calls and changes
+    no result. Call before the first `import r5py` in the process; a JVM already running is left as it is."""
+    import jpype
+    if jpype.isJVMStarted() or getattr(jpype.startJVM, "_r5_fast", False):
+        return
+    start = jpype.startJVM
+
+    def start_jvm(*args, **kw):
+        return start(*[x for x in args if x != JNI_CHECK], **kw)
+    start_jvm._r5_fast = True
+    jpype.startJVM = start_jvm
+
+
+def patch():
+    """Patch r5py.r5.trip_planner.TripPlanner in this process (idempotent)."""
+    global PATCHED
+    if PATCHED:
+        return
+    import r5py
+    if not r5py.__version__.startswith("1.1."):
+        raise RuntimeError("lib/r5_fast.py was checked against r5py 1.1.x, not %s" % r5py.__version__)
+    import jpype
+    from r5py.r5 import trip_planner as tp
+    import com.conveyal.r5
+    import gnu.trove.map
+    StreetRouter = com.conveyal.r5.streets.StreetRouter
+    StreetPath = com.conveyal.r5.profile.StreetPath
+
+    class LazyLegs(dict):
+        """stop -> leg, built on first read from the router's state at the stop, as the original builds every one."""
+
+        def __init__(self, planner, router, mode, leg_cls):
+            super().__init__()
+            self._p, self._r, self._mode, self._cls = planner, router, mode, leg_cls
+
+        def __missing__(self, stop):
+            tl = self._p.transport_network.transit_layer
+            state = self._r.getStateAtVertex(tl.get_street_vertex_for_stop(stop))
+            leg = self[stop] = self._cls(self._mode, self._p._street_segment_from_router_state(state, self._mode))
+            return leg
+
+    def stop_search(self, reverse):
+        """{mode: (stop ids, seconds)} and {mode: LazyLegs}, one router per mode, as the original's single router
+        reruns per mode (the convenience map asks for WALK only)."""
+        request = copy.copy(self.request)
+        request._regional_task.reverseSearch = reverse
+        rt = self.request._regional_task
+        lat, lon = (rt.toLat, rt.toLon) if reverse else (rt.fromLat, rt.fromLon)
+        limit = self.MAX_EGRESS_TIME if reverse else self.MAX_ACCESS_TIME
+        modes = request.egress_modes if reverse else request.access_modes
+        leg_cls = tp.EgressLeg if reverse else tp.AccessLeg
+        tl = self.transport_network.transit_layer
+        times, legs = {}, {}
+        if len(modes) != 1:   # r5py's single router per search, rerun per mode, is only matched for one mode
+            raise RuntimeError("lib/r5_fast.py handles one access and one egress mode, not %s" % list(modes))
+        for mode in modes:
+            router = StreetRouter(self.transport_network.street_layer)
+            router.profileRequest = request
+            router.setOrigin(lat, lon)
+            router.transitStopSearch = True
+            router.timeLimitSeconds = round(limit.total_seconds())
+            router.streetMode = mode
+            router.route()
+            stops = list(router.getReachedStops().keys())
+            secs = [int(StreetPath(router.getStateAtVertex(tl.get_street_vertex_for_stop(s)), self.transport_network,
+                                   False).getDuration()) for s in stops]
+            times[mode] = (stops, secs)
+            legs[mode] = LazyLegs(self, router, mode, leg_cls)
+        return times, legs
+
+    def as_java(times):
+        return jpype.JObject(
+            {com.conveyal.r5.api.util.LegMode @ mode: gnu.trove.map.hash.TIntIntHashMap(stops, secs)
+             for mode, (stops, secs) in times.items()},
+            "java.util.Map<com.conveyal.r5.LegMode, gnu.trove.map.TIntIntMap>")
+
+    def access_search(self):
+        return stop_search(self, False)
+
+    def egress_search(self):
+        return stop_search(self, True)
+
+    props = {
+        "_fast_access": access_search,
+        "_fast_egress": egress_search,
+        "_transit_access_paths": lambda self: self._fast_access[1],
+        "_transit_egress_paths": lambda self: self._fast_egress[1],
+        "_transit_access_times": lambda self: as_java(self._fast_access[0]),
+        "_transit_egress_times": lambda self: as_java(self._fast_egress[0]),
+    }
+    for name, fn in props.items():
+        prop = functools.cached_property(fn)
+        prop.__set_name__(tp.TripPlanner, name)
+        setattr(tp.TripPlanner, name, prop)
+    PATCHED = True
+
+
+def median_riding_itineraries(transport_network, origins, destinations, **kw):
+    """r5py.DetailedItineraries for pairs (origin i to destination i), keeping only the option convenience-map.py's
+    _itins() picks: of the options that ride (any leg not WALK), the median by door-to-door minutes, ties to the lower
+    option number. The rows of that option are the ones DetailedItineraries would return for it, so _itins() reads the
+    same minutes and legs; the other options are never turned into legs, and the direct walk (which _itins() skips) is
+    not routed.
+
+    How: TripPlanner.transit_paths, line for line, but each final state's legs as numbers first: its seconds of travel
+    and wait per leg, its stops, times and route, which decide both the median and r5py's duplicate check (r5py drops
+    a trip equal to one already listed). Two trips with the same numbers are equal unless a ride runs on another
+    pattern with another shape, so then the two rides' geometry and distance are compared, as r5py compares them. Only
+    the picked trip is then built with r5py's own leg classes, with the shared access and egress legs' last-set clock
+    times, as r5py leaves them. Pairs whose two ends are the same point go through r5py
+    unchanged. Call patch() first."""
+    import datetime
+    import pandas
+    import r5py
+    from r5py.r5 import detailed_itineraries as di
+    from r5py.r5 import trip_planner as tp
+    import com.conveyal.r5
+    global _MRI
+    if "_MRI" not in globals():
+        StreetPath = com.conveyal.r5.profile.StreetPath
+        StreetRouter = com.conveyal.r5.streets.StreetRouter
+
+        class MedianRiding(di.DetailedItineraries):
+            def _travel_details_per_od_pair(self, from_id, to_id):
+                origin = self.origins[self.origins.id == from_id]
+                destination = self.destinations[self.destinations.id == to_id]
+                request = copy.copy(self.request)
+                rt = request._regional_task
+                rt.fromLat = origin.geometry.item().y
+                rt.fromLon = origin.geometry.item().x
+                rt.toLat = destination.geometry.item().y
+                rt.toLon = destination.geometry.item().x
+                planner = tp.TripPlanner(self.transport_network, request)
+                if rt.fromLat == rt.toLat and rt.fromLon == rt.toLon:
+                    return pick_rows(from_id, to_id, planner.trips, self.COLUMNS)
+                trip = median_trip(planner)
+                if trip is None:
+                    return pandas.DataFrame([], columns=self.COLUMNS)
+                return pandas.DataFrame([[from_id, to_id, 0] + seg for seg in trip.as_table()], columns=self.COLUMNS)
+
+        def pick_rows(from_id, to_id, trips, columns):
+            """The original path: every option, then the median riding one's rows (as _itins() would pick)."""
+            opts = []
+            for i, t in enumerate(trips):
+                if all(str(leg.transport_mode).split(".")[-1] == "WALK" for leg in t.legs):
+                    continue
+                opts.append((sum(leg.travel_time.total_seconds() / 60.0 for leg in t.legs)
+                             + sum(leg.wait_time.total_seconds() / 60.0 for leg in t.legs), i))
+            if not opts:
+                return pandas.DataFrame([], columns=columns)
+            opts.sort()
+            t = trips[opts[len(opts) // 2][1]]
+            return pandas.DataFrame([[from_id, to_id, 0] + seg for seg in t.as_table()], columns=columns)
+
+        def median_trip(self):
+            """TripPlanner.transit_paths' loop on numbers; the median riding trip built as r5py builds it, or None."""
+            request = copy.copy(self.request)
+            midnight = self.request.departure.replace(hour=0, minute=0, second=0, microsecond=0)
+            suboptimal_minutes = max(self.request._regional_task.suboptimalMinutes, 0)
+            tl = self.transport_network.transit_layer
+
+            def list_supplier_callback(departure_time):
+                return com.conveyal.r5.profile.SuboptimalDominatingList(suboptimal_minutes)
+
+            router = com.conveyal.r5.profile.McRaptorSuboptimalPathProfileRouter(
+                self.transport_network, request, self._transit_access_times, self._transit_egress_times,
+                list_supplier_callback, None, True)
+            router.route()
+            final = {}   # as r5py's dict: the last state listed for each departure time
+            for departure_time, states in zip(router.finalStatesByDepartureTime.keys(),
+                                              router.finalStatesByDepartureTime.values()):
+                for state in list(states):
+                    final[int(departure_time)] = state
+            access_secs = {m: dict(zip(*v)) for m, v in self._fast_access[0].items()}
+            egress_secs = {m: dict(zip(*v)) for m, v in self._fast_egress[0].items()}
+            transfer_secs = {}
+            last_access, last_egress = {}, {}   # stop -> (departure, arrival) as last set on the shared leg
+            trips = []    # (key, travel seconds per leg, wait seconds per leg, riding, final state)
+            keys = {}     # key -> the (pattern, board, alight) of each ride, per trip kept with that key
+            hop_cache = {}
+
+            def same_rides(p1, p2):
+                """r5py compares a ride's geometry and distance, not its pattern: two patterns can share both."""
+                for x, y in zip(p1, p2):
+                    if x != y and ride_shape(self, x, hop_cache) != ride_shape(self, y, hop_cache):
+                        return False
+                return True
+            for _dep, state in final.items():
+                key, travel, wait, riding, rides = [], [], [], False, []
+                s = state
+                while s:
+                    if s.stop == -1:   # egress: the shortest over the egress modes, as r5py's min()
+                        stop = int(s.back.stop)
+                        secs = min(v[stop] for v in egress_secs.values() if stop in v)
+                        dep = midnight + datetime.timedelta(seconds=int(s.back.time)) + tp.ONE_MINUTE
+                        last_egress[stop] = (dep, dep + datetime.timedelta(seconds=secs))
+                        key.append(("E", stop)); travel.append(secs); wait.append(0)
+                    elif s.back is None:   # access
+                        stop = int(s.stop)
+                        secs = min(v[stop] for v in access_secs.values() if stop in v)
+                        arr = midnight + datetime.timedelta(seconds=int(s.time))
+                        last_access[stop] = (arr - datetime.timedelta(seconds=secs), arr)
+                        key.append(("A", stop)); travel.append(secs); wait.append(0)
+                    elif s.pattern == -1:   # transfer
+                        a, b = int(s.back.stop), int(s.stop)
+                        if (a, b) not in transfer_secs:
+                            transfer_secs[(a, b)] = transfer_duration(self, a, b)
+                        secs = transfer_secs[(a, b)]
+                        bt, t = int(s.back.time), int(s.time)
+                        key.append(("T", a, b, bt, t)); travel.append(secs); wait.append(t - bt - secs + 60)
+                    else:   # a ride
+                        bt, board, t = int(s.back.time), int(s.boardTime), int(s.time)
+                        route = int(tl.trip_patterns[s.pattern].routeIndex)
+                        key.append(("R", route, int(s.back.stop), int(s.stop), board, t, bt))
+                        travel.append(t - board); wait.append(board - bt); riding = True
+                        rides.append((int(s.pattern), int(s.boardStopPosition), int(s.alightStopPosition)))
+                    s = s.back
+                key, rides = tuple(reversed(key)), tuple(reversed(rides))
+                # r5py: "R5 sometimes reports the same path more than once, skip duplicates"
+                if any(same_rides(rides, r) for r in keys.get(key, [])):
+                    continue
+                keys.setdefault(key, []).append(rides)
+                trips.append((key, list(reversed(travel)), list(reversed(wait)), riding, state))
+            opts = []
+            for i, (_k, travel, wait, riding, _s) in enumerate(trips):
+                if riding:
+                    opts.append((sum(x / 60.0 for x in travel) + sum(x / 60.0 for x in wait), i))
+            if not opts:
+                return None
+            opts.sort()
+            state = trips[opts[len(opts) // 2][1]][4]
+            return build_trip(self, state, midnight, last_access, last_egress)
+
+        def ride_shape(self, ride, cache):
+            """(geometry as WKB, distance) of a ride's hops, as r5py builds them for a TransitLeg."""
+            if ride not in cache:
+                tl = self.transport_network.transit_layer
+                pattern, b, a = ride
+                hops = list(tl.trip_patterns[pattern].getHopGeometries(tl))[b:a]
+                g = tp.shapely.line_merge(tp.shapely.MultiLineString([tp.shapely.from_wkt(str(h.toText())) for h in hops]))
+                cache[ride] = (g.wkb, tp.shapely.ops.transform(self._crs_transformer_function, g).length)
+            return cache[ride]
+
+        def transfer_duration(self, a, b):
+            """Seconds of r5py's _transit_transfer_path(a, b), without its geometry."""
+            request = copy.copy(self.request)
+            router = StreetRouter(self.transport_network.street_layer)
+            router.profileRequest = request
+            router.streetMode = tp.TransportMode.WALK
+            get = self.transport_network.transit_layer._transit_layer.getCoordinateForStopFixed
+            fa, fb = get(a), get(b)
+            router.setOrigin(fa.getY() / tp.COORDINATE_CORRECTION_FACTOR, fa.getX() / tp.COORDINATE_CORRECTION_FACTOR)
+            router.setDestination(fb.getY() / tp.COORDINATE_CORRECTION_FACTOR, fb.getX() / tp.COORDINATE_CORRECTION_FACTOR)
+            router.route()
+            st = router.getState(router.getDestinationSplit())
+            return int(StreetPath(st, self.transport_network, False).getDuration())
+
+        def build_trip(self, state, midnight, last_access, last_egress):
+            """One final state's Trip, leg for leg as TripPlanner.transit_paths builds it."""
+            tl = self.transport_network.transit_layer
+            trip = tp.Trip()
+            while state:
+                if state.stop == -1:
+                    stop = int(state.back.stop)
+                    leg = min([self._transit_egress_paths[m][stop] for m in self._transit_egress_paths])
+                    leg.wait_time = tp.ZERO_SECONDS
+                    leg.departure_time, leg.arrival_time = last_egress[stop]
+                elif state.back is None:
+                    stop = int(state.stop)
+                    leg = min([self._transit_access_paths[m][stop] for m in self._transit_access_paths])
+                    leg.wait_time = tp.ZERO_SECONDS
+                    leg.departure_time, leg.arrival_time = last_access[stop]
+                elif state.pattern == -1:
+                    leg = self._transit_transfer_path(state.back.stop, state.stop)
+                    leg.departure_time = midnight + datetime.timedelta(seconds=state.back.time) + tp.ONE_MINUTE
+                    leg.arrival_time = leg.departure_time + leg.travel_time
+                    leg.wait_time = (datetime.timedelta(seconds=(state.time - state.back.time)) - leg.travel_time
+                                     + tp.ONE_MINUTE)
+                else:
+                    pattern = tl.trip_patterns[state.pattern]
+                    start_stop_id = tl.get_stop_id_from_index(state.back.stop).split(":")[1]
+                    end_stop = tl.get_stop_id_from_index(state.stop)
+                    route = tl.routes[pattern.routeIndex]
+                    hops = list(pattern.getHopGeometries(tl))[state.boardStopPosition:state.alightStopPosition]
+                    geometry = tp.shapely.line_merge(tp.shapely.MultiLineString(
+                        [tp.shapely.from_wkt(str(g.toText())) for g in hops]))
+                    leg = tp.TransitLeg(
+                        transport_mode=tp.TransportMode(
+                            com.conveyal.r5.transit.TransitLayer.getTransitModes(route.route_type).toString()),
+                        departure_time=midnight + datetime.timedelta(seconds=state.boardTime),
+                        distance=tp.shapely.ops.transform(self._crs_transformer_function, geometry).length,
+                        travel_time=datetime.timedelta(seconds=(state.time - state.boardTime)),
+                        wait_time=datetime.timedelta(seconds=(state.boardTime - state.back.time)),
+                        feed=str(end_stop.split(":")[0]), agency_id=str(route.agency_id), route_id=str(route.route_id),
+                        start_stop_id=str(start_stop_id), end_stop_id=str(end_stop.split(":")[1]), geometry=geometry)
+                trip = leg + trip
+                state = state.back
+            return trip
+
+        _MRI = MedianRiding
+    return _MRI(transport_network, origins=origins, destinations=destinations, **kw)

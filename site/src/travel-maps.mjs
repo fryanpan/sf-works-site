@@ -6,9 +6,9 @@
 // onto the public site? I think they're good enough to go out." Each map is a whole HTML document written by its
 // generator in tools/travel/ (comfort-map.py --site, convenience-map.py --html --site) into site/data/<map>/page.html,
 // with its data files beside it. The page module fills the map head and the colour tokens here, at build time, so the
-// published map draws on the same base map as every other map on the site, and adds the Draft tag, the way back to
+// published map draws on the same base map as every other map on the site, and adds the way back to
 // the site and the trailing slash its relative data fetches need. Published as listed drafts (src/directory.mjs):
-// marked Draft, with "(Draft)" in their titles, and listed like published pages.
+// "(Draft)" in their titles, and listed like published pages.
 
 import fs from "node:fs";
 import nodePath from "node:path";
@@ -42,8 +42,6 @@ const PERSON = /\bBryan\b/;
 const CSS = `<style>
 .sfw-crumb { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
 .sfw-crumb a { color: inherit; }
-.sfw-draft { display: inline-block; vertical-align: middle; font: 600 11px/1 "Public Sans", system-ui, sans-serif; letter-spacing: 0.02em;
-  color: var(--grey-dark); border: 1px solid var(--grey-dark); border-radius: 4px; padding: 3px 6px; margin-left: 6px; margin-left: 4px; }
 </style>`;
 // A page reached without its trailing slash fetches its data files from the folder above, so add the slash first.
 const SLASH = `<script>if (!/\\/$/.test(location.pathname)) history.replaceState(null, "", location.pathname + "/" + location.search + location.hash);</script>`;
@@ -67,8 +65,9 @@ export function mapPage(dir, { edits = [], fill = {} }) {
   // The generator's code comments cite the person who asked for each choice; the published page leaves them out.
   html = html.replace(/\/\*[\s\S]*?\*\//g, (c) => (PERSON.test(c) ? "" : c)).replace(/[ \t]*\/\/ [^\n]*/g, (c) => (PERSON.test(c) ? "" : c));
   if (PERSON.test(html)) throw new Error(`${dir}/page.html: a person's name is left after the comments were taken out`);
-  // The Draft tag sits on the site bar, not in the <h1>, whose text the convenience map rewrites as the view changes.
+  // The way back to the site sits above the <h1>. No Draft tag here: the <h1> already ends "(Draft)" (draftTitle), and
+  // saying it twice fails the tool guide's one-place-per-fact check.
   const h1 = html.indexOf("<h1");
   if (h1 < 0) throw new Error(`${dir}/page.html: no <h1>`);
-  return `${html.slice(0, h1)}<p class="sfw-crumb"><a href="/">SF Works</a> › <a href="/transportation">Mobility</a> <span class="sfw-draft">Draft</span></p>\n      ${html.slice(h1)}`;
+  return `${html.slice(0, h1)}<p class="sfw-crumb"><a href="/">SF Works</a> › <a href="/transportation">Mobility</a></p>\n      ${html.slice(h1)}`;
 }

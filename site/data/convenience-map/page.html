@@ -1168,10 +1168,11 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (i == null) {
       el.innerHTML = S.kind === "all"
         ? "<h3>Residents free to not drive</h3><table><tr><th>Trip</th><th class=\"v\">Residents</th><th class=\"v\">Share</th></tr>" + KINDS.map(function (k) { var pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k]; return '<tr><td><a href="#" data-k="' + k + '">' + esc(LABEL[k]) + (k === "work" ? " (commuters)" : "") + '</a></td><td class="v">' + n0(pk[0]) + '</td><td class="v">' + (pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0) + "%</td></tr>"; }).join("") + "</table><p class=\"hint\">Tap a block or trip</p>"
-        : "<h3>" + esc(LABEL[S.kind]) + "</h3><p class=\"hint\">Tap a block for minutes</p>";
+        : "<p class=\"route\"><b>" + C.shareText(S.kind) + " free to not drive</p><p class=\"hint\">Tap a block for minutes</p>";   // the Trip menu already names the trip; the panel gives its citywide figure
       return;
     }
-    var h = "<h3>Census block " + D.geoid[i].slice(5) + "</h3><p class=\"meta\">" + n0(D.pop[i]) + " residents</p>";
+    // the resident count only in the all-trips table: one trip's line below carries its own count of people
+    var h = "<h3>Census block " + D.geoid[i].slice(5) + "</h3>" + (S.kind === "all" ? "<p class=\"meta\">" + n0(D.pop[i]) + " residents</p>" : "");
     if (S.kind === "all") {
       h += "<table><tr><th>Trip</th><th>Best option</th><th class=\"v\">Min</th><th class=\"v\">vs. car</th></tr>";
       KINDS.forEach(function (k) {

@@ -47,10 +47,13 @@ times the sum over levels of the level's share of the line's weekday reads in th
 (its factor - 1). Buses only: light rail, the F and cable cars send no passenger counts in that feed, so their rides
 carry no crowding penalty. A line-direction-hour with fewer than MIN_READS reads is left unadjusted and counted.
 
-Writes per trip [excess wait minutes, crowding penalty minutes] or null (no Muni trip), plus coverage counts.
+Writes per trip [excess wait minutes, crowding penalty minutes] or null (no Muni trip), plus coverage counts: rides
+not matched to a stop (bus_unmatched: excess wait but no crowding, since the direction is unknown), bus rides matched
+but with too few reads in that hour (bus_no_reads), and trips the adjustment pushes past LIMIT_MIN (past_limit_*),
+which drop off the map as no Muni trip.
 Checks (a failure exits 1 and keeps the old file): transit-only.json's GTFS hash matches --gtfs; every near trip with
-minutes has an entry; at least MIN_MATCH of transit legs matched to stops; excess wait per boarding within
--EWT_ABS..EWT_ABS; a crowding penalty never above (the top factor - 1) times 60 minutes. Idempotent: no run date,
+minutes has an entry; at least MIN_MATCH of transit legs matched to stops, and MIN_LINE_MATCH on each line with
+LINE_MATCH_N rides or more; excess wait per trip within -4 EWT_ABS..4 EWT_ABS (a trip boards up to about four times); a crowding penalty never above (the top factor - 1) times 60 minutes. Idempotent: no run date,
 rounded, keys sorted.
 """
 import pathlib, sys  # noqa: E401
@@ -101,7 +104,10 @@ def ukdft_factor(load):
 
 LEVEL_FACTOR = {k: round(ukdft_factor(v), 4) for k, v in LEVEL_LOAD.items()}
 BUS_MODES = {"BUS"}
-MATCH_M = 40.0        # a leg end this close to a stop its route serves is that stop (R5 snaps stops to the street; 99% within 16 m on a sample)
+MATCH_M = 90.0        # a leg end this close to a stop its route serves is that stop, nearest first (R5 snaps stops to the street; 99% within 16 m on a sample, but downtown terminals such as the 15 at Sutter and Sansome and the Transit Center bays sit 42 to 82 m off)
+MIN_LINE_MATCH = 0.90   # each line with LINE_MATCH_N or more rides matches at least this share, so one line's misses can't hide in the citywide MIN_MATCH
+LINE_MATCH_N = 100
+LIMIT_MIN = 60        # convenience-map.py LIMIT_MIN: a trip the adjustment pushes past it drops off the map, counted here
 BOARD_HOUR = traffic_periods.TRIP_HOURS[PERIOD]   # the hour of boarding where R5's clock time is not carried (--period sets it)
 NEAREST_HOURS = 1     # a line with no excess wait figure in the boarding hour takes one an hour either side
 MIN_READS = 60        # crowding_by_hour.py's MIN_LINE_HOUR_READS
@@ -258,6 +264,9 @@ def adjust(a):
             mode, route, c = leg[0], leg[1], leg[2]
             if mode == "WALK":
                 continue
+            if not route:   # R5 artefact: a transit leg with no route and no length; not a boarding
+                cov["blank_route"] += 1
+                continue
             cov["boardings"] += 1
             by_line[route]["boardings"] += 1
             r5_dep, r5_ride = (leg[3], leg[4]) if len(leg) > 3 else (None, None)
@@ -282,18 +291,33 @@ def adjust(a):
                 cov["not_bus"] += 1
                 by_line[route]["not_bus"] += 1
                 continue
-            sh = CR.get((route, g[0], hr)) if g else None
+            if g is None:   # no stops, so no direction: excess wait only
+                cov["bus_unmatched"] += 1
+                by_line[route]["bus_unmatched"] += 1
+                continue
+            sh = CR.get((route, g[0], hr))
             if sh is None or sh[0] is None or sh[1] < MIN_READS or ride is None:
-                cov["bus_no_crowding"] += 1
-                by_line[route]["bus_no_crowding"] += 1
+                cov["bus_no_reads"] += 1
+                by_line[route]["bus_no_reads"] += 1
                 continue
             cov["bus_crowding"] += 1
             cm += ride * sh[0]
         return [round(ew, 2), round(cm, 2)]
 
+    def past(t, adj, grp):
+        """Count a trip on time by the schedule that the adjustment pushes past LIMIT_MIN (convenience-map.py tnear and
+        tpair, with its whole-minute midpoint for the matrix's minutes)."""
+        if t is None or adj is None:
+            return
+        t = t + 0.5 if grp != "near" and float(t).is_integer() else t
+        if t <= LIMIT_MIN < round(t + adj[0] + adj[1], 1):
+            cov["past_limit_" + grp] += 1
+
     out = {"near": {}, "high": None, "work": None}
     for k, rows in sorted(TO["near"].items()):
         out["near"][k] = [None if x is None else trip(x["legs"]) for x in rows]
+        for x, a in zip(rows, out["near"][k]):
+            past(None if x is None else x["min"], a, "near")
     cov_near = dict(cov)
     nb = len(TO["geoid"])
     if L is not None:
@@ -311,6 +335,7 @@ def adjust(a):
                     miss_h += ("h|%d|%d" % (b, j)) in routed
                     continue
                 out["high"][b][j] = trip(legs["legs"])
+                past(v, out["high"][b][j], "high")
         out["work"] = [None] * len(TO["work"])
         for i, v in enumerate(TO["work"]):
             if v is None or v == 0:
@@ -320,6 +345,7 @@ def adjust(a):
                 miss_w += ("w|%d" % i) in routed
                 continue
             out["work"][i] = trip(legs["legs"])
+            past(v, out["work"][i], "work")
         cov["high_no_itinerary"], cov["work_no_itinerary"] = miss_h, miss_w
         cov["high_routed"] = sum(k[0] == "h" for k in routed)
         cov["work_routed"] = sum(k[0] == "w" for k in routed)
@@ -328,7 +354,8 @@ def adjust(a):
         "near_only": cov_near, "all": dict(sorted(cov.items())),
         "lines": {r: dict(sorted(by_line[r].items())) for r in lines_used},
         "lines_without_ewt": [r for r in lines_used if by_line[r]["no_ewt"]],
-        "bus_lines_without_crowding": [r for r in lines_used if by_line[r]["bus_no_crowding"]],
+        "bus_lines_unmatched": [r for r in lines_used if by_line[r]["bus_unmatched"]],
+        "bus_lines_without_reads": [r for r in lines_used if by_line[r]["bus_no_reads"]],
         "r5_ride_minus_gtfs_ride": None if not r5_vs_gtfs else {
             "n": len(r5_vs_gtfs), "median": round(statistics.median(r5_vs_gtfs), 2),
             "p05": round(sorted(r5_vs_gtfs)[len(r5_vs_gtfs) // 20], 2),
@@ -351,6 +378,9 @@ def checks(d):
     c = d["coverage"]["all"]
     if c["boardings"] and 1 - c.get("unmatched", 0) / c["boardings"] < MIN_MATCH:
         bad.append("only %.1f%% of rides matched to stops" % (100 - 100 * c.get("unmatched", 0) / c["boardings"]))
+    for r, lc in d["coverage"]["lines"].items():
+        if lc.get("boardings", 0) >= LINE_MATCH_N and 1 - lc.get("unmatched", 0) / lc["boardings"] < MIN_LINE_MATCH:
+            bad.append("line %s: only %d of %d rides matched to stops" % (r, lc["boardings"] - lc.get("unmatched", 0), lc["boardings"]))
     TO = read(TO_FILE)
     for k, rows in d["near"].items():
         for x, t in zip(rows, TO["near"][k]):
@@ -373,7 +403,8 @@ def checks(d):
 def keys():
     """The high school and commute pairs whose verdict at the page's default cut (KEY_CUT) or below can turn on the
     Muni minutes: Muni within KEY_CUT of the car. The comfortable walk doesn't rule a pair out, since at a stricter
-    comfort tier the walk can be slower than Muni (convenience-map.py TIERS). An adjustment only adds minutes (and so
+    comfort tier the walk can be slower than Muni (convenience-map.py TIERS). An adjustment adds minutes, bar a negative
+excess wait, which is rare and under half a minute (and so
     does scoring the walk legs' comfort, convenience-map.py --muni-walk), so any other pair keeps its verdict at those
     cuts; their minutes stay on the schedule. convenience-map.py --muni-legs routes the same pairs for the walk legs. The car is the build's: drive plus each end's parking, the home end taken at its block group's longest."""
     TO, HM, HS, R = read(TO_FILE), read(OUT / "high.json"), read(OUT / "high-schools.json"), read(OUT / "routes.json")
@@ -486,7 +517,8 @@ def main():
         write_json(str(ADJ_FILE), d, separators=(",", ":"), sort_keys=True)
     print(json.dumps(d["coverage"]["all"]), file=sys.stderr)
     print("lines without excess wait:", d["coverage"]["lines_without_ewt"], file=sys.stderr)
-    print("bus lines without crowding:", d["coverage"]["bus_lines_without_crowding"], file=sys.stderr)
+    print("bus lines with unmatched rides:", d["coverage"].get("bus_lines_unmatched"), file=sys.stderr)
+    print("bus lines without crowding reads:", d["coverage"].get("bus_lines_without_reads"), file=sys.stderr)
     print("R5 ride minus GTFS ride:", d["coverage"]["r5_ride_minus_gtfs_ride"], file=sys.stderr)
 
 

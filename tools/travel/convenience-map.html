@@ -341,19 +341,22 @@ __CORE_JS__
     ready = true; paint();
     if (D.markers) getJSON("markers.json").then(function (x) { MK = x; placeMarkers(); }).catch(function () {});
     var onCircle = function (e) { return map.getLayer("sp-c-b") && map.queryRenderedFeatures(e.point, { layers: ["sp-c" + RT_SUF[ACT]] }).length; };
-    var tapBlock = tapOnly(function (e) { var f = e.features && e.features[0]; if (!f || onCircle(e)) return;
-      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); render();
-      if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); });
-    // The tap answers at once: the block is outlined and its route file is on its way while tapOnly waits out the
-    // double-tap window. A double tap only zooms, so the outline goes back to the selected block once that window ends.
-    var selBack = null;
+    // A tap selects the block at once, so its route is on its way with no wait. A double tap only zooms: MapLibre fires
+    // click twice before its dblclick, and the second click puts back the selection the first one made. The phone's
+    // scroll to the panel waits out the double-tap window.
+    var prevSel = null, lastTap = 0, scrollT = null;
     map.on("click", "b-fill", function (e) {
-      var f = e.features && e.features[0];
-      if (f && !onCircle(e)) {
-        map.setFilter("b-sel", ["==", ["get", "i"], f.properties.i]); fetchBlock(f.properties.i);
-        clearTimeout(selBack); selBack = setTimeout(function () { map.setFilter("b-sel", ["==", ["get", "i"], S.sel == null ? -1 : S.sel]); }, 400);
+      var f = e.features && e.features[0]; if (!f || onCircle(e)) return;
+      var now = Date.now();
+      clearTimeout(scrollT);
+      if (prevSel && now - lastTap < 300) {
+        S.sel = prevSel.sel; S.spSel = prevSel.spSel; S.rm = prevSel.rm; prevSel = null; lastTap = 0;
+        render(); if (S.sel != null) loadRoute(S.sel);
+        return;
       }
-      tapBlock(e);
+      prevSel = { sel: S.sel, spSel: S.spSel, rm: S.rm }; lastTap = now;
+      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); render();
+      scrollT = setTimeout(function () { prevSel = null; if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 300);
     });
     map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (!f || S.sel != null) return; card(f.properties.i, true); map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null) card(null); });
@@ -410,7 +413,22 @@ __CORE_JS__
   var PLACES_ALL = false, RP = {};
   // a block's route file, fetched once (the tap starts it before the block is selected; loadRoute() waits on it)
   function startVer() { if (!VER) VER = RV ? getJSON("routes/version.json?t=" + Date.now()).then(function (x) { return x.v === RV; }, function () { return true; }) : Promise.resolve(true); }
+  // A block's minutes on the public site (D.rows_chunk, site/src/convenience-lite.mjs): the page carries only whether
+  // each trip exists, and the block's rows file, D.rows_chunk blocks to a file, fills in its minutes when its panel
+  // opens. Another time of day's data (data-<period>.js) carries full rows, so only the page's own rows are filled.
+  var ROWS0 = D.rows, ROWC = D.rows_chunk || 0, ROWP = {}, ROWOK = {};
+  function needRows(i) {
+    if (!ROWC || i == null || ROWOK[i] || D.rows !== ROWS0) return null;
+    var c = Math.floor(i / ROWC);
+    if (!ROWP[c]) {
+      ROWP[c] = fetch("rows/" + c + ".json").then(function (r) { if (!r.ok) throw new Error("rows/" + c + ".json " + r.status); return r.json(); })
+        .then(function (x) { x.forEach(function (row, j) { ROWS0[c * ROWC + j] = row; ROWOK[c * ROWC + j] = 1; }); });
+      ROWP[c].catch(function () { delete ROWP[c]; });
+    }
+    return ROWP[c];
+  }
   function fetchBlock(i) {
+    needRows(i);
     if (!D.routes || i == null) return null;
     startVer();
     if (!RP[i]) { RP[i] = getJSON("routes/" + i + ".json").then(function (x) { x = unpack(x); RC[i] = x; return x; }); RP[i].catch(function () { delete RP[i]; }); }
@@ -430,7 +448,7 @@ __CORE_JS__
     // nothing; a build without a stamp skips the check
     startVer();
     setTimeout(function () { if (S.sel === i && (!RT || RT.i !== i)) { SLOW = i; card(S.sel); } }, 300);
-    Promise.all([p, b, VER]).then(function (v) { if (S.sel !== i || !D.routes) return; RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); card(S.sel); })
+    Promise.all([p, b, VER, needRows(i)]).then(function (v) { if (S.sel !== i || !D.routes) return; RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); card(S.sel); })
       .catch(function () { if (S.sel !== i) return; RT = { i: i, data: {}, err: "fail" }; drawRoute(); card(S.sel); });
   }
   var SPREAD = { work: 1, high: 1 };
@@ -825,6 +843,14 @@ __CORE_JS__
       el.innerHTML = S.kind === "all"
         ? "<h3>Residents free to not drive</h3><table><tr><th>Trip</th><th class=\"v\">Residents</th><th class=\"v\">Share</th></tr>" + KINDS.map(function (k) { var pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k]; return '<tr><td><a href="#" data-k="' + k + '">' + esc(LABEL[k]) + (k === "work" ? " (commuters)" : "") + '</a></td><td class="v">' + n0(pk[0]) + '</td><td class="v">' + (pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0) + "%</td></tr>"; }).join("") + "</table><p class=\"hint\">Tap a block or trip</p>"
         : "";   // a picked trip's citywide figure and the hint to tap a block are above the map (#fig, #maphint)
+      return;
+    }
+    // a block whose minutes are still on their way says so, and draws when they land
+    var rowsP = needRows(i), head = "<h3>Census block " + D.geoid[i].slice(5) + "</h3>";
+    if (rowsP) {
+      el.innerHTML = head + '<p class="hint">Loading…</p>';
+      rowsP.then(function () { if (S.sel === i) card(i); else if (S.sel == null && hover) card(i, true); },
+        function () { if (S.sel === i) el.innerHTML = head + '<p class="route">The figures didn\'t load. <a href="#" class="reload" onclick="location.reload();return false">Reload</a></p>'; });
       return;
     }
     // the resident count only in the all-trips table: one trip's line below carries its own count of people

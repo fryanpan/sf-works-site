@@ -1,0 +1,55 @@
+#!/usr/bin/env node
+// The convenience map's light data (src/convenience-lite.mjs) draws the same map as the full data: the page logic
+// (tools/travel/convenience-map-core.js) over each gives the same shade for every block, trip type and mode, and the
+// same counts, in all of SF and in every district, with every set of mode boxes and with the car switch on. And the
+// rows files put every block's full row back.
+//
+//   node site/tests/convenience-lite-test.mjs
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import assert from "node:assert/strict";
+
+import { ROOT } from "../scripts/lib/repo.mjs";
+import { liteData, ROWS_CHUNK } from "../src/convenience-lite.mjs";
+
+const CORE = fs.readFileSync(path.join(ROOT, "tools/travel/convenience-map-core.js"), "utf8");
+const STEP = /^const STEP = ([0-9e.]+);/m.exec(fs.readFileSync(path.join(ROOT, "site/src/maplibre.mjs"), "utf8"))[1];
+const FULL = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/convenience-map/data.json"), "utf8"));
+const { data: LITE, chunks } = liteData(FULL);
+
+// (each core runs in its own realm, so its objects are compared as JSON)
+function core(D) {
+  const ctx = { window: {}, document: {}, navigator: {}, location: { href: "" } };
+  vm.createContext(ctx);
+  vm.runInContext(CORE.replace("__STEP__", STEP), ctx);
+  return ctx.window.CMCore(JSON.parse(JSON.stringify(D)));
+}
+const A = core(FULL), B = core(LITE);
+const MODES = ["best", "transit", "walk_c", "bike_c"];
+let checks = 0;
+
+for (const car of A.hasCar ? [false, true] : [false]) {
+  A.setCar(car); B.setCar(car);
+  for (const mask of [7, 1, 2, 4, 3, 5, 6]) {
+    A.setModes(mask); B.setModes(mask);
+    for (const d of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+      A.setDistrict(d); B.setDistrict(d);
+      assert.equal(JSON.stringify(B.COUNT), JSON.stringify(A.COUNT), `car ${car}, modes ${mask}, district ${d}: the count of competitive trip types`);
+      assert.equal(JSON.stringify(B.perKind), JSON.stringify(A.perKind), `car ${car}, modes ${mask}, district ${d}: each trip type's people`);
+      assert.equal(B.WS, A.WS, `car ${car}, modes ${mask}, district ${d}: work's share`);
+      checks += 3;
+    }
+    A.setDistrict(0); B.setDistrict(0);
+    for (const k of A.KINDS) for (const m of MODES) {
+      for (let i = 0; i < FULL.pop.length; i++) {
+        if (A.colorFor(i, k, m) !== B.colorFor(i, k, m)) assert.fail(`car ${car}, modes ${mask}: block ${i} ${k} ${m} shades ${B.colorFor(i, k, m)} on the light data, ${A.colorFor(i, k, m)} on the full`);
+      }
+      checks++;
+    }
+  }
+}
+assert.deepEqual(chunks.flat(), FULL.rows, "the rows files hold every block's full row, in order");
+assert.equal(chunks.length, Math.ceil(FULL.rows.length / ROWS_CHUNK));
+assert.ok(!LITE.params.muni_waits || !LITE.params.muni_waits.adjust, "Muni's wait table is left out");
+console.log(`ok: the light data shades and counts as the full data (${checks} checks), and its ${chunks.length} rows files hold every row`);

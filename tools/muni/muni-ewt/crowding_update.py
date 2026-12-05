@@ -32,8 +32,8 @@ Which days and hours count is optimizer_crowding.service_hours: an hour with few
 dropped, and a day counts with at least 16 of its 21 hours (its docstring says why), so an overnight 511 outage costs
 an hour, not the day. The newest complete day's age is the quality step's check (transportation-quality.py, muni-crowding/newest-day).
 Outputs, each rewritten only when its bytes change (lib/stable.py): data/muni-ewt/optimizer/crowding_by_hour.csv
-and .json, crowding_levels_hour.csv, crowding_levels_along.csv, crowding_levels_peak_along.csv (weekday peak hours
-only, crowding_levels.py --peak-along) and crowding_levels.json.
+and .json, crowding_levels_hour.csv, crowding_levels_along.csv, crowding_levels_peak_stops.csv (weekday peak hours
+only, crowding_levels.py --peak-stops) and crowding_levels.json.
 Usage: ~/.venvs/sf-works-geo/bin/python -I tools/muni/muni-ewt/crowding_update.py [--update]
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
@@ -50,7 +50,7 @@ ROOT = paths.ROOT
 OUT = os.path.join(ROOT, "data", "muni-ewt", "optimizer")
 WINDOW_FILES = 29  # UTC day files read: 28 service days, each of which runs into the next UTC day
 NAMES = ["crowding_by_hour.csv", "crowding_by_hour.json", "crowding_levels_hour.csv", "crowding_levels_along.csv", "crowding_levels.json",
-         "crowding_levels_peak_along.csv"]
+         "crowding_levels_peak_stops.csv"]
 CROWDED_COLS = ("standing_room", "crushed", "full", "not_accepting")
 
 
@@ -142,7 +142,7 @@ def main(argv):
             print("crowding_update: FAIL crowding_by_hour.py's checks; outputs kept")
             return 1
         if CL.summarise(files, p("crowding_levels_hour.csv"), p("crowding_levels_along.csv"), p("crowding_levels.json"),
-                        p("crowding_levels_peak_along.csv")):
+                        p("crowding_levels_peak_stops.csv")):
             print("crowding_update: FAIL crowding_levels.py's checks; outputs kept")
             return 1
         errs = agree(tmp)

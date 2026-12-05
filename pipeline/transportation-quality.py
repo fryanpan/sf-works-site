@@ -2393,7 +2393,7 @@ def muni_crowding_checks(root):
     by_hour = _csv("data/muni-ewt/optimizer/crowding_by_hour.csv")
     levels = _csv("data/muni-ewt/optimizer/crowding_levels_hour.csv")
     along = _csv("data/muni-ewt/optimizer/crowding_levels_along.csv")
-    peak = _csv("data/muni-ewt/optimizer/crowding_levels_peak_along.csv")
+    peak = _csv("data/muni-ewt/optimizer/crowding_levels_peak_stops.csv")
     LV = ("empty", "many_seats", "few_seats", "standing_room", "crushed", "full", "not_accepting")
 
     def days(r):
@@ -2444,11 +2444,11 @@ def muni_crowding_checks(root):
         Each("muni-crowding/newest-day", days, fresh, "newest complete service day is at most %d days old on the VM" % CROWDING_MAX_AGE_DAYS),
         Each("muni-crowding/levels-add-up", levels, adds_up, "each row's level counts add up to its reads"),
         Each("muni-crowding/along-adds-up", along, adds_up, "each tenth's level counts add up to its reads"),
-        # weekday peak hours only (crowding_levels.py --peak-along), the white paper's peak-hour crowding map
-        Table("muni-crowding/levels-peak-along", peak, floor=300, max_drop=0.5, key=lambda x: (x["line"], x["direction"], x["period"], x["tenth"]),
-              required=["line", "period", "tenth", "reads"] + list(LV)),
-        Each("muni-crowding/peak-along-adds-up", peak, lambda x: adds_up(x) or (None if x["period"] in ("am", "pm") else "period " + x["period"]),
-             "each peak tenth's level counts add up to its reads, period am or pm"),
+        # weekday peak hours only, by stop (crowding_levels.py --peak-stops), the white paper's peak-hour crowding map
+        Table("muni-crowding/levels-peak-stops", peak, floor=3000, max_drop=0.5, key=lambda x: (x["line"], x["direction"], x["period"], x["stop"]),
+              required=["line", "period", "stop", "reads"] + list(LV)),
+        Each("muni-crowding/peak-stops-adds-up", peak, lambda x: adds_up(x) or (None if x["period"] in ("am", "pm") else "period " + x["period"]),
+             "each peak stop's level counts add up to its reads, period am or pm"),
         Each("muni-crowding/files-agree", pairs, agree, "both files hold the same reads and crowded reads"),
     ]
 

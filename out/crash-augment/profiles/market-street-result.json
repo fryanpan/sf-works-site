@@ -99,6 +99,60 @@
    }
   }
  },
+ "no_2021": {
+  "after_years": [
+   2022,
+   2023,
+   2024
+  ],
+  "measures": {
+   "crashes": {
+    "comparison_a_year": {
+     "after": 402.3,
+     "before": 452.0
+    },
+    "market_a_year": {
+     "after": 34.7,
+     "before": 70.5
+    },
+    "ratio_of_ratios": {
+     "high": 0.722,
+     "low": 0.423,
+     "mid": 0.552
+    }
+   },
+   "hurt": {
+    "comparison_a_year": {
+     "after": 480.7,
+     "before": 553.5
+    },
+    "market_a_year": {
+     "after": 38.3,
+     "before": 77.5
+    },
+    "ratio_of_ratios": {
+     "high": 0.761,
+     "low": 0.427,
+     "mid": 0.57
+    }
+   },
+   "ksi": {
+    "comparison_a_year": {
+     "after": 37.3,
+     "before": 37.5
+    },
+    "market_a_year": {
+     "after": 4.0,
+     "before": 10.0
+    },
+    "ratio_of_ratios": {
+     "high": 0.87,
+     "low": 0.185,
+     "mid": 0.402
+    }
+   }
+  }
+ },
  "people_hurt_change_pct": {
   "high": -52.1,
   "low": -16.7,

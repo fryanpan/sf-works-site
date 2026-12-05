@@ -2547,6 +2547,93 @@ def muni_optimizer_checks(root):
 
 
 CROWDING_MAX_AGE_DAYS = 2
+PEAK_MAX_AGE_DAYS = 7  # muni-peak: the newest crowding day the rush-hour maps draw, on the VM (40 off it)
+
+
+def muni_peak_checks(root):
+    """tools/muni/muni-ewt/muni_peak_data.py: site/data/muni-peak.json, weekday rush-hour crowding and excess wait on
+    every stop to stop stretch, for the muni-key embed's two maps (published as /embed/muni/peak.js). Here: at least
+    3,000 stretches and no fall of over a third, each with its line, toward, stop and coordinates, every figure in its
+    range and at least one on each stretch, the coordinates inside San Francisco, 30 lines or more on each map, the
+    read date not after today and no older than either input's, the newest crowding day at most PEAK_MAX_AGE_DAYS old on
+    the VM (40 off it, where the crowding can't refresh; SF_REFRESH_TODAY sets the day, to watch it fail), and the
+    excess-wait month ending at most OPTIMIZER_MAX_LAG_DAYS before the run."""
+    import datetime as _dt
+    rel = "site/data/muni-peak.json"
+
+    def head(r):
+        d = read_json(r, rel)
+        return None if d is None else [{k: v for k, v in d.items() if k != "seg"}]
+
+    def segs(r):
+        d = read_json(r, rel)
+        if d is None:
+            return None
+        L, N = d.get("lines") or [], d.get("names") or []
+        out = []
+        for s in d.get("seg") or []:
+            row = dict(zip(("line", "toward", "stop", "ewt", "crowd", "coords"), s))
+            for k, tab in (("line", L), ("toward", N), ("stop", N)):
+                row[k] = tab[row[k]] if isinstance(row.get(k), int) and 0 <= row[k] < len(tab) else None
+            out.append(row)
+        return out
+
+    def seg_ok(x):
+        bad = []
+        if x["ewt"] is None and x["crowd"] is None:
+            bad.append("no figure")
+        if x["ewt"] is not None and not -5 <= x["ewt"] <= 30:
+            bad.append("excess wait %s" % x["ewt"])
+        if x["crowd"] is not None and not 0 <= x["crowd"] <= 1:
+            bad.append("crowded share %s" % x["crowd"])
+        c = x["coords"] or []
+        if len(c) < 4 or len(c) % 2:
+            bad.append("%d coordinates" % len(c))
+        else:
+            lon = lat = 0
+            for i in range(0, len(c), 2):
+                lon, lat = lon + c[i], lat + c[i + 1]
+                if not (-12256000 <= lon <= -12234000 and 3769000 <= lat <= 3782000):
+                    bad.append("point %.5f,%.5f outside San Francisco" % (lon / 1e5, lat / 1e5))
+                    break
+        return "%s from %s: %s" % (x["line"], x["stop"], ", ".join(bad)) if bad else None
+
+    def maps_ok(h):
+        rows = segs(root) or []
+        e = {x["line"] for x in rows if x["ewt"] is not None}
+        c = {x["line"] for x in rows if x["crowd"] is not None}
+        return None if len(e) >= 30 and len(c) >= 30 else "%d lines with excess wait, %d with crowding, want 30 each" % (len(e), len(c))
+
+    def dates_ok(h):
+        today = _dt.date.fromisoformat(date_today())
+        bad = []
+        read, first, last, month = h.get("read"), h["crowd"].get("first"), h["crowd"].get("last"), h["ewt"].get("month")
+        if not read or read > today.isoformat():
+            bad.append("read %s after today" % read)
+        if read and last and read <= last:
+            bad.append("read %s not after the newest crowding day %s" % (read, last))
+        if not (first and last and first <= last):
+            bad.append("crowding days %s to %s" % (first, last))
+        limit = PEAK_MAX_AGE_DAYS if os.path.isdir(os.path.expanduser("~/muni-511/history")) else 40
+        if last and (today - _dt.date.fromisoformat(last)).days > limit:
+            bad.append("newest crowding day %s is over %d days old" % (last, limit))
+        y, m = int(month[:4]), int(month[5:7])
+        end = _dt.date(y + m // 12, m % 12 + 1, 1) - _dt.timedelta(days=1)
+        if (today - end).days > OPTIMIZER_MAX_LAG_DAYS:
+            bad.append("excess-wait month %s ended %d days ago" % (month, (today - end).days))
+        return "; ".join(bad) or None
+
+    return [
+        Table("muni-peak/head", head, floor=1, max_drop=None, required=["read", "ewt", "crowd", "bounds", "lines", "names"],
+              dates={"read": ("2026-11-01", "+0")}),
+        Table("muni-peak/stretches", segs, floor=3000, max_drop=0.33, required=["line", "toward", "stop", "coords"]),
+        Each("muni-peak/stretch", segs, seg_ok,
+             "a figure on every stretch, excess wait -5 to 30 min, crowded share 0 to 1, two points or more inside San Francisco"),
+        Each("muni-peak/maps", head, maps_ok, "at least 30 lines on each map"),
+        Each("muni-peak/dates", head, dates_ok,
+             "read not after today and after the newest crowding day; that day at most %d days old on the VM; "
+             "excess-wait month ended at most %d days back" % (PEAK_MAX_AGE_DAYS, OPTIMIZER_MAX_LAG_DAYS)),
+    ]
 
 
 SPECS = {
@@ -2719,6 +2806,9 @@ SPECS = {
     "muni-optimizer": Spec(["site/data/muni-optimizer/*.json"], muni_optimizer_checks,
                            "none: a build step, run when its inputs change", "nothing fetched",
                            "pipeline/venv-step.py tools/muni/muni-ewt/optimizer_build.py"),
+    "muni-peak": Spec(["site/data/muni-peak.json"], muni_peak_checks,
+                      "none: a build step, run when its inputs change", "nothing fetched",
+                      "tools/muni/muni-ewt/muni_peak_data.py"),
     "sfpd-crime": Spec(["data/extract/sfpd-person-crimes/*"], sfpd_crime_checks,
                        "DataSF rowsUpdatedAt for wg3w-h783, against the one recorded in meta.json",
                        "the newest 12 months and this year's and recent years' reports when it moved; older years from a cache of at most 90 days",

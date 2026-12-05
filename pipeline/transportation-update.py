@@ -478,6 +478,11 @@ STEPS = [
     # month at a time, so a new month lands within a day of posting.
     ("muni-site-data", "build", venv("muni-ewt/site_data.py"), ["site/data/muni.json", "site/data/muni-heat.json"], [], 0),
     ("muni-map", "build", venv("muni-ewt/muni_map.py"), ["site/data/muni-map.json"], [], 0),
+    # Weekday rush-hour crowding and excess wait on every stop to stop stretch (site/data/muni-peak.json, published as
+    # /embed/muni/peak.js for the white paper's muni-key embed, src/pages/embed-muni.mjs). Reads muni-map.json above,
+    # the muni-crowding step's peak-stops file and the muni-511 step's newest stoppeak month; fetches nothing. Its
+    # "read" date is the newest input's read date, never the run's. Interval: daily (the default), with the crowding.
+    ("muni-peak", "build", py("muni-ewt/muni_peak_data.py"), ["site/data/muni-peak.json"], [], 0),
     # The walking comfort score's per-block inputs: sidewalk widths, curb parking and street trees by cnn, from the
     # held DataSF copies the socrata step keeps current (4g86-grxu, 9ivs-nf5y, tkzw-k3nq).
     ("walk-inputs", "build", venv("walk-inputs.py"), ["data/extract/walk-inputs/blocks.json"], [], 0),

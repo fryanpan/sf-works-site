@@ -60,8 +60,9 @@ Counting rules (each one is also in the README):
   Where SF's check passes the test of the 2026-12-05 ruling (SF_MIDDLE: a
   comparison group that passes its placebo, windows of 2 years or more, an
   interval that could detect the study's middle, and no pandemic colouring),
-  it sets the middle instead, and the study's middle becomes the high. Each
-  pair records which it did.
+  it sets the middle for people hurt instead, and the study's middle becomes
+  their high. SF's checks count injury crashes of every severity, so KSI people
+  keep the study's own values. Each pair records which it did.
 - reach.json also nets out sites SF has already treated (treated: a fraction of
   the crashes reached and the units priced, or an exclusion in the place); a
   placed fix with no count says "most it could reach". Its cost replaces a
@@ -131,7 +132,9 @@ Counting rules (each one is also in the README):
 - Each stack's steps carry the cumulative figures with every effect at its low
   and at its high (same order and costs). The optimistic and pessimistic stacks
   replay greedy_by_people_hurt's fixes in its order with every effect at its
-  high (costs low) and its low (costs high), harmful lows included.
+  high (costs low) and its low (costs high), harmful lows included. The
+  optimistic stack then adds the fixes greedy_by_people_hurt left out because
+  their middle avoids no one, where their high does.
 - Fewer car trips: fixes/mode-shift.json gives the share of SF's car trips a fix removes, where a study measured
   fewer car trips, cars or miles (a cordon, a per-mile charge, parking cash-out, low traffic cells, a circulation
   plan), the miles it removes where measured, and where the removed trips go (mix). fix_lever applies modeshift.py's
@@ -529,14 +532,16 @@ SF_MIDDLE = {
 
 
 def sf_middle(ev, eff):
-    """The effect with SF's result as its middle, the study's middle as its high and the less hopeful low. SF's results
-    count all injury crashes, so an effect scoped to KSI only or mixed would be overwritten wrongly: stop instead."""
+    """The effect with SF's result as the middle for people hurt, the study's middle as their high and the less
+    hopeful low. SF's checks count injury crashes of every severity and can't tell a KSI effect from that, so KSI
+    people keep the study's own values (low, mid, high at the top level; effect.hurt carries the people hurt values).
+    An effect scoped to KSI only or mixed would be overwritten wrongly: stop instead."""
     if eff.get("scope") != "all":
         raise SystemExit("SF_MIDDLE: effect scope %r, SF's result is for all injury crashes" % eff.get("scope"))
     mid = 1 - ev["ratio"]
     k = {"low": min(eff["low"], 1 - ev["hi"], mid), "mid": mid, "high": max(eff["mid"], mid)}
-    out = {q: round(v, 6) for q, v in k.items()}
-    out["hurt"] = dict(out)
+    out = {q: round(eff[q], 6) for q in k}
+    out["hurt"] = {q: round(v, 6) for q, v in k.items()}
     out["scopes"] = {q: "all" for q in k}
     out["scope"] = "all"
     return out
@@ -2065,7 +2070,7 @@ def main():
                     raise SystemExit("SF_MIDDLE: %s has a speed_change effect, which SF's result would overwrite" % cid)
                 sf_note = {"sf_result": sm["what"], "sf_middle": round(1 - sm["ratio"], 4), "lane_mid": eff["mid"],
                            "source": _SF_SRC,
-                           "applied": "middle set to SF's result, the study's middle kept as the high (ruling of 2026-12-05)"}
+                           "applied": "people hurt: middle set to SF's injury crash result, the study's middle kept as the high (ruling of 2026-12-05); killed or seriously hurt: the study's own figure, since SF's check counts injury crashes only and the study has no separate KSI effect"}
                 eff = sf_middle(sm, eff)
             elif eff is not None and cid in SF_EVIDENCE:
                 ev = next((x for x in SF_EVIDENCE[cid] if x["modes"] is None or mode in x["modes"]), None)
@@ -2599,13 +2604,42 @@ def main():
                              % (seen[key], x["id"], name, sid))
                 seen[key] = x["id"]
     order = [x["id"] for x in stacks["greedy_by_people_hurt"]["steps"]]
+
+    def optimistic_order():
+        """greedy_by_people_hurt's order, then the fixes it left out because their middle avoids no one but whose
+        high does: added greedily at their high (costs low) on what the order before them leaves, so an optimistic
+        stack keeps every fix at its optimistic value rather than dropping it on the middle's sign."""
+        _, remk, remo = replay(order, "high", "low", with_rem=True)
+        out, added = list(order), set(order)
+        while True:
+            best = None
+            for f in sorted(stackable, key=lambda f: f["id"]):
+                if f["id"] in added or any((f["id"], a) in CONFLICTS for a in added):
+                    continue
+                dh, dk, new = apply(f, "high", remk, remo)
+                if dh <= 1e-9:
+                    continue
+                key = (f["annual_cost"]["low"] / dh, -dh, f["id"])
+                if best is None or key < best[0]:
+                    best = (key, f, new)
+            if best is None:
+                return out
+            _, f, (ix, nk, no) = best
+            for i, x, y in zip(ix, nk, no):
+                remk[i], remo[i] = x, y
+            out.append(f["id"])
+            added.add(f["id"])
+
     for label, eq, cq in (("optimistic", "high", "low"), ("pessimistic", "low", "high")):
-        st = {"steps": replay(order, eq, cq)}
-        sm = summarise(st, fill_in_order(order, eq, cq))
+        o_ = optimistic_order() if label == "optimistic" else order
+        st = {"steps": replay(o_, eq, cq)}
+        sm = summarise(st, fill_in_order(o_, eq, cq))
         stacks["greedy_by_people_hurt_" + label] = {
             "end": sm["end"], "at_budgets": sm["at_budgets"], "steps": st["steps"],
-            "note": "greedy_by_people_hurt's fixes in its order, every effect at its %s value (harmful ones included) "
-                    "and every cost at its %s value" % (eq, cq)}
+            "note": ("greedy_by_people_hurt's fixes in its order, every effect at its %s value (harmful ones included) "
+                     "and every cost at its %s value" % (eq, cq))
+                    + ("; then the fixes it left out whose high avoids people, added greedily at their high"
+                       if label == "optimistic" else "")}
     stacks["about"] = (
         "Sequential counting (TRL PPR844), crash by crash: each added fix acts only on the people the fixes before it "
         "left in each crash it reaches, so fixes that reach the same crashes, or nested places, are never credited "

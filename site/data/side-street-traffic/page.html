@@ -24,6 +24,8 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .key li { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; }
 .key .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sw { width: 22px; height: 5px; border-radius: 2px; flex: none; }
+/* Modelled blocks: the same ramp, dashed and lighter, so a guess never reads as a count. */
+.sw.dash { background: repeating-linear-gradient(90deg, #6a51a3 0 5px, transparent 5px 8px); opacity: 0.8; border-radius: 0; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; margin: 0 6px; }
 .ctx label { display: flex; gap: 7px; align-items: center; font-size: 13px; margin: 0 0 6px; cursor: pointer; }
 .ctx input { margin: 0; accent-color: var(--muted); }
@@ -95,7 +97,8 @@ dialog#about button { font: inherit; float: right; }
  <div id="map" role="img" aria-label="Map of San Francisco's streets by cars a minute at rush hour, residential blocks or every counted block, with blocks where residents asked SFMTA for speed humps"></div>
 </div>
 <dialog id="about"><button type="button" onclick="this.parentNode.close()">Close</button><h2>About the data</h2><p>The map shows 9,021 residential blocks: DataSF's street class 5 (residential) without a Muni line on it and not treated as a main street by the comfort map. Bus and main streets are drawn grey and left out of the counts, because they stay open as through routes.</p>
-<p><b>Cars at rush hour</b> are the <a href="/transportation/comfort-map/">comfort map</a>'s figures: two-way cars in the average hour of the busier of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm). A block's figure is counted by SFMTA or a resident's Telraam counter, modelled from SFCTA's SF-CHAMP travel model scaled to those counts, or carried along the street from a counted block. 2,263 blocks have one. Of the 1,248 over 2 cars a minute, 410 are counted and 838 are modelled or carried. The rest have no count or model and are grey, though the comfort map assumes about 170 cars an hour on them. In the morning peak alone, 721 blocks are over the line.</p>
+<p><b>Cars at rush hour</b> are the <a href="/transportation/comfort-map/">comfort map</a>'s figures: two-way cars in the average hour of the busier of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm). A block's figure is counted by SFMTA or a resident's Telraam counter, modelled from SFCTA's SF-CHAMP travel model scaled to those counts, or carried along the street from a counted block. 2,263 blocks have one. Of the 1,248 over 2 cars a minute, 410 are counted and 838 are modelled or carried. In the morning peak alone, 721 blocks are over the line.</p>
+<p><b>Modelled blocks</b> (dashed) are the 6,293 residential blocks with no count, no SF-CHAMP figure and no count to carry. Park, private and car-free roads (465 blocks) stay grey. We gave each one a rough daily figure from our own model, fitted to the counted blocks, and a range that held the count on about 8 in 10 counted blocks when we tested it. They're never in the totals above. The model follows <a href="https://arxiv.org/html/2510.18548v1">Yao and Graham's method</a> for minor roads in England and Wales. It's a quantile random forest over each block's street class, lanes, one-way status and speed limit, where it sits in the street network (how many shortest trips within a mile and three miles pass along it, and how far it is to an arterial), the busiest main street nearby, the nearest counts, people and jobs within a quarter mile and two thirds of a mile (2020 Census, LEHD 2023 jobs), the travel zone's land use (MTC), Muni lines and schools nearby, fitted to 1,606 counted blocks (<a href="https://github.com/fryanpan/sf-works-site/blob/main/tools/street-safety/block-volume-model.py">the code</a>). We tested it by hiding one neighborhood's counts at a time and predicting them from the rest. On counted residential blocks it explains 22% of the variation in log traffic, where the street class's median alone explains none, and the typical miss is 48% (585 cars a day). It's weakest at the ends: it puts the quietest blocks too high and the busiest too low. SFMTA counted many streets because residents asked for calming, so counted blocks lean busy and the quietest grey blocks probably read high too. A dashed block's colour is a guess; its range on tap says how rough.</p>
 <p><b>All counted streets</b> shows every block whose figure is a count, 1,606 of them, main and bus streets included: 1,518 from SFMTA's <a href="https://www.sfmta.com/TrafficCounts">traffic counts</a> (2014 to 2023), 49 from its <a href="https://www.sfmta.com/project-updates/2023-slow-streets-evaluation-report">2023 Slow Streets evaluation</a> and 39 from residents' <a href="https://telraam.net">Telraam</a> counters. Nothing modelled or carried is drawn there. Main streets carry far more than side streets, so the scale has a top class of 10 or more cars a minute. 926 counted blocks are over 2 cars a minute.</p>
 <p>206 of the busy blocks have a speed hump request. Compared like for like (counted against counted, modelled against modelled), quieter blocks have requests about as often. SFMTA counted many streets because residents applied, so the data can't say whether busy streets draw more requests.</p>
 <p><b>Speed hump requests</b> are SFMTA's resident applications in <a href="https://data.sfgov.org/d/abhw-ffzx">DataSF's mid-block traffic calming list</a>, as of 2026-11-30. Built means the devices are in. Accepted means the request passed SFMTA's screening and waits for design or construction. Not yet reviewed means SFMTA hasn't measured the street. Requests SFMTA turned down aren't in the data, so the map can't show them. SFMTA stopped taking new applications in July 2025.</p>
@@ -119,8 +122,8 @@ function start() {
   $("#upd").textContent = date;
   // Two views of one map: residential blocks (the whitepaper's claim) and every block with a count, main streets in.
   var view = "res";
-  var cnt = [0, 0, 0, 0, 0], cntC = [0, 0, 0, 0, 0], nofig = 0, bus = 0;
-  D.p.forEach(function (p) { if (p[0] >= 0) cnt[p[0]]++; else if (p[0] === -1) nofig++; else if (p[0] === -2) bus++; if (p[7] >= 0) cntC[p[7]]++; });
+  var cnt = [0, 0, 0, 0, 0], cntC = [0, 0, 0, 0, 0], nofig = 0, bus = 0, ours = 0;
+  D.p.forEach(function (p) { if (p[0] >= 0 && p[2] === 4) ours++; else if (p[0] >= 0) cnt[p[0]]++; else if (p[0] === -1) nofig++; else if (p[0] === -2) bus++; if (p[7] >= 0) cntC[p[7]]++; });
   var mon = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
   // One sourced line, the same in both views so nothing below it moves; the per-source split is in About.
   $("#src").innerHTML = n0(D.cnt.blocks) + ' blocks have a count, from <a href="https://www.sfmta.com/TrafficCounts" target="_blank" rel="noopener">SFMTA</a> (' + D.cnt.years.sfmta[0] + " to " + Math.max(D.cnt.years.sfmta[1], D.cnt.years.slow_streets[1]) + ') and residents\' <a href="https://telraam.net" target="_blank" rel="noopener">Telraam</a> counters (' + mon(D.cnt.tel[0]) + " to " + mon(D.cnt.tel[1]) + ").";
@@ -130,7 +133,8 @@ function start() {
     $("#figt").textContent = " over 2 cars a minute";
     $("#vres").setAttribute("aria-pressed", view === "res"); $("#vcnt").setAttribute("aria-pressed", view === "cnt");
     $("#kv").innerHTML = VC.map(function (col, i) { return '<li><i class="sw" style="background:' + col + '"></i>' + VL[i] + '<span class="n">' + n0(c[i]) + "</span></li>"; }).join("") +
-      (view === "res" ? '<li><i class="sw" style="background:' + GREY + '"></i>Not measured<span class="n">' + n0(nofig) + "</span></li>" +
+      (view === "res" ? '<li><i class="sw dash"></i>Modelled, not counted<span class="n">' + n0(ours) + "</span></li>" +
+      (nofig ? '<li><i class="sw" style="background:' + GREY + '"></i>Not measured<span class="n">' + n0(nofig) + "</span></li>" : "") +
       '<li><i class="sw" style="background:' + GREY + '"></i>Bus or main street<span class="n">' + n0(bus) + "</span></li>" : "");
   }
   function legendReq() {
@@ -152,13 +156,16 @@ function start() {
   legendReq(); legendV();
   var map = sfMap.create($("#map"), { bounds: D.bounds, padding: function () { return { top: 12, bottom: 12, left: 12, right: 12 }; } });
   if (!map) return;
-  var SRC = ["counted", "modelled", "carried", "not measured"];
+  var SRC = ["counted", "SF-CHAMP model", "carried", "not measured", "modelled"];
+  var s2 = function (v) { return n0(v); };
   function blockHtml(p) {
     var n = p[6].map(function (k) { return D.names[k]; });
     var to = n.length > 1 && !/^Unnamed/.test(n[1]) && !/^Unnamed/.test(n[2]);
     return "<h3>" + esc(n[0] + (to ? ", " + n[1] + " to " + n[2] : "")) + "</h3>" +
       (p[0] === -2 && view === "res" ? '<div class="row"><span>Bus or main street</span><span>Not in the totals</span></div>' : "") +
-      '<div class="row"><span>Rush hour</span><span>' + (p[2] === 3 ? "Not measured" : (p[1] / 60).toFixed(1) + " a minute, " + SRC[p[2]]) + "</span></div>" +
+      (p[2] === 4 ? '<div class="row"><span>Cars a day</span><span>About ' + s2(p[8][0]) + ", modelled; range " + s2(p[8][1]) + " to " + s2(p[8][2]) + "</span></div>" +
+        '<div class="row"><span>Rush hour</span><span>About ' + (p[1] / 60).toFixed(1) + " a minute, modelled</span></div>"
+      : '<div class="row"><span>Rush hour</span><span>' + (p[2] === 3 ? "Not measured" : (p[1] / 60).toFixed(1) + " a minute, " + SRC[p[2]]) + "</span></div>") +
       '<div class="row"><span>Hurt here since 2021</span><span>' + (p[3] + p[5]) + "</span></div>";
   }
   // A tap on a block or on its request dot shows the same card: the block's traffic and injuries, then its request.
@@ -175,12 +182,17 @@ function start() {
     var b = sfMap.under(map), runs = sfMap.decode(D.lines);
     var w = function (a, c, d) { return ["interpolate", ["linear"], ["zoom"], 11, a, 14, c, 17, d]; };
     // c is a block's class in the residential view, a in the counted view; the view picks which one the layers read.
-    map.addSource("st", { type: "geojson", data: sfMap.collection(sfMap.features(runs).map(function (f, i) { f.properties = { i: i, c: D.p[i][0], a: D.p[i][7] }; return f; })) });
+    map.addSource("st", { type: "geojson", data: sfMap.collection(sfMap.features(runs).map(function (f, i) { f.properties = { i: i, c: D.p[i][0], a: D.p[i][7], m: D.p[i][2] === 4 ? 1 : 0 }; return f; })) });
     map.addLayer({ id: "st-grey", type: "line", source: "st", filter: ["all", ["<", ["get", "c"], 0], [">=", ["get", "c"], -2]], paint: { "line-color": GREY, "line-width": w(0.6, 1.2, 3) } }, b);
+    // Modelled blocks under the counted ones: the same ramp, dashed and lighter (residential view only).
+    map.addLayer({ id: "st-mod", type: "line", source: "st", filter: ["all", ["==", ["get", "m"], 1], [">=", ["get", "c"], 0]],
+      paint: { "line-color": ["match", ["get", "c"], 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], VC[4]], "line-opacity": 0.8, "line-dasharray": [1.6, 1.1],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "c"], 0, 0.8, 1, 1, 1.4], 14, ["match", ["get", "c"], 0, 1.6, 1, 2, 2.6], 17, ["match", ["get", "c"], 0, 4, 1, 5, 6]] } }, b);
     map.addLayer({ id: "st", type: "line", source: "st", filter: [">=", ["get", "c"], 0], layout: { "line-cap": "round" } }, b);
     function paintView() {
       var k = ["get", view === "res" ? "c" : "a"];
-      map.setFilter("st", [">=", k, 0]);
+      map.setFilter("st", view === "res" ? ["all", [">=", k, 0], ["==", ["get", "m"], 0]] : [">=", k, 0]);
+      map.setLayoutProperty("st-mod", "visibility", view === "res" ? "visible" : "none");
       map.setLayoutProperty("st", "line-sort-key", k);
       map.setLayoutProperty("st-grey", "visibility", view === "res" ? "visible" : "none");
       map.setPaintProperty("st", "line-color", ["match", k, 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], VC[4]]);
@@ -259,7 +271,7 @@ function start() {
       var on = map.getLayoutProperty("req", "visibility") !== "none", h;
       // Below zoom 12 the dots are specks, so the street under the finger wins; closer in, a dot hit wins.
       var f = on && z >= 12 ? nearest(e.point, ["req"], rr + 1.5) : null;
-      if (!f) f = sfMap.near(map, e.point, ["st", "st-grey"])[0];
+      if (!f) f = sfMap.near(map, e.point, ["st", "st-mod", "st-grey"])[0];
       if (!f && on) f = nearest(e.point, ["req"], rr + 1.5);
       if (!f) { pop.remove(); map.setFilter("sel", ["==", ["get", "i"], -1]); return; }
       var bi = f.layer.id === "req" ? D.req[f.properties.i][5] : f.properties.i;
@@ -267,7 +279,7 @@ function start() {
       map.setFilter("sel", ["==", ["get", "i"], bi]);
       pop.setLngLat(e.lngLat).setHTML(h).addTo(map);
     });
-    ["req", "st"].forEach(function (l) { map.on("mouseenter", l, function () { map.getCanvas().style.cursor = "pointer"; }); map.on("mouseleave", l, function () { map.getCanvas().style.cursor = ""; }); });
+    ["req", "st", "st-mod"].forEach(function (l) { map.on("mouseenter", l, function () { map.getCanvas().style.cursor = "pointer"; }); map.on("mouseleave", l, function () { map.getCanvas().style.cursor = ""; }); });
     map.once("idle", function () { window.__ready = 1; });
   });
 }

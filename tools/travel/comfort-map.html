@@ -129,8 +129,19 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   .dv { display: flex; flex-direction: column; }
   .dv-head { order: 1; } .dv-rows { order: 2; } .dv-img { order: 3; }
 }
+/* the phone's compact control bar (compactControls()): hidden on a laptop, where the side column holds the controls */
+.cbar { display: none; }
+@media (max-width: 760px) {
+  .cbar:not([hidden]) { position: fixed; top: 0; left: 0; right: 0; z-index: 8; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: 600 13px/1.2 system-ui, sans-serif; text-align: left; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .08); }
+  .cbar-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cbar-c { flex: none; font-size: 12px; color: var(--muted); }
+  .cbar[aria-expanded="true"] .cbar-c::after { content: " ▴"; }
+  .cbar[aria-expanded="false"] .cbar-c::after { content: " ▾"; }
+  body.ctl-open .ctl { position: fixed; top: 40px; left: 0; right: 0; z-index: 8; background: var(--paper); padding: 10px 12px 2px; border-bottom: 1px solid var(--rule); box-shadow: 0 6px 14px rgba(0, 0, 0, .14); max-height: calc(100vh - 40px); overflow-y: auto; }
+}
 </style></head><body>
 <button type="button" class="share" id="share">Share</button>
+<button type="button" class="cbar" id="cbar" aria-expanded="false" aria-controls="ctl" hidden><span class="cbar-t" id="cbar-t"></span><span class="cbar-c">Change</span></button>
 <div class="app">
   <div class="side">
     <div class="head">
@@ -138,13 +149,16 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       <p class="updated" id="updated"></p>
       <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
       <p class="aboutlink" id="full-p" hidden><a id="full-a" href="./" target="_blank" rel="noopener">Open the full map</a></p>
+      <div class="ctl" id="ctl">
       <div class="seg" role="group" aria-label="Which score">
         <button type="button" id="m-walk" aria-pressed="true">Walking</button>
         <button type="button" id="m-bike" aria-pressed="false">Biking</button>
       </div>
-      <label class="dsel">When <select id="tod"><option value="am">Weekday AM peak</option></select></label>
+      <label class="dsel">When <select id="tod"><option value="am">Weekday AM peak (6 to 9 am)</option></select></label>
       <p class="todh" id="todh" hidden></p>
       <label class="dsel">Show <select id="dist"><option value="0">All of SF</option></select></label>
+      </div>
+      <div class="ctl-end" id="ctl-end"></div>
     </div>
     <div class="keys">
       <h2 id="key-title">Share comfortable</h2>
@@ -314,6 +328,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     }).catch(function (e) { document.getElementById("panel").innerHTML = "<p>Couldn't load that time of day: " + esc(e.message) + "</p>"; });
   }
   function todHours() { var l = todLabel(); document.getElementById("todh").textContent = l ? l.split(", ").slice(1).join(", ") + ", the average hour" : ""; }
+  // the picker's words: lib/traffic_periods.py label() split at its comma, "Weekday AM peak, 6 to 9 am" -> "Weekday AM peak (6 to 9 am)"
+  function todPick(l) { var i = l.indexOf(", "); return i < 0 ? l : l.slice(0, i) + " (" + l.slice(i + 2) + ")"; }
   function todLabel() { var p = (D.meta.periods || []).filter(function (x) { return x.id === tod; })[0]; return p ? p.label : ""; }
   function todNote(i) {
     if (tod === D.meta.period_default) return "";
@@ -390,7 +406,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (T.counters_used) document.getElementById("ab-tel").textContent = T.counters_used.length + " Telraam";
     if (cov.counted) document.getElementById("ab-shaped").textContent = fmt(cov.counted_shaped) + " of the " + fmt(cov.counted) + " counted blocks found one.";
     var ts = document.getElementById("tod");
-    ts.innerHTML = (m.periods || []).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.label.split(", ")[0]) + "</option>"; }).join("");
+    ts.innerHTML = (m.periods || []).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(todPick(p.label)) + "</option>"; }).join("");
     tod = m.period_default;
     ts.value = tod;
     todHours();
@@ -1023,6 +1039,45 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   ds.addEventListener("change", function () { setDist(+ds.value, true); });
   document.getElementById("tod").addEventListener("change", function (e) { setTod(e.target.value); });
   // Share the view: the URL already carries mode, time, district, layers, the selection, the photo and the map view.
+  // The controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense them on
+  // mobile when I scroll down. Want to have easy access and know what I'm looking at"). Once the controls (ctl) start
+  // to scroll off the top, a 40 px bar fixed at the top (bar) names the current choices; a tap opens the full
+  // controls under it, and a marker just after them (end) takes their height so the page doesn't move. An
+  // IntersectionObserver on the controls, no scroll handler. An element with data-say gives the bar its own short
+  // words. The bar is CSS-hidden above 760 px, where the controls sit in the side column.
+  // Twin: tools/travel/convenience-map-core.js C.compactControls().
+  function compactControls(ctl, end, bar) {
+    if (!window.IntersectionObserver) return;
+    var txt = bar.querySelector(".cbar-t");
+    function said() {
+    var parts = [];
+    ctl.querySelectorAll('button[aria-pressed="true"], select, [data-say]').forEach(function (el) {
+      if (!el.getClientRects().length) return;   // a picker the build hides
+      var t = el.dataset.say != null ? el.dataset.say : el.tagName === "SELECT" ? (el.options[el.selectedIndex] || {}).text : el.textContent;
+      if (t && t.trim()) parts.push(t.trim());
+    });
+    txt.textContent = parts.join(" · ");
+    }
+    function open(on) {
+    end.style.height = on ? ctl.offsetHeight + "px" : "";
+    document.body.classList.toggle("ctl-open", on);
+    bar.setAttribute("aria-expanded", on ? "true" : "false");
+    }
+    new IntersectionObserver(function (es) {
+      if (document.body.classList.contains("ctl-open")) return;   // opened, the controls sit fixed under the bar
+      var e = es[es.length - 1], past = e.boundingClientRect.top < 0 && e.intersectionRatio < 1;
+      if (past) said();
+      bar.hidden = !past;
+    }, { threshold: [0, 1] }).observe(ctl);
+    bar.addEventListener("click", function () {
+      var on = !document.body.classList.contains("ctl-open");
+      said(); open(on);
+      if (!on && ctl.getBoundingClientRect().top >= 0) bar.hidden = true;   // closed back in view
+    });
+    ctl.addEventListener("change", said);
+    ctl.addEventListener("click", function () { setTimeout(said, 0); });
+  }
+  compactControls(document.getElementById("ctl"), document.getElementById("ctl-end"), document.getElementById("cbar"));
   document.getElementById("share").addEventListener("click", function () {
     clearTimeout(urlT); writeUrlNow();
     var url = location.href, btn = document.getElementById("share");

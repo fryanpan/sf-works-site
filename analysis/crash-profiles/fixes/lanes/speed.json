@@ -487,7 +487,7 @@
    },
    "life_years": 20,
    "sf_now": "SFMTA plans 'changing travel lanes (road diets)' on the High Injury Network; California St, South Van Ness, Masonic, Folsom, Hyde done; Franklin's lane cut dropped in 2022; Walk SF asks to redesign wide one-way streets (Harrison, 9th, 10th, Bryant, Gough, Franklin) by 2028.",
-   "sf_evidence": "16 road diet corridors pooled: 1.09 (0.99 to 1.19) for injury crashes, 1.01 (0.92 to 1.09) with traffic volumes; leaving out the 9 with other changes, 0.88 (0.76 to 1.00). California St alone fell about half against the city (61 to 28 injury crashes).",
+   "sf_evidence": "14 SF road diets (12 of the quick-build corridors, plus Bay and Masonic), Empirical Bayes with traffic volumes, 2020 and 2021 left out, finish dates from each SFMTA page: injury crashes 0.95 (0.86 to 1.04), placebo 1.03 (0.92 to 1.13); the 7 with no other project 0.79 (0.68 to 0.90), and 0.88 (0.75 to 1.02) without Howard and California.",
    "who_decides": "SFMTA Board (City Traffic Engineer); Caltrans on state highways (19th Ave, Lombard, Van Ness); SFFD review of clear width.",
    "evidence_grade": "moderate: Empirical Bayes studies find fewer total crashes, injury effects are mixed and SF's pooled result is null.",
    "sources": [
@@ -649,9 +649,9 @@
    },
    "life_years": null,
    "sf_now": "SFMTA quick-build corridors on the High Injury Network (34 projects 2018 to 2024; 20 paint and posts, Townsend hardened).",
-   "sf_evidence": "31 corridors, Empirical Bayes: 1.07 (1.00 to 1.15) for injury crashes, 1.02 (0.88 to 1.16) for pedestrian crashes; after the method's lean, 0.97 to 1.09. Howard and Townsend about 45% fewer under every check. SFMTA's own 2024 report: collisions -2% across 27 projects, no comparison.",
+   "sf_evidence": "4 SF corridors that were calming alone (Anza, Franklin, Guerrero, Lincoln), Empirical Bayes with traffic volumes: injury crashes 0.80 (0.63 to 0.98), too few to set the middle, and two have under 2 years after. The other quick-build corridors cut a lane or built a separated bikeway and count under those fixes. SFMTA's own 2024 report: collisions -2% across 27 projects, no comparison.",
    "who_decides": "SFMTA Board; Prop L and grants fund it.",
-   "evidence_grade": "low: the Danish figure pools before-after studies of mixed rigour, and SF's paint-and-post corridors show no change yet.",
+   "evidence_grade": "low: the Danish figure pools before-after studies of mixed rigour, and SF has only 4 corridors that were calming alone.",
    "sources": [
     {
      "title": "Vejdirektoratet, Effekthåndbog: trafiksikkerhed og vejtekniske virkemidler, 3rd ed. 2023 (sections 4.3, 4.4, 4.5, 4.6, 4.8, 4.14, 4.16, 4.17, 5.4, 5.7)",

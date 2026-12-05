@@ -15,13 +15,15 @@
 //   3. npm run build, as production builds: SITE_SHOW_HIDDEN, SITE_BASE_PATH and the comment widget's settings are
 //      cleared first, so a shell left set up for the dev server or staging cannot put drafts or a path prefix in.
 //   4. site/scripts/check-rendered-docs.mjs at the repo root: each markdown page in the build, in headless Chrome.
-//   5. With --push: the changed files under content/ and data/embeds/ are committed by name on a new branch,
-//      pushed, and merged through a PR (squash, auto-merge once its checks pass). The merge is the deploy:
+//   5. With --push: the changed files under content/ and data/embeds/ are committed by name on a new branch cut
+//      from origin/main in a throwaway worktree (this checkout keeps its branch and files), pushed, and merged
+//      through a PR (squash, auto-merge once its checks pass). The merge is the deploy:
 //      .github/workflows/deploy.yml builds main with the production keys, runs the same rendered check and pushes to
 //      Cloudflare. A hand `wrangler deploy` is not used, since it would ship without those keys and the next merge
 //      would undo it.
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -69,8 +71,10 @@ run("npm", ["run", "build"]);
 run("node", [path.join(SITE, "scripts", "check-rendered-docs.mjs")], REPO);
 
 // 5.
-const changed = out("git", ["status", "--porcelain", "--untracked-files=all", "--", "content", "data/embeds"])
-  .split("\n").filter(Boolean).map((l) => l.slice(3).replace(/^.* -> /, ""));
+const changed = out("git", ["status", "--porcelain", "--untracked-files=all", "--", "content", "data/embeds", "../.gitattributes"])
+  // out() trims the whole output, which takes the leading space off the first line's status (" M"), so the status
+  // is matched rather than cut at a fixed width.
+  .split("\n").filter(Boolean).map((l) => l.replace(/^\s*\S{1,2}\s+/, "").replace(/^.* -> /, ""));
 if (!changed.length) {
   console.log("\ndeploy-docs: nothing under content/ or data/embeds/ differs from the last commit; main's next deploy already carries it");
   process.exit(0);
@@ -80,12 +84,33 @@ if (!push) {
   process.exit(0);
 }
 // --porcelain paths are relative to the repository root.
+// The commit is made in a throwaway worktree cut from origin/main, never in this checkout. This checkout may be the
+// live preview whose files the board's docs are bound to (README "Live preview"); switching its branch would rewrite
+// those files on disk and the board would read the old text back. After the PR merges, `npm run live:sync` brings
+// this checkout up to main without touching the bound files.
 const files = changed;
-const branch = `deploy-docs-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
-run("git", ["switch", "-c", branch], REPO);
-run("git", ["add", "--", ...files], REPO);
-run("git", ["commit", "-m", `Publish site pages: ${files.filter((f) => /\.mdx?$/.test(f)).map((f) => path.basename(f)).join(", ") || "figures"}`], REPO);
-run("git", ["push", "-u", "origin", branch], REPO);
-run("gh", ["pr", "create", "--fill", "--base", "main"], REPO);
-run("gh", ["pr", "merge", "--squash", "--auto", "--delete-branch"], REPO);
-console.log("\ndeploy-docs: the PR merges once its checks pass, and the merge deploys sf-works.org (.github/workflows/deploy.yml)");
+const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+const branch = `deploy-docs-${stamp}`;
+const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "deploy-docs-"));
+run("git", ["fetch", "origin", "main"], REPO);
+// GIT_LFS_SKIP_SMUDGE leaves the big files as pointers: only the files copied in below are read.
+process.env.GIT_LFS_SKIP_SMUDGE = "1";
+run("git", ["worktree", "add", "-b", branch, tmp, "origin/main"], REPO);
+try {
+  for (const f of files) {
+    const src = path.join(REPO, f), dst = path.join(tmp, f);
+    if (fs.existsSync(src)) {
+      fs.mkdirSync(path.dirname(dst), { recursive: true });
+      fs.copyFileSync(src, dst);
+    } else run("git", ["rm", "--cached", "--quiet", "--ignore-unmatch", "--", f], tmp);
+  }
+  const present = files.filter((f) => fs.existsSync(path.join(REPO, f)));
+  if (present.length) run("git", ["add", "--", ...present], tmp);
+  run("git", ["commit", "-m", `Publish site pages: ${files.filter((f) => /\.mdx?$/.test(f)).map((f) => path.basename(f)).join(", ") || "figures"}`], tmp);
+  run("git", ["push", "-u", "origin", branch], tmp);
+  run("gh", ["pr", "create", "--fill", "--base", "main", "--head", branch], tmp);
+  run("gh", ["pr", "merge", branch, "--squash", "--auto", "--delete-branch"], tmp);
+} finally {
+  execFileSync("git", ["worktree", "remove", "--force", tmp], { cwd: REPO });
+}
+console.log("\ndeploy-docs: the PR merges once its checks pass, and the merge deploys sf-works.org (.github/workflows/deploy.yml). Then run `npm run live:sync` here.");

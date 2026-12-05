@@ -7,8 +7,11 @@
 // page. A listed draft (src/directory.mjs): marked Draft on the page and "(Draft)" in its title, and listed like a
 // published page (Bryan, 2026-12-03: "I meant to start publishing them as listed drafts. But mark them as draft in
 // the title.").
+//
+// The map's method lives on its own page, /transportation/comfort-map/about (transportation-comfort-map-about.mjs),
+// so the About dialog the generator writes is taken out here and its link goes to that page.
 
-import { mapPage, dataFiles, readJSON } from "../travel-maps.mjs";
+import { mapPage, dataFiles, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 
 export const path = "/transportation/comfort-map";
@@ -21,16 +24,26 @@ const META = readJSON("comfort-map", "meta.json");
 export const dataUpdated = META.data_updated;
 
 export function render() {
-  return mapPage("comfort-map", {
+  return dropDialog("comfort-map", mapPage("comfort-map", {
     edits: [
       ["<title>Walking and Biking Comfort Review Map</title>", `<title>${draftTitle("Walking and Biking Comfort Map")} — SF Works</title>`],
       ["<h1>Walking and Biking Comfort Review Map</h1>", `<h1>${draftTitle("Walking and Biking Comfort Map")}</h1>`],
       ['". Private review page."', '"."'],
-      ['<p class="meta" id="about-commit"></p>', `<h2>Updates</h2>
-  <p>This draft is a snapshot: its data was last updated ${dataUpdated}. We rebuild it by hand; it isn't on a regular refresh yet.</p>
-  <p class="meta" id="about-commit"></p>`],
-    ],
+      // The About dialog's link goes to the About page instead, in a new tab when the map is framed in another page.
+      ['<a href="#about" id="about-open">About this data</a>', '<a href="about/" id="about-open">About the data</a>'],
+      ['    document.getElementById("full-p").hidden = false;\n', '    document.getElementById("full-p").hidden = false;\n    document.getElementById("about-open").target = "_blank";\n'],
+      // The script that filled and opened the dialog; the About page prints these figures at build time.
+      ['    if (T.counters_used) document.getElementById("ab-tel").textContent = T.counters_used.length + " Telraam";\n', ""],
+      ['    if (cov.counted) document.getElementById("ab-shaped").textContent = fmt(cov.counted_shaped) + " of the " + fmt(cov.counted) + " counted blocks found one.";\n', ""],
+      [`  document.getElementById("about-open").addEventListener("click", function (e) {
+    e.preventDefault();
+    document.getElementById("about-commit").textContent = "Scores from lib/comfort.py, " + ((D.meta || {}).commit || "") + ". Bike Comfort Index read " + ((D.meta || {}).bci_read || "") + ".";
+    document.getElementById("about").showModal();
   });
+  document.getElementById("about-close").addEventListener("click", function () { document.getElementById("about").close(); });
+`, ""],
+    ],
+  }));
 }
 
 /** The map's data files, published beside the page, which fetches them by relative path. */

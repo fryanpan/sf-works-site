@@ -54,7 +54,6 @@ tr.on td { font-weight: 700; }
 .chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.15); }
 .back { display: none; font: inherit; font-weight: 600; font-size: 13px; padding: 6px 10px; margin: 0 0 10px; border: 1px solid var(--grey-dark); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .app.drill .lede { display: none; }
-.aboutlink { font-size: 12px; margin: 0 0 10px; }
 dialog#about { max-width: 640px; width: calc(100% - 24px); max-height: 85vh; border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; color: var(--ink); }
 dialog#about::backdrop { background: rgba(0,0,0,.3); }
 dialog#about p, dialog#about li { font-size: 13.5px; }
@@ -95,14 +94,16 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   .panel { order: 4; border: 0; border-top: 1px solid var(--rule); overflow: visible; }
 }
 </style></head><body>
+<button type="button" class="cbar" id="cbar" aria-expanded="false" aria-controls="ctl" hidden><span class="cbar-t" id="cbar-t"></span><span class="cbar-c">Change</span></button>
 <div class="app" id="app">
   <button type="button" class="share" id="share" aria-live="polite">Share</button>
   <div class="side">
     <div class="head">
       <button type="button" class="home" id="home">← Back to all trips</button>
       <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
-      <p class="updated" id="updated"></p>
+      <p class="updated"><span id="updated"></span> · <a href="#about" id="about-open">About this data</a></p>
       <p class="lede" id="lede"></p>
+      <div class="ctl" id="ctl">
       <label class="pick" for="kind">Trip</label>
       <select id="kind"></select>
       <div class="row2">
@@ -112,7 +113,10 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
         <div id="modes-w"></div>
         <div id="car-w"></div>
       </div>
-      <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
+      <p class="fig" id="fig" hidden></p>
+      </div>
+      <div class="ctl-end" id="ctl-end"></div>
+      <p class="maphint" id="maphint" hidden><span class="h-click">Click</span><span class="h-tap">Tap</span> a block to see more</p>
     </div>
     <div class="keys">
       <h2 id="key-title"></h2>
@@ -336,10 +340,21 @@ __CORE_JS__
     map.on("resize", layoutLabels); map.on("moveend", layoutLabels);
     ready = true; paint();
     if (D.markers) getJSON("markers.json").then(function (x) { MK = x; placeMarkers(); }).catch(function () {});
-    map.on("click", "b-fill", tapOnly(function (e) { var f = e.features && e.features[0]; if (!f) return;
-      if (map.getLayer("sp-c-b") && map.queryRenderedFeatures(e.point, { layers: ["sp-c" + RT_SUF[ACT]] }).length) return;
-      S.sel = f.properties.i; S.spSel = null; S.rm = null; render(); loadRoute(S.sel);
-      if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); }));
+    var onCircle = function (e) { return map.getLayer("sp-c-b") && map.queryRenderedFeatures(e.point, { layers: ["sp-c" + RT_SUF[ACT]] }).length; };
+    var tapBlock = tapOnly(function (e) { var f = e.features && e.features[0]; if (!f || onCircle(e)) return;
+      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); render();
+      if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+    // The tap answers at once: the block is outlined and its route file is on its way while tapOnly waits out the
+    // double-tap window. A double tap only zooms, so the outline goes back to the selected block once that window ends.
+    var selBack = null;
+    map.on("click", "b-fill", function (e) {
+      var f = e.features && e.features[0];
+      if (f && !onCircle(e)) {
+        map.setFilter("b-sel", ["==", ["get", "i"], f.properties.i]); fetchBlock(f.properties.i);
+        clearTimeout(selBack); selBack = setTimeout(function () { map.setFilter("b-sel", ["==", ["get", "i"], S.sel == null ? -1 : S.sel]); }, 400);
+      }
+      tapBlock(e);
+    });
     map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (!f || S.sel != null) return; card(f.properties.i, true); map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null) card(null); });
     if (S.sel != null) loadRoute(S.sel);   // a link that names a home block
@@ -372,13 +387,48 @@ __CORE_JS__
   // route files from another build, and routes/version.json says which build the files on the server are
   var RV = typeof D.routes === "string" ? D.routes : "", VER = null;
   function getJSON(u) { u += (u.indexOf("?") < 0 ? "?" : "&") + "v=" + encodeURIComponent(RV); return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
+  // A packed route file (tools/travel/convenience-routes-pack.py, "f": 1): each "~" string is a number array in
+  // Google's encoded polyline form at 5 decimals, each value the difference from the one two places before it. Decoded
+  // with arithmetic rather than bit operations, so no value is cut to 32 bits. A file without "f" is read as it is.
+  function unpackStr(s) {
+    var v = [], i = 1, n = s.length;
+    while (i < n) {
+      var res = 0, mul = 1, c;
+      do { c = s.charCodeAt(i++) - 63; res += (c % 32) * mul; mul *= 32; } while (c >= 32);
+      var d = res % 2 ? -(res + 1) / 2 : res / 2, k = v.length;
+      v.push(d + (k >= 2 ? v[k - 2] : 0));
+    }
+    for (var j = 0; j < v.length; j++) v[j] = v[j] / 1e5;
+    return v;
+  }
+  function unpack(o) {
+    if (typeof o === "string") return o.charAt(0) === "~" ? unpackStr(o) : o;
+    if (Array.isArray(o)) return o.map(unpack);
+    if (o && typeof o === "object") { var r = {}; Object.keys(o).forEach(function (k) { r[k] = unpack(o[k]); }); return r; }
+    return o;
+  }
+  var PLACES_ALL = false, RP = {};
+  // a block's route file, fetched once (the tap starts it before the block is selected; loadRoute() waits on it)
+  function startVer() { if (!VER) VER = RV ? getJSON("routes/version.json?t=" + Date.now()).then(function (x) { return x.v === RV; }, function () { return true; }) : Promise.resolve(true); }
+  function fetchBlock(i) {
+    if (!D.routes || i == null) return null;
+    startVer();
+    if (!RP[i]) { RP[i] = getJSON("routes/" + i + ".json").then(function (x) { x = unpack(x); RC[i] = x; return x; }); RP[i].catch(function () { delete RP[i]; }); }
+    return RP[i];
+  }
+  function addPlaces(x) { PLACES = PLACES || {}; Object.keys(x).forEach(function (k) { PLACES[k] = PLACES[k] || {}; x[k].forEach(function (r) { PLACES[k][r[0]] = r; }); }); }
   function loadRoute(i) {
     if (!D.routes || i == null) return;
-    var p = PLACES ? Promise.resolve(PLACES) : getJSON("routes/places.json").then(function (x) { PLACES = {}; Object.keys(x).forEach(function (k) { PLACES[k] = {}; x[k].forEach(function (r) { PLACES[k][r[0]] = r; }); }); return PLACES; });
-    var b = RC[i] ? Promise.resolve(RC[i]) : getJSON("routes/" + i + ".json").then(function (x) { RC[i] = x; return x; });
+    // one fetch per tap: a packed block file carries the places its routes end at ("_p"), so places.json, every
+    // place in the city, is read only for route files from before the packing
+    var b = RC[i] ? Promise.resolve(RC[i]) : fetchBlock(i);
+    var p = b.then(function (x) {
+      if (x._p) { addPlaces(x._p); return PLACES; }
+      return PLACES_ALL ? PLACES : getJSON("routes/places.json").then(function (y) { addPlaces(y); PLACES_ALL = true; return PLACES; });
+    });
     // a page older than the route files on the server (a tab left open across a rebuild) says so instead of drawing
     // nothing; a build without a stamp skips the check
-    if (!VER) VER = RV ? getJSON("routes/version.json?t=" + Date.now()).then(function (x) { return x.v === RV; }, function () { return true; }) : Promise.resolve(true);
+    startVer();
     setTimeout(function () { if (S.sel === i && (!RT || RT.i !== i)) { SLOW = i; card(S.sel); } }, 300);
     Promise.all([p, b, VER]).then(function (v) { if (S.sel !== i || !D.routes) return; RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); card(S.sel); })
       .catch(function () { if (S.sel !== i) return; RT = { i: i, data: {}, err: "fail" }; drawRoute(); card(S.sel); });
@@ -774,7 +824,7 @@ __CORE_JS__
     if (i == null) {
       el.innerHTML = S.kind === "all"
         ? "<h3>Residents free to not drive</h3><table><tr><th>Trip</th><th class=\"v\">Residents</th><th class=\"v\">Share</th></tr>" + KINDS.map(function (k) { var pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k]; return '<tr><td><a href="#" data-k="' + k + '">' + esc(LABEL[k]) + (k === "work" ? " (commuters)" : "") + '</a></td><td class="v">' + n0(pk[0]) + '</td><td class="v">' + (pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0) + "%</td></tr>"; }).join("") + "</table><p class=\"hint\">Tap a block or trip</p>"
-        : "<p class=\"route\"><b>" + C.shareText(S.kind) + " free to not drive</p><p class=\"hint\">Tap a block for minutes</p>";   // the Trip menu already names the trip; the panel gives its citywide figure
+        : "";   // a picked trip's citywide figure and the hint to tap a block are above the map (#fig, #maphint)
       return;
     }
     // the resident count only in the all-trips table: one trip's line below carries its own count of people
@@ -816,6 +866,7 @@ __CORE_JS__
     el.innerHTML = h;
   }
 
+  var hintDone = false;
   function render() {
     var app = $("app");
     app.classList.toggle("multi", S.kind === "all" && S.overview === "multiples");
@@ -827,9 +878,16 @@ __CORE_JS__
     // a drilled-in trip or a picked block shows Back; a district alone doesn't (the Where picker's × clears it)
     $("home").classList.toggle("on", S.kind !== "all" || S.sel != null);
     $("title").textContent = C.title();
+    // the picked trip's headline above the map (Bryan, 2026-12-05: "In specific trip mode, show the % on top of the map"),
+    // and the hint to see more until the first block is picked
+    var fg = S.kind !== "all" ? C.figure(S.kind) : null;
+    $("fig").hidden = !fg; $("fig").innerHTML = fg ? fg.html : ""; if (fg) $("fig").dataset.say = fg.say; else delete $("fig").dataset.say;
+    if (S.sel != null) hintDone = true;
+    $("maphint").hidden = hintDone || (S.kind === "all" && S.overview === "multiples");
     syncURL();
   }
   C.shareButton($("share"));
+  C.compactControls($("ctl"), $("ctl-end"), $("cbar"));
   function syncURL() {
     // every control in the query string, so a copied link reopens this view; other keys (the board's) are kept
     var u = new URLSearchParams(location.search);

@@ -37,6 +37,9 @@ const KIND = {
   other: { label: "Other", color: "#c9ccd3" },
 };
 
+// The day the figures below were read from each survey's own report.
+export const SURVEYS_READ = "2026-10-23";
+
 // Newest first.
 export const SURVEYS = [
   {

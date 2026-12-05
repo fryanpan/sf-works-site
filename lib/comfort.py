@@ -232,6 +232,9 @@ CAR_FREE = os.path.join(ROOT, "tools", "street-roles", "car-free.json")
 ONE_WAY_LANES = os.path.join(ROOT, "tools", "street-roles", "one-way-lanes.json")
 # Per-block traffic and speed factors for a time of day (lib/traffic_periods.py), written by tools/travel/comfort-map.py
 # for the period its map shows by default, so a trip tool can score on the same network: load(period=...).
+# Tracked, because the scheduled refresh runs tools/travel/residents-travel.py (which reads it) and not the comfort
+# map: a comfort map rebuild rewrites it, and that change is committed with the map's files, so the trips and the
+# published map read the same traffic. lib/tests/test_period_factors.py fails when it is missing or stale.
 PERIOD_FACTORS = os.path.join(ROOT, "data", "extract", "traffic-periods", "factors.json")
 
 KMH_PER_MPH = 1.609344

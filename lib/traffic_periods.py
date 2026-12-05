@@ -82,12 +82,13 @@ MIN_GROUP = 3
 VOL_RATIO = 2.0
 CAP_FT = 1.5 * 5280
 
-# id, label, day, [start hour, end hour) on a 24 h clock (end may pass 24), speed source
-WEEKDAY = [("am", "Weekday AM peak, 6 to 9 am", "wk", (6, 9), "AM"),
-           ("md", "Weekday midday, 9 am to 3:30 pm", "wk", (9, 15.5), "MD"),
-           ("pm", "Weekday PM peak, 3:30 to 6:30 pm", "wk", (15.5, 18.5), "PM"),
-           ("ev", "Weekday evening, 6:30 to 10 pm", "wk", (18.5, 22), "EV"),
-           ("nt", "Weekday night, 10 pm to 6 am", "wk", (22, 30), "NT")]
+# id, name, day, [start hour, end hour) on a 24 h clock (end may pass 24), speed source. A period's label is its name and
+# its hours, label() below, so the hours a picker shows are the hours the factors are computed over.
+WEEKDAY = [("am", "Weekday AM peak", "wk", (6, 9), "AM"),
+           ("md", "Weekday midday", "wk", (9, 15.5), "MD"),
+           ("pm", "Weekday PM peak", "wk", (15.5, 18.5), "PM"),
+           ("ev", "Weekday evening", "wk", (18.5, 22), "EV"),
+           ("nt", "Weekday night", "wk", (22, 30), "NT")]
 DEFAULT = "am"
 # The convenience map's weekday periods and the hour each one's trips depart in (tools/travel/convenience-map.py
 # --period): R5 times Muni over every minute of that hour, and the excess wait and crowding it adds are that hour's. AM
@@ -95,6 +96,37 @@ DEFAULT = "am"
 # the evening's 8 pm sits at its middle. Night is left out: owl service is too sparse for a Muni trip within the map's
 # hour in most places. [inference — mine]
 TRIP_HOURS = {"am": 8, "md": 12, "pm": 17, "ev": 20}
+
+
+def fmt_h(h):
+    """An hour on a 24 h clock (may pass 24, may be a half hour) as "6 am", "3:30 pm", "noon" or "midnight"."""
+    m = round(h * 60) % (24 * 60)
+    hh, mm = divmod(m, 60)
+    if m == 0:
+        return "midnight"
+    if m == 12 * 60:
+        return "noon"
+    return "%d%s %s" % ((hh - 1) % 12 + 1, ":%02d" % mm if mm else "", "am" if hh < 12 else "pm")
+
+
+def fmt_hours(lo, hi):
+    """[lo, hi) as "6 to 9 am" or "9 am to 3:30 pm": the first time drops its am or pm when the second has the same."""
+    a, b = fmt_h(lo), fmt_h(hi)
+    if a[-3:] in (" am", " pm") and a[-3:] == b[-3:]:
+        a = a[:-3]
+    return "%s to %s" % (a, b)
+
+
+def label(name, hours):
+    """A period's label, "Weekday AM peak, 6 to 9 am": the map's text and, split at the comma, its picker's."""
+    return "%s, %s" % (name, fmt_hours(*hours))
+
+
+def trip_label(p):
+    """The convenience map's picker words for weekday period p: its name and the hour its trips depart in (TRIP_HOURS),
+    "Weekday AM peak (8 to 9 am)"."""
+    name = next(w[1] for w in WEEKDAY if w[0] == p)
+    return "%s (%s)" % (name, fmt_hours(TRIP_HOURS[p], TRIP_HOURS[p] + 1))
 
 
 def _xy(lon, lat):
@@ -397,11 +429,10 @@ def build(B, runs, cnet, layer, segments, reports_dir, champ_dir, base_cache=Non
                      "we": med_prof(cs, "we") if len(cs) >= MIN_GROUP else all_we, "own": len(cs) >= MIN_GROUP}
     day_w, night_w = WEEKEND_WINDOWS
     derived = weekend_windows(all_we)
-    periods = [dict(id=p[0], label=p[1], day=p[2], hours=list(p[3]), speed=p[4]) for p in WEEKDAY]
-    fmt_h = lambda h: ("%d %s" % ((h - 1) % 12 + 1, "am" if h % 24 < 12 else "pm")) if h % 24 else "midnight"   # noqa: E731
-    periods.append(dict(id="wd", label="Weekend daytime, %s to %s" % (fmt_h(day_w[0]), fmt_h(day_w[1])), day="we",
+    periods = [dict(id=p[0], label=label(p[1], p[3]), day=p[2], hours=list(p[3]), speed=p[4]) for p in WEEKDAY]
+    periods.append(dict(id="wd", label=label("Weekend daytime", day_w), day="we",
                         hours=list(day_w), speed="MD"))
-    periods.append(dict(id="wn", label="Weekend night, %s to %s" % (fmt_h(night_w[0]), fmt_h(night_w[1] % 24)), day="we",
+    periods.append(dict(id="wn", label=label("Weekend night", night_w), day="we",
                         hours=list(night_w), speed="NT"))
 
     # class medians of the CHAMP shares and speed factors, for blocks with no link, and the band a link's shares keep

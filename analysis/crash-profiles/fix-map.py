@@ -57,7 +57,12 @@ Counting rules (each one is also in the README):
   methods-by-intervention note, 2026-11-24) sets the low end where a lane's low
   is more hopeful: no effect where SF's 95% range includes 1, else 1 - SF's
   ratio (20 mph blocks, corrected for selection, 1.10, so a low of a 10% rise).
-  Each pair records it.
+  Where SF's check passes the test of the 2026-12-05 ruling (SF_MIDDLE: a
+  comparison group that passes its placebo, windows of 2 years or more, an
+  interval that could detect the study's middle, and no pandemic colouring),
+  it sets the middle for people hurt instead, and the study's middle becomes
+  their high. SF's checks count injury crashes of every severity, so KSI people
+  keep the study's own values. Each pair records which it did.
 - reach.json also nets out sites SF has already treated (treated: a fraction of
   the crashes reached and the units priced, or an exclusion in the place); a
   placed fix with no count says "most it could reach". Its cost replaces a
@@ -127,7 +132,9 @@ Counting rules (each one is also in the README):
 - Each stack's steps carry the cumulative figures with every effect at its low
   and at its high (same order and costs). The optimistic and pessimistic stacks
   replay greedy_by_people_hurt's fixes in its order with every effect at its
-  high (costs low) and its low (costs high), harmful lows included.
+  high (costs low) and its low (costs high), harmful lows included. The
+  optimistic stack then adds the fixes greedy_by_people_hurt left out because
+  their middle avoids no one, where their high does.
 - Fewer car trips: fixes/mode-shift.json gives the share of SF's car trips a fix removes, where a study measured
   fewer car trips, cars or miles (a cordon, a per-mile charge, parking cash-out, low traffic cells, a circulation
   plan), the miles it removes where measured, and where the removed trips go (mix). fix_lever applies modeshift.py's
@@ -502,6 +509,42 @@ SF_EVIDENCE = {
     "fixed-speed-cameras": _CAMS, "citywide-speed-camera-network": _CAMS, "rotating-mobile-camera-coverage": _CAMS,
     "slow-streets-network": [{"ratio": 0.73, "lo": 0.58, "hi": 0.88, "modes": None, "what": "19 Slow Streets: injury crashes 0.73 (0.58 to 0.88); 15 opened in 2020-2021, and SFMTA's counts show traffic at 0.38 of before, so the fall looks like less traffic"}],
 }
+
+
+# SF's own checks that set an effect's middle, under Bryan's ruling of 2026-12-05 (sf-works
+# docs/decisions/street-safety.md): SF's check sets the middle only when it used a stronger method than SFMTA's usual
+# before and after (a comparison group that passes its placebo, before and after windows of 2 years or more, an
+# interval, and enough crashes to detect the study's middle) and is not coloured by the pandemic (its windows skip
+# 2020 and 2021, or a run that skips them agrees). Where it qualifies, the middle becomes 1 - ratio, the low the
+# lane's low or 1 - hi, whichever is less hopeful, and the high the study's own middle. Every other fix keeps the
+# study's middle and SF_EVIDENCE's low. The per-tool test is in sf-works research/notes/street-safety-2026-11/
+# 2026-12-04-sf-effect-sizes.mdx and data/evidence/sf-effect-sizes.json. unit, when set, limits a result to the
+# groups whose effect unit matches it. Slow Streets, the LTN rows and Market Street don't qualify: the Slow Streets
+# windows can't separate the 2020-21 openings from the traffic collapse, and Market Street has no placebo run.
+SF_MIDDLE = {
+    "lane-reduction-road-diet": {"ratio": 1.006, "lo": 0.919, "hi": 1.092, "unit": None,
+                                 "what": "16 road diet corridors, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 1.01 (0.92 to 1.09), placebo 0.98 (0.89 to 1.07)"},
+    "corridor-traffic-calming-through-roads": {"ratio": 1.02, "lo": 0.947, "hi": 1.093, "unit": None,
+                                               "what": "31 quick-build corridors, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 1.02 (0.95 to 1.09), placebo 0.98 (0.91 to 1.05)"},
+    "red-transit-lanes": {"ratio": 0.855, "lo": 0.781, "hi": 0.929, "unit": None,
+                          "what": "12 red transit lane stretches, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 0.86 (0.78 to 0.93), placebo 1.01 (0.91 to 1.10); the lanes built 2014 to 2019 alone give 0.83 (0.68 to 0.97)"},
+}
+
+
+def sf_middle(ev, eff):
+    """The effect with SF's result as the middle for people hurt, the study's middle as their high and the less
+    hopeful low. SF's checks count injury crashes of every severity and can't tell a KSI effect from that, so KSI
+    people keep the study's own values (low, mid, high at the top level; effect.hurt carries the people hurt values).
+    An effect scoped to KSI only or mixed would be overwritten wrongly: stop instead."""
+    if eff.get("scope") != "all":
+        raise SystemExit("SF_MIDDLE: effect scope %r, SF's result is for all injury crashes" % eff.get("scope"))
+    mid = 1 - ev["ratio"]
+    k = {"low": min(eff["low"], 1 - ev["hi"], mid), "mid": mid, "high": max(eff["mid"], mid)}
+    out = {q: round(eff[q], 6) for q in k}
+    out["hurt"] = {q: round(v, 6) for q, v in k.items()}
+    out["scopes"] = {q: "all" for q in k}
+    out["scope"] = "all"
+    return out
 
 
 def sf_low(ev):
@@ -2021,7 +2064,15 @@ def main():
                 sh = sk = None
                 sbasis = "the SF unit count covers only part of the reach the text describes (%s)" % UNITS[cid][2]
             sf_note = None
-            if eff is not None and cid in SF_EVIDENCE:
+            sm = SF_MIDDLE.get(cid)
+            if eff is not None and sm and (sm["unit"] is None or re.search(sm["unit"], str(e.get("unit") or ""))):
+                if speed_note:
+                    raise SystemExit("SF_MIDDLE: %s has a speed_change effect, which SF's result would overwrite" % cid)
+                sf_note = {"sf_result": sm["what"], "sf_middle": round(1 - sm["ratio"], 4), "lane_mid": eff["mid"],
+                           "source": _SF_SRC,
+                           "applied": "people hurt: middle set to SF's injury crash result, the study's middle kept as the high (ruling of 2026-12-05); killed or seriously hurt: the study's own figure, since SF's check counts injury crashes only and the study has no separate KSI effect"}
+                eff = sf_middle(sm, eff)
+            elif eff is not None and cid in SF_EVIDENCE:
                 ev = next((x for x in SF_EVIDENCE[cid] if x["modes"] is None or mode in x["modes"]), None)
                 if ev is not None:
                     lowest = sf_low(ev)
@@ -2553,13 +2604,42 @@ def main():
                              % (seen[key], x["id"], name, sid))
                 seen[key] = x["id"]
     order = [x["id"] for x in stacks["greedy_by_people_hurt"]["steps"]]
+
+    def optimistic_order():
+        """greedy_by_people_hurt's order, then the fixes it left out because their middle avoids no one but whose
+        high does: added greedily at their high (costs low) on what the order before them leaves, so an optimistic
+        stack keeps every fix at its optimistic value rather than dropping it on the middle's sign."""
+        _, remk, remo = replay(order, "high", "low", with_rem=True)
+        out, added = list(order), set(order)
+        while True:
+            best = None
+            for f in sorted(stackable, key=lambda f: f["id"]):
+                if f["id"] in added or any((f["id"], a) in CONFLICTS for a in added):
+                    continue
+                dh, dk, new = apply(f, "high", remk, remo)
+                if dh <= 1e-9:
+                    continue
+                key = (f["annual_cost"]["low"] / dh, -dh, f["id"])
+                if best is None or key < best[0]:
+                    best = (key, f, new)
+            if best is None:
+                return out
+            _, f, (ix, nk, no) = best
+            for i, x, y in zip(ix, nk, no):
+                remk[i], remo[i] = x, y
+            out.append(f["id"])
+            added.add(f["id"])
+
     for label, eq, cq in (("optimistic", "high", "low"), ("pessimistic", "low", "high")):
-        st = {"steps": replay(order, eq, cq)}
-        sm = summarise(st, fill_in_order(order, eq, cq))
+        o_ = optimistic_order() if label == "optimistic" else order
+        st = {"steps": replay(o_, eq, cq)}
+        sm = summarise(st, fill_in_order(o_, eq, cq))
         stacks["greedy_by_people_hurt_" + label] = {
             "end": sm["end"], "at_budgets": sm["at_budgets"], "steps": st["steps"],
-            "note": "greedy_by_people_hurt's fixes in its order, every effect at its %s value (harmful ones included) "
-                    "and every cost at its %s value" % (eq, cq)}
+            "note": ("greedy_by_people_hurt's fixes in its order, every effect at its %s value (harmful ones included) "
+                     "and every cost at its %s value" % (eq, cq))
+                    + ("; then the fixes it left out whose high avoids people, added greedily at their high"
+                       if label == "optimistic" else "")}
     stacks["about"] = (
         "Sequential counting (TRL PPR844), crash by crash: each added fix acts only on the people the fixes before it "
         "left in each crash it reaches, so fixes that reach the same crashes, or nested places, are never credited "
@@ -2732,7 +2812,9 @@ def main():
             "fixes": reach_log,
             "not_placed": (load(REACH_FILE).get("not_placed") if os.path.exists(REACH_FILE) else {}),
         },
-        "sf_evidence": {k: [dict(ev, low_it_sets=round(sf_low(ev), 4)) for ev in v] for k, v in sorted(SF_EVIDENCE.items())},
+        "sf_evidence": {k: ([dict(SF_MIDDLE[k], middle_it_sets=round(1 - SF_MIDDLE[k]["ratio"], 4))] if k in SF_MIDDLE else
+                            [dict(ev, low_it_sets=round(sf_low(ev), 4)) for ev in SF_EVIDENCE[k]])
+                        for k in sorted(set(SF_EVIDENCE) | set(SF_MIDDLE))},
         "counting": {
             "rho_max": RHO_MAX, "text_fit": TEXT_FIT,
             "text_share_reach_about": "entries whose share of a family (under 1) comes from their target_share text, by the crashes it is spread over",

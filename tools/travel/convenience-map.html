@@ -54,7 +54,6 @@ tr.on td { font-weight: 700; }
 .chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.15); }
 .back { display: none; font: inherit; font-weight: 600; font-size: 13px; padding: 6px 10px; margin: 0 0 10px; border: 1px solid var(--grey-dark); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .app.drill .lede { display: none; }
-.aboutlink { font-size: 12px; margin: 0 0 10px; }
 dialog#about { max-width: 640px; width: calc(100% - 24px); max-height: 85vh; border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; color: var(--ink); }
 dialog#about::backdrop { background: rgba(0,0,0,.3); }
 dialog#about p, dialog#about li { font-size: 13.5px; }
@@ -95,14 +94,16 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   .panel { order: 4; border: 0; border-top: 1px solid var(--rule); overflow: visible; }
 }
 </style></head><body>
+<button type="button" class="cbar" id="cbar" aria-expanded="false" aria-controls="ctl" hidden><span class="cbar-t" id="cbar-t"></span><span class="cbar-c">Change</span></button>
 <div class="app" id="app">
   <button type="button" class="share" id="share" aria-live="polite">Share</button>
   <div class="side">
     <div class="head">
       <button type="button" class="home" id="home">← Back to all trips</button>
       <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
-      <p class="updated" id="updated"></p>
+      <p class="updated"><span id="updated"></span> · <a href="#about" id="about-open">About this data</a></p>
       <p class="lede" id="lede"></p>
+      <div class="ctl" id="ctl">
       <label class="pick" for="kind">Trip</label>
       <select id="kind"></select>
       <div class="row2">
@@ -112,7 +113,10 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
         <div id="modes-w"></div>
         <div id="car-w"></div>
       </div>
-      <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
+      <p class="fig" id="fig" hidden></p>
+      </div>
+      <div class="ctl-end" id="ctl-end"></div>
+      <p class="maphint" id="maphint" hidden><span class="h-click">Click</span><span class="h-tap">Tap</span> a block to see more</p>
     </div>
     <div class="keys">
       <h2 id="key-title"></h2>
@@ -168,7 +172,10 @@ __CORE_JS__
   // the home block (its geoid less the state and county) and, for a spread trip, the destination tapped
   if (q.get("block")) { var bi0 = D.geoid.indexOf("06075" + q.get("block")); if (bi0 >= 0) S.sel = bi0; }
   if (q.get("dest") && S.sel != null && /^\d+$/.test(q.get("dest"))) S.spSel = +q.get("dest");
-  var ROUTE_MODES = ["transit", "walk_c", "bike_c"];   // the modes whose route a block's route file carries
+  var ROUTE_MODES = ["car", "transit", "walk_c", "bike_c"];   // the modes whose route a block's route file carries (car: a nearest place's drive)
+  // Muni slower than walking the same trip isn't shown, row or route (Bryan, 2026-12-05: "Don't bother showing Muni if
+  // it's longer than walking"). Display only: the shares free to not drive are the build's and don't read it.
+  function muniSlow(mv) { var t = mv("transit"), w = mv("walk"); return t != null && w != null && t > w; }
   if (S.sel != null && ROUTE_MODES.indexOf(q.get("route")) >= 0) S.rm = q.get("route");
   var $ = function (id) { return document.getElementById(id); };
   var n0 = C.n0, esc = C.esc;
@@ -365,14 +372,20 @@ __CORE_JS__
     var dense = D.markers && D.markers[k];
     map.getSource("pl").setData(sfMap.collection((MK[k] || []).map(function (p) { return { type: "Feature", properties: { n: p[2], dense: !!dense }, geometry: { type: "Point", coordinates: [p[0], p[1]] } }; })));
   }
-  function getJSON(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
+  // the route files' build stamp (write_routes()): every data URL carries it, so a browser never pairs this page with
+  // route files from another build, and routes/version.json says which build the files on the server are
+  var RV = typeof D.routes === "string" ? D.routes : "", VER = null;
+  function getJSON(u) { u += (u.indexOf("?") < 0 ? "?" : "&") + "v=" + encodeURIComponent(RV); return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
   function loadRoute(i) {
     if (!D.routes || i == null) return;
     var p = PLACES ? Promise.resolve(PLACES) : getJSON("routes/places.json").then(function (x) { PLACES = {}; Object.keys(x).forEach(function (k) { PLACES[k] = {}; x[k].forEach(function (r) { PLACES[k][r[0]] = r; }); }); return PLACES; });
     var b = RC[i] ? Promise.resolve(RC[i]) : getJSON("routes/" + i + ".json").then(function (x) { RC[i] = x; return x; });
+    // a page older than the route files on the server (a tab left open across a rebuild) says so instead of drawing
+    // nothing; a build without a stamp skips the check
+    if (!VER) VER = RV ? getJSON("routes/version.json?t=" + Date.now()).then(function (x) { return x.v === RV; }, function () { return true; }) : Promise.resolve(true);
     setTimeout(function () { if (S.sel === i && (!RT || RT.i !== i)) { SLOW = i; card(S.sel); } }, 300);
-    Promise.all([p, b]).then(function (v) { if (S.sel !== i || !D.routes) return; RT = { i: i, data: v[1] }; drawRoute(); card(S.sel); })
-      .catch(function () { if (S.sel !== i) return; RT = { i: i, data: {} }; drawRoute(); card(S.sel); });
+    Promise.all([p, b, VER]).then(function (v) { if (S.sel !== i || !D.routes) return; RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); card(S.sel); })
+      .catch(function () { if (S.sel !== i) return; RT = { i: i, data: {}, err: "fail" }; drawRoute(); card(S.sel); });
   }
   var SPREAD = { work: 1, high: 1 };
   var TI = { car: 4, transit: 5, walk: 6, walk_c: 7, bike: 8, bike_c: 9, bt_c: 11, btb_c: 12 };   // a spread trip: [lon, lat, trips, label, car, transit, walk, walk_c, bike, bike_c, best]
@@ -386,7 +399,7 @@ __CORE_JS__
   // the mode whose route the map shows: the row tapped, else the picked one, else the best comfortable option. mv(m):
   // the trip's minutes by m; only: the modes that have a route (a high school trip has no Muni route on file)
   function routeMode(mv, only) {
-    var ok = function (m) { return C.allowed(m) && (!only || only.indexOf(m) >= 0); };
+    var ok = function (m) { return (m === "car" ? !only : C.allowed(m)) && (!only || only.indexOf(m) >= 0) && !(m === "transit" && muniSlow(mv)); };
     if (S.rm && ok(S.rm)) return S.rm;
     if (S.mode !== "best") return ok(S.mode) ? S.mode : null;
     var o = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return ok(m) && mv(m) != null; }).sort(function (a, b) { return mv(a) - mv(b); });
@@ -477,7 +490,12 @@ __CORE_JS__
     } else {
       var rec = r, mv = function (k) { return x[MI[k]]; }, placeOf = function (d) { return d != null && PLACES[S.kind] && PLACES[S.kind][d]; };
     }
-    var m = routeMode(mv, SPREAD[S.kind] ? ["walk_c", "bike_c"] : null); info.mode = m;
+    var m = routeMode(mv, SPREAD[S.kind] ? ["walk_c", "bike_c"] : null);
+    // nothing comfortable within the limit (most blocks' Caltrain trip): draw the shorter of the walk and the ride on
+    // any street, with the spot that rules it out, rather than an empty map
+    if (!m && S.mode === "best") ["walk", "bike"].filter(function (a) { return C.allowed(a + "_c") && rec[a] && mv(a) != null; })
+      .sort(function (a, b) { return mv(a) - mv(b); }).slice(0, 1).forEach(function (a) { m = a + "_c"; });
+    info.mode = m;
     // A comfortable walk or ride that takes a minute or more longer than the shortest one, or that doesn't exist,
     // detours around a block or crossing below the bar: the shortest route is drawn too, grey and dashed, with the
     // spot that rules it out, so the detour explains itself (Bryan, 2026-12-04, on a 24-minute walk to a school four
@@ -502,7 +520,7 @@ __CORE_JS__
       });
       info.lines = y.legs.filter(function (g) { return g[0] !== "WALK" && g[1]; }).map(function (g) { return g[1]; });
     } else {
-      y.l.forEach(function (seg) { var c = pairs(seg.slice(1)); if (c.length < 2) return; var bk = m.indexOf("bike") === 0; line(seg[0] === 2 ? "gap" : seg[0] === 0 ? "walk" : "go", c, seg[0] === 2 ? {} : { lab: seg[0] === 0 ? "Bike walked" : bk ? "Bike" : "Walk" }); });
+      y.l.forEach(function (seg) { var c = pairs(seg.slice(1)); if (c.length < 2) return; var bk = m.indexOf("bike") === 0; line(seg[0] === 2 ? "gap" : seg[0] === 0 ? "walk" : "go", c, seg[0] === 2 ? {} : { lab: m === "car" ? "Drive" : seg[0] === 0 ? "Bike walked" : bk ? "Bike" : "Walk" }); });
       info.walked = y.l.some(function (seg) { return seg[0] === 0; });
       if (y.w && !info.alt) { if (y.w.t === "corner") pt("worstp", y.w.g); else line("worstl", pairs(y.w.g)); info.worst = y.w; }
     }
@@ -515,6 +533,10 @@ __CORE_JS__
       if (info.alt && info.alt.place === pl[3]) f = f.filter(function (ft) { return ft.properties.t !== "adest"; });
       pt("dest", endAt || [pl[1], pl[2]]); f[f.length - 1].properties.n = pl[3]; info.place = pl[3];
     }
+    // the drawn trip's length in miles, gaps to the street included
+    var kx0 = Math.cos(37.76 * Math.PI / 180), mi = 0;
+    f.forEach(function (ft) { var t = ft.properties.t; if (["go", "walk", "gap", "muni"].indexOf(t) < 0) return; var c = ft.geometry.coordinates; for (var q = 1; q < c.length; q++) mi += Math.hypot((c[q][0] - c[q - 1][0]) * kx0, c[q][1] - c[q - 1][1]) * 111320 / 1609.344; });
+    info.mi = mi;
     return { f: f, info: info };
   }
   // -- route labels: a greedy placer. Each label, most important first (Home and the destination, then the first
@@ -660,6 +682,7 @@ __CORE_JS__
     if (out || small) map.fitBounds([[x0, y0], [x1, y1]], { padding: { top: 40, bottom: 40, left: mx, right: mx }, maxZoom: 16, duration: 250 });
   }
   function routeNote() {
+    if (RT && RT.i === S.sel && RT.err && S.kind !== "all") return "<p class=\"route\">" + (RT.err === "stale" ? "This map was updated since you opened it." : "The route didn't load.") + ' <a href="#" class="reload" onclick="location.reload();return false">Reload</a></p>';
     var rf = routeFeats(); if (!rf) return D.routes && S.sel != null && S.kind !== "all" && (!RT || RT.i !== S.sel) && SLOW === S.sel ? "<p class=\"route hint\">Loading the route…</p>" : "";
     var n = rf.info, h = "", xc = cell(S.sel, S.kind), x0 = xc && n.mode ? xc[MI[n.mode]] : null;
     if (n.spread) {
@@ -668,7 +691,7 @@ __CORE_JS__
       var t = S.spSel != null && sp.trips[S.spSel];
       if (t) {
         h += "<table><tr><th colspan=\"2\">" + esc(t[3]) + ": " + n0(t[2]) + " " + sp.unit + " (" + Math.round(100 * t[2] / tot) + "%)</th><th class=\"v\">vs. car</th></tr>";
-        ["car", "transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return (m === "car" || C.allowed(m)) && (m.indexOf("bt") || t[TI[m]] != null); }).forEach(function (m) { var v = t[TI[m]], rr = m === "car" || v == null || !t[4] ? null : v / t[4];
+        ["car", "transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return (m === "car" || C.allowed(m)) && (m.indexOf("bt") || t[TI[m]] != null) && !(m === "transit" && muniSlow(function (q) { return t[TI[q]]; })); }).forEach(function (m) { var v = t[TI[m]], rr = m === "car" || v == null || !t[4] ? null : v / t[4];
           h += "<tr><td>" + esc(MLABEL[m]) + '</td><td class="v">' + fmtM(v) + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(rr) + '"></span>' + (v == null ? "—" : fmtR(rr))) + "</td></tr>"; });
         h += "</table>";
       }
@@ -679,6 +702,10 @@ __CORE_JS__
     if (!n.mode) return "<p class=\"route hint\">Nothing comfortable within " + P.limit_min + " min</p>";
     if (n.alt && x0 == null && !n.spread) h += "<p class=\"route hint\">No " + (n.alt.m === "walk" ? "walk" : "ride") + " within " + P.limit_min + " min on streets at least " + P.comfort_pct + "% of people are comfortable on</p>";
     var lab = MLABEL[n.mode];
+    // a trip timed to the Nth-nearest place (D.nth: major grocery, clinic, food) names the place the route goes to and
+    // how far, so a long trip to the third-nearest store doesn't read as a long trip to the nearest
+    var nth = D.nth && D.nth[S.kind];
+    if (nth && n.place && n.mi != null) h += "<p class=\"route\">To " + esc(n.place) + ", " + nth + (nth === 2 ? "nd" : nth === 3 ? "rd" : "th") + " nearest, " + n.mi.toFixed(1) + " mi</p>";
     // the map labels the place, each line's mode and the Muni stops, so the panel keeps only what the map can't say
     return h + wbNote(n);
   }
@@ -751,7 +778,7 @@ __CORE_JS__
     if (i == null) {
       el.innerHTML = S.kind === "all"
         ? "<h3>Residents free to not drive</h3><table><tr><th>Trip</th><th class=\"v\">Residents</th><th class=\"v\">Share</th></tr>" + KINDS.map(function (k) { var pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k]; return '<tr><td><a href="#" data-k="' + k + '">' + esc(LABEL[k]) + (k === "work" ? " (commuters)" : "") + '</a></td><td class="v">' + n0(pk[0]) + '</td><td class="v">' + (pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0) + "%</td></tr>"; }).join("") + "</table><p class=\"hint\">Tap a block or trip</p>"
-        : "<p class=\"route\"><b>" + C.shareText(S.kind) + " free to not drive</p><p class=\"hint\">Tap a block for minutes</p>";   // the Trip menu already names the trip; the panel gives its citywide figure
+        : "";   // a picked trip's citywide figure and the hint to tap a block are above the map (#fig, #maphint)
       return;
     }
     // the resident count only in the all-trips table: one trip's line below carries its own count of people
@@ -774,13 +801,15 @@ __CORE_JS__
       var rf0 = RT && RT.i === i ? routeFeats() : null, shown = rf0 && rf0.info.mode;
       var hp = S.kind === "high" && RT && RT.i === i && RT.data.high && RT.data.high.paths;
       h += "<table><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th></tr>";
-      ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return m === "car" || C.allowed(m); }).forEach(function (m) {
+      var rec0 = RT && RT.i === i ? RT.data[S.kind] : null, xv = function (m) { return x[MI[m]]; };
+      ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return (m === "car" || C.allowed(m)) && !(m === "transit" && muniSlow(xv)); }).forEach(function (m) {
         var v = x[MI[m]], r = m === "car" ? null : (v == null || !x[MI.car] ? null : v / x[MI.car]);
         var lab = m === "car" && (P.no_parking || []).indexOf(S.kind) >= 0 ? "Car, drop-off" : MLABEL[m];
         var wk = "";
         var mi = v != null && /^(walk|bike)/.test(m) ? routeMi(i, m) : null;
         if (mi != null) wk += ' <span class="hint">· ' + mi.toFixed(1) + " mi</span>";
-        var pick = (!SPREAD[S.kind] || (hp && m !== "transit")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null));
+        var pick = (!SPREAD[S.kind] || (hp && m !== "transit" && m !== "car")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null))
+          && (m !== "car" || !!(rec0 && rec0.car));   // a route file from before the drive was drawn has none
         var cls = (m === S.mode ? " on" : "") + (pick ? " pick" : "") + (pick && m === shown ? " rt" : "");
         h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" tabindex="0"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + "</td></tr>";
       });
@@ -791,6 +820,7 @@ __CORE_JS__
     el.innerHTML = h;
   }
 
+  var hintDone = false;
   function render() {
     var app = $("app");
     app.classList.toggle("multi", S.kind === "all" && S.overview === "multiples");
@@ -802,9 +832,16 @@ __CORE_JS__
     // a drilled-in trip or a picked block shows Back; a district alone doesn't (the Where picker's × clears it)
     $("home").classList.toggle("on", S.kind !== "all" || S.sel != null);
     $("title").textContent = C.title();
+    // the picked trip's headline above the map (Bryan, 2026-12-05: "In specific trip mode, show the % on top of the map"),
+    // and the hint to see more until the first block is picked
+    var fg = S.kind !== "all" ? C.figure(S.kind) : null;
+    $("fig").hidden = !fg; $("fig").innerHTML = fg ? fg.html : ""; if (fg) $("fig").dataset.say = fg.say; else delete $("fig").dataset.say;
+    if (S.sel != null) hintDone = true;
+    $("maphint").hidden = hintDone || (S.kind === "all" && S.overview === "multiples");
     syncURL();
   }
   C.shareButton($("share"));
+  C.compactControls($("ctl"), $("ctl-end"), $("cbar"));
   function syncURL() {
     // every control in the query string, so a copied link reopens this view; other keys (the board's) are kept
     var u = new URLSearchParams(location.search);
@@ -849,7 +886,7 @@ __CORE_JS__
   function loadPeriod(id) {
     return new Promise(function (ok, no) {
       if (id === PERIOD0 || (window.__cmPeriod && window.__cmPeriod[id])) return ok();
-      var s = document.createElement("script"); s.src = "data-" + id + ".js";
+      var s = document.createElement("script"); s.src = "data-" + id + ".js?v=" + encodeURIComponent(RV);
       s.onload = function () { if (window.__cmPeriod && window.__cmPeriod[id]) ok(); else no(); }; s.onerror = no;
       document.head.appendChild(s);
     });

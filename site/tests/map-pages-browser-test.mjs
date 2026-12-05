@@ -1,0 +1,173 @@
+// The map pages in a real browser, as a reader uses them: Chromium at a laptop's width with a mouse, and WebKit as an
+// iPhone with taps (the board's mock frame on Bryan's phone is Safari, and a tap takes a different path through
+// MapLibre than a click). Asked for on 2026-12-05 after the convenience map's route view shipped three regressions
+// that no check could see: convenience-map-test.mjs tests the core logic and the data, never the page.
+//
+//   - Convenience map, route view (the page with its route files, tests/fixtures/convenience-map-routes/: two blocks'
+//     files from a real build, 0303013002 and 0154011007): for every trip type, pick it from the Trip menu, tap a
+//     block, and check that the block is outlined, that the trip's destinations draw (the place, or a spread trip's
+//     circles), and that each mode row the panel offers draws its route when tapped, the Car row among them. A page
+//     whose route files are from another build says so instead of drawing nothing.
+//   - Convenience map and comfort map as published: load, tap the map, and the panel fills.
+//
+// The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
+// tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] (both by default). Needs Playwright's
+// browsers: npx playwright install chromium webkit.
+
+import http from "node:http";
+import fs from "node:fs";
+import nodePath from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, webkit, devices } from "playwright";
+
+const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
+const FIX = nodePath.join(HERE, "fixtures", "convenience-map-routes");
+const cm = await import("../src/pages/transportation-convenience-map.mjs");
+const comfort = await import("../src/pages/transportation-comfort-map.mjs");
+
+// -- the pages, served from memory -----------------------------------------------------------------------------
+const files = new Map();
+const typeOf = (p) => (p.endsWith(".json") ? "application/json" : p.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8");
+const add = (p, body, type) => files.set(p, { body: Buffer.isBuffer(body) ? body : Buffer.from(body), type: type || typeOf(p) });
+for (const m of [cm, comfort]) {
+  add(m.path + "/", await m.render(), "text/html; charset=utf-8");
+  for (const pg of await m.pages()) add(pg.path, pg.html, typeOf(pg.path));
+}
+// the route view: the published page with the route files switched on, stamped as the fixture's version.json is
+const html = files.get(cm.path + "/").body.toString();
+if (html.split('"routes":false').length !== 2) throw new Error('the convenience map page no longer carries "routes":false once');
+const RV = "/route-view";
+add(RV + "/", html.replace('"routes":false', '"routes":"fixture"'));
+add(RV + "-stale/", html.replace('"routes":false', '"routes":"an-older-build"'));
+for (const dir of [RV, RV + "-stale"]) {
+  add(dir + "/markers.json", files.get(cm.path + "/markers.json").body, "application/json");
+  for (const f of fs.readdirSync(nodePath.join(FIX, "routes"))) add(dir + "/routes/" + f, fs.readFileSync(nodePath.join(FIX, "routes", f)), "application/json");
+}
+const server = http.createServer((req, res) => {
+  const f = files.get(decodeURIComponent(new URL(req.url, "http://x").pathname));
+  if (!f) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { "content-type": f.type, "cache-control": "no-store" });
+  res.end(f.body);
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const BASE = "http://127.0.0.1:" + server.address().port;
+
+// -- helpers ---------------------------------------------------------------------------------------------------
+let failures = 0, passes = 0;
+function check(ok, what) { if (ok) passes++; else { failures++; console.log("  FAIL " + what); } }
+
+const PROFILES = {
+  chromium: { engine: chromium, ctx: { viewport: { width: 1366, height: 768 } }, touch: false, label: "Chromium 1366, mouse" },
+  webkit: { engine: webkit, ctx: { ...devices["iPhone 13"] }, touch: true, label: "WebKit iPhone 13, taps" },
+};
+
+// a point inside block i's outline, in page pixels, after centring the map on it at street zoom
+async function blockPoint(page, i) {
+  return page.evaluate(async (i) => {
+    const map = document.getElementById("map").sfGL;
+    // the whole city in view first: a source's features are only those of the tiles on screen
+    map.jumpTo({ center: [-122.44, 37.76], zoom: 11.5 });
+    await new Promise((ok) => map.once("idle", ok));
+    const f = map.querySourceFeatures("b", { filter: ["==", ["get", "i"], i] })[0];
+    if (!f) return null;
+    const ring = f.geometry.type === "Polygon" ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
+    // the ring's vertex mean, nudged to the ring's nearest vertex midpoint if the mean falls outside (a concave block)
+    let x = 0, y = 0; ring.forEach((p) => { x += p[0]; y += p[1]; }); x /= ring.length; y /= ring.length;
+    map.jumpTo({ center: [x, y], zoom: 16 });
+    await new Promise((ok) => map.once("idle", ok));
+    const r = map.getCanvas().getBoundingClientRect(), p = map.project([x, y]);
+    return { x: r.left + p.x, y: r.top + p.y };
+  }, i);
+}
+// rendered features on any of the layers named (each route layer has a "-b" copy for the cross-fade)
+async function rendered(page, layers) {
+  return page.evaluate(async (layers) => {
+    const map = document.getElementById("map").sfGL;
+    await new Promise((ok) => (map.loaded() ? ok() : map.once("idle", ok)));
+    const ids = layers.flatMap((l) => [l, l + "-b"]).filter((l) => map.getLayer(l));
+    return map.queryRenderedFeatures({ layers: ids }).length;
+  }, layers);
+}
+async function tapAt(page, prof, pt) { if (prof.touch) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y); }
+async function tapEl(page, prof, loc) { await loc.scrollIntoViewIfNeeded(); if (prof.touch) await loc.tap(); else await loc.click(); }
+const settle = (page, ms = 900) => page.waitForTimeout(ms);
+const ROUTE_LAYERS = ["rt-line", "rt-walk", "rt-alt", "rt-gap"];
+const DEST_LAYERS = ["rt-pt", "sp-c", "wk-l"];
+
+async function routeView(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + RV + "/?kind=grocery");
+  await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 60000 });
+  const kinds = await page.$$eval("#kind option", (o) => o.map((x) => x.value).filter((v) => v !== "all"));
+  check(kinds.length >= 20, `${prof.label}: the Trip menu lists every trip type (${kinds.length})`);
+  for (const kind of kinds) {
+    // work and high school are spread trips: the second block has the most of both on file
+    const block = kind === "work" || kind === "high" ? 825 : 3261;
+    await page.selectOption("#kind", kind);
+    await settle(page, 400);
+    const pt = await blockPoint(page, block);
+    check(pt, `${prof.label} ${kind}: block ${block} is on the map`);
+    if (!pt) continue;
+    await tapAt(page, prof, pt);
+    await page.waitForFunction(() => /Census block/.test(document.getElementById("panel").innerText) && !/Loading the route/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
+    await settle(page);
+    const panel = await page.$eval("#panel", (e) => e.innerText);
+    check(/Census block/.test(panel), `${prof.label} ${kind}: the tap opens the block's panel`);
+    check(!/didn't load|updated since/.test(panel), `${prof.label} ${kind}: the route loaded (${panel.replace(/\s+/g, " ").slice(0, 80)})`);
+    // outlined, or, zoomed out to a spread trip's destinations where the outline is too small to draw, marked Home
+    check(await rendered(page, ["b-sel", "rt-home"]) > 0, `${prof.label} ${kind}: the tapped block is outlined or marked`);
+    check(await rendered(page, DEST_LAYERS) > 0, `${prof.label} ${kind}: the trip's destinations draw`);
+    const rows = await page.$$eval("#panel tr[data-rm]", (t) => t.map((x) => x.dataset.rm));
+    if (kind !== "work" && kind !== "high") check(rows.includes("car"), `${prof.label} ${kind}: the Car row can be tapped (rows: ${rows.join(", ")})`);
+    for (const m of rows) {
+      await tapEl(page, prof, page.locator(`#panel tr[data-rm="${m}"]`));
+      await settle(page);
+      check(await page.$eval(`#panel tr[data-rm="${m}"]`, (t) => t.classList.contains("rt")).catch(() => false), `${prof.label} ${kind}: tapping ${m} marks its row as the one drawn`);
+      check(await rendered(page, ROUTE_LAYERS) > 0, `${prof.label} ${kind}: tapping ${m} draws a route`);
+    }
+  }
+  check(!errors.length, `${prof.label}: no script errors (${errors.slice(0, 2).join("; ")})`);
+  // a page opened before the route files were rebuilt says so, rather than drawing nothing
+  await page.goto(BASE + RV + "-stale/?kind=grocery&block=0303013002");
+  await page.waitForFunction(() => /updated since/.test(document.getElementById("panel").innerText), null, { timeout: 20000 }).catch(() => {});
+  check(/updated since/.test(await page.$eval("#panel", (e) => e.innerText)), `${prof.label}: a page older than its route files asks for a reload`);
+  await page.close();
+}
+
+async function panelFills(browser, prof, path, query = "") {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + path + "/" + query);
+  await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 60000 });
+  const before = await page.$eval("#panel", (e) => e.innerText);
+  let after = before;
+  // into the Mission at street zoom, then taps across the middle of the map until one lands on something
+  await page.evaluate(async () => { const map = document.getElementById("map").sfGL; map.jumpTo({ center: [-122.4194, 37.7599], zoom: 16 }); await new Promise((ok) => map.once("idle", ok)); });
+  const canvas = page.locator("#map canvas.maplibregl-canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
+  for (const [fx, fy] of [[0.5, 0.5], [0.45, 0.55], [0.55, 0.45], [0.4, 0.4], [0.6, 0.6]]) {
+    await tapAt(page, prof, { x: box.x + box.width * fx, y: box.y + box.height * fy });
+    await settle(page, 1200);
+    after = await page.$eval("#panel", (e) => e.innerText);
+    if (after !== before) break;
+  }
+  check(after !== before && after.trim().length > 20, `${prof.label} ${path}: a tap on the map fills the panel`);
+  check(!errors.length, `${prof.label} ${path}: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+const which = process.argv[2] ? [process.argv[2]] : Object.keys(PROFILES);
+for (const name of which) {
+  const prof = PROFILES[name];
+  const browser = await prof.engine.launch();
+  console.log("== " + prof.label);
+  await routeView(browser, prof);
+  await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
+  await panelFills(browser, prof, comfort.path);
+  await browser.close();
+}
+server.close();
+console.log(`${passes} passed, ${failures} failed`);
+process.exit(failures ? 1 : 0);

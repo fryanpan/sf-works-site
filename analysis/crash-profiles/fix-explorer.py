@@ -635,6 +635,10 @@ def effect_text(eff, speed=None):
     if not eff:
         return None
     out = {"l": r3(eff["low"]), "m": r3(eff["mid"]), "h": r3(eff["high"]), "ksi_only": eff.get("scope") == "ksi"}
+    h = eff.get("hurt")
+    if eff.get("scope") == "all" and h and any(abs(h[q] - eff[q]) > 1e-9 for q in ("low", "mid", "high")):
+        # SF_MIDDLE: people hurt take SF's own result, KSI people the study's
+        out.update({"sl": r3(h["low"]), "sm": r3(h["mid"]), "sh": r3(h["high"])})
     if eff.get("scope") == "by severity" and speed:
         out["hm"] = r3(eff["hurt"]["mid"])
         out["pm"] = "%s %s%% slower" % (speed["measure"], format(-speed["mid"], "g")) if speed.get("mid") is not None \
@@ -1092,8 +1096,11 @@ def build(profiles):
             refs[key] = {"mech": feet(r.get("mechanism") or fix.get("how_it_works")), "fit": fit,
                          "meas": measured_of(fix, row_i),
                          "eff": effect_text(r.get("effect_fraction"), r.get("speed_change")),
-                         "src": plain(feet(((r.get("speed_change") or {}) if (r.get("effect_fraction") or {}).get("scope") == "by severity"
-                                            else (r.get("effect") or {})).get("source"))),
+                         "src": (("People hurt: SF's own check, %s. Killed or seriously hurt: the study's figure, as SF's check "
+                                  "counts injury crashes only. Study: " % r["sf_evidence"]["sf_result"])
+                                 if "sf_middle" in (r.get("sf_evidence") or {}) else "")
+                                + (plain(feet(((r.get("speed_change") or {}) if (r.get("effect_fraction") or {}).get("scope") == "by severity"
+                                            else (r.get("effect") or {})).get("source"))) or ""),
                          "url": source_link(fix, (r.get("effect") or {}).get("source"))}
         return key
 
@@ -2037,6 +2044,7 @@ function money(x) { if (x == null) return ''; if (x === 0) return '$0'; const a 
   if (a >= 1e9) return '$' + sig(x / 1e9) + 'B'; if (a >= 1e6) return '$' + sig(x / 1e6) + 'M'; if (a >= 1e3) return '$' + Number(sig(x)).toLocaleString('en-US'); return '$' + sig(x); }
 function pct(x) { return (x == null) ? '' : (Math.round(x * 1000) / 10 >= 10 || Math.abs(x) < 0.001 ? Math.round(x * 100) : (Math.round(x * 1000) / 10)) + '%'; }
 function effText(e) { if (!e) return ''; if (e.pm) return `${pct(e.hm)} fewer people hurt and ${pct(e.m)} fewer killed or seriously hurt, from the power model on a ${e.pm}`; const f = v => v >= 0 ? pct(v) + ' fewer' : pct(-v) + ' more';
+  if (e.sm != null) return effText({l: e.sl, m: e.sm, h: e.sh}) + ' people hurt, from SF\'s own check; ' + effText({l: e.l, m: e.m, h: e.h}) + ' killed or seriously hurt, from the study';
   const lo = e.l, hi = e.h; if (pct(lo) === pct(hi)) return f(e.m) + (e.ksi_only ? ', killed or seriously hurt only' : ''); return f(e.m) + ' (' + (lo < 0 ? pct(-lo) + ' more' : pct(lo)) + ' to ' + (hi < 0 ? pct(-hi) + ' more' : pct(hi) + ' fewer') + ')' + (e.ksi_only ? ', killed or seriously hurt only' : ''); }
 // a range of people avoided; a low end below zero means the fix could add a few, and says so
 const span = q => num(q.low) === num(q.high) ? num(q.mid != null ? q.mid : q.low) : q.low < 0 ? `between ${num(-q.low)} more and ${num(q.high)} fewer` : `${num(q.low)} to ${num(q.high)}`;

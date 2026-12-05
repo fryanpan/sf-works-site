@@ -199,8 +199,8 @@ function start() {
       };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { done("Link copied"); }, old); else old();
     });
-    // A tap opens a request dot only when it lands on the dot (its radius plus 1.5 px), else the nearest street.
-    var pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "220px" }), sel = null;
+    // A tap opens one card for a block: its traffic and injuries, then its request if it has one.
+    var pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "220px", offset: 14 }), sel = null;
     map.addLayer({ id: "sel", type: "line", source: "st", filter: ["==", ["get", "i"], -1], layout: { "line-cap": "round" }, paint: { "line-color": "#15181c", "line-width": w(3, 5, 9), "line-opacity": 0.9 } }, "req");
     function nearest(pt, layers, r) {
       var f = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: layers }), best = null, bd = 1e9;
@@ -213,8 +213,11 @@ function start() {
     }
     map.on("click", function (e) {
       var z = map.getZoom(), rr = z <= 11 ? 2.2 : z >= 17 ? 7 : z <= 14 ? 2.2 + (z - 11) * 0.6 : 4 + (z - 14);
-      var f = map.getLayoutProperty("req", "visibility") !== "none" ? nearest(e.point, ["req"], rr + 1.5) : null, h;
+      var on = map.getLayoutProperty("req", "visibility") !== "none", h;
+      // Below zoom 12 the dots are specks, so the street under the finger wins; closer in, a dot hit wins.
+      var f = on && z >= 12 ? nearest(e.point, ["req"], rr + 1.5) : null;
       if (!f) f = sfMap.near(map, e.point, ["st", "st-grey"])[0];
+      if (!f && on) f = nearest(e.point, ["req"], rr + 1.5);
       if (!f) { pop.remove(); map.setFilter("sel", ["==", ["get", "i"], -1]); return; }
       var bi = f.layer.id === "req" ? D.req[f.properties.i][5] : f.properties.i;
       h = card(bi, f.layer.id === "req" ? f.properties.i : undefined);

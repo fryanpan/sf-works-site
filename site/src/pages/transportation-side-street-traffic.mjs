@@ -22,7 +22,6 @@ export function render() {
   return mapPage("side-street-traffic", {
     edits: [
       ["<title>Rush-Hour Traffic on Residential Streets</title>", `<title>${draftTitle("Rush-Hour Traffic on Residential Streets")} — SF Works</title>`],
-      ["<h1>Rush-Hour Traffic on Residential Streets</h1>", `<h1>${draftTitle("Rush-Hour Traffic on Residential Streets")}</h1>`],
     ],
   });
 }

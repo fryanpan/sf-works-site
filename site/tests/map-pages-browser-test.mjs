@@ -8,6 +8,9 @@
 //     block, and check that the block is outlined, that the trip's destinations draw (the place, or a spread trip's
 //     circles), and that each mode row the panel offers draws its route when tapped, the Car row among them. A page
 //     whose route files are from another build says so instead of drawing nothing.
+//     The view runs twice: on the packed files the public site serves (tests/fixtures/convenience-map-routes-packed/,
+//     the same two blocks through tools/travel/convenience-routes-pack.py), every trip type, and on the plain files the
+//     board copy serves, one trip type.
 //   - Convenience map and comfort map as published: load, tap the map, and the panel fills.
 //   - Their controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense
 //     them on mobile when I scroll down"): scrolled past them, a bar of 44 px or less at the top names the current
@@ -26,6 +29,7 @@ import { chromium, webkit, devices } from "playwright";
 
 const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
 const FIX = nodePath.join(HERE, "fixtures", "convenience-map-routes");
+const FIX_PACKED = nodePath.join(HERE, "fixtures", "convenience-map-routes-packed");
 const cm = await import("../src/pages/transportation-convenience-map.mjs");
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
 
@@ -37,15 +41,18 @@ for (const m of [cm, comfort]) {
   add(m.path + "/", await m.render(), "text/html; charset=utf-8");
   for (const pg of await m.pages()) add(pg.path, pg.html, typeOf(pg.path));
 }
-// the route view: the published page with the route files switched on, stamped as the fixture's version.json is
+// the route view: the published page with the route files switched on (or, with routes.json, switched to the real
+// build's), stamped as the fixture's version.json is
 const html = files.get(cm.path + "/").body.toString();
-if (html.split('"routes":false').length !== 2) throw new Error('the convenience map page no longer carries "routes":false once');
-const RV = "/route-view";
-add(RV + "/", html.replace('"routes":false', '"routes":"fixture"'));
-add(RV + "-stale/", html.replace('"routes":false', '"routes":"an-older-build"'));
-for (const dir of [RV, RV + "-stale"]) {
+const ROUTES_KEY = /"routes":(false|"[0-9a-f]+")/g;
+if ((html.match(ROUTES_KEY) || []).length !== 1) throw new Error('the convenience map page no longer carries its "routes" stamp once');
+const RV = "/route-view", RVP = "/route-view-packed";
+add(RV + "/", html.replace(ROUTES_KEY, '"routes":"fixture"'));
+add(RVP + "/", html.replace(ROUTES_KEY, '"routes":"fixture"'));
+add(RV + "-stale/", html.replace(ROUTES_KEY, '"routes":"an-older-build"'));
+for (const [dir, fix] of [[RV, FIX], [RV + "-stale", FIX], [RVP, FIX_PACKED]]) {
   add(dir + "/markers.json", files.get(cm.path + "/markers.json").body, "application/json");
-  for (const f of fs.readdirSync(nodePath.join(FIX, "routes"))) add(dir + "/routes/" + f, fs.readFileSync(nodePath.join(FIX, "routes", f)), "application/json");
+  for (const f of fs.readdirSync(nodePath.join(fix, "routes"))) add(dir + "/routes/" + f, fs.readFileSync(nodePath.join(fix, "routes", f)), "application/json");
 }
 const server = http.createServer((req, res) => {
   const f = files.get(decodeURIComponent(new URL(req.url, "http://x").pathname));
@@ -98,14 +105,15 @@ const settle = (page, ms = 900) => page.waitForTimeout(ms);
 const ROUTE_LAYERS = ["rt-line", "rt-walk", "rt-alt", "rt-gap"];
 const DEST_LAYERS = ["rt-pt", "sp-c", "wk-l"];
 
-async function routeView(browser, prof) {
+async function routeView(browser, prof, dir, onlyKinds) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(BASE + RV + "/?kind=grocery");
+  const fetched = []; page.on("request", (r) => { if (/\/routes\//.test(r.url())) fetched.push(new URL(r.url()).pathname.replace(/.*\/routes\//, "")); });
+  await page.goto(BASE + dir + "/?kind=grocery");
   await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 60000 });
   const kinds = await page.$$eval("#kind option", (o) => o.map((x) => x.value).filter((v) => v !== "all"));
   check(kinds.length >= 20, `${prof.label}: the Trip menu lists every trip type (${kinds.length})`);
-  for (const kind of kinds) {
+  for (const kind of onlyKinds || kinds) {
     // work and high school are spread trips: the second block has the most of both on file
     const block = kind === "work" || kind === "high" ? 825 : 3261;
     await page.selectOption("#kind", kind);
@@ -131,7 +139,10 @@ async function routeView(browser, prof) {
       check(await rendered(page, ROUTE_LAYERS) > 0, `${prof.label} ${kind}: tapping ${m} draws a route`);
     }
   }
-  check(!errors.length, `${prof.label}: no script errors (${errors.slice(0, 2).join("; ")})`);
+  check(!errors.length, `${prof.label} ${dir}: no script errors (${errors.slice(0, 2).join("; ")})`);
+  // a packed file carries its own places: a tap fetches the block's file and the build stamp, never places.json
+  if (dir === RVP) check(!fetched.includes("places.json"), `${prof.label}: packed route files need no places.json (fetched ${[...new Set(fetched)].join(", ")})`);
+  if (dir !== RV) { await page.close(); return; }
   // a page opened before the route files were rebuilt says so, rather than drawing nothing
   await page.goto(BASE + RV + "-stale/?kind=grocery&block=0303013002");
   await page.waitForFunction(() => /updated since/.test(document.getElementById("panel").innerText), null, { timeout: 20000 }).catch(() => {});
@@ -210,7 +221,8 @@ for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
-  await routeView(browser, prof);
+  await routeView(browser, prof, RVP);                 // the packed files the public site serves, every trip type
+  await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
   await panelFills(browser, prof, comfort.path);
   await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);

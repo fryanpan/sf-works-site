@@ -53,17 +53,17 @@ WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph
     walk     the shortest walk at WALK_FPM (270 ft a minute, Bryan's 2026-11-28 ruling, lib/trip_weights.py).
     walk_c   the shortest walk using only blocks and crossings at least COMFORT_PCT% of people are comfortable
              on; null where no such route exists within LIMIT_MIN.
-    bike     the shortest legal ride at RIDE_MPH (10 mph), any street.
+    bike     the shortest legal ride at RIDE_MPH (10 mph), any street, plus BIKE_START_MIN (added in the build).
     bike_c   the fastest ride using only blocks and moves at least COMFORT_PCT% of riders are comfortable on.
     tiers    walk and bike again at each of TIERS (10% to 90%), each its own search (tiers.json); walk_c and bike_c
              are the COMFORT_PCT tier's, and walk and bike are the most confident tenth's route (BANDS). No
              stretch mid route is walked with the bike.
   The straight gaps from home and from the place to their corners are walked or ridden at the mode's speed.
-CAR  The Daily Trips map's car rule (full-map.py car_minutes: OpenStreetMap's drivable streets at SFCTA's 13.4 mph
-  morning median, re-timed to Google's drive times), with its fixed 3 minutes replaced by each end's zone TERMINAL
-  time (MTC Travel Model One) for parking and the walks to and from the car; the flat CAR_ACCESS_MIN applies only
-  with --flat-parking. Daily places reuse out/full-map/blocks.json's car
-  minutes; work is driven corner to corner here (--routes).
+CAR  The shortest drive on OpenStreetMap's drivable streets with their one-way streets kept (full-map.py
+  drive_graph(directed=True)), timed by car_moving_min(): CAR_A_MIN plus the metres at CAR_MOVE_MPH, fit to Google's
+  8 AM drive times on general trips (QA test A8). Each end's zone TERMINAL time (MTC Travel Model One) is added for
+  parking and the walks to and from the car; the flat CAR_ACCESS_MIN applies only with --flat-parking. Places are
+  driven in --high and --nth, work corner to corner in --routes.
 MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a trip that rides Muni at least once,
   even where walking is faster (Bryan, 2026-12-02): transit_only() says how. Departures every minute of the period's hour (DEPART_HHMM,
   8:00 to 8:59 AM by default) on the feed's service date (out/full-map/muni-stops.json feed.serviceDate), walking at WALK_FPM, from each block's
@@ -81,8 +81,8 @@ TIME OF DAY (--period)  The same answer: "update convenience map to use differen
   etc.)". The weekday AM peak (the default) writes out/convenience-map/; midday, PM peak and evening
   (lib/traffic_periods.py TRIP_HOURS) each write out/convenience-map-periods/<period>/ (period_setup()). A period
   changes Muni (R5 departs in the period's hour, with that hour's waits and crowding) and walk and bike (the comfort
-  score on that period's traffic, TRIP_PERIOD). The car keeps the Daily Trips map's morning speed in every period,
-  for want of a source for the others, and regional commutes and assigned schools keep the AM peak's Muni. The page
+  score on that period's traffic, TRIP_PERIOD). The car keeps its 8 AM fit to Google (car_moving_min()) in every
+  period, though Google's own drive times differ by hour (QA test A8), and regional commutes and assigned schools keep the AM peak's Muni. The page
   opens on the AM peak, inline, and loads another period's data-<period>.js on the reader's pick (write_html()).
 HIGH SCHOOL (--high-schools, --high)  Bryan, 2026-12-02: "high school is like work, people go all over". A block's
   trips are its 2020 ZCTA's SFUSD 9-12 students by school (high_schools()), scored as work is (spread()).
@@ -133,7 +133,6 @@ SITE = False
 ROUTES = OUT / "routes.json"
 TRANSIT = OUT / "transit.json"
 MAP = OUT / "map.json"
-BLOCKS_FM = ROOT / "out/full-map/blocks.json"
 DAILY = ROOT / "site/data/daily-trips.json"
 ORIGINS = ROOT / "data/full-map/transit-origins.json"
 DESTS = ROOT / "data/full-map/destinations.json"
@@ -161,6 +160,33 @@ RIDE_FPM = RIDE_MPH * 5280 / 60
 COMFORT_PCT = 70          # a block or move counts as comfortable when at least 70% of people are comfortable on it (Bryan, 2026-12-03: "a bit more lenient and accepts streets with hit posts as \"separated\"")
 LIMIT_MIN = 60            # longest trip timed, as the Daily Trips map's Muni matrix
 CAR_FIXED_MIN = 3.0       # school-sim.py's CAR_FIXED_MIN inside full-map.py's car minutes, taken out here
+# The car's moving minutes on general trips, fit to Google Routes (QA test A8): CAR_A_MIN plus the routed metres at
+# CAR_MOVE_MPH, on OSM's drive network with its one-way streets kept (full-map.py drive_graph(directed=True)). The
+# fit is Google's traffic-aware 8 AM drive (Wed 9 Dec 2026) on 150 trips of the map's own kinds from population-
+# weighted blocks, least squares on the log ratio (sf-works scripts/research/convenience-map-a8-google-check.py fit);
+# the A8 retest draws other blocks. School Trips' rule (1.68 + 0.955 x minutes at 13.4 mph) was fit to longer trips
+# at the school bell and put every drive at 1.7 minutes or more, where Google drives a short block in under one.
+CAR_A_MIN = 0.48
+CAR_MOVE_MPH = 11.45
+# Getting going on a bike and off it at the far end, fit to Google's bike times the same way (QA test A8): the ride
+# stays at RIDE_MPH (Bryan's 10 mph), and every ride gets this many minutes on top. Applied when the build reads the
+# routing steps' minutes (read_min()), so the routes and the routing cache stand.
+BIKE_START_MIN = 0.78
+# The car rule each routing step records (car_rule()), checked by the build, so a file made under another rule fails,
+# as does one where, in the median search, more than CAR_FALLBACK_MAX of the snap nodes had no route with the one-ways
+# kept (fallback_max, the worst search, is recorded beside it).
+CAR_FALLBACK_MAX = 0.05
+
+
+def car_rule(D=None):
+    """The car rule as the routing steps record it; with D, also how many snap nodes took the undirected drive because
+    the one-ways left them no route (full-map.py to_dest_metres(), the most in any one search)."""
+    r = {"a_min": CAR_A_MIN, "move_mph": CAR_MOVE_MPH, "oneway": True}
+    if D is not None:
+        fb = sorted(D.get("fallback") or [0])
+        r["fallback_max"], r["fallback_median"] = fb[-1], fb[len(fb) // 2]
+        r["snap_nodes"] = int(len(D["keep"]))
+    return r
 # Parking and the walks to and from the car: MTC Travel Model One's TERMINAL time ("Average time to travel from
 # automobile storage location to origin/destination", github.com/BayAreaMetro/modeling-website/wiki/TazData), each
 # zone's own, at the home end (the block's zone) and the destination end (the place's zone). Read from the land-use
@@ -437,6 +463,11 @@ def terminal_at(lonlats):
     return [T[z] for z in taz_of(lonlats)]
 
 
+def car_moving_min(metres):
+    """The car's moving minutes for a drive of metres (CAR_A_MIN, CAR_MOVE_MPH); parking is added by the caller."""
+    return CAR_A_MIN + metres / 1609.344 / CAR_MOVE_MPH * 60.0
+
+
 def car_term_times(FM, D, bxy, dxy, offs):
     """full-map.py's car_times with a per-place start: each place starts at its connector plus its zone's TERMINAL
     minutes (offs) turned into the distance that adds those minutes, so each block's car goes to the place with the
@@ -444,21 +475,16 @@ def car_term_times(FM, D, bxy, dxy, offs):
     import numpy as np
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import dijkstra
-    per_min = FM.SIM.CAR_MPH * 1609.344 / 60.0 / FM.SIM.CAR_GOOGLE_B   # metres that add one car minute
+    per_min = CAR_MOVE_MPH * 1609.344 / 60.0   # metres that add one car minute
     dd, di = D["tree"].query(dxy)
     nodes = D["keep"][di]
     best = {}
     for nd, c, o in zip(nodes.tolist(), dd.tolist(), list(offs)):
         best[nd] = min(best.get(nd, np.inf), c + o * per_min)
-    n = D["A"].shape[0]
-    src_n = sorted(best)
-    S = coo_matrix(([max(best[x], 1e-9) for x in src_n], ([n] * len(src_n), src_n)), shape=(n + 1, n + 1)).tocsr()
-    A = D["A"].tocoo()
-    G = coo_matrix((A.data, (A.row, A.col)), shape=(n + 1, n + 1)).tocsr() + S
-    dist = dijkstra(G, directed=True, indices=n)[:n]
+    dist = FM.to_dest_metres(D, best)
     bd, bi = D["tree"].query(bxy)
     m = dist[D["keep"][bi]] + bd
-    return np.array([FM.car_minutes(x) - FM.SIM.CAR_FIXED_MIN if np.isfinite(x) else np.inf for x in m])
+    return np.array([car_moving_min(x) if np.isfinite(x) else np.inf for x in m])
 PARK_SOURCE = ("MTC Travel Model One TERMINAL time of the home zone and the destination zone (TAZ1454), from "
                "ActivitySim's MTC example land-use file (data/extract/asim/example-land-use-sf.csv), zone 115 capped")
 # Competitive: Gartsman et al. 2020 (Transportation Research D 87, citing TCQSM) say transit "can take up to 1.5x to 2x
@@ -661,10 +687,11 @@ def routes(workers=8):
                       for m in ("walk", "bike")}}
     from lib.stable import write_json
     write_json(str(TIERS_FILE), tiers, separators=(",", ":"), sort_keys=True)
-    # car to work: corner to corner on the drive network, moving minutes (full-map.car_minutes less its fixed part)
+    # car to work: corner to corner on the drive network with its one-ways, moving minutes (car_moving_min()); a
+    # corner the one-ways can't reach takes the undirected drive, as full-map.py to_dest_metres() does
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    DG = FM.drive_graph()
+    DG = FM.drive_graph(directed=True)
     xy = lambda c: FM.xy(*pts[c])  # noqa: E731
     od, oi = DG["tree"].query(np.array([xy(c) for c in origins]))
     tset = sorted(set(tw.tolist()))
@@ -673,17 +700,19 @@ def routes(workers=8):
     onodes, dnodes = DG["keep"][oi], DG["keep"][di]
     car = np.empty(len(trips))
     for s in range(0, len(origins), 64):
-        D = dijkstra(DG["A"], directed=False, indices=onodes[s:s + 64])
+        D = dijkstra(DG["AD"], directed=True, indices=onodes[s:s + 64])
+        DG.setdefault("fallback", []).append(int((~np.isfinite(D[:, DG["keep"]])).sum(axis=1).max()))
+        D = np.where(np.isfinite(D), D, dijkstra(DG["A"], directed=False, indices=onodes[s:s + 64]))
         sel = (tr >= s) & (tr < s + 64)
         metres = D[tr[sel] - s, dnodes[[tpos[c] for c in tw[sel]]]] + od[tr[sel]] + dd[[tpos[c] for c in tw[sel]]]
-        car[sel] = [FM.car_minutes(m) - FM.SIM.CAR_FIXED_MIN for m in metres]
+        car[sel] = [car_moving_min(m) for m in metres]
     car[np.array(origins)[tr] == tw] = 0.0
     out["work"]["car_moving"] = [r1(x) for x in car]
     tz = dict(zip(tset, terminal_at([pts[c] for c in tset])))
     out["work"]["t_dest"] = [r1(tz[c]) for c in tw.tolist()]   # the work end's zone TERMINAL (terminal())
     out["work"]["origin_corner"] = origins
     out["params"] = {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
-                     "bike_c_rule": BIKE_C_RULE, "tiers": TIERS}
+                     "bike_c_rule": BIKE_C_RULE, "tiers": TIERS, "car_rule": car_rule(DG)}
     print("  car done (%.0fs)" % (time.time() - t0), flush=True)
     return out
 
@@ -980,12 +1009,12 @@ def high_minutes(a):
                                     for m in ("walk", "bike")}
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph()
+    D = FM.drive_graph(directed=True)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
-    car = [FM.car_times(D, bxy, np.array([FM.xy(x, y)])) - FM.SIM.CAR_FIXED_MIN for _n, x, y in sch]
+    car = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y in sch]
     out["minutes"]["car_moving"] = [[r1(car[j][i]) for j in range(len(sch))] for i in range(len(recs))]
     for k in XP:
-        mc = FM.car_times(D, bxy, np.array([FM.xy(x, y) for x, y, _n in XP[k]])) - FM.SIM.CAR_FIXED_MIN
+        mc = FM.car_times(D, bxy, np.array([FM.xy(x, y) for x, y, _n in XP[k]]), car_moving_min)
         out["extra"][k]["car_moving"] = [r1(x) for x in mc]
     # each zone's own parking and walk time (terminal()): the block's at home, and per place at the far end, where the
     # car goes to the place with the least moving + terminal ("car_term"); none at a school drop-off
@@ -998,13 +1027,14 @@ def high_minutes(a):
         if k == "library":
             offs = library_lot_offsets([dests[k]["features"][f]["name"] for _x, _y, f in dests[k]["points"]], offs)
         dxy = np.array([FM.xy(x, y) for x, y in pp])
-        out["daily"][k] = {"car_moving": [r1(x) for x in FM.car_times(D, bxy, dxy) - FM.SIM.CAR_FIXED_MIN],
+        out["daily"][k] = {"car_moving": [r1(x) for x in FM.car_times(D, bxy, dxy, car_moving_min)],
                            "car_term": [r1(x) for x in car_term_times(FM, D, bxy, dxy, offs)]}
     for k in XP:
         pp = [(x, y) for x, y, _n in XP[k]]
         offs = [0.0] * len(pp) if k in NO_PARKING else terminal_at(pp)
         out["extra"][k]["car_term"] = [r1(x) for x in car_term_times(FM, D, bxy, np.array([FM.xy(x, y) for x, y in pp]), offs)]
     out["terminal"] = {x: terminal()[x] for x in ("median", "cap", "raw_max", "capped")}
+    out["car_rule"] = car_rule(D)
     print("  car done (%.0fs)" % (time.time() - t0), flush=True)
     return out
 
@@ -1172,9 +1202,9 @@ def assigned_minutes(a):
     print("  walk and bike done (%.0fs)" % (time.time() - t0), flush=True)
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph()
+    D = FM.drive_graph(directed=True)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
-    cols["car_moving"] = [FM.car_times(D, bxy, np.array([FM.xy(x, y)])) - FM.SIM.CAR_FIXED_MIN for _n, x, y, _l in sch]
+    cols["car_moving"] = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y, _l in sch]
     print("  car done (%.0fs)" % (time.time() - t0), flush=True)
     # Muni or walk, R5's matrix from every block's frontage points to every assigned school
     org = read(ORIGINS)
@@ -1209,6 +1239,7 @@ def assigned_minutes(a):
     out = {"schools": sch, "geoid": A["geoid"], "bike_c_rule": BIKE_C_RULE,
            "es": [None if e is None else trip(i, e) for i, e in enumerate(A["es"])],
            "ms": [[[w, trip(i, m)] for m, w in ms] for i, ms in enumerate(A["ms"])]}
+    out["car_rule"] = car_rule(D)
     print("  done (%.0fs)" % (time.time() - t0), flush=True)
     return out
 
@@ -1220,7 +1251,7 @@ def assigned_shares(geoids, pop, blocks, home_end):
     kinds (NO_PARKING). Muni to an assigned school has no legs on file, so its walks aren't scored."""
     if not ASSIGNED.exists():
         return None
-    A = read(ASSIGNED)
+    A = bike_start(read(ASSIGNED))
     if A["geoid"] != geoids:
         sys.exit("CHECK FAILED: assigned.json lists other blocks")
     MS = ("best", "transit", "walk_c", "bike_c")
@@ -1289,7 +1320,7 @@ def nth_minutes(a):
     _NW.update({"nets": nets, "variants": variants, "homes": T["homes"]})
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph()
+    D = FM.drive_graph(directed=True)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
     out = {"geoid": [r["geoid"] for r in recs], "n": NTH, "kinds": {}, "bike_c_rule": BIKE_C_RULE, "tiers": TIERS}
     t0 = time.time()
@@ -1315,7 +1346,7 @@ def nth_minutes(a):
             futs = [pool.submit(_nth_job, jb) if jb[1] >= 0 else None for jb in jobs]
             rank(name, np.array([f.result() if f is not None else np.full(len(recs), np.inf, dtype=np.float32) for f in futs]))
         print("  %s walk and bike done (%.0fs)" % (k, time.time() - t0), flush=True)
-        car = np.array([FM.car_times(D, bxy, np.array([FM.xy(xp[j][0], xp[j][1])])) - FM.SIM.CAR_FIXED_MIN
+        car = np.array([FM.car_times(D, bxy, np.array([FM.xy(xp[j][0], xp[j][1])]), car_moving_min)
                         for j in rj], dtype=np.float32)
         rank("car_moving", car)
         # moving + the place's zone TERMINAL, ranked on that sum (none for a NO_PARKING kind)
@@ -1331,6 +1362,7 @@ def nth_minutes(a):
         out["kinds"][k] = rec
         print("  %s done (%.0fs)" % (k, time.time() - t0), flush=True)
     pool.shutdown()
+    out["car_rule"] = car_rule(D)
     return out
 
 
@@ -2394,12 +2426,46 @@ def bike_rule(bike, transit):
     return None if bike >= transit else bike
 
 
+BIKE_KEY = re.compile(r"^bike(_c|_t\d+)?$")
+
+
+def bike_start(d):
+    """d (routes.json, tiers.json, high.json, nth.json or assigned.json) with BIKE_START_MIN added to every ride's
+    minutes, in place: the lists and numbers under a key named bike, bike_c or bike_t<tier>, anywhere in d. nth.json's
+    "d" (place indexes) and "params" are left alone; a 0 (a trip to one's own corner) and a null stay as they are, and a
+    ride pushed past LIMIT_MIN becomes null, as one the search didn't list."""
+    def add(x):
+        if isinstance(x, list):
+            return [add(v) for v in x]
+        if isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0:
+            v = round(x + BIKE_START_MIN, 1)
+            return v if v <= LIMIT_MIN else None
+        return x
+
+    def visit(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k in ("d", "params"):
+                    continue
+                if BIKE_KEY.match(k) and not isinstance(v, dict):
+                    o[k] = add(v)
+                else:
+                    visit(v)
+        elif isinstance(o, list):
+            for v in o:
+                visit(v)
+    visit(d)
+    return d
+
+
 def read_min(p):
-    """read(), with --profile all-ages' farthest walk and ride applied to the minutes (lib/all_ages.py cap_minutes())."""
+    """read(), with BIKE_START_MIN on every ride (bike_start()) and --profile all-ages' farthest walk and ride applied
+    to the minutes (lib/all_ages.py cap_minutes())."""
+    d = bike_start(read(p))
     if not AA:
-        return read(p)
+        return d
     from lib import all_ages
-    return all_ages.cap_minutes(read(p), AA["caps"])
+    return all_ages.cap_minutes(d, AA["caps"])
 
 
 def build():
@@ -2430,8 +2496,6 @@ def build():
             sys.exit("CHECK FAILED: muni-adjust.json was made from another transit-only.json (rerun muni-actual-waits.py)")
         if MADJ["high"] is None or MADJ["work"] is None:
             sys.exit("CHECK FAILED: muni-adjust.json has no high school or commute legs (run --muni-legs, then muni-actual-waits.py)")
-    FMB = read(BLOCKS_FM)
-    car_of = {b[0]: b[4] for b in FMB["blocks"]}
     if R["geoid"] != Tr["geoid"]:
         sys.exit("routes.json and transit.json list different blocks")
     geoids, pop = R["geoid"], R["pop"]
@@ -2449,6 +2513,15 @@ def build():
         for r, (o, _w, n) in enumerate(RW["pairs"]):
             rby_home.setdefault(bg_ids[o], []).append(r)
     # every tier's minutes (routes(), high_minutes(), nth_minutes()) and each Muni trip's walk legs (muni_walk())
+    # every routing step's car on this file's car rule, and few snap nodes left to the undirected fallback
+    for name, rule in (("routes.json", R["params"].get("car_rule")), ("high.json", HM.get("car_rule")),
+                       ("nth.json", read(NTH_FILE).get("car_rule") if NTH_FILE.exists() else car_rule()),
+                       ("assigned.json", read(ASSIGNED).get("car_rule") if ASSIGNED.exists() else car_rule())):
+        if rule is None or {k: rule.get(k) for k in car_rule()} != car_rule():
+            sys.exit("CHECK FAILED: %s was driven under another car rule (rerun --routes, --high, --nth, --assigned)" % name)
+        if rule.get("fallback_median", 0) > CAR_FALLBACK_MAX * rule.get("snap_nodes", 1):
+            sys.exit("CHECK FAILED: %s: in the median search %d snap nodes took the undirected drive, over %d%%" % (
+                name, rule["fallback_median"], 100 * CAR_FALLBACK_MAX))
     if R["params"].get("tiers") != TIERS or HM.get("tiers") != TIERS or HM.get("bike_c_rule") != BIKE_C_RULE:
         sys.exit("CHECK FAILED: routes.json or high.json has no tiers (rerun --routes and --high)")
     TI = read_min(TIERS_FILE)   # the all-ages caps apply to every tier's minutes too
@@ -2520,10 +2593,9 @@ def build():
                         x["_msh_alt"][a][m] = yes_alt[a] / sum(wt)
                 mins[k] = x
                 continue
-            car_raw = car_of[g][k][3]
-            mv = None if car_raw is None else car_raw - CAR_FIXED_MIN
-            if k in SFUSD_PUBLIC:   # full-map's drive is to the nearest school of any kind; high.json's to SFUSD's own (dest_types())
-                mv = HM["daily"][k]["car_moving"][bi]
+            # the drive to the nearest place on the map's own car rule (high.json, car_moving_min()); for a school,
+            # SFUSD's own (dest_types())
+            mv = HM["daily"][k]["car_moving"][bi]
             if zone:
                 ct = HM["daily"][k]["car_term"][bi]
                 car = None if mv is None or ct is None else round(ct + home_end(bi), 1)
@@ -2756,7 +2828,8 @@ def build():
                              **{k + "_spots": NT["kinds"][k]["spots"] for k in NTH}),
         "nth": NTH,
         "params": {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
-                   "tier_w": TIER_W, "p_competitive": "step",
+                   "tier_w": TIER_W, "p_competitive": "step", "bike_start_min": BIKE_START_MIN,
+                   "car_a_min": CAR_A_MIN, "car_move_mph": CAR_MOVE_MPH, "car_oneway": True,
                    "car_access_min": CAR_ACCESS_MIN, "parking": PARKING, "terminal": HM.get("terminal"),
                    "no_parking": sorted(NO_PARKING), "park_source": PARK_SOURCE, "competitive": COMPETITIVE,
                    "competitive_source": COMPETITIVE_SOURCE, "transit": TO["params"], "routes": R["params"],
@@ -3186,8 +3259,9 @@ def about(d):
         "(<a href='https://research.vu.nl/ws/files/2817896/perceptionsofpublictransport.pdf'>van Exel and Rietveld "
         "2010</a>). The cutoff is a rough line: how much slower a trip people will accept varies by person and by trip, even "
         "within one mode, and depends on things like parking cost, car ownership and habit.</p>" % p["competitive"],
-        "<p><b>Car</b>: the Daily Trips map's drive times (OpenStreetMap streets at SFCTA's 13.4 mph morning median, "
-        "re-timed to Google's drive times), plus the time to park and walk at each end. Both ends use <a href='https://github.com/"
+        "<p><b>Car</b>: the shortest drive on OpenStreetMap's streets, one-way streets kept, timed as %g minutes plus "
+        "the distance at %g mph. We fitted those two numbers to Google's 8 AM drive times for 150 SF trips. Then we add "
+        "the time to park and walk at each end. Both ends use <a href='https://github.com/"
         "BayAreaMetro/modeling-website/wiki/TazData'>MTC Travel Model One</a>'s terminal time for their zone "
         "(&ldquo;average time to travel from automobile storage location to origin/destination&rdquo;), read from "
         "<a href='https://github.com/ActivitySim/activitysim'>ActivitySim</a>'s MTC example land-use file. At home it "
@@ -3197,7 +3271,7 @@ def about(d):
         "plus parking. One zone, around SF General, reads %s minutes, nearly three times any other, with no stated "
         "reason, so we cap it at the next highest, %s. BART and Caltrain trips use the station zone's time, "
         "though parking at SF's stations is scarce, so a real drive there often ends in a longer search or doesn't "
-        "work at all.</p>" % (home_terminal(d), p["terminal"]["cap"], p["terminal"]["median"], p["terminal"]["raw_max"],
+        "work at all.</p>" % (p["car_a_min"], p["car_move_mph"], home_terminal(d), p["terminal"]["cap"], p["terminal"]["median"], p["terminal"]["raw_max"],
                              p["terminal"]["cap"])
         if p.get("parking") == "zone" else
         # a build from before the zone times (an --html preview): its flat figure
@@ -3254,16 +3328,15 @@ def about(d):
         "street and from the street to the door is walked. Crossing at "
         "a traffic signal doesn't count against a ride: <a href='https://transweb.sjsu.edu/research/Low-Stress-Bicycling-"
         "and-Network-Connectivity'>Mekuria, Furth and Nixon 2012</a> (p. 27) find signalized crossings &ldquo;do not "
-        "usually present a barrier to cycling&rdquo;, so a ride through a signal is only as comfortable as its blocks. Nothing "
-        "is added for locking a bike. Hills aren't counted.</p>" % (p["walk_fpm"], p["ride_mph"], p["comfort_pct"]),
+        "usually present a barrier to cycling&rdquo;, so a ride through a signal is only as comfortable as its blocks. "
+        "Each ride in SF gets %g minutes on top for getting on and off the bike, fitted to Google's bike times; "
+        "commutes leaving SF keep R5's own car and bike times. Hills aren't counted.</p>" % (p["walk_fpm"], p["ride_mph"], p["comfort_pct"], p["bike_start_min"]),
         "<p><b>The parking minutes decide a lot.</b> At 1.5&times; the car, with both ends' parking and walking, %s of residents have a "
         "competitive comfortable option to the nearest grocery and %d%% of commuters to work. With the home end's "
         "only, it's %s and %s; with none, as Access Across America counts, %s and %s.</p>" % (
             pct(d, "grocery", None), round(100 * d["work_commuter_share"]),
             pct(d, "grocery", "home"), pct(d, "work", "home"), pct(d, "grocery", "0.0"), pct(d, "work", "0.0"))
         if "home" in d["sensitivity"] else "",
-        "<p>The car's time is fitted to Google's; the bike's isn't (no lock-up minute, a flat 10 mph), which favours "
-        "biking.</p>",
         "<p>Walk and bike times start at the block's centre point and Muni times at its street frontage, so a short "
         "walk or ride reads a minute or two longer than Muni's would.</p>",
         "<p>Trips over %d minutes count as no trip. Inside SF, work covers %s of LODES's %s SF-to-SF commuters: those who stay "

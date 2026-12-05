@@ -1,6 +1,6 @@
 // Checks the hin-people map's view switch for change blindness: at a citywide and a neighbourhood zoom, flips through every view in headless Chrome and fails unless the camera and map frame stay exactly put and no drawn frame is blank.
 //
-//   node tools/street-safety/hin-map-switch-check.mjs scratch/embeds/hin-people/index.html [width, default 1366]
+//   node tools/street-safety/hin-map-switch-check.mjs scratch/embeds/hin-people/index.html [width, default 1366] [views]
 //
 // Bryan, 2026-11-18: "when I go from injuries to traffic stress to crime, the map should not shift ... rendering
 // should not introduce any blank frames in between". For each switch it records map.getCenter(), getZoom() and the
@@ -14,7 +14,8 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const file = path.resolve(process.argv[2] || "scratch/embeds/hin-people/index.html");
-const VIEWS = ["people", "stress", "crime", "bike", "people", "crime", "stress", "people"];
+// A third argument names the views to flip through, comma separated, for a page that offers fewer (hin-people-injuries).
+const VIEWS = process.argv[4] ? process.argv[4].split(",") : ["people", "stress", "crime", "bike", "people", "crime", "stress", "people"];
 const STOPS = [{ name: "citywide", center: [-122.44, 37.76], zoom: 12 }, { name: "neighbourhood", center: [-122.414, 37.781], zoom: 15 }];
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "switch-"));
 const port = 9800 + Math.floor(Math.random() * 100);

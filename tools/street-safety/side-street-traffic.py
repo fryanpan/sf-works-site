@@ -1,0 +1,604 @@
+#!/usr/bin/env python3
+"""Rush-hour traffic on San Francisco's residential streets, with every block residents asked SFMTA to calm (built, accepted and not built, or not yet reviewed) and everyone hurt since 2021: the standalone map at /transportation/side-street-traffic (site/data/side-street-traffic/) and its simpler embed ::scratch{block="side-street-traffic"} for the whitepaper's Part 1.
+
+    python3 tools/street-safety/side-street-traffic.py            # site files, embed, screenshots at 1366 and 390
+    python3 tools/street-safety/side-street-traffic.py --no-shot  # site files and embed only
+    SF_WORKS_SCRATCH=<path to sf-works>/scratch names the scratch folder the board's embeds are served from.
+
+Bryan, 2026-12-04, on Part 1 (thread av9jjlxzqkyc): "Draw me this map please -- it already mostly exists somewhere ..
+Make it nice, make it a standalone tool and embed it here." The map checks one claim: that many residential streets
+carry over 2 cars a minute at rush hour, and how many of those have hump requests and injuries. Earlier the same day (thread dthktwsfc2s5) he asked for "where
+residents requested speed humps and where we've built them and not built them".
+
+Nothing here recomputes traffic: it reads the comfort map's published layer.
+
+INPUTS
+  streets  site/data/street-roles/streets.json: the comfort map's blocks (cnn, DataSF classcode `cls`, Muni flag
+           `muni`, `ft`, lines in 1e-5 degree steps).
+  traffic  site/data/comfort-map/periods/am.json and pm.json `vph`, by streets.json block: the comfort map's two-way
+           cars in the average hour of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm), from
+           tools/travel/comfort-map.py (SF-CHAMP's shares scaled to SFMTA's counts and residents' Telraam counters,
+           lib/traffic_periods.py). Rush hour here is the busier of the two.
+  source   data/extract/residential-traffic/blocks.json `kind`, from tools/street-safety/hin-cut-through.py: whether a
+           block's figure is counted (SFMTA or Telraam), modelled (SF-CHAMP scaled to counts), carried along the street
+           from a count, estimated from the parallel main street, or absent. The comfort map gives an absent block its
+           class's median, about 170 an hour on a two-lane residential street (docs/decisions/street-safety.md,
+           2026-12-02), and an estimated block a guess the upstream script says has almost no skill. Both are drawn
+           grey and never counted as over a threshold.
+  requests DataSF abhw-ffzx, Mid-Block Traffic Calming Areas, `program` = App-Based rows: resident applications
+           (research/sources/datasf-traffic-calming-midblock.md in sf-works). One row is one block in one cycle.
+           Applications SFMTA turned down are not in the dataset.
+  injuries site/data/comfort-map/context.json `injuries`: everyone hurt from 2021-01-01 to the newest report (DataSF
+           nwes-mmgh through the Street Safety map's reads), one point each, with severity.
+  through  data/extract/through-traffic/blocks.json from tools/street-safety/through-traffic.py, for the summary only.
+
+RULES
+  Residential street: DataSF classcode 5 with no Muni line on it (streets.json muni 0) and not tagged a main street. Classcode 5 alone takes in
+  bus streets and some commercial corridors; leaving out the bus streets is the low traffic cells' rule (a bus street
+  stays open as a through route). The summary also gives the count with bus streets in.
+  Figure: counted, modelled or carried (hin-cut-through.py kind measured, modelled, carried). Over 2 cars a minute:
+  rush hour over 120 an hour on a block with a figure.
+  Request status per block: Built if any row is Complete; else Accepted if a row is Pending design review and approval
+  or Pending construction (both passed SFMTA's screening); else Not reviewed if a row is (Pending) data collection and
+  evaluation; else Other (Obsolete, no status), left off the map and counted in the summary.
+  Injury on a block: mid-block when the person's nearest block is within 60 ft (the High Injury Network's rule,
+  hin-injury-kinds.py) and the point is over CORNER_FT from both its ends. Most reports sit on an intersection's node,
+  the same distance from every leg, so a report within CORNER_FT of a block's end is a corner injury and counts toward
+  every block within 60 ft. Headline counts use mid-block injuries; the "or corner" counts are the upper bound.
+  Residential also leaves out the class 5 blocks hin-cut-through.py moved to its main-street layer (road main).
+
+OUTPUTS
+  site/data/side-street-traffic/page.html, data.json, meta.json   the site page's template and data (meta: every count)
+  $SF_WORKS_SCRATCH/embeds/side-street-traffic/index.html          the embed, data inline (board frames can't fetch)
+  $SF_WORKS_SCRATCH/runs/side-street-traffic/*.png                 screenshots
+
+Checks (stop on failure): streets.json and both periods the same length, >= 9,000 residential blocks, >= 800
+App-Based rows, the FY 2020-2021 cycle at 115 to 130 rows (SFCTA Resolution 26-06's "121 locations"), every request
+status known, >= 97% of request blocks on a streets.json block, injuries within 1% of context.json's count placed,
+every through-traffic share in 0..1. Idempotent: no run date is written, keys sorted, floats rounded.
+
+A listed draft snapshot like the comfort map: rebuilt by hand when the comfort map is, not on a schedule, and its
+page says so.
+"""
+import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
+sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
+from lib import paths  # noqa: E402
+import collections
+import datetime as dt
+import json
+import math
+import os
+import re
+import subprocess
+from pathlib import Path
+
+from lib import sfdata  # noqa: E402
+
+ROOT = Path(paths.ROOT)
+SCR = Path(os.environ.get("SF_WORKS_SCRATCH") or ROOT / "scratch")
+NAME = "side-street-traffic"
+SITE = ROOT / "site/data" / NAME
+EMBED = SCR / "embeds" / NAME / "index.html"
+RUNS = SCR / "runs" / NAME
+STREETS = ROOT / "site/data/street-roles/streets.json"
+PERIODS = ROOT / "site/data/comfort-map/periods"
+CONTEXT = ROOT / "site/data/comfort-map/context.json"
+CMETA = ROOT / "site/data/comfort-map/meta.json"
+TRAFFIC = ROOT / "data/extract/residential-traffic/blocks.json"
+THROUGH = ROOT / "data/extract/through-traffic/blocks.json"
+THRESHOLD = 120          # cars an hour: Bryan's "over 2 cars a minute"
+CLASSES = [60, 120, 240]  # under 1 a minute, 1 to 2, 2 to 4, 4 and up
+FIGURE = {"measured": 0, "modelled": 1, "carried": 2}   # kinds with a figure of the block's own
+STATUS = {"Complete": "built", "Pending design review and approval": "accepted", "Pending construction": "accepted",
+          "Pending data collection and evaluation": "unreviewed", "Data collection and evaluation": "unreviewed",
+          "Obsolete": "other", None: "other"}
+RANK = ["built", "accepted", "unreviewed", "other"]
+NEAR_FT = 60
+CORNER_FT = 30   # a report within this of a block's end is at the corner
+FT_LAT = 364000.0
+FT_LON = FT_LAT * math.cos(math.radians(37.76))
+STEP = 1e5
+
+
+def read(p):
+    return json.loads(Path(p).read_text())
+
+
+def decode(L):
+    out, k, cx, cy = [], 0, 0, 0
+    d = L["d"]
+    for n in L["n"]:
+        run = []
+        for _ in range(n):
+            cx += d[k]; cy += d[k + 1]; k += 2
+            run.append((cx, cy))
+        out.append(run)
+    return out
+
+
+def enc(runs):
+    """sfMap.decode() input from runs already in 1e-5 degree steps."""
+    n, d, x, y = [], [], 0, 0
+    for r in runs:
+        n.append(len(r))
+        for a, b in r:
+            d += [a - x, b - y]
+            x, y = a, b
+    return {"n": n, "d": d}
+
+
+def xy(a, b):
+    """1e-5 degree steps to feet from a point in the middle of SF."""
+    return ((a / STEP + 122.44) * FT_LON, (b / STEP - 37.76) * FT_LAT)
+
+
+def seg_dist(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    L = dx * dx + dy * dy
+    t = 0 if L == 0 else max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def title(s):
+    """DataSF's upper-case names in title case, numbered streets kept (24TH ST -> 24th St)."""
+    s = re.sub(r"\b0(\d)", r"\1", str(s or "").replace("\\", "/"))
+    return " ".join(w.lower() if w[:1].isdigit() else w.capitalize() for w in s.split())
+
+
+def build():
+    S = read(STREETS)
+    B = S["blocks"]
+    nb = len(B["cnn"])
+    am, pm = read(PERIODS / "am.json")["vph"], read(PERIODS / "pm.json")["vph"]
+    assert len(am) == len(pm) == nb, "comfort map periods and streets.json differ in length"
+    runs = decode(S["lines"])
+    T = {b["cnn"]: b for b in read(TRAFFIC)["blocks"]}
+    res_all = [i for i in range(nb) if B["cls"][i] == 5]
+    kind = [T[B["cnn"][i]]["kind"] if B["cnn"][i] in T else "none" for i in range(nb)]
+    # hin-cut-through.py moves a class 5 block it finds to be a main street's (road main) out of the residential layer.
+    main_tag = [B["cnn"][i] in T and T[B["cnn"][i]]["road"] == "main" for i in range(nb)]
+    res = [i for i in res_all if not B["muni"][i] and not main_tag[i]]
+    assert len(res) >= 9000, f"only {len(res)} residential blocks"
+    rush = [max(am[i] or 0, pm[i] or 0) for i in range(nb)]
+
+    # Requests.
+    A = sfdata.fetch("abhw-ffzx", where="program='App-Based'", floor=800)
+    unknown = {r.get("current_status") for r in A.rows} - set(STATUS)
+    assert not unknown, f"new request statuses {unknown}: map them in STATUS"
+    fy21 = sum(1 for r in A.rows if r.get("fiscal_yr") == "FY 2020-2021")
+    assert 115 <= fy21 <= 130, f"FY 2020-2021 has {fy21} rows; SFCTA Resolution 26-06 counts 121 locations"
+    req_as_of = max(r.get("data_as_of", "")[:10] for r in A.rows)
+    rows_by = collections.defaultdict(list)
+    for r in A.rows:
+        rows_by[str(int(float(r["cnn"])))].append(r)
+    req = {c: min((STATUS[r.get("current_status")] for r in rs), key=RANK.index) for c, rs in rows_by.items()}
+    ix = {}
+    for i, c in enumerate(B["cnn"]):
+        ix.setdefault(str(c), i)
+    on_net = [c for c in req if c in ix]
+    assert len(on_net) >= 0.97 * len(req), f"only {len(on_net)} of {len(req)} request blocks on the comfort map's streets"
+    req_i = {ix[c]: s for c, s in req.items() if c in ix}
+
+    # Injuries, each to its nearest block within NEAR_FT.
+    C = read(CONTEXT)["injuries"]
+    pts, x, y = [], 0, 0
+    d = C["pts"]
+    for k in range(0, len(d), 2):
+        x += d[k]; y += d[k + 1]
+        pts.append((x, y))
+    assert len(pts) == C["count"], "injury points and count differ"
+    cell = 300.0
+    grid = collections.defaultdict(list)
+    feet = [[xy(a, b) for a, b in r] for r in runs]
+    for i, r in enumerate(feet):
+        if B["cls"][i] in (1, 6):   # freeways and ramps: nobody is hurt on a side street from up there
+            continue
+        xs, ys = [p[0] for p in r], [p[1] for p in r]
+        for gx in range(int(min(xs) // cell) - 0, int(max(xs) // cell) + 1):
+            for gy in range(int(min(ys) // cell), int(max(ys) // cell) + 1):
+                grid[(gx, gy)].append(i)
+    # Mid-block: the person's nearest block is within NEAR_FT and the point is over CORNER_FT from both its ends.
+    # Corner: everyone else within NEAR_FT of any block, who counts toward every block within NEAR_FT (each leg of the
+    # corner), since most reports sit on the intersection's node, at the same distance from every leg.
+    hurt, hurt_ksi, corner, corner_ksi = (collections.Counter() for _ in range(4))
+    placed = mid_n = 0
+    for (a, b), lv in zip(pts, C["level"]):
+        P = xy(a, b)
+        gx, gy = int(P[0] // cell), int(P[1] // cell)
+        near = []
+        for i in {i for dx in (-1, 0, 1) for dy in (-1, 0, 1) for i in grid.get((gx + dx, gy + dy), ())}:
+            r = feet[i]
+            dd = min((seg_dist(P, r[j], r[j + 1]) for j in range(len(r) - 1)), default=math.hypot(P[0] - r[0][0], P[1] - r[0][1]))
+            if dd <= NEAR_FT:
+                near.append((dd, i))
+        if not near:
+            continue
+        placed += 1
+        dd, bi = min(near)
+        r = feet[bi]
+        if min(math.hypot(P[0] - r[0][0], P[1] - r[0][1]), math.hypot(P[0] - r[-1][0], P[1] - r[-1][1])) > CORNER_FT:
+            mid_n += 1
+            hurt[bi] += 1
+            hurt_ksi[bi] += lv <= 1
+        else:
+            for _, i in near:
+                corner[i] += 1
+                corner_ksi[i] += lv <= 1
+    any_hurt = lambda i: hurt[i] + corner[i]  # noqa: E731
+
+    def counts(blocks):
+        fig = [i for i in blocks if kind[i] in FIGURE]
+        over = [i for i in fig if rush[i] > THRESHOLD]
+        return {
+            "blocks": len(blocks), "with_figure": len(fig), "miles_with_figure": round(sum(B["ft"][i] for i in fig) / 5280, 1),
+            "over": len(over), "over_miles": round(sum(B["ft"][i] for i in over) / 5280, 1),
+            "over_by_source": {k: sum(1 for i in over if kind[i] == k) for k in FIGURE},
+            "figure_by_source": {k: sum(1 for i in fig if kind[i] == k) for k in FIGURE},
+            "over_with_request": sum(1 for i in over if i in req_i and req_i[i] != "other"),
+            "over_request_status": {s: sum(1 for i in over if req_i.get(i) == s) for s in RANK},
+            "over_with_injury": sum(1 for i in over if hurt[i]),
+            "over_with_ksi": sum(1 for i in over if hurt_ksi[i]),
+            "over_people_hurt": sum(hurt[i] for i in over),
+            "over_with_injury_or_corner": sum(1 for i in over if any_hurt(i)),
+            "over_with_ksi_or_corner": sum(1 for i in over if hurt_ksi[i] or corner_ksi[i]),
+            "over_with_request_and_injury": sum(1 for i in over if i in req_i and req_i[i] != "other" and hurt[i]),
+            "over_am": sum(1 for i in fig if (am[i] or 0) > THRESHOLD), "over_pm": sum(1 for i in fig if (pm[i] or 0) > THRESHOLD),
+            "over_street_blocks": len({(B["name"][i], str(T.get(B["cnn"][i], {}).get("from")), str(T.get(B["cnn"][i], {}).get("to"))) for i in over}),
+            "by_source_request_rate": {k: {"over": [sum(1 for i in over if kind[i] == k and i in req_i and req_i[i] != "other"), sum(1 for i in over if kind[i] == k)],
+                                           "under": [sum(1 for i in fig if rush[i] <= THRESHOLD and kind[i] == k and i in req_i and req_i[i] != "other"),
+                                                     sum(1 for i in fig if rush[i] <= THRESHOLD and kind[i] == k)]} for k in FIGURE},
+            "no_figure_with_request": [sum(1 for i in blocks if kind[i] not in FIGURE and i in req_i and req_i[i] != "other"), sum(1 for i in blocks if kind[i] not in FIGURE)],
+            "under_with_figure": len(fig) - len(over),
+            "under_with_request": sum(1 for i in fig if rush[i] <= THRESHOLD and i in req_i and req_i[i] != "other"),
+            "under_with_injury": sum(1 for i in fig if rush[i] <= THRESHOLD and hurt[i]),
+            "under_with_injury_or_corner": sum(1 for i in fig if rush[i] <= THRESHOLD and any_hurt(i)),
+            "no_figure_over_assumed": sum(1 for i in blocks if kind[i] not in FIGURE and rush[i] > THRESHOLD),
+            "requests": {s: sum(1 for i in blocks if req_i.get(i) == s) for s in RANK},
+            "requests_on_blocks_with_figure": sum(1 for i in fig if i in req_i and req_i[i] != "other"),
+            "people_hurt": sum(hurt[i] for i in blocks),
+            "blocks_with_injury": sum(1 for i in blocks if hurt[i]),
+        }
+
+    # Through traffic on the same residential blocks, where through-traffic.py has a share (summary only).
+    X = read(THROUGH)["blocks"]
+    thr = {}
+    for nm in ("quarter", "half", "3q", "mile"):
+        rt = tt = 0.0
+        for i in res:
+            b = X.get(str(B["cnn"][i]))
+            if not b:
+                continue
+            s = b["near"][nm]["all"]["share"]
+            assert 0 <= s <= 1
+            rt += b["cars"] * B["ft"][i]
+            tt += b["cars"] * s * B["ft"][i]
+        thr[nm] = round(tt / rt, 3) if rt else None
+    through = {"blocks_with_share": sum(1 for i in res if str(B["cnn"][i]) in X),
+               "share_of_routed_car_miles": thr,
+               "over_with_share": sum(1 for i in res if kind[i] in FIGURE and rush[i] > THRESHOLD and str(B["cnn"][i]) in X),
+               "about": "Routed car-trip miles on the residential blocks SF-CHAMP's network carries whose trip neither starts nor ends "
+                        "within the distance of the block (through-traffic.py), weighted by block length. Most residential blocks "
+                        "aren't on the network and have no share."}
+
+    cm = read(CMETA)
+    meta = {
+        "about": "Rush-hour traffic on residential streets, resident traffic calming requests and injuries; tools/street-safety/side-street-traffic.py.",
+        "threshold_per_hour": THRESHOLD,
+        "residential": counts(res),
+        "class5_all": counts(res_all),
+        "through": through,
+        "requests": {"rows": len(A.rows), "blocks": len(req), "on_streets": len(on_net), "fy21_rows": fy21, "as_of": req_as_of,
+                     "status_rows": dict(sorted(collections.Counter(r.get("current_status") or "none" for r in A.rows).items())),
+                     "status_blocks": {s: sum(1 for v in req.values() if v == s) for s in RANK},
+                     "read": A.tag},
+        "injuries": {"count": C["count"], "placed_on_a_block": placed, "mid_block": mid_n, "at_corners": placed - mid_n, "from": C["from"], "to": C["to"], "source": C["source"]},
+        "traffic": {"comfort_data_updated": cm.get("data_updated"), "periods": [p for p in cm["periods"] if p["id"] in ("am", "pm")]},
+        "data_updated": max(req_as_of, cm.get("data_updated") or ""),
+    }
+
+    # Map data: residential blocks (bus streets in, drawn as such), class -1 no figure, -2 bus street.
+    lines, props, pos = [], [], {}
+    for i in sorted(res_all, key=lambda i: (B["cnn"][i])):
+        pos[i] = len(props)
+        t = T.get(B["cnn"][i], {})
+        if B["muni"][i] or main_tag[i]:
+            c = -2
+        elif kind[i] in FIGURE:
+            c = sum(rush[i] > e for e in CLASSES)
+        else:
+            c = -1
+        lines.append(runs[i])
+        props.append([c, round(rush[i]), FIGURE.get(kind[i], 3), hurt[i], hurt_ksi[i], corner[i],
+                      f"{title(B['name'][i])}" + (f", {title(t.get('from'))} to {title(t.get('to'))}" if t.get("from") else "")])
+    reqs = []
+    for c in sorted(on_net, key=int):
+        if req[c] == "other":
+            continue
+        r = runs[ix[c]]
+        m = r[len(r) // 2] if len(r) > 2 else ((r[0][0] + r[-1][0]) // 2, (r[0][1] + r[-1][1]) // 2)
+        rs = sorted(rows_by[c], key=lambda r: r.get("fiscal_yr") or "")
+        devices = sorted({r.get("tc_measure") for r in rs if r.get("tc_measure") not in (None, "<Null>")})
+        built = max((str(r.get("install_yr") or "") for r in rs if r.get("current_status") == "Complete"), default="")
+        r0 = rs[-1]
+        reqs.append([m[0], m[1], RANK.index(req[c]), f"{title(r0.get('streetname'))}, {title(r0.get('from_st'))} to {title(r0.get('to_st'))}",
+                     ", ".join(devices), (rs[0].get("fiscal_yr") or "").replace("FY ", "").split("_")[0], built if built not in ("0", "<Null>") else "",
+                     pos.get(ix[c], -1)])
+    data = {"lines": enc(lines), "p": props, "req": reqs,
+            "inj": {"pts": C["pts"], "level": C["level"]},
+            "bounds": [[-122.514, 37.707], [-122.357, 37.822]],
+            "fig": {k: meta["residential"][k] for k in ("over", "with_figure", "over_with_request", "over_with_injury",
+                                                       "over_people_hurt", "blocks", "over_miles")},
+            "nreq": {s: sum(1 for p in reqs if p[2] == RANK.index(s)) for s in RANK[:3]},
+            "inj_from": C["from"], "inj_to": C["to"], "updated": meta["data_updated"]}
+    return meta, data
+
+
+PAGE = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rush-Hour Traffic on Residential Streets</title>
+<!-- Written by tools/street-safety/side-street-traffic.py in sf-works-site; edit the template there, not this file. -->
+__MAP_HEAD__
+<style>
+__ROOT_TOKENS__
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+.app { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100vh; }
+.embed .app { height: 640px; grid-template-columns: 230px minmax(0, 1fr); }
+.side { overflow-y: auto; padding: 12px 14px 16px; }
+.side { border-right: 1px solid var(--rule); }
+#map { height: 100%; }
+h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
+.updated { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.fig { margin: 0 0 12px; }
+.fig b { display: block; font: 700 28px/1.1 Archivo, system-ui, sans-serif; }
+.fig span { font-size: 13px; color: var(--muted); }
+h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 12px 0 6px; }
+.key { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.key li { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; }
+.key .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sw { width: 22px; height: 5px; border-radius: 2px; flex: none; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; margin: 0 6px; }
+.ctx label { display: flex; gap: 7px; align-items: center; font-size: 13px; margin: 0 0 6px; cursor: pointer; }
+.ctx input { margin: 0; accent-color: var(--muted); }
+.key li.off { opacity: 0.35; }
+.maplibregl-popup-content h3 { font: 700 14px/1.25 Archivo, system-ui, sans-serif; margin: 0 0 6px; }
+.row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; border-bottom: 1px solid var(--rule); }
+.row span:first-child { color: var(--muted); }
+.hint { font-size: 12.5px; color: var(--muted); }
+.aboutlink { font-size: 12px; margin: 10px 0 0; }
+.aboutlink a { color: inherit; }
+dialog#about { max-width: 640px; width: calc(100% - 24px); max-height: 85vh; border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; color: var(--ink); }
+dialog#about::backdrop { background: rgba(0,0,0,.3); }
+dialog#about p, dialog#about li { font-size: 13.5px; }
+dialog#about button { font: inherit; float: right; }
+.maplibregl-popup-content { font-size: 12.5px; padding: 6px 9px; line-height: 1.35; }
+.maplibregl-popup-content .g { color: var(--muted); }
+@media (max-width: 760px) {
+  .app, .embed .app { display: flex; flex-direction: column; height: auto; }
+  .side { border: 0; padding: 8px 10px 4px; display: contents; }
+  .side > .top { order: 0; padding: 8px 10px 0; }
+  #map { order: 1; height: 58vh; min-height: 340px; }
+  .embed #map { height: 430px; min-height: 0; }
+  .side > .rest { order: 2; padding: 8px 10px; display: flex; flex-direction: column; }
+  .rest .lay { order: -1; }
+  .rest .lay h2 { margin-top: 0; }
+  .fig b { font-size: 22px; display: inline; margin-right: 6px; }
+}
+</style>
+</head><body class="__MODE__">
+<div class="app">
+ <div class="side">
+  <div class="top">
+   <h1>Rush-Hour Traffic on Residential Streets</h1>
+   <p class="updated">Data updated <span id="upd"></span></p>
+   <p class="fig"><b id="fig"></b><span id="figt"></span></p>
+  </div>
+  <div class="rest">
+   <h2>Cars at rush hour</h2>
+   <ul class="key" id="kv"></ul>
+   <div class="lay">
+   <h2>Layers</h2>
+   <div class="ctx">
+    <label><input type="checkbox" id="lreq" checked>Speed hump requests</label>
+    <label><input type="checkbox" id="linj">People hurt since 2021</label>
+   </div>
+   </div>
+   <ul class="key" id="kr"></ul>
+   <p class="aboutlink" id="aboutlink"></p>
+  </div>
+ </div>
+ <div id="map" role="img" aria-label="Map of San Francisco's residential streets by cars a minute at rush hour, with blocks where residents asked SFMTA for speed humps"></div>
+</div>
+<dialog id="about"><button type="button" onclick="this.parentNode.close()">Close</button><h2>About the data</h2>__ABOUT__</dialog>
+<script>
+var D = __DATA__;   // the embed carries its data inline (board frames can't fetch); the site page fetches data.json
+function start() {
+  var $ = function (s) { return document.querySelector(s); };
+  var n0 = function (v) { return Math.round(v).toLocaleString("en-US"); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var embed = document.body.classList.contains("embed");
+  // Ordered classes of cars a minute, sampled from one sequential ramp (ColorBrewer Purples); the two over 2 a minute darkest.
+  var VC = ["#dadaeb", "#9e9ac8", "#6a51a3", "#3f007d"], VL = ["Under 1 a minute", "1 to 2 a minute", "2 to 4 a minute", "4 or more a minute"];
+  var GREY = "#cfd3d8";
+  // Request status: built against not built is a two-way split, Observable 10's first two colours; not reviewed is the
+  // not-built colour as a ring.
+  var RC = ["#4269d0", "#efb118", "#efb118"], RL = ["Built", "Accepted, not built", "Not yet reviewed"];
+  var date = new Date(D.updated + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  $("#upd").textContent = date;
+  $("#fig").textContent = n0(D.fig.over) + " blocks";
+  $("#figt").textContent = " of residential streets carry over 2 cars a minute at rush hour";
+  var cnt = [0, 0, 0, 0], nofig = 0, bus = 0;
+  D.p.forEach(function (p) { if (p[0] >= 0) cnt[p[0]]++; else if (p[0] === -1) nofig++; else bus++; });
+  $("#kv").innerHTML = VC.map(function (c, i) { return '<li><i class="sw" style="background:' + c + '"></i>' + VL[i] + '<span class="n">' + n0(cnt[i]) + "</span></li>"; }).join("") +
+    '<li><i class="sw" style="background:' + GREY + '"></i>Not measured<span class="n">' + n0(nofig) + "</span></li>" +
+    '<li><i class="sw" style="background:' + GREY + '"></i>Bus or main street<span class="n">' + n0(bus) + "</span></li>";
+  function legendReq() {
+    // Every row stays in place and a layer that is off is dimmed, so nothing below it moves.
+    var on = $("#lreq").checked, inj = $("#linj").checked, h = "";
+    h += RC.map(function (c, i) { return '<li' + (on ? "" : ' class="off"') + '><i class="dot" style="' + (i < 2 ? "background:" + c : "background:#fff;border:2px solid " + c + ";width:8px;height:8px") + '"></i>' + RL[i] + '<span class="n">' + n0(D.nreq[["built", "accepted", "unreviewed"][i]]) + "</span></li>"; }).join("");
+    h += '<li' + (inj ? "" : ' class="off"') + '><i class="dot" style="background:#59626f;width:6px;height:6px;margin:0 8px"></i>Person hurt<span class="n">' + n0(D.inj.level.length) + "</span></li>";
+    $("#kr").innerHTML = h;
+  }
+  legendReq();
+  $("#aboutlink").innerHTML = embed ? '<a href="https://sf-works.org/transportation/side-street-traffic/" target="_blank" rel="noopener">Open the full map</a>' : '<a href="#" id="ab">About the data</a>';
+  if (!embed) $("#ab").addEventListener("click", function (e) { e.preventDefault(); $("#about").showModal(); });
+
+  var map = sfMap.create($("#map"), { bounds: D.bounds, padding: function () { return { top: 12, bottom: 12, left: 12, right: 12 }; } });
+  if (!map) return;
+  var SRC = ["counted", "modelled", "carried from a count", "not measured"];
+  function blockHtml(p) {
+    return "<h3>" + esc(p[6]) + "</h3>" +
+      (p[0] === -2 ? '<div class="row"><span>Bus or main street</span><span>Not counted</span></div>' : "") +
+      '<div class="row"><span>Rush hour</span><span>' + (p[0] === -1 ? "Not measured" : (p[1] / 60).toFixed(1) + " a minute, " + SRC[p[2]]) + "</span></div>" +
+      '<div class="row"><span>Hurt since 2021</span><span>' + p[3] + " mid-block, " + p[5] + " at corners</span></div>" +
+      (p[4] ? '<div class="row"><span>Killed or severely injured</span><span>' + p[4] + " mid-block</span></div>" : "");
+  }
+  // A tap on a block or on its request dot shows the same card: the block's traffic and injuries, then its request.
+  var reqOf = {};
+  D.req.forEach(function (r, k) { if (r[7] >= 0) reqOf[r[7]] = k; });
+  function card(i, k) {
+    if (k === undefined && i >= 0) k = reqOf[i];
+    return (i >= 0 ? blockHtml(D.p[i]) : "<h3>" + esc(D.req[k][3]) + "</h3>") + (k !== undefined ? reqHtml(D.req[k]) : "");
+  }
+  function reqHtml(r) {
+    return '<div class="row"><span>Hump request</span><span>' + RL[r[2]] + (r[6] ? " in " + r[6] : "") + "</span></div>";
+  }
+  map.on("load", function () {
+    var b = sfMap.under(map), runs = sfMap.decode(D.lines);
+    var w = function (a, c, d) { return ["interpolate", ["linear"], ["zoom"], 11, a, 14, c, 17, d]; };
+    map.addSource("st", { type: "geojson", data: sfMap.collection(sfMap.features(runs).map(function (f, i) { f.properties = { i: i, c: D.p[i][0] }; return f; })) });
+    map.addLayer({ id: "st-grey", type: "line", source: "st", filter: ["<", ["get", "c"], 0], paint: { "line-color": GREY, "line-width": w(0.6, 1.2, 3) } }, b);
+    map.addLayer({ id: "st", type: "line", source: "st", filter: [">=", ["get", "c"], 0], layout: { "line-cap": "round", "line-sort-key": ["get", "c"] },
+      paint: { "line-color": ["match", ["get", "c"], 0, VC[0], 1, VC[1], 2, VC[2], VC[3]], "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "c"], 0, 0.8, 1, 1, 1.8], 14, ["match", ["get", "c"], 0, 1.6, 1, 2, 3.2], 17, ["match", ["get", "c"], 0, 4, 1, 5, 7]] } }, b);
+    var inj = sfMap.points(D.inj.pts);
+    map.addSource("inj", { type: "geojson", data: sfMap.collection(inj.map(function (c, i) { return { type: "Feature", properties: { k: D.inj.level[i] <= 1 ? 1 : 0 }, geometry: { type: "Point", coordinates: c } }; })) });
+    map.addLayer({ id: "inj", type: "circle", source: "inj", layout: { visibility: "none" }, paint: { "circle-color": "#59626f", "circle-opacity": 0.55,
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1, 15, 2.6, 17, 4] } });
+    map.addSource("req", { type: "geojson", data: sfMap.collection(D.req.map(function (r, i) { return { type: "Feature", properties: { i: i, s: r[2] }, geometry: { type: "Point", coordinates: [r[0] / 1e5, r[1] / 1e5] } }; })) });
+    map.addLayer({ id: "req", type: "circle", source: "req", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.2, 14, 4, 17, 7],
+      "circle-color": ["match", ["get", "s"], 0, RC[0], 1, RC[1], "#ffffff"], "circle-stroke-color": ["match", ["get", "s"], 2, RC[2], "#ffffff"],
+      "circle-stroke-width": ["match", ["get", "s"], 2, 1.8, 0.7] } });
+    $("#lreq").addEventListener("change", function () { map.setLayoutProperty("req", "visibility", this.checked ? "visible" : "none"); legendReq(); });
+    $("#linj").addEventListener("change", function () { map.setLayoutProperty("inj", "visibility", this.checked ? "visible" : "none"); legendReq(); });
+    // A tap opens a request dot only when it lands on the dot (its radius plus 3 px), else the nearest street.
+    var pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "220px" }), sel = null;
+    map.addLayer({ id: "sel", type: "line", source: "st", filter: ["==", ["get", "i"], -1], layout: { "line-cap": "round" }, paint: { "line-color": "#15181c", "line-width": w(3, 5, 9), "line-opacity": 0.9 } }, "req");
+    function nearest(pt, layers, r) {
+      var f = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: layers }), best = null, bd = 1e9;
+      f.forEach(function (g) {
+        var c = g.geometry.type === "Point" ? map.project(g.geometry.coordinates) : null;
+        var dd = c ? Math.hypot(c.x - pt.x, c.y - pt.y) : r;
+        if (dd < bd) { bd = dd; best = g; }
+      });
+      return best;
+    }
+    map.on("click", function (e) {
+      var z = map.getZoom(), rr = z <= 11 ? 2.2 : z >= 17 ? 7 : z <= 14 ? 2.2 + (z - 11) * 0.6 : 4 + (z - 14);
+      var f = map.getLayoutProperty("req", "visibility") !== "none" ? nearest(e.point, ["req"], rr + 3) : null, h;
+      if (!f) f = sfMap.near(map, e.point, ["st", "st-grey"])[0];
+      if (!f) { pop.remove(); map.setFilter("sel", ["==", ["get", "i"], -1]); return; }
+      var bi = f.layer.id === "req" ? D.req[f.properties.i][7] : f.properties.i;
+      h = card(bi, f.layer.id === "req" ? f.properties.i : undefined);
+      map.setFilter("sel", ["==", ["get", "i"], bi]);
+      pop.setLngLat(e.lngLat).setHTML(h).addTo(map);
+    });
+    ["req", "st"].forEach(function (l) { map.on("mouseenter", l, function () { map.getCanvas().style.cursor = "pointer"; }); map.on("mouseleave", l, function () { map.getCanvas().style.cursor = ""; }); });
+    map.once("idle", function () { window.__ready = 1; });
+  });
+}
+if (D) start(); else fetch("data.json").then(function (r) { return r.json(); }).then(function (d) { D = d; start(); });
+</script>
+</body></html>
+"""
+
+
+def about(meta):
+    R = meta["residential"]
+    q = meta["requests"]
+    return f"""<p>The map shows {R['blocks']:,} residential blocks: DataSF's street class 5 (residential) without a Muni line on it and not treated as a main street by the comfort map. Bus and main streets are drawn grey and left out of the counts, because they stay open as through routes.</p>
+<p><b>Cars at rush hour</b> are the <a href="/transportation/comfort-map/">comfort map</a>'s figures: two-way cars in the average hour of the busier of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm). A block's figure is counted by SFMTA or a resident's Telraam counter, modelled from SFCTA's SF-CHAMP travel model scaled to those counts, or carried along the street from a counted block. {R['with_figure']:,} blocks have one. Of the {R['over']:,} over 2 cars a minute, {R['over_by_source']['measured']:,} are counted and {R['over_by_source']['modelled'] + R['over_by_source']['carried']:,} are modelled or carried. The rest have no count or model and are grey, though the comfort map assumes about 170 cars an hour on them. In the morning peak alone, {R['over_am']:,} blocks are over the line.</p>
+<p>{R['over_with_request']:,} of the busy blocks have a speed hump request. Compared like for like (counted against counted, modelled against modelled), quieter blocks have requests about as often. SFMTA counted many streets because residents applied, so the data can't say whether busy streets draw more requests.</p>
+<p><b>Speed hump requests</b> are SFMTA's resident applications in <a href="https://data.sfgov.org/d/abhw-ffzx">DataSF's mid-block traffic calming list</a>, as of {q['as_of']}. Built means the devices are in. Accepted means the request passed SFMTA's screening and waits for design or construction. Not yet reviewed means SFMTA hasn't measured the street. Requests SFMTA turned down aren't in the data, so the map can't show them. SFMTA stopped taking new applications in July 2025.</p>
+<p><b>People hurt</b> are everyone in a police crash report from {meta['injuries']['from'][:4]} to {meta['injuries']['to']}, from <a href="https://data.sfgov.org/d/nwes-mmgh">DataSF nwes-mmgh</a>. A person counts toward a block mid-block when they were hurt within 60 feet of it, nearer it than any other block, and more than {CORNER_FT} feet from either end. Most reports are placed at an intersection, so a person hurt within {CORNER_FT} feet of a corner counts toward every block meeting there. {R['over_with_injury']:,} busy blocks had someone hurt mid-block since 2021, and {R['over_with_injury_or_corner']:,} counting corners.</p>
+<h2>Updates</h2><p>This draft is a snapshot: its data was last updated {meta['data_updated']}. We rebuild it by hand when the comfort map is rebuilt; it isn't on a regular refresh yet.</p>"""
+
+
+def main():
+    meta, data = build()
+    env = {k: v for k, v in os.environ.items() if k != "GOOGLE_MAPS_KEY"}   # board frames refuse Google tiles
+    page = PAGE.replace("__ABOUT__", about(meta))
+    SITE.mkdir(parents=True, exist_ok=True)
+    js = lambda v: json.dumps(v, separators=(",", ":"), sort_keys=True).replace("<", "\\u003c")  # noqa: E731
+    (SITE / "page.html").write_text(page.replace("__MODE__", "site").replace("var D = __DATA__;", "var D = null;"))
+    (SITE / "data.json").write_text(js(data) + "\n")
+    (SITE / "meta.json").write_text(json.dumps(meta, indent=1, sort_keys=True) + "\n")
+    head = subprocess.run(["node", "--input-type=module", "-e", "import {MAP_HEAD} from './site/src/maplibre.mjs'; process.stdout.write(MAP_HEAD)"],
+                          cwd=ROOT, capture_output=True, text=True, check=True, env=env).stdout
+    tokens = re.search(r":root\s*\{[^}]*\}", (ROOT / "site/src/layout.mjs").read_text()).group(0)
+    html = (page.replace("__MAP_HEAD__", head).replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "embed")
+            .replace("var D = __DATA__;", "var D = " + js(data) + ";"))
+    EMBED.parent.mkdir(parents=True, exist_ok=True)
+    EMBED.write_text(html)
+    R = meta["residential"]
+    print(f"wrote {EMBED} ({len(html) // 1024} KB) and {SITE.relative_to(ROOT)}: {R['over']:,} of {R['with_figure']:,} residential blocks with a figure "
+          f"over {THRESHOLD} an hour; {R['over_with_request']:,} with a request, {R['over_with_injury']:,} with someone hurt", file=sys.stderr)
+    if "--no-shot" in sys.argv:
+        return
+    RUNS.mkdir(parents=True, exist_ok=True)
+    for name, page_, w, h in (("embed-1366.png", "index.html", 1366, 768), ("embed-390.png", "_phone.html", 600, 1200)):
+        if page_ == "_phone.html":
+            (EMBED.parent / "_phone.html").write_text('<!doctype html><html><body style="margin:0"><iframe src="index.html" '
+                                                     'style="width:390px;height:1200px;border:0"></iframe></body></html>')
+        shoot(EMBED.parent, page_, RUNS / name, w, h)
+        print("wrote", RUNS / name, file=sys.stderr)
+
+
+def shoot(root, page, out, w, h):
+    """A headless Chrome screenshot of a page served over http from root."""
+    import shutil
+    import socket
+    import tempfile
+    import time
+    js = r"""
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+const [url, out, w, h, profile] = process.argv.slice(1);
+const port = 9500 + Math.floor(Math.random() * 100);
+const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--hide-scrollbars",
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+try {
+  let t;
+  for (let i = 0; i < 50 && !t; i++) { await sleep(200); try { t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === "page"); } catch {} }
+  const ws = new WebSocket(t.webSocketDebuggerUrl);
+  await new Promise((r) => (ws.onopen = r));
+  let seq = 0; const pend = new Map();
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } };
+  const send = (method, params = {}) => new Promise((r) => { const id = ++seq; pend.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+  await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: +w, height: +h, deviceScaleFactor: 1, mobile: false });
+  await send("Page.navigate", { url });
+  await sleep(9000);
+  const s = await send("Page.captureScreenshot", { format: "png" });
+  fs.writeFileSync(out, Buffer.from(s.result.data, "base64"));
+  ws.close();
+} finally { chrome.kill(); }
+"""
+    with socket.socket() as so:
+        so.bind(("127.0.0.1", 0))
+        port = str(so.getsockname()[1])
+    srv = subprocess.Popen([sys.executable, "-m", "http.server", port, "--bind", "127.0.0.1", "--directory", str(root)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    prof = tempfile.mkdtemp(prefix="chrome-shot-sst-")
+    try:
+        time.sleep(0.8)
+        subprocess.run(["node", "--input-type=module", "-e", js, f"http://127.0.0.1:{port}/{page}", str(out), str(w), str(h), prof], check=True)
+    finally:
+        srv.terminate()
+        shutil.rmtree(prof, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()

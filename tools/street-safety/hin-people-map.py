@@ -3,6 +3,10 @@
 
     python3 tools/street-safety/hin-people-map.py             # writes scratch/embeds/hin-people/index.html, areas.json and screenshots
     python3 tools/street-safety/hin-people-map.py --no-shot   # the embed and areas.json only
+    python3 tools/street-safety/hin-people-map.py --injuries-only   # scratch/embeds/hin-people-injuries/: Injuries and
+                                                                    # Crime only, for Part 1 (no stress views), and its shots
+    Each run takes --template PATH, the private repo's scripts/hin-people-map.html, unless a copy sits beside this file,
+    and SF_WORKS_SCRATCH for the scratch folder the board's embeds are served from.
 
 build() is what tools/street-safety/street-safety-map.py publishes, on the daily scheduled run; main() still writes
 the scratch embed by hand.
@@ -76,6 +80,7 @@ from lib import street_safety_reads  # noqa: E402
 SCR = Path(os.environ.get("SF_WORKS_SCRATCH") or ROOT / "scratch")
 POINTS = SCR / "runs/hin-injuries/points.geojson"
 EMBED = SCR / "embeds/hin-people/index.html"
+EMBED_INJURIES = SCR / "embeds/hin-people-injuries/index.html"   # --injuries-only: Part 1's map, no stress views
 RUNS = SCR / "runs/hin-people-map"
 BCI = ROOT / "data/extract/sfmta-bci/scores.json"
 HIN = ROOT / "data/extract/access/hin-2024.json"
@@ -513,18 +518,54 @@ def build():
     return {"data": data, "stats": stats, "feats": feats, "people": people, "hin_runs": hin_runs, "hin_older": hin_older}
 
 
+def rel(p):
+    """A path for a log line: from the repo root when it is under it, else in full (SF_WORKS_SCRATCH may be elsewhere)."""
+    try:
+        return p.relative_to(ROOT)
+    except ValueError:
+        return p
+
+
+def injuries_page(page):
+    """The template with only the injury views on its switcher: Injuries and Crime, no Traffic stress or Bike stress.
+    Bryan, 2026-12-04, on the Part 1 doc's injury section (thread dthktwsfc2s5): "the traffic stress and bike stress
+    maps no longer belong here." The two views' data stays in the page, so the template's script runs unchanged; only
+    their buttons go, and a #view=stress hash still opens them for a check."""
+    page, n = re.subn(r'\s*<wa-radio appearance="button" value="(?:stress|bike)">[^<]*</wa-radio>', "", page)
+    assert n == 2, f"expected the Traffic stress and Bike stress buttons in the template, found {n}"
+    return page
+
+
 def main():
+    injuries_only = "--injuries-only" in sys.argv
+    embed = EMBED_INJURIES if injuries_only else EMBED
     B = build()
     data, stats, feats, people, hin_runs, hin_older = (B[k] for k in ("data", "stats", "feats", "people", "hin_runs", "hin_older"))
     map_head = subprocess.run(
         ["node", "--input-type=module", "-e", f"const m = await import({json.dumps(str(ROOT / 'site/src/maplibre.mjs'))}); process.stdout.write(m.MAP_HEAD);"],
         check=True, capture_output=True, text=True).stdout
-    html = PAGE.replace("__MAP_HEAD__", map_head).replace("__CRASH_JS__", CRASH_JS).replace("__DATA__", json.dumps(data, separators=(",", ":")).replace("<", "\\u003c"))
-    EMBED.parent.mkdir(parents=True, exist_ok=True)
-    EMBED.write_text(html)
+    page = injuries_page(PAGE) if injuries_only else PAGE
+    html = page.replace("__MAP_HEAD__", map_head).replace("__CRASH_JS__", CRASH_JS).replace("__DATA__", json.dumps(data, separators=(",", ":")).replace("<", "\\u003c"))
+    embed.parent.mkdir(parents=True, exist_ok=True)
+    embed.write_text(html)
     print(json.dumps({k: stats[k] for k in ("people", "killed", "biggest_spot", "spots_shared", "people_in_shared_spots", "lts_people", "lts_blocks")}),
           file=sys.stderr)
-    print(f"wrote {EMBED.relative_to(ROOT)} ({len(html) // 1024} KB) and {(RUNS / 'areas.json').relative_to(ROOT)}", file=sys.stderr)
+    print(f"wrote {rel(embed)} ({len(html) // 1024} KB) and {rel(RUNS / 'areas.json')}", file=sys.stderr)
+    if injuries_only:
+        if "--no-shot" in sys.argv:
+            return
+        for name, hsh, w, h, phone in (("injuries-1366.png", "", 1366, 900, False), ("injuries-390.png", "", 390, 900, True),
+                                       ("injuries-crime-1366.png", "crime", 1366, 900, False), ("injuries-crime-390.png", "crime", 390, 900, True)):
+            pg = "index.html#" + hsh
+            if phone:
+                (embed.parent / "_phone.html").write_text('<!doctype html><html><body style="margin:0"><iframe src="index.html#%s" '
+                                                          'style="width:390px;height:%dpx;border:0"></iframe></body></html>' % (hsh, h))
+                pg = "_phone.html"
+            shoot(pg, RUNS / name, w, h, embed.parent)
+            print("wrote", rel(RUNS / name), file=sys.stderr)
+        for w in (1366, 390):
+            subprocess.run(["node", paths.script("hin-map-switch-check.mjs"), str(embed), str(w), "people,crime,people"], check=True)
+        return
     panel_pages = write_panels(feats, people, hin_runs, hin_older, map_head)
     if "--no-shot" in sys.argv:
         return
@@ -534,7 +575,7 @@ def main():
                 (SCR / "embeds" / blk / "_phone.html").write_text('<!doctype html><html><body style="margin:0"><iframe src="index.html" '
                                                                           'style="width:390px;height:1400px;border:0"></iframe></body></html>')
             shoot("_phone.html" if phone else "index.html", RUNS / name, w, 1400 if phone else 1100, SCR / "embeds" / blk)
-            print("wrote", (RUNS / name).relative_to(ROOT), file=sys.stderr)
+            print("wrote", rel(RUNS / name), file=sys.stderr)
     shots = [("desktop-1366.png", "", 1366, 900, False), ("phone-390.png", "", 390, 900, True),
              ("people-z15-1366.png", "people-z15", 1366, 900, False), ("people-z17-1366.png", "people-z17", 1366, 900, False),
              ("people-z17-390.png", "people-z17", 390, 900, True), ("people-z14-1366.png", "people-z14", 1366, 900, False),
@@ -549,7 +590,7 @@ def main():
                                                       'style="width:390px;height:%dpx;border:0"></iframe></body></html>' % (hsh, h))
             page = "_phone.html"
         shoot(page, RUNS / name, w, h)
-        print("wrote", (RUNS / name).relative_to(ROOT), file=sys.stderr)
+        print("wrote", rel(RUNS / name), file=sys.stderr)
     # No change blindness (Bryan, 2026-11-18): flipping views at zoom 12 and 15 must leave the camera, the map frame and
     # the page height exactly as they were, with no blank frame drawn in between.
     for w in (1366, 390):
@@ -854,8 +895,12 @@ try {
 
 
 CRASH_JS = (ROOT / "site/src/safety-map/crash-cards.js").read_text()   # one copy, shared with the site's Street Safety map
-PAGE = (HERE / "hin-people-map.html").read_text() if (HERE / "hin-people-map.html").exists() else ""
+# The page template stayed in the private repo (its scripts/hin-people-map.html) when this script moved here, so a run
+# names it with --template PATH, or finds it beside this file.
+_TPL = next((sys.argv[i + 1] for i, a in enumerate(sys.argv[:-1]) if a == "--template"), None)
+_TPL = Path(_TPL) if _TPL else HERE / "hin-people-map.html"
+PAGE = _TPL.read_text() if _TPL.exists() else ""
 
 if __name__ == "__main__":
-    assert PAGE, "scripts/hin-people-map.html is missing"
+    assert PAGE, f"{_TPL} is missing: pass --template with the private repo's scripts/hin-people-map.html"
     main()

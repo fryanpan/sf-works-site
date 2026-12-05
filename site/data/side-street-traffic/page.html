@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rush-Hour Traffic on Residential Streets</title>
+<!-- Written by tools/street-safety/side-street-traffic.py in sf-works-site; edit the template there, not this file. -->
+__MAP_HEAD__
+<style>
+__ROOT_TOKENS__
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+.app { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100vh; }
+.embed .app { height: 640px; grid-template-columns: 230px minmax(0, 1fr); }
+.side { overflow-y: auto; padding: 12px 14px 16px; }
+.side { border-right: 1px solid var(--rule); }
+#map { height: 100%; }
+h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
+.updated { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.fig { margin: 0 0 12px; }
+.fig b { display: block; font: 700 28px/1.1 Archivo, system-ui, sans-serif; }
+.fig span { font-size: 13px; color: var(--muted); }
+h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 12px 0 6px; }
+.key { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.key li { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; }
+.key .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sw { width: 22px; height: 5px; border-radius: 2px; flex: none; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; margin: 0 6px; }
+.ctx label { display: flex; gap: 7px; align-items: center; font-size: 13px; margin: 0 0 6px; cursor: pointer; }
+.ctx input { margin: 0; accent-color: var(--muted); }
+.key li.off { opacity: 0.35; }
+.maplibregl-popup-content h3 { font: 700 14px/1.25 Archivo, system-ui, sans-serif; margin: 0 0 6px; }
+.row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; border-bottom: 1px solid var(--rule); }
+.row span:first-child { color: var(--muted); }
+.hint { font-size: 12.5px; color: var(--muted); }
+.aboutlink { font-size: 12px; margin: 10px 0 0; }
+.aboutlink a { color: inherit; }
+dialog#about { max-width: 640px; width: calc(100% - 24px); max-height: 85vh; border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; color: var(--ink); }
+dialog#about::backdrop { background: rgba(0,0,0,.3); }
+dialog#about p, dialog#about li { font-size: 13.5px; }
+dialog#about button { font: inherit; float: right; }
+.maplibregl-popup-content { font-size: 12.5px; padding: 6px 9px; line-height: 1.35; }
+.maplibregl-popup-content .g { color: var(--muted); }
+@media (max-width: 760px) {
+  .app, .embed .app { display: flex; flex-direction: column; height: auto; }
+  .side { border: 0; padding: 8px 10px 4px; display: contents; }
+  .side > .top { order: 0; padding: 8px 10px 0; }
+  #map { order: 1; height: 58vh; min-height: 340px; }
+  .embed #map { height: 430px; min-height: 0; }
+  .side > .rest { order: 2; padding: 8px 10px; display: flex; flex-direction: column; }
+  .rest .lay { order: -1; }
+  .rest .lay h2 { margin-top: 0; }
+  .fig b { font-size: 22px; display: inline; margin-right: 6px; }
+}
+</style>
+</head><body class="site">
+<div class="app">
+ <div class="side">
+  <div class="top">
+   <h1>Rush-Hour Traffic on Residential Streets</h1>
+   <p class="updated">Data updated <span id="upd"></span></p>
+   <p class="fig"><b id="fig"></b><span id="figt"></span></p>
+  </div>
+  <div class="rest">
+   <h2>Cars at rush hour</h2>
+   <ul class="key" id="kv"></ul>
+   <div class="lay">
+   <h2>Layers</h2>
+   <div class="ctx">
+    <label><input type="checkbox" id="lreq" checked>Speed hump requests</label>
+    <label><input type="checkbox" id="linj">People hurt since 2021</label>
+   </div>
+   </div>
+   <ul class="key" id="kr"></ul>
+   <p class="aboutlink" id="aboutlink"></p>
+  </div>
+ </div>
+ <div id="map" role="img" aria-label="Map of San Francisco's residential streets by cars a minute at rush hour, with blocks where residents asked SFMTA for speed humps"></div>
+</div>
+<dialog id="about"><button type="button" onclick="this.parentNode.close()">Close</button><h2>About the data</h2><p>The map shows 9,021 residential blocks: DataSF's street class 5 (residential) without a Muni line on it and not treated as a main street by the comfort map. Bus and main streets are drawn grey and left out of the counts, because they stay open as through routes.</p>
+<p><b>Cars at rush hour</b> are the <a href="/transportation/comfort-map/">comfort map</a>'s figures: two-way cars in the average hour of the busier of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm). A block's figure is counted by SFMTA or a resident's Telraam counter, modelled from SFCTA's SF-CHAMP travel model scaled to those counts, or carried along the street from a counted block. 2,263 blocks have one. Of the 1,248 over 2 cars a minute, 410 are counted and 838 are modelled or carried. The rest have no count or model and are grey, though the comfort map assumes about 170 cars an hour on them. In the morning peak alone, 721 blocks are over the line.</p>
+<p>206 of the busy blocks have a speed hump request. Compared like for like (counted against counted, modelled against modelled), quieter blocks have requests about as often. SFMTA counted many streets because residents applied, so the data can't say whether busy streets draw more requests.</p>
+<p><b>Speed hump requests</b> are SFMTA's resident applications in <a href="https://data.sfgov.org/d/abhw-ffzx">DataSF's mid-block traffic calming list</a>, as of 2026-11-30. Built means the devices are in. Accepted means the request passed SFMTA's screening and waits for design or construction. Not yet reviewed means SFMTA hasn't measured the street. Requests SFMTA turned down aren't in the data, so the map can't show them. SFMTA stopped taking new applications in July 2025.</p>
+<p><b>People hurt</b> are everyone in a police crash report from 2021 to 2026-10-31, from <a href="https://data.sfgov.org/d/nwes-mmgh">DataSF nwes-mmgh</a>. A person counts toward a block mid-block when they were hurt within 60 feet of it, nearer it than any other block, and more than 30 feet from either end. Most reports are placed at an intersection, so a person hurt within 30 feet of a corner counts toward every block meeting there. 219 busy blocks had someone hurt mid-block since 2021, and 933 counting corners.</p>
+<h2>Updates</h2><p>This draft is a snapshot: its data was last updated 2026-11-30. We rebuild it by hand when the comfort map is rebuilt; it isn't on a regular refresh yet.</p></dialog>
+<script>
+var D = null;   // the embed carries its data inline (board frames can't fetch); the site page fetches data.json
+function start() {
+  var $ = function (s) { return document.querySelector(s); };
+  var n0 = function (v) { return Math.round(v).toLocaleString("en-US"); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var embed = document.body.classList.contains("embed");
+  // Ordered classes of cars a minute, sampled from one sequential ramp (ColorBrewer Purples); the two over 2 a minute darkest.
+  var VC = ["#dadaeb", "#9e9ac8", "#6a51a3", "#3f007d"], VL = ["Under 1 a minute", "1 to 2 a minute", "2 to 4 a minute", "4 or more a minute"];
+  var GREY = "#cfd3d8";
+  // Request status: built against not built is a two-way split, Observable 10's first two colours; not reviewed is the
+  // not-built colour as a ring.
+  var RC = ["#4269d0", "#efb118", "#efb118"], RL = ["Built", "Accepted, not built", "Not yet reviewed"];
+  var date = new Date(D.updated + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  $("#upd").textContent = date;
+  $("#fig").textContent = n0(D.fig.over) + " blocks";
+  $("#figt").textContent = " of residential streets carry over 2 cars a minute at rush hour";
+  var cnt = [0, 0, 0, 0], nofig = 0, bus = 0;
+  D.p.forEach(function (p) { if (p[0] >= 0) cnt[p[0]]++; else if (p[0] === -1) nofig++; else bus++; });
+  $("#kv").innerHTML = VC.map(function (c, i) { return '<li><i class="sw" style="background:' + c + '"></i>' + VL[i] + '<span class="n">' + n0(cnt[i]) + "</span></li>"; }).join("") +
+    '<li><i class="sw" style="background:' + GREY + '"></i>Not measured<span class="n">' + n0(nofig) + "</span></li>" +
+    '<li><i class="sw" style="background:' + GREY + '"></i>Bus or main street<span class="n">' + n0(bus) + "</span></li>";
+  function legendReq() {
+    // Every row stays in place and a layer that is off is dimmed, so nothing below it moves.
+    var on = $("#lreq").checked, inj = $("#linj").checked, h = "";
+    h += RC.map(function (c, i) { return '<li' + (on ? "" : ' class="off"') + '><i class="dot" style="' + (i < 2 ? "background:" + c : "background:#fff;border:2px solid " + c + ";width:8px;height:8px") + '"></i>' + RL[i] + '<span class="n">' + n0(D.nreq[["built", "accepted", "unreviewed"][i]]) + "</span></li>"; }).join("");
+    h += '<li' + (inj ? "" : ' class="off"') + '><i class="dot" style="background:#59626f;width:6px;height:6px;margin:0 8px"></i>Person hurt<span class="n">' + n0(D.inj.level.length) + "</span></li>";
+    $("#kr").innerHTML = h;
+  }
+  legendReq();
+  $("#aboutlink").innerHTML = embed ? '<a href="https://sf-works.org/transportation/side-street-traffic/" target="_blank" rel="noopener">Open the full map</a>' : '<a href="#" id="ab">About the data</a>';
+  if (!embed) $("#ab").addEventListener("click", function (e) { e.preventDefault(); $("#about").showModal(); });
+
+  var map = sfMap.create($("#map"), { bounds: D.bounds, padding: function () { return { top: 12, bottom: 12, left: 12, right: 12 }; } });
+  if (!map) return;
+  var SRC = ["counted", "modelled", "carried from a count", "not measured"];
+  function blockHtml(p) {
+    return "<h3>" + esc(p[6]) + "</h3>" +
+      (p[0] === -2 ? '<div class="row"><span>Bus or main street</span><span>Not counted</span></div>' : "") +
+      '<div class="row"><span>Rush hour</span><span>' + (p[0] === -1 ? "Not measured" : (p[1] / 60).toFixed(1) + " a minute, " + SRC[p[2]]) + "</span></div>" +
+      '<div class="row"><span>Hurt since 2021</span><span>' + p[3] + " mid-block, " + p[5] + " at corners</span></div>" +
+      (p[4] ? '<div class="row"><span>Killed or severely injured</span><span>' + p[4] + " mid-block</span></div>" : "");
+  }
+  // A tap on a block or on its request dot shows the same card: the block's traffic and injuries, then its request.
+  var reqOf = {};
+  D.req.forEach(function (r, k) { if (r[7] >= 0) reqOf[r[7]] = k; });
+  function card(i, k) {
+    if (k === undefined && i >= 0) k = reqOf[i];
+    return (i >= 0 ? blockHtml(D.p[i]) : "<h3>" + esc(D.req[k][3]) + "</h3>") + (k !== undefined ? reqHtml(D.req[k]) : "");
+  }
+  function reqHtml(r) {
+    return '<div class="row"><span>Hump request</span><span>' + RL[r[2]] + (r[6] ? " in " + r[6] : "") + "</span></div>";
+  }
+  map.on("load", function () {
+    var b = sfMap.under(map), runs = sfMap.decode(D.lines);
+    var w = function (a, c, d) { return ["interpolate", ["linear"], ["zoom"], 11, a, 14, c, 17, d]; };
+    map.addSource("st", { type: "geojson", data: sfMap.collection(sfMap.features(runs).map(function (f, i) { f.properties = { i: i, c: D.p[i][0] }; return f; })) });
+    map.addLayer({ id: "st-grey", type: "line", source: "st", filter: ["<", ["get", "c"], 0], paint: { "line-color": GREY, "line-width": w(0.6, 1.2, 3) } }, b);
+    map.addLayer({ id: "st", type: "line", source: "st", filter: [">=", ["get", "c"], 0], layout: { "line-cap": "round", "line-sort-key": ["get", "c"] },
+      paint: { "line-color": ["match", ["get", "c"], 0, VC[0], 1, VC[1], 2, VC[2], VC[3]], "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "c"], 0, 0.8, 1, 1, 1.8], 14, ["match", ["get", "c"], 0, 1.6, 1, 2, 3.2], 17, ["match", ["get", "c"], 0, 4, 1, 5, 7]] } }, b);
+    var inj = sfMap.points(D.inj.pts);
+    map.addSource("inj", { type: "geojson", data: sfMap.collection(inj.map(function (c, i) { return { type: "Feature", properties: { k: D.inj.level[i] <= 1 ? 1 : 0 }, geometry: { type: "Point", coordinates: c } }; })) });
+    map.addLayer({ id: "inj", type: "circle", source: "inj", layout: { visibility: "none" }, paint: { "circle-color": "#59626f", "circle-opacity": 0.55,
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1, 15, 2.6, 17, 4] } });
+    map.addSource("req", { type: "geojson", data: sfMap.collection(D.req.map(function (r, i) { return { type: "Feature", properties: { i: i, s: r[2] }, geometry: { type: "Point", coordinates: [r[0] / 1e5, r[1] / 1e5] } }; })) });
+    map.addLayer({ id: "req", type: "circle", source: "req", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.2, 14, 4, 17, 7],
+      "circle-color": ["match", ["get", "s"], 0, RC[0], 1, RC[1], "#ffffff"], "circle-stroke-color": ["match", ["get", "s"], 2, RC[2], "#ffffff"],
+      "circle-stroke-width": ["match", ["get", "s"], 2, 1.8, 0.7] } });
+    $("#lreq").addEventListener("change", function () { map.setLayoutProperty("req", "visibility", this.checked ? "visible" : "none"); legendReq(); });
+    $("#linj").addEventListener("change", function () { map.setLayoutProperty("inj", "visibility", this.checked ? "visible" : "none"); legendReq(); });
+    // A tap opens a request dot only when it lands on the dot (its radius plus 3 px), else the nearest street.
+    var pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "220px" }), sel = null;
+    map.addLayer({ id: "sel", type: "line", source: "st", filter: ["==", ["get", "i"], -1], layout: { "line-cap": "round" }, paint: { "line-color": "#15181c", "line-width": w(3, 5, 9), "line-opacity": 0.9 } }, "req");
+    function nearest(pt, layers, r) {
+      var f = map.queryRenderedFeatures([[pt.x - r, pt.y - r], [pt.x + r, pt.y + r]], { layers: layers }), best = null, bd = 1e9;
+      f.forEach(function (g) {
+        var c = g.geometry.type === "Point" ? map.project(g.geometry.coordinates) : null;
+        var dd = c ? Math.hypot(c.x - pt.x, c.y - pt.y) : r;
+        if (dd < bd) { bd = dd; best = g; }
+      });
+      return best;
+    }
+    map.on("click", function (e) {
+      var z = map.getZoom(), rr = z <= 11 ? 2.2 : z >= 17 ? 7 : z <= 14 ? 2.2 + (z - 11) * 0.6 : 4 + (z - 14);
+      var f = map.getLayoutProperty("req", "visibility") !== "none" ? nearest(e.point, ["req"], rr + 3) : null, h;
+      if (!f) f = sfMap.near(map, e.point, ["st", "st-grey"])[0];
+      if (!f) { pop.remove(); map.setFilter("sel", ["==", ["get", "i"], -1]); return; }
+      var bi = f.layer.id === "req" ? D.req[f.properties.i][7] : f.properties.i;
+      h = card(bi, f.layer.id === "req" ? f.properties.i : undefined);
+      map.setFilter("sel", ["==", ["get", "i"], bi]);
+      pop.setLngLat(e.lngLat).setHTML(h).addTo(map);
+    });
+    ["req", "st"].forEach(function (l) { map.on("mouseenter", l, function () { map.getCanvas().style.cursor = "pointer"; }); map.on("mouseleave", l, function () { map.getCanvas().style.cursor = ""; }); });
+    map.once("idle", function () { window.__ready = 1; });
+  });
+}
+if (D) start(); else fetch("data.json").then(function (r) { return r.json(); }).then(function (d) { D = d; start(); });
+</script>
+</body></html>

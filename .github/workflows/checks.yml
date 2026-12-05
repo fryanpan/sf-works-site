@@ -48,12 +48,14 @@ jobs:
       - name: Python tests (lib/tests, the crash fix map's and the convenience map's; test_comfort and test_walk_sides wait on data fixes)
         run: |
           set -e
-          for t in lib/tests/test_bike_turns.py lib/tests/test_fix_scope.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py \
+          for t in lib/tests/test_bike_turns.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py \
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py analysis/crash-profiles/tests/test_signal_corners.py \
                    analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py; do
             echo "== $t"; python3 "$t"
           done
+      - name: Every fix slug the explorer has published is still in data/fix-slugs.json
+        run: python3 lib/fix_slugs.py --check --base "origin/${{ github.base_ref || 'main' }}"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"

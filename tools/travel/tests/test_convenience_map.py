@@ -57,6 +57,27 @@ class Params(unittest.TestCase):
         self.assertEqual(p["ride_mph"], 10)
         self.assertEqual(p["limit_min"], 60)
 
+    def test_calibration(self):   # R10: car and bike timed to Google's (QA test A8)
+        p = MAP["params"]
+        self.assertEqual((p["car_a_min"], p["car_move_mph"], p["bike_start_min"]), (CM.CAR_A_MIN, CM.CAR_MOVE_MPH, CM.BIKE_START_MIN))
+        self.assertTrue(p["car_oneway"])
+        # a one-mile drive: the fixed part plus the mile at the fitted speed, no parking
+        self.assertAlmostEqual(CM.car_moving_min(1609.344), CM.CAR_A_MIN + 60 / CM.CAR_MOVE_MPH)
+
+    def test_bike_start(self):   # R10: every ride gets BIKE_START_MIN, a place index or a 0 never does
+        d = {"minutes": {"bike": [[2.0, None, 0.0]], "bike_c": [[59.9]], "walk": [[2.0]]},
+             "d": {"bike": [5]}, "tiers": {"bike": [[1.0, 2.0]]}, "es": [{"bike": 3.0, "bike_t70": 4.0}],
+             "params": {"bike": 1}}
+        CM.bike_start(d)
+        s = CM.BIKE_START_MIN
+        self.assertEqual(d["minutes"]["bike"], [[round(2.0 + s, 1), None, 0.0]])
+        self.assertEqual(d["minutes"]["bike_c"], [[None]])   # past LIMIT_MIN: no trip
+        self.assertEqual(d["minutes"]["walk"], [[2.0]])
+        self.assertEqual(d["d"]["bike"], [5])
+        self.assertEqual(d["params"]["bike"], 1)
+        self.assertEqual(d["tiers"]["bike"], [[round(1.0 + s, 1), round(2.0 + s, 1)]])
+        self.assertEqual(d["es"][0], {"bike": round(3.0 + s, 1), "bike_t70": round(4.0 + s, 1)})
+
 
     def test_muni_waits_and_crowding(self):   # R27
         m = MAP["params"]["muni_waits"]

@@ -210,8 +210,14 @@ def best_within(net, blocks, seeds, tph, route_tph):
 
 # -- car ---------------------------------------------------------------------------
 
-def drive_graph():
-    """OpenStreetMap's drivable streets as an undirected scipy graph, its largest connected piece, and a node index."""
+# OpenStreetMap's implied one-ways: a motorway and a roundabout are one-way unless tagged otherwise.
+ONEWAY_IMPLIED = {"motorway", "motorway_link"}
+
+
+def drive_graph(directed=False):
+    """OpenStreetMap's drivable streets as an undirected scipy graph, its largest connected piece, and a node index.
+    directed=True also builds "AD", the same streets with OSM's oneway tags kept (oneway=yes forward only, -1 backward
+    only, motorways and roundabouts one-way unless tagged no), which car_times() then routes on."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     from scipy.spatial import cKDTree
@@ -222,8 +228,15 @@ def drive_graph():
             coords[e["id"]] = (e["lon"], e["lat"])
         elif e["type"] == "way" and e.get("tags", {}).get("highway") in SIM.DRIVE_HW:
             ways.append(e)
-    idx, X, Y, us, vs, ls = {}, [], [], [], [], []
+    idx, X, Y, us, vs, ls, fw, bw = {}, [], [], [], [], [], [], []
+    local = set()   # nodes on a street a block or a place can join: any drivable way but a motorway or its ramps
     for w in ways:
+        t = w.get("tags", {})
+        if t.get("highway") not in ONEWAY_IMPLIED:
+            local.update(w.get("nodes", ()))
+        ow = t.get("oneway")
+        if ow is None and (t.get("highway") in ONEWAY_IMPLIED or t.get("junction") == "roundabout"):
+            ow = "yes"
         prev = None
         for nd in w.get("nodes", ()):
             if nd not in coords:
@@ -238,15 +251,33 @@ def drive_graph():
                 us.append(prev)
                 vs.append(i)
                 ls.append(math.hypot(X[i] - X[prev], Y[i] - Y[prev]))
+                fw.append(ow != "-1")
+                bw.append(ow not in ("yes", "true", "1"))
             prev = i
     n = len(X)
     A = coo_matrix((ls + ls, (us + vs, vs + us)), shape=(n, n)).tocsr()
     _k, lab = connected_components(A, directed=False)
     big = numpy.bincount(lab).argmax()
     keep = numpy.flatnonzero(lab == big)
+    if directed:
+        f, b = numpy.array(fw), numpy.array(bw)
+        U, V, L = numpy.array(us), numpy.array(vs), numpy.array(ls)
+        AD = coo_matrix((numpy.concatenate([L[f], L[b]]), (numpy.concatenate([U[f], V[b]]), numpy.concatenate([V[f], U[b]]))),
+                        shape=(n, n)).tocsr()
+        # With one-ways kept, a block that snaps to a freeway node can only drive on the freeway's direction: 64 blocks
+        # did, one of them 12 km to Civic Center against 3.5 km (A8 review). Blocks and places join local streets only,
+        # at a node a car can both reach and leave with the one-ways kept.
+        ok = numpy.zeros(n, dtype=bool)
+        ok[[i for nd, i in idx.items() if nd in local]] = True
+        ok &= (numpy.diff(AD.indptr) > 0) & (numpy.diff(AD.tocsc().indptr) > 0)
+        keep = keep[ok[keep]]
     pts = numpy.column_stack([numpy.array(X)[keep], numpy.array(Y)[keep]])
-    return {"A": A, "keep": keep, "tree": cKDTree(pts), "pts": pts, "osm_base": blob.get("osm3s", {}).get("timestamp_osm_base"),
-            "nodes": n, "edges": len(us)}
+    out = {"A": A, "keep": keep, "tree": cKDTree(pts), "pts": pts, "osm_base": blob.get("osm3s", {}).get("timestamp_osm_base"),
+           "nodes": n, "edges": len(us)}
+    if directed:
+        out["AD"] = AD
+        out["oneway_edges"] = int((f != b).sum())
+    return out
 
 
 def car_minutes(metres):
@@ -254,29 +285,46 @@ def car_minutes(metres):
     return SIM.CAR_FIXED_MIN + SIM.CAR_GOOGLE_A + SIM.CAR_GOOGLE_B * moving
 
 
-def car_times(D, block_pts, dest_pts):
-    """Minutes by car from each block to its nearest destination point."""
+def to_dest_metres(D, src):
+    """Metres from every node of D to the nearest of src ({node: metres already driven at that node}), along the
+    one-way streets when D has "AD" (drive_graph(directed=True)), else on the undirected streets. One search from a
+    virtual source joined to every destination's node; with one-ways it runs on the reversed streets, so each node's
+    figure is its drive TO a destination. A node that can't reach one with the one-ways kept (a gap in OSM's tagging)
+    takes its undirected distance, so no block loses its car trip; D["fallback"] counts those nodes, per search, so the
+    caller can report them."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import dijkstra
+    n = D["A"].shape[0]
+    src_n = sorted(src)
+    # A connector of exactly 0 is stored as a tiny weight, since a sparse matrix drops explicit zeros.
+    S = coo_matrix(([max(src[x], 1e-9) for x in src_n], ([n] * len(src_n), src_n)), shape=(n + 1, n + 1)).tocsr()
+
+    def run(M):
+        M = M.tocoo()
+        G = coo_matrix((M.data, (M.row, M.col)), shape=(n + 1, n + 1)).tocsr() + S
+        return dijkstra(G, directed=True, indices=n)[:n]
+    und = run(D["A"])
+    if "AD" not in D:
+        return und
+    one = run(D["AD"].T)
+    D.setdefault("fallback", []).append(int((~numpy.isfinite(one[D["keep"]]) & numpy.isfinite(und[D["keep"]])).sum()))
+    return numpy.where(numpy.isfinite(one), one, und)
+
+
+def car_times(D, block_pts, dest_pts, minutes=None):
+    """Minutes by car from each block to its nearest destination point: minutes(metres), car_minutes by default."""
+    minutes = minutes or car_minutes
     dd, di = D["tree"].query(dest_pts)
     nodes = D["keep"][di]
-    # One search from a virtual source joined to every destination's node at its connector's length, so each
-    # destination starts at the gap it is driven to its node, not at 0. Several on one node keep the shortest.
+    # Each destination starts at the gap it is driven to its node, not at 0. Several on one node keep the shortest.
     best = {}
     for nd, c in zip(nodes.tolist(), dd.tolist()):
         if c < best.get(nd, numpy.inf):
             best[nd] = c
-    n = D["A"].shape[0]
-    src_n = sorted(best)
-    # A connector of exactly 0 is stored as a tiny weight, since a sparse matrix drops explicit zeros.
-    w = [max(best[x], 1e-9) for x in src_n]
-    S = coo_matrix((w, ([n] * len(src_n), src_n)), shape=(n + 1, n + 1)).tocsr()
-    A = D["A"].tocoo()
-    G = coo_matrix((A.data, (A.row, A.col)), shape=(n + 1, n + 1)).tocsr() + S
-    dist = dijkstra(G, directed=True, indices=n)[:n]
+    dist = to_dest_metres(D, best)
     bd, bi = D["tree"].query(block_pts)
     m = dist[D["keep"][bi]] + bd
-    return numpy.array([car_minutes(x) if numpy.isfinite(x) else numpy.inf for x in m])
+    return numpy.array([minutes(x) if numpy.isfinite(x) else numpy.inf for x in m])
 
 
 # -- build -------------------------------------------------------------------------

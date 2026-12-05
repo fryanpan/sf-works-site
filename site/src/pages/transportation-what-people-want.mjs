@@ -165,7 +165,9 @@ export function body() {
     return v == null ? "" : block ? v : esc(v);
   });
   if (missing.length) throw new Error(`content/${PROSE} refers to ${missing.join(", ")}, which the page does not supply`);
-  return `${out}\n${CSS}`;
+  // Where the figures come from and how they're ranked is the page's own About (transportation-what-people-want-about.mjs).
+  const about = `<p class="about-link">How we built this: <a href="/transportation/what-people-want/about">About the survey results</a></p>`;
+  return `${out}\n${about}\n${CSS}`;
 }
 
 export function render() {

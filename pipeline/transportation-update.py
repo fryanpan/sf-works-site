@@ -625,7 +625,9 @@ AFTER = {
     "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
     "fix-deployment": ("fix-reach",),
     "fix-cells": ("crash-profiles", "fix-reach", "fix-map", "fix-groups"),
-    "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-cells", "fix-outcomes", "fix-deployment"),
+    # muni-511 writes data/muni-ewt/stops, muni-map site/data/muni-map.json: the explorer's transit stress by place
+    "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-cells", "fix-outcomes", "fix-deployment",
+                     "muni-511", "muni-map", "supervisor-districts"),
     "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs", "crossing-markings"),
     "residential-traffic-map": ("hin-cut-through",),
 }

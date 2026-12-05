@@ -33,6 +33,7 @@ import * as travel from "./neighborhood-travel.mjs";
 import * as wants from "./transportation-what-people-want.mjs";
 import * as comfortMap from "./transportation-comfort-map.mjs";
 import * as convenienceMap from "./transportation-convenience-map.mjs";
+import * as sideStreetTraffic from "./transportation-side-street-traffic.mjs";
 import { mdListings } from "../md-pages.mjs";
 import { draftTitle } from "../directory.mjs";
 
@@ -53,7 +54,7 @@ const fromPage = (p) => ({ ...MD.find((e) => e.path === p), tag: false });
 const WHITEPAPER = "/transportation/safer-streets-whitepaper";
 
 const GROUPS = [
-  ["Dashboards", [streetSafety, muni, dailyTrips, comfortMap, convenienceMap].filter((m) => pathShown(m.path)).map(fromModule)],
+  ["Dashboards", [streetSafety, muni, dailyTrips, comfortMap, convenienceMap, sideStreetTraffic].filter((m) => pathShown(m.path)).map(fromModule)],
   ["Reports", [...(MD.some((e) => e.path === WHITEPAPER) ? [fromPage(WHITEPAPER)] : []), ...[bike, travel, wants].filter((m) => pathShown(m.path)).map(fromModule)]],
 ];
 

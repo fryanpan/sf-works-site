@@ -1,0 +1,235 @@
+{
+ "about": "Rush-hour traffic on residential streets, resident traffic calming requests and injuries; tools/street-safety/side-street-traffic.py.",
+ "class5_all": {
+  "blocks": 10897,
+  "blocks_with_injury": 1311,
+  "by_source_request_rate": {
+   "carried": {
+    "over": [
+     41,
+     658
+    ],
+    "under": [
+     24,
+     257
+    ]
+   },
+   "measured": {
+    "over": [
+     195,
+     554
+    ],
+    "under": [
+     265,
+     656
+    ]
+   },
+   "modelled": {
+    "over": [
+     22,
+     963
+    ],
+    "under": [
+     3,
+     350
+    ]
+   }
+  },
+  "figure_by_source": {
+   "carried": 915,
+   "measured": 1210,
+   "modelled": 1313
+  },
+  "miles_with_figure": 251.9,
+  "no_figure_over_assumed": 5406,
+  "no_figure_with_request": [
+   228,
+   7459
+  ],
+  "over": 2175,
+  "over_am": 1407,
+  "over_by_source": {
+   "carried": 658,
+   "measured": 554,
+   "modelled": 963
+  },
+  "over_miles": 149.3,
+  "over_people_hurt": 1028,
+  "over_pm": 2169,
+  "over_request_status": {
+   "accepted": 59,
+   "built": 170,
+   "other": 3,
+   "unreviewed": 29
+  },
+  "over_street_blocks": 2135,
+  "over_with_injury": 520,
+  "over_with_injury_or_corner": 1709,
+  "over_with_ksi": 83,
+  "over_with_ksi_or_corner": 575,
+  "over_with_request": 258,
+  "over_with_request_and_injury": 46,
+  "people_hurt": 2264,
+  "requests": {
+   "accepted": 158,
+   "built": 480,
+   "other": 9,
+   "unreviewed": 140
+  },
+  "requests_on_blocks_with_figure": 550,
+  "under_with_figure": 1263,
+  "under_with_injury": 184,
+  "under_with_injury_or_corner": 818,
+  "under_with_request": 292,
+  "with_figure": 3438
+ },
+ "data_updated": "2026-11-30",
+ "injuries": {
+  "at_corners": 15271,
+  "count": 21447,
+  "from": "2021-01-01",
+  "mid_block": 6110,
+  "placed_on_a_block": 21381,
+  "source": "DataSF nwes-mmgh, via the Street Safety map's reads [DataSF nwes-mmgh \u2014 queried 2026-11-24]",
+  "to": "2026-10-31"
+ },
+ "requests": {
+  "as_of": "2026-11-30",
+  "blocks": 887,
+  "fy21_rows": 123,
+  "on_streets": 879,
+  "read": "[DataSF abhw-ffzx \u2014 queried 2026-12-04]",
+  "rows": 902,
+  "status_blocks": {
+   "accepted": 200,
+   "built": 519,
+   "other": 10,
+   "unreviewed": 158
+  },
+  "status_rows": {
+   "Complete": 522,
+   "Data collection and evaluation": 1,
+   "Obsolete": 7,
+   "Pending construction": 90,
+   "Pending data collection and evaluation": 161,
+   "Pending design review and approval": 117,
+   "none": 4
+  }
+ },
+ "residential": {
+  "blocks": 9021,
+  "blocks_with_injury": 833,
+  "by_source_request_rate": {
+   "carried": {
+    "over": [
+     32,
+     527
+    ],
+    "under": [
+     20,
+     226
+    ]
+   },
+   "measured": {
+    "over": [
+     165,
+     410
+    ],
+    "under": [
+     248,
+     615
+    ]
+   },
+   "modelled": {
+    "over": [
+     9,
+     311
+    ],
+    "under": [
+     3,
+     174
+    ]
+   }
+  },
+  "figure_by_source": {
+   "carried": 753,
+   "measured": 1025,
+   "modelled": 485
+  },
+  "miles_with_figure": 174.2,
+  "no_figure_over_assumed": 4895,
+  "no_figure_with_request": [
+   200,
+   6758
+  ],
+  "over": 1248,
+  "over_am": 721,
+  "over_by_source": {
+   "carried": 527,
+   "measured": 410,
+   "modelled": 311
+  },
+  "over_miles": 88.2,
+  "over_people_hurt": 356,
+  "over_pm": 1245,
+  "over_request_status": {
+   "accepted": 37,
+   "built": 147,
+   "other": 3,
+   "unreviewed": 22
+  },
+  "over_street_blocks": 1233,
+  "over_with_injury": 219,
+  "over_with_injury_or_corner": 933,
+  "over_with_ksi": 27,
+  "over_with_ksi_or_corner": 263,
+  "over_with_request": 206,
+  "over_with_request_and_injury": 32,
+  "people_hurt": 1256,
+  "requests": {
+   "accepted": 128,
+   "built": 425,
+   "other": 6,
+   "unreviewed": 124
+  },
+  "requests_on_blocks_with_figure": 477,
+  "under_with_figure": 1015,
+  "under_with_injury": 131,
+  "under_with_injury_or_corner": 634,
+  "under_with_request": 271,
+  "with_figure": 2263
+ },
+ "threshold_per_hour": 120,
+ "through": {
+  "about": "Routed car-trip miles on the residential blocks SF-CHAMP's network carries whose trip neither starts nor ends within the distance of the block (through-traffic.py), weighted by block length. Most residential blocks aren't on the network and have no share.",
+  "blocks_with_share": 543,
+  "over_with_share": 352,
+  "share_of_routed_car_miles": {
+   "3q": 0.275,
+   "half": 0.428,
+   "mile": 0.18,
+   "quarter": 0.679
+  }
+ },
+ "traffic": {
+  "comfort_data_updated": "2026-11-27",
+  "periods": [
+   {
+    "hours": [
+     6,
+     9
+    ],
+    "id": "am",
+    "label": "Weekday AM peak, 6 to 9 am"
+   },
+   {
+    "hours": [
+     15.5,
+     18.5
+    ],
+    "id": "pm",
+    "label": "Weekday PM peak, 3:30 to 6:30 pm"
+   }
+  ]
+ }
+}

@@ -58,6 +58,8 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(data.read || "")) throw new Error(`muni.json: re
 export const DATA_READ = longDate(data.read);
 /** The same date as YYYY-MM-DD, for the site's lists (src/page-dates.mjs). */
 export const DATA_READ_ISO = data.read;
+// The page's one date (Bryan, 2026-12-05, on the dashboard: "why does it show two updates at dates up top?"): the
+// draft band carries "Data updated", and no page adds a second "Data through" line beside it (tests/muni-dates-test.mjs).
 export const DRAFT_NOTE = `<p class="draft-band"><strong>Draft.</strong> Data updated ${DATA_READ}.</p>`;
 
 // ---- Lines ------------------------------------------------------------------
@@ -146,16 +148,11 @@ export function noChange(w) {
   const x = data.windows[w];
   return x.noBefore === "outage" ? "Change unavailable: the period before falls in the 511 data outage" : "No earlier period to compare with";
 }
-const comma = (n) => n.toLocaleString("en-US");
 /** "Figures for October 2026", and for a period with months left out, the days it really covers. */
 export function periodLine(w) {
   const x = data.windows[w];
   // Bryan, 2026-11-10: "Too much text everywhere". The switch names the period; only an outage gap gets a line.
   return x.gap.length ? `<p class="asof">Leaves out the ${esc(span([x.gap[0], x.gap.at(-1)]))} data outage</p>` : "";
-  const gap = x.gap.length ? `, ${comma(x.days)} days with data (${span([x.gap[0], x.gap.at(-1)])} left out: 511 data outage)` : "";
-  // At 30 days the period is the newest month, which the "Data through" line beside the switch already names.
-  if (x.months[0] === x.months[1] && x.months[1] === newest) return "";
-  return `<p class="asof">Figures for ${esc(span(x.months))}${gap}</p>`;
 }
 
 // ---- The period switch --------------------------------------------------------

@@ -55,6 +55,8 @@
   }
   function other(ctl, s, where) {
     var m = ctl.mixes();
+    // The street views' blocks load the first time one opens (map.js loadStreets).
+    if ((s.view === "stress" || s.view === "through" || s.view === "bike") && ctl.streetsLoading && ctl.streetsLoading()) return "Loading the streets…";
     if (s.view === "stress") {
       var busy = m.stress.cls.slice(1).reduce(function (a, b) { return a + b; }, 0);
       return "<b>" + n0(busy) + "</b> of " + n0(m.stress.n) + " residential blocks" + where + " carry 1.5 cars a minute or more at the busiest hour";
@@ -193,6 +195,7 @@
         t.textContent = ""; t.appendChild(a); t.appendChild(b);
       });
     }
+    var waiting = false;
     function chart(s) {
       if (!box) return;
       var props = ctl.chart();
@@ -210,8 +213,17 @@
       if (key === lastChart) return;
       lastChart = key;
       var slot = box.querySelector(".sm-chart-slot");
-      if (root.SafetyChart) { root.SafetyChart.draw(slot, props); small(slot); hits(slot, props); }
-      else root.addEventListener("safetychart:ready", function () { lastChart = ""; chart(ctl.getState()); }, { once: true });
+      if (root.SafetyChart) { root.SafetyChart.draw(slot, props); small(slot); hits(slot, props); return; }
+      if (waiting) return;
+      waiting = true;
+      root.addEventListener("safetychart:ready", function () { waiting = false; lastChart = ""; chart(ctl.getState()); }, { once: true });
+      // the script itself, once the chart's slot is on screen (src/safety-map/index.mjs CHART_SCRIPT)
+      var src = root.__safetyChartSrc;
+      if (!src) return;
+      var go = function () { if (root.__safetyChartLoading) return; root.__safetyChartLoading = true; var sc = document.createElement("script"); sc.src = src; document.head.appendChild(sc); };
+      if (!root.IntersectionObserver) { go(); return; }
+      var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); go(); } });
+      io.observe(slot);   // a folded box (a phone's first view) hides its slot, so the script waits for the unfold
     }
     function sync(s) {
       if (o.key) o.key.innerHTML = ctl.keyHTML();

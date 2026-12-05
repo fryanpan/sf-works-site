@@ -368,14 +368,20 @@ __CORE_JS__
     var dense = D.markers && D.markers[k];
     map.getSource("pl").setData(sfMap.collection((MK[k] || []).map(function (p) { return { type: "Feature", properties: { n: p[2], dense: !!dense }, geometry: { type: "Point", coordinates: [p[0], p[1]] } }; })));
   }
-  function getJSON(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
+  // the route files' build stamp (write_routes()): every data URL carries it, so a browser never pairs this page with
+  // route files from another build, and routes/version.json says which build the files on the server are
+  var RV = typeof D.routes === "string" ? D.routes : "", VER = null;
+  function getJSON(u) { u += (u.indexOf("?") < 0 ? "?" : "&") + "v=" + encodeURIComponent(RV); return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
   function loadRoute(i) {
     if (!D.routes || i == null) return;
     var p = PLACES ? Promise.resolve(PLACES) : getJSON("routes/places.json").then(function (x) { PLACES = {}; Object.keys(x).forEach(function (k) { PLACES[k] = {}; x[k].forEach(function (r) { PLACES[k][r[0]] = r; }); }); return PLACES; });
     var b = RC[i] ? Promise.resolve(RC[i]) : getJSON("routes/" + i + ".json").then(function (x) { RC[i] = x; return x; });
+    // a page older than the route files on the server (a tab left open across a rebuild) says so instead of drawing
+    // nothing; a build without a stamp skips the check
+    if (!VER) VER = RV ? getJSON("routes/version.json?t=" + Date.now()).then(function (x) { return x.v === RV; }, function () { return true; }) : Promise.resolve(true);
     setTimeout(function () { if (S.sel === i && (!RT || RT.i !== i)) { SLOW = i; card(S.sel); } }, 300);
-    Promise.all([p, b]).then(function (v) { if (S.sel !== i || !D.routes) return; RT = { i: i, data: v[1] }; drawRoute(); card(S.sel); })
-      .catch(function () { if (S.sel !== i) return; RT = { i: i, data: {} }; drawRoute(); card(S.sel); });
+    Promise.all([p, b, VER]).then(function (v) { if (S.sel !== i || !D.routes) return; RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); card(S.sel); })
+      .catch(function () { if (S.sel !== i) return; RT = { i: i, data: {}, err: "fail" }; drawRoute(); card(S.sel); });
   }
   var SPREAD = { work: 1, high: 1 };
   var TI = { car: 4, transit: 5, walk: 6, walk_c: 7, bike: 8, bike_c: 9, bt_c: 11, btb_c: 12 };   // a spread trip: [lon, lat, trips, label, car, transit, walk, walk_c, bike, bike_c, best]
@@ -523,6 +529,10 @@ __CORE_JS__
       if (info.alt && info.alt.place === pl[3]) f = f.filter(function (ft) { return ft.properties.t !== "adest"; });
       pt("dest", endAt || [pl[1], pl[2]]); f[f.length - 1].properties.n = pl[3]; info.place = pl[3];
     }
+    // the drawn trip's length in miles, gaps to the street included
+    var kx0 = Math.cos(37.76 * Math.PI / 180), mi = 0;
+    f.forEach(function (ft) { var t = ft.properties.t; if (["go", "walk", "gap", "muni"].indexOf(t) < 0) return; var c = ft.geometry.coordinates; for (var q = 1; q < c.length; q++) mi += Math.hypot((c[q][0] - c[q - 1][0]) * kx0, c[q][1] - c[q - 1][1]) * 111320 / 1609.344; });
+    info.mi = mi;
     return { f: f, info: info };
   }
   // -- route labels: a greedy placer. Each label, most important first (Home and the destination, then the first
@@ -668,6 +678,7 @@ __CORE_JS__
     if (out || small) map.fitBounds([[x0, y0], [x1, y1]], { padding: { top: 40, bottom: 40, left: mx, right: mx }, maxZoom: 16, duration: 250 });
   }
   function routeNote() {
+    if (RT && RT.i === S.sel && RT.err && S.kind !== "all") return "<p class=\"route\">" + (RT.err === "stale" ? "This map was updated since you opened it." : "The route didn't load.") + ' <a href="#" class="reload" onclick="location.reload();return false">Reload</a></p>';
     var rf = routeFeats(); if (!rf) return D.routes && S.sel != null && S.kind !== "all" && (!RT || RT.i !== S.sel) && SLOW === S.sel ? "<p class=\"route hint\">Loading the route…</p>" : "";
     var n = rf.info, h = "", xc = cell(S.sel, S.kind), x0 = xc && n.mode ? xc[MI[n.mode]] : null;
     if (n.spread) {
@@ -687,6 +698,10 @@ __CORE_JS__
     if (!n.mode) return "<p class=\"route hint\">Nothing comfortable within " + P.limit_min + " min</p>";
     if (n.alt && x0 == null && !n.spread) h += "<p class=\"route hint\">No " + (n.alt.m === "walk" ? "walk" : "ride") + " within " + P.limit_min + " min on streets at least " + P.comfort_pct + "% of people are comfortable on</p>";
     var lab = MLABEL[n.mode];
+    // a trip timed to the Nth-nearest place (D.nth: major grocery, clinic, food) names the place the route goes to and
+    // how far, so a long trip to the third-nearest store doesn't read as a long trip to the nearest
+    var nth = D.nth && D.nth[S.kind];
+    if (nth && n.place && n.mi != null) h += "<p class=\"route\">To " + esc(n.place) + ", " + nth + (nth === 2 ? "nd" : nth === 3 ? "rd" : "th") + " nearest, " + n.mi.toFixed(1) + " mi</p>";
     // the map labels the place, each line's mode and the Muni stops, so the panel keeps only what the map can't say
     return h + wbNote(n);
   }
@@ -859,7 +874,7 @@ __CORE_JS__
   function loadPeriod(id) {
     return new Promise(function (ok, no) {
       if (id === PERIOD0 || (window.__cmPeriod && window.__cmPeriod[id])) return ok();
-      var s = document.createElement("script"); s.src = "data-" + id + ".js";
+      var s = document.createElement("script"); s.src = "data-" + id + ".js?v=" + encodeURIComponent(RV);
       s.onload = function () { if (window.__cmPeriod && window.__cmPeriod[id]) ok(); else no(); }; s.onerror = no;
       document.head.appendChild(s);
     });

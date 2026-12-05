@@ -3061,7 +3061,7 @@ def write_html(d):
         page["routes"] = write_routes(d)
         page["markers"] = write_markers(d)
     else:   # an --html preview over an older build: keep the served routes and markers as they are
-        page["routes"] = True
+        page["routes"] = read(EMBED / "routes/version.json")["v"] if (EMBED / "routes/version.json").exists() else True
         page["markers"] = {k: len(v) > MARKER_DENSE for k, v in read(EMBED / "markers.json").items()}
     page["ctx_parks"] = context_parks()
     blob = json.dumps(page, separators=(",", ":"), sort_keys=True).replace("<", "\\u003c")
@@ -3250,11 +3250,12 @@ def snap_ends(lines, SE, walk_fpm):
 
 
 def car_routes(blocks, near):
-    """{kind: [per block {"d": place point index, "l": [[1, lon, lat, ...]]} or None]}: the drive each nearest-place
-    figure is timed on (Bryan, 2026-12-05, on the Car row: "Why can't I see the car route"). The same search as the
-    build's car_term_times(): every place of the kind starts at its connector plus its zone's parking minutes (none
-    at a school drop-off), and each block follows the one-way streets to the place with the least moving + parking
-    time, or the undirected streets where the one-ways leave it no way there, as to_dest_metres() falls back."""
+    """{kind: [per block {"d": place point index, "l": [[1, lon, lat, ...]]} or None]}: the drive each car figure is
+    timed on (Bryan, 2026-12-05, on the Car row: "Why can't I see the car route"). A nearest-place kind runs the
+    build's car_term_times() search: every place starts at its connector plus its zone's parking minutes (none at a
+    school drop-off), and each block follows the one-way streets to the place with the least moving + parking time.
+    A third-nearest kind (NTH) drives to the place nth.json's "car_term" picked for the block, one search per place.
+    Where the one-ways leave a block no way there, the undirected streets are used, as to_dest_metres() falls back."""
     import numpy as np
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import dijkstra
@@ -3262,10 +3263,43 @@ def car_routes(blocks, near):
     FM.SIM = paths.load("school-sim.py", "school_sim")
     D = FM.drive_graph(directed=True)
     n, LL = D["A"].shape[0], D["lonlat"]
-    bd, bi = D["tree"].query(np.array([FM.xy(x, y) for x, y in blocks]))
+    _bd, bi = D["tree"].query(np.array([FM.xy(x, y) for x, y in blocks]))
     bnode = D["keep"][bi]
     per_min = CAR_MOVE_MPH * 1609.344 / 60.0
     dests, XP = dest_types(), {k: extra_pts(k) for k, _l in EXTRA}
+    NT = read(NTH_FILE)["kinds"] if NTH_FILE.exists() else {}
+
+    def drive(pp, starts, which):
+        """Each block in which, routed to the nearest of starts ({point index j: metres already driven at its
+        connector}) over pp's points: {block: {"d": j, "l": ...}} or None where nothing is reachable."""
+        dd, di = D["tree"].query(np.array([FM.xy(*pp[j]) for j in starts]))
+        best = {}   # node: (metres, point index)
+        for j, nd, c in zip(starts, D["keep"][di].tolist(), dd.tolist()):
+            if c + starts[j] < best.get(nd, (np.inf,))[0]:
+                best[nd] = (c + starts[j], j)
+        src = sorted(best)
+        S = coo_matrix(([max(best[x][0], 1e-9) for x in src], ([n] * len(src), src)), shape=(n + 1, n + 1)).tocsr()
+
+        def run(M):
+            M = M.tocoo()
+            G = coo_matrix((M.data, (M.row, M.col)), shape=(n + 1, n + 1)).tocsr() + S
+            return dijkstra(G, directed=True, indices=n, return_predecessors=True)
+        one, p1 = run(D["AD"].T)   # reversed one-ways: each node's predecessor is its next node toward a place
+        _u, p0 = run(D["A"])
+        out = {}
+        for b in which:
+            v = int(bnode[b])
+            pred = p1 if np.isfinite(one[v]) else p0
+            seq = [v]
+            while pred[seq[-1]] not in (n, -9999) and len(seq) < 20000:
+                seq.append(int(pred[seq[-1]]))
+            if pred[seq[-1]] != n:
+                out[b] = None
+                continue
+            j = best[seq[-1]][1]
+            c = [blocks[b]] + [LL[x] for x in seq] + [pp[j]]
+            out[b] = {"d": j, "l": [[1] + [round(z, 5) for q in c for z in q]]}
+        return out
     out = {}
     for k in near:
         if k in XP:
@@ -3276,40 +3310,29 @@ def car_routes(blocks, near):
             offs = [0.0] * len(pp) if k in NO_PARKING else terminal_at(pp)
             if k == "library":
                 offs = library_lot_offsets([dests[k]["features"][f]["name"] for _x, _y, f in dests[k]["points"]], offs)
-        dd, di = D["tree"].query(np.array([FM.xy(x, y) for x, y in pp]))
-        best = {}   # node: (metres already driven, place index)
-        for j, (nd, c, o) in enumerate(zip(D["keep"][di].tolist(), dd.tolist(), offs)):
-            if c + o * per_min < best.get(nd, (np.inf,))[0]:
-                best[nd] = (c + o * per_min, j)
-        src = sorted(best)
-        S = coo_matrix(([max(best[x][0], 1e-9) for x in src], ([n] * len(src), src)), shape=(n + 1, n + 1)).tocsr()
-
-        def run(M):
-            M = M.tocoo()
-            G = coo_matrix((M.data, (M.row, M.col)), shape=(n + 1, n + 1)).tocsr() + S
-            return dijkstra(G, directed=True, indices=n, return_predecessors=True)
-        one, p1 = run(D["AD"].T)   # reversed one-ways: each node's predecessor is its next node toward a place
-        _u, p0 = run(D["A"])
-        rows = []
-        for b, v in enumerate(bnode.tolist()):
-            pred = p1 if np.isfinite(one[v]) else p0
-            seq = [v]
-            while pred[seq[-1]] not in (n, -9999) and len(seq) < 20000:
-                seq.append(int(pred[seq[-1]]))
-            if pred[seq[-1]] != n:
-                rows.append(None)
-                continue
-            j = best[seq[-1]][1]
-            c = [blocks[b]] + [LL[x] for x in seq] + [pp[j]]
-            rows.append({"d": j, "l": [[1] + [round(z, 5) for q in c for z in q]]})
-        out[k] = rows
+        if k in NTH:
+            if k not in NT:
+                sys.exit("CHECK FAILED: no %s in %s for the third-nearest car routes" % (k, NTH_FILE))
+            pick = NT[k]["d"]["car_term"]
+            by = {}
+            for b, j in enumerate(pick):
+                if j is not None:
+                    by.setdefault(j, []).append(b)
+            got = {}
+            for j in sorted(by):
+                got.update(drive(pp, {j: 0.0}, by[j]))
+            out[k] = [got.get(b) for b in range(len(blocks))]
+        else:
+            got = drive(pp, {j: o * per_min for j, o in enumerate(offs)}, range(len(blocks)))
+            out[k] = [got[b] for b in range(len(blocks))]
     return out
 
 
 def write_routes(d):
     """The routes the page draws on a tap, beside index.html so the page stays light: routes/<block index>.json per
     block (walk, walk_c, bike, bike_c, car (car_routes()) and Muni routes per place kind, and work's most common tract), places.json (every
-    place a route ends at, per kind: [point index, lon, lat, name]). Written only when out/convenience-map/paths.json
+    place a route ends at, per kind: [point index, lon, lat, name]) and version.json (the build stamp, returned for
+    the page). Written only when out/convenience-map/paths.json
     and transit-paths.json exist (the VM's --paths and --transit-paths)."""
     if not PATHS.exists() or not (OUT / "transit-only.json").exists():
         print("no %s or transit-only.json: the page draws no routes" % PATHS, file=sys.stderr)
@@ -3339,6 +3362,8 @@ def write_routes(d):
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
     ki_work = [k for k, _ in KINDS].index("work")
+    import hashlib
+    stamp = hashlib.sha256()   # the build stamp: a hash of every file written, so an unchanged build keeps its stamp
     bpt = {r["geoid"]: (r["lon"], r["lat"]) for r in RT.read(RT.BLOCKS)["records"]}
     CR = car_routes([bpt[g] for g in d["geoid"]], near)
     for i, g in enumerate(d["geoid"]):
@@ -3380,7 +3405,9 @@ def write_routes(d):
                 lab = "Tract " + str(int(tr[5:9])) + ("." + tr[9:] if tr[9:] != "00" else "") + (", " + hood[tr] if tr in hood else "")
                 trips.append([round(lon, 5), round(lat, 5), t[1], lab] + t[2:])
             rec["work"] = {"unit": "commuters", "trips": trips + SP.get("work_out", {}).get(g[:12], []) + outside.get(g[:12], [])}
-        (tmp / ("%d.json" % i)).write_text(json.dumps(rec, separators=(",", ":"), sort_keys=True))
+        txt = json.dumps(rec, separators=(",", ":"), sort_keys=True)
+        stamp.update(txt.encode())
+        (tmp / ("%d.json" % i)).write_text(txt)
     places = {k: [[j, round(dests[k]["points"][j][0], 5), round(dests[k]["points"][j][1], 5),
                    dests[k]["features"][dests[k]["points"][j][2]]["name"]] for j in sorted(used[k])]
               for k in near if k in PLACES}
@@ -3388,12 +3415,18 @@ def write_routes(d):
         places[k] = [[j, xp[k][j][0], xp[k][j][1], xp[k][j][2]] for j in sorted(used[k])]
     for k in ("grocery", "major"):
         places[k] = [[j, x, y, grocery_label(x, y, n)] for j, x, y, n in places[k]]
-    (tmp / "places.json").write_text(json.dumps(places, separators=(",", ":"), sort_keys=True))
+    txt = json.dumps(places, separators=(",", ":"), sort_keys=True)
+    stamp.update(txt.encode())
+    (tmp / "places.json").write_text(txt)
+    # the page carries the same stamp (page["routes"]) and puts it on every data URL; a page whose stamp differs from
+    # version.json's was opened before this build and says so rather than drawing nothing
+    v = stamp.hexdigest()[:12]
+    (tmp / "version.json").write_text(json.dumps({"v": v}))
     shutil.rmtree(rdir, ignore_errors=True)
     tmp.rename(rdir)
     print("route ends on streets: %d gaps redrawn, %d change the drawn walk by over a minute (largest %.0f ft)" % (
         SNAP_STATS["n"], SNAP_STATS["over_1min"], SNAP_STATS["max_ft"]))
-    return True
+    return v
 
 
 def hm12(hhmm):

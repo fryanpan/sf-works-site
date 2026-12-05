@@ -68,5 +68,11 @@ jobs:
       - name: Build
         run: npm run build
         working-directory: site
+      - name: Install the browsers for the map page tests
+        run: npx playwright install --with-deps chromium webkit
+        working-directory: site
+      - name: Map pages in a browser (Chromium with a mouse, WebKit as an iPhone with taps)
+        run: node tests/map-pages-browser-test.mjs
+        working-directory: site
       - name: Check the rendered markdown pages
         run: node site/scripts/check-rendered-docs.mjs

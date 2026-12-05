@@ -7,10 +7,19 @@ fix-groups.py, fix-reach.py, outcomes.py and crash-profiles.py) and writes
 out/crash-augment/profiles/fix-explorer.html with the data inlined as JSON and
 plain SVG and HTML for the charts, so it opens with no network.
 
-    python3 analysis/crash-profiles/fix-explorer.py [--profiles DIR] [--out FILE]
+    python3 analysis/crash-profiles/fix-explorer.py [--profiles DIR] [--out FILE] [--site [DIR]]
 
 --profiles names the folder holding the six inputs (default this repo's
 out/crash-augment/profiles), so the page can be rebuilt on revised numbers.
+
+--site also writes the page for sf-works.org into site/data/fix-explorer/
+(site/src/pages/transportation-fix-explorer.mjs publishes it), split so a phone
+loads the first view alone: page.html carries what the Stacking Fixes view
+draws, and each other view fetches its own side file when it opens (a fix's
+Knowledge Base entry and photo, a grouping, a district or neighborhood, a stack
+the reader edits); split_data() says which. check_split() stops the build unless
+the side files put back together to the whole data. The single file carries the
+same side files inline, so it still opens with no network.
 
 The four stacks come from fix-map.json's stacks (area_wide_only,
 corner_and_corridor_only, area_wide_and_corner_corridor, and
@@ -852,19 +861,27 @@ def north_star_map(built_text):
     W = 600
     sc = W / ((x1 - x0) * kx)
     H = int((y1 - y0) * sc) + 1
-    P = lambda p: "%d %d" % (round((p[0] - x0) * kx * sc), round((y1 - p[1]) * sc))  # noqa: E731
+    P = lambda p: (round((p[0] - x0) * kx * sc), round((y1 - p[1]) * sc))  # noqa: E731
+    # each colour's blocks as one path in relative moves, a block that starts where the last one ended carrying on
+    # from it with round joins, so the drawing is the same and the file a third the size
     paths = {"o": [], "p": [], "b": []}
+    end = {"o": None, "p": None, "b": None}
     for i, ln in enumerate(pts):
         if len(ln) < 2:
             continue
         cnn = str(B["cnn"][i])
         key = "b" if cnn in built else "p" if B["plan"][i] in ("S", "C", "P") else "o"
-        paths[key].append("M" + "L".join(P(p) for p in ln))
+        q = [P(p) for p in ln]
+        at = end[key]
+        if at != q[0]:
+            paths[key].append("M%d %d" % q[0] if at is None else "m%d %d" % (q[0][0] - at[0], q[0][1] - at[1]))
+        paths[key].append("".join("l%d %d" % (b[0] - a[0], b[1] - a[1]) for a, b in zip(q, q[1:])))
+        end[key] = q[-1]
     style = {"o": 'stroke="#dfe3e8" stroke-width="1"', "p": 'stroke="#c8a25e" stroke-width="3"',
              "b": 'stroke="#2f7d76" stroke-width="3"'}
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">'
            '<rect width="100%%" height="100%%" fill="#fff"/>' % (W, H, W, H)
-           + "".join('<path fill="none" stroke-linecap="round" %s d="%s"/>' % (style[k_], "".join(paths[k_])) for k_ in ("o", "p", "b"))
+           + "".join('<path fill="none" stroke-linecap="round" stroke-linejoin="round" %s d="%s"/>' % (style[k_], "".join(paths[k_])) for k_ in ("o", "p", "b"))
            + '<g font-family="sans-serif" font-size="15"><rect x="0" y="%d" width="250" height="52" fill="#fff" opacity="0.9"/>'
              '<rect x="8" y="%d" width="14" height="4" fill="#2f7d76"/>'
              '<text x="28" y="%d">Separated bikeway built</text><rect x="8" y="%d" width="14" height="4" fill="#c8a25e"/>'
@@ -1644,6 +1661,8 @@ label.label { display:block; }
 #groupNote p { color:var(--muted); font-size:12px; margin:0 0 6px; }
 .note { color:var(--muted); font-size:12.5px; margin:6px 0 0; }
 svg text { font-family: inherit; }
+#loadNote:empty { display:none; } #loadNote { margin:0 0 8px; }
+body.wait #mid .view, body.wait #right .view { opacity:.45; }
 .view { display:none; } .view.on { display:block; }
 .ctl { display:none; } .ctl.on { display:block; }
 /* stack list */
@@ -1825,6 +1844,7 @@ a.kb { display:inline-block; margin-top:4px; }
     <details class="about" id="aboutBox"><summary>About the Data</summary><div class="aboutBody"></div></details>
   </section>
   <section id="mid">
+    <p class="note" id="loadNote" role="status" aria-live="polite"></p>
     <div class="view on" data-for="stack">
       <h2 id="stackTitle"></h2>
       <div id="stackChart"></div>
@@ -1853,34 +1873,54 @@ a.kb { display:inline-block; margin-top:4px; }
 </main>
 <details class="about" id="aboutPhone"><summary>About the Data</summary><div class="aboutBody"></div></details>
 <script id="data" type="application/json">__DATA__</script>
+<script id="files" type="application/json">__FILES__</script>
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
-let F = D.fixes, RANK = D.ranking, GROUPS = D.groupings;
+// What the first view doesn't draw is in side files beside the page (fix-explorer.py split_data()), each fetched when a
+// view needs it: render() asks for every file in needs() and draws once they're here. A single-file build carries
+// them all inline in #files, so it opens with no network.
+const CACHE = new Map(Object.entries(JSON.parse(document.getElementById('files').textContent))), PEND = new Map();
+const got = u => CACHE.get(u);
+function load(u) {
+  if (CACHE.has(u)) return Promise.resolve(CACHE.get(u));
+  if (!PEND.has(u)) PEND.set(u, fetch(u).then(r => { if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); })
+    .then(v => { CACHE.set(u, v); PEND.delete(u); return v; }, e => { PEND.delete(u); throw e; }));
+  return PEND.get(u);
+}
+const U = { fix: id => `fix/${SLUG(id)}.json`, cuts: id => `cuts/${SLUG(id)}.json`, calm: id => `calm/${SLUG(id)}.json`,
+  place: p => `place/${D.pf[p]}.json`, group: g => `groups/${g}.json`, dgroup: (g, p) => `groups/${g}/${D.pf[p]}.json`, cells: 'cells.json' };
+// the fixes with crash cuts (fix-cells.json) and with calm gains (calm-blocks.json)
+const CUTSET = new Set(D.cells.ids), CALMSET = new Set(D.cb.ids);
+let F = D.fixes, RANK = D.ranking;
 // A place: a supervisor district or an analysis neighborhood, every view recounted on its crashes. A district reads
 // fix-groups.py's allocation; a neighborhood recounts fix-cells.json's cells here. A fix's cost there is its citywide
 // cost times the place's share of the people hurt in the crashes it reaches. A transit fix's cuts are scaled by the
 // place's transit stress (D.transit, fix-explorer.py transit_stress()).
 const isN = p => !!p && D.nhoods.includes(p);
-const placeOk = p => !!p && (!!D.dist[p] || isN(p));
+const placeOk = p => !!p && (D.districts.includes(p) || isN(p));
 const TFIX = new Set(D.transit.fixes);
 // [minutes of excess wait, ratio to SF's, stops] in the place shown
 const tStress = () => S.dist ? (D.transit[isN(S.dist) ? 'n' : 'd'][S.dist] || [null, 1, 0]) : [D.transit.city, 1, 0];
 // a place's part of the citywide budgets: a tenth for a district, a neighborhood's share of SF's people hurt
-const budScale = () => !S.dist ? 1 : isN(S.dist) ? DD.h * D.cells.years / D.cells.cells.reduce((a, c) => a + c[0], 0) : 0.1;
+const budScale = () => !S.dist ? 1 : isN(S.dist) ? DD.h * D.cells.years / D.cells.h : 0.1;
 const tScale = id =>S.dist && TFIX.has(id) ? tStress()[1] : 1;
 // the cell field and index a place matches: [2, district] or [3, neighborhood]; null for all of SF
 const placeKey = () => !S.dist ? null : isN(S.dist) ? [3, D.nhoods.indexOf(S.dist)] : [2, D.districts.indexOf(S.dist)];
-let DD = null, SH = {};
+// DDfor: the place DD, PL and F are for; null while its file is on the way
+let DD = null, SH = {}, PL = null, DDfor = '';
 function applyDist() {
-  MEMO.clear();
-  if (!placeOk(S.dist)) { S.dist = ''; DD = null; SH = {}; F = D.fixes; RANK = D.ranking; GROUPS = D.groupings; return; }
+  MEMO.clear(); GMEMO.clear();
+  if (!placeOk(S.dist)) { S.dist = ''; DD = null; SH = {}; PL = null; DDfor = ''; F = D.fixes; RANK = D.ranking; return; }
+  const pack = got(U.place(S.dist));
+  if (!pack) { DD = null; SH = {}; PL = null; DDfor = null; F = D.fixes; RANK = D.ranking; return; }   // render() fetches it
+  PL = placeCells(pack); DDfor = S.dist;
   const q3 = (a, b, c) => ({ low: a, mid: b, high: c });
   if (isN(S.dist)) {
-    const pk = placeKey(), Y = D.cells.years;
+    const Y = D.cells.years;
     let h = 0, k = 0;
-    for (const c of D.cells.cells) if (c[pk[0]] === pk[1]) { h += c[0]; k += c[1]; }
+    for (const i of PL.idx) { const c = PL.cells[i]; h += c[0]; k += c[1]; }
     DD = { h: h / Y, k: k / Y, fx: {}, st: null, groupings: null, calm: {} };
-  } else DD = D.dist[S.dist];
+  } else DD = pack.d;
   const dd = DD;
   F = {}; SH = {};
   for (const [i, f] of Object.entries(D.fixes)) {
@@ -1904,23 +1944,40 @@ function applyDist() {
   }
   RANK = D.ranking.filter(i => F[i].cph && F[i].cph.mid != null && F[i].ah.mid > 0)
     .sort((a, b) => F[a].cph.mid - F[b].cph.mid || F[b].ah.mid - F[a].ah.mid);
-  if (!dd.groupings) { GROUPS = D.groupings; return; }   // a neighborhood's crash groups are the city's
-  GROUPS = {};
-  for (const [gid, rows] of Object.entries(dd.groupings)) {
-    const city = Object.fromEntries(D.groupings[gid].map(r => [r.key, r]));
-    GROUPS[gid] = rows.map(([key, h, k, fl, st]) => { const c = city[key] || { label: 'All other', sub: '', at: null, fixes: [] };
-      return { key, label: c.label, sub: c.sub, at: c.at, h, k, where: null, mix: c.mix, st,
-        fixes: fl.map(([id, h0, h1, h2, k0, k1, k2, s, r]) => ({ id, h: h1 == null ? null : [h0, h1, h2], k: [k0, k1, k2], s, r }))
-          .concat(c.fixes.filter(x => x.why)) }; });
-  }
+}
+// a place's file as the page reads it: its cells at their index in fix-cells.json, and each fix's cuts on them
+function placeCells(p) {
+  if (p.read) return p.read;
+  const cells = [], idx = [], cuts = {};
+  let g = -1;
+  for (const c of p.cells) { g += c[0]; cells[g] = c.slice(1); idx.push(g); }
+  for (const [id, x] of Object.entries(p.cuts)) { let q = -1; cuts[id] = { c: x.c.map(d => idx[q += d]), v: x.i.map(j => x.v[j]), add: null }; }
+  return (p.read = { cells, idx, cuts, all: p.all });
+}
+// a grouping's rows where the reader is: a district's own counts on the city's labels and fixes; a neighborhood's
+// crash groups are the city's
+const GMEMO = new Map();
+function groupsOf(gid) {
+  const cityRows = got(U.group(gid)).rows;
+  if (!S.dist || isN(S.dist)) return cityRows;
+  const key = gid + '|' + S.dist;
+  if (GMEMO.has(key)) return GMEMO.get(key);
+  const city = Object.fromEntries(cityRows.map(r => [r.key, r]));
+  const rows = got(U.dgroup(gid, S.dist)).map(([key, h, k, fl, st]) => { const c = city[key] || { label: 'All other', sub: '', at: null, fixes: [] };
+    return { key, label: c.label, sub: c.sub, at: c.at, h, k, where: null, mix: c.mix, st,
+      fixes: fl.map(([id, h0, h1, h2, k0, k1, k2, s, r]) => ({ id, h: h1 == null ? null : [h0, h1, h2], k: [k0, k1, k2], s, r }))
+        .concat(c.fixes.filter(x => x.why)) }; });
+  GMEMO.set(key, rows);
+  return rows;
 }
 // a fix alone in the place shown, from fix-cells.json: [hurt low, mid, high, KSI low, mid, high, the place's share of the
 // people hurt in the crashes it reaches], as fix-groups.py writes by_district; null for a fix with no crash cuts
 function cellFx(id) {
   const cu = cutsOf(id); if (!cu) return null;
-  const cells = D.cells.cells, Y = D.cells.years, o = [0, 0, 0, 0, 0, 0], pk = placeKey(), t = tScale(id);
-  let inD = 0, all = 0;
-  cu.c.forEach((ci, j) => { const c = cells[ci], h = c[0], k = c[1]; all += h; if (pk && c[pk[0]] !== pk[1]) return; inD += h;
+  // the place's file holds the fix's cuts on the place's cells, and its people hurt over all of them (all)
+  const cells = PL.cells, Y = D.cells.years, o = [0, 0, 0, 0, 0, 0], pk = placeKey(), t = tScale(id);
+  let inD = 0; const all = PL.all[id];
+  cu.c.forEach((ci, j) => { const c = cells[ci], h = c[0], k = c[1]; if (pk && c[pk[0]] !== pk[1]) return; inD += h;
     for (let q = 0; q < 3; q++) { const ak = k * Math.min(1, cu.v[j][2 * q] * t), ao = (h - k) * Math.min(1, cu.v[j][2 * q + 1] * t);
       o[q] += (ak + ao) / Y; o[3 + q] += ak / Y; } });
   return o.concat([all ? inD / all : 0]);
@@ -1943,9 +2000,11 @@ const monthSpan = ms => { const f = m => MONTHS[+m.slice(5) - 1], a = ms[0], b =
 const B62 = '0123456789abcdefghijklmnopqrstuvwxyz' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const CUTS = {}, CALMB = {};
 function cutsOf(id) {
+  if (S.dist) return PL.cuts[id] || null;   // in a place, its cuts there from the place's file
   if (id in CUTS) return CUTS[id];
-  const f = D.cells.fixes[id];
-  if (!f) return (CUTS[id] = null);
+  if (!CUTSET.has(id)) return (CUTS[id] = null);
+  const f = got(U.cuts(id));
+  if (!f) throw new Error('cuts not loaded: ' + id);
   const w = f.w, k = f.k, idx = [];
   for (let i = 0; i < k.length; i += w) idx.push(w === 1 ? B62.indexOf(k[i]) : B62.indexOf(k[i]) * 62 + B62.indexOf(k[i + 1]));
   let cells = idx.map((_, i) => i);
@@ -1956,20 +2015,22 @@ function cutsOf(id) {
 }
 function calmOf(id) {
   if (id in CALMB) return CALMB[id];
-  const f = D.cb.f[id];
-  if (!f) return (CALMB[id] = null);
+  if (!CALMSET.has(id)) return (CALMB[id] = null);
+  const f = got(U.calm(id));
+  if (!f) throw new Error('calm gains not loaded: ' + id);
   return (CALMB[id] = ['b', 'w'].map(k => { let i = -1; return f[k].map((g, j) => { i += g; return [i, f[k + 'v'][j]]; }); }));
 }
 const CONF = new Set(D.conf.flatMap(([a, b]) => [a + '|' + b, b + '|' + a]));
 const NOT_SIZED = new Set(D.about.calm_not_sized.map(x => x[0]));
 // a fix a reader can stack: priced, counted on crashes or on calm routes, and not already in place or folded into another
 const canStack = i => { const f = D.fixes[i]; return !!(f && f.cost && !f.merged && !f.removed && !f.done && !f.nst && !(f.ah && f.ah.mid < 0)
-  && (D.cells.fixes[i] || D.cb.f[i])); };
+  && (CUTSET.has(i) || CALMSET.has(i))); };
 const MEMO = new Map();
-function customSteps(ids) {
-  const key = ids.join(',') + '|' + S.dist;
+// withCalm: count calm routes too, which only the Calm routes count draws (and only it fetches their files)
+function customSteps(ids, withCalm) {
+  const key = ids.join(',') + '|' + S.dist + '|' + (withCalm ? 1 : 0);
   if (MEMO.has(key)) return MEMO.get(key);
-  const cells = D.cells.cells, n = cells.length, Y = D.cells.years;
+  const cells = S.dist ? PL.cells : got(U.cells), n = D.cells.n, Y = D.cells.years;
   const pk = placeKey(), dd = S.dist ? DD : null;
   const totH = dd ? dd.h : cells.reduce((a, c) => a + c[0], 0) / Y, totK = dd ? dd.k : cells.reduce((a, c) => a + c[1], 0) / Y;
   const left = [0, 1, 2].map(() => [new Float64Array(n).fill(1), new Float64Array(n).fill(1)]);
@@ -1995,24 +2056,25 @@ function customSteps(ids) {
     const add = f.cost.mid * (dd ? SH[id] || 0 : 1);
     cost += add;
     if (f.ms) car *= 1 - f.ms.cut[1] / 100;
+    const s = { id, add, cost: Math.max(cost, 1), dh: g[1][0], dk: g[1][1], car: Math.round(car * 10) / 10,
+      // a place with no one killed or seriously hurt in the years counted has nothing to avoid (Seacliff)
+      h: [0, 1, 2].map(q => totH ? cum[q][0] / totH : 0), k: [0, 1, 2].map(q => totK ? cum[q][1] / totK : 0) };
+    if (!withCalm) return s;
     const before = calmNow(), ca = calmOf(id);
     if (ca) [0, 1].forEach(j => { const m = best[j]; for (const [i, d] of ca[j]) { const a = m.get(i);
       const v = a === undefined ? d : (a > 0 || d > 0 ? Math.max(a, d) : Math.min(a, d)); csum[j] += v - (a || 0); m.set(i, v); } });
     const after = calmNow();
-    return { id, add, cost: Math.max(cost, 1), dh: g[1][0], dk: g[1][1], car: Math.round(car * 10) / 10,
-      // a place with no one killed or seriously hurt in the years counted has nothing to avoid (Seacliff)
-      h: [0, 1, 2].map(q => totH ? cum[q][0] / totH : 0), k: [0, 1, 2].map(q => totK ? cum[q][1] / totK : 0),
-      c: after, dc: [after[0] - before[0], after[1] - before[1]], cn: NOT_SIZED.has(id) ? 1 : 0 };
+    return Object.assign(s, { c: after, dc: [after[0] - before[0], after[1] - before[1]], cn: NOT_SIZED.has(id) ? 1 : 0 });
   });
   if (MEMO.size > 40) MEMO.clear();
   MEMO.set(key, steps);
   return steps;
 }
 // the stack being shown: the reader's own, or the highest-return one for the boxes ticked
-const stepsOf = key => S.custom && key === S.stack ? customSteps(S.custom) : baseSteps(key);
-const calmSteps = () => S.custom ? customSteps(S.custom) : D.stacks[S.stack].steps.c;
+const stepsOf = key => S.custom && key === S.stack ? customSteps(S.custom, S.measure === 'c') : baseSteps(key);
+const calmSteps = () => S.custom ? customSteps(S.custom, true) : D.stacks[S.stack].steps.c;
 // every stack the axes must hold, so they don't move when a chip is tapped
-const allSteps = m => D.stack_order.map(k => m === 'c' ? D.stacks[k].steps.c : baseSteps(k)).concat(S.custom ? [customSteps(S.custom)] : []);
+const allSteps = m => D.stack_order.map(k => m === 'c' ? D.stacks[k].steps.c : baseSteps(k)).concat(S.custom ? [customSteps(S.custom, m === 'c')] : []);
 const editable = () => (S.custom ? S.custom : stepsOf(S.stack).map(s => s.id)).slice();
 function setCustom(ids) { S.custom = ids; OPEN = -1; if (S.step >= ids.length) S.step = ids.length - 1; render(); }
 function addFix(id) { const ids = editable().filter(x => !CONF.has(x + '|' + id) && x !== id); ids.push(id); setCustom(ids); }
@@ -2029,7 +2091,7 @@ function baseSteps(key) {
     const per = i => { const c = S.measure === 'k' ? F[i].cpk : F[i].cph; return c && c.mid != null ? c.mid : Infinity; };
     ids = city.map(s => s.id).map((id, j) => [per(id), j, id]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
   }
-  return customSteps(ids).map(s => Object.assign({}, byId[s.id], s));
+  return customSteps(ids, false).map(s => Object.assign({}, byId[s.id], s));
 }
 const sgn = v => (v < 0 ? '−' : '+') + num(Math.abs(v));
 const signed = v => v < 0 ? num(-v) + ' more' : num(v);   // people avoided; a rise says more, never a minus sign
@@ -2076,6 +2138,7 @@ function chips(el, items, key, after) {
 
 /* ---------- view 1: stacked curve ---------- */
 function drawStack() {
+  if (!ready()) return render();
   if (S.measure === 'c') return drawCalm();
   document.getElementById('stackNote').textContent = `${S.custom ? 'Your stack, in your order.' : `Fixes are added cheapest per ${S.measure === 'h' ? 'person hurt' : 'person killed or seriously hurt'} avoided first.`}${S.measure === 'k' && !S.custom ? ' Where fixes are alternatives, a stronger one replaces a cheaper one where it reaches more.' : ''} Each acts only on the people the fixes before it left in each crash, so no one is counted twice. Shaded band: the studies' low to high effects.`;
   const m = S.measure, steps = stepsOf(S.stack);
@@ -2192,6 +2255,7 @@ function drawCalm() {
     if (phone()) document.querySelector('#stepList .sel').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 }
 function drawBudgets() {
+  if (!ready()) return render();
   const st = D.stacks[S.stack], hk = S.measure === 'h', cm = S.measure === 'c';
   // a district's budgets are a tenth of the city's, and buy the stack's fixes in order, at their district cost, until
   // the next would go over; the city's skip-ahead pick would need each skipped fix's effect recounted on the crashes
@@ -2217,6 +2281,7 @@ function drawBudgets() {
 // the step whose row is open: none until a row or the chart is tapped, so a row's details stay hidden until it opens
 let OPEN = -1;
 function drawSteps(scroll) {
+  if (!ready()) return render();
   const st = D.stacks[S.stack], m = S.measure, steps = stepsOf(S.stack), cu = !!S.custom;
   const inIds = new Set(steps.map(s => s.id));
   const opts = Object.keys(D.fixes).filter(i => canStack(i) && !inIds.has(i)).sort((a, b) => D.fixes[a].name.localeCompare(D.fixes[b].name));
@@ -2262,7 +2327,8 @@ function drawSteps(scroll) {
 /* ---------- view 2: groups ---------- */
 const isRest = r => r.key === 'all other families' || / \| rest$/.test(r.key);
 function drawGroups() {
-  const all = GROUPS[S.grouping], rows = all.filter(r => !isRest(r)).concat(all.filter(isRest));
+  if (!ready()) return render();
+  const all = groupsOf(S.grouping), rows = all.filter(r => !isRest(r)).concat(all.filter(isRest));
   document.getElementById('groupNote').innerHTML = (D.notes[S.grouping] || []).map(t => `<p>${esc(t)}</p>`).join('');
   document.getElementById('groupTitle').textContent = isN(S.dist) ? 'Who Gets Hurt in SF, a Year' : 'Who Gets Hurt, a Year';
   document.getElementById('groupFoot').textContent =`${S.dist && !isN(S.dist) ? S.dist + ' ' : 'SF '}crashes ${D.about.years[0]} to ${D.about.years[1]}, a yearly average.${isN(S.dist) ? ' Groups are citywide, not by neighborhood.' : ''} Tap a group to see the fixes that reach it.`;
@@ -2307,9 +2373,10 @@ function fitLine(r) {
 }
 function fixRow(x) {
   const f = F[x.id];
-  if (!x.why) x = Object.assign({}, D.refs[x.id + ':' + x.r], x, { ah: x.h ? { low: x.h[0], mid: x.h[1], high: x.h[2] } : null,
+  const refs = got(U.group(S.grouping)).refs;
+  if (!x.why) x = Object.assign({}, refs[x.id + ':' + x.r], x, { ah: x.h ? { low: x.h[0], mid: x.h[1], high: x.h[2] } : null,
     ak: { low: x.k[0], mid: x.k[1], high: x.k[2] }, share: x.s });
-  if (x.why) { const rf = D.refs[x.r] || {};
+  if (x.why) { const rf = refs[x.r] || {};
     return `<details class="fx off"><summary><span>${esc(f.name)}${tags(x.id)}${fitLine(rf)}</span><span class="v">Can't count yet</span></summary>${fullName(x.id)}<dl><dt>Why not counted</dt><dd>${esc(x.why)}</dd></dl>${infoBlock(x.id)}</details>`; }
   const useK = S.measure === 'k' || !x.ah;
   const v = useK ? num(x.ak.mid) + (S.measure === 'k' ? ' a year' : ' killed or seriously hurt a year') : num(x.ah.mid) + ' a year';
@@ -2347,6 +2414,7 @@ const BY = {
 const lowZero = i => { const c = F[i].calm; return c && !(c.l > 0) ? 1 : 0; };
 const SCOPES = [['c', 'At Corners'], ['r', 'Along Streets'], ['a', 'Across a Whole Area']];
 function drawRank() {
+  if (!ready()) return render();
   const B = BY[S.by], all = Object.keys(F).filter(keep), retSort = S.by === 'u' || S.by === 'r';
   const val = i => { const a = B.amt(i); return a && a.mid != null ? a : null; };
   // High return, little built: priced fixes with a known built share under half first, then unknown, then half or
@@ -2457,11 +2525,15 @@ function fixDetail(id) {
   else if (coverOf(id)) rows.push(['In the stack', `Already counted under ${esc(F[coverOf(id)].name)}`]);
   else if (!STACKED.has(id)) rows.push(['In the stack', "Left out: it can't be counted, or it helps no one the fixes before it left"]);
   if (f.phase) rows.push(['Full effect', 'Takes 15 to 20 years, once most cars on the road have it']);
-  const inf = f.info || {}, op = c.opp;
+  // its opposition and photo are in its own file, fetched when the entry first opens
+  const xd = got(U.fix(id));
+  if (!xd) load(U.fix(id)).then(() => { if (S.view === 'rank' && S.fix === id) drawRank(); }, () => {});
+  const inf = f.info || {}, op = xd && xd.opp;
   if (inf.who) rows.push(['Who decides', `${inf.bodies.length ? `<b>${esc(inf.bodies.join(', '))}.</b> ` : ''}${esc(inf.who)}${links(inf.law)}`]);
   if (op && op.st) rows.push(['Key steps', esc(op.st)]);
-  rows.push(['Likely opposition', oppHtml(op)]);
-  const img = c.img ? `<figure class="ph"><img${c.img.map ? ' class="map"' : ''} src="${c.img.u}" alt="${esc(c.img.a || '')}">${c.img.c ? `<figcaption>${credit(c.img)}</figcaption>` : ''}</figure>` : '';
+  rows.push(['Likely opposition', xd ? oppHtml(op) : 'Loading…']);
+  const im = xd && xd.img;
+  const img = im ? `<figure class="ph"><img${im.map ? ' class="map"' : ''} src="${im.u}" alt="${esc(im.a || '')}">${im.c ? `<figcaption>${credit(im)}</figcaption>` : ''}</figure>` : '';
   const cur = S.custom || stepsOf(S.stack).map(s => s.id), inYours = cur.includes(id);
   const rivals = cur.filter(x => CONF.has(x + '|' + id)).map(x => D.fixes[x].name);
   const addB = !canStack(id) ? '' : inYours ? '<p class="inStack">In the stack</p>'
@@ -2507,7 +2579,7 @@ function readHash() {
   if (['h', 'k', 'c'].includes(q.get('m'))) S.measure = q.get('m');
   if (BY[q.get('by')]) S.by = q.get('by');
   if (q.get('n') && +q.get('n') >= 1) S.step = Math.floor(+q.get('n')) - 1;
-  if (D.groupings[q.get('g')]) S.grouping = q.get('g');
+  if (D.grouping_order.some(([g]) => g === q.get('g'))) S.grouping = q.get('g');
   if (placeOk(q.get('d'))) S.dist = q.get('d');
   if (q.get('r')) S.group = q.get('r');
   if (D.levers.some(([k]) => k === q.get('l'))) S.lever = q.get('l');
@@ -2517,7 +2589,7 @@ function readHash() {
   if (fid && F[fid] && !F[fid].removed) S.fix = F[fid].merged || fid;   // an id merged into another opens that card
   if (q.get('st')) { const ids = [];
     for (const i of q.get('st').split(',').map(BYSLUG)) if (i && canStack(i) && !ids.some(x => x === i || CONF.has(x + '|' + i))) ids.push(i);
-    S.custom = ids.length ? ids : null; MEMO = null; }
+    S.custom = ids.length ? ids : null; MEMO.clear(); }
 }
 function writeHash() {
   const q = new URLSearchParams();
@@ -2591,7 +2663,32 @@ window.addEventListener('hashchange', () => { readHash(); applyDist(); syncContr
   if (S.view === 'rank' && phone()) { const r = document.querySelector('#mid tr.row.sel'); if (r) r.scrollIntoView({ block: 'center' }); } });
 // crash groups aren't counted by neighborhood, so on that tab the picker offers only what changes it
 function pickerFor() { const g = document.getElementById('distSel').querySelector('optgroup[label="Neighborhoods"]'); if (g) g.disabled = S.view === 'groups' && !isN(S.dist); }
-function render() { pickerFor(); if (S.view === 'stack') { drawStack(); drawBudgets(); drawSteps(false); } else if (S.view === 'groups') drawGroups(); else drawRank(); writeHash(); }
+// the side files the view on screen needs: the place's, the grouping's, and a stack the reader edited, its cells and
+// cuts citywide (a place's are in its file) and, for the Calm routes count, its fixes' calm gains
+function needs() {
+  const u = [];
+  if (S.dist) u.push(U.place(S.dist));
+  if (S.view === 'groups') { u.push(U.group(S.grouping)); if (S.dist && !isN(S.dist)) u.push(U.dgroup(S.grouping, S.dist)); }
+  if (S.view === 'stack' && S.custom) {
+    if (!S.dist) { u.push(U.cells); for (const i of S.custom) if (CUTSET.has(i)) u.push(U.cuts(i)); }
+    if (S.measure === 'c') for (const i of S.custom) if (CALMSET.has(i)) u.push(U.calm(i));
+  }
+  return u;
+}
+const ready = () => (!S.dist || DDfor === S.dist) && needs().every(u => CACHE.has(u));
+// while a view's files load, the view dims and says so; a tap still shows at once
+let WAIT = 0;
+function busy(st) { document.body.classList.toggle('wait', st === 1);
+  document.getElementById('loadNote').textContent = st === 1 ? 'Loading…' : st === 2 ? "This view's data didn't load. Reload the page to try again." : ''; }
+function render() {
+  pickerFor();
+  if (S.dist && DDfor !== S.dist && CACHE.has(U.place(S.dist))) applyDist();
+  const miss = needs().filter(u => !CACHE.has(u));
+  if (miss.length) { const n = ++WAIT; busy(1);
+    Promise.all(miss.map(load)).then(() => { if (n === WAIT) render(); }, () => { if (n === WAIT) busy(2); });
+    return; }
+  WAIT++; busy(0);
+  if (S.view === 'stack') { drawStack(); drawBudgets(); drawSteps(false); } else if (S.view === 'groups') drawGroups(); else drawRank(); writeHash(); }
 about(); render();
 let rt, lastW = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rt); rt = setTimeout(render, 120); });
 </script>
@@ -2600,19 +2697,293 @@ let rt, lastW = window.innerWidth; window.addEventListener('resize', () => { if 
 """
 
 
+# What the page reads only when a view needs it, so a phone loads the first view alone (Bryan, 2026-12-05: "Every page
+# on site must work quickly on mobile and every interaction needs to feel smooth"). split_data() moves each of these out
+# of the page's inline data into a file of its own beside the page; a single-file build inlines the same files.
+DETAIL = ("opp", "dep", "img")  # a fix's opposition, deployment record and photo: drawn only in its open entry
+REF_UNREAD = ("mech",)  # a source row's fields the page never reads, left out of its files
+B62 = "0123456789abcdefghijklmnopqrstuvwxyz" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+IMAGE_EXT = {"image/webp": "webp", "image/svg+xml": "svg", "image/jpeg": "jpg", "image/png": "png"}
+
+
+def dumps(x):
+    return json.dumps(x, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def slug_of(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def decode_cuts(f):
+    """A fix's packed cuts from fix-cells.json as the page's cutsOf() decodes them: the cells with a nonzero cut, in
+    order, and each one's cut row."""
+    w, k = f["w"], f["k"]
+    idx = [B62.index(k[i]) if w == 1 else B62.index(k[i]) * 62 + B62.index(k[i + 1]) for i in range(0, len(k), w)]
+    cells = list(range(len(idx)))
+    if f.get("c") is not None:
+        cells, p = [], -1
+        for g in f["c"]:
+            p += g
+            cells.append(p)
+    out = []
+    for j, ci in enumerate(cells):
+        t = f["v"][idx[j]]
+        if any(t):
+            out.append((ci, t))
+    return out
+
+
+def gaps(xs):
+    out, p = [], -1
+    for x in xs:
+        out.append(x - p)
+        p = x
+    return out
+
+
+def place_file(cells, cuts, field, index):
+    """A place's cells and every fix's cuts on them, with each fix's people hurt over all its cells: all the page needs
+    to recount a district or neighborhood (cellFx(), customSteps()). Cells are [gap to its index in fix-cells.json,
+    then the cell]; a fix's cuts are c, gaps between its cells' positions in that list, and i, each one's row in v."""
+    keep = [i for i, c in enumerate(cells) if c[field] == index]
+    inside = {ci: j for j, ci in enumerate(keep)}
+    out, total = {}, {}
+    for fid, cu in sorted(cuts.items()):
+        t = 0
+        for ci, _ in cu:
+            t += cells[ci][0]
+        total[fid] = t
+        rows, at, c_, i_ = [], {}, [], []
+        for ci, v in cu:
+            if ci not in inside:
+                continue
+            key = tuple(v)
+            if key not in at:
+                at[key] = len(rows)
+                rows.append(v)
+            c_.append(inside[ci])
+            i_.append(at[key])
+        out[fid] = {"c": gaps(c_), "i": i_, "v": rows}
+    return {"cells": [[g] + cells[i] for g, i in zip(gaps(keep), keep)], "cuts": out, "all": total}
+
+
+def split_data(data):
+    """The page's data as what its first view needs, inline, and side files keyed by their path beside the page.
+
+    Inline: every fix's figures and text but its DETAIL fields, the stacks, budgets and About. Side files, each fetched
+    when a view draws it: fix/<slug>.json (an open Knowledge Base entry), groups/<grouping>.json with the source rows
+    its fixes cite, groups/<grouping>/<district>.json, place/<place>.json (a district's counts and every place's crash
+    cells and cuts), cells.json and cuts/<slug>.json (a stack the reader edits, citywide) and calm/<slug>.json (its calm
+    routes). check_split() proves they put back together to the data."""
+    files = {}
+    fx = data["fixes"]
+    slug = lambda fid: fx[fid]["slug"] if fid in fx and fx[fid].get("slug") else fid  # noqa: E731
+    core = {k: v for k, v in data.items() if k not in ("groupings", "refs", "dist", "cells", "cb", "fixes")}
+    core["fixes"] = {fid: {k: v for k, v in f.items() if k not in DETAIL} for fid, f in fx.items()}
+    for fid, f in fx.items():
+        d = {k: f[k] for k in DETAIL if k in f}
+        if d:
+            files["fix/%s.json" % slug(fid)] = d
+    places = list(data["districts"]) + list(data["nhoods"])
+    core["pf"] = {p: slug_of(p) for p in places}
+    if len(set(core["pf"].values())) != len(places):
+        raise SystemExit("fix-explorer: two places share a file name")
+    # crash groups: a grouping's rows, the source rows any of its fixes cite there or in a district, and each
+    # district's own counts
+    refs = data["refs"]
+    for gid, rows in data["groupings"].items():
+        want = set()
+        for r in rows:
+            for x in r["fixes"]:
+                want.add(x["r"] if x.get("why") else "%s:%s" % (x["id"], x["r"]))
+        for d in data["districts"]:
+            for row in data["dist"][d]["groupings"][gid]:
+                for x in row[3]:
+                    want.add("%s:%s" % (x[0], x[8]))
+        files["groups/%s.json" % gid] = {"rows": rows, "refs": {k: {f: v for f, v in refs[k].items() if f not in REF_UNREAD}
+                                                                for k in sorted(want) if k in refs}}
+        for d in data["districts"]:
+            files["groups/%s/%s.json" % (gid, core["pf"][d])] = data["dist"][d]["groupings"][gid]
+    cells = data["cells"]["cells"]
+    h = 0
+    for c in cells:
+        h += c[0]
+    core["cells"] = {"years": data["cells"]["years"], "n": len(cells), "h": h, "ids": sorted(data["cells"]["fixes"])}
+    files["cells.json"] = cells
+    cuts = {}
+    for fid, f in data["cells"]["fixes"].items():
+        files["cuts/%s.json" % slug(fid)] = f
+        cuts[fid] = decode_cuts(f)
+    for j, p in enumerate(places):
+        isd = j < len(data["districts"])
+        pf = place_file(cells, cuts, 2 if isd else 3, j if isd else j - len(data["districts"]))
+        pf["d"] = {k: v for k, v in data["dist"][p].items() if k != "groupings"} if isd else None
+        files["place/%s.json" % core["pf"][p]] = pf
+    core["cb"] = {k: v for k, v in data["cb"].items() if k != "f"}
+    core["cb"]["ids"] = sorted(data["cb"]["f"])
+    for fid, f in data["cb"]["f"].items():
+        files["calm/%s.json" % slug(fid)] = f
+    if len(set(k for k in files if k.startswith(("fix/", "cuts/", "calm/")))) != \
+            sum(1 for k in files if k.startswith(("fix/", "cuts/", "calm/"))):
+        raise SystemExit("fix-explorer: two fixes share a file name")
+    check_split(data, core, files)
+    return core, files
+
+
+def check_split(data, core, files):
+    """The inline data and the side files put back together are the page's data, every field of it; the place files
+    hold exactly each fix's cuts on that place's cells. Stops the build otherwise."""
+    pf = core["pf"]
+    fx = {}
+    for fid, f in core["fixes"].items():
+        fx[fid] = dict(f, **files.get("fix/%s.json" % (f.get("slug") or fid), {}))
+    back = {k: v for k, v in core.items() if k not in ("pf", "cells", "cb", "fixes")}
+    back["fixes"] = fx
+    back["groupings"] = {g: files["groups/%s.json" % g]["rows"] for g, _ in data["grouping_order"]}
+    back["refs"] = {}
+    for g, _ in data["grouping_order"]:
+        back["refs"].update(files["groups/%s.json" % g]["refs"])
+    back["dist"] = {d: dict(files["place/%s.json" % pf[d]]["d"], groupings={g: files["groups/%s/%s.json" % (g, pf[d])]
+                    for g, _ in data["grouping_order"]}) for d in data["districts"]}
+    slug = lambda fid: data["fixes"][fid].get("slug") or fid  # noqa: E731
+    back["cells"] = {"cells": files["cells.json"], "years": core["cells"]["years"],
+                     "fixes": {fid: files["cuts/%s.json" % slug(fid)] for fid in core["cells"]["ids"]}}
+    back["cb"] = dict({k: v for k, v in core["cb"].items() if k != "ids"},
+                      f={fid: files["calm/%s.json" % slug(fid)] for fid in core["cb"]["ids"]})
+    unused = sorted(set(data["refs"]) - set(back["refs"]))
+    # a source row no shown fix row points at (a fix under MIN_SHOWN in every row) is never read by the page
+    data = dict(data, refs={k: {f: v for f, v in r.items() if f not in REF_UNREAD} for k, r in data["refs"].items()
+                            if k not in unused})
+    if set(data) != set(back) or set(data["groupings"]) != set(back["groupings"]):
+        raise SystemExit("fix-explorer: the split page lost a part of its data")
+    for k in data:
+        if dumps(data[k]) != dumps(back[k]):
+            raise SystemExit("fix-explorer: the split page's %s doesn't put back together" % k)
+    cells = data["cells"]["cells"]
+    for j, p in enumerate(list(data["districts"]) + list(data["nhoods"])):
+        field, index = (2, j) if j < len(data["districts"]) else (3, j - len(data["districts"]))
+        got = files["place/%s.json" % pf[p]]
+        idx, at = [], -1
+        for c in got["cells"]:
+            at += c[0]
+            idx.append(at)
+            if c[1:] != cells[at]:
+                raise SystemExit("fix-explorer: %s's cells don't match fix-cells.json" % p)
+        if idx != [i for i, c in enumerate(cells) if c[field] == index]:
+            raise SystemExit("fix-explorer: %s's cells don't match fix-cells.json" % p)
+        for fid, f in data["cells"]["fixes"].items():
+            want = [(ci, t) for ci, t in decode_cuts(f) if cells[ci][field] == index]
+            g, at, back_ = got["cuts"][fid], -1, []
+            for d, i in zip(g["c"], g["i"]):
+                at += d
+                back_.append((idx[at], g["v"][i]))
+            if back_ != want:
+                raise SystemExit("fix-explorer: %s's cuts in %s don't match fix-cells.json" % (fid, p))
+            t = 0
+            for ci, _ in decode_cuts(f):
+                t += cells[ci][0]
+            if got["all"][fid] != t:
+                raise SystemExit("fix-explorer: %s's people hurt in all its cells is off in %s's file" % (fid, p))
+
+
+def image_files(files):
+    """Each fix's photo or map as an image file beside the page, in place of the data URI a single-file page inlines."""
+    out = {}
+    for path, d in list(files.items()):
+        im = d.get("img") if path.startswith("fix/") and isinstance(d, dict) else None
+        if not im or not im["u"].startswith("data:"):
+            continue
+        head, b64 = im["u"].split(",", 1)
+        mime = head[5:].split(";")[0]
+        name = "img/%s.%s" % (path[4:-5], IMAGE_EXT[mime])
+        out[name] = base64.b64decode(b64)
+        files[path] = dict(d, img=dict(im, u=name))
+    return out
+
+
+# The site publishes only site/, and site/scripts/check-public.mjs fails a file there that names a working note of the
+# research repo ("notes/", "topics/" and the like, wherever they appear) or a person who asked for a choice. Fix records
+# cite those notes by path, and a few name who chose, so the site's copy says what they are instead; the single file
+# keeps them as written. IIHS's old /topics/ addresses redirect (301) to /research-areas/, so the site links there.
+SITE_SCRUB = [
+    (re.compile(r"(?:(?:repo )?note )?research/notes/[\w./-]*[\w]"), "an SF Works research note"),
+    (re.compile(r"https?://(?:www\.)?iihs\.org/topics/bibliography/"), "https://www.iihs.org/research-areas/bibliography/"),
+    (re.compile(r"\bBryan chose\b"), "We chose"),
+    (re.compile(r"\(Bryan, (\d{4}-\d{2}-\d{2})\)"), r"(\1)"),
+]
+SITE_PRIVATE = re.compile(r"\b(?:notes|topics|proposals|digests)/|\bBryan\b")
+
+
+def site_scrub(t):
+    for pat, to in SITE_SCRUB:
+        t = pat.sub(to, t)
+    return t
+
+
+def site_text(t):
+    t = site_scrub(t)
+    m = SITE_PRIVATE.search(t)
+    if m:
+        raise SystemExit("fix-explorer: the site's copy still names %r" % t[max(0, m.start() - 40):m.end() + 40])
+    return t
+
+
+def site_core(core):
+    """The inline data as the site publishes it: an About source whose web address check-public.mjs would read as a
+    private path (ITE's /technical-resources/topics/...) is left out of the list, and the run names it."""
+    c = json.loads(dumps(core))
+    keep = [x for x in c["about"]["calm_sources"] if not SITE_PRIVATE.search(site_scrub(x["u"]))]
+    for x in c["about"]["calm_sources"]:
+        if x not in keep:
+            print("fix-explorer: the site's About leaves out %s (%s): its address has a path check-public.mjs flags"
+                  % (x["t"], x["u"]))
+    c["about"]["calm_sources"] = keep
+    return c
+
+
+def write_site(site_dir, page, core, files, images):
+    """The page and its side files under site_dir, the folders it owns cleared first so a fix or place that goes
+    leaves no file behind."""
+    for sub in ("fix", "groups", "place", "cuts", "calm", "img"):
+        shutil.rmtree(os.path.join(site_dir, sub), ignore_errors=True)
+    os.makedirs(site_dir, exist_ok=True)
+    out = {"page.html": site_text(page).encode("utf-8")}
+    out.update({p: site_text(dumps(v)).encode("utf-8") for p, v in files.items()})
+    out.update(images)
+    for p, b in sorted(out.items()):
+        full = os.path.join(site_dir, p)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "wb") as f:
+            f.write(b)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--profiles", default=DEFAULT_PROFILES, help="folder with fix-map.json, fix-reach.json, results.json")
     ap.add_argument("--out", default=None, help="output HTML (default <profiles>/fix-explorer.html)")
+    ap.add_argument("--site", nargs="?", const=os.path.join(ROOT, "site", "data", "fix-explorer"), default=None,
+                    help="also write the page for the site, its side files beside it (default site/data/fix-explorer)")
     a = ap.parse_args()
     data = build(a.profiles)
-    blob = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    core, files = split_data(data)
+    # the date the crash data was read, which the site lists as the page's "Data updated"
+    core["read_on"] = load(os.path.join(a.profiles, "results.json"))["inputs_read_on"]
+    esc = lambda x: dumps(x).replace("</", "<\\/")  # noqa: E731
     out = a.out or os.path.join(a.profiles, "fix-explorer.html")
-    page = PAGE.replace("__DATA__", blob)
+    # the single file: the side files inline too, so it opens with no network (a board mockup's frame can't fetch)
+    page = PAGE.replace("__DATA__", esc(core)).replace("__FILES__", esc(files))
     with open(out, "w", encoding="utf-8") as f:
         f.write(page)
     print("wrote %s (%d bytes, %d fixes, %d ranked)" % (os.path.relpath(out, ROOT) if out.startswith(ROOT) else out,
                                                      len(page.encode("utf-8")), len(data["fixes"]), len(data["ranking"])))
+    if a.site:
+        images = image_files(files)
+        site_page = PAGE.replace("__DATA__", esc(site_core(core))).replace("__FILES__", "{}")
+        wrote = write_site(a.site, site_page, core, files, images)
+        print("wrote %s: page.html (%d bytes inline data) and %d side files (%d bytes)" % (
+            os.path.relpath(a.site, ROOT) if a.site.startswith(ROOT) else a.site, len(site_page.encode("utf-8")),
+            len(wrote) - 1, sum(len(b) for p, b in wrote.items() if p != "page.html")))
 
 
 if __name__ == "__main__":

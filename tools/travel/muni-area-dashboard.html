@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Muni by Neighborhood: Commutes and High School Trips</title>
+<!-- Written by tools/travel/muni-area-dashboard.py in sf-works-site; edit the template there, not this file. -->
+__MAP_HEAD__
+<style>
+/*__ROOT_CSS__*/
+:root { --map-1: #35b779; --map-2: #31688e; --map-3: #440154; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.45 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+.app { display: grid; grid-template-columns: 290px minmax(0, 1fr) 350px; height: 100vh; }
+.side, .panel { overflow-y: auto; padding: 14px 16px 18px; }
+.side { border-right: 1px solid var(--rule); }
+.panel { border-left: 1px solid var(--rule); }
+.stage { position: relative; min-width: 0; }
+#map { position: absolute; inset: 0; }
+h1 { font: 700 19px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
+.updated { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.lede { font-size: 13.5px; margin: 0 0 12px; }
+.ctl { margin: 0 0 10px; }
+.ctl .lab { font-size: 11.5px; color: var(--muted); margin: 0 0 3px; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button { font: inherit; font-size: 13px; padding: 5px 9px; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; cursor: pointer; }
+.seg button[aria-pressed="true"] { border-color: var(--map-2); background: var(--raised); font-weight: 700; }
+.key { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+.ramp { display: inline-block; width: 100px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 5px; }
+.note { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
+.note a { color: inherit; }
+h2 { font: 700 17px/1.25 Archivo, system-ui, sans-serif; margin: 0 0 2px; }
+h3 { font: 700 13.5px/1.3 Archivo, system-ui, sans-serif; margin: 16px 0 6px; }
+.sub { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
+.people { font-size: 14px; margin: 0 0 10px; }
+.people b { font-size: 18px; }
+.people small { color: var(--muted); font-size: 12px; }
+.figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 6px; }
+.fig { background: var(--raised); border-radius: 6px; padding: 7px 8px; }
+.fig .v { font: 700 20px/1.1 Archivo, system-ui, sans-serif; }
+.fig .v small { font: 400 12px/1 "Public Sans", system-ui, sans-serif; color: var(--muted); }
+.fig .l { font-size: 11.5px; color: var(--muted); }
+.fig.on { outline: 2px solid var(--map-2); }
+.bar { display: flex; height: 18px; border-radius: 3px; overflow: hidden; margin: 4px 0 4px; }
+.bar span { display: block; height: 100%; }
+.legend { font-size: 12px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--rule); }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: 11.5px; }
+ul.plain { margin: 0; padding-left: 18px; font-size: 13px; }
+.why { font-size: 13px; margin: 0 0 4px; }
+@media (max-width: 1100px) { .app { grid-template-columns: 250px minmax(0, 1fr) 300px; } }
+@media (max-width: 760px) {
+  .app { display: block; height: auto; }
+  .side, .panel { border: 0; overflow: visible; }
+  .side { padding-bottom: 6px; }
+  .stage { height: 56vh; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .picked { display: block; margin: 0; padding: 8px 16px; font-size: 13.5px; border-bottom: 1px solid var(--rule); background: var(--raised); }
+  .picked:empty { display: none; }
+}
+.picked { display: none; }
+details.note summary { cursor: pointer; color: var(--ink); }
+.fig { cursor: pointer; border: 0; text-align: left; font: inherit; color: inherit; }
+.share { float: right; font: inherit; font-size: 12px; padding: 3px 8px; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; cursor: pointer; }
+</style></head>
+<body>
+<div class="app">
+  <div class="side">
+    <h1>Muni by Neighborhood</h1>
+    <p class="updated" id="updated"></p>
+    <p class="lede">How well Muni serves the trips each neighborhood's residents make on a weekday morning: to their jobs in San Francisco, and for students to their high school. Tap an area to see why.</p>
+    <div class="ctl"><div class="lab">Trip</div><div class="seg" id="c-kind" role="group" aria-label="Trip"></div></div>
+    <div class="ctl"><div class="lab">Areas</div><div class="seg" id="c-lv" role="group" aria-label="Areas"></div></div>
+    <p class="key" id="key"></p>
+    <details class="note" id="about"><summary>About the data</summary><p id="note1"></p></details>
+  </div>
+  <div class="stage"><div id="map" role="img" aria-label="Map of San Francisco areas shaded by the chosen Muni measure"></div></div>
+  <p class="picked" id="picked"></p>
+  <div class="panel" id="panel"></div>
+</div>
+<script>
+(function () {
+  var D = __DATA__;
+  var $ = function (id) { return document.getElementById(id); };
+  var MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function longDate(ymd) { return +ymd.slice(6, 8) + " " + MON[+ymd.slice(4, 6) - 1] + " " + ymd.slice(0, 4); }
+  function monthName(ym) { return MON[+ym.slice(5, 7) - 1] + " " + ym.slice(0, 4); }
+  function n0(x) { return Math.round(x).toLocaleString("en-US"); }
+  function m1(x) { return (Math.round(x * 10) / 10).toFixed(1); }
+  function pct(x) { return Math.round(100 * x) + "%"; }
+  var P = D.params, cd = P.crowding_days[1];
+  $("updated").textContent = "Data updated " + longDate(cd);
+  var KIND = [["work", "Commute"], ["high", "High school"]];
+  var LV = [["hood", "Neighborhood"], ["district", "District"], ["tract", "Census tract"]];
+  var M = [
+    { k: "convenient_share", fmt: pct, dom: [0.1, 0.3, 0.5], good: true, label: function (s) { return "Muni within " + D.cut[s.kind] + "\u00d7 drive time"; } },
+    { k: "real", fmt: function (v) { return m1(v) + " min"; }, dom: [22, 32, 42], label: function () { return "Muni door to door"; } },
+    { k: "delay", fmt: function (v) { return m1(v) + " min"; }, dom: [2, 4, 6], label: function () { return "Minutes lost vs schedule"; } },
+    { k: "stand", fmt: pct, dom: [0.05, 0.2, 0.35], label: function () { return "Bus ride standing room only"; } },
+  ];
+  var S = { kind: "work", lv: "hood", m: M[0], sel: null };
+  var css = getComputedStyle(document.documentElement);
+  var C3 = ["--map-1", "--map-2", "--map-3"].map(function (t) { return css.getPropertyValue(t).trim(); });
+  function lerp(a, b, t) {
+    var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), o = "#";
+    for (var s = 16; s >= 0; s -= 8) { var c = Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t); o += (c < 16 ? "0" : "") + c.toString(16); }
+    return o;
+  }
+  // darker is worse on every measure: a low convenient share takes the dark end
+  function color(v, m) {
+    if (v == null) return null;
+    var d = m.dom, c = m.good ? C3.slice().reverse() : C3;
+    if (v <= d[0]) return c[0];
+    if (v >= d[2]) return c[2];
+    return v < d[1] ? lerp(c[0], c[1], (v - d[0]) / (d[1] - d[0])) : lerp(c[1], c[2], (v - d[1]) / (d[2] - d[1]));
+  }
+  function seg(id, opts, get, set) {
+    var el = $(id);
+    opts.forEach(function (o) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = o[1];
+      b.onclick = function () { set(o[0]); sync(); paint(); details(); };
+      b.dataset.v = o[0]; el.appendChild(b);
+    });
+    el.sync = function () { [].forEach.call(el.children, function (b) { b.setAttribute("aria-pressed", b.dataset.v === get() ? "true" : "false"); }); };
+  }
+  seg("c-kind", KIND, function () { return S.kind; }, function (v) { S.kind = v; });
+  seg("c-lv", LV, function () { return S.lv; }, function (v) { S.lv = v; S.sel = null; });
+  function sync() { ["c-kind", "c-lv"].forEach(function (id) { $(id).sync(); }); url(); }
+  // the view in the address, so a link opens where the sender was (?trip=&show=&areas=&a=)
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (q.get("trip") === "high") S.kind = "high";
+    var lv = q.get("areas"); if (lv && LV.some(function (x) { return x[0] === lv; })) S.lv = lv;
+    var m = M.filter(function (x) { return x.k === q.get("show"); })[0]; if (m) S.m = m;
+    if (q.get("a") && D.kpis[S.kind][S.lv][q.get("a")]) S.sel = q.get("a");
+  })();
+  function url() {
+    var q = new URLSearchParams();
+    if (S.kind !== "work") q.set("trip", S.kind);
+    if (S.m !== M[0]) q.set("show", S.m.k);
+    if (S.lv !== "hood") q.set("areas", S.lv);
+    if (S.sel != null) q.set("a", S.sel);
+    try { history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "")); } catch (e) { /* a sandboxed frame */ }
+  }
+  sync();
+  var lodesYear = (P.lodes.match(/(\d{4})/) || ["", ""])[1];
+  var NOTE = 'Commuters: <a href="https://lehd.ces.census.gov/data/">LEHD LODES ' + lodesYear + "</a> residents who work in SF outside their own block group, however they travel now. Students: SFUSD 9-12 enrollment by zip and school. Convenient: Muni door to door within 1.5\u00d7 the drive for commutes and 2\u00d7 for high school, the convenience map's standard. Driving: the convenience map's door-to-door car time. Muni: SFMTA's timetable routed with Conveyal R5 for 8 to 9 AM, plus each line's measured extra wait at stops and running time over the schedule, " + monthName(P.ewt_months[0]) + " to " + monthName(P.ewt_months[1]) + ', and standing room only from the buses\' own reports via <a href="https://511.org/open-data/transit">511</a>, ' + P.crowding_weekdays + " weekdays to " + longDate(cd) + ". There is no crowding data for trains, and the standing figure is the share of the ride on a bus reporting standing room only, not the share of riders standing. Lines, delay and standing come from the route of every trip within reach of the drive and one in " + P.sample.work + " of the rest, weighted to each tract's people. Means cover trips under an hour on the schedule.";
+  $("note1").innerHTML = NOTE;
+  // an area shows figures when enough people have a Muni trip and enough routed pairs stand behind its itinerary figures
+  var MIN_N = { work: 50, high: 20 }, MIN_PAIRS = 10;
+  function shown(x) { return x && x.muni_people >= MIN_N[S.kind] && x.pairs >= MIN_PAIRS; }
+  function A() { return D.kpis[S.kind][S.lv]; }
+  function val(x) { return shown(x) ? x[S.m.k] : null; }
+  function nameOf(lv, id) {
+    if (lv === "tract") return "Census tract " + (+id.slice(5, 9)) + (id.slice(9) !== "00" ? "." + id.slice(9) : "");
+    if (lv === "district") return (D.names.district || {})[id] || "District " + id;
+    return id;
+  }
+  var feats = {};
+  Object.keys(D.shapes).forEach(function (lv) {
+    feats[lv] = Object.keys(D.shapes[lv]).sort().map(function (id, i) {
+      return { type: "Feature", id: i, properties: { a: id }, geometry: { type: "MultiPolygon", coordinates: D.shapes[lv][id] } };
+    });
+  });
+  function centre(c) {
+    var best = null, ba = -1;
+    c.forEach(function (poly) {
+      var r = poly[0], a = 0, x = 0, y = 0;
+      for (var i = 0, j = r.length - 1; i < r.length; j = i++) { var f = r[j][0] * r[i][1] - r[i][0] * r[j][1]; a += f; x += (r[j][0] + r[i][0]) * f; y += (r[j][1] + r[i][1]) * f; }
+      if (Math.abs(a) > ba && a !== 0) { ba = Math.abs(a); best = [x / (3 * a), y / (3 * a)]; }
+    });
+    return best;
+  }
+  var map = sfMap.create($("map"), { bounds: [[-122.515, 37.705], [-122.355, 37.835]], padding: function () { return 6; }, maxZoom: 15, onReset: function () { S.sel = null; paint(); details(); } });
+  map.on("load", function () {
+    var before = sfMap.under(map);
+    map.addSource("a", { type: "geojson", data: sfMap.collection([]) });
+    map.addLayer({ id: "a-fill", type: "fill", source: "a", paint: { "fill-color": ["coalesce", ["get", "c"], "#d5d8dc"], "fill-opacity": 0.8 } }, before);
+    map.addLayer({ id: "a-line", type: "line", source: "a", paint: { "line-color": "#ffffff", "line-width": 0.8 } }, before);
+    map.addLayer({ id: "a-sel", type: "line", source: "a", filter: ["==", ["get", "a"], ""], paint: { "line-color": "#15181c", "line-width": 2.5 } });
+    map.addSource("lab", { type: "geojson", data: sfMap.collection([]) });
+    map.addLayer({ id: "lab", type: "symbol", source: "lab", layout: { "text-field": ["get", "v"], "text-size": 11, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": "#ffffff", "text-halo-color": "rgba(0,0,0,.6)", "text-halo-width": 1.2 } });
+    map.on("click", "a-fill", function (e) { var f = e.features && e.features[0]; if (f) { S.sel = f.properties.a; url(); paint(); details(); } });
+    map.on("mouseenter", "a-fill", function () { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "a-fill", function () { map.getCanvas().style.cursor = ""; });
+    paint();
+  });
+  function paint() {
+    var m = S.m, d = m.dom, c = m.good ? C3.slice().reverse() : C3;
+    $("key").innerHTML = m.label(S) + ":<br>" + m.fmt(d[0]) + '<span class="ramp" style="background:linear-gradient(90deg,' + c.join(",") + ')"></span>' + m.fmt(d[2]) + " or more. Darker is worse; grey, too few people.";
+    if (!map.getSource || !map.getSource("a")) return;
+    var a = A(), fs = feats[S.lv], labs = [];
+    fs.forEach(function (f) {
+      var v = val(a[f.properties.a]);
+      f.properties.c = color(v, m);
+      if (v != null) { var p = centre(f.geometry.coordinates); if (p) labs.push({ type: "Feature", properties: { v: m.fmt(v).replace(" min", "") }, geometry: { type: "Point", coordinates: p } }); }
+    });
+    map.getSource("a").setData(sfMap.collection(fs));
+    map.setFilter("a-sel", ["==", ["get", "a"], S.sel == null ? "" : S.sel]);
+    map.setLayoutProperty("lab", "visibility", "visible");
+    map.setLayerZoomRange("lab", S.lv === "tract" ? 12.6 : 0, 24);
+    map.getSource("lab").setData(sfMap.collection(labs));
+  }
+  var PART = [["walk", "Walk", "#9498a0"], ["wait", "Wait", "#c9ccd1"], ["ride", "Ride", "#31688e"], ["ewt", "Extra wait", "#efb118"], ["run", "Running late", "#d98c3a"]];
+  function who() { return S.kind === "work" ? ["residents commute to SF jobs", "commuters"] : ["high school students", "students"]; }
+  function figs(t) {
+    var v = { convenient_share: pct(t.convenient_share), real: m1(t.real) + " <small>min</small>", delay: m1(t.delay) + " <small>min</small>", stand: t.stand == null ? "No data" : pct(t.stand) };
+    return '<div class="figs">' + M.map(function (m) { return '<button type="button" class="fig' + (m === S.m ? " on" : "") + '" data-k="' + m.k + '" aria-pressed="' + (m === S.m) + '"><div class="v">' + v[m.k] + '</div><div class="l">' + m.label(S) + "</div></button>"; }).join("") + "</div>";
+  }
+  function bar(t) {
+    var tot = PART.reduce(function (a, p) { return a + Math.max(0, t[p[0]]); }, 0);
+    return '<div class="bar">' + PART.map(function (p) { return '<span style="width:' + (100 * Math.max(0, t[p[0]]) / tot) + "%;background:" + p[2] + '"></span>'; }).join("") + "</div>" +
+      '<div class="legend">' + PART.map(function (p) { var v = t[p[0]], l = p[0] === "run" && v < 0 ? "Running early" : p[1]; return '<span><i style="background:' + p[2] + '"></i>' + l + " " + m1(Math.abs(v)) + "</span>"; }).join("") + "</div>";
+  }
+  function why(t, c) {
+    var out = [], d = t.real - c.real, xf = t.xf, all = xf[0] + xf[1] + xf[2];
+    out.push(Math.abs(d) < 2 ? "About the citywide average Muni trip." : m1(Math.abs(d)) + " min " + (d > 0 ? "longer" : "shorter") + " than the citywide average.");
+    if (all) out.push(pct((xf[1] + xf[2]) / all) + " of trips change lines.");
+    return '<p class="why">' + out.join(" ") + "</p>";
+  }
+  function lines(t) {
+    if (!t.lines || !t.lines.length) return "";
+    return "<h3>Main lines, minutes per trip</h3><table><tr><th>Line</th><th>People</th><th>Ride</th><th>Extra wait</th><th>Running late</th><th>Standing</th></tr>" +
+      t.lines.map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + n0(r[1]) + "</td><td>" + m1(r[2]) + "</td><td>" + m1(r[3]) + "</td><td>" + (r[4] < 0 ? m1(-r[4]) + " early" : m1(r[4])) + "</td><td>" + (r[5] == null ? (r[6] ? "no data" : "") : pct(r[5])) + "</td></tr>"; }).join("") + "</table>";
+  }
+  function body(t, c) {
+    var w = who();
+    if (!t || !t.muni_people) return '<p class="people">No ' + w[1] + " here with a Muni trip within an hour.</p>";
+    var none = t.people - t.muni_people;
+    var h = '<p class="people"><b>' + n0(t.people) + "</b> " + w[0] + (none >= 1 ? ' <small>' + n0(none) + " with no Muni trip under an hour</small>" : "") + "</p>";
+    if (!shown(t)) return h + '<p class="why">Too few to show figures.</p>';
+    h += figs(t) + (c ? why(t, c) : "") + "<h3>Where the time goes</h3>" + bar(t) + lines(t);
+    if (t.xfers && t.xfers.length) h += "<h3>Most common transfers</h3><ul class=\"plain\">" + t.xfers.map(function (x) { return "<li>" + x[0] + ": " + n0(x[1]) + " " + w[1] + "</li>"; }).join("") + "</ul>";
+    if (t.dest && t.dest.length) h += "<h3>" + (S.kind === "work" ? "Where they work" : "Their schools") + "</h3><ul class=\"plain\">" + t.dest.map(function (x) { return "<li>" + x[0] + ": " + n0(x[1]) + "</li>"; }).join("") + "</ul>";
+    return h;
+  }
+  function details() {
+    var c = D.kpis[S.kind].city, h;
+    var share = '<button type="button" class="share" id="share">Share</button>';
+    if (S.sel == null) h = share + "<h2>San Francisco</h2><p class=\"sub\">Tap an area for its details.</p>" + body(c, null);
+    else h = share + "<h2>" + nameOf(S.lv, S.sel) + "</h2>" + (S.lv === "tract" ? '<p class="sub">' + (D.hoodOf || {})[S.sel] + "</p>" : "") + body(A()[S.sel], c);
+    $("panel").innerHTML = h;
+    [].forEach.call(document.querySelectorAll(".fig"), function (b) { b.onclick = function () { S.m = M.filter(function (m) { return m.k === b.dataset.k; })[0]; sync(); paint(); details(); }; });
+    $("share").onclick = function () {
+      var u = location.href, b = $("share");
+      if (navigator.share) navigator.share({ title: document.title, url: u }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { b.textContent = "Link copied"; });
+    };
+    // on a phone the panel sits below the map: say what was tapped right under it
+    var t = S.sel == null ? null : A()[S.sel];
+    $("picked").innerHTML = S.sel == null ? "" : "<b>" + nameOf(S.lv, S.sel) + "</b>: " + (val(t) == null ? "too few people" : S.m.fmt(val(t)) + " " + S.m.label(S).toLowerCase()) + '. <a href="#panel">Details below</a>';
+  }
+  details();
+})();
+</script>
+</body></html>

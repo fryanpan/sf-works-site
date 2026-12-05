@@ -456,7 +456,7 @@ function start() {
     // Every row stays in place and a layer that is off is dimmed, so nothing below it moves.
     var on = $("#lreq").checked, inj = $("#linj").checked, h = "";
     h += RC.map(function (c, i) { return '<li' + (on ? "" : ' class="off"') + '><i class="dot" style="' + (i < 2 ? "background:" + c : "background:#fff;border:2px solid " + c + ";width:8px;height:8px") + '"></i>' + RL[i] + '<span class="n">' + n0(D.nreq[["built", "accepted", "unreviewed"][i]]) + "</span></li>"; }).join("");
-    h += '<li' + (inj ? "" : ' class="off"') + '><i class="dot" style="background:#59626f;width:6px;height:6px;margin:0 8px"></i>Person hurt<span class="n">' + n0(D.inj.level.length) + "</span></li>";
+    h += '<li' + (inj ? "" : ' class="off"') + '><i class="dot" style="background:linear-gradient(90deg,#f6e8c3,#dfc27d,#bf812d,#8c510a);width:18px;height:8px;border-radius:2px"></i>People hurt, denser is darker<span class="n">' + n0(D.inj.level.length) + "</span></li>";
     $("#kr").innerHTML = h;
   }
   legendReq();
@@ -498,8 +498,14 @@ function start() {
       paint: { "line-color": ["match", ["get", "c"], 0, VC[0], 1, VC[1], 2, VC[2], VC[3]], "line-width": ["interpolate", ["linear"], ["zoom"], 11, ["match", ["get", "c"], 0, 0.8, 1, 1, 1.8], 14, ["match", ["get", "c"], 0, 1.6, 1, 2, 3.2], 17, ["match", ["get", "c"], 0, 4, 1, 5, 7]] } }, b);
     var inj = sfMap.points(D.inj.pts);
     map.addSource("inj", { type: "geojson", data: sfMap.collection(inj.map(function (c, i) { return { type: "Feature", properties: { k: D.inj.level[i] <= 1 ? 1 : 0 }, geometry: { type: "Point", coordinates: c } }; })) });
-    map.addLayer({ id: "inj", type: "circle", source: "inj", layout: { visibility: "none" }, paint: { "circle-color": "#59626f", "circle-opacity": 0.55,
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 1, 15, 2.6, 17, 4] } });
+    // People hurt as a heat map under the streets, so it reads at city zoom without hiding the traffic lines
+    // (Bryan, 2026-12-04: "make it more prominent, but still underneath"). A warm sequential ramp keeps it apart
+    // from the purple traffic scale.
+    map.addLayer({ id: "inj", type: "heatmap", source: "inj", layout: { visibility: "none" }, paint: {
+      "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6, 14, 14, 17, 28],
+      "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 1.2],
+      "heatmap-opacity": 0.8,
+      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(246,232,195,0)", 0.15, "#f6e8c3", 0.4, "#dfc27d", 0.7, "#bf812d", 1, "#8c510a"] } }, "st-grey");
     map.addSource("req", { type: "geojson", data: sfMap.collection(D.req.map(function (r, i) { return { type: "Feature", properties: { i: i, s: r[2] }, geometry: { type: "Point", coordinates: [r[0] / 1e5, r[1] / 1e5] } }; })) });
     map.addLayer({ id: "req", type: "circle", source: "req", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.2, 14, 4, 17, 7],
       "circle-color": ["match", ["get", "s"], 0, RC[0], 1, RC[1], "#ffffff"], "circle-stroke-color": ["match", ["get", "s"], 2, RC[2], "#ffffff"],

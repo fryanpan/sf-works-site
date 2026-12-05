@@ -837,9 +837,13 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
         return;
       }
       prevSel = { sel: S.sel, spSel: S.spSel, rm: S.rm }; lastTap = now;
-      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); render();
+      // the outline and the panel answer the tap in its own frame; the rest of the page catches up after it paints
+      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); card(S.sel); paint();
+      requestAnimationFrame(function () { setTimeout(render); });
       scrollT = setTimeout(function () { prevSel = null; if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 300);
     });
+    // the tapped block's files start loading as the finger lands, not after the map has decided it was a tap
+    ["touchstart", "mousedown"].forEach(function (ev) { map.on(ev, "b-fill", function (e) { var f = e.features && e.features[0]; if (f && !onCircle(e)) fetchBlock(f.properties.i); }); });
     map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (!f || S.sel != null) return; card(f.properties.i, true); map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null) card(null); });
     if (S.sel != null) loadRoute(S.sel);   // a link that names a home block

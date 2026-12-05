@@ -422,6 +422,36 @@ class RerunCaches(unittest.TestCase):
             cut.write_text(json.dumps({"_inputs": "k1"}) + "\n" + json.dumps({"w|1": None}) + "\n" + '{"w|2": {"mi')
             self.assertEqual(CM.itin_log(cut, "k1"), {"w|1": None})
 
+    def test_keep_caches(self):
+        """--caches: a run's out directories go to the durable copy, and a fresh tree takes back only what it lacks."""
+        import importlib.util
+        import shutil
+        import tempfile
+        if not shutil.which("rsync"):
+            self.skipTest("rsync")
+        spec = importlib.util.spec_from_file_location("rerun", ROOT / "tools/travel/convenience-map-rerun.py")
+        R = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(R)
+        self.assertEqual(R.cache_dest("otherhost:caches/x"), "otherhost:caches/x")
+        self.assertEqual(R.cache_dest("%s:caches/x" % R.socket.gethostname().split(".")[0]),
+                         os.path.expanduser("~/caches/x"))
+        with tempfile.TemporaryDirectory() as d:
+            tree, keep = pathlib.Path(d) / "tree", pathlib.Path(d) / "keep"
+            R.ROOT = tree
+            (tree / "out/convenience-map-periods/pm").mkdir(parents=True)
+            (tree / "out/convenience-map-periods/pm/transit-only-itins.jsonl").write_text("routed\n")
+            (tree / "out/convenience-map-periods/pm/transit-only-itins.jsonl.old").write_text("old\n")
+            (tree / "out/convenience-map-periods/pm/muni-legs-itins.jsonl").write_text("legs\n")
+            self.assertTrue(R.sync_caches(["pm"], str(keep), keep=True))
+            kept = keep / "out/convenience-map-periods/pm"
+            self.assertEqual(sorted(f.name for f in kept.iterdir()), ["muni-legs-itins.jsonl", "transit-only-itins.jsonl"])
+            shutil.rmtree(tree)
+            (tree / "out/convenience-map-periods/pm").mkdir(parents=True)
+            (tree / "out/convenience-map-periods/pm/transit-only-itins.jsonl").write_text("newer\n")
+            self.assertTrue(R.sync_caches(["pm", "md"], str(keep), keep=False))   # md has no copy: skipped
+            self.assertEqual((tree / "out/convenience-map-periods/pm/transit-only-itins.jsonl").read_text(), "newer\n")
+            self.assertEqual((tree / "out/convenience-map-periods/pm/muni-legs-itins.jsonl").read_text(), "legs\n")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

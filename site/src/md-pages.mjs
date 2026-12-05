@@ -296,6 +296,20 @@ ${COMPONENT_CSS}
 .post .sfw .fig.wide { width: min(1200px, 100vw - 48px); margin-left: calc(50% - min(600px, 50vw - 24px)); }
 .md-page figure.diagram { margin: 16px 0 24px; padding: 16px; background: var(--raised); border-radius: 6px; overflow-x: auto; }
 .md-page figure.diagram pre.mermaid { margin: 0; text-align: center; font-size: 0.8rem; color: var(--muted); white-space: pre-wrap; }
+/* A quoted block on a callout page is a box the reader can find while
+   scanning (CALLOUT_PAGES): a soft teal tint off the site's sequential ramp,
+   a darker teal edge, a heading or bold first line as its title, and lists
+   that keep their bullets. */
+.md-page.callouts blockquote { margin: 24px 0; padding: 16px 20px; border-left: 4px solid var(--seq-3); border-radius: 8px; background: var(--seq-3-soft); }
+.md-page.callouts blockquote > :first-child { margin-top: 0; }
+.md-page.callouts blockquote > :last-child { margin-bottom: 0; }
+.md-page.callouts blockquote p { margin: 0 0 10px; font-size: 1rem; }
+.md-page.callouts blockquote :is(h2, h3, h4, h5, h6), .md-page.callouts blockquote .callout-title { margin: 0 0 8px; font-family: Archivo, "Public Sans", ui-sans-serif, system-ui, sans-serif; font-size: 1.08rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; color: var(--ink); }
+.md-page.callouts blockquote :is(ul, ol) { margin: 0 0 10px; padding-left: 1.3em; list-style-position: outside; }
+.md-page.callouts blockquote ul { list-style-type: disc; }
+.md-page.callouts blockquote li { margin: 4px 0; }
+.md-page.callouts blockquote li::marker { color: var(--seq-3); }
+@media (max-width: 480px) { .md-page.callouts blockquote { padding: 14px 16px; } }
 .post sup.fn { font-size: 0.75em; line-height: 0; }
 .post sup.fn a { text-decoration: none; padding: 0 1px; }
 .post .fn-list { font-size: 0.9em; }
@@ -478,6 +492,18 @@ const scrollTables = (html) => html.replace(/<table>/g, '<div class="scroll"><ta
 /** One page's HTML, as page() renders it. */
 export const renderPage = (p, opts) => renderParts(p, opts).html;
 
+// Pages whose quoted blocks are callouts, not quotations. Bryan, 2026-12-04,
+// on the white paper's Part 1: "I'm using these "quoted" sections to mean a
+// special highlighted box that stands out (from a graphic design perspective),
+// so people can see key points as they scan through". Elsewhere a blockquote
+// stays a quotation (layout.mjs), so the scope is these addresses and the
+// pages under them.
+const CALLOUT_PAGES = ["/transportation/safer-streets-whitepaper"];
+const hasCallouts = (p) => CALLOUT_PAGES.some((a) => p.path === a || p.path?.startsWith(`${a}/`));
+// A callout whose first line is bold on its own ("**Safe Route Criteria**")
+// takes that line as its title.
+const calloutTitles = (html) => html.replace(/<blockquote>(\s*)<p><strong>([^<]*)<\/strong><\/p>/g, '<blockquote>$1<p class="callout-title">$2</p>');
+
 /**
  * One page's HTML and the files it needs published with it: the figure pages
  * its `::scratch` lines frame and the images it shows, as
@@ -558,7 +584,7 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     assets = assets.concat(body.assets, notesHTML.assets);
     inner = `<h1>${esc(titleOf(p))}</h1>
 ${story && !p.version && !p.versions?.length ? "" : dateLine(p)}
-${body.html}
+${hasCallouts(p) ? calloutTitles(body.html) : body.html}
 ${used.length ? marked.parse(postCredits(used)) : ""}
 ${notesHTML.html}`;
   }
@@ -568,7 +594,7 @@ ${notesHTML.html}`;
     path: p.path,
     dataUpdated,
     body: `${style}
-<article class="post md-page${p.status === "teaser" ? " teaser" : ""}">
+<article class="post md-page${p.status === "teaser" ? " teaser" : ""}${hasCallouts(p) ? " callouts" : ""}">
 ${draft}${inner}
 </article>
 ${scripts.join("\n")}`,

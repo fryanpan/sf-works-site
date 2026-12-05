@@ -111,7 +111,8 @@ class SchoolSet(unittest.TestCase):   # R3
         src = (ROOT / "tools/travel/convenience-map.py").read_text()
         calls = src.count("RT.trip_set(")
         self.assertGreater(calls, 0)
-        self.assertEqual(src.count("RT.trip_set(S, dest_types())"), calls)
+        self.assertEqual(src.count("RT.trip_set(S, dest_types(),"), calls)
+        self.assertNotIn("T = RT.trip_set(", src)   # every step goes through trip_set(), so all snap the same way
 
     def test_sfusd_set(self):
         t = CM.dest_types()
@@ -127,11 +128,11 @@ class SchoolSet(unittest.TestCase):   # R3
             self.skipTest("numpy and scipy")
         RT = paths.load("residents-travel.py", "residents_travel")
         S = RT.read(RT.STREETS)
-        T = RT.trip_set(S, CM.dest_types())
+        T = RT.trip_set(S, CM.dest_types(), edge=CM.WALK_EDGE_SNAP)
         pts = CM.dest_types()["elementary"]["points"]
         for m in ("walk", "bike"):
-            nodes, _g = T["snap"]([(x, y) for x, y, _f in pts], m)
-            self.assertEqual(set(T["places"]["elementary"][m]), {int(n) for n in nodes if n >= 0})
+            ends = CM.point_srcs(T, [(x, y) for x, y, _f in pts], m)
+            self.assertEqual(set(T["places"]["elementary"][m]), {c for e in ends for c in e})
 
 
 def flat(x):

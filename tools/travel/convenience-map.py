@@ -194,7 +194,9 @@ CAR_FALLBACK_MAX = 0.05
 def car_rule(D=None):
     """The car rule as the routing steps record it; with D, also how many snap nodes took the undirected drive because
     the one-ways left them no route (full-map.py to_dest_metres(), the most in any one search)."""
-    r = {"a_min": CAR_A_MIN, "move_mph": CAR_MOVE_MPH, "oneway": True, "snap": "edge" if CAR_EDGE_SNAP else "node"}
+    r = {"a_min": CAR_A_MIN, "move_mph": CAR_MOVE_MPH, "oneway": True, "snap": "edge" if CAR_EDGE_SNAP else "node",
+         # recorded with the car rule, since every routing step records and checks it: walk and bike ends too
+         "walk_snap": "edge" if WALK_EDGE_SNAP else "corner"}
     if D is not None:
         fb = sorted(D.get("fallback") or [0])
         r["fallback_max"], r["fallback_median"] = fb[-1], fb[len(fb) // 2]
@@ -239,6 +241,24 @@ class SignalsPass:
         if mode == "bike" and out.get("control") == "signal":
             return dict(out, share=None, signal_passed=out.get("share"))
         return out
+
+
+# Each home and place joins the walk and bike network on its nearest block, at the nearest point on it, and goes along
+# that block to either end (residents-travel.py edge_snapper()); the nearest corner instead sent short trips round the
+# corner and back (the A8 routing trace, sf-works research/notes/street-safety-2026-11/2026-12-05-routing-bug-trace.md:
+# 10 of the 30 walks and rides more than 15% off Google's length). The car does the same (CAR_EDGE_SNAP).
+WALK_EDGE_SNAP = True
+
+
+def trip_set(RT, S, cnet):
+    """residents-travel.py's trips to this map's places (dest_types()), each end on its nearest block (WALK_EDGE_SNAP):
+    "homes" carry two (corner, gap) columns, and "esnap" gives each place point its ends."""
+    return RT.trip_set(S, dest_types(), edge=WALK_EDGE_SNAP, cnet=cnet)
+
+
+def point_srcs(T, pts, mode):
+    """[{corner: gap ft}] per point: the network ends each place point joins (T["esnap"])."""
+    return [dict(e) for e in T["esnap"](pts, mode)]
 
 
 def comfort_nets(RT, S, cnet):
@@ -579,13 +599,15 @@ def tier_masks(net, r):
 
 
 def tier_home_minutes(net, mode, r, src_ft, h, hg):
-    """Minutes from each home (corner h, gap hg feet) to the nearest source corner (src_ft {corner: gap feet}) on
-    tier r's edges, inf where there's no route within 2 x LIMIT_MIN."""
+    """Minutes from each home (corner h, gap hg feet; or with WALK_EDGE_SNAP two columns of each, the two ends of the
+    home's block, the shorter taken) to the nearest source corner (src_ft {corner: gap feet}) on tier r's edges, inf
+    where there's no route within 2 x LIMIT_MIN."""
     import numpy as np
     fast = SPEED[mode]
     mask, corner_ok = tier_masks(net, r)
     d = nearest_min(net, net.cost / fast, mask, {c: g / fast for c, g in src_ft.items()}, 2 * LIMIT_MIN, corner_ok)
-    return np.where(h >= 0, d[np.maximum(h, 0)] + hg / fast, np.inf)
+    m = np.where(h >= 0, d[np.maximum(h, 0)] + hg / fast, np.inf)
+    return m.min(axis=1) if m.ndim == 2 else m
 
 
 _VJ = {}
@@ -660,7 +682,7 @@ def routes(workers=8):
     cnet = comfort.load(period=TRIP_PERIOD)
     if cnet.B["cnn"] != S["blocks"]["cnn"]:
         sys.exit("lib/comfort.py's blocks differ from %s" % RT.STREETS)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     pop, homes, places, pts = T["pop"], T["homes"], T["places"], T["pts"]
     geoids = [r["geoid"] for r in T["recs"]]
     C = read(COMMUTES)
@@ -755,7 +777,7 @@ def walkbike_paths():
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
     cnet = comfort.load(period=TRIP_PERIOD)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     homes, places, pts, recs = T["homes"], T["places"], T["pts"], T["recs"]
     R = read(ROUTES)
     HM = read(HIGH)
@@ -767,11 +789,11 @@ def walkbike_paths():
     point_at = {}
     for kind in PLACES:
         for m in ("walk", "bike"):
-            nodes, gaps = T["snap"]([(x, y) for x, y, _f in dests[kind]["points"]], m)
             best = {}
-            for j, (nd, g) in enumerate(zip(nodes.tolist(), gaps.tolist())):
-                if nd >= 0 and g < best.get(nd, (float("inf"), -1))[0]:
-                    best[nd] = (g, j)
+            for j, e in enumerate(point_srcs(T, [(x, y) for x, y, _f in dests[kind]["points"]], m)):
+                for nd, g in e.items():
+                    if g < best.get(nd, (float("inf"), -1))[0]:
+                        best[nd] = (g, j)
             point_at[(kind, m)] = {nd: j for nd, (g, j) in best.items()}
     variants = {"walk": ("walk", None), "walk_c": ("walk", COMFORT_PCT), "bike": ("bike", None), "bike_c": ("bike", COMFORT_PCT)}
     nets = comfort_nets(RT, S, cnet)
@@ -801,7 +823,7 @@ def walkbike_paths():
                           (pa[dc], dests[kind]["points"][pa[dc]][0], dests[kind]["points"][pa[dc]][1]))))
         for kind, _l in EXTRA:
             xp = extra_pts(kind)
-            nodes, gaps = T["snap"]([(x, y) for x, y, _n in xp], mode)
+            xsrc = point_srcs(T, [(x, y) for x, y, _n in xp], mode)
             if kind in NTH:   # one search per place that is some block's NTH-nearest by this mode
                 rec = NT["kinds"][kind]
                 byj = {}
@@ -809,15 +831,16 @@ def walkbike_paths():
                     if j is not None:
                         byj.setdefault(j, []).append(i)
                 for j, bl in sorted(byj.items()):
-                    if int(nodes[j]) < 0:
+                    if not xsrc[j]:
                         continue
-                    jobs.append((kind, {int(nodes[j]): float(gaps[j]) / fast}, bl, (lambda i, rec=rec: rec[name][i]),
+                    jobs.append((kind, {c: g / fast for c, g in xsrc[j].items()}, bl, (lambda i, rec=rec: rec[name][i]),
                                  (lambda dc, j=j, xp=xp: (j, xp[j][0], xp[j][1]))))
                 continue
             bestc = {}
-            for j, (nd, g) in enumerate(zip(nodes.tolist(), gaps.tolist())):
-                if nd >= 0 and g < bestc.get(nd, (float("inf"), -1))[0]:
-                    bestc[nd] = (g, j)
+            for j, e in enumerate(xsrc):
+                for nd, g in e.items():
+                    if g < bestc.get(nd, (float("inf"), -1))[0]:
+                        bestc[nd] = (g, j)
             jobs.append((kind, {c: g / fast for c, (g, _j) in bestc.items()}, range(len(recs)),
                          (lambda i, kind=kind: HM["extra"][kind][name][i]),
                          (lambda dc, bestc=bestc, xp=xp: None if dc not in bestc else
@@ -825,10 +848,10 @@ def walkbike_paths():
         # high school: one search per school, every block's route to it (write_routes keeps the schools each block's
         # students attend)
         hs = read(HIGH_SCHOOLS)["schools"]
-        hnodes, hgaps = T["snap"]([(x, y) for _n, x, y in hs], mode)
+        hsrc = point_srcs(T, [(x, y) for _n, x, y in hs], mode)
         for j in range(len(hs)):
-            if int(hnodes[j]) >= 0:
-                jobs.append((("high", j), {int(hnodes[j]): float(hgaps[j]) / fast}, range(len(recs)),
+            if hsrc[j]:
+                jobs.append((("high", j), {c: g / fast for c, g in hsrc[j].items()}, range(len(recs)),
                              (lambda i, j=j: HM["minutes"][name][i][j]), (lambda dc, j=j: (j, hs[j][1], hs[j][2]))))
         for kind, src, blist, wantf, placef in jobs:
             kind, sub = kind if isinstance(kind, tuple) else (kind, None)
@@ -843,7 +866,12 @@ def walkbike_paths():
             at = np.where(corner_ok, gap, np.inf)
             col = out[name][kind]
             for i in blist:
-                c = int(h[i])
+                if h.ndim == 2:   # WALK_EDGE_SNAP: the end of the home's block that gives the shorter trip
+                    q = min(range(h.shape[1]), key=lambda q: np.inf if h[i, q] < 0 else
+                            min(at[h[i, q]], d[h[i, q]]) + hg[i, q] / fast)
+                    c, hgi = int(h[i, q]), float(hg[i, q])
+                else:
+                    c, hgi = int(h[i]), float(hg[i])
                 want = wantf(i)
                 if c < 0 or want is None:
                     continue
@@ -859,7 +887,7 @@ def walkbike_paths():
                         seq.append(y)
                         x = y
                     dc, got = (int(net.arrive[seq[-1]]) if len(seq) > 1 else c), d[c]
-                if r1(got + hg[i] / fast) is None or abs(r1(got + hg[i] / fast) - want) > 0.11:
+                if r1(got + hgi / fast) is None or abs(r1(got + hgi / fast) - want) > 0.11:
                     bad += 1
                 pl = placef(dc)
                 lines = [[2, home[0], home[1], rnd(pts[c][0]), rnd(pts[c][1])]]
@@ -976,7 +1004,7 @@ def high_minutes(a):
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
     cnet = comfort.load(period=TRIP_PERIOD)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     H = read(HIGH_SCHOOLS)
     sch = H["schools"]
     homes, recs = T["homes"], T["recs"]
@@ -985,19 +1013,17 @@ def high_minutes(a):
     out = {"schools": sch, "geoid": H["geoid"], "minutes": {}, "bike_c_rule": BIKE_C_RULE, "tiers": TIERS}
     t0 = time.time()
     nets = comfort_nets(RT, S, cnet)
-    snaps = {m: T["snap"]([(x, y) for _n, x, y in sch], m) for m in ("walk", "bike")}
     XP = {k: extra_pts(k) for k, _l in EXTRA}
-    xsnap = {(k, m): T["snap"]([(x, y) for x, y, _n in XP[k]], m) for k in XP for m in ("walk", "bike")}
     out["extra"] = {k: {} for k in XP}
     # one source set per school, then one per extra kind (all its points)
     srcs = {}
     for m in ("walk", "bike"):
-        srcs[m] = [{int(c): float(g)} if int(c) >= 0 else {} for c, g in zip(snaps[m][0], snaps[m][1])]
+        srcs[m] = point_srcs(T, [(x, y) for _n, x, y in sch], m)
         for k in XP:
             msrc = {}
-            for c, g in zip(*xsnap[(k, m)]):
-                if c >= 0:
-                    msrc[int(c)] = min(msrc.get(int(c), np.inf), float(g))
+            for e in point_srcs(T, [(x, y) for x, y, _n in XP[k]], m):
+                for c, g in e.items():
+                    msrc[c] = min(msrc.get(c, np.inf), g)
             srcs[m].append(msrc)
     cols = run_variants(nets, homes, srcs, a.workers)
     print("  walk and bike done (%.0fs)" % (time.time() - t0), flush=True)
@@ -1191,7 +1217,7 @@ def assigned_minutes(a):
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
     cnet = comfort.load(period=TRIP_PERIOD)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     A = read(ASSIGNED_SCHOOLS)
     sch = A["schools"]
     homes, recs = T["homes"], T["recs"]
@@ -1199,8 +1225,7 @@ def assigned_minutes(a):
         sys.exit("CHECK FAILED: assigned-schools.json lists other blocks")
     t0 = time.time()
     nets = comfort_nets(RT, S, cnet)
-    snaps = {m: T["snap"]([(x, y) for _n, x, y, _l in sch], m) for m in ("walk", "bike")}
-    srcs = {m: [{int(c): float(g)} if int(c) >= 0 else {} for c, g in zip(snaps[m][0], snaps[m][1])] for m in ("walk", "bike")}
+    srcs = {m: point_srcs(T, [(x, y) for _n, x, y, _l in sch], m) for m in ("walk", "bike")}
     vc = run_variants(nets, homes, srcs, a.workers)
     alias = {"walk": "walk", "walk_c": "walk_t%d" % COMFORT_PCT, "bike": "bike", "bike_c": "bike_t%d" % COMFORT_PCT}
     cols = {name: vc[v] for name, v in alias.items()}
@@ -1305,11 +1330,11 @@ _NW = {}
 def _nth_job(job):
     """One place point's minutes from every block by one walk or bike variant (a worker of nth_minutes)."""
     import numpy as np
-    name, c, g = job
+    name, src = job
     W = _NW
     mode, r = W["variants"][name]
     h, hg = W["homes"][mode]
-    return tier_home_minutes(W["nets"][mode], mode, r, {c: g}, h, hg).astype(np.float32)
+    return tier_home_minutes(W["nets"][mode], mode, r, src, h, hg).astype(np.float32)
 
 
 def nth_minutes(a):
@@ -1326,7 +1351,7 @@ def nth_minutes(a):
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
     cnet = comfort.load(period=TRIP_PERIOD)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     recs = T["recs"]
     nets = comfort_nets(RT, S, cnet)
     variants = {n: (m, r) for n, m, r in variant_names()}
@@ -1354,9 +1379,8 @@ def nth_minutes(a):
             rec[m] = [r1(float(v)) if o else None for v, o in zip(val, ok)]
             rec["d"][m] = [int(rj[p]) if o else None for p, o in zip(pick, ok)]
         for name, (mode, _r) in variants.items():
-            nodes, gaps = T["snap"]([(xp[j][0], xp[j][1]) for j in rj], mode)
-            jobs = [(name, int(c), float(g)) for c, g in zip(nodes.tolist(), gaps.tolist())]
-            futs = [pool.submit(_nth_job, jb) if jb[1] >= 0 else None for jb in jobs]
+            jobs = [(name, src) for src in point_srcs(T, [(xp[j][0], xp[j][1]) for j in rj], mode)]
+            futs = [pool.submit(_nth_job, jb) if jb[1] else None for jb in jobs]
             rank(name, np.array([f.result() if f is not None else np.full(len(recs), np.inf, dtype=np.float32) for f in futs]))
         print("  %s walk and bike done (%.0fs)" % (k, time.time() - t0), flush=True)
         car = np.array([FM.car_times(D, bxy, np.array([FM.xy(xp[j][0], xp[j][1])]), car_moving_min)
@@ -2153,7 +2177,7 @@ def muni_walk(a):
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
     cnet = comfort.load(period=TRIP_PERIOD)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     net = comfort_nets(RT, S, cnet)["walk"]
     TO, ML = read(OUT / "transit-only.json"), read(MUNI_LEGS)
     trips = {}
@@ -3187,6 +3211,10 @@ def street_ends(S):
 
 
 SNAP_STATS = {"n": 0, "over_1min": 0, "max_ft": 0.0}
+# The most the street way of an end gap may differ from its timed gap before snap_ends() keeps the straight line: a
+# minute's walk, or no limit when each end is timed along its block already (WALK_EDGE_SNAP), since then the street
+# way is the timed way.
+SNAP_DRAW_FT = float("inf") if WALK_EDGE_SNAP else WALK_FPM
 
 
 def snap_ends(lines, SE, walk_fpm):
@@ -3291,7 +3319,7 @@ def write_routes(d):
             for m in ("walk", "walk_c", "bike", "bike_c"):
                 x = P[m][kind][i]
                 if x is not None:
-                    x = dict(x, l=snap_ends(x["l"], SE, WALK_FPM))
+                    x = dict(x, l=snap_ends(x["l"], SE, SNAP_DRAW_FT))
                     r[m] = x
                     if x["d"] is not None:
                         used[kind].add(x["d"])
@@ -3308,7 +3336,7 @@ def write_routes(d):
             hp = {m: (P[m].get("high") or [None] * len(d["geoid"]))[i] or {} for m in ("walk", "walk_c", "bike", "bike_c")}
             if any(hp.values()):
                 rec["high"]["paths"] = {m: [None if hp[m].get(str(t[0])) is None else
-                                            dict(hp[m][str(t[0])], l=snap_ends(hp[m][str(t[0])]["l"], SE, WALK_FPM))
+                                            dict(hp[m][str(t[0])], l=snap_ends(hp[m][str(t[0])]["l"], SE, SNAP_DRAW_FT))
                                             for t in h] for m in hp}
         wk = SP["work"].get(g[:12], [])
         if d["rows"][i][ki_work] is not None:

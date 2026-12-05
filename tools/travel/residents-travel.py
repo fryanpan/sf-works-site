@@ -841,13 +841,18 @@ def walk_coverage(cnet):
     return {"blocks": out, "occupancy": cnet.occupancy, "read": W["read"]}
 
 
-def trip_set(S, types=None):
+def trip_set(S, types=None, edge=False, cnet=None):
     """The comfort score's trips (module docstring, COMFORT): {"pop": residents per populated 2020 block, "homes":
     {mode: (corner or -1, gap ft)}, "places": {kind: {mode: {corner: gap ft}}} for every kind but work, from
     destinations.json's points, or from `types` (its "types" with some kinds cut, as tools/travel/convenience-map.py
     dest_types() cuts schools to SFUSD's own, so its walk, bike and car trips go to the same places), "snap":
-    snap(lonlat, mode), "pts": node_xy(S), "usable": {mode: corners}, "recs": the populated blocks}. The Street Roles Map
-    (tools/street-roles/street-roles.py comfort) scores the same trips."""
+    snap(lonlat, mode), "esnap": esnap(lonlat, mode, leaving), "pts": node_xy(S), "usable": {mode: corners}, "recs": the
+    populated blocks}. The Street Roles Map (tools/street-roles/street-roles.py comfort) scores the same trips.
+
+    edge=True joins each home and place to the network on its nearest block rather than at its nearest corner
+    (edge_snapper()): "homes" then holds two columns, (corners, gaps) each of shape (blocks, 2), one per end of the
+    home's block, and "places" both ends of each place's block. cnet gives the one-way blocks a bike may not ride the
+    wrong way (wrong_way()). esnap() answers per point either way: [(corner, gap ft), ...]."""
     import numpy as np
     from scipy.spatial import cKDTree
     pts = node_xy(S)
@@ -863,10 +868,24 @@ def trip_set(S, types=None):
         d, i = tree.query(np.array([fxy(lo, la) for lo, la in lonlat]))
         return np.where(d <= SNAP_FT, has[i], -1), d
 
+    eds = edge_snapper(S, cnet) if edge else None
+
+    def ends(lonlat, mode="walk", leaving=False):
+        """(corners, gaps), each (points, 2): the network ends a point joins, -1 at inf where there's none."""
+        if eds is not None:
+            return eds(lonlat, mode, leaving)
+        c, g = snap(lonlat, mode)
+        return np.column_stack([c, np.full(len(c), -1)]), np.column_stack([g, np.full(len(c), np.inf)])
+
+    def esnap(lonlat, mode="walk", leaving=False):
+        c, g = ends(lonlat, mode, leaving)
+        return [[(int(a), float(b)) for a, b in zip(cr, gr) if a >= 0] for cr, gr in zip(c, g)]
+
     # residents
     recs = [r for r in read(BLOCKS)["records"] if r["pop"]]
     pop = np.array([r["pop"] for r in recs], dtype=float)
-    homes = {m: snap([(r["lon"], r["lat"]) for r in recs], m) for m in ("walk", "bike")}
+    homes = {m: (ends([(r["lon"], r["lat"]) for r in recs], m, True) if edge else
+                 snap([(r["lon"], r["lat"]) for r in recs], m)) for m in ("walk", "bike")}
     # places
     dests = read(DESTS)["types"] if types is None else types
     dest_nodes = {}
@@ -875,13 +894,89 @@ def trip_set(S, types=None):
             continue
         dest_nodes[kind] = {}
         for m in ("walk", "bike"):
-            nodes, gaps = snap([(x, y) for x, y, _f in dests[kind]["points"]], m)
+            nodes, gaps = ends([(x, y) for x, y, _f in dests[kind]["points"]], m)
             best = {}
-            for nd, g in zip(nodes.tolist(), gaps.tolist()):
+            for nd, g in zip(nodes.ravel().tolist(), gaps.ravel().tolist()):
                 if nd >= 0 and g < best.get(nd, float("inf")):
                     best[nd] = g
             dest_nodes[kind][m] = best
-    return {"pop": pop, "homes": homes, "places": dest_nodes, "snap": snap, "pts": pts, "usable": usable, "recs": recs}
+    return {"pop": pop, "homes": homes, "places": dest_nodes, "snap": snap, "esnap": esnap, "pts": pts, "usable": usable,
+            "recs": recs}
+
+
+EDGE_K = 24   # nearest block pieces (by midpoint) edge_snapper() tries for each point
+
+
+def edge_snapper(S, cnet=None):
+    """f(lonlat, mode, leaving) -> (corners, gaps), each (points, 2): each point joins its nearest block the mode may use
+    (any block walking; riding, no stairway or path) at the nearest point on the block's line, then goes along the block
+    to either end, the gap being the straight feet to the block plus the feet along it (each block's line scaled to its
+    streets.json length). That is how a routing service starts a trip on the street in front of the address: the
+    nearest corner instead sent a short trip round the corner and back (the A8 routing trace in sf-works,
+    research/notes/street-safety-2026-11/2026-12-05-routing-bug-trace.md). Riding, an end the bike would reach against a
+    one-way block's traffic (wrong_way(), from cnet) is -1 at inf: leaving=True for a home (the ride runs from the point
+    to the corner), False for a place (from the corner to the point). A point over SNAP_FT from every block joins
+    nothing. A home and a place on the same block still meet at one of its ends."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    B, L = S["blocks"], S["lines"]
+    walk_role = S["roles"].index("walk")
+    wrong = wrong_way(S, cnet) if cnet is not None else set()
+    seg = []   # (block, x0, y0, x1, y1, feet along the line to x0, line length)
+    d, k, cx, cy = L["d"], 0, 0, 0
+    for i, n in enumerate(L["n"]):
+        run = []
+        for _ in range(n):
+            cx += d[k]; cy += d[k + 1]; k += 2
+            run.append(fxy(cx / 1e5, cy / 1e5))
+        if B["a"][i] == B["b"][i]:
+            continue
+        acc, parts = 0.0, []
+        for (x0, y0), (x1, y1) in zip(run, run[1:]):
+            parts.append((i, x0, y0, x1, y1, acc))
+            acc += math.hypot(x1 - x0, y1 - y0)
+        seg += [p + (acc,) for p in parts]
+    A = np.array([p[1:] for p in seg], dtype=float)
+    blk = np.array([p[0] for p in seg])
+    out = {}
+    for m in ("walk", "bike"):
+        ok = np.ones(len(seg), dtype=bool) if m == "walk" else np.array([B["role"][i] != walk_role for i in blk])
+        idx = np.nonzero(ok)[0]
+        out[m] = (idx, cKDTree((A[idx, 0:2] + A[idx, 2:4]) / 2))
+
+    def f(lonlat, mode="walk", leaving=False):
+        idx, tree = out[mode]
+        P = np.array([fxy(lo, la) for lo, la in lonlat], dtype=float).reshape(-1, 2)
+        kk = min(EDGE_K, len(idx))
+        _dd, cand = tree.query(P, k=kk)
+        cand = idx[np.asarray(cand).reshape(len(P), kk)]
+        a, b = A[cand, 0:2], A[cand, 2:4]
+        ab = b - a
+        l2 = (ab ** 2).sum(axis=2)
+        t = np.where(l2 > 0, ((P[:, None, :] - a) * ab).sum(axis=2) / np.where(l2 > 0, l2, 1), 0.0).clip(0, 1)
+        off = np.hypot(*(P[:, None, :] - (a + t[..., None] * ab)).transpose(2, 0, 1))
+        j = off.argmin(axis=1)
+        r = np.arange(len(P))
+        c = cand[r, j]
+        i = blk[c]
+        along = A[c, 4] + t[r, j] * np.sqrt(l2[r, j])
+        frac = np.where(A[c, 5] > 0, along / np.where(A[c, 5] > 0, A[c, 5], 1), 0.0)
+        ft = np.array([max(1, B["ft"][x]) for x in i], dtype=float)
+        o = off[r, j]
+        ca = np.array([B["a"][x] for x in i])
+        cb = np.array([B["b"][x] for x in i])
+        ga, gb = o + frac * ft, o + (1 - frac) * ft
+        if mode == "bike" and wrong:
+            # a home rides to corner q along block i only if riding i into q is legal; a place is reached from corner
+            # q along i toward its other end, legal only if riding i into that other end is
+            ra = np.array([((x, a_) if leaving else (x, b_)) in wrong for x, a_, b_ in zip(i, ca, cb)], dtype=bool)
+            rb = np.array([((x, b_) if leaving else (x, a_)) in wrong for x, a_, b_ in zip(i, ca, cb)], dtype=bool)
+            ga, gb = np.where(ra, np.inf, ga), np.where(rb, np.inf, gb)
+        far = o > SNAP_FT
+        corners = np.column_stack([np.where(far | ~np.isfinite(ga), -1, ca), np.where(far | ~np.isfinite(gb), -1, cb)])
+        gaps = np.column_stack([np.where(corners[:, 0] >= 0, ga, np.inf), np.where(corners[:, 1] >= 0, gb, np.inf)])
+        return corners, gaps
+    return f
 
 
 def build():

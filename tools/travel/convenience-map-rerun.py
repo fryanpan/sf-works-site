@@ -38,11 +38,19 @@ What makes a rerun fast, with the same answer:
     picked, and the JVM without -Xcheck:jni; tools/travel/r5-fast-check.py tests it pair by pair against r5py.
 A failing step stops its period's chain (the others go on) and exits 1 at the end; each step's log is
 <logs>/<period>-<step>.log, and the summary line per step gives its seconds.
+
+The caches outlive the VM (--caches, default continuous-1204:caches/convenience-map). Before the chains start, each
+period's out directory takes any file it lacks from that copy; when the run ends, pass or fail, each period's out
+directory (the R5 matrices and itinerary logs with every output, less the *.old backups) is copied there. On
+continuous-1204 itself the copy is a local directory; from another VM it is rsync over ssh, and a copy that fails
+exits 1, since a deleted VM would take the only caches with it (the AM and PM legs, and MD and EV, were lost that
+way on 2026-12-05). --caches none turns it off.
 """
 import argparse
 import concurrent.futures
 import os
 import pathlib
+import socket
 import subprocess
 import sys
 import time
@@ -53,6 +61,50 @@ W = "tools/travel/muni-actual-waits.py"
 STEPS = ["routes", "high", "nth", "assigned", "paths", "transit", "keys", "legs", "muniwalk", "adjust", "build"]
 JVM_GB = 3   # each R5 worker's heap (--max-memory), as tod-periods.sh
 MAX_JVMS = 12   # R5 workers at once across the periods (about 3.6 GB each resident; tod-periods.sh ran 12 on 62 GB)
+
+
+CACHES = "continuous-1204:caches/convenience-map"
+
+
+def out_dir(p):
+    """Period p's out directory, relative to the repo root."""
+    return "out/convenience-map" + ("" if p == "am" else "-periods/" + p)
+
+
+def cache_dest(spec):
+    """--caches as an rsync target: host:path, or a local path when host is this machine (or there is no host)."""
+    host, sep, path = spec.partition(":")
+    if not sep:
+        return os.path.expanduser(spec)
+    if host == socket.gethostname().split(".")[0]:
+        return os.path.expanduser(path if os.path.isabs(path) else "~/" + path)
+    return spec
+
+
+def sync_caches(periods, spec, keep):
+    """keep: copy each period's out directory to the durable copy; else take from it only the files missing here.
+    True when every copy worked."""
+    dest = cache_dest(spec)
+    local = ":" not in dest
+    ok = True
+    for p in periods:
+        d = out_dir(p)
+        if local:
+            os.makedirs(os.path.join(dest, d), exist_ok=True)
+        src, dst = ((str(ROOT / d) + "/", dest.rstrip("/") + "/" + d + "/") if keep else
+                    (dest.rstrip("/") + "/" + d + "/", str(ROOT / d) + "/"))
+        if not keep and local and not os.path.isdir(src):
+            continue
+        cmd = ["rsync", "-a", "--exclude", "*.old"] + ([] if keep else ["--ignore-existing"])
+        if not local and keep:
+            cmd += ["--rsync-path", "mkdir -p %s && rsync" % (dest.split(":", 1)[1].rstrip("/") + "/" + d)]
+        r = subprocess.run(cmd + [src, dst], capture_output=True, text=True)
+        if r.returncode and (keep or "No such file" not in r.stderr):
+            print("caches %s %s FAILED: %s" % ("keep" if keep else "restore", p, r.stderr.strip()[-300:]), flush=True)
+            ok = False
+        else:
+            print("caches %s %s OK" % ("kept" if keep else "restored", p), flush=True)
+    return ok
 
 
 def run(name, cmd, log_dir):
@@ -71,7 +123,7 @@ def chain(p, a, start, log_dir, stop=None):
     py = [sys.executable, "-W", "ignore"]
     pr = [a.r5_python, "-W", "ignore"]
     per = [] if p == "am" else ["--period", p]
-    out = "out/convenience-map" + ("" if p == "am" else "-periods/" + p)
+    out = out_dir(p)
     r5 = ["--osm", a.osm, "--gtfs", a.gtfs, "--gtfs-sha", a.gtfs_sha, "--osm-timestamp", a.osm_timestamp]
     w = max(1, a.cores // len(a.periods))
     jw = a.r5_workers or max(1, MAX_JVMS // len(a.periods))
@@ -129,6 +181,9 @@ def main():
     ap.add_argument("--osm-timestamp", required=True)
     ap.add_argument("--logs", default="scratch/runs/convenience-map-rerun")
     ap.add_argument("--r5-python", default=sys.executable, help="the Python with r5py, for the R5 steps")
+    ap.add_argument("--caches", default=CACHES,
+                    help="the durable copy of each period's out directory, host:path or a path (default %(default)s; "
+                         "none turns it off)")
     a = ap.parse_args()
     a.periods = [p for p in a.periods.split(",") if p]
     a.osm, a.gtfs = os.path.abspath(os.path.expanduser(a.osm)), os.path.abspath(os.path.expanduser(a.gtfs))
@@ -136,6 +191,9 @@ def main():
     log_dir = (ROOT / a.logs) if not os.path.isabs(a.logs) else pathlib.Path(a.logs)
     log_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
+    keep = a.caches != "none"
+    if keep:
+        sync_caches(a.periods, a.caches, keep=False)
     start = a.start
     S = STEPS.index
     am = "am" in a.periods
@@ -159,7 +217,8 @@ def main():
         res["am"] += chain("am", a, max(start, "build", key=S), log_dir)
         failed = [p for p, d in res.items() if d and d[-1][1] is None]
     print("all periods %s in %ds" % ("FAILED (%s)" % ", ".join(failed) if failed else "OK", time.time() - t0))
-    sys.exit(1 if failed else 0)
+    kept = sync_caches(a.periods, a.caches, keep=True) if keep else True
+    sys.exit(1 if failed or not kept else 0)
 
 
 if __name__ == "__main__":

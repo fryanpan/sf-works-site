@@ -297,7 +297,19 @@ def build():
     }
 
     # Map data: residential blocks (bus streets in, drawn as such), class -1 no figure, -2 bus street.
-    lines, props, pos = [], [], {}
+    # Street names go in one sorted table and each block points into it, which keeps data.json under 1 MB.
+    lines, props, pos, nm = [], [], {}, {}
+
+    def nid(v):
+        return nm.setdefault(title(v), None)
+
+    for i in res_all:
+        t = T.get(B["cnn"][i], {})
+        for v in (B["name"][i], t.get("from"), t.get("to")):
+            if v:
+                nid(v)
+    names = sorted(nm)
+    nm = {v: k for k, v in enumerate(names)}
     for i in sorted(res_all, key=lambda i: (B["cnn"][i])):
         pos[i] = len(props)
         t = T.get(B["cnn"][i], {})
@@ -309,7 +321,7 @@ def build():
             c = -1
         lines.append(runs[i])
         props.append([c, round(rush[i]), FIGURE.get(kind[i], 3), hurt[i], hurt_ksi[i], corner[i],
-                      f"{title(B['name'][i])}" + (f", {title(t.get('from'))} to {title(t.get('to'))}" if t.get("from") else "")])
+                      [nm[title(B["name"][i])]] + ([nm[title(t["from"])], nm[title(t["to"])]] if t.get("from") and t.get("to") else [])])
     reqs = []
     for c in sorted(on_net, key=int):
         if req[c] == "other":
@@ -317,13 +329,11 @@ def build():
         r = runs[ix[c]]
         m = r[len(r) // 2] if len(r) > 2 else ((r[0][0] + r[-1][0]) // 2, (r[0][1] + r[-1][1]) // 2)
         rs = sorted(rows_by[c], key=lambda r: r.get("fiscal_yr") or "")
-        devices = sorted({r.get("tc_measure") for r in rs if r.get("tc_measure") not in (None, "<Null>")})
         built = max((str(r.get("install_yr") or "") for r in rs if r.get("current_status") == "Complete"), default="")
         r0 = rs[-1]
         reqs.append([m[0], m[1], RANK.index(req[c]), f"{title(r0.get('streetname'))}, {title(r0.get('from_st'))} to {title(r0.get('to_st'))}",
-                     ", ".join(devices), (rs[0].get("fiscal_yr") or "").replace("FY ", "").split("_")[0], built if built not in ("0", "<Null>") else "",
-                     pos.get(ix[c], -1)])
-    data = {"lines": enc(lines), "p": props, "req": reqs,
+                     built if built not in ("0", "<Null>") else "", pos.get(ix[c], -1)])
+    data = {"lines": enc(lines), "p": props, "req": reqs, "names": names,
             "inj": {"pts": C["pts"], "level": C["level"]},
             "bounds": [[-122.514, 37.707], [-122.357, 37.822]],
             "fig": {k: meta["residential"][k] for k in ("over", "with_figure", "over_with_request", "over_with_injury",
@@ -368,6 +378,11 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .row span:first-child { color: var(--muted); }
 .hint { font-size: 12.5px; color: var(--muted); }
 .aboutlink { font-size: 12px; margin: 10px 0 0; }
+/* Share (rule 18): top right, copying the page's URL, which holds the layers and the map view. */
+.share { position: fixed; top: 10px; right: 12px; z-index: 6; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px;
+  border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.embed .share { display: none; }
+body:not(.embed) .maplibregl-ctrl-top-right { top: 40px; }
 .aboutlink a { color: inherit; }
 dialog#about { max-width: 640px; width: calc(100% - 24px); max-height: 85vh; border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; color: var(--ink); }
 dialog#about::backdrop { background: rgba(0,0,0,.3); }
@@ -385,9 +400,12 @@ dialog#about button { font: inherit; float: right; }
   .rest .lay { order: -1; }
   .rest .lay h2 { margin-top: 0; }
   .fig b { font-size: 22px; display: inline; margin-right: 6px; }
+  .share { position: absolute; }
+  .top h1 { margin-right: 76px; }
 }
 </style>
 </head><body class="__MODE__">
+<button type="button" class="share" id="share">Share</button>
 <div class="app">
  <div class="side">
   <div class="top">
@@ -404,8 +422,8 @@ dialog#about button { font: inherit; float: right; }
     <label><input type="checkbox" id="lreq" checked>Speed hump requests</label>
     <label><input type="checkbox" id="linj">People hurt since 2021</label>
    </div>
-   </div>
    <ul class="key" id="kr"></ul>
+   </div>
    <p class="aboutlink" id="aboutlink"></p>
   </div>
  </div>
@@ -428,7 +446,7 @@ function start() {
   var date = new Date(D.updated + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   $("#upd").textContent = date;
   $("#fig").textContent = n0(D.fig.over) + " blocks";
-  $("#figt").textContent = " of residential streets carry over 2 cars a minute at rush hour";
+  $("#figt").textContent = " over 2 cars a minute";
   var cnt = [0, 0, 0, 0], nofig = 0, bus = 0;
   D.p.forEach(function (p) { if (p[0] >= 0) cnt[p[0]]++; else if (p[0] === -1) nofig++; else bus++; });
   $("#kv").innerHTML = VC.map(function (c, i) { return '<li><i class="sw" style="background:' + c + '"></i>' + VL[i] + '<span class="n">' + n0(cnt[i]) + "</span></li>"; }).join("") +
@@ -445,11 +463,17 @@ function start() {
   $("#aboutlink").innerHTML = embed ? '<a href="https://sf-works.org/transportation/side-street-traffic/" target="_blank" rel="noopener">Open the full map</a>' : '<a href="#" id="ab">About the data</a>';
   if (!embed) $("#ab").addEventListener("click", function (e) { e.preventDefault(); $("#about").showModal(); });
 
+  // The URL holds the layers and the map view (rule 18), so a shared link opens the same map.
+  var Q = new URLSearchParams(location.search);
+  if (!embed && Q.get("req") === "0") $("#lreq").checked = false;
+  if (!embed && Q.get("inj") === "1") $("#linj").checked = true;
+  legendReq();
   var map = sfMap.create($("#map"), { bounds: D.bounds, padding: function () { return { top: 12, bottom: 12, left: 12, right: 12 }; } });
   if (!map) return;
-  var SRC = ["counted", "modelled", "carried from a count", "not measured"];
+  var SRC = ["counted", "modelled", "carried", "not measured"];
   function blockHtml(p) {
-    return "<h3>" + esc(p[6]) + "</h3>" +
+    var n = p[6].map(function (k) { return D.names[k]; });
+    return "<h3>" + esc(n[0] + (n.length > 1 ? ", " + n[1] + " to " + n[2] : "")) + "</h3>" +
       (p[0] === -2 ? '<div class="row"><span>Bus or main street</span><span>Not counted</span></div>' : "") +
       '<div class="row"><span>Rush hour</span><span>' + (p[0] === -1 ? "Not measured" : (p[1] / 60).toFixed(1) + " a minute, " + SRC[p[2]]) + "</span></div>" +
       '<div class="row"><span>Hurt since 2021</span><span>' + p[3] + " mid-block, " + p[5] + " at corners</span></div>" +
@@ -457,13 +481,13 @@ function start() {
   }
   // A tap on a block or on its request dot shows the same card: the block's traffic and injuries, then its request.
   var reqOf = {};
-  D.req.forEach(function (r, k) { if (r[7] >= 0) reqOf[r[7]] = k; });
+  D.req.forEach(function (r, k) { if (r[5] >= 0) reqOf[r[5]] = k; });
   function card(i, k) {
     if (k === undefined && i >= 0) k = reqOf[i];
     return (i >= 0 ? blockHtml(D.p[i]) : "<h3>" + esc(D.req[k][3]) + "</h3>") + (k !== undefined ? reqHtml(D.req[k]) : "");
   }
   function reqHtml(r) {
-    return '<div class="row"><span>Hump request</span><span>' + RL[r[2]] + (r[6] ? " in " + r[6] : "") + "</span></div>";
+    return '<div class="row"><span>Hump request</span><span>' + RL[r[2]] + (r[4] ? " in " + r[4] : "") + "</span></div>";
   }
   map.on("load", function () {
     var b = sfMap.under(map), runs = sfMap.decode(D.lines);
@@ -480,9 +504,42 @@ function start() {
     map.addLayer({ id: "req", type: "circle", source: "req", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 2.2, 14, 4, 17, 7],
       "circle-color": ["match", ["get", "s"], 0, RC[0], 1, RC[1], "#ffffff"], "circle-stroke-color": ["match", ["get", "s"], 2, RC[2], "#ffffff"],
       "circle-stroke-width": ["match", ["get", "s"], 2, 1.8, 0.7] } });
-    $("#lreq").addEventListener("change", function () { map.setLayoutProperty("req", "visibility", this.checked ? "visible" : "none"); legendReq(); });
-    $("#linj").addEventListener("change", function () { map.setLayoutProperty("inj", "visibility", this.checked ? "visible" : "none"); legendReq(); });
-    // A tap opens a request dot only when it lands on the dot (its radius plus 3 px), else the nearest street.
+    function writeUrl() {
+      if (embed) return;
+      var c = map.getCenter(), q = new URLSearchParams();
+      if (!$("#lreq").checked) q.set("req", "0");
+      if ($("#linj").checked) q.set("inj", "1");
+      q.set("v", c.lng.toFixed(4) + "," + c.lat.toFixed(4) + "," + map.getZoom().toFixed(2));
+      history.replaceState(null, "", location.pathname + "?" + q.toString());
+    }
+    function layers() {
+      map.setLayoutProperty("req", "visibility", $("#lreq").checked ? "visible" : "none");
+      map.setLayoutProperty("inj", "visibility", $("#linj").checked ? "visible" : "none");
+      legendReq(); writeUrl();
+    }
+    $("#lreq").addEventListener("change", layers);
+    $("#linj").addEventListener("change", layers);
+    var v = (Q.get("v") || "").split(",").map(Number);
+    if (!embed && v.length === 3 && v.every(isFinite)) map.jumpTo({ center: [v[0], v[1]], zoom: v[2] });
+    layers();
+    map.on("moveend", writeUrl);
+    $("#share").addEventListener("click", function () {
+      writeUrl();
+      var url = location.href, btn = $("#share");
+      var done = function (t) { btn.textContent = t; setTimeout(function () { btn.textContent = "Share"; }, 1600); };
+      if (navigator.share && matchMedia("(max-width: 760px)").matches) { navigator.share({ title: document.title, url: url }).catch(function () {}); return; }
+      // A framed page (the board) may refuse the clipboard API, so fall back to a selected textarea, then a prompt.
+      var old = function () {
+        var ta = document.createElement("textarea");
+        ta.value = url; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        if (ok) done("Link copied"); else prompt("Copy this link", url);
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { done("Link copied"); }, old); else old();
+    });
+    // A tap opens a request dot only when it lands on the dot (its radius plus 1.5 px), else the nearest street.
     var pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "220px" }), sel = null;
     map.addLayer({ id: "sel", type: "line", source: "st", filter: ["==", ["get", "i"], -1], layout: { "line-cap": "round" }, paint: { "line-color": "#15181c", "line-width": w(3, 5, 9), "line-opacity": 0.9 } }, "req");
     function nearest(pt, layers, r) {
@@ -496,10 +553,10 @@ function start() {
     }
     map.on("click", function (e) {
       var z = map.getZoom(), rr = z <= 11 ? 2.2 : z >= 17 ? 7 : z <= 14 ? 2.2 + (z - 11) * 0.6 : 4 + (z - 14);
-      var f = map.getLayoutProperty("req", "visibility") !== "none" ? nearest(e.point, ["req"], rr + 3) : null, h;
+      var f = map.getLayoutProperty("req", "visibility") !== "none" ? nearest(e.point, ["req"], rr + 1.5) : null, h;
       if (!f) f = sfMap.near(map, e.point, ["st", "st-grey"])[0];
       if (!f) { pop.remove(); map.setFilter("sel", ["==", ["get", "i"], -1]); return; }
-      var bi = f.layer.id === "req" ? D.req[f.properties.i][7] : f.properties.i;
+      var bi = f.layer.id === "req" ? D.req[f.properties.i][5] : f.properties.i;
       h = card(bi, f.layer.id === "req" ? f.properties.i : undefined);
       map.setFilter("sel", ["==", ["get", "i"], bi]);
       pop.setLngLat(e.lngLat).setHTML(h).addTo(map);

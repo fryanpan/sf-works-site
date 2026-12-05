@@ -586,7 +586,10 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // the home block (its geoid less the state and county) and, for a spread trip, the destination tapped
   if (q.get("block")) { var bi0 = D.geoid.indexOf("06075" + q.get("block")); if (bi0 >= 0) S.sel = bi0; }
   if (q.get("dest") && S.sel != null && /^\d+$/.test(q.get("dest"))) S.spSel = +q.get("dest");
-  var ROUTE_MODES = ["transit", "walk_c", "bike_c"];   // the modes whose route a block's route file carries
+  var ROUTE_MODES = ["car", "transit", "walk_c", "bike_c"];   // the modes whose route a block's route file carries (car: a nearest place's drive)
+  // Muni slower than walking the same trip isn't shown, row or route (Bryan, 2026-12-05: "Don't bother showing Muni if
+  // it's longer than walking"). Display only: the shares free to not drive are the build's and don't read it.
+  function muniSlow(mv) { var t = mv("transit"), w = mv("walk"); return t != null && w != null && t > w; }
   if (S.sel != null && ROUTE_MODES.indexOf(q.get("route")) >= 0) S.rm = q.get("route");
   var $ = function (id) { return document.getElementById(id); };
   var n0 = C.n0, esc = C.esc;
@@ -804,7 +807,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // the mode whose route the map shows: the row tapped, else the picked one, else the best comfortable option. mv(m):
   // the trip's minutes by m; only: the modes that have a route (a high school trip has no Muni route on file)
   function routeMode(mv, only) {
-    var ok = function (m) { return C.allowed(m) && (!only || only.indexOf(m) >= 0); };
+    var ok = function (m) { return (m === "car" ? !only : C.allowed(m)) && (!only || only.indexOf(m) >= 0) && !(m === "transit" && muniSlow(mv)); };
     if (S.rm && ok(S.rm)) return S.rm;
     if (S.mode !== "best") return ok(S.mode) ? S.mode : null;
     var o = ["transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return ok(m) && mv(m) != null; }).sort(function (a, b) { return mv(a) - mv(b); });
@@ -895,7 +898,12 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     } else {
       var rec = r, mv = function (k) { return x[MI[k]]; }, placeOf = function (d) { return d != null && PLACES[S.kind] && PLACES[S.kind][d]; };
     }
-    var m = routeMode(mv, SPREAD[S.kind] ? ["walk_c", "bike_c"] : null); info.mode = m;
+    var m = routeMode(mv, SPREAD[S.kind] ? ["walk_c", "bike_c"] : null);
+    // nothing comfortable within the limit (most blocks' Caltrain trip): draw the shorter of the walk and the ride on
+    // any street, with the spot that rules it out, rather than an empty map
+    if (!m && S.mode === "best") ["walk", "bike"].filter(function (a) { return C.allowed(a + "_c") && rec[a] && mv(a) != null; })
+      .sort(function (a, b) { return mv(a) - mv(b); }).slice(0, 1).forEach(function (a) { m = a + "_c"; });
+    info.mode = m;
     // A comfortable walk or ride that takes a minute or more longer than the shortest one, or that doesn't exist,
     // detours around a block or crossing below the bar: the shortest route is drawn too, grey and dashed, with the
     // spot that rules it out, so the detour explains itself (Bryan, 2026-12-04, on a 24-minute walk to a school four
@@ -920,7 +928,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       });
       info.lines = y.legs.filter(function (g) { return g[0] !== "WALK" && g[1]; }).map(function (g) { return g[1]; });
     } else {
-      y.l.forEach(function (seg) { var c = pairs(seg.slice(1)); if (c.length < 2) return; var bk = m.indexOf("bike") === 0; line(seg[0] === 2 ? "gap" : seg[0] === 0 ? "walk" : "go", c, seg[0] === 2 ? {} : { lab: seg[0] === 0 ? "Bike walked" : bk ? "Bike" : "Walk" }); });
+      y.l.forEach(function (seg) { var c = pairs(seg.slice(1)); if (c.length < 2) return; var bk = m.indexOf("bike") === 0; line(seg[0] === 2 ? "gap" : seg[0] === 0 ? "walk" : "go", c, seg[0] === 2 ? {} : { lab: m === "car" ? "Drive" : seg[0] === 0 ? "Bike walked" : bk ? "Bike" : "Walk" }); });
       info.walked = y.l.some(function (seg) { return seg[0] === 0; });
       if (y.w && !info.alt) { if (y.w.t === "corner") pt("worstp", y.w.g); else line("worstl", pairs(y.w.g)); info.worst = y.w; }
     }
@@ -1086,7 +1094,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       var t = S.spSel != null && sp.trips[S.spSel];
       if (t) {
         h += "<table><tr><th colspan=\"2\">" + esc(t[3]) + ": " + n0(t[2]) + " " + sp.unit + " (" + Math.round(100 * t[2] / tot) + "%)</th><th class=\"v\">vs. car</th></tr>";
-        ["car", "transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return (m === "car" || C.allowed(m)) && (m.indexOf("bt") || t[TI[m]] != null); }).forEach(function (m) { var v = t[TI[m]], rr = m === "car" || v == null || !t[4] ? null : v / t[4];
+        ["car", "transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return (m === "car" || C.allowed(m)) && (m.indexOf("bt") || t[TI[m]] != null) && !(m === "transit" && muniSlow(function (q) { return t[TI[q]]; })); }).forEach(function (m) { var v = t[TI[m]], rr = m === "car" || v == null || !t[4] ? null : v / t[4];
           h += "<tr><td>" + esc(MLABEL[m]) + '</td><td class="v">' + fmtM(v) + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(rr) + '"></span>' + (v == null ? "—" : fmtR(rr))) + "</td></tr>"; });
         h += "</table>";
       }
@@ -1192,13 +1200,15 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       var rf0 = RT && RT.i === i ? routeFeats() : null, shown = rf0 && rf0.info.mode;
       var hp = S.kind === "high" && RT && RT.i === i && RT.data.high && RT.data.high.paths;
       h += "<table><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th></tr>";
-      ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return m === "car" || C.allowed(m); }).forEach(function (m) {
+      var rec0 = RT && RT.i === i ? RT.data[S.kind] : null, xv = function (m) { return x[MI[m]]; };
+      ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return (m === "car" || C.allowed(m)) && !(m === "transit" && muniSlow(xv)); }).forEach(function (m) {
         var v = x[MI[m]], r = m === "car" ? null : (v == null || !x[MI.car] ? null : v / x[MI.car]);
         var lab = m === "car" && (P.no_parking || []).indexOf(S.kind) >= 0 ? "Car, drop-off" : MLABEL[m];
         var wk = "";
         var mi = v != null && /^(walk|bike)/.test(m) ? routeMi(i, m) : null;
         if (mi != null) wk += ' <span class="hint">· ' + mi.toFixed(1) + " mi</span>";
-        var pick = (!SPREAD[S.kind] || (hp && m !== "transit")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null));
+        var pick = (!SPREAD[S.kind] || (hp && m !== "transit" && m !== "car")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null))
+          && (m !== "car" || !!(rec0 && rec0.car));   // a route file from before the drive was drawn has none
         var cls = (m === S.mode ? " on" : "") + (pick ? " pick" : "") + (pick && m === shown ? " rt" : "");
         h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" tabindex="0"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + "</td></tr>";
       });

@@ -228,7 +228,7 @@ def drive_graph(directed=False):
             coords[e["id"]] = (e["lon"], e["lat"])
         elif e["type"] == "way" and e.get("tags", {}).get("highway") in SIM.DRIVE_HW:
             ways.append(e)
-    idx, X, Y, us, vs, ls, fw, bw = {}, [], [], [], [], [], [], []
+    idx, X, Y, LL, us, vs, ls, fw, bw = {}, [], [], [], [], [], [], [], []
     local = set()   # nodes on a street a block or a place can join: any drivable way but a motorway or its ramps
     for w in ways:
         t = w.get("tags", {})
@@ -246,6 +246,7 @@ def drive_graph(directed=False):
                 x, y = xy(*coords[nd])
                 X.append(x)
                 Y.append(y)
+                LL.append(coords[nd])
             i = idx[nd]
             if prev is not None and prev != i:
                 us.append(prev)
@@ -272,7 +273,7 @@ def drive_graph(directed=False):
         ok &= (numpy.diff(AD.indptr) > 0) & (numpy.diff(AD.tocsc().indptr) > 0)
         keep = keep[ok[keep]]
     pts = numpy.column_stack([numpy.array(X)[keep], numpy.array(Y)[keep]])
-    out = {"A": A, "keep": keep, "tree": cKDTree(pts), "pts": pts, "osm_base": blob.get("osm3s", {}).get("timestamp_osm_base"),
+    out = {"A": A, "keep": keep, "tree": cKDTree(pts), "pts": pts, "lonlat": LL, "osm_base": blob.get("osm3s", {}).get("timestamp_osm_base"),
            "nodes": n, "edges": len(us)}
     if directed:
         out["AD"] = AD

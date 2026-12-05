@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03",
+ "generated": "2026-12-05",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
@@ -96,18 +96,18 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-02]",
-   "queried": "2026-12-02",
-   "rows": 7582,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-05]",
+   "queried": "2026-12-05",
+   "rows": 7587,
    "completedRows": 5
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-02]",
-   "queried": "2026-12-02",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
+   "queried": "2026-12-05",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-02]",
-    "queried": "2026-12-02",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
+    "queried": "2026-12-05",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
@@ -137,8 +137,8 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-02]",
-    "queried": "2026-12-02"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
+    "queried": "2026-12-05"
    }
   }
  },
@@ -1965,8 +1965,8 @@
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-02]",
-   "queried": "2026-12-02",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
+   "queried": "2026-12-05",
    "all": 17176,
    "active": 16378,
    "accepted": 13190
@@ -2059,8 +2059,8 @@
   {
    "year": 2025,
    "agency": "Public Works",
-   "blocks": 53,
-   "miles": 4.79,
+   "blocks": 54,
+   "miles": 5.31,
    "milesShort": 2.15,
    "blocksAlsoRepavedSameOrNextYear": 14
   },
@@ -2077,7 +2077,7 @@
   "SF DPW IDC - Streets & Highways": 125,
   "SF DPW IDC - Hydraulic": 50,
   "SF DPW BDC - Architecture": 8,
-  "SF DPW BDC - Building Project Management": 1
+  "SF DPW BDC - Building Project Management": 2
  },
  "sinceAdoption": {
   "from": "2025-03-04",

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-04",
+ "generated": "2026-12-05",
  "windowDays": 90,
  "sources": [
   {
@@ -8,15 +8,15 @@
    "listing": "https://www.sfmta.com/meetings-events",
    "status": "read",
    "meetings": 9,
-   "withAgenda": 1
+   "withAgenda": 2
   },
   {
    "id": "bos",
    "name": "Board of Supervisors and its committees",
    "listing": "https://sfgov.legistar.com/Calendar.aspx",
    "status": "read",
-   "meetings": 3,
-   "withAgenda": 3
+   "meetings": 7,
+   "withAgenda": 7
   },
   {
    "id": "pwc",
@@ -50,20 +50,6 @@
   }
  ],
  "meetings": [
-  {
-   "source": "sfmta",
-   "kind": "sfmta-event",
-   "body": "SFMTA Opening Reception for SFMTA & Letterform Archive Exhibit",
-   "date": "2026-12-05",
-   "time": "6:00pm",
-   "title": "Opening Reception for SFMTA & Letterform Archive Exhibit",
-   "url": "https://www.sfmta.com/calendar/opening-reception-sfmta-letterform-archive-exhibit",
-   "agenda": null,
-   "items": [],
-   "projectPages": [],
-   "id": "sfmta:2026-12-05:opening-reception-sfmta-letterform-archive-exhibit",
-   "agendaPosted": false
-  },
   {
    "source": "bos",
    "kind": "supervisors",
@@ -224,6 +210,81 @@
    ],
    "projectPages": [],
    "id": "bos:2026-12-07:1470639",
+   "agendaPosted": true
+  },
+  {
+   "source": "bos",
+   "kind": "supervisors",
+   "body": "Budget and Finance Committee",
+   "date": "2026-12-07",
+   "time": "9:00 AM",
+   "title": "Budget and Finance Committee, 12/7/2026",
+   "url": "https://sfgov.legistar.com/MeetingDetail.aspx?ID=1471190&GUID=0F96FB76-13AB-4592-BFB8-B9B2021D1E7D&Options=info|&Search=",
+   "agenda": "https://sfgov.legistar.com/View.ashx?M=A&ID=1471190&GUID=0F96FB76-13AB-4592-BFB8-B9B2021D1E7D",
+   "items": [
+    {
+     "no": "260542",
+     "title": "Ordinance amending the Planning Code to exempt projects approved under the Housing Choice-San Francisco program from development impact fees and requirements, except for Citywide inclusionary housing requirements, until January 31, 2031; affirming the Planning Department’s determination under the California Environmental Quality Act; making findings of consistency with the General Plan and the eight priority policies of Planning Code, Section 101.1; and making public necessity, convenience, and welfare findings under Planning Code, Section 302.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8037410&GUID=A5565A8F-1232-4F92-895B-7462A7999367&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "260495",
+     "title": "Ordinance amending the Police Code to prohibit the retail sale of nitrous oxide, with exceptions for medical or dental procedures, research and development, manufacturing or industrial operations, and food-product purposes; make violations of the prohibition an infraction or misdemeanor, subject to imprisonment and or fine; authorize the Director of Public Health to enforce the prohibition; and make violations of the prohibition a public nuisance, subject to administrative fines, civil penalties, and revocation of a tobacco sales permit.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8008862&GUID=86396431-E9E2-42DA-9C6C-6A390EE58CB4&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "260178",
+     "title": "Ordinance amending the Business and Tax Regulations Code to, for transfers occurring on or after March 1, 2027, reduce the real property transfer tax rate from 5.5% to 3.5% when the consideration or value of the property conveyed equals or exceeds $10,000,000 but is less than $25,000,000, and from 6% to 4% when the consideration or value equals or exceeds $25,000,000; exempt from these reductions the transfer of single family residences; for transfers occurring on or after March 1, 2027, exempt from the transfer tax certain transfers of properties subject to a development contract; and for transfer tax deficiencies issued on or after March 1, 2027, reduce the penalties for delinquent real property transfer taxes; and affirming the Planning Department’s determination under the California Environmental Quality Act.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=7933667&GUID=AC759C0E-DED0-450B-BA55-A54F7F19F8D0&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261318",
+     "title": "Ordinance amending the Business and Tax Regulations Code to, for transfers occurring on or after March 1, 2027, reduce the real property transfer tax rate from 5.5% to 3.5% when the consideration or value of the property conveyed equals or exceeds $10,000,000 but is less than $25,000,000, and from 6% to 4% when the consideration or value equals or exceeds $25,000,000; exempt from these reductions the transfer of single family residences; for transfers occurring on or after March 1, 2027, exempt from the transfer tax certain transfers of properties subject to a development contract; and for transfer tax deficiencies issued on or after March 1, 2027, reduce the penalties for delinquent real property transfer taxes; and affirming the Planning Department’s determination under the California Environmental Quality Act.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8337144&GUID=7FF572D4-93E0-48FB-AD63-FFD922075AEC&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261260",
+     "title": "Ordinance amending the Transportation Code to waive fees related to the temporary closure of streets for events occupying up to six continuous blocks along Balboa Street between 34th Avenue and 40th Avenue that are organized by community-serving nonprofit arts and culture organizations, small businesses, merchant associations, neighborhood resident associations, or property and business improvement districts.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326656&GUID=6E9B5832-CBA3-45AB-B7AD-E0942217F84C&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261295",
+     "title": "Ordinance appropriating $929,207 from the General Reserve to the Arts Commission (ART) for the Film Rebate Program at Film SF in Fiscal Year (FY) 2026-2027.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8340618&GUID=9843A406-79B9-4D45-82D0-BA33C0E4480C&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261297",
+     "title": "Ordinance appropriating $58,000,000 to the Treasure Island Development Authority and placing these amounts on Controller’s Reserve in Fiscal Year (FY) 2026-2027.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8340620&GUID=D791CEBD-173F-40E1-8F35-BCD38DB4579F&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261298",
+     "title": "Ordinance authorizing the execution and delivery from time-to-time of Certificates of Participation, in one or more series on a tax-exempt and/or taxable basis, evidencing and representing an aggregate principal amount of not to exceed $58,000,000 as the second tranche of the Stage 2 Alternative Financing (“Second Tranche Certificates”) to finance public improvements within the boundaries of Stage 2 of the Treasure Island project; approving the form of Supplement No. 1 to Trust Agreement between the City and County of San Francisco (“City”) and U.S. Bank Trust Company, National Association, as trustee (“Trustee”), including certain indemnities contained in the Trust Agreement; approving the form of Supplement No. 1 to the Lease Agreement, between the City and the Trustee, related to the lease to such trustee and leaseback to the City of certain real property and improvements located at 1995 Evans Avenue; approving the form of an Official Notice of Sale and a Notice of Intention to Sell such Second Tranche Certificates; approving the form of an Official Statement in Preliminary and Fi",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8340621&GUID=73AF0FEE-C6F5-4EEF-8460-B89B1D4EA9E7&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261300",
+     "title": "Ordinance amending the Health Code and Business and Tax Regulations Code to establish a City permit for fishermen’s markets and setting an annual license fee.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8340623&GUID=746D3A7B-73AB-43B9-A0A6-3A6D496A1B77&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261301",
+     "title": "Ordinance amending the Building Code to impose a fee on specified small businesses receiving a waiver of certain first-year permit, license, and business registration fees upon cancellation of building inspections within 24 hours of the scheduled time or failure to allow entry to inspectors for building inspections; allowing the Department of Building Inspection to refuse further inspection scheduling so long as such fees are unpaid; and affirming the Planning Department's determination under the California Environmental Quality Act.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8340624&GUID=694324D2-12A0-472F-BC78-5490D5A7F10E&Options=&Search=",
+     "type": "Ordinance"
+    }
+   ],
+   "projectPages": [],
+   "id": "bos:2026-12-07:1471190",
    "agendaPosted": true
   },
   {
@@ -598,7 +659,7 @@
     },
     {
      "no": "261319",
-     "title": "Petitions and Communications received from November 24, 2026, through December 3, 2026, for reference by the President to Committee considering related matters, or to be ordered filed by the Clerk on December 8, 2026. Personal information that is provided in communications to the Board of Supervisors is subject to disclosure under the California Public Records Act and the San Francisco Sunshine Ordinance. Personal information will not be redacted. From the Office of the Mayor (MYR), making appointments to the following bodies. Copy: Each Supervisor. (1) · Appointment pursuant to Administrative Code, Chapter 5, Article XXXIX, to the Children, Youth, and Their Families Oversight and Advisory Committee: o Zareen Poonen Levien - term ending July 1, 2028 · Appointment pursuant to Administrative Code, Chapter 5, Article XXIII, Sections 5.23-1 to 5.23-6, to the Mission Bay Transportation Improvement Fund Advisory Council: o John Peck - for an indefinite term From various departments, pursuant to Administrative Code, Section 19B.6, submitting Biannual Surveillance Reports for 2026. 4 Re",
+     "title": "Petitions and Communications received from November 24, 2026, through December 3, 2026, for reference by the President to Committee considering related matters, or to be ordered filed by the Clerk on December 8, 2026. Personal information that is provided in communications to the Board of Supervisors is subject to disclosure under the California Public Records Act and the San Francisco Sunshine Ordinance. Personal information will not be redacted. From the Office of the Mayor (MYR), making appointments to the following bodies. Copy: Each Supervisor. (1) · Appointment pursuant to Administrative Code, Chapter 5, Article XXXIX, to the Children, Youth, and Their Families Oversight and Advisory Committee: o Zareen Poonen Levien - term ending July 1, 2028 · Appointment pursuant to Administrative Code, Chapter 5, Article XXIII, Sections 5.23-1 to 5.23-6, to the Mission Bay Transportation Improvement Fund Advisory Council: o John Peck - for an indefinite term From various departments, pursuant to Administrative Code, Section 19B.6, submitting Biannual Surveillance Reports fo",
      "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8337595&GUID=172F221B-33E6-433B-9BD7-D93B36FE9975&Options=&Search=",
      "type": "Communication"
     }
@@ -739,6 +800,156 @@
    "agendaPosted": true
   },
   {
+   "source": "bos",
+   "kind": "supervisors",
+   "body": "Budget and Finance Committee",
+   "date": "2026-12-09",
+   "time": "10:00 AM",
+   "title": "Budget and Finance Committee, 12/9/2026",
+   "url": "https://sfgov.legistar.com/MeetingDetail.aspx?ID=1469390&GUID=8B52AA33-2025-46F9-8CA8-40645CB50147&Options=info|&Search=",
+   "agenda": "https://sfgov.legistar.com/View.ashx?M=A&ID=1469390&GUID=8B52AA33-2025-46F9-8CA8-40645CB50147",
+   "items": [
+    {
+     "no": "261266",
+     "title": "Resolution retroactively authorizing the Office of the District Attorney to accept and expend a grant in the amount of $385,247 from the California Department of Insurance for the Automobile Insurance Fraud Program, for the grant period of July 1, 2026, through June 30, 2027.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326662&GUID=22FA9F18-A235-4E44-9B66-E59CC93E0D11&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261114",
+     "title": "Resolution authorizing the Human Services Agency, on behalf of the City and County of San Francisco, to apply for and accept the county allocation award under the California Department of Housing and Community Development Transitional Housing Program for an amount up to $4,698,298 and Housing Navigation and Maintenance Program for an amount up to $588,826 which provide funding to help young adults secure and maintain housing.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8284595&GUID=332B6383-0CC1-45B4-9386-A654030EC986&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261245",
+     "title": "Resolution retroactively authorizing the Department of Technology to enter into a contract agreement with The Regents of the University of California, on behalf of the University of California, San Francisco (\"UCSF\"), to provide dark fiber optic cable strands to establish a fiber optic network connecting UCSF facilities within the City for the period between July 1, 2024, through June 30, 2029, with an option to extend the term for up to five additional years, with an expected revenue of $3,000,000.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8319367&GUID=809946FD-05AD-46D9-BAEB-7416A9C2A3E9&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261265",
+     "title": "Resolution authorizing the Recreation and Park Department (RPD) to enter into an agreement with Brian Chesky, as donor to improve parks and recreational facilities and enhance recreational programming across San Francisco; and to accept a grant of up to approximately $100,000,000 to build and renovate San Francisco parks and enhance recreational programming; and authorizing the RPD to enter into amendments or modifications to the agreement provided they do not materially increase the obligations or liabilities of the City and are necessary to effectuate the purposes of the Grant or this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326661&GUID=0528385B-79B8-4131-BA68-508504380BB2&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261206",
+     "title": "Ordinance authorizing the Port of San Francisco to amend a sole-source Grant Agreement Amendment No. 3 with the Fisherman’s Wharf Community Benefit District to increase the not to exceed amount by $1,953,902 for a total not to exceed grant amount of $8,322,138; to extend the term by 12 months from January 9, 2027, for a total term of July 10, 2023, through January 10, 2028; and waiving the competitive solicitation requirements of the Administrative Code for the purpose of funding a multi-faceted public space activation and stewardship program.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8311701&GUID=3C336B2A-7A67-4309-B207-35F7AA9CE56C&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261113",
+     "title": "Resolution authorizing the Director of Property to execute a Lease Extension between the City and County of San Francisco, as Tenant, and 750 Brannan Street Properties, LLC, as Landlord, for the City’s continued lease of the real property located at 750 Brannan Street, consisting of approximately 24,173 square feet of building and approximately 6,430 square feet of yard, to be used as production, warehouse, and related office space, for a five-year term expected to commence on or about January 1, 2027, and expire on December 31, 2031, for a total term of January 1, 2017, through December 31, 2031, for use by the San Francisco Public Library, at a monthly rent of $88,231.45, for a total initial annual base rent of $1,058,777.40, with 3% annual increases.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8284602&GUID=5AD27895-EAB3-48C8-9340-6319B7D36B19&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261158",
+     "title": "Resolution approving and authorizing the City Administrator to enter into a Ninth Amendment to the Management Agreement with Moscone Center Joint Venture dba Legends Global (\"Contractor\") for the Moscone Convention Center to extend the term of the Agreement for up to an additional 15 years commencing July 1, 2027, and ending June 30, 2042, with an option for either party to terminate the Agreement after 10 years, effective June 30, 2037, upon notice no later than July 1, 2036; require the Contractor to make capital contributions to the City totaling $22,500,000 over the extension period; revise contractual provisions regarding Contractor authority, food and beverage and other service fees, insurance, liability, indemnification, termination, and notice; and make related updates to the Agreement, as defined herein.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8298240&GUID=1A44A179-2A49-4A92-B479-A948539341E1&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261237",
+     "title": "Hearing to consider the release of reserved funds to the Police Department, placed on Budget and Finance Committee reserve by Ordinance No. 140-26, in the amount of $2,214,592 to fund salaries, purchase patrol vehicles, fund specialized training, hazmat abatement at district stations and leased facilities, and annual licensing and maintenance for livescan systems.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8314167&GUID=A8363DBC-3543-4BF4-8BAB-C3E4589BDC18&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261249",
+     "title": "Resolution retroactively authorizing the Department of Public Health to submit an application for the Medi-Cal Behavioral Health Recruitment and Retention Program (MBH-RRP) grant from the California Department of Health Care Access and Information to serve the Medi-Cal population, in the amount of $32,267,500 for the period of January 1, 2027, through December 31, 2029.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8319963&GUID=4907946C-BD90-4BAC-A66A-BB4B21817C40&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261120",
+     "title": "Resolution approving Amendment No. 2 to the agreement between the City and County of San Francisco, acting by and through, the Department of Public Health (DPH), and Central City Hospitality House, to provide services to improve behavioral health outcomes for adults and older adults by expanding early identification efforts and improving access to appropriate care, to extend the term by two years and six months from June 30, 2026, for a new term of July 1, 2024, through June 30, 2029, and to increase the agreement amount by $10,821,489 for a new total not to exceed amount of $20,529,376; and to authorize DPH to enter into amendments or modifications to the agreement that do not materially increase the obligations or liabilities to the City and are necessary to effectuate the purposes of the agreement or this Resolution.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8284805&GUID=716D7EB5-B85F-4235-AC7C-2A805300B7B3&Options=&Search=",
+     "type": "Resolution"
+    },
+    {
+     "no": "261236",
+     "title": "Hearing to consider the release of reserved funds to the Adult Probation Department, placed on Budget and Finance Committee reserve by Ordinance No. 140-26, in the amount of $3,699,993 to fund the implementation and ongoing operation of the department’s pretrial services, including staffing, assessment, case management, and the technology and operational infrastructure needed to support court appearances and connections to community-based services.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8310211&GUID=D071E48E-2B69-4674-AD60-C7CB8AEA49EC&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261272",
+     "title": "Hearing to discuss the Annual Budget Guidelines, FY 2027-2028 and FY 2028-2029, for the Board of Supervisors and the Clerk of the Board.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326668&GUID=613B6573-DA91-4AA4-9AAF-AAB055C85A5F&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261295",
+     "title": "Ordinance appropriating $929,207 from the General Reserve to the Arts Commission (ART) for the Film Rebate Program at Film SF in Fiscal Year (FY) 2026-2027.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8340618&GUID=9843A406-79B9-4D45-82D0-BA33C0E4480C&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261297",
+     "title": "Ordinance appropriating $58,000,000 to the Treasure Island Development Authority and placing these amounts on Controller’s Reserve in Fiscal Year (FY) 2026-2027.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8340620&GUID=D791CEBD-173F-40E1-8F35-BCD38DB4579F&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261298",
+     "title": "Ordinance authorizing the execution and delivery from time-to-time of Certificates of Participation, in one or more series on a tax-exempt and/or taxable basis, evidencing and representing an aggregate principal amount of not to exceed $58,000,000 as the second tranche of the Stage 2 Alternative Financing (“Second Tranche Certificates”) to finance public improvements within the boundaries of Stage 2 of the Treasure Island project; approving the form of Supplement No. 1 to Trust Agreement between the City and County of San Francisco (“City”) and U.S. Bank Trust Company, National Association, as trustee (“Trustee”), including certain indemnities contained in the Trust Agreement; approving the form of Supplement No. 1 to the Lease Agreement, between the City and the Trustee, related to the lease to such trustee and leaseback to the City of certain real property and improvements located at 1995 Evans Avenue; approving the form of an Official Notice of Sale and a Notice of Intention to Sell such Second Tranche Certificates; approving the form of an Official Statement in Preliminary and Fi",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8340621&GUID=73AF0FEE-C6F5-4EEF-8460-B89B1D4EA9E7&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261300",
+     "title": "Ordinance amending the Health Code and Business and Tax Regulations Code to establish a City permit for fishermen’s markets and setting an annual license fee.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8340623&GUID=746D3A7B-73AB-43B9-A0A6-3A6D496A1B77&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261301",
+     "title": "Ordinance amending the Building Code to impose a fee on specified small businesses receiving a waiver of certain first-year permit, license, and business registration fees upon cancellation of building inspections within 24 hours of the scheduled time or failure to allow entry to inspectors for building inspections; allowing the Department of Building Inspection to refuse further inspection scheduling so long as such fees are unpaid; and affirming the Planning Department's determination under the California Environmental Quality Act.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8340624&GUID=694324D2-12A0-472F-BC78-5490D5A7F10E&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261260",
+     "title": "Ordinance amending the Transportation Code to waive fees related to the temporary closure of streets for events occupying up to six continuous blocks along Balboa Street between 34th Avenue and 40th Avenue that are organized by community-serving nonprofit arts and culture organizations, small businesses, merchant associations, neighborhood resident associations, or property and business improvement districts.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326656&GUID=6E9B5832-CBA3-45AB-B7AD-E0942217F84C&Options=&Search=",
+     "type": "Ordinance"
+    }
+   ],
+   "projectPages": [],
+   "id": "bos:2026-12-09:1469390",
+   "agendaPosted": true
+  },
+  {
+   "source": "bos",
+   "kind": "supervisors",
+   "body": "Government Audit and Oversight Committee",
+   "date": "2026-12-09",
+   "time": "10:00 AM",
+   "title": "Government Audit and Oversight Committee, 12/9/2026",
+   "url": "https://sfgov.legistar.com/MeetingDetail.aspx?ID=1469985&GUID=3179C167-7E5A-491E-8FEF-70486EC981D6&Options=info|&Search=",
+   "agenda": "https://sfgov.legistar.com/View.ashx?M=A&ID=1469985&GUID=3179C167-7E5A-491E-8FEF-70486EC981D6",
+   "items": [
+    {
+     "no": "261186",
+     "title": "Hearing on the City's collection and analysis of Sexual Orientation and Gender Identity (SOGI) data for Fiscal Years (FYs) 2017-2018 through 2023-2024; and requesting the Department of Public Health, Mayor's Office of Housing and Community Development, Human Services Agency, Department of Aging and Adult Services, Department of Children, Youth and their Families, and Department of Homelessness and Supportive Housing to report.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8304827&GUID=D08CB77F-D3F3-42C6-96FC-5CAC4015AA31&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261248",
+     "title": "Ordinance amending the Labor and Employment Code to provide increases in minimum compensation to certain employees of San Francisco International Airport contractors and lessees at or near the San Francisco International Airport.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8319962&GUID=BC97101D-0309-42FC-9550-1DA942AA5440&Options=&Search=",
+     "type": "Ordinance"
+    }
+   ],
+   "projectPages": [],
+   "id": "bos:2026-12-09:1469985",
+   "agendaPosted": true
+  },
+  {
    "source": "sfmta",
    "kind": "sfmta-event",
    "body": "SFMTA Embarcadero Connectivity Plan Open House - South Beach",
@@ -753,6 +964,112 @@
    ],
    "id": "sfmta:2026-12-09:embarcadero-connectivity-plan-open-house-south-beach-0",
    "agendaPosted": false
+  },
+  {
+   "source": "sfmta",
+   "kind": "sfmta-event",
+   "body": "SFMTA Paratransit Coordinating Council (PCC )",
+   "date": "2026-12-09",
+   "time": "10:30am",
+   "title": "Paratransit Coordinating Council (PCC ) Meeting, December 9, 2026",
+   "url": "https://www.sfmta.com/calendar/paratransit-coordinating-council-pcc-meeting-december-9-2026",
+   "agenda": "https://www.sfmta.com/media/50590/download?inline",
+   "items": [
+    {
+     "no": "1",
+     "title": "Read and Approve Agenda",
+     "url": "https://www.sfmta.com/media/50590/download?inline"
+    },
+    {
+     "no": "2",
+     "title": "Read and Approve October 7th Meeting Minutes",
+     "url": "https://www.sfmta.com/media/50590/download?inline"
+    },
+    {
+     "no": "3",
+     "title": "Introductions",
+     "url": "https://www.sfmta.com/media/50590/download?inline"
+    },
+    {
+     "no": "4",
+     "title": "Comments from the Chair",
+     "url": "https://www.sfmta.com/media/50590/download?inline"
+    },
+    {
+     "no": "5",
+     "title": "2027 PCC Executive Committee and PC&O Subcommittee Meeting Dates",
+     "url": "https://www.sfmta.com/media/50590/download?inline"
+    },
+    {
+     "no": "6",
+     "title": "PC&O Subcommittee Reports",
+     "url": "https://www.sfmta.com/media/50590/download?inline"
+    },
+    {
+     "no": "7",
+     "title": "Paratransit Broker’s Report",
+     "url": "https://www.sfmta.com/media/50590/download?inline"
+    },
+    {
+     "no": "9",
+     "title": "Announcements",
+     "url": "https://www.sfmta.com/media/50590/download?inline"
+    }
+   ],
+   "projectPages": [],
+   "id": "sfmta:2026-12-09:paratransit-coordinating-council-pcc-meeting-december-9-2026",
+   "agendaPosted": true
+  },
+  {
+   "source": "bos",
+   "kind": "supervisors",
+   "body": "Public Safety and Neighborhood Services Committee",
+   "date": "2026-12-10",
+   "time": "10:00 AM",
+   "title": "Public Safety and Neighborhood Services Committee, 12/10/2026",
+   "url": "https://sfgov.legistar.com/MeetingDetail.aspx?ID=1470299&GUID=6717B818-605E-4655-86EC-0317C84481AA&Options=info|&Search=",
+   "agenda": "https://sfgov.legistar.com/View.ashx?M=A&ID=1470299&GUID=6717B818-605E-4655-86EC-0317C84481AA",
+   "items": [
+    {
+     "no": "261132",
+     "title": "Hearing to consider that the issuance of a Type-64 on-sale general theater liquor license to The Living Earth Show, doing business as Roar Shack, located at 34 7th Street (District 6), will serve the public convenience or necessity of the City and County of San Francisco.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8294669&GUID=B0FF51C2-A1C1-4AF7-8516-812AA96CC59C&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261133",
+     "title": "Hearing to consider that the issuance of a Type-90 on-sale general music venue liquor license to Hidden Frequency LLC, to do business as Hidden Frequency, located at 2500 Mission Street (District 9), will serve the public convenience or necessity of the City and County of San Francisco.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8294883&GUID=C82460A1-059B-4095-A8AB-02C4FE6044C8&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261204",
+     "title": "Hearing to consider that the issuance of a Type-90 on-sale general music venue liquor license to 1750 Crockett Lane LLC, to do business as The Valencia Room, located at 645 Valencia Street (District 9), will serve the public convenience or necessity of the City and County of San Francisco.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8307061&GUID=53CDC216-6F91-473C-83C1-F336FDCC2D10&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261171",
+     "title": "Ordinance amending the Health Code to reduce the time an animal impounded in the City animal shelter operated by the Animal Care and Control Department (ACC) must be held before being deemed abandoned; reduce the time before an animal is deemed abandoned by its owner after being delivered to ACC because the owner is unable to care for it; modify the rules concerning mandatory sterilization of pit bulls; require a person who wishes to breed dogs in the City to obtain a permit from ACC and setting the permit fee at $200; allow ACC to sterilize all dogs impounded in the City animal shelter, subject to certain exceptions; and to require ACC to report certain information concerning the impact of these amendments to the Board of Supervisors and the Mayor.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8304812&GUID=9FE2A8BC-53C4-42A2-9105-2758EE3D705E&Options=&Search=",
+     "type": "Ordinance"
+    },
+    {
+     "no": "261067",
+     "title": "Hearing on the Treatment on Demand Annual Report for Fiscal Year (FY) 2024-2025; and requesting the Department of Public Health to report.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8238567&GUID=BA491EDE-434A-4675-B231-B25556202861&Options=&Search=",
+     "type": "Hearing"
+    },
+    {
+     "no": "261271",
+     "title": "Hearing on efforts to expand behavioral health treatment bed capacity and to address the needs of individuals with severe mental illness; and requesting the Department of Public Health and Office of the Public Conservator to report.",
+     "url": "https://sfgov.legistar.com/LegislationDetail.aspx?ID=8326667&GUID=42570927-607A-4102-B19A-960C0E99E8FC&Options=&Search=",
+     "type": "Hearing"
+    }
+   ],
+   "projectPages": [],
+   "id": "bos:2026-12-10:1470299",
+   "agendaPosted": true
   },
   {
    "source": "sfmta",

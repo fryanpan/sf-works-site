@@ -1,6 +1,6 @@
 # Board of Supervisors records that name a street
 
-Generated 2026-12-04 by `tools/meetings/bos-street-records.py`. **Do not edit by hand — the next run overwrites it.**
+Generated 2026-12-05 by `tools/meetings/bos-street-records.py`. **Do not edit by hand — the next run overwrites it.**
 
 **61 records, from 1634 files read.** Two filters stand between those numbers, and both are here because the first sample of eight trusted links was eight wrong.
 
@@ -25,7 +25,7 @@ Years searched: **2019–2026**.
 | `encroachment` | 441 |
 | `street renaming` | 17 |
 | `sidewalk widening` | 72 |
-| `streetscape` | 583 |
+| `streetscape` | 584 |
 | `Slow Streets` | 87 |
 | `car-free` | 57 |
 | `street closure` | 64 |

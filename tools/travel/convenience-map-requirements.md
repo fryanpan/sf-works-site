@@ -60,6 +60,15 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 
 ## The mode boxes
 
+**R27. Muni waits as long as riders actually wait, and a crowded bus counts longer.** Each boarding adds its line's measured excess wait in that hour (TfL's method, from SFMTA's vehicle positions over the latest twelve months). Each bus ride adds MTC Travel Model One's crowding penalty for the line's measured occupancy in that direction and hour (511's occupancy reads), a published penalty, not one of ours. Light rail, the F and cable cars carry no crowding penalty, since they send no passenger counts.
+- 2026-12-03: "let's use actual wait times per line from our excess wait analysis".
+- 2026-12-05, Bryan: "Add real waits and crowding based on time of day to the convenience map."
+- Test: `py` Params.test_muni_waits_and_crowding.
+
+**R28. The map has weekday times of day: AM peak, midday, PM peak and evening.** It opens on the AM peak, the period school and commute trips fall in, and one Time of Day picker switches every figure on the page. A period moves Muni (its hour's schedule, excess wait and crowding) and walking and biking (the comfort score on its traffic); the car keeps its morning drive. The picked period is in the page's address. Another period draws no route, since the route files are the AM peak's.
+- 2026-12-05, Bryan: "And update convenience map to use different times of day (i.e. AM peak, PM peak, etc.)".
+- Test: `py` Params.test_periods; `js` R28.
+
 **R12. The Muni, Bike and Walk boxes pick the modes a resident has, and every figure is the best comfortable option among them.** All three are checked by default. With one box checked, every map equals that mode's own map. The best option is never worse than any checked mode alone, and unchecking a box never raises a share. This holds on the full map and on the overview.
 - 2026-12-02: "At the top level, can you also let me select travel modes that are available?"
 - 2026-12-04: "Oh I think it was buggy when the best available option was selected." With only Bike checked, the Work map under the best option and under Bike drew two different maps.

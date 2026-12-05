@@ -1,28 +1,29 @@
 #!/usr/bin/env python3
-"""Per Muni trip on the convenience map, the minutes each line's measured excess wait and its measured crowding add to the scheduled trip: out/convenience-map/muni-adjust.json, which convenience-map.py --muni-waits ewt|ewt-crowd adds to the Muni minutes.
+"""Per Muni trip on the convenience map, the minutes each line's measured excess wait and its measured crowding add to the scheduled trip, for one time of day: out/convenience-map/muni-adjust.json (AM peak) or out/convenience-map-periods/<period>/muni-adjust.json, which convenience-map.py adds to the Muni minutes.
 
-    ~/.venvs/sf-works-geo/bin/python tools/travel/muni-actual-waits.py --gtfs muni.zip     # Mac, light
-    ~/.venvs/sf-works-geo/bin/python tools/travel/muni-actual-waits.py --check
-    python3 tools/travel/muni-actual-waits.py --compare out/convenience-map/map.json out/convenience-map/map-ewt.json ...
+    ~/.venvs/sf-works-geo/bin/python tools/travel/muni-actual-waits.py --gtfs muni.zip [--period md]    # light
+    ~/.venvs/sf-works-geo/bin/python tools/travel/muni-actual-waits.py --check [--period md]
+    python3 tools/travel/muni-actual-waits.py --compare out/convenience-map/map-schedule.json out/convenience-map/map.json
 
 Bryan, 2026-12-03, on the convenience map's Muni times: "let's use actual wait times per line from our excess wait
-analysis", then crowding as an in-vehicle multiplier of 1.4 from our own 511 occupancy reads, buses only, with 1.2 to
-2.3 as the range. The published map stays on the schedule; the adjusted maps are written beside it (map-ewt.json,
-map-ewt-crowd-<mult>.json) by convenience-map.py.
+analysis". Then, Bryan on 2026-12-05: "Add real waits and crowding based on
+time of day to the convenience map. And update convenience map to use different times of day (i.e. AM peak, PM peak,
+etc.)". So the published map adds both, in every period convenience-map.py --period routes (lib/traffic_periods.py
+TRIP_HOURS); convenience-map.py --muni-waits schedule writes the schedule-only map-schedule.json for comparison.
 
 THE TRIPS. Every Muni trip the map uses, with the lines it rides:
   * nearest places: transit-only.json's "near" itineraries, which carry their legs [mode, route, points];
-  * high schools and commutes: out/convenience-map/muni-legs.json (convenience-map.py --muni-legs, on a VM), R5's
-    itinerary for the same pair, each leg with R5's clock time, ride and wait minutes. transit-only.json keeps only
-    minutes for these. A pair with no itinerary there is left unadjusted and counted.
+  * high schools and commutes: muni-legs.json (convenience-map.py --muni-legs, on a VM), R5's itinerary for the same
+    pair, each leg with R5's clock time, ride and wait minutes. transit-only.json keeps only minutes for these. A pair
+    with no itinerary there is left unadjusted and counted.
   Regional commutes (regional-work.json, other operators) and assigned schools are not adjusted.
 
 EACH RIDE. A leg's first and last points are R5's boarding and alighting stops, snapped to the street. Each is matched
 to the stops its route serves within MATCH_M metres in SFMTA's GTFS (the same zip as transit-only.json, checked by
 hash), and the trip pattern that serves the boarding stop before the alighting one gives the direction (GTFS
 direction_id, 0 outbound, 1 inbound). Its ride minutes: R5's own where muni-legs.json carries them, else the median
-scheduled ride between the two stops over that route's trips leaving the boarding stop 8:00 to 8:59 on the service
-date. The hour of boarding: R5's clock time where carried, else BOARD_HOUR.
+scheduled ride between the two stops over that route's trips leaving the boarding stop in the period's departure hour
+(BOARD_HOUR) on the service date. The hour of boarding: R5's clock time where carried, else BOARD_HOUR.
 
 EXCESS WAIT. Added once per boarding (transfers included): the line's weekday excess wait in the boarding hour over the
 latest twelve months in data/muni-ewt/summary/heat_line_hour.csv ("last12", periods.txt), TfL's method
@@ -32,18 +33,25 @@ meets it; an itinerary's median option often less, so on those trips the sum sti
 with no figure for that hour takes its nearest hour's (NEAREST_HOURS); a line with none is left at its schedule and
 counted. A negative figure (buses closer together than scheduled) is applied as measured.
 
-CROWDING. Per bus ride, its ride minutes times the crowded share of the line's weekday reads in that direction and
-boarding hour, from data/muni-ewt/optimizer/crowding_levels_hour.csv (tools/muni/muni-ewt/crowding_levels.py, SFMTA's
-occupancy_status in 511's vehicle positions): crowded is STANDING_ROOM_ONLY, CRUSHED_STANDING_ROOM_ONLY, FULL or
-NOT_ACCEPTING_PASSENGERS. convenience-map.py adds (multiplier - 1) times that sum, so a ride on a line crowded at a
-third of its reads counts 1 + 0.4/3 of its minutes at 1.4. Buses only: light rail, the F and cable cars send no
-passenger counts in that feed, so their rides stay at the schedule. A line-direction-hour with fewer than MIN_READS
-reads is left unadjusted and counted.
+CROWDING. A published penalty, not one of ours: MTC Travel Model One's transit crowding metric
+(github.com/BayAreaMetro/travel-model-one, utilities/RTP/metrics/transitcrowding.py, "crowdingfactor_ukdft", whose
+comment credits UK DfT), which multiplies in-vehicle time by load factor (riders over seats): from a load of 1.0 a
+seated rider's minutes count 1.08 and a standing rider's 1.50, rising by band to 1.83 and 2.37 at 2.0 and over
+(UKDFT_BANDS), averaged over the riders on board. SFMTA's buses report an occupancy level, not a count, to 511
+(data/muni-ewt/optimizer/crowding_levels_hour.csv, tools/muni/muni-ewt/crowding_levels.py), so each level stands for a
+load factor (LEVEL_LOAD): every seat taken and some standing (STANDING_ROOM_ONLY, GTFS-Realtime: "can currently
+accommodate only standing passengers") is the first band's middle, 1.1; CRUSHED_STANDING_ROOM_ONLY 1.7; FULL and
+NOT_ACCEPTING_PASSENGERS 2.0. Levels with seats free count 1.0. [inference — mine] The level-to-load reading is ours,
+and it sits at the low end, since a standing-room bus can be well past 1.2. A bus ride's penalty is its ride minutes
+times the sum over levels of the level's share of the line's weekday reads in that direction and boarding hour times
+(its factor - 1). Buses only: light rail, the F and cable cars send no passenger counts in that feed, so their rides
+carry no crowding penalty. A line-direction-hour with fewer than MIN_READS reads is left unadjusted and counted.
 
-Writes per trip [excess wait minutes, crowded ride minutes] or null (no Muni trip), plus coverage counts.
+Writes per trip [excess wait minutes, crowding penalty minutes] or null (no Muni trip), plus coverage counts.
 Checks (a failure exits 1 and keeps the old file): transit-only.json's GTFS hash matches --gtfs; every near trip with
 minutes has an entry; at least MIN_MATCH of transit legs matched to stops; excess wait per boarding within
--EWT_ABS..EWT_ABS; crowded minutes never above ride minutes. Idempotent: no run date, rounded, keys sorted.
+-EWT_ABS..EWT_ABS; a crowding penalty never above (the top factor - 1) times 60 minutes. Idempotent: no run date,
+rounded, keys sorted.
 """
 import pathlib, sys  # noqa: E401
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
@@ -61,6 +69,8 @@ import statistics
 import zipfile
 
 ROOT = pathlib.Path(paths.ROOT)
+from lib import traffic_periods  # noqa: E402
+PERIOD = traffic_periods.DEFAULT
 OUT = ROOT / "out" / "convenience-map"
 TO_FILE = OUT / "transit-only.json"
 LEGS_FILE = OUT / "muni-legs.json"
@@ -74,9 +84,25 @@ PERIODS = ROOT / "data/muni-ewt/summary/periods.txt"
 CROWD_FILE = ROOT / "data/muni-ewt/optimizer/crowding_levels_hour.csv"
 CROWD_DAYS = ROOT / "data/muni-ewt/optimizer/crowding_levels.json"
 CROWDED = ("standing_room", "crushed", "full", "not_accepting")
+# MTC Travel Model One transitcrowding.py: (load factor from, seated factor, standing factor)
+UKDFT_BANDS = ((1.0, 1.08, 1.50), (1.2, 1.23, 1.67), (1.4, 1.38, 1.85), (1.6, 1.53, 2.02), (1.8, 1.68, 2.20),
+               (2.0, 1.83, 2.37))
+LEVEL_LOAD = {"standing_room": 1.1, "crushed": 1.7, "full": 2.0, "not_accepting": 2.0}   # [inference — mine]
+
+
+def ukdft_factor(load):
+    """MTC's crowdingfactor_ukdft at a load factor: seated riders at the band's seated factor, the rest standing at its
+    standing factor, averaged over everyone on board; 1.0 with seats free."""
+    if load < 1.0:
+        return 1.0
+    _l, sit, stand = [b for b in UKDFT_BANDS if load >= b[0] - 1e-9][-1]
+    return (sit + (load - 1.0) * stand) / load
+
+
+LEVEL_FACTOR = {k: round(ukdft_factor(v), 4) for k, v in LEVEL_LOAD.items()}
 BUS_MODES = {"BUS"}
 MATCH_M = 40.0        # a leg end this close to a stop its route serves is that stop (R5 snaps stops to the street; 99% within 16 m on a sample)
-BOARD_HOUR = 8        # the hour of boarding where R5's clock time is not carried: departures run 8:00 to 8:59
+BOARD_HOUR = traffic_periods.TRIP_HOURS[PERIOD]   # the hour of boarding where R5's clock time is not carried (--period sets it)
 NEAREST_HOURS = 1     # a line with no excess wait figure in the boarding hour takes one an hour either side
 MIN_READS = 60        # crowding_by_hour.py's MIN_LINE_HOUR_READS
 MIN_MATCH = 0.97
@@ -149,7 +175,7 @@ class Gtfs:
     def ride(self, route, xy0, xy1, board_s=None):
         """(direction, scheduled ride minutes, boarding seconds) for a ride on route between the stops nearest xy0 and
         xy1, or None. The ride: the trip leaving the boarding stop first at or after board_s, else the median over
-        trips leaving it 8:00 to 8:59."""
+        trips leaving it in BOARD_HOUR."""
         key = (route, xy0, xy1, board_s)
         if key not in self._near:
             self._near[key] = self._ride(route, xy0, xy1, board_s)
@@ -177,7 +203,7 @@ class Gtfs:
                 if later:
                     c = later[0]
                     return c[2], c[1], c[0]
-            hour = [c for c in cand if 8 * 3600 <= c[0] < 9 * 3600] or cand
+            hour = [c for c in cand if BOARD_HOUR * 3600 <= c[0] < (BOARD_HOUR + 1) * 3600] or cand
             rides = sorted(c[1] for c in hour)
             dirs = collections.Counter(c[2] for c in hour)
             return dirs.most_common(1)[0][0], statistics.median(rides), None
@@ -198,7 +224,9 @@ def crowd_table():
         if r["day_type"] != "weekday":
             continue
         n = int(r["reads"])
-        out[(r["line"], int(r["direction"]), int(r["hour"]))] = (sum(int(r[k]) for k in CROWDED) / n if n else None, n)
+        # the ride's extra minutes per scheduled minute: each level's share of reads times (its factor - 1)
+        out[(r["line"], int(r["direction"]), int(r["hour"]))] = (
+            sum(int(r[k]) * (LEVEL_FACTOR[k] - 1.0) for k in CROWDED) / n if n else None, n)
     return out
 
 
@@ -224,7 +252,7 @@ def adjust(a):
         return None, None
 
     def trip(legs):
-        """[excess wait, crowded ride minutes] for one itinerary's legs."""
+        """[excess wait, crowding penalty minutes] for one itinerary's legs."""
         ew, cm = 0.0, 0.0
         for leg in legs:
             mode, route, c = leg[0], leg[1], leg[2]
@@ -310,7 +338,9 @@ def adjust(a):
                      "ewt": "%s, weekday, %s" % (EWT_FILE.relative_to(ROOT), open(PERIODS).read().split("\n")[1].strip()),
                      "crowding": "%s, weekday, %d complete days" % (CROWD_FILE.relative_to(ROOT),
                                                                     len(read(CROWD_DAYS)["complete_days"]["weekday"])),
-                     "crowded_levels": list(CROWDED), "bus_modes": sorted(BUS_MODES), "match_m": MATCH_M,
+                     "crowded_levels": list(CROWDED), "level_load": LEVEL_LOAD, "level_factor": LEVEL_FACTOR,
+                     "crowding_source": "MTC Travel Model One transitcrowding.py crowdingfactor_ukdft",
+                     "period": PERIOD, "bus_modes": sorted(BUS_MODES), "match_m": MATCH_M,
                      "board_hour": BOARD_HOUR, "min_reads": MIN_READS,
                      "legs": None if L is None else L["params"]}
     return out
@@ -334,7 +364,7 @@ def checks(d):
         flat = [x for r in v.values() for x in r] if grp == "near" else (
             [x for r in v for x in r] if grp == "high" else v)
         for x in flat:
-            if x is not None and (abs(x[0]) > EWT_ABS * 4 or x[1] < 0 or x[1] > 60):
+            if x is not None and (abs(x[0]) > EWT_ABS * 4 or x[1] < 0 or x[1] > (max(LEVEL_FACTOR.values()) - 1) * 60):
                 bad.append("%s: an adjustment out of range %s" % (grp, x))
                 break
     return bad
@@ -413,13 +443,26 @@ def compare(files):
             print("%-11s | %s" % (k, " | ".join("%.1f" % c[k] for _, c in cols)))
 
 
+def set_period(p):
+    """Point every file at the period's folder (convenience-map.py period_setup()'s) and board in its hour."""
+    global PERIOD, OUT, TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE, BOARD_HOUR
+    PERIOD, BOARD_HOUR = p, traffic_periods.TRIP_HOURS[p]
+    if p == traffic_periods.DEFAULT:
+        return
+    OUT = ROOT / "out" / "convenience-map-periods" / p
+    TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE = (OUT / f.name for f in (TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--gtfs", help="SFMTA's GTFS zip transit-only.json was routed on")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--keys", action="store_true", help="write muni-legs-keys.json, the pairs --muni-legs routes")
     ap.add_argument("--compare", nargs="+", metavar="MAP", help="print the page's headline per trip type for each map file")
+    ap.add_argument("--period", choices=sorted(traffic_periods.TRIP_HOURS), default=traffic_periods.DEFAULT,
+                    help="the time of day: its files in out/convenience-map-periods/<period>/ (AM peak: out/convenience-map/)")
     a = ap.parse_args()
+    set_period(a.period)
     if a.compare:
         return compare(a.compare)
     from lib.stable import write_json

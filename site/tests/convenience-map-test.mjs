@@ -218,5 +218,32 @@ test("R12 the mode boxes are all checked by default; R17 the share line's wordin
   assert.match(C.shareText("grocery"), /<\/b> of residents$/);
 });
 
+test("R28 every time of day the page offers has its data, and switching back restores the page's own figures", () => {
+  const ps = D.periods || [];
+  assert.ok(ps.length >= 1, `periods: ${JSON.stringify(ps)}`);
+  assert.equal(ps[0][0], "am");
+  C.setModes(7); C.setDistrict(0);
+  const own = KINDS.map((k) => citywide(k));
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  for (const [q] of ps.slice(1)) {
+    const f = path.join(path.dirname(DATA), `data-${q}.js`);
+    assert.ok(fs.existsSync(f), `no ${f}`);
+    vm.runInContext(fs.readFileSync(f, "utf8"), ctx);
+    const over = ctx.window.__cmPeriod[q];
+    assert.ok(over && over.rows && over.params, `${q}: no rows or params`);
+    assert.equal(over.params.period.id, q);
+    C.setPeriodData(over);
+    const there = KINDS.map((k) => citywide(k));
+    assert.ok(there.some((v, j) => Math.abs(v - own[j]) > 1e-6), `${q}: no figure moved`);
+    for (const k of KINDS) if (k !== "work" && over.headline) {
+      const pk = C.perKind[k];
+      assert.ok(Math.abs(pk[0] - over.headline[k]) <= Math.max(1, 0.001 * pk[1]), `${q} ${k}: page ${pk[0]} vs build ${over.headline[k]}`);
+    }
+    C.setPeriodData(null);
+    assert.deepEqual(KINDS.map((k) => citywide(k)), own, `${q}: switching back changed a figure`);
+  }
+});
+
 console.log(failed ? `${failed} failed, ${n} passed` : `all ${n} passed`);
 process.exit(failed ? 1 : 0);

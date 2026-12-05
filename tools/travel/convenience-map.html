@@ -77,8 +77,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   .panel { padding-top: 12px !important; }
   .app.multi #multi { padding-top: 10px; }
   .head h1 { padding-right: 70px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }   /* Where and the mode checkboxes share a line on a phone */
-  #car-w { grid-column: 1 / -1; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }   /* Where and Time of Day share a line on a phone */
+  #car-w, #modes-w { grid-column: 1 / -1; }   /* Where and Time of Day share a line; the checkboxes and the switch take their own */
   .app { display: flex; flex-direction: column; height: auto; }
   .side { display: contents; }
   .head { order: 1; padding: 10px 12px 0; }
@@ -108,6 +108,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       <div class="row2">
         <div><label class="pick" for="where">Choose District</label>
         <select id="where"></select></div>
+        <div id="period-w"></div>
         <div id="modes-w"></div>
         <div id="car-w"></div>
       </div>
@@ -156,6 +157,10 @@ __CORE_JS__
   var NT = C.NT, RAMP8 = C.RAMP8, CBANDS = C.CBANDS, RBANDS = C.RBANDS, NONE = C.NONE;
   var S = { kind: "all", mode: "best", sel: null, spSel: null, overview: "multiples", district: 0, rm: null };
   var q = new URLSearchParams(location.search);
+  // the time of day: the page's own period (the weekday AM peak) unless the link names another the build carries
+  var PERIOD0 = D.periods && D.periods.length ? D.periods[0][0] : null, ROUTES0 = D.routes;
+  S.period = PERIOD0;
+  (D.periods || []).forEach(function (pp) { if (pp[0] === q.get("time")) S.period = pp[0]; });
   if (q.get("overview") === "count") S.overview = "count";
   S.district = C.parseDistrict(q.get("district"));
   if (q.get("kind") === "major_park" || q.get("kind") === "park15") q.set("kind", "park50");   // old park links open the large parks
@@ -366,7 +371,7 @@ __CORE_JS__
     var p = PLACES ? Promise.resolve(PLACES) : getJSON("routes/places.json").then(function (x) { PLACES = {}; Object.keys(x).forEach(function (k) { PLACES[k] = {}; x[k].forEach(function (r) { PLACES[k][r[0]] = r; }); }); return PLACES; });
     var b = RC[i] ? Promise.resolve(RC[i]) : getJSON("routes/" + i + ".json").then(function (x) { RC[i] = x; return x; });
     setTimeout(function () { if (S.sel === i && (!RT || RT.i !== i)) { SLOW = i; card(S.sel); } }, 300);
-    Promise.all([p, b]).then(function (v) { if (S.sel !== i) return; RT = { i: i, data: v[1] }; drawRoute(); card(S.sel); })
+    Promise.all([p, b]).then(function (v) { if (S.sel !== i || !D.routes) return; RT = { i: i, data: v[1] }; drawRoute(); card(S.sel); })
       .catch(function () { if (S.sel !== i) return; RT = { i: i, data: {} }; drawRoute(); card(S.sel); });
   }
   var SPREAD = { work: 1, high: 1 };
@@ -802,7 +807,8 @@ __CORE_JS__
   function syncURL() {
     // every control in the query string, so a copied link reopens this view; other keys (the board's) are kept
     var u = new URLSearchParams(location.search);
-    ["overview", "kind", "mode", "block", "dest", "route", "district", "modes", "cut", "car", "adv"].forEach(function (k) { u.delete(k); });
+    ["overview", "kind", "mode", "block", "dest", "route", "district", "modes", "cut", "car", "adv", "time"].forEach(function (k) { u.delete(k); });
+    if (S.period !== PERIOD0) u.set("time", S.period);
     if (S.district) u.set("district", S.district);
     if (C.carParam()) u.set("car", C.carParam());
     if (C.modesParam()) u.set("modes", C.modesParam());
@@ -836,6 +842,30 @@ __CORE_JS__
   $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });
   $("about-close").addEventListener("click", function () { $("about").close(); });
   $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();
+  // Time of Day: another period's data loads by script tag (data-<period>.js beside the page; a board embed's frame
+  // can't fetch()), then replaces the figures in place. The route files are the AM peak's, so another period draws no
+  // route.
+  function loadPeriod(id) {
+    return new Promise(function (ok, no) {
+      if (id === PERIOD0 || (window.__cmPeriod && window.__cmPeriod[id])) return ok();
+      var s = document.createElement("script"); s.src = "data-" + id + ".js";
+      s.onload = function () { if (window.__cmPeriod && window.__cmPeriod[id]) ok(); else no(); }; s.onerror = no;
+      document.head.appendChild(s);
+    });
+  }
+  var syncPeriod = C.periodPicker($("period-w"), S.period, function (id) { setPeriod(id); });
+  function setPeriod(id) {
+    syncPeriod(id, true);
+    loadPeriod(id).then(function () {
+      S.period = id;
+      C.setPeriodData(id === PERIOD0 ? null : window.__cmPeriod[id]);
+      D.routes = id === PERIOD0 ? ROUTES0 : false;
+      if (id !== PERIOD0) { RT = null; S.rm = null; }
+      $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();
+      syncPeriod(S.period, false); render(); if (S.sel != null) loadRoute(S.sel);
+    }, function () { syncPeriod(S.period, false); });
+  }
+  if (S.period !== PERIOD0) { var p1 = S.period; S.period = PERIOD0; setPeriod(p1); }
   render();
 })();
 </script>

@@ -58,6 +58,30 @@ class Params(unittest.TestCase):
         self.assertEqual(p["limit_min"], 60)
 
 
+    def test_muni_waits_and_crowding(self):   # R27
+        m = MAP["params"]["muni_waits"]
+        self.assertEqual(m["setting"], "ewt-crowd")
+        self.assertEqual(m["adjust"]["crowding_source"], "MTC Travel Model One transitcrowding.py crowdingfactor_ukdft")
+        W = paths.load("muni-actual-waits.py")
+        # MTC's UK DfT bands: seated 1.08 and standing 1.50 from a load of 1.0, a rider-weighted average on board
+        self.assertEqual(W.ukdft_factor(0.9), 1.0)
+        self.assertAlmostEqual(W.ukdft_factor(1.0), 1.08)
+        self.assertAlmostEqual(W.ukdft_factor(2.0), (1.83 + 2.37) / 2)
+        self.assertEqual(m["adjust"]["level_factor"], W.LEVEL_FACTOR)
+
+    def test_periods(self):   # R28
+        self.assertEqual(MAP["params"]["period"], {"id": "am", "label": CM.PERIOD_LABEL["am"], "depart": "08:00"})
+        self.assertEqual(MAP["params"]["transit"]["departure"][11:16], "08:00")
+        self.assertEqual(list(CM.PERIOD_LABEL), CM.PERIODS)
+        for q in CM.PERIODS[1:]:
+            f = ROOT / "out/convenience-map-periods" / q / "map.json"
+            if not f.exists():   # the period builds are VM files, not tracked; the page's data-<q>.js is (js R28)
+                continue
+            d = json.loads(f.read_text())
+            self.assertEqual(d["geoid"], MAP["geoid"])
+            self.assertEqual(d["params"]["transit"]["departure"][11:13], "%02d" % CM.traffic_periods.TRIP_HOURS[q])
+
+
 class SchoolSet(unittest.TestCase):   # R3
     """Elementary and middle school: walk, bike and car go to the same SFUSD schools (dest_types()), not the walk and
     bike to the nearest of every school destinations.json lists, private and charter included (QA C1, 2026-12-04)."""

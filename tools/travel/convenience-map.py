@@ -19,12 +19,14 @@
     ... convenience-map.py --html     # rewrite index.html from the template only
     ... convenience-map.py --check    # the checks on out/convenience-map/map.json
     ... convenience-map.py --html --site   # the draft page's files, site/data/convenience-map/
-    # Muni with each line's measured excess wait, and crowding (map-ewt.json, map-ewt-crowd-<mult>.json only):
-    ... tools/travel/muni-actual-waits.py --keys                     # Mac: the school and commute pairs to route
+    # Muni's measured excess wait and crowding, which every build adds (muni-adjust.json):
+    ... tools/travel/muni-actual-waits.py --keys                     # the school and commute pairs to route
     python tools/travel/convenience-map.py --muni-legs --legs-keys muni-legs-keys.json --osm sf.osm.pbf --gtfs muni.zip  # VM
-    ... tools/travel/muni-actual-waits.py --gtfs muni.zip            # Mac: muni-adjust.json
-    ... convenience-map.py --muni-waits ewt
-    ... convenience-map.py --muni-waits ewt-crowd --crowd-mult 1.4   # and 1.2, 2.3 for the range
+    ... tools/travel/muni-actual-waits.py --gtfs muni.zip            # muni-adjust.json
+    ... convenience-map.py --muni-waits schedule                     # map-schedule.json only, for comparison
+    # each other time of day (md, pm, ev): the same steps with --period, from --routes on, on a VM, each into
+    # out/convenience-map-periods/<period>/; then the AM build's --html [--site] writes every period's page data
+    python tools/travel/convenience-map.py --period pm --routes ...; ... muni-actual-waits.py --period pm ...
 
 --site writes page.html (the template with the shared core filled in; the map head and colour tokens are left for
 the site build), data.json (the page data) and markers.json to site/data/convenience-map/, which
@@ -62,16 +64,25 @@ CAR  The Daily Trips map's car rule (full-map.py car_minutes: OpenStreetMap's dr
   with --flat-parking. Daily places reuse out/full-map/blocks.json's car
   minutes; work is driven corner to corner here (--routes).
 MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a trip that rides Muni at least once,
-  even where walking is faster (Bryan, 2026-12-02): transit_only() says how. Departures every minute from 8:00 to 8:59
-  AM on the feed's service date (out/full-map/muni-stops.json feed.serviceDate), walking at WALK_FPM, from each block's
+  even where walking is faster (Bryan, 2026-12-02): transit_only() says how. Departures every minute of the period's hour (DEPART_HHMM,
+  8:00 to 8:59 AM by default) on the feed's service date (out/full-map/muni-stops.json feed.serviceDate), walking at WALK_FPM, from each block's
   street-frontage origins (data/full-map/transit-origins.json). Up to LIMIT_MIN minutes; R5's minutes are door to
   door, so the walks to and from the stops are in them. --muni-walk scores those walks: at each tier, the extra
   minutes a walk leg takes on that tier's blocks and crossings (muni-walk.json, transit_tiers()). Muni to an assigned
   school or a job outside SF has no legs on file and isn't scored. Waits aren't scored. (--transit, the older
   Muni-or-walk matrix, is kept for transit.json, which the build still checks block order against.)
-MUNI'S ACTUAL WAITS (--muni-waits, off by default)  Bryan, 2026-12-03: "let's use actual wait times per line from our
-  excess wait analysis". ewt adds each boarding's line excess wait; ewt-crowd also counts crowded bus rides at
-  --crowd-mult. tools/travel/muni-actual-waits.py says how; the published map.json stays on the schedule.
+MUNI'S ACTUAL WAITS AND CROWDING (--muni-waits, ewt-crowd by default)  Bryan, 2026-12-03: "let's use actual wait times
+  per line from our excess wait analysis", and Bryan on 2026-12-05: "Add real
+  waits and crowding based on time of day to the convenience map". Each boarding adds its line's measured excess wait
+  in that hour, and each bus ride MTC Travel Model One's crowding penalty for the line's measured occupancy that hour;
+  tools/travel/muni-actual-waits.py says how. --muni-waits schedule or ewt writes map-<setting>.json only.
+TIME OF DAY (--period)  The same answer: "update convenience map to use different times of day (i.e. AM peak, PM peak,
+  etc.)". The weekday AM peak (the default) writes out/convenience-map/; midday, PM peak and evening
+  (lib/traffic_periods.py TRIP_HOURS) each write out/convenience-map-periods/<period>/ (period_setup()). A period
+  changes Muni (R5 departs in the period's hour, with that hour's waits and crowding) and walk and bike (the comfort
+  score on that period's traffic, TRIP_PERIOD). The car keeps the Daily Trips map's morning speed in every period,
+  for want of a source for the others, and regional commutes and assigned schools keep the AM peak's Muni. The page
+  opens on the AM peak, inline, and loads another period's data-<period>.js on the reader's pick (write_html()).
 HIGH SCHOOL (--high-schools, --high)  Bryan, 2026-12-02: "high school is like work, people go all over". A block's
   trips are its 2020 ZCTA's SFUSD 9-12 students by school (high_schools()), scored as work is (spread()).
 OTHER PLACES (--extra-places, --high, --nth)  EXTRA: major grocery, parks over 15 and over 50 acres, Golden Gate Park,
@@ -131,7 +142,8 @@ PLACES = ["grocery", "elementary", "high", "library", "park", "commercial"]
 # DEFAULT, the weekday AM peak, 6 to 9 am; tools/travel/comfort-map.py writes its factors), the window DEPART_HHMM's
 # 8:00 departure falls in, so a trip and the comfort map read the same traffic on every block (QA, 2026-12-04: on the
 # peak hour an uncounted two-lane residential street read 169 vehicles an hour, on the map about 83).
-TRIP_PERIOD = "am"
+from lib import traffic_periods  # noqa: E402
+TRIP_PERIOD = traffic_periods.DEFAULT   # --period sets it (period_setup())
 KINDS = [("grocery", "Any grocery store"), ("major", "Major grocery store"), ("elementary", "Elementary school"),
          ("middle", "Middle school"), ("high", "High school"), ("library", "Library"),
          ("park", "All parks"), ("park50", "Large parks (> 50 acres)"), ("ggp", "Golden Gate Park"),
@@ -229,7 +241,7 @@ OLDER_TOTAL_FPS, OLDER_BEHIND_FT = 3.0, 6.0   # MUTCD 2009 4E.06 para 14
 # the files --older reads from the main run unchanged (no walk_c in them, or none the comparison reads: assigned.json
 # times the assigned elementary and middle school, a side figure older_compare() leaves out, and its rerun needs r5py)
 OLDER_SHARED = ["transit.json", "transit-only.json", "regional-work.json", "high-schools.json", "assigned-schools.json",
-                "extra-places.json", "paths.json", "work-outside.json", "assigned.json"]
+                "extra-places.json", "paths.json", "work-outside.json", "assigned.json", "muni-adjust.json"]
 
 
 def older_signal_ok(width_ft, walk_s=None):
@@ -284,6 +296,36 @@ def older_setup():
     OUT = OLDER_OUT
     OUT.mkdir(parents=True, exist_ok=True)
     for f in OLDER_SHARED:
+        if (old / f).exists() and not (OUT / f).exists():
+            os.symlink(os.path.relpath(old / f, OUT), OUT / f)
+
+
+# -- time of day (--period) ---------------------------------------------------------------------------------
+# The page's periods, in its picker's order, with the picker's words (lib/traffic_periods.py TRIP_HOURS gives each
+# one's departure hour). PERIODS_OUT holds every period but the AM peak, the default, which stays in OUT.
+PERIODS = list(traffic_periods.TRIP_HOURS)
+PERIOD_LABEL = {"am": "AM peak (8 am)", "md": "Midday (noon)", "pm": "PM peak (5 pm)", "ev": "Evening (8 pm)"}
+PERIODS_OUT = ROOT / "out" / "convenience-map-periods"
+# the files a period reads from the AM peak's run unchanged: places, schools, the older Muni-or-walk matrix (block
+# order only), regional commutes (other operators, not rerouted) and the assigned schools (a side figure)
+PERIOD_SHARED = ["transit.json", "regional-work.json", "high-schools.json", "assigned-schools.json",
+                 "extra-places.json", "work-outside.json", "assigned.json"]
+
+
+def period_setup(p):
+    """--period p: Muni departs in p's hour, walk and bike read p's traffic, and (but for the AM peak) every output
+    path under OUT moves to PERIODS_OUT/p, with PERIOD_SHARED linked from the AM peak's run."""
+    global OUT, TRIP_PERIOD, DEPART_HHMM
+    TRIP_PERIOD, DEPART_HHMM = p, (traffic_periods.TRIP_HOURS[p], 0)
+    if p == traffic_periods.DEFAULT:
+        return
+    old, new = OUT, PERIODS_OUT / p
+    for k, v in list(globals().items()):
+        if isinstance(v, pathlib.Path) and v.parent == old:
+            globals()[k] = new / v.name
+    OUT = new
+    OUT.mkdir(parents=True, exist_ok=True)
+    for f in PERIOD_SHARED:
         if (old / f).exists() and not (OUT / f).exists():
             os.symlink(os.path.relpath(old / f, OUT), OUT / f)
 
@@ -436,7 +478,7 @@ def alt_key(c):
 
 COMPETITIVE_SOURCE = ("Gartsman et al. 2020, TR-D 87 (pmc.ncbi.nlm.nih.gov/articles/PMC7430282): 1.5x to 2x car "
                       "time still competitive; the strict end")
-DEPART_HHMM = (8, 0)
+DEPART_HHMM = (traffic_periods.TRIP_HOURS[TRIP_PERIOD], 0)   # --period sets it
 WINDOW_MIN = 60
 R5_WALK_KMH = WALK_FPM * 60 / 3280.84
 
@@ -1775,7 +1817,7 @@ def muni_legs(a):
     minutes, which that file keeps as minutes only, for tools/travel/muni-actual-waits.py. transit-only.json's
     nearest-place trips already carry their legs. Per (block, school) pair, the block's fastest frontage point by R5's
     Muni-or-walk matrix to that school, as transit_only() picks it; per commute pair, home corner to work corner. Then
-    _itins() over --legs-window minutes of departures from 8:00 (default WINDOW_MIN, transit_only()'s own), each leg
+    _itins() over --legs-window minutes of departures from DEPART_HHMM (default WINDOW_MIN, transit_only()'s own), each leg
     with R5's clock time, ride and wait minutes. Only pairs with a transit-only.json minute are routed, and with
     --legs-keys only those listed (muni-actual-waits.py --keys: about 45,000 of 154,000 pairs, since the itineraries
     run about 4 a second on 16 cores)."""
@@ -2168,21 +2210,20 @@ def tnear(TO, k, bi):
     return None if t > LIMIT_MIN else t
 
 
-# Muni on the schedule (the published map), or with each line's measured excess wait, or with excess wait and crowding
-# (--muni-waits; tools/travel/muni-actual-waits.py writes muni-adjust.json). Bryan, 2026-12-03: "let's use actual wait
-# times per line from our excess wait analysis", and crowding at 1.4 from our 511 occupancy reads, buses only.
-MUNI_WAITS = "schedule"
-CROWD_MULT = 1.4
+# Muni with each line's measured excess wait and crowding penalty (the published map), or with excess wait only, or on
+# the schedule (--muni-waits; tools/travel/muni-actual-waits.py writes muni-adjust.json). Bryan,
+# 2026-12-05: "Add real waits and crowding based on time of day to the convenience map."
+MUNI_WAITS = "ewt-crowd"
 MADJ = None
 MUNI_ADJUST = OUT / "muni-adjust.json"
 
 
 def muni_add(adj):
-    """The minutes muni-adjust.json adds to one Muni trip: its excess wait, and with crowding (CROWD_MULT - 1) times
-    its crowded ride minutes. A trip with no entry (no itinerary found) stays on the schedule."""
+    """The minutes muni-adjust.json adds to one Muni trip: its excess wait, and with crowding its crowding penalty
+    minutes. A trip with no entry (no itinerary found) stays on the schedule."""
     if adj is None:
         return 0.0
-    return adj[0] + ((CROWD_MULT - 1.0) * adj[1] if MUNI_WAITS == "ewt-crowd" else 0.0)
+    return adj[0] + (adj[1] if MUNI_WAITS == "ewt-crowd" else 0.0)
 
 
 def tpair(t, adj):
@@ -2686,8 +2727,8 @@ def build():
                    "car_access_min": CAR_ACCESS_MIN, "parking": PARKING, "terminal": HM.get("terminal"),
                    "no_parking": sorted(NO_PARKING), "park_source": PARK_SOURCE, "competitive": COMPETITIVE,
                    "competitive_source": COMPETITIVE_SOURCE, "transit": TO["params"], "routes": R["params"],
-                   **({} if MUNI_WAITS == "schedule" else {"muni_waits": {"setting": MUNI_WAITS, "crowd_mult": CROWD_MULT if MUNI_WAITS == "ewt-crowd" else None,
-                                                                          "adjust": MADJ["params"]}})},
+                   "period": {"id": TRIP_PERIOD, "label": PERIOD_LABEL[TRIP_PERIOD], "depart": "%02d:%02d" % DEPART_HHMM},
+                   **({} if MUNI_WAITS == "schedule" else {"muni_waits": {"setting": MUNI_WAITS, "adjust": MADJ["params"]}})},
         "t_orig": TOR,   # each block's home-end parking and walk minutes (zone TERMINAL), for the panel note
         "residents": sum(pop), "census_residents": daily["residents"],
         "commuters": sum(n for _o, _w, n in pairs) + rtot, "commuters_sf": sum(n for _o, _w, n in pairs),
@@ -2731,27 +2772,55 @@ def write_html(d):
          "import fs from 'node:fs'; const s = fs.readFileSync(%s, 'utf8'); const m = s.match(/:root\\s*\\{[^}]*\\}/); process.stdout.write(m ? m[0] : '');"
          % json.dumps(str(ROOT / "site/src/layout.mjs"))], check=True, capture_output=True, text=True).stdout
     daily = read(DAILY)
-    page = {k: v for k, v in d.items() if not k.startswith("_")}
-    page["outlines"] = outlines(d["geoid"], daily)
-    tp = d["params"]["transit"]
-    page["updated"] = {"transit_read": tp.get("gtfs_fetched") or "unknown", "service": tp["departure"][:10]}
-    page["about"] = about(d)
-    # supervisor districts for the Where picker: each block goes to the district holding its outline's centre (page side)
     sd = read(ROOT / "site/data/supervisor-districts.json")
+
+    def page_of(dd):
+        """A build's page data: map.json less its private keys, with its data date and About."""
+        pg = {k: v for k, v in dd.items() if not k.startswith("_")}
+        tp = dd["params"]["transit"]
+        pg["updated"] = {"transit_read": tp.get("gtfs_fetched") or "unknown", "service": tp["departure"][:10]}
+        pg["about"] = about(dd) + (
+            '<p>Where: a district view counts the residents of the blocks whose centre falls in that supervisor '
+            'district (<a href="%s">%s</a>, rows updated %s, read %s). Work counts commuters by their home block '
+            'group.</p>' % (sd["dataset"], sd["source"], sd["rowsUpdatedAt"], sd["read"]))
+        if SITE:   # no routes on the site (the docstring says why)
+            drawn = pg["about"].index("The map draws the route")
+            pg["about"] = (pg["about"][:drawn] + "This draft doesn't draw the route, or the circle for each work or high "
+                           "school destination: those files are too large for the site for now. "
+                           + pg["about"][pg["about"].index("The share line counts"):])
+            pg["about"] += ("<p><b>Updates.</b> This draft is a snapshot: Muni's schedule was read %s and the rest of the "
+                            "data comes from the sources named above. We rebuild it by hand; it isn't on a regular "
+                            "refresh yet.</p>" % pg["updated"]["transit_read"])
+        return pg
+    page = page_of(d)
+    page["outlines"] = outlines(d["geoid"], daily)
+    # supervisor districts for the Where picker: each block goes to the district holding its outline's centre (page side)
     page["districts"] = [{"d": x["district"], "c": x["coords"]} for x in sorted(sd["districts"], key=lambda x: x["district"])]
-    page["about"] += ('<p>Where: a district view counts the residents of the blocks whose centre falls in that supervisor '
-                      'district (<a href="%s">%s</a>, rows updated %s, read %s). Work counts commuters by their home block '
-                      'group.</p>' % (sd["dataset"], sd["source"], sd["rowsUpdatedAt"], sd["read"]))
+    # the other times of day (--period): each one's keys that differ from this build's, in data-<period>.js beside the
+    # page, which sets window.__cmPeriod[<period>] when the page adds it by script tag on the reader's pick (a board
+    # embed's frame can't fetch(), but a script tag loads)
+    where = SITE_OUT if SITE else EMBED
+    where.mkdir(parents=True, exist_ok=True)
+    page["periods"] = [[TRIP_PERIOD, PERIOD_LABEL[TRIP_PERIOD]]]
+    for q in PERIODS:
+        f = PERIODS_OUT / q / "map.json"
+        if q == TRIP_PERIOD or not f.exists():
+            continue
+        dq = read(f)
+        if dq["geoid"] != d["geoid"] or dq["kinds"] != d["kinds"] or dq["modes"] != d["modes"]:
+            sys.exit("CHECK FAILED: %s lists other blocks, trip types or modes than map.json" % f)
+        bad = checks(dq)
+        if bad:
+            sys.exit("CHECK FAILED: %s: %s" % (f, bad[0]))
+        pq = page_of(dq)
+        over = {k: v for k, v in pq.items() if page.get(k) != v}
+        (where / ("data-%s.js" % q)).write_text(
+            "window.__cmPeriod=window.__cmPeriod||{};window.__cmPeriod[%s]=%s;\n" % (
+                json.dumps(q), json.dumps(over, separators=(",", ":"), sort_keys=True).replace("<", "\\u003c")))
+        page["periods"].append([q, PERIOD_LABEL[q]])
     EMBED.mkdir(parents=True, exist_ok=True)
-    if SITE:   # no routes on the site (the docstring says why); markers beside the page
+    if SITE:   # markers beside the page
         page["routes"] = False
-        drawn = page["about"].index("The map draws the route")
-        page["about"] = (page["about"][:drawn] + "This draft doesn't draw the route, or the circle for each work or high "
-                         "school destination: those files are too large for the site for now. "
-                         + page["about"][page["about"].index("The share line counts"):])
-        page["about"] += ("<p><b>Updates.</b> This draft is a snapshot: Muni's schedule was read %s and the rest of the "
-                          "data comes from the sources named above. We rebuild it by hand; it isn't on a regular "
-                          "refresh yet.</p>" % page["updated"]["transit_read"])
         page["markers"] = write_markers(d, SITE_OUT)
     elif {k for k, _l in KINDS} <= {x[0] for x in d["kinds"]}:
         page["routes"] = write_routes(d)
@@ -3030,6 +3099,27 @@ def write_routes(d):
     return True
 
 
+def hm12(hhmm):
+    """"08:00" as "8:00 AM"."""
+    h, m = (int(x) for x in hhmm.split(":"))
+    return "%d:%02d %s" % ((h - 1) % 12 + 1, m, "AM" if h < 12 else "PM")
+
+
+def ewt_months(adj):
+    """muni-adjust.json's excess-wait window, "December 2025 to November 2026", from its params' "YYYY-MM..YYYY-MM"."""
+    m = re.search(r"(\d{4})-(\d{2})\.\.(\d{4})-(\d{2})", adj["ewt"])
+    if not m:
+        return "the latest twelve months"
+    nm = lambda y, mo: dt.date(int(y), int(mo), 1).strftime("%B %Y")   # noqa: E731
+    return "%s to %s" % (nm(m.group(1), m.group(2)), nm(m.group(3), m.group(4)))
+
+
+def crowd_days(adj):
+    """The weekdays of 511 occupancy reads behind muni-adjust.json's crowding."""
+    m = re.search(r"(\d+) complete days", adj["crowding"])
+    return int(m.group(1)) if m else 0
+
+
 def about(d):
     """The page's About this data, from the parameters the build used."""
     p = d["params"]
@@ -3083,27 +3173,35 @@ def about(d):
         % p["car_access_min"],
         "<p><b>Muni</b>: <a href='https://r5py.readthedocs.io/'>r5py</a> (Conveyal R5) on SFMTA's GTFS, a trip that "
         "rides Muni at least once, with its walks to and from the stops and its waits, even where walking the whole "
-        "way is faster: the median of the trips leaving every minute from 8:00 to 8:59 AM on %s, walking at %d feet "
-        "a minute. To a nearest place, it's the place R5's Muni-or-walk search reaches first and the median of R5's "
+        "way is faster: the median of the trips leaving every minute of the hour from %s on a weekday, %s, walking at "
+        "%d feet a minute. To a nearest place, it's the place R5's Muni-or-walk search reaches first and the median of R5's "
         "detailed itineraries that ride; to a school or a job, R5's travel time matrix where it beats walking by %d "
         "minutes, else those itineraries. The walks to and from the stops are scored like any walk. At each comfort "
         "level below, a walk leg that uses a block or crossing under that level takes the detour a comfortable walk "
         "would, and the extra minutes count against the trip. Muni to an assigned school or a job outside SF has no "
         "legs on file, so those walks aren't scored."
-        "</p>" % (tp["departure"][:10], p["walk_fpm"], WALK_MARGIN_MIN),
-        # --muni-waits: the measured waits and crowding added to the scheduled trip (muni-actual-waits.py)
+        "</p>" % (hm12(p.get("period", {}).get("depart", "08:00")), tp["departure"][:10], p["walk_fpm"], WALK_MARGIN_MIN),
+        # the measured waits and crowding added to the scheduled trip (muni-actual-waits.py)
         "" if not p.get("muni_waits") else (
-            "<p><b>Muni's actual waits</b>: each boarding adds that line's measured excess wait at that hour on "
+            "<p><b>Muni's real waits and crowding</b>: each boarding adds that line's excess wait in that hour on "
             "weekdays, how much longer riders actually waited than the schedule says, from SFMTA's vehicle positions "
-            "over the latest twelve months (<a href='https://github.com/fryanpan/sf-works-site/blob/main/tools/muni/muni-ewt/ewt_aggregate.py'>"
-            "TfL's method</a>)." + ("" if p["muni_waits"]["setting"] != "ewt-crowd" else
-            " Riding a crowded bus counts %sx its minutes, weighted by the share of that line's weekday reads in "
-            "that direction and hour that SFMTA's buses report standing room only or fuller to 511. MTC's "
-            "<a href='https://github.com/BayAreaMetro/tm2py'>tm2py</a> puts the weight where seats run out at 1.4x; <a "
-            "href='https://ideas.repec.org/a/taf/transr/v31y2011i3p379-398.html'>Wardman and Whelan (2011)</a> put "
-            "it at 1.2x for a seat on a crowded vehicle and 2.3x for standing. Light rail, the F and "
-            "cable cars report no passenger counts there, so their rides stay at the schedule's minutes."
-            % p["muni_waits"]["crowd_mult"]) + "</p>"),
+            "over %s (<a href='https://github.com/fryanpan/sf-works-site/blob/main/tools/muni/muni-ewt/ewt_aggregate.py'>"
+            "TfL's method</a>)." % ewt_months(p["muni_waits"]["adjust"]) + ("" if p["muni_waits"]["setting"] != "ewt-crowd" else
+            " Each bus ride also counts its crowding the way MTC's regional travel model does (<a "
+            "href='https://github.com/BayAreaMetro/travel-model-one/blob/master/utilities/RTP/metrics/transitcrowding.py'>"
+            "Travel Model One</a>, from UK Department for Transport values): once every seat is taken, a seated "
+            "rider's minutes count 1.08&times; and a standing rider's 1.5&times;, rising as the bus fills. SFMTA's "
+            "buses report how full they are to 511, not a count, so we read a bus with standing room only as a little "
+            "past every seat taken (%s&times; a minute on average) and a full bus as twice its seats (%s&times;), "
+            "weighted by the share of that line's weekday reports in that direction and hour, over %d weekdays. Light "
+            "rail, the F and cable cars report no passenger counts there, so their rides carry no crowding." % (
+                p["muni_waits"]["adjust"]["level_factor"]["standing_room"], p["muni_waits"]["adjust"]["level_factor"]["full"],
+                crowd_days(p["muni_waits"]["adjust"]))) + "</p>"),
+        "" if not p.get("period") else (
+            "<p><b>Time of day</b>: each weekday period times Muni in one hour, with that hour's waits and crowding: "
+            "AM peak 8 am, midday noon, PM peak 5 pm and evening 8 pm. Walk and bike are scored on that period's "
+            "traffic, as on the comfort map. The car keeps its morning drive times in every period, and jobs outside SF "
+            "and assigned schools keep the AM peak's Muni.</p>"),
         "<p><b>Walk and bike</b> on the Street Roles network the comfort score uses, walking at %d feet a minute "
         "(about 3 mph) and riding at %d mph. People differ in what they'll walk or ride on, so we count each trip by "
         "share. Our comfort score (Jensen's Danish ratings, the bike levels set to SFMTA's 2023 survey) gives every "
@@ -3242,17 +3340,18 @@ def main():
     ap.add_argument("--nth", action="store_true", help="walk, bike and car minutes to the NTH-nearest place (VM)")
     ap.add_argument("--muni-walk", action="store_true", help="the comfort of each Muni trip's walk legs, per tier (VM)")
     ap.add_argument("--muni-legs", action="store_true", help="the Muni legs behind the high school and commute minutes (VM)")
-    ap.add_argument("--legs-window", type=int, help="--muni-legs: minutes of departures from 8:00 (default WINDOW_MIN)")
+    ap.add_argument("--legs-window", type=int, help="--muni-legs: minutes of departures from DEPART_HHMM (default WINDOW_MIN)")
     ap.add_argument("--legs-walk-max", type=int,
                     help="--muni-legs: longest walk to, from or between stops, minutes (default R5's, up to LIMIT_MIN)")
     ap.add_argument("--legs-keys", help="--muni-legs: a JSON file whose \"keys\" list the pairs to route")
     ap.add_argument("--legs-only", help="--muni-legs: high, work or both, comma-separated (default both)")
     ap.add_argument("--sample", type=int, help="--muni-legs: N evenly spaced pairs only, for a timing test")
-    ap.add_argument("--muni-waits", choices=["schedule", "ewt", "ewt-crowd"], default="schedule",
-                    help="Muni minutes on the schedule (the published map), plus each line's measured excess wait, or "
-                         "plus excess wait and crowding (muni-adjust.json); not schedule writes map-<setting>.json only")
-    ap.add_argument("--crowd-mult", type=float, default=1.4,
-                    help="--muni-waits ewt-crowd: the in-vehicle multiplier for a crowded ride (default 1.4)")
+    ap.add_argument("--muni-waits", choices=["schedule", "ewt", "ewt-crowd"], default="ewt-crowd",
+                    help="Muni minutes plus each line's measured excess wait and crowding penalty (muni-adjust.json, the "
+                         "published map), plus excess wait only, or on the schedule; not ewt-crowd writes map-<setting>.json only")
+    ap.add_argument("--period", choices=PERIODS, default=traffic_periods.DEFAULT,
+                    help="the weekday time of day: departures in its hour, walk and bike on its traffic; but for am, "
+                         "every file goes to out/convenience-map-periods/<period>/")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--html", action="store_true")
     ap.add_argument("--site", action="store_true", help="with --html: the draft page's files, to site/data/convenience-map/")
@@ -3269,8 +3368,13 @@ def main():
     ap.add_argument("--all-ages-compare", action="store_true",
                     help="out/convenience-map-all-ages/compare.json: the default model against each all-ages group")
     a = ap.parse_args()
-    global PARKING, SITE, MUNI_WAITS, CROWD_MULT
+    global PARKING, SITE, MUNI_WAITS
     SITE = a.site
+    if a.period != traffic_periods.DEFAULT:
+        if a.site or a.html or a.older or a.profile != "default":
+            sys.exit("--period writes map.json to out/convenience-map-periods/<period>/ only; the AM build's --html "
+                     "writes every period's page data")
+        period_setup(a.period)
     if a.older_compare:
         from lib.stable import write_json
         d = older_compare()
@@ -3294,10 +3398,10 @@ def main():
         if a.site or a.html or a.check:
             sys.exit("--older writes map.json to out/convenience-map-older/ only; no page, no --site")
         older_setup()
-    if a.muni_waits != "schedule":
-        MUNI_WAITS, CROWD_MULT = a.muni_waits, a.crowd_mult
+    if a.muni_waits != "ewt-crowd":
+        MUNI_WAITS = a.muni_waits
         from lib.stable import write_json
-        name = "map-ewt.json" if a.muni_waits == "ewt" else "map-ewt-crowd-%s.json" % a.crowd_mult
+        name = "map-%s.json" % a.muni_waits
         d = build()
         bad = checks(d)
         for b in bad:
@@ -3345,7 +3449,7 @@ def main():
         return
     if not a.html:
         write_json(str(MAP), d, separators=(",", ":"), sort_keys=True)
-    if OLDER or AA:
+    if OLDER or AA or TRIP_PERIOD != traffic_periods.DEFAULT:
         return print("wrote %s" % MAP, file=sys.stderr)
     write_html(d)
     print("wrote %s and %s" % (MAP, SITE_OUT if SITE else EMBED / "index.html"), file=sys.stderr)

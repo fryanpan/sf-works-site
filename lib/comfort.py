@@ -1330,8 +1330,17 @@ def load_one_way_lanes(B, path=ONE_WAY_LANES):
     return changed
 
 
-def period_factors(B, period, path=PERIOD_FACTORS):
+def period_factors_path(period):
+    """tools/travel/comfort-map.py's factors file for a period: PERIOD_FACTORS for the default, else beside it."""
+    import traffic_periods
+    if period == traffic_periods.DEFAULT:
+        return PERIOD_FACTORS
+    return os.path.join(os.path.dirname(PERIOD_FACTORS), "factors-%s.json" % period)
+
+
+def period_factors(B, period, path=None):
     """([traffic factor], [speed factor]) per block for a time of day, from tools/travel/comfort-map.py's file."""
+    path = path or period_factors_path(period)
     with open(path, encoding="utf-8") as fh:
         d = json.load(fh)
     if d["period"] != period:

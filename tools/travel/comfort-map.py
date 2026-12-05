@@ -548,7 +548,7 @@ def citywide(B, ps):
     return out
 
 
-def build(use_mapillary=True):
+def build(use_mapillary=True, factors_only=False):
     sys.path.insert(0, str(ROOT / "lib"))
     import comfort
     import traffic_periods as TP
@@ -568,14 +568,17 @@ def build(use_mapillary=True):
     per = {p["id"]: p for p in tp["periods"]}
     dflt = per[TP.DEFAULT]
     cnet = cnet0.with_changes(factor=tp["f"][TP.DEFAULT], speed_factor=tp["g"][TP.DEFAULT], tod=True)
-    # the default period's factors, for the trip tools to score on this network (comfort.load(period=...))
+    # every period's factors, for the trip tools to score on this network (comfort.load(period=...)): the default's in
+    # comfort.PERIOD_FACTORS, each other in comfort.period_factors_path(id) (the convenience map's --period)
     from lib.stable import write_json
     os.makedirs(os.path.dirname(comfort.PERIOD_FACTORS), exist_ok=True)
-    write_json(comfort.PERIOD_FACTORS, {"about": "Per-block traffic (f) and speed (g) factors for one time of day, from "
-                                        "tools/travel/comfort-map.py (lib/traffic_periods.py); comfort.load(period=) "
-                                        "applies them.", "period": TP.DEFAULT, "cnn": B["cnn"],
-                                        "f": [float(x) for x in tp["f"][TP.DEFAULT]],
-                                        "g": [float(x) for x in tp["g"][TP.DEFAULT]]}, separators=(",", ":"))
+    for pid in sorted(tp["f"]):
+        write_json(comfort.period_factors_path(pid), {
+            "about": "Per-block traffic (f) and speed (g) factors for one time of day, from tools/travel/comfort-map.py "
+                     "(lib/traffic_periods.py); comfort.load(period=) applies them.", "period": pid, "cnn": B["cnn"],
+            "f": [float(x) for x in tp["f"][pid]], "g": [float(x) for x in tp["g"][pid]]}, separators=(",", ":"))
+    if factors_only:
+        return None
     nodes = RT.node_xy(S)
     lay = read(TRAFFIC)
     layer_row = {r["cnn"]: r for r in lay["blocks"]}
@@ -1232,7 +1235,11 @@ def main():
     ap.add_argument("--no-mapillary", action="store_true", help="skip the Mapillary coverage tiles")
     ap.add_argument("--html", action="store_true", help="rewrite index.html from the template, and districts.json, only")
     ap.add_argument("--site", action="store_true", help="write to site/data/comfort-map/ for the draft page")
+    ap.add_argument("--factors", action="store_true",
+                    help="write every period's traffic and speed factors (data/extract/traffic-periods/) only")
     a = ap.parse_args()
+    if a.factors:
+        return build(factors_only=True)
     global OUT, SITE
     if a.site:
         OUT, SITE = SITE_OUT, True

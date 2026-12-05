@@ -167,14 +167,13 @@ COMFORT_PCT = 70          # a block or move counts as comfortable when at least 
 LIMIT_MIN = 60            # longest trip timed, as the Daily Trips map's Muni matrix
 CAR_FIXED_MIN = 3.0       # school-sim.py's CAR_FIXED_MIN inside full-map.py's car minutes, taken out here
 # The car's moving minutes on general trips, fit to Google Routes (QA test A8): CAR_A_MIN plus the routed metres at
-# CAR_MOVE_MPH, on OSM's drive network with its one-way streets kept (full-map.py drive_graph(directed=True)), each end
-# on the nearest street (CAR_EDGE_SNAP). The
+# CAR_MOVE_MPH, on OSM's drive network with its one-way streets kept (full-map.py drive_graph(directed=True)). The
 # fit is Google's traffic-aware 8 AM drive (Wed 9 Dec 2026) on 150 trips of the map's own kinds from population-
 # weighted blocks, least squares on the log ratio (sf-works scripts/research/convenience-map-a8-google-check.py fit);
 # the A8 retest draws other blocks. School Trips' rule (1.68 + 0.955 x minutes at 13.4 mph) was fit to longer trips
 # at the school bell and put every drive at 1.7 minutes or more, where Google drives a short block in under one.
-CAR_A_MIN = 0.54
-CAR_MOVE_MPH = 10.51
+CAR_A_MIN = 0.48
+CAR_MOVE_MPH = 11.45
 # Each end of a drive joins the nearest street at its nearest point (full-map.py drive_graph(edge_snap=True)), as
 # Google starts a drive on the street in front of the address, and the straight gap to the street isn't driven (the
 # zone's TERMINAL time is the walk between car and door). Joining at the nearest node instead sent short drives round

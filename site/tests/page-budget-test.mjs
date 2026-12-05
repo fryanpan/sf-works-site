@@ -4,18 +4,18 @@
 //
 //   1. Files: dist/ holds at most 20,000 files, Cloudflare Workers' static asset limit on the Free plan.
 //   2. Weight, every page: what a page downloads before anyone touches it, compressed as Cloudflare serves it
-//      (brotli), at most TOTAL_KIB in all and SCRIPT_KIB of it script. Only this site's own files count: requests
-//      to other hosts (map tiles, fonts, analytics) load but aren't counted, and their hosts are listed.
+//      (brotli), at most TOTAL_KIB in all and SCRIPT_KIB of it script. This site's files count, and other hosts'
+//      scripts and stylesheets (MapLibre); other hosts' tiles, fonts and data load but aren't counted, and are listed.
 //   3. Speed, on a mid-range phone over 4G (Lighthouse's mobile profile: 150 ms round trip, 1.6 Mbps down,
 //      750 kbps up, the CPU slowed 4x, 390 px wide): for each page in TIMED, the largest paint within LCP_MS and the
 //      main thread quiet (no task over 50 ms for 2 s, Lighthouse's old Time to Interactive without the network rule)
-//      within TTI_MS. On the map pages, a tap on the map shows its answer within TAP_MS (the longest Event Timing
-//      entry of the tap, which is what INP measures), and on the convenience map a tap on a block fetches at most
+//      within TTI_MS. On the map pages, a tap on the map shows its answer within TAP_MS (the later of the longest
+//      Event Timing entry of the tap, which is what INP measures, and the first frame that shows the answer), and on the convenience map a tap on a block fetches at most
 //      PER_TAP_KIB and draws the route within ROUTE_MS of the tap.
 //
 // A page over a budget fails, unless tests/page-budget-exceptions.json lists it with the figure it may not exceed
-// and why; a listed page that goes over its own figure fails, and so does one that now meets the budget, so the
-// list only shrinks. Run after `npm run build`:
+// and why; a listed page that goes over its own figure fails, and so does one whose weight now meets the budget, so
+// the list only shrinks. Run after `npm run build`:
 //
 //   node tests/page-budget-test.mjs [--weight-only | --timed-only] [--only /path/]
 
@@ -58,7 +58,10 @@ function budget(path, key, value, limit, unit) {
   report.push({ path, key, value: Math.round(value), limit: exc ?? limit, unit });
   if (exc == null) return check(value <= limit, `${path}: ${key} ${Math.round(value)} ${unit} over the ${limit} ${unit} budget`);
   check(value <= exc, `${path}: ${key} ${Math.round(value)} ${unit} over its listed ${exc} ${unit} (page-budget-exceptions.json)`);
-  check(value > limit, `${path}: ${key} ${Math.round(value)} ${unit} now meets the ${limit} ${unit} budget: take it out of page-budget-exceptions.json`);
+  // a weight is exact, so a listed page that now meets its budget must come off the list; a time varies from run to
+  // run, so one that meets it is only reported
+  if (unit === "KiB") check(value > limit, `${path}: ${key} ${Math.round(value)} ${unit} now meets the ${limit} ${unit} budget: take it out of page-budget-exceptions.json`);
+  else if (value <= limit) console.log(`  note: ${path} ${key} ${Math.round(value)} ${unit} met the ${limit} ${unit} budget this run`);
 }
 
 // -- dist/, served as Cloudflare serves it: brotli for text, a folder's index.html for its address -----------------
@@ -95,7 +98,9 @@ async function track(page) {
   cdp.on("Network.requestWillBeSent", (e) => reqs.set(e.requestId, { type: e.type, url: e.request.url }));
   cdp.on("Network.loadingFinished", (e) => {
     const q = reqs.get(e.requestId) || {};
-    if (!String(q.url).startsWith(BASE)) { if (/^https?:/.test(q.url)) t.blocked.add(new URL(q.url).host); return; }
+    // another host's script or stylesheet (MapLibre from unpkg) counts, since every load needs it; its map tiles,
+    // fonts and data requests vary with the key and the network, so they don't
+    if (!String(q.url).startsWith(BASE) && q.type !== "Script" && q.type !== "Stylesheet") { if (/^https?:/.test(q.url)) t.blocked.add(new URL(q.url).host); return; }
     t.total += e.encodedDataLength; t.requests++; t.after += e.encodedDataLength;
     if (q.type === "Script") t.script += e.encodedDataLength;
   });
@@ -192,22 +197,29 @@ if (doTimed) {
       if (pt) {
         await page.waitForTimeout(500);
         await page.evaluate(() => {
-          window.__perf.events = []; window.__route = null;
-          const map = document.getElementById("map").sfGL;
+          window.__perf.events = []; window.__route = null; window.__seen = null;
+          const map = document.getElementById("map").sfGL, panel = document.getElementById("panel"), text0 = panel && panel.innerText;
           const ids = ["rt-line", "rt-walk", "rt-line-b", "rt-walk-b"];
+          // the first frame that shows the tap's answer: the panel changed, or the tapped block outlined
+          (function seen() { if ((panel && panel.innerText !== text0) || (map.getLayer("b-sel") && map.queryRenderedFeatures({ layers: ["b-sel"] }).length)) window.__seen = performance.now(); else requestAnimationFrame(seen); })();
           (function watch() { const l = ids.filter((x) => map.getLayer(x)); if (l.length && map.queryRenderedFeatures({ layers: l }).length) window.__route = performance.now(); else requestAnimationFrame(watch); })();
         });
         t.after = 0;
         await page.touchscreen.tap(pt.x, pt.y);
         await page.waitForTimeout(how === "block" ? 4000 : 1500);
-        const ev = await page.evaluate(() => ({ events: window.__perf.events, route: window.__route }));
+        const ev = await page.evaluate(() => ({ events: window.__perf.events, route: window.__route, seen: window.__seen,
+          fetches: performance.getEntriesByType("resource").filter((r) => /\/routes\//.test(r.name)).map((r) => [r.name.replace(/.*\/routes\//, ""), Math.round(r.startTime), Math.round(r.responseEnd), r.encodedBodySize]) }));
         const tapEv = ev.events.filter((e) => /pointer|touch|click/.test(e[0]));
         const t0 = tapEv.length ? Math.min(...tapEv.map((e) => e[1])) : null;
-        budget(p, "tap_ms", tapEv.reduce((m, e) => Math.max(m, e[2]), 0), BUDGET.TAP_MS, "ms");
+        // the slower of the tap's own event handling (Event Timing, as INP counts it) and its first visible answer
+        check(ev.seen != null && t0 != null, `${p}: a tap shows an answer`);
+        budget(p, "tap_ms", Math.max(tapEv.reduce((m, e) => Math.max(m, e[2]), 0), ev.seen != null && t0 != null ? ev.seen - t0 : 0), BUDGET.TAP_MS, "ms");
         if (how === "block") {
           budget(p, "tap_kib", t.after / 1024, BUDGET.PER_TAP_KIB, "KiB");
           check(ev.route != null && t0 != null, `${p}: a tap on a block draws its route`);
           if (ev.route != null && t0 != null) budget(p, "route_ms", ev.route - t0, BUDGET.ROUTE_MS, "ms");
+          // where the time goes: each route fetch's start and end, from the tap
+          console.log(`  ${p}: tap at 0; ` + ev.fetches.map((x) => `${x[0]} ${x[1] - Math.round(t0)} to ${x[2] - Math.round(t0)} ms (${x[3]} B)`).join("; ") + `; route drawn ${Math.round(ev.route - t0)} ms`);
         }
       }
     }

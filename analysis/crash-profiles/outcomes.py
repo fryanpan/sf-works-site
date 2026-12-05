@@ -695,9 +695,9 @@ COMFORT_RULE = {
     "fixed-speed-cameras": "SF's 33 camera sites cut the 85th percentile 12% to 14% on their blocks" + SPEED_NOTE,
     "area-wide-engineered-20mph-zones": "humps and tables on residential 25 mph streets cut the 85th percentile 3 to 7 mph" + SPEED_NOTE,
     "vertical-calming-residential": "humps on every residential street cut the 85th percentile 3 to 7 mph" + SPEED_NOTE,
-    "all-way-stop-conversion": "every two-way stop becomes an all-way stop; walking across an all-way stop scores below an "
-                               "uncontrolled crossing with the same traffic, as SF's per-walker crash rate at all-way stops "
-                               "places it (lib/comfort.py), so walking loses comfort",
+    "all-way-stop-conversion": "every two-way stop becomes an all-way stop; walking across an all-way stop scores like a "
+                               "signal on the same street, and never below the same crossing with no stop sign "
+                               "(lib/comfort.py), so walking across the street that gains a stop keeps or gains comfort",
     "new-traffic-signal": "every unsignalized corner on an arterial gets a signal, scored by the HCM's signal models: a "
                           "signal doesn't make a wide, busy street comfortable to cross",
     "pedestrian-hybrid-beacon": "every unsignalized corner on an arterial gets a beacon, scored for walking as a signal by "

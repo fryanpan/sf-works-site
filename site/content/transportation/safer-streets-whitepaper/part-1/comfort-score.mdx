@@ -60,7 +60,7 @@ The Danish models come from S. U. Jensen's studies, where randomly chosen Danes 
 | Control on the street crossed    | Walking, quiet or busy                           | Biking, quiet or busy |
 | -------------------------------- | ------------------------------------------------ | --------------------- |
 | No signal or stop                | Marked crosswalk 89% or 84%, unmarked 79% or 71% | 66% or 48%            |
-| All-way stop                     | 81% or 74%                                       | 66% or 48%            |
+| All-way stop                     | Its signal score, never below the no signal or stop level | 66% or 48%            |
 | A stop sign for that street only | 81% or 74%                                       | Not scored            |
 | Signal                           | Its own Highway Capacity Manual score            | 53% or 45%            |
 
@@ -93,7 +93,7 @@ Each part of the score is one of five kinds. **Set to SF's survey** means we adj
 | Seniors' walk time at signals                                | Default                                   | We hold no SF signal timing, so every signal gets the same assumed walk and cycle times |
 | Bike left turns                                              | Published model, our conversion           | A risk rating placed on the comfort scale                    |
 | Quiet residential streets with no bike lane                  | Our assumption                            | The survey asked about sharing the lane (24%) but showed no quiet residential street, so these may be more comfortable than we score |
-| Stop signs                                                   | Our assumption                            | Walking across a street with a stop sign, and biking across an all-way stop, score as the average crossing with no signal or stop: 81% or 74% walking, 66% or 48% biking. Riding past a side street's stop sign isn't scored. Drivers rolling through stops aren't modelled |
+| Stop signs                                                   | Our assumption                            | Walking across an all-way stop scores like a signal on the same street, and never below the same crossing with no stop sign. Walking across a stopped side street, and biking across an all-way stop, score as the average crossing with no signal or stop: 81% or 74% walking, 66% or 48% biking. Riding past a side street's stop sign isn't scored. Drivers rolling through stops aren't modelled |
 | Traffic on residential streets                               | Default                                   | Only about a third of residential street miles have a count or a modelled figure. The rest take an estimate from the parallel main street or a typical value for their street type |
 | Speeds                                                       | Default                                   | Measured on about 1,000 of 15,000 blocks. Elsewhere the posted limit times the typical ratio of measured to posted speed |
 | A trip scored by its worst part                              | Our assumption                            | Assumes the same people feel uncomfortable everywhere along a route, so the figures are an upper bound |

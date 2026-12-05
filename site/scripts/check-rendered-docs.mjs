@@ -162,11 +162,9 @@ async function load(tab, url, width) {
   await Promise.race([loaded, sleep(30000)]);
 }
 
-// Scroll through a screen at a time so lazy frames load, then wait for them and their height messages. Every
-// part of the page passes through the screen, and a frame the scroll failed to start fails the check below rather
-// than passing it, so the pause per screen is only what the browser needs to notice the frame.
+// Scroll through so lazy frames load, then wait for them and their height messages.
 async function settle(tab, frameSel) {
-  await tab.ev(`(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } scrollTo(0, 0); })()`);
+  await tab.ev(`(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); })()`);
   for (let i = 0; i < 40; i++) {
     const ready = await tab.ev(`(() => { const fs = [...document.querySelectorAll(${JSON.stringify(frameSel)})]; return fs.every((f) => { try { return f.contentDocument && f.contentDocument.readyState === "complete" && f.contentDocument.body && f.contentDocument.body.children.length > 0; } catch (e) { return false; } }); })()`);
     if (ready) break;

@@ -516,9 +516,8 @@ SF_EVIDENCE = {
 # lane's low or 1 - hi, whichever is less hopeful, and the high the study's own middle. Every other fix keeps the
 # study's middle and SF_EVIDENCE's low. The per-tool test is in sf-works research/notes/street-safety-2026-11/
 # 2026-12-04-sf-effect-sizes.mdx and data/evidence/sf-effect-sizes.json. unit, when set, limits a result to the
-# groups whose effect unit matches it (the LTN cells' inside effect, not their boundary roads).
-_SLOW = ("19 Slow Streets, Empirical Bayes against comparison streets, 2017 to 2019 before and 2022 to 2025 after: "
-         "injury crashes 0.73 (0.58 to 0.88); the four opened in 2023 give 0.72 (0.37 to 1.07); traffic at 0.38 of before")
+# groups whose effect unit matches it. Slow Streets, the LTN rows and Market Street don't qualify: the Slow Streets
+# windows can't separate the 2020-21 openings from the traffic collapse, and Market Street has no placebo run.
 SF_MIDDLE = {
     "lane-reduction-road-diet": {"ratio": 1.006, "lo": 0.919, "hi": 1.092, "unit": None,
                                  "what": "16 road diet corridors, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 1.01 (0.92 to 1.09), placebo 0.98 (0.89 to 1.07)"},
@@ -526,15 +525,14 @@ SF_MIDDLE = {
                                                "what": "31 quick-build corridors, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 1.02 (0.95 to 1.09), placebo 0.98 (0.91 to 1.05)"},
     "red-transit-lanes": {"ratio": 0.855, "lo": 0.781, "hi": 0.929, "unit": None,
                           "what": "12 red transit lane stretches, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 0.86 (0.78 to 0.93), placebo 1.01 (0.91 to 1.10); the lanes built 2014 to 2019 alone give 0.83 (0.68 to 0.97)"},
-    "ltn-cell-program-citywide": {"ratio": 0.73, "lo": 0.58, "hi": 0.88, "unit": r"inside the cell",
-                                  "what": "SF's nearest version, Slow Streets: " + _SLOW},
-    "ltn-cells-calmed-bike-corridors": {"ratio": 0.73, "lo": 0.58, "hi": 0.88, "unit": r"inside the cell",
-                                        "what": "SF's nearest version, Slow Streets: " + _SLOW},
 }
 
 
 def sf_middle(ev, eff):
-    """The effect with SF's result as its middle, the study's middle as its high and the less hopeful low."""
+    """The effect with SF's result as its middle, the study's middle as its high and the less hopeful low. SF's results
+    count all injury crashes, so an effect scoped to KSI only or mixed would be overwritten wrongly: stop instead."""
+    if eff.get("scope") != "all":
+        raise SystemExit("SF_MIDDLE: effect scope %r, SF's result is for all injury crashes" % eff.get("scope"))
     mid = 1 - ev["ratio"]
     k = {"low": min(eff["low"], 1 - ev["hi"], mid), "mid": mid, "high": max(eff["mid"], mid)}
     out = {q: round(v, 6) for q, v in k.items()}
@@ -2063,6 +2061,8 @@ def main():
             sf_note = None
             sm = SF_MIDDLE.get(cid)
             if eff is not None and sm and (sm["unit"] is None or re.search(sm["unit"], str(e.get("unit") or ""))):
+                if speed_note:
+                    raise SystemExit("SF_MIDDLE: %s has a speed_change effect, which SF's result would overwrite" % cid)
                 sf_note = {"sf_result": sm["what"], "sf_middle": round(1 - sm["ratio"], 4), "lane_mid": eff["mid"],
                            "source": _SF_SRC,
                            "applied": "middle set to SF's result, the study's middle kept as the high (ruling of 2026-12-05)"}

@@ -1,0 +1,91 @@
+// About the data for Muni Changes for a Neighborhood: what the planner counts, how a change is routed, how close the
+// routing came to SFMTA's own figures, and what it can't tell you. tools/muni/area-scenarios/ holds the long form in
+// each script's docstring; the figures here are read from the data files.
+
+import fs from "node:fs";
+import nodePath from "node:path";
+import { page } from "../layout.mjs";
+import { DATA } from "../travel-maps.mjs";
+
+export const path = "/transportation/muni/area-planner/about";
+export const file = "transportation/muni/area-planner/about/index.html";
+export const sitemap = false;
+
+const INDEX = JSON.parse(fs.readFileSync(nodePath.join(DATA, "muni-area-planner", "index.json"), "utf8"));
+const CAL = INDEX.calibration || {};
+const n = (v) => Math.round(v).toLocaleString("en-US");
+const k = (v) => `${Math.round(v / 1000).toLocaleString("en-US")},000`;
+
+function equityTable() {
+  const E = CAL.equity_strategy;
+  if (!E) return "<p>The check against SFMTA's figures hasn't run yet.</p>";
+  const run = E.runs["single 4:00 pm"];
+  const rows = Object.entries(run).map(([nb, r]) => `<tr><td>${nb}</td>${r.sfmta.map((s, i) => `<td>${k(s)}</td><td>${k(r.ours[i])}</td>`).join("")}</tr>`).join("");
+  return `<table class="tbl"><thead><tr><th>Neighborhood</th><th>SFMTA 30 min</th><th>Ours</th><th>SFMTA 45 min</th><th>Ours</th><th>SFMTA 60 min</th><th>Ours</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function changeText() {
+  const C = CAL.service_change;
+  if (!C) return "<p>The check against a past service change hasn't run yet.</p>";
+  return Object.values(C).map((c) => {
+    const w = c.commute;
+    return `<p>The ${c.route} in ${c.area}: its 7 to 9 AM trips went from ${c.am_trips[0]} on ${c.days[0]} to ${c.am_trips[1]} on ${c.days[1]}. Setting the planner's frequency to that rise on the earlier schedule changed the neighborhood's commutes by ${w.lever_mean_change} minutes on average, against ${w.real_mean_change} minutes when we routed the later schedule as it ran, a typical gap of ${w.weighted_mae} minutes a trip (correlation ${w.corr ?? "n/a"}, ${n(w.pairs)} home and work pairs). The later schedule changed other lines too, so part of the real change isn't the ${c.route}'s.</p>`;
+  }).join("");
+}
+
+function checksText() {
+  const add = [], intp = [];
+  for (const c of Object.values(INDEX.checks || {})) {
+    for (const r of Object.values(c.additivity || {})) add.push(r);
+    for (const r of Object.values(c.interpolation || {})) intp.push(r);
+  }
+  const sum = (rs) => {
+    const p = rs.reduce((a, r) => a + r.people, 0), m = rs.reduce((a, r) => a + r.people * (r.mean_abs_minutes || 0), 0);
+    return { people: p, minutes: p ? (m / p).toFixed(1) : "0", flips: rs.reduce((a, r) => a + r.people_verdict_differs, 0) };
+  };
+  if (!add.length && !intp.length) return "";
+  const A = sum(add), B = sum(intp);
+  return `<p>To check the adding up, we routed ${add.length} pairs of changes together: over the ${n(A.people)} trips they moved, the sum of the separate changes was off by ${A.minutes} minutes a trip on average, and called ${n(A.flips)} people's trips differently. Routing ${intp.length} lines at 15% faster against the page's halfway point to 30% was off by ${B.minutes} minutes a trip, ${n(B.flips)} people's verdicts.</p>`;
+}
+
+export function render() {
+  const body = `<div class="nt-about">
+<h1>About the Muni Changes for a Neighborhood Data</h1>
+<p class="lede">What <a href="/transportation/muni/area-planner">Muni Changes for a Neighborhood</a> counts, and what it can't tell you.</p>
+
+<h2>What It Counts</h2>
+<p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. Each high school trip is an SFUSD 9th to 12th grader's trip from their home zip code to their school, from <a href="https://www.sfusd.edu/">SFUSD's 2025-26 enrollment dashboard</a>. A trip counts as convenient by Muni when Muni takes no more than 1.5 times as long as driving for a commute, or twice as long as being driven to school. Those are the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map's own rules, and the car and Muni minutes are that map's: the drive includes parking at both ends, and Muni includes each line's measured excess wait and crowding.</p>
+<p>The split by car at home uses each home tract's share of workers in households with no vehicle (commutes) or of households with no vehicle (school trips), from the <a href="https://data.census.gov/table/ACSDT5Y2023.B08141">ACS 2019-2023</a>. It's an estimate: a tract's share stands in for each of its trips.</p>
+
+<h2>How a Change Is Routed</h2>
+<p>We route Muni with <a href="https://r5py.readthedocs.io/">r5py</a>, the open version of Conveyal's R5 engine, on SFMTA's schedule and OpenStreetMap, leaving every minute from 8:00 to 8:59 AM on a weekday and taking the middle trip time, the averaging <a href="https://d1rbsgppyrdqq4.cloudfront.net/s3fs-public/c160/TRB_17-06602_TRR_manuscript_preprint.pdf">Conway, Byrd and van der Linden (2017)</a> recommend. Each change is one of <a href="https://docs-1jzvavjrk-conveyal.vercel.app/edit-scenario/modifications">Conveyal's scenario edits</a>, applied to the network and routed in full from every home in the neighborhood:</p>
+<ul>
+<li><strong>Buses per hour</strong> adds scheduled trips into each gap, at double and triple the service. Between those, the change scales with the share of the headway removed.</li>
+<li><strong>Faster riding</strong> cuts the time between stops by 30%, inside the neighborhood or on the whole line, and the page scales it for smaller cuts. SFMTA's red lanes have measured up to 14% on <a href="https://sfmta.com/media/4649/download">Church Street</a>, and Van Ness BRT up to 36%.</li>
+<li><strong>Fewer stops here</strong> drops the line's stops in the neighborhood that sit within 1,000 feet of the last stop kept, saving each trip 20 seconds a stop. That spacing and saving are our assumptions.</li>
+<li><strong>Direct route</strong> runs a new bus every 10 minutes from the neighborhood's busiest stop toward the place its commuters most often go without a quick Muni trip, at 9 mph. It's an example to test, not a proposal.</li>
+</ul>
+<p>Changes to different lines add up. A trip's new Muni time is today's map time plus the change R5 finds, so the measured waits and crowding stay as they are. That's conservative: more buses usually means shorter excess waits and less crowding.</p>
+${checksText()}
+
+<h2>How Close the Routing Comes</h2>
+<p>SFMTA's <a href="https://www.sfmta.com/media/44786/download">Muni Service Equity Strategy</a> (Appendix B) counts jobs reachable by Muni from each equity neighborhood's tract centers at 4 pm on a Wednesday, walking at about 3 mph, on September 2025's schedule. We ran the same on 511's archived schedule for 17 September 2025:</p>
+${equityTable()}
+<p>We read SFMTA's neighborhoods as SF Planning's Analysis Neighborhoods, since the report doesn't list its tracts, and SFMTA's tool sweeps a travel shed from one start time on its own walking network, so the figures can't match exactly.</p>
+${changeText()}
+
+<h2>Riders and Car Trips</h2>
+<p>Car trips replaced come only from measured elasticities, the same chain our stack ranking uses (<a href="https://ww2.arb.ca.gov/sites/default/files/2020-06/Impacts_of_Transit_Service_Strategies_on_Passenger_Vehicle_Use_and_Greenhouse_Gas_Emissions_Technical_Background_Document.pdf">Handy and others, 2013</a>): ridership rises 0.3%, 0.5% or 1.0% for each 1% more service, and 0.4%, 0.5% or 0.6% for each 1% less riding time, and 10%, 30% or 50% of new rides replace a car trip, weighted by car ownership along the line. The page shows the middle figure; for more buses the low end is about a fifth of it and the high end about four times it. It counts new riders anywhere on the line, so it can rise while no resident here gains a convenient trip. Fewer stops and a new route add none, since no graded study covers them here. More residents with a convenient trip is a measure of access, not of anyone switching.</p>
+
+<h2>What It Can't Tell You</h2>
+<ul>
+<li>It doesn't cost a change, or say whether SFMTA has the buses and operators for it. <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a> prices frequency and speed.</li>
+<li>School trips use the morning schedule; afternoon school trips aren't in it.</li>
+<li>Commutes are San Francisco homes to San Francisco jobs. Residents who work in other counties aren't counted.</li>
+<li>A trip the map gives no Muni option today, because the walk to or from a stop isn't comfortable, stays without one here: changing the buses doesn't fix the walk. In Bayview Hunters Point that's about one commute in eight.</li>
+<li>R5 reports whole minutes, and each change is routed from one point per block, so a trip that sits within a minute of the line between convenient and not can tip either way. Read small gains as a range.</li>
+<li>Only the neighborhoods listed have been routed so far.</li>
+</ul>
+</div>`;
+  return page({ title: "About the Muni Changes for a Neighborhood Data", description: "Method and caveats for the Muni neighborhood planner.", path, body });
+}

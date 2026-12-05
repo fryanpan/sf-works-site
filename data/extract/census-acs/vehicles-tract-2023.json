@@ -1,0 +1,1725 @@
+{
+ "key": "vehicles-tract-2023",
+ "meta": {
+  "county_households": 362650,
+  "county_workers": 469255,
+  "geo": "San Francisco census tracts (2020)",
+  "product": "ACS 5-year 2019-2023",
+  "tables": [
+   "B08141",
+   "B25044"
+  ],
+  "url": "https://data.census.gov/api/access/data/table?id=ACSDT5Y2023.<table>&g=050XX00US06075$1400000"
+ },
+ "records": [
+  {
+   "households": 1212,
+   "households_no_vehicle": 459,
+   "tract": "06075010101",
+   "workers": 1159,
+   "workers_no_vehicle": 323
+  },
+  {
+   "households": 907,
+   "households_no_vehicle": 303,
+   "tract": "06075010102",
+   "workers": 855,
+   "workers_no_vehicle": 86
+  },
+  {
+   "households": 1375,
+   "households_no_vehicle": 452,
+   "tract": "06075010201",
+   "workers": 1706,
+   "workers_no_vehicle": 632
+  },
+  {
+   "households": 1091,
+   "households_no_vehicle": 206,
+   "tract": "06075010202",
+   "workers": 1272,
+   "workers_no_vehicle": 176
+  },
+  {
+   "households": 2143,
+   "households_no_vehicle": 500,
+   "tract": "06075010300",
+   "workers": 2467,
+   "workers_no_vehicle": 410
+  },
+  {
+   "households": 944,
+   "households_no_vehicle": 271,
+   "tract": "06075010401",
+   "workers": 1188,
+   "workers_no_vehicle": 237
+  },
+  {
+   "households": 1202,
+   "households_no_vehicle": 419,
+   "tract": "06075010402",
+   "workers": 1297,
+   "workers_no_vehicle": 309
+  },
+  {
+   "households": 1738,
+   "households_no_vehicle": 652,
+   "tract": "06075010500",
+   "workers": 1636,
+   "workers_no_vehicle": 429
+  },
+  {
+   "households": 1836,
+   "households_no_vehicle": 1189,
+   "tract": "06075010600",
+   "workers": 1979,
+   "workers_no_vehicle": 1085
+  },
+  {
+   "households": 1834,
+   "households_no_vehicle": 1547,
+   "tract": "06075010701",
+   "workers": 1280,
+   "workers_no_vehicle": 866
+  },
+  {
+   "households": 674,
+   "households_no_vehicle": 311,
+   "tract": "06075010702",
+   "workers": 799,
+   "workers_no_vehicle": 335
+  },
+  {
+   "households": 2382,
+   "households_no_vehicle": 684,
+   "tract": "06075010800",
+   "workers": 3020,
+   "workers_no_vehicle": 589
+  },
+  {
+   "households": 1071,
+   "households_no_vehicle": 400,
+   "tract": "06075010901",
+   "workers": 1567,
+   "workers_no_vehicle": 571
+  },
+  {
+   "households": 1452,
+   "households_no_vehicle": 889,
+   "tract": "06075010902",
+   "workers": 1938,
+   "workers_no_vehicle": 879
+  },
+  {
+   "households": 1405,
+   "households_no_vehicle": 714,
+   "tract": "06075011001",
+   "workers": 1563,
+   "workers_no_vehicle": 558
+  },
+  {
+   "households": 1129,
+   "households_no_vehicle": 382,
+   "tract": "06075011002",
+   "workers": 1219,
+   "workers_no_vehicle": 267
+  },
+  {
+   "households": 1473,
+   "households_no_vehicle": 798,
+   "tract": "06075011101",
+   "workers": 1666,
+   "workers_no_vehicle": 863
+  },
+  {
+   "households": 1312,
+   "households_no_vehicle": 951,
+   "tract": "06075011102",
+   "workers": 1397,
+   "workers_no_vehicle": 872
+  },
+  {
+   "households": 1633,
+   "households_no_vehicle": 927,
+   "tract": "06075011200",
+   "workers": 1565,
+   "workers_no_vehicle": 882
+  },
+  {
+   "households": 1333,
+   "households_no_vehicle": 854,
+   "tract": "06075011300",
+   "workers": 1235,
+   "workers_no_vehicle": 575
+  },
+  {
+   "households": 1111,
+   "households_no_vehicle": 830,
+   "tract": "06075011700",
+   "workers": 985,
+   "workers_no_vehicle": 619
+  },
+  {
+   "households": 716,
+   "households_no_vehicle": 533,
+   "tract": "06075011800",
+   "workers": 691,
+   "workers_no_vehicle": 427
+  },
+  {
+   "households": 1217,
+   "households_no_vehicle": 796,
+   "tract": "06075011901",
+   "workers": 1455,
+   "workers_no_vehicle": 944
+  },
+  {
+   "households": 1678,
+   "households_no_vehicle": 1152,
+   "tract": "06075011902",
+   "workers": 1606,
+   "workers_no_vehicle": 1107
+  },
+  {
+   "households": 1004,
+   "households_no_vehicle": 602,
+   "tract": "06075012001",
+   "workers": 1203,
+   "workers_no_vehicle": 503
+  },
+  {
+   "households": 1359,
+   "households_no_vehicle": 874,
+   "tract": "06075012002",
+   "workers": 1191,
+   "workers_no_vehicle": 743
+  },
+  {
+   "households": 2080,
+   "households_no_vehicle": 1535,
+   "tract": "06075012100",
+   "workers": 2122,
+   "workers_no_vehicle": 1534
+  },
+  {
+   "households": 1488,
+   "households_no_vehicle": 1054,
+   "tract": "06075012202",
+   "workers": 1148,
+   "workers_no_vehicle": 662
+  },
+  {
+   "households": 1081,
+   "households_no_vehicle": 876,
+   "tract": "06075012203",
+   "workers": 635,
+   "workers_no_vehicle": 391
+  },
+  {
+   "households": 1566,
+   "households_no_vehicle": 1232,
+   "tract": "06075012204",
+   "workers": 1489,
+   "workers_no_vehicle": 1041
+  },
+  {
+   "households": 1311,
+   "households_no_vehicle": 1161,
+   "tract": "06075012301",
+   "workers": 652,
+   "workers_no_vehicle": 571
+  },
+  {
+   "households": 1886,
+   "households_no_vehicle": 1606,
+   "tract": "06075012302",
+   "workers": 1555,
+   "workers_no_vehicle": 1294
+  },
+  {
+   "households": 1181,
+   "households_no_vehicle": 833,
+   "tract": "06075012403",
+   "workers": 1357,
+   "workers_no_vehicle": 741
+  },
+  {
+   "households": 1499,
+   "households_no_vehicle": 1182,
+   "tract": "06075012404",
+   "workers": 1261,
+   "workers_no_vehicle": 837
+  },
+  {
+   "households": 2513,
+   "households_no_vehicle": 1714,
+   "tract": "06075012405",
+   "workers": 2615,
+   "workers_no_vehicle": 1583
+  },
+  {
+   "households": 947,
+   "households_no_vehicle": 719,
+   "tract": "06075012406",
+   "workers": 611,
+   "workers_no_vehicle": 360
+  },
+  {
+   "households": 2270,
+   "households_no_vehicle": 1898,
+   "tract": "06075012502",
+   "workers": 1354,
+   "workers_no_vehicle": 676
+  },
+  {
+   "households": 2205,
+   "households_no_vehicle": 1658,
+   "tract": "06075012503",
+   "workers": 1730,
+   "workers_no_vehicle": 1097
+  },
+  {
+   "households": 333,
+   "households_no_vehicle": 252,
+   "tract": "06075012504",
+   "workers": 201,
+   "workers_no_vehicle": 53
+  },
+  {
+   "households": 1291,
+   "households_no_vehicle": 417,
+   "tract": "06075012601",
+   "workers": 1459,
+   "workers_no_vehicle": 425
+  },
+  {
+   "households": 1425,
+   "households_no_vehicle": 342,
+   "tract": "06075012602",
+   "workers": 2017,
+   "workers_no_vehicle": 414
+  },
+  {
+   "households": 2074,
+   "households_no_vehicle": 270,
+   "tract": "06075012700",
+   "workers": 2515,
+   "workers_no_vehicle": 282
+  },
+  {
+   "households": 1210,
+   "households_no_vehicle": 333,
+   "tract": "06075012801",
+   "workers": 1457,
+   "workers_no_vehicle": 185
+  },
+  {
+   "households": 935,
+   "households_no_vehicle": 191,
+   "tract": "06075012802",
+   "workers": 1349,
+   "workers_no_vehicle": 316
+  },
+  {
+   "households": 1454,
+   "households_no_vehicle": 326,
+   "tract": "06075012901",
+   "workers": 2205,
+   "workers_no_vehicle": 470
+  },
+  {
+   "households": 1700,
+   "households_no_vehicle": 488,
+   "tract": "06075012902",
+   "workers": 2051,
+   "workers_no_vehicle": 583
+  },
+  {
+   "households": 863,
+   "households_no_vehicle": 202,
+   "tract": "06075013001",
+   "workers": 1062,
+   "workers_no_vehicle": 242
+  },
+  {
+   "households": 1253,
+   "households_no_vehicle": 380,
+   "tract": "06075013002",
+   "workers": 1861,
+   "workers_no_vehicle": 464
+  },
+  {
+   "households": 2343,
+   "households_no_vehicle": 589,
+   "tract": "06075013101",
+   "workers": 2618,
+   "workers_no_vehicle": 532
+  },
+  {
+   "households": 1565,
+   "households_no_vehicle": 402,
+   "tract": "06075013102",
+   "workers": 1796,
+   "workers_no_vehicle": 398
+  },
+  {
+   "households": 2209,
+   "households_no_vehicle": 361,
+   "tract": "06075013200",
+   "workers": 2185,
+   "workers_no_vehicle": 416
+  },
+  {
+   "households": 1999,
+   "households_no_vehicle": 679,
+   "tract": "06075013300",
+   "workers": 1948,
+   "workers_no_vehicle": 462
+  },
+  {
+   "households": 797,
+   "households_no_vehicle": 215,
+   "tract": "06075013401",
+   "workers": 951,
+   "workers_no_vehicle": 267
+  },
+  {
+   "households": 1205,
+   "households_no_vehicle": 233,
+   "tract": "06075013402",
+   "workers": 1484,
+   "workers_no_vehicle": 371
+  },
+  {
+   "households": 1614,
+   "households_no_vehicle": 530,
+   "tract": "06075013500",
+   "workers": 1788,
+   "workers_no_vehicle": 581
+  },
+  {
+   "households": 1713,
+   "households_no_vehicle": 695,
+   "tract": "06075015100",
+   "workers": 1616,
+   "workers_no_vehicle": 355
+  },
+  {
+   "households": 973,
+   "households_no_vehicle": 484,
+   "tract": "06075015201",
+   "workers": 979,
+   "workers_no_vehicle": 253
+  },
+  {
+   "households": 1065,
+   "households_no_vehicle": 307,
+   "tract": "06075015202",
+   "workers": 1584,
+   "workers_no_vehicle": 277
+  },
+  {
+   "households": 1077,
+   "households_no_vehicle": 356,
+   "tract": "06075015300",
+   "workers": 1585,
+   "workers_no_vehicle": 479
+  },
+  {
+   "households": 1632,
+   "households_no_vehicle": 340,
+   "tract": "06075015401",
+   "workers": 2074,
+   "workers_no_vehicle": 464
+  },
+  {
+   "households": 1331,
+   "households_no_vehicle": 147,
+   "tract": "06075015402",
+   "workers": 1836,
+   "workers_no_vehicle": 129
+  },
+  {
+   "households": 2250,
+   "households_no_vehicle": 1278,
+   "tract": "06075015500",
+   "workers": 1715,
+   "workers_no_vehicle": 768
+  },
+  {
+   "households": 1376,
+   "households_no_vehicle": 412,
+   "tract": "06075015600",
+   "workers": 1556,
+   "workers_no_vehicle": 348
+  },
+  {
+   "households": 1217,
+   "households_no_vehicle": 229,
+   "tract": "06075015701",
+   "workers": 2053,
+   "workers_no_vehicle": 272
+  },
+  {
+   "households": 1397,
+   "households_no_vehicle": 204,
+   "tract": "06075015702",
+   "workers": 2178,
+   "workers_no_vehicle": 241
+  },
+  {
+   "households": 1416,
+   "households_no_vehicle": 375,
+   "tract": "06075015801",
+   "workers": 1654,
+   "workers_no_vehicle": 327
+  },
+  {
+   "households": 1572,
+   "households_no_vehicle": 514,
+   "tract": "06075015802",
+   "workers": 2185,
+   "workers_no_vehicle": 524
+  },
+  {
+   "households": 2159,
+   "households_no_vehicle": 1096,
+   "tract": "06075015900",
+   "workers": 2376,
+   "workers_no_vehicle": 796
+  },
+  {
+   "households": 1724,
+   "households_no_vehicle": 1023,
+   "tract": "06075016000",
+   "workers": 1604,
+   "workers_no_vehicle": 786
+  },
+  {
+   "households": 1572,
+   "households_no_vehicle": 869,
+   "tract": "06075016101",
+   "workers": 957,
+   "workers_no_vehicle": 228
+  },
+  {
+   "households": 1212,
+   "households_no_vehicle": 641,
+   "tract": "06075016102",
+   "workers": 772,
+   "workers_no_vehicle": 360
+  },
+  {
+   "households": 1872,
+   "households_no_vehicle": 1004,
+   "tract": "06075016200",
+   "workers": 2367,
+   "workers_no_vehicle": 1000
+  },
+  {
+   "households": 1944,
+   "households_no_vehicle": 718,
+   "tract": "06075016300",
+   "workers": 2252,
+   "workers_no_vehicle": 762
+  },
+  {
+   "households": 1679,
+   "households_no_vehicle": 650,
+   "tract": "06075016400",
+   "workers": 2308,
+   "workers_no_vehicle": 859
+  },
+  {
+   "households": 2303,
+   "households_no_vehicle": 683,
+   "tract": "06075016500",
+   "workers": 3438,
+   "workers_no_vehicle": 1059
+  },
+  {
+   "households": 1511,
+   "households_no_vehicle": 601,
+   "tract": "06075016601",
+   "workers": 1967,
+   "workers_no_vehicle": 678
+  },
+  {
+   "households": 988,
+   "households_no_vehicle": 197,
+   "tract": "06075016602",
+   "workers": 1586,
+   "workers_no_vehicle": 213
+  },
+  {
+   "households": 2315,
+   "households_no_vehicle": 879,
+   "tract": "06075016700",
+   "workers": 4014,
+   "workers_no_vehicle": 1603
+  },
+  {
+   "households": 1997,
+   "households_no_vehicle": 1044,
+   "tract": "06075016801",
+   "workers": 2826,
+   "workers_no_vehicle": 1141
+  },
+  {
+   "households": 1924,
+   "households_no_vehicle": 947,
+   "tract": "06075016802",
+   "workers": 2691,
+   "workers_no_vehicle": 876
+  },
+  {
+   "households": 1620,
+   "households_no_vehicle": 731,
+   "tract": "06075016900",
+   "workers": 1875,
+   "workers_no_vehicle": 570
+  },
+  {
+   "households": 2146,
+   "households_no_vehicle": 412,
+   "tract": "06075017000",
+   "workers": 2707,
+   "workers_no_vehicle": 471
+  },
+  {
+   "households": 1776,
+   "households_no_vehicle": 449,
+   "tract": "06075017101",
+   "workers": 2405,
+   "workers_no_vehicle": 480
+  },
+  {
+   "households": 1538,
+   "households_no_vehicle": 440,
+   "tract": "06075017102",
+   "workers": 2286,
+   "workers_no_vehicle": 474
+  },
+  {
+   "households": 1534,
+   "households_no_vehicle": 1011,
+   "tract": "06075017602",
+   "workers": 1982,
+   "workers_no_vehicle": 798
+  },
+  {
+   "households": 2376,
+   "households_no_vehicle": 1465,
+   "tract": "06075017603",
+   "workers": 2650,
+   "workers_no_vehicle": 1478
+  },
+  {
+   "households": 2175,
+   "households_no_vehicle": 1515,
+   "tract": "06075017604",
+   "workers": 2327,
+   "workers_no_vehicle": 1686
+  },
+  {
+   "households": 1174,
+   "households_no_vehicle": 445,
+   "tract": "06075017700",
+   "workers": 1698,
+   "workers_no_vehicle": 522
+  },
+  {
+   "households": 2381,
+   "households_no_vehicle": 1431,
+   "tract": "06075017801",
+   "workers": 1452,
+   "workers_no_vehicle": 676
+  },
+  {
+   "households": 1174,
+   "households_no_vehicle": 615,
+   "tract": "06075017803",
+   "workers": 1230,
+   "workers_no_vehicle": 424
+  },
+  {
+   "households": 2132,
+   "households_no_vehicle": 923,
+   "tract": "06075017804",
+   "workers": 2752,
+   "workers_no_vehicle": 900
+  },
+  {
+   "households": 617,
+   "households_no_vehicle": 91,
+   "tract": "06075017903",
+   "workers": 1116,
+   "workers_no_vehicle": 77
+  },
+  {
+   "households": 1525,
+   "households_no_vehicle": 633,
+   "tract": "06075018000",
+   "workers": 2009,
+   "workers_no_vehicle": 662
+  },
+  {
+   "households": 1917,
+   "households_no_vehicle": 835,
+   "tract": "06075020101",
+   "workers": 2787,
+   "workers_no_vehicle": 1067
+  },
+  {
+   "households": 1396,
+   "households_no_vehicle": 760,
+   "tract": "06075020102",
+   "workers": 1905,
+   "workers_no_vehicle": 698
+  },
+  {
+   "households": 1005,
+   "households_no_vehicle": 501,
+   "tract": "06075020201",
+   "workers": 1151,
+   "workers_no_vehicle": 304
+  },
+  {
+   "households": 2173,
+   "households_no_vehicle": 1085,
+   "tract": "06075020202",
+   "workers": 2752,
+   "workers_no_vehicle": 1144
+  },
+  {
+   "households": 2189,
+   "households_no_vehicle": 912,
+   "tract": "06075020300",
+   "workers": 2492,
+   "workers_no_vehicle": 905
+  },
+  {
+   "households": 1607,
+   "households_no_vehicle": 269,
+   "tract": "06075020401",
+   "workers": 2499,
+   "workers_no_vehicle": 369
+  },
+  {
+   "households": 2385,
+   "households_no_vehicle": 395,
+   "tract": "06075020402",
+   "workers": 2858,
+   "workers_no_vehicle": 175
+  },
+  {
+   "households": 1274,
+   "households_no_vehicle": 292,
+   "tract": "06075020500",
+   "workers": 1687,
+   "workers_no_vehicle": 289
+  },
+  {
+   "households": 1399,
+   "households_no_vehicle": 579,
+   "tract": "06075020601",
+   "workers": 2247,
+   "workers_no_vehicle": 595
+  },
+  {
+   "households": 1317,
+   "households_no_vehicle": 423,
+   "tract": "06075020602",
+   "workers": 1295,
+   "workers_no_vehicle": 185
+  },
+  {
+   "households": 1397,
+   "households_no_vehicle": 401,
+   "tract": "06075020701",
+   "workers": 2084,
+   "workers_no_vehicle": 454
+  },
+  {
+   "households": 1104,
+   "households_no_vehicle": 556,
+   "tract": "06075020702",
+   "workers": 1416,
+   "workers_no_vehicle": 623
+  },
+  {
+   "households": 1519,
+   "households_no_vehicle": 578,
+   "tract": "06075020801",
+   "workers": 2059,
+   "workers_no_vehicle": 433
+  },
+  {
+   "households": 1114,
+   "households_no_vehicle": 691,
+   "tract": "06075020802",
+   "workers": 1464,
+   "workers_no_vehicle": 939
+  },
+  {
+   "households": 1557,
+   "households_no_vehicle": 608,
+   "tract": "06075020900",
+   "workers": 2202,
+   "workers_no_vehicle": 724
+  },
+  {
+   "households": 1758,
+   "households_no_vehicle": 634,
+   "tract": "06075021000",
+   "workers": 2181,
+   "workers_no_vehicle": 660
+  },
+  {
+   "households": 2021,
+   "households_no_vehicle": 430,
+   "tract": "06075021100",
+   "workers": 2834,
+   "workers_no_vehicle": 625
+  },
+  {
+   "households": 1424,
+   "households_no_vehicle": 243,
+   "tract": "06075021200",
+   "workers": 1668,
+   "workers_no_vehicle": 219
+  },
+  {
+   "households": 1212,
+   "households_no_vehicle": 102,
+   "tract": "06075021300",
+   "workers": 1683,
+   "workers_no_vehicle": 149
+  },
+  {
+   "households": 1716,
+   "households_no_vehicle": 317,
+   "tract": "06075021400",
+   "workers": 2294,
+   "workers_no_vehicle": 261
+  },
+  {
+   "households": 2513,
+   "households_no_vehicle": 217,
+   "tract": "06075021500",
+   "workers": 3628,
+   "workers_no_vehicle": 229
+  },
+  {
+   "households": 2111,
+   "households_no_vehicle": 337,
+   "tract": "06075021600",
+   "workers": 2653,
+   "workers_no_vehicle": 238
+  },
+  {
+   "households": 1798,
+   "households_no_vehicle": 75,
+   "tract": "06075021700",
+   "workers": 2146,
+   "workers_no_vehicle": 83
+  },
+  {
+   "households": 1777,
+   "households_no_vehicle": 171,
+   "tract": "06075021800",
+   "workers": 2530,
+   "workers_no_vehicle": 211
+  },
+  {
+   "households": 2185,
+   "households_no_vehicle": 595,
+   "tract": "06075022600",
+   "workers": 3340,
+   "workers_no_vehicle": 726
+  },
+  {
+   "households": 1001,
+   "households_no_vehicle": 133,
+   "tract": "06075022702",
+   "workers": 1476,
+   "workers_no_vehicle": 160
+  },
+  {
+   "households": 1822,
+   "households_no_vehicle": 183,
+   "tract": "06075022704",
+   "workers": 2573,
+   "workers_no_vehicle": 225
+  },
+  {
+   "households": 1895,
+   "households_no_vehicle": 372,
+   "tract": "06075022801",
+   "workers": 2627,
+   "workers_no_vehicle": 424
+  },
+  {
+   "households": 751,
+   "households_no_vehicle": 189,
+   "tract": "06075022802",
+   "workers": 1033,
+   "workers_no_vehicle": 228
+  },
+  {
+   "households": 1422,
+   "households_no_vehicle": 382,
+   "tract": "06075022803",
+   "workers": 2348,
+   "workers_no_vehicle": 454
+  },
+  {
+   "households": 1408,
+   "households_no_vehicle": 402,
+   "tract": "06075022901",
+   "workers": 2455,
+   "workers_no_vehicle": 702
+  },
+  {
+   "households": 727,
+   "households_no_vehicle": 160,
+   "tract": "06075022902",
+   "workers": 1186,
+   "workers_no_vehicle": 131
+  },
+  {
+   "households": 1058,
+   "households_no_vehicle": 159,
+   "tract": "06075022903",
+   "workers": 1851,
+   "workers_no_vehicle": 140
+  },
+  {
+   "households": 1319,
+   "households_no_vehicle": 35,
+   "tract": "06075023001",
+   "workers": 2722,
+   "workers_no_vehicle": 48
+  },
+  {
+   "households": 1206,
+   "households_no_vehicle": 195,
+   "tract": "06075023003",
+   "workers": 1956,
+   "workers_no_vehicle": 121
+  },
+  {
+   "households": 1128,
+   "households_no_vehicle": 304,
+   "tract": "06075023102",
+   "workers": 1173,
+   "workers_no_vehicle": 209
+  },
+  {
+   "households": 1518,
+   "households_no_vehicle": 366,
+   "tract": "06075023103",
+   "workers": 1179,
+   "workers_no_vehicle": 110
+  },
+  {
+   "households": 1153,
+   "households_no_vehicle": 49,
+   "tract": "06075023200",
+   "workers": 1939,
+   "workers_no_vehicle": 42
+  },
+  {
+   "households": 1281,
+   "households_no_vehicle": 199,
+   "tract": "06075023300",
+   "workers": 1879,
+   "workers_no_vehicle": 26
+  },
+  {
+   "households": 1169,
+   "households_no_vehicle": 268,
+   "tract": "06075023400",
+   "workers": 1552,
+   "workers_no_vehicle": 60
+  },
+  {
+   "households": 1306,
+   "households_no_vehicle": 152,
+   "tract": "06075025100",
+   "workers": 1843,
+   "workers_no_vehicle": 219
+  },
+  {
+   "households": 2463,
+   "households_no_vehicle": 510,
+   "tract": "06075025200",
+   "workers": 3079,
+   "workers_no_vehicle": 224
+  },
+  {
+   "households": 1692,
+   "households_no_vehicle": 280,
+   "tract": "06075025300",
+   "workers": 2827,
+   "workers_no_vehicle": 339
+  },
+  {
+   "households": 1357,
+   "households_no_vehicle": 173,
+   "tract": "06075025401",
+   "workers": 1902,
+   "workers_no_vehicle": 222
+  },
+  {
+   "households": 1087,
+   "households_no_vehicle": 76,
+   "tract": "06075025402",
+   "workers": 1727,
+   "workers_no_vehicle": 94
+  },
+  {
+   "households": 1380,
+   "households_no_vehicle": 172,
+   "tract": "06075025403",
+   "workers": 2243,
+   "workers_no_vehicle": 136
+  },
+  {
+   "households": 1031,
+   "households_no_vehicle": 5,
+   "tract": "06075025501",
+   "workers": 2007,
+   "workers_no_vehicle": 0
+  },
+  {
+   "households": 1220,
+   "households_no_vehicle": 175,
+   "tract": "06075025502",
+   "workers": 1838,
+   "workers_no_vehicle": 186
+  },
+  {
+   "households": 1656,
+   "households_no_vehicle": 234,
+   "tract": "06075025600",
+   "workers": 2993,
+   "workers_no_vehicle": 331
+  },
+  {
+   "households": 1559,
+   "households_no_vehicle": 100,
+   "tract": "06075025701",
+   "workers": 2672,
+   "workers_no_vehicle": 160
+  },
+  {
+   "households": 1135,
+   "households_no_vehicle": 192,
+   "tract": "06075025702",
+   "workers": 1887,
+   "workers_no_vehicle": 288
+  },
+  {
+   "households": 621,
+   "households_no_vehicle": 158,
+   "tract": "06075025800",
+   "workers": 833,
+   "workers_no_vehicle": 125
+  },
+  {
+   "households": 1444,
+   "households_no_vehicle": 103,
+   "tract": "06075025900",
+   "workers": 2177,
+   "workers_no_vehicle": 118
+  },
+  {
+   "households": 1785,
+   "households_no_vehicle": 203,
+   "tract": "06075026001",
+   "workers": 3197,
+   "workers_no_vehicle": 164
+  },
+  {
+   "households": 1038,
+   "households_no_vehicle": 47,
+   "tract": "06075026002",
+   "workers": 1551,
+   "workers_no_vehicle": 21
+  },
+  {
+   "households": 1393,
+   "households_no_vehicle": 153,
+   "tract": "06075026003",
+   "workers": 2359,
+   "workers_no_vehicle": 206
+  },
+  {
+   "households": 1121,
+   "households_no_vehicle": 160,
+   "tract": "06075026004",
+   "workers": 2293,
+   "workers_no_vehicle": 231
+  },
+  {
+   "households": 2007,
+   "households_no_vehicle": 361,
+   "tract": "06075026100",
+   "workers": 3397,
+   "workers_no_vehicle": 460
+  },
+  {
+   "households": 999,
+   "households_no_vehicle": 139,
+   "tract": "06075026201",
+   "workers": 1971,
+   "workers_no_vehicle": 352
+  },
+  {
+   "households": 1043,
+   "households_no_vehicle": 171,
+   "tract": "06075026202",
+   "workers": 1995,
+   "workers_no_vehicle": 269
+  },
+  {
+   "households": 1365,
+   "households_no_vehicle": 304,
+   "tract": "06075026301",
+   "workers": 2046,
+   "workers_no_vehicle": 236
+  },
+  {
+   "households": 1552,
+   "households_no_vehicle": 164,
+   "tract": "06075026302",
+   "workers": 2335,
+   "workers_no_vehicle": 54
+  },
+  {
+   "households": 1342,
+   "households_no_vehicle": 65,
+   "tract": "06075026303",
+   "workers": 2380,
+   "workers_no_vehicle": 101
+  },
+  {
+   "households": 1035,
+   "households_no_vehicle": 271,
+   "tract": "06075026401",
+   "workers": 1589,
+   "workers_no_vehicle": 256
+  },
+  {
+   "households": 1262,
+   "households_no_vehicle": 144,
+   "tract": "06075026402",
+   "workers": 2370,
+   "workers_no_vehicle": 88
+  },
+  {
+   "households": 1109,
+   "households_no_vehicle": 164,
+   "tract": "06075026403",
+   "workers": 1595,
+   "workers_no_vehicle": 205
+  },
+  {
+   "households": 694,
+   "households_no_vehicle": 95,
+   "tract": "06075026404",
+   "workers": 1187,
+   "workers_no_vehicle": 48
+  },
+  {
+   "households": 2098,
+   "households_no_vehicle": 597,
+   "tract": "06075030101",
+   "workers": 2795,
+   "workers_no_vehicle": 742
+  },
+  {
+   "households": 2120,
+   "households_no_vehicle": 260,
+   "tract": "06075030102",
+   "workers": 2389,
+   "workers_no_vehicle": 95
+  },
+  {
+   "households": 1971,
+   "households_no_vehicle": 611,
+   "tract": "06075030201",
+   "workers": 2300,
+   "workers_no_vehicle": 388
+  },
+  {
+   "households": 2045,
+   "households_no_vehicle": 627,
+   "tract": "06075030202",
+   "workers": 2399,
+   "workers_no_vehicle": 470
+  },
+  {
+   "households": 2542,
+   "households_no_vehicle": 217,
+   "tract": "06075030301",
+   "workers": 3712,
+   "workers_no_vehicle": 142
+  },
+  {
+   "households": 1318,
+   "households_no_vehicle": 17,
+   "tract": "06075030302",
+   "workers": 1918,
+   "workers_no_vehicle": 9
+  },
+  {
+   "households": 2193,
+   "households_no_vehicle": 150,
+   "tract": "06075030400",
+   "workers": 2205,
+   "workers_no_vehicle": 27
+  },
+  {
+   "households": 1008,
+   "households_no_vehicle": 134,
+   "tract": "06075030500",
+   "workers": 1510,
+   "workers_no_vehicle": 58
+  },
+  {
+   "households": 903,
+   "households_no_vehicle": 33,
+   "tract": "06075030600",
+   "workers": 1325,
+   "workers_no_vehicle": 64
+  },
+  {
+   "households": 2685,
+   "households_no_vehicle": 120,
+   "tract": "06075030700",
+   "workers": 2957,
+   "workers_no_vehicle": 0
+  },
+  {
+   "households": 1998,
+   "households_no_vehicle": 270,
+   "tract": "06075030800",
+   "workers": 3012,
+   "workers_no_vehicle": 197
+  },
+  {
+   "households": 2310,
+   "households_no_vehicle": 99,
+   "tract": "06075030900",
+   "workers": 3099,
+   "workers_no_vehicle": 0
+  },
+  {
+   "households": 1540,
+   "households_no_vehicle": 132,
+   "tract": "06075031000",
+   "workers": 2120,
+   "workers_no_vehicle": 32
+  },
+  {
+   "households": 2387,
+   "households_no_vehicle": 204,
+   "tract": "06075031100",
+   "workers": 3859,
+   "workers_no_vehicle": 169
+  },
+  {
+   "households": 1789,
+   "households_no_vehicle": 503,
+   "tract": "06075031201",
+   "workers": 3081,
+   "workers_no_vehicle": 431
+  },
+  {
+   "households": 818,
+   "households_no_vehicle": 107,
+   "tract": "06075031202",
+   "workers": 1398,
+   "workers_no_vehicle": 141
+  },
+  {
+   "households": 1560,
+   "households_no_vehicle": 117,
+   "tract": "06075031301",
+   "workers": 2166,
+   "workers_no_vehicle": 74
+  },
+  {
+   "households": 1733,
+   "households_no_vehicle": 118,
+   "tract": "06075031302",
+   "workers": 2626,
+   "workers_no_vehicle": 263
+  },
+  {
+   "households": 658,
+   "households_no_vehicle": 91,
+   "tract": "06075031401",
+   "workers": 1411,
+   "workers_no_vehicle": 163
+  },
+  {
+   "households": 1204,
+   "households_no_vehicle": 180,
+   "tract": "06075031402",
+   "workers": 2566,
+   "workers_no_vehicle": 237
+  },
+  {
+   "households": 1782,
+   "households_no_vehicle": 336,
+   "tract": "06075032601",
+   "workers": 2478,
+   "workers_no_vehicle": 300
+  },
+  {
+   "households": 1435,
+   "households_no_vehicle": 187,
+   "tract": "06075032602",
+   "workers": 2051,
+   "workers_no_vehicle": 59
+  },
+  {
+   "households": 2414,
+   "households_no_vehicle": 176,
+   "tract": "06075032700",
+   "workers": 3536,
+   "workers_no_vehicle": 65
+  },
+  {
+   "households": 1313,
+   "households_no_vehicle": 70,
+   "tract": "06075032801",
+   "workers": 1908,
+   "workers_no_vehicle": 18
+  },
+  {
+   "households": 1528,
+   "households_no_vehicle": 187,
+   "tract": "06075032802",
+   "workers": 2234,
+   "workers_no_vehicle": 90
+  },
+  {
+   "households": 1642,
+   "households_no_vehicle": 208,
+   "tract": "06075032901",
+   "workers": 2688,
+   "workers_no_vehicle": 148
+  },
+  {
+   "households": 1330,
+   "households_no_vehicle": 82,
+   "tract": "06075032902",
+   "workers": 1664,
+   "workers_no_vehicle": 44
+  },
+  {
+   "households": 1373,
+   "households_no_vehicle": 101,
+   "tract": "06075033001",
+   "workers": 2081,
+   "workers_no_vehicle": 87
+  },
+  {
+   "households": 1533,
+   "households_no_vehicle": 166,
+   "tract": "06075033002",
+   "workers": 2157,
+   "workers_no_vehicle": 106
+  },
+  {
+   "households": 1413,
+   "households_no_vehicle": 114,
+   "tract": "06075033100",
+   "workers": 1646,
+   "workers_no_vehicle": 69
+  },
+  {
+   "households": 595,
+   "households_no_vehicle": 201,
+   "tract": "06075033201",
+   "workers": 1031,
+   "workers_no_vehicle": 249
+  },
+  {
+   "households": 1589,
+   "households_no_vehicle": 237,
+   "tract": "06075033203",
+   "workers": 1668,
+   "workers_no_vehicle": 117
+  },
+  {
+   "households": 1634,
+   "households_no_vehicle": 495,
+   "tract": "06075033204",
+   "workers": 1537,
+   "workers_no_vehicle": 200
+  },
+  {
+   "households": 1460,
+   "households_no_vehicle": 228,
+   "tract": "06075035101",
+   "workers": 1771,
+   "workers_no_vehicle": 236
+  },
+  {
+   "households": 1271,
+   "households_no_vehicle": 120,
+   "tract": "06075035102",
+   "workers": 1825,
+   "workers_no_vehicle": 73
+  },
+  {
+   "households": 1867,
+   "households_no_vehicle": 221,
+   "tract": "06075035201",
+   "workers": 2705,
+   "workers_no_vehicle": 79
+  },
+  {
+   "households": 1709,
+   "households_no_vehicle": 121,
+   "tract": "06075035202",
+   "workers": 2552,
+   "workers_no_vehicle": 107
+  },
+  {
+   "households": 2551,
+   "households_no_vehicle": 238,
+   "tract": "06075035300",
+   "workers": 3625,
+   "workers_no_vehicle": 72
+  },
+  {
+   "households": 2444,
+   "households_no_vehicle": 466,
+   "tract": "06075035400",
+   "workers": 3176,
+   "workers_no_vehicle": 356
+  },
+  {
+   "households": 1677,
+   "households_no_vehicle": 265,
+   "tract": "06075040100",
+   "workers": 2542,
+   "workers_no_vehicle": 340
+  },
+  {
+   "households": 2326,
+   "households_no_vehicle": 806,
+   "tract": "06075040200",
+   "workers": 3110,
+   "workers_no_vehicle": 575
+  },
+  {
+   "households": 1706,
+   "households_no_vehicle": 409,
+   "tract": "06075042601",
+   "workers": 2022,
+   "workers_no_vehicle": 422
+  },
+  {
+   "households": 1346,
+   "households_no_vehicle": 263,
+   "tract": "06075042602",
+   "workers": 1784,
+   "workers_no_vehicle": 191
+  },
+  {
+   "households": 2594,
+   "households_no_vehicle": 560,
+   "tract": "06075042700",
+   "workers": 2999,
+   "workers_no_vehicle": 293
+  },
+  {
+   "households": 922,
+   "households_no_vehicle": 50,
+   "tract": "06075042800",
+   "workers": 1211,
+   "workers_no_vehicle": 5
+  },
+  {
+   "households": 1919,
+   "households_no_vehicle": 309,
+   "tract": "06075045100",
+   "workers": 2791,
+   "workers_no_vehicle": 287
+  },
+  {
+   "households": 1324,
+   "households_no_vehicle": 299,
+   "tract": "06075045201",
+   "workers": 1761,
+   "workers_no_vehicle": 194
+  },
+  {
+   "households": 1465,
+   "households_no_vehicle": 351,
+   "tract": "06075045202",
+   "workers": 1847,
+   "workers_no_vehicle": 327
+  },
+  {
+   "households": 2220,
+   "households_no_vehicle": 389,
+   "tract": "06075047600",
+   "workers": 3069,
+   "workers_no_vehicle": 533
+  },
+  {
+   "households": 2008,
+   "households_no_vehicle": 595,
+   "tract": "06075047701",
+   "workers": 2578,
+   "workers_no_vehicle": 601
+  },
+  {
+   "households": 1592,
+   "households_no_vehicle": 375,
+   "tract": "06075047702",
+   "workers": 1885,
+   "workers_no_vehicle": 294
+  },
+  {
+   "households": 1703,
+   "households_no_vehicle": 232,
+   "tract": "06075047801",
+   "workers": 2527,
+   "workers_no_vehicle": 225
+  },
+  {
+   "households": 1465,
+   "households_no_vehicle": 174,
+   "tract": "06075047802",
+   "workers": 1992,
+   "workers_no_vehicle": 111
+  },
+  {
+   "households": 1517,
+   "households_no_vehicle": 243,
+   "tract": "06075047902",
+   "workers": 1702,
+   "workers_no_vehicle": 106
+  },
+  {
+   "households": 1378,
+   "households_no_vehicle": 150,
+   "tract": "06075047903",
+   "workers": 1754,
+   "workers_no_vehicle": 26
+  },
+  {
+   "households": 1469,
+   "households_no_vehicle": 463,
+   "tract": "06075047904",
+   "workers": 1524,
+   "workers_no_vehicle": 45
+  },
+  {
+   "households": 1338,
+   "households_no_vehicle": 70,
+   "tract": "06075060100",
+   "workers": 2016,
+   "workers_no_vehicle": 59
+  },
+  {
+   "households": 1026,
+   "households_no_vehicle": 117,
+   "tract": "06075060400",
+   "workers": 922,
+   "workers_no_vehicle": 20
+  },
+  {
+   "households": 925,
+   "households_no_vehicle": 215,
+   "tract": "06075060502",
+   "workers": 1147,
+   "workers_no_vehicle": 149
+  },
+  {
+   "households": 3343,
+   "households_no_vehicle": 829,
+   "tract": "06075060701",
+   "workers": 5149,
+   "workers_no_vehicle": 1307
+  },
+  {
+   "households": 1349,
+   "households_no_vehicle": 469,
+   "tract": "06075060702",
+   "workers": 1567,
+   "workers_no_vehicle": 346
+  },
+  {
+   "households": 2784,
+   "households_no_vehicle": 923,
+   "tract": "06075060703",
+   "workers": 4055,
+   "workers_no_vehicle": 990
+  },
+  {
+   "households": 1625,
+   "households_no_vehicle": 100,
+   "tract": "06075061000",
+   "workers": 2336,
+   "workers_no_vehicle": 85
+  },
+  {
+   "households": 935,
+   "households_no_vehicle": 685,
+   "tract": "06075061101",
+   "workers": 638,
+   "workers_no_vehicle": 282
+  },
+  {
+   "households": 917,
+   "households_no_vehicle": 692,
+   "tract": "06075061102",
+   "workers": 867,
+   "workers_no_vehicle": 473
+  },
+  {
+   "households": 1153,
+   "households_no_vehicle": 175,
+   "tract": "06075061200",
+   "workers": 2153,
+   "workers_no_vehicle": 172
+  },
+  {
+   "households": 1459,
+   "households_no_vehicle": 340,
+   "tract": "06075061401",
+   "workers": 1390,
+   "workers_no_vehicle": 159
+  },
+  {
+   "households": 1189,
+   "households_no_vehicle": 89,
+   "tract": "06075061402",
+   "workers": 1515,
+   "workers_no_vehicle": 134
+  },
+  {
+   "households": 1195,
+   "households_no_vehicle": 271,
+   "tract": "06075061501",
+   "workers": 1108,
+   "workers_no_vehicle": 360
+  },
+  {
+   "households": 1409,
+   "households_no_vehicle": 609,
+   "tract": "06075061502",
+   "workers": 1309,
+   "workers_no_vehicle": 531
+  },
+  {
+   "households": 1998,
+   "households_no_vehicle": 1012,
+   "tract": "06075061503",
+   "workers": 2791,
+   "workers_no_vehicle": 1266
+  },
+  {
+   "households": 1179,
+   "households_no_vehicle": 387,
+   "tract": "06075061504",
+   "workers": 1503,
+   "workers_no_vehicle": 381
+  },
+  {
+   "households": 529,
+   "households_no_vehicle": 45,
+   "tract": "06075061505",
+   "workers": 911,
+   "workers_no_vehicle": 56
+  },
+  {
+   "households": 2762,
+   "households_no_vehicle": 552,
+   "tract": "06075061506",
+   "workers": 3959,
+   "workers_no_vehicle": 635
+  },
+  {
+   "households": 771,
+   "households_no_vehicle": 438,
+   "tract": "06075061507",
+   "workers": 1188,
+   "workers_no_vehicle": 670
+  },
+  {
+   "households": 1117,
+   "households_no_vehicle": 532,
+   "tract": "06075061508",
+   "workers": 1320,
+   "workers_no_vehicle": 627
+  },
+  {
+   "households": 0,
+   "households_no_vehicle": 0,
+   "tract": "06075980200",
+   "workers": 0,
+   "workers_no_vehicle": 0
+  },
+  {
+   "households": 40,
+   "households_no_vehicle": 24,
+   "tract": "06075980300",
+   "workers": 30,
+   "workers_no_vehicle": 9
+  },
+  {
+   "households": 0,
+   "households_no_vehicle": 0,
+   "tract": "06075980401",
+   "workers": 0,
+   "workers_no_vehicle": 0
+  },
+  {
+   "households": 123,
+   "households_no_vehicle": 115,
+   "tract": "06075980501",
+   "workers": 9,
+   "workers_no_vehicle": 0
+  },
+  {
+   "households": 573,
+   "households_no_vehicle": 35,
+   "tract": "06075980600",
+   "workers": 741,
+   "workers_no_vehicle": 24
+  },
+  {
+   "households": 180,
+   "households_no_vehicle": 3,
+   "tract": "06075980900",
+   "workers": 178,
+   "workers_no_vehicle": 0
+  },
+  {
+   "households": 0,
+   "households_no_vehicle": 0,
+   "tract": "06075990100",
+   "workers": 0,
+   "workers_no_vehicle": 0
+  },
+  {
+   "households": 0,
+   "households_no_vehicle": 0,
+   "tract": "06075990200",
+   "workers": 0,
+   "workers_no_vehicle": 0
+  }
+ ],
+ "source": "census-acs"
+}

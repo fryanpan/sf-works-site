@@ -141,7 +141,10 @@ GOOD_SQL = "strftime(lt, '%Y-%m-%d %H') IN (SELECT h FROM goodh)"  # a read in a
 def service_hours(con, snap_hour=SNAP_HOUR, min_hours=MIN_GOOD_HOURS):
     """(counted, short, good) over table v (lt: Pacific wall time; start_date): the counted service days, sorted; each
     counted day's short hours of day, {day: ['00', ...]}, whole days left out; and every good clock hour
-    'YYYY-MM-DD HH'. Also creates table goodh(h) of the good clock hours, for GOOD_SQL."""
+    'YYYY-MM-DD HH'. Also creates table goodh(h) of the good clock hours, for GOOD_SQL. A weekday Muni runs a holiday
+    timetable on (optimizer_build.known_holidays: Thanksgiving, Labor Day, Christmas, New Year's) is never counted, so
+    it can't dilute the weekday figures, as ewt_month.py's day types do."""
+    from optimizer_build import known_holidays
     per = con.execute("SELECT strftime(lt, '%Y-%m-%d %H'), count(DISTINCT lt) FROM v GROUP BY 1").fetchall()
     good = sorted(h for h, n in per if n >= snap_hour)
     con.execute("CREATE OR REPLACE TABLE goodh (h VARCHAR)")
@@ -151,7 +154,10 @@ def service_hours(con, snap_hour=SNAP_HOUR, min_hours=MIN_GOOD_HOURS):
     first, last = con.execute("SELECT min(lt), max(lt) FROM v").fetchone()
     days = sorted(r[0] for r in con.execute("SELECT DISTINCT start_date FROM v WHERE start_date IS NOT NULL").fetchall())
     counted, short = [], {}
+    hol = {h for m in {d[:4] + "-" + d[4:6] for d in days} for h in known_holidays(m)}
     for d in days:
+        if d in hol:
+            continue
         a = dt.datetime.strptime(d, "%Y%m%d").replace(hour=4)
         if first is None or first > a or last < a + dt.timedelta(hours=21):
             continue  # the archive doesn't span the whole service day

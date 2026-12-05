@@ -3186,14 +3186,19 @@ def about(d):
             "<p><b>Muni's real waits and crowding</b>: each boarding adds that line's excess wait in that hour on "
             "weekdays, how much longer riders actually waited than the schedule says, from SFMTA's vehicle positions "
             "over %s (<a href='https://github.com/fryanpan/sf-works-site/blob/main/tools/muni/muni-ewt/ewt_aggregate.py'>"
-            "TfL's method</a>)." % ewt_months(p["muni_waits"]["adjust"]) + ("" if p["muni_waits"]["setting"] != "ewt-crowd" else
+            "TfL's method</a>)." % ewt_months(p["muni_waits"]["adjust"]) +
+            " That method is built for frequent lines, so on a line with fewer than five buses an hour it "
+            "assumes riders turn up at random rather than timing the bus. To a nearest place, R5's itinerary often "
+            "catches a bus sooner than the line's average wait, so those trips may still run a few minutes fast." + ("" if p["muni_waits"]["setting"] != "ewt-crowd" else
             " Each bus ride also counts its crowding the way MTC's regional travel model does (<a "
             "href='https://github.com/BayAreaMetro/travel-model-one/blob/master/utilities/RTP/metrics/transitcrowding.py'>"
             "Travel Model One</a>, from UK Department for Transport values): once every seat is taken, a seated "
             "rider's minutes count 1.08&times; and a standing rider's 1.5&times;, rising as the bus fills. SFMTA's "
             "buses report how full they are to 511, not a count, so we read a bus with standing room only as a little "
             "past every seat taken (%s&times; a minute on average) and a full bus as twice its seats (%s&times;), "
-            "weighted by the share of that line's weekday reports in that direction and hour, over %d weekdays. Light "
+            "weighted by the share of that line's weekday reports in that direction and hour, over %d weekdays. "
+            "That share covers the whole line, so a packed stretch near downtown is averaged with emptier ends and the "
+            "penalty likely runs low. Light "
             "rail, the F and cable cars report no passenger counts there, so their rides carry no crowding." % (
                 p["muni_waits"]["adjust"]["level_factor"]["standing_room"], p["muni_waits"]["adjust"]["level_factor"]["full"],
                 crowd_days(p["muni_waits"]["adjust"]))) + "</p>"),

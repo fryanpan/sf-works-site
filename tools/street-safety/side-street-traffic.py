@@ -5,9 +5,9 @@
     python3 tools/street-safety/side-street-traffic.py --no-shot  # site files and embed only
     SF_WORKS_SCRATCH=<path to sf-works>/scratch names the scratch folder the board's embeds are served from.
 
-Bryan, 2026-12-04, on Part 1 (thread av9jjlxzqkyc): "Draw me this map please -- it already mostly exists somewhere ..
+Bryan, 2026-12-04, on Part 1: "Draw me this map please -- it already mostly exists somewhere ..
 Make it nice, make it a standalone tool and embed it here." The map checks one claim: that many residential streets
-carry over 2 cars a minute at rush hour, and how many of those have hump requests and injuries. Earlier the same day (thread dthktwsfc2s5) he asked for "where
+carry over 2 cars a minute at rush hour, and how many of those have hump requests and injuries. Earlier the same day he asked for "where
 residents requested speed humps and where we've built them and not built them".
 
 Nothing here recomputes traffic: it reads the comfort map's published layer.

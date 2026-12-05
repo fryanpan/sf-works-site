@@ -528,7 +528,7 @@ def rel(p):
 
 def injuries_page(page):
     """The template with only the injury views on its switcher: Injuries and Crime, no Traffic stress or Bike stress.
-    Bryan, 2026-12-04, on the Part 1 doc's injury section (thread dthktwsfc2s5): "the traffic stress and bike stress
+    Bryan, 2026-12-04, on the Part 1 doc's injury section: "the traffic stress and bike stress
     maps no longer belong here." The two views' data stays in the page, so the template's script runs unchanged; only
     their buttons go, and a #view=stress hash still opens them for a check."""
     page, n = re.subn(r'\s*<wa-radio appearance="button" value="(?:stress|bike)">[^<]*</wa-radio>', "", page)

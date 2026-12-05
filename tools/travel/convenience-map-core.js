@@ -332,6 +332,30 @@
       c.checked = C.car;
       c.addEventListener("change", function () { onChange(c.checked); });
     };
+    // Another time of day (Bryan, answering review item r-QEeDTFGawgSs, approved 2026-12-05: "update convenience map to
+    // use different times of day (i.e. AM peak, PM peak, etc.)"). convenience-map.py write_html() writes each period's
+    // keys that differ from the page's own; setPeriodData(over) swaps them into D, keeping the page's own values to
+    // swap back (over null: the page's own period), and recounts every figure.
+    var BASE = {};
+    C.setPeriodData = function (over) {
+      Object.keys(BASE).forEach(function (k) { D[k] = BASE[k]; });
+      BASE = {};
+      if (over) Object.keys(over).forEach(function (k) { BASE[k] = D[k]; D[k] = over[k]; });
+      P = C.P = D.params; TS = D.tshare || null; A2 = D.cut2 || null;
+      ALTS = {}; Object.keys(D).forEach(function (k) { if (/^cut[0-9.]+$/.test(k) && D[k] && D[k].cut) ALTS[String(D[k].cut)] = D[k]; });
+      applyCut();
+    };
+    // the Time of Day picker, shown when the build carries more than one period (D.periods: [[id, label]], the page's
+    // own first). onChange(id) on a pick.
+    C.periodPicker = function (box, value, onChange) {
+      var ps = D.periods || [];
+      if (ps.length < 2) { box.style.display = "none"; return function () {}; }
+      box.innerHTML = '<label class="pick" for="period">Time of Day</label><select id="period">' + ps.map(function (q) { return '<option value="' + esc(q[0]) + '">' + esc(q[1]) + "</option>"; }).join("") + "</select>";
+      var sel = box.querySelector("select");
+      sel.value = value;
+      sel.addEventListener("change", function () { onChange(sel.value); });
+      return function (v, busy) { sel.value = v; sel.disabled = !!busy; };
+    };
     // the Share button: the phone's share sheet, else the clipboard
     C.shareButton = function (b) {
       b.addEventListener("click", function () {

@@ -89,6 +89,12 @@ WEEKDAY = [("am", "Weekday AM peak, 6 to 9 am", "wk", (6, 9), "AM"),
            ("ev", "Weekday evening, 6:30 to 10 pm", "wk", (18.5, 22), "EV"),
            ("nt", "Weekday night, 10 pm to 6 am", "wk", (22, 30), "NT")]
 DEFAULT = "am"
+# The convenience map's weekday periods and the hour each one's trips depart in (tools/travel/convenience-map.py
+# --period): R5 times Muni over every minute of that hour, and the excess wait and crowding it adds are that hour's. AM
+# keeps the map's 8:00 to 8:59, its busiest commute hour; midday's hour sits at its middle; PM's 5 pm is its busiest;
+# the evening's 8 pm sits at its middle. Night is left out: owl service is too sparse for a Muni trip within the map's
+# hour in most places. [inference — mine]
+TRIP_HOURS = {"am": 8, "md": 12, "pm": 17, "ev": 20}
 
 
 def _xy(lon, lat):

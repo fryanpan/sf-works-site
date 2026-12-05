@@ -35,7 +35,11 @@ export function render() {
   });
 }
 
-/** markers.json, which the page fetches beside itself. */
+/** markers.json, which the page fetches beside itself, and each other time of day's data-<period>.js, which it loads
+ * by script tag when the reader picks that period (tools/travel/convenience-map.py write_html()). */
 export function pages() {
-  return [{ path: `${path}/markers.json`, file: `${path.slice(1)}/markers.json`, html: fs.readFileSync(nodePath.join(DATA, "convenience-map", "markers.json")), sitemap: false }];
+  const dir = nodePath.join(DATA, "convenience-map");
+  const periods = fs.readdirSync(dir).filter((f) => /^data-[a-z]+\.js$/.test(f)).sort();
+  return [{ path: `${path}/markers.json`, file: `${path.slice(1)}/markers.json`, html: fs.readFileSync(nodePath.join(dir, "markers.json")), sitemap: false }]
+    .concat(periods.map((f) => ({ path: `${path}/${f}`, file: `${path.slice(1)}/${f}`, html: fs.readFileSync(nodePath.join(dir, f)), sitemap: false })));
 }

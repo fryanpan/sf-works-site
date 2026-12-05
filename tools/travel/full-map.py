@@ -214,12 +214,16 @@ def best_within(net, blocks, seeds, tph, route_tph):
 ONEWAY_IMPLIED = {"motorway", "motorway_link"}
 
 
-def drive_graph(directed=False, edge_snap=False):
+def drive_graph(directed=False, edge_snap=False, speeds=None, ref_mph=None):
     """OpenStreetMap's drivable streets as an undirected scipy graph, its largest connected piece, and a node index.
     directed=True also builds "AD", the same streets with OSM's oneway tags kept (oneway=yes forward only, -1 backward
     only, motorways and roundabouts one-way unless tagged no), which car_times() then routes on. edge_snap=True (with
     directed) also builds "edge", the street pieces a point can join at any point along them (edge_ends()), so
-    car_times() starts and ends each drive on the nearest street rather than at the nearest node."""
+    car_times() starts and ends each drive on the nearest street rather than at the nearest node.
+    speeds (a lib/champ_speeds.py Matcher) with ref_mph weights each piece, each way it is driven, by its own speed:
+    its metres times ref_mph over the piece's mph, so every "metre" downstream is the distance driven at ref_mph in
+    the same time, and the routes are the quickest, not the shortest. A piece with no SF-CHAMP link takes its OSM
+    class's median (Matcher.fill()); out["speeds"] records the shares matched and the fills."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     from scipy.spatial import cKDTree
@@ -231,6 +235,7 @@ def drive_graph(directed=False, edge_snap=False):
         elif e["type"] == "way" and e.get("tags", {}).get("highway") in SIM.DRIVE_HW:
             ways.append(e)
     idx, X, Y, us, vs, ls, fw, bw = {}, [], [], [], [], [], [], []
+    sv = []   # with speeds: (tags, the forward mph or None, the backward mph or None) per piece
     local = set()   # nodes on a street a block or a place can join: any drivable way but a motorway or its ramps
     for w in ways:
         t = w.get("tags", {})
@@ -255,16 +260,28 @@ def drive_graph(directed=False, edge_snap=False):
                 ls.append(math.hypot(X[i] - X[prev], Y[i] - Y[prev]))
                 fw.append(ow != "-1")
                 bw.append(ow not in ("yes", "true", "1"))
+                if speeds is not None:
+                    p0, p1 = (X[prev], Y[prev]), (X[i], Y[i])
+                    sv.append((t.get("highway"), speeds.speed(t, p0, p1) if fw[-1] else None,
+                               speeds.speed(t, p1, p0) if bw[-1] else None))
             prev = i
     n = len(X)
-    A = coo_matrix((ls + ls, (us + vs, vs + us)), shape=(n, n)).tocsr()
+    wf, wb, sp_info = ls, ls, None
+    if speeds is not None:
+        fill = speeds.fill()
+        mph = lambda hw, v: v if v else (fill.get(hw) or fill["*"])  # noqa: E731
+        wf = [L * ref_mph / mph(hw, f) for L, (hw, f, _b) in zip(ls, sv)]
+        wb = [L * ref_mph / mph(hw, b) for L, (hw, _f, b) in zip(ls, sv)]
+        sp_info = {"period": speeds.period, "matched": speeds.matched(), "coverage": speeds.coverage(), "ref_mph": ref_mph,
+                   "fill_mph": {k: round(v, 2) for k, v in sorted(fill.items())}}
+    A = coo_matrix(([min(a, b) for a, b in zip(wf, wb)] * 2, (us + vs, vs + us)), shape=(n, n)).tocsr()
     _k, lab = connected_components(A, directed=False)
     big = numpy.bincount(lab).argmax()
     keep = numpy.flatnonzero(lab == big)
     if directed:
         f, b = numpy.array(fw), numpy.array(bw)
-        U, V, L = numpy.array(us), numpy.array(vs), numpy.array(ls)
-        AD = coo_matrix((numpy.concatenate([L[f], L[b]]), (numpy.concatenate([U[f], V[b]]), numpy.concatenate([V[f], U[b]]))),
+        U, V, LF, LB = numpy.array(us), numpy.array(vs), numpy.array(wf), numpy.array(wb)
+        AD = coo_matrix((numpy.concatenate([LF[f], LB[b]]), (numpy.concatenate([U[f], V[b]]), numpy.concatenate([V[f], U[b]]))),
                         shape=(n, n)).tocsr()
         # With one-ways kept, a block that snaps to a freeway node can only drive on the freeway's direction: 64 blocks
         # did, one of them 12 km to Civic Center against 3.5 km (A8 review). Blocks and places join local streets only,
@@ -275,7 +292,7 @@ def drive_graph(directed=False, edge_snap=False):
         keep = keep[ok[keep]]
     pts = numpy.column_stack([numpy.array(X)[keep], numpy.array(Y)[keep]])
     out = {"A": A, "keep": keep, "tree": cKDTree(pts), "pts": pts, "osm_base": blob.get("osm3s", {}).get("timestamp_osm_base"),
-           "nodes": n, "edges": len(us)}
+           "nodes": n, "edges": len(us), "speeds": sp_info}
     if directed:
         out["AD"] = AD
         out["oneway_edges"] = int((f != b).sum())
@@ -318,13 +335,14 @@ def edge_ends(D, pts, leaving):
     c, tt = cand[r, j], t[r, j]
     u, v, L = E["u"][c], E["v"][c], E["len"][c]
     AD = D["AD"]
-    back = numpy.asarray(AD[v, u]).ravel() > 0   # the piece is also driven v to u
+    LB = numpy.asarray(AD[v, u]).ravel()   # the piece driven v to u (its own weight, when drive_graph(speeds=...))
+    back = LB > 0
     if leaving:   # drive on to v along u->v, or back to u where v->u is allowed
         nodes = numpy.column_stack([v, numpy.where(back, u, -1)])
-        metres = numpy.column_stack([(1 - tt) * L, numpy.where(back, tt * L, numpy.inf)])
+        metres = numpy.column_stack([(1 - tt) * L, numpy.where(back, tt * LB, numpy.inf)])
     else:         # arrive from u along u->v, or from v where v->u is allowed
         nodes = numpy.column_stack([u, numpy.where(back, v, -1)])
-        metres = numpy.column_stack([tt * L, numpy.where(back, (1 - tt) * L, numpy.inf)])
+        metres = numpy.column_stack([tt * L, numpy.where(back, (1 - tt) * LB, numpy.inf)])
     return nodes, metres
 
 

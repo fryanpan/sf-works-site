@@ -50,7 +50,7 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 - 2026-12-04: the competitive test sits behind one function, `p_competitive`, a step at the cutoff. The map shows who is free to choose, so it stays a step (Bryan, same day: "Let's just start with freedom to choose. But keep the threshold at 1.5x").
 - Test: `py` Params.test_comfort_and_speeds, Tiers, MapData.test_headline_is_residents_times_share, MapData.test_shares_are_whole_tiers; `js` R9.
 
-**R10. Speeds and limits.** Walking at 230 feet a minute (Google's pace on the same trips), riding at 10 mph, and any trip over 60 minutes counts as no trip. A bike crossing a signal isn't stopped by it. Car and bike times are fit to Google Routes on general trips (QA test A8): the car drives OpenStreetMap's streets with their one-way streets kept, at a fixed start plus a fitted speed, and every ride adds a fixed minute or so for getting on and off the bike.
+**R10. Speeds and limits.** Walking at 230 feet a minute (Google's pace on the same trips), riding at 10 mph, and any trip over 60 minutes counts as no trip. A bike crossing a signal isn't stopped by it. The car takes the quickest route on OpenStreetMap's streets with their one-way streets kept, each street at SFCTA's SF-CHAMP congested speed for the period (Bryan, 2026-12-05: "Borrow speeds please"). Car and bike times are fit to Google Routes on general trips (QA test A8), which stays a check, not an input: the car is a fixed start plus a fitted multiple of SF-CHAMP's minutes, and every ride adds a fixed minute or so for getting on and off the bike.
 - 2026-12-03: "Let signals pass".
 - Test: `py` Params.test_comfort_and_speeds, Params.test_calibration, Params.test_bike_start.
 

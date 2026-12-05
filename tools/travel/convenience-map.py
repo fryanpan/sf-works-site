@@ -62,9 +62,10 @@ WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph
              are the COMFORT_PCT tier's, and walk and bike are the most confident tenth's route (BANDS). No
              stretch mid route is walked with the bike.
   The straight gaps from home and from the place to their corners are walked or ridden at the mode's speed.
-CAR  The shortest drive on OpenStreetMap's drivable streets with their one-way streets kept (full-map.py
-  drive_graph(directed=True)), timed by car_moving_min(): CAR_A_MIN plus the metres at CAR_MOVE_MPH, fit to Google's
-  8 AM drive times on general trips (QA test A8). Each end's zone TERMINAL time (MTC Travel Model One) is added for
+CAR  The quickest drive on OpenStreetMap's drivable streets with their one-way streets kept (car_graph(), full-map.py
+  drive_graph(directed=True)), each street driven at SF-CHAMP's congested speed for the period (lib/champ_speeds.py),
+  timed by car_moving_min(): CAR_A_MIN plus CAR_CHAMP_B times SF-CHAMP's minutes, fit to Google's 8 AM drive times
+  on general trips (QA test A8). Each end's zone TERMINAL time (MTC Travel Model One) is added for
   parking and the walks to and from the car; the flat CAR_ACCESS_MIN applies only with --flat-parking. Places are
   driven in --high and --nth, work corner to corner in --routes.
 MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a trip that rides Muni at least once,
@@ -166,13 +167,20 @@ RIDE_FPM = RIDE_MPH * 5280 / 60
 COMFORT_PCT = 70          # a block or move counts as comfortable when at least 70% of people are comfortable on it (Bryan, 2026-12-03: "a bit more lenient and accepts streets with hit posts as \"separated\"")
 LIMIT_MIN = 60            # longest trip timed, as the Daily Trips map's Muni matrix
 CAR_FIXED_MIN = 3.0       # school-sim.py's CAR_FIXED_MIN inside full-map.py's car minutes, taken out here
-# The car's moving minutes on general trips, fit to Google Routes (QA test A8): CAR_A_MIN plus the routed metres at
-# CAR_MOVE_MPH, on OSM's drive network with its one-way streets kept (full-map.py drive_graph(directed=True)). The
-# fit is Google's traffic-aware 8 AM drive (Wed 9 Dec 2026) on 150 trips of the map's own kinds from population-
-# weighted blocks, least squares on the log ratio (sf-works scripts/research/convenience-map-a8-google-check.py fit);
-# the A8 retest draws other blocks. School Trips' rule (1.68 + 0.955 x minutes at 13.4 mph) was fit to longer trips
-# at the school bell and put every drive at 1.7 minutes or more, where Google drives a short block in under one.
-CAR_A_MIN = 0.48
+# The car's moving minutes (Bryan, 2026-12-05: "Borrow speeds please. I don't want to necessarily be dependent on
+# Google for routing yet"): each street, each way, at SF-CHAMP's congested speed for the map's period (SFCTA's model,
+# after its traffic assignment; lib/champ_speeds.py joins it to OSM's drive network, one-way streets kept), the
+# quickest route, then CAR_A_MIN plus CAR_CHAMP_B times SF-CHAMP's minutes. Google stays the check, not an input:
+# the two numbers are fit to Google's traffic-aware 8 AM drive (Wed 9 Dec 2026) on the 120 training trips (seed 101)
+# of QA test A8, least squares on the log ratio, and scored on the 90 trips of the three other samples. SF-CHAMP's
+# own minutes run at a median 0.56 of Google's on these trips: its local streets move at about 17 mph, where
+# Google's drives average about 10.6 [inference — mine: the model leaves out most of the stop sign and signal delay on
+# local streets]. CAR_MOVE_MPH is no longer a speed of its own: the drive graph's weights are metres at
+# CAR_MOVE_MPH x CAR_CHAMP_B per mile an hour of SF-CHAMP speed, so a weight of m metres is m / CAR_MOVE_MPH (in
+# miles an hour) of minutes once CAR_CHAMP_B is applied, and car_term_times() turns minutes into metres the same way.
+CAR_SPEEDS = "sfcta-champ"
+CAR_A_MIN = 0.58
+CAR_CHAMP_B = 1.485
 CAR_MOVE_MPH = 11.45
 # Each end of a drive joins the nearest street at its nearest point (full-map.py drive_graph(edge_snap=True)), as
 # Google starts a drive on the street in front of the address, and the straight gap to the street isn't driven (the
@@ -194,6 +202,7 @@ def car_rule(D=None):
     """The car rule as the routing steps record it; with D, also how many snap nodes took the undirected drive because
     the one-ways left them no route (full-map.py to_dest_metres(), the most in any one search)."""
     r = {"a_min": CAR_A_MIN, "move_mph": CAR_MOVE_MPH, "oneway": True, "snap": "edge" if CAR_EDGE_SNAP else "node",
+         "speeds": CAR_SPEEDS, "champ_b": CAR_CHAMP_B,
          # recorded with the car rule, since every routing step records and checks it: walk and bike ends too
          "walk_snap": "edge" if WALK_EDGE_SNAP else "corner"}
     if D is not None:
@@ -496,8 +505,23 @@ def terminal_at(lonlats):
 
 
 def car_moving_min(metres):
-    """The car's moving minutes for a drive of metres (CAR_A_MIN, CAR_MOVE_MPH); parking is added by the caller."""
+    """The car's moving minutes for a drive of car_graph() metres (CAR_A_MIN, then the metres at CAR_MOVE_MPH, which
+    is CAR_CHAMP_B times SF-CHAMP's own minutes); parking is added by the caller."""
     return CAR_A_MIN + metres / 1609.344 / CAR_MOVE_MPH * 60.0
+
+
+def car_graph(FM, edge_snap=CAR_EDGE_SNAP, period=None):
+    """The drive network the car is routed on: full-map.py drive_graph(directed=True), each street piece weighted by
+    SF-CHAMP's congested speed in the map's period (lib/champ_speeds.py), so the routes are the quickest; the weights
+    are metres at CAR_MOVE_MPH x CAR_CHAMP_B per mile an hour of that speed (car_moving_min())."""
+    from lib import champ_speeds
+    tp = champ_speeds.MAP_PERIOD[period or TRIP_PERIOD]
+    M = champ_speeds.Matcher(champ_speeds.load(str(ROOT)), tp, FM.xy)
+    D = FM.drive_graph(directed=True, edge_snap=edge_snap, speeds=M, ref_mph=CAR_MOVE_MPH * CAR_CHAMP_B)
+    print("  car speeds: SF-CHAMP %s, %s of the drive network's length matched (same way %s, opposite %s)" % (
+        tp, "%.0f%%" % (100 * (1 - D["speeds"]["matched"].get("none", 0))), D["speeds"]["matched"].get("same"),
+        D["speeds"]["matched"].get("opposite")), flush=True)
+    return D
 
 
 def car_term_times(FM, D, bxy, dxy, offs):
@@ -717,7 +741,7 @@ def routes(workers=8):
     # corner the one-ways can't reach takes the undirected drive, as full-map.py to_dest_metres() does
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    DG = FM.drive_graph(directed=True)
+    DG = car_graph(FM, edge_snap=False)
     xy = lambda c: FM.xy(*pts[c])  # noqa: E731
     od, oi = DG["tree"].query(np.array([xy(c) for c in origins]))
     tset = sorted(set(tw.tolist()))
@@ -1039,7 +1063,7 @@ def high_minutes(a):
                                     for m in ("walk", "bike")}
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph(directed=True, edge_snap=CAR_EDGE_SNAP)
+    D = car_graph(FM)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
     car = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y in sch]
     out["minutes"]["car_moving"] = [[r1(car[j][i]) for j in range(len(sch))] for i in range(len(recs))]
@@ -1231,7 +1255,7 @@ def assigned_minutes(a):
     print("  walk and bike done (%.0fs)" % (time.time() - t0), flush=True)
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph(directed=True, edge_snap=CAR_EDGE_SNAP)
+    D = car_graph(FM)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
     cols["car_moving"] = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y, _l in sch]
     print("  car done (%.0fs)" % (time.time() - t0), flush=True)
@@ -1357,7 +1381,7 @@ def nth_minutes(a):
     _NW.update({"nets": nets, "variants": variants, "homes": T["homes"]})
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph(directed=True, edge_snap=CAR_EDGE_SNAP)
+    D = car_graph(FM)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
     out = {"geoid": [r["geoid"] for r in recs], "n": NTH, "kinds": {}, "bike_c_rule": BIKE_C_RULE, "tiers": TIERS}
     t0 = time.time()
@@ -2984,6 +3008,7 @@ def build():
         "params": {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
                    "tier_w": TIER_W, "p_competitive": "step", "bike_start_min": BIKE_START_MIN,
                    "car_a_min": CAR_A_MIN, "car_move_mph": CAR_MOVE_MPH, "car_oneway": True,
+                   "car_speeds": CAR_SPEEDS, "car_champ_b": CAR_CHAMP_B,
                    "car_access_min": CAR_ACCESS_MIN, "parking": PARKING, "terminal": HM.get("terminal"),
                    "no_parking": sorted(NO_PARKING), "park_source": PARK_SOURCE, "competitive": COMPETITIVE,
                    "competitive_source": COMPETITIVE_SOURCE, "transit": TO["params"], "routes": R["params"],
@@ -3417,8 +3442,10 @@ def about(d):
         "(<a href='https://research.vu.nl/ws/files/2817896/perceptionsofpublictransport.pdf'>van Exel and Rietveld "
         "2010</a>). The cutoff is a rough line: how much slower a trip people will accept varies by person and by trip, even "
         "within one mode, and depends on things like parking cost, car ownership and habit.</p>" % p["competitive"],
-        "<p><b>Car</b>: the shortest drive on OpenStreetMap's streets, one-way streets kept, timed as %g minutes plus "
-        "the distance at %g mph. We fitted those two numbers to Google's 8 AM drive times for 150 SF trips. Then we add "
+        "<p><b>Car</b>: the quickest drive on OpenStreetMap's streets, one-way streets kept, with each street at the "
+        "speed SFCTA's travel model <a href='https://api.sfcta.org/api/'>SF-CHAMP</a> gives it at this time of day. "
+        "The model's streets run faster than Google's drives, so a drive takes %g minutes plus %g times the model's "
+        "minutes, two numbers we fitted to Google's 8 AM drive times for 120 SF trips. Then we add "
         "the time to park and walk at each end. Both ends use <a href='https://github.com/"
         "BayAreaMetro/modeling-website/wiki/TazData'>MTC Travel Model One</a>'s terminal time for their zone "
         "(&ldquo;average time to travel from automobile storage location to origin/destination&rdquo;), read from "
@@ -3429,7 +3456,7 @@ def about(d):
         "plus parking. One zone, around SF General, reads %s minutes, nearly three times any other, with no stated "
         "reason, so we cap it at the next highest, %s. BART and Caltrain trips use the station zone's time, "
         "though parking at SF's stations is scarce, so a real drive there often ends in a longer search or doesn't "
-        "work at all.</p>" % (p["car_a_min"], p["car_move_mph"], home_terminal(d), p["terminal"]["cap"], p["terminal"]["median"], p["terminal"]["raw_max"],
+        "work at all.</p>" % (p["car_a_min"], p.get("car_champ_b"), home_terminal(d), p["terminal"]["cap"], p["terminal"]["median"], p["terminal"]["raw_max"],
                              p["terminal"]["cap"])
         if p.get("parking") == "zone" else
         # a build from before the zone times (an --html preview): its flat figure

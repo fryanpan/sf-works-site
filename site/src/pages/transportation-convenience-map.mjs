@@ -10,11 +10,15 @@
 // fetches one block's file (tools/travel/convenience-routes-pack.py). A listed draft (src/directory.mjs): marked Draft on the page and "(Draft)" in its
 // title, and listed like a published page (Bryan, 2026-12-03: "I meant to start publishing them as listed drafts. But
 // mark them as draft in the title.").
+//
+// The map's method lives on its own page, /transportation/convenience-map/about
+// (transportation-convenience-map-about.mjs), so the About dialog the generator writes is taken out here and its link
+// goes to that page.
 
 import fs from "node:fs";
 import nodePath from "node:path";
 import crypto from "node:crypto";
-import { mapPage, DATA, readJSON } from "../travel-maps.mjs";
+import { mapPage, DATA, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 
 export const path = "/transportation/convenience-map";
@@ -32,6 +36,8 @@ const geoidHash = crypto.createHash("sha256").update(JSON.stringify(D.geoid)).di
 export const routesOn = !!ROUTES && ROUTES.geoid === geoidHash && ROUTES.blocks === D.geoid.length;
 const NO_ROUTES = "This draft doesn't draw the route, or the circle for each work or high school destination: those files are too large for the site for now. ";
 const DRAWS = "The map draws the route of the best option most people are comfortable on (or the mode picked), at the 70% level below, and a yellow mark shows its least comfortable block or crossing with the share of people comfortable there. For work and high school a block has many destinations: one circle per work block group or school, sized by its share of the block's commuters or students and shaded by the best comfortable option against the car; tap a circle for its minutes. ";
+/** About's text with the route sentence back when the page draws routes (the About page reads it too) */
+export const aboutText = (t) => (routesOn ? t.replace(NO_ROUTES, DRAWS) : t);
 let RAW = fs.readFileSync(nodePath.join(DATA, "convenience-map", "data.json"), "utf8").trim();
 if (routesOn) {
   if (RAW.split('"routes":false').length !== 2) throw new Error('convenience map: data.json no longer carries "routes":false once');
@@ -43,15 +49,21 @@ if (routesOn) {
 export const dataUpdated = D.updated.transit_read;
 
 export function render() {
-  return mapPage("convenience-map", {
+  return dropDialog("convenience-map", mapPage("convenience-map", {
     fill: { __DATA__: RAW.replace(/</g, "\\u003c") },
     edits: [
       ["<title>Safe and Convenient Trips from Each Community</title>", `<title>${draftTitle("Safe and Convenient Trips from Each Community")} — SF Works</title>`],
       ['<h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>', `<h1 class="title" id="title">${draftTitle("Safe and Convenient Trips from Each Community")}</h1>`],
       // The map rewrites its title as the district in view changes, so the rewritten title keeps the mark too.
       ['return "Safe and Convenient Trips from " + (C.district ? "District " + C.district : "Each Community");', 'return "Safe and Convenient Trips from " + (C.district ? "District " + C.district : "Each Community") + " (Draft)";'],
+      // The About dialog's link goes to the About page instead, and the script that filled and opened the dialog goes.
+      ['<a href="#about" id="about-open">About this data</a>', '<a href="about/" id="about-open">About the data</a>'],
+      ['\n  $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });', ""],
+      ['\n  $("about-close").addEventListener("click", function () { $("about").close(); });', ""],
+      ['\n  $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n  cutText();"],
+      ['\n      $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n      cutText();"],
     ],
-  });
+  }));
 }
 
 /** markers.json, which the page fetches beside itself, and each other time of day's data-<period>.js, which it loads

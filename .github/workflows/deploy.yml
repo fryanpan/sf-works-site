@@ -13,6 +13,9 @@ jobs:
       # Full history: a page with no `updated` in its front matter is dated by
       # its file's last commit, or by site/data/page-dates.json while the import
       # commit is its only one (site/src/page-dates.mjs).
+      # The repo-wide checks (private content, relative links, files of 1 MB or
+      # more in LFS) run on every pull request in checks.yml, which main
+      # requires before a merge, so they are not repeated here.
       # The data files of 1 MB or more are in Git LFS (.gitattributes), and the
       # build reads them. They are restored from the cache and only what is
       # missing is downloaded, to stay inside the free LFS bandwidth (ADR 0002).
@@ -31,16 +34,19 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
-      - name: Check every file of 1 MB or more is in Git LFS
-        run: python3 pipeline/check-large-files.py
-      - name: Check nothing private is anywhere in the repo, and every relative link resolves
-        run: node pipeline/check-public-repo.mjs
-        env:
-          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
       - name: Check nothing outside the repo reached the site
         run: node site/scripts/check-public.mjs
+      # node_modules is restored whole while package-lock.json is unchanged;
+      # it includes wrangler, so the deploy steps install nothing.
+      - name: Restore the installed dependencies
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: site/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('site/package-lock.json') }}
       - name: Install the build's dependencies
-        run: npm ci --omit=dev
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
         working-directory: site
       - name: Render the white paper's thumbnails from the live tools they open (fails on a blank or broken page)
         run: node site/scripts/thumbnails.mjs
@@ -62,19 +68,47 @@ jobs:
           SENTRY_DSN: ${{ vars.SENTRY_DSN }}
           # Userback's widget token: public by design, it ships in every page.
           USERBACK_TOKEN: A-iVWefngEVcAkxpvZSIHqDaqI8
-      - name: Check the rendered markdown pages
-        run: node site/scripts/check-rendered-docs.mjs
       - name: Check every published version is built and unchanged
         run: node scripts/check-versions.mjs --dist dist
         working-directory: site
-      - name: Deploy
-        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: site
-          wranglerVersion: "4.156.2"
-          command: deploy
+      # The rendered-page check gates the release: while it runs, the build is
+      # uploaded to Cloudflare as a new version that serves no traffic, and it
+      # goes live in the next step only if the check passed. A failed check
+      # leaves the uploaded version unused and the live site as it was.
+      - name: Check the rendered markdown pages, while the build uploads as an unreleased version
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          (cd site && npx wrangler versions upload --env="" --message "${GITHUB_SHA::12}") > "$RUNNER_TEMP/upload.log" 2>&1 &
+          upload=$!
+          check=0
+          node site/scripts/check-rendered-docs.mjs || check=$?
+          up=0
+          wait "$upload" || up=$?
+          cat "$RUNNER_TEMP/upload.log"
+          if [ "$check" -ne 0 ]; then echo "::error::The rendered-page check failed, so nothing was released"; exit 1; fi
+          if [ "$up" -ne 0 ]; then echo "::error::The version upload failed"; exit 1; fi
+          id=$(grep -oE 'Worker Version ID: [0-9a-f-]{36}' "$RUNNER_TEMP/upload.log" | awk '{print $4}')
+          [ -n "$id" ] || { echo "::error::No version id in the upload's output"; exit 1; }
+          echo "version=$id" >> "$GITHUB_OUTPUT"
+      - name: Release the checked version to sf-works.org
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A version carries the code, assets and bindings. A change to
+          # wrangler.toml (routes, custom domains, settings) is released with a
+          # full deploy instead, as is a manual run with no previous commit to
+          # compare against.
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] || ! git diff --quiet "$BEFORE" HEAD -- wrangler.toml; then
+            npx wrangler deploy --env=""
+          else
+            npx wrangler versions deploy "${{ steps.upload.outputs.version }}@100%" --env="" --message "${GITHUB_SHA::12}" --yes
+          fi
 
   # Staging preview: staging.sf-works.org, with the review widget, behind a
   # Cloudflare Access login. Runs only once the repository variable

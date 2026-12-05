@@ -66,7 +66,31 @@ const RULES = [
   ["a review-board id", /(?<![A-Za-z0-9_-])[tdrw]-(?=[A-Za-z0-9_-]{0,11}[A-Z0-9])[A-Za-z0-9_-]{12}(?![A-Za-z0-9_-])/g],
   ...privateNames.map((n) => ["a private name from PRIVATE_NAMES", new RegExp(escapeRe(n), "gi")]),
 ];
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+// An email address. Matched from each "@" rather than by text.matchAll(EMAIL): a global search tries the
+// local-part class at every character, so a long run of letters with no "@" after it (a minified page, a
+// base64 image) costs time quadratic in its length, which made one 10 MB HTML file take over two minutes.
+// emails() returns the same matches as matchAll would, in linear time.
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/y;
+const LOCAL_CHAR = /[A-Za-z0-9._%+-]/;
+function* emails(text) {
+  let pos = 0;
+  for (let at = text.indexOf("@", pos); at >= 0; at = text.indexOf("@", pos)) {
+    // matchAll's next match starts at the first local-part character at or after pos whose run reaches an "@";
+    // every start in that run reaches the same "@", so it matches from the run's start or not at all.
+    let start = at;
+    while (start > pos && LOCAL_CHAR.test(text[start - 1])) start--;
+    if (start < at) {
+      EMAIL.lastIndex = start;
+      const m = EMAIL.exec(text);
+      if (m) {
+        yield m;
+        pos = start + m[0].length;
+        continue;
+      }
+    }
+    pos = at + 1;
+  }
+}
 
 // A board thread id is 12 random lowercase letters and digits, and about one in fifty has no digit at all
 // ("thread kqzvbnmwplxt", a made-up one), so a digit is not required. Every 12-character token after "thread" or "threads"
@@ -111,6 +135,9 @@ function trackedFiles() {
 
 const files = trackedFiles();
 const present = new Set(files);
+// Every folder that holds a tracked file, so a link to a folder resolves without a scan of the file list.
+const dirs = new Set();
+for (const f of files) for (let d = path.dirname(f); d !== "." && !dirs.has(d); d = path.dirname(d)) dirs.add(d);
 const failures = [];
 const lineOf = (text, index) => text.slice(0, index).split("\n").length;
 
@@ -140,7 +167,7 @@ for (const rel of files) {
     }
   }
 
-  for (const m of text.matchAll(EMAIL)) {
+  for (const m of emails(text)) {
     const addr = m[0].toLowerCase();
     const local = addr.split("@")[0];
     if (ALLOWED_EMAILS.has(addr) || !CITY_DOMAINS.test(addr)) continue;
@@ -166,7 +193,7 @@ for (const rel of files) {
         failures.push(`${rel}:${lineOf(text, m.index)}: a link out of the repo: ${m[1]}`);
         continue;
       }
-      const isDir = files.some((f) => f.startsWith(resolved + "/"));
+      const isDir = dirs.has(resolved);
       if (!present.has(resolved) && !isDir && !fs.existsSync(path.join(ROOT, resolved))) {
         failures.push(`${rel}:${lineOf(text, m.index)}: a link to a file this repo doesn't have: ${m[1]}`);
       }

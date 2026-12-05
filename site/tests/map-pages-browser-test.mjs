@@ -12,6 +12,10 @@
 //     the same two blocks through tools/travel/convenience-routes-pack.py), every trip type, and on the plain files the
 //     board copy serves, one trip type.
 //   - Convenience map and comfort map as published: load, tap the map, and the panel fills.
+//   - Their controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense
+//     them on mobile when I scroll down"): scrolled past them, a bar of 44 px or less at the top names the current
+//     choices, and a tap opens the full controls; on a laptop the bar never shows. The comfort map's time of day
+//     picker shows each period's hours, "Weekday PM peak (3:30 to 6:30 pm)" (lib/traffic_periods.py label()).
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
 // tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] (both by default). Needs Playwright's
@@ -169,6 +173,49 @@ async function panelFills(browser, prof, path, query = "") {
   await page.close();
 }
 
+// the compact control bar: hidden until the page scrolls past the controls, then names the choices; a tap opens them
+async function controlBar(browser, prof, path, query, picks) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + path + "/" + query);
+  await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 60000 });
+  const shown = () => page.$eval("#cbar", (b) => { const r = b.getBoundingClientRect(); return getComputedStyle(b).display !== "none" && r.height > 0 ? { h: r.height, top: r.top, text: b.innerText } : null; });
+  check(!(await shown()), `${prof.label} ${path}: no control bar before scrolling`);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await settle(page, 500);
+  const bar = await shown();
+  if (!prof.touch) {
+    check(!bar, `${prof.label} ${path}: no control bar on a laptop`);
+  } else {
+    check(bar && bar.top === 0 && bar.h <= 44, `${prof.label} ${path}: scrolled down, a short bar sits at the top (${JSON.stringify(bar)})`);
+    const want = await page.$$eval(picks.join(","), (els) => els.map((e) => e.tagName === "SELECT" ? e.options[e.selectedIndex].text : e.textContent.trim()));
+    for (const w of want) check(bar && bar.text.includes(w), `${prof.label} ${path}: the bar names "${w}" (${bar && bar.text})`);
+    await page.tap("#cbar");
+    await settle(page, 300);
+    const ctl = await page.$eval("#ctl", (c) => { const r = c.getBoundingClientRect(); return { top: Math.round(r.top), h: r.height }; });
+    check(ctl.top === 40 && ctl.h > 40, `${prof.label} ${path}: a tap on the bar opens the controls under it (${JSON.stringify(ctl)})`);
+    await page.tap("#cbar");
+    await settle(page, 300);
+    check(!(await page.$eval("body", (b) => b.classList.contains("ctl-open"))), `${prof.label} ${path}: a second tap closes them`);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await settle(page, 500);
+    check(!(await shown()), `${prof.label} ${path}: back at the top, the bar goes`);
+  }
+  check(!errors.length, `${prof.label} ${path}: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// the comfort map's time of day picker: each period with its hours
+async function periodHours(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  await page.goto(BASE + comfort.path + "/");
+  await page.waitForFunction(() => document.querySelectorAll("#tod option").length > 1, null, { timeout: 60000 });
+  const opts = await page.$$eval("#tod option", (o) => o.map((x) => x.textContent));
+  for (const w of ["Weekday AM peak (6 to 9 am)", "Weekday PM peak (3:30 to 6:30 pm)", "Weekday night (10 pm to 6 am)"]) check(opts.includes(w), `${prof.label}: the When picker offers "${w}" (${opts.join(" | ")})`);
+  check(opts.every((t) => /^[A-Z][^()]+ \([^()]+\)$/.test(t)), `${prof.label}: every period names its hours`);
+  await page.close();
+}
+
 const which = process.argv[2] ? [process.argv[2]] : Object.keys(PROFILES);
 for (const name of which) {
   const prof = PROFILES[name];
@@ -178,6 +225,9 @@ for (const name of which) {
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
   await panelFills(browser, prof, comfort.path);
+  await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);
+  await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod", "#dist"]);
+  await periodHours(browser, prof);
   await browser.close();
 }
 server.close();

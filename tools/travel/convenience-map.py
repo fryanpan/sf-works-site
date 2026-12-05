@@ -337,7 +337,7 @@ def older_setup():
 # The page's periods, in its picker's order, with the picker's words (lib/traffic_periods.py TRIP_HOURS gives each
 # one's departure hour). PERIODS_OUT holds every period but the AM peak, the default, which stays in OUT.
 PERIODS = list(traffic_periods.TRIP_HOURS)
-PERIOD_LABEL = {"am": "AM peak (8 am)", "md": "Midday (noon)", "pm": "PM peak (5 pm)", "ev": "Evening (8 pm)"}
+PERIOD_LABEL = {q: traffic_periods.trip_label(q) for q in PERIODS}   # "Weekday AM peak (8 to 9 am)"
 PERIODS_OUT = ROOT / "out" / "convenience-map-periods"
 # the files a period reads from the AM peak's run unchanged: places, schools, the older Muni-or-walk matrix (block
 # order only), regional commutes (other operators, not rerouted) and the assigned schools (a side figure)

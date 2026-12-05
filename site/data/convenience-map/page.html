@@ -914,11 +914,12 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     }
     return ROWP[c];
   }
+  function mark(n) { if (window.performance && performance.mark) performance.mark(n); }
   function fetchBlock(i) {
     needRows(i);
     if (!D.routes || i == null) return null;
     startVer();
-    if (!RP[i]) { RP[i] = getJSON("routes/" + i + ".json").then(function (x) { x = unpack(x); RC[i] = x; return x; }); RP[i].catch(function () { delete RP[i]; }); }
+    if (!RP[i]) { RP[i] = getJSON("routes/" + i + ".json").then(function (x) { mark("cm-json"); x = unpack(x); RC[i] = x; mark("cm-unpacked"); return x; }); RP[i].catch(function () { delete RP[i]; }); }
     return RP[i];
   }
   function addPlaces(x) { PLACES = PLACES || {}; Object.keys(x).forEach(function (k) { PLACES[k] = PLACES[k] || {}; x[k].forEach(function (r) { PLACES[k][r[0]] = r; }); }); }
@@ -935,7 +936,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // nothing; a build without a stamp skips the check
     startVer();
     setTimeout(function () { if (S.sel === i && (!RT || RT.i !== i)) { SLOW = i; card(S.sel); } }, 300);
-    Promise.all([p, b, VER, needRows(i)]).then(function (v) { if (S.sel !== i || !D.routes) return; RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); card(S.sel); })
+    // (the marks time the steps for tests/page-budget-test.mjs)
+    Promise.all([p, b, VER, needRows(i)]).then(function (v) { if (S.sel !== i || !D.routes) return; mark("cm-route-in"); RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); mark("cm-route-set"); card(S.sel); mark("cm-card"); })
       .catch(function () { if (S.sel !== i) return; RT = { i: i, data: {}, err: "fail" }; drawRoute(); card(S.sel); });
   }
   var SPREAD = { work: 1, high: 1 };

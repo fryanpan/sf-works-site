@@ -89,11 +89,15 @@ def _month_end(ym):
 #  on (optimizer_build.waiting_on). A sixth field names the step; while a step is in MANUAL its read date isn't held
 #  to an interval, since nothing reruns it, but the newest period's bound still is, so a held tool can't go stale
 #  unseen.
+#  The rush-hour maps' data (site/data/muni-peak.json, tools/muni/muni-ewt/muni_peak_data.py, the muni-key embed): its
+#  read date moves daily with the crowding days, and its newest crowding day may lag the run by a week at most.
 PUBLISHED = [
     ("site/data/muni.json", 1, lambda d: d.get("read"),
      lambda d: _month_end(d["windows"]["30"]["months"][1]), 40),
     ("site/data/muni-optimizer/", None, lambda d: d.get("dataUpdated"),
      lambda d: _month_end(d["month"]), 40, "muni-optimizer"),
+    ("site/data/muni-peak.json", 1, lambda d: d.get("read"),
+     lambda d: dt.date.fromisoformat(d["crowd"]["last"]), 7, "muni-peak"),
 ]
 
 

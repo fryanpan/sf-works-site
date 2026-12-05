@@ -2578,6 +2578,19 @@ def p_competitive(t_mode, t_car, trip_type, cut=None):
     return 1.0 if t_mode <= cut * t_car + 1e-9 else 0.0
 
 
+def comfort_pick(tl, car, trip_type):
+    """The comfortable bike figure a cell shows (bike_c), from its minutes per band (BANDS: any street, then each of
+    TIERS): the ride of the most comfortable band that is competitive with the drive (p_competitive(), 1.5x), else
+    the fastest ride on any street. Bryan, 2026-12-04: "a route counts by its share comfortable (the share at its
+    worst point), not pass or fail at 70%", and "don't have a 70% cutoff for comfort"; the 70% tier's ride alone left
+    the figure blank wherever no route clears 70% (most of the city, with quiet streets at 42% by bike)."""
+    best = None
+    for t in tl:   # any street first, then the tiers from the least to the most comfortable
+        if t is not None and p_competitive(t, car, trip_type):
+            best = t
+    return best if best is not None else tl[0]
+
+
 def tier_best(lists):
     """Per band, the fastest of several modes' per-band minutes (None where no mode has a route)."""
     return [min([t[q] for t in lists if t[q] is not None], default=None) for q in range(len(BANDS))]
@@ -2923,20 +2936,29 @@ def build():
     rnd2 = lambda b: None if b is None else round(b, 2)  # noqa: E731
     sp = {"high": [], "work": {}}
     tm = ["car", "transit", "walk", "walk_c", "bike", "bike_c"]
+
+    def sp_per(x):   # a spread's minutes with each trip's comfortable bike figure as the cells' (comfort_pick());
+        per = dict(x["_per"])   # a copy, so subset_ratios() keeps reading the 70% tier
+        pt = x["_pt"].get("bike_c")
+        if pt is not None:
+            per["bike_c"] = [comfort_pick(pt[t], per["car"][t], x["_kind"]) for t in range(len(pt))]
+        return per
     for g, mins in zip(geoids, blocks):
         x = mins["high"]
-        sp["high"].append(None if x is None else [[j, n] + [x["_per"][m][t] for m in tm] + [rnd2(x["_best"][t])]
+        xp = None if x is None else sp_per(x)
+        sp["high"].append(None if x is None else [[j, n] + [xp[m][t] for m in tm] + [rnd2(x["_best"][t])]
                                                   for t, (j, n) in enumerate(zip(x["_js"], x["_wt"]))])
         x = mins["work"]
         if x is not None and g[:12] not in sp["work"]:
             ns = len(x["_ix"])
-            sp["work"][g[:12]] = [[pairs[i][1], n] + [x["_per"][m][t] for m in tm] + [rnd2(x["_best"][t])]
+            xp = sp_per(x)
+            sp["work"][g[:12]] = [[pairs[i][1], n] + [xp[m][t] for m in tm] + [rnd2(x["_best"][t])]
                                   + [x["_per"][m][t] for m in WORK_EXTRA]
                                   for t, (i, n) in enumerate(zip(x["_ix"], x["_wt"][:ns]))]
             # outside SF: [lon, lat, commuters, label, minutes by mode..., best, bt_c, btb_c], drawn where they are
             sp.setdefault("work_out", {})[g[:12]] = [
                 RW["work_pt"][RW["pairs"][r][1]] + [x["_wt"][ns + q], RW["work_county"][RW["pairs"][r][1]] + " County"]
-                + [x["_per"][m][ns + q] for m in tm] + [rnd2(x["_best"][ns + q])] + [x["_per"][m][ns + q] for m in WORK_EXTRA]
+                + [xp[m][ns + q] for m in tm] + [rnd2(x["_best"][ns + q])] + [x["_per"][m][ns + q] for m in WORK_EXTRA]
                 for q, r in enumerate(x["_rix"])]
     from lib.stable import write_json
     write_json(str(OUT / "spread.json"), sp, separators=(",", ":"), sort_keys=True)
@@ -2972,6 +2994,10 @@ def build():
                 opts = [x[m] for m in ("transit", "walk_c", "bike_c") if x[m] is not None]
                 br = min(opts) / x["car"] if opts and x["car"] else None
             br = None if br is None else round(br, 2)   # the 70% tier's, for the shading
+            # bike_c shows the ride of its most comfortable competitive band (comfort_pick()), not the 70% tier's
+            tl = x["_t"]["bike_c"] if "_t" in x else (x["_pt"]["bike_c"][x["_mid"]] if "_pt" in x and "_mid" in x else None)
+            if tl is not None:
+                vals[modes.index("bike_c")] = comfort_pick(tl, x["car"], k)
             row.append(vals + [br] + ([x["n"], round(x["share"], 3)] if k in SPREAD else [])
                        + ([x.get(m) for m in WORK_EXTRA] if k == "work" else []))
         out_rows.append(row)

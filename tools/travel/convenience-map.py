@@ -27,6 +27,9 @@
     # each other time of day (md, pm, ev): the same steps with --period, from --routes on, on a VM, each into
     # out/convenience-map-periods/<period>/; then the AM build's --html [--site] writes every period's page data
     python tools/travel/convenience-map.py --period pm --routes ...; ... muni-actual-waits.py --period pm ...
+    # or every period's VM steps at once, Muni rerouted only where its inputs changed (a comfort change reroutes none)
+    python tools/travel/convenience-map-rerun.py --osm sf.osm.pbf --gtfs muni.zip --gtfs-sha ... --gtfs-fetched ... \
+        --osm-timestamp ... [--from muniwalk] [--periods pm,md,ev]
 
 --site writes page.html (the template with the shared core filled in; the map head and colour tokens are left for
 the site build), data.json (the page data) and markers.json to site/data/convenience-map/, which
@@ -1220,6 +1223,12 @@ def assigned_minutes(a):
     dcoords = [(x, y) for _n, x, y, _l in sch]
     tm = np.full((len(recs), len(sch)), np.inf)
     tasks = [list(range(s, min(s + a.chunk, len(coords)))) for s in range(0, len(coords), a.chunk)]
+    # the matrix doesn't depend on comfort, so a comfort rerun reads it back while its inputs are the same
+    cache, mkey = OUT / "assigned-matrix.pkl", matrix_key(a, depart, coords, dcoords)
+    c = load_pickle(cache)
+    if isinstance(c, dict) and c.get("key") == mkey:
+        tm, tasks = c["tm"], []
+        print("  matrix from %s" % cache.name, flush=True)
     with concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                 initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords)) as pool:
         for done, f in enumerate(concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]), 1):
@@ -1229,6 +1238,8 @@ def assigned_minutes(a):
                 tm[b, int(to)] = min(tm[b, int(to)], tt)
             if done % 50 == 0:
                 print("  matrix chunk %d of %d (%.0fs)" % (done, len(tasks), time.time() - t0), flush=True)
+    if tasks:
+        dump_pickle(cache, {"key": mkey, "tm": tm})
     def trip(i, j):
         wk = cols["walk"][j][i]
         t = tm[i, j]
@@ -1573,12 +1584,15 @@ def _itins(job):
     import geopandas
     import r5py
     import shapely
+    from lib import r5_fast
     keys = [j[0] for j in job]
     o = geopandas.GeoDataFrame({"id": keys}, geometry=[shapely.Point(j[1], j[2]) for j in job], crs="EPSG:4326")
     dd = geopandas.GeoDataFrame({"id": keys}, geometry=[shapely.Point(j[3], j[4]) for j in job], crs="EPSG:4326")
     res = {k: None for k in keys}
+    # lib/r5_fast.py: the same option, built without the legs of every other one (R5_ORIG=1 for r5py's own)
+    planner = r5py.DetailedItineraries if W.get("r5_orig") else r5_fast.median_riding_itineraries
     try:
-        it = r5py.DetailedItineraries(
+        it = planner(
             W["net"], origins=o, destinations=dd, departure=W["depart"],
             departure_time_window=dt.timedelta(minutes=W.get("legs_window", WINDOW_MIN)),
             transport_modes=[r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK], speed_walking=R5_WALK_KMH,
@@ -1694,10 +1708,15 @@ def transit_only(a):
                                                   initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords))
     tag = ("-" + "-".join(near)) if only else ""
     cache = OUT / ("transit-only-matrix%s.pkl" % tag)   # the matrix, so a failed itinerary step can rerun without it
-    import pickle
+    extra = [near, len(sch), NTH, [int(x) for x in owner], [int(x) for x in dj]]
+    mkey = matrix_key(a, depart, coords, dcoords, extra)
     if cache.exists():
-        best, arg, pair_min, nthm = pickle.load(open(cache, "rb"))
-        tasks = []
+        c = load_pickle(cache)
+        if isinstance(c, dict) and c.get("key") == mkey:
+            best, arg, pair_min, nthm = c["matrix"]
+            tasks = []
+        else:
+            print("  %s is for other inputs; routing the matrix again" % cache.name, flush=True)
     for done, f in enumerate(concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]), 1):
         _ids, res = f.result()
         if len(res):
@@ -1718,8 +1737,9 @@ def transit_only(a):
                 pair_min[(int(o), int(d))] = float(m)
         if done % 25 == 0:
             print("  matrix chunk %d of %d (%.0fs)" % (done, len(tasks), time.time() - t0), flush=True)
-    if not cache.exists():
-        pickle.dump((best, arg, pair_min, nthm), open(cache, "wb"))
+    if tasks:
+        dump_pickle(cache, {"key": mkey, "near": near, "schools": [(x, y) for _n, x, y in sch], "coords": coords,
+                            "dcoords": dcoords, "extra": extra, "matrix": (best, arg, pair_min, nthm)})
     bmin = np.full((nblocks, NK), np.inf)
     bpt = np.full((nblocks, NK), -1, dtype=np.int64)
     for p in range(nbp):
@@ -1788,31 +1808,15 @@ def transit_only(a):
         else:
             jobs.append(("w|%d" % t_i, pts[hn[o]][0], pts[hn[o]][1], pts[wn[w]][0], pts[wn[w]][1]))
     print("  %d itineraries to find (%.0fs)" % (len(jobs), time.time() - t0), flush=True)
+    if getattr(a, "jobs_out", None):   # the pairs, for tools/travel/r5-fast-check.py; no itinerary is routed
+        pool.shutdown()
+        json.dump({"depart": depart.isoformat(), "jobs": jobs}, open(a.jobs_out, "w"))
+        sys.exit("wrote %d pairs to %s" % (len(jobs), a.jobs_out))
     nearo = {k: [None] * nblocks for k in near}
     # itineraries found so far, one JSON line per chunk, so a rerun picks up where a failed one stopped
     log = OUT / ("transit-only-itins%s.jsonl" % tag)
-    got = {}
-    if log.exists():
-        for line in open(log):
-            got.update(json.loads(line))
-    todo = [j for j in jobs if j[0] not in got]
-    print("  %d already found, %d to go" % (len(jobs) - len(todo), len(todo)), flush=True)
-    step = 25
-    futs = [pool.submit(_itins, todo[s:s + step]) for s in range(0, len(todo), step)]
-    logf = open(log, "a")
+    got = route_itins(pool, jobs, log, itin_key(a, depart), t0)
     results = [got]
-    for done, f in enumerate(concurrent.futures.as_completed(futs), 1):
-        try:
-            r_ = f.result()
-        except Exception as e:  # noqa: BLE001  (a worker's failure leaves its pairs out; a rerun tries them again)
-            print("  itinerary chunk failed: %s" % str(e)[:200], flush=True)
-            continue
-        logf.write(json.dumps(r_) + "\n")
-        logf.flush()
-        results.append(r_)
-        if done % 100 == 0:
-            print("  itineraries chunk %d of %d (%.0fs)" % (done, len(futs), time.time() - t0), flush=True)
-    logf.close()
     for r_ in results:
         for key, v in r_.items():
             parts = key.split("|")
@@ -1838,6 +1842,119 @@ def transit_only(a):
                        "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched, "osm_timestamp": a.osm_timestamp}}
 
 
+def route_itins(pool, jobs, log, key, t0, step=25):
+    """{job key: _itins() result} for jobs [(key, origin lon, lat, destination lon, lat)]: the ones in the log (itin_log(),
+    the same inputs) read back, each other distinct pair routed once (same_pairs()) and logged a chunk at a time. The
+    log names each job by its key and its two points, so a job whose key now means other points (a commute list or a
+    place list that changed) is routed again. A chunk whose worker died fails the step after the others are logged,
+    so a rerun routes only what's missing."""
+    def lk(j):
+        return "%s@%.7f,%.7f,%.7f,%.7f" % tuple(j)
+    got = itin_log(log, key)
+    todo = [j for j in jobs if lk(j) not in got]
+    print("  %d already found, %d to go" % (len(jobs) - len(todo), len(todo)), flush=True)
+    todo, alias = same_pairs([(lk(j),) + tuple(j[1:]) for j in todo])
+    print("  %d distinct pairs to route" % len(todo), flush=True)
+    futs = [pool.submit(_itins, todo[s:s + step]) for s in range(0, len(todo), step)]
+    failed = 0
+    with open(log, "a") as logf:
+        for done, f in enumerate(concurrent.futures.as_completed(futs), 1):
+            try:
+                r_ = f.result()
+            except Exception as e:  # noqa: BLE001  (a dead worker: its pairs stay out of the log for a rerun)
+                print("  itinerary chunk failed: %s" % str(e)[:200], flush=True)
+                failed += 1
+                continue
+            r_ = {k2: v for k, v in r_.items() for k2 in alias[k]}
+            logf.write(json.dumps(r_) + "\n")
+            logf.flush()
+            got.update(r_)
+            if done % 100 == 0:
+                print("  itineraries chunk %d of %d (%.0fs)" % (done, len(futs), time.time() - t0), flush=True)
+    if failed:
+        sys.exit("CHECK FAILED: %d itinerary chunks failed (logged the rest in %s; rerun to route them)" % (failed, log.name))
+    return {j[0]: got[lk(j)] for j in jobs}
+
+
+def same_pairs(jobs):
+    """Jobs [(key, origin lon, lat, destination lon, lat)] with each origin-destination pair once, and per kept key the
+    keys that share its pair (two place kinds at one spot, two commuters between the same corners): an itinerary
+    depends only on its two points, so each pair is routed once and its answer copied to every key."""
+    first, alias = {}, {}
+    for j in jobs:
+        k0 = first.setdefault(tuple(j[1:]), j[0])
+        alias.setdefault(k0, []).append(j[0])
+    return [(k0,) + od for od, k0 in first.items()], alias
+
+
+def itin_key(a, depart, window=None, walk_max=None):
+    """What an itinerary depends on besides its two points: the OSM and GTFS files' bytes, the departure, the window
+    and the walk limits."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in (a.osm, a.gtfs):
+        h.update(pathlib.Path(f).read_bytes())
+    h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, LIMIT_MIN, R5_WALK_KMH]).encode())
+    return h.hexdigest()
+
+
+def itin_log(log, key):
+    """The itineraries found so far ({key: result}), so a rerun routes only pairs it hasn't: the log's first line
+    names the inputs it was routed on, and a log from other inputs (a new GTFS, another hour) or without that line is
+    set aside as <log>.old and the routing starts over."""
+    got = {}
+    if log.exists():
+        lines = open(log).read().splitlines()
+        try:
+            head = json.loads(lines[0]) if lines else {}
+        except ValueError:
+            head = {}
+        if head.get("_inputs") != key:
+            print("  %s was routed on other inputs; starting over" % log.name, flush=True)
+            log.rename(log.with_name(log.name + ".old"))
+            lines = []
+        for line in lines:
+            try:
+                got.update(json.loads(line))
+            except ValueError:   # a line cut short (a full disk, a killed run): its pairs are routed again
+                pass
+    got.pop("_inputs", None)
+    if not log.exists():
+        log.write_text(json.dumps({"_inputs": key}) + "\n")
+    return got
+
+
+def load_pickle(path):
+    """A cache's contents, or None when it's missing or unreadable (cut short by a full disk or a killed run)."""
+    import pickle
+    try:
+        with open(path, "rb") as f:
+            return pickle.load(f)
+    except (OSError, EOFError, pickle.UnpicklingError, ValueError):
+        return None
+
+
+def dump_pickle(path, obj):
+    """Write a cache whole or not at all (a temporary file, then a rename)."""
+    import pickle
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "wb") as f:
+        pickle.dump(obj, f)
+    os.replace(tmp, path)
+
+
+def matrix_key(a, depart, coords, dcoords, extra=None):
+    """What the R5 matrix depends on: the OSM and GTFS files' bytes, the departure, the window, the walk speed and
+    limit, and the origin and destination points, plus extra (what a cache's sums of it depend on, such as which
+    places are which kind). A cached matrix is used only when this matches."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in (a.osm, a.gtfs):
+        h.update(pathlib.Path(f).read_bytes())
+    h.update(json.dumps([depart.isoformat(), WINDOW_MIN, LIMIT_MIN, R5_WALK_KMH, coords, dcoords, extra]).encode())
+    return h.hexdigest()
+
+
 WALK_MARGIN_MIN = 4.0   # a matrix time this far under the Street Roles walk is a Muni trip (that walk runs 2 to 3.5 min long)
 
 
@@ -1849,6 +1966,26 @@ def _init_legs(osm, gtfs, dcoords, depart, coords, window, walk_max):
     W.update(legs_window=window, leg_times=True, legs_walk_max=walk_max)
 
 
+def school_matrix(a, depart, coords, sch):
+    """Every frontage point's Muni-or-walk minutes to each high school, from transit_only()'s cached matrix when it
+    was routed from the same files and departure with these origins and schools (it routes every school as one of its
+    places with the same R5 request, and R5's time to one destination doesn't depend on the others); else None."""
+    cache = OUT / "transit-only-matrix.pkl"
+    if not cache.exists():
+        return None
+    c = load_pickle(cache)
+    if not isinstance(c, dict) or "schools" not in c:
+        return None
+    n = len(c["near"])   # the matrix's owners: each near kind, then each school (one point each)
+    if [tuple(x) for x in c["coords"][:len(coords)]] != [tuple(x) for x in coords] \
+            or [tuple(x) for x in c["schools"]] != [(x, y) for _n, x, y in sch]:
+        return None
+    if c["key"] != matrix_key(a, depart, c["coords"], c["dcoords"], c["extra"]):
+        return None
+    print("  school matrix from %s" % cache.name, flush=True)
+    return c["matrix"][0][:, n:n + len(sch)][:len(coords)].copy()
+
+
 def muni_legs(a):
     """out/convenience-map/muni-legs.json (VM): the Muni legs behind transit-only.json's high school and commute
     minutes, which that file keeps as minutes only, for tools/travel/muni-actual-waits.py. transit-only.json's
@@ -1856,8 +1993,9 @@ def muni_legs(a):
     Muni-or-walk matrix to that school, as transit_only() picks it; per commute pair, home corner to work corner. Then
     _itins() over --legs-window minutes of departures from DEPART_HHMM (default WINDOW_MIN, transit_only()'s own), each leg
     with R5's clock time, ride and wait minutes. Only pairs with a transit-only.json minute are routed, and with
-    --legs-keys only those listed (muni-actual-waits.py --keys: about 45,000 of 154,000 pairs, since the itineraries
-    run about 4 a second on 16 cores)."""
+    --legs-keys only those listed (muni-actual-waits.py --keys: about 45,000 of 154,000 pairs, since each itinerary
+    is a McRaptor search over the hour). The school matrix comes from transit_only()'s cache when its inputs match
+    (school_matrix())."""
     import concurrent.futures
     import multiprocessing
     import numpy as np
@@ -1885,12 +2023,14 @@ def muni_legs(a):
                                                   initargs=(a.osm, a.gtfs, dcoords, depart, coords, window, a.legs_walk_max))
     jobs = []
     if not a.legs_only or "high" in a.legs_only:
-        best = np.full((len(coords), len(sch)), np.inf)
-        tasks = [list(range(s0, min(s0 + a.chunk, len(coords)))) for s0 in range(0, len(coords), a.chunk)]
-        for f in concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]):
-            _ids, res = f.result()
-            if len(res):
-                best[res[:, 0].astype(int), res[:, 1].astype(int)] = res[:, 2]
+        best = school_matrix(a, depart, coords, sch)
+        if best is None:
+            best = np.full((len(coords), len(sch)), np.inf)
+            tasks = [list(range(s0, min(s0 + a.chunk, len(coords)))) for s0 in range(0, len(coords), a.chunk)]
+            for f in concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]):
+                _ids, res = f.result()
+                if len(res):
+                    best[res[:, 0].astype(int), res[:, 1].astype(int)] = res[:, 2]
         print("  school matrix done (%.0fs)" % (time.time() - t0), flush=True)
         bmin = np.full((nblocks, len(sch)), np.inf)
         bpt = np.full((nblocks, len(sch)), -1, dtype=np.int64)
@@ -1919,28 +2059,9 @@ def muni_legs(a):
         jobs = [j for j in jobs if j[0] in want]
     if a.sample:
         jobs = jobs[::max(1, len(jobs) // a.sample)][:a.sample]
-    log = OUT / "muni-legs-itins.jsonl"   # found so far, so a rerun picks up where a failed one stopped
-    got = {}
-    if log.exists():
-        for line in open(log):
-            got.update(json.loads(line))
-    todo = [j for j in jobs if j[0] not in got]
-    print("  %d itineraries, %d already found, %d to go, %d-minute window (%.0fs)" % (
-        len(jobs), len(jobs) - len(todo), len(todo), window, time.time() - t0), flush=True)
-    step = 25
-    futs = [pool.submit(_itins, todo[s0:s0 + step]) for s0 in range(0, len(todo), step)]
-    with open(log, "a") as logf:
-        for done, f in enumerate(concurrent.futures.as_completed(futs), 1):
-            try:
-                r_ = f.result()
-            except Exception as e:  # noqa: BLE001
-                print("  itinerary chunk failed: %s" % str(e)[:200], flush=True)
-                continue
-            logf.write(json.dumps(r_) + "\n")
-            logf.flush()
-            got.update(r_)
-            if done % 100 == 0:
-                print("  itineraries chunk %d of %d (%.0fs)" % (done, len(futs), time.time() - t0), flush=True)
+    print("  %d itineraries, %d-minute window (%.0fs)" % (len(jobs), window, time.time() - t0), flush=True)
+    # found so far, so a rerun picks up where a failed one stopped
+    got = route_itins(pool, jobs, OUT / "muni-legs-itins.jsonl", itin_key(a, depart, window, a.legs_walk_max), t0)
     pool.shutdown()
     import r5py
     keys = {j[0] for j in jobs}
@@ -2100,8 +2221,14 @@ W = {}
 
 def _init(osm, gtfs, dcoords, depart, coords):
     import geopandas
+    from lib import r5_fast
+    if not os.environ.get("R5_ORIG"):
+        r5_fast.no_jni_check()   # before r5py starts its JVM
     import r5py
     import shapely
+    if not os.environ.get("R5_ORIG"):
+        r5_fast.patch()
+    W["r5_orig"] = bool(os.environ.get("R5_ORIG"))
     W.update(net=r5py.TransportNetwork(osm, [gtfs]), depart=depart, coords=coords,
              destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in range(len(dcoords))]},
                                                  geometry=[shapely.Point(x, y) for x, y in dcoords], crs="EPSG:4326"))
@@ -3450,6 +3577,7 @@ def main():
     ap.add_argument("--assigned", action="store_true", help="every block to its assigned elementary and middle school (VM)")
     ap.add_argument("--transit-only", action="store_true", help="Muni trips that always ride (VM)")
     ap.add_argument("--extra-places", action="store_true", help="write extra-places.json from --osm (VM)")
+    ap.add_argument("--jobs-out", help="--transit-only: write the itinerary pairs to this file and stop (for r5-fast-check.py)")
     ap.add_argument("--kinds", help="--transit-only for just these nearest-place kinds, comma-separated, merged into the file")
     ap.add_argument("--nth", action="store_true", help="walk, bike and car minutes to the NTH-nearest place (VM)")
     ap.add_argument("--muni-walk", action="store_true", help="the comfort of each Muni trip's walk legs, per tier (VM)")

@@ -713,7 +713,7 @@ __CORE_JS__
       var nd2 = 0; C.POP.forEach(function (p, i) { if (!cell(i, sk)) nd2 += p; });
       if (nd2) h += '<li><span class="sw" style="background:' + NODATA + '"></span>' + NODATA_TXT[sk] + '<span class="n">' + n0(nd2) + "</span></li>";
       note = sk === "work" ? "A commute is competitive when " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + " takes at most " + C.CUT + "× the drive. Each block shows its block group's commuters (LODES 2023)."
-        : "A trip is competitive when " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + " takes at most " + C.SCUT + "× the drop-off drive. " + (sk === "high" ? "Each block's students are its zip's SFUSD 9-12 students, shared by residents." : (sk === "middle" ? "Middle" : "Elementary") + " school is the nearest school, so this counts residents.");
+        : "A trip is competitive when " + (S.mode === "best" ? "its best comfortable option" : MLABEL[S.mode]) + " takes at most " + C.cutFor(sk) + "× the drop-off drive. " + (sk === "high" ? "Each block's students are its zip's SFUSD 9-12 students, shared by residents." : (sk === "middle" ? "Middle" : "Elementary") + " school is the nearest school, so this counts residents.");
     } else {
       var kk = S.kind === "all" ? null : S.kind;
       t = "Time vs. car";
@@ -823,8 +823,8 @@ __CORE_JS__
   C.wherePicker($("where"), function (d) { S.district = d; setIN(); render(); fitWhere(); });
   // the tiles, shares, panel and route follow the checked modes; the picked block stays picked
   C.modesPicker($("modes-w"), function (m) { C.setModes(m); render(); });
-  // the cuts About names (school 2x, others 1.5x; the car switch puts the 1.5x trips at 1.1x)
-  function cutText() { Array.prototype.forEach.call(document.querySelectorAll(".cutx"), function (e) { e.textContent = C.cutLabel().replace(/^School/, "school"); }); }
+  // the cuts About names (high school 2x, others 1.5x; the car switch puts the 1.5x trips at 1.1x)
+  function cutText() { Array.prototype.forEach.call(document.querySelectorAll(".cutx"), function (e) { e.textContent = C.cutLabel().replace(/^High school/, "high school"); }); }
   C.carPicker($("car-w"), function (on) { C.setCar(on); cutText(); render(); });
   // a picked block stays picked across trip types, its new route cross-fading in; All trip types clears it
   $("kind").addEventListener("change", function (e) { S.kind = e.target.value; S.rm = null; modeOptions(); if (S.kind !== "all" && !S.mode) S.mode = "best"; if (S.kind === "all") S.sel = null; S.spSel = null; render(); if (S.sel != null) loadRoute(S.sel); });

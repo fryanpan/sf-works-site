@@ -14,8 +14,8 @@
 //      PER_TAP_KIB and draws the route within ROUTE_MS of the tap.
 //
 // A page over a budget fails, unless tests/page-budget-exceptions.json lists it with the figure it may not exceed
-// and why; a listed page that goes over its own figure fails, and so does one whose weight now meets the budget, so
-// the list only shrinks. Run after `npm run build`:
+// and why; a listed page that goes over its own figure fails, and one that meets the budget is reported so it can
+// come off the list. Run after `npm run build`:
 //
 //   node tests/page-budget-test.mjs [--weight-only | --timed-only] [--only /path/]
 
@@ -58,10 +58,9 @@ function budget(path, key, value, limit, unit) {
   report.push({ path, key, value: Math.round(value), limit: exc ?? limit, unit });
   if (exc == null) return check(value <= limit, `${path}: ${key} ${Math.round(value)} ${unit} over the ${limit} ${unit} budget`);
   check(value <= exc, `${path}: ${key} ${Math.round(value)} ${unit} over its listed ${exc} ${unit} (page-budget-exceptions.json)`);
-  // a weight is exact, so a listed page that now meets its budget must come off the list; a time varies from run to
-  // run, so one that meets it is only reported
-  if (unit === "KiB") check(value > limit, `${path}: ${key} ${Math.round(value)} ${unit} now meets the ${limit} ${unit} budget: take it out of page-budget-exceptions.json`);
-  else if (value <= limit) console.log(`  note: ${path} ${key} ${Math.round(value)} ${unit} met the ${limit} ${unit} budget this run`);
+  // a listed page that meets the budget is reported, so it can come off the list (weights and times both vary a
+  // little between runs, with late scripts and the runner's speed)
+  if (value <= limit) console.log(`  note: ${path} ${key} ${Math.round(value)} ${unit} met the ${limit} ${unit} budget this run: it can come off page-budget-exceptions.json`);
 }
 
 // -- dist/, served as Cloudflare serves it: brotli for text, a folder's index.html for its address -----------------

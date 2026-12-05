@@ -1250,7 +1250,7 @@ def assigned_minutes(a):
     depart = dt.datetime.combine(day, dt.time(*DEPART_HHMM))
     dcoords = [(x, y) for _n, x, y, _l in sch]
     tm = np.full((len(recs), len(sch)), np.inf)
-    tasks = [list(range(s, min(s + a.chunk, len(coords)))) for s in range(0, len(coords), a.chunk)]
+    tasks = matrix_tasks(coords, a.chunk)
     # the matrix doesn't depend on comfort, so a comfort rerun reads it back while its inputs are the same
     cache, mkey = OUT / "assigned-matrix.pkl", matrix_key(a, depart, coords, dcoords)
     c = load_pickle(cache)
@@ -1740,7 +1740,7 @@ def transit_only(a):
     nthk = {ki: k for ki, k in enumerate(near) if k in NTH}
     nthm = {k: np.full((nbp, len(kpts[k])), np.inf, dtype=np.float32) for k in nthk.values()}
     t0 = time.time()
-    tasks = [list(range(s, min(s + a.chunk, len(coords)))) for s in range(0, len(coords), a.chunk)]
+    tasks = matrix_tasks(coords, a.chunk)
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                   initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords, a.crowd_mult, a.walk_cap))
     tag = ("-" + "-".join(near)) if only else ""
@@ -2083,7 +2083,7 @@ def muni_legs(a):
         best = school_matrix(a, depart, coords, sch)
         if best is None:
             best = np.full((len(coords), len(sch)), np.inf)
-            tasks = [list(range(s0, min(s0 + a.chunk, len(coords)))) for s0 in range(0, len(coords), a.chunk)]
+            tasks = matrix_tasks(coords, a.chunk)
             for f in concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]):
                 _ids, res = f.result()
                 if len(res):
@@ -2294,13 +2294,48 @@ def _init(osm, gtfs, dcoords, depart, coords, crowd_mult=None, walk_cap=None):
     if crowd_mult is not None:
         W["adjust"] = paths.load("muni-actual-waits.py").Adjuster(crowd_mult)
     W["walk_cap"] = walk_cap
+    ud, W["dmem"] = same_points(dcoords)
+    W["omem"] = same_points(coords)[1]
     W.update(net=r5py.TransportNetwork(osm, [gtfs]), depart=depart, coords=coords,
-             destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in range(len(dcoords))]},
-                                                 geometry=[shapely.Point(x, y) for x, y in dcoords], crs="EPSG:4326"))
+             destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in ud]},
+                                                 geometry=[shapely.Point(*dcoords[j]) for j in ud], crs="EPSG:4326"))
+
+
+def same_points(pts):
+    """(the first index of each distinct point, in order; (flat, offset, count) arrays listing, per index, every index at
+    its point, empty for an index that isn't first). R5's minutes between two points don't depend on what else is
+    routed, so _chunk() routes each distinct point once and copies its rows: 30% of the transit-only matrix's origins
+    (frontage points two blocks share) and 15% of its destinations (places at one spot) repeat a point."""
+    import numpy as np
+    first, members = {}, {}
+    for i, p in enumerate(pts):
+        f = first.setdefault(tuple(p), i)
+        members.setdefault(f, []).append(i)
+    cnt = np.array([len(members.get(i, ())) for i in range(len(pts))], dtype=np.int64)
+    off = np.concatenate([[0], np.cumsum(cnt)[:-1]]).astype(np.int64) if len(pts) else cnt
+    flat = np.array([m for i in range(len(pts)) for m in members.get(i, ())], dtype=np.int64)
+    return sorted(first.values()), (flat, off, cnt)
+
+
+def matrix_tasks(coords, chunk):
+    """_chunk() tasks over the first index of each distinct origin point, chunk at a time (_chunk() returns the rows
+    of every origin at that point)."""
+    reps = same_points(coords)[0]
+    return [reps[s:s + chunk] for s in range(0, len(reps), chunk)]
+
+
+def _expand(idx, mem):
+    """For row values idx (first indices), every index at the same point: (positions into idx, the indices)."""
+    import numpy as np
+    flat, off, cnt = mem
+    c = cnt[idx]
+    pos = np.repeat(np.arange(len(idx)), c)
+    return pos, flat[np.repeat(off[idx] - np.cumsum(c) + c, c) + np.arange(int(c.sum()))]
 
 
 def _chunk(ids):
-    """[(origin index, destination index, minutes)] by transit and walking, for the origins in ids."""
+    """[(origin index, destination index, minutes)] by transit and walking, sorted, for the origins in ids, each the
+    first index of its point (matrix_tasks()), with a row for every origin and destination at each routed point."""
     import geopandas
     import numpy
     import r5py
@@ -2320,10 +2355,17 @@ def _chunk(ids):
             raise
         return ids, numpy.zeros((0, 3))
     tt = ttm["travel_time"].to_numpy(dtype=float, na_value=numpy.nan)
-    fr = numpy.array([int(x[1:]) for x in ttm["from_id"]])
-    to = numpy.array([int(x[1:]) for x in ttm["to_id"]])
+    fr = numpy.array([int(x[1:]) for x in ttm["from_id"]], dtype=numpy.int64)
+    to = numpy.array([int(x[1:]) for x in ttm["to_id"]], dtype=numpy.int64)
     ok = numpy.isfinite(tt)
-    return ids, numpy.column_stack([fr[ok], to[ok], tt[ok]])
+    fr, to, tt = fr[ok], to[ok], tt[ok]
+    # every destination, then every origin, at a routed point (same_points()), in R5's order: origin, then destination
+    pos, to = _expand(to, W["dmem"])
+    fr, tt = fr[pos], tt[pos]
+    pos, fr = _expand(fr, W["omem"])
+    to, tt = to[pos], tt[pos]
+    order = numpy.lexsort((to, fr))
+    return ids, numpy.column_stack([fr[order], to[order], tt[order]])
 
 
 def transit(a):
@@ -2361,7 +2403,7 @@ def transit(a):
         dcoords.append(pts[c])
     owner = np.array(owner + [-1] * len(wset))
     t0 = time.time()
-    tasks = [list(range(s, min(s + a.chunk, len(coords)))) for s in range(0, len(coords), a.chunk)]
+    tasks = matrix_tasks(coords, a.chunk)
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                   initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords))
     best_pt = np.full((nblock_pts, len(PLACES)), np.inf)

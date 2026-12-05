@@ -24,6 +24,26 @@ PATCHED = False
 JNI_CHECK = "-Xcheck:jni"
 META = {}   # median_riding_itineraries(adjust=...): (from id, to id) -> the medians and coverage of the last call
 WALK_CAP = None   # median_riding_itineraries(walk_cap=...): minutes the walk to and from stops is searched, a test only
+JAVA_SUPPLIER = True   # McRaptor's per-state list supplier in Java (java_list_supplier()); False: r5py's Python callback
+_SUPPLIERS = {}
+
+
+def java_list_supplier(minutes):
+    """java.util.function.IntFunction: departure time -> new SuboptimalDominatingList(minutes), built from method handles
+    so it runs in Java. r5py passes McRaptor a Python function here, and McRaptor calls it for every stop and round it
+    reaches: 2.1 million calls, two-thirds of the time, on 50 high school and commute pairs (2026-12-05 profile), each
+    a JNI call back into Python that holds the GIL. The list it makes is the same one."""
+    if minutes not in _SUPPLIERS:
+        import jpype
+        MH = jpype.JClass("java.lang.invoke.MethodHandles")
+        MT = jpype.JClass("java.lang.invoke.MethodType")
+        Integer, Void = jpype.JClass("java.lang.Integer"), jpype.JClass("java.lang.Void")
+        sdl = jpype.JClass("com.conveyal.r5.profile.SuboptimalDominatingList")
+        ctor = MH.publicLookup().findConstructor(sdl.class_, MT.methodType(Void.TYPE, Integer.TYPE))
+        mh = MH.dropArguments(MH.insertArguments(ctor, 0, jpype.JInt(minutes)), 0, Integer.TYPE)
+        _SUPPLIERS[minutes] = jpype.JClass("java.lang.invoke.MethodHandleProxies").asInterfaceInstance(
+            jpype.JClass("java.util.function.IntFunction").class_, mh)
+    return _SUPPLIERS[minutes]
 
 
 def no_jni_check():
@@ -208,8 +228,9 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
             suboptimal_minutes = max(self.request._regional_task.suboptimalMinutes, 0)
             tl = self.transport_network.transit_layer
 
-            def list_supplier_callback(departure_time):
-                return com.conveyal.r5.profile.SuboptimalDominatingList(suboptimal_minutes)
+            list_supplier_callback = (java_list_supplier(suboptimal_minutes) if JAVA_SUPPLIER else
+                                      lambda departure_time: com.conveyal.r5.profile.SuboptimalDominatingList(
+                                          suboptimal_minutes))
 
             router = com.conveyal.r5.profile.McRaptorSuboptimalPathProfileRouter(
                 self.transport_network, request, self._transit_access_times, self._transit_egress_times,

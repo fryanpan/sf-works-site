@@ -383,6 +383,19 @@ class Routes(unittest.TestCase):
 class RerunCaches(unittest.TestCase):
     """The R5 steps' reuse (tools/travel/convenience-map-rerun.py): a pair routed once, a log kept only for its inputs."""
 
+    def test_same_points(self):
+        """The matrix routes each distinct point once (same_points(), matrix_tasks()) and _expand() gives every index
+        at a routed point back its rows, in R5's order once sorted."""
+        import numpy as np
+        pts = [(0, 0), (1, 1), (0, 0), (2, 2), (1, 1), (0, 0)]
+        first, mem = CM.same_points(pts)
+        self.assertEqual(first, [0, 1, 3])
+        pos, idx = CM._expand(np.array([3, 0, 1]), mem)
+        self.assertEqual(pos.tolist(), [0, 1, 1, 1, 2, 2])
+        self.assertEqual(idx.tolist(), [3, 0, 2, 5, 1, 4])
+        self.assertEqual(CM.matrix_tasks(pts, 2), [[0, 1], [3]])
+        self.assertEqual(CM._expand(np.array([], dtype=np.int64), mem)[1].tolist(), [])
+
     def test_same_pairs(self):
         jobs = [("n|1|park|0", 1, 2, 3, 4), ("n|1|park50|0", 1, 2, 3, 4), ("w|7", 1, 2, 5, 6)]
         todo, alias = CM.same_pairs(jobs)

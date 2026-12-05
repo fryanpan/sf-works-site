@@ -1,7 +1,7 @@
 #!/bin/bash
 # Aggregate and summarise an ewt directory on the VM: the main extract (TfL weights), the frequent-line extract the site reads, the 95%-tracked, no-guard and
 # scheduled-bus-weighted (--eb) sensitivity extracts, the summaries ewt_analyze.py writes for each, and feed-quality
-# markers, then speed and excess trip time (trip_analyze.py) and each line's miles and hours by month and by month and hour (speed_line_month.py), then each month's stop-level excess wait (ewt_stops.py) and the same by clock hour (ewt_stop_hours.py) and each line's figures by date (ewt_daily.py), on-time at timepoints in the less frequent hours (ontime_month.py), and stop-to-stop times (stop_pair_time.py, the input of speed_along_line.py and the lever study). Scripts are read from this file's directory. Usage (on the VM): bash post_all.sh [ewt dir, default ewt] [root]
+# markers, then speed and excess trip time (trip_analyze.py) and each line's miles and hours by month and by month and hour (speed_line_month.py), then each month's stop-level excess wait (ewt_stops.py) and the same by clock hour (ewt_stop_hours.py) and in weekday peak hours for the newest three months (ewt_stop_peak.py) and each line's figures by date (ewt_daily.py), on-time at timepoints in the less frequent hours (ontime_month.py), and stop-to-stop times (stop_pair_time.py, the input of speed_along_line.py and the lever study). Scripts are read from this file's directory. Usage (on the VM): bash post_all.sh [ewt dir, default ewt] [root]
 set -e
 S=$(cd "$(dirname "$0")" && pwd); H=${2:-$HOME/muni-511}; cd "$H"; export PYTHONPATH=$H/pylib PYTHONHASHSEED=0; E=${1:-ewt}
 mkdir -p $E/.stamps
@@ -22,13 +22,27 @@ pairs() {
       echo $h > $E/pairs/$m.stamp
       echo "pairs $m: $(echo "$r" | tail -1 | cut -c1-200)"; fi; done
 }
+# Weekday peak-hour excess wait at each stop (ewt_stop_peak.py, SFMTA's 6-9 am and 4-7 pm), newest three months only,
+# for the white paper's peak-hour map. Run on every call, like pairs(), so a new script or a new month is built even
+# when the skip below finds nothing else to do. A month is rebuilt when its file is missing, older than its hourly
+# blocks or its all-day stophours file, or the hash of the three scripts behind it differs from stoppeak/.stamp; a
+# month that rolls out of the newest three is deleted.
+stoppeak() {
+  mkdir -p $E/stoppeak; local h=$(cat "$S/ewt_stop_peak.py" "$S/ewt_stop_hours.py" "$S/freq_rule.py" | sha256sum | cut -c1-16) f m o keep=""
+  [ "$(cat $E/stoppeak/.stamp 2>/dev/null)" = "$h" ] || rm -f $E/stoppeak/202*.csv.gz
+  for f in $(ls $E/hourly/202*.parquet | tail -3); do m=$(basename $f .parquet); o=$E/stoppeak/$m.csv.gz; keep="$keep $m.csv.gz"
+    if [ ! -f $o ] || [ $o -ot $f ] || [ $o -ot $E/stophours/$m.csv.gz ]; then
+      python3 $S/ewt_stop_peak.py $f $o $E/stophours/$m.csv.gz || { rm -f $o; echo "stoppeak $m failed"; exit 1; }; fi; done
+  for o in $E/stoppeak/202*.csv.gz; do case " $keep " in *" $(basename $o) "*) ;; *) rm -f $o;; esac; done
+  echo $h > $E/stoppeak/.stamp
+}
 # Skip everything when no month's blocks and no script changed since the last complete run: DuckDB's parallel sums
 # move the last digits of the summaries from run to run, so a rerun on the same inputs would not write the same bytes.
 # The signature is every month's hourly and seg stamp (rerun_all.py, which cover the scripts that build them) plus the
 # scripts this file runs, so an edit to an analysis script beside them reruns nothing. FORCE=1 reruns.
 SIG=$( (cat $E/hourly/*.stamp $E/seg/*.stamp 2>/dev/null; cd $S && sha256sum post_all.sh ewt_aggregate.py ewt_analyze.py feedq.py \
   trip_analyze.py speed_line_month.py ewt_stops.py ewt_stop_hours.py ewt_daily.py ontime_month.py freq_rule.py) | sha256sum | cut -c1-16)
-if [ "${FORCE:-}" != 1 ] && [ "$(cat $E/.stamps/post 2>/dev/null)" = "$SIG" ]; then echo "post: no month or script changed; nothing rebuilt"; pairs; exit 0; fi
+if [ "${FORCE:-}" != 1 ] && [ "$(cat $E/.stamps/post 2>/dev/null)" = "$SIG" ]; then echo "post: no month or script changed; nothing rebuilt"; stoppeak; pairs; exit 0; fi
 python3 $S/ewt_aggregate.py $E $E/extract.csv
 python3 $S/ewt_aggregate.py $E $E/extract_cov95.csv 0.95
 python3 $S/ewt_aggregate.py $E $E/extract_noguard.csv --no-guard
@@ -74,5 +88,6 @@ mkdir -p $E/ontime; fresh ontime ontime_month.py
 for f in $E/hourly/202*.parquet; do m=$(basename $f .parquet); [ $E/ontime/$m-days.csv -nt $f ] || python3 $S/ontime_month.py $H/history/regional-$m-so-sf $E $m; done
 stamp ontime ontime_month.py
 echo $SIG > $E/.stamps/post
+stoppeak
 pairs
 echo post done

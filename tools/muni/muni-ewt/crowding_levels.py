@@ -26,13 +26,22 @@ start_date, vehicle_id) with at least MIN_READS reads and a highest sequence abo
 reads, short hours included, so a trip that crosses a short hour keeps its true length. [inference — mine] The highest
 sequence seen stands in for the trip's last stop; a trip whose last reads were lost is stretched a little.
 
+Peak hours at each stop (--peak-stops): weekday reads in SFMTA's peak periods only, "AM (6am-9am) and PM (4pm-7pm)"
+(SFMTA, 2025 Title VI Program Update, Vehicle Load methodology, PDF p. 55, sfmta.com/media/43785/download, read
+2026-12-04), Pacific clock hours 6 to 8 and 16 to 18, by line, direction, AM or PM, and the stop the bus is at or
+heading to (the feed's stop_id, SFMTA's five-digit stop code), so a map can colour the stretch that ends at that stop
+without rescaling stop sequences across a line's short-turn patterns. Weekdays exclude the holidays Muni runs a Sunday
+timetable on (optimizer_build.known_holidays: Thanksgiving, Labor Day, Christmas, New Year's), as ewt_month.py's
+day types do. Both directions are kept; SFMTA's own count takes the peak direction only. For the map of peak-hour
+crowding along each line (Bryan, 2026-12-04: "the thing I want to see is peak hour crowding along each line on a map").
+
 Run on the GCP VM (team rule: heavy reads stay off the laptop), over the day parquets the archive and its backfill hold.
-Outputs, sorted, no run stamp: --hours CSV (line, direction, day_type, hour), --along CSV (line, direction, tenth), each
-with days, reads and a count at each level; --json, the counted days by day type (complete_days, the name the quality
+Outputs, sorted, no run stamp: --hours CSV (line, direction, day_type, hour), --along CSV (line, direction, tenth),
+optional --peak-stops CSV (line, direction, period, stop), each with days, reads and a count at each level; --json, the counted days by day type (complete_days, the name the quality
 check reads) and each one's short hours of day (short_hours).
 Checks before writing (a failure exits 1 and writes nothing): at least two counted weekdays; no level outside the
 seven above; the level counts add up to reads on every row; every tenth 0 to 9.
-Usage: python3 crowding_levels.py DIR/*.parquet --hours H.csv --along A.csv --json OUT.json
+Usage: python3 crowding_levels.py DIR/*.parquet --hours H.csv --along A.csv --json OUT.json [--peak-stops P.csv]
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
@@ -44,6 +53,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, paths.ROOT)  # for optimizer_crowding.py's lib import
 
 MIN_READS = 4  # optimizer_crowding.py's trip floor
+PEAKS = {"am": (6, 7, 8), "pm": (16, 17, 18)}  # SFMTA's weekday peak periods, 6-9 am and 4-7 pm (docstring)
 LEVELS = {"EMPTY": "empty", "MANY_SEATS_AVAILABLE": "many_seats", "FEW_SEATS_AVAILABLE": "few_seats", "STANDING_ROOM_ONLY": "standing_room",
           "CRUSHED_STANDING_ROOM_ONLY": "crushed", "FULL": "full", "NOT_ACCEPTING_PASSENGERS": "not_accepting"}
 
@@ -57,7 +67,7 @@ def write(path, rows):
         f.write(buf.getvalue())
 
 
-def summarise(files, hours_path, along_path, json_path):
+def summarise(files, hours_path, along_path, json_path, peak_path=None):
     import duckdb
     from optimizer_crowding import CROWDED, GOOD_SQL, NO_COUNTER, service_hours
     from crowding_by_hour import MODE_SQL
@@ -65,7 +75,7 @@ def summarise(files, hours_path, along_path, json_path):
     con.execute("SET threads=1")
     src = ", ".join(f"'{f}'" for f in sorted(files))
     con.execute(f"""CREATE TABLE v AS SELECT DISTINCT snapshot_time AT TIME ZONE 'America/Los_Angeles' lt, trip_id, start_date,
-        route_id, direction_id, vehicle_id, current_stop_sequence seq, occupancy_status st,
+        route_id, direction_id, vehicle_id, current_stop_sequence seq, stop_id, occupancy_status st,
         hour(snapshot_time AT TIME ZONE 'America/Los_Angeles') hr
       FROM read_parquet([{src}])""")
     complete, short, _ = service_hours(con)
@@ -111,6 +121,18 @@ def summarise(files, hours_path, along_path, json_path):
     along = rows_of(f"""SELECT route_id, direction_id, least(9, floor(10 * (seq - 1) / (mx - 1)))::int tenth, {counts} FROM b
           WHERE dtype = 'weekday' AND seq IS NOT NULL AND seq >= 1 AND n_trip >= {MIN_READS} AND mx > 1 GROUP BY ALL ORDER BY 1, 2, 3""",
                     ("tenth",), lambda k: ndays["weekday"])
+    peak = []
+    if peak_path:
+        from optimizer_build import known_holidays
+        hol = sorted({h for d in complete for h in known_holidays(f"{d[:4]}-{d[4:6]}")} & set(complete))
+        per = " ".join(f"WHEN hr IN ({', '.join(map(str, h))}) THEN '{k}'" for k, h in PEAKS.items())
+        hx = ", ".join(f"'{d}'" for d in hol) or "''"
+        peak = rows_of(f"""SELECT route_id, direction_id, CASE {per} END period, stop_id, {counts} FROM b
+              WHERE dtype = 'weekday' AND start_date NOT IN ({hx}) AND stop_id IS NOT NULL
+              AND hr IN ({', '.join(str(h) for v in PEAKS.values() for h in v)}) GROUP BY ALL ORDER BY 1, 2, 3, 4""",
+                       ("period", "stop"), lambda k: ndays["weekday"] - len(hol))
+        if not peak:
+            errors.append("no peak-hour rows")
     for r in along:
         if not 0 <= r["tenth"] <= 9:
             errors.append(f"{r['line']} {r['direction']}: tenth {r['tenth']}")
@@ -124,6 +146,9 @@ def summarise(files, hours_path, along_path, json_path):
     along.sort(key=lambda r: (r["line"], str(r["direction"]), r["tenth"]))
     write(hours_path, hours)
     write(along_path, along)
+    if peak_path:
+        peak.sort(key=lambda r: (r["line"], str(r["direction"]), r["period"], r["stop"]))
+        write(peak_path, peak)
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump({"complete_days": {k: [d for d in complete if kind(d) == k] for k in ("weekday", "weekend")}, "short_hours": short},
                   f, indent=1, sort_keys=True)
@@ -138,7 +163,8 @@ def main(argv):
         print(__doc__)
         return 2
     arg = lambda k: argv[argv.index(k) + 1]
-    return summarise([a for a in argv if a.endswith(".parquet")], arg("--hours"), arg("--along"), arg("--json"))
+    return summarise([a for a in argv if a.endswith(".parquet")], arg("--hours"), arg("--along"), arg("--json"),
+                     arg("--peak-stops") if "--peak-stops" in argv else None)
 
 
 if __name__ == "__main__":

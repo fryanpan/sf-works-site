@@ -2217,6 +2217,20 @@ def muni_511_checks(root):
             return [{"month": m} for m in have]
         load.__name__ = "data/muni-ewt/%s/*%s" % (sub, suffix)
         return load
+    def stoppeak(r):
+        """The newest month's weekday peak-hour stop file (ewt_stop_peak.py), with its month on every row."""
+        import gzip as _gz
+        d = months(r)
+        if d is None:
+            return None
+        m = max(x["month"] for x in d if x["check"] == "ok")
+        p = os.path.join(r, "data", "muni-ewt", "stoppeak", m + ".csv.gz")
+        if not os.path.exists(p):
+            return None
+        with _gz.open(p, "rt", encoding="utf-8", newline="") as fh:
+            return [dict(x, month=m) for x in csv.DictReader(fh)]
+    stoppeak.__name__ = "data/muni-ewt/stoppeak/<newest month>.csv.gz"
+
     def big_daily(r):
         # every by-hour and 6-hour file of 1 MB or more (pipeline/check-large-files.py's limit), with whether
         # `git check-attr filter` reports lfs for it, the test check-large-files applies. Outside a git work tree (a
@@ -2253,6 +2267,13 @@ def muni_511_checks(root):
         Table("muni/ontime-months", per_month("ontime", "-stops.csv"), floor=45, max_drop=0.0),
         # each month's stop-level excess wait by clock hour (ewt_stop_hours.py), the line pages' heat maps
         Table("muni/stophours-months", per_month("stophours", ".csv.gz"), floor=45, max_drop=0.0),
+        # the newest month's stop-level excess wait in SFMTA's weekday peak hours (ewt_stop_peak.py), the white paper's
+        # peak-hour map; present for the newest month 511 posted, peak hours only, departures counted at every row
+        Table("muni/stoppeak", stoppeak, floor=3000, max_drop=0.5, key=lambda x: (x["route"], x["dir"], x["stop"], x["hr"]),
+              required=["route", "dir", "stop", "hr", "eb", "ob", "swt"]),
+        Each("muni/stoppeak-hours", stoppeak, lambda x: None if int(x["hr"]) in (6, 7, 8, 16, 17, 18) and int(x["eb"]) > 0
+             else "%s %s %s hour %s, %s scheduled" % (x["route"], x["dir"], x["stop"], x["hr"], x["eb"]),
+             "peak hours 6-8 and 16-18 only, each with scheduled departures"),
         # each line's miles and hours by month and hour (speed_line_month.py --by-hour), the Lines page's speed by hour
         Table("muni/speed-line-hour", _csv("data/muni-ewt/summary_trip/speed_line_hour.csv"), floor=40000, max_drop=0.02,
               key=lambda x: (x["route"], x["month"], x["hr"]), required=["route", "month", "hr", "miles", "obs_hr"],
@@ -2372,6 +2393,7 @@ def muni_crowding_checks(root):
     by_hour = _csv("data/muni-ewt/optimizer/crowding_by_hour.csv")
     levels = _csv("data/muni-ewt/optimizer/crowding_levels_hour.csv")
     along = _csv("data/muni-ewt/optimizer/crowding_levels_along.csv")
+    peak = _csv("data/muni-ewt/optimizer/crowding_levels_peak_stops.csv")
     LV = ("empty", "many_seats", "few_seats", "standing_room", "crushed", "full", "not_accepting")
 
     def days(r):
@@ -2422,6 +2444,11 @@ def muni_crowding_checks(root):
         Each("muni-crowding/newest-day", days, fresh, "newest complete service day is at most %d days old on the VM" % CROWDING_MAX_AGE_DAYS),
         Each("muni-crowding/levels-add-up", levels, adds_up, "each row's level counts add up to its reads"),
         Each("muni-crowding/along-adds-up", along, adds_up, "each tenth's level counts add up to its reads"),
+        # weekday peak hours only, by stop (crowding_levels.py --peak-stops), the white paper's peak-hour crowding map
+        Table("muni-crowding/levels-peak-stops", peak, floor=3000, max_drop=0.5, key=lambda x: (x["line"], x["direction"], x["period"], x["stop"]),
+              required=["line", "period", "stop", "reads"] + list(LV)),
+        Each("muni-crowding/peak-stops-adds-up", peak, lambda x: adds_up(x) or (None if x["period"] in ("am", "pm") else "period " + x["period"]),
+             "each peak stop's level counts add up to its reads, period am or pm"),
         Each("muni-crowding/files-agree", pairs, agree, "both files hold the same reads and crowded reads"),
     ]
 

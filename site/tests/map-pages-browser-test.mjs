@@ -43,15 +43,19 @@ for (const m of [cm, comfort]) {
 }
 // the route view: the published page with the route files switched on (or, with routes.json, switched to the real
 // build's), stamped as the fixture's version.json is
-const html = files.get(cm.path + "/").body.toString();
+// (the page's data is data.json beside it, src/pages/transportation-convenience-map.mjs)
+const html = files.get(cm.path + "/").body.toString(), pageData = files.get(cm.path + "/data.json").body.toString();
 const ROUTES_KEY = /"routes":(false|"[0-9a-f]+")/g;
-if ((html.match(ROUTES_KEY) || []).length !== 1) throw new Error('the convenience map page no longer carries its "routes" stamp once');
+if ((pageData.match(ROUTES_KEY) || []).length !== 1) throw new Error('the convenience map data no longer carries its "routes" stamp once');
 const RV = "/route-view", RVP = "/route-view-packed";
-add(RV + "/", html.replace(ROUTES_KEY, '"routes":"fixture"'));
-add(RVP + "/", html.replace(ROUTES_KEY, '"routes":"fixture"'));
-add(RV + "-stale/", html.replace(ROUTES_KEY, '"routes":"an-older-build"'));
+for (const [dir, stamp] of [[RV, "fixture"], [RVP, "fixture"], [RV + "-stale", "an-older-build"]]) {
+  add(dir + "/", html);
+  add(dir + "/data.json", pageData.replace(ROUTES_KEY, `"routes":"${stamp}"`), "application/json");
+}
 for (const [dir, fix] of [[RV, FIX], [RV + "-stale", FIX], [RVP, FIX_PACKED]]) {
   add(dir + "/markers.json", files.get(cm.path + "/markers.json").body, "application/json");
+  // the blocks' minutes, which a panel fetches when it opens (src/convenience-lite.mjs)
+  for (const [p, f] of files) if (p.startsWith(cm.path + "/rows/")) add(dir + p.slice(cm.path.length), f.body, "application/json");
   for (const f of fs.readdirSync(nodePath.join(fix, "routes"))) add(dir + "/routes/" + f, fs.readFileSync(nodePath.join(fix, "routes", f)), "application/json");
 }
 const server = http.createServer((req, res) => {

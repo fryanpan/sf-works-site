@@ -1848,6 +1848,8 @@ def route_itins(pool, jobs, log, key, t0, step=25):
     log names each job by its key and its two points, so a job whose key now means other points (a commute list or a
     place list that changed) is routed again. A chunk whose worker died fails the step after the others are logged,
     so a rerun routes only what's missing."""
+    import concurrent.futures
+
     def lk(j):
         return "%s@%.7f,%.7f,%.7f,%.7f" % tuple(j)
     got = itin_log(log, key)

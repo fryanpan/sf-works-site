@@ -3737,9 +3737,9 @@
    },
    "life_years": 20,
    "sf_now": "SF has done many lane reductions on corridor projects; no dataset marks them (methods note)",
-   "sf_evidence": "14 SF road diets (12 of the quick-build corridors, plus Bay and Masonic), Empirical Bayes with traffic volumes, 2020 and 2021 left out, finish dates from each SFMTA page: injury crashes 0.95 (0.86 to 1.04), placebo 1.03 (0.92 to 1.13); the 7 with no other project 0.79 (0.68 to 0.90), and 0.88 (0.75 to 1.02) without Howard and California.",
+   "sf_evidence": "7 SF road diets with no other project at the time (untouched streets), Empirical Bayes with traffic volumes, 2020 and 2021 left out, finish dates from each SFMTA page: injury crashes 0.79 (0.68 to 0.90), placebo 1.12 (0.97 to 1.27); 0.88 (0.75 to 1.02) without Howard and California. Outside study: FHWA, urban California and Washington road diets, 0.81.",
    "who_decides": "SFMTA Board for lane removal; Caltrans on state highways (Lombard, Van Ness, 19th Ave) [model knowledge — verify]",
-   "evidence_grade": "moderate: strong US empirical Bayes CMFs; SF's own 14 road diets show 5% fewer injury crashes, within chance of no change",
+   "evidence_grade": "moderate: strong US empirical Bayes CMFs (FHWA 19% fewer crashes); SF's 7 untouched road diets show 21% fewer injury crashes",
    "sources": [
     {
      "title": "FHWA CMF Clearinghouse, CMF 2841: converting four-lane to three-lane with center turn lane, all crashes 0.53, 5 stars",

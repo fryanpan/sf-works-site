@@ -214,10 +214,12 @@ def best_within(net, blocks, seeds, tph, route_tph):
 ONEWAY_IMPLIED = {"motorway", "motorway_link"}
 
 
-def drive_graph(directed=False):
+def drive_graph(directed=False, edge_snap=False):
     """OpenStreetMap's drivable streets as an undirected scipy graph, its largest connected piece, and a node index.
     directed=True also builds "AD", the same streets with OSM's oneway tags kept (oneway=yes forward only, -1 backward
-    only, motorways and roundabouts one-way unless tagged no), which car_times() then routes on."""
+    only, motorways and roundabouts one-way unless tagged no), which car_times() then routes on. edge_snap=True (with
+    directed) also builds "edge", the street pieces a point can join at any point along them (edge_ends()), so
+    car_times() starts and ends each drive on the nearest street rather than at the nearest node."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     from scipy.spatial import cKDTree
@@ -277,7 +279,53 @@ def drive_graph(directed=False):
     if directed:
         out["AD"] = AD
         out["oneway_edges"] = int((f != b).sum())
+        if edge_snap:
+            # every one-way-kept street piece whose two nodes a car can join (keep), each direction it may be driven
+            ADc = AD.tocoo()
+            inkeep = numpy.zeros(n, dtype=bool)
+            inkeep[keep] = True
+            sel = inkeep[ADc.row] & inkeep[ADc.col] & (ADc.row != ADc.col)
+            su, sv, sl = ADc.row[sel], ADc.col[sel], ADc.data[sel]
+            XA, YA = numpy.array(X), numpy.array(Y)
+            mid = numpy.column_stack([(XA[su] + XA[sv]) / 2, (YA[su] + YA[sv]) / 2])
+            out["edge"] = {"u": su, "v": sv, "len": sl, "xy": numpy.column_stack([XA, YA]), "tree": cKDTree(mid)}
     return out
+
+
+EDGE_K = 32   # nearest street pieces (by midpoint) edge_ends() tries for each point
+
+
+def edge_ends(D, pts, leaving):
+    """Where each point joins the drive network on its nearest street piece (D["edge"], drive_graph(edge_snap=True)):
+    (nodes, metres), each of shape (len(pts), 2), the two nodes the car can drive to (leaving=True, a trip's start) or
+    from (leaving=False, its end) along that piece, and the metres of the piece driven to each. The straight gap from
+    the point to the street isn't in them: nobody drives it, and the map's parking time (TERMINAL, the walk between the
+    car and the door) already covers it, as Google's drive distance starts on the street. A piece driven only one way gives one node; the other is -1 at inf metres. A start and
+    an end on the same piece still meet at a node (the drive runs to the piece's end and back), which only trips under
+    a block long see."""
+    E = D["edge"]
+    pts = numpy.atleast_2d(numpy.asarray(pts, dtype=float))
+    k = min(EDGE_K, len(E["u"]))
+    _d, cand = E["tree"].query(pts, k=k)
+    cand = cand.reshape(len(pts), k)
+    a, b = E["xy"][E["u"][cand]], E["xy"][E["v"][cand]]
+    ab = b - a
+    L2 = (ab ** 2).sum(axis=2)
+    t = numpy.where(L2 > 0, ((pts[:, None, :] - a) * ab).sum(axis=2) / numpy.where(L2 > 0, L2, 1), 0.0).clip(0, 1)
+    off = numpy.hypot(*(pts[:, None, :] - (a + t[..., None] * ab)).transpose(2, 0, 1))
+    j = off.argmin(axis=1)
+    r = numpy.arange(len(pts))
+    c, tt = cand[r, j], t[r, j]
+    u, v, L = E["u"][c], E["v"][c], E["len"][c]
+    AD = D["AD"]
+    back = numpy.asarray(AD[v, u]).ravel() > 0   # the piece is also driven v to u
+    if leaving:   # drive on to v along u->v, or back to u where v->u is allowed
+        nodes = numpy.column_stack([v, numpy.where(back, u, -1)])
+        metres = numpy.column_stack([(1 - tt) * L, numpy.where(back, tt * L, numpy.inf)])
+    else:         # arrive from u along u->v, or from v where v->u is allowed
+        nodes = numpy.column_stack([u, numpy.where(back, v, -1)])
+        metres = numpy.column_stack([tt * L, numpy.where(back, (1 - tt) * L, numpy.inf)])
+    return nodes, metres
 
 
 def car_minutes(metres):
@@ -311,19 +359,44 @@ def to_dest_metres(D, src):
     return numpy.where(numpy.isfinite(one), one, und)
 
 
-def car_times(D, block_pts, dest_pts, minutes=None):
-    """Minutes by car from each block to its nearest destination point: minutes(metres), car_minutes by default."""
-    minutes = minutes or car_minutes
-    dd, di = D["tree"].query(dest_pts)
-    nodes = D["keep"][di]
-    # Each destination starts at the gap it is driven to its node, not at 0. Several on one node keep the shortest.
+def dest_starts(D, dest_pts, offsets=None):
+    """{node: metres} to seed to_dest_metres() with: each destination's way onto the network (its nearest node, or with
+    D["edge"] either end of its nearest street piece, edge_ends()), plus its offset in metres. Several on one node keep
+    the shortest."""
+    offsets = numpy.zeros(len(dest_pts)) if offsets is None else numpy.asarray(offsets, dtype=float)
+    if "edge" in D:
+        nodes, metres = edge_ends(D, dest_pts, leaving=False)
+        metres = metres + offsets[:, None]
+    else:
+        dd, di = D["tree"].query(dest_pts)
+        nodes, metres = D["keep"][di][:, None], (dd + offsets)[:, None]
     best = {}
-    for nd, c in zip(nodes.tolist(), dd.tolist()):
-        if c < best.get(nd, numpy.inf):
+    for nd, c in zip(nodes.ravel().tolist(), metres.ravel().tolist()):
+        if nd >= 0 and c < best.get(nd, numpy.inf):
             best[nd] = c
-    dist = to_dest_metres(D, best)
+    return best
+
+
+def block_metres(D, dist, block_pts):
+    """Each block's metres to the destinations given each node's (dist, to_dest_metres()): from its nearest node, or
+    with D["edge"] the better of the two ends of its nearest street piece (edge_ends())."""
+    if "edge" in D:
+        nodes, metres = edge_ends(D, block_pts, leaving=True)
+        return numpy.where(nodes >= 0, metres + dist[numpy.maximum(nodes, 0)], numpy.inf).min(axis=1)
     bd, bi = D["tree"].query(block_pts)
-    m = dist[D["keep"][bi]] + bd
+    return dist[D["keep"][bi]] + bd
+
+
+def car_times(D, block_pts, dest_pts, minutes=None):
+    """Minutes by car from each block to its nearest destination point: minutes(metres), car_minutes by default. Each
+    end joins the network at its nearest node, the straight gap to it driven, or with D["edge"]
+    (drive_graph(edge_snap=True)) at the nearest point on a street, the gap not driven, the way a routing service
+    starts a drive on the street in front of the address (A8 routing trace: on short trips the nearest node sent the
+    car round the corner and back)."""
+    minutes = minutes or car_minutes
+    # Each destination starts at the gap it is driven to its node, not at 0.
+    dist = to_dest_metres(D, dest_starts(D, dest_pts))
+    m = block_metres(D, dist, block_pts)
     return numpy.array([minutes(x) if numpy.isfinite(x) else numpy.inf for x in m])
 
 

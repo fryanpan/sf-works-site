@@ -255,6 +255,13 @@
     C.parseCar = function (v) { return v === "1"; };
     C.carParam = function () { return C.car ? "1" : null; };
     C.workShare = workShare;
+    // a trip type's headline, people first (Bryan, 2026-10-08), as HTML for the line above the map and as short words
+    // for the phone's control bar: "412,000 residents (52%) free to not drive", and "412,000 (52%)"
+    C.figure = function (k) {
+      var pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k], pc = pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0;
+      var who = k === "work" ? "commuters" : k === "high" ? "students" : "residents";
+      return { html: "<b>" + n0(pk[0]) + "</b> " + who + ' <span class="pc">(' + pc + "%)</span> free to not drive", say: n0(pk[0]) + " (" + pc + "%)" };
+    };
     C.shareText = function (k) {
       var pk = C.perKind[k], pc = pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0;
       return k === "work" ? Math.round(100 * C.WS) + "%</b> of commuters" : pc + "%</b> of " + (k === "high" ? "students" : "residents");
@@ -356,6 +363,44 @@
       sel.value = value;
       sel.addEventListener("change", function () { onChange(sel.value); });
       return function (v, busy) { sel.value = v; sel.disabled = !!busy; };
+    };
+    // The controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense them on
+    // mobile when I scroll down. Want to have easy access and know what I'm looking at"). Once the controls (ctl) start
+    // to scroll off the top, a 40 px bar fixed at the top (bar) names the current choices; a tap opens the full
+    // controls under it, and a marker just after them (end) takes their height so the page doesn't move. An
+    // IntersectionObserver on the controls, no scroll handler. An element with data-say gives the bar its own short
+    // words. The bar is CSS-hidden above 760 px, where the controls sit in the side column.
+    // Twin: tools/travel/comfort-map.html compactControls().
+    C.compactControls = function (ctl, end, bar) {
+      if (!window.IntersectionObserver) return;
+      var txt = bar.querySelector(".cbar-t");
+      function said() {
+        var parts = [];
+        ctl.querySelectorAll('button[aria-pressed="true"], select, [data-say]').forEach(function (el) {
+          if (!el.getClientRects().length) return;   // a picker the build hides
+          var t = el.dataset.say != null ? el.dataset.say : el.tagName === "SELECT" ? (el.options[el.selectedIndex] || {}).text : el.textContent;
+          if (t && t.trim()) parts.push(t.trim());
+        });
+        txt.textContent = parts.join(" · ");
+      }
+      function open(on) {
+        end.style.height = on ? ctl.offsetHeight + "px" : "";
+        document.body.classList.toggle("ctl-open", on);
+        bar.setAttribute("aria-expanded", on ? "true" : "false");
+      }
+      new IntersectionObserver(function (es) {
+        if (document.body.classList.contains("ctl-open")) return;   // opened, the controls sit fixed under the bar
+        var e = es[es.length - 1], past = e.boundingClientRect.top < 0 && e.intersectionRatio < 1;
+        if (past) said();
+        bar.hidden = !past;
+      }, { threshold: [0, 1] }).observe(ctl);
+      bar.addEventListener("click", function () {
+        var on = !document.body.classList.contains("ctl-open");
+        said(); open(on);
+        if (!on && ctl.getBoundingClientRect().top >= 0) bar.hidden = true;   // closed back in view
+      });
+      ctl.addEventListener("change", said);
+      ctl.addEventListener("click", function () { setTimeout(said, 0); });
     };
     // the Share button: the phone's share sheet, else the clipboard
     C.shareButton = function (b) {

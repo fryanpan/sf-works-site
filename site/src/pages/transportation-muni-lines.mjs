@@ -13,7 +13,7 @@ import { esc } from "../html.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { Plot, plotSVG } from "../plot.mjs";
 import {
-  data, map, detail, BASE, ABOUT, THROUGH, CSS, PERIOD_SCRIPT, PICKER_SCRIPT, periodSwitch, forPeriod, forView, picker, grouped,
+  data, map, detail, BASE, ABOUT, CSS, PERIOD_SCRIPT, PICKER_SCRIPT, periodSwitch, forPeriod, forView, picker, grouped,
   lineName, lineSpeed, sparkRiders, sparkWaitAll, sparkOnTime, MINCOVER, noChange, pctLonger, change, changeHtml, minutes, mph, sig2, span, sparkFor, both, hourChart, hourBandChart, cite, SRC_511, SRC_GTFS, SOURCES_NOTE, RAMP, isRail, C, ROUTE_JS, PERIODS, DEFAULT, hourPctChart, hourPctBandChart,
   crowdDaysText,
   DRAFT_NOTE, DATA_READ_ISO,
@@ -426,7 +426,7 @@ export function render() {
   const body = `${CSS}${PAGE_CSS}
 <h1>Train and Bus Lines</h1>
 ${DRAFT_NOTE}
-<div class="muni-top">${periodSwitch()}${picker()}<span class="asof">Data through ${esc(THROUGH)}</span></div>
+<div class="muni-top">${periodSwitch()}${picker()}</div>
 <h2 id="by-line">Key Performance Metrics by Line</h2>
 <div class="fig ml-fig"><div class="ml-grid">
 <div class="ml-side">

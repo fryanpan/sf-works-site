@@ -6,8 +6,12 @@
 // Make it nice, make it a standalone tool and embed it here." The map and its data are written by
 // tools/street-safety/side-street-traffic.py into site/data/side-street-traffic/; src/travel-maps.mjs turns its
 // page.html into this page. A listed draft, like the comfort map whose traffic figures it draws.
+//
+// The map's method lives on its own page, /transportation/side-street-traffic/about
+// (transportation-side-street-traffic-about.mjs), so the About dialog the generator writes is taken out here and its
+// link goes to that page.
 
-import { mapPage, dataFiles, readJSON } from "../travel-maps.mjs";
+import { mapPage, dataFiles, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 
 export const path = "/transportation/side-street-traffic";
@@ -20,11 +24,14 @@ const META = readJSON("side-street-traffic", "meta.json");
 export const dataUpdated = META.data_updated;
 
 export function render() {
-  return mapPage("side-street-traffic", {
+  return dropDialog("side-street-traffic", mapPage("side-street-traffic", {
     edits: [
       ["<title>Rush-Hour Traffic on San Francisco Streets</title>", `<title>${draftTitle("Rush-Hour Traffic on San Francisco Streets")} — SF Works</title>`],
+      // The About dialog's link goes to the About page instead, and the script that opened the dialog goes.
+      [`'<a href="#" id="ab">About the data</a>';`, `'<a href="about/">About the data</a>';`],
+      ['  if (!embed) $("#ab").addEventListener("click", function (e) { e.preventDefault(); $("#about").showModal(); });\n', ""],
     ],
-  });
+  }));
 }
 
 /** The map's data files, published beside the page, which fetches them by relative path. */

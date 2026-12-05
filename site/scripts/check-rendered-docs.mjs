@@ -99,62 +99,74 @@ function chromePath() {
 
 const port = 9400 + Math.floor(Math.random() * 500);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "check-rendered-docs-chrome-"));
+// Pages are checked side by side in their own tabs, so a tab must not be slowed for being in the background.
 const chrome = spawn(chromePath(), ["--headless=new", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--no-default-browser-check",
-  "--hide-scrollbars", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+  "--hide-scrollbars", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows",
+  "--disable-features=IntensiveWakeUpThrottling",
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
 const cleanup = () => { try { chrome.kill(); } catch {} server.close(); };
 process.on("exit", () => { cleanup(); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {} });
 
-let target;
-for (let i = 0; i < 75 && !target; i++) {
+let up = false;
+for (let i = 0; i < 75 && !up; i++) {
   await sleep(200);
-  try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page"); } catch {}
+  try { up = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).some((t) => t.type === "page"); } catch {}
 }
-if (!target) { console.error("check-rendered-docs: Chrome did not start"); process.exit(2); }
-const ws = new WebSocket(target.webSocketDebuggerUrl);
-await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
-let seq = 0;
-const pending = new Map();
-const listeners = [];
-ws.onmessage = (e) => {
-  const m = JSON.parse(e.data);
-  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } else if (m.method) for (const l of listeners) l(m);
-};
-const send = (method, params = {}) => new Promise((r) => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
-const ev = async (expression) => {
-  const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-  if (r.result?.exceptionDetails) throw new Error(`in page: ${r.result.exceptionDetails.exception?.description ?? r.result.exceptionDetails.text}`);
-  return r.result?.result?.value;
-};
-await send("Page.enable");
-await send("Runtime.enable");
-await send("Log.enable");
-await send("Network.enable");
+if (!up) { console.error("check-rendered-docs: Chrome did not start"); process.exit(2); }
 
-// Every console error, uncaught exception and failed same-site request, from the page and its same-site frames.
-let problems = [];
-const requests = new Map();
-listeners.push((m) => {
-  const p = m.params;
-  if (m.method === "Runtime.consoleAPICalled" && p.type === "error") problems.push(`console error: ${p.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300)}`);
-  else if (m.method === "Runtime.exceptionThrown") problems.push(`uncaught: ${(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).split("\n")[0]}`);
-  else if (m.method === "Log.entryAdded" && p.entry.level === "error" && (!p.entry.url || p.entry.url.startsWith(origin))) problems.push(`browser error: ${p.entry.text} ${p.entry.url ?? ""}`.trim());
-  else if (m.method === "Network.requestWillBeSent") requests.set(p.requestId, p.request.url);
-  else if (m.method === "Network.responseReceived" && p.response.url.startsWith(origin) && p.response.status >= 400) problems.push(`HTTP ${p.response.status}: ${p.response.url.slice(origin.length)}`);
-  else if (m.method === "Network.loadingFailed" && (requests.get(p.requestId) ?? "").startsWith(origin) && !p.canceled) problems.push(`failed to load: ${requests.get(p.requestId).slice(origin.length)} (${p.errorText})`);
-});
+// A new tab with its own DevTools connection. tab.problems collects every console error, uncaught exception and
+// failed same-site request, from the page and its same-site frames.
+async function openTab() {
+  const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  let seq = 0;
+  const pending = new Map();
+  const listeners = [];
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } else if (m.method) for (const l of listeners) l(m);
+  };
+  const send = (method, params = {}) => new Promise((r) => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+  const ev = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (r.result?.exceptionDetails) throw new Error(`in page: ${r.result.exceptionDetails.exception?.description ?? r.result.exceptionDetails.text}`);
+    return r.result?.result?.value;
+  };
+  const tab = { ws, send, ev, listeners, problems: [] };
+  await send("Page.enable");
+  await send("Runtime.enable");
+  await send("Log.enable");
+  await send("Network.enable");
+  // Each tab acts as the focused, visible one, as a reader's would be.
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  await send("Page.setWebLifecycleState", { state: "active" });
+  const requests = new Map();
+  listeners.push((m) => {
+    const p = m.params;
+    const problems = tab.problems;
+    if (m.method === "Runtime.consoleAPICalled" && p.type === "error") problems.push(`console error: ${p.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300)}`);
+    else if (m.method === "Runtime.exceptionThrown") problems.push(`uncaught: ${(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).split("\n")[0]}`);
+    else if (m.method === "Log.entryAdded" && p.entry.level === "error" && (!p.entry.url || p.entry.url.startsWith(origin))) problems.push(`browser error: ${p.entry.text} ${p.entry.url ?? ""}`.trim());
+    else if (m.method === "Network.requestWillBeSent") requests.set(p.requestId, p.request.url);
+    else if (m.method === "Network.responseReceived" && p.response.url.startsWith(origin) && p.response.status >= 400) problems.push(`HTTP ${p.response.status}: ${p.response.url.slice(origin.length)}`);
+    else if (m.method === "Network.loadingFailed" && (requests.get(p.requestId) ?? "").startsWith(origin) && !p.canceled) problems.push(`failed to load: ${requests.get(p.requestId).slice(origin.length)} (${p.errorText})`);
+  });
+  return tab;
+}
 
-async function load(url, width) {
-  await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-  const loaded = new Promise((r) => { const l = (m) => { if (m.method === "Page.loadEventFired") { listeners.splice(listeners.indexOf(l), 1); r(); } }; listeners.push(l); });
-  await send("Page.navigate", { url });
+async function load(tab, url, width) {
+  await tab.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+  const loaded = new Promise((r) => { const l = (m) => { if (m.method === "Page.loadEventFired") { tab.listeners.splice(tab.listeners.indexOf(l), 1); r(); } }; tab.listeners.push(l); });
+  await tab.send("Page.navigate", { url });
   await Promise.race([loaded, sleep(30000)]);
 }
 
 // Scroll through so lazy frames load, then wait for them and their height messages.
-async function settle(frameSel) {
-  await ev(`(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); })()`);
+async function settle(tab, frameSel) {
+  await tab.ev(`(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); })()`);
   for (let i = 0; i < 40; i++) {
-    const ready = await ev(`(() => { const fs = [...document.querySelectorAll(${JSON.stringify(frameSel)})]; return fs.every((f) => { try { return f.contentDocument && f.contentDocument.readyState === "complete" && f.contentDocument.body && f.contentDocument.body.children.length > 0; } catch (e) { return false; } }); })()`);
+    const ready = await tab.ev(`(() => { const fs = [...document.querySelectorAll(${JSON.stringify(frameSel)})]; return fs.every((f) => { try { return f.contentDocument && f.contentDocument.readyState === "complete" && f.contentDocument.body && f.contentDocument.body.children.length > 0; } catch (e) { return false; } }); })()`);
     if (ready) break;
     await sleep(250);
   }
@@ -186,23 +198,22 @@ const IN_PAGE = (expect) => `(() => {
   return { fails, charts: charts.length, notes: sups.length, frames: frames.length, images: document.querySelectorAll("article img").length };
 })()`;
 
-async function screenshot(file, phone) {
+async function screenshot(tab, file, phone) {
   if (phone) {
     // Size the wrapper's frame to the page it holds, then shoot the wrapper.
-    await ev(`(() => { const f = document.getElementById("f"); f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; })()`);
+    await tab.ev(`(() => { const f = document.getElementById("f"); f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; })()`);
     await sleep(800);
   }
-  const { result } = await send("Page.getLayoutMetrics");
+  const { result } = await tab.send("Page.getLayoutMetrics");
   const w = phone ? 390 : Math.ceil(result.cssContentSize.width);
   const h = Math.min(Math.ceil(result.cssContentSize.height), 16000);
-  const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: h, scale: 1 } });
+  const shot = await tab.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: h, scale: 1 } });
   fs.writeFileSync(file, Buffer.from(shot.result.data, "base64"));
   return file;
 }
 
-let failed = 0;
-if (shots) fs.mkdirSync(shots, { recursive: true });
-for (const p of pages) {
+// One page at 1366 and then at 390 in the phone wrapper. Returns its report lines and whether it failed.
+async function checkPage(tab, p) {
   const src = fs.readFileSync(p.source, "utf8");
   const expect = {
     charts: (src.match(/<PlotChart\b/g) || []).length,
@@ -214,38 +225,56 @@ for (const p of pages) {
   const fails = [];
   for (const raw of ["<PlotChart", "&lt;PlotChart", "<Carousel", "&lt;Carousel", "::scratch", "^["]) if (html.includes(raw)) fails.push(`raw board syntax in the HTML: ${raw}`);
 
-  problems = [];
+  tab.problems = [];
   const url = `${origin}${p.path}/`;
-  await load(url, 1366);
-  await settle("iframe.md-embed");
-  const r = await ev(IN_PAGE(expect));
-  fails.push(...r.fails, ...problems);
+  await load(tab, url, 1366);
+  await settle(tab, "iframe.md-embed");
+  const r = await tab.ev(IN_PAGE(expect));
+  fails.push(...r.fails, ...tab.problems);
   const slug = p.path.replace(/^\//, "").replace(/\//g, "-") || "root";
   const saved = [];
-  if (shots) saved.push(await screenshot(path.join(shots, `${slug}-1366.png`), false));
+  if (shots) saved.push(await screenshot(tab, path.join(shots, `${slug}-1366.png`), false));
 
-  problems = [];
-  await load(`${origin}/__phone/?src=${encodeURIComponent(`${p.path}/`)}`, 600);
-  await ev(`new Promise((r) => { const f = document.getElementById("f"); if (f.contentDocument?.readyState === "complete") r(); else f.onload = r; })`);
+  tab.problems = [];
+  await load(tab, `${origin}/__phone/?src=${encodeURIComponent(`${p.path}/`)}`, 600);
+  await tab.ev(`new Promise((r) => { const f = document.getElementById("f"); if (f.contentDocument?.readyState === "complete") r(); else f.onload = r; })`);
   // The wrapper never scrolls its frame, so lazy figure frames below the fold would never load: load them now.
-  await ev(`(() => { const d = document.getElementById("f").contentDocument; d.querySelectorAll("iframe[loading=lazy]").forEach((f) => { f.loading = "eager"; f.src = f.src; }); })()`);
+  await tab.ev(`(() => { const d = document.getElementById("f").contentDocument; d.querySelectorAll("iframe[loading=lazy]").forEach((f) => { f.loading = "eager"; f.src = f.src; }); })()`);
   for (let i = 0; i < 40; i++) {
-    const ready = await ev(`(() => [...document.getElementById("f").contentDocument.querySelectorAll("iframe.md-embed")].every((f) => { try { return f.contentDocument?.readyState === "complete" && f.contentDocument.body?.children.length > 0; } catch (e) { return false; } }))()`);
+    const ready = await tab.ev(`(() => [...document.getElementById("f").contentDocument.querySelectorAll("iframe.md-embed")].every((f) => { try { return f.contentDocument?.readyState === "complete" && f.contentDocument.body?.children.length > 0; } catch (e) { return false; } }))()`);
     if (ready) break;
     await sleep(250);
   }
   await sleep(2000);
-  const wide = await ev(`(() => { const d = document.getElementById("f").contentDocument; return d.documentElement.scrollWidth; })()`);
+  const wide = await tab.ev(`(() => { const d = document.getElementById("f").contentDocument; return d.documentElement.scrollWidth; })()`);
   if (wide > 391) fails.push(`at 390 wide the page is ${wide}px wide, so it scrolls sideways on a phone`);
-  fails.push(...problems.map((x) => `phone: ${x}`));
-  if (shots) saved.push(await screenshot(path.join(shots, `${slug}-390.png`), true));
+  fails.push(...tab.problems.map((x) => `phone: ${x}`));
+  if (shots) saved.push(await screenshot(tab, path.join(shots, `${slug}-390.png`), true));
 
   const uniq = [...new Set(fails)];
-  console.log(`${uniq.length ? "FAIL" : "PASS"} ${p.path}: ${r.charts} charts drawn as SVG, ${r.notes} footnotes, ${r.frames} frames, ${r.images} images`);
-  for (const f of uniq) console.log(`  - ${f}`);
-  for (const s of saved) console.log(`  screenshot ${s}`);
-  if (uniq.length) failed++;
+  const lines = [`${uniq.length ? "FAIL" : "PASS"} ${p.path}: ${r.charts} charts drawn as SVG, ${r.notes} footnotes, ${r.frames} frames, ${r.images} images`];
+  for (const f of uniq) lines.push(`  - ${f}`);
+  for (const s of saved) lines.push(`  screenshot ${s}`);
+  return { lines, failed: uniq.length > 0 };
 }
-ws.close();
+
+// Up to TABS pages at once, each tab taking the next unchecked page; the report prints in page order.
+const TABS = Math.min(pages.length, Number(process.env.CHECK_RENDERED_TABS) || 6);
+if (shots) fs.mkdirSync(shots, { recursive: true });
+const results = new Array(pages.length);
+let next = 0;
+await Promise.all(Array.from({ length: TABS }, async () => {
+  const tab = await openTab();
+  while (next < pages.length) {
+    const i = next++;
+    results[i] = await checkPage(tab, pages[i]);
+  }
+  tab.ws.close();
+}));
+let failed = 0;
+for (const res of results) {
+  for (const line of res.lines) console.log(line);
+  if (res.failed) failed++;
+}
 console.log(failed ? `check-rendered-docs: ${failed} of ${pages.length} page(s) failed` : `check-rendered-docs: ${pages.length} page(s) passed`);
 process.exit(failed ? 1 : 0);

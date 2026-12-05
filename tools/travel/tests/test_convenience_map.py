@@ -11,6 +11,7 @@ logic over the same figures is tested in site/tests/convenience-map-test.mjs.
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
 sys.path.insert(0, str(ROOT))
+import collections  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import unittest  # noqa: E402
@@ -82,13 +83,31 @@ class Params(unittest.TestCase):
     def test_muni_waits_and_crowding(self):   # R27
         m = MAP["params"]["muni_waits"]
         self.assertEqual(m["setting"], "ewt-crowd")
-        self.assertEqual(m["adjust"]["crowding_source"], "MTC Travel Model One transitcrowding.py crowdingfactor_ukdft")
         W = paths.load("muni-actual-waits.py")
-        # MTC's UK DfT bands: seated 1.08 and standing 1.50 from a load of 1.0, a rider-weighted average on board
+        self.assertEqual(W.CROWD_MULT, 1.4)   # Bryan, 2026-12-03: "And 1.4 sounds fine."
+        self.assertEqual(m["adjust"]["crowd_mult"], W.CROWD_MULT)
+        # MTC's UK DfT bands, the comparison setting: seated 1.08 and standing 1.50 from a load of 1.0
         self.assertEqual(W.ukdft_factor(0.9), 1.0)
         self.assertAlmostEqual(W.ukdft_factor(1.0), 1.08)
         self.assertAlmostEqual(W.ukdft_factor(2.0), (1.83 + 2.37) / 2)
         self.assertEqual(m["adjust"]["level_factor"], W.LEVEL_FACTOR)
+
+    def test_adjuster_rides(self):   # R27
+        """Excess wait once per boarding, from the nearest hour when the hour has none; crowding on buses only, the
+        ride's minutes times the crowded share times (multiplier - 1); none without a direction or enough reads."""
+        W = paths.load("muni-actual-waits.py")
+        A = W.Adjuster.__new__(W.Adjuster)
+        A.mult = 1.4
+        A.E = {("38R", 8): 2.0, ("N", 9): 1.0}
+        A.CR = {("38R", 0, 8): (0.5, 0.3, 500), ("38R", 1, 8): (0.5, 0.3, 10)}
+        cov = collections.Counter()
+        ew, cf, cu = A.rides([("38R", "BUS", 0, 8 * 3600 + 60, 10.0), ("N", "TRAM", 1, 8 * 3600, 5.0)], cov)
+        self.assertAlmostEqual(ew, 3.0)            # the N takes 9 AM's figure
+        self.assertAlmostEqual(cf, 10.0 * 0.5 * 0.4)
+        self.assertAlmostEqual(cu, 10.0 * 0.3)
+        self.assertEqual((cov["boardings"], cov["ewt_hour_moved"], cov["not_bus"], cov["bus_crowding"]), (2, 1, 1, 1))
+        self.assertEqual(A.rides([("38R", "BUS", 1, 8 * 3600, 10.0)])[1:], (0.0, 0.0))   # too few reads
+        self.assertEqual(A.rides([("38R", "BUS", None, 8 * 3600, 10.0)])[1:], (0.0, 0.0))   # no direction
 
     def test_periods(self):   # R28
         self.assertEqual(MAP["params"]["period"], {"id": "am", "label": CM.PERIOD_LABEL["am"], "depart": "08:00"})

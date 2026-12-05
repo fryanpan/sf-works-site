@@ -17,10 +17,13 @@ Call patch() in each worker after r5py is imported and before the first Detailed
 patched; any other version raises, so an upgrade can't change the answers silently.
 """
 import copy
+import datetime
 import functools
 
 PATCHED = False
 JNI_CHECK = "-Xcheck:jni"
+META = {}   # median_riding_itineraries(adjust=...): (from id, to id) -> the medians and coverage of the last call
+WALK_CAP = None   # median_riding_itineraries(walk_cap=...): minutes the walk to and from stops is searched, a test only
 
 
 def no_jni_check():
@@ -74,6 +77,8 @@ def patch():
         rt = self.request._regional_task
         lat, lon = (rt.toLat, rt.toLon) if reverse else (rt.fromLat, rt.fromLon)
         limit = self.MAX_EGRESS_TIME if reverse else self.MAX_ACCESS_TIME
+        if WALK_CAP:   # a test of a shorter walk to and from stops (convenience-map.py --walk-cap); r5py has no such limit
+            limit = min(limit, datetime.timedelta(minutes=WALK_CAP))
         modes = request.egress_modes if reverse else request.access_modes
         leg_cls = tp.EgressLeg if reverse else tp.AccessLeg
         tl = self.transport_network.transit_layer
@@ -122,12 +127,21 @@ def patch():
     PATCHED = True
 
 
-def median_riding_itineraries(transport_network, origins, destinations, **kw):
+def median_riding_itineraries(transport_network, origins, destinations, adjust=None, walk_cap=None, **kw):
     """r5py.DetailedItineraries for pairs (origin i to destination i), keeping only the option convenience-map.py's
     _itins() picks: of the options that ride (any leg not WALK), the median by door-to-door minutes, ties to the lower
     option number. The rows of that option are the ones DetailedItineraries would return for it, so _itins() reads the
     same minutes and legs; the other options are never turned into legs, and the direct walk (which _itins() skips) is
     not routed.
+
+    With adjust (tools/travel/muni-actual-waits.py's Adjuster), each riding option's minutes also get its rides'
+    measured excess waits and crowding, and the option kept is the median by schedule + excess wait + crowding at the
+    multiplier. META[(from id, to id)] then holds the median minutes of the same options on the schedule ("sched"),
+    plus excess wait ("ewt"), plus crowding at the multiplier ("crowd") and on MTC's bands ("ukdft"), and the kept
+    option's coverage counts ("cov"). A pair whose two ends are one point keeps r5py's own pick, with no adjustment
+    (cov "same_point").
+
+    walk_cap (minutes, a test only) stops the walk to and from stops there; r5py itself searches MAX_ACCESS_TIME.
 
     How: TripPlanner.transit_paths, line for line, but each final state's legs as numbers first: its seconds of travel
     and wait per leg, its stops, times and route, which decide both the median and r5py's duplicate check (r5py drops
@@ -136,13 +150,15 @@ def median_riding_itineraries(transport_network, origins, destinations, **kw):
     the picked trip is then built with r5py's own leg classes, with the shared access and egress legs' last-set clock
     times, as r5py leaves them. Pairs whose two ends are the same point go through r5py
     unchanged. Call patch() first."""
+    import collections
     import datetime
     import pandas
     import r5py
     from r5py.r5 import detailed_itineraries as di
     from r5py.r5 import trip_planner as tp
     import com.conveyal.r5
-    global _MRI
+    global _MRI, ADJUST, WALK_CAP
+    ADJUST, WALK_CAP = adjust, walk_cap
     if "_MRI" not in globals():
         StreetPath = com.conveyal.r5.profile.StreetPath
         StreetRouter = com.conveyal.r5.streets.StreetRouter
@@ -159,8 +175,14 @@ def median_riding_itineraries(transport_network, origins, destinations, **kw):
                 rt.toLon = destination.geometry.item().x
                 planner = tp.TripPlanner(self.transport_network, request)
                 if rt.fromLat == rt.toLat and rt.fromLon == rt.toLon:
-                    return pick_rows(from_id, to_id, planner.trips, self.COLUMNS)
-                trip = median_trip(planner)
+                    rows = pick_rows(from_id, to_id, planner.trips, self.COLUMNS)
+                    if ADJUST is not None and len(rows):
+                        t = sum(x.total_seconds() / 60.0 for c in ("travel_time", "wait_time") for x in rows[c])
+                        META[(from_id, to_id)] = {"sched": t, "ewt": t, "crowd": t, "ukdft": t, "cov": {"same_point": 1}}
+                    return rows
+                trip, meta = median_trip(planner)
+                if meta is not None:
+                    META[(from_id, to_id)] = meta
                 if trip is None:
                     return pandas.DataFrame([], columns=self.COLUMNS)
                 return pandas.DataFrame([[from_id, to_id, 0] + seg for seg in trip.as_table()], columns=self.COLUMNS)
@@ -202,7 +224,7 @@ def median_riding_itineraries(transport_network, origins, destinations, **kw):
             egress_secs = {m: dict(zip(*v)) for m, v in self._fast_egress[0].items()}
             transfer_secs = {}
             last_access, last_egress = {}, {}   # stop -> (departure, arrival) as last set on the shared leg
-            trips = []    # (key, travel seconds per leg, wait seconds per leg, riding, final state)
+            trips = []    # (key, travel seconds per leg, wait seconds per leg, riding, final state, rides' numbers)
             keys = {}     # key -> the (pattern, board, alight) of each ride, per trip kept with that key
             hop_cache = {}
 
@@ -213,7 +235,7 @@ def median_riding_itineraries(transport_network, origins, destinations, **kw):
                         return False
                 return True
             for _dep, state in final.items():
-                key, travel, wait, riding, rides = [], [], [], False, []
+                key, travel, wait, riding, rides, nums = [], [], [], False, [], []
                 s = state
                 while s:
                     if s.stop == -1:   # egress: the shortest over the egress modes, as r5py's min()
@@ -241,22 +263,56 @@ def median_riding_itineraries(transport_network, origins, destinations, **kw):
                         key.append(("R", route, int(s.back.stop), int(s.stop), board, t, bt))
                         travel.append(t - board); wait.append(board - bt); riding = True
                         rides.append((int(s.pattern), int(s.boardStopPosition), int(s.alightStopPosition)))
+                        nums.append((int(s.pattern), board, t))
                     s = s.back
                 key, rides = tuple(reversed(key)), tuple(reversed(rides))
                 # r5py: "R5 sometimes reports the same path more than once, skip duplicates"
                 if any(same_rides(rides, r) for r in keys.get(key, [])):
                     continue
                 keys.setdefault(key, []).append(rides)
-                trips.append((key, list(reversed(travel)), list(reversed(wait)), riding, state))
+                trips.append((key, list(reversed(travel)), list(reversed(wait)), riding, state, nums))
             opts = []
-            for i, (_k, travel, wait, riding, _s) in enumerate(trips):
+            for i, (_k, travel, wait, riding, _s, _n) in enumerate(trips):
                 if riding:
                     opts.append((sum(x / 60.0 for x in travel) + sum(x / 60.0 for x in wait), i))
             if not opts:
-                return None
-            opts.sort()
-            state = trips[opts[len(opts) // 2][1]][4]
-            return build_trip(self, state, midnight, last_access, last_egress)
+                return None, None
+            meta = None
+            if ADJUST is None:
+                opts.sort()
+                pick = opts[len(opts) // 2][1]
+            else:
+                by = {"sched": [], "ewt": [], "crowd": [], "ukdft": []}
+                for t, i in opts:
+                    ew, cf, cu = ADJUST.rides(ride_numbers(self, trips[i][5]))
+                    by["sched"].append((t, i))
+                    by["ewt"].append((t + ew, i))
+                    by["crowd"].append((t + ew + cf, i))
+                    by["ukdft"].append((t + ew + cu, i))
+                med = {k: sorted(v)[len(v) // 2] for k, v in by.items()}
+                pick = med["crowd"][1]
+                cov = collections.Counter()
+                ADJUST.rides(ride_numbers(self, trips[pick][5]), cov)
+                meta = dict({k: v[0] for k, v in med.items()}, cov=dict(cov))
+            return build_trip(self, trips[pick][4], midnight, last_access, last_egress), meta
+
+        route_info = {}
+
+        def ride_numbers(self, nums):
+            """[(GTFS route, mode, GTFS direction_id or None, boarding seconds, ride minutes)] for an option's rides."""
+            tl = self.transport_network.transit_layer
+            out = []
+            for pattern, board, t in nums:
+                if pattern not in route_info:
+                    p = tl.trip_patterns[pattern]
+                    route = tl.routes[p.routeIndex]
+                    d = int(p.directionId)
+                    route_info[pattern] = (str(route.route_id), str(
+                        com.conveyal.r5.transit.TransitLayer.getTransitModes(route.route_type).toString()),
+                        None if d < 0 else d)
+                r, m, d = route_info[pattern]
+                out.append((r, m, d, board, (t - board) / 60.0))
+            return out
 
         def ride_shape(self, ride, cache):
             """(geometry as WKB, distance) of a ride's hops, as r5py builds them for a TransitLeg."""

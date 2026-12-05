@@ -60,7 +60,7 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 
 ## The mode boxes
 
-**R27. Muni waits as long as riders actually wait, and a crowded bus counts longer.** Each boarding adds its line's measured excess wait in that hour (TfL's method, from SFMTA's vehicle positions over the latest twelve months). Each bus ride adds MTC Travel Model One's crowding penalty for the line's measured occupancy in that direction and hour (511's occupancy reads), a published penalty, not one of ours. Light rail, the F and cable cars carry no crowding penalty, since they send no passenger counts.
+**R27. Muni waits as long as riders actually wait, and a crowded bus counts longer.** Each boarding adds its line's measured excess wait in that hour (TfL's method, from SFMTA's vehicle positions over the latest twelve months). Each bus ride counts a crowded minute as 1.4 minutes (Bryan, 2026-12-03: "And 1.4 sounds fine."), scaled by the share of the line's 511 occupancy reads at standing room only or fuller in that direction and hour; MTC Travel Model One's crowding bands are kept as a comparison setting only. Each trip is the median of R5's options after every option gets its own lines' waits and crowding (Bryan, 2026-12-05: "Re-route, then switch"). Light rail, the F and cable cars carry no crowding penalty, since they send no passenger counts.
 - 2026-12-03: "let's use actual wait times per line from our excess wait analysis".
 - 2026-12-05, Bryan: "Add real waits and crowding based on time of day to the convenience map."
 - Test: `py` Params.test_muni_waits_and_crowding.

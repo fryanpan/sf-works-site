@@ -403,7 +403,10 @@ def stack_orders(fm, held, factors, added_of, per_fix, rec_of, n_years):
     return out
 
 
-def main():
+def crash_factors():
+    """Every fix's factors crash by crash, recounted and checked against fix-map.json (the counting above). Returns a
+    dict of what main() and fix-cells.py read: res, fm, years, n_years, held, factors, added_of, per_fix, main_row,
+    rec_of, recs, hurt_v, fixes and checks."""
     res = load("results.json")
     fm = load("fix-map.json")
     years = res["years"]
@@ -523,6 +526,16 @@ def main():
                 raise SystemExit("fix-groups: %s %s counts %.6f hurt and %.6f KSI crash by crash; fix-map.json has %s and %s"
                                  % (fid, q, sh, sk, fh, fk))
         per_fix[fid], main_row[fid], factors[fid] = alloc, best, fac
+    return {"res": res, "fm": fm, "years": years, "n_years": n_years, "held": held, "factors": factors,
+            "added_of": added_of, "per_fix": per_fix, "main_row": main_row, "rec_of": rec_of, "recs": recs,
+            "hurt_v": hurt_v, "fixes": fixes, "checks": checks}
+
+
+def main():
+    cf = crash_factors()
+    res, fm, years, n_years, held, factors = cf["res"], cf["fm"], cf["years"], cf["n_years"], cf["held"], cf["factors"]
+    added_of, per_fix, main_row, rec_of, recs = cf["added_of"], cf["per_fix"], cf["main_row"], cf["rec_of"], cf["recs"]
+    hurt_v, fixes, checks = cf["hurt_v"], cf["fixes"], cf["checks"]
 
     # ---- stacks, step by step at mid
     fixes_by_id = {f["id"]: f for f in fixes}

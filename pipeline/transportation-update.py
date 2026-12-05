@@ -541,12 +541,16 @@ STEPS = [
     # fix-groups reads calm-blocks.json for the stacks' calm routes order, so it follows fix-outcomes
     ("fix-groups", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-groups.py")],
      ["out/crash-augment/profiles/fix-groups.json"], [], 0),
+    # Every fix's crash-by-crash cuts, packed so the explorer can recount a stack a reader builds (fix-cells.py checks
+    # its replay against fix-map.json's stacks and fix-groups.json's orders); after fix-groups, whose orders it checks
+    ("fix-cells", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-cells.py")],
+     ["out/crash-augment/profiles/fix-cells.json"], [], 0),
     # How far SF has deployed each fix, from cached DataSF and SFMTA ArcGIS reads (FIX_DEPLOY_CACHE, default the main
     # checkout's scratch/runs/fix-deployment-2026-12-02); the explorer's Solutions tags read it. --refresh re-reads.
     ("fix-deployment", "build", [PY, os.path.join("analysis", "crash-profiles", "fixes", "deployment.py")],
      ["analysis/crash-profiles/fixes/deployment.json"], [], 0),
     ("fix-explorer", "build", [PY, os.path.join("analysis", "crash-profiles", "fix-explorer.py")],
-     ["out/crash-augment/profiles/fix-explorer.html"], [], 0),
+     ["out/crash-augment/profiles/fix-explorer.html", "data/fix-slugs.json"], [], 0),
     # The site's own collectors are node and fast; they run every time and
     # write only when their output changes.
     ("collect-transportation", "node", node("collect-transportation.mjs"), ["site/data/transportation.json"], [], 0),
@@ -620,7 +624,8 @@ AFTER = {
     "calm-inputs": ("crash-profiles",),
     "fix-outcomes": ("hin-cut-through", "fix-reach", "fix-map", "calm-inputs", "all-trip-pairs"),
     "fix-deployment": ("fix-reach",),
-    "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-outcomes", "fix-deployment"),
+    "fix-cells": ("crash-profiles", "fix-reach", "fix-map", "fix-groups"),
+    "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-cells", "fix-outcomes", "fix-deployment"),
     "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs", "crossing-markings"),
     "residential-traffic-map": ("hin-cut-through",),
 }

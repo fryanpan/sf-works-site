@@ -1,0 +1,935 @@
+{
+ "aeb-cyclist-detection-fleet": {
+  "alias": "aeb-fleet-and-mandate",
+  "fix": "aeb-cyclist-detection-fleet"
+ },
+ "aeb-fleet-and-mandate": {
+  "fix": "aeb-fleet-and-mandate",
+  "name": "Automatic emergency braking and forward collision warning",
+  "listed": true
+ },
+ "alcohol-tax-increase": {
+  "fix": "alcohol-tax-increase",
+  "name": "Raise alcohol excise taxes",
+  "listed": true
+ },
+ "all-red-clearance": {
+  "fix": "all-red-clearance",
+  "name": "Longer all-red clearance interval",
+  "listed": true
+ },
+ "all-way-stop-conversion": {
+  "fix": "all-way-stop-conversion",
+  "name": "Convert two-way stop or yield control to all-way stop",
+  "listed": true
+ },
+ "area-cordon-congestion-charge": {
+  "fix": "area-cordon-congestion-charge",
+  "name": "Area cordon or congestion charge",
+  "listed": true
+ },
+ "area-traffic-calming": {
+  "alias": "vertical-calming-residential",
+  "fix": "area-traffic-calming"
+ },
+ "area-wide-engineered-20mph-zones": {
+  "fix": "area-wide-engineered-20mph-zones",
+  "name": "20 mph zones with speed humps on residential streets",
+  "listed": true
+ },
+ "automated-vehicle-fleets": {
+  "fix": "automated-vehicle-fleets",
+  "name": "Shift ride-hail miles to automated vehicles with published safety records",
+  "listed": true
+ },
+ "automated-vehicles": {
+  "alias": "automated-vehicle-fleets",
+  "fix": "automated-vehicles"
+ },
+ "bac-limit-0-05": {
+  "fix": "bac-limit-0-05",
+  "name": "Lower the legal blood-alcohol limit from 0.08 to 0.05",
+  "listed": true
+ },
+ "back-in-angle-parking-and-driveway-design": {
+  "fix": "back-in-angle-parking-and-driveway-design",
+  "name": "Back-in angle parking and driveway sight lines",
+  "listed": true
+ },
+ "bar-hours-outlets-and-server-rules": {
+  "fix": "bar-hours-outlets-and-server-rules",
+  "name": "Bar closing time, outlet limits and server rules",
+  "listed": true
+ },
+ "bike-lane-parking-cameras": {
+  "fix": "bike-lane-parking-cameras",
+  "name": "Camera enforcement of parking and stopping in bike lanes",
+  "listed": true
+ },
+ "bike-running-lights": {
+  "fix": "bike-running-lights",
+  "name": "Free always-on bike lights",
+  "listed": true
+ },
+ "bike-speed-signal-timing": {
+  "alias": "citywide-signal-retiming-safe-speed",
+  "fix": "bike-speed-signal-timing"
+ },
+ "blind-spot-and-lane-keeping-assist": {
+  "fix": "blind-spot-and-lane-keeping-assist",
+  "name": "Blind spot and lane departure warning",
+  "listed": true
+ },
+ "bus-stop-boarding-islands": {
+  "fix": "bus-stop-boarding-islands",
+  "name": "Floating bus stops",
+  "listed": true
+ },
+ "camera-enforced-filters-state-law": {
+  "fix": "camera-enforced-filters-state-law",
+  "name": "State law allowing camera-enforced filters and bus gates",
+  "listed": true
+ },
+ "child-restraint-distribution-and-inspection": {
+  "fix": "child-restraint-distribution-and-inspection",
+  "name": "Child car seat and booster distribution with hands-on installation help",
+  "listed": true
+ },
+ "circulation-plan-sectors": {
+  "fix": "circulation-plan-sectors",
+  "name": "Circulation plan with sectors cars can't cross",
+  "listed": true
+ },
+ "citywide-daylighting-every-corner": {
+  "fix": "citywide-daylighting-every-corner",
+  "name": "Citywide daylighting",
+  "listed": true
+ },
+ "citywide-default-20mph": {
+  "fix": "citywide-default-20mph",
+  "name": "Citywide default speed limit of 20 mph",
+  "listed": true
+ },
+ "citywide-per-mile-charge": {
+  "fix": "citywide-per-mile-charge",
+  "name": "Citywide per-mile driving charge",
+  "listed": true
+ },
+ "citywide-signal-retiming-safe-speed": {
+  "fix": "citywide-signal-retiming-safe-speed",
+  "name": "Citywide signal retiming to the lower limit",
+  "listed": true
+ },
+ "citywide-speed-camera-network": {
+  "fix": "citywide-speed-camera-network",
+  "name": "Citywide speed camera network",
+  "listed": true
+ },
+ "civil-red-light-penalty-opt-in": {
+  "fix": "civil-red-light-penalty-opt-in",
+  "name": "Civil red-light tickets to fund more cameras",
+  "listed": true
+ },
+ "community-area-safety-plans": {
+  "fix": "community-area-safety-plans",
+  "name": "Neighborhood safety plans",
+  "listed": true
+ },
+ "congestion-pricing": {
+  "alias": "area-cordon-congestion-charge",
+  "fix": "congestion-pricing"
+ },
+ "congestion-pricing-cordon": {
+  "alias": "area-cordon-congestion-charge",
+  "fix": "congestion-pricing-cordon"
+ },
+ "connected-network-plan": {
+  "fix": "connected-network-plan",
+  "name": "The Biking and Rolling Plan's connected network",
+  "listed": true
+ },
+ "corner-sight-lines": {
+  "alias": "citywide-daylighting-every-corner",
+  "fix": "corner-sight-lines"
+ },
+ "corridor-traffic-calming-through-roads": {
+  "fix": "corridor-traffic-calming-through-roads",
+  "name": "Islands, raised crossings and bulb-outs on High Injury Network streets",
+  "listed": true
+ },
+ "countdown-signals": {
+  "fix": "countdown-signals",
+  "name": "Pedestrian countdown signals",
+  "listed": true
+ },
+ "crossing-guardrail": {
+  "fix": "crossing-guardrail",
+  "name": "Guardrail or planting that leads people to the crossing",
+  "listed": true
+ },
+ "crossing-lighting": {
+  "alias": "street-lighting-upgrade",
+  "fix": "crossing-lighting"
+ },
+ "curb-extension-tighter-corner": {
+  "fix": "curb-extension-tighter-corner",
+  "name": "Curb extension and tighter corner",
+  "listed": true
+ },
+ "curb-protected-bike-lane": {
+  "fix": "curb-protected-bike-lane",
+  "name": "Curb-protected bike lane",
+  "listed": true
+ },
+ "curbed-median": {
+  "fix": "curbed-median",
+  "name": "Curbed median on an urban street",
+  "listed": true
+ },
+ "daylighting-hardened": {
+  "fix": "daylighting-hardened",
+  "name": "Daylighting with a hardened corner",
+  "listed": true
+ },
+ "daylighting-state-rule-ab413": {
+  "alias": "citywide-daylighting-every-corner",
+  "fix": "daylighting-state-rule-ab413"
+ },
+ "delivery-and-ride-hail-fleet-rules": {
+  "fix": "delivery-and-ride-hail-fleet-rules",
+  "name": "Speed limiters and direct vision in delivery and ride-hail permits",
+  "listed": true
+ },
+ "demand-based-parking-pricing": {
+  "fix": "demand-based-parking-pricing",
+  "name": "Demand-based parking prices",
+  "listed": true
+ },
+ "dilemma-zone-detection": {
+  "fix": "dilemma-zone-detection",
+  "name": "Traffic-responsive signals with dilemma-zone green extension",
+  "listed": true
+ },
+ "direct-vision-large-vehicles": {
+  "alias": "direct-vision-standard-trucks",
+  "fix": "direct-vision-large-vehicles"
+ },
+ "direct-vision-standard-trucks": {
+  "fix": "direct-vision-standard-trucks",
+  "name": "Direct vision standard for heavy trucks",
+  "listed": true
+ },
+ "door-awareness-education": {
+  "fix": "door-awareness-education",
+  "name": "Door awareness for drivers and passengers",
+  "listed": true
+ },
+ "door-zone-buffer": {
+  "fix": "door-zone-buffer",
+  "name": "Door-zone buffer",
+  "listed": true
+ },
+ "double-parking-and-loading-enforcement": {
+  "fix": "double-parking-and-loading-enforcement",
+  "name": "Camera tickets for blocking bike and bus lanes; loading zones",
+  "listed": true
+ },
+ "dui-checkpoints-and-limits": {
+  "fix": "dui-checkpoints-and-limits",
+  "name": "Sobriety checkpoints, 0.05 BAC, interlocks, late-night transit",
+  "listed": true
+ },
+ "electronic-stability-control": {
+  "fix": "electronic-stability-control",
+  "name": "Electronic stability control",
+  "listed": true
+ },
+ "exclusive-pedestrian-phase": {
+  "fix": "exclusive-pedestrian-phase",
+  "name": "Exclusive pedestrian phase (scramble)",
+  "listed": true
+ },
+ "failure-to-yield-cameras": {
+  "fix": "failure-to-yield-cameras",
+  "name": "Camera enforcement of failure to yield in crosswalks",
+  "listed": true
+ },
+ "fewer-car-miles-volume": {
+  "alias": "mode-shift-safety-in-numbers",
+  "fix": "fewer-car-miles-volume"
+ },
+ "filtered-bike-routes": {
+  "alias": "slow-streets-network",
+  "fix": "filtered-bike-routes"
+ },
+ "fixed-object-removal-breakaway": {
+  "fix": "fixed-object-removal-breakaway",
+  "name": "Remove or soften fixed objects at the curb",
+  "listed": true
+ },
+ "fixed-speed-cameras": {
+  "fix": "fixed-speed-cameras",
+  "name": "Fixed speed safety cameras",
+  "listed": true
+ },
+ "fleet-purchasing-safety-rating-rule": {
+  "fix": "fleet-purchasing-safety-rating-rule",
+  "name": "City purchasing rule for safer vehicles",
+  "listed": true
+ },
+ "front-end-and-weight-rules": {
+  "alias": "pedestrian-protecting-front-ends",
+  "fix": "front-end-and-weight-rules"
+ },
+ "grade-separated-crossing": {
+  "fix": "grade-separated-crossing",
+  "name": "Pedestrian bridge or tunnel",
+  "listed": true
+ },
+ "hardened-centerline-turn-calming": {
+  "alias": "left-turn-calming-hardened-centerline",
+  "fix": "hardened-centerline-turn-calming"
+ },
+ "hardened-daylighting": {
+  "alias": "daylighting-hardened",
+  "fix": "hardened-daylighting"
+ },
+ "heavy-truck-street-and-time-limits": {
+  "fix": "heavy-truck-street-and-time-limits",
+  "name": "Heavy-truck limits by street and time",
+  "listed": true
+ },
+ "helmet-promotion": {
+  "fix": "helmet-promotion",
+  "name": "Helmet promotion and free helmets",
+  "listed": true
+ },
+ "high-friction-surface": {
+  "fix": "high-friction-surface",
+  "name": "High-friction surface treatment on hills, curves and wet-crash spots",
+  "listed": true
+ },
+ "high-visibility-crosswalk": {
+  "fix": "high-visibility-crosswalk",
+  "name": "High-visibility crosswalk markings",
+  "listed": true
+ },
+ "ignition-interlocks-all-offenders": {
+  "fix": "ignition-interlocks-all-offenders",
+  "name": "Ignition interlocks for every convicted drunk driver",
+  "listed": true
+ },
+ "in-vehicle-impairment-detection": {
+  "fix": "in-vehicle-impairment-detection",
+  "name": "Impairment detection or interlocks in every new car",
+  "listed": true
+ },
+ "income-scaled-speeding-fines": {
+  "fix": "income-scaled-speeding-fines",
+  "name": "Income-scaled speeding fines",
+  "listed": true
+ },
+ "intersection-lighting": {
+  "alias": "street-lighting-upgrade",
+  "fix": "intersection-lighting"
+ },
+ "isa-city-fleet": {
+  "fix": "isa-city-fleet",
+  "name": "Intelligent Speed Assistance on City-owned and contracted fleets",
+  "listed": true
+ },
+ "isa-for-repeat-speeders": {
+  "fix": "isa-for-repeat-speeders",
+  "name": "Court- or law-ordered speed limiters for repeat speeding offenders",
+  "listed": true
+ },
+ "isa-new-vehicle-mandate": {
+  "alias": "isa-new-vehicles-mandate",
+  "fix": "isa-new-vehicle-mandate"
+ },
+ "isa-new-vehicles-mandate": {
+  "fix": "isa-new-vehicles-mandate",
+  "name": "Intelligent speed assistance required on new vehicles",
+  "listed": true
+ },
+ "jaywalking-law-and-crossing-network": {
+  "fix": "jaywalking-law-and-crossing-network",
+  "name": "Treat pedestrian-violation crashes as missing crossings",
+  "listed": true
+ },
+ "junction-aeb-fleet-rules": {
+  "alias": "aeb-fleet-and-mandate",
+  "fix": "junction-aeb-fleet-rules"
+ },
+ "lane-narrowing-same-lanes": {
+  "fix": "lane-narrowing-same-lanes",
+  "name": "Narrower travel lanes, same number of lanes",
+  "listed": true
+ },
+ "lane-reduction-road-diet": {
+  "fix": "lane-reduction-road-diet",
+  "name": "Road diet",
+  "listed": true
+ },
+ "late-night-transit": {
+  "fix": "late-night-transit",
+  "name": "Frequent late-night transit",
+  "listed": true
+ },
+ "leading-bike-interval": {
+  "fix": "leading-bike-interval",
+  "name": "Leading bike interval",
+  "listed": true
+ },
+ "leading-pedestrian-interval": {
+  "fix": "leading-pedestrian-interval",
+  "name": "Leading pedestrian interval",
+  "listed": true
+ },
+ "left-turn-ban": {
+  "alias": "left-turn-restrictions",
+  "fix": "left-turn-ban"
+ },
+ "left-turn-calming-hardened-centerline": {
+  "fix": "left-turn-calming-hardened-centerline",
+  "name": "Centerline bumps that slow left turns at intersections",
+  "listed": true
+ },
+ "left-turn-lane-and-phase": {
+  "alias": "protected-left-turn-phase",
+  "fix": "left-turn-lane-and-phase"
+ },
+ "left-turn-lane-channelisation": {
+  "fix": "left-turn-lane-channelisation",
+  "name": "Left-turn lane with a curbed channelizing island",
+  "listed": true
+ },
+ "left-turn-restrictions": {
+  "fix": "left-turn-restrictions",
+  "name": "Left-turn bans and directional median openings",
+  "listed": true
+ },
+ "left-turn-safety-campaign": {
+  "fix": "left-turn-safety-campaign",
+  "name": "Left-turn safety campaign at 7 high-crash intersections",
+  "listed": true
+ },
+ "lift-camera-cap": {
+  "fix": "lift-camera-cap",
+  "name": "Lift the state's 33-camera cap",
+  "listed": true
+ },
+ "local-access-main-streets": {
+  "fix": "local-access-main-streets",
+  "name": "Local-access-only main streets, District 3",
+  "listed": true
+ },
+ "longer-crossing-time-older-pedestrians": {
+  "fix": "longer-crossing-time-older-pedestrians",
+  "name": "Longer crossing times where older people walk",
+  "listed": true
+ },
+ "low-traffic-neighbourhood": {
+  "alias": "ltn-cell-program-citywide",
+  "fix": "low-traffic-neighbourhood"
+ },
+ "low-traffic-neighbourhoods": {
+  "alias": "ltn-cell-program-citywide",
+  "fix": "low-traffic-neighbourhoods"
+ },
+ "lower-limit-signs-only": {
+  "alias": "lower-speed-limits",
+  "fix": "lower-limit-signs-only"
+ },
+ "lower-speed-limits": {
+  "fix": "lower-speed-limits",
+  "name": "Lower posted limits without physical change",
+  "listed": true
+ },
+ "ltn-cell-program-citywide": {
+  "fix": "ltn-cell-program-citywide",
+  "name": "Low traffic neighborhood program",
+  "listed": true
+ },
+ "ltn-cells-calmed-bike-corridors": {
+  "fix": "ltn-cells-calmed-bike-corridors",
+  "name": "Low traffic neighborhoods with calmed bike corridors",
+  "listed": true
+ },
+ "mass-media-with-dui-enforcement": {
+  "fix": "mass-media-with-dui-enforcement",
+  "name": "Paid media campaigns run alongside DUI enforcement",
+  "listed": true
+ },
+ "median-refuge-island": {
+  "fix": "median-refuge-island",
+  "name": "Pedestrian refuge island or raised median",
+  "listed": true
+ },
+ "micromobility-speed-and-night-limits": {
+  "fix": "micromobility-speed-and-night-limits",
+  "name": "Speed and night limits for shared scooters and e-bikes",
+  "listed": true
+ },
+ "midblock-pedestrian-signal": {
+  "fix": "midblock-pedestrian-signal",
+  "name": "Signal at a midblock crossing",
+  "listed": true
+ },
+ "mini-roundabout-traffic-circle": {
+  "fix": "mini-roundabout-traffic-circle",
+  "name": "Mini-roundabout or traffic circle where two local streets meet",
+  "listed": true
+ },
+ "mobile-speed-cameras": {
+  "alias": "rotating-mobile-camera-coverage",
+  "fix": "mobile-speed-cameras"
+ },
+ "mode-shift-safety-in-numbers": {
+  "fix": "mode-shift-safety-in-numbers",
+  "name": "Traffic reduction and mode shift",
+  "listed": true
+ },
+ "motorcycle-abs-and-protective-gear": {
+  "fix": "motorcycle-abs-and-protective-gear",
+  "name": "Motorcycle ABS on every bike, and motorcyclist protective gear",
+  "listed": true
+ },
+ "muni-corridor-package": {
+  "fix": "muni-corridor-package",
+  "name": "Muni corridor packages on every frequent bus line",
+  "listed": true
+ },
+ "muni-frequency-10pct": {
+  "fix": "muni-frequency-10pct",
+  "name": "Muni: 10% more trips on every frequent bus line",
+  "listed": true
+ },
+ "muni-signal-priority": {
+  "fix": "muni-signal-priority",
+  "name": "Muni signal priority on every frequent bus line",
+  "listed": true
+ },
+ "municipal-fleet-bus-safety-standard": {
+  "fix": "municipal-fleet-bus-safety-standard",
+  "name": "Safety standard for Muni buses and city trucks",
+  "listed": true
+ },
+ "neighbourhood-signed-20mph-zones": {
+  "fix": "neighbourhood-signed-20mph-zones",
+  "name": "Neighborhood-wide signed 20 mph zones",
+  "listed": true
+ },
+ "new-traffic-signal": {
+  "fix": "new-traffic-signal",
+  "name": "Signalize a stop-controlled junction",
+  "listed": true
+ },
+ "no-late-night-signal-flash": {
+  "fix": "no-late-night-signal-flash",
+  "name": "Run signals normally all night instead of flashing",
+  "listed": true
+ },
+ "no-turn-on-red": {
+  "fix": "no-turn-on-red",
+  "name": "No turn on red",
+  "listed": true
+ },
+ "older-driver-signs-and-licensing": {
+  "fix": "older-driver-signs-and-licensing",
+  "name": "Larger signs and vision checks for older drivers",
+  "listed": true
+ },
+ "one-way-to-two-way-conversion": {
+  "fix": "one-way-to-two-way-conversion",
+  "name": "One-way to two-way street conversion, and U-turn bans",
+  "listed": true
+ },
+ "parking-cash-out-enforced": {
+  "fix": "parking-cash-out-enforced",
+  "name": "Parking cash-out, enforced locally",
+  "listed": true
+ },
+ "parking-removal-near-junctions-and-on-bike-routes": {
+  "fix": "parking-removal-near-junctions-and-on-bike-routes",
+  "name": "Remove parking at corners and along door-zone bike lanes",
+  "listed": true
+ },
+ "passenger-loading-zones": {
+  "fix": "passenger-loading-zones",
+  "name": "Loading zones away from the bike lane",
+  "listed": true
+ },
+ "pedestrian-aeb": {
+  "alias": "aeb-fleet-and-mandate",
+  "fix": "pedestrian-aeb"
+ },
+ "pedestrian-education": {
+  "fix": "pedestrian-education",
+  "name": "Pedestrian education and visibility campaigns",
+  "listed": true
+ },
+ "pedestrian-hybrid-beacon": {
+  "fix": "pedestrian-hybrid-beacon",
+  "name": "Pedestrian hybrid beacon",
+  "listed": true
+ },
+ "pedestrian-protecting-front-ends": {
+  "fix": "pedestrian-protecting-front-ends",
+  "name": "Pedestrian-protection and front-end height standard for new vehicles",
+  "listed": true
+ },
+ "phone-detection-cameras": {
+  "fix": "phone-detection-cameras",
+  "name": "Automated hand-held phone detection cameras",
+  "listed": true
+ },
+ "police-speed-enforcement": {
+  "fix": "police-speed-enforcement",
+  "name": "Targeted police speed enforcement on high-injury corridors",
+  "listed": true
+ },
+ "post-crash-care-ems-and-trauma": {
+  "fix": "post-crash-care-ems-and-trauma",
+  "name": "Post-crash care",
+  "listed": true
+ },
+ "protected-bike-lane-corner": {
+  "alias": "quick-build-separated-lane",
+  "fix": "protected-bike-lane-corner"
+ },
+ "protected-intersection": {
+  "fix": "protected-intersection",
+  "name": "Protected intersection",
+  "listed": true
+ },
+ "protected-left-turn-phase": {
+  "fix": "protected-left-turn-phase",
+  "name": "Protected-only left-turn phase",
+  "listed": true
+ },
+ "publicized-sobriety-checkpoints": {
+  "fix": "publicized-sobriety-checkpoints",
+  "name": "Publicized sobriety checkpoints and patrols",
+  "listed": true
+ },
+ "quick-build-separated-lane": {
+  "fix": "quick-build-separated-lane",
+  "name": "Build the Biking and Rolling Plan's separated bikeways with posts",
+  "listed": true
+ },
+ "rail-track-crossings": {
+  "fix": "rail-track-crossings",
+  "name": "Square track crossings and bike routes off streetcar streets",
+  "listed": true
+ },
+ "raised-crosswalk-or-intersection": {
+  "fix": "raised-crosswalk-or-intersection",
+  "name": "Raised crosswalk or raised intersection",
+  "listed": true
+ },
+ "raised-intersection": {
+  "alias": "raised-crosswalk-or-intersection",
+  "fix": "raised-intersection"
+ },
+ "raised-median-corridor": {
+  "alias": "curbed-median",
+  "fix": "raised-median-corridor"
+ },
+ "raised-median-urban": {
+  "alias": "curbed-median",
+  "fix": "raised-median-urban"
+ },
+ "raised-side-street-crossing": {
+  "fix": "raised-side-street-crossing",
+  "name": "Continuous sidewalk across side streets",
+  "listed": true
+ },
+ "random-breath-testing": {
+  "fix": "random-breath-testing",
+  "name": "Random breath testing",
+  "listed": true
+ },
+ "rear-cameras-sensors-and-rear-aeb": {
+  "alias": "rear-visibility",
+  "fix": "rear-cameras-sensors-and-rear-aeb"
+ },
+ "rear-visibility": {
+  "fix": "rear-visibility",
+  "name": "Rear cameras and rear automatic braking",
+  "listed": true
+ },
+ "rectangular-rapid-flashing-beacon": {
+  "fix": "rectangular-rapid-flashing-beacon",
+  "name": "Rectangular rapid flashing beacon",
+  "listed": true
+ },
+ "red-light-cameras": {
+  "fix": "red-light-cameras",
+  "name": "Red-light cameras",
+  "listed": true
+ },
+ "red-transit-lanes": {
+  "fix": "red-transit-lanes",
+  "name": "Red transit-only lanes",
+  "listed": true
+ },
+ "ride-hail-and-safe-ride-home": {
+  "fix": "ride-hail-and-safe-ride-home",
+  "name": "Subsidized safe rides home at closing time",
+  "listed": true
+ },
+ "road-diet": {
+  "alias": "lane-reduction-road-diet",
+  "fix": "road-diet"
+ },
+ "road-diet-four-to-three": {
+  "alias": "lane-reduction-road-diet",
+  "fix": "road-diet-four-to-three"
+ },
+ "rotating-mobile-camera-coverage": {
+  "fix": "rotating-mobile-camera-coverage",
+  "name": "Rotating mobile speed cameras",
+  "listed": true
+ },
+ "roundabout-conversion": {
+  "fix": "roundabout-conversion",
+  "name": "Convert a signal or stop junction to a single-lane roundabout",
+  "listed": true
+ },
+ "rpp-permit-price-increase": {
+  "fix": "rpp-permit-price-increase",
+  "name": "Higher residential parking permit",
+  "listed": true
+ },
+ "safe-passing-enforcement": {
+  "fix": "safe-passing-enforcement",
+  "name": "Tickets for passing bike riders closer than 3 feet",
+  "listed": true
+ },
+ "safe-streets-for-seniors-program": {
+  "fix": "safe-streets-for-seniors-program",
+  "name": "Senior pedestrian focus areas",
+  "listed": true
+ },
+ "school-crossing-guards": {
+  "fix": "school-crossing-guards",
+  "name": "School crossing guards at the busiest school crossings",
+  "listed": true
+ },
+ "school-streets": {
+  "alias": "school-streets-citywide-program",
+  "fix": "school-streets"
+ },
+ "school-streets-citywide-program": {
+  "fix": "school-streets-citywide-program",
+  "name": "School Streets at every school",
+  "listed": true
+ },
+ "school-zone-measures": {
+  "fix": "school-zone-measures",
+  "name": "School zone measures",
+  "listed": true
+ },
+ "seat-belt-enforcement-rear-seat": {
+  "fix": "seat-belt-enforcement-rear-seat",
+  "name": "Seat belt enforcement",
+  "listed": true
+ },
+ "section-control-corridor-cameras": {
+  "fix": "section-control-corridor-cameras",
+  "name": "Average-speed cameras that time drivers along a whole street",
+  "listed": true
+ },
+ "separated-path-roundabout": {
+  "fix": "separated-path-roundabout",
+  "name": "Roundabout with a separate bike path",
+  "listed": true
+ },
+ "setback-stop-line-and-bike-box": {
+  "fix": "setback-stop-line-and-bike-box",
+  "name": "Set-back stop line and bike box",
+  "listed": true
+ },
+ "shorter-pedestrian-waits": {
+  "fix": "shorter-pedestrian-waits",
+  "name": "Shorter signal cycles and pedestrian waits",
+  "listed": true
+ },
+ "sideshow-and-street-racing-countermeasures": {
+  "fix": "sideshow-and-street-racing-countermeasures",
+  "name": "Raised dots, islands and posts at sideshow intersections",
+  "listed": true
+ },
+ "signal-at-unsignalized-or-all-way-stop": {
+  "alias": "new-traffic-signal",
+  "fix": "signal-at-unsignalized-or-all-way-stop"
+ },
+ "signal-head-visibility": {
+  "fix": "signal-head-visibility",
+  "name": "Retroreflective backplates, larger and extra signal heads, mast arms",
+  "listed": true
+ },
+ "signal-progression-at-safe-speed": {
+  "alias": "citywide-signal-retiming-safe-speed",
+  "fix": "signal-progression-at-safe-speed"
+ },
+ "signal-progression-low-speed": {
+  "alias": "citywide-signal-retiming-safe-speed",
+  "fix": "signal-progression-low-speed"
+ },
+ "single-colored-bike-crossing": {
+  "fix": "single-colored-bike-crossing",
+  "name": "One colored bike crossing through a signalized junction",
+  "listed": true
+ },
+ "slip-lane-removal": {
+  "fix": "slip-lane-removal",
+  "name": "Slip lane removal",
+  "listed": true
+ },
+ "slow-streets-network": {
+  "fix": "slow-streets-network",
+  "name": "Slow Streets network",
+  "listed": true
+ },
+ "speed-awareness-courses": {
+  "fix": "speed-awareness-courses",
+  "name": "Speed awareness course in place of a fine or points",
+  "listed": true
+ },
+ "speed-cameras": {
+  "alias": "fixed-speed-cameras",
+  "fix": "speed-cameras"
+ },
+ "speed-feedback-signs": {
+  "fix": "speed-feedback-signs",
+  "name": "Radar speed feedback signs",
+  "listed": true
+ },
+ "speed-humps-area-calming": {
+  "alias": "vertical-calming-residential",
+  "fix": "speed-humps-area-calming"
+ },
+ "speed-safety-cameras": {
+  "alias": "fixed-speed-cameras",
+  "fix": "speed-safety-cameras"
+ },
+ "split-phase-bike-signal": {
+  "fix": "split-phase-bike-signal",
+  "name": "Fully split bike signal phase",
+  "listed": true
+ },
+ "stop-and-turn-cameras": {
+  "fix": "stop-and-turn-cameras",
+  "name": "Cameras for stop signs, turn bans and blocking the box",
+  "listed": true
+ },
+ "stop-as-yield-at-red-lights": {
+  "fix": "stop-as-yield-at-red-lights",
+  "name": "Let riders treat a red light as a stop sign",
+  "listed": true
+ },
+ "stop-as-yield-law": {
+  "fix": "stop-as-yield-law",
+  "name": "Stop-as-yield for people biking",
+  "listed": true
+ },
+ "stop-warning-beacons": {
+  "fix": "stop-warning-beacons",
+  "name": "Stop-ahead markings and flashing beacons at stop signs",
+  "listed": true
+ },
+ "street-hierarchy-through-network": {
+  "fix": "street-hierarchy-through-network",
+  "name": "Street hierarchy with access-only side streets",
+  "listed": true
+ },
+ "street-lighting-upgrade": {
+  "fix": "street-lighting-upgrade",
+  "name": "Street lighting upgrades at night-crash locations",
+  "listed": true
+ },
+ "superblock-and-car-free-centre-program": {
+  "fix": "superblock-and-car-free-centre-program",
+  "name": "Superblocks and car-free centers",
+  "listed": true
+ },
+ "superblocks": {
+  "alias": "superblock-and-car-free-centre-program",
+  "fix": "superblocks"
+ },
+ "surface-hazard-repair": {
+  "fix": "surface-hazard-repair",
+  "name": "Repair surface hazards on bike routes",
+  "listed": true
+ },
+ "systemic-hin-intersection-program": {
+  "fix": "systemic-hin-intersection-program",
+  "name": "Systemic intersection program on the High Injury Network",
+  "listed": true
+ },
+ "through-traffic-filters": {
+  "alias": "ltn-cell-program-citywide",
+  "fix": "through-traffic-filters"
+ },
+ "truck-direct-vision": {
+  "alias": "direct-vision-standard-trucks",
+  "fix": "truck-direct-vision"
+ },
+ "truck-side-guards": {
+  "fix": "truck-side-guards",
+  "name": "Side guards on trucks",
+  "listed": true
+ },
+ "truncated-cycle-track": {
+  "fix": "truncated-cycle-track",
+  "name": "Truncated cycle track before signalized junctions",
+  "listed": true
+ },
+ "twenty-four-seven-sobriety": {
+  "fix": "twenty-four-seven-sobriety",
+  "name": "24/7 Sobriety program for DUI offenders",
+  "listed": true
+ },
+ "twenty-mph-every-street-state-law": {
+  "fix": "twenty-mph-every-street-state-law",
+  "name": "20 mph limit on every street, posted ones too",
+  "listed": true
+ },
+ "two-way-track-crossing-redesign": {
+  "fix": "two-way-track-crossing-redesign",
+  "name": "Redesign side-street crossings of two-way bike tracks",
+  "listed": true
+ },
+ "usage-based-insurance-telematics": {
+  "fix": "usage-based-insurance-telematics",
+  "name": "Usage-based insurance or fleet telematics",
+  "listed": true
+ },
+ "vehicle-exit-warning": {
+  "fix": "vehicle-exit-warning",
+  "name": "Vehicle exit warning",
+  "listed": true
+ },
+ "vehicle-weight-pricing": {
+  "fix": "vehicle-weight-pricing",
+  "name": "Parking and registration fees by vehicle weight",
+  "listed": true
+ },
+ "vertical-calming-residential": {
+  "fix": "vertical-calming-residential",
+  "name": "Speed humps, cushions and raised tables on residential streets",
+  "listed": true
+ },
+ "yellow-change-interval-standard": {
+  "fix": "yellow-change-interval-standard",
+  "name": "Yellow lights timed to the engineers' standard formula",
+  "listed": true
+ },
+ "yield-enforcement-and-education": {
+  "fix": "yield-enforcement-and-education",
+  "name": "Failure-to-yield tickets back to 2019's 6,500 a year",
+  "listed": true
+ }
+}

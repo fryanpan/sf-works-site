@@ -25,7 +25,8 @@ over crashes (BOOT_REPS draws, each crash drawn Poisson(1) times) is written bes
 centre estimate; low and high are the 95% range's ends.
 
 2020 is left out as the change year and its first pandemic months; 2025 is left out because ride-hail and robotaxis
-were let back on Market that year. What it does not separate: Market's 2020 change also added loading zones and kept
+were let back on Market that year. A sensitivity row (no_2021) also leaves out 2021, the second pandemic year, so the
+after years are 2022 to 2024; it is the check that the result isn't coloured by the pandemic. What it does not separate: Market's 2020 change also added loading zones and kept
 Muni, taxis and commercial vehicles, and downtown's pandemic emptying hit Market's offices and the comparison's at
 about the same time, which the comparison is there to absorb. Year-to-year swings beyond Poisson are not in the range.
 One-off analysis on the held crash tables (pipeline/crash-augment); no page reads it on a schedule.
@@ -45,6 +46,7 @@ CRASHES = os.path.join(ROOT, "out", "crash-augment", "tables", "crashes.csv")
 STREETS = os.path.join(ROOT, "site", "data", "street-roles", "streets.json")
 OUT = os.path.join(ROOT, "out", "crash-augment", "profiles", "market-street-result.json")
 BEFORE, AFTER = (2018, 2019), (2021, 2022, 2023, 2024)
+AFTER_NO_2021 = (2022, 2023, 2024)
 MAIN_CLASSES = (2, 3, 4)
 # DataSF's analysis neighborhoods (crashes.csv analysis_neighborhood) that hold downtown's offices and shops and
 # border the car-free span: the core whose pandemic emptying Market shared.
@@ -126,7 +128,7 @@ def bootstrap(a, b, c, d, reps=BOOT_REPS, seed=BOOT_SEED):
             "draws": len(out)}
 
 
-def measures(cells, boot=True):
+def measures(cells, boot=True, after_years=AFTER):
     """{crashes, hurt, ksi: per-year totals and the ratio of ratios} from cells {(group, period): [(hurt, ksi), ...]}."""
     out = {}
     for m in ("crashes", "hurt", "ksi"):
@@ -139,8 +141,9 @@ def measures(cells, boot=True):
             return [1 for _, k in rows if k]
         a, b = vals("market", "after"), vals("market", "before")
         c, d = vals("comparison", "after"), vals("comparison", "before")
-        r = {"market_a_year": {"before": round(sum(b) / len(BEFORE), 1), "after": round(sum(a) / len(AFTER), 1)},
-             "comparison_a_year": {"before": round(sum(d) / len(BEFORE), 1), "after": round(sum(c) / len(AFTER), 1)},
+        n_after = len(after_years)
+        r = {"market_a_year": {"before": round(sum(b) / len(BEFORE), 1), "after": round(sum(a) / n_after, 1)},
+             "comparison_a_year": {"before": round(sum(d) / len(BEFORE), 1), "after": round(sum(c) / n_after, 1)},
              # the two spans differ in length, and the lengths cancel in the ratio of ratios, so the totals go in as they are
              "ratio_of_ratios": ratio(a, b, c, d)}
         if boot and r["ratio_of_ratios"]:
@@ -175,6 +178,7 @@ def main():
         raise SystemExit("market-street-result.py: only %d crashes at Market and 10th to place the car-free end" % len(tenth))
     lon10 = statistics.median(tenth)
     core = {(g, p): [] for g in ("market", "comparison") for p in ("before", "after")}
+    no21 = {(g, p): [] for g in ("market", "comparison") for p in ("before", "after")}
     wide = {(g, p): [] for g in ("market", "comparison") for p in ("before", "after")}
     dropped = {"market_no_longitude": 0, "market_west_of_10th": 0, "comparison_on_diverted_streets": 0}
     for r in rows:
@@ -199,6 +203,8 @@ def main():
                 continue
             core[("market", per)].append(val)
             wide[("market", per)].append(val)
+            if y not in AFTER or y in AFTER_NO_2021:
+                no21[("market", per)].append(val)
             continue
         if not blocks & main_:
             continue
@@ -209,6 +215,8 @@ def main():
                 dropped["comparison_on_diverted_streets"] += 1
             else:
                 core[("comparison", per)].append(val)
+                if y not in AFTER or y in AFTER_NO_2021:
+                    no21[("comparison", per)].append(val)
     print("left out:", dropped)
     out = {"about": __doc__.split("\n")[0], "before_years": list(BEFORE), "after_years": list(AFTER),
            "market_east_of_longitude": round(lon10, 6), "crashes_at_market_and_10th": len(tenth), "dropped": dropped,
@@ -223,8 +231,12 @@ def main():
                                      "unit": "% change in people hurt (all injuries), every road user"}
     out["sensitivity"] = {"comparison": "every main-street block police put in supervisor district 3 or 6, the "
                                         "diverted streets included", "measures": measures(wide, boot=False)}
+    out["no_2021"] = {"after_years": list(AFTER_NO_2021),
+                      "measures": measures(no21, boot=False, after_years=AFTER_NO_2021)}
     for m, v in out["measures"].items():
         print(m, v)
+    for m, v in out["no_2021"]["measures"].items():
+        print("no 2021", m, v["ratio_of_ratios"])
     print("people hurt, % change:", out["people_hurt_change_pct"])
     for m, v in out["sensitivity"]["measures"].items():
         print("sensitivity", m, v["ratio_of_ratios"])

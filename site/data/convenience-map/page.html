@@ -756,7 +756,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (D.markers) getJSON("markers.json").then(function (x) { MK = x; placeMarkers(); }).catch(function () {});
     map.on("click", "b-fill", tapOnly(function (e) { var f = e.features && e.features[0]; if (!f) return;
       if (map.getLayer("sp-c-b") && map.queryRenderedFeatures(e.point, { layers: ["sp-c" + RT_SUF[ACT]] }).length) return;
-      S.sel = f.properties.i; S.spSel = null; S.rm = null; render(); loadRoute(S.sel);
+      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); render();   // the fetch first, so it runs while the panel draws
       if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); }));
     map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (!f || S.sel != null) return; card(f.properties.i, true); map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null) card(null); });
@@ -790,10 +790,37 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // route files from another build, and routes/version.json says which build the files on the server are
   var RV = typeof D.routes === "string" ? D.routes : "", VER = null;
   function getJSON(u) { u += (u.indexOf("?") < 0 ? "?" : "&") + "v=" + encodeURIComponent(RV); return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
+  // A packed route file (tools/travel/convenience-routes-pack.py, "f": 1): each "~" string is a number array in
+  // Google's encoded polyline form at 5 decimals, each value the difference from the one two places before it. Decoded
+  // with arithmetic rather than bit operations, so no value is cut to 32 bits. A file without "f" is read as it is.
+  function unpackStr(s) {
+    var v = [], i = 1, n = s.length;
+    while (i < n) {
+      var res = 0, mul = 1, c;
+      do { c = s.charCodeAt(i++) - 63; res += (c % 32) * mul; mul *= 32; } while (c >= 32);
+      var d = res % 2 ? -(res + 1) / 2 : res / 2, k = v.length;
+      v.push(d + (k >= 2 ? v[k - 2] : 0));
+    }
+    for (var j = 0; j < v.length; j++) v[j] = v[j] / 1e5;
+    return v;
+  }
+  function unpack(o) {
+    if (typeof o === "string") return o.charAt(0) === "~" ? unpackStr(o) : o;
+    if (Array.isArray(o)) return o.map(unpack);
+    if (o && typeof o === "object") { var r = {}; Object.keys(o).forEach(function (k) { r[k] = unpack(o[k]); }); return r; }
+    return o;
+  }
+  var PLACES_ALL = false;
+  function addPlaces(x) { PLACES = PLACES || {}; Object.keys(x).forEach(function (k) { PLACES[k] = PLACES[k] || {}; x[k].forEach(function (r) { PLACES[k][r[0]] = r; }); }); }
   function loadRoute(i) {
     if (!D.routes || i == null) return;
-    var p = PLACES ? Promise.resolve(PLACES) : getJSON("routes/places.json").then(function (x) { PLACES = {}; Object.keys(x).forEach(function (k) { PLACES[k] = {}; x[k].forEach(function (r) { PLACES[k][r[0]] = r; }); }); return PLACES; });
-    var b = RC[i] ? Promise.resolve(RC[i]) : getJSON("routes/" + i + ".json").then(function (x) { RC[i] = x; return x; });
+    // one fetch per tap: a packed block file carries the places its routes end at ("_p"), so places.json, every
+    // place in the city, is read only for route files from before the packing
+    var b = RC[i] ? Promise.resolve(RC[i]) : getJSON("routes/" + i + ".json").then(function (x) { x = unpack(x); RC[i] = x; return x; });
+    var p = b.then(function (x) {
+      if (x._p) { addPlaces(x._p); return PLACES; }
+      return PLACES_ALL ? PLACES : getJSON("routes/places.json").then(function (y) { addPlaces(y); PLACES_ALL = true; return PLACES; });
+    });
     // a page older than the route files on the server (a tab left open across a rebuild) says so instead of drawing
     // nothing; a build without a stamp skips the check
     if (!VER) VER = RV ? getJSON("routes/version.json?t=" + Date.now()).then(function (x) { return x.v === RV; }, function () { return true; }) : Promise.resolve(true);

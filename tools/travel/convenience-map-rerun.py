@@ -22,7 +22,8 @@ The steps, per period, in order (tod-periods.sh's chain, which this replaces):
     legs       convenience-map.py --muni-legs   R5: those pairs' legs
     muniwalk   convenience-map.py --muni-walk   the comfort of each Muni trip's walk legs
     adjust     muni-actual-waits.py --gtfs      each line's measured excess wait and crowding (muni-adjust.json)
-    build      convenience-map.py               map.json (with --compare, map-schedule.json and map-ewt.json first)
+    build      convenience-map.py               map.json (with --compare, map-schedule.json, map-ewt.json and
+                                                map-ewt-ukdft.json first)
 The AM peak's build runs after every other period's chain, since it also writes the page data from each period's
 map.json. The AM build's `--html --site` (the draft page's files) is the Mac step after this, as before.
 
@@ -95,7 +96,7 @@ def chain(p, a, start, log_dir, stop=None):
             continue
         runs = [cmds[step]]
         if step == "build" and a.compare:
-            runs = [py + [C] + per + ["--muni-waits", "schedule"], py + [C] + per + ["--muni-waits", "ewt"]] + runs
+            runs = [py + [C] + per + ["--muni-waits", w] for w in ("schedule", "ewt", "ewt-ukdft")] + runs
         t = time.time()
         ok = True
         with open(log_dir / ("%s-%s.log" % (p, step)), "w") as f:
@@ -120,7 +121,7 @@ def main():
     ap.add_argument("--r5-workers", type=int,
                     help="R5 workers per period (default %d shared between the periods; each is a JVM with a %d GB "
                          "heap, so mind the memory)" % (MAX_JVMS, JVM_GB))
-    ap.add_argument("--compare", action="store_true", help="also map-schedule.json and map-ewt.json, for comparison")
+    ap.add_argument("--compare", action="store_true", help="also map-schedule.json, map-ewt.json and map-ewt-ukdft.json, for comparison")
     ap.add_argument("--osm", required=True)
     ap.add_argument("--gtfs", required=True)
     ap.add_argument("--gtfs-sha", required=True)

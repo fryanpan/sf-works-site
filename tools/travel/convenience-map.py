@@ -79,8 +79,10 @@ MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a t
 MUNI'S ACTUAL WAITS AND CROWDING (--muni-waits, ewt-crowd by default)  Bryan, 2026-12-03: "let's use actual wait times
   per line from our excess wait analysis", and Bryan on 2026-12-05: "Add real
   waits and crowding based on time of day to the convenience map". Each boarding adds its line's measured excess wait
-  in that hour, and each bus ride MTC Travel Model One's crowding penalty for the line's measured occupancy that hour;
-  tools/travel/muni-actual-waits.py says how. --muni-waits schedule or ewt writes map-<setting>.json only.
+  in that hour, and each bus ride counts a crowded minute as --crowd-mult (1.4; Bryan, 2026-12-03: "And 1.4 sounds
+  fine.") times over the share of the line's 511 reads crowded that hour; each trip is the median of R5's options by
+  those minutes (Bryan, 2026-12-05: "Re-route, then switch"). tools/travel/muni-actual-waits.py says how.
+  --muni-waits schedule, ewt or ewt-ukdft (MTC's crowding bands, for comparison) writes map-<setting>.json only.
 TIME OF DAY (--period)  The same answer: "update convenience map to use different times of day (i.e. AM peak, PM peak,
   etc.)". The weekday AM peak (the default) writes out/convenience-map/; midday, PM peak and evening
   (lib/traffic_periods.py TRIP_HOURS) each write out/convenience-map-periods/<period>/ (period_setup()). A period
@@ -1272,7 +1274,7 @@ def assigned_minutes(a):
     depart = dt.datetime.combine(day, dt.time(*DEPART_HHMM))
     dcoords = [(x, y) for _n, x, y, _l in sch]
     tm = np.full((len(recs), len(sch)), np.inf)
-    tasks = [list(range(s, min(s + a.chunk, len(coords)))) for s in range(0, len(coords), a.chunk)]
+    tasks = matrix_tasks(coords, a.chunk)
     # the matrix doesn't depend on comfort, so a comfort rerun reads it back while its inputs are the same
     cache, mkey = OUT / "assigned-matrix.pkl", matrix_key(a, depart, coords, dcoords)
     c = load_pickle(cache)
@@ -1638,15 +1640,21 @@ def _itins(job):
     o = geopandas.GeoDataFrame({"id": keys}, geometry=[shapely.Point(j[1], j[2]) for j in job], crs="EPSG:4326")
     dd = geopandas.GeoDataFrame({"id": keys}, geometry=[shapely.Point(j[3], j[4]) for j in job], crs="EPSG:4326")
     res = {k: None for k in keys}
-    # lib/r5_fast.py: the same option, built without the legs of every other one (R5_ORIG=1 for r5py's own)
+    # lib/r5_fast.py: the same option, built without the legs of every other one (R5_ORIG=1 for r5py's own, which has
+    # no measured waits); with W["adjust"], the option by measured waits and crowding (muni-actual-waits.py)
     planner = r5py.DetailedItineraries if W.get("r5_orig") else r5_fast.median_riding_itineraries
+    adj = {} if W.get("r5_orig") or not W.get("adjust") else {"adjust": W["adjust"]}
+    walk_max = W.get("legs_walk_max") or W.get("walk_cap")
+    if W.get("walk_cap") and not W.get("r5_orig"):
+        adj["walk_cap"] = W["walk_cap"]
+    r5_fast.META.clear()
     try:
         it = planner(
             W["net"], origins=o, destinations=dd, departure=W["depart"],
             departure_time_window=dt.timedelta(minutes=W.get("legs_window", WINDOW_MIN)),
             transport_modes=[r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK], speed_walking=R5_WALK_KMH,
             max_time=dt.timedelta(minutes=LIMIT_MIN), snap_to_network=True, force_all_to_all=False,
-            **({"max_time_walking": dt.timedelta(minutes=W["legs_walk_max"])} if W.get("legs_walk_max") else {}))
+            **({"max_time_walking": dt.timedelta(minutes=walk_max)} if walk_max else {}), **adj)
     except Exception as e:  # noqa: BLE001  (a chunk with no routable origin)
         print("  itinerary chunk failed: %s" % str(e)[:200], flush=True)
         return res
@@ -1681,6 +1689,10 @@ def _itins(job):
                 legs[-1] += [None if dep is None or dep != dep else dep.strftime("%H:%M"),
                              round(mins(r["travel_time"]), 1), round(mins(r["wait_time"]), 1)]
         res[fr] = {"min": round(tot, 1), "legs": legs}
+        m = r5_fast.META.get((fr, to))
+        if adj and m is not None:   # the schedule's median minutes, and what measured waits and crowding add to it
+            res[fr].update(min=round(m["sched"], 1), cov=m["cov"],
+                           adj=[round(m["ewt"] - m["sched"], 2), round(m["crowd"] - m["ewt"], 2), round(m["ukdft"] - m["ewt"], 2)])
     return res
 
 
@@ -1752,12 +1764,12 @@ def transit_only(a):
     nthk = {ki: k for ki, k in enumerate(near) if k in NTH}
     nthm = {k: np.full((nbp, len(kpts[k])), np.inf, dtype=np.float32) for k in nthk.values()}
     t0 = time.time()
-    tasks = [list(range(s, min(s + a.chunk, len(coords)))) for s in range(0, len(coords), a.chunk)]
+    tasks = matrix_tasks(coords, a.chunk)
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
-                                                  initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords))
+                                                  initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords, a.crowd_mult, a.walk_cap))
     tag = ("-" + "-".join(near)) if only else ""
     cache = OUT / ("transit-only-matrix%s.pkl" % tag)   # the matrix, so a failed itinerary step can rerun without it
-    extra = [near, len(sch), NTH, [int(x) for x in owner], [int(x) for x in dj]]
+    extra = [near, len(sch), NTH, [int(x) for x in owner], [int(x) for x in dj]] + ([{"walk_cap": a.walk_cap}] if a.walk_cap else [])
     mkey = matrix_key(a, depart, coords, dcoords, extra)
     if cache.exists():
         c = load_pickle(cache)
@@ -1864,13 +1876,16 @@ def transit_only(a):
     nearo = {k: [None] * nblocks for k in near}
     # itineraries found so far, one JSON line per chunk, so a rerun picks up where a failed one stopped
     log = OUT / ("transit-only-itins%s.jsonl" % tag)
-    got = route_itins(pool, jobs, log, itin_key(a, depart), t0)
+    akey = muni_adjust_key(a)
+    got = route_itins(pool, jobs, log, itin_key(a, depart, walk_max=a.walk_cap, adjust_key=akey), t0)
     results = [got]
     for r_ in results:
         for key, v in r_.items():
             parts = key.split("|")
             if parts[0] == "n":
-                nearo[parts[2]][int(parts[1])] = None if v is None else {"min": v["min"], "d": int(parts[3]), "legs": v["legs"]}
+                nearo[parts[2]][int(parts[1])] = None if v is None else dict(
+                    {"min": v["min"], "d": int(parts[3]), "legs": v["legs"]},
+                    **{k: v[k] for k in ("adj", "cov") if k in v})
             elif parts[0] == "h":
                 high[int(parts[1])][int(parts[2])] = None if v is None else v["min"]
             else:
@@ -1882,13 +1897,16 @@ def transit_only(a):
         full = read(OUT / "transit-only.json")
         if full["geoid"] != [g for g, _p in org["blocks"]]:
             sys.exit("CHECK FAILED: transit-only.json lists other blocks")
+        if full["params"].get("muni_adjust", {}).get("key") != akey:
+            sys.exit("CHECK FAILED: transit-only.json was routed with other waits or crowding; rerun it whole")
         full["near"].update(nearo)
         full.setdefault("params", {})["nth"] = NTH
         return full
     return {"geoid": [g for g, _p in org["blocks"]], "near": nearo, "high": high, "work": work,
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
-                       "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched, "osm_timestamp": a.osm_timestamp}}
+                       "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched, "osm_timestamp": a.osm_timestamp,
+                       "muni_adjust": muni_adjust_params(a), **({"walk_cap": a.walk_cap} if a.walk_cap else {})}}
 
 
 def route_itins(pool, jobs, log, key, t0, step=25):
@@ -1938,15 +1956,26 @@ def same_pairs(jobs):
     return [(k0,) + od for od, k0 in first.items()], alias
 
 
-def itin_key(a, depart, window=None, walk_max=None):
+def itin_key(a, depart, window=None, walk_max=None, adjust_key=None):
     """What an itinerary depends on besides its two points: the OSM and GTFS files' bytes, the departure, the window
-    and the walk limits."""
+    and the walk limits, and the measured waits and crowding it was picked by (muni_adjust_key())."""
     import hashlib
     h = hashlib.sha256()
     for f in (a.osm, a.gtfs):
         h.update(pathlib.Path(f).read_bytes())
-    h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, LIMIT_MIN, R5_WALK_KMH]).encode())
+    h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, LIMIT_MIN, R5_WALK_KMH, adjust_key]).encode())
     return h.hexdigest()
+
+
+def muni_adjust_key(a):
+    """muni-actual-waits.py's Adjuster.key() at --crowd-mult: the excess wait and crowding files and the arithmetic."""
+    return paths.load("muni-actual-waits.py").Adjuster(a.crowd_mult).key()
+
+
+def muni_adjust_params(a):
+    """What transit-only.json and muni-legs.json record of the Adjuster their trips were picked by."""
+    A = paths.load("muni-actual-waits.py").Adjuster(a.crowd_mult)
+    return {"key": A.key(), "params": A.params()}
 
 
 def itin_log(log, key):
@@ -2012,8 +2041,8 @@ WALK_MARGIN_MIN = 4.0   # a matrix time this far under the Street Roles walk is 
 MUNI_LEGS = OUT / "muni-legs.json"
 
 
-def _init_legs(osm, gtfs, dcoords, depart, coords, window, walk_max):
-    _init(osm, gtfs, dcoords, depart, coords)
+def _init_legs(osm, gtfs, dcoords, depart, coords, window, walk_max, crowd_mult=None, walk_cap=None):
+    _init(osm, gtfs, dcoords, depart, coords, crowd_mult, walk_cap)
     W.update(legs_window=window, leg_times=True, legs_walk_max=walk_max)
 
 
@@ -2071,13 +2100,14 @@ def muni_legs(a):
     t0 = time.time()
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                   initializer=_init_legs,
-                                                  initargs=(a.osm, a.gtfs, dcoords, depart, coords, window, a.legs_walk_max))
+                                                  initargs=(a.osm, a.gtfs, dcoords, depart, coords, window, a.legs_walk_max,
+                                                            a.crowd_mult, a.walk_cap))
     jobs = []
     if not a.legs_only or "high" in a.legs_only:
         best = school_matrix(a, depart, coords, sch)
         if best is None:
             best = np.full((len(coords), len(sch)), np.inf)
-            tasks = [list(range(s0, min(s0 + a.chunk, len(coords)))) for s0 in range(0, len(coords), a.chunk)]
+            tasks = matrix_tasks(coords, a.chunk)
             for f in concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]):
                 _ids, res = f.result()
                 if len(res):
@@ -2112,7 +2142,8 @@ def muni_legs(a):
         jobs = jobs[::max(1, len(jobs) // a.sample)][:a.sample]
     print("  %d itineraries, %d-minute window (%.0fs)" % (len(jobs), window, time.time() - t0), flush=True)
     # found so far, so a rerun picks up where a failed one stopped
-    got = route_itins(pool, jobs, OUT / "muni-legs-itins.jsonl", itin_key(a, depart, window, a.legs_walk_max), t0)
+    got = route_itins(pool, jobs, OUT / "muni-legs-itins.jsonl",
+                      itin_key(a, depart, window, a.walk_cap or a.legs_walk_max, adjust_key=muni_adjust_key(a)), t0)
     pool.shutdown()
     import r5py
     keys = {j[0] for j in jobs}
@@ -2127,7 +2158,8 @@ def muni_legs(a):
                      "window_minutes": window, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
                      "gtfs_sha256": a.gtfs_sha, "osm_timestamp": a.osm_timestamp, "sample": a.sample or None,
                      "walk_max_minutes": a.legs_walk_max, "keys": sorted(keys),
-                     "jobs": len(jobs)}
+                     "jobs": len(jobs), "muni_adjust": muni_adjust_params(a),
+                     **({"walk_cap": a.walk_cap} if a.walk_cap else {})}
     return out
 
 
@@ -2270,7 +2302,10 @@ def muni_walk(a):
 W = {}
 
 
-def _init(osm, gtfs, dcoords, depart, coords):
+def _init(osm, gtfs, dcoords, depart, coords, crowd_mult=None, walk_cap=None):
+    """A worker's R5 network and request; with crowd_mult, _itins() picks each trip by measured waits and crowding
+    (muni-actual-waits.py's Adjuster at that multiplier); with walk_cap, every walk in the matrix and the itineraries
+    (the trip's own walk, and to, from and between stops) stops at that many minutes (--walk-cap, a test only)."""
     import geopandas
     from lib import r5_fast
     if not os.environ.get("R5_ORIG"):
@@ -2280,13 +2315,51 @@ def _init(osm, gtfs, dcoords, depart, coords):
     if not os.environ.get("R5_ORIG"):
         r5_fast.patch()
     W["r5_orig"] = bool(os.environ.get("R5_ORIG"))
+    if crowd_mult is not None:
+        W["adjust"] = paths.load("muni-actual-waits.py").Adjuster(crowd_mult)
+    W["walk_cap"] = walk_cap
+    ud, W["dmem"] = same_points(dcoords)
+    W["omem"] = same_points(coords)[1]
     W.update(net=r5py.TransportNetwork(osm, [gtfs]), depart=depart, coords=coords,
-             destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in range(len(dcoords))]},
-                                                 geometry=[shapely.Point(x, y) for x, y in dcoords], crs="EPSG:4326"))
+             destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in ud]},
+                                                 geometry=[shapely.Point(*dcoords[j]) for j in ud], crs="EPSG:4326"))
+
+
+def same_points(pts):
+    """(the first index of each distinct point, in order; (flat, offset, count) arrays listing, per index, every index at
+    its point, empty for an index that isn't first). R5's minutes between two points don't depend on what else is
+    routed, so _chunk() routes each distinct point once and copies its rows: 30% of the transit-only matrix's origins
+    (frontage points two blocks share) and 15% of its destinations (places at one spot) repeat a point."""
+    import numpy as np
+    first, members = {}, {}
+    for i, p in enumerate(pts):
+        f = first.setdefault(tuple(p), i)
+        members.setdefault(f, []).append(i)
+    cnt = np.array([len(members.get(i, ())) for i in range(len(pts))], dtype=np.int64)
+    off = np.concatenate([[0], np.cumsum(cnt)[:-1]]).astype(np.int64) if len(pts) else cnt
+    flat = np.array([m for i in range(len(pts)) for m in members.get(i, ())], dtype=np.int64)
+    return sorted(first.values()), (flat, off, cnt)
+
+
+def matrix_tasks(coords, chunk):
+    """_chunk() tasks over the first index of each distinct origin point, chunk at a time (_chunk() returns the rows
+    of every origin at that point)."""
+    reps = same_points(coords)[0]
+    return [reps[s:s + chunk] for s in range(0, len(reps), chunk)]
+
+
+def _expand(idx, mem):
+    """For row values idx (first indices), every index at the same point: (positions into idx, the indices)."""
+    import numpy as np
+    flat, off, cnt = mem
+    c = cnt[idx]
+    pos = np.repeat(np.arange(len(idx)), c)
+    return pos, flat[np.repeat(off[idx] - np.cumsum(c) + c, c) + np.arange(int(c.sum()))]
 
 
 def _chunk(ids):
-    """[(origin index, destination index, minutes)] by transit and walking, for the origins in ids."""
+    """[(origin index, destination index, minutes)] by transit and walking, sorted, for the origins in ids, each the
+    first index of its point (matrix_tasks()), with a row for every origin and destination at each routed point."""
     import geopandas
     import numpy
     import r5py
@@ -2300,16 +2373,23 @@ def _chunk(ids):
             transport_modes=([r5py.TransportMode.TRANSIT] if W.get("transit_only") else
                              [r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK]),
             speed_walking=R5_WALK_KMH, max_time=dt.timedelta(minutes=LIMIT_MIN),
-            max_time_walking=dt.timedelta(minutes=LIMIT_MIN), percentiles=[50], snap_to_network=True)
+            max_time_walking=dt.timedelta(minutes=W.get("walk_cap") or LIMIT_MIN), percentiles=[50], snap_to_network=True)
     except ValueError as e:
         if "no valid origin points remain" not in str(e):
             raise
         return ids, numpy.zeros((0, 3))
     tt = ttm["travel_time"].to_numpy(dtype=float, na_value=numpy.nan)
-    fr = numpy.array([int(x[1:]) for x in ttm["from_id"]])
-    to = numpy.array([int(x[1:]) for x in ttm["to_id"]])
+    fr = numpy.array([int(x[1:]) for x in ttm["from_id"]], dtype=numpy.int64)
+    to = numpy.array([int(x[1:]) for x in ttm["to_id"]], dtype=numpy.int64)
     ok = numpy.isfinite(tt)
-    return ids, numpy.column_stack([fr[ok], to[ok], tt[ok]])
+    fr, to, tt = fr[ok], to[ok], tt[ok]
+    # every destination, then every origin, at a routed point (same_points()), in R5's order: origin, then destination
+    pos, to = _expand(to, W["dmem"])
+    fr, tt = fr[pos], tt[pos]
+    pos, fr = _expand(fr, W["omem"])
+    to, tt = to[pos], tt[pos]
+    order = numpy.lexsort((to, fr))
+    return ids, numpy.column_stack([fr[order], to[order], tt[order]])
 
 
 def transit(a):
@@ -2347,7 +2427,7 @@ def transit(a):
         dcoords.append(pts[c])
     owner = np.array(owner + [-1] * len(wset))
     t0 = time.time()
-    tasks = [list(range(s, min(s + a.chunk, len(coords)))) for s in range(0, len(coords), a.chunk)]
+    tasks = matrix_tasks(coords, a.chunk)
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                   initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords))
     best_pt = np.full((nblock_pts, len(PLACES)), np.inf)
@@ -2435,10 +2515,11 @@ MUNI_ADJUST = OUT / "muni-adjust.json"
 
 def muni_add(adj):
     """The minutes muni-adjust.json adds to one Muni trip: its excess wait, and with crowding its crowding penalty
-    minutes. A trip with no entry (no itinerary found) stays on the schedule."""
+    minutes, at the multiplier (ewt-crowd, the published map) or on MTC's bands (ewt-ukdft, for comparison). A trip
+    with no entry (no itinerary found) stays on the schedule."""
     if adj is None:
         return 0.0
-    return adj[0] + (adj[1] if MUNI_WAITS == "ewt-crowd" else 0.0)
+    return adj[0] + {"ewt-crowd": adj[1], "ewt-ukdft": adj[2]}.get(MUNI_WAITS, 0.0)
 
 
 def tpair(t, adj):
@@ -3482,18 +3563,18 @@ def about(d):
             " That method is built for frequent lines, so on a line with fewer than five buses an hour it "
             "assumes riders turn up at random rather than timing the bus. To a nearest place, R5's itinerary often "
             "catches a bus sooner than the line's average wait, so those trips may still run a few minutes fast." + ("" if p["muni_waits"]["setting"] != "ewt-crowd" else
-            " Each bus ride also counts its crowding the way MTC's regional travel model does (<a "
-            "href='https://github.com/BayAreaMetro/travel-model-one/blob/master/utilities/RTP/metrics/transitcrowding.py'>"
-            "Travel Model One</a>, from UK Department for Transport values): once every seat is taken, a seated "
-            "rider's minutes count 1.08&times; and a standing rider's 1.5&times;, rising as the bus fills. SFMTA's "
-            "buses report how full they are to 511, not a count, so we read a bus with standing room only as a little "
-            "past every seat taken (%s&times; a minute on average) and a full bus as twice its seats (%s&times;), "
-            "weighted by the share of that line's weekday reports in that direction and hour, over %d weekdays. "
-            "That share covers the whole line, so a packed stretch near downtown is averaged with emptier ends and the "
-            "penalty likely runs low. Light "
-            "rail, the F and cable cars report no passenger counts there, so their rides carry no crowding." % (
-                p["muni_waits"]["adjust"]["level_factor"]["standing_room"], p["muni_waits"]["adjust"]["level_factor"]["full"],
-                crowd_days(p["muni_waits"]["adjust"]))) + "</p>"),
+            " Each bus ride also counts its crowding: a crowded minute counts %s minutes, the weight the Bay Area's "
+            "regional model (<a href='https://github.com/BayAreaMetro/tm2py'>MTC's tm2py</a>) gives a ride once the "
+            "seats run out, scaled by how often that line reports standing room only or fuller to 511 in that "
+            "direction and hour, over %d weekdays. A line crowded on every report adds %d%% to the ride, one crowded "
+            "a quarter of the time %d%%. Light rail, the F and cable cars report no passenger counts there, so their "
+            "rides carry no crowding." % (
+                ("%g" % p["muni_waits"]["adjust"]["crowd_mult"]), crowd_days(p["muni_waits"]["adjust"]),
+                round(100 * (p["muni_waits"]["adjust"]["crowd_mult"] - 1)),
+                round(25 * (p["muni_waits"]["adjust"]["crowd_mult"] - 1)))) +
+            " Each trip is the one a rider who knows those waits would take: R5 lists every way to make the trip over "
+            "the hour, each gets its own lines' waits and crowding, and the map takes the middle one by those "
+            "minutes.</p>"),
         "" if not p.get("period") else (
             "<p><b>Time of day</b>: each weekday period times Muni in one hour, with that hour's waits and crowding: "
             "AM peak 8 am, midday noon, PM peak 5 pm and evening 8 pm. Walk and bike are scored on that period's "
@@ -3646,9 +3727,18 @@ def main():
     ap.add_argument("--legs-keys", help="--muni-legs: a JSON file whose \"keys\" list the pairs to route")
     ap.add_argument("--legs-only", help="--muni-legs: high, work or both, comma-separated (default both)")
     ap.add_argument("--sample", type=int, help="--muni-legs: N evenly spaced pairs only, for a timing test")
-    ap.add_argument("--muni-waits", choices=["schedule", "ewt", "ewt-crowd"], default="ewt-crowd",
-                    help="Muni minutes plus each line's measured excess wait and crowding penalty (muni-adjust.json, the "
-                         "published map), plus excess wait only, or on the schedule; not ewt-crowd writes map-<setting>.json only")
+    ap.add_argument("--muni-waits", choices=["schedule", "ewt", "ewt-crowd", "ewt-ukdft"], default="ewt-crowd",
+                    help="Muni minutes plus each line's measured excess wait and crowding penalty at --crowd-mult "
+                         "(muni-adjust.json, the published map), with MTC's crowding bands instead, plus excess wait only, "
+                         "or on the schedule; not ewt-crowd writes map-<setting>.json only")
+    ap.add_argument("--walk-cap", type=int,
+                    help="--transit-only, --muni-legs: a test only, not the published map: every walk in R5's matrix "
+                         "and itineraries (to, from and between stops, and the walk-only trip) stops at this many minutes, "
+                         "against the exact search's LIMIT_MIN")
+    ap.add_argument("--crowd-mult", type=float, default=1.4,
+                    help="--transit-only, --muni-legs: a crowded bus minute counts this many minutes (Bryan, 2026-12-03: "
+                         "\"And 1.4 sounds fine.\"), scaled by the share of 511 reads crowded; it picks each trip, so "
+                         "a change reroutes")
     ap.add_argument("--period", choices=PERIODS, default=traffic_periods.DEFAULT,
                     help="the weekday time of day: departures in its hour, walk and bike on its traffic; but for am, "
                          "every file goes to out/convenience-map-periods/<period>/")

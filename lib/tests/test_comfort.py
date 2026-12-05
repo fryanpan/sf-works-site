@@ -534,12 +534,13 @@ class Simplified(unittest.TestCase):
         self.assertAlmostEqual(f(89.5), f(90.5), places=3)
 
     def test_shared_anchors(self):
-        # the quiet anchor is UC Davis's 49% and the curve falls toward and past EMC's 24% for sharing the lane
-        self.assertEqual(C.QUIET_ANCHOR, 0.49)
+        # the quiet anchor is UC Davis's quiet streets reweighted to SF adults, 42%, and the curve falls toward and past
+        # EMC's 24% for sharing the lane
+        self.assertEqual(C.QUIET_ANCHOR, 0.42)
         self.assertEqual(C.SHARED_B, 1.0)   # Jensen's own slope
         res, main = 25 * 0.76 * C.KMH_PER_MPH, 30 * 0.91 * C.KMH_PER_MPH
         f = lambda v, sp: C.logistic(C.SHARED_A + C.SHARED_B * C.bike_segment_utility(v, sp, None, 0))  # noqa: E731
-        self.assertTrue(0.45 < f(60, res) < 0.53)   # a quiet two-lane 25 mph street sits near 49%
+        self.assertTrue(0.38 < f(60, res) < 0.46)   # a quiet two-lane 25 mph street sits near 42%
         self.assertLess(f(600, main), C.EMC_SHARE["shared"])   # a busy 30 mph street falls past 24%
 
     def test_shared_block_reads_the_curve(self):
@@ -579,16 +580,23 @@ class Simplified(unittest.TestCase):
                 self.assertLess(abs(prev - x), 0.005)
             prev = x
 
-    def test_all_way_shift(self):
+    def test_all_way_walk_signal_or_no_control(self):
         t = toy()
         inputs = dict(t.inputs, stopped_approaches=[[0, 2], [1, 2], [2, 2], [3, 2]])   # an all-way stop at c
         net = C.ComfortNetwork(t.B, inputs, t.vol, t.bikeways, simple=True)
         c = net.crossing("walk", 0, 2, (2, 3))
         self.assertEqual(c["corner_control"], "all_way")
         s = C.ped_crossing(900)
-        self.assertAlmostEqual(c["share"], C.logistic(math.log(s / (1 - s)) + C.ALL_WAY_WALK_LOGIT))
-        self.assertLess(C.ALL_WAY_WALK_LOGIT, 0)
-        b = net.crossing("bike", 0, 2, (2, 3))   # biking across an all-way stop: its own share, no penalty
+        # Bryan, 2026-12-04: scored like a signal on the same street, never below the same crossing with no stop sign
+        self.assertAlmostEqual(c["jensen_share"], s)
+        self.assertAlmostEqual(c["share"], max(s, c["signal_share"]))
+        self.assertEqual(c["signal"]["Fdelay"], 0.0)       # no signal wait at a stop sign
+        self.assertEqual(c["signal"]["senior_factor"], 1.0)   # no walk clock at a stop sign
+        self.assertIn("marked", c)
+        self.assertFalse(hasattr(C, "ALL_WAY_WALK_LOGIT"))
+        sig = C.SIGNAL.crossing(4, 800, 30, 50, 60, all_way=True)
+        self.assertGreater(sig["share"], C.SIGNAL.crossing(4, 800, 30, 50, 60)["share"])
+        b = net.crossing("bike", 0, 2, (2, 3))   # biking across an all-way stop: its own share
         self.assertAlmostEqual(b["share"], C.bike_crossing(900, 2 * C.DEFAULTS["lane_m"], 30 * C.KMH_PER_MPH))
 
     def test_marking_term_kept(self):

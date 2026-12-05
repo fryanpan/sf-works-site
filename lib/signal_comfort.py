@@ -106,7 +106,6 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    from standing, slower than a crossing pace [model knowledge — verify], which points the same way.
 
 4. LEFT OUT. Drivers running red lights: no study found ties it to comfort (prior-work notes), so it has no term.
-   All-way stops keep comfort.py's behaviour (no share): the notes give no model for them.
 
 5. BIKING STRAIGHT THROUGH A SIGNAL. Bryan asked why signals had no biking score: busy, fast signals add stress.
    We use the HCM 2010 bicycle score at a signalized intersection (Landis et al. 2003, carried into HCM 2010), as
@@ -138,6 +137,18 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    A to F bands, so the walking anchor carries over: the score CPBS's PLTS 2 sits at, 2.17, is 66% comfortable. B is
    Jensen's bicycle crossing model's cut-point spacing, 1.40 a level (comfort.XBIKE_ALPHA). bike_fit_band() refits
    with walking's B, a grade as a level, and the anchor at the lowest and highest PLTS 2 cell.
+
+6. WALKING ACROSS AN ALL-WAY STOP. Bryan, 2026-12-04 (docs/decisions/street-safety.md in sf-works): "Stop signs should
+   be closer to controlled crossings." So walking across an all-way stop takes this module's walking score, as if the
+   corner were a signal on the same street: the crossed street's lanes, traffic, 85th percentile speed and width, as
+   in 1 (score(net, j, p, g, all_way=True), called by comfort.py's simplified corners, which then takes the higher of
+   this and the same crossing's Jensen 2012 share with no control, so a stop sign never scores below no stop sign). Two inputs exist only at a
+   signal and take their neutral values: the walker's wait for the walk (dp,d) is 0, so Fdelay is 0, since a stop
+   sign has no cycle; and the seniors' term (3) is off, since there is no walk and clearance time to finish in. Right
+   turns and permissive lefts keep the estimate in 1 (TURN_SHARE, ROR_SHARE), read at a stop sign as the cars turning
+   across the crosswalk after their stop [inference — mine]. A fix state's no-turn-on-red, protected left and
+   exclusive pedestrian phase are signal treatments and don't apply. The HCM score has no marking term, so a marked
+   and an unmarked all-way crossing score the same.
 """
 import collections
 import json
@@ -283,13 +294,14 @@ def senior_factor(width_ft):
     return 1.0 - SENIOR_SHARE * senior_cant_finish(width_ft)
 
 
-def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, cycle_s=CYCLE_S, ror_share=ROR_SHARE, left_share=1.0):
+def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, cycle_s=CYCLE_S, ror_share=ROR_SHARE, left_share=1.0,
+             all_way=False):
     """Everything about one signalized crossing: HCM terms, grade, HCM share, seniors' term and the share
-    comfortable."""
+    comfortable. all_way: the same crossing at an all-way stop (docstring, 6): no signal wait and no seniors' term."""
     t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph, ror_share, left_share),
-                  ped_delay(cycle_s))
+                  0.0 if all_way else ped_delay(cycle_s))
     s = share_from_score(t["score"])
-    cant = senior_cant_finish(width_ft)
+    cant = 0.0 if all_way else senior_cant_finish(width_ft)
     f = 1.0 - SENIOR_SHARE * cant
     return dict(t, grade=grade(t["score"]), hcm_share=s, senior_cant=cant, senior_factor=f, share=s * f)
 
@@ -390,9 +402,9 @@ def arm_figures(net, g):
     return max(lanes), (max(vols) if vols else None), max(widths), ("row" if all(x == "row" for x in srcs) else "lanes")
 
 
-def score(net, j, p, g):
+def score(net, j, p, g, all_way=False):
     """One walking crossing of street group g (block indexes) at signal corner p, arriving on block j: the
-    crossing() figures plus each input and where it came from."""
+    crossing() figures plus each input and where it came from. all_way: p is an all-way stop (docstring, 6)."""
     if getattr(net, "_sig", None) is None:
         net._sig = Inputs(net)
     lanes, v, w, width_src = arm_figures(net, g)
@@ -405,11 +417,11 @@ def score(net, j, p, g):
     # A fix state (analysis/crash-profiles/outcomes.py) can take turning cars out of the walk: an exclusive pedestrian
     # phase stops every car while people cross (excl_ped), a protected left phase ends permissive lefts (prot_left).
     # Both act through the HCM's own turning term, Fv, which counts only right turns on red and permissive lefts.
-    excl = p in getattr(net, "excl_ped", ())
-    ntor = excl or p in getattr(net, "ntor", ())
-    no_left = excl or p in getattr(net, "prot_left", ())
+    excl = not all_way and p in getattr(net, "excl_ped", ())
+    ntor = excl or (not all_way and p in getattr(net, "ntor", ()))
+    no_left = excl or (not all_way and p in getattr(net, "prot_left", ()))
     out = crossing(lanes, v, speed, net.mot(j), w, ror_share=0.0 if ntor else ROR_SHARE,
-                   left_share=0.0 if no_left else 1.0)
+                   left_share=0.0 if no_left else 1.0, all_way=all_way)
     out.update(no_turn_on_red=ntor,lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
                s85_src="count" if all(src == "count" for _, src in sp) else "limit", width_src=width_src)
     return out

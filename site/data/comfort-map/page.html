@@ -829,7 +829,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (!x) x = [sid0, null, null, 0];
     if (f.corner_control && f.corner_control !== "signal") {   // scored on its own traffic (lib/comfort.py crossing())
       var CT = {all_way: "all-way stop", side_stop: "stopped side street", uncontrolled: "no control"};
-      L.push("Scored on this crossing's own traffic, " + CT[f.corner_control] + (f.corner_control === "all_way" && mode === "walk" ? ", less the all-way stop's walking penalty" : ""));
+      L.push("Scored on this crossing's own traffic, " + CT[f.corner_control] + (f.corner_control === "all_way" && mode === "walk" ? ", scored like a signal and never below the same crossing with no stop sign" : ""));
     }
     if (S.s[x[0]] === "signal" && f.score != null) {
       L.push("Highway Capacity Manual " + (f.approach_vph != null ? "bike" : "walking") + " score " + n(f.score, 2));

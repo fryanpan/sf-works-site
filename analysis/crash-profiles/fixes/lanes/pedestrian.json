@@ -1389,7 +1389,7 @@
    },
    "life_years": null,
    "sf_now": "Done corridor by corridor in quick-builds and repaving.",
-   "sf_evidence": "SF 16 road diet corridors: 1.09 (0.99 to 1.19), 1.01 (0.92 to 1.09) with traffic volumes, so no change seen (methods note).",
+   "sf_evidence": "14 SF road diets (12 of the quick-build corridors, plus Bay and Masonic), Empirical Bayes with traffic volumes, 2020 and 2021 left out, finish dates from each SFMTA page: injury crashes 0.95 (0.86 to 1.04), placebo 1.03 (0.92 to 1.13); the 7 with no other project 0.79 (0.68 to 0.90), and 0.88 (0.75 to 1.02) without Howard and California.",
    "who_decides": "SFMTA Board for lane removals; City Traffic Engineer for quick-builds.",
    "evidence_grade": "moderate: strong US effect on all crashes; SF's own test finds none.",
    "sources": [

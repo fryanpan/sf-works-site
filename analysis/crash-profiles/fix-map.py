@@ -495,15 +495,19 @@ _SF_SRC = ("SF Works whitepaper Part 1, outcomes section and methods-by-interven
 # The 20 mph result uses the corrected reading: the raw 1.27 (1.20 to 1.34) carries a 6 to 16 point selection lean
 # on these blocks, and after either correction crashes still ran 10% to 20% above expected, unexplained.
 _TWENTY = {"ratio": 1.10, "lo": 1.10, "hi": 1.20, "modes": None, "what": "821 dated 20 mph blocks, corrected reading: injury crashes ran 10% to 20% above expected (1.10 to 1.20), unexplained; the raw 1.27 (1.20 to 1.34) includes 6 to 16 points of selection lean (methods-by-intervention note). The low is the 10% rise"}
-_QUICK = {"ratio": 1.02, "lo": 0.95, "hi": 1.09, "modes": None, "what": "31 quick-build corridors, Empirical Bayes with traffic volumes: 1.02 (0.95 to 1.09), about no change"}
+# Each SF corridor feeds only the fix that matches its main type (sf-works scripts/safety-outcomes-more.py
+# CORRIDOR_TYPE, from each SFMTA project page): a lane cut makes it a road diet, else a protected bikeway a separated
+# bikeway, else calming only; corridors whose page doesn't settle it feed no fix.
+_CALM = {"ratio": 0.802, "lo": 0.63, "hi": 0.975, "modes": None, "what": "4 calming-only quick-build corridors (Anza, Franklin, Guerrero, Lincoln), Empirical Bayes with traffic volumes: 0.80 (0.63 to 0.98); two have under 2 years after"}
+_BIKEWAY = {"ratio": 1.067, "lo": 0.85, "hi": 1.283, "modes": None, "what": "7 separated bikeway corridors (Valencia, Indiana, Townsend, Beale, Central Embarcadero, 3rd, Frida Kahlo), Empirical Bayes with traffic volumes: 1.07 (0.85 to 1.28), about no change"}
 _HUMPS = {"ratio": 1.04, "lo": 0.51, "hi": None, "modes": None, "what": "818 hump blocks: 0.82 (0.60 to 1.20) against waiting blocks, about no change (1.04, 0.51 with no upper bound) after their pre-trend"}
 _CAMS = [{"ratio": 0.80, "lo": 0.53, "hi": 1.20, "modes": ["pedestrian involved"], "what": "33 camera locations, crashes involving someone walking after the matched-street check: 0.80 (0.53 to 1.20)"},
          {"ratio": 0.91, "lo": 0.77, "hi": 1.08, "modes": None, "what": "33 camera locations, all injury crashes after the matched-street check: 0.91 (0.77 to 1.08)"}]
 SF_EVIDENCE = {
     "citywide-default-20mph": [_TWENTY], "neighbourhood-signed-20mph-zones": [_TWENTY], "lower-speed-limits": [_TWENTY],
     "twenty-mph-every-street-state-law": [_TWENTY],
-    "lane-reduction-road-diet": [{"ratio": 1.01, "lo": 0.92, "hi": 1.09, "modes": None, "what": "16 road diet corridors with traffic volumes in the model: 1.01 (0.92 to 1.09)"}],
-    "corridor-traffic-calming-through-roads": [_QUICK], "quick-build-separated-lane": [_QUICK],
+    "lane-reduction-road-diet": [{"ratio": 0.953, "lo": 0.864, "hi": 1.042, "modes": None, "what": "14 road diets with traffic volumes in the model: 0.95 (0.86 to 1.04)"}],
+    "corridor-traffic-calming-through-roads": [_CALM], "quick-build-separated-lane": [_BIKEWAY],
     "citywide-daylighting-every-corner": [{"ratio": 1.07, "lo": 0.86, "hi": 1.30, "modes": ["pedestrian involved"], "what": "249 painted safety zones: pedestrians hurt 1.07 (0.86 to 1.30) against nearby unpainted corners"}],
     "vertical-calming-residential": [_HUMPS], "area-wide-engineered-20mph-zones": [_HUMPS],
     "fixed-speed-cameras": _CAMS, "citywide-speed-camera-network": _CAMS, "rotating-mobile-camera-coverage": _CAMS,
@@ -520,12 +524,11 @@ SF_EVIDENCE = {
 # study's middle and SF_EVIDENCE's low. The per-tool test is in sf-works research/notes/street-safety-2026-11/
 # 2026-12-04-sf-effect-sizes.mdx and data/evidence/sf-effect-sizes.json. unit, when set, limits a result to the
 # groups whose effect unit matches it. Slow Streets, the LTN rows and Market Street don't qualify: the Slow Streets
-# windows can't separate the 2020-21 openings from the traffic collapse, and Market Street has no placebo run.
+# windows can't separate the 2020-21 openings from the traffic collapse, and Market Street has no placebo run. Corridor
+# calming doesn't qualify: only 4 SF corridors were calming alone, and two of them have under 2 years after.
 SF_MIDDLE = {
-    "lane-reduction-road-diet": {"ratio": 1.006, "lo": 0.919, "hi": 1.092, "unit": None,
-                                 "what": "16 road diet corridors, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 1.01 (0.92 to 1.09), placebo 0.98 (0.89 to 1.07)"},
-    "corridor-traffic-calming-through-roads": {"ratio": 1.02, "lo": 0.947, "hi": 1.093, "unit": None,
-                                               "what": "31 quick-build corridors, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 1.02 (0.95 to 1.09), placebo 0.98 (0.91 to 1.05)"},
+    "lane-reduction-road-diet": {"ratio": 0.953, "lo": 0.864, "hi": 1.042, "unit": None,
+                                 "what": "14 road diets, Empirical Bayes with traffic volumes, 2020 and 2021 left out, finish dates from each SFMTA page: injury crashes 0.95 (0.86 to 1.04), placebo 1.03 (0.92 to 1.13)"},
     "red-transit-lanes": {"ratio": 0.855, "lo": 0.781, "hi": 0.929, "unit": None,
                           "what": "12 red transit lane stretches, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 0.86 (0.78 to 0.93), placebo 1.01 (0.91 to 1.10); the lanes built 2014 to 2019 alone give 0.83 (0.68 to 0.97)"},
 }

@@ -7,7 +7,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { esc } from "../html.mjs";
-import { data, detail, BASE, CSS, THROUGH, span, sig2, tgtPct, minutes, DRAFT_NOTE } from "../muni.mjs";
+import { data, detail, BASE, CSS, span, sig2, tgtPct, minutes, DRAFT_NOTE } from "../muni.mjs";
 
 export const path = "/transportation/muni/about";
 export const file = "transportation/muni/about/index.html";
@@ -100,7 +100,7 @@ const aCity = data.allService.windows["365"].city;
 export function render() {
   const body = `${CSS}<h1>About the Muni Data</h1>
 ${DRAFT_NOTE}
-<p class="lede">How each figure on the Muni pages is made. Data through ${esc(THROUGH)}.</p>
+<p class="lede">How each figure on the Muni pages is made.</p>
 
 <h2 id="excess-wait">Excess wait</h2>
 <p>Excess wait is Transport for London's (TfL's) excess wait measure for frequent buses: actual wait minus scheduled wait, each the average wait of a rider who turns up at a random moment, on the gaps riders got and on the timetable's. It measures gaps, not lateness, so bunching and missed trips raise it and a bus that's late along with every other bus doesn't.</p>

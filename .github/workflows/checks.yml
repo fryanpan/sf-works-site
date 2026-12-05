@@ -17,10 +17,6 @@ jobs:
           node-version: "22"
       - name: Check every file of 1 MB or more is in Git LFS
         run: python3 pipeline/check-large-files.py
-      - name: Check nothing private is anywhere in the repo, and every relative link resolves
-        run: node pipeline/check-public-repo.mjs
-        env:
-          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
       - name: Check nothing outside the repo reached the site
         run: node site/scripts/check-public.mjs
       - name: The pipeline plans its steps
@@ -45,12 +41,18 @@ jobs:
           restore-keys: lfs-
       - name: Fetch the LFS files the cache lacks
         run: git lfs pull
+      # Here rather than in the fast job, so it reads the big data files themselves and not their LFS pointers.
+      # The deploy doesn't repeat it: every change to main merges through a pull request that passed it.
+      - name: Check nothing private is anywhere in the repo, and every relative link resolves
+        run: node pipeline/check-public-repo.mjs
+        env:
+          PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
       - name: Python tests (lib/tests, the crash fix map's and the convenience map's; test_comfort and test_walk_sides wait on data fixes)
         run: |
           set -e
           for t in lib/tests/test_bike_turns.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py \
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
-                   lib/tests/test_car_free_lanes.py lib/tests/test_period_factors.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
+                   lib/tests/test_car_free_lanes.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
                    analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py; do
             echo "== $t"; python3 "$t"
           done
@@ -65,6 +67,11 @@ jobs:
       - name: Site checks and tests
         run: npm run check
         working-directory: site
+      - name: Cache the convenience map's route archive (a release asset; routes.json names it)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: site/.cache/convenience-routes
+          key: convenience-routes-${{ hashFiles('site/data/convenience-map/routes.json') }}
       - name: Build
         run: npm run build
         working-directory: site
@@ -73,6 +80,9 @@ jobs:
         working-directory: site
       - name: Map pages in a browser (Chromium with a mouse, WebKit as an iPhone with taps)
         run: node tests/map-pages-browser-test.mjs
+        working-directory: site
+      - name: Speed budgets (every page's weight; the front pages and map tools timed as a mid-range phone on 4G)
+        run: node tests/page-budget-test.mjs
         working-directory: site
       - name: Check the rendered markdown pages
         run: node site/scripts/check-rendered-docs.mjs

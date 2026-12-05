@@ -3,48 +3,36 @@
 //
 //   npm run live:sync
 //
-// The live checkout (README, "Live preview") holds board docs' files with edits that have not been deployed yet, so a
-// plain `git pull` refuses whenever main changed one of them, and `git stash` would put the old text on disk for a
-// moment, which the board reads back. So: fetch; for each locally changed file whose bytes already equal origin/main's
-// (a page that was just deployed), stage it, which makes it clean against the merge; then fast-forward. A changed file
-// that differs from main is left as it is, and if main also changed it the fast-forward stops and names it, with
-// nothing on disk touched.
+// The live checkout (README, "Live preview") holds board docs' files with edits that have not been deployed yet. After
+// a deploy, main carries an older copy of those same files, so `git pull` refuses, and `git stash` would put the old
+// text on disk for a moment, which the board reads back. The checkout never holds commits of its own, so instead:
+// every file main changed that has no local edit here is written from main; every file with a local edit keeps it
+// (the board's text is the newer one); then HEAD and the index move to origin/main, leaving the working files alone.
 
 import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
 
-const git = (args, opts = {}) => execFileSync("git", args, { encoding: "utf8", ...opts });
+const git = (args, opts = {}) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28, ...opts });
 const REPO = git(["rev-parse", "--show-toplevel"]).trim();
 const g = (args, opts) => git(args, { cwd: REPO, ...opts });
 
 g(["fetch", "origin", "main"], { stdio: "inherit" });
-const changed = g(["status", "--porcelain", "--untracked-files=all"]).split("\n").filter(Boolean)
-  .map((l) => l.slice(3).replace(/^.* -> /, ""));
-let staged = 0;
-for (const f of changed) {
-  const full = path.join(REPO, f);
-  if (!fs.existsSync(full)) continue;
-  let main;
-  try {
-    main = execFileSync("git", ["show", `origin/main:${f}`], { cwd: REPO, maxBuffer: 1 << 30 });
-  } catch {
-    continue; // not on main
-  }
-  // An LFS file is a pointer on main; compare what `git add` would store.
-  const stored = execFileSync("git", ["hash-object", "--path", f, full], { cwd: REPO, encoding: "utf8" }).trim();
-  const onMain = g(["rev-parse", `origin/main:${f}`]).trim();
-  if (stored === onMain || fs.readFileSync(full).equals(main)) {
-    g(["add", "--", f]);
-    staged++;
-  }
-}
-try {
-  g(["merge", "--ff-only", "origin/main"], { stdio: "inherit" });
-} catch {
-  console.error("live:sync: main changed a file that also has undeployed edits here; deploy or resolve it first. Nothing on disk was changed.");
+const ahead = g(["rev-list", "--count", "origin/main..HEAD"]).trim();
+if (ahead !== "0") {
+  console.error(`live:sync: this checkout has ${ahead} commit(s) main lacks; it should hold none. Nothing was changed.`);
   process.exit(1);
 }
-// The staged copies now match HEAD; leave the index matching too.
-g(["reset", "--quiet"]);
-console.log(`live:sync: at ${g(["rev-parse", "--short", "HEAD"]).trim()}, ${staged} deployed file(s) matched main`);
+const dirty = new Set(g(["status", "--porcelain", "--untracked-files=all"]).split("\n").filter(Boolean)
+  .map((l) => l.slice(3).replace(/^.* -> /, "")));
+const moved = g(["diff", "--name-only", "--no-renames", "HEAD", "origin/main"]).split("\n").filter(Boolean);
+const take = moved.filter((f) => !dirty.has(f));
+const kept = moved.filter((f) => dirty.has(f));
+// Files main deleted are removed by the reset below only from the index; remove them on disk too when unedited.
+for (let i = 0; i < take.length; i += 200) {
+  const batch = take.slice(i, i + 200);
+  const onMain = batch.filter((f) => { try { g(["cat-file", "-e", `origin/main:${f}`]); return true; } catch { return false; } });
+  if (onMain.length) g(["checkout", "origin/main", "--", ...onMain]);
+  const gone = batch.filter((f) => !onMain.includes(f));
+  if (gone.length) g(["rm", "--quiet", "--", ...gone]);
+}
+g(["reset", "--quiet", "--mixed", "origin/main"]);
+console.log(`live:sync: at ${g(["rev-parse", "--short", "HEAD"]).trim()}; ${take.length} file(s) updated from main, ${kept.length} kept with local edits${kept.length ? ":\n  " + kept.join("\n  ") : ""}`);

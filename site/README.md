@@ -16,7 +16,7 @@ To serve it under a path prefix, such as a review board that proxies the server 
 
 The pages are written as board docs: each page's `.mdx` file in the live preview's checkout is bound to a doc on the board. An edit accepted on the board is saved to the file within about a second, and the next page load shows it (about 1.3 seconds from edit to page, measured on 2026-12-05). So the board doc, the preview and the next deploy all read the same file.
 
-Keep that checkout on its own branch and don't switch it: switching would rewrite the bound files on disk, and the board would read the old text back. `npm run live:sync` brings it up to `main` without touching undeployed edits.
+Keep that checkout on its own branch and don't switch it: switching would rewrite the bound files on disk, and the board would read the old text back. `npm run live:sync` brings it up to `main`: files with no local edit come from `main`, and a file with an undeployed board edit keeps it.
 
 ## Deploying
 

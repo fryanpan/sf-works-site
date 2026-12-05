@@ -21,7 +21,7 @@ PAIRS  LODES 8 OD 2023, all jobs (JT00, S000), California main file: every SF (0
   worker-weighted centre of the block group's work blocks, weighted by these SF commuters only. Pairs' home index is
   the block group's index in commutes.json's "bg", as in convenience-map.py's routes.json work pairs.
 TIMES  r5py (Conveyal R5) on OpenStreetMap clipped to the nine counties and the GTFS in --gtfs-dir, median minutes over
-  departures every minute 8:00 to 8:59 AM on SERVICE_DATE, up to LIMIT_MIN. Walking at 270 ft a minute and riding at
+  departures every minute 8:00 to 8:59 AM on SERVICE_DATE, up to LIMIT_MIN. Walking at 230 ft a minute and riding at
   10 mph, as convenience-map.py.
     car_freeflow  R5's car routing (OSM maxspeed, else R5's speed for the road class): free-flow moving minutes.
     car_moving    car_freeflow re-timed to Google's typical drive time for an 8:00 AM Wednesday departure, fitted
@@ -73,7 +73,7 @@ SERVICE_DATE = "2026-12-09"   # a Wednesday every feed in --gtfs-dir runs (Golde
 DEPART_HHMM = (8, 0)
 WINDOW_MIN = 60
 LIMIT_MIN = 180               # longest trip timed; past it, null
-WALK_FPM = 270                # convenience-map.py's WALK_FPM
+WALK_FPM = 230                # convenience-map.py's WALK_FPM
 RIDE_MPH = 10                 # convenience-map.py's RIDE_MPH
 R5_WALK_KMH = WALK_FPM * 60 / 3280.84
 R5_RIDE_KMH = RIDE_MPH * 1.609344

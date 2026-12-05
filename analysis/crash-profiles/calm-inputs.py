@@ -525,16 +525,65 @@ def route(B, keep, origins, lo, hi):
     return use, turns, unreached
 
 
+PAIR_FT = 300      # a carriageway's partner runs within this many feet of it (Alemany's run up to 295 ft apart)
+PAIR_SHARE = 0.75  # of the carriageway's length with a one-way partner beside it
+PAIR_AGREE = 0.8   # of those points that must agree on the direction (the ends, where a partner bends away, disagree)
+
+
+def carriageway_direction(b, cl):
+    """F or T for a divided street's carriageway (a CNN ending 2xx) that 3psu-pn9h leaves two-way, or None: the
+    opposite of the one-way carriageway beside it, the street's other CNNs with the same base (the CNN less its last
+    three digits) that 3psu-pn9h marks F or T. Each point every 10 ft along the block takes the travel direction of the
+    nearest partner piece within PAIR_FT; the block gets the opposite direction when at least PAIR_SHARE of its points
+    have a partner and PAIR_AGREE of those agree. A partner that is two-way leaves the block two-way (a court's loop, Pioche St).
+    The A8 routing trace (2026-12-05) found Alemany Blvd ridden against traffic this way."""
+    if b["cnn"][-3:-2] != "2" or b["oneway"] != "B":
+        return None
+    parts = [q for k, q in cl.items() if k[:-3] == b["cnn"][:-3] and k != b["cnn"] and q["oneway"] in ("F", "T")]
+    if not parts:
+        return None
+    segs = []   # (ax, ay, bx, by, travel dx, dy) of every partner piece
+    for q in parts:
+        sgn = 1 if q["oneway"] == "F" else -1
+        for (ax, ay), (bx, by) in zip(q["P"], q["P"][1:]):
+            segs.append((ax, ay, bx, by, sgn * (bx - ax), sgn * (by - ay)))
+    votes, n = [], 0
+    for (ax, ay), (bx, by) in zip(b["P"], b["P"][1:]):
+        steps = max(1, int(math.hypot(bx - ax, by - ay) // 10))
+        for k in range(steps):
+            t = (k + 0.5) / steps
+            x, y = ax + t * (bx - ax), ay + t * (by - ay)
+            n += 1
+            best = None
+            for sx, sy, ex, ey, dx, dy in segs:
+                l2 = (ex - sx) ** 2 + (ey - sy) ** 2
+                u = 0.0 if l2 == 0 else max(0.0, min(1.0, ((x - sx) * (ex - sx) + (y - sy) * (ey - sy)) / l2))
+                d = math.hypot(x - sx - u * (ex - sx), y - sy - u * (ey - sy))
+                if best is None or d < best[0]:
+                    best = (d, dx, dy)
+            if best[0] <= PAIR_FT:
+                votes.append("F" if (bx - ax) * best[1] + (by - ay) * best[2] < 0 else "T")
+    if n and len(votes) >= PAIR_SHARE * n:
+        top = collections.Counter(votes).most_common(1)[0]
+        if top[1] >= PAIR_AGREE * len(votes):
+            return top[0]
+    return None
+
+
 def one_way(B, n_cnn, cl):
     """[block, node] pairs where traffic on a one-way block only leaves the corner, so no car arrives there to stop
-    (3psu-pn9h oneway: F runs from the from-node to the to-node, T the other way)."""
+    (3psu-pn9h oneway: F runs from the from-node to the to-node, T the other way). A divided street's carriageway that
+    3psu-pn9h leaves two-way beside a one-way partner takes the partner's opposite (carriageway_direction())."""
     node_of = {v: k for k, v in n_cnn.items()}
     out = []
     for i, c in enumerate(B["cnn"]):
         b = cl.get(c)
-        if not b or b["oneway"] not in ("F", "T") or len(b["nodes"]) != 2:
+        if not b or len(b["nodes"]) != 2:
             continue
-        leave = b["nodes"][0] if b["oneway"] == "F" else b["nodes"][1]
+        ow = b["oneway"] if b["oneway"] in ("F", "T") else carriageway_direction(b, cl)
+        if ow is None:
+            continue
+        leave = b["nodes"][0] if ow == "F" else b["nodes"][1]
         if node_of.get(leave) in (B["a"][i], B["b"][i]):
             out.append([i, node_of[leave]])
     return out

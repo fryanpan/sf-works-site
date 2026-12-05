@@ -53,7 +53,7 @@ TRIPS  residents-travel.py's: every populated 2020 census block (data/extract/ce
 
 WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph (Net), with its snapping, its
   one-way rule for bikes and its comfort shares per block and corner move (lib/comfort.py):
-    walk     the shortest walk at WALK_FPM (270 ft a minute, Bryan's 2026-11-28 ruling, lib/trip_weights.py).
+    walk     the shortest walk at WALK_FPM (230 ft a minute, Google's walking pace, Bryan's 2026-12-05 ruling).
     walk_c   the shortest walk using only blocks and crossings at least COMFORT_PCT% of people are comfortable
              on; null where no such route exists within LIMIT_MIN.
     bike     the shortest legal ride at RIDE_MPH (10 mph), any street, plus BIKE_START_MIN (added in the build).
@@ -62,9 +62,10 @@ WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph
              are the COMFORT_PCT tier's, and walk and bike are the most confident tenth's route (BANDS). No
              stretch mid route is walked with the bike.
   The straight gaps from home and from the place to their corners are walked or ridden at the mode's speed.
-CAR  The shortest drive on OpenStreetMap's drivable streets with their one-way streets kept (full-map.py
-  drive_graph(directed=True)), timed by car_moving_min(): CAR_A_MIN plus the metres at CAR_MOVE_MPH, fit to Google's
-  8 AM drive times on general trips (QA test A8). Each end's zone TERMINAL time (MTC Travel Model One) is added for
+CAR  The quickest drive on OpenStreetMap's drivable streets with their one-way streets kept (car_graph(), full-map.py
+  drive_graph(directed=True)), each street driven at SF-CHAMP's congested speed for the period (lib/champ_speeds.py),
+  timed by car_moving_min(): CAR_A_MIN plus CAR_CHAMP_B times SF-CHAMP's minutes, fit to Google's 8 AM drive times
+  on general trips (QA test A8). Each end's zone TERMINAL time (MTC Travel Model One) is added for
   parking and the walks to and from the car; the flat CAR_ACCESS_MIN applies only with --flat-parking. Places are
   driven in --high and --nth, work corner to corner in --routes.
 MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a trip that rides Muni at least once,
@@ -78,8 +79,10 @@ MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a t
 MUNI'S ACTUAL WAITS AND CROWDING (--muni-waits, ewt-crowd by default)  Bryan, 2026-12-03: "let's use actual wait times
   per line from our excess wait analysis", and Bryan on 2026-12-05: "Add real
   waits and crowding based on time of day to the convenience map". Each boarding adds its line's measured excess wait
-  in that hour, and each bus ride MTC Travel Model One's crowding penalty for the line's measured occupancy that hour;
-  tools/travel/muni-actual-waits.py says how. --muni-waits schedule or ewt writes map-<setting>.json only.
+  in that hour, and each bus ride counts a crowded minute as --crowd-mult (1.4; Bryan, 2026-12-03: "And 1.4 sounds
+  fine.") times over the share of the line's 511 reads crowded that hour; each trip is the median of R5's options by
+  those minutes (Bryan, 2026-12-05: "Re-route, then switch"). tools/travel/muni-actual-waits.py says how.
+  --muni-waits schedule, ewt or ewt-ukdft (MTC's crowding bands, for comparison) writes map-<setting>.json only.
 TIME OF DAY (--period)  The same answer: "update convenience map to use different times of day (i.e. AM peak, PM peak,
   etc.)". The weekday AM peak (the default) writes out/convenience-map/; midday, PM peak and evening
   (lib/traffic_periods.py TRIP_HOURS) each write out/convenience-map-periods/<period>/ (period_setup()). A period
@@ -157,20 +160,36 @@ KINDS = [("grocery", "Any grocery store"), ("major", "Major grocery store"), ("e
          ("hardware", "Hardware store"), ("restaurant", "Restaurant"), ("pizza", "Pizza"), ("coffee", "Coffee shop"),
          ("pharmacy", "Pharmacy"),
          ("clinic", "Doctor or clinic"), ("bart", "BART station"), ("caltrain", "Caltrain station"), ("work", "Work")]
-WALK_FPM = 270            # Bryan's 2026-11-28 ruling (lib/trip_weights.py), residents-travel.py's WALK_FPM
+# Walking pace, here and in R5's walks to and from Muni: Google's own, the median of its 180 WALK answers on the A8
+# trips (230 ft a minute; middle half 216 to 240), so our walks time the way Google's do (Bryan, 2026-12-05: "Let's
+# match Google"). It replaces the 270 of the 2026-11-28 ruling, which lib/trip_weights.py's walking window still uses.
+WALK_FPM = 230
 RIDE_MPH = 10             # residents-travel.py's RIDE_MPH, the Daily Trips map's riding speed
 RIDE_FPM = RIDE_MPH * 5280 / 60
 COMFORT_PCT = 70          # a block or move counts as comfortable when at least 70% of people are comfortable on it (Bryan, 2026-12-03: "a bit more lenient and accepts streets with hit posts as \"separated\"")
 LIMIT_MIN = 60            # longest trip timed, as the Daily Trips map's Muni matrix
 CAR_FIXED_MIN = 3.0       # school-sim.py's CAR_FIXED_MIN inside full-map.py's car minutes, taken out here
-# The car's moving minutes on general trips, fit to Google Routes (QA test A8): CAR_A_MIN plus the routed metres at
-# CAR_MOVE_MPH, on OSM's drive network with its one-way streets kept (full-map.py drive_graph(directed=True)). The
-# fit is Google's traffic-aware 8 AM drive (Wed 9 Dec 2026) on 150 trips of the map's own kinds from population-
-# weighted blocks, least squares on the log ratio (sf-works scripts/research/convenience-map-a8-google-check.py fit);
-# the A8 retest draws other blocks. School Trips' rule (1.68 + 0.955 x minutes at 13.4 mph) was fit to longer trips
-# at the school bell and put every drive at 1.7 minutes or more, where Google drives a short block in under one.
-CAR_A_MIN = 0.48
+# The car's moving minutes (Bryan, 2026-12-05: "Borrow speeds please. I don't want to necessarily be dependent on
+# Google for routing yet"): each street, each way, at SF-CHAMP's congested speed for the map's period (SFCTA's model,
+# after its traffic assignment; lib/champ_speeds.py joins it to OSM's drive network, one-way streets kept), the
+# quickest route, then CAR_A_MIN plus CAR_CHAMP_B times SF-CHAMP's minutes. Google stays the check, not an input:
+# the two numbers are fit to Google's traffic-aware 8 AM drive (Wed 9 Dec 2026) on the 120 training trips (seed 101)
+# of QA test A8, least squares on the log ratio, and scored on the 90 trips of the three other samples. SF-CHAMP's
+# own minutes run at a median 0.56 of Google's on these trips: its local streets move at about 17 mph, where
+# Google's drives average about 10.6 [inference — mine: the model leaves out most of the stop sign and signal delay on
+# local streets]. CAR_MOVE_MPH is no longer a speed of its own: the drive graph's weights are metres at
+# CAR_MOVE_MPH x CAR_CHAMP_B per mile an hour of SF-CHAMP speed, so a weight of m metres is m / CAR_MOVE_MPH (in
+# miles an hour) of minutes once CAR_CHAMP_B is applied, and car_term_times() turns minutes into metres the same way.
+CAR_SPEEDS = "sfcta-champ"
+CAR_A_MIN = 0.58
+CAR_CHAMP_B = 1.49
 CAR_MOVE_MPH = 11.45
+# Each end of a drive joins the nearest street at its nearest point (full-map.py drive_graph(edge_snap=True)), as
+# Google starts a drive on the street in front of the address, and the straight gap to the street isn't driven (the
+# zone's TERMINAL time is the walk between car and door). Joining at the nearest node instead sent short drives round
+# the corner and back: on the A8 retest, 9 of the 13 drives whose length was over 15% off Google's
+# (sf-works research/notes/street-safety-2026-11/2026-12-05-routing-bug-trace.md).
+CAR_EDGE_SNAP = True
 # Getting going on a bike and off it at the far end, fit to Google's bike times the same way (QA test A8): the ride
 # stays at RIDE_MPH (Bryan's 10 mph), and every ride gets this many minutes on top. Applied when the build reads the
 # routing steps' minutes (read_min()), so the routes and the routing cache stand.
@@ -184,7 +203,10 @@ CAR_FALLBACK_MAX = 0.05
 def car_rule(D=None):
     """The car rule as the routing steps record it; with D, also how many snap nodes took the undirected drive because
     the one-ways left them no route (full-map.py to_dest_metres(), the most in any one search)."""
-    r = {"a_min": CAR_A_MIN, "move_mph": CAR_MOVE_MPH, "oneway": True}
+    r = {"a_min": CAR_A_MIN, "move_mph": CAR_MOVE_MPH, "oneway": True, "snap": "edge" if CAR_EDGE_SNAP else "node",
+         "speeds": CAR_SPEEDS, "champ_b": CAR_CHAMP_B,
+         # recorded with the car rule, since every routing step records and checks it: walk and bike ends too
+         "walk_snap": "edge" if WALK_EDGE_SNAP else "corner"}
     if D is not None:
         fb = sorted(D.get("fallback") or [0])
         r["fallback_max"], r["fallback_median"] = fb[-1], fb[len(fb) // 2]
@@ -229,6 +251,24 @@ class SignalsPass:
         if mode == "bike" and out.get("control") == "signal":
             return dict(out, share=None, signal_passed=out.get("share"))
         return out
+
+
+# Each home and place joins the walk and bike network on its nearest block, at the nearest point on it, and goes along
+# that block to either end (residents-travel.py edge_snapper()); the nearest corner instead sent short trips round the
+# corner and back (the A8 routing trace, sf-works research/notes/street-safety-2026-11/2026-12-05-routing-bug-trace.md:
+# 10 of the 30 walks and rides more than 15% off Google's length). The car does the same (CAR_EDGE_SNAP).
+WALK_EDGE_SNAP = True
+
+
+def trip_set(RT, S, cnet):
+    """residents-travel.py's trips to this map's places (dest_types()), each end on its nearest block (WALK_EDGE_SNAP):
+    "homes" carry two (corner, gap) columns, and "esnap" gives each place point its ends."""
+    return RT.trip_set(S, dest_types(), edge=WALK_EDGE_SNAP, cnet=cnet)
+
+
+def point_srcs(T, pts, mode):
+    """[{corner: gap ft}] per point: the network ends each place point joins (T["esnap"])."""
+    return [dict(e) for e in T["esnap"](pts, mode)]
 
 
 def comfort_nets(RT, S, cnet):
@@ -467,8 +507,23 @@ def terminal_at(lonlats):
 
 
 def car_moving_min(metres):
-    """The car's moving minutes for a drive of metres (CAR_A_MIN, CAR_MOVE_MPH); parking is added by the caller."""
+    """The car's moving minutes for a drive of car_graph() metres (CAR_A_MIN, then the metres at CAR_MOVE_MPH, which
+    is CAR_CHAMP_B times SF-CHAMP's own minutes); parking is added by the caller."""
     return CAR_A_MIN + metres / 1609.344 / CAR_MOVE_MPH * 60.0
+
+
+def car_graph(FM, edge_snap=CAR_EDGE_SNAP, period=None):
+    """The drive network the car is routed on: full-map.py drive_graph(directed=True), each street piece weighted by
+    SF-CHAMP's congested speed in the map's period (lib/champ_speeds.py), so the routes are the quickest; the weights
+    are metres at CAR_MOVE_MPH x CAR_CHAMP_B per mile an hour of that speed (car_moving_min())."""
+    from lib import champ_speeds
+    tp = champ_speeds.MAP_PERIOD[period or TRIP_PERIOD]
+    M = champ_speeds.Matcher(champ_speeds.load(str(ROOT)), tp, FM.xy)
+    D = FM.drive_graph(directed=True, edge_snap=edge_snap, speeds=M, ref_mph=CAR_MOVE_MPH * CAR_CHAMP_B)
+    print("  car speeds: SF-CHAMP %s, %s of the drive network's length matched (same way %s, opposite %s)" % (
+        tp, "%.0f%%" % (100 * (1 - D["speeds"]["matched"].get("none", 0))), D["speeds"]["matched"].get("same"),
+        D["speeds"]["matched"].get("opposite")), flush=True)
+    return D
 
 
 def car_term_times(FM, D, bxy, dxy, offs):
@@ -476,17 +531,9 @@ def car_term_times(FM, D, bxy, dxy, offs):
     minutes (offs) turned into the distance that adds those minutes, so each block's car goes to the place with the
     least moving + parking time. Returns moving minutes plus that place's terminal (CAR_FIXED_MIN taken out)."""
     import numpy as np
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import dijkstra
     per_min = CAR_MOVE_MPH * 1609.344 / 60.0   # metres that add one car minute
-    dd, di = D["tree"].query(dxy)
-    nodes = D["keep"][di]
-    best = {}
-    for nd, c, o in zip(nodes.tolist(), dd.tolist(), list(offs)):
-        best[nd] = min(best.get(nd, np.inf), c + o * per_min)
-    dist = FM.to_dest_metres(D, best)
-    bd, bi = D["tree"].query(bxy)
-    m = dist[D["keep"][bi]] + bd
+    dist = FM.to_dest_metres(D, FM.dest_starts(D, dxy, np.asarray(offs, dtype=float) * per_min))
+    m = FM.block_metres(D, dist, bxy)
     return np.array([car_moving_min(x) if np.isfinite(x) else np.inf for x in m])
 PARK_SOURCE = ("MTC Travel Model One TERMINAL time of the home zone and the destination zone (TAZ1454), from "
                "ActivitySim's MTC example land-use file (data/extract/asim/example-land-use-sf.csv), zone 115 capped")
@@ -577,13 +624,15 @@ def tier_masks(net, r):
 
 
 def tier_home_minutes(net, mode, r, src_ft, h, hg):
-    """Minutes from each home (corner h, gap hg feet) to the nearest source corner (src_ft {corner: gap feet}) on
-    tier r's edges, inf where there's no route within 2 x LIMIT_MIN."""
+    """Minutes from each home (corner h, gap hg feet; or with WALK_EDGE_SNAP two columns of each, the two ends of the
+    home's block, the shorter taken) to the nearest source corner (src_ft {corner: gap feet}) on tier r's edges, inf
+    where there's no route within 2 x LIMIT_MIN."""
     import numpy as np
     fast = SPEED[mode]
     mask, corner_ok = tier_masks(net, r)
     d = nearest_min(net, net.cost / fast, mask, {c: g / fast for c, g in src_ft.items()}, 2 * LIMIT_MIN, corner_ok)
-    return np.where(h >= 0, d[np.maximum(h, 0)] + hg / fast, np.inf)
+    m = np.where(h >= 0, d[np.maximum(h, 0)] + hg / fast, np.inf)
+    return m.min(axis=1) if m.ndim == 2 else m
 
 
 _VJ = {}
@@ -658,7 +707,7 @@ def routes(workers=8):
     cnet = comfort.load(period=TRIP_PERIOD)
     if cnet.B["cnn"] != S["blocks"]["cnn"]:
         sys.exit("lib/comfort.py's blocks differ from %s" % RT.STREETS)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     pop, homes, places, pts = T["pop"], T["homes"], T["places"], T["pts"]
     geoids = [r["geoid"] for r in T["recs"]]
     C = read(COMMUTES)
@@ -694,7 +743,7 @@ def routes(workers=8):
     # corner the one-ways can't reach takes the undirected drive, as full-map.py to_dest_metres() does
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    DG = FM.drive_graph(directed=True)
+    DG = car_graph(FM, edge_snap=False)
     xy = lambda c: FM.xy(*pts[c])  # noqa: E731
     od, oi = DG["tree"].query(np.array([xy(c) for c in origins]))
     tset = sorted(set(tw.tolist()))
@@ -753,7 +802,7 @@ def walkbike_paths():
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
     cnet = comfort.load(period=TRIP_PERIOD)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     homes, places, pts, recs = T["homes"], T["places"], T["pts"], T["recs"]
     R = read(ROUTES)
     HM = read(HIGH)
@@ -765,11 +814,11 @@ def walkbike_paths():
     point_at = {}
     for kind in PLACES:
         for m in ("walk", "bike"):
-            nodes, gaps = T["snap"]([(x, y) for x, y, _f in dests[kind]["points"]], m)
             best = {}
-            for j, (nd, g) in enumerate(zip(nodes.tolist(), gaps.tolist())):
-                if nd >= 0 and g < best.get(nd, (float("inf"), -1))[0]:
-                    best[nd] = (g, j)
+            for j, e in enumerate(point_srcs(T, [(x, y) for x, y, _f in dests[kind]["points"]], m)):
+                for nd, g in e.items():
+                    if g < best.get(nd, (float("inf"), -1))[0]:
+                        best[nd] = (g, j)
             point_at[(kind, m)] = {nd: j for nd, (g, j) in best.items()}
     variants = {"walk": ("walk", None), "walk_c": ("walk", COMFORT_PCT), "bike": ("bike", None), "bike_c": ("bike", COMFORT_PCT)}
     nets = comfort_nets(RT, S, cnet)
@@ -799,7 +848,7 @@ def walkbike_paths():
                           (pa[dc], dests[kind]["points"][pa[dc]][0], dests[kind]["points"][pa[dc]][1]))))
         for kind, _l in EXTRA:
             xp = extra_pts(kind)
-            nodes, gaps = T["snap"]([(x, y) for x, y, _n in xp], mode)
+            xsrc = point_srcs(T, [(x, y) for x, y, _n in xp], mode)
             if kind in NTH:   # one search per place that is some block's NTH-nearest by this mode
                 rec = NT["kinds"][kind]
                 byj = {}
@@ -807,15 +856,16 @@ def walkbike_paths():
                     if j is not None:
                         byj.setdefault(j, []).append(i)
                 for j, bl in sorted(byj.items()):
-                    if int(nodes[j]) < 0:
+                    if not xsrc[j]:
                         continue
-                    jobs.append((kind, {int(nodes[j]): float(gaps[j]) / fast}, bl, (lambda i, rec=rec: rec[name][i]),
+                    jobs.append((kind, {c: g / fast for c, g in xsrc[j].items()}, bl, (lambda i, rec=rec: rec[name][i]),
                                  (lambda dc, j=j, xp=xp: (j, xp[j][0], xp[j][1]))))
                 continue
             bestc = {}
-            for j, (nd, g) in enumerate(zip(nodes.tolist(), gaps.tolist())):
-                if nd >= 0 and g < bestc.get(nd, (float("inf"), -1))[0]:
-                    bestc[nd] = (g, j)
+            for j, e in enumerate(xsrc):
+                for nd, g in e.items():
+                    if g < bestc.get(nd, (float("inf"), -1))[0]:
+                        bestc[nd] = (g, j)
             jobs.append((kind, {c: g / fast for c, (g, _j) in bestc.items()}, range(len(recs)),
                          (lambda i, kind=kind: HM["extra"][kind][name][i]),
                          (lambda dc, bestc=bestc, xp=xp: None if dc not in bestc else
@@ -823,10 +873,10 @@ def walkbike_paths():
         # high school: one search per school, every block's route to it (write_routes keeps the schools each block's
         # students attend)
         hs = read(HIGH_SCHOOLS)["schools"]
-        hnodes, hgaps = T["snap"]([(x, y) for _n, x, y in hs], mode)
+        hsrc = point_srcs(T, [(x, y) for _n, x, y in hs], mode)
         for j in range(len(hs)):
-            if int(hnodes[j]) >= 0:
-                jobs.append((("high", j), {int(hnodes[j]): float(hgaps[j]) / fast}, range(len(recs)),
+            if hsrc[j]:
+                jobs.append((("high", j), {c: g / fast for c, g in hsrc[j].items()}, range(len(recs)),
                              (lambda i, j=j: HM["minutes"][name][i][j]), (lambda dc, j=j: (j, hs[j][1], hs[j][2]))))
         for kind, src, blist, wantf, placef in jobs:
             kind, sub = kind if isinstance(kind, tuple) else (kind, None)
@@ -841,7 +891,12 @@ def walkbike_paths():
             at = np.where(corner_ok, gap, np.inf)
             col = out[name][kind]
             for i in blist:
-                c = int(h[i])
+                if h.ndim == 2:   # WALK_EDGE_SNAP: the end of the home's block that gives the shorter trip
+                    q = min(range(h.shape[1]), key=lambda q: np.inf if h[i, q] < 0 else
+                            min(at[h[i, q]], d[h[i, q]]) + hg[i, q] / fast)
+                    c, hgi = int(h[i, q]), float(hg[i, q])
+                else:
+                    c, hgi = int(h[i]), float(hg[i])
                 want = wantf(i)
                 if c < 0 or want is None:
                     continue
@@ -857,7 +912,7 @@ def walkbike_paths():
                         seq.append(y)
                         x = y
                     dc, got = (int(net.arrive[seq[-1]]) if len(seq) > 1 else c), d[c]
-                if r1(got + hg[i] / fast) is None or abs(r1(got + hg[i] / fast) - want) > 0.11:
+                if r1(got + hgi / fast) is None or abs(r1(got + hgi / fast) - want) > 0.11:
                     bad += 1
                 pl = placef(dc)
                 lines = [[2, home[0], home[1], rnd(pts[c][0]), rnd(pts[c][1])]]
@@ -974,7 +1029,7 @@ def high_minutes(a):
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
     cnet = comfort.load(period=TRIP_PERIOD)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     H = read(HIGH_SCHOOLS)
     sch = H["schools"]
     homes, recs = T["homes"], T["recs"]
@@ -983,19 +1038,17 @@ def high_minutes(a):
     out = {"schools": sch, "geoid": H["geoid"], "minutes": {}, "bike_c_rule": BIKE_C_RULE, "tiers": TIERS}
     t0 = time.time()
     nets = comfort_nets(RT, S, cnet)
-    snaps = {m: T["snap"]([(x, y) for _n, x, y in sch], m) for m in ("walk", "bike")}
     XP = {k: extra_pts(k) for k, _l in EXTRA}
-    xsnap = {(k, m): T["snap"]([(x, y) for x, y, _n in XP[k]], m) for k in XP for m in ("walk", "bike")}
     out["extra"] = {k: {} for k in XP}
     # one source set per school, then one per extra kind (all its points)
     srcs = {}
     for m in ("walk", "bike"):
-        srcs[m] = [{int(c): float(g)} if int(c) >= 0 else {} for c, g in zip(snaps[m][0], snaps[m][1])]
+        srcs[m] = point_srcs(T, [(x, y) for _n, x, y in sch], m)
         for k in XP:
             msrc = {}
-            for c, g in zip(*xsnap[(k, m)]):
-                if c >= 0:
-                    msrc[int(c)] = min(msrc.get(int(c), np.inf), float(g))
+            for e in point_srcs(T, [(x, y) for x, y, _n in XP[k]], m):
+                for c, g in e.items():
+                    msrc[c] = min(msrc.get(c, np.inf), g)
             srcs[m].append(msrc)
     cols = run_variants(nets, homes, srcs, a.workers)
     print("  walk and bike done (%.0fs)" % (time.time() - t0), flush=True)
@@ -1012,7 +1065,7 @@ def high_minutes(a):
                                     for m in ("walk", "bike")}
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph(directed=True)
+    D = car_graph(FM)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
     car = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y in sch]
     out["minutes"]["car_moving"] = [[r1(car[j][i]) for j in range(len(sch))] for i in range(len(recs))]
@@ -1189,7 +1242,7 @@ def assigned_minutes(a):
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
     cnet = comfort.load(period=TRIP_PERIOD)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     A = read(ASSIGNED_SCHOOLS)
     sch = A["schools"]
     homes, recs = T["homes"], T["recs"]
@@ -1197,15 +1250,14 @@ def assigned_minutes(a):
         sys.exit("CHECK FAILED: assigned-schools.json lists other blocks")
     t0 = time.time()
     nets = comfort_nets(RT, S, cnet)
-    snaps = {m: T["snap"]([(x, y) for _n, x, y, _l in sch], m) for m in ("walk", "bike")}
-    srcs = {m: [{int(c): float(g)} if int(c) >= 0 else {} for c, g in zip(snaps[m][0], snaps[m][1])] for m in ("walk", "bike")}
+    srcs = {m: point_srcs(T, [(x, y) for _n, x, y, _l in sch], m) for m in ("walk", "bike")}
     vc = run_variants(nets, homes, srcs, a.workers)
     alias = {"walk": "walk", "walk_c": "walk_t%d" % COMFORT_PCT, "bike": "bike", "bike_c": "bike_t%d" % COMFORT_PCT}
     cols = {name: vc[v] for name, v in alias.items()}
     print("  walk and bike done (%.0fs)" % (time.time() - t0), flush=True)
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph(directed=True)
+    D = car_graph(FM)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
     cols["car_moving"] = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y, _l in sch]
     print("  car done (%.0fs)" % (time.time() - t0), flush=True)
@@ -1222,7 +1274,7 @@ def assigned_minutes(a):
     depart = dt.datetime.combine(day, dt.time(*DEPART_HHMM))
     dcoords = [(x, y) for _n, x, y, _l in sch]
     tm = np.full((len(recs), len(sch)), np.inf)
-    tasks = [list(range(s, min(s + a.chunk, len(coords)))) for s in range(0, len(coords), a.chunk)]
+    tasks = matrix_tasks(coords, a.chunk)
     # the matrix doesn't depend on comfort, so a comfort rerun reads it back while its inputs are the same
     cache, mkey = OUT / "assigned-matrix.pkl", matrix_key(a, depart, coords, dcoords)
     c = load_pickle(cache)
@@ -1303,11 +1355,11 @@ _NW = {}
 def _nth_job(job):
     """One place point's minutes from every block by one walk or bike variant (a worker of nth_minutes)."""
     import numpy as np
-    name, c, g = job
+    name, src = job
     W = _NW
     mode, r = W["variants"][name]
     h, hg = W["homes"][mode]
-    return tier_home_minutes(W["nets"][mode], mode, r, {c: g}, h, hg).astype(np.float32)
+    return tier_home_minutes(W["nets"][mode], mode, r, src, h, hg).astype(np.float32)
 
 
 def nth_minutes(a):
@@ -1324,14 +1376,14 @@ def nth_minutes(a):
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
     cnet = comfort.load(period=TRIP_PERIOD)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     recs = T["recs"]
     nets = comfort_nets(RT, S, cnet)
     variants = {n: (m, r) for n, m, r in variant_names()}
     _NW.update({"nets": nets, "variants": variants, "homes": T["homes"]})
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph(directed=True)
+    D = car_graph(FM)
     bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
     out = {"geoid": [r["geoid"] for r in recs], "n": NTH, "kinds": {}, "bike_c_rule": BIKE_C_RULE, "tiers": TIERS}
     t0 = time.time()
@@ -1352,9 +1404,8 @@ def nth_minutes(a):
             rec[m] = [r1(float(v)) if o else None for v, o in zip(val, ok)]
             rec["d"][m] = [int(rj[p]) if o else None for p, o in zip(pick, ok)]
         for name, (mode, _r) in variants.items():
-            nodes, gaps = T["snap"]([(xp[j][0], xp[j][1]) for j in rj], mode)
-            jobs = [(name, int(c), float(g)) for c, g in zip(nodes.tolist(), gaps.tolist())]
-            futs = [pool.submit(_nth_job, jb) if jb[1] >= 0 else None for jb in jobs]
+            jobs = [(name, src) for src in point_srcs(T, [(xp[j][0], xp[j][1]) for j in rj], mode)]
+            futs = [pool.submit(_nth_job, jb) if jb[1] else None for jb in jobs]
             rank(name, np.array([f.result() if f is not None else np.full(len(recs), np.inf, dtype=np.float32) for f in futs]))
         print("  %s walk and bike done (%.0fs)" % (k, time.time() - t0), flush=True)
         car = np.array([FM.car_times(D, bxy, np.array([FM.xy(xp[j][0], xp[j][1])]), car_moving_min)
@@ -1589,15 +1640,21 @@ def _itins(job):
     o = geopandas.GeoDataFrame({"id": keys}, geometry=[shapely.Point(j[1], j[2]) for j in job], crs="EPSG:4326")
     dd = geopandas.GeoDataFrame({"id": keys}, geometry=[shapely.Point(j[3], j[4]) for j in job], crs="EPSG:4326")
     res = {k: None for k in keys}
-    # lib/r5_fast.py: the same option, built without the legs of every other one (R5_ORIG=1 for r5py's own)
+    # lib/r5_fast.py: the same option, built without the legs of every other one (R5_ORIG=1 for r5py's own, which has
+    # no measured waits); with W["adjust"], the option by measured waits and crowding (muni-actual-waits.py)
     planner = r5py.DetailedItineraries if W.get("r5_orig") else r5_fast.median_riding_itineraries
+    adj = {} if W.get("r5_orig") or not W.get("adjust") else {"adjust": W["adjust"]}
+    walk_max = W.get("legs_walk_max") or W.get("walk_cap")
+    if W.get("walk_cap") and not W.get("r5_orig"):
+        adj["walk_cap"] = W["walk_cap"]
+    r5_fast.META.clear()
     try:
         it = planner(
             W["net"], origins=o, destinations=dd, departure=W["depart"],
             departure_time_window=dt.timedelta(minutes=W.get("legs_window", WINDOW_MIN)),
             transport_modes=[r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK], speed_walking=R5_WALK_KMH,
             max_time=dt.timedelta(minutes=LIMIT_MIN), snap_to_network=True, force_all_to_all=False,
-            **({"max_time_walking": dt.timedelta(minutes=W["legs_walk_max"])} if W.get("legs_walk_max") else {}))
+            **({"max_time_walking": dt.timedelta(minutes=walk_max)} if walk_max else {}), **adj)
     except Exception as e:  # noqa: BLE001  (a chunk with no routable origin)
         print("  itinerary chunk failed: %s" % str(e)[:200], flush=True)
         return res
@@ -1632,6 +1689,10 @@ def _itins(job):
                 legs[-1] += [None if dep is None or dep != dep else dep.strftime("%H:%M"),
                              round(mins(r["travel_time"]), 1), round(mins(r["wait_time"]), 1)]
         res[fr] = {"min": round(tot, 1), "legs": legs}
+        m = r5_fast.META.get((fr, to))
+        if adj and m is not None:   # the schedule's median minutes, and what measured waits and crowding add to it
+            res[fr].update(min=round(m["sched"], 1), cov=m["cov"],
+                           adj=[round(m["ewt"] - m["sched"], 2), round(m["crowd"] - m["ewt"], 2), round(m["ukdft"] - m["ewt"], 2)])
     return res
 
 
@@ -1703,12 +1764,12 @@ def transit_only(a):
     nthk = {ki: k for ki, k in enumerate(near) if k in NTH}
     nthm = {k: np.full((nbp, len(kpts[k])), np.inf, dtype=np.float32) for k in nthk.values()}
     t0 = time.time()
-    tasks = [list(range(s, min(s + a.chunk, len(coords)))) for s in range(0, len(coords), a.chunk)]
+    tasks = matrix_tasks(coords, a.chunk)
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
-                                                  initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords))
+                                                  initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords, a.crowd_mult, a.walk_cap))
     tag = ("-" + "-".join(near)) if only else ""
     cache = OUT / ("transit-only-matrix%s.pkl" % tag)   # the matrix, so a failed itinerary step can rerun without it
-    extra = [near, len(sch), NTH, [int(x) for x in owner], [int(x) for x in dj]]
+    extra = [near, len(sch), NTH, [int(x) for x in owner], [int(x) for x in dj]] + ([{"walk_cap": a.walk_cap}] if a.walk_cap else [])
     mkey = matrix_key(a, depart, coords, dcoords, extra)
     if cache.exists():
         c = load_pickle(cache)
@@ -1815,13 +1876,16 @@ def transit_only(a):
     nearo = {k: [None] * nblocks for k in near}
     # itineraries found so far, one JSON line per chunk, so a rerun picks up where a failed one stopped
     log = OUT / ("transit-only-itins%s.jsonl" % tag)
-    got = route_itins(pool, jobs, log, itin_key(a, depart), t0)
+    akey = muni_adjust_key(a)
+    got = route_itins(pool, jobs, log, itin_key(a, depart, walk_max=a.walk_cap, adjust_key=akey), t0)
     results = [got]
     for r_ in results:
         for key, v in r_.items():
             parts = key.split("|")
             if parts[0] == "n":
-                nearo[parts[2]][int(parts[1])] = None if v is None else {"min": v["min"], "d": int(parts[3]), "legs": v["legs"]}
+                nearo[parts[2]][int(parts[1])] = None if v is None else dict(
+                    {"min": v["min"], "d": int(parts[3]), "legs": v["legs"]},
+                    **{k: v[k] for k in ("adj", "cov") if k in v})
             elif parts[0] == "h":
                 high[int(parts[1])][int(parts[2])] = None if v is None else v["min"]
             else:
@@ -1833,13 +1897,16 @@ def transit_only(a):
         full = read(OUT / "transit-only.json")
         if full["geoid"] != [g for g, _p in org["blocks"]]:
             sys.exit("CHECK FAILED: transit-only.json lists other blocks")
+        if full["params"].get("muni_adjust", {}).get("key") != akey:
+            sys.exit("CHECK FAILED: transit-only.json was routed with other waits or crowding; rerun it whole")
         full["near"].update(nearo)
         full.setdefault("params", {})["nth"] = NTH
         return full
     return {"geoid": [g for g, _p in org["blocks"]], "near": nearo, "high": high, "work": work,
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
-                       "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched, "osm_timestamp": a.osm_timestamp}}
+                       "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched, "osm_timestamp": a.osm_timestamp,
+                       "muni_adjust": muni_adjust_params(a), **({"walk_cap": a.walk_cap} if a.walk_cap else {})}}
 
 
 def route_itins(pool, jobs, log, key, t0, step=25):
@@ -1889,15 +1956,26 @@ def same_pairs(jobs):
     return [(k0,) + od for od, k0 in first.items()], alias
 
 
-def itin_key(a, depart, window=None, walk_max=None):
+def itin_key(a, depart, window=None, walk_max=None, adjust_key=None):
     """What an itinerary depends on besides its two points: the OSM and GTFS files' bytes, the departure, the window
-    and the walk limits."""
+    and the walk limits, and the measured waits and crowding it was picked by (muni_adjust_key())."""
     import hashlib
     h = hashlib.sha256()
     for f in (a.osm, a.gtfs):
         h.update(pathlib.Path(f).read_bytes())
-    h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, LIMIT_MIN, R5_WALK_KMH]).encode())
+    h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, LIMIT_MIN, R5_WALK_KMH, adjust_key]).encode())
     return h.hexdigest()
+
+
+def muni_adjust_key(a):
+    """muni-actual-waits.py's Adjuster.key() at --crowd-mult: the excess wait and crowding files and the arithmetic."""
+    return paths.load("muni-actual-waits.py").Adjuster(a.crowd_mult).key()
+
+
+def muni_adjust_params(a):
+    """What transit-only.json and muni-legs.json record of the Adjuster their trips were picked by."""
+    A = paths.load("muni-actual-waits.py").Adjuster(a.crowd_mult)
+    return {"key": A.key(), "params": A.params()}
 
 
 def itin_log(log, key):
@@ -1963,8 +2041,8 @@ WALK_MARGIN_MIN = 4.0   # a matrix time this far under the Street Roles walk is 
 MUNI_LEGS = OUT / "muni-legs.json"
 
 
-def _init_legs(osm, gtfs, dcoords, depart, coords, window, walk_max):
-    _init(osm, gtfs, dcoords, depart, coords)
+def _init_legs(osm, gtfs, dcoords, depart, coords, window, walk_max, crowd_mult=None, walk_cap=None):
+    _init(osm, gtfs, dcoords, depart, coords, crowd_mult, walk_cap)
     W.update(legs_window=window, leg_times=True, legs_walk_max=walk_max)
 
 
@@ -2022,13 +2100,14 @@ def muni_legs(a):
     t0 = time.time()
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                   initializer=_init_legs,
-                                                  initargs=(a.osm, a.gtfs, dcoords, depart, coords, window, a.legs_walk_max))
+                                                  initargs=(a.osm, a.gtfs, dcoords, depart, coords, window, a.legs_walk_max,
+                                                            a.crowd_mult, a.walk_cap))
     jobs = []
     if not a.legs_only or "high" in a.legs_only:
         best = school_matrix(a, depart, coords, sch)
         if best is None:
             best = np.full((len(coords), len(sch)), np.inf)
-            tasks = [list(range(s0, min(s0 + a.chunk, len(coords)))) for s0 in range(0, len(coords), a.chunk)]
+            tasks = matrix_tasks(coords, a.chunk)
             for f in concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]):
                 _ids, res = f.result()
                 if len(res):
@@ -2063,7 +2142,8 @@ def muni_legs(a):
         jobs = jobs[::max(1, len(jobs) // a.sample)][:a.sample]
     print("  %d itineraries, %d-minute window (%.0fs)" % (len(jobs), window, time.time() - t0), flush=True)
     # found so far, so a rerun picks up where a failed one stopped
-    got = route_itins(pool, jobs, OUT / "muni-legs-itins.jsonl", itin_key(a, depart, window, a.legs_walk_max), t0)
+    got = route_itins(pool, jobs, OUT / "muni-legs-itins.jsonl",
+                      itin_key(a, depart, window, a.walk_cap or a.legs_walk_max, adjust_key=muni_adjust_key(a)), t0)
     pool.shutdown()
     import r5py
     keys = {j[0] for j in jobs}
@@ -2078,7 +2158,8 @@ def muni_legs(a):
                      "window_minutes": window, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
                      "gtfs_sha256": a.gtfs_sha, "osm_timestamp": a.osm_timestamp, "sample": a.sample or None,
                      "walk_max_minutes": a.legs_walk_max, "keys": sorted(keys),
-                     "jobs": len(jobs)}
+                     "jobs": len(jobs), "muni_adjust": muni_adjust_params(a),
+                     **({"walk_cap": a.walk_cap} if a.walk_cap else {})}
     return out
 
 
@@ -2151,7 +2232,7 @@ def muni_walk(a):
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
     cnet = comfort.load(period=TRIP_PERIOD)
-    T = RT.trip_set(S, dest_types())
+    T = trip_set(RT, S, cnet)
     net = comfort_nets(RT, S, cnet)["walk"]
     TO, ML = read(OUT / "transit-only.json"), read(MUNI_LEGS)
     trips = {}
@@ -2221,7 +2302,10 @@ def muni_walk(a):
 W = {}
 
 
-def _init(osm, gtfs, dcoords, depart, coords):
+def _init(osm, gtfs, dcoords, depart, coords, crowd_mult=None, walk_cap=None):
+    """A worker's R5 network and request; with crowd_mult, _itins() picks each trip by measured waits and crowding
+    (muni-actual-waits.py's Adjuster at that multiplier); with walk_cap, every walk in the matrix and the itineraries
+    (the trip's own walk, and to, from and between stops) stops at that many minutes (--walk-cap, a test only)."""
     import geopandas
     from lib import r5_fast
     if not os.environ.get("R5_ORIG"):
@@ -2231,13 +2315,51 @@ def _init(osm, gtfs, dcoords, depart, coords):
     if not os.environ.get("R5_ORIG"):
         r5_fast.patch()
     W["r5_orig"] = bool(os.environ.get("R5_ORIG"))
+    if crowd_mult is not None:
+        W["adjust"] = paths.load("muni-actual-waits.py").Adjuster(crowd_mult)
+    W["walk_cap"] = walk_cap
+    ud, W["dmem"] = same_points(dcoords)
+    W["omem"] = same_points(coords)[1]
     W.update(net=r5py.TransportNetwork(osm, [gtfs]), depart=depart, coords=coords,
-             destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in range(len(dcoords))]},
-                                                 geometry=[shapely.Point(x, y) for x, y in dcoords], crs="EPSG:4326"))
+             destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in ud]},
+                                                 geometry=[shapely.Point(*dcoords[j]) for j in ud], crs="EPSG:4326"))
+
+
+def same_points(pts):
+    """(the first index of each distinct point, in order; (flat, offset, count) arrays listing, per index, every index at
+    its point, empty for an index that isn't first). R5's minutes between two points don't depend on what else is
+    routed, so _chunk() routes each distinct point once and copies its rows: 30% of the transit-only matrix's origins
+    (frontage points two blocks share) and 15% of its destinations (places at one spot) repeat a point."""
+    import numpy as np
+    first, members = {}, {}
+    for i, p in enumerate(pts):
+        f = first.setdefault(tuple(p), i)
+        members.setdefault(f, []).append(i)
+    cnt = np.array([len(members.get(i, ())) for i in range(len(pts))], dtype=np.int64)
+    off = np.concatenate([[0], np.cumsum(cnt)[:-1]]).astype(np.int64) if len(pts) else cnt
+    flat = np.array([m for i in range(len(pts)) for m in members.get(i, ())], dtype=np.int64)
+    return sorted(first.values()), (flat, off, cnt)
+
+
+def matrix_tasks(coords, chunk):
+    """_chunk() tasks over the first index of each distinct origin point, chunk at a time (_chunk() returns the rows
+    of every origin at that point)."""
+    reps = same_points(coords)[0]
+    return [reps[s:s + chunk] for s in range(0, len(reps), chunk)]
+
+
+def _expand(idx, mem):
+    """For row values idx (first indices), every index at the same point: (positions into idx, the indices)."""
+    import numpy as np
+    flat, off, cnt = mem
+    c = cnt[idx]
+    pos = np.repeat(np.arange(len(idx)), c)
+    return pos, flat[np.repeat(off[idx] - np.cumsum(c) + c, c) + np.arange(int(c.sum()))]
 
 
 def _chunk(ids):
-    """[(origin index, destination index, minutes)] by transit and walking, for the origins in ids."""
+    """[(origin index, destination index, minutes)] by transit and walking, sorted, for the origins in ids, each the
+    first index of its point (matrix_tasks()), with a row for every origin and destination at each routed point."""
     import geopandas
     import numpy
     import r5py
@@ -2251,16 +2373,23 @@ def _chunk(ids):
             transport_modes=([r5py.TransportMode.TRANSIT] if W.get("transit_only") else
                              [r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK]),
             speed_walking=R5_WALK_KMH, max_time=dt.timedelta(minutes=LIMIT_MIN),
-            max_time_walking=dt.timedelta(minutes=LIMIT_MIN), percentiles=[50], snap_to_network=True)
+            max_time_walking=dt.timedelta(minutes=W.get("walk_cap") or LIMIT_MIN), percentiles=[50], snap_to_network=True)
     except ValueError as e:
         if "no valid origin points remain" not in str(e):
             raise
         return ids, numpy.zeros((0, 3))
     tt = ttm["travel_time"].to_numpy(dtype=float, na_value=numpy.nan)
-    fr = numpy.array([int(x[1:]) for x in ttm["from_id"]])
-    to = numpy.array([int(x[1:]) for x in ttm["to_id"]])
+    fr = numpy.array([int(x[1:]) for x in ttm["from_id"]], dtype=numpy.int64)
+    to = numpy.array([int(x[1:]) for x in ttm["to_id"]], dtype=numpy.int64)
     ok = numpy.isfinite(tt)
-    return ids, numpy.column_stack([fr[ok], to[ok], tt[ok]])
+    fr, to, tt = fr[ok], to[ok], tt[ok]
+    # every destination, then every origin, at a routed point (same_points()), in R5's order: origin, then destination
+    pos, to = _expand(to, W["dmem"])
+    fr, tt = fr[pos], tt[pos]
+    pos, fr = _expand(fr, W["omem"])
+    to, tt = to[pos], tt[pos]
+    order = numpy.lexsort((to, fr))
+    return ids, numpy.column_stack([fr[order], to[order], tt[order]])
 
 
 def transit(a):
@@ -2298,7 +2427,7 @@ def transit(a):
         dcoords.append(pts[c])
     owner = np.array(owner + [-1] * len(wset))
     t0 = time.time()
-    tasks = [list(range(s, min(s + a.chunk, len(coords)))) for s in range(0, len(coords), a.chunk)]
+    tasks = matrix_tasks(coords, a.chunk)
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                   initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords))
     best_pt = np.full((nblock_pts, len(PLACES)), np.inf)
@@ -2386,10 +2515,11 @@ MUNI_ADJUST = OUT / "muni-adjust.json"
 
 def muni_add(adj):
     """The minutes muni-adjust.json adds to one Muni trip: its excess wait, and with crowding its crowding penalty
-    minutes. A trip with no entry (no itinerary found) stays on the schedule."""
+    minutes, at the multiplier (ewt-crowd, the published map) or on MTC's bands (ewt-ukdft, for comparison). A trip
+    with no entry (no itinerary found) stays on the schedule."""
     if adj is None:
         return 0.0
-    return adj[0] + (adj[1] if MUNI_WAITS == "ewt-crowd" else 0.0)
+    return adj[0] + {"ewt-crowd": adj[1], "ewt-ukdft": adj[2]}.get(MUNI_WAITS, 0.0)
 
 
 def tpair(t, adj):
@@ -2959,6 +3089,7 @@ def build():
         "params": {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
                    "tier_w": TIER_W, "p_competitive": "step", "bike_start_min": BIKE_START_MIN,
                    "car_a_min": CAR_A_MIN, "car_move_mph": CAR_MOVE_MPH, "car_oneway": True,
+                   "car_speeds": CAR_SPEEDS, "car_champ_b": CAR_CHAMP_B,
                    "car_access_min": CAR_ACCESS_MIN, "parking": PARKING, "terminal": HM.get("terminal"),
                    "no_parking": sorted(NO_PARKING), "park_source": PARK_SOURCE, "competitive": COMPETITIVE,
                    "competitive_source": COMPETITIVE_SOURCE, "transit": TO["params"], "routes": R["params"],
@@ -3185,6 +3316,10 @@ def street_ends(S):
 
 
 SNAP_STATS = {"n": 0, "over_1min": 0, "max_ft": 0.0}
+# The most the street way of an end gap may differ from its timed gap before snap_ends() keeps the straight line: a
+# minute's walk, or no limit when each end is timed along its block already (WALK_EDGE_SNAP), since then the street
+# way is the timed way.
+SNAP_DRAW_FT = float("inf") if WALK_EDGE_SNAP else WALK_FPM
 
 
 def snap_ends(lines, SE, walk_fpm):
@@ -3261,7 +3396,7 @@ def car_routes(blocks, near):
     from scipy.sparse.csgraph import dijkstra
     FM = paths.load("full-map.py", "full_map")
     FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = FM.drive_graph(directed=True)
+    D = car_graph(FM, edge_snap=False)   # the timed drive's own speeds, so the drawn route is the timed one
     n, LL = D["A"].shape[0], D["lonlat"]
     _bd, bi = D["tree"].query(np.array([FM.xy(x, y) for x, y in blocks]))
     bnode = D["keep"][bi]
@@ -3373,7 +3508,7 @@ def write_routes(d):
             for m in ("walk", "walk_c", "bike", "bike_c"):
                 x = P[m][kind][i]
                 if x is not None:
-                    x = dict(x, l=snap_ends(x["l"], SE, WALK_FPM))
+                    x = dict(x, l=snap_ends(x["l"], SE, SNAP_DRAW_FT))
                     r[m] = x
                     if x["d"] is not None:
                         used[kind].add(x["d"])
@@ -3393,7 +3528,7 @@ def write_routes(d):
             hp = {m: (P[m].get("high") or [None] * len(d["geoid"]))[i] or {} for m in ("walk", "walk_c", "bike", "bike_c")}
             if any(hp.values()):
                 rec["high"]["paths"] = {m: [None if hp[m].get(str(t[0])) is None else
-                                            dict(hp[m][str(t[0])], l=snap_ends(hp[m][str(t[0])]["l"], SE, WALK_FPM))
+                                            dict(hp[m][str(t[0])], l=snap_ends(hp[m][str(t[0])]["l"], SE, SNAP_DRAW_FT))
                                             for t in h] for m in hp}
         wk = SP["work"].get(g[:12], [])
         if d["rows"][i][ki_work] is not None:
@@ -3483,8 +3618,10 @@ def about(d):
         "(<a href='https://research.vu.nl/ws/files/2817896/perceptionsofpublictransport.pdf'>van Exel and Rietveld "
         "2010</a>). The cutoff is a rough line: how much slower a trip people will accept varies by person and by trip, even "
         "within one mode, and depends on things like parking cost, car ownership and habit.</p>" % p["competitive"],
-        "<p><b>Car</b>: the shortest drive on OpenStreetMap's streets, one-way streets kept, timed as %g minutes plus "
-        "the distance at %g mph. We fitted those two numbers to Google's 8 AM drive times for 150 SF trips. Then we add "
+        "<p><b>Car</b>: the quickest drive on OpenStreetMap's streets, one-way streets kept, with each street at the "
+        "speed SFCTA's travel model <a href='https://api.sfcta.org/api/'>SF-CHAMP</a> gives it at this time of day. "
+        "The model's streets run faster than Google's drives, so a drive takes %g minutes plus %g times the model's "
+        "minutes, two numbers we fitted to Google's 8 AM drive times for 120 SF trips. Then we add "
         "the time to park and walk at each end. Both ends use <a href='https://github.com/"
         "BayAreaMetro/modeling-website/wiki/TazData'>MTC Travel Model One</a>'s terminal time for their zone "
         "(&ldquo;average time to travel from automobile storage location to origin/destination&rdquo;), read from "
@@ -3495,7 +3632,7 @@ def about(d):
         "plus parking. One zone, around SF General, reads %s minutes, nearly three times any other, with no stated "
         "reason, so we cap it at the next highest, %s. BART and Caltrain trips use the station zone's time, "
         "though parking at SF's stations is scarce, so a real drive there often ends in a longer search or doesn't "
-        "work at all.</p>" % (p["car_a_min"], p["car_move_mph"], home_terminal(d), p["terminal"]["cap"], p["terminal"]["median"], p["terminal"]["raw_max"],
+        "work at all.</p>" % (p["car_a_min"], p.get("car_champ_b"), home_terminal(d), p["terminal"]["cap"], p["terminal"]["median"], p["terminal"]["raw_max"],
                              p["terminal"]["cap"])
         if p.get("parking") == "zone" else
         # a build from before the zone times (an --html preview): its flat figure
@@ -3521,18 +3658,18 @@ def about(d):
             " That method is built for frequent lines, so on a line with fewer than five buses an hour it "
             "assumes riders turn up at random rather than timing the bus. To a nearest place, R5's itinerary often "
             "catches a bus sooner than the line's average wait, so those trips may still run a few minutes fast." + ("" if p["muni_waits"]["setting"] != "ewt-crowd" else
-            " Each bus ride also counts its crowding the way MTC's regional travel model does (<a "
-            "href='https://github.com/BayAreaMetro/travel-model-one/blob/master/utilities/RTP/metrics/transitcrowding.py'>"
-            "Travel Model One</a>, from UK Department for Transport values): once every seat is taken, a seated "
-            "rider's minutes count 1.08&times; and a standing rider's 1.5&times;, rising as the bus fills. SFMTA's "
-            "buses report how full they are to 511, not a count, so we read a bus with standing room only as a little "
-            "past every seat taken (%s&times; a minute on average) and a full bus as twice its seats (%s&times;), "
-            "weighted by the share of that line's weekday reports in that direction and hour, over %d weekdays. "
-            "That share covers the whole line, so a packed stretch near downtown is averaged with emptier ends and the "
-            "penalty likely runs low. Light "
-            "rail, the F and cable cars report no passenger counts there, so their rides carry no crowding." % (
-                p["muni_waits"]["adjust"]["level_factor"]["standing_room"], p["muni_waits"]["adjust"]["level_factor"]["full"],
-                crowd_days(p["muni_waits"]["adjust"]))) + "</p>"),
+            " Each bus ride also counts its crowding: a crowded minute counts %s minutes, the weight the Bay Area's "
+            "regional model (<a href='https://github.com/BayAreaMetro/tm2py'>MTC's tm2py</a>) gives a ride once the "
+            "seats run out, scaled by how often that line reports standing room only or fuller to 511 in that "
+            "direction and hour, over %d weekdays. A line crowded on every report adds %d%% to the ride, one crowded "
+            "a quarter of the time %d%%. Light rail, the F and cable cars report no passenger counts there, so their "
+            "rides carry no crowding." % (
+                ("%g" % p["muni_waits"]["adjust"]["crowd_mult"]), crowd_days(p["muni_waits"]["adjust"]),
+                round(100 * (p["muni_waits"]["adjust"]["crowd_mult"] - 1)),
+                round(25 * (p["muni_waits"]["adjust"]["crowd_mult"] - 1)))) +
+            " Each trip is the one a rider who knows those waits would take: R5 lists every way to make the trip over "
+            "the hour, each gets its own lines' waits and crowding, and the map takes the middle one by those "
+            "minutes.</p>"),
         "" if not p.get("period") else (
             "<p><b>Time of day</b>: each weekday period times Muni in one hour, with that hour's waits and crowding: "
             "AM peak 8 am, midday noon, PM peak 5 pm and evening 8 pm. Walk and bike are scored on that period's "
@@ -3685,9 +3822,18 @@ def main():
     ap.add_argument("--legs-keys", help="--muni-legs: a JSON file whose \"keys\" list the pairs to route")
     ap.add_argument("--legs-only", help="--muni-legs: high, work or both, comma-separated (default both)")
     ap.add_argument("--sample", type=int, help="--muni-legs: N evenly spaced pairs only, for a timing test")
-    ap.add_argument("--muni-waits", choices=["schedule", "ewt", "ewt-crowd"], default="ewt-crowd",
-                    help="Muni minutes plus each line's measured excess wait and crowding penalty (muni-adjust.json, the "
-                         "published map), plus excess wait only, or on the schedule; not ewt-crowd writes map-<setting>.json only")
+    ap.add_argument("--muni-waits", choices=["schedule", "ewt", "ewt-crowd", "ewt-ukdft"], default="ewt-crowd",
+                    help="Muni minutes plus each line's measured excess wait and crowding penalty at --crowd-mult "
+                         "(muni-adjust.json, the published map), with MTC's crowding bands instead, plus excess wait only, "
+                         "or on the schedule; not ewt-crowd writes map-<setting>.json only")
+    ap.add_argument("--walk-cap", type=int,
+                    help="--transit-only, --muni-legs: a test only, not the published map: every walk in R5's matrix "
+                         "and itineraries (to, from and between stops, and the walk-only trip) stops at this many minutes, "
+                         "against the exact search's LIMIT_MIN")
+    ap.add_argument("--crowd-mult", type=float, default=1.4,
+                    help="--transit-only, --muni-legs: a crowded bus minute counts this many minutes (Bryan, 2026-12-03: "
+                         "\"And 1.4 sounds fine.\"), scaled by the share of 511 reads crowded; it picks each trip, so "
+                         "a change reroutes")
     ap.add_argument("--period", choices=PERIODS, default=traffic_periods.DEFAULT,
                     help="the weekday time of day: departures in its hour, walk and bike on its traffic; but for am, "
                          "every file goes to out/convenience-map-periods/<period>/")

@@ -26,9 +26,9 @@ T=$(mktemp -d)
 (echo "month,read"; for d in history/regional-*-so-sf; do if [ -f "$d/DONE" ]; then m=${d#history/regional-}; echo "${m%-so-sf},$(date -u -r "$d/DONE" +%F)"; fi; done | sort) > "$T/read_511.csv"
 cd "$H/$E"
 tar cf - extract.csv extract_months.csv extract_freq.csv summary diag feed_quality.txt summary_{cov95,eb,noguard}/system_{year,month}.csv \
-  summary_trip seg/*.json ref/route_types.csv stops stophours daily ontime/*-stops.csv ontime/*-lines.csv ontime/*-check.json | tar xf - -C "$T"
-# the by-hour and 6-hour files cover the newest three months only: clear the old ones so a month that rolled off goes
-rm -f "$R"/data/muni-ewt/daily/hourly-*.csv "$R"/data/muni-ewt/daily/6h-*.csv
+  summary_trip seg/*.json ref/route_types.csv stops stophours stoppeak/*.csv.gz daily ontime/*-stops.csv ontime/*-lines.csv ontime/*-check.json | tar xf - -C "$T"
+# the by-hour, 6-hour and weekday-peak (stoppeak) files cover the newest three months only: clear the old ones so a month that rolled off goes
+rm -f "$R"/data/muni-ewt/daily/hourly-*.csv "$R"/data/muni-ewt/daily/6h-*.csv "$R"/data/muni-ewt/stoppeak/*.csv.gz
 cp -R "$T"/. "$R/data/muni-ewt/"
 rm -r "$T"
 # A new month's by-hour file is over 1 MB, so it must go in Git LFS: name it in .gitattributes, one line per file as

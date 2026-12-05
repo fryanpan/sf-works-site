@@ -83,7 +83,7 @@ import { postCredits, sfwCss } from "./bike-blocks.mjs";
 import { sfworksBlocks } from "./sfworks-blocks.mjs";
 import { pathShown } from "./features.mjs";
 import { BIKE_DATA_READ } from "./transportation.mjs";
-import { mdComponents, EMBED_SCRIPT, COMPONENT_CSS } from "./md-components.mjs";
+import { mdComponents, EMBED_SCRIPT, GALLERY_SCRIPT, COMPONENT_CSS } from "./md-components.mjs";
 import { embedNames, embedHTML, embedPath } from "./doc-embeds.mjs";
 import { STORY_HEAD, STORY_SCRIPTS } from "./safety-map/story.mjs";
 import { dataMeta } from "./safety-map/index.mjs";
@@ -527,6 +527,7 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     scripts = blocks.scripts;
     if (diagrams) scripts.push(MERMAID_SCRIPT);
     if (drawn.framed.length) scripts.push(EMBED_SCRIPT);
+    if (drawn.galleries) scripts.push(GALLERY_SCRIPT);
     // A Buffer is written as it is, so the base-path rewrite leaves the
     // figure's own links alone.
     for (const b of drawn.framed) {

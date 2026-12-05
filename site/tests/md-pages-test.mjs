@@ -291,6 +291,24 @@ Another note.^[Only one paragraph.]
   assert.match(code, /<code>&lt;PlotChart \/&gt;<\/code>/);
   assert.match(code, /::scratch\{block=&quot;nope&quot;\}/);
   assert.ok(!code.includes('class="fn"'));
+  // <ToolGallery> is a row of thumbnails: each image published beside the page, each a link to its tool,
+  // and the page carries GLightbox (pinned, with its hash) only when it has a row.
+  {
+    const g = `import ToolGallery from './components/tool-gallery.mjs'
+
+<ToolGallery items={[{"label": "Map", "image": "images/a.webp", "frame": "/embed/figures/m/", "href": "https://sf-works.org/m/", "caption": "A map."}, {"label": "Part", "image": "images/b.webp", "href": "part-1.mdx"}]} />
+`;
+    const gdir = repo({ "w/g.mdx": md("title: G\nstatus: published", g), "w/images/a.webp": "x", "w/images/b.webp": "x", "w/part-1.mdx": md("title: P1\nstatus: published") });
+    const { html: gh, assets: ga } = renderParts(loadPages({ dir: gdir }).find((p) => p.src === "w/g.mdx"));
+    assert.ok(!gh.includes("<ToolGallery") && !gh.includes("import ToolGallery"));
+    assert.match(gh, /<ul class="tool-gallery"><li class="tg-item"><a class="tg-thumb" href="https:\/\/sf-works\.org\/m\/" data-label="Map" data-frame="\/embed\/figures\/m\/" data-caption="A map\."><span class="tg-label">Map<\/span><img src="\/w\/images\/a\.webp" alt="Map" loading="lazy">/);
+    assert.match(gh, /glightbox@3\.3\.1\/dist\/js\/glightbox\.min\.js" integrity="sha384-/);
+    assert.deepEqual(ga.map((a) => a.file), ["w/images/a.webp", "w/images/b.webp"]);
+    assert.ok(!renderPage(loadPages({ dir: repo({ "p.md": md("title: P\nstatus: published") }) })[0]).includes("glightbox.min.js"));
+    assert.throws(bad('<ToolGallery items={[{"label": "X", "image": "images/a.webp"}]} />\n'), /<ToolGallery> item 1 has no href/);
+    assert.throws(bad('<ToolGallery items={[{"label": "X", "image": "images/a.webp", "href": "javascript:alert(1)"}]} />\n'), /href must be/);
+    assert.throws(bad('<ToolGallery items={[{"label": "X", "image": "images/a.webp", "href": "/x/", "frame": "javascript:alert(1)"}]} />\n'), /frame must be/);
+  }
   // A figure page no built page frames is not published.
   assert.ok(!mdPageFiles(loadPages({ dir: repo({ "plain.md": md("title: P\nstatus: published") }) }), {}).some((f) => f.file.startsWith("embed/")));
   // A draft's figures and images stay out of a production build with the draft.

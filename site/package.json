@@ -10,7 +10,8 @@
     "deploy": "npm run check && npm run build && wrangler deploy",
     "deploy-docs": "node scripts/deploy-docs.mjs",
     "check-rendered-docs": "node scripts/check-rendered-docs.mjs",
-    "new-version": "node scripts/new-version.mjs"
+    "new-version": "node scripts/new-version.mjs",
+    "thumbnails": "node scripts/thumbnails.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

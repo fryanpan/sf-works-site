@@ -81,6 +81,9 @@ jobs:
       - name: Map pages in a browser (Chromium with a mouse, WebKit as an iPhone with taps)
         run: node tests/map-pages-browser-test.mjs
         working-directory: site
+      - name: Survey results page in a browser (results up to 1200px wide at 1440, nothing wider than a 390px phone)
+        run: node tests/survey-width-browser-test.mjs
+        working-directory: site
       - name: Speed budgets (every page's weight; the front pages and map tools timed as a mid-range phone on 4G)
         run: node tests/page-budget-test.mjs
         working-directory: site

@@ -194,9 +194,13 @@ const aria = (T) =>
 const svgOpen = (cls, W, H, T) =>
   `<svg class="survey-tree ${cls}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(aria(T))}" font-family="inherit">`;
 
-/** Bryan's shape, for a column 560px wide or more. */
-export function wideSVG(T = tree()) {
-  const W = 680;
+/**
+ * Bryan's shape, for a column 560px wide or more. At 680 it fits the prose
+ * column; at 1200 it fills the page's wide results block on a wide screen
+ * (Bryan, 2026-12-06: "Let the survey results range a bit wider (e.g. up to
+ * 1200px) on wider screens"), drawn at that width so its text stays the same size.
+ */
+export function wideSVG(T = tree(), W = 680, cls = "wide") {
   const gap = 12;
   const cw = (W - 3 * gap) / 4;
   const colX = (i) => i * (cw + gap);
@@ -213,7 +217,7 @@ export function wideSVG(T = tree()) {
   out.push(rootLabel(sx, rootY, "Safety"), rootLabel(cx, rootY, "Convenience"));
   for (let i = 0; i < 4; i++) out.push(curve(i < 2 ? sx : cx, rootY + 16, colX(i) + cw / 2, y1));
   row1.forEach(([n, g], i) => out.push(box(n, g, colX(i), y1, cw).svg));
-  return `${svgOpen("wide", W, H, T)}${out.join("")}</svg>`;
+  return `${svgOpen(cls, W, H, T)}${out.join("")}</svg>`;
 }
 
 /** An indented list, for a phone. */
@@ -264,17 +268,26 @@ export function sourceLine(T = tree()) {
   return `<p class="chart-source">Each share answers its own survey's question. ${parts.join(". ")}.</p>`;
 }
 
+// The widest drawing shows once the page's wide block is its full 1200px
+// (1200 plus the block's 24px margin each side), so it is never scaled down.
+export const XWIDE_W = 1200;
+const XWIDE_MIN = XWIDE_W + 48;
+
 export const TREE_CSS = `
 .md-page .survey-tree { display: block; max-width: 100%; height: auto; margin: 16px 0 10px; }
-.md-page .survey-tree.narrow { display: none; }
+.md-page .survey-tree.narrow, .md-page .survey-tree.xwide { display: none; }
 @media (max-width: 559px) {
   .md-page .survey-tree.wide { display: none; }
   .md-page .survey-tree.narrow { display: block; }
 }
+@media (min-width: ${XWIDE_MIN}px) {
+  .md-page .survey-tree.wide { display: none; }
+  .md-page .survey-tree.xwide { display: block; }
+}
 `;
 
-/** The whole block: both drawings and the source line. */
+/** The whole block: the three drawings and the source line. */
 export function treeHTML() {
   const T = tree();
-  return `<figure class="md-chart">${wideSVG(T)}${narrowSVG(T)}</figure>\n\n${sourceLine(T)}`;
+  return `<figure class="md-chart">${wideSVG(T)}${wideSVG(T, XWIDE_W, "xwide")}${narrowSVG(T)}</figure>\n\n${sourceLine(T)}`;
 }

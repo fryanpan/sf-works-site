@@ -55,7 +55,7 @@ OUT = ROOT / "out" / "muni-area-scenarios"
 SITE = ROOT / "site" / "data" / "muni-area-planner"
 COMMUTE_CUT = 1.5
 SCHOOL_CUT = 2.0
-MAX_BYTES = 2_500_000   # an area file; served compressed it is about a fifth of this (Bayview, 1.9 MB raw, 0.4 MB gzip)
+MAX_BYTES = 2_600_000   # an area file; served compressed it is about a fifth of this (Bayview, 1.9 MB raw, 0.4 MB gzip). The page loads one only in Advanced
 E_FREQ = (0.3, 0.5, 1.0)
 E_IVT = (0.4, 0.5, 0.6)
 DIVERSION = (0.10, 0.30, 0.50)
@@ -90,7 +90,7 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
     # commute pairs: spread.json work[home bg] = [[work bg, commuters, car, transit, ...], ...]
     pairs, idx = [], {}
     gaps = []
-    origins, opos = [], {}
+    origins, opos, odist = [], {}, []
 
     def origin(kind, i):
         """The map's dot for a trip's home: a block group's home corner, or a block's frontage points' middle."""
@@ -102,6 +102,7 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
                 x, y = sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps)
             opos[(kind, i)] = len(origins)
             origins.append([round(x, 5), round(y, 5)])
+            odist.append(I["bg"][i][4] if kind == "g" else I["blocks"][i][4])
         return opos[(kind, i)]
     for i, b in enumerate(I["bg"]):
         if b[col] != area or not I["pairs"][i]:
@@ -119,7 +120,7 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
                 gaps.append(muni - r0)
             idx[("w", key)] = len(pairs)
             pairs.append({"t": "w", "n": n, "car": car, "muni": muni, "ex": ex, "r0": r0, "cl": round(tw.get(b[0][:11], 0.0), 3),
-                          "o": origin("g", i), "d": w})
+                          "o": origin("g", i), "d": w, "nb": MM.other_bands(i, w, car)})
     hi = [b for b in range(len(I["blocks"])) if I["blocks"][b][col] == area]
     # a block's students: its zip's SFUSD 9-12 students to each school, shared out by residents, as the map does
     # (convenience-map.py, "high school students per block")
@@ -143,7 +144,7 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
                 gaps.append(muni - r0)
             idx[("h", key)] = len(pairs)
             pairs.append({"t": "h", "n": n, "car": car, "muni": muni, "ex": ex, "r0": r0,
-                          "cl": round(th.get(I["blocks"][bi][0][:11], 0.0), 3), "o": origin("b", bi), "d": j})
+                          "cl": round(th.get(I["blocks"][bi][0][:11], 0.0), 3), "o": origin("b", bi), "d": j, "nb": None})
     adj = round(statistics.median(gaps), 1) if gaps else 0.0
     levers = {}
     prod = production_levers(L)
@@ -170,11 +171,11 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
                       "carWeight": float(lc["car_weight"]) if lc else None, "kind": lc["kind"] if lc else None,
                       "color": ml.get("color"), "shape": ml.get("shape")})
     nr = L.get("new_route")
-    cols = ["t", "n", "car", "muni", "r0", "cl", "o", "ex"]
+    cols = ["t", "n", "car", "muni", "r0", "cl", "o", "ex", "nb"]
     return {"area": area, "kind": L["kind"], "adj": adj, "cuts": {"w": COMMUTE_CUT, "h": SCHOOL_CUT},
             "cols": cols, "pairs": [[p["t"], p["n"], r1(p["car"]), r1(p["muni"]), r1(p["r0"]), p["cl"], p["o"],
-                       p["ex"] if p["ex"] == 0 else [r1(e) for e in p["ex"]]] for p in pairs],
-            "origins": origins, "outline": outline,
+                       p["ex"] if p["ex"] == 0 else [r1(e) for e in p["ex"]], p["nb"]] for p in pairs],
+            "origins": origins, "odist": odist, "outline": outline,
             "levers": levers, "lines": lines,
             "newRoute": None if not nr else {"miles": nr["miles"], "headway": nr["headway_min"], "mph": nr["mph"],
                                              "toBg": nr["to_bg"], "stops": len(nr["stop_ids"]), "coords": nr["coords"]},
@@ -184,6 +185,7 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines, MM):
 
 LIMIT_MIN = 60   # convenience-map.py LIMIT_MIN
 N_TIERS = 9      # convenience-map.py TIERS, 10% to 90%; with the any-street route, ten bands of a tenth each (TIER_W)
+BIKE_START_MIN = 0.78   # convenience-map.py BIKE_START_MIN, added to every ride (checked against map.json's params)
 
 
 class MapMuni:
@@ -202,6 +204,38 @@ class MapMuni:
         self.TO, self.A, self.W = read(d / "transit-only.json"), read(d / "muni-adjust.json"), read(d / "muni-walk.json")
         if self.W.get("tiers") != list(range(10, 100, 10)):
             sys.exit("CHECK FAILED: muni-walk.json has other tiers than 10% to 90%")
+        # walk and bike per band, for other_bands(): routes.json's any-street minutes and tiers.json's per tier
+        self.walk, self.bike = R["work"]["walk"], R["work"]["bike"]
+        TI = read(d / "tiers.json")
+        if TI.get("tiers") != list(range(10, 100, 10)) or len(TI["work"]["walk"]) != len(R["work"]["pairs"]):
+            sys.exit("CHECK FAILED: tiers.json has other tiers or another count of commutes than routes.json")
+        self.tw, self.tb = TI["work"]["walk"], TI["work"]["bike"]
+
+    @staticmethod
+    def bike_start(x):
+        """convenience-map.py bike_start(): BIKE_START_MIN added to a ride, a ride past LIMIT_MIN dropped."""
+        if x is None or x <= 0:
+            return x
+        v = round(x + BIKE_START_MIN, 1)
+        return v if v <= LIMIT_MIN else None
+
+    def other_bands(self, a, b, car):
+        """The bands (bit q for band q: any street, then each tier) in which a commute's walk or comfortable ride is
+        within COMMUTE_CUT x the drive, as the convenience map's tier_best() over walk_c and bike_c. A commute in SF
+        has no bike and transit option on the map, so with the Muni bands this is the map's best ("free to choose"):
+        the page ORs it with the Muni bands under any change. Checked against the map's own count (free_check())."""
+        if not car:
+            return 0
+        i = self.wi[(a, b)]
+        wl = [self.walk[i]] + list(self.tw[i])
+        bl = [self.bike_start(self.bike[i])] + [self.bike_start(x) for x in self.tb[i]]
+        lim = COMMUTE_CUT * car + 1e-9
+        m = 0
+        for q in range(N_TIERS + 1):
+            ts = [t for t in (wl[q], bl[q]) if t is not None]
+            if ts and min(ts) <= lim:
+                m |= 1 << q
+        return m
 
     @staticmethod
     def any_street(t, adj):
@@ -276,6 +310,69 @@ def map_counts(I, SP, DJ, area, D):
     return {k: [round(v[0], 1), round(v[1], 1), round(v[2] + 0.5, 1)] for k, v in out.items()}
 
 
+def muni_bands(a, ex, car, cut):
+    """The bands in which a trip's Muni route is within cut x the drive, as a bit mask (bit q for band q)."""
+    if a is None or not car:
+        return 0
+    return sum(1 << q for q, t in enumerate(bands(a, ex)) if t is not None and t <= cut * car + 1e-9)
+
+
+def free_count(D):
+    """Commuters free to choose (the convenience map's best: a competitive Muni, walk or comfortable bike trip, a
+    tenth per band in which any of them competes), with no levers: [people, commuters]. The page's freeShare()."""
+    yes = alln = 0.0
+    for t, n, car, muni, _r0, _cl, _o, ex, nb in D["pairs"]:
+        if t != "w":
+            continue
+        alln += n
+        yes += n * bin(muni_bands(muni, ex, car, COMMUTE_CUT) | nb).count("1") / 10.0
+    return [round(yes, 1), round(alln, 1)]
+
+
+def free_check(I, SP, DJ, area, D):
+    """The convenience map's own count of commuters free to choose in an area (its overview with Muni, Bike and Walk
+    checked: data.json subsets, mask 7, in thousandths of each block group's commutes) against the planner's
+    free_count(). The map's figure also counts commutes to other counties (spread.json work_out), which the planner
+    leaves out, so their bands are taken off as the map scores them (convenience-map.py: transit_tiers() with no walk
+    legs, every band; r5_tiers() for a ride or a bike and transit trip, the any-street band and the tiers to 70%). The
+    work_out row carries a ride's comfort-picked minutes and a bike and transit trip's 70% minutes only, so where it
+    can't tell one band from eight, or whether the any-street band competes, the tolerance takes the difference, plus
+    the thousandths' rounding. Returns [map's people less the other counties', planner's, tolerance]."""
+    first = {}
+    for bi, b in enumerate(I["blocks"]):
+        first.setdefault(b[0][:12], bi)
+    mine = free_count(D)[0]
+    theirs = tol = 0.0
+    for b in I["bg"]:
+        g = b[0]
+        if b[3] != area or g not in SP["work"]:
+            continue
+        rows, rows_out = SP["work"][g], SP.get("work_out", {}).get(g, [])
+        tot = sum(r[1] for r in rows) + sum(r[2] for r in rows_out)
+        theirs += DJ["subsets"]["work"][first[g]][6] / 1000.0 * tot
+        tol += 0.0005 * tot
+        for r in rows_out:   # [lon, lat, n, label, car, transit, walk, walk_c, bike, bike_c, best, bt_c, btb_c]
+            n, car = r[2], r[4]
+            if not car:
+                continue
+            ok = lambda t: t is not None and t <= COMMUTE_CUT * car + 1e-9   # noqa: E731
+            if ok(r[5]):
+                theirs -= n
+                continue
+            lo = hi = 0
+            if ok(r[9]) and r[9] != r[8]:
+                lo = hi = 8
+            elif ok(r[8]):
+                lo, hi = 1, 8
+            if ok(r[11]) or ok(r[12]):
+                lo, hi = max(lo, 7), max(hi, 8)
+            else:
+                hi = max(hi, 1)
+            theirs -= n * lo / 10.0
+            tol += n * (hi - lo) / 10.0
+    return [round(theirs, 1), mine, round(tol + 0.5, 1)]
+
+
 def production_levers(L):
     """The lever ids the page uses: each line at every library level, and the new route. Combinations and the
     in-between check levels (--combos, --check-lines in area-scenario-library.py) only feed library_checks()."""
@@ -306,7 +403,7 @@ def library_checks(I_unused, L, D):
     page's straight line between none and the library level. Reported in people-weighted minutes over the pairs either
     one moves, and in people whose convenient-or-not verdict differs."""
     idx = {}
-    for k, (t, n, car, muni, r0, cl, o, ex) in enumerate(D["pairs"]):
+    for k, (t, n, car, muni, r0, cl, o, ex, _nb) in enumerate(D["pairs"]):
         idx[k] = (t, n, car, muni, r0, ex)
     keyidx = D["_keyidx"]
     base = {("w", key): m for key, m in L["base"]["work"].items()}
@@ -359,7 +456,7 @@ def library_checks(I_unused, L, D):
 def convenient(D, scen=None):
     """People with a convenient Muni trip, by trip type, with no levers (scen None): the page's own count."""
     out = {"w": [0, 0], "h": [0, 0]}
-    for t, n, car, muni, _r0, _cl, _o, ex in D["pairs"]:
+    for t, n, car, muni, _r0, _cl, _o, ex, _nb in D["pairs"]:
         out[t][1] += n
         out[t][0] += n * share(muni, ex, car, D["cuts"][t])
     return {t: [round(v[0], 1), round(v[1], 1)] for t, v in out.items()}
@@ -387,7 +484,7 @@ def lever_rows(D):
     for vid, moved in sorted(D["levers"].items()):
         mv = dict((k, m) for k, m in moved)
         gain = {"w": [0.0, 0.0], "h": [0.0, 0.0]}
-        for k, (t, n, car, muni, r0, cl, _o, ex) in enumerate(D["pairs"]):
+        for k, (t, n, car, muni, r0, cl, _o, ex, _nb) in enumerate(D["pairs"]):
             if k not in mv or not car:
                 continue
             after = moved_minutes(D, muni, r0, mv[k])
@@ -427,7 +524,7 @@ def main():
     if a.check:
         ok = 0
         for p in sorted(SITE.glob("*.json")):
-            if p.name == "index.json":
+            if p.name in ("index.json", "budget.json"):
                 continue
             D = read(p)
             n = len(D["pairs"])
@@ -441,6 +538,8 @@ def main():
     TO = read(pathlib.Path(a.cm) / "muni-adjust.json")   # the map's feed hash; absent is a failure
     MP = read(pathlib.Path(a.cm) / "map.json")["params"]   # the map's walk pace, which the library must route at
     KP = read(a.kpis)["kinds"] if a.kpis else None
+    if abs(MP.get("bike_start_min", BIKE_START_MIN) - BIKE_START_MIN) > 1e-9:
+        sys.exit("CHECK FAILED: the map adds %s minutes to a ride, the planner %s" % (MP["bike_start_min"], BIKE_START_MIN))
     MM = MapMuni(a.cm)
     dj = pathlib.Path(a.cm).parent.parent / "site/data/convenience-map/data.json"   # the build's own page data, else ours
     DJ = read(dj if dj.exists() else ROOT / "site/data/convenience-map/data.json")
@@ -475,6 +574,11 @@ def main():
                 sys.exit("CHECK FAILED: %s %s: the planner counts %.1f, the convenience map %.1f (tolerance %.1f)"
                          % (L["area"], "commutes" if k == "w" else "school trips", ours, theirs, tol))
         checks[L["area"]]["map"] = mc
+        fc = free_check(I, SP, DJ, L["area"], D)
+        if abs(fc[0] - fc[1]) > fc[2]:
+            sys.exit("CHECK FAILED: %s: the planner counts %.1f commuters free to choose, the convenience map %.1f "
+                     "(tolerance %.1f)" % (L["area"], fc[1], fc[0], fc[2]))
+        checks[L["area"]]["free"] = fc
         out = SITE / ("%s.json" % slug(L["area"]))
         write_json(str(out), D, separators=(",", ":"), sort_keys=True)
         if out.stat().st_size > MAX_BYTES:
@@ -484,6 +588,7 @@ def main():
             checks[L["area"]]["dashboard"] = {"commute": [kw["convenient"], kw["people"]] if kw else None,
                                               "high": [kh["convenient"], kh["people"]] if kh else None}
         index.append({"area": L["area"], "slug": slug(L["area"]), "kind": L["kind"], "commute": c["w"], "high": c["h"],
+                      "free": free_count(D),
                       "lines": len(D["lines"]), "levers": len(D["levers"])})
         print("%s: commuters %d of %d convenient, students %d of %d, %d levers, %d bytes" % (
             L["area"], c["w"][0], c["w"][1], c["h"][0], c["h"][1], len(D["levers"]), out.stat().st_size))

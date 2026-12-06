@@ -757,9 +757,12 @@ const scriptPage = (preset) => `<script>
   $("[data-reset-filters]").addEventListener("click", function () { ctl.cancelDraw(); hint.hidden = true; ctl.setState({ filter: JSON.parse(JSON.stringify(S.DEFAULTS.filter)), highlight: null, crash: null }, { duration: 300 }); });
   $("[data-clear-area]").addEventListener("click", function () { ctl.cancelDraw(); ctl.setState({ filter: { area: null }, camera: null }, { duration: 600 }); });
   if (phone || START_FOLDED) { showPanel(false); }
-  // The map fills the screen from wherever the site header ends.
-  function fit() { var t = root.getBoundingClientRect().top + window.scrollY; root.style.height = Math.max(420, window.innerHeight - t) + "px"; }
+  // The map fills the screen from wherever the site header ends, measured again when the header grows after load (the
+  // live site's Feedback button arrives late and moved the map's foot 46 px off a 1366x768 screen).
+  function fit() { var t = root.getBoundingClientRect().top + window.scrollY; root.style.height = Math.max(420, window.innerHeight - t) + "px"; room(); }
   fit(); window.addEventListener("resize", fit);
+  var mast = document.querySelector(".masthead");
+  if (mast && window.ResizeObserver) new ResizeObserver(fit).observe(mast);
   // Where the key sits under the panel (a narrow window, or the folded panel), the panel stops above it and scrolls
   // inside, so a long list of filters never runs under it. Beside it, the panel runs full height. On a phone the map's
   // title spans the top, so the panel starts under it.

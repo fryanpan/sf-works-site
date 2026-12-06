@@ -20,6 +20,7 @@ import {
   crowdDays, PAGES,
   DRAFT_NOTE, DATA_READ_ISO,
 } from "../muni.mjs";
+import { peakMap, sameCrowdDays, PEAK_HEAD, PEAK_SCRIPT } from "../muni-peak-maps.mjs";
 import * as lines from "./transportation-muni-lines.mjs";
 import * as optimizer from "./transportation-muni-optimizer.mjs";
 
@@ -214,8 +215,12 @@ h4.sub { font-family: Archivo, "Public Sans", sans-serif; font-size: 1.05rem; li
 .kpis5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 640px) { .kpis5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>`;
+// The crowding map and the by-hour chart read the same weekdays when the refresh has run both on one day; the
+// section then names them once, in the map's caption (one place per fact, docs/product/tool-ux-guidelines.md).
+const sameDays = sameCrowdDays(data.crowdByHour);
+
 export function render() {
-  const body = `${CSS}${LINKS_CSS}
+  const body = `${CSS}${LINKS_CSS}${PEAK_HEAD}
 <h1>Muni Performance Dashboard ${EARLY_PREVIEW}</h1>
 ${DRAFT_NOTE}
 ${LINKS_HTML}
@@ -235,6 +240,8 @@ ${forPeriod(figures)}
 ${cite("The figures", "overview", [SRC_511, SRC_GTFS, SRC_RIDERS, SRC_TFL])}
 
 <h3 class="sec" id="wait-times">Wait Times</h3>
+${peakMap("ewt")}
+${cite("Excess wait map", "excess-wait", [SRC_511, SRC_GTFS])}
 <p>We follow <a href="https://www.sf.gov/resource--2024--transit-and-street-safety-scorecard/percentage-of-evenly-spaced-muni-arrivals/">SFMTA's own split</a>: Connector and Owl lines are infrequent, so we measure them against the timetable. Every other line is frequent, so we measure its wait against the scheduled gap.</p>
 <h4 class="sub" id="how-often">How often your bus comes</h4>
 <figure class="muni-fig">${forPeriod((w) => both((W) => freqChart(W, F.windows[w])))}</figure>
@@ -274,12 +281,14 @@ ${cite("Speed by hour", "hours", [SRC_511])}
 ${cite("Speed", "speed", [SRC_511])}
 
 <h3 class="sec" id="crowding">Crowding</h3>
+${peakMap("crowd", { days: sameDays ? crowdDays(data.crowdByHour) : undefined })}
+${cite("Crowding map", "hours", [SRC_511])}
 ${data.crowdByHour?.hours?.length ? `<h4 class="sub" id="crowd-hours">Buses are most crowded in the afternoon rush</h4>
-<p class="key-line">SFMTA's live occupancy readings, all lines, ${crowdDays(data.crowdByHour)}.</p>
+${sameDays ? "" : `<p class="key-line">SFMTA's live occupancy readings, all lines, ${crowdDays(data.crowdByHour)}.</p>`}
 <figure class="muni-fig">${both((W) => levelsChart(data.crowdByHour.hours, W, { label: "All Muni buses" }))}</figure>
 ${cite("Crowding", "hours", [SRC_511])}` : `<p>No live crowding readings yet.</p>`}
 
-${PERIOD_SCRIPT}`;
+${PERIOD_SCRIPT}${PEAK_SCRIPT}`;
   return page({
     title: "Muni Performance Dashboard",
     description: `On frequent Muni service, riders waited ${minutes(aDef.city.ewt + aDef.city.scheduled)} at the stop in ${span(wDef.months)}, ${minutes(aDef.city.ewt)} more than the schedule, and buses averaged ${mph(wDef.speed.now)}.`,

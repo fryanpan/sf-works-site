@@ -11,7 +11,7 @@
 // window (crowding: the last four weeks of readings; excess wait: the latest month), so the maps don't follow the
 // dashboard's period switch, and their captions name their own dates.
 //
-// MapLibre, its stylesheet and peak.js load only when a map comes within a screen of view, so the page's first load
+// MapLibre, its stylesheet and peak.js load only when a map comes within 200px of view, so the page's first load
 // and its speed budget (tests/page-budget-test.mjs) don't carry them.
 
 import fs from "node:fs";
@@ -136,7 +136,7 @@ export const PEAK_SCRIPT = `<script>
   if (!("IntersectionObserver" in window)) { figs.forEach(go); return; }
   var io = new IntersectionObserver(function (es) {
     es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); go(e.target); } });
-  }, { rootMargin: "100% 0px" });
+  }, { rootMargin: "200px 0px" });
   figs.forEach(function (f) { io.observe(f); });
 })();
 </script>`;

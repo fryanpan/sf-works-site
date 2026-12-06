@@ -9,7 +9,7 @@ Here's what our [Rush-Hour Traffic map](/transportation/side-street-traffic/) sh
 <MapStory map="traffic">
 <MapStep state={{"focus": "busy"}}>
 
-**{{ map.residential_over }} residential blocks carry more than 2 cars a minute at rush hour.** That's {{ map.residential_over_miles }} miles of side streets. A block's figure is counted by [SFMTA](https://www.sfmta.com/TrafficCounts) or a resident's [Telraam](https://telraam.net) counter, modelled from SFCTA's SF-CHAMP travel model, or carried along the street from a count.
+**{{ map.residential_over }} residential blocks carry more than 2 cars a minute at rush hour.** That's {{ map.residential_over_miles }} miles of side streets. Each block's figure is an [SFMTA](https://www.sfmta.com/TrafficCounts) or [Telraam](https://telraam.net) count, SFCTA's SF-CHAMP model, or carried along the street from a count.
 
 </MapStep>
 <MapStep state={{"focus": "busy", "street": "Laguna St", "camera": {"center": [-122.4300, 37.7855], "zoom": 13.7}}}>

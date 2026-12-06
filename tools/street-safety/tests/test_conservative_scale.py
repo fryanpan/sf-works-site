@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests that the side-street traffic map's modelled blocks are conservative (Bryan, 2026-12-06, thread 5guykzy22kx8:
+"""Tests that the side-street traffic map's modelled blocks are conservative (Bryan, 2026-12-06, on the side-street traffic map:
 "I want our modeled streets to be conservative, so can you scale them down enough so that they are conservative").
 
 The rule: at each traffic level, at least 3 in 4 counted residential blocks carry at least the scaled estimate, tested

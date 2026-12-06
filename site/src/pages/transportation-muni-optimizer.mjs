@@ -637,9 +637,10 @@ const SCRIPT = `<script>
   function share(x, m) {
     var s = new URLSearchParams(); s.set("m", st.month); s.set("line", st.line);
     // a link's mix that is held as it was carries only its levels, so a reload or a forward opens that same mix
-    if (st.pin && m && m[1].length) { s.set("u", m[1].join(",")); return s.toString().replace(/%2C/g, ","); }
+    if (st.pin && m && m[1].length) { s.set("u", m[1].join(",")); sfMap.viewTo(s, map); return s.toString().replace(/%2C/g, ","); }
     ["w", "s", "c"].forEach(function (p, g) { if (st.t[g] != null) s.set(p, g === 2 ? st.t[g] : (st.t[g] / 10).toFixed(1)); });
     if (m && m[1].length) s.set("u", m[1].join(","));
+    sfMap.viewTo(s, map);   // the map's view, once the reader has moved it
     return s.toString().replace(/%2C/g, ",");
   }
   // the ten-year cost as a yearly amount, set against what the line costs to run today (Bryan, 2026-11-15: "Either
@@ -651,14 +652,18 @@ const SCRIPT = `<script>
     var bld = m[7] ? (vs ? ". " : "") + "Includes " + money(m[7]) + " to build, spread over " + x.years + " years" : "";
     return '<p class="op-cost">+' + money(yr) + ' a year</p><p class="op-cost-sub">' + vs + bld + "</p>";
   }
-  var map = null, mapLine = null, mapFailed = false, calls = [];
+  var map = null, mapLine = null, mapFailed = false, calls = [], shown = null;
+  function writeUrl(x, m) {
+    shown = [x, m];
+    history.replaceState(null, "", location.pathname + "?" + share(x, m));
+    // the masthead's Share offers this same scenario (layout.mjs listens for sfworks:state)
+    window.dispatchEvent(new CustomEvent("sfworks:state", { detail: "?" + share(x, m) }));
+  }
   function render() {
     var x = cache[st.month + "/" + st.line], p = pick(x), m = x.mixes[p.k], train = x.kind !== "bus", past = st.month !== D.month;
     cards(x, m);
     document.querySelector(".op-sched").textContent = x.schedule ? x.schedule.text : "";
-    history.replaceState(null, "", location.pathname + "?" + share(x, m));
-    // the masthead's Share offers this same scenario (layout.mjs listens for sfworks:state)
-    window.dispatchEvent(new CustomEvent("sfworks:state", { detail: "?" + share(x, m) }));
+    writeUrl(x, m);
     var pe = document.querySelector(".op-past"); pe.hidden = !past;
     if (past) { var tq = new URLSearchParams(share(x, m)); tq.delete("m"); tq.delete("u"); pe.innerHTML = "Numbers from " + monthName(st.month) + ", when this link was shared. <a href=\\"?" + tq.toString() + "\\">See today's numbers</a>"; }
     document.querySelectorAll(".op-k-bus").forEach(function (k) { k.hidden = train; });
@@ -820,6 +825,8 @@ const SCRIPT = `<script>
       try { map = sfMap.create(el, { bounds: bounds(), padding: function () { return 28; }, onReset: function () { map.fitBounds(bounds(), { padding: 28, duration: 400 }); } }); } // Reset refits the view to the line
       catch (err) { map = null; sfMap.fallback(el); }
       if (!map) { mapFailed = true; return; }
+      // a link's map view opens as it was, rather than fitted to the line
+      if (sfMap.keepView(map, function () { if (shown) writeUrl(shown[0], shown[1]); })) mapLine = st.line;
       map.once("load", function () {
         var before = sfMap.under(map);
         ["op-route", "op-lanes", "op-new", "op-new-g", "op-tsp", "op-open", "op-bulb", "op-stop", "op-bb"].forEach(function (s) { map.addSource(s, { type: "geojson", data: sfMap.collection([]) }); });

@@ -9,7 +9,7 @@
 // The map fills the screen below the site header (Bryan, 2026-11-19: "have it take up the full page if possible, and
 // overlay a simpler set of filters on top of it, that can be hidden away"). The filters are one card in the top-left
 // corner that folds to its title: the view, the area, the day and the time of day, with the rest under "More".
-// The key with one headline figure sits beside the panel at the bottom and the corner chart bottom-right; a crash card opens over the
+// The key with one headline figure sits beside the panel at the bottom and the corner chart top-right, the map's buttons under it; a crash card opens over the
 // right side. On a phone the panel starts hidden. The whole state is in the address (#view=stress&hood=...), so a view
 // can be linked.
 
@@ -120,8 +120,25 @@ html:has(.ss) { overflow-x: clip; }
 .ss-panel .ss-top .ss-headhome:empty { display: none; }
 .ss-panel .ss-top .ss-headhome .sm-head { margin: 0; font-size: var(--wa-font-size-xs); line-height: 1.35; }
 .ss-panel .ss-top .ss-headhome .sm-head b { font-size: var(--wa-font-size-s); }
-/* The map's title: what it shows and the years, with the data date under it. */
-.ss .ss-maptitle { top: 10px; left: calc(var(--ss-panel-w) + 20px); max-width: calc(100% - var(--ss-panel-w) - 150px); padding: 6px 12px; }
+/* The map's title: what it shows and the years, with the headline and the data date under it. It is set straight on
+   the map, with no card (Bryan, 2026-12-06: "Panel is a little heavyweight. Please have the title
+   directly on the map without a panel, with the subtitles just below it"): a white halo keeps it readable over the
+   basemap. On a laptop it stops short of the Summary Chart at the top right. */
+.ss .ss-maptitle { top: 10px; left: calc(var(--ss-panel-w) + 20px); max-width: calc(100% - var(--ss-panel-w) - 340px); padding: 2px 4px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.ss .ss-maptitle h1, .ss .ss-maptitle p { text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff, 0 0 12px rgba(255,255,255,0.9); }
+.ss .ss-maptitle .early-preview { text-shadow: none; }
+/* Laptop and tablet: the Summary Chart heads the right column and the map's buttons sit at its foot, above the
+   credit line (Bryan, 2026-12-06: "Move this summary chart up to top right and controls to
+   bottom right"). The chart's height is fixed, so switching its tab or changing a filter moves nothing; a long chart
+   scrolls inside it. A crash card opens over the chart at the top right. */
+@media (min-width: 761px) {
+  .ss .sm-chart { top: var(--ss-chart-top, 10px); bottom: auto; height: min(420px, calc(100% - var(--ss-chart-top, 10px) - 160px)); max-height: none; }
+  .ss .glmap .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
+  .ss .sm-cardslot { right: 10px; }
+}
+/* A tablet in portrait has no room for the title beside the chart: the title runs the map's width and the chart
+   starts under it (room() sets --ss-chart-top). */
+@media (min-width: 761px) and (max-width: 1000px) { .ss .ss-maptitle { max-width: calc(100% - var(--ss-panel-w) - 30px); } }
 .ss .ss-maptitle h1 { margin: 0; font-size: 1.05rem; line-height: 1.25; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--wa-space-xs); }
 .ss .ss-maptitle .early-preview { margin-left: 0; }
 .ss .ss-maptitle .data-updated { margin: 2px 0 0; font-size: var(--wa-font-size-xs); color: var(--sm-muted); }
@@ -754,6 +771,7 @@ const scriptPage = (preset) => `<script>
     layer.style.top = top + "px"; top += layer.offsetHeight + gap;
     panel.style.top = top + "px"; panel.style.maxHeight = (root.clientHeight - top - (ph ? 6 : 10)) + "px";
     if (ph) return;
+    root.style.setProperty("--ss-chart-top", (window.innerWidth <= 1000 ? mt.offsetTop + mt.offsetHeight + gap : 10) + "px");
     var p = panel.getBoundingClientRect(), l = legend.getBoundingClientRect();
     if (l.left < p.right && l.right > p.left) panel.style.maxHeight = Math.max(160, legend.offsetTop - panel.offsetTop - 8) + "px";
   }

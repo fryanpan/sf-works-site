@@ -127,7 +127,13 @@ export function mapStories(text, owner) {
     return `<div class="sm-story" data-story="${name}" ${m.attrs}><div class="sm-story-graphic sm-stage">${stage}</div>` +
       `<div class="sm-story-steps">${steps.join("")}</div></div>`.replace(/\n+/g, " ");
   });
-  return { text: out, stories: n, maps: [...staged] };
+  // The page's own prose may print the same figures outside the blocks (a finding above the first one), when every
+  // block on the page reads one map, so the figure is unambiguous. Anything left unfilled stops the build.
+  let filled = out;
+  if (staged.size === 1) filled = fillFigures(filled, MAPS[[...staged][0]].figures(), owner);
+  if (n && FIGURE.test(filled)) throw new Error(`${owner}: a {{ map.<key> }} outside a <MapStory> on a page with more than one map`);
+  FIGURE.lastIndex = 0;
+  return { text: filled, stories: n, maps: [...staged] };
 }
 
 const STORY_CSS = `<style>

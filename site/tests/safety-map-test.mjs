@@ -1316,6 +1316,8 @@ test("a convenience story frames the full map, fills its figures and carries onl
   assert.ok(a.scripts.includes("sfworks:cm-state") && !a.scripts.includes("SafetyMap.create"));
   assert.equal(a.dates[0], conv.read());
   assert.throws(() => mapStories('<MapStory map="convenience">\n<MapStep state={{}}>\n{{ map.nope_pc }}\n</MapStep>\n</MapStory>', "x.md"), /names no figure/);
+  // a figure in the page's prose, outside the block, is filled from the one map the page reads
+  assert.ok(text.indexOf(f.work_n.toLocaleString("en-US")) < text.indexOf('class="sm-story"'), "the finding comes before the block");
   // the map page takes the story's steps: its hook is in the published page
   const html = convPage.render();
   assert.ok(html.includes('m.type !== "sfworks:cm-state"') && html.includes('classList.add("cm-story")'));

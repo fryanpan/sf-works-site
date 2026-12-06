@@ -62,7 +62,9 @@ function load() {
 const MODE_BITS = [["muni", 1], ["bike", 2], ["walk", 4]];
 
 /** Every figure a step may print, as {key: number}. */
+let figCache = null;
 export function figures() {
+  if (figCache) return figCache;
   const { C } = load();
   const out = {};
   const take = (suffix) => {
@@ -82,7 +84,7 @@ export function figures() {
   C.setModes(7);
   for (let d = 1; d <= 11; d++) { C.setDistrict(d); take(`_d${d}`); }
   C.setDistrict(0);
-  return out;
+  return (figCache = out);
 }
 
 /** The date the map's data was read (the day Muni's schedule was read), for the page's "Data updated" line. */
@@ -145,7 +147,7 @@ const CSS = `<style>
 </style>
 <noscript><style>
 /* Without JavaScript there's no map to scroll over, so the cards read as a plain list at full strength. */
-.sm-step-card > * { opacity: 1; }
+.sm-story[data-frame] .sm-step .sm-step-card > * { opacity: 1; }
 .sm-story[data-frame] .sm-story-graphic { display: none; }
 .sm-story[data-frame] .sm-story-steps { margin-top: 0; padding: 0; }
 .sm-story[data-frame] .sm-step, .sm-story[data-frame] .sm-step:first-child { min-height: 0; padding-top: 6px; padding-bottom: 6px; }

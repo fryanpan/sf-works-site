@@ -7,6 +7,7 @@
 
     uv run tools/street-safety/block-volume-model.py           # fit, cross-validate, write the two outputs
     uv run tools/street-safety/block-volume-model.py --check   # the checks on the files on disk
+    uv run tools/street-safety/block-volume-model.py --rescale # refit only the conservative scale, from the files on disk
 
 Bryan, 2026-12-05, answering "Seek traffic data for uncounted streets" with "Model our own": "Fit a model to our
 counts, about a day of agent work. Rough figures for every grey block, labelled modelled. No cost, no outreach."
@@ -84,19 +85,29 @@ RULES
   Interval: the forest's 10th and 90th percentiles, moved on the log scale by the conformal margin Q so 80% of
   held-out residential counts fall inside; Q is fitted on the leave-one-neighborhood-out residuals. The coverage
   reported is nested (a neighborhood's margin never sees its own blocks), so the check on it can fail.
+  Conservative: Bryan, 2026-12-06, "I want our modeled streets to be conservative, so can you scale them down enough
+  so that they are conservative." Each modelled block's figure is its raw estimate times a factor that depends on the
+  estimate (lib/conservative_scale.py), fitted on the counted residential blocks' neighborhood-held-out estimates so
+  that at each estimate level at least 3 in 4 counted blocks carry at least the scaled figure. The curve is monotone,
+  so a higher raw estimate never maps to a lower figure. The 80% range stays the count's range; its low end is lowered
+  to the figure where it sat above it. The check on it is nested like the interval's: each neighborhood's scaled
+  figures come from a curve fitted on the other neighborhoods.
   Applied to: residential blocks the traffic layer holds with no counted, SF-CHAMP or carried figure (kind none or
   estimated), less the car-free blocks (tools/street-roles/car-free.json). Park, private and other roads the layer
   leaves out stay grey. Rounded to two significant figures, because the model can't tell 1,240 from 1,200.
 
 OUTPUTS
-  data/extract/residential-traffic/modelled.json  per modelled block: cnn, daily, lo, hi; plus the CV results, the
-                                                  feature list and importances, and the conformal margin.
-  out/block-volume-model/cv.json                  every counted block's held-out prediction, for the review.
+  data/extract/residential-traffic/modelled.json  per modelled block: cnn, daily (scaled), raw (the forest's), lo, hi;
+                                                  plus the CV results, the feature list and importances, the conformal
+                                                  margin, and the conservative curve with its held-out test.
+  out/block-volume-model/cv.json                  every counted block's held-out prediction and its nested scaled
+                                                  figure, for the review.
 
 Checks before writing (a failure exits 1 and leaves the old files): >= 1,400 counted blocks and >= 850 residential,
 at least 100 low_batch blocks left out; every distance band with 30 held-out blocks; distance-matched residential R2 >= 0.3;
 6,000 to 8,000 blocks modelled, cnn unique; every daily > 0 with lo <= daily <= hi; residential CV R2 on log daily
->= 0.15 and above the class-median baseline's, and nested interval coverage 0.72 to 0.88; no car-free block or block outside the traffic layer modelled; no counted block modelled. Idempotent: seeds fixed, keys sorted, no run date.
+>= 0.15 and above the class-median baseline's, and nested interval coverage 0.72 to 0.88; no car-free block or block outside the traffic layer modelled; no counted block modelled; the conservative curve monotone, at most 25% of held-out residential counts below their
+nested scaled figure, and every figure at or under its raw estimate. Idempotent: seeds fixed, keys sorted, no run date.
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
@@ -115,6 +126,7 @@ from shapely.geometry import Point, shape
 from shapely.strtree import STRtree
 
 from lib.stable import write_json  # noqa: E402
+from lib import conservative_scale as cscale  # noqa: E402
 
 ROOT = paths.ROOT
 STREETS = "site/data/street-roles/streets.json"
@@ -725,7 +737,7 @@ def build():
     rows = []
     for k, i in enumerate(grey):
         d = sig2(math.exp(pm[k]))
-        rows.append({"cnn": cnn[i], "daily": d, "lo": min(d, sig2(math.exp(pl[k] - Q))), "hi": max(d, sig2(math.exp(ph[k] + Q))),
+        rows.append({"cnn": cnn[i], "daily": d, "raw": d, "lo": min(d, sig2(math.exp(pl[k] - Q))), "hi": max(d, sig2(math.exp(ph[k] + Q))),
                      "hood": str(F["hood"][i])})
     rows.sort(key=lambda r: int(r["cnn"]))
     out = {
@@ -747,7 +759,43 @@ def build():
                  "blocks": cvrows}
 
 
+def conservative(out, cvf):
+    """Scale every modelled figure down by the curve fitted on the counted residential blocks' held-out estimates
+    (lib/conservative_scale.py), and test it nested: each neighborhood's counted blocks scaled by a curve fitted on
+    the other neighborhoods. Reads only `raw`, so a rerun changes nothing."""
+    cv = [r for r in cvf["blocks"] if r["residential"]]
+    pairs = [(r["modelled"], r["counted"]) for r in cv]
+    curve = cscale.fit(pairs)
+    for h in sorted({r["hood"] for r in cv}):
+        c = cscale.fit([(r["modelled"], r["counted"]) for r in cv if r["hood"] != h])
+        for r in cv:
+            if r["hood"] == h:
+                r["scaled"] = int(round(cscale.scaled(c, r["modelled"])))
+    for r in out["blocks"]:
+        r["daily"] = min(r["raw"], sig2(cscale.scaled(curve, r["raw"])))
+        r["lo"] = min(r["lo"], r["daily"])
+
+    def held_out(key):
+        est = [(r[key], r["counted"]) for r in cv]
+        quiet = [(e, c) for e, c in est if c < 1000]
+        shown = [(e, c) for e, c in est if e < 1000]
+        return {"over_share": round(sum(e > c for e, c in est) / len(est), 3),
+                "over_share_counted_under_1000": round(sum(e > c for e, c in quiet) / len(quiet), 3),
+                "over_share_estimate_under_1000": round(sum(e > c for e, c in shown) / len(shown), 3),
+                "median_estimate_over_count": round(float(np.median([e / c for e, c in est])), 2)}
+    out["conservative"] = {
+        "rule": "At each estimate level, at least 3 in 4 counted residential blocks carry at least the scaled figure.",
+        "share_over_max": cscale.SHARE, "curve_estimate_factor": curve,
+        "held_out_raw": held_out("modelled"), "held_out_scaled_nested": held_out("scaled"),
+        "modelled_total_daily_raw": int(sum(r["raw"] for r in out["blocks"])),
+        "modelled_total_daily": int(sum(r["daily"] for r in out["blocks"]))}
+
+
 def check(out):
+    cons = out["conservative"]
+    assert cscale.is_monotone(cons["curve_estimate_factor"]), "the conservative curve isn't monotone"
+    assert cons["held_out_scaled_nested"]["over_share"] <= cscale.SHARE, f"held-out over-estimate share {cons['held_out_scaled_nested']['over_share']}"
+    assert all(r["daily"] <= r["raw"] for r in out["blocks"]), "a scaled figure above its raw estimate"
     rows = out["blocks"]
     assert out["training_blocks"] >= 1400 and out["training_residential"] >= 850, "too few counted blocks"
     assert out["cv"]["residential_distance_matched"]["r2_log"] >= 0.3, "distance-matched R2 under 0.3"
@@ -767,13 +815,21 @@ def check(out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--rescale", action="store_true", help="refit only the conservative scale, from the files on disk")
     a = ap.parse_args()
     if a.check:
         check(read(OUT))
         print("ok")
         return
-    out, cvf = build()
+    if a.rescale:
+        out, cvf = read(OUT), read(CV_OUT)
+        for r in out["blocks"]:
+            r.setdefault("raw", r["daily"])   # a file written before the scale: its daily is the raw estimate
+    else:
+        out, cvf = build()
+    conservative(out, cvf)
     check(out)
+    print(json.dumps(out["conservative"], indent=1))
     os.makedirs(os.path.join(ROOT, os.path.dirname(CV_OUT)), exist_ok=True)
     write_json(os.path.join(ROOT, OUT), out, indent=0, sort_keys=True)
     write_json(os.path.join(ROOT, CV_OUT), cvf, indent=0, sort_keys=True)

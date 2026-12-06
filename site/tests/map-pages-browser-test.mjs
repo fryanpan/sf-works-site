@@ -12,6 +12,7 @@
 //     the same two blocks through tools/travel/convenience-routes-pack.py), every trip type, and on the plain files the
 //     board copy serves, one trip type.
 //   - Convenience map and comfort map as published: load, tap the map, and the panel fills.
+//   - Convenience map, one trip type: each of Bike only, Walk only and the car switch recolours the blocks.
 //   - Their controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense
 //     them on mobile when I scroll down"): scrolled past them, a bar of 44 px or less at the top names the current
 //     choices, and a tap opens the full controls; on a laptop the bar never shows. The comfort map's time of day
@@ -177,6 +178,45 @@ async function panelFills(browser, prof, path, query = "") {
   await page.close();
 }
 
+// one trip type's map follows the Muni, Bike and Walk boxes and the car switch (Bryan, 2026-12-06: "map doesn't change
+// when I change modes to Bike only or Walk only"): each choice recolours the blocks, not only the legend
+async function modesRepaint(browser, prof, path) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + path + "/?kind=grocery");
+  await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 60000 });
+  // the blocks' colours as drawn: the fill source's features, whole city in view
+  const colours = () => page.evaluate(async () => {
+    const map = document.getElementById("map").sfGL;
+    map.jumpTo({ center: [-122.44, 37.76], zoom: 11.5 });
+    await new Promise((ok) => map.once("idle", ok));
+    const c = {}; map.querySourceFeatures("b").forEach((f) => { c[f.properties.i] = f.properties.c; });
+    return c;
+  });
+  const differ = (a, b) => Object.keys(a).filter((i) => i in b && a[i] !== b[i]).length;
+  const box = (v) => page.locator(`#modes-w input[value="${v}"]`);
+  const pick = async (want) => {   // check the boxes in want first, so one always stays checked
+    for (const v of ["1", "2", "4"]) if (want.includes(v) && !(await box(v).isChecked())) await tapEl(page, prof, box(v));
+    for (const v of ["1", "2", "4"]) if (!want.includes(v) && (await box(v).isChecked())) await tapEl(page, prof, box(v));
+    await settle(page, 300);
+  };
+  const all = await colours();
+  check(Object.keys(all).length > 1000, `${prof.label}: the blocks draw (${Object.keys(all).length})`);
+  await pick(["2"]); const bike = await colours();
+  check(differ(all, bike) > 100, `${prof.label}: Bike only recolours the map (${differ(all, bike)} blocks change)`);
+  await pick(["4"]); const walk = await colours();
+  check(differ(bike, walk) > 100, `${prof.label}: Walk only recolours the map (${differ(bike, walk)} blocks change)`);
+  await pick(["1", "2", "4"]); const back = await colours();
+  check(differ(all, back) === 0, `${prof.label}: all three boxes again draws the first map (${differ(all, back)} blocks differ)`);
+  if (await page.locator("#car").count()) {   // the switch's styled track covers its input: tap the label
+    await tapEl(page, prof, page.locator("label.car")); await settle(page, 300);
+    const withCar = await colours();
+    check(differ(all, withCar) > 100, `${prof.label}: the car switch recolours the map (${differ(all, withCar)} blocks change)`);
+  }
+  check(!errors.length, `${prof.label} ${path}: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
 // the compact control bar: hidden until the page scrolls past the controls, then names the choices; a tap opens them
 async function controlBar(browser, prof, path, query, picks) {
   const page = await browser.newPage(prof.ctx);
@@ -228,6 +268,7 @@ for (const name of which) {
   await routeView(browser, prof, RVP);                 // the packed files the public site serves, every trip type
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
+  await modesRepaint(browser, prof, cm.path);
   await panelFills(browser, prof, comfort.path);
   await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);
   await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod", "#dist"]);

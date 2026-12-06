@@ -9,6 +9,7 @@
 //      from the ramp, drawn solid, and SF-CHAMP blocks of the same streets get a colour drawn dashed.
 //   2. Most main-street blocks are coloured, so the map isn't residential only.
 //   3. The legend's title covers every street, and the old Residential / All counted switch is gone.
+//   4. Every coloured block whose figure is not a count (SF-CHAMP, carried, our block model) is dashed, on every street.
 //
 // Run: node tests/side-street-traffic-test.mjs (its own step in .github/workflows/checks.yml)
 
@@ -57,3 +58,15 @@ assert.match(legend[1], /all streets/i, `legend title "${legend[1]}" doesn't cov
 assert.ok(!/id="vcnt"/.test(html), "the All counted switch is still on the page");
 
 console.log(`side-street traffic: ${coloured.length} of ${main.length} main-street blocks coloured; Market and Mission counted blocks solid, modelled dashed`);
+
+// 4. Every figure that isn't a count is drawn dashed, on residential and main streets alike, and every count solid.
+//    p[2] is the figure's kind: 0 counted, 1 SF-CHAMP, 2 carried, 3 none, 4 our block model.
+let dashed = 0;
+D.p.forEach((p, i) => {
+  const t = blockStyle(p, false);
+  if (t.k < 0) return;
+  if (p[2] === 0) assert.equal(t.m, 0, `block ${i}: a count drawn dashed`);
+  else { assert.equal(t.m, 1, `block ${i}: kind ${p[2]} (not a count) drawn solid`); dashed++; }
+});
+assert.ok(D.p.some((p) => typeof p[8] !== "number" && p[2] === 1 && blockStyle(p, false).m === 1), "no residential SF-CHAMP block drawn dashed");
+console.log(`side-street traffic: all ${dashed} coloured blocks without a count are dashed`);

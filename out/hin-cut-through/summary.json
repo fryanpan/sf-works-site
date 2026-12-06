@@ -1,80 +1,80 @@
 {
  "about": "Residential blocks (centerline classcode 5, STREETS layers) and main-street blocks (main_streets) by two-way peak-hour vehicles, by how the volume was found. See tools/street-safety/hin-cut-through.py.",
  "calibration": {
-  "blocks": 549,
-  "class_agree": 151,
-  "class_within_one": 382,
-  "median": 0.1027,
-  "modal_class_guess": 208,
+  "blocks": 592,
+  "class_agree": 160,
+  "class_within_one": 403,
+  "median": 0.1137,
+  "modal_class_guess": 210,
   "note": "counted residential block's daily / its parallel main block's daily (counted or modelled)",
-  "p25": 0.0423,
-  "p75": 0.256
+  "p25": 0.0459,
+  "p75": 0.2706
  },
  "carried_validation": {
-  "floor_held": 519,
-  "floor_held_90_plus": 260,
+  "floor_held": 617,
+  "floor_held_90_plus": 331,
   "note": "next counted block's peak less this block's vehicles, against this block's own count",
-  "pairs": 646,
-  "pairs_floor_90_plus": 370
+  "pairs": 760,
+  "pairs_floor_90_plus": 456
  },
  "champ_vs_count": {
-  "blocks": 103,
-  "median_ratio": 1.722,
-  "pre_2020_blocks": 56,
-  "ratio_p25": 0.655,
-  "ratio_p75": 2.886,
+  "blocks": 122,
+  "median_ratio": 1.733,
+  "pre_2020_blocks": 61,
+  "ratio_p25": 0.855,
+  "ratio_p75": 2.865,
   "refit_since_2020": {
    "applied": false,
-   "block_median": 1.176,
-   "blocks": 7,
+   "block_median": 0.488,
+   "blocks": 19,
    "ci95": [
-    0.345,
-    1.663
+    0.297,
+    1.476
    ],
-   "error_before": 1.712,
-   "error_holdout": 2.314,
-   "factor": 1.1759,
+   "error_before": 2.05,
+   "error_holdout": 2.737,
+   "factor": 0.5643,
    "slow_streets_check": {
     "blocks": 5,
-    "error_after": 3.223,
-    "error_before": 2.741,
-    "median_after": 1.251,
-    "median_before": 1.471
+    "error_after": 2.59,
+    "error_before": 2.838,
+    "median_after": 2.518,
+    "median_before": 1.421
    },
    "street_medians": {
-    "23RD": 1.176,
-    "29TH": 1.663,
-    "COLE": 1.528,
-    "CORBETT": 2.225,
-    "DIAMOND": 0.584,
-    "GOLDEN GATE": 0.167,
-    "SUNNYDALE": 0.345
+    "23RD": 1.136,
+    "29TH": 1.607,
+    "COLE": 1.476,
+    "CORBETT": 0.297,
+    "DIAMOND": 0.564,
+    "GOLDEN GATE": 0.161,
+    "SUNNYDALE": 0.333
    },
    "streets": 7,
    "telraam_check": {
     "blocks": 5,
-    "error_after": 1.234,
-    "error_before": 1.355,
-    "median_after": 1.088,
-    "median_before": 1.279
+    "error_after": 2.19,
+    "error_before": 1.309,
+    "median_after": 2.19,
+    "median_before": 1.236
    }
   },
-  "scale_applied": 0.581,
-  "scale_pre_2020": 0.691,
+  "scale_applied": 0.577,
+  "scale_pre_2020": 0.716,
   "unscaled_classes": {
    "0": 132,
    "1": 121,
-   "2": 240,
-   "3": 250,
-   "4": 214,
-   "5": 56
+   "2": 234,
+   "3": 248,
+   "4": 208,
+   "5": 51
   }
  },
  "classes": [
   {
    "carried": {
     "blocks": 0,
-    "blocks_after_residents": 36,
+    "blocks_after_residents": 35,
     "miles": 0.0,
     "people": 0
    },
@@ -82,22 +82,22 @@
    "daily_from": 0,
    "daily_to": 901,
    "estimated": {
-    "blocks": 739,
-    "blocks_after_residents": 845,
-    "miles": 57.4,
+    "blocks": 733,
+    "blocks_after_residents": 844,
+    "miles": 57.2,
     "people": 10
    },
    "label": "under 1.5 a minute",
    "measured": {
-    "blocks": 427,
-    "blocks_after_residents": 485,
-    "miles": 40.6,
-    "people": 8
+    "blocks": 437,
+    "blocks_after_residents": 496,
+    "miles": 40.2,
+    "people": 7
    },
    "modelled": {
-    "blocks": 219,
-    "blocks_after_residents": 249,
-    "miles": 13.6,
+    "blocks": 225,
+    "blocks_after_residents": 253,
+    "miles": 14.0,
     "people": 9
    },
    "peak_from": 0,
@@ -106,7 +106,7 @@
   {
    "carried": {
     "blocks": 360,
-    "blocks_after_residents": 348,
+    "blocks_after_residents": 349,
     "miles": 25.4,
     "people": 6
    },
@@ -114,22 +114,22 @@
    "daily_from": 901,
    "daily_to": 1802,
    "estimated": {
-    "blocks": 1107,
-    "blocks_after_residents": 1068,
-    "miles": 74.4,
-    "people": 21
+    "blocks": 1096,
+    "blocks_after_residents": 1052,
+    "miles": 73.6,
+    "people": 19
    },
    "label": "1.5 to 3 a minute",
    "measured": {
-    "blocks": 285,
-    "blocks_after_residents": 272,
-    "miles": 28.1,
-    "people": 11
+    "blocks": 306,
+    "blocks_after_residents": 297,
+    "miles": 29.9,
+    "people": 10
    },
    "modelled": {
-    "blocks": 219,
-    "blocks_after_residents": 214,
-    "miles": 12.9,
+    "blocks": 207,
+    "blocks_after_residents": 206,
+    "miles": 12.2,
     "people": 11
    },
    "peak_from": 90,
@@ -137,31 +137,31 @@
   },
   {
    "carried": {
-    "blocks": 410,
+    "blocks": 409,
     "blocks_after_residents": 394,
-    "miles": 25.5,
-    "people": 7
+    "miles": 25.8,
+    "people": 6
    },
    "class": 2,
    "daily_from": 1802,
    "daily_to": 3604,
    "estimated": {
-    "blocks": 623,
-    "blocks_after_residents": 577,
-    "miles": 46.3,
+    "blocks": 610,
+    "blocks_after_residents": 563,
+    "miles": 45.4,
     "people": 8
    },
    "label": "3 to 6 a minute",
    "measured": {
-    "blocks": 303,
-    "blocks_after_residents": 274,
-    "miles": 28.0,
-    "people": 16
+    "blocks": 327,
+    "blocks_after_residents": 293,
+    "miles": 29.3,
+    "people": 17
    },
    "modelled": {
-    "blocks": 263,
-    "blocks_after_residents": 249,
-    "miles": 15.8,
+    "blocks": 261,
+    "blocks_after_residents": 246,
+    "miles": 15.7,
     "people": 17
    },
    "peak_from": 180,
@@ -169,9 +169,9 @@
   },
   {
    "carried": {
-    "blocks": 141,
-    "blocks_after_residents": 133,
-    "miles": 8.3,
+    "blocks": 150,
+    "blocks_after_residents": 141,
+    "miles": 8.7,
     "people": 2
    },
    "class": 3,
@@ -179,21 +179,21 @@
    "daily_to": 7208,
    "estimated": {
     "blocks": 70,
-    "blocks_after_residents": 49,
+    "blocks_after_residents": 50,
     "miles": 6.7,
     "people": 2
    },
    "label": "6 to 12 a minute",
    "measured": {
-    "blocks": 148,
-    "blocks_after_residents": 132,
-    "miles": 11.5,
-    "people": 12
+    "blocks": 168,
+    "blocks_after_residents": 152,
+    "miles": 12.8,
+    "people": 16
    },
    "modelled": {
-    "blocks": 227,
-    "blocks_after_residents": 218,
-    "miles": 13.5,
+    "blocks": 223,
+    "blocks_after_residents": 211,
+    "miles": 13.2,
     "people": 29
    },
    "peak_from": 360,
@@ -208,7 +208,7 @@
    },
    "class": 4,
    "daily_from": 7208,
-   "daily_to": 14416,
+   "daily_to": 14415,
    "estimated": {
     "blocks": 3,
     "blocks_after_residents": 3,
@@ -217,16 +217,16 @@
    },
    "label": "12 to 24 a minute",
    "measured": {
-    "blocks": 15,
-    "blocks_after_residents": 15,
-    "miles": 0.8,
+    "blocks": 16,
+    "blocks_after_residents": 16,
+    "miles": 0.9,
     "people": 2
    },
    "modelled": {
-    "blocks": 85,
-    "blocks_after_residents": 83,
-    "miles": 4.8,
-    "people": 8
+    "blocks": 78,
+    "blocks_after_residents": 78,
+    "miles": 4.3,
+    "people": 7
    },
    "peak_from": 720,
    "peak_to": 1440
@@ -239,8 +239,8 @@
     "people": 0
    },
    "class": 5,
-   "daily_from": 14416,
-   "daily_to": 28832,
+   "daily_from": 14415,
+   "daily_to": 28830,
    "estimated": {
     "blocks": 0,
     "blocks_after_residents": 0,
@@ -271,7 +271,7 @@
     "people": 0
    },
    "class": 6,
-   "daily_from": 28832,
+   "daily_from": 28830,
    "daily_to": null,
    "estimated": {
     "blocks": 0,
@@ -381,24 +381,6 @@
      1120
     ]
    ],
-   "4133000": [
-    [
-     "2019-05-29",
-     6777
-    ],
-    [
-     "2019-05-30",
-     6754
-    ],
-    [
-     "2019-11-06",
-     1117
-    ],
-    [
-     "2019-11-07",
-     1155
-    ]
-   ],
    "601000": [
     [
      "2019-11-06",
@@ -440,54 +422,55 @@
  },
  "count_rows": 8099,
  "count_stats": {
-  "blank_cnn_rows_repeating_cnn_rows_dropped": 293,
+  "blank_cnn_rows_repeating_cnn_rows_dropped": 313,
   "csv_cnn_other_street_or_inactive": 321,
   "failed_count_days": 48,
-  "off_axis_rows_dropped": 8,
-  "placed_by_street_and_cross_streets": 1904,
-  "repeated_rows_dropped": 183,
-  "row_block_pairs": 6241,
+  "off_axis_rows_dropped": 12,
+  "placed_by_street_and_cross_streets": 1936,
+  "placed_by_walking_the_street": 285,
+  "repeated_rows_dropped": 217,
+  "row_block_pairs": 6747,
   "same_day_direction_rows_disagree": 4,
   "two_rows_relabelled_to_block_axis": 10,
-  "unplaced": 842
+  "unplaced": 525
  },
  "coverage": {
   "carried": {
-   "blocks": 915,
-   "miles": 59.3
+   "blocks": 923,
+   "miles": 60.1
   },
   "estimated": {
-   "blocks": 2542,
-   "miles": 185.0
+   "blocks": 2512,
+   "miles": 183.1
   },
   "main": {
    "blocks": 348,
    "miles": 25.7
   },
   "measured": {
-   "blocks": 1179,
-   "miles": 109.0
+   "blocks": 1255,
+   "miles": 113.3
   },
   "modelled": {
-   "blocks": 1013,
-   "miles": 60.5
+   "blocks": 994,
+   "miles": 59.5
   },
   "none": {
-   "blocks": 4417,
-   "miles": 321.2
+   "blocks": 4382,
+   "miles": 319.0
   }
  },
  "estimated_range": {
   "high": {
-   "0": 204,
-   "1": 369,
-   "2": 925,
-   "3": 918,
-   "4": 120,
-   "5": 6
+   "0": 205,
+   "1": 371,
+   "2": 905,
+   "3": 901,
+   "4": 121,
+   "5": 9
   },
   "low": {
-   "0": 2431,
+   "0": 2401,
    "1": 105,
    "2": 6
   }
@@ -521,10 +504,10 @@
   }
  },
  "k": {
-  "count_days": 1351,
+  "count_days": 1388,
   "k": 0.0999,
-  "p25": 0.0885,
-  "p75": 0.1138
+  "p25": 0.0884,
+  "p75": 0.1145
  },
  "main_streets": {
   "blocks": 4418,
@@ -534,127 +517,129 @@
    "note": "undated hwynet_weekday v_1 / SFMTA's SF-CHAMP 2019 Base DAILY_TOT (links >= 5,001 a day only), same directed link"
   },
   "champ_vs_count": {
-   "blocks": 338,
-   "class_agree_scaled_in_sample": 174,
+   "blocks": 343,
+   "class_agree_scaled_in_sample": 176,
    "curve": {
-    "A": 11.7943,
-    "B": 0.7299,
+    "A": 11.3346,
+    "B": 0.7337,
     "applied": "count = A x model^B, model held within 361 to 108835"
    },
    "fit_on": "main-street blocks with a 2014 to 2019 count and an SF-CHAMP figure",
-   "median_ratio": 1.309,
+   "median_ratio": 1.313,
    "ratio_p25": 0.992,
-   "ratio_p75": 1.666,
+   "ratio_p75": 1.661,
    "refit_since_2020": {
     "applied_to": "classcode 4; classcode 2 and 3 and residential-class main blocks keep the 2014 to 2019 fit",
-    "block_median": 0.508,
-    "blocks": 15,
+    "block_median": 0.555,
+    "blocks": 22,
     "by_class_era": {
      "2, 2014 to 2019": {
       "blocks": 28,
       "ci95": [
-       1.097,
-       2.662
+       1.094,
+       2.67
       ],
-      "factor": 1.617,
+      "factor": 1.6118,
       "streets": 4
      },
      "3, 2014 to 2019": {
       "blocks": 109,
       "ci95": [
-       0.852,
-       1.055
+       0.854,
+       1.059
       ],
-      "factor": 0.9993,
+      "factor": 1.0,
       "streets": 29
      },
      "4, 2014 to 2019": {
-      "blocks": 171,
+      "blocks": 174,
       "ci95": [
-       0.758,
-       1.091
+       0.807,
+       1.093
       ],
-      "factor": 0.9144,
+      "factor": 0.9158,
       "streets": 59
      },
      "4, 2022 on": {
-      "blocks": 15,
+      "blocks": 22,
       "ci95": [
-       0.392,
-       1.67
+       0.47,
+       0.715
       ],
-      "factor": 0.5046,
-      "streets": 9
+      "factor": 0.5063,
+      "streets": 11
      },
      "5, 2014 to 2019": {
-      "blocks": 30,
+      "blocks": 32,
       "ci95": [
-       0.612,
-       2.35
+       0.613,
+       2.368
       ],
-      "factor": 1.053,
-      "streets": 10
+      "factor": 0.8467,
+      "streets": 11
      }
     },
     "by_classcode": {
      "2": 0,
      "3": 0,
-     "4": 15
+     "4": 22
     },
     "ci95": [
-     0.392,
-     1.67
+     0.47,
+     0.715
     ],
-    "error_before": 1.982,
-    "error_holdout": 1.438,
-    "factor": 0.5046,
+    "error_before": 1.963,
+    "error_holdout": 1.347,
+    "factor": 0.5063,
     "street_medians": {
-     "CALIFORNIA": 0.984,
-     "CASTRO": 0.486,
-     "FOERSTER": 2.02,
-     "MARIPOSA": 0.392,
-     "PLYMOUTH": 0.376,
-     "PRESIDIO": 0.468,
-     "SILVER": 0.691,
-     "VICENTE": 0.505,
-     "VISITACION": 1.67
+     "36TH": 0.606,
+     "CALIFORNIA": 0.989,
+     "CASTRO": 0.488,
+     "FOERSTER": 2.05,
+     "MARIPOSA": 0.395,
+     "PARNASSUS": 0.484,
+     "PLYMOUTH": 0.378,
+     "PRESIDIO": 0.47,
+     "SILVER": 0.715,
+     "VICENTE": 0.506,
+     "VISITACION": 0.702
     },
-    "streets": 9,
+    "streets": 11,
     "telraam_check": {
      "blocks": 6,
-     "error_after": 1.581,
-     "error_before": 1.933,
-     "median_after": 1.03,
-     "median_before": 0.52
+     "error_after": 1.58,
+     "error_before": 1.93,
+     "median_after": 1.028,
+     "median_before": 0.521
     }
    },
    "scale_by_model_volume": [
     {
-     "curve_at_middle": 1.425,
+     "curve_at_middle": 1.411,
      "from": 0,
      "pairs": 23,
      "scale": 3.683,
      "to": 5000
     },
     {
-     "curve_at_middle": 1.059,
+     "curve_at_middle": 1.053,
      "from": 5000,
      "pairs": 29,
      "scale": 1.19,
      "to": 10000
     },
     {
-     "curve_at_middle": 0.878,
+     "curve_at_middle": 0.876,
      "from": 10000,
-     "pairs": 118,
-     "scale": 0.741,
+     "pairs": 120,
+     "scale": 0.746,
      "to": 20000
     },
     {
      "curve_at_middle": 0.728,
      "from": 20000,
-     "pairs": 168,
-     "scale": 0.72,
+     "pairs": 171,
+     "scale": 0.717,
      "to": null
     }
    ]
@@ -669,8 +654,8 @@
      "people": 0
     },
     "modelled": {
-     "blocks": 121,
-     "miles": 9.5,
+     "blocks": 122,
+     "miles": 9.6,
      "people": 12
     }
    },
@@ -678,9 +663,9 @@
     "class": 1,
     "label": "1.5 to 3 a minute",
     "measured": {
-     "blocks": 19,
-     "miles": 1.5,
-     "people": 1
+     "blocks": 21,
+     "miles": 1.8,
+     "people": 3
     },
     "modelled": {
      "blocks": 89,
@@ -692,42 +677,42 @@
     "class": 2,
     "label": "3 to 6 a minute",
     "measured": {
-     "blocks": 33,
-     "miles": 3.1,
+     "blocks": 36,
+     "miles": 3.3,
      "people": 2
     },
     "modelled": {
-     "blocks": 387,
-     "miles": 22.6,
-     "people": 33
+     "blocks": 392,
+     "miles": 22.9,
+     "people": 35
     }
    },
    {
     "class": 3,
     "label": "6 to 12 a minute",
     "measured": {
-     "blocks": 97,
-     "miles": 7.3,
+     "blocks": 105,
+     "miles": 7.7,
      "people": 9
     },
     "modelled": {
-     "blocks": 1045,
-     "miles": 59.3,
-     "people": 99
+     "blocks": 1037,
+     "miles": 58.8,
+     "people": 100
     }
    },
    {
     "class": 4,
     "label": "12 to 24 a minute",
     "measured": {
-     "blocks": 133,
-     "miles": 10.0,
-     "people": 27
+     "blocks": 143,
+     "miles": 10.5,
+     "people": 31
     },
     "modelled": {
-     "blocks": 1118,
-     "miles": 57.6,
-     "people": 187
+     "blocks": 1104,
+     "miles": 56.9,
+     "people": 180
     }
    },
    {
@@ -739,8 +724,8 @@
      "people": 40
     },
     "modelled": {
-     "blocks": 838,
-     "miles": 43.9,
+     "blocks": 834,
+     "miles": 43.8,
      "people": 208
     }
    },
@@ -753,24 +738,24 @@
      "people": 22
     },
     "modelled": {
-     "blocks": 25,
-     "miles": 1.4,
+     "blocks": 27,
+     "miles": 1.5,
      "people": 13
     }
    }
   ],
   "coverage": {
    "measured": {
-    "blocks": 427,
-    "miles": 30.9
+    "blocks": 450,
+    "miles": 32.3
    },
    "modelled": {
-    "blocks": 3623,
-    "miles": 199.6
+    "blocks": 3605,
+    "miles": 198.6
    },
    "none": {
-    "blocks": 368,
-    "miles": 26.6
+    "blocks": 363,
+    "miles": 26.2
    }
   },
   "divided_blocks": 1656,
@@ -783,48 +768,48 @@
     "p75": 0.078
    },
    "3": {
-    "count_days": 183,
-    "k": 0.0811,
+    "count_days": 184,
+    "k": 0.0812,
     "p25": 0.0737,
-    "p75": 0.0894
+    "p75": 0.0895
    },
    "4": {
-    "count_days": 370,
-    "k": 0.0856,
-    "p25": 0.076,
+    "count_days": 377,
+    "k": 0.0854,
+    "p25": 0.0761,
     "p75": 0.0932
    }
   },
   "miles": 257.1,
   "miles_note": "road miles: a divided road's two centerlines count once",
   "people": {
-   "no_figure": 24,
+   "no_figure": 22,
    "on_main_streets": 679
   }
  },
  "measured_24h_rejected": 14,
  "measured_from_slow_streets": 49,
- "measured_one_dir_doubled": 16,
- "measured_paired": 10,
- "measured_pandemic_only": 148,
+ "measured_one_dir_doubled": 17,
+ "measured_paired": 6,
+ "measured_pandemic_only": 173,
  "measured_years": {
-  "2014": 31,
-  "2015": 159,
+  "2014": 30,
+  "2015": 164,
   "2016": 52,
-  "2017": 230,
+  "2017": 239,
   "2018": 90,
-  "2019": 120,
-  "2020": 110,
-  "2021": 138,
-  "2022": 154,
-  "2023": 67,
+  "2019": 112,
+  "2020": 99,
+  "2021": 164,
+  "2022": 201,
+  "2023": 76,
   "2026": 28
  },
  "people": {
   "at_corners_with_several_legs": 157,
   "main_street_blocks": 27,
   "no_block": 3,
-  "no_data": 27,
+  "no_data": 28,
   "on_residential_streets": 236
  },
  "res_rate": {
@@ -849,10 +834,10 @@
   "counts": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635",
   "housing": "data/extract/census-blocks/2020.json",
   "people": {
-   "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-24]",
-   "fatality_log": "[DataSF dau3-4s8f \u2014 queried 2026-11-22]",
-   "parties": "[DataSF 8gtc-pjc6 \u2014 queried 2026-11-22]",
-   "victims": "[DataSF nwes-mmgh \u2014 queried 2026-11-22]"
+   "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-19]",
+   "fatality_log": "[DataSF dau3-4s8f \u2014 queried 2026-11-19]",
+   "parties": "[DataSF 8gtc-pjc6 \u2014 queried 2026-11-19]",
+   "victims": "[DataSF nwes-mmgh \u2014 queried 2026-11-19]"
   },
   "slow_streets": "data/slow-streets/evaluations.csv",
   "vehicles": "https://api.censusreporter.org/1.0/data/show/acs2024_5yr?table_ids=B25044&geo_ids=140|05000US06075"
@@ -873,7 +858,7 @@
    "rows": [
     {
      "cnn": "805000",
-     "model_peak": 396,
+     "model_peak": 394,
      "next_blocks": [
       "804000"
      ],
@@ -883,12 +868,12 @@
     },
     {
      "cnn": "2414000",
-     "model_peak": 186,
+     "model_peak": 184,
      "next_blocks": [
       "2413000",
       "2415000"
      ],
-     "ratio": 3.23,
+     "ratio": 3.25,
      "telraam": "9000009991",
      "telraam_peak": 600
     },
@@ -905,7 +890,7 @@
     },
     {
      "cnn": "8750201",
-     "model_peak": 457,
+     "model_peak": 455,
      "next_blocks": [
       "8749101",
       "8749201",
@@ -917,20 +902,20 @@
     },
     {
      "cnn": "9273101",
-     "model_peak": 1913,
+     "model_peak": 1916,
      "next_blocks": [
       "9272101",
       "9272201",
       "9274101",
       "9274201"
      ],
-     "ratio": 0.58,
+     "ratio": 0.57,
      "telraam": "9000006079",
      "telraam_peak": 1101
     },
     {
      "cnn": "9768000",
-     "model_peak": 1930,
+     "model_peak": 1932,
      "next_blocks": [
       "9767000",
       "9769000"
@@ -941,7 +926,7 @@
     },
     {
      "cnn": "11453000",
-     "model_peak": 545,
+     "model_peak": 544,
      "next_blocks": [
       "11452000",
       "11454000"

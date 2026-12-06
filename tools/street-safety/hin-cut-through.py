@@ -49,13 +49,16 @@ RULES
   Count dates. Some batches of the CSV carry the wrong YEAR (160 rows labelled February 2020 fall on February
   2021's weekdays); count_years() rebuilds the year from the weekday, day and month, and drops rows it cannot date.
   The pandemic test below reads the rebuilt year.
-  Low batch. A block whose figure rests only on count-days with no peak columns from November 2019 to February 2020
-  is flagged low_batch (LOW_BATCH): most of them read about a fifth of the same block's other counts.
+  Low batch. A count-day from November 2019 to February 2020 with no peak columns (LOW_BATCH) is set aside where it
+  reads under half the same block's counts on other dates, or, with none, under 4 vehicles a day per home fronting the
+  block. The block falls back to its other count, or has none; its row carries set_aside_* and the low_batch flag.
   Count-day errors. A peak share under 3% means the 24-hour figure is wrong (SFMTA's September 2014 Bay Metrics batch
   runs about 5 times high), so that day keeps its peak hour and its daily becomes peak / K. A share over 25% keeps the
   24-hour figure and its peak becomes daily x K. A day with a zero in any direction is a failed count and is dropped.
   Matching a count to a block. The CSV's CNN is used only when the centerline's street name matches PRIMARY_STREET.
-  Otherwise, and where CNN is blank, the row goes to every block with that street and both cross streets.
+  Otherwise, and where CNN is blank, the row goes to every block with that street and both cross streets, and failing
+  that to the one shortest run of up to SPAN_MAX blocks of the street between nodes the two cross streets touch
+  (span_place()), as SFMTA's rows from 2020 on carry no CNN and often name the ends of a run, not of one block.
   Repeated rows. A block-day sums one opposing pair of directions at most. The CSV repeats some counts, in early-2020
   batches as blank-CNN rows under other direction labels, so repeats are dropped and a block-day left with more than
   one pair keeps the pair on the block's own axis (one_pair()).
@@ -176,12 +179,17 @@ KINDS = ("measured", "modelled", "carried", "estimated")
 MATCH_FT, ANGLE, PAR_FT, NEAR_FT, CELL = 60, 20, 660, 60, 500
 OPPOSED = 30     # degrees off antiparallel that two one-way halves of a divided road may run
 DISAGREE = 3     # count-days on one block this many times apart are not averaged (measured())
-# Count-days with no AM or PM peak column from November 2019 to February 2020 (rebuilt dates), all from Quality Counts in
-# SFMTA's CSV. On 13 of the 18 blocks with another count on other dates they read 0.13 to 0.23 of it (Joost Ave, Congo
-# to Detroit, 178 a day in November 2019 against 776 in September 2017); the other 5 read 0.8 to 1.5. The CSV can't
-# say which, so a block whose figure rests only on these days is flagged low_batch, and the block traffic model
-# (block-volume-model.py) neither trains on nor scores it. The map keeps the figure.
+# SFMTA's CSV counts from November 2019 to February 2020 (rebuilt dates), all Quality Counts with no peak columns, read
+# low on some blocks and not others, with no unit slip that would move them alike: of the 17 batch blocks with another
+# SFMTA count outside the window, 12 read 0.13 to 0.23 of it and 5 read 0.82 to 1.52, on dates that mix both. Indiana
+# St, 23rd to 25th, read 2,347, 2,360 and 2,333 a day in 2015 to 2017 and 515 in December 2019. So a batch count-day
+# is set aside only where it is shown wrong (set_aside()): it reads under BATCH_VS_OTHER of the same block's other
+# counts outside the window, or, with no other count, under BATCH_PER_HOME vehicles a day per housing unit fronting
+# the block, which 2% of counted residential blocks outside the window read. The rest stand.
 LOW_BATCH = ((2019, 11, 1), (2020, 2, 29))
+BATCH_VS_OTHER, BATCH_PER_HOME = 0.5, 4.0
+SET_ASIDE = {}   # cnn -> (daily, (y, m), why) for each block whose batch days set_aside() drops, filled by measured()
+SPAN_MAX = 3     # blocks a count row with cross streets that aren't one block's ends may span (span_place())
 # A count on a frontage road or the main road beside it, as a share of the main road's SF-CHAMP daily, that says which
 # roadway was counted (frontage_roads(), main()). Octavia's misfiled counts read 0.05 and 0.65 of the model; the middle
 # half of the main-street count/model ratios fitted below runs from 0.60 to 1.01 (summary main_streets.champ_vs_count).
@@ -211,8 +219,11 @@ FT_LON = FT_LAT * math.cos(math.radians(37.76))
 SUFFIX = {"ST", "AVE", "AV", "BLVD", "DR", "WAY", "WY", "TER", "TERR", "CT", "PL", "LN", "RD", "HWY", "CIR", "CR",
           "ALY", "PLZ", "EXPY", "STWY", "WALK", "PARK", "ROW", "LOOP", "HL", "STREET", "AVENUE", "N", "S", "E", "W",
           "NB", "SB", "EB", "WB"}
-ALIAS = {"SAINT": "ST", "MOUNT": "MT",
-         "HAMPHIRE": "HAMPSHIRE"}   # SFMTA's counts file spells Hampshire St this way on its 2017 rows
+ALIAS = {"SAINT": "ST", "MOUNT": "MT", "HTS": "HEIGHTS",
+         "HAMPHIRE": "HAMPSHIRE",   # SFMTA's counts file spells Hampshire St this way on its 2017 rows
+         # and these on its 2021 and 2022 rows
+         "DELORES": "DOLORES", "SILIMAN": "SILLIMAN", "WASHNGTON": "WASHINGTON", "VISITATION": "VISITACION",
+         "HALLOWAY": "HOLLOWAY", "DELANCY": "DELANCEY"}
 
 
 def check(ok, msg):
@@ -353,6 +364,35 @@ def read_blocks():
         for n in ends:
             nodes[n].add(cnn)
     return blocks, nodes, C.tag
+
+
+def span_place(r, blocks, name_nodes, by_node):
+    """Blocks a count row lies on when its cross streets aren't one block's two ends (SFMTA's rows from 2020 on carry
+    no CNN and often name the streets a run of blocks lies between, or a cross street that meets the street at a
+    node another block's name labels): the one shortest run of the primary street's blocks, at most SPAN_MAX long,
+    from a node the first cross street touches to one the second touches. Two runs as short, or none, place nothing."""
+    st, x1, x2 = base(r["PRIMARY_STREET"]), base(r["CROSS_STREET_1"]), base(r["CROSS_ST_2"])
+    if not (st and x1 and x2) or x1 == x2 or st not in name_nodes:
+        return set()
+    A = name_nodes[st] & name_nodes.get(x1, set())
+    Z = name_nodes[st] & name_nodes.get(x2, set())
+    if not A or not Z or A & Z:
+        return set()
+    paths = {n: [()] for n in A}
+    for _ in range(SPAN_MAX):
+        nxt = collections.defaultdict(list)
+        for n, ps in paths.items():
+            for c in by_node[n]:
+                if blocks[c]["street"] != st:
+                    continue
+                for o in blocks[c]["nodes"]:
+                    if o != n:
+                        nxt[o].extend(p + (c,) for p in ps if c not in p)
+        hit = [p for o in sorted(nxt) if o in Z for p in nxt[o]]
+        if hit:
+            return set(hit[0]) if len(hit) == 1 else set()
+        paths = {o: ps for o, ps in nxt.items() if ps}
+    return set()
 
 
 def place_index(blocks):
@@ -510,6 +550,11 @@ def read_counts(blocks):
     years, date_fix = count_years(rows)
     place = lambda r: (base(r["PRIMARY_STREET"]), frozenset((base(r["CROSS_STREET_1"]), base(r["CROSS_ST_2"]))))  # noqa: E731
     by_place = place_index(blocks)
+    name_nodes, by_node = collections.defaultdict(set), collections.defaultdict(list)
+    for c in sorted(blocks, key=int):
+        for n in blocks[c]["nodes"]:
+            name_nodes[blocks[c]["street"]].add(n)
+            by_node[n].append(c)
     days = collections.defaultdict(lambda: collections.defaultdict(dict))  # cnn -> (y, m, d) -> dir -> (adt, am, pm, dow)
     failed = collections.defaultdict(set)
     pending = collections.defaultdict(lambda: collections.defaultdict(list))  # cnn -> (y, m, d) -> rows, cut by one_pair()
@@ -529,7 +574,11 @@ def read_counts(blocks):
                 stats["csv_cnn_other_street_or_inactive"] += 1
         if not cnns:
             cnns = set(by_place.get(place(r), ()))
-            stats["placed_by_street_and_cross_streets" if cnns else "unplaced"] += 1
+            if cnns:
+                stats["placed_by_street_and_cross_streets"] += 1
+            else:
+                cnns = span_place(r, blocks, name_nodes, by_node)
+                stats["placed_by_walking_the_street" if cnns else "unplaced"] += 1
         key = years[i]
         for cnn in cnns:
             if zero:
@@ -642,13 +691,37 @@ def day_figure(dirs, K):
     return adt, adt * K, "24-hour count x K"
 
 
-def measured(days, failed, blocks, nodes, Kof):
+def set_aside(cnn, dd, failed, Kof, units):
+    """The block's LOW_BATCH count-days shown wrong: under BATCH_VS_OTHER of the median of its other weekday counts
+    outside the window (both counted the same number of directions), or, with none, under BATCH_PER_HOME a day per
+    housing unit fronting the block. Returns (keys, (daily, (y, m), why)) or (set(), None)."""
+    inb = lambda k: LOW_BATCH[0] <= k <= LOW_BATCH[1] and not all(x[1] and x[2] for x in dd[k].values())  # noqa: E731
+    batch = [k for k in dd if k not in failed and inb(k)]
+    if not batch:
+        return set(), None
+    nd = max(len(dd[k]) for k in batch)
+    batch = [k for k in batch if len(dd[k]) == nd]
+    fig = statistics.mean(day_figure(dd[k], Kof(cnn))[0] for k in batch)
+    other = [day_figure(dd[k], Kof(cnn))[0] for k in dd if k not in failed and not inb(k) and len(dd[k]) == nd
+             and not (LOW_BATCH[0] <= k <= LOW_BATCH[1]) and next(iter(dd[k].values()))[3] in WEEKDAY]
+    if other:
+        bad, why = fig < BATCH_VS_OTHER * statistics.median(other), "other"
+    else:
+        u = units.get(cnn, 0.0)
+        bad, why = u >= 1 and fig < BATCH_PER_HOME * u, "homes"
+    return (set(batch), (round(fig), max(batch)[:2], why)) if bad else (set(), None)
+
+
+def measured(days, failed, blocks, nodes, Kof, units):
     """cnn -> counted figure from the block's latest usable count year, and cnn -> the count-days and day figures of
     a block whose days in that year disagree DISAGREE-fold, which gets no count. Kof(cnn) is the block's peak-hour
-    share."""
+    share; units(cnn) the housing units fronting it, for set_aside()."""
     raw, disagree = {}, {}
     for cnn, dd in days.items():
-        valid = [k for k in dd if k not in failed[cnn]]
+        drop, why = set_aside(cnn, dd, failed[cnn], Kof, units)
+        if why:
+            SET_ASIDE[cnn] = why
+        valid = [k for k in dd if k not in failed[cnn] and k not in drop]
         pool = [k for k in valid if not pandemic(k)] or valid
         if not pool:
             continue
@@ -671,9 +744,7 @@ def measured(days, failed, blocks, nodes, Kof):
         hows = sorted({f[2] for f in figs})
         raw[cnn] = {"daily": statistics.mean(f[0] for f in figs), "peak": statistics.mean(f[1] for f in figs), "year": year,
                     "keys": set(wk), "dirs": set(next(iter(dd[k] for k in wk))), "n_days": len(wk), "how": "; ".join(hows),
-                    "pandemic": all(pandemic(k) for k in wk),
-                    "low_batch": all(LOW_BATCH[0] <= k <= LOW_BATCH[1] and not all(x[1] and x[2] for x in dd[k].values())
-                                     for k in wk)}
+                    "pandemic": all(pandemic(k) for k in wk)}
     out = {}
     for cnn, m in raw.items():
         m = dict(m)
@@ -916,6 +987,14 @@ def tel_fields(m):
     return out
 
 
+def aside_fields(cnn):
+    """A row's record of a batch count set aside (set_aside()): low_batch 1, the figure, its month and why."""
+    if cnn not in SET_ASIDE:
+        return {}
+    v, (y, mo), why = SET_ASIDE[cnn]
+    return {"low_batch": 1, "set_aside_daily": v, "set_aside_month": "%04d-%02d" % (y, mo), "set_aside_why": why}
+
+
 def caveats(m, road, split=None):
     """A row's caveats for the map card: `counts_disagree` (SFMTA's count-days on the block read DISAGREE-fold apart,
     so it has no count; their lowest and highest day figures kept as disagree_low and disagree_high), `tel_main` (the
@@ -1150,9 +1229,11 @@ def main():
     KM, kminfo = {}, {}
     for cc in ("2", "3", "4"):
         KM[cc], kminfo[cc] = k_factor(days, blocks, lambda b, cc=cc: b["cls"] == cc, 40, "classcode " + cc)
-    meas, disagree = measured(days, failed, blocks, nodes, lambda c: K)
+    vph = tract_vehicles()
+    units, cars = frontage(blocks, vph)
+    meas, disagree = measured(days, failed, blocks, nodes, lambda c: K, units)
     kmain = lambda c: KM.get(blocks[c]["cls"], KM["4"])  # noqa: E731  (a residential-class main street's block: class 4's)
-    meas_main, disagree_main = measured(days, failed, blocks, nodes, kmain)
+    meas_main, disagree_main = measured(days, failed, blocks, nodes, kmain, units)
     slow, slow_unmatched = slow_streets(blocks, K)
     for cnn, m in slow.items():          # the 2023 evaluation replaces an older count
         if cnn not in meas or meas[cnn]["year"] < 2023:
@@ -1354,9 +1435,6 @@ def main():
         [(meas[x]["daily"], mod[x]["daily"] * RES_PRE) for x in sorted(tel_res, key=int)
          if x in mod and x not in main_like and meas.get(x, {}).get("telraam")], RES_REFIT["factor"])
 
-    vph = tract_vehicles()
-    units, cars = frontage(blocks, vph)
-
     # Carried: walk each counted residential block's street through shared nodes.
     main_node = {n for n, cs in nodes.items() if any(blocks[c]["cls"] in ("1", "2", "3", "4") for c in cs)}
     counted = {c for c in meas if c in res and c not in main_like}
@@ -1447,8 +1525,6 @@ def main():
                                                         ", pandemic-era count" if m["pandemic"] else "")
             row.update(kind="measured", daily=round(m["daily"]), peak=round(m["peak"]), year=m["year"], src=src,
                        pandemic=1 if m["pandemic"] else 0)
-            if m.get("low_batch") and not m.get("slow") and not m.get("telraam"):
-                row["low_batch"] = 1
             row.update(tel_fields(m))
         elif cnn in mod:
             m = mod[cnn]
@@ -1477,6 +1553,7 @@ def main():
             row["excess"] = round(row["peak"] - row["res_peak"])
         if row["kind"] != "main":
             row.update(caveats(meas.get(cnn) if row["kind"] == "measured" else None, "res", disagree.get(cnn)))
+            row.update(aside_fields(cnn))
         rows.append(row)
     check(len({r["cnn"] for r in rows}) == len(rows) == len(res), "one output row per residential block")
 
@@ -1511,6 +1588,7 @@ def main():
         if "peak" in row:
             row["cls"] = cls_of(row["peak"])
         row.update(caveats(mmeas.get(cnn), "main", disagree_main.get(cnn)))
+        row.update(aside_fields(cnn))
         mrows_all.append(row)
     # Few Telraam counters on a main street have an SFMTA count on their block to check them against (the summary's
     # main_vs_sfmta_same_block lists them, and the tel_main card caveat names them). A counter's figure against the

@@ -52,6 +52,20 @@ FEATURES (per block; FEATURES below lists them in order)
   Schools within 1,300 ft and the distance to the nearest.
   Count era: 2014-19, 2020-21 or 2022 on, from the count's year. Every modelled block is predicted in the latest era,
   so a figure reads as a weekday since 2022 (held-out counted blocks keep their own era).
+  Slow Street: the block is an Implemented Slow Street in data/extract/slow-streets/segments.json (DataSF hkz3-itiu);
+  a count taken before the year it was installed reads 0 (by year, so a count in the install year reads 1).
+  Through route: walk the same-named street from each end of the block until a node another arterial (classcode 2 or
+  3) touches, or the street ends. arterial_ends is how many of the two walks reached an arterial (2: a through route
+  between arterials; 0: a dead end or a street that ends at other side streets), run_blocks the blocks between them,
+  end_peak_min the smaller of the two arterials' rush-hour figures when both ends reach one.
+  Grade: the block's average and steepest-100-ft grade, percent (tools/school-trips/street-grades.py, USGS 3DEP lidar).
+
+TESTED AND LEFT OUT (2026-12-05, same leave-one-neighborhood-out test, residential R2 on log daily, 0.219 without):
+SF-CHAMP congestion near the block (AM or PM congested speed over its 3-6 am speed on arterial links within 600 and
+1,500 ft) 0.216; curb parking spaces and spaces per 100 ft (SFMTA parking census 9ivs-nf5y, a driveway proxy) 0.225;
+housing units and people within 350 ft (the block's own two faces) 0.220; OSM turn restrictions at the block's ends
+and OSM barriers on it (diverters) cut the gain from 0.247 to 0.237. Muni is already a feature, but no scored
+residential block has a line, so it can't move them.
 
 RULES
   Training: every counted block (kind measured), any class, so the forest sees the whole range; residential is a
@@ -104,6 +118,8 @@ LANDUSE = "data/extract/asim/example-land-use-sf.csv"
 SCHOOLS = "data/extract/schools/cde-sf.json"
 AREAS = "data/extract/neighborhoods/analysis-neighborhoods.geojson"
 CAR_FREE = "tools/street-roles/car-free.json"
+SLOW = "data/extract/slow-streets/segments.json"
+GRADES = "data/street-grades/grades.json"
 OUT = "data/extract/residential-traffic/modelled.json"
 CV_OUT = "out/block-volume-model/cv.json"
 
@@ -121,7 +137,9 @@ FEATURES = ["cls", "lanes", "lanes_dir", "one_way", "mph", "muni", "length_ft", 
             "street_length_ft", "street_blocks",
             "pop_1300ft", "hu_1300ft", "jobs_1300ft", "retail_food_1300ft",
             "pop_3300ft", "jobs_3300ft", "retail_food_3300ft",
-            "taz_commercial_share", "taz_residential_share", "schools_1300ft", "school_ft", "count_era"]
+            "taz_commercial_share", "taz_residential_share", "schools_1300ft", "school_ft", "count_era",
+            "slow_street", "arterial_ends", "run_blocks", "end_peak_min", "grade_avg", "grade_max"]
+RUN_CAP = 40   # blocks walked along a street each way when looking for an arterial
 
 
 def read(rel):
@@ -373,6 +391,72 @@ def static_features():
         # The count's era: 0 2014-19, 1 2020-21, 2 2022 on. A block with no count is predicted as of today (2).
         "count_era": [era(lay[c].get("year")) if c in lay and lay[c]["kind"] == "measured" else 2 for c in B["cnn"]],
     }
+    # Slow Streets, at the count's time.
+    slow = {r["cnn"]: int(str(r.get("install_date") or "0")[:4] or 0) for r in read(SLOW)["records"] if r.get("status") == "Implemented"}
+    def slow_at(c):
+        if c not in slow:
+            return 0
+        L = lay.get(c)
+        if L and L["kind"] == "measured" and L.get("year"):
+            return 1 if int(L["year"]) >= slow[c] else 0
+        return 1
+    cols["slow_street"] = [slow_at(c) for c in B["cnn"]]
+    # Through route between arterials, along the same street name.
+    by_node = collections.defaultdict(list)
+    for i in range(nb):
+        if B["role"][i] != walk:
+            by_node[B["a"][i]].append(i)
+            by_node[B["b"][i]].append(i)
+    art_node = {n for n, L in by_node.items() if any(B["cls"][k] in (2, 3) for k in L)}
+    peak_at = collections.defaultdict(list)   # node: [(rush hour, block)] of the main-street blocks touching it
+    for n, L in by_node.items():
+        for k in L:
+            r = lay.get(B["cnn"][k])
+            if r and r["road"] == "main" and r.get("peak") and r["kind"] in ("measured", "modelled"):
+                peak_at[n].append((float(r["peak"]), k))
+
+    def node_peak(n, own):
+        """The busiest main-street rush hour at node n, the block's own figure left out (it may be its count)."""
+        return max((pk for pk, k in peak_at[n] if k != own), default=0.0)
+
+    def walk_to_arterial(i, n):
+        """Breadth-first along blocks of the same name from node n, block i left out: (1, blocks walked, that node's
+        rush hour) at the nearest node an arterial touches, else (0, blocks walked, 0). At a fork every branch is
+        tried, so the result doesn't depend on block order."""
+        name = B["name"][i]
+        seen_n, seen_b, front = {n}, {i}, [n]
+        for steps in range(RUN_CAP + 1):
+            hits = sorted(m for m in front if m in art_node)
+            if hits:
+                return 1, steps, max(node_peak(m, i) for m in hits)
+            if steps == RUN_CAP:
+                break
+            nxt = []
+            for m in front:
+                for k in by_node[m]:
+                    if k in seen_b or B["name"][k] != name:
+                        continue
+                    seen_b.add(k)
+                    o = B["b"][k] if B["a"][k] == m else B["a"][k]
+                    if o not in seen_n:
+                        seen_n.add(o)
+                        nxt.append(o)
+            if not nxt:
+                return 0, steps, 0.0
+            front = nxt
+        return 0, RUN_CAP, 0.0
+    ends, runb, endpk = [], [], []
+    for i in range(nb):
+        r1, s1, p1 = walk_to_arterial(i, B["a"][i])
+        r2, s2, p2 = walk_to_arterial(i, B["b"][i])
+        ends.append(r1 + r2)
+        runb.append(s1 + s2 + 1)
+        endpk.append(min(p1, p2) if r1 and r2 else 0.0)
+    cols["arterial_ends"], cols["run_blocks"], cols["end_peak_min"] = ends, runb, endpk
+    G = read(GRADES)["blocks"]
+    assert sum(c in G for c in B["cnn"]) >= 0.98 * nb, "street grades cover too few blocks"
+    cols["grade_avg"] = [G[c][0] if c in G else -1.0 for c in B["cnn"]]
+    cols["grade_max"] = [G[c][1] if c in G else -1.0 for c in B["cnn"]]
     for k, name in enumerate(FEATURES):
         if name in cols:
             X[:, k] = np.asarray(cols[name], dtype=float)
@@ -537,6 +621,11 @@ def build():
             cv["residential_by_size"][name] = {"blocks": int(mk.sum()), "median_modelled_over_counted": round(float(np.median(e)), 2),
                                                "interval_coverage": round(float(((y[mk] >= lo[mk] - q_out[mk]) & (y[mk] <= hi[mk] + q_out[mk])).mean()), 3),
                                                "median_error_share": round(float(np.median(np.abs(e - 1))), 3)}
+    slow_c = F["X"][counted, FEATURES.index("slow_street")] > 0
+    for name, mk in (("slow_streets", res_c & slow_c), ("quiet_under_1000", res_c & (yc < 1000))):
+        assert mk.sum() >= 10, f"{mk.sum()} counted {name} blocks"
+        cv["residential_" + name] = {"blocks": int(mk.sum()),
+                                     "median_modelled_over_counted": round(float(np.median(np.exp(mid[mk]) / yc[mk])), 2)}
     for h in sorted(set(hoods[res_c])):
         mk = res_c & (hoods == h)
         if mk.sum() >= 15:

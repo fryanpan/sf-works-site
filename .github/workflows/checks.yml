@@ -228,6 +228,9 @@ jobs:
       - name: Install the browser and its system libraries (the download is skipped when the cache has it)
         run: npx playwright install --with-deps chromium
         working-directory: site
+      - name: Every tool keeps its view in its URL and shares it; links to a tool use the names it reads
+        run: node tests/url-state-test.mjs
+        working-directory: site
       - name: Speed budgets (every page's weight; the front pages and map tools timed as a mid-range phone on 4G)
         run: node tests/page-budget-test.mjs ${{ matrix.part }}
         working-directory: site

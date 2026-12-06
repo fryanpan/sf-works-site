@@ -254,7 +254,17 @@ const script = (line) => `<script>
   all.forEach(function (c) { w0 = Math.min(w0, c[0]); e0 = Math.max(e0, c[0]); s0 = Math.min(s0, c[1]); n0 = Math.max(n0, c[1]); });
   var map = sfMap.create(el, { bounds: [[w0, s0], [e0, n0]], padding: function () { return 24; } });
   if (!map) return;
-  var metric = ${JSON.stringify(frequent(line) ? "ewt" : "early")};
+  var metric = ${JSON.stringify(frequent(line) ? "ewt" : "early")}, METRIC0 = metric;
+  // What the map shows (?show=) and its view (sfMap.viewTo) in the address, so a shared link opens on them
+  function writeUrl() {
+    var q = new URLSearchParams(location.search);
+    if (metric === METRIC0) q.delete("show"); else q.set("show", metric);
+    sfMap.viewTo(q, map);
+    var s = q.toString() ? "?" + q : "";
+    if (s !== location.search) history.replaceState(null, "", location.pathname + s + location.hash);
+    window.dispatchEvent(new CustomEvent("sfworks:state", { detail: s + location.hash }));
+  }
+  sfMap.keepView(map, writeUrl);
   function color(w) { var r = metric === "ewt" ? D.ramp : metric === "speed" ? D.sramp : D.eramp, t = r.tokens.map(sfMap.token); return ["interpolate", ["linear"], ["get", "e" + w], r.domain[0], t[0], r.domain[1], t[1], r.domain[2], t[2]]; }
   function paint() { var w = window.muniDays(); map.getSource("stops").setData(feats(metric === "ewt" ? D.stops : metric === "speed" ? D.speed : D.early)); map.setFilter("stops", ["has", "e" + w]); map.setPaintProperty("stops", "circle-color", color(w)); }
   function feats(list) { return sfMap.collection(list.map(function (s) {
@@ -266,8 +276,11 @@ const script = (line) => `<script>
     document.querySelectorAll(".ln-metric button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     document.querySelectorAll(".ln-key").forEach(function (k) { k.hidden = k.dataset.m !== metric; });
     if (map.sfLoaded && map.getLayer("stops")) paint();
+    writeUrl();
   }); });
   var pop = { remove: function () {} };
+  var shown = new URLSearchParams(location.search).get("show"), shownB = shown && document.querySelector('.ln-metric button[data-m="' + shown.replace(/[^a-z]/g, "") + '"]');
+  if (shownB && shown !== METRIC0) shownB.click();
   map.once("load", function () {
     var before = sfMap.under(map);
     var R = {}; R[here] = D.route;

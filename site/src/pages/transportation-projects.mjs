@@ -810,9 +810,17 @@ const SCRIPT = `<script>
   var text = document.querySelector("[data-filter-text]");
   var kind = document.querySelector("[data-filter-kind]");
   var plan = document.querySelector("[data-filter-plan]");
-  // The filters survive a page load, so choosing a project that loads its
-  // own page keeps the list as the reader left it.
+  // The filters are in the address (?q=, ?kind=, ?plan=), so a shared link opens
+  // the list filtered as it was (tool UX rule 18), and they survive a page
+  // load, so choosing a project that loads its own page keeps the list as the
+  // reader left it.
   var KEY = "coord-filters";
+  function writeUrl() {
+    var u = new URLSearchParams(location.search);
+    [["q", text.value.trim()], ["kind", kind.value], ["plan", plan.value]].forEach(function (f) { if (f[1]) u.set(f[0], f[1]); else u.delete(f[0]); });
+    var s = u.toString() ? "?" + u : "";
+    if (s !== location.search) history.replaceState(history.state, "", location.pathname + s + location.hash);
+  }
   function filter() {
     var q = (text.value || "").toLowerCase().trim(), k = kind.value, pl = plan.value;
     var head = null, shown = 0;
@@ -824,8 +832,12 @@ const SCRIPT = `<script>
     });
     close();
     try { sessionStorage.setItem(KEY, JSON.stringify({ q: text.value, k: k, pl: pl })); } catch (e) {}
+    writeUrl();
   }
-  try {
+  var u0 = new URLSearchParams(location.search);
+  if (u0.has("q") || u0.has("kind") || u0.has("plan")) {
+    text.value = u0.get("q") || ""; kind.value = u0.get("kind") || ""; plan.value = u0.get("plan") || ""; filter();
+  } else try {
     var saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
     if (saved) { text.value = saved.q || ""; kind.value = saved.k || ""; plan.value = saved.pl || ""; filter(); }
   } catch (e) {}
@@ -836,7 +848,7 @@ const SCRIPT = `<script>
     var code = document.querySelector("[data-share-url]");
     // The canonical address, whatever prefix this copy is served under.
     var here = document.querySelector('link[rel="canonical"]');
-    if (code) code.textContent = here ? here.href : "https://sf-works.org" + location.pathname;
+    if (code) code.textContent = (here ? here.href : "https://sf-works.org" + location.pathname) + location.search;
   }
   function select(a, push) {
     fetch(a.getAttribute("href")).then(function (r) { return r.text(); }).then(function (html) {
@@ -852,7 +864,7 @@ const SCRIPT = `<script>
       document.title = doc.title;
       list.querySelectorAll("a[aria-current]").forEach(function (x) { x.removeAttribute("aria-current"); });
       a.setAttribute("aria-current", "true");
-      if (push) history.pushState(null, "", a.getAttribute("href"));
+      if (push) history.pushState(null, "", a.getAttribute("href") + location.search);
       share();
     });
   }
@@ -993,6 +1005,7 @@ const DESCRIPTION =
 
 export function render() {
   return page({
+    mapTool: true,
     title: "Current Repaving Projects",
     description: DESCRIPTION,
     path,
@@ -1034,6 +1047,7 @@ export function pages() {
     path: projectPath(p),
     file: `transportation/bike/projects/${p.slug}/index.html`,
     html: page({
+      mapTool: true,
       title: `${p.name} · Current Repaving Projects`,
       description: `${p.name}: ${dept(p)}, ${p.phase || "phase not published"}. ${
         p.gap ? "The Biking and Rolling Plan calls for a bikeway its street segments still lack, and the published scope does not mention bike work." : ""

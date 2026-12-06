@@ -1421,4 +1421,30 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.deepEqual(a.dates, [meta.data_updated]);
 });
 
+// The convenience map as a story (src/convenience-map/story.mjs): each block frames the full map in story mode, every
+// figure a step names comes from the map's data, and the page carries the convenience glue, not the safety map's.
+const conv = await import(path.join(ROOT, "site/src/convenience-map/story.mjs"));
+const convPage = await import(path.join(ROOT, "site/src/pages/transportation-convenience-map.mjs"));
+test("a convenience story frames the full map, fills its figures and carries only its own glue", () => {
+  const md = fs.readFileSync(path.join(ROOT, "site/content/transportation/convenience-map/story.md"), "utf8");
+  const { text, stories, maps } = mapStories(md, "convenience story.md");
+  assert.equal(stories, 1);
+  assert.deepEqual(maps, ["convenience"]);
+  assert.equal(text.split('class="cm-story-stage"').length - 1, 1, "one frame slot");
+  assert.ok(text.includes('data-frame="/transportation/convenience-map/?story=1"'));
+  assert.ok(!text.includes("{{"), "every figure filled");
+  const f = conv.figures();
+  assert.ok(text.includes(f.work_n.toLocaleString("en-US")), "the commute figure is the map's own");
+  assert.ok(f.work_pc > 0 && f.work_pc < 100 && f.work_car_pc < f.work_pc, "the car switch lowers the share");
+  const a = storyAssets(maps);
+  assert.ok(a.scripts.includes("sfworks:cm-state") && !a.scripts.includes("SafetyMap.create"));
+  assert.equal(a.dates[0], conv.read());
+  assert.throws(() => mapStories('<MapStory map="convenience">\n<MapStep state={{}}>\n{{ map.nope_pc }}\n</MapStep>\n</MapStory>', "x.md"), /names no figure/);
+  // a figure in the page's prose, outside the block, is filled from the one map the page reads
+  assert.ok(text.indexOf(f.work_n.toLocaleString("en-US")) < text.indexOf('class="sm-story"'), "the finding comes before the block");
+  // the map page takes the story's steps: its hook is in the published page
+  const html = convPage.render();
+  assert.ok(html.includes('m.type !== "sfworks:cm-state"') && html.includes('classList.add("cm-story")'));
+});
+
 console.log(`safety-map-test: ${n} passed`);

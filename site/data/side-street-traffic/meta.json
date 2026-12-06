@@ -131,6 +131,20 @@
   "source": "DataSF nwes-mmgh, via the Street Safety map's reads [DataSF nwes-mmgh \u2014 queried 2026-11-24]",
   "to": "2026-10-31"
  },
+ "main": {
+  "about": "Main and bus street blocks: DataSF classes 2 to 4, and class 5 with a Muni line or on the main-street layer. Counted is SFMTA's count; modelled is SF-CHAMP scaled to SFMTA's counts, or carried along the street from a count; no figure is drawn grey.",
+  "blocks": 5974,
+  "by_kind": {
+   "carried": 166,
+   "estimated": 175,
+   "measured": 629,
+   "modelled": 4123,
+   "none": 881
+  },
+  "counted": 629,
+  "modelled": 4289,
+  "no_figure": 1056
+ },
  "modelled": {
   "about": "Residential blocks with no counted, SF-CHAMP or carried figure, given block-volume-model.py's modelled daily figure; drawn dashed and left out of every total.",
   "blocks": 6247,
@@ -238,7 +252,7 @@
   "blocks": 887,
   "fy21_rows": 123,
   "on_streets": 879,
-  "read": "[DataSF abhw-ffzx \u2014 queried 2026-12-05]",
+  "read": "[DataSF abhw-ffzx \u2014 queried 2026-12-06]",
   "rows": 902,
   "status_blocks": {
    "accepted": 200,

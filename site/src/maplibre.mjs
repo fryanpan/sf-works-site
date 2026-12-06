@@ -326,20 +326,32 @@ export const BROWSER = `
     el.innerHTML = '<p class="glmap-msg">' + (why || "This map needs a browser with WebGL. The figures beside it read the same without it.") + "</p>";
   }
   // The site's map: the basemap, a + / − / Reset group, visible attribution,
-  // and the wheel left to the page unless Ctrl or Cmd is held (a trackpad
-  // pinch sends Ctrl), so a reader scrolling past is not caught zooming. On a
-  // phone one finger scrolls the page and two move the map.
+  // and, on a page that scrolls past it, the wheel left to the page unless
+  // Ctrl or Cmd is held (a trackpad pinch sends Ctrl), so a reader scrolling
+  // past is not caught zooming. On a phone one finger scrolls the page and two
+  // move the map.
+  //
+  // Not on a tool page, whose body element carries data-map-tool (layout.mjs page({
+  // mapTool }), travel-maps.mjs mapPage): there the map is the page, and the
+  // wheel zooms it (Bryan, 2026-12-06, on the Street Safety map: "Why doesn't
+  // the mouse wheel zoom the map?"). A page may still pass cooperative: true
+  // or false, as a scroll story or an embed of a tool does.
   //
   // Not in a frame a board doc draws (the board adds cw-embed=1 to its
   // address). That frame takes no touch until the reader taps "Tap to
   // interact", and it is as tall as its page, so a drag left to the page
   // there scrolls the doc out from under the reader and never moves the map.
   function gated() { return /[?&]cw-embed=1(&|$)/.test(location.search); }
+  function toolPage() { var b = document.body; return !!(b && b.hasAttribute && b.hasAttribute("data-map-tool")); }
+  function cooperative(opts) {
+    if (gated()) return false;
+    return typeof opts.cooperative === "boolean" ? opts.cooperative : !toolPage();
+  }
   function create(el, opts) {
     if (!supported()) { fallback(el); return null; }
     var map = new maplibregl.Map({
       container: el, style: style(), bounds: opts.bounds, fitBoundsOptions: { padding: opts.padding ? opts.padding() : 0 },
-      attributionControl: false, cooperativeGestures: opts.cooperative !== false && !gated(),
+      attributionControl: false, cooperativeGestures: cooperative(opts),
       dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: opts.maxZoom || 18,
       interactive: opts.interactive !== false, fadeDuration: 0,
       // A phone's screen is 3 device pixels to the CSS pixel; the map draws at 2 at most, which still reads sharp and
@@ -404,7 +416,35 @@ export const BROWSER = `
     }); });
     return b;
   }
-  window.sfMap = { create: create, decode: decode, points: points, features: features, collection: collection, grow: grow, growAt: growAt,
+  // The map's view in the page's address, so a shared link opens on the same streets (tool UX rule 18): lat, lng and z
+  // in the query string, as the comfort and convenience maps write them. keepView(map, write) opens the map on the
+  // view a link names, then calls write() after each move once the map has drawn; the tool's own address writer calls
+  // viewTo(q, map) to add the view to its query. A view stays out of the address until the map has moved from its
+  // opening frame, so an untouched map's link stays short. The view is read from the address the page opened at,
+  // since a tool's own writer may rewrite the query before the map exists.
+  var OPENED_AT = location.search;
+  function viewFrom(q) {
+    var lat = parseFloat(q.get("lat")), lng = parseFloat(q.get("lng")), z = parseFloat(q.get("z"));
+    return isFinite(lat) && isFinite(lng) && isFinite(z) ? { center: [lng, lat], zoom: z } : null;
+  }
+  function viewTo(q, map) {
+    ["lat", "lng", "z"].forEach(function (k) { q.delete(k); });
+    if (!map || !map.sfMoved) return q;
+    var c = map.getCenter();
+    q.set("lat", c.lat.toFixed(5)); q.set("lng", c.lng.toFixed(5)); q.set("z", map.getZoom().toFixed(2));
+    return q;
+  }
+  function keepView(map, write) {
+    if (!map) return null;
+    var v = viewFrom(new URLSearchParams(OPENED_AT));
+    if (v) { map.sfMoved = true; map.jumpTo(v); }
+    map.once("idle", function () {
+      if (v) write();
+      map.on("moveend", function () { map.sfMoved = true; write(); });
+    });
+    return v;
+  }
+  window.sfMap = { create: create, viewFrom: viewFrom, viewTo: viewTo, keepView: keepView, decode: decode, points: points, features: features, collection: collection, grow: grow, growAt: growAt,
     token: token, under: under, unitPx: unitPx, near: near, screenBox: screenBox, fallback: fallback };
 })();`;
 

@@ -17,6 +17,8 @@
 //     them on mobile when I scroll down"): scrolled past them, a bar of 44 px or less at the top names the current
 //     choices, and a tap opens the full controls; on a laptop the bar never shows. The comfort map's time of day
 //     picker shows each period's hours, "Weekday PM peak (3:30 to 6:30 pm)" (lib/traffic_periods.py label()).
+//   - The comfort map's layers: the HIN, the selected mode's injuries, the comfort scores (or traffic and speed) and
+//     the all-ages bike network each draw, stack in that order, and the network draws Slow Streets.
 //   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
 //     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
 //     level ... No need to show stairways separately"): seven classes whose counts sum to the scored blocks and
@@ -159,6 +161,58 @@ async function routeView(browser, prof, dir, onlyKinds) {
   await page.goto(BASE + RV + "-stale/?kind=grocery&block=0303013002");
   await page.waitForFunction(() => /updated since/.test(document.getElementById("panel").innerText), null, { timeout: 20000 }).catch(() => {});
   check(/updated since/.test(await page.$eval("#panel", (e) => e.innerText)), `${prof.label}: a page older than its route files asks for a reload`);
+  await page.close();
+}
+
+// The comfort map's layer stack (Bryan, 2026-12-06, thread lxxwxpqqqukr: "first HIN. Then on top of that all injuries
+// involving that mode. And then on top of that our stress map", traffic and speed in one layer, and the all-ages bike
+// network with Slow Streets on top).
+async function comfortLayers(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + comfort.path + "/?mode=bike&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
+  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+  const at = (z, lng, lat) => page.evaluate(async ([z, lng, lat]) => {
+    const map = document.getElementById("map").sfGL;
+    map.jumpTo({ center: [lng, lat], zoom: z });
+    await new Promise((ok) => { map.once("idle", ok); map.triggerRepaint(); });
+    const n = (id) => (map.getLayer(id) ? map.queryRenderedFeatures({ layers: [id] }).length : 0);
+    const on = (id) => !!map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
+    return { hin: n("hin"), inj: n("inj"), heat: on("inj-heat"), bike: n("bike"), walk: n("walk"), corners: n("corners"), vph: n("vph"),
+      fac: n("fac"), slow: map.queryRenderedFeatures({ layers: ["fac"] }).filter((f) => f.properties.sl === 1).length,
+      order: map.getStyle().layers.map((l) => l.id) };
+  }, [z, lng, lat]);
+  let r = await at(15.6, -122.4215, 37.762);
+  check(r.hin > 0, `${prof.label}: the HIN draws (${r.hin})`);
+  check(r.inj > 0, `${prof.label}: injuries to people biking draw as rings at street zoom (${r.inj})`);
+  check(r.bike > 0 && r.corners > 0, `${prof.label}: the comfort scores draw over them (${r.bike} blocks, ${r.corners} corners)`);
+  check(r.fac > 0, `${prof.label}: the all-ages bike network draws (${r.fac})`);
+  const ix = (id) => r.order.indexOf(id);
+  const stack = ["hin", "inj-heat", "vph", "bike", "fac", "corners", "inj"];
+  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs HIN, injury shading, traffic, comfort, bike network, corners, injury rings (${stack.map(ix).join(" ")})`);
+  r = await at(12.3, -122.44, 37.76);
+  check(r.heat, `${prof.label}: at city zoom the injuries are a shading`);
+  check(r.slow > 0, `${prof.label}: the bike network draws Slow Streets (${r.slow} pieces)`);
+  // only the selected mode's injuries: the filter follows the Walking / Biking switch
+  const injFilter = () => page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getFilter("inj")));
+  check((await injFilter()).includes(",1]"), `${prof.label}: the injury layer shows people biking on the biking map`);
+  await page.evaluate(() => document.getElementById("m-walk").click());
+  check((await injFilter()).includes(",0]"), `${prof.label}: and people walking on the walking map`);
+  check(/walking/.test(await page.textContent("#lt-inj")), `${prof.label}: its label says walking`);
+  // traffic and speed replace the comfort scores; turning both off leaves the HIN and injuries
+  const tick = (id, on) => page.evaluate(([id, on]) => { const x = document.getElementById("cx-" + id); x.checked = on; x.dispatchEvent(new Event("change")); }, [id, on]);
+  await tick("vph", true);
+  r = await at(13.5, -122.42, 37.765);
+  check(r.vph > 0 && r.walk === 0 && r.corners === 0, `${prof.label}: Traffic and speed replaces the comfort scores (${r.vph} traffic lines, ${r.walk} blocks, ${r.corners} corners)`);
+  const w = await page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getPaintProperty("vph", "line-width")));
+  check(w.includes('"mph"'), `${prof.label}: the traffic layer's width is speed`);
+  await tick("vph", false);
+  r = await at(13.5, -122.42, 37.765);
+  check(r.vph === 0 && r.walk === 0 && r.hin > 0, `${prof.label}: with neither, the HIN and injuries stand alone`);
+  await tick("cmf", true);
+  await page.waitForFunction(() => !/top=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
+  check(/top=/.test(page.url()) === false, `${prof.label}: the comfort scores are the URL's default (${page.url()})`);
+  check(!errors.length, `${prof.label}: no script errors on the layers (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
 
@@ -350,6 +404,7 @@ for (const name of which) {
   await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);
   await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod", "#dist"]);
   await periodHours(browser, prof);
+  await comfortLayers(browser, prof);
   await comfortScale(browser, prof);
   await browser.close();
 }

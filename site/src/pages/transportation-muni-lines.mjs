@@ -457,6 +457,7 @@ ${hourSection()}
 
 ${PERIOD_SCRIPT}${HOUR_SCRIPT()}${PICKER_SCRIPT}${LIST_SCRIPT}${MAP_HEAD}${ROUTE_JS}${SCRIPT}`;
   return page({
+    mapTool: true,
     title: "Muni Train and Bus Lines",
     description: `Excess wait at every stop on Muni's frequent lines, ${span(wDef.months)}, with the lines ranked.`,
     path,

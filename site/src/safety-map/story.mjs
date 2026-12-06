@@ -27,8 +27,9 @@
 // bottom of the screen on a phone, with a full screen of map between one card and the next. The key and its headline
 // sit bottom-left on a wide screen, the corner chart bottom-right, and a step may set the chart with `chart: {id}`.
 //
-// Each map is an entry in MAPS: the Street Safety map here, and the Walking and Biking Comfort Map from
-// src/comfort-map/story.mjs, which frames the full map and sets its state per step. An entry gives its figures,
+// Each map is an entry in MAPS: the Street Safety map here, the Muni map from src/muni-story.mjs, and the Walking and
+// Biking Comfort Map (src/comfort-map/story.mjs) and the Safe and Convenient Trips map (src/convenience-map/story.mjs),
+// each of which frames the full map and sets its state per step. An entry gives its figures,
 // its stage, the attributes its block carries, and the head and scripts a page with it needs once (storyAssets()).
 //
 // A page with several blocks of one map builds that map once. The first block holds the stage and the later blocks
@@ -41,6 +42,7 @@ import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
 import { STORY as MUNI } from "../muni-story.mjs";
 import { MAP as COMFORT } from "../comfort-map/story.mjs";
+import { MAP as CONVENIENCE } from "../convenience-map/story.mjs";
 import * as traffic from "../traffic-map/story.mjs";
 
 // The maps a story may name. Each gives the figures its steps may print, the date its data was read, its stage (the
@@ -57,6 +59,7 @@ const MAPS = {
   },
   muni: MUNI,
   comfort: COMFORT,
+  convenience: CONVENIENCE,
   // Rush-Hour Traffic on San Francisco Streets (src/traffic-map/).
   traffic: { attrs: ` data-data="${esc(traffic.DATA_URL)}"`, stage: traffic.STAGE, figures: traffic.figures, read: traffic.read, head: traffic.HEAD, scripts: traffic.scripts },
 };
@@ -138,7 +141,13 @@ export function mapStories(text, owner) {
     return `<div class="sm-story" data-story="${name}"${m.attrs}><div class="sm-story-graphic sm-stage">${stage}</div>` +
       `<div class="sm-story-steps">${steps.join("")}</div></div>`.replace(/\n+/g, " ");
   });
-  return { text: out, stories: n, maps: [...staged] };
+  // The page's own prose may print the same figures outside the blocks (a finding above the first one), when every
+  // block on the page reads one map, so the figure is unambiguous. Anything left unfilled stops the build.
+  let filled = out;
+  if (staged.size === 1) filled = fillFigures(filled, MAPS[[...staged][0]].figures(), owner);
+  if (n && FIGURE.test(filled)) throw new Error(`${owner}: a {{ map.<key> }} outside a <MapStory> on a page with more than one map`);
+  FIGURE.lastIndex = 0;
+  return { text: filled, stories: n, maps: [...staged] };
 }
 
 const STORY_CSS = `<style>

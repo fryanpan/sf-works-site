@@ -63,6 +63,9 @@ export function mapPage(dir, { edits = [], fill = {} }) {
   put("__ROOT_TOKENS__", ROOT_TOKENS);
   for (const [k, v] of Object.entries(fill)) put(k, v);
   put("</head>", `${CSS}\n</head>`);
+  // The map fills the page, so the mouse wheel zooms it (sfMap.create, maplibre.mjs).
+  if (!/<\/head>\s*<body[\s>]/.test(html)) throw new Error(`${dir}/page.html: no <body> after </head>`);
+  html = html.replace(/(<\/head>\s*<body)(?=[\s>])/, "$1 data-map-tool");
   for (const [from, to] of edits) put(from, to);
   // The generator's code comments cite the person who asked for each choice; the published page leaves them out.
   html = html.replace(/\/\*[\s\S]*?\*\//g, (c) => (PERSON.test(c) ? "" : c)).replace(/[ \t]*\/\/ [^\n]*/g, (c) => (PERSON.test(c) ? "" : c));

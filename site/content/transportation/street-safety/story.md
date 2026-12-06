@@ -238,4 +238,4 @@ The data we have tries to place each crash into buckets and assign blame to a hu
 
 Other, more progressive street designers (e.g., the Dutch) try to design streets with enough separation so that even when humans make an error or disobey a law, it doesn’t result in a collision, injury, or death.
 
-[Open the full Street Safety map](/transportation/street-safety) to explore it yourself.
+[Open the full Street Safety map](/transportation/street-safety#view=stress) to explore it yourself.

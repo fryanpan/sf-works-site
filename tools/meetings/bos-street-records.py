@@ -53,8 +53,13 @@ ROOT = paths.ROOT
 sys.path.insert(0, HERE)
 from streetnames import corridors, streets_in_order  # noqa: E402
 from lib import stable  # noqa: E402
+from lib import fetch as fetch_lib, pipeline_state  # noqa: E402
 
 OUT = os.path.join(ROOT, "out", "bos-records")
+# sf_legistar.py's exit status when Legistar did not answer, and the source marker recorded failed then.
+TEMPFAIL = 75
+MARKER = "legistar:bos-search"
+STEP = "bos-street-records"
 CACHE = os.path.join(ROOT, ".cache", "bos-records")
 
 # Phrases the Board uses when a street is the subject. Quoted, because an
@@ -188,10 +193,18 @@ def fetch(term, years, refetch):
     # ALLOW_SHORT because a sweep would rather record which phrases Legistar
     # truncated than stop at the first one; the report prints them.
     env = dict(os.environ, SF_LEGISTAR_ALLOW_SHORT="1")
-    subprocess.check_call(
-        [sys.executable, paths.script("sf_legistar.py"),
-         "search", '"%s"' % term, years, tmp],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    try:
+        subprocess.check_call(
+            [sys.executable, paths.script("sf_legistar.py"),
+             "search", '"%s"' % term, years, tmp],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    except subprocess.CalledProcessError as exc:
+        if exc.returncode == TEMPFAIL:
+            # Legistar did not answer: nothing is written, the step keeps its last good report and the run goes on
+            # (lib/fetch.upstream_failed). On 2026-12-06 a dropped connection here stopped the whole site refresh.
+            fetch_lib.upstream_failed(MARKER, ConnectionError("Legistar search %r %s did not answer" % (term, years)),
+                                      step=STEP)
+        raise
     rows = json.load(open(tmp, encoding="utf-8"))
     still = json.load(open(tmp + ".capped", encoding="utf-8"))
     os.remove(tmp)
@@ -446,6 +459,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     fresh = years[-2:] if a.update else ()
     files, counts, capped = collect(years, a.refetch, fresh)
+    pipeline_state.record(MARKER, "checked", detail="searched %s; %d files" % (", ".join(fresh) or "cache only", len(files)))
     records, dropped, address_only, offtopic = to_records(files, a.refetch)
     missed = selfcheck(files, records)
 

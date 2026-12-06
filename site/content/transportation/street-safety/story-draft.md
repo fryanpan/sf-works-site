@@ -59,7 +59,7 @@ The same streets by cars at the busiest hour. Of the {{ map.residential_with_fig
 </MapStep>
 <MapStep state={{"view": "injuries", "hin": ["2024"]}}>
 
-**What to do instead:** rank by crash type, and treat every place with that type. [Open the full map](/transportation/street-safety) to explore it yourself.
+**What to do instead:** rank by crash type, and treat every place with that type. [Open the full map](/transportation/street-safety#chart=by-cause) to explore it yourself.
 
 </MapStep>
 </MapStory>

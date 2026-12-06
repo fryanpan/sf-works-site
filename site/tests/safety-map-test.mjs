@@ -682,6 +682,29 @@ const KNOWN_TAGS = new Set(["130659428", "140193002", "140249172", "140791032", 
   "180153947", "200062066", "210410176", "220172827", "230791451", "230807343", "260402349",
   "2022710", "2172013", "2818033", "3603483", "3727076", "3748450", "3992622", "4490582", "4789160", "4892430", "5114026", "5427489"]);
 
+// Every card's layout, worked out once for the two checks below and spread over the machine's cores: CrashCards.layout
+// draws the whole diagram, and over all 66,000 cards it takes about 200 s on one core. It is a pure function of the
+// card (its only cache, EXT, is keyed by glyph and scale), so each worker's copy of crash-cards.js gives the same layout.
+const LAYOUTS = new Map();
+{
+  const { Worker } = await import("node:worker_threads");
+  const os = await import("node:os");
+  const src = fs.readFileSync(path.join(ROOT, "site/src/safety-map/crash-cards.js"), "utf8") + "\nthis.CrashCards = CrashCards;";
+  const ids = Object.keys(CARDS).sort(), nw = Math.max(1, Math.min(os.availableParallelism(), 8));
+  const WORKER = `const { parentPort, workerData } = require("node:worker_threads"); const vm = require("node:vm");
+    const cc = {}; vm.createContext(cc); vm.runInContext(workerData.src, cc);
+    parentPort.postMessage(workerData.cards.map(([id, g]) => [id, cc.CrashCards.layout(g)]));`;
+  const parts = await Promise.all(Array.from({ length: nw }, (_, w) => new Promise((ok, fail) => {
+    const cards = ids.filter((_, j) => j % nw === w).map((id) => [id, CARDS[id].g]);
+    const worker = new Worker(WORKER, { eval: true, workerData: { src, cards } });
+    worker.once("message", ok);
+    worker.once("error", fail);
+    worker.once("exit", (code) => code && fail(new Error(`layout worker ${w} exited ${code}`)));
+  })));
+  for (const part of parts) for (const [id, L] of part) LAYOUTS.set(id, L);
+  assert.equal(LAYOUTS.size, ids.length, "a layout for every card");
+}
+
 test("the diagram check catches a vehicle off the road and an arrow across it", () => {
   const road = [["A St", [[-120, 0], [120, 0]]]], frame = [-130, -98, 130, 98];
   assert.deepEqual(drawingFaults({ R: 13, frame, roads: road, items: [{ n: 1, kind: "a", m: "s", gp: [-50, 6], pts: [[-38, 6], [12, 6]] }] }), []);
@@ -694,7 +717,7 @@ test("no crash card draws a vehicle off the road, out of the frame, or across it
   const bad = [], known = [];
   let drawn = 0;
   for (const id of Object.keys(CARDS).sort()) {
-    const L = cc.CrashCards.layout(CARDS[id].g);
+    const L = LAYOUTS.get(id);
     drawn += L.items.length;
     for (const f of drawingFaults(L)) (KNOWN_DRAWING.has(id) ? known : bad).push(`${id} ${f}`);
   }
@@ -708,7 +731,7 @@ test("every number tag on a crash card sits nearer its own party's icon than any
   const bad = [], stacked = new Set(), knownTags = [];
   let tags = 0;
   for (const id of Object.keys(CARDS).sort()) {
-    const L = cc.CrashCards.layout(CARDS[id].g);
+    const L = LAYOUTS.get(id);
     for (const it of L.items) {
       assert.ok(it.tag, `${id} party ${it.n}: no tag`);
       tags++;
@@ -1355,6 +1378,32 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.ok(a.scripts.includes('.sm-story[data-story="comfort"]') && a.scripts.includes("scrollama"));
   assert.ok(!a.scripts.includes("SafetyMap.create"));
   assert.deepEqual(a.dates, [meta.data_updated]);
+});
+
+// The convenience map as a story (src/convenience-map/story.mjs): each block frames the full map in story mode, every
+// figure a step names comes from the map's data, and the page carries the convenience glue, not the safety map's.
+const conv = await import(path.join(ROOT, "site/src/convenience-map/story.mjs"));
+const convPage = await import(path.join(ROOT, "site/src/pages/transportation-convenience-map.mjs"));
+test("a convenience story frames the full map, fills its figures and carries only its own glue", () => {
+  const md = fs.readFileSync(path.join(ROOT, "site/content/transportation/convenience-map/story.md"), "utf8");
+  const { text, stories, maps } = mapStories(md, "convenience story.md");
+  assert.equal(stories, 1);
+  assert.deepEqual(maps, ["convenience"]);
+  assert.equal(text.split('class="cm-story-stage"').length - 1, 1, "one frame slot");
+  assert.ok(text.includes('data-frame="/transportation/convenience-map/?story=1"'));
+  assert.ok(!text.includes("{{"), "every figure filled");
+  const f = conv.figures();
+  assert.ok(text.includes(f.work_n.toLocaleString("en-US")), "the commute figure is the map's own");
+  assert.ok(f.work_pc > 0 && f.work_pc < 100 && f.work_car_pc < f.work_pc, "the car switch lowers the share");
+  const a = storyAssets(maps);
+  assert.ok(a.scripts.includes("sfworks:cm-state") && !a.scripts.includes("SafetyMap.create"));
+  assert.equal(a.dates[0], conv.read());
+  assert.throws(() => mapStories('<MapStory map="convenience">\n<MapStep state={{}}>\n{{ map.nope_pc }}\n</MapStep>\n</MapStory>', "x.md"), /names no figure/);
+  // a figure in the page's prose, outside the block, is filled from the one map the page reads
+  assert.ok(text.indexOf(f.work_n.toLocaleString("en-US")) < text.indexOf('class="sm-story"'), "the finding comes before the block");
+  // the map page takes the story's steps: its hook is in the published page
+  const html = convPage.render();
+  assert.ok(html.includes('m.type !== "sfworks:cm-state"') && html.includes('classList.add("cm-story")'));
 });
 
 console.log(`safety-map-test: ${n} passed`);

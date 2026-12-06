@@ -234,8 +234,38 @@ export function render() {
 ${SCEN_JS}
 (function () {
   var BASE = ${inlineJson(path)};
-  var st = { area: ${inlineJson(FIRST.slug)}, trip: "w", line: null, S: { lines: {}, newRoute: false } };
+  var FIRST = ${inlineJson(FIRST.slug)};
+  var st = { area: FIRST, trip: "w", line: null, S: { lines: {}, newRoute: false } };
   var D, M, map, base, baseMins;
+  // The view in the address (tool UX rule 18): area, trip, the selected line, each changed line as
+  // id~buses per hour~faster %~a(rea) or l(ine)~fewer stops, the new route, and the map's view (sfMap.viewTo).
+  var Q0 = new URLSearchParams(location.search);
+  if (Q0.get("area") && document.querySelector('#ap-area option[value="' + Q0.get("area").replace(/[^a-z0-9-]/g, "") + '"]')) st.area = Q0.get("area");
+  if (Q0.get("trip") === "h") st.trip = "h";
+  function fromUrl() {
+    var ids = D.lines.map(function (l) { return l.id; });
+    if (ids.indexOf(Q0.get("line")) >= 0) st.line = Q0.get("line");
+    (Q0.get("chg") || "").split(",").forEach(function (c) {
+      var f = c.split("~"), id = decodeURIComponent(f[0] || "");
+      if (ids.indexOf(id) < 0) return;
+      st.S.lines[id] = { k: Math.min(3, Math.max(1, +f[1] || 1)), p: Math.min(30, Math.max(0, +f[2] || 0)), scope: f[3] === "l" ? "line" : "area", stops: f[4] === "1" };
+    });
+    st.S.newRoute = Q0.get("new") === "1" && !!D.newRoute;
+  }
+  function writeUrl() {
+    var q = new URLSearchParams(location.search);
+    ["area", "trip", "line", "chg", "new"].forEach(function (k) { q.delete(k); });
+    if (st.area !== FIRST) q.set("area", st.area);
+    if (st.trip !== "w") q.set("trip", st.trip);
+    if (D && D.lines.length && st.line !== D.lines[0].id) q.set("line", st.line);
+    var chg = Object.keys(st.S.lines).map(function (id) { var x = st.S.lines[id]; return [encodeURIComponent(id), x.k, x.p, x.scope === "line" ? "l" : "a", x.stops ? 1 : 0].join("~"); });
+    if (chg.length) q.set("chg", chg.join(","));
+    if (st.S.newRoute) q.set("new", "1");
+    if (map) sfMap.viewTo(q, map);
+    var s = q.toString() ? "?" + q : "";
+    if (s !== location.search) history.replaceState(null, "", location.pathname + s + location.hash);
+    window.dispatchEvent(new CustomEvent("sfworks:state", { detail: s + location.hash }));
+  }
   var fmt = function (x) { return Math.round(x).toLocaleString("en-US"); };
   var pct = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "0%"; };
   function load(slug, then) {
@@ -260,6 +290,7 @@ ${SCEN_JS}
     document.getElementById("ap-st-row").style.visibility = L && L.stopsDropped ? "visible" : "hidden";
     document.getElementById("ap-new").checked = st.S.newRoute;
     document.getElementById("ap-new").disabled = !D.newRoute;
+    writeUrl();
   }
   function update() {
     var mins = scenario(D, M, st.S), T = tally(D, mins)[st.trip], T0 = base[st.trip];
@@ -300,9 +331,10 @@ ${SCEN_JS}
     D.outline.forEach(function (r) { r.forEach(function (c) { xs.push(c[0]); ys.push(c[1]); }); });
     return [[Math.min.apply(null, xs), Math.min.apply(null, ys)], [Math.max.apply(null, xs), Math.max.apply(null, ys)]];
   }
-  function setArea(data) {
+  function setArea(data, opening) {
     D = data; M = leverMaps(D); baseMins = scenario(D, M, { lines: {} }); base = tally(D, baseMins);
     st.S = { lines: {}, newRoute: false }; st.line = D.lines.length ? D.lines[0].id : null;
+    if (opening) fromUrl();
     document.getElementById("ap-new-l").textContent = D.newRoute ? "New direct route, " + D.newRoute.miles.toFixed(1) + " mi" : "New direct route";
     if (map && map.sfLoaded) {
       map.getSource("area").setData({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: D.outline } });
@@ -327,8 +359,12 @@ ${SCEN_JS}
   document.getElementById("ap-st").addEventListener("change", function (e) { setLine({ stops: e.target.checked }); });
   document.getElementById("ap-new").addEventListener("change", function (e) { st.S.newRoute = e.target.checked; update(); });
   document.getElementById("ap-reset").addEventListener("click", function () { st.S = { lines: {}, newRoute: false }; update(); });
-  setArea(window.AP_DATA[st.area]);
+  document.getElementById("ap-area").value = st.area;
+  document.querySelectorAll("[data-trip]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.trip === st.trip)); });
+  load(st.area, function (data) {
+  setArea(data, true);
   map = sfMap.create(document.getElementById("ap-map"), { bounds: bounds(), padding: function () { return 30; } });
+  sfMap.keepView(map, writeUrl);
   if (map) map.on("load", function () {
     map.addSource("area", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: D.outline } } });
     map.addSource("lines", { type: "geojson", data: sfMap.collection([]) });
@@ -346,9 +382,11 @@ ${SCEN_JS}
       return { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: l.shape } }; })));
     update();
   });
+  });
 })();
 </script>`;
   return page({
+    mapTool: true,
     title: draftTitle("Muni Changes for a Neighborhood"),
     description: "Change the Muni lines that serve a San Francisco neighborhood and see how many more residents get a Muni trip convenient compared with driving.",
     path,

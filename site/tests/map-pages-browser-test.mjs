@@ -11,7 +11,12 @@
 //     The view runs twice: on the packed files the public site serves (tests/fixtures/convenience-map-routes-packed/,
 //     the same two blocks through tools/travel/convenience-routes-pack.py), every trip type, and on the plain files the
 //     board copy serves, one trip type.
+//   - Convenience map on the dev server (scripts/dev-render.mjs, the board's staging copy): opened
+//     with a block in its address, then a tap on another block, and each draws its route. The route files come from
+//     the packed fixtures, stamped as the page's own build.
 //   - Convenience map and comfort map as published: load, tap the map, and the panel fills.
+//   - The mouse wheel, with no Ctrl or Cmd held, zooms the map on a full-screen tool (the Street Safety Map and the
+//     comfort map), in Chromium with a mouse (Bryan, 2026-12-06: "Why doesn't the mouse wheel zoom the map?").
 //   - Convenience map, one trip type: each of Bike only, Walk only and the car switch recolours the blocks.
 //   - Their controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense
 //     them on mobile when I scroll down"): scrolled past them, a bar of 44 px or less at the top names the current
@@ -28,11 +33,13 @@
 //     wrapping options on desktop"): each period, picked, shows whole on one line of the menu.
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
-// tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] (both by default). Needs Playwright's
+// tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
+// runs the Street Safety layout checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
 
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit, devices } from "playwright";
@@ -42,15 +49,18 @@ const FIX = nodePath.join(HERE, "fixtures", "convenience-map-routes");
 const FIX_PACKED = nodePath.join(HERE, "fixtures", "convenience-map-routes-packed");
 const cm = await import("../src/pages/transportation-convenience-map.mjs");
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
+const safety = await import("../src/pages/transportation-street-safety.mjs");
 
 // -- the pages, served from memory -----------------------------------------------------------------------------
 const files = new Map();
 const typeOf = (p) => (p.endsWith(".json") ? "application/json" : p.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8");
 const add = (p, body, type) => files.set(p, { body: Buffer.isBuffer(body) ? body : Buffer.from(body), type: type || typeOf(p) });
-for (const m of [cm, comfort]) {
+for (const m of [cm, comfort, safety]) {
   add(m.path + "/", await m.render(), "text/html; charset=utf-8");
   for (const pg of await m.pages()) add(pg.path, pg.html, typeOf(pg.path));
 }
+add(safety.path + "/", safety.render(), "text/html; charset=utf-8");
+for (const pg of safety.pages()) if (!pg.path.startsWith(safety.path + "/view/")) add(pg.path, pg.html ?? pg.body ?? pg.content, typeOf(pg.path));
 // the route view: the published page with the route files switched on (or, with routes.json, switched to the real
 // build's), stamped as the fixture's version.json is
 // (the page's data is data.json beside it, src/pages/transportation-convenience-map.mjs)
@@ -68,8 +78,22 @@ for (const [dir, fix] of [[RV, FIX], [RV + "-stale", FIX], [RVP, FIX_PACKED]]) {
   for (const [p, f] of files) if (p.startsWith(cm.path + "/rows/")) add(dir + p.slice(cm.path.length), f.body, "application/json");
   for (const f of fs.readdirSync(nodePath.join(fix, "routes"))) add(dir + "/routes/" + f, fs.readFileSync(nodePath.join(fix, "routes", f)), "application/json");
 }
-const server = http.createServer((req, res) => {
-  const f = files.get(decodeURIComponent(new URL(req.url, "http://x").pathname));
+// the dev server's renderer under /dev, with the packed fixtures as its route files, stamped as the page's build
+const DEV = "/dev", DEV_ROUTES = fs.mkdtempSync(nodePath.join(os.tmpdir(), "cm-dev-routes-"));
+for (const f of fs.readdirSync(nodePath.join(FIX_PACKED, "routes"))) fs.copyFileSync(nodePath.join(FIX_PACKED, "routes", f), nodePath.join(DEV_ROUTES, f));
+const ROUTES_V = JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "convenience-map", "routes.json"), "utf8")).v;
+fs.writeFileSync(nodePath.join(DEV_ROUTES, "version.json"), JSON.stringify({ v: ROUTES_V }));
+process.env.CONVENIENCE_ROUTES_DIR = DEV_ROUTES;
+const devRender = await import("../scripts/dev-render.mjs");
+const server = http.createServer(async (req, res) => {
+  const pathname = new URL(req.url, "http://x").pathname;
+  if (pathname.startsWith(DEV + "/")) {
+    const r = await devRender.respond(new Request("http://x" + req.url.slice(DEV.length) + (req.url.includes("?") ? "&" : "?") + "noreload"));
+    res.writeHead(r.status, { "content-type": r.headers.get("content-type") || "text/plain" });
+    res.end(Buffer.from(await r.arrayBuffer()));
+    return;
+  }
+  const f = files.get(decodeURIComponent(pathname));
   if (!f) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { "content-type": f.type, "cache-control": "no-store" });
   res.end(f.body);
@@ -217,6 +241,34 @@ async function comfortLayers(browser, prof) {
   await page.close();
 }
 
+// the dev server (the board's staging copy) serves the route files: the block in the address draws its route, and so
+// does a block tapped after it (Bryan, 2026-12-06: "Showing routing when I choose a census tract
+// doesn't work?")
+async function devServerRoutes(browser, prof) {
+  check(cm.routesOn, `the convenience map draws routes (data/convenience-map/routes.json matches its blocks)`);
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + DEV + cm.path + "/?kind=caltrain&block=0171022002");
+  await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 120000 });
+  const routeIn = () => page.waitForFunction(() => /Census block/.test(document.getElementById("panel").innerText) && !/Loading the route/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
+  await routeIn(); await settle(page);
+  let panel = await page.$eval("#panel", (e) => e.innerText);
+  check(!/didn't load|updated since/.test(panel), `${prof.label} dev server: the address's block loads its route (${panel.replace(/\s+/g, " ").slice(0, 80)})`);
+  check(await rendered(page, ROUTE_LAYERS) > 0, `${prof.label} dev server: the address's block draws its route`);
+  const pt = await blockPoint(page, 3261);
+  check(pt, `${prof.label} dev server: block 3261 is on the map`);
+  if (pt) {
+    await tapAt(page, prof, pt);
+    await page.waitForFunction(() => /0303013002/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
+    await routeIn(); await settle(page);
+    panel = await page.$eval("#panel", (e) => e.innerText);
+    check(/0303013002/.test(panel) && !/didn't load|updated since/.test(panel), `${prof.label} dev server: the tapped block loads its route (${panel.replace(/\s+/g, " ").slice(0, 80)})`);
+    check(await rendered(page, ROUTE_LAYERS) > 0, `${prof.label} dev server: the tapped block draws its route`);
+  }
+  check(!errors.length, `${prof.label} dev server: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
 async function panelFills(browser, prof, path, query = "") {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -333,6 +385,58 @@ async function periodHours(browser, prof) {
   await page.close();
 }
 
+// a tool page's map: a plain wheel turn over it, no Ctrl or Cmd, changes its zoom
+async function wheelZooms(browser, prof, path) {
+  const page = await browser.newPage(prof.ctx);
+  await page.goto(BASE + path + "/");
+  await page.waitForFunction(() => { const m = document.querySelector(".maplibregl-map"); return m && m.sfGL && m.sfGL.sfLoaded; }, null, { timeout: 60000 });
+  const z0 = await page.$eval(".maplibregl-map", (m) => m.sfGL.getZoom());
+  const b = await page.$eval(".maplibregl-map", (m) => { const r = m.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(b.x, b.y);
+  for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -200); await settle(page, 150); }
+  await settle(page, 600);
+  const z1 = await page.$eval(".maplibregl-map", (m) => m.sfGL.getZoom());
+  check(z1 > z0 + 0.1, `${prof.label} ${path}: a plain mouse wheel zooms the map (zoom ${z0.toFixed(2)} to ${z1.toFixed(2)})`);
+  await page.close();
+}
+
+// The Street Safety map's overlays. On a laptop the Summary Chart heads the right column and the map's buttons sit at
+// its foot, both on the one screen, and the chart keeps its place and size whatever tab it shows (Bryan, 2026-12-06:
+// "Move this summary chart up to top right and controls to bottom right"). The title is set on
+// the map with no card behind it (the same day: "Panel is a little heavyweight"), and covers neither the
+// chart nor the map's buttons, on a laptop or a phone.
+async function safetyLayout(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  await page.goto(BASE + safety.path + "/");
+  await page.waitForFunction(() => { const c = document.querySelector("[data-chart]"); return c && !c.hidden && c.querySelector(".sm-chart-pick option"); }, null, { timeout: 60000 });
+  await settle(page, 1500);
+  const box = (q) => page.$eval(q, (e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; });
+  const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const vw = page.viewportSize().width, vh = page.viewportSize().height;
+  const title = await box("[data-maptitle]"), ctrls = await box(".ss .maplibregl-ctrl-top-right"), chart = await box("[data-chart]");
+  const look = await page.$eval("[data-maptitle]", (e) => { const s = getComputedStyle(e); return { bg: s.backgroundColor, border: s.borderTopWidth + " " + s.borderRightWidth + " " + s.borderBottomWidth + " " + s.borderLeftWidth, shadow: s.boxShadow }; });
+  check(look.bg === "rgba(0, 0, 0, 0)" && look.border === "0px 0px 0px 0px" && look.shadow === "none", `${prof.label}: the Street Safety title sits on the map with no card (${JSON.stringify(look)})`);
+  check(!overlap(title, ctrls), `${prof.label}: the Street Safety title clears the map's buttons (${JSON.stringify([title, ctrls])})`);
+  if (!prof.touch) {
+    check(!overlap(title, chart), `${prof.label}: the Street Safety title clears the Summary Chart (${JSON.stringify([title, chart])})`);
+    const right = (b) => b.left >= vw / 2 && b.right <= vw;
+    check(right(chart) && right(ctrls), `${prof.label}: the Summary Chart and the map's buttons are both in the right column (${JSON.stringify([chart, ctrls])})`);
+    check(chart.top < ctrls.top && chart.bottom <= ctrls.top, `${prof.label}: the Summary Chart is above the map's buttons (${JSON.stringify([chart, ctrls])})`);
+    check([chart, ctrls].every((b) => b.top >= 0 && b.bottom <= vh), `${prof.label}: the Summary Chart and the map's buttons fit in the ${vw}x${vh} screen (${JSON.stringify([chart, ctrls])})`);
+    const tabs = await page.$$eval(".sm-chart-pick option", (o) => o.map((x) => x.value));
+    const moved = [];
+    for (const t of tabs) {
+      await page.selectOption(".sm-chart-pick", t); await settle(page, 300);
+      const c = await box("[data-chart]"), k = await box(".ss .maplibregl-ctrl-top-right");
+      if (JSON.stringify(c) !== JSON.stringify(chart) || JSON.stringify(k) !== JSON.stringify(ctrls)) moved.push(t);
+    }
+    check(tabs.length > 1 && !moved.length, `${prof.label}: no chart tab moves the Summary Chart or the map's buttons (${tabs.length} tabs; moved: ${moved.join(", ") || "none"})`);
+  }
+  await page.close();
+}
+
+const ONLY_SAFETY = process.argv.includes("--street-safety");
+if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
 // OKLab lightness of a CSS rgb() colour
 function okL(css) {
   const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -392,11 +496,16 @@ async function comfortScale(browser, prof) {
   await page.close();
 }
 
+// node tests/map-pages-browser-test.mjs [chromium|webkit] [dev-routes]: the second argument runs only the dev server check
 const which = process.argv[2] ? [process.argv[2]] : Object.keys(PROFILES);
 for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
+  await safetyLayout(browser, prof);
+  if (ONLY_SAFETY) { await browser.close(); continue; }
+  await devServerRoutes(browser, prof);
+  if (process.argv[3] === "dev-routes") { await browser.close(); continue; }
   await routeView(browser, prof, RVP);                 // the packed files the public site serves, every trip type
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
@@ -406,9 +515,11 @@ for (const name of which) {
   await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod", "#dist"]);
   await periodHours(browser, prof);
   await comfortLayers(browser, prof);
+  if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);
   await comfortScale(browser, prof);
   await browser.close();
 }
 server.close();
+fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
 console.log(`${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -57,7 +57,17 @@ def is_transient(exc):
     a refused or dropped connection, a body cut short. False for everything else, a 404 or a parse error among them."""
     if isinstance(exc, urllib.error.HTTPError):
         return exc.code in TRANSIENT_CODES or exc.code >= 500
-    return isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException))
+    if isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException)):
+        return True
+    # The Legistar scraper reads through requests (via scrapelib), whose errors are not the standard library's. Named,
+    # not imported, so this module still loads where requests is not installed. Legistar dropping the connection
+    # stopped the 2026-12-06 refresh as if its data had failed a check.
+    names = {"%s.%s" % (c.__module__, c.__name__) for c in type(exc).__mro__}
+    if "requests.exceptions.HTTPError" in names:
+        code = getattr(getattr(exc, "response", None), "status_code", None)
+        return code is not None and (code in TRANSIENT_CODES or code >= 500)
+    return bool(names & {"requests.exceptions.ConnectionError", "requests.exceptions.Timeout",
+                         "requests.exceptions.ChunkedEncodingError"})
 
 
 def read(url, headers=None, timeout=120, tries=4, backoff=BACKOFF):

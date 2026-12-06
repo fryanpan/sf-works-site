@@ -209,6 +209,17 @@ const SCRIPT = `<script type="application/json" id="ml-data">${inlineJson(MAPDAT
   var map = sfMap.create(el, { bounds: b, padding: function () { return 8; }, onReset: function () { pick(null); } });
   if (!map) return;
   var cur = null;
+  // The picked line (?line=) and the map's view (sfMap.viewTo) in the address, so a shared link opens on them
+  var Q0 = new URLSearchParams(location.search);
+  function writeUrl() {
+    var q = new URLSearchParams(location.search);
+    if (cur) q.set("line", cur); else q.delete("line");
+    sfMap.viewTo(q, map);
+    var s = q.toString() ? "?" + q : "";
+    if (s !== location.search) history.replaceState(null, "", location.pathname + s + location.hash);
+    window.dispatchEvent(new CustomEvent("sfworks:state", { detail: s + location.hash }));
+  }
+  sfMap.keepView(map, writeUrl);
   function color(w) {
     var r = D.ramp, t = r.tokens.map(sfMap.token);
     return ["interpolate", ["linear"], ["get", "e" + w], r.domain[0], t[0], r.domain[1], t[1], r.domain[2], t[2]];
@@ -238,15 +249,16 @@ const SCRIPT = `<script type="application/json" id="ml-data">${inlineJson(MAPDAT
     map.setPaintProperty("routes", "line-width", line ? ["case", only, 4, 1.4] : ["interpolate", ["linear"], ["zoom"], 11, 1.6, 14, 3, 17, 5]);
     map.setPaintProperty("stops", "circle-opacity", line ? 0.25 : 1);
   }
-  function pick(line) {
+  function pick(line, fit) {
     cur = line;
+    writeUrl();
   document.querySelectorAll(".ml-list li").forEach(function (li) { li.classList.toggle("on", li.dataset.line === line); });
     var L = line && D.lines[line];
     look(line);
     paint();
     var note = document.querySelector(".ml-pick");
     note.innerHTML = L ? '<a href="' + location.pathname.replace(/lines\\/?$/, "lines/") + encodeURIComponent(line) + '/' + (location.search || "") + '">Open ' + L.n + "</a>" : "";
-    if (L) {
+    if (L && fit !== false) {
       var all = [].concat.apply([], L.s), w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
       all.forEach(function (c) { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); });
       map.fitBounds([[w, s], [e, n]], { padding: 30, duration: 500 });
@@ -261,6 +273,7 @@ const SCRIPT = `<script type="application/json" id="ml-data">${inlineJson(MAPDAT
     map.addLayer({ id: "stops-on", type: "circle", source: "stops", filter: ["==", ["get", "l"], "__none__"], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3.5, 14, 6, 17, 10], "circle-stroke-width": 1.2, "circle-stroke-color": sfMap.token("--ink") } }, before);
     muniRoutes.badges(map, "lines", before);
     paint();
+    if (D.lines[Q0.get("line")]) pick(Q0.get("line"), !sfMap.viewFrom(Q0));
     var pop = new maplibregl.Popup({ closeButton: false, offset: 10, maxWidth: "240px" });
     map.on("click", function (e) {
       var f = sfMap.near(map, e.point, cur ? ["stops-on", "stops"] : ["stops"])[0];

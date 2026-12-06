@@ -920,8 +920,19 @@ document.querySelector(".crumbs").addEventListener("sl-select", function (e) {
   var pop = document.getElementById("share-pop");
   var status = document.querySelector("[data-share-status]");
   if (!code || !btn || !pop || !status) return;
+  // The address shared is the one in the browser bar now, on sf-works.org: a tool keeps its view in the address
+  // (tool UX rule 18), so this is the view on screen. A copy served under a prefix (the board's frame) drops it, and
+  // the board's own cw-embed flag.
+  var P = ${JSON.stringify(path.replace(/\/$/, ""))}, at = location.pathname.replace(/[/]$/, "");
+  var prefix = at.slice(at.length - P.length) === P ? at.slice(0, at.length - P.length) : "";
+  function current() {
+    var p = location.pathname, s = location.search.replace(/[?&]cw-embed=1(?=&|$)/, "").replace(/^&/, "?");
+    if (prefix && p.indexOf(prefix) === 0) p = p.slice(prefix.length);
+    return ${JSON.stringify(ORIGIN)} + p + s + location.hash;
+  }
   function close() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
   function open() {
+    code.textContent = current();
     pop.hidden = false;
     btn.setAttribute("aria-expanded", "true");
     status.textContent = "Link to this page";

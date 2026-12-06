@@ -82,8 +82,9 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 /* Tablet, portrait and landscape (Bryan, 2026-12-06: "start off with the map extending fully to the right on tablet").
    Until a block or corner is picked the right column only says "Tap a block or a corner", so it steps aside and the
    map runs to the right edge; a pick opens the detail view below, which has no right column. The map's zoom buttons
-   drop under the Share button, which now sits over the map. */
-@media (min-width: 761px) and (max-width: 1199px) {
+   drop under the Share button, which now sits over the map. A touch screen up to 1400 px (a 12.9-inch iPad held
+   landscape is 1366) counts as a tablet too; a laptop at 1366 keeps its right column. */
+@media (min-width: 761px) and (max-width: 1199px), (min-width: 761px) and (max-width: 1400px) and (hover: none) and (pointer: coarse) {
   .app:not(.detail) { grid-template-columns: 250px minmax(0, 1fr); }
   .app:not(.detail) .panel { display: none; }
   .app:not(.detail) .maplibregl-ctrl-top-right { top: 40px; }

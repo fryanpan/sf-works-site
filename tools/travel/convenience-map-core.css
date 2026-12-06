@@ -61,3 +61,7 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .maphint .h-tap { display: none; }
 @media (hover: none) and (pointer: coarse) { .maphint .h-tap { display: inline; } .maphint .h-click { display: none; } }
 .updated a { color: inherit; }
+/* a compact tile's one-line label, "Work (56%)" */
+.sm h3.one { display: flex; gap: 4px; white-space: nowrap; font-size: 12px; margin: 0 0 4px; }
+.sm h3.one .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sm h3.one .pc { flex: none; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }

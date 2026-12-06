@@ -262,6 +262,12 @@
       var who = k === "work" ? "commuters" : k === "high" ? "students" : "residents";
       return { html: "<b>" + n0(pk[0]) + "</b> " + who + ' <span class="pc">(' + pc + "%)</span> free to not drive", say: n0(pk[0]) + " (" + pc + "%)" };
     };
+    // a trip type's share free to not drive, in whole percent
+    C.pct = function (k) { var pk = k === "work" ? [C.WS, 1] : C.perKind[k]; return pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0; };
+    // a tile's short name (Bryan, 2026-12-06: "Large parks (no need for > 50 acres)"), and a few more cut to fit one
+    // line on a narrow tile
+    var SHORT = { park50: "Large parks", grocery: "Any grocery", major: "Supermarket", elementary: "Elementary", middle: "Middle", commercial: "Shops", clinic: "Doctor", coffee: "Coffee", ggp: "GG Park", hardware: "Hardware", bart: "BART", caltrain: "Caltrain" };
+    C.short = function (k) { return SHORT[k] || LABEL[k]; };
     C.shareText = function (k) {
       var pk = C.perKind[k], pc = pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0;
       return k === "work" ? Math.round(100 * C.WS) + "%</b> of commuters" : pc + "%</b> of " + (k === "high" ? "students" : "residents");
@@ -270,21 +276,32 @@
     // the overview: one small map per trip type, the blocks drawn on a canvas with no basemap, plus the colour key.
     // opts.tile(k) gives a tile's tag ("button" or an <a> with its href); opts.hint is the key's last line.
     C.grid = function (box, opts) {
+      // opts.compact: each tile labelled on one line as "Work (56%)", no group name, no key cell (the full map's grid,
+      // whose key sits in its side column: Bryan, 2026-12-06)
       if (!box.dataset.built) {
         box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
-          return open + '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p><div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
-        }).join("") + '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>";
+          var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span> <span class="pc"></span></h3>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
+          return open + head + '<div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
+        }).join("") + (opts.compact ? "" : '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>");
         box.dataset.built = 1;
         if (opts.onPick) box.addEventListener("click", function (e) { var b = e.target.closest(".sm[data-k]"); if (b) opts.onPick(b.dataset.k); });
       }
-      box.querySelector(".key-cell .key").innerHTML = TS ? SBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") : RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
+      var kc = box.querySelector(".key-cell .key");
+      if (kc) kc.innerHTML = TS ? SBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") : RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
         // with Bike checked, the shade for a ride that walks the bike most of the way; then the share tiles' scale
         // (work and school), a row from none to more than three quarters
         + '<li class="kh">Work and school: share</li><li class="srow">None' + SBANDS.map(function (b) { return '<span class="sw" style="background:' + b[1] + '"></span>'; }).join("") + "All</li>";
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
-        el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
+        if (opts.compact) {
+          el.querySelector(".pc").textContent = "(" + C.pct(el.dataset.k) + "%)";
+          // a name too long for its tile steps down to 10 px rather than lose its end (the tile's width and the font
+          // vary by screen and system)
+          var h3 = el.querySelector("h3"), nm = el.querySelector(".nm"); h3.style.fontSize = "";
+          for (var fz = 11.5; nm.scrollWidth > nm.clientWidth + 1 && fz >= 10; fz -= 0.5) h3.style.fontSize = fz + "px";
+        }
+        else el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
         if (opts.href) el.setAttribute("href", opts.href(el.dataset.k));
       });
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k] canvas"), function (cv) {

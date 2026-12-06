@@ -69,6 +69,10 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .maphint .h-tap { display: none; }
 @media (hover: none) and (pointer: coarse) { .maphint .h-tap { display: inline; } .maphint .h-click { display: none; } }
 .updated a { color: inherit; }
+/* a compact tile's one-line label, "Work (56%)" */
+.sm h3.one { display: flex; gap: 4px; white-space: nowrap; font-size: 12px; margin: 0 0 4px; }
+.sm h3.one .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sm h3.one .pc { flex: none; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 </style>
 <style>
@@ -92,10 +96,14 @@ svg.lab-layer { width: 100%; height: 100%; }
 .panel { padding-top: 48px !important; }
 .app.multi #multi { padding-top: 46px; }
 #map { position: absolute; inset: 0; }
-#multi { position: absolute; inset: 0; overflow-y: auto; padding: 10px; display: none; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; background: var(--paper); }
+/* the grid of small maps: each tile taller than wide, a square map under its one-line label, and as many columns as
+   let every tile show at once on a laptop (seven), a tablet (five) and two on a phone (Bryan, 2026-12-06:
+   "the maps have gotten too small", "taller but narrower", "on mobile, we can fit 2x2 ... On tablet, we
+   can fit 5x4"). Its key is in the side column ("Legend should be on the left panel. Not lost with maps"). */
+#multi { position: absolute; inset: 0; overflow-y: auto; padding: 10px; display: none; grid-template-columns: repeat(7, minmax(0, 1fr)); align-content: start; gap: 8px; background: var(--paper); }
+#multi .sm .cw { flex: none; aspect-ratio: 1 / 1; }
 .app.multi #multi { display: grid; }
 .app.multi #map { visibility: hidden; }
-.app.multi .keys { display: none; }   /* the grid carries its own key */
 .app.multi { grid-template-columns: 300px minmax(0, 1fr); }
 .app.multi .panel { display: none; }   /* nothing to show until a block is picked, and blocks are picked in the drill-down */
 h1 { font: 700 18px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
@@ -134,7 +142,15 @@ tr.pick { cursor: pointer; }
 tr.pick td:first-child { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 tr.pick:hover td, tr.pick:focus-visible td { background: rgba(0, 0, 0, .035); }
 tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
-@media (max-width: 1100px) { .app { grid-template-columns: 270px minmax(0, 1fr) 280px; } .app.multi { grid-template-columns: 270px minmax(0, 1fr); } #multi { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .app { grid-template-columns: 270px minmax(0, 1fr) 280px; } .app.multi { grid-template-columns: 270px minmax(0, 1fr); } #multi { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* a tablet held upright: the grid takes the full width under the controls, five maps across */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  .app.multi { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; min-height: 100vh; }
+  .app.multi .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; border-right: 0; overflow: visible; }
+  .app.multi .keys { padding-top: 40px; }
+  .app.multi .stage { min-height: 0; }
+  .app.multi #multi { position: static; overflow: visible; }
+}
 @media (max-width: 760px) {
   .panel { padding-top: 12px !important; }
   .app.multi #multi { padding-top: 10px; }
@@ -146,10 +162,10 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   .head { order: 1; padding: 10px 12px 0; }
   .stage { order: 2; height: min(58vh, 460px); min-height: 320px; flex: none; }
   .app.multi .stage { height: auto; min-height: 0; }
-  .app.multi #multi { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
-  .sm .cw { flex: none; aspect-ratio: 1 / 1; }
+  .app.multi #multi { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app.multi #map { display: none; }
   .keys { order: 3; padding: 0 12px 4px; }
+  .app.multi .keys { order: 2; }   /* the grid's key above its maps; one trip's under its map */
   .keys h2 { margin-top: 8px; }
   .key { display: flex; flex-wrap: wrap; gap: 2px 12px; }
   .key li .n { display: none; }
@@ -465,6 +481,12 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       var who = k === "work" ? "commuters" : k === "high" ? "students" : "residents";
       return { html: "<b>" + n0(pk[0]) + "</b> " + who + ' <span class="pc">(' + pc + "%)</span> free to not drive", say: n0(pk[0]) + " (" + pc + "%)" };
     };
+    // a trip type's share free to not drive, in whole percent
+    C.pct = function (k) { var pk = k === "work" ? [C.WS, 1] : C.perKind[k]; return pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0; };
+    // a tile's short name (Bryan, 2026-12-06: "Large parks (no need for > 50 acres)"), and a few more cut to fit one
+    // line on a narrow tile
+    var SHORT = { park50: "Large parks", grocery: "Any grocery", major: "Supermarket", elementary: "Elementary", middle: "Middle", commercial: "Shops", clinic: "Doctor", coffee: "Coffee", ggp: "GG Park", hardware: "Hardware", bart: "BART", caltrain: "Caltrain" };
+    C.short = function (k) { return SHORT[k] || LABEL[k]; };
     C.shareText = function (k) {
       var pk = C.perKind[k], pc = pk[1] ? Math.round(100 * pk[0] / pk[1]) : 0;
       return k === "work" ? Math.round(100 * C.WS) + "%</b> of commuters" : pc + "%</b> of " + (k === "high" ? "students" : "residents");
@@ -473,21 +495,32 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // the overview: one small map per trip type, the blocks drawn on a canvas with no basemap, plus the colour key.
     // opts.tile(k) gives a tile's tag ("button" or an <a> with its href); opts.hint is the key's last line.
     C.grid = function (box, opts) {
+      // opts.compact: each tile labelled on one line as "Work (56%)", no group name, no key cell (the full map's grid,
+      // whose key sits in its side column: Bryan, 2026-12-06)
       if (!box.dataset.built) {
         box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
-          return open + '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p><div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
-        }).join("") + '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>";
+          var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span> <span class="pc"></span></h3>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
+          return open + head + '<div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
+        }).join("") + (opts.compact ? "" : '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>");
         box.dataset.built = 1;
         if (opts.onPick) box.addEventListener("click", function (e) { var b = e.target.closest(".sm[data-k]"); if (b) opts.onPick(b.dataset.k); });
       }
-      box.querySelector(".key-cell .key").innerHTML = TS ? SBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") : RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
+      var kc = box.querySelector(".key-cell .key");
+      if (kc) kc.innerHTML = TS ? SBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("") : RBANDS.filter(function (b) { return !(b[0] === 1.5 && C.CUT < 1.5); }).map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[0] === 2.0 && C.CUT < 1.5 ? C.CUT + "× to 2×" : b[2]) + "</li>"; }).join("") + '<li><span class="sw" style="background:' + NONE + '"></span>No trip within ' + P.limit_min + " min</li>"
         // with Bike checked, the shade for a ride that walks the bike most of the way; then the share tiles' scale
         // (work and school), a row from none to more than three quarters
         + '<li class="kh">Work and school: share</li><li class="srow">None' + SBANDS.map(function (b) { return '<span class="sw" style="background:' + b[1] + '"></span>'; }).join("") + "All</li>";
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
-        el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
+        if (opts.compact) {
+          el.querySelector(".pc").textContent = "(" + C.pct(el.dataset.k) + "%)";
+          // a name too long for its tile steps down to 10 px rather than lose its end (the tile's width and the font
+          // vary by screen and system)
+          var h3 = el.querySelector("h3"), nm = el.querySelector(".nm"); h3.style.fontSize = "";
+          for (var fz = 11.5; nm.scrollWidth > nm.clientWidth + 1 && fz >= 10; fz -= 0.5) h3.style.fontSize = fz + "px";
+        }
+        else el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
         if (opts.href) el.setAttribute("href", opts.href(el.dataset.k));
       });
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k] canvas"), function (cv) {
@@ -1291,9 +1324,20 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   }
 
   // small multiples: the shared overview grid; a tap opens that trip here
-  function drawMulti() { C.grid($("multi"), { hint: "Tap a map to open", onPick: function (k) { S.kind = k; S.mode = "best"; render(); } }); }
+  // The grid leaves out the post office, the rarer of its two least frequent errands (Bryan, 2026-12-06: "drop either
+  // laundromat or post office, whichever is less frequent as a trip destination"): USPS counts 655.2 million retail
+  // visits in 2024, about two a year per US resident, where renter households that use a laundromat average about 30
+  // visits a year (Coin Laundry Association, 2013 Renters Survey). Its map stays one pick away in the Trip menu.
+  var GRID_KINDS = C.ORDER.filter(function (k) { return k !== "post"; });
+  function drawMulti() { C.grid($("multi"), { compact: true, kinds: GRID_KINDS, onPick: function (k) { S.kind = k; S.mode = "best"; render(); } }); }
 
   function legend() {    var h = "", t, note;
+    if (S.kind === "all" && S.overview === "multiples") {   // the grid's key, in the side column: the share's steps
+      $("key-title").textContent = D.tshare ? "Share free to not drive" : "Best comfortable option vs. car";
+      $("key").innerHTML = SBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("");
+      $("key-note").textContent = "Tap a map to open";
+      return;
+    }
     if (S.kind === "all" && S.overview === "count") {
       t = "Competitive trip types";
       CBANDS.forEach(function (b) { var n = 0; for (var c = b[0]; c <= b[1]; c++) n += C.byCount[c]; if (n) h += '<li><span class="sw" style="background:' + RAMP8[b[1]] + '"></span>' + b[2] + '<span class="n">' + n0(n) + " people</span></li>"; });

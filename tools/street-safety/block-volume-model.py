@@ -72,8 +72,18 @@ RULES
   feature. Scored on residential blocks only: classcode 5, no Muni line, not moved to the main-street layer (the side
   street map's rule). Target log(daily). Counted 2014 to 2025: the year is not a feature, so a figure reads as a
   typical count-year day.
-  Validation: leave one analysis neighborhood out. R2 is on log daily (the paper's measure) and on cars a day; the
-  median error is the median of |modelled - counted| over counted residential blocks, in cars a day and as a share.
+  Training leaves out the blocks hin-cut-through.py flags low_batch (counted only on the no-peak-column count-days of
+  November 2019 to February 2020, most of which read about a fifth of the same block's other counts), and they are
+  not scored. Twins, one count placed on several blocks, share a group: a training block's lags never read its
+  twin's count, and the random folds keep twins together.
+  Validation: three held-out designs. Leave one analysis neighborhood out, the stress test, whose held-out blocks
+  sit a median 1,400 ft from their nearest count. Random 10-fold, about 350 ft. Buffered: 60 random folds with every
+  training count within BUFFER_FT of a test block dropped. The headline, distance-matched, pools the three designs'
+  squared errors in cells of distance to the nearest training count (DIST_BINS) and whether a count on the same
+  street lies within SAME_FT, and weights the cells by where the blocks the model fills in fall (a median of about
+  520 ft from a count, and far less often with one on their own street). R2 is on log daily (the
+  paper's measure) and on cars a day; the median error is the median of |modelled - counted| over counted
+  residential blocks, in cars a day and as a share.
   Interval: the forest's 10th and 90th percentiles, moved on the log scale by the conformal margin Q so 80% of
   held-out residential counts fall inside; Q is fitted on the leave-one-neighborhood-out residuals. The coverage
   reported is nested (a neighborhood's margin never sees its own blocks), so the check on it can fail.
@@ -86,7 +96,8 @@ OUTPUTS
                                                   feature list and importances, and the conformal margin.
   out/block-volume-model/cv.json                  every counted block's held-out prediction, for the review.
 
-Checks before writing (a failure exits 1 and leaves the old files): >= 1,400 counted blocks and >= 900 residential;
+Checks before writing (a failure exits 1 and leaves the old files): >= 1,400 counted blocks and >= 850 residential,
+at least 100 low_batch blocks left out; every distance band with 30 held-out blocks; distance-matched residential R2 >= 0.3;
 6,000 to 8,000 blocks modelled, cnn unique; every daily > 0 with lo <= daily <= hi; residential CV R2 on log daily
 >= 0.15 and above the class-median baseline's, and nested interval coverage 0.72 to 0.88; no car-free block or block outside the traffic layer modelled; no counted block modelled. Idempotent: seeds fixed, keys sorted, no run date.
 """
@@ -140,6 +151,9 @@ FEATURES = ["cls", "lanes", "lanes_dir", "one_way", "mph", "muni", "length_ft", 
             "taz_commercial_share", "taz_residential_share", "schools_1300ft", "school_ft", "count_era",
             "slow_street", "arterial_ends", "run_blocks", "end_peak_min", "grade_avg", "grade_max"]
 RUN_CAP = 40   # blocks walked along a street each way when looking for an arterial
+BUFFER_FT, BUFFER_FOLDS = 1000, 60
+DIST_BINS = np.array([0, 250, 500, 1000, 1500, 2500, 1e9])
+SAME_FT = 1000   # a count on the same street this close splits each distance band of the matched test
 
 
 def read(rel):
@@ -463,15 +477,17 @@ def static_features():
     return dict(B=B, lay=lay, X=X, mids=np.array(mids), res=np.array(res), hood=np.array(hood), nb=nb, names=list(B["name"]))
 
 
-def count_lag(mids, train_ix, train_y, target_ix, exclude_self):
-    """Inverse-distance mean of log daily on the K_LAG nearest training counts, and the distance to the nearest."""
+def count_lag(mids, train_ix, train_y, target_ix, exclude_self, grp):
+    """Inverse-distance mean of log daily on the K_LAG nearest training counts, and the distance to the nearest.
+    exclude_self leaves out the block and its twins (grp: one count placed on several blocks), which a block being
+    predicted never has."""
     P = mids[train_ix]
     lag, near = np.zeros(len(target_ix)), np.zeros(len(target_ix))
     for k in range(0, len(target_ix), 500):
         t = target_ix[k:k + 500]
         d = np.sqrt(((mids[t][:, None, :] - P[None, :, :]) ** 2).sum(-1))
         if exclude_self:
-            d[t[:, None] == train_ix[None, :]] = np.inf
+            d[grp[t][:, None] == grp[train_ix][None, :]] = np.inf
         o = np.argsort(d, axis=1)[:, :K_LAG]
         dd = np.take_along_axis(d, o, 1)
         w = 1.0 / np.maximum(dd, 100.0)
@@ -490,7 +506,7 @@ def same_street(F, train_ix, train_y, target_ix, exclude_self):
     for k, i in enumerate(target_ix):
         best = None
         for j, yy in by.get(F["names"][i], ()):
-            if exclude_self and j == i:
+            if exclude_self and F["grp"][j] == F["grp"][i]:
                 continue
             dd = float(np.hypot(*(mids[j] - mids[i])))
             if best is None or dd < best[0]:
@@ -502,7 +518,7 @@ def same_street(F, train_ix, train_y, target_ix, exclude_self):
 
 def with_lag(F, train_ix, train_y, target_ix, exclude_self):
     X = F["X"][target_ix].copy()
-    lag, near = count_lag(F["mids"], train_ix, train_y, target_ix, exclude_self)
+    lag, near = count_lag(F["mids"], train_ix, train_y, target_ix, exclude_self, F["grp"])
     X[:, FEATURES.index("count_lag")] = lag
     X[:, FEATURES.index("count_lag_ft")] = near
     v, d = same_street(F, train_ix, train_y, target_ix, exclude_self)
@@ -543,11 +559,24 @@ def build():
     B, lay, nb = F["B"], F["lay"], F["nb"]
     cnn = B["cnn"]
     counted = np.array([i for i in range(nb) if cnn[i] in lay and lay[cnn[i]]["kind"] == "measured"
-                        and (lay[cnn[i]].get("daily") or 0) > 0])
+                        and (lay[cnn[i]].get("daily") or 0) > 0 and not lay[cnn[i]].get("low_batch")])
+    low_batch = sum(1 for r in lay.values() if r.get("low_batch"))
     y = np.log(np.array([float(lay[cnn[i]]["daily"]) for i in counted]))
+    # Twins: one count placed on several blocks (a row matched by street and cross streets, a divided road's halves)
+    # share a group, so no block's training lag reads its own count off its twin.
+    grp = np.arange(nb)
+    first = {}
+    for i in counted:
+        L = lay[cnn[i]]
+        grp[i] = first.setdefault((F["names"][i], L["daily"], L.get("year"), L["src"]), i)
+    F["grp"] = grp
+    twin_rows = int(sum(grp[i] != i for i in counted))
+    tg = grp[counted]
     res_c = F["res"][counted]
-    hoods = F["hood"][counted]
-    assert len(counted) >= 1400 and res_c.sum() >= 900, f"{len(counted)} counted blocks, {res_c.sum()} residential"
+    # A twin is held out with its group's first block's neighborhood, so no held-out block reads its twin's count.
+    hoods = F["hood"][tg]
+    assert len(counted) >= 1400 and res_c.sum() >= 850, f"{len(counted)} counted blocks, {res_c.sum()} residential"
+    assert low_batch >= 100, f"{low_batch} low_batch blocks in the traffic layer"
 
     # Leave one analysis neighborhood out.
     oof = np.zeros((len(counted), 3))
@@ -565,12 +594,33 @@ def build():
             base[te & (cls_c == c)] = np.median(y[tr]) if tr.any() else np.median(y[~te])
     # Random 10-fold, for the gap spatial hold-out opens.
     rng = np.random.default_rng(SEED)
-    fold = rng.integers(0, 10, len(counted))
-    oof_r = np.zeros(len(counted))
+    by_grp = {g: k for k, g in enumerate(sorted(set(tg)))}
+    fold = rng.integers(0, 10, len(by_grp))[[by_grp[g] for g in tg]]
+    oof_r, near_r = np.zeros(len(counted)), np.zeros(len(counted))
+    ss_r, ss_b, ss_h = (np.zeros(len(counted), bool) for _ in range(3))
     for f in range(10):
         te = fold == f
         m = fit(F, counted[~te], y[~te])
         oof_r[te] = predict(m, F, counted[~te], y[~te], counted[te])[0]
+        near_r[te] = count_lag(F["mids"], counted[~te], y[~te], counted[te], False, grp)[1]
+        ss_r[te] = same_street(F, counted[~te], y[~te], counted[te], False)[1] < SAME_FT
+    # Buffered: small random folds, every training count within BUFFER_FT of a test block left out.
+    fold_b = rng.integers(0, BUFFER_FOLDS, len(by_grp))[[by_grp[g] for g in tg]]
+    oof_b, near_b = np.zeros(len(counted)), np.zeros(len(counted))
+    P = F["mids"][counted]
+    for f in range(BUFFER_FOLDS):
+        te = fold_b == f
+        close = np.sqrt(((P[:, None, :] - P[te][None]) ** 2).sum(-1)).min(1) < BUFFER_FT
+        tr = ~te & ~close
+        m = fit(F, counted[tr], y[tr])
+        oof_b[te] = predict(m, F, counted[tr], y[tr], counted[te])[0]
+        near_b[te] = count_lag(F["mids"], counted[tr], y[tr], counted[te], False, grp)[1]
+        ss_b[te] = same_street(F, counted[tr], y[tr], counted[te], False)[1] < SAME_FT
+    near_h = np.zeros(len(counted))
+    for h in sorted(set(hoods)):
+        te = hoods == h
+        near_h[te] = count_lag(F["mids"], counted[~te], y[~te], counted[te], False, grp)[1]
+        ss_h[te] = same_street(F, counted[~te], y[~te], counted[te], False)[1] < SAME_FT
 
     # Conformal margin on the log scale so COVER of held-out residential counts fall inside.
     lo, mid, hi = oof[:, 1], oof[:, 0], oof[:, 2]
@@ -602,8 +652,45 @@ def build():
         return out
 
     every = np.ones(len(counted), bool)
+    # Distance-matched: the three designs' held-out squared errors pooled and binned by the distance from the
+    # held-out block to its nearest training count, then weighted by how far each block the model fills in sits
+    # from its nearest count. This is the test that matches how the model is used.
+    car_free0 = {r["cnn"] for r in read(CAR_FREE)["blocks"]}
+    fill = np.array([i for i in range(nb) if F["res"][i] and cnn[i] in lay and lay[cnn[i]]["kind"] in ("none", "estimated")
+                     and cnn[i] not in car_free0])
+    d_fill = count_lag(F["mids"], counted, y, fill, False, grp)[1]
+    e2 = np.concatenate([(mid - y)[res_c] ** 2, (oof_r - y)[res_c] ** 2, (oof_b - y)[res_c] ** 2])
+    d_ho = np.concatenate([near_h[res_c], near_r[res_c], near_b[res_c]])
+    s_ho = np.concatenate([ss_h[res_c], ss_r[res_c], ss_b[res_c]])
+    s_fill = same_street(F, counted, y, fill, False)[1] < SAME_FT
+    # Cells: distance band x whether a count on the same street lies within SAME_FT, since a counted block has one
+    # far more often than a block the model fills in. A cell with under 30 held-out blocks takes its band's error.
+    w, mse_bin, n_bin = [], [], []
+    for a, b in zip(DIST_BINS[:-1], DIST_BINS[1:]):
+        band = (d_ho >= a) & (d_ho < b)
+        assert band.sum() >= 30, "a distance band with under 30 held-out blocks"
+        for has in (True, False):
+            cell = band & (s_ho == has)
+            w.append(float(((d_fill >= a) & (d_fill < b) & (s_fill == has)).mean()))
+            mse_bin.append(float(e2[cell].mean()) if cell.sum() >= 30 else float(e2[band].mean()))
+            n_bin.append(int(cell.sum()))
+    w, mse_bin = np.array(w), np.array(mse_bin)
+    vy = float(y[res_c].var())
+    matched = {"r2_log": round(1 - float((w * mse_bin).sum()) / vy, 3),
+               "rmse_log": round(float(np.sqrt((w * mse_bin).sum())), 3),
+               "cells": ["%d ft, %s" % (b, "same-street count" if has else "none") for b in DIST_BINS[:-1] for has in (True, False)],
+               "share_of_modelled_blocks": [round(float(v), 3) for v in w],
+               "held_out_blocks_per_bin": n_bin, "mse_log_per_bin": [round(float(v), 3) for v in mse_bin],
+               "modelled_median_nearest_count_ft": int(round(float(np.median(d_fill))))}
     cv = {
         "folds": "leave one analysis neighborhood out (%d neighborhoods with counts)" % len(set(hoods)),
+        "residential_distance_matched": matched,
+        "residential_buffered_%d_ft" % BUFFER_FT: metrics(res_c, oof_b),
+        "nearest_count_ft_median": {"neighborhood_held_out": int(round(float(np.median(near_h[res_c])))),
+                                    "random_10_fold": int(round(float(np.median(near_r[res_c])))),
+                                    "buffered": int(round(float(np.median(near_b[res_c])))),
+                                    "modelled_blocks": matched["modelled_median_nearest_count_ft"]},
+        "left_out_low_batch": low_batch, "twin_rows": twin_rows,
         "residential": metrics(res_c, mid, lo - q_out, hi + q_out),
         "residential_forest_interval_only": metrics(res_c, mid, lo, hi),
         "all_counted": metrics(every, mid, lo - q_out, hi + q_out),
@@ -669,7 +756,9 @@ def build():
 
 def check(out):
     rows = out["blocks"]
-    assert out["training_blocks"] >= 1400 and out["training_residential"] >= 900, "too few counted blocks"
+    assert out["training_blocks"] >= 1400 and out["training_residential"] >= 850, "too few counted blocks"
+    assert out["cv"]["residential_distance_matched"]["r2_log"] >= 0.3, "distance-matched R2 under 0.3"
+    assert out["cv"]["left_out_low_batch"] >= 100, "low_batch flags missing from the traffic layer"
     assert 6000 <= len(rows) <= 8000, f"{len(rows)} modelled blocks"
     car_free = {r["cnn"] for r in read(CAR_FREE)["blocks"]}
     assert not any(r["cnn"] in car_free for r in rows), "a car-free block modelled"

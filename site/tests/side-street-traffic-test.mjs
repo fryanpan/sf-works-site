@@ -11,7 +11,7 @@
 //   3. The legend's title covers every street, and the old Residential / All counted switch is gone.
 //   4. Every coloured block whose figure is not a count (SF-CHAMP, carried, our block model) is dashed, on every street.
 //
-// Run: node tests/side-street-traffic-test.mjs
+// Run: node tests/side-street-traffic-test.mjs (its own step in .github/workflows/checks.yml)
 
 import assert from "node:assert/strict";
 import fs from "node:fs";

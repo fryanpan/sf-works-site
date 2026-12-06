@@ -410,6 +410,13 @@ def set_period(p):
     TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE = (OUT / f.name for f in (TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE))
 
 
+def set_scenario(path):
+    """Point every file at a street scenario's folder (convenience-map.py scenario_setup()'s), for its full rerun."""
+    global OUT, TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE
+    OUT = ROOT / "out" / "convenience-map-scenarios" / read(pathlib.Path(path))["name"] / PERIOD
+    TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE = (OUT / f.name for f in (TO_FILE, LEGS_FILE, ADJ_FILE, KEYS_FILE))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--gtfs", help="SFMTA's GTFS zip transit-only.json was routed on")
@@ -418,8 +425,12 @@ def main():
     ap.add_argument("--compare", nargs="+", metavar="MAP", help="print the page's headline per trip type for each map file")
     ap.add_argument("--period", choices=sorted(traffic_periods.TRIP_HOURS), default=traffic_periods.DEFAULT,
                     help="the time of day: its files in out/convenience-map-periods/<period>/ (AM peak: out/convenience-map/)")
+    ap.add_argument("--scenario", help="a street scenario's JSON file: its files in "
+                                       "out/convenience-map-scenarios/<name>/<period>/ (convenience-map.py --scenario)")
     a = ap.parse_args()
     set_period(a.period)
+    if a.scenario:
+        set_scenario(a.scenario)
     if a.compare:
         return compare(a.compare)
     from lib.stable import write_json

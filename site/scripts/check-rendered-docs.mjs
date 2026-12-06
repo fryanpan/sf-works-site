@@ -162,6 +162,13 @@ async function load(tab, url, width) {
   await Promise.race([loaded, sleep(30000)]);
 }
 
+// Lazy images (the tool gallery's thumbnails) may still be loading after the scroll, or never start in the phone
+// wrapper's tall frame, so make every one eager and wait for each to load or fail, up to 10 s. Readers keep lazy
+// loading; the check only asks whether each image exists and decodes.
+async function loadImages(tab) {
+  await tab.ev(`(async () => { const ims = [...document.querySelectorAll("img")]; ims.forEach((im) => { im.loading = "eager"; }); await Promise.race([Promise.all(ims.map((im) => im.complete ? null : new Promise((r) => { im.addEventListener("load", r, { once: true }); im.addEventListener("error", r, { once: true }); }))), new Promise((r) => setTimeout(r, 10000))]); })()`);
+}
+
 // Scroll through so lazy frames load, then wait for them and their height messages.
 async function settle(tab, frameSel) {
   await tab.ev(`(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); })()`);
@@ -230,6 +237,7 @@ async function checkPage(tab, p) {
   const url = `${origin}${p.path}/`;
   await load(tab, url, 1366);
   await settle(tab, "iframe.md-embed");
+  await loadImages(tab);
   const r = await tab.ev(IN_PAGE(expect));
   fails.push(...r.fails, ...tab.problems);
   const slug = p.path.replace(/^\//, "").replace(/\//g, "-") || "root";

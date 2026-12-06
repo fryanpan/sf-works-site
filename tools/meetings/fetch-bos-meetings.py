@@ -45,9 +45,16 @@ except ImportError:
         os.execv(_venv, [_venv, os.path.abspath(__file__)] + sys.argv[1:])
     raise SystemExit('cannot import legistar.bills; run scripts/refresh-legistar.sh once')
 import sf_legistar  # noqa: E402
+from lib import fetch as fetch_lib, pipeline_state  # noqa: E402
 from lib.mirror import Mirror, settled, slug, summary  # noqa: E402
 
 BODY = 'BOS and Committees'
+# The calendar listings are read before any meeting is written. When Legistar does not answer one (a dropped
+# connection, a timeout, a 5xx after the scraper's retries), the mirror is left exactly as it was, this marker is
+# recorded failed and the step exits 0, so the run goes on with the last good mirror and names it under REFRESH
+# FAILED (lib/fetch.upstream_failed). On 2026-12-06 one dropped connection here stopped the whole site refresh.
+MARKER = 'legistar:bos-calendar'
+STEP = 'mirror:bos'
 
 
 def iso(mdy):
@@ -82,6 +89,21 @@ def held_years(mirror, today):
     return out
 
 
+def list_calendars(s, years, done):
+    """{year: meetings Legistar lists} for every year in `years` not in `done`. A failed listing ends the script
+    through upstream_failed() before anything is written."""
+    out = {}
+    for year in years:
+        if year in done:
+            continue
+        try:
+            out[year] = list(s.meetings(BODY, str(year)))
+        except Exception as exc:  # noqa: BLE001
+            print('  %d: calendar listing failed (%s: %s)' % (year, type(exc).__name__, exc))
+            fetch_lib.upstream_failed(MARKER, exc, step=STEP)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--since', default='2019-01-01')
@@ -95,13 +117,16 @@ def main():
                     'https://sfgov.legistar.com/Calendar.aspx')
     listed, got, kept = [], 0, 0
     done = {} if args.relist_all else held_years(mirror, today)
-    for year in range(int(args.since[:4]), int(args.until or today.year) + 1):
+    years = range(int(args.since[:4]), int(args.until or today.year) + 1)
+    calendars = list_calendars(s, years, done)
+    pipeline_state.record(MARKER, 'checked', detail='listed %s' % ', '.join(str(y) for y in sorted(calendars)))
+    for year in years:
         if year in done:
             listed += done[year]
             kept += sum(1 for r in done[year] if r.get('outcome') == 'mirrored')
             print('  %d: %d meetings, every one final; calendar not re-read' % (year, len(done[year])))
             continue
-        ms = list(s.meetings(BODY, str(year)))
+        ms = calendars[year]
         if not ms:
             raise SystemExit('FAIL: zero meetings listed for %s; a misspelled body returns nothing, not an error' % year)
         print('  %d: %d meetings listed' % (year, len(ms)))

@@ -83,19 +83,23 @@ export function figures() {
   const e29 = segs.filter((s) => s.line === "29 Sunset" && s.toward === SUNSET_TOWARD && s.e !== null).map((s) => s.e);
   if (e29.length < 10) throw new Error(`muni-story: muni-peak.json has no excess wait on the 29 Sunset toward ${SUNSET_TOWARD}`);
   const k = Math.round(e29.length / 10), sunset = { from: mean(e29.slice(0, k)), to: mean(e29.slice(-k)) };
+  // The words each step uses about these figures, checked so a refresh that turns one round stops the build.
+  const fastCrowded = sum((s) => FAST.test(s.line) && s.c !== null && s.c >= cTop), fastMiles = sum((s) => FAST.test(s.line) && s.c !== null);
+  if (fastCrowded / crowded <= fastMiles / crowdMiles) throw new Error("muni-story: Rapid and Express lines no longer carry more than their share of crowded miles");
+  if (sunset.to <= sunset.from || sunset.to < eTop) throw new Error("muni-story: the 29 Sunset's excess wait no longer climbs past the long-wait line toward the Presidio");
+  if (both > 0.25 * longWaitBus) throw new Error("muni-story: more than a quarter of long-wait bus miles are crowded, so they no longer \"rarely\" coincide");
   return {
+    busLines: new Set(segs.filter((s) => s.c !== null).map((s) => s.line)).size,
     crowdedPct: pct(crowded, crowdMiles),
     crowdedMiles: Math.round(crowded),
-    fastCrowdedPct: pct(sum((s) => FAST.test(s.line) && s.c !== null && s.c >= cTop), crowded),
-    fastMilesPct: pct(sum((s) => FAST.test(s.line) && s.c !== null), crowdMiles),
+    fastCrowdedPct: pct(fastCrowded, crowded),
+    fastMilesPct: pct(fastMiles, crowdMiles),
     gearyPeak: Math.round(100 * Math.max(...geary.map((s) => s.c))),
     longWaitPct: pct(longWait, ewtMiles),
     sunsetFrom: one(sunset.from),
     sunsetTo: one(sunset.to),
     bothMiles: one(both),
     longWaitBusMiles: Math.round(longWaitBus),
-    // What the overlap would be if crowding fell on long-wait stretches at its citywide rate.
-    chanceMiles: Math.round((longWaitBus * crowded) / crowdMiles),
   };
 }
 
@@ -143,11 +147,11 @@ const SCRIPT = `<script>
   // Observable 10: crowded, long wait, and both.
   var SPLIT = ["#4269d0", "#efb118", "#a463f2"];
   var KEYS = !D ? {} : {
-    crowd: { t: "Buses standing room or fuller", w: "Rush hour, weekdays " + day(D.crowd.first) + " to " + day(D.crowd.last) + ", " + D.crowd.last.slice(0, 4),
+    crowd: { t: "Buses standing room or fuller", w: day(D.crowd.first) + " to " + day(D.crowd.last),
       c: SEQ, l: ["Under " + Math.round(100 * D.crowd.bins[0]) + "%", Math.round(100 * D.crowd.bins[0]) + " to " + Math.round(100 * D.crowd.bins[1]) + "%", Math.round(100 * D.crowd.bins[1]) + "% or more"] },
-    ewt: { t: "Extra wait over the schedule", w: "Rush hour, weekdays in " + MON[+D.ewt.month.slice(5, 7) - 1] + " " + D.ewt.month.slice(0, 4) + ", frequent lines",
+    ewt: { t: "Extra wait over the schedule", w: "Weekdays, " + MON[+D.ewt.month.slice(5, 7) - 1] + " " + D.ewt.month.slice(0, 4),
       c: SEQ, l: ["Under " + D.ewt.bins[0] + " min", D.ewt.bins[0] + " to " + D.ewt.bins[1] + " min", D.ewt.bins[1] + " min or more"] },
-    split: { t: "Crowded or long wait", w: "Rush hour, the top colour of each map",
+    split: { t: "Crowded or long wait", w: "Weekday rush hour",
       c: SPLIT, l: [Math.round(100 * D.crowd.bins[1]) + "% or more crowded", D.ewt.bins[1] + " min or more extra wait", "Both"] },
   };
   function key(metric) {

@@ -86,9 +86,60 @@ raises(lambda: R.wait_for_checks("pr", read=read, sleep=sleep, clock=clock), "st
 assert R.CHECKS_TIMEOUT <= clock() < R.CHECKS_TIMEOUT + R.CHECKS_POLL + 1
 n += 1
 
+# restage_on_main(): the refresh's branch is cut from the newest origin/main, not the commit the run started on. The
+# 2026-12-05 refresh cut it from a 3.6-hour-old main whose workflow file main had since changed, and GitHub refused
+# the push for want of the token's workflow scope. A file main changed meanwhile keeps main's copy.
+import subprocess as _sp
+import tempfile as _tf
+
+
+def _git(cwd, *a):
+    return _sp.run(("git",) + a, cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+with _tf.TemporaryDirectory() as tmp:
+    origin, work, other = (os.path.join(tmp, x) for x in ("origin.git", "work", "other"))
+    _git(tmp, "init", "-q", "--bare", "-b", "main", origin)
+    for d in (work, other):
+        _git(tmp, "clone", "-q", origin, d)
+        _git(d, "config", "user.email", "t@example.invalid")
+        _git(d, "config", "user.name", "t")
+    for f, text in [(".github/workflows/checks.yml", "v1"), ("data/a.csv", "a1"), ("data/b.csv", "b1"),
+                    ("data/d.csv", "d1")]:
+        os.makedirs(os.path.dirname(os.path.join(other, f)), exist_ok=True)
+        open(os.path.join(other, f), "w").write(text)
+    _git(other, "add", "-A"); _git(other, "commit", "-q", "-m", "base"); _git(other, "push", "-q", "origin", "main")
+    _git(work, "pull", "-q", "origin", "main")
+    # main moves while the run works: a new workflow file and a new data/b.csv
+    open(os.path.join(other, ".github/workflows/checks.yml"), "w").write("v2")
+    open(os.path.join(other, "data/b.csv"), "w").write("b-main")
+    _git(other, "commit", "-q", "-am", "main moves"); _git(other, "push", "-q", "origin", "main")
+    # the run's changes: two edits, a new file, a removal
+    open(os.path.join(work, "data/a.csv"), "w").write("a2")
+    open(os.path.join(work, "data/b.csv"), "w").write("b-run")
+    open(os.path.join(work, "data/c.csv"), "w").write("c1")
+    os.remove(os.path.join(work, "data/d.csv"))
+    root, R.ROOT = R.ROOT, work
+    try:
+        staged = R.restage_on_main(["data/a.csv", "data/b.csv", "data/c.csv", "data/d.csv"], "data-refresh/t")
+    finally:
+        R.ROOT = root
+    assert sorted(staged) == ["data/a.csv", "data/c.csv", "data/d.csv"], staged
+    assert _git(work, "rev-parse", "HEAD") == _git(work, "rev-parse", "origin/main")   # cut from the newest main
+    assert _git(work, "rev-parse", "--abbrev-ref", "HEAD") == "data-refresh/t"
+    _git(work, "commit", "-q", "-m", "refresh")
+    assert _git(work, "diff", "--name-only", "origin/main", "HEAD").split() == ["data/a.csv", "data/c.csv",
+                                                                                "data/d.csv"]
+    assert open(os.path.join(work, ".github/workflows/checks.yml")).read() == "v2"
+    assert open(os.path.join(work, "data/b.csv")).read() == "b-main"
+    n += 5
+
+
 # ship() waits before it merges: the merge call comes only after the gate, and a failed gate leaves no merge call.
 calls = []
 R.sh = lambda *cmd, **kw: (calls.append(cmd), (0, "abc123"))[1]
+R.restage_on_main = lambda files, branch: files
+R.changed_files = lambda against=None: ["out/x.json"]
 R.wait_for_checks = lambda url: (_ for _ in ()).throw(R.ChecksNotPassed("checks failed on %s: x" % url))
 
 

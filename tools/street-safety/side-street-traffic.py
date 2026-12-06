@@ -402,7 +402,10 @@ def build():
         r0 = rs[-1]
         reqs.append([m[0], m[1], RANK.index(req[c]), f"{title(r0.get('streetname'))}, {title(r0.get('from_st'))} to {title(r0.get('to_st'))}",
                      built if built not in ("0", "<Null>") else "", pos.get(ix[c], -1)])
-    data = {"lines": enc(lines), "p": props, "req": reqs, "names": names,
+    # Blocks whose count hin-cut-through.py flags low_batch: their card says the count may read far too low.
+    low = sorted(k for i, k in pos.items() if kind[i] == "measured" and T[B["cnn"][i]].get("low_batch"))
+    assert len(low) >= 100, f"only {len(low)} low_batch blocks drawn"
+    data = {"lines": enc(lines), "p": props, "req": reqs, "names": names, "low": low,
             "inj": {"pts": C["pts"], "level": C["level"]},
             "bounds": [[-122.514, 37.707], [-122.357, 37.822]],
             "fig": {k: meta["residential"][k] for k in ("over", "with_figure", "over_with_request", "over_with_injury",
@@ -568,7 +571,7 @@ function start() {
   if (!map) return;
   var SRC = ["counted", "SF-CHAMP model", "carried", "not measured", "modelled"];
   var s2 = function (v) { return n0(v); };
-  function blockHtml(p) {
+  function blockHtml(p, i) {
     var n = p[6].map(function (k) { return D.names[k]; });
     var to = n.length > 1 && !/^Unnamed/.test(n[1]) && !/^Unnamed/.test(n[2]);
     return "<h3>" + esc(n[0] + (to ? ", " + n[1] + " to " + n[2] : "")) + "</h3>" +
@@ -576,14 +579,17 @@ function start() {
       (p[2] === 4 ? '<div class="row"><span>Cars a day</span><span>About ' + s2(p[8][0]) + ", modelled; range " + s2(p[8][1]) + " to " + s2(p[8][2]) + "</span></div>" +
         '<div class="row"><span>Rush hour</span><span>About ' + (p[1] / 60).toFixed(1) + " a minute, modelled</span></div>"
       : '<div class="row"><span>Rush hour</span><span>' + (p[2] === 3 ? "Not measured" : (p[1] / 60).toFixed(1) + " a minute, " + SRC[p[2]]) + "</span></div>") +
+      (LOW[i] ? '<div class="g">This count is from a batch SFMTA had counted from November 2019 to February 2020. On most blocks counted again, it read about a fifth of the other count, so this figure may be far too low. Our traffic model leaves it out.</div>' : "") +
       '<div class="row"><span>Hurt here since 2021</span><span>' + (p[3] + p[5]) + "</span></div>";
   }
+  var LOW = {};
+  (D.low || []).forEach(function (k) { LOW[k] = 1; });
   // A tap on a block or on its request dot shows the same card: the block's traffic and injuries, then its request.
   var reqOf = {};
   D.req.forEach(function (r, k) { if (r[5] >= 0) reqOf[r[5]] = k; });
   function card(i, k) {
     if (k === undefined && i >= 0) k = reqOf[i];
-    return (i >= 0 ? blockHtml(D.p[i]) : "<h3>" + esc(D.req[k][3]) + "</h3>") + (k !== undefined ? reqHtml(D.req[k]) : "");
+    return (i >= 0 ? blockHtml(D.p[i], i) : "<h3>" + esc(D.req[k][3]) + "</h3>") + (k !== undefined ? reqHtml(D.req[k]) : "");
   }
   function reqHtml(r) {
     return '<div class="row"><span>Hump request</span><span>' + RL[r[2]] + (r[4] ? " in " + r[4] : "") + "</span></div>";

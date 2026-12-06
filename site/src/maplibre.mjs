@@ -331,8 +331,9 @@ export const BROWSER = `
   // past is not caught zooming. On a phone one finger scrolls the page and two
   // move the map.
   //
-  // Not on a tool page, whose body element carries data-map-tool (layout.mjs page({
-  // mapTool }), travel-maps.mjs mapPage): there the map is the page, and the
+  // Not on a tool page whose map fills the viewport, whose body element carries
+  // data-map-tool (layout.mjs page({ mapTool }), travel-maps.mjs mapPage):
+  // there the map is the page, and the
   // wheel zooms it (Bryan, 2026-12-06, on the Street Safety map: "Why doesn't
   // the mouse wheel zoom the map?"). A page may still pass cooperative: true
   // or false, as a scroll story or an embed of a tool does.

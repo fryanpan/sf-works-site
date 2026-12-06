@@ -104,3 +104,4 @@ out/muni-area-scenarios/library/west-of-twin-peaks.json filter=lfs diff=lfs merg
 site/data/muni-area-planner/mission.json filter=lfs diff=lfs merge=lfs -text
 site/data/muni-area-planner/sunset-parkside.json filter=lfs diff=lfs merge=lfs -text
 site/data/muni-area-planner/west-of-twin-peaks.json filter=lfs diff=lfs merge=lfs -text
+site/data/muni-area-planner/outer-richmond.json filter=lfs diff=lfs merge=lfs -text

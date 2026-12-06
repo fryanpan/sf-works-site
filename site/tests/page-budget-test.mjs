@@ -203,12 +203,18 @@ if (doTimed) {
           // the first frame that shows the tap's answer: the panel changed, or the tapped block outlined
           (function seen() { if ((panel && panel.innerText !== text0) || (map.getLayer("b-sel") && map.queryRenderedFeatures({ layers: ["b-sel"] }).length)) window.__seen = performance.now(); else requestAnimationFrame(seen); })();
           (function watch() { const l = ids.filter((x) => map.getLayer(x)); if (l.length && map.queryRenderedFeatures({ layers: l }).length) window.__route = performance.now(); else requestAnimationFrame(watch); })();
+          // the map's own steps, for the timeline below: each frame it draws, and when a route source's data is in
+          window.__frames = []; window.__srcIn = [];
+          map.on("render", () => window.__frames.push(performance.now()));
+          map.on("sourcedata", (e) => { if (/^rt(-b)?$/.test(e.sourceId) && e.isSourceLoaded) window.__srcIn.push(performance.now()); });
         });
         t.after = 0;
         await page.touchscreen.tap(pt.x, pt.y);
         await page.waitForTimeout(how === "block" ? 4000 : 1500);
         const ev = await page.evaluate(() => ({ events: window.__perf.events, route: window.__route, seen: window.__seen,
-          fetches: performance.getEntriesByType("resource").filter((r) => /\/routes\//.test(r.name)).map((r) => [r.name.replace(/.*\/routes\//, ""), Math.round(r.startTime), Math.round(r.responseEnd), r.encodedBodySize]) }));
+          fetches: performance.getEntriesByType("resource").filter((r) => /\/routes\/|\/rows\//.test(r.name)).map((r) => [r.name.replace(/.*\/(routes|rows)\//, "$1/"), Math.round(r.startTime), Math.round(r.responseEnd), r.encodedBodySize]),
+          marks: performance.getEntriesByType("mark").filter((m) => /^cm-/.test(m.name)).map((m) => [m.name, m.startTime]),
+          long: window.__perf.long, frames: window.__frames || [], srcIn: window.__srcIn || [] }));
         const tapEv = ev.events.filter((e) => /pointer|touch|click/.test(e[0]));
         const t0 = tapEv.length ? Math.min(...tapEv.map((e) => e[1])) : null;
         // the slower of the tap's own event handling (Event Timing, as INP counts it) and its first visible answer
@@ -220,6 +226,9 @@ if (doTimed) {
           if (ev.route != null && t0 != null) budget(p, "route_ms", ev.route - t0, BUDGET.ROUTE_MS, "ms");
           // where the time goes: each route fetch's start and end, from the tap
           console.log(`  ${p}: tap at 0; ` + ev.fetches.map((x) => `${x[0]} ${x[1] - Math.round(t0)} to ${x[2] - Math.round(t0)} ms (${x[3]} B)`).join("; ") + `; route drawn ${Math.round(ev.route - t0)} ms`);
+          // and the page's and the map's steps after the tap: marks (cm-*), long tasks, the route source landing, frames
+          const r0 = (x) => Math.round(x - t0), after = (x) => x >= t0 - 5 && x <= (ev.route || t0 + 4000) + 5;
+          console.log(`  ${p}: marks ${ev.marks.filter((m) => after(m[1])).map((m) => `${m[0]} ${r0(m[1])}`).join(", ")}; long tasks ${ev.long.filter((l) => after(l[1])).map((l) => `${r0(l[0])}-${r0(l[1])}`).join(", ")}; route source in ${ev.srcIn.filter(after).map(r0).join(", ")}; frames ${ev.frames.filter(after).map(r0).join(", ")}`);
         }
       }
     }

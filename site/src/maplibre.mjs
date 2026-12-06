@@ -342,6 +342,9 @@ export const BROWSER = `
       attributionControl: false, cooperativeGestures: opts.cooperative !== false && !gated(),
       dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: opts.maxZoom || 18,
       interactive: opts.interactive !== false, fadeDuration: 0,
+      // A phone's screen is 3 device pixels to the CSS pixel; the map draws at 2 at most, which still reads sharp and
+      // is less than half the pixels to draw each frame (Bryan, 2026-12-05: "every interaction needs to feel smooth").
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     });
     el.sfGL = map; // for a page script or a test that needs the map behind an element
     map.once("load", function () { map.sfLoaded = true; });

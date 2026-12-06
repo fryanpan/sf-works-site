@@ -434,11 +434,12 @@ __CORE_JS__
     }
     return ROWP[c];
   }
+  function mark(n) { if (window.performance && performance.mark) performance.mark(n); }
   function fetchBlock(i) {
     needRows(i);
     if (!D.routes || i == null) return null;
     startVer();
-    if (!RP[i]) { RP[i] = getJSON("routes/" + i + ".json").then(function (x) { x = unpack(x); RC[i] = x; return x; }); RP[i].catch(function () { delete RP[i]; }); }
+    if (!RP[i]) { RP[i] = getJSON("routes/" + i + ".json").then(function (x) { mark("cm-json"); x = unpack(x); RC[i] = x; mark("cm-unpacked"); return x; }); RP[i].catch(function () { delete RP[i]; }); }
     return RP[i];
   }
   function addPlaces(x) { PLACES = PLACES || {}; Object.keys(x).forEach(function (k) { PLACES[k] = PLACES[k] || {}; x[k].forEach(function (r) { PLACES[k][r[0]] = r; }); }); }
@@ -455,7 +456,8 @@ __CORE_JS__
     // nothing; a build without a stamp skips the check
     startVer();
     setTimeout(function () { if (S.sel === i && (!RT || RT.i !== i)) { SLOW = i; card(S.sel); } }, 300);
-    Promise.all([p, b, VER, needRows(i)]).then(function (v) { if (S.sel !== i || !D.routes) return; RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); card(S.sel); })
+    // (the marks time the steps for tests/page-budget-test.mjs)
+    Promise.all([p, b, VER, needRows(i)]).then(function (v) { if (S.sel !== i || !D.routes) return; mark("cm-route-in"); RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); mark("cm-route-set"); card(S.sel); mark("cm-card"); })
       .catch(function () { if (S.sel !== i) return; RT = { i: i, data: {}, err: "fail" }; drawRoute(); card(S.sel); });
   }
   var SPREAD = { work: 1, high: 1 };
@@ -757,6 +759,7 @@ __CORE_JS__
     polys[S.sel].forEach(function (poly) { poly[0].forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
     // and zoom in on a short trip that would otherwise be a few pixels across at the citywide view
     var a0 = map.project([x0, y1]), a1 = map.project([x1, y0]), small = (!rf.info.spread || onlyRoute) && Math.abs(a1.x - a0.x) < 120 && Math.abs(a1.y - a0.y) < 120;
+    if (out || small) mark("cm-fit");
     if (out || small) map.fitBounds([[x0, y0], [x1, y1]], { padding: { top: 40, bottom: 40, left: mx, right: mx }, maxZoom: 16, duration: 250 });
   }
   function routeNote() {

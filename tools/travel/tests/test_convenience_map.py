@@ -462,5 +462,75 @@ class RerunCaches(unittest.TestCase):
             self.assertEqual((tree / "out/convenience-map-periods/pm/muni-legs-itins.jsonl").read_text(), "legs\n")
 
 
+class FastShares(unittest.TestCase):
+    """tier_share() and subset_shares() read counts of competitive bands; on random trips they give the same floats
+    as the band-by-band sums they replace."""
+
+    @staticmethod
+    def slow_share(tl, car, kind, cut=None):
+        return sum(CM.TIER_W * CM.p_competitive(t, car, kind, cut) for t in tl)
+
+    def slow_subsets(self, x, cut):
+        pt, wt, car, kind = x["_pt"], x["_wt"], x["_per"]["car"], x["_kind"]
+        out = []
+        for mask in range(1, 8):
+            ms = [m for m in CM.subset_modes(mask) if m in pt]
+            yes = sum(wt[j] * self.slow_share(CM.tier_best([pt[m][j] for m in ms]), car[j], kind, cut)
+                      for j in range(len(wt)))
+            out.append(round(1000 * yes / sum(wt)))
+        return out
+
+    def test_same_floats(self):
+        import random
+        rnd = random.Random(7)
+        nb = len(CM.BANDS)
+        val = lambda: rnd.choice([None, 0.0, round(rnd.uniform(1, 60), 1)])  # noqa: E731
+        for _ in range(400):
+            kind = rnd.choice(["work", "high", "grocery"])
+            n = rnd.randint(1, 6)
+            car = [rnd.choice([None, 0.0, round(rnd.uniform(2, 40), 1)]) for _ in range(n)]
+            pt = {m: [[val() for _ in range(nb)] for _ in range(n)]
+                  for m in rnd.sample(["transit", "walk_c", "bike_c", "bt_c", "btb_c"], rnd.randint(0, 5))}
+            x = {"_pt": pt, "_wt": [rnd.randint(1, 50) for _ in range(n)], "_per": {"car": car}, "_kind": kind}
+            for cut in (CM.COMPETITIVE, 1.1, 2.0):
+                self.assertEqual(CM.subset_shares(x, cut), self.slow_subsets(x, cut))
+                for m in pt:
+                    for j in range(n):
+                        self.assertEqual(CM.tier_share(pt[m][j], car[j], kind, cut),
+                                         self.slow_share(pt[m][j], car[j], kind, cut))
+            for m in pt:
+                self.assertEqual(CM.tier_share(pt[m][0], car[0], kind), self.slow_share(pt[m][0], car[0], kind))
+
+
+class Scenarios(unittest.TestCase):
+    """Street scenarios (--scenario, tools/travel/convenience-map-scenario.py): a fast run links from the period's own
+    run only files no comfort share reaches, and the example scenario names real blocks."""
+
+    def test_shared_files_read_no_comfort(self):
+        comfort_outputs = {"routes.json", "tiers.json", "high.json", "nth.json", "muni-walk.json", "map.json",
+                           "spread.json", "paths.json", "assigned.json"}
+        self.assertFalse(set(CM.SCENARIO_SHARED) & comfort_outputs)
+        self.assertTrue({"transit-only.json", "muni-legs.json", "muni-adjust.json"} <= set(CM.SCENARIO_SHARED))
+
+    def test_example_scenario(self):
+        sc = json.loads((ROOT / "tools/travel/scenarios/24th-st-posts.json").read_text())
+        self.assertLessEqual(set(sc), CM.SCENARIO_KEYS)
+        streets = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())["blocks"]
+        names = dict(zip(streets["cnn"], streets["name"]))
+        self.assertTrue(sc["separated"])
+        self.assertEqual({names.get(c) for c in sc["separated"]}, {"24TH ST"})
+
+    def test_bad_scenario_exits(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / "s.json"
+            p.write_text(json.dumps({"name": "Bad Name", "separated": []}))
+            with self.assertRaises(SystemExit):
+                CM.scenario_setup(str(p))
+            p.write_text(json.dumps({"name": "ok", "widen": []}))
+            with self.assertRaises(SystemExit):
+                CM.scenario_setup(str(p))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

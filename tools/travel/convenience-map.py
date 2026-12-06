@@ -403,6 +403,102 @@ def period_setup(p):
             os.symlink(os.path.relpath(old / f, OUT), OUT / f)
 
 
+# -- street scenarios (--scenario) --------------------------------------------------------------------------
+# Bryan, 2026-12-06: "Keep exact routes. Any other ways to make this faster? ... so that we can run future scenarios
+# with street changes and get an answer back quickly". A scenario is a JSON file naming blocks (streets.json cnn) to
+# change, in lib/comfort.py ComfortNetwork.with_changes()' own terms, applied on top of the period's traffic:
+#     {"name": "valencia-posts", "separated": ["<cnn>", ...], "slow_on": [...], "slow_off": [...], "slow_cut_mph": 0}
+# Every walk and bike search then runs on the changed network, and every output goes to
+# SCENARIOS_OUT/<name>/<period>/. A scenario changes walk and bike comfort only. The car, R5's Muni minutes and legs
+# and the waits read no comfort share, and the fastest walk on any street keeps its blocks and lengths, so
+# SCENARIO_SHARED and the car's minutes are the period's own run's (scenario_base()); tools/travel/
+# convenience-map-scenario.py runs only the steps that read comfort, and --full runs every step instead, to prove the
+# two give the same files.
+SCENARIO = None
+SCENARIO_FULL = False   # --scenario-full: every step routes its own car (the full rerun the fast path is checked against)
+SCENARIOS_OUT = ROOT / "out" / "convenience-map-scenarios"
+SCENARIO_KEYS = {"name", "separated", "slow_on", "slow_off", "slow_cut_mph", "note"}
+BASE_OUT = None   # the period's own run, which a scenario changes
+# the files a scenario reads from its period's run unchanged (none reads a walk or bike comfort share; the fastest walk
+# on any street, which transit-only.json and muni-legs-keys.json read, is checked unchanged by scenario_check_walk())
+SCENARIO_SHARED = sorted(set(PERIOD_SHARED) - {"assigned.json"} | {
+    "transit-only.json", "muni-legs.json", "muni-legs-keys.json", "muni-adjust.json"})
+
+
+def scenario_setup(path):
+    """--scenario path: read the scenario, move every output path under OUT to SCENARIOS_OUT/<name>/<period>, and link
+    SCENARIO_SHARED from the period's own run (BASE_OUT). The AM peak's scenario recomputes assigned.json; another
+    period links it from its own run, as a period run links the AM peak's."""
+    global OUT, SCENARIO, BASE_OUT
+    sc = read(path)
+    bad = set(sc) - SCENARIO_KEYS
+    if bad or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", str(sc.get("name", ""))):
+        sys.exit("--scenario: a name of lowercase letters, digits and dashes, and only the keys %s (got %s)"
+                 % (sorted(SCENARIO_KEYS), sorted(bad) or sc.get("name")))
+    SCENARIO = sc
+    BASE_OUT = old = OUT
+    new = SCENARIOS_OUT / sc["name"] / TRIP_PERIOD
+    for k, v in list(globals().items()):
+        if isinstance(v, pathlib.Path) and v.parent == old:
+            globals()[k] = new / v.name
+    OUT = new
+    OUT.mkdir(parents=True, exist_ok=True)
+    if SCENARIO_FULL:   # every step runs: only the inputs no step of the chain writes are linked
+        shared = [f for f in PERIOD_SHARED if f != "assigned.json"]
+    else:   # with the R5 matrix --assigned reads back (it reads no comfort)
+        shared = SCENARIO_SHARED + ["assigned-matrix.pkl"]
+    if TRIP_PERIOD != traffic_periods.DEFAULT:
+        shared = shared + ["assigned.json"]
+    for f in shared:   # the steps of a scenario run start side by side, so another may have linked it first
+        if (old / f).exists() and not os.path.lexists(OUT / f):
+            try:
+                os.symlink(os.path.relpath(old / f, OUT), OUT / f)
+            except FileExistsError:
+                pass
+
+
+def load_cnet(comfort):
+    """lib/comfort.py's network at the period's traffic (comfort.load(period=...)), with the scenario's blocks changed
+    in the same with_changes() call when there is one, so an empty scenario is today's network exactly."""
+    if SCENARIO is None:
+        return comfort.load(period=TRIP_PERIOD)
+    net = comfort.load(period=None)
+    f, g = comfort.period_factors(net.B, TRIP_PERIOD)
+
+    def ix(key):
+        cnns = [str(c) for c in SCENARIO.get(key, [])]
+        miss = [c for c in cnns if c not in net.ix]
+        if miss:
+            sys.exit("--scenario: %s lists blocks streets.json doesn't have: %s" % (key, ", ".join(miss[:5])))
+        return [net.ix[c] for c in cnns]
+    return net.with_changes(factor=f, speed_factor=g, tod=True, separated=ix("separated"), slow_on=ix("slow_on"),
+                            slow_off=ix("slow_off"), slow_cut_mph=float(SCENARIO.get("slow_cut_mph", 0.0)))
+
+
+def scenario_base(name):
+    """The period's own run's copy of output file name (BASE_OUT), for the car's minutes a scenario doesn't move; None
+    outside a fast scenario run."""
+    if SCENARIO is None or SCENARIO_FULL:
+        return None
+    p = BASE_OUT / name
+    if not p.exists():
+        sys.exit("--scenario: no %s in the period's own run (%s); run it first" % (name, BASE_OUT))
+    return read(p)
+
+
+def scenario_check_walk(R, HM):
+    """A fast scenario run reads transit-only.json and the Muni legs from the period's own run, whose pairs were picked
+    against the fastest walk on any street (transit_only(), muni-actual-waits.py --keys); exit unless the scenario's
+    routes.json and high.json have that walk exactly as the period's run has it."""
+    if SCENARIO is None or SCENARIO_FULL:
+        return
+    BR, BH = scenario_base("routes.json"), scenario_base("high.json")
+    if R["minutes"]["walk"] != BR["minutes"]["walk"] or R["work"]["walk"] != BR["work"]["walk"] \
+            or HM["minutes"]["walk"] != BH["minutes"]["walk"]:
+        sys.exit("CHECK FAILED: the scenario moves the fastest walk on any street, which Muni's pairs were picked "
+                 "against; run it with --full (convenience-map-scenario.py)")
+
+
 def older_compare():
     """out/convenience-map-older/compare.json: per trip type, residents (work: SF commuters; high school: SFUSD
     students) with a comfortable option competitive with the car under the main view and under --older, and the
@@ -704,7 +800,7 @@ def routes(workers=8):
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load(period=TRIP_PERIOD)
+    cnet = load_cnet(comfort)
     if cnet.B["cnn"] != S["blocks"]["cnn"]:
         sys.exit("lib/comfort.py's blocks differ from %s" % RT.STREETS)
     T = trip_set(RT, S, cnet)
@@ -741,30 +837,39 @@ def routes(workers=8):
     write_json(str(TIERS_FILE), tiers, separators=(",", ":"), sort_keys=True)
     # car to work: corner to corner on the drive network with its one-ways, moving minutes (car_moving_min()); a
     # corner the one-ways can't reach takes the undirected drive, as full-map.py to_dest_metres() does
-    FM = paths.load("full-map.py", "full_map")
-    FM.SIM = paths.load("school-sim.py", "school_sim")
-    DG = car_graph(FM, edge_snap=False)
-    xy = lambda c: FM.xy(*pts[c])  # noqa: E731
-    od, oi = DG["tree"].query(np.array([xy(c) for c in origins]))
-    tset = sorted(set(tw.tolist()))
-    tpos = {c: i for i, c in enumerate(tset)}
-    dd, di = DG["tree"].query(np.array([xy(c) for c in tset]))
-    onodes, dnodes = DG["keep"][oi], DG["keep"][di]
-    car = np.empty(len(trips))
-    for s in range(0, len(origins), 64):
-        D = dijkstra(DG["AD"], directed=True, indices=onodes[s:s + 64])
-        DG.setdefault("fallback", []).append(int((~np.isfinite(D[:, DG["keep"]])).sum(axis=1).max()))
-        D = np.where(np.isfinite(D), D, dijkstra(DG["A"], directed=False, indices=onodes[s:s + 64]))
-        sel = (tr >= s) & (tr < s + 64)
-        metres = D[tr[sel] - s, dnodes[[tpos[c] for c in tw[sel]]]] + od[tr[sel]] + dd[[tpos[c] for c in tw[sel]]]
-        car[sel] = [car_moving_min(m) for m in metres]
-    car[np.array(origins)[tr] == tw] = 0.0
-    out["work"]["car_moving"] = [r1(x) for x in car]
-    tz = dict(zip(tset, terminal_at([pts[c] for c in tset])))
-    out["work"]["t_dest"] = [r1(tz[c]) for c in tw.tolist()]   # the work end's zone TERMINAL (terminal())
-    out["work"]["origin_corner"] = origins
+    BR = scenario_base("routes.json")   # a fast scenario run: the car is the period's own run's (SCENARIO)
+    if BR is not None:
+        if BR["work"]["pairs"] != out["work"]["pairs"]:
+            sys.exit("CHECK FAILED: the period's routes.json lists other commute pairs")
+        for k in ("car_moving", "t_dest", "origin_corner"):
+            out["work"][k] = BR["work"][k]
+        rule = BR["params"]["car_rule"]
+    else:
+        FM = paths.load("full-map.py", "full_map")
+        FM.SIM = paths.load("school-sim.py", "school_sim")
+        DG = car_graph(FM, edge_snap=False)
+        xy = lambda c: FM.xy(*pts[c])  # noqa: E731
+        od, oi = DG["tree"].query(np.array([xy(c) for c in origins]))
+        tset = sorted(set(tw.tolist()))
+        tpos = {c: i for i, c in enumerate(tset)}
+        dd, di = DG["tree"].query(np.array([xy(c) for c in tset]))
+        onodes, dnodes = DG["keep"][oi], DG["keep"][di]
+        car = np.empty(len(trips))
+        for s in range(0, len(origins), 64):
+            D = dijkstra(DG["AD"], directed=True, indices=onodes[s:s + 64])
+            DG.setdefault("fallback", []).append(int((~np.isfinite(D[:, DG["keep"]])).sum(axis=1).max()))
+            D = np.where(np.isfinite(D), D, dijkstra(DG["A"], directed=False, indices=onodes[s:s + 64]))
+            sel = (tr >= s) & (tr < s + 64)
+            metres = D[tr[sel] - s, dnodes[[tpos[c] for c in tw[sel]]]] + od[tr[sel]] + dd[[tpos[c] for c in tw[sel]]]
+            car[sel] = [car_moving_min(m) for m in metres]
+        car[np.array(origins)[tr] == tw] = 0.0
+        out["work"]["car_moving"] = [r1(x) for x in car]
+        tz = dict(zip(tset, terminal_at([pts[c] for c in tset])))
+        out["work"]["t_dest"] = [r1(tz[c]) for c in tw.tolist()]   # the work end's zone TERMINAL (terminal())
+        out["work"]["origin_corner"] = origins
+        rule = car_rule(DG)
     out["params"] = {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
-                     "bike_c_rule": BIKE_C_RULE, "tiers": TIERS, "car_rule": car_rule(DG)}
+                     "bike_c_rule": BIKE_C_RULE, "tiers": TIERS, "car_rule": rule}
     print("  car done (%.0fs)" % (time.time() - t0), flush=True)
     return out
 
@@ -801,7 +906,7 @@ def walkbike_paths():
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load(period=TRIP_PERIOD)
+    cnet = load_cnet(comfort)
     T = trip_set(RT, S, cnet)
     homes, places, pts, recs = T["homes"], T["places"], T["pts"], T["recs"]
     R = read(ROUTES)
@@ -1028,7 +1133,7 @@ def high_minutes(a):
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load(period=TRIP_PERIOD)
+    cnet = load_cnet(comfort)
     T = trip_set(RT, S, cnet)
     H = read(HIGH_SCHOOLS)
     sch = H["schools"]
@@ -1063,34 +1168,45 @@ def high_minutes(a):
     for q, k in enumerate(XP):
         out["extra"][k]["tiers"] = {m: [[r1(float(cols["%s_t%d" % (m, r)][ns + q][i])) for r in TIERS] for i in range(n)]
                                     for m in ("walk", "bike")}
-    FM = paths.load("full-map.py", "full_map")
-    FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = car_graph(FM)
-    bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
-    car = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y in sch]
-    out["minutes"]["car_moving"] = [[r1(car[j][i]) for j in range(len(sch))] for i in range(len(recs))]
-    for k in XP:
-        mc = FM.car_times(D, bxy, np.array([FM.xy(x, y) for x, y, _n in XP[k]]), car_moving_min)
-        out["extra"][k]["car_moving"] = [r1(x) for x in mc]
-    # each zone's own parking and walk time (terminal()): the block's at home, and per place at the far end, where the
-    # car goes to the place with the least moving + terminal ("car_term"); none at a school drop-off
-    out["t_orig"] = [r1(x) for x in terminal_at([(r["lon"], r["lat"]) for r in recs])]
-    dests = dest_types()
-    out["daily"] = {}
-    for k in [k for k in PLACES if k not in SPREAD]:
-        pp = [(x, y) for x, y, _f in dests[k]["points"]]
-        offs = [0.0] * len(pp) if k in NO_PARKING else terminal_at(pp)
-        if k == "library":
-            offs = library_lot_offsets([dests[k]["features"][f]["name"] for _x, _y, f in dests[k]["points"]], offs)
-        dxy = np.array([FM.xy(x, y) for x, y in pp])
-        out["daily"][k] = {"car_moving": [r1(x) for x in FM.car_times(D, bxy, dxy, car_moving_min)],
-                           "car_term": [r1(x) for x in car_term_times(FM, D, bxy, dxy, offs)]}
-    for k in XP:
-        pp = [(x, y) for x, y, _n in XP[k]]
-        offs = [0.0] * len(pp) if k in NO_PARKING else terminal_at(pp)
-        out["extra"][k]["car_term"] = [r1(x) for x in car_term_times(FM, D, bxy, np.array([FM.xy(x, y) for x, y in pp]), offs)]
-    out["terminal"] = {x: terminal()[x] for x in ("median", "cap", "raw_max", "capped")}
-    out["car_rule"] = car_rule(D)
+    BH = scenario_base("high.json")   # a fast scenario run: the car is the period's own run's (SCENARIO)
+    if BH is not None:
+        if BH["geoid"] != out["geoid"] or BH["schools"] != sch or set(BH["extra"]) != set(XP):
+            sys.exit("CHECK FAILED: the period's high.json lists other blocks, schools or places")
+        out["minutes"]["car_moving"] = BH["minutes"]["car_moving"]
+        for k in XP:
+            for f in ("car_moving", "car_term"):
+                out["extra"][k][f] = BH["extra"][k][f]
+        for f in ("t_orig", "daily", "terminal", "car_rule"):
+            out[f] = BH[f]
+    else:
+        FM = paths.load("full-map.py", "full_map")
+        FM.SIM = paths.load("school-sim.py", "school_sim")
+        D = car_graph(FM)
+        bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
+        car = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y in sch]
+        out["minutes"]["car_moving"] = [[r1(car[j][i]) for j in range(len(sch))] for i in range(len(recs))]
+        for k in XP:
+            mc = FM.car_times(D, bxy, np.array([FM.xy(x, y) for x, y, _n in XP[k]]), car_moving_min)
+            out["extra"][k]["car_moving"] = [r1(x) for x in mc]
+        # each zone's own parking and walk time (terminal()): the block's at home, and per place at the far end, where the
+        # car goes to the place with the least moving + terminal ("car_term"); none at a school drop-off
+        out["t_orig"] = [r1(x) for x in terminal_at([(r["lon"], r["lat"]) for r in recs])]
+        dests = dest_types()
+        out["daily"] = {}
+        for k in [k for k in PLACES if k not in SPREAD]:
+            pp = [(x, y) for x, y, _f in dests[k]["points"]]
+            offs = [0.0] * len(pp) if k in NO_PARKING else terminal_at(pp)
+            if k == "library":
+                offs = library_lot_offsets([dests[k]["features"][f]["name"] for _x, _y, f in dests[k]["points"]], offs)
+            dxy = np.array([FM.xy(x, y) for x, y in pp])
+            out["daily"][k] = {"car_moving": [r1(x) for x in FM.car_times(D, bxy, dxy, car_moving_min)],
+                               "car_term": [r1(x) for x in car_term_times(FM, D, bxy, dxy, offs)]}
+        for k in XP:
+            pp = [(x, y) for x, y, _n in XP[k]]
+            offs = [0.0] * len(pp) if k in NO_PARKING else terminal_at(pp)
+            out["extra"][k]["car_term"] = [r1(x) for x in car_term_times(FM, D, bxy, np.array([FM.xy(x, y) for x, y in pp]), offs)]
+        out["terminal"] = {x: terminal()[x] for x in ("median", "cap", "raw_max", "capped")}
+        out["car_rule"] = car_rule(D)
     print("  car done (%.0fs)" % (time.time() - t0), flush=True)
     return out
 
@@ -1241,7 +1357,7 @@ def assigned_minutes(a):
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load(period=TRIP_PERIOD)
+    cnet = load_cnet(comfort)
     T = trip_set(RT, S, cnet)
     A = read(ASSIGNED_SCHOOLS)
     sch = A["schools"]
@@ -1255,11 +1371,16 @@ def assigned_minutes(a):
     alias = {"walk": "walk", "walk_c": "walk_t%d" % COMFORT_PCT, "bike": "bike", "bike_c": "bike_t%d" % COMFORT_PCT}
     cols = {name: vc[v] for name, v in alias.items()}
     print("  walk and bike done (%.0fs)" % (time.time() - t0), flush=True)
-    FM = paths.load("full-map.py", "full_map")
-    FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = car_graph(FM)
-    bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
-    cols["car_moving"] = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y, _l in sch]
+    BA = scenario_base("assigned.json")   # a fast scenario run: the car is the period's own run's (SCENARIO)
+    if BA is not None:
+        if BA["geoid"] != A["geoid"] or BA["schools"] != sch:
+            sys.exit("CHECK FAILED: the period's assigned.json lists other blocks or schools")
+    else:
+        FM = paths.load("full-map.py", "full_map")
+        FM.SIM = paths.load("school-sim.py", "school_sim")
+        D = car_graph(FM)
+        bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
+        cols["car_moving"] = [FM.car_times(D, bxy, np.array([FM.xy(x, y)]), car_moving_min) for _n, x, y, _l in sch]
     print("  car done (%.0fs)" % (time.time() - t0), flush=True)
     # Muni or walk, R5's matrix from every block's frontage points to every assigned school
     org = read(ORIGINS)
@@ -1292,17 +1413,18 @@ def assigned_minutes(a):
                 print("  matrix chunk %d of %d (%.0fs)" % (done, len(tasks), time.time() - t0), flush=True)
     if tasks:
         dump_pickle(cache, {"key": mkey, "tm": tm})
-    def trip(i, j):
+    def trip(i, j, base=None):   # base: the period's own run's trip, for its car (a fast scenario run)
         wk = cols["walk"][j][i]
         t = tm[i, j]
         mu = t if np.isfinite(t) and (not np.isfinite(wk) or t < wk - WALK_MARGIN_MIN) else np.inf
         return {"transit": r1(mu), "walk": r1(wk), "walk_c": r1(cols["walk_c"][j][i]), "bike": r1(cols["bike"][j][i]),
-                "bike_c": r1(cols["bike_c"][j][i]), "car_moving": r1(cols["car_moving"][j][i]),
+                "bike_c": r1(cols["bike_c"][j][i]),
+                "car_moving": base["car_moving"] if BA is not None else r1(cols["car_moving"][j][i]),
                 "tiers": {m: [r1(float(vc["%s_t%d" % (m, r)][j][i])) for r in TIERS] for m in ("walk", "bike")}}
     out = {"schools": sch, "geoid": A["geoid"], "bike_c_rule": BIKE_C_RULE,
-           "es": [None if e is None else trip(i, e) for i, e in enumerate(A["es"])],
-           "ms": [[[w, trip(i, m)] for m, w in ms] for i, ms in enumerate(A["ms"])]}
-    out["car_rule"] = car_rule(D)
+           "es": [None if e is None else trip(i, e, BA and BA["es"][i]) for i, e in enumerate(A["es"])],
+           "ms": [[[w, trip(i, m, BA and BA["ms"][i][q][1])] for q, (m, w) in enumerate(ms)] for i, ms in enumerate(A["ms"])]}
+    out["car_rule"] = BA["car_rule"] if BA is not None else car_rule(D)
     print("  done (%.0fs)" % (time.time() - t0), flush=True)
     return out
 
@@ -1362,6 +1484,20 @@ def _nth_job(job):
     return tier_home_minutes(W["nets"][mode], mode, r, src, h, hg).astype(np.float32)
 
 
+def _nth_car_job(xy):
+    """One place point's car moving minutes from every block (a worker of nth_minutes, forked after the drive graph is
+    built), with the undirected-fallback count its search appended to D["fallback"], so the parent can keep the same
+    list in the same order a serial run makes (car_rule())."""
+    import numpy as np
+    W = _NW
+    D = W["D"]
+    n0 = len(D.get("fallback", []))
+    m = W["FM"].car_times(D, W["bxy"], np.array([xy]), car_moving_min).astype(np.float32)
+    fb = D.get("fallback", [])[n0:]
+    del D.get("fallback", [])[n0:]
+    return m, fb
+
+
 def nth_minutes(a):
     """out/convenience-map/nth.json: for each NTH kind, every block's minutes to its NTH[k]-th nearest place by walk,
     walk_c, bike, bike_c (one search per place point, as high_minutes() does per school; bike_c by bike_c_search()) and
@@ -1375,16 +1511,22 @@ def nth_minutes(a):
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load(period=TRIP_PERIOD)
+    cnet = load_cnet(comfort)
     T = trip_set(RT, S, cnet)
     recs = T["recs"]
     nets = comfort_nets(RT, S, cnet)
     variants = {n: (m, r) for n, m, r in variant_names()}
     _NW.update({"nets": nets, "variants": variants, "homes": T["homes"]})
-    FM = paths.load("full-map.py", "full_map")
-    FM.SIM = paths.load("school-sim.py", "school_sim")
-    D = car_graph(FM)
-    bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
+    BN = scenario_base("nth.json")   # a fast scenario run: the car is the period's own run's (SCENARIO)
+    if BN is not None:
+        if BN["geoid"] != [r["geoid"] for r in recs] or BN["n"] != NTH:
+            sys.exit("CHECK FAILED: the period's nth.json lists other blocks or another NTH")
+    else:
+        FM = paths.load("full-map.py", "full_map")
+        FM.SIM = paths.load("school-sim.py", "school_sim")
+        D = car_graph(FM)
+        bxy = np.array([FM.xy(r["lon"], r["lat"]) for r in recs])
+        _NW.update({"D": D, "FM": FM, "bxy": bxy})   # before the pool forks: _nth_car_job reads them
     out = {"geoid": [r["geoid"] for r in recs], "n": NTH, "kinds": {}, "bike_c_rule": BIKE_C_RULE, "tiers": TIERS}
     t0 = time.time()
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("fork"))
@@ -1408,12 +1550,21 @@ def nth_minutes(a):
             futs = [pool.submit(_nth_job, jb) if jb[1] else None for jb in jobs]
             rank(name, np.array([f.result() if f is not None else np.full(len(recs), np.inf, dtype=np.float32) for f in futs]))
         print("  %s walk and bike done (%.0fs)" % (k, time.time() - t0), flush=True)
-        car = np.array([FM.car_times(D, bxy, np.array([FM.xy(xp[j][0], xp[j][1])]), car_moving_min)
-                        for j in rj], dtype=np.float32)
-        rank("car_moving", car)
-        # moving + the place's zone TERMINAL, ranked on that sum (none for a NO_PARKING kind)
-        tj = [0.0] * len(rj) if k in NO_PARKING else terminal_at([(xp[j][0], xp[j][1]) for j in rj])
-        rank("car_term", car + np.array(tj, dtype=np.float32)[:, None])
+        if BN is not None:
+            for m in ("car_moving", "car_term"):
+                rec[m], rec["d"][m] = BN["kinds"][k][m], BN["kinds"][k]["d"][m]
+        else:
+            # one search per place point, spread over the pool (each worker forked with D, FM and bxy in _NW); the
+            # fallback counts come back in the place order a serial loop appends them in
+            car = []
+            for m, fb in pool.map(_nth_car_job, [FM.xy(xp[j][0], xp[j][1]) for j in rj], chunksize=4):
+                car.append(m)
+                D.setdefault("fallback", []).extend(fb)
+            car = np.array(car, dtype=np.float32)
+            rank("car_moving", car)
+            # moving + the place's zone TERMINAL, ranked on that sum (none for a NO_PARKING kind)
+            tj = [0.0] * len(rj) if k in NO_PARKING else terminal_at([(xp[j][0], xp[j][1]) for j in rj])
+            rank("car_term", car + np.array(tj, dtype=np.float32)[:, None])
         # the comfortable route is the COMFORT_PCT tier's; every tier's minutes are kept for the share (build())
         for m in ("walk", "bike"):
             rec[m + "_c"], rec["d"][m + "_c"] = rec["%s_t%d" % (m, COMFORT_PCT)], rec["d"]["%s_t%d" % (m, COMFORT_PCT)]
@@ -1424,7 +1575,7 @@ def nth_minutes(a):
         out["kinds"][k] = rec
         print("  %s done (%.0fs)" % (k, time.time() - t0), flush=True)
     pool.shutdown()
-    out["car_rule"] = car_rule(D)
+    out["car_rule"] = BN["car_rule"] if BN is not None else car_rule(D)
     return out
 
 
@@ -2231,7 +2382,7 @@ def muni_walk(a):
     import comfort
     RT = paths.load("residents-travel.py", "residents_travel")
     S = RT.read(RT.STREETS)
-    cnet = comfort.load(period=TRIP_PERIOD)
+    cnet = load_cnet(comfort)
     T = trip_set(RT, S, cnet)
     net = comfort_nets(RT, S, cnet)["walk"]
     TO, ML = read(OUT / "transit-only.json"), read(MUNI_LEGS)
@@ -2558,6 +2709,8 @@ def subset_modes(mask):
 TIER_W = 0.10
 ANY = 0   # the band whose route is the fastest on any street
 BANDS = [ANY] + TIERS
+# tier_share() of a trip competitive in k bands, for k = 0..len(BANDS): the band-by-band sum, done once per k
+_SUMW = [sum(TIER_W * p for p in [1.0] * k + [0.0] * (len(BANDS) - k)) for k in range(len(BANDS) + 1)]
 I70 = BANDS.index(COMFORT_PCT)   # the 70% tier: the route the page draws and times
 
 
@@ -2598,10 +2751,36 @@ def tier_best(lists):
 
 def tier_share(tmins, car, trip_type, cut=None):
     """The expected share of people with a competitive trip: the sum over BANDS of TIER_W x p_competitive() of the
-    band's minutes (tmins, one per band, any street first), so 1.0 where every band's route is competitive."""
+    band's minutes (tmins, one per band, any street first), so 1.0 where every band's route is competitive. Under the
+    step that sum depends only on how many bands compete, so it is read from _SUMW, the same sum done once per count
+    (the same additions in the same order, so the same float); p_competitive()'s test is inlined, word for word."""
     if len(tmins) != len(BANDS):
         raise ValueError("tier_share() takes one minute per band (BANDS), got %d" % len(tmins))
-    return sum(TIER_W * p_competitive(t, car, trip_type, cut) for t in tmins)
+    return _SUMW[_n_competitive(tmins, car, trip_type, cut)]
+
+
+def _n_competitive(tmins, car, trip_type, cut=None):
+    """How many of tmins p_competitive() counts (its test inlined: None or no car is never competitive)."""
+    if not car:
+        return 0
+    if cut is None:
+        cut = ALT_CUT if trip_type in ALT_CUT_KINDS else COMPETITIVE
+    thr = cut * car + 1e-9
+    return sum(1 for t in tmins if t is not None and t <= thr)
+
+
+def _competitive_bits(tmins, car, trip_type, cut):
+    """The bands (a bit each, BANDS order) where tmins is competitive by p_competitive()'s test."""
+    if not car:
+        return 0
+    if cut is None:
+        cut = ALT_CUT if trip_type in ALT_CUT_KINDS else COMPETITIVE
+    thr = cut * car + 1e-9
+    b = 0
+    for q, t in enumerate(tmins):
+        if t is not None and t <= thr:
+            b |= 1 << q
+    return b
 
 
 def transit_tiers(base, extra):
@@ -2625,12 +2804,20 @@ def r5_tiers(m, any_min):
 
 def subset_shares(x, cut=COMPETITIVE):
     """A spread trip's expected share of its weighted trips with a competitive comfortable option among each subset of
-    modes 1..7 (SUBSET_MODES bits), in thousandths."""
+    modes 1..7 (SUBSET_MODES bits), in thousandths. The best of a subset (tier_best()) is competitive in a band exactly
+    when one of its modes is, so each mode's competitive bands are found once per trip and a subset's are their union;
+    the share is then tier_share()'s _SUMW of the count, the same float the band-by-band sum gives."""
     pt, wt, car, kind = x["_pt"], x["_wt"], x["_per"]["car"], x["_kind"]
+    bits = {m: [_competitive_bits(pt[m][j], car[j], kind, cut) for j in range(len(wt))] for m in pt}
     out = []
     for mask in range(1, 8):
         ms = [m for m in subset_modes(mask) if m in pt]
-        yes = sum(wt[j] * tier_share(tier_best([pt[m][j] for m in ms]), car[j], kind, cut) for j in range(len(wt)))
+        yes = 0
+        for j in range(len(wt)):
+            u = 0
+            for m in ms:
+                u |= bits[m][j]
+            yes += wt[j] * _SUMW[bin(u).count("1")]
         out.append(round(1000 * yes / sum(wt)))
     return out
 
@@ -2744,6 +2931,7 @@ def build():
     import math
     R, Tr = read_min(ROUTES), read(TRANSIT)
     HM, HS = read_min(HIGH), read(HIGH_SCHOOLS)
+    scenario_check_walk(R, HM)
     if HM["geoid"] != R["geoid"] or HS["geoid"] != R["geoid"] or HM["schools"] != HS["schools"]:
         sys.exit("CHECK FAILED: high.json or high-schools.json lists other blocks or schools")
     hmin = HM["minutes"]
@@ -3878,14 +4066,24 @@ def main():
     ap.add_argument("--group", help="--profile all-ages: kids or seniors")
     ap.add_argument("--all-ages-compare", action="store_true",
                     help="out/convenience-map-all-ages/compare.json: the default model against each all-ages group")
+    ap.add_argument("--scenario", help="a street scenario's JSON file (scenario_setup()): walk and bike on the changed "
+                                       "blocks, every file to out/convenience-map-scenarios/<name>/<period>/")
+    ap.add_argument("--scenario-full", action="store_true",
+                    help="with --scenario: route the car in every step and link no output of the chain from the "
+                         "period's own run (the full rerun a fast scenario run is checked against)")
     a = ap.parse_args()
-    global PARKING, SITE, MUNI_WAITS
+    global PARKING, SITE, MUNI_WAITS, SCENARIO_FULL
     SITE = a.site
     if a.period != traffic_periods.DEFAULT:
         if a.site or a.html or a.older or a.profile != "default":
             sys.exit("--period writes map.json to out/convenience-map-periods/<period>/ only; the AM build's --html "
                      "writes every period's page data")
         period_setup(a.period)
+    if a.scenario:
+        if a.site or a.html or a.older or a.profile != "default":
+            sys.exit("--scenario writes map.json to out/convenience-map-scenarios/<name>/<period>/ only")
+        SCENARIO_FULL = a.scenario_full
+        scenario_setup(a.scenario)
     if a.older_compare:
         from lib.stable import write_json
         d = older_compare()
@@ -3960,7 +4158,7 @@ def main():
         return
     if not a.html:
         write_json(str(MAP), d, separators=(",", ":"), sort_keys=True)
-    if OLDER or AA or TRIP_PERIOD != traffic_periods.DEFAULT:
+    if OLDER or AA or SCENARIO or TRIP_PERIOD != traffic_periods.DEFAULT:
         return print("wrote %s" % MAP, file=sys.stderr)
     write_html(d)
     print("wrote %s and %s" % (MAP, SITE_OUT if SITE else EMBED / "index.html"), file=sys.stderr)

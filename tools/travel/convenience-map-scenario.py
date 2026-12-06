@@ -20,7 +20,8 @@ were picked against the fastest walk on any street, so the build exits if the sc
 
 THE FULL RUN (--full): every step of the period's chain (convenience-map-rerun.py's, less factors, extra-places and
 paths, which read no comfort or only draw the page's routes), each routing its own car, into the same folder after
-it is cleared, with the R5 caches copied in from the period's run so Muni isn't routed again from scratch. Run the
+it is cleared, with the R5 caches copied in from the period's run so Muni isn't routed again from scratch (R5 reads
+only the OSM and GTFS files, which a scenario doesn't touch, so --full checks which pairs are picked, not R5). Run the
 fast run, keep its map.json, run --full, and compare the two files: they must be the same bytes.
 
 Bryan, 2026-12-06: "Keep exact routes. Any other ways to make this faster? ... so that we can run future scenarios

@@ -485,7 +485,7 @@ class FastShares(unittest.TestCase):
         rnd = random.Random(7)
         nb = len(CM.BANDS)
         val = lambda: rnd.choice([None, 0.0, round(rnd.uniform(1, 60), 1)])  # noqa: E731
-        for _ in range(400):
+        for _ in range(20000):
             kind = rnd.choice(["work", "high", "grocery"])
             n = rnd.randint(1, 6)
             car = [rnd.choice([None, 0.0, round(rnd.uniform(2, 40), 1)]) for _ in range(n)]

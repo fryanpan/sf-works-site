@@ -280,6 +280,14 @@ def comfort_nets(RT, S, cnet):
         from lib import all_ages
         return all_ages.nets(RT, S, cnet, AA, ROOT, SignalsPass if BIKE_SIGNALS_PASS else None)
     bike = SignalsPass(cnet) if BIKE_SIGNALS_PASS else cnet
+    if SCENARIO is not None and getattr(cnet, "base", None) is not None:
+        # which way a one-way block may be ridden (residents-travel.py wrong_way()) stays today's: with_changes()
+        # rewrites a separated block's facility miles, which would add or drop contraflow riding the scenario never
+        # asked for; the comfort shares still read the changed miles (SignalsPass passes scoring to cnet)
+        if not BIKE_SIGNALS_PASS:
+            bike = SignalsPass(cnet)
+            bike.crossing = cnet.crossing
+        bike.bikeways = cnet.base.bikeways
     walk = OlderWalk(cnet) if OLDER else cnet
     return {"walk": RT.Net(S, walk, "walk"), "bike": RT.Net(S, bike, "bike")}
 
@@ -430,7 +438,8 @@ SCENARIO_SHARED = sorted(set(PERIOD_SHARED) - {"assigned.json"} | {
 def scenario_setup(path):
     """--scenario path: read the scenario, move every output path under OUT to SCENARIOS_OUT/<name>/<period>, and link
     SCENARIO_SHARED from the period's own run (BASE_OUT). The AM peak's scenario recomputes assigned.json; another
-    period links it from its own run, as a period run links the AM peak's."""
+    period links it from its own run, which is the AM peak's without the change (a side figure the map doesn't draw).
+    Links go into an empty folder: convenience-map-scenario.py clears it first, and a direct call keeps what is there."""
     global OUT, SCENARIO, BASE_OUT
     sc = read(path)
     bad = set(sc) - SCENARIO_KEYS
@@ -451,6 +460,9 @@ def scenario_setup(path):
         shared = SCENARIO_SHARED + ["assigned-matrix.pkl"]
     if TRIP_PERIOD != traffic_periods.DEFAULT:
         shared = shared + ["assigned.json"]
+    missing = [f for f in shared if not (old / f).exists() and f not in ("work-outside.json", "transit.json")]
+    if missing and not SCENARIO_FULL:
+        sys.exit("--scenario: the period's own run (%s) has no %s; run it first" % (old, ", ".join(missing)))
     for f in shared:   # the steps of a scenario run start side by side, so another may have linked it first
         if (old / f).exists() and not os.path.lexists(OUT / f):
             try:
@@ -2804,6 +2816,14 @@ def r5_tiers(m, any_min):
     return with_any(any_min, [m if r <= COMFORT_PCT else None for r in TIERS])
 
 
+def _union(bits, ms, j):
+    """Trip j's competitive bands under any of modes ms (subset_shares())."""
+    u = 0
+    for m in ms:
+        u |= bits[m][j]
+    return u
+
+
 def subset_shares(x, cut=COMPETITIVE):
     """A spread trip's expected share of its weighted trips with a competitive comfortable option among each subset of
     modes 1..7 (SUBSET_MODES bits), in thousandths. The best of a subset (tier_best()) is competitive in a band exactly
@@ -2814,12 +2834,8 @@ def subset_shares(x, cut=COMPETITIVE):
     out = []
     for mask in range(1, 8):
         ms = [m for m in subset_modes(mask) if m in pt]
-        yes = 0
-        for j in range(len(wt)):
-            u = 0
-            for m in ms:
-                u |= bits[m][j]
-            yes += wt[j] * _SUMW[bin(u).count("1")]
+        # sum(), as before: from Python 3.12 it adds floats with compensation, which a += loop doesn't
+        yes = sum(wt[j] * _SUMW[bin(_union(bits, ms, j)).count("1")] for j in range(len(wt)))
         out.append(round(1000 * yes / sum(wt)))
     return out
 

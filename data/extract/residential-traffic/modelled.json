@@ -13,7 +13,7 @@
 "daily": 1400,
 "hi": 5600,
 "hood": "Financial District/South Beach",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "118000",
@@ -34,7 +34,7 @@
 "daily": 1500,
 "hi": 2200,
 "hood": "Inner Richmond",
-"lo": 750
+"lo": 740
 },
 {
 "cnn": "124000",
@@ -125,7 +125,7 @@
 "daily": 1400,
 "hi": 2800,
 "hood": "Inner Sunset",
-"lo": 700
+"lo": 690
 },
 {
 "cnn": "248000",
@@ -146,7 +146,7 @@
 "daily": 1400,
 "hi": 2200,
 "hood": "Inner Richmond",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "279000",
@@ -193,7 +193,7 @@
 {
 "cnn": "288000",
 "daily": 980,
-"hi": 2200,
+"hi": 2300,
 "hood": "Inner Sunset",
 "lo": 440
 },
@@ -209,7 +209,7 @@
 "daily": 910,
 "hi": 1700,
 "hood": "Inner Richmond",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "322000",
@@ -284,14 +284,14 @@
 {
 "cnn": "401000",
 "daily": 2100,
-"hi": 3800,
+"hi": 3900,
 "hood": "Inner Sunset",
 "lo": 710
 },
 {
 "cnn": "402000",
 "daily": 1900,
-"hi": 3700,
+"hi": 3800,
 "hood": "West of Twin Peaks",
 "lo": 710
 },
@@ -305,7 +305,7 @@
 {
 "cnn": "419000",
 "daily": 4300,
-"hi": 9400,
+"hi": 9500,
 "hood": "Mission Bay",
 "lo": 1000
 },
@@ -335,7 +335,7 @@
 "daily": 1100,
 "hi": 2000,
 "hood": "Inner Richmond",
-"lo": 560
+"lo": 550
 },
 {
 "cnn": "425000",
@@ -349,7 +349,7 @@
 "daily": 1700,
 "hi": 2700,
 "hood": "Inner Richmond",
-"lo": 760
+"lo": 750
 },
 {
 "cnn": "428000",
@@ -391,7 +391,7 @@
 "daily": 950,
 "hi": 1900,
 "hood": "Inner Richmond",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "495000",
@@ -431,7 +431,7 @@
 {
 "cnn": "504000",
 "daily": 730,
-"hi": 1500,
+"hi": 1600,
 "hood": "Inner Sunset",
 "lo": 410
 },
@@ -503,7 +503,7 @@
 "daily": 1700,
 "hi": 8600,
 "hood": "Mission",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "541000",
@@ -613,7 +613,7 @@
 {
 "cnn": "575000",
 "daily": 3100,
-"hi": 5000,
+"hi": 5100,
 "hood": "West of Twin Peaks",
 "lo": 1600
 },
@@ -669,7 +669,7 @@
 {
 "cnn": "615000",
 "daily": 1300,
-"hi": 3400,
+"hi": 3500,
 "hood": "Inner Sunset",
 "lo": 510
 },
@@ -755,7 +755,7 @@
 "daily": 1800,
 "hi": 3900,
 "hood": "West of Twin Peaks",
-"lo": 680
+"lo": 670
 },
 {
 "cnn": "633000",
@@ -811,14 +811,14 @@
 "daily": 1900,
 "hi": 4000,
 "hood": "Mission",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "641000",
 "daily": 1900,
 "hi": 4100,
 "hood": "Mission",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "642000",
@@ -832,7 +832,7 @@
 "daily": 1900,
 "hi": 4100,
 "hood": "Mission",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "667000",
@@ -986,7 +986,7 @@
 "daily": 2000,
 "hi": 3700,
 "hood": "Inner Sunset",
-"lo": 850
+"lo": 840
 },
 {
 "cnn": "758000",
@@ -1026,16 +1026,16 @@
 {
 "cnn": "849000",
 "daily": 1700,
-"hi": 3400,
+"hi": 3500,
 "hood": "Potrero Hill",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "861000",
 "daily": 1800,
 "hi": 2900,
 "hood": "Potrero Hill",
-"lo": 830
+"lo": 820
 },
 {
 "cnn": "862000",
@@ -1056,7 +1056,7 @@
 "daily": 1700,
 "hi": 3900,
 "hood": "Mission",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "866000",
@@ -1077,7 +1077,7 @@
 "daily": 1900,
 "hi": 3700,
 "hood": "Mission",
-"lo": 780
+"lo": 770
 },
 {
 "cnn": "869000",
@@ -1259,7 +1259,7 @@
 "daily": 1900,
 "hi": 4600,
 "hood": "Mission",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "964000",
@@ -1336,7 +1336,7 @@
 "daily": 1400,
 "hi": 2300,
 "hood": "Outer Richmond",
-"lo": 740
+"lo": 730
 },
 {
 "cnn": "1002000",
@@ -1376,7 +1376,7 @@
 {
 "cnn": "1012000",
 "daily": 2700,
-"hi": 3700,
+"hi": 3800,
 "hood": "Sunset/Parkside",
 "lo": 940
 },
@@ -1397,14 +1397,14 @@
 {
 "cnn": "1019000",
 "daily": 1600,
-"hi": 3100,
+"hi": 3200,
 "hood": "Sunset/Parkside",
 "lo": 590
 },
 {
 "cnn": "1023000",
 "daily": 1600,
-"hi": 3700,
+"hi": 3800,
 "hood": "Potrero Hill",
 "lo": 700
 },
@@ -1432,7 +1432,7 @@
 {
 "cnn": "1040000",
 "daily": 1600,
-"hi": 3700,
+"hi": 3800,
 "hood": "Potrero Hill",
 "lo": 500
 },
@@ -1502,7 +1502,7 @@
 {
 "cnn": "1073000",
 "daily": 1400,
-"hi": 2000,
+"hi": 2100,
 "hood": "Outer Richmond",
 "lo": 640
 },
@@ -1595,7 +1595,7 @@
 "daily": 980,
 "hi": 1900,
 "hood": "Sunset/Parkside",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "1089000",
@@ -1607,7 +1607,7 @@
 {
 "cnn": "1091000",
 "daily": 1100,
-"hi": 2000,
+"hi": 2100,
 "hood": "Sunset/Parkside",
 "lo": 520
 },
@@ -1616,7 +1616,7 @@
 "daily": 1100,
 "hi": 2000,
 "hood": "Sunset/Parkside",
-"lo": 580
+"lo": 570
 },
 {
 "cnn": "1093000",
@@ -1649,7 +1649,7 @@
 {
 "cnn": "1125000",
 "daily": 1100,
-"hi": 3700,
+"hi": 3800,
 "hood": "Castro/Upper Market",
 "lo": 410
 },
@@ -1691,7 +1691,7 @@
 {
 "cnn": "1136000",
 "daily": 1200,
-"hi": 2000,
+"hi": 2100,
 "hood": "Outer Richmond",
 "lo": 690
 },
@@ -1796,7 +1796,7 @@
 {
 "cnn": "1165000",
 "daily": 2300,
-"hi": 4500,
+"hi": 4600,
 "hood": "Potrero Hill",
 "lo": 830
 },
@@ -1805,7 +1805,7 @@
 "daily": 2100,
 "hi": 4300,
 "hood": "Potrero Hill",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "1170000",
@@ -1833,7 +1833,7 @@
 "daily": 2200,
 "hi": 4300,
 "hood": "Potrero Hill",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "1176000",
@@ -1859,7 +1859,7 @@
 {
 "cnn": "1182000",
 "daily": 3100,
-"hi": 4600,
+"hi": 4700,
 "hood": "Mission",
 "lo": 1500
 },
@@ -1922,9 +1922,9 @@
 {
 "cnn": "1224000",
 "daily": 1200,
-"hi": 2700,
+"hi": 2800,
 "hood": "Sunset/Parkside",
-"lo": 700
+"lo": 690
 },
 {
 "cnn": "1225000",
@@ -1978,16 +1978,16 @@
 {
 "cnn": "1253000",
 "daily": 1600,
-"hi": 3800,
+"hi": 3900,
 "hood": "Mission",
 "lo": 620
 },
 {
 "cnn": "1254000",
 "daily": 1800,
-"hi": 3800,
+"hi": 3900,
 "hood": "Mission",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "1255000",
@@ -1999,7 +1999,7 @@
 {
 "cnn": "1256000",
 "daily": 3100,
-"hi": 4700,
+"hi": 4800,
 "hood": "Mission",
 "lo": 1100
 },
@@ -2085,7 +2085,7 @@
 "daily": 1300,
 "hi": 2100,
 "hood": "Outer Richmond",
-"lo": 740
+"lo": 730
 },
 {
 "cnn": "1296000",
@@ -2099,7 +2099,7 @@
 "daily": 1400,
 "hi": 2700,
 "hood": "Sunset/Parkside",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "1299000",
@@ -2113,7 +2113,7 @@
 "daily": 1300,
 "hi": 2700,
 "hood": "Sunset/Parkside",
-"lo": 700
+"lo": 690
 },
 {
 "cnn": "1304000",
@@ -2153,7 +2153,7 @@
 {
 "cnn": "1309000",
 "daily": 1300,
-"hi": 2800,
+"hi": 2900,
 "hood": "Sunset/Parkside",
 "lo": 650
 },
@@ -2323,7 +2323,7 @@
 "daily": 750,
 "hi": 1700,
 "hood": "Sunset/Parkside",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "1391000",
@@ -2351,7 +2351,7 @@
 "daily": 820,
 "hi": 1400,
 "hood": "Sunset/Parkside",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "1396000",
@@ -2370,7 +2370,7 @@
 {
 "cnn": "1408000",
 "daily": 3900,
-"hi": 6700,
+"hi": 6800,
 "hood": "Bayview Hunters Point",
 "lo": 1500
 },
@@ -2449,7 +2449,7 @@
 "daily": 1100,
 "hi": 2200,
 "hood": "Noe Valley",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "1458000",
@@ -2589,7 +2589,7 @@
 "daily": 1000,
 "hi": 1800,
 "hood": "Sunset/Parkside",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "1480000",
@@ -2610,14 +2610,14 @@
 "daily": 970,
 "hi": 1800,
 "hood": "Sunset/Parkside",
-"lo": 580
+"lo": 570
 },
 {
 "cnn": "1483000",
 "daily": 860,
 "hi": 1600,
 "hood": "Sunset/Parkside",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1484000",
@@ -2680,7 +2680,7 @@
 "daily": 1900,
 "hi": 4400,
 "hood": "Bayview Hunters Point",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "1499000",
@@ -2706,7 +2706,7 @@
 {
 "cnn": "1533000",
 "daily": 3700,
-"hi": 6100,
+"hi": 6200,
 "hood": "Mission",
 "lo": 1400
 },
@@ -2876,7 +2876,7 @@
 "daily": 600,
 "hi": 1600,
 "hood": "Noe Valley",
-"lo": 290
+"lo": 280
 },
 {
 "cnn": "1574000",
@@ -2932,7 +2932,7 @@
 "daily": 980,
 "hi": 2000,
 "hood": "Seacliff",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1608000",
@@ -3009,7 +3009,7 @@
 "daily": 860,
 "hi": 1700,
 "hood": "Sunset/Parkside",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1620000",
@@ -3051,14 +3051,14 @@
 "daily": 910,
 "hi": 1700,
 "hood": "Sunset/Parkside",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1626000",
 "daily": 930,
 "hi": 1900,
 "hood": "Sunset/Parkside",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1648000",
@@ -3121,7 +3121,7 @@
 "daily": 860,
 "hi": 2300,
 "hood": "Glen Park",
-"lo": 340
+"lo": 330
 },
 {
 "cnn": "1676000",
@@ -3147,7 +3147,7 @@
 {
 "cnn": "1679000",
 "daily": 930,
-"hi": 1600,
+"hi": 1700,
 "hood": "Outer Richmond",
 "lo": 490
 },
@@ -3205,7 +3205,7 @@
 "daily": 860,
 "hi": 1700,
 "hood": "Sunset/Parkside",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1689000",
@@ -3247,7 +3247,7 @@
 "daily": 880,
 "hi": 1700,
 "hood": "Sunset/Parkside",
-"lo": 460
+"lo": 450
 },
 {
 "cnn": "1695000",
@@ -3268,7 +3268,7 @@
 "daily": 850,
 "hi": 1400,
 "hood": "Sunset/Parkside",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1699000",
@@ -3380,7 +3380,7 @@
 "daily": 890,
 "hi": 1500,
 "hood": "Sunset/Parkside",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1724000",
@@ -3394,7 +3394,7 @@
 "daily": 860,
 "hi": 1600,
 "hood": "Sunset/Parkside",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1728000",
@@ -3511,7 +3511,7 @@
 {
 "cnn": "1757000",
 "daily": 790,
-"hi": 1500,
+"hi": 1600,
 "hood": "Sunset/Parkside",
 "lo": 410
 },
@@ -3541,7 +3541,7 @@
 "daily": 1000,
 "hi": 1800,
 "hood": "Outer Richmond",
-"lo": 520
+"lo": 510
 },
 {
 "cnn": "1767000",
@@ -3611,7 +3611,7 @@
 "daily": 820,
 "hi": 1700,
 "hood": "Sunset/Parkside",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1780000",
@@ -3639,12 +3639,12 @@
 "daily": 2400,
 "hi": 3800,
 "hood": "Outer Richmond",
-"lo": 850
+"lo": 840
 },
 {
 "cnn": "1788000",
 "daily": 2400,
-"hi": 3700,
+"hi": 3800,
 "hood": "Outer Richmond",
 "lo": 830
 },
@@ -3744,7 +3744,7 @@
 "daily": 1700,
 "hi": 2900,
 "hood": "Sunset/Parkside",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "1819000",
@@ -3765,7 +3765,7 @@
 "daily": 1000,
 "hi": 2100,
 "hood": "Outer Richmond",
-"lo": 560
+"lo": 550
 },
 {
 "cnn": "1829000",
@@ -3814,7 +3814,7 @@
 "daily": 1300,
 "hi": 2800,
 "hood": "Sunset/Parkside",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "1839000",
@@ -3828,12 +3828,12 @@
 "daily": 1700,
 "hi": 2900,
 "hood": "Sunset/Parkside",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "1843000",
 "daily": 860,
-"hi": 1500,
+"hi": 1600,
 "hood": "Outer Richmond",
 "lo": 420
 },
@@ -4192,7 +4192,7 @@
 "daily": 1600,
 "hi": 3000,
 "hood": "Outer Richmond",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "1907000",
@@ -4218,7 +4218,7 @@
 {
 "cnn": "1915000",
 "daily": 1700,
-"hi": 3400,
+"hi": 3500,
 "hood": "Sunset/Parkside",
 "lo": 710
 },
@@ -4227,14 +4227,14 @@
 "daily": 1500,
 "hi": 3000,
 "hood": "Sunset/Parkside",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "1917000",
 "daily": 1700,
 "hi": 3500,
 "hood": "Sunset/Parkside",
-"lo": 790
+"lo": 780
 },
 {
 "cnn": "1918000",
@@ -4255,7 +4255,7 @@
 "daily": 1400,
 "hi": 2800,
 "hood": "Sunset/Parkside",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "1921000",
@@ -4269,7 +4269,7 @@
 "daily": 1300,
 "hi": 2700,
 "hood": "Sunset/Parkside",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "1923000",
@@ -4458,7 +4458,7 @@
 "daily": 1000,
 "hi": 2200,
 "hood": "Outer Richmond",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "1971000",
@@ -4486,7 +4486,7 @@
 "daily": 910,
 "hi": 2000,
 "hood": "Outer Richmond",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "1975000",
@@ -4514,7 +4514,7 @@
 "daily": 1100,
 "hi": 1900,
 "hood": "Sunset/Parkside",
-"lo": 700
+"lo": 690
 },
 {
 "cnn": "1979000",
@@ -4570,7 +4570,7 @@
 "daily": 1100,
 "hi": 2000,
 "hood": "Sunset/Parkside",
-"lo": 660
+"lo": 650
 },
 {
 "cnn": "1990000",
@@ -4596,16 +4596,16 @@
 {
 "cnn": "1993000",
 "daily": 1600,
-"hi": 2800,
+"hi": 2900,
 "hood": "Outer Richmond",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "1994000",
 "daily": 1600,
 "hi": 2800,
 "hood": "Outer Richmond",
-"lo": 550
+"lo": 540
 },
 {
 "cnn": "1995000",
@@ -4626,7 +4626,7 @@
 "daily": 1200,
 "hi": 2200,
 "hood": "Sunset/Parkside",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "2001000",
@@ -4696,7 +4696,7 @@
 "daily": 1300,
 "hi": 2400,
 "hood": "Sunset/Parkside",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "2013000",
@@ -4743,7 +4743,7 @@
 {
 "cnn": "2019000",
 "daily": 1100,
-"hi": 2700,
+"hi": 2800,
 "hood": "Outer Richmond",
 "lo": 470
 },
@@ -4801,7 +4801,7 @@
 "daily": 890,
 "hi": 1700,
 "hood": "Sunset/Parkside",
-"lo": 490
+"lo": 480
 },
 {
 "cnn": "2046000",
@@ -4925,7 +4925,7 @@
 {
 "cnn": "2072000",
 "daily": 930,
-"hi": 1600,
+"hi": 1700,
 "hood": "Sunset/Parkside",
 "lo": 480
 },
@@ -5121,7 +5121,7 @@
 {
 "cnn": "2111000",
 "daily": 1500,
-"hi": 3400,
+"hi": 3500,
 "hood": "Mission",
 "lo": 610
 },
@@ -5144,7 +5144,7 @@
 "daily": 1400,
 "hi": 2900,
 "hood": "Mission",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "2115000",
@@ -5165,7 +5165,7 @@
 "daily": 1400,
 "hi": 2600,
 "hood": "Mission",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "2129000",
@@ -5200,14 +5200,14 @@
 "daily": 1600,
 "hi": 4800,
 "hood": "Mission",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "2135000",
 "daily": 1500,
 "hi": 4800,
 "hood": "Mission",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "2140000",
@@ -5354,7 +5354,7 @@
 "daily": 560,
 "hi": 2000,
 "hood": "Haight Ashbury",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "2206000",
@@ -5499,7 +5499,7 @@
 {
 "cnn": "2229000",
 "daily": 920,
-"hi": 2500,
+"hi": 2600,
 "hood": "Noe Valley",
 "lo": 330
 },
@@ -5520,7 +5520,7 @@
 {
 "cnn": "2252000",
 "daily": 1200,
-"hi": 4200,
+"hi": 4300,
 "hood": "Noe Valley",
 "lo": 300
 },
@@ -5597,7 +5597,7 @@
 {
 "cnn": "2263000",
 "daily": 820,
-"hi": 2100,
+"hi": 2200,
 "hood": "Excelsior",
 "lo": 260
 },
@@ -5641,7 +5641,7 @@
 "daily": 580,
 "hi": 1300,
 "hood": "Bernal Heights",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "2270000",
@@ -5765,7 +5765,7 @@
 {
 "cnn": "2289000",
 "daily": 570,
-"hi": 2000,
+"hi": 2100,
 "hood": "Inner Sunset",
 "lo": 240
 },
@@ -5830,7 +5830,7 @@
 "daily": 550,
 "hi": 2600,
 "hood": "Financial District/South Beach",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "2299000",
@@ -5886,7 +5886,7 @@
 "daily": 4300,
 "hi": 9000,
 "hood": "Lone Mountain/USF",
-"lo": 2200
+"lo": 2100
 },
 {
 "cnn": "2317000",
@@ -5919,7 +5919,7 @@
 {
 "cnn": "2331000",
 "daily": 2200,
-"hi": 4100,
+"hi": 4200,
 "hood": "Outer Richmond",
 "lo": 860
 },
@@ -5933,7 +5933,7 @@
 {
 "cnn": "2333000",
 "daily": 2000,
-"hi": 3700,
+"hi": 3800,
 "hood": "Outer Richmond",
 "lo": 880
 },
@@ -5956,7 +5956,7 @@
 "daily": 1800,
 "hi": 2900,
 "hood": "Outer Richmond",
-"lo": 750
+"lo": 740
 },
 {
 "cnn": "2345000",
@@ -5970,7 +5970,7 @@
 "daily": 1900,
 "hi": 3000,
 "hood": "Outer Richmond",
-"lo": 840
+"lo": 830
 },
 {
 "cnn": "2347000",
@@ -5982,7 +5982,7 @@
 {
 "cnn": "2348000",
 "daily": 1100,
-"hi": 2000,
+"hi": 2100,
 "hood": "Outer Richmond",
 "lo": 450
 },
@@ -6220,7 +6220,7 @@
 {
 "cnn": "2393000",
 "daily": 680,
-"hi": 2000,
+"hi": 2100,
 "hood": "Glen Park",
 "lo": 260
 },
@@ -6269,7 +6269,7 @@
 {
 "cnn": "2403000",
 "daily": 460,
-"hi": 1100,
+"hi": 1200,
 "hood": "Bayview Hunters Point",
 "lo": 170
 },
@@ -6290,7 +6290,7 @@
 {
 "cnn": "2406000",
 "daily": 590,
-"hi": 2500,
+"hi": 2600,
 "hood": "Lakeshore",
 "lo": 190
 },
@@ -6355,7 +6355,7 @@
 "daily": 2700,
 "hi": 8300,
 "hood": "Inner Sunset",
-"lo": 970
+"lo": 960
 },
 {
 "cnn": "2435000",
@@ -6460,12 +6460,12 @@
 "daily": 1700,
 "hi": 5300,
 "hood": "Bayview Hunters Point",
-"lo": 490
+"lo": 480
 },
 {
 "cnn": "2466000",
 "daily": 1900,
-"hi": 5700,
+"hi": 5800,
 "hood": "Bayview Hunters Point",
 "lo": 620
 },
@@ -6481,7 +6481,7 @@
 "daily": 1900,
 "hi": 4900,
 "hood": "Noe Valley",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "2494000",
@@ -6551,7 +6551,7 @@
 "daily": 2500,
 "hi": 4900,
 "hood": "Lone Mountain/USF",
-"lo": 960
+"lo": 950
 },
 {
 "cnn": "2510000",
@@ -6656,7 +6656,7 @@
 "daily": 520,
 "hi": 1200,
 "hood": "Excelsior",
-"lo": 330
+"lo": 320
 },
 {
 "cnn": "2539000",
@@ -6670,7 +6670,7 @@
 "daily": 580,
 "hi": 1600,
 "hood": "Excelsior",
-"lo": 320
+"lo": 310
 },
 {
 "cnn": "2541000",
@@ -6768,7 +6768,7 @@
 "daily": 1200,
 "hi": 2900,
 "hood": "Excelsior",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "2558000",
@@ -6815,7 +6815,7 @@
 {
 "cnn": "2566000",
 "daily": 660,
-"hi": 3600,
+"hi": 3700,
 "hood": "Japantown",
 "lo": 120
 },
@@ -6859,7 +6859,7 @@
 "daily": 660,
 "hi": 2000,
 "hood": "Marina",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "2575001",
@@ -6948,7 +6948,7 @@
 {
 "cnn": "2598000",
 "daily": 1300,
-"hi": 3600,
+"hi": 3700,
 "hood": "West of Twin Peaks",
 "lo": 500
 },
@@ -6992,7 +6992,7 @@
 "daily": 1800,
 "hi": 3600,
 "hood": "Pacific Heights",
-"lo": 900
+"lo": 890
 },
 {
 "cnn": "2623000",
@@ -7013,7 +7013,7 @@
 "daily": 1500,
 "hi": 2700,
 "hood": "Pacific Heights",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "2626000",
@@ -7034,7 +7034,7 @@
 "daily": 1100,
 "hi": 2600,
 "hood": "Outer Richmond",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "2691000",
@@ -7153,7 +7153,7 @@
 "daily": 920,
 "hi": 2900,
 "hood": "Bayview Hunters Point",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "2710000",
@@ -7165,7 +7165,7 @@
 {
 "cnn": "2711000",
 "daily": 1100,
-"hi": 3400,
+"hi": 3500,
 "hood": "Bayview Hunters Point",
 "lo": 370
 },
@@ -7293,7 +7293,7 @@
 "daily": 1500,
 "hi": 3600,
 "hood": "Bayview Hunters Point",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "2737000",
@@ -7342,7 +7342,7 @@
 "daily": 1300,
 "hi": 3200,
 "hood": "Mission",
-"lo": 620
+"lo": 610
 },
 {
 "cnn": "2746000",
@@ -7354,7 +7354,7 @@
 {
 "cnn": "2747000",
 "daily": 1400,
-"hi": 3700,
+"hi": 3800,
 "hood": "Mission",
 "lo": 620
 },
@@ -7377,7 +7377,7 @@
 "daily": 550,
 "hi": 1400,
 "hood": "Bayview Hunters Point",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "2792000",
@@ -7480,7 +7480,7 @@
 {
 "cnn": "2852000",
 "daily": 1400,
-"hi": 2800,
+"hi": 2900,
 "hood": "Marina",
 "lo": 510
 },
@@ -7830,7 +7830,7 @@
 {
 "cnn": "2923000",
 "daily": 630,
-"hi": 2000,
+"hi": 2100,
 "hood": "Bernal Heights",
 "lo": 260
 },
@@ -7916,7 +7916,7 @@
 "daily": 570,
 "hi": 1600,
 "hood": "Glen Park",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "2938000",
@@ -8189,7 +8189,7 @@
 "daily": 950,
 "hi": 1900,
 "hood": "Bernal Heights",
-"lo": 410
+"lo": 400
 },
 {
 "cnn": "3008000",
@@ -8238,7 +8238,7 @@
 "daily": 590,
 "hi": 1500,
 "hood": "West of Twin Peaks",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "3016000",
@@ -8266,7 +8266,7 @@
 "daily": 960,
 "hi": 2800,
 "hood": "Glen Park",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "3033000",
@@ -8320,9 +8320,9 @@
 {
 "cnn": "3043000",
 "daily": 870,
-"hi": 2200,
+"hi": 2300,
 "hood": "Portola",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "3044000",
@@ -8446,7 +8446,7 @@
 {
 "cnn": "3070000",
 "daily": 820,
-"hi": 4800,
+"hi": 4900,
 "hood": "Mission",
 "lo": 200
 },
@@ -8532,7 +8532,7 @@
 "daily": 980,
 "hi": 2200,
 "hood": "Bernal Heights",
-"lo": 410
+"lo": 400
 },
 {
 "cnn": "3120001",
@@ -8644,7 +8644,7 @@
 "daily": 660,
 "hi": 2400,
 "hood": "West of Twin Peaks",
-"lo": 230
+"lo": 220
 },
 {
 "cnn": "3141000",
@@ -8796,7 +8796,7 @@
 {
 "cnn": "3205000",
 "daily": 2000,
-"hi": 3700,
+"hi": 3800,
 "hood": "Pacific Heights",
 "lo": 900
 },
@@ -8833,7 +8833,7 @@
 "daily": 1500,
 "hi": 2800,
 "hood": "Pacific Heights",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "3211000",
@@ -8845,7 +8845,7 @@
 {
 "cnn": "3213000",
 "daily": 2000,
-"hi": 3700,
+"hi": 3800,
 "hood": "Pacific Heights",
 "lo": 820
 },
@@ -8866,7 +8866,7 @@
 {
 "cnn": "3225000",
 "daily": 390,
-"hi": 850,
+"hi": 860,
 "hood": "Pacific Heights",
 "lo": 120
 },
@@ -8894,14 +8894,14 @@
 {
 "cnn": "3229000",
 "daily": 480,
-"hi": 1100,
+"hi": 1200,
 "hood": "Bernal Heights",
 "lo": 300
 },
 {
 "cnn": "3230000",
 "daily": 570,
-"hi": 1400,
+"hi": 1500,
 "hood": "Bernal Heights",
 "lo": 270
 },
@@ -9043,7 +9043,7 @@
 "daily": 600,
 "hi": 1600,
 "hood": "Portola",
-"lo": 290
+"lo": 280
 },
 {
 "cnn": "3269000",
@@ -9085,7 +9085,7 @@
 "daily": 1300,
 "hi": 5300,
 "hood": "Financial District/South Beach",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "3317000",
@@ -9246,7 +9246,7 @@
 "daily": 2000,
 "hi": 4500,
 "hood": "Marina",
-"lo": 990
+"lo": 980
 },
 {
 "cnn": "3355000",
@@ -9335,16 +9335,16 @@
 {
 "cnn": "3380002",
 "daily": 1900,
-"hi": 3700,
+"hi": 3800,
 "hood": "Twin Peaks",
-"lo": 790
+"lo": 780
 },
 {
 "cnn": "3381000",
 "daily": 1300,
 "hi": 2800,
 "hood": "Twin Peaks",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "3382000",
@@ -9363,35 +9363,35 @@
 {
 "cnn": "3384000",
 "daily": 2000,
-"hi": 3600,
+"hi": 3700,
 "hood": "Twin Peaks",
 "lo": 830
 },
 {
 "cnn": "3385000",
 "daily": 2000,
-"hi": 3700,
+"hi": 3800,
 "hood": "Twin Peaks",
 "lo": 830
 },
 {
 "cnn": "3386000",
 "daily": 2100,
-"hi": 3600,
+"hi": 3700,
 "hood": "Twin Peaks",
 "lo": 820
 },
 {
 "cnn": "3387000",
 "daily": 2200,
-"hi": 3800,
+"hi": 3900,
 "hood": "Twin Peaks",
 "lo": 820
 },
 {
 "cnn": "3397000",
 "daily": 390,
-"hi": 2300,
+"hi": 2400,
 "hood": "Mission",
 "lo": 110
 },
@@ -9412,7 +9412,7 @@
 {
 "cnn": "3402000",
 "daily": 480,
-"hi": 1200,
+"hi": 1300,
 "hood": "Visitacion Valley",
 "lo": 140
 },
@@ -9540,7 +9540,7 @@
 "daily": 1100,
 "hi": 2400,
 "hood": "Inner Richmond",
-"lo": 560
+"lo": 550
 },
 {
 "cnn": "3474000",
@@ -9582,7 +9582,7 @@
 "daily": 910,
 "hi": 2200,
 "hood": "Inner Richmond",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "3480000",
@@ -9594,7 +9594,7 @@
 {
 "cnn": "3481000",
 "daily": 890,
-"hi": 2200,
+"hi": 2300,
 "hood": "Outer Richmond",
 "lo": 450
 },
@@ -9671,7 +9671,7 @@
 {
 "cnn": "3493000",
 "daily": 520,
-"hi": 1200,
+"hi": 1300,
 "hood": "Outer Richmond",
 "lo": 340
 },
@@ -9713,7 +9713,7 @@
 {
 "cnn": "3501000",
 "daily": 380,
-"hi": 560,
+"hi": 570,
 "hood": "Outer Richmond",
 "lo": 180
 },
@@ -9904,7 +9904,7 @@
 "daily": 870,
 "hi": 1800,
 "hood": "Visitacion Valley",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "3645000",
@@ -9930,7 +9930,7 @@
 {
 "cnn": "3649000",
 "daily": 720,
-"hi": 4800,
+"hi": 4900,
 "hood": "Financial District/South Beach",
 "lo": 190
 },
@@ -9944,7 +9944,7 @@
 {
 "cnn": "3650002",
 "daily": 560,
-"hi": 1400,
+"hi": 1500,
 "hood": "Portola",
 "lo": 280
 },
@@ -10007,23 +10007,23 @@
 {
 "cnn": "3659000",
 "daily": 1700,
-"hi": 3400,
+"hi": 3500,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "3660000",
 "daily": 1700,
 "hi": 3100,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "3669000",
 "daily": 2200,
-"hi": 3700,
+"hi": 3800,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 880
+"lo": 870
 },
 {
 "cnn": "3670000",
@@ -10191,7 +10191,7 @@
 "daily": 680,
 "hi": 1900,
 "hood": "Potrero Hill",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "3715101",
@@ -10226,14 +10226,14 @@
 "daily": 740,
 "hi": 1900,
 "hood": "Potrero Hill",
-"lo": 320
+"lo": 310
 },
 {
 "cnn": "3719000",
 "daily": 750,
 "hi": 1900,
 "hood": "Potrero Hill",
-"lo": 320
+"lo": 310
 },
 {
 "cnn": "3720000",
@@ -10259,7 +10259,7 @@
 {
 "cnn": "3724000",
 "daily": 600,
-"hi": 1600,
+"hi": 1700,
 "hood": "Visitacion Valley",
 "lo": 240
 },
@@ -10268,7 +10268,7 @@
 "daily": 2100,
 "hi": 7400,
 "hood": "Bayview Hunters Point",
-"lo": 580
+"lo": 570
 },
 {
 "cnn": "3739001",
@@ -10289,7 +10289,7 @@
 "daily": 1800,
 "hi": 3800,
 "hood": "Bayview Hunters Point",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "3742000",
@@ -10350,9 +10350,9 @@
 {
 "cnn": "3755000",
 "daily": 590,
-"hi": 1200,
+"hi": 1300,
 "hood": "Castro/Upper Market",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "3758000",
@@ -10532,7 +10532,7 @@
 {
 "cnn": "3811000",
 "daily": 3000,
-"hi": 5100,
+"hi": 5200,
 "hood": "Noe Valley",
 "lo": 680
 },
@@ -10560,7 +10560,7 @@
 {
 "cnn": "3815000",
 "daily": 2800,
-"hi": 5700,
+"hi": 5800,
 "hood": "Glen Park",
 "lo": 520
 },
@@ -10609,7 +10609,7 @@
 {
 "cnn": "3824000",
 "daily": 580,
-"hi": 1500,
+"hi": 1600,
 "hood": "Outer Mission",
 "lo": 370
 },
@@ -10646,7 +10646,7 @@
 "daily": 570,
 "hi": 2000,
 "hood": "Outer Mission",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "3841000",
@@ -10660,7 +10660,7 @@
 "daily": 920,
 "hi": 2900,
 "hood": "Outer Mission",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "3843000",
@@ -11017,7 +11017,7 @@
 "daily": 680,
 "hi": 2200,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "3953000",
@@ -11043,7 +11043,7 @@
 {
 "cnn": "3956000",
 "daily": 1800,
-"hi": 3500,
+"hi": 3600,
 "hood": "North Beach",
 "lo": 800
 },
@@ -11073,7 +11073,7 @@
 "daily": 2300,
 "hi": 4300,
 "hood": "Russian Hill",
-"lo": 980
+"lo": 970
 },
 {
 "cnn": "3963000",
@@ -11085,7 +11085,7 @@
 {
 "cnn": "3964000",
 "daily": 1900,
-"hi": 3700,
+"hi": 3800,
 "hood": "Russian Hill",
 "lo": 950
 },
@@ -11183,7 +11183,7 @@
 {
 "cnn": "3998000",
 "daily": 850,
-"hi": 2500,
+"hi": 2600,
 "hood": "Inner Sunset",
 "lo": 310
 },
@@ -11234,14 +11234,14 @@
 "daily": 1300,
 "hi": 3400,
 "hood": "West of Twin Peaks",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "4048000",
 "daily": 1500,
 "hi": 4400,
 "hood": "West of Twin Peaks",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "4049000",
@@ -11337,7 +11337,7 @@
 {
 "cnn": "4110000",
 "daily": 1200,
-"hi": 3800,
+"hi": 3900,
 "hood": "Pacific Heights",
 "lo": 510
 },
@@ -11477,7 +11477,7 @@
 {
 "cnn": "4158000",
 "daily": 2800,
-"hi": 4500,
+"hi": 4600,
 "hood": "Inner Richmond",
 "lo": 1200
 },
@@ -11505,7 +11505,7 @@
 {
 "cnn": "4162000",
 "daily": 3400,
-"hi": 4600,
+"hi": 4700,
 "hood": "Inner Richmond",
 "lo": 1300
 },
@@ -11540,14 +11540,14 @@
 {
 "cnn": "4167000",
 "daily": 3000,
-"hi": 4600,
+"hi": 4700,
 "hood": "Outer Richmond",
 "lo": 1200
 },
 {
 "cnn": "4168000",
 "daily": 3000,
-"hi": 4500,
+"hi": 4600,
 "hood": "Outer Richmond",
 "lo": 1500
 },
@@ -11619,12 +11619,12 @@
 "daily": 1500,
 "hi": 4800,
 "hood": "Financial District/South Beach",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "4198000",
 "daily": 2200,
-"hi": 6700,
+"hi": 6800,
 "hood": "South of Market",
 "lo": 410
 },
@@ -11661,7 +11661,7 @@
 "daily": 1100,
 "hi": 3100,
 "hood": "South of Market",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "4204000",
@@ -11815,7 +11815,7 @@
 "daily": 1900,
 "hi": 3600,
 "hood": "Haight Ashbury",
-"lo": 900
+"lo": 890
 },
 {
 "cnn": "4249000",
@@ -11848,7 +11848,7 @@
 {
 "cnn": "4255000",
 "daily": 1100,
-"hi": 3200,
+"hi": 3300,
 "hood": "Bernal Heights",
 "lo": 410
 },
@@ -11869,7 +11869,7 @@
 {
 "cnn": "4258000",
 "daily": 1100,
-"hi": 2800,
+"hi": 2900,
 "hood": "Bernal Heights",
 "lo": 410
 },
@@ -11883,7 +11883,7 @@
 {
 "cnn": "4260000",
 "daily": 1300,
-"hi": 3700,
+"hi": 3800,
 "hood": "Bernal Heights",
 "lo": 410
 },
@@ -11906,7 +11906,7 @@
 "daily": 1400,
 "hi": 4200,
 "hood": "Bernal Heights",
-"lo": 370
+"lo": 360
 },
 {
 "cnn": "4264101",
@@ -12093,7 +12093,7 @@
 {
 "cnn": "4313000",
 "daily": 1300,
-"hi": 5700,
+"hi": 5800,
 "hood": "Chinatown",
 "lo": 240
 },
@@ -12186,7 +12186,7 @@
 "daily": 1400,
 "hi": 4800,
 "hood": "West of Twin Peaks",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "4338000",
@@ -12291,7 +12291,7 @@
 "daily": 720,
 "hi": 1500,
 "hood": "Visitacion Valley",
-"lo": 320
+"lo": 310
 },
 {
 "cnn": "4372000",
@@ -12522,7 +12522,7 @@
 "daily": 650,
 "hi": 1300,
 "hood": "Sunset/Parkside",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "4469000",
@@ -12569,7 +12569,7 @@
 {
 "cnn": "4475000",
 "daily": 440,
-"hi": 920,
+"hi": 930,
 "hood": "Inner Sunset",
 "lo": 190
 },
@@ -12599,14 +12599,14 @@
 "daily": 640,
 "hi": 2400,
 "hood": "Bayview Hunters Point",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "4480000",
 "daily": 1200,
 "hi": 2900,
 "hood": "West of Twin Peaks",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "4481000",
@@ -12676,14 +12676,14 @@
 "daily": 1100,
 "hi": 2000,
 "hood": "Sunset/Parkside",
-"lo": 500
+"lo": 490
 },
 {
 "cnn": "4515000",
 "daily": 970,
-"hi": 1600,
+"hi": 1700,
 "hood": "Sunset/Parkside",
-"lo": 460
+"lo": 450
 },
 {
 "cnn": "4516000",
@@ -12823,7 +12823,7 @@
 "daily": 560,
 "hi": 1300,
 "hood": "Excelsior",
-"lo": 320
+"lo": 310
 },
 {
 "cnn": "4554001",
@@ -12977,7 +12977,7 @@
 "daily": 560,
 "hi": 1200,
 "hood": "West of Twin Peaks",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "4596000",
@@ -13362,7 +13362,7 @@
 "daily": 820,
 "hi": 2400,
 "hood": "West of Twin Peaks",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "4673000",
@@ -13374,7 +13374,7 @@
 {
 "cnn": "4674000",
 "daily": 660,
-"hi": 1200,
+"hi": 1300,
 "hood": "Outer Mission",
 "lo": 330
 },
@@ -13859,7 +13859,7 @@
 "daily": 1000,
 "hi": 2800,
 "hood": "Bayview Hunters Point",
-"lo": 370
+"lo": 360
 },
 {
 "cnn": "4912000",
@@ -13915,7 +13915,7 @@
 "daily": 500,
 "hi": 1200,
 "hood": "West of Twin Peaks",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "4921000",
@@ -13943,7 +13943,7 @@
 "daily": 630,
 "hi": 1300,
 "hood": "West of Twin Peaks",
-"lo": 280
+"lo": 270
 },
 {
 "cnn": "4925000",
@@ -13992,14 +13992,14 @@
 "daily": 760,
 "hi": 2200,
 "hood": "South of Market",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "4932000",
 "daily": 880,
 "hi": 2400,
 "hood": "South of Market",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "4933000",
@@ -14055,7 +14055,7 @@
 "daily": 730,
 "hi": 2000,
 "hood": "Castro/Upper Market",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "4946000",
@@ -14403,7 +14403,7 @@
 {
 "cnn": "5090000",
 "daily": 480,
-"hi": 1200,
+"hi": 1300,
 "hood": "Excelsior",
 "lo": 260
 },
@@ -14531,7 +14531,7 @@
 "daily": 830,
 "hi": 2200,
 "hood": "Bayview Hunters Point",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "5121000",
@@ -14620,7 +14620,7 @@
 {
 "cnn": "5133000",
 "daily": 630,
-"hi": 2000,
+"hi": 2100,
 "hood": "West of Twin Peaks",
 "lo": 310
 },
@@ -14809,14 +14809,14 @@
 {
 "cnn": "5183001",
 "daily": 1700,
-"hi": 4200,
+"hi": 4300,
 "hood": "Western Addition",
 "lo": 500
 },
 {
 "cnn": "5183002",
 "daily": 1500,
-"hi": 3500,
+"hi": 3600,
 "hood": "Western Addition",
 "lo": 320
 },
@@ -14867,7 +14867,7 @@
 "daily": 1600,
 "hi": 3500,
 "hood": "Western Addition",
-"lo": 490
+"lo": 480
 },
 {
 "cnn": "5193000",
@@ -14879,7 +14879,7 @@
 {
 "cnn": "5194000",
 "daily": 540,
-"hi": 1300,
+"hi": 1400,
 "hood": "Bernal Heights",
 "lo": 240
 },
@@ -14963,7 +14963,7 @@
 {
 "cnn": "5212000",
 "daily": 750,
-"hi": 2000,
+"hi": 2100,
 "hood": "Bayview Hunters Point",
 "lo": 310
 },
@@ -15070,7 +15070,7 @@
 "daily": 560,
 "hi": 1500,
 "hood": "West of Twin Peaks",
-"lo": 230
+"lo": 220
 },
 {
 "cnn": "5233000",
@@ -15294,7 +15294,7 @@
 "daily": 1400,
 "hi": 3000,
 "hood": "Sunset/Parkside",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "5279000",
@@ -15329,7 +15329,7 @@
 "daily": 1000,
 "hi": 2000,
 "hood": "Sunset/Parkside",
-"lo": 520
+"lo": 510
 },
 {
 "cnn": "5284000",
@@ -15404,7 +15404,7 @@
 {
 "cnn": "5307000",
 "daily": 730,
-"hi": 1800,
+"hi": 1900,
 "hood": "Bernal Heights",
 "lo": 310
 },
@@ -15469,14 +15469,14 @@
 "daily": 1200,
 "hi": 4900,
 "hood": "West of Twin Peaks",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "5345000",
 "daily": 1200,
 "hi": 4800,
 "hood": "West of Twin Peaks",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "5346000",
@@ -15497,7 +15497,7 @@
 "daily": 940,
 "hi": 1600,
 "hood": "Sunset/Parkside",
-"lo": 500
+"lo": 490
 },
 {
 "cnn": "5349000",
@@ -15518,7 +15518,7 @@
 "daily": 1000,
 "hi": 1700,
 "hood": "Sunset/Parkside",
-"lo": 480
+"lo": 470
 },
 {
 "cnn": "5352000",
@@ -15637,7 +15637,7 @@
 "daily": 980,
 "hi": 2600,
 "hood": "Bernal Heights",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "5377000",
@@ -15658,21 +15658,21 @@
 "daily": 840,
 "hi": 2500,
 "hood": "Mission",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "5382000",
 "daily": 1300,
 "hi": 3500,
 "hood": "Mission",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "5383000",
 "daily": 1300,
 "hi": 3700,
 "hood": "Mission",
-"lo": 370
+"lo": 360
 },
 {
 "cnn": "5384000",
@@ -15749,7 +15749,7 @@
 "daily": 1000,
 "hi": 2800,
 "hood": "Glen Park",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "5398000",
@@ -15798,7 +15798,7 @@
 "daily": 750,
 "hi": 1700,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "5408000",
@@ -15957,7 +15957,7 @@
 {
 "cnn": "5434000",
 "daily": 640,
-"hi": 1200,
+"hi": 1300,
 "hood": "West of Twin Peaks",
 "lo": 340
 },
@@ -16055,7 +16055,7 @@
 {
 "cnn": "5495000",
 "daily": 1500,
-"hi": 3400,
+"hi": 3500,
 "hood": "North Beach",
 "lo": 620
 },
@@ -16078,19 +16078,19 @@
 "daily": 1600,
 "hi": 3900,
 "hood": "North Beach",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "5499000",
 "daily": 2100,
 "hi": 4600,
 "hood": "North Beach",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "5500000",
 "daily": 2000,
-"hi": 4800,
+"hi": 4900,
 "hood": "North Beach",
 "lo": 690
 },
@@ -16104,7 +16104,7 @@
 {
 "cnn": "5502000",
 "daily": 2300,
-"hi": 5100,
+"hi": 5200,
 "hood": "North Beach",
 "lo": 680
 },
@@ -16139,16 +16139,16 @@
 {
 "cnn": "5508000",
 "daily": 2200,
-"hi": 5100,
+"hi": 5200,
 "hood": "Russian Hill",
-"lo": 750
+"lo": 740
 },
 {
 "cnn": "5512000",
 "daily": 1900,
 "hi": 4300,
 "hood": "Russian Hill",
-"lo": 740
+"lo": 730
 },
 {
 "cnn": "5513000",
@@ -16160,16 +16160,16 @@
 {
 "cnn": "5514000",
 "daily": 2300,
-"hi": 5200,
+"hi": 5300,
 "hood": "Russian Hill",
-"lo": 740
+"lo": 730
 },
 {
 "cnn": "5515000",
 "daily": 2700,
 "hi": 5700,
 "hood": "Marina",
-"lo": 880
+"lo": 870
 },
 {
 "cnn": "5516000",
@@ -16209,16 +16209,16 @@
 {
 "cnn": "5521000",
 "daily": 2000,
-"hi": 5100,
+"hi": 5200,
 "hood": "Marina",
 "lo": 870
 },
 {
 "cnn": "5522000",
 "daily": 2000,
-"hi": 5100,
+"hi": 5200,
 "hood": "Marina",
-"lo": 870
+"lo": 860
 },
 {
 "cnn": "5523000",
@@ -16232,12 +16232,12 @@
 "daily": 2200,
 "hi": 4300,
 "hood": "Marina",
-"lo": 1000
+"lo": 990
 },
 {
 "cnn": "5527000",
 "daily": 1900,
-"hi": 3800,
+"hi": 3900,
 "hood": "Marina",
 "lo": 710
 },
@@ -16295,7 +16295,7 @@
 "daily": 950,
 "hi": 2400,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "5602000",
@@ -16349,9 +16349,9 @@
 {
 "cnn": "5613000",
 "daily": 520,
-"hi": 970,
+"hi": 980,
 "hood": "Bayview Hunters Point",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "5614000",
@@ -16365,7 +16365,7 @@
 "daily": 640,
 "hi": 2200,
 "hood": "Excelsior",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "5616000",
@@ -16398,14 +16398,14 @@
 {
 "cnn": "5620000",
 "daily": 1300,
-"hi": 2900,
+"hi": 3000,
 "hood": "Mission",
 "lo": 530
 },
 {
 "cnn": "5621000",
 "daily": 1300,
-"hi": 2800,
+"hi": 2900,
 "hood": "Mission",
 "lo": 580
 },
@@ -16519,7 +16519,7 @@
 "daily": 1700,
 "hi": 3400,
 "hood": "West of Twin Peaks",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "5648000",
@@ -16587,7 +16587,7 @@
 {
 "cnn": "5732000",
 "daily": 860,
-"hi": 2500,
+"hi": 2600,
 "hood": "Inner Sunset",
 "lo": 260
 },
@@ -16652,7 +16652,7 @@
 "daily": 950,
 "hi": 2100,
 "hood": "Excelsior",
-"lo": 490
+"lo": 480
 },
 {
 "cnn": "5745000",
@@ -16671,7 +16671,7 @@
 {
 "cnn": "5747000",
 "daily": 900,
-"hi": 1800,
+"hi": 1900,
 "hood": "Excelsior",
 "lo": 440
 },
@@ -16834,7 +16834,7 @@
 "daily": 2400,
 "hi": 4500,
 "hood": "Marina",
-"lo": 1000
+"lo": 990
 },
 {
 "cnn": "5774000",
@@ -16986,7 +16986,7 @@
 {
 "cnn": "5881000",
 "daily": 1600,
-"hi": 4100,
+"hi": 4200,
 "hood": "Tenderloin",
 "lo": 330
 },
@@ -17023,7 +17023,7 @@
 "daily": 950,
 "hi": 2600,
 "hood": "Inner Sunset",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "5974000",
@@ -17044,14 +17044,14 @@
 "daily": 1100,
 "hi": 3000,
 "hood": "West of Twin Peaks",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "5977000",
 "daily": 1000,
 "hi": 2800,
 "hood": "West of Twin Peaks",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "5978000",
@@ -17196,7 +17196,7 @@
 {
 "cnn": "6000103",
 "daily": 340,
-"hi": 870,
+"hi": 880,
 "hood": "West of Twin Peaks",
 "lo": 180
 },
@@ -17310,7 +17310,7 @@
 "daily": 500,
 "hi": 1300,
 "hood": "Bernal Heights",
-"lo": 290
+"lo": 280
 },
 {
 "cnn": "6023000",
@@ -17448,7 +17448,7 @@
 {
 "cnn": "6161000",
 "daily": 310,
-"hi": 740,
+"hi": 750,
 "hood": "North Beach",
 "lo": 120
 },
@@ -17527,7 +17527,7 @@
 "daily": 2500,
 "hi": 4400,
 "hood": "Portola",
-"lo": 960
+"lo": 950
 },
 {
 "cnn": "6196000",
@@ -17786,7 +17786,7 @@
 "daily": 650,
 "hi": 1200,
 "hood": "Noe Valley",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "6252000",
@@ -17798,7 +17798,7 @@
 {
 "cnn": "6253000",
 "daily": 880,
-"hi": 1800,
+"hi": 1900,
 "hood": "Glen Park",
 "lo": 380
 },
@@ -17814,7 +17814,7 @@
 "daily": 660,
 "hi": 1500,
 "hood": "Glen Park",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "6256000",
@@ -17868,9 +17868,9 @@
 {
 "cnn": "6296000",
 "daily": 1000,
-"hi": 3000,
+"hi": 3100,
 "hood": "Lakeshore",
-"lo": 340
+"lo": 330
 },
 {
 "cnn": "6297000",
@@ -18052,7 +18052,7 @@
 "daily": 1600,
 "hi": 5500,
 "hood": "Financial District/South Beach",
-"lo": 620
+"lo": 610
 },
 {
 "cnn": "6392000",
@@ -18064,21 +18064,21 @@
 {
 "cnn": "6393000",
 "daily": 1400,
-"hi": 5100,
+"hi": 5200,
 "hood": "Chinatown",
 "lo": 610
 },
 {
 "cnn": "6394000",
 "daily": 1500,
-"hi": 5100,
+"hi": 5200,
 "hood": "Chinatown",
 "lo": 610
 },
 {
 "cnn": "6395000",
 "daily": 1600,
-"hi": 5300,
+"hi": 5400,
 "hood": "Chinatown",
 "lo": 610
 },
@@ -18106,14 +18106,14 @@
 {
 "cnn": "6399000",
 "daily": 1600,
-"hi": 5300,
+"hi": 5400,
 "hood": "Chinatown",
 "lo": 640
 },
 {
 "cnn": "6400000",
 "daily": 1900,
-"hi": 5300,
+"hi": 5400,
 "hood": "Chinatown",
 "lo": 620
 },
@@ -18148,7 +18148,7 @@
 {
 "cnn": "6405000",
 "daily": 1300,
-"hi": 3800,
+"hi": 3900,
 "hood": "North Beach",
 "lo": 590
 },
@@ -18157,14 +18157,14 @@
 "daily": 1300,
 "hi": 3900,
 "hood": "North Beach",
-"lo": 600
+"lo": 590
 },
 {
 "cnn": "6407000",
 "daily": 1300,
 "hi": 2800,
 "hood": "North Beach",
-"lo": 580
+"lo": 570
 },
 {
 "cnn": "6408000",
@@ -18183,7 +18183,7 @@
 {
 "cnn": "6413000",
 "daily": 1200,
-"hi": 2700,
+"hi": 2800,
 "hood": "North Beach",
 "lo": 520
 },
@@ -18318,7 +18318,7 @@
 "daily": 1500,
 "hi": 3000,
 "hood": "North Beach",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "6443000",
@@ -18393,7 +18393,7 @@
 {
 "cnn": "6452000",
 "daily": 2600,
-"hi": 6200,
+"hi": 6300,
 "hood": "North Beach",
 "lo": 820
 },
@@ -18407,7 +18407,7 @@
 {
 "cnn": "6454000",
 "daily": 2600,
-"hi": 6100,
+"hi": 6200,
 "hood": "Chinatown",
 "lo": 820
 },
@@ -18444,7 +18444,7 @@
 "daily": 1200,
 "hi": 2600,
 "hood": "Russian Hill",
-"lo": 510
+"lo": 500
 },
 {
 "cnn": "6461000",
@@ -18477,9 +18477,9 @@
 {
 "cnn": "6465000",
 "daily": 2300,
-"hi": 4500,
+"hi": 4600,
 "hood": "Russian Hill",
-"lo": 800
+"lo": 790
 },
 {
 "cnn": "6466000",
@@ -18540,7 +18540,7 @@
 {
 "cnn": "6475000",
 "daily": 1900,
-"hi": 4800,
+"hi": 4900,
 "hood": "Marina",
 "lo": 710
 },
@@ -18577,14 +18577,14 @@
 "daily": 1300,
 "hi": 3000,
 "hood": "Marina",
-"lo": 400
+"lo": 390
 },
 {
 "cnn": "6481000",
 "daily": 1000,
 "hi": 2800,
 "hood": "Marina",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "6485000",
@@ -18598,7 +18598,7 @@
 "daily": 1700,
 "hi": 3400,
 "hood": "North Beach",
-"lo": 400
+"lo": 390
 },
 {
 "cnn": "6490000",
@@ -18612,7 +18612,7 @@
 "daily": 1800,
 "hi": 4700,
 "hood": "North Beach",
-"lo": 560
+"lo": 550
 },
 {
 "cnn": "6492000",
@@ -18878,14 +18878,14 @@
 "daily": 1700,
 "hi": 2900,
 "hood": "Hayes Valley",
-"lo": 700
+"lo": 690
 },
 {
 "cnn": "6564000",
 "daily": 1800,
 "hi": 3200,
 "hood": "Hayes Valley",
-"lo": 760
+"lo": 750
 },
 {
 "cnn": "6568000",
@@ -18913,7 +18913,7 @@
 "daily": 1500,
 "hi": 2600,
 "hood": "Lone Mountain/USF",
-"lo": 750
+"lo": 740
 },
 {
 "cnn": "6572000",
@@ -18941,14 +18941,14 @@
 "daily": 1200,
 "hi": 2900,
 "hood": "Excelsior",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "6594000",
 "daily": 1200,
 "hi": 2800,
 "hood": "Excelsior",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "6595000",
@@ -19051,7 +19051,7 @@
 {
 "cnn": "6630000",
 "daily": 390,
-"hi": 1500,
+"hi": 1600,
 "hood": "South of Market",
 "lo": 120
 },
@@ -19151,7 +19151,7 @@
 "daily": 3600,
 "hi": 6400,
 "hood": "Bernal Heights",
-"lo": 980
+"lo": 970
 },
 {
 "cnn": "6663000",
@@ -19193,7 +19193,7 @@
 "daily": 860,
 "hi": 2400,
 "hood": "Excelsior",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "6669000",
@@ -19205,7 +19205,7 @@
 {
 "cnn": "6670000",
 "daily": 920,
-"hi": 2500,
+"hi": 2600,
 "hood": "Excelsior",
 "lo": 340
 },
@@ -19226,7 +19226,7 @@
 {
 "cnn": "6673000",
 "daily": 390,
-"hi": 2200,
+"hi": 2300,
 "hood": "Financial District/South Beach",
 "lo": 120
 },
@@ -19240,7 +19240,7 @@
 {
 "cnn": "6676000",
 "daily": 680,
-"hi": 1500,
+"hi": 1600,
 "hood": "Visitacion Valley",
 "lo": 370
 },
@@ -19275,7 +19275,7 @@
 {
 "cnn": "6686000",
 "daily": 460,
-"hi": 2200,
+"hi": 2300,
 "hood": "Financial District/South Beach",
 "lo": 140
 },
@@ -19674,7 +19674,7 @@
 {
 "cnn": "6876000",
 "daily": 760,
-"hi": 3900,
+"hi": 4000,
 "hood": "Nob Hill",
 "lo": 180
 },
@@ -19718,7 +19718,7 @@
 "daily": 1100,
 "hi": 4800,
 "hood": "Mission Bay",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "6884000",
@@ -19730,7 +19730,7 @@
 {
 "cnn": "6893000",
 "daily": 370,
-"hi": 1200,
+"hi": 1300,
 "hood": "South of Market",
 "lo": 120
 },
@@ -19767,7 +19767,7 @@
 "daily": 310,
 "hi": 900,
 "hood": "Hayes Valley",
-"lo": 83
+"lo": 82
 },
 {
 "cnn": "6903000",
@@ -19949,7 +19949,7 @@
 "daily": 590,
 "hi": 1500,
 "hood": "Noe Valley",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "6943101",
@@ -20187,12 +20187,12 @@
 "daily": 1300,
 "hi": 3600,
 "hood": "Mission Bay",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "7023000",
 "daily": 720,
-"hi": 1500,
+"hi": 1600,
 "hood": "Twin Peaks",
 "lo": 270
 },
@@ -20250,12 +20250,12 @@
 "daily": 1800,
 "hi": 3600,
 "hood": "Bayview Hunters Point",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "7081000",
 "daily": 1200,
-"hi": 3400,
+"hi": 3500,
 "hood": "Bayview Hunters Point",
 "lo": 510
 },
@@ -20299,14 +20299,14 @@
 "daily": 1400,
 "hi": 3100,
 "hood": "Outer Mission",
-"lo": 680
+"lo": 670
 },
 {
 "cnn": "7102000",
 "daily": 1400,
 "hi": 3200,
 "hood": "Outer Mission",
-"lo": 680
+"lo": 670
 },
 {
 "cnn": "7103000",
@@ -20325,7 +20325,7 @@
 {
 "cnn": "7105000",
 "daily": 1200,
-"hi": 2800,
+"hi": 2900,
 "hood": "Outer Mission",
 "lo": 580
 },
@@ -20355,14 +20355,14 @@
 "daily": 1200,
 "hi": 2800,
 "hood": "Outer Mission",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "7110000",
 "daily": 1100,
 "hi": 2800,
 "hood": "Outer Mission",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "7111000",
@@ -20516,7 +20516,7 @@
 "daily": 1400,
 "hi": 2700,
 "hood": "Potrero Hill",
-"lo": 700
+"lo": 690
 },
 {
 "cnn": "7201000",
@@ -20558,7 +20558,7 @@
 "daily": 1500,
 "hi": 3100,
 "hood": "Bayview Hunters Point",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "7259201",
@@ -20577,7 +20577,7 @@
 {
 "cnn": "7262000",
 "daily": 1600,
-"hi": 3400,
+"hi": 3500,
 "hood": "Bayview Hunters Point",
 "lo": 520
 },
@@ -20600,7 +20600,7 @@
 "daily": 790,
 "hi": 2400,
 "hood": "Sunset/Parkside",
-"lo": 370
+"lo": 360
 },
 {
 "cnn": "7266000",
@@ -20740,7 +20740,7 @@
 "daily": 1800,
 "hi": 3500,
 "hood": "Sunset/Parkside",
-"lo": 740
+"lo": 730
 },
 {
 "cnn": "7304000",
@@ -20810,7 +20810,7 @@
 "daily": 1700,
 "hi": 3600,
 "hood": "Sunset/Parkside",
-"lo": 680
+"lo": 670
 },
 {
 "cnn": "7314000",
@@ -21060,7 +21060,7 @@
 {
 "cnn": "7434000",
 "daily": 2800,
-"hi": 4800,
+"hi": 4900,
 "hood": "Bayview Hunters Point",
 "lo": 930
 },
@@ -21081,7 +21081,7 @@
 {
 "cnn": "7437000",
 "daily": 860,
-"hi": 1800,
+"hi": 1900,
 "hood": "Bernal Heights",
 "lo": 400
 },
@@ -21244,7 +21244,7 @@
 "daily": 1200,
 "hi": 2600,
 "hood": "Bayview Hunters Point",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "7479000",
@@ -21312,7 +21312,7 @@
 {
 "cnn": "7488000",
 "daily": 1500,
-"hi": 3300,
+"hi": 3400,
 "hood": "Bayview Hunters Point",
 "lo": 470
 },
@@ -21377,7 +21377,7 @@
 "daily": 1400,
 "hi": 3600,
 "hood": "Financial District/South Beach",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "7518000",
@@ -21417,7 +21417,7 @@
 {
 "cnn": "7522000",
 "daily": 1500,
-"hi": 4800,
+"hi": 4900,
 "hood": "South of Market",
 "lo": 520
 },
@@ -21545,7 +21545,7 @@
 "daily": 600,
 "hi": 1400,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 290
+"lo": 280
 },
 {
 "cnn": "7620000",
@@ -21615,7 +21615,7 @@
 "daily": 580,
 "hi": 1300,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "7694000",
@@ -21776,7 +21776,7 @@
 "daily": 1600,
 "hi": 2900,
 "hood": "Potrero Hill",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "7730000",
@@ -21839,7 +21839,7 @@
 "daily": 520,
 "hi": 1400,
 "hood": "Portola",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "7743000",
@@ -21944,7 +21944,7 @@
 "daily": 1400,
 "hi": 2800,
 "hood": "Bayview Hunters Point",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "7779000",
@@ -21963,7 +21963,7 @@
 {
 "cnn": "7784000",
 "daily": 1900,
-"hi": 3700,
+"hi": 3800,
 "hood": "Bayview Hunters Point",
 "lo": 580
 },
@@ -22012,7 +22012,7 @@
 {
 "cnn": "7791000",
 "daily": 1800,
-"hi": 2900,
+"hi": 3000,
 "hood": "Bayview Hunters Point",
 "lo": 570
 },
@@ -22063,7 +22063,7 @@
 "daily": 1100,
 "hi": 2400,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "7800000",
@@ -22119,7 +22119,7 @@
 "daily": 680,
 "hi": 1500,
 "hood": "West of Twin Peaks",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "7811000",
@@ -22140,7 +22140,7 @@
 "daily": 680,
 "hi": 1500,
 "hood": "West of Twin Peaks",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "7814000",
@@ -22252,7 +22252,7 @@
 "daily": 1500,
 "hi": 3100,
 "hood": "Inner Sunset",
-"lo": 480
+"lo": 470
 },
 {
 "cnn": "7844000",
@@ -22287,7 +22287,7 @@
 "daily": 2600,
 "hi": 4600,
 "hood": "Inner Sunset",
-"lo": 880
+"lo": 870
 },
 {
 "cnn": "7849000",
@@ -22378,7 +22378,7 @@
 "daily": 2800,
 "hi": 4400,
 "hood": "Sunset/Parkside",
-"lo": 850
+"lo": 840
 },
 {
 "cnn": "7862000",
@@ -22495,7 +22495,7 @@
 {
 "cnn": "7904000",
 "daily": 390,
-"hi": 950,
+"hi": 960,
 "hood": "Lone Mountain/USF",
 "lo": 120
 },
@@ -22572,7 +22572,7 @@
 {
 "cnn": "7923000",
 "daily": 1100,
-"hi": 1900,
+"hi": 2000,
 "hood": "Sunset/Parkside",
 "lo": 480
 },
@@ -22586,7 +22586,7 @@
 {
 "cnn": "7925000",
 "daily": 1600,
-"hi": 3400,
+"hi": 3500,
 "hood": "Bayview Hunters Point",
 "lo": 560
 },
@@ -22609,7 +22609,7 @@
 "daily": 820,
 "hi": 4900,
 "hood": "Mission",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "7937000",
@@ -22649,7 +22649,7 @@
 {
 "cnn": "7972000",
 "daily": 4200,
-"hi": 6600,
+"hi": 6700,
 "hood": "Pacific Heights",
 "lo": 1300
 },
@@ -23078,7 +23078,7 @@
 "daily": 1400,
 "hi": 3200,
 "hood": "Bayview Hunters Point",
-"lo": 680
+"lo": 670
 },
 {
 "cnn": "8096000",
@@ -23106,7 +23106,7 @@
 "daily": 1300,
 "hi": 4800,
 "hood": "South of Market",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "8100000",
@@ -23190,7 +23190,7 @@
 "daily": 630,
 "hi": 1900,
 "hood": "Excelsior",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "8113000",
@@ -23237,7 +23237,7 @@
 {
 "cnn": "8155002",
 "daily": 1800,
-"hi": 3500,
+"hi": 3600,
 "hood": "Russian Hill",
 "lo": 700
 },
@@ -23482,7 +23482,7 @@
 {
 "cnn": "8216000",
 "daily": 1100,
-"hi": 2400,
+"hi": 2500,
 "hood": "Sunset/Parkside",
 "lo": 480
 },
@@ -23540,14 +23540,14 @@
 "daily": 1100,
 "hi": 2000,
 "hood": "Sunset/Parkside",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "8225000",
 "daily": 1200,
 "hi": 2600,
 "hood": "Sunset/Parkside",
-"lo": 580
+"lo": 570
 },
 {
 "cnn": "8226000",
@@ -23610,7 +23610,7 @@
 "daily": 860,
 "hi": 2800,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "8254000",
@@ -23629,14 +23629,14 @@
 {
 "cnn": "8256000",
 "daily": 3100,
-"hi": 5600,
+"hi": 5700,
 "hood": "Nob Hill",
 "lo": 1300
 },
 {
 "cnn": "8257000",
 "daily": 3100,
-"hi": 5600,
+"hi": 5700,
 "hood": "Nob Hill",
 "lo": 1400
 },
@@ -23664,7 +23664,7 @@
 {
 "cnn": "8261000",
 "daily": 2800,
-"hi": 5100,
+"hi": 5200,
 "hood": "Russian Hill",
 "lo": 970
 },
@@ -23708,7 +23708,7 @@
 "daily": 910,
 "hi": 2600,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 370
+"lo": 360
 },
 {
 "cnn": "8283000",
@@ -23729,7 +23729,7 @@
 "daily": 1000,
 "hi": 2600,
 "hood": "Bernal Heights",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "8287000",
@@ -23741,21 +23741,21 @@
 {
 "cnn": "8288000",
 "daily": 1300,
-"hi": 5700,
+"hi": 5800,
 "hood": "Financial District/South Beach",
 "lo": 310
 },
 {
 "cnn": "8289000",
 "daily": 1300,
-"hi": 5700,
+"hi": 5800,
 "hood": "Financial District/South Beach",
 "lo": 290
 },
 {
 "cnn": "8290000",
 "daily": 1300,
-"hi": 5700,
+"hi": 5800,
 "hood": "Chinatown",
 "lo": 240
 },
@@ -23853,7 +23853,7 @@
 {
 "cnn": "8318000",
 "daily": 1100,
-"hi": 3700,
+"hi": 3800,
 "hood": "Mission",
 "lo": 230
 },
@@ -23946,12 +23946,12 @@
 "daily": 1300,
 "hi": 5300,
 "hood": "Hayes Valley",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "8337000",
 "daily": 600,
-"hi": 2000,
+"hi": 2100,
 "hood": "Hayes Valley",
 "lo": 180
 },
@@ -24168,7 +24168,7 @@
 {
 "cnn": "8433000",
 "daily": 1800,
-"hi": 3400,
+"hi": 3500,
 "hood": "North Beach",
 "lo": 850
 },
@@ -24196,28 +24196,28 @@
 {
 "cnn": "8442000",
 "daily": 3800,
-"hi": 6100,
+"hi": 6200,
 "hood": "North Beach",
 "lo": 1300
 },
 {
 "cnn": "8443000",
 "daily": 3800,
-"hi": 6100,
+"hi": 6200,
 "hood": "North Beach",
 "lo": 1400
 },
 {
 "cnn": "8444000",
 "daily": 3700,
-"hi": 6100,
+"hi": 6200,
 "hood": "Russian Hill",
 "lo": 1300
 },
 {
 "cnn": "8445000",
 "daily": 3800,
-"hi": 6100,
+"hi": 6200,
 "hood": "Russian Hill",
 "lo": 1500
 },
@@ -24233,7 +24233,7 @@
 "daily": 1900,
 "hi": 4500,
 "hood": "Russian Hill",
-"lo": 940
+"lo": 930
 },
 {
 "cnn": "8448000",
@@ -24294,7 +24294,7 @@
 {
 "cnn": "8477000",
 "daily": 1100,
-"hi": 2000,
+"hi": 2100,
 "hood": "Excelsior",
 "lo": 520
 },
@@ -24303,7 +24303,7 @@
 "daily": 1100,
 "hi": 2400,
 "hood": "Excelsior",
-"lo": 550
+"lo": 540
 },
 {
 "cnn": "8482000",
@@ -24588,7 +24588,7 @@
 {
 "cnn": "8551000",
 "daily": 480,
-"hi": 1200,
+"hi": 1300,
 "hood": "Russian Hill",
 "lo": 120
 },
@@ -24665,7 +24665,7 @@
 {
 "cnn": "8565000",
 "daily": 3700,
-"hi": 6600,
+"hi": 6700,
 "hood": "Presidio Heights",
 "lo": 1600
 },
@@ -24716,7 +24716,7 @@
 "daily": 3000,
 "hi": 5000,
 "hood": "Presidio",
-"lo": 1300
+"lo": 1200
 },
 {
 "cnn": "8583000",
@@ -24989,7 +24989,7 @@
 "daily": 1400,
 "hi": 4800,
 "hood": "Marina",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "8638000",
@@ -25008,7 +25008,7 @@
 {
 "cnn": "8643000",
 "daily": 440,
-"hi": 820,
+"hi": 830,
 "hood": "Bernal Heights",
 "lo": 200
 },
@@ -25059,14 +25059,14 @@
 "daily": 700,
 "hi": 1600,
 "hood": "West of Twin Peaks",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "8654000",
 "daily": 600,
 "hi": 1400,
 "hood": "West of Twin Peaks",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "8655000",
@@ -25127,7 +25127,7 @@
 {
 "cnn": "8683000",
 "daily": 470,
-"hi": 900,
+"hi": 910,
 "hood": "West of Twin Peaks",
 "lo": 150
 },
@@ -25204,7 +25204,7 @@
 {
 "cnn": "8692201",
 "daily": 860,
-"hi": 2300,
+"hi": 2400,
 "hood": "West of Twin Peaks",
 "lo": 340
 },
@@ -25213,12 +25213,12 @@
 "daily": 860,
 "hi": 2700,
 "hood": "West of Twin Peaks",
-"lo": 340
+"lo": 330
 },
 {
 "cnn": "8693102",
 "daily": 2100,
-"hi": 7400,
+"hi": 7500,
 "hood": "West of Twin Peaks",
 "lo": 480
 },
@@ -25283,7 +25283,7 @@
 "daily": 1900,
 "hi": 3600,
 "hood": "Potrero Hill",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "8730000",
@@ -25437,7 +25437,7 @@
 "daily": 810,
 "hi": 6000,
 "hood": "South of Market",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "8795000",
@@ -25512,7 +25512,7 @@
 {
 "cnn": "8836000",
 "daily": 1300,
-"hi": 3800,
+"hi": 3900,
 "hood": "North Beach",
 "lo": 510
 },
@@ -25617,7 +25617,7 @@
 {
 "cnn": "8883000",
 "daily": 740,
-"hi": 1500,
+"hi": 1600,
 "hood": "Excelsior",
 "lo": 390
 },
@@ -25731,7 +25731,7 @@
 "daily": 1300,
 "hi": 4400,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "8928000",
@@ -25848,7 +25848,7 @@
 {
 "cnn": "8947000",
 "daily": 260,
-"hi": 630,
+"hi": 640,
 "hood": "West of Twin Peaks",
 "lo": 88
 },
@@ -25967,7 +25967,7 @@
 {
 "cnn": "8981000",
 "daily": 1300,
-"hi": 3600,
+"hi": 3700,
 "hood": "West of Twin Peaks",
 "lo": 490
 },
@@ -26067,7 +26067,7 @@
 "daily": 730,
 "hi": 2400,
 "hood": "Potrero Hill",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "8999001",
@@ -26095,12 +26095,12 @@
 "daily": 1200,
 "hi": 2900,
 "hood": "Twin Peaks",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "9005000",
 "daily": 400,
-"hi": 870,
+"hi": 880,
 "hood": "Twin Peaks",
 "lo": 140
 },
@@ -26116,7 +26116,7 @@
 "daily": 860,
 "hi": 1800,
 "hood": "Sunset/Parkside",
-"lo": 370
+"lo": 360
 },
 {
 "cnn": "9018000",
@@ -26228,7 +26228,7 @@
 "daily": 1700,
 "hi": 4800,
 "hood": "South of Market",
-"lo": 490
+"lo": 480
 },
 {
 "cnn": "9045000",
@@ -26387,7 +26387,7 @@
 {
 "cnn": "9199000",
 "daily": 1400,
-"hi": 3600,
+"hi": 3700,
 "hood": "Mission Bay",
 "lo": 510
 },
@@ -26548,7 +26548,7 @@
 {
 "cnn": "9237000",
 "daily": 930,
-"hi": 1800,
+"hi": 1900,
 "hood": "West of Twin Peaks",
 "lo": 490
 },
@@ -26634,14 +26634,14 @@
 "daily": 860,
 "hi": 2300,
 "hood": "West of Twin Peaks",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "9252000",
 "daily": 860,
 "hi": 2500,
 "hood": "West of Twin Peaks",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "9253000",
@@ -26655,7 +26655,7 @@
 "daily": 570,
 "hi": 1500,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 320
+"lo": 310
 },
 {
 "cnn": "9255000",
@@ -26683,7 +26683,7 @@
 "daily": 920,
 "hi": 2400,
 "hood": "Bernal Heights",
-"lo": 340
+"lo": 330
 },
 {
 "cnn": "9261000",
@@ -26849,7 +26849,7 @@
 {
 "cnn": "9306000",
 "daily": 2600,
-"hi": 8100,
+"hi": 8200,
 "hood": "Chinatown",
 "lo": 820
 },
@@ -26914,26 +26914,26 @@
 "daily": 2100,
 "hi": 4800,
 "hood": "North Beach",
-"lo": 730
+"lo": 720
 },
 {
 "cnn": "9315102",
 "daily": 2000,
 "hi": 4800,
 "hood": "North Beach",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "9315201",
 "daily": 1700,
 "hi": 3300,
 "hood": "North Beach",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "9317101",
 "daily": 1800,
-"hi": 3700,
+"hi": 3800,
 "hood": "North Beach",
 "lo": 560
 },
@@ -27138,7 +27138,7 @@
 "daily": 790,
 "hi": 2100,
 "hood": "Sunset/Parkside",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "9352000",
@@ -27180,7 +27180,7 @@
 "daily": 690,
 "hi": 2000,
 "hood": "Sunset/Parkside",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "9358000",
@@ -27215,7 +27215,7 @@
 "daily": 580,
 "hi": 1500,
 "hood": "Sunset/Parkside",
-"lo": 320
+"lo": 310
 },
 {
 "cnn": "9363000",
@@ -27348,7 +27348,7 @@
 "daily": 1900,
 "hi": 3900,
 "hood": "Excelsior",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "9384000",
@@ -27430,23 +27430,23 @@
 {
 "cnn": "9395000",
 "daily": 1600,
-"hi": 3500,
+"hi": 3600,
 "hood": "Excelsior",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "9396000",
 "daily": 1500,
 "hi": 3700,
 "hood": "Excelsior",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "9397001",
 "daily": 1600,
-"hi": 3700,
+"hi": 3800,
 "hood": "Excelsior",
-"lo": 700
+"lo": 690
 },
 {
 "cnn": "9397002",
@@ -27458,7 +27458,7 @@
 {
 "cnn": "9401000",
 "daily": 2400,
-"hi": 3800,
+"hi": 3900,
 "hood": "Excelsior",
 "lo": 740
 },
@@ -27635,7 +27635,7 @@
 "daily": 820,
 "hi": 1800,
 "hood": "Excelsior",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "9449000",
@@ -27670,14 +27670,14 @@
 "daily": 860,
 "hi": 2800,
 "hood": "Excelsior",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "9457000",
 "daily": 900,
 "hi": 1900,
 "hood": "Bernal Heights",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "9458000",
@@ -27703,7 +27703,7 @@
 {
 "cnn": "9462000",
 "daily": 970,
-"hi": 2500,
+"hi": 2600,
 "hood": "Bernal Heights",
 "lo": 340
 },
@@ -27747,14 +27747,14 @@
 "daily": 1000,
 "hi": 2800,
 "hood": "Outer Mission",
-"lo": 480
+"lo": 470
 },
 {
 "cnn": "9475000",
 "daily": 1000,
 "hi": 2800,
 "hood": "Outer Mission",
-"lo": 510
+"lo": 500
 },
 {
 "cnn": "9476000",
@@ -27796,7 +27796,7 @@
 "daily": 3600,
 "hi": 6800,
 "hood": "Outer Mission",
-"lo": 820
+"lo": 810
 },
 {
 "cnn": "9484000",
@@ -27822,16 +27822,16 @@
 {
 "cnn": "9502002",
 "daily": 1700,
-"hi": 3400,
+"hi": 3500,
 "hood": "Excelsior",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "9504000",
 "daily": 1200,
 "hi": 3500,
 "hood": "Bayview Hunters Point",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "9506000",
@@ -27843,7 +27843,7 @@
 {
 "cnn": "9507000",
 "daily": 1400,
-"hi": 4100,
+"hi": 4200,
 "hood": "Financial District/South Beach",
 "lo": 590
 },
@@ -27880,7 +27880,7 @@
 "daily": 1500,
 "hi": 4200,
 "hood": "South of Market",
-"lo": 620
+"lo": 610
 },
 {
 "cnn": "9513000",
@@ -27894,26 +27894,26 @@
 "daily": 1500,
 "hi": 3100,
 "hood": "South of Market",
-"lo": 560
+"lo": 550
 },
 {
 "cnn": "9516000",
 "daily": 1300,
 "hi": 3200,
 "hood": "South of Market",
-"lo": 560
+"lo": 550
 },
 {
 "cnn": "9517000",
 "daily": 1300,
-"hi": 2800,
+"hi": 2900,
 "hood": "Mission",
 "lo": 530
 },
 {
 "cnn": "9518000",
 "daily": 1300,
-"hi": 2800,
+"hi": 2900,
 "hood": "Mission",
 "lo": 550
 },
@@ -27934,7 +27934,7 @@
 {
 "cnn": "9521000",
 "daily": 620,
-"hi": 2000,
+"hi": 2100,
 "hood": "Outer Mission",
 "lo": 220
 },
@@ -28013,7 +28013,7 @@
 "daily": 600,
 "hi": 1500,
 "hood": "Bernal Heights",
-"lo": 320
+"lo": 310
 },
 {
 "cnn": "9539000",
@@ -28041,21 +28041,21 @@
 "daily": 1500,
 "hi": 3100,
 "hood": "Bayview Hunters Point",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "9558000",
 "daily": 1400,
 "hi": 3200,
 "hood": "Bayview Hunters Point",
-"lo": 530
+"lo": 520
 },
 {
 "cnn": "9559000",
 "daily": 1600,
 "hi": 3400,
 "hood": "Bayview Hunters Point",
-"lo": 590
+"lo": 580
 },
 {
 "cnn": "9560000",
@@ -28097,7 +28097,7 @@
 "daily": 1400,
 "hi": 2900,
 "hood": "Bayview Hunters Point",
-"lo": 620
+"lo": 610
 },
 {
 "cnn": "9582001",
@@ -28146,7 +28146,7 @@
 "daily": 620,
 "hi": 2000,
 "hood": "Excelsior",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "9587000",
@@ -28272,7 +28272,7 @@
 "daily": 860,
 "hi": 2800,
 "hood": "West of Twin Peaks",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "9642000",
@@ -28398,7 +28398,7 @@
 "daily": 1700,
 "hi": 4200,
 "hood": "Marina",
-"lo": 620
+"lo": 610
 },
 {
 "cnn": "9701000",
@@ -28466,7 +28466,7 @@
 {
 "cnn": "9714000",
 "daily": 630,
-"hi": 1500,
+"hi": 1600,
 "hood": "Outer Mission",
 "lo": 260
 },
@@ -28536,7 +28536,7 @@
 {
 "cnn": "9742000",
 "daily": 2600,
-"hi": 6700,
+"hi": 6800,
 "hood": "Western Addition",
 "lo": 760
 },
@@ -28566,7 +28566,7 @@
 "daily": 3600,
 "hi": 20000,
 "hood": "Lone Mountain/USF",
-"lo": 960
+"lo": 950
 },
 {
 "cnn": "9771000",
@@ -28606,7 +28606,7 @@
 {
 "cnn": "9779000",
 "daily": 820,
-"hi": 2500,
+"hi": 2600,
 "hood": "Inner Sunset",
 "lo": 250
 },
@@ -28622,7 +28622,7 @@
 "daily": 2200,
 "hi": 6400,
 "hood": "Sunset/Parkside",
-"lo": 550
+"lo": 540
 },
 {
 "cnn": "9851000",
@@ -28636,26 +28636,26 @@
 "daily": 2200,
 "hi": 6400,
 "hood": "Sunset/Parkside",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "9853000",
 "daily": 2200,
-"hi": 5900,
+"hi": 6000,
 "hood": "Sunset/Parkside",
 "lo": 520
 },
 {
 "cnn": "9854000",
 "daily": 2200,
-"hi": 5900,
+"hi": 6000,
 "hood": "Sunset/Parkside",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "9855000",
 "daily": 2200,
-"hi": 5700,
+"hi": 5800,
 "hood": "Sunset/Parkside",
 "lo": 500
 },
@@ -28690,7 +28690,7 @@
 {
 "cnn": "9860000",
 "daily": 1200,
-"hi": 2600,
+"hi": 2700,
 "hood": "Sunset/Parkside",
 "lo": 490
 },
@@ -28811,7 +28811,7 @@
 "daily": 1600,
 "hi": 3900,
 "hood": "Hayes Valley",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "9877201",
@@ -28837,7 +28837,7 @@
 {
 "cnn": "9879101",
 "daily": 1200,
-"hi": 2900,
+"hi": 3000,
 "hood": "Hayes Valley",
 "lo": 610
 },
@@ -28860,7 +28860,7 @@
 "daily": 1200,
 "hi": 2400,
 "hood": "Hayes Valley",
-"lo": 560
+"lo": 550
 },
 {
 "cnn": "9881201",
@@ -28914,14 +28914,14 @@
 {
 "cnn": "9891000",
 "daily": 3800,
-"hi": 6300,
+"hi": 6400,
 "hood": "Pacific Heights",
 "lo": 1300
 },
 {
 "cnn": "9892000",
 "daily": 3600,
-"hi": 6300,
+"hi": 6400,
 "hood": "Pacific Heights",
 "lo": 930
 },
@@ -28937,7 +28937,7 @@
 "daily": 1600,
 "hi": 3000,
 "hood": "Pacific Heights",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "9895000",
@@ -28977,7 +28977,7 @@
 {
 "cnn": "9911000",
 "daily": 820,
-"hi": 1600,
+"hi": 1700,
 "hood": "Bernal Heights",
 "lo": 400
 },
@@ -29049,7 +29049,7 @@
 "daily": 600,
 "hi": 1500,
 "hood": "Portola",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "9924000",
@@ -29105,7 +29105,7 @@
 "daily": 570,
 "hi": 1600,
 "hood": "Outer Mission",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "9947000",
@@ -29208,7 +29208,7 @@
 {
 "cnn": "9968000",
 "daily": 920,
-"hi": 2300,
+"hi": 2400,
 "hood": "Castro/Upper Market",
 "lo": 440
 },
@@ -29238,7 +29238,7 @@
 "daily": 950,
 "hi": 2500,
 "hood": "Portola",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "9973000",
@@ -29273,14 +29273,14 @@
 "daily": 1100,
 "hi": 3000,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "9982000",
 "daily": 1100,
 "hi": 3000,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "9983000",
@@ -29301,7 +29301,7 @@
 "daily": 790,
 "hi": 1700,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "9988000",
@@ -29315,7 +29315,7 @@
 "daily": 740,
 "hi": 1700,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "9990000",
@@ -29378,7 +29378,7 @@
 "daily": 2400,
 "hi": 4600,
 "hood": "Inner Sunset",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "10000202",
@@ -29413,7 +29413,7 @@
 "daily": 1800,
 "hi": 3500,
 "hood": "Inner Sunset",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "10005000",
@@ -29446,7 +29446,7 @@
 {
 "cnn": "10027000",
 "daily": 1900,
-"hi": 3800,
+"hi": 3900,
 "hood": "Sunset/Parkside",
 "lo": 780
 },
@@ -29504,7 +29504,7 @@
 "daily": 1700,
 "hi": 3500,
 "hood": "Sunset/Parkside",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "10038000",
@@ -29553,7 +29553,7 @@
 "daily": 930,
 "hi": 2200,
 "hood": "Outer Mission",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "10051000",
@@ -29677,9 +29677,9 @@
 {
 "cnn": "10074001",
 "daily": 3700,
-"hi": 5800,
+"hi": 5900,
 "hood": "West of Twin Peaks",
-"lo": 960
+"lo": 950
 },
 {
 "cnn": "10074002",
@@ -29693,7 +29693,7 @@
 "daily": 3800,
 "hi": 5900,
 "hood": "West of Twin Peaks",
-"lo": 1300
+"lo": 1200
 },
 {
 "cnn": "10090000",
@@ -29817,9 +29817,9 @@
 {
 "cnn": "10107000",
 "daily": 690,
-"hi": 1400,
+"hi": 1500,
 "hood": "Sunset/Parkside",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "10108000",
@@ -30253,7 +30253,7 @@
 "daily": 550,
 "hi": 1700,
 "hood": "Bernal Heights",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "10261000",
@@ -30293,14 +30293,14 @@
 {
 "cnn": "10276000",
 "daily": 2300,
-"hi": 4800,
+"hi": 4900,
 "hood": "Lone Mountain/USF",
 "lo": 900
 },
 {
 "cnn": "10277000",
 "daily": 2800,
-"hi": 5000,
+"hi": 5100,
 "hood": "Lone Mountain/USF",
 "lo": 1000
 },
@@ -30393,7 +30393,7 @@
 "daily": 1200,
 "hi": 2700,
 "hood": "Outer Mission",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "10316000",
@@ -30419,7 +30419,7 @@
 {
 "cnn": "10319000",
 "daily": 660,
-"hi": 2000,
+"hi": 2100,
 "hood": "Visitacion Valley",
 "lo": 250
 },
@@ -30484,7 +30484,7 @@
 "daily": 2100,
 "hi": 4200,
 "hood": "Bernal Heights",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "10340102",
@@ -30498,14 +30498,14 @@
 "daily": 2200,
 "hi": 4900,
 "hood": "Bernal Heights",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "10340202",
 "daily": 1600,
 "hi": 3600,
 "hood": "Bernal Heights",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "10342000",
@@ -30680,7 +30680,7 @@
 "daily": 570,
 "hi": 1700,
 "hood": "North Beach",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "10389000",
@@ -30708,7 +30708,7 @@
 "daily": 570,
 "hi": 1500,
 "hood": "West of Twin Peaks",
-"lo": 330
+"lo": 320
 },
 {
 "cnn": "10394000",
@@ -30720,7 +30720,7 @@
 {
 "cnn": "10396000",
 "daily": 2200,
-"hi": 4800,
+"hi": 4900,
 "hood": "Bayview Hunters Point",
 "lo": 830
 },
@@ -30741,7 +30741,7 @@
 {
 "cnn": "10399000",
 "daily": 2200,
-"hi": 3900,
+"hi": 4000,
 "hood": "Bayview Hunters Point",
 "lo": 820
 },
@@ -30762,7 +30762,7 @@
 {
 "cnn": "10402000",
 "daily": 1700,
-"hi": 3400,
+"hi": 3500,
 "hood": "Bayview Hunters Point",
 "lo": 700
 },
@@ -30960,7 +30960,7 @@
 "daily": 1900,
 "hi": 3700,
 "hood": "Marina",
-"lo": 950
+"lo": 940
 },
 {
 "cnn": "10448000",
@@ -31000,7 +31000,7 @@
 {
 "cnn": "10496000",
 "daily": 310,
-"hi": 900,
+"hi": 910,
 "hood": "Mission",
 "lo": 120
 },
@@ -31140,14 +31140,14 @@
 {
 "cnn": "10589000",
 "daily": 530,
-"hi": 960,
+"hi": 970,
 "hood": "Bayview Hunters Point",
 "lo": 250
 },
 {
 "cnn": "10592000",
 "daily": 1600,
-"hi": 3700,
+"hi": 3800,
 "hood": "Excelsior",
 "lo": 610
 },
@@ -31182,7 +31182,7 @@
 {
 "cnn": "10597000",
 "daily": 1400,
-"hi": 3700,
+"hi": 3800,
 "hood": "Excelsior",
 "lo": 500
 },
@@ -31247,7 +31247,7 @@
 "daily": 410,
 "hi": 1200,
 "hood": "Bernal Heights",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "10608000",
@@ -31373,7 +31373,7 @@
 "daily": 1200,
 "hi": 2400,
 "hood": "Bernal Heights",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "10722000",
@@ -31548,7 +31548,7 @@
 "daily": 860,
 "hi": 2900,
 "hood": "Excelsior",
-"lo": 400
+"lo": 390
 },
 {
 "cnn": "10780000",
@@ -31721,7 +31721,7 @@
 {
 "cnn": "10820000",
 "daily": 730,
-"hi": 1400,
+"hi": 1500,
 "hood": "Bayview Hunters Point",
 "lo": 310
 },
@@ -31765,7 +31765,7 @@
 "daily": 1500,
 "hi": 3800,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "10828000",
@@ -31793,7 +31793,7 @@
 "daily": 1300,
 "hi": 3600,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "10832000",
@@ -31961,7 +31961,7 @@
 "daily": 710,
 "hi": 1500,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "10897000",
@@ -32031,7 +32031,7 @@
 "daily": 940,
 "hi": 2100,
 "hood": "Glen Park",
-"lo": 480
+"lo": 470
 },
 {
 "cnn": "10912000",
@@ -32043,7 +32043,7 @@
 {
 "cnn": "10913000",
 "daily": 970,
-"hi": 2000,
+"hi": 2100,
 "hood": "Glen Park",
 "lo": 560
 },
@@ -32052,21 +32052,21 @@
 "daily": 1300,
 "hi": 3600,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "10926000",
 "daily": 1400,
 "hi": 3600,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "10927000",
 "daily": 1500,
 "hi": 3700,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "10928000",
@@ -32197,7 +32197,7 @@
 {
 "cnn": "10954000",
 "daily": 370,
-"hi": 900,
+"hi": 910,
 "hood": "Bayview Hunters Point",
 "lo": 140
 },
@@ -32402,7 +32402,7 @@
 "daily": 680,
 "hi": 2200,
 "hood": "Outer Mission",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "11006000",
@@ -32416,12 +32416,12 @@
 "daily": 620,
 "hi": 2000,
 "hood": "Outer Mission",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "11008000",
 "daily": 560,
-"hi": 2000,
+"hi": 2100,
 "hood": "Bayview Hunters Point",
 "lo": 200
 },
@@ -32631,7 +32631,7 @@
 {
 "cnn": "11053000",
 "daily": 1700,
-"hi": 3700,
+"hi": 3800,
 "hood": "West of Twin Peaks",
 "lo": 530
 },
@@ -32640,7 +32640,7 @@
 "daily": 2200,
 "hi": 4300,
 "hood": "Sunset/Parkside",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "11055000",
@@ -32659,7 +32659,7 @@
 {
 "cnn": "11057000",
 "daily": 870,
-"hi": 2000,
+"hi": 2100,
 "hood": "Sunset/Parkside",
 "lo": 330
 },
@@ -32883,7 +32883,7 @@
 {
 "cnn": "11095000",
 "daily": 460,
-"hi": 960,
+"hi": 970,
 "hood": "Bayview Hunters Point",
 "lo": 200
 },
@@ -32939,7 +32939,7 @@
 {
 "cnn": "11104000",
 "daily": 860,
-"hi": 2500,
+"hi": 2600,
 "hood": "West of Twin Peaks",
 "lo": 470
 },
@@ -33009,7 +33009,7 @@
 {
 "cnn": "11116000",
 "daily": 1600,
-"hi": 3700,
+"hi": 3800,
 "hood": "Excelsior",
 "lo": 630
 },
@@ -33018,7 +33018,7 @@
 "daily": 1500,
 "hi": 3500,
 "hood": "Excelsior",
-"lo": 550
+"lo": 540
 },
 {
 "cnn": "11118000",
@@ -33037,7 +33037,7 @@
 {
 "cnn": "11120000",
 "daily": 1600,
-"hi": 3700,
+"hi": 3800,
 "hood": "Excelsior",
 "lo": 680
 },
@@ -33060,7 +33060,7 @@
 "daily": 1700,
 "hi": 4900,
 "hood": "Excelsior",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "11124000",
@@ -33149,7 +33149,7 @@
 {
 "cnn": "11138000",
 "daily": 290,
-"hi": 860,
+"hi": 870,
 "hood": "North Beach",
 "lo": 67
 },
@@ -33198,7 +33198,7 @@
 {
 "cnn": "11155000",
 "daily": 390,
-"hi": 950,
+"hi": 960,
 "hood": "Lone Mountain/USF",
 "lo": 120
 },
@@ -33417,7 +33417,7 @@
 "daily": 570,
 "hi": 1600,
 "hood": "Bernal Heights",
-"lo": 280
+"lo": 270
 },
 {
 "cnn": "11218000",
@@ -33487,7 +33487,7 @@
 "daily": 670,
 "hi": 1400,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "11279000",
@@ -33627,14 +33627,14 @@
 "daily": 1300,
 "hi": 3600,
 "hood": "Bayview Hunters Point",
-"lo": 570
+"lo": 560
 },
 {
 "cnn": "11317000",
 "daily": 1300,
 "hi": 4100,
 "hood": "Bayview Hunters Point",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "11318000",
@@ -33716,7 +33716,7 @@
 {
 "cnn": "11335000",
 "daily": 2000,
-"hi": 3700,
+"hi": 3800,
 "hood": "West of Twin Peaks",
 "lo": 710
 },
@@ -33737,7 +33737,7 @@
 {
 "cnn": "11338000",
 "daily": 2100,
-"hi": 3700,
+"hi": 3800,
 "hood": "West of Twin Peaks",
 "lo": 710
 },
@@ -33751,9 +33751,9 @@
 {
 "cnn": "11340000",
 "daily": 1800,
-"hi": 3700,
+"hi": 3800,
 "hood": "West of Twin Peaks",
-"lo": 550
+"lo": 540
 },
 {
 "cnn": "11341000",
@@ -33779,7 +33779,7 @@
 {
 "cnn": "11345000",
 "daily": 970,
-"hi": 1500,
+"hi": 1600,
 "hood": "West of Twin Peaks",
 "lo": 510
 },
@@ -33823,7 +33823,7 @@
 "daily": 540,
 "hi": 1500,
 "hood": "Mission",
-"lo": 280
+"lo": 270
 },
 {
 "cnn": "11401000",
@@ -33905,7 +33905,7 @@
 {
 "cnn": "11426000",
 "daily": 3800,
-"hi": 7200,
+"hi": 7300,
 "hood": "Mission",
 "lo": 930
 },
@@ -33949,7 +33949,7 @@
 "daily": 3800,
 "hi": 8800,
 "hood": "Mission",
-"lo": 990
+"lo": 980
 },
 {
 "cnn": "11435000",
@@ -34012,7 +34012,7 @@
 "daily": 660,
 "hi": 1300,
 "hood": "West of Twin Peaks",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "11485000",
@@ -34052,14 +34052,14 @@
 {
 "cnn": "11492000",
 "daily": 850,
-"hi": 2500,
+"hi": 2600,
 "hood": "West of Twin Peaks",
 "lo": 400
 },
 {
 "cnn": "11493000",
 "daily": 860,
-"hi": 2500,
+"hi": 2600,
 "hood": "West of Twin Peaks",
 "lo": 390
 },
@@ -34157,7 +34157,7 @@
 {
 "cnn": "11507000",
 "daily": 1300,
-"hi": 3800,
+"hi": 3900,
 "hood": "Castro/Upper Market",
 "lo": 520
 },
@@ -34180,7 +34180,7 @@
 "daily": 1400,
 "hi": 4200,
 "hood": "Castro/Upper Market",
-"lo": 580
+"lo": 570
 },
 {
 "cnn": "11511000",
@@ -34234,7 +34234,7 @@
 {
 "cnn": "11520000",
 "daily": 640,
-"hi": 1600,
+"hi": 1700,
 "hood": "Castro/Upper Market",
 "lo": 310
 },
@@ -34348,7 +34348,7 @@
 "daily": 1300,
 "hi": 2700,
 "hood": "West of Twin Peaks",
-"lo": 640
+"lo": 630
 },
 {
 "cnn": "11567000",
@@ -34404,7 +34404,7 @@
 "daily": 870,
 "hi": 2000,
 "hood": "West of Twin Peaks",
-"lo": 370
+"lo": 360
 },
 {
 "cnn": "11583000",
@@ -34432,7 +34432,7 @@
 "daily": 920,
 "hi": 1600,
 "hood": "West of Twin Peaks",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "11587000",
@@ -34523,7 +34523,7 @@
 "daily": 2200,
 "hi": 4700,
 "hood": "Sunset/Parkside",
-"lo": 730
+"lo": 720
 },
 {
 "cnn": "11615000",
@@ -34668,7 +34668,7 @@
 {
 "cnn": "11635000",
 "daily": 1100,
-"hi": 2200,
+"hi": 2300,
 "hood": "Sunset/Parkside",
 "lo": 550
 },
@@ -34866,7 +34866,7 @@
 "daily": 4900,
 "hi": 7800,
 "hood": "Pacific Heights",
-"lo": 2300
+"lo": 2200
 },
 {
 "cnn": "11702000",
@@ -34894,7 +34894,7 @@
 "daily": 3000,
 "hi": 5600,
 "hood": "Pacific Heights",
-"lo": 980
+"lo": 970
 },
 {
 "cnn": "11706000",
@@ -34955,7 +34955,7 @@
 {
 "cnn": "11720000",
 "daily": 1600,
-"hi": 3400,
+"hi": 3500,
 "hood": "Marina",
 "lo": 580
 },
@@ -35081,14 +35081,14 @@
 {
 "cnn": "11759000",
 "daily": 1400,
-"hi": 3600,
+"hi": 3700,
 "hood": "Outer Mission",
 "lo": 660
 },
 {
 "cnn": "11760000",
 "daily": 1300,
-"hi": 3700,
+"hi": 3800,
 "hood": "Outer Mission",
 "lo": 660
 },
@@ -35123,7 +35123,7 @@
 {
 "cnn": "11765000",
 "daily": 590,
-"hi": 1800,
+"hi": 1900,
 "hood": "Outer Mission",
 "lo": 260
 },
@@ -35216,7 +35216,7 @@
 "daily": 980,
 "hi": 1700,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "11782000",
@@ -35508,9 +35508,9 @@
 {
 "cnn": "11854000",
 "daily": 2300,
-"hi": 6700,
+"hi": 6800,
 "hood": "Haight Ashbury",
-"lo": 730
+"lo": 720
 },
 {
 "cnn": "11855000",
@@ -35599,7 +35599,7 @@
 {
 "cnn": "11884000",
 "daily": 2300,
-"hi": 3700,
+"hi": 3800,
 "hood": "Excelsior",
 "lo": 820
 },
@@ -35734,7 +35734,7 @@
 "daily": 710,
 "hi": 2900,
 "hood": "Financial District/South Beach",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "12009102",
@@ -35851,7 +35851,7 @@
 {
 "cnn": "12050000",
 "daily": 400,
-"hi": 1900,
+"hi": 2000,
 "hood": "Chinatown",
 "lo": 120
 },
@@ -35895,7 +35895,7 @@
 "daily": 1000,
 "hi": 2100,
 "hood": "Presidio Heights",
-"lo": 450
+"lo": 440
 },
 {
 "cnn": "12058000",
@@ -35930,7 +35930,7 @@
 "daily": 1200,
 "hi": 2500,
 "hood": "Presidio Heights",
-"lo": 560
+"lo": 550
 },
 {
 "cnn": "12065000",
@@ -36035,7 +36035,7 @@
 "daily": 830,
 "hi": 2900,
 "hood": "Lakeshore",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "12119000",
@@ -36082,7 +36082,7 @@
 {
 "cnn": "12136000",
 "daily": 4600,
-"hi": 8200,
+"hi": 8300,
 "hood": "Pacific Heights",
 "lo": 2200
 },
@@ -36110,7 +36110,7 @@
 {
 "cnn": "12150000",
 "daily": 2500,
-"hi": 4700,
+"hi": 4800,
 "hood": "Marina",
 "lo": 1200
 },
@@ -36138,7 +36138,7 @@
 {
 "cnn": "12164000",
 "daily": 2100,
-"hi": 6200,
+"hi": 6300,
 "hood": "Financial District/South Beach",
 "lo": 470
 },
@@ -36238,7 +36238,7 @@
 "daily": 1500,
 "hi": 3600,
 "hood": "Mission",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "12184000",
@@ -36287,7 +36287,7 @@
 "daily": 830,
 "hi": 2400,
 "hood": "West of Twin Peaks",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "12192000",
@@ -36446,7 +36446,7 @@
 {
 "cnn": "12247000",
 "daily": 410,
-"hi": 960,
+"hi": 970,
 "hood": "Oceanview/Merced/Ingleside",
 "lo": 190
 },
@@ -36525,14 +36525,14 @@
 "daily": 870,
 "hi": 1900,
 "hood": "Glen Park",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "12299000",
 "daily": 1300,
 "hi": 3500,
 "hood": "Glen Park",
-"lo": 540
+"lo": 530
 },
 {
 "cnn": "12300000",
@@ -36586,7 +36586,7 @@
 {
 "cnn": "12308000",
 "daily": 340,
-"hi": 960,
+"hi": 970,
 "hood": "Glen Park",
 "lo": 140
 },
@@ -36607,7 +36607,7 @@
 {
 "cnn": "12312000",
 "daily": 250,
-"hi": 550,
+"hi": 560,
 "hood": "Glen Park",
 "lo": 140
 },
@@ -36735,7 +36735,7 @@
 "daily": 720,
 "hi": 4200,
 "hood": "Financial District/South Beach",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "12367000",
@@ -36831,7 +36831,7 @@
 {
 "cnn": "12442000",
 "daily": 4900,
-"hi": 9900,
+"hi": 10000,
 "hood": "Nob Hill",
 "lo": 1900
 },
@@ -36845,7 +36845,7 @@
 {
 "cnn": "12444000",
 "daily": 4900,
-"hi": 9200,
+"hi": 9300,
 "hood": "Nob Hill",
 "lo": 1800
 },
@@ -36922,14 +36922,14 @@
 {
 "cnn": "12455000",
 "daily": 4200,
-"hi": 8000,
+"hi": 8100,
 "hood": "Russian Hill",
 "lo": 1300
 },
 {
 "cnn": "12456000",
 "daily": 4200,
-"hi": 7700,
+"hi": 7800,
 "hood": "Russian Hill",
 "lo": 1300
 },
@@ -37006,7 +37006,7 @@
 {
 "cnn": "12473000",
 "daily": 1000,
-"hi": 3300,
+"hi": 3400,
 "hood": "Financial District/South Beach",
 "lo": 240
 },
@@ -37069,7 +37069,7 @@
 {
 "cnn": "12487000",
 "daily": 1900,
-"hi": 3700,
+"hi": 3800,
 "hood": "Potrero Hill",
 "lo": 660
 },
@@ -37162,7 +37162,7 @@
 "daily": 860,
 "hi": 2200,
 "hood": "West of Twin Peaks",
-"lo": 370
+"lo": 360
 },
 {
 "cnn": "12532001",
@@ -37188,14 +37188,14 @@
 {
 "cnn": "12532004",
 "daily": 2600,
-"hi": 9600,
+"hi": 9700,
 "hood": "Mission Bay",
 "lo": 790
 },
 {
 "cnn": "12532005",
 "daily": 2500,
-"hi": 9600,
+"hi": 9700,
 "hood": "Mission Bay",
 "lo": 700
 },
@@ -37244,7 +37244,7 @@
 {
 "cnn": "12563000",
 "daily": 1900,
-"hi": 5600,
+"hi": 5700,
 "hood": "North Beach",
 "lo": 630
 },
@@ -37258,7 +37258,7 @@
 {
 "cnn": "12565000",
 "daily": 750,
-"hi": 1500,
+"hi": 1600,
 "hood": "Outer Mission",
 "lo": 410
 },
@@ -37274,7 +37274,7 @@
 "daily": 930,
 "hi": 2000,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "12570000",
@@ -37302,7 +37302,7 @@
 "daily": 1200,
 "hi": 2400,
 "hood": "Bayview Hunters Point",
-"lo": 580
+"lo": 570
 },
 {
 "cnn": "12574000",
@@ -37337,7 +37337,7 @@
 "daily": 890,
 "hi": 1900,
 "hood": "Bayview Hunters Point",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "12579201",
@@ -37379,7 +37379,7 @@
 "daily": 1600,
 "hi": 3600,
 "hood": "Bayview Hunters Point",
-"lo": 810
+"lo": 800
 },
 {
 "cnn": "12604000",
@@ -37419,7 +37419,7 @@
 {
 "cnn": "12609000",
 "daily": 540,
-"hi": 1100,
+"hi": 1200,
 "hood": "Oceanview/Merced/Ingleside",
 "lo": 330
 },
@@ -37519,7 +37519,7 @@
 "daily": 1600,
 "hi": 4800,
 "hood": "Bayview Hunters Point",
-"lo": 460
+"lo": 450
 },
 {
 "cnn": "12627000",
@@ -37575,7 +37575,7 @@
 "daily": 890,
 "hi": 1900,
 "hood": "Bernal Heights",
-"lo": 410
+"lo": 400
 },
 {
 "cnn": "12635000",
@@ -37589,7 +37589,7 @@
 "daily": 730,
 "hi": 1900,
 "hood": "Bernal Heights",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "12637000",
@@ -37692,7 +37692,7 @@
 {
 "cnn": "12678000",
 "daily": 1200,
-"hi": 2800,
+"hi": 2900,
 "hood": "Mission",
 "lo": 490
 },
@@ -38021,23 +38021,23 @@
 {
 "cnn": "12793000",
 "daily": 1600,
-"hi": 3800,
+"hi": 3900,
 "hood": "West of Twin Peaks",
 "lo": 520
 },
 {
 "cnn": "12794000",
 "daily": 1900,
-"hi": 4100,
+"hi": 4200,
 "hood": "West of Twin Peaks",
-"lo": 740
+"lo": 730
 },
 {
 "cnn": "12795000",
 "daily": 2000,
 "hi": 4600,
 "hood": "West of Twin Peaks",
-"lo": 860
+"lo": 850
 },
 {
 "cnn": "12796000",
@@ -38056,7 +38056,7 @@
 {
 "cnn": "12798000",
 "daily": 1800,
-"hi": 3700,
+"hi": 3800,
 "hood": "Sunset/Parkside",
 "lo": 700
 },
@@ -38100,14 +38100,14 @@
 "daily": 1800,
 "hi": 3600,
 "hood": "Sunset/Parkside",
-"lo": 820
+"lo": 810
 },
 {
 "cnn": "12805000",
 "daily": 1800,
 "hi": 3600,
 "hood": "Sunset/Parkside",
-"lo": 810
+"lo": 800
 },
 {
 "cnn": "12807000",
@@ -38161,7 +38161,7 @@
 {
 "cnn": "12822000",
 "daily": 1100,
-"hi": 2000,
+"hi": 2100,
 "hood": "Sunset/Parkside",
 "lo": 580
 },
@@ -38177,7 +38177,7 @@
 "daily": 1100,
 "hi": 2000,
 "hood": "Sunset/Parkside",
-"lo": 570
+"lo": 560
 },
 {
 "cnn": "12825000",
@@ -38205,19 +38205,19 @@
 "daily": 2000,
 "hi": 3800,
 "hood": "Financial District/South Beach",
-"lo": 930
+"lo": 920
 },
 {
 "cnn": "12834000",
 "daily": 2300,
-"hi": 4500,
+"hi": 4600,
 "hood": "Financial District/South Beach",
 "lo": 1000
 },
 {
 "cnn": "12879000",
 "daily": 830,
-"hi": 2300,
+"hi": 2400,
 "hood": "Portola",
 "lo": 340
 },
@@ -38448,7 +38448,7 @@
 {
 "cnn": "12959000",
 "daily": 3800,
-"hi": 8800,
+"hi": 8900,
 "hood": "West of Twin Peaks",
 "lo": 830
 },
@@ -38492,14 +38492,14 @@
 "daily": 3300,
 "hi": 6600,
 "hood": "West of Twin Peaks",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "12971000",
 "daily": 3500,
 "hi": 8200,
 "hood": "West of Twin Peaks",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "12972000",
@@ -38674,7 +38674,7 @@
 "daily": 930,
 "hi": 2700,
 "hood": "West of Twin Peaks",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "13029000",
@@ -38702,7 +38702,7 @@
 "daily": 730,
 "hi": 1300,
 "hood": "West of Twin Peaks",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "13033000",
@@ -38807,7 +38807,7 @@
 "daily": 3000,
 "hi": 6300,
 "hood": "North Beach",
-"lo": 980
+"lo": 970
 },
 {
 "cnn": "13085000",
@@ -38819,14 +38819,14 @@
 {
 "cnn": "13086000",
 "daily": 3000,
-"hi": 6700,
+"hi": 6800,
 "hood": "North Beach",
-"lo": 980
+"lo": 970
 },
 {
 "cnn": "13087000",
 "daily": 2800,
-"hi": 6100,
+"hi": 6200,
 "hood": "North Beach",
 "lo": 970
 },
@@ -38863,7 +38863,7 @@
 "daily": 2100,
 "hi": 4900,
 "hood": "North Beach",
-"lo": 940
+"lo": 930
 },
 {
 "cnn": "13092000",
@@ -39001,7 +39001,7 @@
 {
 "cnn": "13111000",
 "daily": 2800,
-"hi": 5600,
+"hi": 5700,
 "hood": "Pacific Heights",
 "lo": 1200
 },
@@ -39052,7 +39052,7 @@
 "daily": 1900,
 "hi": 4100,
 "hood": "Pacific Heights",
-"lo": 720
+"lo": 710
 },
 {
 "cnn": "13119000",
@@ -39190,7 +39190,7 @@
 {
 "cnn": "13138000",
 "daily": 860,
-"hi": 1500,
+"hi": 1600,
 "hood": "Bayview Hunters Point",
 "lo": 350
 },
@@ -39253,7 +39253,7 @@
 {
 "cnn": "13186201",
 "daily": 420,
-"hi": 960,
+"hi": 970,
 "hood": "West of Twin Peaks",
 "lo": 180
 },
@@ -39297,12 +39297,12 @@
 "daily": 860,
 "hi": 2200,
 "hood": "Visitacion Valley",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "13193000",
 "daily": 890,
-"hi": 2200,
+"hi": 2300,
 "hood": "Visitacion Valley",
 "lo": 410
 },
@@ -39318,14 +39318,14 @@
 "daily": 820,
 "hi": 1900,
 "hood": "Visitacion Valley",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "13196000",
 "daily": 820,
 "hi": 1800,
 "hood": "Visitacion Valley",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "13197000",
@@ -39505,7 +39505,7 @@
 {
 "cnn": "13278000",
 "daily": 920,
-"hi": 2300,
+"hi": 2400,
 "hood": "Noe Valley",
 "lo": 400
 },
@@ -39542,7 +39542,7 @@
 "daily": 620,
 "hi": 1500,
 "hood": "Oceanview/Merced/Ingleside",
-"lo": 330
+"lo": 320
 },
 {
 "cnn": "13286000",
@@ -39605,7 +39605,7 @@
 "daily": 990,
 "hi": 3300,
 "hood": "Lakeshore",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "13293101",
@@ -39619,21 +39619,21 @@
 "daily": 980,
 "hi": 3100,
 "hood": "Lakeshore",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "13294101",
 "daily": 920,
 "hi": 2700,
 "hood": "Lakeshore",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "13294201",
 "daily": 910,
 "hi": 2800,
 "hood": "Lakeshore",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "13295000",
@@ -39738,7 +39738,7 @@
 "daily": 1100,
 "hi": 2900,
 "hood": "Bernal Heights",
-"lo": 550
+"lo": 540
 },
 {
 "cnn": "13315000",
@@ -39771,7 +39771,7 @@
 {
 "cnn": "13319000",
 "daily": 1600,
-"hi": 3100,
+"hi": 3200,
 "hood": "Bayview Hunters Point",
 "lo": 470
 },
@@ -39857,7 +39857,7 @@
 "daily": 1900,
 "hi": 3600,
 "hood": "Haight Ashbury",
-"lo": 740
+"lo": 730
 },
 {
 "cnn": "13377000",
@@ -39918,7 +39918,7 @@
 {
 "cnn": "13386000",
 "daily": 400,
-"hi": 950,
+"hi": 960,
 "hood": "Castro/Upper Market",
 "lo": 120
 },
@@ -39990,7 +39990,7 @@
 "daily": 1300,
 "hi": 2700,
 "hood": "Pacific Heights",
-"lo": 560
+"lo": 550
 },
 {
 "cnn": "13442000",
@@ -40095,7 +40095,7 @@
 "daily": 660,
 "hi": 1700,
 "hood": "Bayview Hunters Point",
-"lo": 350
+"lo": 340
 },
 {
 "cnn": "13458000",
@@ -40170,7 +40170,7 @@
 {
 "cnn": "13477000",
 "daily": 1900,
-"hi": 3700,
+"hi": 3800,
 "hood": "Sunset/Parkside",
 "lo": 590
 },
@@ -40277,7 +40277,7 @@
 "daily": 1100,
 "hi": 2200,
 "hood": "Sunset/Parkside",
-"lo": 520
+"lo": 510
 },
 {
 "cnn": "13497000",
@@ -40394,7 +40394,7 @@
 {
 "cnn": "13547000",
 "daily": 3600,
-"hi": 6100,
+"hi": 6200,
 "hood": "Pacific Heights",
 "lo": 1300
 },
@@ -40445,14 +40445,14 @@
 "daily": 1700,
 "hi": 3400,
 "hood": "Marina",
-"lo": 750
+"lo": 740
 },
 {
 "cnn": "13564000",
 "daily": 1600,
 "hi": 3100,
 "hood": "Marina",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "13565000",
@@ -40576,7 +40576,7 @@
 {
 "cnn": "13593000",
 "daily": 360,
-"hi": 860,
+"hi": 870,
 "hood": "Nob Hill",
 "lo": 120
 },
@@ -40613,7 +40613,7 @@
 "daily": 1100,
 "hi": 2400,
 "hood": "Outer Mission",
-"lo": 550
+"lo": 540
 },
 {
 "cnn": "13600000",
@@ -40648,7 +40648,7 @@
 "daily": 560,
 "hi": 1500,
 "hood": "Bayview Hunters Point",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "13607000",
@@ -40746,7 +40746,7 @@
 "daily": 790,
 "hi": 2400,
 "hood": "Excelsior",
-"lo": 370
+"lo": 360
 },
 {
 "cnn": "13623000",
@@ -41005,7 +41005,7 @@
 "daily": 560,
 "hi": 1800,
 "hood": "Bernal Heights",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "13680000",
@@ -41082,7 +41082,7 @@
 "daily": 340,
 "hi": 1000,
 "hood": "Presidio Heights",
-"lo": 83
+"lo": 82
 },
 {
 "cnn": "13705000",
@@ -41129,7 +41129,7 @@
 {
 "cnn": "13719000",
 "daily": 460,
-"hi": 1000,
+"hi": 1100,
 "hood": "Bernal Heights",
 "lo": 200
 },
@@ -41199,7 +41199,7 @@
 {
 "cnn": "13743000",
 "daily": 360,
-"hi": 970,
+"hi": 980,
 "hood": "Portola",
 "lo": 140
 },
@@ -41269,7 +41269,7 @@
 {
 "cnn": "13766000",
 "daily": 980,
-"hi": 2000,
+"hi": 2100,
 "hood": "Mission",
 "lo": 470
 },
@@ -41320,14 +41320,14 @@
 "daily": 2600,
 "hi": 4600,
 "hood": "Bayview Hunters Point",
-"lo": 1000
+"lo": 990
 },
 {
 "cnn": "13784000",
 "daily": 2500,
 "hi": 4400,
 "hood": "Bayview Hunters Point",
-"lo": 980
+"lo": 970
 },
 {
 "cnn": "13786000",
@@ -41374,7 +41374,7 @@
 {
 "cnn": "13794000",
 "daily": 550,
-"hi": 2800,
+"hi": 2900,
 "hood": "South of Market",
 "lo": 120
 },
@@ -41390,7 +41390,7 @@
 "daily": 460,
 "hi": 1200,
 "hood": "West of Twin Peaks",
-"lo": 190
+"lo": 180
 },
 {
 "cnn": "14001000",
@@ -41430,7 +41430,7 @@
 {
 "cnn": "14006000",
 "daily": 640,
-"hi": 2500,
+"hi": 2600,
 "hood": "Bayview Hunters Point",
 "lo": 210
 },
@@ -41481,14 +41481,14 @@
 "daily": 680,
 "hi": 2400,
 "hood": "Treasure Island",
-"lo": 250
+"lo": 240
 },
 {
 "cnn": "14030000",
 "daily": 630,
 "hi": 2200,
 "hood": "Treasure Island",
-"lo": 230
+"lo": 220
 },
 {
 "cnn": "14031000",
@@ -41619,7 +41619,7 @@
 {
 "cnn": "14062000",
 "daily": 630,
-"hi": 2000,
+"hi": 2100,
 "hood": "Treasure Island",
 "lo": 200
 },
@@ -41675,7 +41675,7 @@
 {
 "cnn": "14074000",
 "daily": 790,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
@@ -41696,7 +41696,7 @@
 {
 "cnn": "14077000",
 "daily": 660,
-"hi": 2000,
+"hi": 2100,
 "hood": "Treasure Island",
 "lo": 210
 },
@@ -41780,7 +41780,7 @@
 {
 "cnn": "14092002",
 "daily": 660,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 190
 },
@@ -41885,7 +41885,7 @@
 {
 "cnn": "14127000",
 "daily": 750,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
@@ -41899,7 +41899,7 @@
 {
 "cnn": "14129000",
 "daily": 730,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
@@ -41941,7 +41941,7 @@
 {
 "cnn": "14138000",
 "daily": 780,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
@@ -41990,21 +41990,21 @@
 {
 "cnn": "14145000",
 "daily": 710,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
 {
 "cnn": "14146000",
 "daily": 700,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
 {
 "cnn": "14147000",
 "daily": 720,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
@@ -42083,7 +42083,7 @@
 "daily": 850,
 "hi": 3300,
 "hood": "Treasure Island",
-"lo": 340
+"lo": 330
 },
 {
 "cnn": "14186000",
@@ -42312,7 +42312,7 @@
 {
 "cnn": "14228000",
 "daily": 700,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
@@ -42391,7 +42391,7 @@
 "daily": 700,
 "hi": 2800,
 "hood": "Treasure Island",
-"lo": 230
+"lo": 220
 },
 {
 "cnn": "14252000",
@@ -42473,7 +42473,7 @@
 {
 "cnn": "14264000",
 "daily": 700,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
@@ -42767,7 +42767,7 @@
 {
 "cnn": "14313000",
 "daily": 780,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
@@ -42844,7 +42844,7 @@
 {
 "cnn": "14332000",
 "daily": 710,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
@@ -42893,7 +42893,7 @@
 {
 "cnn": "14340000",
 "daily": 550,
-"hi": 2000,
+"hi": 2100,
 "hood": "Treasure Island",
 "lo": 190
 },
@@ -42963,7 +42963,7 @@
 {
 "cnn": "14350000",
 "daily": 560,
-"hi": 2000,
+"hi": 2100,
 "hood": "Treasure Island",
 "lo": 190
 },
@@ -43035,7 +43035,7 @@
 "daily": 1300,
 "hi": 2600,
 "hood": "Mission Bay",
-"lo": 550
+"lo": 540
 },
 {
 "cnn": "15007000",
@@ -43126,14 +43126,14 @@
 "daily": 1700,
 "hi": 4800,
 "hood": "Mission Bay",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "15023102",
 "daily": 1300,
 "hi": 3600,
 "hood": "Mission Bay",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "15023103",
@@ -43147,14 +43147,14 @@
 "daily": 890,
 "hi": 3400,
 "hood": "Mission Bay",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "15024000",
 "daily": 1100,
 "hi": 3500,
 "hood": "Mission Bay",
-"lo": 260
+"lo": 250
 },
 {
 "cnn": "15025000",
@@ -43217,7 +43217,7 @@
 "daily": 1300,
 "hi": 3500,
 "hood": "Mission Bay",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "15048000",
@@ -43264,7 +43264,7 @@
 {
 "cnn": "15158000",
 "daily": 240,
-"hi": 510,
+"hi": 520,
 "hood": "Bayview Hunters Point",
 "lo": 140
 },
@@ -43320,16 +43320,16 @@
 {
 "cnn": "15188000",
 "daily": 1300,
-"hi": 3600,
+"hi": 3700,
 "hood": "Mission Bay",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "15189000",
 "daily": 1300,
-"hi": 3700,
+"hi": 3800,
 "hood": "Mission Bay",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "15190000",
@@ -43343,7 +43343,7 @@
 "daily": 1300,
 "hi": 3600,
 "hood": "Mission Bay",
-"lo": 360
+"lo": 350
 },
 {
 "cnn": "15193000",
@@ -43404,7 +43404,7 @@
 {
 "cnn": "15206000",
 "daily": 1000,
-"hi": 2700,
+"hi": 2800,
 "hood": "Bayview Hunters Point",
 "lo": 370
 },
@@ -43425,7 +43425,7 @@
 {
 "cnn": "15210000",
 "daily": 930,
-"hi": 2700,
+"hi": 2800,
 "hood": "Bayview Hunters Point",
 "lo": 380
 },
@@ -43462,7 +43462,7 @@
 "daily": 1400,
 "hi": 2900,
 "hood": "Potrero Hill",
-"lo": 670
+"lo": 660
 },
 {
 "cnn": "15228000",
@@ -43504,7 +43504,7 @@
 "daily": 1600,
 "hi": 3100,
 "hood": "Potrero Hill",
-"lo": 650
+"lo": 640
 },
 {
 "cnn": "15234000",
@@ -43616,7 +43616,7 @@
 "daily": 1300,
 "hi": 4900,
 "hood": "Mission Bay",
-"lo": 370
+"lo": 360
 },
 {
 "cnn": "15285000",
@@ -43649,14 +43649,14 @@
 {
 "cnn": "15295000",
 "daily": 700,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
 {
 "cnn": "15296000",
 "daily": 680,
-"hi": 2500,
+"hi": 2600,
 "hood": "Treasure Island",
 "lo": 250
 },
@@ -43761,7 +43761,7 @@
 {
 "cnn": "15343000",
 "daily": 730,
-"hi": 1200,
+"hi": 1300,
 "hood": "Bayview Hunters Point",
 "lo": 210
 },
@@ -43868,7 +43868,7 @@
 "daily": 890,
 "hi": 2100,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "19395002",
@@ -43882,7 +43882,7 @@
 "daily": 850,
 "hi": 2600,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "19404001",
@@ -43896,14 +43896,14 @@
 "daily": 960,
 "hi": 3500,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "19405002",
 "daily": 940,
 "hi": 3500,
 "hood": "Bayview Hunters Point",
-"lo": 380
+"lo": 370
 },
 {
 "cnn": "19414001",
@@ -43971,7 +43971,7 @@
 {
 "cnn": "19981002",
 "daily": 4600,
-"hi": 9400,
+"hi": 9500,
 "hood": "Mission Bay",
 "lo": 1200
 },
@@ -43985,9 +43985,9 @@
 {
 "cnn": "19983000",
 "daily": 4300,
-"hi": 9400,
+"hi": 9500,
 "hood": "Mission Bay",
-"lo": 1300
+"lo": 1200
 },
 {
 "cnn": "19984000",
@@ -44053,37 +44053,37 @@
 "lo": 190
 }
 ],
-"conformal_margin_log": -0.0096,
+"conformal_margin_log": -0.0077,
 "cv": {
 "all_counted": {
 "blocks": 1446,
-"interval_coverage": 0.814,
-"interval_median_ratio_hi_lo": 5.68,
+"interval_coverage": 0.813,
+"interval_median_ratio_hi_lo": 5.6,
 "median_counted": 2145,
-"median_error_cars": 832,
-"median_error_share": 0.379,
-"r2_cars": 0.849,
-"r2_log": 0.746,
-"rmse_log": 0.68
+"median_error_cars": 854,
+"median_error_share": 0.372,
+"r2_cars": 0.839,
+"r2_log": 0.748,
+"rmse_log": 0.678
 },
 "folds": "leave one analysis neighborhood out (39 neighborhoods with counts)",
 "left_out_low_batch": 160,
 "nearest_count_ft_median": {
 "buffered": 1095,
 "modelled_blocks": 517,
-"neighborhood_held_out": 1436,
+"neighborhood_held_out": 1438,
 "random_10_fold": 349
 },
 "residential": {
 "blocks": 893,
-"interval_coverage": 0.801,
-"interval_median_ratio_hi_lo": 6.11,
+"interval_coverage": 0.802,
+"interval_median_ratio_hi_lo": 6.06,
 "median_counted": 1238,
 "median_error_cars": 548,
-"median_error_share": 0.434,
-"r2_cars": 0.301,
-"r2_log": 0.341,
-"rmse_log": 0.735
+"median_error_share": 0.433,
+"r2_cars": 0.293,
+"r2_log": 0.346,
+"rmse_log": 0.732
 },
 "residential_buffered_1000_ft": {
 "blocks": 893,
@@ -44102,8 +44102,8 @@
 },
 "Bernal Heights": {
 "blocks": 30,
-"median_error_share": 0.733,
-"median_modelled_over_counted": 1.69
+"median_error_share": 0.837,
+"median_modelled_over_counted": 1.84
 },
 "Castro/Upper Market": {
 "blocks": 34,
@@ -44117,7 +44117,7 @@
 },
 "Glen Park": {
 "blocks": 20,
-"median_error_share": 0.481,
+"median_error_share": 0.443,
 "median_modelled_over_counted": 0.9
 },
 "Haight Ashbury": {
@@ -44137,13 +44137,13 @@
 },
 "Inner Sunset": {
 "blocks": 36,
-"median_error_share": 0.402,
-"median_modelled_over_counted": 0.98
+"median_error_share": 0.387,
+"median_modelled_over_counted": 0.97
 },
 "Lone Mountain/USF": {
 "blocks": 19,
-"median_error_share": 0.311,
-"median_modelled_over_counted": 0.97
+"median_error_share": 0.3,
+"median_modelled_over_counted": 1.03
 },
 "Marina": {
 "blocks": 19,
@@ -44152,12 +44152,12 @@
 },
 "Mission": {
 "blocks": 58,
-"median_error_share": 0.442,
-"median_modelled_over_counted": 1.11
+"median_error_share": 0.422,
+"median_modelled_over_counted": 1.13
 },
 "Noe Valley": {
 "blocks": 38,
-"median_error_share": 0.464,
+"median_error_share": 0.424,
 "median_modelled_over_counted": 1.05
 },
 "Oceanview/Merced/Ingleside": {
@@ -44167,8 +44167,8 @@
 },
 "Outer Mission": {
 "blocks": 36,
-"median_error_share": 0.556,
-"median_modelled_over_counted": 0.92
+"median_error_share": 0.57,
+"median_modelled_over_counted": 0.93
 },
 "Outer Richmond": {
 "blocks": 82,
@@ -44187,44 +44187,44 @@
 },
 "Presidio Heights": {
 "blocks": 19,
-"median_error_share": 0.514,
-"median_modelled_over_counted": 0.49
+"median_error_share": 0.517,
+"median_modelled_over_counted": 0.48
 },
 "Sunset/Parkside": {
 "blocks": 74,
-"median_error_share": 0.468,
-"median_modelled_over_counted": 1.15
+"median_error_share": 0.413,
+"median_modelled_over_counted": 1.08
 },
 "West of Twin Peaks": {
 "blocks": 94,
-"median_error_share": 0.721,
-"median_modelled_over_counted": 1.67
+"median_error_share": 0.655,
+"median_modelled_over_counted": 1.64
 }
 },
 "residential_by_size": {
 "1,500 to 5,000": {
 "blocks": 331,
-"interval_coverage": 0.858,
-"median_error_share": 0.331,
+"interval_coverage": 0.849,
+"median_error_share": 0.326,
 "median_modelled_over_counted": 0.72
 },
 "5,000 and up": {
 "blocks": 45,
 "interval_coverage": 0.333,
-"median_error_share": 0.558,
-"median_modelled_over_counted": 0.44
+"median_error_share": 0.572,
+"median_modelled_over_counted": 0.43
 },
 "500 to 1,500": {
 "blocks": 365,
-"interval_coverage": 0.934,
-"median_error_share": 0.379,
-"median_modelled_over_counted": 1.29
+"interval_coverage": 0.945,
+"median_error_share": 0.367,
+"median_modelled_over_counted": 1.28
 },
 "under 500 a day": {
 "blocks": 152,
 "interval_coverage": 0.493,
-"median_error_share": 1.833,
-"median_modelled_over_counted": 2.83
+"median_error_share": 1.822,
+"median_modelled_over_counted": 2.82
 }
 },
 "residential_class_median_baseline": {
@@ -44237,52 +44237,76 @@
 "rmse_log": 0.931
 },
 "residential_distance_matched": {
-"bins_ft": [
-0,
-250,
-500,
-1000,
-1500,
-2500
+"cells": [
+"0 ft, same-street count",
+"0 ft, none",
+"250 ft, same-street count",
+"250 ft, none",
+"500 ft, same-street count",
+"500 ft, none",
+"1000 ft, same-street count",
+"1000 ft, none",
+"1500 ft, same-street count",
+"1500 ft, none",
+"2500 ft, same-street count",
+"2500 ft, none"
 ],
 "held_out_blocks_per_bin": [
-95,
-595,
-449,
-1084,
-293,
-163
+51,
+41,
+319,
+274,
+104,
+348,
+0,
+1083,
+0,
+294,
+0,
+165
 ],
 "modelled_median_nearest_count_ft": 517,
 "mse_log_per_bin": [
-0.519,
-0.385,
-0.411,
-0.485,
-0.549,
-0.548
+0.172,
+0.821,
+0.277,
+0.53,
+0.404,
+0.421,
+0.484,
+0.484,
+0.539,
+0.539,
+0.532,
+0.532
 ],
-"r2_log": 0.478,
-"rmse_log": 0.654,
+"r2_log": 0.407,
+"rmse_log": 0.697,
 "share_of_modelled_blocks": [
-0.101,
-0.38,
-0.357,
+0.017,
+0.084,
+0.075,
+0.306,
+0.031,
+0.326,
+0.0,
 0.094,
+0.0,
 0.03,
+0.0,
 0.038
 ]
 },
 "residential_forest_interval_only": {
 "blocks": 893,
-"interval_coverage": 0.809,
-"interval_median_ratio_hi_lo": 6.22,
+"interval_coverage": 0.806,
+"interval_median_ratio_hi_lo": 6.16,
 "median_counted": 1238,
 "median_error_cars": 548,
-"median_error_share": 0.434,
-"r2_cars": 0.301,
-"r2_log": 0.341,
-"rmse_log": 0.735
+"median_error_share": 0.433,
+"r2_cars": 0.293,
+"r2_log": 0.346,
+"rmse_log": 0.732
 },
 "residential_quiet_under_1000": {
 "blocks": 382,

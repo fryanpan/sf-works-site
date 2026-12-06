@@ -19,7 +19,8 @@
 //     picker shows each period's hours, "Weekday PM peak (3:30 to 6:30 pm)" (lib/traffic_periods.py label()).
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
-// tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] (both by default). Needs Playwright's
+// tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
+// runs the Street Safety layout checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
 
 import http from "node:http";
@@ -33,6 +34,7 @@ const FIX = nodePath.join(HERE, "fixtures", "convenience-map-routes");
 const FIX_PACKED = nodePath.join(HERE, "fixtures", "convenience-map-routes-packed");
 const cm = await import("../src/pages/transportation-convenience-map.mjs");
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
+const safety = await import("../src/pages/transportation-street-safety.mjs");
 
 // -- the pages, served from memory -----------------------------------------------------------------------------
 const files = new Map();
@@ -42,6 +44,8 @@ for (const m of [cm, comfort]) {
   add(m.path + "/", await m.render(), "text/html; charset=utf-8");
   for (const pg of await m.pages()) add(pg.path, pg.html, typeOf(pg.path));
 }
+add(safety.path + "/", safety.render(), "text/html; charset=utf-8");
+for (const pg of safety.pages()) if (!pg.path.startsWith(safety.path + "/view/")) add(pg.path, pg.html ?? pg.body ?? pg.content, typeOf(pg.path));
 // the route view: the published page with the route files switched on (or, with routes.json, switched to the real
 // build's), stamped as the fixture's version.json is
 // (the page's data is data.json beside it, src/pages/transportation-convenience-map.mjs)
@@ -260,11 +264,50 @@ async function periodHours(browser, prof) {
   await page.close();
 }
 
+// The Street Safety map's overlays. On a laptop the Summary Chart heads the right column and the map's buttons sit at
+// its foot, both on the one screen, and the chart keeps its place and size whatever tab it shows (Bryan, 2026-12-06,
+// thread v5t4ofca3lfb: "Move this summary chart up to top right and controls to bottom right"). The title is set on
+// the map with no card behind it (thread n554jnup40er: "Panel is a little heavyweight"), and covers neither the
+// chart nor the map's buttons, on a laptop or a phone.
+async function safetyLayout(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  await page.goto(BASE + safety.path + "/");
+  await page.waitForFunction(() => { const c = document.querySelector("[data-chart]"); return c && !c.hidden && c.querySelector(".sm-chart-pick option"); }, null, { timeout: 60000 });
+  await settle(page, 1500);
+  const box = (q) => page.$eval(q, (e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; });
+  const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const vw = page.viewportSize().width, vh = page.viewportSize().height;
+  const title = await box("[data-maptitle]"), ctrls = await box(".ss .maplibregl-ctrl-top-right"), chart = await box("[data-chart]");
+  const look = await page.$eval("[data-maptitle]", (e) => { const s = getComputedStyle(e); return { bg: s.backgroundColor, border: s.borderTopWidth + " " + s.borderRightWidth + " " + s.borderBottomWidth + " " + s.borderLeftWidth, shadow: s.boxShadow }; });
+  check(look.bg === "rgba(0, 0, 0, 0)" && look.border === "0px 0px 0px 0px" && look.shadow === "none", `${prof.label}: the Street Safety title sits on the map with no card (${JSON.stringify(look)})`);
+  check(!overlap(title, ctrls), `${prof.label}: the Street Safety title clears the map's buttons (${JSON.stringify([title, ctrls])})`);
+  if (!prof.touch) {
+    check(!overlap(title, chart), `${prof.label}: the Street Safety title clears the Summary Chart (${JSON.stringify([title, chart])})`);
+    const right = (b) => b.left >= vw / 2 && b.right <= vw;
+    check(right(chart) && right(ctrls), `${prof.label}: the Summary Chart and the map's buttons are both in the right column (${JSON.stringify([chart, ctrls])})`);
+    check(chart.top < ctrls.top && chart.bottom <= ctrls.top, `${prof.label}: the Summary Chart is above the map's buttons (${JSON.stringify([chart, ctrls])})`);
+    check([chart, ctrls].every((b) => b.top >= 0 && b.bottom <= vh), `${prof.label}: the Summary Chart and the map's buttons fit in the ${vw}x${vh} screen (${JSON.stringify([chart, ctrls])})`);
+    const tabs = await page.$$eval(".sm-chart-pick option", (o) => o.map((x) => x.value));
+    const moved = [];
+    for (const t of tabs) {
+      await page.selectOption(".sm-chart-pick", t); await settle(page, 300);
+      const c = await box("[data-chart]"), k = await box(".ss .maplibregl-ctrl-top-right");
+      if (JSON.stringify(c) !== JSON.stringify(chart) || JSON.stringify(k) !== JSON.stringify(ctrls)) moved.push(t);
+    }
+    check(tabs.length > 1 && !moved.length, `${prof.label}: no chart tab moves the Summary Chart or the map's buttons (${tabs.length} tabs; moved: ${moved.join(", ") || "none"})`);
+  }
+  await page.close();
+}
+
+const ONLY_SAFETY = process.argv.includes("--street-safety");
+if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
 const which = process.argv[2] ? [process.argv[2]] : Object.keys(PROFILES);
 for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
+  await safetyLayout(browser, prof);
+  if (ONLY_SAFETY) { await browser.close(); continue; }
   await routeView(browser, prof, RVP);                 // the packed files the public site serves, every trip type
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples

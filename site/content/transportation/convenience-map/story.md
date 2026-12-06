@@ -1,8 +1,7 @@
 ---
 title: "Who's Free to Choose"
 summary: "Most San Franciscans can skip the car for a trip to the shops. Only about half can for the commute, and that depends a lot on where they live."
-status: published
-draft: true
+status: draft
 ---
 
 **Only {{ map.work_n }} of our {{ map.work_of }} commuters ({{ map.work_pc }}%) are free to choose not to drive to work.** We count someone as [free to choose](/transportation/convenience-map/about/) when a comfortable walk, bike or Muni trip takes no more than 1.5 times as long as driving and parking.

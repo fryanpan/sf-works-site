@@ -1005,7 +1005,6 @@ const DESCRIPTION =
 
 export function render() {
   return page({
-    mapTool: true,
     title: "Current Repaving Projects",
     description: DESCRIPTION,
     path,
@@ -1047,7 +1046,6 @@ export function pages() {
     path: projectPath(p),
     file: `transportation/bike/projects/${p.slug}/index.html`,
     html: page({
-      mapTool: true,
       title: `${p.name} · Current Repaving Projects`,
       description: `${p.name}: ${dept(p)}, ${p.phase || "phase not published"}. ${
         p.gap ? "The Biking and Rolling Plan calls for a bikeway its street segments still lack, and the published scope does not mention bike work." : ""

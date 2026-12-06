@@ -6,7 +6,8 @@
 //   requests   true to show the speed hump request dots
 //   injuries   true to show the people hurt since 2021, as the full map's heat layer
 //   focus      "busy" to fade every block at 2 cars a minute or under, so the busy ones carry the picture; the key
-//              then lists only the classes over 2 a minute
+//              then lists only the classes over 2 a minute. "busy4" does the same at 4 a minute, for a step about
+//              the blocks over 4.
 //   mark       "hurt" or "request": of the busy blocks, keep only those with someone hurt mid-block since 2021 (p[3],
 //              the full map's mid-block rule) or with a speed hump request, and fade the rest
 //   street     a street name ("Laguna St"): its blocks drawn over a wide pale halo, named in the key
@@ -33,11 +34,13 @@
     return o;
   }
 
+  // The lowest class a focus keeps at full strength: 2 (over 2 a minute) for "busy", 3 (over 4) for "busy4", else 0.
+  function floor(cur) { return cur.focus === "busy4" ? 3 : cur.focus === "busy" ? 2 : 0; }
   // The key for a state: the traffic ramp, then each layer that is on. Plain HTML, so a phone can carry it in a card.
   function keyHtml(cur) {
     // In busy focus the quiet classes, the dashed estimates and the grey streets are faded traces, so the key leaves
     // them out and keeps to what the step is showing.
-    var res = cur.view !== "counted", busy = cur.focus === "busy", from = busy ? 2 : 0;
+    var res = cur.view !== "counted", lo = floor(cur), busy = lo > 0, from = lo;
     var h = '<p class="tm-key-h">Rush-hour cars a minute</p><ul class="tm-ramp">' +
       VC.slice(from).map(function (c, i) { return '<li><i style="background:' + c + '"></i>' + VL[i + from] + "</li>"; }).join("") + "</ul>";
     if (res && !busy) h += '<p class="tm-key-n"><i class="tm-dash"></i>Dashed: our estimate</p><p class="tm-key-n"><i class="tm-sw" style="background:' + GREY + '"></i>Grey: bus or main street</p>';
@@ -69,7 +72,7 @@
       else map.fitBounds(D.bounds, { padding: 4, duration: ms });
     }
     function paint() {
-      var res = cur.view !== "counted", k = ["get", res ? "c" : "a"], busy = cur.focus === "busy";
+      var res = cur.view !== "counted", k = ["get", res ? "c" : "a"], lo = floor(cur), busy = lo > 0;
       map.setFilter("st", res ? ["all", [">=", k, 0], ["==", ["get", "m"], 0]] : [">=", k, 0]);
       map.setLayoutProperty("st-mod", "visibility", res ? "visible" : "none");
       map.setLayoutProperty("st-grey", "visibility", res ? "visible" : "none");
@@ -78,7 +81,7 @@
       map.setPaintProperty("st", "line-width", ["interpolate", ["linear"], ["zoom"], 11, ["match", k, 0, 0.8, 1, 1, 4, 2.4, 1.8], 14, ["match", k, 0, 1.6, 1, 2, 4, 4, 3.2], 17, ["match", k, 0, 4, 1, 5, 4, 9, 7]]);
       // Busy: the blocks at 2 a minute or under fade to a trace, and so does every modelled block, which no total counts.
       var mk = MARKS[cur.mark] ? (cur.mark === "hurt" ? "h" : "r") : null;
-      map.setPaintProperty("st", "line-opacity", !busy ? 1 : mk ? ["case", ["all", [">=", k, 2], ["==", ["get", mk], 1]], 1, [">=", k, 2], 0.22, 0.1] : ["case", [">=", k, 2], 1, 0.18]);
+      map.setPaintProperty("st", "line-opacity", !busy ? 1 : mk ? ["case", ["all", [">=", k, lo], ["==", ["get", mk], 1]], 1, [">=", k, lo], 0.22, 0.1] : ["case", [">=", k, lo], 1, 0.18]);
       map.setPaintProperty("st-mod", "line-opacity", busy ? 0.15 : 0.8);
       map.setPaintProperty("st-grey", "line-opacity", busy ? 0.5 : 1);
       map.setLayoutProperty("req", "visibility", cur.requests ? "visible" : "none");

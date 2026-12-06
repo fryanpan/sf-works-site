@@ -62,10 +62,27 @@ function miles(run) {
   return ft / 5280;
 }
 
-const OK = 750;   // per mille: the map's scale diverges at 75% comfortable (comfort-map.html BREAKS)
+// Per mille: a place is comfortable at 70% or more, the bike threshold Bryan set on 2026-12-03 ("Our threshold", set
+// against SFMTA's 2023 survey) and the edge of the full map's "70 to 80%" class (comfort-map.html BREAKS), so the
+// story's line falls on a colour edge the reader can see. The test checks BREAKS still has it.
+export const OK = 700;
 const pct = (x) => Math.round(x * 100);
 
-let figures = null;
+let figures = null, hardestSignals = null;
+
+// corners.json pts: delta-coded [lng, lat] pairs at 1e5 steps, one per corner (sfMap.points).
+function cornerPoints(c) {
+  const out = [];
+  let x = 0, y = 0;
+  for (let i = 0; i < c.pts.length; i += 2) { x += c.pts[i]; y += c.pts[i + 1]; out.push([x / STEP, y / STEP]); }
+  return out;
+}
+
+/** The ten signalled corners hardest to walk across, hardest first: where each is and whether it's on 19th Avenue. */
+export function comfortHardestSignals() {
+  comfortFigures();
+  return hardestSignals;
+}
 
 /**
  * The figures a comfort story prints, from the map's data: block miles by lane type and corners, at the map's default
@@ -117,7 +134,10 @@ export function comfortFigures() {
     return new Set(cd.r.flatMap((r) => [S.s[r[0]], S.s[r[1]]]));
   };
   const hardest = [...signals].sort((x, y) => c.walk[x] - c.walk[y] || x - y).slice(0, 10);
+  const pts = cornerPoints(c);
+  hardestSignals = hardest.map((k) => ({ at: pts[k], on19th: streets(k).has("19TH AVE") }));
   figures = {
+    ok_pct: OK / 10,
     bike_miles: Math.round(all),
     bike_ok_miles: Math.round(ok),
     bike_ok_miles_night: Math.round(okNight),

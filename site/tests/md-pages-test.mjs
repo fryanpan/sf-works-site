@@ -376,4 +376,21 @@ Another note.^[Only one paragraph.]
   assert.doesNotMatch(other, /class="callout-title"/);
 }
 
+// A scroll story stays off sf-works.org (`status: draft`, shown on staging only) until it has been reviewed and named
+// here. A published draft (`status: published` with `draft: true`) is built for sf-works.org, unlisted but public, so a
+// story marked that way went out before anyone had seen it, as the convenience story did on 2026-12-06.
+{
+  const PUBLISHED_STORIES = new Set([]);
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  const content = path.join(ROOT, "site", "content");
+  const stories = walk(content).filter((f) => /\.mdx?$/.test(f) && fs.readFileSync(f, "utf8").includes("<MapStory"));
+  assert.ok(stories.length >= 5, `${stories.length} scroll stories found`);
+  for (const f of stories) {
+    const rel = path.relative(content, f), fm = fs.readFileSync(f, "utf8").match(/^---\n([\s\S]*?)\n---/)[1];
+    if (PUBLISHED_STORIES.has(rel)) continue;
+    assert.match(fm, /^status: draft$/m, `${rel}: a scroll story nobody has reviewed is status: draft`);
+    assert.doesNotMatch(fm, /^draft: true$/m, `${rel}: draft: true publishes the story unlisted on sf-works.org`);
+  }
+}
+
 console.log("md-pages-test: all passed");

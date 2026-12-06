@@ -61,3 +61,15 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .maphint .h-tap { display: none; }
 @media (hover: none) and (pointer: coarse) { .maphint .h-tap { display: inline; } .maphint .h-click { display: none; } }
 .updated a { color: inherit; }
+/* the share's scale, one horizontal bar of eight steps (C.scaleHTML) */
+.sbar { display: flex; height: 14px; border-radius: 2px; overflow: hidden; border: 1px solid rgba(0,0,0,.12); }
+.sbar span { flex: 1; }
+.sticks { position: relative; height: 16px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 2px 0 0; }
+.sticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.sticks span:first-child { transform: none; }
+.sticks span:last-child { transform: translateX(-100%); }
+.key li.srow-wide { display: block; flex: 1 1 100%; }
+/* a compact tile's one-line label, "Work (56%)" */
+.sm h3.one { display: flex; gap: 4px; white-space: nowrap; font-size: 12px; margin: 0 0 4px; }
+.sm h3.one .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sm h3.one .pc { flex: none; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }

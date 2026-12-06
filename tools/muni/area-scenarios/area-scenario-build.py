@@ -524,7 +524,7 @@ def main():
     if a.check:
         ok = 0
         for p in sorted(SITE.glob("*.json")):
-            if p.name == "index.json":
+            if p.name in ("index.json", "budget.json"):
                 continue
             D = read(p)
             n = len(D["pairs"])

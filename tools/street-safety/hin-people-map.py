@@ -602,6 +602,39 @@ MODE = {"Pedestrian": ("walking", "Walking"), "Bicyclist": ("biking", "Biking"),
         "Moped": ("on a moped", "Motorcycle or moped"), "Standup Powered Device Rider": ("on a scooter", "Scooter or board")}
 NEWS_MODE = {"walking": "Walking", "biking": "Biking", "driving": "Car or truck", "passenger": "Car or truck",
              "motorcycle": "Motorcycle or moped", "scooter": "Scooter or board"}
+NEWS_LOG_FT = 800   # a news-only death within a day and this far of a log death of the same road user is that death
+
+
+def news_in_log(news_only, log_rows):
+    """Split the news-only deaths into those the fatality log still lacks and those it now holds.
+
+    news.json's news-only deaths are the ones reported after the log's newest row when the articles were searched; the
+    log catches up later, and a death it then holds would be drawn twice, once from each. A news death is the log's when
+    a log death of the same road user is within one day and NEWS_LOG_FT of it (news.json's own match rule: date within
+    one day, same intersection or block). Returns (still news-only, {log unique_id: the news row}); two log deaths
+    near one news death stop the run, to be matched by hand."""
+    import datetime as dt
+    held, kept = {}, []
+    for n in news_only:
+        if n.get("lat") is None or n.get("lon") is None:
+            kept.append(n)
+            continue
+        user, d0, q = NEWS_MODE.get(n.get("mode") or "", "Car or truck"), dt.date.fromisoformat(n["date"]), xy(n["lon"], n["lat"])
+        near = []
+        for r in log_rows:
+            try:
+                P = xy(float(r["longitude"]), float(r["latitude"]))
+            except (KeyError, TypeError, ValueError):
+                continue
+            if (MODE.get(r.get("deceased"), ("", "Car or truck"))[1] == user and r["unique_id"] not in held
+                    and abs((dt.date.fromisoformat(r["collision_datetime"][:10]) - d0).days) <= 1 and math.dist(P, q) <= NEWS_LOG_FT):
+                near.append(r["unique_id"])
+        assert len(near) <= 1, f"news death {n['date']} {n.get('location')} is near {len(near)} log deaths: match it by hand"
+        if near:
+            held[near[0]] = n
+        else:
+            kept.append(n)
+    return kept, held
 
 
 def how(row):
@@ -675,7 +708,7 @@ def hin_bits(out_people):
 
 
 def load_deaths(people):
-    """The Vision Zero fatality log (DataSF dau3-4s8f) from 2022 on, plus news-only deaths newer than the log.
+    """The Vision Zero fatality log (DataSF dau3-4s8f) from 2022 on, plus news-only deaths the log doesn't hold yet (news_in_log()).
 
     A log death is the police-report person (nwes-mmgh, Killed) whose collision date is within one day and whose point
     is within MATCH_FT; it then carries the log's age, mode and how. A log death with no such person (2025 on, or a
@@ -685,6 +718,9 @@ def load_deaths(people):
     F = street_safety_reads.read("people-map-deaths")
     news = json.loads(NEWS.read_text()) if NEWS.exists() else {"matches": [], "news_only": []}
     art = {m["unique_id"]: m for m in news.get("matches", [])}
+    news_only, held = news_in_log(news.get("news_only", []), F.rows)
+    for uid, n in held.items():   # the log now holds a news-only death: draw it once, from the log, with its article
+        art.setdefault(uid, n)
     by_year = collections.Counter(r["collision_datetime"][:4] for r in F.rows)
     for y, n in (("2022", 39), ("2023", 26), ("2024", 42)):   # the counts read 2026-11-18; a revision of a death or two is fine
         assert abs(by_year[y] - n) <= 2, f"fatality log {y} has {by_year[y]} deaths, read as {n}: look before trusting the match"
@@ -723,8 +759,9 @@ def load_deaths(people):
         extra.append(dict(info, extra=True, lon=lon, lat=lat, xy=P, seg=None, hood=None, on_hin=False,
                           p={"victim": "log-" + r["unique_id"], "severity": "Killed", "user": user, "band": band, "cause": "Not in the 2022-24 police extract",
                              "date": date, "hour": hour, "place": "", "crossing": None, "kind": "", "trip": "", "src": "log"}))
-    for i, nrow in enumerate(sorted(news.get("news_only", []), key=lambda n: (n["date"], n.get("location") or ""))):
-        if nrow.get("lat") is None or nrow.get("lon") is None:
+    still = {id(n) for n in news_only}
+    for i, nrow in enumerate(sorted(news.get("news_only", []), key=lambda n: (n["date"], n.get("location") or ""))):   # i over the whole list, so an id doesn't move
+        if id(nrow) not in still or nrow.get("lat") is None or nrow.get("lon") is None:
             continue
         age, mode = nrow.get("age"), nrow.get("mode") or "travelling"
         band = age_band(age)
@@ -736,7 +773,7 @@ def load_deaths(people):
                             "kind": "", "trip": "", "src": "news"}})
     stats = {"log_rows": len(F.rows), "log_by_year": dict(sorted(by_year.items())), "log_newest": max(r["collision_datetime"] for r in F.rows)[:10],
              "matched_to_police_people": matched, "police_killed": len(killed), "log_only_drawn": sum(1 for e in extra if e["p"]["src"] == "log"),
-             "news_only_drawn": sum(1 for e in extra if e["p"]["src"] == "news"), "news_only_total": len(news.get("news_only", [])),
+             "news_only_drawn": sum(1 for e in extra if e["p"]["src"] == "news"), "news_only_total": len(news_only), "news_only_now_in_log": len(held),
              "with_article": len(art), "log_tag": F.tag, "published_totals": news.get("published_totals", [])}
     assert matched >= 0.9 * len([x for x in killed]), f"only {matched} of {len(killed)} police-report deaths matched the log"
     return extra, stats

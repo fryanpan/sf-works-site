@@ -35,9 +35,10 @@ inputs), rerunning this script redraws the map from the new code with no change 
             the moves it charges and each panel row says whether trips charge that crossing. A corner with no share
             carries a reason code (walk_why() from corner_costs()'s detail; corner_why() mirroring crossing_shares()
             for biking), shown as one line in its panel; meta.json counts them, on arterials too.
-  context   injuries: site/data/street-safety/map.json people (severe and fatal 2022 to 2024, with points) and
-            data/extract/street-safety/light-injuries.json (every other injured person), DataSF nwes-mmgh, from
-            FROM_DATE to the newest report, the Street Safety map's own reads. HIN: data/extract/access/hin-2024.json.
+  context   injuries: site/data/street-safety/map.json people (severe and fatal 2022 to 2024, and every death it draws
+            from 2025 on, with points) and data/extract/street-safety/light-injuries.json (every other injured person),
+            DataSF nwes-mmgh and the dau3-4s8f fatality log, from FROM_DATE to the newest report, the Street Safety
+            map's own reads (merge_injuries()). HIN: data/extract/access/hin-2024.json.
             Peak traffic and speed: the figures the score itself used (ComfortNetwork.mot(), speed_kmh()). Bike
             facilities and Slow Streets: site/data/bike-history/components.json, as comfort.py reads it. Signals:
             calm-inputs.json signal_nodes (DataSF ybh5-27n2), the set comfort.py treats as signals. Bike Comfort Index:
@@ -1093,39 +1094,84 @@ def read_k():
     return _K
 
 
-def injuries():
-    """People injured from FROM_DATE: [lon, lat, level 0 killed / 1 severe / 2 other visible / 3 complaint of pain,
-    road user 0 walking / 1 biking / 2 other]. Severe and fatal 2022 to 2024 come from the Street Safety map's carded
-    people (light-injuries.json leaves them out), everyone else from light-injuries.json."""
-    L = read(LIGHT)
+NEWS_LOG_FT = 800   # tools/street-safety/hin-people-map.py's rule for a news death the fatality log now holds
+
+
+def news_twin(p, people):
+    """True for a news-only death (an article, no fatality-log id) that a fatality-log death of the same road user lies
+    within a day and NEWS_LOG_FT of: the same death, which a map.json built before hin-people-map.py's news_in_log()
+    draws twice."""
+    import datetime as dt
+    if p.get("lid") or not p.get("nu") or not p.get("k"):
+        return False
+    d0 = dt.date.fromisoformat(p["d"])
+    ft = lambda a, b: math.hypot((a[0] - b[0]) * 288000.0, (a[1] - b[1]) * 364000.0)   # noqa: E731  (feet per degree at 37.76 N)
+    return any(q.get("lid") and q.get("k") and q.get("u") == p.get("u") and abs((dt.date.fromisoformat(q["d"]) - d0).days) <= 1
+               and ft(q["c"], p["c"]) <= NEWS_LOG_FT for q in people)
+
+
+def merge_injuries(L, M, from_date):
+    """The injured people from from_date, one dict each: lon, lat, lv (0 killed / 1 severe / 2 other visible /
+    3 complaint of pain), u (the road user's label), d (date) and at (1 at an intersection), sorted, and the counts
+    checks() compares. scripts/comfort-map-story-figures.py in sf-works reads the same rows through this function.
+
+    L is light-injuries.json (every police-reported person, with no 2022 to 2024 severe or fatal rows); M is the Street
+    Safety map's map.json. Every person the map draws with a card point comes from M: the severe and fatal of 2022 to
+    2024, and from 2025 on every death it draws, which includes the Vision Zero fatality log's deaths the police rows
+    lack or code as a severe injury, and news-reported deaths the log doesn't hold yet (news_twin()). A light row that is one of those
+    people leaves: the row with the person's case number at level 0 (the same road user first), or, for a death the
+    police coded as severe, the level 1 row of the same case and road user. Without this the comfort map drew
+    those deaths as severe injuries, or not at all, while the Street Safety map drew them as deaths."""
     F = L["fields"]
-    ix = {k: F.index(k) for k in ("lon", "lat", "date", "level", "user")}
+    ix = {k: F.index(k) for k in ("lon", "lat", "date", "level", "user", "case", "at_intersection")}
     users = L["users"]
-    rows = []
-    unplaced = 0
-    for p in L["people"]:
-        if p[ix["date"]] < FROM_DATE:
+    carded = [p for p in M["people"] if p.get("c") and p.get("d", "") >= from_date]
+    carded = [p for p in carded if not news_twin(p, carded)]
+    light = [p for p in L["people"] if p[ix["date"]] >= from_date]
+    by_case = collections.defaultdict(list)
+    for k, p in enumerate(light):
+        by_case[p[ix["case"]]].append(k)
+    lu = lambda p: users[p[ix["user"]]] if isinstance(p[ix["user"]], int) else p[ix["user"]]   # noqa: E731
+    gone, at_of = set(), {}
+    for p in carded:
+        if p["d"] < "2025" or not p.get("cs"):
+            continue   # 2022-2024: the light rows leave these people out already
+        rows = [k for k in by_case.get(p["cs"], []) if k not in gone]
+        pick = min((k for k in rows if light[k][ix["level"]] == 0), key=lambda k: lu(light[k]) != p.get("u"), default=None)
+        if pick is None:
+            pick = next((k for k in rows if light[k][ix["level"]] == 1 and lu(light[k]) == p.get("u")), None)
+        if pick is not None:
+            gone.add(pick)
+            at_of[id(p)] = light[pick][ix["at_intersection"]]   # a log death has no place type (at -1): the police row's
+    rows, no_xy = [], collections.Counter()
+    for k, p in enumerate(light):
+        if k in gone:
             continue
         if p[ix["lon"]] is None:
-            unplaced += 1
+            no_xy[lu(p)] += 1
             continue
-        u = users[p[ix["user"]]] if isinstance(p[ix["user"]], int) else p[ix["user"]]
-        rows.append([p[ix["lon"]], p[ix["lat"]], int(p[ix["level"]]), 0 if u == "Walking" else 1 if u == "Biking" else 2])
-    M = read(SAFETY)
-    carded = 0
-    for p in M["people"]:
-        c = p.get("c")
-        if not c or p.get("d", "") < FROM_DATE or not ("2022" <= p["d"][:4] <= "2024"):
-            continue
-        carded += 1
-        u = p.get("u")
-        rows.append([c[0], c[1], 0 if p.get("k") else 1, 0 if u == "Walking" else 1 if u == "Biking" else 2])
-    rows.sort()
+        rows.append(dict(lon=p[ix["lon"]], lat=p[ix["lat"]], lv=int(p[ix["level"]]), u=lu(p), d=p[ix["date"]],
+                         at=1 if p[ix["at_intersection"]] == 1 else 0))
+    for p in carded:
+        at = p.get("at") if p.get("at") in (0, 1) else at_of.get(id(p))
+        rows.append(dict(lon=p["c"][0], lat=p["c"][1], lv=0 if p.get("k") else 1, u=p.get("u"), d=p["d"], at=1 if at == 1 else 0))
+    rows.sort(key=lambda r: (r["lon"], r["lat"], r["lv"], r["u"] or "", r["d"], r["at"]))
+    return rows, {"unplaced_light": sum(no_xy.values()), "carded": len(carded), "light_replaced": len(gone), "no_xy": dict(no_xy)}
+
+
+def injuries():
+    """People injured from FROM_DATE: [lon, lat, level 0 killed / 1 severe / 2 other visible / 3 complaint of pain,
+    road user 0 walking / 1 biking / 2 other], the Street Safety map's carded people and light-injuries.json's rest
+    (merge_injuries())."""
+    L = read(LIGHT)
+    user = lambda u: 0 if u == "Walking" else 1 if u == "Biking" else 2   # noqa: E731
+    merged, n = merge_injuries(L, read(SAFETY), FROM_DATE)
+    rows = sorted((r["lon"], r["lat"], r["lv"], user(r["u"])) for r in merged)
     lv = collections.Counter(r[2] for r in rows)
-    return {"pts": enc_points([(r[0], r[1]) for r in rows]), "level": [r[2] for r in rows], "user": [r[3] for r in rows],
-            "from": FROM_DATE, "to": L["newest_row"], "count": len(rows), "by_level": [lv[k] for k in range(4)],
-            "unplaced_light": unplaced, "carded": carded,
-            "source": "DataSF nwes-mmgh, via the Street Safety map's reads " + L["sources"]["nwes-mmgh"]}
+    return dict({k: n[k] for k in ("unplaced_light", "carded", "light_replaced")}, pts=enc_points([(r[0], r[1]) for r in rows]), level=[r[2] for r in rows], user=[r[3] for r in rows],
+                to=L["newest_row"], count=len(rows), by_level=[lv[k] for k in range(4)],
+                source="DataSF nwes-mmgh and dau3-4s8f, via the Street Safety map's reads " + L["sources"]["nwes-mmgh"],
+                **{"from": FROM_DATE})
 
 
 def checks(d):
@@ -1160,8 +1206,9 @@ def checks(d):
     inj = d["context"]["injuries"]
     L = read(LIGHT)
     want = sum(v for k, v in L["by_level_year"].items() if k.split("/")[1] >= FROM_DATE[:4]) - inj["unplaced_light"]
-    # the 2022-2024 severe and fatal people are absent from by_level_year and come from the carded set
-    want += inj["carded"]
+    # the carded people (the 2022-2024 severe and fatal, absent from by_level_year, and the deaths from 2025 on) come
+    # from the Street Safety map, in place of the light rows that are the same people
+    want += inj["carded"] - inj["light_replaced"]
     if abs(inj["count"] - want) > 0.02 * want:
         bad.append("injuries %d vs the sources' %d" % (inj["count"], want))
     return bad

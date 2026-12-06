@@ -846,7 +846,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 
   // ---- intersections against streets: three styles and Advanced (Bryan, 2026-12-06: "try
   // different visual designs for showing intersections vs. streets ... give me advanced controls to tweak the visual
-  // layout"). research/notes/street-safety-2026-11/2026-12-06-map-layer-stacking.md in sf-works has the conventions.
+  // layout"). The styles borrow from transit maps (a stop as a ring that breaks the line) and from zoom-dependent fades.
   // cs: dot size (times CORNER_R); co: dot opacity zoomed out; f0, f1: the zooms the fade runs between; cw: outline
   // width; sw: street width (times STREET_W); so: street opacity (the style's own, no slider).
   var CORNER_R = { walk: [[11, 1.6], [13, 2.8], [14, 4.5], [15, 7.5], [17, 10.5]], bike: [[11, 1.2], [13, 2], [14, 3.2], [15, 5], [17, 7]] };

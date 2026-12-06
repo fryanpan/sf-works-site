@@ -1,5 +1,5 @@
-// Rush-Hour Traffic on San Francisco Streets: every residential block, or every block with a traffic count, by cars a
-// minute at rush hour, with the blocks residents asked SFMTA to calm (built, accepted, not yet reviewed) and the people
+// Rush-Hour Traffic on San Francisco Streets: every residential and main street block by cars a minute at rush hour
+// (counted solid, modelled dashed), with the blocks residents asked SFMTA to calm (built, accepted, not yet reviewed) and the people
 // hurt since 2021.
 //
 // Bryan, 2026-12-04, on the whitepaper's Part 1: "Draw me this map please -- it already mostly exists somewhere ..
@@ -17,7 +17,7 @@ import { EARLY_PREVIEW } from "../layout.mjs";
 
 export const path = "/transportation/side-street-traffic";
 export const file = "transportation/side-street-traffic/index.html";
-export const listing = { draft: true, listed: true, title: "Rush-Hour Traffic on San Francisco Streets", line: "Which residential blocks carry over 2 cars a minute at rush hour, traffic on every counted street, and where residents asked for speed humps.", parent: "section", order: 6, crumb: "Side Street Traffic" };
+export const listing = { draft: true, listed: true, title: "Rush-Hour Traffic on San Francisco Streets", line: "Which residential blocks carry over 2 cars a minute at rush hour, traffic on main streets too, and where residents asked for speed humps.", parent: "section", order: 6, crumb: "Side Street Traffic" };
 
 const META = readJSON("side-street-traffic", "meta.json");
 // The date the lists show beside this page, the one its "Data updated" line gives: the newer of the request list's

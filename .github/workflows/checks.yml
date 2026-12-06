@@ -6,6 +6,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A new push to a pull request stops the run for its older commit, whose result no longer counts.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # Fast checks that read no LFS content: a big file here is its pointer.
   repo:
@@ -23,10 +28,15 @@ jobs:
         run: python3 pipeline/transportation-update.py --dry-run
       - name: The site refresh's merge gate and output guard
         run: python3 pipeline/site-refresh/refresh-test.py
+      - name: Legistar not answering keeps the last good copy
+        run: python3 pipeline/legistar-outage-test.py
 
-  # The site's checks and build need the data, so this job fetches the LFS
-  # files, from the cache where it can.
-  build:
+  # The site's checks are split over the jobs below, which run at once; `build`, at the end, passes only when every one
+  # of them passed, and it is the check main requires (ADR 0002). Each job that needs the data fetches the LFS files,
+  # from the cache where it can. Every check and test that ran in one job before still runs, in exactly one of these.
+
+  # The repo-wide private-content check, the Python tests, and `npm run check` (the static checks and the node tests).
+  unit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -62,11 +72,145 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
+      # node_modules restored whole while package-lock.json is unchanged (the deploy uses the same key)
+      - name: Restore the installed dependencies
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: site/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('site/package-lock.json') }}
       - name: Install
+        if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
         working-directory: site
-      - name: Site checks and tests
-        run: npm run check
+      # `npm run check` from package.json, less the safety map test, which runs in its own job below at the same time
+      - name: Site checks and tests (npm run check, but for tests/safety-map-test.mjs)
+        run: |
+          CHECK=$(node -e '
+            const c = require("./package.json").scripts.check, t = "node tests/safety-map-test.mjs && ";
+            if (c.split(t).length !== 2) { console.error("npm run check no longer runs " + t + "once: update checks.yml"); process.exit(1); }
+            process.stdout.write(c.replace(t, ""));')
+          PATH="$PWD/node_modules/.bin:$PATH" bash -e -c "$CHECK"
+        working-directory: site
+
+  # The Street Safety map's tests, the longest in `npm run check` (every crash card laid out and checked).
+  safety-map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: List the LFS files this commit needs
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-
+      - name: Fetch the LFS files the cache lacks
+        run: git lfs pull
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      # node_modules restored whole while package-lock.json is unchanged (the deploy uses the same key)
+      - name: Restore the installed dependencies
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: site/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('site/package-lock.json') }}
+      - name: Install
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+        working-directory: site
+      - name: Street Safety map tests
+        run: node tests/safety-map-test.mjs
+        working-directory: site
+
+  # The map pages in a browser, one engine per job: Chromium with a mouse, WebKit as an iPhone with taps. The test
+  # renders the pages from the site's page modules, so it needs no build.
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0  # md-pages dates each page from git history and refuses a shallow clone
+      - name: List the LFS files this commit needs
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-
+      - name: Fetch the LFS files the cache lacks
+        run: git lfs pull
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      # node_modules restored whole while package-lock.json is unchanged (the deploy uses the same key)
+      - name: Restore the installed dependencies
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: site/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('site/package-lock.json') }}
+      - name: Install
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+        working-directory: site
+      - name: Restore Playwright's browsers
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.engine }}-${{ hashFiles('site/package-lock.json') }}
+      - name: Install the browser and its system libraries (the download is skipped when the cache has it)
+        run: npx playwright install --with-deps ${{ matrix.engine }}
+        working-directory: site
+      - name: Map pages in a browser (Chromium with a mouse, WebKit as an iPhone with taps)
+        run: node tests/map-pages-browser-test.mjs ${{ matrix.engine }}
+        working-directory: site
+
+  # The built site: every page's weight in four shards, and the timed phone pages with the rendered markdown pages in a
+  # fifth. Each job builds the site itself: the build takes about 20 s, less than moving its 10,000 files as an artifact.
+  pages:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["--weight-only --shard 1/4", "--weight-only --shard 2/4", "--weight-only --shard 3/4", "--weight-only --shard 4/4", "--timed-only"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: List the LFS files this commit needs
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-
+      - name: Fetch the LFS files the cache lacks
+        run: git lfs pull
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      # node_modules restored whole while package-lock.json is unchanged (the deploy uses the same key)
+      - name: Restore the installed dependencies
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: site/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('site/package-lock.json') }}
+      - name: Install
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+        working-directory: site
+      - name: The rush-hour traffic map colours main streets, dashed for every figure that isn't a count
+        run: node tests/side-street-traffic-test.mjs
         working-directory: site
       - name: Cache the convenience map's route archive (a release asset; routes.json names it)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -76,14 +220,36 @@ jobs:
       - name: Build
         run: npm run build
         working-directory: site
-      - name: Install the browsers for the map page tests
-        run: npx playwright install --with-deps chromium webkit
+      - name: Restore Playwright's browsers
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('site/package-lock.json') }}
+      - name: Install the browser and its system libraries (the download is skipped when the cache has it)
+        run: npx playwright install --with-deps chromium
         working-directory: site
-      - name: Map pages in a browser (Chromium with a mouse, WebKit as an iPhone with taps)
-        run: node tests/map-pages-browser-test.mjs
+      - name: Every tool keeps its view in its URL and shares it; links to a tool use the names it reads
+        run: node tests/url-state-test.mjs
+        working-directory: site
+      - name: Survey results page in a browser (results up to 1200px wide at 1440, nothing wider than a 390px phone)
+        run: node tests/survey-width-browser-test.mjs
         working-directory: site
       - name: Speed budgets (every page's weight; the front pages and map tools timed as a mid-range phone on 4G)
-        run: node tests/page-budget-test.mjs
+        run: node tests/page-budget-test.mjs ${{ matrix.part }}
         working-directory: site
       - name: Check the rendered markdown pages
+        if: matrix.part == '--timed-only'
         run: node site/scripts/check-rendered-docs.mjs
+
+  # The check main requires: passes only when every job above passed (a skipped or cancelled job fails it).
+  build:
+    if: always()
+    needs: [unit, safety-map, browser, pages]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every site check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "unit, safety-map, browser, pages: $RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

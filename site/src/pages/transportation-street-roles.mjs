@@ -179,6 +179,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     var q = editQuery(), s = q.toString();
     try { if (s) localStorage.setItem(KEY, s); else localStorage.removeItem(KEY); } catch (x) {}
     if (st.view !== "roles") q.set("view", st.view);
+    sfMap.viewTo(q, map);
     s = q.toString() ? "?" + q.toString() : "";
     history.replaceState(null, "", location.pathname + s + location.hash);
     window.dispatchEvent(new CustomEvent("sfworks:state", { detail: s }));
@@ -386,6 +387,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   dataP.catch(function (e) { if (window.console) console.warn("street roles:", e && e.message); $("[data-edits]").textContent = "The street data did not load. Reload the page to try again."; });
   map = sfMap.create(el, { bounds: [[-122.515, 37.708], [-122.357, 37.812]], padding: function () { return 8; }, maxZoom: 18, onReset: function () { pick(null); } });
   if (!map) return;
+  sfMap.keepView(map, setUrl);
   map.on("load", function () {
     dataP.then(function () {
       var before = sfMap.under(map);
@@ -462,6 +464,7 @@ export function render() {
 ${MAP_HEAD}
 ${SCRIPT}`;
   return page({
+    mapTool: true,
     title: "Street Roles Map",
     description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with the network, how many short commutes it connects, and how many residents would be comfortable walking or biking to daily places.",
     path,

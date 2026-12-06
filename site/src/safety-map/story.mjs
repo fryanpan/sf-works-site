@@ -41,6 +41,7 @@ import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
 import { STORY as MUNI } from "../muni-story.mjs";
 import { MAP as COMFORT } from "../comfort-map/story.mjs";
+import * as traffic from "../traffic-map/story.mjs";
 
 // The maps a story may name. Each gives the figures its steps may print, the date its data was read, its stage (the
 // map and whatever sits on it, drawn once a page), the attributes its block carries, and what a page with it carries
@@ -56,6 +57,8 @@ const MAPS = {
   },
   muni: MUNI,
   comfort: COMFORT,
+  // Rush-Hour Traffic on San Francisco Streets (src/traffic-map/).
+  traffic: { attrs: ` data-data="${esc(traffic.DATA_URL)}"`, stage: traffic.STAGE, figures: traffic.figures, read: traffic.read, head: traffic.HEAD, scripts: traffic.scripts },
 };
 
 // The index just past the "{...}" or "[...]" that opens at i, skipping brackets inside JSON strings, or -1.

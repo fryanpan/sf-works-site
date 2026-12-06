@@ -571,10 +571,10 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     }
     // A map story carries each map's scripts once, and the page says when the maps' data was read.
     if (drawn.stories) {
-      const sa = storyAssets(drawn.storyMaps);
-      style = `${sa.head}\n${style}`;
-      scripts.push(sa.scripts);
-      dates.push(...sa.dates);
+      const st = storyAssets(drawn.maps);
+      style = `${st.head}\n${style}`;
+      scripts.push(st.scripts);
+      dates.push(...st.dates);
       story = true;
     }
     // page() prints the newest of the dates it is given.

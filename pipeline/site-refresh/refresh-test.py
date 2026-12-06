@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests for the refresh's merge gate in pipeline/site-refresh/refresh.py: it merges only once every PR check has passed;
 for lfs_lines_only(), which lets a .gitattributes change ship only when it adds LFS lines for output paths;
-and for is_output(), which counts a step's declared outputs as the pipeline's own.
+for is_output(), which counts a step's declared outputs as the pipeline's own; and for sync_to_main(), which never
+leaves or carries a Git LFS pointer in place of a file's content (these use real git and git-lfs in a temp folder).
 
     python3 pipeline/site-refresh/refresh-test.py     # exits 1 on the first failure
 
@@ -89,6 +90,7 @@ n += 1
 # restage_on_main(): the refresh's branch is cut from the newest origin/main, not the commit the run started on. The
 # 2026-12-05 refresh cut it from a 3.6-hour-old main whose workflow file main had since changed, and GitHub refused
 # the push for want of the token's workflow scope. A file main changed meanwhile keeps main's copy.
+import hashlib
 import subprocess as _sp
 import tempfile as _tf
 
@@ -133,6 +135,92 @@ with _tf.TemporaryDirectory() as tmp:
     assert open(os.path.join(work, ".github/workflows/checks.yml")).read() == "v2"
     assert open(os.path.join(work, "data/b.csv")).read() == "b-main"
     n += 5
+
+
+# sync_to_main() and Git LFS pointers. On 2026-12-06 the clone held 20 LFS files as bare pointer text (left by a commit
+# made by hand on the VM). `git status` read clean, the reset left them alone, the carry-over copied pointer text over
+# main, and the run crashed reading site/data/coordination.json as JSON. The sync now fills every pointer in and carries
+# a pointer as the content it names, or not at all.
+def _lfs_repo(tmp):
+    origin, work = os.path.join(tmp, "origin.git"), os.path.join(tmp, "work")
+    _git(tmp, "init", "-q", "--bare", "-b", "main", origin)
+    _git(tmp, "clone", "-q", origin, work)
+    for k, v in (("user.email", "t@example.invalid"), ("user.name", "t")):
+        _git(work, "config", k, v)
+    _git(work, "lfs", "install", "--local")
+    _git(work, "lfs", "track", "site/data/*.json")
+    os.makedirs(os.path.join(work, "site/data"))
+    open(os.path.join(work, "site/data/coordination.json"), "w").write('{"from": "main"}')
+    open(os.path.join(work, "site/data/other.json"), "w").write('{"other": 1}')
+    _git(work, "add", "-A"); _git(work, "commit", "-q", "-m", "base")
+    _git(work, "push", "-q", "origin", "main")
+    return work
+
+
+def _pointer(work, rel, text):
+    return _sp.run(["git", "lfs", "clean", rel], cwd=work, input=text.encode(), capture_output=True,
+                   check=True).stdout
+
+
+def _sync(work, carry_over):
+    root, R.ROOT = R.ROOT, work
+    try:
+        return R.sync_to_main(carry_over)
+    finally:
+        R.ROOT = root
+
+
+if _sp.run(["git", "lfs", "version"], capture_output=True).returncode == 0:
+    R.declared_outputs()   # read STEPS from this repo before R.ROOT points at a test clone
+    with _tf.TemporaryDirectory() as tmp:
+        work = _lfs_repo(tmp)
+        cj = os.path.join(work, "site/data/coordination.json")
+        ptr = _pointer(work, "site/data/coordination.json", '{"from": "main"}')
+        assert R.is_lfs_pointer(ptr) and not R.is_lfs_pointer(b'{"from": "main"}')
+        # The 2026-12-06 state: main's own pointer as the working copy, and git sees nothing to fix.
+        open(cj, "wb").write(ptr)
+        _git(work, "add", "-u")   # as on the VM: the index matches the pointer copy, so `checkout -f` skips it
+        assert _git(work, "status", "--porcelain") == "", "git should read a pointer copy as clean"
+        root, R.ROOT = R.ROOT, work
+        try:
+            assert R.pointer_files() == ["site/data/coordination.json"], R.pointer_files()
+        finally:
+            R.ROOT = root
+        for carry_over in (False, True):
+            open(cj, "wb").write(ptr)
+            _git(work, "add", "-u")
+            _sync(work, carry_over)
+            assert open(cj).read() == '{"from": "main"}', (carry_over, open(cj, "rb").read())
+            n += 1
+
+    with _tf.TemporaryDirectory() as tmp:
+        work = _lfs_repo(tmp)
+        cj = os.path.join(work, "site/data/coordination.json")
+        # The last run built new data on a branch that never reached main, and left it in the tree as pointer text.
+        _git(work, "checkout", "-q", "-b", "data-refresh/t")
+        open(cj, "w").write('{"from": "run"}')
+        _git(work, "commit", "-q", "-am", "refresh")
+        open(cj, "wb").write(_pointer(work, "site/data/coordination.json", '{"from": "run"}'))
+        carried = _sync(work, True)
+        assert carried == ["site/data/coordination.json"], carried
+        assert open(cj).read() == '{"from": "run"}', open(cj, "rb").read()   # carried as content, not as pointer
+        n += 1
+
+    with _tf.TemporaryDirectory() as tmp:
+        work = _lfs_repo(tmp)
+        cj = os.path.join(work, "site/data/coordination.json")
+        # A pointer to content neither the local store nor origin has: main's copy stands rather than the pointer.
+        _git(work, "checkout", "-q", "-b", "data-refresh/t")
+        open(cj, "wb").write(_pointer(work, "site/data/coordination.json", '{"from": "lost"}'))
+        _git(work, "add", "-A"); _git(work, "commit", "-q", "-m", "lost")
+        oid = hashlib.sha256(b'{"from": "lost"}').hexdigest()
+        os.remove(os.path.join(work, ".git/lfs/objects", oid[:2], oid[2:4], oid))
+        carried = _sync(work, True)
+        assert carried == [], carried
+        assert open(cj).read() == '{"from": "main"}', open(cj, "rb").read()
+        n += 1
+else:
+    print("refresh-test: git-lfs is not installed; the LFS pointer tests did not run")
 
 
 # ship() waits before it merges: the merge call comes only after the gate, and a failed gate leaves no merge call.

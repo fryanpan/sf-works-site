@@ -155,12 +155,13 @@ const CSS = `<style>
 
 /** The registry entry src/safety-map/story.mjs reads. */
 export const MAP = {
-  attrs: `data-frame="${BASE}${TOOL_PATH}?story=1"`,
-  stage: () => `<div class="cm-story-stage"></div>`,
+  attrs: ` data-frame="${BASE}${TOOL_PATH}?story=1"`,
+  stage: `<div class="cm-story-stage"></div>`,
+  eachBlock: true,
   figures,
   read,
   head: CSS,
-  scripts: GLUE,
+  scripts: () => GLUE,
 };
 
 // ---- What the map's page carries for story mode (pages/transportation-convenience-map.mjs) ----------------------

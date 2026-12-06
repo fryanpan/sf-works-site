@@ -13,7 +13,7 @@
 //   </MapStory>
 //
 // A step's text may print a figure the map's own data computes as {{ map.<key> }}, or a difference of two as
-// {{ map.<a> - map.<b> }}, from map.json's meta.figures, so a refresh that moves the data moves the sentence with it
+// {{ map.<a> - map.<b> }}, from map.json's meta.figures (another map's from its own data, MAPS below), so a refresh that moves the data moves the sentence with it
 // rather than leaving a typed number behind (the refresh of 2026-11-30 failed on one). A key map.json lacks stops the
 // build, naming the page.
 //
@@ -35,8 +35,22 @@ import { marked } from "marked";
 import { esc } from "../html.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
+import { STORY as MUNI } from "../muni-story.mjs";
 
-const MAPS = { "street-safety": { data: DATA_URL, crashes: CRASHES_URL, dashboard: "/transportation/street-safety" } };
+// The maps a story may name. Each gives the figures its steps may print, the date its data was read, its stage (the
+// map and whatever sits on it, drawn once a page), the attributes its block carries, and what a page with it carries
+// once: its head and its scripts. Every map shares the step cards (STORY_CSS), MapLibre with sfMap, and Scrollama.
+const SAFETY_STAGE = `<div class="sm-story-stage"><div class="sm-story-map"></div>` +
+  `<div class="sm-ov sm-legend"><div class="sm-key sm-story-key"></div></div>` +
+  `<div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div><div class="sm-ov sm-cardslot sm-story-card"></div></div>`;
+const MAPS = {
+  "street-safety": {
+    figures: () => dataMeta().figures, read: () => dataMeta().read, stage: SAFETY_STAGE,
+    attrs: ` data-data="${DATA_URL}" data-crashes="${CRASHES_URL}"`,
+    head: `${KIT_HEAD}\n${MAP_CSS}`, scripts: () => `${inlineData()}\n${SCRIPT}\n${CHART_SCRIPT}\n${STORY_SCRIPT}`,
+  },
+  muni: MUNI,
+};
 
 // The index just past the "{...}" or "[...]" that opens at i, skipping brackets inside JSON strings, or -1.
 function balanced(s, i) {
@@ -93,8 +107,8 @@ export function fillFigures(md, figures, owner) {
 const STORY = /^<MapStory\s+map="([\w-]+)"\s*>[ \t]*\n([\s\S]*?)^<\/MapStory>[ \t]*$/gm;
 
 /**
- * Replace every <MapStory> in `text` with its block, one line of HTML so markdown leaves it alone. Returns the text
- * and how many stories it drew (the page then carries the map's scripts once).
+ * Replace every <MapStory> in `text` with its block, one line of HTML so markdown leaves it alone. Returns the text,
+ * how many stories it drew, and the maps they name (the page then carries each map's scripts once, storyAssets).
  */
 export function mapStories(text, owner) {
   let n = 0;
@@ -103,17 +117,18 @@ export function mapStories(text, owner) {
     const m = MAPS[name];
     if (!m) throw new Error(`${owner}: <MapStory map="${name}"> names no map (known: ${Object.keys(MAPS).join(", ")})`);
     n++;
-    const steps = parseSteps(inner, owner).map((s, k) =>
-      `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"><div class="sm-step-card">${marked.parse(fillFigures(s.md, dataMeta().figures, owner))}</div></div>`);
-    // The first block of each map carries the stage (the map, its key, chart and card); later blocks an empty frame.
-    const stage = staged.has(name) ? "" : `<div class="sm-story-stage"><div class="sm-story-map"></div>` +
-      `<div class="sm-ov sm-legend"><div class="sm-key sm-story-key"></div></div>` +
-      `<div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div><div class="sm-ov sm-cardslot sm-story-card"></div></div>`;
+    const figures = m.figures();
+    const steps = parseSteps(inner, owner).map((s, k) => {
+      if (m.check) m.check(s.state, owner);
+      return `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"><div class="sm-step-card">${marked.parse(fillFigures(s.md, figures, owner))}</div></div>`;
+    });
+    // The first block of each map carries the stage; later blocks an empty frame.
+    const stage = staged.has(name) ? "" : m.stage;
     staged.add(name);
-    return `<div class="sm-story" data-story="${name}" data-data="${m.data}" data-crashes="${m.crashes}"><div class="sm-story-graphic sm-stage">${stage}</div>` +
+    return `<div class="sm-story" data-story="${name}"${m.attrs}><div class="sm-story-graphic sm-stage">${stage}</div>` +
       `<div class="sm-story-steps">${steps.join("")}</div></div>`.replace(/\n+/g, " ");
   });
-  return { text: out, stories: n };
+  return { text: out, stories: n, maps: [...staged] };
 }
 
 const STORY_CSS = `<style>
@@ -151,7 +166,16 @@ html:has(.sm-story) { overflow-x: clip; }
   .sm-story .sm-step-card > .sm-chart { max-height: 120px; overflow-y: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .sm-step-card > * { transition: none; } }
-</style>`;
+</style>
+<noscript><style>
+/* Without scripts there is no map to scroll over: drop the empty stage and read the cards as text at full contrast. */
+.sm-story { width: auto; margin: 16px 0; }
+.sm-story-graphic { display: none; }
+.sm-story-steps { margin-top: 0; padding: 0; pointer-events: auto; }
+.sm-step, .sm-step:first-child { min-height: 0; display: block; padding: 0 0 12px; }
+.sm-step-card { width: auto; max-width: none; box-shadow: none; }
+.sm-step-card > * { opacity: 1; }
+</style></noscript>`;
 
 const STORY_SCRIPT = `<script>
 (function () {
@@ -159,7 +183,7 @@ const STORY_SCRIPT = `<script>
   // card) moves into whichever block's frame fills more of the screen. The steps of all the blocks are one list, so
   // sfStep(i) and the scroll steps count across the whole page.
   var groups = {};
-  document.querySelectorAll("[data-story]").forEach(function (box) { (groups[box.getAttribute("data-story")] = groups[box.getAttribute("data-story")] || []).push(box); });
+  document.querySelectorAll('[data-story="street-safety"]').forEach(function (box) { (groups[box.getAttribute("data-story")] = groups[box.getAttribute("data-story")] || []).push(box); });
   Object.keys(groups).forEach(function (name) {
     var boxes = groups[name], stage = boxes[0].querySelector(".sm-story-stage"), steps = [], boxOf = [];
     if (!stage) return;
@@ -223,6 +247,16 @@ const STORY_SCRIPT = `<script>
 })();
 </script>`;
 
-/** What a page with a story carries once: the map library, the kit, Scrollama, the component, and the story's glue. */
-export const STORY_HEAD = `${KIT_HEAD}\n${MAP_CSS}\n${STORY_CSS}`;
-export const STORY_SCRIPTS = `${MAP_HEAD}\n${SCROLLAMA}\n${inlineData()}\n${SCRIPT}\n${CHART_SCRIPT}\n${STORY_SCRIPT}`;
+/** What a page with a Street Safety story carries once: the map library, the kit, Scrollama, the component, and the story's glue. */
+export const STORY_HEAD = `${MAPS["street-safety"].head}\n${STORY_CSS}`;
+export const STORY_SCRIPTS = `${MAP_HEAD}\n${SCROLLAMA}\n${MAPS["street-safety"].scripts()}`;
+
+/** What a page with stories of the named maps carries once, and the dates their data was read. */
+export function storyAssets(names) {
+  const ms = names.map((n) => MAPS[n]);
+  return {
+    head: `${ms.map((m) => m.head).join("\n")}\n${STORY_CSS}`,
+    scripts: `${MAP_HEAD}\n${SCROLLAMA}\n${ms.map((m) => m.scripts()).join("\n")}`,
+    dates: ms.map((m) => m.read()),
+  };
+}

@@ -1,23 +1,23 @@
 # The bike network by year, 2015–2026
 
-Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-03 by `tools/bike-network/bike-network-history.py`.
+Miles of bikeway, the miles that meet the Biking and Rolling Plan's all-ages test, and how many residents, K-12 schools (public and private) and library branches sit within a 0.25-mile walk of an all-ages segment. Generated 2026-12-05 by `tools/bike-network/bike-network-history.py`.
 
 Every figure uses the [plan](https://www.sfmta.com/media/41810/download)'s definitions. **Miles are counted per direction row**, as SFMTA's bikeway layer holds them and as the plan's 472 miles (printed p. 20) are counted; a two-way street with a lane each way counts twice. **All-ages** is the plan's high-quality test (printed p. 24; [Appendix G](https://www.sfmta.com/media/41946/download)): Class I, Class IV and Slow Streets; Class II with Bike Comfort Index above 80; Class III with traffic calming and BCI above 80. The calming condition is in no published dataset and is not applied, so Class III rows are admitted on BCI alone; the third column is their size.
 
 | Year | Network miles | All-ages miles | of which Class III by BCI alone | Residents within reach | K-12 schools within reach | Library branches within reach | Rests on |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| 2015 | 440.7 | 130.0 | 5.5 | 63% (530,431 of 840,763) | 84 of 197 (43%) | 12 of 28 (43%) | INSTALL_YR only |
-| 2016 | 443.6 | 135.0 | 6.7 | 66% (561,781 of 850,282) | 91 of 197 (46%) | 12 of 28 (43%) | INSTALL_YR only |
-| 2017 | 447.7 | 145.0 | 8.1 | 68% (585,904 of 864,263) | 103 of 200 (52%) | 13 of 28 (46%) | INSTALL_YR only |
-| 2018 | 448.1 | 154.4 | 10.9 | 69% (604,468 of 870,044) | 105 of 203 (52%) | 14 of 28 (50%) | INSTALL_YR only |
-| 2019 | 454.5 | 162.5 | 11.4 | 72% (630,347 of 874,961) | 111 of 207 (54%) | 15 of 28 (54%) | INSTALL_YR only |
-| 2020 | 456.7 | 210.6 | 12.1 | 81% (703,926 of 873,965) | 146 of 206 (71%) | 20 of 27 (74%) | INSTALL_YR only |
-| 2021 | 463.3 | 224.8 | 12.2 | 81% (705,111 of 865,933) | 149 of 208 (72%) | 21 of 27 (78%) | archived snapshots |
-| 2022 | 460.8 | 204.7 | 11.5 | 77% (658,763 of 851,036) | 138 of 209 (66%) | 19 of 27 (70%) | archived snapshots |
-| 2023 | 463.3 | 216.0 | 13.1 | 79% (663,785 of 836,321) | 144 of 209 (69%) | 20 of 27 (74%) | archived snapshots |
-| 2024 | 472.2 | 226.1 | 13.5 | 80% (667,120 of 830,235) | 151 of 218 (69%) | 21 of 27 (78%) | archived snapshots |
-| 2025 | 471.8 | 228.3 | 14.0 | 80% (666,362 of 830,235) | 152 of 221 (69%) | 20 of 27 (74%) | archived snapshots |
-| 2026 | 473.4 | 232.3 | 14.2 | 80% (664,054 of 830,235) | 153 of 221 (69%) | 20 of 27 (74%) | current |
+| 2015 | 440.7 | 130.0 | 5.5 | 63% (530,743 of 840,763) | 84 of 197 (43%) | 12 of 28 (43%) | INSTALL_YR only |
+| 2016 | 443.6 | 135.0 | 6.7 | 66% (562,104 of 850,282) | 91 of 197 (46%) | 12 of 28 (43%) | INSTALL_YR only |
+| 2017 | 447.7 | 145.0 | 8.1 | 68% (586,286 of 864,263) | 103 of 200 (52%) | 13 of 28 (46%) | INSTALL_YR only |
+| 2018 | 448.1 | 154.4 | 10.9 | 70% (604,831 of 870,044) | 105 of 203 (52%) | 14 of 28 (50%) | INSTALL_YR only |
+| 2019 | 454.5 | 162.5 | 11.4 | 72% (630,698 of 874,961) | 111 of 207 (54%) | 15 of 28 (54%) | INSTALL_YR only |
+| 2020 | 456.7 | 210.6 | 12.1 | 81% (704,290 of 873,965) | 146 of 206 (71%) | 20 of 27 (74%) | INSTALL_YR only |
+| 2021 | 463.3 | 224.8 | 12.2 | 81% (705,434 of 865,933) | 149 of 208 (72%) | 21 of 27 (78%) | archived snapshots |
+| 2022 | 460.8 | 204.7 | 11.5 | 77% (659,037 of 851,036) | 138 of 209 (66%) | 19 of 27 (70%) | archived snapshots |
+| 2023 | 463.3 | 216.0 | 13.1 | 79% (663,893 of 836,321) | 144 of 209 (69%) | 20 of 27 (74%) | archived snapshots |
+| 2024 | 472.2 | 226.1 | 13.5 | 80% (667,258 of 830,235) | 151 of 218 (69%) | 21 of 27 (78%) | archived snapshots |
+| 2025 | 471.8 | 228.3 | 14.0 | 80% (666,500 of 830,235) | 152 of 221 (69%) | 20 of 27 (74%) | archived snapshots |
+| 2026 | 473.4 | 232.3 | 14.2 | 80% (664,192 of 830,235) | 153 of 221 (69%) | 20 of 27 (74%) | current |
 
 Denominators: residents are every census block in San Francisco County; schools are K-12 schools, public ones of the counted types and private ones from DataSF, open on 09-01 of the year; libraries are SFPL branches plus the Main Library open that year.
 
@@ -30,15 +30,15 @@ The table above uses the plan's quarter mile. The population-weighted average Sa
 | 2015 | 63% | 31% | 50% | 54% | 84 of 197 | 29 of 197 | 59 of 197 | 65 of 197 | 12 of 28 | 1 of 28 | 10 of 28 | 10 of 28 |
 | 2016 | 66% | 33% | 53% | 57% | 91 of 197 | 31 of 197 | 66 of 197 | 72 of 197 | 12 of 28 | 1 of 28 | 10 of 28 | 10 of 28 |
 | 2017 | 68% | 36% | 55% | 60% | 103 of 200 | 35 of 200 | 73 of 200 | 81 of 200 | 13 of 28 | 1 of 28 | 10 of 28 | 10 of 28 |
-| 2018 | 69% | 38% | 57% | 62% | 105 of 203 | 40 of 203 | 78 of 203 | 84 of 203 | 14 of 28 | 1 of 28 | 11 of 28 | 11 of 28 |
+| 2018 | 70% | 38% | 57% | 62% | 105 of 203 | 40 of 203 | 78 of 203 | 84 of 203 | 14 of 28 | 1 of 28 | 11 of 28 | 11 of 28 |
 | 2019 | 72% | 40% | 59% | 65% | 111 of 207 | 43 of 207 | 81 of 207 | 87 of 207 | 15 of 28 | 1 of 28 | 12 of 28 | 12 of 28 |
-| 2020 | 81% | 51% | 70% | 74% | 146 of 206 | 61 of 206 | 112 of 206 | 121 of 206 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
-| 2021 | 81% | 54% | 72% | 76% | 149 of 208 | 64 of 208 | 115 of 208 | 124 of 208 | 21 of 27 | 8 of 27 | 20 of 27 | 20 of 27 |
-| 2022 | 77% | 49% | 66% | 71% | 138 of 209 | 54 of 209 | 107 of 209 | 117 of 209 | 19 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
-| 2023 | 79% | 52% | 69% | 73% | 144 of 209 | 59 of 209 | 113 of 209 | 122 of 209 | 20 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
-| 2024 | 80% | 52% | 70% | 74% | 151 of 218 | 63 of 218 | 121 of 218 | 130 of 218 | 21 of 27 | 7 of 27 | 20 of 27 | 20 of 27 |
-| 2025 | 80% | 52% | 70% | 74% | 152 of 221 | 64 of 221 | 122 of 221 | 131 of 221 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
-| 2026 | 80% | 52% | 70% | 74% | 153 of 221 | 65 of 221 | 123 of 221 | 132 of 221 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
+| 2020 | 81% | 51% | 70% | 74% | 146 of 206 | 62 of 206 | 112 of 206 | 121 of 206 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
+| 2021 | 81% | 54% | 72% | 76% | 149 of 208 | 65 of 208 | 115 of 208 | 124 of 208 | 21 of 27 | 8 of 27 | 20 of 27 | 20 of 27 |
+| 2022 | 77% | 49% | 66% | 71% | 138 of 209 | 55 of 209 | 107 of 209 | 117 of 209 | 19 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
+| 2023 | 79% | 52% | 69% | 73% | 144 of 209 | 60 of 209 | 113 of 209 | 122 of 209 | 20 of 27 | 6 of 27 | 19 of 27 | 19 of 27 |
+| 2024 | 80% | 52% | 70% | 74% | 151 of 218 | 64 of 218 | 121 of 218 | 130 of 218 | 21 of 27 | 7 of 27 | 20 of 27 | 20 of 27 |
+| 2025 | 80% | 52% | 70% | 74% | 152 of 221 | 65 of 221 | 122 of 221 | 131 of 221 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
+| 2026 | 80% | 52% | 70% | 74% | 153 of 221 | 66 of 221 | 123 of 221 | 132 of 221 | 20 of 27 | 8 of 27 | 19 of 27 | 19 of 27 |
 
 ## Check against the plan's printed figures
 

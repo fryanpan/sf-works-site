@@ -18,10 +18,6 @@
    "tti_ms": 12300,
    "why": "Over budget when the budgets were set on 2026-12-05 (main thread); a fix is owed."
   },
-  "/transportation/street-roles/": {
-   "load_kib": 1860,
-   "why": "Over budget when the budgets were set on 2026-12-05 (page weight); a fix is owed."
-  },
   "/transportation/street-safety/": {
    "tti_ms": 6200,
    "why": "Over budget in CI on 2026-12-05 (main thread): 4.7 s to quiet after the page split its data. A fix is owed."

@@ -140,7 +140,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   var card = root.querySelector(".sr-card"), narrow = window.matchMedia("(max-width: 760px)");
   var $ = function (s) { return root.querySelector(s); }, $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
   var KEY = "sfworks.street-roles.edits";
-  var S = null, Cm = null, Q = null, map = null, runs = null, nodeBlocks = null, net = null, count = C.network, sel = [], comf = { bike: 0, walk: 0 };
+  var S = null, Cm = null, Q = null, model = null, modelP = null, map = null, runs = null, nodeBlocks = null, net = null, count = C.network, sel = [], comf = { bike: 0, walk: 0 };
   var st = { view: "roles", edits: {} };
   if (!narrow.matches) {
     var top = root.getBoundingClientRect().top + window.scrollY;
@@ -192,7 +192,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     var B = S.blocks;
     net = B.cnn.map(function (_, i) { return stressNow(i); });
     $("[data-card=network]").classList.add("busy");
-    setTimeout(function () {
+    model().then(function () {
       var was = [count, $("[data-trip=bike]").textContent, $("[data-trip=walk]").textContent];
       count = M.connected(S, Cm, function (i) { return net[i]; })[0];
       trips();
@@ -202,7 +202,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
       pulse($("[data-trip=bike]"), was[1] !== $("[data-trip=bike]").textContent);
       pulse($("[data-trip=walk]"), was[2] !== $("[data-trip=walk]").textContent);
       if (sel.length) say();
-    }, 20);
+    }, function () { $("[data-card=network]").classList.remove("busy"); $("[data-edits]").textContent = "The street data did not load. Reload the page to try again."; });
   }
   function streetsChanged() {
     var names = {}, B = S.blocks;
@@ -345,6 +345,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
   function pick(i) {
     if (i === null) { sel = []; card.hidden = true; light(); return; }
     sel = stretch(i); say(); card.hidden = false; light(); place();
+    if (model) model();   // a picked street is a step from an edit, so the recount's figures start loading
     if (narrow.matches) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   function setRole(r) {
@@ -364,8 +365,16 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
 
   var load = function (p) { return fetch(p).then(function (r) { if (!r.ok) throw new Error(p + " " + r.status); return r.json(); }); };
   // <link> hrefs, not data- attributes, so a SITE_BASE_PATH build prefixes them like every other href.
-  var dataP = Promise.all(["streets", "commutes", "comfort"].map(function (k) { return load(document.querySelector("link[rel=sr-" + k + "]").href); })).then(function (d) {
-    S = d[0]; Cm = d[1]; Q = d[2];
+  var href = function (k) { return document.querySelector("link[rel=sr-" + k + "]").href; };
+  // The map draws from streets.json alone. The commutes and the comfort figures (about 900 KB compressed) are read
+  // only to recount a reader's edits, so they load at the first tap on a street or with a link that carries edits.
+  // Bryan, 2026-12-05: "Every page on site must work quickly on mobile."
+  model = function () {
+    if (!modelP) { modelP = Promise.all([load(href("commutes")), load(href("comfort"))]).then(function (d) { Cm = d[0]; Q = d[1]; }); modelP.catch(function () { modelP = null; }); }
+    return modelP;
+  };
+  var dataP = load(href("streets")).then(function (d) {
+    S = d;
     runs = sfMap.decode(S.lines);
     var B = S.blocks;
     nodeBlocks = []; for (var n = 0; n < S.nodes; n++) nodeBlocks.push([]);

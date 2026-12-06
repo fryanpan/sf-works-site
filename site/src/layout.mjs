@@ -634,6 +634,10 @@ export const NAV = [
  * @param {{href: string, label: string}} [o.topLink]
  *        A link beside Share in the masthead, for a full-screen tool with no
  *        page end to carry its About link (the Street Safety Map).
+ * @param {boolean} [o.mapTool]
+ *        true on a tool page, where the map is what the reader came to use: the
+ *        mouse wheel zooms it with no Ctrl or Cmd held (sfMap.create in
+ *        maplibre.mjs reads the body's data-map-tool).
  * @param {boolean} [o.directory]
  *        false leaves out the "More On" list of the pages under this one, for a
  *        tool whose breadcrumb menu already links its pages (the Muni dashboard).
@@ -844,6 +848,7 @@ export function page({
   directory = true,
   shareState = "",
   topLink = null,
+  mapTool = false,
 }) {
   const fullTitle = title === SITE || title.startsWith(SITE + " ") ? title : `${title} — ${SITE}`;
   // A tool split across several pages keeps its masthead entry lit on every
@@ -1075,7 +1080,7 @@ document.querySelector(".crumbs").addEventListener("sl-select", function (e) {
 <script type="module" src="${SHOELACE}/shoelace-autoloader.js"></script>` : ""}
 <style>${CSS}</style>
 </head>
-<body>
+<body${mapTool ? " data-map-tool" : ""}>
 <div class="wrap">
   <header class="masthead">
     ${crumbs || `<a class="brand" href="/">${SITE}</a>

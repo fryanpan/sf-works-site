@@ -877,6 +877,7 @@ const SCRIPT = `<script>
 
 export function render() {
   return page({
+    mapTool: true,
     title: "Upgrade a Bus Line",
     description: "Set a Muni bus line's wait, speed and crowding and see the fixes that get there for the least over ten years.",
     path,

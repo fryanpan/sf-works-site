@@ -12,6 +12,8 @@
 //     the same two blocks through tools/travel/convenience-routes-pack.py), every trip type, and on the plain files the
 //     board copy serves, one trip type.
 //   - Convenience map and comfort map as published: load, tap the map, and the panel fills.
+//   - The mouse wheel, with no Ctrl or Cmd held, zooms the map on a full-screen tool (the Street Safety Map and the
+//     comfort map), in Chromium with a mouse (Bryan, 2026-12-06: "Why doesn't the mouse wheel zoom the map?").
 //   - Convenience map, one trip type: each of Bike only, Walk only and the car switch recolours the blocks.
 //   - Their controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense
 //     them on mobile when I scroll down"): scrolled past them, a bar of 44 px or less at the top names the current
@@ -33,12 +35,13 @@ const FIX = nodePath.join(HERE, "fixtures", "convenience-map-routes");
 const FIX_PACKED = nodePath.join(HERE, "fixtures", "convenience-map-routes-packed");
 const cm = await import("../src/pages/transportation-convenience-map.mjs");
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
+const safety = await import("../src/pages/transportation-street-safety.mjs");
 
 // -- the pages, served from memory -----------------------------------------------------------------------------
 const files = new Map();
 const typeOf = (p) => (p.endsWith(".json") ? "application/json" : p.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8");
 const add = (p, body, type) => files.set(p, { body: Buffer.isBuffer(body) ? body : Buffer.from(body), type: type || typeOf(p) });
-for (const m of [cm, comfort]) {
+for (const m of [cm, comfort, safety]) {
   add(m.path + "/", await m.render(), "text/html; charset=utf-8");
   for (const pg of await m.pages()) add(pg.path, pg.html, typeOf(pg.path));
 }
@@ -260,6 +263,21 @@ async function periodHours(browser, prof) {
   await page.close();
 }
 
+// a tool page's map: a plain wheel turn over it, no Ctrl or Cmd, changes its zoom
+async function wheelZooms(browser, prof, path) {
+  const page = await browser.newPage(prof.ctx);
+  await page.goto(BASE + path + "/");
+  await page.waitForFunction(() => { const m = document.querySelector(".maplibregl-map"); return m && m.sfGL && m.sfGL.sfLoaded; }, null, { timeout: 60000 });
+  const z0 = await page.$eval(".maplibregl-map", (m) => m.sfGL.getZoom());
+  const b = await page.$eval(".maplibregl-map", (m) => { const r = m.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(b.x, b.y);
+  for (let i = 0; i < 3; i++) { await page.mouse.wheel(0, -200); await settle(page, 150); }
+  await settle(page, 600);
+  const z1 = await page.$eval(".maplibregl-map", (m) => m.sfGL.getZoom());
+  check(z1 > z0 + 0.1, `${prof.label} ${path}: a plain mouse wheel zooms the map (zoom ${z0.toFixed(2)} to ${z1.toFixed(2)})`);
+  await page.close();
+}
+
 const which = process.argv[2] ? [process.argv[2]] : Object.keys(PROFILES);
 for (const name of which) {
   const prof = PROFILES[name];
@@ -273,6 +291,7 @@ for (const name of which) {
   await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);
   await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod", "#dist"]);
   await periodHours(browser, prof);
+  if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);
   await browser.close();
 }
 server.close();

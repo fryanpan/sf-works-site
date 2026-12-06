@@ -462,6 +462,7 @@ export function render() {
 ${MAP_HEAD}
 ${SCRIPT}`;
   return page({
+    mapTool: true,
     title: "Street Roles Map",
     description: "Every San Francisco street given one role, through, local or bike, with its traffic stress today and with the network, how many short commutes it connects, and how many residents would be comfortable walking or biking to daily places.",
     path,

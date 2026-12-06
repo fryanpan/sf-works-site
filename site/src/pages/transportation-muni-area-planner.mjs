@@ -349,6 +349,7 @@ ${SCEN_JS}
 })();
 </script>`;
   return page({
+    mapTool: true,
     title: draftTitle("Muni Changes for a Neighborhood"),
     description: "Change the Muni lines that serve a San Francisco neighborhood and see how many more residents get a Muni trip convenient compared with driving.",
     path,

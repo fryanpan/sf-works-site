@@ -305,6 +305,7 @@ h3.sub + .key-line { margin: 0 0 2px; }
 </style>`;
 
 const render1 = (line, p) => page({
+  mapTool: true,
   title: lineName(line),
   description: `Excess wait and speed on Muni's ${lineName(line)}, over the last 30, 90 or 365 days, 5 years or every month of data.`,
   path: p,

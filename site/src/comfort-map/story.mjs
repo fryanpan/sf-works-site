@@ -84,11 +84,10 @@ export function comfortFigures() {
   };
   const SEP = [type("Separated lane (flex posts)"), type("Path or hard barrier")];
   const PAINT = [type("Painted lane"), type("Painted lane on an arterial")];
-  const SHARED = type("No lane, sharing with cars");
   // Biking: each block's ridden parts, each a share of the block, a lane type and a score per direction.
   let all = 0, ok = 0, okNight = 0;
-  const by = (ts) => ({ ts, mi: 0, ok: 0, sum: 0 });
-  const sep = by(SEP), paint = by(PAINT), shared = by([SHARED]);
+  const by = (ts) => ({ ts, mi: 0, ok: 0 });
+  const sep = by(SEP), paint = by(PAINT);
   b.bike.forEach((parts, i) => {
     if (!parts || !mi[i]) return;
     parts.forEach((p, k) => {
@@ -96,7 +95,7 @@ export function comfortFigures() {
       all += w;
       if (p[2] >= OK) ok += w;
       if (night.bike[i][k] >= OK) okNight += w;
-      for (const g of [sep, paint, shared]) if (g.ts.includes(p[1])) { g.mi += w; g.sum += w * p[2]; if (p[2] >= OK) g.ok += w; }
+      for (const g of [sep, paint]) if (g.ts.includes(p[1])) { g.mi += w; if (p[2] >= OK) g.ok += w; }
     });
   });
   // Walking: blocks to walk along, and corners, each scored by the worst crossing a walk is charged there.
@@ -121,16 +120,14 @@ export function comfortFigures() {
     bike_ok_miles: Math.round(ok),
     bike_ok_miles_night: Math.round(okNight),
     ok_separated_pct: pct(sep.ok / ok),
-    separated_ok_pct: pct(sep.ok / sep.mi),
     painted_ok_pct: pct(paint.ok / paint.mi),
-    shared_miles: Math.round(shared.mi),
-    shared_mean_pct: Math.round(shared.sum / shared.mi / 10),
     walk_block_min_pct: Math.floor(walkMin / 10),
     walk_corners: scored.length,
     walk_corners_hard: scored.filter((k) => c.walk[k] < OK).length,
     walk_corners_hard_night: scored.filter((k) => night.cw[k] != null && night.cw[k] < OK).length,
     signals: signals.length,
     signals_hard: signals.filter((k) => c.walk[k] < OK).length,
+    signals_hard_night: signals.filter((k) => night.cw[k] != null && night.cw[k] < OK).length,
     hardest_signals_19th: hardest.filter((k) => streets(k).has("19TH AVE")).length,
   };
   return figures;
@@ -150,14 +147,17 @@ const GLUE = `<script>
   document.querySelectorAll('.sm-story[data-story="comfort"]').forEach(function (box) {
     var slot = box.querySelector(".cf-story-stage"), steps = [].slice.call(box.querySelectorAll(".sm-step"));
     var frame = null, ready = false, active = 0;
-    function pad() {
+    // On a phone the step's card sits at the foot of the screen, so the map keeps everything above that card: its own
+    // height plus the 16px under it and a little air, rather than a fixed share that leaves a short card's map small.
+    function pad(i) {
       var W = window.innerWidth, H = window.innerHeight;
-      return phone() ? { top: 76, right: 12, bottom: Math.round(H * 0.42), left: 12 }
+      var card = steps[i].querySelector(".sm-step-card"), ch = card ? card.getBoundingClientRect().height : H * 0.3;
+      return phone() ? { top: 76, right: 12, bottom: Math.round(Math.min(H * 0.5, ch + 28)), left: 12 }
         : { top: 80, right: 24, bottom: 30, left: Math.max(16, W / 2 - 640) + 370 };
     }
     function send(i, duration) {
       if (!ready) return;
-      frame.contentWindow.postMessage({ type: "sfworks:comfort-state", state: JSON.parse(steps[i].getAttribute("data-state")), pad: pad(), duration: duration }, location.origin);
+      frame.contentWindow.postMessage({ type: "sfworks:comfort-state", state: JSON.parse(steps[i].getAttribute("data-state")), pad: pad(i), duration: duration }, location.origin);
     }
     function make() {
       if (frame) return;

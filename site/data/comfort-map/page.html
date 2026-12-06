@@ -163,6 +163,8 @@ html.story #map { height: 100vh; height: 100dvh; min-height: 0; }
 .skey-r span { flex: 1; position: relative; }
 .skey-r i { position: absolute; left: 0; top: 11px; transform: translateX(-50%); font-style: normal; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .skey .skey-c { display: flex; align-items: center; }
+.skey .mk { display: inline-block; margin-right: 7px; }
+html.story:not(.drawn) .skey { visibility: hidden; }
 @media (max-width: 760px) {
   .skey { top: 8px; left: 8px; right: 8px; width: auto; padding: 5px 8px 2px; font-size: 11.5px; }
 }
@@ -263,7 +265,8 @@ html.story #map { height: 100vh; height: 100dvh; min-height: 0; }
     { id: "hin", label: "High Injury Network, 2024", sub: "", mk: '<span class="mk sw" style="background:rgba(20,20,20,.55);height:6px"></span>' },
     { id: "vph", label: "Traffic at this time", mk: '<span class="mk sw" style="background:rgba(52,88,190,.6);height:6px"></span>' },
     { id: "mph", label: "Speed", mk: '<span class="mk" style="font-weight:700;font-size:11px">27</span>' },
-    { id: "fac", label: "Bike facilities and Slow Streets", sub: "Dark blue separated, light blue painted, dotted a route, dashed beside the street a Slow Street", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#1f4fa8 50%,#7fa3e6 50%);height:6px"></span>' },
+    { id: "fac", label: "Bike facilities and Slow Streets", sub: "Dark blue separated, light blue painted, dotted a route, dashed beside the street a Slow Street",
+      skey: [['<span class="mk sw" style="background:#1f4fa8;height:6px"></span>', "Separated lane or path"], ['<span class="mk sw" style="background:#7fa3e6;height:6px"></span>', "Painted lane"]], mk: '<span class="mk sw" style="background:linear-gradient(90deg,#1f4fa8 50%,#7fa3e6 50%);height:6px"></span>' },
   ];
 
   function setup() {
@@ -1183,7 +1186,7 @@ html.story #map { height: 100vh; height: 100dvh; min-height: 0; }
     var on = CTX.filter(function (c) { var x = document.getElementById("cx-" + c.id); return x && x.checked && (!c.bike || mode === "bike"); });
     el.innerHTML = '<p class="skey-t">' + (mode === "walk" ? "Walking" : "Biking") + ": % comfortable</p><div class=\"skey-r\">" +
       COLORS.map(function (c, k) { return '<span style="background:' + c + '">' + (k ? "<i>" + edge[k - 1] + "</i>" : "") + "</span>"; }).join("") + "</div>" +
-      on.map(function (c) { return '<p class="skey-c">' + (c.mk || "") + esc(c.label) + "</p>"; }).join("");
+      on.map(function (c) { return (c.skey || [[c.mk, c.label]]).map(function (r) { return '<p class="skey-c">' + (r[0] || "") + esc(r[1]) + "</p>"; }).join(""); }).join("");
   }
   function storyIdle() { return new Promise(function (res) { map.once("idle", function () { res(); }); map.triggerRepaint(); }); }
   function storySet(st, o) {
@@ -1228,6 +1231,7 @@ html.story #map { height: 100vh; height: 100dvh; min-height: 0; }
       if (e.source !== window.parent || e.origin !== location.origin || !m || m.type !== "sfworks:comfort-state") return;
       var n = ++storyN;
       storyReady.then(function () { return storySet(m.state, { padding: m.pad, duration: m.duration }); }).then(function () {
+        document.documentElement.classList.add("drawn");
         if (n === storyN) window.parent.postMessage({ type: "sfworks:comfort-idle", n: n }, location.origin);
       });
     });

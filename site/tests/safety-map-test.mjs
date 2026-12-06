@@ -1349,7 +1349,7 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   }
   const F = comfortStory.comfortFigures();
   assert.ok(F.bike_ok_miles > 0 && F.bike_ok_miles < F.bike_miles);
-  assert.ok(F.walk_corners_hard <= F.walk_corners && F.walk_corners_hard_night <= F.walk_corners && F.signals_hard <= F.signals);
+  assert.ok(F.walk_corners_hard <= F.walk_corners && F.walk_corners_hard_night <= F.walk_corners && F.signals_hard <= F.signals && F.signals_hard_night <= F.signals);
   // A comfort-only page carries its own glue and Scrollama, not the Street Safety map's data or component.
   const a = storyMod.storyAssets(["comfort"]);
   assert.ok(a.scripts.includes('.sm-story[data-story="comfort"]') && a.scripts.includes("scrollama"));

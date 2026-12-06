@@ -9,12 +9,12 @@ We scored every block and corner in San Francisco by the share of people who'd f
 <MapStory map="comfort">
 <MapStep state={{"mode": "bike"}}>
 
-At the morning peak, only {{ map.bike_ok_miles }} of the city's {{ map.bike_miles }} miles of street are comfortable to ride.
+At the morning peak, only {{ map.bike_ok_miles }} of the {{ map.bike_miles }} miles of San Francisco street you can ride on are comfortable.
 
 </MapStep>
 <MapStep state={{"mode": "bike", "ctx": ["fac"], "camera": {"bounds": [[-122.452, 37.752], [-122.392, 37.792]]}}}>
 
-Nearly all of those miles, {{ map.ok_separated_pct }}%, are separated lanes or paths. Painted lanes clear the bar on {{ map.painted_ok_pct }}% of their miles, and the {{ map.shared_miles }} miles where you share the lane with cars average {{ map.shared_mean_pct }}% comfortable. We score each kind of lane from SF residents' answers to [SFMTA's 2023 survey](https://www.sfmta.com/media/36093/download?inline).
+Nearly all of those miles, {{ map.ok_separated_pct }}%, are separated lanes or paths. Painted lanes clear the bar on only {{ map.painted_ok_pct }}% of their miles. We score each kind of lane from SF residents' answers to [SFMTA's 2023 survey](https://www.sfmta.com/media/36093/download?inline).
 
 </MapStep>
 <MapStep state={{"camera": {"center": [-122.412, 37.777], "zoom": 14.6}}}>
@@ -24,12 +24,12 @@ Walking is the other way round. Every block scores at least {{ map.walk_block_mi
 </MapStep>
 <MapStep state={{"camera": {"center": [-122.47642, 37.75424], "zoom": 16.3}, "corner": [-122.47642, 37.75424]}}>
 
-Corners with a traffic signal are the hardest: {{ map.signals_hard }} of {{ map.signals }} have a crossing that isn't comfortable. 19th Avenue has {{ map.hardest_signals_19th }} of the 10 hardest, like this one at Noriega.
+The busy corners with a traffic signal are the hardest to cross: {{ map.signals_hard }} of {{ map.signals }} have a crossing that isn't comfortable. 19th Avenue has {{ map.hardest_signals_19th }} of the 10 hardest, like this one at Noriega.
 
 </MapStep>
 <MapStep state={{"t": "nt", "camera": {"center": [-122.412, 37.777], "zoom": 14.6}}}>
 
-Late at night, when traffic is light, those corners fall from {{ map.walk_corners_hard }} to {{ map.walk_corners_hard_night }}, but comfortable miles to ride only go from {{ map.bike_ok_miles }} to {{ map.bike_ok_miles_night }}. So crossings get easier with less traffic, and riding takes a lane of your own. [Open the full map](/transportation/comfort-map/) to look up any block or corner.
+Late at night, when traffic is light, hard corners across the city fall from {{ map.walk_corners_hard }} to {{ map.walk_corners_hard_night }}, though {{ map.signals_hard_night }} of the {{ map.signals }} with a signal stay hard. Comfortable miles to ride barely move, from {{ map.bike_ok_miles }} to {{ map.bike_ok_miles_night }}, so a comfortable ride takes a lane of your own. [Open the full map](/transportation/comfort-map/) to look up any block or corner.
 
 </MapStep>
 </MapStory>

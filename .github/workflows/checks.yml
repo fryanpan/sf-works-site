@@ -68,7 +68,7 @@ jobs:
       - name: Site checks and tests
         run: npm run check
         working-directory: site
-      - name: The rush-hour traffic map colours main streets, dashed for every figure that isn't a count (thread u44k9hcf1uhw)
+      - name: The rush-hour traffic map colours main streets, dashed for every figure that isn't a count
         run: node tests/side-street-traffic-test.mjs
         working-directory: site
       - name: Cache the convenience map's route archive (a release asset; routes.json names it)

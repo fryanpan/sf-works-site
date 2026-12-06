@@ -388,12 +388,23 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     // A single click selects, but waits a moment so a double click or double tap can zoom instead (MapLibre's own
     // zoom): a second click inside the wait cancels the first and is ignored, which also covers touch, where the
     // click carries no detail count.
-    var clickTimer = null;
+    // The tap still answers at once (Bryan, 2026-12-05: "every interaction needs to feel smooth"): a tapped block is
+    // outlined and the panel says it is loading, and a second click inside the wait puts both back as they were.
+    var clickTimer = null, undoTap = null;
     map.on("click", function (e) {
-      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; return; }
+      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; if (undoTap) undoTap(); undoTap = null; return; }
       if (e.originalEvent && e.originalEvent.detail > 1) return;
-      clickTimer = setTimeout(function () { clickTimer = null; onClick(e); }, 250);
+      undoTap = tapNow(e);
+      clickTimer = setTimeout(function () { clickTimer = null; undoTap = null; onClick(e); }, 250);
     });
+    function tapNow(e) {
+      if (map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ["views-alt"] }).length) return null;
+      var h = hit(e.point); if (!h) return null;
+      var P = document.getElementById("panel"), was = P.innerHTML, src = map.getSource("pick"), had = src.serialize().data;
+      P.innerHTML = "<p class='pill'>Loading…</p>";
+      if (h.kind === "block") { var run = D.runs[h.i]; src.setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: run.length > 1 ? { type: "LineString", coordinates: run } : { type: "Point", coordinates: run[0] } }])); }
+      return function () { P.innerHTML = was; src.setData(had); };
+    }
     map.on("dblclick", function () { clearTimeout(clickTimer); });
     map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) || map.queryRenderedFeatures(e.point, { layers: ["views-alt"] }).length ? "pointer" : ""; });
     map.on("zoomend", zoomHint);

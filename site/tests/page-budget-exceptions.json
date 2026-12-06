@@ -11,8 +11,7 @@
   },
   "/transportation/comfort-map/": {
    "tti_ms": 10240,
-   "tap_ms": 800,
-   "why": "Over budget when the budgets were set on 2026-12-05 (main thread, tap response); a fix is owed."
+   "why": "Over budget when the budgets were set on 2026-12-05 (main thread); a fix is owed."
   },
   "/transportation/repaving/": {
    "tti_ms": 12300,

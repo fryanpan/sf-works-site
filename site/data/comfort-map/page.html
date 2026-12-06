@@ -79,6 +79,16 @@ dialog#about h2 { margin-top: 16px; }
 dialog#about p, dialog#about li { font-size: 13.5px; }
 dialog#about .close { position: sticky; top: 0; float: right; font: inherit; font-weight: 600; border: 1px solid var(--rule); background: var(--paper); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .zoomhint { font-size: 11.5px; color: var(--muted); display: none; }
+/* Tablet, portrait and landscape (Bryan, 2026-12-06: "start off with the map extending fully to the right on tablet").
+   Until a block or corner is picked the right column only says "Tap a block or a corner", so it steps aside and the
+   map runs to the right edge; a pick opens the detail view below, which has no right column. The map's zoom buttons
+   drop under the Share button, which now sits over the map. A touch screen up to 1400 px (a 12.9-inch iPad held
+   landscape is 1366) counts as a tablet too; a laptop at 1366 keeps its right column. */
+@media (min-width: 761px) and (max-width: 1199px), (min-width: 761px) and (max-width: 1400px) and (hover: none) and (pointer: coarse) {
+  .app:not(.detail) { grid-template-columns: 250px minmax(0, 1fr); }
+  .app:not(.detail) .panel { display: none; }
+  .app:not(.detail) .maplibregl-ctrl-top-right { top: 40px; }
+}
 /* Detail view (Bryan, 2026-12-02): "Most important thing to see is the % of people comfortable scores then map and
    detailed reasons. Then street imagery." Desktop: the written section takes the left column (scores on top, then the
    reasons), the map the top right, the street imagery the whole bottom. The panel and its wrapper step aside
@@ -157,6 +167,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       <label class="dsel">When <select id="tod"><option value="am">Weekday AM peak (6 to 9 am)</option></select></label>
       <p class="todh" id="todh" hidden></p>
       <label class="dsel">Show <select id="dist"><option value="0">All of SF</option></select></label>
+      <label class="dsel">Map <select id="lay"><option value="both">Streets and intersections</option><option value="streets">Streets only</option><option value="corners">Intersections only</option></select></label>
       </div>
       <div class="ctl-end" id="ctl-end"></div>
     </div>
@@ -189,7 +200,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     <li>Speed: SFMTA Corridor Counts mean speed where counted; a "~" marks a speed estimated from the limit.</li>
     <li>Bike facilities sit as a blue band under the comfort colour: dark blue is separated, light blue painted, light blue dotted a route, and a dark blue dashed line beside the street a Slow Street.</li>
     <li>Bicycle Comfort Index (biking only): SFMTA and Toole Design's 2023 draft, 4 to 146. Darker is less comfortable; SFMTA's plan treats over 80 as comfortable for most riders.</li>
-    <li>Corners only hides the blocks.</li>
+    <li>Map: streets and intersections, streets only, or intersections only.</li>
   </ul>
   <p>District outlines are the city's current Supervisor Districts, drawn in the 2022 redistricting (<a href="https://data.sfgov.org/d/cqbw-m5m3" target="_blank" rel="noopener">DataSF cqbw-m5m3</a>).</p>
   <h2>Street imagery</h2>
@@ -202,7 +213,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
   var BREAKS = [200, 350, 500, 600, 750, 825, 900, 950]; // per mille; the nine classes below
   var LABELS = ["Under 20%", "20 to 35%", "35 to 50%", "50 to 60%", "60 to 75%", "75 to 82%", "82 to 90%", "90 to 95%", "95% or more"];
-  var mode = "walk", cornersOnly = false, D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
+  var mode = "walk", lay = "both", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
   // Reset fits mapOpts.bounds, which follows the district in focus.
   var mapOpts = { bounds: BOUNDS, padding: function () { return 8; }, onReset: onReset };
@@ -229,7 +240,6 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
 
   var CTX = [
-    { id: "only", label: "Corners only" },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
     { id: "ksi", label: "Killed or severely injured", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#807dba,#54278f,#3f007d);height:9px"></span>' },
     { id: "inj", label: "All injuries", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#8c8c8c,#4d4d4d,#1f1f1f);height:9px"></span>' },
@@ -424,6 +434,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var q = new URLSearchParams(location.search);
     if (q.get("mode") === "bike") setMode("bike");
     if (q.get("t") && q.get("t") !== tod) setTod(q.get("t"));
+    // What the map draws (Bryan, 2026-12-06: "make it possible to see intersections only, road segments only, or
+    // both"). An old link's ctx=only was the intersections-only view.
+    var lq = q.get("lay") || ((q.get("ctx") || "").split(",").indexOf("only") >= 0 ? "corners" : "");
+    if (lq === "streets" || lq === "corners") setLay(lq);
     (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { var el = document.getElementById("cx-" + id); if (el) { el.checked = true; toggleCtx(id, true); } });
     // Every view is in the query string (Bryan, 2026-12-01): mode, d, ctx, block or corner, img, z/lat/lng.
     var hasZ = q.get("z") && isFinite(+q.get("z")) && isFinite(+q.get("lat")) && isFinite(+q.get("lng"));
@@ -449,7 +463,13 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function cornerPaint(p) {
     var scored = [">=", ["get", p], 0];
     // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger.
-    var size = p === "w" ? [[11, 3.2], [13, 5], [15, 7.5], [17, 10.5]] : [[11, 2.3], [13, 3.4], [15, 5], [17, 7]];
+    // Bryan, 2026-12-06: "make the intersection level scores less prominent when zoomed out especially to avoid
+    // overplotting". At city zoom the dots are small and faint so the block colours read first; they grow and firm up
+    // through zoom 14 and reach their full size and strength at 15.
+    var size = p === "w" ? [[11, 1.1], [13, 2], [14, 4], [15, 7.5], [17, 10.5]] : [[11, 0.9], [13, 1.6], [14, 3], [15, 5], [17, 7]];
+    // Corners with no score wait until a neighbourhood is in view, so the city view shows only the scored ones.
+    var shown = ["any", scored, ["==", ["get", "st"], 1]];
+    var fade = ["interpolate", ["linear"], ["zoom"], 11, ["case", shown, 0.35, 0], 13, ["case", shown, 0.55, 0], 14, 0.85, 15, 1];
     return {
       "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) {
         return e.concat([zr[0], ["case", ["==", ["get", "st"], 1], zr[1] * 1.15, ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
@@ -457,11 +477,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       "circle-color": ["case", scored, colorExpr(p), ["==", ["get", "st"], 2], "#c9cdd2", ["==", ["get", "st"], 1], "#ffffff", "rgba(255,255,255,0.6)"],
       // Signals: a little larger, with a grey outline, so they read apart from uncontrolled corners without drowning them out.
       "circle-stroke-color": ["case", ["==", ["get", "st"], 1], "#59626f", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "st"], 1], 0.5, scored, 0.7, 1],
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "st"], 1], 0.3, scored, 0.2, 0.5],
         14, ["case", ["==", ["get", "st"], 1], 1, scored, 0.6, 1.2], 17, ["case", ["==", ["get", "st"], 1], 1.8, scored, 0.8, 1.2]],
-      // Corners with no score wait until a neighbourhood is in view, so the city view shows the scored ones.
-      "circle-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", ["any", scored, ["==", ["get", "st"], 1]], 1, 0], 14, 1],
-      "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", ["any", scored, ["==", ["get", "st"], 1]], 1, 0], 14, 1],
+      "circle-opacity": fade,
+      "circle-stroke-opacity": fade,
     };
   }
 
@@ -470,9 +489,11 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     document.getElementById("m-walk").setAttribute("aria-pressed", m === "walk");
     document.getElementById("m-bike").setAttribute("aria-pressed", m === "bike");
     if (!map || !map.getLayer("walk")) return;
-    map.setLayoutProperty("walk", "visibility", m === "walk" && !cornersOnly ? "visible" : "none");
-    map.setLayoutProperty("bike", "visibility", m === "bike" && !cornersOnly ? "visible" : "none");
-    map.setLayoutProperty("noride", "visibility", m === "bike" && !cornersOnly ? "visible" : "none");
+    var streets = lay !== "corners";
+    map.setLayoutProperty("walk", "visibility", m === "walk" && streets ? "visible" : "none");
+    map.setLayoutProperty("bike", "visibility", m === "bike" && streets ? "visible" : "none");
+    map.setLayoutProperty("noride", "visibility", m === "bike" && streets ? "visible" : "none");
+    map.setLayoutProperty("corners", "visibility", lay !== "streets" ? "visible" : "none");
     // The BCI layer and its checkbox are for biking only (Bryan, 2026-11-30).
     document.getElementById("lb-bci").style.display = m === "bike" ? "" : "none";
     map.setLayoutProperty("bci", "visibility", m === "bike" && document.getElementById("cx-bci").checked ? "visible" : "none");
@@ -532,7 +553,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   }
 
   // ---- the URL: rewritten in place as the view changes, keeping keys this page doesn't own (cw-frame) ----
-  var OWN = ["mode", "t", "d", "ctx", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
+  var OWN = ["mode", "t", "d", "lay", "ctx", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
   function writeUrl() { clearTimeout(urlT); urlT = setTimeout(writeUrlNow, 300); }
   function writeUrlNow() {
     if (!restored) return;
@@ -541,6 +562,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (mode === "bike") q.set("mode", "bike");
     if (tod && D.meta && tod !== D.meta.period_default) q.set("t", tod);
     if (dist) q.set("d", dist);
+    if (lay !== "both") q.set("lay", lay);
     var on = CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return el && el.checked; }).map(function (c) { return c.id; });
     if (on.length) q.set("ctx", on.join(","));
     if (picked) q.set(picked.kind, picked.kind === "block" ? picked.i : picked.k);
@@ -570,6 +592,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     for (var k = COLORS.length - 1; k >= 0; k--) h += '<li><span class="sw" style="background:' + COLORS[k] + '"></span>' + LABELS[k] + "</li>";
     if (mode === "bike") h += '<li><span class="sw" style="background:repeating-linear-gradient(90deg,#9a9a9a 0 4px,transparent 4px 7px);height:2px"></span>Stairway or path, not ridden</li>';
     document.getElementById("key-blocks").innerHTML = h;
+    document.getElementById("key-blocks").hidden = lay === "corners";
+    document.getElementById("key-corners").hidden = lay === "streets";
     document.getElementById("key-corners").innerHTML =
       '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[COLORS.length - 1] + '"></span>Corner</li>' +
       '<li><span class="dot" style="background:' + COLORS[COLORS.length - 1] + ';border:1.5px solid #59626f;width:12px;height:12px;margin:0 4px 0 6px"></span>Signal</li>' +
@@ -623,7 +647,6 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     s.textContent = text;
   }
   function toggleCtx(id, on) {
-    if (id === "only") { cornersOnly = on; return setMode(mode); }
     if (id === "bci") return vis("bci", on && mode === "bike");
     if (id === "vph") return vis("vph", on);
     if (id === "mph") { vis("spd", on); return zoomHint(); }
@@ -631,10 +654,16 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     loadCtx().then(function () { vis(id, on); if (id === "ksi" || id === "inj") vis(id + "-heat", on); });
   }
 
+  function setLay(v) {
+    lay = v;
+    document.getElementById("lay").value = v;
+    setMode(mode);
+  }
+
   function hit(pt) {
-    var c = sfMap.near(map, pt, ["corners"]);
+    var c = lay === "streets" ? [] : sfMap.near(map, pt, ["corners"]);
     if (c.length) return { kind: "corner", k: c[0].properties.k };
-    var f = sfMap.near(map, pt, mode === "walk" ? ["walk"] : ["bike", "noride"]);
+    var f = lay === "corners" ? [] : sfMap.near(map, pt, mode === "walk" ? ["walk"] : ["bike", "noride"]);
     if (f.length) return { kind: "block", i: f[0].properties.i };
     return null;
   }
@@ -1049,6 +1078,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   for (var n = 1; n <= 11; n++) ds.insertAdjacentHTML("beforeend", '<option value="' + n + '">District ' + n + "</option>");
   ds.addEventListener("change", function () { setDist(+ds.value, true); });
   document.getElementById("tod").addEventListener("change", function (e) { setTod(e.target.value); });
+  document.getElementById("lay").addEventListener("change", function (e) { setLay(e.target.value); });
   // Share the view: the URL already carries mode, time, district, layers, the selection, the photo and the map view.
   // The controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense them on
   // mobile when I scroll down. Want to have easy access and know what I'm looking at"). Once the controls (ctl) start

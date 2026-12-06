@@ -15,7 +15,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { markdown } from "../content.mjs";
-import { footnotes } from "../footnotes.mjs";
+import { footnotes, FOOTNOTE_UI } from "../footnotes.mjs";
 import { postCredits, sfwCss } from "../bike-blocks.mjs";
 import { sfworksBlocks } from "../sfworks-blocks.mjs";
 import { ABOUT_DATA, BIKE_DATA_READ } from "../transportation.mjs";
@@ -60,6 +60,7 @@ ${markdown(text)}
 ${markdown(postCredits([...new Set(used)]))}
 ${references}
 </article>
+${references ? FOOTNOTE_UI : ""}
 ${scripts.join("\n")}`,
   });
 }

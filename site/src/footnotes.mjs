@@ -76,11 +76,17 @@ export function extractFootnotes(md) {
   return { text: out.join("\n"), notes };
 }
 
+// A link in a note opens in a new tab, so a reader who follows a source from
+// the margin or the popover keeps their place in the article (Bryan,
+// 2026-12-06: "letting you click through and open a page in a new tab"). A
+// link to a place on the same page (#...) stays in the tab.
+const newTab = (html) => html.replace(/<a\b(?![^>]*\starget=)([^>]*?\shref="(?!#)[^"]*")/g, '<a$1 target="_blank" rel="noopener"');
+
 // One note's HTML, without the back link.
 export function renderNote(note) {
   const paras = note.split(/\n[ \t]*\n/).map((p) => p.trim()).filter(Boolean);
-  if (paras.length <= 1) return markdown(note).replace(/^<p>|<\/p>$/g, "");
-  return markdown(note);
+  if (paras.length <= 1) return newTab(markdown(note).replace(/^<p>|<\/p>$/g, ""));
+  return newTab(markdown(note));
 }
 
 // Pandoc inline notes, as the board's docs write them: `text^[the note]`, with
@@ -128,3 +134,156 @@ export function footnotes(md, { name = "footnotes" } = {}) {
     : "";
   return { text, references, order, notes };
 }
+
+// How a reader meets a note without leaving their place (Bryan, 2026-12-06:
+// "they should open in the margin on desktop and on mobile in popover without
+// losing your place in the article"). The page carries the numbered list at
+// the end as plain links, so with no script a marker still jumps to its note.
+// The script then upgrades it:
+//
+// - Where the right margin has room for a column of notes, each note sits in
+//   it beside its first marker, as Tufte CSS's sidenotes do. They are placed
+//   by script rather than by Tufte's CSS float because a marker can sit in a
+//   table cell, whose scroll box would clip a float; a note slides down past
+//   the one above it and past any wide figure that reaches into the margin.
+// - Elsewhere a marker opens the note in a native popover (popover="auto"),
+//   just under the marker or above it when there is no room below, so the page
+//   does not scroll; a tap outside it or Escape closes it, as the browser does
+//   for any auto popover. A browser without popovers keeps the jump.
+export const FOOTNOTE_UI = `<style>
+.post.fn-side { position: relative; }
+.fn-side-note { position: absolute; font-size: 0.8rem; line-height: 1.45; color: var(--muted); transition: color 0.2s; }
+.fn-side-note p { margin: 0 0 6px; }
+.fn-side-note .fn-n, .fn-pop .fn-n { font-weight: 700; color: var(--ink); margin-right: 4px; }
+.fn-side-note.fn-hot { color: var(--ink); }
+.fn-pop { position: absolute; inset: auto; margin: 0; box-sizing: border-box; width: min(360px, calc(100vw - 16px)); max-height: 45vh; overflow: auto;
+  padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16); font-size: 0.9rem; line-height: 1.5; }
+.fn-pop p { margin: 0 0 8px; }
+.fn-pop > :last-child { margin-bottom: 0; }
+</style>
+<script>
+(function () {
+  var art = document.querySelector("article.post");
+  var list = art && art.querySelector("ol.fn-list");
+  if (!list) return;
+  var refs = [].slice.call(art.querySelectorAll('sup.fn > a[href^="#fn-"]'));
+  var GAP = 32, MIN = 170, MAX = 280;
+  function noteHTML(a) {
+    var li = document.getElementById(a.getAttribute("href").slice(1));
+    if (!li) return null;
+    var c = li.cloneNode(true);
+    var back = c.querySelector('a[aria-label="Back to text"]');
+    if (back) back.remove();
+    return '<span class="fn-n">' + a.textContent + "</span>" + c.innerHTML.trim();
+  }
+  // One margin note per footnote, beside its first marker.
+  var side = [], seen = {};
+  refs.forEach(function (a) {
+    var id = a.getAttribute("href");
+    if (seen[id]) return;
+    var html = noteHTML(a);
+    if (html == null) return;
+    var n = document.createElement("aside");
+    n.className = "fn-side-note";
+    n.innerHTML = html;
+    n.hidden = true;
+    art.appendChild(n);
+    seen[id] = n;
+    side.push({ a: a, n: n });
+  });
+  var mode = "";
+  function layout() {
+    var box = art.getBoundingClientRect();
+    var room = document.documentElement.clientWidth - box.right - GAP - 16;
+    var on = room >= MIN && side.length > 0;
+    if (on !== (mode === "side")) {
+      mode = on ? "side" : "pop";
+      art.classList.toggle("fn-side", on);
+      side.forEach(function (s) { s.n.hidden = !on; });
+    }
+    if (!on) return;
+    var w = Math.min(MAX, room);
+    // Anything in the article that reaches into the margin, such as a wide figure.
+    var blocks = [];
+    [].forEach.call(art.querySelectorAll("figure, iframe, img, svg, table, div:not(.fn-side-note)"), function (el) {
+      if (el.closest(".fn-side-note")) return;
+      var r = el.getBoundingClientRect();
+      if (r.height && r.right > box.right + 4) blocks.push([r.top - box.top - 8, r.bottom - box.top + 8]);
+    });
+    var floor = -Infinity;
+    side.forEach(function (s) {
+      s.n.style.width = w + "px";
+      s.n.style.left = box.width + GAP + "px";
+      var h = s.n.offsetHeight;
+      var y = Math.max(s.a.getBoundingClientRect().top - box.top - 4, floor);
+      for (var moved = true; moved;) {
+        moved = false;
+        blocks.forEach(function (b) { if (y < b[1] && y + h > b[0]) { y = b[1]; moved = true; } });
+      }
+      s.n.style.top = y + "px";
+      floor = y + h + 12;
+    });
+  }
+  var pending = 0;
+  function soon() { if (!pending) pending = requestAnimationFrame(function () { pending = 0; layout(); }); }
+  layout();
+  addEventListener("resize", soon);
+  addEventListener("load", soon);
+  if (window.ResizeObserver) new ResizeObserver(soon).observe(art);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
+
+  var canPop = typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype;
+  var pop = null, openFor = null, closedAt = 0, closedFor = null;
+  if (canPop) {
+    pop = document.createElement("div");
+    pop.className = "fn-pop";
+    pop.setAttribute("popover", "auto");
+    pop.setAttribute("role", "note");
+    document.body.appendChild(pop);
+    pop.addEventListener("beforetoggle", function (e) {
+      if (e.newState === "closed") { closedAt = Date.now(); closedFor = openFor; openFor = null; }
+    });
+  }
+  function place(a) {
+    var r = a.getBoundingClientRect();
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var vw = document.documentElement.clientWidth;
+    var below = r.bottom + 6 + h <= innerHeight || r.top - 6 - h < 0;
+    var top = below ? r.bottom + 6 : r.top - 6 - h;
+    var left = Math.max(8, Math.min(r.left - 16, vw - w - 8));
+    pop.style.top = top + scrollY + "px";
+    pop.style.left = left + scrollX + "px";
+  }
+  art.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('sup.fn > a[href^="#fn-"]');
+    if (!a) return;
+    var id = a.getAttribute("href");
+    if (mode === "side" && seen[id]) {
+      e.preventDefault();
+      var n = seen[id];
+      n.classList.add("fn-hot");
+      setTimeout(function () { n.classList.remove("fn-hot"); }, 1600);
+      return;
+    }
+    if (!pop) return;
+    var html = noteHTML(a);
+    if (html == null) return;
+    e.preventDefault();
+    // A tap on the open note's own marker closes it (the light dismiss has
+    // just done so) rather than opening it again.
+    if (closedFor === a && Date.now() - closedAt < 400) return;
+    if (openFor === a) { pop.hidePopover(); return; }
+    if (openFor) pop.hidePopover();
+    pop.innerHTML = html;
+    pop.showPopover();
+    openFor = a;
+    place(a);
+  });
+  art.addEventListener("mouseover", function (e) {
+    var a = mode === "side" && e.target.closest && e.target.closest('sup.fn > a[href^="#fn-"]');
+    var n = a && seen[a.getAttribute("href")];
+    if (n) { n.classList.add("fn-hot"); a.addEventListener("mouseleave", function () { n.classList.remove("fn-hot"); }, { once: true }); }
+  });
+})();
+</script>`;

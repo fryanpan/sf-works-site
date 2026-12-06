@@ -166,14 +166,13 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   .dv-head { order: 1; } .dv-rows { order: 2; } .dv-img { order: 3; }
 }
 /* Layers (buildCtx()) and the corner style (cornerStyleControls(), Advanced). */
-.ctx .lyr-note { font-size: 11.5px; color: var(--muted); margin: -2px 0 6px; }
 .ctx label.sub-row { margin-left: 18px; }
 .ctx .tkey[hidden] { display: none; }
 .ctx .tkey { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); margin: 2px 0 0; flex-wrap: wrap; }
 .ctx .tkey i { display: inline-block; height: 8px; width: 16px; }
 .ctx .tkey b { display: inline-block; background: #4b6a8f; width: 18px; border-radius: 2px; }
 details.adv { margin: 6px 0 0; font-size: 12px; }
-details.adv > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 2px 0; }
+details.adv > summary { cursor: pointer; color: var(--grey-dark); font-weight: 600; padding: 2px 0; }
 details.adv .ar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 34px; align-items: center; gap: 4px; margin: 3px 0; }
 details.adv .ar input { width: 100%; accent-color: var(--grey-dark); }
 details.adv .ar output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
@@ -312,7 +311,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // The layers, in stacking order (the layer stack, below buildCtx()): ids are the URL's ctx keys, kept from the older list where the
   // layer is the same thing ("fac" is the bike network, "vph" the traffic view) so old links and the story still work.
   var CTX = [
-    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:rgba(40,40,40,.32);height:9px"></span>' },
+    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#c9c9c9;height:9px"></span>' },
     { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#807dba,#3f007d);height:9px"></span>' },
     { id: "cmf", label: "Comfort scores", top: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#faaa49,#1c7c62,#0d275c);height:6px"></span>' },
     { id: "vph", label: "Traffic and speed instead", top: true },
@@ -736,7 +735,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
 
   function buildCtx() {
-    document.getElementById("ctx").innerHTML = '<p class="lyr-note">Each draws over the one above it.</p>' + CTX.map(function (c) {
+    document.getElementById("ctx").innerHTML = CTX.map(function (c) {
       var mk = c.id === "vph" ? "" : (c.mk || "");
       return '<label id="lb-' + c.id + '"' + (c.bike ? ' style="display:none"' : "") + (c.id === "vph" ? ' class="sub-row"' : "") + '><input type="checkbox" id="cx-' + c.id + '"' + (c.id === "cmf" ? " checked" : "") + "><span>" + mk + '<span id="lt-' + c.id + '">' + esc(c.label) + "</span>" + (c.sub ? '<span class="sub" id="ls-' + c.id + '">' + esc(c.sub) + "</span>" : "") +
         (c.id === "vph" ? '<span class="tkey" id="tkey" hidden></span>' : "") + "</span></label>";
@@ -786,6 +785,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       "heatmap-weight": ["case", ["<=", ["get", "l"], 1], 3, 1], "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 1.2],
       "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 14], "heatmap-opacity": HEAT_FADE,
       "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(218,218,235,0)", 0.15, "rgba(188,189,220,0.6)", 0.4, "#9e9ac8", 0.7, "#6a51a3", 1, "#3f007d"] } }, "vph");
+    map.addLayer({ id: "inj-halo", type: "circle", source: "inj", minzoom: 13.9, layout: { visibility: "none" }, paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 3.5, 2.6], 17, ["case", ["<=", ["get", "l"], 1], 6, 4.5]],
+      "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 2.6, 17, 3.4],
+      "circle-opacity": DOT_FADE(0.95), "circle-stroke-opacity": DOT_FADE(0.95) } }, "moves-halo");
     map.addLayer({ id: "inj", type: "circle", source: "inj", minzoom: 13.9, layout: { visibility: "none" }, paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 3.5, 2.6], 17, ["case", ["<=", ["get", "l"], 1], 6, 4.5]],
       "circle-color": ["case", ["<=", ["get", "l"], 1], "#3f007d", "rgba(0,0,0,0)"],
@@ -799,14 +802,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (t) t.textContent = "Injuries to people " + (mode === "walk" ? "walking" : "biking");
     if (!map.getLayer("inj")) return;
     var f = ["==", ["get", "u"], mode === "walk" ? 0 : 1];
-    map.setFilter("inj", f); map.setFilter("inj-heat", f);
+    map.setFilter("inj", f); map.setFilter("inj-halo", f); map.setFilter("inj-heat", f);
   }
   // Comfort, traffic and speed, or neither, on top of the HIN and injuries.
   function setTop(t) {
     topLay = t === "traffic" || t === "none" ? t : "comfort";
     document.getElementById("cx-cmf").checked = topLay === "comfort";
     document.getElementById("cx-vph").checked = topLay === "traffic";
-    document.getElementById("tkey").hidden = top !== "traffic";
+    document.getElementById("tkey").hidden = topLay !== "traffic";
     document.querySelector(".keys").classList.toggle("no-cmf", topLay !== "comfort");
     vis("vph", topLay === "traffic");
     setMode(mode);
@@ -818,11 +821,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       var inj = x.injuries;
       map.addSource("hin", { type: "geojson", data: sfMap.collection(sfMap.features(sfMap.decode(x.hin))) });
       map.addSource("sig", { type: "geojson", data: sfMap.collection(sfMap.points(x.signals).map(function (p) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } }; })) });
-      // the HIN: a wide translucent grey band under everything, so the line on top keeps its colour (a casing)
-      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "rgba(40,40,40,0.32)", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 13, 8, 15, 14, 17, 24] } }, "vph");
+      // the HIN: a wide opaque light grey band under everything (opaque, so overlapping pieces don't bead at the joints), so the line on top keeps its colour (a casing)
+      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#c9c9c9", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 13, 8, 15, 14, 17, 24] } }, "vph");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");
       injuryLayers(inj);
-      setSub("inj", inj.from.slice(0, 4) + " to " + inj.to.slice(0, 7) + "; rings at street zoom, filled if killed or severely injured");
+      setSub("inj", inj.from.slice(0, 4) + " to " + inj.to.slice(0, 7));
       return x;
     });
     return ctxData;
@@ -838,7 +841,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (id === "cmf") return setTop(on ? "comfort" : topLay === "comfort" ? "none" : topLay);
     if (id === "vph") return setTop(on ? "traffic" : topLay === "traffic" ? "none" : topLay);
     if (id === "fac") return vis("fac", on);
-    loadCtx().then(function () { vis(id, on); if (id === "inj") vis("inj-heat", on); });
+    loadCtx().then(function () { vis(id, on); if (id === "inj") { vis("inj-heat", on); vis("inj-halo", on); } });
   }
 
   // ---- intersections against streets: three styles and Advanced (Bryan, 2026-12-06: "try

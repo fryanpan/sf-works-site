@@ -205,6 +205,7 @@ async function comfortLayers(browser, prof) {
   await tick("vph", true);
   r = await at(13.5, -122.42, 37.765);
   check(r.vph > 0 && r.walk === 0 && r.corners === 0, `${prof.label}: Traffic and speed replaces the comfort scores (${r.vph} traffic lines, ${r.walk} blocks, ${r.corners} corners)`);
+  check(await page.evaluate(() => { const k = document.getElementById("tkey"); return !k.hidden && k.getBoundingClientRect().height > 0; }), `${prof.label}: the traffic view shows its key`);
   const w = await page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getPaintProperty("vph", "line-width")));
   check(w.includes('"mph"'), `${prof.label}: the traffic layer's width is speed`);
   await tick("vph", false);

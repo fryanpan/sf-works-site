@@ -56,15 +56,24 @@ test("the busy-block count the text prints is the full map's own", () => {
   assert.equal(f.residential_over, D.fig.over, "the full map's headline");
 });
 
-test("Laguna St still has more busy blocks than any other side street, as step 2 says", () => {
+test("most of Laguna St's busy blocks take SF-CHAMP's figure, as step 2 says", () => {
   const f = figures();
-  assert.match(md, /Laguna St is busy on \{\{ map\.over_on_laguna_st \}\} blocks, more than any other side street/);
-  assert.equal(f.over_on_laguna_st, f.busiest_street_over);
+  assert.match(md, /Laguna St is busy for \{\{ map\.over_on_laguna_st \}\} blocks, most of them on SF-CHAMP's figures/);
+  assert.ok(2 * f.champ_on_laguna_st > f.over_on_laguna_st, `${f.champ_on_laguna_st} of ${f.over_on_laguna_st}`);
 });
 
-test("the busy and quiet counted blocks have requests at rates within 5 points, as step 5 says 'about the same'", () => {
-  const f = figures();
-  assert.ok(Math.abs(f.counted_busy_request_pct - f.counted_quiet_request_pct) <= 5);
+test("the marked steps name a mark the map draws, and their counts are the summary's", () => {
+  const marks = steps.map((s) => s.state.mark).filter(Boolean);
+  assert.deepEqual(marks.sort(), ["hurt", "request"]);
+  for (const m of marks) assert.ok(TM.MARKS[m], m);
+  const f = figures();   // throws if the marked blocks differ from meta.json's counts
+  assert.match(md, /\{\{ map\.residential_over_with_injury \}\} busy blocks had someone hurt mid-block/);
+  assert.ok(f.residential_over_with_injury < f.residential_over / 2, "only a minority hurt mid-block");
+});
+
+test("every key label is five words or fewer", () => {
+  const h = TM.keyHtml({ ...TM.DEFAULTS, requests: true, injuries: true, street: "Laguna St" }) + TM.keyHtml({ ...TM.DEFAULTS, focus: "busy", mark: "hurt" }) + TM.keyHtml({ ...TM.DEFAULTS, focus: "busy", mark: "request" });
+  for (const t of h.replace(/<[^>]+>/g, "\n").split("\n").map((x) => x.trim()).filter(Boolean)) assert.ok(t.split(/\s+/).length <= 5, t);
 });
 
 test("the page builds one traffic map, with the shared layout and its own scripts", () => {
@@ -81,7 +90,7 @@ test("the page builds one traffic map, with the shared layout and its own script
 
 test("the key names every layer a step turns on", () => {
   const h = TM.keyHtml({ ...TM.DEFAULTS, requests: true, injuries: true });
-  for (const w of ["Cars a minute at rush hour", "Built", "Accepted, not built", "Not yet reviewed", "People hurt since 2021"]) assert.ok(h.includes(w), w);
+  for (const w of ["Rush-hour cars a minute", "Built", "Accepted, not built", "Not yet reviewed", "People hurt since 2021"]) assert.ok(h.includes(w), w);
   assert.ok(!TM.keyHtml(TM.DEFAULTS).includes("Built"), "no request key while requests are off");
 });
 

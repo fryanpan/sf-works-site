@@ -5,7 +5,10 @@
 //   view       "residential" (default) or "counted", the full map's two views
 //   requests   true to show the speed hump request dots
 //   injuries   true to show the people hurt since 2021, as the full map's heat layer
-//   focus      "busy" to fade every block at 2 cars a minute or under, so the busy ones carry the picture
+//   focus      "busy" to fade every block at 2 cars a minute or under, so the busy ones carry the picture; the key
+//              then lists only the classes over 2 a minute
+//   mark       "hurt" or "request": of the busy blocks, keep only those with someone hurt mid-block since 2021 (p[3],
+//              the full map's mid-block rule) or with a speed hump request, and fade the rest
 //   street     a street name ("Laguna St"): its blocks drawn over a wide pale halo, named in the key
 //   camera     {center: [lng, lat], zoom}; without it the step frames the whole city
 //
@@ -21,7 +24,8 @@
   var RC = ["#4269d0", "#efb118", "#efb118"], RL = ["Built", "Accepted, not built", "Not yet reviewed"];
   var HEAT = ["#f6e8c3", "#dfc27d", "#bf812d", "#8c510a"];
   var HALO = "#9fd3c7";   // a calm teal, apart from the purple ramp, the request dots and the heat ramp
-  var DEFAULTS = { view: "residential", requests: false, injuries: false, focus: null, street: null, camera: null };
+  var DEFAULTS = { view: "residential", requests: false, injuries: false, focus: null, mark: null, street: null, camera: null };
+  var MARKS = { hurt: "Faded: nobody hurt mid-block", request: "Faded: no hump request" };
 
   function merge(s) {
     var o = {};
@@ -31,15 +35,18 @@
 
   // The key for a state: the traffic ramp, then each layer that is on. Plain HTML, so a phone can carry it in a card.
   function keyHtml(cur) {
-    var res = cur.view !== "counted";
-    var h = '<p class="tm-key-h">Cars a minute at rush hour</p><ul class="tm-ramp">' +
-      VC.map(function (c, i) { return '<li><i style="background:' + c + '"></i>' + VL[i] + "</li>"; }).join("") + "</ul>";
-    if (res) h += '<p class="tm-key-n"><i class="tm-dash"></i>Dashed: modelled, not counted</p><p class="tm-key-n"><i class="tm-sw" style="background:' + GREY + '"></i>Grey: bus or main street</p>';
+    // In busy focus the quiet classes, the dashed estimates and the grey streets are faded traces, so the key leaves
+    // them out and keeps to what the step is showing.
+    var res = cur.view !== "counted", busy = cur.focus === "busy", from = busy ? 2 : 0;
+    var h = '<p class="tm-key-h">Rush-hour cars a minute</p><ul class="tm-ramp">' +
+      VC.slice(from).map(function (c, i) { return '<li><i style="background:' + c + '"></i>' + VL[i + from] + "</li>"; }).join("") + "</ul>";
+    if (res && !busy) h += '<p class="tm-key-n"><i class="tm-dash"></i>Dashed: our estimate</p><p class="tm-key-n"><i class="tm-sw" style="background:' + GREY + '"></i>Grey: bus or main street</p>';
+    if (MARKS[cur.mark]) h += '<p class="tm-key-n"><i class="tm-sw" style="background:' + VC[3] + ';opacity:0.22"></i>' + MARKS[cur.mark] + "</p>";
     if (cur.street) h += '<p class="tm-key-n"><i class="tm-halo"></i>' + String(cur.street).replace(/[&<>"]/g, "") + "</p>";
     if (cur.requests) h += '<ul class="tm-dots">' + RL.map(function (l, i) {
       return '<li><i style="' + (i < 2 ? "background:" + RC[i] : "background:#fff;border:2px solid " + RC[i] + ";width:7px;height:7px") + '"></i>' + l + "</li>";
     }).join("") + "</ul>";
-    if (cur.injuries) h += '<p class="tm-key-n"><i class="tm-heat" style="background:linear-gradient(90deg,' + HEAT.join(",") + ')"></i>People hurt since 2021, denser is darker</p>';
+    if (cur.injuries) h += '<p class="tm-key-n"><i class="tm-heat" style="background:linear-gradient(90deg,' + HEAT.join(",") + ')"></i>People hurt since 2021</p>';
     return h;
   }
 
@@ -70,7 +77,8 @@
       map.setPaintProperty("st", "line-color", ["match", k, 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], VC[4]]);
       map.setPaintProperty("st", "line-width", ["interpolate", ["linear"], ["zoom"], 11, ["match", k, 0, 0.8, 1, 1, 4, 2.4, 1.8], 14, ["match", k, 0, 1.6, 1, 2, 4, 4, 3.2], 17, ["match", k, 0, 4, 1, 5, 4, 9, 7]]);
       // Busy: the blocks at 2 a minute or under fade to a trace, and so does every modelled block, which no total counts.
-      map.setPaintProperty("st", "line-opacity", busy ? ["case", [">=", k, 2], 1, 0.18] : 1);
+      var mk = MARKS[cur.mark] ? (cur.mark === "hurt" ? "h" : "r") : null;
+      map.setPaintProperty("st", "line-opacity", !busy ? 1 : mk ? ["case", ["all", [">=", k, 2], ["==", ["get", mk], 1]], 1, [">=", k, 2], 0.22, 0.1] : ["case", [">=", k, 2], 1, 0.18]);
       map.setPaintProperty("st-mod", "line-opacity", busy ? 0.15 : 0.8);
       map.setPaintProperty("st-grey", "line-opacity", busy ? 0.5 : 1);
       map.setLayoutProperty("req", "visibility", cur.requests ? "visible" : "none");
@@ -92,10 +100,11 @@
       map = sfMap.create(el, { bounds: D.bounds, padding: function () { return 4; }, cooperative: false, interactive: false });
       if (!map) { failed(new Error("no WebGL")); return; }
       map.on("load", function () {
-        var b = sfMap.under(map), runs = sfMap.decode(D.lines);
+        var b = sfMap.under(map), runs = sfMap.decode(D.lines), asked = {};
+        D.req.forEach(function (r) { if (r[5] >= 0) asked[r[5]] = 1; });
         var w = function (a, c, d) { return ["interpolate", ["linear"], ["zoom"], 11, a, 14, c, 17, d]; };
         map.addSource("st", { type: "geojson", data: sfMap.collection(sfMap.features(runs).map(function (f, i) {
-          f.properties = { i: i, c: D.p[i][0], a: D.p[i][7], m: D.p[i][2] === 4 ? 1 : 0, n: D.p[i][6][0] }; return f; })) });
+          f.properties = { i: i, c: D.p[i][0], a: D.p[i][7], m: D.p[i][2] === 4 ? 1 : 0, n: D.p[i][6][0], h: D.p[i][3] > 0 ? 1 : 0, r: asked[i] || 0 }; return f; })) });
         map.addLayer({ id: "st-grey", type: "line", source: "st", filter: ["all", ["<", ["get", "c"], 0], [">=", ["get", "c"], -2]], paint: { "line-color": GREY, "line-width": w(0.6, 1.2, 3) } }, b);
         map.addLayer({ id: "st-mod", type: "line", source: "st", filter: ["all", ["==", ["get", "m"], 1], [">=", ["get", "c"], 0]],
           paint: { "line-color": ["match", ["get", "c"], 0, VC[0], 1, VC[1], 2, VC[2], 3, VC[3], VC[4]], "line-opacity": 0.8, "line-dasharray": [1.6, 1.1],
@@ -127,5 +136,5 @@
     return { setState: setState, ready: ready, map: function () { return map; }, state: function () { return cur; } };
   }
 
-  window.TrafficMap = { create: create, keyHtml: keyHtml, DEFAULTS: DEFAULTS, colours: { VC: VC, GREY: GREY, RC: RC, HEAT: HEAT } };
+  window.TrafficMap = { create: create, keyHtml: keyHtml, DEFAULTS: DEFAULTS, MARKS: MARKS, colours: { VC: VC, GREY: GREY, RC: RC, HEAT: HEAT } };
 })();

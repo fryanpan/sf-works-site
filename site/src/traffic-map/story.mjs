@@ -39,9 +39,10 @@ let cache = null;
  * counted here from data.json the way the full map counts its key:
  *   residential_over_4        residential blocks with a figure of their own at over 4 cars a minute (the two darkest classes)
  *   over_on_<street>          a street's residential blocks over 2 a minute ("over_on_laguna_st")
+ *   champ_on_<street>         how many of those take their figure from SFCTA's SF-CHAMP model (p[2] 1)
  *   busiest_street_over       the most busy blocks on any one street
- *   counted_busy_request_pct, counted_quiet_request_pct
- *                             the share of counted residential blocks, over and at or under 2 a minute, with a hump request
+ * and checks that the blocks a step marks ("mark": "hurt" or "request", which map.js draws from p[3] and req) are the
+ * ones meta.json counts.
  */
 export function figures() {
   if (cache) return cache;
@@ -51,12 +52,19 @@ export function figures() {
   const own = D.p.filter((p) => p[0] >= 0 && p[2] !== 4);
   f.residential_over_4 = own.filter((p) => p[0] >= 3).length;
   const by = {};
-  for (const p of own) if (p[0] >= 2) by[slug(D.names[p[6][0]])] = (by[slug(D.names[p[6][0]])] || 0) + 1;
-  for (const [k, n] of Object.entries(by)) f[`over_on_${k}`] = n;
+  const champ = {};
+  for (const p of own) if (p[0] >= 2) {
+    const k = slug(D.names[p[6][0]]);
+    by[k] = (by[k] || 0) + 1;
+    if (p[2] === 1) champ[k] = (champ[k] || 0) + 1;
+  }
+  for (const [k, n] of Object.entries(by)) { f[`over_on_${k}`] = n; f[`champ_on_${k}`] = champ[k] || 0; }
   f.busiest_street_over = Math.max(...Object.values(by));
-  const r = M.residential.by_source_request_rate.measured;
-  f.counted_busy_request_pct = Math.round((100 * r.over[0]) / r.over[1]);
-  f.counted_quiet_request_pct = Math.round((100 * r.under[0]) / r.under[1]);
+  // The marks map.js draws must be the summary's counts, or the map and the sentence beside it disagree.
+  const asked = new Set(D.req.map((r) => r[5]).filter((k) => k >= 0));
+  const busyIdx = D.p.map((p, i) => [p, i]).filter(([p]) => p[0] >= 2 && p[2] !== 4);
+  if (busyIdx.filter(([p]) => p[3] > 0).length !== M.residential.over_with_injury) throw new Error("side-street-traffic: busy blocks hurt mid-block differ from meta.json's over_with_injury");
+  if (busyIdx.filter(([, i]) => asked.has(i)).length !== M.residential.over_with_request) throw new Error("side-street-traffic: busy blocks with a request differ from meta.json's over_with_request");
   // The two the build checks against the totals: the key's count must be the summary's.
   if (own.filter((p) => p[0] >= 2).length !== M.residential.over) throw new Error("side-street-traffic: data.json's busy blocks differ from meta.json's residential.over");
   cache = f;

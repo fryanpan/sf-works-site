@@ -72,9 +72,13 @@ export function mapPage(dir, { edits = [], fill = {} }) {
   if (PERSON.test(html)) throw new Error(`${dir}/page.html: a person's name is left after the comments were taken out`);
   // The way back to the site sits above the <h1>. No Draft tag here: the <h1> already ends "(Draft)" (draftTitle), and
   // saying it twice fails the tool guide's one-place-per-fact check.
-  const h1 = html.indexOf("<h1");
+  // A template whose <h1> sits away from its controls (the convenience map's, over its maps) marks the bar's place
+  // with <!--crumb-->.
+  const mark = html.indexOf("<!--crumb-->");
+  const h1 = mark >= 0 ? mark : html.indexOf("<h1");
   if (h1 < 0) throw new Error(`${dir}/page.html: no <h1>`);
-  return `${html.slice(0, h1)}<p class="sfw-crumb"><a href="/">SF Works</a> › <a href="/transportation">Mobility</a></p>\n      ${html.slice(h1)}`;
+  const rest = mark >= 0 ? html.slice(mark + "<!--crumb-->".length) : html.slice(h1);
+  return `${html.slice(0, h1)}<p class="sfw-crumb"><a href="/">SF Works</a> › <a href="/transportation">Mobility</a></p>\n      ${rest}`;
 }
 
 // ---- Each map's own About page ----------------------------------------------------------------------------------

@@ -1319,4 +1319,42 @@ test("a Muni story fills its figures from its own data and checks each step's st
   assert.match(a.dates[0], /^\d{4}-\d{2}-\d{2}$/);
 });
 
+// The comfort story (content/transportation/comfort-map/story.md) frames the Walking and Biking Comfort Map, whose
+// page takes each step's state in its story mode (tools/travel/comfort-map.html, the story mode section).
+const storyMod = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
+const comfortStory = await import(path.join(ROOT, "site/src/comfort-map/story.mjs"));
+test("a comfort story frames the comfort map, with steps its story mode reads and figures from its data", () => {
+  const md = fs.readFileSync(path.join(ROOT, "site/content/transportation/comfort-map/story.md"), "utf8");
+  const { text, stories, maps } = storyMod.mapStories(md, "story.md");
+  assert.equal(stories, 1);
+  assert.deepEqual(maps, ["comfort"]);
+  // The frame is made by script, so a reader without JavaScript reads the steps and never loads the map.
+  assert.ok(!text.includes("<iframe"));
+  assert.ok(text.includes('data-comfort="/transportation/comfort-map/?story"'));
+  assert.ok(!/\{\{/.test(text), "every {{ map.<key> }} is filled");
+  // Every key a step sets is one the map's story mode reads, and every value is one it accepts.
+  const page = fs.readFileSync(path.join(ROOT, "site/data/comfort-map/page.html"), "utf8");
+  assert.equal(page, fs.readFileSync(path.join(ROOT, "tools/travel/comfort-map.html"), "utf8"), "page.html is the template, as comfort-map.py --site copies it");
+  for (const t of ["sfworks:comfort-state", "sfworks:comfort-ready", "sfworks:comfort-idle"]) assert.ok(page.includes(t), `the map's story mode handles ${t}`);
+  const meta = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/comfort-map/meta.json"), "utf8"));
+  const ctxIds = [...page.matchAll(/\{ id: "(\w+)", label:/g)].map((m) => m[1]);
+  const block = md.slice(md.indexOf("<MapStory"), md.indexOf("</MapStory>"));
+  for (const { state } of storyMod.parseSteps(block, "story.md")) {
+    for (const k of Object.keys(state)) assert.ok(["mode", "t", "d", "lay", "ctx", "camera", "corner"].includes(k), `a step sets "${k}", which the map doesn't read`);
+    if (state.mode) assert.ok(["walk", "bike"].includes(state.mode));
+    if (state.t) assert.ok(meta.periods.some((p) => p.id === state.t), `no time of day "${state.t}"`);
+    if (state.lay) assert.ok(["both", "streets", "corners"].includes(state.lay));
+    for (const c of state.ctx || []) assert.ok(ctxIds.includes(c), `no context layer "${c}"`);
+    if (state.camera) assert.ok(state.camera.bounds || (state.camera.center && state.camera.zoom));
+  }
+  const F = comfortStory.comfortFigures();
+  assert.ok(F.bike_ok_miles > 0 && F.bike_ok_miles < F.bike_miles);
+  assert.ok(F.walk_corners_hard <= F.walk_corners && F.walk_corners_hard_night <= F.walk_corners && F.signals_hard <= F.signals);
+  // A comfort-only page carries its own glue and Scrollama, not the Street Safety map's data or component.
+  const a = storyMod.storyAssets(["comfort"]);
+  assert.ok(a.scripts.includes('.sm-story[data-story="comfort"]') && a.scripts.includes("scrollama"));
+  assert.ok(!a.scripts.includes("SafetyMap.create"));
+  assert.deepEqual(a.dates, [meta.data_updated]);
+});
+
 console.log(`safety-map-test: ${n} passed`);

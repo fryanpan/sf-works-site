@@ -59,8 +59,9 @@ export const DATA_READ = longDate(data.read);
 /** The same date as YYYY-MM-DD, for the site's lists (src/page-dates.mjs). */
 export const DATA_READ_ISO = data.read;
 // The page's one date (Bryan, 2026-12-05, on the dashboard: "why does it show two updates at dates up top?"): the
-// draft band carries "Data updated", and no page adds a second "Data through" line beside it (tests/muni-dates-test.mjs).
-export const DRAFT_NOTE = `<p class="draft-band"><strong>Draft.</strong> Data updated ${DATA_READ}.</p>`;
+// line under the <h1> carries "Data updated", and no page adds a second "Data through" line beside it (tests/muni-dates-test.mjs).
+// "Draft" left this line on 2026-12-06: the <h1> carries the "Early preview" label instead (src/layout.mjs EARLY_PREVIEW).
+export const DRAFT_NOTE = `<p class="data-updated">Data updated ${DATA_READ}</p>`;
 
 // ---- Lines ------------------------------------------------------------------
 

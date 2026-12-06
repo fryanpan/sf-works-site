@@ -14,7 +14,7 @@
 
 import fs from "node:fs";
 import nodePath from "node:path";
-import { page } from "../layout.mjs";
+import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { redirectPage } from "../redirect.mjs";
 import { content } from "../content.mjs";
 import { Plot, plotSVG } from "../plot.mjs";
@@ -974,13 +974,16 @@ export const SOURCES = [
   },
 ];
 
+// The list's filters make it a tool, so its title carries the Early preview label (src/layout.mjs EARLY_PREVIEW).
 function body(mode, p) {
-  return content("transportation-projects", {
+  const html = content("transportation-projects", {
     listed: C.listed,
     planUrl: PLAN_URL,
     feedQueried: D.feed.queried,
     panels: panels(mode, p),
   });
+  if (!/<h1\b[^>]*>[^<]*<\/h1>/.test(html)) throw new Error("transportation-projects.md: no <h1> to label Early preview");
+  return html.replace(/(<h1\b[^>]*>[^<]*)(<\/h1>)/, (_, open, close) => `${open} ${EARLY_PREVIEW}${close}`);
 }
 
 const DESCRIPTION =

@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { MAP_HEAD } from "./maplibre.mjs";
+import { EARLY_PREVIEW_CSS } from "./layout.mjs";
 
 const SRC = import.meta.dirname;
 export const DATA = nodePath.join(SRC, "..", "data");
@@ -42,6 +43,7 @@ const PERSON = /\bBryan\b/;
 const CSS = `<style>
 .sfw-crumb { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
 .sfw-crumb a { color: inherit; }
+${EARLY_PREVIEW_CSS}
 </style>`;
 // A page reached without its trailing slash fetches its data files from the folder above, so add the slash first.
 const SLASH = `<script>if (!/\\/$/.test(location.pathname)) history.replaceState(null, "", location.pathname + "/" + location.search + location.hash);</script>`;

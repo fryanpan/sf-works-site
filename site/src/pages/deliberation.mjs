@@ -12,7 +12,7 @@
 
 import fs from "node:fs";
 import nodePath from "node:path";
-import { page } from "../layout.mjs";
+import { page, EARLY_PREVIEW } from "../layout.mjs";
 
 const DIR = nodePath.join(import.meta.dirname, "..", "..", "data", "deliberation");
 
@@ -46,7 +46,7 @@ const SCRIPT = `<script>
 export function render() {
   const body = `${CSS}
 <div class="delib-head">
-  <h1>Proposition Review Meeting</h1>
+  <h1>Proposition Review Meeting ${EARLY_PREVIEW}</h1>
   <p>The November 3, 2026 election is over, so this is for practice and reflection.<span class="long"> Review each measure's pros and cons and record where you stand.</span></p>
 </div>
 <iframe class="delib-frame" src="/deliberation/app/" title="Proposition Review Meeting"></iframe>

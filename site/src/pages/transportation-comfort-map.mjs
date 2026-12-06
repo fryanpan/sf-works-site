@@ -13,6 +13,7 @@
 
 import { mapPage, dataFiles, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
+import { EARLY_PREVIEW } from "../layout.mjs";
 
 export const path = "/transportation/comfort-map";
 export const file = "transportation/comfort-map/index.html";
@@ -27,7 +28,7 @@ export function render() {
   return dropDialog("comfort-map", mapPage("comfort-map", {
     edits: [
       ["<title>Walking and Biking Comfort Review Map</title>", `<title>${draftTitle("Walking and Biking Comfort Map")} — SF Works</title>`],
-      ["<h1>Walking and Biking Comfort Review Map</h1>", `<h1>${draftTitle("Walking and Biking Comfort Map")}</h1>`],
+      ["<h1>Walking and Biking Comfort Review Map</h1>", `<h1>Walking and Biking Comfort Map ${EARLY_PREVIEW}</h1>`],
       ['". Private review page."', '"."'],
       // The About dialog's link goes to the About page instead, in a new tab when the map is framed in another page.
       ['<a href="#about" id="about-open">About this data</a>', '<a href="about/" id="about-open">About the data</a>'],

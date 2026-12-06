@@ -15,7 +15,7 @@
 
 import fs from "node:fs";
 import nodePath from "node:path";
-import { page } from "../layout.mjs";
+import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { esc } from "../html.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { DATA } from "../travel-maps.mjs";
@@ -187,7 +187,7 @@ const CSS = `<style>
 export function render() {
   const areaOpts = AREAS.map((a) => `<option value="${esc(a.slug)}">${esc(a.area)}</option>`).join("");
   const body = `${CSS}${MAP_HEAD}
-<h1 class="title">${draftTitle("Muni Changes for a Neighborhood")}</h1>
+<h1 class="title">Muni Changes for a Neighborhood ${EARLY_PREVIEW}</h1>
 <div class="ap">
   <div class="ap-ctl">
     <label class="ap-l" for="ap-area">Neighborhood</label>

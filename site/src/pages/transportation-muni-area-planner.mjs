@@ -1,356 +1,460 @@
-// Muni Changes for a Neighborhood: pick a neighborhood, change the Muni lines that serve it (more often, faster, fewer
-// stops, a new route) and see how many more of its residents get a Muni trip convenient enough compared with driving,
-// for their commute and for high school.
+// Muni Planner by Budget: choose how much a year to spend on Muni, and see how many San Franciscans' commutes get a
+// safe, convenient way other than driving, by neighborhood or supervisor district. The money buys buses one at a
+// time on the lines where each frees the most commuters per dollar; Advanced edits each line serving one neighborhood.
 //
 // Bryan, 2026-12-05: "turn transit planning from a corridor based activity to a community one ... an area based
-// scenario planner that tries to increase the number of people with a convenient trip vs driving using Muni changes.
-// This is a key tool for part 2. And the methods can feed into our stack ranking."
+// scenario planner that tries to increase the number of people with a convenient trip vs driving using Muni changes."
+// And 2026-12-06, on the per-line version: "Line-level tweaks are okay, but too hard to use. Prefer instead to show a
+// map by region that shows fraction of people with a safe alternative by Muni, biking, or walking. And then the top
+// level simple control is simply to choose how much money to spend. Underneath, this applies money to the most cost
+// effective methods and lines, in chunks that are granular enough to make sense (like you can add one bus at a time to
+// increase frequency, if you're adding busses). If the user goes into advanced mode, then let them edit per line".
+// Same day: the result as people out of the total ("should show people with more convenient trip out of total
+// people"), the breakdown on the same measure as a bar, every figure naming its area, and areas "by neighborhood or
+// district".
 //
-// The data is tools/muni/area-scenarios/area-scenario-build.py's (site/data/muni-area-planner/): per neighborhood,
-// every trip with its people, car and Muni minutes, and each lever's R5 minutes, routed on a VM by
-// area-scenario-library.py. The browser adds the levers up (scenario() below, the rule the build script's docstring
-// states). Each neighborhood's data is its own .js file, loaded by script tag on a pick, since a board frame can't
-// fetch. Method and caveats are on the About page. Built to docs/product/tool-ux-guidelines.md: one map, controls
-// left, figures right at 1366, the map first on a phone with the figures under it.
+// The plan is scripts/muni-budget-build.mjs's (site/data/muni-area-planner/budget.json); the arithmetic is
+// src/muni-area-model.mjs's, sent to the browser by its source. Each neighborhood's trip data is its own .js file,
+// loaded by script tag only when Advanced opens on it, since a board frame can't fetch. Method and caveats are on the
+// About page. Built to docs/product/tool-ux-guidelines.md: opens on the map with one control, controls left, map in
+// the middle, figures right at 1366; on a phone the figures, the slider and the map stack in that order.
 
 import fs from "node:fs";
 import nodePath from "node:path";
 import { page, EARLY_PREVIEW } from "../layout.mjs";
-import { esc } from "../html.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { DATA } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
+import * as model from "../muni-area-model.mjs";
 
 export const path = "/transportation/muni/area-planner";
 export const file = "transportation/muni/area-planner/index.html";
 export const sitemap = false;
-export const listing = { draft: true, title: "Muni Changes for a Neighborhood", line: "How many more residents get a convenient Muni trip when the lines serving them change.", order: 4 };
+export const listing = { draft: true, title: "Muni Planner by Budget", line: "How many more commuters get a safe, convenient trip without a car for each dollar spent on Muni.", order: 4 };
 
 const DIR = nodePath.join(DATA, "muni-area-planner");
 const INDEX = JSON.parse(fs.readFileSync(nodePath.join(DIR, "index.json"), "utf8"));
+export const BUDGET = JSON.parse(fs.readFileSync(nodePath.join(DIR, "budget.json"), "utf8"));
 const AREAS = INDEX.areas;
-const FIRST = AREAS[0];
 export const dataUpdated = INDEX.updated.transit_read;
 const readArea = (slug) => fs.readFileSync(nodePath.join(DIR, `${slug}.json`), "utf8").trim();
 
-// ---- the scenario: pure functions, used in the browser (by their source) and by the tests -------------------------
+// the slider's top: the money at which the next bus frees no one (the plan's end), on the step
+export const MAX = Math.ceil(BUDGET.buys.reduce((a, b) => a + b[2], 0) / BUDGET.step) * BUDGET.step;
 
-/** Each lever's moved pairs as a Map pair -> minutes, built once per area. */
-export function leverMaps(D) {
-  const M = {};
-  for (const [id, rows] of Object.entries(D.levers)) M[id] = new Map(rows.map(([k, m]) => [k, m]));
-  return M;
-}
+// ColorBrewer YlGnBu, 8 classes: one sequential ramp, so lightness carries the order under every colour-vision type
+export const RAMP = ["#ffffd9", "#edf8b1", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"];
+export const BREAKS = [0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75];   // the share free to choose at each step up
 
-/** One lever's change in a pair's minutes from the base R5 run (0 when it doesn't move it); for a pair with no base
- * R5 trip, null (handled as newly reached). */
-function delta(M, id, k, r0) {
-  const m = M[id] ? M[id].get(k) : undefined;
-  if (m === undefined) return 0;
-  if (r0 == null) return null;
-  return m == null ? Infinity : m - r0;
-}
-
-/** The share of a trip that counts as convenient, as the convenience map's tier_share(): a tenth for each of ten
- * bands (any street, then each comfort tier from 10% to 90%) whose route is within lim minutes. m: the trip's
- * any-street Muni minutes; ex: its walk legs' extra minutes per tier (null where a leg has no route at that tier),
- * or 0 when they add nothing. Bryan, 2026-12-04: "a route counts by its share comfortable". */
-export function share(m, ex, lim) {
-  if (m == null) return 0;
-  if (ex === 0) return m <= lim + 1e-9 ? 1 : 0;
-  let s = m <= lim + 1e-9 ? 1 : 0;
-  for (const e of ex) if (e != null && m + e <= 60 && m + e <= lim + 1e-9) s++;
-  return s / 10;
-}
-
-/** [lever id, weight] pairs that make up a line's setting, interpolated between library levels: frequency in the share
- * of headway removed (1 - 1/k), speed in percent. */
-export function lineParts(line, s, levels) {
-  const parts = [];
-  if (s.k > 1) {
-    const [a, b] = levels.freq, x = 1 - 1 / s.k, xa = 1 - 1 / a, xb = 1 - 1 / b;
-    if (s.k <= a) parts.push([[`${line}:f${a}`, x / xa]]);
-    else { const t = Math.min(1, (x - xa) / (xb - xa)); parts.push([[`${line}:f${a}`, 1 - t], [`${line}:f${b}`, t]]); }
-  }
-  if (s.p > 0) {
-    const [a, b] = levels.speed, sc = s.scope === "line" ? "sl" : "sa";
-    if (s.p <= a) parts.push([[`${line}:${sc}${a}`, s.p / a]]);
-    else parts.push([[`${line}:${sc}${a}`, 1 - (s.p - a) / (b - a)], [`${line}:${sc}${b}`, (s.p - a) / (b - a)]]);
-  }
-  if (s.stops) parts.push([[`${line}:st`, 1]]);
-  return parts;
-}
-
-/** Each pair's Muni minutes with the scenario's levers (null: no Muni trip within an hour). S: {lines: {id: {k, p,
- * scope, stops}}, newRoute: bool}. */
-export function scenario(D, M, S) {
-  const n = D.pairs.length, out = new Array(n);
-  const groups = [];
-  for (const [line, s] of Object.entries(S.lines || {})) for (const g of lineParts(line, s, D.levels)) groups.push(g);
-  if (S.newRoute && M["NEW:new"]) groups.push([["NEW:new", 1]]);
-  // a pair no lever moves keeps today's minutes
-  for (let k = 0; k < n; k++) {
-    const [, , , muni, r0raw] = D.pairs[k];
-    // today's map minutes on any street (the walks' comfort is counted per band in share()). A pair with no Muni trip
-    // within the hour today, on the map or in R5, takes a lever's own minutes plus the area's gap.
-    const anchor = muni, r0 = muni == null ? null : r0raw;
-    let d = 0, reach = Infinity;
-    for (const g of groups) {
-      let gd = 0;
-      for (const [id, w] of g) {
-        const x = delta(M, id, k, r0);
-        if (x === null) { // no base R5 trip: the lever's own minutes, at the levels it reaches
-          const m = M[id].get(k);
-          // reached at the lower of two levels: reached at every setting between them too
-          if (m != null && (w > 0.999 || (g.length === 2 && id === g[0][0]))) reach = Math.min(reach, m + D.adj);
-        } else gd += x === Infinity ? 0 : w * x;
-      }
-      d += gd;
+/** A ring's area-weighted centre, for its label. */
+function centre(rings) {
+  let best = null;
+  for (const r of rings) {
+    let a = 0, x = 0, y = 0;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const f = r[j][0] * r[i][1] - r[i][0] * r[j][1];
+      a += f; x += (r[j][0] + r[i][0]) * f; y += (r[j][1] + r[i][1]) * f;
     }
-    let v = anchor == null ? null : Math.max(0, anchor + d);
-    if (reach < Infinity && (v == null || reach < v)) v = reach;
-    out[k] = v != null && v > 60 ? null : v;
+    if (a && (!best || Math.abs(a) > best.a)) best = { a: Math.abs(a), c: [+(x / (3 * a)).toFixed(5), +(y / (3 * a)).toFixed(5)] };
+  }
+  return best ? best.c : rings[0][0];
+}
+
+/** A ring thinned by Douglas-Peucker to within tol degrees (about 10 m at 0.0001), its ends kept. */
+function thin(ring, tol = 0.0001) {
+  if (ring.length < 4) return ring;
+  const keep = new Uint8Array(ring.length);
+  keep[0] = keep[ring.length - 1] = 1;
+  const stack = [[0, ring.length - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop();
+    const [ax, ay] = ring[i], [bx, by] = ring[j], L = Math.hypot(bx - ax, by - ay);
+    let far = -1, at = -1;
+    for (let m = i + 1; m < j; m++) {
+      const off = L ? Math.abs((bx - ax) * (ay - ring[m][1]) - (ax - ring[m][0]) * (by - ay)) / L : Math.hypot(ring[m][0] - ax, ring[m][1] - ay);
+      if (off > far) { far = off; at = m; }
+    }
+    if (far > tol) { keep[at] = 1; stack.push([i, at], [at, j]); }
+  }
+  const out = ring.filter((_, k) => keep[k]);
+  return out.length >= 4 ? out : ring;
+}
+
+/** Each neighborhood's and district's outline and label point, in the budget plan's order. */
+export function outlines() {
+  const hood = BUDGET.hoods.map((h) => {
+    const D = JSON.parse(readArea(h.slug));
+    const rings = D.outline.map((r) => thin(r));
+    return { rings, at: centre(rings) };
+  });
+  const SD = JSON.parse(fs.readFileSync(nodePath.join(DATA, "supervisor-districts.json"), "utf8")).districts;
+  const district = BUDGET.districts.map((d) => {
+    const f = SD.find((x) => String(x.district) === d.id);
+    const rings = f.coords.map((poly) => thin(poly[0]));
+    return { rings, at: centre(rings) };
+  });
+  return { hood, district };
+}
+
+// the line facts Advanced needs: buses at the busiest hour and a bus's yearly cost (Upgrade a Bus Line's), every line
+function linePrices() {
+  const opt = nodePath.join(DATA, "muni-optimizer", `${BUDGET.priceMonth}.json`);
+  const O = JSON.parse(fs.readFileSync(opt, "utf8")).lines, out = {};
+  for (const [name, L] of Object.entries(O)) {
+    const more = (L.fixes || []).find((f) => f.id === "more");
+    if (L.peak && L.peak.buses > 0) out[name] = { peak: L.peak.buses, cost: more && more.unitRun > 0 ? more.unitRun : null };
   }
   return out;
 }
 
-/** People with a convenient Muni trip by trip type ("w" commute, "h" high school), split by car at home. */
-export function tally(D, mins) {
-  const T = { w: { all: 0, yes: 0, carless: 0, carlessYes: 0 }, h: { all: 0, yes: 0, carless: 0, carlessYes: 0 } };
-  D.pairs.forEach(([t, n, car, , , cl, , ex], k) => {
-    const f = car > 0 ? share(mins[k], ex, D.cuts[t] * car) : 0;
-    const x = T[t];
-    x.all += n; x.carless += n * cl;
-    x.yes += n * f; x.carlessYes += n * cl * f;
-  });
-  return T;
-}
-
-/** Car trips a weekday replaced by new Muni riders, low, middle and high, from the measured elasticities (the build
- * script's docstring, RIDERS AND CAR TRIPS). Lines with no rider figures, stop changes and a new route add none. */
-export function carTrips(D, S) {
-  const E = D.elasticity, out = [0, 0, 0];
-  for (const [id, s] of Object.entries(S.lines || {})) {
-    const L = D.lines.find((l) => l.id === id);
-    if (!L || L.weekday == null) continue;
-    const share = s.scope === "line" ? 1 : L.stops ? Math.min(1, L.stopsIn / L.stops) : 0;
-    for (let c = 0; c < 3; c++) {
-      let rides = 0;
-      if (s.k > 1) rides += L.weekday * (Math.pow(s.k, E.freq[c]) - 1);
-      if (s.p > 0) rides += L.weekday * E.ivt[c] * (s.p / 100) * share;
-      out[c] += rides * Math.min(1, E.diversion[c] * (L.carWeight ?? 1)); // as the stack ranking: min(1, diversion x weight)
-    }
-  }
-  return out.map((x) => Math.round(x));
-}
-
-const SCEN_JS = [share, delta, lineParts, scenario, tally, carTrips, leverMaps].map((f) => f.toString().replace(/^export /, "")).join("\n");
+const MODEL_JS = [model.leverMaps, model.delta, model.muniBands, model.tenths, model.share, model.freeShare, model.lineParts,
+  model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.headline, model.groups, model.areaLabels]
+  .map((f) => f.toString().replace(/^export /, "")).join("\n");
 
 // ---- page --------------------------------------------------------------------------------------------------------
 
 const CSS = `<style>
-.ap { display: grid; grid-template-columns: 260px minmax(0, 1fr) 290px; gap: 16px; align-items: start;
+.bp { display: grid; grid-template-columns: 270px minmax(0, 1fr) 300px; gap: 18px; align-items: start;
   width: min(1320px, 100vw - 32px); margin-left: calc(50% - min(660px, 50vw - 16px)); }
-.ap-ctl, .ap-res { font-size: 0.92rem; }
-.ap-ctl label.ap-l, .ap-res .ap-l { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: 0.03em; }
-.ap select { width: 100%; font: inherit; padding: 5px 6px; }
-.ap-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.ap-chip { font: inherit; font-size: 0.85rem; border: 1px solid #c9ced6; background: #fff; border-radius: 14px; padding: 3px 9px; cursor: pointer; min-width: 34px; }
-.ap-chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
-.ap-chip.on:not([aria-pressed="true"]) { border-color: #4269d0; box-shadow: inset 0 0 0 1px #4269d0; }
-.ap-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; margin: 6px 0; }
-.ap-ctl input[type=range] { width: 100%; }
-.ap-val { font-variant-numeric: tabular-nums; min-width: 3.2em; text-align: right; font-weight: 600; }
-.ap-map { height: 600px; }
-.ap-main { font-size: 2.2rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.ap-main small { font-size: 1rem; font-weight: 400; color: var(--muted); }
-.ap-sub { color: var(--muted); font-size: 0.85rem; }
-.ap-key { display: flex; gap: 10px; align-items: center; font-size: 0.8rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
-.ap-key i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 3px; vertical-align: -1px; }
-.ap-more { margin-top: 8px; } .ap-more summary { cursor: pointer; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; }
-.ap-tbl { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
-.ap-tbl th, .ap-tbl td { white-space: nowrap; padding: 3px 4px; text-align: right; border-bottom: 1px solid var(--rule); }
-.ap-tbl th:first-child, .ap-tbl td:first-child { text-align: left; }
-.ap-tbl td.up { color: #4269d0; font-weight: 600; }
-.ap-rule { border: 0; border-top: 1px solid var(--rule); margin: 14px 0 4px; }
-.ap-ct { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ap-reset { margin-top: 12px; font: inherit; font-size: 0.85rem; background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; color: var(--ink); }
+.bp-l { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.03em; }
+.bp-l:first-child { margin-top: 0; }
+.bp-money { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.bp-money small { font-size: 0.9rem; font-weight: 400; color: var(--muted); }
+.bp input[type=range] { width: 100%; accent-color: var(--seq-3); margin: 6px 0 2px; }
+.bp-buys { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.bp-buys li { padding: 2px 0; }
+.bp-buys .more { color: var(--muted); }
+.bp-spent { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+.bp-mapwrap { position: relative; }
+.bp-map { height: clamp(440px, calc(100vh - 250px), 640px); }
+.bp-switch { position: absolute; top: 10px; left: 10px; z-index: 3; display: flex; background: #fff; border: 1px solid #c9ced6; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.bp-switch button { font: inherit; font-size: 0.85rem; border: 0; background: #fff; padding: 5px 12px; cursor: pointer; color: var(--ink); }
+.bp-switch button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.bp-key { display: flex; align-items: center; gap: 0; font-size: 0.78rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
+.bp-key i { display: inline-block; width: 26px; height: 10px; }
+.bp-key span { margin: 0 6px; }
+.bp-area { font-size: 1rem; font-weight: 700; color: var(--ink); }
+.bp-area button { font: inherit; font-size: 0.82rem; font-weight: 400; margin-left: 8px; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); }
+.bp-main { font-size: 2.3rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.bp-main small { font-size: 1.15rem; font-weight: 600; color: var(--muted); }
+.bp-what { font-size: 0.9rem; color: var(--ink); margin-top: 2px; }
+.bp-chg { font-size: 1rem; font-weight: 600; color: var(--seq-3); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.bp-bar { margin: 8px 0 10px; }
+.bp-bar .t { display: flex; justify-content: space-between; font-size: 0.88rem; }
+.bp-bar .t b { font-variant-numeric: tabular-nums; }
+.bp-bar .t small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.bp-bar .tr { height: 12px; background: var(--seq-3-soft); border-radius: 2px; margin-top: 3px; }
+.bp-bar .fl { height: 100%; background: var(--seq-3); border-radius: 2px; }
+.bp-adv { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.bp-adv summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+.bp-note { font-size: 0.85rem; color: var(--muted); margin: 6px 0; }
+.bp-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.bp-chip { font: inherit; font-size: 0.85rem; border: 1px solid #c9ced6; background: #fff; border-radius: 14px; padding: 3px 9px; cursor: pointer; min-width: 34px; }
+.bp-chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.bp-chip.on:not([aria-pressed="true"]) { border-color: var(--seq-3); box-shadow: inset 0 0 0 1px var(--seq-3); }
+.bp-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 0.9rem; }
+.bp-val { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.bp-more { margin-top: 6px; } .bp-more summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); }
+.bp-reset { font: inherit; font-size: 0.85rem; background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; color: var(--ink); margin-top: 8px; }
+.bp-ct { font-size: 0.88rem; margin-top: 8px; }
 @media (max-width: 900px) {
-  .ap { grid-template-columns: 1fr; width: auto; margin-left: 0; }
-  .ap-map { height: 52vh; order: 0; }
-  .ap-res { order: 1; }
-  .ap-ctl { order: 2; }
-  .ap-mapwrap { order: 0; }
+  .bp { grid-template-columns: 1fr; width: auto; margin-left: 0; gap: 8px; }
+  .bp-ctl, .bp-res { display: contents; }
+  .bp-head { order: 0; } .bp-slide { order: 1; } .bp-mapwrap { order: 2; } .bp-split { order: 3; } .bp-list { order: 4; } .bp-adv { order: 5; }
+  .bp-slide .bp-l { margin-top: 4px; }
+  .bp-what { font-size: 0.85rem; }
+  .bp-map { height: 50vh; }
+  .bp-main { font-size: 2rem; }
+  .bp-switch button { padding: 8px 14px; }
+  .bp-chip, .bp-reset, .bp-area button { min-height: 36px; }
 }
 </style>`;
 
 export function render() {
-  const areaOpts = AREAS.map((a) => `<option value="${esc(a.slug)}">${esc(a.area)}</option>`).join("");
+  const O = outlines();
   const body = `${CSS}${MAP_HEAD}
-<h1 class="title">Muni Changes for a Neighborhood ${EARLY_PREVIEW}</h1>
-<div class="ap">
-  <div class="ap-ctl">
-    <label class="ap-l" for="ap-area">Neighborhood</label>
-    <select id="ap-area">${areaOpts}</select>
-    <span class="ap-l">Trip</span>
-    <div class="ap-chips" role="group" aria-label="Trip">
-      <button class="ap-chip" data-trip="w" aria-pressed="true">Commute</button>
-      <button class="ap-chip" data-trip="h" aria-pressed="false">High school</button>
+<h1 class="title">Muni Planner by Budget ${EARLY_PREVIEW}</h1>
+<div class="bp">
+  <div class="bp-ctl">
+    <div class="bp-slide">
+      <label class="bp-l" for="bp-m">Spend on Muni a year</label>
+      <div class="bp-money" id="bp-mv"></div>
+      <input type="range" id="bp-m" min="0" max="${MAX / 1e6}" step="${BUDGET.step / 1e6}" value="0" aria-describedby="bp-spent">
     </div>
-    <span class="ap-l">Line to change</span>
-    <div class="ap-chips" id="ap-lines" role="group" aria-label="Line to change"></div>
-    <div id="ap-line-ctl">
-      <div class="ap-row"><label for="ap-k">Buses per hour</label><span class="ap-val" id="ap-kv"></span></div>
-      <input type="range" id="ap-k" min="1" max="3" step="0.25" value="1">
-      <div class="ap-row"><label for="ap-p">Faster riding</label><span class="ap-val" id="ap-pv"></span></div>
-      <input type="range" id="ap-p" min="0" max="30" step="5" value="0">
-      <details class="ap-more"><summary>More changes</summary>
-        <div class="ap-chips" role="group" aria-label="Where faster">
-          <button class="ap-chip" data-scope="area" aria-pressed="true">Faster in neighborhood</button>
-          <button class="ap-chip" data-scope="line" aria-pressed="false">Whole line</button>
-        </div>
-        <div class="ap-row" id="ap-st-row"><label for="ap-st">Fewer stops here</label><input type="checkbox" id="ap-st"></div>
-        <div class="ap-row"><label for="ap-new" id="ap-new-l">New direct route</label><input type="checkbox" id="ap-new"></div>
-      </details>
+    <div class="bp-list">
+      <span class="bp-l" id="bp-buys-l">What it buys, citywide</span>
+      <ul class="bp-buys" id="bp-buys"></ul>
+      <div class="bp-spent" id="bp-spent"></div>
     </div>
-    <button class="ap-reset" id="ap-reset" type="button">Clear all changes</button>
+    <details class="bp-adv" id="bp-adv"><summary>Advanced: edit each line</summary>
+      <div id="bp-adv-body"></div>
+    </details>
   </div>
-  <div class="ap-mapwrap"><div class="glmap ap-map" id="ap-map" role="img" aria-label="Map of the neighborhood's homes, shaded by the share with a convenient Muni trip"></div>
-    <div class="ap-key"><span><i style="background:var(--seq-1)"></i>Few convenient</span><span><i style="background:var(--seq-2)"></i>Some</span><span><i style="background:var(--seq-3)"></i>Most</span><span><i style="background:#fff;box-shadow:inset 0 0 0 2.5px #4269d0"></i>More convenient</span><span><i style="background:#4269d0;border-radius:0;height:4px"></i>Changed line</span></div>
+  <div class="bp-mapwrap">
+    <div class="bp-switch" role="group" aria-label="Areas">
+      <button type="button" data-by="hood" aria-pressed="true">Neighborhood</button>
+      <button type="button" data-by="district" aria-pressed="false">District</button>
+    </div>
+    <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a safe, convenient trip without a car"></div>
+    <div class="bp-key" aria-hidden="true"><span>Under 45%</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join("")}<span>75% and over, by 5 points</span></div>
   </div>
-  <div class="ap-res" aria-live="polite">
-    <span class="ap-l" id="ap-main-l">More with a convenient trip</span>
-    <div class="ap-main" id="ap-main"></div>
-    <span class="ap-l">Convenient by Muni, by car at home</span>
-    <table class="ap-tbl" id="ap-tbl"></table>
-    <hr class="ap-rule">
-    <span class="ap-l">Car trips replaced a day</span>
-    <div class="ap-ct" id="ap-cartrips"></div>
-    <div class="ap-sub">New riders anywhere on the changed lines, from measured studies</div>
+  <div class="bp-res" aria-live="polite">
+    <div class="bp-head">
+      <div class="bp-area" id="bp-area"></div>
+      <div class="bp-main" id="bp-main"></div>
+      <div class="bp-what">commuters have a safe, convenient trip by Muni, bike or walking</div>
+      <div class="bp-chg" id="bp-chg"></div>
+    </div>
+    <div class="bp-split">
+      <span class="bp-l" id="bp-bars-l"></span>
+      <div id="bp-bars"></div>
+    </div>
   </div>
 </div>
-<script>window.AP_DATA = {}; window.AP_DATA[${inlineJson(FIRST.slug)}] = ${readArea(FIRST.slug).replace(/</g, "\\u003c")};</script>
 <script>
-${SCEN_JS}
+${MODEL_JS}
 (function () {
-  var BASE = ${inlineJson(path)};
-  var st = { area: ${inlineJson(FIRST.slug)}, trip: "w", line: null, S: { lines: {}, newRoute: false } };
-  var D, M, map, base, baseMins;
+  var BASE = ${inlineJson(path)}, B = ${inlineJson(BUDGET)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(linePrices())};
+  var RAMP = ${inlineJson(RAMP)}, BREAKS = ${inlineJson(BREAKS)}, STEP = B.step / 1e6;
+  var HOOD_SLUGS = B.hoods.map(function (h) { return h.slug; });
+  window.AP_DATA = window.AP_DATA || {};
+  var st = { m: 0, by: "hood", area: null, adv: false, edits: null, line: null };
+  var D = null, M = null, Dslug = null, map = null, cur = null;
   var fmt = function (x) { return Math.round(x).toLocaleString("en-US"); };
   var pct = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "0%"; };
+  function money(m) { return m >= 1000 ? "$" + (m / 1000).toFixed(m % 1000 ? 2 : 0).replace(/0$/, "") + " billion" : "$" + m + " million"; }
+  function areaName(by, id) {
+    if (id == null) return "Citywide";
+    if (by === "district") return "District " + id;
+    var h = B.hoods[HOOD_SLUGS.indexOf(id)]; return h ? h.name : "Citywide";
+  }
+  function list(by) { return by === "district" ? B.districts : B.hoods; }
+  function idOf(by, i) { return by === "district" ? B.districts[i].id : B.hoods[i].slug; }
+  function indexOf(by, id) { var L = list(by); for (var i = 0; i < L.length; i++) if (idOf(by, i) === id) return i; return -1; }
+
+  // ---- the budget's figures for every area, today plus what the money buys -------------------------------------
+  function figures() {
+    var a = allocate(B, st.m * 1e6);
+    var F = { alloc: a, hood: B.hoods.map(function (h) { return [h.yes, h.carlessYes, h.all, h.carless]; }),
+              district: B.districts.map(function (h) { return [h.yes, h.carlessYes, h.all, h.carless]; }) };
+    for (var i = 0; i < a.n; i++) {
+      var b = B.buys[i];
+      b[5].forEach(function (r) { F.hood[r[0]][0] += r[1]; F.hood[r[0]][1] += r[2]; });
+      b[6].forEach(function (r) { F.district[r[0]][0] += r[1]; F.district[r[0]][1] += r[2]; });
+    }
+    // Advanced: the edited neighborhood's own figures, from its trips
+    if (st.adv && st.edits && D && st.by === "hood" && Dslug === st.area) {
+      var T = tallyFree(D, scenario(D, M, scen()));
+      F.hood[HOOD_SLUGS.indexOf(Dslug)] = [T.yes, T.carlessYes, T.all, T.carless];
+    }
+    return F;
+  }
+  function sum(rows) { var s = [0, 0, 0, 0]; rows.forEach(function (r) { for (var k = 0; k < 4; k++) s[k] += r[k]; }); return s; }
+
+  function update() {
+    var F = cur = figures(), rows = F[st.by], i = st.area == null ? -1 : indexOf(st.by, st.area);
+    if (st.area != null && i < 0) st.area = null;
+    var now = i < 0 ? sum(F.hood) : rows[i];
+    var base = i < 0 ? sum(B.hoods.map(function (h) { return [h.yes, h.carlessYes, h.all, h.carless]; }))
+      : (function (h) { return [h.yes, h.carlessYes, h.all, h.carless]; })(list(st.by)[i]);
+    var edited = st.adv && st.edits && st.by === "hood" && Dslug === st.area && i >= 0;
+    var LB = areaLabels(i < 0 ? null : areaName(st.by, st.area), edited);
+    document.getElementById("bp-area").innerHTML = LB.area + (i < 0 ? "" : ' <button type="button" id="bp-city">Show citywide</button>');
+    var H = headline(now[0], now[2], base[0]);
+    var parts = H.main.split(" of ");
+    document.getElementById("bp-main").innerHTML = parts[0] + " <small>of " + parts[1] + "</small>";
+    document.getElementById("bp-chg").textContent = H.change;
+    document.getElementById("bp-bars-l").textContent = LB.bars;
+    document.getElementById("bp-buys-l").textContent = LB.buys;
+    document.getElementById("bp-bars").innerHTML = groups(now).map(function (g) {
+      var y = g.yes, n = g.all;
+      return '<div class="bp-bar" data-group="' + g.name + '"><div class="t"><span>' + g.name + '</span><span><b>' + fmt(y) + "</b> of " + fmt(n) +
+        "<small>" + pct(y, n) + '</small></span></div><div class="tr"><div class="fl" style="width:' + (n ? 100 * y / n : 0).toFixed(1) + '%"></div></div></div>';
+    }).join("");
+    // the money and what it buys
+    document.getElementById("bp-mv").innerHTML = money(st.m) + " <small>a year</small>";
+    var a = F.alloc, names = Object.keys(a.buses).sort(function (x, y) { return a.buses[y] - a.buses[x] || x.localeCompare(y, "en", { numeric: true }); });
+    var n = 0; names.forEach(function (x) { n += a.buses[x]; });
+    var li = names.slice(0, 6).map(function (x) { return "<li>+" + a.buses[x] + " bus" + (a.buses[x] > 1 ? "es" : "") + " on the " + x + "</li>"; });
+    if (names.length > 6) li.push('<li class="more">and ' + (names.length - 6) + " more lines</li>");
+    document.getElementById("bp-buys").innerHTML = names.length ? li.join("") : '<li class="more">Nothing yet. Move the slider.</li>';
+    document.getElementById("bp-spent").textContent = n ? fmt(n) + " buses at the busiest hour, $" + (a.spent / 1e6).toFixed(1) + " million a year" : "";
+    paint();
+    if (st.adv) drawAdv();
+    var city = document.getElementById("bp-city"); if (city) city.addEventListener("click", function () { pick(null); });
+    saveUrl();
+  }
+
+  // ---- the map -------------------------------------------------------------------------------------------------
+  function colour(s) { var k = 0; while (k < BREAKS.length && s >= BREAKS[k] - 1e-9) k++; return RAMP[k]; }
+  function features() {
+    var rows = cur[st.by], O = OUT[st.by];
+    return sfMap.collection(rows.map(function (r, i) {
+      var s = r[2] ? r[0] / r[2] : 0, id = idOf(st.by, i), c = colour(s);
+      return { type: "Feature", properties: { id: id, fill: c, ink: RAMP.indexOf(c) >= 5 ? "#fff" : "#15181c", label: Math.round(100 * s) + "%", sel: id === st.area ? 1 : 0 },
+        geometry: { type: "MultiPolygon", coordinates: O[i].rings.map(function (r) { return [r]; }) } };
+    }));
+  }
+  function labels() {
+    var rows = cur[st.by], O = OUT[st.by];
+    return sfMap.collection(rows.map(function (r, i) {
+      var s = r[2] ? r[0] / r[2] : 0, c = colour(s);
+      return { type: "Feature", properties: { label: Math.round(100 * s) + "%", ink: RAMP.indexOf(c) >= 5 ? "#fff" : "#15181c" }, geometry: { type: "Point", coordinates: O[i].at } };
+    }));
+  }
+  function paint() {
+    if (!map || !map.getSource("areas")) return;
+    map.getSource("areas").setData(features());
+    map.getSource("labels").setData(labels());
+  }
+  function pick(id) {
+    st.area = id;
+    if (st.adv) openAdv();
+    update();
+  }
+
+  // ---- Advanced: one neighborhood's lines, starting from what the budget buys ----------------------------------
   function load(slug, then) {
     if (window.AP_DATA[slug]) return then(window.AP_DATA[slug]);
     var s = document.createElement("script"); s.src = BASE + "/" + slug + ".js"; s.onload = function () { then(window.AP_DATA[slug]); }; document.head.appendChild(s);
   }
-  function lineSet(id) { return st.S.lines[id] || { k: 1, p: 0, scope: "area", stops: false }; }
-  function changed(s) { return s.k > 1 || s.p > 0 || s.stops; }
-  function drawLines() {
-    var box = document.getElementById("ap-lines");
-    box.innerHTML = D.lines.map(function (l) {
-      return '<button class="ap-chip' + (changed(lineSet(l.id)) ? " on" : "") + '" data-line="' + l.id + '" aria-pressed="' + (l.id === st.line) + '" title="' + (l.long || "") + '">' + l.name + "</button>";
+  function seed() {
+    var a = allocate(B, st.m * 1e6), E = {};
+    D.lines.forEach(function (l) { if (a.buses[l.name]) E[l.id] = { b: a.buses[l.name], k: 1, p: 0, scope: "area", stops: false }; });
+    return E;
+  }
+  function lineSet(id) { return (st.edits && st.edits[id]) || { b: 0, k: 1, p: 0, scope: "area", stops: false }; }
+  function kOf(l, s) { var P = PRICE[l.name]; return P ? busK(s.b || 0, P.peak) : s.k; }
+  function changed(l, s) { return kOf(l, s) > 1 || s.p > 0 || s.stops; }
+  function scen() {
+    var S = { lines: {} };
+    D.lines.forEach(function (l) { var s = lineSet(l.id); if (changed(l, s)) S.lines[l.id] = { k: kOf(l, s), p: s.p, scope: s.scope, stops: s.stops }; });
+    return S;
+  }
+  function openAdv() {
+    var box = document.getElementById("bp-adv-body");
+    if (st.by !== "hood" || st.area == null) {
+      D = null; Dslug = null; st.edits = null;
+      box.innerHTML = '<p class="bp-note">' + (st.by === "hood" ? "Tap a neighborhood on the map to edit the lines that serve it." : "Switch to Neighborhood and tap one to edit the lines that serve it.") + "</p>";
+      return;
+    }
+    if (Dslug === st.area && D) { if (!st.edits) st.edits = seed(); return; }
+    box.innerHTML = '<p class="bp-note">Loading ' + areaName("hood", st.area) + "…</p>";
+    var want = st.area;
+    load(want, function (data) {
+      if (st.area !== want) return;
+      D = data; M = leverMaps(D); Dslug = want;
+      if (!st.edits || st.editsFor !== want) st.edits = st.pending || seed();
+      st.pending = null; st.editsFor = want;
+      if (!st.line || !D.lines.some(function (l) { return l.id === st.line; })) st.line = D.lines.length ? D.lines[0].id : null;
+      update();
+    });
+  }
+  function drawAdv() {
+    var box = document.getElementById("bp-adv-body");
+    if (!D || Dslug !== st.area || st.by !== "hood") return;
+    var L = D.lines.find(function (l) { return l.id === st.line; }) || D.lines[0], s = lineSet(L.id), P = PRICE[L.name];
+    var chips = D.lines.map(function (l) {
+      return '<button type="button" class="bp-chip' + (changed(l, lineSet(l.id)) ? " on" : "") + '" data-line="' + l.id + '" aria-pressed="' + (l.id === L.id) + '" title="' + (l.long || "") + '">' + l.name + "</button>";
     }).join("");
-    var s = lineSet(st.line), L = D.lines.find(function (l) { return l.id === st.line; });
-    document.getElementById("ap-k").value = s.k;
-    document.getElementById("ap-p").value = s.p;
-    var hw = L && L.headway ? Math.min.apply(null, Object.values(L.headway)) : null;
-    document.getElementById("ap-kv").textContent = (s.k === 1 ? "Today" : s.k + "\u00d7") + (hw ? " (" + Math.round(60 / hw * s.k) + "/hr)" : "");
-    document.getElementById("ap-pv").textContent = s.p + "%";
-    document.querySelectorAll("[data-scope]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.scope === s.scope)); });
-    document.getElementById("ap-st").checked = !!s.stops;
-    document.getElementById("ap-st-row").style.visibility = L && L.stopsDropped ? "visible" : "hidden";
-    document.getElementById("ap-new").checked = st.S.newRoute;
-    document.getElementById("ap-new").disabled = !D.newRoute;
+    var freq = P
+      ? '<div class="bp-row"><label for="bp-b">Buses added</label><span class="bp-val">+' + (s.b || 0) + " (" + busK(s.b || 0, P.peak).toFixed(2).replace(/\\.?0+$/, "") + "×)</span></div>" +
+        '<input type="range" id="bp-b" min="0" max="' + Math.floor(2 * P.peak) + '" step="1" value="' + (s.b || 0) + '">'
+      : '<div class="bp-row"><label for="bp-k">Service</label><span class="bp-val">' + (s.k === 1 ? "Today" : s.k + "×") + "</span></div>" +
+        '<input type="range" id="bp-k" min="1" max="3" step="0.25" value="' + s.k + '">';
+    var cost = 0, buses = 0;
+    D.lines.forEach(function (l) { var x = lineSet(l.id), Q = PRICE[l.name]; if (Q && Q.cost && x.b) { cost += x.b * Q.cost; buses += x.b; } });
+    var ct = carTrips(D, scen())[1];
+    box.innerHTML = '<p class="bp-note">Lines serving ' + areaName("hood", st.area) + ", starting from what the budget buys.</p>" +
+      '<div class="bp-chips" role="group" aria-label="Line">' + chips + "</div>" + freq +
+      '<div class="bp-row"><label for="bp-p">Faster riding</label><span class="bp-val">' + s.p + "%</span></div>" +
+      '<input type="range" id="bp-p" min="0" max="30" step="5" value="' + s.p + '">' +
+      '<details class="bp-more"><summary>More changes</summary>' +
+      '<div class="bp-chips" role="group" aria-label="Where faster"><button type="button" class="bp-chip" data-scope="area" aria-pressed="' + (s.scope !== "line") + '">In neighborhood</button><button type="button" class="bp-chip" data-scope="line" aria-pressed="' + (s.scope === "line") + '">Whole line</button></div>' +
+      (L.stopsDropped ? '<div class="bp-row"><label for="bp-st">Fewer stops here</label><input type="checkbox" id="bp-st"' + (s.stops ? " checked" : "") + "></div>" : "") +
+      "</details>" +
+      '<div class="bp-ct">Buses on these lines: ' + buses + ", $" + (cost / 1e6).toFixed(1) + " million a year</div>" +
+      '<div class="bp-ct" id="bp-cartrips">Car trips replaced a day, citywide: <b>' + fmt(ct) + "</b></div>" +
+      '<button class="bp-reset" type="button" id="bp-reseed">Back to what the budget buys</button>';
+    function set(patch) { st.edits[L.id] = Object.assign({}, s, patch); update(); }
+    box.querySelectorAll("[data-line]").forEach(function (b) { b.addEventListener("click", function () { st.line = b.dataset.line; drawAdv(); saveUrl(); }); });
+    var bb = document.getElementById("bp-b"); if (bb) bb.addEventListener("input", function (e) { set({ b: +e.target.value }); });
+    var bk = document.getElementById("bp-k"); if (bk) bk.addEventListener("input", function (e) { set({ k: +e.target.value }); });
+    document.getElementById("bp-p").addEventListener("input", function (e) { set({ p: +e.target.value }); });
+    box.querySelectorAll("[data-scope]").forEach(function (b) { b.addEventListener("click", function () { set({ scope: b.dataset.scope }); }); });
+    var stp = document.getElementById("bp-st"); if (stp) stp.addEventListener("change", function (e) { set({ stops: e.target.checked }); });
+    document.getElementById("bp-reseed").addEventListener("click", function () { st.edits = seed(); update(); });
   }
-  function update() {
-    var mins = scenario(D, M, st.S), T = tally(D, mins)[st.trip], T0 = base[st.trip];
-    var gain = T.yes - T0.yes;
-    document.getElementById("ap-main").innerHTML = (gain >= 0 ? "+" : "") + fmt(gain) + " <small>of " + fmt(T.all) + "</small>";
-    document.getElementById("ap-main-l").textContent = st.trip === "w" ? "More commuters convenient" : "More students convenient";
-    var c0 = T0.carless, c1 = T0.all - T0.carless;
-    function row(label, a, b, of) {
-      return "<tr><td>" + label + "</td><td>" + fmt(a) + "</td><td" + (Math.round(b) > Math.round(a) ? ' class="up"' : "") + ">" + fmt(b) + "</td><td>" + pct(b, of) + "</td></tr>";
+
+  // ---- the address: ?m=50&by=district&area=5&adv=1&e=8.3.0.a.0,... ------------------------------------------------
+  function query() {
+    var q = [];
+    if (st.m) q.push("m=" + st.m);
+    if (st.by !== "hood") q.push("by=" + st.by);
+    if (st.area != null) q.push("area=" + encodeURIComponent(st.area));
+    if (st.adv) q.push("adv=1");
+    if (st.adv && st.edits && D && Dslug === st.area) {
+      var e = Object.keys(st.edits).sort().map(function (id) { var s = st.edits[id]; return [id, s.b || 0, s.k, s.p, s.scope === "line" ? "l" : "a", s.stops ? 1 : 0].join("."); });
+      if (e.length) q.push("e=" + e.join(","));
     }
-    document.getElementById("ap-tbl").innerHTML = "<thead><tr><th></th><th>Today</th><th>With changes</th><th>Share</th></tr></thead><tbody>" +
-      row("No car", T0.carlessYes, T.carlessYes, c0) + row("Has a car", T0.yes - T0.carlessYes, T.yes - T.carlessYes, c1) +
-      row("All", T0.yes, T.yes, T.all) + "</tbody>";
-    var ct = carTrips(D, st.S);
-    document.getElementById("ap-cartrips").textContent = fmt(ct[1]);
-    paint(mins);
-    drawLines();
+    return q.length ? "?" + q.join("&") : "";
   }
-  function paint(mins) {
-    if (!map || !map.getSource("homes")) return;
-    var agg = D.origins.map(function () { return [0, 0, 0]; });
-    D.pairs.forEach(function (p, k) {
-      if (p[0] !== st.trip) return;
-      var a = agg[p[6]], m = mins[k], m0 = baseMins[k]; a[1] += p[1];
-      if (p[2] > 0) { a[2] += p[1] * share(m0, p[7], D.cuts[p[0]] * p[2]); a[0] += p[1] * share(m, p[7], D.cuts[p[0]] * p[2]); }
-    });
-    var f = D.origins.map(function (o, i) { return { type: "Feature", properties: { n: agg[i][1], s: agg[i][1] ? agg[i][0] / agg[i][1] : -1, g: agg[i][0] - agg[i][2] >= 0.5 ? 1 : 0 }, geometry: { type: "Point", coordinates: o } }; })
-      .filter(function (x) { return x.properties.n > 0; });
-    map.getSource("homes").setData(sfMap.collection(f));
-    var ch = D.lines.filter(function (l) { return changed(lineSet(l.id)) && l.shape; }).map(function (l) {
-      return { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: l.shape } };
-    });
-    if (st.S.newRoute && D.newRoute) ch.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: D.newRoute.coords } });
-    map.getSource("changed").setData(sfMap.collection(ch));
+  function saveUrl() {
+    var q = query();
+    if (q !== location.search) history.replaceState(null, "", location.pathname + q);
+    window.dispatchEvent(new CustomEvent("sfworks:state", { detail: q }));
   }
-  function bounds() {
-    var xs = [], ys = [];
-    D.outline.forEach(function (r) { r.forEach(function (c) { xs.push(c[0]); ys.push(c[1]); }); });
-    return [[Math.min.apply(null, xs), Math.min.apply(null, ys)], [Math.max.apply(null, xs), Math.max.apply(null, ys)]];
-  }
-  function setArea(data) {
-    D = data; M = leverMaps(D); baseMins = scenario(D, M, { lines: {} }); base = tally(D, baseMins);
-    st.S = { lines: {}, newRoute: false }; st.line = D.lines.length ? D.lines[0].id : null;
-    document.getElementById("ap-new-l").textContent = D.newRoute ? "New direct route, " + D.newRoute.miles.toFixed(1) + " mi" : "New direct route";
-    if (map && map.sfLoaded) {
-      map.getSource("area").setData({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: D.outline } });
-      map.getSource("lines").setData(sfMap.collection(D.lines.filter(function (l) { return l.shape; }).map(function (l) {
-        return { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: l.shape } }; })));
-      map.fitBounds(bounds(), { padding: 30, duration: 0 });
+  (function readUrl() {
+    var q = new URLSearchParams(location.search), m = +q.get("m");
+    if (m > 0) st.m = Math.min(${MAX / 1e6}, Math.round(m / STEP) * STEP);
+    if (q.get("by") === "district") st.by = "district";
+    var a = q.get("area"); if (a != null && indexOf(st.by, a) >= 0) st.area = a;
+    st.adv = q.get("adv") === "1";
+    if (q.get("e")) {
+      st.pending = {};
+      q.get("e").split(",").forEach(function (x) {
+        var p = x.split("."); if (p.length < 6) return;
+        st.pending[p[0]] = { b: +p[1] || 0, k: +p[2] || 1, p: +p[3] || 0, scope: p[4] === "l" ? "line" : "area", stops: p[5] === "1" };
+      });
     }
-    update();
-  }
-  function setLine(patch) {
-    var s = Object.assign({}, lineSet(st.line), patch);
-    if (changed(s) || s.scope !== "area") st.S.lines[st.line] = s; else delete st.S.lines[st.line];
-    update();
-  }
-  document.getElementById("ap-area").addEventListener("change", function (e) { st.area = e.target.value; load(st.area, setArea); });
-  document.querySelectorAll("[data-trip]").forEach(function (b) { b.addEventListener("click", function () {
-    st.trip = b.dataset.trip; document.querySelectorAll("[data-trip]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); update(); }); });
-  document.getElementById("ap-lines").addEventListener("click", function (e) { var b = e.target.closest("[data-line]"); if (b) { st.line = b.dataset.line; drawLines(); } });
-  document.getElementById("ap-k").addEventListener("input", function (e) { setLine({ k: +e.target.value }); });
-  document.getElementById("ap-p").addEventListener("input", function (e) { setLine({ p: +e.target.value }); });
-  document.querySelectorAll("[data-scope]").forEach(function (b) { b.addEventListener("click", function () { setLine({ scope: b.dataset.scope }); }); });
-  document.getElementById("ap-st").addEventListener("change", function (e) { setLine({ stops: e.target.checked }); });
-  document.getElementById("ap-new").addEventListener("change", function (e) { st.S.newRoute = e.target.checked; update(); });
-  document.getElementById("ap-reset").addEventListener("click", function () { st.S = { lines: {}, newRoute: false }; update(); });
-  setArea(window.AP_DATA[st.area]);
-  map = sfMap.create(document.getElementById("ap-map"), { bounds: bounds(), padding: function () { return 30; } });
+  })();
+
+  // ---- wiring --------------------------------------------------------------------------------------------------
+  var slider = document.getElementById("bp-m"); slider.value = st.m;
+  slider.addEventListener("input", function (e) { st.m = +e.target.value; if (st.adv && D) st.edits = seed(); update(); });
+  document.querySelectorAll("[data-by]").forEach(function (b) {
+    b.setAttribute("aria-pressed", String(b.dataset.by === st.by));
+    b.addEventListener("click", function () {
+      if (st.by === b.dataset.by) return;
+      st.by = b.dataset.by; st.area = null;
+      document.querySelectorAll("[data-by]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      if (st.adv) openAdv();
+      update();
+    });
+  });
+  var adv = document.getElementById("bp-adv"); adv.open = st.adv;
+  adv.addEventListener("toggle", function () { st.adv = adv.open; if (st.adv) openAdv(); update(); });
+  if (st.adv) openAdv();
+  update();
+  var cityBounds = [[-122.515, 37.705], [-122.355, 37.835]];
+  map = sfMap.create(document.getElementById("bp-map"), { bounds: cityBounds, padding: function () { return 10; }, onReset: function () { pick(null); } });
   if (map) map.on("load", function () {
-    map.addSource("area", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: D.outline } } });
-    map.addSource("lines", { type: "geojson", data: sfMap.collection([]) });
-    map.addSource("changed", { type: "geojson", data: sfMap.collection([]) });
-    map.addSource("homes", { type: "geojson", data: sfMap.collection([]) });
-    map.addLayer({ id: "area", type: "line", source: "area", paint: { "line-color": "#15181c", "line-width": 1.5, "line-dasharray": [2, 2] } });
-    map.addLayer({ id: "lines", type: "line", source: "lines", paint: { "line-color": "#9498a0", "line-width": 1.5, "line-opacity": 0.7 } });
-    map.addLayer({ id: "changed", type: "line", source: "changed", paint: { "line-color": "#4269d0", "line-width": 4 } });
-    map.addLayer({ id: "homes", type: "circle", source: "homes", paint: {
-      "circle-radius": ["interpolate", ["linear"], ["sqrt", ["get", "n"]], 1, 2.5, 30, 9],
-      "circle-color": ["step", ["get", "s"], sfMap.token("--seq-1"), 0.34, sfMap.token("--seq-2"), 0.67, sfMap.token("--seq-3")],
-      "circle-stroke-color": ["case", ["==", ["get", "g"], 1], "#4269d0", "#fff"],
-      "circle-stroke-width": ["case", ["==", ["get", "g"], 1], 2.5, 0.5], "circle-opacity": 0.9 } });
-    map.getSource("lines").setData(sfMap.collection(D.lines.filter(function (l) { return l.shape; }).map(function (l) {
-      return { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: l.shape } }; })));
-    update();
+    map.addSource("areas", { type: "geojson", data: features() });
+    map.addSource("labels", { type: "geojson", data: labels() });
+    map.addLayer({ id: "areas", type: "fill", source: "areas", paint: { "fill-color": ["get", "fill"], "fill-opacity": 0.82 } });
+    map.addLayer({ id: "edges", type: "line", source: "areas", paint: { "line-color": "#ffffff", "line-width": 1 } });
+    map.addLayer({ id: "sel", type: "line", source: "areas", filter: ["==", ["get", "sel"], 1], paint: { "line-color": "#15181c", "line-width": 3 } });
+    map.addLayer({ id: "labels", type: "symbol", source: "labels", layout: { "text-field": ["get", "label"], "text-size": 12, "text-font": ["Noto Sans Bold"], "text-allow-overlap": false },
+      paint: { "text-color": ["get", "ink"] } });
+    map.on("click", "areas", function (e) { var f = e.features && e.features[0]; if (f) pick(f.properties.id === st.area ? null : f.properties.id); });
+    map.on("mouseenter", "areas", function () { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "areas", function () { map.getCanvas().style.cursor = ""; });
   });
 })();
 </script>`;
   return page({
-    title: draftTitle("Muni Changes for a Neighborhood"),
-    description: "Change the Muni lines that serve a San Francisco neighborhood and see how many more residents get a Muni trip convenient compared with driving.",
+    title: draftTitle("Muni Planner by Budget"),
+    description: "Choose how much to spend on Muni a year and see how many more San Francisco commuters get a safe, convenient trip without a car, by neighborhood or district.",
     path,
     body,
     dataUpdated,
@@ -358,9 +462,9 @@ ${SCEN_JS}
   });
 }
 
-/** Each other neighborhood's data as a .js file the page loads by script tag on a pick. */
+/** Each neighborhood's trip data as a .js file the page loads by script tag when Advanced opens on it. */
 export function pages() {
-  return AREAS.filter((a) => a.slug !== FIRST.slug).map((a) => ({
+  return AREAS.map((a) => ({
     path: `${path}/${a.slug}.js`, file: `${path.slice(1)}/${a.slug}.js`, sitemap: false,
     html: `window.AP_DATA = window.AP_DATA || {}; window.AP_DATA[${JSON.stringify(a.slug)}] = ${readArea(a.slug)};\n`,
   }));

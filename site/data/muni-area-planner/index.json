@@ -6,6 +6,10 @@
     999.2,
     12163
    ],
+   "free": [
+    5652.9,
+    12163.0
+   ],
    "high": [
     265.7,
     1858.5
@@ -20,6 +24,10 @@
    "commute": [
     1646.5,
     6508
+   ],
+   "free": [
+    3543.0,
+    6508.0
    ],
    "high": [
     132.9,
@@ -36,6 +44,10 @@
     3543.5,
     7003
    ],
+   "free": [
+    4698.2,
+    7003.0
+   ],
    "high": [
     52.0,
     107.7
@@ -50,6 +62,10 @@
    "commute": [
     2493.6,
     4313
+   ],
+   "free": [
+    3118.1,
+    4313.0
    ],
    "high": [
     117.3,
@@ -66,6 +82,10 @@
     2057.5,
     11183
    ],
+   "free": [
+    5757.5,
+    11183.0
+   ],
    "high": [
     183.0,
     1183.1
@@ -80,6 +100,10 @@
    "commute": [
     4158.4,
     8257
+   ],
+   "free": [
+    5545.6,
+    8257.0
    ],
    "high": [
     115.8,
@@ -96,6 +120,10 @@
     604.1,
     2114
    ],
+   "free": [
+    1176.5,
+    2114.0
+   ],
    "high": [
     15.8,
     90.1
@@ -110,6 +138,10 @@
    "commute": [
     51.3,
     80
+   ],
+   "free": [
+    57.2,
+    80.0
    ],
    "high": [
     3.2,
@@ -126,6 +158,10 @@
     2579.2,
     5430
    ],
+   "free": [
+    3598.0,
+    5430.0
+   ],
    "high": [
     44.8,
     99.0
@@ -140,6 +176,10 @@
    "commute": [
     2642.6,
     6321
+   ],
+   "free": [
+    3859.3,
+    6321.0
    ],
    "high": [
     103.4,
@@ -156,6 +196,10 @@
     1183.7,
     6109
    ],
+   "free": [
+    3340.7,
+    6109.0
+   ],
    "high": [
     110.7,
     175.4
@@ -170,6 +214,10 @@
    "commute": [
     3691.9,
     7608
+   ],
+   "free": [
+    5131.9,
+    7608.0
    ],
    "high": [
     175.3,
@@ -186,6 +234,10 @@
     416.8,
     963
    ],
+   "free": [
+    591.6,
+    963.0
+   ],
    "high": [
     19.5,
     29.5
@@ -200,6 +252,10 @@
    "commute": [
     704.6,
     2328
+   ],
+   "free": [
+    1189.1,
+    2328.0
    ],
    "high": [
     90.0,
@@ -216,6 +272,10 @@
     0.7,
     37
    ],
+   "free": [
+    17.0,
+    37.0
+   ],
    "high": [
     0.2,
     3.2
@@ -230,6 +290,10 @@
    "commute": [
     1389.8,
     4248
+   ],
+   "free": [
+    2495.7,
+    4248.0
    ],
    "high": [
     72.6,
@@ -246,6 +310,10 @@
     790.0,
     7466
    ],
+   "free": [
+    3626.4,
+    7466.0
+   ],
    "high": [
     21.5,
     40.5
@@ -260,6 +328,10 @@
    "commute": [
     7.0,
     294
+   ],
+   "free": [
+    123.4,
+    294.0
    ],
    "high": [
     2.3,
@@ -276,6 +348,10 @@
     1940.6,
     4966
    ],
+   "free": [
+    2925.5,
+    4966.0
+   ],
    "high": [
     76.6,
     184.9
@@ -290,6 +366,10 @@
    "commute": [
     7485.1,
     17118
+   ],
+   "free": [
+    10787.4,
+    17118.0
    ],
    "high": [
     511.2,
@@ -306,6 +386,10 @@
     3251.8,
     8562
    ],
+   "free": [
+    5528.4,
+    8562.0
+   ],
    "high": [
     157.8,
     235.0
@@ -320,6 +404,10 @@
    "commute": [
     2120.1,
     5959
+   ],
+   "free": [
+    3576.5,
+    5959.0
    ],
    "high": [
     28.5,
@@ -336,6 +424,10 @@
     1451.1,
     3900
    ],
+   "free": [
+    2509.0,
+    3900.0
+   ],
    "high": [
     53.4,
     146.6
@@ -350,6 +442,10 @@
    "commute": [
     1487.5,
     8227
+   ],
+   "free": [
+    4075.6,
+    8227.0
    ],
    "high": [
     89.0,
@@ -366,6 +462,10 @@
     1080.4,
     6597
    ],
+   "free": [
+    3216.9,
+    6597.0
+   ],
    "high": [
     105.0,
     696.1
@@ -380,6 +480,10 @@
    "commute": [
     2488.3,
     13222
+   ],
+   "free": [
+    7079.8,
+    13222.0
    ],
    "high": [
     303.4,
@@ -396,6 +500,10 @@
     2379.9,
     7294
    ],
+   "free": [
+    4183.9,
+    7294.0
+   ],
    "high": [
     100.8,
     180.1
@@ -410,6 +518,10 @@
    "commute": [
     241.9,
     5077
+   ],
+   "free": [
+    2356.9,
+    5077.0
    ],
    "high": [
     78.2,
@@ -426,6 +538,10 @@
     346.4,
     4783
    ],
+   "free": [
+    2314.9,
+    4783.0
+   ],
    "high": [
     33.1,
     131.3
@@ -440,6 +556,10 @@
    "commute": [
     595.6,
     2790
+   ],
+   "free": [
+    1508.5,
+    2790.0
    ],
    "high": [
     45.8,
@@ -456,6 +576,10 @@
     5.6,
     966
    ],
+   "free": [
+    421.4,
+    966.0
+   ],
    "high": [
     9.7,
     35.1
@@ -470,6 +594,10 @@
    "commute": [
     1656.3,
     5828
+   ],
+   "free": [
+    3390.3,
+    5828.0
    ],
    "high": [
     78.1,
@@ -486,6 +614,10 @@
     14.0,
     563
    ],
+   "free": [
+    263.9,
+    563.0
+   ],
    "high": [
     10.7,
     40.0
@@ -500,6 +632,10 @@
    "commute": [
     3965.8,
     8023
+   ],
+   "free": [
+    5169.1,
+    8023.0
    ],
    "high": [
     298.2,
@@ -516,6 +652,10 @@
     7499.0,
     22683
    ],
+   "free": [
+    13513.6,
+    22683.0
+   ],
    "high": [
     246.3,
     1440.2
@@ -530,6 +670,10 @@
    "commute": [
     4637.9,
     8466
+   ],
+   "free": [
+    5729.7,
+    8466.0
    ],
    "high": [
     281.4,
@@ -546,6 +690,10 @@
     29.1,
     524
    ],
+   "free": [
+    29.1,
+    524.0
+   ],
    "high": [
     0.0,
     35.0
@@ -560,6 +708,10 @@
    "commute": [
     795.0,
     2072
+   ],
+   "free": [
+    1181.7,
+    2072.0
    ],
    "high": [
     20.6,
@@ -576,6 +728,10 @@
     101.3,
     5136
    ],
+   "free": [
+    2367.2,
+    5136.0
+   ],
    "high": [
     90.7,
     618.3
@@ -591,6 +747,10 @@
     3860.4,
     9755
    ],
+   "free": [
+    5956.3,
+    9755.0
+   ],
    "high": [
     108.8,
     673.4
@@ -605,6 +765,10 @@
    "commute": [
     2919.4,
     6724
+   ],
+   "free": [
+    4074.6,
+    6724.0
    ],
    "high": [
     115.0,
@@ -1122,16 +1286,11 @@
      "people_verdict_differs": 109
     }
    },
-   "dashboard": {
-    "commute": [
-     1615,
-     12163
-    ],
-    "high": [
-     416,
-     1858
-    ]
-   },
+   "free": [
+    6070.0,
+    5652.9,
+    742.4
+   ],
    "interpolation": {
     "15:sa15": {
      "mean_abs_minutes": 0.54,
@@ -1185,16 +1344,11 @@
      "people_verdict_differs": 13
     }
    },
-   "dashboard": {
-    "commute": [
-     1630,
-     6508
-    ],
-    "high": [
-     133,
-     501
-    ]
-   },
+   "free": [
+    3815.5,
+    3543.0,
+    390.0
+   ],
    "interpolation": {
     "14:sa15": {
      "mean_abs_minutes": 0.57,
@@ -1222,16 +1376,11 @@
   },
   "Castro/Upper Market": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     4015,
-     7003
-    ],
-    "high": [
-     68,
-     108
-    ]
-   },
+   "free": [
+    4939.0,
+    4698.2,
+    323.0
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -1254,16 +1403,11 @@
      "people_verdict_differs": 0
     }
    },
-   "dashboard": {
-    "commute": [
-     2942,
-     4313
-    ],
-    "high": [
-     105,
-     167
-    ]
-   },
+   "free": [
+    3219.8,
+    3118.1,
+    119.0
+   ],
    "interpolation": {
     "15:sl15": {
      "mean_abs_minutes": 0.81,
@@ -1307,16 +1451,11 @@
      "people_verdict_differs": 49
     }
    },
-   "dashboard": {
-    "commute": [
-     2705,
-     11183
-    ],
-    "high": [
-     215,
-     1183
-    ]
-   },
+   "free": [
+    6146.4,
+    5757.5,
+    634.8
+   ],
    "interpolation": {
     "14:sa15": {
      "mean_abs_minutes": 0.66,
@@ -1375,16 +1514,11 @@
      "people_verdict_differs": 0
     }
    },
-   "dashboard": {
-    "commute": [
-     5421,
-     8257
-    ],
-    "high": [
-     117,
-     178
-    ]
-   },
+   "free": [
+    5808.2,
+    5545.6,
+    296.9
+   ],
    "interpolation": {
     "14:sa15": {
      "mean_abs_minutes": 0.52,
@@ -1443,16 +1577,11 @@
      "people_verdict_differs": 1
     }
    },
-   "dashboard": {
-    "commute": [
-     393,
-     2114
-    ],
-    "high": [
-     8,
-     90
-    ]
-   },
+   "free": [
+    1266.2,
+    1176.5,
+    157.5
+   ],
    "interpolation": {
     "14:sa15": {
      "mean_abs_minutes": null,
@@ -1486,16 +1615,11 @@
      "people_verdict_differs": 0
     }
    },
-   "dashboard": {
-    "commute": [
-     60,
-     80
-    ],
-    "high": [
-     4,
-     4
-    ]
-   },
+   "free": [
+    59.6,
+    57.2,
+    5.0
+   ],
    "interpolation": {
     "29:sa15": {
      "mean_abs_minutes": 0.52,
@@ -1523,16 +1647,11 @@
   },
   "Haight Ashbury": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     2763,
-     5430
-    ],
-    "high": [
-     50,
-     99
-    ]
-   },
+   "free": [
+    3766.3,
+    3598.0,
+    271.6
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -1555,16 +1674,11 @@
      "people_verdict_differs": 6
     }
    },
-   "dashboard": {
-    "commute": [
-     3385,
-     6321
-    ],
-    "high": [
-     130,
-     192
-    ]
-   },
+   "free": [
+    4059.5,
+    3859.3,
+    269.2
+   ],
    "interpolation": {
     "14:sl15": {
      "mean_abs_minutes": 0.59,
@@ -1587,16 +1701,11 @@
   },
   "Inner Richmond": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     1141,
-     6100
-    ],
-    "high": [
-     124,
-     175
-    ]
-   },
+   "free": [
+    3459.4,
+    3340.7,
+    268.0
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -1613,16 +1722,11 @@
   },
   "Inner Sunset": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     3923,
-     7608
-    ],
-    "high": [
-     186,
-     426
-    ]
-   },
+   "free": [
+    5260.2,
+    5131.9,
+    383.3
+   ],
    "interpolation": {
     "29:sa15": {
      "mean_abs_minutes": null,
@@ -1650,16 +1754,11 @@
   },
   "Japantown": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     523,
-     963
-    ],
-    "high": [
-     21,
-     30
-    ]
-   },
+   "free": [
+    622.3,
+    591.6,
+    41.1
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -1676,16 +1775,11 @@
   },
   "Lakeshore": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     992,
-     2328
-    ],
-    "high": [
-     103,
-     252
-    ]
-   },
+   "free": [
+    1269.2,
+    1189.1,
+    189.4
+   ],
    "interpolation": {
     "29:sa15": {
      "mean_abs_minutes": 0.52,
@@ -1713,16 +1807,11 @@
   },
   "Lincoln Park": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     4,
-     37
-    ],
-    "high": [
-     0,
-     1
-    ]
-   },
+   "free": [
+    18.0,
+    17.0,
+    4.4
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -1739,16 +1828,11 @@
   },
   "Lone Mountain/USF": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     1311,
-     4248
-    ],
-    "high": [
-     73,
-     117
-    ]
-   },
+   "free": [
+    2623.8,
+    2495.7,
+    205.5
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -1765,16 +1849,11 @@
   },
   "Marina": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     712,
-     7466
-    ],
-    "high": [
-     31,
-     41
-    ]
-   },
+   "free": [
+    3916.8,
+    3626.4,
+    368.0
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -1797,16 +1876,11 @@
      "people_verdict_differs": 2
     }
    },
-   "dashboard": {
-    "commute": [
-     1,
-     52
-    ],
-    "high": [
-     2,
-     4
-    ]
-   },
+   "free": [
+    137.3,
+    123.4,
+    22.4
+   ],
    "interpolation": {
     "29:sa15": {
      "mean_abs_minutes": 0.47,
@@ -1850,16 +1924,11 @@
      "people_verdict_differs": 49
     }
    },
-   "dashboard": {
-    "commute": [
-     7755,
-     17118
-    ],
-    "high": [
-     627,
-     1161
-    ]
-   },
+   "free": [
+    11388.3,
+    10787.4,
+    747.9
+   ],
    "interpolation": {
     "14:sa15": {
      "mean_abs_minutes": 0.51,
@@ -1893,16 +1962,11 @@
      "people_verdict_differs": 15
     }
    },
-   "dashboard": {
-    "commute": [
-     2273,
-     4966
-    ],
-    "high": [
-     105,
-     185
-    ]
-   },
+   "free": [
+    3087.5,
+    2925.5,
+    187.9
+   ],
    "interpolation": {
     "15:sa15": {
      "mean_abs_minutes": 0.51,
@@ -1941,16 +2005,11 @@
      "people_verdict_differs": 2
     }
    },
-   "dashboard": {
-    "commute": [
-     3814,
-     8561
-    ],
-    "high": [
-     154,
-     235
-    ]
-   },
+   "free": [
+    5754.9,
+    5528.4,
+    263.2
+   ],
    "interpolation": {
     "15:sl15": {
      "mean_abs_minutes": 0.6,
@@ -1989,16 +2048,11 @@
      "people_verdict_differs": 4
     }
    },
-   "dashboard": {
-    "commute": [
-     1876,
-     5959
-    ],
-    "high": [
-     17,
-     191
-    ]
-   },
+   "free": [
+    3834.6,
+    3576.5,
+    361.6
+   ],
    "interpolation": {
     "14:sl15": {
      "mean_abs_minutes": 0.59,
@@ -2021,16 +2075,11 @@
   },
   "North Beach": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     1609,
-     3900
-    ],
-    "high": [
-     72,
-     147
-    ]
-   },
+   "free": [
+    2633.3,
+    2509.0,
+    145.3
+   ],
    "interpolation": {
     "8:sa15": {
      "mean_abs_minutes": 0.66,
@@ -2069,16 +2118,11 @@
      "people_verdict_differs": 30
     }
    },
-   "dashboard": {
-    "commute": [
-     2738,
-     8227
-    ],
-    "high": [
-     87,
-     710
-    ]
-   },
+   "free": [
+    4327.9,
+    4075.6,
+    528.4
+   ],
    "interpolation": {
     "14:sl15": {
      "mean_abs_minutes": 0.62,
@@ -2132,16 +2176,11 @@
      "people_verdict_differs": 21
     }
    },
-   "dashboard": {
-    "commute": [
-     1997,
-     6597
-    ],
-    "high": [
-     130,
-     696
-    ]
-   },
+   "free": [
+    3489.7,
+    3216.9,
+    443.4
+   ],
    "interpolation": {
     "14:sa15": {
      "mean_abs_minutes": 0.55,
@@ -2189,16 +2228,11 @@
   },
   "Outer Richmond": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     3469,
-     13216
-    ],
-    "high": [
-     397,
-     732
-    ]
-   },
+   "free": [
+    7217.5,
+    7079.8,
+    620.1
+   ],
    "interpolation": {
     "29:sa15": {
      "mean_abs_minutes": 0.55,
@@ -2226,16 +2260,11 @@
   },
   "Pacific Heights": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     2095,
-     7294
-    ],
-    "high": [
-     114,
-     180
-    ]
-   },
+   "free": [
+    4435.4,
+    4183.9,
+    323.5
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -2263,16 +2292,11 @@
      "people_verdict_differs": 27
     }
    },
-   "dashboard": {
-    "commute": [
-     712,
-     5077
-    ],
-    "high": [
-     56,
-     551
-    ]
-   },
+   "free": [
+    2495.6,
+    2356.9,
+    282.0
+   ],
    "interpolation": {
     "29:sa15": {
      "mean_abs_minutes": 0.56,
@@ -2316,16 +2340,11 @@
      "people_verdict_differs": 10
     }
    },
-   "dashboard": {
-    "commute": [
-     130,
-     4783
-    ],
-    "high": [
-     16,
-     132
-    ]
-   },
+   "free": [
+    2487.3,
+    2314.9,
+    214.3
+   ],
    "interpolation": {
     "15:sa15": {
      "mean_abs_minutes": null,
@@ -2353,16 +2372,11 @@
   },
   "Presidio": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     2,
-     966
-    ],
-    "high": [
-     16,
-     35
-    ]
-   },
+   "free": [
+    444.7,
+    421.4,
+    57.7
+   ],
    "interpolation": {
     "29:sa15": {
      "mean_abs_minutes": 0.62,
@@ -2390,16 +2404,11 @@
   },
   "Presidio Heights": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     510,
-     2790
-    ],
-    "high": [
-     55,
-     84
-    ]
-   },
+   "free": [
+    1601.4,
+    1508.5,
+    135.8
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -2416,16 +2425,11 @@
   },
   "Russian Hill": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     1374,
-     5828
-    ],
-    "high": [
-     111,
-     161
-    ]
-   },
+   "free": [
+    3593.7,
+    3390.3,
+    237.1
+   ],
    "interpolation": {
     "8:sl15": {
      "mean_abs_minutes": 0.53,
@@ -2448,16 +2452,11 @@
   },
   "Seacliff": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     4,
-     563
-    ],
-    "high": [
-     11,
-     40
-    ]
-   },
+   "free": [
+    272.5,
+    263.9,
+    34.0
+   ],
    "interpolation": {
     "29:sa15": {
      "mean_abs_minutes": null,
@@ -2496,16 +2495,11 @@
      "people_verdict_differs": 3
     }
    },
-   "dashboard": {
-    "commute": [
-     5270,
-     8021
-    ],
-    "high": [
-     332,
-     477
-    ]
-   },
+   "free": [
+    5451.4,
+    5169.1,
+    324.0
+   ],
    "interpolation": {
     "14:sa15": {
      "mean_abs_minutes": 0.55,
@@ -2553,16 +2547,11 @@
   },
   "Sunset/Parkside": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     8046,
-     22649
-    ],
-    "high": [
-     292,
-     1440
-    ]
-   },
+   "free": [
+    13773.5,
+    13513.6,
+    1292.1
+   ],
    "interpolation": {
     "29:sa15": {
      "mean_abs_minutes": 0.63,
@@ -2601,16 +2590,11 @@
      "people_verdict_differs": 4
     }
    },
-   "dashboard": {
-    "commute": [
-     5925,
-     8457
-    ],
-    "high": [
-     354,
-     408
-    ]
-   },
+   "free": [
+    5993.4,
+    5729.7,
+    303.0
+   ],
    "interpolation": {
     "14:sl15": {
      "mean_abs_minutes": 0.58,
@@ -2643,16 +2627,11 @@
   },
   "Treasure Island": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     143,
-     524
-    ],
-    "high": [
-     4,
-     35
-    ]
-   },
+   "free": [
+    38.1,
+    29.1,
+    57.9
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -2675,16 +2654,11 @@
      "people_verdict_differs": 0
     }
    },
-   "dashboard": {
-    "commute": [
-     734,
-     2072
-    ],
-    "high": [
-     31,
-     77
-    ]
-   },
+   "free": [
+    1250.8,
+    1181.7,
+    114.4
+   ],
    "interpolation": {},
    "map": {
     "h": [
@@ -2707,16 +2681,11 @@
      "people_verdict_differs": 35
     }
    },
-   "dashboard": {
-    "commute": [
-     1079,
-     5378
-    ],
-    "high": [
-     84,
-     641
-    ]
-   },
+   "free": [
+    2572.8,
+    2367.2,
+    333.3
+   ],
    "interpolation": {
     "29:sl15": {
      "mean_abs_minutes": 0.66,
@@ -2755,16 +2724,11 @@
      "people_verdict_differs": 0
     }
    },
-   "dashboard": {
-    "commute": [
-     4496,
-     9755
-    ],
-    "high": [
-     72,
-     673
-    ]
-   },
+   "free": [
+    6199.8,
+    5956.3,
+    672.3
+   ],
    "interpolation": {
     "14:sl15": {
      "mean_abs_minutes": 0.65,
@@ -2807,16 +2771,11 @@
   },
   "Western Addition": {
    "additivity": {},
-   "dashboard": {
-    "commute": [
-     3560,
-     6724
-    ],
-    "high": [
-     135,
-     189
-    ]
-   },
+   "free": [
+    4270.2,
+    4074.6,
+    257.3
+   ],
    "interpolation": {},
    "map": {
     "h": [

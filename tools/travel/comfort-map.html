@@ -79,6 +79,15 @@ dialog#about h2 { margin-top: 16px; }
 dialog#about p, dialog#about li { font-size: 13.5px; }
 dialog#about .close { position: sticky; top: 0; float: right; font: inherit; font-weight: 600; border: 1px solid var(--rule); background: var(--paper); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .zoomhint { font-size: 11.5px; color: var(--muted); display: none; }
+/* Tablet, portrait and landscape (Bryan, 2026-12-06: "start off with the map extending fully to the right on tablet").
+   Until a block or corner is picked the right column only says "Tap a block or a corner", so it steps aside and the
+   map runs to the right edge; a pick opens the detail view below, which has no right column. The map's zoom buttons
+   drop under the Share button, which now sits over the map. */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .app:not(.detail) { grid-template-columns: 250px minmax(0, 1fr); }
+  .app:not(.detail) .panel { display: none; }
+  .app:not(.detail) .maplibregl-ctrl-top-right { top: 40px; }
+}
 /* Detail view (Bryan, 2026-12-02): "Most important thing to see is the % of people comfortable scores then map and
    detailed reasons. Then street imagery." Desktop: the written section takes the left column (scores on top, then the
    reasons), the map the top right, the street imagery the whole bottom. The panel and its wrapper step aside
@@ -449,7 +458,13 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function cornerPaint(p) {
     var scored = [">=", ["get", p], 0];
     // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger.
-    var size = p === "w" ? [[11, 3.2], [13, 5], [15, 7.5], [17, 10.5]] : [[11, 2.3], [13, 3.4], [15, 5], [17, 7]];
+    // Bryan, 2026-12-06: "make the intersection level scores less prominent when zoomed out especially to avoid
+    // overplotting". At city zoom the dots are small and faint so the block colours read first; they grow and firm up
+    // through zoom 14 and reach their full size and strength at 15.
+    var size = p === "w" ? [[11, 1.1], [13, 2], [14, 4], [15, 7.5], [17, 10.5]] : [[11, 0.9], [13, 1.6], [14, 3], [15, 5], [17, 7]];
+    // Corners with no score wait until a neighbourhood is in view, so the city view shows only the scored ones.
+    var shown = ["any", scored, ["==", ["get", "st"], 1]];
+    var fade = ["interpolate", ["linear"], ["zoom"], 11, ["case", shown, 0.35, 0], 13, ["case", shown, 0.55, 0], 14, 0.85, 15, 1];
     return {
       "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) {
         return e.concat([zr[0], ["case", ["==", ["get", "st"], 1], zr[1] * 1.15, ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
@@ -457,11 +472,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       "circle-color": ["case", scored, colorExpr(p), ["==", ["get", "st"], 2], "#c9cdd2", ["==", ["get", "st"], 1], "#ffffff", "rgba(255,255,255,0.6)"],
       // Signals: a little larger, with a grey outline, so they read apart from uncontrolled corners without drowning them out.
       "circle-stroke-color": ["case", ["==", ["get", "st"], 1], "#59626f", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "st"], 1], 0.5, scored, 0.7, 1],
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "st"], 1], 0.3, scored, 0.2, 0.5],
         14, ["case", ["==", ["get", "st"], 1], 1, scored, 0.6, 1.2], 17, ["case", ["==", ["get", "st"], 1], 1.8, scored, 0.8, 1.2]],
-      // Corners with no score wait until a neighbourhood is in view, so the city view shows the scored ones.
-      "circle-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", ["any", scored, ["==", ["get", "st"], 1]], 1, 0], 14, 1],
-      "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 13, ["case", ["any", scored, ["==", ["get", "st"], 1]], 1, 0], 14, 1],
+      "circle-opacity": fade,
+      "circle-stroke-opacity": fade,
     };
   }
 

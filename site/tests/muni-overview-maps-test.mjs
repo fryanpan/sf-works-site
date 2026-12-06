@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Tests that the Muni dashboard opens its Crowding and Wait Times sections on their rush-hour overview maps. Bryan,
-// thread 5hdv3sui34ag (2026-12-06), at the Crowding heading: "I was expecting the crowding overview map here. And the
+// Tests that the Muni dashboard opens its Crowding and Wait Times sections on their rush-hour overview maps. Bryan, 2026-12-06,
+// at the Crowding heading: "I was expecting the crowding overview map here. And the
 // excess wait overview map above in the excess wait section". Each section's heading is followed directly by its map
 // (src/muni-peak-maps.mjs), and the Crowding section names its weekdays once.
 //

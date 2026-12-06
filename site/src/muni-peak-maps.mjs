@@ -1,5 +1,5 @@
 // The Muni dashboard's two rush-hour overview maps: crowding by stretch at the top of its Crowding section, and excess
-// wait by stretch at the top of its Wait Times section. Bryan, thread 5hdv3sui34ag (2026-12-06), at the Crowding
+// wait by stretch at the top of its Wait Times section. Bryan, 2026-12-06, at the Crowding
 // heading: "I was expecting the crowding overview map here. And the excess wait overview map above in the excess wait
 // section".
 //

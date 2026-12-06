@@ -1,40 +1,40 @@
 ---
 title: "Who's Free to Choose"
-summary: "Most San Franciscans can skip the car for a trip to the shops. Only about half can for the commute, and the people who already own a car need a trip that's about as fast as driving."
+summary: "Most San Franciscans can skip the car for a trip to the shops. Only about half can for the commute, and that depends a lot on where they live."
 status: draft
 ---
 
-We timed a trip from every block in San Francisco to work, school, errands, parks and train stations, by car and by walking, biking or Muni on routes most people find comfortable. We count someone as free to choose not to drive when that comfortable trip takes no more than 1.5 times as long as driving and parking (2 times for high school). The [About page](/transportation/convenience-map/about/) has the method.
+**Only {{ map.work_n }} of our {{ map.work_of }} commuters ({{ map.work_pc }}%) are free to choose not to drive to work.** We count someone as [free to choose](/transportation/convenience-map/about/) when a comfortable walk, bike or Muni trip takes no more than 1.5 times as long as driving and parking.
 
 <MapStory map="convenience">
-<MapStep state={{"kind": "work"}}>
-
-**The commute is where we fall short.** Only {{ map.work_n }} of our {{ map.work_of }} commuters ({{ map.work_pc }}%) have a comfortable walk, bike or Muni trip to work within 1.5 times the drive.
-
-</MapStep>
 <MapStep state={{"kind": "commercial"}}>
 
-Short trips are another story. {{ map.commercial_n }} residents ({{ map.commercial_pc }}%) can reach a shopping street that way and {{ map.park_pc }}% a park, so the gap is in longer trips like work, big supermarkets ({{ map.major_pc }}%) and Caltrain ({{ map.caltrain_pc }}%).
+Short trips are a different story. {{ map.commercial_n }} residents ({{ map.commercial_pc }}%) are free to choose for a trip to shops and services.
 
 </MapStep>
-<MapStep state={{"kind": "work", "modes": "muni"}}>
+<MapStep state={{"kind": "major"}}>
 
-Muni on its own gets {{ map.work_muni_n }} commuters ({{ map.work_muni_pc }}%) to work in time.
-
-</MapStep>
-<MapStep state={{"kind": "work", "modes": "bike"}}>
-
-A bike on its own gets about as many, {{ map.work_bike_n }} ({{ map.work_bike_pc }}%), but they're different people. Together the two reach {{ map.work_munibike_pc }}%, nearly the sum, so better Muni and better bike routes each free commuters the other can't.
+A major grocery store is farther away for most of us, and only {{ map.major_n }} residents ({{ map.major_pc }}%) can get there without the car in time.
 
 </MapStep>
 <MapStep state={{"kind": "work", "district": 4}}>
 
-Where you live matters. In District 4, the Sunset, {{ map.work_d4_pc }}% of commuters are free to not drive, against {{ map.work_d3_pc }}% in District 3 in the northeast.
+For the commute, where you live matters. In District 4, the Sunset, {{ map.work_d4_n }} of {{ map.work_d4_of }} commuters ({{ map.work_d4_pc }}%) are free to choose.
 
 </MapStep>
-<MapStep state={{"kind": "work", "car": true}}>
+<MapStep state={{"kind": "work", "district": 3}}>
 
-People who already have a car set a higher bar: it takes a trip about as fast as driving (1.1 times) to shift them. If every commuter had a car at home, only {{ map.work_car_n }} ({{ map.work_car_pc }}%) would have a trip that fast, so a fix has to make trips faster, not just possible.
+In District 3 in the northeast, it's {{ map.work_d3_n }} of {{ map.work_d3_of }} ({{ map.work_d3_pc }}%).
+
+</MapStep>
+<MapStep state={{"kind": "work", "modes": "muni"}}>
+
+Across the city, Muni on its own gets {{ map.work_muni_n }} commuters ({{ map.work_muni_pc }}%) to work in time.
+
+</MapStep>
+<MapStep state={{"kind": "work", "modes": "bike"}}>
+
+A bike on its own gets about as many, {{ map.work_bike_n }} ({{ map.work_bike_pc }}%). With both, {{ map.work_munibike_pc }}% can, a little more than the two added up.
 
 </MapStep>
 <MapStep state={{"kind": "work"}}>

@@ -143,7 +143,13 @@ const CSS = `<style>
 .cm-story-stage { position: absolute; inset: 0; }
 .cm-story-stage iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
 </style>
-<noscript><style>.sm-step-card > * { opacity: 1; }</style></noscript>`;
+<noscript><style>
+/* Without JavaScript there's no map to scroll over, so the cards read as a plain list at full strength. */
+.sm-step-card > * { opacity: 1; }
+.sm-story[data-frame] .sm-story-graphic { display: none; }
+.sm-story[data-frame] .sm-story-steps { margin-top: 0; padding: 0; }
+.sm-story[data-frame] .sm-step, .sm-story[data-frame] .sm-step:first-child { min-height: 0; padding-top: 6px; padding-bottom: 6px; }
+</style></noscript>`;
 
 /** The registry entry src/safety-map/story.mjs reads. */
 export const MAP = {

@@ -121,14 +121,14 @@ html:has(.ss) { overflow-x: clip; }
 .ss-panel .ss-top .ss-headhome .sm-head { margin: 0; font-size: var(--wa-font-size-xs); line-height: 1.35; }
 .ss-panel .ss-top .ss-headhome .sm-head b { font-size: var(--wa-font-size-s); }
 /* The map's title: what it shows and the years, with the headline and the data date under it. It is set straight on
-   the map, with no card (Bryan, 2026-12-06, thread n554jnup40er: "Panel is a little heavyweight. Please have the title
+   the map, with no card (Bryan, 2026-12-06: "Panel is a little heavyweight. Please have the title
    directly on the map without a panel, with the subtitles just below it"): a white halo keeps it readable over the
    basemap. On a laptop it stops short of the Summary Chart at the top right. */
 .ss .ss-maptitle { top: 10px; left: calc(var(--ss-panel-w) + 20px); max-width: calc(100% - var(--ss-panel-w) - 340px); padding: 2px 4px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .ss .ss-maptitle h1, .ss .ss-maptitle p { text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff, 0 0 12px rgba(255,255,255,0.9); }
 .ss .ss-maptitle .early-preview { text-shadow: none; }
 /* Laptop and tablet: the Summary Chart heads the right column and the map's buttons sit at its foot, above the
-   credit line (Bryan, 2026-12-06, thread v5t4ofca3lfb: "Move this summary chart up to top right and controls to
+   credit line (Bryan, 2026-12-06: "Move this summary chart up to top right and controls to
    bottom right"). The chart's height is fixed, so switching its tab or changing a filter moves nothing; a long chart
    scrolls inside it. A crash card opens over the chart at the top right. */
 @media (min-width: 761px) {

@@ -265,9 +265,9 @@ async function periodHours(browser, prof) {
 }
 
 // The Street Safety map's overlays. On a laptop the Summary Chart heads the right column and the map's buttons sit at
-// its foot, both on the one screen, and the chart keeps its place and size whatever tab it shows (Bryan, 2026-12-06,
-// thread v5t4ofca3lfb: "Move this summary chart up to top right and controls to bottom right"). The title is set on
-// the map with no card behind it (thread n554jnup40er: "Panel is a little heavyweight"), and covers neither the
+// its foot, both on the one screen, and the chart keeps its place and size whatever tab it shows (Bryan, 2026-12-06:
+// "Move this summary chart up to top right and controls to bottom right"). The title is set on
+// the map with no card behind it (the same day: "Panel is a little heavyweight"), and covers neither the
 // chart nor the map's buttons, on a laptop or a phone.
 async function safetyLayout(browser, prof) {
   const page = await browser.newPage(prof.ctx);

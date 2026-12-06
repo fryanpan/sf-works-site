@@ -51,6 +51,18 @@ function delta(M, id, k, r0) {
   return m == null ? Infinity : m - r0;
 }
 
+/** The share of a trip that counts as convenient, as the convenience map's tier_share(): a tenth for each of ten
+ * bands (any street, then each comfort tier from 10% to 90%) whose route is within lim minutes. m: the trip's
+ * any-street Muni minutes; ex: its walk legs' extra minutes per tier (null where a leg has no route at that tier),
+ * or 0 when they add nothing. Bryan, 2026-12-04: "a route counts by its share comfortable". */
+export function share(m, ex, lim) {
+  if (m == null) return 0;
+  if (ex === 0) return m <= lim + 1e-9 ? 1 : 0;
+  let s = m <= lim + 1e-9 ? 1 : 0;
+  for (const e of ex) if (e != null && m + e <= 60 && m + e <= lim + 1e-9) s++;
+  return s / 10;
+}
+
 /** [lever id, weight] pairs that make up a line's setting, interpolated between library levels: frequency in the share
  * of headway removed (1 - 1/k), speed in percent. */
 export function lineParts(line, s, levels) {
@@ -78,10 +90,10 @@ export function scenario(D, M, S) {
   if (S.newRoute && M["NEW:new"]) groups.push([["NEW:new", 1]]);
   // a pair no lever moves keeps today's minutes
   for (let k = 0; k < n; k++) {
-    const [, , , muni, r0] = D.pairs[k];
-    // today's map minutes; none where the map finds no Muni trip with comfortable walks (its 70% tier), which a
-    // change to the buses doesn't fix. A pair R5 couldn't route in an hour today takes a lever's own minutes.
-    const anchor = muni;
+    const [, , , muni, r0raw] = D.pairs[k];
+    // today's map minutes on any street (the walks' comfort is counted per band in share()). A pair with no Muni trip
+    // within the hour today, on the map or in R5, takes a lever's own minutes plus the area's gap.
+    const anchor = muni, r0 = muni == null ? null : r0raw;
     let d = 0, reach = Infinity;
     for (const g of groups) {
       let gd = 0;
@@ -97,7 +109,7 @@ export function scenario(D, M, S) {
     }
     let v = anchor == null ? null : Math.max(0, anchor + d);
     if (reach < Infinity && (v == null || reach < v)) v = reach;
-    out[k] = v;
+    out[k] = v != null && v > 60 ? null : v;
   }
   return out;
 }
@@ -105,11 +117,11 @@ export function scenario(D, M, S) {
 /** People with a convenient Muni trip by trip type ("w" commute, "h" high school), split by car at home. */
 export function tally(D, mins) {
   const T = { w: { all: 0, yes: 0, carless: 0, carlessYes: 0 }, h: { all: 0, yes: 0, carless: 0, carlessYes: 0 } };
-  D.pairs.forEach(([t, n, car, , , cl], k) => {
-    const m = mins[k], ok = m != null && car > 0 && m <= D.cuts[t] * car;
+  D.pairs.forEach(([t, n, car, , , cl, , ex], k) => {
+    const f = car > 0 ? share(mins[k], ex, D.cuts[t] * car) : 0;
     const x = T[t];
     x.all += n; x.carless += n * cl;
-    if (ok) { x.yes += n; x.carlessYes += n * cl; }
+    x.yes += n * f; x.carlessYes += n * cl * f;
   });
   return T;
 }
@@ -132,7 +144,7 @@ export function carTrips(D, S) {
   return out.map((x) => Math.round(x));
 }
 
-const SCEN_JS = [delta, lineParts, scenario, tally, carTrips, leverMaps].map((f) => f.toString().replace(/^export /, "")).join("\n");
+const SCEN_JS = [share, delta, lineParts, scenario, tally, carTrips, leverMaps].map((f) => f.toString().replace(/^export /, "")).join("\n");
 
 // ---- page --------------------------------------------------------------------------------------------------------
 
@@ -272,8 +284,7 @@ ${SCEN_JS}
     D.pairs.forEach(function (p, k) {
       if (p[0] !== st.trip) return;
       var a = agg[p[6]], m = mins[k], m0 = baseMins[k]; a[1] += p[1];
-      if (m0 != null && p[2] > 0 && m0 <= D.cuts[p[0]] * p[2]) a[2] += p[1];
-      if (m != null && p[2] > 0 && m <= D.cuts[p[0]] * p[2]) a[0] += p[1];
+      if (p[2] > 0) { a[2] += p[1] * share(m0, p[7], D.cuts[p[0]] * p[2]); a[0] += p[1] * share(m, p[7], D.cuts[p[0]] * p[2]); }
     });
     var f = D.origins.map(function (o, i) { return { type: "Feature", properties: { n: agg[i][1], s: agg[i][1] ? agg[i][0] / agg[i][1] : -1, g: agg[i][0] - agg[i][2] >= 0.5 ? 1 : 0 }, geometry: { type: "Point", coordinates: o } }; })
       .filter(function (x) { return x.properties.n > 0; });

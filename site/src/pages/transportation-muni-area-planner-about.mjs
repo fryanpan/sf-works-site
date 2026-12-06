@@ -55,6 +55,7 @@ export function render() {
 
 <h2>What It Counts</h2>
 <p>Each commute is a San Francisco resident's job in San Francisco, by home and work block group, from the <a href="https://lehd.ces.census.gov/data/">Census Bureau's LODES 2023</a>. Each high school trip is an SFUSD 9th to 12th grader's trip from their home zip code to their school, from <a href="https://www.sfusd.edu/">SFUSD's 2025-26 enrollment dashboard</a>. A trip counts as convenient by Muni when Muni takes no more than 1.5 times as long as driving for a commute, or twice as long as being driven to school. Those are the <a href="/transportation/convenience-map">Safe and Convenient Trips</a> map's own rules, and the car and Muni minutes are that map's: the drive includes parking at both ends, and Muni includes each line's measured excess wait and crowding.</p>
+<p>As on the map, each trip counts by how comfortable its walks to and from Muni are: a tenth for each of ten comfort levels, from any street to streets 90% of people would walk, at which the trip is still convenient. A trip whose walk is only comfortable on busy streets counts partly, and a bus change can still raise it. Our Muni area dashboard counts more convenient commutes because it has no comfortable-walk rule.</p>
 <p>The split by car at home uses each home tract's share of workers in households with no vehicle (commutes) or of households with no vehicle (school trips), from the <a href="https://data.census.gov/table/ACSDT5Y2023.B08141">ACS 2019-2023</a>. It's an estimate: a tract's share stands in for each of its trips.</p>
 
 <h2>How a Change Is Routed</h2>
@@ -82,7 +83,6 @@ ${changeText()}
 <li>It doesn't cost a change, or say whether SFMTA has the buses and operators for it. <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a> prices frequency and speed.</li>
 <li>School trips use the morning schedule; afternoon school trips aren't in it.</li>
 <li>Commutes are San Francisco homes to San Francisco jobs. Residents who work in other counties aren't counted.</li>
-<li>A trip the map gives no Muni option today, because the walk to or from a stop isn't comfortable, stays without one here: changing the buses doesn't fix the walk. Citywide that's about one commute in three.</li>
 <li>R5 reports whole minutes, and each change is routed from one point per block, so a trip that sits within a minute of the line between convenient and not can tip either way. Read small gains as a range.</li>
 </ul>
 </div>`;

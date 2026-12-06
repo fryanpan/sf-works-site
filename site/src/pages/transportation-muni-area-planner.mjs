@@ -470,7 +470,6 @@ ${MODEL_JS}
     body,
     dataUpdated,
     about: { href: `${path}/about`, label: "About the data" },
-    mapTool: true,
   });
 }
 

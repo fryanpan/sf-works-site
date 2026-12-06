@@ -635,9 +635,11 @@ export const NAV = [
  *        A link beside Share in the masthead, for a full-screen tool with no
  *        page end to carry its About link (the Street Safety Map).
  * @param {boolean} [o.mapTool]
- *        true on a tool page, where the map is what the reader came to use: the
- *        mouse wheel zooms it with no Ctrl or Cmd held (sfMap.create in
- *        maplibre.mjs reads the body's data-map-tool).
+ *        true on a tool page whose map fills the viewport, with nothing to
+ *        scroll past it: the mouse wheel zooms the map with no Ctrl or Cmd
+ *        held (sfMap.create in maplibre.mjs reads the body's data-map-tool).
+ *        A page that scrolls past its map leaves this off, so the wheel
+ *        scrolls the page there and Ctrl or Cmd zooms, as Google Maps embeds do.
  * @param {boolean} [o.directory]
  *        false leaves out the "More On" list of the pages under this one, for a
  *        tool whose breadcrumb menu already links its pages (the Muni dashboard).

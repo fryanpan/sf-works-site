@@ -29,10 +29,14 @@ svg.lab-layer { width: 100%; height: 100%; }
 .panel { padding-top: 48px !important; }
 .app.multi #multi { padding-top: 46px; }
 #map { position: absolute; inset: 0; }
-#multi { position: absolute; inset: 0; overflow-y: auto; padding: 10px; display: none; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; background: var(--paper); }
+/* the grid of small maps: each tile taller than wide, a square map under its one-line label, and as many columns as
+   let every tile show at once on a laptop (seven), a tablet (five) and two on a phone (Bryan, 2026-12-06:
+   "the maps have gotten too small", "taller but narrower", "on mobile, we can fit 2x2 ... On tablet, we
+   can fit 5x4"). Its key is in the side column ("Legend should be on the left panel. Not lost with maps"). */
+#multi { position: absolute; inset: 0; overflow-y: auto; padding: 10px; display: none; grid-template-columns: repeat(7, minmax(0, 1fr)); align-content: start; gap: 8px; background: var(--paper); }
+#multi .sm .cw { flex: none; aspect-ratio: 1 / 1; }
 .app.multi #multi { display: grid; }
 .app.multi #map { visibility: hidden; }
-.app.multi .keys { display: none; }   /* the grid carries its own key */
 .app.multi { grid-template-columns: 300px minmax(0, 1fr); }
 .app.multi .panel { display: none; }   /* nothing to show until a block is picked, and blocks are picked in the drill-down */
 h1 { font: 700 18px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
@@ -71,7 +75,15 @@ tr.pick { cursor: pointer; }
 tr.pick td:first-child { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 tr.pick:hover td, tr.pick:focus-visible td { background: rgba(0, 0, 0, .035); }
 tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
-@media (max-width: 1100px) { .app { grid-template-columns: 270px minmax(0, 1fr) 280px; } .app.multi { grid-template-columns: 270px minmax(0, 1fr); } #multi { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .app { grid-template-columns: 270px minmax(0, 1fr) 280px; } .app.multi { grid-template-columns: 270px minmax(0, 1fr); } #multi { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* a tablet held upright: the grid takes the full width under the controls, five maps across */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  .app.multi { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; min-height: 100vh; }
+  .app.multi .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; border-right: 0; overflow: visible; }
+  .app.multi .keys { padding-top: 40px; }
+  .app.multi .stage { min-height: 0; }
+  .app.multi #multi { position: static; overflow: visible; }
+}
 @media (max-width: 760px) {
   .panel { padding-top: 12px !important; }
   .app.multi #multi { padding-top: 10px; }
@@ -83,10 +95,10 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   .head { order: 1; padding: 10px 12px 0; }
   .stage { order: 2; height: min(58vh, 460px); min-height: 320px; flex: none; }
   .app.multi .stage { height: auto; min-height: 0; }
-  .app.multi #multi { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
-  .sm .cw { flex: none; aspect-ratio: 1 / 1; }
+  .app.multi #multi { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app.multi #map { display: none; }
   .keys { order: 3; padding: 0 12px 4px; }
+  .app.multi .keys { order: 2; }   /* the grid's key above its maps; one trip's under its map */
   .keys h2 { margin-top: 8px; }
   .key { display: flex; flex-wrap: wrap; gap: 2px 12px; }
   .key li .n { display: none; }
@@ -811,9 +823,20 @@ __CORE_JS__
   }
 
   // small multiples: the shared overview grid; a tap opens that trip here
-  function drawMulti() { C.grid($("multi"), { hint: "Tap a map to open", onPick: function (k) { S.kind = k; S.mode = "best"; render(); } }); }
+  // The grid leaves out the post office, the rarer of its two least frequent errands (Bryan, 2026-12-06: "drop either
+  // laundromat or post office, whichever is less frequent as a trip destination"): USPS counts 655.2 million retail
+  // visits in 2024, about two a year per US resident, where renter households that use a laundromat average about 30
+  // visits a year (Coin Laundry Association, 2013 Renters Survey). Its map stays one pick away in the Trip menu.
+  var GRID_KINDS = C.ORDER.filter(function (k) { return k !== "post"; });
+  function drawMulti() { C.grid($("multi"), { compact: true, kinds: GRID_KINDS, onPick: function (k) { S.kind = k; S.mode = "best"; render(); } }); }
 
   function legend() {    var h = "", t, note;
+    if (S.kind === "all" && S.overview === "multiples") {   // the grid's key, in the side column: the share's steps
+      $("key-title").textContent = D.tshare ? "Share free to not drive" : "Best comfortable option vs. car";
+      $("key").innerHTML = SBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("");
+      $("key-note").textContent = "Tap a map to open";
+      return;
+    }
     if (S.kind === "all" && S.overview === "count") {
       t = "Competitive trip types";
       CBANDS.forEach(function (b) { var n = 0; for (var c = b[0]; c <= b[1]; c++) n += C.byCount[c]; if (n) h += '<li><span class="sw" style="background:' + RAMP8[b[1]] + '"></span>' + b[2] + '<span class="n">' + n0(n) + " people</span></li>"; });

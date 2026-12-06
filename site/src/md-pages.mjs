@@ -569,7 +569,7 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
       // (pipeline/README.md, update intervals), as the bike post does.
       dates.push(...[].concat(BIKE_DATA_READ));
     }
-    // A map story carries the map's scripts once, and the page says when the map's data was read.
+    // A map story carries each map's scripts once, and the page says when the maps' data was read.
     if (drawn.stories) {
       const st = storyAssets(drawn.maps);
       style = `${st.head}\n${style}`;

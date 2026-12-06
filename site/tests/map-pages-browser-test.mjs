@@ -11,6 +11,11 @@
 //     The view runs twice: on the packed files the public site serves (tests/fixtures/convenience-map-routes-packed/,
 //     the same two blocks through tools/travel/convenience-routes-pack.py), every trip type, and on the plain files the
 //     board copy serves, one trip type.
+//   - Convenience map's grid of small maps (Bryan, 2026-12-06), in Chromium at a laptop's,
+//     a tablet's and a phone's size: the key is in the side column and none sits among the maps; every tile is taller
+//     than wide and labelled "Name (NN%)" on one line, its name whole, with no group headings; the post office (the
+//     less frequent errand of it and the laundromat) has no tile; seven columns on a laptop and all 20 tiles in view,
+//     five on a tablet, and on a phone four tiles show whole under the control bar.
 //   - Convenience map on the dev server (scripts/dev-render.mjs, the board's staging copy): opened
 //     with a block in its address, then a tap on another block, and each draws its route. The route files come from
 //     the packed fixtures, stamped as the page's own build.
@@ -31,7 +36,8 @@
 //     wrapping options on desktop"): each period, picked, shows whole on one line of the menu.
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
-// tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] (both by default). Needs Playwright's
+// tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
+// runs the Street Safety layout checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
 
 import http from "node:http";
@@ -56,6 +62,8 @@ for (const m of [cm, comfort, safety]) {
   add(m.path + "/", await m.render(), "text/html; charset=utf-8");
   for (const pg of await m.pages()) add(pg.path, pg.html, typeOf(pg.path));
 }
+add(safety.path + "/", safety.render(), "text/html; charset=utf-8");
+for (const pg of safety.pages()) if (!pg.path.startsWith(safety.path + "/view/")) add(pg.path, pg.html ?? pg.body ?? pg.content, typeOf(pg.path));
 // the route view: the published page with the route files switched on (or, with routes.json, switched to the real
 // build's), stamped as the fixture's version.json is
 // (the page's data is data.json beside it, src/pages/transportation-convenience-map.mjs)
@@ -234,6 +242,54 @@ async function panelFills(browser, prof, path, query = "") {
   await page.close();
 }
 
+// the grid of small maps at a laptop's, a tablet's and a phone's size (Chromium only: the layout is CSS, the same in
+// every engine)
+async function gridLayout(browser) {
+  const sizes = [
+    { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 7 },
+    { name: "tablet 1024x768", ctx: { viewport: { width: 1024, height: 768 } }, cols: 5 },
+    { name: "tablet 820x1180", ctx: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, cols: 5 },
+    { name: "phone 390x844", ctx: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, cols: 2, phone: true },
+  ];
+  for (const z of sizes) {
+    const page = await browser.newPage(z.ctx);
+    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(BASE + cm.path + "/");
+    await page.waitForFunction(() => document.querySelectorAll("#multi .sm[data-k] .pc").length && /\d/.test(document.querySelector("#multi .sm[data-k] .pc").textContent), null, { timeout: 60000 });
+    await settle(page, 500);
+    const g = await page.evaluate(() => {
+      const side = document.querySelector(".side"), keys = document.querySelector(".keys"), multi = document.getElementById("multi");
+      const cards = [...multi.querySelectorAll(".sm[data-k]")].map((e) => { const r = e.getBoundingClientRect(), n = e.querySelector(".nm"); return { k: e.dataset.k, w: r.width, h: r.height, left: Math.round(r.left), label: e.innerText.trim().replace(/\s+/g, " "), lines: Math.round(e.querySelector("h3").getBoundingClientRect().height / 14), cut: !n || n.scrollWidth > n.clientWidth + 1 }; });
+      return { inSide: side.contains(keys) && getComputedStyle(keys).display !== "none" && keys.querySelectorAll("#key li").length > 0, keyInGrid: multi.querySelectorAll(".key-cell, .key").length, groups: multi.querySelectorAll(".g").length, cards };
+    });
+    const L = z.name;
+    check(g.inSide, `${L}: the key is in the side column`);
+    check(g.keyInGrid === 0, `${L}: no key among the maps`);
+    check(g.groups === 0, `${L}: no group headings on the tiles`);
+    check(g.cards.length === 20 && !g.cards.some((c) => c.k === "post"), `${L}: 20 tiles and none for the post office (${g.cards.length})`);
+    check(g.cards.some((c) => c.k === "laundry"), `${L}: the laundromat keeps its tile`);
+    const wide = g.cards.filter((c) => !(c.h > c.w));
+    check(!wide.length, `${L}: every tile is taller than wide (${wide.slice(0, 2).map((c) => c.k + " " + Math.round(c.w) + "x" + Math.round(c.h)).join(", ")})`);
+    const bad = g.cards.filter((c) => !/^[A-Z][A-Za-z &.]+ \(\d{1,3}%\)$/.test(c.label) || c.lines > 1 || c.cut);
+    check(!bad.length, `${L}: every tile reads "Name (NN%)" on one line, its name whole (${bad.slice(0, 3).map((c) => JSON.stringify(c.label)).join(", ")})`);
+    check(g.cards.some((c) => c.label.startsWith("Large parks (")) && g.cards.some((c) => c.label.startsWith("Work (")), `${L}: the tiles say "Work (NN%)" and "Large parks (NN%)"`);
+    const cols = new Set(g.cards.map((c) => c.left)).size;
+    check(cols === z.cols, `${L}: ${z.cols} columns of tiles (${cols})`);
+    if (z.phone) {
+      // scrolled to the grid, under the 40 px control bar, four tiles show whole
+      await page.evaluate(() => { const r = document.querySelector("#multi .sm[data-k]").getBoundingClientRect(); window.scrollTo(0, scrollY + r.top - 48); });
+      await settle(page, 500);
+      const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 40 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }).length);
+      check(whole >= 4, `${L}: four tiles show whole under the control bar (${whole})`);
+    } else {
+      const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
+      check(whole === 20, `${L}: all 20 tiles show at once (${whole})`);
+    }
+    check(!errors.length, `${L}: no script errors (${errors.slice(0, 2).join("; ")})`);
+    await page.close();
+  }
+}
+
 // one trip type's map follows the Muni, Bike and Walk boxes and the car switch (Bryan, 2026-12-06: "map doesn't change
 // when I change modes to Bike only or Walk only"): each choice recolours the blocks, not only the legend
 async function modesRepaint(browser, prof, path) {
@@ -342,6 +398,43 @@ async function wheelZooms(browser, prof, path) {
   await page.close();
 }
 
+// The Street Safety map's overlays. On a laptop the Summary Chart heads the right column and the map's buttons sit at
+// its foot, both on the one screen, and the chart keeps its place and size whatever tab it shows (Bryan, 2026-12-06:
+// "Move this summary chart up to top right and controls to bottom right"). The title is set on
+// the map with no card behind it (the same day: "Panel is a little heavyweight"), and covers neither the
+// chart nor the map's buttons, on a laptop or a phone.
+async function safetyLayout(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  await page.goto(BASE + safety.path + "/");
+  await page.waitForFunction(() => { const c = document.querySelector("[data-chart]"); return c && !c.hidden && c.querySelector(".sm-chart-pick option"); }, null, { timeout: 60000 });
+  await settle(page, 1500);
+  const box = (q) => page.$eval(q, (e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; });
+  const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const vw = page.viewportSize().width, vh = page.viewportSize().height;
+  const title = await box("[data-maptitle]"), ctrls = await box(".ss .maplibregl-ctrl-top-right"), chart = await box("[data-chart]");
+  const look = await page.$eval("[data-maptitle]", (e) => { const s = getComputedStyle(e); return { bg: s.backgroundColor, border: s.borderTopWidth + " " + s.borderRightWidth + " " + s.borderBottomWidth + " " + s.borderLeftWidth, shadow: s.boxShadow }; });
+  check(look.bg === "rgba(0, 0, 0, 0)" && look.border === "0px 0px 0px 0px" && look.shadow === "none", `${prof.label}: the Street Safety title sits on the map with no card (${JSON.stringify(look)})`);
+  check(!overlap(title, ctrls), `${prof.label}: the Street Safety title clears the map's buttons (${JSON.stringify([title, ctrls])})`);
+  if (!prof.touch) {
+    check(!overlap(title, chart), `${prof.label}: the Street Safety title clears the Summary Chart (${JSON.stringify([title, chart])})`);
+    const right = (b) => b.left >= vw / 2 && b.right <= vw;
+    check(right(chart) && right(ctrls), `${prof.label}: the Summary Chart and the map's buttons are both in the right column (${JSON.stringify([chart, ctrls])})`);
+    check(chart.top < ctrls.top && chart.bottom <= ctrls.top, `${prof.label}: the Summary Chart is above the map's buttons (${JSON.stringify([chart, ctrls])})`);
+    check([chart, ctrls].every((b) => b.top >= 0 && b.bottom <= vh), `${prof.label}: the Summary Chart and the map's buttons fit in the ${vw}x${vh} screen (${JSON.stringify([chart, ctrls])})`);
+    const tabs = await page.$$eval(".sm-chart-pick option", (o) => o.map((x) => x.value));
+    const moved = [];
+    for (const t of tabs) {
+      await page.selectOption(".sm-chart-pick", t); await settle(page, 300);
+      const c = await box("[data-chart]"), k = await box(".ss .maplibregl-ctrl-top-right");
+      if (JSON.stringify(c) !== JSON.stringify(chart) || JSON.stringify(k) !== JSON.stringify(ctrls)) moved.push(t);
+    }
+    check(tabs.length > 1 && !moved.length, `${prof.label}: no chart tab moves the Summary Chart or the map's buttons (${tabs.length} tabs; moved: ${moved.join(", ") || "none"})`);
+  }
+  await page.close();
+}
+
+const ONLY_SAFETY = process.argv.includes("--street-safety");
+if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
 // OKLab lightness of a CSS rgb() colour
 function okL(css) {
   const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -407,10 +500,13 @@ for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
+  await safetyLayout(browser, prof);
+  if (ONLY_SAFETY) { await browser.close(); continue; }
   await devServerRoutes(browser, prof);
   if (process.argv[3] === "dev-routes") { await browser.close(); continue; }
   await routeView(browser, prof, RVP);                 // the packed files the public site serves, every trip type
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
+  if (name === "chromium") await gridLayout(browser);
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
   await modesRepaint(browser, prof, cm.path);
   await panelFills(browser, prof, comfort.path);

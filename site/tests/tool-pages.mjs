@@ -20,6 +20,7 @@ export const NOT_TOOL = [
   /\/about$/, // the tool's method
   /^\/deliberation\/app$/, // the meeting app, framed by /deliberation, which carries the label
   /This project is no longer on the list of current street projects/, // a gone project's notice (transportation-projects.mjs)
+  /\/story$/, // a tool's scroll story: an article that reads top to bottom, listed in ARTICLES
 ];
 export const notTool = (p) => NOT_TOOL.some((r) => r.test(p.path) || r.test(p.html));
 // Pages with maps or controls that are articles: read top to bottom, with a finding up top.
@@ -31,4 +32,5 @@ export const ARTICLES = [
   "/transportation/how-residents-travel", // "One column article" (src/pages/neighborhood-travel.mjs)
   "/transportation/through-streets",
   "/transportation/what-people-want",
+  "/transportation/convenience-map/story", // Who's Free to Choose as a scroll story
 ];

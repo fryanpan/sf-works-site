@@ -11,6 +11,9 @@
 //     The view runs twice: on the packed files the public site serves (tests/fixtures/convenience-map-routes-packed/,
 //     the same two blocks through tools/travel/convenience-routes-pack.py), every trip type, and on the plain files the
 //     board copy serves, one trip type.
+//   - Convenience map on the dev server (scripts/dev-render.mjs, the board's staging copy): opened
+//     with a block in its address, then a tap on another block, and each draws its route. The route files come from
+//     the packed fixtures, stamped as the page's own build.
 //   - Convenience map and comfort map as published: load, tap the map, and the panel fills.
 //   - Convenience map, one trip type: each of Bike only, Walk only and the car switch recolours the blocks.
 //   - Their controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense
@@ -31,6 +34,7 @@
 
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit, devices } from "playwright";
@@ -66,8 +70,22 @@ for (const [dir, fix] of [[RV, FIX], [RV + "-stale", FIX], [RVP, FIX_PACKED]]) {
   for (const [p, f] of files) if (p.startsWith(cm.path + "/rows/")) add(dir + p.slice(cm.path.length), f.body, "application/json");
   for (const f of fs.readdirSync(nodePath.join(fix, "routes"))) add(dir + "/routes/" + f, fs.readFileSync(nodePath.join(fix, "routes", f)), "application/json");
 }
-const server = http.createServer((req, res) => {
-  const f = files.get(decodeURIComponent(new URL(req.url, "http://x").pathname));
+// the dev server's renderer under /dev, with the packed fixtures as its route files, stamped as the page's build
+const DEV = "/dev", DEV_ROUTES = fs.mkdtempSync(nodePath.join(os.tmpdir(), "cm-dev-routes-"));
+for (const f of fs.readdirSync(nodePath.join(FIX_PACKED, "routes"))) fs.copyFileSync(nodePath.join(FIX_PACKED, "routes", f), nodePath.join(DEV_ROUTES, f));
+const ROUTES_V = JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "convenience-map", "routes.json"), "utf8")).v;
+fs.writeFileSync(nodePath.join(DEV_ROUTES, "version.json"), JSON.stringify({ v: ROUTES_V }));
+process.env.CONVENIENCE_ROUTES_DIR = DEV_ROUTES;
+const devRender = await import("../scripts/dev-render.mjs");
+const server = http.createServer(async (req, res) => {
+  const pathname = new URL(req.url, "http://x").pathname;
+  if (pathname.startsWith(DEV + "/")) {
+    const r = await devRender.respond(new Request("http://x" + req.url.slice(DEV.length) + (req.url.includes("?") ? "&" : "?") + "noreload"));
+    res.writeHead(r.status, { "content-type": r.headers.get("content-type") || "text/plain" });
+    res.end(Buffer.from(await r.arrayBuffer()));
+    return;
+  }
+  const f = files.get(decodeURIComponent(pathname));
   if (!f) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { "content-type": f.type, "cache-control": "no-store" });
   res.end(f.body);
@@ -159,6 +177,34 @@ async function routeView(browser, prof, dir, onlyKinds) {
   await page.goto(BASE + RV + "-stale/?kind=grocery&block=0303013002");
   await page.waitForFunction(() => /updated since/.test(document.getElementById("panel").innerText), null, { timeout: 20000 }).catch(() => {});
   check(/updated since/.test(await page.$eval("#panel", (e) => e.innerText)), `${prof.label}: a page older than its route files asks for a reload`);
+  await page.close();
+}
+
+// the dev server (the board's staging copy) serves the route files: the block in the address draws its route, and so
+// does a block tapped after it (Bryan, 2026-12-06: "Showing routing when I choose a census tract
+// doesn't work?")
+async function devServerRoutes(browser, prof) {
+  check(cm.routesOn, `the convenience map draws routes (data/convenience-map/routes.json matches its blocks)`);
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + DEV + cm.path + "/?kind=caltrain&block=0171022002");
+  await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 120000 });
+  const routeIn = () => page.waitForFunction(() => /Census block/.test(document.getElementById("panel").innerText) && !/Loading the route/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
+  await routeIn(); await settle(page);
+  let panel = await page.$eval("#panel", (e) => e.innerText);
+  check(!/didn't load|updated since/.test(panel), `${prof.label} dev server: the address's block loads its route (${panel.replace(/\s+/g, " ").slice(0, 80)})`);
+  check(await rendered(page, ROUTE_LAYERS) > 0, `${prof.label} dev server: the address's block draws its route`);
+  const pt = await blockPoint(page, 3261);
+  check(pt, `${prof.label} dev server: block 3261 is on the map`);
+  if (pt) {
+    await tapAt(page, prof, pt);
+    await page.waitForFunction(() => /0303013002/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
+    await routeIn(); await settle(page);
+    panel = await page.$eval("#panel", (e) => e.innerText);
+    check(/0303013002/.test(panel) && !/didn't load|updated since/.test(panel), `${prof.label} dev server: the tapped block loads its route (${panel.replace(/\s+/g, " ").slice(0, 80)})`);
+    check(await rendered(page, ROUTE_LAYERS) > 0, `${prof.label} dev server: the tapped block draws its route`);
+  }
+  check(!errors.length, `${prof.label} dev server: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
 
@@ -337,11 +383,14 @@ async function comfortScale(browser, prof) {
   await page.close();
 }
 
+// node tests/map-pages-browser-test.mjs [chromium|webkit] [dev-routes]: the second argument runs only the dev server check
 const which = process.argv[2] ? [process.argv[2]] : Object.keys(PROFILES);
 for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
+  await devServerRoutes(browser, prof);
+  if (process.argv[3] === "dev-routes") { await browser.close(); continue; }
   await routeView(browser, prof, RVP);                 // the packed files the public site serves, every trip type
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
@@ -354,5 +403,6 @@ for (const name of which) {
   await browser.close();
 }
 server.close();
+fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
 console.log(`${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

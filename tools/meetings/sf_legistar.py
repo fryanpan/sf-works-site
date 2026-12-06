@@ -500,5 +500,20 @@ def main(argv):
     return 1
 
 
+# Exit status for "Legistar did not answer" (EX_TEMPFAIL): a dropped connection, a timeout, or a 429 or 5xx after
+# the scraper's retries. A caller running this as a process tells it from a real failure by this code, keeps its last
+# good copy and goes on (tools/meetings/bos-street-records.py); any other error still exits 1.
+TEMPFAIL = 75
+
+
 if __name__ == '__main__':
-    sys.exit(main(sys.argv))
+    try:
+        sys.exit(main(sys.argv))
+    except Exception as exc:  # noqa: BLE001
+        import pathlib
+        sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / 'lib' / 'paths.py').is_file())))
+        from lib.fetch import is_transient
+        if not is_transient(exc):
+            raise
+        print('Legistar did not answer: %s: %s' % (type(exc).__name__, exc), file=sys.stderr)
+        sys.exit(TEMPFAIL)

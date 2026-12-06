@@ -4,7 +4,7 @@ summary: "At weekday rush hour, crowded buses and long waits mostly fall on diff
 status: draft
 ---
 
-A trip on Muni is only as good as the wait at the stop and the ride once you're on. Here's where each one goes wrong at weekday rush hour.
+At weekday rush hour, Muni riders hit crowding on some stretches and long waits on others. Here's where.
 
 <MapStory map="muni">
 <MapStep state={{"metric": "crowd"}}>
@@ -14,7 +14,7 @@ At weekday rush hour, at least 1 in 4 buses was standing room only or fuller on 
 </MapStep>
 <MapStep state={{"metric": "crowd", "lines": ["38R Geary Rapid", "14R Mission Rapid", "5R Fulton Rapid", "9R San Bruno Rapid", "28R 19th Avenue Rapid", "8AX Bayshore A Express", "8BX Bayshore B Express", "15 Bayview Hunters Point Express"]}}>
 
-The Rapid and Express lines run **{{ map.fastCrowdedPct }}%** of the crowded miles but only {{ map.fastMilesPct }}% of route miles. On the 38R Geary Rapid's most crowded stretch, {{ map.gearyPeak }}% of buses were standing room or fuller.
+The Rapid and Express lines make up **{{ map.fastCrowdedPct }}%** of the crowded miles but only {{ map.fastMilesPct }}% of route miles. On the 38R Geary Rapid's most crowded stretch, {{ map.gearyPeak }}% of buses were standing room or fuller.
 
 </MapStep>
 <MapStep state={{"metric": "ewt"}}>
@@ -24,12 +24,12 @@ Riders on frequent lines waited 2 or more minutes longer than the schedule promi
 </MapStep>
 <MapStep state={{"metric": "ewt", "lines": ["29 Sunset"], "toward": "Bowley St & Lincoln Blvd"}}>
 
-The wait grows along a line. On the 29 Sunset heading to the Presidio, the extra wait climbs from **{{ map.sunsetFrom }} minutes** near the start to **{{ map.sunsetTo }}** near the end.
+On the 29 Sunset heading to the Presidio, the extra wait climbs from **{{ map.sunsetFrom }} minutes** near the start to **{{ map.sunsetTo }} minutes** near the end.
 
 </MapStep>
 <MapStep state={{"metric": "split"}}>
 
-Crowding and long waits mostly fall on different stretches of line. Of the {{ map.longWaitBusMiles }} bus route miles with a long wait, only **{{ map.bothMiles }}** were also crowded, where we'd expect about {{ map.chanceMiles }} if the two fell at random. So we think they need different fixes, more room on the crowded lines and buses kept evenly spaced where the wait runs long.
+Crowding and long waits mostly fall on different stretches of line. Of the {{ map.longWaitBusMiles }} bus route miles with a long wait, only **{{ map.bothMiles }}** were also crowded, where we'd expect about {{ map.chanceMiles }} if the two fell at random. So we think they need different fixes: more room on the crowded lines and buses kept evenly spaced where the wait runs long.
 
 </MapStep>
 <MapStep state={{"metric": "crowd"}}>

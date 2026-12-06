@@ -10,8 +10,36 @@
 // The geometry and mile-basis checks run once per edit. A failure stops
 // `astro build`; here it is shown on the page instead, so the server stays up
 // and the page comes back when the data is fixed.
+import fs from "node:fs";
+import nodePath from "node:path";
+import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { BASE, checkSite, renderFile } from "./site-files.mjs";
 import { RELOAD } from "./dev-reload.mjs";
+
+// The convenience map's route files. `npm run build` unpacks them into dist/ after `astro build`
+// (scripts/convenience-routes.mjs), a step the dev server never runs, so on the board's staging copy every
+// routes/<block>.json answered 404 and no block drew its route (thread gbbq6jy57s4n). Here they come from the same
+// release archive, unpacked once per build stamp into .cache/convenience-routes/dev-<stamp>/; the first request
+// starts it. CONVENIENCE_ROUTES_DIR names a folder of route files to serve instead (the browser test's fixtures).
+const SITE = nodePath.dirname(nodePath.dirname(fileURLToPath(import.meta.url)));
+const ROUTES_AT = "transportation/convenience-map/routes/";
+let routesDir = null;
+function devRoutes() {
+  if (process.env.CONVENIENCE_ROUTES_DIR) return Promise.resolve(process.env.CONVENIENCE_ROUTES_DIR);
+  if (routesDir) return routesDir;
+  const pointer = nodePath.join(SITE, "data", "convenience-map", "routes.json");
+  if (!fs.existsSync(pointer)) return Promise.resolve(null);
+  const dist = nodePath.join(SITE, ".cache", "convenience-routes", "dev-" + JSON.parse(fs.readFileSync(pointer, "utf8")).v);
+  const dir = nodePath.join(dist, ROUTES_AT);
+  if (fs.existsSync(nodePath.join(dir, "version.json"))) return (routesDir = Promise.resolve(dir));
+  fs.mkdirSync(nodePath.join(dist, "transportation", "convenience-map"), { recursive: true });
+  routesDir = new Promise((ok, no) =>
+    execFile(process.execPath, [nodePath.join(SITE, "scripts", "convenience-routes.mjs"), "--dist", dist], (e) => (e ? no(e) : ok(dir))),
+  );
+  routesDir.catch((e) => { console.warn("dev: convenience routes not unpacked: " + e.message); routesDir = null; });
+  return routesDir;
+}
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -61,6 +89,12 @@ export async function respond(request) {
   let tail = decodeURI(url.pathname);
   if (BASE && (tail === BASE || tail.startsWith(BASE + "/"))) tail = tail.slice(BASE.length);
   tail = tail.replace(/^\/+/, "");
+  const routes = devRoutes().catch(() => null);
+  if (tail.startsWith(ROUTES_AT)) {
+    const dir = await routes, name = tail.slice(ROUTES_AT.length);
+    const file = dir && /^[\w.-]+\.json$/.test(name) ? nodePath.join(dir, name) : null;
+    if (file && fs.existsSync(file)) return new Response(fs.readFileSync(file), { headers: { "Content-Type": TYPES[".json"], "Cache-Control": "no-store" } });
+  }
   let hit = null;
   if (tail === "" || tail.endsWith("/")) hit = await renderFile(`${tail}index.html`);
   else {

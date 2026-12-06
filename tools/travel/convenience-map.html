@@ -30,8 +30,8 @@ svg.lab-layer { width: 100%; height: 100%; }
 .app.multi #multi { padding-top: 46px; }
 #map { position: absolute; inset: 0; }
 /* the grid of small maps: each tile taller than wide, a square map under its one-line label, and as many columns as
-   let every tile show at once on a laptop (seven), a tablet (five) and two on a phone (Bryan, 2026-12-06, board thread
-   rmodviq36xuu: "the maps have gotten too small", "taller but narrower", "on mobile, we can fit 2x2 ... On tablet, we
+   let every tile show at once on a laptop (seven), a tablet (five) and two on a phone (Bryan, 2026-12-06:
+   "the maps have gotten too small", "taller but narrower", "on mobile, we can fit 2x2 ... On tablet, we
    can fit 5x4"). Its key is in the side column ("Legend should be on the left panel. Not lost with maps"). */
 #multi { position: absolute; inset: 0; overflow-y: auto; padding: 10px; display: none; grid-template-columns: repeat(7, minmax(0, 1fr)); align-content: start; gap: 8px; background: var(--paper); }
 #multi .sm .cw { flex: none; aspect-ratio: 1 / 1; }

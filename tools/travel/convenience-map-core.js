@@ -277,7 +277,7 @@
     // opts.tile(k) gives a tile's tag ("button" or an <a> with its href); opts.hint is the key's last line.
     C.grid = function (box, opts) {
       // opts.compact: each tile labelled on one line as "Work (56%)", no group name, no key cell (the full map's grid,
-      // whose key sits in its side column: Bryan, 2026-12-06, board thread rmodviq36xuu)
+      // whose key sits in its side column: Bryan, 2026-12-06)
       if (!box.dataset.built) {
         box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';

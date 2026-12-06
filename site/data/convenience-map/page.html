@@ -97,8 +97,8 @@ svg.lab-layer { width: 100%; height: 100%; }
 .app.multi #multi { padding-top: 46px; }
 #map { position: absolute; inset: 0; }
 /* the grid of small maps: each tile taller than wide, a square map under its one-line label, and as many columns as
-   let every tile show at once on a laptop (seven), a tablet (five) and two on a phone (Bryan, 2026-12-06, board thread
-   rmodviq36xuu: "the maps have gotten too small", "taller but narrower", "on mobile, we can fit 2x2 ... On tablet, we
+   let every tile show at once on a laptop (seven), a tablet (five) and two on a phone (Bryan, 2026-12-06:
+   "the maps have gotten too small", "taller but narrower", "on mobile, we can fit 2x2 ... On tablet, we
    can fit 5x4"). Its key is in the side column ("Legend should be on the left panel. Not lost with maps"). */
 #multi { position: absolute; inset: 0; overflow-y: auto; padding: 10px; display: none; grid-template-columns: repeat(7, minmax(0, 1fr)); align-content: start; gap: 8px; background: var(--paper); }
 #multi .sm .cw { flex: none; aspect-ratio: 1 / 1; }
@@ -496,7 +496,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // opts.tile(k) gives a tile's tag ("button" or an <a> with its href); opts.hint is the key's last line.
     C.grid = function (box, opts) {
       // opts.compact: each tile labelled on one line as "Work (56%)", no group name, no key cell (the full map's grid,
-      // whose key sits in its side column: Bryan, 2026-12-06, board thread rmodviq36xuu)
+      // whose key sits in its side column: Bryan, 2026-12-06)
       if (!box.dataset.built) {
         box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';

@@ -11,7 +11,7 @@
 //     The view runs twice: on the packed files the public site serves (tests/fixtures/convenience-map-routes-packed/,
 //     the same two blocks through tools/travel/convenience-routes-pack.py), every trip type, and on the plain files the
 //     board copy serves, one trip type.
-//   - Convenience map's grid of small maps (Bryan, 2026-12-06, board thread rmodviq36xuu), in Chromium at a laptop's,
+//   - Convenience map's grid of small maps (Bryan, 2026-12-06), in Chromium at a laptop's,
 //     a tablet's and a phone's size: the key is in the side column and none sits among the maps; every tile is taller
 //     than wide and labelled "Name (NN%)" on one line, its name whole, with no group headings; the post office (the
 //     less frequent errand of it and the laundromat) has no tile; seven columns on a laptop and all 20 tiles in view,

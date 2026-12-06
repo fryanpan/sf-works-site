@@ -30,6 +30,8 @@
     # or every period's VM steps at once, Muni rerouted only where its inputs changed (a comfort change reroutes none)
     python tools/travel/convenience-map-rerun.py --osm sf.osm.pbf --gtfs muni.zip --gtfs-sha ... --gtfs-fetched ... \
         --osm-timestamp ... [--from muniwalk] [--periods pm,md,ev]
+    # a street change (protected lanes, a Slow Street) on top of that run: only the walk and bike steps rerun
+    python tools/travel/convenience-map-scenario.py tools/travel/scenarios/24th-st-posts.json --osm ... --gtfs ...
 
 --site writes page.html (the template with the shared core filled in; the map head and colour tokens are left for
 the site build), data.json (the page data) and markers.json to site/data/convenience-map/, which

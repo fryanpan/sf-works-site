@@ -22,7 +22,9 @@
 //   t        a time of day from meta.json's periods ("am", "nt", ...); default the map's default, the AM peak
 //   d        a supervisor district, 1 to 11: the map dims the rest and frames it
 //   lay      "both" (default), "streets" or "corners": what the map draws
-//   ctx      context layers by id: "fac" (bike facilities), "ksi", "inj", "hin", "vph", "mph", "bci"
+//   ctx      layers by id: "hin", "inj" (the mode's injuries), "fac" (the all-ages bike network), "bci", and "vph" (traffic
+//            and speed in place of the comfort scores); the comfort scores are on otherwise
+//   top      "none" to show the HIN and injuries with no comfort scores or traffic
 //   camera   {"bounds": [[west, south], [east, north]]} or {"center": [lng, lat], "zoom": z}, in place of the city's
 //            or the district's extent
 //   corner   [lng, lat]: the corner nearest it is picked, its moves drawn as a click draws them

@@ -147,17 +147,52 @@ export function sourceLine(plan) {
 
 const GRID_KEY = `<p class="chart-source">★ in that survey's top 3. ● ranked lower. Yellow is safety, blue is convenience. The rows are our grouping of each plan's own items. Sources are under each plan's chart below.</p>`;
 
+// The results run wider than the prose on a wide screen, up to 1200px (Bryan,
+// 2026-12-06: "Let the survey results range a bit wider (e.g. up to 1200px) on
+// wider screens"). They break out of the reading column and centre on it the
+// way the front page's tool gallery does (src/md-components.mjs, .tool-gallery).
+// The tree is drawn again at that width (src/survey-tree.mjs); the four plans,
+// whose charts are drawn narrow for a phone, sit two to a row, each with its
+// own heading and note at no more than the prose's width.
+export const WIDE_MAX = 1200;
+export const WIDE_MIN_VIEWPORT = 1000;
+// No blank line inside: the style block goes through markdown, where one ends the block.
+const WIDE_CSS = `@media (min-width: ${WIDE_MIN_VIEWPORT}px) {
+  .md-page .survey-wide { width: min(${WIDE_MAX}px, calc(100vw - 48px)); position: relative; left: 50%; transform: translateX(-50%); }
+  .md-page .survey-wide .survey-tree { margin-left: auto; margin-right: auto; }
+  .md-page .plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; align-items: start; }
+}
+.md-page .plan-card > :first-child { margin-top: 1.2em; }
+`;
+
+/**
+ * Wrap the run of plan sections (each "## " section holding a plan's chart)
+ * in one wide block, each section its own card, so the markdown keeps its
+ * plain shape and the layout lives here.
+ */
+export function wrapPlans(text, ids = D.plans.map((p) => p.id)) {
+  const parts = text.split(/\n(?=## )/);
+  const isPlan = (sec) => ids.some((id) => new RegExp(`\\{\\{#\\s*${id}\\s*\\}\\}`).test(sec));
+  const first = parts.findIndex(isPlan);
+  if (first < 0) return text;
+  let last = first;
+  while (last + 1 < parts.length && isPlan(parts[last + 1])) last++;
+  const cards = parts.slice(first, last + 1).map((sec) => `<section class="plan-card">\n\n${sec.trim()}\n\n</section>`);
+  return [...parts.slice(0, first), `<div class="survey-wide plan-grid">\n\n${cards.join("\n\n")}\n\n</div>\n`, ...parts.slice(last + 1)].join("\n");
+}
+
 const CSS = `<style>
 .md-page .chart-source { font-size: 0.85rem; color: var(--muted); margin: -8px 0 20px; }
 .md-page .md-chart svg text { paint-order: stroke; }
-${TREE_CSS}</style>`;
+${TREE_CSS}${WIDE_CSS}</style>`;
 
 /** The page body: the prose with its charts filled in. */
 export function body() {
-  const blocks = { tree: treeHTML(), grid: plotChartHTML(gridSpec(), PROSE) + "\n\n" + GRID_KEY };
+  const [treeFig, ...treeRest] = treeHTML().split("\n\n");
+  const blocks = { tree: `<div class="survey-wide">${treeFig}</div>\n\n${treeRest.join("\n\n")}`, grid: plotChartHTML(gridSpec(), PROSE) + "\n\n" + GRID_KEY };
   for (const p of D.plans) blocks[p.id] = plotChartHTML(planSpec(p), PROSE) + "\n\n" + sourceLine(p);
   const values = { mtcUrl: D.mtc_program, vvPlanUrl: D.plans.find((p) => p.id === "visitacion-valley").plan_url };
-  const text = fs.readFileSync(nodePath.join(CONTENT, PROSE), "utf8").replace(/\r/g, "");
+  const text = wrapPlans(fs.readFileSync(nodePath.join(CONTENT, PROSE), "utf8").replace(/\r/g, ""));
   const missing = [];
   const out = text.replace(/\{\{(#?)\s*([\w-]+)\s*\}\}/g, (_, block, key) => {
     const v = block ? blocks[key] : values[key];

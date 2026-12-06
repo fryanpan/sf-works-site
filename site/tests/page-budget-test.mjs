@@ -17,7 +17,10 @@
 // and why; a listed page that goes over its own figure fails, and one that meets the budget is reported so it can
 // come off the list. Run after `npm run build`:
 //
-//   node tests/page-budget-test.mjs [--weight-only | --timed-only] [--only /path/]
+//   node tests/page-budget-test.mjs [--weight-only | --timed-only] [--only /path/] [--shard i/n]
+//
+// --shard i/n weighs every nth page of the sorted list, starting at the ith, so CI can weigh the pages on n machines
+// at once (.github/workflows/checks.yml); the n shards together weigh every page.
 
 import http from "node:http";
 import fs from "node:fs";
@@ -48,6 +51,8 @@ const TAPPED = { "/transportation/convenience-map/?kind=grocery": "block", "/tra
 const args = process.argv.slice(2);
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
 const doWeight = !args.includes("--timed-only"), doTimed = !args.includes("--weight-only");
+const [shardI, shardN] = args.includes("--shard") ? args[args.indexOf("--shard") + 1].split("/").map(Number) : [1, 1];
+if (!(shardN >= 1 && shardI >= 1 && shardI <= shardN)) throw new Error("--shard wants i/n with 1 <= i <= n");
 
 let failures = 0, passes = 0;
 const report = [];
@@ -121,7 +126,8 @@ const browser = await chromium.launch();
 if (doWeight) {
   const pages = all.filter((f) => f.endsWith(".html") && !f.endsWith("404.html"))
     .map((f) => "/" + nodePath.relative(DIST, f).split(nodePath.sep).join("/").replace(/index\.html$/, ""))
-    .filter((p) => !only || p === only).sort();
+    .filter((p) => !only || p === only).sort()
+    .filter((_, j) => j % shardN === shardI - 1);
   const blocked = new Set();
   let n = 0;
   async function one(p) {
@@ -138,7 +144,7 @@ if (doWeight) {
   }
   const queue = [...pages];
   await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await one(queue.shift()); }));
-  console.log(`weight: ${pages.length} pages; other hosts, loaded but not counted: ${[...blocked].sort().join(", ") || "none"}`);
+  console.log(`weight: ${pages.length} pages${shardN > 1 ? ` (shard ${shardI} of ${shardN})` : ""}; other hosts, loaded but not counted: ${[...blocked].sort().join(", ") || "none"}`);
 }
 
 // -- 3. speed on the phone profile ----------------------------------------------------------------------------------

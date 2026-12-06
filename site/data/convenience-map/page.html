@@ -775,6 +775,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // a link that names a district opens on it, rather than opening citywide and then flying there
   var B0 = S.district && DBOX[S.district] ? [[DBOX[S.district][0], DBOX[S.district][1]], [DBOX[S.district][2], DBOX[S.district][3]]] : BOUNDS.slice();
   var map = sfMap.create($("map"), { bounds: B0, padding: function () { return 6; }, maxZoom: 16, onReset: function () { S.sel = null; render(); } });
+  // the map's view in the address once it moves, so a shared link opens on the same streets (sfMap.keepView)
+  sfMap.keepView(map, function () { syncURL(); });
   var ready = false;
   // The drawn route: Okabe-Ito vermilion on a white casing, so it stands apart from the black street lines and the
   // blue-green block shading under every colour-vision type.
@@ -1510,6 +1512,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // every control in the query string, so a copied link reopens this view; other keys (the board's) are kept
     var u = new URLSearchParams(location.search);
     ["overview", "kind", "mode", "block", "dest", "route", "district", "modes", "cut", "car", "adv", "time"].forEach(function (k) { u.delete(k); });
+    sfMap.viewTo(u, map);
     if (S.period !== PERIOD0) u.set("time", S.period);
     if (S.district) u.set("district", S.district);
     if (C.carParam()) u.set("car", C.carParam());

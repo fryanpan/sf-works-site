@@ -17,12 +17,12 @@
 //     them on mobile when I scroll down"): scrolled past them, a bar of 44 px or less at the top names the current
 //     choices, and a tap opens the full controls; on a laptop the bar never shows. The comfort map's time of day
 //     picker shows each period's hours, "Weekday PM peak (3:30 to 6:30 pm)" (lib/traffic_periods.py label()).
-//   - The comfort map's scale (Bryan, 2026-12-06, thread 46xw2a09fie2: "Terrible color scheme. The good end looks just
+//   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
 //     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
 //     level ... No need to show stairways separately"): seven classes whose counts sum to the scored blocks and
 //     corners, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it in
 //     the URL; no stairway entry; the colours' lightness falls at every step and the two ends differ by 0.35 or more.
-//   - The comfort map's When menu on a laptop (Bryan, 2026-12-06, thread 254dxhk4vhx2: "The When dropdown has too many
+//   - The comfort map's When menu on a laptop (Bryan, 2026-12-06: "The When dropdown has too many
 //     wrapping options on desktop"): each period, picked, shows whole on one line of the menu.
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets

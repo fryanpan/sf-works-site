@@ -78,7 +78,7 @@ import { marked } from "marked";
 import { page } from "./layout.mjs";
 import { shortDate, importCommit, readFallback } from "./page-dates.mjs";
 import { esc } from "./html.mjs";
-import { footnotes } from "./footnotes.mjs";
+import { footnotes, FOOTNOTE_UI } from "./footnotes.mjs";
 import { postCredits, sfwCss } from "./bike-blocks.mjs";
 import { sfworksBlocks } from "./sfworks-blocks.mjs";
 import { pathShown } from "./features.mjs";
@@ -551,6 +551,7 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     const references = notes.references.replace(/\uE000(\d+)\uE001/g, (_, i) => esc(code[Number(i)].replace(/^`|`$/g, "")).replace(/^/, "<code>").replace(/$/, "</code>"));
     const blocks = sfworksBlocks(refs, `content/${p.src}`);
     scripts = blocks.scripts;
+    if (notes.order.length) scripts.push(FOOTNOTE_UI);
     if (diagrams) scripts.push(MERMAID_SCRIPT);
     if (drawn.framed.length) scripts.push(EMBED_SCRIPT);
     if (drawn.galleries) scripts.push(GALLERY_SCRIPT);

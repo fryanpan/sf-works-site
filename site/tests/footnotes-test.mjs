@@ -69,4 +69,11 @@ assert.throws(() => footnotes("T.[^a]\n\n[^a]: One.\n[^a]: Two.\n"), /two defini
   assert.equal((r.references.match(/<ul/g) || []).length, 1);
 }
 
+// A link in a note opens in a new tab; a link to a place on the same page stays in the tab.
+{
+  const r = footnotes("T.[^a]\n\n[^a]: See [the report](https://example.com/r.pdf) and [the table](#costs).\n");
+  assert.match(r.references, /<a href="https:\/\/example\.com\/r\.pdf" target="_blank" rel="noopener">the report<\/a>/);
+  assert.match(r.references, /<a href="#costs">the table<\/a>/);
+}
+
 console.log("footnotes-test: all checks passed");

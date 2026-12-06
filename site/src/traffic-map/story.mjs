@@ -41,6 +41,10 @@ let cache = null;
  *   over_on_<street>          a street's residential blocks over 2 a minute ("over_on_laguna_st")
  *   champ_on_<street>         how many of those take their figure from SFCTA's SF-CHAMP model (p[2] 1)
  *   busiest_street_over       the most busy blocks on any one street
+ *   residential_no_figure     residential blocks with no figure of their own
+ *   residential_{over,under}_{injury,request}_pct   the share of busy and of quieter blocks with a figure that had
+ *                             someone hurt mid-block, or have a request
+ *   injuries_corner_pct       the share of injuries placed on a block that sit at a corner
  * and checks that the blocks a step marks ("mark": "hurt" or "request", which map.js draws from p[3] and req) are the
  * ones meta.json counts.
  */
@@ -60,6 +64,15 @@ export function figures() {
   }
   for (const [k, n] of Object.entries(by)) { f[`over_on_${k}`] = n; f[`champ_on_${k}`] = champ[k] || 0; }
   f.busiest_street_over = Math.max(...Object.values(by));
+  // Shares a step prints beside its counts, so a count reads against the blocks it's out of and against the quieter
+  // residential blocks that have a figure.
+  const R = M.residential, pc = (a, b) => Math.round((100 * a) / b);
+  f.residential_no_figure = R.blocks - R.with_figure;
+  f.residential_over_injury_pct = pc(R.over_with_injury, R.over);
+  f.residential_under_injury_pct = pc(R.under_with_injury, R.under_with_figure);
+  f.residential_over_request_pct = pc(R.over_with_request, R.over);
+  f.residential_under_request_pct = pc(R.under_with_request, R.under_with_figure);
+  f.injuries_corner_pct = pc(M.injuries.at_corners, M.injuries.placed_on_a_block);
   // The marks map.js draws must be the summary's counts, or the map and the sentence beside it disagree.
   const asked = new Set(D.req.map((r) => r[5]).filter((k) => k >= 0));
   const busyIdx = D.p.map((p, i) => [p, i]).filter(([p]) => p[0] >= 2 && p[2] !== 4);

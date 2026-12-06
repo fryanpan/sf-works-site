@@ -1323,13 +1323,14 @@ test("a story page with several blocks draws one map, and each block's steps mov
 // names a line or a metric the map lacks stops the build, and a page with it carries its scripts, not the Street
 // Safety map's.
 const { storyAssets } = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
+const muniStoryMod = await import(path.join(ROOT, "site/src/muni-story.mjs"));
 test("a Muni story fills its figures from its own data and checks each step's state", () => {
   const pub = fs.readFileSync(path.join(ROOT, "site/content/transportation/muni/story.md"), "utf8");
   const { text, stories, maps } = mapStories(pub, "muni/story.md");
   assert.equal(stories, 1);
   assert.deepEqual(maps, ["muni"]);
   assert.ok(!/\{\{\s*map\./.test(text), "every figure filled");
-  assert.equal(text.split('class="sm-step"').length - 1, 6);
+  assert.equal(text.split('class="sm-step"').length - 1, 7);
   const bad = (state) => `<MapStory map="muni">\n<MapStep state={{${state}}}>\n\nx\n\n</MapStep>\n</MapStory>\n`;
   assert.throws(() => mapStories(bad('"metric": "speed"'), "t.md"), /metric "speed"/);
   assert.throws(() => mapStories(bad('"lines": ["99 Nowhere"]'), "t.md"), /99 Nowhere/);
@@ -1337,6 +1338,26 @@ test("a Muni story fills its figures from its own data and checks each step's st
   const fast = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-peak.json"), "utf8")).lines.filter((l) => /Rapid$|Express$/.test(l));
   const named = JSON.parse(pub.match(/state=\{(\{"metric": "crowd", "lines": \[[^\]]*Rapid[^\]]*\]\})\}/)[1]).lines;
   assert.deepEqual([...named].sort(), fast.sort());
+  // Pipeline review, 2026-12-06: the words each step uses about its figures hold for the data, and the step that
+  // names the 38R shows the 38R alone; the overlap sentence makes no "expected at random" claim, which held only at the
+  // 2-minute cut.
+  const { figures: muniFigures, SUNSET_TOWARD } = muniStoryMod;
+  const F = muniFigures();
+  assert.ok(F.fastCrowdedPct > F.fastMilesPct, "Rapid and Express lines carry more than their share of crowded miles");
+  assert.ok(F.sunsetTo > F.sunsetFrom && F.sunsetTo >= 2, "the 29's extra wait climbs past 2 minutes");
+  assert.ok(F.bothMiles <= 0.25 * F.longWaitBusMiles, "crowding and long waits rarely coincide");
+  assert.equal(F.busLines, new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-peak.json"), "utf8")).seg.filter((s) => s[4] !== null).map((s) => s[0])).size);
+  assert.ok(pub.includes(`"toward": "${SUNSET_TOWARD}"`));
+  assert.ok(!/chanceMiles|at random|different fixes/.test(pub));
+  const geary = parseSteps(pub.slice(pub.indexOf("<MapStory"), pub.indexOf("</MapStory>")), "story.md").find((s) => s.md.includes("map.gearyPeak"));
+  assert.deepEqual(geary.state.lines, ["38R Geary Rapid"]);
+  // Every key subtitle is five words or fewer (tool-ux-guidelines Fail Check 5), with the dates filled as the page fills them.
+  const src = fs.readFileSync(path.join(ROOT, "site/src/muni-story.mjs"), "utf8");
+  for (const [, w] of src.matchAll(/\bw: (.*),\n/g)) {
+    const filled = w.replace(/day\([^)]*\)/g, '"Nov 9"').replace(/MON\[[^\]]*\] \+ " " \+ D\.ewt\.month\.slice\(0, 4\)/g, '"November 2026"');
+    const words = filled.match(/"[^"]*"/g).join(" ").replace(/"/g, "").trim().split(/\s+/);
+    assert.ok(words.length <= 5, `key subtitle "${words.join(" ")}"`);
+  }
   const a = storyAssets(maps);
   assert.ok(a.scripts.includes("/embed/muni/peak.js") && !a.scripts.includes("SafetyMap.create"));
   assert.match(a.dates[0], /^\d{4}-\d{2}-\d{2}$/);
@@ -1372,6 +1393,26 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   }
   const F = comfortStory.comfortFigures();
   assert.ok(F.bike_ok_miles > 0 && F.bike_ok_miles < F.bike_miles);
+  // Writing and pipeline reviews, 2026-12-06. The story's comfortable line is the 70% Bryan set on 2026-12-03, printed
+  // from the code, and an edge of the full map's classes, so the key shows it.
+  assert.equal(comfortStory.OK, 700);
+  assert.equal(F.ok_pct, 70);
+  // The intro sits outside the story block, where figures aren't filled, so it types the line and this holds it to OK.
+  assert.ok(md.includes(`at least ${comfortStory.OK / 10}% of people`) && !/three in four|75%/.test(md));
+  assert.ok(page.match(/var BREAKS = \[([^\]]*)\]/)[1].split(",").map(Number).includes(comfortStory.OK), "the map's classes have an edge at the story's line");
+  // The walking score is published uncalibrated (ruling of 2026-11-30), so the step that uses it says so.
+  assert.match(md, /aren't calibrated to SF yet/);
+  // The step's corner is one of the ten hardest signals, and on 19th Avenue, as its sentence says.
+  const corner = storyMod.parseSteps(block, "story.md").find((s) => s.state.corner).state.corner;
+  const H = comfortStory.comfortHardestSignals();
+  const near = H.reduce((b, h) => (Math.hypot(h.at[0] - corner[0], h.at[1] - corner[1]) < Math.hypot(b.at[0] - corner[0], b.at[1] - corner[1]) ? h : b));
+  assert.ok(Math.hypot(near.at[0] - corner[0], near.at[1] - corner[1]) < 2e-4 && near.on19th, "the Noriega corner is a top-ten signal on 19th Avenue");
+  assert.equal(H.filter((h) => h.on19th).length, F.hardest_signals_19th);
+  assert.ok(F.hardest_signals_19th > 5, "the hardest are on 19th Avenue");
+  // The words around the figures: most comfortable miles separated, few painted, night barely moves, most signals hard.
+  assert.ok(F.ok_separated_pct > 50 && F.painted_ok_pct < 20, `${F.ok_separated_pct}% separated, ${F.painted_ok_pct}% painted`);
+  assert.match(md, /Most of the 10 hardest are on 19th Avenue/);
+  assert.ok(F.signals_hard > F.signals / 2, "most signals are hard to cross");
   assert.ok(F.walk_corners_hard <= F.walk_corners && F.walk_corners_hard_night <= F.walk_corners && F.signals_hard <= F.signals && F.signals_hard_night <= F.signals);
   // A comfort-only page carries its own glue and Scrollama, not the Street Safety map's data or component.
   const a = storyMod.storyAssets(["comfort"]);

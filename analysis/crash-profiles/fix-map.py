@@ -538,6 +538,44 @@ SF_MIDDLE = {
                           "what": "12 red transit lane stretches, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 0.86 (0.78 to 0.93), placebo 1.01 (0.91 to 1.10); the lanes built 2014 to 2019 alone give 0.83 (0.68 to 0.97)"},
 }
 
+# Tools SF builds in a weaker version than the study tested (Bryan, 2026-12-06: "Keep both effect sizes and flag why
+# SF's implementation is worse"). The study sets the rank; the explorer's detail shows SF's version beside it with the
+# reason. Mirrors sf_version in sf-works data/evidence/sf-effect-sizes.json.
+SF_VERSION = {
+    "citywide-daylighting-every-corner": {
+        "best": "NYC corners kept clear by a physical object: 32% fewer pedestrian injuries",
+        "sf": "249 painted safety zones: pedestrians hurt 7% more (14% fewer to 30% more)",
+        "flag": "SF daylights with paint and red curb; NYC's drop came from corners with a physical object, and its painted ones showed none"},
+    "curb-extension-tighter-corner": {
+        "best": "Swedish built-out corners: 5% fewer pedestrian crashes",
+        "sf": "Not measured: no dated SF corner list",
+        "flag": "SF's bulb-outs are often paint and posts rather than concrete"},
+    "mini-roundabout-traffic-circle": {
+        "best": "Vancouver's small circles: car-only injury crashes 0.53",
+        "sf": "Not measured: too few dated SF circles",
+        "flag": "SF's circles have a 2 inch mountable apron that larger vehicles drive over; whether that weakens the effect is untested"},
+    "quick-build-separated-lane": {
+        "best": "Dixon's pooled separation, concrete and parked cars included: 50% fewer bike crashes",
+        "sf": "7 separated bikeway corridors: injury crashes 7% more (15% fewer to 28% more)",
+        "flag": "Posts are the lightest separation in Dixon's pool"},
+    "corridor-traffic-calming-through-roads": {
+        "best": "Danish rebuilds with concrete islands and raised crossings: 29% fewer injury crashes (0 to 38% fewer)",
+        "sf": "4 calming-only quick-build corridors: 20% fewer (3% to 37% fewer), two with under 2 years after",
+        "flag": "SF's quick-builds are mostly paint and posts, not concrete"},
+    "vertical-calming-residential": {
+        "best": "Norway's average over 11 controlled studies: 23% fewer injury crashes (13% to 32% fewer)",
+        "sf": "Cushion blocks 2% more (34% fewer to 64% more); full humps and tables 33% fewer (55% fewer to 14% more)",
+        "flag": "About half of SF's devices are cushions, which have cutouts so buses and fire trucks pass unaffected"},
+    "area-wide-engineered-20mph-zones": {
+        "best": "London zones with a device on nearly every block: 29% fewer injury crashes (15% to 46% fewer)",
+        "sf": "SF hump blocks 18% fewer (40% fewer to 20% more), about no change once an earlier fall is taken out",
+        "flag": "SF's program treats single blocks on request, not whole zones"},
+    "ltn-cell-program-citywide": {
+        "best": "London filters drivers can't pass: 35% fewer injuries inside (4% to 40% fewer)",
+        "sf": "Slow Streets 27% fewer (12% to 42% fewer), mostly from less traffic",
+        "flag": "SFMTA's own crews put in post filters, which drivers can pass; concrete waits for Public Works"},
+}
+
 
 def sf_middle(ev, eff):
     """The effect with SF's result as the middle for people hurt, the study's middle as their high and the less
@@ -2823,6 +2861,7 @@ def main():
         "sf_evidence": {k: ([dict(SF_MIDDLE[k], middle_it_sets=round(1 - SF_MIDDLE[k]["ratio"], 4))] if k in SF_MIDDLE else
                             [dict(ev, low_it_sets=round(sf_low(ev), 4)) for ev in SF_EVIDENCE[k]])
                         for k in sorted(set(SF_EVIDENCE) | set(SF_MIDDLE))},
+        "sf_version": SF_VERSION,
         "counting": {
             "rho_max": RHO_MAX, "text_fit": TEXT_FIT,
             "text_share_reach_about": "entries whose share of a family (under 1) comes from their target_share text, by the crashes it is spread over",

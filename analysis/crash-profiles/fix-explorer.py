@@ -1367,6 +1367,8 @@ def build(profiles):
             # a fix with both readings shown (fix-map.py SF_MIDDLE "local" and "outside"): local sets the rank
             "both": next(([e["local"], e["outside"], next((r["rank"] for r in fm["ranking"] if r["id"] == f["id"]), None), len(fm["ranking"])]
                           for e in fm["sf_evidence"].get(f["id"], []) if e.get("local") and e.get("outside")), None),
+            # a tool SF builds in a weaker version (fix-map.py SF_VERSION): the study, which sets the rank, and SF's version
+            "weaker": (lambda v: [v["best"], v["sf"], v["flag"]] if v else None)((fm.get("sf_version") or {}).get(f["id"])),
             "top": [["%s (%s)" % (labels.family(g)[0], labels.family(g)[1].lower()), round(v, 1)] for g, v in top[:3] if v > 0],
             "sources": [{"t": s["title"], "u": s["url"]} for s in f.get("sources") or [] if s.get("url", "").startswith("http")][:4],
             "why": ranked_reason,
@@ -2526,6 +2528,9 @@ function fixDetail(id) {
   if (f.both) { const [loc, out, rk, nr] = f.both;
     rows.push(['SF streets, which set the rank', esc(loc) + (rk ? `. Ranked ${rk} of ${nr} by cost per person hurt avoided` : '')]);
     rows.push(['Outside study', esc(out)]); }
+  else if (f.weaker) { const [best, sfv, why] = f.weaker;
+    rows.push(['Best practice, which sets the rank', esc(best)]);
+    rows.push(["SF's weaker version", `${esc(sfv)}. ${esc(why)}`]); }
   else if (f.sf) rows.push(["SF's own result", esc(f.sf)]);
   if (S.custom) rows.push(['In the stack', S.custom.includes(id) ? 'In your stack' : 'Not in your stack']);
   else if (coverOf(id)) rows.push(['In the stack', `Already counted under ${esc(F[coverOf(id)].name)}`]);

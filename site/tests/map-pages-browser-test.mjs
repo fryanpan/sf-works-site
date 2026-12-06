@@ -226,7 +226,7 @@ async function comfortLayers(browser, prof) {
     await page.evaluate(([k, v]) => { const x = document.getElementById("adv-" + k); x.value = v; x.dispatchEvent(new Event("input")); }, [k, v]);
     check((await paint()) !== before, `${prof.label}: Advanced ${k} changes the map's paint`);
   }
-  await page.waitForFunction(() => /cs=2/.test(location.search), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => /cs=2/.test(location.search) && /sw=2/.test(location.search), null, { timeout: 15000 }).catch(() => {});
   check(/cst=corners/.test(page.url()) && /cs=2/.test(page.url()) && /sw=2/.test(page.url()), `${prof.label}: the style and Advanced values are in the URL (${page.url()})`);
   await page.goto(page.url());
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });

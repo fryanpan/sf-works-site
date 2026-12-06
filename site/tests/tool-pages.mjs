@@ -1,0 +1,36 @@
+// The site's tool pages and its articles with maps or controls: one list, read by early-preview-test.mjs (the "Early
+// preview" label) and url-state-test.mjs (URL state and the share button). A new tool goes in TOOLS here and both tests
+// cover it; early-preview-test fails a page with a map or controls that is in neither list.
+
+// The tools: a page at or under each path. Interactive pages a reader works, rather than reads top to bottom.
+export const TOOLS = [
+  "/transportation/comfort-map",
+  "/transportation/convenience-map",
+  "/transportation/side-street-traffic",
+  "/transportation/street-safety",
+  "/transportation/fix-explorer",
+  "/transportation/street-roles",
+  "/transportation/street-plan-benefits",
+  "/transportation/muni",
+  "/transportation/bike/projects", // the project list, with its search and filters, and each project's page
+  "/deliberation",
+];
+// Under a tool's path but not a tool page of its own, by path or by what the page says.
+export const NOT_TOOL = [
+  /\/about$/, // the tool's method
+  /^\/deliberation\/app$/, // the meeting app, framed by /deliberation, which carries the label
+  /This project is no longer on the list of current street projects/, // a gone project's notice (transportation-projects.mjs)
+  /\/story$/, // a tool's scroll story: an article that reads top to bottom, listed in ARTICLES
+];
+export const notTool = (p) => NOT_TOOL.some((r) => r.test(p.path) || r.test(p.html));
+// Pages with maps or controls that are articles: read top to bottom, with a finding up top.
+export const ARTICLES = [
+  "/", // the front page's gallery
+  "/transportation", // the section's front page
+  "/transportation/bike", // the Biking and Rolling Plan article
+  "/transportation/bike/community-plans",
+  "/transportation/how-residents-travel", // "One column article" (src/pages/neighborhood-travel.mjs)
+  "/transportation/through-streets",
+  "/transportation/what-people-want",
+  "/transportation/convenience-map/story", // Who's Free to Choose as a scroll story
+];

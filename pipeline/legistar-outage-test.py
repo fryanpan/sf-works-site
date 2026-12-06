@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Tests that Legistar not answering keeps the last good copy instead of stopping the scheduled refresh.
+
+On 2026-12-06 one dropped connection to sfgov.legistar.com ("Remote end closed connection without response", a
+requests ConnectionError raised through scrapelib) failed mirror:bos and bos-street-records with exit 1, and the
+orchestrator stopped every later step. A publisher that does not answer is the case lib/fetch.upstream_failed() is
+for: record the source's marker failed, keep the last good copy, exit 0.
+
+    python3 pipeline/legistar-outage-test.py     # exits 1 on the first failure
+
+No network and no Legistar scraper: the session, the scraper modules and the subprocess are stand-ins, and the
+pipeline state goes to a temp folder (PIPELINE_STATE_DIR).
+"""
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import types
+
+TMP = tempfile.mkdtemp(prefix="legistar-outage-test-")
+os.environ["PIPELINE_STATE_DIR"] = TMP
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from lib import fetch as fetch_lib  # noqa: E402
+
+n = 0
+
+
+def stand_in(name, base=Exception):
+    """A class that reports itself as requests.exceptions.<name>, as the scraper raises, without needing requests."""
+    return type(name, (base,), {"__module__": "requests.exceptions"})
+
+
+ReqError = stand_in("RequestException", OSError)
+ReqConnection = stand_in("ConnectionError", ReqError)
+ReqTimeout = stand_in("Timeout", ReqError)
+ReqHTTP = stand_in("HTTPError", ReqError)
+
+
+def http_error(code):
+    e = ReqHTTP("HTTP %d" % code)
+    e.response = types.SimpleNamespace(status_code=code)
+    return e
+
+
+# is_transient(): the scraper's errors count as Legistar not answering, as the standard library's do.
+for exc, want in [
+        (ReqConnection("('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"),
+         True),
+        (ReqTimeout("read timed out"), True),
+        (http_error(503), True),
+        (http_error(429), True),
+        (http_error(404), False),           # a wrong address is our fault, not an outage
+        (ReqHTTP("no response"), False),
+        (ConnectionResetError(), True),
+        (ValueError("parse"), False),
+        (FileNotFoundError("x"), False)]:
+    assert fetch_lib.is_transient(exc) is want, (exc, want)
+    n += 1
+
+
+def load(rel, name, stubs=None):
+    saved = {k: sys.modules.get(k) for k in (stubs or {})}
+    sys.modules.update(stubs or {})
+    try:
+        spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, rel))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+
+
+def state():
+    with open(os.path.join(TMP, "sources.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def exits(fn):
+    try:
+        fn()
+    except SystemExit as e:
+        return e.code
+    raise AssertionError("expected the script to exit")
+
+
+# mirror:bos. The calendar listings are read before any meeting is written, so an outage leaves the mirror untouched.
+legistar = types.ModuleType("legistar")
+legistar.bills = types.ModuleType("legistar.bills")
+bos = load("tools/meetings/fetch-bos-meetings.py", "fetch_bos_meetings",
+           {"legistar": legistar, "legistar.bills": legistar.bills, "sf_legistar": types.ModuleType("sf_legistar")})
+
+
+class Session:
+    def __init__(self, fail_on, exc):
+        self.fail_on, self.exc, self.asked = fail_on, exc, []
+
+    def meetings(self, body, year):
+        self.asked.append(int(year))
+        if int(year) == self.fail_on:
+            raise self.exc
+        return [{"date": "01/06/%s" % year, "body": body, "url": None}]
+
+
+s = Session(2026, ReqConnection("Remote end closed connection without response"))
+assert exits(lambda: bos.list_calendars(s, range(2024, 2027), done={2024: []})) == 0
+assert s.asked == [2025, 2026], s.asked          # a held year is not listed again
+st = state()[bos.MARKER]
+assert st["status"] == "failed" and "did not answer" in st["detail"], st
+n += 2
+
+# Any other error is still a failure that stops the run (exit 2), not a quiet stale copy.
+assert exits(lambda: bos.list_calendars(Session(2025, ValueError("bad grid")), range(2025, 2027), done={})) == 2
+n += 1
+
+# Every listing answered: each year's meetings, and no exit.
+got = bos.list_calendars(Session(None, None), range(2025, 2027), done={})
+assert sorted(got) == [2025, 2026] and all(len(v) == 1 for v in got.values()), got
+n += 1
+
+# bos-street-records. sf_legistar.py exits TEMPFAIL when Legistar does not answer; the step keeps its last report.
+rec = load("tools/meetings/bos-street-records.py", "bos_street_records")
+rec.CACHE = os.path.join(TMP, "bos-records")
+real_call = rec.subprocess.check_call
+try:
+    def tempfail(cmd, **kw):
+        raise subprocess.CalledProcessError(rec.TEMPFAIL, cmd)
+    rec.subprocess.check_call = tempfail
+    assert exits(lambda: rec.fetch("bikeway", "2025", True)) == 0
+    st = state()[rec.MARKER]
+    assert st["status"] == "failed" and "did not answer" in st["detail"], st
+    n += 2
+
+    def broken(cmd, **kw):
+        raise subprocess.CalledProcessError(1, cmd)
+    rec.subprocess.check_call = broken
+    try:
+        rec.fetch("bikeway", "2025", True)
+        raise AssertionError("a real failure of the search must still raise")
+    except subprocess.CalledProcessError as e:
+        assert e.returncode == 1
+    n += 1
+finally:
+    rec.subprocess.check_call = real_call
+
+print("legistar-outage-test: %d passed" % n)

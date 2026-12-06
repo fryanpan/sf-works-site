@@ -10,7 +10,7 @@ __ROOT_TOKENS__
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
-.app { display: grid; grid-template-columns: 250px minmax(0, 1fr) 360px; grid-template-rows: 100vh; }
+.app { display: grid; grid-template-columns: 262px minmax(0, 1fr) 360px; grid-template-rows: 100vh; }
 .side { overflow-y: auto; padding: 12px 14px 16px; border-right: 1px solid var(--rule); }
 .panel { overflow-y: auto; padding: 12px 14px 16px; border-left: 1px solid var(--rule); }
 #map { height: 100%; }
@@ -22,14 +22,39 @@ h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
 .seg button:focus-visible { outline: 3px solid var(--seq-3); outline-offset: -3px; }
 .dsel { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 0 0 10px; }
 .dsel select { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 6px 4px; border: 1px solid var(--grey-dark); border-radius: 6px; background: var(--paper); color: var(--ink); }
+/* When (Bryan, 2026-12-06: "The When dropdown has too many wrapping options on desktop"): the label sits over its
+   menu, so the menu takes the column's whole width, and on a laptop (a 262 px column, 13 px type) each period, in its
+   weekday or weekend group, fits on one line with room for a wider fallback font. */
+.dsel.when { display: block; }
+.dsel.when select { display: block; width: 100%; margin-top: 3px; white-space: nowrap; text-overflow: ellipsis; }
+@media (min-width: 761px) { .dsel.when select { font-size: 13px; } }
 .todh { font-size: 12px; color: var(--grey-dark); margin: -6px 0 10px 44px; }
 .dsel select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 h2 { font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 12px 0 6px; }
-.key { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
-.key li { display: flex; align-items: center; gap: 7px; margin: 0 0 3px; }
-.key li span.n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.key { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.key li { display: flex; align-items: center; gap: 4px; }
 .sw { width: 22px; height: 6px; border-radius: 2px; flex: none; }
-.dot { width: 11px; height: 11px; border-radius: 50%; flex: none; margin: 0 5px 0 6px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+/* The comfort scale (scaleLegend()): the seven classes side by side, the level slider under them, and how many blocks
+   and corners fall in each. The first column holds the row names; the slider's thumb sits on each class's centre. */
+.scale { display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); column-gap: 2px; align-items: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.scale .sc-c { height: 14px; }
+.scale .sc-c + .sc-c { margin-left: -2px; }
+.scale .sc-c:nth-child(2) { border-radius: 3px 0 0 3px; } .scale .sc-c:nth-child(8) { border-radius: 0 3px 3px 0; }
+.scale .sc-l { text-align: center; color: var(--ink); font-weight: 600; padding: 1px 0 0; }
+.scale .sc-h { color: var(--muted); font-size: 10.5px; white-space: nowrap; }
+.scale .sc-n { text-align: center; color: var(--ink); padding: 1px 0; font-size: 10.5px; letter-spacing: -0.02em; }
+.scale .sc-n.c { color: var(--muted); }
+.scale .off { opacity: 0.22; }
+.scale input[type=range] { grid-column: 2 / span 7; -webkit-appearance: none; appearance: none; background: transparent; height: 26px; margin: 0;
+  width: calc(100% * 6 / 7 + 18px); margin-left: calc(100% / 14 - 9px); cursor: pointer; touch-action: manipulation; }
+.scale input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--rule); border-radius: 2px; }
+.scale input[type=range]::-moz-range-track { height: 4px; background: var(--rule); border-radius: 2px; }
+.scale input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--paper); border: 2px solid var(--grey-dark); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.scale input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--grey-dark); }
+.scale input[type=range]:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; border-radius: 4px; }
+.sc-say { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+.sc-say b { color: var(--ink); }
 .note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
 .ctx label { display: flex; gap: 7px; align-items: flex-start; font-size: 13px; margin: 0 0 6px; cursor: pointer; }
 .ctx input { margin: 2px 0 0; accent-color: var(--grey-dark); }
@@ -85,7 +110,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
    drop under the Share button, which now sits over the map. A touch screen up to 1400 px (a 12.9-inch iPad held
    landscape is 1366) counts as a tablet too; a laptop at 1366 keeps its right column. */
 @media (min-width: 761px) and (max-width: 1199px), (min-width: 761px) and (max-width: 1400px) and (hover: none) and (pointer: coarse) {
-  .app:not(.detail) { grid-template-columns: 250px minmax(0, 1fr); }
+  .app:not(.detail) { grid-template-columns: 262px minmax(0, 1fr); }
   .app:not(.detail) .panel { display: none; }
   .app:not(.detail) .maplibregl-ctrl-top-right { top: 40px; }
 }
@@ -149,6 +174,25 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   .cbar[aria-expanded="false"] .cbar-c::after { content: " ▾"; }
   body.ctl-open .ctl { position: fixed; top: 40px; left: 0; right: 0; z-index: 8; background: var(--paper); padding: 10px 12px 2px; border-bottom: 1px solid var(--rule); box-shadow: 0 6px 14px rgba(0, 0, 0, .14); max-height: calc(100vh - 40px); overflow-y: auto; }
 }
+/* Story mode (?story): the map framed in a scrolling article (site/src/comfort-map/story.mjs). The map fills the
+   frame with a small key over it; the controls, panels and buttons go, since the article's cards say what each step
+   shows and its last step links here. */
+html.story .side, html.story .panel, html.story .share, html.story .cbar, html.story .maplibregl-ctrl-top-right { display: none !important; }
+html.story .app { display: block; }
+html.story #map { height: 100vh; height: 100dvh; min-height: 0; }
+.skey { position: fixed; z-index: 5; top: 12px; right: 12px; width: 250px; padding: 7px 10px 4px; background: var(--paper);
+  border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 14px rgba(20, 30, 40, .16); font-size: 12px; }
+.skey p { margin: 0 0 4px; }
+.skey .skey-t { font-weight: 700; }
+.skey-r { display: flex; height: 9px; margin: 0 0 16px; }
+.skey-r span { flex: 1; position: relative; }
+.skey-r i { position: absolute; left: 0; top: 11px; transform: translateX(-50%); font-style: normal; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.skey .skey-c { display: flex; align-items: center; }
+.skey .mk { display: inline-block; margin-right: 7px; }
+html.story:not(.drawn) .skey { visibility: hidden; }
+@media (max-width: 760px) {
+  .skey { top: 8px; left: 8px; right: 8px; width: auto; padding: 5px 8px 2px; font-size: 11.5px; }
+}
 </style></head><body>
 <button type="button" class="share" id="share">Share</button>
 <button type="button" class="cbar" id="cbar" aria-expanded="false" aria-controls="ctl" hidden><span class="cbar-t" id="cbar-t"></span><span class="cbar-c">Change</span></button>
@@ -164,7 +208,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
         <button type="button" id="m-walk" aria-pressed="true">Walking</button>
         <button type="button" id="m-bike" aria-pressed="false">Biking</button>
       </div>
-      <label class="dsel">When <select id="tod"><option value="am">Weekday AM peak (6 to 9 am)</option></select></label>
+      <label class="dsel when">When <select id="tod"><option value="am">Weekday AM peak (6 to 9 am)</option></select></label>
       <p class="todh" id="todh" hidden></p>
       <label class="dsel">Show <select id="dist"><option value="0">All of SF</option></select></label>
       <label class="dsel">Map <select id="lay"><option value="both">Streets and intersections</option><option value="streets">Streets only</option><option value="corners">Intersections only</option></select></label>
@@ -172,8 +216,9 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       <div class="ctl-end" id="ctl-end"></div>
     </div>
     <div class="keys">
-      <h2 id="key-title">Share comfortable</h2>
-      <ul class="key" id="key-blocks"></ul>
+      <h2 id="key-title">% of people comfortable</h2>
+      <div class="scale" id="scale"></div>
+      <p class="sc-say" id="sc-say"></p>
       <ul class="key" id="key-corners"></ul>
       <h2>Context</h2>
       <div class="ctx" id="ctx"></div>
@@ -186,7 +231,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   <button type="button" class="close" id="about-close">Close</button>
   <h3 id="about-h">About this data</h3>
   <h2>Blocks</h2>
-  <p>A block's colour is the share of people who'd be comfortable walking or riding it. Walking uses Jensen's Danish ratings, fed SF's sidewalk widths (DataSF 4g86-grxu), parking census (9ivs-nf5y), street trees (tkzw-k3nq) and medians. Biking sets each kind of bike facility to SF residents' answers in SFMTA's 2023 survey. Jensen's model ranks blocks within a kind. Streets with no bike facility follow one smooth curve on Jensen's model of riding in traffic. A quiet two-lane 25 mph street sits near 42%: the share a UC Davis panel gave such streets in videos, with the raters weighted to match SF adults by how often they bike, gender and age (<a href="https://doi.org/10.25338/B8KG77" target="_blank" rel="noopener">Fitch, Carlen and Handy</a>). It falls as traffic and speed rise, toward and past the survey's 24% for sharing the lane. Where a block's two directions differ for biking, it's drawn as two lines. The colours are ColorBrewer BrBG, diverging at 75%.</p>
+  <p>A block's colour is the share of people who'd be comfortable walking or riding it. Walking uses Jensen's Danish ratings, fed SF's sidewalk widths (DataSF 4g86-grxu), parking census (9ivs-nf5y), street trees (tkzw-k3nq) and medians. Biking sets each kind of bike facility to SF residents' answers in SFMTA's 2023 survey. Jensen's model ranks blocks within a kind. Streets with no bike facility follow one smooth curve on Jensen's model of riding in traffic. A quiet two-lane 25 mph street sits near 42%: the share a UC Davis panel gave such streets in videos, with the raters weighted to match SF adults by how often they bike, gender and age (<a href="https://doi.org/10.25338/B8KG77" target="_blank" rel="noopener">Fitch, Carlen and Handy</a>). It falls as traffic and speed rise, toward and past the survey's 24% for sharing the lane. Where a block's two directions differ for biking, it's drawn as two lines, and the counts under the scale count each. The colours are one sequential ramp in seven classes, darker for a higher share, so the order reads by lightness alone. The slider under the scale hides the blocks and corners below the level picked.</p>
   <p>A block with no traffic count is scored as the average counted block of its street class and width would be. We score it at the whole spread of counted traffic on its class and average the shares, rather than taking the median count. A street that carries more or less than its class is still an open gap. Filling it needs a traffic model built from street layout and checked against counts.</p>
   <h2>Time of day</h2>
   <p>Pick a time and every block and corner is scored on that time's traffic and speed. A block's traffic is its average hour in the period: its day (its peak hour times its own day-to-peak ratio from the traffic layer) times its share of the day in the period, over the period's hours. So a change to the peak-hour figures carries into every period. Weekday periods are SF-CHAMP's: AM 6 to 9 am, midday 9 am to 3:30 pm, PM 3:30 to 6:30 pm, and its 6:30 pm to 3 am evening, which we split at 10 pm by the share the counters see before then (<a href="https://github.com/sfcta/tncsandcongestion/blob/master/docs/tnccong/code.js" target="_blank" rel="noopener">SFCTA's period table</a>). A block on SF-CHAMP's network takes its link's weekday shares (<a href="https://api.sfcta.org/api/" target="_blank" rel="noopener">api.sfcta.org</a> hwynet_weekday, an undated run from mid-2019 or earlier); any other block takes its street class's median. SF-CHAMP puts about a fifth more of the day in the evening and night and an eighth less in the PM peak than the counters see, so its shares are scaled to the counters. Weekends come from <span id="ab-tel">Telraam</span> resident counters: the weekend's average hour in each window over the weekday day, by street class. Only one usable counter is on an arterial, so arterials take the pattern of all the counters. The weekend windows were read off the counters' weekend day: daytime is the hours at 80% or more of the weekend's busiest hour, night roughly the hours at a quarter or less. Blocks with an SFMTA count take their whole shape from the nearest counter on a street of the same class within 1.5 miles whose day is within 2 times theirs; <span id="ab-shaped"></span> Each block's panel names its source. Speed moves by SF-CHAMP's congested speed in the period over its daily mean, which changes arterials and leaves most other streets alone. A camera counts headlights in the dark, which reads higher than its daylight count, so each counter's dark hours are divided by its own winter to summer ratio at 6 pm. Counters whose ratio is far off are left out, and counters that can't be tested take their evening and night from the others. A period's average hour never goes above the block's peak hour.</p>
@@ -211,19 +256,27 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 (function () {
   "use strict";
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
-  var BREAKS = [200, 350, 500, 600, 750, 825, 900, 950]; // per mille; the nine classes below
-  var LABELS = ["Under 20%", "20 to 35%", "35 to 50%", "50 to 60%", "60 to 75%", "75 to 82%", "82 to 90%", "90 to 95%", "95% or more"];
+  // ---- the comfort scale: seven classes, one colour each (comfortScale, scaleLegend, levelFilter, applyLevel) ----
+  // Bryan, 2026-12-06: "collapse 90 and 95 to just 90%+ and have an 80% bucket and 70-80, 60-70, 50-60, 35-50 and
+  // below." Per mille, the lower edge of every class but the first.
+  var BREAKS = [350, 500, 600, 700, 800, 900];
+  var LABELS = ["Under 35%", "35 to 50%", "50 to 60%", "60 to 70%", "70 to 80%", "80 to 90%", "90% or more"];
+  var SHORT = ["<35", "35", "50", "60", "70", "80", "90+"];
   var mode = "walk", lay = "both", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
+  var level = 0;   // the level slider: the lowest class shown, 0 for all
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
   // Reset fits mapOpts.bounds, which follows the district in focus.
   var mapOpts = { bounds: BOUNDS, padding: function () { return 8; }, onReset: onReset };
 
-  // Bryan, 2026-11-30: under 75% is bad and the bands under it matter; 90% or more must pop as the best.
-  // ColorBrewer BrBG, diverging at 75%: browns darken as the share falls, teals darken as it rises, so lightness
-  // carries the order on each side and the scheme is colour-blind safe (ColorBrewer's own rating for BrBG).
-  // Bryan, 2026-12-03: finer steps. Nine classes from ColorBrewer BrBG, still diverging at 75%; the palest middle
-  // steps are left out so every class shows on the grey base map.
-  var COLORS = ["#543005", "#8c510a", "#a8692a", "#bf812d", "#dfc27d", "#80cdc1", "#35978f", "#01665e", "#003c30"];
+  // Bryan, 2026-12-06: "Terrible color scheme. The good end looks just like the bad end in terms of contrast". The
+  // share is one ordered quantity, so its classes are sampled from one sequential ramp (ColorBrewer's rule for
+  // ordered data) whose lightness falls steadily from the worst class to the best: amber, olive, green, teal, deep
+  // blue, as ColorBrewer YlGnBu and viridis run. The worst class stays mid-light rather than pale so it still shows on
+  // the grey base map; the best is the darkest, so the comfortable network reads first and the two ends are far apart
+  // in lightness (OKLab L 0.80 to 0.29). Built in OKLCH, with the widest lightness step between the two worst classes,
+  // where most blocks are when biking. Under simulated protanopia, deuteranopia and tritanopia (Machado 2009) the
+  // lightness still falls at every step. No red.
+  var COLORS = ["#faaa49", "#a2a049", "#609056", "#1c7c62", "#006467", "#004867", "#0d275c"];
   function colorExpr(prop) {
     var e = ["step", ["get", prop], COLORS[0]];
     BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
@@ -246,7 +299,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     { id: "hin", label: "High Injury Network, 2024", sub: "", mk: '<span class="mk sw" style="background:rgba(20,20,20,.55);height:6px"></span>' },
     { id: "vph", label: "Traffic at this time", mk: '<span class="mk sw" style="background:rgba(52,88,190,.6);height:6px"></span>' },
     { id: "mph", label: "Speed", mk: '<span class="mk" style="font-weight:700;font-size:11px">27</span>' },
-    { id: "fac", label: "Bike facilities and Slow Streets", sub: "Dark blue separated, light blue painted, dotted a route, dashed beside the street a Slow Street", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#1f4fa8 50%,#7fa3e6 50%);height:6px"></span>' },
+    { id: "fac", label: "Bike facilities and Slow Streets", sub: "Dark blue separated, light blue painted, dotted a route, dashed beside the street a Slow Street",
+      skey: [['<span class="mk sw" style="background:#1f4fa8;height:6px"></span>', "Separated lane or path"], ['<span class="mk sw" style="background:#7fa3e6;height:6px"></span>', "Painted lane"]], mk: '<span class="mk sw" style="background:linear-gradient(90deg,#1f4fa8 50%,#7fa3e6 50%);height:6px"></span>' },
   ];
 
   function setup() {
@@ -259,19 +313,12 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     }).catch(function (e) { document.getElementById("panel").innerHTML = "<p>Couldn't load the map data: " + esc(e.message) + "</p>"; });
   }
 
-  function lengthFt(run) {
-    var ft = 0, k = Math.cos(37.76 * Math.PI / 180) * 364000;
-    for (var i = 1; i < run.length; i++) ft += Math.hypot((run[i][0] - run[i - 1][0]) * k, (run[i][1] - run[i - 1][1]) * 364000);
-    return ft;
-  }
-
   function draw() {
     D.runs = sfMap.decode(D.b.lines);
     D.cp = sfMap.points(D.c.pts);
     var F = feats();
     map.addSource("walk", { type: "geojson", data: F.walk });
     map.addSource("bike", { type: "geojson", data: F.bike });
-    map.addSource("noride", { type: "geojson", data: F.noride });
     map.addSource("fac", { type: "geojson", data: F.fac });
     map.addSource("spd", { type: "geojson", data: F.spd });
     map.addSource("corners", { type: "geojson", data: F.corners });
@@ -283,23 +330,26 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   // Every feature that carries a score, traffic or speed, rebuilt when the time of day changes.
   function feats() {
     var b = D.b, runs = D.runs;
-    var walkF = [], bikeF = [], offF = [], facF = [], spdF = [], bciF = [];
-    D.miles = { walk: COLORS.map(function () { return 0; }), bike: COLORS.map(function () { return 0; }) };
+    var walkF = [], bikeF = [], facF = [], spdF = [], bciF = [];
+    // how many drawn blocks fall in each class, for the scale (scaleLegend); a block whose two directions differ for
+    // biking is drawn, and counted, once per direction
+    D.counts = { walk: COLORS.map(function () { return 0; }), bike: COLORS.map(function () { return 0; }) };
     runs.forEach(function (run, i) {
       if (run.length < 2) return;
-      var g = { type: "LineString", coordinates: run }, mi = lengthFt(run) / 5280;
+      var g = { type: "LineString", coordinates: run };
       walkF.push({ type: "Feature", properties: { i: i, s: b.walk[i], vph: b.vph[i] || 0 }, geometry: g });
-      D.miles.walk[cls(b.walk[i])] += mi;
+      if (b.walk[i] != null) D.counts.walk[cls(b.walk[i])]++;
       var parts = b.bike[i];
-      if (!parts) offF.push({ type: "Feature", properties: { i: i }, geometry: g });
-      else {
+      // A stairway or path nobody rides has no biking score and isn't drawn on the biking map (Bryan, 2026-12-06:
+      // "No need to show stairways separately — not relevant for biking").
+      if (parts) {
         var n = parts.length;
         parts.forEach(function (p, k) {
           // A block whose two directions differ is two lines at every zoom; one that doesn't splits into two only at
           // street level (dup), so each side reads as one direction of travel there.
           if (n > 1) bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: (k - (n - 1) / 2) * 2, dup: 0 }, geometry: g });
           else [-1, 1].forEach(function (o) { bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: o, dup: 1 }, geometry: g }); });
-          D.miles.bike[cls(p[2])] += mi * p[0] / 100;
+          if (n > 1 || k === 0) D.counts.bike[cls(p[2])]++;
         });
       }
       if (b.bci && b.bci[i] != null) bciF.push({ type: "Feature", properties: { v: b.bci[i] }, geometry: g });
@@ -311,7 +361,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       cF.push({ type: "Feature", properties: { k: k, w: c.walk[k] == null ? -1 : c.walk[k], b: c.bike[k] == null ? -1 : c.bike[k], st: c.state[k] }, geometry: { type: "Point", coordinates: pt } });
     });
     var col = sfMap.collection;
-    return { walk: col(walkF), bike: col(bikeF), noride: col(offF), fac: col(facF), spd: col(spdF), corners: col(cF), bci: col(bciF) };
+    return { walk: col(walkF), bike: col(bikeF), fac: col(facF), spd: col(spdF), corners: col(cF), bci: col(bciF) };
   }
 
   // ---- time of day (lib/traffic_periods.py): one file per period, fetched on change; the default is in blocks.json ----
@@ -340,6 +390,17 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function todHours() { var l = todLabel(); document.getElementById("todh").textContent = l ? l.split(", ").slice(1).join(", ") + ", the average hour" : ""; }
   // the picker's words: lib/traffic_periods.py label() split at its comma, "Weekday AM peak, 6 to 9 am" -> "Weekday AM peak (6 to 9 am)"
   function todPick(l) { var i = l.indexOf(", "); return i < 0 ? l : l.slice(0, i) + " (" + l.slice(i + 2) + ")"; }
+  // what the menu shows, inside its Weekday or Weekend group: a weekday period without the word, "PM peak (3:30–6:30
+  // pm)", so each fits the column on one line; a weekend one keeps it, so its night never reads as a weekday's.
+  // The option's text stays whole for the phone's control bar.
+  function todShort(l) { var t = todPick(l).replace(/^Weekday (\w)/, function (_, c) { return c.toUpperCase(); }); return t.replace(/^Weekend daytime/, "Weekend day").replace(/ to /, "–"); }
+  function todOptions(P) {
+    var g = {};
+    P.forEach(function (p) { var k = /^Weekend/.test(p.label) ? "Weekend" : "Weekday"; (g[k] = g[k] || []).push(p); });
+    return Object.keys(g).map(function (k) {
+      return '<optgroup label="' + k + '">' + g[k].map(function (p) { return '<option value="' + esc(p.id) + '" label="' + esc(todShort(p.label)) + '">' + esc(todPick(p.label)) + "</option>"; }).join("") + "</optgroup>";
+    }).join("");
+  }
   function todLabel() { var p = (D.meta.periods || []).filter(function (x) { return x.id === tod; })[0]; return p ? p.label : ""; }
   function todNote(i) {
     if (tod === D.meta.period_default) return "";
@@ -361,7 +422,6 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 13, 4.5, 15, 8, 17, 12] } });
     map.addLayer({ id: "pick-case", type: "line", source: "pick", layout: round, paint: { "line-color": "#111", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 10, 17, 14] } });
     map.addLayer({ id: "walk", type: "line", source: "walk", layout: round, paint: { "line-color": colorExpr("s"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2.2, 15, 4, 17, 7] } });
-    map.addLayer({ id: "noride", type: "line", source: "noride", layout: { visibility: "none" }, paint: { "line-color": "#9a9a9a", "line-width": 1, "line-dasharray": [2, 2] } });
     map.addLayer({ id: "bike", type: "line", source: "bike", layout: { visibility: "none", "line-join": "round" }, paint: {
       "line-color": colorExpr("s"),
       "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2, 15, 3, 16.5, 3, 18, 4],
@@ -427,7 +487,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (T.counters_used) document.getElementById("ab-tel").textContent = T.counters_used.length + " Telraam";
     if (cov.counted) document.getElementById("ab-shaped").textContent = fmt(cov.counted_shaped) + " of the " + fmt(cov.counted) + " counted blocks found one.";
     var ts = document.getElementById("tod");
-    ts.innerHTML = (m.periods || []).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(todPick(p.label)) + "</option>"; }).join("");
+    ts.innerHTML = todOptions(m.periods || []);
     tod = m.period_default;
     ts.value = tod;
     todHours();
@@ -438,6 +498,9 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     // both"). An old link's ctx=only was the intersections-only view.
     var lq = q.get("lay") || ((q.get("ctx") || "").split(",").indexOf("only") >= 0 ? "corners" : "");
     if (lq === "streets" || lq === "corners") setLay(lq);
+    // min=70: show only the classes from 70% up
+    var mq = BREAKS.indexOf(10 * +q.get("min"));
+    if (mq >= 0) setLevel(mq + 1);
     (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { var el = document.getElementById("cx-" + id); if (el) { el.checked = true; toggleCtx(id, true); } });
     // Every view is in the query string (Bryan, 2026-12-01): mode, d, ctx, block or corner, img, z/lat/lng.
     var hasZ = q.get("z") && isFinite(+q.get("z")) && isFinite(+q.get("lat")) && isFinite(+q.get("lng"));
@@ -456,6 +519,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       select({ kind: "corner", k: +cq }, true, hasZ);
     }
     restored = true; fullLink();
+    if (STORY) storyStart();
     writeUrl();
     Promise.all([ctxData || Promise.resolve(), distReady]).then(function () { map.once("idle", function () { window.__ready = 2; }); });
   }
@@ -492,13 +556,13 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var streets = lay !== "corners";
     map.setLayoutProperty("walk", "visibility", m === "walk" && streets ? "visible" : "none");
     map.setLayoutProperty("bike", "visibility", m === "bike" && streets ? "visible" : "none");
-    map.setLayoutProperty("noride", "visibility", m === "bike" && streets ? "visible" : "none");
     map.setLayoutProperty("corners", "visibility", lay !== "streets" ? "visible" : "none");
     // The BCI layer and its checkbox are for biking only (Bryan, 2026-11-30).
     document.getElementById("lb-bci").style.display = m === "bike" ? "" : "none";
     map.setLayoutProperty("bci", "visibility", m === "bike" && document.getElementById("cx-bci").checked ? "visible" : "none");
     var cp = cornerPaint(m === "walk" ? "w" : "b");
     Object.keys(cp).forEach(function (k) { map.setPaintProperty("corners", k, cp[k]); });
+    applyLevel();
     keys();
     if (picked) select(picked); else empty();
     writeUrl();
@@ -553,7 +617,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   }
 
   // ---- the URL: rewritten in place as the view changes, keeping keys this page doesn't own (cw-frame) ----
-  var OWN = ["mode", "t", "d", "lay", "ctx", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
+  var OWN = ["mode", "t", "d", "lay", "min", "ctx", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
   function writeUrl() { clearTimeout(urlT); urlT = setTimeout(writeUrlNow, 300); }
   function writeUrlNow() {
     if (!restored) return;
@@ -563,6 +627,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (tod && D.meta && tod !== D.meta.period_default) q.set("t", tod);
     if (dist) q.set("d", dist);
     if (lay !== "both") q.set("lay", lay);
+    if (level) q.set("min", BREAKS[level - 1] / 10);
     var on = CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return el && el.checked; }).map(function (c) { return c.id; });
     if (on.length) q.set("ctx", on.join(","));
     if (picked) q.set(picked.kind, picked.kind === "block" ? picked.i : picked.k);
@@ -586,18 +651,62 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   fullLink();
 
   function keys() {
-    var mi = D.miles ? D.miles[mode] : null;
-    document.getElementById("key-title").textContent = (mode === "walk" ? "Walking" : "Biking") + ": share comfortable";
-    var h = "";
-    for (var k = COLORS.length - 1; k >= 0; k--) h += '<li><span class="sw" style="background:' + COLORS[k] + '"></span>' + LABELS[k] + "</li>";
-    if (mode === "bike") h += '<li><span class="sw" style="background:repeating-linear-gradient(90deg,#9a9a9a 0 4px,transparent 4px 7px);height:2px"></span>Stairway or path, not ridden</li>';
-    document.getElementById("key-blocks").innerHTML = h;
-    document.getElementById("key-blocks").hidden = lay === "corners";
+    document.getElementById("key-title").textContent = (mode === "walk" ? "Walking" : "Biking") + ": % of people comfortable";
+    scaleLegend();
+    var top = COLORS[COLORS.length - 1];
     document.getElementById("key-corners").hidden = lay === "streets";
     document.getElementById("key-corners").innerHTML =
-      '<li style="margin-top:8px"><span class="dot" style="background:' + COLORS[COLORS.length - 1] + '"></span>Corner</li>' +
-      '<li><span class="dot" style="background:' + COLORS[COLORS.length - 1] + ';border:1.5px solid #59626f;width:12px;height:12px;margin:0 4px 0 6px"></span>Signal</li>' +
-      '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>';
+      '<li><span class="dot" style="background:' + top + '"></span>Corner</li>' +
+      '<li><span class="dot" style="background:' + top + ';border:1.5px solid #59626f;width:12px;height:12px"></span>Signal</li>' +
+      (level ? "" : '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>');
+  }
+
+  // How many blocks and corners fall in each class for the mode and time of day on the map.
+  function classCounts() {
+    var cs = COLORS.map(function () { return 0; });
+    (mode === "walk" ? D.c.walk : D.c.bike).forEach(function (v) { if (v != null) cs[cls(v)]++; });
+    return { blocks: D.counts ? D.counts[mode] : COLORS.map(function () { return 0; }), corners: cs };
+  }
+  function compact(n) { return n < 1000 ? String(n) : n < 9950 ? (n / 1000).toFixed(1) + "k" : Math.round(n / 1000) + "k"; }
+  // The scale (Bryan, 2026-12-06: "Show the whole scale horizontally with a range slider. To be more compact."): the
+  // classes' colours, a slider whose thumb sits under the lowest class shown, the class edges, and a row of counts
+  // for each layer on the map. Classes the slider hides are faded.
+  function scaleLegend() {
+    var el = document.getElementById("scale");
+    if (!D.c) return;
+    var n = classCounts(), rows = [];
+    if (lay !== "corners") rows.push(["Blocks", n.blocks, ""]);
+    if (lay !== "streets") rows.push(["Corners", n.corners, " c"]);
+    var off = function (k) { return k < level ? " off" : ""; };
+    var h = "<span></span>" + COLORS.map(function (c, k) { return '<span class="sc-c' + off(k) + '" style="background:' + c + '" title="' + LABELS[k] + '"></span>'; }).join("");
+    h += '<span class="sc-h"><label for="lvl">Show</label></span><input type="range" id="lvl" min="0" max="' + (COLORS.length - 1) + '" step="1" value="' + level + '" aria-valuetext="' + levelText() + '">';
+    h += "<span></span>" + SHORT.map(function (t, k) { return '<span class="sc-l' + off(k) + '">' + t + "</span>"; }).join("");
+    rows.forEach(function (r) {
+      h += '<span class="sc-h">' + r[0] + "</span>" + r[1].map(function (v, k) { return '<span class="sc-n' + r[2] + off(k) + '" data-n="' + v + '" title="' + fmt(v) + " " + r[0].toLowerCase() + ", " + LABELS[k] + '">' + compact(v) + "</span>"; }).join("");
+    });
+    var had = document.activeElement && document.activeElement.id === "lvl";
+    el.innerHTML = h;
+    var inp = document.getElementById("lvl");
+    inp.addEventListener("input", function () { setLevel(+inp.value); writeUrl(); });
+    if (had) inp.focus();
+    var shown = function (a) { return a.slice(level).reduce(function (s, v) { return s + v; }, 0); };
+    document.getElementById("sc-say").innerHTML = level ? "Showing <b>" + levelText() + "</b>: " +
+      rows.map(function (r) { return fmt(shown(r[1])) + " " + r[0].toLowerCase(); }).join(", ") : "Showing all. Slide to hide the less comfortable.";
+  }
+  function levelText() { return level ? BREAKS[level - 1] / 10 + "% or more" : "All"; }
+  // the map filter for the level picked: a feature whose share (prop) is at or above the class's lower edge
+  function levelFilter(prop) { return level ? [">=", ["get", prop], BREAKS[level - 1]] : null; }
+  function applyLevel() {
+    if (!map || !map.getLayer("walk")) return;
+    map.setFilter("walk", levelFilter("s"));
+    map.setFilter("bike", levelFilter("s"));
+    // an unscored corner (-1) is under every level, so it goes once a level is picked
+    map.setFilter("corners", levelFilter(mode === "walk" ? "w" : "b"));
+  }
+  function setLevel(k) {
+    level = Math.max(0, Math.min(COLORS.length - 1, k | 0));
+    applyLevel();
+    keys();
   }
 
   function buildCtx() {
@@ -663,7 +772,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   function hit(pt) {
     var c = lay === "streets" ? [] : sfMap.near(map, pt, ["corners"]);
     if (c.length) return { kind: "corner", k: c[0].properties.k };
-    var f = lay === "corners" ? [] : sfMap.near(map, pt, mode === "walk" ? ["walk"] : ["bike", "noride"]);
+    var f = lay === "corners" ? [] : sfMap.near(map, pt, [mode]);
     if (f.length) return { kind: "block", i: f[0].properties.i };
     return null;
   }
@@ -1139,6 +1248,82 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       else old();
     }
   });
+  // ---- story mode: ?story frames this map in a scrolling article (site/src/comfort-map/story.mjs) ----
+  // The page hides its controls and panels, keeps a small key on the map, and takes its state from the article that
+  // frames it, by postMessage: { type: "sfworks:comfort-state", state: { mode, t, d, lay, ctx: [...], camera: { bounds }
+  // or { center, zoom }, corner: [lng, lat] }, pad, duration }. Each state is laid over the defaults (walking, the
+  // default time, all of SF, streets and intersections, no context layer, the city or district in view), so a step
+  // always lands on the same map. A corner is named by a point and the corner nearest it is picked, its moves drawn as
+  // a click draws them, so a refresh that renumbers the corners keeps the step on the same place. The page says
+  // "sfworks:comfort-ready" once it can take a state, and "sfworks:comfort-idle" once a state has drawn.
+  var STORY = new URLSearchParams(location.search).has("story"), storyPad = null, storyGo = null;
+  var storyReady = new Promise(function (res) { storyGo = res; });
+  function storyStart() {
+    var k = document.createElement("div");
+    k.className = "skey"; k.id = "skey"; k.setAttribute("aria-hidden", "true");
+    document.body.appendChild(k);
+    storyKey();
+    storyGo();
+    if (window.parent !== window) window.parent.postMessage({ type: "sfworks:comfort-ready" }, location.origin);
+  }
+  // The key: the nine classes as one ramp with the class edges under it, then any context layer that is on.
+  function storyKey() {
+    var el = document.getElementById("skey");
+    if (!el) return;
+    var edge = BREAKS.map(function (b) { return b / 10; });
+    var on = CTX.filter(function (c) { var x = document.getElementById("cx-" + c.id); return x && x.checked && (!c.bike || mode === "bike"); });
+    el.innerHTML = '<p class="skey-t">' + (mode === "walk" ? "Walking" : "Biking") + ": % comfortable</p><div class=\"skey-r\">" +
+      COLORS.map(function (c, k) { return '<span style="background:' + c + '">' + (k ? "<i>" + edge[k - 1] + "</i>" : "") + "</span>"; }).join("") + "</div>" +
+      on.map(function (c) { return (c.skey || [[c.mk, c.label]]).map(function (r) { return '<p class="skey-c">' + (r[0] || "") + esc(r[1]) + "</p>"; }).join(""); }).join("");
+  }
+  function storyIdle() { return new Promise(function (res) { map.once("idle", function () { res(); }); map.triggerRepaint(); }); }
+  function storySet(st, o) {
+    st = st || {}; o = o || {};
+    storyPad = o.padding || null;
+    var dur = o.duration == null ? 1400 : o.duration, cam = st.camera;
+    picked = null; imgPicked = null;
+    map.getSource("pick").setData(sfMap.collection([]));
+    drawMoves(0, null);
+    var lq = st.lay === "streets" || st.lay === "corners" ? st.lay : "both";
+    if (lq !== lay) { lay = lq; document.getElementById("lay").value = lq; }
+    setMode(st.mode === "bike" ? "bike" : "walk");
+    var want = st.ctx || [];
+    CTX.forEach(function (c) {
+      var x = document.getElementById("cx-" + c.id), on = want.indexOf(c.id) >= 0;
+      if (x && x.checked !== on) { x.checked = on; toggleCtx(c.id, on); }
+    });
+    storyKey();
+    var done = [setTod(st.t || D.meta.period_default), Promise.resolve(setDist(+st.d || 0, false)).then(function () {
+      // The cards' room is the map's own padding, set once and then kept, since MapLibre adds a fit's padding to the
+      // map's; every move is then a flight to a centre and zoom inside it.
+      var p = storyPad || { top: 8, right: 8, bottom: 8, left: 8 }, q = map.getPadding();
+      if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);
+      var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : mapOpts.bounds);
+      if (to) map.flyTo({ center: to.center, zoom: to.zoom, duration: dur });
+    })];
+    if (st.corner) {
+      var at = st.corner, best = 0, bd = Infinity;
+      D.cp.forEach(function (p, k) { var d = Math.hypot((p[0] - at[0]) * 0.79, p[1] - at[1]); if (d < bd) { bd = d; best = k; } });
+      var h = { kind: "corner", k: best };
+      picked = h;
+      map.getSource("pick").setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: D.cp[best] } }]));
+      done.push(tile(D.b.tiles[D.c.ct[best]]).then(function (t) { if (picked === h) drawMoves(best, t.c[String(D.c.node[best])]); }));
+    }
+    return Promise.all(done).then(storyIdle);
+  }
+  if (STORY) {
+    document.documentElement.classList.add("story");
+    var storyN = 0;
+    window.addEventListener("message", function (e) {
+      var m = e.data;
+      if (e.source !== window.parent || e.origin !== location.origin || !m || m.type !== "sfworks:comfort-state") return;
+      var n = ++storyN;
+      storyReady.then(function () { return storySet(m.state, { padding: m.pad, duration: m.duration }); }).then(function () {
+        document.documentElement.classList.add("drawn");
+        if (n === storyN) window.parent.postMessage({ type: "sfworks:comfort-idle", n: n }, location.origin);
+      });
+    });
+  }
   buildCtx();
   setup();
 })();

@@ -3299,7 +3299,7 @@ def build():
             headline[k] = round(sum(p * max(v) / 100.0 for p, v in zip(pop, tshare[c][k]) if v is not None))
     alt = {alt_key(a): {"cut": a, "high_share": msh_alt[a],
                         "work_share": [None if b["work"] is None else round(b["work"]["share_alt"][a], 3) for b in blocks],
-                        "work_commuter_share": round(wy_alt[a] / wn, 3),
+                        "work_commuter_share": round(wy_alt[a] / wn, 6),
                         "subsets": {k: [None if b[k] is None else subset_shares(b[k], a) for b in blocks] for k in ("work", "high")}}
            for a in ALT_CUTS}
     return dict(alt, **{
@@ -3310,7 +3310,7 @@ def build():
         "subset_ratio": {"work": [None if b["work"] is None else subset_ratios(b["work"]) for b in blocks]},   # high is coloured by its shares
         # elementary and middle timed to the assigned school beside the nearest (assigned_shares()), not drawn
         "assigned": assigned_shares(geoids, pop, blocks, home_end),
-        "work_commuter_share": round(wy / wn, 3),
+        "work_commuter_share": round(wy / wn, 6),
         "sf_to_sf_jobs": C["lodes"]["sf_to_sf_jobs"],
         "sensitivity": sens,
         "kinds": KINDS, "modes": modes, "geoid": geoids, "pop": pop, "rows": out_rows, "walk_quicker": wq,

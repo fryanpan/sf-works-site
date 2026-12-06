@@ -1782,7 +1782,7 @@
         if (!p.mi) { var k = p.s.join(","); (bySpot[k] = bySpot[k] || []).push(i); }
         prepPerson(p);
       });
-      map = B.create(mapEl, { bounds: D.bounds, padding: function () { return 4; }, cooperative: opts.cooperative !== false, interactive: opts.interactive !== false,
+      map = B.create(mapEl, { bounds: D.bounds, padding: function () { return 4; }, cooperative: opts.cooperative, interactive: opts.interactive !== false,
         onReset: function () { ctl.setState({ camera: null }, { duration: 400 }); } });
       if (!map) { rejectReady(new Error("no WebGL")); return; }
       // In a story on a phone the step cards and the crash card fill the lower part, so every step's camera centres

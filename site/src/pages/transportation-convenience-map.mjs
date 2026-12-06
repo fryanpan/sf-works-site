@@ -22,6 +22,7 @@ import { mapPage, DATA, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW } from "../layout.mjs";
 import { liteData } from "../convenience-lite.mjs";
+import { STORY_HEAD, STORY_HOOK } from "../convenience-map/story.mjs";
 
 export const path = "/transportation/convenience-map";
 export const file = "transportation/convenience-map/index.html";
@@ -72,8 +73,11 @@ export function render() {
       ['\n  $("about-close").addEventListener("click", function () { $("about").close(); });', ""],
       ['\n  $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n  cutText();"],
       ['\n      $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n      cutText();"],
-      // the page script runs once data.json lands (DATA_V above)
-      ["  render();\n})();\n</script>\n</body></html>", "  render();\n});\n" + START + "\n</script>\n</body></html>"],
+      // the page script runs once data.json lands (DATA_V above); in story mode it first listens for the story's
+      // steps (src/convenience-map/story.mjs)
+      ["  render();\n})();\n</script>\n</body></html>", STORY_HOOK + "  render();\n});\n" + START + "\n</script>\n</body></html>"],
+      // story mode's class and layout, for a story page that frames this one with ?story=1
+      ["</head>", STORY_HEAD + "\n</head>"],
     ],
   }));
 }

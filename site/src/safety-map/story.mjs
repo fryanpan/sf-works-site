@@ -27,6 +27,10 @@
 // bottom of the screen on a phone, with a full screen of map between one card and the next. The key and its headline
 // sit bottom-left on a wide screen, the corner chart bottom-right, and a step may set the chart with `chart: {id}`.
 //
+// Each map is an entry in MAPS: the Street Safety map here, and the Safe and Convenient Trips map from
+// src/convenience-map/story.mjs, which frames the full map and sets its state per step. An entry gives its figures,
+// its stage, the attributes its block carries, and the head and scripts a page with it needs once (storyAssets()).
+//
 // A page with several blocks of one map builds that map once. The first block holds the stage and the later blocks
 // an empty frame; as the reader scrolls, the stage moves into the block on screen and shows its step. Five maps on
 // the HIN story held 242 MB in headless Chrome against 61 MB for one (the Street Safety map review, 2026-11-19).
@@ -35,8 +39,18 @@ import { marked } from "marked";
 import { esc } from "../html.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
+import { MAP as CONVENIENCE } from "../convenience-map/story.mjs";
 
-const MAPS = { "street-safety": { data: DATA_URL, crashes: CRASHES_URL, dashboard: "/transportation/street-safety" } };
+// The safety map's stage: the map, its key, chart and card.
+const SAFETY_STAGE = () => `<div class="sm-story-stage"><div class="sm-story-map"></div>` +
+  `<div class="sm-ov sm-legend"><div class="sm-key sm-story-key"></div></div>` +
+  `<div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div><div class="sm-ov sm-cardslot sm-story-card"></div></div>`;
+
+const MAPS = {
+  "street-safety": { attrs: `data-data="${DATA_URL}" data-crashes="${CRASHES_URL}"`, stage: SAFETY_STAGE, figures: () => dataMeta().figures, read: () => dataMeta().read,
+    head: () => `${KIT_HEAD}\n${MAP_CSS}`, scripts: () => `${MAP_HEAD}\n${inlineData()}\n${SCRIPT}\n${CHART_SCRIPT}\n${STORY_SCRIPT}` },
+  convenience: { ...CONVENIENCE, head: () => CONVENIENCE.head, scripts: () => CONVENIENCE.scripts },
+};
 
 // The index just past the "{...}" or "[...]" that opens at i, skipping brackets inside JSON strings, or -1.
 function balanced(s, i) {
@@ -84,7 +98,7 @@ const FIGURE = /\{\{\s*map\.(\w+)(?:\s*-\s*map\.(\w+))?\s*\}\}/g;
 export function fillFigures(md, figures, owner) {
   return md.replace(FIGURE, (_, a, b) => {
     for (const k of [a, b]) {
-      if (k !== undefined && typeof figures[k] !== "number") throw new Error(`${owner}: {{ map.${k} }} names no figure in map.json's meta.figures`);
+      if (k !== undefined && typeof figures[k] !== "number") throw new Error(`${owner}: {{ map.${k} }} names no figure the map's data gives`);
     }
     return (b === undefined ? figures[a] : figures[a] - figures[b]).toLocaleString("en-US");
   });
@@ -93,8 +107,8 @@ export function fillFigures(md, figures, owner) {
 const STORY = /^<MapStory\s+map="([\w-]+)"\s*>[ \t]*\n([\s\S]*?)^<\/MapStory>[ \t]*$/gm;
 
 /**
- * Replace every <MapStory> in `text` with its block, one line of HTML so markdown leaves it alone. Returns the text
- * and how many stories it drew (the page then carries the map's scripts once).
+ * Replace every <MapStory> in `text` with its block, one line of HTML so markdown leaves it alone. Returns the text,
+ * how many stories it drew, and the names of the maps they use (the page then carries each map's scripts once).
  */
 export function mapStories(text, owner) {
   let n = 0;
@@ -103,17 +117,17 @@ export function mapStories(text, owner) {
     const m = MAPS[name];
     if (!m) throw new Error(`${owner}: <MapStory map="${name}"> names no map (known: ${Object.keys(MAPS).join(", ")})`);
     n++;
+    const figures = m.figures();
     const steps = parseSteps(inner, owner).map((s, k) =>
-      `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"><div class="sm-step-card">${marked.parse(fillFigures(s.md, dataMeta().figures, owner))}</div></div>`);
-    // The first block of each map carries the stage (the map, its key, chart and card); later blocks an empty frame.
-    const stage = staged.has(name) ? "" : `<div class="sm-story-stage"><div class="sm-story-map"></div>` +
-      `<div class="sm-ov sm-legend"><div class="sm-key sm-story-key"></div></div>` +
-      `<div class="sm-ov sm-chart" data-chart hidden><div class="sm-chart-slot"></div></div><div class="sm-ov sm-cardslot sm-story-card"></div></div>`;
+      `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"><div class="sm-step-card">${marked.parse(fillFigures(s.md, figures, owner))}</div></div>`);
+    // The first block of each safety map carries the stage (the map, its key, chart and card); later blocks an empty
+    // frame. A convenience block frames its own copy of the map, since moving a frame reloads it.
+    const stage = staged.has(name) && name === "street-safety" ? "" : m.stage();
     staged.add(name);
-    return `<div class="sm-story" data-story="${name}" data-data="${m.data}" data-crashes="${m.crashes}"><div class="sm-story-graphic sm-stage">${stage}</div>` +
+    return `<div class="sm-story" data-story="${name}" ${m.attrs}><div class="sm-story-graphic sm-stage">${stage}</div>` +
       `<div class="sm-story-steps">${steps.join("")}</div></div>`.replace(/\n+/g, " ");
   });
-  return { text: out, stories: n };
+  return { text: out, stories: n, maps: [...staged] };
 }
 
 const STORY_CSS = `<style>
@@ -159,7 +173,7 @@ const STORY_SCRIPT = `<script>
   // card) moves into whichever block's frame fills more of the screen. The steps of all the blocks are one list, so
   // sfStep(i) and the scroll steps count across the whole page.
   var groups = {};
-  document.querySelectorAll("[data-story]").forEach(function (box) { (groups[box.getAttribute("data-story")] = groups[box.getAttribute("data-story")] || []).push(box); });
+  document.querySelectorAll("[data-story][data-data]").forEach(function (box) { (groups[box.getAttribute("data-story")] = groups[box.getAttribute("data-story")] || []).push(box); });
   Object.keys(groups).forEach(function (name) {
     var boxes = groups[name], stage = boxes[0].querySelector(".sm-story-stage"), steps = [], boxOf = [];
     if (!stage) return;
@@ -223,6 +237,16 @@ const STORY_SCRIPT = `<script>
 })();
 </script>`;
 
-/** What a page with a story carries once: the map library, the kit, Scrollama, the component, and the story's glue. */
+/** What a page with a Street Safety story carries once: the map library, the kit, Scrollama, the component, and the story's glue. */
 export const STORY_HEAD = `${KIT_HEAD}\n${MAP_CSS}\n${STORY_CSS}`;
 export const STORY_SCRIPTS = `${MAP_HEAD}\n${SCROLLAMA}\n${inlineData()}\n${SCRIPT}\n${CHART_SCRIPT}\n${STORY_SCRIPT}`;
+
+/** What a page with stories of the named maps carries once, and the dates their data was read. */
+export function storyAssets(names) {
+  const ms = names.map((n) => MAPS[n]);
+  return {
+    head: `${ms.map((m) => m.head()).join("\n")}\n${STORY_CSS}`,
+    scripts: `${SCROLLAMA}\n${ms.map((m) => m.scripts()).join("\n")}`,
+    dates: ms.map((m) => m.read()),
+  };
+}

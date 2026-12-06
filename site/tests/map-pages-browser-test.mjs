@@ -375,6 +375,11 @@ async function safetyLayout(browser, prof) {
       const c = await box("[data-chart]"), k = await box(".ss .maplibregl-ctrl-top-right");
       if (JSON.stringify(c) !== JSON.stringify(chart) || JSON.stringify(k) !== JSON.stringify(ctrls)) moved.push(t);
     }
+    // the site header growing after load (the live site's Feedback button arrives late) still leaves the map on the screen
+    await page.evaluate(() => { const d = document.createElement("div"); d.style.height = "46px"; document.querySelector(".masthead").appendChild(d); });
+    await settle(page, 500);
+    const stage = await box("[data-ss]"), k2 = await box(".ss .maplibregl-ctrl-top-right");
+    check(stage.bottom <= vh + 1 && k2.bottom <= vh, `${prof.label}: with a taller header the map and its buttons still end on the screen (${JSON.stringify([stage, k2])})`);
     check(tabs.length > 1 && !moved.length, `${prof.label}: no chart tab moves the Summary Chart or the map's buttons (${tabs.length} tabs; moved: ${moved.join(", ") || "none"})`);
   }
   await page.close();

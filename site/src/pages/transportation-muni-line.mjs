@@ -12,7 +12,7 @@
 // "performance of each metric along different points on the line, plotted on
 // a map".
 
-import { page } from "../layout.mjs";
+import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { esc } from "../html.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import {
@@ -188,7 +188,7 @@ function body(line) {
   const MAPDATA = { stops: pts, early, speed, sramp: SPEED_RAMP, shape: L?.shape || [], route: { s: L?.shape || [], c: L?.color, t: L?.text, y: L?.type }, ramp: RAMP, eramp: EARLY_RAMP, before };
   const hours = hoursFor(line), fq = frequent(line);
   return `${CSS}${PAGE_CSS}
-<h1>${esc(lineName(line))}</h1>
+<h1>${esc(lineName(line))} ${EARLY_PREVIEW}</h1>
 ${DRAFT_NOTE}
 ${scheduleLine(data.lines[line]?.schedule, line).map((t) => `<p class="ln-sched">${esc(t)}</p>`).join("")}
 <div class="muni-top">${periodSwitch()}${picker()}</div>

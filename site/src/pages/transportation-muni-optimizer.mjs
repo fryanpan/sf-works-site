@@ -25,7 +25,7 @@
 
 import fs from "node:fs";
 import nodePath from "node:path";
-import { page } from "../layout.mjs";
+import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { esc } from "../html.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { Plot, plotSVG } from "../plot.mjs";
@@ -309,7 +309,7 @@ function figures() {
 function body() {
   const d = lineData(NOW, DEFAULT_LINE);
   return `${CSS}${PAGE_CSS}
-<div class="op-head"><h1>Upgrade a Bus Line <span class="tag">Draft</span></h1>
+<div class="op-head"><h1>Upgrade a Bus Line ${EARLY_PREVIEW}</h1>
 <p class="op-updated">Data updated ${esc(longDate(OPT.dataUpdated))}${OPT.crowdMonths ? ` · Crowding is SFMTA's, ${esc(monthSpan(OPT.crowdMonths))}` : ""} · <a href="${BASE}/about#optimizer">How we estimate this</a></p>
 </div>
 <div class="op">

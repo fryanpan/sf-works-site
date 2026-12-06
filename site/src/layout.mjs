@@ -36,6 +36,14 @@ export const FONTS =
   "https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&" +
   "family=Public+Sans:ital,wght@0,400;0,600;1,400&display=swap";
 
+// The "Early preview" label every interactive tool carries beside its title, and articles don't. Bryan, by voice,
+// 2026-12-06: "let's use 'Early preview' on all tools until we get more feedback." It stands where a tool's "Draft"
+// tag stood, so a tool says it once. One pill, one rule: tests/early-preview-test.mjs fails a tool page without it.
+// The standalone map templates (src/travel-maps.mjs, the fix explorer) don't load this stylesheet, so they take
+// EARLY_PREVIEW_CSS on its own; it reads the site's colour tokens, with their values as fallbacks.
+export const EARLY_PREVIEW_CSS = `.early-preview { display: inline-block; vertical-align: 0.2em; margin-left: 0.45em; padding: 0 0.6em; border: 1px solid var(--rule, #dfe3e9); border-radius: 999px; background: var(--raised, #f4f6f8); color: var(--muted, #59626f); font-family: "Public Sans", ui-sans-serif, system-ui, sans-serif; font-size: 0.72rem; font-weight: 600; font-style: normal; line-height: 1.6; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; cursor: help; }`;
+export const EARLY_PREVIEW = `<span class="early-preview" title="A new tool we're still improving. Feedback welcome.">Early preview</span>`;
+
 export const CSS = `
 :root {
   --paper: #ffffff;
@@ -277,6 +285,7 @@ th[scope="rowgroup"] {
   border-radius: 3px;
   white-space: nowrap;
 }
+${EARLY_PREVIEW_CSS}
 /* A pass, for a two-way verdict rather than a rung on the three-step scale. */
 .tag-ok { background: var(--ok-soft); color: var(--ok); }
 

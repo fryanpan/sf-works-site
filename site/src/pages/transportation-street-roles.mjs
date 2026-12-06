@@ -24,7 +24,7 @@
 
 import fs from "node:fs";
 import nodePath from "node:path";
-import { page } from "../layout.mjs";
+import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { SUMMARY, COMFORT, STREETS_FILE, COMMUTES_FILE, COMFORT_FILE, ROLE_COLOURS, ROLE_LABELS, STRESS_BANDS, SOURCES, sig2, MODEL_SRC } from "../street-roles.mjs";
 
@@ -422,7 +422,7 @@ export function pages() {
 export function render() {
   const body = `${CSS}
 <div class="sr-head">
-  <h1>Street Roles Map</h1>
+  <h1>Street Roles Map ${EARLY_PREVIEW}</h1>
   <p class="lede">Each street gets one role: through traffic, local trips, or bikes. With the network: these roles plus the full Biking and Rolling Plan.</p>
 </div>
 <link rel="sr-streets" href="${STREETS_PATH}"><link rel="sr-commutes" href="${COMMUTES_PATH}"><link rel="sr-comfort" href="${COMFORT_PATH}">

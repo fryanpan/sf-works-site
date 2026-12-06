@@ -13,7 +13,7 @@
 // right side. On a phone the panel starts hidden. The whole state is in the address (#view=stress&hood=...), so a view
 // can be linked.
 
-import { page } from "../layout.mjs";
+import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { NAMED_VIEWS, viewTitle } from "../safety-map/views.mjs";
 import { ARR_CSS, ARR_SCRIPT, arrangementsHTML } from "../safety-map/arrangements.mjs";
@@ -123,7 +123,7 @@ html:has(.ss) { overflow-x: clip; }
 /* The map's title: what it shows and the years, with the data date under it. */
 .ss .ss-maptitle { top: 10px; left: calc(var(--ss-panel-w) + 20px); max-width: calc(100% - var(--ss-panel-w) - 150px); padding: 6px 12px; }
 .ss .ss-maptitle h1 { margin: 0; font-size: 1.05rem; line-height: 1.25; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--wa-space-xs); }
-.ss .ss-maptitle wa-badge { font-size: var(--wa-font-size-2xs); font-family: var(--wa-font-family-body); }
+.ss .ss-maptitle .early-preview { margin-left: 0; }
 .ss .ss-maptitle .data-updated { margin: 2px 0 0; font-size: var(--wa-font-size-xs); color: var(--sm-muted); }
 .ss .ss-maptitle .ss-count { margin: 3px 0 0; font-size: 0.92rem; font-weight: 500; line-height: 1.3; color: var(--sm-ink); }
 .ss .ss-maptitle .ss-count:empty { display: none; }
@@ -247,8 +247,10 @@ html:has(.ss) { overflow-x: clip; }
   /* The title spans the top left of the map, clear of the map's buttons; the drawer's top is set under it (room()). */
   .ss .ss-maptitle { left: 6px; top: 6px; right: 104px; max-width: none; padding: 3px 8px; }
   .ss .ss-maptitle h1 { font-size: 0.9rem; }
-  .ss .ss-maptitle wa-badge { display: none; }
   .ss .ss-maptitle .data-updated { margin: 0; font-size: 0.68rem; }
+  /* The Early preview label sits in the corner beside the data date, so it adds no line over the map. */
+  .ss .ss-maptitle .early-preview { position: absolute; right: 8px; bottom: 6px; font-size: 0.6rem; }
+  .ss .ss-maptitle .data-updated { padding-right: 84px; }
   .ss .ss-maptitle .ss-count { margin: 1px 0 0; font-size: 0.8rem; }
   .ss .ss-maptitle .ss-only { margin: 0; font-size: 0.7rem; }
   .ss .ss-layer { left: 6px; width: auto; padding: 2px 8px; }
@@ -839,7 +841,7 @@ ${CSS}
 ${ARR_CSS}
 <div class="ss sm-stage" data-ss>
   <div class="ss-map"></div>
-  <div class="sm-ov ss-maptitle" data-maptitle><h1><span data-title>Map of Severe Injuries and Deaths in San Francisco (${STATE.INLINE_FROM}–${Y1})</span> <wa-badge variant="neutral" appearance="outlined">Draft</wa-badge></h1><p class="ss-count" data-headline aria-live="polite"></p></div>
+  <div class="sm-ov ss-maptitle" data-maptitle><h1><span data-title>Map of Severe Injuries and Deaths in San Francisco (${STATE.INLINE_FROM}–${Y1})</span> ${EARLY_PREVIEW}</h1><p class="ss-count" data-headline aria-live="polite"></p></div>
   <div class="sm-ov ss-layer" data-layer><wa-select class="ss-view" value="injuries" size="small" label="Layer">${VIEWS.map(([v, l]) => opt(v, l)).join("")}</wa-select>
     <div class="ss-layer-opt" data-layer-opt="through" hidden><wa-slider class="ss-near" size="small" label="Through: neither trip end within" min="0" max="${STATE.NEARS.length - 1}" step="1" value="${STATE.NEARS.findIndex((n) => n[0] === STATE.DEFAULTS.near)}" with-markers with-tooltip></wa-slider>
       <div class="ss-near-ticks" aria-hidden="true">${STATE.NEARS.map((n) => `<span>${n[1]}</span>`).join("")}</div></div>

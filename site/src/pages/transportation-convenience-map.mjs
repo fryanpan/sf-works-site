@@ -20,6 +20,7 @@ import nodePath from "node:path";
 import crypto from "node:crypto";
 import { mapPage, DATA, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
+import { EARLY_PREVIEW } from "../layout.mjs";
 import { liteData } from "../convenience-lite.mjs";
 
 export const path = "/transportation/convenience-map";
@@ -62,9 +63,9 @@ export function render() {
     fill: { "(function () {\n  var D = __DATA__;": "window.__cmStart = (function (D) {" },
     edits: [
       ["<title>Safe and Convenient Trips from Each Community</title>", `<title>${draftTitle("Safe and Convenient Trips from Each Community")} — SF Works</title>`],
-      ['<h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>', `<h1 class="title" id="title">${draftTitle("Safe and Convenient Trips from Each Community")}</h1>`],
-      // The map rewrites its title as the district in view changes, so the rewritten title keeps the mark too.
-      ['return "Safe and Convenient Trips from " + (C.district ? "District " + C.district : "Each Community");', 'return "Safe and Convenient Trips from " + (C.district ? "District " + C.district : "Each Community") + " (Draft)";'],
+      ['<h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>', `<h1 class="title" id="title">Safe and Convenient Trips from Each Community ${EARLY_PREVIEW}</h1>`],
+      // The map rewrites its title as the district in view changes; it rewrites only the title's text, so the label stays.
+      ['$("title").textContent = C.title();', '$("title").firstChild.nodeValue = C.title() + " ";'],
       // The About dialog's link goes to the About page instead, and the script that filled and opened the dialog goes.
       ['<a href="#about" id="about-open">About this data</a>', '<a href="about/" id="about-open">About the data</a>'],
       ['\n  $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });', ""],

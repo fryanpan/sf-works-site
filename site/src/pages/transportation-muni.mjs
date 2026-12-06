@@ -11,7 +11,7 @@
 // Bryan, 2026-11-10: riders and satisfaction first. Bryan, 2026-11-09: "everything that explains how you computed this
 // should go into an 'about this data' page".
 
-import { page } from "../layout.mjs";
+import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { esc } from "../html.mjs";
 import { Plot, plotSVG } from "../plot.mjs";
 import {
@@ -216,7 +216,7 @@ h4.sub { font-family: Archivo, "Public Sans", sans-serif; font-size: 1.05rem; li
 </style>`;
 export function render() {
   const body = `${CSS}${LINKS_CSS}
-<h1>Muni Performance Dashboard</h1>
+<h1>Muni Performance Dashboard ${EARLY_PREVIEW}</h1>
 ${DRAFT_NOTE}
 ${LINKS_HTML}
 

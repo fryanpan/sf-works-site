@@ -8,7 +8,7 @@
 // plotted on the whole on a map, what is the excess wait time", with a 30, 90
 // and 365 day switch that drives every figure on the page.
 
-import { page } from "../layout.mjs";
+import { page, EARLY_PREVIEW } from "../layout.mjs";
 import { esc } from "../html.mjs";
 import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { Plot, plotSVG } from "../plot.mjs";
@@ -424,7 +424,7 @@ export function pageFor(file) {
 export function render() {
   const wDef = data.windows["365"];
   const body = `${CSS}${PAGE_CSS}
-<h1>Train and Bus Lines</h1>
+<h1>Train and Bus Lines ${EARLY_PREVIEW}</h1>
 ${DRAFT_NOTE}
 <div class="muni-top">${periodSwitch()}${picker()}</div>
 <h2 id="by-line">Key Performance Metrics by Line</h2>

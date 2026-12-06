@@ -395,8 +395,7 @@ ${MODEL_JS}
   }
 
   // ---- the address: ?m=50&by=district&area=5&adv=1&e=8.3.0.a.0,...&lat=&lng=&z= (the map's view once moved, the
-  // names sfMap.viewTo writes) ------------------------------------------------------------------------------------
-  var OPENED = new URLSearchParams(location.search), moved = false;
+  // sfMap.viewTo and keepView) ------------------------------------------------------------------------------------
   function query() {
     var q = [];
     if (st.m) q.push("m=" + st.m);
@@ -407,7 +406,7 @@ ${MODEL_JS}
       var e = Object.keys(st.edits).sort().map(function (id) { var s = st.edits[id]; return [id, s.b || 0, s.k, s.p, s.scope === "line" ? "l" : "a", s.stops ? 1 : 0].join("."); });
       if (e.length) q.push("e=" + e.join(","));
     }
-    if (map && moved) { var c = map.getCenter(); q.push("lat=" + c.lat.toFixed(5), "lng=" + c.lng.toFixed(5), "z=" + map.getZoom().toFixed(2)); }
+    if (map) sfMap.viewTo(new URLSearchParams(), map).forEach(function (v, k) { q.push(k + "=" + v); });
     return q.length ? "?" + q.join("&") : "";
   }
   function saveUrl() {
@@ -449,11 +448,7 @@ ${MODEL_JS}
   update();
   var cityBounds = [[-122.515, 37.705], [-122.355, 37.835]];
   map = sfMap.create(document.getElementById("bp-map"), { bounds: cityBounds, padding: function () { return 10; }, onReset: function () { pick(null); } });
-  if (map) {
-    var v0 = [+OPENED.get("lat"), +OPENED.get("lng"), +OPENED.get("z")];
-    if (OPENED.get("z") && v0.every(isFinite)) { moved = true; map.jumpTo({ center: [v0[1], v0[0]], zoom: v0[2] }); saveUrl(); }
-    map.once("idle", function () { map.on("moveend", function () { moved = true; saveUrl(); }); });
-  }
+  sfMap.keepView(map, saveUrl);
   if (map) map.on("load", function () {
     map.addSource("areas", { type: "geojson", data: features() });
     map.addSource("labels", { type: "geojson", data: labels() });
@@ -475,6 +470,7 @@ ${MODEL_JS}
     body,
     dataUpdated,
     about: { href: `${path}/about`, label: "About the data" },
+    mapTool: true,
   });
 }
 

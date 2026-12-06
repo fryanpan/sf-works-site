@@ -532,7 +532,7 @@ SF_MIDDLE = {
     # the outside study is shown beside it. "local" and "outside" label the two in the explorer's detail.
     "lane-reduction-road-diet": {"ratio": 0.789, "lo": 0.683, "hi": 0.895, "unit": None,
                                  "what": "7 road diets with no other project at the time, Empirical Bayes with traffic volumes, 2020 and 2021 left out, finish dates from each SFMTA page: injury crashes 0.79 (0.68 to 0.90), placebo 1.12 (0.97 to 1.27)",
-                                 "local": "SF streets with no other project (7 road diets): 21% fewer injury crashes (11% to 32% fewer)",
+                                 "local": "7 road diets with no other project at the time: 21% fewer injury crashes (11% to 32% fewer)",
                                  "outside": "FHWA, urban California and Washington road diets: 19% fewer crashes"},
     "red-transit-lanes": {"ratio": 0.855, "lo": 0.781, "hi": 0.929, "unit": None,
                           "what": "12 red transit lane stretches, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 0.86 (0.78 to 0.93), placebo 1.01 (0.91 to 1.10); the lanes built 2014 to 2019 alone give 0.83 (0.68 to 0.97)"},

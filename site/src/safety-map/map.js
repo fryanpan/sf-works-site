@@ -612,7 +612,7 @@
       if (!built) { cur = next; emit("set"); return ctl.ready; }   // build() draws whatever cur is by then
       var p = S.plan(cur, next);
       cur = next;
-      loadCrime();
+      loadCrime(); loadParts();
       if (cur.view === "crime") crimeData();
       if (p.params && !p.filter) applyFilters();
       var areaMoved = JSON.stringify(cur.filter.area) !== JSON.stringify(prevArea);
@@ -818,6 +818,68 @@
       var m = members();
       return m ? m.bci.map(function (l) { return l.length; }) : D.bci.hood.map(function (l) { return l.length; });
     }
+    // ---- Parts: what the injuries view doesn't draw (site/src/safety-map/index.mjs PARTS), each its own file beside
+    // map.json, loaded the first time a view, a picked area or a highlight needs it. Until then map.json's stand-ins
+    // are empty, so those layers and their counts are empty too. ----
+    var PARTS = {};
+    ctl.streetsLoading = function () { return Object.keys(PARTS).some(function (k) { return PARTS[k].state === "loading"; }); };
+    function partsNeeded() {
+      if (!D || !D.parts) return [];
+      var v = cur.view, out = [];
+      if (v === "stress" || v === "through") out.push("blocks", "streets");
+      if (v === "bike") out.push("bike");
+      if (v === "crime") out.push("stops");
+      if (cur.filter.area) out.push("blocks");   // its street miles, and the blocks it holds
+      if (cur.highlight && cur.highlight.blocks) out.push("blocks", "streets");
+      return out;
+    }
+    function loadParts() { partsNeeded().forEach(loadPart); }
+    function partsReady() { return Promise.all(Object.keys(PARTS).map(function (k) { return PARTS[k].p; })); }
+    function loadPart(name) {
+      if (PARTS[name] || !D.parts[name]) return;
+      var url = String(opts.dataUrl).replace(/[^/]*$/, D.parts[name]), st = PARTS[name] = { state: "loading" };
+      st.p = fetch(url).then(function (r) { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); }).then(function (X) {
+        Object.keys(X).forEach(function (o) { if (Array.isArray(X[o])) D[o] = X[o]; else Object.assign(D[o], X[o]); });
+        st.state = "loaded";
+        trMid = null; bciMid = null; memo = { key: null, val: null };
+        if (built) { streetSources(); applyFilters(); applyHighlight(); }
+        emit("set");
+      }, function (e) { delete PARTS[name]; console.error(name + ":", e); emit("set"); });
+      emit("set");
+    }
+    // The street layers' GeoJSON, built at the map's load and again once streets.json is in.
+    function bciData(bi) {
+      return B.collection(B.decode(D.bci.runs[bi] || { n: [], d: [] }).map(function (r, i) { return { type: "Feature", properties: { i: i }, geometry: { type: "LineString", coordinates: r } }; }));
+    }
+    // (the traffic and through layers need both the blocks and the streets parts)
+    function hasBlockFigures() { return D.traffic.p.length === trRuns.length; }
+    function stressData() {
+      var TR = D.traffic;
+      if (!hasBlockFigures()) return B.collection([]);
+      return B.collection(trRuns.map(function (r, i) { var p = TR.p[i]; return { type: "Feature", properties: { c: p[0], s: p[1], i: i }, geometry: { type: "LineString", coordinates: r } }; }));
+    }
+    function throughData() {
+      var TR = D.traffic;
+      if (!hasBlockFigures()) return B.collection([]);
+      var XT = D.through, inX = {};
+      XT.i.forEach(function (r, j) { inX[r] = j; });
+      return B.collection(trRuns.map(function (run, r) { var j = inX[r], none = j === undefined;
+        var pr = { r: r, j: none ? -1 : j, c: none ? -1 : XT.c[j], l: none ? 0 : XT.l[j], m: TR.p[r][10] ? 1 : 0 };
+        Object.keys(XT.bins || {}).forEach(function (n) { pr["c_" + n] = none ? -1 : XT.bins[n].c[j]; pr["l_" + n] = none ? 0 : XT.bins[n].l[j]; });
+        // Each other distance of the slider: c_n<distance> for the day, c_n<distance>_<bin> for an hour bin.
+        Object.keys(XT.near || {}).forEach(function (d) { if (d === XT.defaultNear) return; var N = XT.near[d];
+          pr["c_n" + d] = none ? -1 : N.c[j]; pr["l_n" + d] = none ? 0 : N.l[j];
+          Object.keys(N.bins).forEach(function (n) { pr["c_n" + d + "_" + n] = none ? -1 : N.bins[n].c[j]; pr["l_n" + d + "_" + n] = none ? 0 : N.bins[n].l[j]; }); });
+        return { type: "Feature", properties: pr, geometry: { type: "LineString", coordinates: run } }; }));
+    }
+    function streetSources() {
+      trRuns = B.decode(D.traffic.runs);
+      for (var bi = 0; bi < 5; bi++) map.getSource("bci" + bi).setData(bciData(bi));
+      map.getSource("stress").setData(stressData());
+      map.getSource("through").setData(throughData());
+      map.getSource("crime-stops").setData(stopsData());
+    }
+    function stopsData() { return B.collection(D.stops.map(function (s) { return { type: "Feature", properties: { name: s[2] }, geometry: { type: "Point", coordinates: [s[0], s[1]] } }; })); }
     // ---- Crime: every SFPD report since 2018 (crime.json), loaded the first time the crime view opens ----
     // A cell is ((year index * G + group) * 7 + weekday) * NP + period: the year index counts from S.CRIME_YEARS[0],
     // the group is an index of S.CRIME_KINDS, the weekday has Sunday 0 and the period is an index of S.TIMES, NP - 1
@@ -1850,13 +1912,13 @@
       });
       // Bike comfort: SFMTA's Bike Comfort Index in its own five classes, least comfortable drawn last, on top.
       for (var bi = 4; bi >= 0; bi--) {
-        map.addSource("bci" + bi, { type: "geojson", data: B.collection(B.decode(D.bci.runs[bi]).map(function (r, i) { return { type: "Feature", properties: { i: i }, geometry: { type: "LineString", coordinates: r } }; })) });
+        map.addSource("bci" + bi, { type: "geojson", data: bciData(bi) });
         add({ id: "bci" + bi, type: "line", source: "bci" + bi, layout: { "line-cap": "round" }, paint: { "line-color": BCI[bi], "line-width": ["interpolate", ["linear"], ["zoom"], 11, bi < D.bci.aaa.below ? 1.6 : 1.1, 16, bi < D.bci.aaa.below ? 5 : 3.5], "line-opacity": 1 } }, b);
       }
 
-      var TR = D.traffic;
+      var TR = D.traffic;   // the parts fill this same object in (loadPart)
       trRuns = B.decode(TR.runs);
-      map.addSource("stress", { type: "geojson", data: B.collection(trRuns.map(function (r, i) { var p = TR.p[i]; return { type: "Feature", properties: { c: p[0], s: p[1], i: i }, geometry: { type: "LineString", coordinates: r } }; })) });
+      map.addSource("stress", { type: "geojson", data: stressData() });
       var stCol = ["match", ["get", "c"], 1, RT[1], 2, RT[2], 3, RT[3], 4, RT[4], 5, RT[5], RT[6]];
       var zw = function (a, c, e) { return ["interpolate", ["linear"], ["zoom"], 11, a, 13, c, 16, e]; };
       add({ id: "stress-grey", type: "line", source: "stress", filter: ["==", ["get", "s"], 3], paint: { "line-color": RT[0], "line-width": zw(0.4, 0.7, 1.5), "line-opacity": 0.6 } }, b);
@@ -1869,16 +1931,7 @@
       add({ id: "stress-meas", type: "line", source: "stress", filter: ["==", ["get", "s"], 0], layout: { "line-cap": "round" }, paint: { "line-color": stCol, "line-width": zw(2.2, 3.4, 6.5), "line-opacity": 1 } }, b);
 
       // Through traffic: the same blocks, coloured by through share where the model carries them, grey where it doesn't.
-      var XT = D.through, inX = {};
-      XT.i.forEach(function (r, j) { inX[r] = j; });
-      map.addSource("through", { type: "geojson", data: B.collection(trRuns.map(function (run, r) { var j = inX[r], none = j === undefined;
-        var pr = { r: r, j: none ? -1 : j, c: none ? -1 : XT.c[j], l: none ? 0 : XT.l[j], m: TR.p[r][10] ? 1 : 0 };
-        Object.keys(XT.bins || {}).forEach(function (n) { pr["c_" + n] = none ? -1 : XT.bins[n].c[j]; pr["l_" + n] = none ? 0 : XT.bins[n].l[j]; });
-        // Each other distance of the slider: c_n<distance> for the day, c_n<distance>_<bin> for an hour bin.
-        Object.keys(XT.near || {}).forEach(function (d) { if (d === XT.defaultNear) return; var N = XT.near[d];
-          pr["c_n" + d] = none ? -1 : N.c[j]; pr["l_n" + d] = none ? 0 : N.l[j];
-          Object.keys(N.bins).forEach(function (n) { pr["c_n" + d + "_" + n] = none ? -1 : N.bins[n].c[j]; pr["l_n" + d + "_" + n] = none ? 0 : N.bins[n].l[j]; }); });
-        return { type: "Feature", properties: pr, geometry: { type: "LineString", coordinates: run } }; })) });
+      map.addSource("through", { type: "geojson", data: throughData() });
       // Width carries the street's kind and colour only the share: main streets wide, residential thin.
       var ttW = ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "m"], 1], 2, 0.9], 13, ["case", ["==", ["get", "m"], 1], 3.2, 1.4], 16, ["case", ["==", ["get", "m"], 1], 6.5, 2.6]];
       var ttCol = ttColor(["get", "c"]);
@@ -1910,7 +1963,7 @@
       map.on("move", function () { if (cur.view === "from" && fromList.length) placeFrom(); });
       map.on("resize", function () { fromKey = ""; if (cur.view === "from") applyFrom(); });
       fromKey = "";
-      map.addSource("crime-stops", { type: "geojson", data: B.collection(D.stops.map(function (s) { return { type: "Feature", properties: { name: s[2] }, geometry: { type: "Point", coordinates: [s[0], s[1]] } }; })) });
+      map.addSource("crime-stops", { type: "geojson", data: stopsData() });
       // Each place's reports in the day and time choice; crimeData() fills it.
       map.addSource("crime", { type: "geojson", data: B.collection([]) });
       crimeKey = "";
@@ -2028,8 +2081,8 @@
       emit("load");
       // An address or a story step that opens before 2021, or on the crime view, waits for the older years or the
       // crime reports before it counts as ready.
-      loadOlder(); loadCrime();
-      map.once("idle", function () { Promise.all([older.p, crimeLoad.p]).then(function () { resolveReady(ctl); }); });
+      loadOlder(); loadCrime(); loadParts();
+      map.once("idle", function () { Promise.all([older.p, crimeLoad.p, partsReady()]).then(function () { resolveReady(ctl); }); });
       // The where-from view's files can arrive before the map is built: frame its bubbles once the page has settled.
       map.once("idle", function () { if (!cur.camera && cur.view === "from" && !edgeRegions()) moveCamera(0); });
 

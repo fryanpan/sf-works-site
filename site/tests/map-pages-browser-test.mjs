@@ -11,7 +11,7 @@
 //     The view runs twice: on the packed files the public site serves (tests/fixtures/convenience-map-routes-packed/,
 //     the same two blocks through tools/travel/convenience-routes-pack.py), every trip type, and on the plain files the
 //     board copy serves, one trip type.
-//   - Convenience map on the dev server (scripts/dev-render.mjs, the board's staging copy; thread gbbq6jy57s4n): opened
+//   - Convenience map on the dev server (scripts/dev-render.mjs, the board's staging copy): opened
 //     with a block in its address, then a tap on another block, and each draws its route. The route files come from
 //     the packed fixtures, stamped as the page's own build.
 //   - Convenience map and comfort map as published: load, tap the map, and the panel fills.
@@ -174,7 +174,7 @@ async function routeView(browser, prof, dir, onlyKinds) {
 }
 
 // the dev server (the board's staging copy) serves the route files: the block in the address draws its route, and so
-// does a block tapped after it (Bryan, 2026-12-06, thread gbbq6jy57s4n: "Showing routing when I choose a census tract
+// does a block tapped after it (Bryan, 2026-12-06: "Showing routing when I choose a census tract
 // doesn't work?")
 async function devServerRoutes(browser, prof) {
   check(cm.routesOn, `the convenience map draws routes (data/convenience-map/routes.json matches its blocks)`);

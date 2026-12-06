@@ -19,7 +19,7 @@ import { RELOAD } from "./dev-reload.mjs";
 
 // The convenience map's route files. `npm run build` unpacks them into dist/ after `astro build`
 // (scripts/convenience-routes.mjs), a step the dev server never runs, so on the board's staging copy every
-// routes/<block>.json answered 404 and no block drew its route (thread gbbq6jy57s4n). Here they come from the same
+// routes/<block>.json answered 404 and no block drew its route. Here they come from the same
 // release archive, unpacked once per build stamp into .cache/convenience-routes/dev-<stamp>/; the first request
 // starts it. CONVENIENCE_ROUTES_DIR names a folder of route files to serve instead (the browser test's fixtures).
 const SITE = nodePath.dirname(nodePath.dirname(fileURLToPath(import.meta.url)));

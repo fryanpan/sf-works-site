@@ -326,20 +326,32 @@ export const BROWSER = `
     el.innerHTML = '<p class="glmap-msg">' + (why || "This map needs a browser with WebGL. The figures beside it read the same without it.") + "</p>";
   }
   // The site's map: the basemap, a + / − / Reset group, visible attribution,
-  // and the wheel left to the page unless Ctrl or Cmd is held (a trackpad
-  // pinch sends Ctrl), so a reader scrolling past is not caught zooming. On a
-  // phone one finger scrolls the page and two move the map.
+  // and, on a page that scrolls past it, the wheel left to the page unless
+  // Ctrl or Cmd is held (a trackpad pinch sends Ctrl), so a reader scrolling
+  // past is not caught zooming. On a phone one finger scrolls the page and two
+  // move the map.
+  //
+  // Not on a tool page, whose body element carries data-map-tool (layout.mjs page({
+  // mapTool }), travel-maps.mjs mapPage): there the map is the page, and the
+  // wheel zooms it (Bryan, 2026-12-06, on the Street Safety map: "Why doesn't
+  // the mouse wheel zoom the map?"). A page may still pass cooperative: true
+  // or false, as a scroll story or an embed of a tool does.
   //
   // Not in a frame a board doc draws (the board adds cw-embed=1 to its
   // address). That frame takes no touch until the reader taps "Tap to
   // interact", and it is as tall as its page, so a drag left to the page
   // there scrolls the doc out from under the reader and never moves the map.
   function gated() { return /[?&]cw-embed=1(&|$)/.test(location.search); }
+  function toolPage() { var b = document.body; return !!(b && b.hasAttribute && b.hasAttribute("data-map-tool")); }
+  function cooperative(opts) {
+    if (gated()) return false;
+    return typeof opts.cooperative === "boolean" ? opts.cooperative : !toolPage();
+  }
   function create(el, opts) {
     if (!supported()) { fallback(el); return null; }
     var map = new maplibregl.Map({
       container: el, style: style(), bounds: opts.bounds, fitBoundsOptions: { padding: opts.padding ? opts.padding() : 0 },
-      attributionControl: false, cooperativeGestures: opts.cooperative !== false && !gated(),
+      attributionControl: false, cooperativeGestures: cooperative(opts),
       dragRotate: false, pitchWithRotate: false, touchPitch: false, maxZoom: opts.maxZoom || 18,
       interactive: opts.interactive !== false, fadeDuration: 0,
       // A phone's screen is 3 device pixels to the CSS pixel; the map draws at 2 at most, which still reads sharp and

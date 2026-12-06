@@ -80,8 +80,48 @@ jobs:
         if: steps.node-modules.outputs.cache-hit != 'true'
         run: npm ci
         working-directory: site
-      - name: Site checks and tests
-        run: npm run check
+      # `npm run check` from package.json, less the safety map test, which runs in its own job below at the same time
+      - name: Site checks and tests (npm run check, but for tests/safety-map-test.mjs)
+        run: |
+          CHECK=$(node -e '
+            const c = require("./package.json").scripts.check, t = "node tests/safety-map-test.mjs && ";
+            if (c.split(t).length !== 2) { console.error("npm run check no longer runs " + t + "once: update checks.yml"); process.exit(1); }
+            process.stdout.write(c.replace(t, ""));')
+          PATH="$PWD/node_modules/.bin:$PATH" bash -e -c "$CHECK"
+        working-directory: site
+
+  # The Street Safety map's tests, the longest in `npm run check` (every crash card laid out and checked).
+  safety-map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: List the LFS files this commit needs
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-
+      - name: Fetch the LFS files the cache lacks
+        run: git lfs pull
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      # node_modules restored whole while package-lock.json is unchanged (the deploy uses the same key)
+      - name: Restore the installed dependencies
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: site/node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('site/package-lock.json') }}
+      - name: Install
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+        working-directory: site
+      - name: Street Safety map tests
+        run: node tests/safety-map-test.mjs
         working-directory: site
 
   # The map pages in a browser, one engine per job: Chromium with a mouse, WebKit as an iPhone with taps. The test
@@ -190,12 +230,12 @@ jobs:
   # The check main requires: passes only when every job above passed (a skipped or cancelled job fails it).
   build:
     if: always()
-    needs: [unit, browser, pages]
+    needs: [unit, safety-map, browser, pages]
     runs-on: ubuntu-latest
     steps:
       - name: Every site check passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "unit, browser, pages: $RESULTS"
+          echo "unit, safety-map, browser, pages: $RESULTS"
           for r in $RESULTS; do [ "$r" = success ] || exit 1; done

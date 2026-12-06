@@ -5,7 +5,7 @@
 // The pages are rendered as the build renders them (scripts/site-files.mjs, sf-works.org's set, hidden tools left
 // out). Two checks:
 //
-//   1. Each page under TOOLS has the label (src/layout.mjs EARLY_PREVIEW) inside its <h1>, once.
+//   1. Each page under TOOLS (tests/tool-pages.mjs) has the label (src/layout.mjs EARLY_PREVIEW) inside its <h1>, once.
 //   2. Each other page that loads a map or carries a control (a select, a slider, a checkbox, a radio button) is
 //      either under TOOLS or named in ARTICLES. So a new map or tool page fails here until someone decides which it
 //      is, and a tool can't ship without the label.
@@ -15,39 +15,7 @@
 
 import assert from "node:assert/strict";
 import { siteFiles } from "../scripts/site-files.mjs";
-
-// The tools: a page at or under each path. Interactive pages a reader works, rather than reads top to bottom.
-export const TOOLS = [
-  "/transportation/comfort-map",
-  "/transportation/convenience-map",
-  "/transportation/side-street-traffic",
-  "/transportation/street-safety",
-  "/transportation/fix-explorer",
-  "/transportation/street-roles",
-  "/transportation/street-plan-benefits",
-  "/transportation/muni",
-  "/transportation/bike/projects", // the project list, with its search and filters, and each project's page
-  "/deliberation",
-];
-// Under a tool's path but not a tool page of its own, by path or by what the page says.
-const NOT_TOOL = [
-  /\/about$/, // the tool's method
-  /^\/deliberation\/app$/, // the meeting app, framed by /deliberation, which carries the label
-  /This project is no longer on the list of current street projects/, // a gone project's notice (transportation-projects.mjs)
-  /\/story$/, // a tool's scroll story: an article that reads top to bottom, listed in ARTICLES
-];
-const notTool = (p) => NOT_TOOL.some((r) => r.test(p.path) || r.test(p.html));
-// Pages with maps or controls that are articles: read top to bottom, with a finding up top.
-export const ARTICLES = [
-  "/", // the front page's gallery
-  "/transportation", // the section's front page
-  "/transportation/bike", // the Biking and Rolling Plan article
-  "/transportation/bike/community-plans",
-  "/transportation/how-residents-travel", // "One column article" (src/pages/neighborhood-travel.mjs)
-  "/transportation/through-streets",
-  "/transportation/what-people-want",
-  "/transportation/convenience-map/story", // Who's Free to Choose as a scroll story
-];
+import { TOOLS, ARTICLES, notTool } from "./tool-pages.mjs";
 
 const under = (p, h) => p === h || (h !== "/" && p.startsWith(`${h}/`));
 const pathOf = (file) => "/" + file.replace(/(^|\/)index\.html$/, "").replace(/\/$/, "");

@@ -862,6 +862,7 @@ ${ARR_SCRIPT}
 ${CHART_SCRIPT}
 ${scriptPage(preset)}`;
   return page({
+    mapTool: true,
     title: vt || TITLE,
     description: "Every person severely injured or killed on San Francisco streets from 2022 to 2024, with the High Injury Network, traffic stress, bike comfort and crime as views of the same map.",
     path: preset ? `${path}/view/${preset[0]}` : path,

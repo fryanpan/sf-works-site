@@ -682,6 +682,29 @@ const KNOWN_TAGS = new Set(["130659428", "140193002", "140249172", "140791032", 
   "180153947", "200062066", "210410176", "220172827", "230791451", "230807343", "260402349",
   "2022710", "2172013", "2818033", "3603483", "3727076", "3748450", "3992622", "4490582", "4789160", "4892430", "5114026", "5427489"]);
 
+// Every card's layout, worked out once for the two checks below and spread over the machine's cores: CrashCards.layout
+// draws the whole diagram, and over all 66,000 cards it takes about 200 s on one core. It is a pure function of the
+// card (its only cache, EXT, is keyed by glyph and scale), so each worker's copy of crash-cards.js gives the same layout.
+const LAYOUTS = new Map();
+{
+  const { Worker } = await import("node:worker_threads");
+  const os = await import("node:os");
+  const src = fs.readFileSync(path.join(ROOT, "site/src/safety-map/crash-cards.js"), "utf8") + "\nthis.CrashCards = CrashCards;";
+  const ids = Object.keys(CARDS).sort(), nw = Math.max(1, Math.min(os.availableParallelism(), 8));
+  const WORKER = `const { parentPort, workerData } = require("node:worker_threads"); const vm = require("node:vm");
+    const cc = {}; vm.createContext(cc); vm.runInContext(workerData.src, cc);
+    parentPort.postMessage(workerData.cards.map(([id, g]) => [id, cc.CrashCards.layout(g)]));`;
+  const parts = await Promise.all(Array.from({ length: nw }, (_, w) => new Promise((ok, fail) => {
+    const cards = ids.filter((_, j) => j % nw === w).map((id) => [id, CARDS[id].g]);
+    const worker = new Worker(WORKER, { eval: true, workerData: { src, cards } });
+    worker.once("message", ok);
+    worker.once("error", fail);
+    worker.once("exit", (code) => code && fail(new Error(`layout worker ${w} exited ${code}`)));
+  })));
+  for (const part of parts) for (const [id, L] of part) LAYOUTS.set(id, L);
+  assert.equal(LAYOUTS.size, ids.length, "a layout for every card");
+}
+
 test("the diagram check catches a vehicle off the road and an arrow across it", () => {
   const road = [["A St", [[-120, 0], [120, 0]]]], frame = [-130, -98, 130, 98];
   assert.deepEqual(drawingFaults({ R: 13, frame, roads: road, items: [{ n: 1, kind: "a", m: "s", gp: [-50, 6], pts: [[-38, 6], [12, 6]] }] }), []);
@@ -694,7 +717,7 @@ test("no crash card draws a vehicle off the road, out of the frame, or across it
   const bad = [], known = [];
   let drawn = 0;
   for (const id of Object.keys(CARDS).sort()) {
-    const L = cc.CrashCards.layout(CARDS[id].g);
+    const L = LAYOUTS.get(id);
     drawn += L.items.length;
     for (const f of drawingFaults(L)) (KNOWN_DRAWING.has(id) ? known : bad).push(`${id} ${f}`);
   }
@@ -708,7 +731,7 @@ test("every number tag on a crash card sits nearer its own party's icon than any
   const bad = [], stacked = new Set(), knownTags = [];
   let tags = 0;
   for (const id of Object.keys(CARDS).sort()) {
-    const L = cc.CrashCards.layout(CARDS[id].g);
+    const L = LAYOUTS.get(id);
     for (const it of L.items) {
       assert.ok(it.tag, `${id} party ${it.n}: no tag`);
       tags++;

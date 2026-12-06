@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { transformSync } from "esbuild";
 import { ROUTE_JS } from "../muni-routes.mjs";
 
 const HERE = import.meta.dirname;
@@ -31,7 +32,11 @@ const read = (f) => fs.readFileSync(path.join(HERE, f), "utf8");
 /** The map's state module, run here too, so a page's controls take their choices (days, road users, years) from the
  *  same definitions the map filters on. */
 export const STATE = (() => { const ctx = {}; vm.createContext(ctx); vm.runInContext(read("state.js"), ctx); return JSON.parse(JSON.stringify(ctx.SafetyMapState)); })();
-export const SCRIPT = `${ROUTE_JS}\n<script>\n${read("state.js")}\n${read("crash-cards.js")}\nwindow.CrashCards = CrashCards;\n${read("map.js")}\n${read("overlay.js")}\n</script>`;
+// Served with its whitespace and comments taken out (about 27 KiB less on a phone); the names stay, so an error still
+// reads against the source.
+const COMPONENT = transformSync(`${read("state.js")}\n${read("crash-cards.js")}\nwindow.CrashCards = CrashCards;\n${read("map.js")}\n${read("overlay.js")}`,
+  { minifyWhitespace: true, legalComments: "none" }).code;
+export const SCRIPT = `${ROUTE_JS}\n<script>\n${COMPONENT.replace(/<\/(script)/gi, "<\\/$1")}\n</script>`;
 
 // The few parts of map.json a page renders from, kept and the rest let go: the dev server re-imports this module on
 // every edit, and holding the whole parsed file each time grew it by gigabytes.
@@ -65,15 +70,50 @@ function cardFiles() {
   const I = JSON.parse(fs.readFileSync(path.join(CARDS_DIR, "index.json"), "utf8"));
   return ["cards/index.json", ...Object.keys(I.files).sort().map((k) => `cards/${k}.json`)];
 }
+// What the injuries view, the one every page opens on, doesn't draw: the street views' blocks, the bike comfort
+// layer and the crime view's Muni stops, about 60% of map.json. Bryan, 2026-12-05: "Every page on site must work
+// quickly on mobile". Each part is published as its own file beside map.json, which keeps each object's small keys
+// (labels, scales, sources) and an empty stand-in for each moved key, and map.js (loadParts) fetches a part when a
+// view, a picked area or a highlight first needs it. The board copy keeps it all inline.
+//   blocks   the street blocks' lines and neighborhoods: an area's street miles, and the traffic and through views
+//   streets  each block's traffic figures and names, and the travel model's through-traffic shares
+//   bike     SFMTA's Bike Comfort Index lines
+//   stops    the Muni stops the crime view marks
+export const PARTS = {
+  blocks: { traffic: ["runs", "hood"] },
+  streets: { traffic: ["p", "cnn", "names"], through: ["i", "c", "l", "s", "t", "v", "bins", "near"] },
+  bike: { bci: ["runs", "hood"] },
+  stops: { "": ["stops"] },
+};
+const emptyLike = (v) => (Array.isArray(v) ? [] : v && typeof v === "object" ? (Array.isArray(v.n) && Array.isArray(v.d) ? { n: [], d: [] } : {}) : null);
+/** map.json as published: { core, parts: { <part>: data } }; core.parts names each part's file. */
+export function splitMap(D) {
+  const core = { ...D, parts: {} }, parts = {};
+  for (const [part, objs] of Object.entries(PARTS)) {
+    const out = {};
+    for (const [obj, keys] of Object.entries(objs)) {
+      if (obj === "") { for (const k of keys) if (k in D) { out[k] = D[k]; core[k] = emptyLike(D[k]); } continue; }
+      if (!D[obj]) continue;
+      core[obj] = { ...core[obj] }; out[obj] = {};
+      for (const k of keys) if (k in D[obj]) { out[obj][k] = D[obj][k]; core[obj][k] = emptyLike(D[obj][k]); }
+    }
+    parts[part] = out; core.parts[part] = `${part}.json`;
+  }
+  return { core, parts };
+}
 /** The data files and the chart script, as pages the build publishes as they are. */
 export function dataFiles() {
   // The where-from view's files (tools/street-safety/where-traffic-comes-from.py): fetched by the page only when the view needs
   // them, so they are published as they are and never inlined, even in the board copy.
   const WF = path.join(DATA_DIR, "where-from");
   const wf = fs.existsSync(WF) ? fs.readdirSync(WF).filter((f) => f.endsWith(".json")).sort().map((f) => `where-from/${f}`) : [];
-  return ["map.json", "people-2005-2020.json", "crime.json", ...cardFiles(), ...wf].map((f) => ({
+  const { core, parts } = splitMap(JSON.parse(fs.readFileSync(path.join(DATA_DIR, "map.json"), "utf8")));
+  const split = [["map.json", JSON.stringify(core)], ...Object.entries(parts).map(([p, d]) => [core.parts[p], JSON.stringify(d)])].map(([f, body]) => ({
+    path: `${DATA_PATH}/${f}`, file: `${DATA_PATH.slice(1)}/${f}`, html: body, sitemap: false,
+  }));
+  return split.concat(["people-2005-2020.json", "crime.json", ...cardFiles(), ...wf].map((f) => ({
     path: `${DATA_PATH}/${f}`, file: `${DATA_PATH.slice(1)}/${f}`, html: fs.readFileSync(path.join(DATA_DIR, f)), sitemap: false,
-  })).concat([{ path: CHART_URL, file: CHART_URL.slice(1), html: CHART_JS, sitemap: false }]);
+  }))).concat([{ path: CHART_URL, file: CHART_URL.slice(1), html: CHART_JS, sitemap: false }]);
 }
 /** The board copy's inline cards: those of the people map.json draws as figures (the ones with a case number), as
  *  { "<year>/<i>-<j>": { case: card } }, the file names map.js derives. A dot's card there needs its file fetched. */
@@ -240,7 +280,9 @@ export const CHART_JS = cache.js;
 // files go inside the page. sf-works.org never sets the base and keeps the files.
 const INLINE = Boolean(BASE);
 const safe = (t) => t.replace(/<\/(script)/gi, "<\\/$1");
-export const CHART_SCRIPT = INLINE ? `<script>${safe(cache.js || "")}</script>` : `<script defer src="${CHART_URL}"></script>`;
+// On sf-works.org the chart's script (Plot, about 120 KiB) loads when the corner chart first shows
+// (overlay.js chart()), so a phone, whose chart opens folded, fetches it only when the reader unfolds it.
+export const CHART_SCRIPT = INLINE ? `<script>${safe(cache.js || "")}</script>` : `<script>window.__safetyChartSrc = ${JSON.stringify(CHART_URL)};</script>`;
 /** The data, inline, for the board copy; empty on sf-works.org. Read per render so a rebuilt map.json shows on reload. */
 export function inlineData() {
   if (!INLINE) return "";

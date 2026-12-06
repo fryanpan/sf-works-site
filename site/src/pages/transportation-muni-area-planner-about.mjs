@@ -82,9 +82,8 @@ ${changeText()}
 <li>It doesn't cost a change, or say whether SFMTA has the buses and operators for it. <a href="/transportation/muni/optimizer">Upgrade a Bus Line</a> prices frequency and speed.</li>
 <li>School trips use the morning schedule; afternoon school trips aren't in it.</li>
 <li>Commutes are San Francisco homes to San Francisco jobs. Residents who work in other counties aren't counted.</li>
-<li>A trip the map gives no Muni option today, because the walk to or from a stop isn't comfortable, stays without one here: changing the buses doesn't fix the walk. In Bayview Hunters Point that's about one commute in eight.</li>
+<li>A trip the map gives no Muni option today, because the walk to or from a stop isn't comfortable, stays without one here: changing the buses doesn't fix the walk. Citywide that's about one commute in three.</li>
 <li>R5 reports whole minutes, and each change is routed from one point per block, so a trip that sits within a minute of the line between convenient and not can tip either way. Read small gains as a range.</li>
-<li>Only the neighborhoods listed have been routed so far.</li>
 </ul>
 </div>`;
   return page({ title: "About the Muni Changes for a Neighborhood Data", description: "Method and caveats for the Muni neighborhood planner.", path, body });

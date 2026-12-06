@@ -73,7 +73,11 @@ def slug(s):
 
 
 def r1(x):
-    return None if x is None else round(float(x), 1)
+    """One decimal, and a whole number written as an integer (20, not 20.0): the area files are a third smaller."""
+    if x is None:
+        return None
+    v = round(float(x), 1)
+    return int(v) if v == int(v) else v
 
 
 def area_data(I, L, SP, veh, lines_csv, mm, outlines):
@@ -145,7 +149,7 @@ def area_data(I, L, SP, veh, lines_csv, mm, outlines):
             for key, m in v[part].items():
                 k = idx.get((t, key))
                 if k is not None:
-                    moved.append([k, m])
+                    moved.append([k, r1(m)])
         levers[vid] = sorted(moved)
     keyidx = {k: v for k, v in idx.items()}
     # line facts for the page and the rider chain
@@ -314,6 +318,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cm", default="")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--kpis", default="", help="the area dashboard's kpis.json (lib/area_kpis.py), to set each "
+                    "neighborhood's count beside the planner's in index.json")
     ap.add_argument("--partial", action="store_true", help="allow a library missing levels (a test run only)")
     a = ap.parse_args()
     from lib.stable import write_json
@@ -332,6 +338,8 @@ def main():
     I = read(OUT / "inputs.json")
     SP = read(pathlib.Path(a.cm) / "spread.json")
     TO = read(pathlib.Path(a.cm) / "muni-adjust.json")   # the map's feed hash; absent is a failure
+    MP = read(pathlib.Path(a.cm) / "map.json")["params"]   # the map's walk pace, which the library must route at
+    KP = read(a.kpis)["kinds"] if a.kpis else None
     veh = read(VEH)["records"]
     lines_csv = {r["line"]: r for r in csv.DictReader(open(LINES_CSV))}
     mm = read(MUNI_MAP)
@@ -346,6 +354,8 @@ def main():
         if p.name.endswith(".timing.json"):
             continue
         L = read(p)
+        if L["params"]["walk_fpm"] != MP["walk_fpm"]:
+            sys.exit("CHECK FAILED: %s was routed walking %s ft a minute, the map %s" % (p.name, L["params"]["walk_fpm"], MP["walk_fpm"]))
         if TO["params"]["gtfs_sha256"] != L["params"]["gtfs_sha256"]:
             sys.exit("CHECK FAILED: %s was routed on another feed than the convenience map's" % p.name)
         miss = missing_levers(L)
@@ -359,6 +369,10 @@ def main():
         write_json(str(out), D, separators=(",", ":"), sort_keys=True)
         if out.stat().st_size > MAX_BYTES:
             sys.exit("CHECK FAILED: %s is %d bytes" % (out.name, out.stat().st_size))
+        if KP:   # the area dashboard's count for the same neighborhood: Muni as it runs (lib/area_kpis.py), for comparison
+            kw, kh = KP["work"]["hood"].get(L["area"]), KP["high"]["hood"].get(L["area"])
+            checks[L["area"]]["dashboard"] = {"commute": [kw["convenient"], kw["people"]] if kw else None,
+                                              "high": [kh["convenient"], kh["people"]] if kh else None}
         index.append({"area": L["area"], "slug": slug(L["area"]), "kind": L["kind"], "commute": c["w"], "high": c["h"],
                       "lines": len(D["lines"]), "levers": len(D["levers"])})
         print("%s: commuters %d of %d convenient, students %d of %d, %d levers, %d bytes" % (
@@ -369,7 +383,8 @@ def main():
         w.writeheader()
         w.writerows(stack)
     cal = read(OUT / "calibration.json") if (OUT / "calibration.json").exists() else None
-    upd = read(ROOT / "site/data/convenience-map/data.json")["updated"]   # the convenience map's own read dates
+    dj = pathlib.Path(a.cm).parent.parent / "site/data/convenience-map/data.json"   # the build's own page data, else ours
+    upd = read(dj if dj.exists() else ROOT / "site/data/convenience-map/data.json")["updated"]   # the map's read dates
     write_json(str(SITE / "index.json"), {"areas": index, "calibration": cal, "updated": upd, "checks": checks,
                                           "gtfs_sha256": TO["params"]["gtfs_sha256"]},
                indent=1, sort_keys=True)

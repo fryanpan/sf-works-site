@@ -57,7 +57,7 @@ os.environ.setdefault("XDG_CACHE_HOME", str(pathlib.Path(paths.ROOT) / "scratch"
 ROOT = pathlib.Path(paths.ROOT)
 OUT = ROOT / "out" / "muni-area-scenarios"
 LIB_DIR = OUT / "library"
-WALK_FPM = 270
+WALK_FPM = 230   # the convenience map's walk (convenience-map.py WALK_FPM); area-scenario-build.py fails on a mismatch
 R5_WALK_KMH = WALK_FPM * 60 / 3280.84
 LIMIT_MIN = 60
 WINDOW_MIN = 60
@@ -241,6 +241,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--only", default="", help="variant ids to run, comma separated (base always runs)")
     ap.add_argument("--check-lines", default="", help="lines also routed at CHECK_SPEED, to test the page's interpolation")
+    ap.add_argument("--min-reached", type=float, default=None,
+                    help="lower MIN_REACHED for an area named in --areas that Muni barely reaches (Treasure Island: 34%%)")
     ap.add_argument("--combos", default="", help="extra combined variants to check additivity, ';'-separated lists of ids joined by '+'")
     a, _r5 = ap.parse_known_args()   # r5py reads its own --max-memory from sys.argv
     import concurrent.futures
@@ -335,7 +337,7 @@ def main():
         reached = sum(v is not None for v in list(hb0.values()) + list(wk0.values())) / max(1, len(hb0) + len(wk0))
         print("%s: %d lines, %d origins, %d destinations, base %s, %.0f%% of pairs reached (%.0fs)" % (
             area, len(lines), len(origins), len(dests), secs0, 100 * reached, time.time() - ta), flush=True)
-        if reached < MIN_REACHED:
+        if reached < (a.min_reached if a.min_reached is not None else MIN_REACHED):
             sys.exit("CHECK FAILED: %s: the base run reaches %.0f%% of pairs" % (area, 100 * reached))
         nr = new_route(base, inside, I, bgs, wk0, svc)
         if nr:
@@ -346,8 +348,9 @@ def main():
         todo = [(v, s) for v, s in sorted(variants.items()) if v != "base" and (not only or v in only or "+" in v)]
         res = {"base": (hb0, wk0, secs0)}
         # each routed variant is kept as it lands, so a run that stops partway picks up where it left off; the cache
-        # is keyed by feed, area, origins and destinations, so a change to any of them starts afresh (not tracked)
-        ck = hashlib.sha256(json.dumps([gsha, area, origins, dests, depart.isoformat()]).encode()).hexdigest()[:12]
+        # is keyed by feed, area, origins, destinations and the routing settings, so a change to any of them starts afresh (not tracked)
+        ck = hashlib.sha256(json.dumps([gsha, area, origins, dests, depart.isoformat(), R5_WALK_KMH, WINDOW_MIN, LIMIT_MIN,
+                                         STOP_SPACING_FT, STOP_SAVED_S, NEW_HEADWAY_MIN, NEW_MPH]).encode()).hexdigest()[:12]
         cdir = LIB_DIR / (".cache-%s-%s" % (slug(area), ck))
         cdir.mkdir(parents=True, exist_ok=True)
         cached = {}

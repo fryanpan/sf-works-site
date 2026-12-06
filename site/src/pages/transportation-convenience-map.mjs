@@ -20,6 +20,7 @@ import nodePath from "node:path";
 import crypto from "node:crypto";
 import { mapPage, DATA, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
+import { liteData } from "../convenience-lite.mjs";
 
 export const path = "/transportation/convenience-map";
 export const file = "transportation/convenience-map/index.html";
@@ -38,26 +39,27 @@ const NO_ROUTES = "This draft doesn't draw the route, or the circle for each wor
 const DRAWS = "The map draws the route of the best option most people are comfortable on (or the mode picked), at the 70% level below, and a yellow mark shows its least comfortable block or crossing with the share of people comfortable there. For work and high school a block has many destinations: one circle per work block group or school, sized by its share of the block's commuters or students and shaded by the best comfortable option against the car; tap a circle for its minutes. ";
 /** About's text with the route sentence back when the page draws routes (the About page reads it too) */
 export const aboutText = (t) => (routesOn ? t.replace(NO_ROUTES, DRAWS) : t);
-let RAW = fs.readFileSync(nodePath.join(DATA, "convenience-map", "data.json"), "utf8").trim();
-// Muni's per-line wait and crowding table (params.muni_waits.adjust, about 170 KB compressed) feeds the About text at
-// build time and nothing on the page, so the page goes without it (the site's speed budget: no page downloads what it
-// doesn't show). Only its setting stays.
-{
-  const P = JSON.parse(RAW);
-  if (P.params && P.params.muni_waits && P.params.muni_waits.adjust) { delete P.params.muni_waits.adjust; RAW = JSON.stringify(P); }
-}
+// The page's data, light (src/convenience-lite.mjs): each block's minutes in rows/<n>.json beside the page, fetched
+// when its panel opens, and nothing the page doesn't show.
+const LITE = liteData(D);
 if (routesOn) {
-  if (RAW.split('"routes":false').length !== 2) throw new Error('convenience map: data.json no longer carries "routes":false once');
-  RAW = RAW.replace('"routes":false', `"routes":${JSON.stringify(ROUTES.v)}`).replace(NO_ROUTES, DRAWS);
+  if (LITE.data.routes !== false) throw new Error("convenience map: data.json no longer carries routes: false");
+  LITE.data.routes = ROUTES.v;
+  LITE.data.about = aboutText(LITE.data.about);
 } else if (ROUTES) {
   console.warn(`convenience map: routes.json (build ${ROUTES.v}) is for other blocks than data.json; the page draws no routes`);
 }
+const RAW = JSON.stringify(LITE.data);
+// The data loads beside the page (data.json) rather than inline, so the page's heading and controls draw while it
+// arrives, and the map starts when it lands. The address carries a hash of it, so a cached copy never outlives a build.
+const DATA_V = crypto.createHash("sha256").update(RAW).digest("hex").slice(0, 12);
+const START = 'fetch("data.json?v=' + DATA_V + '").then(function (r) { if (!r.ok) throw new Error("data.json " + r.status); return r.json(); }).then(function (d) { setTimeout(function () { window.__cmStart(d); }); }, function () { var p = document.getElementById("panel"); if (p) p.innerHTML = \'<p class="route">The map didn\\\'t load. <a href="#" onclick="location.reload();return false">Reload</a></p>\'; });';
 // The date the lists show beside this page, the one its "Data updated" line gives: the day Muni's schedule was read.
 export const dataUpdated = D.updated.transit_read;
 
 export function render() {
   return dropDialog("convenience-map", mapPage("convenience-map", {
-    fill: { __DATA__: RAW.replace(/</g, "\\u003c") },
+    fill: { "(function () {\n  var D = __DATA__;": "window.__cmStart = (function (D) {" },
     edits: [
       ["<title>Safe and Convenient Trips from Each Community</title>", `<title>${draftTitle("Safe and Convenient Trips from Each Community")} — SF Works</title>`],
       ['<h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>', `<h1 class="title" id="title">${draftTitle("Safe and Convenient Trips from Each Community")}</h1>`],
@@ -69,15 +71,20 @@ export function render() {
       ['\n  $("about-close").addEventListener("click", function () { $("about").close(); });', ""],
       ['\n  $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n  cutText();"],
       ['\n      $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n      cutText();"],
+      // the page script runs once data.json lands (DATA_V above)
+      ["  render();\n})();\n</script>\n</body></html>", "  render();\n});\n" + START + "\n</script>\n</body></html>"],
     ],
   }));
 }
 
 /** markers.json, which the page fetches beside itself, and each other time of day's data-<period>.js, which it loads
- * by script tag when the reader picks that period (tools/travel/convenience-map.py write_html()). */
+ * by script tag when the reader picks that period (tools/travel/convenience-map.py write_html()), and the blocks'
+ * minutes in rows/<n>.json (src/convenience-lite.mjs). */
 export function pages() {
   const dir = nodePath.join(DATA, "convenience-map");
   const periods = fs.readdirSync(dir).filter((f) => /^data-[a-z]+\.js$/.test(f)).sort();
-  return [{ path: `${path}/markers.json`, file: `${path.slice(1)}/markers.json`, html: fs.readFileSync(nodePath.join(dir, "markers.json")), sitemap: false }]
+  return [{ path: `${path}/data.json`, file: `${path.slice(1)}/data.json`, html: RAW, sitemap: false },
+    { path: `${path}/markers.json`, file: `${path.slice(1)}/markers.json`, html: fs.readFileSync(nodePath.join(dir, "markers.json")), sitemap: false }]
+    .concat(LITE.chunks.map((rows, n) => ({ path: `${path}/rows/${n}.json`, file: `${path.slice(1)}/rows/${n}.json`, html: JSON.stringify(rows), sitemap: false })))
     .concat(periods.map((f) => ({ path: `${path}/${f}`, file: `${path.slice(1)}/${f}`, html: fs.readFileSync(nodePath.join(dir, f)), sitemap: false })));
 }

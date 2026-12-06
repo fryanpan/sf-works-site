@@ -1364,6 +1364,9 @@ def build(profiles):
             "ah": q3(f.get("hurt_avoided_per_year")) if f["avoided_basis"] == "families" else None,
             "ak": q3(f.get("ksi_avoided_per_year")) if f["avoided_basis"] == "families" else None,
             "sf": feet(f.get("sf_evidence")) if f["id"] in fm["sf_evidence"] else None,
+            # a fix with both readings shown (fix-map.py SF_MIDDLE "local" and "outside"): local sets the rank
+            "both": next(([e["local"], e["outside"], next((r["rank"] for r in fm["ranking"] if r["id"] == f["id"]), None), len(fm["ranking"])]
+                          for e in fm["sf_evidence"].get(f["id"], []) if e.get("local") and e.get("outside")), None),
             "top": [["%s (%s)" % (labels.family(g)[0], labels.family(g)[1].lower()), round(v, 1)] for g, v in top[:3] if v > 0],
             "sources": [{"t": s["title"], "u": s["url"]} for s in f.get("sources") or [] if s.get("url", "").startswith("http")][:4],
             "why": ranked_reason,
@@ -2520,7 +2523,10 @@ function fixDetail(id) {
   if (f.incl) rows.push(['Includes', esc(f.incl.join('; '))]);
   if (f.inplace) rows.unshift(['Done so far', esc(f.inplace.text) + (f.inplace.url ? ` (<a href="${esc(f.inplace.url)}" target="_blank" rel="noopener">${esc(f.inplace.source || 'source')}</a>)` : '')]);
   if (f.lowconf) rows.push(['Rough count of where it fits', esc(f.lowconf)]);
-  if (f.sf) rows.push(["SF's own result", esc(f.sf)]);
+  if (f.both) { const [loc, out, rk, nr] = f.both;
+    rows.push(['SF streets, which set the rank', esc(loc) + (rk ? `. Ranked ${rk} of ${nr} by cost per person hurt avoided` : '')]);
+    rows.push(['Outside study', esc(out)]); }
+  else if (f.sf) rows.push(["SF's own result", esc(f.sf)]);
   if (S.custom) rows.push(['In the stack', S.custom.includes(id) ? 'In your stack' : 'Not in your stack']);
   else if (coverOf(id)) rows.push(['In the stack', `Already counted under ${esc(F[coverOf(id)].name)}`]);
   else if (!STACKED.has(id)) rows.push(['In the stack', "Left out: it can't be counted, or it helps no one the fixes before it left"]);

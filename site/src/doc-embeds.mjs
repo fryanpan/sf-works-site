@@ -19,6 +19,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { BASEMAP } from "./maplibre.mjs";
+import { liteEmbed } from "./convenience-lite.mjs";
 
 export const EMBEDS = nodePath.join(import.meta.dirname, "..", "data", "embeds");
 
@@ -39,7 +40,9 @@ const BASEMAP_LITERAL = /\bBASEMAP = \{[^\n]*?\}(?=, GLYPHS = )/;
  * embeds/ (src/page-versions.mjs), so a published version keeps its own copy.
  */
 export function embedHTML(name, dir = EMBEDS) {
-  const html = fs.readFileSync(nodePath.join(dir, `${name}.html`), "utf8");
+  let html = fs.readFileSync(nodePath.join(dir, `${name}.html`), "utf8");
+  // the convenience figures carry the map's light data (src/convenience-lite.mjs): the site's speed budget
+  if (name.startsWith("convenience-")) html = liteEmbed(html);
   if (!BASEMAP_LITERAL.test(html)) return html;
   return html.replace(BASEMAP_LITERAL, `BASEMAP = ${JSON.stringify(BASEMAP)}`);
 }

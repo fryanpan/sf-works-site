@@ -506,7 +506,7 @@ _CAMS = [{"ratio": 0.80, "lo": 0.53, "hi": 1.20, "modes": ["pedestrian involved"
 SF_EVIDENCE = {
     "citywide-default-20mph": [_TWENTY], "neighbourhood-signed-20mph-zones": [_TWENTY], "lower-speed-limits": [_TWENTY],
     "twenty-mph-every-street-state-law": [_TWENTY],
-    "lane-reduction-road-diet": [{"ratio": 0.953, "lo": 0.864, "hi": 1.042, "modes": None, "what": "14 road diets with traffic volumes in the model: 0.95 (0.86 to 1.04)"}],
+    "lane-reduction-road-diet": [{"ratio": 0.789, "lo": 0.683, "hi": 0.895, "modes": None, "what": "7 road diets with no other project at the time, with traffic volumes in the model: 0.79 (0.68 to 0.90)"}],
     "corridor-traffic-calming-through-roads": [_CALM], "quick-build-separated-lane": [_BIKEWAY],
     "citywide-daylighting-every-corner": [{"ratio": 1.07, "lo": 0.86, "hi": 1.30, "modes": ["pedestrian involved"], "what": "249 painted safety zones: pedestrians hurt 1.07 (0.86 to 1.30) against nearby unpainted corners"}],
     "vertical-calming-residential": [_HUMPS], "area-wide-engineered-20mph-zones": [_HUMPS],
@@ -527,8 +527,13 @@ SF_EVIDENCE = {
 # windows can't separate the 2020-21 openings from the traffic collapse, and Market Street has no placebo run. Corridor
 # calming doesn't qualify: only 4 SF corridors were calming alone, and two of them have under 2 years after.
 SF_MIDDLE = {
-    "lane-reduction-road-diet": {"ratio": 0.953, "lo": 0.864, "hi": 1.042, "unit": None,
-                                 "what": "14 road diets, Empirical Bayes with traffic volumes, 2020 and 2021 left out, finish dates from each SFMTA page: injury crashes 0.95 (0.86 to 1.04), placebo 1.03 (0.92 to 1.13)"},
+    # Road diets show both readings (Bryan, 2026-12-05: "present both local and outside data"): SF's
+    # untouched streets, the 7 road diets with no other project at the time, set the rank under the ruling above, and
+    # the outside study is shown beside it. "local" and "outside" label the two in the explorer's detail.
+    "lane-reduction-road-diet": {"ratio": 0.789, "lo": 0.683, "hi": 0.895, "unit": None,
+                                 "what": "7 road diets with no other project at the time, Empirical Bayes with traffic volumes, 2020 and 2021 left out, finish dates from each SFMTA page: injury crashes 0.79 (0.68 to 0.90), placebo 1.12 (0.97 to 1.27)",
+                                 "local": "7 road diets with no other project at the time: 21% fewer injury crashes (11% to 32% fewer)",
+                                 "outside": "FHWA, urban California and Washington road diets: 19% fewer crashes"},
     "red-transit-lanes": {"ratio": 0.855, "lo": 0.781, "hi": 0.929, "unit": None,
                           "what": "12 red transit lane stretches, Empirical Bayes with traffic volumes, 2020 and 2021 left out: injury crashes 0.86 (0.78 to 0.93), placebo 1.01 (0.91 to 1.10); the lanes built 2014 to 2019 alone give 0.83 (0.68 to 0.97)"},
 }

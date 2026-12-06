@@ -67,7 +67,7 @@
    "page": "https://www.sfmta.com/node/28582"
   }
  ],
- "generated": "2026-12-03",
+ "generated": "2026-12-05",
  "years": [
   2015,
   2016,
@@ -88,7 +88,7 @@
  "baseline": {
   "miles": 134.5,
   "segments": 512,
-  "residents": 552029,
+  "residents": 552393,
   "schools": 100,
   "libraries": 12
  },
@@ -146,7 +146,7 @@
     ]
    ]
   },
-  "residents": 104616,
+  "residents": 104427,
   "schools": 39,
   "libraries": 7
  },

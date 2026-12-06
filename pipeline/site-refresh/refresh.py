@@ -12,8 +12,8 @@ never on a laptop. In order:
      re-reads only that, each followed by its quality checks; every build whose inputs moved reruns. MANUAL steps
      (the School Trips model builds) are left out.
   3. pipeline/refresh-freshness.py: every step's last good check inside its update interval.
-  4. When tracked files changed: a branch data-refresh/<date>, staged file by file (never `git add -A`), a pull
-     request, a wait for every check on it (.github/workflows/checks.yml) to finish, and only when every one has
+  4. When tracked files changed: a branch data-refresh/<date> cut from the newest origin/main
+     (restage_on_main()), staged file by file (never a bare `git add -A`), a pull request, a wait for every check on it (.github/workflows/checks.yml) to finish, and only when every one has
      passed, its squash merge, which deploys sf-works.org through .github/workflows/deploy.yml. When nothing
      changed, nothing is committed and nothing deploys.
 
@@ -312,12 +312,51 @@ def wait_for_checks(url, read=read_checks, sleep=time.sleep, clock=time.monotoni
         sleep(poll)
 
 
+def restage_on_main(files, branch):
+    """Cut `branch` from the newest origin/main and stage this run's changed files on it; returns the files staged.
+
+    A run takes hours and main moves meanwhile. A branch cut from the commit the run started on carries main's older
+    files beside the new data, and when one of them is a workflow file GitHub refuses to create the branch without
+    the token's `workflow` scope (the 2026-12-05 refresh). A file main changed since the run started keeps main's
+    copy, as in sync_to_main()."""
+    _, base = sh("git", "rev-parse", "HEAD", quiet=True)
+    sh("git", "fetch", "-q", "origin")
+    moved = set(changed_files_between(base.strip(), "origin/main"))
+    keep = [f for f in files if f not in moved]
+    if len(keep) < len(files):
+        say("main changed %d of this run's files since it started; main's copy stands: %s"
+            % (len(files) - len(keep), ", ".join(sorted(set(files) & moved))))
+    saved = {}
+    for f in keep:
+        path = os.path.join(ROOT, f)
+        saved[f] = open(path, "rb").read() if os.path.isfile(path) else None
+    sh("git", "checkout", "-q", "-f", "-B", branch, "origin/main")
+    staged = []
+    for f, data in saved.items():
+        path = os.path.join(ROOT, f)
+        if data is None:
+            if not os.path.lexists(path):
+                continue   # gone on main as well: nothing to stage
+            os.remove(path)
+        else:
+            os.makedirs(os.path.dirname(path) or ROOT, exist_ok=True)
+            open(path, "wb").write(data)
+        staged.append(f)
+    for i in range(0, len(staged), 200):
+        sh("git", "add", "-A", "--", *staged[i:i + 200], quiet=True)
+    return staged
+
+
 def ship(files, summary, refresh_failed):
     today = dt.date.today().isoformat()
     branch = "data-refresh/%s" % dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d-%H%M")
-    sh("git", "checkout", "-q", "-b", branch)
-    for i in range(0, len(files), 200):
-        sh("git", "add", "--", *files[i:i + 200], quiet=True)
+    files = restage_on_main(files, branch)
+    if not changed_files(against="origin/main"):
+        say("main already holds every file this run changed: nothing to ship")
+        sh("git", "checkout", "-q", "main")
+        sh("git", "reset", "-q", "--hard", "origin/main")
+        sh("git", "branch", "-q", "-D", branch, check=False)
+        return None
     msg = ("Data refresh %s: %d files from the scheduled run\n\n%s\n\nRun by pipeline/site-refresh/run.sh.\n"
            % (today, len(files), summary))
     sh("git", "commit", "-q", "-m", msg)

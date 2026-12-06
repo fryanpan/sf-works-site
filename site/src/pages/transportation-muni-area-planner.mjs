@@ -45,6 +45,9 @@ export const MAX = Math.ceil(BUDGET.buys.reduce((a, b) => a + b[2], 0) / BUDGET.
 // ColorBrewer YlGnBu, 8 classes: one sequential ramp, so lightness carries the order under every colour-vision type
 export const RAMP = ["#ffffd9", "#edf8b1", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"];
 export const BREAKS = [0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75];   // the share free to choose at each step up
+// an area with fewer resident commuters than this (Golden Gate Park, Lincoln Park) is grey: its share is a handful of
+// people, and in the ramp's darkest shade it read as the best-served place in the city (UX review, 2026-12-06)
+export const FEW = 200;
 
 /** A ring's area-weighted centre, for its label. */
 function centre(rings) {
@@ -133,7 +136,7 @@ const CSS = `<style>
 .bp-key { display: flex; align-items: center; gap: 0; font-size: 0.78rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
 .bp-key i { display: inline-block; width: 26px; height: 10px; }
 .bp-key span { margin: 0 6px; }
-.bp-area { font-size: 1rem; font-weight: 700; color: var(--ink); }
+.bp-area { font-size: 1rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bp-area button { font: inherit; font-size: 0.82rem; font-weight: 400; margin-left: 8px; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); }
 .bp-main { font-size: 2.3rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .bp-main small { font-size: 1.15rem; font-weight: 600; color: var(--muted); }
@@ -177,7 +180,7 @@ export function render() {
 <div class="bp">
   <div class="bp-ctl">
     <div class="bp-slide">
-      <label class="bp-l" for="bp-m">Spend on Muni a year</label>
+      <label class="bp-l" for="bp-m">Spend on Muni</label>
       <div class="bp-money" id="bp-mv"></div>
       <input type="range" id="bp-m" min="0" max="${MAX / 1e6}" step="${BUDGET.step / 1e6}" value="0" aria-describedby="bp-spent">
     </div>
@@ -196,13 +199,13 @@ export function render() {
       <button type="button" data-by="district" aria-pressed="false">District</button>
     </div>
     <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a safe, convenient trip without a car"></div>
-    <div class="bp-key" aria-hidden="true"><span>Under 45%</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join("")}<span>75% and over, by 5 points</span></div>
+    <div class="bp-key" aria-hidden="true"><span>Under 45%</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join("")}<span>75%+</span></div>
   </div>
   <div class="bp-res" aria-live="polite">
     <div class="bp-head">
       <div class="bp-area" id="bp-area"></div>
       <div class="bp-main" id="bp-main"></div>
-      <div class="bp-what">commuters have a safe, convenient trip by Muni, bike or walking</div>
+      <div class="bp-what">commuters with a safe alternative</div>
       <div class="bp-chg" id="bp-chg"></div>
     </div>
     <div class="bp-split">
@@ -215,7 +218,7 @@ export function render() {
 ${MODEL_JS}
 (function () {
   var BASE = ${inlineJson(path)}, B = ${inlineJson(BUDGET)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(linePrices())};
-  var RAMP = ${inlineJson(RAMP)}, BREAKS = ${inlineJson(BREAKS)}, STEP = B.step / 1e6;
+  var RAMP = ${inlineJson(RAMP)}, BREAKS = ${inlineJson(BREAKS)}, STEP = B.step / 1e6, FEW = ${FEW};
   var HOOD_SLUGS = B.hoods.map(function (h) { return h.slug; });
   window.AP_DATA = window.AP_DATA || {};
   var st = { m: 0, by: "hood", area: null, adv: false, edits: null, line: null };
@@ -257,9 +260,9 @@ ${MODEL_JS}
     var now = i < 0 ? sum(F.hood) : rows[i];
     var base = i < 0 ? sum(B.hoods.map(function (h) { return [h.yes, h.carlessYes, h.all, h.carless]; }))
       : (function (h) { return [h.yes, h.carlessYes, h.all, h.carless]; })(list(st.by)[i]);
-    var edited = st.adv && st.edits && st.by === "hood" && Dslug === st.area && i >= 0;
+    var edited = st.adv && st.edits && st.by === "hood" && Dslug === st.area && i >= 0 && JSON.stringify(norm(st.edits)) !== JSON.stringify(norm(seed()));
     var LB = areaLabels(i < 0 ? null : areaName(st.by, st.area), edited);
-    document.getElementById("bp-area").innerHTML = LB.area + (i < 0 ? "" : ' <button type="button" id="bp-city">Show citywide</button>');
+    document.getElementById("bp-area").textContent = LB.area;
     var H = headline(now[0], now[2], base[0]);
     var parts = H.main.split(" of ");
     document.getElementById("bp-main").innerHTML = parts[0] + " <small>of " + parts[1] + "</small>";
@@ -278,10 +281,9 @@ ${MODEL_JS}
     var li = names.slice(0, 6).map(function (x) { return "<li>+" + a.buses[x] + " bus" + (a.buses[x] > 1 ? "es" : "") + " on the " + x + "</li>"; });
     if (names.length > 6) li.push('<li class="more">and ' + (names.length - 6) + " more lines</li>");
     document.getElementById("bp-buys").innerHTML = names.length ? li.join("") : '<li class="more">Nothing yet. Move the slider.</li>';
-    document.getElementById("bp-spent").textContent = n ? fmt(n) + " buses at the busiest hour, $" + (a.spent / 1e6).toFixed(1) + " million a year" : "";
+    document.getElementById("bp-spent").textContent = n ? fmt(n) + " buses, $" + (a.spent / 1e6).toFixed(1) + "M a year" : "";
     paint();
     if (st.adv) drawAdv();
-    var city = document.getElementById("bp-city"); if (city) city.addEventListener("click", function () { pick(null); });
     saveUrl();
   }
 
@@ -290,16 +292,16 @@ ${MODEL_JS}
   function features() {
     var rows = cur[st.by], O = OUT[st.by];
     return sfMap.collection(rows.map(function (r, i) {
-      var s = r[2] ? r[0] / r[2] : 0, id = idOf(st.by, i), c = colour(s);
-      return { type: "Feature", properties: { id: id, fill: c, ink: RAMP.indexOf(c) >= 5 ? "#fff" : "#15181c", label: Math.round(100 * s) + "%", sel: id === st.area ? 1 : 0 },
+      var s = r[2] ? r[0] / r[2] : 0, id = idOf(st.by, i), c = r[2] < FEW ? "#d6dde4" : colour(s);
+      return { type: "Feature", properties: { id: id, fill: c, sel: id === st.area ? 1 : 0 },
         geometry: { type: "MultiPolygon", coordinates: O[i].rings.map(function (r) { return [r]; }) } };
     }));
   }
   function labels() {
     var rows = cur[st.by], O = OUT[st.by];
     return sfMap.collection(rows.map(function (r, i) {
-      var s = r[2] ? r[0] / r[2] : 0, c = colour(s);
-      return { type: "Feature", properties: { label: Math.round(100 * s) + "%", ink: RAMP.indexOf(c) >= 5 ? "#fff" : "#15181c" }, geometry: { type: "Point", coordinates: O[i].at } };
+      var s = r[2] ? r[0] / r[2] : 0, c = colour(s), few = r[2] < FEW;
+      return { type: "Feature", properties: { label: few ? "Few homes" : Math.round(100 * s) + "%", ink: !few && RAMP.indexOf(c) >= 5 ? "#fff" : "#15181c" }, geometry: { type: "Point", coordinates: O[i].at } };
     }));
   }
   function paint() {
@@ -322,6 +324,12 @@ ${MODEL_JS}
     var a = allocate(B, st.m * 1e6), E = {};
     D.lines.forEach(function (l) { if (a.buses[l.name]) E[l.id] = { b: a.buses[l.name], k: 1, p: 0, scope: "area", stops: false }; });
     return E;
+  }
+  // edits as their effect, so a line left at today's setting and one never touched read the same
+  function norm(E) {
+    var o = {};
+    Object.keys(E).sort().forEach(function (id) { var x = E[id]; if ((x.b || 0) > 0 || x.k > 1 || x.p > 0 || x.stops) o[id] = [x.b || 0, x.k, x.p, x.p > 0 ? x.scope : "", !!x.stops]; });
+    return o;
   }
   function lineSet(id) { return (st.edits && st.edits[id]) || { b: 0, k: 1, p: 0, scope: "area", stops: false }; }
   function kOf(l, s) { var P = PRICE[l.name]; return P ? busK(s.b || 0, P.peak) : s.k; }
@@ -365,7 +373,7 @@ ${MODEL_JS}
     var cost = 0, buses = 0;
     D.lines.forEach(function (l) { var x = lineSet(l.id), Q = PRICE[l.name]; if (Q && Q.cost && x.b) { cost += x.b * Q.cost; buses += x.b; } });
     var ct = carTrips(D, scen())[1];
-    box.innerHTML = '<p class="bp-note">Lines serving ' + areaName("hood", st.area) + ", starting from what the budget buys.</p>" +
+    box.innerHTML = '<p class="bp-note">Lines serving ' + areaName("hood", st.area) + "</p>" +
       '<div class="bp-chips" role="group" aria-label="Line">' + chips + "</div>" + freq +
       '<div class="bp-row"><label for="bp-p">Faster riding</label><span class="bp-val">' + s.p + "%</span></div>" +
       '<input type="range" id="bp-p" min="0" max="30" step="5" value="' + s.p + '">' +
@@ -374,8 +382,8 @@ ${MODEL_JS}
       (L.stopsDropped ? '<div class="bp-row"><label for="bp-st">Fewer stops here</label><input type="checkbox" id="bp-st"' + (s.stops ? " checked" : "") + "></div>" : "") +
       "</details>" +
       '<div class="bp-ct">Buses on these lines: ' + buses + ", $" + (cost / 1e6).toFixed(1) + " million a year</div>" +
-      '<div class="bp-ct" id="bp-cartrips">Car trips replaced a day, citywide: <b>' + fmt(ct) + "</b></div>" +
-      '<button class="bp-reset" type="button" id="bp-reseed">Back to what the budget buys</button>';
+      '<div class="bp-ct" id="bp-cartrips">Car trips replaced daily, citywide: <b>' + fmt(ct) + "</b></div>" +
+      '<button class="bp-reset" type="button" id="bp-reseed">Back to the budget</button>';
     function set(patch) { st.edits[L.id] = Object.assign({}, s, patch); update(); }
     box.querySelectorAll("[data-line]").forEach(function (b) { b.addEventListener("click", function () { st.line = b.dataset.line; drawAdv(); saveUrl(); }); });
     var bb = document.getElementById("bp-b"); if (bb) bb.addEventListener("input", function (e) { set({ b: +e.target.value }); });

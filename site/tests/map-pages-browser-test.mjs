@@ -15,7 +15,10 @@
 //     a tablet's and a phone's size: the key is in the side column and none sits among the maps; every tile is taller
 //     than wide and labelled "Name (NN%)" on one line, its name whole, with no group headings; the post office (the
 //     less frequent errand of it and the laundromat) has no tile; seven columns on a laptop and all 20 tiles in view,
-//     five on a tablet, and on a phone four tiles show whole under the control bar.
+//     five on a tablet, and on a phone four tiles show whole under the control bar. The key is one horizontal bar of
+//     about eight steps titled "% of people free to not drive" with no counts of residents. The
+//     page title sits over the grid, and one trip's map is titled "Who has a Safe and Convenient Way to ..." with
+//     "NN% people are free to not drive" on one line under it, the title in the same place in both views.
 //   - Convenience map and comfort map as published: load, tap the map, and the panel fills.
 //   - Convenience map, one trip type: each of Bike only, Walk only and the car switch recolours the blocks.
 //   - Their controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense
@@ -189,7 +192,7 @@ async function gridLayout(browser) {
   const sizes = [
     { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 7 },
     { name: "tablet 1024x768", ctx: { viewport: { width: 1024, height: 768 } }, cols: 5 },
-    { name: "tablet 820x1180", ctx: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, cols: 5 },
+    { name: "tablet 820x1180", ctx: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, cols: 5, stacked: true },
     { name: "phone 390x844", ctx: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, cols: 2, phone: true },
   ];
   for (const z of sizes) {
@@ -201,11 +204,18 @@ async function gridLayout(browser) {
     const g = await page.evaluate(() => {
       const side = document.querySelector(".side"), keys = document.querySelector(".keys"), multi = document.getElementById("multi");
       const cards = [...multi.querySelectorAll(".sm[data-k]")].map((e) => { const r = e.getBoundingClientRect(), n = e.querySelector(".nm"); return { k: e.dataset.k, w: r.width, h: r.height, left: Math.round(r.left), label: e.innerText.trim().replace(/\s+/g, " "), lines: Math.round(e.querySelector("h3").getBoundingClientRect().height / 14), cut: !n || n.scrollWidth > n.clientWidth + 1 }; });
-      return { inSide: side.contains(keys) && getComputedStyle(keys).display !== "none" && keys.querySelectorAll("#key li").length > 0, keyInGrid: multi.querySelectorAll(".key-cell, .key").length, groups: multi.querySelectorAll(".g").length, cards };
+      const t = document.getElementById("title").getBoundingClientRect(), m = multi.getBoundingClientRect(), st = document.querySelector(".stage").getBoundingClientRect();
+      return { inSide: side.contains(keys) && getComputedStyle(keys).display !== "none" && keys.querySelectorAll("#key li").length > 0, keyInGrid: multi.querySelectorAll(".key-cell, .key").length, groups: multi.querySelectorAll(".g").length, cards,
+        keyTitle: document.getElementById("key-title").textContent, keyText: keys.innerText, steps: keys.querySelectorAll(".sbar span").length,
+        titleOver: t.bottom <= m.top + 1 && t.left >= st.left - 1 && t.right <= st.right + 1, titleTop: t.top + scrollY };
     });
     const L = z.name;
     check(g.inSide, `${L}: the key is in the side column`);
     check(g.keyInGrid === 0, `${L}: no key among the maps`);
+    check(g.keyTitle === "% of people free to not drive", `${L}: the key is titled "% of people free to not drive" (${g.keyTitle})`);
+    check(g.steps >= 7 && g.steps <= 9, `${L}: the key is one bar of about eight steps (${g.steps})`);
+    check(!/resident/i.test(g.keyText) && !/\d{1,3},\d{3}/.test(g.keyText), `${L}: the key counts no residents (${g.keyText.replace(/\s+/g, " ")})`);
+    check(g.titleOver, `${L}: the page title sits over the grid`);
     check(g.groups === 0, `${L}: no group headings on the tiles`);
     check(g.cards.length === 20 && !g.cards.some((c) => c.k === "post"), `${L}: 20 tiles and none for the post office (${g.cards.length})`);
     check(g.cards.some((c) => c.k === "laundry"), `${L}: the laundromat keeps its tile`);
@@ -222,13 +232,31 @@ async function gridLayout(browser) {
       await settle(page, 500);
       const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 40 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }).length);
       check(whole >= 4, `${L}: four tiles show whole under the control bar (${whole})`);
+      await page.evaluate(() => window.scrollTo(0, 0));
     } else {
       const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
       check(whole === 20, `${L}: all 20 tiles show at once (${whole})`);
     }
+    // one trip's map: its own title in the same place, and its share on one line under it
+    await page.locator('#multi .sm[data-k="park50"]').click();
+    await settle(page, 500);
+    const one = await page.evaluate(() => { const t = document.getElementById("title"), s = document.getElementById("sub"); return { title: t.firstChild.nodeValue.trim(), top: t.getBoundingClientRect().top + scrollY, sub: s.innerText.trim(), subH: s.getBoundingClientRect().height, preview: !!t.querySelector(".early-preview") }; });
+    check(one.title === "Who has a Safe and Convenient Way to a Large Park", `${L}: one trip's title (${one.title})`);
+    check(/^\d{1,3}% people are free to not drive$/.test(one.sub) && one.subH <= 24, `${L}: its share on one line under the title (${one.sub}, ${one.subH}px)`);
+    check(one.preview, `${L}: the title keeps its Early preview label`);
+    // (an upright tablet's grid sits under the controls and its map beside them, so there the title moves with the layout)
+    if (!z.phone && !z.stacked) check(Math.abs(one.top - g.titleTop) < 1, `${L}: the title doesn't move between the grid and one trip (${g.titleTop} to ${one.top})`);
     check(!errors.length, `${L}: no script errors (${errors.slice(0, 2).join("; ")})`);
     await page.close();
   }
+  // a link straight to one trip
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  await page.goto(BASE + cm.path + "/?kind=work");
+  await page.waitForFunction(() => /% people are free/.test(document.getElementById("sub").innerText), null, { timeout: 60000 });
+  check((await page.$eval("#title", (t) => t.firstChild.nodeValue.trim())) === "Who has a Safe and Convenient Way to Work", "?kind=work: titled \"Who has a Safe and Convenient Way to Work\"");
+  const kt = await page.$eval(".keys", (k) => k.innerText);
+  check(/% of people free to not drive/i.test(kt) && !/resident/i.test(kt), `?kind=work: the same key, no counts (${kt.replace(/\s+/g, " ").slice(0, 80)})`);
+  await page.close();
 }
 
 // one trip type's map follows the Muni, Bike and Walk boxes and the car switch (Bryan, 2026-12-06: "map doesn't change

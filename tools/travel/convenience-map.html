@@ -16,7 +16,17 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
 .app { display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; height: 100vh; }
 .side { overflow-y: auto; padding: 12px 14px 16px; border-right: 1px solid var(--rule); }
 .panel { overflow-y: auto; padding: 12px 14px 16px; border-left: 1px solid var(--rule); }
-.stage { position: relative; min-width: 0; }
+.stage { position: relative; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+/* The title sits over the maps (Bryan, 2026-12-06): the page's over the grid, "Who has a
+   Safe and Convenient Way to <destination>" over one trip's map, and under it that trip's share on one line. Both lines
+   always take their room, so switching views moves nothing. Clear of the Share button, top right. */
+.stage-head { flex: none; padding: 10px 92px 6px 14px; }
+.stage-head h1 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; line-height: 26px; height: 26px; }
+.stage-head .sub { margin: 0; font-size: 13.5px; line-height: 18px; height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.stage-head .sub b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.stage-head .sub .h-tap { display: none; }
+@media (hover: none) and (pointer: coarse) { .stage-head .sub .h-tap { display: inline; } .stage-head .sub .h-click { display: none; } }
+.stage-body { position: relative; flex: 1 1 auto; min-height: 0; }
 .app { position: relative; }
 /* the route's labels, placed by layoutLabels() so none overlaps another or the line */
 .lab-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
@@ -27,13 +37,12 @@ svg.lab-layer { width: 100%; height: 100%; }
 .app.multi .lab-layer { display: none; }
 /* share, top right of the page: above the right panel's text on a laptop, beside the title on a phone */
 .panel { padding-top: 48px !important; }
-.app.multi #multi { padding-top: 46px; }
 #map { position: absolute; inset: 0; }
 /* the grid of small maps: each tile taller than wide, a square map under its one-line label, and as many columns as
    let every tile show at once on a laptop (seven), a tablet (five) and two on a phone (Bryan, 2026-12-06:
    "the maps have gotten too small", "taller but narrower", "on mobile, we can fit 2x2 ... On tablet, we
    can fit 5x4"). Its key is in the side column ("Legend should be on the left panel. Not lost with maps"). */
-#multi { position: absolute; inset: 0; overflow-y: auto; padding: 10px; display: none; grid-template-columns: repeat(7, minmax(0, 1fr)); align-content: start; gap: 8px; background: var(--paper); }
+#multi { position: absolute; inset: 0; overflow-y: auto; padding: 4px 10px 10px; display: none; grid-template-columns: repeat(7, minmax(0, 1fr)); align-content: start; gap: 8px; background: var(--paper); }
 #multi .sm .cw { flex: none; aspect-ratio: 1 / 1; }
 .app.multi #multi { display: grid; }
 .app.multi #map { visibility: hidden; }
@@ -81,29 +90,29 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   .app.multi { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; min-height: 100vh; }
   .app.multi .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; border-right: 0; overflow: visible; }
   .app.multi .keys { padding-top: 40px; }
-  .app.multi .stage { min-height: 0; }
   .app.multi #multi { position: static; overflow: visible; }
 }
 @media (max-width: 760px) {
   .panel { padding-top: 12px !important; }
-  .app.multi #multi { padding-top: 10px; }
-  .head h1 { padding-right: 70px; }
+  .stage-head { padding: 10px 12px 6px; }
+  .stage-head h1 { white-space: normal; height: auto; min-height: 2.4em; line-height: 1.2; }   /* two lines' room on a phone */
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }   /* Where and Time of Day share a line on a phone */
   #car-w, #modes-w { grid-column: 1 / -1; }   /* Where and Time of Day share a line; the checkboxes and the switch take their own */
   .app { display: flex; flex-direction: column; height: auto; }
   .side { display: contents; }
   .head { order: 1; padding: 10px 12px 0; }
-  .stage { order: 2; height: min(58vh, 460px); min-height: 320px; flex: none; }
-  .app.multi .stage { height: auto; min-height: 0; }
+  .stage { order: 3; flex: none; }
+  .stage-body { height: min(58vh, 460px); min-height: 320px; flex: none; }
+  .app.multi .stage-body { height: auto; min-height: 0; }
   .app.multi #multi { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app.multi #map { display: none; }
-  .keys { order: 3; padding: 0 12px 4px; }
+  .keys { order: 4; padding: 0 12px 4px; }
   .app.multi .keys { order: 2; }   /* the grid's key above its maps; one trip's under its map */
   .keys h2 { margin-top: 8px; }
   .key { display: flex; flex-wrap: wrap; gap: 2px 12px; }
   .key li .n { display: none; }
   .keys .note { display: none; }
-  .panel { order: 4; border: 0; border-top: 1px solid var(--rule); overflow: visible; }
+  .panel { order: 5; border: 0; border-top: 1px solid var(--rule); overflow: visible; }
 }
 </style></head><body>
 <button type="button" class="cbar" id="cbar" aria-expanded="false" aria-controls="ctl" hidden><span class="cbar-t" id="cbar-t"></span><span class="cbar-c">Change</span></button>
@@ -112,7 +121,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   <div class="side">
     <div class="head">
       <button type="button" class="home" id="home">← Back to all trips</button>
-      <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
+      <!--crumb-->
       <p class="updated"><span id="updated"></span> · <a href="#about" id="about-open">About this data</a></p>
       <p class="lede" id="lede"></p>
       <div class="ctl" id="ctl">
@@ -125,7 +134,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
         <div id="modes-w"></div>
         <div id="car-w"></div>
       </div>
-      <p class="fig" id="fig" hidden></p>
       </div>
       <div class="ctl-end" id="ctl-end"></div>
       <p class="maphint" id="maphint" hidden><span class="h-click">Click</span><span class="h-tap">Tap</span> a block to see more</p>
@@ -137,10 +145,16 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     </div>
   </div>
   <div class="stage">
-    <div id="map" class="glmap" aria-label="Map of San Francisco census blocks"></div>
-    <svg id="lab-lead" class="lab-layer" aria-hidden="true"></svg>
-    <div id="lab" class="lab-layer"></div>
-    <div id="multi" aria-label="One small map per trip type"></div>
+    <div class="stage-head">
+      <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
+      <p class="sub" id="sub"><span class="h-click">Click</span><span class="h-tap">Tap</span> a map to open it</p>
+    </div>
+    <div class="stage-body">
+      <div id="map" class="glmap" aria-label="Map of San Francisco census blocks"></div>
+      <svg id="lab-lead" class="lab-layer" aria-hidden="true"></svg>
+      <div id="lab" class="lab-layer"></div>
+      <div id="multi" aria-label="One small map per trip type"></div>
+    </div>
   </div>
   <aside class="panel" id="panel" aria-live="polite"></aside>
 </div>
@@ -828,13 +842,18 @@ __CORE_JS__
   var GRID_KINDS = C.ORDER.filter(function (k) { return k !== "post"; });
   function drawMulti() { C.grid($("multi"), { compact: true, kinds: GRID_KINDS, onPick: function (k) { S.kind = k; S.mode = "best"; render(); } }); }
 
+  // The share's key is one horizontal bar of eight steps and no counts (Bryan, 2026-12-06:
+  // "No need to count how many residents here ... It should just say '% of people free to not drive'"), in the side
+  // column for the grid and for one trip's map alike ("Legend should be on the left panel").
+  function scaleKey(sk) {
+    var h = '<li class="srow-wide">' + C.scaleHTML() + "</li>";
+    var nd = 0; if (sk) C.POP.forEach(function (p, i) { if (!cell(i, sk)) nd += p; });
+    if (nd) h += '<li><span class="sw" style="background:' + NODATA + '"></span>' + NODATA_TXT[sk] + "</li>";
+    $("key-title").textContent = C.SCALE_TITLE; $("key").innerHTML = h; $("key-note").textContent = "";
+  }
   function legend() {    var h = "", t, note;
-    if (S.kind === "all" && S.overview === "multiples") {   // the grid's key, in the side column: the share's steps
-      $("key-title").textContent = D.tshare ? "Share free to not drive" : "Best comfortable option vs. car";
-      $("key").innerHTML = SBANDS.map(function (b) { return '<li><span class="sw" style="background:' + b[1] + '"></span>' + esc(b[2]) + "</li>"; }).join("");
-      $("key-note").textContent = "Tap a map to open";
-      return;
-    }
+    if (S.kind === "all" && S.overview === "multiples" && D.tshare) return scaleKey(null);
+    if (C.SHARE[S.kind]) return scaleKey(S.kind);
     if (S.kind === "all" && S.overview === "count") {
       t = "Competitive trip types";
       CBANDS.forEach(function (b) { var n = 0; for (var c = b[0]; c <= b[1]; c++) n += C.byCount[c]; if (n) h += '<li><span class="sw" style="background:' + RAMP8[b[1]] + '"></span>' + b[2] + '<span class="n">' + n0(n) + " people</span></li>"; });
@@ -948,11 +967,11 @@ __CORE_JS__
     if (S.kind === "all" && S.overview === "multiples") drawMulti();
     // a drilled-in trip or a picked block shows Back; a district alone doesn't (the Where picker's × clears it)
     $("home").classList.toggle("on", S.kind !== "all" || S.sel != null);
-    $("title").textContent = C.title();
-    // the picked trip's headline above the map (Bryan, 2026-12-05: "In specific trip mode, show the % on top of the map"),
-    // and the hint to see more until the first block is picked
-    var fg = S.kind !== "all" ? C.figure(S.kind) : null;
-    $("fig").hidden = !fg; $("fig").innerHTML = fg ? fg.html : ""; if (fg) $("fig").dataset.say = fg.say; else delete $("fig").dataset.say;
+    var ttl = S.kind === "all" ? C.title() : C.wayTitle(S.kind);
+    $("title").textContent = ttl;
+    // under the title, one trip's share (Bryan, 2026-12-05: "In specific trip mode, show the % on top of the map"), or
+    // in the grid how to open a map; the hint to see more shows until the first block is picked
+    $("sub").innerHTML = S.kind === "all" ? '<span class="h-click">Click</span><span class="h-tap">Tap</span> a map to open it' : "<b>" + C.pct(S.kind) + "%</b> people are free to not drive";
     if (S.sel != null) hintDone = true;
     $("maphint").hidden = hintDone || (S.kind === "all" && S.overview === "multiples");
     syncURL();

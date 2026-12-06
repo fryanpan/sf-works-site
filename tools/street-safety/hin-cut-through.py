@@ -49,6 +49,8 @@ RULES
   Count dates. Some batches of the CSV carry the wrong YEAR (160 rows labelled February 2020 fall on February
   2021's weekdays); count_years() rebuilds the year from the weekday, day and month, and drops rows it cannot date.
   The pandemic test below reads the rebuilt year.
+  Low batch. A block whose figure rests only on count-days with no peak columns from November 2019 to February 2020
+  is flagged low_batch (LOW_BATCH): most of them read about a fifth of the same block's other counts.
   Count-day errors. A peak share under 3% means the 24-hour figure is wrong (SFMTA's September 2014 Bay Metrics batch
   runs about 5 times high), so that day keeps its peak hour and its daily becomes peak / K. A share over 25% keeps the
   24-hour figure and its peak becomes daily x K. A day with a zero in any direction is a failed count and is dropped.
@@ -174,6 +176,12 @@ KINDS = ("measured", "modelled", "carried", "estimated")
 MATCH_FT, ANGLE, PAR_FT, NEAR_FT, CELL = 60, 20, 660, 60, 500
 OPPOSED = 30     # degrees off antiparallel that two one-way halves of a divided road may run
 DISAGREE = 3     # count-days on one block this many times apart are not averaged (measured())
+# Count-days with no AM or PM peak column from November 2019 to February 2020 (rebuilt dates), all from Quality Counts in
+# SFMTA's CSV. On 13 of the 18 blocks with another count on other dates they read 0.13 to 0.23 of it (Joost Ave, Congo
+# to Detroit, 178 a day in November 2019 against 776 in September 2017); the other 5 read 0.8 to 1.5. The CSV can't
+# say which, so a block whose figure rests only on these days is flagged low_batch, and the block traffic model
+# (block-volume-model.py) neither trains on nor scores it. The map keeps the figure.
+LOW_BATCH = ((2019, 11, 1), (2020, 2, 29))
 # A count on a frontage road or the main road beside it, as a share of the main road's SF-CHAMP daily, that says which
 # roadway was counted (frontage_roads(), main()). Octavia's misfiled counts read 0.05 and 0.65 of the model; the middle
 # half of the main-street count/model ratios fitted below runs from 0.60 to 1.01 (summary main_streets.champ_vs_count).
@@ -663,7 +671,9 @@ def measured(days, failed, blocks, nodes, Kof):
         hows = sorted({f[2] for f in figs})
         raw[cnn] = {"daily": statistics.mean(f[0] for f in figs), "peak": statistics.mean(f[1] for f in figs), "year": year,
                     "keys": set(wk), "dirs": set(next(iter(dd[k] for k in wk))), "n_days": len(wk), "how": "; ".join(hows),
-                    "pandemic": all(pandemic(k) for k in wk)}
+                    "pandemic": all(pandemic(k) for k in wk),
+                    "low_batch": all(LOW_BATCH[0] <= k <= LOW_BATCH[1] and not all(x[1] and x[2] for x in dd[k].values())
+                                     for k in wk)}
     out = {}
     for cnn, m in raw.items():
         m = dict(m)
@@ -1437,6 +1447,8 @@ def main():
                                                         ", pandemic-era count" if m["pandemic"] else "")
             row.update(kind="measured", daily=round(m["daily"]), peak=round(m["peak"]), year=m["year"], src=src,
                        pandemic=1 if m["pandemic"] else 0)
+            if m.get("low_batch") and not m.get("slow") and not m.get("telraam"):
+                row["low_batch"] = 1
             row.update(tel_fields(m))
         elif cnn in mod:
             m = mod[cnn]

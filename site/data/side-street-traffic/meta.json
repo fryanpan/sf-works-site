@@ -6,28 +6,28 @@
   "by_source_request_rate": {
    "carried": {
     "over": [
-     41,
-     658
+     39,
+     660
     ],
     "under": [
-     24,
-     257
+     21,
+     263
     ]
    },
    "measured": {
     "over": [
-     195,
-     554
+     217,
+     624
     ],
     "under": [
-     265,
-     656
+     267,
+     665
     ]
    },
    "modelled": {
     "over": [
-     22,
-     963
+     14,
+     941
     ],
     "under": [
      3,
@@ -36,39 +36,39 @@
    }
   },
   "figure_by_source": {
-   "carried": 915,
-   "measured": 1210,
-   "modelled": 1313
+   "carried": 923,
+   "measured": 1289,
+   "modelled": 1291
   },
-  "miles_with_figure": 251.9,
-  "no_figure_over_assumed": 5406,
+  "miles_with_figure": 255.9,
+  "no_figure_over_assumed": 5356,
   "no_figure_with_request": [
-   228,
-   7459
+   217,
+   7394
   ],
-  "over": 2175,
-  "over_am": 1407,
+  "over": 2225,
+  "over_am": 1409,
   "over_by_source": {
-   "carried": 658,
-   "measured": 554,
-   "modelled": 963
+   "carried": 660,
+   "measured": 624,
+   "modelled": 941
   },
-  "over_miles": 149.3,
-  "over_people_hurt": 1028,
-  "over_pm": 2169,
+  "over_miles": 152.7,
+  "over_people_hurt": 1032,
+  "over_pm": 2219,
   "over_request_status": {
-   "accepted": 59,
-   "built": 170,
+   "accepted": 60,
+   "built": 181,
    "other": 3,
    "unreviewed": 29
   },
-  "over_street_blocks": 2135,
-  "over_with_injury": 520,
-  "over_with_injury_or_corner": 1709,
+  "over_street_blocks": 2185,
+  "over_with_injury": 524,
+  "over_with_injury_or_corner": 1734,
   "over_with_ksi": 83,
-  "over_with_ksi_or_corner": 575,
-  "over_with_request": 258,
-  "over_with_request_and_injury": 46,
+  "over_with_ksi_or_corner": 578,
+  "over_with_request": 270,
+  "over_with_request_and_injury": 47,
   "people_hurt": 2264,
   "requests": {
    "accepted": 158,
@@ -76,32 +76,32 @@
    "other": 9,
    "unreviewed": 140
   },
-  "requests_on_blocks_with_figure": 550,
-  "under_with_figure": 1263,
-  "under_with_injury": 184,
-  "under_with_injury_or_corner": 818,
-  "under_with_request": 292,
-  "with_figure": 3438
+  "requests_on_blocks_with_figure": 561,
+  "under_with_figure": 1278,
+  "under_with_injury": 189,
+  "under_with_injury_or_corner": 831,
+  "under_with_request": 291,
+  "with_figure": 3503
  },
  "counted": {
   "about": "Blocks whose figure is a count (traffic-layer kind measured), any street class; the comfort map's rush-hour figure, the busier of the AM and PM peaks' average hour.",
-  "blocks": 1606,
+  "blocks": 1705,
   "by_class": [
-   391,
-   289,
-   320,
-   309,
-   297
+   386,
+   303,
+   376,
+   332,
+   308
   ],
   "by_source": {
-   "sfmta": 1518,
+   "sfmta": 1617,
    "slow_streets": 49,
    "telraam": 39
   },
-  "main_or_bus": 581,
-  "miles": 147.4,
-  "over": 926,
-  "residential": 1025,
+  "main_or_bus": 629,
+  "miles": 153.0,
+  "over": 1016,
+  "residential": 1076,
   "telraam_window": [
    "2025-12-05",
    "2026-12-05"
@@ -133,109 +133,105 @@
  },
  "modelled": {
   "about": "Residential blocks with no counted, SF-CHAMP or carried figure, given block-volume-model.py's modelled daily figure; drawn dashed and left out of every total.",
-  "blocks": 6293,
+  "blocks": 6247,
   "cv": {
-   "blocks": 893,
-   "interval_coverage": 0.802,
-   "interval_median_ratio_hi_lo": 6.06,
-   "median_counted": 1238,
-   "median_error_cars": 548,
-   "median_error_share": 0.433,
+   "blocks": 1076,
+   "interval_coverage": 0.803,
+   "interval_median_ratio_hi_lo": 6.51,
+   "median_counted": 1205,
+   "median_error_cars": 554,
+   "median_error_share": 0.464,
    "r2_cars": 0.293,
-   "r2_log": 0.346,
-   "rmse_log": 0.732
+   "r2_log": 0.348,
+   "rmse_log": 0.763
   },
   "cv_baseline": {
-   "blocks": 893,
-   "median_counted": 1238,
-   "median_error_cars": 821,
-   "median_error_share": 0.607,
-   "r2_cars": -0.043,
-   "r2_log": -0.057,
-   "rmse_log": 0.931
+   "blocks": 1076,
+   "median_counted": 1205,
+   "median_error_cars": 822,
+   "median_error_share": 0.624,
+   "r2_cars": -0.051,
+   "r2_log": -0.053,
+   "rmse_log": 0.97
   },
   "cv_by_size": {
    "1,500 to 5,000": {
-    "blocks": 331,
-    "interval_coverage": 0.849,
-    "median_error_share": 0.326,
-    "median_modelled_over_counted": 0.72
+    "blocks": 388,
+    "interval_coverage": 0.866,
+    "median_error_share": 0.372,
+    "median_modelled_over_counted": 0.66
    },
    "5,000 and up": {
-    "blocks": 45,
-    "interval_coverage": 0.333,
-    "median_error_share": 0.572,
-    "median_modelled_over_counted": 0.43
+    "blocks": 57,
+    "interval_coverage": 0.298,
+    "median_error_share": 0.632,
+    "median_modelled_over_counted": 0.37
    },
    "500 to 1,500": {
-    "blocks": 365,
-    "interval_coverage": 0.945,
-    "median_error_share": 0.367,
-    "median_modelled_over_counted": 1.28
+    "blocks": 431,
+    "interval_coverage": 0.923,
+    "median_error_share": 0.393,
+    "median_modelled_over_counted": 1.23
    },
    "under 500 a day": {
-    "blocks": 152,
-    "interval_coverage": 0.493,
-    "median_error_share": 1.822,
-    "median_modelled_over_counted": 2.82
+    "blocks": 200,
+    "interval_coverage": 0.565,
+    "median_error_share": 1.214,
+    "median_modelled_over_counted": 2.21
    }
   },
   "cv_random": {
-   "blocks": 893,
-   "median_counted": 1238,
-   "median_error_cars": 390,
-   "median_error_share": 0.328,
-   "r2_cars": 0.488,
-   "r2_log": 0.537,
-   "rmse_log": 0.616
+   "blocks": 1076,
+   "median_counted": 1205,
+   "median_error_cars": 458,
+   "median_error_share": 0.396,
+   "r2_cars": 0.428,
+   "r2_log": 0.46,
+   "rmse_log": 0.695
   },
   "grey_not_modelled": 465,
   "importance": {
-   "arterial_ends": 0.0108,
-   "btw_1mi": 0.0069,
-   "btw_3mi": 0.0299,
-   "btw_time_1mi": 0.0083,
-   "cls": 0.1261,
-   "count_era": 0.0061,
-   "count_lag": 0.0078,
-   "count_lag_ft": 0.0044,
-   "degree_max": 0.0006,
-   "degree_min": 0.0014,
-   "end_peak_min": 0.0204,
-   "grade_avg": 0.0035,
-   "grade_max": 0.0043,
-   "hu_1300ft": 0.0051,
-   "jobs_1300ft": 0.0084,
-   "jobs_3300ft": 0.0069,
-   "lanes": 0.011,
-   "lanes_dir": 0.3024,
-   "length_ft": 0.0043,
-   "main_peak_1500ft": 0.0073,
-   "main_peak_600ft": 0.0119,
-   "mph": 0.0003,
-   "muni": 0.0026,
-   "one_way": 0.0045,
-   "pop_1300ft": 0.0044,
-   "pop_3300ft": 0.0061,
-   "residential": 0.1044,
-   "retail_food_1300ft": 0.006,
-   "retail_food_3300ft": 0.0038,
-   "run_blocks": 0.0109,
-   "same_street_ft": 0.025,
-   "same_street_lag": 0.1765,
-   "school_ft": 0.0039,
-   "schools_1300ft": 0.0005,
-   "slow_street": 0.0073,
-   "street_blocks": 0.0172,
-   "street_length_ft": 0.0207,
-   "taz_commercial_share": 0.0047,
-   "taz_residential_share": 0.0053,
-   "to_arterial_ft": 0.0051,
-   "to_collector_ft": 0.0028
+   "arterial_ends": 0.0187,
+   "btw_1mi": 0.0145,
+   "btw_3mi": 0.0496,
+   "btw_time_1mi": 0.0176,
+   "cls": 0.1558,
+   "count_era": 0.0113,
+   "degree_max": 0.0014,
+   "degree_min": 0.0042,
+   "end_peak_min": 0.0446,
+   "grade_avg": 0.006,
+   "grade_max": 0.0077,
+   "hu_1300ft": 0.0114,
+   "jobs_1300ft": 0.0177,
+   "jobs_3300ft": 0.0145,
+   "lanes": 0.0324,
+   "lanes_dir": 0.255,
+   "length_ft": 0.0085,
+   "main_peak_1500ft": 0.013,
+   "main_peak_600ft": 0.02,
+   "mph": 0.0002,
+   "muni": 0.0041,
+   "one_way": 0.008,
+   "pop_1300ft": 0.0099,
+   "pop_3300ft": 0.0123,
+   "residential": 0.1084,
+   "retail_food_1300ft": 0.0122,
+   "retail_food_3300ft": 0.0091,
+   "run_blocks": 0.0208,
+   "school_ft": 0.0082,
+   "schools_1300ft": 0.0013,
+   "slow_street": 0.011,
+   "street_blocks": 0.0329,
+   "street_length_ft": 0.0249,
+   "taz_commercial_share": 0.0092,
+   "taz_residential_share": 0.0085,
+   "to_arterial_ft": 0.0086,
+   "to_collector_ft": 0.0065
   },
-  "miles": 458.8,
+  "miles": 456.3,
   "rush_share_of_daily": 0.0792,
-  "training_blocks": 1446
+  "training_blocks": 1705
  },
  "requests": {
   "as_of": "2026-11-30",
@@ -266,28 +262,28 @@
   "by_source_request_rate": {
    "carried": {
     "over": [
-     32,
-     527
+     30,
+     532
     ],
     "under": [
-     20,
-     226
+     17,
+     225
     ]
    },
    "measured": {
     "over": [
-     165,
-     410
+     180,
+     457
     ],
     "under": [
-     248,
-     615
+     249,
+     619
     ]
    },
    "modelled": {
     "over": [
-     9,
-     311
+     5,
+     302
     ],
     "under": [
      3,
@@ -296,38 +292,38 @@
    }
   },
   "figure_by_source": {
-   "carried": 753,
-   "measured": 1025,
-   "modelled": 485
+   "carried": 757,
+   "measured": 1076,
+   "modelled": 476
   },
-  "miles_with_figure": 174.2,
-  "no_figure_over_assumed": 4895,
+  "miles_with_figure": 176.8,
+  "no_figure_over_assumed": 4852,
   "no_figure_with_request": [
-   200,
-   6758
+   193,
+   6712
   ],
-  "over": 1248,
-  "over_am": 721,
+  "over": 1291,
+  "over_am": 723,
   "over_by_source": {
-   "carried": 527,
-   "measured": 410,
-   "modelled": 311
+   "carried": 532,
+   "measured": 457,
+   "modelled": 302
   },
-  "over_miles": 88.2,
-  "over_people_hurt": 356,
-  "over_pm": 1245,
+  "over_miles": 90.9,
+  "over_people_hurt": 358,
+  "over_pm": 1288,
   "over_request_status": {
-   "accepted": 37,
-   "built": 147,
+   "accepted": 38,
+   "built": 155,
    "other": 3,
    "unreviewed": 22
   },
-  "over_street_blocks": 1233,
-  "over_with_injury": 219,
-  "over_with_injury_or_corner": 933,
+  "over_street_blocks": 1276,
+  "over_with_injury": 221,
+  "over_with_injury_or_corner": 954,
   "over_with_ksi": 27,
-  "over_with_ksi_or_corner": 263,
-  "over_with_request": 206,
+  "over_with_ksi_or_corner": 265,
+  "over_with_request": 215,
   "over_with_request_and_injury": 32,
   "people_hurt": 1256,
   "requests": {
@@ -336,12 +332,12 @@
    "other": 6,
    "unreviewed": 124
   },
-  "requests_on_blocks_with_figure": 477,
-  "under_with_figure": 1015,
-  "under_with_injury": 131,
-  "under_with_injury_or_corner": 634,
-  "under_with_request": 271,
-  "with_figure": 2263
+  "requests_on_blocks_with_figure": 484,
+  "under_with_figure": 1018,
+  "under_with_injury": 130,
+  "under_with_injury_or_corner": 635,
+  "under_with_request": 269,
+  "with_figure": 2309
  },
  "threshold_per_hour": 120,
  "through": {

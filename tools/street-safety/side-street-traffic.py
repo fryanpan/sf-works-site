@@ -402,9 +402,13 @@ def build():
         r0 = rs[-1]
         reqs.append([m[0], m[1], RANK.index(req[c]), f"{title(r0.get('streetname'))}, {title(r0.get('from_st'))} to {title(r0.get('to_st'))}",
                      built if built not in ("0", "<Null>") else "", pos.get(ix[c], -1)])
-    # Blocks whose count hin-cut-through.py flags low_batch: their card says the count may read far too low.
-    low = sorted(k for i, k in pos.items() if kind[i] == "measured" and T[B["cnn"][i]].get("low_batch"))
-    assert len(low) >= 100, f"only {len(low)} low_batch blocks drawn"
+    # Blocks whose SFMTA count hin-cut-through.py set aside (set_aside()): their card says which count and why.
+    low = []
+    for i, k in sorted(pos.items(), key=lambda kv: kv[1]):
+        t = T.get(B["cnn"][i], {})
+        if t.get("low_batch"):
+            low.append([k, t["set_aside_daily"], t["set_aside_month"], t["set_aside_why"]])
+    assert len(low) >= 20, f"only {len(low)} blocks with a count set aside drawn"
     data = {"lines": enc(lines), "p": props, "req": reqs, "names": names, "low": low,
             "inj": {"pts": C["pts"], "level": C["level"]},
             "bounds": [[-122.514, 37.707], [-122.357, 37.822]],
@@ -579,11 +583,12 @@ function start() {
       (p[2] === 4 ? '<div class="row"><span>Cars a day</span><span>About ' + s2(p[8][0]) + ", modelled; range " + s2(p[8][1]) + " to " + s2(p[8][2]) + "</span></div>" +
         '<div class="row"><span>Rush hour</span><span>About ' + (p[1] / 60).toFixed(1) + " a minute, modelled</span></div>"
       : '<div class="row"><span>Rush hour</span><span>' + (p[2] === 3 ? "Not measured" : (p[1] / 60).toFixed(1) + " a minute, " + SRC[p[2]]) + "</span></div>") +
-      (LOW[i] ? '<div class="g">This count is from a batch SFMTA had counted from November 2019 to February 2020. On most blocks counted again, it read about a fifth of the other count, so this figure may be far too low. Our traffic model leaves it out.</div>' : "") +
+      (LOW[i] ? '<div class="g">We set aside SFMTA\'s count here from ' + mon(LOW[i][1] + "-15") + ", " + n0(LOW[i][0]) + " cars a day. " +
+        (LOW[i][2] === "other" ? "It read under half of the block's other counts, so the map uses those." : "That's under 4 a day for each home on the block, too few to be right.") + "</div>" : "") +
       '<div class="row"><span>Hurt here since 2021</span><span>' + (p[3] + p[5]) + "</span></div>";
   }
   var LOW = {};
-  (D.low || []).forEach(function (k) { LOW[k] = 1; });
+  (D.low || []).forEach(function (r) { LOW[r[0]] = r.slice(1); });
   // A tap on a block or on its request dot shows the same card: the block's traffic and injuries, then its request.
   var reqOf = {};
   D.req.forEach(function (r, k) { if (r[5] >= 0) reqOf[r[5]] = k; });

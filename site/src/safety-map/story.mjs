@@ -166,7 +166,16 @@ html:has(.sm-story) { overflow-x: clip; }
   .sm-story .sm-step-card > .sm-chart { max-height: 120px; overflow-y: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .sm-step-card > * { transition: none; } }
-</style>`;
+</style>
+<noscript><style>
+/* Without scripts there is no map to scroll over: drop the empty stage and read the cards as text at full contrast. */
+.sm-story { width: auto; margin: 16px 0; }
+.sm-story-graphic { display: none; }
+.sm-story-steps { margin-top: 0; padding: 0; pointer-events: auto; }
+.sm-step, .sm-step:first-child { min-height: 0; display: block; padding: 0 0 12px; }
+.sm-step-card { width: auto; max-width: none; box-shadow: none; }
+.sm-step-card > * { opacity: 1; }
+</style></noscript>`;
 
 const STORY_SCRIPT = `<script>
 (function () {

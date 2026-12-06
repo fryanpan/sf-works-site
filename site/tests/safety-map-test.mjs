@@ -1310,6 +1310,10 @@ test("a Muni story fills its figures from its own data and checks each step's st
   const bad = (state) => `<MapStory map="muni">\n<MapStep state={{${state}}}>\n\nx\n\n</MapStep>\n</MapStory>\n`;
   assert.throws(() => mapStories(bad('"metric": "speed"'), "t.md"), /metric "speed"/);
   assert.throws(() => mapStories(bad('"lines": ["99 Nowhere"]'), "t.md"), /99 Nowhere/);
+  // The Rapid and Express step names every Rapid and Express line the map draws, the set its figures count.
+  const fast = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/muni-peak.json"), "utf8")).lines.filter((l) => /Rapid$|Express$/.test(l));
+  const named = JSON.parse(pub.match(/state=\{(\{"metric": "crowd", "lines": \[[^\]]*Rapid[^\]]*\]\})\}/)[1]).lines;
+  assert.deepEqual([...named].sort(), fast.sort());
   const a = storyAssets(maps);
   assert.ok(a.scripts.includes("/embed/muni/peak.js") && !a.scripts.includes("SafetyMap.create"));
   assert.match(a.dates[0], /^\d{4}-\d{2}-\d{2}$/);

@@ -17,19 +17,17 @@
 //   metric   "crowd"   share of peak readings at standing room or fuller (the embed's top map, its three colours)
 //            "ewt"     excess wait at the stop on frequent lines (the embed's second map, its three colours)
 //            "split"   the stretches in the top colour of each, side by side, in Observable 10's first two colours and
-//                     its fifth for a stretch that is both
+//                     its seventh (#a463f2) for a stretch that is both
 //   lines    line names as muni-peak.json writes them ("38R Geary Rapid"); every other line fades to a thin grey
 //   toward   with lines, only the direction heading to this end stop, as muni-peak.json names it
 //   camera   {center, zoom}; without it the map fits the lines named, or the whole city
 //
 // The data is site/data/muni-peak.json (tools/muni/muni-ewt/muni_peak_data.py), which the site publishes as
 // /embed/muni/peak.js; the page loads that script, so the story draws what the embed draws. The figures a step prints
-// come from the same file and from the dashboard's own data (site/data/muni.json, src/muni.mjs), computed here at build
-// time, so a refresh that moves the data moves the sentence.
+// come from the same file, computed here at build time, so a refresh that moves the data moves the sentence.
 
 import fs from "node:fs";
 import path from "node:path";
-import { data as DASH } from "./muni.mjs";
 
 const PEAK = path.join(import.meta.dirname, "..", "data", "muni-peak.json");
 
@@ -57,8 +55,9 @@ function miles(f) {
 const pct = (a, b) => Math.round((100 * a) / b);
 const one = (v) => Math.round(10 * v) / 10;
 const mean = (xs) => xs.reduce((s, v) => s + v, 0) / xs.length;
-// A Rapid or an Express line: the number, any letter, then R or X ("38R", "8AX").
-const FAST = /^\d+[A-Z]*[RX]\s/;
+// A Rapid or an Express line: the number, any letter, then R or X ("38R", "8AX"), or Express by name
+// ("15 Bayview Hunters Point Express").
+const FAST = /^\d+[A-Z]*[RX]\s|\sExpress$/;
 // The 29 Sunset's Presidio end, the direction the story follows.
 export const SUNSET_TOWARD = "Bowley St & Lincoln Blvd";
 
@@ -75,6 +74,8 @@ export function figures() {
   const crowdMiles = sum((s) => s.c !== null), crowded = sum((s) => s.c !== null && s.c >= cTop);
   const ewtMiles = sum((s) => s.e !== null), longWait = sum((s) => s.e !== null && s.e >= eTop);
   const both = sum((s) => s.c !== null && s.e !== null && s.c >= cTop && s.e >= eTop);
+  // The overlap can only be measured where both are: long-wait stretches on buses, which report crowding.
+  const longWaitBus = sum((s) => s.c !== null && s.e !== null && s.e >= eTop);
   const geary = segs.filter((s) => s.line === "38R Geary Rapid" && s.c !== null);
   if (!geary.length) throw new Error("muni-story: muni-peak.json has no crowding on the 38R Geary Rapid");
   // The 29 Sunset's excess wait heading to the Presidio, near its start and near its end: the mean over the first and
@@ -82,8 +83,6 @@ export function figures() {
   const e29 = segs.filter((s) => s.line === "29 Sunset" && s.toward === SUNSET_TOWARD && s.e !== null).map((s) => s.e);
   if (e29.length < 10) throw new Error(`muni-story: muni-peak.json has no excess wait on the 29 Sunset toward ${SUNSET_TOWARD}`);
   const k = Math.round(e29.length / 10), sunset = { from: mean(e29.slice(0, k)), to: mean(e29.slice(-k)) };
-  // The dashboard's past 12 months on frequent lines (site_data.py allService): the extra wait and its parts.
-  const city = DASH.allService.windows["365"].city;
   return {
     crowdedPct: pct(crowded, crowdMiles),
     crowdedMiles: Math.round(crowded),
@@ -93,9 +92,10 @@ export function figures() {
     longWaitPct: pct(longWait, ewtMiles),
     sunsetFrom: one(sunset.from),
     sunsetTo: one(sunset.to),
-    bunchPct: pct(city.spacing, city.ewt),
-    missingPct: pct(city.missing, city.ewt),
     bothMiles: one(both),
+    longWaitBusMiles: Math.round(longWaitBus),
+    // What the overlap would be if crowding fell on long-wait stretches at its citywide rate.
+    chanceMiles: Math.round((longWaitBus * crowded) / crowdMiles),
   };
 }
 
@@ -192,7 +192,7 @@ const SCRIPT = `<script>
     map.setPaintProperty("mu", "line-color", colour(m));
     map.setLayoutProperty("mu", "line-sort-key", m === "ewt" ? ["get", "w"] : m === "split" ? ["get", "ks"] : ["get", "v"]);
     map.setPaintProperty("mu", "line-opacity", on.length ? ["case", lit, 1, 0] : 1);
-    map.setPaintProperty("mu-base", "line-opacity", on.length ? 1 : 0);
+    map.setPaintProperty("mu-base", "line-opacity", on.length ? 0.7 : 0);
     var o = { duration: dur, padding: pad(), essential: false };
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) o.duration = 0;
     if (s.camera) map.flyTo(Object.assign({ center: s.camera.center, zoom: s.camera.zoom }, o));
@@ -207,7 +207,7 @@ const SCRIPT = `<script>
     var under = sfMap.under(map);
     // The faded context when a step names lines: every stretch in a thin grey.
     map.addLayer({ id: "mu-base", type: "line", source: "mu", layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#b9c0c8", "line-width": W(0.8, 2), "line-opacity": 0 } }, under);
+      paint: { "line-color": "#5f6b78", "line-width": W(1, 2.4), "line-dasharray": [2, 1.5], "line-opacity": 0 } }, under);
     map.addLayer({ id: "mu", type: "line", source: "mu", layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "v"] },
       paint: { "line-color": colour("crowd"), "line-width": W(2, 6), "line-offset": W(1, 3.5), "line-opacity-transition": { duration: 500 } } }, under);
     loaded = true;

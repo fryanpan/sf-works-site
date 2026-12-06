@@ -95,3 +95,11 @@ out/muni-area-scenarios/library/bayview-hunters-point.json filter=lfs diff=lfs m
 out/muni-area-scenarios/library/excelsior.json filter=lfs diff=lfs merge=lfs -text
 site/data/muni-area-planner/bayview-hunters-point.json filter=lfs diff=lfs merge=lfs -text
 site/data/muni-area-planner/excelsior.json filter=lfs diff=lfs merge=lfs -text
+out/muni-area-scenarios/library/bernal-heights.json filter=lfs diff=lfs merge=lfs -text
+out/muni-area-scenarios/library/mission.json filter=lfs diff=lfs merge=lfs -text
+out/muni-area-scenarios/library/outer-richmond.json filter=lfs diff=lfs merge=lfs -text
+out/muni-area-scenarios/library/sunset-parkside.json filter=lfs diff=lfs merge=lfs -text
+out/muni-area-scenarios/library/west-of-twin-peaks.json filter=lfs diff=lfs merge=lfs -text
+site/data/muni-area-planner/mission.json filter=lfs diff=lfs merge=lfs -text
+site/data/muni-area-planner/sunset-parkside.json filter=lfs diff=lfs merge=lfs -text
+site/data/muni-area-planner/west-of-twin-peaks.json filter=lfs diff=lfs merge=lfs -text

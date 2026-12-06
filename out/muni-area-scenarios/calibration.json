@@ -434,15 +434,15 @@
    ],
    "area": "Excelsior",
    "commute": {
-    "both_faster_2min": 245,
-    "corr": 0.64,
-    "lever_mean_change": -0.65,
-    "pairs": 3958,
-    "pairs_lever_faster_2min": 258,
-    "pairs_real_faster_2min": 1738,
-    "people": 10194,
-    "real_mean_change": -1.11,
-    "weighted_mae": 0.87
+    "both_faster_2min": 266,
+    "corr": 0.61,
+    "lever_mean_change": -0.69,
+    "pairs": 3761,
+    "pairs_lever_faster_2min": 284,
+    "pairs_real_faster_2min": 1582,
+    "people": 9790,
+    "real_mean_change": -1.19,
+    "weighted_mae": 0.94
    },
    "days": [
     "2022-06-15",
@@ -461,15 +461,15 @@
     }
    ],
    "high": {
-    "both_faster_2min": 154,
-    "corr": 0.54,
-    "lever_mean_change": -0.22,
-    "pairs": 3530,
-    "pairs_lever_faster_2min": 164,
-    "pairs_real_faster_2min": 859,
-    "people": 1037,
-    "real_mean_change": -0.41,
-    "weighted_mae": 0.84
+    "both_faster_2min": 95,
+    "corr": 0.51,
+    "lever_mean_change": -0.17,
+    "pairs": 3470,
+    "pairs_lever_faster_2min": 103,
+    "pairs_real_faster_2min": 795,
+    "people": 1027,
+    "real_mean_change": -0.27,
+    "weighted_mae": 0.95
    },
    "months": [
     "2022-06",

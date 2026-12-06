@@ -229,6 +229,36 @@ def changed_files(against=None):
     return sorted(files)
 
 
+LFS_POINTER = b"version https://git-lfs.github.com/spec/v1\n"
+
+
+def is_lfs_pointer(data):
+    """Whether `data` is a Git LFS pointer (the ~130-byte stand-in Git stores) rather than the file's content."""
+    return data is not None and len(data) < 1024 and data.startswith(LFS_POINTER)
+
+
+def lfs_smudge(pointer):
+    """The content an LFS pointer stands for, from the local LFS store or the remote; None when neither has it."""
+    p = subprocess.run(["git", "lfs", "smudge"], cwd=ROOT, input=pointer, capture_output=True)
+    return None if p.returncode or is_lfs_pointer(p.stdout) else p.stdout
+
+
+def pointer_files():
+    """Every LFS-tracked file whose working copy holds its pointer text instead of its content.
+
+    Git can't see these: cleaning a pointer gives the same pointer, so `git status` reads clean and `git checkout -f`
+    leaves them alone. The 2026-12-06 refresh crashed reading one (site/data/coordination.json) as JSON."""
+    _, out = sh("git", "lfs", "ls-files", "--name-only", quiet=True, check=False)
+    found = []
+    for f in out.splitlines():
+        path = os.path.join(ROOT, f)
+        if os.path.isfile(path):
+            with open(path, "rb") as fh:
+                if is_lfs_pointer(fh.read(1024)):
+                    found.append(f)
+    return sorted(found)
+
+
 def sync_to_main(carry_over=True):
     """Bring the clone to origin/main, carrying over pipeline output the last run made that main has not taken.
 
@@ -236,7 +266,12 @@ def sync_to_main(carry_over=True):
     the tree or on a data-refresh branch while data/pipeline-state/ already records it as read, so dropping it would
     lose that data until the source changes again. So every output path that differs from origin/main is kept, unless
     main itself changed that path since the commit this clone last built on: then main's copy wins, which is also the
-    case for a refresh PR that merged. Anything outside the output directories is reset. Returns the paths carried."""
+    case for a refresh PR that merged. Anything outside the output directories is reset. Returns the paths carried.
+
+    A file whose working copy is a bare Git LFS pointer is never carried as that text: it is carried as the content
+    the pointer names, or, when that content can't be had, main's copy stands. After the reset, any LFS file still
+    holding pointer text is filled in with `git lfs pull`, and the sync fails loudly if one is left, so no step reads
+    a pointer as data (the 2026-12-06 crash, after a hand-made commit on the VM left 20 pointers in the tree)."""
     _, base = sh("git", "merge-base", "HEAD", "origin/main", quiet=True, check=False)
     main_moved = set(changed_files_between(base.strip(), "origin/main")) if base.strip() else set()
     carry = [f for f in changed_files(against="origin/main") if is_output(f) and f not in main_moved] \
@@ -244,9 +279,24 @@ def sync_to_main(carry_over=True):
     saved = {}
     for f in carry:
         path = os.path.join(ROOT, f)
-        saved[f] = open(path, "rb").read() if os.path.isfile(path) else None
+        data = open(path, "rb").read() if os.path.isfile(path) else None
+        if is_lfs_pointer(data):
+            data = lfs_smudge(data)
+            if data is None:
+                say("not carrying %s: its working copy is a Git LFS pointer whose content is not available; "
+                    "main's copy stands" % f)
+                continue
+        saved[f] = data
     sh("git", "checkout", "-q", "-f", "-B", "main", "origin/main")
     sh("git", "clean", "-fdq")
+    stale = pointer_files()
+    if stale:
+        say("%d Git LFS file(s) held pointer text, not content; pulling them: %s"
+            % (len(stale), ", ".join(stale[:8]) + (" ..." if len(stale) > 8 else "")))
+        sh("git", "lfs", "pull", quiet=True, check=False)
+        left = pointer_files()
+        if left:
+            raise RuntimeError("git lfs pull left %d file(s) as pointer text: %s" % (len(left), ", ".join(left[:20])))
     for f, data in saved.items():
         path = os.path.join(ROOT, f)
         if data is None:
@@ -255,7 +305,7 @@ def sync_to_main(carry_over=True):
         else:
             os.makedirs(os.path.dirname(path), exist_ok=True)
             open(path, "wb").write(data)
-    return carry
+    return [f for f in carry if f in saved]
 
 
 def changed_files_between(a, b):

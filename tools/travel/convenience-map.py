@@ -262,6 +262,17 @@ class SignalsPass:
 WALK_EDGE_SNAP = True
 
 
+class TodaysContraflow:
+    """A network (comfort.load()'s or SignalsPass) whose bikeways, which residents-travel.py wrong_way() alone reads
+    through this object, are today's; every score is still the wrapped network's (--scenario, comfort_nets())."""
+
+    def __init__(self, cnet, bikeways):
+        self._cnet, self.bikeways = cnet, bikeways
+
+    def __getattr__(self, name):
+        return getattr(self._cnet, name)
+
+
 def trip_set(RT, S, cnet):
     """residents-travel.py's trips to this map's places (dest_types()), each end on its nearest block (WALK_EDGE_SNAP):
     "homes" carry two (corner, gap) columns, and "esnap" gives each place point its ends."""
@@ -284,10 +295,7 @@ def comfort_nets(RT, S, cnet):
         # which way a one-way block may be ridden (residents-travel.py wrong_way()) stays today's: with_changes()
         # rewrites a separated block's facility miles, which would add or drop contraflow riding the scenario never
         # asked for; the comfort shares still read the changed miles (SignalsPass passes scoring to cnet)
-        if not BIKE_SIGNALS_PASS:
-            bike = SignalsPass(cnet)
-            bike.crossing = cnet.crossing
-        bike.bikeways = cnet.base.bikeways
+        bike = TodaysContraflow(bike, cnet.base.bikeways)
     walk = OlderWalk(cnet) if OLDER else cnet
     return {"walk": RT.Net(S, walk, "walk"), "bike": RT.Net(S, bike, "bike")}
 
@@ -457,7 +465,7 @@ def scenario_setup(path):
     if SCENARIO_FULL:   # every step runs: only the inputs no step of the chain writes are linked
         shared = [f for f in PERIOD_SHARED if f != "assigned.json"]
     else:   # with the R5 matrix --assigned reads back (it reads no comfort)
-        shared = SCENARIO_SHARED + ["assigned-matrix.pkl"]
+        shared = SCENARIO_SHARED + (["assigned-matrix.pkl"] if TRIP_PERIOD == traffic_periods.DEFAULT else [])
     if TRIP_PERIOD != traffic_periods.DEFAULT:
         shared = shared + ["assigned.json"]
     missing = [f for f in shared if not (old / f).exists() and f not in ("work-outside.json", "transit.json")]

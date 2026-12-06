@@ -85,8 +85,7 @@ import { pathShown } from "./features.mjs";
 import { BIKE_DATA_READ } from "./transportation.mjs";
 import { mdComponents, EMBED_SCRIPT, GALLERY_SCRIPT, COMPONENT_CSS } from "./md-components.mjs";
 import { embedNames, embedHTML, embedPath } from "./doc-embeds.mjs";
-import { STORY_HEAD, STORY_SCRIPTS } from "./safety-map/story.mjs";
-import { dataMeta } from "./safety-map/index.mjs";
+import { storyAssets } from "./safety-map/story.mjs";
 import { readVersions, versionDir, pageFileIn, versionLine, olderLine, longDate } from "./page-versions.mjs";
 import { draftTitle } from "./directory.mjs";
 
@@ -572,9 +571,10 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     }
     // A map story carries the map's scripts once, and the page says when the map's data was read.
     if (drawn.stories) {
-      style = `${STORY_HEAD}\n${style}`;
-      scripts.push(STORY_SCRIPTS);
-      dates.push(dataMeta().read);
+      const st = storyAssets(drawn.maps);
+      style = `${st.head}\n${style}`;
+      scripts.push(st.scripts);
+      dates.push(...st.dates);
       story = true;
     }
     // page() prints the newest of the dates it is given.

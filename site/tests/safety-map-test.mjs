@@ -1296,4 +1296,23 @@ test("a story page with several blocks draws one map, and each block's steps mov
   assert.equal(parts["[data-chart]"].parent, stage);
 });
 
+// The Muni map tells a story through the same block (src/muni-story.mjs): its steps fill from its own data, a step that
+// names a line or a metric the map lacks stops the build, and a page with it carries its scripts, not the Street
+// Safety map's.
+const { storyAssets } = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
+test("a Muni story fills its figures from its own data and checks each step's state", () => {
+  const pub = fs.readFileSync(path.join(ROOT, "site/content/transportation/muni/story.md"), "utf8");
+  const { text, stories, maps } = mapStories(pub, "muni/story.md");
+  assert.equal(stories, 1);
+  assert.deepEqual(maps, ["muni"]);
+  assert.ok(!/\{\{\s*map\./.test(text), "every figure filled");
+  assert.equal(text.split('class="sm-step"').length - 1, 6);
+  const bad = (state) => `<MapStory map="muni">\n<MapStep state={{${state}}}>\n\nx\n\n</MapStep>\n</MapStory>\n`;
+  assert.throws(() => mapStories(bad('"metric": "speed"'), "t.md"), /metric "speed"/);
+  assert.throws(() => mapStories(bad('"lines": ["99 Nowhere"]'), "t.md"), /99 Nowhere/);
+  const a = storyAssets(maps);
+  assert.ok(a.scripts.includes("/embed/muni/peak.js") && !a.scripts.includes("SafetyMap.create"));
+  assert.match(a.dates[0], /^\d{4}-\d{2}-\d{2}$/);
+});
+
 console.log(`safety-map-test: ${n} passed`);

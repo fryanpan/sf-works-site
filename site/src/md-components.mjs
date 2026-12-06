@@ -190,7 +190,7 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
     framed.push(name);
     return `<iframe class="md-embed" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
   });
-  return { text: out, framed: [...new Set(framed)], stories: story.stories, galleries };
+  return { text: out, framed: [...new Set(framed)], stories: story.stories, maps: story.maps, galleries };
 }
 
 // Sizes each frame to the height its page reports.

@@ -11,12 +11,22 @@
 //     The view runs twice: on the packed files the public site serves (tests/fixtures/convenience-map-routes-packed/,
 //     the same two blocks through tools/travel/convenience-routes-pack.py), every trip type, and on the plain files the
 //     board copy serves, one trip type.
+//   - Convenience map on the dev server (scripts/dev-render.mjs, the board's staging copy): opened
+//     with a block in its address, then a tap on another block, and each draws its route. The route files come from
+//     the packed fixtures, stamped as the page's own build.
 //   - Convenience map and comfort map as published: load, tap the map, and the panel fills.
 //   - Convenience map, one trip type: each of Bike only, Walk only and the car switch recolours the blocks.
 //   - Their controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense
 //     them on mobile when I scroll down"): scrolled past them, a bar of 44 px or less at the top names the current
 //     choices, and a tap opens the full controls; on a laptop the bar never shows. The comfort map's time of day
 //     picker shows each period's hours, "Weekday PM peak (3:30 to 6:30 pm)" (lib/traffic_periods.py label()).
+//   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
+//     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
+//     level ... No need to show stairways separately"): seven classes whose counts sum to the scored blocks and
+//     corners, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it in
+//     the URL; no stairway entry; the colours' lightness falls at every step and the two ends differ by 0.35 or more.
+//   - The comfort map's When menu on a laptop (Bryan, 2026-12-06: "The When dropdown has too many
+//     wrapping options on desktop"): each period, picked, shows whole on one line of the menu.
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
 // tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] (both by default). Needs Playwright's
@@ -24,6 +34,7 @@
 
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit, devices } from "playwright";
@@ -59,8 +70,22 @@ for (const [dir, fix] of [[RV, FIX], [RV + "-stale", FIX], [RVP, FIX_PACKED]]) {
   for (const [p, f] of files) if (p.startsWith(cm.path + "/rows/")) add(dir + p.slice(cm.path.length), f.body, "application/json");
   for (const f of fs.readdirSync(nodePath.join(fix, "routes"))) add(dir + "/routes/" + f, fs.readFileSync(nodePath.join(fix, "routes", f)), "application/json");
 }
-const server = http.createServer((req, res) => {
-  const f = files.get(decodeURIComponent(new URL(req.url, "http://x").pathname));
+// the dev server's renderer under /dev, with the packed fixtures as its route files, stamped as the page's build
+const DEV = "/dev", DEV_ROUTES = fs.mkdtempSync(nodePath.join(os.tmpdir(), "cm-dev-routes-"));
+for (const f of fs.readdirSync(nodePath.join(FIX_PACKED, "routes"))) fs.copyFileSync(nodePath.join(FIX_PACKED, "routes", f), nodePath.join(DEV_ROUTES, f));
+const ROUTES_V = JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "convenience-map", "routes.json"), "utf8")).v;
+fs.writeFileSync(nodePath.join(DEV_ROUTES, "version.json"), JSON.stringify({ v: ROUTES_V }));
+process.env.CONVENIENCE_ROUTES_DIR = DEV_ROUTES;
+const devRender = await import("../scripts/dev-render.mjs");
+const server = http.createServer(async (req, res) => {
+  const pathname = new URL(req.url, "http://x").pathname;
+  if (pathname.startsWith(DEV + "/")) {
+    const r = await devRender.respond(new Request("http://x" + req.url.slice(DEV.length) + (req.url.includes("?") ? "&" : "?") + "noreload"));
+    res.writeHead(r.status, { "content-type": r.headers.get("content-type") || "text/plain" });
+    res.end(Buffer.from(await r.arrayBuffer()));
+    return;
+  }
+  const f = files.get(decodeURIComponent(pathname));
   if (!f) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { "content-type": f.type, "cache-control": "no-store" });
   res.end(f.body);
@@ -152,6 +177,34 @@ async function routeView(browser, prof, dir, onlyKinds) {
   await page.goto(BASE + RV + "-stale/?kind=grocery&block=0303013002");
   await page.waitForFunction(() => /updated since/.test(document.getElementById("panel").innerText), null, { timeout: 20000 }).catch(() => {});
   check(/updated since/.test(await page.$eval("#panel", (e) => e.innerText)), `${prof.label}: a page older than its route files asks for a reload`);
+  await page.close();
+}
+
+// the dev server (the board's staging copy) serves the route files: the block in the address draws its route, and so
+// does a block tapped after it (Bryan, 2026-12-06: "Showing routing when I choose a census tract
+// doesn't work?")
+async function devServerRoutes(browser, prof) {
+  check(cm.routesOn, `the convenience map draws routes (data/convenience-map/routes.json matches its blocks)`);
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + DEV + cm.path + "/?kind=caltrain&block=0171022002");
+  await page.waitForFunction(() => document.getElementById("map").sfGL && document.getElementById("map").sfGL.sfLoaded, null, { timeout: 120000 });
+  const routeIn = () => page.waitForFunction(() => /Census block/.test(document.getElementById("panel").innerText) && !/Loading the route/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
+  await routeIn(); await settle(page);
+  let panel = await page.$eval("#panel", (e) => e.innerText);
+  check(!/didn't load|updated since/.test(panel), `${prof.label} dev server: the address's block loads its route (${panel.replace(/\s+/g, " ").slice(0, 80)})`);
+  check(await rendered(page, ROUTE_LAYERS) > 0, `${prof.label} dev server: the address's block draws its route`);
+  const pt = await blockPoint(page, 3261);
+  check(pt, `${prof.label} dev server: block 3261 is on the map`);
+  if (pt) {
+    await tapAt(page, prof, pt);
+    await page.waitForFunction(() => /0303013002/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
+    await routeIn(); await settle(page);
+    panel = await page.$eval("#panel", (e) => e.innerText);
+    check(/0303013002/.test(panel) && !/didn't load|updated since/.test(panel), `${prof.label} dev server: the tapped block loads its route (${panel.replace(/\s+/g, " ").slice(0, 80)})`);
+    check(await rendered(page, ROUTE_LAYERS) > 0, `${prof.label} dev server: the tapped block draws its route`);
+  }
+  check(!errors.length, `${prof.label} dev server: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
 
@@ -257,14 +310,87 @@ async function periodHours(browser, prof) {
   const opts = await page.$$eval("#tod option", (o) => o.map((x) => x.textContent));
   for (const w of ["Weekday AM peak (6 to 9 am)", "Weekday PM peak (3:30 to 6:30 pm)", "Weekday night (10 pm to 6 am)"]) check(opts.includes(w), `${prof.label}: the When picker offers "${w}" (${opts.join(" | ")})`);
   check(opts.every((t) => /^[A-Z][^()]+ \([^()]+\)$/.test(t)), `${prof.label}: every period names its hours`);
+  if (!prof.touch) {
+    // each option, picked: the menu stays one line high and its words fit inside it, less the arrow
+    const fits = await page.evaluate(async () => {
+      const sel = document.getElementById("tod"), cs = getComputedStyle(sel), ctx = document.createElement("canvas").getContext("2d");
+      await document.fonts.ready;
+      ctx.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+      const room = sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 20, lineH = parseFloat(cs.fontSize) * 1.6;
+      return [...sel.options].map((o) => ({ t: o.label, w: Math.round(ctx.measureText(o.label).width), room: Math.round(room), h: sel.getBoundingClientRect().height, lineH, white: cs.whiteSpace }));
+    });
+    for (const f of fits) check(f.w <= f.room && f.h <= f.lineH + 16, `${prof.label}: the When menu shows "${f.t}" on one line (${f.w} of ${f.room} px, ${f.h} px high)`);
+  }
   await page.close();
 }
 
+// OKLab lightness of a CSS rgb() colour
+function okL(css) {
+  const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b, m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
+  return 0.2104542553 * Math.cbrt(l) + 0.793617785 * Math.cbrt(m) - 0.0040720468 * Math.cbrt(s);
+}
+async function comfortScale(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + comfort.path + "/?mode=bike");
+  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+  // the scored totals from the data the page reads (blocks.json carries the default time of day): a block whose two
+  // directions differ for biking is drawn, and counted, once per direction
+  const tot = await page.evaluate(async () => {
+    const b = await (await fetch("blocks.json")).json(), c = await (await fetch("corners.json")).json();
+    return { bike: b.bike.reduce((s, p) => s + (p ? (p.length > 1 ? p.length : 1) : 0), 0), walk: b.walk.filter((v) => v != null).length,
+      cbike: c.bike.filter((v) => v != null).length, cwalk: c.walk.filter((v) => v != null).length };
+  });
+  const legend = () => page.evaluate(() => ({
+    cells: [...document.querySelectorAll("#scale .sc-c")].map((e) => getComputedStyle(e).backgroundColor),
+    blocks: [...document.querySelectorAll("#scale .sc-n:not(.c)")].map((e) => +e.dataset.n),
+    corners: [...document.querySelectorAll("#scale .sc-n.c")].map((e) => +e.dataset.n),
+    text: document.querySelector(".keys").innerText,
+  }));
+  const sum = (a) => a.reduce((s, v) => s + v, 0);
+  let L = await legend();
+  check(L.cells.length === 7, `${prof.label}: the comfort scale has 7 classes (${L.cells.length})`);
+  check(L.blocks.length === 7 && sum(L.blocks) === tot.bike, `${prof.label}: biking, the block counts sum to the ${tot.bike} scored blocks (${L.blocks.join(", ")})`);
+  check(L.corners.length === 7 && sum(L.corners) === tot.cbike, `${prof.label}: biking, the corner counts sum to the ${tot.cbike} scored corners (${L.corners.join(", ")})`);
+  check(!/stair/i.test(L.text), `${prof.label}: no stairway entry on the biking map`);
+  const ls = L.cells.map(okL);
+  check(ls.every((v, k) => k === 0 || v < ls[k - 1]), `${prof.label}: the scale's lightness falls at every step (${ls.map((v) => v.toFixed(2)).join(", ")})`);
+  check(ls[0] - ls[6] >= 0.35, `${prof.label}: the two ends differ in lightness by 0.35 or more (${(ls[0] - ls[6]).toFixed(2)})`);
+  // the slider, from the keyboard: four steps up is 70% or more
+  const shares = () => page.evaluate(async () => {
+    const map = document.getElementById("map").sfGL;
+    map.jumpTo({ center: [-122.44, 37.76], zoom: 12 });
+    await new Promise((ok) => map.once("idle", ok));
+    return { b: map.queryRenderedFeatures({ layers: ["bike"] }).map((f) => f.properties.s), c: map.queryRenderedFeatures({ layers: ["corners"] }).map((f) => f.properties.b) };
+  });
+  const before = await shares();
+  check(before.b.some((s) => s < 700), `${prof.label}: at first the map draws blocks under 70%`);
+  await page.focus("#lvl");
+  for (let k = 0; k < 4; k++) await page.keyboard.press("ArrowRight");
+  await settle(page, 600);
+  const after = await shares();
+  check(after.b.length > 0 && after.b.every((s) => s >= 700), `${prof.label}: the slider at 70% leaves only blocks at 70% or more (${after.b.length} drawn, lowest ${Math.min(...after.b)})`);
+  check(after.c.every((s) => s >= 700), `${prof.label}: and only corners at 70% or more (lowest ${Math.min(...after.c)})`);
+  check(new URL(page.url()).searchParams.get("min") === "70", `${prof.label}: the level is in the URL (${page.url()})`);
+  check(/70% or more/.test(await page.$eval("#sc-say", (e) => e.innerText)), `${prof.label}: the scale says what it shows`);
+  // walking: the counts follow the mode
+  await tapEl(page, prof, page.locator("#m-walk"));
+  await settle(page, 600);
+  L = await legend();
+  check(sum(L.blocks) === tot.walk && sum(L.corners) === tot.cwalk, `${prof.label}: walking, the counts sum to the ${tot.walk} blocks and ${tot.cwalk} corners (${L.blocks.join(", ")} / ${L.corners.join(", ")})`);
+  check(!errors.length, `${prof.label} comfort scale: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// node tests/map-pages-browser-test.mjs [chromium|webkit] [dev-routes]: the second argument runs only the dev server check
 const which = process.argv[2] ? [process.argv[2]] : Object.keys(PROFILES);
 for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
+  await devServerRoutes(browser, prof);
+  if (process.argv[3] === "dev-routes") { await browser.close(); continue; }
   await routeView(browser, prof, RVP);                 // the packed files the public site serves, every trip type
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
@@ -273,8 +399,10 @@ for (const name of which) {
   await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);
   await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod", "#dist"]);
   await periodHours(browser, prof);
+  await comfortScale(browser, prof);
   await browser.close();
 }
 server.close();
+fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
 console.log(`${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

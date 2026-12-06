@@ -854,8 +854,10 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   var painted = null;
   function paint() {
     if (!ready) return;
-    var key = S.kind + "|" + S.mode + "|" + (S.district || 0);
-    if (key !== painted) {   // colours change only with the trip or mode, so the source is rebuilt only then
+    // colours change only with these (the trip, the checked modes, the car switch, the time of day, the district), so
+    // the source is rebuilt only then
+    var key = [S.kind, S.mode, C.mask, C.car ? 1 : 0, S.period, S.district || 0].join("|");
+    if (key !== painted) {
       painted = key;
       feats.forEach(function (f, i) { f.properties.c = colorOf(i); });
       map.getSource("b").setData(sfMap.collection(feats));

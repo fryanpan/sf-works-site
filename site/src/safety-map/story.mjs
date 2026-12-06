@@ -27,6 +27,10 @@
 // bottom of the screen on a phone, with a full screen of map between one card and the next. The key and its headline
 // sit bottom-left on a wide screen, the corner chart bottom-right, and a step may set the chart with `chart: {id}`.
 //
+// Each map is an entry in MAPS: the Street Safety map here, and the Walking and Biking Comfort Map from
+// src/comfort-map/story.mjs, which frames the full map and sets its state per step. An entry gives its figures,
+// its stage, the attributes its block carries, and the head and scripts a page with it needs once (storyAssets()).
+//
 // A page with several blocks of one map builds that map once. The first block holds the stage and the later blocks
 // an empty frame; as the reader scrolls, the stage moves into the block on screen and shows its step. Five maps on
 // the HIN story held 242 MB in headless Chrome against 61 MB for one (the Street Safety map review, 2026-11-19).
@@ -36,6 +40,7 @@ import { esc } from "../html.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
 import { STORY as MUNI } from "../muni-story.mjs";
+import { MAP as COMFORT } from "../comfort-map/story.mjs";
 
 // The maps a story may name. Each gives the figures its steps may print, the date its data was read, its stage (the
 // map and whatever sits on it, drawn once a page), the attributes its block carries, and what a page with it carries
@@ -50,6 +55,7 @@ const MAPS = {
     head: `${KIT_HEAD}\n${MAP_CSS}`, scripts: () => `${inlineData()}\n${SCRIPT}\n${CHART_SCRIPT}\n${STORY_SCRIPT}`,
   },
   muni: MUNI,
+  comfort: COMFORT,
 };
 
 // The index just past the "{...}" or "[...]" that opens at i, skipping brackets inside JSON strings, or -1.
@@ -98,7 +104,7 @@ const FIGURE = /\{\{\s*map\.(\w+)(?:\s*-\s*map\.(\w+))?\s*\}\}/g;
 export function fillFigures(md, figures, owner) {
   return md.replace(FIGURE, (_, a, b) => {
     for (const k of [a, b]) {
-      if (k !== undefined && typeof figures[k] !== "number") throw new Error(`${owner}: {{ map.${k} }} names no figure in map.json's meta.figures`);
+      if (k !== undefined && typeof figures[k] !== "number") throw new Error(`${owner}: {{ map.${k} }} names no figure the map's data gives`);
     }
     return (b === undefined ? figures[a] : figures[a] - figures[b]).toLocaleString("en-US");
   });
@@ -122,8 +128,9 @@ export function mapStories(text, owner) {
       if (m.check) m.check(s.state, owner);
       return `<div class="sm-step" data-step="${k}" data-state="${esc(JSON.stringify(s.state))}"><div class="sm-step-card">${marked.parse(fillFigures(s.md, figures, owner))}</div></div>`;
     });
-    // The first block of each map carries the stage; later blocks an empty frame.
-    const stage = staged.has(name) ? "" : m.stage;
+    // The first block of each map carries the stage; later blocks an empty frame. A map that frames its own page
+    // (eachBlock) gives every block its own stage, since moving a frame reloads it.
+    const stage = staged.has(name) && !m.eachBlock ? "" : m.stage;
     staged.add(name);
     return `<div class="sm-story" data-story="${name}"${m.attrs}><div class="sm-story-graphic sm-stage">${stage}</div>` +
       `<div class="sm-story-steps">${steps.join("")}</div></div>`.replace(/\n+/g, " ");

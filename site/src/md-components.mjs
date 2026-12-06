@@ -14,6 +14,8 @@
 //   <MapStory map="street-safety"><MapStep state={{...}}>...</MapStep></MapStory>
 //       the Street Safety map pinned beside the text, stepping through each
 //       step's state as the reader scrolls (src/safety-map/story.mjs).
+//       map="comfort" does the same with the Walking and Biking Comfort
+//       Map (src/comfort-map/story.mjs).
 //   <ToolGallery items={[{"label": "...", "image": "images/x.webp", "frame": "https://...", "href": "https://...", "caption": "..."}]} />
 //       a row of thumbnails, each titled above a picture of a tool or chart
 //       beside the doc. Tapping one opens the live chart or tool (`frame`, a

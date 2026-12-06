@@ -25,7 +25,7 @@ Yet, when we work on street safety through programs like [Vision Zero](https://w
   options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 760, "height": 290, "marginLeft": 8, "marginRight": 8, "marginTop": 8, "marginBottom": 8, "x": {"axis": null, "domain": [-56, 335]}, "y": {"axis": null, "domain": [0, 6], "reverse": true}}}
 />
 
-Severe injuries and deaths are a serious problem, and they have a large economic impact; however, if we look at the broader economic costs caused by San Francisco’s transportation network [(detailed report)](part-1/economic-costs.mdx), there are other major challenges:
+Severe injuries and deaths are a serious problem, and they have a large economic impact; however, if we look at the broader economic costs caused by San Francisco’s transportation network [(detailed report)](part-1/economic-costs.mdx), we have other major challenges:
 
 <PlotChart
   title="Economic Costs of San Francisco's Transportation Network"
@@ -34,7 +34,7 @@ Severe injuries and deaths are a serious problem, and they have a large economic
   options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 640, "height": 200, "marginLeft": 250, "marginRight": 110, "marginTop": 8, "marginBottom": 36, "x": {"label": "Billions of dollars a year (2024 $)", "labelAnchor": "left", "labelArrow": false, "grid": true, "tickSize": 0, "domain": [0, 2]}, "y": {"label": null, "domain": ["KSI collisions", "All other collisions", "Health impacts from inactivity", "Other: congestion, climate, air, noise"], "tickSize": 0}}}
 />
 
-Less severe collisions (with minor injuries or no injuries) cost almost as much in medical costs, lost productivity, and property damage.  Also, when people don’t have a way to bike, walk, or take transit that feels safe and convenient enough, they’re forced to drive.  As a result, compared to a world where SF meets its own climate goal of 9.3 car miles a person a day,^[[Ordinance 59-26](https://sfgov.legistar.com/LegislationDetail.aspx?ID=7933666&GUID=FBEC8581-1F91-4488-A32F-5037BB44D70D&FullText=1), Environment Code §902(b)(3): "By 2030, achieve a 25% reduction in per-capita vehicle miles traveled". 9.3 is SF Environment's 2030 figure in its [March 2026 status sheet](https://www.sfenvironment.org/files/2026-03/Item%2008.%20SF%20CAP%20Update%20Sector%20Goals%20%26%20Current%20Status.pdf). If the trips that switch are average SF car trips, about 5.7 miles, 40% of trips by car meets it whether today is SF Environment's 12 miles a person a day or SFCTA's 11.16.] which takes car trips from today's 53%^[SFCTA, [Congestion Management Program 2025](https://www.sfcta.org/reports/congestion-management-program-2025), Fig. 4-42: weekday trips to, from and within SF by adults, counting drivers, passengers and ride-hail, 52.5% by car. For trips that start and end inside SF, the car share is 44% (Fig. 4-40).] to 40%, we have an extra $1.5 billion a year in public health costs due to early deaths from illnesses like heart disease and stroke.  Plus, we take on hundreds of millions of dollars in other costs from congestion, climate change, air quality, and noise.
+Less severe collisions (with minor injuries or no injuries) cost almost as much in medical costs, lost productivity, property damage, and quality-adjusted life years lost.  Also, when people don’t have a way to bike, walk, or take transit that feels safe and convenient enough, they’re forced to drive.  As a result, compared to a world where SF meets its own climate goal of 9.3 car miles a person a day,^[[Ordinance 59-26](https://sfgov.legistar.com/LegislationDetail.aspx?ID=7933666&GUID=FBEC8581-1F91-4488-A32F-5037BB44D70D&FullText=1), Environment Code §902(b)(3): "By 2030, achieve a 25% reduction in per-capita vehicle miles traveled". 9.3 is SF Environment's 2030 figure in its [March 2026 status sheet](https://www.sfenvironment.org/files/2026-03/Item%2008.%20SF%20CAP%20Update%20Sector%20Goals%20%26%20Current%20Status.pdf). If the trips that switch are average SF car trips, about 5.7 miles, 40% of trips by car meets it whether today is SF Environment's 12 miles a person a day or SFCTA's 11.16.] which takes car trips from today's 53%^[SFCTA, [Congestion Management Program 2025](https://www.sfcta.org/reports/congestion-management-program-2025), Fig. 4-42: weekday trips to, from and within SF by adults, counting drivers, passengers and ride-hail, 52.5% by car. For trips that start and end inside SF, the car share is 44% (Fig. 4-40).] to 40% or less, we have an extra $1.5 billion a year in public health costs due to early deaths from inactivity that leads to heart disease and stroke.  Plus, we take on hundreds of millions of dollars in other costs from congestion, climate change, air quality, and noise.
 
 In short, both our community feedback and economic models say we should pursue a broader vision of how transportation can improve the health and safety of our city and the world at large.  That's why in the rest of this whitepaper we focus on how to go after this goal:
 
@@ -42,7 +42,7 @@ In short, both our community feedback and economic models say we should pursue a
 >
 > Make biking, walking, and transit feel safe and convenient enough for people of all ages and abilities, so they have the freedom to choose not to drive.
 
-Hopefully, we can also make driving safer and less stressful while satisfying the needs of other stakeholders like the SF Fire Department.  In any community-wide project, we want to create enough opportunity and benefit for a big enough constituency of drivers and local business owners to outweigh the fear of loss and change.  
+Hopefully, we can also make driving safer and less stressful while satisfying the needs of other stakeholders like the SF Fire Department.  In any community-wide project, we want to create enough opportunity and benefit for a big enough constituency of drivers and local business owners to outweigh the fear of loss and change.  Yet we want these changes to fit in a limited budget and be possible to roll out in months, to avoid “everything bagels” that never get fully baked.
 
 To do this, let’s start by getting a more accurate, holistic picture of safety and convenience by studying the following:
 
@@ -79,7 +79,7 @@ We use different stress models for biking vs. walking.  Pedestrians in SF have p
 
 We calibrated our bike comfort model to give results similar to BCI on how comfortable each street type feels. And unlike BCI, we also keep intersection-level stress scores separate from street segments.  This helps show that even if the middle of a block is low-stress, intersections can still be uncomfortable for most (like on the Valencia bikeway during rush hour in the dark).  We also deliberately did not include factors like slope (e-bikes are making this less relevant over time), but we could extend our model later.
 
-Our walking model, based on S. U. Jensen’s Danish ratings of real streets^[S. U. Jensen, [blocks, 2007](https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf); [crossings, 2012](https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf).] and the USDOT Highway Capacity Manual’s pedestrian model at signals,^[[Huff and Liggett 2014](https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf).] also focuses mainly on intersections.
+Our walking model, based on S. U. Jensen’s Danish ratings of real streets^[S. U. Jensen, [blocks, 2007](https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf); [crossings, 2012](https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf).] and the USDOT Highway Capacity Manual’s pedestrian model at signals,^[[Huff and Liggett 2014](https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf).] also focuses mainly on intersections.  We take into account factors like traffic volume, number of lanes to cross, and adequate crossing time (e.g. for seniors and kids) to estimate stress.
 
 For more details about our comfort model, see [About Comfort Score](part-1/comfort-score.mdx). Using our comfort models, we made the map below (See [here](https://sf-works.org/transportation/comfort-map/) for the full map)
 
@@ -89,21 +89,21 @@ For more details about our comfort model, see [About Comfort Score](part-1/comfo
 >
 > From reviewing our stress framework, here's what we learned:
 >
-> - **Pedestrians** mainly experience high stress at intersections
+> - **Pedestrians** mainly experience high stress at intersections that go beyond the HIN
 >   - Mid-block, they are largely well separated and experience low stress on wide enough sidewalks(except in cases where cars park on sidewalks, which we could not account for yet)
 > - **Bikers** have few good paths that connect them across the whole city, especially during peak hours
->   - Even good bikeways like Valencia (> 80% comfortable mid-block) Have high-stress intersections during peak hours that make biking uncomfortable for most
+>   - Even good bikeways like Valencia (> 80% comfortable mid-block) have high stress intersections
 
 ## Transit Stress Framework: Where and When are Delays and Crowding Happening?
 
-From research, we know that time spent on a bus or train that’s on time and not crowded is reasonably stress-free -- about as calm as driving or biking in a lush park.
+From research, we know that time spent on a bus or train that’s on time and not crowded is reasonably stress-free — every minute spent on a crowded bus or train or waiting longer than expected at the stop feels twice as bad as a minute riding smoothly without crowding.
 
 Notes on our transit model (for drafting):
 
 - **How we time a Muni trip.** We route every trip on [SFMTA's published schedule](https://www.sfmta.com/reports/gtfs-transit-data) and OpenStreetMap with Conveyal's R5 router, the open-source engine many transit agencies use. We take the median over departures every minute from 8:00 to 8:59 am on a weekday. A Muni trip has to ride Muni at least once, even where walking is faster.
 - **What the time includes.** It runs door to door: the walk to the stop, the real wait for the bus, the ride, any transfer, and the walk from the last stop.
 - **Comfort of the walk.** Each walk leg to and from a stop is scored on the same comfort tiers as a walking trip, so a stop across a stressful crossing counts against the trip.
-- Late and crowded buses. We add each line's real excess wait from our Muni wait analysis for the hour you board, and count crowded rides with MTC's crowding penalty. Light rail and cable cars don't report crowding, so they get none.
+- Late and crowded buses. We add each line's real excess wait from our Muni wait analysis for the hour you board, and count each minute of a crowded ride as 1.4 minutes, from our 511 crowding readings. Light rail and cable cars don't report crowding, so they get none.
 - **Not yet covered.** Muni trips to an assigned school or to a job outside SF aren't scored. Neither is how stressful the ride itself feels.
 - **Source needed.** The claim that an on-time, uncrowded ride is about as calm as driving or biking through a park needs its citation.
 

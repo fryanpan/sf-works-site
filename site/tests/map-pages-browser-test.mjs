@@ -167,7 +167,7 @@ async function routeView(browser, prof, dir, onlyKinds) {
 
 // The comfort map's layer stack (Bryan, 2026-12-06: "first HIN. Then on top of that all injuries
 // involving that mode. And then on top of that our stress map", traffic and speed in one layer, and the all-ages bike
-// network with Slow Streets on top) and its three corner styles with Advanced (thread p7u4znv0tyza).
+// network with Slow Streets on top) and its three corner styles with Advanced.
 async function comfortLayers(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));

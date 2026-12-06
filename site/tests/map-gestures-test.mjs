@@ -3,8 +3,9 @@
 // an embed) the wheel and one finger scroll the page; on a tool page (<body data-map-tool>) the wheel zooms the map
 // (Bryan, 2026-12-06: "Why doesn't the mouse wheel zoom the map?"); and in a frame a board doc draws (cw-embed=1)
 // one finger moves the map, where the board's own "Tap to interact" already guards the scroll. The board's staging
-// app shows a whole page in a cw-frame=1 frame, which is the page as the site serves it.
-// Then that each tool page's HTML carries the mark and the article pages don't.
+// app shows a whole page in a cw-frame=1 frame, which is the page as the site serves it. A tool page here is one whose
+// map fills the viewport; a tool that scrolls past its map keeps the guard.
+// Then that each full-screen tool page carries the mark and every page that scrolls past its map does not.
 //
 //   node site/tests/map-gestures-test.mjs
 import assert from "node:assert/strict";
@@ -51,21 +52,27 @@ const cases = [
 ];
 for (const [o, want, why] of cases) assert.equal(o.cooperativeGestures, want, why);
 
-// The pages: every full-screen tool marks its <body>; an article, a story and an embed don't.
+// The pages. Plain wheel zoom only where the map fills the viewport and the page doesn't scroll past it; a page
+// that scrolls past its map keeps Ctrl or Cmd for the wheel, as Google's own rule for embedded maps does.
 const TOOL = /<\/head>\s*<body[^>]*\sdata-map-tool[\s=>]/;
-const render = async (mod, fn = "render") => (await import(pathToFileURL(path.join(SITE, "src/pages", mod + ".mjs")).href))[fn]();
-const tools = ["transportation-street-safety", "transportation-comfort-map", "transportation-convenience-map",
-  "transportation-side-street-traffic", "transportation-street-roles", "transportation-muni-lines",
-  "transportation-muni-area-planner", "transportation-muni-optimizer", "transportation-projects"];
-for (const t of tools) assert.match(await render(t), TOOL, `${t} is a tool page, so the wheel zooms its map`);
-const lineMod = await import(pathToFileURL(path.join(SITE, "src/pages/transportation-muni-line.mjs")).href);
-const linePages = (await lineMod.pages()).filter((p) => /\.html$/.test(p.file) && typeof p.html === "string");
-assert.ok(linePages.length > 0, "the Muni line pages render");
-for (const p of linePages) assert.match(p.html, TOOL, `${p.path} is a tool page`);
-const articles = ["embed-street-safety", "transportation-community-plans", "daily-trips", "neighborhood-travel"];
-for (const a of articles) {
-  const html = await render(a);
+const mod = (m) => import(pathToFileURL(path.join(SITE, "src/pages", m + ".mjs")).href);
+const fullScreen = ["transportation-street-safety", "transportation-comfort-map", "transportation-convenience-map",
+  "transportation-side-street-traffic"];
+for (const t of fullScreen) assert.match(await (await mod(t)).render(), TOOL, `${t}: the map fills the viewport, so the wheel zooms it`);
+const scrolling = ["transportation-street-roles", "transportation-muni-lines", "transportation-muni-area-planner",
+  "transportation-muni-optimizer", "transportation-projects", "embed-street-safety", "transportation-community-plans",
+  "daily-trips", "neighborhood-travel"];
+for (const a of scrolling) {
+  const html = await (await mod(a)).render();
   assert.ok(typeof html === "string" && html.includes("<body"), `${a} renders a page`);
-  assert.doesNotMatch(html, TOOL, `${a} sits in a scrolling page, so its map keeps the wheel guard`);
+  assert.doesNotMatch(html, TOOL, `${a}: the page scrolls past its map, so the wheel keeps its Ctrl or Cmd guard`);
 }
-console.log(`map-gestures-test: ${cases.length} option cases and ${tools.length + linePages.length + articles.length} pages pass`);
+// every Muni line page and every bike project page scrolls past its map too
+const subPages = [];
+for (const m of ["transportation-muni-line", "transportation-projects"]) {
+  const ps = (await (await mod(m)).pages()).filter((p) => /\.html$/.test(p.file) && typeof p.html === "string" && p.html.includes("<body"));
+  assert.ok(ps.length > 0, `${m}: its pages render`);
+  for (const p of ps) assert.doesNotMatch(p.html, TOOL, `${p.path}: the page scrolls past its map, so the wheel keeps its guard`);
+  subPages.push(...ps);
+}
+console.log(`map-gestures-test: ${cases.length} option cases and ${fullScreen.length + scrolling.length + subPages.length} pages pass`);

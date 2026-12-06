@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03",
+ "generated": "2026-12-05",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,14 +8,14 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-12-02",
-   "rows": 7582,
-   "jobs": 377
+   "queried": "2026-12-05",
+   "rows": 7587,
+   "jobs": 380
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-12-03"
+   "generated": "2026-12-05"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
   "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",

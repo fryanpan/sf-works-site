@@ -13501,7 +13501,7 @@ month,route,category,day,boardings
 2026-09,"T Third",Muni Metro,Weekday,27500
 2026-10,"1 California",Frequent Local,Saturday,14100
 2026-10,"1 California",Frequent Local,Sunday,10900
-2026-10,"1 California",Frequent Local,Weekday,19700
+2026-10,"1 California",Frequent Local,Weekday,19800
 2026-10,"12 Folsom/Pacific",Grid,Saturday,5900
 2026-10,"12 Folsom/Pacific",Grid,Sunday,4800
 2026-10,"12 Folsom/Pacific",Grid,Weekday,7900
@@ -13517,7 +13517,7 @@ month,route,category,day,boardings
 2026-10,"18 46th Avenue",Grid,Saturday,2900
 2026-10,"18 46th Avenue",Grid,Sunday,2300
 2026-10,"18 46th Avenue",Grid,Weekday,3100
-2026-10,"19 Polk",Grid,Saturday,4600
+2026-10,"19 Polk",Grid,Saturday,4700
 2026-10,"19 Polk",Grid,Sunday,4000
 2026-10,"19 Polk",Grid,Weekday,7400
 2026-10,"1X California Express",Specialized,Weekday,500
@@ -13530,7 +13530,7 @@ month,route,category,day,boardings
 2026-10,"23 Monterey",Grid,Saturday,1500
 2026-10,"23 Monterey",Grid,Sunday,1100
 2026-10,"23 Monterey",Grid,Weekday,2700
-2026-10,"24 Divisadero",Frequent Local,Saturday,9000
+2026-10,"24 Divisadero",Frequent Local,Saturday,9100
 2026-10,"24 Divisadero",Frequent Local,Sunday,6500
 2026-10,"24 Divisadero",Frequent Local,Weekday,11900
 2026-10,"25 Treasure Island",Connector,Saturday,1400
@@ -13539,14 +13539,14 @@ month,route,category,day,boardings
 2026-10,"27 Bryant",Grid,Saturday,3500
 2026-10,"27 Bryant",Grid,Sunday,3300
 2026-10,"27 Bryant",Grid,Weekday,5800
-2026-10,"28 19th Avenue",Frequent Local,Saturday,12600
+2026-10,"28 19th Avenue",Frequent Local,Saturday,12700
 2026-10,"28 19th Avenue",Frequent Local,Sunday,10100
 2026-10,"28 19th Avenue",Frequent Local,Weekday,12100
 2026-10,"28R 19th Avenue Rapid",Rapid Bus,Weekday,5400
 2026-10,"29 Sunset",Grid,Saturday,11500
 2026-10,"29 Sunset",Grid,Sunday,8900
 2026-10,"29 Sunset",Grid,Weekday,17900
-2026-10,"30 Stockton",Frequent Local,Saturday,13800
+2026-10,"30 Stockton",Frequent Local,Saturday,13900
 2026-10,"30 Stockton",Frequent Local,Sunday,10700
 2026-10,"30 Stockton",Frequent Local,Weekday,15300
 2026-10,"30X Marina Express",Specialized,Weekday,200
@@ -13591,7 +13591,7 @@ month,route,category,day,boardings
 2026-10,"49 Van Ness/Mission",Frequent Local,Weekday,37000
 2026-10,"5 Fulton",Grid,Saturday,14100
 2026-10,"5 Fulton",Grid,Sunday,12600
-2026-10,"5 Fulton",Grid,Weekday,5300
+2026-10,"5 Fulton",Grid,Weekday,5400
 2026-10,"52 Excelsior",Connector,Saturday,900
 2026-10,"52 Excelsior",Connector,Sunday,600
 2026-10,"52 Excelsior",Connector,Weekday,1900
@@ -13623,7 +13623,7 @@ month,route,category,day,boardings
 2026-10,"7 Haight/Noriega",Frequent Local,Saturday,12400
 2026-10,"7 Haight/Noriega",Frequent Local,Sunday,10200
 2026-10,"7 Haight/Noriega",Frequent Local,Weekday,13400
-2026-10,"8 Bayshore",Frequent Local,Saturday,23400
+2026-10,"8 Bayshore",Frequent Local,Saturday,23500
 2026-10,"8 Bayshore",Frequent Local,Sunday,18600
 2026-10,"8 Bayshore",Frequent Local,Weekday,19100
 2026-10,"8AX Bayshore A Express",Specialized,Weekday,3600

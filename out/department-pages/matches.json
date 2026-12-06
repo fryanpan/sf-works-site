@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02",
+ "generated": "2026-12-05",
  "method": "url, contract number, contract series with a shared street, name, the streets a title names, an acronym, or a contract number shared with another feed job; high and medium are linked. pageKind project is the job's own page, contract the department's page for its contract (a bid page), program a programme page listing it; only project and contract count as the job's page, and a job with neither may carry its closest official source",
  "published": {
   "Public Works": {
@@ -1698,7 +1698,7 @@
     "estStart": "Spring 2029",
     "estEnd": "Summer 2030",
     "blocks": 25,
-    "matchedBy": "PeopleSoft id 10041122, 89% of the job's blocks"
+    "matchedBy": "PeopleSoft id 10041122, 86% of the job's blocks"
    },
    "closest": {
     "url": "https://sfpublicworks.org/street-resurfacing",
@@ -3962,6 +3962,13 @@
    "pageKind": "project"
   },
   {
+   "id": "dotmaps:55659",
+   "name": "SFPW Yard Fuel Station Replacement",
+   "department": "Public Works",
+   "contracts": [],
+   "series": []
+  },
+  {
    "id": "dotmaps:56313",
    "name": "Japantown Buchanan Street Mall Sewer Replacement",
    "department": "Public Works",
@@ -5138,6 +5145,29 @@
    "detail": "the page is contract WW-754's bid",
    "ownDepartment": false,
    "pageKind": "contract"
+  },
+  {
+   "id": "dotmaps:69185",
+   "name": "K Ingleside Project",
+   "department": "SFMTA",
+   "contracts": [],
+   "series": [],
+   "url": "https://www.sfmta.com/projects/k-ingleside-rapid-project",
+   "title": "K Ingleside Rapid Project",
+   "pageDepartment": "SFMTA",
+   "pageStatus": null,
+   "method": "name",
+   "confidence": "medium",
+   "detail": "names share 2 of 3 distinctive words (ingleside, k)",
+   "ownDepartment": true,
+   "pageKind": "project"
+  },
+  {
+   "id": "dotmaps:69186",
+   "name": "N Judah - Irving/ 9th island",
+   "department": "SFMTA",
+   "contracts": [],
+   "series": []
   },
   {
    "id": "dotmaps:7980",

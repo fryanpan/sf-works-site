@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-04T04:58:43",
+ "generated": "2026-12-05T20:49:50",
  "years": "2019\u20132026",
  "terms": [
   "bikeway",
@@ -40,7 +40,7 @@
   "encroachment": 441,
   "street renaming": 17,
   "sidewalk widening": 72,
-  "streetscape": 583,
+  "streetscape": 584,
   "Slow Streets": 87,
   "car-free": 57,
   "street closure": 64,
@@ -1721,7 +1721,8 @@
     "street vacation"
    ],
    "foundBy": [
-    "street vacation"
+    "street vacation",
+    "streetscape"
    ]
   },
   {

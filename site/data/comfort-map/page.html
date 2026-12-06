@@ -165,13 +165,19 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   .dv { display: flex; flex-direction: column; }
   .dv-head { order: 1; } .dv-rows { order: 2; } .dv-img { order: 3; }
 }
-/* Layers (buildCtx()). */
+/* Layers (buildCtx()) and the corner style (cornerStyleControls(), Advanced). */
 .ctx .lyr-note { font-size: 11.5px; color: var(--muted); margin: -2px 0 6px; }
 .ctx label.sub-row { margin-left: 18px; }
 .ctx .tkey[hidden] { display: none; }
 .ctx .tkey { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); margin: 2px 0 0; flex-wrap: wrap; }
 .ctx .tkey i { display: inline-block; height: 8px; width: 16px; }
 .ctx .tkey b { display: inline-block; background: #4b6a8f; width: 18px; border-radius: 2px; }
+details.adv { margin: 6px 0 0; font-size: 12px; }
+details.adv > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 2px 0; }
+details.adv .ar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 34px; align-items: center; gap: 4px; margin: 3px 0; }
+details.adv .ar input { width: 100%; accent-color: var(--grey-dark); }
+details.adv .ar output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+details.adv button { font: inherit; font-size: 12px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); cursor: pointer; }
 /* the phone's compact control bar (compactControls()): hidden on a laptop, where the side column holds the controls */
 .cbar { display: none; }
 @media (max-width: 760px) {
@@ -209,6 +215,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
       <div class="scale" id="scale"></div>
       <p class="sc-say" id="sc-say"></p>
       <ul class="key" id="key-corners"></ul>
+      <div id="cstyle"></div>
       <h2>Layers</h2>
       <div class="ctx" id="ctx"></div>
     </div>
@@ -236,6 +243,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     <li>All-ages bike network: Class I paths, Class IV separated lanes and Slow Streets, from the bikeway data the scores use, drawn as two pink lines either side of the street.</li>
     <li>Bicycle Comfort Index (biking only): SFMTA and Toole Design's 2023 draft, 4 to 146. Darker is less comfortable; SFMTA's plan treats over 80 as comfortable for most riders.</li>
     <li>Map: streets and intersections, streets only, or intersections only.</li>
+    <li>Corners: three ways to draw the corners against the streets. Balanced keeps the street colours first at city zoom and brings the corners up as you zoom in; Stations draws each corner as a ring that breaks the street line, as transit maps draw stops; Corners first fades the streets and keeps the corners strong from city zoom. Advanced sets the dot size, how faint the dots are zoomed out, the zooms the fade runs between, the outline and the street width, and the page's link keeps them.</li>
   </ul>
   <p>District outlines are the city's current Supervisor Districts, drawn in the 2022 redistricting (<a href="https://data.sfgov.org/d/cqbw-m5m3" target="_blank" rel="noopener">DataSF cqbw-m5m3</a>).</p>
   <h2>Street imagery</h2>
@@ -481,6 +489,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     // min=70: show only the classes from 70% up
     var mq = BREAKS.indexOf(10 * +q.get("min"));
     if (mq >= 0) setLevel(mq + 1);
+    readStyleUrl(q);
     if (q.get("top") === "traffic" || q.get("top") === "none") setTop(q.get("top"));
     (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { id = CTX_ALIAS[id] || id; var el = document.getElementById("cx-" + id); if (el && !el.checked) { el.checked = true; toggleCtx(id, true); } });
     // Every view is in the query string (Bryan, 2026-12-01): mode, d, ctx, block or corner, img, z/lat/lng.
@@ -505,24 +514,38 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   }
 
   function cornerPaint(p) {
-    var scored = [">=", ["get", p], 0];
-    // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger.
-    // Bryan, 2026-12-06: "make the intersection level scores less prominent when zoomed out especially to avoid
-    // overplotting". At city zoom the dots are small and faint so the block colours read first; they grow and firm up
-    // through zoom 14 and reach their full size and strength at 15.
-    var size = p === "w" ? [[11, 1.1], [13, 2], [14, 4], [15, 7.5], [17, 10.5]] : [[11, 0.9], [13, 1.6], [14, 3], [15, 5], [17, 7]];
-    // Corners with no score wait until a neighbourhood is in view, so the city view shows only the scored ones.
-    var shown = ["any", scored, ["==", ["get", "st"], 1]];
-    var fade = ["interpolate", ["linear"], ["zoom"], 11, ["case", shown, 0.35, 0], 13, ["case", shown, 0.55, 0], 14, 0.85, 15, 1];
+    var scored = [">=", ["get", p], 0], sig = ["==", ["get", "st"], 1], V = styleVals(), ring = STYLES[cstyle].ring;
+    // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger than
+    // biking's. The size at each zoom is the style's, times the Advanced size; see STYLES for the three styles.
+    var size = (p === "w" ? CORNER_R.walk : CORNER_R.bike).map(function (zr) { return [zr[0], zr[1] * V.cs]; });
+    // Corners with no score wait until the fade is under way, so the city view shows only the scored ones.
+    var shown = ["any", scored, sig];
+    var f0 = Math.min(V.f0, V.f1 - 0.25), f1 = Math.max(V.f1, f0 + 0.25);
+    var fade = ["interpolate", ["linear"], ["zoom"], f0, ["case", shown, V.co, 0], f1, 1];
+    var radius = ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) {
+      return e.concat([zr[0], ["case", sig, zr[1] * 1.15, ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
+    }, []));
+    var unscoredFill = ["case", ["==", ["get", "st"], 2], "#c9cdd2", sig, "#ffffff", "rgba(255,255,255,0.6)"];
+    var greyStroke = ["case", sig, "#59626f", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"];
+    if (ring) {
+      // Stations: a white dot inside a ring in the comfort colour, as a transit map draws a stop over its line.
+      return {
+        "circle-radius": radius,
+        "circle-color": ["case", scored, "#ffffff", unscoredFill],
+        "circle-stroke-color": ["case", scored, colorExpr(p), greyStroke],
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) {
+          return e.concat([zr[0], ["case", scored, Math.max(0.8, zr[1] * 0.55 * V.cw), 1.2 * V.cw]]);
+        }, [])),
+        "circle-opacity": fade, "circle-stroke-opacity": fade,
+      };
+    }
     return {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) {
-        return e.concat([zr[0], ["case", ["==", ["get", "st"], 1], zr[1] * 1.15, ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
-      }, [])),
-      "circle-color": ["case", scored, colorExpr(p), ["==", ["get", "st"], 2], "#c9cdd2", ["==", ["get", "st"], 1], "#ffffff", "rgba(255,255,255,0.6)"],
+      "circle-radius": radius,
+      "circle-color": ["case", scored, colorExpr(p), unscoredFill],
       // Signals: a little larger, with a grey outline, so they read apart from uncontrolled corners without drowning them out.
-      "circle-stroke-color": ["case", ["==", ["get", "st"], 1], "#59626f", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "st"], 1], 0.3, scored, 0.2, 0.5],
-        14, ["case", ["==", ["get", "st"], 1], 1, scored, 0.6, 1.2], 17, ["case", ["==", ["get", "st"], 1], 1.8, scored, 0.8, 1.2]],
+      "circle-stroke-color": ["case", sig, "#59626f", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", sig, 0.5 * V.cw, scored, 0.35 * V.cw, 0.5],
+        14, ["case", sig, 1.6 * V.cw, scored, V.cw, 1.2], 17, ["case", sig, 3 * V.cw, scored, 1.4 * V.cw, 1.2]],
       "circle-opacity": fade,
       "circle-stroke-opacity": fade,
     };
@@ -541,8 +564,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     // The BCI layer and its checkbox are for biking only (Bryan, 2026-11-30).
     document.getElementById("lb-bci").style.display = m === "bike" ? "" : "none";
     map.setLayoutProperty("bci", "visibility", m === "bike" && document.getElementById("cx-bci").checked ? "visible" : "none");
-    var cp = cornerPaint(m === "walk" ? "w" : "b");
-    Object.keys(cp).forEach(function (k) { map.setPaintProperty("corners", k, cp[k]); });
+    applyCornerStyle();
     applyLevel();
     keys();
     if (picked) select(picked); else empty();
@@ -598,7 +620,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   }
 
   // ---- the URL: rewritten in place as the view changes, keeping keys this page doesn't own (cw-frame) ----
-  var OWN = ["mode", "t", "d", "lay", "min", "ctx", "top", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
+  var OWN = ["mode", "t", "d", "lay", "min", "ctx", "top", "cst", "cs", "co", "f0", "f1", "cw", "sw", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
   function writeUrl() { clearTimeout(urlT); urlT = setTimeout(writeUrlNow, 300); }
   function writeUrlNow() {
     if (!restored) return;
@@ -612,6 +634,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     var on = CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return !c.top && el && el.checked; }).map(function (c) { return c.id; });
     if (on.length) q.set("ctx", on.join(","));
     if (topLay !== "comfort") q.set("top", topLay);
+    writeStyleUrl(q);
     if (picked) q.set(picked.kind, picked.kind === "block" ? picked.i : picked.k);
     if (picked && imgPicked) q.set("img", imgPicked);
     if (moved) { var c = map.getCenter(); q.set("z", map.getZoom().toFixed(2)); q.set("lat", c.lat.toFixed(5)); q.set("lng", c.lng.toFixed(5)); }
@@ -633,6 +656,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   fullLink();
 
   function keys() {
+    document.getElementById("cstyle").hidden = lay === "streets" || topLay !== "comfort";
     document.getElementById("key-title").textContent = (mode === "walk" ? "Walking" : "Biking") + ": % of people comfortable";
     scaleLegend();
     var top = COLORS[COLORS.length - 1];
@@ -699,6 +723,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     }).join("");
     CTX.forEach(function (c) { document.getElementById("cx-" + c.id).addEventListener("change", function (e) { toggleCtx(c.id, e.target.checked); writeUrl(); }); });
     trafficKey();
+    cornerStyleControls();
   }
 
   function vis(id, on) { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none"); }
@@ -794,6 +819,74 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
     if (id === "vph") return setTop(on ? "traffic" : topLay === "traffic" ? "none" : topLay);
     if (id === "fac") return vis("fac", on);
     loadCtx().then(function () { vis(id, on); if (id === "inj") vis("inj-heat", on); });
+  }
+
+  // ---- intersections against streets: three styles and Advanced (Bryan, 2026-12-06, thread p7u4znv0tyza: "try
+  // different visual designs for showing intersections vs. streets ... give me advanced controls to tweak the visual
+  // layout"). research/notes/street-safety-2026-11/2026-12-06-map-layer-stacking.md in sf-works has the conventions.
+  // cs: dot size (times CORNER_R); co: dot opacity zoomed out; f0, f1: the zooms the fade runs between; cw: outline
+  // width; sw: street width (times STREET_W); so: street opacity (the style's own, no slider).
+  var CORNER_R = { walk: [[11, 1.6], [13, 2.8], [14, 4.5], [15, 7.5], [17, 10.5]], bike: [[11, 1.2], [13, 2], [14, 3.2], [15, 5], [17, 7]] };
+  var STREET_W = { walk: [[11, 1.1], [13, 2.2], [15, 4], [17, 7]], bike: [[11, 1.1], [13, 2], [15, 3], [16.5, 3], [18, 4]] };
+  var STYLES = {
+    // between the old map and PR 191: dots plain at city zoom over slightly thinner, softer streets, full strength by 13.5
+    balanced: { label: "Balanced", cs: 1.05, co: 0.75, f0: 11.5, f1: 13.5, cw: 0.5, sw: 0.8, so: 0.85 },
+    // a transit map's stops: a white dot ringed in the comfort colour, breaking the street line
+    stations: { label: "Stations", cs: 1, co: 0.5, f0: 12, f1: 14, cw: 1, sw: 0.9, so: 1, ring: 1 },
+    // the corners carry the story: strong from city zoom, the streets thinner and faded behind them
+    corners: { label: "Corners first", cs: 1.3, co: 1, f0: 11, f1: 12, cw: 0.6, sw: 0.55, so: 0.4 },
+  };
+  var ADV = [["cs", "Dot size", 0.3, 2.5, 0.05], ["co", "Dots zoomed out", 0, 1, 0.05], ["f0", "Fade starts, zoom", 10, 16, 0.25],
+    ["f1", "Fade ends, zoom", 11, 17, 0.25], ["cw", "Outline width", 0, 3, 0.1], ["sw", "Street width", 0.3, 2.5, 0.05]];
+  var cstyle = "balanced", adv = {};
+  function styleVals() {
+    var b = STYLES[cstyle], v = {};
+    Object.keys(b).forEach(function (k) { v[k] = k in adv ? adv[k] : b[k]; });
+    return v;
+  }
+  function applyCornerStyle() {
+    if (!map || !map.getLayer("corners")) return;
+    var cp = cornerPaint(mode === "walk" ? "w" : "b");
+    Object.keys(cp).forEach(function (k) { map.setPaintProperty("corners", k, cp[k]); });
+    var V = styleVals(), w = function (stops) { return ["interpolate", ["linear"], ["zoom"]].concat(stops.reduce(function (e, zr) { return e.concat([zr[0], zr[1] * V.sw]); }, [])); };
+    map.setPaintProperty("walk", "line-width", w(STREET_W.walk));
+    map.setPaintProperty("bike", "line-width", w(STREET_W.bike));
+    map.setPaintProperty("walk", "line-opacity", V.so);
+    map.setPaintProperty("bike", "line-opacity", V.so);
+  }
+  function cornerStyleControls() {
+    var el = document.getElementById("cstyle");
+    el.innerHTML = '<label class="dsel" style="margin:8px 0 0">Corners <select id="cst">' + Object.keys(STYLES).map(function (k) { return '<option value="' + k + '">' + STYLES[k].label + "</option>"; }).join("") + "</select></label>" +
+      '<details class="adv" id="adv"><summary>Advanced</summary>' + ADV.map(function (a) {
+        return '<label class="ar"><span>' + a[1] + '</span><input type="range" id="adv-' + a[0] + '" min="' + a[2] + '" max="' + a[3] + '" step="' + a[4] + '"><output id="ao-' + a[0] + '"></output></label>';
+      }).join("") + '<button type="button" id="adv-reset">Reset to the style</button></details>';
+    document.getElementById("cst").addEventListener("change", function (e) { setCornerStyle(e.target.value, {}); writeUrl(); });
+    ADV.forEach(function (a) {
+      document.getElementById("adv-" + a[0]).addEventListener("input", function (e) { adv[a[0]] = +e.target.value; syncAdv(); applyCornerStyle(); writeUrl(); });
+    });
+    document.getElementById("adv-reset").addEventListener("click", function () { setCornerStyle(cstyle, {}); writeUrl(); });
+    syncAdv();
+  }
+  function syncAdv() {
+    var V = styleVals();
+    document.getElementById("cst").value = cstyle;
+    ADV.forEach(function (a) { document.getElementById("adv-" + a[0]).value = V[a[0]]; document.getElementById("ao-" + a[0]).textContent = String(Math.round(V[a[0]] * 100) / 100); });
+  }
+  function setCornerStyle(k, a) {
+    cstyle = STYLES[k] ? k : "balanced";
+    adv = a || {};
+    syncAdv();
+    applyCornerStyle();
+  }
+  // URL: cst=stations, and any Advanced value that differs from the style's own (cs=1.4&f0=12)
+  function readStyleUrl(q) {
+    var a = {};
+    ADV.forEach(function (x) { var v = q.get(x[0]); if (v != null && v !== "" && isFinite(+v)) a[x[0]] = Math.max(x[2], Math.min(x[3], +v)); });
+    setCornerStyle(q.get("cst") || "balanced", a);
+  }
+  function writeStyleUrl(q) {
+    if (cstyle !== "balanced") q.set("cst", cstyle);
+    ADV.forEach(function (x) { if (x[0] in adv && adv[x[0]] !== STYLES[cstyle][x[0]]) q.set(x[0], adv[x[0]]); });
   }
 
   function setLay(v) {

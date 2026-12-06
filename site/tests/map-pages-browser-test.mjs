@@ -18,7 +18,8 @@
 //     choices, and a tap opens the full controls; on a laptop the bar never shows. The comfort map's time of day
 //     picker shows each period's hours, "Weekday PM peak (3:30 to 6:30 pm)" (lib/traffic_periods.py label()).
 //   - The comfort map's layers: the HIN, the selected mode's injuries, the comfort scores (or traffic and speed) and
-//     the all-ages bike network each draw, stack in that order, and the network draws Slow Streets.
+//     the all-ages bike network each draw, stack in that order, and the network draws Slow Streets; each corner style
+//     draws corners and streets, each Advanced slider changes the paint, and the URL keeps them.
 //   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
 //     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
 //     level ... No need to show stairways separately"): seven classes whose counts sum to the scored blocks and
@@ -166,7 +167,7 @@ async function routeView(browser, prof, dir, onlyKinds) {
 
 // The comfort map's layer stack (Bryan, 2026-12-06, thread lxxwxpqqqukr: "first HIN. Then on top of that all injuries
 // involving that mode. And then on top of that our stress map", traffic and speed in one layer, and the all-ages bike
-// network with Slow Streets on top).
+// network with Slow Streets on top) and its three corner styles with Advanced (thread p7u4znv0tyza).
 async function comfortLayers(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -212,6 +213,23 @@ async function comfortLayers(browser, prof) {
   await tick("cmf", true);
   await page.waitForFunction(() => !/top=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
   check(/top=/.test(page.url()) === false, `${prof.label}: the comfort scores are the URL's default (${page.url()})`);
+  // the corner styles: each draws corners and streets, and Advanced changes the paint
+  for (const st of ["balanced", "stations", "corners"]) {
+    await page.evaluate((st) => { const s = document.getElementById("cst"); s.value = st; s.dispatchEvent(new Event("change")); }, st);
+    r = await at(14.5, -122.4215, 37.762);
+    check(r.walk > 0 && r.corners > 0, `${prof.label}: the ${st} style draws streets and corners (${r.walk}, ${r.corners})`);
+  }
+  const paint = () => page.evaluate(() => { const m = document.getElementById("map").sfGL; return JSON.stringify([m.getPaintProperty("corners", "circle-radius"), m.getPaintProperty("corners", "circle-opacity"), m.getPaintProperty("corners", "circle-stroke-width"), m.getPaintProperty("walk", "line-width")]); });
+  for (const [k, v] of [["cs", 2], ["co", 0.2], ["f0", 13], ["f1", 16], ["cw", 2.5], ["sw", 2]]) {
+    const before = await paint();
+    await page.evaluate(([k, v]) => { const x = document.getElementById("adv-" + k); x.value = v; x.dispatchEvent(new Event("input")); }, [k, v]);
+    check((await paint()) !== before, `${prof.label}: Advanced ${k} changes the map's paint`);
+  }
+  await page.waitForFunction(() => /cs=2/.test(location.search), null, { timeout: 5000 }).catch(() => {});
+  check(/cst=corners/.test(page.url()) && /cs=2/.test(page.url()) && /sw=2/.test(page.url()), `${prof.label}: the style and Advanced values are in the URL (${page.url()})`);
+  await page.goto(page.url());
+  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+  check(await page.evaluate(() => document.getElementById("cst").value === "corners" && document.getElementById("adv-cs").value === "2"), `${prof.label}: a shared link restores them`);
   check(!errors.length, `${prof.label}: no script errors on the layers (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }

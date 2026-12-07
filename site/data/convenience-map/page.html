@@ -22,7 +22,10 @@ __MAP_HEAD__
 .sm canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .sm.key-cell { cursor: default; overflow: hidden; }
 label.pick, span.pick { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 3px; }
-select { width: 100%; font: inherit; font-size: 14px; padding: 7px 6px; border: 1px solid var(--grey-dark); border-radius: 6px; background: var(--paper); color: var(--ink); margin: 0 0 10px; }
+/* our own arrow, drawn at the right edge: Safari draws its native arrow inside the right padding, so the Where
+   picker's 54px of room for its clear button pushed the arrow 54px in from the edge */
+select { width: 100%; font: inherit; font-size: 14px; padding: 7px 28px 7px 6px; border: 1px solid var(--grey-dark); border-radius: 6px; color: var(--ink); margin: 0 0 10px;
+  -webkit-appearance: none; appearance: none; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2315181c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center / 10px 6px; }
 select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .key { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
 .key li { display: flex; align-items: center; gap: 7px; margin: 0 0 3px; }
@@ -77,10 +80,14 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 .sticks span:first-child { transform: none; }
 .sticks span:last-child { transform: translateX(-100%); }
 .key li.srow-wide { display: block; flex: 1 1 100%; }
-/* a compact tile's one-line label, "Work (56%)" */
-.sm h3.one { display: flex; gap: 4px; white-space: nowrap; font-size: 12px; margin: 0 0 4px; }
+/* a compact tile's label, one line: the name left, its share right ("Work 56%"), and the share as a bar under it */
+.sm h3.one { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: 12px; margin: 0 0 3px; }
 .sm h3.one .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sm h3.one .pc { flex: none; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* the share, right-aligned in the title's weight; it and its bar take the map key's colour (C.grid sets it) */
+.sm h3.one .pc { flex: none; margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* under the label, the share as a bar: the track is the tile's full width on every tile (0 to 100%), so tiles compare */
+.sm .pbar { height: 4px; border-radius: 2px; background: #e3e6ea; overflow: hidden; margin: 0 0 5px; flex: none; }
+.sm .pbar i { display: block; height: 100%; width: 0; }
 
 </style>
 <style>
@@ -99,8 +106,6 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
 .stage-head h1 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; line-height: 26px; height: 26px; }
 .stage-head .sub { margin: 0; font-size: 13.5px; line-height: 30px; height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 .stage-head .sub b { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 700; vertical-align: -2px; }
-.stage-head .sub .h-tap { display: none; }
-@media (hover: none) and (pointer: coarse) { .stage-head .sub .h-tap { display: inline; } .stage-head .sub .h-click { display: none; } }
 .stage-body { position: relative; flex: 1 1 auto; min-height: 0; }
 .app { position: relative; }
 /* the route's labels, placed by layoutLabels() so none overlaps another or the line */
@@ -117,7 +122,7 @@ svg.lab-layer { width: 100%; height: 100%; }
    let every tile show at once on a laptop (seven), a tablet (five) and two on a phone (Bryan, 2026-12-06:
    "the maps have gotten too small", "taller but narrower", "on mobile, we can fit 2x2 ... On tablet, we
    can fit 5x4"). Its key is in the side column ("Legend should be on the left panel. Not lost with maps"). */
-#multi { position: absolute; inset: 0; overflow-y: auto; padding: 4px 10px 10px; display: none; grid-template-columns: repeat(7, minmax(0, 1fr)); align-content: start; gap: 8px; background: var(--paper); }
+#multi { position: absolute; inset: 0; overflow-y: auto; padding: 4px 10px 10px; display: none; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-content: start; gap: 8px; background: var(--paper); }
 #multi .sm .cw { flex: none; aspect-ratio: 1 / 1; }
 .app.multi #multi { display: grid; }
 .app.multi #map { visibility: hidden; }
@@ -179,6 +184,7 @@ tr.kon td { font-weight: 700; }
   .panel { padding-top: 12px !important; }
   .stage-head { padding: 10px 12px 6px; }
   .stage-head h1 { white-space: normal; height: auto; min-height: 2.4em; line-height: 1.2; }   /* two lines' room on a phone */
+  .stage-head .sub { white-space: normal; height: auto; min-height: 30px; line-height: 1.35; padding: 2px 0 4px; }   /* the measure and its date wrap rather than cut off */
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }   /* Where and Time of Day share a line on a phone */
   #car-w, #modes-w { grid-column: 1 / -1; }   /* Where and Time of Day share a line; the checkboxes and the switch take their own */
   .app { display: flex; flex-direction: column; height: auto; }
@@ -205,7 +211,7 @@ tr.kon td { font-weight: 700; }
     <div class="head">
       <button type="button" class="home" id="home">← Back to all trips</button>
       <!--crumb-->
-      <p class="updated"><span id="updated"></span> · <a href="#about" id="about-open">About this data</a></p>
+      <p class="updated"><a href="#about" id="about-open">About this data</a></p>
       <p class="lede" id="lede"></p>
       <div class="ctl" id="ctl">
       <label class="pick" for="kind">Trip</label>
@@ -230,7 +236,7 @@ tr.kon td { font-weight: 700; }
   <div class="stage">
     <div class="stage-head">
       <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
-      <p class="sub" id="sub"><span class="h-click">Click</span><span class="h-tap">Tap</span> a map to open it</p>
+      <p class="sub" id="sub">Estimated percent of residents who are free to choose not to drive.</p>
     </div>
     <div class="stage-body">
       <div id="map" class="glmap" aria-label="Map of San Francisco census blocks"></div>
@@ -375,6 +381,13 @@ tr.kon td { font-weight: 700; }
       var r = ratioOf(i, k, m); return r != null && r <= C.cutFor(k) + 1e-9 ? 1 : 0;
     }
     function schWeight(i, k) { return k === "high" ? (D.school.high.students[i] || 0) : D.pop[i]; }
+    // a colour dark enough for text on white (contrast 4.5:1 or more), kept in its hue by scaling all three channels
+    C.textOn = function (hex) {
+      var c = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); });
+      function lum(rgb) { return rgb.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce(function (s, x, i) { return s + x * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+      for (var f = 1; f > 0.2 && 1.05 / (lum(c.map(function (x) { return x * f; })) + 0.05) < 4.5; f -= 0.02);
+      return "#" + c.map(function (x) { return ("0" + Math.round(x * f).toString(16)).slice(-2); }).join("");
+    };
     function scolor(v) { if (v == null) return NODATA; for (var j = 0; j < SBANDS.length; j++) if (v <= SBANDS[j][0] + 1e-9) return SBANDS[j][1]; return SBANDS[SBANDS.length - 1][1]; }
     function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the car switch moves the map
       if (r == null) return NONE;
@@ -545,12 +558,12 @@ tr.kon td { font-weight: 700; }
     // the overview: one small map per trip type, the blocks drawn on a canvas with no basemap, plus the colour key.
     // opts.tile(k) gives a tile's tag ("button" or an <a> with its href); opts.hint is the key's last line.
     C.grid = function (box, opts) {
-      // opts.compact: each tile labelled on one line as "Work (56%)", no group name, no key cell (the full map's grid,
+      // opts.compact: each tile labelled "Work" left and "56%" right over a 0-100% share bar, no group name, no key cell (the full map's grid,
       // whose key sits in its side column: Bryan, 2026-12-06)
       if (!box.dataset.built) {
         box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
-          var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span> <span class="pc"></span></h3>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
+          var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span><span class="pc"></span></h3><div class="pbar"><i></i></div>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
           return open + head + '<div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
         }).join("") + (opts.compact ? "" : '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>");
         box.dataset.built = 1;
@@ -563,7 +576,10 @@ tr.kon td { font-weight: 700; }
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
         if (opts.compact) {
-          el.querySelector(".pc").textContent = "(" + C.pct(el.dataset.k) + "%)";
+          // the share's number and bar take the map key's colour for that share (C.scolor), the text darkened in the same
+          // hue where the key's step is too pale to read on white (Bryan, 2026-12-06: "same color scale")
+          var pc = C.pct(el.dataset.k), col = C.scolor(pc / 100), pce = el.querySelector(".pc"), fill = el.querySelector(".pbar i");
+          pce.textContent = pc + "%"; pce.style.color = C.textOn(col); fill.style.width = Math.max(0, Math.min(100, pc)) + "%"; fill.style.background = col;
           // a name too long for its tile steps down to 10 px rather than lose its end (the tile's width and the font
           // vary by screen and system)
           var h3 = el.querySelector("h3"), nm = el.querySelector(".nm"); h3.style.fontSize = "";
@@ -758,7 +774,6 @@ tr.kon td { font-weight: 700; }
   function fmtM(m) { return m == null ? "—" : Math.round(m) + " min"; }
 
 
-  $("updated").textContent = "Data updated " + D.updated.transit_read;   // the Muni schedule date is in About this data
   var LEDE = "At the default cutoff, nearly everyone can walk, bike or take Muni comfortably to the nearest grocery, park or shops in about the time a drive and parking take, and most can reach a library, clinic or pharmacy that way. High school, big supermarkets and Caltrain are where those options fall behind.";
   $("lede").style.display = "none";   // the summary sentence lives in About this data, with the method (labels stay under five words)
 
@@ -1534,7 +1549,7 @@ tr.kon td { font-weight: 700; }
     $("title").textContent = ttl;
     // under the title, one trip's share (Bryan, 2026-12-05: "In specific trip mode, show the % on top of the map"), or
     // in the grid how to open a map; the hint to see more shows until the first block is picked
-    $("sub").innerHTML = S.kind === "all" ? '<span class="h-click">Click</span><span class="h-tap">Tap</span> a map to open it' : "<b>" + C.pct(S.kind) + "%</b> of people are free to not drive";
+    $("sub").innerHTML = S.kind === "all" ? "Estimated percent of residents who are free to choose not to drive. Data updated " + subDate() + "." : "<b>" + C.pct(S.kind) + "%</b> of people are free to not drive";
     if (S.sel != null) hintDone = true;
     $("maphint").hidden = hintDone || (S.kind === "all" && S.overview === "multiples");
     syncURL();
@@ -1581,6 +1596,8 @@ tr.kon td { font-weight: 700; }
   $("panel").addEventListener("click", function (e) { if (pickRoute(e)) return; if (e.target.id === "sp-back") { S.sel = null; S.spSel = null; render(); return; } var a = e.target.closest("a[data-k]"); if (!a) return; e.preventDefault(); S.kind = a.dataset.k; S.mode = "best"; render(); });
   var rz = null;
   window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if ($("app").classList.contains("multi")) drawMulti(); }, 150); });
+  // the subtitle's date: the day Muni's schedule was read, as "15 Nov 2026"
+  function subDate() { var d = String(D.updated.transit_read); return +d.slice(8, 10) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+d.slice(5, 7) - 1] + " " + d.slice(0, 4); }
   $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });
   $("about-close").addEventListener("click", function () { $("about").close(); });
   $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();

@@ -1031,29 +1031,13 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 15, 1.8, 17, 2.4],
         "line-gap-width": ["interpolate", ["linear"], ["zoom"], 11, 1.8, 13, 3, 15, 7, 17, 13] } });
   }
-  // The time of day a crash falls in (Bryan, 2026-12-06: "Injuries should respond to time of day too"), on the
-  // traffic periods' own rule (lib/traffic_periods.py): a period holds the hours of its day type's calendar days, so a
-  // night's hours after midnight are the small hours of that date, as the counters' 24-hour day profiles have them.
-  // The crash data gives the hour only, so a crash is in the period that holds the start of its hour: 3 pm goes to
-  // midday and 6 pm to the PM peak. Weekend hours outside the two weekend periods (7 to 10 am, 6 to 10 pm) are in none.
-  function crashPeriod(hr, dw) {
-    if (hr < 0) return "";
-    var P = (D.meta && D.meta.periods) || [];
-    for (var k = 0; k < P.length; k++) {
-      var p = P[k], a = p.hours[0], b = p.hours[1];
-      if (/^Weekend/.test(p.label) !== (dw >= 5)) continue;
-      if ((hr >= a && hr < b) || (hr + 24 >= a && hr + 24 < b)) return p.id;
-    }
-    return "";
-  }
   var INJ = null, injCount = {};
   function injuryLayers(inj) {
     var pts = sfMap.points(inj.pts);
     INJ = inj; injCount = {};
     var F = pts.map(function (p, k) {
-      var tp = crashPeriod(inj.hr[k], inj.dw[k]), key = inj.user[k] + "/" + tp;
-      injCount[key] = (injCount[key] || 0) + 1;
-      return { type: "Feature", properties: { l: inj.level[k], u: inj.user[k], p: tp }, geometry: { type: "Point", coordinates: p } };
+      injCount[inj.user[k]] = (injCount[inj.user[k]] || 0) + 1;
+      return { type: "Feature", properties: { l: inj.level[k], u: inj.user[k] }, geometry: { type: "Point", coordinates: p } };
     });
     map.addSource("inj", { type: "geojson", data: sfMap.collection(F) });
     // MapLibre's own heat-to-points hand-over: the shading fades out from zoom 14 as the rings fade in.
@@ -1076,15 +1060,15 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "moves-halo");
     injuryMode();
   }
-  // The injuries layer shows the selected mode's road users in the time of day picked, and its label says which and
-  // how many.
+  // The injuries layer shows the selected mode's road users at every time of day (Bryan, 2026-12-07: "Show injuries
+  // from any time of day. It's too sparse otherwise"), and its label says which and how many.
   function injuryMode() {
     var t = document.getElementById("lt-inj");
     if (t) t.textContent = "Injuries to people " + (mode === "walk" ? "walking" : "biking");
     if (!map.getLayer("inj")) return;
     var u = mode === "walk" ? 0 : 1;
-    if (INJ) setSub("inj", INJ.from.slice(0, 4) + " to " + INJ.to.slice(0, 7) + ", " + todName() + ": " + fmt(injCount[u + "/" + tod] || 0));
-    var f = ["all", ["==", ["get", "u"], u], ["==", ["get", "p"], tod]];
+    if (INJ) setSub("inj", INJ.from.slice(0, 4) + " to " + INJ.to.slice(0, 7) + ": " + fmt(injCount[u] || 0));
+    var f = ["==", ["get", "u"], u];
     map.setFilter("inj", f); map.setFilter("inj-halo", f); map.setFilter("inj-heat", f);
   }
   // Comfort, traffic and speed, or neither, on top of the HIN and injuries.

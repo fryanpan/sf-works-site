@@ -34,7 +34,8 @@ an hour, not the day. The newest complete day's age is the quality step's check 
 Outputs, each rewritten only when its bytes change (lib/stable.py): data/muni-ewt/optimizer/crowding_by_hour.csv
 and .json, crowding_levels_hour.csv, crowding_levels_along.csv, crowding_levels_peak_stops.csv (weekday peak hours
 only, crowding_levels.py --peak-stops), crowding_bell_stops.csv and crowding_route_periods.csv (SFUSD school bell
-windows on school days, and each line's crowded trips in the peaks and bell windows, --bell-stops and --route-periods)
+windows on school days, each line's crowded trips in the peaks and bell windows on school days, and the school days
+they cover: --bell-stops, --route-periods, --bell-json; kept from the last term when the window has too few school days)
 and crowding_levels.json.
 Usage: ~/.venvs/sf-works-geo/bin/python -I tools/muni/muni-ewt/crowding_update.py [--update]
 """
@@ -52,8 +53,8 @@ ROOT = paths.ROOT
 OUT = os.path.join(ROOT, "data", "muni-ewt", "optimizer")
 WINDOW_FILES = 29  # UTC day files read: 28 service days, each of which runs into the next UTC day
 NAMES = ["crowding_by_hour.csv", "crowding_by_hour.json", "crowding_levels_hour.csv", "crowding_levels_along.csv", "crowding_levels.json",
-         "crowding_levels_peak_stops.csv", "crowding_bell_stops.csv", "crowding_route_periods.csv"]
-OPTIONAL = {"crowding_bell_stops.csv", "crowding_route_periods.csv"}  # written only with enough school days (crowding_levels.py)
+         "crowding_levels_peak_stops.csv", "crowding_bell_stops.csv", "crowding_route_periods.csv", "crowding_bell.json"]
+OPTIONAL = {"crowding_bell_stops.csv", "crowding_route_periods.csv", "crowding_bell.json"}  # written only with enough school days (crowding_levels.py)
 CROWDED_COLS = ("standing_room", "crushed", "full", "not_accepting")
 
 
@@ -145,7 +146,7 @@ def main(argv):
             print("crowding_update: FAIL crowding_by_hour.py's checks; outputs kept")
             return 1
         if CL.summarise(files, p("crowding_levels_hour.csv"), p("crowding_levels_along.csv"), p("crowding_levels.json"),
-                        p("crowding_levels_peak_stops.csv"), p("crowding_bell_stops.csv"), p("crowding_route_periods.csv")):
+                        p("crowding_levels_peak_stops.csv"), p("crowding_bell_stops.csv"), p("crowding_route_periods.csv"), p("crowding_bell.json")):
             print("crowding_update: FAIL crowding_levels.py's checks; outputs kept")
             return 1
         errs = agree(tmp)

@@ -7,6 +7,7 @@
 //
 // Part of `npm run check` in site/.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 
 import { ROOT } from "../scripts/lib/repo.mjs";
@@ -73,6 +74,13 @@ assert.equal(new Set(spans).size, spans.length, `the Crowding section should nam
   assert.ok(head > at(/data-peak="crowd"/, "crowding map") && /^\s*$/.test(html.slice(head, fig).replace(/<h4[^>]*>[^<]*<\/h4>/, "")), "the heading sits directly above the map");
   assert.ok(!/Who has crowded commutes/.test(F), "the title isn't repeated on the map");
   assert.ok(F.indexOf("map-title") < F.indexOf("mu-cc-map"), "the citywide figure is inside the map's wrapper, before the map");
+  // the city fills the frame (Bryan, 2026-12-07: "Map should zoom in more by default"): a tall map, thin fit margins
+  {
+    const src = fs.readFileSync(path.join(ROOT, "site", "src", "muni-crowded-commutes.mjs"), "utf8");
+    assert.ok(+/\.mu-cc-map \{ height: (\d+)px/.exec(src)[1] >= 600, "the crowded commutes map is at least 600px tall on a laptop");
+    const pad = /var pad = function \(\) \{ var p = el\.clientWidth < 500 \? (\d+) : (\d+); return \{ top: p \+ \(el\.clientWidth < 500 \? (\d+) : (\d+)\)/.exec(src);
+    assert.ok(pad && +pad[2] + +pad[4] <= 50 && +pad[2] <= 20, "the map's fit leaves at most 50px on top and 20px on the sides");
+  }
   assert.deepEqual([...F.matchAll(/<button type="button" data-pk="(\w+)" aria-pressed="(\w+)"/g)].map((m) => [m[1], m[2]]), [["am", "false"], ["pm", "true"]], "AM and PM picker, PM pressed");
   const data = JSON.parse(/<script type="application\/json" id="mu-cc-data">([^<]*)<\/script>/.exec(F)[1]);
   const { crowdedCommutes } = await import(path.join(ROOT, "site", "src", "muni-crowded-commutes.mjs"));

@@ -31,7 +31,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.45 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
 #wrap { padding: 6px 10px 10px; }
-h2.cc-h { font: 700 21px/1.15 Archivo, system-ui, sans-serif; margin: 4px 0 8px; }
+h2.cc-h { font: 700 21px/1.15 Archivo, system-ui, sans-serif; margin: 4px 0 2px; }
+p.cc-sub { font-size: 0.92rem; color: var(--muted); margin: 0 0 8px; }
 .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .seg button { font: inherit; font-size: 0.88rem; padding: 5px 11px; border: 0; background: var(--paper); color: var(--ink); cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--rule); }
@@ -401,6 +402,7 @@ h2.cc-h { font: 700 21px/1.15 Archivo, system-ui, sans-serif; margin: 4px 0 8px;
 })();</script>
 </head><body><div id="wrap">
 <h2 class="cc-h">Who has crowded commutes</h2>
+<p class="cc-sub">Shows % of residents riding transit who have a crowded commute. Size of bubble represents number of riders.</p>
 <figure class="muni-fig mu-cc" data-pk="pm">
 <div class="mu-peak-top"><div class="seg mu-peak-pick" role="group" aria-label="Rush hour"><button type="button" data-pk="am" aria-pressed="false">AM peak</button><button type="button" data-pk="pm" aria-pressed="true">PM peak</button></div><p class="mu-peak-key"><span><i class="dot" style="background:#5ec962"></i>Under 20%</span><span><i class="dot" style="background:#22a884"></i>20 to 30%</span><span><i class="dot" style="background:#25858e"></i>30 to 40%</span><span><i class="dot" style="background:#355f8d"></i>40 to 50%</span><span><i class="dot" style="background:#46327e"></i>50 to 60%</span><span><i class="dot" style="background:#440154"></i>60%+</span></p></div>
 <div class="mu-cc-wrap">

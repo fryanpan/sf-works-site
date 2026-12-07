@@ -33,9 +33,14 @@ export const crowdedCommutes = () => JSON.parse(fs.readFileSync(FILE, "utf8"));
 export const CUTS = [0.2, 0.3, 0.4, 0.5, 0.6];
 /** A neighborhood with fewer transit commuters than this is grey: its share rests on a handful of people. */
 export const FEW = 100;
-/** A neighborhood whose transit commuters' bus minutes are under this share joined to a crowding figure is grey too:
- * its lines send too few readings (Treasure Island's 25) for a share to mean anything. */
+/** A neighborhood whose riders' ride minutes, every mode, are under this share on a bus stretch with a crowding figure
+ * is grey too: it mostly rides trains, which send no readings, or its lines send too few (Treasure Island's 25) for a
+ * share to mean anything. */
 export const MIN_COVER = 0.5;
+/** A neighborhood where under this share of its riders (or high schoolers) have a Muni trip of their own routed, Muni
+ * being too slow against the drive for the rest, is grey on every measure: the rest take their tract's average, so its
+ * figure rests on too few of its own trips (tools/muni/crowded-commutes.py ROUTED_FLOOR, the same number). */
+export const ROUTED_FLOOR = 0.3;
 
 /** Douglas-Peucker on one ring, as the Muni planner thins the same outlines (src/pages/transportation-muni-area-planner.mjs). */
 function thin(ring, tol) {
@@ -153,8 +158,8 @@ export function crowdedCommutesMap(D = crowdedCommutes(), { view = "all" } = {})
   // map's, and prints the share on bubbles down to the same width (400 commuters there)
   const most = (k) => Math.max(...D.hoods.map((h) => h[k] || 0));
   const rk = view === "school" ? +Math.sqrt(most("riders") / most("students")).toFixed(3) : 1;
-  const data = { cuts: CUTS, colors: CROWD_COLORS, few: FEW, cover: MIN_COVER, rk, lab: Math.round(400 / (rk * rk)),
-    hoods: D.hoods.filter((h) => h.at && (h.riders > 0 || h.students > 0)).map((h) => [h.name, h.at, h.riders, h.am, h.pm, h.cover, h.students || 0, h.bell_am || [0, null], h.bell_pm || [0, null], h.scover]), outlines: hoodOutlines() };
+  const data = { cuts: CUTS, colors: CROWD_COLORS, few: FEW, cover: MIN_COVER, routed: ROUTED_FLOOR, rk, lab: Math.round(400 / (rk * rk)),
+    hoods: D.hoods.filter((h) => h.at && (h.riders > 0 || h.students > 0)).map((h) => [h.name, h.at, h.riders, h.am, h.pm, h.cover, h.students || 0, h.bell_am || [0, null], h.bell_pm || [0, null], h.scover, h.routed, h.srouted]), outlines: hoodOutlines() };
 
   return `<figure class="muni-fig mu-cc" data-pk="${PEAK_DEFAULT}" data-default="${PEAK_DEFAULT}">
 <div class="mu-peak-top">${picker}${key}</div>
@@ -208,9 +213,9 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
   function features(pk) {
     return { type: "FeatureCollection", features: D.hoods.map(function (h) {
       var bell = pk.indexOf("bell") === 0, n = bell ? h[6] : h[2], f = { am: h[3], pm: h[4], bell_am: h[7], bell_pm: h[8] }[pk];
-      var thin = !((bell ? h[9] : h[5]) >= D.cover), few = n < D.few || f[1] == null || thin, k = few ? -1 : bin(f[1]);
+      var unrouted = !((bell ? h[11] : h[10]) >= D.routed), thin = unrouted || !((bell ? h[9] : h[5]) >= D.cover), few = n < D.few || f[1] == null || thin, k = few ? -1 : bin(f[1]);
       return { type: "Feature", geometry: { type: "Point", coordinates: h[1] },
-        properties: { name: h[0], n: n, c: f[0], s: f[1] == null ? -1 : f[1], few: few ? 1 : 0, thin: thin ? 1 : 0,
+        properties: { name: h[0], n: n, c: f[0], s: f[1] == null ? -1 : f[1], few: few ? 1 : 0, thin: thin ? 1 : 0, unrouted: unrouted ? 1 : 0,
           fill: few ? "#d6dde4" : D.colors[k], ink: k >= 3 ? "#ffffff" : "#15181c", label: few ? "" : Math.round(100 * f[1]) + "%" } };
     }) };
   }
@@ -262,7 +267,7 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
         var p = fs.sort(function (a, b) { return a.properties.n - b.properties.n; })[0].properties, pk = fig.getAttribute("data-pk");
         var who = pk.indexOf("bell") === 0 ? " high schoolers with a Muni trip to school" : " transit commuters";
         var does = pk.indexOf("bell") === 0 ? ") would ride a bus at standing room or fuller, " + HOURS[pk] + " on school days" : ") ride a bus at standing room or fuller, " + HOURS[pk];
-        pop.setLngLat(e.lngLat).setHTML("<b>" + esc(p.name) + "</b><br>" + (p.thin ? fmt(p.n) + who + "; their bus lines send too few crowding readings for a share" : p.few ? fmt(p.n) + who + ", too few for a share" :
+        pop.setLngLat(e.lngLat).setHTML("<b>" + esc(p.name) + "</b><br>" + (p.unrouted ? fmt(p.n) + who + "; too few of them have a Muni trip close enough to the drive's time for us to route, so no share" : p.thin ? fmt(p.n) + who + "; their bus lines send too few crowding readings for a share" : p.few ? fmt(p.n) + who + ", too few for a share" :
           fmt(p.c) + " of " + fmt(p.n) + who + " (" + Math.round(100 * p.s) + does)).addTo(map);
       });
     });

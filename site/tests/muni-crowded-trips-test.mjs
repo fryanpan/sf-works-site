@@ -35,17 +35,44 @@ check(groups.join() === "cct-group,cct-measure", `two controls, group and measur
 check(/data-v="commute" aria-pressed="true">Commutes/.test(html) && /data-v="crowd" aria-pressed="true">Crowded minutes<span class="lg"> a day/.test(html), "the map opens on Commutes and crowded minutes");
 check(ct.MEASURES.map((m) => m.id).join() === "share,crowd,ewt", "the measures are share, crowded minutes and excess wait");
 check(/Train, F and cable car minutes count as uncrowded/.test(html), "the caption says rail minutes count as uncrowded");
+check(/cable cars have none/.test(html), "the caption says cable cars carry no excess wait figure");
+check(/7:55 to 9:30 AM on school days on the way there/.test(html), "the caption names the morning window both groups read");
 
 // the rows
 const bad = [];
 for (const h of T.hoods) for (const r of [h[2], h[3]]) {
-  if (r.length !== 6) bad.push(`${h[0]}: ${r.length} fields`);
+  if (r.length !== 8) bad.push(`${h[0]}: ${r.length} fields`);
+  if (r[0] > 0 && !(r[7] >= 0 && r[7] <= 1)) bad.push(`${h[0]}: routed ${r[7]}`);
   if (r[1] != null && !(r[1] >= 0 && r[1] <= 1)) bad.push(`${h[0]}: share ${r[1]}`);
   if (r[2] != null && r[2] > r[5] + 0.1) bad.push(`${h[0]}: crowded ${r[2]} over bus ${r[5]}`);
 }
 check(!bad.length, `every neighborhood row is whole and in range (${bad.slice(0, 3).join("; ")})`);
 const or = D.hoods.find((h) => h.name === "Outer Richmond");
-check(Math.abs(ct.tripShare(or, "commute") - (or.am[0] + or.pm[0]) / (2 * or.riders)) < 1e-9, "the share is the morning and evening chances averaged");
+check(Math.abs(ct.tripShare(or, "commute") - (or.am_trip[0] + or.pm[0]) / (2 * or.riders)) < 1e-9, "the share is the way there's chance (the 7:55 to 9:30 window an 8 AM departure rides in) and the way home's, averaged");
+check(D.windows.commute.there === D.windows.school.there, "commutes and school trips read the same morning window");
+
+// the grey rule (greyReason), the one the page's script runs
+const G = (r, m) => ct.greyReason(r, m, T.few, T.cover, T.routed);
+//            riders share crowd ewt cover bus ecover routed
+const base = [500, 0.4, 8, 3, 0.9, 20, 0.9, 0.7];
+const withAt = (i, v) => base.map((x, j) => (j === i ? v : x));
+check(["share", "crowd", "ewt"].every((m) => G(base, m) === null), "a well-covered neighborhood carries every measure");
+check(["share", "crowd", "ewt"].every((m) => G(withAt(7, 0.2), m) === "routed"), "a neighborhood with under 30% routed is grey on every measure");
+check(G(withAt(4, 0.3), "share") && G(withAt(4, 0.3), "crowd") && G(withAt(4, 0.3), "ewt") === null, "low crowding cover greys the crowding measures only");
+check(G(withAt(6, 0.3), "ewt") === "ewt" && G(withAt(6, 0.3), "share") === null && G(withAt(6, 0.3), "crowd") === null, "excess wait is greyed on its own cover (ecover)");
+check(ct.CROWDED_TRIPS_SCRIPT.includes(ct.greyReason.toString()), "the page's script greys bubbles with the same function");
+const railHeavy = D.hoods.filter((h) => h.riders >= 100 && h.rail > 0.5);
+const T2 = new Map(T.hoods.map((h) => [h[0], h]));
+check(railHeavy.length > 0 && railHeavy.every((h) => G(T2.get(h.name)[2], "share") && G(T2.get(h.name)[2], "crowd")), `neighborhoods riding mostly rail are grey on share and crowded minutes (${railHeavy.map((h) => h.name).join(", ")})`);
+const unrouted = D.hoods.filter((h) => h.riders >= 100 && h.routed < T.routed);
+check(unrouted.length > 0 && unrouted.every((h) => ["share", "crowd", "ewt"].every((m) => G(T2.get(h.name)[2], m) === "routed")), `neighborhoods under the routed floor are grey everywhere (${unrouted.map((h) => h.name).join(", ")})`);
+const ccm = await import("../src/muni-crowded-commutes.mjs");
+check(/"routed":0\.3/.test(ccm.crowdedCommutesMap(D)) && /D\.routed/.test(ccm.CROWDED_COMMUTES_SCRIPT), "the dashboard's crowded commutes map greys on the routed floor too");
+
+// the About page says what the map can't (finding 9) and how it greys
+const about = (await import("../src/pages/transportation-muni-about.mjs")).render();
+const aboutTxt = typeof about === "string" ? about : JSON.stringify(about);
+check(/id="crowded-trips"/.test(aboutTxt) && /the 36, the F and the 1X/.test(aboutTxt) && /Cable cars have none/.test(aboutTxt), "the About page's crowded trips section notes the low-frequency lines and cable cars");
 check(T.city.commute[2] === D.city.min[0] && T.city.school[2] === D.city.smin[0], "the citywide row carries the file's crowded minutes");
 
 // the lines
@@ -83,24 +110,27 @@ check(steps.every((s) => sentences(s.md) >= 1 && sentences(s.md) <= 3), `every s
 // every figure in the words, from the data
 const F = ct.figures(D);
 const n = (k) => F[k].toLocaleString("en-US");
-const fx = (v) => (Number.isInteger(v) ? `${v}.0` : String(v));
-const shown = D.hoods.filter((h) => h.min && h.riders >= 100 && (h.cover ?? 0) >= 0.5);
-const worstEwt = shown.reduce((a, b) => (b.min[2] > a.min[2] ? b : a));
-const sch = D.hoods.filter((h) => h.smin && h.students >= 100 && (h.scover ?? 0) >= 0.5).reduce((a, b) => (b.smin[0] > a.smin[0] ? b : a));
+const WORD = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const CAP = WORD.map((w) => w[0].toUpperCase() + w.slice(1));
 const words = [
   [0, n("d11_n")], [0, n("d11_dest1_n")], [0, n("d11_dest2_n")], [0, n("d11_dest3_n")],
-  [1, `${F.d11_line1_pc}%`], [1, `about ${F.line_14R_am_crowded_trips} of its ${F.line_14R_am_trips}`],
+  [1, `${F.d11_line1_pc}%`], [1, `about one in ${WORD[F.line_14R_busier_one_in]} readings in its busier direction`],
   [2, `${F.line_14R_am_ewt} minutes`], [2, `${F.line_K_am_ewt} minutes`],
-  [4, `${F.city_commute_share_pc}%`], [4, `Outer Richmond it's ${F.outer_richmond_share_pc}%`], [4, `Castro it's ${F.castro_upper_market_share_pc}%`],
-  [5, `${F.city_commute_crowd_min} minutes`], [5, `${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][F.hoods_over_20_crowd_min]} neighborhoods top 20`],
+  [4, `${F.city_commute_share_pc}%`], [4, `Outer Richmond it's ${F.outer_richmond_share_pc}%`], [4, `Financial District it's ${F.financial_district_south_beach_share_pc}%`],
+  [4, `under ${F.commute_cut} times as long as driving`],
+  [5, `${F.city_commute_crowd_min} minutes`], [5, `${CAP[F.hoods_over_20_crowd_min]} neighborhoods top 20`],
   [5, `Outer Richmond at ${F.outer_richmond_crowd_min}`],
-  [6, `${F.city_commute_ewt_min} minutes`], [6, `${worstEwt.name}, at ${fx(worstEwt.min[2])} minutes`],
-  [7, n("city_school_n")], [7, `${F.city_school_share_pc}%`],
-  [8, `${F.city_school_crowd_min} minutes`], [8, `${F.city_school_ewt_min} minutes`], [8, `${sch.name} is worst, at ${sch.smin[0]}`],
+  [6, `${F.city_commute_ewt_min} minutes`], [6, `highest in ${F.ewt_top[0][0]} and ${F.ewt_top[1][0]}, at about ${Math.round(F.ewt_top[0][1])} minutes`],
+  [7, n("city_school_n")], [7, `${F.city_school_share_pc}%`], [7, `under ${F.school_cut === 2 ? "twice" : F.school_cut + " times"} as long as driving`],
+  [8, `${F.city_school_crowd_min} minutes`], [8, `${F.city_school_ewt_min} minutes`], [8, `${F.school_crowd_top[0][0]} is worst, at ${F.school_crowd_top[0][1]}`],
 ];
 for (const [i, w] of words) check(steps[i].md.includes(w), `step ${i + 1} prints "${w}" from the data`);
 check(F.d11_dest1 === "Financial District/South Beach" && F.d11_dest2 === "Tenderloin" && F.d11_dest3 === "South of Market", "District 11's top three work neighborhoods are the ones step 1 names, in order");
-check(F.castro_upper_market_crowd_min < 2 && F.financial_district_south_beach_crowd_min < 2, "the Castro and the Financial District are under 2 crowded minutes a day");
+check(F.financial_district_south_beach_crowd_min < 2 && F.share_shown.includes("Financial District/South Beach"), "the Financial District is on the map and under 2 crowded minutes a day");
+const crowdTop = T.hoods.filter((h) => !G(h[2], "crowd")).sort((a, b) => b[2][2] - a[2][2]);
+check(crowdTop[0][0] === "Outer Richmond", `the Outer Richmond leads the crowded minutes (${crowdTop[0][0]})`);
+check(Math.round(F.ewt_top[1][1]) === Math.round(F.ewt_top[0][1]) && Math.round(F.ewt_top[2][1]) < Math.round(F.ewt_top[0][1]), `the two highest excess waits round to the same minute and the third doesn't (${F.ewt_top.slice(0, 3).map((x) => x.join(" ")).join(", ")})`);
+check(F.city_school_share_pc > F.city_commute_share_pc && F.city_school_crowd_min > F.city_commute_crowd_min, "high schoolers have it worse than commuters, on share and crowded minutes");
 check(F.d1_line1 === "38R" && F.d11_line1 === "14R", "the 38R and 14R are Districts 1 and 11's lead lines, as step 4 says");
 // every number in the words is one this test checked
 // names, not figures: District 11, the 14R and the 38R, and the thresholds the words state (20 and 2 minutes)

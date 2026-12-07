@@ -161,25 +161,43 @@ export function comfortRead() {
   return m.data_updated || m.data_read;
 }
 
-// The story's frame and its glue. The glue sends each step's state to the frame's map, with the room the cards take
+// The story's frame and its glue. The glue sends each step's state to the frame's map, with the room the words take
 // as camera padding: a column on the left on a wide screen, the bottom of the screen on a phone, and the key on top.
+// The steps' cards don't scroll past the map: one box of words sits in a fixed place on it and cross-fades from one
+// step's words to the next as the map flies to that step's view (Bryan, 2026-12-07: "Scrolling boxes are weird. Have
+// them cross fade while map transitions"). Each step is still a stretch of scroll, and Scrollama says which is read.
+// The board draws the same story in a doc with content/transportation/safer-streets-whitepaper/components/map-story.mjs.
 const GLUE = `<script>
 (function () {
   var phone = function () { return window.matchMedia("(max-width: 760px)").matches; };
   document.querySelectorAll('.sm-story[data-story="comfort"]').forEach(function (box) {
     var slot = box.querySelector(".cf-story-stage"), steps = [].slice.call(box.querySelectorAll(".sm-step"));
     var frame = null, ready = false, active = 0;
-    // On a phone the step's card sits at the foot of the screen, so the map keeps everything above that card: its own
-    // height plus the 16px under it and a little air, rather than a fixed share that leaves a short card's map small.
+    // The words box: each step's words stacked in one grid cell, so the box keeps the tallest step's height.
+    var words = document.createElement("div");
+    words.className = "cf-words";
+    words.setAttribute("aria-live", "polite");
+    var texts = steps.map(function (s) {
+      var t = document.createElement("div");
+      t.className = "cf-text";
+      t.setAttribute("aria-hidden", "true");
+      t.innerHTML = s.querySelector(".sm-step-card").innerHTML;
+      words.appendChild(t);
+      return t;
+    });
+    slot.parentNode.appendChild(words);
+    box.classList.add("cf-fade");
+    // On a phone the words sit at the foot of the screen, so the map keeps everything above them: their height plus
+    // the 16px under them and a little air, rather than a fixed share that leaves a short step's map small.
     function pad(i) {
-      var W = window.innerWidth, H = window.innerHeight;
-      var card = steps[i].querySelector(".sm-step-card"), ch = card ? card.getBoundingClientRect().height : H * 0.3;
+      var W = window.innerWidth, H = window.innerHeight, ch = words.getBoundingClientRect().height || H * 0.3;
       return phone() ? { top: 76, right: 12, bottom: Math.round(Math.min(H * 0.5, ch + 28)), left: 12 }
         : { top: 80, right: 24, bottom: 30, left: Math.max(16, W / 2 - 640) + 370 };
     }
     function send(i, duration) {
       if (!ready) return;
-      frame.contentWindow.postMessage({ type: "sfworks:comfort-state", state: JSON.parse(steps[i].getAttribute("data-state")), pad: pad(i), duration: duration }, location.origin);
+      var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      frame.contentWindow.postMessage({ type: "sfworks:comfort-state", state: JSON.parse(steps[i].getAttribute("data-state")), pad: pad(i), duration: still ? 0 : duration }, location.origin);
     }
     function make() {
       if (frame) return;
@@ -199,18 +217,37 @@ const GLUE = `<script>
     function enter(i) {
       active = i;
       steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
+      texts.forEach(function (t, k) { t.classList.toggle("is-on", k === i); t.setAttribute("aria-hidden", k === i ? "false" : "true"); });
       send(i, 1400);
     }
     box.sfStep = enter;
-    steps[0].classList.add("is-active");   // the first card reads at full strength before the reader reaches its line
+    steps[0].classList.add("is-active");
+    texts[0].classList.add("is-on");   // the first step's words show before the reader reaches its line
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) make(); }, { rootMargin: "100% 0px" }).observe(box);
     else make();
     if (!window.scrollama) { enter(0); return; }
-    // On a phone each card sits at the bottom of its full-screen box, so a box takes over as its top reaches the top of
-    // the screen, which is when its card comes up from the bottom. On a wider screen the card is in the middle of its
-    // box, and the box takes over a little past halfway.
-    var scroller = scrollama();
-    scroller.setup({ step: steps, offset: phone() ? 0.05 : 0.55 }).onStepEnter(function (r) { enter(r.index); });
+    // A step takes over as it crosses the middle of the screen, once the scroll has rested on it (Bryan, 2026-12-07:
+    // "Scrolling past a section is too easy"). The page snaps to each step's start, and a reader's fling moves one
+    // step: a scroll that rests more than one step from the last rest goes back to the next step's start.
+    var scroller = scrollama(), settle = 0, rest = -1, flung = false, endT = 0;
+    scroller.setup({ step: steps, offset: 0.5 }).onStepEnter(function (r) { clearTimeout(settle); settle = setTimeout(function () { enter(r.index); }, 180); });
+    document.documentElement.classList.add("cf-snap");
+    var under = function () { var y = window.innerHeight / 2; for (var k = 0; k < steps.length; k++) { var r = steps[k].getBoundingClientRect(); if (r.top <= y && r.bottom > y) return k; } return -1; };
+    var onRest = function () {
+      var at = under(), mine = flung;
+      flung = false;
+      if (mine && at >= 0 && rest >= 0 && Math.abs(at - rest) > 1) {
+        var to = rest + (at > rest ? 1 : -1);
+        window.scrollBy({ top: steps[to].getBoundingClientRect().top, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        rest = to;
+        return;
+      }
+      rest = at;
+    };
+    ["wheel", "touchmove", "keydown"].forEach(function (k) { window.addEventListener(k, function () { flung = true; }, { passive: true }); });
+    if ("onscrollend" in window) window.addEventListener("scrollend", onRest);
+    else window.addEventListener("scroll", function () { clearTimeout(endT); endT = setTimeout(onRest, 150); }, { passive: true });
+    rest = under();
     var rz = null;
     window.addEventListener("resize", function () { scroller.resize(); clearTimeout(rz); rz = setTimeout(function () { send(active, 0); }, 200); });
   });
@@ -220,6 +257,16 @@ const GLUE = `<script>
 const CSS = `<style>
 .cf-story-stage { position: absolute; inset: 0; }
 .cf-story-stage iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.cf-fade .sm-step-card { visibility: hidden; }
+html.cf-snap { scroll-snap-type: y proximity; }
+.cf-fade .sm-step, .cf-fade .sm-step:first-child { min-height: 175vh; min-height: 175dvh; scroll-snap-align: start; scroll-snap-stop: always; }
+.cf-words { position: absolute; z-index: 2; left: max(16px, calc(50vw - 640px)); top: 50%; transform: translateY(-50%); width: 340px; max-width: calc(100vw - 32px); box-sizing: border-box; display: grid; padding: 14px 16px; border: 1px solid var(--seq-3, #4b6584); border-radius: 8px; background: #fff; box-shadow: 0 2px 14px rgba(20,30,40,0.16); }
+.cf-text { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 350ms ease, visibility 0s linear 350ms; }
+.cf-text.is-on { opacity: 1; visibility: visible; transition: opacity 350ms ease, visibility 0s; }
+.cf-text p { margin: 0 0 8px; }
+.cf-text p:last-child { margin: 0; }
+@media (max-width: 760px) { .cf-words { left: 12px; right: 12px; top: auto; bottom: 16px; transform: none; width: auto; max-width: none; font-size: 0.92rem; padding: 10px 12px; } }
+@media (prefers-reduced-motion: reduce) { .cf-text, .cf-text.is-on { transition: none; } }
 </style>
 <noscript><style>.sm-step-card > * { opacity: 1; }</style></noscript>`;
 

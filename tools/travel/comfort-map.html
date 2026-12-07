@@ -327,7 +327,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // The layers, in stacking order (the layer stack, below buildCtx()): ids are the URL's ctx keys, kept from the older list where the
   // layer is the same thing ("fac" is the bike network, "vph" the traffic view) so old links and the story still work.
   var CTX = [
-    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#c9c9c9;height:9px"></span>' },
+    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#00b5d8;height:9px"></span>' },
     { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#807dba,#3f007d);height:9px"></span>' },
     { id: "fac", label: "All-ages bike network", bike: true, sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
@@ -881,8 +881,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       var inj = x.injuries;
       map.addSource("hin", { type: "geojson", data: sfMap.collection(sfMap.features(sfMap.decode(x.hin))) });
       map.addSource("sig", { type: "geojson", data: sfMap.collection(sfMap.points(x.signals).map(function (p) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } }; })) });
-      // the HIN: a wide opaque light grey band under everything (opaque, so overlapping pieces don't bead at the joints), so the line on top keeps its colour (a casing)
-      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#c9c9c9", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 13, 8, 15, 14, 17, 24] } }, "vph");
+      // the HIN: a wide opaque saturated cyan band under everything, 1.5 times its old width (Bryan, 2026-12-06: "HIN is too
+      // subtle. Pick a different more saturated high contrast colour vs. the background that's out of the range of the
+      // other items": no other layer is cyan; the comfort scale is orange and purple, injuries purple, traffic green,
+      // the bike network pink) (opaque, so overlapping pieces don't bead at the joints), so the line on top keeps its colour (a casing)
+      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#00b5d8", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 7.5, 13, 12, 15, 21, 17, 36] } }, "vph");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");
       injuryLayers(inj);
       setSub("inj", inj.from.slice(0, 4) + " to " + inj.to.slice(0, 7));

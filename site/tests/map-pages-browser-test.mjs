@@ -628,6 +628,63 @@ async function safetyLayout(browser, prof) {
   await page.close();
 }
 
+// The Summary Chart's bars and its picker (Bryan, 2026-12-07, on the year chart with 2021 picked: "The frame is getting in
+// the way of the data. Change the text at bottom to say something 'Click bar to highlight' and if something's
+// highlighted, show instead 'x Clear highlight' as a link"; and on the picker: "Make this the same font and inline with
+// the title, but underline it and have a clear dropdown indicator"). The picked bar has no frame (the other bars go grey
+// instead); the line under the bars says "Click a bar to highlight it", and with a bar picked it is a "× Clear highlight"
+// link that clears the pick and the address. The picker is the title's own type, underlined, with a ▾ after it.
+async function safetyChartPick(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + safety.path + "/");
+  await page.waitForFunction(() => { const c = document.querySelector("[data-chart]"); return c && !c.hidden && c.querySelector(".sm-chart-pick option"); }, null, { timeout: 60000 });
+  await settle(page, 800);
+  // a phone opens the chart folded to its title row
+  if (prof.touch) { const f = page.locator(".sm-chart-fold"); if (await f.isVisible()) { await tapEl(page, prof, f); await settle(page, 600); } }
+  await page.waitForFunction(() => document.querySelector('[data-chart] .sm-hit[data-key="2021"]'), null, { timeout: 60000 });
+  const L = prof.label;
+  // the picker: the title's font, its choice underlined, a ▾ after it, inline with the title on a laptop
+  const pk = await page.evaluate(() => {
+    const lab = document.querySelector(".sm-chart-label"), face = document.querySelector(".sm-chart-face"), wrap = document.querySelector(".sm-chart-pickwrap");
+    if (!lab || !face || !wrap) return null;
+    const ls = getComputedStyle(lab), fs = getComputedStyle(face), box = document.querySelector("[data-chart]").getBoundingClientRect();
+    const lr = lab.getBoundingClientRect(), fr = face.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+    return { same: ["fontFamily", "fontSize", "fontWeight", "letterSpacing", "textTransform"].every((k) => ls[k] === fs[k]), lab: [ls.fontSize, ls.fontWeight], face: [fs.fontSize, fs.fontWeight],
+      under: fs.textDecorationLine.includes("underline"), caret: getComputedStyle(wrap, "::after").content, text: face.textContent,
+      inline: Math.abs(lr.top - fr.top) < 4 && fr.left > lr.right, fits: wr.right <= box.right + 0.5 && wr.left >= box.left - 0.5 };
+  });
+  check(pk && pk.same, `${L}: the chart picker is in the title's own font (${JSON.stringify(pk && [pk.lab, pk.face])})`);
+  check(pk && pk.under, `${L}: the picker's choice is underlined`);
+  check(pk && /▾/.test(pk.caret), `${L}: the picker has a ▾ after its choice (${pk && pk.caret})`);
+  check(pk && pk.fits, `${L}: the picker stays inside the chart's box`);
+  if (!prof.touch) check(pk && pk.inline, `${L}: the picker sits inline with the title`);
+  await page.selectOption(".sm-chart-pick", "by-severity"); await settle(page, 400);
+  check(await page.$eval(".sm-chart-face", (e) => e.textContent).catch(() => "") === "By severity", `${L}: picking By severity names it in the title`);
+  await page.selectOption(".sm-chart-pick", "by-year"); await settle(page, 400);
+  // the bars: the hint, a pick, the clear link
+  const hint = () => page.$eval("[data-chart] .sm-chart-hint", (e) => ({ text: e.innerText.trim(), link: !!e.querySelector("button.sm-chart-clear"), shown: !!e.getClientRects().length })).catch(() => null);
+  let h = await hint();
+  check(h && h.text === "Click a bar to highlight it" && !h.link, `${L}: with nothing picked the chart says "Click a bar to highlight it" (${JSON.stringify(h)})`);
+  await tapEl(page, prof, page.locator('.sm-hit[data-key="2021"]'));
+  await settle(page, 900);
+  if (!prof.touch) await page.mouse.move(5, 300);
+  await settle(page, 300);
+  check(/years=2021-2021/.test(page.url()), `${L}: picking 2021 puts it in the address (${page.url()})`);
+  const on = await page.$eval(".sm-hit.on", (b) => { const s = getComputedStyle(b); return { shadow: s.boxShadow, outline: s.outlineStyle === "none" || parseFloat(s.outlineWidth) === 0, bg: s.backgroundColor, border: parseFloat(s.borderTopWidth) }; }).catch(() => null);
+  check(on && on.shadow === "none" && on.outline && on.border === 0 && /rgba\(0, 0, 0, 0\)|transparent/.test(on.bg), `${L}: the picked bar has no frame or box over it (${JSON.stringify(on)})`);
+  h = await hint();
+  check(h && h.text === "× Clear highlight" && h.link && h.shown, `${L}: with a bar picked the line reads "× Clear highlight" as a link (${JSON.stringify(h)})`);
+  if (await page.$("[data-chart] .sm-chart-clear")) await tapEl(page, prof, page.locator("[data-chart] .sm-chart-clear"));
+  await settle(page, 900);
+  const ons = await page.$$eval("[data-chart] .sm-hit", (b) => [b.filter((x) => x.classList.contains("on")).length, b.length]);
+  check(!/years=/.test(page.url()) && (ons[0] === 0 || ons[0] === ons[1]), `${L}: "Clear highlight" clears the pick and the address (${page.url()})`);
+  h = await hint();
+  check(h && h.text === "Click a bar to highlight it", `${L}: and the line goes back to "Click a bar to highlight it" (${JSON.stringify(h)})`);
+  check(!errors.length, `${L} Summary Chart: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
 const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
 const ONLY_TITLES = process.argv.includes("--map-titles"); // the map title and Reset checks alone, in Chromium
@@ -862,6 +919,7 @@ for (const name of which) {
   console.log("== " + prof.label);
   if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
   await safetyLayout(browser, prof);
+  await safetyChartPick(browser, prof);
   if (ONLY_SAFETY) { await browser.close(); continue; }
   await devServerRoutes(browser, prof);
   if (process.argv[3] === "dev-routes") { await browser.close(); continue; }

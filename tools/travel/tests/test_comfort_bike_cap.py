@@ -123,14 +123,15 @@ class StreetCap(unittest.TestCase):
                if v > min(blk[j], blk[i]) + TOL]
         self.assertEqual(bad[:5], [], "%d moves score above the blocks they ride" % len(bad))
 
-    def test_corner_is_its_lowest_move(self):
+    def test_corner_is_no_higher_than_its_lowest_move(self):
+        # its lowest move, or lower where a ridden block at it reads lower (bike_crossing_min())
         c = self.corners
         bad = []
         for node, v in zip(c["node"], c["bike"]):
             mv = self.moves.get(node) or []
-            if v is not None and mv and v != min(x[2] for x in mv):
+            if v is not None and mv and v > min(x[2] for x in mv) + TOL:
                 bad.append((node, v, min(x[2] for x in mv)))
-        self.assertEqual(bad[:5], [], "%d corners differ from their lowest move" % len(bad))
+        self.assertEqual(bad[:5], [], "%d corners score above their lowest move" % len(bad))
 
     def test_no_corner_above_its_blocks_in_any_period(self):
         bad = []
@@ -187,6 +188,15 @@ class Rules(unittest.TestCase):
         got = CM.bike_crossing_min(B, net, [0, 1, 2], 9, {0, 1, 2}, turns, lefts, moves=moves)
         self.assertAlmostEqual(got, 0.25)
         self.assertEqual({k: round(v, 2) for k, v in moves.items()}, {(0, 1): 0.25, (1, 0): 0.25, (2, 1): 0.25})
+
+    def test_alley_with_an_uncharged_turn_still_holds_the_corner(self):
+        # Howard St (blocks 0, 1) a protected lane at 81%, Washburn St (block 2) an alley at 41% that stops and whose
+        # only move, a right turn onto Howard, is uncharged: the corner reads Washburn's 41%, not Howard's 81%
+        # (Bryan, 2026-12-07: "I see 81% still at Howard and Washburn").
+        net = StubNet("stop", None, (0.81, 0.81, 0.41, 0.41))
+        turns = {(0, 9, 1): "T", (1, 9, 0): "T", (2, 9, 1): "R", (0, 9, 2): "R"}
+        got = CM.bike_crossing_min(B, net, [0, 1, 2], 9, {0, 1, 2}, turns, {})
+        self.assertAlmostEqual(got, 0.41)
 
     def test_car_free_streets_still_reach_81(self):
         got = CM.bike_crossing_min(B, StubNet("stop", None), [0, 1, 2, 3], 9, {0, 1, 2, 3})

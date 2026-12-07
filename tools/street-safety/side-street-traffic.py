@@ -460,6 +460,7 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
 .embed .app { height: 640px; grid-template-columns: 230px minmax(0, 1fr); }
 .side { overflow-y: auto; padding: 12px 14px 16px; }
 .side { border-right: 1px solid var(--rule); }
+.mapbox { position: relative; min-width: 0; min-height: 0; }
 #map { height: 100%; }
 h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
 .updated { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
@@ -485,11 +486,9 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .row span:first-child { color: var(--muted); }
 .hint { font-size: 12.5px; color: var(--muted); }
 .aboutlink { font-size: 12px; margin: 10px 0 0; }
-/* Share (rule 18): top right, copying the page's URL, which holds the layers and the map view. */
-.share { position: fixed; top: 10px; right: 12px; z-index: 6; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px;
-  border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; }
-.embed .share { display: none; }
-body:not(.embed) .maplibregl-ctrl-top-right { top: 40px; }
+/* The title sits on the map, Share beside it (site/src/maplibre.mjs MAP_CSS .map-title, the site's standard for a map
+   tool). Share (rule 18) copies the page's URL, which holds the layers and the map view. */
+.embed .map-share { display: none; }
 .aboutlink a { color: inherit; }
 dialog#about { max-width: 640px; width: calc(100% - 24px); max-height: 85vh; border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; color: var(--ink); }
 dialog#about::backdrop { background: rgba(0,0,0,.3); }
@@ -501,23 +500,21 @@ dialog#about button { font: inherit; float: right; }
   .app, .embed .app { display: flex; flex-direction: column; height: auto; }
   .side { border: 0; padding: 8px 10px 4px; display: contents; }
   .side > .top { order: 0; padding: 8px 10px 0; }
-  #map { order: 1; height: 58vh; min-height: 340px; }
-  .embed #map { height: 430px; min-height: 0; }
+  .mapbox { order: 1; height: 58vh; min-height: 340px; }
+  .embed .mapbox { height: 430px; min-height: 0; }
+  /* the map's buttons go to its bottom right, clear of the title */
+  .mapbox .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   .side > .rest { order: 2; padding: 8px 10px; display: flex; flex-direction: column; }
   .rest .lay { order: -1; }
   .rest .lay h2 { margin-top: 0; }
   .fig b { font-size: 22px; display: inline; margin-right: 6px; }
-  .share { position: absolute; }
-  .top h1 { margin-right: 76px; }
 }
 </style>
 </head><body class="__MODE__">
-<button type="button" class="share" id="share">Share</button>
 <div class="app">
  <div class="side">
   <div class="top">
-   <h1>__TITLE__</h1>
-   <p class="updated">Data updated <span id="upd"></span></p>
+   <!--crumb-->
    <p class="fig"><b id="fig"></b><span id="figt"></span></p>
    <p class="src" id="src"></p>
   </div>
@@ -535,7 +532,10 @@ dialog#about button { font: inherit; float: right; }
    <p class="aboutlink" id="aboutlink"></p>
   </div>
  </div>
+ <div class="mapbox">
+ <div class="map-title" id="maptitle"><div class="map-title-row"><h1>__TITLE__</h1><button type="button" class="map-share" id="share">Share</button></div><p class="updated">Data updated <span id="upd"></span></p></div>
  <div id="map" role="img" aria-label="Map of San Francisco's streets, residential and main, by cars a minute at rush hour, with blocks where residents asked SFMTA for speed humps"></div>
+ </div>
 </div>
 <dialog id="about"><button type="button" onclick="this.parentNode.close()">Close</button><h2>About the data</h2>__ABOUT__</dialog>
 <script>
@@ -599,7 +599,7 @@ function start() {
   if (!embed && Q.get("req") === "0") $("#lreq").checked = false;
   if (!embed && Q.get("inj") === "1") $("#linj").checked = true;
   legendReq(); legendV();
-  var map = sfMap.create($("#map"), { bounds: D.bounds, padding: function () { return { top: 12, bottom: 12, left: 12, right: 12 }; } });
+  var map = sfMap.create($("#map"), { bounds: D.bounds, padding: function () { var t = $("#maptitle"); return { top: (t ? t.offsetTop + t.offsetHeight : 0) + 12, bottom: 12, left: 12, right: 12 }; } });
   if (!map) return;
   var SRC = ["counted", "SF-CHAMP model", "carried", "not measured", "modelled"];
   var s2 = function (v) { return n0(v); };

@@ -900,6 +900,32 @@ def routes(workers=8):
 
 PATHS = OUT / "paths.json"
 
+# The ride a tap draws (paths.json's bike_m): the most comfortable ride at most MOST_CAP times the length of the
+# shortest ride, the shortest of those that tie (Bryan, 2026-12-06: "show the most comfortable route that's available
+# from that source location that still no more than 25% longer than the direct route"). "Most comfortable" is the
+# comfort-tier rule's: a route is as comfortable as its least comfortable block or corner move, in whole points
+# (residents-travel.py Net.level). Length is feet ridden, the home and place gaps included. Only the line drawn
+# changes: every figure on the map is still the comfort-tier rule against the car.
+MOST_CAP = 1.25
+
+
+def best_levels(tot_at, levels, base, cap=MOST_CAP):
+    """Per home, the highest of levels (ascending) whose shortest route, tot_at(level) (an array over the homes, inf
+    where there is none), is at most cap x base (each home's shortest route on any street), else None. A level's
+    route only ever lengthens as the level rises (its edges are a subset of the level below's), so the search stops at
+    the first level no home can take."""
+    import math
+    base = [float(b) for b in base]
+    best = [None] * len(base)
+    for lv in levels:
+        took = False
+        for i, (t, b) in enumerate(zip(tot_at(lv), base)):
+            if math.isfinite(t) and math.isfinite(b) and t <= cap * b + 1e-9:
+                best[i], took = lv, True
+        if not took:
+            break
+    return best
+
 
 def block_runs(S):
     """Each block's line as [(lon, lat), ...] from corner a to corner b (node_xy's decoding)."""
@@ -915,7 +941,8 @@ def block_runs(S):
 
 
 def walkbike_paths():
-    """The route each walk, walk_c, bike and bike_c figure was timed on: per mode, kind and block, the place it goes
+    """The route each walk, walk_c, bike and bike_c figure was timed on, and bike_m, the ride a tap draws (MOST_CAP,
+    best_levels()): per mode, kind and block, the place it goes
     to (an index into destinations.json's points for the kind), the line as runs [flag, lon, lat, lon, lat, ...]
     (flag 1 a block walked or ridden, 2 the straight gap from home or to the place),
     and the least comfortable block or corner move on the walked or ridden part with its share. The same search as
@@ -947,17 +974,82 @@ def walkbike_paths():
                     if g < best.get(nd, (float("inf"), -1))[0]:
                         best[nd] = (g, j)
             point_at[(kind, m)] = {nd: j for nd, (g, j) in best.items()}
-    variants = {"walk": ("walk", None), "walk_c": ("walk", COMFORT_PCT), "bike": ("bike", None), "bike_c": ("bike", COMFORT_PCT)}
+    variants = {"walk": ("walk", None), "walk_c": ("walk", COMFORT_PCT), "bike": ("bike", None), "bike_c": ("bike", COMFORT_PCT),
+                "bike_m": ("bike", "most")}
     nets = comfort_nets(RT, S, cnet)
     out = {"kinds": PLACES, "geoid": R["geoid"]}
     rnd = lambda x: round(x, 5)  # noqa: E731
-    bad = 0
+    bad = [0]
+
+    def trace(net, h, hg, fast, tier, sub, col, blist, d, pr, at, eid, wantf, placef):
+        """Each home in blist's route on the search (d, pr, at) as runs, its place and its least comfortable spot, into
+        col; a route's minutes checked against routes.json's (bad), but for bike_m's, which routes.json doesn't time."""
+        n = net.nv
+        for i in blist:
+            if h.ndim == 2:   # WALK_EDGE_SNAP: the end of the home's block that gives the shorter trip
+                q = min(range(h.shape[1]), key=lambda q: np.inf if h[i, q] < 0 else
+                        min(at[h[i, q]], d[h[i, q]]) + hg[i, q] / fast)
+                c, hgi = int(h[i, q]), float(hg[i, q])
+            else:
+                c, hgi = int(h[i]), float(hg[i])
+            want = wantf(i)
+            if c < 0 or want is None:
+                continue
+            home = (rnd(recs[i]["lon"]), rnd(recs[i]["lat"]))
+            if at[c] <= d[c]:
+                seq, dc, got = [c], c, at[c]
+            else:
+                seq, x = [c], c
+                while True:
+                    y = int(pr[x])
+                    if y == n or y < 0:
+                        break
+                    seq.append(y)
+                    x = y
+                dc, got = (int(net.arrive[seq[-1]]) if len(seq) > 1 else c), d[c]
+            if tier != "most" and (r1(got + hgi / fast) is None or abs(r1(got + hgi / fast) - want) > 0.11):
+                bad[0] += 1
+            pl = placef(dc)
+            lines = [[2, home[0], home[1], rnd(pts[c][0]), rnd(pts[c][1])]]
+            worst = None
+            for t in range(1, len(seq)):
+                u, v = seq[t - 1], seq[t]
+                e = eid[(u, v)]
+                i_blk, _sd = net.block_of(v)
+                run = runs[i_blk]
+                leaves_a = net.arrive[v] == B["b"][i_blk]
+                run = run if leaves_a else run[::-1]
+                flag = 1
+                seg = [flag]
+                for lo, la in run:
+                    seg += [rnd(lo), rnd(la)]
+                if lines[-1][0] == flag and len(lines) > 1:
+                    lines[-1] += seg[3:]
+                else:
+                    lines.append(seg)
+                if flag == 1 and (worst is None or net.comf[e] < worst[0]):
+                    if t > 1 and net.comf[e] < net.share[i_blk] - 1e-9:
+                        q = int(net.arrive[u])
+                        worst = (float(net.comf[e]), "corner", [rnd(pts[q][0]), rnd(pts[q][1])])
+                    else:
+                        worst = (float(net.comf[e]), "block", [rnd(c) for xy in run for c in xy])
+            if pl is not None:
+                lines.append([2, rnd(pts[dc][0]), rnd(pts[dc][1]), rnd(pl[1]), rnd(pl[2])])
+            x = {"d": None if pl is None else pl[0], "l": lines, "w": None if worst is None else
+                 {"s": round(worst[0], 2), "t": worst[1], "g": worst[2]}}
+            if sub is None:
+                col[i] = x
+            else:
+                if col[i] is None:
+                    col[i] = {}
+                col[i][str(sub)] = x
     t0 = time.time()
     for name, (mode, tier) in variants.items():
         net = nets[mode]
         n = net.nv
         fast = SPEED[mode]
-        mask, corner_ok = tier_masks(net, tier)
+        mask, corner_ok = tier_masks(net, None if tier == "most" else tier)
+        nm = "bike" if tier == "most" else name   # bike_m's places and the homes it draws are the shortest ride's
         w = net.cost / fast
         eid = {}
         for e in np.nonzero(mask)[0].tolist():
@@ -970,7 +1062,7 @@ def walkbike_paths():
                 continue
             pa = point_at[(kind, mode)]
             jobs.append((kind, {c: g / fast for c, g in places[kind][mode].items()}, range(len(recs)),
-                         (lambda i, ki=ki: R["minutes"][name][i][ki]),
+                         (lambda i, ki=ki: R["minutes"][nm][i][ki]),
                          (lambda dc, pa=pa, kind=kind: None if pa.get(dc) is None else
                           (pa[dc], dests[kind]["points"][pa[dc]][0], dests[kind]["points"][pa[dc]][1]))))
         for kind, _l in EXTRA:
@@ -979,13 +1071,13 @@ def walkbike_paths():
             if kind in NTH:   # one search per place that is some block's NTH-nearest by this mode
                 rec = NT["kinds"][kind]
                 byj = {}
-                for i, j in enumerate(rec["d"][name]):
+                for i, j in enumerate(rec["d"][nm]):
                     if j is not None:
                         byj.setdefault(j, []).append(i)
                 for j, bl in sorted(byj.items()):
                     if not xsrc[j]:
                         continue
-                    jobs.append((kind, {c: g / fast for c, g in xsrc[j].items()}, bl, (lambda i, rec=rec: rec[name][i]),
+                    jobs.append((kind, {c: g / fast for c, g in xsrc[j].items()}, bl, (lambda i, rec=rec: rec[nm][i]),
                                  (lambda dc, j=j, xp=xp: (j, xp[j][0], xp[j][1]))))
                 continue
             bestc = {}
@@ -994,7 +1086,7 @@ def walkbike_paths():
                     if g < bestc.get(nd, (float("inf"), -1))[0]:
                         bestc[nd] = (g, j)
             jobs.append((kind, {c: g / fast for c, (g, _j) in bestc.items()}, range(len(recs)),
-                         (lambda i, kind=kind: HM["extra"][kind][name][i]),
+                         (lambda i, kind=kind: HM["extra"][kind][nm][i]),
                          (lambda dc, bestc=bestc, xp=xp: None if dc not in bestc else
                           (bestc[dc][1], xp[bestc[dc][1]][0], xp[bestc[dc][1]][1]))))
         # high school: one search per school, every block's route to it (write_routes keeps the schools each block's
@@ -1004,80 +1096,56 @@ def walkbike_paths():
         for j in range(len(hs)):
             if hsrc[j]:
                 jobs.append((("high", j), {c: g / fast for c, g in hsrc[j].items()}, range(len(recs)),
-                             (lambda i, j=j: HM["minutes"][name][i][j]), (lambda dc, j=j: (j, hs[j][1], hs[j][2]))))
+                             (lambda i, j=j: HM["minutes"][nm][i][j]), (lambda dc, j=j: (j, hs[j][1], hs[j][2]))))
+        def search(gap, mk, cok, pred):
+            """The search from the job's places on the edges mk, (d, pr or None, at): at the places' corners where a
+            trip that uses no block counts (cok)."""
+            ends = np.nonzero((net.arrive >= 0) & np.isfinite(gap[np.maximum(net.arrive, 0)]))[0]
+            rows = np.concatenate([net.dst[mk], [n] * len(ends)])
+            cols = np.concatenate([net.src[mk], ends])
+            H = coo_matrix((np.concatenate([w[mk], gap[net.arrive[ends]]]), (rows, cols)), shape=(n + 1, n + 1)).tocsr()
+            r = dijkstra(H, directed=True, indices=n, limit=(MOST_CAP if tier == "most" else 1) * 2 * LIMIT_MIN, return_predecessors=pred)
+            d, pr = r if pred else (r, None)
+            return d, pr, np.where(cok, gap, np.inf)
+
+        def home_tot(d, at, blist):
+            """Each home's minutes in blist's order, the nearer end of its block where it has two."""
+            hh, gg = h[list(blist)], hg[list(blist)]
+            m = np.where(hh >= 0, np.minimum(at[np.maximum(hh, 0)], d[np.maximum(hh, 0)]) + gg / fast, np.inf)
+            return m.min(axis=1) if m.ndim == 2 else m
+
+        levels = sorted(set(net.level[mask].tolist())) if tier == "most" else None
         for kind, src, blist, wantf, placef in jobs:
             kind, sub = kind if isinstance(kind, tuple) else (kind, None)
             gap = np.full(net.nn, np.inf)
             for c, g in src.items():
                 gap[c] = max(g, 1e-9)
-            ends = np.nonzero((net.arrive >= 0) & np.isfinite(gap[np.maximum(net.arrive, 0)]))[0]
-            rows = np.concatenate([net.dst[mask], [n] * len(ends)])
-            cols = np.concatenate([net.src[mask], ends])
-            H = coo_matrix((np.concatenate([w[mask], gap[net.arrive[ends]]]), (rows, cols)), shape=(n + 1, n + 1)).tocsr()
-            d, pr = dijkstra(H, directed=True, indices=n, limit=2 * LIMIT_MIN, return_predecessors=True)
-            at = np.where(corner_ok, gap, np.inf)
             col = out[name][kind]
-            for i in blist:
-                if h.ndim == 2:   # WALK_EDGE_SNAP: the end of the home's block that gives the shorter trip
-                    q = min(range(h.shape[1]), key=lambda q: np.inf if h[i, q] < 0 else
-                            min(at[h[i, q]], d[h[i, q]]) + hg[i, q] / fast)
-                    c, hgi = int(h[i, q]), float(hg[i, q])
-                else:
-                    c, hgi = int(h[i]), float(hg[i])
-                want = wantf(i)
-                if c < 0 or want is None:
-                    continue
-                home = (rnd(recs[i]["lon"]), rnd(recs[i]["lat"]))
-                if at[c] <= d[c]:
-                    seq, dc, got = [c], c, at[c]
-                else:
-                    seq, x = [c], c
-                    while True:
-                        y = int(pr[x])
-                        if y == n or y < 0:
-                            break
-                        seq.append(y)
-                        x = y
-                    dc, got = (int(net.arrive[seq[-1]]) if len(seq) > 1 else c), d[c]
-                if r1(got + hgi / fast) is None or abs(r1(got + hgi / fast) - want) > 0.11:
-                    bad += 1
-                pl = placef(dc)
-                lines = [[2, home[0], home[1], rnd(pts[c][0]), rnd(pts[c][1])]]
-                worst = None
-                for t in range(1, len(seq)):
-                    u, v = seq[t - 1], seq[t]
-                    e = eid[(u, v)]
-                    i_blk, _sd = net.block_of(v)
-                    run = runs[i_blk]
-                    leaves_a = net.arrive[v] == B["b"][i_blk]
-                    run = run if leaves_a else run[::-1]
-                    flag = 1
-                    seg = [flag]
-                    for lo, la in run:
-                        seg += [rnd(lo), rnd(la)]
-                    if lines[-1][0] == flag and len(lines) > 1:
-                        lines[-1] += seg[3:]
-                    else:
-                        lines.append(seg)
-                    if flag == 1 and (worst is None or net.comf[e] < worst[0]):
-                        if t > 1 and net.comf[e] < net.share[i_blk] - 1e-9:
-                            q = int(net.arrive[u])
-                            worst = (float(net.comf[e]), "corner", [rnd(pts[q][0]), rnd(pts[q][1])])
-                        else:
-                            worst = (float(net.comf[e]), "block", [rnd(c) for xy in run for c in xy])
-                if pl is not None:
-                    lines.append([2, rnd(pts[dc][0]), rnd(pts[dc][1]), rnd(pl[1]), rnd(pl[2])])
-                x = {"d": None if pl is None else pl[0], "l": lines, "w": None if worst is None else
-                     {"s": round(worst[0], 2), "t": worst[1], "g": worst[2]}}
-                if sub is None:
-                    col[i] = x
-                else:
-                    if col[i] is None:
-                        col[i] = {}
-                    col[i][str(sub)] = x
+            if tier == "most":
+                # the shortest ride, then each level's: each home takes the highest level within MOST_CAP of the
+                # shortest, and each level a home took is searched again with its predecessors to draw it
+                blist = list(blist)
+                d0, _p, at0 = search(gap, mask, corner_ok, False)
+                base = home_tot(d0, at0, blist)
+
+                def tot_at(lv):
+                    mk, cok = tier_masks(net, lv)
+                    d1, _p1, at1 = search(gap, mk, cok, False)
+                    return home_tot(d1, at1, blist)
+                pick = best_levels(tot_at, levels, base)
+                runs_by = {}
+                for i, lv in zip(blist, pick):
+                    runs_by.setdefault(lv, []).append(i)
+                passes = [(lv, bl) for lv, bl in sorted(runs_by.items(), key=lambda x: -1 if x[0] is None else x[0])]
+            else:
+                passes = [(tier, blist)]
+            for lv, bl in passes:
+                mk, cok = tier_masks(net, lv)
+                d, pr, at = search(gap, mk, cok, True)
+                trace(net, h, hg, fast, tier, sub, col, bl, d, pr, at, eid, wantf, placef)
         print("  %s paths done (%.0fs)" % (name, time.time() - t0), flush=True)
-    out["mismatch"] = bad
-    print("  minutes differing from routes.json by more than 0.1: %d" % bad, flush=True)
+    out["mismatch"] = bad[0]
+    print("  minutes differing from routes.json by more than 0.1: %d" % bad[0], flush=True)
     return out
 
 
@@ -3749,9 +3817,14 @@ def write_routes(d):
         rec = {}
         for kind in near:
             r = {}
-            for m in ("walk", "walk_c", "bike", "bike_c"):
-                x = P[m][kind][i]
+            for m in ("walk", "walk_c", "bike", "bike_c", "bike_m"):
+                x = P[m][kind][i] if m in P else None
                 if x is not None:
+                    # bike_m most often is the shortest or the 70% ride: then it names that one, so the file stays small
+                    same = [k for k in ("bike", "bike_c") if m == "bike_m" and P[k][kind][i] == x]
+                    if same:
+                        r[m] = same[0]
+                        continue
                     x = dict(x, l=snap_ends(x["l"], SE, SNAP_DRAW_FT))
                     r[m] = x
                     if x["d"] is not None:
@@ -3769,7 +3842,7 @@ def write_routes(d):
         if h is not None:
             rec["high"] = {"unit": "students", "trips": [[sch[t[0]][1], sch[t[0]][2], t[1], sch[t[0]][0]] + t[2:] for t in h]}
             # each trip's walk and bike routes, in the trips' order (null where the mode has none), when paths.json has them
-            hp = {m: (P[m].get("high") or [None] * len(d["geoid"]))[i] or {} for m in ("walk", "walk_c", "bike", "bike_c")}
+            hp = {m: (P[m].get("high") or [None] * len(d["geoid"]))[i] or {} for m in ("walk", "walk_c", "bike", "bike_c", "bike_m") if m in P}
             if any(hp.values()):
                 rec["high"]["paths"] = {m: [None if hp[m].get(str(t[0])) is None else
                                             dict(hp[m][str(t[0])], l=snap_ends(hp[m][str(t[0])]["l"], SE, SNAP_DRAW_FT))

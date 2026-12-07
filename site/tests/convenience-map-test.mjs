@@ -70,6 +70,21 @@ test("R7 no cutoff control: no Advanced options select on the map, the overview 
   }
 });
 
+// Bryan, 2026-12-06, on the map's "46% people are free to not drive" line: "Make this number bigger -- it's hard to see."
+test("the headline share is large and bold, and reads '% of people are free to not drive'", () => {
+  for (const t of ["tools/travel/convenience-map.html", "site/data/convenience-map/page.html"]) {
+    const s = fs.readFileSync(path.join(ROOT, t), "utf8");
+    const b = /\.stage-head \.sub b \{([^}]*)\}/.exec(s);
+    assert.ok(b, `${t}: no style for the headline figure`);
+    const px = /font-size:\s*(\d+(?:\.\d+)?)px/.exec(b[1]);
+    assert.ok(px && +px[1] >= 22, `${t}: the headline figure is ${px ? px[1] + "px" : "body size"}, want at least 22px`);
+    assert.match(b[1], /font-weight:\s*(700|bold)/, `${t}: the headline figure isn't bold`);
+    const sub = /\.stage-head \.sub \{[^}]*height:\s*(\d+)px/.exec(s);
+    assert.ok(sub && +sub[1] >= +px[1], `${t}: the headline row's height clips the figure`);
+    assert.ok(s.includes("%</b> of people are free to not drive") && !s.includes("%</b> people are free"), `${t}: wording`);
+  }
+});
+
 test("R8 the car switch counts the 1.5x trips at 1.1x and leaves high school at 2x", () => {
   if (!C.hasCar) return;
   C.setCar(true);

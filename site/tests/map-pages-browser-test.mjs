@@ -18,7 +18,7 @@
 //     five on a tablet, and on a phone four tiles show whole under the control bar. The key is one horizontal bar of
 //     about eight steps titled "% of people free to not drive" with no counts of residents. The
 //     page title sits over the grid, and one trip's map is titled "Who has a Safe and Convenient Way to ..." with
-//     "NN% people are free to not drive" on one line under it, the title in the same place in both views.
+//     "NN% of people are free to not drive" on one line under it, the title in the same place in both views.
 //   - Convenience map on the dev server (scripts/dev-render.mjs, the board's staging copy): opened
 //     with a block in its address, then a tap on another block, and each draws its route. The route files come from
 //     the packed fixtures, stamped as the page's own build.
@@ -35,8 +35,8 @@
 //     draws corners and streets, each Advanced slider changes the paint, and the URL keeps them.
 //   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
 //     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
-//     level ... No need to show stairways separately"): seven classes whose counts sum to the scored blocks and
-//     corners, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it in
+//     level ... No need to show stairways separately"): seven classes, under 40% then every ten points to 90%+, each
+//     step at least 0.08 darker (OKLab L), with no counts and no "Show" label, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it in
 //     the URL; no stairway entry; the colours' lightness falls at every step and the two ends differ by 0.35 or more.
 //   - The comfort map's When menu on a laptop (Bryan, 2026-12-06: "The When dropdown has too many
 //     wrapping options on desktop"): each period, picked, shows whole on one line of the menu.
@@ -51,6 +51,7 @@ import fs from "node:fs";
 import os from "node:os";
 import nodePath from "node:path";
 import { fileURLToPath } from "node:url";
+import vmMod from "node:vm";
 import { chromium, webkit, devices } from "playwright";
 
 const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
@@ -59,12 +60,13 @@ const FIX_PACKED = nodePath.join(HERE, "fixtures", "convenience-map-routes-packe
 const cm = await import("../src/pages/transportation-convenience-map.mjs");
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
 const safety = await import("../src/pages/transportation-street-safety.mjs");
+const sideStreet = await import("../src/pages/transportation-side-street-traffic.mjs");
 
 // -- the pages, served from memory -----------------------------------------------------------------------------
 const files = new Map();
 const typeOf = (p) => (p.endsWith(".json") ? "application/json" : p.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8");
 const add = (p, body, type) => files.set(p, { body: Buffer.isBuffer(body) ? body : Buffer.from(body), type: type || typeOf(p) });
-for (const m of [cm, comfort, safety]) {
+for (const m of [cm, comfort, safety, sideStreet]) {
   add(m.path + "/", await m.render(), "text/html; charset=utf-8");
   for (const pg of await m.pages()) add(pg.path, pg.html, typeOf(pg.path));
 }
@@ -149,6 +151,15 @@ async function rendered(page, layers) {
 async function tapAt(page, prof, pt) { if (prof.touch) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y); }
 async function tapEl(page, prof, loc) { await loc.scrollIntoViewIfNeeded(); if (prof.touch) await loc.tap(); else await loc.click(); }
 const settle = (page, ms = 900) => page.waitForTimeout(ms);
+// the page's core over the full data, in node, for the figures a panel should show (convenience-map-test.mjs's way)
+const CMC = (() => {
+  const { createContext, runInContext } = vmMod;
+  const step = /^const STEP = ([0-9e.]+);/m.exec(fs.readFileSync(nodePath.join(HERE, "..", "src", "maplibre.mjs"), "utf8"))[1];
+  const ctx = { window: {}, document: {}, navigator: {}, location: { href: "" } };
+  createContext(ctx);
+  runInContext(fs.readFileSync(nodePath.join(HERE, "..", "..", "tools", "travel", "convenience-map-core.js"), "utf8").replace("__STEP__", step), ctx);
+  return ctx.window.CMCore(JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "convenience-map", "data.json"), "utf8")));
+})();
 const ROUTE_LAYERS = ["rt-line", "rt-walk", "rt-alt", "rt-gap"];
 const DEST_LAYERS = ["rt-pt", "sp-c", "wk-l"];
 
@@ -165,6 +176,8 @@ async function routeView(browser, prof, dir, onlyKinds) {
     const block = kind === "work" || kind === "high" ? 825 : 3261;
     await page.selectOption("#kind", kind);
     await settle(page, 400);
+    // on a phone the panel sits under the map, so the last kind's taps on its rows scrolled the map away: back to it
+    await page.evaluate(() => window.scrollTo(0, 0));
     const pt = await blockPoint(page, block);
     check(pt, `${prof.label} ${kind}: block ${block} is on the map`);
     if (!pt) continue;
@@ -177,13 +190,45 @@ async function routeView(browser, prof, dir, onlyKinds) {
     // outlined, or, zoomed out to a spread trip's destinations where the outline is too small to draw, marked Home
     check(await rendered(page, ["b-sel", "rt-home"]) > 0, `${prof.label} ${kind}: the tapped block is outlined or marked`);
     check(await rendered(page, DEST_LAYERS) > 0, `${prof.label} ${kind}: the trip's destinations draw`);
-    const rows = await page.$$eval("#panel tr[data-rm]", (t) => t.map((x) => x.dataset.rm));
+    // Bryan, 2026-12-06, on the route panel: the old 70% rule's "No ride within 60 min on streets at least 70% of
+    // people are comfortable on" goes ("Is this even still relevant? Remove."), and so does "Tap a mode to see its
+    // route": each mode row is a button instead, with a chevron, a pointer, and the keyboard's focus ("add a clear
+    // indicator on each mode that it's clickable")
+    check(!/No (walk|ride) within \d+ min on streets at least/.test(panel), `${prof.label} ${kind}: no "No ride within ... on streets at least 70%" line`);
+    check(!/Tap a mode/.test(panel), `${prof.label} ${kind}: no "Tap a mode to see its route" line`);
+    const btns = await page.$$eval("#panel tr[data-rm]", (t) => t.map((x) => {
+      x.focus();
+      return { m: x.dataset.rm, role: x.getAttribute("role"), focus: document.activeElement === x, chev: (x.querySelector("td.chev") || {}).textContent, cursor: getComputedStyle(x).cursor };
+    }));
+    for (const b of btns) check(b.role === "button" && b.focus && b.chev === "›" && b.cursor === "pointer", `${prof.label} ${kind}: the ${b.m} row is a focusable button with a chevron (${JSON.stringify(b)})`);
+    if (kind !== "work" && kind !== "high") {
+      // every trip type from the block, with its share free to not drive, the map's own figure (Bryan, 2026-12-06:
+      // "Show what % of people are comfy with each trip type")
+      const ks = await page.$$eval("#panel table.kinds tr[data-kk]", (t) => t.map((x) => [x.dataset.kk, x.children[1].textContent]));
+      check(ks.length === kinds.length, `${prof.label} ${kind}: the panel lists every trip type (${ks.length} of ${kinds.length})`);
+      for (const [k, v] of ks) {
+        const want = CMC.cell(block, k) ? CMC.shareOf(block, k, "best") : null;
+        check(v === (want == null ? "—" : Math.round(100 * want) + "%"), `${prof.label} ${kind}: ${k} shows ${v}, the map's ${want}`);
+      }
+      // the mode that works for the most of the block's people opens first, highlighted, its route drawn ("highlight
+      // at first the mode that's convenient enough and works for the most people")
+      const shown = await page.$eval("#panel tr.rt[data-rm]", (t) => t.dataset.rm).catch(() => null);
+      const offered = btns.map((b) => b.m).filter((m) => m !== "car" && CMC.cell(block, kind)[CMC.MI[m]] != null);
+      const top = Math.max(...offered.map((m) => CMC.shareOf(block, kind, m) || 0));
+      check(shown && (CMC.shareOf(block, kind, shown) || 0) === top, `${prof.label} ${kind}: ${shown} opens first, the mode for the most people (${offered.map((m) => m + " " + CMC.shareOf(block, kind, m)).join(", ")})`);
+    }
+    const rows = btns.map((b) => b.m);
     if (kind !== "work" && kind !== "high") check(rows.includes("car"), `${prof.label} ${kind}: the Car row can be tapped (rows: ${rows.join(", ")})`);
     for (const m of rows) {
       await tapEl(page, prof, page.locator(`#panel tr[data-rm="${m}"]`));
       await settle(page);
       check(await page.$eval(`#panel tr[data-rm="${m}"]`, (t) => t.classList.contains("rt")).catch(() => false), `${prof.label} ${kind}: tapping ${m} marks its row as the one drawn`);
       check(await rendered(page, ROUTE_LAYERS) > 0, `${prof.label} ${kind}: tapping ${m} draws a route`);
+    }
+    // a row works from the keyboard: Enter on the focused row draws its route
+    if (rows.length > 1 && !prof.touch) {
+      await page.focus(`#panel tr[data-rm="${rows[0]}"]`); await page.keyboard.press("Enter"); await settle(page, 500);
+      check(await page.$eval(`#panel tr[data-rm="${rows[0]}"]`, (t) => t.classList.contains("rt")).catch(() => false), `${prof.label} ${kind}: Enter on the ${rows[0]} row draws its route`);
     }
   }
   check(!errors.length, `${prof.label} ${dir}: no script errors (${errors.slice(0, 2).join("; ")})`);
@@ -374,7 +419,7 @@ async function gridLayout(browser) {
     await settle(page, 500);
     const one = await page.evaluate(() => { const t = document.getElementById("title"), s = document.getElementById("sub"); return { title: t.firstChild.nodeValue.trim(), top: t.getBoundingClientRect().top + scrollY, sub: s.innerText.trim(), subH: s.getBoundingClientRect().height, preview: !!t.querySelector(".early-preview") }; });
     check(one.title === "Who has a Safe and Convenient Way to a Large Park", `${L}: one trip's title (${one.title})`);
-    check(/^\d{1,3}% people are free to not drive$/.test(one.sub) && one.subH <= 24, `${L}: its share on one line under the title (${one.sub}, ${one.subH}px)`);
+    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= 32, `${L}: its share on one line under the title (${one.sub}, ${one.subH}px)`);
     check(one.preview, `${L}: the title keeps its Early preview label`);
     // (an upright tablet's grid sits under the controls and its map beside them, so there the title moves with the layout)
     if (!z.phone && !z.stacked) check(Math.abs(one.top - g.titleTop) < 1, `${L}: the title doesn't move between the grid and one trip (${g.titleTop} to ${one.top})`);
@@ -384,7 +429,7 @@ async function gridLayout(browser) {
   // a link straight to one trip
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   await page.goto(BASE + cm.path + "/?kind=work");
-  await page.waitForFunction(() => /% people are free/.test(document.getElementById("sub").innerText), null, { timeout: 60000 });
+  await page.waitForFunction(() => /% of people are free/.test(document.getElementById("sub").innerText), null, { timeout: 60000 });
   check((await page.$eval("#title", (t) => t.firstChild.nodeValue.trim())) === "Who has a Safe and Convenient Way to Work", "?kind=work: titled \"Who has a Safe and Convenient Way to Work\"");
   const kt = await page.$eval(".keys", (k) => k.innerText);
   check(/% of people free to not drive/i.test(kt) && !/resident/i.test(kt), `?kind=work: the same key, no counts (${kt.replace(/\s+/g, " ").slice(0, 80)})`);
@@ -541,39 +586,45 @@ async function safetyLayout(browser, prof) {
 
 const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
-// OKLab lightness of a CSS rgb() colour
-function okL(css) {
+// OKLab of a CSS rgb() colour: okLab gives [L, a, b], okL its lightness and okH its hue in degrees
+function okLab(css) {
   const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-  const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b, m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
-  return 0.2104542553 * Math.cbrt(l) + 0.793617785 * Math.cbrt(m) - 0.0040720468 * Math.cbrt(s);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
+const okL = (css) => okLab(css)[0];
+const okH = (css) => { const [, a, b] = okLab(css); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
 async function comfortScale(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(BASE + comfort.path + "/?mode=bike");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
-  // the scored totals from the data the page reads (blocks.json carries the default time of day): a block whose two
-  // directions differ for biking is drawn, and counted, once per direction
-  const tot = await page.evaluate(async () => {
-    const b = await (await fetch("blocks.json")).json(), c = await (await fetch("corners.json")).json();
-    return { bike: b.bike.reduce((s, p) => s + (p ? (p.length > 1 ? p.length : 1) : 0), 0), walk: b.walk.filter((v) => v != null).length,
-      cbike: c.bike.filter((v) => v != null).length, cwalk: c.walk.filter((v) => v != null).length };
-  });
   const legend = () => page.evaluate(() => ({
     cells: [...document.querySelectorAll("#scale .sc-c")].map((e) => getComputedStyle(e).backgroundColor),
-    blocks: [...document.querySelectorAll("#scale .sc-n:not(.c)")].map((e) => +e.dataset.n),
-    corners: [...document.querySelectorAll("#scale .sc-n.c")].map((e) => +e.dataset.n),
+    counts: document.querySelectorAll("#scale .sc-n, #scale .sc-h").length,
+    scale: document.getElementById("scale").innerText,
     text: document.querySelector(".keys").innerText,
   }));
-  const sum = (a) => a.reduce((s, v) => s + v, 0);
   let L = await legend();
   check(L.cells.length === 7, `${prof.label}: the comfort scale has 7 classes (${L.cells.length})`);
-  check(L.blocks.length === 7 && sum(L.blocks) === tot.bike, `${prof.label}: biking, the block counts sum to the ${tot.bike} scored blocks (${L.blocks.join(", ")})`);
-  check(L.corners.length === 7 && sum(L.corners) === tot.cbike, `${prof.label}: biking, the corner counts sum to the ${tot.cbike} scored corners (${L.corners.join(", ")})`);
+  // Bryan, 2026-12-06: "No need to show number of blocks or corners in the distribution on the % comfortable slider.
+  // Also no need to show the 'show' part"
+  const bare = (l) => l.counts === 0 && !/Show|Blocks|Corners|\d+(\.\d)?k\b/.test(l.scale);
+  check(bare(L), `${prof.label}: the scale has no block or corner counts and no "Show" label (${L.scale.replace(/\s+/g, " ")})`);
   check(!/stair/i.test(L.text), `${prof.label}: no stairway entry on the biking map`);
   const ls = L.cells.map(okL);
   check(ls.every((v, k) => k === 0 || v < ls[k - 1]), `${prof.label}: the scale's lightness falls at every step (${ls.map((v) => v.toFixed(2)).join(", ")})`);
   check(ls[0] - ls[6] >= 0.35, `${prof.label}: the two ends differ in lightness by 0.35 or more (${(ls[0] - ls[6]).toFixed(2)})`);
+  // Bryan, 2026-12-06: "most of the range between 50-80 is not that distinguishable": the seven classes are under 40,
+  // then every ten points to 90+, and each step is at least 0.08 darker than the one before (OKLab L)
+  const edges = await page.$$eval("#scale .sc-l", (e) => e.map((x) => x.textContent.trim()));
+  check(edges.join(" ") === "<40 40 50 60 70 80 90+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90+ (${edges.join(" ")})`);
+  const steps = ls.slice(1).map((v, k) => ls[k] - v);
+  check(steps.every((d) => d >= 0.08), `${prof.label}: every step is 0.08 or more darker than the last (${steps.map((v) => v.toFixed(3)).join(", ")})`);
+  // Bryan, 2026-12-06: "the colors in the 40-70 range are not easily distinguishable": the 40, 50 and 60% classes
+  // (cells 1 to 3) differ in hue by 20 degrees or more from the next class up
+  const hs = L.cells.map(okH), turns = [1, 2, 3].map((k) => Math.abs(hs[k + 1] - hs[k]));
+  check(turns.every((d) => d >= 20), `${prof.label}: the 40 to 70% classes differ in hue by 20 degrees or more (${turns.map((v) => v.toFixed(0)).join(", ")})`);
   // the slider, from the keyboard: four steps up is 70% or more
   const shares = () => page.evaluate(async () => {
     const map = document.getElementById("map").sfGL;
@@ -591,13 +642,112 @@ async function comfortScale(browser, prof) {
   check(after.c.every((s) => s >= 700), `${prof.label}: and only corners at 70% or more (lowest ${Math.min(...after.c)})`);
   check(new URL(page.url()).searchParams.get("min") === "70", `${prof.label}: the level is in the URL (${page.url()})`);
   check(/70% or more/.test(await page.$eval("#sc-say", (e) => e.innerText)), `${prof.label}: the scale says what it shows`);
-  // walking: the counts follow the mode
+  // walking: still no counts
   await tapEl(page, prof, page.locator("#m-walk"));
   await settle(page, 600);
   L = await legend();
-  check(sum(L.blocks) === tot.walk && sum(L.corners) === tot.cwalk, `${prof.label}: walking, the counts sum to the ${tot.walk} blocks and ${tot.cwalk} corners (${L.blocks.join(", ")} / ${L.corners.join(", ")})`);
+  check(bare(L), `${prof.label}: walking, the scale has no counts either (${L.scale.replace(/\s+/g, " ")})`);
   check(!errors.length, `${prof.label} comfort scale: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
+}
+
+// A picked corner draws one rating per street crossed (Bryan, 2026-12-06: "Why do we still have left turn and
+// straight through ratings? It's too complicated? I requested just to show one intersection rating for each
+// roadway"): every mark is a two-point bar, one label per street, as many as the panel's rows, and no left, right or
+// straight-through move anywhere on the page.
+async function comfortCornerRatings(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  for (const mode of ["bike", "walk"]) {
+    await page.goto(BASE + comfort.path + `/?mode=${mode}&z=16.5&lat=37.76330&lng=-122.42190`);   // Valencia and 17th
+    await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+    await settle(page, 800);
+    const k = await page.evaluate(() => {
+      const map = document.getElementById("map").sfGL, c = map.project(map.getCenter());
+      const f = map.queryRenderedFeatures({ layers: ["corners"] }).filter((x) => x.properties.k != null);
+      f.sort((a, b) => { const d = (x) => { const p = map.project(x.geometry.coordinates); return Math.hypot(p.x - c.x, p.y - c.y); }; return d(a) - d(b); });
+      return f.length ? f[0].properties.k : null;
+    });
+    check(k != null, `${prof.label} ${mode}: a corner at Valencia and 17th to pick`);
+    if (k == null) continue;
+    await page.goto(BASE + comfort.path + `/?mode=${mode}&corner=${k}`);
+    await page.waitForFunction(() => /Hardest crossing/.test(document.getElementById("panel").textContent), null, { timeout: 30000 }).catch(() => {});
+    await settle(page, 1200);
+    const r = await page.evaluate(() => {
+      const F = document.getElementById("map").sfGL.getSource("moves").serialize().data.features;
+      const rows = [...document.querySelectorAll("#panel .setter > details > summary, #panel details.more tbody tr td:first-child summary")].map((e) => e.textContent);
+      return { lines: F.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates.length), labels: F.filter((f) => f.geometry.type === "Point").length,
+        rows, panel: document.getElementById("panel").textContent, keys: document.querySelector(".keys").textContent };
+    });
+    const crossed = r.rows.map((t) => (t.match(/^(?:Riding across|Crossing) (.+?),/) || [])[1]);
+    check(r.lines.length > 0 && r.lines.every((n) => n === 2), `${prof.label} ${mode}: every mark at the corner is a bar, no arrows or turn paths (${r.lines.join(",")})`);
+    check(crossed.length > 1 && crossed.every(Boolean) && new Set(crossed).size === crossed.length, `${prof.label} ${mode}: the panel has one row per street crossed (${r.rows.join(" | ")})`);
+    check(r.labels > 0 && r.labels <= crossed.length, `${prof.label} ${mode}: the map prints one rating per street crossed (${r.labels} labels, ${crossed.length} streets)`);
+    check(!/Left from|Right from|Straight along|left turn/i.test(r.panel + r.keys), `${prof.label} ${mode}: no left-turn or straight-through entries in the panel or the legend`);
+  }
+  check(!errors.length, `${prof.label} comfort corner: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// Street imagery older than four years (Bryan, 2026-12-06: "Can we use Google maps street view instead if the
+// Mapillary is more than 4 years old?"): with every photo's date set to 2015 the panel shows the date and a link to
+// Google Street View at the spot and no photo; with every date set to today it shows the photo.
+async function comfortStreetView(browser, prof) {
+  const today = new Date().toISOString().slice(0, 10);
+  for (const [day, stale] of [["2015-06-01", true], [today, false]]) {
+    const page = await browser.newPage(prof.ctx);
+    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    await page.route("**/comfort-map/tiles/*.json", async (route) => {
+      const res = await route.fetch(), j = await res.json();
+      for (const b of Object.values(j.b || {})) for (const sm of b.m || []) for (const im of sm[2] || []) im[1] = day;
+      for (const c of Object.values(j.c || {})) for (const im of c.m || []) im[1] = day;
+      await route.fulfill({ response: res, json: j });
+    });
+    await page.goto(BASE + comfort.path + "/?z=16.5&lat=37.76330&lng=-122.42190");
+    await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+    await settle(page, 800);
+    const i = await page.evaluate(() => { const f = document.getElementById("map").sfGL.queryRenderedFeatures({ layers: ["walk"] }); return f.length ? f[0].properties.i : null; });
+    await page.goto(BASE + comfort.path + `/?block=${i}`);
+    await page.waitForFunction(() => /Street imagery/.test(document.getElementById("panel").textContent), null, { timeout: 30000 }).catch(() => {});
+    const r = await page.evaluate(() => ({ frame: !!document.querySelector("#panel .mly-f iframe"), link: (document.getElementById("gsv-open") || {}).href || "", text: document.getElementById("panel").textContent }));
+    if (/No image within/.test(r.text)) { check(false, `${prof.label}: block ${i} has no photos to test street imagery on`); await page.close(); continue; }
+    if (stale) {
+      check(!r.frame && /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=37\.\d+,-122\.\d+$/.test(r.link), `${prof.label}: a 2015 photo gives a Street View link and no photo (${r.link})`);
+      check(/June 2015/.test(r.text), `${prof.label}: and says the photo's date`);
+    } else check(r.frame && !r.link, `${prof.label}: a photo from today is shown, with no Street View link`);
+    check(!errors.length, `${prof.label} street imagery: no script errors (${errors.slice(0, 2).join("; ")})`);
+    await page.close();
+  }
+}
+
+// The site's map title (Bryan, 2026-12-06: "Remove the right panel so the map has more room. Move share button
+// elsewhere, move the 'Walking and Biking Comfort Map' to the top of the map -- make that standard for all maps to put
+// the title bigger and in the map itself"): on every full-screen map tool, at a laptop's and a phone's size, the h1
+// sits inside the map's box, Share sits beside it, nothing stands to the right of the map, and the h1 is at least
+// 20 px on a laptop.
+async function mapTitles(browser) {
+  for (const m of [comfort, sideStreet, safety]) {
+    for (const [w, h] of [[1366, 768], [390, 844]]) {
+      const page = await browser.newPage({ viewport: { width: w, height: h } });
+      await page.goto(BASE + m.path + "/");
+      await page.waitForSelector(".glmap canvas, #map canvas", { timeout: 60000 }).catch(() => {});
+      await settle(page, 1500);
+      const r = await page.evaluate(() => {
+        const box = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+        const h1 = document.querySelector("h1"), map = h1 && h1.closest(".map-title") && document.querySelector(".glmap") || document.getElementById("map");
+        const share = document.querySelector(".map-title #share, .map-title [data-share-open]");
+        return { h1: box(h1), map: box(map), share: box(share), font: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0, vw: document.documentElement.clientWidth,
+          inTitle: !!(h1 && h1.closest(".map-title")) };
+      });
+      const L = `${m.path} at ${w}x${h}`;
+      check(r.inTitle && r.h1 && r.map && r.h1.l >= r.map.l - 1 && r.h1.r <= r.map.r + 1 && r.h1.t >= r.map.t - 1 && r.h1.b <= r.map.b + 1,
+        `${L}: the h1 sits inside the map's box (h1 ${JSON.stringify(r.h1)}, map ${JSON.stringify(r.map)})`);
+      check(r.map && r.map.r >= r.vw - 1, `${L}: no column to the right of the map (map ends at ${r.map && r.map.r}, page ${r.vw})`);
+      check(r.share && r.h1 && r.share.t < r.h1.b + 40 && r.share.b > r.h1.t, `${L}: Share sits beside the title (${JSON.stringify(r.share)})`);
+      if (w > 760) check(r.font >= 20, `${L}: the title is 20 px or more (${r.font})`);
+      await page.close();
+    }
+  }
 }
 
 // node tests/map-pages-browser-test.mjs [chromium|webkit] [dev-routes]: the second argument runs only the dev server check
@@ -613,6 +763,7 @@ for (const name of which) {
   await routeView(browser, prof, RVP);                 // the packed files the public site serves, every trip type
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   if (name === "chromium") await gridLayout(browser);
+  if (name === "chromium") await mapTitles(browser);
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
   await modesRepaint(browser, prof, cm.path);
   await panelFills(browser, prof, comfort.path);
@@ -622,6 +773,8 @@ for (const name of which) {
   await comfortLayers(browser, prof);
   if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);
   await comfortScale(browser, prof);
+  await comfortCornerRatings(browser, prof);
+  await comfortStreetView(browser, prof);
   await browser.close();
 }
 server.close();

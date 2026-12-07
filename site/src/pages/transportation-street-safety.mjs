@@ -125,8 +125,8 @@ html:has(.ss) { overflow-x: clip; }
    directly on the map without a panel, with the subtitles just below it"): a white halo keeps it readable over the
    basemap. On a laptop it stops short of the Summary Chart at the top right. */
 .ss .ss-maptitle { top: 10px; left: calc(var(--ss-panel-w) + 20px); max-width: calc(100% - var(--ss-panel-w) - 340px); padding: 2px 4px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-.ss .ss-maptitle h1, .ss .ss-maptitle p { text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff, 0 0 12px rgba(255,255,255,0.9); }
-.ss .ss-maptitle .early-preview { text-shadow: none; }
+/* The halo, the Share button beside the title and the drags passing through come from the site's map title
+   (maplibre.mjs MAP_CSS .map-title); this page sets where the title sits and its size. */
 /* Laptop and tablet: the Summary Chart heads the right column and the map's buttons sit at its foot, above the
    credit line (Bryan, 2026-12-06: "Move this summary chart up to top right and controls to
    bottom right"). The chart's height is fixed, so switching its tab or changing a filter moves nothing; a long chart
@@ -139,7 +139,7 @@ html:has(.ss) { overflow-x: clip; }
 /* A tablet in portrait has no room for the title beside the chart: the title runs the map's width and the chart
    starts under it (room() sets --ss-chart-top). */
 @media (min-width: 761px) and (max-width: 1000px) { .ss .ss-maptitle { max-width: calc(100% - var(--ss-panel-w) - 30px); } }
-.ss .ss-maptitle h1 { margin: 0; font-size: 1.05rem; line-height: 1.25; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--wa-space-xs); }
+.ss .ss-maptitle h1 { margin: 0; font-size: 1.4rem; line-height: 1.25; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--wa-space-xs); }
 .ss .ss-maptitle .early-preview { margin-left: 0; }
 .ss .ss-maptitle .data-updated { margin: 2px 0 0; font-size: var(--wa-font-size-xs); color: var(--sm-muted); }
 .ss .ss-maptitle .ss-count { margin: 3px 0 0; font-size: 0.92rem; font-weight: 500; line-height: 1.3; color: var(--sm-ink); }
@@ -263,7 +263,8 @@ html:has(.ss) { overflow-x: clip; }
   .ss-panel.collapsed .ss-top { padding: var(--wa-space-2xs) var(--wa-space-s); }
   /* The title spans the top left of the map, clear of the map's buttons; the drawer's top is set under it (room()). */
   .ss .ss-maptitle { left: 6px; top: 6px; right: 104px; max-width: none; padding: 3px 8px; }
-  .ss .ss-maptitle h1 { font-size: 0.9rem; }
+  .ss .ss-maptitle h1 { display: flex; flex: 1 1 auto; min-width: 0; font-size: 1rem; }
+  .ss .ss-maptitle .map-title-row { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 4px; }
   .ss .ss-maptitle .data-updated { margin: 0; font-size: 0.68rem; }
   /* The Early preview label sits in the corner beside the data date, so it adds no line over the map. */
   .ss .ss-maptitle .early-preview { position: absolute; right: 8px; bottom: 6px; font-size: 0.6rem; }
@@ -573,11 +574,18 @@ const scriptPage = (preset) => `<script>
   // The count of people on the map comes right under the title (Bryan, 2026-11-24: "Between Map of … and Data
   // updated and in a font that's in between in emphasis, say how many people injured and killed on the map right now"),
   // then the filters subtitle.
-  (function () { var box = root.querySelector("[data-maptitle]"), h1 = box.querySelector("h1"), count = box.querySelector("[data-headline]");
+  // Share sits beside the title (Bryan, 2026-12-06: "move share button elsewhere ... make that standard for all
+  // maps"): the masthead's Share moves into a row with the h1, the site's map title (maplibre.mjs .map-title-row).
+  // The row is in the page's markup, so the h1 is never moved (a moved h1 repaints late, as the page's LCP); the
+  // "Data updated" line, which the layout sets right after the h1, steps out of the row under it.
+  (function () { var box = root.querySelector("[data-maptitle]"), row = box.querySelector(".map-title-row"), du = row.querySelector(".data-updated"), sw = document.querySelector(".masthead .share-wrap");
+    if (du) box.insertBefore(du, row.nextSibling); if (sw) row.appendChild(sw); })();
+  (function () { var box = root.querySelector("[data-maptitle]"), h1 = box.querySelector(".map-title-row"), count = box.querySelector("[data-headline]");
     box.insertBefore(count, h1.nextSibling); box.insertBefore(only, count.nextSibling); })();
   function retitle(s) {
     var t = mapTitle(s), sum = summary(s);
-    $("[data-title]").textContent = t;
+    // rewritten only when it changes: rewriting the same words repaints the page's largest text late (its LCP)
+    var te = $("[data-title]"); if (te.textContent !== t) te.textContent = t;
     only.textContent = sum; only.hidden = !sum;
     // The tab names the filters too, for a shared link or a bookmark.
     document.title = (S.title(s, TREE, 60) || t) + " — SF Works";
@@ -862,7 +870,7 @@ ${CSS}
 ${ARR_CSS}
 <div class="ss sm-stage" data-ss>
   <div class="ss-map"></div>
-  <div class="sm-ov ss-maptitle" data-maptitle><h1><span data-title>Map of Severe Injuries and Deaths in San Francisco (${STATE.INLINE_FROM}–${Y1})</span> ${EARLY_PREVIEW}</h1><p class="ss-count" data-headline aria-live="polite"></p></div>
+  <div class="sm-ov ss-maptitle map-title" data-maptitle><div class="map-title-row"><h1><span data-title>Map of Severe Injuries and Deaths in San Francisco (${STATE.INLINE_FROM}–${Y1})</span> ${EARLY_PREVIEW}</h1></div><p class="ss-count" data-headline aria-live="polite"></p></div>
   <div class="sm-ov ss-layer" data-layer><wa-select class="ss-view" value="injuries" size="small" label="Layer">${VIEWS.map(([v, l]) => opt(v, l)).join("")}</wa-select>
     <div class="ss-layer-opt" data-layer-opt="through" hidden><wa-slider class="ss-near" size="small" label="Through: neither trip end within" min="0" max="${STATE.NEARS.length - 1}" step="1" value="${STATE.NEARS.findIndex((n) => n[0] === STATE.DEFAULTS.near)}" with-markers with-tooltip></wa-slider>
       <div class="ss-near-ticks" aria-hidden="true">${STATE.NEARS.map((n) => `<span>${n[1]}</span>`).join("")}</div></div>

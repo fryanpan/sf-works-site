@@ -293,8 +293,9 @@ for (const tp of pages) {
   const share = page.locator("[data-share-open], button#share").first();
   if (!(await share.count())) check(false, `${P}: no Share button (layout.mjs page() draws one at the top right; a generated tool page draws button#share)`);
   else {
-    const box = await share.boundingBox();
-    check(box && box.x + box.width > 1366 * 0.6 && box.y < 260, `${P}: the Share button is at the page's top right (at ${box ? `${Math.round(box.x)},${Math.round(box.y)}` : "nowhere"})`);
+    // or, on a full-screen map tool, beside its title, in the title's row (maplibre.mjs .map-title-row)
+    const box = await share.boundingBox(), besideTitle = await share.evaluate((e) => !!e.closest(".map-title-row"));
+    check(box && box.y < 260 && (box.x + box.width > 1366 * 0.6 || besideTitle), `${P}: the Share button is at the page's top right or beside its title (at ${box ? `${Math.round(box.x)},${Math.round(box.y)}` : "nowhere"})`);
   }
   const shareCopies = async (when) => {
     if (!(await share.count())) return;

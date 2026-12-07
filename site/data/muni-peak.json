@@ -1,5 +1,5 @@
 {
-"read":"2026-12-06",
+"read":"2026-12-07",
 "ewt":{"month":"2026-11","bins":[1.0,2.0],"untracked":["CA","PH","PM","TBUS"]},
 "crowd":{"first":"2026-11-09","last":"2026-12-04","days":19,"bins":[0.1,0.25]},
 "bell":{"first":"2026-11-09","last":"2026-12-04","days":14,"windows":{"bell_am":{"Monday":["07:55","09:30"],"Tuesday":["07:55","09:30"],"Wednesday":["07:55","09:30"],"Thursday":["07:55","09:30"],"Friday":["07:55","09:30"]},"bell_pm":{"Monday":["15:35","16:45"],"Tuesday":["15:35","16:45"],"Wednesday":["13:15","15:30"],"Thursday":["15:35","16:45"],"Friday":["15:35","16:45"]}},"source":"https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times","calendar":"https://www.sfusd.edu/calendars"},

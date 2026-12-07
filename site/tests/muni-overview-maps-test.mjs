@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { ROOT } from "../scripts/lib/repo.mjs";
-const html = (await import(path.join(ROOT, "site", "src", "pages", "transportation-muni.mjs"))).render();
+const html = (await import(path.join(ROOT, "site", "src", "pages", "transportation-muni-performance.mjs"))).render();
 
 /** The first element after a section's heading. */
 function after(id) {

@@ -227,6 +227,9 @@ h3{margin:2px 0 0;font-size:13px}
       });
     } catch (e) { fallback(el); return null; } // a context that fails to start (blocklisted GPU): the message, not a throw
     el.sfGL = map; // for a page script or a test that needs the map behind an element
+    if (gated() && el.addEventListener) el.addEventListener("wheel", function (e) {
+      if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
+    }, true);
     map.once("load", function () { map.sfLoaded = true; });
     var drop = map.remove; map.remove = function () { map.sfGone = true; return drop.apply(map, arguments); };
     // The credit line goes in before any other control, so it sits at the very foot.

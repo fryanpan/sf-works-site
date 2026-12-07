@@ -113,3 +113,16 @@ console.log(`map-gestures-test: ${cases.length} option cases and ${fullScreen.le
   assert.equal(mk("?cw-frame=1").length, 0, "the board's staging app frame keeps the tool page's wheel zoom");
   console.log("ok board doc frame: plain wheel scrolls the doc, Ctrl or Cmd zooms");
 }
+
+// A committed embed inlines its own copy of the BROWSER code, so a change to the wheel guard has to reach each copy.
+// Every embed that carries the board-frame guard (gated()) also carries the wheel listener.
+{
+  const fs = await import("node:fs");
+  const dir = path.join(SITE, "data/embeds");
+  const stale = fs.readdirSync(dir).filter((f) => f.endsWith(".html")).filter((f) => {
+    const html = fs.readFileSync(path.join(dir, f), "utf8");
+    return /function gated\(/.test(html) && /el\.sfGL = map/.test(html) && !/addEventListener\("wheel"/.test(html);
+  });
+  assert.deepEqual(stale, [], `embeds with the board-frame guard but no wheel guard: ${stale.join(", ")}`);
+  console.log("ok every embed with the board-frame guard carries the wheel guard");
+}

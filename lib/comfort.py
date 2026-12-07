@@ -857,12 +857,6 @@ class ComfortNetwork:
             out.append((w, t, u, u_slow))
         return out
 
-    def bike_block_share(self, i):
-        """Block i's biking share on this network as the map draws it: its direction parts' shares weighted by their
-        fractions (no expected_share() spread over volumes). A biking move through a corner is never scored above the
-        blocks it rides (comfort-map.py bike_crossing_min())."""
-        return sum(w * direction_share(t, u, us, self.level, self.shifts) for w, t, u, us in self.bike_parts(i))
-
     def no_cars(self, g):
         """True when every block of group g that isn't a stairway or path is car-free.json's with no vehicles (JFK
         Promenade, the Upper Great Highway): crossing it is crossing a path."""
@@ -947,7 +941,7 @@ class ComfortNetwork:
         mot, spd = self.mot(i), self.speed_kmh(i)
         lane = 1 if self.road_lanes(i) >= 4 else 0
         if mode == "bike":
-            return self.bike_block_share(i)
+            return sum(w * direction_share(t, u, us, self.level, self.shifts) for w, t, u, us in self.bike_parts(i))
         inp = self.ped_inputs(i)
         return sum(w * ped_segment(mot, spd, JENSEN_FACILITY[f], lane, self.d, self.level, inp)
                    for w, f in self.facilities(i))

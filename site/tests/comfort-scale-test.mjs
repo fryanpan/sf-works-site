@@ -24,21 +24,20 @@ const grab = (re, what) => { const m = tpl.match(re); assert.ok(m, `the template
 const src = [
   grab(/var BREAKS = \[[^\]]*\];/, "BREAKS"),
   grab(/var LABELS = \[[^\]]*\];/, "LABELS"),
-  grab(/var EDGES = \[[^\]]*\], SPLIT = \d+;/, "EDGES"),
+  grab(/var SHORT = \[[^\]]*\];/, "SHORT"),
   grab(/var COLORS = \[[^\]]*\];/, "COLORS"),
   grab(/function colorExpr\(prop\) \{[\s\S]*?\n  \}/, "colorExpr()"),
   grab(/function cls\(v\) \{[^\n]*\}/, "cls()"),
 ].join("\n");
 const S = {};
-vm.runInNewContext(src + "\nout.BREAKS = BREAKS; out.LABELS = LABELS; out.EDGES = EDGES; out.SPLIT = SPLIT; out.COLORS = COLORS; out.colorExpr = colorExpr; out.cls = cls;", { out: S });
+vm.runInNewContext(src + "\nout.BREAKS = BREAKS; out.LABELS = LABELS; out.SHORT = SHORT; out.COLORS = COLORS; out.colorExpr = colorExpr; out.cls = cls;", { out: S });
 
 assert.deepEqual([...S.COLORS], PUOR, "the comfort scale is ColorBrewer's 8-class PuOr, orange (fewest comfortable) to purple");
 assert.equal(S.BREAKS.length, 7, "eight classes, seven edges");
 assert.equal(S.BREAKS[3], 700, "the fourth edge, the split between orange and purple, is 70%");
 assert.ok(S.BREAKS.every((b, k) => k === 0 || b > S.BREAKS[k - 1]), "the edges rise");
 assert.equal(S.LABELS.length, 8);
-assert.equal(S.EDGES.length, 9, "nine boundary numbers for eight classes");
-assert.equal(S.EDGES[S.SPLIT], "70", "the split's number is 70");
+assert.equal(S.SHORT.length, 8);
 
 // a block at 69% and one at 71% (per mille) fall on opposite sides of the split
 const at = (v) => S.COLORS[S.cls(v)];
@@ -55,7 +54,7 @@ for (let v = 0; v <= 1000; v += 5) assert.equal(step(expr, v), at(v), `the map a
 
 // the key: the site's sequential key draws the 8 colours, in order
 const SK = await import(path.join(ROOT, "site", "src", "seq-key.mjs"));
-const key = SK.seqKeyHtml({ id: "lvl", colors: S.COLORS, labels: S.EDGES, titles: S.LABELS, keep: [S.SPLIT], level: 0, aria: "Lowest % comfortable shown" });
+const key = SK.seqKeyHtml({ id: "lvl", colors: S.COLORS, labels: S.SHORT, titles: S.LABELS, level: 0, show: false, aria: "Lowest % comfortable shown" });
 const cells = [...key.matchAll(/class="sk-c[^"]*" style="background:([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual(cells, PUOR, "the key's cells are the 8 PuOr colours in order");
 assert.match(tpl, /seqKey\.render\(el, \{ id: "lvl", colors: COLORS,/, "the page's key is drawn from COLORS");

@@ -315,6 +315,9 @@ p.cc-sub { font-size: 0.92rem; color: var(--muted); margin: 0 0 8px; }
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     });
     el.sfGL = map; // for a page script or a test that needs the map behind an element
+    if (gated() && el.addEventListener) el.addEventListener("wheel", function (e) {
+      if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
+    }, true);
     map.once("load", function () { map.sfLoaded = true; });
     var drop = map.remove; map.remove = function () { map.sfGone = true; return drop.apply(map, arguments); };
     // The credit line goes in before any other control, so it sits at the very foot.

@@ -174,7 +174,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 .tleg .seq-key input { display: none; }
 .tleg .spd { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; font-size: 11px; color: var(--ink); text-align: center; }
 .tleg .spd b { display: flex; align-items: center; height: 12px; margin: 2px 2px 3px; }
-.tleg .spd i { display: block; flex: 1; background: #41ab5d; border-radius: 2px; }
+.tleg .spd i { display: block; flex: 1; background: #4292c6; border-radius: 2px; }
 details.adv { margin: 6px 0 0; font-size: 12px; }
 details.adv > summary { cursor: pointer; color: var(--grey-dark); font-weight: 600; padding: 2px 0; }
 details.adv .ar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 34px; align-items: center; gap: 4px; margin: 3px 0; }
@@ -269,7 +269,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   <p>The layers stack in the order listed, each drawn over the one before: the High Injury Network, then injuries to people using the mode picked, then the comfort scores.</p>
   <ul>
     <li>High Injury Network: SFMTA's 2024 network, a wide grey band under the streets, so the comfort colour runs inside it.</li>
-    <li>Injuries: people walking (or biking, on the biking map) injured from 2021 to the newest police report, DataSF nwes-mmgh via the Street Safety map's reads. A blue density shading under the streets at city zoom; from about zoom 15 each person is a ring over the map, filled for someone killed or severely injured.</li>
+    <li>Injuries: people walking (or biking, on the biking map) injured from 2021 to the newest police report, DataSF nwes-mmgh via the Street Safety map's reads. A green density shading under the streets at city zoom; from about zoom 15 each person is a ring over the map, filled for someone killed or severely injured.</li>
     <li>Comfort scores: the blocks and corners described above.</li>
     <li>Traffic and speed, in place of the comfort scores: the average hour's traffic for the time of day picked as a colour (darker is more cars) and its speed as the line's width. SFMTA Corridor Counts mean speed where counted, else estimated from the limit.</li>
     <li>All-ages bike network: Class I paths, Class IV separated lanes and Slow Streets, from the bikeway data the scores use, drawn as two pink lines either side of the street.</li>
@@ -330,8 +330,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // The layers, in stacking order (the layer stack, below buildCtx()): ids are the URL's ctx keys, kept from the older list where the
   // layer is the same thing ("fac" is the bike network, "vph" the traffic view) so old links and the story still work.
   var CTX = [
-    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#1a1a1a;height:9px;box-shadow:0 0 0 1px #fff,0 0 0 2px #c9c9c9"></span>' },
-    { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#c6dbef,#6baed6,#08306b);height:9px"></span>' },
+    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#d4a72c;opacity:0.7;height:9px"></span>' },
+    { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#c7e9c0,#74c476,#00441b);height:9px"></span>' },
     { id: "fac", label: "All-ages bike network", bike: true, sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
   ];
@@ -816,21 +816,20 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // Older links' ids: ksi folds into inj; mph into the traffic view.
   var CTX_ALIAS = { ksi: "inj", mph: "vph" };
   function trafficLayer() {
-    // Cars an hour as ColorBrewer's sequential Greens (lightness carries the order), speed as the line's width. Green is
-    // a hue neither the purple injuries nor the PuOr comfort scale uses (Bryan, 2026-12-06: "Show traffic and speed in a
-    // different color brewer color scale than injuries so the two are clearly separated"); under deuteranopia and
-    // protanopia the greens fall to olive and the purples to blue, still apart, and the ramp keeps its lightness order.
+    // Cars an hour as ColorBrewer's sequential Blues (lightness carries the order), speed as the line's width. Blue is a
+    // hue neither the green injuries, which can lie over this view, nor the PuOr comfort scale uses (Bryan, 2026-12-06:
+    // "Show traffic and speed in a different color brewer color scale than injuries so the two are clearly separated").
     map.addLayer({ id: "vph", type: "line", source: "walk", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: {
       "line-color": TRAFFIC_COLORS.slice(1).reduce(function (e, c, k) { return e.concat([TRAFFIC_BREAKS[k], c]); }, ["step", ["get", "vph"], TRAFFIC_COLORS[0]]),
       "line-width": ["interpolate", ["linear"], ["zoom"], 11, speedWidth(11), 15, speedWidth(15)] } });
   }
   // The traffic legend (Bryan, 2026-12-06: 'Put this at the bottom after Layers, and say "Legend". Subtitle "Cars an
   // Hour" and have more gradations. Then "Average Speed" and also have 5 gradations (15 or less, 20, 25, 30, 35+)').
-  // Cars an hour in seven steps of ColorBrewer's 9-class Greens (its darkest seven, so the lightest still shows on the
+  // Cars an hour in seven steps of ColorBrewer's 9-class Blues (its darkest seven, so the lightest still shows on the
   // grey base map), the breaks from the blocks' spread: half the blocks run near 100 an hour at the AM peak, the top
   // tenth over 650 and the top 1% over 1,700. Speed in five widths, each centred on its label.
   var TRAFFIC_BREAKS = [100, 200, 400, 700, 1000, 1500];
-  var TRAFFIC_COLORS = ["#c7e9c0", "#a1d99b", "#74c476", "#41ab5d", "#238b45", "#006d2c", "#00441b"];
+  var TRAFFIC_COLORS = ["#c6dbef", "#9ecae1", "#6baed6", "#4292c6", "#2171b5", "#08519c", "#08306b"];
   var SPEED_BREAKS = [17.5, 22.5, 27.5, 32.5], SPEED_LABELS = ["15 or less", "20", "25", "30", "35+"];
   var SPEED_W = { 11: [0.6, 1.1, 1.8, 2.6, 3.6], 15: [1.5, 3, 4.8, 6.5, 9] };
   function speedWidth(z) { return SPEED_BREAKS.reduce(function (e, b, k) { return e.concat([b, SPEED_W[z][k + 1]]); }, ["step", ["get", "mph"], SPEED_W[z][0]]); }
@@ -860,15 +859,15 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.addLayer({ id: "inj-heat", type: "heatmap", source: "inj", maxzoom: 15.4, layout: { visibility: "none" }, paint: {
       "heatmap-weight": ["case", ["<=", ["get", "l"], 1], 3, 1], "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 1.2],
       "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6.5, 15, 18], "heatmap-opacity": HEAT_FADE,
-      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(198,219,239,0)", 0.15, "rgba(158,202,225,0.6)", 0.4, "#6baed6", 0.7, "#2171b5", 1, "#08306b"] } }, "vph");
+      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(199,233,192,0)", 0.15, "rgba(161,217,155,0.6)", 0.4, "#74c476", 0.7, "#238b45", 1, "#00441b"] } }, "vph");
     map.addLayer({ id: "inj-halo", type: "circle", source: "inj", minzoom: 13.9, layout: { visibility: "none" }, paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 4.5, 3.4], 17, ["case", ["<=", ["get", "l"], 1], 7.8, 5.8]],
       "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 2.6, 17, 3.4],
       "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "moves-halo");
     map.addLayer({ id: "inj", type: "circle", source: "inj", minzoom: 13.9, layout: { visibility: "none" }, paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 4.5, 3.4], 17, ["case", ["<=", ["get", "l"], 1], 7.8, 5.8]],
-      "circle-color": ["case", ["<=", ["get", "l"], 1], "#08306b", "rgba(0,0,0,0)"],
-      "circle-stroke-color": "#08306b", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 17, 2.1],
+      "circle-color": ["case", ["<=", ["get", "l"], 1], "#00441b", "rgba(0,0,0,0)"],
+      "circle-stroke-color": "#00441b", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 17, 2.1],
       "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "moves-halo");
     injuryMode();
   }
@@ -896,16 +895,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       var inj = x.injuries;
       map.addSource("hin", { type: "geojson", data: sfMap.collection(sfMap.features(sfMap.decode(x.hin))) });
       map.addSource("sig", { type: "geojson", data: sfMap.collection(sfMap.points(x.signals).map(function (p) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } }; })) });
-      // the HIN: a wide opaque near-black band under everything, with a thin white edge so it
-      // reads on the grey base map (Bryan, 2026-12-06: "HIN is too subtle. Pick a different more saturated high contrast
-      // colour vs. the background that's out of the range of the other items"; no other layer is black: the comfort
-      // scale is orange and purple, injuries blue, traffic green, the bike network pink). Opaque, so overlapping pieces
-      // don't bead at the joints, and the comfort line on top keeps its colour (a casing).
-      // 1.5 times the old width at city zoom, where it has to read from afar, and from zoom 14 no wider than the old band,
-      // so the comfort colour inside it stays readable up close
-      var HIN_W = [11, 7.5, 12, 9.75, 14, 9, 15, 10, 17, 14];
-      map.addLayer({ id: "hin-edge", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W.map(function (v, k) { return k % 2 ? v + 3 : v; })) } }, "vph");
-      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1a1a1a", "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W) } }, "vph");
+      // the HIN: a mid-contrast band under everything at 0.7 opacity, a little narrower than a biking corner's dot and wider
+      // than the comfort lines at every zoom (Bryan, 2026-12-06: "Make HIN width slightly less than the intersection
+      // width, but wider than roads ... pick something else that's distinct for HIN"). Its hue is in none of the other
+      // ranges: the comfort scale is orange and purple, injuries green, traffic blue, the bike network pink.
+      var HIN_W = [11, 2.6, 13, 4.4, 14, 7, 15, 11, 17, 15], HIN_C = "#d4a72c";
+      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": HIN_C, "line-opacity": 0.7, "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W) } }, "vph");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");
       injuryLayers(inj);
       setSub("inj", inj.from.slice(0, 4) + " to " + inj.to.slice(0, 7));
@@ -924,7 +919,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (id === "cmf") return;
     if (id === "vph") return on ? setTop("traffic") : null;
     if (id === "fac") return vis("fac", on && mode === "bike");
-    loadCtx().then(function () { vis(id, on); if (id === "hin") vis("hin-edge", on); if (id === "inj") { vis("inj-heat", on); vis("inj-halo", on); } });
+    loadCtx().then(function () { vis(id, on); if (id === "inj") { vis("inj-heat", on); vis("inj-halo", on); } });
   }
 
   // ---- intersections against streets: the Corners first style and Advanced (Bryan, 2026-12-06: "give me advanced

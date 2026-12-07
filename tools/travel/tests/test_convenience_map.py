@@ -569,6 +569,10 @@ class Hills(unittest.TestCase):
         self.assertGreater(worst, 4.0)
 
     def test_net_vertices_take_each_direction_factor(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy (not in CI)")
         # the bike Net's vertex nn + 2i rides block i a to b and nn + 2i + 1 rides it b to a (residents-travel.py
         # Net): hill_factors() must put each direction's factor on its own vertex, so a climb is never timed as the
         # descent. Filbert St's steepest block is the check.
@@ -613,6 +617,11 @@ class Signals(unittest.TestCase):
     """The corpus audit, 2026-12-06: Hayes & Larkin and JFK & Kezar read as uncontrolled though signalized."""
 
     def test_complex_signal_corners(self):
+        try:
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy and scipy (not in CI)")
         S = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())
         have = set(json.loads((ROOT / "data/extract/calm-inputs/calm-inputs.json").read_text())["signal_nodes"])
         add = CM.complex_signal_nodes(S, have)

@@ -405,6 +405,7 @@ __CORE_JS__
     map.on("click", "b-fill", function (e) {
       var f = e.features && e.features[0]; if (!f || onCircle(e)) return;
       var now = Date.now();
+      if (now - lastTap < 60) return;   // one tap that reached the map as two clicks (a touch and its emulated click)
       clearTimeout(scrollT);
       if (prevSel && now - lastTap < 300) {
         var ps = prevSel; prevSel = null; lastTap = 0;

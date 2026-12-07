@@ -178,6 +178,10 @@ jobs:
         if: matrix.engine == 'chromium'
         run: node tests/muni-overview-maps-browser-test.mjs
         working-directory: site
+      - name: The Muni planner's line edits citywide, by district and by neighborhood, as sf-works.org and as the board's copy
+        if: matrix.engine == 'chromium'
+        run: node tests/muni-area-planner-browser-test.mjs
+        working-directory: site
 
   # The built site: every page's weight in four shards, and the timed phone pages with the rendered markdown pages in a
   # fifth. Each job builds the site itself: the build takes about 20 s, less than moving its 10,000 files as an artifact.

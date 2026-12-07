@@ -1,6 +1,9 @@
 // Muni Planner by Budget: choose how much a year to spend on Muni, and see how many San Franciscans' commutes get a
 // safe, convenient way other than driving, by neighborhood or supervisor district. The money buys buses one at a
-// time on the lines where each frees the most commuters per dollar; Advanced edits each line serving one neighborhood.
+// time on the lines where each frees the most commuters per dollar; Advanced edits any line, citywide, in a district or
+// in a neighborhood (Bryan, 2026-12-06: "Line-level editing should work citywide and at neighborhood or district
+// level"). The edits are one set by line name that carries across views and lives in the address; each view's figure
+// is the budget's plus what the edits change for its own residents (src/muni-area-model.mjs editDelta()).
 //
 // Bryan, 2026-12-05: "turn transit planning from a corridor based activity to a community one ... an area based
 // scenario planner that tries to increase the number of people with a convenient trip vs driving using Muni changes."
@@ -15,7 +18,8 @@
 //
 // The plan is scripts/muni-budget-build.mjs's (site/data/muni-area-planner/budget.json); the arithmetic is
 // src/muni-area-model.mjs's, sent to the browser by its source. Each neighborhood's trip data is its own .js file,
-// loaded by script tag only when Advanced opens on it, since a board frame can't fetch. Method and caveats are on the
+// loaded by script tag only when Advanced needs it (the picked neighborhood, or one an edited line serves), since a
+// board frame can't fetch; its address comes from a <link> so the board's SITE_BASE_PATH copy finds it. Method and caveats are on the
 // About page. With an area picked, the money follows that area's own plan, which ranks lines by its residents' trips
 // alone (Bryan, 2026-12-06: "If I'm focusing on a district or neighborhood, I want the most effective changes focused
 // on that neighborhood"). The Commute / High school switch is the planner's trip choice from its first version, which
@@ -112,7 +116,7 @@ export function outlines() {
 }
 
 // the line facts Advanced needs: buses at the busiest hour and a bus's yearly cost (Upgrade a Bus Line's), every line
-function linePrices() {
+export function linePrices() {
   const opt = nodePath.join(DATA, "muni-optimizer", `${BUDGET.priceMonth}.json`);
   const O = JSON.parse(fs.readFileSync(opt, "utf8")).lines, out = {};
   for (const [name, L] of Object.entries(O)) {
@@ -122,9 +126,32 @@ function linePrices() {
   return out;
 }
 
+// Every line any neighborhood's trips use, for editing a line citywide or in a district: its name, kind and riders
+// (carTrips()), and the neighborhoods whose residents it serves, with its stops in each. And each neighborhood's homes'
+// districts, so a district's figure knows which neighborhoods' trips to count.
+function lineFacts() {
+  const lines = {}, hoodDists = {};
+  for (const a of AREAS) {
+    const D = JSON.parse(readArea(a.slug));
+    hoodDists[a.slug] = [...new Set(D.odist)].sort((x, y) => +x - +y);
+    for (const l of D.lines) {
+      const L = lines[l.name] ||= { name: l.name, long: l.long || "", kind: l.kind || "", weekday: l.weekday ?? null, stops: l.stops || 0, carWeight: l.carWeight ?? 1, in: {} };
+      L.in[a.slug] = l.stopsIn || 0;
+    }
+  }
+  const order = { metro: 0, bus: 1 };
+  const sorted = Object.values(lines).sort((a, b) => (order[a.kind] ?? 2) - (order[b.kind] ?? 2) || a.name.localeCompare(b.name, "en", { numeric: true }));
+  return { lines: sorted, hoodDists };
+}
+const FACTS = lineFacts();
+export const HOOD_DISTS = FACTS.hoodDists;
+export const LINE_HOODS = Object.fromEntries(FACTS.lines.map((l) => [l.name, Object.keys(l.in).sort()]));
+const ELASTICITY = JSON.parse(readArea(AREAS[0].slug)).elasticity;
+
 const MODEL_JS = [model.leverMaps, model.delta, model.muniBands, model.tenths, model.share, model.freeShare, model.lineParts,
   model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.headline, model.groups, model.areaLabels,
-  model.planFor]
+  model.planFor, model.editScenario, model.tallySplit, model.editDelta, model.editHoods, model.viewHoods, model.budgetRows,
+  model.addEdits, model.viewRow]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
 
 // ---- page --------------------------------------------------------------------------------------------------------
@@ -171,6 +198,7 @@ const CSS = `<style>
 .bp-chip { font: inherit; font-size: 0.85rem; border: 1px solid #c9ced6; background: #fff; border-radius: 14px; padding: 3px 9px; cursor: pointer; min-width: 34px; }
 .bp-chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .bp-chip.on:not([aria-pressed="true"]) { border-color: var(--seq-3); box-shadow: inset 0 0 0 1px var(--seq-3); }
+.bp-sel { font: inherit; font-size: 0.9rem; width: 100%; padding: 4px 6px; border: 1px solid #c9ced6; border-radius: 6px; background: #fff; }
 .bp-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 0.9rem; }
 .bp-val { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
 .bp-more { margin-top: 6px; } .bp-more summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); }
@@ -190,7 +218,7 @@ const CSS = `<style>
   .bp-title { right: 8px; }
   /* the map's buttons go to its bottom right, clear of the title */
   .bp-mapwrap .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
-  .bp-chip, .bp-reset, .bp-area button { min-height: 36px; }
+  .bp-chip, .bp-reset, .bp-area button, .bp-sel { min-height: 36px; }
 }
 </style>`;
 
@@ -213,6 +241,7 @@ export function render() {
       <ul class="bp-buys" id="bp-buys"></ul>
       <div class="bp-spent" id="bp-spent"></div>
     </div>
+    <link rel="ap-data" href="${path}/">
     <details class="bp-adv" id="bp-adv"><summary>Advanced: edit each line</summary>
       <div id="bp-adv-body"></div>
     </details>
@@ -244,12 +273,19 @@ export function render() {
 <script>
 ${MODEL_JS}
 (function () {
-  var BASE = ${inlineJson(path)}, B = ${inlineJson(BUDGET)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(linePrices())};
+  // the neighborhoods' trip files: a <link> href, not a URL in the script, so a SITE_BASE_PATH build (the board's copy)
+  // prefixes it like every other href. With the bare path the board's frame asked its own host's root for
+  // /transportation/muni/area-planner/<slug>.js, got a 404, and Advanced said "Loading …" for good.
+  var BASE = document.querySelector("link[rel=ap-data]").getAttribute("href").replace(/\\/$/, "");
+  var B = ${inlineJson(BUDGET)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(linePrices())};
+  var LINES = ${inlineJson(FACTS.lines)}, LH = ${inlineJson(LINE_HOODS)}, HD = ${inlineJson(HOOD_DISTS)}, ELAST = ${inlineJson(ELASTICITY)};
   var RAMP = ${inlineJson(RAMP)}, TRIPS = ${inlineJson(TRIPS)}, STEP = B.step / 1e6, FEW = ${FEW};
-  var HOOD_SLUGS = B.hoods.map(function (h) { return h.slug; });
+  var HOOD_SLUGS = B.hoods.map(function (h) { return h.slug; }), DIST_IDS = B.districts.map(function (d) { return d.id; });
   window.AP_DATA = window.AP_DATA || {};
-  var st = { m: 0, trip: "w", by: "hood", area: null, adv: false, edits: null, line: null };
-  var D = null, M = null, Dslug = null, map = null, cur = null;
+  // edits: the reader's line edits, one set by line name that carries across views (each line's whole setting; a line
+  // with none keeps what the budget buys it)
+  var st = { m: 0, trip: "w", by: "hood", area: null, adv: false, edits: {}, line: null };
+  var Ms = {}, loading = {}, failed = {}, dcache = {}, map = null, cur = null;
   var fmt = function (x) { return Math.round(x).toLocaleString("en-US"); };
   var pct = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "0%"; };
   function money(m) { return m >= 1000 ? "$" + (m / 1000).toFixed(m % 1000 ? 2 : 0).replace(/0$/, "") + " billion" : "$" + m + " million"; }
@@ -264,37 +300,64 @@ ${MODEL_JS}
   function plan() { return planFor(B, st.trip, st.by, st.area); }
   function idOf(by, i) { return by === "district" ? B.districts[i].id : B.hoods[i].slug; }
   function indexOf(by, id) { var L = list(by); for (var i = 0; i < L.length; i++) if (idOf(by, i) === id) return i; return -1; }
+  function hoodView() { return st.by === "hood" && st.area != null; }
+  function hasEdits() { return st.adv && Object.keys(st.edits).length > 0; }
 
-  // ---- the budget's figures for every area, today plus what the money buys -------------------------------------
+  // ---- the neighborhoods' trips, loaded by script tag (a board frame can't fetch) --------------------------------
+  function load(slug) {
+    if (window.AP_DATA[slug] || loading[slug] || failed[slug]) return;
+    loading[slug] = true;
+    var s = document.createElement("script"); s.src = BASE + "/" + slug + ".js";
+    s.onload = function () { loading[slug] = false; if (!window.AP_DATA[slug]) failed[slug] = true; update(); };
+    s.onerror = function () { loading[slug] = false; failed[slug] = true; s.remove(); update(); };
+    document.head.appendChild(s);
+  }
+  function data(slug) { var D = window.AP_DATA[slug]; if (D && !Ms[slug]) Ms[slug] = leverMaps(D); return D; }
+  // the neighborhoods whose trips the page needs: every one an edit can change, and the picked one in Advanced
+  function needed() {
+    var s = st.adv ? editHoods(st.edits, LH) : [];
+    if (st.adv && hoodView() && s.indexOf(st.area) < 0) s.push(st.area);
+    return s;
+  }
+  // of them, the ones the headline waits for: those of the view's own residents
+  function waiting() {
+    var mine = viewHoods(st.by, st.area, HD);
+    return needed().filter(function (h) { return mine.indexOf(h) >= 0 && !window.AP_DATA[h]; });
+  }
+  function retry() { Object.keys(failed).forEach(function (h) { delete failed[h]; }); update(); }
+
+  // ---- the figures for every area: the budget's, plus what the line edits change ---------------------------------
   function figures() {
-    var P = plan(), a = allocate(P, st.m * 1e6);
-    var F = { alloc: a, hood: today("hood").map(function (r) { return r.slice(); }), district: today("district").map(function (r) { return r.slice(); }) };
-    for (var i = 0; i < a.n; i++) {
-      var b = P[i];
-      b[5].forEach(function (r) { F.hood[r[0]][0] += r[1]; F.hood[r[0]][1] += r[2]; });
-      b[6].forEach(function (r) { F.district[r[0]][0] += r[1]; F.district[r[0]][1] += r[2]; });
-    }
-    // Advanced: the edited neighborhood's own figures, from its trips
-    if (st.adv && st.edits && D && st.by === "hood" && Dslug === st.area) {
-      var T = tallyFree(D, scenario(D, M, scen()), false, st.trip);
-      F.hood[HOOD_SLUGS.indexOf(Dslug)] = [T.yes, T.carlessYes, T.all, T.carless];
+    var P = plan(), a = allocate(P, st.m * 1e6), F = budgetRows(B.trips[st.trip].today, P, a.n);
+    F.alloc = a;
+    if (hasEdits()) {
+      var key = st.trip + "|" + JSON.stringify(a.buses) + "|" + JSON.stringify(st.edits), deltas = {};
+      editHoods(st.edits, LH).forEach(function (h) {
+        var D = data(h); if (!D) return;
+        var c = dcache[h]; if (!c || c.key !== key) c = dcache[h] = { key: key, d: editDelta(D, Ms[h], st.edits, a.buses, PRICE, h, st.trip) };
+        deltas[h] = c.d;
+      });
+      addEdits(F, deltas, HOOD_SLUGS, DIST_IDS);
     }
     return F;
   }
-  function sum(rows) { var s = [0, 0, 0, 0]; rows.forEach(function (r) { for (var k = 0; k < 4; k++) s[k] += r[k]; }); return s; }
 
   function update() {
-    var F = cur = figures(), rows = F[st.by], i = st.area == null ? -1 : indexOf(st.by, st.area);
-    if (st.area != null && i < 0) st.area = null;
-    var now = i < 0 ? sum(F.hood) : rows[i];
-    var base = i < 0 ? sum(today("hood")) : today(st.by)[i];
-    var edited = st.adv && st.edits && st.by === "hood" && Dslug === st.area && i >= 0 && JSON.stringify(norm(st.edits)) !== JSON.stringify(norm(seed()));
-    var LB = areaLabels(i < 0 ? null : areaName(st.by, st.area), edited);
+    needed().forEach(load);
+    var F = cur = figures(), i = st.area == null ? -1 : indexOf(st.by, st.area);
+    if (st.area != null && i < 0) { st.area = null; i = -1; }
+    var now = viewRow(F, st.by, i);
+    var base = i < 0 ? viewRow({ hood: today("hood") }, "hood", -1) : today(st.by)[i];
+    var LB = areaLabels(i < 0 ? null : areaName(st.by, st.area), hasEdits());
     document.getElementById("bp-area").textContent = LB.area;
     var H = headline(now[0], now[2], base[0]);
     var parts = H.main.split(" of ");
     document.getElementById("bp-main").innerHTML = parts[0] + " <small>of " + parts[1] + "</small>";
-    document.getElementById("bp-chg").textContent = H.change;
+    var wait = waiting(), bad = wait.filter(function (h) { return failed[h]; });
+    var chg = document.getElementById("bp-chg");
+    chg.textContent = bad.length ? "Couldn't load the trips for " + bad.length + " neighborhood" + (bad.length > 1 ? "s" : "") + ". " : wait.length ? "Counting your line edits…" : H.change;
+    if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); chg.appendChild(tb); }
+    chg.dataset.pending = wait.length ? "1" : "0";
     document.getElementById("bp-what").textContent = TRIPS[st.trip].what;
     var br = TRIPS[st.trip].breaks;
     document.getElementById("bp-key-lo").textContent = "Under " + Math.round(100 * br[0]) + "%";
@@ -343,93 +406,99 @@ ${MODEL_JS}
     map.getSource("areas").setData(features());
     map.getSource("labels").setData(labels());
   }
-  function pick(id) {
-    st.area = id;
-    if (st.adv) openAdv();
-    update();
-  }
+  function pick(id) { st.area = id; update(); }
 
-  // ---- Advanced: one neighborhood's lines, starting from what the budget buys ----------------------------------
-  function load(slug, then) {
-    if (window.AP_DATA[slug]) return then(window.AP_DATA[slug]);
-    var s = document.createElement("script"); s.src = BASE + "/" + slug + ".js"; s.onload = function () { then(window.AP_DATA[slug]); }; document.head.appendChild(s);
+  // ---- Advanced: edit any line, in whichever view is open ------------------------------------------------------
+  // the lines a view offers: a neighborhood's own (its trips' file), a district's neighborhoods', or every line
+  function viewLines() {
+    if (hoodView()) { var D = data(st.area); return D ? D.lines.map(function (l) { return lineOf(l.name) || l; }) : null; }
+    var hs = viewHoods(st.by, st.area, HD);
+    return LINES.filter(function (l) { return hs.some(function (h) { return h in l.in; }); });
   }
-  function seed() {
-    var a = allocate(plan(), st.m * 1e6), E = {};
-    D.lines.forEach(function (l) { if (a.buses[l.name]) E[l.id] = { b: a.buses[l.name], k: 1, p: 0, scope: "area", stops: false }; });
-    return E;
+  function lineOf(name) { for (var i = 0; i < LINES.length; i++) if (LINES[i].name === name) return LINES[i]; return null; }
+  function budgetBuses() { return allocate(plan(), st.m * 1e6).buses; }
+  // a line's setting: the reader's edit, else what the budget buys it
+  function lineSet(name) {
+    return st.edits[name] || { b: budgetBuses()[name] || 0, k: 1, p: 0, scope: hoodView() ? "area" : "line", stops: false };
   }
-  // edits as their effect, so a line left at today's setting and one never touched read the same
-  function norm(E) {
-    var o = {};
-    Object.keys(E).sort().forEach(function (id) { var x = E[id]; if ((x.b || 0) > 0 || x.k > 1 || x.p > 0 || x.stops) o[id] = [x.b || 0, x.k, x.p, x.p > 0 ? x.scope : "", !!x.stops]; });
-    return o;
-  }
-  function lineSet(id) { return (st.edits && st.edits[id]) || { b: 0, k: 1, p: 0, scope: "area", stops: false }; }
-  function kOf(l, s) { var P = PRICE[l.name]; return P ? busK(s.b || 0, P.peak) : s.k; }
-  function changed(l, s) { return kOf(l, s) > 1 || s.p > 0 || s.stops; }
-  function scen() {
-    var S = { lines: {} };
-    D.lines.forEach(function (l) { var s = lineSet(l.id); if (changed(l, s)) S.lines[l.id] = { k: kOf(l, s), p: s.p, scope: s.scope, stops: s.stops }; });
-    return S;
-  }
-  function openAdv() {
-    var box = document.getElementById("bp-adv-body");
-    if (st.by !== "hood" || st.area == null) {
-      D = null; Dslug = null; st.edits = null;
-      box.innerHTML = '<p class="bp-note">' + (st.by === "hood" ? "Tap a neighborhood on the map to edit the lines that serve it." : "Switch to Neighborhood and tap one to edit the lines that serve it.") + "</p>";
+  function kOf(name, s) { var P = PRICE[name]; return P ? busK(s.b || 0, P.peak) : s.k; }
+  function stopsHere(name) { var D = hoodView() && data(st.area), l = D && D.lines.find(function (x) { return x.name === name; }); return l ? l.stopsDropped : 0; }
+  function drawAdv() {
+    var box = document.getElementById("bp-adv-body"), L0 = viewLines();
+    if (!L0) {
+      box.innerHTML = '<p class="bp-note">' + (failed[st.area] ? "Couldn't load the trips for " + areaName("hood", st.area) + '. <button type="button" class="bp-reset" id="bp-retry">Try again</button>' : "Loading " + areaName("hood", st.area) + "…") + "</p>";
+      var rb = document.getElementById("bp-retry"); if (rb) rb.addEventListener("click", retry);
       return;
     }
-    if (Dslug === st.area && D) { if (!st.edits) st.edits = seed(); return; }
-    box.innerHTML = '<p class="bp-note">Loading ' + areaName("hood", st.area) + "…</p>";
-    var want = st.area;
-    load(want, function (data) {
-      if (st.area !== want) return;
-      D = data; M = leverMaps(D); Dslug = want;
-      if (!st.edits || st.editsFor !== want) st.edits = st.pending || seed();
-      st.pending = null; st.editsFor = want;
-      if (!st.line || !D.lines.some(function (l) { return l.id === st.line; })) st.line = D.lines.length ? D.lines[0].id : null;
-      update();
-    });
-  }
-  function drawAdv() {
-    var box = document.getElementById("bp-adv-body");
-    if (!D || Dslug !== st.area || st.by !== "hood") return;
-    var L = D.lines.find(function (l) { return l.id === st.line; }) || D.lines[0], s = lineSet(L.id), P = PRICE[L.name];
-    var chips = D.lines.map(function (l) {
-      return '<button type="button" class="bp-chip' + (changed(l, lineSet(l.id)) ? " on" : "") + '" data-line="' + l.id + '" aria-pressed="' + (l.id === L.id) + '" title="' + (l.long || "") + '">' + l.name + "</button>";
-    }).join("");
+    var names = L0.map(function (l) { return l.name; });
+    if (!st.line || names.indexOf(st.line) < 0) st.line = names[0];
+    var name = st.line, L = lineOf(name) || L0[0], s = lineSet(name), P = PRICE[name], here = hoodView();
+    var where = areaName(st.by, st.area);
+    // a neighborhood's lines are a row of chips; a district's or the city's, too many for chips, a list by kind
+    var picker;
+    if (here) picker = '<div class="bp-chips" role="group" aria-label="Line">' + L0.map(function (l) {
+      return '<button type="button" class="bp-chip' + (st.edits[l.name] ? " on" : "") + '" data-line="' + l.name + '" aria-pressed="' + (l.name === name) + '" title="' + (l.long || "") + '">' + l.name + "</button>";
+    }).join("") + "</div>";
+    else {
+      var kinds = [["metro", "Metro"], ["bus", "Bus"], ["", "Other"]];
+      picker = '<label class="bp-l" for="bp-line">Line</label><select id="bp-line" class="bp-sel">' + kinds.map(function (k) {
+        var ls = L0.filter(function (l) { return (l.kind === "metro" || l.kind === "bus" ? l.kind : "") === k[0]; });
+        return ls.length ? '<optgroup label="' + k[1] + '">' + ls.map(function (l) {
+          return '<option value="' + l.name + '"' + (l.name === name ? " selected" : "") + ">" + l.name + (l.long ? " " + l.long : "") + (st.edits[l.name] ? " (edited)" : "") + "</option>";
+        }).join("") + "</optgroup>" : "";
+      }).join("") + "</select>";
+    }
     var freq = P
       ? '<div class="bp-row"><label for="bp-b">Buses added</label><span class="bp-val">+' + (s.b || 0) + " (" + busK(s.b || 0, P.peak).toFixed(2).replace(/\\.?0+$/, "") + "×)</span></div>" +
         '<input type="range" id="bp-b" min="0" max="' + Math.floor(2 * P.peak) + '" step="1" value="' + (s.b || 0) + '">'
       : '<div class="bp-row"><label for="bp-k">Service</label><span class="bp-val">' + (s.k === 1 ? "Today" : s.k + "×") + "</span></div>" +
         '<input type="range" id="bp-k" min="1" max="3" step="0.25" value="' + s.k + '">';
-    var cost = 0, buses = 0;
-    D.lines.forEach(function (l) { var x = lineSet(l.id), Q = PRICE[l.name]; if (Q && Q.cost && x.b) { cost += x.b * Q.cost; buses += x.b; } });
-    var ct = carTrips(D, scen())[1];
-    box.innerHTML = '<p class="bp-note">Lines serving ' + areaName("hood", st.area) + "</p>" +
-      '<div class="bp-chips" role="group" aria-label="Line">' + chips + "</div>" + freq +
+    // faster riding or fewer stops set within one neighborhood stays there: its levers were routed for that stretch
+    var local = s.in && (s.scope !== "line" && s.p > 0 || s.stops) && !(here && s.in === st.area);
+    // what the view's lines run: the budget's buses and the edits, and the riders they'd draw citywide
+    var cost = 0, buses = 0, S = { lines: {} }, CL = [];
+    L0.forEach(function (l) {
+      var x = lineSet(l.name), Q = PRICE[l.name];
+      if (Q && Q.cost && x.b) { cost += x.b * Q.cost; buses += x.b; }
+      var k = kOf(l.name, x), line = x.scope === "line", p = x.p > 0 && (line || x.in === (here ? st.area : null) || here && !x.in) ? x.p : 0;
+      if (k > 1 || p > 0) S.lines[l.name] = { k: k, p: p, scope: line ? "line" : "area" };
+      var F = lineOf(l.name) || l;
+      CL.push({ id: l.name, name: l.name, weekday: F.weekday, stops: F.stops, stopsIn: F.in ? F.in[here ? st.area : x.in] || 0 : 0, carWeight: F.carWeight });
+    });
+    var ct = carTrips({ lines: CL, elasticity: ELAST }, S)[1];
+    var edited = Object.keys(st.edits).length;
+    box.innerHTML = '<p class="bp-note">' + (here ? "Lines serving " + where : where === "Citywide" ? "Every line, citywide" : "Lines serving " + where) + "</p>" + picker + freq +
       '<div class="bp-row"><label for="bp-p">Faster riding</label><span class="bp-val">' + s.p + "%</span></div>" +
       '<input type="range" id="bp-p" min="0" max="30" step="5" value="' + s.p + '">' +
-      '<details class="bp-more"><summary>More changes</summary>' +
-      '<div class="bp-chips" role="group" aria-label="Where faster"><button type="button" class="bp-chip" data-scope="area" aria-pressed="' + (s.scope !== "line") + '">In neighborhood</button><button type="button" class="bp-chip" data-scope="line" aria-pressed="' + (s.scope === "line") + '">Whole line</button></div>' +
-      (L.stopsDropped ? '<div class="bp-row"><label for="bp-st">Fewer stops here</label><input type="checkbox" id="bp-st"' + (s.stops ? " checked" : "") + "></div>" : "") +
-      "</details>" +
+      (here ? '<details class="bp-more"><summary>More changes</summary>' +
+        '<div class="bp-chips" role="group" aria-label="Where faster"><button type="button" class="bp-chip" data-scope="area" aria-pressed="' + (s.scope !== "line") + '">In neighborhood</button><button type="button" class="bp-chip" data-scope="line" aria-pressed="' + (s.scope === "line") + '">Whole line</button></div>' +
+        (stopsHere(name) ? '<div class="bp-row"><label for="bp-st">Fewer stops here</label><input type="checkbox" id="bp-st"' + (s.stops ? " checked" : "") + "></div>" : "") +
+        "</details>" : "") +
+      (local ? '<p class="bp-note">Faster riding or fewer stops set in ' + areaName("hood", s.in) + " count for its residents only.</p>" : "") +
       '<div class="bp-ct">Buses on these lines: ' + buses + ", $" + (cost / 1e6).toFixed(1) + " million a year</div>" +
       '<div class="bp-ct" id="bp-cartrips">Car trips replaced daily, citywide: <b>' + fmt(ct) + "</b></div>" +
-      '<button class="bp-reset" type="button" id="bp-reseed">Back to the budget</button>';
-    function set(patch) { st.edits[L.id] = Object.assign({}, s, patch); update(); }
+      (edited ? '<button class="bp-reset" type="button" id="bp-reseed">Back to the budget (' + edited + " line" + (edited > 1 ? "s" : "") + " edited)</button>" : "");
+    function set(patch) {
+      var e = Object.assign({}, s, patch);
+      if (!here && "p" in patch) e.scope = "line";           // outside a neighborhood, faster means the whole line
+      if (here && (e.scope !== "line" && e.p > 0 || e.stops)) e.in = st.area;
+      if (!(e.scope !== "line" && e.p > 0 || e.stops)) delete e.in;
+      var b0 = budgetBuses()[name] || 0;
+      if ((e.b || 0) === b0 && !(e.k > 1) && !(e.p > 0) && !e.stops) delete st.edits[name]; else st.edits[name] = e;
+      update();
+    }
     box.querySelectorAll("[data-line]").forEach(function (b) { b.addEventListener("click", function () { st.line = b.dataset.line; drawAdv(); saveUrl(); }); });
+    var sel = document.getElementById("bp-line"); if (sel) sel.addEventListener("change", function () { st.line = sel.value; drawAdv(); saveUrl(); });
     var bb = document.getElementById("bp-b"); if (bb) bb.addEventListener("input", function (e) { set({ b: +e.target.value }); });
     var bk = document.getElementById("bp-k"); if (bk) bk.addEventListener("input", function (e) { set({ k: +e.target.value }); });
     document.getElementById("bp-p").addEventListener("input", function (e) { set({ p: +e.target.value }); });
     box.querySelectorAll("[data-scope]").forEach(function (b) { b.addEventListener("click", function () { set({ scope: b.dataset.scope }); }); });
     var stp = document.getElementById("bp-st"); if (stp) stp.addEventListener("change", function (e) { set({ stops: e.target.checked }); });
-    document.getElementById("bp-reseed").addEventListener("click", function () { st.edits = seed(); update(); });
+    var rs = document.getElementById("bp-reseed"); if (rs) rs.addEventListener("click", function () { st.edits = {}; update(); });
   }
 
-  // ---- the address: ?m=50&by=district&area=5&adv=1&e=8.3.0.a.0,...&lat=&lng=&z= (the map's view once moved, the
-  // sfMap.viewTo and keepView) ------------------------------------------------------------------------------------
+  // ---- the address: ?m=50&by=district&area=5&adv=1&e=8.12.1.0.a.0,9R.0.1.30.l.0&line=8&lat=&lng=&z= (each edit
+  // line.buses.service.faster.scope.stops[.neighborhood]; the map's view once moved, sfMap.viewTo and keepView) -----
   function query() {
     var q = [];
     if (st.m) q.push("m=" + st.m);
@@ -437,9 +506,9 @@ ${MODEL_JS}
     if (st.by !== "hood") q.push("by=" + st.by);
     if (st.area != null) q.push("area=" + encodeURIComponent(st.area));
     if (st.adv) q.push("adv=1");
-    if (st.adv && st.edits && D && Dslug === st.area) {
-      var e = Object.keys(st.edits).sort().map(function (id) { var s = st.edits[id]; return [id, s.b || 0, s.k, s.p, s.scope === "line" ? "l" : "a", s.stops ? 1 : 0].join("."); });
-      if (e.length) q.push("e=" + e.join(","));
+    if (hasEdits()) {
+      var e = Object.keys(st.edits).sort().map(function (id) { var s = st.edits[id]; return [encodeURIComponent(id), s.b || 0, s.k, s.p, s.scope === "line" ? "l" : "a", s.stops ? 1 : 0].concat(s.in ? [s.in] : []).join("."); });
+      q.push("e=" + e.join(","));
     }
     if (map) sfMap.viewTo(new URLSearchParams(), map).forEach(function (v, k) { q.push(k + "=" + v); });
     return q.length ? "?" + q.join("&") : "";
@@ -456,25 +525,26 @@ ${MODEL_JS}
     if (q.get("by") === "district") st.by = "district";
     var a = q.get("area"); if (a != null && indexOf(st.by, a) >= 0) st.area = a;
     st.adv = q.get("adv") === "1";
-    if (q.get("e")) {
-      st.pending = {};
-      q.get("e").split(",").forEach(function (x) {
-        var p = x.split("."); if (p.length < 6) return;
-        st.pending[p[0]] = { b: +p[1] || 0, k: +p[2] || 1, p: +p[3] || 0, scope: p[4] === "l" ? "line" : "area", stops: p[5] === "1" };
-      });
-    }
+    if (q.get("e")) q.get("e").split(",").forEach(function (x) {
+      var p = x.split("."); if (p.length < 6) return;
+      var name = decodeURIComponent(p[0]); if (!LH[name]) return;
+      var e = { b: +p[1] || 0, k: +p[2] || 1, p: +p[3] || 0, scope: p[4] === "l" ? "line" : "area", stops: p[5] === "1" };
+      // an older link's neighborhood-only change carries no neighborhood: it's the one picked
+      var inn = p[6] || (st.by === "hood" && st.area) || null;
+      if (inn && (e.scope !== "line" && e.p > 0 || e.stops)) e.in = inn;
+      st.edits[name] = e;
+    });
   })();
 
   // ---- wiring --------------------------------------------------------------------------------------------------
   var slider = document.getElementById("bp-m"); slider.value = st.m;
-  slider.addEventListener("input", function (e) { st.m = +e.target.value; if (st.adv && D) st.edits = seed(); update(); });
+  slider.addEventListener("input", function (e) { st.m = +e.target.value; update(); });
   document.querySelectorAll("[data-by]").forEach(function (b) {
     b.setAttribute("aria-pressed", String(b.dataset.by === st.by));
     b.addEventListener("click", function () {
       if (st.by === b.dataset.by) return;
       st.by = b.dataset.by; st.area = null;
       document.querySelectorAll("[data-by]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-      if (st.adv) openAdv();
       update();
     });
   });
@@ -484,13 +554,11 @@ ${MODEL_JS}
       if (st.trip === b.dataset.trip) return;
       st.trip = b.dataset.trip;
       document.querySelectorAll("[data-trip]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-      if (st.adv && D) st.edits = seed();
       update();
     });
   });
   var adv = document.getElementById("bp-adv"); adv.open = st.adv;
-  adv.addEventListener("toggle", function () { st.adv = adv.open; if (st.adv) openAdv(); update(); });
-  if (st.adv) openAdv();
+  adv.addEventListener("toggle", function () { st.adv = adv.open; update(); });
   update();
   var cityBounds = [[-122.515, 37.705], [-122.355, 37.835]];
   map = sfMap.create(document.getElementById("bp-map"), { bounds: cityBounds, padding: function () { var t = document.querySelector(".bp-title"); return { top: (t ? t.offsetTop + t.offsetHeight : 0) + 10, bottom: 10, left: 10, right: 10 }; }, onReset: function () { pick(null); } });

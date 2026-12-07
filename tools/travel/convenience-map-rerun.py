@@ -133,7 +133,7 @@ def chain(p, a, start, log_dir, stop=None):
         "nth": py + [C] + per + ["--nth", "--workers", str(w)],
         "assigned": None,   # main() runs it first: every period's build reads the AM peak's assigned.json
         "paths": py + [C, "--paths"] if p == "am" else None,
-        "transit": pr + [C] + per + ["--transit-only"] + r5 + ["--gtfs-fetched", a.gtfs_fetched, "--workers", str(jw),
+        "transit": pr + [C] + per + ["--transit-only", "--muni-timing", a.muni_timing] + r5 + ["--gtfs-fetched", a.gtfs_fetched, "--workers", str(jw),
                                                              "--max-memory", "%dG" % JVM_GB],
         "keys": py + [W] + per + ["--keys"],
         "legs": pr + [C] + per + ["--muni-legs", "--legs-keys", out + "/muni-legs-keys.json"] + r5 +
@@ -168,6 +168,11 @@ def chain(p, a, start, log_dir, stop=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--periods", default="am,pm,md,ev")
+    ap.add_argument("--keep-places", action="store_true",
+                    help="keep extra-places.json as it is: a rebuilt place list renumbers the places, so every R5 "
+                         "matrix and itinerary cache keyed on them starts over")
+    ap.add_argument("--muni-timing", choices=["itinerary", "matrix"], default="itinerary",
+                    help="convenience-map.py --transit-only's --muni-timing")
     ap.add_argument("--from", dest="start", choices=["factors"] + STEPS, default="factors")
     ap.add_argument("--cores", type=int, default=os.cpu_count())
     ap.add_argument("--r5-workers", type=int,
@@ -204,7 +209,7 @@ def main():
     # the AM peak's shared files first: every period reads extra-places.json and assigned.json (PERIOD_SHARED)
     if am and S(start) <= S("assigned"):
         pr = [a.r5_python, "-W", "ignore", C]
-        if not run("am-extra-places", pr + ["--extra-places", "--osm", a.osm], log_dir) or not run(
+        if not (a.keep_places or run("am-extra-places", pr + ["--extra-places", "--osm", a.osm], log_dir)) or not run(
                 "am-assigned", pr + ["--assigned", "--osm", a.osm, "--gtfs", a.gtfs, "--workers",
                                      str(a.r5_workers or MAX_JVMS), "--max-memory", "%dG" % JVM_GB], log_dir):
             sys.exit(1)

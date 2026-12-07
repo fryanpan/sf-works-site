@@ -121,6 +121,7 @@ import argparse
 import collections
 import math
 import datetime as dt
+import functools
 import json
 import re
 import os
@@ -196,6 +197,12 @@ CAR_EDGE_SNAP = True
 # stays at RIDE_MPH (Bryan's 10 mph), and every ride gets this many minutes on top. Applied when the build reads the
 # routing steps' minutes (read_min()), so the routes and the routing cache stand.
 BIKE_START_MIN = 0.78
+# Hills (Bryan, 2026-12-06: "Bike routes should consider slope both up and down and that should change speed"): each
+# block is ridden at lib/bike_grade.py's speed for its grade, piece by piece and in its direction of travel, from
+# RIDE_MPH on the flat (Parkin and Rotheram 2010's slopes, a walking floor uphill, a cap on the downhill gain), on the
+# USGS 3DEP elevation along the block (data/street-grades/block-profiles.json, tools/travel/bike-grades.py). The
+# straight gaps from home and to the place, and the part of the home's own block, stay at RIDE_MPH. Walking stays flat.
+BIKE_HILLS = True
 # The car rule each routing step records (car_rule()), checked by the build, so a file made under another rule fails,
 # as does one where, in the median search, more than CAR_FALLBACK_MAX of the snap nodes had no route with the one-ways
 # kept (fallback_max, the worst search, is recorded beside it).
@@ -208,7 +215,9 @@ def car_rule(D=None):
     r = {"a_min": CAR_A_MIN, "move_mph": CAR_MOVE_MPH, "oneway": True, "snap": "edge" if CAR_EDGE_SNAP else "node",
          "speeds": CAR_SPEEDS, "champ_b": CAR_CHAMP_B,
          # recorded with the car rule, since every routing step records and checks it: walk and bike ends too
-         "walk_snap": "edge" if WALK_EDGE_SNAP else "corner"}
+         "walk_snap": "edge" if WALK_EDGE_SNAP else "corner",
+         # and the hill rule, so a bike time routed flat fails the build that would stamp map.json with hills
+         "bike_hills": bike_hills_params()}
     if D is not None:
         fb = sorted(D.get("fallback") or [0])
         r["fallback_max"], r["fallback_median"] = fb[-1], fb[len(fb) // 2]
@@ -252,7 +261,137 @@ class SignalsPass:
         out = self._cnet.crossing(mode, j, p, g)
         if mode == "bike" and out.get("control") == "signal":
             return dict(out, share=None, signal_passed=out.get("share"))
+        if mode == "bike" and BIKE_T_PRIORITY and terminating_leg(self._cnet, j, p, g):
+            return dict(out, share=None, t_priority=out.get("share"))
         return out
+
+    def score(self, i, mode):
+        """The network's share, but a block LOW_STRESS_BLOCKS retypes rides as a Slow Street (and every Slow Street
+        direction takes at least SLOW_STREET_BIKE_FLOOR when that is set)."""
+        if mode != "bike":
+            return self._cnet.score(i, mode)
+        return low_stress_score(self._cnet, i)
+
+
+# Riding along the through street of a T past the street that ends there (Elgin Park at Duboce Ave): California
+# Vehicle Code 21800(b)(1) has the driver on the terminating street yield to traffic on the continuing street, so the
+# through rider crosses nothing and the move sets no share, as a stop sign on the side street already does
+# (residents-travel.py crossing_shares()) [model knowledge — verify the section's wording]. The audit found such moves
+# scored as an uncontrolled crossing: Duboce Ave past Elgin Park at 13%.
+BIKE_T_PRIORITY = True
+
+
+def terminating_leg(cnet, j, p, g):
+    """True when corner p is a T (three ridden or driven legs), the move arrives on block j of the continuing street,
+    and g is the one leg of the other street, which ends at p."""
+    legs = [k for k in cnet.at[p] if not cnet.walk_role[k]]
+    if len(legs) != 3 or len(g) != 1 or g[0] not in legs:
+        return False
+    B = cnet.B
+    rest = [k for k in legs if k != g[0]]
+    return j in rest and B["name"][rest[0]] == B["name"][rest[1]] != B["name"][g[0]]
+
+
+# LOW-STRESS STREETS FOR BIKES. Two kinds of block the city runs as low-traffic bike streets that the bikeway rows
+# alone read as shared lanes:
+#   * neighborways: SFMTA's bikeway layer (data/extract/sfmta-bikeway/network.json, SYMBOLOGY "NEIGHBORWAY") marks
+#     the Wiggle (Duboce Ave from Fillmore St, Steiner, Waller, Pierce, Haight and Scott St to Fell St), 20th Ave,
+#     Ortega St and a few more as neighborways: traffic-calmed bike routes;
+#   * car-free blocks with transit or delivery traffic (tools/street-roles/car-free.json, a non-zero vph: Market St
+#     since the 2020 private-car ban).
+# Each rides as a Slow Street does (lib/comfort.py's "slow" type, EMC's "a Slow Street", 55% on average, its speed
+# read as at most SLOW_MPH as a Slow Street's is), on its own traffic, and never scores lower than it did. Walking is
+# unchanged. The comfort map still scores these blocks as shared lanes.
+LOW_STRESS_TYPE = "slow"
+# Bryan's call on Slow Streets (pending): None keeps lib/comfort.py's Slow Street score; a share such as 0.70 makes
+# every Slow Street direction (and so every neighborway and car-free block above) at least that comfortable by bike.
+SLOW_STREET_BIKE_FLOOR = None
+NEIGHBORWAYS = ROOT / "data/extract/sfmta-bikeway/network.json"
+_LOW = {}
+
+
+def low_stress_blocks(cnet):
+    """{block index: why} for the blocks LOW_STRESS_TYPE applies to (neighborways and car-free blocks with traffic)."""
+    key = id(cnet)
+    if key not in _LOW:
+        rows = read(NEIGHBORWAYS)["records"]
+        nw = {str(int(r["CNN"])) for r in rows if r.get("SYMBOLOGY") == "NEIGHBORWAY" and r.get("CNN")}
+        out = {cnet.ix[c]: "neighborway" for c in nw if c in cnet.ix}
+        out.update({i: "car-free" for i, (v, _s) in cnet.car_free.items() if v > 0})
+        _LOW[key] = out
+    return _LOW[key]
+
+
+def low_stress_score(cnet, i):
+    """Block i's bike share: lib/comfort.py's, but a low_stress_blocks() block's shared directions ride as
+    LOW_STRESS_TYPE on Jensen's utility for riding in traffic there, and SLOW_STREET_BIKE_FLOOR lifts every Slow
+    Street direction."""
+    from lib import comfort
+    low = i in low_stress_blocks(cnet)
+    if not low and SLOW_STREET_BIKE_FLOOR is None:
+        return cnet.score(i, "bike")
+    if cnet.walk_role[i]:
+        return None
+
+    def f():
+        # read as a Slow Street is: its speed at most SLOW_MPH (lib/comfort.py speed_kmh()), and never lower than
+        # the block's own score
+        mot = cnet.mot(i)
+        spd = min(cnet.speed_kmh(i), comfort.SLOW_MPH * comfort.KMH_PER_MPH)
+        lane = 1 if cnet.road_lanes(i) >= 4 else 0
+        tot = 0.0
+        for w, t, u, us in cnet.bike_parts(i):
+            s = comfort.direction_share(t, u, us, cnet.level, cnet.shifts)
+            if low and t == "shared":
+                t = LOW_STRESS_TYPE
+                s = max(s, comfort.direction_share(t, comfort.bike_segment_utility(mot, spd, None, lane, cnet.d),
+                                                   None, cnet.level, cnet.shifts))
+            if SLOW_STREET_BIKE_FLOOR is not None and (t == "slow" or us is not None):
+                s = max(s, SLOW_STREET_BIKE_FLOOR)
+            tot += w * s
+        return tot
+    return cnet.expected_share(f, (i,))
+
+
+# Signals at a complex intersection: DataSF ybh5-27n2 (data/muni-ewt/lever/signals.json, May 2024) gives one point and
+# up to four street names per signal, and calm-inputs.json's signal_nodes marks only one corner of each, so the other
+# corners of the same signalized junction read as uncontrolled (Hayes St & Larkin St at the 9th/Hayes/Larkin/Market
+# signal, scored 3%; JFK Dr & Kezar Dr, whose signal the layer files as Kezar "midblock"). A corner within
+# SIGNAL_COMPLEX_FT of a signal's point where two or more of its streets are two of the signal's named streets is
+# taken as signalized too.
+SIGNAL_COMPLEX_FT = 250
+SIGNALS = ROOT / "data/muni-ewt/lever/signals.json"
+_SUFFIX = re.compile(r"\b(ST|AVE|AV|DR|BLVD|WAY|HWY|HIGHWAY|PL|TER|RD|LN|CT|CIR|PARK)\b")
+
+
+def _street_key(s):
+    s = (s or "").upper().replace("BAYSHORE", "BAY SHORE").replace("THE ", "")
+    return re.sub(r"\s+", " ", _SUFFIX.sub("", s)).strip()
+
+
+def complex_signal_nodes(S, have):
+    """The corners complex_signal rules signalized that aren't in have (calm-inputs.json's signal_nodes)."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    RT = paths.load("residents-travel.py", "residents_travel")
+    pts = RT.node_xy(S)
+    B = S["blocks"]
+    names = {}
+    for i in range(len(B["cnn"])):
+        if B["a"][i] != B["b"][i]:
+            for p in (B["a"][i], B["b"][i]):
+                names.setdefault(p, set()).add(_street_key(B["name"][i]))
+    xy = np.array([RT.fxy(*p) if p else (1e12, 1e12) for p in pts])
+    tree = cKDTree(xy)
+    out = set()
+    for r in read(SIGNALS):
+        if r.get("type") not in ("SIGNAL", "SIGNAL (CONTRACTOR MAINTAINED)") or not r.get("shape"):
+            continue
+        st = {_street_key(r.get(f)) for f in ("street1", "street2", "street3", "street4")} - {"", "MIDBLOCK"}
+        for q in tree.query_ball_point(RT.fxy(*r["shape"]["coordinates"]), SIGNAL_COMPLEX_FT):
+            if q not in have and len(names.get(q, set()) & st) >= 2:
+                out.add(int(q))
+    return out
 
 
 # Each home and place joins the walk and bike network on its nearest block, at the nearest point on it, and goes along
@@ -276,20 +415,127 @@ class TodaysContraflow:
 def trip_set(RT, S, cnet):
     """residents-travel.py's trips to this map's places (dest_types()), each end on its nearest block (WALK_EDGE_SNAP):
     "homes" carry two (corner, gap) columns, and "esnap" gives each place point its ends."""
-    return RT.trip_set(S, dest_types(), edge=WALK_EDGE_SNAP, cnet=cnet)
+    ts = RT.trip_set(S, dest_types(), edge=WALK_EDGE_SNAP, cnet=cnet)
+    reconnect_homes(RT, S, cnet, ts)
+    ts["station_ends"] = station_ends(RT, S, cnet, ts)
+    return ts
+
+
+def reconnect_homes(RT, S, cnet, T):
+    """A home whose nearest block is cut off from the rest of the mode's network (an unnamed path piece no block
+    joins: the audit's block 060750301022008, whose walk reached nothing) joins at the nearest corner of the city's
+    main network instead, the straight gap walked or ridden. In place on T["homes"]."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    B = S["blocks"]
+    nn = S["nodes"]
+    pts = T["pts"]
+    for mode in ("walk", "bike"):
+        par = list(range(nn))
+
+        def find(x):
+            while par[x] != x:
+                par[x] = par[par[x]]
+                x = par[x]
+            return x
+        for i in range(len(B["cnn"])):
+            if B["a"][i] != B["b"][i] and cnet.score(i, mode) is not None:
+                par[find(B["a"][i])] = find(B["b"][i])
+        roots = [find(x) for x in range(nn)]
+        big = collections.Counter(roots).most_common(1)[0][0]
+        main = np.array([x for x in range(nn) if roots[x] == big and pts[x]])
+        tree = cKDTree(np.array([RT.fxy(*pts[x]) for x in main]))
+        h, hg = T["homes"][mode]
+        moved = 0
+        for j in range(len(T["recs"])):
+            if any(c >= 0 and roots[c] == big for c in np.atleast_1d(h[j])):
+                continue
+            d, k = tree.query(RT.fxy(T["recs"][j]["lon"], T["recs"][j]["lat"]))
+            if h.ndim == 2:
+                h[j, :], hg[j, :] = -1, np.inf
+                h[j, 0], hg[j, 0] = int(main[k]), float(d)
+            else:
+                h[j], hg[j] = int(main[k]), float(d)
+            moved += 1
+        print("  %s: %d homes rejoined the main network" % (mode, moved), file=sys.stderr, flush=True)
+
+
+# A station fills a block or more, and riders and walkers reach it from whichever side is easiest: 4th and King's
+# point sits on King St, a 15%-comfortable arterial by bike, though its Townsend St and 4th St sides are calmer. So a
+# BART or Caltrain point also joins every corner within STATION_FRONTAGE_FT of it, the straight gap walked or ridden
+# (the corpus audit, 2026-12-06: "make destinations reachable from their most comfortable frontage").
+STATION_KINDS = ("bart", "caltrain")
+STATION_FRONTAGE_FT = 350
+
+
+def station_ends(RT, S, cnet, T):
+    """{(lon, lat) of a station point: {mode: {corner: gap ft}}} for the STATION_KINDS points: the corners within
+    STATION_FRONTAGE_FT a mode can start from (T["usable"])."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    xp = read(EXTRA_PLACES) if EXTRA_PLACES.exists() else {}
+    out = {}
+    for mode in ("walk", "bike"):
+        us = np.array(T["usable"][mode])
+        tree = cKDTree(np.array([RT.fxy(*T["pts"][x]) for x in us]))
+        for k in STATION_KINDS:
+            for x, y, _n in xp.get(k, []):
+                q = RT.fxy(x, y)
+                ends = out.setdefault((round(x, 5), round(y, 5)), {}).setdefault(mode, {})
+                for j in tree.query_ball_point(q, STATION_FRONTAGE_FT):
+                    px = RT.fxy(*T["pts"][us[j]])
+                    ends[int(us[j])] = float(math.hypot(px[0] - q[0], px[1] - q[1]))
+    return out
 
 
 def point_srcs(T, pts, mode):
-    """[{corner: gap ft}] per point: the network ends each place point joins (T["esnap"])."""
-    return [dict(e) for e in T["esnap"](pts, mode)]
+    """[{corner: gap ft}] per point: the network ends each place point joins (T["esnap"]), and for a station every
+    corner on its frontage (station_ends())."""
+    out = [dict(e) for e in T["esnap"](pts, mode)]
+    se = T.get("station_ends") or {}
+    for e, (x, y) in zip(out, pts):
+        for c, g in se.get((round(x, 5), round(y, 5)), {}).get(mode, {}).items():
+            if g < e.get(c, float("inf")):
+                e[c] = g
+    return out
+
+
+def hill_factors(S):
+    """Per block-direction vertex of the bike Net (nn + 2i a to b, nn + 2i + 1 b to a), its riding time over its time
+    on the flat (lib/bike_grade.py on data/street-grades/block-profiles.json); 1.0 at a corner vertex."""
+    import numpy as np
+    from lib import bike_grade
+    B = S["blocks"]
+    f = bike_grade.block_factors(B, bike_grade.load_profiles(ROOT), RIDE_MPH, WALK_FPM * 60 / 5280)
+    out = np.ones(S["nodes"] + 2 * len(B["cnn"]))
+    out[S["nodes"]:] = np.array(f, dtype=float).reshape(-1)
+    return out
+
+
+def bike_hills_params():
+    """The hill rule as map.json records it (None with BIKE_HILLS off)."""
+    from lib import bike_grade as bg
+    return None if not BIKE_HILLS else {"source": bg.SOURCE, "up_kmh_per_pct": bg.UP_KMH_PER_PCT,
+                                        "down_kmh_per_pct": bg.DOWN_KMH_PER_PCT, "down_cap_pct": bg.DOWN_CAP_PCT,
+                                        "grade_cap_pct": bg.GRADE_CAP_PCT, "piece_ft": bg.PIECE_FT}
+
+
+def with_hills(bike, S):
+    """The bike Net with each edge's feet scaled by the riding time of the block it enters, in its direction
+    (BIKE_HILLS): edge costs then read as flat-equivalent feet, so minutes stay cost / RIDE_FPM everywhere and the
+    fastest route at every tier prefers the flatter streets where they are quicker."""
+    if BIKE_HILLS:
+        bike.cost = bike.cost * hill_factors(S)[bike.dst]
+    return bike
 
 
 def comfort_nets(RT, S, cnet):
-    """{"walk": Net, "bike": Net} on residents-travel.py's graph, the bike one with BIKE_SIGNALS_PASS applied, and with
-    --older the walk one with OlderWalk's two rules."""
+    """{"walk": Net, "bike": Net} on residents-travel.py's graph, the bike one with BIKE_SIGNALS_PASS applied and timed
+    on the hills (with_hills()), and with --older the walk one with OlderWalk's two rules."""
     if AA:   # --profile all-ages (lib/all_ages.py)
         from lib import all_ages
-        return all_ages.nets(RT, S, cnet, AA, ROOT, SignalsPass if BIKE_SIGNALS_PASS else None)
+        n = all_ages.nets(RT, S, cnet, AA, ROOT, SignalsPass if BIKE_SIGNALS_PASS else None)
+        return dict(n, bike=with_hills(n["bike"], S))
     bike = SignalsPass(cnet) if BIKE_SIGNALS_PASS else cnet
     if SCENARIO is not None and getattr(cnet, "base", None) is not None:
         # which way a one-way block may be ridden (residents-travel.py wrong_way()) stays today's: with_changes()
@@ -297,7 +543,7 @@ def comfort_nets(RT, S, cnet):
         # asked for; the comfort shares still read the changed miles (SignalsPass passes scoring to cnet)
         bike = TodaysContraflow(bike, cnet.base.bikeways)
     walk = OlderWalk(cnet) if OLDER else cnet
-    return {"walk": RT.Net(S, walk, "walk"), "bike": RT.Net(S, bike, "bike")}
+    return {"walk": RT.Net(S, walk, "walk"), "bike": with_hills(RT.Net(S, bike, "bike"), S)}
 
 
 # -- the older and disabled view (--older) -------------------------------------------------
@@ -482,9 +728,11 @@ def scenario_setup(path):
 def load_cnet(comfort):
     """lib/comfort.py's network at the period's traffic (comfort.load(period=...)), with the scenario's blocks changed
     in the same with_changes() call when there is one, so an empty scenario is today's network exactly."""
+    net = comfort.load(period=TRIP_PERIOD if SCENARIO is None else None)
+    RT = paths.load("residents-travel.py", "residents_travel")
+    net.signal |= complex_signal_nodes(RT.read(RT.STREETS), net.signal)
     if SCENARIO is None:
-        return comfort.load(period=TRIP_PERIOD)
-    net = comfort.load(period=None)
+        return net
     f, g = comfort.period_factors(net.B, TRIP_PERIOD)
 
     def ix(key):
@@ -493,8 +741,10 @@ def load_cnet(comfort):
         if miss:
             sys.exit("--scenario: %s lists blocks streets.json doesn't have: %s" % (key, ", ".join(miss[:5])))
         return [net.ix[c] for c in cnns]
-    return net.with_changes(factor=f, speed_factor=g, tod=True, separated=ix("separated"), slow_on=ix("slow_on"),
-                            slow_off=ix("slow_off"), slow_cut_mph=float(SCENARIO.get("slow_cut_mph", 0.0)))
+    out = net.with_changes(factor=f, speed_factor=g, tod=True, separated=ix("separated"), slow_on=ix("slow_on"),
+                           slow_off=ix("slow_off"), slow_cut_mph=float(SCENARIO.get("slow_cut_mph", 0.0)))
+    out.signal |= net.signal
+    return out
 
 
 def scenario_base(name):
@@ -904,7 +1154,8 @@ PATHS = OUT / "paths.json"
 # shortest ride, the shortest of those that tie (Bryan, 2026-12-06: "show the most comfortable route that's available
 # from that source location that still no more than 25% longer than the direct route"). "Most comfortable" is the
 # comfort-tier rule's: a route is as comfortable as its least comfortable block or corner move, in whole points
-# (residents-travel.py Net.level). Length is feet ridden, the home and place gaps included. Only the line drawn
+# (residents-travel.py Net.level). Length is the bike graph's cost, feet ridden scaled by each block's hill factor
+# (hill_factors()), so 25% longer is 25% more riding time on a flat-speed scale; the home and place gaps included. Only the line drawn
 # changes: every figure on the map is still the comfort-tier rule against the car.
 MOST_CAP = 1.25
 
@@ -1835,12 +2086,58 @@ def park_places():
     rows = [x for x in sfdata.fetch("gtr9-ntp6", floor=200).rows if (x.get("property_name") or "").startswith("Golden Gate Park - Section")]
     if len(rows) != 7:
         sys.exit("CHECK FAILED: expected Golden Gate Park's 7 sections in gtr9-ntp6, got %d" % len(rows))
-    ring = shapely.unary_union([shape(x["shape"]).buffer(0.00002) for x in rows]).buffer(-0.00002).boundary
+    park = shapely.unary_union([shape(x["shape"]).buffer(0.00002) for x in rows]).buffer(-0.00002)
+    # Bryan, 2026-12-06: "Panhandle is not Golden Gate Park." Section 1 runs east past Stanyan St into the Panhandle, so
+    # the park is cut at Stanyan's centerline and only what lies west of it is Golden Gate Park here; the Panhandle stays
+    # in the park and large park kinds above.
+    ring = park.intersection(west_of_stanyan()).boundary
     kx = math.cos(math.radians(37.77))
     near = lambda x, y: ring.distance(shapely.Point(x, y)) * 111320 * kx <= GGP_EDGE_M  # noqa: E731
     out["ggp"] = [[round(x, 5), round(y, 5), "Golden Gate Park"] for x, y, f in pk["points"]
-                  if feats[f]["name"].startswith("Golden Gate Park - Section") and near(x, y)]
+                  if feats[f]["name"].startswith("Golden Gate Park - Section") and near(x, y)
+                  and not east_of_stanyan(x, y)]   # a point within GGP_EDGE_M of the cut but on the Panhandle side
     return out
+
+
+STANYAN_LAT = (37.760, 37.780)   # Stanyan St where it bounds the park, Frederick St to Fulton St and a margin
+
+
+@functools.lru_cache(maxsize=None)
+def stanyan_line():
+    """[(lon, lat)] along Stanyan St's centerline (streets.json) within STANYAN_LAT, south to north."""
+    RT = paths.load("residents-travel.py", "residents_travel")
+    S = RT.read(RT.STREETS)
+    B, L = S["blocks"], S["lines"]
+    d, k, cx, cy, pts = L["d"], 0, 0, 0, []
+    for i, n in enumerate(L["n"]):
+        run = []
+        for _ in range(n):
+            cx += d[k]; cy += d[k + 1]; k += 2
+            run.append((cx / 1e5, cy / 1e5))
+        if B["name"][i] == "STANYAN ST":
+            pts += [p for p in run if STANYAN_LAT[0] <= p[1] <= STANYAN_LAT[1]]
+    if len(pts) < 4:
+        sys.exit("CHECK FAILED: Stanyan St not found in streets.json")
+    return sorted(set(pts), key=lambda p: p[1])
+
+
+def west_of_stanyan():
+    """The half of the city west of Stanyan St, as a polygon: Stanyan's centerline, closed far to the west."""
+    from shapely.geometry import Polygon
+    s = stanyan_line()
+    return Polygon(s + [(-122.6, s[-1][1]), (-122.6, s[0][1])])
+
+
+def east_of_stanyan(lon, lat):
+    """True for a point east of Stanyan St's centerline within STANYAN_LAT (the Panhandle's side)."""
+    s = stanyan_line()
+    if not STANYAN_LAT[0] <= lat <= STANYAN_LAT[1]:
+        return False
+    for (x0, y0), (x1, y1) in zip(s, s[1:]):
+        if y0 <= lat <= y1:
+            x = x0 if y1 == y0 else x0 + (x1 - x0) * (lat - y0) / (y1 - y0)
+            return lon > x
+    return lon > s[0][0]
 
 
 def context_parks():
@@ -2115,6 +2412,17 @@ def transit_only(a):
         json.dump({"depart": depart.isoformat(), "jobs": jobs}, open(a.jobs_out, "w"))
         sys.exit("wrote %d pairs to %s" % (len(jobs), a.jobs_out))
     nearo = {k: [None] * nblocks for k in near}
+
+    def matrix_near(b, k, itin_min):
+        """--muni-timing matrix: R5's per-minute median from the Muni-or-walk matrix for block b's trip to kind k (the
+        third-nearest place's own minutes for an NTH kind), else the itinerary's minutes where the matrix has none."""
+        ki = near.index(k)
+        if k in NTH:
+            p_j = nth_pick.get((b, k))
+            m = nthm[k][p_j] if p_j is not None else np.inf
+        else:
+            m = bmin[b, ki]
+        return round(float(m), 1) if np.isfinite(m) else itin_min
     # itineraries found so far, one JSON line per chunk, so a rerun picks up where a failed one stopped
     log = OUT / ("transit-only-itins%s.jsonl" % tag)
     akey = muni_adjust_key(a)
@@ -2125,7 +2433,8 @@ def transit_only(a):
             parts = key.split("|")
             if parts[0] == "n":
                 nearo[parts[2]][int(parts[1])] = None if v is None else dict(
-                    {"min": v["min"], "d": int(parts[3]), "legs": v["legs"]},
+                    {"min": v["min"] if a.muni_timing == "itinerary" else matrix_near(int(parts[1]), parts[2], v["min"]),
+                     "d": int(parts[3]), "legs": v["legs"]},
                     **{k: v[k] for k in ("adj", "cov") if k in v})
             elif parts[0] == "h":
                 high[int(parts[1])][int(parts[2])] = None if v is None else v["min"]
@@ -2147,7 +2456,8 @@ def transit_only(a):
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
                        "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched, "osm_timestamp": a.osm_timestamp,
-                       "muni_adjust": muni_adjust_params(a), **({"walk_cap": a.walk_cap} if a.walk_cap else {})}}
+                       "muni_adjust": muni_adjust_params(a), "muni_timing": a.muni_timing,
+                       **({"walk_cap": a.walk_cap} if a.walk_cap else {})}}
 
 
 def route_itins(pool, jobs, log, key, t0, step=25):
@@ -2831,11 +3141,17 @@ def comfort_pick(tl, car, trip_type):
     the fastest ride on any street. Bryan, 2026-12-04: "a route counts by its share comfortable (the share at its
     worst point), not pass or fail at 70%", and "don't have a 70% cutoff for comfort"; the 70% tier's ride alone left
     the figure blank wherever no route clears 70% (most of the city, with quiet streets at 42% by bike)."""
-    best = None
-    for t in tl:   # any street first, then the tiers from the least to the most comfortable
+    return tl[comfort_band(tl, car, trip_type)]
+
+
+def comfort_band(tl, car, trip_type):
+    """The index into BANDS of the ride comfort_pick() shows: the most comfortable band competitive with the drive,
+    else ANY (0)."""
+    best = 0
+    for q, t in enumerate(tl):   # any street first, then the tiers from the least to the most comfortable
         if t is not None and p_competitive(t, car, trip_type):
-            best = t
-    return best if best is not None else tl[0]
+            best = q
+    return best
 
 
 def tier_best(lists):
@@ -3104,7 +3420,10 @@ def build():
             a0, t10 = x["_t"][m][0], x["_t"][m][1]
             if t10 is not None and (a0 is None or a0 > t10 + 0.15):
                 slow_any.append("%s %s %s: any street %s, 10%% tier %s" % (geoids[bi], k, m, a0, t10))
-        x["transit"] = tt[I70]
+        # Muni shows the trip of its most comfortable competitive band, as the bike does (comfort_pick()), else R5's
+        # trip on any street: the 70% tier's alone left Muni blank wherever a walk leg had no 70% path (the corpus
+        # audit, 2026-12-06: 120 Hancock St to the 22nd St Caltrain station)
+        x["transit"] = comfort_pick(tt, x["car"], k)
         x["_wq"] = x["bike_c"] is not None and x["walk_c"] is not None and x["bike_c"] >= x["walk_c"]
     blocks, slow_any = [], []
     for bi, g in enumerate(geoids):
@@ -3127,7 +3446,7 @@ def build():
                     ex = MW["high"].get("%d|%d" % (bi, j)) if t is not None else None
                     unscored["high"] += t is not None and "%d|%d" % (bi, j) not in MW["high"]
                     pt["transit"].append(transit_tiers(t, ex))
-                per["transit"] = [tl[I70] for tl in pt["transit"]]
+                per["transit"] = [comfort_pick(tl, c, "high") for tl, c in zip(pt["transit"], per["car"])]
                 x = spread(per, wt, pt, "high")
                 x["school"] = js[x["_mid"]]
                 hm = hc[x["_mid"]]   # the middle school's drive, for the sensitivity rows
@@ -3189,7 +3508,7 @@ def build():
                 ex = MW["work"].get(str(i)) if t else None
                 unscored["work"] += bool(t) and str(i) not in MW["work"]
                 pt["transit"].append(transit_tiers(t, ex))
-            per["transit"] = [tl[I70] for tl in pt["transit"]]
+            per["transit"] = [comfort_pick(tl, c, "work") for tl, c in zip(pt["transit"], per["car"])]
             # commutes to the other eight counties: R5's times there (no walk-only trip, bike comfort by R5's stress)
             for r in rhome:
                 # outside SF there's no zone TERMINAL in LAND_USE, so the far end takes SF's median [assumption]
@@ -3386,6 +3705,8 @@ def build():
         "sf_to_sf_jobs": C["lodes"]["sf_to_sf_jobs"],
         "sensitivity": sens,
         "kinds": KINDS, "modes": modes, "geoid": geoids, "pop": pop, "rows": out_rows, "walk_quicker": wq,
+        # Golden Gate Park's entry points (park_places()), so a test can check none is in the Panhandle
+        "ggp_entries": [[x, y] for x, y, _n in extra_pts("ggp")],
         "tshare": tshare, "tiers": TIERS, "bands": BANDS, "headline": headline,
         # residents x nearest-place kinds by their number of competitive bands at 1.5x (high school 2x), per mode:
         # index 0 is none, 1 the any-street route only, 10 every band up to the 90% route
@@ -3399,6 +3720,7 @@ def build():
                              **{k + "_spots": NT["kinds"][k]["spots"] for k in NTH}),
         "nth": NTH,
         "params": {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
+                   "bike_hills": bike_hills_params(),
                    "tier_w": TIER_W, "p_competitive": "step", "bike_start_min": BIKE_START_MIN,
                    "car_a_min": CAR_A_MIN, "car_move_mph": CAR_MOVE_MPH, "car_oneway": True,
                    "car_speeds": CAR_SPEEDS, "car_champ_b": CAR_CHAMP_B,
@@ -4002,13 +4324,21 @@ def about(d):
         "whose bar is between 10%% and 20%% take the 10%% route, and so on up. The most cautious tenth takes the 90%% "
         "route, so a block can reach 100%%. A trip type's figure is the share of residents whose "
         "own route is competitive with the car, so a confident rider can count where a cautious one doesn't. The "
-        "map draws and times the %d%% level's route. Nobody walks a bike mid route; only the bit from home to the "
-        "street and from the street to the door is walked. Crossing at "
+        "Bike figure is the ride of the most comfortable level that is still competitive with the car, or the "
+        "fastest ride on any street where none is. The map draws the most comfortable ride at most 25%% longer than "
+        "the shortest one. Crossing at "
         "a traffic signal doesn't count against a ride: <a href='https://transweb.sjsu.edu/research/Low-Stress-Bicycling-"
         "and-Network-Connectivity'>Mekuria, Furth and Nixon 2012</a> (p. 27) find signalized crossings &ldquo;do not "
         "usually present a barrier to cycling&rdquo;, so a ride through a signal is only as comfortable as its blocks. "
         "Each ride in SF gets %g minutes on top for getting on and off the bike, fitted to Google's bike times; "
-        "commutes leaving SF keep R5's own car and bike times. Hills aren't counted.</p>" % (p["walk_fpm"], p["ride_mph"], p["comfort_pct"], p["bike_start_min"]),
+        "commutes leaving SF keep R5's own car and bike times. "
+        "Hills slow a ride going up and speed it going down. We read each block's slope every 10 m from the "
+        "<a href='https://www.usgs.gov/3d-elevation-program'>USGS 3DEP</a> 1 m lidar elevation model and take "
+        "<a href='https://doi.org/10.1016/j.tranpol.2010.03.001'>Parkin and Rotheram 2010</a>'s speed by grade: "
+        "about 0.9 mph slower for each 1%% of climb and 0.5 mph faster for each 1%% of descent, the gain stopping at an 8%% "
+        "descent. On the steepest climbs a ride is never slower than walking the bike up. So routes take the flatter "
+        "streets when the climb costs more time than the detour. Walking times don't count hills, and neither do "
+        "commutes leaving SF.</p>" % (p["walk_fpm"], p["ride_mph"], p["bike_start_min"]),
         "<p><b>The parking minutes decide a lot.</b> At 1.5&times; the car, with both ends' parking and walking, %s of residents have a "
         "competitive comfortable option to the nearest grocery and %d%% of commuters to work. With the home end's "
         "only, it's %s and %s; with none, as Access Across America counts, %s and %s.</p>" % (
@@ -4143,6 +4473,11 @@ def main():
                     help="Muni minutes plus each line's measured excess wait and crowding penalty at --crowd-mult "
                          "(muni-adjust.json, the published map), with MTC's crowding bands instead, plus excess wait only, "
                          "or on the schedule; not ewt-crowd writes map-<setting>.json only")
+    ap.add_argument("--muni-timing", choices=["itinerary", "matrix"], default="itinerary",
+                    help="--transit-only: a nearest place's Muni minutes from the median of the hour's itineraries that "
+                         "ride, with each line's excess wait and crowding (the default, Bryan's ruling of 2026-12-06), or R5's "
+                         "per-minute median from its Muni-or-walk matrix (a comparison only); the drawn route is the "
+                         "itinerary either way")
     ap.add_argument("--walk-cap", type=int,
                     help="--transit-only, --muni-legs: a test only, not the published map: every walk in R5's matrix "
                          "and itineraries (to, from and between stops, and the walk-only trip) stops at this many minutes, "
@@ -4263,7 +4598,9 @@ def main():
         write_json(str(MAP), d, separators=(",", ":"), sort_keys=True)
     if OLDER or AA or SCENARIO or TRIP_PERIOD != traffic_periods.DEFAULT:
         return print("wrote %s" % MAP, file=sys.stderr)
-    write_html(d)
+    # the page from the file as written, so its lists compare equal to each period's map.json (a fresh build holds
+    # tuples where the file holds lists)
+    write_html(d if a.html else read(MAP))
     print("wrote %s and %s" % (MAP, SITE_OUT if SITE else EMBED / "index.html"), file=sys.stderr)
 
 

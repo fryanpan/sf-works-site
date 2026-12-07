@@ -1689,6 +1689,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // always lands on the same map. A corner is named by a point and the corner nearest it is picked, its moves drawn as
   // a click draws them, so a refresh that renumbers the corners keeps the step on the same place. The page says
   // "sfworks:comfort-ready" once it can take a state, and "sfworks:comfort-idle" once a state has drawn.
+  // A board doc frames the map from a sandboxed frame, whose origin is opaque ("null") and never the article's, so the
+  // map takes a state from whatever page is its parent and answers to any origin. The messages only set the view and
+  // say it has drawn; they carry nothing private.
   var STORY = new URLSearchParams(location.search).has("story"), storyPad = null, storyGo = null;
   var storyReady = new Promise(function (res) { storyGo = res; });
   function storyStart() {
@@ -1697,7 +1700,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     document.body.appendChild(k);
     storyKey();
     storyGo();
-    if (window.parent !== window) window.parent.postMessage({ type: "sfworks:comfort-ready" }, location.origin);
+    if (window.parent !== window) window.parent.postMessage({ type: "sfworks:comfort-ready" }, "*");
   }
   // The key: the classes as one ramp with the class edges under it, then any context layer that is on.
   function storyKey() {
@@ -1761,11 +1764,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var storyN = 0;
     window.addEventListener("message", function (e) {
       var m = e.data;
-      if (e.source !== window.parent || e.origin !== location.origin || !m || m.type !== "sfworks:comfort-state") return;
+      if (e.source !== window.parent || !m || m.type !== "sfworks:comfort-state") return;
       var n = ++storyN;
       storyReady.then(function () { return storySet(m.state, { padding: m.pad, duration: m.duration }); }).then(function () {
         document.documentElement.classList.add("drawn");
-        if (n === storyN) window.parent.postMessage({ type: "sfworks:comfort-idle", n: n }, location.origin);
+        if (n === storyN) window.parent.postMessage({ type: "sfworks:comfort-idle", n: n }, "*");
       });
     });
   }

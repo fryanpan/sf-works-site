@@ -330,6 +330,7 @@ __CORE_JS__
     ["sp-c", "sp-c-b"].forEach(function (id) {
       map.on("click", id, tapOnly(function (e) { var f = e.features && e.features[0]; if (!f || id !== "sp-c" + RT_SUF[ACT]) return; S.spSel = f.properties.j; drawRoute(!(S.kind === "high" && RT && RT.data.high && RT.data.high.paths)); card(S.sel); syncURL(); }));
       map.on("mouseenter", id, function () { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", id, function () { map.getCanvas().style.cursor = ""; });
     });
     // what each drawn line is ("Walk", "Bike", "Muni: N") along it, and the destination's name beside its marker
     map.addLayer({ id: "rt-stop", type: "circle", source: "rt", filter: ["==", ["get", "t"], "stop"], paint: { "circle-radius": 4.5, "circle-color": "#ffffff", "circle-stroke-color": ROUTE, "circle-stroke-width": 2 } });
@@ -398,7 +399,7 @@ __CORE_JS__
     });
     // the tapped block's files start loading as the finger lands, not after the map has decided it was a tap
     ["touchstart", "mousedown"].forEach(function (ev) { map.on(ev, "b-fill", function (e) { var f = e.features && e.features[0]; if (f && !onCircle(e)) fetchBlock(f.properties.i); }); });
-    map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (!f || S.sel != null) return; card(f.properties.i, true); map.getCanvas().style.cursor = "pointer"; });
+    map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (f) map.getCanvas().style.cursor = "pointer"; if (!f || S.sel != null) return; card(f.properties.i, true); });
     map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null) card(null); });
     if (S.sel != null) loadRoute(S.sel);   // a link that names a home block
     window.__ready = 1;

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// Tests that the Muni dashboard opens its Crowding and Wait Times sections on their rush-hour overview maps. Bryan, 2026-12-06,
-// at the Crowding heading: "I was expecting the crowding overview map here. And the
-// excess wait overview map above in the excess wait section". Each section's heading is followed directly by its map
-// (src/muni-peak-maps.mjs), and the Crowding section names its weekdays once.
+// Tests the Muni dashboard's two rush-hour overview maps (src/muni-peak-maps.mjs): each sits in its own section, the
+// excess wait map after the charts that introduce extra wait, the crowding map after the crowding-by-hour chart that
+// opens its section, their lines at least 3 to 9px wide, and the Crowding section names its weekdays once.
 //
 //   node site/tests/muni-overview-maps-test.mjs
 //
@@ -20,11 +19,35 @@ function after(id) {
   return html.slice(h.index + h[0].length).trimStart();
 }
 
-for (const [id, metric] of [["crowding", "crowd"], ["wait-times", "ewt"]]) {
-  const next = after(id);
-  assert.match(next, new RegExp(`^<figure class="muni-fig mu-peak" data-peak="${metric}"[ >]`), `${id}: the section should open on its ${metric} map, not ${next.slice(0, 80)}`);
-  const fig = next.slice(0, next.indexOf("</figure>"));
-  assert.match(fig, /class="mu-peak-map glmap"/, `${id}: the map's figure has no map element`);
+// Page order (Bryan, 2026-12-06). Wait Times: the excess wait map comes after the charts that introduce extra wait,
+// "Put this extra wait time map further below, after introducing the concept". Crowding: the crowding-by-hour chart
+// opens the section, "Put this one first in the section", and the crowding map follows it.
+const at = (re, what) => { const i = html.search(re); assert.ok(i >= 0, `no ${what} on the dashboard`); return i; };
+const ewtMap = at(/data-peak="ewt"/, "excess wait map");
+assert.ok(ewtMap > at(/id="wait-times"/, "Wait Times heading"), "the excess wait map belongs in the Wait Times section");
+assert.ok(ewtMap > at(/id="how-often"/, "how-often chart"), "the excess wait map should come after the how-often chart");
+assert.ok(ewtMap > at(/id="wait"[ >]/, "extra wait cause chart"), "the excess wait map should come after the chart that introduces extra wait");
+assert.ok(ewtMap > at(/extra wait/i, "mention of extra wait"), "the excess wait map should come after the page first explains extra wait");
+assert.ok(ewtMap < at(/id="speed"/, "Speed heading"), "the excess wait map stays in the Wait Times section");
+const crowdNext = after("crowding");
+assert.match(crowdNext, /^<h4 class="sub" id="crowd-hours">Buses are most crowded in the afternoon rush<\/h4>/, `Crowding should open on the crowding-by-hour chart, not ${crowdNext.slice(0, 80)}`);
+assert.ok(at(/data-peak="crowd"/, "crowding map") > at(/id="crowd-hours"/, "crowding-by-hour chart"), "the crowding map comes after the crowding-by-hour chart");
+for (const metric of ["crowd", "ewt"]) {
+  const i = html.indexOf(`<figure class="muni-fig mu-peak" data-peak="${metric}"`);
+  assert.ok(i >= 0, `the ${metric} map's figure is missing`);
+  assert.match(html.slice(i, html.indexOf("</figure>", i)), /class="mu-peak-map glmap"/, `${metric}: the map's figure has no map element`);
+}
+
+// Each line a little wider, so lines and directions side by side are easier to tell apart (Bryan, 2026-12-06):
+// at least 3px at zoom 11 and 9px at zoom 16, 1.5 times the earlier 2 and 6, with each direction offset by at least
+// half the width so the two directions of a street don't cover each other.
+{
+  const { PEAK_SCRIPT } = await import(path.join(ROOT, "site", "src", "muni-peak-maps.mjs"));
+  const w = /"line-width": W\(([\d.]+), ([\d.]+)\)/.exec(PEAK_SCRIPT);
+  const o = /"line-offset": W\(([\d.]+), ([\d.]+)\)/.exec(PEAK_SCRIPT);
+  assert.ok(w && o, "the peak maps should set line-width and line-offset by zoom");
+  assert.ok(+w[1] >= 3 && +w[2] >= 9, `line width should be at least 3 to 9px, is ${w[1]} to ${w[2]}`);
+  assert.ok(+o[1] >= w[1] / 2 && +o[2] >= w[2] / 2, `each direction's offset (${o[1]} to ${o[2]}) should be at least half the width`);
 }
 assert.equal((html.match(/data-peak="crowd"/g) || []).length, 1, "the crowding map should appear once");
 assert.equal((html.match(/data-peak="ewt"/g) || []).length, 1, "the excess wait map should appear once");
@@ -43,7 +66,8 @@ console.log("muni-overview-maps-test: ok");
 {
   const { peak, crowdScale, CROWD_COLORS } = await import(path.join(ROOT, "site", "src", "muni-peak-maps.mjs"));
   const max = Math.max(...peak().seg.map((r) => r[4]).filter((v) => v != null));
-  const fig = after("crowding").slice(0, after("crowding").indexOf("</figure>"));
+  const f0 = html.indexOf('data-peak="crowd"');
+  const fig = html.slice(f0, html.indexOf("</figure>", f0));
   const cuts = /data-cuts="([^"]+)"/.exec(fig)[1].split(",").map(Number);
   const labels = [...fig.matchAll(/<\/i>([^<]+)<\/span>/g)].map((m) => m[1]);
   assert.equal(labels.length, cuts.length + 1, "one key entry per step");

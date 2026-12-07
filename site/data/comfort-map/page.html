@@ -291,14 +291,33 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 (function () {
   "use strict";
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
-  // ---- the comfort scale: seven classes, one colour each (comfortScale, scaleLegend, levelFilter, applyLevel) ----
-  // Bryan, 2026-12-06: "on the color scale, let's also top it out at 80%, and have the diverging cutoff start at 70%".
-  // Four classes under 70% (under 40, then every ten points) and three at 70% or more (70 to 75, 75 to 80, 80%+), the
-  // same for walking and biking. Per mille, the lower edge of every class but the first.
-  var BREAKS = [400, 500, 600, 700, 750, 800];
-  var LABELS = ["Under 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 75%", "75 to 80%", "80% or more"];
-  // the key's numbers, one at each class boundary, ends included (src/seq-key.mjs)
-  var EDGES = ["0", "40", "50", "60", "70", "75", "80", "100"];   // the title carries the %
+  // ---- the comfort scale, one per mode, one colour per class (scaleLegend, levelFilter, applyLevel) ----
+  // Bryan, 2026-12-06: "on the color scale, let's also top it out at 80%, and have the diverging cutoff start at 70%",
+  // then, for biking: "let's lose some detail on the bottom 0, 20, 30, 40, 50, 60, 70, 80, 100 on biking". Walking
+  // keeps four classes under 70% (under 40, then every ten points) and three at 70% or more (70 to 75, 75 to 80, 80%+);
+  // biking has six under 70% (under 20, then every ten points) and two at 70% or more (70 to 80, 80%+). BREAKS: per
+  // mille, the lower edge of every class but the first; EDGES: the key's numbers, one at each class boundary, ends
+  // included (src/seq-key.mjs), the title carrying the %.
+  //
+  // Colours: ColorBrewer's PuOr, whose middle is the 70% comfortable line. Orange for the classes under 70% (too few
+  // people comfortable), darkest at the bottom; purple for 70% or more, darkest at the top. ColorBrewer marks PuOr
+  // colour-blind safe; lightness carries the distance from 70% on each side, and the two hues tell the sides apart. No
+  // red. Walking takes the 8-class scheme's four oranges and the 7-class scheme's three purples. Biking's six oranges
+  // are evenly spaced along PuOr's orange arm (#7f3b08, #b35806, #e08214, #fdb863, #fee0b6) in Lab, with
+  // d3.piecewise(d3.interpolateLab, arm) at 0, 1/5 .. 1; its purples are PuOr's #b2abd2 and #542788.
+  var SCALES = {
+    walk: { BREAKS: [400, 500, 600, 700, 750, 800],
+      LABELS: ["Under 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 75%", "75 to 80%", "80% or more"],
+      EDGES: ["0", "40", "50", "60", "70", "75", "80", "100"],
+      COLORS: ["#b35806", "#e08214", "#fdb863", "#fee0b6", "#d8daeb", "#998ec3", "#542788"] },
+    bike: { BREAKS: [200, 300, 400, 500, 600, 700, 800],
+      LABELS: ["Under 20%", "20 to 30%", "30 to 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 80%", "80% or more"],
+      EDGES: ["0", "20", "30", "40", "50", "60", "70", "80", "100"],
+      COLORS: ["#7f3b08", "#a85207", "#ce710e", "#ec9838", "#fec074", "#fee0b6", "#b2abd2", "#542788"] }
+  };
+  // the mode's scale (useScale() swaps them with the mode)
+  var BREAKS = SCALES.walk.BREAKS, LABELS = SCALES.walk.LABELS, EDGES = SCALES.walk.EDGES, COLORS = SCALES.walk.COLORS;
+  function useScale(m) { var c = SCALES[m]; BREAKS = c.BREAKS; LABELS = c.LABELS; EDGES = c.EDGES; COLORS = c.COLORS; }
   var mode = "walk", lay = "both", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var level = 0;   // the level slider: the lowest class shown, 0 for all
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
@@ -309,18 +328,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     return { top: h + 8, right: 8, bottom: 8, left: 8 };
   }, onReset: onReset };
 
-  // Bryan, 2026-12-06, on the key: "Is there a diverging scale we can use like color brewer 8-class PuOr?". The share
-  // is one ordered quantity with a meaningful middle, the 70% comfortable line, so its classes take ColorBrewer's PuOr:
-  // the 8-class scheme's four oranges for the classes under 70% (too few people comfortable), darkest at the bottom,
-  // and the 7-class scheme's three purples for 70% or more, darkest at the top. ColorBrewer marks PuOr colour-blind
-  // safe; lightness carries the distance from 70% on each side, and the two hues tell the sides apart. No red.
-  var COLORS = ["#b35806", "#e08214", "#fdb863", "#fee0b6", "#d8daeb", "#998ec3", "#542788"];
-  function colorExpr(prop) {
-    var e = ["step", ["get", prop], COLORS[0]];
-    BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
+  // the colour of a share (prop) on mode m's scale, the current mode's by default
+  function colorExpr(prop, m) {
+    var c = SCALES[m || mode], e = ["step", ["get", prop], c.COLORS[0]];
+    c.BREAKS.forEach(function (b, k) { e.push(b, c.COLORS[k + 1]); });
     return e;
   }
-  function cls(v) { var k = 0; while (k < BREAKS.length && v >= BREAKS[k]) k++; return k; }
+  function cls(v, m) { var br = SCALES[m || mode].BREAKS, k = 0; while (k < br.length && v >= br[k]) k++; return k; }
+  function shareColor(v, m) { return SCALES[m || mode].COLORS[cls(v, m)]; }
   function pc(v) { return v == null ? "none" : Math.round(v / 10) + "%"; }
   function fmt(n) { return n == null ? "" : Number(n).toLocaleString("en-US"); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -497,9 +512,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       "line-color": ["step", ["get", "v"], "#262626", 31, "#555555", 61, "#858585", 81, "#b3b3b3", 121, "#dedede"],
       "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 13, 4.5, 15, 8, 17, 12] } });
     map.addLayer({ id: "pick-case", type: "line", source: "pick", layout: round, paint: { "line-color": "#111", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 10, 17, 14] } });
-    map.addLayer({ id: "walk", type: "line", source: "walk", layout: round, paint: { "line-color": colorExpr("s"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2.2, 15, 4, 17, 7] } });
+    map.addLayer({ id: "walk", type: "line", source: "walk", layout: round, paint: { "line-color": colorExpr("s", "walk"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2.2, 15, 4, 17, 7] } });
     map.addLayer({ id: "bike", type: "line", source: "bike", layout: { visibility: "none", "line-join": "round" }, paint: {
-      "line-color": colorExpr("s"),
+      "line-color": colorExpr("s", "bike"),
       "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2, 15, 3, 16.5, 3, 18, 4],
       "line-offset": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 0.5]], 13, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1]],
         15.5, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1.6]], 16.5, ["*", ["get", "o"], 2.6], 18, ["*", ["get", "o"], 4]] } });
@@ -509,7 +524,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     // The selected corner's ratings (drawMoves()): one bar across each street crossed, coloured by its share and
     // printing it; the one that sets the score is bold, the rest faded.
     map.addSource("moves", { type: "geojson", data: sfMap.collection([]) });
-    var mvLine = ["==", ["geometry-type"], "LineString"], mvCol = ["case", [">=", ["get", "s"], 0], colorExpr("s"), "#8a9099"];
+    var mvLine = ["==", ["geometry-type"], "LineString"], mvCol = movesColor();
     map.addLayer({ id: "moves-halo", type: "line", source: "moves", filter: mvLine, layout: { "line-cap": "round", "line-join": "miter" }, paint: { "line-color": "#ffffff", "line-width": ["case", ["==", ["get", "b"], 1], 12, 8] } });
     map.addLayer({ id: "moves-case", type: "line", source: "moves", filter: mvLine, layout: { "line-cap": "round", "line-join": "miter" }, paint: { "line-color": ["case", ["==", ["get", "b"], 1], "#1d1d1d", "#6b7280"], "line-width": ["case", ["==", ["get", "b"], 1], 9, 6] } });
     map.addLayer({ id: "moves", type: "line", source: "moves", filter: mvLine, layout: { "line-cap": "round", "line-join": "miter" }, paint: {
@@ -594,6 +609,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     Promise.all([ctxData || Promise.resolve(), distReady]).then(function () { map.once("idle", function () { window.__ready = 2; }); });
   }
 
+  // the selected corner's bars, on the mode's scale (setMode repaints them)
+  function movesColor() { return ["case", [">=", ["get", "s"], 0], colorExpr("s"), "#8a9099"]; }
   function cornerPaint(p) {
     var scored = [">=", ["get", p], 0], sig = ["==", ["get", "st"], 1], V = styleVals();
     // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger than
@@ -610,7 +627,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var greyStroke = ["case", sig, "#59626f", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"];
     return {
       "circle-radius": radius,
-      "circle-color": ["case", scored, colorExpr(p), unscoredFill],
+      "circle-color": ["case", scored, colorExpr(p, p === "w" ? "walk" : "bike"), unscoredFill],
       // Signals: a grey outline, so they read apart from uncontrolled corners without drowning them out.
       "circle-stroke-color": ["case", sig, "#59626f", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
       // Biking: a scored corner's white outline is at least 1 px from zoom 14, so the dot separates from the street line.
@@ -628,7 +645,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // the URL.
   function drawn() { return mode === "walk" ? "corners" : lay; }
   function setMode(m) {
+    // the slider keeps its minimum when the new mode's scale has that edge, and shows all otherwise
+    var min = level ? BREAKS[level - 1] : null;
     mode = m;
+    useScale(m);
+    level = min == null ? 0 : BREAKS.indexOf(min) + 1;
     document.getElementById("lay").hidden = m === "walk" || topLay === "traffic";   // nothing to pick on walking or under traffic
     document.getElementById("m-walk").setAttribute("aria-pressed", m === "walk");
     document.getElementById("m-bike").setAttribute("aria-pressed", m === "bike");
@@ -643,6 +664,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.setLayoutProperty("bci", "visibility", m === "bike" && document.getElementById("cx-bci").checked ? "visible" : "none");
     if (map.getLayer("fac")) map.setLayoutProperty("fac", "visibility", m === "bike" && document.getElementById("cx-fac").checked ? "visible" : "none");
     applyCornerStyle();
+    if (map.getLayer("moves")) map.setPaintProperty("moves", "line-color", movesColor());
     applyLevel();
     keys();
     if (picked) select(picked); else empty();
@@ -1166,10 +1188,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
 
   function bigs(main, other, mainLab, otherLab) {
-    var col = function (v) { return v == null ? "var(--rule)" : COLORS[cls(v)]; };
+    var col = function (v, m) { return v == null ? "var(--rule)" : shareColor(v, m); };
     var pcs = function (v) { return v == null ? "no score" : pc(v); };
     mainLab = mode === "walk" ? "Walking" : "Biking"; otherLab = mode === "walk" ? "Biking" : "Walking";   // Bryan, 2026-11-30
-    return '<h2>% of People Comfortable</h2><div class="big"><div style="border-color:' + col(main) + '"><b>' + pcs(main) + "</b><span>" + esc(mainLab) + '</span></div><div class="other" style="border-color:' + col(other) + '"><b>' + pcs(other) + "</b><span>" + esc(otherLab) + "</span></div></div>";
+    return '<h2>% of People Comfortable</h2><div class="big"><div style="border-color:' + col(main) + '"><b>' + pcs(main) + "</b><span>" + esc(mainLab) + '</span></div><div class="other" style="border-color:' + col(other, mode === "walk" ? "bike" : "walk") + '"><b>' + pcs(other) + "</b><span>" + esc(otherLab) + "</span></div></div>";
   }
 
   function blockPanel(i, d, at) {

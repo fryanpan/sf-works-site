@@ -17,7 +17,7 @@ import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import {
   scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, muniBands, tallyFree, busK, allocate, headline, groups,
-  areaLabels, greedyPlan, planFor, replayPlan,
+  areaLabels, greedyPlan, planFor, replayPlan, editScenario, tallySplit, editDelta, editHoods, viewHoods, budgetRows, addEdits, viewRow,
 } from "../src/muni-area-model.mjs";
 
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
@@ -182,6 +182,59 @@ for (const t of ["w", "h"]) for (const d of [10e6, 50e6]) {
     }
   }
   assert.ok(tried >= 3, `${tried} Mission lines buy more than once`);
+}
+
+// ---- line edits in every view ----------------------------------------------------------------------------------------
+// Bryan, 2026-12-06: "Line-level editing should work citywide and at neighborhood or district level". One edit set
+// (twice the buses on the 8, a 30% faster 9R) carries across views; each view's headline counts every resident of that
+// view the edit reaches, worked out here from the area files' trips one by one and compared with the page's arithmetic
+// (the budget's rows plus each edited neighborhood's change).
+const pgm = await import("../src/pages/transportation-muni-area-planner.mjs");
+const PRICE = pgm.linePrices(), LH = pgm.LINE_HOODS, HD = pgm.HOOD_DISTS;
+const HOODS = B.hoods.map((h) => h.slug), DISTS = B.districts.map((d) => d.id);
+const MS = Object.fromEntries(Object.entries(areas).map(([s, A]) => [s, leverMaps(A)]));
+const VIEWS = [["citywide", "hood", null], ["district", "district", "10"], ["neighborhood", "hood", "bayview-hunters-point"]];
+function viewFigure(edits, by, id, dollars, trip = "w") {
+  const P = planFor(B, trip, by, id), a = allocate(P, dollars);
+  const F = budgetRows(B.trips[trip].today, P, a.n), base = viewRow(budgetRows(B.trips[trip].today, P, a.n), by, id == null ? -1 : (by === "district" ? DISTS : HOODS).indexOf(id));
+  const deltas = {};
+  for (const s of editHoods(edits, LH)) deltas[s] = editDelta(areas[s], MS[s], edits, a.buses, PRICE, s, trip);
+  addEdits(F, deltas, HOODS, DISTS);
+  const got = viewRow(F, by, id == null ? -1 : (by === "district" ? DISTS : HOODS).indexOf(id));
+  // the same view counted from scratch: every resident's trips with the budget's buses and the edits
+  const want = [0, 0, 0, 0];
+  for (const s of viewHoods(by, id, HD)) {
+    const T = tallySplit(areas[s], scenario(areas[s], MS[s], editScenario(areas[s], edits, a.buses, PRICE, s)), trip);
+    const row = by === "district" && id != null ? T.dist[id] || [0, 0, 0, 0] : T.all;
+    for (let k = 0; k < 4; k++) want[k] += row[k];
+  }
+  return { got, want, base, n: a.n };
+}
+assert.ok(LH["8"].includes("bayview-hunters-point") && LH["8"].length > 5, "the 8 serves Bayview and more");
+assert.ok(HD["bayview-hunters-point"].includes("10"), "Bayview's homes are in District 10");
+const twice8 = { 8: { b: PRICE["8"].peak, k: 1, p: 0, scope: "area", stops: false } };   // twice the buses on the 8
+const fast9R = { "9R": { b: 0, k: 1, p: 30, scope: "line", stops: false } };            // a 30% faster 9R
+const EIGHT = {};
+for (const [view, by, id] of VIEWS) {
+  for (const edits of [twice8, fast9R, { ...twice8, ...fast9R }]) for (const d of [0, 22e6]) {
+    const { got, want, base, n } = viewFigure(edits, by, id, d);
+    const tol = 0.5 + 0.01 * n;
+    for (let k = 0; k < 4; k++) assert.ok(near(got[k], want[k], tol), `${view}, ${Object.keys(edits)} at $${d / 1e6}M, column ${k}: the page ${got[k]}, from the trips ${want[k]}`);
+    assert.ok(got[0] > base[0] + 1, `${view}, ${Object.keys(edits)} at $${d / 1e6}M: the edit frees people (${base[0]} to ${got[0]})`);
+    assert.ok(near(got[2], base[2], 1e-6), `${view}: the edit doesn't change who lives there`);
+    if (edits === twice8 && d === 0) EIGHT[view] = [got[0] - base[0], got[0], got[2]];
+  }
+}
+// each view counts only its own residents: citywide frees the most, District 10 fewer, Bayview fewest
+assert.ok(EIGHT.citywide[0] > EIGHT.district[0] + 1 && EIGHT.district[0] > EIGHT.neighborhood[0] + 1, `the 8 doubled frees ${JSON.stringify(EIGHT)}`);
+console.log(`the 8 doubled, $0 budget: citywide +${Math.round(EIGHT.citywide[0])} (${Math.round(EIGHT.citywide[1])} of ${Math.round(EIGHT.citywide[2])}), District 10 +${Math.round(EIGHT.district[0])} (${Math.round(EIGHT.district[1])} of ${Math.round(EIGHT.district[2])}), Bayview Hunters Point +${Math.round(EIGHT.neighborhood[0])} (${Math.round(EIGHT.neighborhood[1])} of ${Math.round(EIGHT.neighborhood[2])})`);
+// with no edits the page's rows are the budget's
+{ const { got, base } = viewFigure({}, "hood", null, 22e6); assert.deepEqual(got, base); }
+// faster within a neighborhood counts only for the neighborhood it was set in
+{
+  const inBay = { "9R": { b: 0, k: 1, p: 30, scope: "area", stops: false, in: "bayview-hunters-point" } };
+  const c = viewFigure(inBay, "hood", null, 0), h = viewFigure(inBay, "hood", "bayview-hunters-point", 0);
+  assert.ok(c.got[0] - c.base[0] > 1 && near(c.got[0] - c.base[0], h.got[0] - h.base[0], 0.01), "a 9R faster in Bayview frees Bayview's residents alone");
 }
 
 // ---- the figures' words ---------------------------------------------------------------------------------------------

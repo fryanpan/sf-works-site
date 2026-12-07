@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+// Muni Planner by Budget (src/pages/transportation-muni-area-planner.mjs) in a real browser: line edits work citywide,
+// in a district and in a neighborhood, and the neighborhoods' trip files load on the board's copy.
+//
+// Bryan, 2026-12-06, on the planner: "Line-level editing should work citywide and at neighborhood or district level".
+// So with twice the buses on the 8 in the address, each view's headline is the figure src/muni-area-model.mjs works out
+// for that view's own residents, and switching views keeps the edit. And on the same page the board showed "Loading
+// Bayview Hunters Point…" for good: the page asked for /transportation/muni/area-planner/<slug>.js at the host's root,
+// which the board's copy (served under a SITE_BASE_PATH prefix, nothing at the root) doesn't have.
+//
+// Runs twice: as sf-works.org serves the page, and as the board does, built with SITE_BASE_PATH and served only under
+// that prefix (this script runs itself again with the variable set).
+//
+//   node tests/muni-area-planner-browser-test.mjs
+//
+// Needs Playwright's Chromium (npx playwright install chromium) and the network, for MapLibre and the basemap.
+import fs from "node:fs";
+import path from "node:path";
+import http from "node:http";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { ROOT } from "../scripts/lib/repo.mjs";
+import { leverMaps, allocate, planFor, budgetRows, editDelta, editHoods, addEdits, viewRow } from "../src/muni-area-model.mjs";
+
+const SELF = fileURLToPath(import.meta.url);
+const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
+const { withBase } = await import("../scripts/site-files.mjs");
+const pg = await import("../src/pages/transportation-muni-area-planner.mjs");
+
+const files = new Map([[BASE + pg.path + "/", { body: withBase(pg.render()), type: "text/html; charset=utf-8" }]]);
+for (const p of pg.pages()) files.set(BASE + p.path, { body: p.html, type: "text/javascript" });
+const server = http.createServer((req, res) => {
+  const f = files.get(new URL(req.url, "http://x").pathname);
+  if (!f) { res.writeHead(404).end(); return; }
+  res.writeHead(200, { "content-type": f.type }).end(f.body);
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const url = (q) => `http://127.0.0.1:${server.address().port}${BASE}${pg.path}/${q}`;
+const where = BASE ? "board copy" : "sf-works.org copy";
+
+// what each view's headline should read with an edit set, from the area files, as the page works it
+const dir = path.join(ROOT, "site/data/muni-area-planner"), B = pg.BUDGET, PRICE = pg.linePrices();
+const HOODS = B.hoods.map((h) => h.slug), DISTS = B.districts.map((d) => d.id), areas = {};
+const area = (s) => areas[s] ||= (() => { const D = JSON.parse(fs.readFileSync(path.join(dir, `${s}.json`), "utf8")); return { D, M: leverMaps(D) }; })();
+function expected(edits, by, id, dollars = 0, trip = "w") {
+  const P = planFor(B, trip, by, id), a = allocate(P, dollars), F = budgetRows(B.trips[trip].today, P, a.n), deltas = {};
+  for (const s of editHoods(edits, pg.LINE_HOODS)) deltas[s] = editDelta(area(s).D, area(s).M, edits, a.buses, PRICE, s, trip);
+  const i = id == null ? -1 : (by === "district" ? DISTS : HOODS).indexOf(id);
+  return [Math.round(viewRow(addEdits(F, deltas, HOODS, DISTS), by, i)[0]), Math.round(viewRow(budgetRows(B.trips[trip].today, P, a.n), by, i)[0])];
+}
+const peak8 = PRICE["8"].peak, twice8 = { 8: { b: peak8, k: 1, p: 0, scope: "area", stops: false } }, E8 = `e=8.${peak8}.1.0.a.0`;
+
+const browser = await chromium.launch();
+let failed = 0;
+const ok = (c, msg) => { if (c) console.log(`ok: ${where}, ${msg}`); else { failed++; console.error(`FAIL: ${where}, ${msg}`); } };
+// the headline once every trip file it waits for has loaded
+async function headline(page) {
+  await page.waitForFunction(() => { const c = document.getElementById("bp-chg"); return c && c.dataset.pending === "0" && /\d/.test(document.getElementById("bp-main").textContent); }, null, { timeout: 60000 }).catch(() => {});
+  return page.evaluate(() => ({ n: +document.getElementById("bp-main").textContent.split(" of ")[0].replace(/[^\d]/g, ""), area: document.getElementById("bp-area").textContent, chg: document.getElementById("bp-chg").textContent, q: location.search }));
+}
+try {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+
+  // the loading bug: Advanced on a neighborhood shows its lines, not "Loading …"
+  await page.goto(url("?area=bayview-hunters-point&adv=1"));
+  const lines = await page.waitForFunction(() => /Lines serving Bayview Hunters Point/.test(document.getElementById("bp-adv-body").textContent), null, { timeout: 30000 }).then(() => true, () => false);
+  const text = (await page.textContent("#bp-adv-body")).slice(0, 60);
+  ok(lines && (await page.locator("#bp-adv-body [data-line]").count()) > 5, `Advanced on Bayview Hunters Point lists its lines (${JSON.stringify(text)})`);
+
+  // twice the buses on the 8, in each view: the headline is that view's residents' figure, and more than the budget's
+  for (const [view, q, by, id] of [["citywide", "", "hood", null], ["District 10", "by=district&area=10&", "district", "10"], ["Bayview Hunters Point", "area=bayview-hunters-point&", "hood", "bayview-hunters-point"]]) {
+    await page.goto(url(`?${q}adv=1&${E8}`));
+    const h = await headline(page), [want, base] = expected(twice8, by, id);
+    ok(h.n === want && want > base && /line edits/.test(h.area), `${view} with the 8 doubled reads ${h.n} (want ${want}, budget alone ${base}; "${h.area}", "${h.chg}")`);
+  }
+
+  // one edit set across views: District 10 to the Neighborhood switch keeps the 8 doubled, now citywide
+  await page.goto(url(`?by=district&area=10&adv=1&${E8}`));
+  await headline(page);
+  await page.click('[data-by="hood"]');
+  const sw = await headline(page), [city] = expected(twice8, "hood", null);
+  ok(sw.n === city && sw.q.includes(E8), `switching from District 10 to Neighborhood keeps the edit: ${sw.n} (want ${city}), ${sw.q}`);
+
+  // editing by hand citywide: pick the 8 in the list, slide its buses to twice today's
+  await page.goto(url("?adv=1"));
+  await page.waitForSelector("#bp-line", { timeout: 30000 });
+  await page.selectOption("#bp-line", "8");
+  await page.evaluate((v) => { const r = document.getElementById("bp-b"); r.value = v; r.dispatchEvent(new Event("input", { bubbles: true })); }, peak8);
+  const hand = await headline(page);
+  ok(hand.n === city && hand.q.includes(`e=8.${peak8}.1.0.`), `the 8's buses slid to +${peak8} citywide reads ${hand.n} (want ${city}), ${hand.q}`);
+  ok(!errors.length, `no page errors${errors.length ? ": " + errors.join("; ") : ""}`);
+} finally {
+  await browser.close();
+  server.close();
+}
+
+// and again as the board serves it
+if (!BASE) {
+  const r = spawnSync(process.execPath, [SELF], { stdio: "inherit", env: { ...process.env, SITE_BASE_PATH: "/workspaces/w-test/apps/d-test" } });
+  if (r.status !== 0) failed++;
+}
+if (failed) { console.error(`${failed} failed`); process.exit(1); }

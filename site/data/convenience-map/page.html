@@ -141,8 +141,9 @@ h1 { font: 700 18px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
 .updated { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
 .lede { font-size: 13.5px; margin: 0 0 10px; }
 .lede b { font-variant-numeric: tabular-nums; }
-.home { display: inline-block; visibility: hidden; font: 600 13px/1.2 system-ui, sans-serif; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; margin: 0 0 8px; cursor: pointer; }
-.home.on { visibility: visible; }   /* always in the layout, so showing it moves nothing */
+.home { float: right; visibility: hidden; font: 600 13px/1.2 system-ui, sans-serif; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; margin: 0 0 0 8px; cursor: pointer; }
+.home.on { visibility: visible; }   /* on the About line's right, a line always its height, so showing it moves nothing */
+.head .updated { min-height: 30px; line-height: 30px; }
 .home:hover, .home:focus-visible { border-color: var(--grey-dark); }
 h2 { font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 12px 0 6px; }
 .note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
@@ -221,9 +222,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   <button type="button" class="share" id="share" aria-live="polite">Share</button>
   <div class="side">
     <div class="head">
-      <button type="button" class="home" id="home">← Back to all trips</button>
       <!--crumb-->
-      <p class="updated"><a href="#about" id="about-open">About this data</a></p>
+      <p class="updated"><button type="button" class="home" id="home">← Back to all trips</button><a href="#about" id="about-open">About this data</a></p>
       <p class="lede" id="lede"></p>
       <div class="ctl" id="ctl">
       <label class="pick" for="kind">Trip</label>
@@ -899,6 +899,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     ["sp-c", "sp-c-b"].forEach(function (id) {
       map.on("click", id, tapOnly(function (e) { var f = e.features && e.features[0]; if (!f || id !== "sp-c" + RT_SUF[ACT]) return; S.spSel = f.properties.j; drawRoute(!(S.kind === "high" && RT && RT.data.high && RT.data.high.paths)); card(S.sel); syncURL(); }));
       map.on("mouseenter", id, function () { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", id, function () { map.getCanvas().style.cursor = ""; });
     });
     // what each drawn line is ("Walk", "Bike", "Muni: N") along it, and the destination's name beside its marker
     map.addLayer({ id: "rt-stop", type: "circle", source: "rt", filter: ["==", ["get", "t"], "stop"], paint: { "circle-radius": 4.5, "circle-color": "#ffffff", "circle-stroke-color": ROUTE, "circle-stroke-width": 2 } });

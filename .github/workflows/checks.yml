@@ -182,6 +182,10 @@ jobs:
         if: matrix.engine == 'chromium'
         run: node tests/muni-overview-maps-browser-test.mjs
         working-directory: site
+      - name: The Muni planner's line edits citywide, by district and by neighborhood, as sf-works.org and as the board's copy
+        if: matrix.engine == 'chromium'
+        run: node tests/muni-area-planner-browser-test.mjs
+        working-directory: site
 
   # The built site: every page's weight in four shards, and the timed phone pages with the rendered markdown pages in a
   # fifth. Each job builds the site itself: the build takes about 20 s, less than moving its 10,000 files as an artifact.
@@ -242,6 +246,9 @@ jobs:
         working-directory: site
       - name: Survey results page in a browser (results up to 1200px wide at 1440, nothing wider than a 390px phone)
         run: node tests/survey-width-browser-test.mjs
+        working-directory: site
+      - name: Board scroll story in a browser (each step's words on screen and its map state sent, the map pinned, at 1366 and 390)
+        run: node tests/board-map-story-browser-test.mjs
         working-directory: site
       - name: Speed budgets (every page's weight; the front pages and map tools timed as a mid-range phone on 4G)
         run: node tests/page-budget-test.mjs ${{ matrix.part }}

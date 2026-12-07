@@ -285,4 +285,19 @@ function start() {
 }
 if (D) start(); else fetch("data.json").then(function (r) { return r.json(); }).then(function (d) { D = d; start(); });
 </script>
+<script>
+// In a doc frame, tell the doc how tall the embed is; without it the board's frame stays at its 320px default.
+(function () {
+  if (window.parent === window) return;
+  var lastH = 0;
+  function post() {
+    var app = document.querySelector(".app");
+    var h = Math.ceil(Math.max(app ? app.getBoundingClientRect().height : 0, document.documentElement.scrollHeight)) + 4;
+    if (Math.abs(h - lastH) < 2) return; lastH = h;
+    try { parent.postMessage({ type: "sfworks:height", block: new URLSearchParams(location.search).get("block") || "side-street-traffic", height: h }, "*"); } catch (e) {}
+  }
+  post(); addEventListener("load", post); addEventListener("resize", post);
+  if ("ResizeObserver" in window) new ResizeObserver(post).observe(document.body);
+})();
+</script>
 </body></html>

@@ -86,6 +86,13 @@ try {
     }, null, { timeout: 60000 }).then((h) => h.jsonValue(), () => 0);
     if (drawn >= 30) console.log(`ok: ${where}, crowded commutes map draws ${drawn} bubbles`);
     else { failed++; console.error(`FAIL: ${where}, the crowded commutes map drew ${drawn === -1 ? "nothing" : drawn + " bubbles"}${errors.length ? "; " + errors.join("; ") : ""}`); }
+    // the neighborhood outlines draw, and under the bubbles (Bryan, 2026-12-07)
+    const hood = await page.evaluate(() => {
+      const m = document.querySelector("figure.mu-cc .mu-cc-map").sfGL, ids = m.getStyle().layers.map((l) => l.id);
+      return { at: ids.indexOf("cc-hood"), bubbles: ids.indexOf("cc"), drawn: m.getLayer("cc-hood") ? m.queryRenderedFeatures({ layers: ["cc-hood"] }).length : 0 };
+    });
+    if (hood.at >= 0 && hood.at < hood.bubbles && hood.drawn > 0) console.log(`ok: ${where}, neighborhood outlines draw under the bubbles`);
+    else { failed++; console.error(`FAIL: ${where}, neighborhood outlines: ${JSON.stringify(hood)}`); }
     await fig.locator('.mu-peak-pick button[data-pk="am"]').click();
     const am = await page.evaluate(() => {
       const f = document.querySelector("figure.mu-cc");

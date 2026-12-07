@@ -29,7 +29,7 @@ We scored San Francisco's blocks and corners by the share of people who'd feel c
 </MapStep>
 <MapStep state={{"mode": "bike", "lay": "streets"}}>
 
-**Intro to Biking Comfort Map.** This is our biking map. The first thing you notice is that most of the city feels unsafe to bike in for most people.
+**Intro to Biking Comfort Map.** Switching from walking to biking, the first thing you might notice is that most of the city feels unsafe to bike in for most people. Also our estimates top out at about 80% comfortable — in surveys, roughly 20% of people won’t or can’t ride a bike regardless of how safe it is.
 
 </MapStep>
 <MapStep state={{"mode": "bike", "lay": "streets", "min": 70}}>

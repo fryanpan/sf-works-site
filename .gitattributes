@@ -80,8 +80,6 @@ data/extract/all-trips/pairs.csv.gz filter=lfs diff=lfs merge=lfs -text
 data/extract/all-trips/use.json filter=lfs diff=lfs merge=lfs -text
 data/extract/crossing-markings/osm-crossings.json filter=lfs diff=lfs merge=lfs -text
 site/data/street-roles/comfort.json filter=lfs diff=lfs merge=lfs -text
-out/convenience-map/map.json filter=lfs diff=lfs merge=lfs -text
-out/convenience-map/routes.json filter=lfs diff=lfs merge=lfs -text
 site/data/convenience-map/data.json filter=lfs diff=lfs merge=lfs -text
 data/muni-ewt/daily/hourly-2026-11.csv filter=lfs diff=lfs merge=lfs -text
 site/data/embeds/convenience-highlights.html filter=lfs diff=lfs merge=lfs -text
@@ -106,3 +104,6 @@ site/data/muni-area-planner/sunset-parkside.json filter=lfs diff=lfs merge=lfs -
 site/data/muni-area-planner/west-of-twin-peaks.json filter=lfs diff=lfs merge=lfs -text
 site/data/muni-area-planner/outer-richmond.json filter=lfs diff=lfs merge=lfs -text
 site/data/side-street-traffic/data.json filter=lfs diff=lfs merge=lfs -text
+site/data/convenience-map/data-ev.js filter=lfs diff=lfs merge=lfs -text
+site/data/convenience-map/data-md.js filter=lfs diff=lfs merge=lfs -text
+site/data/convenience-map/data-pm.js filter=lfs diff=lfs merge=lfs -text

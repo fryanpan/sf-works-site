@@ -23,7 +23,10 @@ PAIRS  LODES 8 OD 2023, all jobs (JT00, S000), California main file: every SF (0
 TIMES  r5py (Conveyal R5) on OpenStreetMap clipped to the nine counties and the GTFS in --gtfs-dir, median minutes over
   departures every minute 8:00 to 8:59 AM on SERVICE_DATE, up to LIMIT_MIN. Walking at 230 ft a minute and riding at
   10 mph, as convenience-map.py.
-    car_freeflow  R5's car routing (OSM maxspeed, else R5's speed for the road class): free-flow moving minutes.
+    car_freeflow  R5's car routing (OSM maxspeed, else R5's speed for the road class): free-flow moving minutes. With
+                  --car-engine osrm, OSRM's car profile (car.lua, contraction hierarchies) on the same OpenStreetMap
+                  instead, from an OSRM server at --osrm-url built on --osm; either way the minutes are free-flow and
+                  the peak fit below re-times them. R5 is the map's engine (Bryan, 2026-12-06); OSRM is a comparison only.
     car_moving    car_freeflow re-timed to Google's typical drive time for an 8:00 AM Wednesday departure, fitted
                   on the twelve named pairs in google-spot.json (CAR_PEAK below). The page adds CAR_ACCESS_MIN.
                   Bridge tolls are not priced (Bay Bridge, Golden Gate, San Mateo, Dumbarton, Richmond-San Rafael
@@ -212,6 +215,10 @@ def route(a):
     out = {"variants": {}, "secs": {}}
     for name in (a.only.split(",") if a.only else VARIANTS):
         t1 = time.time()
+        if name == "car" and a.car_engine == "osrm":
+            out["variants"]["car"] = osrm_car(a.osrm_url, I, S)
+            out["secs"]["car"] = round(time.time() - t1)
+            continue
         kw = dict(base)
         kw.update(spec[name])
         ttm = pandas.DataFrame(r5py.TravelTimeMatrix(net, origins=O, destinations=D, **kw))
@@ -224,11 +231,43 @@ def route(a):
         out["secs"][name] = round(time.time() - t1)
         print("  %s: %d of %d pairs timed (%.0fs)" % (name, sum(x is not None for x in pairs), len(pairs),
                                                      time.time() - t1), flush=True)
-    out["params"] = {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
+    out["params"] = {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "car_engine": a.car_engine,
+                     "departure": depart.isoformat(),
                      "gtfs": {pathlib.Path(g).stem: hashlib.sha256(open(g, "rb").read()).hexdigest()[:16]
                               for g in gtfs},
                      "osm": a.osm_label}
     pathlib.Path(a.out).write_text(json.dumps(out, sort_keys=True), encoding="utf-8")
+
+
+def osrm_table(url, src, dst):
+    """OSRM's table service: seconds from each of src to each of dst ([(lon, lat)]), None where it finds no route."""
+    import urllib.request
+    coords = ";".join("%.6f,%.6f" % xy for xy in src + dst)
+    u = "%s/table/v1/driving/%s?sources=%s&destinations=%s&annotations=duration" % (
+        url, coords, ";".join(map(str, range(len(src)))), ";".join(map(str, range(len(src), len(src) + len(dst)))))
+    with urllib.request.urlopen(u, timeout=300) as r:
+        return json.load(r)["durations"]
+
+
+def osrm_car(url, I, S, so=25, sd=1000, threads=16):
+    """{"pairs": free-flow car minutes per inputs pair, "spot": per spot pair} from OSRM (--car-engine osrm), in
+    origin by destination blocks of so by sd (OSRM's table size limit)."""
+    import concurrent.futures
+    O = [(o[2], o[3]) for o in I["origins"]]
+    D = [(d[1], d[2]) for d in I["dests"]]
+    M = [[None] * len(D) for _ in O]
+
+    def run(ij):
+        i, j = ij
+        return i, j, osrm_table(url, O[i:i + so], D[j:j + sd])
+    with concurrent.futures.ThreadPoolExecutor(threads) as ex:
+        for i, j, dur in ex.map(run, [(i, j) for i in range(0, len(O), so) for j in range(0, len(D), sd)]):
+            for di, row in enumerate(dur):
+                for dj, sec in enumerate(row):
+                    M[i + di][j + dj] = None if sec is None or sec / 60 > LIMIT_MIN else sec / 60
+    orow = {o[0]: k for k, o in enumerate(I["origins"])}
+    spot = [osrm_table(url, [tuple(p["o"])], [tuple(p["d"])])[0][0] for p in S]
+    return {"pairs": [M[orow[o]][d] for o, d, _n in I["pairs"]], "spot": [None if x is None else x / 60 for x in spot]}
 
 
 # -- build (Mac) --------------------------------------------------------------------------
@@ -376,6 +415,9 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--only", help="comma list of variants")
     ap.add_argument("--max-memory", default="100G")
+    ap.add_argument("--car-engine", choices=["r5", "osrm"], default="r5",
+                    help="the car's free-flow minutes: R5 (default) or an OSRM server at --osrm-url")
+    ap.add_argument("--osrm-url", default="http://localhost:5000")
     ap.add_argument("--raw")
     ap.add_argument("--check", action="store_true")
     a, _rest = ap.parse_known_args()

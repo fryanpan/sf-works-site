@@ -40,7 +40,21 @@ GIX = {g: i for i, g in enumerate(D["geoid"])}
 LIMIT = D["params"]["limit_min"]
 WALK_FPM = D["params"]["walk_fpm"]
 SPREAD = ("work", "high")
-STANYAN_LON = -122.4535   # Stanyan St, the east edge of Golden Gate Park proper; east of it is the Panhandle
+# Stanyan St's centerline (site/data/street-roles/streets.json), south to north: the east edge of Golden Gate Park
+# proper, east of it the Panhandle. It runs from -122.4526 at Parnassus to -122.4549 at McAllister, so one longitude
+# would put Kezar Stadium's corner of the park east of it.
+STANYAN = [(-122.45257, 37.76451), (-122.45295, 37.76637), (-122.45335, 37.76825), (-122.45373, 37.7701),
+           (-122.45408, 37.77193), (-122.45429, 37.7729), (-122.45464, 37.77465), (-122.45485, 37.77568)]
+
+
+def east_of_stanyan(lon, lat):
+    """True when (lon, lat) is east of Stanyan St at that latitude (the line's end longitudes past its ends)."""
+    if lat <= STANYAN[0][1]:
+        return lon > STANYAN[0][0]
+    for (x0, y0), (x1, y1) in zip(STANYAN, STANYAN[1:]):
+        if lat <= y1:
+            return lon > x0 + (x1 - x0) * (lat - y0) / (y1 - y0)
+    return lon > STANYAN[-1][0]
 FT_PER_DEG_LAT, FT_PER_DEG_LON = 364000.0, 288200.0   # at SF's latitude
 
 
@@ -79,8 +93,12 @@ def routes():
 
 
 def drawn(rec, m):
-    """The route the page draws for walk_c or bike_c: the mode's own route, or the any-street route when the file
-    has none (the page's noTier case)."""
+    """The route the page draws for walk_c or bike_c: for bike_c the most comfortable ride within 1.25x the shortest
+    (bike_m, a route or the name of one) when the file has it, else the mode's own route, or the any-street route
+    when the file has none (the page's noTier case)."""
+    if m == "bike_c" and rec.get("bike_m"):
+        bm = rec["bike_m"]
+        return rec.get(bm) if isinstance(bm, str) else bm
     return rec.get(m) or rec.get(m[:-2])
 
 
@@ -125,12 +143,14 @@ def check_trip(t, R):
         # a Muni trip with a route on file has a time (the 70%-tier walk legs blank it otherwise)
         out.append(("transit_timed", rec.get("transit") is None or v["transit"] is not None,
                     "Muni route on file, transit %s" % v["transit"]))
-        # the bike route drawn is the ride the Bike row times (comfort_pick's band), not a different band's route
-        out.append(("bike_route_is_timed_ride", v["bike_c"] is None or v["bike_c"] == v["bike"] or "bike_c" in rec,
+        # a comfortable ride has a route to draw: bike_m (the most comfortable ride within 1.25x the shortest), or
+        # in a file from before bike_m, the comfort band's own route
+        out.append(("bike_route_is_timed_ride", v["bike_c"] is None or v["bike_c"] == v["bike"] or "bike_c" in rec
+                    or bool(rec.get("bike_m")),
                     "bike %s, bike_c %s, route file has %s" % (v["bike"], v["bike_c"], sorted(k for k in rec if k != "_p"))))
         if t["kind"] == "ggp":
             east = [m for m in ("walk", "walk_c", "bike", "bike_c", "car", "transit")
-                    if rec.get(m) and rec[m].get("d") in P and P[rec[m]["d"]][1] > STANYAN_LON]
+                    if rec.get(m) and rec[m].get("d") in P and east_of_stanyan(*P[rec[m]["d"]][1:3])]
             out.append(("ggp_west_of_stanyan", not east, "ends in the Panhandle: %s" % east))
     e = t.get("expect", {})
     if "muni_shown" in e:

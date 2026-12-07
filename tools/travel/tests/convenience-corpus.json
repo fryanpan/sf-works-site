@@ -1,0 +1,2537 @@
+{
+ "about": "Trips the convenience map is checked on (tools/travel/tests/test_convenience_corpus.py). Picked once, deterministically: for each nearest-place trip type, seven homes rotating over the 11 supervisor districts, alternating short (car time in the type's lowest quarter) and long (highest quarter), the first three on a hill (a street within the three nearest blocks has a 100 ft stretch over 10%, data/street-grades/grades.json) and the rest flat (under 4%), relaxed to any grade and then any district where no block fits; six work and five high school homes; and the trips reported on 2026-12-06. 'expect' holds a trip's own checks: a route passes within 150 ft of one of the corners listed, or stays 100 ft from them. 'open' lists the checks that fail on the published map today, by gap; a fix takes its entries out.",
+ "gaps": {
+  "muni-70-walk": "Muni is blank where its walk to or from the stop has no 70%-comfortable path: the published Muni minute is the 70% tier's (convenience-map.py near(), x['transit'] = tt[I70]), while the bike figure is the most comfortable competitive band (comfort_pick()).",
+  "bike-route-band": "The Bike row times the most comfortable competitive band's ride (comfort_pick()), but the route file only carries the 70% tier's route, so the page draws the any-street route instead: the drawn ride is not the timed ride.",
+  "ggp-panhandle": "Golden Gate Park's entry points include the Panhandle (points east of Stanyan St), so trips end at Baker St and walking beats Muni.",
+  "low-stress-below-bar": "Slow Streets score about 56% comfortable by bike and the Wiggle about 40% (lib/comfort.py), all under the 70% bar, so no comfortable route can use them and the drawn route is the any-street one.",
+  "walk-unconnected-home": "A home whose walk search reaches nothing, though a bike reaches every place."
+ },
+ "trips": [
+  {
+   "id": "reported-a-ggp",
+   "geoid": "060750206012004",
+   "kind": "ggp",
+   "tags": [
+    "reported-2026-12-06",
+    "flat",
+    "district-8"
+   ],
+   "note": "Reported 2026-12-06: the nearest Golden Gate Park entry was in the Panhandle (walk 22.8 min vs Muni 24.1), so no Muni route was drawn.",
+   "expect": {
+    "ggp_west_of_stanyan": true,
+    "muni_shown": true
+   },
+   "home": [
+    -122.43454,
+    37.76173
+   ]
+  },
+  {
+   "id": "reported-b-ggp",
+   "geoid": "060750206011010",
+   "kind": "ggp",
+   "tags": [
+    "reported-2026-12-06",
+    "hilly",
+    "district-8"
+   ],
+   "note": "Reported 2026-12-06: the bike route climbed Castro St instead of taking Noe Slow Street, the Wiggle, then Page Slow Street or the Fell bikeway.",
+   "expect": {
+    "ggp_west_of_stanyan": true,
+    "bike_via_any": [
+     [
+      -122.43326,
+      37.76586,
+      "Noe St & 15Th St"
+     ],
+     [
+      -122.43357,
+      37.76918,
+      "Noe St & Duboce Ave"
+     ]
+    ],
+    "bike_via_any_2": [
+     [
+      -122.43355,
+      37.77076,
+      "Waller St & Pierce St"
+     ],
+     [
+      -122.43537,
+      37.77148,
+      "Haight St & Scott St"
+     ],
+     [
+      -122.43556,
+      37.77242,
+      "Page St & Scott St"
+     ],
+     [
+      -122.43594,
+      37.77428,
+      "Fell St & Scott St"
+     ]
+    ],
+    "bike_avoid": [
+     [
+      -122.43547,
+      37.76573,
+      "Castro St & 15Th St"
+     ]
+    ]
+   },
+   "home": [
+    -122.43157,
+    37.75989
+   ]
+  },
+  {
+   "id": "reported-b-caltrain",
+   "geoid": "060750206011010",
+   "kind": "caltrain",
+   "tags": [
+    "reported-2026-12-06",
+    "hilly",
+    "long",
+    "district-8"
+   ],
+   "note": "Reported 2026-12-06: the bike route should take the 17th St bike lanes, and Muni was blank though a Muni route is on file.",
+   "expect": {
+    "bike_via_any": [
+     [
+      -122.42851,
+      37.76289,
+      "17Th St & Church St"
+     ],
+     [
+      -122.42623,
+      37.76303,
+      "17Th St & Dolores St"
+     ]
+    ],
+    "transit_timed": true,
+    "bike_via_any_2": [
+     [
+      -122.42173,
+      37.7633,
+      "17Th St & Valencia St"
+     ],
+     [
+      -122.41951,
+      37.76343,
+      "17Th St & Mission St"
+     ]
+    ]
+   },
+   "home": [
+    -122.43157,
+    37.75989
+   ]
+  },
+  {
+   "id": "grocery-d1-short-hilly",
+   "geoid": "060750478022005",
+   "kind": "grocery",
+   "home_grade_pct": 12.1,
+   "tags": [
+    "district-1",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.49551,
+    37.77299
+   ]
+  },
+  {
+   "id": "grocery-d2-long-hilly",
+   "geoid": "060750131022001",
+   "kind": "grocery",
+   "home_grade_pct": 19.8,
+   "tags": [
+    "district-2",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.42924,
+    37.79574
+   ]
+  },
+  {
+   "id": "grocery-d4-short-hilly",
+   "geoid": "060750327006005",
+   "kind": "grocery",
+   "home_grade_pct": 10.0,
+   "tags": [
+    "district-4",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.49435,
+    37.75626
+   ]
+  },
+  {
+   "id": "grocery-d4-long-flat",
+   "geoid": "060759803001015",
+   "kind": "grocery",
+   "home_grade_pct": 2.9,
+   "tags": [
+    "district-4",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.49209,
+    37.7684
+   ]
+  },
+  {
+   "id": "grocery-d6-short-flat",
+   "geoid": "060750179031006",
+   "kind": "grocery",
+   "home_grade_pct": 0.9,
+   "tags": [
+    "district-6",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.37442,
+    37.82477
+   ]
+  },
+  {
+   "id": "grocery-d6-long-flat",
+   "geoid": "060750180004012",
+   "kind": "grocery",
+   "home_grade_pct": 1.6,
+   "tags": [
+    "district-6",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.40535,
+    37.77258
+   ]
+  },
+  {
+   "id": "grocery-d7-short-flat",
+   "geoid": "060750309003006",
+   "kind": "grocery",
+   "home_grade_pct": 2.4,
+   "tags": [
+    "district-7",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.46482,
+    37.72422
+   ]
+  },
+  {
+   "id": "major-d8-short-hilly",
+   "geoid": "060750170001007",
+   "kind": "major",
+   "home_grade_pct": 12.0,
+   "tags": [
+    "district-8",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.4388,
+    37.76656
+   ]
+  },
+  {
+   "id": "major-d9-long-hilly",
+   "geoid": "060750253002004",
+   "kind": "major",
+   "home_grade_pct": 12.8,
+   "tags": [
+    "district-9",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.42068,
+    37.74135
+   ]
+  },
+  {
+   "id": "major-d10-short-hilly",
+   "geoid": "060750230011014",
+   "kind": "major",
+   "home_grade_pct": 19.9,
+   "tags": [
+    "district-10",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.40416,
+    37.73542
+   ]
+  },
+  {
+   "id": "major-d11-long-flat",
+   "geoid": "060750260042011",
+   "kind": "major",
+   "home_grade_pct": 2.0,
+   "tags": [
+    "district-11",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.4338,
+    37.71526
+   ]
+  },
+  {
+   "id": "major-d1-short-flat",
+   "geoid": "060750479022001",
+   "kind": "major",
+   "home_grade_pct": 2.7,
+   "tags": [
+    "district-1",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.50034,
+    37.78038
+   ]
+  },
+  {
+   "id": "major-d2-long-flat",
+   "geoid": "060750129011002",
+   "kind": "major",
+   "home_grade_pct": 3.2,
+   "tags": [
+    "district-2",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.42874,
+    37.80125
+   ]
+  },
+  {
+   "id": "major-d4-short-hilly",
+   "geoid": "060750328013006",
+   "kind": "major",
+   "home_grade_pct": 18.2,
+   "tags": [
+    "district-4",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.48392,
+    37.74549
+   ]
+  },
+  {
+   "id": "elementary-d4-short-hilly",
+   "geoid": "060750354002004",
+   "kind": "elementary",
+   "home_grade_pct": 10.6,
+   "tags": [
+    "district-4",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.50334,
+    37.74651
+   ]
+  },
+  {
+   "id": "elementary-d5-long-hilly",
+   "geoid": "060750158013002",
+   "kind": "elementary",
+   "home_grade_pct": 10.4,
+   "tags": [
+    "district-5",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.43616,
+    37.77951
+   ]
+  },
+  {
+   "id": "elementary-d7-short-hilly",
+   "geoid": "060750304001013",
+   "kind": "elementary",
+   "home_grade_pct": 10.1,
+   "tags": [
+    "district-7",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.46312,
+    37.7463
+   ]
+  },
+  {
+   "id": "elementary-d7-long-flat",
+   "geoid": "060750332041005",
+   "kind": "elementary",
+   "home_grade_pct": 3.8,
+   "tags": [
+    "district-7",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.4765,
+    37.71987
+   ]
+  },
+  {
+   "id": "elementary-d8-short-flat",
+   "geoid": "060750206012005",
+   "kind": "elementary",
+   "home_grade_pct": 3.9,
+   "tags": [
+    "district-8",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.42953,
+    37.76165
+   ]
+  },
+  {
+   "id": "elementary-d9-long-flat",
+   "geoid": "060750253004000",
+   "kind": "elementary",
+   "home_grade_pct": 3.5,
+   "tags": [
+    "district-9",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.4195,
+    37.74725
+   ]
+  },
+  {
+   "id": "elementary-d10-short-flat",
+   "geoid": "060750264041000",
+   "kind": "elementary",
+   "home_grade_pct": 2.7,
+   "tags": [
+    "district-10",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.41365,
+    37.71111
+   ]
+  },
+  {
+   "id": "middle-d11-short-hilly",
+   "geoid": "060750261004009",
+   "kind": "middle",
+   "home_grade_pct": 11.4,
+   "tags": [
+    "district-11",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.44358,
+    37.72026
+   ]
+  },
+  {
+   "id": "middle-d1-long-hilly",
+   "geoid": "060750479041008",
+   "kind": "middle",
+   "home_grade_pct": 12.5,
+   "tags": [
+    "district-1",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.50956,
+    37.77422
+   ]
+  },
+  {
+   "id": "middle-d2-short-hilly",
+   "geoid": "060750132004001",
+   "kind": "middle",
+   "home_grade_pct": 26.5,
+   "tags": [
+    "district-2",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.43263,
+    37.7953
+   ]
+  },
+  {
+   "id": "middle-d3-long-flat",
+   "geoid": "060750105001001",
+   "kind": "middle",
+   "home_grade_pct": 1.6,
+   "tags": [
+    "district-3",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.39925,
+    37.80262
+   ]
+  },
+  {
+   "id": "middle-d4-short-flat",
+   "geoid": "060750352012002",
+   "kind": "middle",
+   "home_grade_pct": 3.0,
+   "tags": [
+    "district-4",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.50682,
+    37.7501
+   ]
+  },
+  {
+   "id": "middle-d5-long-flat",
+   "geoid": "060750162002002",
+   "kind": "middle",
+   "home_grade_pct": 1.6,
+   "tags": [
+    "district-5",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.42375,
+    37.77654
+   ]
+  },
+  {
+   "id": "middle-d6-short-flat",
+   "geoid": "060750178043000",
+   "kind": "middle",
+   "home_grade_pct": 1.2,
+   "tags": [
+    "district-6",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.40506,
+    37.77771
+   ]
+  },
+  {
+   "id": "library-d7-short-hilly",
+   "geoid": "060750308004010",
+   "kind": "library",
+   "home_grade_pct": 14.3,
+   "tags": [
+    "district-7",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.47049,
+    37.73869
+   ]
+  },
+  {
+   "id": "library-d8-long-hilly",
+   "geoid": "060750170004003",
+   "kind": "library",
+   "home_grade_pct": 16.5,
+   "tags": [
+    "district-8",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.43861,
+    37.7648
+   ]
+  },
+  {
+   "id": "library-d9-short-hilly",
+   "geoid": "060750254022007",
+   "kind": "library",
+   "home_grade_pct": 20.6,
+   "tags": [
+    "district-9",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.41322,
+    37.73646
+   ]
+  },
+  {
+   "id": "library-d10-long-flat",
+   "geoid": "060759809001007",
+   "kind": "library",
+   "home_grade_pct": 3.3,
+   "tags": [
+    "district-10",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.3894,
+    37.7495
+   ]
+  },
+  {
+   "id": "library-d11-short-flat",
+   "geoid": "060750314011005",
+   "kind": "library",
+   "home_grade_pct": 2.8,
+   "tags": [
+    "district-11",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.45754,
+    37.71362
+   ]
+  },
+  {
+   "id": "library-d1-long-rolling",
+   "geoid": "060750157011017",
+   "kind": "library",
+   "home_grade_pct": 8.5,
+   "tags": [
+    "district-1",
+    "long",
+    "rolling"
+   ],
+   "home": [
+    -122.45011,
+    37.77774
+   ]
+  },
+  {
+   "id": "library-d2-short-flat",
+   "geoid": "060750133002005",
+   "kind": "library",
+   "home_grade_pct": 3.9,
+   "tags": [
+    "district-2",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.44957,
+    37.78831
+   ]
+  },
+  {
+   "id": "park-d4-short-flat",
+   "geoid": "060750353004004",
+   "kind": "park",
+   "home_grade_pct": 3.9,
+   "tags": [
+    "district-4",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.49829,
+    37.73549
+   ]
+  },
+  {
+   "id": "park-d4-long-flat",
+   "geoid": "060759803001015",
+   "kind": "park",
+   "home_grade_pct": 2.9,
+   "tags": [
+    "district-4",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.49209,
+    37.7684
+   ]
+  },
+  {
+   "id": "park-d6-short-hilly",
+   "geoid": "060750179031034",
+   "kind": "park",
+   "home_grade_pct": 37.6,
+   "tags": [
+    "district-6",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.36286,
+    37.81005
+   ]
+  },
+  {
+   "id": "park-d6-long-flat",
+   "geoid": "060750607012007",
+   "kind": "park",
+   "home_grade_pct": 0.7,
+   "tags": [
+    "district-6",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.39212,
+    37.77238
+   ]
+  },
+  {
+   "id": "park-d7-short-flat",
+   "geoid": "060750309007008",
+   "kind": "park",
+   "home_grade_pct": 3.7,
+   "tags": [
+    "district-7",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.47315,
+    37.72394
+   ]
+  },
+  {
+   "id": "park-d8-long-flat",
+   "geoid": "060750203001006",
+   "kind": "park",
+   "home_grade_pct": 3.6,
+   "tags": [
+    "district-8",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.42684,
+    37.76595
+   ]
+  },
+  {
+   "id": "park-d9-short-flat",
+   "geoid": "060750257022001",
+   "kind": "park",
+   "home_grade_pct": 3.8,
+   "tags": [
+    "district-9",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.40366,
+    37.73048
+   ]
+  },
+  {
+   "id": "park50-d10-short-hilly",
+   "geoid": "060750258002006",
+   "kind": "park50",
+   "home_grade_pct": 23.6,
+   "tags": [
+    "district-10",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.4023,
+    37.72055
+   ]
+  },
+  {
+   "id": "park50-d11-long-hilly",
+   "geoid": "060750312014004",
+   "kind": "park50",
+   "home_grade_pct": 17.1,
+   "tags": [
+    "district-11",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.46072,
+    37.71912
+   ]
+  },
+  {
+   "id": "park50-d1-short-hilly",
+   "geoid": "060750479032004",
+   "kind": "park50",
+   "home_grade_pct": 11.8,
+   "tags": [
+    "district-1",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.50528,
+    37.77441
+   ]
+  },
+  {
+   "id": "park50-d2-long-rolling",
+   "geoid": "060750135002002",
+   "kind": "park50",
+   "home_grade_pct": 9.8,
+   "tags": [
+    "district-2",
+    "long",
+    "rolling"
+   ],
+   "home": [
+    -122.43147,
+    37.78968
+   ]
+  },
+  {
+   "id": "park50-d4-short-rolling",
+   "geoid": "060750352023003",
+   "kind": "park50",
+   "home_grade_pct": 6.2,
+   "tags": [
+    "district-4",
+    "short",
+    "rolling"
+   ],
+   "home": [
+    -122.5064,
+    37.75947
+   ]
+  },
+  {
+   "id": "park50-d4-long-flat",
+   "geoid": "060759803001015",
+   "kind": "park50",
+   "home_grade_pct": 2.9,
+   "tags": [
+    "district-4",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.49209,
+    37.7684
+   ]
+  },
+  {
+   "id": "park50-d7-short-hilly",
+   "geoid": "060750301021005",
+   "kind": "park50",
+   "home_grade_pct": 18.0,
+   "tags": [
+    "district-7",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.46043,
+    37.75433
+   ]
+  },
+  {
+   "id": "ggp-d6-short-rolling",
+   "geoid": "060750168021008",
+   "kind": "ggp",
+   "home_grade_pct": 9.2,
+   "tags": [
+    "district-6",
+    "short",
+    "rolling"
+   ],
+   "home": [
+    -122.42309,
+    37.77328
+   ]
+  },
+  {
+   "id": "ggp-d7-long-hilly",
+   "geoid": "060750313023012",
+   "kind": "ggp",
+   "home_grade_pct": 10.7,
+   "tags": [
+    "district-7",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.46644,
+    37.71124
+   ]
+  },
+  {
+   "id": "ggp-d8-short-hilly",
+   "geoid": "060750170001007",
+   "kind": "ggp",
+   "home_grade_pct": 12.0,
+   "tags": [
+    "district-8",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.4388,
+    37.76656
+   ]
+  },
+  {
+   "id": "ggp-d9-long-flat",
+   "geoid": "060750257022004",
+   "kind": "ggp",
+   "home_grade_pct": 2.3,
+   "tags": [
+    "district-9",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.40484,
+    37.72931
+   ]
+  },
+  {
+   "id": "ggp-d1-short-hilly",
+   "geoid": "060750156002003",
+   "kind": "ggp",
+   "home_grade_pct": 11.6,
+   "tags": [
+    "district-1",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.45504,
+    37.77519
+   ]
+  },
+  {
+   "id": "ggp-d11-long-flat",
+   "geoid": "060750263011001",
+   "kind": "ggp",
+   "home_grade_pct": 3.5,
+   "tags": [
+    "district-11",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.43449,
+    37.7143
+   ]
+  },
+  {
+   "id": "ggp-d1-short-flat",
+   "geoid": "060750426023005",
+   "kind": "ggp",
+   "home_grade_pct": 2.8,
+   "tags": [
+    "district-1",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.47691,
+    37.78332
+   ]
+  },
+  {
+   "id": "commercial-d2-short-flat",
+   "geoid": "060750127002001",
+   "kind": "commercial",
+   "home_grade_pct": 0.6,
+   "tags": [
+    "district-2",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.44415,
+    37.8022
+   ]
+  },
+  {
+   "id": "commercial-d3-long-hilly",
+   "geoid": "060750119023001",
+   "kind": "commercial",
+   "home_grade_pct": 17.3,
+   "tags": [
+    "district-3",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.40842,
+    37.79068
+   ]
+  },
+  {
+   "id": "commercial-d4-short-hilly",
+   "geoid": "060750353005004",
+   "kind": "commercial",
+   "home_grade_pct": 10.2,
+   "tags": [
+    "district-4",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.50054,
+    37.73728
+   ]
+  },
+  {
+   "id": "commercial-d5-long-flat",
+   "geoid": "060750164002005",
+   "kind": "commercial",
+   "home_grade_pct": 3.2,
+   "tags": [
+    "district-5",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.4367,
+    37.7737
+   ]
+  },
+  {
+   "id": "commercial-d6-short-rolling",
+   "geoid": "060750226002004",
+   "kind": "commercial",
+   "home_grade_pct": 4.2,
+   "tags": [
+    "district-6",
+    "short",
+    "rolling"
+   ],
+   "home": [
+    -122.39126,
+    37.76555
+   ]
+  },
+  {
+   "id": "commercial-d7-long-flat",
+   "geoid": "060750332043001",
+   "kind": "commercial",
+   "home_grade_pct": 3.1,
+   "tags": [
+    "district-7",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.48488,
+    37.72036
+   ]
+  },
+  {
+   "id": "commercial-d8-short-flat",
+   "geoid": "060750215003002",
+   "kind": "commercial",
+   "home_grade_pct": 2.8,
+   "tags": [
+    "district-8",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.42569,
+    37.74334
+   ]
+  },
+  {
+   "id": "post-d9-short-hilly",
+   "geoid": "060750259002005",
+   "kind": "post",
+   "home_grade_pct": 25.0,
+   "tags": [
+    "district-9",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.41074,
+    37.72244
+   ]
+  },
+  {
+   "id": "post-d10-long-hilly",
+   "geoid": "060750605021001",
+   "kind": "post",
+   "home_grade_pct": 15.4,
+   "tags": [
+    "district-10",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.42177,
+    37.71266
+   ]
+  },
+  {
+   "id": "post-d11-short-hilly",
+   "geoid": "060750261002006",
+   "kind": "post",
+   "home_grade_pct": 10.0,
+   "tags": [
+    "district-11",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.44487,
+    37.71664
+   ]
+  },
+  {
+   "id": "post-d1-long-flat",
+   "geoid": "060750479021003",
+   "kind": "post",
+   "home_grade_pct": 2.9,
+   "tags": [
+    "district-1",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.5046,
+    37.77944
+   ]
+  },
+  {
+   "id": "post-d2-short-flat",
+   "geoid": "060750128021002",
+   "kind": "post",
+   "home_grade_pct": 0.5,
+   "tags": [
+    "district-2",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.44025,
+    37.79979
+   ]
+  },
+  {
+   "id": "post-d3-long-flat",
+   "geoid": "060750611012007",
+   "kind": "post",
+   "home_grade_pct": 1.1,
+   "tags": [
+    "district-3",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.40312,
+    37.79601
+   ]
+  },
+  {
+   "id": "post-d4-short-flat",
+   "geoid": "060750330023012",
+   "kind": "post",
+   "home_grade_pct": 2.4,
+   "tags": [
+    "district-4",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.48586,
+    37.73527
+   ]
+  },
+  {
+   "id": "laundry-d5-short-rolling",
+   "geoid": "060750158012007",
+   "kind": "laundry",
+   "home_grade_pct": 6.2,
+   "tags": [
+    "district-5",
+    "short",
+    "rolling"
+   ],
+   "home": [
+    -122.43982,
+    37.78095
+   ]
+  },
+  {
+   "id": "laundry-d6-long-hilly",
+   "geoid": "060750176022000",
+   "kind": "laundry",
+   "home_grade_pct": 25.9,
+   "tags": [
+    "district-6",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.40891,
+    37.78289
+   ]
+  },
+  {
+   "id": "laundry-d7-short-hilly",
+   "geoid": "060750309002016",
+   "kind": "laundry",
+   "home_grade_pct": 13.9,
+   "tags": [
+    "district-7",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.46504,
+    37.72741
+   ]
+  },
+  {
+   "id": "laundry-d8-long-flat",
+   "geoid": "060750204024003",
+   "kind": "laundry",
+   "home_grade_pct": 4.0,
+   "tags": [
+    "district-8",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.4436,
+    37.75529
+   ]
+  },
+  {
+   "id": "laundry-d9-short-flat",
+   "geoid": "060750254031017",
+   "kind": "laundry",
+   "home_grade_pct": 3.6,
+   "tags": [
+    "district-9",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.42265,
+    37.73267
+   ]
+  },
+  {
+   "id": "laundry-d10-long-flat",
+   "geoid": "060759809001002",
+   "kind": "laundry",
+   "home_grade_pct": 2.2,
+   "tags": [
+    "district-10",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.38151,
+    37.75061
+   ]
+  },
+  {
+   "id": "laundry-d11-short-flat",
+   "geoid": "060750312012000",
+   "kind": "laundry",
+   "home_grade_pct": 3.9,
+   "tags": [
+    "district-11",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.45362,
+    37.72262
+   ]
+  },
+  {
+   "id": "hardware-d1-short-hilly",
+   "geoid": "060750479031005",
+   "kind": "hardware",
+   "home_grade_pct": 12.0,
+   "tags": [
+    "district-1",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.49885,
+    37.77471
+   ]
+  },
+  {
+   "id": "hardware-d2-long-hilly",
+   "geoid": "060750601001010",
+   "kind": "hardware",
+   "home_grade_pct": 16.9,
+   "tags": [
+    "district-2",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.47001,
+    37.80143
+   ]
+  },
+  {
+   "id": "hardware-d3-short-hilly",
+   "geoid": "060750109022003",
+   "kind": "hardware",
+   "home_grade_pct": 11.0,
+   "tags": [
+    "district-3",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.42142,
+    37.7984
+   ]
+  },
+  {
+   "id": "hardware-d4-long-flat",
+   "geoid": "060759803001020",
+   "kind": "hardware",
+   "home_grade_pct": 0.8,
+   "tags": [
+    "district-4",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.51177,
+    37.76739
+   ]
+  },
+  {
+   "id": "hardware-d5-short-flat",
+   "geoid": "060750166021005",
+   "kind": "hardware",
+   "home_grade_pct": 3.8,
+   "tags": [
+    "district-5",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.44949,
+    37.77016
+   ]
+  },
+  {
+   "id": "hardware-d6-long-flat",
+   "geoid": "060750201011004",
+   "kind": "hardware",
+   "home_grade_pct": 1.6,
+   "tags": [
+    "district-6",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.42037,
+    37.77232
+   ]
+  },
+  {
+   "id": "hardware-d7-short-flat",
+   "geoid": "060750332043001",
+   "kind": "hardware",
+   "home_grade_pct": 3.1,
+   "tags": [
+    "district-7",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.48488,
+    37.72036
+   ]
+  },
+  {
+   "id": "restaurant-d8-short-hilly",
+   "geoid": "060750213001006",
+   "kind": "restaurant",
+   "home_grade_pct": 13.4,
+   "tags": [
+    "district-8",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.43486,
+    37.74822
+   ]
+  },
+  {
+   "id": "restaurant-d9-long-hilly",
+   "geoid": "060750253001002",
+   "kind": "restaurant",
+   "home_grade_pct": 20.9,
+   "tags": [
+    "district-9",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.41812,
+    37.74509
+   ]
+  },
+  {
+   "id": "restaurant-d10-short-hilly",
+   "geoid": "060750230031003",
+   "kind": "restaurant",
+   "home_grade_pct": 23.8,
+   "tags": [
+    "district-10",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.393,
+    37.73167
+   ]
+  },
+  {
+   "id": "restaurant-d11-long-hilly",
+   "geoid": "060750260022012",
+   "kind": "restaurant",
+   "home_grade_pct": 19.5,
+   "tags": [
+    "district-11",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.4228,
+    37.72448
+   ]
+  },
+  {
+   "id": "restaurant-d1-short-flat",
+   "geoid": "060750452013002",
+   "kind": "restaurant",
+   "home_grade_pct": 1.8,
+   "tags": [
+    "district-1",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.4701,
+    37.77982
+   ]
+  },
+  {
+   "id": "restaurant-d2-long-flat",
+   "geoid": "060750126021004",
+   "kind": "restaurant",
+   "home_grade_pct": 0.7,
+   "tags": [
+    "district-2",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.43859,
+    37.80593
+   ]
+  },
+  {
+   "id": "restaurant-d4-short-rolling",
+   "geoid": "060750330023010",
+   "kind": "restaurant",
+   "home_grade_pct": 8.2,
+   "tags": [
+    "district-4",
+    "short",
+    "rolling"
+   ],
+   "home": [
+    -122.48929,
+    37.73831
+   ]
+  },
+  {
+   "id": "pizza-d4-short-hilly",
+   "geoid": "060750330022006",
+   "kind": "pizza",
+   "home_grade_pct": 10.8,
+   "tags": [
+    "district-4",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.48246,
+    37.73995
+   ]
+  },
+  {
+   "id": "pizza-d5-long-hilly",
+   "geoid": "060750161011005",
+   "kind": "pizza",
+   "home_grade_pct": 10.3,
+   "tags": [
+    "district-5",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.43264,
+    37.77814
+   ]
+  },
+  {
+   "id": "pizza-d7-short-hilly",
+   "geoid": "060750304001009",
+   "kind": "pizza",
+   "home_grade_pct": 14.8,
+   "tags": [
+    "district-7",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.46009,
+    37.74724
+   ]
+  },
+  {
+   "id": "pizza-d7-long-flat",
+   "geoid": "060750604002004",
+   "kind": "pizza",
+   "home_grade_pct": 3.2,
+   "tags": [
+    "district-7",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.50303,
+    37.7183
+   ]
+  },
+  {
+   "id": "pizza-d8-short-flat",
+   "geoid": "060750215003000",
+   "kind": "pizza",
+   "home_grade_pct": 3.9,
+   "tags": [
+    "district-8",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.42364,
+    37.7435
+   ]
+  },
+  {
+   "id": "pizza-d9-long-flat",
+   "geoid": "060750208012000",
+   "kind": "pizza",
+   "home_grade_pct": 2.5,
+   "tags": [
+    "district-9",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.41734,
+    37.75793
+   ]
+  },
+  {
+   "id": "pizza-d10-short-flat",
+   "geoid": "060750230011016",
+   "kind": "pizza",
+   "home_grade_pct": 2.6,
+   "tags": [
+    "district-10",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.4053,
+    37.73736
+   ]
+  },
+  {
+   "id": "coffee-d11-short-hilly",
+   "geoid": "060750255022005",
+   "kind": "coffee",
+   "home_grade_pct": 16.1,
+   "tags": [
+    "district-11",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.43626,
+    37.72968
+   ]
+  },
+  {
+   "id": "coffee-d1-long-hilly",
+   "geoid": "060750165004005",
+   "kind": "coffee",
+   "home_grade_pct": 17.0,
+   "tags": [
+    "district-1",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.45203,
+    37.77437
+   ]
+  },
+  {
+   "id": "coffee-d2-short-hilly",
+   "geoid": "060750601002076",
+   "kind": "coffee",
+   "home_grade_pct": 15.9,
+   "tags": [
+    "district-2",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.4609,
+    37.79721
+   ]
+  },
+  {
+   "id": "coffee-d3-long-flat",
+   "geoid": "060750105002003",
+   "kind": "coffee",
+   "home_grade_pct": 1.0,
+   "tags": [
+    "district-3",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.39793,
+    37.79853
+   ]
+  },
+  {
+   "id": "coffee-d4-short-flat",
+   "geoid": "060750329014006",
+   "kind": "coffee",
+   "home_grade_pct": 3.0,
+   "tags": [
+    "district-4",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.49237,
+    37.74325
+   ]
+  },
+  {
+   "id": "coffee-d5-long-flat",
+   "geoid": "060750161012000",
+   "kind": "coffee",
+   "home_grade_pct": 1.7,
+   "tags": [
+    "district-5",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.43142,
+    37.78107
+   ]
+  },
+  {
+   "id": "coffee-d6-short-rolling",
+   "geoid": "060750226002004",
+   "kind": "coffee",
+   "home_grade_pct": 4.2,
+   "tags": [
+    "district-6",
+    "short",
+    "rolling"
+   ],
+   "home": [
+    -122.39126,
+    37.76555
+   ]
+  },
+  {
+   "id": "pharmacy-d7-short-hilly",
+   "geoid": "060750303011011",
+   "kind": "pharmacy",
+   "home_grade_pct": 13.1,
+   "tags": [
+    "district-7",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.47406,
+    37.75718
+   ]
+  },
+  {
+   "id": "pharmacy-d8-long-hilly",
+   "geoid": "060750301022008",
+   "kind": "pharmacy",
+   "home_grade_pct": 52.6,
+   "tags": [
+    "district-8",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.44714,
+    37.75905
+   ]
+  },
+  {
+   "id": "pharmacy-d10-short-flat",
+   "geoid": "060759809001009",
+   "kind": "pharmacy",
+   "home_grade_pct": 3.6,
+   "tags": [
+    "district-10",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.38918,
+    37.75211
+   ]
+  },
+  {
+   "id": "pharmacy-d10-long-flat",
+   "geoid": "060750234001010",
+   "kind": "pharmacy",
+   "home_grade_pct": 2.5,
+   "tags": [
+    "district-10",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.39196,
+    37.72182
+   ]
+  },
+  {
+   "id": "pharmacy-d11-short-flat",
+   "geoid": "060750263012003",
+   "kind": "pharmacy",
+   "home_grade_pct": 2.8,
+   "tags": [
+    "district-11",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.43887,
+    37.71496
+   ]
+  },
+  {
+   "id": "pharmacy-d1-long-flat",
+   "geoid": "060750479041004",
+   "kind": "pharmacy",
+   "home_grade_pct": 2.3,
+   "tags": [
+    "district-1",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.51072,
+    37.77407
+   ]
+  },
+  {
+   "id": "pharmacy-d2-short-flat",
+   "geoid": "060750127002002",
+   "kind": "pharmacy",
+   "home_grade_pct": 0.8,
+   "tags": [
+    "district-2",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.44581,
+    37.80199
+   ]
+  },
+  {
+   "id": "clinic-d4-short-rolling",
+   "geoid": "060750329013007",
+   "kind": "clinic",
+   "home_grade_pct": 5.5,
+   "tags": [
+    "district-4",
+    "short",
+    "rolling"
+   ],
+   "home": [
+    -122.49357,
+    37.74507
+   ]
+  },
+  {
+   "id": "clinic-d4-long-flat",
+   "geoid": "060750352022005",
+   "kind": "clinic",
+   "home_grade_pct": 3.2,
+   "tags": [
+    "district-4",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.50867,
+    37.76124
+   ]
+  },
+  {
+   "id": "clinic-d5-short-flat",
+   "geoid": "060750153001004",
+   "kind": "clinic",
+   "home_grade_pct": 1.2,
+   "tags": [
+    "district-5",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.43766,
+    37.78696
+   ]
+  },
+  {
+   "id": "clinic-d6-long-flat",
+   "geoid": "060750607012008",
+   "kind": "clinic",
+   "home_grade_pct": 1.6,
+   "tags": [
+    "district-6",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.39049,
+    37.7724
+   ]
+  },
+  {
+   "id": "clinic-d7-short-flat",
+   "geoid": "060750302011004",
+   "kind": "clinic",
+   "home_grade_pct": 3.3,
+   "tags": [
+    "district-7",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.47559,
+    37.7646
+   ]
+  },
+  {
+   "id": "clinic-d8-long-hilly",
+   "geoid": "060750301024002",
+   "kind": "clinic",
+   "home_grade_pct": 43.6,
+   "tags": [
+    "district-8",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.45489,
+    37.76398
+   ]
+  },
+  {
+   "id": "clinic-d9-short-flat",
+   "geoid": "060750257022003",
+   "kind": "clinic",
+   "home_grade_pct": 2.7,
+   "tags": [
+    "district-9",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.40424,
+    37.72992
+   ]
+  },
+  {
+   "id": "bart-d10-short-flat",
+   "geoid": "060750229032003",
+   "kind": "bart",
+   "home_grade_pct": 3.2,
+   "tags": [
+    "district-10",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.40589,
+    37.75367
+   ]
+  },
+  {
+   "id": "bart-d1-long-rolling",
+   "geoid": "060750478022003",
+   "kind": "bart",
+   "home_grade_pct": 9.4,
+   "tags": [
+    "district-1",
+    "long",
+    "rolling"
+   ],
+   "home": [
+    -122.49765,
+    37.77289
+   ]
+  },
+  {
+   "id": "bart-d3-short-flat",
+   "geoid": "060750117003007",
+   "kind": "bart",
+   "home_grade_pct": 3.9,
+   "tags": [
+    "district-3",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.40586,
+    37.7879
+   ]
+  },
+  {
+   "id": "bart-d2-long-flat",
+   "geoid": "060750126012002",
+   "kind": "bart",
+   "home_grade_pct": 1.0,
+   "tags": [
+    "district-2",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.4396,
+    37.80336
+   ]
+  },
+  {
+   "id": "bart-d3-short-flat",
+   "geoid": "060750117003012",
+   "kind": "bart",
+   "home_grade_pct": 3.9,
+   "tags": [
+    "district-3",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.40731,
+    37.78699
+   ]
+  },
+  {
+   "id": "bart-d4-long-flat",
+   "geoid": "060750354005005",
+   "kind": "bart",
+   "home_grade_pct": 0.6,
+   "tags": [
+    "district-4",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.50579,
+    37.73659
+   ]
+  },
+  {
+   "id": "bart-d5-short-flat",
+   "geoid": "060750124051005",
+   "kind": "bart",
+   "home_grade_pct": 2.7,
+   "tags": [
+    "district-5",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.41443,
+    37.77948
+   ]
+  },
+  {
+   "id": "caltrain-d6-short-hilly",
+   "geoid": "060750176022000",
+   "kind": "caltrain",
+   "home_grade_pct": 25.9,
+   "tags": [
+    "district-6",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.40891,
+    37.78289
+   ]
+  },
+  {
+   "id": "caltrain-d7-long-hilly",
+   "geoid": "060750301021011",
+   "kind": "caltrain",
+   "home_grade_pct": 68.6,
+   "tags": [
+    "district-7",
+    "long",
+    "hilly"
+   ],
+   "home": [
+    -122.46297,
+    37.75653
+   ]
+  },
+  {
+   "id": "caltrain-d8-short-hilly",
+   "geoid": "060750215001000",
+   "kind": "caltrain",
+   "home_grade_pct": 18.1,
+   "tags": [
+    "district-8",
+    "short",
+    "hilly"
+   ],
+   "home": [
+    -122.42366,
+    37.7475
+   ]
+  },
+  {
+   "id": "caltrain-d1-long-flat",
+   "geoid": "060750428001007",
+   "kind": "caltrain",
+   "home_grade_pct": 2.0,
+   "tags": [
+    "district-1",
+    "long",
+    "flat"
+   ],
+   "home": [
+    -122.48886,
+    37.7857
+   ]
+  },
+  {
+   "id": "caltrain-d10-short-flat",
+   "geoid": "060759809001060",
+   "kind": "caltrain",
+   "home_grade_pct": 1.5,
+   "tags": [
+    "district-10",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.38886,
+    37.74177
+   ]
+  },
+  {
+   "id": "caltrain-d1-long-rolling",
+   "geoid": "060750402001002",
+   "kind": "caltrain",
+   "home_grade_pct": 6.1,
+   "tags": [
+    "district-1",
+    "long",
+    "rolling"
+   ],
+   "home": [
+    -122.46517,
+    37.78579
+   ]
+  },
+  {
+   "id": "caltrain-d3-short-flat",
+   "geoid": "060750117003012",
+   "kind": "caltrain",
+   "home_grade_pct": 3.9,
+   "tags": [
+    "district-3",
+    "short",
+    "flat"
+   ],
+   "home": [
+    -122.40731,
+    37.78699
+   ]
+  },
+  {
+   "id": "work-d1",
+   "geoid": "060750157011018",
+   "kind": "work",
+   "tags": [
+    "district-1"
+   ],
+   "home": [
+    -122.44923,
+    37.77785
+   ]
+  },
+  {
+   "id": "work-d3",
+   "geoid": "060750108002006",
+   "kind": "work",
+   "tags": [
+    "district-3"
+   ],
+   "home": [
+    -122.41587,
+    37.79599
+   ]
+  },
+  {
+   "id": "work-d5",
+   "geoid": "060750158022000",
+   "kind": "work",
+   "tags": [
+    "district-5"
+   ],
+   "home": [
+    -122.43397,
+    37.77774
+   ]
+  },
+  {
+   "id": "work-d7",
+   "geoid": "060750304004005",
+   "kind": "work",
+   "tags": [
+    "district-7"
+   ],
+   "home": [
+    -122.4753,
+    37.74587
+   ]
+  },
+  {
+   "id": "work-d9",
+   "geoid": "060750251001006",
+   "kind": "work",
+   "tags": [
+    "district-9"
+   ],
+   "home": [
+    -122.40836,
+    37.74753
+   ]
+  },
+  {
+   "id": "work-d11",
+   "geoid": "060750255022005",
+   "kind": "work",
+   "tags": [
+    "district-11"
+   ],
+   "home": [
+    -122.43626,
+    37.72968
+   ]
+  },
+  {
+   "id": "high-d2",
+   "geoid": "060750131021004",
+   "kind": "high",
+   "tags": [
+    "district-2"
+   ],
+   "home": [
+    -122.42489,
+    37.79052
+   ]
+  },
+  {
+   "id": "high-d4",
+   "geoid": "060750354001011",
+   "kind": "high",
+   "tags": [
+    "district-4"
+   ],
+   "home": [
+    -122.50643,
+    37.7445
+   ]
+  },
+  {
+   "id": "high-d6",
+   "geoid": "060750180004009",
+   "kind": "high",
+   "tags": [
+    "district-6"
+   ],
+   "home": [
+    -122.40425,
+    37.77346
+   ]
+  },
+  {
+   "id": "high-d8",
+   "geoid": "060750206012001",
+   "kind": "high",
+   "tags": [
+    "district-8"
+   ],
+   "home": [
+    -122.42955,
+    37.76245
+   ]
+  },
+  {
+   "id": "high-d10",
+   "geoid": "060750227041001",
+   "kind": "high",
+   "tags": [
+    "district-10"
+   ],
+   "home": [
+    -122.40106,
+    37.76423
+   ]
+  }
+ ],
+ "open": {
+  "bart-d1-long-rolling": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "bart-d10-short-flat": {
+   "transit_timed": "muni-70-walk"
+  },
+  "bart-d2-long-flat": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "bart-d4-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "reported-a-ggp": {
+   "bike_route_is_timed_ride": "bike-route-band",
+   "ggp_west_of_stanyan": "ggp-panhandle",
+   "muni_shown": "ggp-panhandle"
+  },
+  "reported-b-caltrain": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band",
+   "bike_via_any": "low-stress-below-bar"
+  },
+  "reported-b-ggp": {
+   "ggp_west_of_stanyan": "ggp-panhandle",
+   "bike_avoid": "low-stress-below-bar",
+   "bike_via_any": "low-stress-below-bar",
+   "bike_via_any_2": "low-stress-below-bar"
+  },
+  "caltrain-d1-long-flat": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "caltrain-d1-long-rolling": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "caltrain-d10-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "caltrain-d3-short-flat": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "caltrain-d6-short-hilly": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "caltrain-d7-long-hilly": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "caltrain-d8-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "clinic-d4-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "clinic-d5-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "clinic-d6-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "clinic-d7-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "clinic-d8-long-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "clinic-d9-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "coffee-d1-long-hilly": {
+   "transit_timed": "muni-70-walk"
+  },
+  "coffee-d11-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "coffee-d4-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "coffee-d5-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "coffee-d6-short-rolling": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "commercial-d2-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "commercial-d5-long-flat": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "elementary-d10-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "elementary-d7-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "elementary-d9-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "ggp-d11-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "ggp-d6-short-rolling": {
+   "transit_timed": "muni-70-walk",
+   "ggp_west_of_stanyan": "ggp-panhandle"
+  },
+  "ggp-d7-long-hilly": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "ggp-d8-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band",
+   "ggp_west_of_stanyan": "ggp-panhandle"
+  },
+  "ggp-d9-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band",
+   "ggp_west_of_stanyan": "ggp-panhandle"
+  },
+  "grocery-d1-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "grocery-d4-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "grocery-d6-long-flat": {
+   "transit_timed": "muni-70-walk"
+  },
+  "grocery-d7-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "hardware-d2-long-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "hardware-d4-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "hardware-d6-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "hardware-d7-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "laundry-d10-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "laundry-d6-long-hilly": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "laundry-d7-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "laundry-d8-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "library-d1-long-rolling": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "library-d10-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "library-d7-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "major-d10-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "major-d11-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "major-d2-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "major-d8-short-hilly": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "major-d9-long-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "middle-d11-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "middle-d3-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "middle-d5-long-flat": {
+   "transit_timed": "muni-70-walk"
+  },
+  "middle-d6-short-flat": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "park-d6-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "park-d7-short-flat": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "park50-d11-long-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "pharmacy-d1-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "pharmacy-d10-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "pharmacy-d2-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "pharmacy-d7-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "pharmacy-d8-long-hilly": {
+   "walk_timed": "walk-unconnected-home",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "pizza-d4-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "pizza-d5-long-hilly": {
+   "transit_timed": "muni-70-walk",
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "pizza-d7-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "pizza-d9-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "post-d1-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "post-d10-long-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "post-d11-short-hilly": {
+   "transit_timed": "muni-70-walk"
+  },
+  "post-d2-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "post-d3-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "post-d4-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "restaurant-d1-short-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "restaurant-d10-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "restaurant-d11-long-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "restaurant-d2-long-flat": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "restaurant-d4-short-rolling": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  },
+  "restaurant-d8-short-hilly": {
+   "bike_route_is_timed_ride": "bike-route-band"
+  }
+ }
+}

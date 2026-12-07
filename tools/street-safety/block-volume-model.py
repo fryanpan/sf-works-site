@@ -91,7 +91,8 @@ RULES
   that at each estimate level at least 3 in 4 counted blocks carry at least the scaled figure. The curve is monotone,
   so a higher raw estimate never maps to a lower figure. The 80% range stays the count's range; its low end is lowered
   to the figure where it sat above it. The check on it is nested like the interval's: each neighborhood's scaled
-  figures come from a curve fitted on the other neighborhoods.
+  figures come from a curve fitted on the other neighborhoods. Then every figure is cut by a further flat
+  cscale.EXTRA (0.75; Bryan, 2026-12-06: "Cut another quarter"), in the held-out check as on the map.
   Applied to: residential blocks the traffic layer holds with no counted, SF-CHAMP or carried figure (kind none or
   estimated), less the car-free blocks (tools/street-roles/car-free.json). Park, private and other roads the layer
   leaves out stay grey. Rounded to two significant figures, because the model can't tell 1,240 from 1,200.
@@ -770,9 +771,9 @@ def conservative(out, cvf):
         c = cscale.fit([(r["modelled"], r["counted"]) for r in cv if r["hood"] != h])
         for r in cv:
             if r["hood"] == h:
-                r["scaled"] = int(round(cscale.scaled(c, r["modelled"])))
+                r["scaled"] = int(round(cscale.shown(c, r["modelled"])))
     for r in out["blocks"]:
-        r["daily"] = min(r["raw"], sig2(cscale.scaled(curve, r["raw"])))
+        r["daily"] = min(r["raw"], sig2(cscale.shown(curve, r["raw"])))
         r["lo"] = min(r["lo"], r["daily"])
 
     def held_out(key):
@@ -784,8 +785,8 @@ def conservative(out, cvf):
                 "over_share_estimate_under_1000": round(sum(e > c for e, c in shown) / len(shown), 3),
                 "median_estimate_over_count": round(float(np.median([e / c for e, c in est])), 2)}
     out["conservative"] = {
-        "rule": "At each estimate level, at least 3 in 4 counted residential blocks carry at least the scaled figure.",
-        "share_over_max": cscale.SHARE, "curve_estimate_factor": curve,
+        "rule": "At each estimate level, at least 3 in 4 counted residential blocks carry at least the curve's figure; then every figure is cut by a further flat extra_factor.",
+        "share_over_max": cscale.SHARE, "curve_estimate_factor": curve, "extra_factor": cscale.EXTRA,
         "held_out_raw": held_out("modelled"), "held_out_scaled_nested": held_out("scaled"),
         "modelled_total_daily_raw": int(sum(r["raw"] for r in out["blocks"])),
         "modelled_total_daily": int(sum(r["daily"] for r in out["blocks"]))}

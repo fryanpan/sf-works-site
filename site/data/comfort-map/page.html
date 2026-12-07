@@ -349,11 +349,36 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   var level = 0;   // the level slider: the lowest class shown, 0 for all
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
   // Reset fits mapOpts.bounds, which follows the district in focus.
-  // The fit leaves room at the top for the map's title, which sits on the map.
+  // A fit keeps the area clear of everything that sits on the map (the title, the zoom and reset buttons, the
+  // attribution, the phone's control bar): each one's box is read when the fit runs and charged to the edge it
+  // costs least to clear, so a picked district's whole outline lands in the uncovered part of the map.
+  var OVER = ".map-title, .maplibregl-ctrl-top-left > *, .maplibregl-ctrl-top-right > *, .maplibregl-ctrl-bottom-left > *, .maplibregl-ctrl-bottom-right > *, .cbar, .skey, .mly-d";
+  function coverPad() {
+    var el = document.getElementById("map"), m = el.getBoundingClientRect(), p = { top: 0, right: 0, bottom: 0, left: 0 };
+    [].forEach.call(document.querySelectorAll(OVER), function (o) {
+      if (!o.getClientRects().length || getComputedStyle(o).visibility === "hidden") return;
+      var r = o.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || r.right <= m.left || r.left >= m.right || r.bottom <= m.top || r.top >= m.bottom) return;
+      var need = { top: r.bottom - m.top, bottom: m.bottom - r.top, left: r.right - m.left, right: m.right - r.left }, side = "top";
+      Object.keys(need).forEach(function (k) { if (need[k] < need[side]) side = k; });
+      p[side] = Math.max(p[side], Math.ceil(need[side]));
+    });
+    return { p: p, w: m.width, h: m.height };
+  }
   var mapOpts = { bounds: BOUNDS, padding: function () {
-    var t = document.getElementById("maptitle"), h = t && !document.querySelector(".app.detail") ? t.offsetTop + t.offsetHeight : 0;
-    return { top: h + 8, right: 8, bottom: 8, left: 8 };
+    var c = coverPad(), p = c.p, out = { top: p.top + 8, right: p.right + 8, bottom: p.bottom + 8, left: p.left + 8 };
+    // never ask for more room than the map has (MapLibre then skips the fit): share what is left
+    ["h", "w"].forEach(function (d) {
+      var a = d === "h" ? "top" : "left", b = d === "h" ? "bottom" : "right", room = c[d] - 40;
+      if (room > 0 && out[a] + out[b] > room) { var f = room / (out[a] + out[b]); out[a] = Math.floor(out[a] * f); out[b] = Math.floor(out[b] * f); }
+    });
+    return out;
   }, onReset: onReset };
+  // for the tests: the area in focus as a box in map pixels, and the part of the map nothing covers
+  window.__areaFit = function () {
+    var bb = mapOpts.bounds, a = map.project(bb[0]), b = map.project(bb[1]), c = coverPad();
+    return { box: [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)], clear: [c.p.left, c.p.top, c.w - c.p.right, c.h - c.p.bottom], dist: dist };
+  };
 
   // the colour of a share (prop) on mode m's scale, the current mode's by default
   function colorExpr(prop, m) {

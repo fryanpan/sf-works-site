@@ -122,7 +122,7 @@ async function run(label, BASE) {
       const len = (c) => { let s = 0; for (let k = 1; k < c.length; k++) { const [a, b] = [c[k - 1], c[k]], la = (a[1] + b[1]) / 2 * rad; s += Math.hypot((b[0] - a[0]) * rad * Math.cos(la), (b[1] - a[1]) * rad) * R; } return s; };
       // the drawn trip's own line: ridden ("go") and walked pieces, not the grey shortest route or the gaps
       const ft = fc.features.filter((f) => f.geometry.type === "LineString" && (f.properties.t === "go" || f.properties.t === "walk")).reduce((s, f) => s + len(f.geometry.coordinates), 0);
-      return { sel: sel.features.map((f) => f.properties.i), home: n(["rt-home"]), route: n(["rt-line", "rt-walk", "rt-alt", "rt-gap"]), lineFt: ft,
+      return { sel: sel.features.filter((f) => f.geometry.type !== "Point").map((f) => f.properties.i), home: n(["rt-home"]), route: n(["rt-line", "rt-walk", "rt-alt", "rt-gap"]), lineFt: ft,
         rows: [...document.querySelectorAll("#panel tr[data-rm]")].map((t) => ({ m: t.dataset.rm, role: t.getAttribute("role"), on: t.classList.contains("rt") })),
         panel: document.getElementById("panel").innerText.replace(/\s+/g, " ").slice(0, 120), url: location.search };
     });
@@ -168,10 +168,13 @@ async function run(label, BASE) {
         const on = (id) => (m.getLayer(id) ? [...new Set(m.queryRenderedFeatures({ layers: [id] }).map((f) => f.properties.i))] : null);
         const w = (id) => (m.getLayer(id) ? m.getPaintProperty(id, "line-width") : null);
         return { line: on("b-sel"), halo: on("b-sel-halo"), fill: on("b-sel-fill"), w: w("b-sel"), hw: w("b-sel-halo"),
-          fo: m.getLayer("b-sel-fill") ? m.getPaintProperty("b-sel-fill", "fill-opacity") : null };
+          fo: m.getLayer("b-sel-fill") ? m.getPaintProperty("b-sel-fill", "fill-opacity") : null,
+          ring: on("b-sel-ring"), rr: m.getLayer("b-sel-ring") ? m.getPaintProperty("b-sel-ring", "circle-radius") : null };
       });
       check(JSON.stringify(hl.line) === JSON.stringify([TAP]) && typeof hl.w === "number" && hl.w >= 2.5, `(a) at city zoom the outline is on exactly the clicked block, at least 2.5 px (${JSON.stringify(hl)})`);
       check(JSON.stringify(hl.halo) === JSON.stringify([TAP]) && hl.hw > hl.w, `(a) a white halo wider than the outline sits under it on the clicked block (${JSON.stringify(hl)})`);
+      // a block is a few pixels across at city zoom and the Home marker sits on it, so a ring circles it too
+      check(JSON.stringify(hl.ring) === JSON.stringify([TAP]) && hl.rr >= 12, `(a) at city zoom a ring at least 12 px across circles the clicked block (${JSON.stringify(hl.ring)}, radius ${hl.rr})`);
       check(JSON.stringify(hl.fill) === JSON.stringify([TAP]) && hl.fo > 0 && hl.fo <= 0.4, `(a) a light wash on the clicked block leaves its colour showing (fill opacity ${hl.fo})`);
       check(new URLSearchParams(s.url).get("block") === TAP_GEOID, `the address names the clicked block (${s.url})`);
       check(!/didn't load|updated since/.test(s.panel), `the clicked block's route loads (${s.panel})`);

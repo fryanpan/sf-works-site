@@ -4126,6 +4126,10 @@ def write_routes(d):
     used = {k: set() for k in near}
     xp = {k: extra_pts(k) for k, _l in EXTRA}
     sch = d["high_schools"]
+    # each block's zip code, the unit SFUSD counts high schoolers by, so the panel names whose count a school's is
+    HSZ = read(HIGH_SCHOOLS)
+    if HSZ["geoid"] != list(d["geoid"]):
+        sys.exit("CHECK FAILED: high-schools.json's blocks aren't the page's")
     rdir = EMBED / "routes"
     tmp = EMBED / "routes.tmp"
     shutil.rmtree(tmp, ignore_errors=True)
@@ -4162,7 +4166,9 @@ def write_routes(d):
         # spread trips: one circle per destination, [lon, lat, trips, label, car, transit, walk, walk_c, bike, bike_c, best]
         h = SP["high"][i]
         if h is not None:
-            rec["high"] = {"unit": "students", "trips": [[sch[t[0]][1], sch[t[0]][2], t[1], sch[t[0]][0]] + t[2:] for t in h]}
+            # unit: what a trip's count counts, the zip's SFUSD 9-12 students at that school (zip), not the block's
+            rec["high"] = {"unit": "students", "zip": HSZ["block_zip"][i],
+                           "trips": [[sch[t[0]][1], sch[t[0]][2], t[1], sch[t[0]][0]] + t[2:] for t in h]}
             # each trip's walk and bike routes, in the trips' order (null where the mode has none), when paths.json has them
             hp = {m: (P[m].get("high") or [None] * len(d["geoid"]))[i] or {} for m in ("walk", "walk_c", "bike", "bike_c", "bike_m") if m in P}
             if any(hp.values()):
@@ -4399,12 +4405,18 @@ def high_about(d):
     ki = [k for k, _ in KINDS].index("high")
     nod = [p for p, r in zip(d["pop"], d["rows"]) if r[ki] is None]
     ns = d["high_no_site"]
-    return ("<p><b>High school</b>: students go all over the city, so, as for work, a block's high school trip is the "
-            "spread of SFUSD 9-12 students from its zip code over %d SFUSD high schools, each school weighted by its "
-            "students (SFUSD's Public Data Dashboard, 2025-26, which counts %s students in 9-12 and places %s in an SF "
-            "zip), the zip's students shared among its blocks by residents. We count students, not blocks: a block is "
+    # Where high schoolers go, in plain words (Bryan, 2026-12-07: "do a better job explaining the school assignment
+    # distribution and distance distribution")
+    return ("<p><b>Where high schoolers go.</b> SFUSD publishes how many 9th to 12th graders from each zip code attend "
+            "each of its high schools (<a href=\"https://public.tableau.com/views/SFUSDPublicDataDashboard/Story1\">SFUSD "
+            "Public Data Dashboard</a>, Enrollment Overview, 2025-26). It doesn't publish anything smaller than a zip code, so "
+            "every block in a zip gets the same mix of schools: in 94110, 15%% of students go to Lowell, 14%% to Lincoln and "
+            "14%% to Mission. The count beside each school is the whole zip's. We share a zip's students out among its blocks "
+            "by how many people live in each, so most blocks have just a handful. The map counts %d SFUSD high schools; the "
+            "dashboard counts %s students in 9-12 and places %s in an SF zip. "
+            "We count students, not blocks: a block is "
             "shaded by the share of its students with a competitive trip they're comfortable on, and the citywide "
-            "figure adds those students up over all students. Its minutes are the middle trip's. Elementary and middle school are the "
+            "figure adds those students up over all students. A school's own minutes show when its circle is tapped. Elementary and middle school are the "
             "nearest school, so their counts are residents, not students. Charter and private high schools aren't in the dashboard, a zip "
             "with fewer than five students at a school is left out there, and %s students at %s, which have no "
             "single site, are left out here. %d blocks (%s residents), in zips with no SFUSD high school students "

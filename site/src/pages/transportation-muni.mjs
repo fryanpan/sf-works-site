@@ -117,7 +117,7 @@ ${cite("Commuters' trips", "commute-riders", [SRC_CROWD, SRC_LODES])}
 
 <h3 class="sec" id="school">School</h3>
 <h4 class="sub" id="school-access">${esc(hard[1])} school is the hardest school trip to make by Muni or on foot</h4>
-<p>For elementary and middle school we time every resident's trip to the nearest public school; for high school, SFUSD students' trips to the schools they attend (${SRC_SFUSD}). By Muni or on foot on comfortable streets, a trip counts when it takes at most 1.5 times the drive, or twice for high school (<a href="${CONV}about/">how we time trips</a>).</p>
+<p>For elementary and middle school we time every resident's trip to the nearest public school; for high school, SFUSD students' trips to the schools they attend (${SRC_SFUSD}). By Muni or on foot on comfortable streets, a trip counts when it takes at most 1.5 times the drive, or twice for high school.</p>
 <figure class="muni-fig">${both((W) => columns(A, SCHOOL_KINDS.map(([k, name, who]) => peopleCol(`${name}, ${who}`, (r) => r[k][0], (r) => r[k][1])), W, { label: "People with a Muni or walking school trip that competes with driving" }))}</figure>
 ${cite("School access", "school-access", [SRC_CONV, SRC_SFUSD])}
 

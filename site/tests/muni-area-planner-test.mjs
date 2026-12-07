@@ -220,4 +220,26 @@ const js = document.querySelector("script:not([src])") ? [...document.querySelec
 assert.match(js, /trip=/, "the trip is kept in the address");
 assert.match(js, /planFor\(B, st\.trip, st\.by, st\.area\)/, "the money follows the picked area's plan for the picked trip");
 
+// Next to "N of M", the people whose rush-hour commute rides a bus at standing room or fuller, count first and the
+// percent smaller (Bryan, 2026-12-06), from the same data as the dashboard's "Who has crowded commutes" map.
+{
+  const main = document.getElementById("bp-main"), cr = document.getElementById("bp-crowd");
+  assert.ok(cr, "the crowded-commute figure");
+  assert.equal(cr.parentElement, main.parentElement, "it sits with the main figure");
+  const { crowdedCommutes, plannerCrowd } = await import("../src/muni-crowded-commutes.mjs");
+  const F = crowdedCommutes(), C = plannerCrowd(F);
+  const inPage = JSON.parse(/CROWD = (\{.*?\});/.exec(js)[1]);
+  assert.deepEqual(inPage, C, "the page carries the map's figures");
+  assert.deepEqual(C.city, [F.city.riders, F.city.pm[0], F.city.pm[1]], "citywide: transit commuters, crowded, share");
+  for (const h of pg.BUDGET.hoods) assert.ok(C.hood[h.name], `${h.name} has a crowded-commute figure`);
+  for (const d of pg.BUDGET.districts) assert.ok(C.district[d.id], `District ${d.id} has a crowded-commute figure`);
+  // the planner's own people reproduce: each neighborhood's commuters are the plan's
+  F.hoods.forEach((h) => { const k = pg.BUDGET.hoods.findIndex((x) => x.name === h.name); assert.ok(Math.abs(pg.BUDGET.trips.w.today.hood[k][2] - h.commuters) <= 2, `${h.name}: ${h.commuters} commuters, the plan's ${pg.BUDGET.trips.w.today.hood[k][2]}`); });
+  // count first, then the percent, smaller
+  const tpl = /getElementById\("bp-crowd"\)\.innerHTML = ([^;]*);/.exec(js);
+  assert.ok(tpl, "the figure is filled in");
+  assert.ok(tpl[1].indexOf("<b>") < tpl[1].indexOf("<small>") && /fmt\(cr\[1\]\)/.test(tpl[1]) && /pct\(cr\[1\], cr\[0\]\)/.test(tpl[1]), "the count in bold, then the percent smaller");
+  assert.match(js, /st\.trip !== "w" \? null/, "commutes only");
+}
+
 console.log(`ok, ${index.areas.length} areas, ${CITY.length} citywide purchases`);

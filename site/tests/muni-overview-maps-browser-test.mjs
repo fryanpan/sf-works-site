@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// The Muni dashboard's two rush-hour overview maps (src/muni-peak-maps.mjs) in a real browser: scrolled to, each one
+// The Muni dashboard's two rush-hour overview maps (src/muni-peak-maps.mjs), and its "Who has crowded commutes"
+// bubble map (src/muni-crowded-commutes.mjs), in a real browser: scrolled to, each one
 // draws its stop to stop stretches. Bryan, 2026-12-06, on the board copy: "The map didn't load". The board serves
 // the site under a SITE_BASE_PATH prefix and nothing at the host's root, so a map that asks for /embed/muni/peak.js
 // draws nothing there while sf-works.org draws fine.
@@ -73,6 +74,27 @@ try {
       if (n > 0 && n < +before && low >= 0.3 && faded === 3 && url === "30") console.log(`ok: ${where}, the crowding slider at 30% leaves ${n} of ${before} stretches, lowest ${low}`);
       else { failed++; console.error(`FAIL: ${where}, the crowding slider at 30%: ${n} of ${before} stretches drawn, lowest ${low}, ${faded} steps faded, crowdmin=${url}`); }
     }
+  }
+  // "Who has crowded commutes": a bubble per neighborhood, and the AM/PM picker swaps the figures in place.
+  {
+    const where = BASE ? "board copy" : "sf-works.org copy";
+    const fig = page.locator("figure.mu-cc");
+    await fig.scrollIntoViewIfNeeded();
+    const drawn = await page.waitForFunction(() => {
+      const f = document.querySelector("figure.mu-cc");
+      return +f.getAttribute("data-drawn") || /didn't load/.test(f.textContent) && -1;
+    }, null, { timeout: 60000 }).then((h) => h.jsonValue(), () => 0);
+    if (drawn >= 30) console.log(`ok: ${where}, crowded commutes map draws ${drawn} bubbles`);
+    else { failed++; console.error(`FAIL: ${where}, the crowded commutes map drew ${drawn === -1 ? "nothing" : drawn + " bubbles"}${errors.length ? "; " + errors.join("; ") : ""}`); }
+    await fig.locator('.mu-peak-pick button[data-pk="am"]').click();
+    const am = await page.evaluate(() => {
+      const f = document.querySelector("figure.mu-cc");
+      return { pk: f.getAttribute("data-pk"), line: [...f.querySelectorAll(".map-title span.pk")].filter((s) => !s.hidden).map((s) => s.textContent).join(""), url: location.search };
+    });
+    const D = JSON.parse(await page.locator("#mu-cc-data").textContent());
+    if (am.pk === "am" && /transit commuters/.test(am.line) && am.url.includes("commute=am")) console.log(`ok: ${where}, the AM peak shows "${am.line}"`);
+    else { failed++; console.error(`FAIL: ${where}, the crowded commutes AM pick: ${JSON.stringify(am)}`); }
+    if (!(D.hoods.length >= 30)) { failed++; console.error(`FAIL: ${where}, ${D.hoods.length} neighborhoods in the map's data`); }
   }
 } finally {
   await browser.close();

@@ -138,31 +138,33 @@ class CarFreePaths(unittest.TestCase):
 
     def test_car_free_rides_at_the_surveys_share(self):
         """Bryan, 2026-12-06: "Use the survey's 81% — We should score them like car-free streets". A car-free block
-        rides at 81%; the path model a Class I path open to cars takes stays at its 91%."""
+        rides at 81%; a Class I path open to cars, which the path model alone puts at about 91%, is held to the same
+        81%, because no street beats a car-free one ("20% of people don't want to bike at all", Bryan, 2026-12-06)."""
         net = self.net()
         self.assertEqual(C.CAR_FREE_BIKE_SHARE, 0.81)
         for i in (1, 2, 3):
             self.assertAlmostEqual(net.score(i, "bike"), 0.81, places=9)
-        # the path model doesn't read the constant: a Class I path open to cars keeps its share (91% on the map, below)
-        path = lambda: C.direction_share("rigid", C.bike_segment_utility(0.0, net.speed_kmh(0), "rigid", 0, net.d),
-                                         None, net.level, net.shifts)
-        before, keep = path(), C.CAR_FREE_BIKE_SHARE
+        u = C.bike_segment_utility(0.0, net.speed_kmh(0), "rigid", 0, net.d)
+        self.assertGreater(C.bike_type_share(u, "rigid", net.level, net.shifts), 0.85)
+        path = lambda: C.direction_share("rigid", u, None, net.level, net.shifts)
+        self.assertAlmostEqual(path(), 0.81, places=9)
+        keep = C.CAR_FREE_BIKE_SHARE
         try:
             C.CAR_FREE_BIKE_SHARE = 0.5
             self.assertAlmostEqual(net.score(1, "bike"), 0.5, places=9)
-            self.assertEqual(path(), before)
+            self.assertAlmostEqual(path(), 0.5, places=9)
         finally:
             C.CAR_FREE_BIKE_SHARE = keep
 
-    def test_map_car_free_at_81_park_paths_at_91(self):
-        """The published map: every block car-free.json lists with no vehicles shows 81% biking, and a Class I path
-        on a block open to cars (Lake Merced Blvd's path) keeps the path model's 91%."""
+    def test_map_car_free_and_park_paths_at_81(self):
+        """The published map: every block car-free.json lists with no vehicles shows 81% biking, and so does a Class I
+        path on a block open to cars (Lake Merced Blvd's path), which the path model alone puts at 91%."""
         cnn = jload(C.STREETS)["blocks"]["cnn"]
         ix = {c: i for i, c in enumerate(cnn)}
         shown = jload(os.path.join(ROOT, "site/data/comfort-map/blocks.json"))
         for c in SUNSET_DUNES + JFK_PROMENADE:
             self.assertEqual(shown["bike"][ix[c]], [[100, 1, 810]], c)
-        self.assertEqual(shown["bike"][ix["8051101"]], [[100, 1, 911]])
+        self.assertEqual(shown["bike"][ix["8051101"]], [[100, 1, 810]])
 
     def test_crossing_a_car_free_street_is_crossing_a_path(self):
         net = self.net()

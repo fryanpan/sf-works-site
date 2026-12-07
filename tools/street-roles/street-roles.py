@@ -120,8 +120,9 @@ COMFORT, the comfort score (lib/comfort.py; Bryan's ruling of 2026-11-29 that it
 the trip layer are tools/travel/residents-travel.py's, imported, not copied: every populated 2020 census block's walk
 or ride of up to 15 minutes to the nearest grocery store, library, park, commercial district, elementary and high
 school (trip_set()), each scored as its least comfortable block or corner move on its best route within the detour
-cap (Net, comfort_access()). Work is left out: How Residents Travel scores the commute on other trips. Today's figures
-are How Residents Travel's, and comfort() reports any kind that differs. With the roles, role_changes() turns each
+cap (Net, comfort_access()). Work is left out: How Residents Travel scores the commute on other trips. Traffic is
+read at How Residents Travel's time of day (its TRIP_PERIOD, the weekday AM peak, imported so the two can't drift), so
+today's figures are How Residents Travel's, and comfort() stops on any kind that differs. With the roles, role_changes() turns each
 block's role into what lib/comfort.py reads, by role_effect()'s rules (CALM above): the traffic factor (local 0.68,
 through 1.04, a new Slow Street 0.434), which also scales the class median a block with no count takes; a lane with
 flex posts in every direction a block carries traffic where the plan puts a separated bikeway; a new Slow Street
@@ -1238,9 +1239,19 @@ def comfort(args):
     streets = json.load(open(STREETS, encoding="utf-8"))
     B = streets["blocks"]
     n = len(B["cnn"])
-    today = CF.load()
-    if today.B["cnn"] != B["cnn"]:
+    # Scored at How Residents Travel's time of day (its TRIP_PERIOD, the weekday AM peak), so today's figures are its
+    # figures. The roles' traffic factors multiply the period's; the period's alone stays the time-of-day factor.
+    base = CF.load()
+    if base.B["cnn"] != B["cnn"]:
         raise SystemExit("comfort: lib/comfort.py's blocks differ from streets.json")
+    f_tod, g_tod = CF.period_factors(B, RT.TRIP_PERIOD)
+
+    def at_period(factor=None, *changes, **kw):
+        f = f_tod if factor is None else [a * b for a, b in zip(factor, f_tod)]
+        net = base.with_changes(f, *changes, speed_factor=g_tod, tod=True, **kw)
+        net.tod_factor = list(f_tod)
+        return net
+    today = at_period()
     slow_today = {str(k).split(".")[0] for k, v in json.load(open(COMPONENTS, encoding="utf-8"))["blocks"].items()
                   if v.get("s") is not None}
     ltn, slow_f, cut_mph = O.FILTER_TRAFFIC["ltn"][0], O.FILTER_TRAFFIC["slow"][0], O.SLOW["mph"][1]
@@ -1250,7 +1261,7 @@ def comfort(args):
         maps[r] = ["walk" if x == "walk" else r for x in role_of]
     nets = {"today": today}
     for k, roles in maps.items():
-        nets[k] = today.with_changes(*role_changes(B, roles, slow_today, ltn, slow_f), slow_cut_mph=cut_mph)
+        nets[k] = at_period(*role_changes(B, roles, slow_today, ltn, slow_f), slow_cut_mph=cut_mph)
     T = RT.trip_set(streets)
     kinds = [k for k, _ in RT.KINDS if k != "work"]
     pop = T["pop"]

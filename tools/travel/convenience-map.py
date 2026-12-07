@@ -195,9 +195,11 @@ CAR_MOVE_MPH = 11.45
 # (sf-works research/notes/street-safety-2026-11/2026-12-05-routing-bug-trace.md).
 CAR_EDGE_SNAP = True
 # Getting going on a bike and off it at the far end, fit to Google's bike times the same way (QA test A8): the ride
-# stays at RIDE_MPH (Bryan's 10 mph), and every ride gets this many minutes on top. Applied when the build reads the
-# routing steps' minutes (read_min()), so the routes and the routing cache stand.
-BIKE_START_MIN = 0.78
+# stays at RIDE_MPH (Bryan's 10 mph) on the flat, and every ride gets this many minutes on top. Applied when the build
+# reads the routing steps' minutes (read_min()), so the routes and the routing cache stand. Refit with the hills and
+# the corner waits in (tools/travel/bike-start-fit.py, the 150 A8 training trips, 2026-12-07): 0.41, from 0.78 on
+# flat rides with no waits.
+BIKE_START_MIN = 0.41
 # Locking and unlocking the bike, on top of every ride (Bryan, 2026-12-07, asking why the map leans to the bike):
 # Google's bike times, which BIKE_START_MIN is fit to, stop at the address and leave the lock out. 1.5 minutes is our
 # assumption: we hold no published measure of the time to fetch, unlock and lock a bike [assumption — ours].

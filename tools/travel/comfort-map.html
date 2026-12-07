@@ -1165,6 +1165,18 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         M.push([nm, v === 1000 ? null : v, v === 1000 ? "Comfortable" : v != null ? pc(v) : "No score", reasons(x, r, st),
           v === 1000 ? "Counted as comfortable: cross traffic stops" : null]);
       });
+      // A ridden block can hold the corner under every crossing (bike_crossing_min() in comfort-map.py): its row says so,
+      // so the lowest row is the corner's score (Bryan, 2026-12-07, at Howard St and Washburn St).
+      var lowX = M.reduce(function (a, m) { return m[1] != null && m[1] < a ? m[1] : a; }, Infinity);
+      if (b != null && b < lowX) {
+        var hold = null;
+        (cd.mv || []).forEach(function (m) { [m[0], m[1]].forEach(function (i) {
+          var parts = D.b.bike[i]; if (!parts) return;
+          var v = Math.min.apply(null, parts.map(function (q) { return q[2]; }));
+          if (hold == null || v < hold[1]) hold = [i, v];
+        }); });
+        if (hold && hold[1] === b) M.push(["Riding " + title(D.b.names[D.b.nm[hold[0]]]), b, pc(b), [], null]);
+      }
     } else {
       // The crossing walking trips use with the lowest share, as the bar on the map.
       var wbest = {};

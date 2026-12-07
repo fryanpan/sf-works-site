@@ -458,6 +458,15 @@ html, body { margin: 0; }
 body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
 .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100vh; }
 .embed .app { height: 640px; grid-template-columns: 230px minmax(0, 1fr); }
+/* In a doc the map takes the full width and most of the height: the panel becomes a band above it (Bryan, 2026-12-07: "make sure that the map goes wider and taller"). */
+@media (min-width: 761px) {
+  .embed .app { display: flex; flex-direction: column; height: auto; }
+  .embed .side { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 0 28px; border-right: 0; border-bottom: 1px solid var(--rule); overflow: visible; padding: 8px 12px 6px; }
+  .embed .rest { display: block; columns: 2; column-gap: 28px; }
+  .embed .rest .lay, .embed .rest .key { break-inside: avoid; }
+  .embed .rest h2 { break-after: avoid; }
+  .embed .mapbox { height: 860px; }
+}
 .side { overflow-y: auto; padding: 12px 14px 16px; }
 .side { border-right: 1px solid var(--rule); }
 .mapbox { position: relative; min-width: 0; min-height: 0; }
@@ -501,7 +510,7 @@ dialog#about button { font: inherit; float: right; }
   .side { border: 0; padding: 8px 10px 4px; display: contents; }
   .side > .top { order: 0; padding: 8px 10px 0; }
   .mapbox { order: 1; height: 58vh; min-height: 340px; }
-  .embed .mapbox { height: 430px; min-height: 0; }
+  .embed .mapbox { height: min(860px, max(560px, 95vw)); min-height: 0; }
   /* the map's buttons go to its bottom right, clear of the title */
   .mapbox .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   .side > .rest { order: 2; padding: 8px 10px; display: flex; flex-direction: column; }

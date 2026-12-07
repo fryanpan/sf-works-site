@@ -49,6 +49,10 @@ const CSS = `<style>
 ${MASTHEAD_CSS}
 body[data-site-tool] > header.masthead { height: auto; margin: 0; padding: 8px 16px; gap: 16px; border-bottom: 1px solid var(--rule, #dfe3e9); font-family: "Public Sans", ui-sans-serif, system-ui, sans-serif; color: var(--ink, #15181c); }
 body[data-site-tool] > header.masthead a { color: inherit; }
+/* the site\'s colour tokens, for a page whose own :root lacks them */
+body[data-site-tool] .share-btn { background: var(--raised, #f4f6f8); border-color: var(--rule, #dfe3e9); }
+body[data-site-tool] .share-pop, body[data-site-tool] .share-pop code { border-color: var(--rule, #dfe3e9); }
+body[data-site-tool] .share-pop code { background: var(--raised, #f4f6f8); }
 body[data-site-tool] #share { display: none; }
 html.story .masthead, html.cm-story .masthead { display: none; }
 @media (min-width: 761px) {

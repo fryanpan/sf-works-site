@@ -840,21 +840,23 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var F = pts.map(function (p, k) { return { type: "Feature", properties: { l: inj.level[k], u: inj.user[k] }, geometry: { type: "Point", coordinates: p } }; });
     map.addSource("inj", { type: "geojson", data: sfMap.collection(F) });
     // MapLibre's own heat-to-points hand-over: the shading fades out from zoom 14 as the rings fade in.
-    var HEAT_FADE = ["interpolate", ["linear"], ["zoom"], 14, 0.75, 15.2, 0];
+    // About 1.3 times as strong as before (Bryan, 2026-12-06: "Make injuries a little more prominent"): the shading
+    // stays under the comfort lines so it never hides their colours; the rings already draw over them.
+    var HEAT_FADE = ["interpolate", ["linear"], ["zoom"], 14, 0.95, 15.2, 0];
     var DOT_FADE = function (o) { return ["interpolate", ["linear"], ["zoom"], 14, 0, 15, o]; };
     map.addLayer({ id: "inj-heat", type: "heatmap", source: "inj", maxzoom: 15.4, layout: { visibility: "none" }, paint: {
       "heatmap-weight": ["case", ["<=", ["get", "l"], 1], 3, 1], "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 1.2],
-      "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 14], "heatmap-opacity": HEAT_FADE,
+      "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 6.5, 15, 18], "heatmap-opacity": HEAT_FADE,
       "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(198,219,239,0)", 0.15, "rgba(158,202,225,0.6)", 0.4, "#6baed6", 0.7, "#2171b5", 1, "#08306b"] } }, "vph");
     map.addLayer({ id: "inj-halo", type: "circle", source: "inj", minzoom: 13.9, layout: { visibility: "none" }, paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 3.5, 2.6], 17, ["case", ["<=", ["get", "l"], 1], 6, 4.5]],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 4.5, 3.4], 17, ["case", ["<=", ["get", "l"], 1], 7.8, 5.8]],
       "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 2.6, 17, 3.4],
-      "circle-opacity": DOT_FADE(0.95), "circle-stroke-opacity": DOT_FADE(0.95) } }, "moves-halo");
+      "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "moves-halo");
     map.addLayer({ id: "inj", type: "circle", source: "inj", minzoom: 13.9, layout: { visibility: "none" }, paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 3.5, 2.6], 17, ["case", ["<=", ["get", "l"], 1], 6, 4.5]],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 4.5, 3.4], 17, ["case", ["<=", ["get", "l"], 1], 7.8, 5.8]],
       "circle-color": ["case", ["<=", ["get", "l"], 1], "#08306b", "rgba(0,0,0,0)"],
-      "circle-stroke-color": "#08306b", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 1.1, 17, 1.6],
-      "circle-opacity": DOT_FADE(0.95), "circle-stroke-opacity": DOT_FADE(0.95) } }, "moves-halo");
+      "circle-stroke-color": "#08306b", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 1.4, 17, 2.1],
+      "circle-opacity": DOT_FADE(1), "circle-stroke-opacity": DOT_FADE(1) } }, "moves-halo");
     injuryMode();
   }
   // The injuries layer shows the selected mode's road users only, and its label says which.

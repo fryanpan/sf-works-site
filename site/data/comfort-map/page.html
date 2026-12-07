@@ -206,6 +206,8 @@ details.adv > summary { cursor: pointer; color: var(--grey-dark); font-weight: 6
 details.adv .ar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 34px; align-items: center; gap: 4px; margin: 3px 0; }
 details.adv .ar input { width: 100%; accent-color: var(--grey-dark); }
 details.adv .ar output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+details.adv .as { display: grid; gap: 2px; margin: 6px 0; }
+details.adv .as input { font: inherit; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 4px; }
 details.adv button { font: inherit; font-size: 12px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); cursor: pointer; }
 /* the phone's compact control bar (compactControls()): hidden on a laptop, where the side column holds the controls */
 .cbar { display: none; }
@@ -414,6 +416,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function setup() {
     map = sfMap.create(document.getElementById("map"), mapOpts);
     if (!map) return;
+    if (STORY) warm(map);
     // A fitted area stays fitted when the map changes size (a board frame or a window settling after load, a phone
     // turning) until someone moves the map.
     map.on("movestart", function (e) { if (e.originalEvent) fitHeld = false; });
@@ -427,6 +430,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 
   function draw() {
     D.runs = sfMap.decode(D.b.lines);
+    var dl = document.getElementById("adv-names");
+    if (dl) dl.innerHTML = D.b.names.map(function (n) { return '<option value="' + esc(title(n)) + '">'; }).join("");
     D.cp = sfMap.points(D.c.pts);
     var F = feats();
     map.addSource("walk", { type: "geojson", data: F.walk });
@@ -445,7 +450,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     runs.forEach(function (run, i) {
       if (run.length < 2) return;
       var g = { type: "LineString", coordinates: run };
-      walkF.push({ type: "Feature", properties: { i: i, s: b.walk[i], vph: b.vph[i] || 0, mph: b.mph[i] || 0 }, geometry: g });
+      walkF.push({ type: "Feature", properties: { i: i, s: b.walk[i], vph: b.vph[i] || 0, mph: b.mph[i] || 0, nm: b.nm[i] }, geometry: g });
       var parts = b.bike[i];
       // A stairway or path nobody rides has no biking score and isn't drawn on the biking map (Bryan, 2026-12-06:
       // "No need to show stairways separately — not relevant for biking").
@@ -454,8 +459,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         parts.forEach(function (p, k) {
           // A block whose two directions differ is two lines at every zoom; one that doesn't splits into two only at
           // street level (dup), so each side reads as one direction of travel there.
-          if (n > 1) bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: (k - (n - 1) / 2) * 2, dup: 0 }, geometry: g });
-          else [-1, 1].forEach(function (o) { bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: o, dup: 1 }, geometry: g }); });
+          if (n > 1) bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: (k - (n - 1) / 2) * 2, dup: 0, nm: b.nm[i] }, geometry: g });
+          else [-1, 1].forEach(function (o) { bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: o, dup: 1, nm: b.nm[i] }, geometry: g }); });
         });
       }
       if (b.bci && b.bci[i] != null) bciF.push({ type: "Feature", properties: { i: i, v: b.bci[i] }, geometry: g });
@@ -634,42 +639,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     ts.value = tod;
     todHours();
     var q = new URLSearchParams(location.search);
-    if (q.get("mode") === "bike") setMode("bike");
-    if (q.get("t") && q.get("t") !== tod) setTod(q.get("t"));
-    // What the map draws (Bryan, 2026-12-06: "make it possible to see intersections only, road segments only, or
-    // both"). An old link's ctx=only was the intersections-only view.
-    var lq = q.get("lay") || ((q.get("ctx") || "").split(",").indexOf("only") >= 0 ? "corners" : "");
-    // Biking opens on Streets (Bryan, 2026-12-07: "On bike view, default to streets only view. The intersections / both
-    // view is most helpful only to make a point about intersections being shitty"); a link's lay= still wins.
-    if (lq === "both" || lq === "corners") setLay(lq);
-    // min=70: show only the classes from 70% up
-    var bq0 = BCI_LABELS.indexOf(q.get("bcimin") || "");
-    if (bq0 > 0 && bq0 < BCI_LABELS.length - 1) setBciLevel(bq0);
-    var mq = BREAKS.indexOf(10 * +q.get("min"));
-    if (mq >= 0) setLevel(mq + 1);
     readStyleUrl(q);
-    if (q.get("top") === "traffic" || q.get("top") === "bci") setTop(q.get("top"));
-    (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { id = CTX_ALIAS[id] || id; if (id === "vph" || id === "bci") setTop(id === "vph" ? "traffic" : "bci"); var el = document.getElementById("cx-" + id); if (el && !el.checked) { el.checked = true; toggleCtx(id, true); } });
     // Every view is in the query string (Bryan, 2026-12-01): mode, d, ctx, block or corner, img, z/lat/lng.
-    var hasZ = q.get("z") && isFinite(+q.get("z")) && isFinite(+q.get("lat")) && isFinite(+q.get("lng"));
-    var bq = q.get("block"), cq = q.get("corner"), dq = q.get("d") ? areaKey(q.get("d")) : dist;
-    if (bq && !D.runs[+bq]) bq = null;
-    if (cq && !D.cp[+cq]) cq = null;
     pendingImg = q.get("img");
-    if (hasZ) { moved = true; map.jumpTo({ center: [+q.get("lng"), +q.get("lat")], zoom: +q.get("z") }); }
-    var distReady = dq ? setDist(dq, !hasZ && !bq && !cq) : Promise.resolve();
-    if (bq) {
-      var br = D.runs[+bq];
-      if (!hasZ) map.jumpTo({ center: br[Math.floor(br.length / 2)], zoom: 16 });
-      select({ kind: "block", i: +bq }, true, hasZ);
-    } else if (cq) {
-      if (!hasZ) map.jumpTo({ center: D.cp[+cq], zoom: 16 });
-      select({ kind: "corner", k: +cq }, true, hasZ);
-    }
+    var viewReady = setViewState(stateFromQuery(q), { animate: false });
     restored = true; fullLink();
     if (STORY) storyStart();
     writeUrl();
-    Promise.all([ctxData || Promise.resolve(), distReady]).then(function () { map.once("idle", function () { window.__ready = 2; }); });
+    Promise.all([ctxData || Promise.resolve(), viewReady]).then(function () { map.once("idle", function () { window.__ready = 2; }); });
   }
 
   // the selected corner's bars, on the mode's scale (setMode repaints them)
@@ -828,7 +805,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       pop.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false");
       if (on) { find.value = ""; filter(); find.focus(); }
     };
-    var pick = function (v) { open(false); btn.focus(); setDist(areaKey(v), true); };
+    var pick = function (v) { open(false); btn.focus(); setViewState({ d: areaKey(v) }, { merge: true }); };
     btn.addEventListener("click", function () { open(pop.hidden); });
     find.addEventListener("input", filter);
     find.addEventListener("keydown", function (e) {
@@ -847,6 +824,153 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     } else if (picked) { picked = null; imgPicked = null; map.getSource("pick").setData(sfMap.collection([])); empty(); writeUrl(); }
   }
 
+  // ---- the view: one state object for everything the map shows, and one way to set it ----
+  // A view state: { mode: "walk" or "bike", t: a time of day from meta.json's periods, d: 0 for all of SF, a district's
+  // number or a neighborhood's name, lay: "streets", "corners" or "both", min: the lowest % comfortable shown (0 for
+  // all), bcimin: a BCI class label, ctx: [layer ids], top: "comfort", "traffic" or "bci", camera: { center, zoom } or
+  // { bounds }, block: a block's index, corner: a corner's index or a [lng, lat] point (the corner nearest it), img }.
+  // The URL is this state written out (queryFromState) and read back (stateFromQuery). The page's own controls, its
+  // URL, the scroll story (story mode, below) and other pages (window.comfortMap) all change the view through
+  // setViewState, so a story step is exactly a view of the full map (Bryan, 2026-12-07: "make sure that the map we
+  // embed here is based on the same components and code that we use in the full map").
+  function ctxOn() { return CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return !c.top && el && el.checked; }).map(function (c) { return c.id; }); }
+  function getViewState() {
+    var st = { mode: mode, t: tod, d: dist || 0, lay: lay, min: level ? BREAKS[level - 1] / 10 : 0, bcimin: bciLevel ? BCI_LABELS[bciLevel] : "", ctx: ctxOn(), top: topLay };
+    if (streets.length) st.streets = streets.slice();
+    if (picked) st[picked.kind] = picked.kind === "block" ? picked.i : picked.k;
+    if (picked && imgPicked) st.img = imgPicked;
+    if (moved && map) { var c = map.getCenter(); st.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2) }; }
+    return st;
+  }
+  // The state as URL keys, in the order the page has always written them; style() adds the Advanced style's keys.
+  function queryFromState(st, q, style) {
+    q = q || new URLSearchParams();
+    if (st.mode === "bike") q.set("mode", "bike");
+    if (st.t && D.meta && st.t !== D.meta.period_default) q.set("t", st.t);
+    if (st.d) q.set("d", typeof st.d === "number" ? st.d : String(st.d).replace(/ /g, "_"));
+    if (st.lay && st.lay !== "streets") q.set("lay", st.lay);
+    if (st.min) q.set("min", st.min);
+    if (st.bcimin) q.set("bcimin", st.bcimin);
+    if (st.ctx && st.ctx.length) q.set("ctx", st.ctx.join(","));
+    if (st.top && st.top !== "comfort") q.set("top", st.top);
+    if (st.streets && st.streets.length) q.set("streets", st.streets.join(","));
+    if (style) style(q);
+    var k = st.block != null ? "block" : st.corner != null && !Array.isArray(st.corner) ? "corner" : null;
+    if (k) q.set(k, st[k]);
+    if (k && st.img) q.set("img", st.img);
+    if (st.camera && st.camera.center) { q.set("z", (+st.camera.zoom).toFixed(2)); q.set("lat", (+st.camera.center[1]).toFixed(5)); q.set("lng", (+st.camera.center[0]).toFixed(5)); }
+    return q;
+  }
+  function stateFromQuery(q) {
+    var st = { mode: q.get("mode") === "bike" ? "bike" : "walk", ctx: [] };
+    if (q.get("t")) st.t = q.get("t");
+    // What the map draws (Bryan, 2026-12-06: "make it possible to see intersections only, road segments only, or
+    // both"). An old link's ctx=only was the intersections-only view. Biking opens on Streets (Bryan, 2026-12-07: "On
+    // bike view, default to streets only view. The intersections / both view is most helpful only to make a point about
+    // intersections being shitty"); a link's lay= still wins.
+    var lq = q.get("lay") || ((q.get("ctx") || "").split(",").indexOf("only") >= 0 ? "corners" : "");
+    if (lq === "both" || lq === "corners") st.lay = lq;
+    if (q.get("bcimin")) st.bcimin = q.get("bcimin");
+    // min=70: show only the classes from 70% up
+    if (q.get("min") && isFinite(+q.get("min"))) st.min = +q.get("min");
+    if (q.get("top") === "traffic" || q.get("top") === "bci") st.top = q.get("top");
+    (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) {
+      id = CTX_ALIAS[id] || id;
+      if (id === "vph") st.top = "traffic";
+      else if (id === "bci") st.top = "bci";
+      else if (document.getElementById("cx-" + id) && st.ctx.indexOf(id) < 0) st.ctx.push(id);
+    });
+    if (q.get("d")) st.d = areaKey(q.get("d"));
+    if (q.get("streets")) st.streets = q.get("streets").split(",").map(function (n) { return n.trim(); }).filter(Boolean);
+    if (q.get("z") && isFinite(+q.get("z")) && isFinite(+q.get("lat")) && isFinite(+q.get("lng"))) st.camera = { center: [+q.get("lng"), +q.get("lat")], zoom: +q.get("z") };
+    if (q.get("block") && D.runs && D.runs[+q.get("block")]) st.block = +q.get("block");
+    else if (q.get("corner") && D.cp && D.cp[+q.get("corner")]) st.corner = +q.get("corner");
+    if (q.get("img")) st.img = q.get("img");
+    return st;
+  }
+  // Set the view. Each state is laid over the defaults (walking, the default time, all of SF, streets, every class, no
+  // context layer, the comfort scores), so the same state always lands on the same map; with merge it is laid over the
+  // current view instead, which is what a control does. The camera moves by flyTo (animate: false jumps); a colour or
+  // filter change fades over MapLibre's paint transition. padding is the story's: the room its words take, as camera
+  // padding, and then one flight to the step's camera or area. Resolves once the data the view needs has loaded.
+  var lastFit = null;   // the story's last fit: place, camera, padding and map size
+  function setViewState(patch, o) {
+    o = o || {};
+    patch = patch || {};
+    var st = o.merge ? Object.assign(getViewState(), patch) : Object.assign({}, patch);
+    if (o.merge && !("camera" in patch)) delete st.camera;
+    var dur = o.animate === false ? 0 : o.duration == null ? 1400 : o.duration, cam = st.camera;
+    var choose = !o.merge || "block" in patch || "corner" in patch, pick = st.block != null || st.corner != null;
+    if (choose && picked) { picked = null; imgPicked = null; map.getSource("pick").setData(sfMap.collection([])); drawMoves(0, null); }
+    var lq = st.lay === "both" || st.lay === "corners" ? st.lay : "streets";
+    if (lq !== lay) { lay = lq; layButtons(lq); }
+    setMode(st.mode === "bike" ? "bike" : "walk");
+    // A story step that narrows to some streets narrows once its flight lands, so the network shows on the way rather
+    // than a near-empty city (Bryan, 2026-12-07: no blank map between steps); a widening applies at once.
+    var narrow = o.padding && st.streets && st.streets.length && st.streets.map(function (n) { return String(n).toUpperCase(); }).join("|") !== streets.join("|");
+    if (!narrow) setStreets(st.streets);
+    var mk = st.min ? BREAKS.indexOf(10 * st.min) + 1 : 0;
+    if (mk !== level) setLevel(mk);
+    var bq = BCI_LABELS.indexOf(st.bcimin || "");
+    bq = bq > 0 && bq < BCI_LABELS.length - 1 ? bq : 0;
+    if (bq !== bciLevel) setBciLevel(bq);
+    // The comfort scores are on unless the state asks for traffic or the BCI (top, or ctx "vph" or "bci"); the other
+    // layers by ctx id.
+    var want = (st.ctx || []).map(function (id) { return CTX_ALIAS[id] || id; });
+    var top = st.top || (want.indexOf("vph") >= 0 ? "traffic" : want.indexOf("bci") >= 0 ? "bci" : "comfort");
+    if (top !== topLay) setTop(top);
+    CTX.forEach(function (c) {
+      if (c.top) return;
+      var x = document.getElementById("cx-" + c.id), on = want.indexOf(c.id) >= 0;
+      if (x && x.checked !== on) { x.checked = on; toggleCtx(c.id, on); }
+    });
+    var done = [setTod(st.t || D.meta.period_default)];
+    if (o.padding) {
+      done.push(Promise.resolve(setDist(st.d || 0, false)).then(function () {
+        // The words' room is the map's own padding, set once and then kept, since MapLibre adds a fit's padding to the
+        // map's; every move is then a flight to a centre and zoom inside it. The room is the most of the words' and the
+        // key's (coverPad(), as a district fit takes it), so a district's whole outline lands where nothing covers it.
+        // A step at the same place as the one before keeps its camera still (Bryan's script, 2026-12-07: "Same
+        // District 3 view, camera still"), though a key that grew a row would move a refit.
+        var cv = map.getCanvas(), fk = JSON.stringify([st.d || 0, cam || null, o.padding, cv.clientWidth, cv.clientHeight]);
+        if (fk === lastFit) { if (narrow) setStreets(st.streets); return; }
+        lastFit = fk;
+        var c = coverPad().p, s0 = o.padding, q = map.getPadding(), p = {};
+        ["top", "right", "bottom", "left"].forEach(function (k) { p[k] = Math.max(s0[k] || 0, c[k] ? c[k] + 12 : 0); });
+        if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);
+        var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : mapOpts.bounds);
+        if (to) map.flyTo({ center: to.center, zoom: to.zoom, duration: dur });
+        if (narrow) { if (to && dur) map.once("moveend", function () { setStreets(st.streets); }); else setStreets(st.streets); }
+      }));
+    } else {
+      if (cam && cam.center) { moved = true; map[dur ? "flyTo" : "jumpTo"]({ center: cam.center, zoom: cam.zoom || 16, duration: dur }); }
+      else if (cam && cam.bounds) { moved = true; map.fitBounds(cam.bounds, { padding: mapOpts.padding(), duration: dur }); }
+      var area = st.d ? areaKey(st.d) : 0;
+      if (o.merge ? "d" in patch : area || dist) done.push(Promise.resolve(setDist(area, o.merge ? !patch.camera : !cam && !pick)));
+    }
+    if (choose && Array.isArray(st.corner)) {
+      // A corner named by a point: the corner nearest it is picked, its moves drawn as a click draws them, so a refresh
+      // that renumbers the corners keeps a story step on the same place.
+      var at = st.corner, best = 0, bd = Infinity;
+      D.cp.forEach(function (pt, k) { var d = Math.hypot((pt[0] - at[0]) * 0.79, pt[1] - at[1]); if (d < bd) { bd = d; best = k; } });
+      var h = { kind: "corner", k: best };
+      picked = h;
+      map.getSource("pick").setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: D.cp[best] } }]));
+      done.push(tile(D.b.tiles[D.c.ct[best]]).then(function (t) { if (picked === h) drawMoves(best, t.c[String(D.c.node[best])]); }));
+    } else if (choose && st.block != null && D.runs[+st.block]) {
+      var br = D.runs[+st.block];
+      if (!cam) map.jumpTo({ center: br[Math.floor(br.length / 2)], zoom: 16 });
+      select({ kind: "block", i: +st.block }, true, !!cam);
+    } else if (choose && st.corner != null && D.cp[+st.corner]) {
+      if (!cam) map.jumpTo({ center: D.cp[+st.corner], zoom: 16 });
+      select({ kind: "corner", k: +st.corner }, true, !!cam);
+    }
+    if (STORY) storyKey();
+    writeUrl();
+    return Promise.all(done);
+  }
+  window.comfortMap = { setViewState: setViewState, getViewState: getViewState, stateFromQuery: stateFromQuery, queryFromState: queryFromState };
+
   // ---- the URL: rewritten in place as the view changes, keeping keys this page doesn't own (cw-frame) ----
   var OWN = ["mode", "t", "d", "lay", "min", "bcimin", "ctx", "top", "cst", "cs", "co", "f0", "f1", "cw", "sw", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
   function writeUrl() { clearTimeout(urlT); urlT = setTimeout(writeUrlNow, 300); }
@@ -854,19 +978,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (!restored) return;
     var q = new URLSearchParams(location.search);
     OWN.forEach(function (k) { q.delete(k); });
-    if (mode === "bike") q.set("mode", "bike");
-    if (tod && D.meta && tod !== D.meta.period_default) q.set("t", tod);
-    if (dist) q.set("d", typeof dist === "number" ? dist : dist.replace(/ /g, "_"));
-    if (lay !== "streets") q.set("lay", lay);
-    if (level) q.set("min", BREAKS[level - 1] / 10);
-    if (bciLevel) q.set("bcimin", BCI_LABELS[bciLevel]);
-    var on = CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return !c.top && el && el.checked; }).map(function (c) { return c.id; });
-    if (on.length) q.set("ctx", on.join(","));
-    if (topLay !== "comfort") q.set("top", topLay);
-    writeStyleUrl(q);
-    if (picked) q.set(picked.kind, picked.kind === "block" ? picked.i : picked.k);
-    if (picked && imgPicked) q.set("img", imgPicked);
-    if (moved) { var c = map.getCenter(); q.set("z", map.getZoom().toFixed(2)); q.set("lat", c.lat.toFixed(5)); q.set("lng", c.lng.toFixed(5)); }
+    queryFromState(getViewState(), q, writeStyleUrl);
     var str = q.toString().replace(/%2C/g, ",");
     var url = location.pathname + (str ? "?" + str : "") + location.hash;
     if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", url);
@@ -915,7 +1027,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var el = document.getElementById("scale");
     if (!D.c) return;
     seqKey.render(el, { id: "lvl", colors: COLORS, labels: EDGES, titles: LABELS, level: level, aria: "Lowest % comfortable shown", text: function () { return levelText(); } },
-      function (k) { setLevel(k); writeUrl(); });
+      function (k) { setViewState({ min: k ? BREAKS[k - 1] / 10 : 0 }, { merge: true }); });
   }
   function levelText() { return level ? BREAKS[level - 1] / 10 + "% or more" : "All"; }
   // Below the slider's minimum, a street or corner stays drawn, in one grey, under the ones that pass (Bryan,
@@ -934,12 +1046,41 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function applyLevel() {
     if (!map || !map.getLayer("walk")) return;
     ["walk", "bike"].forEach(function (m) {
-      map.setFilter(m, null);
+      map.setFilter(m, streetFilter().blocks);
       map.setPaintProperty(m, "line-color", levelColor("s", m, colorExpr("s", m)));
       map.setLayoutProperty(m, "line-sort-key", levelSort("s", m));
     });
-    map.setFilter("corners", null);
+    map.setFilter("corners", streetFilter().corners);
     applyCornerStyle();
+  }
+  // ---- only these streets (Advanced): the blocks of the named streets and the corners at their ends (Bryan,
+  // 2026-12-07: "add an advanced filter that only shows specified streets"). Names as the data writes them ("17TH ST"),
+  // matched without regard to case.
+  var streets = [], sfCache = null;
+  function streetIdx(list) {
+    var want = {}; list.forEach(function (n) { want[String(n).trim().toUpperCase()] = 1; });
+    var out = []; D.b.names.forEach(function (n, k) { if (want[n]) out.push(k); });
+    return out;
+  }
+  function streetFilter() {
+    if (!streets.length || !D.b || !D.runs) return { blocks: null, corners: null };
+    var key = streets.join("|");
+    if (sfCache && sfCache.key === key) return sfCache;
+    var idx = streetIdx(streets), on = {}, ends = [];
+    idx.forEach(function (k) { on[k] = 1; });
+    D.b.nm.forEach(function (k, i) { var r = D.runs[i]; if (on[k] && r && r.length > 1) ends.push(r[0], r[r.length - 1]); });
+    // a corner is on the street when one of its blocks ends within about 12 m of it
+    var kx = Math.cos(37.76 * Math.PI / 180), tol = 12 / 111320, ks = [];
+    D.cp.forEach(function (pt, k) { for (var j = 0; j < ends.length; j++) { var e = ends[j]; if (Math.abs(e[1] - pt[1]) < tol && Math.abs((e[0] - pt[0]) * kx) < tol) { ks.push(k); return; } } });
+    sfCache = { key: key, blocks: ["in", ["get", "nm"], ["literal", idx]], corners: ["in", ["get", "k"], ["literal", ks]], n: ks.length };
+    return sfCache;
+  }
+  function setStreets(list) {
+    list = (list || []).map(function (n) { return String(n).trim().toUpperCase(); }).filter(function (n) { return n && D.b && D.b.names.indexOf(n) >= 0; });
+    if (list.join("|") === streets.join("|")) return;
+    streets = list;
+    var inp = document.getElementById("adv-streets"); if (inp) inp.value = streets.map(title).join(", ");
+    applyLevel();
   }
   function setLevel(k) {
     level = Math.max(0, Math.min(COLORS.length - 1, k | 0));
@@ -953,7 +1094,16 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       return '<label id="lb-' + c.id + '"' + (c.bike ? ' style="display:none"' : "") + '><input type="checkbox" id="cx-' + c.id + '"' + "><span>" + mk + '<span id="lt-' + c.id + '">' + esc(c.label) + "</span>" + (c.sub ? '<span class="sub" id="ls-' + c.id + '">' + esc(c.sub) + "</span>" : "") +
         "</span></label>";
     }).join("");
-    CTX.forEach(function (c) { document.getElementById("cx-" + c.id).addEventListener("change", function (e) { toggleCtx(c.id, e.target.checked); writeUrl(); }); });
+    // A layer's box: the view with that layer added or taken away (a box for traffic or the BCI picks that view).
+    CTX.forEach(function (c) {
+      document.getElementById("cx-" + c.id).addEventListener("change", function (e) {
+        var on = e.target.checked, id = CTX_ALIAS[c.id] || c.id;
+        if (c.top || id === "vph" || id === "bci") { if (on) setViewState({ top: id === "bci" ? "bci" : "traffic" }, { merge: true }); return; }
+        var want = ctxOn();
+        e.target.checked = !on;   // setViewState turns it, with its layer
+        setViewState({ ctx: want }, { merge: true });
+      });
+    });
     trafficKey();
     bciKey();
     cornerStyleControls();
@@ -1031,7 +1181,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var el = document.getElementById("bscale"); if (!el) return;
     var titles = ["4 to 30", "31 to 60", "61 to 80", "81 to 120", "121 to 146"];
     seqKey.render(el, { id: "blvl", colors: BCI_COLORS, labels: BCI_LABELS, titles: titles, level: bciLevel, aria: "Lowest Bike Comfort Index shown",
-      text: function () { return bciLevel ? "Over " + BCI_LABELS[bciLevel] : "All"; } }, function (k) { setBciLevel(k); writeUrl(); });
+      text: function () { return bciLevel ? "Over " + BCI_LABELS[bciLevel] : "All"; } }, function (k) { setViewState({ bcimin: k ? BCI_LABELS[k] : "" }, { merge: true }); });
   }
   function setBciLevel(k) {
     bciLevel = Math.max(0, Math.min(BCI_COLORS.length - 1, k | 0));
@@ -1129,7 +1279,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       // width, but wider than roads ... pick something else that's distinct for HIN"). Mid green from the injuries' Greens (Bryan, 2026-12-07: "Use
       // green also for HIN"): a band, where the injuries are shading and dots, and a hue neither the comfort scale's
       // orange and purple nor traffic's blue uses.
-      var HIN_W = [11, 2.6, 13, 4.4, 14, 7, 15, 11, 17, 15], HIN_C = "#31a354";
+      // The story draws it thicker, since it is the one thing a step points at (Bryan, 2026-12-07: the HIN is hard to see).
+      var HIN_W = STORY ? [11, 4, 13, 7, 14, 10, 15, 14, 17, 18] : [11, 2.6, 13, 4.4, 14, 7, 15, 11, 17, 15], HIN_C = "#31a354";
       map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": HIN_C, "line-opacity": 0.7, "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W) } }, map.getLayer("fac") ? "fac" : "corners");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");
       injuryLayers(inj);
@@ -1192,7 +1343,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var el = document.getElementById("cstyle");
     el.innerHTML = '<details class="adv" id="adv"><summary>Advanced</summary>' + ADV.map(function (a) {
         return '<label class="ar"><span>' + a[1] + '</span><input type="range" id="adv-' + a[0] + '" min="' + a[2] + '" max="' + a[3] + '" step="' + a[4] + '"><output id="ao-' + a[0] + '"></output></label>';
-      }).join("") + '<button type="button" id="adv-reset">Reset</button></details>';
+      }).join("") + '<label class="as"><span>Only these streets</span><input type="text" id="adv-streets" list="adv-names" placeholder="e.g. 17th St, Valencia St" autocomplete="off"></label><datalist id="adv-names"></datalist>' +
+      '<button type="button" id="adv-reset">Reset</button></details>';
+    var sIn = document.getElementById("adv-streets");
+    sIn.addEventListener("change", function () { setViewState({ streets: sIn.value.split(",").map(function (n) { return n.trim(); }).filter(Boolean) }, { merge: true }); });
     ADV.forEach(function (a) {
       document.getElementById("adv-" + a[0]).addEventListener("input", function (e) { adv[a[0]] = +e.target.value; syncAdv(); applyCornerStyle(); writeUrl(); });
     });
@@ -1615,12 +1769,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     document.getElementById("about").showModal();
   });
   document.getElementById("about-close").addEventListener("click", function () { document.getElementById("about").close(); });
-  document.getElementById("m-walk").addEventListener("click", function () { setMode("walk"); });
-  document.getElementById("m-bike").addEventListener("click", function () { setMode("bike"); });
-  [].forEach.call(document.querySelectorAll("#top button"), function (b) { b.addEventListener("click", function () { setTop(b.getAttribute("data-top")); writeUrl(); }); });
+  document.getElementById("m-walk").addEventListener("click", function () { setViewState({ mode: "walk" }, { merge: true }); });
+  document.getElementById("m-bike").addEventListener("click", function () { setViewState({ mode: "bike" }, { merge: true }); });
+  [].forEach.call(document.querySelectorAll("#top button"), function (b) { b.addEventListener("click", function () { setViewState({ top: b.getAttribute("data-top") }, { merge: true }); }); });
   areaPicker();
-  document.getElementById("tod").addEventListener("change", function (e) { setTod(e.target.value); });
-  [].forEach.call(document.querySelectorAll("#lay button"), function (b) { b.addEventListener("click", function () { setLay(b.getAttribute("data-lay")); }); });
+  document.getElementById("tod").addEventListener("change", function (e) { setViewState({ t: e.target.value }, { merge: true }); });
+  [].forEach.call(document.querySelectorAll("#lay button"), function (b) { b.addEventListener("click", function () { setViewState({ lay: b.getAttribute("data-lay") }, { merge: true }); }); });
   // Share the view: the URL already carries mode, time, district, layers, the selection, the photo and the map view.
   // The controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense them on
   // mobile when I scroll down. Want to have easy access and know what I'm looking at"). Once the controls (ctl) start
@@ -1694,13 +1848,55 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // say it has drawn; they carry nothing private.
   var STORY = new URLSearchParams(location.search).has("story"), storyPad = null, storyGo = null;
   var storyReady = new Promise(function (res) { storyGo = res; });
+  // Every layer a step may show is loaded before the first step (the context layers and the areas), so a step only
+  // fades layers and moves the camera; the map says it is ready once they are in.
   function storyStart() {
     var k = document.createElement("div");
     k.className = "skey"; k.id = "skey"; k.setAttribute("aria-hidden", "true");
     document.body.appendChild(k);
     storyKey();
-    storyGo();
-    if (window.parent !== window) window.parent.postMessage({ type: "sfworks:comfort-ready" }, "*");
+    var all = [loadCtx(), loadDist().then(function (x) { distLayers(x); })];
+    Promise.all(all).catch(function () {}).then(function () {
+      storyGo();
+      if (window.parent !== window) window.parent.postMessage({ type: "sfworks:comfort-ready" }, "*");
+    });
+  }
+  // ---- story mode keeps every layer drawn, so no step ever shows a blank map ----
+  // Bryan, 2026-12-07: the story's map blinked and reloaded between steps. A layer MapLibre hides with visibility
+  // "none" isn't laid out, so showing it again waits on its tiles and the map goes blank under the change. In story mode a
+  // hidden layer stays visible at opacity 0, so every layer is laid out from the start, and showing or hiding one fades
+  // its opacity over FADE (a paint transition) while the camera flies. warm() makes that the map's own behaviour:
+  // setLayoutProperty(id, "visibility", ...) fades instead, a layer added hidden is added at opacity 0, and an opacity
+  // set on a hidden layer is kept for when it shows. No step calls setStyle or removes a source.
+  var OPAC = { line: ["line-opacity"], circle: ["circle-opacity", "circle-stroke-opacity"], fill: ["fill-opacity"], heatmap: ["heatmap-opacity"], symbol: ["icon-opacity", "text-opacity"] };
+  function warm(m) {
+    var hidden = {}, setPaint = m.setPaintProperty.bind(m), setLayout = m.setLayoutProperty.bind(m), add = m.addLayer.bind(m);
+    var FADE = { duration: window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400, delay: 0 };
+    function fade(id, on) {
+      var l = m.getLayer(id);
+      if (!l) return m;
+      if (on && hidden[id]) {
+        var was = hidden[id];
+        delete hidden[id];
+        Object.keys(was).forEach(function (p) { setPaint(id, p, was[p]); });
+      } else if (!on && !hidden[id]) {
+        var keep = {};
+        (OPAC[l.type] || []).forEach(function (p) { var v = m.getPaintProperty(id, p); keep[p] = v === undefined ? 1 : v; setPaint(id, p, 0); });
+        hidden[id] = keep;
+      }
+      return m;
+    }
+    m.setLayoutProperty = function (id, prop, v, o) { return prop === "visibility" ? fade(id, v !== "none") : setLayout(id, prop, v, o); };
+    m.setPaintProperty = function (id, prop, v, o) { if (hidden[id] && prop in hidden[id]) { hidden[id][prop] = v; return m; } return setPaint(id, prop, v, o); };
+    m.addLayer = function (l, before) {
+      var off = l.layout && l.layout.visibility === "none";
+      if (off) l = Object.assign({}, l, { layout: Object.assign({}, l.layout, { visibility: "visible" }) });
+      add(l, before);
+      (OPAC[l.type] || []).forEach(function (p) { setPaint(l.id, p + "-transition", FADE); });
+      if (off) fade(l.id, false);
+      return m;
+    };
+    m.sfShown = function (id) { return !!m.getLayer(id) && !hidden[id]; };
   }
   // The key: the classes as one ramp with the class edges under it, then any context layer that is on.
   function storyKey() {
@@ -1716,48 +1912,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       on.map(function (c) { return (c.skey || [[c.mk, c.label]]).map(function (r) { return '<p class="skey-c">' + (r[0] || "") + esc(r[1]) + "</p>"; }).join(""); }).join("");
   }
   function storyIdle() { return new Promise(function (res) { map.once("idle", function () { res(); }); map.triggerRepaint(); }); }
+  // A step is a view state, set as the full map sets any view, with the room the story's words take as padding.
   function storySet(st, o) {
-    st = st || {}; o = o || {};
+    o = o || {};
     storyPad = o.padding || null;
-    var dur = o.duration == null ? 1400 : o.duration, cam = st.camera;
-    picked = null; imgPicked = null;
-    map.getSource("pick").setData(sfMap.collection([]));
-    drawMoves(0, null);
-    var lq = st.lay === "streets" || st.lay === "corners" ? st.lay : "both";
-    if (lq !== lay) { lay = lq; layButtons(lq); }
-    setMode(st.mode === "bike" ? "bike" : "walk");
-    // min: the lowest % comfortable shown, as the URL's min= (70 shows 70% and up, the rest in the cut grey)
-    var mk = st.min ? BREAKS.indexOf(10 * st.min) + 1 : 0;
-    if (mk !== level) setLevel(mk);
-    // The comfort scores are on unless a step asks for traffic (ctx "vph" or top: "traffic"); the other layers by ctx id.
-    var want = (st.ctx || []).map(function (id) { return CTX_ALIAS[id] || id; });
-    setTop(st.top || (want.indexOf("vph") >= 0 ? "traffic" : "comfort"));
-    CTX.forEach(function (c) {
-      if (c.top) return;
-      var x = document.getElementById("cx-" + c.id), on = want.indexOf(c.id) >= 0;
-      if (x && x.checked !== on) { x.checked = on; toggleCtx(c.id, on); }
-    });
-    storyKey();
-    var done = [setTod(st.t || D.meta.period_default), Promise.resolve(setDist(st.d || 0, false)).then(function () {
-      // The cards' room is the map's own padding, set once and then kept, since MapLibre adds a fit's padding to the
-      // map's; every move is then a flight to a centre and zoom inside it.
-      // The room is the most of the cards' and the key's (coverPad(), as a district fit takes it), so a district's whole
-      // outline lands in the part of the map nothing covers.
-      var c = coverPad().p, s0 = storyPad || { top: 8, right: 8, bottom: 8, left: 8 }, q = map.getPadding(), p = {};
-      ["top", "right", "bottom", "left"].forEach(function (k) { p[k] = Math.max(s0[k], c[k] ? c[k] + 12 : 0); });
-      if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);
-      var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : mapOpts.bounds);
-      if (to) map.flyTo({ center: to.center, zoom: to.zoom, duration: dur });
-    })];
-    if (st.corner) {
-      var at = st.corner, best = 0, bd = Infinity;
-      D.cp.forEach(function (p, k) { var d = Math.hypot((p[0] - at[0]) * 0.79, p[1] - at[1]); if (d < bd) { bd = d; best = k; } });
-      var h = { kind: "corner", k: best };
-      picked = h;
-      map.getSource("pick").setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: D.cp[best] } }]));
-      done.push(tile(D.b.tiles[D.c.ct[best]]).then(function (t) { if (picked === h) drawMoves(best, t.c[String(D.c.node[best])]); }));
-    }
-    return Promise.all(done).then(storyIdle);
+    return setViewState(st || {}, { padding: storyPad || { top: 8, right: 8, bottom: 8, left: 8 }, duration: o.duration == null ? 1400 : o.duration }).then(storyIdle);
   }
   if (STORY) {
     document.documentElement.classList.add("story");

@@ -178,6 +178,18 @@ jobs:
         if: matrix.engine == 'chromium'
         run: node tests/convenience-route-e2e-test.mjs
         working-directory: site
+      - name: The convenience map's work and high school panel opens on a summary, a circle opens its details, every school in view
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-spread-panel-test.mjs
+        working-directory: site
+      - name: The convenience map's route panel has no leftover 70% example-route hint
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-no-tier-hint-test.mjs
+        working-directory: site
+      - name: The convenience map's walk panel gives each share to its own route
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-walk-share-test.mjs
+        working-directory: site
       - name: The Muni dashboard's rush-hour maps draw their lines, as sf-works.org and as the board's copy
         if: matrix.engine == 'chromium'
         run: node tests/muni-overview-maps-browser-test.mjs
@@ -252,6 +264,15 @@ jobs:
         working-directory: site
       - name: Board scroll story in a browser (each step's words on screen and its map state sent, the map pinned, at 1366 and 390)
         run: node tests/board-map-story-browser-test.mjs
+        working-directory: site
+      - name: Board convenience story in a browser (the grid, the district zooms, the commute step's panel, no blank frame, at 1366, 1180 and 390)
+        run: node tests/board-convenience-story-browser-test.mjs
+        working-directory: site
+      - name: Convenience map's count classes spread blocks (no class over 40% of populated blocks)
+        run: node tests/convenience-count-bands-test.mjs
+        working-directory: site
+      - name: Convenience map's grid in a browser (about 15 small maps fit the visible area at 1366 and 1920, a phone's two columns unchanged)
+        run: node tests/convenience-grid-size-browser-test.mjs
         working-directory: site
       - name: Speed budgets (every page's weight; the front pages and map tools timed as a mid-range phone on 4G)
         run: node tests/page-budget-test.mjs ${{ matrix.part }}

@@ -193,6 +193,17 @@ or more on road per 50 meters". tools/travel/walk-inputs.py writes the SF figure
          block; OCCUPANCY_RANGE is the sensitivity the build reports (0.60, SFpark's target floor, to 0.95).
 Stairways and paths keep DEFAULTS: no curb parking, and the datasets key on street centerlines.
 
+CAR-FREE PATHS (Bryan, 2026-12-06, on Sunset Dunes: "Sunset Dunes should be just as comfy as JFK at this point -- it's
+totally car free, even if it looks like a road in some data set"). A block car-free.json lists with no vehicles at all
+(car_free_path(): JFK Promenade, Sunset Dunes on the old Upper Great Highway, Twin Peaks Blvd's east side) is scored
+as a path, whatever the centerlines still record for it: no drive lanes (road_lanes() 0, so no LANE term and no
+"four or more" lanes to cross), and the speed a 25 mph residential street with no count takes (CAR_FREE_MPH times the
+residential speed_ratio()), not its old posted limit or a count taken when cars drove it. Walking it takes the
+stairway-and-path share (ped_segment() with no traffic). At a corner it is a street of its own (_street_key()), so
+crossing it is crossing a path (no_cars(), share None) even where the same name runs on, open to cars, past the corner
+(the Great Highway north of Lincoln Way and south of Sloat Boulevard). Every such block scores the same, so Sunset Dunes
+and JFK Promenade read alike. A street with buses or other vehicles left (Market Street) keeps its road scoring.
+
 MARKED CROSSWALKS (Bryan, 2026-12-01: "Are SFMTA's striping records available from DataSF? If so, let's use them.").
 Jensen 2012's crossing model scores a crossing facility: "zebra" (+0.3957) or "roadway" (-0.3957), so marking an
 uncontrolled crossing adds 0.79 logits. SFMTA publishes no citywide marked-crosswalk inventory: DataSF g9zy-srvv holds
@@ -321,6 +332,7 @@ ARTERIAL_CLS = (2, 3)
 # A Slow Street's posted limit where SFMTA hasn't counted it: EMC's question to residents, "the speed limit is 15 mph"
 # (EMC 2023, p. 29); the street layer still reads 25 for these blocks.
 SLOW_MPH = 15
+CAR_FREE_MPH = 25   # CAR-FREE PATHS: the speed a block with no cars is read at, as a 25 mph residential street
 
 # SIMPLIFIED CORNERS AND SHARED STREETS (docstring). Fitted by analysis/crash-profiles/corner-levels.py on today's
 # network (peak hour, no time-of-day factors) and held fixed, so a changed street is scored on today's scale.
@@ -734,8 +746,15 @@ class ComfortNetwork:
     def one_way(self, i):
         return (i, self.B["a"][i]) in self.outbound or (i, self.B["b"][i]) in self.outbound
 
+    def car_free_path(self, i):
+        """Block i is closed to every vehicle (car-free.json with no vph): scored as a path (CAR-FREE PATHS)."""
+        return i in self.car_free and self.car_free[i][0] == 0
+
     def speed_kmh(self, i):
-        """Measured mean, else the posted limit (SLOW_MPH on a Slow Street) times the counted blocks' ratio."""
+        """Measured mean, else the posted limit (SLOW_MPH on a Slow Street) times the counted blocks' ratio. A car-free
+        path: CAR_FREE_MPH times the residential ratio, at every time of day (CAR-FREE PATHS)."""
+        if self.car_free_path(i):
+            return CAR_FREE_MPH * self.speed_ratio["res"] * KMH_PER_MPH
         m = self.mean_mph[i]
         if m is None:
             limit = min(self.B["mph"][i], SLOW_MPH) if self.slow(i) else self.B["mph"][i]
@@ -743,6 +762,9 @@ class ComfortNetwork:
         return m * self.spd_factor(i) * KMH_PER_MPH
 
     def road_lanes(self, i):
+        """Drive lanes on the road, both carriageways of a divided street; 0 on a car-free path (CAR-FREE PATHS)."""
+        if self.car_free_path(i):
+            return 0
         j = self.pairs.get(i)
         return self.B["lanes"][i] + (self.B["lanes"][j] if j is not None else 0)
 
@@ -778,7 +800,10 @@ class ComfortNetwork:
         return dict(codes), slow, span
 
     def facilities(self, i):
-        """[(fraction of directions, facility "rigid", "flex", "lane" or None)]."""
+        """[(fraction of directions, facility "rigid", "flex", "lane" or None)]. A car-free path rides as a Class I
+        path whether or not the bikeway data lists one (CAR-FREE PATHS)."""
+        if self.car_free_path(i):
+            return [(1.0, "rigid")]
         codes, _, span = self._pooled(i)
         return directions(codes, span, True)
 
@@ -883,6 +908,8 @@ class ComfortNetwork:
     def _score(self, i, mode):
         if self.walk_role[i]:
             return None if mode == "bike" else ped_segment(0.0, 0.0, None, 0, self.d, self.level)
+        if mode == "walk" and self.car_free_path(i):   # walking a car-free path is walking a path (CAR-FREE PATHS)
+            return ped_segment(0.0, 0.0, None, 0, self.d, self.level)
         mot, spd = self.mot(i), self.speed_kmh(i)
         lane = 1 if self.road_lanes(i) >= 4 else 0
         if mode == "bike":
@@ -1083,7 +1110,7 @@ class ComfortNetwork:
         carries "vph" and "vol_src". hcm_wait_s is HCM's mean wait for a gap (calm.hcm_delay(), the same critical gap
         calm.py uses) and calm is calm.py's pass line on it (CROSS_DELAY seconds). Both are None at a control."""
         if p in self.signal:
-            if all(self.walk_role[k] for k in g):
+            if all(self.walk_role[k] for k in g) or self.no_cars(g):   # nothing to wait for: a path or a car-free one
                 return {"control": "signal", "share": None, "hcm_wait_s": None, "calm": True}
             f = SIGNAL.score if mode == "walk" else SIGNAL.bike_score
             return dict(f(self, j, p, g), control="signal", hcm_wait_s=None, calm=True)
@@ -1092,6 +1119,8 @@ class ComfortNetwork:
         # the gate catches a sign matched to the wrong street, a fact about today's street: it reads today's volume
         # on a changed network, today's crossed_volume(), so a street with no count takes the same class median
         v0 = v if self.base is None else self.base.crossed_volume(g)[1]
+        if self.no_cars(g):   # a stop sign left on a car-free street still has no car behind it (CAR-FREE PATHS)
+            return {"control": "none", "share": None, "hcm_wait_s": None, "calm": None}
         if all((k, p) in self.stopped or (k, p) in self.outbound for k in g) and not (
                 lanes >= BIG_LANES and v0 is not None and v0 >= BIG_VPH and not self.all_way(p)):
             out = {"control": "stop", "share": None, "hcm_wait_s": None, "calm": True}
@@ -1154,7 +1183,9 @@ class ComfortNetwork:
     corner_lefts = "fold"
 
     def _street_key(self, k):
-        return self.B["name"][k] or "#%d" % k
+        """A car-free path is a street of its own at a corner, apart from the same name open to cars beyond it."""
+        key = self.B["name"][k] or "#%d" % k
+        return key + " (car-free)" if self.car_free_path(k) else key
 
     def corner_streets(self, p):
         """{street key: tuple of legs} at corner p, stairways and paths left out."""

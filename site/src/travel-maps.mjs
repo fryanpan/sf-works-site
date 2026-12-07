@@ -55,6 +55,11 @@ body[data-site-tool] .share-pop, body[data-site-tool] .share-pop code { border-c
 body[data-site-tool] .share-pop code { background: var(--raised, #f4f6f8); }
 body[data-site-tool] #share { display: none; }
 html.story .masthead, html.cm-story .masthead { display: none; }
+/* On a phone the trail drops its section step, as a long trail does on every page (MASTHEAD_CSS): a tool's name plus
+   "Mobility" wrapped the header to two lines at 390px. The brand step reaches the section from the home page. */
+@media (max-width: 520px) {
+  body[data-site-tool] .crumbs sl-breadcrumb-item:nth-child(2):nth-last-child(n+2) { display: none; }
+}
 @media (min-width: 761px) {
   body[data-site-tool="fill"] { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   body[data-site-tool="fill"] > header { flex: none; }

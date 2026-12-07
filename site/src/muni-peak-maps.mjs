@@ -96,9 +96,9 @@ export function peakMap(metric, { days } = {}) {
     cap = `Share of bus readings at standing room or fuller at rush hour (${RUSH}), ${span}.`;
     labels = [`Under ${pc(cuts[0])}%`, ...cuts.map((c, i) => `${pc(c)} to ${pc(cuts[i + 1] ?? sc.top)}%`)];
     // The site's sequential key with its slider (src/seq-key.mjs; Bryan, 2026-12-06: "add a slider to let me filter
-    // and just show the worst crowding"): each step's lower edge under the bar, its full range on hover.
-    const short = [`<${pc(cuts[0])}%`, ...cuts.map((c) => `${pc(c)}%`)];
-    keyHtml = `<div ${seqKeyAttrs(labels.length, false)} data-sk>${seqKeyHtml({ id: "crowd-min", colors, labels: short, titles: labels, level: 0, show: false, aria: "Lowest % crowded shown" })}</div>`;
+    // and just show the worst crowding"): a number at every boundary over the bar, each step's full range on hover.
+    const edges = [0, ...cuts, sc.top].map((c) => `${pc(c)}%`);
+    keyHtml = `<div ${seqKeyAttrs(labels.length)} data-sk>${seqKeyHtml({ id: "crowd-min", colors, labels: edges, titles: labels, level: 0, aria: "Lowest % crowded shown" })}</div>`;
   } else if (metric === "ewt") {
     const [a, b] = D.ewt.bins;
     const month = `${MONTHS[+D.ewt.month.slice(5, 7) - 1]} ${D.ewt.month.slice(0, 4)}`;

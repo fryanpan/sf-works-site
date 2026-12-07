@@ -163,15 +163,14 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 /* a mode row that draws its route, and a trip type row that opens its map, is a button: a chevron at the right, a
    hover and a press state, the keyboard's focus ring (Bryan, 2026-12-06: "add a clear indicator on each mode that
    it's clickable") */
-tr.pick, tr.kpick { cursor: pointer; }
-tr.pick:hover td, tr.kpick:hover td { background: rgba(0, 0, 0, .045); }
-tr.pick:active td, tr.kpick:active td { background: rgba(0, 0, 0, .1); }
-tr.pick:focus-visible, tr.kpick:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+tr.pick { cursor: pointer; }
+tr.pick:hover td { background: rgba(0, 0, 0, .045); }
+tr.pick:active td { background: rgba(0, 0, 0, .1); }
+tr.pick:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 td.chev { width: 14px; padding-right: 2px; text-align: right; color: var(--muted); font-size: 16px; line-height: 1; vertical-align: middle; }
-tr.pick:hover td.chev, tr.kpick:hover td.chev { color: var(--ink); }
+tr.pick:hover td.chev { color: var(--ink); }
 tr.rt td { background: rgba(213, 94, 0, .08); }
 tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
-tr.kon td { font-weight: 700; }
 @media (max-width: 1100px) { .app { grid-template-columns: 270px minmax(0, 1fr) 280px; } .app.multi { grid-template-columns: 270px minmax(0, 1fr); } #multi { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* a tablet held upright: the grid takes the full width under the controls, five maps across */
 @media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
@@ -1386,18 +1385,6 @@ tr.kon td { font-weight: 700; }
     // the map labels the place, each line's mode and the Muni stops, so the panel keeps only what the map can't say
     return h + wbNote(n);
   }
-  // Every trip type from the tapped block, with the share of its people free to not drive for it, the map's own
-  // figure under the boxes checked (Bryan, 2026-12-06: "Show what % of people are comfy with each trip type"). A row
-  // opens that trip type's map with the block still picked.
-  function kindShares(i) {
-    var h = '<table class="kinds"><tr><th>Trip from here</th><th class="v">Free to not drive</th><th></th></tr>';
-    KINDS.forEach(function (k) {
-      var v = cell(i, k) && C.SHARE[k] ? C.shareOf(i, k, S.mode) : null, on = k === S.kind;
-      h += '<tr class="kpick' + (on ? " kon" : "") + '" data-kk="' + k + '" role="button" tabindex="0" aria-label="' + esc(LABEL[k] + ", " + (v == null ? "no data" : Math.round(100 * v) + "%")) + '"' + (on ? ' aria-current="true"' : "") +
-        "><td>" + esc(LABEL[k]) + '</td><td class="v">' + (v == null ? "—" : Math.round(100 * v) + "%") + '</td><td class="chev" aria-hidden="true">›</td></tr>';
-    });
-    return h + "</table>";
-  }
   // the drawn walk or ride's least comfortable spot, or the shortest route beside a comfortable one that detours
   function wbNote(n) {
     var h = "";
@@ -1529,7 +1516,6 @@ tr.kon td { font-weight: 700; }
       });
       h += "</table>";
       if (!hover) h += routeNote();
-      if (!hover) h += kindShares(i);
     }
     el.innerHTML = h;
   }
@@ -1588,8 +1574,6 @@ tr.kon td { font-weight: 700; }
   // a picked block stays picked across trip types, its new route cross-fading in; All trip types clears it
   $("kind").addEventListener("change", function (e) { S.kind = e.target.value; S.rm = null; modeOptions(); if (S.kind !== "all" && !S.mode) S.mode = "best"; if (S.kind === "all") S.sel = null; S.spSel = null; render(); if (S.sel != null) loadRoute(S.sel); });
   function pickRoute(e) {
-    var tk = e.target.closest && e.target.closest("tr[data-kk]");
-    if (tk) { if (tk.dataset.kk !== S.kind) { S.kind = tk.dataset.kk; S.rm = null; S.spSel = null; modeOptions(); $("kind").value = S.kind; render(); if (S.sel != null) loadRoute(S.sel); } return true; }
     var tr = e.target.closest && e.target.closest("tr[data-rm]"); if (!tr) return false; S.rm = tr.dataset.rm; drawRoute(); card(S.sel); syncURL(); return true;
   }
   $("panel").addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && pickRoute(e)) e.preventDefault(); });

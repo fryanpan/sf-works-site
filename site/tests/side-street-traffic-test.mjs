@@ -22,6 +22,10 @@ const DIR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const html = fs.readFileSync(path.join(DIR, "page.html"), "utf8");
 const D = JSON.parse(fs.readFileSync(path.join(DIR, "data.json"), "utf8"));
 
+// Bryan, 2026-12-07, on the doc embed: "it's still short". A doc frame stays at the board's 320px default unless the
+// page posts its height, so the page must post {type: "sfworks:height"} with its block name.
+assert.match(html, /parent\.postMessage\(\{ type: "sfworks:height", block: [^}]*"side-street-traffic", height: h \}/, "the page doesn't post its height to a doc frame");
+
 const src = html.match(/\/\/ BEGIN blockStyle[^\n]*\n([\s\S]*?)\n\s*\/\/ END blockStyle/);
 assert.ok(src, "page.html has no blockStyle() between its BEGIN and END markers");
 const blockStyle = new Function(src[1] + "\nreturn blockStyle;")();

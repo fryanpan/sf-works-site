@@ -350,6 +350,9 @@ export const BROWSER = `
   }
   function create(el, opts) {
     if (!supported()) { fallback(el); return null; }
+    // a map with the site's title on it (MAP_CSS .map-title, in the map's box or a wrapper up to two levels up)
+    for (var up = el.parentNode, k = 0; up && up.querySelector && k < 3; up = up.parentNode, k++)
+      if (up.querySelector(".map-title")) { el.classList.add("sf-titled"); break; }
     var map = new maplibregl.Map({
       container: el, style: style(), bounds: opts.bounds, fitBoundsOptions: { padding: opts.padding ? opts.padding() : 0 },
       attributionControl: false, cooperativeGestures: cooperative(opts),
@@ -447,13 +450,23 @@ export const BROWSER = `
   }
   window.sfMap = { create: create, viewFrom: viewFrom, viewTo: viewTo, keepView: keepView, decode: decode, points: points, features: features, collection: collection, grow: grow, growAt: growAt,
     token: token, under: under, unitPx: unitPx, near: near, screenBox: screenBox, fallback: fallback };
+  // A page-layout tool's title on its map (MAP_CSS .map-title with data-site-share): the h1 and the masthead's Share
+  // go in one row, and the page's "Data updated" line, set right after the h1, follows it.
+  function titleShare() {
+    var box = document.querySelector(".map-title[data-site-share]"), h1 = box && box.querySelector("h1");
+    if (!h1 || h1.parentNode.classList.contains("map-title-row")) return;
+    var row = document.createElement("div"), sw = document.querySelector(".masthead .share-wrap");
+    row.className = "map-title-row"; box.insertBefore(row, h1); row.appendChild(h1); if (sw) row.appendChild(sw);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", titleShare); else titleShare();
 })();`;
 
 /** The site's map controls and messages, over MapLibre's own stylesheet. */
 export const MAP_CSS = `<style>
 .glmap { position: relative; background: var(--raised); border-radius: 4px; overflow: hidden; }
 .glmap .maplibregl-ctrl-group button { width: 32px; height: 32px; }
-.glmap .sf-reset button { width: auto; padding: 0 9px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--ink); }
+/* Reset is as wide as its word on every site map, .glmap or not (a narrower button clips it at the map's edge). */
+.maplibregl-ctrl-group.sf-reset button, .glmap .sf-reset button { width: auto; padding: 0 9px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--ink); }
 .glmap .maplibregl-ctrl-attrib { font-size: 0.68rem; }
 .glmap .maplibregl-cooperative-gesture-screen { font-size: 0.95rem; }
 /* Phones: the + / − / Reset buttons in one small row, as the SVG maps had
@@ -477,27 +490,34 @@ export const MAP_CSS = `<style>
 .glmap .sf-glogo img { height: 18px; width: auto; display: block; }
 /* A full-screen map tool's title, set on the map itself (Bryan, 2026-12-06: "move the 'Walking and Biking Comfort
    Map' to the top of the map -- make that standard for all maps to put the title bigger and in the map itself"): the
-   h1 large with a white halo and no card, Share beside it, a line or two of subtitle under it. The page places the
+   h1 large with a white halo and no card, a line or two of subtitle under it, and Share in the map's top right
+   corner (Bryan, same day: "move it to top right and move reset and +- controls to bottom right on desktop"), so the
+   map's zoom and Reset buttons go to its bottom right (create() marks a map with a title sf-titled). The page places the
    .map-title box over its map (position it inside the map's positioned wrapper); drags pass through it except on
    Share and the label. Markup: mapTitle() below, or the same classes in a generator's template. */
-.map-title { position: absolute; z-index: 3; top: 8px; left: 12px; right: 56px; pointer-events: none; color: var(--ink, #1d232b); }
-.map-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.map-title { position: absolute; z-index: 3; top: 10px; left: 10px; right: 10px; pointer-events: none; color: var(--ink, #1d232b); }
+.map-title-row { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
+.map-title-row > h1 { flex: 1 1 auto; min-width: 0; }
+.map-title-row > .map-share, .map-title-row > .share-wrap { flex: none; margin-left: auto; }
+/* the zoom and Reset buttons, at the bottom right above the credit line */
+.sf-titled .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
+/* Two rows, one 6 px gap: the h1 with its Early preview label, a small quiet pill on the same baseline; then one
+   smaller grey line, the data date. A hint line has no place here. */
 .map-title h1 { font: 700 26px/1.15 Archivo, system-ui, sans-serif; margin: 0; }
 .map-title h1, .map-title p { text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff, 0 0 12px rgba(255,255,255,0.9); }
-.map-title p { margin: 3px 0 0; font-size: 13px; }
-.map-title .early-preview { text-shadow: none; }
+.map-title h1 .early-preview { vertical-align: baseline; margin-left: 10px; font-size: 11px; font-weight: 500; line-height: 1.5; padding: 0 7px; background: rgba(255,255,255,0.85); text-shadow: none; }
+.map-title p { margin: 6px 0 0; font-size: 13px; line-height: 1.3; color: var(--muted, #59626f); }
+.map-title .map-hint { display: none; }
 .map-title .early-preview, .map-title button, .map-title a, .map-title .share-wrap { pointer-events: auto; }
 .map-title .share-wrap { position: relative; display: flex; gap: 8px; }
 .map-share { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--grey-dark, #4a4f57); border-radius: 6px; background: var(--paper, #fff); color: var(--ink, #1d232b); cursor: pointer; }
 .map-share:focus-visible { outline: 3px solid var(--seq-3, #2f7d76); outline-offset: 2px; }
 @media (max-width: 760px) {
-  /* The title, its label and Share run as one paragraph, so the label and Share share its second line. */
-  .map-title { top: 6px; left: 8px; right: 8px; }
-  .map-title-row { display: block; }
-  .map-title h1 { display: inline; font-size: 20px; }
-  .map-title .map-share { margin-left: 6px; padding: 3px 10px; font-size: 12px; vertical-align: 0.1em; }
-  .map-title p { font-size: 12px; margin-top: 1px; }
-  .map-title .map-hint { display: none; }
+  .map-title { top: 8px; left: 8px; right: 8px; }
+  .map-title h1 { font-size: 20px; }
+  .map-title h1 .early-preview { margin-left: 6px; }
+  .map-title .map-share { padding: 3px 10px; font-size: 12px; }
+  .map-title p { font-size: 12px; margin-top: 4px; }
 }
 .glmap-off { display: flex; align-items: center; justify-content: center; }
 .glmap-msg { margin: 0; padding: 16px; max-width: 32em; text-align: center; color: var(--muted); font-size: 0.9rem; }

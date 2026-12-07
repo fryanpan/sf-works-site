@@ -25,7 +25,77 @@ JNI_CHECK = "-Xcheck:jni"
 META = {}   # median_riding_itineraries(adjust=...): (from id, to id) -> the medians and coverage of the last call
 WALK_CAP = None   # median_riding_itineraries(walk_cap=...): minutes the walk to and from stops is searched, a test only
 JAVA_SUPPLIER = True   # McRaptor's per-state list supplier in Java (java_list_supplier()); False: r5py's Python callback
+STAY_ON = True   # median_riding_itineraries(): a last ride stays on to its best stop (stay_on()); False: r5py's options as is
+PICK_VERSION = "stay-on-1"   # what the option set is built by, for the itinerary cache key (convenience-map.py itin_key())
+STATS = {"options": 0, "moved": 0}   # riding options seen and last rides moved by stay_on(), in this process
 _SUPPLIERS = {}
+
+
+class State:
+    """A McRaptor state copied into Python, field for field, so stay_on() can move a ride's alighting stop."""
+    __slots__ = ("back", "time", "boardTime", "pattern", "trip", "stop", "boardStopPosition", "alightStopPosition")
+
+    def __init__(self, s, back):
+        self.back = back
+        for f in self.__slots__[1:]:
+            setattr(self, f, int(getattr(s, f)))
+
+
+def _copy_chain(state):
+    chain = []
+    while state is not None:
+        chain.append(state)
+        state = state.back
+    back = None
+    for s in reversed(chain):
+        back = State(s, back)
+    return back
+
+
+def stay_on(state, patterns, egress_secs):
+    """A final state whose last ride gets off before a later stop on the same vehicle trip that reaches the
+    destination sooner, with that ride moved to the best such stop; else the state itself. (state, (old alight
+    position, new) or None).
+
+    r5py keeps one final state per departure minute, the last one McRaptor lists, and McRaptor's suboptimal list holds
+    paths it would never pick: on 6 December 2026, from a frontage point of block 060750258001001 to Balboa Park at
+    8 AM, eight of its twelve riding options took the 29 to Ocean Ave & Cayuga Ave and walked 12.8 minutes, though
+    every 29 trip there goes on to Ocean Ave & I-280 On Ramp, two minutes on and a 2.2 minute walk from the station.
+    Nobody rides that way, so the option is the same bus to the better stop: the stop on the rest of the trip, where
+    dropping off is allowed and the egress search reached, with the earliest arrival plus walk; ties keep the stop R5
+    chose. Only the last ride moves: a ride that ends in a transfer is left as R5 built it.
+    egress_secs is {mode: {stop: seconds}}, patterns R5's trip patterns (stops, dropoffs, tripSchedules' arrivals)."""
+    ride = state.back if state is not None and state.stop == -1 else None
+    if ride is None or ride.pattern == -1 or ride.back is None or ride.trip < 0:
+        return state, None
+    p = patterns[ride.pattern]
+    if p.hasFrequencies:
+        return state, None
+    arr = [int(x) for x in p.tripSchedules[ride.trip].arrivals]
+    pos = int(ride.alightStopPosition)
+    if arr[pos] != int(ride.time):   # not the trip this state rode: leave it as R5 built it
+        return state, None
+    stops = [int(x) for x in p.stops]
+
+    def walk(stop):
+        secs = [v[stop] for v in egress_secs.values() if stop in v]
+        return min(secs) if secs else None
+    if walk(stops[pos]) is None:
+        return state, None
+    best_t, best_k = arr[pos] + walk(stops[pos]), None
+    for k in range(pos + 1, len(stops)):
+        e = walk(stops[k])
+        if e is None or str(p.dropoffs[k]) == "NONE":
+            continue
+        if arr[k] + e < best_t:
+            best_t, best_k = arr[k] + e, k
+    if best_k is None:
+        return state, None
+    new = _copy_chain(state)
+    r = new.back
+    r.stop, r.time, r.alightStopPosition = stops[best_k], arr[best_k], best_k
+    new.time = best_t
+    return new, (pos, best_k)
 
 
 def java_list_supplier(minutes):
@@ -152,7 +222,9 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
     _itins() picks: of the options that ride (any leg not WALK), the median by door-to-door minutes, ties to the lower
     option number. The rows of that option are the ones DetailedItineraries would return for it, so _itins() reads the
     same minutes and legs; the other options are never turned into legs, and the direct walk (which _itins() skips) is
-    not routed.
+    not routed. With STAY_ON (the default), each option's last ride first stays on to the stop where the same bus
+    reaches the destination soonest (stay_on()), so the options differ from r5py's there; r5-fast-check.py turns it
+    off to compare against unpatched r5py.
 
     With adjust (tools/travel/muni-actual-waits.py's Adjuster), each riding option's minutes also get its rides'
     measured excess waits and crowding, and the option kept is the median by schedule + excess wait + crowding at the
@@ -256,6 +328,10 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                         return False
                 return True
             for _dep, state in final.items():
+                if STAY_ON:   # a last ride gets off where the same bus gets there soonest
+                    state, moved = stay_on(state, tl.trip_patterns, egress_secs)
+                    STATS["options"] += 1
+                    STATS["moved"] += moved is not None
                 key, travel, wait, riding, rides, nums = [], [], [], False, [], []
                 s = state
                 while s:

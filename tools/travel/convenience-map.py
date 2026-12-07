@@ -2131,12 +2131,16 @@ def same_pairs(jobs):
 
 def itin_key(a, depart, window=None, walk_max=None, adjust_key=None):
     """What an itinerary depends on besides its two points: the OSM and GTFS files' bytes, the departure, the window
-    and the walk limits, and the measured waits and crowding it was picked by (muni_adjust_key())."""
+    and the walk limits, the measured waits and crowding it was picked by (muni_adjust_key()), and how R5's options are
+    built (lib/r5_fast.py PICK_VERSION, when the fast path routes them)."""
     import hashlib
     h = hashlib.sha256()
     for f in (a.osm, a.gtfs):
         h.update(pathlib.Path(f).read_bytes())
     h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, LIMIT_MIN, R5_WALK_KMH, adjust_key]).encode())
+    from lib import r5_fast
+    if r5_fast.STAY_ON and not os.environ.get("R5_ORIG"):
+        h.update(r5_fast.PICK_VERSION.encode())
     return h.hexdigest()
 
 

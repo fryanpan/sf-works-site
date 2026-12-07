@@ -363,6 +363,13 @@ export const BROWSER = `
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     });
     el.sfGL = map; // for a page script or a test that needs the map behind an element
+    // In a board doc's frame the plain wheel scrolls the doc: the frame is as tall as its page, so a wheel the map
+    // took never reached the doc (Bryan, 2026-12-07: "Scroll is a bit broken when I try to scroll inside the map?").
+    // Ctrl or Cmd with the wheel, and a trackpad pinch (which sends Ctrl), still zoom. Touch keeps the board's own
+    // "Tap to interact" guard, so cooperativeGestures stays off there.
+    if (gated() && el.addEventListener) el.addEventListener("wheel", function (e) {
+      if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
+    }, true);
     map.once("load", function () { map.sfLoaded = true; });
     var drop = map.remove; map.remove = function () { map.sfGone = true; return drop.apply(map, arguments); };
     // The credit line goes in before any other control, so it sits at the very foot.

@@ -284,8 +284,8 @@ ${cite("Speed", "speed", [SRC_511])}
 
 <h3 class="sec" id="crowding">Crowding</h3>
 ${data.crowdByHour?.hours?.length ? `<h4 class="sub" id="crowd-hours">Buses are most crowded in the afternoon rush</h4>
-${sameDays ? "" : `<p class="key-line">SFMTA's live occupancy readings, all lines, ${crowdDays(data.crowdByHour)}.</p>`}
-<figure class="muni-fig">${both((W) => levelsChart(data.crowdByHour.hours, W, { label: "All Muni buses" }))}</figure>
+<p class="key-line">SFMTA's live occupancy readings on every bus line, the busier direction of each line each hour${sameDays ? "" : `, ${crowdDays(data.crowdByHour)}`}.</p>
+<figure class="muni-fig">${both((W) => levelsChart(data.crowdByHour.hours, W, { label: "Muni buses, the busier direction of each line" }))}</figure>
 ${cite("Crowding", "hours", [SRC_511])}` : `<p>No live crowding readings yet.</p>`}
 
 <h4 class="sub" id="crowd-map">Crowded routes during rush hours</h4>

@@ -605,6 +605,31 @@ function okLab(css) {
 }
 const okL = (css) => okLab(css)[0];
 const okH = (css) => { const [, a, b] = okLab(css); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
+// Walking draws the intersections alone, biking the streets and intersections (Bryan, 2026-12-06: "On walking mode,
+// all the streets are basically fine, so they're useless information. Just show intersections and don't show
+// streets"), and the mode survives the URL.
+async function comfortWalkCorners(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const drawn = () => page.evaluate(async () => {
+    const map = document.getElementById("map").sfGL;
+    map.jumpTo({ center: [-122.4194, 37.7599], zoom: 15.5 });
+    await new Promise((ok) => map.once("idle", ok));
+    const n = (id) => (map.getLayoutProperty(id, "visibility") === "none" ? 0 : map.queryRenderedFeatures({ layers: [id] }).length);
+    return { walk: n("walk"), bike: n("bike"), corners: n("corners"), menu: !document.getElementById("lay").closest("label").hidden };
+  });
+  for (const m of ["walk", "bike"]) {
+    await page.goto(BASE + comfort.path + "/?mode=" + m);
+    await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+    const r = await drawn();
+    if (m === "walk") check(r.walk === 0 && r.bike === 0 && r.corners > 0 && !r.menu, `${prof.label}: walking draws intersections only, no streets, no Map menu (${r.walk} blocks, ${r.corners} corners)`);
+    else check(r.bike > 0 && r.corners > 0 && r.menu, `${prof.label}: biking draws streets and intersections (${r.bike} blocks, ${r.corners} corners)`);
+    check(new URL(page.url()).searchParams.get("mode") === (m === "walk" ? null : "bike") || new URL(page.url()).searchParams.get("mode") === m, `${prof.label}: the mode stays in the URL (${page.url()})`);
+  }
+  check(!errors.length, `${prof.label} comfort walk/bike: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
 async function comfortScale(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -848,6 +873,7 @@ for (const name of which) {
   await periodHours(browser, prof);
   await comfortLayers(browser, prof);
   if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);
+  await comfortWalkCorners(browser, prof);
   await comfortScale(browser, prof);
   await comfortCornerRatings(browser, prof);
   await comfortStreetView(browser, prof);

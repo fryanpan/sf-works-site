@@ -68,11 +68,31 @@ const keysSrc = grab(/function keys\(\) \{[\s\S]*?\n  \}/, "keys()");
 for (const level of [0, 3]) {
   const els = {};
   const document = { getElementById: (id) => (els[id] = els[id] || { id, hidden: false, innerHTML: "", textContent: "" }) };
-  vm.runInNewContext(keysSrc + "\nkeys();", { document, COLORS: S.COLORS, lay: "both", topLay: "comfort", mode: "walk", level, scaleLegend() {} });
+  vm.runInNewContext(keysSrc + "\nkeys();", { document, COLORS: S.COLORS, lay: "both", topLay: "comfort", mode: "walk", level, scaleLegend() {}, drawn: () => "both" });
   const items = els["key-corners"].innerHTML.match(/<li>[\s\S]*?<\/li>/g) || [];
   assert.equal(items.length, 1, `level ${level}: the corners' legend has one item (${items.length})`);
   assert.match(items[0], /Intersection<\/li>$/, "named Intersection");
   assert.ok(!/Not scored|Signal|Corner/.test(els["key-corners"].innerHTML), `level ${level}: no Corner, Signal or Not scored entries`);
 }
+// Walking draws the corners alone (Bryan, 2026-12-06: "On walking mode, all the streets are basically fine, so they're
+// useless information. Just show intersections and don't show streets"); biking draws streets and corners, as the
+// Map menu picks. drawn() and setMode() run against a stub map and page.
+const modeSrc = grab(/function drawn\(\) \{[^\n]*\}/, "drawn()") + "\n" + grab(/function setMode\(m\) \{[\s\S]*?\n  \}/, "setMode()");
+const visible = (m, lay) => {
+  const vis = {}, els = {};
+  const map = { getLayer: () => true, setLayoutProperty: (id, k, v) => { if (k === "visibility") vis[id] = v; } };
+  const document = { getElementById: (id) => (els[id] = els[id] || { id, hidden: false, style: {}, checked: false, value: "", parentNode: { hidden: false }, setAttribute() {} }) };
+  const noop = () => {};
+  vm.runInNewContext(modeSrc + "\nsetMode(M);", { M: m, mode: "walk", lay, topLay: "comfort", map, document, picked: null, injuryMode: noop, applyCornerStyle: noop, applyLevel: noop, keys: noop, select: noop, empty: noop, writeUrl: noop });
+  return { ...vis, menu: !els.lay.parentNode.hidden };
+};
+for (const lay of ["both", "streets", "corners"]) {
+  const w = visible("walk", lay);
+  assert.ok(w.walk === "none" && w.bike === "none", `walking (Map menu "${lay}"): no street layer drawn`);
+  assert.equal(w.corners, "visible", `walking (Map menu "${lay}"): the intersections are drawn`);
+  assert.equal(w.menu, false, "walking: the Map menu is hidden");
+}
+const bk = visible("bike", "both");
+assert.ok(bk.bike === "visible" && bk.corners === "visible" && bk.walk === "none" && bk.menu, "biking: streets and intersections both drawn, and the Map menu shown");
 assert.equal(fs.readFileSync(path.join(ROOT, "site", "data", "comfort-map", "page.html"), "utf8"), tpl, "the site's comfort page.html is the generator's template");
 console.log("comfort-scale-test: ok");

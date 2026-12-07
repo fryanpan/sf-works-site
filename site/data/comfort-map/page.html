@@ -33,6 +33,7 @@ h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
    menu, so the menu takes the column's whole width, and on a laptop (a 262 px column, 13 px type) each period, in its
    weekday or weekend group, fits on one line with room for a wider fallback font. */
 .dsel.when { display: block; }
+.dsel[hidden] { display: none; }
 .dsel.when select { display: block; width: 100%; margin-top: 3px; white-space: nowrap; text-overflow: ellipsis; }
 @media (min-width: 761px) { .dsel.when select { font-size: 13px; } }
 .todh { font-size: 12px; color: var(--grey-dark); margin: -6px 0 10px 44px; }
@@ -573,15 +574,21 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     };
   }
 
+  // What the map draws for the mode: walking draws the corners alone (Bryan, 2026-12-06: "On walking mode, all the
+  // streets are basically fine, so they're useless information. Just show intersections and don't show streets"), so
+  // the Map menu is hidden there; biking draws what the menu picks (lay). lay itself is kept, for the biking map and
+  // the URL.
+  function drawn() { return mode === "walk" ? "corners" : lay; }
   function setMode(m) {
     mode = m;
+    document.getElementById("lay").parentNode.hidden = m === "walk";
     document.getElementById("m-walk").setAttribute("aria-pressed", m === "walk");
     document.getElementById("m-bike").setAttribute("aria-pressed", m === "bike");
     if (!map || !map.getLayer("walk")) return;
-    var streets = lay !== "corners" && topLay === "comfort";
+    var streets = drawn() !== "corners" && topLay === "comfort";
     map.setLayoutProperty("walk", "visibility", m === "walk" && streets ? "visible" : "none");
     map.setLayoutProperty("bike", "visibility", m === "bike" && streets ? "visible" : "none");
-    map.setLayoutProperty("corners", "visibility", lay !== "streets" && topLay === "comfort" ? "visible" : "none");
+    map.setLayoutProperty("corners", "visibility", drawn() !== "streets" && topLay === "comfort" ? "visible" : "none");
     injuryMode();
     // The BCI layer and its checkbox are for biking only (Bryan, 2026-11-30).
     document.getElementById("lb-bci").style.display = m === "bike" ? "" : "none";
@@ -678,11 +685,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   fullLink();
 
   function keys() {
-    document.getElementById("cstyle").hidden = lay === "streets" || topLay !== "comfort";
+    document.getElementById("cstyle").hidden = drawn() === "streets" || topLay !== "comfort";
     document.getElementById("key-title").textContent = (mode === "walk" ? "Walking" : "Biking") + ": % of people comfortable";
     scaleLegend();
     var top = COLORS[COLORS.length - 1];
-    document.getElementById("key-corners").hidden = lay === "streets";
+    document.getElementById("key-corners").hidden = drawn() === "streets";
     // one entry for the corners (Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just show one legend
     // item for intersection."); the marks themselves still show signals and unscored corners
     document.getElementById("key-corners").innerHTML = '<li><span class="dot" style="background:' + top + '"></span>Intersection</li>';
@@ -928,9 +935,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
 
   function hit(pt) {
-    var c = lay === "streets" ? [] : sfMap.near(map, pt, ["corners"]);
+    var c = drawn() === "streets" ? [] : sfMap.near(map, pt, ["corners"]);
     if (c.length) return { kind: "corner", k: c[0].properties.k };
-    var f = lay === "corners" ? [] : sfMap.near(map, pt, [mode]);
+    var f = drawn() === "corners" ? [] : sfMap.near(map, pt, [mode]);
     if (f.length) return { kind: "block", i: f[0].properties.i };
     return null;
   }

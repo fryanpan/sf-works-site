@@ -166,12 +166,14 @@ const CSS = `<style>
 @media (max-width: 900px) {
   .bp { grid-template-columns: 1fr; width: auto; margin-left: 0; gap: 8px; }
   .bp-ctl, .bp-res { display: contents; }
-  .bp-head { order: 0; } .bp-slide { order: 1; } .bp-mapwrap { order: -1; } .bp-split { order: 3; } .bp-list { order: 4; } .bp-adv { order: 5; }
+  .bp-head { order: 0; } .bp-slide { order: 1; } .bp-mapwrap { order: 2; } .bp-split { order: 3; } .bp-list { order: 4; } .bp-adv { order: 5; }
   .bp-slide .bp-l { margin-top: 4px; }
   .bp-what { font-size: 0.85rem; }
   .bp-map { height: 50vh; }
   .bp-main { font-size: 2rem; }
   .bp-switch button { padding: 8px 14px; }
+  /* the map comes first, with the page's title on it */
+  .bp-mapwrap { order: -1; }
   .bp-title { right: 8px; }
   /* the map's buttons go to its bottom right, clear of the title */
   .bp-mapwrap .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }

@@ -82,7 +82,10 @@ td.v { font-variant-numeric: tabular-nums; }
 .k.modelled { background: var(--seq-2-soft); color: #6d5426; }
 .k.default { background: #eceef1; color: var(--grey-dark); }
 .mly-f { aspect-ratio: 4 / 3; background: var(--raised); border-radius: 4px; overflow: hidden; margin: 4px 0 6px; }
+.mly-f { position: relative; }
 .mly-f iframe { width: 100%; height: 100%; border: 0; display: block; }
+/* the photo's capture date, over the image's bottom left */
+.mly-d { position: absolute; left: 8px; bottom: 8px; z-index: 1; pointer-events: none; padding: 2px 7px; border-radius: 4px; background: rgba(17, 17, 17, .72); color: #fff; font: 600 12px/1.4 system-ui, sans-serif; }
 .mly-bs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
 .mly-b { font: inherit; font-size: 12px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .mly-b[aria-pressed="true"] { border-color: var(--grey-dark); background: var(--raised); font-weight: 600; }
@@ -102,6 +105,21 @@ details.inp .src { margin-top: 2px; }
 details.more { margin: 8px 0 10px; }
 details.more > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); padding: 4px 0; }
 details.more table { margin-top: 4px; }
+/* the corner panel's crossings: one row each, the street and its share; open, the reasons as label and value lines */
+details.xing { border-top: 1px solid var(--rule); }
+details.xing:last-of-type { border-bottom: 1px solid var(--rule); }
+details.xing > summary { display: flex; align-items: baseline; gap: 8px; cursor: pointer; list-style: none; padding: 6px 2px; font-size: 13.5px; }
+details.xing > summary::-webkit-details-marker { display: none; }
+details.xing > summary::before { content: "▸"; width: 1em; flex: none; color: var(--accent); font-weight: 700; }
+details.xing[open] > summary::before { content: "▾"; }
+details.xing > summary:hover { background: var(--raised); }
+details.xing > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+details.xing .xn { flex: 1; min-width: 0; }
+details.xing .xv { font-variant-numeric: tabular-nums; white-space: nowrap; }
+details.xing.hard > summary { font-weight: 700; }
+details.xing dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 0 0 8px 1.4em; font-size: 12px; }
+details.xing dt { color: var(--muted); }
+details.xing dd { margin: 0; }
 .aboutlink { font-size: 12px; margin: 0 0 10px; }
 dialog#about { max-width: 640px; width: calc(100% - 24px); max-height: 85vh; border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; color: var(--ink); }
 dialog#about::backdrop { background: rgba(0,0,0,.3); }
@@ -263,7 +281,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   </ul>
   <p>District outlines are the city's current Supervisor Districts, drawn in the 2022 redistricting (<a href="https://data.sfgov.org/d/cqbw-m5m3" target="_blank" rel="noopener">DataSF cqbw-m5m3</a>).</p>
   <h2>Street imagery</h2>
-  <p>Mapillary photos that show the spot come first: at a corner, ones taken 15 to 100 ft away and aimed within 45° of it; on a block, ones taken on the block and pointing along it, within 30°. 360° photos always count. The others follow, one per sequence, else the nearest within 250 ft. On the map the blue dot and cone are where the photo was taken and which way it looks; the small dots are the alternates. Where the newest photo near the spot is more than four years old, the panel gives its date and a link to Google Street View there instead.</p>
+  <p>Mapillary photos that show the spot come first: at a corner, ones taken 15 to 100 ft away and aimed within 45° of it; on a block, ones taken on the block and pointing along it, within 30°. 360° photos always count. The others follow, one per sequence, else the nearest within 250 ft. On the map the blue dot and cone are where the photo was taken and which way it looks; the small dots are the alternates.</p>
   <p class="meta" id="about-commit"></p>
 </dialog>
 <script>
@@ -1002,12 +1020,13 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var placed = [];
     // A label nudged out along its leg until it clears the labels already placed (sizes in pixels).
     var lab = function (p, u, t, s, b, f) {
+      var w = 4 * t.length + 4;   // half the label's width in pixels, about
       for (var n = 0; n < 6; n++) {
-        var hit = placed.some(function (q) { return Math.abs(q[0] - p[0]) / f < 34 && Math.abs(q[1] - p[1]) / f < 16; });
+        var hit = placed.some(function (q) { return Math.abs(q[0] - p[0]) / f < q[2] + w && Math.abs(q[1] - p[1]) / f < 16; });
         if (!hit) break;
         p = at(p, u, 12 * f);
       }
-      placed.push(p);
+      placed.push([p[0], p[1], w]);
       F.push({ type: "Feature", properties: { s: s, b: b, t: t }, geometry: { type: "Point", coordinates: toLL(p) } });
     };
     if (cd) {
@@ -1025,14 +1044,13 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         var x = S.s[r[1]];
         if (!(x in by) || (v >= 0 && (by[x] < 0 || v < by[x]))) by[x] = v;
       });
-      var lo = Math.min.apply(null, Object.keys(by).map(function (x) { return by[x] >= 0 ? by[x] : Infinity; })), done = {};
+      var lo = Math.min.apply(null, Object.keys(by).map(function (x) { return by[x] >= 0 ? by[x] : Infinity; }));
       legsAt(k).forEach(function (i) {
         var x = bname(i);
         if (!(x in by)) return;
         var u = outDir(i, k), n = [-u[1], u[0]], M = at(C, u, H + 8 * f), v = by[x], b = v >= 0 && v === lo ? 1 : 0;
         line([at(M, n, -13 * f), at(M, n, 13 * f)], v, b);
-        if (!done[x]) lab(at(C, u, H + 30 * f), u, v >= 0 ? pc(v) : "No score", v, b, f);   // one label per street crossed
-        done[x] = 1;
+        lab(at(C, u, H + 30 * f), u, short(x), v, b, f);   // every bar names its street; the share prints in the panel only
       });
     }
     map.getSource("moves").setData(sfMap.collection(F));
@@ -1116,131 +1134,98 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 
 
 
-  // One crossing's inputs, collapsed: HCM figures at a signal, gap wait elsewhere.
-  function inputsHtml(x, r, label) {
-    var f = (x && x[3]) || {}, n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); }, L = [];
-    L.push("Crossed street " + (r[3] == null ? "has no traffic figure" : r[10] ? "no traffic count: scored as the average counted street of its kind (" + fmt(r[3]) + " cars an hour is that kind's median)" : fmt(r[3]) + " cars an hour") + " · " + r[2] + " lanes");
+  // One crossing's reasons, as short label and value lines (Bryan, 2026-12-06: "show the % shows up there, plus
+  // reasons why when expanded"): the control, traffic, lanes and speed, then the figure the model leans on most.
+  function reasons(x, r, st) {
     if (!x) x = [sid0, null, null, 0];
-    if (f.corner_control && f.corner_control !== "signal") {   // scored on its own traffic (lib/comfort.py crossing())
-      var CT = {all_way: "all-way stop", side_stop: "stopped side street", uncontrolled: "no control"};
-      L.push("Scored on this crossing's own traffic, " + CT[f.corner_control] + (f.corner_control === "all_way" && mode === "walk" ? ", scored like a signal and never below the same crossing with no stop sign" : ""));
-    }
-    if (S.s[x[0]] === "signal" && f.score != null) {
-      L.push("Highway Capacity Manual " + (f.approach_vph != null ? "bike" : "walking") + " score " + n(f.score, 2));
-      L.push(n(f.width_ft) + " ft crossed" + (f.width_src === "row" ? " (curb data)" : " (from lanes)"));
-      if (f.approach_vph != null) {
-        L.push(n(f.n15 * 4) + " cars an hour per lane on the street ridden");
-        var bl = f.bike_lane_frac || 0;
-        L.push(bl >= 0.99 ? "Bike lane on the approach" : bl > 0 ? "Bike lane on " + n(bl * 100) + "% of approach directions" : "No bike lane on the approach");
-      } else {
-        L.push(n(f.lanes) + " lanes, " + fmt(Math.round(f.vph || 0)) + " cars an hour" + (f.vol_src === "class" ? " (no traffic count: street-class median)" : ""));
-        L.push("85% of drivers at or under " + n(f.s85) + " mph" + (f.s85_src === "count" ? " (counted)" : " (from limit)"));
-        L.push(n((f.senior_cant || 0) * 100) + "% of older walkers can't finish in the walk time");
-        L.push(n((f.hcm_share || 0) * 100) + "% before taking out older walkers who can't finish");
-      }
-    } else if (S.s[x[0]] === "stop" && f.isi != null) {
-      L.push("FHWA Ped ISI " + n(f.isi, 2) + " (stop sign, " + n(f.lanes) + " lanes)");
-      L.push("85% of drivers at or under " + n(f.s85) + " mph" + (f.s85_src === "count" ? " (counted)" : f.s85_src === "mixed" ? " (counted on part, limit on the rest)" : " (limit)"));
-      L.push("Traffic volume doesn't enter at a stop");
-    } else {
-      if (x[2] != null) L.push("Gap wait " + (x[2] > 600 ? "over 10 min" : Math.round(x[2]) + " s"));   // HCM's mean wait grows without bound
-      L.push(r[4] + " mph limit");
-    }
-    return '<details class="inp"><summary>' + esc(label) + "</summary>" + L.map(function (t) { return '<span class="src">' + esc(t) + "</span>"; }).join("") + "</details>";
+    var f = x[3] || {}, ctl = S.s[x[0]], n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); }, L = [];
+    var allWay = f.corner_control === "all_way" || (ctl === "stop" && st === "stop");
+    L.push(["Control", ctl === "signal" ? "Signal" : allWay ? "All-way stop" : ctl === "stop" || f.corner_control === "side_stop" ? "Stop sign" : "None"]);
+    L.push(["Traffic", r[3] == null ? "No figure" : fmt(r[3]) + " cars an hour" + (r[10] ? " (no count: typical for its kind)" : "")]);
+    L.push(["Lanes", String(r[2])]);
+    L.push(["Speed", f.s85 != null ? "85% of drivers at or under " + n(f.s85) + " mph" + (f.s85_src === "count" ? " (counted)" : "") : r[4] + " mph limit"]);
+    if (ctl === "signal" && f.score != null) {
+      if (f.width_ft != null) L.push(["Width", n(f.width_ft) + " ft crossed"]);
+      if (f.approach_vph != null) { var bl = f.bike_lane_frac || 0; L.push(["Bike lane", bl >= 0.99 ? "On the approach" : bl > 0 ? "On " + n(bl * 100) + "% of approaches" : "None on the approach"]); }
+      else if (f.senior_cant != null) L.push(["Walk time", n(f.senior_cant * 100) + "% of older walkers can't finish"]);
+    } else if (x[2] != null && ctl !== "stop") L.push(["Gap wait", x[2] > 600 ? "Over 10 min" : Math.round(x[2]) + " s"]);   // HCM's mean wait grows without bound
+    return L;
   }
 
-
   var sid0 = -1;
-  // The corner panel (Bryan, 2026-12-01): the crossing that sets the score, then the others folded away, one per street
-  // crossed: "Riding across Noe, along Ford", "Crossing Noe, walking along Ford".
+  // The corner panel (Bryan, 2026-12-06): one row per street crossed, the street and its share comfortable, the
+  // hardest first; a row opens to its reasons. The share prints here only, not on the map's bars.
   function cornerPanel(k, cd, pt) {
     var rows = cd.r;
     var c = D.c, st = c.states[c.state[k]], streets = {};
     rows.forEach(function (r) { streets[S.s[r[0]]] = 1; streets[S.s[r[1]]] = 1; });
     var names = Object.keys(streets).filter(Boolean).sort().map(title);
     var w = c.walk[k], b = c.bike[k], mine = mode === "walk" ? w : b;
-    var h = backBtn() + "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal") + ", node " + c.node[k] + "</p>";
+    var h = backBtn() + "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal") + "</p>";
     h += mode === "walk" ? bigs(w, b, "comfortable walking", "biking") : bigs(b, w, "comfortable biking", "walking");
     var why = mode === "walk" ? c.why[k] : c.whyb[k];
     if (mine == null && why != null && why >= 0) h += "<p class='meta'><b>" + esc(c.whys[why]) + ".</b></p>";
     h += todNote(null);
     var head = h, img = mly(pt, cd.m, "this corner");
-    // Each move: [label, value per mille or null, value text, inputs html].
+    // Each street crossed: [name, share per mille or null, value text, reasons, a note].
     var M = [];
-    var noScore = function (x) {
-      var ctl = x ? S.s[x[0]] : null;
-      return !x ? "n/a" : ctl === "none" ? "No score" : ctl === "stop" ? (st === "stop" ? "All-way stop, counted as comfortable" : "Cross traffic stops, counted as comfortable") : esc(ctl) + ", no score";
-    };
     if (mode === "bike") {
-      // One row per street crossed, riding straight across it at the lowest share (the bar on the map); a crossing
-      // where the street crossed stops counts as comfortable.
+      // Riding straight across it at the lowest share (the bar on the map); where the street crossed stops, it
+      // counts as comfortable.
       var best = {};
       rows.forEach(function (r) {
         var x = r[7];
         if (!x) return;
-        var v = x[1] != null ? x[1] : S.s[x[0]] === "stop" ? 1000 : null, n = S.s[r[1]];
-        if (!(n in best) || (v != null && (best[n][1] == null || v < best[n][1]))) best[n] = [r, v];
+        var v = x[1] != null ? x[1] : S.s[x[0]] === "stop" ? 1000 : null, nm = S.s[r[1]];
+        if (!(nm in best) || (v != null && (best[nm][1] == null || v < best[nm][1]))) best[nm] = [r, v];
       });
-      Object.keys(best).sort().forEach(function (n) {
-        var r = best[n][0], x = r[7], lab = "Riding across " + short(n) + ", along " + short(S.s[r[0]]);
-        M.push([lab, best[n][1], best[n][1] === 1000 ? noScore(x) : best[n][1] != null ? pc(best[n][1]) : noScore(x), inputsHtml(x, r, lab)]);
+      Object.keys(best).forEach(function (nm) {
+        var r = best[nm][0], x = r[7], v = best[nm][1];
+        M.push([nm, v === 1000 ? null : v, v === 1000 ? "Comfortable" : v != null ? pc(v) : "No score", reasons(x, r, st),
+          v === 1000 ? "Counted as comfortable: cross traffic stops" : null]);
       });
     } else {
-      // One row per street crossed: the crossing trips use with the lowest share, as the bar on the map.
+      // The crossing walking trips use with the lowest share, as the bar on the map.
       var wbest = {};
       rows.forEach(function (r) {
-        var n = S.s[r[1]], used = r[8] === 2, v = used ? r[9] : null, o = wbest[n];
-        if (!o || (used && (!o[1] || (v != null && (o[2] == null || v < o[2]))))) wbest[n] = [r, used, v];
+        var nm = S.s[r[1]], used = r[8] === 2, v = used ? r[9] : null, o = wbest[nm];
+        if (!o || (used && (!o[1] || (v != null && (o[2] == null || v < o[2]))))) wbest[nm] = [r, used, v];
       });
-      Object.keys(wbest).sort().forEach(function (n) {
-        var r = wbest[n][0], x = r[6], used = wbest[n][1], lab = "Crossing " + short(n) + ", walking along " + short(S.s[r[0]]);
-        M.push([lab, used ? r[9] : null, !used ? "Not counted: trips go the easier way round" : r[9] != null ? pc(r[9]) : noScore(x), inputsHtml(x, r, lab)]);
+      Object.keys(wbest).forEach(function (nm) {
+        var r = wbest[nm][0], used = wbest[nm][1], v = used ? r[9] : null;
+        M.push([nm, v, !used ? "Not used" : v != null ? pc(v) : "No score", reasons(r[6], r, st), !used ? "Not counted: trips go the easier way round" : null]);
       });
     }
-    var lo = -1;
-    M.forEach(function (m, j) { if (m[1] != null && (lo < 0 || m[1] < M[lo][1])) lo = j; });
-    h = "";
-    var thing = "crossing";
-    if (lo >= 0) h += "<h2>Hardest " + thing + "</h2><div class='setter'>" + M[lo][3] + "</div>";
-    h += "<p class='meta'>" + (mode === "walk" ? "Each bar on the map marks a crossing that walking trips use, with its share comfortable." :
-      "Each bar on the map marks a street crossed, with the share comfortable riding straight across it.") + (lo >= 0 ? " The bold one sets the score." : "") + "</p>";
-    var rest = M.filter(function (m, j) { return j !== lo; });
-    if (rest.length) {
-      h += "<details class='more'><summary>" + (lo >= 0 ? "Other " : "All ") + thing + "s (" + rest.length + ")</summary><table><tbody>" +
-        rest.map(function (m) { return "<tr><td>" + m[3] + '</td><td class="v">' + m[2] + "</td></tr>"; }).join("") + "</tbody></table></details>";
-    }
+    // The hardest first, then by share, the unscored last.
+    M.sort(function (a, z) { return (a[1] == null) - (z[1] == null) || (a[1] - z[1]) || (a[0] < z[0] ? -1 : 1); });
+    var lo = M.length && M[0][1] != null ? 0 : -1;
+    h = "<h2>Crossings</h2><p class='meta'>% comfortable crossing each street" + (lo >= 0 ? ", hardest first: it sets the corner's score" : "") + ". Tap one for why.</p>";
+    h += M.map(function (m, j) {
+      var lines = (m[4] ? [["Scored", m[4]]] : []).concat(m[3]);
+      return '<details class="xing' + (j === lo ? " hard" : "") + '"><summary><span class="xn">' + esc(short(m[0])) + '</span><span class="xv">' + esc(m[2]) + "</span></summary><dl>" +
+        lines.map(function (l) { return "<dt>" + esc(l[0]) + "</dt><dd>" + esc(l[1]) + "</dd>"; }).join("") + "</dl></details>";
+    }).join("");
     document.getElementById("panel").innerHTML = dv(head, img, h);
     wireMly(); wireBack();
   }
 
   // ---- Mapillary: the images the data step found nearest this spot, in Mapillary's own embed viewer ----
-  // A spot whose newest Mapillary photo is older than this links to Google Street View instead of showing it.
-  var STREET_VIEW_AFTER_YEARS = 4;
   function viewer(at) { return "https://www.mapillary.com/app/?lat=" + at[1].toFixed(6) + "&lng=" + at[0].toFixed(6) + "&z=17"; }
   function mly(at, ims, where) {
     var link = '<p class="meta"><a href="' + viewer(at) + '" target="_blank" rel="noopener">Open Mapillary at this spot</a></p>';
     if (ims == null) return "<h2>Street imagery</h2>" + link;
     if (!ims.length) return "<h2>Street imagery</h2><p class='meta'>No image within 250 ft.</p>" + link;
-    // Too old to show the street as it is (Bryan, 2026-12-06: "the Mapillary data for some of these streets is really
-    // old. Can we use Google maps street view instead if the Mapillary is more than 4 years old? Like 17th St is
-    // missing the bikeway entirely"): the newest photo's date and a link to Google Street View at the spot, no photo.
-    var newest = ims.reduce(function (a, b) { return b[1] > a[1] ? b : a; });
-    var cut = new Date(); cut.setFullYear(cut.getFullYear() - STREET_VIEW_AFTER_YEARS);
-    if (new Date(newest[1] + "T12:00:00Z") < cut) {
-      curIms = null;
-      var when = new Date(newest[1] + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric" });
-      return "<h2>Street imagery</h2><p class='meta'>The newest Mapillary photo here is from " + esc(when) + ", more than " + STREET_VIEW_AFTER_YEARS + " years ago.</p>" +
-        '<p class="meta"><a id="gsv-open" href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=' + at[1].toFixed(6) + "," + at[0].toFixed(6) + '" target="_blank" rel="noopener">Open in Google Street View</a></p>' + link;
-    }
     curIms = ims;
     var btns = ims.map(function (im, k) {
       var day = new Date(im[1] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric" });
       return '<button type="button" class="mly-b" data-id="' + esc(im[0]) + '" aria-pressed="' + (k === 0) + '">' + esc(day) + ", " + im[3] + " ft" + (im[2] ? ", 360°" : "") + (im[7] === 0 ? ", looks away" : "") + "</button>";
     }).join("");
-    return "<h2>Street imagery</h2><div class='mly-f'><iframe title='Mapillary street image' loading='lazy' allowfullscreen src='" + embed(ims[0][0]) + "'></iframe></div>" +
+    // The photo's capture date on the image itself (Bryan, 2026-12-06: "show the date on the imagery").
+    return "<h2>Street imagery</h2><div class='mly-f'><iframe title='Mapillary street image' loading='lazy' allowfullscreen src='" + embed(ims[0][0]) + "'></iframe><span class='mly-d' id='mly-date'>" + esc(shotDate(ims[0])) + "</span></div>" +
       "<div class='mly-bs'>" + btns + "</div><p class='meta'>" +
       '<a href="https://www.mapillary.com/app/?pKey=' + esc(ims[0][0]) + '&focus=photo" target="_blank" rel="noopener" id="mly-open">Open this image in Mapillary</a> or <a href="' + viewer(at) + '" target="_blank" rel="noopener">explore around it</a>.</p>';
   }
+  function shotDate(im) { return "Photo " + new Date(im[1] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
   function embed(id) { return "https://www.mapillary.com/embed?image_key=" + encodeURIComponent(id) + "&style=photo"; }
   var curIms = null;
   function wireMly() {
@@ -1256,6 +1241,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     document.querySelectorAll("#panel .mly-b").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.id === String(id)); });
     var f = document.querySelector("#panel .mly-f iframe");
     if (f) f.src = embed(id);
+    var dEl = document.getElementById("mly-date"), im = (curIms || []).filter(function (x) { return String(x[0]) === String(id); })[0];
+    if (dEl && im) dEl.textContent = shotDate(im);
     var o = document.getElementById("mly-open");
     if (o) o.href = "https://www.mapillary.com/app/?pKey=" + encodeURIComponent(id) + "&focus=photo";
     drawViews(String(id));

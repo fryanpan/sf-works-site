@@ -653,8 +653,13 @@ async function comfortScale(browser, prof) {
 
 // A picked corner draws one rating per street crossed (Bryan, 2026-12-06: "Why do we still have left turn and
 // straight through ratings? It's too complicated? I requested just to show one intersection rating for each
-// roadway"): every mark is a two-point bar, one label per street, as many as the panel's rows, and no left, right or
-// straight-through move anywhere on the page.
+// roadway"): every mark is a two-point bar, and no left, right or straight-through move anywhere on the page.
+// The UX review of 2026-12-06: the share prints once, in the panel, not on the bars; every bar is labelled with the
+// street it crosses; the panel shows no internal node id.
+// The crossings (Bryan, 2026-12-06: "The crossing details are a disorganized mess. Please update the UX show the %
+// shows up there, plus reasons why when expanded"): one row per street crossed, collapsed to its name and one share,
+// the hardest first, each opening (a native details) to label and value lines for the control, traffic, lanes and
+// speed, hidden until opened.
 async function comfortCornerRatings(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -671,50 +676,77 @@ async function comfortCornerRatings(browser, prof) {
     check(k != null, `${prof.label} ${mode}: a corner at Valencia and 17th to pick`);
     if (k == null) continue;
     await page.goto(BASE + comfort.path + `/?mode=${mode}&corner=${k}`);
-    await page.waitForFunction(() => /Hardest crossing/.test(document.getElementById("panel").textContent), null, { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0, null, { timeout: 30000 }).catch(() => {});
     await settle(page, 1200);
     const r = await page.evaluate(() => {
       const F = document.getElementById("map").sfGL.getSource("moves").serialize().data.features;
-      const rows = [...document.querySelectorAll("#panel .setter > details > summary, #panel details.more tbody tr td:first-child summary")].map((e) => e.textContent);
-      return { lines: F.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates.length), labels: F.filter((f) => f.geometry.type === "Point").length,
-        rows, panel: document.getElementById("panel").textContent, keys: document.querySelector(".keys").textContent };
+      const xs = [...document.querySelectorAll("#panel details.xing")].map((d) => {
+        const sm = d.querySelector("summary"), dl = d.querySelector("dl");
+        return { name: sm.querySelector(".xn").textContent, sum: sm.textContent, open: d.open, hard: d.classList.contains("hard"),
+          shown: !!(dl && (dl.checkVisibility ? dl.checkVisibility() : dl.getClientRects().length)), labels: [...d.querySelectorAll("dt")].map((e) => e.textContent) };
+      });
+      return { lines: F.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates.length),
+        labs: F.filter((f) => f.geometry.type === "Point").map((f) => f.properties.t), xs,
+        panel: document.getElementById("panel").textContent, keys: document.querySelector(".keys").textContent };
     });
-    const crossed = r.rows.map((t) => (t.match(/^(?:Riding across|Crossing) (.+?),/) || [])[1]);
+    const names = r.xs.map((x) => x.name), pcts = (t) => (t.match(/\d+%/g) || []).length;
     check(r.lines.length > 0 && r.lines.every((n) => n === 2), `${prof.label} ${mode}: every mark at the corner is a bar, no arrows or turn paths (${r.lines.join(",")})`);
-    check(crossed.length > 1 && crossed.every(Boolean) && new Set(crossed).size === crossed.length, `${prof.label} ${mode}: the panel has one row per street crossed (${r.rows.join(" | ")})`);
-    check(r.labels > 0 && r.labels <= crossed.length, `${prof.label} ${mode}: the map prints one rating per street crossed (${r.labels} labels, ${crossed.length} streets)`);
+    check(names.length > 1 && new Set(names).size === names.length, `${prof.label} ${mode}: the panel has one row per street crossed (${names.join(" | ")})`);
+    // the share once: in the panel, never on a bar's label
+    check(r.labs.length > 0 && r.labs.every((t) => !/%|No score/.test(t)), `${prof.label} ${mode}: the bars print no share, the panel does (${r.labs.join(" | ")})`);
+    // every bar labelled with the street it crosses
+    check(r.labs.length === r.lines.length && r.labs.every((t) => names.includes(t)), `${prof.label} ${mode}: every bar is labelled with its street (${r.lines.length} bars, labels ${r.labs.join(" | ")})`);
+    check(!/\bnode\s*\d/i.test(r.panel), `${prof.label} ${mode}: the panel shows no internal node id`);
+    check(r.xs.every((x) => pcts(x.sum) <= 1) && r.xs.some((x) => pcts(x.sum) === 1), `${prof.label} ${mode}: each collapsed row shows one share (${r.xs.map((x) => x.sum).join(" | ")})`);
+    check(!/Riding across|walking along/.test(r.panel), `${prof.label} ${mode}: no "Riding across X, along Y" prose`);
+    check(r.xs.every((x) => !x.open && !x.shown), `${prof.label} ${mode}: every row's reasons are hidden until it is opened`);
+    check(r.xs.every((x) => ["Control", "Traffic", "Lanes", "Speed"].every((l) => x.labels.includes(l))), `${prof.label} ${mode}: each row's reasons name the control, traffic, lanes and speed (${r.xs.map((x) => x.labels.join("/")).join(" | ")})`);
+    const shares = r.xs.map((x) => (x.sum.match(/(\d+)%/) || [])[1]).map((v) => (v == null ? Infinity : +v));
+    check(r.xs.length > 0 && (r.xs[0].hard ? shares[0] === Math.min(...shares) : shares[0] === Infinity), `${prof.label} ${mode}: the hardest crossing comes first (${shares.join(",")})`);
+    // opened, a row shows its reasons
+    await tapEl(page, prof, page.locator("#panel details.xing > summary").first());
+    const opened = await page.evaluate(() => { const d = document.querySelector("#panel details.xing"); const dl = d.querySelector("dl"); return d.open && (dl.checkVisibility ? dl.checkVisibility() : true) && dl.getBoundingClientRect().height > 20; });
+    check(opened, `${prof.label} ${mode}: a tapped row opens to its reasons`);
     check(!/Left from|Right from|Straight along|left turn/i.test(r.panel + r.keys), `${prof.label} ${mode}: no left-turn or straight-through entries in the panel or the legend`);
   }
   check(!errors.length, `${prof.label} comfort corner: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
 
-// Street imagery older than four years (Bryan, 2026-12-06: "Can we use Google maps street view instead if the
-// Mapillary is more than 4 years old?"): with every photo's date set to 2015 the panel shows the date and a link to
-// Google Street View at the spot and no photo; with every date set to today it shows the photo.
+// Street imagery (Bryan, 2026-12-06: "No, not useful. Please go back to old implementation and show the date on the
+// imagery"): with every photo's date set to 2015, and again to 2025, the panel shows the Mapillary photo with its
+// capture date over the image, and no Google Street View link anywhere; picking another photo changes the date.
 async function comfortStreetView(browser, prof) {
-  const today = new Date().toISOString().slice(0, 10);
-  for (const [day, stale] of [["2015-06-01", true], [today, false]]) {
+  for (const [day, want] of [["2015-06-01", "Jun 1, 2015"], ["2025-03-14", "Mar 14, 2025"]]) {
     const page = await browser.newPage(prof.ctx);
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/comfort-map/tiles/*.json", async (route) => {
       const res = await route.fetch(), j = await res.json();
       for (const b of Object.values(j.b || {})) for (const sm of b.m || []) for (const im of sm[2] || []) im[1] = day;
-      for (const c of Object.values(j.c || {})) for (const im of c.m || []) im[1] = day;
+      for (const c of Object.values(j.c || {})) for (const [n, im] of (c.m || []).entries()) im[1] = n === 1 ? "2024-02-09" : day;
       await route.fulfill({ response: res, json: j });
     });
     await page.goto(BASE + comfort.path + "/?z=16.5&lat=37.76330&lng=-122.42190");
     await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
     await settle(page, 800);
-    const i = await page.evaluate(() => { const f = document.getElementById("map").sfGL.queryRenderedFeatures({ layers: ["walk"] }); return f.length ? f[0].properties.i : null; });
-    await page.goto(BASE + comfort.path + `/?block=${i}`);
+    const k = await page.evaluate(() => { const f = document.getElementById("map").sfGL.queryRenderedFeatures({ layers: ["corners"] }).filter((x) => x.properties.k != null); return f.length ? f[0].properties.k : null; });
+    await page.goto(BASE + comfort.path + `/?corner=${k}`);
     await page.waitForFunction(() => /Street imagery/.test(document.getElementById("panel").textContent), null, { timeout: 30000 }).catch(() => {});
-    const r = await page.evaluate(() => ({ frame: !!document.querySelector("#panel .mly-f iframe"), link: (document.getElementById("gsv-open") || {}).href || "", text: document.getElementById("panel").textContent }));
-    if (/No image within/.test(r.text)) { check(false, `${prof.label}: block ${i} has no photos to test street imagery on`); await page.close(); continue; }
-    if (stale) {
-      check(!r.frame && /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=37\.\d+,-122\.\d+$/.test(r.link), `${prof.label}: a 2015 photo gives a Street View link and no photo (${r.link})`);
-      check(/June 2015/.test(r.text), `${prof.label}: and says the photo's date`);
-    } else check(r.frame && !r.link, `${prof.label}: a photo from today is shown, with no Street View link`);
+    const r = await page.evaluate(() => {
+      const f = document.querySelector("#panel .mly-f"), d = f && f.querySelector(".mly-d"), fr = f && f.querySelector("iframe");
+      const db = d && d.getBoundingClientRect(), fb = fr && fr.getBoundingClientRect();
+      return { frame: !!fr, date: d ? d.textContent : "", over: !!(db && fb && db.left >= fb.left && db.right <= fb.right && db.top >= fb.top && db.bottom <= fb.bottom && db.width > 0),
+        gsv: !!document.querySelector('#panel a[href*="google.com/maps"], #gsv-open') || /Street View/i.test(document.getElementById("panel").textContent),
+        text: document.getElementById("panel").textContent, more: document.querySelectorAll("#panel .mly-b").length };
+    });
+    if (/No image within/.test(r.text)) { check(false, `${prof.label}: corner ${k} has no photos to test street imagery on`); await page.close(); continue; }
+    check(r.frame && !r.gsv, `${prof.label}: a ${day.slice(0, 4)} photo is shown, with no Google Street View link`);
+    check(r.over && r.date.includes(want), `${prof.label}: the photo's date is on the image (${r.date})`);
+    if (r.more > 1) {
+      await tapEl(page, prof, page.locator("#panel .mly-b").nth(1));
+      const d2 = await page.evaluate(() => document.querySelector("#panel .mly-d").textContent);
+      check(d2.includes("Feb 9, 2024"), `${prof.label}: picking another photo shows its date (${d2})`);
+    }
     check(!errors.length, `${prof.label} street imagery: no script errors (${errors.slice(0, 2).join("; ")})`);
     await page.close();
   }

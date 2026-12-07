@@ -779,9 +779,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var mtm = document.getElementById("mt-mode"); if (mtm) mtm.textContent = mode === "walk" ? "Walking" : "Biking"; else document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
     scaleLegend();
     // A Legend after Layers with one item per kind of mark drawn (Bryan, 2026-12-06: "Move this to a Legend item below
-    // layers and before advanced. Show intersection and show a line for street"), in mid grey since the scale above
+    // layers and before advanced. Show intersection and show a line for street"), in charcoal since the scale above
     // carries the score; the switch's hidden mark loses its item.
-    var d = drawn(), g = "#8a9099";
+    var d = drawn(), g = "#444444";   // charcoal, apart from the grey of what the slider cuts (CUT_GREY)
     document.getElementById("key-corners").innerHTML =
       '<li id="leg-int"' + (d === "streets" ? " hidden" : "") + '><span class="dot" style="background:' + g + '"></span>Intersection</li>' +
       '<li id="leg-st"' + (d === "corners" ? " hidden" : "") + '><span class="ln" style="background:' + g + '"></span>Street</li>';

@@ -173,7 +173,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 .tleg h3 { font-size: 12px; font-weight: 600; color: var(--ink); margin: 8px 0 3px; }
 .tleg .seq-key input { display: none; }
 .tleg .spd { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; font-size: 11px; color: var(--ink); text-align: center; }
-.tleg .spd i { display: block; background: #41ab5d; border-radius: 2px; margin: 4px 2px 3px; }
+.tleg .spd b { display: flex; align-items: center; height: 12px; margin: 2px 2px 3px; }
+.tleg .spd i { display: block; flex: 1; background: #41ab5d; border-radius: 2px; }
 details.adv { margin: 6px 0 0; font-size: 12px; }
 details.adv > summary { cursor: pointer; color: var(--grey-dark); font-weight: 600; padding: 2px 0; }
 details.adv .ar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 34px; align-items: center; gap: 4px; margin: 3px 0; }
@@ -838,7 +839,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var f = function (v) { return fmt(v); }, labels = ["0"].concat(TRAFFIC_BREAKS.map(f)).concat([""]);
     var titles = TRAFFIC_COLORS.map(function (c, k) { return k === 0 ? "Under " + f(TRAFFIC_BREAKS[0]) : k === TRAFFIC_COLORS.length - 1 ? f(TRAFFIC_BREAKS[k - 1]) + " or more" : f(TRAFFIC_BREAKS[k - 1]) + " to " + f(TRAFFIC_BREAKS[k]); });
     seqKey.render(el, { id: "tlvl", colors: TRAFFIC_COLORS, labels: labels, titles: titles, level: 0, aria: "Cars an hour" });
-    document.getElementById("tspd").innerHTML = SPEED_LABELS.map(function (l, k) { return '<span><i style="height:' + SPEED_W[15][k] + 'px"></i>' + esc(l) + "</span>"; }).join("");
+    document.getElementById("tspd").innerHTML = SPEED_LABELS.map(function (l, k) { return '<span><b><i style="height:' + SPEED_W[15][k] + 'px"></i></b>' + esc(l) + "</span>"; }).join("");
   }
   function bikeNetworkLayer() {
     // One colour (Observable 10's pink, not a comfort colour), drawn as a gap line so the comfort colour shows inside.

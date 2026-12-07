@@ -802,7 +802,8 @@ async function comfortScale(browser, prof) {
   const before = await shares();
   check(before.b.some((s) => s < 700), `${prof.label}: at first the map draws blocks under 70%`);
   await page.focus("#lvl");
-  for (let k = 0; k < 10 && new URL(page.url()).searchParams.get("min") !== "70"; k++) { await page.keyboard.press("ArrowRight"); await settle(page, 300); }
+  // the slider's own text, since the URL is written 300 ms after a change and a press can land before it
+  for (let k = 0; k < 10 && (await page.$eval("#lvl", (e) => e.getAttribute("aria-valuetext"))) !== "70% or more"; k++) { await page.keyboard.press("ArrowRight"); await settle(page, 300); }
   await settle(page, 600);
   const after = await shares();
   check(after.b.length > 0 && after.b.some((s) => s >= 700), `${prof.label}: at 70% the map still draws the blocks at 70% or more (${after.b.length} drawn)`);

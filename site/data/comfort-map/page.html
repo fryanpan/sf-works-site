@@ -126,7 +126,9 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
    reasons), the map the top right, the street imagery the whole bottom. The panel and its wrapper step aside
    (display: contents) so their three parts sit in the page's own grid. */
 .app.detail .keys { display: none; }
-.keys.no-cmf #key-title, .keys.no-cmf #scale, .keys.no-cmf #key-corners { display: none; }
+.keys.no-cmf #key-title, .keys.no-cmf #scale, .keys.no-cmf #cleg { display: none; }
+.key li[hidden] { display: none; }
+.key .ln { width: 22px; height: 4px; border-radius: 2px; flex: none; }
 @media (min-width: 761px) {
   .app.detail { grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 40vh;
     grid-template-areas: "head map" "rows map" "img img"; height: 100vh; }
@@ -239,9 +241,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     <div class="keys">
       <h2 id="key-title">% of people comfortable</h2>
       <div class="seq-key" id="scale"></div>
-      <ul class="key" id="key-corners"></ul>
       <h2>Layers</h2>
       <div class="ctx" id="ctx"></div>
+      <div id="cleg"><h2>Legend</h2><ul class="key" id="key-corners"></ul></div>
       <div class="tleg" id="tkey" hidden><h2>Legend</h2><h3>Cars an Hour</h3><div class="seq-key" id="tscale"></div><h3>Average Speed</h3><div class="spd" id="tspd"></div></div>
       <div id="cstyle"></div>
       <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
@@ -603,19 +605,20 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var shown = ["any", scored, sig];
     var f0 = Math.min(V.f0, V.f1 - 0.25), f1 = Math.max(V.f1, f0 + 0.25);
     var fade = ["interpolate", ["linear"], ["zoom"], f0, ["case", shown, V.co, 0], f1, 1];
-    var radius = ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) {
-      return e.concat([zr[0], ["case", sig, zr[1] * 1.15, ["all", ["<", ["get", p], 0], ["==", ["get", "st"], 0]], zr[1] * 0.7, zr[1]]]);
-    }, []));
+    // Every corner is one size at a given zoom, signal or not, scored or not (Bryan, 2026-12-06: "Intersections should
+    // all have the same size markers"); colour and outline colour tell them apart.
+    var radius = ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) { return e.concat([zr[0], zr[1]]); }, []));
     var unscoredFill = ["case", ["==", ["get", "st"], 2], "#c9cdd2", sig, "#ffffff", "rgba(255,255,255,0.6)"];
     var greyStroke = ["case", sig, "#59626f", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"];
     return {
       "circle-radius": radius,
       "circle-color": ["case", scored, colorExpr(p), unscoredFill],
-      // Signals: a little larger, with a grey outline, so they read apart from uncontrolled corners without drowning them out.
+      // Signals: a grey outline, so they read apart from uncontrolled corners without drowning them out.
       "circle-stroke-color": ["case", sig, "#59626f", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
       // Biking: a scored corner's white outline is at least 1 px from zoom 14, so the dot separates from the street line.
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", sig, 0.5 * V.cw, scored, 0.35 * V.cw, 0.5],
-        14, ["case", sig, 1.6 * V.cw, scored, p === "b" ? Math.max(1, V.cw) : V.cw, 1.2], 17, ["case", sig, 3 * V.cw, scored, p === "b" ? Math.max(1, 1.4 * V.cw) : 1.4 * V.cw, 1.2]],
+      // One outline width for every corner too, so no kind of corner reads larger than another.
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 0.35 * V.cw,
+        14, p === "b" ? Math.max(1, V.cw) : V.cw, 17, p === "b" ? Math.max(1, 1.4 * V.cw) : 1.4 * V.cw],
       "circle-opacity": fade,
       "circle-stroke-opacity": fade,
     };
@@ -737,11 +740,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     document.getElementById("key-title").textContent = "% of People Comfortable";   // the page title names the mode
     var mtm = document.getElementById("mt-mode"); if (mtm) mtm.textContent = mode === "walk" ? "Walking" : "Biking"; else document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
     scaleLegend();
-    var top = COLORS[COLORS.length - 1];
-    document.getElementById("key-corners").hidden = drawn() === "streets";
-    // one entry for the corners (Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just show one legend
-    // item for intersection."); the marks themselves still show signals and unscored corners
-    document.getElementById("key-corners").innerHTML = '<li><span class="dot" style="background:' + top + '"></span>Intersection</li>';
+    // A Legend after Layers with one item per kind of mark drawn (Bryan, 2026-12-06: "Move this to a Legend item below
+    // layers and before advanced. Show intersection and show a line for street"), in mid grey since the scale above
+    // carries the score; the switch's hidden mark loses its item.
+    var d = drawn(), g = "#8a9099";
+    document.getElementById("key-corners").innerHTML =
+      '<li id="leg-int"' + (d === "streets" ? " hidden" : "") + '><span class="dot" style="background:' + g + '"></span>Intersection</li>' +
+      '<li id="leg-st"' + (d === "corners" ? " hidden" : "") + '><span class="ln" style="background:' + g + '"></span>Street</li>';
+    document.getElementById("cleg").hidden = topLay !== "comfort";
   }
 
   // The scale (Bryan, 2026-12-06: "Show the whole scale horizontally with a range slider. To be more compact."): the

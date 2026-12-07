@@ -193,9 +193,21 @@ async function routeView(browser, prof, dir, onlyKinds) {
     await settle(page, 400);
     // on a phone the panel sits under the map, so the last kind's taps on its rows scrolled the map away: back to it
     await page.evaluate(() => window.scrollTo(0, 0));
-    const pt = await blockPoint(page, block);
+    let pt = await blockPoint(page, block);
+    // a smooth scroll the last kind started (the phone's panel scrolls into view after a pick) can still be moving
+    // the page: wait for it to stop at the top, then take the block's point again
+    for (let k = 0; pt && k < 10; k++) {
+      const y0 = await page.evaluate(() => scrollY);
+      await settle(page, 300);
+      const y1 = await page.evaluate(() => scrollY);
+      if (y0 === 0 && y1 === 0) break;
+      await page.evaluate(() => window.scrollTo(0, 0));
+      pt = await blockPoint(page, block);
+    }
     check(pt, `${prof.label} ${kind}: block ${block} is on the map`);
     if (!pt) continue;
+    const hit = await page.evaluate((p) => { const e = document.elementFromPoint(p.x, p.y); return e ? e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.className && typeof e.className === "string" ? "." + e.className.split(" ")[0] : "") : "nothing"; }, pt);
+    check(/canvas/.test(hit), `${prof.label} ${kind}: the block's spot is the map's, not covered (${hit})`);
     await tapAt(page, prof, pt);
     await page.waitForFunction(() => /Census block/.test(document.getElementById("panel").innerText) && !/Loading the route/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
     await settle(page);

@@ -297,7 +297,8 @@ export default function mount(el, props) {
     st = scrollama();
     st.setup({ step: steps, offset: `${line}px` }).onStepEnter((r) => {
       clearTimeout(settle);
-      settle = setTimeout(() => enter(r.index), SETTLE_MS);
+      // the step under the line when the scroll has rested, which a fling's late callback for a step it passed isn't
+      settle = setTimeout(() => { const at = under(); enter(at >= 0 ? at : r.index); }, SETTLE_MS);
     });
     // The doc snaps to each step's start; proximity, so the doc scrolls freely away from the story.
     const target = scroller ?? window;

@@ -43,8 +43,7 @@
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
 // tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
-// runs the Street Safety layout checks alone; --map-titles runs the map title and Reset checks alone; --tablet-title the grid
-// title against the side column's controls alone). Needs Playwright's
+// runs the Street Safety layout checks alone; --map-titles runs the map title and Reset checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
 
 import http from "node:http";
@@ -470,6 +469,16 @@ async function titleClearsControls(browser) {
     await page.close();
   }
 }
+// --tablet-title runs these checks alone, in Chromium
+if (process.argv.includes("--tablet-title")) {
+  const browser = await chromium.launch();
+  await titleClearsControls(browser);
+  await browser.close();
+  server.close();
+  fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
+  console.log(`${passes} passed, ${failures} failed`);
+  process.exit(failures ? 1 : 0);
+}
 
 // one trip type's map follows the Muni, Bike and Walk boxes and the car switch (Bryan, 2026-12-06: "map doesn't change
 // when I change modes to Bike only or Walk only"): each choice recolours the blocks, not only the legend
@@ -621,8 +630,6 @@ async function safetyLayout(browser, prof) {
 
 const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
-const ONLY_TABLET = process.argv.includes("--tablet-title"); // the grid title against the controls alone, in Chromium
-if (ONLY_TABLET) process.argv.splice(process.argv.indexOf("--tablet-title"), 1, "chromium");
 const ONLY_TITLES = process.argv.includes("--map-titles"); // the map title and Reset checks alone, in Chromium
 if (ONLY_TITLES) process.argv.splice(process.argv.indexOf("--map-titles"), 1, "chromium");
 // OKLab of a CSS rgb() colour: okLab gives [L, a, b], okL its lightness and okH its hue in degrees
@@ -854,7 +861,6 @@ for (const name of which) {
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
   if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
-  if (ONLY_TABLET) { await titleClearsControls(browser); await browser.close(); continue; }
   await safetyLayout(browser, prof);
   if (ONLY_SAFETY) { await browser.close(); continue; }
   await devServerRoutes(browser, prof);

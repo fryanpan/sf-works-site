@@ -605,15 +605,49 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
         else el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
         if (opts.href) el.setAttribute("href", opts.href(el.dataset.k));
       });
-      Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k] canvas"), function (cv) {
+      // opts.animate (ms): a change of district zooms each tile from the old frame to the new one. The old drawing stays
+      // under (or over) the new one, both scaled together, so a tile is never empty while it zooms (Bryan, 2026-12-07,
+      // on the scroll story: "in the grid-view, zoom in to District 3").
+      var kx = Math.cos(37.76 * Math.PI / 180);
+      var frameOf = function (w, h) {
+        var bb = C.district && DBOX[C.district], x0 = bb ? bb[0] : minX, y0 = bb ? bb[1] : minY, x1 = bb ? bb[2] : mX1, y1 = bb ? bb[3] : mY1;   // the district fills the tile
+        var sx = (x1 - x0) * kx, sy = y1 - y0, s = Math.min(w / sx, h / sy) * 0.98;
+        return { x0: x0, y1: y1, s: s, ox: (w - sx * s) / 2, oy: (h - sy * s) / 2, bb: !!bb };
+      };
+      var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, ms = still ? 0 : opts.animate || 0;
+      Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k] canvas:not(.ghost)"), function (cv) {
         var k = cv.closest(".sm").dataset.k, dpr = Math.min(2, window.devicePixelRatio || 1);
         var w = Math.min(800, cv.parentNode.clientWidth), h = Math.min(800, cv.parentNode.clientHeight); if (!w || !h) return;
-        var key = w + "x" + h + "x" + dpr + "x" + (C.district || 0) + "x" + C.mask + "x" + C.CUT + "x" + C.SCUT; if (cv.dataset.key === key) return; cv.dataset.key = key;
+        var key = w + "x" + h + "x" + dpr + "x" + (C.district || 0) + "x" + C.mask + "x" + C.CUT + "x" + C.SCUT; if (cv.dataset.key === key) return;
+        var A = cv.sfFrame, Fr = frameOf(w, h), zoom = ms && A && cv.width && cv.dataset.w === String(w) && (A.x0 !== Fr.x0 || A.y1 !== Fr.y1 || A.s !== Fr.s);
+        var ghost = null;
+        if (zoom) {   // the old drawing, kept as it was
+          [].forEach.call(cv.parentNode.querySelectorAll("canvas.ghost"), function (g) { g.remove(); });
+          ghost = document.createElement("canvas"); ghost.className = "ghost"; ghost.width = cv.width; ghost.height = cv.height;
+          ghost.getContext("2d").drawImage(cv, 0, 0);
+        }
+        cv.dataset.key = key; cv.dataset.w = String(w); cv.sfFrame = Fr;
         cv.width = w * dpr; cv.height = h * dpr;
         var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
-        var bb = C.district && DBOX[C.district], x0 = bb ? bb[0] : minX, y0 = bb ? bb[1] : minY, x1 = bb ? bb[2] : mX1, y1 = bb ? bb[3] : mY1;   // the district fills the tile
-        var kx = Math.cos(37.76 * Math.PI / 180), sx = (x1 - x0) * kx, sy = y1 - y0, s = Math.min(w / sx, h / sy) * 0.98;
-        var ox = (w - sx * s) / 2, oy = (h - sy * s) / 2;
+        var x0 = Fr.x0, y1 = Fr.y1, s = Fr.s, ox = Fr.ox, oy = Fr.oy, bb = Fr.bb;
+        if (zoom) {
+          // p_new = r * p_old + t, from the two frames' formulas: x = ox + (lon - x0) kx s, y = oy + (y1 - lat) s
+          var r = Fr.s / A.s, tx = Fr.ox - r * A.ox + kx * Fr.s * (A.x0 - Fr.x0), ty = Fr.oy - r * A.oy + Fr.s * (Fr.y1 - A.y1);
+          var tOld = "translate(" + tx + "px," + ty + "px) scale(" + r + ")", tNew = "translate(" + (-tx / r) + "px," + (-ty / r) + "px) scale(" + (1 / r) + ")";
+          var zin = r > 1, cell = cv.parentNode;
+          cell.style.overflow = "hidden";
+          [ghost, cv].forEach(function (c) { c.style.transformOrigin = "0 0"; c.style.transition = "none"; });
+          // the narrower view goes on top: the new one zooming in, fading up; the old one zooming out, fading away
+          ghost.style.zIndex = zin ? 0 : 2; cv.style.zIndex = 1;
+          ghost.style.transform = "none"; cv.style.transform = tNew; cv.style.opacity = zin ? 0 : 1;
+          cell.insertBefore(ghost, cv);
+          void cv.offsetWidth;
+          var ease = "transform " + ms + "ms cubic-bezier(.4,0,.2,1)";
+          ghost.style.transition = ease + (zin ? "" : ", opacity " + Math.round(ms * 0.6) + "ms ease " + Math.round(ms * 0.4) + "ms");
+          cv.style.transition = ease + (zin ? ", opacity " + Math.round(ms * 0.5) + "ms ease" : "");
+          ghost.style.transform = tOld; cv.style.transform = "none"; cv.style.opacity = 1; if (!zin) ghost.style.opacity = 0;
+          setTimeout(function () { if (ghost.parentNode) ghost.remove(); ["transition", "transform", "opacity", "zIndex"].forEach(function (k) { cv.style[k] = ""; }); }, ms + 60);
+        }
         ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
         for (var i = 0; i < polys.length; i++) {
           if (!bb && ISLAND[i]) continue;   // the citywide tile frames the mainland, so the islands aren't drawn into its corner
@@ -739,8 +773,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
 (function () {
   var D = __DATA__;
   var C = CMCore(D);   // the shared core: trip types, colours, verdicts, district filter, overview grid
-  C.setModes(C.parseModes(new URLSearchParams(location.search).get("modes")));   // the Muni, Bike and Walk checkboxes
-  C.setCar(C.parseCar(new URLSearchParams(location.search).get("car")));          // the "Resident has easy access to a car" switch
+  // The link's view (stateFromQuery() below): read here so the map opens on it, and set through setViewState() at the
+  // end like any later change of view.
+  var VIEW0 = null;
   var KINDS = C.KINDS, LABEL = C.LABEL, MI = C.MI, BEST = C.BEST, P = C.P, CUT = C.CUT, GROUPS = C.GROUPS;
   var MODES = [
     ["best", "Best comfortable option"],
@@ -755,25 +790,15 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   var MLABEL = { car: "Car, with parking", transit: "Muni", walk_c: "Walk", bike_c: "Bike", bt_c: "Bike + transit + walk", btb_c: "Bike + transit + bike" };
   var NT = C.NT, RAMP8 = C.RAMP8, CBANDS = C.CBANDS, RBANDS = C.RBANDS, NONE = C.NONE;
   var S = { kind: "all", mode: "best", sel: null, spSel: null, overview: "multiples", district: 0, rm: null };
-  var q = new URLSearchParams(location.search);
   // the time of day: the page's own period (the weekday AM peak) unless the link names another the build carries
   var PERIOD0 = D.periods && D.periods.length ? D.periods[0][0] : null, ROUTES0 = D.routes;
   S.period = PERIOD0;
-  (D.periods || []).forEach(function (pp) { if (pp[0] === q.get("time")) S.period = pp[0]; });
-  if (q.get("overview") === "count") S.overview = "count";
-  S.district = C.parseDistrict(q.get("district"));
-  if (q.get("kind") === "major_park" || q.get("kind") === "park15") q.set("kind", "park50");   // old park links open the large parks
-  if (q.get("kind") && LABEL[q.get("kind")]) S.kind = q.get("kind");
-  // the home block (its geoid less the state and county) and, for a spread trip, the destination tapped
-  if (q.get("block")) { var bi0 = D.geoid.indexOf("06075" + q.get("block")); if (bi0 >= 0) S.sel = bi0; }
-  if (q.get("dest") && S.sel != null && /^\d+$/.test(q.get("dest"))) S.spSel = +q.get("dest");
   var ROUTE_MODES = ["car", "transit", "walk_c", "bike_c"];   // the modes whose route a block's route file carries (car: a nearest place's drive)
   // Muni slower than walking the same trip isn't shown, row or route (Bryan, 2026-12-05: "Don't bother showing Muni if
   // it's longer than walking"). Display only: the shares free to not drive are the build's and don't read it.
   // Muni is left out only where the comfortable walk the panel shows beats it (the corpus audit, 2026-12-06: a 22.8
   // minute walk on any street hid a 24.1 minute Muni trip at Castro and 17th when the comfortable walk took longer)
   function muniSlow(mv) { var t = mv("transit"), w = mv("walk_c"); return t != null && w != null && t > w; }
-  if (S.sel != null && ROUTE_MODES.indexOf(q.get("route")) >= 0) S.rm = q.get("route");
   var $ = function (id) { return document.getElementById(id); };
   var n0 = C.n0, esc = C.esc;
 
@@ -808,6 +833,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // features
   var polys = C.polys, BOUNDS = C.BOUNDS, DBOX = C.DBOX, feats = polys.map(function (ps, i) { return { type: "Feature", id: i, properties: { i: i, c: "#ccc" }, geometry: { type: "MultiPolygon", coordinates: ps } }; });
   function setIN() { C.setDistrict(S.district); }
+  S.district = C.parseDistrict(new URLSearchParams(location.search).get("district"));
   setIN();
 
   function colorOf(i) {
@@ -960,15 +986,14 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       var now = Date.now();
       clearTimeout(scrollT);
       if (prevSel && now - lastTap < 300) {
-        S.sel = prevSel.sel; S.spSel = prevSel.spSel; S.rm = prevSel.rm; prevSel = null; lastTap = 0;
-        render(); if (S.sel != null) loadRoute(S.sel);
+        var ps = prevSel; prevSel = null; lastTap = 0;
+        setViewState({ block: ps.sel == null ? null : D.geoid[ps.sel].slice(5), dest: ps.spSel, route: ps.rm }, { merge: true, fit: false });
         return;
       }
       prevSel = { sel: S.sel, spSel: S.spSel, rm: S.rm }; lastTap = now;
       if (S.sel == null) view0 = { c: map.getCenter(), z: map.getZoom() };
       // the outline and the panel answer the tap in its own frame; the rest of the page catches up after it paints
-      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); panelShown(); card(S.sel); paint();
-      requestAnimationFrame(function () { setTimeout(render); });
+      setViewState({ block: D.geoid[f.properties.i].slice(5), dest: null, route: null }, { merge: true, fit: false, lazy: true });
       scrollT = setTimeout(function () { prevSel = null; if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 300);
     });
     // the tapped block's files start loading as the finger lands, not after the map has decided it was a tap
@@ -1074,7 +1099,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     startVer();
     setTimeout(function () { if (S.sel === i && (!RT || RT.i !== i)) { SLOW = i; card(S.sel); } }, 300);
     // (the marks time the steps for tests/page-budget-test.mjs)
-    Promise.all([p, b, VER, needRows(i)]).then(function (v) { if (S.sel !== i || !D.routes) return; mark("cm-route-in"); RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); mark("cm-route-set"); card(S.sel); mark("cm-card"); })
+    return Promise.all([p, b, VER, needRows(i)]).then(function (v) { if (S.sel !== i || !D.routes) return; mark("cm-route-in"); RT = v[2] ? { i: i, data: v[1] } : { i: i, data: {}, err: "stale" }; drawRoute(); mark("cm-route-set"); card(S.sel); mark("cm-card"); })
       .catch(function () { if (S.sel !== i) return; RT = { i: i, data: {}, err: "fail" }; drawRoute(); card(S.sel); });
   }
   var SPREAD = { work: 1, high: 1 };
@@ -1454,7 +1479,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // visits in 2024, about two a year per US resident, where renter households that use a laundromat average about 30
   // visits a year (Coin Laundry Association, 2013 Renters Survey). Its map stays one pick away in the Trip menu.
   var GRID_KINDS = C.ORDER.filter(function (k) { return k !== "post"; });
-  function drawMulti() { C.grid($("multi"), { compact: true, kinds: GRID_KINDS, onPick: function (k) { S.kind = k; S.mode = "best"; render(); } }); }
+  function drawMulti() { C.grid($("multi"), { compact: true, kinds: GRID_KINDS, animate: gridAnim, onPick: function (k) { setViewState({ kind: k, mode: null }, { merge: true, fit: false }); } }); }
 
   // The share's key is one horizontal bar of eight steps and no counts (Bryan, 2026-12-06:
   // "No need to count how many residents here ... It should just say '% of people free to not drive'"), in the side
@@ -1704,39 +1729,125 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   C.compactControls($("ctl"), $("ctl-end"), $("cbar"));
   function syncURL() {
     // every control in the query string, so a copied link reopens this view; other keys (the board's) are kept
-    var u = new URLSearchParams(location.search);
-    ["overview", "kind", "mode", "block", "dest", "route", "district", "modes", "cut", "car", "adv", "time"].forEach(function (k) { u.delete(k); });
-    sfMap.viewTo(u, map);
-    if (S.period !== PERIOD0) u.set("time", S.period);
-    if (S.district) u.set("district", S.district);
-    if (C.carParam()) u.set("car", C.carParam());
-    if (C.modesParam()) u.set("modes", C.modesParam());
-    if (S.overview !== "multiples") u.set("overview", S.overview);
-    if (S.kind !== "all") u.set("kind", S.kind);
-    if (S.sel != null) u.set("block", D.geoid[S.sel].slice(5));
-    if (S.sel != null && S.spSel != null && SPREAD[S.kind]) u.set("dest", S.spSel);
-    if (S.sel != null && S.rm && S.kind !== "all" && S.kind !== "work") u.set("route", S.rm);
+    if (STORY_MODE) return;   // a story's frame keeps its own address
+    var u = queryFromState(getViewState(), new URLSearchParams(location.search));
     history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash);
   }
-  function fitWhere() { if (!map) return; var b = S.district && DBOX[S.district], nb = b ? [[b[0], b[1]], [b[2], b[3]]] : BOUNDS;
+  function fitWhere(dur, pad) { if (!map) return; var b = S.district && DBOX[S.district], nb = b ? [[b[0], b[1]], [b[2], b[3]]] : BOUNDS;
     B0[0] = nb[0]; B0[1] = nb[1];   // the map's reset button returns to the picked area
-    map.fitBounds(nb, { padding: 12, duration: $("app").classList.contains("multi") ? 0 : 250 }); }
+    map.fitBounds(nb, { padding: pad == null ? 12 : pad, maxZoom: 16, duration: dur != null ? dur : $("app").classList.contains("multi") ? 0 : 250 }); }
+
+  // ---- The view state: one object for everything the map shows ------------------------------------------------------
+  // The URL, every control and a scroll story's steps all set the view through setViewState(), and getViewState()
+  // reads it back, so a story step shows exactly what the tool shows for the same state (Bryan, 2026-12-07: "make the
+  // components we use in the full map able to handle different view states and transitions between them"). Keys, each
+  // optional (null clears one in a merge):
+  //   kind      a trip type, or "all" (the default)          overview  "multiples" (the grid of small maps) or "count"
+  //   mode      "best" (default), "transit", "walk_c", ...   modes     "muni", "bike", "walk" or a comma list
+  //   car       "1" for the car-access switch                 district  1 to 11, or 0 for all of SF
+  //   block     a home block, its geoid less "06075"          dest      a spread trip's destination, by index
+  //   route     a mode whose route the map draws              time      a period the build carries
+  //   camera    {center: [lng, lat], zoom} or {bounds: [[w, s], [e, n]]}
+  var STORY_MODE = document.documentElement.classList.contains("cm-story"), gridAnim = 0;
+  function getViewState() {
+    var st = { kind: S.kind, overview: S.overview };
+    if (S.mode !== "best") st.mode = S.mode;
+    if (S.district) st.district = S.district;
+    if (C.modesParam()) st.modes = C.modesParam();
+    if (C.carParam()) st.car = C.carParam();
+    if (S.sel != null) st.block = D.geoid[S.sel].slice(5);
+    if (S.sel != null && S.spSel != null && SPREAD[S.kind]) st.dest = S.spSel;
+    if (S.sel != null && S.rm && S.kind !== "all" && S.kind !== "work") st.route = S.rm;
+    if (S.period !== PERIOD0) st.time = S.period;
+    if (map && map.sfMoved) { var c = map.getCenter(); st.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2) }; }
+    return st;
+  }
+  // The link for a state, in the order the page has always written it; u's other keys (the board's) are kept.
+  function queryFromState(st, u) {
+    u = u || new URLSearchParams();
+    ["overview", "kind", "mode", "block", "dest", "route", "district", "modes", "cut", "car", "adv", "time", "lat", "lng", "z"].forEach(function (k) { u.delete(k); });
+    var cam = st.camera;
+    if (cam && cam.center) { u.set("lat", (+cam.center[1]).toFixed(5)); u.set("lng", (+cam.center[0]).toFixed(5)); u.set("z", (+cam.zoom).toFixed(2)); }
+    if (st.time && st.time !== PERIOD0) u.set("time", st.time);
+    if (st.district) u.set("district", st.district);
+    if (st.car) u.set("car", st.car);
+    if (st.modes) u.set("modes", st.modes);
+    if (st.overview && st.overview !== "multiples") u.set("overview", st.overview);
+    if (st.kind && st.kind !== "all") u.set("kind", st.kind);
+    if (st.block != null) u.set("block", st.block);
+    if (st.block != null && st.dest != null) u.set("dest", st.dest);
+    if (st.block != null && st.route) u.set("route", st.route);
+    return u;
+  }
+  function stateFromQuery(q) {
+    var st = {}, k = q.get("kind");
+    if (k === "major_park" || k === "park15") k = "park50";   // old park links open the large parks
+    if (k) st.kind = k;
+    if (q.get("overview")) st.overview = q.get("overview");
+    ["mode", "modes", "car", "block", "dest", "route", "time"].forEach(function (n) { if (q.get(n)) st[n] = q.get(n); });
+    if (q.get("district")) st.district = C.parseDistrict(q.get("district"));
+    var v = sfMap.viewFrom(q); if (v) st.camera = v;
+    return st;
+  }
+  // Set the view. o.merge lays the patch over the current view (the controls); otherwise the patch is the whole view
+  // (a link, a story step). o.animate false jumps; o.duration is the camera's flight in ms; o.padding the room the
+  // camera keeps clear (a story's text card); o.fit refits the area (true always, false never, unset when the district
+  // changes). Returns a promise that settles once the view's files have loaded.
+  function setViewState(patch, o) {
+    o = o || {};
+    var st = o.merge ? getViewState() : {};
+    if (o.merge && patch && !("camera" in patch)) delete st.camera;
+    Object.keys(patch || {}).forEach(function (k) { if (patch[k] == null) delete st[k]; else st[k] = patch[k]; });
+    var dur = o.animate === false ? 0 : o.duration == null ? 250 : o.duration;
+    var kind = st.kind === "major_park" || st.kind === "park15" ? "park50" : st.kind;
+    S.kind = kind && LABEL[kind] ? kind : "all";
+    S.overview = st.overview === "count" ? "count" : "multiples";
+    S.mode = st.mode || "best";
+    var d = C.parseDistrict(String(st.district || "")), moved = d !== S.district;
+    S.district = d; setIN(); C.district = d; if (syncWhere) syncWhere();
+    C.setModes(C.parseModes(st.modes || null)); if (syncModes) syncModes();
+    var car = C.parseCar(st.car == null ? null : String(st.car));
+    if (car !== !!C.car) { C.setCar(car); cutText(); }
+    if ($("car")) $("car").checked = !!C.car;
+    S.sel = null;
+    if (st.block != null) { var bi = D.geoid.indexOf("06075" + st.block); if (bi >= 0) S.sel = bi; }
+    S.spSel = S.sel != null && SPREAD[S.kind] && st.dest != null && /^\d+$/.test(String(st.dest)) ? +st.dest : null;
+    S.rm = S.sel != null && ROUTE_MODES.indexOf(st.route) >= 0 ? st.route : null;
+    modeOptions();
+    var done = [];
+    gridAnim = moved ? dur : 0;
+    if (o.lazy) { panelShown(); card(S.sel); paint(); requestAnimationFrame(function () { setTimeout(render); }); } else render();
+    var t = st.time && (D.periods || []).some(function (pp) { return pp[0] === st.time; }) ? st.time : PERIOD0;
+    if (t !== S.period) done.push(setPeriod(t));
+    gridAnim = 0;
+    if (S.sel != null) done.push(loadRoute(S.sel));
+    var cam = st.camera, pad = o.padding != null ? o.padding : 12;
+    if (map) {
+      if (cam && cam.center) map[dur ? "flyTo" : "jumpTo"]({ center: cam.center, zoom: cam.zoom || 14, duration: dur });
+      else if (cam && cam.bounds) map.fitBounds(cam.bounds, { padding: pad, maxZoom: 16, duration: dur });
+      else if (o.fit === true || (o.fit !== false && moved)) fitWhere(o.animate === false || o.duration != null ? dur : null, pad);
+    }
+    return Promise.all(done.map(function (p) { return Promise.resolve(p).catch(function () {}); }));
+  }
+  var syncWhere = null, syncModes = null;
+  window.convenienceMap = { setViewState: setViewState, getViewState: getViewState, stateFromQuery: stateFromQuery, queryFromState: queryFromState };
   // opened from the overview embed: Back returns to it, keeping the district
   if (new URLSearchParams(location.search).get("from") === "overview") $("home").addEventListener("click", function (e) { if (blockView()) return; e.stopImmediatePropagation(); var u = new URLSearchParams(), q = new URLSearchParams(location.search); if (S.district) u.set("district", S.district); if (C.modesParam()) u.set("modes", C.modesParam()); if (C.carParam()) u.set("car", C.carParam()); ["cw-frame", "cw-embed"].forEach(function (k) { if (q.get(k)) u.set(k, q.get(k)); }); location.href = "../convenience-overview/" + (u.toString() ? "?" + u : ""); });
   // one Back (Bryan, 2026-12-07: "Don't need multiple back buttons"): with a block picked in one trip it clears the block
   // and returns the map to where it was before the pick; otherwise it returns to all trips
   $("home").addEventListener("click", function () {
-    if (blockView()) { S.sel = null; S.spSel = null; S.rm = null; render(); if (view0 && map) map.easeTo({ center: view0.c, zoom: view0.z, duration: 250 }); else fitWhere(); view0 = null; return; }
-    S.kind = "all"; S.sel = null; S.spSel = null; S.rm = null; view0 = null; render(); fitWhere(); });
+    if (blockView()) { setViewState({ block: null, dest: null, route: null }, { merge: true, fit: false }); if (view0 && map) map.easeTo({ center: view0.c, zoom: view0.z, duration: 250 }); else fitWhere(); view0 = null; return; }
+    view0 = null; setViewState({ kind: "all", block: null, dest: null, route: null }, { merge: true, fit: true }); });
   C.district = S.district;
-  C.wherePicker($("where"), function (d) { S.district = d; setIN(); render(); fitWhere(); });
+  syncWhere = C.wherePicker($("where"), function (d) { setViewState({ district: d || null }, { merge: true, fit: true }); });
   // the tiles, shares, panel and route follow the checked modes; the picked block stays picked
-  C.modesPicker($("modes-w"), function (m) { C.setModes(m); render(); });
+  var maskParam = function (m) { var was = C.mask; C.setModes(m); var p = C.modesParam(); C.setModes(was); return p; };
+  syncModes = C.modesPicker($("modes-w"), function (m) { setViewState({ modes: maskParam(m) }, { merge: true, fit: false }); });
   // the cuts About names (high school 2x, others 1.5x; the car switch puts the 1.5x trips at 1.1x)
   function cutText() { Array.prototype.forEach.call(document.querySelectorAll(".cutx"), function (e) { e.textContent = C.cutLabel().replace(/^High school/, "high school"); }); }
-  C.carPicker($("car-w"), function (on) { C.setCar(on); cutText(); render(); });
+  C.carPicker($("car-w"), function (on) { setViewState({ car: on ? "1" : null }, { merge: true, fit: false }); });
   // a picked block stays picked across trip types, its new route cross-fading in; All trip types clears it
-  $("kind").addEventListener("change", function (e) { S.kind = e.target.value; S.rm = null; modeOptions(); if (S.kind !== "all" && !S.mode) S.mode = "best"; if (S.kind === "all") S.sel = null; S.spSel = null; render(); if (S.sel != null) loadRoute(S.sel); });
+  $("kind").addEventListener("change", function (e) { var p = { kind: e.target.value, dest: null, route: null }; if (p.kind === "all") p.block = null; setViewState(p, { merge: true, fit: false }); });
   function pickRoute(e) {
     var tr = e.target.closest && e.target.closest("tr[data-rm]"); if (!tr) return false; S.rm = tr.dataset.rm; drawRoute(); card(S.sel); syncURL(); return true;
   }
@@ -1744,7 +1855,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   $("panel").addEventListener("click", function (e) {
     // a destination's details back to the block's summary
     if (e.target.closest("a.tosum")) { e.preventDefault(); S.spSel = null; S.rm = null; drawRoute(); card(S.sel); syncURL(); return; }
-    if (pickRoute(e)) return; var a = e.target.closest("a[data-k]"); if (!a) return; e.preventDefault(); S.kind = a.dataset.k; S.mode = "best"; render(); });
+    if (pickRoute(e)) return; var a = e.target.closest("a[data-k]"); if (!a) return; e.preventDefault(); setViewState({ kind: a.dataset.k, mode: null }, { merge: true, fit: false }); });
   var rz = null;
   window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if ($("app").classList.contains("multi")) drawMulti(); }, 150); });
   // the subtitle's date: the day Muni's schedule was read, as "15 Nov 2026"
@@ -1766,7 +1877,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   var syncPeriod = C.periodPicker($("period-w"), S.period, function (id) { setPeriod(id); });
   function setPeriod(id) {
     syncPeriod(id, true);
-    loadPeriod(id).then(function () {
+    return loadPeriod(id).then(function () {
       S.period = id;
       C.setPeriodData(id === PERIOD0 ? null : window.__cmPeriod[id]);
       D.routes = id === PERIOD0 ? ROUTES0 : false;
@@ -1775,8 +1886,8 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       syncPeriod(S.period, false); render(); if (S.sel != null) loadRoute(S.sel);
     }, function () { syncPeriod(S.period, false); });
   }
-  if (S.period !== PERIOD0) { var p1 = S.period; S.period = PERIOD0; setPeriod(p1); }
-  render();
+  // the link's view, set like any other (the map opened on its district and camera already: B0, sfMap.keepView)
+  VIEW0 = setViewState(stateFromQuery(new URLSearchParams(location.search)), { animate: false, fit: false });
 })();
 </script>
 </body></html>

@@ -34,6 +34,7 @@ import scrollama from 'https://esm.sh/scrollama@3.2.0';
 // The maps a board story may name: the tool's story-mode address and the messages its story mode speaks.
 const MAPS = {
   comfort: { path: '/transportation/comfort-map/?story', state: 'sfworks:comfort-state', ready: 'sfworks:comfort-ready', idle: 'sfworks:comfort-idle' },
+  convenience: { path: '/transportation/convenience-map/?story=1', state: 'sfworks:cm-state', ready: 'sfworks:cm-ready', idle: 'sfworks:cm-idle' },
 };
 const SITE = 'https://sf-works.org';
 const NARROW = 640; // the story's own width below which the text box goes to the foot of the map
@@ -55,6 +56,8 @@ const CSS = `
 .ms-nav button[hidden] { display: inline-block; visibility: hidden; }
 .ms-nav .ms-count { color: #5b6b7c; }
 .ms-nav a { margin-left: auto; color: #24384f; }
+.ms-box { transition: opacity 300ms ease; }
+.ms-box.is-empty { opacity: 0; pointer-events: none; }
 .ms-text { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity ${FADE_MS}ms ease, visibility 0s linear ${FADE_MS}ms; }
 .ms-text.is-on { opacity: 1; visibility: visible; transition: opacity ${FADE_MS}ms ease, visibility 0s; }
 .ms-text p { margin: 0; }
@@ -62,7 +65,7 @@ const CSS = `
 .ms-step { height: calc(${STEP_H} * var(--ms-h, 80vh)); scroll-snap-align: start; scroll-snap-stop: always; }
 .ms-step .ms-card { display: none; }
 .ms.is-narrow .ms-box { left: 10px; right: 10px; top: auto; bottom: 12px; transform: none; width: auto; max-width: none; font-size: 0.92rem; padding: 10px 12px; }
-@media (prefers-reduced-motion: reduce) { .ms-text, .ms-text.is-on { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ms-text, .ms-text.is-on, .ms-box { transition: none; } }
 `;
 
 // The element the doc scrolls in: the nearest ancestor that scrolls, or the window.
@@ -160,6 +163,7 @@ export default function mount(el, props) {
     prev.hidden = i === 0;
     next.hidden = i === steps.length - 1;
     count.textContent = `${i + 1} of ${steps.length}`;
+    words.classList.toggle('is-empty', !texts[i]?.textContent.trim());   // a step with no words is the map alone
     steps.forEach((s, k) => s.classList.toggle('is-active', k === i));
     texts.forEach((t, k) => {
       t.classList.toggle('is-on', k === i);

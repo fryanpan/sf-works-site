@@ -75,8 +75,8 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 /* a compact tile's label, one line: the name left, its share right ("Work 56%"), and the share as a bar under it */
 .sm h3.one { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: 12px; margin: 0 0 3px; }
 .sm h3.one .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* the share, right-aligned: the title's weight, a calm blue (observable10's first; red is for links) */
-.sm h3.one .pc { flex: none; margin-left: auto; font-weight: 700; color: #4269d0; font-variant-numeric: tabular-nums; }
+/* the share, right-aligned in the title's weight; it and its bar take the map key's colour (C.grid sets it) */
+.sm h3.one .pc { flex: none; margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
 /* under the label, the share as a bar: the track is the tile's full width on every tile (0 to 100%), so tiles compare */
 .sm .pbar { height: 4px; border-radius: 2px; background: #e3e6ea; overflow: hidden; margin: 0 0 5px; flex: none; }
-.sm .pbar i { display: block; height: 100%; width: 0; background: #4269d0; }
+.sm .pbar i { display: block; height: 100%; width: 0; }

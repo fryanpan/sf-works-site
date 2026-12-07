@@ -39,6 +39,21 @@ h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
    menu, so the menu takes the column's whole width, and on a laptop (a 262 px column, 13 px type) each period, in its
    weekday or weekend group, fits on one line with room for a wider fallback font. */
 .dsel.when { display: block; }
+/* Show: All of SF, then the districts, then the neighborhoods, with a box to type in (Bryan, 2026-12-06: "Same
+   autocomplete dropdown that lets me type and has All of SF up top, and then districts, and then neighborhoods"), as
+   the Street Safety map's area filter has them */
+.dsel.area { position: relative; }
+.area-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 3px; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--grey-dark); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; text-align: left; }
+.area-btn::after { content: "▾"; margin-left: 6px; color: var(--muted); }
+.area-pop { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; margin-top: 2px; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 4px 16px rgba(20, 30, 40, .18); max-height: min(60vh, 420px); overflow: auto; padding: 0 4px 4px; }
+.area-pop[hidden] { display: none; }
+.area-pop input { position: sticky; top: 0; display: block; width: 100%; box-sizing: border-box; margin: 0 0 4px; padding: 6px 8px; font: inherit; font-size: 16px; border: 0; border-bottom: 1px solid var(--rule); background: var(--paper); }
+@media (min-width: 761px) { .area-pop input { font-size: 13px; } }
+.area-grp { margin: 6px 6px 2px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.area-opt { padding: 5px 8px; font-size: 13px; border-radius: 4px; cursor: pointer; }
+.area-opt[aria-selected="true"] { font-weight: 700; }
+.area-opt.act, .area-opt:hover { background: var(--raised, #eef0f3); }
+.area-none { margin: 6px 8px; font-size: 12px; color: var(--muted); }
 .dsel[hidden], .seg[hidden] { display: none; }
 .dsel.when .seg { margin: 3px 0 0; }
 .dsel.when select { display: block; width: 100%; margin-top: 3px; white-space: nowrap; text-overflow: ellipsis; }
@@ -239,7 +254,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       </div></div>
       <label class="dsel when">When <select id="tod"><option value="am">Weekday AM peak (6 to 9 am)</option></select></label>
       <p class="todh" id="todh" hidden></p>
-      <label class="dsel when">Show <select id="dist"><option value="0">All of SF</option></select></label>
+      <div class="dsel when area"><span id="dist-lab">Show</span>
+        <button type="button" class="area-btn" id="dist" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="dist-lab dist"><span id="dist-name">All of SF</span></button>
+        <div class="area-pop" id="dist-pop" hidden><input type="search" id="dist-find" role="combobox" aria-controls="dist-list" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search districts or neighborhoods" aria-label="Search districts or neighborhoods">
+          <div role="listbox" id="dist-list" aria-labelledby="dist-lab"></div><p class="area-none" hidden>No area matches.</p></div>
+      </div>
       <div class="seg" role="group" aria-label="What the map draws" id="lay"><button type="button" data-lay="streets" aria-pressed="false">Streets</button><button type="button" data-lay="corners" aria-pressed="false">Intersections</button><button type="button" data-lay="both" aria-pressed="true">Both</button></div>
       </div>
       <div class="ctl-end" id="ctl-end"></div>
@@ -596,12 +615,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { id = CTX_ALIAS[id] || id; if (id === "vph" || id === "bci") setTop(id === "vph" ? "traffic" : "bci"); var el = document.getElementById("cx-" + id); if (el && !el.checked) { el.checked = true; toggleCtx(id, true); } });
     // Every view is in the query string (Bryan, 2026-12-01): mode, d, ctx, block or corner, img, z/lat/lng.
     var hasZ = q.get("z") && isFinite(+q.get("z")) && isFinite(+q.get("lat")) && isFinite(+q.get("lng"));
-    var bq = q.get("block"), cq = q.get("corner"), dq = +q.get("d") || dist;
+    var bq = q.get("block"), cq = q.get("corner"), dq = q.get("d") ? areaKey(q.get("d")) : dist;
     if (bq && !D.runs[+bq]) bq = null;
     if (cq && !D.cp[+cq]) cq = null;
     pendingImg = q.get("img");
     if (hasZ) { moved = true; map.jumpTo({ center: [+q.get("lng"), +q.get("lat")], zoom: +q.get("z") }); }
-    var distReady = dq >= 1 && dq <= 11 ? setDist(dq, !hasZ && !bq && !cq) : Promise.resolve();
+    var distReady = dq ? setDist(dq, !hasZ && !bq && !cq) : Promise.resolve();
     if (bq) {
       var br = D.runs[+bq];
       if (!hasZ) map.jumpTo({ center: br[Math.floor(br.length / 2)], zoom: 16 });
@@ -686,23 +705,36 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function loadDist() {
     if (distData) return distData;
     distData = get("districts.json").then(function (x) {
-      var F = x.d.map(function (r) { return { type: "Feature", properties: { n: r[0] }, geometry: { type: "MultiPolygon", coordinates: r[1] } }; });
+      var rows = x.d.map(function (r) { return ["d", r[0], r[1]]; }).concat((x.h || []).map(function (r) { return ["h", r[0], r[1]]; }));
+      var F = rows.map(function (r) { return { type: "Feature", properties: { k: r[0], n: r[1] }, geometry: { type: "MultiPolygon", coordinates: r[2] } }; });
       map.addSource("dist", { type: "geojson", data: sfMap.collection(F) });
       map.addLayer({ id: "dist-dim", type: "fill", source: "dist", layout: { visibility: "none" }, filter: ["!=", ["get", "n"], 0], paint: { "fill-color": "#ffffff", "fill-opacity": 0.55 } }, "moves-halo");
       map.addLayer({ id: "dist-line", type: "line", source: "dist", layout: { visibility: "none", "line-join": "round" }, filter: ["==", ["get", "n"], 0], paint: { "line-color": "#3a3f47", "line-width": 2.2 } }, "moves-halo");
+      // An area's box takes only its parts that reach the city's bounds: District 4 also holds the Farallon Islands, 27
+      // miles out, and a box round both opened the map at zoom 9 over the ocean.
       x.bb = {};
-      x.d.forEach(function (r) {
+      rows.forEach(function (r) {
         var b = [[180, 90], [-180, -90]];
-        r[1].forEach(function (poly) { poly[0].forEach(function (p) { b[0][0] = Math.min(b[0][0], p[0]); b[0][1] = Math.min(b[0][1], p[1]); b[1][0] = Math.max(b[1][0], p[0]); b[1][1] = Math.max(b[1][1], p[1]); }); });
-        x.bb[r[0]] = b;
+        r[2].forEach(function (poly) {
+          var q = [[180, 90], [-180, -90]];
+          poly[0].forEach(function (p) { q[0][0] = Math.min(q[0][0], p[0]); q[0][1] = Math.min(q[0][1], p[1]); q[1][0] = Math.max(q[1][0], p[0]); q[1][1] = Math.max(q[1][1], p[1]); });
+          if (q[1][0] < BOUNDS[0][0] - 0.01 || q[0][0] > BOUNDS[1][0] + 0.01 || q[1][1] < BOUNDS[0][1] - 0.01 || q[0][1] > BOUNDS[1][1] + 0.01) return;
+          b = [[Math.min(b[0][0], q[0][0]), Math.min(b[0][1], q[0][1])], [Math.max(b[1][0], q[1][0]), Math.max(b[1][1], q[1][1])]];
+        });
+        x.bb[areaKey(r[1])] = b;
       });
       return x;
     });
     return distData;
   }
+  // An area: 0 for all of SF, a district's number, or a neighborhood's name (areaKey() turns a d= value into one).
+  function areaKey(v) { var n = +v; return v === 0 || v === "0" || v == null || v === "" ? 0 : n >= 1 && n <= 11 && String(n) === String(v) ? n : String(v).replace(/_/g, " "); }
+  function areaName(n) { return !n ? "All of SF" : typeof n === "number" ? "District " + n : n; }
   function setDist(n, fit) {
+    n = areaKey(n);
     dist = n;
-    document.getElementById("dist").value = String(n);
+    document.getElementById("dist-name").textContent = areaName(n);
+    [].forEach.call(document.querySelectorAll("#dist-list .area-opt"), function (o) { o.setAttribute("aria-selected", areaKey(o.dataset.v) === n ? "true" : "false"); });
     if (!map || !map.getLayer("walk")) return Promise.resolve();   // draw() applies it
     var go = function (bb) {
       mapOpts.bounds = bb;
@@ -717,11 +749,51 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     }
     return loadDist().then(function (x) {
       if (dist !== n) return;
-      map.setFilter("dist-dim", ["!=", ["get", "n"], n]);
-      map.setFilter("dist-line", ["==", ["get", "n"], n]);
+      if (!x.bb[n]) { dist = 0; document.getElementById("dist-name").textContent = areaName(0); return; }   // a name we don't have
+      var k = typeof n === "number" ? "d" : "h";
+      map.setFilter("dist-dim", ["all", ["==", ["get", "k"], k], ["!=", ["get", "n"], n]]);
+      map.setFilter("dist-line", ["all", ["==", ["get", "k"], k], ["==", ["get", "n"], n]]);
       vis("dist-dim", true); vis("dist-line", true);
       go(x.bb[n]); writeUrl();
     });
+  }
+  // The Show picker: a button that opens a list to type in, All of SF, then the districts in number order, then the
+  // neighborhoods A to Z. Typing filters the list; arrows move, Enter picks, Escape or a click outside closes.
+  function areaPicker() {
+    var btn = document.getElementById("dist"), pop = document.getElementById("dist-pop"), find = document.getElementById("dist-find"),
+      list = document.getElementById("dist-list"), none = pop.querySelector(".area-none"), act = -1;
+    var opt = function (v, l) { return '<div role="option" class="area-opt" id="dist-o-' + String(v).replace(/[^A-Za-z0-9]/g, "_") + '" data-v="' + esc(String(v)) + '" aria-selected="false">' + esc(l) + "</div>"; };
+    var ds = []; for (var n = 1; n <= 11; n++) ds.push(opt(n, "District " + n));
+    list.innerHTML = opt(0, "All of SF") + '<div role="group" aria-labelledby="dist-g-d"><p class="area-grp" id="dist-g-d">Districts</p>' + ds.join("") + "</div>" +
+      '<div role="group" aria-labelledby="dist-g-h" id="dist-hoods"><p class="area-grp" id="dist-g-h">Neighborhoods</p></div>';
+    loadDist().then(function (x) {
+      document.getElementById("dist-hoods").insertAdjacentHTML("beforeend", (x.h || []).map(function (r) { return opt(r[0], r[0]); }).join(""));
+      setDist(dist, false);
+    });
+    var shown = function () { return [].filter.call(list.querySelectorAll(".area-opt"), function (o) { return o.style.display !== "none"; }); };
+    var mark = function (k) { var s = shown(); act = Math.max(-1, Math.min(s.length - 1, k)); s.forEach(function (o, i) { o.classList.toggle("act", i === act); }); if (act >= 0) { s[act].scrollIntoView({ block: "nearest" }); find.setAttribute("aria-activedescendant", s[act].id); } };
+    var filter = function () {
+      var q = find.value.trim().toLowerCase();
+      [].forEach.call(list.querySelectorAll(".area-opt"), function (o) { o.style.display = !q || o.textContent.toLowerCase().indexOf(q) >= 0 ? "" : "none"; });
+      [].forEach.call(list.querySelectorAll("[role=group]"), function (g) { g.style.display = g.querySelector('.area-opt:not([style*="none"])') ? "" : "none"; });
+      none.hidden = shown().length > 0;
+      mark(q ? 0 : -1);
+    };
+    var open = function (on) {
+      pop.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on) { find.value = ""; filter(); find.focus(); }
+    };
+    var pick = function (v) { open(false); btn.focus(); setDist(areaKey(v), true); };
+    btn.addEventListener("click", function () { open(pop.hidden); });
+    find.addEventListener("input", filter);
+    find.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); mark(act + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); mark(act - 1); }
+      else if (e.key === "Enter") { e.preventDefault(); var s = shown(); if (s.length) pick(s[Math.max(0, act)].dataset.v); }
+      else if (e.key === "Escape") { open(false); btn.focus(); }
+    });
+    list.addEventListener("click", function (e) { var o = e.target.closest(".area-opt"); if (o) pick(o.dataset.v); });
+    document.addEventListener("click", function (e) { if (!pop.hidden && !e.target.closest(".dsel.area")) open(false); });
   }
   function onReset() {
     if (detailView) {
@@ -739,7 +811,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     OWN.forEach(function (k) { q.delete(k); });
     if (mode === "bike") q.set("mode", "bike");
     if (tod && D.meta && tod !== D.meta.period_default) q.set("t", tod);
-    if (dist) q.set("d", dist);
+    if (dist) q.set("d", typeof dist === "number" ? dist : dist.replace(/ /g, "_"));
     if (lay !== "both") q.set("lay", lay);
     if (level) q.set("min", BREAKS[level - 1] / 10);
     var on = CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return !c.top && el && el.checked; }).map(function (c) { return c.id; });
@@ -1480,9 +1552,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   document.getElementById("m-walk").addEventListener("click", function () { setMode("walk"); });
   document.getElementById("m-bike").addEventListener("click", function () { setMode("bike"); });
   [].forEach.call(document.querySelectorAll("#top button"), function (b) { b.addEventListener("click", function () { setTop(b.getAttribute("data-top")); writeUrl(); }); });
-  var ds = document.getElementById("dist");
-  for (var n = 1; n <= 11; n++) ds.insertAdjacentHTML("beforeend", '<option value="' + n + '">District ' + n + "</option>");
-  ds.addEventListener("change", function () { setDist(+ds.value, true); });
+  areaPicker();
   document.getElementById("tod").addEventListener("change", function (e) { setTod(e.target.value); });
   [].forEach.call(document.querySelectorAll("#lay button"), function (b) { b.addEventListener("click", function () { setLay(b.getAttribute("data-lay")); }); });
   // Share the view: the URL already carries mode, time, district, layers, the selection, the photo and the map view.
@@ -1593,7 +1663,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       if (x && x.checked !== on) { x.checked = on; toggleCtx(c.id, on); }
     });
     storyKey();
-    var done = [setTod(st.t || D.meta.period_default), Promise.resolve(setDist(+st.d || 0, false)).then(function () {
+    var done = [setTod(st.t || D.meta.period_default), Promise.resolve(setDist(st.d || 0, false)).then(function () {
       // The cards' room is the map's own padding, set once and then kept, since MapLibre adds a fit's padding to the
       // map's; every move is then a flight to a centre and zoom inside it.
       var p = storyPad || { top: 8, right: 8, bottom: 8, left: 8 }, q = map.getPadding();

@@ -186,6 +186,10 @@ jobs:
         if: matrix.engine == 'chromium'
         run: node tests/convenience-no-tier-hint-test.mjs
         working-directory: site
+      - name: The convenience map's walk panel gives each share to its own route
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-walk-share-test.mjs
+        working-directory: site
       - name: The Muni dashboard's rush-hour maps draw their lines, as sf-works.org and as the board's copy
         if: matrix.engine == 'chromium'
         run: node tests/muni-overview-maps-browser-test.mjs

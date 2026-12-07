@@ -24,13 +24,16 @@ import { RELOAD } from "./dev-reload.mjs";
 // starts it. CONVENIENCE_ROUTES_DIR names a folder of route files to serve instead (the browser test's fixtures).
 const SITE = nodePath.dirname(nodePath.dirname(fileURLToPath(import.meta.url)));
 const ROUTES_AT = "transportation/convenience-map/routes/";
-let routesDir = null;
+// The folder is kept per build stamp, so a merge that moves routes.json to a new archive is served without a restart.
+let routesDir = null, routesV = null;
 function devRoutes() {
   if (process.env.CONVENIENCE_ROUTES_DIR) return Promise.resolve(process.env.CONVENIENCE_ROUTES_DIR);
-  if (routesDir) return routesDir;
   const pointer = nodePath.join(SITE, "data", "convenience-map", "routes.json");
   if (!fs.existsSync(pointer)) return Promise.resolve(null);
-  const dist = nodePath.join(SITE, ".cache", "convenience-routes", "dev-" + JSON.parse(fs.readFileSync(pointer, "utf8")).v);
+  const v = JSON.parse(fs.readFileSync(pointer, "utf8")).v;
+  if (routesDir && routesV === v) return routesDir;
+  routesV = v;
+  const dist = nodePath.join(SITE, ".cache", "convenience-routes", "dev-" + v);
   const dir = nodePath.join(dist, ROUTES_AT);
   if (fs.existsSync(nodePath.join(dir, "version.json"))) return (routesDir = Promise.resolve(dir));
   fs.mkdirSync(nodePath.join(dist, "transportation", "convenience-map"), { recursive: true });
@@ -57,6 +60,13 @@ const TYPES = {
   ".webp": "image/webp",
   ".ico": "image/x-icon",
 };
+// Every file a page fetches is sent with `Access-Control-Allow-Origin: *`. The board shows this server through its app
+// door in a sandboxed frame whose origin is "null", so a fetch from the page there, even of a file beside it, is a
+// cross-origin request: without the header the browser refuses it unless the board relays the fetch, and the
+// convenience map in a bare sandboxed frame loaded no data, no blocks and no routes. The files are the public site's data
+// (src/worker.mjs sends the same header for the Street Safety map's data for the same reason). Pages stay without it.
+const OPEN = { "Access-Control-Allow-Origin": "*" };
+
 const typeOf = (file) => TYPES[(file.match(/\.[^./]+$/) || [""])[0]] || "application/octet-stream";
 
 let checked = null;
@@ -93,7 +103,7 @@ export async function respond(request) {
   if (tail.startsWith(ROUTES_AT)) {
     const dir = await routes, name = tail.slice(ROUTES_AT.length);
     const file = dir && /^[\w.-]+\.json$/.test(name) ? nodePath.join(dir, name) : null;
-    if (file && fs.existsSync(file)) return new Response(fs.readFileSync(file), { headers: { "Content-Type": TYPES[".json"], "Cache-Control": "no-store" } });
+    if (file && fs.existsSync(file)) return new Response(fs.readFileSync(file), { headers: { "Content-Type": TYPES[".json"], "Cache-Control": "no-store", ...OPEN } });
   }
   let hit = null;
   if (tail === "" || tail.endsWith("/")) hit = await renderFile(`${tail}index.html`);
@@ -110,5 +120,5 @@ export async function respond(request) {
     return html(404, notFound.body);
   }
   if (typeOf(hit.file).startsWith("text/html")) return html(200, hit.body);
-  return new Response(hit.body, { headers: { "Content-Type": typeOf(hit.file), "Cache-Control": "no-store" } });
+  return new Response(hit.body, { headers: { "Content-Type": typeOf(hit.file), "Cache-Control": "no-store", ...OPEN } });
 }

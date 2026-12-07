@@ -16,6 +16,7 @@
 import assert from "node:assert/strict";
 import { siteFiles } from "../scripts/site-files.mjs";
 import { TOOLS, ARTICLES, notTool } from "./tool-pages.mjs";
+import { pathShown } from "../src/features.mjs";
 
 const under = (p, h) => p === h || (h !== "/" && p.startsWith(`${h}/`));
 const pathOf = (file) => "/" + file.replace(/(^|\/)index\.html$/, "").replace(/\/$/, "");
@@ -31,7 +32,9 @@ let failures = 0;
 const check = (ok, msg) => { if (!ok) { failures++; console.log("  FAIL " + msg); } };
 
 const tools = pages.filter((p) => TOOLS.some((t) => under(p.path, t)) && !notTool(p));
-for (const t of TOOLS) check(tools.some((p) => p.path === t), `${t} is listed as a tool but the build has no page there`);
+// A tool hidden from sf-works.org (src/features.mjs) has no page in this build, and that's expected.
+const SHOWN = TOOLS.filter((t) => pathShown(t));
+for (const t of SHOWN) check(tools.some((p) => p.path === t), `${t} is listed as a tool but the build has no page there`);
 for (const { path, html } of tools) {
   const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/);
   check(h1, `${path}: no <h1> to put the label beside`);
@@ -51,7 +54,7 @@ for (const a of ARTICLES) {
   if (p) check(!p.html.includes('class="early-preview"'), `${a} is an article but carries the "Early preview" label`);
 }
 
-assert.ok(tools.length >= TOOLS.length, "no tool pages found");
+assert.ok(tools.length >= SHOWN.length, "no tool pages found");
 if (failures) {
   console.log(`early-preview-test: ${failures} failure(s)`);
   process.exit(1);

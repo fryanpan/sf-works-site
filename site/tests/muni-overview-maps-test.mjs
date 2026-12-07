@@ -70,7 +70,8 @@ console.log("muni-overview-maps-test: ok");
   const f0 = html.indexOf('data-peak="crowd"');
   const fig = html.slice(f0, html.indexOf("</figure>", f0));
   const cuts = /data-cuts="([^"]+)"/.exec(fig)[1].split(",").map(Number);
-  const labels = [...fig.matchAll(/<\/i>([^<]+)<\/span>/g)].map((m) => m[1]);
+  // the key is the site's sequential key (src/seq-key.mjs): each step's full range is its colour cell's title
+  const labels = [...fig.matchAll(/<span class="sk-c[^"]*" style="[^"]*" title="([^"]+)"><\/span>/g)].map((m) => m[1]);
   assert.equal(labels.length, cuts.length + 1, "one key entry per step");
   assert.ok(cuts.length >= 5, `the crowding scale should have six or more steps, has ${cuts.length + 1}`);
   const top = /^(\d+) to (\d+)%$/.exec(labels.at(-1));
@@ -132,3 +133,5 @@ console.log("muni-overview-maps-test: peaks ok");
 // The Crowding section's other figure, the crowding-by-hour chart, counts each line's busier direction
 // (tests/muni-crowd-direction-test.mjs), run from here so `npm run check` carries it.
 await import("./muni-crowd-direction-test.mjs");
+
+await import("./seq-key-test.mjs");

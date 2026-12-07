@@ -56,6 +56,23 @@ try {
       if (am > 100 && pk === "am") console.log(`ok: ${where}, ${metric} map's AM peak draws ${am} stretches`);
       else { failed++; console.error(`FAIL: ${where}, the ${metric} map's AM peak drew ${am} stretches (data-pk ${pk})`); }
     }
+    // The crowding key's slider (src/seq-key.mjs): three steps up from the keyboard hides every stretch under 30%.
+    if (drawn > 100 && metric === "crowd") {
+      const before = await fig.getAttribute("data-drawn");
+      await page.evaluate(() => document.querySelector('figure[data-peak="crowd"]').removeAttribute("data-drawn"));
+      await page.focus("#crowd-min");
+      for (let k = 0; k < 3; k++) await page.keyboard.press("ArrowRight");
+      const n = await page.waitForFunction(() => +document.querySelector('figure[data-peak="crowd"]').getAttribute("data-drawn"), null, { timeout: 30000 }).then((h) => h.jsonValue(), () => 0);
+      const low = await page.evaluate(() => {
+        const map = document.querySelector('figure[data-peak="crowd"] .mu-peak-map').sfGL;
+        const v = map.queryRenderedFeatures({ layers: ["s"] }).map((f) => f.properties.v);
+        return v.length ? Math.min(...v) : null;
+      });
+      const faded = await fig.locator(".sk-c.off").count();
+      const url = new URL(page.url()).searchParams.get("crowdmin");
+      if (n > 0 && n < +before && low >= 0.3 && faded === 3 && url === "30") console.log(`ok: ${where}, the crowding slider at 30% leaves ${n} of ${before} stretches, lowest ${low}`);
+      else { failed++; console.error(`FAIL: ${where}, the crowding slider at 30%: ${n} of ${before} stretches drawn, lowest ${low}, ${faded} steps faded, crowdmin=${url}`); }
+    }
   }
 } finally {
   await browser.close();

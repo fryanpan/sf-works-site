@@ -5,6 +5,7 @@
 <title>Walking and Biking Comfort Review Map</title>
 <!-- Written by tools/travel/comfort-map.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
+__SEQ_KEY__
 <style>
 __ROOT_TOKENS__
 * { box-sizing: border-box; }
@@ -35,24 +36,8 @@ h2 { font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; 
 .key li { display: flex; align-items: center; gap: 4px; }
 .sw { width: 22px; height: 6px; border-radius: 2px; flex: none; }
 .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
-/* The comfort scale (scaleLegend()): the seven classes side by side, the level slider under them, and how many blocks
-   and corners fall in each. The first column holds the row names; the slider's thumb sits on each class's centre. */
-.scale { display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); column-gap: 2px; align-items: center; font-size: 11px; font-variant-numeric: tabular-nums; }
-.scale .sc-c { height: 14px; }
-.scale .sc-c + .sc-c { margin-left: -2px; }
-.scale .sc-c:nth-child(2) { border-radius: 3px 0 0 3px; } .scale .sc-c:nth-child(8) { border-radius: 0 3px 3px 0; }
-.scale .sc-l { text-align: center; color: var(--ink); font-weight: 600; padding: 1px 0 0; }
-.scale .sc-h { color: var(--muted); font-size: 10.5px; white-space: nowrap; }
-.scale .sc-n { text-align: center; color: var(--ink); padding: 1px 0; font-size: 10.5px; letter-spacing: -0.02em; }
-.scale .sc-n.c { color: var(--muted); }
-.scale .off { opacity: 0.22; }
-.scale input[type=range] { grid-column: 2 / span 7; -webkit-appearance: none; appearance: none; background: transparent; height: 26px; margin: 0;
-  width: calc(100% * 6 / 7 + 18px); margin-left: calc(100% / 14 - 9px); cursor: pointer; touch-action: manipulation; }
-.scale input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--rule); border-radius: 2px; }
-.scale input[type=range]::-moz-range-track { height: 4px; background: var(--rule); border-radius: 2px; }
-.scale input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--paper); border: 2px solid var(--grey-dark); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
-.scale input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--grey-dark); }
-.scale input[type=range]:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; border-radius: 4px; }
+/* The comfort scale (scaleLegend()) is the site's sequential key, src/seq-key.mjs (its styles come in with the head): the
+   seven classes side by side, the level slider under them, and how many blocks and corners fall in each. */
 .sc-say { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
 .sc-say b { color: var(--ink); }
 .note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
@@ -230,7 +215,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     </div>
     <div class="keys">
       <h2 id="key-title">% of people comfortable</h2>
-      <div class="scale" id="scale"></div>
+      <div class="seq-key" id="scale"></div>
       <p class="sc-say" id="sc-say"></p>
       <ul class="key" id="key-corners"></ul>
       <div id="cstyle"></div>
@@ -700,27 +685,18 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var el = document.getElementById("scale");
     if (!D.c) return;
     var n = classCounts(), rows = [];
-    if (lay !== "corners") rows.push(["Blocks", n.blocks, ""]);
-    if (lay !== "streets") rows.push(["Corners", n.corners, " c"]);
-    var off = function (k) { return k < level ? " off" : ""; };
-    var h = "<span></span>" + COLORS.map(function (c, k) { return '<span class="sc-c' + off(k) + '" style="background:' + c + '" title="' + LABELS[k] + '"></span>'; }).join("");
-    h += '<span class="sc-h"><label for="lvl">Show</label></span><input type="range" id="lvl" min="0" max="' + (COLORS.length - 1) + '" step="1" value="' + level + '" aria-valuetext="' + levelText() + '">';
-    h += "<span></span>" + SHORT.map(function (t, k) { return '<span class="sc-l' + off(k) + '">' + t + "</span>"; }).join("");
-    rows.forEach(function (r) {
-      h += '<span class="sc-h">' + r[0] + "</span>" + r[1].map(function (v, k) { return '<span class="sc-n' + r[2] + off(k) + '" data-n="' + v + '" title="' + fmt(v) + " " + r[0].toLowerCase() + ", " + LABELS[k] + '">' + compact(v) + "</span>"; }).join("");
-    });
-    var had = document.activeElement && document.activeElement.id === "lvl";
-    el.innerHTML = h;
-    var inp = document.getElementById("lvl");
-    inp.addEventListener("input", function () { setLevel(+inp.value); writeUrl(); });
-    if (had) inp.focus();
+    var row = function (name, v, c) { return [name, v, c, v.map(function (x, k) { return fmt(x) + " " + name.toLowerCase() + ", " + LABELS[k]; }), v.map(compact)]; };
+    if (lay !== "corners") rows.push(row("Blocks", n.blocks, ""));
+    if (lay !== "streets") rows.push(row("Corners", n.corners, "c"));
+    seqKey.render(el, { id: "lvl", colors: COLORS, labels: SHORT, titles: LABELS, level: level, rows: rows, text: function () { return levelText(); } },
+      function (k) { setLevel(k); writeUrl(); });
     var shown = function (a) { return a.slice(level).reduce(function (s, v) { return s + v; }, 0); };
     document.getElementById("sc-say").innerHTML = level ? "Showing <b>" + levelText() + "</b>: " +
       rows.map(function (r) { return fmt(shown(r[1])) + " " + r[0].toLowerCase(); }).join(", ") : "Showing all. Slide to hide the less comfortable.";
   }
   function levelText() { return level ? BREAKS[level - 1] / 10 + "% or more" : "All"; }
   // the map filter for the level picked: a feature whose share (prop) is at or above the class's lower edge
-  function levelFilter(prop) { return level ? [">=", ["get", prop], BREAKS[level - 1]] : null; }
+  function levelFilter(prop) { return seqKey.filter(prop, BREAKS, level); }
   function applyLevel() {
     if (!map || !map.getLayer("walk")) return;
     map.setFilter("walk", levelFilter("s"));

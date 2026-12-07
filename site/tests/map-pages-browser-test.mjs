@@ -560,13 +560,14 @@ async function comfortScale(browser, prof) {
       cbike: c.bike.filter((v) => v != null).length, cwalk: c.walk.filter((v) => v != null).length };
   });
   const legend = () => page.evaluate(() => ({
-    cells: [...document.querySelectorAll("#scale .sc-c")].map((e) => getComputedStyle(e).backgroundColor),
-    blocks: [...document.querySelectorAll("#scale .sc-n:not(.c)")].map((e) => +e.dataset.n),
-    corners: [...document.querySelectorAll("#scale .sc-n.c")].map((e) => +e.dataset.n),
+    cells: [...document.querySelectorAll("#scale .sk-c")].map((e) => getComputedStyle(e).backgroundColor),
+    blocks: [...document.querySelectorAll("#scale .sk-n:not(.c)")].map((e) => +e.dataset.n),
+    corners: [...document.querySelectorAll("#scale .sk-n.c")].map((e) => +e.dataset.n),
     text: document.querySelector(".keys").innerText,
   }));
   const sum = (a) => a.reduce((s, v) => s + v, 0);
   let L = await legend();
+  check(await page.$eval("#scale", (e) => e.classList.contains("seq-key")), `${prof.label}: the comfort scale is the site's sequential key (src/seq-key.mjs)`);
   check(L.cells.length === 7, `${prof.label}: the comfort scale has 7 classes (${L.cells.length})`);
   check(L.blocks.length === 7 && sum(L.blocks) === tot.bike, `${prof.label}: biking, the block counts sum to the ${tot.bike} scored blocks (${L.blocks.join(", ")})`);
   check(L.corners.length === 7 && sum(L.corners) === tot.cbike, `${prof.label}: biking, the corner counts sum to the ${tot.cbike} scored corners (${L.corners.join(", ")})`);

@@ -18,7 +18,7 @@
 //     five on a tablet, and on a phone four tiles show whole under the control bar. The key is one horizontal bar of
 //     about eight steps titled "% of people free to not drive" with no counts of residents. The
 //     page title sits over the grid, and one trip's map is titled "Who has a Safe and Convenient Way to ..." with
-//     "NN% people are free to not drive" on one line under it, the title in the same place in both views.
+//     "NN% of people are free to not drive" on one line under it, the title in the same place in both views.
 //   - Convenience map on the dev server (scripts/dev-render.mjs, the board's staging copy): opened
 //     with a block in its address, then a tap on another block, and each draws its route. The route files come from
 //     the packed fixtures, stamped as the page's own build.
@@ -384,7 +384,7 @@ async function gridLayout(browser) {
   // a link straight to one trip
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   await page.goto(BASE + cm.path + "/?kind=work");
-  await page.waitForFunction(() => /% people are free/.test(document.getElementById("sub").innerText), null, { timeout: 60000 });
+  await page.waitForFunction(() => /% of people are free/.test(document.getElementById("sub").innerText), null, { timeout: 60000 });
   check((await page.$eval("#title", (t) => t.firstChild.nodeValue.trim())) === "Who has a Safe and Convenient Way to Work", "?kind=work: titled \"Who has a Safe and Convenient Way to Work\"");
   const kt = await page.$eval(".keys", (k) => k.innerText);
   check(/% of people free to not drive/i.test(kt) && !/resident/i.test(kt), `?kind=work: the same key, no counts (${kt.replace(/\s+/g, " ").slice(0, 80)})`);

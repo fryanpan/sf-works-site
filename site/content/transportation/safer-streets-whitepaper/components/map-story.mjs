@@ -18,7 +18,9 @@
 // handler) says which step is being read: each step is an empty stretch of scroll, 1.75 times the box's height, that
 // the doc snaps to (scroll-snap, proximity, and a step can't be flung past), and a step changes the view only once
 // the scroll has settled on it (Bryan, 2026-12-07: "Scrolling past a section is too easy"). Each step's state goes to
-// the map by postMessage, laid over the map's defaults, so scrolling back up lands on the same map.
+// the map by postMessage, laid over the map's defaults, so scrolling back up lands on the same map. The card has
+// previous and next buttons that scroll to that step's snap point, and an Exit link that scrolls to just after the
+// story (Bryan, 2026-12-07: "So people that prefer to navigate by clicking can do that too").
 //
 // The map is the full tool in its story mode, framed. On the board it comes through the board's `site` embed (the
 // staging site behind an app door, looked up at run time so no board address is written here); anywhere else, from
@@ -42,9 +44,17 @@ const SETTLE_MS = 180; // a step changes the view once the scroll has rested on 
 
 const CSS = `
 .ms { position: relative; margin: 16px 0; }
-.ms-graphic { position: sticky; top: 0; height: var(--ms-h, 80vh); z-index: 0; background: #eef1f4; overflow: hidden; }
+.ms-graphic { position: sticky; top: var(--ms-top, 0px); height: var(--ms-h, 80vh); z-index: 0; background: #eef1f4; overflow: hidden; }
 .ms-graphic iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
-.ms-box { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: ${BOX_W}px; max-width: calc(100% - 32px); display: grid; box-sizing: border-box; padding: 12px 14px; border: 1px solid #4b6584; border-radius: 8px; background: #fff; box-shadow: 0 2px 14px rgba(20,30,40,0.16); font-size: 0.95rem; line-height: 1.45; }
+.ms-box { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: ${BOX_W}px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 12px 14px; border: 1px solid #4b6584; border-radius: 8px; background: #fff; box-shadow: 0 2px 14px rgba(20,30,40,0.16); font-size: 0.95rem; line-height: 1.45; }
+.ms-texts { display: grid; }
+.ms-nav { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #e3e7ec; font-size: 0.85rem; }
+.ms-nav button { font: inherit; line-height: 1; padding: 5px 10px; border: 1px solid #4b6584; border-radius: 6px; background: #fff; color: #24384f; cursor: pointer; }
+.ms-nav button:hover { background: #eef1f4; }
+.ms-nav button:focus-visible, .ms-nav a:focus-visible { outline: 2px solid #4269d0; outline-offset: 2px; }
+.ms-nav button[hidden] { display: inline-block; visibility: hidden; }
+.ms-nav .ms-count { color: #5b6b7c; }
+.ms-nav a { margin-left: auto; color: #24384f; }
 .ms-text { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity ${FADE_MS}ms ease, visibility 0s linear ${FADE_MS}ms; }
 .ms-text.is-on { opacity: 1; visibility: visible; transition: opacity ${FADE_MS}ms ease, visibility 0s; }
 .ms-text p { margin: 0; }
@@ -88,7 +98,10 @@ export default function mount(el, props) {
   graphic.className = 'ms-graphic';
   const words = document.createElement('div');
   words.className = 'ms-box';
-  words.setAttribute('aria-live', 'polite');
+  const textBox = document.createElement('div');
+  textBox.className = 'ms-texts';
+  textBox.setAttribute('aria-live', 'polite');
+  words.append(textBox);
   // Each step's words, stacked in one grid cell so the box keeps the tallest step's height and never jumps.
   const texts = steps.map((s) => {
     const t = document.createElement('div');
@@ -96,9 +109,25 @@ export default function mount(el, props) {
     t.setAttribute('aria-hidden', 'true');
     const card = s.querySelector('.ms-card');
     if (card) t.append(...[...card.childNodes].map((n) => n.cloneNode(true)));
-    words.append(t);
+    textBox.append(t);
     return t;
   });
+  // Previous, next and Exit, for readers who'd rather click than scroll.
+  const nav = document.createElement('div');
+  nav.className = 'ms-nav';
+  const btn = (cls, label, txt) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label); b.textContent = txt;
+    return b;
+  };
+  const prev = btn('ms-prev', 'Previous step', '\u2190');
+  const next = btn('ms-next', 'Next step', '\u2192');
+  const count = document.createElement('span');
+  count.className = 'ms-count';
+  const exit = document.createElement('a');
+  exit.className = 'ms-exit'; exit.href = '#'; exit.textContent = 'Exit'; exit.setAttribute('aria-label', 'Exit the story, to the text after it');
+  nav.append(prev, next, count, exit);
+  if (steps.length) words.append(nav);
   graphic.append(words);
   const list = document.createElement('div');
   list.className = 'ms-steps';
@@ -106,11 +135,11 @@ export default function mount(el, props) {
   box.append(graphic, list);
   el.append(style, box);
   if (!spec) {
-    words.textContent = `No map named "${props.map}" (known: ${Object.keys(MAPS).join(', ')})`;
+    textBox.textContent = `No map named "${props.map}" (known: ${Object.keys(MAPS).join(', ')})`;
     return;
   }
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let frame = null, door = null, ready = false, active = 0, scroller = null, st = null, gone = false, settle = 0, snapWas = null, line = 0, rest = -1, onEnd = null, endT = 0, flung = false;
+  let frame = null, door = null, ready = false, active = 0, scroller = null, st = null, gone = false, want = -1, settle = 0, snapWas = null, line = 0, rest = -1, onEnd = null, endT = 0, flung = false;
 
   // The room the text box takes, as camera padding, so what a step points at lands where nothing covers it.
   function pad() {
@@ -127,6 +156,10 @@ export default function mount(el, props) {
   // The words cross-fade as the map starts its flight to the step's view.
   function enter(i) {
     active = i;
+    want = -1;
+    prev.hidden = i === 0;
+    next.hidden = i === steps.length - 1;
+    count.textContent = `${i + 1} of ${steps.length}`;
     steps.forEach((s, k) => s.classList.toggle('is-active', k === i));
     texts.forEach((t, k) => {
       t.classList.toggle('is-on', k === i);
@@ -155,14 +188,16 @@ export default function mount(el, props) {
     if (e.data.type === spec.idle) graphic.dataset.shown = String(e.data.n);
   }
   // The story's box is as tall as the doc's visible area and as wide as the doc's scrolling area, so the pinned map
-  // fills it. Scrollama's line is the middle of that area. A sticky box pins below the scroller's top padding.
+  // fills it. Scrollama's line is the middle of that area.
   function layout() {
     let top = 0, h = innerHeight, left = 0, w = document.documentElement.clientWidth;
     if (scroller) {
-      // Down to the scroller's bottom edge, over its bottom padding, which shows the doc's scroll too.
-      const cs = getComputedStyle(scroller), pt = parseFloat(cs.paddingTop) || 0, r = scroller.getBoundingClientRect();
-      top = Math.max(0, r.top) + pt;
-      h = Math.min(r.top + scroller.clientTop + scroller.clientHeight - top, innerHeight - top) || innerHeight;
+      // The whole of the scroller's visible area, over its top and bottom padding too (Bryan, 2026-12-07: "the map
+      // to take up full screen"): a sticky box pins below the top padding, so it is pinned that far above it.
+      const pt = parseFloat(getComputedStyle(scroller).paddingTop) || 0, r = scroller.getBoundingClientRect();
+      top = Math.max(0, r.top + scroller.clientTop);
+      h = Math.min(scroller.clientHeight, innerHeight - top) || innerHeight;
+      box.style.setProperty('--ms-top', `${-pt}px`);
       left = r.left + scroller.clientLeft;
       w = scroller.clientWidth;
     }
@@ -186,15 +221,38 @@ export default function mount(el, props) {
     const at = under(), mine = flung;
     flung = false;
     if (mine && at >= 0 && rest >= 0 && Math.abs(at - rest) > 1) {
-      const to = rest + Math.sign(at - rest), sc = scroller ?? document.scrollingElement;
-      const pt = parseFloat(getComputedStyle(sc).paddingTop) || 0;
-      const y = steps[to].getBoundingClientRect().top - (scroller ? scroller.getBoundingClientRect().top + pt : 0);
-      sc.scrollBy({ top: y, behavior: still() ? 'auto' : 'smooth' });
+      const to = rest + Math.sign(at - rest);
+      scrollToY(steps[to].getBoundingClientRect().top);
       rest = to;
       return;
     }
     rest = at;
   }
+  // Scroll so a point (in viewport pixels) sits at the top of the doc's visible area, where the steps snap.
+  function scrollToY(y) {
+    const sc = scroller ?? document.scrollingElement;
+    const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+    sc.scrollBy({ top: y - top, behavior: still() ? 'auto' : 'smooth' });
+  }
+  function go(i) {
+    if (i < 0 || i >= steps.length) return;
+    want = i;
+    rest = i;   // a click's scroll is the reader's choice, not a fling to hold to one step
+    scrollToY(steps[i].getBoundingClientRect().top);
+  }
+  prev.addEventListener('click', () => go((want >= 0 ? want : active) - 1));
+  next.addEventListener('click', () => go((want >= 0 ? want : active) + 1));
+  // Exit: to the doc's next block after the story, or, with none, to the story's end.
+  exit.addEventListener('click', (e) => {
+    e.preventDefault();
+    // The editor may wrap the component, so climb until a block follows, stopping at the doc's scroller.
+    let after = null;
+    for (let n = el; n && n !== scroller && !after; n = n.parentElement) {
+      after = n.nextElementSibling;
+      while (after && !after.getClientRects().length) after = after.nextElementSibling;
+    }
+    scrollToY(after ? after.getBoundingClientRect().top : box.getBoundingClientRect().bottom);
+  });
   let rz = 0;
   function onResize() {
     clearTimeout(rz);
@@ -227,11 +285,11 @@ export default function mount(el, props) {
     target.addEventListener('onscrollend' in window ? 'scrollend' : 'scroll', onEnd, { passive: true });
     for (const k of ['wheel', 'touchmove', 'keydown']) target.addEventListener(k, onInput, { passive: true });
     rest = under();
-    // A step snaps to where the map pins: the scroller's top padding, which sticky honours and snapping doesn't.
+    // A step snaps to the top of the scroller's visible area, where the map pins.
     const snapper = scroller ?? document.documentElement;
     snapWas = [snapper.style.scrollSnapType, snapper.style.scrollPaddingTop];
     snapper.style.scrollSnapType = 'y proximity';
-    snapper.style.scrollPaddingTop = getComputedStyle(snapper).paddingTop;
+    snapper.style.scrollPaddingTop = '0px';
     siteBase().then((base) => {
       if (gone) return;
       door = base.door ?? null;

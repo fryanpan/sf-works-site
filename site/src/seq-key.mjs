@@ -18,7 +18,8 @@
 //   labels  each step's short label under the bar ("<35", "35", ... "90+")
 //   titles  each step's full range, for hover and screen readers ("35 to 50%")
 //   level   the lowest step shown, 0 for all
-//   show    the slider row's heading (default "Show")
+//   show    the slider row's heading (default "Show"); false for no heading column at all, as on the comfort map
+//           (Bryan, 2026-12-06: "no need to show the 'show' part"), when the slider takes `aria` as its label
 //   rows    optional [[heading, [one count per step], extra class]], drawn as rows under the labels
 //   text    optional (level) => the slider's aria-valuetext
 
@@ -31,10 +32,10 @@ export function seqKeyHtml(o) {
   var off = function (k) { return k < level ? " off" : ""; };
   var title = function (k) { return o.titles ? ' title="' + esc(o.titles[k]) + '"' : ""; };
   var text = o.text ? o.text(level) : level ? (o.titles ? o.titles[level] : o.labels[level]) + " and up" : "All";
-  var h = "<span></span>";
+  var head = o.show !== false, h = head ? "<span></span>" : "";
   for (var k = 0; k < n; k++) h += '<span class="sk-c' + (k === 0 ? " first" : "") + (k === n - 1 ? " last" : "") + off(k) + '" style="background:' + o.colors[k] + '"' + title(k) + "></span>";
-  h += '<span class="sk-h"><label for="' + o.id + '">' + esc(o.show || "Show") + '</label></span><input type="range" class="sk-r" id="' + o.id + '" min="0" max="' + (n - 1) + '" step="1" value="' + level + '" aria-valuetext="' + esc(text) + '">';
-  h += "<span></span>";
+  h += (head ? '<span class="sk-h"><label for="' + o.id + '">' + esc(o.show || "Show") + "</label></span>" : "") + '<input type="range" class="sk-r" id="' + o.id + '"' + (head ? "" : ' aria-label="' + esc(o.aria || "Lowest step shown") + '"') + ' min="0" max="' + (n - 1) + '" step="1" value="' + level + '" aria-valuetext="' + esc(text) + '">';
+  if (head) h += "<span></span>";
   for (k = 0; k < n; k++) h += '<span class="sk-l' + off(k) + '"' + title(k) + ">" + esc(o.labels[k]) + "</span>";
   (o.rows || []).forEach(function (r) {
     h += '<span class="sk-h">' + esc(r[0]) + "</span>";
@@ -44,11 +45,12 @@ export function seqKeyHtml(o) {
 }
 
 /** The wrapper's attributes: the class and the step count the grid reads. */
-export const seqKeyAttrs = (n) => `class="seq-key" style="--n:${n}"`;
+export const seqKeyAttrs = (n, head = true) => `class="seq-key${head ? "" : " nohead"}" style="--n:${n}"`;
 
 export const SEQ_KEY_CSS = `<style>
 /* the sequential key (src/seq-key.mjs): a heading column, then one column a step */
 .seq-key { display: grid; grid-template-columns: 40px repeat(var(--n), minmax(0, 1fr)); column-gap: 2px; align-items: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.seq-key.nohead { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 .seq-key .sk-c { height: 14px; }
 .seq-key .sk-c + .sk-c { margin-left: -2px; }
 .seq-key .sk-c.first { border-radius: 3px 0 0 3px; } .seq-key .sk-c.last { border-radius: 0 3px 3px 0; }
@@ -60,6 +62,7 @@ export const SEQ_KEY_CSS = `<style>
 /* the thumb's centre sits under each step's centre: the track runs from the first step's middle to the last's */
 .seq-key input[type=range] { grid-column: 2 / -1; -webkit-appearance: none; appearance: none; background: transparent; height: 26px; margin: 0;
   width: calc(100% * (var(--n) - 1) / var(--n) + 18px); margin-left: calc(100% / (2 * var(--n)) - 9px); cursor: pointer; touch-action: manipulation; }
+.seq-key.nohead input[type=range] { grid-column: 1 / -1; }
 .seq-key input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--rule); border-radius: 2px; }
 .seq-key input[type=range]::-moz-range-track { height: 4px; background: var(--rule); border-radius: 2px; }
 .seq-key input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--paper); border: 2px solid var(--grey-dark, #666); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
@@ -99,6 +102,7 @@ window.seqKey = (function () {
   function render(el, o, onLevel) {
     var had = document.activeElement && document.activeElement.id === o.id;
     el.classList.add("seq-key");
+    el.classList.toggle("nohead", o.show === false);
     el.style.setProperty("--n", o.colors.length);
     el.innerHTML = html(o);
     var inp = bind(el, o, onLevel);

@@ -201,8 +201,9 @@ as a path, whatever the centerlines still record for it: no drive lanes (road_la
 residential speed_ratio()), not its old posted limit or a count taken when cars drove it. Walking it takes the
 stairway-and-path share (ped_segment() with no traffic). At a corner it is a street of its own (_street_key()), so
 crossing it is crossing a path (no_cars(), share None) even where the same name runs on, open to cars, past the corner
-(the Great Highway north of Lincoln Way and south of Sloat Boulevard). Every such block scores the same, so Sunset Dunes
-and JFK Promenade read alike. A street with buses or other vehicles left (Market Street) keeps its road scoring.
+(the Great Highway north of Lincoln Way and south of Sloat Boulevard). Every such block rides at CAR_FREE_BIKE_SHARE,
+81%, the survey's car-free street (Bryan, 2026-12-06), so Sunset Dunes and JFK Promenade read alike; an off-street
+Class I path on a block open to cars keeps the path model's share. A street with buses or other vehicles left (Market Street) keeps its road scoring.
 
 MARKED CROSSWALKS (Bryan, 2026-12-01: "Are SFMTA's striping records available from DataSF? If so, let's use them.").
 Jensen 2012's crossing model scores a crossing facility: "zebra" (+0.3957) or "roadway" (-0.3957), so marking an
@@ -333,6 +334,9 @@ ARTERIAL_CLS = (2, 3)
 # (EMC 2023, p. 29); the street layer still reads 25 for these blocks.
 SLOW_MPH = 15
 CAR_FREE_MPH = 25   # CAR-FREE PATHS: the speed a block with no cars is read at, as a 25 mph residential street
+# CAR-FREE PATHS: the biking share of every block with no cars, the survey's car-free street (Bryan, 2026-12-06: "Use
+# the survey's 81% — We should score them like car-free streets"). Off-street Class I paths keep the path model.
+CAR_FREE_BIKE_SHARE = 0.81
 
 # SIMPLIFIED CORNERS AND SHARED STREETS (docstring). Fitted by analysis/crash-profiles/corner-levels.py on today's
 # network (peak hour, no time-of-day factors) and held fixed, so a changed street is scored on today's scale.
@@ -825,6 +829,8 @@ class ComfortNetwork:
         mot, spd = self.mot(i), self.speed_kmh(i)
         lane = 1 if self.road_lanes(i) >= 4 else 0
         slow = self.slow(i)
+        if self.car_free_path(i):   # every car-free block rides at CAR_FREE_BIKE_SHARE (CAR-FREE PATHS)
+            return [(1.0, "rigid", self.car_free_utility(), None)]
         out = []
         for w, f, t in self.bike_types(i):
             u = bike_segment_utility(mot, spd, f, lane, self.d)
@@ -852,6 +858,11 @@ class ComfortNetwork:
         direction_share() reads the table's share."""
         s = min(max(self.shared_share(i), 1e-6), 1 - 1e-6)
         return math.log(s / (1 - s)) - BIKE_ALPHA["ls"] - self.shifts["shared"]
+
+    def car_free_utility(self):
+        """The utility that, with the rigid type's shift, gives CAR_FREE_BIKE_SHARE, as shared_utility() does."""
+        s = CAR_FREE_BIKE_SHARE
+        return math.log(s / (1 - s)) - BIKE_ALPHA["ls"] - self.shifts["rigid"]
 
     def corner_control(self, p):
         """"signal", "all_way" (every block bringing cars in faces a stop sign), "side_stop" (some do) or

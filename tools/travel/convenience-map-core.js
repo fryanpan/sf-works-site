@@ -54,25 +54,20 @@
     var RAMP8 = C.RAMP8 = []; for (var c = 0; c <= NT; c++) RAMP8.push("#ffffcc");   // the colour for each count, set by bands()
     C.CBANDS = [];   // [low, high, label], highest first, set by bands()
     var YLGNBU7 = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"];
-    // Up to seven classes of near-equal numbers of populated blocks, each a run of whole counts, over every block in the
-    // city whatever the district (so a district's map reads on the city's scale). The arrays change in place, since the
-    // page keeps references to them.
+    // Five fixed classes, coarse at the top and finer toward the low end, over every block in the city whatever the
+    // district (so a district's map reads on the city's scale). Bryan, 2026-12-07, on the near-equal classes: "Too much
+    // resolution up top on competitive trip types, we want to summarize the bottom of the scale." The arrays change in
+    // place, since the page keeps references to them.
     function bands(COUNT) {
-      var hist = RAMP8.map(function () { return 0; }), T = 0;
-      COUNT.forEach(function (c, i) { if (D.pop[i] > 0) { hist[c]++; T++; } });
-      var out = [], lo = -1, acc = 0, K = Math.min(7, hist.filter(function (h) { return h; }).length) || 1;
-      for (var c = 0; c <= NT; c++) {
-        if (!hist[c]) continue;
-        if (lo < 0) lo = c;
-        acc += hist[c];
-        var rest = 0; for (var c2 = c + 1; c2 <= NT; c2++) rest += hist[c2];
-        if (acc >= T * (out.length + 1) / K - 1e-9 || !rest) { out.push([lo, c]); lo = -1; }
-      }
+      var cuts = [10, 12, 14, 16], out = [], lo = 0;
+      cuts.forEach(function (c) { if (c < NT) { out.push([lo, c]); lo = c + 1; } });
+      out.push([lo, NT]);
       C.CBANDS.length = 0;
       out.forEach(function (b, j) {
         var col = YLGNBU7[out.length === 1 ? 6 : Math.round(j * 6 / (out.length - 1))];
-        for (var c = (j ? out[j - 1][1] + 1 : 0); c <= (j === out.length - 1 ? NT : b[1]); c++) RAMP8[c] = col;
-        C.CBANDS.unshift([j ? out[j - 1][1] + 1 : 0, j === out.length - 1 ? NT : b[1], (b[0] === b[1] ? b[0] : b[0] + " to " + b[1]) + " of " + NT]);
+        for (var c = b[0]; c <= b[1]; c++) RAMP8[c] = col;
+        var label = j === 0 ? b[1] + " or fewer" : j === out.length - 1 ? b[0] + " or more" : b[0] + " or " + b[1];
+        C.CBANDS.unshift([b[0], b[1], label + " of " + NT]);
       });
     }
     // The bands are fixed whatever the cutoff. The dark blue is 1.1x car time or less, "about as fast as driving", and the

@@ -308,16 +308,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     return { top: h + 8, right: 8, bottom: 8, left: 8 };
   }, onReset: onReset };
 
-  // Bryan, 2026-12-06: "Terrible color scheme. The good end looks just like the bad end in terms of contrast". The
-  // share is one ordered quantity, so its classes are sampled from one sequential ramp (ColorBrewer's rule for
-  // ordered data) whose lightness falls steadily from the worst class to the best: amber, olive, green, teal, deep
-  // blue, as ColorBrewer YlGnBu and viridis run. The worst class stays mid-light rather than pale so it still shows on
-  // the grey base map; the best is the darkest, so the comfortable network reads first. Built in OKLCH with the same
-  // lightness step, 0.09, between every pair of classes (OKLab L 0.84 to 0.30), so 50, 60, 70 and 80% are as far
-  // apart as the ends (Bryan, 2026-12-06: "most of the range between 50-80 is not that distinguishable. And that's
-  // the range that matters"). Under simulated protanopia, deuteranopia and tritanopia (Machado 2009, full severity)
-  // the lightness still falls by 0.06 or more at every step. No red.
-  var COLORS = ["#ffbb69", "#c0af4d", "#74a15b", "#278a6e", "#076b6f", "#024b6a", "#0f2a5f"];
+  // Bryan, 2026-12-06: "Terrible color scheme. The good end looks just like the bad end in terms of contrast", then: "the
+  // colors in the 40-70 range are not easily distinguishable". The share is one ordered quantity, so its classes are
+  // sampled from one sequential ramp: viridis, reversed so the best class is the darkest and the comfortable network
+  // reads first. Its lightness falls by about 0.1 (OKLab L) at every step, and its hue turns as it falls, yellow
+  // through green and teal to blue and purple, so the 40, 50 and 60% classes differ in hue by 25 degrees or more as
+  // well as in lightness, which a thin line needs. Viridis was built to keep its order under protanopia, deuteranopia
+  // and tritanopia; under simulated CVD (Machado 2009) the lightness still falls by 0.07 or more at every step. No red.
+  var COLORS = ["#fde725", "#90d743", "#35b779", "#21918c", "#31688e", "#443983", "#440154"];
   function colorExpr(prop) {
     var e = ["step", ["get", prop], COLORS[0]];
     BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
@@ -338,7 +336,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   var CTX = [
     { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#c9c9c9;height:9px"></span>' },
     { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#807dba,#3f007d);height:9px"></span>' },
-    { id: "cmf", label: "Comfort scores", top: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#faaa49,#1c7c62,#0d275c);height:6px"></span>' },
+    { id: "cmf", label: "Comfort scores", top: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#fde725,#21918c,#440154);height:6px"></span>' },
     { id: "vph", label: "Traffic and speed instead", top: true },
     { id: "fac", label: "All-ages bike network", sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },

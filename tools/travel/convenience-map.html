@@ -103,6 +103,10 @@ tr.kon td { font-weight: 700; }
   .app.multi .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; border-right: 0; overflow: visible; }
   .app.multi .keys { padding-top: 40px; }
   .app.multi #multi { position: static; overflow: visible; }
+  /* Where and Time of Day share a line, as on a phone, so the four weekday periods' picker doesn't push the grid's
+     last row below the screen */
+  .app.multi .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  .app.multi #car-w, .app.multi #modes-w { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
   .panel { padding-top: 12px !important; }
@@ -213,7 +217,9 @@ __CORE_JS__
   var ROUTE_MODES = ["car", "transit", "walk_c", "bike_c"];   // the modes whose route a block's route file carries (car: a nearest place's drive)
   // Muni slower than walking the same trip isn't shown, row or route (Bryan, 2026-12-05: "Don't bother showing Muni if
   // it's longer than walking"). Display only: the shares free to not drive are the build's and don't read it.
-  function muniSlow(mv) { var t = mv("transit"), w = mv("walk"); return t != null && w != null && t > w; }
+  // Muni is left out only where the comfortable walk the panel shows beats it (the corpus audit, 2026-12-06: a 22.8
+  // minute walk on any street hid a 24.1 minute Muni trip at Castro and 17th when the comfortable walk took longer)
+  function muniSlow(mv) { var t = mv("transit"), w = mv("walk_c"); return t != null && w != null && t > w; }
   if (S.sel != null && ROUTE_MODES.indexOf(q.get("route")) >= 0) S.rm = q.get("route");
   var $ = function (id) { return document.getElementById(id); };
   var n0 = C.n0, esc = C.esc;
@@ -232,6 +238,8 @@ __CORE_JS__
   // a stop's name without its street types ("Geary Blvd & 33rd Ave" -> "Geary & 33rd"), so a stop label stays short
   function shortStop(n) { return String(n).replace(/\s+(St|Street|Ave|Avenue|Blvd|Boulevard|Dr|Drive|Way|Rd|Road|Ter|Terrace|Pl|Place)\b\.?/g, ""); }
   function fmtM(m) { return m == null ? "—" : Math.round(m) + " min"; }
+  // a walk with no time is a walk past the hour the map times, not a missing figure
+  function fmtMode(v, m) { return v == null && /^walk/.test(m) ? "over " + P.limit_min + " min" : fmtM(v); }
 
 
   $("updated").textContent = "Data updated " + D.updated.transit_read;   // the Muni schedule date is in About this data
@@ -845,7 +853,7 @@ __CORE_JS__
       if (t) {
         h += "<table><tr><th colspan=\"2\">" + esc(t[3]) + ": " + n0(t[2]) + " " + sp.unit + " (" + Math.round(100 * t[2] / tot) + "%)</th><th class=\"v\">vs. car</th></tr>";
         ["car", "transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return (m === "car" || C.allowed(m)) && (m.indexOf("bt") || t[TI[m]] != null) && !(m === "transit" && muniSlow(function (q) { return t[TI[q]]; })); }).forEach(function (m) { var v = t[TI[m]], rr = m === "car" || v == null || !t[4] ? null : v / t[4];
-          h += "<tr><td>" + esc(MLABEL[m]) + '</td><td class="v">' + fmtM(v) + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(rr) + '"></span>' + (v == null ? "—" : fmtR(rr))) + "</td></tr>"; });
+          h += "<tr><td>" + esc(MLABEL[m]) + '</td><td class="v">' + fmtMode(v, m) + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(rr) + '"></span>' + (v == null ? "—" : fmtR(rr))) + "</td></tr>"; });
         h += "</table>";
       }
       h += wbNote(n);
@@ -991,6 +999,14 @@ __CORE_JS__
       var hp = S.kind === "high" && RT && RT.i === i && RT.data.high && RT.data.high.paths;
       h += "<table class=\"modes\"><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th><th></th></tr>";
       var rec0 = RT && RT.i === i ? RT.data[S.kind] : null, xv = function (m) { return x[MI[m]]; };
+      // each mode's own nearest place: where the modes end at different places (the nearest by Muni isn't the nearest
+      // on foot), each row names its place, so a time is never read as a trip to a place it doesn't go to
+      var dn = {};
+      if (rec0 && !SPREAD[S.kind]) {
+        ["car", "transit", "walk_c", "bike_c"].forEach(function (m) { var y = rec0[m] || (m !== "car" && m !== "transit" ? rec0[m.slice(0, -2)] : null), pl = y && PLACES && PLACES[S.kind] && PLACES[S.kind][y.d]; if (pl && x[MI[m]] != null) dn[m] = pl[3]; });
+        var dnames = Object.keys(dn).map(function (m) { return dn[m]; });
+        if (dnames.every(function (q) { return q === dnames[0]; })) dn = {};
+      }
       ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return (m === "car" || C.allowed(m)) && !(m === "transit" && muniSlow(xv)); }).forEach(function (m) {
         var v = x[MI[m]], r = m === "car" ? null : (v == null || !x[MI.car] ? null : v / x[MI.car]);
         var lab = m === "car" && (P.no_parking || []).indexOf(S.kind) >= 0 ? "Car, drop-off" : MLABEL[m];
@@ -1000,7 +1016,7 @@ __CORE_JS__
         var pick = (!SPREAD[S.kind] || (hp && m !== "transit" && m !== "car")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null))
           && (m !== "car" || !!(rec0 && rec0.car));   // a route file from before the drive was drawn has none
         var cls = (m === S.mode ? " on" : "") + (pick ? " pick" : "") + (pick && m === shown ? " rt" : "");
-        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" role="button" tabindex="0" aria-pressed="' + (m === shown) + '" aria-label="' + esc("Show the " + lab + " route") + '"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + '</td><td class="chev" aria-hidden="true">' + (pick ? "›" : "") + "</td></tr>";
+        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" role="button" tabindex="0" aria-pressed="' + (m === shown) + '" aria-label="' + esc("Show the " + lab + " route") + '"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtMode(v, m)) + wk + (dn[m] ? ' <span class="hint">· to ' + esc(dn[m]) + "</span>" : "") + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + '</td><td class="chev" aria-hidden="true">' + (pick ? "›" : "") + "</td></tr>";
       });
       h += "</table>";
       if (!hover) h += routeNote();

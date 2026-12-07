@@ -256,6 +256,9 @@ jobs:
       - name: Every tool keeps its view in its URL and shares it; links to a tool use the names it reads
         run: node tests/url-state-test.mjs
         working-directory: site
+      - name: Footnote markers in a browser (underlined in the links' colour, at 1366 and 390)
+        run: node tests/footnotes-browser-test.mjs
+        working-directory: site
       - name: Survey results page in a browser (results up to 1200px wide at 1440, nothing wider than a 390px phone)
         run: node tests/survey-width-browser-test.mjs
         working-directory: site

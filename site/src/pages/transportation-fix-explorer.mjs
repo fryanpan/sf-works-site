@@ -4,12 +4,13 @@
 // A listed draft. analysis/crash-profiles/fix-explorer.py --site writes site/data/fix-explorer/: page.html with what
 // the first view draws inline, and beside it the side files each other view fetches when it opens (a fix's entry, a
 // grouping, a place, a stack the reader edits), so a phone loads the first view alone. This module adds the draft
-// title and the way back to the site, and publishes the side files beside the page.
+// title and the site's header, and publishes the side files beside the page.
 
 import fs from "node:fs";
 import nodePath from "node:path";
 import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW, EARLY_PREVIEW_CSS } from "../layout.mjs";
+import { withSiteHeader } from "../travel-maps.mjs";
 
 const TITLE = "Stacking Fixes for SF Crashes";
 const DIR = nodePath.join(import.meta.dirname, "..", "..", "data", "fix-explorer");
@@ -24,12 +25,8 @@ export const dataUpdated = read().match(/"read_on":"(\d{4}-\d{2}-\d{2})"/)[1];
 
 // A page reached without its trailing slash fetches its side files from the folder above, so add the slash first.
 const SLASH = `<script>if (!/\\/$/.test(location.pathname)) history.replaceState(null, "", location.pathname + "/" + location.search + location.hash);</script>`;
-// The way back to the site sits in the page's header bar, on a line of its own on a phone.
 const CSS = `<style>
-.sfw-crumb { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.sfw-crumb a { color: inherit; }
 ${EARLY_PREVIEW_CSS}
-@media (max-width: 760px) { .sfw-crumb { order: 0; flex-basis: 100%; } header h1 { white-space: normal; } }
 </style>`;
 
 export function render() {
@@ -40,8 +37,9 @@ export function render() {
   };
   put(`<title>${TITLE}</title>`, `${SLASH}\n<title>${draftTitle(TITLE)} — SF Works</title>`);
   put("</head>", `${CSS}\n</head>`);
-  put(`<h1>${TITLE}</h1>`, `<p class="sfw-crumb"><a href="/">SF Works</a> › <a href="/transportation">Mobility</a></p>\n  <h1>${TITLE} ${EARLY_PREVIEW}</h1>`);
-  return html;
+  put(`<h1>${TITLE}</h1>`, `<h1>${TITLE} ${EARLY_PREVIEW}</h1>`);
+  // the site's header above the tool's own bar (src/travel-maps.mjs)
+  return withSiteHeader(html, { path, where: "fix-explorer/page.html" });
 }
 
 /** Every side file under site/data/fix-explorer/ but the page, published beside it as it is. */

@@ -204,15 +204,26 @@ export const PEAK_SCRIPT = `<script>
   }
   // The peak picker works before the map has loaded: it sets the figure's data-pk and the caption's hours, and a
   // drawn map redraws on the "mu-peak" event.
+  // The picked peak is in the address (the tool guide's URL-state rule): ?crowd=am, ?ewt=am; PM, the default, is left out.
+  function pick(fig, pk, push) {
+    if (!fig.querySelector('.mu-peak-pick button[data-pk="' + pk + '"]')) pk = "${PEAK_DEFAULT}";
+    fig.setAttribute("data-pk", pk);
+    fig.querySelectorAll(".mu-peak-pick button").forEach(function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-pk") === pk ? "true" : "false"); });
+    fig.querySelectorAll("span.pk").forEach(function (s) { s.hidden = s.getAttribute("data-pk") !== pk; });
+    fig.dispatchEvent(new Event("mu-peak"));
+    if (!push) return;
+    var q = new URLSearchParams(location.search), key = fig.getAttribute("data-peak");
+    if (pk === "${PEAK_DEFAULT}") q.delete(key); else q.set(key, pk);
+    var s = q.toString() ? "?" + q.toString() : "";
+    history.replaceState(null, "", location.pathname + s + location.hash);
+    window.dispatchEvent(new CustomEvent("sfworks:state", { detail: s }));
+  }
+  var q0 = new URLSearchParams(location.search);
   figs.forEach(function (fig) {
+    var m = fig.getAttribute("data-peak"), v = m === "crowd" ? q0.get("crowd") : q0.get("ewt");
+    if (v) pick(fig, v, false);
     fig.querySelectorAll(".mu-peak-pick button").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var pk = b.getAttribute("data-pk");
-        fig.setAttribute("data-pk", pk);
-        fig.querySelectorAll(".mu-peak-pick button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-        fig.querySelectorAll("span.pk").forEach(function (s) { s.hidden = s.getAttribute("data-pk") !== pk; });
-        fig.dispatchEvent(new Event("mu-peak"));
-      });
+      b.addEventListener("click", function () { pick(fig, b.getAttribute("data-pk"), true); });
     });
   });
   function go(fig) { load().then(function () { draw(fig); }, function () { fig.querySelector(".mu-peak-map").textContent = "The map didn't load."; }); }

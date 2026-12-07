@@ -63,7 +63,7 @@ jobs:
           for t in lib/tests/test_bike_turns.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py \
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
-                   analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_comfort_map_injuries.py \
+                   analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py \
                    tools/street-safety/tests/test_conservative_scale.py; do
             echo "== $t"; python3 "$t"
           done
@@ -172,6 +172,10 @@ jobs:
         working-directory: site
       - name: Map pages in a browser (Chromium with a mouse, WebKit as an iPhone with taps)
         run: node tests/map-pages-browser-test.mjs ${{ matrix.engine }}
+        working-directory: site
+      - name: The Muni dashboard's rush-hour maps draw their lines, as sf-works.org and as the board's copy
+        if: matrix.engine == 'chromium'
+        run: node tests/muni-overview-maps-browser-test.mjs
         working-directory: site
 
   # The built site: every page's weight in four shards, and the timed phone pages with the rendered markdown pages in a

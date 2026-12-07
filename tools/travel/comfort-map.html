@@ -260,7 +260,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         <div class="area-pop" id="dist-pop" hidden><input type="search" id="dist-find" role="combobox" aria-controls="dist-list" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search districts or neighborhoods" aria-label="Search districts or neighborhoods">
           <div role="listbox" id="dist-list" aria-labelledby="dist-lab"></div><p class="area-none" hidden>No area matches.</p></div>
       </div>
-      <div class="seg" role="group" aria-label="What the map draws" id="lay"><button type="button" data-lay="streets" aria-pressed="false">Streets</button><button type="button" data-lay="corners" aria-pressed="false">Intersections</button><button type="button" data-lay="both" aria-pressed="true">Both</button></div>
+      <div class="seg" role="group" aria-label="What the map draws" id="lay"><button type="button" data-lay="streets" aria-pressed="true">Streets</button><button type="button" data-lay="corners" aria-pressed="false">Intersections</button><button type="button" data-lay="both" aria-pressed="false">Both</button></div>
       </div>
       <div class="ctl-end" id="ctl-end"></div>
     </div>
@@ -345,7 +345,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // the mode's scale (useScale() swaps them with the mode)
   var BREAKS = SCALES.walk.BREAKS, LABELS = SCALES.walk.LABELS, EDGES = SCALES.walk.EDGES, COLORS = SCALES.walk.COLORS;
   function useScale(m) { var c = SCALES[m]; BREAKS = c.BREAKS; LABELS = c.LABELS; EDGES = c.EDGES; COLORS = c.COLORS; }
-  var mode = "walk", lay = "both", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
+  var mode = "walk", lay = "streets", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var level = 0;   // the level slider: the lowest class shown, 0 for all
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
   // Reset fits mapOpts.bounds, which follows the district in focus.
@@ -608,7 +608,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     // What the map draws (Bryan, 2026-12-06: "make it possible to see intersections only, road segments only, or
     // both"). An old link's ctx=only was the intersections-only view.
     var lq = q.get("lay") || ((q.get("ctx") || "").split(",").indexOf("only") >= 0 ? "corners" : "");
-    if (lq === "streets" || lq === "corners") setLay(lq);
+    // Biking opens on Streets (Bryan, 2026-12-07: "On bike view, default to streets only view. The intersections / both
+    // view is most helpful only to make a point about intersections being shitty"); a link's lay= still wins.
+    if (lq === "both" || lq === "corners") setLay(lq);
     // min=70: show only the classes from 70% up
     var bq0 = BCI_LABELS.indexOf(q.get("bcimin") || "");
     if (bq0 > 0 && bq0 < BCI_LABELS.length - 1) setBciLevel(bq0);
@@ -822,7 +824,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (mode === "bike") q.set("mode", "bike");
     if (tod && D.meta && tod !== D.meta.period_default) q.set("t", tod);
     if (dist) q.set("d", typeof dist === "number" ? dist : dist.replace(/ /g, "_"));
-    if (lay !== "both") q.set("lay", lay);
+    if (lay !== "streets") q.set("lay", lay);
     if (level) q.set("min", BREAKS[level - 1] / 10);
     if (bciLevel) q.set("bcimin", BCI_LABELS[bciLevel]);
     var on = CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return !c.top && el && el.checked; }).map(function (c) { return c.id; });

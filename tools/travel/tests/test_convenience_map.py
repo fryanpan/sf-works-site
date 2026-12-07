@@ -636,5 +636,80 @@ class Signals(unittest.TestCase):
         self.assertLess(len(add), 150)
 
 
+class BikeRealism(unittest.TestCase):
+    """Bryan, 2026-12-07, on the convenience map: why does unchecking Bike drop every figure 20 to 30 points when
+    bike share is 2 to 5%? Four fixes, each tested here: a trip counts by its route's exact comfortable share, not the
+    top of its 10-point band; a ride pays a lock-up; walks and rides wait at signals and stop signs."""
+
+    def test_share_is_the_route_comfort_not_its_band_ceiling(self):
+        # a route whose least comfortable block or crossing is 42%: tiers 10 to 40 find it, 50 and up find nothing.
+        # It counts 0.42 (Bryan, 2026-12-04: "a route counts by its share comfortable"), not the 0.50 of five bands
+        n = len(CM.BANDS)
+        tl = CM.with_any(12.0, [12.0] * 4 + [None] * (n - 5), cf=[42] * 5 + [None] * (n - 5))
+        self.assertAlmostEqual(CM.tier_share(tl, 10.0, "grocery"), 0.42)
+        # not competitive: nothing
+        self.assertAlmostEqual(CM.tier_share(tl, 5.0, "grocery"), 0.0)
+        # two modes: the larger of their shares, never the band count of the faster one
+        walk = CM.with_any(14.0, [14.0] * 6 + [None] * (n - 7), cf=[58] * 7 + [None] * (n - 7))
+        self.assertAlmostEqual(CM.best_share([tl, walk], 10.0, "grocery"), 0.58)
+
+    def test_route_comfort_is_its_worst_edge(self):
+        import numpy as np
+        # a chain 0 -> 1 -> 2 -> 3 found by a search rooted at 0, its edges at 80%, 42% and 90%
+        pred = np.array([-9999, 0, 1, 2])
+        rows, cols, lev = np.array([0, 1, 2]), np.array([1, 2, 3]), np.array([80, 42, 90])
+        self.assertEqual(CM.path_levels(pred, rows, cols, lev).tolist(), [100, 80, 42, 42])
+
+    def test_lock_up_on_every_ride(self):
+        d = {"minutes": {"bike": [[2.0]], "walk": [[2.0]]}}
+        CM.bike_start(d)
+        self.assertEqual(CM.BIKE_LOCK_MIN, 1.5)
+        self.assertEqual(d["minutes"]["bike"], [[round(2.0 + CM.BIKE_START_MIN + 1.5, 1)]])
+        self.assertEqual(d["minutes"]["walk"], [[2.0]])
+
+    def test_uphill_slower_than_flat_and_downhill(self):
+        from lib import bike_grade as bg
+        walk = CM.WALK_FPM * 60 / 5280
+        z = [i * 0.6 for i in range(11)]   # a 300 ft block climbing 6 m, 6.6%
+        up, down = bg.time_factor(z, 300, CM.RIDE_MPH, walk), bg.time_factor(z[::-1], 300, CM.RIDE_MPH, walk)
+        self.assertGreater(up, 1.0)
+        self.assertLess(down, 1.0)
+        self.assertTrue(CM.BIKE_HILLS)
+
+    def test_two_signals_and_a_stop_sign(self):
+        # a straight street of four blocks, corners 0 to 4: signals at corners 1 and 2, a stop sign facing block 2
+        # at corner 3. A ride from corner 0 to corner 4 waits at both signals and the stop; a walk waits only at the
+        # signals. The street is the busier one at every corner, so each signal is its main-street green.
+        import numpy as np
+
+        class S_:
+            nn = 5
+            sides = False
+            # vertices: corners 0..4, then block i a->b at 5 + 2i (arrives at corner i + 1)
+            src = np.array([0, 5, 7, 9])
+            dst = np.array([5, 7, 9, 11])
+            arrive = np.array([-1] * 5 + [1, 0, 2, 1, 3, 2, 4, 3])
+
+            def block_of(self, v):
+                return (v - 5) // 2, None
+
+        B = {"a": [0, 1, 2, 3, 1, 2], "b": [1, 2, 3, 4, 10, 11],
+             "name": ["MAIN ST"] * 4 + ["SIDE ST", "SIDE ST"]}
+
+        class C_:
+            signal = {1, 2}
+            stopped = {(2, 3)}
+
+            def mot(self, i):
+                return 800 if i < 4 else 100
+        d_bike = CM.crossing_delays(S_(), {"blocks": B}, C_(), "bike")
+        sig = CM.signal_delay_s(CM.SIGNAL_GC_MAIN)
+        self.assertAlmostEqual(sig, 0.5 * CM.SIGNAL_CYCLE_S * (1 - CM.SIGNAL_GC_MAIN) ** 2)
+        self.assertAlmostEqual(float(d_bike.sum()), 2 * sig + CM.BIKE_STOP_S)
+        self.assertEqual(float(d_bike[0]), 0.0)   # the start at a corner waits for nothing
+        d_walk = CM.crossing_delays(S_(), {"blocks": B}, C_(), "walk")
+        self.assertAlmostEqual(float(d_walk.sum()), 2 * sig + CM.WALK_STOP_S)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

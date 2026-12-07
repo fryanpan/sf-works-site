@@ -2572,7 +2572,7 @@ def muni_peak_checks(root):
         L, N = d.get("lines") or [], d.get("names") or []
         out = []
         for s in d.get("seg") or []:
-            row = dict(zip(("line", "toward", "stop", "ewt", "crowd", "coords"), s))
+            row = dict(zip(("line", "toward", "stop", "ewt", "crowd", "coords", "ewt_am", "ewt_pm", "crowd_am", "crowd_pm"), s))
             for k, tab in (("line", L), ("toward", N), ("stop", N)):
                 row[k] = tab[row[k]] if isinstance(row.get(k), int) and 0 <= row[k] < len(tab) else None
             out.append(row)
@@ -2586,6 +2586,13 @@ def muni_peak_checks(root):
             bad.append("excess wait %s" % x["ewt"])
         if x["crowd"] is not None and not 0 <= x["crowd"] <= 1:
             bad.append("crowded share %s" % x["crowd"])
+        # each peak alone (AM, PM), the maps' peak picker
+        for k in ("ewt_am", "ewt_pm"):
+            if x.get(k) is not None and not -5 <= x[k] <= 30:
+                bad.append("%s %s" % (k, x[k]))
+        for k in ("crowd_am", "crowd_pm"):
+            if x.get(k) is not None and not 0 <= x[k] <= 1:
+                bad.append("%s %s" % (k, x[k]))
         c = x["coords"] or []
         if len(c) < 4 or len(c) % 2:
             bad.append("%d coordinates" % len(c))

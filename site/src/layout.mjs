@@ -44,89 +44,9 @@ export const FONTS =
 export const EARLY_PREVIEW_CSS = `.early-preview { display: inline-block; vertical-align: 0.2em; margin-left: 0.45em; padding: 0 0.6em; border: 1px solid var(--rule, #dfe3e9); border-radius: 999px; background: var(--raised, #f4f6f8); color: var(--muted, #59626f); font-family: "Public Sans", ui-sans-serif, system-ui, sans-serif; font-size: 0.72rem; font-weight: 600; font-style: normal; line-height: 1.6; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; cursor: help; }`;
 export const EARLY_PREVIEW = `<span class="early-preview" title="A new tool we're still improving. Feedback welcome.">Early preview</span>`;
 
-export const CSS = `
-:root {
-  --paper: #ffffff;
-  --raised: #f4f6f8;
-  --ink: #15181c;
-  --muted: #59626f;
-  --rule: #dfe3e9;
-  --accent: #b3202c;
-  --accent-soft: #fbeced;
-  --ok: #1c6b57;
-  --ok-soft: #e8f3f0;
-  --measure: 68ch;
-
-  /* An ordered three-step scale, sampled from one sequential teal ramp rather
-     than picked hue by hue, because the categories it colours have an order:
-     the plan was built, the plan was half built, nothing was built. Darkest is
-     best, so the ink follows the achievement.
-
-     Lightness carries the order, which is what makes it readable with any of
-     the common colour vision deficiencies — protanopia, deuteranopia and
-     tritanopia all preserve a luminance ramp, and none of them preserves a
-     red-against-green pair. Red stays for links and emphasis and is never a
-     category. */
-  --seq-3: #2f7d76;
-  --seq-2: #c8a25e;
-  --seq-1: #9c5f3c;
-  --seq-3-soft: #e6f0ef;
-  --seq-2-soft: #f7f0e2;
-  --seq-1-soft: #f4eae3;
-
-  /* Two greys off the ramp, for categories outside the three-step scale. */
-  --grey-light: #b3b8bf;
-  --grey-dark: #3d4450;
-}
-/* Light only. Bryan, 2026-09-23: "Don't support dark mode -- let's optimize
-   for light mode only with white background. The colors in dark mode for the
-   maps are unreadable." The page ignores the device setting. */
-
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  font-size: 17px;
-  line-height: 1.6;
-  -webkit-text-size-adjust: 100%;
-}
-
-.wrap {
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding: 0 16px 96px;
-}
-
-h1, h2, h3 {
-  font-family: Archivo, "Public Sans", ui-sans-serif, system-ui, sans-serif;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-  line-height: 1.15;
-}
-h1 { font-size: clamp(2rem, 6vw, 2.75rem); margin: 0 0 12px; }
-h2 { font-size: clamp(1.35rem, 4vw, 1.6rem); margin: 48px 0 12px; }
-h3 { font-size: 1.1rem; margin: 32px 0 8px; }
-/* Section links (anchorHeadings): the # shows on hover or focus, and faintly on touch screens. */
-h2[id], h3[id] { scroll-margin-top: 16px; }
-.h-anchor { margin-left: 0.3em; color: var(--muted); text-decoration: none; font-weight: 400; opacity: 0; }
-h2:hover .h-anchor, h3:hover .h-anchor, .h-anchor:focus { opacity: 1; }
-@media (hover: none) { .h-anchor { opacity: 0.45; } }
-
-/* A heading that is also a link gets the accent, not an underline — the rule
-   under a 1.6rem word reads as damage rather than as an affordance. */
-h2 a, h3 a { text-decoration: none; color: var(--accent); }
-h2 a:hover, h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
-
-p, ul, ol { margin: 0 0 16px; }
-a { color: inherit; text-underline-offset: 2px; text-decoration-color: var(--muted); }
-a:hover { text-decoration-color: var(--accent); }
-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
-
-/* Masthead: the site name, and which page you are on. */
+// The masthead's styles (masthead() below), in the site stylesheet and on their own for the full-screen tools
+// that don't load it.
+export const MASTHEAD_CSS = `/* Masthead: the site name, and which page you are on. */
 .masthead {
   display: flex;
   gap: 16px;
@@ -237,7 +157,91 @@ a.share-btn { text-decoration: none; }
   user-select: all;
   -webkit-user-select: all;
 }
+`;
 
+export const CSS = `
+:root {
+  --paper: #ffffff;
+  --raised: #f4f6f8;
+  --ink: #15181c;
+  --muted: #59626f;
+  --rule: #dfe3e9;
+  --accent: #b3202c;
+  --accent-soft: #fbeced;
+  --ok: #1c6b57;
+  --ok-soft: #e8f3f0;
+  --measure: 68ch;
+
+  /* An ordered three-step scale, sampled from one sequential teal ramp rather
+     than picked hue by hue, because the categories it colours have an order:
+     the plan was built, the plan was half built, nothing was built. Darkest is
+     best, so the ink follows the achievement.
+
+     Lightness carries the order, which is what makes it readable with any of
+     the common colour vision deficiencies — protanopia, deuteranopia and
+     tritanopia all preserve a luminance ramp, and none of them preserves a
+     red-against-green pair. Red stays for links and emphasis and is never a
+     category. */
+  --seq-3: #2f7d76;
+  --seq-2: #c8a25e;
+  --seq-1: #9c5f3c;
+  --seq-3-soft: #e6f0ef;
+  --seq-2-soft: #f7f0e2;
+  --seq-1-soft: #f4eae3;
+
+  /* Two greys off the ramp, for categories outside the three-step scale. */
+  --grey-light: #b3b8bf;
+  --grey-dark: #3d4450;
+}
+/* Light only. Bryan, 2026-09-23: "Don't support dark mode -- let's optimize
+   for light mode only with white background. The colors in dark mode for the
+   maps are unreadable." The page ignores the device setting. */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+.wrap {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 16px 96px;
+}
+
+h1, h2, h3 {
+  font-family: Archivo, "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  line-height: 1.15;
+}
+h1 { font-size: clamp(2rem, 6vw, 2.75rem); margin: 0 0 12px; }
+h2 { font-size: clamp(1.35rem, 4vw, 1.6rem); margin: 48px 0 12px; }
+h3 { font-size: 1.1rem; margin: 32px 0 8px; }
+/* Section links (anchorHeadings): the # shows on hover or focus, and faintly on touch screens. */
+h2[id], h3[id] { scroll-margin-top: 16px; }
+.h-anchor { margin-left: 0.3em; color: var(--muted); text-decoration: none; font-weight: 400; opacity: 0; }
+h2:hover .h-anchor, h3:hover .h-anchor, .h-anchor:focus { opacity: 1; }
+@media (hover: none) { .h-anchor { opacity: 0.45; } }
+
+/* A heading that is also a link gets the accent, not an underline — the rule
+   under a 1.6rem word reads as damage rather than as an affordance. */
+h2 a, h3 a { text-decoration: none; color: var(--accent); }
+h2 a:hover, h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+
+p, ul, ol { margin: 0 0 16px; }
+a { color: inherit; text-underline-offset: 2px; text-decoration-color: var(--muted); }
+a:hover { text-decoration-color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+
+${MASTHEAD_CSS}
 .lede { font-size: 1.15rem; color: var(--muted); margin-bottom: 8px; }
 
 /* The one number a page is about. */
@@ -836,23 +840,14 @@ const joinWords = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${
 const midLabel = (s) => (/[A-Z]/.test(s.slice(1)) ? s : s[0].toLowerCase() + s.slice(1));
 const forLabel = (fors) => (fors.length ? `<span class="for">${joinWords(fors.map((f, i) => (i ? midLabel(f) : f)))}:</span> ` : "");
 
-export function page({
-  title,
-  description,
-  path,
-  body,
-  sources = [],
-  sourcesNote = "",
-  validThrough = null,
-  dataUpdated = null,
-  views = null,
-  about = null,
-  directory = true,
-  shareState = "",
-  topLink = null,
-  mapTool = false,
-}) {
-  const fullTitle = title === SITE || title.startsWith(SITE + " ") ? title : `${title} — ${SITE}`;
+/**
+ * The masthead every page carries: the breadcrumb (site › section › the page's own steps, filled by
+ * src/directory.mjs fillCrumbs) or, outside a section, the brand and nav; then Share and Feedback. `head` goes in
+ * the <head>, `html` is the <header>, `scripts` go at the end of the <body>. page() uses it, and so do the
+ * full-screen tools that write their own document (src/travel-maps.mjs, the fix explorer, Through Streets), so
+ * every page shows one header.
+ */
+export function masthead({ path, views = null, shareState = "", topLink = null }) {
   // A tool split across several pages keeps its masthead entry lit on every
   // one of them, so the reader can see which tool they are inside before they
   // read which part of it.
@@ -964,6 +959,34 @@ document.querySelector(".crumbs").addEventListener("sl-select", function (e) {
   });
 })();
 </script>`;
+  return {
+    head: crumbs ? `\n<link rel="stylesheet" href="${SHOELACE}/themes/light.css">\n<script type="module" src="${SHOELACE}/shoelace-autoloader.js"></script>` : "",
+    html: `<header class="masthead">\n    ${crumbs || `<a class="brand" href="/">${SITE}</a>\n    <nav>${nav}</nav>`}\n    ${share}\n  </header>`,
+    scripts: `${shareScript}\n${crumbScript}`,
+  };
+}
+
+/** What closes every page's body: the staging comment widget, error tracking, analytics and Feedback, each only on the build that sets it. */
+export const siteScripts = () => `${widget()}\n${errorTracking()}\n${analytics()}\n${feedback()}`;
+
+export function page({
+  title,
+  description,
+  path,
+  body,
+  sources = [],
+  sourcesNote = "",
+  validThrough = null,
+  dataUpdated = null,
+  views = null,
+  about = null,
+  directory = true,
+  shareState = "",
+  topLink = null,
+  mapTool = false,
+}) {
+  const fullTitle = title === SITE || title.startsWith(SITE + " ") ? title : `${title} — ${SITE}`;
+  const mh = masthead({ path, views, shareState, topLink });
 
   const longDate = (iso) =>
     new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", {
@@ -1088,18 +1111,12 @@ document.querySelector(".crumbs").addEventListener("sl-select", function (e) {
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='13' font-size='13'>&#127963;</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="${FONTS}">${crumbs ? `
-<link rel="stylesheet" href="${SHOELACE}/themes/light.css">
-<script type="module" src="${SHOELACE}/shoelace-autoloader.js"></script>` : ""}
+<link rel="stylesheet" href="${FONTS}">${mh.head}
 <style>${CSS}</style>
 </head>
 <body${mapTool ? " data-map-tool" : ""}>
 <div class="wrap">
-  <header class="masthead">
-    ${crumbs || `<a class="brand" href="/">${SITE}</a>
-    <nav>${nav}</nav>`}
-    ${share}
-  </header>
+  ${mh.html}
   <main>
 <div class="page-body">
 ${notes.body}
@@ -1109,12 +1126,8 @@ ${about ? `<p class="about-link">How we built this: <a href="${about.href}">${ab
   </main>
   ${freshness}
 </div>
-${shareScript}
-${crumbScript}
-${widget()}
-${errorTracking()}
-${analytics()}
-${feedback()}
+${mh.scripts}
+${siteScripts()}
 </body>
 </html>
 `;

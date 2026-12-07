@@ -444,6 +444,42 @@ async function gridLayout(browser) {
   await page.close();
 }
 
+// the grid view's title and subtitle clear the side column's controls on a tablet held upright and on its side, with
+// the site header above the tool (an upright iPad squeezed the side column so its Car Ownership switch ran under the
+// title; Chromium only, as the layout is CSS)
+async function titleClearsControls(browser) {
+  for (const [w, h] of [[768, 1024], [820, 1180], [1024, 768], [1366, 768]]) {
+    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    await page.goto(BASE + cm.path + "/");
+    await page.waitForFunction(() => document.querySelectorAll("#multi .sm[data-k] .pc").length && document.querySelector("#car-w").children.length, null, { timeout: 60000 });
+    await settle(page, 500);
+    const r = await page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect();
+      const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const heads = ["title", "sub"].map((id) => document.getElementById(id));
+      const ctls = [...document.querySelectorAll(".side .ctl > *, .side .row2 > *, .side .ctl-end, .side .keys")].filter((e) => { const b = box(e); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== "hidden"; });
+      const clash = [];
+      for (const hd of heads) for (const c of ctls) if (hit(box(hd), box(c))) clash.push(hd.id + "/" + (c.id || c.className || c.tagName));
+      const side = document.querySelector(".side");
+      return { clash, sideH: Math.round(side.clientHeight), sideNeeds: Math.round(side.scrollHeight) };
+    });
+    const L = `convenience map grid ${w}x${h}`;
+    check(!r.clash.length, `${L}: the title and subtitle clear every control (${r.clash.slice(0, 3).join(", ")})`);
+    check(r.sideNeeds <= r.sideH + 1, `${L}: the side column holds its content (${r.sideNeeds}px in ${r.sideH}px)`);
+    await page.close();
+  }
+}
+// --tablet-title runs these checks alone, in Chromium
+if (process.argv.includes("--tablet-title")) {
+  const browser = await chromium.launch();
+  await titleClearsControls(browser);
+  await browser.close();
+  server.close();
+  fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
+  console.log(`${passes} passed, ${failures} failed`);
+  process.exit(failures ? 1 : 0);
+}
+
 // one trip type's map follows the Muni, Bike and Walk boxes and the car switch (Bryan, 2026-12-06: "map doesn't change
 // when I change modes to Bike only or Walk only"): each choice recolours the blocks, not only the legend
 async function modesRepaint(browser, prof, path) {
@@ -833,6 +869,7 @@ for (const name of which) {
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   if (name === "chromium") await gridLayout(browser);
   if (name === "chromium") await mapTitles(browser);
+  if (name === "chromium") await titleClearsControls(browser);
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
   await modesRepaint(browser, prof, cm.path);
   await panelFills(browser, prof, comfort.path);

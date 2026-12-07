@@ -75,7 +75,8 @@ const cell = (v) => `<span class="n"><b>${fmt(v[0] / v[2])}</b> of ${fmt(v[1] / 
 /** The readout under the map: the named lines' crowded trips a day at the school bells and at the weekday peaks. */
 export function namedLines(P = peak()) {
   const T = TIMES(), order = ["bell_am", "bell_pm", "am", "pm"], by = Object.fromEntries(T.map((t) => [t.id, t]));
-  const head = order.map((k) => `<th scope="col">${by[k].label}<small>${by[k].hours}</small></th>`).join("");
+  // the header gives each window's usual hours; the Wednesday early release is in the note under the table
+  const head = order.map((k) => `<th scope="col">${by[k].label}<small>${by[k].hours.replace(/ \(Wednesdays .*\)$/, "")}</small></th>`).join("");
   const rows = NAMED.map(([ln, name]) => {
     const r = P.routes[ln];
     return r ? `<tr data-line="${ln}"><th scope="row">${name}</th>${order.map((k) => `<td data-pk="${k}">${cell(r[k])}</td>`).join("")}</tr>` : "";
@@ -85,7 +86,7 @@ export function namedLines(P = peak()) {
 <caption>Crowded trips a day on the 29 and 14R</caption>
 <thead><tr><th scope="col">Line</th>${head}</tr></thead>
 <tbody>${rows}</tbody></table>
-<p class="key-line">A trip counts as crowded when the bus is at standing room or fuller in at least 1 in 10 of its readings in that window. The morning bell window runs from 45 minutes before the first <a href="${B.source}">SFUSD middle or high school</a> start bell to the last, and the afternoon one from the first end bell to 45 minutes after the last. Every column counts the same ${B.days} <a href="${B.calendar}">school days</a>. The readings count everyone on board, so they can't tell students from other riders.</p>
+<p class="key-line">A trip counts as crowded when the bus is at standing room or fuller in at least 1 in 10 of its readings in that window. The morning bell window runs from 45 minutes before the first <a href="${B.source}">SFUSD middle or high school</a> start bell to the last, and the afternoon one from the first end bell to 45 minutes after the last (${by.bell_pm.hours.includes("Wednesdays") ? by.bell_pm.hours.replace(/^.*\(Wednesdays (.*)\)$/, "$1 on Wednesdays") : "the same every day"}). Every column counts the same ${B.days} <a href="${B.calendar}">school days</a>. The readings count everyone on board, so they can't tell students from other riders.</p>
 </div>`;
 }
 
@@ -142,7 +143,7 @@ export const CROWDED_COMMUTES_CSS = `<style>
 .mu-cc-lines th:first-child { text-align: left; }
 .mu-cc-lines thead th { font-weight: 600; font-size: 0.8rem; }
 .mu-cc-lines thead th small { display: block; font-weight: 400; color: var(--muted); }
-.mu-cc-lines td small { color: var(--muted); margin-left: 3px; }
+.mu-cc-lines td small { display: block; color: var(--muted); margin: 0; }
 .mu-cc-lines td .n { white-space: nowrap; }
 .mu-cc[data-pk] .mu-cc-lines td.on { background: rgba(66, 105, 208, 0.08); }
 .mu-cc .seg { flex-wrap: wrap; }

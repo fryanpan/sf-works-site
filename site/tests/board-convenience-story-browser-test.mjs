@@ -122,7 +122,10 @@ const FRAME_VIEW = async () => {
     blocks = map.queryRenderedFeatures({ layers: ["b-fill"] }).length;
   }
   const panel = document.getElementById("panel"), ps = getComputedStyle(panel);
-  return { grid, tiles, blocks, view: window.convenienceMap.getViewState(), panel: ps.display !== "none" && +ps.opacity > 0.5 ? panel.innerHTML : "" };
+  const mr = document.getElementById("multi").getBoundingClientRect();
+  const lowest = Math.max(...[...document.querySelectorAll("#multi .sm[data-k]")].map((t) => t.getBoundingClientRect().bottom));
+  return { grid, tiles, blocks, view: window.convenienceMap.getViewState(), panel: ps.display !== "none" && +ps.opacity > 0.5 ? panel.innerHTML : "",
+    cover: (mr.width * mr.height) / (innerWidth * innerHeight), fits: lowest <= innerHeight + 1 };
 };
 
 const ONLY_MOTION = process.argv.includes("--motion");
@@ -165,6 +168,7 @@ try {
       if (isGrid(st)) {
         const d = st.district || 0, coloured = v.tiles.filter((t) => t.n > 0).length;
         check(v.grid && v.tiles.length >= 10 && coloured === v.tiles.length, `${w}: step ${n}: the grid of small maps draws, every tile coloured (${coloured} of ${v.tiles.length})`);
+        check(v.cover >= 0.8 && v.fits, `${w}: step ${n}: the grid fills the frame and every tile fits on screen (covers ${(v.cover * 100).toFixed(0)}%, ${v.fits ? "all tiles on screen" : "tiles run off the bottom"})`);
         check((v.view.district || 0) === d && v.tiles.every((t) => t.key.split("x")[3] === String(d)), `${w}: step ${n}: the tiles frame ${d ? "District " + d : "all of SF"} (${v.tiles.slice(0, 1).map((t) => t.key)})`);
       } else {
         check(!v.grid && v.blocks > 0, `${w}: step ${n}: the one map draws its blocks (${v.blocks})`);

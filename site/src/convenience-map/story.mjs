@@ -131,11 +131,12 @@ html.cm-story .head, html.cm-story .panel, html.cm-story .share, html.cm-story #
 html.cm-story .maplibregl-ctrl, html.cm-story .keys .note, html.cm-story .key li .n { display: none !important; }
 html.cm-story .stage { position: absolute; inset: 0; height: auto; min-height: 0; }
 html.cm-story .stage-head { padding-left: calc(var(--cm-pad-l, 0px) + 4px); }
+html.cm-story .stage-body, html.cm-story .app.multi .stage-body { flex: 1 1 auto; height: auto; min-height: 0; }
 html.cm-story .keys { position: absolute; z-index: 4; top: 12px; right: 12px; width: 250px; box-sizing: border-box; padding: 8px 10px;
   background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 14px rgba(20,30,40,0.16); }
 html.cm-story .keys h2 { margin: 0 0 4px; font-size: 13px; }
 html.cm-story #map, html.cm-story .app.multi #map { display: block; visibility: visible; }
-html.cm-story #multi { display: grid; opacity: 0; visibility: hidden; transition: opacity 450ms ease, visibility 0s linear 450ms; overflow: hidden;
+html.cm-story .app #multi { position: absolute; inset: 0; display: grid; opacity: 0; visibility: hidden; transition: opacity 450ms ease, visibility 0s linear 450ms; overflow: hidden;
   padding: 4px 10px var(--cm-pad-b, 10px) calc(var(--cm-pad-l, 0px) + 10px); grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
 html.cm-story .app.multi #multi { opacity: 1; visibility: visible; transition: opacity 450ms ease, visibility 0s; }
 html.cm-story .app.multi .keys { top: auto; bottom: calc(var(--cm-pad-b, 0px) + 12px); }
@@ -157,12 +158,12 @@ html.cm-story.cm-demo .keys { display: none; }
   html.cm-story .key { font-size: 11.5px; gap: 0 10px; }
   html.cm-story .key li { margin: 0; }
   html.cm-story .stage-head { padding-left: 10px; }
-  html.cm-story #multi { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-left: 6px; padding-right: 6px; }
+  html.cm-story .app #multi, html.cm-story .app.multi #multi { position: absolute; inset: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-left: 6px; padding-right: 6px; }
   html.cm-story #multi .sm h3 { font-size: 10px !important; }
   html.cm-story .app.multi .keys { display: none; }
   html.cm-story.cm-demo .panel { top: 8px; left: 8px; right: 8px; width: auto; max-height: 42%; }
 }
-@media (prefers-reduced-motion: reduce) { html.cm-story #multi, html.cm-story .app.multi #multi, #cm-cursor { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html.cm-story .app #multi, html.cm-story .app.multi #multi, #cm-cursor { transition: none; } }
 </style>`;
 
 /**

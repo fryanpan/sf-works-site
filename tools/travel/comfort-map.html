@@ -707,9 +707,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     distData = get("districts.json").then(function (x) {
       var rows = x.d.map(function (r) { return ["d", r[0], r[1]]; }).concat((x.h || []).map(function (r) { return ["h", r[0], r[1]]; }));
       var F = rows.map(function (r) { return { type: "Feature", properties: { k: r[0], n: r[1] }, geometry: { type: "MultiPolygon", coordinates: r[2] } }; });
-      map.addSource("dist", { type: "geojson", data: sfMap.collection(F) });
-      map.addLayer({ id: "dist-dim", type: "fill", source: "dist", layout: { visibility: "none" }, filter: ["!=", ["get", "n"], 0], paint: { "fill-color": "#ffffff", "fill-opacity": 0.55 } }, "moves-halo");
-      map.addLayer({ id: "dist-line", type: "line", source: "dist", layout: { visibility: "none", "line-join": "round" }, filter: ["==", ["get", "n"], 0], paint: { "line-color": "#3a3f47", "line-width": 2.2 } }, "moves-halo");
+      x.F = F;
       // An area's box takes only its parts that reach the city's bounds: District 4 also holds the Farallon Islands, 27
       // miles out, and a box round both opened the map at zoom 9 over the ocean.
       x.bb = {};
@@ -726,6 +724,13 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       return x;
     });
     return distData;
+  }
+  // the outline and the dimming, added once the map is up
+  function distLayers(x) {
+    if (map.getSource("dist")) return;
+    map.addSource("dist", { type: "geojson", data: sfMap.collection(x.F) });
+    map.addLayer({ id: "dist-dim", type: "fill", source: "dist", layout: { visibility: "none" }, filter: ["!=", ["get", "n"], 0], paint: { "fill-color": "#ffffff", "fill-opacity": 0.55 } }, "moves-halo");
+    map.addLayer({ id: "dist-line", type: "line", source: "dist", layout: { visibility: "none", "line-join": "round" }, filter: ["==", ["get", "n"], 0], paint: { "line-color": "#3a3f47", "line-width": 2.2 } }, "moves-halo");
   }
   // An area: 0 for all of SF, a district's number, or a neighborhood's name (areaKey() turns a d= value into one).
   function areaKey(v) { var n = +v; return v === 0 || v === "0" || v == null || v === "" ? 0 : n >= 1 && n <= 11 && String(n) === String(v) ? n : String(v).replace(/_/g, " "); }
@@ -749,6 +754,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     }
     return loadDist().then(function (x) {
       if (dist !== n) return;
+      distLayers(x);
       if (!x.bb[n]) { dist = 0; document.getElementById("dist-name").textContent = areaName(0); return; }   // a name we don't have
       var k = typeof n === "number" ? "d" : "h";
       map.setFilter("dist-dim", ["all", ["==", ["get", "k"], k], ["!=", ["get", "n"], n]]);

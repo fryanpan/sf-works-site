@@ -37,12 +37,12 @@ We scored San Francisco's blocks and corners by the share of people who'd feel c
 **All-Ages and Abilities.** If we only show routes where more than 70% of people might be comfortable biking, we’re left with a few car-free streets like JFK and physically separated bikeways.
 
 </MapStep>
-<MapStep state={{"mode": "bike", "lay": "streets", "camera": {"bounds": [[-122.4126, 37.7634], [-122.3937, 37.766]]}}}>
+<MapStep state={{"mode": "bike", "lay": "streets", "min": 70, "streets": ["17th St"], "camera": {"bounds": [[-122.4126, 37.7634], [-122.3937, 37.766]]}}}>
 
 **17th St.** 17th Street is one street where we’ve improved the bikeway with Quick Build separated bike lanes.
 
 </MapStep>
-<MapStep state={{"mode": "bike", "lay": "both", "t": "am", "camera": {"bounds": [[-122.4126, 37.7634], [-122.3937, 37.766]]}}}>
+<MapStep state={{"mode": "bike", "lay": "both", "t": "am", "streets": ["17th St"], "camera": {"bounds": [[-122.4126, 37.7634], [-122.3937, 37.766]]}}}>
 
 **Intersections.** However, even when riding in the middle of each block feels comfortable, during rush hour, the intersections on 17th have enough through traffic and cross traffic to be uncomfortable for most.
 

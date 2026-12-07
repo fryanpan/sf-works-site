@@ -245,11 +245,13 @@ export default function mount(el, props) {
   // Exit: to the doc's next block after the story, or, with none, to the story's end.
   exit.addEventListener('click', (e) => {
     e.preventDefault();
-    // The editor may wrap the component, so climb until a block follows, stopping at the doc's scroller.
+    // The editor may wrap the component, so climb until a block follows, stopping at the doc's scroller. A hidden block
+    // and the doc's own import lines (which the board shows as a line of code) are passed over.
+    const skip = (n) => !n.getClientRects().length || /^\s*import\s/.test(n.textContent || '');
     let after = null;
     for (let n = el; n && n !== scroller && !after; n = n.parentElement) {
       after = n.nextElementSibling;
-      while (after && !after.getClientRects().length) after = after.nextElementSibling;
+      while (after && skip(after)) after = after.nextElementSibling;
     }
     scrollToY(after ? after.getBoundingClientRect().top : box.getBoundingClientRect().bottom);
   });

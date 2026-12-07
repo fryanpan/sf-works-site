@@ -437,9 +437,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.addSource("walk", { type: "geojson", data: F.walk });
     map.addSource("bike", { type: "geojson", data: F.bike });
     map.addSource("fac", { type: "geojson", data: F.fac });
-    // The corners are points, so tiles cut at zoom 11 place them to within about 8 feet at any zoom, and a flight across
-    // a whole zoom level (a story step from all of SF to a district) never waits on newly cut tiles with no dots drawn.
-    map.addSource("corners", { type: "geojson", data: F.corners, maxzoom: 11 });
+    map.addSource("corners", { type: "geojson", data: F.corners });
     map.addSource("pick", { type: "geojson", data: sfMap.collection([]) });
     map.addSource("bci", { type: "geojson", data: F.bci });
     layers();
@@ -941,7 +939,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         ["top", "right", "bottom", "left"].forEach(function (k) { p[k] = Math.max(s0[k] || 0, c[k] ? c[k] + 12 : 0); });
         if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);
         var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : mapOpts.bounds);
-        if (to) map.flyTo({ center: to.center, zoom: to.zoom, duration: dur });
+        // A zoom in to a place already in view (all of SF to District 3) eases straight in; flyTo's arc is for moves
+        // between places, where it zooms out on the way.
+        var near = to && to.zoom >= map.getZoom() && map.getBounds().contains(to.center);
+        if (to) map[near ? "easeTo" : "flyTo"]({ center: to.center, zoom: to.zoom, duration: dur });
         if (narrow) { if (to && dur) map.once("moveend", function () { setStreets(st.streets); }); else setStreets(st.streets); }
       }));
     } else {

@@ -240,8 +240,6 @@ ${forPeriod(figures)}
 ${cite("The figures", "overview", [SRC_511, SRC_GTFS, SRC_RIDERS, SRC_TFL])}
 
 <h3 class="sec" id="wait-times">Wait Times</h3>
-${peakMap("ewt")}
-${cite("Excess wait map", "excess-wait", [SRC_511, SRC_GTFS])}
 <p>We follow <a href="https://www.sf.gov/resource--2024--transit-and-street-safety-scorecard/percentage-of-evenly-spaced-muni-arrivals/">SFMTA's own split</a>: Connector and Owl lines are infrequent, so we measure them against the timetable. Every other line is frequent, so we measure its wait against the scheduled gap.</p>
 <h4 class="sub" id="how-often">How often your bus comes</h4>
 <figure class="muni-fig">${forPeriod((w) => both((W) => freqChart(W, F.windows[w])))}</figure>
@@ -251,6 +249,10 @@ ${cite("How often", "how-often", [`${SRC_RIDERS}, ${perPeriodText((w) => esc(spa
 <figure class="muni-fig">${forPeriod((w) => both((W) => causeChart(inPeriod(A.trend, w), W)))}</figure>
 ${data.trackingSteps?.length ? forPeriod((w) => (data.windows[w].months[0] < data.trackingSteps.at(-1) ? `<p class="key-line">Before ${esc(span([data.trackingSteps.at(-1), data.trackingSteps.at(-1)]))}, part of "missing buses" is buses 511 didn't track.</p>` : "")) : ""}
 ${cite("Excess wait", "excess-wait", [SRC_511, SRC_GTFS])}
+
+<h4 class="sub" id="wait-map">Where the extra wait is at rush hour</h4>
+${peakMap("ewt")}
+${cite("Excess wait map", "excess-wait", [SRC_511, SRC_GTFS])}
 
 <h4 class="sub" id="along">Waits grow along the line</h4>
 <p>Excess wait at the stop by how far along its line the stop is, on frequent lines, outbound and inbound combined by their scheduled departures.</p>
@@ -281,12 +283,14 @@ ${cite("Speed by hour", "hours", [SRC_511])}
 ${cite("Speed", "speed", [SRC_511])}
 
 <h3 class="sec" id="crowding">Crowding</h3>
-${peakMap("crowd", { days: sameDays ? crowdDays(data.crowdByHour) : undefined })}
-${cite("Crowding map", "hours", [SRC_511])}
 ${data.crowdByHour?.hours?.length ? `<h4 class="sub" id="crowd-hours">Buses are most crowded in the afternoon rush</h4>
 ${sameDays ? "" : `<p class="key-line">SFMTA's live occupancy readings, all lines, ${crowdDays(data.crowdByHour)}.</p>`}
 <figure class="muni-fig">${both((W) => levelsChart(data.crowdByHour.hours, W, { label: "All Muni buses" }))}</figure>
 ${cite("Crowding", "hours", [SRC_511])}` : `<p>No live crowding readings yet.</p>`}
+
+<h4 class="sub" id="crowd-map">Where buses are most crowded at rush hour</h4>
+${peakMap("crowd", { days: sameDays ? crowdDays(data.crowdByHour) : undefined })}
+${cite("Crowding map", "hours", [SRC_511])}
 
 ${PERIOD_SCRIPT}${peakInline()}${PEAK_SCRIPT}`;
   return page({

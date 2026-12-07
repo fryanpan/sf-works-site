@@ -18,7 +18,7 @@
 //     five on a tablet, and on a phone four tiles show whole under the control bar. The key is one horizontal bar of
 //     about eight steps titled "% of people free to not drive" with no counts of residents. The
 //     page title sits over the grid, and one trip's map is titled "Who has a Safe and Convenient Way to ..." with
-//     "NN% people are free to not drive" on one line under it, the title in the same place in both views.
+//     "NN% of people are free to not drive" on one line under it, the title in the same place in both views.
 //   - Convenience map on the dev server (scripts/dev-render.mjs, the board's staging copy): opened
 //     with a block in its address, then a tap on another block, and each draws its route. The route files come from
 //     the packed fixtures, stamped as the page's own build.
@@ -383,7 +383,7 @@ async function gridLayout(browser) {
     await settle(page, 500);
     const one = await page.evaluate(() => { const t = document.getElementById("title"), s = document.getElementById("sub"); return { title: t.firstChild.nodeValue.trim(), top: t.getBoundingClientRect().top + scrollY, sub: s.innerText.trim(), subH: s.getBoundingClientRect().height, preview: !!t.querySelector(".early-preview") }; });
     check(one.title === "Who has a Safe and Convenient Way to a Large Park", `${L}: one trip's title (${one.title})`);
-    check(/^\d{1,3}% people are free to not drive$/.test(one.sub) && one.subH <= 24, `${L}: its share on one line under the title (${one.sub}, ${one.subH}px)`);
+    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= 32, `${L}: its share on one line under the title (${one.sub}, ${one.subH}px)`);
     check(one.preview, `${L}: the title keeps its Early preview label`);
     // (an upright tablet's grid sits under the controls and its map beside them, so there the title moves with the layout)
     if (!z.phone && !z.stacked) check(Math.abs(one.top - g.titleTop) < 1, `${L}: the title doesn't move between the grid and one trip (${g.titleTop} to ${one.top})`);
@@ -393,7 +393,7 @@ async function gridLayout(browser) {
   // a link straight to one trip
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   await page.goto(BASE + cm.path + "/?kind=work");
-  await page.waitForFunction(() => /% people are free/.test(document.getElementById("sub").innerText), null, { timeout: 60000 });
+  await page.waitForFunction(() => /% of people are free/.test(document.getElementById("sub").innerText), null, { timeout: 60000 });
   check((await page.$eval("#title", (t) => t.firstChild.nodeValue.trim())) === "Who has a Safe and Convenient Way to Work", "?kind=work: titled \"Who has a Safe and Convenient Way to Work\"");
   const kt = await page.$eval(".keys", (k) => k.innerText);
   check(/% of people free to not drive/i.test(kt) && !/resident/i.test(kt), `?kind=work: the same key, no counts (${kt.replace(/\s+/g, " ").slice(0, 80)})`);

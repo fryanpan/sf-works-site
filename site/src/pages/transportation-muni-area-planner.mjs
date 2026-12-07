@@ -16,7 +16,11 @@
 // The plan is scripts/muni-budget-build.mjs's (site/data/muni-area-planner/budget.json); the arithmetic is
 // src/muni-area-model.mjs's, sent to the browser by its source. Each neighborhood's trip data is its own .js file,
 // loaded by script tag only when Advanced opens on it, since a board frame can't fetch. Method and caveats are on the
-// About page. Built to docs/product/tool-ux-guidelines.md: opens on the map with one control, controls left, map in
+// About page. With an area picked, the money follows that area's own plan, which ranks lines by its residents' trips
+// alone (Bryan, 2026-12-06: "If I'm focusing on a district or neighborhood, I want the most effective changes focused
+// on that neighborhood"). The Commute / High school switch is the planner's trip choice from its first version, which
+// the budget rewrite dropped (Bryan, same day: "where did the commute vs. high school selector go?"). Built to
+// docs/product/tool-ux-guidelines.md: opens on the map with one control, controls left, map in
 // the middle, figures right at 1366; on a phone the figures, the slider and the map stack in that order.
 
 import fs from "node:fs";
@@ -39,12 +43,20 @@ const AREAS = INDEX.areas;
 export const dataUpdated = INDEX.updated.transit_read;
 const readArea = (slug) => fs.readFileSync(nodePath.join(DIR, `${slug}.json`), "utf8").trim();
 
-// the slider's top: the money at which the next bus frees no one (the plan's end), on the step
-export const MAX = Math.ceil(BUDGET.buys.reduce((a, b) => a + b[2], 0) / BUDGET.step) * BUDGET.step;
+// the slider's top: the money at which the next bus frees no one, at the end of the longest plan, on the step
+const PLANS = Object.values(BUDGET.trips).flatMap((T) => [T.plans.city, ...Object.values(T.plans.hood), ...Object.values(T.plans.district)]);
+export const MAX = Math.ceil(Math.max(...PLANS.map((P) => P.reduce((a, b) => a + b[2], 0))) / BUDGET.step) * BUDGET.step;
+
+// the trip types (the planner's from its first version: commutes, and SFUSD high school trips), each with its people's
+// word and its map key's steps
+export const TRIPS = {
+  w: { label: "Commute", what: "commuters with a safe alternative", breaks: [0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75] },
+  h: { label: "High school", what: "high school students with a convenient trip by Muni", breaks: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7] },
+};
 
 // ColorBrewer YlGnBu, 8 classes: one sequential ramp, so lightness carries the order under every colour-vision type
 export const RAMP = ["#ffffd9", "#edf8b1", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"];
-export const BREAKS = [0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75];   // the share free to choose at each step up
+export const BREAKS = TRIPS.w.breaks;   // the share free to choose at each step up
 // an area with fewer resident commuters than this (Golden Gate Park, Lincoln Park) is grey: its share is a handful of
 // people, and in the ramp's darkest shade it read as the best-served place in the city (UX review, 2026-12-06)
 export const FEW = 200;
@@ -111,7 +123,8 @@ function linePrices() {
 }
 
 const MODEL_JS = [model.leverMaps, model.delta, model.muniBands, model.tenths, model.share, model.freeShare, model.lineParts,
-  model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.headline, model.groups, model.areaLabels]
+  model.pairMinutes, model.scenario, model.tallyFree, model.carTrips, model.busK, model.allocate, model.headline, model.groups, model.areaLabels,
+  model.planFor]
   .map((f) => f.toString().replace(/^export /, "")).join("\n");
 
 // ---- page --------------------------------------------------------------------------------------------------------
@@ -121,6 +134,7 @@ const CSS = `<style>
   width: min(1320px, 100vw - 32px); margin-left: calc(50% - min(660px, 50vw - 16px)); }
 .bp-l { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.03em; }
 .bp-l:first-child { margin-top: 0; }
+.bp-trip { margin-bottom: 4px; }
 .bp-money { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .bp-money small { font-size: 0.9rem; font-weight: 400; color: var(--muted); }
 .bp input[type=range] { width: 100%; accent-color: var(--seq-3); margin: 6px 0 2px; }
@@ -165,7 +179,7 @@ const CSS = `<style>
 @media (max-width: 900px) {
   .bp { grid-template-columns: 1fr; width: auto; margin-left: 0; gap: 8px; }
   .bp-ctl, .bp-res { display: contents; }
-  .bp-head { order: 0; } .bp-slide { order: 1; } .bp-mapwrap { order: 2; } .bp-split { order: 3; } .bp-list { order: 4; } .bp-adv { order: 5; }
+  .bp-head { order: 0; } .bp-trip { order: 1; } .bp-slide { order: 1; } .bp-mapwrap { order: 2; } .bp-split { order: 3; } .bp-list { order: 4; } .bp-adv { order: 5; }
   .bp-slide .bp-l { margin-top: 4px; }
   .bp-what { font-size: 0.85rem; }
   .bp-map { height: 50vh; }
@@ -185,6 +199,10 @@ export function render() {
   const body = `${CSS}${MAP_HEAD}
 <div class="bp">
   <div class="bp-ctl">
+    <div class="bp-trip">
+      <span class="bp-l">Trips</span>
+      <div class="bp-chips" role="group" aria-label="Trips">${Object.entries(TRIPS).map(([t, T]) => `<button type="button" class="bp-chip" data-trip="${t}" aria-pressed="${t === "w"}">${T.label}</button>`).join("")}</div>
+    </div>
     <div class="bp-slide">
       <label class="bp-l" for="bp-m">Spend on Muni</label>
       <div class="bp-money" id="bp-mv"></div>
@@ -208,13 +226,13 @@ export function render() {
     </div>
     </div>
     <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a safe, convenient trip without a car"></div>
-    <div class="bp-key" aria-hidden="true"><span>Under 45%</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join("")}<span>75%+</span></div>
+    <div class="bp-key" aria-hidden="true"><span id="bp-key-lo">Under 45%</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join("")}<span id="bp-key-hi">75%+</span></div>
   </div>
   <div class="bp-res" aria-live="polite">
     <div class="bp-head">
       <div class="bp-area" id="bp-area"></div>
       <div class="bp-main" id="bp-main"></div>
-      <div class="bp-what">commuters with a safe alternative</div>
+      <div class="bp-what" id="bp-what">${TRIPS.w.what}</div>
       <div class="bp-chg" id="bp-chg"></div>
     </div>
     <div class="bp-split">
@@ -227,10 +245,10 @@ export function render() {
 ${MODEL_JS}
 (function () {
   var BASE = ${inlineJson(path)}, B = ${inlineJson(BUDGET)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(linePrices())};
-  var RAMP = ${inlineJson(RAMP)}, BREAKS = ${inlineJson(BREAKS)}, STEP = B.step / 1e6, FEW = ${FEW};
+  var RAMP = ${inlineJson(RAMP)}, TRIPS = ${inlineJson(TRIPS)}, STEP = B.step / 1e6, FEW = ${FEW};
   var HOOD_SLUGS = B.hoods.map(function (h) { return h.slug; });
   window.AP_DATA = window.AP_DATA || {};
-  var st = { m: 0, by: "hood", area: null, adv: false, edits: null, line: null };
+  var st = { m: 0, trip: "w", by: "hood", area: null, adv: false, edits: null, line: null };
   var D = null, M = null, Dslug = null, map = null, cur = null;
   var fmt = function (x) { return Math.round(x).toLocaleString("en-US"); };
   var pct = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "0%"; };
@@ -241,22 +259,24 @@ ${MODEL_JS}
     var h = B.hoods[HOOD_SLUGS.indexOf(id)]; return h ? h.name : "Citywide";
   }
   function list(by) { return by === "district" ? B.districts : B.hoods; }
+  function today(by) { return B.trips[st.trip].today[by === "district" ? "district" : "hood"]; }
+  // the plan the money follows: the picked area's own residents' when one is picked, else citywide
+  function plan() { return planFor(B, st.trip, st.by, st.area); }
   function idOf(by, i) { return by === "district" ? B.districts[i].id : B.hoods[i].slug; }
   function indexOf(by, id) { var L = list(by); for (var i = 0; i < L.length; i++) if (idOf(by, i) === id) return i; return -1; }
 
   // ---- the budget's figures for every area, today plus what the money buys -------------------------------------
   function figures() {
-    var a = allocate(B, st.m * 1e6);
-    var F = { alloc: a, hood: B.hoods.map(function (h) { return [h.yes, h.carlessYes, h.all, h.carless]; }),
-              district: B.districts.map(function (h) { return [h.yes, h.carlessYes, h.all, h.carless]; }) };
+    var P = plan(), a = allocate(P, st.m * 1e6);
+    var F = { alloc: a, hood: today("hood").map(function (r) { return r.slice(); }), district: today("district").map(function (r) { return r.slice(); }) };
     for (var i = 0; i < a.n; i++) {
-      var b = B.buys[i];
+      var b = P[i];
       b[5].forEach(function (r) { F.hood[r[0]][0] += r[1]; F.hood[r[0]][1] += r[2]; });
       b[6].forEach(function (r) { F.district[r[0]][0] += r[1]; F.district[r[0]][1] += r[2]; });
     }
     // Advanced: the edited neighborhood's own figures, from its trips
     if (st.adv && st.edits && D && st.by === "hood" && Dslug === st.area) {
-      var T = tallyFree(D, scenario(D, M, scen()));
+      var T = tallyFree(D, scenario(D, M, scen()), false, st.trip);
       F.hood[HOOD_SLUGS.indexOf(Dslug)] = [T.yes, T.carlessYes, T.all, T.carless];
     }
     return F;
@@ -267,8 +287,7 @@ ${MODEL_JS}
     var F = cur = figures(), rows = F[st.by], i = st.area == null ? -1 : indexOf(st.by, st.area);
     if (st.area != null && i < 0) st.area = null;
     var now = i < 0 ? sum(F.hood) : rows[i];
-    var base = i < 0 ? sum(B.hoods.map(function (h) { return [h.yes, h.carlessYes, h.all, h.carless]; }))
-      : (function (h) { return [h.yes, h.carlessYes, h.all, h.carless]; })(list(st.by)[i]);
+    var base = i < 0 ? sum(today("hood")) : today(st.by)[i];
     var edited = st.adv && st.edits && st.by === "hood" && Dslug === st.area && i >= 0 && JSON.stringify(norm(st.edits)) !== JSON.stringify(norm(seed()));
     var LB = areaLabels(i < 0 ? null : areaName(st.by, st.area), edited);
     document.getElementById("bp-area").textContent = LB.area;
@@ -276,6 +295,10 @@ ${MODEL_JS}
     var parts = H.main.split(" of ");
     document.getElementById("bp-main").innerHTML = parts[0] + " <small>of " + parts[1] + "</small>";
     document.getElementById("bp-chg").textContent = H.change;
+    document.getElementById("bp-what").textContent = TRIPS[st.trip].what;
+    var br = TRIPS[st.trip].breaks;
+    document.getElementById("bp-key-lo").textContent = "Under " + Math.round(100 * br[0]) + "%";
+    document.getElementById("bp-key-hi").textContent = Math.round(100 * br[br.length - 1]) + "%+";
     document.getElementById("bp-bars-l").textContent = LB.bars;
     document.getElementById("bp-buys-l").textContent = LB.buys;
     document.getElementById("bp-bars").innerHTML = groups(now).map(function (g) {
@@ -297,11 +320,11 @@ ${MODEL_JS}
   }
 
   // ---- the map -------------------------------------------------------------------------------------------------
-  function colour(s) { var k = 0; while (k < BREAKS.length && s >= BREAKS[k] - 1e-9) k++; return RAMP[k]; }
+  function colour(s) { var BR = TRIPS[st.trip].breaks, k = 0; while (k < BR.length && s >= BR[k] - 1e-9) k++; return RAMP[k]; }
   function features() {
     var rows = cur[st.by], O = OUT[st.by];
     return sfMap.collection(rows.map(function (r, i) {
-      var s = r[2] ? r[0] / r[2] : 0, id = idOf(st.by, i), c = r[2] < FEW ? "#d6dde4" : colour(s);
+      var s = r[2] ? r[0] / r[2] : 0, id = idOf(st.by, i), c = r[2] < few() ? "#d6dde4" : colour(s);
       return { type: "Feature", properties: { id: id, fill: c, sel: id === st.area ? 1 : 0 },
         geometry: { type: "MultiPolygon", coordinates: O[i].rings.map(function (r) { return [r]; }) } };
     }));
@@ -309,10 +332,12 @@ ${MODEL_JS}
   function labels() {
     var rows = cur[st.by], O = OUT[st.by];
     return sfMap.collection(rows.map(function (r, i) {
-      var s = r[2] ? r[0] / r[2] : 0, c = colour(s), few = r[2] < FEW;
-      return { type: "Feature", properties: { label: few ? "Few homes" : Math.round(100 * s) + "%", ink: !few && RAMP.indexOf(c) >= 5 ? "#fff" : "#15181c" }, geometry: { type: "Point", coordinates: O[i].at } };
+      var s = r[2] ? r[0] / r[2] : 0, c = colour(s), thin = r[2] < few();
+      return { type: "Feature", properties: { label: thin ? "Few homes" : Math.round(100 * s) + "%", ink: !thin && RAMP.indexOf(c) >= 5 ? "#fff" : "#15181c" }, geometry: { type: "Point", coordinates: O[i].at } };
     }));
   }
+  // an area with too few people for its share to mean much is grey: 200 commuters, or 20 high school students
+  function few() { return st.trip === "h" ? FEW / 10 : FEW; }
   function paint() {
     if (!map || !map.getSource("areas")) return;
     map.getSource("areas").setData(features());
@@ -330,7 +355,7 @@ ${MODEL_JS}
     var s = document.createElement("script"); s.src = BASE + "/" + slug + ".js"; s.onload = function () { then(window.AP_DATA[slug]); }; document.head.appendChild(s);
   }
   function seed() {
-    var a = allocate(B, st.m * 1e6), E = {};
+    var a = allocate(plan(), st.m * 1e6), E = {};
     D.lines.forEach(function (l) { if (a.buses[l.name]) E[l.id] = { b: a.buses[l.name], k: 1, p: 0, scope: "area", stops: false }; });
     return E;
   }
@@ -408,6 +433,7 @@ ${MODEL_JS}
   function query() {
     var q = [];
     if (st.m) q.push("m=" + st.m);
+    if (st.trip !== "w") q.push("trip=" + st.trip);
     if (st.by !== "hood") q.push("by=" + st.by);
     if (st.area != null) q.push("area=" + encodeURIComponent(st.area));
     if (st.adv) q.push("adv=1");
@@ -426,6 +452,7 @@ ${MODEL_JS}
   (function readUrl() {
     var q = new URLSearchParams(location.search), m = +q.get("m");
     if (m > 0) st.m = Math.min(${MAX / 1e6}, Math.round(m / STEP) * STEP);
+    if (q.get("trip") === "h") st.trip = "h";
     if (q.get("by") === "district") st.by = "district";
     var a = q.get("area"); if (a != null && indexOf(st.by, a) >= 0) st.area = a;
     st.adv = q.get("adv") === "1";
@@ -448,6 +475,16 @@ ${MODEL_JS}
       st.by = b.dataset.by; st.area = null;
       document.querySelectorAll("[data-by]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
       if (st.adv) openAdv();
+      update();
+    });
+  });
+  document.querySelectorAll("[data-trip]").forEach(function (b) {
+    b.setAttribute("aria-pressed", String(b.dataset.trip === st.trip));
+    b.addEventListener("click", function () {
+      if (st.trip === b.dataset.trip) return;
+      st.trip = b.dataset.trip;
+      document.querySelectorAll("[data-trip]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      if (st.adv && D) st.edits = seed();
       update();
     });
   });

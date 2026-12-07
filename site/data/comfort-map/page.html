@@ -132,7 +132,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 .keys.no-cmf #key-title, .keys.no-cmf #scale, .keys.no-cmf #cleg { display: none; }
 .key li[hidden] { display: none; }
 /* the key's cells under the slider's minimum: the grey the map draws those streets and corners in (CUT_GREY) */
-#scale .sk-c.off { filter: none; opacity: 1; background: #8a8a8a !important; }
+#scale .sk-c.off { filter: none; opacity: 1; background: #c4c4c4 !important; }
 .key .ln { width: 22px; height: 4px; border-radius: 2px; flex: none; }
 @media (min-width: 761px) {
   .app.detail { grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 40vh;
@@ -802,7 +802,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // 2026-12-06: "the filtered items should still be displayed, but using a darker grey that stands out enough, but is
   // clearly been cut out"). The key's cells under the minimum take the same grey. An unscored corner (-1) is under
   // every minimum. levelColor(): the share's colour on mode m's scale, or the grey under the minimum (current mode only).
-  var CUT_GREY = "#8a8a8a";
+  var CUT_GREY = "#c4c4c4";
   function cutAt(m) { return level && m === mode ? BREAKS[level - 1] : null; }
   function levelColor(prop, m, base) { var c = cutAt(m); return c == null ? base : ["case", ["<", ["get", prop], c], CUT_GREY, base]; }
   function levelSort(prop, m) { var c = cutAt(m); return c == null ? 0 : ["case", ["<", ["get", prop], c], 0, 1]; }

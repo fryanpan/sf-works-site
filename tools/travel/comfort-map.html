@@ -131,6 +131,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 .app.detail .keys { display: none; }
 .keys.no-cmf #key-title, .keys.no-cmf #scale, .keys.no-cmf #cleg { display: none; }
 .key li[hidden] { display: none; }
+/* the key's cells under the slider's minimum: the grey the map draws those streets and corners in (CUT_GREY) */
+#scale .sk-c.off { filter: none; opacity: 1; background: #8a8a8a !important; }
 .key .ln { width: 22px; height: 4px; border-radius: 2px; flex: none; }
 @media (min-width: 761px) {
   .app.detail { grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 40vh;
@@ -296,7 +298,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 (function () {
   "use strict";
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
-  // ---- the comfort scale, one per mode, one colour per class (scaleLegend, levelFilter, applyLevel) ----
+  // ---- the comfort scale, one per mode, one colour per class (scaleLegend, levelColor, applyLevel) ----
   // Bryan, 2026-12-06: "on the color scale, let's also top it out at 80%, and have the diverging cutoff start at 70%",
   // then, for biking: "let's lose some detail on the bottom 0, 20, 30, 40, 50, 60, 70, 80, 100 on biking". Walking
   // keeps four classes under 70% (under 40, then every ten points) and three at 70% or more (70 to 75, 75 to 80, 80%+);
@@ -631,7 +633,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var unscoredFill = "#b9bec5";
     return {
       "circle-radius": radius,
-      "circle-color": ["case", scored, colorExpr(p, p === "w" ? "walk" : "bike"), unscoredFill],
+      "circle-color": levelColor(p, p === "w" ? "walk" : "bike", ["case", scored, colorExpr(p, p === "w" ? "walk" : "bike"), unscoredFill]),
       // One white outline for every corner (Bryan, 2026-12-06: "make all the markers the same size. They shouldn't
       // shrink"): a grey ring on signals and unscored corners showed against the white streets where a white one
       // vanished, so those dots read a ring larger than the rest at the same radius.
@@ -796,14 +798,23 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       function (k) { setLevel(k); writeUrl(); });
   }
   function levelText() { return level ? BREAKS[level - 1] / 10 + "% or more" : "All"; }
-  // the map filter for the level picked: a feature whose share (prop) is at or above the class's lower edge
-  function levelFilter(prop) { return seqKey.filter(prop, BREAKS, level); }
+  // Below the slider's minimum, a street or corner stays drawn, in one grey, under the ones that pass (Bryan,
+  // 2026-12-06: "the filtered items should still be displayed, but using a darker grey that stands out enough, but is
+  // clearly been cut out"). The key's cells under the minimum take the same grey. An unscored corner (-1) is under
+  // every minimum. levelColor(): the share's colour on mode m's scale, or the grey under the minimum (current mode only).
+  var CUT_GREY = "#8a8a8a";
+  function cutAt(m) { return level && m === mode ? BREAKS[level - 1] : null; }
+  function levelColor(prop, m, base) { var c = cutAt(m); return c == null ? base : ["case", ["<", ["get", prop], c], CUT_GREY, base]; }
+  function levelSort(prop, m) { var c = cutAt(m); return c == null ? 0 : ["case", ["<", ["get", prop], c], 0, 1]; }
   function applyLevel() {
     if (!map || !map.getLayer("walk")) return;
-    map.setFilter("walk", levelFilter("s"));
-    map.setFilter("bike", levelFilter("s"));
-    // an unscored corner (-1) is under every level, so it goes once a level is picked
-    map.setFilter("corners", levelFilter(mode === "walk" ? "w" : "b"));
+    ["walk", "bike"].forEach(function (m) {
+      map.setFilter(m, null);
+      map.setPaintProperty(m, "line-color", levelColor("s", m, colorExpr("s", m)));
+      map.setLayoutProperty(m, "line-sort-key", levelSort("s", m));
+    });
+    map.setFilter("corners", null);
+    applyCornerStyle();
   }
   function setLevel(k) {
     level = Math.max(0, Math.min(COLORS.length - 1, k | 0));
@@ -1034,6 +1045,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (!map || !map.getLayer("corners")) return;
     var cp = cornerPaint(mode === "walk" ? "w" : "b");
     Object.keys(cp).forEach(function (k) { map.setPaintProperty("corners", k, cp[k]); });
+    map.setLayoutProperty("corners", "circle-sort-key", levelSort(mode === "walk" ? "w" : "b", mode));
     var V = styleVals(), w = function (stops) { return ["interpolate", ["linear"], ["zoom"]].concat(stops.reduce(function (e, zr) { return e.concat([zr[0], zr[1] * V.sw]); }, [])); };
     map.setPaintProperty("walk", "line-width", w(STREET_W.walk));
     map.setPaintProperty("bike", "line-width", w(STREET_W.bike));

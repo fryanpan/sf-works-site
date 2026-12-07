@@ -33,7 +33,8 @@ the newer of the date 511's month was read (read_511.csv) and the day after the 
 (crowding_update.py counts a service day once it has ended and the daily refresh reads it the next morning). Never the
 run date, so a rerun on the same inputs writes the same bytes. "ewt" and "crowd" carry the months and days each map
 covers and its bins; "lines" and "names" are label tables; "seg" holds one stretch a row, [line, toward, from stop,
-excess wait in minutes or null, crowded share or null, coordinates], the coordinates as degrees times 1e5, the first
+excess wait in minutes or null, crowded share or null, coordinates, then the same two figures for each peak alone:
+AM excess wait, PM excess wait, AM crowded share, PM crowded share], the coordinates as degrees times 1e5, the first
 point whole and each later one as its difference from the one before. One stretch a line, sorted, so a diff reads.
 
 Checks before writing (a failure exits 1 and leaves the previous file): at least 30 lines on each map, at least 90% of
@@ -56,6 +57,10 @@ OUT = os.path.join(ROOT, "site", "data", "muni-peak.json")
 CROWDED = ("standing_room", "crushed", "full", "not_accepting")
 MIN_READS = 30          # peak readings a stop needs before its stretch is coloured (about 70 is typical)
 MIN_EB = 50             # scheduled peak departures a stop needs in the month before its excess wait is drawn
+# One peak alone (AM 6 to 9am or PM 4 to 7pm) has about half the readings and departures of the two together, so a
+# stretch needs half the floor to be coloured on the AM or the PM map.
+PERIODS = {"am": (6, 7, 8), "pm": (16, 17, 18)}
+MIN_READS_ONE, MIN_EB_ONE = MIN_READS // 2, MIN_EB // 2
 MIN_TRACKED = 0.85      # a line's observed over scheduled peak departures; the cable cars sit near 0.72, buses 0.94 to 1
 MIN_PLACED = 0.8        # share of a line direction's stretches the map file can place before the line is drawn
 EWT_BINS = [1.0, 2.0]   # minutes: under 1, 1 to 2, 2 and over
@@ -146,16 +151,21 @@ def build():
     ewt_m = max((m for m in read511 if m + ".csv.gz" in have), default=None)
     if not ewt_m:
         sys.exit("muni_peak_data: no weekday peak excess-wait file under data/muni-ewt/stoppeak/ with a read date")
-    acc = {}
+    acc, acc_p = {}, {p: {} for p in PERIODS}
+    hour_p = {h: p for p, hs in PERIODS.items() for h in hs}
     with gzip.open(os.path.join(D, "stoppeak", ewt_m + ".csv.gz"), "rt") as fh:
         for r in csv.DictReader(fh):
-            a = acc.setdefault((r["route"], r["dir"], r["stop"]), [0.0, 0.0, 0.0, 0.0])
+            k = (r["route"], r["dir"], r["stop"])
             eb, ob = float(r["eb"]), float(r["ob"])
-            a[0] += float(r["swt"]) * eb
-            a[1] += eb
-            if r["awt"]:
-                a[2] += float(r["awt"]) * ob
-                a[3] += ob
+            targets = [acc.setdefault(k, [0.0, 0.0, 0.0, 0.0])]
+            if int(r["hr"]) in hour_p:
+                targets.append(acc_p[hour_p[int(r["hr"])]].setdefault(k, [0.0, 0.0, 0.0, 0.0]))
+            for a in targets:
+                a[0] += float(r["swt"]) * eb
+                a[1] += eb
+                if r["awt"]:
+                    a[2] += float(r["awt"]) * ob
+                    a[3] += ob
     # a line whose tracked departures fall short of its timetable reads as late when it is only unseen: left out
     seen = {}
     for (ln, d, st), v in acc.items():
@@ -165,13 +175,17 @@ def build():
     untracked = sorted(ln for ln, (eb, ob) in seen.items() if eb and ob / eb < MIN_TRACKED)
     ewt = {k: round(v[2] / v[3] - v[0] / v[1], 2) for k, v in acc.items()
            if v[1] >= MIN_EB and v[3] > 0 and k[0] not in untracked}
+    ewt_p = {p: {k: round(v[2] / v[3] - v[0] / v[1], 2) for k, v in a.items()
+                 if v[1] >= MIN_EB_ONE and v[3] > 0 and k[0] not in untracked} for p, a in acc_p.items()}
 
     # crowding: share at standing room or fuller, AM and PM together, at the stop each bus is at or heading to
-    cr, ndays = {}, 0
+    cr, cr_p, ndays = {}, {p: {} for p in PERIODS}, 0
     for r in csv.DictReader(open(os.path.join(D, "optimizer", "crowding_levels_peak_stops.csv"))):
-        a = cr.setdefault((r["line"], r["direction"], r["stop"]), [0, 0])
-        a[0] += sum(int(r[c]) for c in CROWDED)
-        a[1] += int(r["reads"])
+        k = (r["line"], r["direction"], r["stop"])
+        n, reads = sum(int(r[c]) for c in CROWDED), int(r["reads"])
+        for a in (cr.setdefault(k, [0, 0]), cr_p[r["period"]].setdefault(k, [0, 0])):
+            a[0] += n
+            a[1] += reads
         ndays = max(ndays, int(r["days"]))
     complete = json.load(open(os.path.join(D, "optimizer", "crowding_levels.json")))["complete_days"]
     days = sorted(complete["weekday"])
@@ -203,7 +217,12 @@ def build():
                     lines_e.add(label)
                 if share is not None:
                     lines_c.add(label)
-                segs.append([ix(line_ix, label), ix(name_ix, toward), ix(name_ix, stops[a]["name"]), e, share, delta(coords)])
+                # each peak on its own: [AM excess wait, PM excess wait, AM crowded share, PM crowded share]
+                one = [ewt_p[p].get((ln, d, a)) for p in PERIODS]
+                for p in PERIODS:
+                    c1 = cr_p[p].get((ln, d, b))
+                    one.append(round(c1[0] / c1[1], 3) if c1 and c1[1] >= MIN_READS_ONE else None)
+                segs.append([ix(line_ix, label), ix(name_ix, toward), ix(name_ix, stops[a]["name"]), e, share, delta(coords)] + one)
     for (ln, d, s) in list(ewt) + list(cr):
         if ln not in M["lines"]:
             skipped.add(ln)
@@ -215,8 +234,8 @@ def build():
     placed = sum(1 for (ln, s) in keyed if s in stops)
     if keyed and placed / len(keyed) < 0.9:
         errs.append(f"{placed} of {len(keyed)} excess-wait stops placed")
-    if any(s[3] is not None and not EWT_RANGE[0] <= s[3] <= EWT_RANGE[1] for s in segs) or \
-            any(s[4] is not None and not CROWD_RANGE[0] <= s[4] <= CROWD_RANGE[1] for s in segs):
+    if any(v is not None and not EWT_RANGE[0] <= v <= EWT_RANGE[1] for s in segs for v in (s[3], s[6], s[7])) or \
+            any(v is not None and not CROWD_RANGE[0] <= v <= CROWD_RANGE[1] for s in segs for v in (s[4], s[8], s[9])):
         errs.append("a figure out of range")
     if not days:
         errs.append("no complete weekday of crowding")

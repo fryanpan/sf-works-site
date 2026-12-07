@@ -65,7 +65,8 @@ console.log("muni-overview-maps-test: ok");
 // "we should have more granular scale that goes higher than 25% if some busses are more than 25% crowded").
 {
   const { peak, crowdScale, CROWD_COLORS } = await import(path.join(ROOT, "site", "src", "muni-peak-maps.mjs"));
-  const max = Math.max(...peak().seg.map((r) => r[4]).filter((v) => v != null));
+  // the combined peak and each peak alone (columns 8 and 9, the AM/PM picker's views)
+  const max = Math.max(...peak().seg.flatMap((r) => [r[4], r[8], r[9]]).filter((v) => v != null));
   const f0 = html.indexOf('data-peak="crowd"');
   const fig = html.slice(f0, html.indexOf("</figure>", f0));
   const cuts = /data-cuts="([^"]+)"/.exec(fig)[1].split(",").map(Number);
@@ -95,3 +96,35 @@ console.log("muni-overview-maps-test: ok");
   for (const c of colors) { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); assert.ok(!(r > g + 40 && r > b + 40), `${c} reads as red`); }
 }
 console.log("muni-overview-maps-test: scale ok");
+
+// Titles and the AM/PM peak picker (Bryan, 2026-12-06): the crowding map is titled "Crowded routes during rush hours",
+// and each map has a picker for SFMTA's two weekday peaks, AM (6 to 9am) and PM (4 to 7pm), drawn from each peak's own
+// figures in muni-peak.json, not the two pooled.
+{
+  const { peak, PEAKS } = await import(path.join(ROOT, "site", "src", "muni-peak-maps.mjs"));
+  assert.match(html, /<h4 class="sub" id="crowd-map">Crowded routes during rush hours<\/h4>\s*<figure class="muni-fig mu-peak" data-peak="crowd"/, "the crowding map's title");
+  const D = peak();
+  for (const metric of ["crowd", "ewt"]) {
+    const i = html.indexOf(`data-peak="${metric}"`);
+    const fig = html.slice(i, html.indexOf("</figure>", i));
+    const btns = [...fig.matchAll(/<button type="button" data-pk="(am|pm)" aria-pressed="(true|false)">([^<]+)<\/button>/g)];
+    assert.deepEqual(btns.map((b) => b[1]), ["am", "pm"], `${metric}: the map needs an AM and a PM button`);
+    assert.equal(btns.filter((b) => b[2] === "true").length, 1, `${metric}: one peak pressed`);
+    const cols = Object.fromEntries(/data-cols="([^"]+)"/.exec(fig)[1].split(",").map((x) => x.split(":")).map(([k, v]) => [k, +v]));
+    assert.deepEqual(Object.keys(cols).sort(), ["am", "pm"], `${metric}: a data column for each peak`);
+    const pooled = metric === "crowd" ? 4 : 3;
+    for (const pk of ["am", "pm"]) {
+      const c = cols[pk];
+      assert.notEqual(c, pooled, `${metric} ${pk}: reads the pooled column`);
+      const v = D.seg.map((r) => r[c]).filter((x) => x != null);
+      assert.ok(v.length >= 2000, `${metric} ${pk}: ${v.length} stretches with a figure, want 2000 or more`);
+      assert.ok(v.every((x) => (metric === "crowd" ? x >= 0 && x <= 1 : x >= -5 && x <= 30)), `${metric} ${pk}: a figure out of range`);
+    }
+    // the two peaks are different data, not one copied
+    const diff = D.seg.filter((r) => r[cols.am] != null && r[cols.pm] != null && r[cols.am] !== r[cols.pm]).length;
+    assert.ok(diff > 500, `${metric}: AM and PM differ on only ${diff} stretches`);
+    assert.equal((fig.match(/<span class="pk" data-pk="(am|pm)"(?! hidden)/g) || []).length, 1, `${metric}: the caption names one peak's hours`);
+  }
+  assert.equal(PEAKS.length, 2);
+}
+console.log("muni-overview-maps-test: peaks ok");

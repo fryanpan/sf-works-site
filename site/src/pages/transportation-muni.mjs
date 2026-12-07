@@ -288,7 +288,7 @@ ${sameDays ? "" : `<p class="key-line">SFMTA's live occupancy readings, all line
 <figure class="muni-fig">${both((W) => levelsChart(data.crowdByHour.hours, W, { label: "All Muni buses" }))}</figure>
 ${cite("Crowding", "hours", [SRC_511])}` : `<p>No live crowding readings yet.</p>`}
 
-<h4 class="sub" id="crowd-map">Where buses are most crowded at rush hour</h4>
+<h4 class="sub" id="crowd-map">Crowded routes during rush hours</h4>
 ${peakMap("crowd", { days: sameDays ? crowdDays(data.crowdByHour) : undefined })}
 ${cite("Crowding map", "hours", [SRC_511])}
 

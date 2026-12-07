@@ -126,6 +126,13 @@
       var r = ratioOf(i, k, m); return r != null && r <= C.cutFor(k) + 1e-9 ? 1 : 0;
     }
     function schWeight(i, k) { return k === "high" ? (D.school.high.students[i] || 0) : D.pop[i]; }
+    // a colour dark enough for text on white (contrast 4.5:1 or more), kept in its hue by scaling all three channels
+    C.textOn = function (hex) {
+      var c = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); });
+      function lum(rgb) { return rgb.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce(function (s, x, i) { return s + x * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+      for (var f = 1; f > 0.2 && 1.05 / (lum(c.map(function (x) { return x * f; })) + 0.05) < 4.5; f -= 0.02);
+      return "#" + c.map(function (x) { return ("0" + Math.round(x * f).toString(16)).slice(-2); }).join("");
+    };
     function scolor(v) { if (v == null) return NODATA; for (var j = 0; j < SBANDS.length; j++) if (v <= SBANDS[j][0] + 1e-9) return SBANDS[j][1]; return SBANDS[SBANDS.length - 1][1]; }
     function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the car switch moves the map
       if (r == null) return NONE;
@@ -314,7 +321,10 @@
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
         if (opts.compact) {
-          var pc = C.pct(el.dataset.k); el.querySelector(".pc").textContent = pc + "%"; el.querySelector(".pbar i").style.width = Math.max(0, Math.min(100, pc)) + "%";
+          // the share's number and bar take the map key's colour for that share (C.scolor), the text darkened in the same
+          // hue where the key's step is too pale to read on white (Bryan, 2026-12-06: "same color scale")
+          var pc = C.pct(el.dataset.k), col = C.scolor(pc / 100), pce = el.querySelector(".pc"), fill = el.querySelector(".pbar i");
+          pce.textContent = pc + "%"; pce.style.color = C.textOn(col); fill.style.width = Math.max(0, Math.min(100, pc)) + "%"; fill.style.background = col;
           // a name too long for its tile steps down to 10 px rather than lose its end (the tile's width and the font
           // vary by screen and system)
           var h3 = el.querySelector("h3"), nm = el.querySelector(".nm"); h3.style.fontSize = "";

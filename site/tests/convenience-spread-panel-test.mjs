@@ -140,11 +140,24 @@ try {
       check(p.text.includes("14% of SFUSD high schoolers from 94110 (192 of 1,397)"), `${vp.label} high (f): the school's row names the zip's count (${p.text.slice(0, 160)})`);
       check(!p.text.includes("192 students"), `${vp.label} high (f): no bare "192 students"`);
       check(p.text.includes("School mix is SFUSD's by zip code (2025-26)"), `${vp.label} high (f): the school mix note shows`);
-      // (g) a trip timed to the third-nearest place says so (Bryan, 2026-12-07, on a block routed past its nearest Safeway)
-      await page.goto(SITE + "?kind=major&block=0303013002", { waitUntil: "load" });
-      await page.waitForFunction(() => /Third-nearest/.test(document.getElementById("panel").innerText), null, { timeout: 60000 }).catch(() => {});
-      p = await panel();
-      check(/Third-nearest major grocery store/.test(p.text), `${vp.label} major (g): the panel says the trip is to the third-nearest major grocery store (${p.text.slice(0, 160)})`);
+      // (g) a trip timed to the third-nearest place says so, and only such a trip (Bryan, 2026-12-07: "Make it clear in
+      // the details panel that we're going to the third nearest, when we are"). The kinds are the data's own (D.nth).
+      const NTH = JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "convenience-map", "data.json"), "utf8")).nth || {};
+      check(NTH.coffee === 3, `${vp.label} (g): the data times coffee to the third-nearest (${JSON.stringify(NTH)})`);
+      const nthPanel = async (kind) => {
+        await page.goto(SITE + "?kind=" + kind + "&block=0303013002", { waitUntil: "load" });
+        await page.waitForFunction(() => /\bmin\b/.test(document.getElementById("panel").innerText) && !/Loading/.test(document.getElementById("panel").innerText), null, { timeout: 60000 }).catch(() => {});
+        await page.waitForTimeout(500);
+        return (await panel()).text;
+      };
+      let t = await nthPanel("coffee");
+      check(/Third-nearest coffee shop/.test(t), `${vp.label} coffee (g): the panel says the trip is to the third-nearest coffee shop (${t.slice(0, 160)})`);
+      // groceries are timed to the nearest store (any grocery always; a major grocery once the data drops it from nth)
+      for (const k of ["grocery", "major"]) {
+        if (NTH[k]) { console.log(`  skip ${k} (g): this build still times ${k} to place number ${NTH[k]} by nearness`); continue; }
+        t = await nthPanel(k);
+        check(!/nearest/i.test(t), `${vp.label} ${k} (g): no third-nearest wording for a trip to the nearest (${t.slice(0, 160)})`);
+      }
     }
     await page.screenshot({ path: nodePath.join(os.tmpdir(), `cm-spread-${vp.label}.png`) });
     check(!errors.length, `${vp.label} (e): no script errors (${errors.slice(0, 3).join("; ")})`);

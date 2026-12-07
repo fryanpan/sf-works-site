@@ -600,12 +600,13 @@ async function comfortScale(browser, prof) {
   await page.goto(BASE + comfort.path + "/?mode=bike");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const legend = () => page.evaluate(() => ({
-    cells: [...document.querySelectorAll("#scale .sc-c")].map((e) => getComputedStyle(e).backgroundColor),
-    counts: document.querySelectorAll("#scale .sc-n, #scale .sc-h").length,
+    cells: [...document.querySelectorAll("#scale .sk-c")].map((e) => getComputedStyle(e).backgroundColor),
+    counts: document.querySelectorAll("#scale .sk-n, #scale .sk-h").length,
     scale: document.getElementById("scale").innerText,
     text: document.querySelector(".keys").innerText,
   }));
   let L = await legend();
+  check(await page.$eval("#scale", (e) => e.classList.contains("seq-key")), `${prof.label}: the comfort scale is the site's sequential key (src/seq-key.mjs)`);
   check(L.cells.length === 7, `${prof.label}: the comfort scale has 7 classes (${L.cells.length})`);
   // Bryan, 2026-12-06: "No need to show number of blocks or corners in the distribution on the % comfortable slider.
   // Also no need to show the 'show' part"
@@ -617,7 +618,7 @@ async function comfortScale(browser, prof) {
   check(ls[0] - ls[6] >= 0.35, `${prof.label}: the two ends differ in lightness by 0.35 or more (${(ls[0] - ls[6]).toFixed(2)})`);
   // Bryan, 2026-12-06: "most of the range between 50-80 is not that distinguishable": the seven classes are under 40,
   // then every ten points to 90+, and each step is at least 0.08 darker than the one before (OKLab L)
-  const edges = await page.$$eval("#scale .sc-l", (e) => e.map((x) => x.textContent.trim()));
+  const edges = await page.$$eval("#scale .sk-l", (e) => e.map((x) => x.textContent.trim()));
   check(edges.join(" ") === "<40 40 50 60 70 80 90+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90+ (${edges.join(" ")})`);
   const steps = ls.slice(1).map((v, k) => ls[k] - v);
   check(steps.every((d) => d >= 0.08), `${prof.label}: every step is 0.08 or more darker than the last (${steps.map((v) => v.toFixed(3)).join(", ")})`);

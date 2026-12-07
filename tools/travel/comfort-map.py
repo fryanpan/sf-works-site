@@ -1306,7 +1306,11 @@ def write_html():
         ["node", "--input-type=module", "-e",
          "import fs from 'node:fs'; const s = fs.readFileSync(%s, 'utf8'); const m = s.match(/:root\\s*\\{[^}]*\\}/); process.stdout.write(m ? m[0] : '');"
          % json.dumps(str(ROOT / "site/src/layout.mjs"))], check=True, capture_output=True, text=True).stdout
-    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__ROOT_TOKENS__", layout_css)
+    seq_key = subprocess.run(   # the sequential key with its slider (the comfort scale), site/src/seq-key.mjs
+        ["node", "--input-type=module", "-e",
+         "const m = await import(%s); process.stdout.write(m.SEQ_KEY_HEAD);" % json.dumps(str(ROOT / "site/src/seq-key.mjs"))],
+        check=True, capture_output=True, text=True).stdout
+    html = TEMPLATE.read_text().replace("__MAP_HEAD__", map_head).replace("__SEQ_KEY__", seq_key).replace("__ROOT_TOKENS__", layout_css)
     (OUT / "index.html").write_text(html)
 
 

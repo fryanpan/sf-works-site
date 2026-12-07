@@ -14,6 +14,7 @@
 import { mapPage, dataFiles, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 import { EARLY_PREVIEW } from "../layout.mjs";
+import { SEQ_KEY_HEAD } from "../seq-key.mjs";
 
 export const path = "/transportation/comfort-map";
 export const file = "transportation/comfort-map/index.html";
@@ -26,6 +27,8 @@ export const dataUpdated = META.data_updated;
 
 export function render() {
   return dropDialog("comfort-map", mapPage("comfort-map", {
+    // the comfort scale is the site's sequential key with its slider (src/seq-key.mjs)
+    fill: { __SEQ_KEY__: SEQ_KEY_HEAD },
     edits: [
       ["<title>Walking and Biking Comfort Review Map</title>", `<title>${draftTitle("Walking and Biking Comfort Map")} — SF Works</title>`],
       ["<h1>Walking and Biking Comfort Review Map</h1>", `<h1>Walking and Biking Comfort Map ${EARLY_PREVIEW}</h1>`],

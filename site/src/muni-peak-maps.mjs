@@ -27,6 +27,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER } from "./maplibre.mjs";
+import { seqKeyHtml, seqKeyAttrs, SEQ_KEY_HEAD } from "./seq-key.mjs";
 
 const PEAK = nodePath.join(import.meta.dirname, "..", "data", "muni-peak.json");
 // Read per call, so a dev server shows the daily refresh's file on reload.
@@ -86,7 +87,7 @@ const SEQ = ["var(--seq-3)", "var(--seq-2)", "var(--seq-1)"];
  */
 export function peakMap(metric, { days } = {}) {
   const D = peak();
-  let cap, labels, colors = SEQ, cuts;
+  let cap, labels, colors = SEQ, cuts, keyHtml;
   if (metric === "crowd") {
     const sc = crowdScale(D);
     cuts = sc.cuts;
@@ -94,6 +95,10 @@ export function peakMap(metric, { days } = {}) {
     const span = days || `on ${D.crowd.days} weekdays, ${day(D.crowd.first)} to ${day(D.crowd.last)} ${D.crowd.last.slice(0, 4)}`;
     cap = `Share of bus readings at standing room or fuller at rush hour (${RUSH}), ${span}.`;
     labels = [`Under ${pc(cuts[0])}%`, ...cuts.map((c, i) => `${pc(c)} to ${pc(cuts[i + 1] ?? sc.top)}%`)];
+    // The site's sequential key with its slider (src/seq-key.mjs; Bryan, 2026-12-06: "add a slider to let me filter
+    // and just show the worst crowding"): each step's lower edge under the bar, its full range on hover.
+    const short = [`<${pc(cuts[0])}%`, ...cuts.map((c) => `${pc(c)}%`)];
+    keyHtml = `<div ${seqKeyAttrs(labels.length, false)} data-sk>${seqKeyHtml({ id: "crowd-min", colors, labels: short, titles: labels, level: 0, show: false, aria: "Lowest % crowded shown" })}</div>`;
   } else if (metric === "ewt") {
     const [a, b] = D.ewt.bins;
     const month = `${MONTHS[+D.ewt.month.slice(5, 7) - 1]} ${D.ewt.month.slice(0, 4)}`;
@@ -102,7 +107,7 @@ export function peakMap(metric, { days } = {}) {
     cuts = D.ewt.bins;
   } else throw new Error(`peakMap: no map "${metric}"`);
   return `<figure class="muni-fig mu-peak" data-peak="${metric}" data-pk="${PEAK_DEFAULT}" data-cols="${PEAKS.map((p) => `${p.id}:${p.col[metric]}`).join(",")}" data-cuts="${cuts.join(",")}" data-colors="${colors.map((c) => (c.startsWith("var(") ? c.slice(4, -1) : c)).join(",")}">
-<div class="mu-peak-top">${picker(metric)}${key(labels, colors)}</div>
+<div class="mu-peak-top">${picker(metric)}${keyHtml || key(labels, colors)}</div>
 <div class="mu-peak-map glmap" role="img" aria-label="${metric === "crowd" ? "Map of rush-hour crowding on every Muni bus line" : "Map of rush-hour excess wait on every frequent Muni line"}"></div>
 <figcaption class="key-line">${cap}</figcaption>
 </figure>`;
@@ -120,11 +125,13 @@ export const PEAK_HEAD = `${MAP_CSS}<style>
 .mu-peak-key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.82rem; color: var(--ink); margin: 0; }
 .mu-peak-key span { display: inline-flex; align-items: center; gap: 5px; }
 .mu-peak-key i { display: inline-block; width: 18px; height: 5px; border-radius: 1px; }
+.mu-peak-top .seq-key { flex: 1 1 320px; max-width: 460px; }
 .mu-peak-map { height: 460px; border: 1px solid var(--rule); }
 @media (max-width: 760px) { .mu-peak-map { height: 380px; } }
 .mu-peak .maplibregl-popup-content { font-size: 13px; padding: 6px 9px; line-height: 1.35; }
 </style>
-<script>${BROWSER}</script>`;
+<script>${BROWSER}</script>
+${SEQ_KEY_HEAD}`;
 
 /** Loads MapLibre and the data when a map nears the screen, then draws each map, as the muni-key embed does. */
 export const PEAK_SCRIPT = `<script>
@@ -176,6 +183,13 @@ export const PEAK_SCRIPT = `<script>
     var cols = {};
     fig.getAttribute("data-cols").split(",").forEach(function (x) { var p = x.split(":"); cols[p[0]] = +p[1]; });
     var col = function () { return cols[fig.getAttribute("data-pk")]; };
+    // the key's slider: hide the stretches under the chosen step
+    fig.addEventListener("mu-level", function () {
+      if (!map.getLayer("s")) return;
+      pop.remove();
+      map.setFilter("s", seqKey.filter("v", cuts, +fig.getAttribute("data-level") || 0));
+      map.once("idle", function () { fig.setAttribute("data-drawn", map.queryRenderedFeatures({ layers: ["s"] }).length); });
+    });
     fig.addEventListener("mu-peak", function () {
       pop.remove();
       var src = map.getSource("s");
@@ -185,6 +199,7 @@ export const PEAK_SCRIPT = `<script>
       map.addSource("s", { type: "geojson", data: features(D, col(), cuts) });
       map.addLayer({ id: "s", type: "line", source: "s", layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "v"] },
         paint: { "line-color": color, "line-width": W(3, 9), "line-offset": W(1.5, 5.25) } }, sfMap.under(map));
+      map.setFilter("s", seqKey.filter("v", cuts, +fig.getAttribute("data-level") || 0));
       // How many stretches the map drew, for tests/muni-overview-maps-browser-test.mjs.
       map.once("idle", function () { fig.setAttribute("data-drawn", map.queryRenderedFeatures({ layers: ["s"] }).length); });
       map.on("mousemove", function (e) { map.getCanvas().style.cursor = sfMap.near(map, e.point, ["s"]).length ? "pointer" : ""; });
@@ -218,10 +233,34 @@ export const PEAK_SCRIPT = `<script>
     history.replaceState(null, "", location.pathname + s + location.hash);
     window.dispatchEvent(new CustomEvent("sfworks:state", { detail: s }));
   }
+  // The key's slider (a map with a sequential key): the lowest step shown, in the address as the step's lower edge in
+  // percent, ?crowdmin=30, like the comfort map's ?min=70.
+  function level(fig, k, push) {
+    var cuts = fig.getAttribute("data-cuts").split(",").map(Number), el = fig.querySelector("[data-sk]");
+    k = Math.max(0, Math.min(cuts.length, k | 0));
+    fig.setAttribute("data-level", k);
+    var inp = el.querySelector("input.sk-r");
+    if (+inp.value !== k) { inp.value = k; inp.dispatchEvent(new Event("input")); return; }
+    fig.dispatchEvent(new Event("mu-level"));
+    if (!push) return;
+    var q = new URLSearchParams(location.search), key = fig.getAttribute("data-peak") + "min";
+    if (k) q.set(key, Math.round(100 * cuts[k - 1])); else q.delete(key);
+    var s = q.toString() ? "?" + q.toString() : "";
+    history.replaceState(null, "", location.pathname + s + location.hash);
+    window.dispatchEvent(new CustomEvent("sfworks:state", { detail: s }));
+  }
   var q0 = new URLSearchParams(location.search);
   figs.forEach(function (fig) {
     var m = fig.getAttribute("data-peak"), v = m === "crowd" ? q0.get("crowd") : q0.get("ewt");
     if (v) pick(fig, v, false);
+    var el = fig.querySelector("[data-sk]");
+    if (el) {
+      var cuts = fig.getAttribute("data-cuts").split(",").map(Number);
+      var titles = [].map.call(el.querySelectorAll(".sk-c"), function (c) { return c.getAttribute("title"); });
+      seqKey.bind(el, { labels: titles, titles: titles }, function (k) { level(fig, k, true); });
+      var mq = m === "crowd" ? q0.get("crowdmin") : null, at = cuts.map(function (c) { return Math.round(100 * c); }).indexOf(+mq);
+      if (mq && at >= 0) level(fig, at + 1, false);
+    }
     fig.querySelectorAll(".mu-peak-pick button").forEach(function (b) {
       b.addEventListener("click", function () { pick(fig, b.getAttribute("data-pk"), true); });
     });

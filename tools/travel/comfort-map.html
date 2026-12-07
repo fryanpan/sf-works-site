@@ -883,12 +883,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       var inj = x.injuries;
       map.addSource("hin", { type: "geojson", data: sfMap.collection(sfMap.features(sfMap.decode(x.hin))) });
       map.addSource("sig", { type: "geojson", data: sfMap.collection(sfMap.points(x.signals).map(function (p) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } }; })) });
-      // the HIN: a wide opaque near-black band under everything, 1.5 times its old width, with a thin white edge so it
+      // the HIN: a wide opaque near-black band under everything, with a thin white edge so it
       // reads on the grey base map (Bryan, 2026-12-06: "HIN is too subtle. Pick a different more saturated high contrast
       // colour vs. the background that's out of the range of the other items"; no other layer is black: the comfort
       // scale is orange and purple, injuries blue, traffic green, the bike network pink). Opaque, so overlapping pieces
       // don't bead at the joints, and the comfort line on top keeps its colour (a casing).
-      var HIN_W = [11, 7.5, 13, 12, 15, 21, 17, 36];
+      // 1.5 times the old width at city zoom, where it has to read from afar, and from zoom 14 no wider than the old band,
+      // so the comfort colour inside it stays readable up close
+      var HIN_W = [11, 7.5, 12, 9.75, 14, 9, 15, 10, 17, 14];
       map.addLayer({ id: "hin-edge", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W.map(function (v, k) { return k % 2 ? v + 3 : v; })) } }, "vph");
       map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1a1a1a", "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W) } }, "vph");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");

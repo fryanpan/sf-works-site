@@ -282,7 +282,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     <li>Comfort scores: the blocks and corners described above.</li>
     <li>Traffic and speed, in place of the comfort scores: the average hour's traffic for the time of day picked as a colour (darker is more cars) and its speed as the line's width. SFMTA Corridor Counts mean speed where counted, else estimated from the limit.</li>
     <li>All-ages bike network: Class I paths, Class IV separated lanes and Slow Streets, from the bikeway data the scores use, drawn as two pink lines either side of the street.</li>
-    <li>Bike Comfort Index (the BCI map type, biking only): SFMTA and Toole Design's 2023 draft, 4 to 146, in the Street Safety map's five classes. Darker is more comfortable; SFMTA's plan treats over 80 as comfortable for most riders.</li>
+    <li>Bike Comfort Index (the BCI map type, biking only): SFMTA and Toole Design's 2023 draft, 4 to 146, in the Street Safety map's five classes. Orange is 80 or under, darkest at the bottom; purple is over 80, darkest at the top; SFMTA's plan treats over 80 as comfortable for most riders.</li>
     <li>Map: on the biking map, streets, intersections, or both. The walking map draws intersections only.</li>
     <li>Advanced sets the dot size, how faint the dots are zoomed out, the zooms the fade runs between, the outline and the street width.</li>
   </ul>
@@ -510,7 +510,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function layers() {
     var round = { "line-cap": "round", "line-join": "round" };
     trafficLayer();
-    // SFMTA's BCI, the BCI map type: one ordered quantity, so one sequential ramp (bciKey()).
+    // SFMTA's BCI, the BCI map type, on a diverging scale split at 80 (bciKey()).
     map.addLayer({ id: "bci", type: "line", source: "bci", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: {
       "line-color": BCI_COLORS.slice(1).reduce(function (e, c, k) { return e.concat([BCI_BREAKS[k], c]); }, ["step", ["get", "v"], BCI_COLORS[0]]),
       "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 13, 4.5, 15, 8, 17, 12] } });
@@ -867,11 +867,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   var SPEED_BREAKS = [17.5, 22.5, 27.5, 32.5], SPEED_LABELS = ["15 or less", "20", "25", "30", "35+"];
   var SPEED_W = { 11: [0.6, 1.1, 1.8, 2.6, 3.6], 15: [1.5, 3, 4.8, 6.5, 9] };
   function speedWidth(z) { return SPEED_BREAKS.reduce(function (e, b, k) { return e.concat([b, SPEED_W[z][k + 1]]); }, ["step", ["get", "mph"], SPEED_W[z][0]]); }
-  // SFMTA's Bike Comfort Index in the Street Safety map's five classes (4-30, 31-60, 61-80, 81-120, 121-146). Higher
-  // is more comfortable, so darker, like the comfort scale's purples. One ordered quantity takes one sequential ramp:
-  // grey, which no other mark on the map uses (the comfort scale is orange and purple, the HIN cyan, injuries green,
-  // traffic blue, the bike network pink); the lightest class is still visible on the basemap.
-  var BCI_BREAKS = [31, 61, 81, 121], BCI_COLORS = ["#d0d0d0", "#a8a8a8", "#7d7d7d", "#4f4f4f", "#1f1f1f"];
+  // SFMTA's Bike Comfort Index in the Street Safety map's five classes (4-30, 31-60, 61-80, 81-120, 121-146), on the
+  // comfort scale's PuOr with its split at 80, where SFMTA's plan treats a street as comfortable for most riders
+  // (Bryan, 2026-12-06: "Use a similar color scale, but set the 'okay' part of the diverging at 80 and above"): the
+  // three classes up to 80 take biking's oranges, darkest at the bottom, and the two over 80 its purples.
+  var BCI_BREAKS = [31, 61, 81, 121], BCI_COLORS = ["#7f3b08", "#ce710e", "#fec074", "#b2abd2", "#542788"];
   function bciKey() {
     var el = document.getElementById("bscale"); if (!el) return;
     var titles = ["4 to 30", "31 to 60", "61 to 80", "81 to 120", "121 to 146"];

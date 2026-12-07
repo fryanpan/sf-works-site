@@ -626,10 +626,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     // Corners with no score wait until the fade is under way, so the city view shows only the scored ones.
     var shown = ["any", scored, sig];
     var f0 = Math.min(V.f0, V.f1 - 0.25), f1 = Math.max(V.f1, f0 + 0.25);
-    var fade = ["interpolate", ["linear"], ["zoom"], f0, ["case", shown, V.co, 0], f1, 1];
-    // Every corner is one size at a given zoom, signal or not, scored or not (Bryan, 2026-12-06: "Intersections should
-    // all have the same size markers"); colour and outline colour tell them apart.
-    var radius = ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) { return e.concat([zr[0], zr[1]]); }, []));
+    // A corner under the slider's minimum recedes: CUT_SIZE the size and CUT_FADE the opacity (cutCase()).
+    var cm = p === "w" ? "walk" : "bike";
+    var fade = ["interpolate", ["linear"], ["zoom"], f0, ["case", shown, cutCase(p, cm, V.co * CUT_FADE, V.co), 0], f1, cutCase(p, cm, CUT_FADE, 1)];
+    // Every corner that passes is one size at a given zoom, signal or not, scored or not (Bryan, 2026-12-06:
+    // "Intersections should all have the same size markers"); colour tells them apart.
+    var radius = ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) { return e.concat([zr[0], cutCase(p, cm, zr[1] * CUT_SIZE, zr[1])]); }, []));
     var unscoredFill = "#b9bec5";
     return {
       "circle-radius": radius,
@@ -805,6 +807,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   var CUT_GREY = "#c4c4c4";
   function cutAt(m) { return level && m === mode ? BREAKS[level - 1] : null; }
   function levelColor(prop, m, base) { var c = cutAt(m); return c == null ? base : ["case", ["<", ["get", prop], c], CUT_GREY, base]; }
+  // Cut items recede so the passing ones stand out at a glance (Bryan, 2026-12-06, at minimum 70: "I can't see where
+  // the comfortable streets are on this map any more"): half as wide or about two thirds the size, half the opacity,
+  // and a street's casing hidden. cutCase(): a when the share (prop) is under mode m's minimum, else b.
+  var CUT_W = 0.5, CUT_SIZE = 0.65, CUT_FADE = 0.5;
+  function cutCase(prop, m, a, b) { var c = cutAt(m); return c == null ? b : ["case", ["<", ["get", prop], c], a, b]; }
   function levelSort(prop, m) { var c = cutAt(m); return c == null ? 0 : ["case", ["<", ["get", prop], c], 0, 1]; }
   function applyLevel() {
     if (!map || !map.getLayer("walk")) return;
@@ -841,6 +848,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function widen(e) {
     if (typeof e === "number") return e + CASE_W;
     if (Array.isArray(e) && e[0] === "interpolate") return e.map(function (x, k) { return k > 3 && k % 2 === 0 ? widen(x) : x; });
+    if (Array.isArray(e) && e[0] === "case") return e.map(function (x, k) { return k > 0 && (k % 2 === 0 || k === e.length - 1) ? widen(x) : x; });
     return e;
   }
   function streetCasings() {
@@ -1046,11 +1054,13 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var cp = cornerPaint(mode === "walk" ? "w" : "b");
     Object.keys(cp).forEach(function (k) { map.setPaintProperty("corners", k, cp[k]); });
     map.setLayoutProperty("corners", "circle-sort-key", levelSort(mode === "walk" ? "w" : "b", mode));
-    var V = styleVals(), w = function (stops) { return ["interpolate", ["linear"], ["zoom"]].concat(stops.reduce(function (e, zr) { return e.concat([zr[0], zr[1] * V.sw]); }, [])); };
-    map.setPaintProperty("walk", "line-width", w(STREET_W.walk));
-    map.setPaintProperty("bike", "line-width", w(STREET_W.bike));
-    map.setPaintProperty("walk", "line-opacity", V.so);
-    map.setPaintProperty("bike", "line-opacity", V.so);
+    var V = styleVals();
+    ["walk", "bike"].forEach(function (m) {
+      var w = ["interpolate", ["linear"], ["zoom"]].concat(STREET_W[m].reduce(function (e, zr) { return e.concat([zr[0], cutCase("s", m, zr[1] * V.sw * CUT_W, zr[1] * V.sw)]); }, []));
+      map.setPaintProperty(m, "line-width", w);
+      map.setPaintProperty(m, "line-opacity", cutCase("s", m, V.so * CUT_FADE, V.so));
+      map.setPaintProperty(CASE[m], "line-opacity", cutCase("s", m, 0, V.so * CASE_O));   // no casing on a cut street
+    });
   }
   function cornerStyleControls() {
     var el = document.getElementById("cstyle");

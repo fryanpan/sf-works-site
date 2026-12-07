@@ -147,7 +147,8 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 .keys.no-cmf #key-title, .keys.no-cmf #scale, .keys.no-cmf #cleg { display: none; }
 .key li[hidden] { display: none; }
 /* the key's cells under the slider's minimum: the grey the map draws those streets and corners in (CUT_GREY) */
-#scale .sk-c.off { filter: none; opacity: 1; background: #c4c4c4 !important; }
+#scale .sk-c.off, #bscale .sk-c.off { filter: none; opacity: 1; background: #c4c4c4 !important; }
+#bkey .seq-key input { display: block; }   /* the BCI view filters by its slider; the traffic key has none */
 .key .ln { width: 22px; height: 4px; border-radius: 2px; flex: none; }
 @media (min-width: 761px) {
   .app.detail { grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 40vh;
@@ -537,6 +538,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.addLayer({ id: "bci", type: "line", source: "bci", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: {
       "line-color": BCI_COLORS.slice(1).reduce(function (e, c, k) { return e.concat([BCI_BREAKS[k], c]); }, ["step", ["get", "v"], BCI_COLORS[0]]),
       "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 13, 4.5, 15, 8, 17, 12] } });
+    applyBciLevel();
     map.addLayer({ id: "pick-case", type: "line", source: "pick", layout: round, paint: { "line-color": "#111", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 10, 17, 14] } });
     map.addLayer({ id: "walk", type: "line", source: "walk", layout: round, paint: { "line-color": colorExpr("s", "walk"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2.2, 15, 4, 17, 7] } });
     map.addLayer({ id: "bike", type: "line", source: "bike", layout: { visibility: "none", "line-join": "round" }, paint: {
@@ -608,6 +610,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var lq = q.get("lay") || ((q.get("ctx") || "").split(",").indexOf("only") >= 0 ? "corners" : "");
     if (lq === "streets" || lq === "corners") setLay(lq);
     // min=70: show only the classes from 70% up
+    var bq0 = BCI_LABELS.indexOf(q.get("bcimin") || "");
+    if (bq0 > 0 && bq0 < BCI_LABELS.length - 1) setBciLevel(bq0);
     var mq = BREAKS.indexOf(10 * +q.get("min"));
     if (mq >= 0) setLevel(mq + 1);
     readStyleUrl(q);
@@ -809,7 +813,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
 
   // ---- the URL: rewritten in place as the view changes, keeping keys this page doesn't own (cw-frame) ----
-  var OWN = ["mode", "t", "d", "lay", "min", "ctx", "top", "cst", "cs", "co", "f0", "f1", "cw", "sw", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
+  var OWN = ["mode", "t", "d", "lay", "min", "bcimin", "ctx", "top", "cst", "cs", "co", "f0", "f1", "cw", "sw", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
   function writeUrl() { clearTimeout(urlT); urlT = setTimeout(writeUrlNow, 300); }
   function writeUrlNow() {
     if (!restored) return;
@@ -820,6 +824,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (dist) q.set("d", typeof dist === "number" ? dist : dist.replace(/ /g, "_"));
     if (lay !== "both") q.set("lay", lay);
     if (level) q.set("min", BREAKS[level - 1] / 10);
+    if (bciLevel) q.set("bcimin", BCI_LABELS[bciLevel]);
     var on = CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return !c.top && el && el.checked; }).map(function (c) { return c.id; });
     if (on.length) q.set("ctx", on.join(","));
     if (topLay !== "comfort") q.set("top", topLay);
@@ -981,10 +986,32 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // (Bryan, 2026-12-06: "Use a similar color scale, but set the 'okay' part of the diverging at 80 and above"): the
   // three classes up to 80 take biking's oranges, darkest at the bottom, and the two over 80 its purples.
   var BCI_BREAKS = [31, 61, 81, 121], BCI_COLORS = ["#7f3b08", "#ce710e", "#fec074", "#b2abd2", "#542788"];
+  // The BCI's own slider (Bryan, 2026-12-07: "On BCI layer, also let me filter for segments above a certain level"):
+  // its stops are the class edges, and a street under the level draws as the comfort map's cut streets do (CUT_GREY,
+  // CUT_W the width, CUT_FADE the opacity), still clickable. bciLevel is its own, kept apart from the comfort slider's
+  // level, and its URL key is bcimin= (the key's label at the edge: bcimin=80 shows 81 and over).
+  var BCI_LABELS = ["4", "30", "60", "80", "120", "146"], bciLevel = 0;
+  var BCI_W = [[11, 3], [13, 4.5], [15, 8], [17, 12]];
   function bciKey() {
     var el = document.getElementById("bscale"); if (!el) return;
     var titles = ["4 to 30", "31 to 60", "61 to 80", "81 to 120", "121 to 146"];
-    seqKey.render(el, { id: "blvl", colors: BCI_COLORS, labels: ["4", "30", "60", "80", "120", "146"], titles: titles, level: 0, aria: "Bike Comfort Index" });
+    seqKey.render(el, { id: "blvl", colors: BCI_COLORS, labels: BCI_LABELS, titles: titles, level: bciLevel, aria: "Lowest Bike Comfort Index shown",
+      text: function () { return bciLevel ? "Over " + BCI_LABELS[bciLevel] : "All"; } }, function (k) { setBciLevel(k); writeUrl(); });
+  }
+  function setBciLevel(k) {
+    bciLevel = Math.max(0, Math.min(BCI_COLORS.length - 1, k | 0));
+    applyBciLevel();
+    bciKey();
+  }
+  function applyBciLevel() {
+    if (!map || !map.getLayer("bci")) return;
+    var c = bciLevel ? BCI_BREAKS[bciLevel - 1] : null, cut = c == null ? null : ["<", ["get", "v"], c];
+    var pick = function (a, b) { return cut ? ["case", cut, a, b] : b; };
+    var step = BCI_COLORS.slice(1).reduce(function (e, col, k) { return e.concat([BCI_BREAKS[k], col]); }, ["step", ["get", "v"], BCI_COLORS[0]]);
+    map.setPaintProperty("bci", "line-color", pick(CUT_GREY, step));
+    map.setPaintProperty("bci", "line-width", ["interpolate", ["linear"], ["zoom"]].concat(BCI_W.reduce(function (e, zw) { return e.concat([zw[0], pick(zw[1] * CUT_W, zw[1])]); }, [])));
+    map.setPaintProperty("bci", "line-opacity", pick(CUT_FADE, 1));
+    map.setLayoutProperty("bci", "line-sort-key", pick(0, 1));
   }
   function trafficKey() {
     var el = document.getElementById("tscale"); if (!el) return;

@@ -268,6 +268,9 @@ jobs:
       - name: Board scroll story in a browser (each step's words on screen and its map state sent, the map pinned, at 1366 and 390)
         run: node tests/board-map-story-browser-test.mjs
         working-directory: site
+      - name: Board convenience story in a browser (the grid, the district zooms, the commute step's panel, no blank frame, at 1366, 1180 and 390)
+        run: node tests/board-convenience-story-browser-test.mjs
+        working-directory: site
       - name: Speed budgets (every page's weight; the front pages and map tools timed as a mid-range phone on 4G)
         run: node tests/page-budget-test.mjs ${{ matrix.part }}
         working-directory: site

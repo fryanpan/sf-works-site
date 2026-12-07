@@ -333,15 +333,49 @@
         else el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
         if (opts.href) el.setAttribute("href", opts.href(el.dataset.k));
       });
-      Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k] canvas"), function (cv) {
+      // opts.animate (ms): a change of district zooms each tile from the old frame to the new one. The old drawing stays
+      // under (or over) the new one, both scaled together, so a tile is never empty while it zooms (Bryan, 2026-12-07,
+      // on the scroll story: "in the grid-view, zoom in to District 3").
+      var kx = Math.cos(37.76 * Math.PI / 180);
+      var frameOf = function (w, h) {
+        var bb = C.district && DBOX[C.district], x0 = bb ? bb[0] : minX, y0 = bb ? bb[1] : minY, x1 = bb ? bb[2] : mX1, y1 = bb ? bb[3] : mY1;   // the district fills the tile
+        var sx = (x1 - x0) * kx, sy = y1 - y0, s = Math.min(w / sx, h / sy) * 0.98;
+        return { x0: x0, y1: y1, s: s, ox: (w - sx * s) / 2, oy: (h - sy * s) / 2, bb: !!bb };
+      };
+      var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, ms = still ? 0 : opts.animate || 0;
+      Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k] canvas:not(.ghost)"), function (cv) {
         var k = cv.closest(".sm").dataset.k, dpr = Math.min(2, window.devicePixelRatio || 1);
         var w = Math.min(800, cv.parentNode.clientWidth), h = Math.min(800, cv.parentNode.clientHeight); if (!w || !h) return;
-        var key = w + "x" + h + "x" + dpr + "x" + (C.district || 0) + "x" + C.mask + "x" + C.CUT + "x" + C.SCUT; if (cv.dataset.key === key) return; cv.dataset.key = key;
+        var key = w + "x" + h + "x" + dpr + "x" + (C.district || 0) + "x" + C.mask + "x" + C.CUT + "x" + C.SCUT; if (cv.dataset.key === key) return;
+        var A = cv.sfFrame, Fr = frameOf(w, h), zoom = ms && A && cv.width && cv.dataset.w === String(w) && (A.x0 !== Fr.x0 || A.y1 !== Fr.y1 || A.s !== Fr.s);
+        var ghost = null;
+        if (zoom) {   // the old drawing, kept as it was
+          [].forEach.call(cv.parentNode.querySelectorAll("canvas.ghost"), function (g) { g.remove(); });
+          ghost = document.createElement("canvas"); ghost.className = "ghost"; ghost.width = cv.width; ghost.height = cv.height;
+          ghost.getContext("2d").drawImage(cv, 0, 0);
+        }
+        cv.dataset.key = key; cv.dataset.w = String(w); cv.sfFrame = Fr;
         cv.width = w * dpr; cv.height = h * dpr;
         var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
-        var bb = C.district && DBOX[C.district], x0 = bb ? bb[0] : minX, y0 = bb ? bb[1] : minY, x1 = bb ? bb[2] : mX1, y1 = bb ? bb[3] : mY1;   // the district fills the tile
-        var kx = Math.cos(37.76 * Math.PI / 180), sx = (x1 - x0) * kx, sy = y1 - y0, s = Math.min(w / sx, h / sy) * 0.98;
-        var ox = (w - sx * s) / 2, oy = (h - sy * s) / 2;
+        var x0 = Fr.x0, y1 = Fr.y1, s = Fr.s, ox = Fr.ox, oy = Fr.oy, bb = Fr.bb;
+        if (zoom) {
+          // p_new = r * p_old + t, from the two frames' formulas: x = ox + (lon - x0) kx s, y = oy + (y1 - lat) s
+          var r = Fr.s / A.s, tx = Fr.ox - r * A.ox + kx * Fr.s * (A.x0 - Fr.x0), ty = Fr.oy - r * A.oy + Fr.s * (Fr.y1 - A.y1);
+          var tOld = "translate(" + tx + "px," + ty + "px) scale(" + r + ")", tNew = "translate(" + (-tx / r) + "px," + (-ty / r) + "px) scale(" + (1 / r) + ")";
+          var zin = r > 1, cell = cv.parentNode;
+          cell.style.overflow = "hidden";
+          [ghost, cv].forEach(function (c) { c.style.transformOrigin = "0 0"; c.style.transition = "none"; });
+          // the narrower view goes on top: the new one zooming in, fading up; the old one zooming out, fading away
+          ghost.style.zIndex = zin ? 0 : 2; cv.style.zIndex = 1;
+          ghost.style.transform = "none"; cv.style.transform = tNew; cv.style.opacity = zin ? 0 : 1;
+          cell.insertBefore(ghost, cv);
+          void cv.offsetWidth;
+          var ease = "transform " + ms + "ms cubic-bezier(.4,0,.2,1)";
+          ghost.style.transition = ease + (zin ? "" : ", opacity " + Math.round(ms * 0.6) + "ms ease " + Math.round(ms * 0.4) + "ms");
+          cv.style.transition = ease + (zin ? ", opacity " + Math.round(ms * 0.5) + "ms ease" : "");
+          ghost.style.transform = tOld; cv.style.transform = "none"; cv.style.opacity = 1; if (!zin) ghost.style.opacity = 0;
+          setTimeout(function () { if (ghost.parentNode) ghost.remove(); ["transition", "transform", "opacity", "zIndex"].forEach(function (k) { cv.style[k] = ""; }); }, ms + 60);
+        }
         ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
         for (var i = 0; i < polys.length; i++) {
           if (!bb && ISLAND[i]) continue;   // the citywide tile frames the mainland, so the islands aren't drawn into its corner

@@ -1,0 +1,43 @@
+{/* The convenience map's scroll story as Part 1 of the whitepaper carries it, for
+tests/board-convenience-story-browser-test.mjs. Keep it the same as the <MapStory map="convenience"> block in
+content/transportation/safer-streets-whitepaper/part-1.mdx. */}
+
+<MapStory map="convenience">
+<MapStep state={{"overview": "multiples"}}>
+
+**Intro to Convenience Map.** This tool brings together all that we know so far about biking, walking, transit and driving and estimates how many San Franciscans have a safe and convenient enough alternative option that frees them from driving.
+
+</MapStep>
+<MapStep state={{"overview": "multiples"}}>
+
+**Top Trips.** From each census tract, we evaluate top trip destinations, including work, school, parks, services, and BART & Caltrain connections.
+
+</MapStep>
+<MapStep state={{"overview": "multiples"}}>
+
+**Room to Improve.** San Francisco supports a car-free lifestyle in some pockets, but many residents need a car for one or more trips.
+
+</MapStep>
+<MapStep state={{"overview": "multiples", "district": 3}}>
+
+**District 3.** Different neighborhoods differ widely in how connected they are. Most destinations have good car-free alternatives for residents in District 3.
+
+</MapStep>
+<MapStep state={{"overview": "multiples"}}>
+</MapStep>
+<MapStep state={{"overview": "multiples", "district": 10}}>
+
+**District 10.** District 10 is less well connected. About half of residents don’t have a good car-free alternative for many of the top destination types.
+
+</MapStep>
+<MapStep state={{"kind": "work", "district": 10, "block": "auto", "tour": true}}>
+
+**Commute Analysis.** For work and high school that don’t have a single destination, we used available data to estimate the distribution of where people might need to go.
+
+</MapStep>
+<MapStep state={{"overview": "count"}}>
+
+**Safe & Convenient Alternatives.** Improving who has options for top trip types is an important way to give people agency to choose how they move around. And the frameworks here let us not only see how SF is doing today, but also to simulate how we might change in the future.
+
+</MapStep>
+</MapStory>

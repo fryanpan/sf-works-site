@@ -76,3 +76,53 @@ for (const m of ["transportation-muni-line", "transportation-projects"]) {
   subPages.push(...ps);
 }
 console.log(`map-gestures-test: ${cases.length} option cases and ${fullScreen.length + scrolling.length + subPages.length} pages pass`);
+
+// In a board doc's frame the plain mouse wheel scrolls the doc, not the map; Ctrl or Cmd with the wheel (and a trackpad
+// pinch, which sends Ctrl) still zooms (Bryan, 2026-12-07, on the Rush-Hour Traffic map in Part 1: "Scroll is a bit
+// broken when I try to scroll inside the map?"). The frame is as tall as its page, so a wheel the map took never
+// reached the doc.
+{
+  const listeners = [];
+  const el = () => ({ className: "", innerHTML: "", classList: { add() {} }, firstChild: { addEventListener() {} }, remove() {},
+    addEventListener(type, fn, cap) { listeners.push({ type, fn, cap }); } });
+  class Map {
+    constructor() { this.touchZoomRotate = { disableRotation() {} }; this.keyboard = { disableRotation() {} }; }
+    once() {} on() {} addControl() {} remove() {} fitBounds() {}
+  }
+  const maplibregl = { Map, NavigationControl: class {}, supported: () => true };
+  const win = { maplibregl, console: { warn() {}, info() {} } };
+  const mk = (search) => {
+    listeners.length = 0;
+    const ctx = { window: win, maplibregl, location: { search },
+      document: { querySelector: () => null, documentElement: {}, createElement: el, body: { hasAttribute: () => false } },
+      getComputedStyle: () => ({ getPropertyValue: () => "" }), fetch: () => new Promise(() => {}), setTimeout, clearTimeout, console: win.console };
+    vm.runInNewContext(BROWSER, ctx);
+    win.sfMap.create(el(), { bounds: [[-122.52, 37.7], [-122.35, 37.84]] });
+    return listeners.filter((l) => l.type === "wheel" && l.cap);
+  };
+  const wheel = (mods) => { const e = { ctrlKey: !!mods.ctrl, metaKey: !!mods.meta, stopped: false, prevented: false,
+    stopPropagation() { this.stopped = true; }, preventDefault() { this.prevented = true; } }; return e; };
+  const ls = mk("?cw-frame=1&cw-embed=1");
+  assert.equal(ls.length, 1, "a board doc frame guards the wheel");
+  const plain = wheel({}); ls[0].fn(plain);
+  assert.ok(plain.stopped && !plain.prevented, "a plain wheel goes past the map to the doc");
+  const zoom = wheel({ ctrl: true }); ls[0].fn(zoom);
+  assert.ok(!zoom.stopped, "Ctrl with the wheel still zooms the map");
+  const cmd = wheel({ meta: true }); ls[0].fn(cmd);
+  assert.ok(!cmd.stopped, "Cmd with the wheel still zooms the map");
+  assert.equal(mk("?cw-frame=1").length, 0, "the board's staging app frame keeps the tool page's wheel zoom");
+  console.log("ok board doc frame: plain wheel scrolls the doc, Ctrl or Cmd zooms");
+}
+
+// A committed embed inlines its own copy of the BROWSER code, so a change to the wheel guard has to reach each copy.
+// Every embed that carries the board-frame guard (gated()) also carries the wheel listener.
+{
+  const fs = await import("node:fs");
+  const dir = path.join(SITE, "data/embeds");
+  const stale = fs.readdirSync(dir).filter((f) => f.endsWith(".html")).filter((f) => {
+    const html = fs.readFileSync(path.join(dir, f), "utf8");
+    return /function gated\(/.test(html) && /el\.sfGL = map/.test(html) && !/addEventListener\("wheel"/.test(html);
+  });
+  assert.deepEqual(stale, [], `embeds with the board-frame guard but no wheel guard: ${stale.join(", ")}`);
+  console.log("ok every embed with the board-frame guard carries the wheel guard");
+}

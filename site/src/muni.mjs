@@ -1123,7 +1123,8 @@ export const cite = (fors, how, items) =>
 // the top breadcrumbs and keep that as standard practice"), so the tab bar it replaces is gone. A line's own page,
 // and the Line Detail page, sit under Lines.
 export const DASH = "Muni Performance Dashboard";
-export const PAGES = [[BASE, "Overview"], [`${BASE}/lines`, "Lines", [`${BASE}/line`]], [`${BASE}/optimizer`, "Upgrade a Bus Line"], [`${BASE}/about`, "About This Data"]];
+// Bryan, 2026-12-07: the front page is the community one, and the technical figures are the second page, Performance.
+export const PAGES = [[BASE, "Overview"], [`${BASE}/performance`, "Performance"], [`${BASE}/lines`, "Lines", [`${BASE}/line`]], [`${BASE}/optimizer`, "Upgrade a Bus Line"], [`${BASE}/about`, "About This Data"]];
 
 /** The key to the two causes' colours, for charts that don't label them in place. */
 export const CAUSE_KEY = `<span class="sw" style="background:${C.spacing}"></span>Uneven spacing <span class="sw" style="background:${C.missing}"></span>Missing buses`;

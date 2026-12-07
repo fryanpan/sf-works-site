@@ -82,6 +82,15 @@ const shortName = (l) => l.split(" ")[0];
 /** A district's key lines, as GTFS short names, from its riders' morning ride minutes. */
 export const keyLines = (d) => d.lines.filter(([, s]) => s >= KEY_SHARE).slice(0, KEY_MAX).map(([r]) => r);
 
+/** A neighborhood's, district's or the city's row for one group, as greyReason() reads it: [riders, share, crowded
+ * minutes, excess wait, cover, bus minutes, ecover, routed], the minutes a rider's day there and back. */
+export function tripRow(x, g) {
+  const m = g === "school" ? x.smin : x.min, s = tripShare(x, g);
+  return [g === "school" ? x.students || 0 : x.riders, s == null ? null : r3(s), m ? m[0] : null, m ? m[2] : null,
+    (g === "school" ? x.scover : x.cover) ?? 0, m ? m[1] : null, (g === "school" ? x.secover : x.ecover) ?? 0,
+    (g === "school" ? x.srouted : x.routed) ?? 0];
+}
+
 /** Everything the map draws, cut to what it needs. */
 export function tripsData(D = crowdedCommutes(), P = peak()) {
   const hoods = D.hoods.filter((h) => h.at && (h.riders > 0 || h.students > 0));
@@ -92,12 +101,7 @@ export function tripsData(D = crowdedCommutes(), P = peak()) {
   const lineIx = [...want].filter((r) => names.includes(r)).sort();
   const segs = P.seg.filter((r) => want.has(names[r[0]])).map((r) => [lineIx.indexOf(names[r[0]]), r[5], r[10] ?? null, r[6]]);
   const sc = crowdScale(P);
-  const row = (x, g) => {
-    const m = g === "school" ? x.smin : x.min, s = tripShare(x, g);
-    return [g === "school" ? x.students || 0 : x.riders, s == null ? null : r3(s), m ? m[0] : null, m ? m[2] : null,
-      (g === "school" ? x.scover : x.cover) ?? 0, m ? m[1] : null, (g === "school" ? x.secover : x.ecover) ?? 0,
-      (g === "school" ? x.srouted : x.routed) ?? 0];
-  };
+  const row = tripRow;
   return {
     measures: MEASURES.map((m) => ({ id: m.id, cuts: m.cuts })), colors: CROWD_COLORS, few: FEW, cover: MIN_COVER,
     routed: ROUTED_FLOOR, cuts: D.cuts,

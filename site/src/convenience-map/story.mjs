@@ -86,6 +86,27 @@ export function figures() {
   return (figCache = out);
 }
 
+/**
+ * Without a bike: for each trip type in `kinds`, the people with a trip on Muni or on foot that competes with driving,
+ * citywide and in each supervisor district, as the full map prints them with Muni and Walk picked (CMCore's perKind,
+ * modes 1 + 4). { city: {kind: [n, of]}, districts: [{d, kind: [n, of]}] }, n and of whole people. Work counts each
+ * block group once in each district it reaches, as the map's district view does, so districts sum past the city.
+ */
+let noBikeCache = null;
+export function withoutBike(kinds = ["work", "elementary", "middle", "high"]) {
+  if (noBikeCache) return noBikeCache;
+  const { C } = load();
+  const take = () => Object.fromEntries(kinds.map((k) => {
+    const pk = k === "work" ? [C.WS * C.WC, C.WC] : C.perKind[k];
+    return [k, [Math.round(pk[0]), Math.round(pk[1])]];
+  }));
+  C.setModes(1 | 4);
+  const city = take(), districts = [];
+  for (let d = 1; d <= 11; d++) { C.setDistrict(d); districts.push({ d, ...take() }); }
+  C.setDistrict(0); C.setModes(7);
+  return (noBikeCache = { city, districts });
+}
+
 /** The date the map's data was read (the day Muni's schedule was read), for the page's "Data updated" line. */
 export const read = () => load().D.updated.transit_read;
 

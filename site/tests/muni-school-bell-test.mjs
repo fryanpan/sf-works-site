@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT } from "../scripts/lib/repo.mjs";
 
-const { render } = await import(path.join(ROOT, "site", "src", "pages", "transportation-muni.mjs"));
+const { render } = await import(path.join(ROOT, "site", "src", "pages", "transportation-muni-performance.mjs"));
 const html = render();
 const f0 = html.indexOf('<figure class="muni-fig mu-cc"');
 assert.ok(f0 >= 0, "no crowded commutes map");

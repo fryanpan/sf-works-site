@@ -50,7 +50,7 @@ for (let level = 1; level <= 3; level++) {
 }
 
 // both maps use the component
-const muni = (await import(path.join(ROOT, "site", "src", "pages", "transportation-muni.mjs"))).render();
+const muni = (await import(path.join(ROOT, "site", "src", "pages", "transportation-muni-performance.mjs"))).render();
 const i = muni.indexOf('data-peak="crowd"');
 const crowd = muni.slice(i, muni.indexOf("</figure>", i));
 assert.match(crowd, /<div class="seq-key" style="--n:\d+" data-sk>/, "the Muni crowding map's key is the sequential key");

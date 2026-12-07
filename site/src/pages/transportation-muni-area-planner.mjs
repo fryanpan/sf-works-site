@@ -443,7 +443,8 @@ ${MODEL_JS}
       return;
     }
     var names = L0.map(function (l) { return l.name; });
-    if (!st.line || names.indexOf(st.line) < 0) st.line = names[0];
+    // the line shown first: an edited one, so a shared link opens on its change
+    if (!st.line || names.indexOf(st.line) < 0) st.line = names.filter(function (x) { return st.edits[x]; })[0] || names[0];
     var name = st.line, L = lineOf(name) || L0[0], s = lineSet(name), P = PRICE[name], here = hoodView();
     var where = areaName(st.by, st.area);
     // a neighborhood's lines are a row of chips; a district's or the city's, too many for chips, a list by kind

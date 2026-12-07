@@ -13,7 +13,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { MAP_HEAD } from "./maplibre.mjs";
-import { EARLY_PREVIEW_CSS } from "./layout.mjs";
+import { EARLY_PREVIEW_CSS, FONTS, MASTHEAD_CSS, masthead, siteScripts } from "./layout.mjs";
 
 const SRC = import.meta.dirname;
 export const DATA = nodePath.join(SRC, "..", "data");
@@ -39,21 +39,69 @@ export function dataFiles(dir, path) {
 
 const PERSON = /\bBryan\b/;
 
-// The bar above the map's title: the way back to the site and its section.
+// The site's own header, the one every page carries (layout.mjs masthead()): the breadcrumb with this page's step,
+// Share and Feedback. Bryan, 2026-12-06: "swap it for the real site's breadcrumbs and real site's layout so that I see
+// what it will look like when we deploy for real." A full-screen tool (data-site-tool="fill") is one screen on a
+// laptop, the header and under it the tool filling the rest; on a phone the header sits above the tool and scrolls
+// away with it. The tool's own Share button goes, since the header's copies the same address. A story frames a map
+// with ?story=1 and shows no header.
 const CSS = `<style>
-.sfw-crumb { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
-.sfw-crumb a { color: inherit; }
-${EARLY_PREVIEW_CSS}
+${MASTHEAD_CSS}
+body[data-site-tool] > header.masthead { height: auto; margin: 0; padding: 8px 16px; gap: 16px; border-bottom: 1px solid var(--rule, #dfe3e9); font-family: "Public Sans", ui-sans-serif, system-ui, sans-serif; color: var(--ink, #15181c); }
+body[data-site-tool] > header.masthead a { color: inherit; }
+/* the site\'s colour tokens, for a page whose own :root lacks them */
+body[data-site-tool] .share-btn { background: var(--raised, #f4f6f8); border-color: var(--rule, #dfe3e9); }
+body[data-site-tool] .share-pop, body[data-site-tool] .share-pop code { border-color: var(--rule, #dfe3e9); }
+body[data-site-tool] .share-pop code { background: var(--raised, #f4f6f8); }
+body[data-site-tool] #share { display: none; }
+html.story .masthead, html.cm-story .masthead { display: none; }
+/* On a phone the trail drops its section step, as a long trail does on every page (MASTHEAD_CSS): a tool's name plus
+   "Mobility" wrapped the header to two lines at 390px. The brand step reaches the section from the home page. */
+@media (max-width: 520px) {
+  body[data-site-tool] .crumbs sl-breadcrumb-item:nth-child(2):nth-last-child(n+2) { display: none; }
+}
+@media (min-width: 761px) {
+  body[data-site-tool="fill"] { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  body[data-site-tool="fill"] > header { flex: none; }
+  body[data-site-tool="fill"] > .app, body[data-site-tool="fill"] > main { flex: 1 1 auto; min-height: 0; height: auto; }
+  body[data-site-tool="fill"] > .app:not(.detail) { grid-template-rows: minmax(0, 1fr); }
+}
+/* An upright tablet's grid of small maps stacks the controls over the maps and scrolls as a page (the convenience
+   map's own portrait rule), so there the tool takes its content's height rather than the screen's: squeezed to one
+   screen, the side column ran its controls under the grid's title. */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  body[data-site-tool="fill"]:has(> .app.multi) { display: block; height: auto; }
+  body[data-site-tool="fill"] > .app.multi { grid-template-rows: auto auto; height: auto; min-height: 0; }
+}
 </style>`;
+
+/**
+ * A page the site publishes as its generator wrote it (a whole HTML document), with the site's header at the top of
+ * its body and the site's scripts at the end, as layout.mjs page() gives every other page. `fill` for a tool that
+ * fills the screen under the header.
+ */
+export function withSiteHeader(html, { path, fill = true, where = path }) {
+  const mh = masthead({ path });
+  const put = (re, to) => {
+    if (!re.test(html)) throw new Error(`${where}: no ${re} to put the site header by`);
+    html = html.replace(re, to);
+  };
+  put(/<\/head>/, () => `${html.includes(FONTS) ? "" : `<link rel="stylesheet" href="${FONTS}">`}${mh.head}\n${CSS}\n</head>`);
+  put(/(<\/head>\s*<body)([\s>])/, (_, b, c) => `${b} data-site-tool="${fill ? "fill" : "page"}"${c}`);
+  put(/(<body data-site-tool[^>]*>)/, (b) => `${b}\n${mh.html}`);
+  put(/<\/body>(?![\s\S]*<\/body>)/, () => `${mh.scripts}\n${siteScripts()}\n</body>`);
+  return html;
+}
+
 // A page reached without its trailing slash fetches its data files from the folder above, so add the slash first.
 const SLASH = `<script>if (!/\\/$/.test(location.pathname)) history.replaceState(null, "", location.pathname + "/" + location.search + location.hash);</script>`;
 
 /**
  * A map's page from its generator's template: the map head and colour tokens filled, then each [from, to] in `edits`
  * applied once (each must match, so a template change that moves one stops the build rather than dropping it), then
- * the site bar with the Draft tag before the first <h1>.
+ * the site's header at the top of the body.
  */
-export function mapPage(dir, { edits = [], fill = {} }) {
+export function mapPage(dir, { edits = [], fill = {}, path = `/transportation/${dir}` }) {
   let html = fs.readFileSync(nodePath.join(DATA, dir, "page.html"), "utf8");
   const put = (from, to) => {
     if (!html.includes(from)) throw new Error(`${dir}/page.html: no ${JSON.stringify(from.slice(0, 60))} to replace`);
@@ -62,7 +110,7 @@ export function mapPage(dir, { edits = [], fill = {} }) {
   put("__MAP_HEAD__", `${SLASH}\n${MAP_HEAD}`);
   put("__ROOT_TOKENS__", ROOT_TOKENS);
   for (const [k, v] of Object.entries(fill)) put(k, v);
-  put("</head>", `${CSS}\n</head>`);
+  put("</head>", `<style>${EARLY_PREVIEW_CSS}</style>\n</head>`);
   // The map fills the page, so the mouse wheel zooms it (sfMap.create, maplibre.mjs).
   if (!/<\/head>\s*<body[\s>]/.test(html)) throw new Error(`${dir}/page.html: no <body> after </head>`);
   html = html.replace(/(<\/head>\s*<body)(?=[\s>])/, "$1 data-map-tool");
@@ -70,15 +118,7 @@ export function mapPage(dir, { edits = [], fill = {} }) {
   // The generator's code comments cite the person who asked for each choice; the published page leaves them out.
   html = html.replace(/\/\*[\s\S]*?\*\//g, (c) => (PERSON.test(c) ? "" : c)).replace(/[ \t]*\/\/ [^\n]*/g, (c) => (PERSON.test(c) ? "" : c));
   if (PERSON.test(html)) throw new Error(`${dir}/page.html: a person's name is left after the comments were taken out`);
-  // The way back to the site sits above the <h1>. No Draft tag here: the <h1> already ends "(Draft)" (draftTitle), and
-  // saying it twice fails the tool guide's one-place-per-fact check.
-  // A template whose <h1> sits away from its controls (the convenience map's, over its maps) marks the bar's place
-  // with <!--crumb-->.
-  const mark = html.indexOf("<!--crumb-->");
-  const h1 = mark >= 0 ? mark : html.indexOf("<h1");
-  if (h1 < 0) throw new Error(`${dir}/page.html: no <h1>`);
-  const rest = mark >= 0 ? html.slice(mark + "<!--crumb-->".length) : html.slice(h1);
-  return `${html.slice(0, h1)}<p class="sfw-crumb"><a href="/">SF Works</a> › <a href="/transportation">Mobility</a></p>\n      ${rest}`;
+  return withSiteHeader(html.replace("<!--crumb-->", ""), { path, where: `${dir}/page.html` });
 }
 
 // ---- Each map's own About page ----------------------------------------------------------------------------------

@@ -541,7 +541,11 @@ def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None, moves=
     81%. The trip layer charges a crossing of a stopped street nothing, which comes to the same, since a trip's score is
     its lowest element and it rides those blocks.
 
-    The corner is the lowest over its moves; None where none is scored. moves, when given, is filled with each scored
+    Nor does the corner score above any ridden block at it (Bryan, 2026-12-07: "is there still a bug at a few places? I see
+    81% still at Howard and Washburn"): an arrival whose only move is uncharged, as a right turn out of an alley onto
+    Howard's protected lane, put no move in the minimum, and the corner read Howard's 81% beside Washburn's 41%.
+
+    The corner is the lowest over its moves and its ridden blocks; None where no move is scored. moves, when given, is filled with each scored
     move's share, {(arriving block, leaving block): share}; blk caches block shares between calls on one network."""
     if str(ROOT / "lib") not in sys.path:
         sys.path.insert(0, str(ROOT / "lib"))
@@ -555,11 +559,13 @@ def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None, moves=
         if i not in blk:
             blk[i] = net.bike_block_share(i)
         return blk[i]
-    best = None
+    best, low = None, None
     for j in legs:
         if j not in ridden_ix or net.walk_role[j]:
             continue
         sj = ride(j)
+        if sj is not None:
+            low = sj if low is None else min(low, sj)
         outs = None if turns is None else ix["T"].get((j, p))
         vals = []   # [(leaving block or None, share)]
         if turns is None or outs:
@@ -586,6 +592,8 @@ def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None, moves=
             if moves is not None and i is not None:
                 moves[(j, i)] = sh
             best = sh if best is None else min(best, sh)
+    if best is not None and low is not None:
+        best = min(best, low)
     return best
 
 

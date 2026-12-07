@@ -39,7 +39,7 @@
 "lo": 463,
 "modelled": 900,
 "residential": true,
-"scaled": 489,
+"scaled": 367,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -60,7 +60,7 @@
 "lo": 725,
 "modelled": 1783,
 "residential": true,
-"scaled": 861,
+"scaled": 646,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -71,7 +71,7 @@
 "lo": 615,
 "modelled": 1246,
 "residential": true,
-"scaled": 652,
+"scaled": 489,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -82,7 +82,7 @@
 "lo": 429,
 "modelled": 1025,
 "residential": true,
-"scaled": 550,
+"scaled": 413,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -93,7 +93,7 @@
 "lo": 742,
 "modelled": 1426,
 "residential": true,
-"scaled": 719,
+"scaled": 539,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -104,7 +104,7 @@
 "lo": 606,
 "modelled": 1062,
 "residential": true,
-"scaled": 567,
+"scaled": 425,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -115,7 +115,7 @@
 "lo": 393,
 "modelled": 855,
 "residential": true,
-"scaled": 463,
+"scaled": 347,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -176,7 +176,7 @@
 "lo": 572,
 "modelled": 1231,
 "residential": true,
-"scaled": 645,
+"scaled": 484,
 "src": "SFMTA count, 1 day, own peak hour, one direction counted, doubled"
 },
 {
@@ -187,7 +187,7 @@
 "lo": 615,
 "modelled": 1073,
 "residential": true,
-"scaled": 572,
+"scaled": 429,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -198,7 +198,7 @@
 "lo": 777,
 "modelled": 1864,
 "residential": true,
-"scaled": 919,
+"scaled": 689,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -209,7 +209,7 @@
 "lo": 751,
 "modelled": 1678,
 "residential": true,
-"scaled": 808,
+"scaled": 606,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -220,7 +220,7 @@
 "lo": 455,
 "modelled": 1094,
 "residential": true,
-"scaled": 582,
+"scaled": 437,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -241,7 +241,7 @@
 "lo": 757,
 "modelled": 1421,
 "residential": true,
-"scaled": 717,
+"scaled": 538,
 "src": "SFMTA count, 1 day, own peak hour, one direction counted, doubled"
 },
 {
@@ -252,7 +252,7 @@
 "lo": 599,
 "modelled": 1108,
 "residential": true,
-"scaled": 601,
+"scaled": 451,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -263,7 +263,7 @@
 "lo": 638,
 "modelled": 1024,
 "residential": true,
-"scaled": 556,
+"scaled": 417,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -344,7 +344,7 @@
 "lo": 535,
 "modelled": 1094,
 "residential": true,
-"scaled": 582,
+"scaled": 437,
 "src": "Telraam 9000005191, median of 76 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-29, day = peak / its own peak share on 66 days counted all 24 hours"
 },
 {
@@ -385,7 +385,7 @@
 "lo": 606,
 "modelled": 1227,
 "residential": true,
-"scaled": 665,
+"scaled": 499,
 "src": "SFMTA count, 1 day, 24-hour count x K, one direction counted, doubled"
 },
 {
@@ -396,7 +396,7 @@
 "lo": 636,
 "modelled": 1636,
 "residential": true,
-"scaled": 803,
+"scaled": 602,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -437,7 +437,7 @@
 "lo": 842,
 "modelled": 1611,
 "residential": true,
-"scaled": 785,
+"scaled": 588,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -448,7 +448,7 @@
 "lo": 900,
 "modelled": 1880,
 "residential": true,
-"scaled": 931,
+"scaled": 698,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -459,7 +459,7 @@
 "lo": 1015,
 "modelled": 2005,
 "residential": true,
-"scaled": 1022,
+"scaled": 767,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -470,7 +470,7 @@
 "lo": 608,
 "modelled": 1043,
 "residential": true,
-"scaled": 558,
+"scaled": 419,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -481,7 +481,7 @@
 "lo": 477,
 "modelled": 1106,
 "residential": true,
-"scaled": 588,
+"scaled": 441,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -542,7 +542,7 @@
 "lo": 812,
 "modelled": 1985,
 "residential": true,
-"scaled": 1008,
+"scaled": 756,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -553,7 +553,7 @@
 "lo": 994,
 "modelled": 1922,
 "residential": true,
-"scaled": 961,
+"scaled": 721,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -624,7 +624,7 @@
 "lo": 875,
 "modelled": 1801,
 "residential": true,
-"scaled": 874,
+"scaled": 655,
 "src": "SFMTA count, 3 days, own peak hour"
 },
 {
@@ -635,7 +635,7 @@
 "lo": 784,
 "modelled": 1822,
 "residential": true,
-"scaled": 889,
+"scaled": 667,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -646,7 +646,7 @@
 "lo": 558,
 "modelled": 1165,
 "residential": true,
-"scaled": 615,
+"scaled": 461,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -707,7 +707,7 @@
 "lo": 784,
 "modelled": 1801,
 "residential": true,
-"scaled": 874,
+"scaled": 655,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -718,7 +718,7 @@
 "lo": 900,
 "modelled": 1879,
 "residential": true,
-"scaled": 930,
+"scaled": 697,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -729,7 +729,7 @@
 "lo": 753,
 "modelled": 1678,
 "residential": true,
-"scaled": 808,
+"scaled": 606,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -740,7 +740,7 @@
 "lo": 474,
 "modelled": 1228,
 "residential": true,
-"scaled": 644,
+"scaled": 483,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -751,7 +751,7 @@
 "lo": 841,
 "modelled": 2105,
 "residential": true,
-"scaled": 1092,
+"scaled": 819,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -762,7 +762,7 @@
 "lo": 1175,
 "modelled": 1992,
 "residential": true,
-"scaled": 1006,
+"scaled": 755,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -773,7 +773,7 @@
 "lo": 822,
 "modelled": 1797,
 "residential": true,
-"scaled": 864,
+"scaled": 648,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -784,7 +784,7 @@
 "lo": 735,
 "modelled": 1876,
 "residential": true,
-"scaled": 920,
+"scaled": 690,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -795,7 +795,7 @@
 "lo": 545,
 "modelled": 1439,
 "residential": true,
-"scaled": 741,
+"scaled": 556,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -806,7 +806,7 @@
 "lo": 455,
 "modelled": 956,
 "residential": true,
-"scaled": 520,
+"scaled": 390,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -837,7 +837,7 @@
 "lo": 572,
 "modelled": 1208,
 "residential": true,
-"scaled": 634,
+"scaled": 476,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -848,7 +848,7 @@
 "lo": 606,
 "modelled": 1287,
 "residential": true,
-"scaled": 668,
+"scaled": 501,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -859,7 +859,7 @@
 "lo": 430,
 "modelled": 927,
 "residential": true,
-"scaled": 504,
+"scaled": 378,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -870,7 +870,7 @@
 "lo": 455,
 "modelled": 1241,
 "residential": true,
-"scaled": 672,
+"scaled": 504,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -891,7 +891,7 @@
 "lo": 545,
 "modelled": 1553,
 "residential": true,
-"scaled": 764,
+"scaled": 573,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -902,7 +902,7 @@
 "lo": 706,
 "modelled": 2382,
 "residential": true,
-"scaled": 1315,
+"scaled": 987,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -913,7 +913,7 @@
 "lo": 662,
 "modelled": 1985,
 "residential": true,
-"scaled": 1008,
+"scaled": 756,
 "src": "SFMTA count, 4 days, 24-hour count x K; own peak hour"
 },
 {
@@ -924,7 +924,7 @@
 "lo": 531,
 "modelled": 1603,
 "residential": true,
-"scaled": 782,
+"scaled": 586,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -935,7 +935,7 @@
 "lo": 815,
 "modelled": 1863,
 "residential": true,
-"scaled": 911,
+"scaled": 683,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -946,7 +946,7 @@
 "lo": 444,
 "modelled": 690,
 "residential": true,
-"scaled": 371,
+"scaled": 278,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -957,7 +957,7 @@
 "lo": 849,
 "modelled": 1678,
 "residential": true,
-"scaled": 816,
+"scaled": 612,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -968,7 +968,7 @@
 "lo": 300,
 "modelled": 586,
 "residential": true,
-"scaled": 313,
+"scaled": 235,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -979,7 +979,7 @@
 "lo": 251,
 "modelled": 711,
 "residential": true,
-"scaled": 383,
+"scaled": 287,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -990,7 +990,7 @@
 "lo": 202,
 "modelled": 495,
 "residential": true,
-"scaled": 264,
+"scaled": 198,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1001,7 +1001,7 @@
 "lo": 362,
 "modelled": 1036,
 "residential": true,
-"scaled": 623,
+"scaled": 468,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1012,7 +1012,7 @@
 "lo": 648,
 "modelled": 1904,
 "residential": true,
-"scaled": 953,
+"scaled": 715,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1023,7 +1023,7 @@
 "lo": 607,
 "modelled": 1392,
 "residential": true,
-"scaled": 714,
+"scaled": 536,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1044,7 +1044,7 @@
 "lo": 800,
 "modelled": 1981,
 "residential": true,
-"scaled": 992,
+"scaled": 744,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1095,7 +1095,7 @@
 "lo": 690,
 "modelled": 1879,
 "residential": true,
-"scaled": 923,
+"scaled": 692,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1106,7 +1106,7 @@
 "lo": 641,
 "modelled": 1601,
 "residential": true,
-"scaled": 792,
+"scaled": 594,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1117,7 +1117,7 @@
 "lo": 538,
 "modelled": 1448,
 "residential": true,
-"scaled": 744,
+"scaled": 558,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1128,7 +1128,7 @@
 "lo": 294,
 "modelled": 850,
 "residential": true,
-"scaled": 461,
+"scaled": 346,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1139,7 +1139,7 @@
 "lo": 538,
 "modelled": 1600,
 "residential": true,
-"scaled": 792,
+"scaled": 594,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -1150,7 +1150,7 @@
 "lo": 597,
 "modelled": 1523,
 "residential": true,
-"scaled": 805,
+"scaled": 603,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1181,7 +1181,7 @@
 "lo": 602,
 "modelled": 1903,
 "residential": true,
-"scaled": 940,
+"scaled": 705,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1252,7 +1252,7 @@
 "lo": 760,
 "modelled": 1797,
 "residential": true,
-"scaled": 857,
+"scaled": 642,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1263,7 +1263,7 @@
 "lo": 773,
 "modelled": 1878,
 "residential": true,
-"scaled": 915,
+"scaled": 686,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1274,7 +1274,7 @@
 "lo": 595,
 "modelled": 1242,
 "residential": true,
-"scaled": 657,
+"scaled": 493,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1285,7 +1285,7 @@
 "lo": 496,
 "modelled": 1078,
 "residential": true,
-"scaled": 581,
+"scaled": 436,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1296,7 +1296,7 @@
 "lo": 360,
 "modelled": 808,
 "residential": true,
-"scaled": 442,
+"scaled": 332,
 "src": "Telraam 9000009992, median of 28 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-06-03, day = peak / its own peak share on 28 days counted all 24 hours"
 },
 {
@@ -1307,7 +1307,7 @@
 "lo": 453,
 "modelled": 1294,
 "residential": true,
-"scaled": 750,
+"scaled": 563,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1318,7 +1318,7 @@
 "lo": 542,
 "modelled": 1306,
 "residential": true,
-"scaled": 753,
+"scaled": 565,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1329,7 +1329,7 @@
 "lo": 701,
 "modelled": 2218,
 "residential": true,
-"scaled": 1162,
+"scaled": 872,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1350,7 +1350,7 @@
 "lo": 948,
 "modelled": 2831,
 "residential": true,
-"scaled": 1611,
+"scaled": 1209,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1361,7 +1361,7 @@
 "lo": 830,
 "modelled": 2242,
 "residential": true,
-"scaled": 1179,
+"scaled": 885,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1372,7 +1372,7 @@
 "lo": 447,
 "modelled": 1452,
 "residential": true,
-"scaled": 742,
+"scaled": 557,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1383,7 +1383,7 @@
 "lo": 395,
 "modelled": 1257,
 "residential": true,
-"scaled": 677,
+"scaled": 507,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1394,7 +1394,7 @@
 "lo": 852,
 "modelled": 1603,
 "residential": true,
-"scaled": 790,
+"scaled": 592,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1405,7 +1405,7 @@
 "lo": 733,
 "modelled": 1709,
 "residential": true,
-"scaled": 827,
+"scaled": 620,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1416,7 +1416,7 @@
 "lo": 572,
 "modelled": 1090,
 "residential": true,
-"scaled": 587,
+"scaled": 440,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -1427,7 +1427,7 @@
 "lo": 479,
 "modelled": 1002,
 "residential": true,
-"scaled": 545,
+"scaled": 409,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -1438,7 +1438,7 @@
 "lo": 423,
 "modelled": 956,
 "residential": true,
-"scaled": 523,
+"scaled": 392,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1459,7 +1459,7 @@
 "lo": 385,
 "modelled": 994,
 "residential": true,
-"scaled": 601,
+"scaled": 451,
 "src": "SFMTA count, 4 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1470,7 +1470,7 @@
 "lo": 517,
 "modelled": 1669,
 "residential": true,
-"scaled": 837,
+"scaled": 628,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1511,7 +1511,7 @@
 "lo": 948,
 "modelled": 3048,
 "residential": true,
-"scaled": 1735,
+"scaled": 1301,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1522,7 +1522,7 @@
 "lo": 362,
 "modelled": 839,
 "residential": true,
-"scaled": 460,
+"scaled": 345,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1533,7 +1533,7 @@
 "lo": 472,
 "modelled": 1246,
 "residential": true,
-"scaled": 675,
+"scaled": 506,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1544,7 +1544,7 @@
 "lo": 675,
 "modelled": 1855,
 "residential": true,
-"scaled": 905,
+"scaled": 679,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1555,7 +1555,7 @@
 "lo": 662,
 "modelled": 1655,
 "residential": true,
-"scaled": 809,
+"scaled": 607,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1566,7 +1566,7 @@
 "lo": 366,
 "modelled": 828,
 "residential": true,
-"scaled": 448,
+"scaled": 336,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1577,7 +1577,7 @@
 "lo": 410,
 "modelled": 928,
 "residential": true,
-"scaled": 505,
+"scaled": 379,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1588,7 +1588,7 @@
 "lo": 410,
 "modelled": 939,
 "residential": true,
-"scaled": 511,
+"scaled": 383,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1599,7 +1599,7 @@
 "lo": 719,
 "modelled": 1426,
 "residential": true,
-"scaled": 782,
+"scaled": 587,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1610,7 +1610,7 @@
 "lo": 383,
 "modelled": 1002,
 "residential": true,
-"scaled": 605,
+"scaled": 454,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -1621,7 +1621,7 @@
 "lo": 380,
 "modelled": 982,
 "residential": true,
-"scaled": 551,
+"scaled": 413,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -1632,7 +1632,7 @@
 "lo": 1185,
 "modelled": 4869,
 "residential": true,
-"scaled": 2643,
+"scaled": 1983,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1713,7 +1713,7 @@
 "lo": 471,
 "modelled": 1026,
 "residential": true,
-"scaled": 556,
+"scaled": 417,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1724,7 +1724,7 @@
 "lo": 846,
 "modelled": 1709,
 "residential": true,
-"scaled": 827,
+"scaled": 620,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1735,7 +1735,7 @@
 "lo": 706,
 "modelled": 1709,
 "residential": true,
-"scaled": 827,
+"scaled": 620,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1746,7 +1746,7 @@
 "lo": 796,
 "modelled": 1506,
 "residential": true,
-"scaled": 755,
+"scaled": 567,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -1757,7 +1757,7 @@
 "lo": 602,
 "modelled": 1076,
 "residential": true,
-"scaled": 580,
+"scaled": 435,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1768,7 +1768,7 @@
 "lo": 423,
 "modelled": 946,
 "residential": true,
-"scaled": 518,
+"scaled": 389,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1779,7 +1779,7 @@
 "lo": 514,
 "modelled": 1659,
 "residential": true,
-"scaled": 810,
+"scaled": 608,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1790,7 +1790,7 @@
 "lo": 795,
 "modelled": 1881,
 "residential": true,
-"scaled": 924,
+"scaled": 693,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1801,7 +1801,7 @@
 "lo": 566,
 "modelled": 1070,
 "residential": true,
-"scaled": 581,
+"scaled": 436,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1812,7 +1812,7 @@
 "lo": 380,
 "modelled": 1306,
 "residential": true,
-"scaled": 697,
+"scaled": 523,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -1823,7 +1823,7 @@
 "lo": 1457,
 "modelled": 2805,
 "residential": true,
-"scaled": 1686,
+"scaled": 1265,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1834,7 +1834,7 @@
 "lo": 762,
 "modelled": 2298,
 "residential": true,
-"scaled": 1249,
+"scaled": 936,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -1845,7 +1845,7 @@
 "lo": 898,
 "modelled": 2406,
 "residential": true,
-"scaled": 1338,
+"scaled": 1004,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -1856,7 +1856,7 @@
 "lo": 312,
 "modelled": 893,
 "residential": true,
-"scaled": 538,
+"scaled": 403,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1867,7 +1867,7 @@
 "lo": 862,
 "modelled": 2834,
 "residential": true,
-"scaled": 1751,
+"scaled": 1313,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1908,7 +1908,7 @@
 "lo": 471,
 "modelled": 989,
 "residential": true,
-"scaled": 539,
+"scaled": 404,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1919,7 +1919,7 @@
 "lo": 715,
 "modelled": 1600,
 "residential": true,
-"scaled": 789,
+"scaled": 591,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -1930,7 +1930,7 @@
 "lo": 1024,
 "modelled": 2566,
 "residential": true,
-"scaled": 1472,
+"scaled": 1104,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1941,7 +1941,7 @@
 "lo": 706,
 "modelled": 1506,
 "residential": true,
-"scaled": 755,
+"scaled": 567,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -1952,7 +1952,7 @@
 "lo": 356,
 "modelled": 736,
 "residential": true,
-"scaled": 401,
+"scaled": 301,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -2103,7 +2103,7 @@
 "lo": 370,
 "modelled": 939,
 "residential": true,
-"scaled": 485,
+"scaled": 364,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -2114,7 +2114,7 @@
 "lo": 638,
 "modelled": 1515,
 "residential": true,
-"scaled": 796,
+"scaled": 597,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2125,7 +2125,7 @@
 "lo": 1185,
 "modelled": 4162,
 "residential": true,
-"scaled": 2260,
+"scaled": 1695,
 "src": "SFMTA count, 2 days, 24-hour count x K, other direction from the next block, same days"
 },
 {
@@ -2136,7 +2136,7 @@
 "lo": 471,
 "modelled": 1716,
 "residential": true,
-"scaled": 908,
+"scaled": 681,
 "src": "SFMTA count, 2 days, 24-hour count x K, other direction from the next block, same days"
 },
 {
@@ -2147,7 +2147,7 @@
 "lo": 836,
 "modelled": 2298,
 "residential": true,
-"scaled": 1219,
+"scaled": 915,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -2158,7 +2158,7 @@
 "lo": 771,
 "modelled": 2005,
 "residential": true,
-"scaled": 1014,
+"scaled": 761,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -2169,7 +2169,7 @@
 "lo": 831,
 "modelled": 2119,
 "residential": true,
-"scaled": 1119,
+"scaled": 839,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -2180,7 +2180,7 @@
 "lo": 615,
 "modelled": 1078,
 "residential": true,
-"scaled": 581,
+"scaled": 436,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2191,7 +2191,7 @@
 "lo": 572,
 "modelled": 1122,
 "residential": true,
-"scaled": 601,
+"scaled": 451,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2202,7 +2202,7 @@
 "lo": 1273,
 "modelled": 2988,
 "residential": true,
-"scaled": 1844,
+"scaled": 1383,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2213,7 +2213,7 @@
 "lo": 1480,
 "modelled": 3050,
 "residential": true,
-"scaled": 1882,
+"scaled": 1412,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2224,7 +2224,7 @@
 "lo": 1340,
 "modelled": 2992,
 "residential": true,
-"scaled": 1846,
+"scaled": 1385,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2235,7 +2235,7 @@
 "lo": 384,
 "modelled": 1612,
 "residential": true,
-"scaled": 866,
+"scaled": 649,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -2246,7 +2246,7 @@
 "lo": 365,
 "modelled": 1138,
 "residential": true,
-"scaled": 637,
+"scaled": 478,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -2257,7 +2257,7 @@
 "lo": 422,
 "modelled": 642,
 "residential": true,
-"scaled": 368,
+"scaled": 276,
 "src": "Telraam 9000008453, median of 79 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 76 days counted all 24 hours"
 },
 {
@@ -2268,7 +2268,7 @@
 "lo": 444,
 "modelled": 710,
 "residential": true,
-"scaled": 397,
+"scaled": 298,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -2279,7 +2279,7 @@
 "lo": 461,
 "modelled": 1056,
 "residential": true,
-"scaled": 566,
+"scaled": 425,
 "src": "Telraam 9000007079, median of 79 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 77 days counted all 24 hours"
 },
 {
@@ -2290,7 +2290,7 @@
 "lo": 476,
 "modelled": 1116,
 "residential": true,
-"scaled": 604,
+"scaled": 453,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -2301,7 +2301,7 @@
 "lo": 662,
 "modelled": 2358,
 "residential": true,
-"scaled": 1263,
+"scaled": 947,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -2312,7 +2312,7 @@
 "lo": 556,
 "modelled": 1935,
 "residential": true,
-"scaled": 967,
+"scaled": 725,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -2323,7 +2323,7 @@
 "lo": 360,
 "modelled": 808,
 "residential": true,
-"scaled": 442,
+"scaled": 332,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -2334,7 +2334,7 @@
 "lo": 681,
 "modelled": 1955,
 "residential": true,
-"scaled": 1075,
+"scaled": 806,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2345,7 +2345,7 @@
 "lo": 856,
 "modelled": 2576,
 "residential": true,
-"scaled": 1543,
+"scaled": 1157,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2356,7 +2356,7 @@
 "lo": 769,
 "modelled": 2265,
 "residential": true,
-"scaled": 1218,
+"scaled": 914,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2367,7 +2367,7 @@
 "lo": 801,
 "modelled": 1920,
 "residential": true,
-"scaled": 1022,
+"scaled": 767,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2378,7 +2378,7 @@
 "lo": 574,
 "modelled": 1596,
 "residential": true,
-"scaled": 788,
+"scaled": 591,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2399,7 +2399,7 @@
 "lo": 833,
 "modelled": 1603,
 "residential": true,
-"scaled": 790,
+"scaled": 592,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2410,7 +2410,7 @@
 "lo": 1081,
 "modelled": 2223,
 "residential": true,
-"scaled": 1183,
+"scaled": 887,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -2421,7 +2421,7 @@
 "lo": 387,
 "modelled": 930,
 "residential": true,
-"scaled": 511,
+"scaled": 383,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2432,7 +2432,7 @@
 "lo": 635,
 "modelled": 1737,
 "residential": true,
-"scaled": 925,
+"scaled": 694,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -2443,7 +2443,7 @@
 "lo": 472,
 "modelled": 1256,
 "residential": true,
-"scaled": 690,
+"scaled": 517,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -2454,7 +2454,7 @@
 "lo": 1084,
 "modelled": 3509,
 "residential": true,
-"scaled": 1905,
+"scaled": 1429,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -2465,7 +2465,7 @@
 "lo": 1084,
 "modelled": 3625,
 "residential": true,
-"scaled": 1968,
+"scaled": 1476,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -2476,7 +2476,7 @@
 "lo": 1255,
 "modelled": 4735,
 "residential": true,
-"scaled": 2571,
+"scaled": 1928,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2487,7 +2487,7 @@
 "lo": 606,
 "modelled": 1605,
 "residential": true,
-"scaled": 853,
+"scaled": 640,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -2498,7 +2498,7 @@
 "lo": 1185,
 "modelled": 3504,
 "residential": true,
-"scaled": 1902,
+"scaled": 1427,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2509,7 +2509,7 @@
 "lo": 1185,
 "modelled": 3756,
 "residential": true,
-"scaled": 2039,
+"scaled": 1529,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2520,7 +2520,7 @@
 "lo": 795,
 "modelled": 2119,
 "residential": true,
-"scaled": 1135,
+"scaled": 851,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -2531,7 +2531,7 @@
 "lo": 1052,
 "modelled": 2280,
 "residential": true,
-"scaled": 1252,
+"scaled": 939,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -2542,7 +2542,7 @@
 "lo": 830,
 "modelled": 1986,
 "residential": true,
-"scaled": 1044,
+"scaled": 783,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -2553,7 +2553,7 @@
 "lo": 773,
 "modelled": 1969,
 "residential": true,
-"scaled": 1033,
+"scaled": 774,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -2564,7 +2564,7 @@
 "lo": 392,
 "modelled": 723,
 "residential": true,
-"scaled": 394,
+"scaled": 296,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -2575,7 +2575,7 @@
 "lo": 771,
 "modelled": 1656,
 "residential": true,
-"scaled": 808,
+"scaled": 606,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2586,7 +2586,7 @@
 "lo": 463,
 "modelled": 844,
 "residential": true,
-"scaled": 463,
+"scaled": 347,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -2597,7 +2597,7 @@
 "lo": 764,
 "modelled": 1693,
 "residential": true,
-"scaled": 821,
+"scaled": 616,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2608,7 +2608,7 @@
 "lo": 466,
 "modelled": 844,
 "residential": true,
-"scaled": 463,
+"scaled": 347,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -2619,7 +2619,7 @@
 "lo": 612,
 "modelled": 1183,
 "residential": true,
-"scaled": 630,
+"scaled": 472,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2640,7 +2640,7 @@
 "lo": 436,
 "modelled": 1307,
 "residential": true,
-"scaled": 719,
+"scaled": 539,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2671,7 +2671,7 @@
 "lo": 400,
 "modelled": 1386,
 "residential": true,
-"scaled": 737,
+"scaled": 553,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2682,7 +2682,7 @@
 "lo": 393,
 "modelled": 1428,
 "residential": true,
-"scaled": 756,
+"scaled": 567,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2693,7 +2693,7 @@
 "lo": 977,
 "modelled": 2930,
 "residential": true,
-"scaled": 1591,
+"scaled": 1193,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2704,7 +2704,7 @@
 "lo": 1131,
 "modelled": 3712,
 "residential": true,
-"scaled": 2015,
+"scaled": 1511,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2715,7 +2715,7 @@
 "lo": 938,
 "modelled": 3064,
 "residential": true,
-"scaled": 1663,
+"scaled": 1248,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2726,7 +2726,7 @@
 "lo": 948,
 "modelled": 3515,
 "residential": true,
-"scaled": 1908,
+"scaled": 1431,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2737,7 +2737,7 @@
 "lo": 928,
 "modelled": 3459,
 "residential": true,
-"scaled": 1878,
+"scaled": 1408,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2748,7 +2748,7 @@
 "lo": 995,
 "modelled": 2291,
 "residential": true,
-"scaled": 1260,
+"scaled": 945,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2759,7 +2759,7 @@
 "lo": 785,
 "modelled": 2216,
 "residential": true,
-"scaled": 1206,
+"scaled": 905,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2770,7 +2770,7 @@
 "lo": 830,
 "modelled": 2805,
 "residential": true,
-"scaled": 1645,
+"scaled": 1234,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2781,7 +2781,7 @@
 "lo": 599,
 "modelled": 1930,
 "residential": true,
-"scaled": 1006,
+"scaled": 754,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -2792,7 +2792,7 @@
 "lo": 857,
 "modelled": 2239,
 "residential": true,
-"scaled": 1223,
+"scaled": 917,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2803,7 +2803,7 @@
 "lo": 538,
 "modelled": 1703,
 "residential": true,
-"scaled": 860,
+"scaled": 645,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2814,7 +2814,7 @@
 "lo": 715,
 "modelled": 1207,
 "residential": true,
-"scaled": 641,
+"scaled": 481,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -2825,7 +2825,7 @@
 "lo": 572,
 "modelled": 1208,
 "residential": true,
-"scaled": 641,
+"scaled": 481,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2836,7 +2836,7 @@
 "lo": 706,
 "modelled": 1582,
 "residential": true,
-"scaled": 782,
+"scaled": 587,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -2847,7 +2847,7 @@
 "lo": 361,
 "modelled": 805,
 "residential": true,
-"scaled": 440,
+"scaled": 330,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2858,7 +2858,7 @@
 "lo": 476,
 "modelled": 1140,
 "residential": true,
-"scaled": 638,
+"scaled": 479,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -2869,7 +2869,7 @@
 "lo": 340,
 "modelled": 736,
 "residential": true,
-"scaled": 397,
+"scaled": 298,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -2910,7 +2910,7 @@
 "lo": 666,
 "modelled": 1614,
 "residential": true,
-"scaled": 867,
+"scaled": 650,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2921,7 +2921,7 @@
 "lo": 545,
 "modelled": 1207,
 "residential": true,
-"scaled": 670,
+"scaled": 503,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2932,7 +2932,7 @@
 "lo": 795,
 "modelled": 2157,
 "residential": true,
-"scaled": 1144,
+"scaled": 858,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2943,7 +2943,7 @@
 "lo": 795,
 "modelled": 2053,
 "residential": true,
-"scaled": 1064,
+"scaled": 798,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2954,7 +2954,7 @@
 "lo": 800,
 "modelled": 2158,
 "residential": true,
-"scaled": 1145,
+"scaled": 859,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2965,7 +2965,7 @@
 "lo": 282,
 "modelled": 709,
 "residential": true,
-"scaled": 396,
+"scaled": 297,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -2976,7 +2976,7 @@
 "lo": 1000,
 "modelled": 2930,
 "residential": true,
-"scaled": 1591,
+"scaled": 1193,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -2987,7 +2987,7 @@
 "lo": 1002,
 "modelled": 2956,
 "residential": true,
-"scaled": 1735,
+"scaled": 1302,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -2998,7 +2998,7 @@
 "lo": 1169,
 "modelled": 2802,
 "residential": true,
-"scaled": 1643,
+"scaled": 1232,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3009,7 +3009,7 @@
 "lo": 877,
 "modelled": 2216,
 "residential": true,
-"scaled": 1206,
+"scaled": 905,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3020,7 +3020,7 @@
 "lo": 912,
 "modelled": 2388,
 "residential": true,
-"scaled": 1331,
+"scaled": 998,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3031,7 +3031,7 @@
 "lo": 436,
 "modelled": 1190,
 "residential": true,
-"scaled": 654,
+"scaled": 490,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3042,7 +3042,7 @@
 "lo": 480,
 "modelled": 1104,
 "residential": true,
-"scaled": 593,
+"scaled": 445,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -3083,7 +3083,7 @@
 "lo": 667,
 "modelled": 2242,
 "residential": true,
-"scaled": 1205,
+"scaled": 904,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -3094,7 +3094,7 @@
 "lo": 806,
 "modelled": 2865,
 "residential": true,
-"scaled": 1555,
+"scaled": 1167,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3105,7 +3105,7 @@
 "lo": 891,
 "modelled": 2956,
 "residential": true,
-"scaled": 1605,
+"scaled": 1204,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3116,7 +3116,7 @@
 "lo": 1084,
 "modelled": 3784,
 "residential": true,
-"scaled": 2054,
+"scaled": 1541,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -3127,7 +3127,7 @@
 "lo": 771,
 "modelled": 2157,
 "residential": true,
-"scaled": 1164,
+"scaled": 873,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3138,7 +3138,7 @@
 "lo": 472,
 "modelled": 1026,
 "residential": true,
-"scaled": 556,
+"scaled": 417,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3149,7 +3149,7 @@
 "lo": 609,
 "modelled": 1118,
 "residential": true,
-"scaled": 603,
+"scaled": 452,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3160,7 +3160,7 @@
 "lo": 771,
 "modelled": 1708,
 "residential": true,
-"scaled": 826,
+"scaled": 620,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3171,7 +3171,7 @@
 "lo": 764,
 "modelled": 1520,
 "residential": true,
-"scaled": 760,
+"scaled": 570,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3182,7 +3182,7 @@
 "lo": 360,
 "modelled": 808,
 "residential": true,
-"scaled": 442,
+"scaled": 332,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -3193,7 +3193,7 @@
 "lo": 664,
 "modelled": 1529,
 "residential": true,
-"scaled": 826,
+"scaled": 620,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3204,7 +3204,7 @@
 "lo": 450,
 "modelled": 989,
 "residential": true,
-"scaled": 566,
+"scaled": 424,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3215,7 +3215,7 @@
 "lo": 393,
 "modelled": 916,
 "residential": true,
-"scaled": 530,
+"scaled": 397,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3226,7 +3226,7 @@
 "lo": 471,
 "modelled": 1723,
 "residential": true,
-"scaled": 867,
+"scaled": 651,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3237,7 +3237,7 @@
 "lo": 524,
 "modelled": 989,
 "residential": true,
-"scaled": 530,
+"scaled": 397,
 "src": "Telraam 9000005232, median of 57 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 51 days counted all 24 hours"
 },
 {
@@ -3248,7 +3248,7 @@
 "lo": 458,
 "modelled": 990,
 "residential": true,
-"scaled": 539,
+"scaled": 405,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3259,7 +3259,7 @@
 "lo": 652,
 "modelled": 1636,
 "residential": true,
-"scaled": 801,
+"scaled": 601,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3270,7 +3270,7 @@
 "lo": 387,
 "modelled": 928,
 "residential": true,
-"scaled": 510,
+"scaled": 382,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3311,7 +3311,7 @@
 "lo": 643,
 "modelled": 1432,
 "residential": true,
-"scaled": 761,
+"scaled": 571,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3322,7 +3322,7 @@
 "lo": 537,
 "modelled": 1259,
 "residential": true,
-"scaled": 695,
+"scaled": 522,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3333,7 +3333,7 @@
 "lo": 367,
 "modelled": 998,
 "residential": true,
-"scaled": 535,
+"scaled": 402,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3344,7 +3344,7 @@
 "lo": 348,
 "modelled": 713,
 "residential": true,
-"scaled": 389,
+"scaled": 291,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -3355,7 +3355,7 @@
 "lo": 565,
 "modelled": 1355,
 "residential": true,
-"scaled": 732,
+"scaled": 549,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3366,7 +3366,7 @@
 "lo": 505,
 "modelled": 1000,
 "residential": true,
-"scaled": 537,
+"scaled": 402,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -3377,7 +3377,7 @@
 "lo": 359,
 "modelled": 894,
 "residential": true,
-"scaled": 477,
+"scaled": 358,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -3388,7 +3388,7 @@
 "lo": 408,
 "modelled": 941,
 "residential": true,
-"scaled": 501,
+"scaled": 376,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3399,7 +3399,7 @@
 "lo": 458,
 "modelled": 1104,
 "residential": true,
-"scaled": 593,
+"scaled": 445,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3410,7 +3410,7 @@
 "lo": 731,
 "modelled": 1797,
 "residential": true,
-"scaled": 857,
+"scaled": 642,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3421,7 +3421,7 @@
 "lo": 471,
 "modelled": 1162,
 "residential": true,
-"scaled": 620,
+"scaled": 465,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3432,7 +3432,7 @@
 "lo": 583,
 "modelled": 1439,
 "residential": true,
-"scaled": 783,
+"scaled": 587,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3443,7 +3443,7 @@
 "lo": 566,
 "modelled": 1400,
 "residential": true,
-"scaled": 764,
+"scaled": 573,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3454,7 +3454,7 @@
 "lo": 485,
 "modelled": 1254,
 "residential": true,
-"scaled": 693,
+"scaled": 519,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3465,7 +3465,7 @@
 "lo": 650,
 "modelled": 1608,
 "residential": true,
-"scaled": 864,
+"scaled": 648,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3476,7 +3476,7 @@
 "lo": 323,
 "modelled": 759,
 "residential": true,
-"scaled": 414,
+"scaled": 311,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3487,7 +3487,7 @@
 "lo": 489,
 "modelled": 1244,
 "residential": true,
-"scaled": 688,
+"scaled": 516,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3498,7 +3498,7 @@
 "lo": 552,
 "modelled": 1714,
 "residential": true,
-"scaled": 914,
+"scaled": 686,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3509,7 +3509,7 @@
 "lo": 514,
 "modelled": 1451,
 "residential": true,
-"scaled": 789,
+"scaled": 591,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3520,7 +3520,7 @@
 "lo": 362,
 "modelled": 937,
 "residential": true,
-"scaled": 514,
+"scaled": 386,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3531,7 +3531,7 @@
 "lo": 595,
 "modelled": 1659,
 "residential": true,
-"scaled": 809,
+"scaled": 607,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3542,7 +3542,7 @@
 "lo": 715,
 "modelled": 1246,
 "residential": true,
-"scaled": 659,
+"scaled": 494,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3553,7 +3553,7 @@
 "lo": 404,
 "modelled": 1070,
 "residential": true,
-"scaled": 577,
+"scaled": 433,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -3564,7 +3564,7 @@
 "lo": 323,
 "modelled": 719,
 "residential": true,
-"scaled": 392,
+"scaled": 294,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -3575,7 +3575,7 @@
 "lo": 529,
 "modelled": 1140,
 "residential": true,
-"scaled": 638,
+"scaled": 479,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3586,7 +3586,7 @@
 "lo": 606,
 "modelled": 1607,
 "residential": true,
-"scaled": 863,
+"scaled": 648,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3597,7 +3597,7 @@
 "lo": 602,
 "modelled": 1344,
 "residential": true,
-"scaled": 737,
+"scaled": 552,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -3608,7 +3608,7 @@
 "lo": 562,
 "modelled": 1457,
 "residential": true,
-"scaled": 791,
+"scaled": 594,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3619,7 +3619,7 @@
 "lo": 667,
 "modelled": 1923,
 "residential": true,
-"scaled": 1051,
+"scaled": 789,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -3630,7 +3630,7 @@
 "lo": 561,
 "modelled": 1258,
 "residential": true,
-"scaled": 695,
+"scaled": 521,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -3641,7 +3641,7 @@
 "lo": 743,
 "modelled": 2264,
 "residential": true,
-"scaled": 1303,
+"scaled": 977,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3652,7 +3652,7 @@
 "lo": 472,
 "modelled": 1236,
 "residential": true,
-"scaled": 684,
+"scaled": 513,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -3663,7 +3663,7 @@
 "lo": 599,
 "modelled": 1253,
 "residential": true,
-"scaled": 692,
+"scaled": 519,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -3674,7 +3674,7 @@
 "lo": 593,
 "modelled": 1594,
 "residential": true,
-"scaled": 857,
+"scaled": 643,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -3685,7 +3685,7 @@
 "lo": 578,
 "modelled": 1995,
 "residential": true,
-"scaled": 1103,
+"scaled": 828,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3696,7 +3696,7 @@
 "lo": 606,
 "modelled": 1616,
 "residential": true,
-"scaled": 868,
+"scaled": 651,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3707,7 +3707,7 @@
 "lo": 539,
 "modelled": 1723,
 "residential": true,
-"scaled": 919,
+"scaled": 689,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3718,7 +3718,7 @@
 "lo": 542,
 "modelled": 1727,
 "residential": true,
-"scaled": 921,
+"scaled": 690,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3729,7 +3729,7 @@
 "lo": 719,
 "modelled": 1490,
 "residential": true,
-"scaled": 750,
+"scaled": 562,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -3740,7 +3740,7 @@
 "lo": 579,
 "modelled": 1527,
 "residential": true,
-"scaled": 763,
+"scaled": 572,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3751,7 +3751,7 @@
 "lo": 402,
 "modelled": 1222,
 "residential": true,
-"scaled": 648,
+"scaled": 486,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -3782,7 +3782,7 @@
 "lo": 671,
 "modelled": 2248,
 "residential": true,
-"scaled": 1291,
+"scaled": 968,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3793,7 +3793,7 @@
 "lo": 573,
 "modelled": 1563,
 "residential": true,
-"scaled": 842,
+"scaled": 632,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3814,7 +3814,7 @@
 "lo": 556,
 "modelled": 1679,
 "residential": true,
-"scaled": 816,
+"scaled": 612,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3825,7 +3825,7 @@
 "lo": 784,
 "modelled": 1526,
 "residential": true,
-"scaled": 762,
+"scaled": 572,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3836,7 +3836,7 @@
 "lo": 609,
 "modelled": 1207,
 "residential": true,
-"scaled": 641,
+"scaled": 481,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3847,7 +3847,7 @@
 "lo": 481,
 "modelled": 1106,
 "residential": true,
-"scaled": 622,
+"scaled": 467,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3858,7 +3858,7 @@
 "lo": 568,
 "modelled": 1881,
 "residential": true,
-"scaled": 1021,
+"scaled": 766,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3869,7 +3869,7 @@
 "lo": 522,
 "modelled": 1518,
 "residential": true,
-"scaled": 821,
+"scaled": 616,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3880,7 +3880,7 @@
 "lo": 606,
 "modelled": 1616,
 "residential": true,
-"scaled": 868,
+"scaled": 651,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3901,7 +3901,7 @@
 "lo": 374,
 "modelled": 850,
 "residential": true,
-"scaled": 466,
+"scaled": 349,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -3912,7 +3912,7 @@
 "lo": 481,
 "modelled": 906,
 "residential": true,
-"scaled": 525,
+"scaled": 394,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3923,7 +3923,7 @@
 "lo": 393,
 "modelled": 893,
 "residential": true,
-"scaled": 517,
+"scaled": 387,
 "src": "Telraam 9000008899, median of 79 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 78 days counted all 24 hours"
 },
 {
@@ -3944,7 +3944,7 @@
 "lo": 472,
 "modelled": 992,
 "residential": true,
-"scaled": 567,
+"scaled": 425,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3955,7 +3955,7 @@
 "lo": 443,
 "modelled": 1056,
 "residential": true,
-"scaled": 598,
+"scaled": 449,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3976,7 +3976,7 @@
 "lo": 361,
 "modelled": 823,
 "residential": true,
-"scaled": 471,
+"scaled": 353,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -3987,7 +3987,7 @@
 "lo": 444,
 "modelled": 1631,
 "residential": true,
-"scaled": 875,
+"scaled": 656,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -3998,7 +3998,7 @@
 "lo": 685,
 "modelled": 1940,
 "residential": true,
-"scaled": 1064,
+"scaled": 798,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4009,7 +4009,7 @@
 "lo": 390,
 "modelled": 981,
 "residential": true,
-"scaled": 535,
+"scaled": 401,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4020,7 +4020,7 @@
 "lo": 387,
 "modelled": 828,
 "residential": true,
-"scaled": 453,
+"scaled": 340,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -4031,7 +4031,7 @@
 "lo": 472,
 "modelled": 1098,
 "residential": true,
-"scaled": 618,
+"scaled": 464,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -4042,7 +4042,7 @@
 "lo": 706,
 "modelled": 1793,
 "residential": true,
-"scaled": 959,
+"scaled": 719,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4053,7 +4053,7 @@
 "lo": 622,
 "modelled": 1343,
 "residential": true,
-"scaled": 736,
+"scaled": 552,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4064,7 +4064,7 @@
 "lo": 745,
 "modelled": 1850,
 "residential": true,
-"scaled": 999,
+"scaled": 750,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4075,7 +4075,7 @@
 "lo": 411,
 "modelled": 947,
 "residential": true,
-"scaled": 519,
+"scaled": 389,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4086,7 +4086,7 @@
 "lo": 611,
 "modelled": 1236,
 "residential": true,
-"scaled": 684,
+"scaled": 513,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -4097,7 +4097,7 @@
 "lo": 527,
 "modelled": 1027,
 "residential": true,
-"scaled": 584,
+"scaled": 438,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4108,7 +4108,7 @@
 "lo": 496,
 "modelled": 1138,
 "residential": true,
-"scaled": 637,
+"scaled": 478,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4119,7 +4119,7 @@
 "lo": 638,
 "modelled": 1585,
 "residential": true,
-"scaled": 853,
+"scaled": 640,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -4130,7 +4130,7 @@
 "lo": 599,
 "modelled": 1242,
 "residential": true,
-"scaled": 687,
+"scaled": 515,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4141,7 +4141,7 @@
 "lo": 615,
 "modelled": 1404,
 "residential": true,
-"scaled": 766,
+"scaled": 574,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4152,7 +4152,7 @@
 "lo": 671,
 "modelled": 1601,
 "residential": true,
-"scaled": 861,
+"scaled": 645,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -4193,7 +4193,7 @@
 "lo": 415,
 "modelled": 945,
 "residential": true,
-"scaled": 544,
+"scaled": 408,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -4214,7 +4214,7 @@
 "lo": 276,
 "modelled": 814,
 "residential": true,
-"scaled": 446,
+"scaled": 334,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4225,7 +4225,7 @@
 "lo": 471,
 "modelled": 1028,
 "residential": true,
-"scaled": 585,
+"scaled": 438,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4246,7 +4246,7 @@
 "lo": 801,
 "modelled": 1976,
 "residential": true,
-"scaled": 1054,
+"scaled": 791,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4257,7 +4257,7 @@
 "lo": 572,
 "modelled": 1715,
 "residential": true,
-"scaled": 907,
+"scaled": 680,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4268,7 +4268,7 @@
 "lo": 900,
 "modelled": 1863,
 "residential": true,
-"scaled": 919,
+"scaled": 689,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -4309,7 +4309,7 @@
 "lo": 248,
 "modelled": 904,
 "residential": true,
-"scaled": 507,
+"scaled": 381,
 "src": "SFMTA count, 1 day, 24-hour count x K, pandemic-era count"
 },
 {
@@ -4320,7 +4320,7 @@
 "lo": 235,
 "modelled": 520,
 "residential": true,
-"scaled": 278,
+"scaled": 208,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4331,7 +4331,7 @@
 "lo": 243,
 "modelled": 520,
 "residential": true,
-"scaled": 278,
+"scaled": 208,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4342,7 +4342,7 @@
 "lo": 195,
 "modelled": 714,
 "residential": true,
-"scaled": 408,
+"scaled": 306,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4353,7 +4353,7 @@
 "lo": 195,
 "modelled": 607,
 "residential": true,
-"scaled": 334,
+"scaled": 250,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4364,7 +4364,7 @@
 "lo": 681,
 "modelled": 2314,
 "residential": true,
-"scaled": 1259,
+"scaled": 944,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4375,7 +4375,7 @@
 "lo": 637,
 "modelled": 1310,
 "residential": true,
-"scaled": 698,
+"scaled": 523,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4386,7 +4386,7 @@
 "lo": 815,
 "modelled": 2808,
 "residential": true,
-"scaled": 1683,
+"scaled": 1263,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4397,7 +4397,7 @@
 "lo": 861,
 "modelled": 2914,
 "residential": true,
-"scaled": 1747,
+"scaled": 1310,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4408,7 +4408,7 @@
 "lo": 1285,
 "modelled": 4167,
 "residential": true,
-"scaled": 2498,
+"scaled": 1874,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4419,7 +4419,7 @@
 "lo": 990,
 "modelled": 2931,
 "residential": true,
-"scaled": 1757,
+"scaled": 1318,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -4430,7 +4430,7 @@
 "lo": 990,
 "modelled": 2943,
 "residential": true,
-"scaled": 1764,
+"scaled": 1323,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -4441,7 +4441,7 @@
 "lo": 990,
 "modelled": 3020,
 "residential": true,
-"scaled": 1810,
+"scaled": 1358,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4452,7 +4452,7 @@
 "lo": 990,
 "modelled": 2930,
 "residential": true,
-"scaled": 1757,
+"scaled": 1317,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4463,7 +4463,7 @@
 "lo": 1255,
 "modelled": 2930,
 "residential": true,
-"scaled": 1753,
+"scaled": 1315,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4474,7 +4474,7 @@
 "lo": 862,
 "modelled": 2808,
 "residential": true,
-"scaled": 1689,
+"scaled": 1267,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -4485,7 +4485,7 @@
 "lo": 833,
 "modelled": 2800,
 "residential": true,
-"scaled": 1682,
+"scaled": 1261,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4496,7 +4496,7 @@
 "lo": 593,
 "modelled": 1520,
 "residential": true,
-"scaled": 760,
+"scaled": 570,
 "src": "SFMTA count, 1 day, 24-hour count x K, pandemic-era count"
 },
 {
@@ -4507,7 +4507,7 @@
 "lo": 408,
 "modelled": 1288,
 "residential": true,
-"scaled": 676,
+"scaled": 507,
 "src": "SFMTA count, 4 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -4518,7 +4518,7 @@
 "lo": 496,
 "modelled": 1261,
 "residential": true,
-"scaled": 666,
+"scaled": 499,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4529,7 +4529,7 @@
 "lo": 214,
 "modelled": 674,
 "residential": true,
-"scaled": 378,
+"scaled": 283,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4540,7 +4540,7 @@
 "lo": 544,
 "modelled": 1476,
 "residential": true,
-"scaled": 766,
+"scaled": 574,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4581,7 +4581,7 @@
 "lo": 543,
 "modelled": 1502,
 "residential": true,
-"scaled": 790,
+"scaled": 592,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -4592,7 +4592,7 @@
 "lo": 458,
 "modelled": 1256,
 "residential": true,
-"scaled": 677,
+"scaled": 508,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -4603,7 +4603,7 @@
 "lo": 416,
 "modelled": 1270,
 "residential": true,
-"scaled": 682,
+"scaled": 511,
 "src": "Telraam 9000006441, median of 79 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 73 days counted all 24 hours"
 },
 {
@@ -4694,7 +4694,7 @@
 "lo": 247,
 "modelled": 595,
 "residential": true,
-"scaled": 342,
+"scaled": 257,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4705,7 +4705,7 @@
 "lo": 606,
 "modelled": 1142,
 "residential": true,
-"scaled": 628,
+"scaled": 471,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -4766,7 +4766,7 @@
 "lo": 338,
 "modelled": 856,
 "residential": true,
-"scaled": 445,
+"scaled": 334,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4777,7 +4777,7 @@
 "lo": 250,
 "modelled": 570,
 "residential": true,
-"scaled": 304,
+"scaled": 228,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -4788,7 +4788,7 @@
 "lo": 471,
 "modelled": 1077,
 "residential": true,
-"scaled": 595,
+"scaled": 446,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -4799,7 +4799,7 @@
 "lo": 145,
 "modelled": 745,
 "residential": true,
-"scaled": 419,
+"scaled": 314,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4810,7 +4810,7 @@
 "lo": 934,
 "modelled": 3006,
 "residential": true,
-"scaled": 1819,
+"scaled": 1364,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -4821,7 +4821,7 @@
 "lo": 1070,
 "modelled": 2834,
 "residential": true,
-"scaled": 1664,
+"scaled": 1248,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4832,7 +4832,7 @@
 "lo": 981,
 "modelled": 2834,
 "residential": true,
-"scaled": 1699,
+"scaled": 1274,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -4843,7 +4843,7 @@
 "lo": 1254,
 "modelled": 3288,
 "residential": true,
-"scaled": 1971,
+"scaled": 1478,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4854,7 +4854,7 @@
 "lo": 669,
 "modelled": 2400,
 "residential": true,
-"scaled": 1359,
+"scaled": 1019,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4865,7 +4865,7 @@
 "lo": 1034,
 "modelled": 2866,
 "residential": true,
-"scaled": 1787,
+"scaled": 1340,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -4876,7 +4876,7 @@
 "lo": 1306,
 "modelled": 3178,
 "residential": true,
-"scaled": 1981,
+"scaled": 1486,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4897,7 +4897,7 @@
 "lo": 1042,
 "modelled": 3178,
 "residential": true,
-"scaled": 1963,
+"scaled": 1473,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -4908,7 +4908,7 @@
 "lo": 371,
 "modelled": 1236,
 "residential": true,
-"scaled": 668,
+"scaled": 501,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -4919,7 +4919,7 @@
 "lo": 195,
 "modelled": 495,
 "residential": true,
-"scaled": 271,
+"scaled": 203,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -4930,7 +4930,7 @@
 "lo": 188,
 "modelled": 440,
 "residential": true,
-"scaled": 259,
+"scaled": 194,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -4941,7 +4941,7 @@
 "lo": 382,
 "modelled": 889,
 "residential": true,
-"scaled": 486,
+"scaled": 365,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -4952,7 +4952,7 @@
 "lo": 272,
 "modelled": 732,
 "residential": true,
-"scaled": 410,
+"scaled": 308,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -4963,7 +4963,7 @@
 "lo": 400,
 "modelled": 1272,
 "residential": true,
-"scaled": 697,
+"scaled": 523,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -5034,7 +5034,7 @@
 "lo": 400,
 "modelled": 1252,
 "residential": true,
-"scaled": 675,
+"scaled": 506,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5045,7 +5045,7 @@
 "lo": 378,
 "modelled": 1192,
 "residential": true,
-"scaled": 647,
+"scaled": 485,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5056,7 +5056,7 @@
 "lo": 384,
 "modelled": 1159,
 "residential": true,
-"scaled": 631,
+"scaled": 473,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5067,7 +5067,7 @@
 "lo": 243,
 "modelled": 813,
 "residential": true,
-"scaled": 440,
+"scaled": 330,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5078,7 +5078,7 @@
 "lo": 251,
 "modelled": 904,
 "residential": true,
-"scaled": 491,
+"scaled": 368,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5089,7 +5089,7 @@
 "lo": 252,
 "modelled": 627,
 "residential": true,
-"scaled": 348,
+"scaled": 261,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5100,7 +5100,7 @@
 "lo": 193,
 "modelled": 618,
 "residential": true,
-"scaled": 331,
+"scaled": 248,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5131,7 +5131,7 @@
 "lo": 254,
 "modelled": 579,
 "residential": true,
-"scaled": 333,
+"scaled": 250,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5142,7 +5142,7 @@
 "lo": 254,
 "modelled": 544,
 "residential": true,
-"scaled": 313,
+"scaled": 235,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5153,7 +5153,7 @@
 "lo": 366,
 "modelled": 1115,
 "residential": true,
-"scaled": 614,
+"scaled": 461,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5174,7 +5174,7 @@
 "lo": 320,
 "modelled": 1255,
 "residential": true,
-"scaled": 662,
+"scaled": 497,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5185,7 +5185,7 @@
 "lo": 353,
 "modelled": 853,
 "residential": true,
-"scaled": 443,
+"scaled": 333,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -5336,7 +5336,7 @@
 "lo": 305,
 "modelled": 996,
 "residential": true,
-"scaled": 602,
+"scaled": 451,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5347,7 +5347,7 @@
 "lo": 153,
 "modelled": 856,
 "residential": true,
-"scaled": 511,
+"scaled": 383,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -5358,7 +5358,7 @@
 "lo": 193,
 "modelled": 388,
 "residential": true,
-"scaled": 210,
+"scaled": 157,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5369,7 +5369,7 @@
 "lo": 195,
 "modelled": 451,
 "residential": true,
-"scaled": 244,
+"scaled": 183,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5380,7 +5380,7 @@
 "lo": 199,
 "modelled": 470,
 "residential": true,
-"scaled": 254,
+"scaled": 191,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5391,7 +5391,7 @@
 "lo": 343,
 "modelled": 868,
 "residential": true,
-"scaled": 451,
+"scaled": 338,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5412,7 +5412,7 @@
 "lo": 836,
 "modelled": 2716,
 "residential": true,
-"scaled": 1663,
+"scaled": 1247,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -5423,7 +5423,7 @@
 "lo": 1034,
 "modelled": 3120,
 "residential": true,
-"scaled": 1832,
+"scaled": 1374,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -5434,7 +5434,7 @@
 "lo": 804,
 "modelled": 2716,
 "residential": true,
-"scaled": 1637,
+"scaled": 1228,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5445,7 +5445,7 @@
 "lo": 1075,
 "modelled": 2950,
 "residential": true,
-"scaled": 1802,
+"scaled": 1351,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5456,7 +5456,7 @@
 "lo": 806,
 "modelled": 2475,
 "residential": true,
-"scaled": 1450,
+"scaled": 1088,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5467,7 +5467,7 @@
 "lo": 800,
 "modelled": 2805,
 "residential": true,
-"scaled": 1733,
+"scaled": 1300,
 "src": "SFMTA count, 3 days, own peak hour, 24-hour figure rejected"
 },
 {
@@ -5488,7 +5488,7 @@
 "lo": 530,
 "modelled": 1798,
 "residential": true,
-"scaled": 864,
+"scaled": 648,
 "src": "SFMTA count, 2 days, 24-hour count x K, other direction from the next block, same days"
 },
 {
@@ -5499,7 +5499,7 @@
 "lo": 520,
 "modelled": 1842,
 "residential": true,
-"scaled": 896,
+"scaled": 672,
 "src": "SFMTA count, 2 days, 24-hour count x K, other direction from the next block, same days"
 },
 {
@@ -5510,7 +5510,7 @@
 "lo": 258,
 "modelled": 808,
 "residential": true,
-"scaled": 438,
+"scaled": 329,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -5621,7 +5621,7 @@
 "lo": 200,
 "modelled": 483,
 "residential": true,
-"scaled": 258,
+"scaled": 194,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5632,7 +5632,7 @@
 "lo": 846,
 "modelled": 3020,
 "residential": true,
-"scaled": 1773,
+"scaled": 1330,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5643,7 +5643,7 @@
 "lo": 995,
 "modelled": 3759,
 "residential": true,
-"scaled": 2207,
+"scaled": 1655,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5654,7 +5654,7 @@
 "lo": 1173,
 "modelled": 4309,
 "residential": true,
-"scaled": 2530,
+"scaled": 1897,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5665,7 +5665,7 @@
 "lo": 796,
 "modelled": 2152,
 "residential": true,
-"scaled": 1194,
+"scaled": 896,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -5676,7 +5676,7 @@
 "lo": 1185,
 "modelled": 3479,
 "residential": true,
-"scaled": 2149,
+"scaled": 1612,
 "src": "SFMTA count, 3 days, own peak hour, 24-hour figure rejected"
 },
 {
@@ -5687,7 +5687,7 @@
 "lo": 382,
 "modelled": 1258,
 "residential": true,
-"scaled": 686,
+"scaled": 515,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5718,7 +5718,7 @@
 "lo": 585,
 "modelled": 1460,
 "residential": true,
-"scaled": 744,
+"scaled": 558,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5729,7 +5729,7 @@
 "lo": 585,
 "modelled": 1460,
 "residential": true,
-"scaled": 744,
+"scaled": 558,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5740,7 +5740,7 @@
 "lo": 368,
 "modelled": 1069,
 "residential": true,
-"scaled": 578,
+"scaled": 433,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5751,7 +5751,7 @@
 "lo": 243,
 "modelled": 794,
 "residential": true,
-"scaled": 431,
+"scaled": 323,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -5812,7 +5812,7 @@
 "lo": 202,
 "modelled": 569,
 "residential": true,
-"scaled": 305,
+"scaled": 228,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5823,7 +5823,7 @@
 "lo": 191,
 "modelled": 557,
 "residential": true,
-"scaled": 298,
+"scaled": 224,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -5834,7 +5834,7 @@
 "lo": 461,
 "modelled": 1410,
 "residential": true,
-"scaled": 721,
+"scaled": 541,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -5845,7 +5845,7 @@
 "lo": 466,
 "modelled": 931,
 "residential": true,
-"scaled": 511,
+"scaled": 383,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -5856,7 +5856,7 @@
 "lo": 410,
 "modelled": 870,
 "residential": true,
-"scaled": 477,
+"scaled": 358,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -5867,7 +5867,7 @@
 "lo": 455,
 "modelled": 922,
 "residential": true,
-"scaled": 507,
+"scaled": 380,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -5878,7 +5878,7 @@
 "lo": 455,
 "modelled": 1103,
 "residential": true,
-"scaled": 593,
+"scaled": 444,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -5889,7 +5889,7 @@
 "lo": 377,
 "modelled": 839,
 "residential": true,
-"scaled": 460,
+"scaled": 345,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -5900,7 +5900,7 @@
 "lo": 196,
 "modelled": 566,
 "residential": true,
-"scaled": 303,
+"scaled": 227,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -5931,7 +5931,7 @@
 "lo": 536,
 "modelled": 2153,
 "residential": true,
-"scaled": 1131,
+"scaled": 848,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5942,7 +5942,7 @@
 "lo": 531,
 "modelled": 1603,
 "residential": true,
-"scaled": 793,
+"scaled": 595,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5953,7 +5953,7 @@
 "lo": 480,
 "modelled": 1382,
 "residential": true,
-"scaled": 722,
+"scaled": 541,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -5964,7 +5964,7 @@
 "lo": 595,
 "modelled": 1600,
 "residential": true,
-"scaled": 792,
+"scaled": 594,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -5975,7 +5975,7 @@
 "lo": 444,
 "modelled": 1441,
 "residential": true,
-"scaled": 738,
+"scaled": 553,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -5986,7 +5986,7 @@
 "lo": 251,
 "modelled": 762,
 "residential": true,
-"scaled": 410,
+"scaled": 308,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -5997,7 +5997,7 @@
 "lo": 243,
 "modelled": 737,
 "residential": true,
-"scaled": 396,
+"scaled": 297,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -6008,7 +6008,7 @@
 "lo": 193,
 "modelled": 505,
 "residential": true,
-"scaled": 276,
+"scaled": 207,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6019,7 +6019,7 @@
 "lo": 193,
 "modelled": 544,
 "residential": true,
-"scaled": 297,
+"scaled": 223,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6030,7 +6030,7 @@
 "lo": 323,
 "modelled": 544,
 "residential": true,
-"scaled": 297,
+"scaled": 223,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -6041,7 +6041,7 @@
 "lo": 320,
 "modelled": 628,
 "residential": true,
-"scaled": 343,
+"scaled": 257,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -6052,7 +6052,7 @@
 "lo": 519,
 "modelled": 1539,
 "residential": true,
-"scaled": 773,
+"scaled": 580,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -6063,7 +6063,7 @@
 "lo": 836,
 "modelled": 3064,
 "residential": true,
-"scaled": 1663,
+"scaled": 1248,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -6074,7 +6074,7 @@
 "lo": 892,
 "modelled": 3078,
 "residential": true,
-"scaled": 1671,
+"scaled": 1253,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6085,7 +6085,7 @@
 "lo": 958,
 "modelled": 1939,
 "residential": true,
-"scaled": 1033,
+"scaled": 775,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6096,7 +6096,7 @@
 "lo": 780,
 "modelled": 1838,
 "residential": true,
-"scaled": 976,
+"scaled": 732,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6107,7 +6107,7 @@
 "lo": 520,
 "modelled": 1593,
 "residential": true,
-"scaled": 831,
+"scaled": 623,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6118,7 +6118,7 @@
 "lo": 574,
 "modelled": 1845,
 "residential": true,
-"scaled": 973,
+"scaled": 730,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6129,7 +6129,7 @@
 "lo": 147,
 "modelled": 565,
 "residential": true,
-"scaled": 302,
+"scaled": 226,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -6140,7 +6140,7 @@
 "lo": 521,
 "modelled": 1413,
 "residential": true,
-"scaled": 729,
+"scaled": 547,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6151,7 +6151,7 @@
 "lo": 252,
 "modelled": 531,
 "residential": true,
-"scaled": 284,
+"scaled": 213,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6162,7 +6162,7 @@
 "lo": 144,
 "modelled": 360,
 "residential": true,
-"scaled": 192,
+"scaled": 144,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -6173,7 +6173,7 @@
 "lo": 186,
 "modelled": 934,
 "residential": true,
-"scaled": 569,
+"scaled": 426,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6184,7 +6184,7 @@
 "lo": 251,
 "modelled": 570,
 "residential": true,
-"scaled": 312,
+"scaled": 234,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6225,7 +6225,7 @@
 "lo": 852,
 "modelled": 2406,
 "residential": true,
-"scaled": 1379,
+"scaled": 1034,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6236,7 +6236,7 @@
 "lo": 1034,
 "modelled": 2587,
 "residential": true,
-"scaled": 1535,
+"scaled": 1151,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6247,7 +6247,7 @@
 "lo": 341,
 "modelled": 638,
 "residential": true,
-"scaled": 348,
+"scaled": 261,
 "src": "Telraam 9000005038, median of 79 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 75 days counted all 24 hours"
 },
 {
@@ -6258,7 +6258,7 @@
 "lo": 1012,
 "modelled": 3134,
 "residential": true,
-"scaled": 1934,
+"scaled": 1450,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -6269,7 +6269,7 @@
 "lo": 866,
 "modelled": 2951,
 "residential": true,
-"scaled": 1821,
+"scaled": 1366,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6280,7 +6280,7 @@
 "lo": 836,
 "modelled": 2988,
 "residential": true,
-"scaled": 1844,
+"scaled": 1383,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6291,7 +6291,7 @@
 "lo": 778,
 "modelled": 1976,
 "residential": true,
-"scaled": 1032,
+"scaled": 774,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6302,7 +6302,7 @@
 "lo": 318,
 "modelled": 1013,
 "residential": true,
-"scaled": 575,
+"scaled": 431,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6313,7 +6313,7 @@
 "lo": 243,
 "modelled": 964,
 "residential": true,
-"scaled": 585,
+"scaled": 439,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -6364,7 +6364,7 @@
 "lo": 514,
 "modelled": 1308,
 "residential": true,
-"scaled": 695,
+"scaled": 521,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6375,7 +6375,7 @@
 "lo": 514,
 "modelled": 1272,
 "residential": true,
-"scaled": 683,
+"scaled": 512,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6386,7 +6386,7 @@
 "lo": 520,
 "modelled": 1877,
 "residential": true,
-"scaled": 922,
+"scaled": 691,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6397,7 +6397,7 @@
 "lo": 410,
 "modelled": 1256,
 "residential": true,
-"scaled": 677,
+"scaled": 508,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6408,7 +6408,7 @@
 "lo": 371,
 "modelled": 945,
 "residential": true,
-"scaled": 514,
+"scaled": 385,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6419,7 +6419,7 @@
 "lo": 368,
 "modelled": 777,
 "residential": true,
-"scaled": 420,
+"scaled": 315,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6430,7 +6430,7 @@
 "lo": 473,
 "modelled": 1183,
 "residential": true,
-"scaled": 639,
+"scaled": 479,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6441,7 +6441,7 @@
 "lo": 351,
 "modelled": 943,
 "residential": true,
-"scaled": 498,
+"scaled": 373,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -6452,7 +6452,7 @@
 "lo": 715,
 "modelled": 2650,
 "residential": true,
-"scaled": 1544,
+"scaled": 1158,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -6463,7 +6463,7 @@
 "lo": 1063,
 "modelled": 2558,
 "residential": true,
-"scaled": 1520,
+"scaled": 1140,
 "src": "SFMTA count, 2 days, 24-hour count x K, one direction counted, doubled"
 },
 {
@@ -6474,7 +6474,7 @@
 "lo": 150,
 "modelled": 336,
 "residential": true,
-"scaled": 179,
+"scaled": 135,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -6485,7 +6485,7 @@
 "lo": 144,
 "modelled": 280,
 "residential": true,
-"scaled": 150,
+"scaled": 112,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -6496,7 +6496,7 @@
 "lo": 248,
 "modelled": 700,
 "residential": true,
-"scaled": 377,
+"scaled": 283,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -6507,7 +6507,7 @@
 "lo": 263,
 "modelled": 700,
 "residential": true,
-"scaled": 377,
+"scaled": 283,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -6518,7 +6518,7 @@
 "lo": 1114,
 "modelled": 3945,
 "residential": true,
-"scaled": 2245,
+"scaled": 1684,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6529,7 +6529,7 @@
 "lo": 1285,
 "modelled": 4335,
 "residential": true,
-"scaled": 2545,
+"scaled": 1909,
 "src": "Telraam 9000009466, median of 79 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 74 days counted all 24 hours"
 },
 {
@@ -6570,7 +6570,7 @@
 "lo": 475,
 "modelled": 681,
 "residential": true,
-"scaled": 382,
+"scaled": 286,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -6581,7 +6581,7 @@
 "lo": 565,
 "modelled": 1960,
 "residential": true,
-"scaled": 1044,
+"scaled": 783,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -6592,7 +6592,7 @@
 "lo": 461,
 "modelled": 1286,
 "residential": true,
-"scaled": 706,
+"scaled": 529,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -6603,7 +6603,7 @@
 "lo": 444,
 "modelled": 634,
 "residential": true,
-"scaled": 353,
+"scaled": 264,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -6614,7 +6614,7 @@
 "lo": 408,
 "modelled": 712,
 "residential": true,
-"scaled": 377,
+"scaled": 283,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -6625,7 +6625,7 @@
 "lo": 394,
 "modelled": 708,
 "residential": true,
-"scaled": 375,
+"scaled": 281,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -6636,7 +6636,7 @@
 "lo": 363,
 "modelled": 639,
 "residential": true,
-"scaled": 339,
+"scaled": 254,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -6647,7 +6647,7 @@
 "lo": 341,
 "modelled": 610,
 "residential": true,
-"scaled": 324,
+"scaled": 243,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -6658,7 +6658,7 @@
 "lo": 349,
 "modelled": 610,
 "residential": true,
-"scaled": 324,
+"scaled": 243,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -6669,7 +6669,7 @@
 "lo": 628,
 "modelled": 1423,
 "residential": true,
-"scaled": 747,
+"scaled": 560,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -6680,7 +6680,7 @@
 "lo": 701,
 "modelled": 1511,
 "residential": true,
-"scaled": 778,
+"scaled": 584,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -6691,7 +6691,7 @@
 "lo": 783,
 "modelled": 1960,
 "residential": true,
-"scaled": 1034,
+"scaled": 776,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -6722,7 +6722,7 @@
 "lo": 746,
 "modelled": 1916,
 "residential": true,
-"scaled": 1000,
+"scaled": 750,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6733,7 +6733,7 @@
 "lo": 201,
 "modelled": 550,
 "residential": true,
-"scaled": 301,
+"scaled": 225,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -6744,7 +6744,7 @@
 "lo": 164,
 "modelled": 553,
 "residential": true,
-"scaled": 302,
+"scaled": 227,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -6755,7 +6755,7 @@
 "lo": 990,
 "modelled": 2716,
 "residential": true,
-"scaled": 1606,
+"scaled": 1204,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -6776,7 +6776,7 @@
 "lo": 527,
 "modelled": 1721,
 "residential": true,
-"scaled": 828,
+"scaled": 621,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6787,7 +6787,7 @@
 "lo": 527,
 "modelled": 1839,
 "residential": true,
-"scaled": 907,
+"scaled": 680,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6818,7 +6818,7 @@
 "lo": 312,
 "modelled": 1206,
 "residential": true,
-"scaled": 656,
+"scaled": 492,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6839,7 +6839,7 @@
 "lo": 399,
 "modelled": 1328,
 "residential": true,
-"scaled": 701,
+"scaled": 526,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6850,7 +6850,7 @@
 "lo": 196,
 "modelled": 710,
 "residential": true,
-"scaled": 376,
+"scaled": 282,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6861,7 +6861,7 @@
 "lo": 416,
 "modelled": 1204,
 "residential": true,
-"scaled": 642,
+"scaled": 482,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6872,7 +6872,7 @@
 "lo": 447,
 "modelled": 1581,
 "residential": true,
-"scaled": 807,
+"scaled": 606,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -6903,7 +6903,7 @@
 "lo": 294,
 "modelled": 708,
 "residential": true,
-"scaled": 375,
+"scaled": 281,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -6934,7 +6934,7 @@
 "lo": 250,
 "modelled": 704,
 "residential": true,
-"scaled": 392,
+"scaled": 294,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -6945,7 +6945,7 @@
 "lo": 243,
 "modelled": 744,
 "residential": true,
-"scaled": 420,
+"scaled": 315,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -6956,7 +6956,7 @@
 "lo": 251,
 "modelled": 732,
 "residential": true,
-"scaled": 413,
+"scaled": 310,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -6967,7 +6967,7 @@
 "lo": 195,
 "modelled": 460,
 "residential": true,
-"scaled": 246,
+"scaled": 184,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7098,7 +7098,7 @@
 "lo": 655,
 "modelled": 2078,
 "residential": true,
-"scaled": 1081,
+"scaled": 811,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7109,7 +7109,7 @@
 "lo": 682,
 "modelled": 1633,
 "residential": true,
-"scaled": 809,
+"scaled": 607,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7190,7 +7190,7 @@
 "lo": 430,
 "modelled": 1259,
 "residential": true,
-"scaled": 695,
+"scaled": 521,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7221,7 +7221,7 @@
 "lo": 193,
 "modelled": 708,
 "residential": true,
-"scaled": 396,
+"scaled": 297,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7232,7 +7232,7 @@
 "lo": 367,
 "modelled": 943,
 "residential": true,
-"scaled": 529,
+"scaled": 397,
 "src": "SFMTA count, 2 days, 24-hour count x K; own peak hour"
 },
 {
@@ -7243,7 +7243,7 @@
 "lo": 357,
 "modelled": 956,
 "residential": true,
-"scaled": 537,
+"scaled": 402,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7254,7 +7254,7 @@
 "lo": 221,
 "modelled": 2376,
 "residential": true,
-"scaled": 1313,
+"scaled": 985,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7265,7 +7265,7 @@
 "lo": 202,
 "modelled": 1969,
 "residential": true,
-"scaled": 989,
+"scaled": 742,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7276,7 +7276,7 @@
 "lo": 584,
 "modelled": 2220,
 "residential": true,
-"scaled": 1185,
+"scaled": 889,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7287,7 +7287,7 @@
 "lo": 582,
 "modelled": 1939,
 "residential": true,
-"scaled": 966,
+"scaled": 725,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7298,7 +7298,7 @@
 "lo": 623,
 "modelled": 1652,
 "residential": true,
-"scaled": 833,
+"scaled": 625,
 "src": "SFMTA count, 3 days, own peak hour"
 },
 {
@@ -7309,7 +7309,7 @@
 "lo": 249,
 "modelled": 850,
 "residential": true,
-"scaled": 506,
+"scaled": 380,
 "src": "SFMTA count, 3 days, own peak hour"
 },
 {
@@ -7320,7 +7320,7 @@
 "lo": 320,
 "modelled": 924,
 "residential": true,
-"scaled": 505,
+"scaled": 379,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7331,7 +7331,7 @@
 "lo": 201,
 "modelled": 472,
 "residential": true,
-"scaled": 261,
+"scaled": 196,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7342,7 +7342,7 @@
 "lo": 507,
 "modelled": 925,
 "residential": true,
-"scaled": 491,
+"scaled": 369,
 "src": "Telraam 9000005718, median of 45 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-29, day = peak / its own peak share on 30 days counted all 24 hours"
 },
 {
@@ -7353,7 +7353,7 @@
 "lo": 443,
 "modelled": 918,
 "residential": true,
-"scaled": 488,
+"scaled": 366,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7374,7 +7374,7 @@
 "lo": 760,
 "modelled": 2033,
 "residential": true,
-"scaled": 1112,
+"scaled": 834,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7385,7 +7385,7 @@
 "lo": 480,
 "modelled": 1306,
 "residential": true,
-"scaled": 690,
+"scaled": 517,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7396,7 +7396,7 @@
 "lo": 444,
 "modelled": 1259,
 "residential": true,
-"scaled": 671,
+"scaled": 503,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7407,7 +7407,7 @@
 "lo": 574,
 "modelled": 1866,
 "residential": true,
-"scaled": 948,
+"scaled": 711,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7418,7 +7418,7 @@
 "lo": 251,
 "modelled": 720,
 "residential": true,
-"scaled": 396,
+"scaled": 297,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7429,7 +7429,7 @@
 "lo": 251,
 "modelled": 823,
 "residential": true,
-"scaled": 451,
+"scaled": 338,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7440,7 +7440,7 @@
 "lo": 1123,
 "modelled": 2930,
 "residential": true,
-"scaled": 1668,
+"scaled": 1251,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7451,7 +7451,7 @@
 "lo": 933,
 "modelled": 2513,
 "residential": true,
-"scaled": 1376,
+"scaled": 1032,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7462,7 +7462,7 @@
 "lo": 543,
 "modelled": 1686,
 "residential": true,
-"scaled": 854,
+"scaled": 641,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7473,7 +7473,7 @@
 "lo": 836,
 "modelled": 2166,
 "residential": true,
-"scaled": 1171,
+"scaled": 878,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7594,7 +7594,7 @@
 "lo": 706,
 "modelled": 1760,
 "residential": true,
-"scaled": 851,
+"scaled": 638,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7695,7 +7695,7 @@
 "lo": 195,
 "modelled": 663,
 "residential": true,
-"scaled": 362,
+"scaled": 272,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7706,7 +7706,7 @@
 "lo": 108,
 "modelled": 615,
 "residential": true,
-"scaled": 356,
+"scaled": 267,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7717,7 +7717,7 @@
 "lo": 349,
 "modelled": 1097,
 "residential": true,
-"scaled": 594,
+"scaled": 445,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7728,7 +7728,7 @@
 "lo": 247,
 "modelled": 582,
 "residential": true,
-"scaled": 311,
+"scaled": 233,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7739,7 +7739,7 @@
 "lo": 471,
 "modelled": 1328,
 "residential": true,
-"scaled": 722,
+"scaled": 541,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7750,7 +7750,7 @@
 "lo": 758,
 "modelled": 1960,
 "residential": true,
-"scaled": 1026,
+"scaled": 770,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7761,7 +7761,7 @@
 "lo": 548,
 "modelled": 1078,
 "residential": true,
-"scaled": 584,
+"scaled": 438,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7802,7 +7802,7 @@
 "lo": 252,
 "modelled": 1016,
 "residential": true,
-"scaled": 575,
+"scaled": 431,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7813,7 +7813,7 @@
 "lo": 475,
 "modelled": 986,
 "residential": true,
-"scaled": 550,
+"scaled": 413,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7824,7 +7824,7 @@
 "lo": 664,
 "modelled": 1498,
 "residential": true,
-"scaled": 760,
+"scaled": 570,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7835,7 +7835,7 @@
 "lo": 598,
 "modelled": 1505,
 "residential": true,
-"scaled": 762,
+"scaled": 571,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7846,7 +7846,7 @@
 "lo": 396,
 "modelled": 956,
 "residential": true,
-"scaled": 536,
+"scaled": 402,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -7857,7 +7857,7 @@
 "lo": 303,
 "modelled": 945,
 "residential": true,
-"scaled": 475,
+"scaled": 356,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -7868,7 +7868,7 @@
 "lo": 249,
 "modelled": 957,
 "residential": true,
-"scaled": 581,
+"scaled": 436,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7889,7 +7889,7 @@
 "lo": 378,
 "modelled": 966,
 "residential": true,
-"scaled": 526,
+"scaled": 394,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7900,7 +7900,7 @@
 "lo": 393,
 "modelled": 948,
 "residential": true,
-"scaled": 516,
+"scaled": 387,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7911,7 +7911,7 @@
 "lo": 324,
 "modelled": 736,
 "residential": true,
-"scaled": 412,
+"scaled": 309,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -7922,7 +7922,7 @@
 "lo": 534,
 "modelled": 1259,
 "residential": true,
-"scaled": 688,
+"scaled": 516,
 "src": "Telraam 9000010042, median of 32 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 30 days counted all 24 hours"
 },
 {
@@ -7933,7 +7933,7 @@
 "lo": 668,
 "modelled": 1884,
 "residential": true,
-"scaled": 934,
+"scaled": 700,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -7944,7 +7944,7 @@
 "lo": 833,
 "modelled": 1930,
 "residential": true,
-"scaled": 967,
+"scaled": 725,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -8045,7 +8045,7 @@
 "lo": 321,
 "modelled": 784,
 "residential": true,
-"scaled": 406,
+"scaled": 304,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -8076,7 +8076,7 @@
 "lo": 522,
 "modelled": 1563,
 "residential": true,
-"scaled": 778,
+"scaled": 584,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -8087,7 +8087,7 @@
 "lo": 521,
 "modelled": 1448,
 "residential": true,
-"scaled": 740,
+"scaled": 555,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -8138,7 +8138,7 @@
 "lo": 154,
 "modelled": 856,
 "residential": true,
-"scaled": 511,
+"scaled": 383,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -8149,7 +8149,7 @@
 "lo": 1024,
 "modelled": 3050,
 "residential": true,
-"scaled": 1865,
+"scaled": 1399,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -8160,7 +8160,7 @@
 "lo": 1084,
 "modelled": 3752,
 "residential": true,
-"scaled": 2318,
+"scaled": 1738,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -8201,7 +8201,7 @@
 "lo": 144,
 "modelled": 343,
 "residential": true,
-"scaled": 186,
+"scaled": 139,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -8232,7 +8232,7 @@
 "lo": 522,
 "modelled": 1207,
 "residential": true,
-"scaled": 714,
+"scaled": 535,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8243,7 +8243,7 @@
 "lo": 559,
 "modelled": 1394,
 "residential": true,
-"scaled": 774,
+"scaled": 581,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8254,7 +8254,7 @@
 "lo": 475,
 "modelled": 1024,
 "residential": true,
-"scaled": 617,
+"scaled": 463,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8265,7 +8265,7 @@
 "lo": 475,
 "modelled": 1122,
 "residential": true,
-"scaled": 669,
+"scaled": 502,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8276,7 +8276,7 @@
 "lo": 393,
 "modelled": 1068,
 "residential": true,
-"scaled": 640,
+"scaled": 480,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8287,7 +8287,7 @@
 "lo": 855,
 "modelled": 2162,
 "residential": true,
-"scaled": 1159,
+"scaled": 870,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -8298,7 +8298,7 @@
 "lo": 690,
 "modelled": 1900,
 "residential": true,
-"scaled": 1011,
+"scaled": 758,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -8309,7 +8309,7 @@
 "lo": 608,
 "modelled": 1538,
 "residential": true,
-"scaled": 822,
+"scaled": 616,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -8380,7 +8380,7 @@
 "lo": 574,
 "modelled": 1601,
 "residential": true,
-"scaled": 799,
+"scaled": 599,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -8391,7 +8391,7 @@
 "lo": 472,
 "modelled": 1396,
 "residential": true,
-"scaled": 734,
+"scaled": 550,
 "src": "Telraam 9000009961, median of 74 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-17, day = peak / its own peak share on 70 days counted all 24 hours"
 },
 {
@@ -8412,7 +8412,7 @@
 "lo": 125,
 "modelled": 492,
 "residential": true,
-"scaled": 263,
+"scaled": 198,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -8423,7 +8423,7 @@
 "lo": 299,
 "modelled": 885,
 "residential": true,
-"scaled": 532,
+"scaled": 399,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -8434,7 +8434,7 @@
 "lo": 662,
 "modelled": 1422,
 "residential": true,
-"scaled": 735,
+"scaled": 551,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -8445,7 +8445,7 @@
 "lo": 728,
 "modelled": 1985,
 "residential": true,
-"scaled": 1043,
+"scaled": 782,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -8456,7 +8456,7 @@
 "lo": 798,
 "modelled": 2118,
 "residential": true,
-"scaled": 1161,
+"scaled": 871,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -8467,7 +8467,7 @@
 "lo": 690,
 "modelled": 2014,
 "residential": true,
-"scaled": 1080,
+"scaled": 810,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -8558,7 +8558,7 @@
 "lo": 680,
 "modelled": 1769,
 "residential": true,
-"scaled": 891,
+"scaled": 668,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8569,7 +8569,7 @@
 "lo": 712,
 "modelled": 1771,
 "residential": true,
-"scaled": 892,
+"scaled": 669,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8580,7 +8580,7 @@
 "lo": 660,
 "modelled": 1649,
 "residential": true,
-"scaled": 826,
+"scaled": 620,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8591,7 +8591,7 @@
 "lo": 695,
 "modelled": 1943,
 "residential": true,
-"scaled": 1021,
+"scaled": 766,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8622,7 +8622,7 @@
 "lo": 110,
 "modelled": 663,
 "residential": true,
-"scaled": 362,
+"scaled": 272,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8653,7 +8653,7 @@
 "lo": 199,
 "modelled": 971,
 "residential": true,
-"scaled": 529,
+"scaled": 397,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -8664,7 +8664,7 @@
 "lo": 545,
 "modelled": 1414,
 "residential": true,
-"scaled": 714,
+"scaled": 536,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -8685,7 +8685,7 @@
 "lo": 967,
 "modelled": 2071,
 "residential": true,
-"scaled": 1072,
+"scaled": 804,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -8766,7 +8766,7 @@
 "lo": 164,
 "modelled": 406,
 "residential": true,
-"scaled": 217,
+"scaled": 163,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -8807,7 +8807,7 @@
 "lo": 636,
 "modelled": 2248,
 "residential": true,
-"scaled": 1206,
+"scaled": 904,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -8908,7 +8908,7 @@
 "lo": 534,
 "modelled": 1290,
 "residential": true,
-"scaled": 698,
+"scaled": 524,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -8919,7 +8919,7 @@
 "lo": 666,
 "modelled": 1420,
 "residential": true,
-"scaled": 741,
+"scaled": 556,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9030,7 +9030,7 @@
 "lo": 144,
 "modelled": 500,
 "residential": true,
-"scaled": 270,
+"scaled": 203,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9041,7 +9041,7 @@
 "lo": 144,
 "modelled": 385,
 "residential": true,
-"scaled": 208,
+"scaled": 156,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9102,7 +9102,7 @@
 "lo": 376,
 "modelled": 966,
 "residential": true,
-"scaled": 525,
+"scaled": 393,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9113,7 +9113,7 @@
 "lo": 350,
 "modelled": 889,
 "residential": true,
-"scaled": 482,
+"scaled": 362,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9124,7 +9124,7 @@
 "lo": 514,
 "modelled": 1413,
 "residential": true,
-"scaled": 728,
+"scaled": 546,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -9135,7 +9135,7 @@
 "lo": 389,
 "modelled": 1066,
 "residential": true,
-"scaled": 576,
+"scaled": 432,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -9146,7 +9146,7 @@
 "lo": 267,
 "modelled": 702,
 "residential": true,
-"scaled": 378,
+"scaled": 284,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9157,7 +9157,7 @@
 "lo": 271,
 "modelled": 728,
 "residential": true,
-"scaled": 393,
+"scaled": 295,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9168,7 +9168,7 @@
 "lo": 212,
 "modelled": 592,
 "residential": true,
-"scaled": 317,
+"scaled": 238,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9309,7 +9309,7 @@
 "lo": 1037,
 "modelled": 2814,
 "residential": true,
-"scaled": 1719,
+"scaled": 1289,
 "src": "SFMTA count, 2 days, own peak hour, one direction counted, doubled"
 },
 {
@@ -9320,7 +9320,7 @@
 "lo": 461,
 "modelled": 675,
 "residential": true,
-"scaled": 374,
+"scaled": 281,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -9331,7 +9331,7 @@
 "lo": 463,
 "modelled": 921,
 "residential": true,
-"scaled": 534,
+"scaled": 401,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9342,7 +9342,7 @@
 "lo": 425,
 "modelled": 785,
 "residential": true,
-"scaled": 447,
+"scaled": 335,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -9353,7 +9353,7 @@
 "lo": 440,
 "modelled": 935,
 "residential": true,
-"scaled": 542,
+"scaled": 406,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -9364,7 +9364,7 @@
 "lo": 332,
 "modelled": 791,
 "residential": true,
-"scaled": 451,
+"scaled": 338,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9435,7 +9435,7 @@
 "lo": 463,
 "modelled": 1868,
 "residential": true,
-"scaled": 929,
+"scaled": 696,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9446,7 +9446,7 @@
 "lo": 1255,
 "modelled": 3562,
 "residential": true,
-"scaled": 2213,
+"scaled": 1660,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9457,7 +9457,7 @@
 "lo": 1305,
 "modelled": 3637,
 "residential": true,
-"scaled": 2260,
+"scaled": 1695,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9468,7 +9468,7 @@
 "lo": 1255,
 "modelled": 3564,
 "residential": true,
-"scaled": 2215,
+"scaled": 1661,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9479,7 +9479,7 @@
 "lo": 249,
 "modelled": 576,
 "residential": true,
-"scaled": 315,
+"scaled": 236,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9490,7 +9490,7 @@
 "lo": 199,
 "modelled": 599,
 "residential": true,
-"scaled": 328,
+"scaled": 246,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9501,7 +9501,7 @@
 "lo": 837,
 "modelled": 3759,
 "residential": true,
-"scaled": 2322,
+"scaled": 1742,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -9512,7 +9512,7 @@
 "lo": 938,
 "modelled": 2780,
 "residential": true,
-"scaled": 1712,
+"scaled": 1284,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -9523,7 +9523,7 @@
 "lo": 809,
 "modelled": 2956,
 "residential": true,
-"scaled": 1826,
+"scaled": 1370,
 "src": "SFMTA count, 1 day, 24-hour count x K, pandemic-era count"
 },
 {
@@ -9534,7 +9534,7 @@
 "lo": 928,
 "modelled": 2547,
 "residential": true,
-"scaled": 1511,
+"scaled": 1133,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9545,7 +9545,7 @@
 "lo": 751,
 "modelled": 1853,
 "residential": true,
-"scaled": 958,
+"scaled": 718,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9556,7 +9556,7 @@
 "lo": 706,
 "modelled": 1826,
 "residential": true,
-"scaled": 934,
+"scaled": 701,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -9607,7 +9607,7 @@
 "lo": 258,
 "modelled": 520,
 "residential": true,
-"scaled": 276,
+"scaled": 207,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9618,7 +9618,7 @@
 "lo": 668,
 "modelled": 1976,
 "residential": true,
-"scaled": 1054,
+"scaled": 791,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -9629,7 +9629,7 @@
 "lo": 657,
 "modelled": 2030,
 "residential": true,
-"scaled": 1085,
+"scaled": 813,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9640,7 +9640,7 @@
 "lo": 606,
 "modelled": 1976,
 "residential": true,
-"scaled": 1054,
+"scaled": 791,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -9651,7 +9651,7 @@
 "lo": 549,
 "modelled": 1521,
 "residential": true,
-"scaled": 814,
+"scaled": 611,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -9662,7 +9662,7 @@
 "lo": 606,
 "modelled": 1922,
 "residential": true,
-"scaled": 1024,
+"scaled": 768,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9683,7 +9683,7 @@
 "lo": 493,
 "modelled": 1857,
 "residential": true,
-"scaled": 987,
+"scaled": 740,
 "src": "Telraam 9000005474, median of 25 April to September Tue-Thu busiest hours, 2026-07-07 to 2026-09-30, day = peak / its own peak share on 12 days counted all 24 hours"
 },
 {
@@ -9694,7 +9694,7 @@
 "lo": 536,
 "modelled": 2358,
 "residential": true,
-"scaled": 1271,
+"scaled": 953,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9705,7 +9705,7 @@
 "lo": 194,
 "modelled": 525,
 "residential": true,
-"scaled": 281,
+"scaled": 211,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9716,7 +9716,7 @@
 "lo": 431,
 "modelled": 1252,
 "residential": true,
-"scaled": 672,
+"scaled": 504,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -9747,7 +9747,7 @@
 "lo": 363,
 "modelled": 1252,
 "residential": true,
-"scaled": 675,
+"scaled": 506,
 "src": "Telraam 9000005826, median of 78 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 73 days counted all 24 hours"
 },
 {
@@ -9758,7 +9758,7 @@
 "lo": 110,
 "modelled": 626,
 "residential": true,
-"scaled": 342,
+"scaled": 257,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -9819,7 +9819,7 @@
 "lo": 574,
 "modelled": 1670,
 "residential": true,
-"scaled": 821,
+"scaled": 615,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9830,7 +9830,7 @@
 "lo": 248,
 "modelled": 904,
 "residential": true,
-"scaled": 491,
+"scaled": 368,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9841,7 +9841,7 @@
 "lo": 248,
 "modelled": 892,
 "residential": true,
-"scaled": 484,
+"scaled": 363,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9852,7 +9852,7 @@
 "lo": 373,
 "modelled": 664,
 "residential": true,
-"scaled": 362,
+"scaled": 271,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9903,7 +9903,7 @@
 "lo": 758,
 "modelled": 1996,
 "residential": true,
-"scaled": 1055,
+"scaled": 792,
 "src": "Telraam 9000010405, median of 72 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 62 days counted all 24 hours"
 },
 {
@@ -9914,7 +9914,7 @@
 "lo": 549,
 "modelled": 1266,
 "residential": true,
-"scaled": 743,
+"scaled": 557,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9925,7 +9925,7 @@
 "lo": 556,
 "modelled": 1266,
 "residential": true,
-"scaled": 743,
+"scaled": 557,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9936,7 +9936,7 @@
 "lo": 569,
 "modelled": 1310,
 "residential": true,
-"scaled": 754,
+"scaled": 566,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -9947,7 +9947,7 @@
 "lo": 351,
 "modelled": 858,
 "residential": true,
-"scaled": 512,
+"scaled": 384,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -9958,7 +9958,7 @@
 "lo": 275,
 "modelled": 946,
 "residential": true,
-"scaled": 575,
+"scaled": 431,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9969,7 +9969,7 @@
 "lo": 582,
 "modelled": 1206,
 "residential": true,
-"scaled": 713,
+"scaled": 535,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9980,7 +9980,7 @@
 "lo": 549,
 "modelled": 1210,
 "residential": true,
-"scaled": 715,
+"scaled": 537,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -9991,7 +9991,7 @@
 "lo": 560,
 "modelled": 1272,
 "residential": true,
-"scaled": 745,
+"scaled": 558,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10002,7 +10002,7 @@
 "lo": 347,
 "modelled": 929,
 "residential": true,
-"scaled": 565,
+"scaled": 424,
 "src": "SFMTA count, 2 days, 24-hour count x K, one direction counted, doubled"
 },
 {
@@ -10013,7 +10013,7 @@
 "lo": 382,
 "modelled": 868,
 "residential": true,
-"scaled": 519,
+"scaled": 390,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -10024,7 +10024,7 @@
 "lo": 374,
 "modelled": 813,
 "residential": true,
-"scaled": 479,
+"scaled": 359,
 "src": "Telraam 9000005025, median of 19 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-05-13, day = peak / its own peak share on 15 days counted all 24 hours"
 },
 {
@@ -10035,7 +10035,7 @@
 "lo": 421,
 "modelled": 1103,
 "residential": true,
-"scaled": 659,
+"scaled": 494,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10046,7 +10046,7 @@
 "lo": 341,
 "modelled": 642,
 "residential": true,
-"scaled": 358,
+"scaled": 268,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -10057,7 +10057,7 @@
 "lo": 257,
 "modelled": 882,
 "residential": true,
-"scaled": 479,
+"scaled": 359,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10068,7 +10068,7 @@
 "lo": 366,
 "modelled": 1206,
 "residential": true,
-"scaled": 668,
+"scaled": 501,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10079,7 +10079,7 @@
 "lo": 322,
 "modelled": 1074,
 "residential": true,
-"scaled": 607,
+"scaled": 455,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10100,7 +10100,7 @@
 "lo": 106,
 "modelled": 407,
 "residential": true,
-"scaled": 230,
+"scaled": 172,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -10111,7 +10111,7 @@
 "lo": 291,
 "modelled": 665,
 "residential": true,
-"scaled": 374,
+"scaled": 280,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10122,7 +10122,7 @@
 "lo": 381,
 "modelled": 1067,
 "residential": true,
-"scaled": 640,
+"scaled": 480,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10133,7 +10133,7 @@
 "lo": 381,
 "modelled": 965,
 "residential": true,
-"scaled": 585,
+"scaled": 439,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10144,7 +10144,7 @@
 "lo": 243,
 "modelled": 808,
 "residential": true,
-"scaled": 416,
+"scaled": 312,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10155,7 +10155,7 @@
 "lo": 249,
 "modelled": 918,
 "residential": true,
-"scaled": 462,
+"scaled": 346,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10166,7 +10166,7 @@
 "lo": 243,
 "modelled": 828,
 "residential": true,
-"scaled": 425,
+"scaled": 318,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10177,7 +10177,7 @@
 "lo": 146,
 "modelled": 576,
 "residential": true,
-"scaled": 312,
+"scaled": 234,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10188,7 +10188,7 @@
 "lo": 228,
 "modelled": 682,
 "residential": true,
-"scaled": 362,
+"scaled": 272,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10199,7 +10199,7 @@
 "lo": 110,
 "modelled": 448,
 "residential": true,
-"scaled": 253,
+"scaled": 190,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10210,7 +10210,7 @@
 "lo": 556,
 "modelled": 1299,
 "residential": true,
-"scaled": 701,
+"scaled": 526,
 "src": "SFMTA count, 3 days, own peak hour"
 },
 {
@@ -10221,7 +10221,7 @@
 "lo": 303,
 "modelled": 618,
 "residential": true,
-"scaled": 346,
+"scaled": 259,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10242,7 +10242,7 @@
 "lo": 262,
 "modelled": 746,
 "residential": true,
-"scaled": 390,
+"scaled": 292,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10253,7 +10253,7 @@
 "lo": 410,
 "modelled": 1206,
 "residential": true,
-"scaled": 656,
+"scaled": 492,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10444,7 +10444,7 @@
 "lo": 233,
 "modelled": 1069,
 "residential": true,
-"scaled": 580,
+"scaled": 435,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -10455,7 +10455,7 @@
 "lo": 124,
 "modelled": 487,
 "residential": true,
-"scaled": 260,
+"scaled": 195,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10516,7 +10516,7 @@
 "lo": 429,
 "modelled": 1001,
 "residential": true,
-"scaled": 605,
+"scaled": 453,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10527,7 +10527,7 @@
 "lo": 433,
 "modelled": 1083,
 "residential": true,
-"scaled": 597,
+"scaled": 448,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -10538,7 +10538,7 @@
 "lo": 580,
 "modelled": 1372,
 "residential": true,
-"scaled": 730,
+"scaled": 548,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10549,7 +10549,7 @@
 "lo": 588,
 "modelled": 1439,
 "residential": true,
-"scaled": 761,
+"scaled": 571,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10590,7 +10590,7 @@
 "lo": 254,
 "modelled": 823,
 "residential": true,
-"scaled": 422,
+"scaled": 317,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10601,7 +10601,7 @@
 "lo": 275,
 "modelled": 1093,
 "residential": true,
-"scaled": 575,
+"scaled": 432,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10612,7 +10612,7 @@
 "lo": 383,
 "modelled": 1208,
 "residential": true,
-"scaled": 657,
+"scaled": 493,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -10633,7 +10633,7 @@
 "lo": 621,
 "modelled": 2334,
 "residential": true,
-"scaled": 1356,
+"scaled": 1017,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10644,7 +10644,7 @@
 "lo": 744,
 "modelled": 2501,
 "residential": true,
-"scaled": 1484,
+"scaled": 1113,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10655,7 +10655,7 @@
 "lo": 322,
 "modelled": 848,
 "residential": true,
-"scaled": 472,
+"scaled": 354,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10666,7 +10666,7 @@
 "lo": 110,
 "modelled": 495,
 "residential": true,
-"scaled": 279,
+"scaled": 210,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10697,7 +10697,7 @@
 "lo": 284,
 "modelled": 732,
 "residential": true,
-"scaled": 384,
+"scaled": 288,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10708,7 +10708,7 @@
 "lo": 393,
 "modelled": 2352,
 "residential": true,
-"scaled": 1300,
+"scaled": 975,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10719,7 +10719,7 @@
 "lo": 439,
 "modelled": 1270,
 "residential": true,
-"scaled": 698,
+"scaled": 523,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10730,7 +10730,7 @@
 "lo": 459,
 "modelled": 1288,
 "residential": true,
-"scaled": 704,
+"scaled": 528,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10741,7 +10741,7 @@
 "lo": 530,
 "modelled": 1310,
 "residential": true,
-"scaled": 712,
+"scaled": 534,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10752,7 +10752,7 @@
 "lo": 354,
 "modelled": 1026,
 "residential": true,
-"scaled": 568,
+"scaled": 426,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10763,7 +10763,7 @@
 "lo": 586,
 "modelled": 1742,
 "residential": true,
-"scaled": 856,
+"scaled": 642,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10774,7 +10774,7 @@
 "lo": 724,
 "modelled": 2377,
 "residential": true,
-"scaled": 1321,
+"scaled": 991,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10785,7 +10785,7 @@
 "lo": 356,
 "modelled": 924,
 "residential": true,
-"scaled": 491,
+"scaled": 368,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10796,7 +10796,7 @@
 "lo": 459,
 "modelled": 1073,
 "residential": true,
-"scaled": 581,
+"scaled": 436,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10807,7 +10807,7 @@
 "lo": 474,
 "modelled": 1024,
 "residential": true,
-"scaled": 551,
+"scaled": 413,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10818,7 +10818,7 @@
 "lo": 437,
 "modelled": 1002,
 "residential": true,
-"scaled": 538,
+"scaled": 403,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10829,7 +10829,7 @@
 "lo": 515,
 "modelled": 1001,
 "residential": true,
-"scaled": 537,
+"scaled": 403,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10840,7 +10840,7 @@
 "lo": 574,
 "modelled": 1710,
 "residential": true,
-"scaled": 830,
+"scaled": 622,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -10861,7 +10861,7 @@
 "lo": 836,
 "modelled": 2975,
 "residential": true,
-"scaled": 1747,
+"scaled": 1310,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10872,7 +10872,7 @@
 "lo": 801,
 "modelled": 2291,
 "residential": true,
-"scaled": 1243,
+"scaled": 932,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10883,7 +10883,7 @@
 "lo": 807,
 "modelled": 2298,
 "residential": true,
-"scaled": 1248,
+"scaled": 936,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10894,7 +10894,7 @@
 "lo": 836,
 "modelled": 2162,
 "residential": true,
-"scaled": 1147,
+"scaled": 860,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10905,7 +10905,7 @@
 "lo": 836,
 "modelled": 2938,
 "residential": true,
-"scaled": 1797,
+"scaled": 1347,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10916,7 +10916,7 @@
 "lo": 836,
 "modelled": 2362,
 "residential": true,
-"scaled": 1301,
+"scaled": 976,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10927,7 +10927,7 @@
 "lo": 653,
 "modelled": 1969,
 "residential": true,
-"scaled": 989,
+"scaled": 742,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -10938,7 +10938,7 @@
 "lo": 348,
 "modelled": 622,
 "residential": true,
-"scaled": 330,
+"scaled": 248,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10949,7 +10949,7 @@
 "lo": 366,
 "modelled": 1006,
 "residential": true,
-"scaled": 533,
+"scaled": 399,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10960,7 +10960,7 @@
 "lo": 253,
 "modelled": 758,
 "residential": true,
-"scaled": 439,
+"scaled": 329,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10971,7 +10971,7 @@
 "lo": 230,
 "modelled": 666,
 "residential": true,
-"scaled": 374,
+"scaled": 281,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -10982,7 +10982,7 @@
 "lo": 424,
 "modelled": 1074,
 "residential": true,
-"scaled": 644,
+"scaled": 483,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -10993,7 +10993,7 @@
 "lo": 549,
 "modelled": 1266,
 "residential": true,
-"scaled": 743,
+"scaled": 557,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11004,7 +11004,7 @@
 "lo": 364,
 "modelled": 732,
 "residential": true,
-"scaled": 385,
+"scaled": 289,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11055,7 +11055,7 @@
 "lo": 413,
 "modelled": 1024,
 "residential": true,
-"scaled": 569,
+"scaled": 427,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11086,7 +11086,7 @@
 "lo": 574,
 "modelled": 1889,
 "residential": true,
-"scaled": 940,
+"scaled": 705,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -11097,7 +11097,7 @@
 "lo": 423,
 "modelled": 1180,
 "residential": true,
-"scaled": 700,
+"scaled": 525,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -11108,7 +11108,7 @@
 "lo": 582,
 "modelled": 1266,
 "residential": true,
-"scaled": 743,
+"scaled": 557,
 "src": "SFMTA count, 3 days, own peak hour"
 },
 {
@@ -11139,7 +11139,7 @@
 "lo": 584,
 "modelled": 1930,
 "residential": true,
-"scaled": 1057,
+"scaled": 792,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11150,7 +11150,7 @@
 "lo": 444,
 "modelled": 1195,
 "residential": true,
-"scaled": 664,
+"scaled": 498,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11161,7 +11161,7 @@
 "lo": 395,
 "modelled": 932,
 "residential": true,
-"scaled": 538,
+"scaled": 403,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11182,7 +11182,7 @@
 "lo": 368,
 "modelled": 932,
 "residential": true,
-"scaled": 468,
+"scaled": 351,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11203,7 +11203,7 @@
 "lo": 206,
 "modelled": 557,
 "residential": true,
-"scaled": 301,
+"scaled": 226,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11214,7 +11214,7 @@
 "lo": 535,
 "modelled": 1027,
 "residential": true,
-"scaled": 530,
+"scaled": 397,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11225,7 +11225,7 @@
 "lo": 592,
 "modelled": 1451,
 "residential": true,
-"scaled": 761,
+"scaled": 571,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11246,7 +11246,7 @@
 "lo": 1153,
 "modelled": 4472,
 "residential": true,
-"scaled": 2626,
+"scaled": 1969,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11257,7 +11257,7 @@
 "lo": 1342,
 "modelled": 4593,
 "residential": true,
-"scaled": 2697,
+"scaled": 2022,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11268,7 +11268,7 @@
 "lo": 2021,
 "modelled": 4869,
 "residential": true,
-"scaled": 2859,
+"scaled": 2144,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -11279,7 +11279,7 @@
 "lo": 2471,
 "modelled": 7432,
 "residential": true,
-"scaled": 4363,
+"scaled": 3272,
 "src": "SFMTA count, 3 days, own peak hour"
 },
 {
@@ -11290,7 +11290,7 @@
 "lo": 1657,
 "modelled": 4635,
 "residential": true,
-"scaled": 2721,
+"scaled": 2041,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -11311,7 +11311,7 @@
 "lo": 1324,
 "modelled": 4285,
 "residential": true,
-"scaled": 2647,
+"scaled": 1985,
 "src": "SFMTA count, 2 days, own peak hour, 24-hour figure rejected"
 },
 {
@@ -11392,7 +11392,7 @@
 "lo": 377,
 "modelled": 566,
 "residential": true,
-"scaled": 301,
+"scaled": 226,
 "src": "Telraam 9000004855, median of 78 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 71 days counted all 24 hours"
 },
 {
@@ -11403,7 +11403,7 @@
 "lo": 847,
 "modelled": 2562,
 "residential": true,
-"scaled": 1463,
+"scaled": 1098,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -11414,7 +11414,7 @@
 "lo": 377,
 "modelled": 603,
 "residential": true,
-"scaled": 321,
+"scaled": 241,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11425,7 +11425,7 @@
 "lo": 377,
 "modelled": 601,
 "residential": true,
-"scaled": 320,
+"scaled": 240,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -11436,7 +11436,7 @@
 "lo": 377,
 "modelled": 601,
 "residential": true,
-"scaled": 320,
+"scaled": 240,
 "src": "Telraam 9000004947, median of 51 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / 0.100 (daylight-only camera)"
 },
 {
@@ -11447,7 +11447,7 @@
 "lo": 377,
 "modelled": 586,
 "residential": true,
-"scaled": 312,
+"scaled": 234,
 "src": "Telraam 9000005030, median of 66 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-01, day = peak / its own peak share on 65 days counted all 24 hours"
 },
 {
@@ -11458,7 +11458,7 @@
 "lo": 386,
 "modelled": 601,
 "residential": true,
-"scaled": 320,
+"scaled": 240,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11469,7 +11469,7 @@
 "lo": 377,
 "modelled": 669,
 "residential": true,
-"scaled": 358,
+"scaled": 269,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -11480,7 +11480,7 @@
 "lo": 354,
 "modelled": 606,
 "residential": true,
-"scaled": 325,
+"scaled": 244,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -11491,7 +11491,7 @@
 "lo": 619,
 "modelled": 1930,
 "residential": true,
-"scaled": 953,
+"scaled": 715,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -11502,7 +11502,7 @@
 "lo": 319,
 "modelled": 785,
 "residential": true,
-"scaled": 429,
+"scaled": 322,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -11513,7 +11513,7 @@
 "lo": 377,
 "modelled": 932,
 "residential": true,
-"scaled": 512,
+"scaled": 384,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -11524,7 +11524,7 @@
 "lo": 806,
 "modelled": 2578,
 "residential": true,
-"scaled": 1483,
+"scaled": 1112,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11535,7 +11535,7 @@
 "lo": 770,
 "modelled": 2802,
 "residential": true,
-"scaled": 1675,
+"scaled": 1257,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11546,7 +11546,7 @@
 "lo": 319,
 "modelled": 566,
 "residential": true,
-"scaled": 303,
+"scaled": 227,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -11557,7 +11557,7 @@
 "lo": 364,
 "modelled": 966,
 "residential": true,
-"scaled": 501,
+"scaled": 376,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11568,7 +11568,7 @@
 "lo": 352,
 "modelled": 937,
 "residential": true,
-"scaled": 483,
+"scaled": 363,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11619,7 +11619,7 @@
 "lo": 836,
 "modelled": 3784,
 "residential": true,
-"scaled": 2314,
+"scaled": 1735,
 "src": "SFMTA count, 3 days, own peak hour, 24-hour figure rejected"
 },
 {
@@ -11630,7 +11630,7 @@
 "lo": 836,
 "modelled": 3220,
 "residential": true,
-"scaled": 1969,
+"scaled": 1477,
 "src": "SFMTA count, 3 days, own peak hour, 24-hour figure rejected"
 },
 {
@@ -11641,7 +11641,7 @@
 "lo": 728,
 "modelled": 2113,
 "residential": true,
-"scaled": 1144,
+"scaled": 858,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11652,7 +11652,7 @@
 "lo": 144,
 "modelled": 483,
 "residential": true,
-"scaled": 261,
+"scaled": 196,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11663,7 +11663,7 @@
 "lo": 145,
 "modelled": 527,
 "residential": true,
-"scaled": 285,
+"scaled": 214,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11674,7 +11674,7 @@
 "lo": 144,
 "modelled": 350,
 "residential": true,
-"scaled": 189,
+"scaled": 142,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11685,7 +11685,7 @@
 "lo": 252,
 "modelled": 500,
 "residential": true,
-"scaled": 270,
+"scaled": 203,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -11696,7 +11696,7 @@
 "lo": 408,
 "modelled": 1104,
 "residential": true,
-"scaled": 587,
+"scaled": 440,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11707,7 +11707,7 @@
 "lo": 90,
 "modelled": 378,
 "residential": true,
-"scaled": 213,
+"scaled": 160,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11758,7 +11758,7 @@
 "lo": 1153,
 "modelled": 3668,
 "residential": true,
-"scaled": 2243,
+"scaled": 1682,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11769,7 +11769,7 @@
 "lo": 1082,
 "modelled": 3621,
 "residential": true,
-"scaled": 2214,
+"scaled": 1661,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11780,7 +11780,7 @@
 "lo": 275,
 "modelled": 949,
 "residential": true,
-"scaled": 477,
+"scaled": 358,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -11791,7 +11791,7 @@
 "lo": 374,
 "modelled": 852,
 "residential": true,
-"scaled": 443,
+"scaled": 332,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11802,7 +11802,7 @@
 "lo": 282,
 "modelled": 734,
 "residential": true,
-"scaled": 386,
+"scaled": 290,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -11823,7 +11823,7 @@
 "lo": 371,
 "modelled": 953,
 "residential": true,
-"scaled": 520,
+"scaled": 390,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11834,7 +11834,7 @@
 "lo": 384,
 "modelled": 976,
 "residential": true,
-"scaled": 532,
+"scaled": 399,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11845,7 +11845,7 @@
 "lo": 693,
 "modelled": 1652,
 "residential": true,
-"scaled": 810,
+"scaled": 607,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11856,7 +11856,7 @@
 "lo": 249,
 "modelled": 570,
 "residential": true,
-"scaled": 312,
+"scaled": 234,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11867,7 +11867,7 @@
 "lo": 267,
 "modelled": 603,
 "residential": true,
-"scaled": 331,
+"scaled": 248,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11878,7 +11878,7 @@
 "lo": 195,
 "modelled": 525,
 "residential": true,
-"scaled": 281,
+"scaled": 211,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -11889,7 +11889,7 @@
 "lo": 349,
 "modelled": 888,
 "residential": true,
-"scaled": 482,
+"scaled": 362,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11900,7 +11900,7 @@
 "lo": 319,
 "modelled": 664,
 "residential": true,
-"scaled": 362,
+"scaled": 271,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -11911,7 +11911,7 @@
 "lo": 145,
 "modelled": 540,
 "residential": true,
-"scaled": 317,
+"scaled": 238,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -11982,7 +11982,7 @@
 "lo": 371,
 "modelled": 1259,
 "residential": true,
-"scaled": 692,
+"scaled": 519,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -11993,7 +11993,7 @@
 "lo": 399,
 "modelled": 1249,
 "residential": true,
-"scaled": 688,
+"scaled": 516,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12004,7 +12004,7 @@
 "lo": 299,
 "modelled": 1024,
 "residential": true,
-"scaled": 584,
+"scaled": 438,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12015,7 +12015,7 @@
 "lo": 382,
 "modelled": 962,
 "residential": true,
-"scaled": 523,
+"scaled": 392,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12026,7 +12026,7 @@
 "lo": 830,
 "modelled": 1814,
 "residential": true,
-"scaled": 876,
+"scaled": 657,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -12037,7 +12037,7 @@
 "lo": 559,
 "modelled": 1368,
 "residential": true,
-"scaled": 717,
+"scaled": 538,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12048,7 +12048,7 @@
 "lo": 364,
 "modelled": 1122,
 "residential": true,
-"scaled": 609,
+"scaled": 457,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12059,7 +12059,7 @@
 "lo": 243,
 "modelled": 755,
 "residential": true,
-"scaled": 408,
+"scaled": 306,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12070,7 +12070,7 @@
 "lo": 511,
 "modelled": 1307,
 "residential": true,
-"scaled": 689,
+"scaled": 517,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12081,7 +12081,7 @@
 "lo": 990,
 "modelled": 3673,
 "residential": true,
-"scaled": 2246,
+"scaled": 1685,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -12152,7 +12152,7 @@
 "lo": 251,
 "modelled": 483,
 "residential": true,
-"scaled": 258,
+"scaled": 194,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12163,7 +12163,7 @@
 "lo": 252,
 "modelled": 772,
 "residential": true,
-"scaled": 417,
+"scaled": 313,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -12174,7 +12174,7 @@
 "lo": 705,
 "modelled": 1530,
 "residential": true,
-"scaled": 770,
+"scaled": 577,
 "src": "SFMTA count, 4 days, 24-hour count x K; own peak hour"
 },
 {
@@ -12185,7 +12185,7 @@
 "lo": 588,
 "modelled": 1470,
 "residential": true,
-"scaled": 751,
+"scaled": 563,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -12226,7 +12226,7 @@
 "lo": 369,
 "modelled": 1160,
 "residential": true,
-"scaled": 689,
+"scaled": 517,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -12237,7 +12237,7 @@
 "lo": 185,
 "modelled": 989,
 "residential": true,
-"scaled": 598,
+"scaled": 449,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12248,7 +12248,7 @@
 "lo": 153,
 "modelled": 868,
 "residential": true,
-"scaled": 519,
+"scaled": 390,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12259,7 +12259,7 @@
 "lo": 399,
 "modelled": 673,
 "residential": true,
-"scaled": 375,
+"scaled": 282,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -12270,7 +12270,7 @@
 "lo": 421,
 "modelled": 690,
 "residential": true,
-"scaled": 387,
+"scaled": 291,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -12281,7 +12281,7 @@
 "lo": 417,
 "modelled": 723,
 "residential": true,
-"scaled": 408,
+"scaled": 306,
 "src": "Telraam 9000008898, median of 68 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 68 days counted all 24 hours"
 },
 {
@@ -12292,7 +12292,7 @@
 "lo": 734,
 "modelled": 1986,
 "residential": true,
-"scaled": 1009,
+"scaled": 757,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -12303,7 +12303,7 @@
 "lo": 836,
 "modelled": 1884,
 "residential": true,
-"scaled": 934,
+"scaled": 700,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -12314,7 +12314,7 @@
 "lo": 1031,
 "modelled": 3277,
 "residential": true,
-"scaled": 2043,
+"scaled": 1532,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12335,7 +12335,7 @@
 "lo": 580,
 "modelled": 1904,
 "residential": true,
-"scaled": 966,
+"scaled": 724,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -12346,7 +12346,7 @@
 "lo": 382,
 "modelled": 1160,
 "residential": true,
-"scaled": 623,
+"scaled": 467,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12357,7 +12357,7 @@
 "lo": 382,
 "modelled": 1252,
 "residential": true,
-"scaled": 689,
+"scaled": 517,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12368,7 +12368,7 @@
 "lo": 602,
 "modelled": 1253,
 "residential": true,
-"scaled": 679,
+"scaled": 509,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12379,7 +12379,7 @@
 "lo": 560,
 "modelled": 1266,
 "residential": true,
-"scaled": 743,
+"scaled": 557,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -12390,7 +12390,7 @@
 "lo": 196,
 "modelled": 627,
 "residential": true,
-"scaled": 347,
+"scaled": 261,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -12401,7 +12401,7 @@
 "lo": 207,
 "modelled": 1236,
 "residential": true,
-"scaled": 729,
+"scaled": 547,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12412,7 +12412,7 @@
 "lo": 380,
 "modelled": 1267,
 "residential": true,
-"scaled": 743,
+"scaled": 557,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12423,7 +12423,7 @@
 "lo": 380,
 "modelled": 1227,
 "residential": true,
-"scaled": 724,
+"scaled": 543,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12434,7 +12434,7 @@
 "lo": 375,
 "modelled": 932,
 "residential": true,
-"scaled": 567,
+"scaled": 425,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12445,7 +12445,7 @@
 "lo": 153,
 "modelled": 466,
 "residential": true,
-"scaled": 255,
+"scaled": 191,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12456,7 +12456,7 @@
 "lo": 254,
 "modelled": 572,
 "residential": true,
-"scaled": 313,
+"scaled": 235,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12467,7 +12467,7 @@
 "lo": 887,
 "modelled": 2818,
 "residential": true,
-"scaled": 1698,
+"scaled": 1274,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12478,7 +12478,7 @@
 "lo": 254,
 "modelled": 1106,
 "residential": true,
-"scaled": 661,
+"scaled": 495,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12489,7 +12489,7 @@
 "lo": 742,
 "modelled": 2093,
 "residential": true,
-"scaled": 1085,
+"scaled": 813,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12500,7 +12500,7 @@
 "lo": 744,
 "modelled": 1983,
 "residential": true,
-"scaled": 1000,
+"scaled": 750,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12511,7 +12511,7 @@
 "lo": 657,
 "modelled": 1981,
 "residential": true,
-"scaled": 998,
+"scaled": 749,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12522,7 +12522,7 @@
 "lo": 198,
 "modelled": 489,
 "residential": true,
-"scaled": 268,
+"scaled": 201,
 "src": "SFMTA count, 2 days, 24-hour count x K; own peak hour"
 },
 {
@@ -12573,7 +12573,7 @@
 "lo": 320,
 "modelled": 628,
 "residential": true,
-"scaled": 333,
+"scaled": 250,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -12584,7 +12584,7 @@
 "lo": 235,
 "modelled": 520,
 "residential": true,
-"scaled": 278,
+"scaled": 209,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12595,7 +12595,7 @@
 "lo": 144,
 "modelled": 420,
 "residential": true,
-"scaled": 227,
+"scaled": 170,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12776,7 +12776,7 @@
 "lo": 810,
 "modelled": 2127,
 "residential": true,
-"scaled": 1165,
+"scaled": 874,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12787,7 +12787,7 @@
 "lo": 415,
 "modelled": 924,
 "residential": true,
-"scaled": 520,
+"scaled": 390,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -12798,7 +12798,7 @@
 "lo": 415,
 "modelled": 1134,
 "residential": true,
-"scaled": 622,
+"scaled": 467,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -12829,7 +12829,7 @@
 "lo": 400,
 "modelled": 1159,
 "residential": true,
-"scaled": 636,
+"scaled": 477,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -12840,7 +12840,7 @@
 "lo": 164,
 "modelled": 2352,
 "residential": true,
-"scaled": 1268,
+"scaled": 951,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12851,7 +12851,7 @@
 "lo": 212,
 "modelled": 460,
 "residential": true,
-"scaled": 252,
+"scaled": 189,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12862,7 +12862,7 @@
 "lo": 285,
 "modelled": 671,
 "residential": true,
-"scaled": 378,
+"scaled": 283,
 "src": "SFMTA count, 6 days, own peak hour"
 },
 {
@@ -12873,7 +12873,7 @@
 "lo": 281,
 "modelled": 728,
 "residential": true,
-"scaled": 418,
+"scaled": 313,
 "src": "SFMTA count, 6 days, own peak hour"
 },
 {
@@ -12884,7 +12884,7 @@
 "lo": 585,
 "modelled": 1600,
 "residential": true,
-"scaled": 810,
+"scaled": 608,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -12895,7 +12895,7 @@
 "lo": 252,
 "modelled": 1132,
 "residential": true,
-"scaled": 674,
+"scaled": 506,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -12906,7 +12906,7 @@
 "lo": 318,
 "modelled": 732,
 "residential": true,
-"scaled": 395,
+"scaled": 296,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -12917,7 +12917,7 @@
 "lo": 251,
 "modelled": 969,
 "residential": true,
-"scaled": 526,
+"scaled": 395,
 "src": "SFMTA count, 6 days, own peak hour"
 },
 {
@@ -12938,7 +12938,7 @@
 "lo": 199,
 "modelled": 544,
 "residential": true,
-"scaled": 297,
+"scaled": 223,
 "src": "SFMTA count, 6 days, own peak hour, one direction counted, doubled"
 },
 {
@@ -12949,7 +12949,7 @@
 "lo": 195,
 "modelled": 544,
 "residential": true,
-"scaled": 297,
+"scaled": 223,
 "src": "SFMTA count, 6 days, own peak hour, one direction counted, doubled"
 },
 {
@@ -12960,7 +12960,7 @@
 "lo": 192,
 "modelled": 530,
 "residential": true,
-"scaled": 284,
+"scaled": 213,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12971,7 +12971,7 @@
 "lo": 247,
 "modelled": 569,
 "residential": true,
-"scaled": 305,
+"scaled": 228,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -12982,7 +12982,7 @@
 "lo": 368,
 "modelled": 917,
 "residential": true,
-"scaled": 517,
+"scaled": 388,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -12993,7 +12993,7 @@
 "lo": 320,
 "modelled": 734,
 "residential": true,
-"scaled": 409,
+"scaled": 307,
 "src": "Telraam 9000005516, median of 61 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 19 days counted all 24 hours"
 },
 {
@@ -13004,7 +13004,7 @@
 "lo": 191,
 "modelled": 477,
 "residential": true,
-"scaled": 275,
+"scaled": 206,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -13115,7 +13115,7 @@
 "lo": 437,
 "modelled": 1145,
 "residential": true,
-"scaled": 626,
+"scaled": 469,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -13126,7 +13126,7 @@
 "lo": 244,
 "modelled": 627,
 "residential": true,
-"scaled": 347,
+"scaled": 260,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -13137,7 +13137,7 @@
 "lo": 515,
 "modelled": 1456,
 "residential": true,
-"scaled": 740,
+"scaled": 555,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -13148,7 +13148,7 @@
 "lo": 519,
 "modelled": 1608,
 "residential": true,
-"scaled": 837,
+"scaled": 628,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -13159,7 +13159,7 @@
 "lo": 696,
 "modelled": 1919,
 "residential": true,
-"scaled": 1027,
+"scaled": 770,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -13170,7 +13170,7 @@
 "lo": 628,
 "modelled": 1983,
 "residential": true,
-"scaled": 1074,
+"scaled": 806,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -13181,7 +13181,7 @@
 "lo": 579,
 "modelled": 1981,
 "residential": true,
-"scaled": 1073,
+"scaled": 805,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13202,7 +13202,7 @@
 "lo": 252,
 "modelled": 576,
 "residential": true,
-"scaled": 308,
+"scaled": 231,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13253,7 +13253,7 @@
 "lo": 294,
 "modelled": 816,
 "residential": true,
-"scaled": 442,
+"scaled": 331,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -13264,7 +13264,7 @@
 "lo": 312,
 "modelled": 870,
 "residential": true,
-"scaled": 472,
+"scaled": 354,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -13275,7 +13275,7 @@
 "lo": 322,
 "modelled": 906,
 "residential": true,
-"scaled": 492,
+"scaled": 369,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -13286,7 +13286,7 @@
 "lo": 323,
 "modelled": 762,
 "residential": true,
-"scaled": 411,
+"scaled": 308,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -13297,7 +13297,7 @@
 "lo": 377,
 "modelled": 1305,
 "residential": true,
-"scaled": 697,
+"scaled": 523,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -13308,7 +13308,7 @@
 "lo": 381,
 "modelled": 1072,
 "residential": true,
-"scaled": 582,
+"scaled": 437,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -13329,7 +13329,7 @@
 "lo": 836,
 "modelled": 2134,
 "residential": true,
-"scaled": 1156,
+"scaled": 867,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -13340,7 +13340,7 @@
 "lo": 836,
 "modelled": 2533,
 "residential": true,
-"scaled": 1488,
+"scaled": 1116,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -13351,7 +13351,7 @@
 "lo": 836,
 "modelled": 2520,
 "residential": true,
-"scaled": 1477,
+"scaled": 1107,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -13362,7 +13362,7 @@
 "lo": 842,
 "modelled": 2298,
 "residential": true,
-"scaled": 1289,
+"scaled": 967,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13373,7 +13373,7 @@
 "lo": 707,
 "modelled": 1914,
 "residential": true,
-"scaled": 985,
+"scaled": 738,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -13384,7 +13384,7 @@
 "lo": 320,
 "modelled": 686,
 "residential": true,
-"scaled": 388,
+"scaled": 291,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -13395,7 +13395,7 @@
 "lo": 541,
 "modelled": 1164,
 "residential": true,
-"scaled": 636,
+"scaled": 477,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -13446,7 +13446,7 @@
 "lo": 364,
 "modelled": 1204,
 "residential": true,
-"scaled": 650,
+"scaled": 487,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13457,7 +13457,7 @@
 "lo": 572,
 "modelled": 1158,
 "residential": true,
-"scaled": 626,
+"scaled": 469,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -13468,7 +13468,7 @@
 "lo": 252,
 "modelled": 569,
 "residential": true,
-"scaled": 328,
+"scaled": 246,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -13479,7 +13479,7 @@
 "lo": 275,
 "modelled": 825,
 "residential": true,
-"scaled": 445,
+"scaled": 334,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13490,7 +13490,7 @@
 "lo": 514,
 "modelled": 1282,
 "residential": true,
-"scaled": 702,
+"scaled": 527,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13501,7 +13501,7 @@
 "lo": 588,
 "modelled": 1900,
 "residential": true,
-"scaled": 949,
+"scaled": 711,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -13512,7 +13512,7 @@
 "lo": 415,
 "modelled": 1024,
 "residential": true,
-"scaled": 569,
+"scaled": 427,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13523,7 +13523,7 @@
 "lo": 524,
 "modelled": 1452,
 "residential": true,
-"scaled": 746,
+"scaled": 560,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -13534,7 +13534,7 @@
 "lo": 445,
 "modelled": 783,
 "residential": true,
-"scaled": 423,
+"scaled": 317,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -13545,7 +13545,7 @@
 "lo": 466,
 "modelled": 707,
 "residential": true,
-"scaled": 381,
+"scaled": 286,
 "src": "Telraam 9000006237, median of 79 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 74 days counted all 24 hours"
 },
 {
@@ -13556,7 +13556,7 @@
 "lo": 463,
 "modelled": 712,
 "residential": true,
-"scaled": 384,
+"scaled": 288,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -13567,7 +13567,7 @@
 "lo": 1037,
 "modelled": 3071,
 "residential": true,
-"scaled": 1748,
+"scaled": 1311,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -13598,7 +13598,7 @@
 "lo": 443,
 "modelled": 1266,
 "residential": true,
-"scaled": 690,
+"scaled": 518,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -13669,7 +13669,7 @@
 "lo": 946,
 "modelled": 2377,
 "residential": true,
-"scaled": 1321,
+"scaled": 991,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13680,7 +13680,7 @@
 "lo": 187,
 "modelled": 722,
 "residential": true,
-"scaled": 402,
+"scaled": 302,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -13721,7 +13721,7 @@
 "lo": 590,
 "modelled": 2351,
 "residential": true,
-"scaled": 1315,
+"scaled": 987,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13732,7 +13732,7 @@
 "lo": 556,
 "modelled": 2003,
 "residential": true,
-"scaled": 1062,
+"scaled": 797,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13743,7 +13743,7 @@
 "lo": 1650,
 "modelled": 4851,
 "residential": true,
-"scaled": 2848,
+"scaled": 2136,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13754,7 +13754,7 @@
 "lo": 760,
 "modelled": 2533,
 "residential": true,
-"scaled": 1453,
+"scaled": 1090,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13765,7 +13765,7 @@
 "lo": 638,
 "modelled": 1387,
 "residential": true,
-"scaled": 730,
+"scaled": 547,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -13776,7 +13776,7 @@
 "lo": 792,
 "modelled": 1853,
 "residential": true,
-"scaled": 959,
+"scaled": 719,
 "src": "SFMTA count, 3 days, own peak hour, 24-hour figure rejected"
 },
 {
@@ -13787,7 +13787,7 @@
 "lo": 579,
 "modelled": 1192,
 "residential": true,
-"scaled": 647,
+"scaled": 485,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -13798,7 +13798,7 @@
 "lo": 206,
 "modelled": 632,
 "residential": true,
-"scaled": 337,
+"scaled": 253,
 "src": "Telraam 9000011835, median of 19 April to September Tue-Thu busiest hours, 2026-08-11 to 2026-09-30, day = peak / its own peak share on 16 days counted all 24 hours"
 },
 {
@@ -13819,7 +13819,7 @@
 "lo": 191,
 "modelled": 483,
 "residential": true,
-"scaled": 264,
+"scaled": 198,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -13830,7 +13830,7 @@
 "lo": 717,
 "modelled": 2285,
 "residential": true,
-"scaled": 1318,
+"scaled": 989,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13841,7 +13841,7 @@
 "lo": 421,
 "modelled": 1585,
 "residential": true,
-"scaled": 853,
+"scaled": 640,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -13852,7 +13852,7 @@
 "lo": 395,
 "modelled": 1250,
 "residential": true,
-"scaled": 691,
+"scaled": 518,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -13863,7 +13863,7 @@
 "lo": 774,
 "modelled": 2387,
 "residential": true,
-"scaled": 1396,
+"scaled": 1047,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13874,7 +13874,7 @@
 "lo": 597,
 "modelled": 2369,
 "residential": true,
-"scaled": 1382,
+"scaled": 1037,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13885,7 +13885,7 @@
 "lo": 689,
 "modelled": 2684,
 "residential": true,
-"scaled": 1628,
+"scaled": 1221,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13906,7 +13906,7 @@
 "lo": 602,
 "modelled": 1394,
 "residential": true,
-"scaled": 724,
+"scaled": 543,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13917,7 +13917,7 @@
 "lo": 538,
 "modelled": 2470,
 "residential": true,
-"scaled": 1392,
+"scaled": 1044,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13928,7 +13928,7 @@
 "lo": 424,
 "modelled": 1971,
 "residential": true,
-"scaled": 991,
+"scaled": 743,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -13939,7 +13939,7 @@
 "lo": 371,
 "modelled": 861,
 "residential": true,
-"scaled": 467,
+"scaled": 350,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -13950,7 +13950,7 @@
 "lo": 1160,
 "modelled": 4334,
 "residential": true,
-"scaled": 2702,
+"scaled": 2027,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -13961,7 +13961,7 @@
 "lo": 845,
 "modelled": 2231,
 "residential": true,
-"scaled": 1258,
+"scaled": 943,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -13972,7 +13972,7 @@
 "lo": 1342,
 "modelled": 4280,
 "residential": true,
-"scaled": 2513,
+"scaled": 1885,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -13983,7 +13983,7 @@
 "lo": 1156,
 "modelled": 4187,
 "residential": true,
-"scaled": 2458,
+"scaled": 1844,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -13994,7 +13994,7 @@
 "lo": 523,
 "modelled": 1387,
 "residential": true,
-"scaled": 741,
+"scaled": 556,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -14005,7 +14005,7 @@
 "lo": 990,
 "modelled": 3118,
 "residential": true,
-"scaled": 1831,
+"scaled": 1373,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -14016,7 +14016,7 @@
 "lo": 518,
 "modelled": 1735,
 "residential": true,
-"scaled": 866,
+"scaled": 649,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -14037,7 +14037,7 @@
 "lo": 1167,
 "modelled": 2889,
 "residential": true,
-"scaled": 1795,
+"scaled": 1346,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -14048,7 +14048,7 @@
 "lo": 461,
 "modelled": 1251,
 "residential": true,
-"scaled": 684,
+"scaled": 513,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -14059,7 +14059,7 @@
 "lo": 469,
 "modelled": 698,
 "residential": true,
-"scaled": 389,
+"scaled": 292,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -14070,7 +14070,7 @@
 "lo": 1061,
 "modelled": 2406,
 "residential": true,
-"scaled": 1394,
+"scaled": 1045,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -14081,7 +14081,7 @@
 "lo": 461,
 "modelled": 847,
 "residential": true,
-"scaled": 471,
+"scaled": 353,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -14092,7 +14092,7 @@
 "lo": 742,
 "modelled": 1723,
 "residential": true,
-"scaled": 857,
+"scaled": 643,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -14103,7 +14103,7 @@
 "lo": 299,
 "modelled": 615,
 "residential": true,
-"scaled": 327,
+"scaled": 245,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -14114,7 +14114,7 @@
 "lo": 251,
 "modelled": 745,
 "residential": true,
-"scaled": 410,
+"scaled": 307,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -14155,7 +14155,7 @@
 "lo": 579,
 "modelled": 1548,
 "residential": true,
-"scaled": 793,
+"scaled": 595,
 "src": "SFMTA count, 1 day, 24-hour count x K, one direction counted, doubled"
 },
 {
@@ -14166,7 +14166,7 @@
 "lo": 589,
 "modelled": 1814,
 "residential": true,
-"scaled": 886,
+"scaled": 664,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -14187,7 +14187,7 @@
 "lo": 254,
 "modelled": 762,
 "residential": true,
-"scaled": 419,
+"scaled": 314,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -14198,7 +14198,7 @@
 "lo": 587,
 "modelled": 1368,
 "residential": true,
-"scaled": 717,
+"scaled": 538,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -14209,7 +14209,7 @@
 "lo": 360,
 "modelled": 1103,
 "residential": true,
-"scaled": 586,
+"scaled": 440,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -14330,7 +14330,7 @@
 "lo": 630,
 "modelled": 1983,
 "residential": true,
-"scaled": 1008,
+"scaled": 756,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -14361,7 +14361,7 @@
 "lo": 422,
 "modelled": 1260,
 "residential": true,
-"scaled": 689,
+"scaled": 516,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -14372,7 +14372,7 @@
 "lo": 514,
 "modelled": 1535,
 "residential": true,
-"scaled": 789,
+"scaled": 592,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -14383,7 +14383,7 @@
 "lo": 1080,
 "modelled": 3759,
 "residential": true,
-"scaled": 2336,
+"scaled": 1752,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -14394,7 +14394,7 @@
 "lo": 765,
 "modelled": 1779,
 "residential": true,
-"scaled": 905,
+"scaled": 679,
 "src": "SFMTA count, 3 days, own peak hour, 24-hour figure rejected"
 },
 {
@@ -14445,7 +14445,7 @@
 "lo": 194,
 "modelled": 622,
 "residential": true,
-"scaled": 351,
+"scaled": 263,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -14466,7 +14466,7 @@
 "lo": 521,
 "modelled": 1310,
 "residential": true,
-"scaled": 754,
+"scaled": 566,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -14477,7 +14477,7 @@
 "lo": 543,
 "modelled": 1520,
 "residential": true,
-"scaled": 804,
+"scaled": 603,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -14488,7 +14488,7 @@
 "lo": 386,
 "modelled": 1310,
 "residential": true,
-"scaled": 754,
+"scaled": 566,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -14519,7 +14519,7 @@
 "lo": 110,
 "modelled": 381,
 "residential": true,
-"scaled": 204,
+"scaled": 153,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -14610,7 +14610,7 @@
 "lo": 1194,
 "modelled": 3120,
 "residential": true,
-"scaled": 1886,
+"scaled": 1415,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -14621,7 +14621,7 @@
 "lo": 612,
 "modelled": 1540,
 "residential": true,
-"scaled": 767,
+"scaled": 575,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -14642,7 +14642,7 @@
 "lo": 195,
 "modelled": 483,
 "residential": true,
-"scaled": 273,
+"scaled": 205,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -14663,7 +14663,7 @@
 "lo": 606,
 "modelled": 2026,
 "residential": true,
-"scaled": 1041,
+"scaled": 781,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -14674,7 +14674,7 @@
 "lo": 595,
 "modelled": 1914,
 "residential": true,
-"scaled": 957,
+"scaled": 718,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -14685,7 +14685,7 @@
 "lo": 814,
 "modelled": 2599,
 "residential": true,
-"scaled": 1507,
+"scaled": 1130,
 "src": "SFMTA count, 1 day, own peak hour, one direction counted, doubled"
 },
 {
@@ -14696,7 +14696,7 @@
 "lo": 322,
 "modelled": 729,
 "residential": true,
-"scaled": 409,
+"scaled": 307,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -14727,7 +14727,7 @@
 "lo": 709,
 "modelled": 1906,
 "residential": true,
-"scaled": 951,
+"scaled": 713,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -14738,7 +14738,7 @@
 "lo": 574,
 "modelled": 1322,
 "residential": true,
-"scaled": 716,
+"scaled": 537,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -14749,7 +14749,7 @@
 "lo": 822,
 "modelled": 1727,
 "residential": true,
-"scaled": 851,
+"scaled": 639,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -14760,7 +14760,7 @@
 "lo": 355,
 "modelled": 1396,
 "residential": true,
-"scaled": 742,
+"scaled": 556,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -14771,7 +14771,7 @@
 "lo": 355,
 "modelled": 1351,
 "residential": true,
-"scaled": 726,
+"scaled": 545,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -14782,7 +14782,7 @@
 "lo": 371,
 "modelled": 932,
 "residential": true,
-"scaled": 468,
+"scaled": 351,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -14793,7 +14793,7 @@
 "lo": 426,
 "modelled": 1120,
 "residential": true,
-"scaled": 606,
+"scaled": 454,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -14804,7 +14804,7 @@
 "lo": 259,
 "modelled": 745,
 "residential": true,
-"scaled": 392,
+"scaled": 294,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -14815,7 +14815,7 @@
 "lo": 266,
 "modelled": 711,
 "residential": true,
-"scaled": 375,
+"scaled": 281,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -14846,7 +14846,7 @@
 "lo": 349,
 "modelled": 1490,
 "residential": true,
-"scaled": 774,
+"scaled": 580,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -14907,7 +14907,7 @@
 "lo": 582,
 "modelled": 1461,
 "residential": true,
-"scaled": 755,
+"scaled": 566,
 "src": "SFMTA count, 6 days, own peak hour"
 },
 {
@@ -14918,7 +14918,7 @@
 "lo": 577,
 "modelled": 1426,
 "residential": true,
-"scaled": 743,
+"scaled": 558,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -14929,7 +14929,7 @@
 "lo": 243,
 "modelled": 660,
 "residential": true,
-"scaled": 354,
+"scaled": 266,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -14940,7 +14940,7 @@
 "lo": 106,
 "modelled": 570,
 "residential": true,
-"scaled": 319,
+"scaled": 239,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -14981,7 +14981,7 @@
 "lo": 195,
 "modelled": 483,
 "residential": true,
-"scaled": 264,
+"scaled": 198,
 "src": "SFMTA count, 1 day, own peak hour, one direction counted, doubled"
 },
 {
@@ -14992,7 +14992,7 @@
 "lo": 382,
 "modelled": 1241,
 "residential": true,
-"scaled": 663,
+"scaled": 497,
 "src": "SFMTA count, 2 days, own peak hour, one direction counted, doubled"
 },
 {
@@ -15003,7 +15003,7 @@
 "lo": 390,
 "modelled": 1222,
 "residential": true,
-"scaled": 653,
+"scaled": 490,
 "src": "SFMTA count, 6 days, own peak hour, one direction counted, doubled"
 },
 {
@@ -15014,7 +15014,7 @@
 "lo": 1012,
 "modelled": 2834,
 "residential": true,
-"scaled": 1697,
+"scaled": 1273,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15045,7 +15045,7 @@
 "lo": 153,
 "modelled": 607,
 "residential": true,
-"scaled": 325,
+"scaled": 244,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -15056,7 +15056,7 @@
 "lo": 204,
 "modelled": 558,
 "residential": true,
-"scaled": 299,
+"scaled": 224,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -15067,7 +15067,7 @@
 "lo": 374,
 "modelled": 912,
 "residential": true,
-"scaled": 497,
+"scaled": 373,
 "src": "SFMTA count, 6 days, own peak hour"
 },
 {
@@ -15078,7 +15078,7 @@
 "lo": 252,
 "modelled": 702,
 "residential": true,
-"scaled": 382,
+"scaled": 286,
 "src": "SFMTA count, 6 days, own peak hour"
 },
 {
@@ -15089,7 +15089,7 @@
 "lo": 492,
 "modelled": 1382,
 "residential": true,
-"scaled": 772,
+"scaled": 579,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -15100,7 +15100,7 @@
 "lo": 384,
 "modelled": 1080,
 "residential": true,
-"scaled": 647,
+"scaled": 485,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -15111,7 +15111,7 @@
 "lo": 577,
 "modelled": 1864,
 "residential": true,
-"scaled": 991,
+"scaled": 743,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -15122,7 +15122,7 @@
 "lo": 252,
 "modelled": 1103,
 "residential": true,
-"scaled": 606,
+"scaled": 455,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15143,7 +15143,7 @@
 "lo": 363,
 "modelled": 1259,
 "residential": true,
-"scaled": 691,
+"scaled": 518,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -15154,7 +15154,7 @@
 "lo": 366,
 "modelled": 1333,
 "residential": true,
-"scaled": 726,
+"scaled": 545,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -15165,7 +15165,7 @@
 "lo": 351,
 "modelled": 928,
 "residential": true,
-"scaled": 564,
+"scaled": 423,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -15176,7 +15176,7 @@
 "lo": 319,
 "modelled": 856,
 "residential": true,
-"scaled": 511,
+"scaled": 383,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15187,7 +15187,7 @@
 "lo": 188,
 "modelled": 483,
 "residential": true,
-"scaled": 264,
+"scaled": 198,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -15198,7 +15198,7 @@
 "lo": 410,
 "modelled": 1142,
 "residential": true,
-"scaled": 624,
+"scaled": 468,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -15309,7 +15309,7 @@
 "lo": 531,
 "modelled": 1185,
 "residential": true,
-"scaled": 634,
+"scaled": 475,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -15320,7 +15320,7 @@
 "lo": 403,
 "modelled": 889,
 "residential": true,
-"scaled": 535,
+"scaled": 401,
 "src": "SFMTA count, 4 days, 24-hour count x K; own peak hour"
 },
 {
@@ -15331,7 +15331,7 @@
 "lo": 248,
 "modelled": 856,
 "residential": true,
-"scaled": 511,
+"scaled": 383,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -15342,7 +15342,7 @@
 "lo": 758,
 "modelled": 2000,
 "residential": true,
-"scaled": 1011,
+"scaled": 758,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -15353,7 +15353,7 @@
 "lo": 395,
 "modelled": 735,
 "residential": true,
-"scaled": 402,
+"scaled": 302,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -15364,7 +15364,7 @@
 "lo": 463,
 "modelled": 952,
 "residential": true,
-"scaled": 507,
+"scaled": 381,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -15375,7 +15375,7 @@
 "lo": 463,
 "modelled": 1263,
 "residential": true,
-"scaled": 697,
+"scaled": 523,
 "src": "Telraam 9000005336, median of 72 April to September Tue-Thu busiest hours, 2026-04-07 to 2026-09-30, day = peak / its own peak share on 44 days counted all 24 hours"
 },
 {
@@ -15386,7 +15386,7 @@
 "lo": 392,
 "modelled": 785,
 "residential": true,
-"scaled": 426,
+"scaled": 320,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -15397,7 +15397,7 @@
 "lo": 392,
 "modelled": 745,
 "residential": true,
-"scaled": 407,
+"scaled": 305,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -15408,7 +15408,7 @@
 "lo": 392,
 "modelled": 745,
 "residential": true,
-"scaled": 407,
+"scaled": 305,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -15419,7 +15419,7 @@
 "lo": 294,
 "modelled": 1093,
 "residential": true,
-"scaled": 592,
+"scaled": 444,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15430,7 +15430,7 @@
 "lo": 251,
 "modelled": 1236,
 "residential": true,
-"scaled": 729,
+"scaled": 547,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15441,7 +15441,7 @@
 "lo": 266,
 "modelled": 563,
 "residential": true,
-"scaled": 305,
+"scaled": 228,
 "src": "SFMTA count, 2 days, 24-hour count x K, one direction counted, doubled, pandemic-era count"
 },
 {
@@ -15452,7 +15452,7 @@
 "lo": 252,
 "modelled": 788,
 "residential": true,
-"scaled": 438,
+"scaled": 328,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -15463,7 +15463,7 @@
 "lo": 266,
 "modelled": 788,
 "residential": true,
-"scaled": 438,
+"scaled": 328,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -15474,7 +15474,7 @@
 "lo": 531,
 "modelled": 1258,
 "residential": true,
-"scaled": 671,
+"scaled": 503,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15485,7 +15485,7 @@
 "lo": 564,
 "modelled": 1259,
 "residential": true,
-"scaled": 671,
+"scaled": 503,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -15496,7 +15496,7 @@
 "lo": 251,
 "modelled": 573,
 "residential": true,
-"scaled": 313,
+"scaled": 235,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -15507,7 +15507,7 @@
 "lo": 831,
 "modelled": 2336,
 "residential": true,
-"scaled": 1280,
+"scaled": 960,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -15518,7 +15518,7 @@
 "lo": 235,
 "modelled": 520,
 "residential": true,
-"scaled": 278,
+"scaled": 208,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -15539,7 +15539,7 @@
 "lo": 282,
 "modelled": 1001,
 "residential": true,
-"scaled": 512,
+"scaled": 384,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -15550,7 +15550,7 @@
 "lo": 1028,
 "modelled": 2956,
 "residential": true,
-"scaled": 1837,
+"scaled": 1378,
 "src": "SFMTA count, 6 days, own peak hour"
 },
 {
@@ -15561,7 +15561,7 @@
 "lo": 1217,
 "modelled": 3220,
 "residential": true,
-"scaled": 2001,
+"scaled": 1501,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -15572,7 +15572,7 @@
 "lo": 1153,
 "modelled": 3050,
 "residential": true,
-"scaled": 1863,
+"scaled": 1397,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -15583,7 +15583,7 @@
 "lo": 1304,
 "modelled": 3243,
 "residential": true,
-"scaled": 1981,
+"scaled": 1486,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15594,7 +15594,7 @@
 "lo": 990,
 "modelled": 2802,
 "residential": true,
-"scaled": 1711,
+"scaled": 1284,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -15605,7 +15605,7 @@
 "lo": 1185,
 "modelled": 4399,
 "residential": true,
-"scaled": 2743,
+"scaled": 2057,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -15616,7 +15616,7 @@
 "lo": 1037,
 "modelled": 3762,
 "residential": true,
-"scaled": 2324,
+"scaled": 1743,
 "src": "SFMTA count, 3 days, own peak hour, 24-hour figure rejected"
 },
 {
@@ -15627,7 +15627,7 @@
 "lo": 144,
 "modelled": 335,
 "residential": true,
-"scaled": 179,
+"scaled": 134,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -15638,7 +15638,7 @@
 "lo": 148,
 "modelled": 484,
 "residential": true,
-"scaled": 265,
+"scaled": 198,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -15649,7 +15649,7 @@
 "lo": 573,
 "modelled": 1413,
 "residential": true,
-"scaled": 731,
+"scaled": 548,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15660,7 +15660,7 @@
 "lo": 574,
 "modelled": 1277,
 "residential": true,
-"scaled": 678,
+"scaled": 509,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15671,7 +15671,7 @@
 "lo": 378,
 "modelled": 1026,
 "residential": true,
-"scaled": 529,
+"scaled": 397,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -15682,7 +15682,7 @@
 "lo": 398,
 "modelled": 1078,
 "residential": true,
-"scaled": 565,
+"scaled": 424,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -15693,7 +15693,7 @@
 "lo": 90,
 "modelled": 540,
 "residential": true,
-"scaled": 288,
+"scaled": 216,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15704,7 +15704,7 @@
 "lo": 110,
 "modelled": 398,
 "residential": true,
-"scaled": 213,
+"scaled": 160,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -15715,7 +15715,7 @@
 "lo": 110,
 "modelled": 618,
 "residential": true,
-"scaled": 338,
+"scaled": 254,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -15726,7 +15726,7 @@
 "lo": 243,
 "modelled": 1024,
 "residential": true,
-"scaled": 555,
+"scaled": 417,
 "src": "SFMTA count, 3 days, own peak hour"
 },
 {
@@ -15737,7 +15737,7 @@
 "lo": 90,
 "modelled": 547,
 "residential": true,
-"scaled": 299,
+"scaled": 225,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -15748,7 +15748,7 @@
 "lo": 123,
 "modelled": 663,
 "residential": true,
-"scaled": 362,
+"scaled": 272,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -15759,7 +15759,7 @@
 "lo": 90,
 "modelled": 551,
 "residential": true,
-"scaled": 302,
+"scaled": 226,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -15770,7 +15770,7 @@
 "lo": 90,
 "modelled": 505,
 "residential": true,
-"scaled": 276,
+"scaled": 207,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -15781,7 +15781,7 @@
 "lo": 492,
 "modelled": 914,
 "residential": true,
-"scaled": 481,
+"scaled": 361,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -15792,7 +15792,7 @@
 "lo": 876,
 "modelled": 2333,
 "residential": true,
-"scaled": 1257,
+"scaled": 943,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -15803,7 +15803,7 @@
 "lo": 466,
 "modelled": 862,
 "residential": true,
-"scaled": 460,
+"scaled": 345,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -15814,7 +15814,7 @@
 "lo": 466,
 "modelled": 844,
 "residential": true,
-"scaled": 453,
+"scaled": 340,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -15825,7 +15825,7 @@
 "lo": 830,
 "modelled": 3120,
 "residential": true,
-"scaled": 1694,
+"scaled": 1270,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -15836,7 +15836,7 @@
 "lo": 523,
 "modelled": 862,
 "residential": true,
-"scaled": 460,
+"scaled": 345,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -15847,7 +15847,7 @@
 "lo": 836,
 "modelled": 3037,
 "residential": true,
-"scaled": 1649,
+"scaled": 1237,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -15858,7 +15858,7 @@
 "lo": 836,
 "modelled": 3037,
 "residential": true,
-"scaled": 1649,
+"scaled": 1237,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -15869,7 +15869,7 @@
 "lo": 461,
 "modelled": 1015,
 "residential": true,
-"scaled": 541,
+"scaled": 406,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -15880,7 +15880,7 @@
 "lo": 444,
 "modelled": 801,
 "residential": true,
-"scaled": 435,
+"scaled": 326,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -15891,7 +15891,7 @@
 "lo": 455,
 "modelled": 1009,
 "residential": true,
-"scaled": 547,
+"scaled": 410,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -15902,7 +15902,7 @@
 "lo": 538,
 "modelled": 1148,
 "residential": true,
-"scaled": 629,
+"scaled": 472,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -15913,7 +15913,7 @@
 "lo": 360,
 "modelled": 1092,
 "residential": true,
-"scaled": 602,
+"scaled": 451,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -16084,7 +16084,7 @@
 "lo": 324,
 "modelled": 744,
 "residential": true,
-"scaled": 400,
+"scaled": 300,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -16095,7 +16095,7 @@
 "lo": 379,
 "modelled": 935,
 "residential": true,
-"scaled": 509,
+"scaled": 381,
 "src": "Telraam 9000006120, median of 79 April to September Tue-Thu busiest hours, 2026-04-01 to 2026-09-30, day = peak / its own peak share on 77 days counted all 24 hours"
 },
 {
@@ -16106,7 +16106,7 @@
 "lo": 382,
 "modelled": 819,
 "residential": true,
-"scaled": 443,
+"scaled": 332,
 "src": "SFMTA Slow Streets evaluation 2023, weekday daily x K"
 },
 {
@@ -16117,7 +16117,7 @@
 "lo": 251,
 "modelled": 856,
 "residential": true,
-"scaled": 511,
+"scaled": 383,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -16128,7 +16128,7 @@
 "lo": 156,
 "modelled": 822,
 "residential": true,
-"scaled": 486,
+"scaled": 364,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -16149,7 +16149,7 @@
 "lo": 448,
 "modelled": 1151,
 "residential": true,
-"scaled": 613,
+"scaled": 460,
 "src": "SFMTA count, 1 day, 24-hour count x K, pandemic-era count"
 },
 {
@@ -16160,7 +16160,7 @@
 "lo": 687,
 "modelled": 1918,
 "residential": true,
-"scaled": 958,
+"scaled": 719,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -16171,7 +16171,7 @@
 "lo": 477,
 "modelled": 1143,
 "residential": true,
-"scaled": 680,
+"scaled": 510,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -16182,7 +16182,7 @@
 "lo": 164,
 "modelled": 352,
 "residential": true,
-"scaled": 195,
+"scaled": 146,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -16193,7 +16193,7 @@
 "lo": 150,
 "modelled": 308,
 "residential": true,
-"scaled": 170,
+"scaled": 128,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -16204,7 +16204,7 @@
 "lo": 399,
 "modelled": 1074,
 "residential": true,
-"scaled": 582,
+"scaled": 436,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -16215,7 +16215,7 @@
 "lo": 836,
 "modelled": 2930,
 "residential": true,
-"scaled": 1821,
+"scaled": 1366,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -16226,7 +16226,7 @@
 "lo": 1026,
 "modelled": 2967,
 "residential": true,
-"scaled": 1812,
+"scaled": 1359,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -16237,7 +16237,7 @@
 "lo": 847,
 "modelled": 2781,
 "residential": true,
-"scaled": 1693,
+"scaled": 1270,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -16248,7 +16248,7 @@
 "lo": 1084,
 "modelled": 3959,
 "residential": true,
-"scaled": 2418,
+"scaled": 1814,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -16259,7 +16259,7 @@
 "lo": 1255,
 "modelled": 3786,
 "residential": true,
-"scaled": 2312,
+"scaled": 1734,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -16270,7 +16270,7 @@
 "lo": 836,
 "modelled": 3064,
 "residential": true,
-"scaled": 1910,
+"scaled": 1433,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -16281,7 +16281,7 @@
 "lo": 807,
 "modelled": 2474,
 "residential": true,
-"scaled": 1460,
+"scaled": 1095,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -16292,7 +16292,7 @@
 "lo": 938,
 "modelled": 2831,
 "residential": true,
-"scaled": 1749,
+"scaled": 1312,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -16303,7 +16303,7 @@
 "lo": 1312,
 "modelled": 4003,
 "residential": true,
-"scaled": 2473,
+"scaled": 1855,
 "src": "SFMTA count, 3 days, own peak hour, 24-hour figure rejected"
 },
 {
@@ -16314,7 +16314,7 @@
 "lo": 218,
 "modelled": 528,
 "residential": true,
-"scaled": 282,
+"scaled": 212,
 "src": "SFMTA count, 2 days, 24-hour count x K; own peak hour"
 },
 {
@@ -16355,7 +16355,7 @@
 "lo": 258,
 "modelled": 946,
 "residential": true,
-"scaled": 514,
+"scaled": 386,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -16366,7 +16366,7 @@
 "lo": 349,
 "modelled": 682,
 "residential": true,
-"scaled": 367,
+"scaled": 275,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -16387,7 +16387,7 @@
 "lo": 518,
 "modelled": 1259,
 "residential": true,
-"scaled": 674,
+"scaled": 506,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -16588,7 +16588,7 @@
 "lo": 535,
 "modelled": 1517,
 "residential": true,
-"scaled": 796,
+"scaled": 597,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -16619,7 +16619,7 @@
 "lo": 361,
 "modelled": 1269,
 "residential": true,
-"scaled": 682,
+"scaled": 511,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -16630,7 +16630,7 @@
 "lo": 320,
 "modelled": 599,
 "residential": true,
-"scaled": 331,
+"scaled": 248,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -16641,7 +16641,7 @@
 "lo": 424,
 "modelled": 1074,
 "residential": true,
-"scaled": 592,
+"scaled": 444,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -16682,7 +16682,7 @@
 "lo": 848,
 "modelled": 2093,
 "residential": true,
-"scaled": 1094,
+"scaled": 821,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -16693,7 +16693,7 @@
 "lo": 728,
 "modelled": 1954,
 "residential": true,
-"scaled": 989,
+"scaled": 742,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -16704,7 +16704,7 @@
 "lo": 842,
 "modelled": 2338,
 "residential": true,
-"scaled": 1289,
+"scaled": 967,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -16715,7 +16715,7 @@
 "lo": 858,
 "modelled": 2684,
 "residential": true,
-"scaled": 1581,
+"scaled": 1186,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -16726,7 +16726,7 @@
 "lo": 195,
 "modelled": 495,
 "residential": true,
-"scaled": 265,
+"scaled": 199,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -16737,7 +16737,7 @@
 "lo": 351,
 "modelled": 679,
 "residential": true,
-"scaled": 361,
+"scaled": 271,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -16808,7 +16808,7 @@
 "lo": 416,
 "modelled": 1334,
 "residential": true,
-"scaled": 727,
+"scaled": 545,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -16889,7 +16889,7 @@
 "lo": 538,
 "modelled": 2157,
 "residential": true,
-"scaled": 1135,
+"scaled": 851,
 "src": "SFMTA count, 2 days, own peak hour, one direction counted, doubled"
 },
 {
@@ -16900,7 +16900,7 @@
 "lo": 521,
 "modelled": 1822,
 "residential": true,
-"scaled": 980,
+"scaled": 735,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -16911,7 +16911,7 @@
 "lo": 475,
 "modelled": 1616,
 "residential": true,
-"scaled": 868,
+"scaled": 651,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -16922,7 +16922,7 @@
 "lo": 321,
 "modelled": 788,
 "residential": true,
-"scaled": 408,
+"scaled": 306,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -16933,7 +16933,7 @@
 "lo": 393,
 "modelled": 924,
 "residential": true,
-"scaled": 464,
+"scaled": 348,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -16954,7 +16954,7 @@
 "lo": 517,
 "modelled": 964,
 "residential": true,
-"scaled": 585,
+"scaled": 439,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -16965,7 +16965,7 @@
 "lo": 382,
 "modelled": 980,
 "residential": true,
-"scaled": 593,
+"scaled": 445,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -16976,7 +16976,7 @@
 "lo": 188,
 "modelled": 525,
 "residential": true,
-"scaled": 281,
+"scaled": 211,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -16987,7 +16987,7 @@
 "lo": 213,
 "modelled": 850,
 "residential": true,
-"scaled": 455,
+"scaled": 341,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -16998,7 +16998,7 @@
 "lo": 309,
 "modelled": 1355,
 "residential": true,
-"scaled": 737,
+"scaled": 552,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17009,7 +17009,7 @@
 "lo": 496,
 "modelled": 1180,
 "residential": true,
-"scaled": 700,
+"scaled": 525,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17020,7 +17020,7 @@
 "lo": 873,
 "modelled": 3653,
 "residential": true,
-"scaled": 1983,
+"scaled": 1487,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17031,7 +17031,7 @@
 "lo": 754,
 "modelled": 1797,
 "residential": true,
-"scaled": 876,
+"scaled": 657,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17042,7 +17042,7 @@
 "lo": 718,
 "modelled": 1718,
 "residential": true,
-"scaled": 828,
+"scaled": 621,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17103,7 +17103,7 @@
 "lo": 164,
 "modelled": 495,
 "residential": true,
-"scaled": 271,
+"scaled": 203,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17114,7 +17114,7 @@
 "lo": 220,
 "modelled": 595,
 "residential": true,
-"scaled": 326,
+"scaled": 244,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17125,7 +17125,7 @@
 "lo": 154,
 "modelled": 399,
 "residential": true,
-"scaled": 218,
+"scaled": 164,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17136,7 +17136,7 @@
 "lo": 164,
 "modelled": 406,
 "residential": true,
-"scaled": 222,
+"scaled": 167,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17157,7 +17157,7 @@
 "lo": 800,
 "modelled": 2050,
 "residential": true,
-"scaled": 1125,
+"scaled": 843,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17168,7 +17168,7 @@
 "lo": 766,
 "modelled": 1966,
 "residential": true,
-"scaled": 1062,
+"scaled": 796,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17179,7 +17179,7 @@
 "lo": 440,
 "modelled": 1768,
 "residential": true,
-"scaled": 918,
+"scaled": 688,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17190,7 +17190,7 @@
 "lo": 312,
 "modelled": 728,
 "residential": true,
-"scaled": 405,
+"scaled": 303,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17271,7 +17271,7 @@
 "lo": 514,
 "modelled": 1889,
 "residential": true,
-"scaled": 1027,
+"scaled": 770,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17282,7 +17282,7 @@
 "lo": 549,
 "modelled": 2263,
 "residential": true,
-"scaled": 1302,
+"scaled": 976,
 "src": "SFMTA count, 4 days, 24-hour count x K"
 },
 {
@@ -17293,7 +17293,7 @@
 "lo": 356,
 "modelled": 828,
 "residential": true,
-"scaled": 431,
+"scaled": 324,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17304,7 +17304,7 @@
 "lo": 642,
 "modelled": 1458,
 "residential": true,
-"scaled": 747,
+"scaled": 560,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17315,7 +17315,7 @@
 "lo": 541,
 "modelled": 1308,
 "residential": true,
-"scaled": 697,
+"scaled": 523,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17326,7 +17326,7 @@
 "lo": 408,
 "modelled": 1159,
 "residential": true,
-"scaled": 634,
+"scaled": 476,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17337,7 +17337,7 @@
 "lo": 383,
 "modelled": 1002,
 "residential": true,
-"scaled": 558,
+"scaled": 419,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17378,7 +17378,7 @@
 "lo": 361,
 "modelled": 791,
 "residential": true,
-"scaled": 409,
+"scaled": 307,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17389,7 +17389,7 @@
 "lo": 765,
 "modelled": 2216,
 "residential": true,
-"scaled": 1237,
+"scaled": 927,
 "src": "SFMTA count, 1 day, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17400,7 +17400,7 @@
 "lo": 742,
 "modelled": 2164,
 "residential": true,
-"scaled": 1195,
+"scaled": 896,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17411,7 +17411,7 @@
 "lo": 752,
 "modelled": 2242,
 "residential": true,
-"scaled": 1258,
+"scaled": 943,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17422,7 +17422,7 @@
 "lo": 836,
 "modelled": 2864,
 "residential": true,
-"scaled": 1780,
+"scaled": 1335,
 "src": "SFMTA count, 2 days, 24-hour count x K, other direction from the next block, same days"
 },
 {
@@ -17433,7 +17433,7 @@
 "lo": 836,
 "modelled": 2812,
 "residential": true,
-"scaled": 1747,
+"scaled": 1311,
 "src": "SFMTA count, 2 days, 24-hour count x K, other direction from the next block, same days"
 },
 {
@@ -17444,7 +17444,7 @@
 "lo": 674,
 "modelled": 1976,
 "residential": true,
-"scaled": 1046,
+"scaled": 785,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -17475,7 +17475,7 @@
 "lo": 472,
 "modelled": 1158,
 "residential": true,
-"scaled": 649,
+"scaled": 486,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17486,7 +17486,7 @@
 "lo": 443,
 "modelled": 1140,
 "residential": true,
-"scaled": 640,
+"scaled": 480,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17497,7 +17497,7 @@
 "lo": 123,
 "modelled": 386,
 "residential": true,
-"scaled": 216,
+"scaled": 162,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17508,7 +17508,7 @@
 "lo": 391,
 "modelled": 1232,
 "residential": true,
-"scaled": 727,
+"scaled": 545,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17519,7 +17519,7 @@
 "lo": 584,
 "modelled": 2017,
 "residential": true,
-"scaled": 1026,
+"scaled": 769,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17530,7 +17530,7 @@
 "lo": 584,
 "modelled": 2216,
 "residential": true,
-"scaled": 1182,
+"scaled": 887,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17541,7 +17541,7 @@
 "lo": 356,
 "modelled": 861,
 "residential": true,
-"scaled": 514,
+"scaled": 386,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17552,7 +17552,7 @@
 "lo": 252,
 "modelled": 571,
 "residential": true,
-"scaled": 313,
+"scaled": 234,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17563,7 +17563,7 @@
 "lo": 249,
 "modelled": 576,
 "residential": true,
-"scaled": 315,
+"scaled": 236,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17574,7 +17574,7 @@
 "lo": 466,
 "modelled": 1567,
 "residential": true,
-"scaled": 844,
+"scaled": 633,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17585,7 +17585,7 @@
 "lo": 415,
 "modelled": 1237,
 "residential": true,
-"scaled": 684,
+"scaled": 513,
 "src": "SFMTA count, 2 days, 24-hour count x K, one direction counted, doubled"
 },
 {
@@ -17596,7 +17596,7 @@
 "lo": 509,
 "modelled": 1503,
 "residential": true,
-"scaled": 814,
+"scaled": 610,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17607,7 +17607,7 @@
 "lo": 509,
 "modelled": 1763,
 "residential": true,
-"scaled": 938,
+"scaled": 704,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17618,7 +17618,7 @@
 "lo": 275,
 "modelled": 856,
 "residential": true,
-"scaled": 464,
+"scaled": 348,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17629,7 +17629,7 @@
 "lo": 275,
 "modelled": 934,
 "residential": true,
-"scaled": 510,
+"scaled": 383,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17640,7 +17640,7 @@
 "lo": 257,
 "modelled": 848,
 "residential": true,
-"scaled": 461,
+"scaled": 346,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17651,7 +17651,7 @@
 "lo": 199,
 "modelled": 691,
 "residential": true,
-"scaled": 370,
+"scaled": 278,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17662,7 +17662,7 @@
 "lo": 984,
 "modelled": 3332,
 "residential": true,
-"scaled": 1956,
+"scaled": 1467,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17673,7 +17673,7 @@
 "lo": 1344,
 "modelled": 3759,
 "residential": true,
-"scaled": 2207,
+"scaled": 1655,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17724,7 +17724,7 @@
 "lo": 1169,
 "modelled": 4154,
 "residential": true,
-"scaled": 2566,
+"scaled": 1925,
 "src": "SFMTA count, 3 days, own peak hour, 24-hour figure rejected"
 },
 {
@@ -17735,7 +17735,7 @@
 "lo": 348,
 "modelled": 788,
 "residential": true,
-"scaled": 461,
+"scaled": 346,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17746,7 +17746,7 @@
 "lo": 556,
 "modelled": 1884,
 "residential": true,
-"scaled": 1001,
+"scaled": 751,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17757,7 +17757,7 @@
 "lo": 536,
 "modelled": 1608,
 "residential": true,
-"scaled": 837,
+"scaled": 628,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17788,7 +17788,7 @@
 "lo": 238,
 "modelled": 722,
 "residential": true,
-"scaled": 407,
+"scaled": 306,
 "src": "SFMTA count, 1 day, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17799,7 +17799,7 @@
 "lo": 265,
 "modelled": 664,
 "residential": true,
-"scaled": 356,
+"scaled": 267,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17830,7 +17830,7 @@
 "lo": 351,
 "modelled": 736,
 "residential": true,
-"scaled": 396,
+"scaled": 297,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17841,7 +17841,7 @@
 "lo": 353,
 "modelled": 736,
 "residential": true,
-"scaled": 396,
+"scaled": 297,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17852,7 +17852,7 @@
 "lo": 400,
 "modelled": 1268,
 "residential": true,
-"scaled": 678,
+"scaled": 508,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17863,7 +17863,7 @@
 "lo": 434,
 "modelled": 1310,
 "residential": true,
-"scaled": 692,
+"scaled": 519,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17874,7 +17874,7 @@
 "lo": 425,
 "modelled": 1222,
 "residential": true,
-"scaled": 656,
+"scaled": 492,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17895,7 +17895,7 @@
 "lo": 612,
 "modelled": 1524,
 "residential": true,
-"scaled": 805,
+"scaled": 604,
 "src": "SFMTA count, 1 day, 24-hour count x K"
 },
 {
@@ -17906,7 +17906,7 @@
 "lo": 252,
 "modelled": 850,
 "residential": true,
-"scaled": 489,
+"scaled": 366,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17917,7 +17917,7 @@
 "lo": 634,
 "modelled": 1526,
 "residential": true,
-"scaled": 816,
+"scaled": 612,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17928,7 +17928,7 @@
 "lo": 572,
 "modelled": 1327,
 "residential": true,
-"scaled": 723,
+"scaled": 542,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -17939,7 +17939,7 @@
 "lo": 836,
 "modelled": 2578,
 "residential": true,
-"scaled": 1397,
+"scaled": 1048,
 "src": "SFMTA count, 4 days, own peak hour"
 },
 {
@@ -17950,7 +17950,7 @@
 "lo": 969,
 "modelled": 2944,
 "residential": true,
-"scaled": 1598,
+"scaled": 1199,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -17961,7 +17961,7 @@
 "lo": 536,
 "modelled": 1459,
 "residential": true,
-"scaled": 754,
+"scaled": 566,
 "src": "SFMTA count, 1 day, own peak hour"
 },
 {
@@ -17972,7 +17972,7 @@
 "lo": 360,
 "modelled": 914,
 "residential": true,
-"scaled": 460,
+"scaled": 345,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -17983,7 +17983,7 @@
 "lo": 376,
 "modelled": 1396,
 "residential": true,
-"scaled": 717,
+"scaled": 538,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -18004,7 +18004,7 @@
 "lo": 144,
 "modelled": 472,
 "residential": true,
-"scaled": 255,
+"scaled": 192,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -18015,7 +18015,7 @@
 "lo": 144,
 "modelled": 440,
 "residential": true,
-"scaled": 238,
+"scaled": 179,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -18026,7 +18026,7 @@
 "lo": 144,
 "modelled": 495,
 "residential": true,
-"scaled": 268,
+"scaled": 201,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -18037,7 +18037,7 @@
 "lo": 144,
 "modelled": 426,
 "residential": true,
-"scaled": 230,
+"scaled": 173,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -18048,7 +18048,7 @@
 "lo": 144,
 "modelled": 426,
 "residential": true,
-"scaled": 230,
+"scaled": 173,
 "src": "SFMTA count, 2 days, 24-hour count x K"
 },
 {
@@ -18059,7 +18059,7 @@
 "lo": 96,
 "modelled": 194,
 "residential": true,
-"scaled": 105,
+"scaled": 79,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -18070,7 +18070,7 @@
 "lo": 202,
 "modelled": 573,
 "residential": true,
-"scaled": 310,
+"scaled": 232,
 "src": "SFMTA count, 2 days, own peak hour"
 },
 {
@@ -18081,7 +18081,7 @@
 "lo": 144,
 "modelled": 252,
 "residential": true,
-"scaled": 136,
+"scaled": 102,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -18092,7 +18092,7 @@
 "lo": 144,
 "modelled": 326,
 "residential": true,
-"scaled": 176,
+"scaled": 132,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -18103,7 +18103,7 @@
 "lo": 144,
 "modelled": 360,
 "residential": true,
-"scaled": 195,
+"scaled": 146,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 },
 {
@@ -18124,7 +18124,7 @@
 "lo": 199,
 "modelled": 640,
 "residential": true,
-"scaled": 344,
+"scaled": 258,
 "src": "SFMTA count, 2 days, 24-hour count x K, pandemic-era count"
 }
 ]

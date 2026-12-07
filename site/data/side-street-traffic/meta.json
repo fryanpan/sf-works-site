@@ -123,12 +123,12 @@
  },
  "data_updated": "2026-11-30",
  "injuries": {
-  "at_corners": 15271,
-  "count": 21447,
+  "at_corners": 15276,
+  "count": 21449,
   "from": "2021-01-01",
-  "mid_block": 6110,
-  "placed_on_a_block": 21381,
-  "source": "DataSF nwes-mmgh, via the Street Safety map's reads [DataSF nwes-mmgh \u2014 queried 2026-11-24]",
+  "mid_block": 6107,
+  "placed_on_a_block": 21383,
+  "source": "DataSF nwes-mmgh and dau3-4s8f, via the Street Safety map's reads [DataSF nwes-mmgh \u2014 queried 2026-11-24]",
   "to": "2026-10-31"
  },
  "main": {
@@ -203,7 +203,14 @@
    "r2_log": 0.46,
    "rmse_log": 0.695
   },
+  "extra_factor": 0.75,
   "grey_not_modelled": 465,
+  "held_out_shown": {
+   "median_estimate_over_count": 0.43,
+   "over_share": 0.126,
+   "over_share_counted_under_1000": 0.267,
+   "over_share_estimate_under_1000": 0.12
+  },
   "importance": {
    "arterial_ends": 0.0187,
    "btw_1mi": 0.0145,
@@ -339,7 +346,7 @@
   "over_with_ksi_or_corner": 265,
   "over_with_request": 215,
   "over_with_request_and_injury": 32,
-  "people_hurt": 1256,
+  "people_hurt": 1255,
   "requests": {
    "accepted": 128,
    "built": 425,

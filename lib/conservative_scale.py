@@ -13,12 +13,17 @@ figure would sit above the next knot's, so a higher raw estimate never maps to a
 makes the figures more conservative. Last, if interpolation leaves any bin with more than SHARE of its blocks
 over-estimated, the whole curve is lowered in 1% steps until none does.
 
+Second step, EXTRA. Bryan, 2026-12-06, after the curve still put 48% of the quietest counted blocks (under 1,000 a
+day) below their figure: "Cut another quarter". Every figure the curve gives is multiplied by EXTRA, a flat 0.75, so
+the figure shown is EXTRA times the curve's (shown()). The curve itself is fitted without it.
+
 Pure Python, no numpy, so the site's CI can run its test (tools/street-safety/tests/test_conservative_scale.py).
 """
 import math
 
 SHARE = 0.25   # at most this share of held-out counts below the scaled figure, at each level
 BINS = 5       # about 215 residential blocks a bin on 1,076 counted blocks
+EXTRA = 0.75   # a further flat cut on every figure after the curve (Bryan, 2026-12-06: "Cut another quarter")
 
 
 def _bins(pairs, bins):
@@ -48,7 +53,13 @@ def factor(curve, est):
 
 
 def scaled(curve, est):
+    """The curve's figure for a raw estimate, before EXTRA."""
     return est * factor(curve, est)
+
+
+def shown(curve, est):
+    """The figure the map shows for a raw estimate: the curve's figure times EXTRA."""
+    return EXTRA * scaled(curve, est)
 
 
 def over_share(curve, pairs):

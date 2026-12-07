@@ -296,12 +296,12 @@
     // the overview: one small map per trip type, the blocks drawn on a canvas with no basemap, plus the colour key.
     // opts.tile(k) gives a tile's tag ("button" or an <a> with its href); opts.hint is the key's last line.
     C.grid = function (box, opts) {
-      // opts.compact: each tile labelled on one line as "Work (56%)", no group name, no key cell (the full map's grid,
+      // opts.compact: each tile labelled "Work" left and "56%" right over a 0-100% share bar, no group name, no key cell (the full map's grid,
       // whose key sits in its side column: Bryan, 2026-12-06)
       if (!box.dataset.built) {
         box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
-          var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span> <span class="pc"></span></h3>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
+          var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span><span class="pc"></span></h3><div class="pbar"><i></i></div>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
           return open + head + '<div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
         }).join("") + (opts.compact ? "" : '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>");
         box.dataset.built = 1;
@@ -314,7 +314,7 @@
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
         if (opts.compact) {
-          el.querySelector(".pc").textContent = "(" + C.pct(el.dataset.k) + "%)";
+          var pc = C.pct(el.dataset.k); el.querySelector(".pc").textContent = pc + "%"; el.querySelector(".pbar i").style.width = Math.max(0, Math.min(100, pc)) + "%";
           // a name too long for its tile steps down to 10 px rather than lose its end (the tile's width and the font
           // vary by screen and system)
           var h3 = el.querySelector("h3"), nm = el.querySelector(".nm"); h3.style.fontSize = "";

@@ -221,7 +221,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       </div></div>
       <div class="dsel when"><span id="top-lab">Map Type</span><div class="seg" role="group" aria-labelledby="top-lab" id="top">
         <button type="button" data-top="comfort" aria-pressed="true">Comfort Score</button>
-        <button type="button" data-top="traffic" aria-pressed="false">Traffic Volume &amp; Speed</button>
+        <button type="button" data-top="traffic" aria-pressed="false">Traffic</button>
       </div></div>
       <label class="dsel when">When <select id="tod"><option value="am">Weekday AM peak (6 to 9 am)</option></select></label>
       <p class="todh" id="todh" hidden></p>
@@ -335,6 +335,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // What sits on top of the HIN and injuries, the Map Type (Bryan, 2026-12-06: '"Map Type" And then "Comfort Score" or
   // "Traffic Volume & Speed". And then on layers, offer HIN or Injuries'): the comfort scores or traffic and speed. An
   // old link's top=none, ctx=cmf or ctx=vph still opens: none shows the comfort scores, vph the traffic.
+  // The traffic button reads "Traffic" (Bryan, 2026-12-06: "Change this to show Traffic").
   var topLay = "comfort";
 
   function setup() {

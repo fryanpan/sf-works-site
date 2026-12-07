@@ -61,10 +61,21 @@ export const frameStoryGlue = (o) => `<script>
       return phone() ? { top: 76, right: 12, bottom: Math.round(Math.min(H * 0.5, ch + 28)), left: 12 }
         : { top: 80, right: 24, bottom: 30, left: Math.max(16, W / 2 - 640) + 370 };
     }
+    // A step with no words whose state is the next step's less its district is the zoom out between two districts: it
+    // goes straight to the next step's view, so the map makes one move while the words are faded out (Bryan, 2026-12-07:
+    // "the transition between District 3 and D10 should happen in one go, while the card's faded out and you zoom out").
+    var canon = function (o) { return JSON.stringify(Object.keys(o).sort().map(function (k) { return [k, o[k]]; })); };
+    function stateOf(i) {
+      var st = JSON.parse(steps[i].getAttribute("data-state"));
+      if (texts[i].textContent.trim() || i + 1 >= steps.length) return st;
+      var next = JSON.parse(steps[i + 1].getAttribute("data-state")), less = Object.assign({}, next);
+      delete less.district;
+      return next.district && canon(less) === canon(st) ? next : st;
+    }
     function send(i, duration) {
       if (!ready) return;
       var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      frame.contentWindow.postMessage({ type: "${o.state}", state: JSON.parse(steps[i].getAttribute("data-state")), pad: pad(i), duration: still ? 0 : duration }, location.origin);
+      frame.contentWindow.postMessage({ type: "${o.state}", state: stateOf(i), pad: pad(i), duration: still ? 0 : duration }, location.origin);
     }
     function make() {
       if (frame) return;

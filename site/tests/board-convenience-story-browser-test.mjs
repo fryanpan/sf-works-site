@@ -12,7 +12,9 @@
 //   - the commute step opens the block's panel on its summary of how its commuters would travel;
 // then that the doc snaps once per step, a fast scroll moves one step, previous, next and Exit work, and the map
 // covers the screen below the header. With motion on, at 1366: every frame of every step's transition shows data, and
-// no step calls setStyle or removes a source or layer. Then the full map's setViewState: a link's view reads back as
+// no step calls setStyle or removes a source or layer; turning on a district fades the rest of the city to grey in the
+// district's shape, never a grey rectangle; District 3 to 10 is one move, out and back in, while the words are out; and
+// the commute's block is clicked at least 500 ms before the map moves to it. Then the full map's setViewState: a link's view reads back as
 // the same link, and a state set writes its link.
 //
 // Run: node tests/board-convenience-story-browser-test.mjs [--motion]. Needs Playwright's Chromium and the network
@@ -32,6 +34,16 @@ if (!block) throw new Error("the fixture has no <MapStory map=\"convenience\"> b
 const steps = parseSteps(block[1], "convenience-part-1-story.mdx");
 const plain = (md) => md.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\s+/g, " ").trim();
 const isGrid = (st) => (st.kind || "all") === "all" && (st.overview || "multiples") === "multiples";
+// The view a step shows: its own state, or, for a wordless step that is the next step's state less its district, the
+// next step's (map-story.mjs's stateOf(): the zoom between two districts made as one move while the words are out).
+const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+const viewOf = (i) => {
+  const st = steps[i].state, next = steps[i + 1]?.state;
+  if (steps[i].md || !next?.district) return st;
+  const less = { ...next };
+  delete less.district;
+  return canon(less) === canon(st) ? next : st;
+};
 
 const conv = await import("../src/pages/transportation-convenience-map.mjs");
 const DOOR = "/workspaces/test/apps/site";
@@ -146,7 +158,7 @@ try {
     for (let i = 0; i < steps.length; i++) {
       const before = await page.evaluate(() => document.querySelector(".ms-graphic").dataset.shown);
       await toStep(page, i);
-      const st = steps[i].state, n = i + 1;
+      const st = viewOf(i), n = i + 1;
       // the step has drawn: the map's idle message for it (the commute step's panel waits on the block's rows)
       if (i) await page.waitForFunction((b) => document.querySelector(".ms-graphic").dataset.shown !== b, before, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(500);
@@ -274,6 +286,81 @@ try {
       await page.waitForTimeout(5500);
       const panel = await frame.evaluate(() => document.getElementById("panel").innerHTML);
       check(/class="sumbar"/.test(panel), "motion: the commute step's clicks open the block's panel on its summary");
+
+      // The district steps, with motion on. All of SF to District 3: the rest of the city fades to grey in the
+      // district's own shape: no canvas carrying the grey is ever smaller than its tile (which shows as a grey
+      // rectangle around the district), and the grey's opacity passes through several values rather than appearing in
+      // one frame. Then District 3, the wordless step and District 10: one move (one set of zoom layers, out through the
+      // city and back in, no frame drawn at the city's framing) while the words are out, and one fade out and in.
+      const iD3 = steps.findIndex((s) => s.state.district === 3 && isGrid(s.state)), iD10 = steps.findIndex((s) => s.state.district === 10 && isGrid(s.state));
+      await toStep(page, iD3 - 1); await page.waitForTimeout(2600);
+      const WATCH = () => {
+        const cell = document.querySelector('#multi .sm[data-k="work"] .cw'), cv = cell.querySelector("canvas:not(.ghost)");
+        const greyOf = new Map(), w = window.__watch = { keys: [], layers: 0, bad: 0, ops: new Set(), scales: [] };
+        const hasGrey = (c) => {
+          const id = c.classList.contains("ghost") ? c : c.dataset.key;   // the tile's own canvas is redrawn under the same element
+          if (!greyOf.has(id)) {
+            const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+            let g = false; for (let i = 0; i < d.length && !g; i += 4 * 7) g = d[i + 3] > 250 && d[i] === 0xec && d[i + 1] === 0xec && d[i + 2] === 0xec;
+            greyOf.set(id, g);
+          }
+          return greyOf.get(id);
+        };
+        new MutationObserver(() => w.keys.push(cv.dataset.key)).observe(cv, { attributes: true, attributeFilter: ["data-key"] });
+        new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList?.contains("ghost") && n.style.zIndex === "1") w.layers++; }))).observe(cell, { childList: true });
+        const tick = () => {
+          const r = cell.getBoundingClientRect();
+          for (const c of cell.querySelectorAll("canvas")) {
+            const s = getComputedStyle(c);
+            if (s.visibility === "hidden" || +s.opacity < 0.05 || !c.width || !hasGrey(c)) continue;
+            const q = c.getBoundingClientRect();
+            if (q.left > r.left + 1 || q.top > r.top + 1 || q.right < r.right - 1 || q.bottom < r.bottom - 1) w.bad++;
+            if (c.classList.contains("ghost") && +s.opacity > 0.05 && +s.opacity < 0.95) w.ops.add(Math.round(+s.opacity * 20));
+          }
+          const col = cell.querySelector('canvas.ghost[style*="z-index: 1"]');
+          if (col) w.scales.push(new DOMMatrix(getComputedStyle(col).transform).a);
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      };
+      await frame.evaluate(WATCH);
+      await toStep(page, iD3); await page.waitForTimeout(2600);
+      let wt = await frame.evaluate(() => ({ bad: window.__watch.bad, ops: window.__watch.ops.size }));
+      check(wt.bad === 0, `motion: all of SF to District 3: no canvas carrying the grey is smaller than its tile (${wt.bad} frames with a grey rectangle)`);
+      check(wt.ops >= 3, `motion: all of SF to District 3: the rest of the city fades to grey over the move (${wt.ops} distinct opacities)`);
+      await frame.evaluate(WATCH);
+      await page.evaluate(() => { const b = document.querySelector(".ms-box"), w = window.__box = { out: 0, in: 0 }; let was = b.classList.contains("is-empty"); new MutationObserver(() => { const now = b.classList.contains("is-empty"); if (now !== was) w[now ? "out" : "in"]++; was = now; }).observe(b, { attributes: true, attributeFilter: ["class"] }); });
+      for (let i = iD3 + 1; i <= iD10; i++) { await toStep(page, i); await page.waitForTimeout(2600); }
+      wt = await frame.evaluate(() => ({ keys: window.__watch.keys, layers: window.__watch.layers, scales: window.__watch.scales }));
+      const box = await page.evaluate(() => window.__box);
+      const ds = wt.keys.map((k) => k.split("x")[3]);
+      check(ds.length >= 1 && !ds.includes("0") && ds.at(-1) === "10", `motion: District 3 to 10 draws no frame at the city's framing on the way (districts drawn: ${ds.join(", ")})`);
+      check(wt.layers === 1, `motion: District 3 to 10 is one move (${wt.layers} zoom layer sets)`);
+      const sc = wt.scales;
+      check(sc.length > 2 && Math.min(...sc) < sc[0] * 0.8 && Math.min(...sc) < sc.at(-1) * 0.8, `motion: the move zooms out on the way (scale ${sc.length ? sc[0].toFixed(2) + " → " + Math.min(...sc).toFixed(2) + " → " + sc.at(-1).toFixed(2) : "none"})`);
+      check(box.out === 1 && box.in === 1, `motion: the words fade out once and in once over District 3 to 10 (out ${box.out}, in ${box.in})`);
+
+      // The commute: one step zooms to District 10's work map with no block, the next clicks a block and waits at least
+      // 500 ms before the map moves to it (Bryan, 2026-12-07: "Transition should go one step at a time. ... Give a 500ms
+      // delay between the click and animation").
+      const iTour = steps.findIndex((s) => s.state.tour), pre = steps[iTour - 1].state;
+      check(pre.kind === steps[iTour].state.kind && pre.district === steps[iTour].state.district && pre.block == null && !!steps[iTour - 1].md,
+        `motion: the step before the commute's clicks shows District ${pre.district}'s ${pre.kind} map with words and no block (${JSON.stringify(pre)})`);
+      await toStep(page, iTour - 1); await page.waitForTimeout(2600);
+      await frame.evaluate(() => {
+        const w = window.__tour = { click: 0, block: 0, grid: false }, cur = document.getElementById("cm-cursor");
+        cur.addEventListener("animationstart", () => { if (!w.block) w.click = performance.now(); });   // each click's ring; the last before the block is picked
+        const tick = () => {
+          if (document.getElementById("app").classList.contains("multi")) w.grid = true;
+          if (!w.block && window.convenienceMap.getViewState().block != null) w.block = performance.now();
+          if (!w.block) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      await toStep(page, iTour); await page.waitForTimeout(5500);
+      const tour = await frame.evaluate(() => window.__tour);
+      check(tour.click > 0 && tour.block - tour.click >= 500, `motion: the block's click comes at least 500 ms before the map moves to it (${tour.click && tour.block ? Math.round(tour.block - tour.click) + " ms" : "no click or no block"})`);
+      check(!tour.grid, "motion: from the District 10 work map, the clicks go straight to the block, with no return to the grid");
     }
     await page.close();
   }

@@ -46,7 +46,7 @@ svg.lab-layer { width: 100%; height: 100%; }
    "These are not showing the full city ... It's okay to partially cut off the last row"). The map's box is 9:8,
    a touch taller than the mainland (C.grid fits the city inside it), so the city fills it with a hair to spare. */
 #multi { position: absolute; inset: 0; overflow-y: auto; padding: 4px 10px 10px; display: none; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 8px; background: var(--paper); }
-#multi .sm .cw { flex: none; aspect-ratio: 9 / 8; }
+#multi .sm .cw { flex: none; aspect-ratio: var(--cw-ar, 9 / 8); }   /* fitGrid() sets --cw-ar where it sizes the tiles */
 .app.multi #multi { display: grid; }
 .app.multi #map { visibility: hidden; }
 .app.multi { grid-template-columns: 300px minmax(0, 1fr); }
@@ -900,7 +900,39 @@ __CORE_JS__
   // visits in 2024, about two a year per US resident, where renter households that use a laundromat average about 30
   // visits a year (Coin Laundry Association, 2013 Renters Survey). Its map stays one pick away in the Trip menu.
   var GRID_KINDS = C.ORDER.filter(function (k) { return k !== "post"; });
-  function drawMulti() { C.grid($("multi"), { compact: true, kinds: GRID_KINDS, animate: gridAnim, onPick: function (k) { setViewState({ kind: k, mode: null }, { merge: true, fit: false }); } }); }
+  // The tiles' size, from the room the grid has (Bryan, 2026-12-07: "On bigger screens, please increase map size to take
+  // up more of the screen -- the goal is to have roughly 15 maps fit into the browser window in the current aspect
+  // ratio"): the column count, of those whose rows hold 15 to 17 tiles, that gives the largest tile which still fits
+  // that many rows in the grid's height, each tile 1.08 times as tall as it is wide, the shape it has at its smallest. The rest scroll below. In the story's frame,
+  // which a reader can't scroll, every tile fits. A phone, and a tablet held upright, whose grid grows with the page,
+  // keep the stylesheet's columns, as does a grid too small for tiles of at least 120 px (100 px in the story).
+  function fitGrid(box) {
+    var cs = getComputedStyle(box), was = box.style.gridTemplateColumns;
+    var tile = box.querySelector(".sm[data-k]"), cw = tile && tile.querySelector(".cw"), n = box.querySelectorAll(".sm[data-k]").length;
+    var best = null;
+    if (tile && cw && cw.offsetWidth && !window.matchMedia("(max-width: 760px)").matches && cs.position !== "static") {
+      var W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      var gx = parseFloat(cs.columnGap) || 0, gy = parseFloat(cs.rowGap) || 0;
+      var head = tile.offsetHeight - cw.offsetHeight, side = tile.offsetWidth - cw.offsetWidth, TALL = 1.08;
+      var want = STORY_MODE ? n : Math.min(15, n);
+      for (var c = 1; c <= want; c++) {
+        var r = Math.ceil(want / c); if (c * r > want + 2) continue;
+        var tw = Math.floor(Math.min((W - gx * (c - 1)) / c, (H - gy * (r - 1)) / r / TALL) - 0.5);
+        if (!best || tw > best[1]) best = [c, tw];
+      }
+      if (best && best[1] < (STORY_MODE ? 100 : 120)) best = null;
+    }
+    box.style.gridTemplateColumns = best ? "repeat(" + best[0] + ", " + best[1] + "px)" : "";
+    box.style.justifyContent = best ? "center" : "";
+    if (best) box.style.setProperty("--cw-ar", (best[1] - side) + " / " + Math.max(1, Math.floor(best[1] * TALL - head))); else box.style.removeProperty("--cw-ar");
+    return box.style.gridTemplateColumns !== was;
+  }
+  function drawMulti() {
+    var box = $("multi"), o = { compact: true, kinds: GRID_KINDS, animate: gridAnim, onPick: function (k) { setViewState({ kind: k, mode: null }, { merge: true, fit: false }); } };
+    fitGrid(box);
+    C.grid(box, o);
+    if (fitGrid(box)) C.grid(box, Object.assign({}, o, { animate: 0 }));
+  }
 
   // The share's key is one horizontal bar of eight steps and no counts (Bryan, 2026-12-06:
   // "No need to count how many residents here ... It should just say '% of people free to not drive'"), in the side

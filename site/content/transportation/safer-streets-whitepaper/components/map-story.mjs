@@ -151,9 +151,21 @@ export default function mount(el, props) {
       ? { top: 60, right: 10, bottom: Math.round(r.height + 24), left: 10 }
       : { top: 70, right: 20, bottom: 24, left: BOX_W + 40 };
   }
+  // A step with no words whose state is the next step's less its district is the zoom out between two districts: it
+  // goes straight to the next step's view, so the map makes one move (out to the city and in to the next district)
+  // while the words are faded out, and the next step's words fade in over a map already there (Bryan, 2026-12-07: "the
+  // transition between District 3 and D10 should happen in one go, while the card's faded out and you zoom out").
+  const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+  function stateOf(i) {
+    const state = JSON.parse(steps[i].dataset.state || '{}');
+    if (texts[i]?.textContent.trim() || i + 1 >= steps.length) return state;
+    const next = JSON.parse(steps[i + 1].dataset.state || '{}'), less = { ...next };
+    delete less.district;
+    return next.district && canon(less) === canon(state) ? next : state;
+  }
   function send(i, duration) {
     if (!ready || !frame?.contentWindow) return;
-    const state = JSON.parse(steps[i].dataset.state || '{}');
+    const state = stateOf(i);
     frame.contentWindow.postMessage({ type: spec.state, state, pad: pad(), duration: still() ? 0 : duration }, '*');
   }
   // The words cross-fade as the map starts its flight to the step's view.

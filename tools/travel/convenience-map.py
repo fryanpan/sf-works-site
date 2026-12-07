@@ -2145,10 +2145,11 @@ def nth_minutes(a):
 
 # Major grocery stores: the big-name supermarkets among destinations.json's grocery features, by name (Bryan,
 # 2026-12-02: "separate access to a major grocery store (no parking time) vs any grocery store").
-# Its parking time was put back on 2026-12-03 (NO_PARKING).
+# Its parking time was put back on 2026-12-03 (NO_PARKING). Full-line supermarkets only: Bi-Rite and Nijiya, small
+# specialty markets, came off on 2026-12-07 (Bryan: "How does Bi-Rite count as a Major grocery store?").
 MAJOR_GROCERY = {"Safeway", "Trader Joe's", "Whole Foods Market", "Grocery Outlet", "Gus's Community Market",
-                 "Gus's Market", "Mollie Stone's", "Bi-Rite Market", "Foods Co", "Lucky", "Rainbow Grocery Coop",
-                 "Smart & Final", "Nijiya Market", "Andronico's", "Andronico's Community Market", "H Mart"}
+                 "Gus's Market", "Mollie Stone's", "Foods Co", "Lucky", "Rainbow Grocery Coop",
+                 "Smart & Final", "Andronico's", "Andronico's Community Market", "H Mart"}
 
 
 EXTRA = [("major", "Major grocery store"), ("park15", "Parks over 15 acres"), ("park50", "Parks over 50 acres"),

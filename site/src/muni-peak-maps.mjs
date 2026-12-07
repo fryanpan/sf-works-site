@@ -42,7 +42,8 @@ export const CROWD_COLORS = ["#5ec962", "#22a884", "#25858e", "#355f8d", "#46327
 export function crowdScale(D = peak()) {
   const cuts = [0.1, 0.2, 0.3, 0.4, 0.6];
   let max = 0;
-  for (const r of D.seg) if (r[4] != null && r[4] > max) max = r[4];
+  // the combined peak and each peak alone (AM, PM: the map's peak picker), so every view's top stretch is covered
+  for (const r of D.seg) for (const v of [r[4], r[8], r[9]]) if (v != null && v > max) max = v;
   const top = Math.max(Math.ceil(Math.round(max * 1000) / 100) / 10, cuts[cuts.length - 1] + 0.1);
   return { cuts, top, max };
 }
@@ -50,7 +51,24 @@ export function crowdScale(D = peak()) {
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const day = (iso) => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]}`;
 const pc = (v) => Math.round(100 * v);
-const RUSH = '<a href="https://www.sfmta.com/media/43785/download">6 to 9am and 4 to 7pm</a>';
+const RUSH_SRC = "https://www.sfmta.com/media/43785/download";
+/**
+ * The peak picker (Bryan, 2026-12-06: an AM/PM peak picker on each map): SFMTA's two weekday peak periods, "AM
+ * (6am-9am) and PM (4pm-7pm)". Each map shows one at a time, the evening peak first. `col` is each peak's figure in a
+ * muni-peak.json stretch row (muni_peak_data.py): [AM excess wait, PM excess wait, AM crowded share, PM crowded share]
+ * at 6 to 9.
+ */
+export const PEAKS = [
+  { id: "am", label: "AM peak", hours: "6 to 9am", col: { ewt: 6, crowd: 8 } },
+  { id: "pm", label: "PM peak", hours: "4 to 7pm", col: { ewt: 7, crowd: 9 } },
+];
+export const PEAK_DEFAULT = "pm";
+/** The picker's buttons, one per peak, the default pressed. */
+const picker = (metric) => `<div class="seg mu-peak-pick" role="group" aria-label="Rush hour">${PEAKS.map((p) =>
+  `<button type="button" data-pk="${p.id}" aria-pressed="${p.id === PEAK_DEFAULT}">${p.label}</button>`).join("")}</div>`;
+/** The caption's hours, one span per peak, only the picked one shown. */
+const hours = () => PEAKS.map((p) => `<span class="pk" data-pk="${p.id}"${p.id === PEAK_DEFAULT ? "" : " hidden"}>${p.hours}</span>`).join("");
+const RUSH = `<a href="${RUSH_SRC}">${hours()}</a>`;
 
 /** Whether the dashboard's crowding-by-hour figure (src/muni.mjs data.crowdByHour) reads the same weekdays as the map. */
 export function sameCrowdDays(c) {
@@ -83,8 +101,8 @@ export function peakMap(metric, { days } = {}) {
     labels = [`Under ${a} min`, `${a} to ${b} min`, `${b} min or more`];
     cuts = D.ewt.bins;
   } else throw new Error(`peakMap: no map "${metric}"`);
-  return `<figure class="muni-fig mu-peak" data-peak="${metric}" data-cuts="${cuts.join(",")}" data-colors="${colors.map((c) => (c.startsWith("var(") ? c.slice(4, -1) : c)).join(",")}">
-${key(labels, colors)}
+  return `<figure class="muni-fig mu-peak" data-peak="${metric}" data-pk="${PEAK_DEFAULT}" data-cols="${PEAKS.map((p) => `${p.id}:${p.col[metric]}`).join(",")}" data-cuts="${cuts.join(",")}" data-colors="${colors.map((c) => (c.startsWith("var(") ? c.slice(4, -1) : c)).join(",")}">
+<div class="mu-peak-top">${picker(metric)}${key(labels, colors)}</div>
 <div class="mu-peak-map glmap" role="img" aria-label="${metric === "crowd" ? "Map of rush-hour crowding on every Muni bus line" : "Map of rush-hour excess wait on every frequent Muni line"}"></div>
 <figcaption class="key-line">${cap}</figcaption>
 </figure>`;
@@ -98,7 +116,8 @@ export function peakInline() {
 
 /** Once per page, before the maps: the site's map styles and window.sfMap (MapLibre itself loads later). */
 export const PEAK_HEAD = `${MAP_CSS}<style>
-.mu-peak-key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.82rem; color: var(--ink); margin: 2px 0 5px; }
+.mu-peak-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 2px 0 6px; }
+.mu-peak-key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.82rem; color: var(--ink); margin: 0; }
 .mu-peak-key span { display: inline-flex; align-items: center; gap: 5px; }
 .mu-peak-key i { display: inline-block; width: 18px; height: 5px; border-radius: 1px; }
 .mu-peak-map { height: 460px; border: 1px solid var(--rule); }
@@ -129,10 +148,10 @@ export const PEAK_SCRIPT = `<script>
     crowd: function (v) { return Math.round(v * 100) + "% of readings at standing room or fuller"; },
     ewt: function (v) { return v.toFixed(1) + " min excess wait"; },
   };
-  function features(D, metric, cuts) {
+  function features(D, col, cuts) {
     var out = [];
     D.seg.forEach(function (r) {
-      var v = metric === "ewt" ? r[3] : r[4];
+      var v = r[col];
       if (v === null) return;
       var co = [], x = 0, y = 0, f = r[5];
       for (var i = 0; i < f.length; i += 2) { x += f[i]; y += f[i + 1]; co.push([x / 1e5, y / 1e5]); }
@@ -153,8 +172,17 @@ export const PEAK_SCRIPT = `<script>
     COL.slice(0, -1).forEach(function (c, i) { color.push(i, c); });
     color.push(COL[COL.length - 1]);
     var pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "270px" });
+    // The peak picker: each peak's figure sits in its own column of a stretch row (data-cols, "am:6,pm:7").
+    var cols = {};
+    fig.getAttribute("data-cols").split(",").forEach(function (x) { var p = x.split(":"); cols[p[0]] = +p[1]; });
+    var col = function () { return cols[fig.getAttribute("data-pk")]; };
+    fig.addEventListener("mu-peak", function () {
+      pop.remove();
+      var src = map.getSource("s");
+      if (src) { src.setData(features(D, col(), cuts)); map.once("idle", function () { fig.setAttribute("data-drawn", map.queryRenderedFeatures({ layers: ["s"] }).length); }); }
+    });
     map.on("load", function () {
-      map.addSource("s", { type: "geojson", data: features(D, metric, cuts) });
+      map.addSource("s", { type: "geojson", data: features(D, col(), cuts) });
       map.addLayer({ id: "s", type: "line", source: "s", layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "v"] },
         paint: { "line-color": color, "line-width": W(3, 9), "line-offset": W(1.5, 5.25) } }, sfMap.under(map));
       // How many stretches the map drew, for tests/muni-overview-maps-browser-test.mjs.
@@ -174,6 +202,30 @@ export const PEAK_SCRIPT = `<script>
       });
     });
   }
+  // The peak picker works before the map has loaded: it sets the figure's data-pk and the caption's hours, and a
+  // drawn map redraws on the "mu-peak" event.
+  // The picked peak is in the address (the tool guide's URL-state rule): ?crowd=am, ?ewt=am; PM, the default, is left out.
+  function pick(fig, pk, push) {
+    if (!fig.querySelector('.mu-peak-pick button[data-pk="' + pk + '"]')) pk = "${PEAK_DEFAULT}";
+    fig.setAttribute("data-pk", pk);
+    fig.querySelectorAll(".mu-peak-pick button").forEach(function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-pk") === pk ? "true" : "false"); });
+    fig.querySelectorAll("span.pk").forEach(function (s) { s.hidden = s.getAttribute("data-pk") !== pk; });
+    fig.dispatchEvent(new Event("mu-peak"));
+    if (!push) return;
+    var q = new URLSearchParams(location.search), key = fig.getAttribute("data-peak");
+    if (pk === "${PEAK_DEFAULT}") q.delete(key); else q.set(key, pk);
+    var s = q.toString() ? "?" + q.toString() : "";
+    history.replaceState(null, "", location.pathname + s + location.hash);
+    window.dispatchEvent(new CustomEvent("sfworks:state", { detail: s }));
+  }
+  var q0 = new URLSearchParams(location.search);
+  figs.forEach(function (fig) {
+    var m = fig.getAttribute("data-peak"), v = m === "crowd" ? q0.get("crowd") : q0.get("ewt");
+    if (v) pick(fig, v, false);
+    fig.querySelectorAll(".mu-peak-pick button").forEach(function (b) {
+      b.addEventListener("click", function () { pick(fig, b.getAttribute("data-pk"), true); });
+    });
+  });
   function go(fig) { load().then(function () { draw(fig); }, function () { fig.querySelector(".mu-peak-map").textContent = "The map didn't load."; }); }
   if (!("IntersectionObserver" in window)) { figs.forEach(go); return; }
   var io = new IntersectionObserver(function (es) {

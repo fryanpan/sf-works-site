@@ -47,6 +47,15 @@ try {
     const where = BASE ? "board copy" : "sf-works.org copy";
     if (drawn > 100) console.log(`ok: ${where}, ${metric} map draws ${drawn} stretches`);
     else { failed++; console.error(`FAIL: ${where}, the ${metric} map drew ${drawn === -1 ? "nothing (\"The map didn't load.\")" : drawn + " stretches"}${errors.length ? "; " + errors.join("; ") : ""}`); }
+    // The AM/PM peak picker redraws the map from the other peak's figures.
+    if (drawn > 100) {
+      await page.evaluate((m) => document.querySelector(`figure[data-peak="${m}"]`).removeAttribute("data-drawn"), metric);
+      await fig.locator('.mu-peak-pick button[data-pk="am"]').click();
+      const am = await page.waitForFunction((m) => +document.querySelector(`figure[data-peak="${m}"]`).getAttribute("data-drawn"), metric, { timeout: 30000 }).then((h) => h.jsonValue(), () => 0);
+      const pk = await fig.getAttribute("data-pk");
+      if (am > 100 && pk === "am") console.log(`ok: ${where}, ${metric} map's AM peak draws ${am} stretches`);
+      else { failed++; console.error(`FAIL: ${where}, the ${metric} map's AM peak drew ${am} stretches (data-pk ${pk})`); }
+    }
   }
 } finally {
   await browser.close();

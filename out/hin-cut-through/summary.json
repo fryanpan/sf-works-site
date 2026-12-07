@@ -829,15 +829,15 @@
   "Arlington Mateo-Richland"
  ],
  "sources": {
-  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
+  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-06]",
   "champ": "https://api.sfcta.org/api/hwynet_weekday",
   "counts": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635",
   "housing": "data/extract/census-blocks/2020.json",
   "people": {
-   "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-19]",
-   "fatality_log": "[DataSF dau3-4s8f \u2014 queried 2026-11-19]",
-   "parties": "[DataSF 8gtc-pjc6 \u2014 queried 2026-11-19]",
-   "victims": "[DataSF nwes-mmgh \u2014 queried 2026-11-19]"
+   "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-11-24]",
+   "fatality_log": "[DataSF dau3-4s8f \u2014 queried 2026-11-22]",
+   "parties": "[DataSF 8gtc-pjc6 \u2014 queried 2026-11-22]",
+   "victims": "[DataSF nwes-mmgh \u2014 queried 2026-11-22]"
   },
   "slow_streets": "data/slow-streets/evaluations.csv",
   "vehicles": "https://api.censusreporter.org/1.0/data/show/acs2024_5yr?table_ids=B25044&geo_ids=140|05000US06075"
@@ -956,7 +956,7 @@
   ],
   "override_gate": {
    "min_season_days": 20,
-   "read": "2026-12-05"
+   "read": "2026-12-07"
   },
   "residential_blocks": 29,
   "segments_joined": 38,

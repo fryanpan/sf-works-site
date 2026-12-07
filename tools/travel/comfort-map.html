@@ -235,7 +235,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   <div class="mapbox">
     <div id="map" class="glmap" aria-label="Map of San Francisco streets coloured by comfort score"></div>
     <div class="map-title" id="maptitle">
-      <div class="map-title-row"><h1>Walking Comfort Map</h1><button type="button" class="map-share" id="share">Share</button></div>
+      <div class="map-title-row"><h1>Walking and Biking Comfort Review Map</h1><button type="button" class="map-share" id="share">Share</button></div>
       <p class="updated" id="updated"></p>
       <p class="map-hint" id="mt-hint">Tap a block or a corner for its scores and why.</p>
     </div>
@@ -675,7 +675,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function keys() {
     document.getElementById("cstyle").hidden = drawn() === "streets" || topLay !== "comfort";
     document.getElementById("key-title").textContent = (mode === "walk" ? "Walking" : "Biking") + ": % of people comfortable";
-    document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
+    var mtm = document.getElementById("mt-mode"); if (mtm) mtm.textContent = mode === "walk" ? "Walking" : "Biking"; else document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
     scaleLegend();
     var top = COLORS[COLORS.length - 1];
     document.getElementById("key-corners").hidden = drawn() === "streets";

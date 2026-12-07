@@ -65,7 +65,8 @@ WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph
     tiers    walk and bike again at each of TIERS (10% to 90%), each its own search (tiers.json); walk_c and bike_c
              are the COMFORT_PCT tier's, and walk and bike the fastest on any street (BANDS). Each search also
              records its route's comfort level, its worst block or crossing (path_levels()). No stretch mid route is
-             walked with the bike.
+             walked with the bike. A tier's route counts only if it is at most DETOUR_CAP (1.25) times the
+             mode's shortest; a longer one is null (capped()).
   The straight gaps from home and from the place to their corners are walked or ridden at the mode's speed.
 CAR  The quickest drive on OpenStreetMap's drivable streets with their one-way streets kept (car_graph(), full-map.py
   drive_graph(directed=True)), each street driven at SF-CHAMP's congested speed for the period (lib/champ_speeds.py),
@@ -1181,10 +1182,52 @@ def run_variants(nets, homes, srcs, workers):
         for name, cols, lvs in pool.map(_variant_job, variant_names()):
             out[name] = cols
             out[LEVEL_KEY % name] = lvs
-    return out
+    return cap_variants(out)
 
 
 LEVEL_KEY = "%s@level"   # run_variants()' key for a variant's route levels
+
+
+# THE DETOUR CAP. Bryan, 2026-12-07: "Add the cap — Add a 25% cap only and change the text". A tier's walk or ride
+# counts only if it is at most DETOUR_CAP times the shortest route by the same mode from the same home; a longer one
+# is dropped (inf, so the band has no route and counts no one). 25% follows Mekuria, Furth and Nixon (2012), Low-Stress
+# Bicycling and Network Connectivity, Mineta Transportation Institute report 11-19, pp. 14-15, which counts a
+# low-stress route only if it is no more than 25% longer than the shortest path. Length here is the routing cost, as
+# MOST_CAP's is: feet, the bike's scaled by each block's hill factor, plus each corner's wait as the feet the mode
+# covers in that time; minutes are that cost over one flat speed, so the ratio of minutes is the ratio of cost. The
+# lock-up and start minutes (BIKE_START_MIN, BIKE_LOCK_MIN) are added at build, after this, so they don't dilute it.
+# For a trip to the nearest place of a kind, the shortest route is to the nearest place on any street (as MOST_CAP's
+# base is); for a commute pair, a school or the third-nearest place it is to that same place. Muni's walk legs take
+# the cap leg by leg (muni_walk()).
+DETOUR_CAP = 1.25
+
+
+def capped(tier, base, cap=DETOUR_CAP):
+    """tier's minutes (per home), inf where longer than cap x base, the same homes' shortest route by the same mode
+    (DETOUR_CAP). A numpy array comes back as one of the same dtype; anything else as a list."""
+    if hasattr(tier, "dtype"):
+        import numpy as np
+        b = np.asarray(base, dtype=np.float64)
+        return np.where(np.asarray(tier, dtype=np.float64) <= cap * b + 1e-6, tier, np.inf).astype(tier.dtype)
+    return [t if t <= cap * b + 1e-6 else math.inf for t, b in zip(tier, base)]
+
+
+def cap_variants(cols):
+    """run_variants()' output with each tier's minutes capped (capped()) against its mode's any-street minutes to the
+    same source set, in place; the levels stay, and band_levels() reads a dropped route as None."""
+    for name, m, r in variant_names():
+        if r is not None:
+            cols[name] = [capped(t, b) for t, b in zip(cols[name], cols[m])]
+    return cols
+
+
+def cap_work(wcols):
+    """{variant name: minutes per commute pair} (_work_job()'s) with each tier capped against its mode's any-street
+    minutes for the same pair, in place."""
+    for name, m, r in variant_names():
+        if r is not None:
+            wcols[name] = capped(wcols[name], wcols[m])
+    return wcols
 CF = "%s_cf"   # beside a mode's tier minutes in the routing files: its routes' comfort levels, one per band (BANDS)
 
 
@@ -1298,6 +1341,7 @@ def routes(workers=8):
     with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
         for name, wm, wl in pool.map(_work_job, variant_names()):
             wcols[name], wlev[name] = wm, wl
+    cap_work(wcols)
     print("  work done (%.0fs)" % (time.time() - t0), flush=True)
     alias = {"walk": "walk", "walk_c": "walk_t%d" % COMFORT_PCT, "bike": "bike", "bike_c": "bike_t%d" % COMFORT_PCT}
     for name, v in alias.items():
@@ -2104,12 +2148,19 @@ def nth_minutes(a):
             if LV is not None:
                 lv = LV[pick, np.arange(len(recs))]
                 lev[m] = [int(x) if v is not None else None for x, v in zip(lv, rec[m])]
-        for name, (mode, _r) in variants.items():
+        shortest = {}   # each mode's any-street matrix (variant_names() lists it before the tiers), for DETOUR_CAP
+        for name, (mode, r_) in variants.items():
             jobs = [(name, src) for src in point_srcs(T, [(xp[j][0], xp[j][1]) for j in rj], mode)]
             futs = [pool.submit(_nth_job, jb) if jb[1] else None for jb in jobs]
             got = [f.result() if f is not None else (np.full(len(recs), np.inf, dtype=np.float32),
                                                      np.full(len(recs), NO_LIMIT_LEVEL, dtype=np.int16)) for f in futs]
-            rank(name, np.array([g[0] for g in got]), np.array([g[1] for g in got]))
+            A = np.array([g[0] for g in got])
+            if r_ is None:
+                shortest[mode] = A
+            else:   # each place's tier route against the shortest route to that same place, before the ranking
+                A = capped(A, shortest[mode])
+            rank(name, A, np.array([g[1] for g in got]))
+        shortest.clear()
         print("  %s walk and bike done (%.0fs)" % (k, time.time() - t0), flush=True)
         if BN is not None:
             for m in ("car_moving", "car_term"):
@@ -3061,6 +3112,9 @@ def muni_walk(a):
         both = dict(pool.map(_muni_walk_job, [None] + TIERS))
     got = {r: x[0] for r, x in both.items()}
     glev = {r: x[1] for r, x in both.items()}
+    for r in TIERS:   # DETOUR_CAP, leg by leg: a tier's walk between the same two corners at most 1.25x the shortest
+        ks = sorted(got[r])
+        got[r] = dict(zip(ks, capped([got[r][k] for k in ks], [got[None].get(k, np.inf) for k in ks])))
     print("  searches done (%.0fs)" % (time.time() - t0), flush=True)
     out = {"tiers": TIERS, "near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {},
            "walk_min": {"near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {}},

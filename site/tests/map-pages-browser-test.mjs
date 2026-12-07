@@ -836,7 +836,8 @@ async function comfortCornerRatings(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   for (const mode of ["bike", "walk"]) {
-    await page.goto(BASE + comfort.path + `/?mode=${mode}&z=16.5&lat=37.76330&lng=-122.42190`);   // Valencia and 17th
+    // biking opens on Streets alone (Bryan, 2026-12-07), so its corners are asked for with lay=both
+    await page.goto(BASE + comfort.path + `/?mode=${mode}${mode === "bike" ? "&lay=both" : ""}&z=16.5&lat=37.76330&lng=-122.42190`);   // Valencia and 17th
     await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
     await settle(page, 800);
     const k = await page.evaluate(() => {

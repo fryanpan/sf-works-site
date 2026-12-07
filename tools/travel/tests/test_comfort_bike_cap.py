@@ -75,16 +75,89 @@ class Files(unittest.TestCase):
         self.assertIsNone(self.over(CAP))
 
 
+TOL = 3   # per mille: blocks.json rounds each direction part's fraction to a percent and its share to a per mille
+
+
+def block_shares(parts_list, fracs):
+    """[block biking share per mille or None]: each block's direction parts weighted by their fractions, as
+    comfort.py bike_block_share() gives it."""
+    out = []
+    for parts, fr in zip(parts_list, fracs):
+        out.append(None if not parts else sum(f * sh for f, sh in zip(fr, parts)) / sum(fr))
+    return out
+
+
+def scored_moves():
+    """{corner node: [(arriving block, leaving block, share per mille)]}: the moves a corner's biking score is the
+    lowest of, from the corner panel tiles (mv: through 0 and left 1, share -1 where none is scored)."""
+    out = {}
+    for f in sorted((DATA / "tiles").glob("*.json")):
+        for node, c in read(f).get("c", {}).items():
+            out[int(node)] = [(r[0], r[1], r[3]) for r in c.get("mv") or [] if r[2] in (0, 1) and r[3] >= 0]
+    return out
+
+
+class StreetCap(unittest.TestCase):
+    """Bryan, 2026-12-07, on the biking view: "Why are so many intersections 81% comfortable biking when they're on
+    streets with cars? ... I see a bunch that are where alleys meet main roads." Riding along a main road past a
+    stop-controlled alley had scored the car-free street's 81%, whatever the main road's own traffic. A biking move
+    through a corner is never scored above the blocks it rides, arriving and leaving, in any time of day."""
+
+    @classmethod
+    def setUpClass(cls):
+        b = read(DATA / "blocks.json")
+        cls.fracs = [[p[0] for p in parts] if parts else None for parts in b["bike"]]
+        cls.blk = {"default": block_shares([[p[2] for p in parts] if parts else None for parts in b["bike"]], cls.fracs)}
+        for f in sorted((DATA / "periods").glob("*.json")):
+            ps = read(f)
+            cls.blk[f.stem] = (block_shares(ps["bike"], cls.fracs), ps["cb"])
+        cls.corners = read(DATA / "corners.json")
+        cls.moves = scored_moves()
+
+    def test_moves_read(self):
+        self.assertGreater(sum(len(v) for v in self.moves.values()), 5000)
+
+    def test_no_move_above_its_blocks(self):
+        blk = self.blk["default"]
+        bad = [(p, j, i, v, round(min(blk[j], blk[i]))) for p, mv in self.moves.items() for j, i, v in mv
+               if v > min(blk[j], blk[i]) + TOL]
+        self.assertEqual(bad[:5], [], "%d moves score above the blocks they ride" % len(bad))
+
+    def test_corner_is_its_lowest_move(self):
+        c = self.corners
+        bad = []
+        for node, v in zip(c["node"], c["bike"]):
+            mv = self.moves.get(node) or []
+            if v is not None and mv and v != min(x[2] for x in mv):
+                bad.append((node, v, min(x[2] for x in mv)))
+        self.assertEqual(bad[:5], [], "%d corners differ from their lowest move" % len(bad))
+
+    def test_no_corner_above_its_blocks_in_any_period(self):
+        bad = []
+        for pid, (blk, cb) in sorted((k, v) for k, v in self.blk.items() if k != "default"):
+            for node, v in zip(self.corners["node"], cb):
+                mv = self.moves.get(node) or []
+                if v is None or not mv:
+                    continue
+                top = min(min(blk[j], blk[i]) for j, i, _ in mv)
+                if v > top + TOL:
+                    bad.append((pid, node, v, round(top)))
+        self.assertEqual(bad[:5], [], "%d period corners score above the blocks their moves ride" % len(bad))
+
+
 class StubNet:
     """Two streets crossing at corner 9: A St (blocks 0, 1) and B St (blocks 2, 3). B St's crossing has the control
     and share given."""
 
-    def __init__(self, control, share):
+    def __init__(self, control, share, blocks=(0.81, 0.81, 0.81, 0.81)):
         self.walk_role = [False] * 4
-        self.control, self.share = control, share
+        self.control, self.share, self.blocks = control, share, blocks
 
     def crossing(self, mode, j, p, g):
         return {"control": self.control, "share": self.share}
+
+    def bike_block_share(self, i):
+        return self.blocks[i]
 
 
 B = {"name": ["A ST", "A ST", "B ST", "B ST"]}
@@ -103,6 +176,21 @@ class Rules(unittest.TestCase):
     def test_uncontrolled_crossing_keeps_its_share(self):
         got = CM.bike_crossing_min(B, StubNet("none", 0.42), [0, 1, 2, 3], 9, {0, 1, 2, 3})
         self.assertAlmostEqual(got, 0.42)
+
+    def test_stopped_alley_on_a_main_road_takes_the_main_road(self):
+        # A ST is a main road (blocks 0, 1 at 25%), B ST an alley (block 2 at 40%, the stem of a T) that stops.
+        # Riding along A ST past the alley is no more comfortable than A ST itself, and nor is turning out of it.
+        net = StubNet("stop", None, (0.25, 0.25, 0.40, 0.40))
+        turns = {(0, 9, 1): "T", (1, 9, 0): "T", (2, 9, 1): "L", (2, 9, 0): "R", (0, 9, 2): "R", (1, 9, 2): "L"}
+        lefts = {(2, 9, 1): {"share": 0.5}, (1, 9, 2): {"share": 0.6}}
+        moves = {}
+        got = CM.bike_crossing_min(B, net, [0, 1, 2], 9, {0, 1, 2}, turns, lefts, moves=moves)
+        self.assertAlmostEqual(got, 0.25)
+        self.assertEqual({k: round(v, 2) for k, v in moves.items()}, {(0, 1): 0.25, (1, 0): 0.25, (2, 1): 0.25})
+
+    def test_car_free_streets_still_reach_81(self):
+        got = CM.bike_crossing_min(B, StubNet("stop", None), [0, 1, 2, 3], 9, {0, 1, 2, 3})
+        self.assertAlmostEqual(got, 0.81)
 
     def test_path_block_held_to_81(self):
         # a quiet off-street Class I path: the path model alone puts it near 95%

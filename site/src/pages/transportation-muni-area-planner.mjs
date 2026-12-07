@@ -34,6 +34,7 @@ import { MAP_HEAD, inlineJson } from "../maplibre.mjs";
 import { DATA } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
 import * as model from "../muni-area-model.mjs";
+import { plannerCrowd } from "../muni-crowded-commutes.mjs";
 
 export const path = "/transportation/muni/area-planner";
 export const file = "transportation/muni/area-planner/index.html";
@@ -183,6 +184,11 @@ const CSS = `<style>
 .bp-area button { font: inherit; font-size: 0.82rem; font-weight: 400; margin-left: 8px; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--muted); }
 .bp-main { font-size: 2.3rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .bp-main small { font-size: 1.15rem; font-weight: 600; color: var(--muted); }
+.bp-crowd { margin: 10px 0 12px; font-size: 0.9rem; line-height: 1.3; color: var(--ink); }
+.bp-crowd:empty { display: none; }
+.bp-crowd b { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bp-crowd small { font-size: 0.9rem; font-weight: 600; color: var(--muted); margin: 0 6px 0 5px; }
+.bp-crowd span { display: block; color: var(--muted); }
 .bp-what { font-size: 0.9rem; color: var(--ink); margin-top: 2px; }
 .bp-chg { font-size: 1rem; font-weight: 600; color: var(--seq-3); font-variant-numeric: tabular-nums; margin-top: 4px; }
 .bp-bar { margin: 8px 0 10px; }
@@ -263,6 +269,7 @@ export function render() {
       <div class="bp-main" id="bp-main"></div>
       <div class="bp-what" id="bp-what">${TRIPS.w.what}</div>
       <div class="bp-chg" id="bp-chg"></div>
+      <div class="bp-crowd" id="bp-crowd"></div>
     </div>
     <div class="bp-split">
       <span class="bp-l" id="bp-bars-l"></span>
@@ -279,7 +286,7 @@ ${MODEL_JS}
   var BASE = document.querySelector("link[rel=ap-data]").getAttribute("href").replace(/\\/$/, "");
   var B = ${inlineJson(BUDGET)}, OUT = ${inlineJson(O)}, PRICE = ${inlineJson(linePrices())};
   var LINES = ${inlineJson(FACTS.lines)}, LH = ${inlineJson(LINE_HOODS)}, HD = ${inlineJson(HOOD_DISTS)}, ELAST = ${inlineJson(ELASTICITY)};
-  var RAMP = ${inlineJson(RAMP)}, TRIPS = ${inlineJson(TRIPS)}, STEP = B.step / 1e6, FEW = ${FEW};
+  var RAMP = ${inlineJson(RAMP)}, TRIPS = ${inlineJson(TRIPS)}, STEP = B.step / 1e6, FEW = ${FEW}, CROWD = ${inlineJson(plannerCrowd())};
   var HOOD_SLUGS = B.hoods.map(function (h) { return h.slug; }), DIST_IDS = B.districts.map(function (d) { return d.id; });
   window.AP_DATA = window.AP_DATA || {};
   // edits: the reader's line edits, one set by line name that carries across views (each line's whole setting; a line
@@ -359,6 +366,11 @@ ${MODEL_JS}
     if (bad.length) { var tb = document.createElement("button"); tb.type = "button"; tb.className = "bp-reset"; tb.textContent = "Try again"; tb.addEventListener("click", retry); chg.appendChild(tb); }
     chg.dataset.pending = wait.length ? "1" : "0";
     document.getElementById("bp-what").textContent = TRIPS[st.trip].what;
+    // today's transit commuters whose rush-hour commute rides a bus at standing room or fuller (the Muni dashboard's
+    // "Who has crowded commutes" map, src/muni-crowded-commutes.mjs), count first, the share smaller; commutes only
+    var cr = st.trip !== "w" ? null : i < 0 ? CROWD.city : CROWD[st.by === "district" ? "district" : "hood"][st.by === "district" ? st.area : areaName("hood", st.area)];
+    document.getElementById("bp-crowd").innerHTML = cr && cr[0] ? "<b>" + fmt(cr[1]) + "</b><small>" + pct(cr[1], cr[0]) + "</small><span>of " + fmt(cr[0]) +
+      " transit commuters ride a bus at standing room or fuller in the evening rush, " + CROWD.hours + "</span>" : "";
     var br = TRIPS[st.trip].breaks;
     document.getElementById("bp-key-lo").textContent = "Under " + Math.round(100 * br[0]) + "%";
     document.getElementById("bp-key-hi").textContent = Math.round(100 * br[br.length - 1]) + "%+";

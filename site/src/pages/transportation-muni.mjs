@@ -21,6 +21,7 @@ import {
   DRAFT_NOTE, DATA_READ_ISO,
 } from "../muni.mjs";
 import { peakMap, sameCrowdDays, peakInline, PEAK_HEAD, PEAK_SCRIPT } from "../muni-peak-maps.mjs";
+import { crowdedCommutesMap, CROWDED_COMMUTES_CSS, CROWDED_COMMUTES_SCRIPT, SOURCES as CC_SOURCES } from "../muni-crowded-commutes.mjs";
 import * as lines from "./transportation-muni-lines.mjs";
 import * as optimizer from "./transportation-muni-optimizer.mjs";
 
@@ -220,7 +221,7 @@ h4.sub { font-family: Archivo, "Public Sans", sans-serif; font-size: 1.05rem; li
 const sameDays = sameCrowdDays(data.crowdByHour);
 
 export function render() {
-  const body = `${CSS}${LINKS_CSS}${PEAK_HEAD}
+  const body = `${CSS}${LINKS_CSS}${PEAK_HEAD}${CROWDED_COMMUTES_CSS}
 <h1>Muni Performance Dashboard ${EARLY_PREVIEW}</h1>
 ${DRAFT_NOTE}
 ${LINKS_HTML}
@@ -292,7 +293,10 @@ ${cite("Crowding", "hours", [SRC_511])}` : `<p>No live crowding readings yet.</p
 ${peakMap("crowd", { days: sameDays ? crowdDays(data.crowdByHour) : undefined })}
 ${cite("Crowding map", "hours", [SRC_511])}
 
-${PERIOD_SCRIPT}${peakInline()}${PEAK_SCRIPT}`;
+${crowdedCommutesMap()}
+${cite("Crowded commutes", "hours", CC_SOURCES)}
+
+${PERIOD_SCRIPT}${peakInline()}${PEAK_SCRIPT}${CROWDED_COMMUTES_SCRIPT}`;
   return page({
     title: "Muni Performance Dashboard",
     description: `On frequent Muni service, riders waited ${minutes(aDef.city.ewt + aDef.city.scheduled)} at the stop in ${span(wDef.months)}, ${minutes(aDef.city.ewt)} more than the schedule, and buses averaged ${mph(wDef.speed.now)}.`,

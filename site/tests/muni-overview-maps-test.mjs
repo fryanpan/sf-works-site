@@ -179,6 +179,19 @@ console.log("muni-overview-maps-test: scale ok");
 }
 console.log("muni-overview-maps-test: peaks ok");
 
+// "Who has crowded commutes": each neighborhood's outline is drawn, thin and grey, under the bubbles (Bryan,
+// 2026-12-07: "outline the neighborhood boundaries around each bubble"), from data inside the page.
+{
+  const cc = /<script type="application\/json" id="mu-cc-data">([^<]*)<\/script>/.exec(html);
+  assert.ok(cc, "the crowded commutes map's data is inside the page");
+  const D = JSON.parse(cc[1]);
+  assert.ok(Array.isArray(D.outlines) && D.outlines.length >= 41, `the crowded commutes map carries the 41 neighborhoods' outlines, not ${D.outlines && D.outlines.length}`);
+  const hood = html.indexOf('map.addLayer({ id: "cc-hood", type: "line"'), bubbles = html.indexOf('map.addLayer({ id: "cc", type: "circle"');
+  assert.ok(hood > 0, "the crowded commutes map adds a neighborhood outline layer");
+  assert.ok(bubbles > hood, "the outline layer is added before the bubbles, so it draws under them");
+  console.log("muni-overview-maps-test: crowded commutes outlines ok");
+}
+
 // The Crowding section's other figure, the crowding-by-hour chart, counts each line's busier direction
 // (tests/muni-crowd-direction-test.mjs), run from here so `npm run check` carries it.
 await import("./muni-crowd-direction-test.mjs");

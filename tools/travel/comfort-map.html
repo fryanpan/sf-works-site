@@ -522,7 +522,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         if (on) g += '<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (sy(v) - 2).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">' + fmt(Math.round(v)) + "</text>";
       });
       var hr = function (h) { h = h % 24; return h === 0 ? "12a" : h === 12 ? "12p" : h < 12 ? h + "a" : (h - 12) + "p"; };
-      for (var t = Math.ceil(lo / 6) * 6; t <= hi; t += 6) g += '<text x="' + sx(t).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="9.5" fill="var(--muted)">' + hr(t) + "</text>";
+      // every six hours, and 9 am and 9 pm too (Bryan, 2026-12-07: "Make sure 9am and 9pm are labeled on this chart so
+      // it's clear what the boundaries are"): at least three hours apart, about 30 px at the chart's narrowest
+      for (var t = Math.ceil(lo / 3) * 3; t <= hi; t += 3) if ([0, 6, 9, 12, 18, 21].indexOf(t % 24) >= 0) g += '<text x="' + sx(t).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="9.5" fill="var(--muted)">' + hr(t) + "</text>";
       g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(0) + '" y2="' + sy(0) + '" stroke="var(--rule)"/>';
       g += '<text x="' + (L - 4) + '" y="' + (sy(top) + 3) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">' + fmt(Math.round(top)) + '</text><text x="' + (L - 4) + '" y="' + (sy(0) + 3) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">0</text>';
       var who = kind === "b" ? "" : " on " + esc(title(D.b.names[D.b.nm[i]]) || "the busiest street");

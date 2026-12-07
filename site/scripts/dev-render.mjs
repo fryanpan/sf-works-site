@@ -77,9 +77,8 @@ const escape = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "
 export async function respond(request) {
   const url = new URL(request.url);
   const reload = !url.searchParams.has("noreload");
-  // A figure page under /embed/figures/ comes as a Buffer (src/md-pages.mjs keeps its links from the base-path rewrite).
   const html = (status, body) =>
-    new Response(reload ? String(body).replace(/<\/body>/i, RELOAD + "</body>") : body, {
+    new Response(reload ? body.replace(/<\/body>/i, RELOAD + "</body>") : body, {
       status,
       headers: { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" },
     });

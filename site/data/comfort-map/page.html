@@ -437,7 +437,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.addSource("walk", { type: "geojson", data: F.walk });
     map.addSource("bike", { type: "geojson", data: F.bike });
     map.addSource("fac", { type: "geojson", data: F.fac });
-    map.addSource("corners", { type: "geojson", data: F.corners });
+    // The corners are points, so tiles cut at zoom 11 place them to within about 8 feet at any zoom, and a flight across
+    // a whole zoom level (a story step from all of SF to a district) never waits on newly cut tiles with no dots drawn.
+    map.addSource("corners", { type: "geojson", data: F.corners, maxzoom: 11 });
     map.addSource("pick", { type: "geojson", data: sfMap.collection([]) });
     map.addSource("bci", { type: "geojson", data: F.bci });
     layers();

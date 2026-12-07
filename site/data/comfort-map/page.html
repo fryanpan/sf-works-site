@@ -414,6 +414,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function setup() {
     map = sfMap.create(document.getElementById("map"), mapOpts);
     if (!map) return;
+    // A fitted area stays fitted when the map changes size (a board frame or a window settling after load, a phone
+    // turning) until something else moves the camera.
+    map.on("moveend", function () { if (fitting) fitting = false; else fitHeld = false; });
+    map.on("resize", function () { if (fitHeld && !detailView) refit(0); });
     window.__ready = 1;
     Promise.all([get("blocks.json"), get("corners.json"), get("strings.json"), get("meta.json")]).then(function (r) {
       D.b = r[0]; D.c = r[1]; S = r[2]; D.meta = r[3];
@@ -768,6 +772,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // An area: 0 for all of SF, a district's number, or a neighborhood's name (areaKey() turns a d= value into one).
   function areaKey(v) { var n = +v; return v === 0 || v === "0" || v == null || v === "" ? 0 : n >= 1 && n <= 11 && String(n) === String(v) ? n : String(v).replace(/_/g, " "); }
   function areaName(n) { return !n ? "All of SF" : typeof n === "number" ? "District " + n : n; }
+  var fitHeld = false, fitting = false;
+  function refit(ms) { fitHeld = true; fitting = true; map.fitBounds(mapOpts.bounds, { padding: mapOpts.padding(), duration: ms }); }
   function setDist(n, fit) {
     n = areaKey(n);
     dist = n;
@@ -778,7 +784,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       mapOpts.bounds = bb;
       if (!fit) return;
       if (detailView) { userMoved = true; exitDetail(); }
-      setTimeout(function () { map.fitBounds(bb, { padding: mapOpts.padding(), duration: 500 }); }, 0);
+      setTimeout(function () { refit(500); }, 0);
     };
     if (!n) {
       vis("dist-dim", false); vis("dist-line", false);

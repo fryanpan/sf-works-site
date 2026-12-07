@@ -1025,7 +1025,13 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
     # speed
     m = cnet.mean_mph[i]
     spd = cnet.speed_kmh(i) / comfort.KMH_PER_MPH
-    if m is not None:
+    path = cnet.car_free_path(i)   # closed to every vehicle: scored as a path (lib/comfort.py, CAR-FREE PATHS)
+    if path:
+        shared.append(["Average speed", "no cars (read as %.1f mph)" % spd, "default",
+                       "No cars drive it: every car-free block is read at a %d mph residential street's speed, %d x %.2f, "
+                       "whatever limit or count it had when cars drove it" % (comfort.CAR_FREE_MPH, comfort.CAR_FREE_MPH,
+                                                                              cnet.speed_ratio["res"])])
+    elif m is not None:
         row = speed_rows.get(cnn) or []
         yr = row[2] if len(row) > 2 else ""
         shared.append(["Average speed", "%.1f mph" % spd, "measured",
@@ -1042,9 +1048,14 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
                        ", speed x %.2f" % tod[2], tod[3]), "modelled", tod[4]])
     lanes = cnet.road_lanes(i)
     pair = cnet.pairs.get(i)
-    shared.append(["Drive lanes", "%d%s%s" % (lanes, " (both carriageways)" if pair is not None else "",
-                                              ": four or more counts against" if lanes >= 4 else ""),
-                   "measured", "DataSF 3psu-pn9h street centerlines (Street Roles streets.json)"])
+    if path:
+        shared.append(["Drive lanes", "none open to cars", "measured",
+                       "tools/street-roles/car-free.json; the centerlines (DataSF 3psu-pn9h) still record %d"
+                       % (B["lanes"][i] + (B["lanes"][pair] if pair is not None else 0))])
+    else:
+        shared.append(["Drive lanes", "%d%s%s" % (lanes, " (both carriageways)" if pair is not None else "",
+                                                  ": four or more counts against" if lanes >= 4 else ""),
+                       "measured", "DataSF 3psu-pn9h street centerlines (Street Roles streets.json)"])
     # walking
     walk = []
     inp = cnet.ped_inputs(i)

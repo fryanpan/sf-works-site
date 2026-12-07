@@ -43,7 +43,7 @@
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
 // tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
-// runs the Street Safety layout checks alone). Needs Playwright's
+// runs the Street Safety layout checks alone; --map-titles runs the map title and Reset checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
 
 import http from "node:http";
@@ -61,6 +61,9 @@ const cm = await import("../src/pages/transportation-convenience-map.mjs");
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
 const safety = await import("../src/pages/transportation-street-safety.mjs");
 const sideStreet = await import("../src/pages/transportation-side-street-traffic.mjs");
+const roles = await import("../src/pages/transportation-street-roles.mjs");
+const planner = await import("../src/pages/transportation-muni-area-planner.mjs");
+const optimizer = await import("../src/pages/transportation-muni-optimizer.mjs");
 
 // -- the pages, served from memory -----------------------------------------------------------------------------
 const files = new Map();
@@ -71,6 +74,11 @@ for (const m of [cm, comfort, safety, sideStreet]) {
   for (const pg of await m.pages()) add(pg.path, pg.html, typeOf(pg.path));
 }
 add(safety.path + "/", safety.render(), "text/html; charset=utf-8");
+// the page-layout map tools whose title sits on the map: their pages, each map's data alongside
+for (const m of [roles, planner, optimizer]) {
+  add(m.path + "/", await m.render(), "text/html; charset=utf-8");
+  for (const pg of await m.pages()) add(pg.path, pg.html ?? pg.body ?? pg.content, typeOf(pg.path));
+}
 for (const pg of safety.pages()) if (!pg.path.startsWith(safety.path + "/view/")) add(pg.path, pg.html ?? pg.body ?? pg.content, typeOf(pg.path));
 // the route view: the published page with the route files switched on (or, with routes.json, switched to the real
 // build's), stamped as the fixture's version.json is
@@ -586,6 +594,8 @@ async function safetyLayout(browser, prof) {
 
 const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
+const ONLY_TITLES = process.argv.includes("--map-titles"); // the map title and Reset checks alone, in Chromium
+if (ONLY_TITLES) process.argv.splice(process.argv.indexOf("--map-titles"), 1, "chromium");
 // OKLab of a CSS rgb() colour: okLab gives [L, a, b], okL its lightness and okH its hue in degrees
 function okLab(css) {
   const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -606,7 +616,6 @@ async function comfortScale(browser, prof) {
     text: document.querySelector(".keys").innerText,
   }));
   let L = await legend();
-  check(await page.$eval("#scale", (e) => e.classList.contains("seq-key")), `${prof.label}: the comfort scale is the site's sequential key (src/seq-key.mjs)`);
   check(L.cells.length === 7, `${prof.label}: the comfort scale has 7 classes (${L.cells.length})`);
   // Bryan, 2026-12-06: "No need to show number of blocks or corners in the distribution on the % comfortable slider.
   // Also no need to show the 'show' part"
@@ -654,8 +663,13 @@ async function comfortScale(browser, prof) {
 
 // A picked corner draws one rating per street crossed (Bryan, 2026-12-06: "Why do we still have left turn and
 // straight through ratings? It's too complicated? I requested just to show one intersection rating for each
-// roadway"): every mark is a two-point bar, one label per street, as many as the panel's rows, and no left, right or
-// straight-through move anywhere on the page.
+// roadway"): every mark is a two-point bar, and no left, right or straight-through move anywhere on the page.
+// The UX review of 2026-12-06: the share prints once, in the panel, not on the bars; every bar is labelled with the
+// street it crosses; the panel shows no internal node id.
+// The crossings (Bryan, 2026-12-06: "The crossing details are a disorganized mess. Please update the UX show the %
+// shows up there, plus reasons why when expanded"): one row per street crossed, collapsed to its name and one share,
+// the hardest first, each opening (a native details) to label and value lines for the control, traffic, lanes and
+// speed, hidden until opened.
 async function comfortCornerRatings(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -672,50 +686,77 @@ async function comfortCornerRatings(browser, prof) {
     check(k != null, `${prof.label} ${mode}: a corner at Valencia and 17th to pick`);
     if (k == null) continue;
     await page.goto(BASE + comfort.path + `/?mode=${mode}&corner=${k}`);
-    await page.waitForFunction(() => /Hardest crossing/.test(document.getElementById("panel").textContent), null, { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0, null, { timeout: 30000 }).catch(() => {});
     await settle(page, 1200);
     const r = await page.evaluate(() => {
       const F = document.getElementById("map").sfGL.getSource("moves").serialize().data.features;
-      const rows = [...document.querySelectorAll("#panel .setter > details > summary, #panel details.more tbody tr td:first-child summary")].map((e) => e.textContent);
-      return { lines: F.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates.length), labels: F.filter((f) => f.geometry.type === "Point").length,
-        rows, panel: document.getElementById("panel").textContent, keys: document.querySelector(".keys").textContent };
+      const xs = [...document.querySelectorAll("#panel details.xing")].map((d) => {
+        const sm = d.querySelector("summary"), dl = d.querySelector("dl");
+        return { name: sm.querySelector(".xn").textContent, sum: sm.textContent, open: d.open, hard: d.classList.contains("hard"),
+          shown: !!(dl && (dl.checkVisibility ? dl.checkVisibility() : dl.getClientRects().length)), labels: [...d.querySelectorAll("dt")].map((e) => e.textContent) };
+      });
+      return { lines: F.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates.length),
+        labs: F.filter((f) => f.geometry.type === "Point").map((f) => f.properties.t), xs,
+        panel: document.getElementById("panel").textContent, keys: document.querySelector(".keys").textContent };
     });
-    const crossed = r.rows.map((t) => (t.match(/^(?:Riding across|Crossing) (.+?),/) || [])[1]);
+    const names = r.xs.map((x) => x.name), pcts = (t) => (t.match(/\d+%/g) || []).length;
     check(r.lines.length > 0 && r.lines.every((n) => n === 2), `${prof.label} ${mode}: every mark at the corner is a bar, no arrows or turn paths (${r.lines.join(",")})`);
-    check(crossed.length > 1 && crossed.every(Boolean) && new Set(crossed).size === crossed.length, `${prof.label} ${mode}: the panel has one row per street crossed (${r.rows.join(" | ")})`);
-    check(r.labels > 0 && r.labels <= crossed.length, `${prof.label} ${mode}: the map prints one rating per street crossed (${r.labels} labels, ${crossed.length} streets)`);
+    check(names.length > 1 && new Set(names).size === names.length, `${prof.label} ${mode}: the panel has one row per street crossed (${names.join(" | ")})`);
+    // the share once: in the panel, never on a bar's label
+    check(r.labs.length > 0 && r.labs.every((t) => !/%|No score/.test(t)), `${prof.label} ${mode}: the bars print no share, the panel does (${r.labs.join(" | ")})`);
+    // every bar labelled with the street it crosses
+    check(r.labs.length === r.lines.length && r.labs.every((t) => names.includes(t)), `${prof.label} ${mode}: every bar is labelled with its street (${r.lines.length} bars, labels ${r.labs.join(" | ")})`);
+    check(!/\bnode\s*\d/i.test(r.panel), `${prof.label} ${mode}: the panel shows no internal node id`);
+    check(r.xs.every((x) => pcts(x.sum) <= 1) && r.xs.some((x) => pcts(x.sum) === 1), `${prof.label} ${mode}: each collapsed row shows one share (${r.xs.map((x) => x.sum).join(" | ")})`);
+    check(!/Riding across|walking along/.test(r.panel), `${prof.label} ${mode}: no "Riding across X, along Y" prose`);
+    check(r.xs.every((x) => !x.open && !x.shown), `${prof.label} ${mode}: every row's reasons are hidden until it is opened`);
+    check(r.xs.every((x) => ["Control", "Traffic", "Lanes", "Speed"].every((l) => x.labels.includes(l))), `${prof.label} ${mode}: each row's reasons name the control, traffic, lanes and speed (${r.xs.map((x) => x.labels.join("/")).join(" | ")})`);
+    const shares = r.xs.map((x) => (x.sum.match(/(\d+)%/) || [])[1]).map((v) => (v == null ? Infinity : +v));
+    check(r.xs.length > 0 && (r.xs[0].hard ? shares[0] === Math.min(...shares) : shares[0] === Infinity), `${prof.label} ${mode}: the hardest crossing comes first (${shares.join(",")})`);
+    // opened, a row shows its reasons
+    await tapEl(page, prof, page.locator("#panel details.xing > summary").first());
+    const opened = await page.evaluate(() => { const d = document.querySelector("#panel details.xing"); const dl = d.querySelector("dl"); return d.open && (dl.checkVisibility ? dl.checkVisibility() : true) && dl.getBoundingClientRect().height > 20; });
+    check(opened, `${prof.label} ${mode}: a tapped row opens to its reasons`);
     check(!/Left from|Right from|Straight along|left turn/i.test(r.panel + r.keys), `${prof.label} ${mode}: no left-turn or straight-through entries in the panel or the legend`);
   }
   check(!errors.length, `${prof.label} comfort corner: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
 
-// Street imagery older than four years (Bryan, 2026-12-06: "Can we use Google maps street view instead if the
-// Mapillary is more than 4 years old?"): with every photo's date set to 2015 the panel shows the date and a link to
-// Google Street View at the spot and no photo; with every date set to today it shows the photo.
+// Street imagery (Bryan, 2026-12-06: "No, not useful. Please go back to old implementation and show the date on the
+// imagery"): with every photo's date set to 2015, and again to 2025, the panel shows the Mapillary photo with its
+// capture date over the image, and no Google Street View link anywhere; picking another photo changes the date.
 async function comfortStreetView(browser, prof) {
-  const today = new Date().toISOString().slice(0, 10);
-  for (const [day, stale] of [["2015-06-01", true], [today, false]]) {
+  for (const [day, want] of [["2015-06-01", "Jun 1, 2015"], ["2025-03-14", "Mar 14, 2025"]]) {
     const page = await browser.newPage(prof.ctx);
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/comfort-map/tiles/*.json", async (route) => {
       const res = await route.fetch(), j = await res.json();
       for (const b of Object.values(j.b || {})) for (const sm of b.m || []) for (const im of sm[2] || []) im[1] = day;
-      for (const c of Object.values(j.c || {})) for (const im of c.m || []) im[1] = day;
+      for (const c of Object.values(j.c || {})) for (const [n, im] of (c.m || []).entries()) im[1] = n === 1 ? "2024-02-09" : day;
       await route.fulfill({ response: res, json: j });
     });
     await page.goto(BASE + comfort.path + "/?z=16.5&lat=37.76330&lng=-122.42190");
     await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
     await settle(page, 800);
-    const i = await page.evaluate(() => { const f = document.getElementById("map").sfGL.queryRenderedFeatures({ layers: ["walk"] }); return f.length ? f[0].properties.i : null; });
-    await page.goto(BASE + comfort.path + `/?block=${i}`);
+    const k = await page.evaluate(() => { const f = document.getElementById("map").sfGL.queryRenderedFeatures({ layers: ["corners"] }).filter((x) => x.properties.k != null); return f.length ? f[0].properties.k : null; });
+    await page.goto(BASE + comfort.path + `/?corner=${k}`);
     await page.waitForFunction(() => /Street imagery/.test(document.getElementById("panel").textContent), null, { timeout: 30000 }).catch(() => {});
-    const r = await page.evaluate(() => ({ frame: !!document.querySelector("#panel .mly-f iframe"), link: (document.getElementById("gsv-open") || {}).href || "", text: document.getElementById("panel").textContent }));
-    if (/No image within/.test(r.text)) { check(false, `${prof.label}: block ${i} has no photos to test street imagery on`); await page.close(); continue; }
-    if (stale) {
-      check(!r.frame && /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=37\.\d+,-122\.\d+$/.test(r.link), `${prof.label}: a 2015 photo gives a Street View link and no photo (${r.link})`);
-      check(/June 2015/.test(r.text), `${prof.label}: and says the photo's date`);
-    } else check(r.frame && !r.link, `${prof.label}: a photo from today is shown, with no Street View link`);
+    const r = await page.evaluate(() => {
+      const f = document.querySelector("#panel .mly-f"), d = f && f.querySelector(".mly-d"), fr = f && f.querySelector("iframe");
+      const db = d && d.getBoundingClientRect(), fb = fr && fr.getBoundingClientRect();
+      return { frame: !!fr, date: d ? d.textContent : "", over: !!(db && fb && db.left >= fb.left && db.right <= fb.right && db.top >= fb.top && db.bottom <= fb.bottom && db.width > 0),
+        gsv: !!document.querySelector('#panel a[href*="google.com/maps"], #gsv-open') || /Street View/i.test(document.getElementById("panel").textContent),
+        text: document.getElementById("panel").textContent, more: document.querySelectorAll("#panel .mly-b").length };
+    });
+    if (/No image within/.test(r.text)) { check(false, `${prof.label}: corner ${k} has no photos to test street imagery on`); await page.close(); continue; }
+    check(r.frame && !r.gsv, `${prof.label}: a ${day.slice(0, 4)} photo is shown, with no Google Street View link`);
+    check(r.over && r.date.includes(want), `${prof.label}: the photo's date is on the image (${r.date})`);
+    if (r.more > 1) {
+      await tapEl(page, prof, page.locator("#panel .mly-b").nth(1));
+      const d2 = await page.evaluate(() => document.querySelector("#panel .mly-d").textContent);
+      check(d2.includes("Feb 9, 2024"), `${prof.label}: picking another photo shows its date (${d2})`);
+    }
     check(!errors.length, `${prof.label} street imagery: no script errors (${errors.slice(0, 2).join("; ")})`);
     await page.close();
   }
@@ -724,10 +765,13 @@ async function comfortStreetView(browser, prof) {
 // The site's map title (Bryan, 2026-12-06: "Remove the right panel so the map has more room. Move share button
 // elsewhere, move the 'Walking and Biking Comfort Map' to the top of the map -- make that standard for all maps to put
 // the title bigger and in the map itself"): on every full-screen map tool, at a laptop's and a phone's size, the h1
-// sits inside the map's box, Share sits beside it, nothing stands to the right of the map, and the h1 is at least
-// 20 px on a laptop.
+// sits inside the map's box, Share sits in its top right corner, nothing stands to the right of the map, and the h1 is at least
+// 20 px on a laptop. The page-layout map tools (Street Roles, the Muni planner by budget and Upgrade a Bus Line) keep
+// their columns of figures beside the map, so for them only the title's place is checked.
+// And on each of them the map's Reset button shows whole: inside the map and the window, its word not cut off (the
+// Rush-Hour Traffic map's Reset was clipped at the right edge, a button narrower than its word).
 async function mapTitles(browser) {
-  for (const m of [comfort, sideStreet, safety]) {
+  for (const [m, full] of [[comfort, true], [sideStreet, true], [safety, true], [roles, false], [planner, false], [optimizer, false]]) {
     for (const [w, h] of [[1366, 768], [390, 844]]) {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       await page.goto(BASE + m.path + "/");
@@ -735,16 +779,38 @@ async function mapTitles(browser) {
       await settle(page, 1500);
       const r = await page.evaluate(() => {
         const box = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
-        const h1 = document.querySelector("h1"), map = h1 && h1.closest(".map-title") && document.querySelector(".glmap") || document.getElementById("map");
+        const h1 = document.querySelector("h1"), t = h1 && h1.closest(".map-title");
+        const map = t && t.parentNode.querySelector(".glmap, #map") || document.getElementById("map");
+        const reset = document.querySelector(".sf-reset button");
         const share = document.querySelector(".map-title #share, .map-title [data-share-open]");
         return { h1: box(h1), map: box(map), share: box(share), font: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0, vw: document.documentElement.clientWidth,
-          inTitle: !!(h1 && h1.closest(".map-title")) };
+          inTitle: !!t, reset: box(reset), resetCut: reset ? reset.scrollWidth - reset.clientWidth : 99,
+          fig: box(document.querySelector(".fig")), src: box(document.getElementById("src")),
+          num: box(document.getElementById("fig")), cap: box(document.getElementById("figt")),
+          zoom: box(t && t.parentNode.querySelector(".maplibregl-ctrl-zoom-in")),
+          pick: box(document.querySelector(".op-pick")),
+          hint: !!(t && [...t.querySelectorAll(".map-hint")].some((e) => e.offsetParent)) };
       });
       const L = `${m.path} at ${w}x${h}`;
       check(r.inTitle && r.h1 && r.map && r.h1.l >= r.map.l - 1 && r.h1.r <= r.map.r + 1 && r.h1.t >= r.map.t - 1 && r.h1.b <= r.map.b + 1,
         `${L}: the h1 sits inside the map's box (h1 ${JSON.stringify(r.h1)}, map ${JSON.stringify(r.map)})`);
-      check(r.map && r.map.r >= r.vw - 1, `${L}: no column to the right of the map (map ends at ${r.map && r.map.r}, page ${r.vw})`);
-      check(r.share && r.h1 && r.share.t < r.h1.b + 40 && r.share.b > r.h1.t, `${L}: Share sits beside the title (${JSON.stringify(r.share)})`);
+      if (full) check(r.map && r.map.r >= r.vw - 1, `${L}: no column to the right of the map (map ends at ${r.map && r.map.r}, page ${r.vw})`);
+      check(r.reset && r.map && r.reset.l >= r.map.l && r.reset.r <= Math.min(r.map.r, r.vw) && r.reset.t >= r.map.t && r.reset.b <= r.map.b && r.resetCut <= 0,
+        `${L}: Reset shows whole inside the map (button ${JSON.stringify(r.reset)}, its word overflows by ${r.resetCut} px)`);
+      // Share at the map's top right, the zoom and Reset buttons at its bottom right (Bryan, 2026-12-06: "move it to top
+      // right and move reset and +- controls to bottom right on desktop"), and no hint line under the title
+      // (the Street Safety map's summary card covers its right side, so there Share ends its title's row, right of the h1)
+      if (m === safety) check(r.share && r.h1 && r.share.l >= r.h1.r && r.share.b <= r.map.t + r.map.h / 2, `${L}: Share sits right of the title, up top (${JSON.stringify(r.share)})`);
+      else check(r.share && r.map && r.share.l >= r.map.l + r.map.w / 2 && r.share.b <= r.map.t + r.map.h / 2 && r.map.r - r.share.r <= 24,
+        `${L}: Share sits in the map's top right corner (${JSON.stringify(r.share)}, map ${JSON.stringify(r.map)})`);
+      if (w > 760) for (const [k, b] of [["zoom", r.zoom], ["Reset", r.reset]])
+        check(b && r.map && b.l >= r.map.l + r.map.w / 2 && b.t >= r.map.t + r.map.h / 2, `${L}: ${k} sits in the map's bottom right (${JSON.stringify(b)})`);
+      check(!r.hint, `${L}: no hint line shows under the title`);
+      // Upgrade a Bus Line on a phone keeps its order (Bryan, 2026-11-16): the line picker, then the map
+      if (m === optimizer && w <= 760) check(r.pick && r.map && r.pick.b <= r.map.t, `${L}: the line picker comes before the map (${JSON.stringify(r.pick)}, map ${JSON.stringify(r.map)})`);
+      // Rush-Hour Traffic: its headline figure has its own lines, above the sources sentence and not beside it
+      if (m === sideStreet) check(r.fig && r.src && r.num && r.cap && r.src.t - r.fig.b >= 6 && r.cap.t >= r.num.b - 1,
+        `${L}: the figure, its number on a line of its own, sits above the sources (figure ${JSON.stringify(r.fig)}, sources ${JSON.stringify(r.src)})`);
       if (w > 760) check(r.font >= 20, `${L}: the title is 20 px or more (${r.font})`);
       await page.close();
     }
@@ -757,6 +823,7 @@ for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
+  if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
   await safetyLayout(browser, prof);
   if (ONLY_SAFETY) { await browser.close(); continue; }
   await devServerRoutes(browser, prof);

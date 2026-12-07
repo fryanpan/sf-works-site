@@ -35,8 +35,8 @@
 //     draws corners and streets, each Advanced slider changes the paint, and the URL keeps them.
 //   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
 //     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
-//     level ... No need to show stairways separately"): seven classes whose counts sum to the scored blocks and
-//     corners, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it in
+//     level ... No need to show stairways separately"): seven classes, under 40% then every ten points to 90%+, each
+//     step at least 0.08 darker (OKLab L), with no counts and no "Show" label, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it in
 //     the URL; no stairway entry; the colours' lightness falls at every step and the two ends differ by 0.35 or more.
 //   - The comfort map's When menu on a laptop (Bryan, 2026-12-06: "The When dropdown has too many
 //     wrapping options on desktop"): each period, picked, shows whole on one line of the menu.
@@ -552,28 +552,28 @@ async function comfortScale(browser, prof) {
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(BASE + comfort.path + "/?mode=bike");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
-  // the scored totals from the data the page reads (blocks.json carries the default time of day): a block whose two
-  // directions differ for biking is drawn, and counted, once per direction
-  const tot = await page.evaluate(async () => {
-    const b = await (await fetch("blocks.json")).json(), c = await (await fetch("corners.json")).json();
-    return { bike: b.bike.reduce((s, p) => s + (p ? (p.length > 1 ? p.length : 1) : 0), 0), walk: b.walk.filter((v) => v != null).length,
-      cbike: c.bike.filter((v) => v != null).length, cwalk: c.walk.filter((v) => v != null).length };
-  });
   const legend = () => page.evaluate(() => ({
     cells: [...document.querySelectorAll("#scale .sc-c")].map((e) => getComputedStyle(e).backgroundColor),
-    blocks: [...document.querySelectorAll("#scale .sc-n:not(.c)")].map((e) => +e.dataset.n),
-    corners: [...document.querySelectorAll("#scale .sc-n.c")].map((e) => +e.dataset.n),
+    counts: document.querySelectorAll("#scale .sc-n, #scale .sc-h").length,
+    scale: document.getElementById("scale").innerText,
     text: document.querySelector(".keys").innerText,
   }));
-  const sum = (a) => a.reduce((s, v) => s + v, 0);
   let L = await legend();
   check(L.cells.length === 7, `${prof.label}: the comfort scale has 7 classes (${L.cells.length})`);
-  check(L.blocks.length === 7 && sum(L.blocks) === tot.bike, `${prof.label}: biking, the block counts sum to the ${tot.bike} scored blocks (${L.blocks.join(", ")})`);
-  check(L.corners.length === 7 && sum(L.corners) === tot.cbike, `${prof.label}: biking, the corner counts sum to the ${tot.cbike} scored corners (${L.corners.join(", ")})`);
+  // Bryan, 2026-12-06: "No need to show number of blocks or corners in the distribution on the % comfortable slider.
+  // Also no need to show the 'show' part"
+  const bare = (l) => l.counts === 0 && !/Show|Blocks|Corners|\d+(\.\d)?k\b/.test(l.scale);
+  check(bare(L), `${prof.label}: the scale has no block or corner counts and no "Show" label (${L.scale.replace(/\s+/g, " ")})`);
   check(!/stair/i.test(L.text), `${prof.label}: no stairway entry on the biking map`);
   const ls = L.cells.map(okL);
   check(ls.every((v, k) => k === 0 || v < ls[k - 1]), `${prof.label}: the scale's lightness falls at every step (${ls.map((v) => v.toFixed(2)).join(", ")})`);
   check(ls[0] - ls[6] >= 0.35, `${prof.label}: the two ends differ in lightness by 0.35 or more (${(ls[0] - ls[6]).toFixed(2)})`);
+  // Bryan, 2026-12-06: "most of the range between 50-80 is not that distinguishable": the seven classes are under 40,
+  // then every ten points to 90+, and each step is at least 0.08 darker than the one before (OKLab L)
+  const edges = await page.$$eval("#scale .sc-l", (e) => e.map((x) => x.textContent.trim()));
+  check(edges.join(" ") === "<40 40 50 60 70 80 90+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90+ (${edges.join(" ")})`);
+  const steps = ls.slice(1).map((v, k) => ls[k] - v);
+  check(steps.every((d) => d >= 0.08), `${prof.label}: every step is 0.08 or more darker than the last (${steps.map((v) => v.toFixed(3)).join(", ")})`);
   // the slider, from the keyboard: four steps up is 70% or more
   const shares = () => page.evaluate(async () => {
     const map = document.getElementById("map").sfGL;
@@ -591,13 +591,82 @@ async function comfortScale(browser, prof) {
   check(after.c.every((s) => s >= 700), `${prof.label}: and only corners at 70% or more (lowest ${Math.min(...after.c)})`);
   check(new URL(page.url()).searchParams.get("min") === "70", `${prof.label}: the level is in the URL (${page.url()})`);
   check(/70% or more/.test(await page.$eval("#sc-say", (e) => e.innerText)), `${prof.label}: the scale says what it shows`);
-  // walking: the counts follow the mode
+  // walking: still no counts
   await tapEl(page, prof, page.locator("#m-walk"));
   await settle(page, 600);
   L = await legend();
-  check(sum(L.blocks) === tot.walk && sum(L.corners) === tot.cwalk, `${prof.label}: walking, the counts sum to the ${tot.walk} blocks and ${tot.cwalk} corners (${L.blocks.join(", ")} / ${L.corners.join(", ")})`);
+  check(bare(L), `${prof.label}: walking, the scale has no counts either (${L.scale.replace(/\s+/g, " ")})`);
   check(!errors.length, `${prof.label} comfort scale: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
+}
+
+// A picked corner draws one rating per street crossed (Bryan, 2026-12-06: "Why do we still have left turn and
+// straight through ratings? It's too complicated? I requested just to show one intersection rating for each
+// roadway"): every mark is a two-point bar, one label per street, as many as the panel's rows, and no left, right or
+// straight-through move anywhere on the page.
+async function comfortCornerRatings(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  for (const mode of ["bike", "walk"]) {
+    await page.goto(BASE + comfort.path + `/?mode=${mode}&z=16.5&lat=37.76330&lng=-122.42190`);   // Valencia and 17th
+    await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+    await settle(page, 800);
+    const k = await page.evaluate(() => {
+      const map = document.getElementById("map").sfGL, c = map.project(map.getCenter());
+      const f = map.queryRenderedFeatures({ layers: ["corners"] }).filter((x) => x.properties.k != null);
+      f.sort((a, b) => { const d = (x) => { const p = map.project(x.geometry.coordinates); return Math.hypot(p.x - c.x, p.y - c.y); }; return d(a) - d(b); });
+      return f.length ? f[0].properties.k : null;
+    });
+    check(k != null, `${prof.label} ${mode}: a corner at Valencia and 17th to pick`);
+    if (k == null) continue;
+    await page.goto(BASE + comfort.path + `/?mode=${mode}&corner=${k}`);
+    await page.waitForFunction(() => /Hardest crossing/.test(document.getElementById("panel").textContent), null, { timeout: 30000 }).catch(() => {});
+    await settle(page, 1200);
+    const r = await page.evaluate(() => {
+      const F = document.getElementById("map").sfGL.getSource("moves").serialize().data.features;
+      const rows = [...document.querySelectorAll("#panel .setter > details > summary, #panel details.more tbody tr td:first-child summary")].map((e) => e.textContent);
+      return { lines: F.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates.length), labels: F.filter((f) => f.geometry.type === "Point").length,
+        rows, panel: document.getElementById("panel").textContent, keys: document.querySelector(".keys").textContent };
+    });
+    const crossed = r.rows.map((t) => (t.match(/^(?:Riding across|Crossing) (.+?),/) || [])[1]);
+    check(r.lines.length > 0 && r.lines.every((n) => n === 2), `${prof.label} ${mode}: every mark at the corner is a bar, no arrows or turn paths (${r.lines.join(",")})`);
+    check(crossed.length > 1 && crossed.every(Boolean) && new Set(crossed).size === crossed.length, `${prof.label} ${mode}: the panel has one row per street crossed (${r.rows.join(" | ")})`);
+    check(r.labels > 0 && r.labels <= crossed.length, `${prof.label} ${mode}: the map prints one rating per street crossed (${r.labels} labels, ${crossed.length} streets)`);
+    check(!/Left from|Right from|Straight along|left turn/i.test(r.panel + r.keys), `${prof.label} ${mode}: no left-turn or straight-through entries in the panel or the legend`);
+  }
+  check(!errors.length, `${prof.label} comfort corner: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// Street imagery older than four years (Bryan, 2026-12-06: "Can we use Google maps street view instead if the
+// Mapillary is more than 4 years old?"): with every photo's date set to 2015 the panel shows the date and a link to
+// Google Street View at the spot and no photo; with every date set to today it shows the photo.
+async function comfortStreetView(browser, prof) {
+  const today = new Date().toISOString().slice(0, 10);
+  for (const [day, stale] of [["2015-06-01", true], [today, false]]) {
+    const page = await browser.newPage(prof.ctx);
+    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    await page.route("**/comfort-map/tiles/*.json", async (route) => {
+      const res = await route.fetch(), j = await res.json();
+      for (const b of Object.values(j.b || {})) for (const sm of b.m || []) for (const im of sm[2] || []) im[1] = day;
+      for (const c of Object.values(j.c || {})) for (const im of c.m || []) im[1] = day;
+      await route.fulfill({ response: res, json: j });
+    });
+    await page.goto(BASE + comfort.path + "/?z=16.5&lat=37.76330&lng=-122.42190");
+    await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+    await settle(page, 800);
+    const i = await page.evaluate(() => { const f = document.getElementById("map").sfGL.queryRenderedFeatures({ layers: ["walk"] }); return f.length ? f[0].properties.i : null; });
+    await page.goto(BASE + comfort.path + `/?block=${i}`);
+    await page.waitForFunction(() => /Street imagery/.test(document.getElementById("panel").textContent), null, { timeout: 30000 }).catch(() => {});
+    const r = await page.evaluate(() => ({ frame: !!document.querySelector("#panel .mly-f iframe"), link: (document.getElementById("gsv-open") || {}).href || "", text: document.getElementById("panel").textContent }));
+    if (/No image within/.test(r.text)) { check(false, `${prof.label}: block ${i} has no photos to test street imagery on`); await page.close(); continue; }
+    if (stale) {
+      check(!r.frame && /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=37\.\d+,-122\.\d+$/.test(r.link), `${prof.label}: a 2015 photo gives a Street View link and no photo (${r.link})`);
+      check(/June 2015/.test(r.text), `${prof.label}: and says the photo's date`);
+    } else check(r.frame && !r.link, `${prof.label}: a photo from today is shown, with no Street View link`);
+    check(!errors.length, `${prof.label} street imagery: no script errors (${errors.slice(0, 2).join("; ")})`);
+    await page.close();
+  }
 }
 
 // node tests/map-pages-browser-test.mjs [chromium|webkit] [dev-routes]: the second argument runs only the dev server check
@@ -622,6 +691,8 @@ for (const name of which) {
   await comfortLayers(browser, prof);
   if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);
   await comfortScale(browser, prof);
+  await comfortCornerRatings(browser, prof);
+  await comfortStreetView(browser, prof);
   await browser.close();
 }
 server.close();

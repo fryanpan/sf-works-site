@@ -203,7 +203,7 @@ def fetch(term, years, refetch):
             # Legistar did not answer: nothing is written, the step keeps its last good report and the run goes on
             # (lib/fetch.upstream_failed). On 2026-12-06 a dropped connection here stopped the whole site refresh.
             fetch_lib.upstream_failed(MARKER, ConnectionError("Legistar search %r %s did not answer" % (term, years)),
-                                      step=STEP)
+                                      step=STEP, copy="out/bos-records/street-items.json")
         raise
     rows = json.load(open(tmp, encoding="utf-8"))
     still = json.load(open(tmp + ".capped", encoding="utf-8"))

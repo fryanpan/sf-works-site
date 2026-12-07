@@ -187,7 +187,7 @@ export const CSS = `<style>
 .sm-chart-head .sm-chart-label { margin: 0; }
 .sm-chart-head.one .sm-chart-pickwrap, .sm-chart-pickwrap[hidden] { display: none; }
 .sm-chart-pickwrap { position: relative; flex: 0 1 auto; min-width: 0; margin-right: auto; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--sm-ink); line-height: 1.3; cursor: pointer; }
-.sm-chart-pickwrap::after { content: "\\25BE"; margin-left: 3px; font-size: 1.15em; color: var(--sm-ink); }
+.sm-chart-pickwrap::after { content: "\\25BE"; margin-left: 4px; font-size: 1.4em; line-height: 1; vertical-align: -1px; color: var(--sm-ink); }
 .sm-chart-face { font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .sm-chart-pickwrap:hover .sm-chart-face, .sm-chart-pickwrap:hover::after { color: var(--sm-highlight, #2f7d76); }
 .sm-chart-pick { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font: inherit; cursor: pointer; }

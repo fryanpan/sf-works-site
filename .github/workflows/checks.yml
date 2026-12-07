@@ -64,7 +64,7 @@ jobs:
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
                    analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py \
-                   tools/travel/tests/test_muni_stay_on.py \
+                   tools/travel/tests/test_muni_stay_on.py tools/muni/tests/test_crowded_commutes.py \
                    tools/street-safety/tests/test_conservative_scale.py; do
             echo "== $t"; python3 "$t"
           done
@@ -264,6 +264,9 @@ jobs:
         working-directory: site
       - name: Board scroll story in a browser (each step's words on screen and its map state sent, the map pinned, at 1366 and 390)
         run: node tests/board-map-story-browser-test.mjs
+        working-directory: site
+      - name: Who Rides Crowded Buses in a browser (the two controls switch the field each bubble prints; each crowding story step sets the framed map, at 1366 and 390)
+        run: node tests/crowded-trips-browser-test.mjs
         working-directory: site
       - name: Board convenience story in a browser (the grid, the district zooms, the commute step's panel, no blank frame, at 1366, 1180 and 390)
         run: node tests/board-convenience-story-browser-test.mjs

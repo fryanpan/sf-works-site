@@ -184,6 +184,8 @@ async function routeView(browser, prof, dir, onlyKinds) {
     const block = kind === "work" || kind === "high" ? 825 : 3261;
     await page.selectOption("#kind", kind);
     await settle(page, 400);
+    // on a phone the panel sits under the map, so the last kind's taps on its rows scrolled the map away: back to it
+    await page.evaluate(() => window.scrollTo(0, 0));
     const pt = await blockPoint(page, block);
     check(pt, `${prof.label} ${kind}: block ${block} is on the map`);
     if (!pt) continue;

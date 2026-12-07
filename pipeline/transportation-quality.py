@@ -2394,6 +2394,8 @@ def muni_crowding_checks(root):
     levels = _csv("data/muni-ewt/optimizer/crowding_levels_hour.csv")
     along = _csv("data/muni-ewt/optimizer/crowding_levels_along.csv")
     peak = _csv("data/muni-ewt/optimizer/crowding_levels_peak_stops.csv")
+    bell = _csv("data/muni-ewt/optimizer/crowding_bell_stops.csv")
+    routes = _csv("data/muni-ewt/optimizer/crowding_route_periods.csv")
     LV = ("empty", "many_seats", "few_seats", "standing_room", "crushed", "full", "not_accepting")
 
     def days(r):
@@ -2450,6 +2452,17 @@ def muni_crowding_checks(root):
         Each("muni-crowding/peak-stops-adds-up", peak, lambda x: adds_up(x) or (None if x["period"] in ("am", "pm") else "period " + x["period"]),
              "each peak stop's level counts add up to its reads, period am or pm"),
         Each("muni-crowding/files-agree", pairs, agree, "both files hold the same reads and crowded reads"),
+        # SFUSD school bell windows on school days (crowding_levels.py --bell-stops, --route-periods; school_bells.py)
+        Table("muni-crowding/bell-stops", bell, floor=2000, max_drop=0.5, key=lambda x: (x["line"], x["direction"], x["period"], x["stop"]),
+              required=["line", "period", "stop", "days", "reads"] + list(LV)),
+        Each("muni-crowding/bell-stops-adds-up", bell, lambda x: adds_up(x) or (None if x["period"] in ("bell_am", "bell_pm") else "period " + x["period"]),
+             "each bell stop's level counts add up to its reads, period bell_am or bell_pm"),
+        Table("muni-crowding/route-periods", routes, floor=100, max_drop=0.5, key=lambda x: (x["line"], x["period"]),
+              required=["line", "period", "days", "trips", "crowded_trips", "reads", "crowded_reads"]),
+        Each("muni-crowding/route-periods-in-range", routes, lambda x: None if x["period"] in ("am", "pm", "bell_am", "bell_pm")
+             and 0 <= int(x["crowded_trips"]) <= int(x["trips"]) and 0 <= int(x["crowded_reads"]) <= int(x["reads"]) and int(x["days"]) >= 1
+             else "%s %s: %s crowded of %s trips, %s days" % (x["line"], x["period"], x["crowded_trips"], x["trips"], x["days"]),
+             "crowded trips no more than trips, a known period, at least one day"),
     ]
 
 

@@ -36,12 +36,14 @@ const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 
 /** The crowding map's colours, emptiest to fullest: viridis at 0.75, 0.6, 0.45, 0.3, 0.15 and 0. */
 export const CROWD_COLORS = ["#5ec962", "#22a884", "#25858e", "#355f8d", "#46327e", "#440154"];
+/** The crowding map's own seven steps: viridis at 0.9, then the six above (Bryan, 2026-12-07: "Give me one more at 80%"). */
+export const CROWD_MAP_COLORS = ["#bddf26", ...CROWD_COLORS];
 /**
- * The crowding map's steps: `cuts` are the lower edges of steps 2 to 6 (shares, 0 to 1), and `top` is the highest
+ * The crowding map's steps: `cuts` are the lower edges of steps 2 to 7 (shares, 0 to 1), and `top` is the highest
  * stretch's share rounded up to the next 10 points, so the top step's label covers every stretch on the map.
  */
 export function crowdScale(D = peak()) {
-  const cuts = [0.1, 0.2, 0.3, 0.4, 0.6];
+  const cuts = [0.1, 0.2, 0.3, 0.4, 0.6, 0.8];
   let max = 0;
   // the combined peak and each peak alone (AM, PM: the map's peak picker), so every view's top stretch is covered
   for (const r of D.seg) for (const v of [r[4], r[8], r[9]]) if (v != null && v > max) max = v;
@@ -91,7 +93,7 @@ export function peakMap(metric, { days } = {}) {
   if (metric === "crowd") {
     const sc = crowdScale(D);
     cuts = sc.cuts;
-    colors = CROWD_COLORS;
+    colors = CROWD_MAP_COLORS;
     const span = days || `on ${D.crowd.days} weekdays, ${day(D.crowd.first)} to ${day(D.crowd.last)} ${D.crowd.last.slice(0, 4)}`;
     cap = `Share of bus readings at standing room or fuller at rush hour (${RUSH}), ${span}.`;
     labels = [`Under ${pc(cuts[0])}%`, ...cuts.map((c, i) => `${pc(c)} to ${pc(cuts[i + 1] ?? sc.top)}%`)];

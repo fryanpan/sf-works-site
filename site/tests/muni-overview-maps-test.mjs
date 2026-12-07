@@ -100,7 +100,7 @@ console.log("muni-overview-maps-test: ok");
 // The crowding map's scale reaches the fullest stretch in the data, with finer steps below it (Bryan, 2026-12-06:
 // "we should have more granular scale that goes higher than 25% if some busses are more than 25% crowded").
 {
-  const { peak, crowdScale, CROWD_COLORS } = await import(path.join(ROOT, "site", "src", "muni-peak-maps.mjs"));
+  const { peak, crowdScale, CROWD_MAP_COLORS } = await import(path.join(ROOT, "site", "src", "muni-peak-maps.mjs"));
   // the combined peak and each peak alone (columns 8 and 9, the AM/PM picker's views)
   const max = Math.max(...peak().seg.flatMap((r) => [r[4], r[8], r[9]]).filter((v) => v != null));
   const f0 = html.indexOf('data-peak="crowd"');
@@ -116,6 +116,8 @@ console.log("muni-overview-maps-test: ok");
   assert.ok(+top[2] / 100 >= max, `the top step (${labels.at(-1)}) should cover the fullest stretch, ${Math.round(max * 1000) / 10}%`);
   assert.ok(+top[2] / 100 - max < 0.1, `the top step (${labels.at(-1)}) should end within 10 points of the fullest stretch`);
   assert.ok(cuts.every((c, i) => i === 0 || c > cuts[i - 1]), "the cuts rise");
+  // Bryan, 2026-12-07, on the key's "60 to 100%" step: "Give me one more at 80%"
+  assert.deepEqual(cuts.slice(-2), [0.6, 0.8], "the top steps split at 60% and 80%");
   assert.ok(cuts.slice(0, 4).every((c, i) => i === 0 || c - cuts[i - 1] <= 0.1001), "steps under 40% are 10 points or finer");
   assert.equal(crowdScale().max, max);
   // Lightness carries the order: each step darker than the last (OKLab L), the ends well apart, and no red hue.
@@ -125,7 +127,7 @@ console.log("muni-overview-maps-test: ok");
     return 0.2104542553 * Math.cbrt(l) + 0.793617785 * Math.cbrt(m) - 0.0040720468 * Math.cbrt(s);
   };
   const colors = /data-colors="([^"]+)"/.exec(fig)[1].split(",");
-  assert.deepEqual(colors, CROWD_COLORS);
+  assert.deepEqual(colors, CROWD_MAP_COLORS);
   assert.equal(colors.length, labels.length, "one colour per step");
   const L = colors.map(okL);
   assert.ok(L.every((v, i) => i === 0 || v < L[i - 1] - 0.04), `each step should be darker than the last: ${L.map((v) => v.toFixed(2))}`);

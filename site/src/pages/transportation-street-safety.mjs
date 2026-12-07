@@ -576,13 +576,16 @@ const scriptPage = (preset) => `<script>
   // then the filters subtitle.
   // Share sits beside the title (Bryan, 2026-12-06: "move share button elsewhere ... make that standard for all
   // maps"): the masthead's Share moves into a row with the h1, the site's map title (maplibre.mjs .map-title-row).
-  (function () { var box = root.querySelector("[data-maptitle]"), h1 = box.querySelector("h1"), row = document.createElement("div"), sw = document.querySelector(".masthead .share-wrap");
-    row.className = "map-title-row"; box.insertBefore(row, h1); row.appendChild(h1); if (sw) row.appendChild(sw); })();
+  // The row is in the page's markup, so the h1 is never moved (a moved h1 repaints late, as the page's LCP); the
+  // "Data updated" line, which the layout sets right after the h1, steps out of the row under it.
+  (function () { var box = root.querySelector("[data-maptitle]"), row = box.querySelector(".map-title-row"), du = row.querySelector(".data-updated"), sw = document.querySelector(".masthead .share-wrap");
+    if (du) box.insertBefore(du, row.nextSibling); if (sw) row.appendChild(sw); })();
   (function () { var box = root.querySelector("[data-maptitle]"), h1 = box.querySelector(".map-title-row"), count = box.querySelector("[data-headline]");
     box.insertBefore(count, h1.nextSibling); box.insertBefore(only, count.nextSibling); })();
   function retitle(s) {
     var t = mapTitle(s), sum = summary(s);
-    $("[data-title]").textContent = t;
+    // rewritten only when it changes: rewriting the same words repaints the page's largest text late (its LCP)
+    var te = $("[data-title]"); if (te.textContent !== t) te.textContent = t;
     only.textContent = sum; only.hidden = !sum;
     // The tab names the filters too, for a shared link or a bookmark.
     document.title = (S.title(s, TREE, 60) || t) + " — SF Works";
@@ -867,7 +870,7 @@ ${CSS}
 ${ARR_CSS}
 <div class="ss sm-stage" data-ss>
   <div class="ss-map"></div>
-  <div class="sm-ov ss-maptitle map-title" data-maptitle><h1><span data-title>Map of Severe Injuries and Deaths in San Francisco (${STATE.INLINE_FROM}–${Y1})</span> ${EARLY_PREVIEW}</h1><p class="ss-count" data-headline aria-live="polite"></p></div>
+  <div class="sm-ov ss-maptitle map-title" data-maptitle><div class="map-title-row"><h1><span data-title>Map of Severe Injuries and Deaths in San Francisco (${STATE.INLINE_FROM}–${Y1})</span> ${EARLY_PREVIEW}</h1></div><p class="ss-count" data-headline aria-live="polite"></p></div>
   <div class="sm-ov ss-layer" data-layer><wa-select class="ss-view" value="injuries" size="small" label="Layer">${VIEWS.map(([v, l]) => opt(v, l)).join("")}</wa-select>
     <div class="ss-layer-opt" data-layer-opt="through" hidden><wa-slider class="ss-near" size="small" label="Through: neither trip end within" min="0" max="${STATE.NEARS.length - 1}" step="1" value="${STATE.NEARS.findIndex((n) => n[0] === STATE.DEFAULTS.near)}" with-markers with-tooltip></wa-slider>
       <div class="ss-near-ticks" aria-hidden="true">${STATE.NEARS.map((n) => `<span>${n[1]}</span>`).join("")}</div></div>

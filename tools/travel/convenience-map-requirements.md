@@ -54,9 +54,10 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 - 2026-12-03: "Let signals pass".
 - Test: `py` Params.test_comfort_and_speeds, Params.test_calibration, Params.test_bike_start.
 
-**R11. Muni is timed as a Muni trip.** A Muni trip rides Muni at least once, even where walking is faster.
+**R11. Muni is timed as a Muni trip.** A Muni trip rides Muni at least once, even where walking is faster. Its last ride stays on to the stop where that bus gets the rider there soonest, never off early and walking.
 - 2026-12-02: "for muni show me the trip time including walking even if walking is better".
-- Test: review.
+- 2026-12-06: "Why is it that this census block 0258001000 takes 28 minutes to get to BART and two blocks to the west it takes 46?"
+- Test: review; the last ride, [`tests/test_muni_stay_on.py`](tests/test_muni_stay_on.py).
 
 ## The mode boxes
 

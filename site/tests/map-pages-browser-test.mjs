@@ -616,6 +616,7 @@ async function comfortScale(browser, prof) {
     text: document.querySelector(".keys").innerText,
   }));
   let L = await legend();
+  check(await page.$eval("#scale", (e) => e.classList.contains("seq-key")), `${prof.label}: the comfort scale is the site's sequential key (src/seq-key.mjs)`);
   check(L.cells.length === 7, `${prof.label}: the comfort scale has 7 classes (${L.cells.length})`);
   // Bryan, 2026-12-06: "No need to show number of blocks or corners in the distribution on the % comfortable slider.
   // Also no need to show the 'show' part"

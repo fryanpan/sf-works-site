@@ -51,6 +51,7 @@ def _init(osm, gtfs, depart, mode, window, threads):
     cm = _cm()
     if mode in ("fast", "nojni"):
         r5_fast.patch()
+        r5_fast.STAY_ON = False   # the check is that the speed-up gives r5py's own answers; stay_on() changes them
     cm.W["r5_orig"] = mode == "orig"
     cm.W.update(net=r5py.TransportNetwork(osm, [gtfs]), depart=dt.datetime.fromisoformat(depart),
                 **({"legs_window": window} if window else {}))

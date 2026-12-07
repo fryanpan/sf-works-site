@@ -80,7 +80,8 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 /* a compact tile's one-line label, "Work (56%)" */
 .sm h3.one { display: flex; gap: 4px; white-space: nowrap; font-size: 12px; margin: 0 0 4px; }
 .sm h3.one .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sm h3.one .pc { flex: none; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* the share stands out from the name: the title's weight, a calm blue (observable10's first; red is for links) */
+.sm h3.one .pc { flex: none; font-weight: 700; color: #4269d0; font-variant-numeric: tabular-nums; }
 
 </style>
 <style>
@@ -117,7 +118,7 @@ svg.lab-layer { width: 100%; height: 100%; }
    let every tile show at once on a laptop (seven), a tablet (five) and two on a phone (Bryan, 2026-12-06:
    "the maps have gotten too small", "taller but narrower", "on mobile, we can fit 2x2 ... On tablet, we
    can fit 5x4"). Its key is in the side column ("Legend should be on the left panel. Not lost with maps"). */
-#multi { position: absolute; inset: 0; overflow-y: auto; padding: 4px 10px 10px; display: none; grid-template-columns: repeat(7, minmax(0, 1fr)); align-content: start; gap: 8px; background: var(--paper); }
+#multi { position: absolute; inset: 0; overflow-y: auto; padding: 4px 10px 10px; display: none; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-content: start; gap: 8px; background: var(--paper); }
 #multi .sm .cw { flex: none; aspect-ratio: 1 / 1; }
 .app.multi #multi { display: grid; }
 .app.multi #map { visibility: hidden; }

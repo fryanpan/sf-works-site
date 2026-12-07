@@ -74,6 +74,7 @@ import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above th
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
 from lib import paths  # noqa: E402
 import argparse
+import datetime as dt
 import collections
 import glob
 import json
@@ -1186,7 +1187,8 @@ def news_twin(p, people):
 
 def merge_injuries(L, M, from_date):
     """The injured people from from_date, one dict each: lon, lat, lv (0 killed / 1 severe / 2 other visible /
-    3 complaint of pain), u (the road user's label), d (date) and at (1 at an intersection), sorted, and the counts
+    3 complaint of pain), u (the road user's label), d (date), at (1 at an intersection), hr (the crash's hour, 0 to 23,
+    -1 unknown) and dw (its date's weekday, 0 Monday to 6 Sunday), sorted, and the counts
     checks() compares. scripts/comfort-map-story-figures.py in sf-works reads the same rows through this function.
 
     L is light-injuries.json (every police-reported person, with no 2022 to 2024 severe or fatal rows); M is the Street
@@ -1197,7 +1199,9 @@ def merge_injuries(L, M, from_date):
     police coded as severe, the level 1 row of the same case and road user. Without this the comfort map drew
     those deaths as severe injuries, or not at all, while the Street Safety map drew them as deaths."""
     F = L["fields"]
-    ix = {k: F.index(k) for k in ("lon", "lat", "date", "level", "user", "case", "at_intersection")}
+    ix = {k: F.index(k) for k in ("lon", "lat", "date", "hour", "level", "user", "case", "at_intersection")}
+    hour = lambda h: h if isinstance(h, int) and 0 <= h <= 23 else -1   # noqa: E731
+    dow = lambda d: dt.date.fromisoformat(d[:10]).weekday()   # noqa: E731
     users = L["users"]
     carded = [p for p in M["people"] if p.get("c") and p.get("d", "") >= from_date]
     carded = [p for p in carded if not news_twin(p, carded)]
@@ -1225,24 +1229,27 @@ def merge_injuries(L, M, from_date):
             no_xy[lu(p)] += 1
             continue
         rows.append(dict(lon=p[ix["lon"]], lat=p[ix["lat"]], lv=int(p[ix["level"]]), u=lu(p), d=p[ix["date"]],
-                         at=1 if p[ix["at_intersection"]] == 1 else 0))
+                         at=1 if p[ix["at_intersection"]] == 1 else 0, hr=hour(p[ix["hour"]]), dw=dow(p[ix["date"]])))
     for p in carded:
         at = p.get("at") if p.get("at") in (0, 1) else at_of.get(id(p))
-        rows.append(dict(lon=p["c"][0], lat=p["c"][1], lv=0 if p.get("k") else 1, u=p.get("u"), d=p["d"], at=1 if at == 1 else 0))
-    rows.sort(key=lambda r: (r["lon"], r["lat"], r["lv"], r["u"] or "", r["d"], r["at"]))
+        rows.append(dict(lon=p["c"][0], lat=p["c"][1], lv=0 if p.get("k") else 1, u=p.get("u"), d=p["d"], at=1 if at == 1 else 0,
+                         hr=hour(p.get("h")), dw=dow(p["d"])))
+    rows.sort(key=lambda r: (r["lon"], r["lat"], r["lv"], r["u"] or "", r["d"], r["at"], r["hr"]))
     return rows, {"unplaced_light": sum(no_xy.values()), "carded": len(carded), "light_replaced": len(gone), "no_xy": dict(no_xy)}
 
 
 def injuries():
     """People injured from FROM_DATE: [lon, lat, level 0 killed / 1 severe / 2 other visible / 3 complaint of pain,
-    road user 0 walking / 1 biking / 2 other], the Street Safety map's carded people and light-injuries.json's rest
-    (merge_injuries())."""
+    road user 0 walking / 1 biking / 2 other, hour 0 to 23 or -1, weekday 0 Monday to 6 Sunday], the Street Safety
+    map's carded people and light-injuries.json's rest (merge_injuries()). The hour and weekday let the page show the
+    injuries of the time of day picked (Bryan, 2026-12-06: "Injuries should respond to time of day too")."""
     L = read(LIGHT)
     user = lambda u: 0 if u == "Walking" else 1 if u == "Biking" else 2   # noqa: E731
     merged, n = merge_injuries(L, read(SAFETY), FROM_DATE)
-    rows = sorted((r["lon"], r["lat"], r["lv"], user(r["u"])) for r in merged)
+    rows = sorted((r["lon"], r["lat"], r["lv"], user(r["u"]), r["hr"], r["dw"]) for r in merged)
     lv = collections.Counter(r[2] for r in rows)
     return dict({k: n[k] for k in ("unplaced_light", "carded", "light_replaced")}, pts=enc_points([(r[0], r[1]) for r in rows]), level=[r[2] for r in rows], user=[r[3] for r in rows],
+                hr=[r[4] for r in rows], dw=[r[5] for r in rows],
                 to=L["newest_row"], count=len(rows), by_level=[lv[k] for k in range(4)],
                 source="DataSF nwes-mmgh and dau3-4s8f, via the Street Safety map's reads " + L["sources"]["nwes-mmgh"],
                 **{"from": FROM_DATE})
@@ -1285,7 +1292,20 @@ def checks(d):
         bad.append("only %d corners scored for walking" % c["corners_walk_scored"])
     if c["hin_lines"] < 100:
         bad.append("only %d HIN lines" % c["hin_lines"])
+    return bad + injury_checks(d)
+
+
+def injury_checks(d):
+    """The injuries against their sources' count, and every point with an hour (0 to 23, or -1) and a weekday."""
+    bad = []
     inj = d["context"]["injuries"]
+    n = inj["count"]
+    if len(inj.get("hr", [])) != n or len(inj.get("dw", [])) != n:
+        bad.append("injuries: %d points but %d hours and %d weekdays" % (n, len(inj.get("hr", [])), len(inj.get("dw", []))))
+    elif any(not -1 <= h <= 23 for h in inj["hr"]) or any(not 0 <= w <= 6 for w in inj["dw"]):
+        bad.append("injuries: an hour outside -1..23 or a weekday outside 0..6")
+    elif sum(h >= 0 for h in inj["hr"]) < 0.99 * n:
+        bad.append("injuries: under 99%% with an hour (%d of %d)" % (sum(h >= 0 for h in inj["hr"]), n))
     L = read(LIGHT)
     want = sum(v for k, v in L["by_level_year"].items() if k.split("/")[1] >= FROM_DATE[:4]) - inj["unplaced_light"]
     # the carded people (the 2022-2024 severe and fatal, absent from by_level_year, and the deaths from 2025 on) come
@@ -1327,7 +1347,13 @@ def districts():
     ds = sorted(([int(x["district"]), x["coords"]] for x in S["districts"]), key=lambda r: r[0])
     if [r[0] for r in ds] != list(range(1, 12)):
         raise SystemExit("CHECK FAILED: supervisor districts are not 1 to 11: %s" % [r[0] for r in ds])
-    return {"d": ds, "source": S["source"], "dataset": S["dataset"], "read": S["read"]}
+    # SF's 41 Analysis Neighborhoods, as the Street Safety map's area filter draws them (its map.json hoods), so the
+    # focus control offers neighborhoods too (Bryan, 2026-12-06: "Make this also allow for neighborhood selection")
+    hs = sorted(([h["name"], h["geom"]["coordinates"]] for h in read(SAFETY)["hoods"]), key=lambda r: r[0])
+    if len(hs) != 41:
+        raise SystemExit("CHECK FAILED: %d analysis neighborhoods, not 41" % len(hs))
+    return {"d": ds, "h": hs, "source": S["source"], "dataset": S["dataset"], "read": S["read"],
+            "h_source": "SF Analysis Neighborhoods, via the Street Safety map's site/data/street-safety/map.json"}
 
 
 def write_districts():
@@ -1362,12 +1388,29 @@ def load_written():
     return d
 
 
+def write_injuries():
+    """context.json with its injuries rebuilt (injuries()) and every other key kept, after the injury checks pass."""
+    from lib.stable import write_json
+    ctx = read(OUT / "context.json")
+    ctx["injuries"] = injuries()
+    d = {"context": ctx}
+    bad = injury_checks(d)
+    for b in bad:
+        print("CHECK FAILED:", b, file=sys.stderr)
+    if bad:
+        sys.exit(1)
+    write_json(str(OUT / "context.json"), ctx, separators=(",", ":"), sort_keys=True)
+    print("wrote %s: %d injuries" % (OUT / "context.json", ctx["injuries"]["count"]), file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--no-mapillary", action="store_true", help="skip the Mapillary coverage tiles")
     ap.add_argument("--html", action="store_true", help="rewrite index.html from the template, and districts.json, only")
     ap.add_argument("--site", action="store_true", help="write to site/data/comfort-map/ for the draft page")
+    ap.add_argument("--injuries", action="store_true",
+                    help="rewrite the injuries in context.json only, from their sources, leaving every other output as it is")
     ap.add_argument("--factors", action="store_true",
                     help="write every period's traffic and speed factors (data/extract/traffic-periods/) only")
     a = ap.parse_args()
@@ -1379,6 +1422,8 @@ def main():
     if a.html:
         write_districts()
         return write_html()
+    if a.injuries:
+        return write_injuries()
     d = load_written() if a.check else build(not a.no_mapillary)
     bad = checks(d)
     for b in bad:

@@ -99,7 +99,7 @@ HIGH SCHOOL (--high-schools, --high)  Bryan, 2026-12-02: "high school is like wo
   trips are its 2020 ZCTA's SFUSD 9-12 students by school (high_schools()), scored as work is (spread()).
 OTHER PLACES (--extra-places, --high, --nth)  EXTRA: major grocery, parks over 15 and over 50 acres, Golden Gate Park,
   pharmacy, doctor or clinic, BART and Caltrain, nearest place by each mode as for the Daily Trips map's places
-  (extra_places() says where the points come from); major grocery and doctor or clinic to the third-nearest (NTH,
+  (extra_places() says where the points come from); doctor or clinic, restaurant, pizza and coffee to the third-nearest (NTH,
   nth_minutes()).
 ROUTES (--paths, write_routes())  The route behind each walk and bike figure, and each nearest place's Muni itinerary,
   in scratch/embeds/convenience-map/routes/<block>.json, which the page fetches on a tap; spread trips (work, high
@@ -2163,7 +2163,7 @@ EXTRA = [("major", "Major grocery store"), ("park15", "Parks over 15 acres"), ("
 # research/notes/convenience-map-2026-12/2026-12-02-destination-choice-prior-work.md.
 # Food too (Bryan, 2026-12-02, approving the third-nearest rule for Restaurant, Pizza and Coffee shop): people choose
 # among them by taste and price.
-NTH = {"major": 3, "clinic": 3, "restaurant": 3, "pizza": 3, "coffee": 3}
+NTH = {"clinic": 3, "restaurant": 3, "pizza": 3, "coffee": 3}   # supermarkets by the nearest store (Bryan, 2026-12-07)
 NTH_FILE = OUT / "nth.json"
 PARK_ACRES = {"park15": 15, "park50": 50}   # more than this many acres, by Rec and Park's own figure
 # A clinic tag that marks a specialist: healthcare:speciality values other than these are left out.
@@ -4672,8 +4672,8 @@ def extra_about(d):
             "specialty other than primary care (%s of %s); and SF's BART stations (%s) and Caltrain stations (%s, "
             "Bayshore included, at the county line), at each station's point. OpenStreetMap misses some pharmacies and "
             "clinics, so a few blocks' nearest is farther here than on the street.</p>"
-            "<p><b>Third-nearest</b>: people don't always use the closest doctor or supermarket, so for doctor or clinic "
-            "and major grocery each mode is timed to its own third-nearest place (places at one address counted once), "
+            "<p><b>Third-nearest</b>: people don't always use the closest doctor, restaurant or cafe, so for doctor or "
+            "clinic, restaurant, pizza and coffee shop each mode is timed to its own third-nearest place (places at one address counted once), "
             "the dual measure <a href='https://transitcenter.org/wp-content/uploads/2021/07/TransitCenterEquityDashboard"
             "TechDocumentation_062421.pdf'>TransitCenter's Equity Dashboard</a> and <a href='https://docs.conveyal.com/"
             "analysis/regional'>Conveyal</a> use for grocery and health care.</p>" % (

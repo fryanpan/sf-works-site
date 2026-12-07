@@ -28,5 +28,17 @@ class MajorGroceryList(unittest.TestCase):
             self.assertIn(name, CM.MAJOR_GROCERY)
 
 
+class NearestNotThird(unittest.TestCase):
+    """Bryan, 2026-12-07: "for major grocery and all groceries, you don't go to third nearest. For doctors,
+    restaurants, pizza, and coffee, yes do third nearest." """
+    def test_groceries_use_nearest(self):
+        self.assertNotIn("major", CM.NTH)
+        self.assertNotIn("grocery", CM.NTH)
+
+    def test_food_and_doctors_stay_third(self):
+        for k in ("clinic", "restaurant", "pizza", "coffee"):
+            self.assertEqual(CM.NTH.get(k), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

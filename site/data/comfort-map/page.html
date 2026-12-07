@@ -206,6 +206,8 @@ details.adv > summary { cursor: pointer; color: var(--grey-dark); font-weight: 6
 details.adv .ar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 34px; align-items: center; gap: 4px; margin: 3px 0; }
 details.adv .ar input { width: 100%; accent-color: var(--grey-dark); }
 details.adv .ar output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+details.adv .as { display: grid; gap: 2px; margin: 6px 0; }
+details.adv .as input { font: inherit; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 4px; }
 details.adv button { font: inherit; font-size: 12px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); cursor: pointer; }
 /* the phone's compact control bar (compactControls()): hidden on a laptop, where the side column holds the controls */
 .cbar { display: none; }
@@ -428,6 +430,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 
   function draw() {
     D.runs = sfMap.decode(D.b.lines);
+    var dl = document.getElementById("adv-names");
+    if (dl) dl.innerHTML = D.b.names.map(function (n) { return '<option value="' + esc(title(n)) + '">'; }).join("");
     D.cp = sfMap.points(D.c.pts);
     var F = feats();
     map.addSource("walk", { type: "geojson", data: F.walk });
@@ -446,7 +450,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     runs.forEach(function (run, i) {
       if (run.length < 2) return;
       var g = { type: "LineString", coordinates: run };
-      walkF.push({ type: "Feature", properties: { i: i, s: b.walk[i], vph: b.vph[i] || 0, mph: b.mph[i] || 0 }, geometry: g });
+      walkF.push({ type: "Feature", properties: { i: i, s: b.walk[i], vph: b.vph[i] || 0, mph: b.mph[i] || 0, nm: b.nm[i] }, geometry: g });
       var parts = b.bike[i];
       // A stairway or path nobody rides has no biking score and isn't drawn on the biking map (Bryan, 2026-12-06:
       // "No need to show stairways separately — not relevant for biking").
@@ -455,8 +459,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         parts.forEach(function (p, k) {
           // A block whose two directions differ is two lines at every zoom; one that doesn't splits into two only at
           // street level (dup), so each side reads as one direction of travel there.
-          if (n > 1) bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: (k - (n - 1) / 2) * 2, dup: 0 }, geometry: g });
-          else [-1, 1].forEach(function (o) { bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: o, dup: 1 }, geometry: g }); });
+          if (n > 1) bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: (k - (n - 1) / 2) * 2, dup: 0, nm: b.nm[i] }, geometry: g });
+          else [-1, 1].forEach(function (o) { bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: o, dup: 1, nm: b.nm[i] }, geometry: g }); });
         });
       }
       if (b.bci && b.bci[i] != null) bciF.push({ type: "Feature", properties: { i: i, v: b.bci[i] }, geometry: g });
@@ -832,6 +836,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function ctxOn() { return CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return !c.top && el && el.checked; }).map(function (c) { return c.id; }); }
   function getViewState() {
     var st = { mode: mode, t: tod, d: dist || 0, lay: lay, min: level ? BREAKS[level - 1] / 10 : 0, bcimin: bciLevel ? BCI_LABELS[bciLevel] : "", ctx: ctxOn(), top: topLay };
+    if (streets.length) st.streets = streets.slice();
     if (picked) st[picked.kind] = picked.kind === "block" ? picked.i : picked.k;
     if (picked && imgPicked) st.img = imgPicked;
     if (moved && map) { var c = map.getCenter(); st.camera = { center: [+c.lng.toFixed(5), +c.lat.toFixed(5)], zoom: +map.getZoom().toFixed(2) }; }
@@ -848,6 +853,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (st.bcimin) q.set("bcimin", st.bcimin);
     if (st.ctx && st.ctx.length) q.set("ctx", st.ctx.join(","));
     if (st.top && st.top !== "comfort") q.set("top", st.top);
+    if (st.streets && st.streets.length) q.set("streets", st.streets.join(","));
     if (style) style(q);
     var k = st.block != null ? "block" : st.corner != null && !Array.isArray(st.corner) ? "corner" : null;
     if (k) q.set(k, st[k]);
@@ -875,6 +881,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       else if (document.getElementById("cx-" + id) && st.ctx.indexOf(id) < 0) st.ctx.push(id);
     });
     if (q.get("d")) st.d = areaKey(q.get("d"));
+    if (q.get("streets")) st.streets = q.get("streets").split(",").map(function (n) { return n.trim(); }).filter(Boolean);
     if (q.get("z") && isFinite(+q.get("z")) && isFinite(+q.get("lat")) && isFinite(+q.get("lng"))) st.camera = { center: [+q.get("lng"), +q.get("lat")], zoom: +q.get("z") };
     if (q.get("block") && D.runs && D.runs[+q.get("block")]) st.block = +q.get("block");
     else if (q.get("corner") && D.cp && D.cp[+q.get("corner")]) st.corner = +q.get("corner");
@@ -898,6 +905,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var lq = st.lay === "both" || st.lay === "corners" ? st.lay : "streets";
     if (lq !== lay) { lay = lq; layButtons(lq); }
     setMode(st.mode === "bike" ? "bike" : "walk");
+    // A story step that narrows to some streets narrows once its flight lands, so the network shows on the way rather
+    // than a near-empty city (Bryan, 2026-12-07: no blank map between steps); a widening applies at once.
+    var narrow = o.padding && st.streets && st.streets.length && st.streets.map(function (n) { return String(n).toUpperCase(); }).join("|") !== streets.join("|");
+    if (!narrow) setStreets(st.streets);
     var mk = st.min ? BREAKS.indexOf(10 * st.min) + 1 : 0;
     if (mk !== level) setLevel(mk);
     var bq = BCI_LABELS.indexOf(st.bcimin || "");
@@ -922,13 +933,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         // A step at the same place as the one before keeps its camera still (Bryan's script, 2026-12-07: "Same
         // District 3 view, camera still"), though a key that grew a row would move a refit.
         var cv = map.getCanvas(), fk = JSON.stringify([st.d || 0, cam || null, o.padding, cv.clientWidth, cv.clientHeight]);
-        if (fk === lastFit) return;
+        if (fk === lastFit) { if (narrow) setStreets(st.streets); return; }
         lastFit = fk;
         var c = coverPad().p, s0 = o.padding, q = map.getPadding(), p = {};
         ["top", "right", "bottom", "left"].forEach(function (k) { p[k] = Math.max(s0[k] || 0, c[k] ? c[k] + 12 : 0); });
         if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);
         var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : mapOpts.bounds);
         if (to) map.flyTo({ center: to.center, zoom: to.zoom, duration: dur });
+        if (narrow) { if (to && dur) map.once("moveend", function () { setStreets(st.streets); }); else setStreets(st.streets); }
       }));
     } else {
       if (cam && cam.center) { moved = true; map[dur ? "flyTo" : "jumpTo"]({ center: cam.center, zoom: cam.zoom || 16, duration: dur }); }
@@ -1034,12 +1046,41 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function applyLevel() {
     if (!map || !map.getLayer("walk")) return;
     ["walk", "bike"].forEach(function (m) {
-      map.setFilter(m, null);
+      map.setFilter(m, streetFilter().blocks);
       map.setPaintProperty(m, "line-color", levelColor("s", m, colorExpr("s", m)));
       map.setLayoutProperty(m, "line-sort-key", levelSort("s", m));
     });
-    map.setFilter("corners", null);
+    map.setFilter("corners", streetFilter().corners);
     applyCornerStyle();
+  }
+  // ---- only these streets (Advanced): the blocks of the named streets and the corners at their ends (Bryan,
+  // 2026-12-07: "add an advanced filter that only shows specified streets"). Names as the data writes them ("17TH ST"),
+  // matched without regard to case.
+  var streets = [], sfCache = null;
+  function streetIdx(list) {
+    var want = {}; list.forEach(function (n) { want[String(n).trim().toUpperCase()] = 1; });
+    var out = []; D.b.names.forEach(function (n, k) { if (want[n]) out.push(k); });
+    return out;
+  }
+  function streetFilter() {
+    if (!streets.length || !D.b || !D.runs) return { blocks: null, corners: null };
+    var key = streets.join("|");
+    if (sfCache && sfCache.key === key) return sfCache;
+    var idx = streetIdx(streets), on = {}, ends = [];
+    idx.forEach(function (k) { on[k] = 1; });
+    D.b.nm.forEach(function (k, i) { var r = D.runs[i]; if (on[k] && r && r.length > 1) ends.push(r[0], r[r.length - 1]); });
+    // a corner is on the street when one of its blocks ends within about 12 m of it
+    var kx = Math.cos(37.76 * Math.PI / 180), tol = 12 / 111320, ks = [];
+    D.cp.forEach(function (pt, k) { for (var j = 0; j < ends.length; j++) { var e = ends[j]; if (Math.abs(e[1] - pt[1]) < tol && Math.abs((e[0] - pt[0]) * kx) < tol) { ks.push(k); return; } } });
+    sfCache = { key: key, blocks: ["in", ["get", "nm"], ["literal", idx]], corners: ["in", ["get", "k"], ["literal", ks]], n: ks.length };
+    return sfCache;
+  }
+  function setStreets(list) {
+    list = (list || []).map(function (n) { return String(n).trim().toUpperCase(); }).filter(function (n) { return n && D.b && D.b.names.indexOf(n) >= 0; });
+    if (list.join("|") === streets.join("|")) return;
+    streets = list;
+    var inp = document.getElementById("adv-streets"); if (inp) inp.value = streets.map(title).join(", ");
+    applyLevel();
   }
   function setLevel(k) {
     level = Math.max(0, Math.min(COLORS.length - 1, k | 0));
@@ -1302,7 +1343,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var el = document.getElementById("cstyle");
     el.innerHTML = '<details class="adv" id="adv"><summary>Advanced</summary>' + ADV.map(function (a) {
         return '<label class="ar"><span>' + a[1] + '</span><input type="range" id="adv-' + a[0] + '" min="' + a[2] + '" max="' + a[3] + '" step="' + a[4] + '"><output id="ao-' + a[0] + '"></output></label>';
-      }).join("") + '<button type="button" id="adv-reset">Reset</button></details>';
+      }).join("") + '<label class="as"><span>Only these streets</span><input type="text" id="adv-streets" list="adv-names" placeholder="e.g. 17th St, Valencia St" autocomplete="off"></label><datalist id="adv-names"></datalist>' +
+      '<button type="button" id="adv-reset">Reset</button></details>';
+    var sIn = document.getElementById("adv-streets");
+    sIn.addEventListener("change", function () { setViewState({ streets: sIn.value.split(",").map(function (n) { return n.trim(); }).filter(Boolean) }, { merge: true }); });
     ADV.forEach(function (a) {
       document.getElementById("adv-" + a[0]).addEventListener("input", function (e) { adv[a[0]] = +e.target.value; syncAdv(); applyCornerStyle(); writeUrl(); });
     });

@@ -60,7 +60,10 @@ header { height: 80px; background: #eee; }
 .col { max-width: 1010px; margin: 0 auto; }
 .filler { height: 900px; }
 </style></head><body><header></header><div class="prose"><div class="col">
-<p class="filler">Text above the story.</p><div id="host"></div><p class="filler">Text below the story.</p>
+<p class="filler">Text above the story.</p>
+<div class="mdx-block has-component"><div class="mdx-view"><div class="mdx-live"><div id="host"></div><div class="mdx-live-status" hidden></div></div><button class="mdx-edit" hidden>Edit</button></div></div>
+<div class="mdx-block"><code>import MapStory, MapStep</code></div>
+<p class="filler">Text below the story.</p>
 </div></div>
 <script type="module">
 import MapStory from "/components/map-story.mjs";
@@ -68,7 +71,7 @@ import MapStep from "/components/map-step.mjs";
 const steps = ${JSON.stringify(steps.map((s) => ({ state: s.state, md: s.md })))};
 const tag = (fn, props, children) => { const el = document.createElement("div"); el.className = "mdx-component"; fn(el, { ...props, children }); return el; };
 const kids = steps.map((s) => tag(MapStep, { state: s.state }, [document.createTextNode("\\n" + s.md + "\\n")]));
-document.getElementById("host").append(tag(MapStory, { map: "comfort" }, kids));
+document.getElementById("host").replaceWith(tag(MapStory, { map: "comfort" }, kids));   // inside the board's own wrappers
 </script></body></html>`;
 
 const server = http.createServer((req, res) => {
@@ -168,6 +171,22 @@ try {
       check(want.every((id) => got[id] > 0), `${w}: step ${n}: the map draws ${want.join(", ")} (${JSON.stringify(got)})`);
       check(Math.abs(at.graphic.top - at.view.top) <= 2 && Math.abs(at.graphic.bottom - at.view.bottom) <= 2, `${w}: step ${n}: the map is pinned and fills the column`);
       check(at.scrollWidth <= at.vw, `${w}: step ${n}: nothing is wider than the screen`);
+      // Steps naming streets (Bryan, 2026-12-07, on 17th St: "Leave the quality filter the same when we transition ...
+      // when we zoom in on 17th, also select just 17th, and then turn on intersections and remove filter on quality
+      // level"): the map's view has the step's comfort filter, layers and streets, and draws only those streets.
+      if (steps[i].state.streets) {
+        const v = await frame().evaluate(() => {
+          const map = document.getElementById("map").sfGL, vs = window.comfortMap.getViewState();
+          const bike = map.queryRenderedFeatures({ layers: ["bike"] }), names = new Set(bike.map((f) => f.properties.nm));
+          const shown = map.sfShown ? map.sfShown("corners") : map.getLayoutProperty("corners", "visibility") !== "none";
+          const corners = shown ? map.queryRenderedFeatures({ layers: ["corners"] }).length : 0;
+          return { min: vs.min, lay: vs.lay, t: vs.t, streets: vs.streets || [], bike: bike.length, names: names.size, corners, cornerFilter: !!map.getFilter("corners") };
+        });
+        const want = steps[i].state;
+        const same = (want.min || 0) === v.min && (want.lay || "streets") === v.lay && JSON.stringify(want.streets.map((x) => x.toUpperCase())) === JSON.stringify(v.streets);
+        const corners = want.lay === "both" ? v.corners > 0 && v.cornerFilter : v.corners === 0;
+        check(same && v.bike > 0 && v.names === 1 && corners, `${w}: step ${n}: the map keeps the step's comfort filter (${v.min}%) and layers (${v.lay}), and draws only ${want.streets.join(", ")} (${JSON.stringify(v)})`);
+      }
       // A district step frames the whole district, clear of the words, with its outline drawn (Bryan, 2026-12-07:
       // "I want D3 to fit on screen with a boundary").
       if (steps[i].state.d) {
@@ -244,6 +263,7 @@ try {
           prev: vis(".ms-prev"), next: vis(".ms-next"),
           belowAt: Math.round(below.getBoundingClientRect().top - top),
           storyEnd: Math.round(document.querySelector(".ms").getBoundingClientRect().bottom - top),
+          mapEnd: Math.round(document.querySelector(".ms-graphic").getBoundingClientRect().bottom - top),
           labels: [...document.querySelectorAll(".ms-nav button, .ms-nav a")].every((b) => b.getAttribute("aria-label")),
         };
       });
@@ -264,7 +284,7 @@ try {
       check(at.active === steps.length - 1 && !at.next && at.prev, `${w}: on the last step the card shows previous and no next`);
       await page.click(".ms-exit"); await page.waitForTimeout(900);
       at = await where();
-      check(Math.abs(at.belowAt) <= 2 && at.storyEnd <= 2, `${w}: Exit scrolls to the text right after the story (its top ${at.belowAt}px from the view's top, story ends at ${at.storyEnd}px)`);
+      check(Math.abs(at.belowAt) <= 2 && at.storyEnd <= 2 && at.mapEnd <= 2, `${w}: Exit, inside the board's wrappers, scrolls past the import lines to the text right after the story, with the map off screen (its top ${at.belowAt}px from the view's top, story ends at ${at.storyEnd}px, map at ${at.mapEnd}px)`);
     }
     check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);
     await page.close();

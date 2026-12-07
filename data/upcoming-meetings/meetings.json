@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-05",
+ "generated": "2026-12-07",
  "windowDays": 90,
  "sources": [
   {
@@ -14,9 +14,10 @@
    "id": "bos",
    "name": "Board of Supervisors and its committees",
    "listing": "https://sfgov.legistar.com/Calendar.aspx",
-   "status": "read",
+   "status": "failed",
    "meetings": 7,
-   "withAgenda": 7
+   "withAgenda": 7,
+   "detail": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
   },
   {
    "id": "pwc",

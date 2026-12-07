@@ -21,6 +21,9 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
 #map { height: 100%; }
 /* The map's title sits on the map (site/src/maplibre.mjs MAP_CSS .map-title, the site's standard for a map tool). */
 .app.detail .map-hint { display: none; }
+/* With a block or corner open, nothing sits over the map: the title box (title, Early preview, Data updated, Share) goes
+   at every width and comes back when the panel closes (Bryan, 2026-12-06: "it's just too much"). */
+.app.detail .map-title { display: none; }
 h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
 .updated { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .seg { display: flex; border: 1px solid var(--grey-dark); border-radius: 6px; overflow: hidden; margin: 0 0 10px; }

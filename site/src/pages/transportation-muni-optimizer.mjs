@@ -429,8 +429,8 @@ const PAGE_CSS = `<style>
   .op-past { order: 0; }
   .op-pick { order: 1; }
   .op-mapcol { display: contents; }
-  /* the map comes first, with the page's title on it (the site's map title), then the line */
-  .op-mapbox { order: 0; }
+  /* the line, then the map with the page's title on it (the site's map title) */
+  .op-mapbox { order: 2; }
   .op-head { right: 8px; }
   .op-mapbox .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   .op-cards, .op-reset, .op-metro { order: 3; margin-top: 0; }
@@ -449,7 +449,7 @@ const PAGE_CSS = `<style>
   .op-ctl .lp-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .op-sched { font-size: 0.8rem; }
   .op-more { min-height: 44px; padding: 0 6px; font-size: 0.85rem; }
-  .op-map { height: auto; aspect-ratio: 1 / 1; min-height: 0; max-height: none; }
+  .op-map { height: auto; aspect-ratio: 2 / 1; min-height: 0; max-height: none; }
   /* a short map has no room for the zoom buttons; pinch zooms, and Reset and full screen stay */
   .op .glmap.op-map .maplibregl-ctrl-group:has(.maplibregl-ctrl-zoom-in) { display: none; }
   .op-pic { overflow-x: auto; }

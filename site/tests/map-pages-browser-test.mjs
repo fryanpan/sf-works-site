@@ -744,6 +744,7 @@ async function mapTitles(browser) {
           fig: box(document.querySelector(".fig")), src: box(document.getElementById("src")),
           num: box(document.getElementById("fig")), cap: box(document.getElementById("figt")),
           zoom: box(t && t.parentNode.querySelector(".maplibregl-ctrl-zoom-in")),
+          pick: box(document.querySelector(".op-pick")),
           hint: !!(t && [...t.querySelectorAll(".map-hint")].some((e) => e.offsetParent)) };
       });
       const L = `${m.path} at ${w}x${h}`;
@@ -761,6 +762,8 @@ async function mapTitles(browser) {
       if (w > 760) for (const [k, b] of [["zoom", r.zoom], ["Reset", r.reset]])
         check(b && r.map && b.l >= r.map.l + r.map.w / 2 && b.t >= r.map.t + r.map.h / 2, `${L}: ${k} sits in the map's bottom right (${JSON.stringify(b)})`);
       check(!r.hint, `${L}: no hint line shows under the title`);
+      // Upgrade a Bus Line on a phone keeps its order (Bryan, 2026-11-16): the line picker, then the map
+      if (m === optimizer && w <= 760) check(r.pick && r.map && r.pick.b <= r.map.t, `${L}: the line picker comes before the map (${JSON.stringify(r.pick)}, map ${JSON.stringify(r.map)})`);
       // Rush-Hour Traffic: its headline figure has its own lines, above the sources sentence and not beside it
       if (m === sideStreet) check(r.fig && r.src && r.num && r.cap && r.src.t - r.fig.b >= 6 && r.cap.t >= r.num.b - 1,
         `${L}: the figure, its number on a line of its own, sits above the sources (figure ${JSON.stringify(r.fig)}, sources ${JSON.stringify(r.src)})`);

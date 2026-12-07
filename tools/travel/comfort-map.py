@@ -523,9 +523,6 @@ def period_scores(S, RT, comfort, net, turns, ridden_ix, corner_nodes):
     for (j, p, i), x in RT.crossing_shares(S, net, "bike").items():
         if (j, p, i) in turns and j in ridden_ix and i in ridden_ix:
             cb[p] = min(x, cb.get(p, 1.0))
-    for (j, p, i), x in RT.left_turns(S, net, turns).items():
-        if j in ridden_ix and i in ridden_ix:
-            cb[p] = min(x["share"], cb.get(p, 1.0))
     return {"walk": walk, "bike": bike, "vph": vph, "mph": mph,
             "cw": [pct(cw.get(p)) for p in corner_nodes], "cb": [pct(cb.get(p)) for p in corner_nodes]}
 
@@ -644,10 +641,11 @@ def build(use_mapillary=True, factors_only=False):
                   if key in turns and key[0] in ridden_ix and key[2] in ridden_ix}
     for (j, p, i), s in bike_moves.items():
         corner_min["bike"][p] = min(s, corner_min["bike"].get(p, 1.0))
-    # Lefts: the share the trip layer charges them (residents-travel.py left_turns(), lib/bike_turns.py).
+    # Lefts: the share the trip layer charges them (residents-travel.py left_turns(), lib/bike_turns.py), kept for
+    # meta.json's check against ODOT. The map's corner shows one rating per street crossed, the straight-through
+    # crossing, so a left doesn't set it (Bryan, 2026-12-06: "I requested just to show one intersection rating for
+    # each roadway").
     lefts = {key: x for key, x in RT.left_turns(S, cnet, turns).items() if key[0] in ridden_ix and key[2] in ridden_ix}
-    for (j, p, i), x in lefts.items():
-        corner_min["bike"][p] = min(x["share"], corner_min["bike"].get(p, 1.0))
     moves_at, left_rows = {}, {}
     corners = []   # [node, walk per mille or None, bike per mille or None, state]
     corner_details = {}

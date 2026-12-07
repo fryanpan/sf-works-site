@@ -43,6 +43,7 @@ import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHA
 import { STORY as MUNI } from "../muni-story.mjs";
 import { MAP as COMFORT } from "../comfort-map/story.mjs";
 import { MAP as CONVENIENCE } from "../convenience-map/story.mjs";
+import { MAP as CROWDING } from "../muni-crowded-trips.mjs";
 import * as traffic from "../traffic-map/story.mjs";
 
 // The maps a story may name. Each gives the figures its steps may print, the date its data was read, its stage (the
@@ -60,6 +61,8 @@ const MAPS = {
   muni: MUNI,
   comfort: COMFORT,
   convenience: CONVENIENCE,
+  // Who Rides Crowded Buses (src/muni-crowded-trips.mjs), the white paper's crowding story.
+  crowding: CROWDING,
   // Rush-Hour Traffic on San Francisco Streets (src/traffic-map/).
   traffic: { attrs: ` data-data="${esc(traffic.DATA_URL)}"`, stage: traffic.STAGE, figures: traffic.figures, read: traffic.read, head: traffic.HEAD, scripts: traffic.scripts },
 };

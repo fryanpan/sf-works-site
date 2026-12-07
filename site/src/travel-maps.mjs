@@ -66,6 +66,13 @@ html.story .masthead, html.cm-story .masthead { display: none; }
   body[data-site-tool="fill"] > .app, body[data-site-tool="fill"] > main { flex: 1 1 auto; min-height: 0; height: auto; }
   body[data-site-tool="fill"] > .app:not(.detail) { grid-template-rows: minmax(0, 1fr); }
 }
+/* An upright tablet's grid of small maps stacks the controls over the maps and scrolls as a page (the convenience
+   map's own portrait rule), so there the tool takes its content's height rather than the screen's: squeezed to one
+   screen, the side column ran its controls under the grid's title. */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  body[data-site-tool="fill"]:has(> .app.multi) { display: block; height: auto; }
+  body[data-site-tool="fill"] > .app.multi { grid-template-rows: auto auto; height: auto; min-height: 0; }
+}
 </style>`;
 
 /**

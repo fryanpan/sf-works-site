@@ -106,6 +106,7 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
 .stage-head h1 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; line-height: 26px; height: 26px; }
 .stage-head .sub { margin: 0; font-size: 13.5px; line-height: 30px; height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 .stage-head .sub b { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 700; vertical-align: -2px; }
+.stage-head.wrap2 h1 { white-space: normal; height: auto; line-height: 1.2; }   /* a picked block's long title */
 .stage-body { position: relative; flex: 1 1 auto; min-height: 0; }
 .app { position: relative; }
 /* the route's labels, placed by layoutLabels() so none overlaps another or the line */
@@ -1527,7 +1528,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   // a picked block in one trip: the title names the block (Bryan, 2026-12-07: "Who has a Safe and Convenient Way to
   // Work from Census Block ????") and under it the block's share, the figure the map colours it by, with its people
   function blockHead() {
-    var t = $("title"); t.style.fontSize = "";
+    var t = $("title"); t.style.fontSize = ""; t.parentNode.classList.remove("wrap2");
     if (!blockView()) return;
     var i = S.sel, k = S.kind;
     t.firstChild.nodeValue = "Who Has a Safe and Convenient Way to " + (C.TO[k] || LABEL[k]) + " from Census Block " + D.geoid[i].slice(5) + " ";   // the text only, so a label after it stays
@@ -1536,8 +1537,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       var m = Math.round(C.shareWeight(i, k)), noun = k === "work" ? "commuters" : k === "high" ? "students" : "residents";
       $("sub").innerHTML = "<b>" + Math.round(100 * sh) + "%</b> of " + noun + " free to not drive" + (m >= 1 ? " (" + n0(Math.round(sh * m)) + " of " + n0(m) + (m === 1 ? " person)" : " people)") : "");
     } else $("sub").textContent = D.rows[i] ? "No data for this block" : "";
-    // one line on a laptop: a long destination steps the size down rather than cut off the block's number
-    for (var px = 18; px > 13 && t.scrollWidth > t.clientWidth + 1; px--) t.style.fontSize = px - 1 + "px";
+    // one line on a laptop where it fits at 16 px or more, else two lines, so the block's number is never cut off
+    for (var px = 18; px > 16 && t.scrollWidth > t.clientWidth + 1; px--) t.style.fontSize = px - 1 + "px";
+    if (t.scrollWidth > t.clientWidth + 1) t.parentNode.classList.add("wrap2");
   }
   function render() {
     var app = $("app");

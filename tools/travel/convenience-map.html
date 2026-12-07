@@ -51,6 +51,10 @@ svg.lab-layer { width: 100%; height: 100%; }
 .app.multi #map { visibility: hidden; }
 .app.multi { grid-template-columns: 300px minmax(0, 1fr); }
 .app.multi .panel { display: none; }   /* nothing to show until a block is picked, and blocks are picked in the drill-down */
+/* one trip type with no block picked: no right panel, the map takes its width (Bryan, 2026-12-07: "When I zoom in to
+   BART, there should be no right panel at first?"); a picked block brings it back */
+.app.nosel { grid-template-columns: 300px minmax(0, 1fr); }
+.app.nosel .panel { display: none; }
 h1 { font: 700 18px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
 .updated { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
 .lede { font-size: 13.5px; margin: 0 0 10px; }
@@ -94,13 +98,17 @@ td.chev { width: 14px; padding-right: 2px; text-align: right; color: var(--muted
 tr.pick:hover td.chev { color: var(--ink); }
 tr.rt td { background: rgba(213, 94, 0, .08); }
 tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
-@media (max-width: 1100px) { .app { grid-template-columns: 270px minmax(0, 1fr) 280px; } .app.multi { grid-template-columns: 270px minmax(0, 1fr); } #multi { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .app { grid-template-columns: 270px minmax(0, 1fr) 280px; } .app.multi, .app.nosel { grid-template-columns: 270px minmax(0, 1fr); } #multi { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* a tablet held upright: the grid takes the full width under the controls, five maps across */
 @media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
   .app.multi { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; min-height: 100vh; }
   .app.multi .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; border-right: 0; overflow: visible; }
   .app.multi .keys { padding-top: 40px; }
   .app.multi #multi { position: static; overflow: visible; }
+  /* Where and Time of Day share a line, as on a phone, so the four weekday periods' picker doesn't push the grid's
+     last row below the screen */
+  .app.multi .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  .app.multi #car-w, .app.multi #modes-w { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
   .panel { padding-top: 12px !important; }
@@ -212,7 +220,9 @@ __CORE_JS__
   var ROUTE_MODES = ["car", "transit", "walk_c", "bike_c"];   // the modes whose route a block's route file carries (car: a nearest place's drive)
   // Muni slower than walking the same trip isn't shown, row or route (Bryan, 2026-12-05: "Don't bother showing Muni if
   // it's longer than walking"). Display only: the shares free to not drive are the build's and don't read it.
-  function muniSlow(mv) { var t = mv("transit"), w = mv("walk"); return t != null && w != null && t > w; }
+  // Muni is left out only where the comfortable walk the panel shows beats it (the corpus audit, 2026-12-06: a 22.8
+  // minute walk on any street hid a 24.1 minute Muni trip at Castro and 17th when the comfortable walk took longer)
+  function muniSlow(mv) { var t = mv("transit"), w = mv("walk_c"); return t != null && w != null && t > w; }
   if (S.sel != null && ROUTE_MODES.indexOf(q.get("route")) >= 0) S.rm = q.get("route");
   var $ = function (id) { return document.getElementById(id); };
   var n0 = C.n0, esc = C.esc;
@@ -231,6 +241,8 @@ __CORE_JS__
   // a stop's name without its street types ("Geary Blvd & 33rd Ave" -> "Geary & 33rd"), so a stop label stays short
   function shortStop(n) { return String(n).replace(/\s+(St|Street|Ave|Avenue|Blvd|Boulevard|Dr|Drive|Way|Rd|Road|Ter|Terrace|Pl|Place)\b\.?/g, ""); }
   function fmtM(m) { return m == null ? "—" : Math.round(m) + " min"; }
+  // a walk with no time is a walk past the hour the map times, not a missing figure
+  function fmtMode(v, m) { return v == null && /^walk/.test(m) ? "over " + P.limit_min + " min" : fmtM(v); }
 
 
   var LEDE = "At the default cutoff, nearly everyone can walk, bike or take Muni comfortably to the nearest grocery, park or shops in about the time a drive and parking take, and most can reach a library, clinic or pharmacy that way. High school, big supermarkets and Caltrain are where those options fall behind.";
@@ -303,7 +315,15 @@ __CORE_JS__
     map.addLayer({ id: "b-edge", type: "line", source: "b", minzoom: 13, paint: { "line-color": "#ffffff", "line-width": 0.5, "line-opacity": 0.8 } }, before);
     // the tapped block's outline has a source of its own, so a tap re-reads one block in the map's worker, not all 5,133
     map.addSource("bsel", { type: "geojson", data: sfMap.collection([]) });
-    map.addLayer({ id: "b-sel", type: "line", source: "bsel", paint: { "line-color": "#15181c", "line-width": 2.5 } }, before);
+    // the picked block, plain at city zoom (Bryan, 2026-12-07: "I expected to see a highlight"): a light wash that
+    // leaves its own colour showing, a white halo, and a dark 3 px outline on top. Zoomed out, where a block is a few
+    // pixels across and the Home marker sits on it, a ring of the same two strokes circles it as well.
+    var POLY = ["==", ["geometry-type"], "Polygon"], PT = ["==", ["geometry-type"], "Point"];
+    map.addLayer({ id: "b-sel-fill", type: "fill", source: "bsel", filter: POLY, paint: { "fill-color": "#ffffff", "fill-opacity": 0.25 } }, before);
+    map.addLayer({ id: "b-sel-halo", type: "line", source: "bsel", filter: POLY, layout: { "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 6, "line-opacity": 0.95 } }, before);
+    map.addLayer({ id: "b-sel", type: "line", source: "bsel", filter: POLY, layout: { "line-join": "round" }, paint: { "line-color": "#15181c", "line-width": 3 } }, before);
+    map.addLayer({ id: "b-sel-ring-halo", type: "circle", source: "bsel", filter: PT, maxzoom: 14, paint: { "circle-radius": 18, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 6, "circle-stroke-opacity": 0.95 } });
+    map.addLayer({ id: "b-sel-ring", type: "circle", source: "bsel", filter: PT, maxzoom: 14, paint: { "circle-radius": 18, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#15181c", "circle-stroke-width": 3 } });
     // The tapped block's trip: its route (walked parts dashed), the place it goes to, and the spot that sets its comfort.
     // every place of the picked trip type: small outlined dots, all zooms for types with few places, from zoom 14 for
     // the many-place ones; names from zoom 13.5, dropped where they collide
@@ -397,14 +417,14 @@ __CORE_JS__
       prevSel = { sel: S.sel, spSel: S.spSel, rm: S.rm }; lastTap = now;
       if (S.sel == null) view0 = { c: map.getCenter(), z: map.getZoom() };
       // the outline and the panel answer the tap in its own frame; the rest of the page catches up after it paints
-      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); card(S.sel); paint();
+      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); panelShown(); card(S.sel); paint();
       requestAnimationFrame(function () { setTimeout(render); });
       scrollT = setTimeout(function () { prevSel = null; if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 300);
     });
     // the tapped block's files start loading as the finger lands, not after the map has decided it was a tap
     ["touchstart", "mousedown"].forEach(function (ev) { map.on(ev, "b-fill", function (e) { var f = e.features && e.features[0]; if (f && !onCircle(e)) fetchBlock(f.properties.i); }); });
-    map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (!f || S.sel != null) return; card(f.properties.i, true); map.getCanvas().style.cursor = "pointer"; });
-    map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null) card(null); });
+    map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (f) map.getCanvas().style.cursor = "pointer"; if (!f || S.sel != null || S.kind !== "all") return; card(f.properties.i, true); });
+    map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null && S.kind === "all") card(null); });
     if (S.sel != null) loadRoute(S.sel);   // a link that names a home block
     window.__ready = 1;
     window.__cmMap = map;   // for the screenshot check (tools/travel/convenience-map.py's docstring)
@@ -421,9 +441,15 @@ __CORE_JS__
       feats.forEach(function (f, i) { f.properties.c = colorOf(i); });
       map.getSource("b").setData(sfMap.collection(feats));
     }
-    if (S.sel !== outlined) { outlined = S.sel; map.getSource("bsel").setData(sfMap.collection(S.sel == null || !feats[S.sel] ? [] : [feats[S.sel]])); }
+    if (S.sel !== outlined) { outlined = S.sel; map.getSource("bsel").setData(sfMap.collection(S.sel == null || !feats[S.sel] ? [] : [feats[S.sel], selRing(feats[S.sel])])); }
   }
   var outlined = null;
+  // the ring's centre: the mean of the block's outline points, carrying the block's index as the outline does
+  function selRing(f) {
+    var x = 0, y = 0, n = 0, g = f.geometry, rings = g.type === "Polygon" ? [g.coordinates[0]] : g.coordinates.map(function (p) { return p[0]; });
+    rings.forEach(function (r) { r.forEach(function (p) { x += p[0]; y += p[1]; n++; }); });
+    return { type: "Feature", properties: { i: f.properties.i }, geometry: { type: "Point", coordinates: [x / n, y / n] } };
+  }
 
   // -- the tapped block's route, fetched from routes/<block>.json beside this page ---------------------------
   var RC = {}, PLACES = null, RT = null, SLOW = null;   // RT: {i, data} for the block whose route is loaded
@@ -675,7 +701,7 @@ __CORE_JS__
   // stays on the map. Recomputed on every move and resize.
   var RAIL_NAMES = ["Embarcadero", "Montgomery Street", "Powell Street", "Civic Center", "16th Street Mission", "16th St Mission", "24th Street Mission", "24th St Mission", "Glen Park", "Balboa Park",
     "Caltrain", "San Francisco", "San Francisco 4th & King", "22nd Street", "Bayshore", "Van Ness", "Church", "Castro", "Forest Hill", "West Portal", "Chinatown-Rose Pak", "Union Square/Market Street", "Yerba Buena/Moscone"];
-  var CTX_GREY = "#a9aeb3", QUIET_ON = false, BASE_KEEP = {}, OURS = ["b-fill", "b-edge", "b-sel", "pl-m", "pl-t", "rt-alt", "rt-case", "rt-line", "rt-walk", "rt-gap", "rt-worst-l", "rt-pt", "sp-l", "sp-c", "wk-l", "wk-a", "sp-a", "sp-t", "rt-stop", "rt-home",
+  var CTX_GREY = "#a9aeb3", QUIET_ON = false, BASE_KEEP = {}, OURS = ["b-fill", "b-edge", "b-sel-fill", "b-sel-halo", "b-sel", "pl-m", "pl-t", "rt-alt", "rt-case", "rt-line", "rt-walk", "rt-gap", "rt-worst-l", "rt-pt", "sp-l", "sp-c", "wk-l", "wk-a", "sp-a", "sp-t", "rt-stop", "b-sel-ring-halo", "b-sel-ring", "rt-home",
     "rt-alt-b", "rt-case-b", "rt-line-b", "rt-walk-b", "rt-gap-b", "rt-worst-l-b", "rt-pt-b", "sp-l-b", "sp-c-b", "wk-l-b", "wk-a-b", "sp-a-b", "sp-t-b", "rt-stop-b", "rt-home-b", "ctx-park", "ctx-rail", "rt-blk-l", "rt-blk"];
   var OWN = {}; OURS.forEach(function (id) { OWN[id] = 1; });
   // Quieting the basemap re-reads its tiles in the map's worker, so it waits for the route to be drawn: on a phone with
@@ -830,7 +856,7 @@ __CORE_JS__
       if (t) {
         h += "<table><tr><th colspan=\"2\">" + esc(t[3]) + ": " + n0(t[2]) + " " + sp.unit + " (" + Math.round(100 * t[2] / tot) + "%)</th><th class=\"v\">vs. car</th></tr>";
         ["car", "transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return (m === "car" || C.allowed(m)) && (m.indexOf("bt") || t[TI[m]] != null) && !(m === "transit" && muniSlow(function (q) { return t[TI[q]]; })); }).forEach(function (m) { var v = t[TI[m]], rr = m === "car" || v == null || !t[4] ? null : v / t[4];
-          h += "<tr><td>" + esc(MLABEL[m]) + '</td><td class="v">' + fmtM(v) + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(rr) + '"></span>' + (v == null ? "—" : fmtR(rr))) + "</td></tr>"; });
+          h += "<tr><td>" + esc(MLABEL[m]) + '</td><td class="v">' + fmtMode(v, m) + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(rr) + '"></span>' + (v == null ? "—" : fmtR(rr))) + "</td></tr>"; });
         h += "</table>";
       }
       h += wbNote(n);
@@ -964,6 +990,14 @@ __CORE_JS__
       var hp = S.kind === "high" && RT && RT.i === i && RT.data.high && RT.data.high.paths;
       h += "<table class=\"modes\"><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th><th></th></tr>";
       var rec0 = RT && RT.i === i ? RT.data[S.kind] : null, xv = function (m) { return x[MI[m]]; };
+      // each mode's own nearest place: where the modes end at different places (the nearest by Muni isn't the nearest
+      // on foot), each row names its place, so a time is never read as a trip to a place it doesn't go to
+      var dn = {};
+      if (rec0 && !SPREAD[S.kind]) {
+        ["car", "transit", "walk_c", "bike_c"].forEach(function (m) { var y = rec0[m] || (m !== "car" && m !== "transit" ? rec0[m.slice(0, -2)] : null), pl = y && PLACES && PLACES[S.kind] && PLACES[S.kind][y.d]; if (pl && x[MI[m]] != null) dn[m] = pl[3]; });
+        var dnames = Object.keys(dn).map(function (m) { return dn[m]; });
+        if (dnames.every(function (q) { return q === dnames[0]; })) dn = {};
+      }
       ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return (m === "car" || C.allowed(m)) && !(m === "transit" && muniSlow(xv)); }).forEach(function (m) {
         var v = x[MI[m]], r = m === "car" ? null : (v == null || !x[MI.car] ? null : v / x[MI.car]);
         var lab = m === "car" && (P.no_parking || []).indexOf(S.kind) >= 0 ? "Car, drop-off" : MLABEL[m];
@@ -973,7 +1007,7 @@ __CORE_JS__
         var pick = (!SPREAD[S.kind] || (hp && m !== "transit" && m !== "car")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null))
           && (m !== "car" || !!(rec0 && rec0.car));   // a route file from before the drive was drawn has none
         var cls = (m === S.mode ? " on" : "") + (pick ? " pick" : "") + (pick && m === shown ? " rt" : "");
-        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" role="button" tabindex="0" aria-pressed="' + (m === shown) + '" aria-label="' + esc("Show the " + lab + " route") + '"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtM(v)) + wk + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + '</td><td class="chev" aria-hidden="true">' + (pick ? "›" : "") + "</td></tr>";
+        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" role="button" tabindex="0" aria-pressed="' + (m === shown) + '" aria-label="' + esc("Show the " + lab + " route") + '"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtMode(v, m)) + wk + (dn[m] ? ' <span class="hint">· to ' + esc(dn[m]) + "</span>" : "") + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + '</td><td class="chev" aria-hidden="true">' + (pick ? "›" : "") + "</td></tr>";
       });
       h += "</table>";
       if (!hover) h += routeNote();
@@ -999,10 +1033,18 @@ __CORE_JS__
     for (var px = 18; px > 16 && t.scrollWidth > t.clientWidth + 1; px--) t.style.fontSize = px - 1 + "px";
     if (t.scrollWidth > t.clientWidth + 1) t.parentNode.classList.add("wrap2");
   }
+  // the right panel shows on the all-trips map and for a picked block; one trip type with none picked gives the map its
+  // width, and the map is told its new size
+  function panelShown() {
+    var app = $("app"), was = app.classList.contains("nosel"), now = S.kind !== "all" && S.sel == null;
+    app.classList.toggle("nosel", now);
+    if (was !== now && map) map.resize();
+  }
   function render() {
     var app = $("app");
     app.classList.toggle("multi", S.kind === "all" && S.overview === "multiples");
     app.classList.toggle("drill", S.kind !== "all");
+    panelShown();
     modeOptions(); $("kind").value = S.kind;
     if (S.sel == null || S.kind === "all") RT = RT && S.sel === RT.i ? RT : null;
     legend(); card(S.sel); paint(); if (ready) { drawRoute(); placeMarkers(); }

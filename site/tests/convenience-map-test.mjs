@@ -235,8 +235,8 @@ test("R12 the mode boxes are all checked by default; R17 the share line's wordin
 
 test("R28 every time of day the page offers has its data, and switching back restores the page's own figures", () => {
   const ps = D.periods || [];
-  assert.ok(ps.length >= 1, `periods: ${JSON.stringify(ps)}`);
-  assert.equal(ps[0][0], "am");
+  // Bryan, 2026-12-06: the Time of Day picker, with the weekday periods; it hides itself with one period
+  assert.deepEqual(ps.map((p) => p[0]), ["am", "md", "pm", "ev"], `periods: ${JSON.stringify(ps)}`);
   C.setModes(7); C.setDistrict(0);
   const own = KINDS.map((k) => citywide(k));
   const ctx = { window: {} };

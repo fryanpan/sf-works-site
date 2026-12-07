@@ -541,9 +541,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.addLayer({ id: "walk", type: "line", source: "walk", layout: round, paint: { "line-color": colorExpr("s", "walk"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2.2, 15, 4, 17, 7] } });
     map.addLayer({ id: "bike", type: "line", source: "bike", layout: { visibility: "none", "line-join": "round" }, paint: {
       "line-color": colorExpr("s", "bike"),
-      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2, 15, 3, 16.5, 3, 18, 4],
-      "line-offset": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 0.5]], 13, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1]],
-        15.5, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1.6]], 16.5, ["*", ["get", "o"], 2.6], 18, ["*", ["get", "o"], 4]] } });
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.43, 13, 2.6, 15, 3.9, 16.5, 3.9, 18, 5.2],
+      "line-offset": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 0.65]], 13, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1.3]],
+        15.5, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 2.08]], 16.5, ["*", ["get", "o"], 3.38], 18, ["*", ["get", "o"], 5.2]] } });
     streetCasings();
     bikeNetworkLayer();
     map.addLayer({ id: "corners", type: "circle", source: "corners", paint: cornerPaint("w") });
@@ -1109,11 +1109,13 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // controls to tweak the visual layout").
   // cs: dot size (times CORNER_R); co: dot opacity zoomed out; f0, f1: the zooms the fade runs between; cw: outline
   // width; sw: street width (times STREET_W); so: street opacity (the style's own, no slider).
-  var CORNER_R = { walk: [[11, 1.6], [13, 2.8], [14, 4.5], [15, 7.5], [17, 10.5]], bike: [[11, 1.26], [13, 2.1], [14, 3.36], [15, 5.25], [17, 7.35]] };
+  var CORNER_R = { walk: [[11, 1.6], [13, 2.8], [14, 4.5], [15, 7.5], [17, 10.5]], bike: [[11, 1.64], [13, 2.73], [14, 4.37], [15, 6.83], [17, 9.56]] };
   // biking's corners, times the style's 1.3, draw 1.3 times the size they did (Bryan, 2026-12-06: "On bike map mode,
   // make the intersections more prominent slightly"), each with a white outline of at least 1 px from zoom 14
-  // (cornerPaint)
-  var STREET_W = { walk: [[11, 1.1], [13, 2.2], [15, 4], [17, 7]], bike: [[11, 1.1], [13, 2], [15, 3], [16.5, 3], [18, 4]] };
+  // (cornerPaint), and biking's corners and streets 1.3 times again (Bryan, 2026-12-07: "Bike route lines are hard to
+  // see — can we make the line widths just slightly wider for streets? And intersections also slightly bigger?"); the
+  // two directions' offsets in layers() widen with them
+  var STREET_W = { walk: [[11, 1.1], [13, 2.2], [15, 4], [17, 7]], bike: [[11, 1.43], [13, 2.6], [15, 3.9], [16.5, 3.9], [18, 5.2]] };
   // the corners carry the story: strong from city zoom, the streets thinner and faded behind them (Bryan, 2026-12-06:
   // "use Corners first mode and drop the corners selector"; an old link's cst= is ignored)
   var STYLES = {

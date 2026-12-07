@@ -168,10 +168,12 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 }
 /* Layers (buildCtx()) and the corner style (cornerStyleControls(), Advanced). */
 .ctx label.sub-row { margin-left: 18px; }
-.tkey[hidden] { display: none; }
-.tkey { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); margin: 2px 0 10px; flex-wrap: wrap; }
-.tkey i { display: inline-block; height: 8px; width: 16px; }
-.tkey b { display: inline-block; background: #238b45; width: 18px; border-radius: 2px; }
+/* the traffic view's legend, after Layers: cars an hour on the site's key (no slider), then the speed widths */
+.tleg[hidden] { display: none; }
+.tleg h3 { font-size: 12px; font-weight: 600; color: var(--ink); margin: 8px 0 3px; }
+.tleg .seq-key input { display: none; }
+.tleg .spd { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; font-size: 11px; color: var(--ink); text-align: center; }
+.tleg .spd i { display: block; background: #41ab5d; border-radius: 2px; margin: 4px 2px 3px; }
 details.adv { margin: 6px 0 0; font-size: 12px; }
 details.adv > summary { cursor: pointer; color: var(--grey-dark); font-weight: 600; padding: 2px 0; }
 details.adv .ar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 34px; align-items: center; gap: 4px; margin: 3px 0; }
@@ -234,9 +236,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       <h2 id="key-title">% of people comfortable</h2>
       <div class="seq-key" id="scale"></div>
       <ul class="key" id="key-corners"></ul>
-      <p class="tkey" id="tkey" hidden></p>
       <h2>Layers</h2>
       <div class="ctx" id="ctx"></div>
+      <div class="tleg" id="tkey" hidden><h2>Legend</h2><h3>Cars an Hour</h3><div class="seq-key" id="tscale"></div><h3>Average Speed</h3><div class="spd" id="tspd"></div></div>
       <div id="cstyle"></div>
       <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
     </div>
@@ -818,15 +820,25 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     // different color brewer color scale than injuries so the two are clearly separated"); under deuteranopia and
     // protanopia the greens fall to olive and the purples to blue, still apart, and the ramp keeps its lightness order.
     map.addLayer({ id: "vph", type: "line", source: "walk", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: {
-      "line-color": ["interpolate", ["linear"], ["get", "vph"], 0, "#c7e9c0", 150, "#a1d99b", 400, "#74c476", 800, "#41ab5d", 1500, "#238b45", 2500, "#005a32"],
-      "line-width": ["interpolate", ["linear"], ["zoom"],
-        11, ["interpolate", ["linear"], ["get", "mph"], 10, 0.6, 20, 1.1, 30, 2.4, 40, 3.8],
-        15, ["interpolate", ["linear"], ["get", "mph"], 10, 1.5, 20, 3, 30, 6.5, 40, 10]] } });
+      "line-color": TRAFFIC_COLORS.slice(1).reduce(function (e, c, k) { return e.concat([TRAFFIC_BREAKS[k], c]); }, ["step", ["get", "vph"], TRAFFIC_COLORS[0]]),
+      "line-width": ["interpolate", ["linear"], ["zoom"], 11, speedWidth(11), 15, speedWidth(15)] } });
   }
+  // The traffic legend (Bryan, 2026-12-06: 'Put this at the bottom after Layers, and say "Legend". Subtitle "Cars an
+  // Hour" and have more gradations. Then "Average Speed" and also have 5 gradations (15 or less, 20, 25, 30, 35+)').
+  // Cars an hour in seven steps of ColorBrewer's 9-class Greens (its darkest seven, so the lightest still shows on the
+  // grey base map), the breaks from the blocks' spread: half the blocks run near 100 an hour at the AM peak, the top
+  // tenth over 650 and the top 1% over 1,700. Speed in five widths, each centred on its label.
+  var TRAFFIC_BREAKS = [100, 200, 400, 700, 1000, 1500];
+  var TRAFFIC_COLORS = ["#c7e9c0", "#a1d99b", "#74c476", "#41ab5d", "#238b45", "#006d2c", "#00441b"];
+  var SPEED_BREAKS = [17.5, 22.5, 27.5, 32.5], SPEED_LABELS = ["15 or less", "20", "25", "30", "35+"];
+  var SPEED_W = { 11: [0.6, 1.1, 1.8, 2.6, 3.6], 15: [1.5, 3, 4.8, 6.5, 9] };
+  function speedWidth(z) { return SPEED_BREAKS.reduce(function (e, b, k) { return e.concat([b, SPEED_W[z][k + 1]]); }, ["step", ["get", "mph"], SPEED_W[z][0]]); }
   function trafficKey() {
-    var el = document.getElementById("tkey"); if (!el) return;
-    el.innerHTML = '<span>Colour: cars an hour</span>' + [["#c7e9c0", "0"], ["#74c476", "400"], ["#238b45", "1,500+"]].map(function (x) { return '<i style="background:' + x[0] + '"></i>' + x[1]; }).join(" ") +
-      '<span style="margin-left:6px">Width: mph</span>' + [[1.5, "15"], [4, "25"], [7, "35"]].map(function (x) { return '<b style="height:' + x[0] + 'px"></b>' + x[1]; }).join(" ");
+    var el = document.getElementById("tscale"); if (!el) return;
+    var f = function (v) { return fmt(v); }, labels = ["0"].concat(TRAFFIC_BREAKS.map(f)).concat([""]);
+    var titles = TRAFFIC_COLORS.map(function (c, k) { return k === 0 ? "Under " + f(TRAFFIC_BREAKS[0]) : k === TRAFFIC_COLORS.length - 1 ? f(TRAFFIC_BREAKS[k - 1]) + " or more" : f(TRAFFIC_BREAKS[k - 1]) + " to " + f(TRAFFIC_BREAKS[k]); });
+    seqKey.render(el, { id: "tlvl", colors: TRAFFIC_COLORS, labels: labels, titles: titles, level: 0, aria: "Cars an hour" });
+    document.getElementById("tspd").innerHTML = SPEED_LABELS.map(function (l, k) { return '<span><i style="height:' + SPEED_W[15][k] + 'px"></i>' + esc(l) + "</span>"; }).join("");
   }
   function bikeNetworkLayer() {
     // One colour (Observable 10's pink, not a comfort colour), drawn as a gap line so the comfort colour shows inside.

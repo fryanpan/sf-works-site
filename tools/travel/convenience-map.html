@@ -130,7 +130,7 @@ tr.kon td { font-weight: 700; }
     <div class="head">
       <button type="button" class="home" id="home">← Back to all trips</button>
       <!--crumb-->
-      <p class="updated"><span id="updated"></span> · <a href="#about" id="about-open">About this data</a></p>
+      <p class="updated"><a href="#about" id="about-open">About this data</a></p>
       <p class="lede" id="lede"></p>
       <div class="ctl" id="ctl">
       <label class="pick" for="kind">Trip</label>
@@ -155,7 +155,7 @@ tr.kon td { font-weight: 700; }
   <div class="stage">
     <div class="stage-head">
       <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
-      <p class="sub" id="sub"><span class="h-click">Click</span><span class="h-tap">Tap</span> a map to open it</p>
+      <p class="sub" id="sub">Estimated percent of residents who are free to choose not to drive.</p>
     </div>
     <div class="stage-body">
       <div id="map" class="glmap" aria-label="Map of San Francisco census blocks"></div>
@@ -230,7 +230,6 @@ __CORE_JS__
   function fmtM(m) { return m == null ? "—" : Math.round(m) + " min"; }
 
 
-  $("updated").textContent = "Data updated " + D.updated.transit_read;   // the Muni schedule date is in About this data
   var LEDE = "At the default cutoff, nearly everyone can walk, bike or take Muni comfortably to the nearest grocery, park or shops in about the time a drive and parking take, and most can reach a library, clinic or pharmacy that way. High school, big supermarkets and Caltrain are where those options fall behind.";
   $("lede").style.display = "none";   // the summary sentence lives in About this data, with the method (labels stay under five words)
 
@@ -1006,7 +1005,7 @@ __CORE_JS__
     $("title").textContent = ttl;
     // under the title, one trip's share (Bryan, 2026-12-05: "In specific trip mode, show the % on top of the map"), or
     // in the grid how to open a map; the hint to see more shows until the first block is picked
-    $("sub").innerHTML = S.kind === "all" ? '<span class="h-click">Click</span><span class="h-tap">Tap</span> a map to open it' : "<b>" + C.pct(S.kind) + "%</b> of people are free to not drive";
+    $("sub").innerHTML = S.kind === "all" ? "Estimated percent of residents who are free to choose not to drive. Data updated " + subDate() + "." : "<b>" + C.pct(S.kind) + "%</b> of people are free to not drive";
     if (S.sel != null) hintDone = true;
     $("maphint").hidden = hintDone || (S.kind === "all" && S.overview === "multiples");
     syncURL();
@@ -1053,6 +1052,8 @@ __CORE_JS__
   $("panel").addEventListener("click", function (e) { if (pickRoute(e)) return; if (e.target.id === "sp-back") { S.sel = null; S.spSel = null; render(); return; } var a = e.target.closest("a[data-k]"); if (!a) return; e.preventDefault(); S.kind = a.dataset.k; S.mode = "best"; render(); });
   var rz = null;
   window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if ($("app").classList.contains("multi")) drawMulti(); }, 150); });
+  // the subtitle's date: the day Muni's schedule was read, as "15 Nov 2026"
+  function subDate() { var d = String(D.updated.transit_read); return +d.slice(8, 10) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+d.slice(5, 7) - 1] + " " + d.slice(0, 4); }
   $("about-open").addEventListener("click", function (e) { e.preventDefault(); $("about").showModal(); });
   $("about-close").addEventListener("click", function () { $("about").close(); });
   $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();

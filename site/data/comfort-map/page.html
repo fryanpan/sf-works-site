@@ -458,6 +458,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.1, 13, 2, 15, 3, 16.5, 3, 18, 4],
       "line-offset": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 0.5]], 13, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1]],
         15.5, ["case", ["==", ["get", "dup"], 1], 0, ["*", ["get", "o"], 1.6]], 16.5, ["*", ["get", "o"], 2.6], 18, ["*", ["get", "o"], 4]] } });
+    streetCasings();
     bikeNetworkLayer();
     map.addLayer({ id: "corners", type: "circle", source: "corners", paint: cornerPaint("w") });
     // The selected corner's ratings (drawMoves()): one bar across each street crossed, coloured by its share and
@@ -747,6 +748,35 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     cornerStyleControls();
   }
 
+  // A thin grey casing under the comfort lines, 1 px each side (Bryan, 2026-12-06, on the yellow under-40% class,
+  // which barely reads on the grey base map). Each casing follows its line: every visibility, filter, width and
+  // opacity change made to "walk" or "bike" is made to its casing too, the width 2 px wider.
+  var CASE = { walk: "walk-case", bike: "bike-case" }, CASE_W = 2, CASE_O = 0.5;
+  function widen(e) {
+    if (typeof e === "number") return e + CASE_W;
+    if (Array.isArray(e) && e[0] === "interpolate") return e.map(function (x, k) { return k > 3 && k % 2 === 0 ? widen(x) : x; });
+    return e;
+  }
+  function streetCasings() {
+    ["walk", "bike"].forEach(function (id) {
+      var L = map.getStyle().layers.filter(function (l) { return l.id === id; })[0];
+      map.addLayer({ id: CASE[id], type: "line", source: id, layout: L.layout, paint: { "line-color": "#59626f", "line-opacity": CASE_O,
+        "line-width": widen(L.paint["line-width"]), "line-offset": L.paint["line-offset"] || 0 } }, id);
+    });
+    var wrap = function (fn) {
+      var orig = map[fn].bind(map);
+      map[fn] = function (id, a, b, c) {
+        var r = orig(id, a, b, c);
+        if (CASE[id] && map.getLayer(CASE[id])) {
+          if (fn !== "setPaintProperty") orig(CASE[id], a, b, c);
+          else if (a === "line-width") orig(CASE[id], a, widen(b), c);
+          else if (a === "line-opacity") orig(CASE[id], a, typeof b === "number" ? b * CASE_O : CASE_O, c);
+        }
+        return r;
+      };
+    };
+    ["setLayoutProperty", "setFilter", "setPaintProperty"].forEach(wrap);
+  }
   function vis(id, on) { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none"); }
 
   // ---- the layer stack (Bryan, 2026-12-06: "first HIN. Then on top of that all injuries involving that mode") ----

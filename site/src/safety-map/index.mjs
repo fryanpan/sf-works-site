@@ -181,20 +181,31 @@ export const CSS = `<style>
 .sm-chart .plot-chart-note { color: var(--sm-muted); font-size: 0.72rem; margin: 2px 0 2px; line-height: 1.3; }
 .sm-chart svg { font-size: 11px !important; }
 .sm-chart .plot-chart-subtitle { color: var(--sm-muted); font-size: 0.74rem; margin: 0 0 2px; }
-.sm-chart-head { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; }
-.sm-chart-head.one .sm-chart-pick { display: none; }
-.sm-chart-pick { flex: 1; min-width: 0; font: inherit; font-weight: 600; font-size: 0.82rem; color: var(--sm-ink); border: 1px solid transparent; border-radius: 4px; background-color: transparent; padding: 1px 2px; margin-left: -3px; cursor: pointer; text-overflow: ellipsis; }
-.sm-chart-pick:hover, .sm-chart-pick:focus-visible { border-color: var(--rule, #dfe3e9); background-color: #fff; }
+/* The chart's menu sits in its title line, in the title's type: the choice underlined, a ▾ after it, and the native
+   select laid unseen over both, so it opens the usual menu. */
+.sm-chart-head { display: flex; align-items: center; flex-wrap: wrap; column-gap: 6px; margin: 0 0 2px; }
+.sm-chart-head .sm-chart-label { margin: 0; }
+.sm-chart-head.one .sm-chart-pickwrap, .sm-chart-pickwrap[hidden] { display: none; }
+.sm-chart-pickwrap { position: relative; flex: 0 1 auto; min-width: 0; margin-right: auto; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--sm-ink); line-height: 1.3; cursor: pointer; }
+.sm-chart-pickwrap::after { content: "\\25BE"; margin-left: 4px; font-size: 1.4em; line-height: 1; vertical-align: -1px; color: var(--sm-ink); }
+.sm-chart-face { font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.sm-chart-pickwrap:hover .sm-chart-face, .sm-chart-pickwrap:hover::after { color: var(--sm-highlight, #2f7d76); }
+.sm-chart-pick { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font: inherit; cursor: pointer; }
+.sm-chart-pickwrap:has(.sm-chart-pick:focus-visible) { outline: 2px solid var(--sm-highlight, #2f7d76); outline-offset: 2px; border-radius: 2px; }
 .sm-chart-up { flex: none; font: inherit; font-size: 0.75rem; color: var(--sm-highlight, #2f7d76); background: none; border: 0; padding: 2px 4px; cursor: pointer; }
 .sm-chart-up[hidden] { display: none; }
 .sm-chart-fold { display: none; flex: none; font: inherit; font-size: 0.75rem; color: var(--sm-highlight, #2f7d76); background: none; border: 0; padding: 2px 4px; cursor: pointer; }
-/* One button over each bar's row: hover or focus tints the row, a chosen bar is marked at its left. */
+/* One button over each bar's row: hover or focus tints the row. A chosen bar has no mark of its own: the other bars go
+   grey (Bryan, 2026-12-07: "The frame is getting in the way of the data"). Keyboard focus keeps its outline. */
 .sm-chart-hits { position: absolute; pointer-events: none; }
 .sm-hit { position: absolute; left: 0; right: 0; pointer-events: auto; background: transparent; border: 0; border-radius: 3px; padding: 0; margin: 0; cursor: pointer; }
 .sm-hit.look { cursor: default; }
 .sm-hit:hover, .sm-hit:focus-visible { background: rgba(47, 125, 118, 0.12); }
 .sm-hit:focus-visible { outline: 2px solid var(--sm-highlight, #2f7d76); outline-offset: 0; }
-.sm-hit.on { box-shadow: inset 3px 0 0 var(--sm-highlight, #2f7d76); background: rgba(47, 125, 118, 0.08); }
+.sm-hit.on:not(.look) { box-shadow: none; background: transparent; }
+.sm-chart-hint { margin: 2px 0 2px; color: var(--sm-muted); font-size: 0.72rem; line-height: 1.3; }
+.sm-chart-clear { font: inherit; color: var(--sm-highlight, #2f7d76); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sm-chart-clear:hover { text-decoration-thickness: 2px; }
 /* A bar marked from the map (the where-from view): an outline, so the mark doesn't cover the name's first letter. */
 .sm-hit.look.on { box-shadow: none; outline: 2px solid var(--sm-highlight, #2f7d76); outline-offset: -1px; background: rgba(47, 125, 118, 0.1); }
 /* A chart with a colour key: no page margin on Plot's figure, no tall band under the key, and the slot as tall as both. */

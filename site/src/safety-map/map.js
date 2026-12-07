@@ -1443,7 +1443,7 @@
         rows = (D.worst ? D.worst.summary : []).map(function (r) { var o = r.miles_also_in_prior_year;
           return { label: String(r.year), value: o || 0, key: String(r.year), pick: true, on: cur.worst === r.year,
             fig: o == null ? "first year" : o.toFixed(1) + " of " + r.miles.toFixed(0) + " mi also worst in " + (r.year - 1) }; });
-        return barsTop({ id: id, title: title, note: "Click a year to draw its worst 10 miles.", max: 10 }, rows);
+        return barsTop({ id: id, title: title, note: "Click a year to draw its worst 10 miles.", hint: false, max: 10 }, rows);
       }
       if (id === "by-hin-group") return hinGroupChart(id, title, B0);
       if (id === "hin-areas") return hinAreaChart(id, title);
@@ -1458,18 +1458,15 @@
         // The leftover bar only where someone is in it; unordered charts largest first under the current filters.
         rows = S.sortRows(id, rows.filter(function (r) { return r.key !== "" || r.value > 0 || id === "by-time"; }));
         if (id === "by-cause" && drillCause() && causeNode(drillCause())) { var nd = causeNode(drillCause()); sub = nd.label + ", by Vehicle Code section"; up = "All causes"; }
-        if (rows.some(function (r) { return r.pick; })) note = rows.some(function (r) { return r.on; }) ? "Click again to clear." : "Click a bar to filter.";
       } else if (/^crime-/.test(id) && !CR) {
         rows = [];
         note = "Loading SFPD reports.";
       } else if (id === "crime-by-day") {
         var lifted = !lift(id) ? false : true, wk = crimeByWeekday(lifted);
         rows = B0.map(function (b) { var d = S.DAYS.filter(function (x) { return x[0] === b[0]; })[0][2], n = 0; d.forEach(function (w) { n += wk[w]; }); return { label: b[1], value: n, key: b[0], pick: true, on: lifted && isOn(id, b[0]) }; });
-        note = rows.some(function (r) { return r.on; }) ? "Click again to clear." : "Click a bar to filter.";
       } else if (id === "crime-by-time") {
         var tl = !!lift(id), pq = crimeByPeriod(tl);
         rows = B0.map(function (b, q) { return { label: b[1], value: pq[q], key: b[0], pick: !!b[4], on: tl && isOn(id, b[0]) }; }).filter(function (r) { return r.key || r.value; });
-        note = rows.some(function (r) { return r.on; }) ? "Click again to clear." : "Click a bar to filter.";
       } else if (id === "stress-mix") {
         var m = stressMix();
         rows = [["Under 1.5", 0], ["1.5 to 3", 1], ["3 to 6", 2], ["6 to 12", 3], ["12 to 24", 4], ["24 to 48", 5], ["48 or more", 6]].map(function (x) { return { label: x[0], value: m.cls[x[1]] }; });
@@ -1489,11 +1486,10 @@
       } else if (id === "bci-mix") {
         var bm = bciMix();
         rows = D.bci.labels.map(function (l, i) { return { label: l, value: bm[i], key: String(i), pick: true, on: isOn(id, String(i)) }; });
-        note = "Over " + D.bci.aaa.score + " is SFMTA's all ages and abilities line. Lower is less comfortable." + (rows.some(function (r) { return r.on; }) ? " Click the chosen bar again to clear it." : " Click a bar to show only it.");
+        note = "Over " + D.bci.aaa.score + " is SFMTA's all ages and abilities line. Lower is less comfortable.";
       } else if (id === "crime-groups" || id === "crime-by-year") {
         var cm = id === "crime-groups" ? crimeMix().groups : crimeBy(crimeSel({ years: true }), "y");
         rows = B0.map(function (b, i) { return { label: b[1], value: cm[i], key: b[0], pick: true, on: isOn(id, b[0]) }; });
-        note = rows.some(function (r) { return r.on; }) ? "Click again to clear." : "Click a bar to filter.";
       }
       // A chart whose bars split one total prints each bar's share after its count (Bryan, 2026-11-19, thread
       // ejssnxf4thic: "Show (%) on these charts where appropriate"); the years are a series, not a split.
@@ -1545,8 +1541,7 @@
       var land = function (r) { return ": " + Math.round(100 * r.share_area) + "% of land"; }, fig = function (r) { return n0(r.people_in) + " of " + n0(r.people); };
       var rows = [{ label: "All districts" + land(A.city), value: 100 * A.city.share_area, key: "", pick: false, on: false, fig: fig(A.city) }].concat(A.districts.map(function (r) {
         return { label: "District " + r.district + land(r), value: 100 * r.share_area, key: String(r.district), pick: true, on: isOn(id, String(r.district)), fig: fig(r) }; }));
-      var any = rows.some(function (r) { return r.on; });
-      return barsTop({ id: id, title: title, subtitle: "70% of " + D.hinAreas.years.join("–") + " injuries", note: any ? "Click again to clear." : "Click a district to filter." }, rows);
+      return barsTop({ id: id, title: title, subtitle: "70% of " + D.hinAreas.years.join("–") + " injuries", note: "" }, rows);
     }
     function hinGroupChart(id, title, B0) {
       var PAD2 = rowPad(24);
@@ -1570,7 +1565,7 @@
       parts.forEach(function (pt) { pt.fill = on[pt.y] ? pt.sev : "Not picked"; });
       var max = rows.reduce(function (a, r) { return Math.max(a, r.value); }, 0) || 1;
       var dom = sevs.map(function (x) { return x[1]; }).concat(["Not picked"]), rng = sevs.map(function (x) { return colOf[x[2]]; }).concat(["#dfe3e8"]);
-      var note = (any ? "Click the chosen group again to clear it." : "Click a group to show only it.") + " Ranked on " + cur.rank.replace("-", " to ") + ".";
+      var note = "Ranked on " + cur.rank.replace("-", " to ") + ".";
       return { id: id, title: title, note: note, data: { rows: rows, parts: parts }, marks: [
         { mark: "barX", data: "rows", options: { y: "y", x: "value", fill: "transparent", insetTop: 11 + PAD2, insetBottom: 1 + PAD2 } },
         { mark: "text", data: "rows", options: { y: "y", text: "label", frameAnchor: "left", textAnchor: "start", dy: -6, fontSize: 10 } },

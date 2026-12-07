@@ -110,10 +110,15 @@
       head = document.createElement("div");
       head.className = "sm-chart-head";
       head.innerHTML = (o.chartLabel ? '<p class="sm-chart-label">' + esc(o.chartLabel) + "</p>" : "") +
-        '<select class="sm-chart-pick" aria-label="' + esc(o.chartLabel || "Chart") + '"></select><button type="button" class="sm-chart-up" hidden></button>';
+        // The menu reads as part of the title, in its type, its choice underlined with a ▾ after it (Bryan, 2026-12-07:
+        // "Make this the same font and inline with the title, but underline it and have a clear dropdown indicator"):
+        // the words are a plain span, and the native select lies over them unseen, so a click opens the usual menu.
+        '<span class="sm-chart-pickwrap"><span class="sm-chart-face" aria-hidden="true"></span>' +
+        '<select class="sm-chart-pick" aria-label="' + esc(o.chartLabel || "Chart") + '"></select></span><button type="button" class="sm-chart-up" hidden></button>';
       box.insertBefore(head, box.firstChild);
       pick = head.querySelector("select"); upBtn = head.querySelector(".sm-chart-up");
-      pick.addEventListener("change", function () { ctl.setState({ chart: { id: pick.value } }); });
+      var face = head.querySelector(".sm-chart-face");
+      pick.addEventListener("change", function () { face.textContent = pick.options[pick.selectedIndex] ? pick.options[pick.selectedIndex].text : ""; ctl.setState({ chart: { id: pick.value } }); });
       upBtn.addEventListener("click", function () { ctl.chartPick("up"); });
     }
     function picker(s, props) {
@@ -126,7 +131,9 @@
         pick.dataset.ids = want;
       }
       pick.value = props.id;
+      head.querySelector(".sm-chart-face").textContent = pick.selectedIndex >= 0 ? pick.options[pick.selectedIndex].text : "";
       pick.hidden = ids.length < 2;
+      head.querySelector(".sm-chart-pickwrap").hidden = ids.length < 2;
       head.classList.toggle("one", ids.length < 2);
       upBtn.hidden = !props.up;
       upBtn.textContent = props.up ? "‹ " + props.up : "";
@@ -183,6 +190,26 @@
       markHl();
       if (focused != null) { var again = layer.querySelector('[data-key="' + String(focused).replace(/"/g, '\\"') + '"]'); if (again) again.focus(); }
     }
+    // The line under a chart whose bars filter (Bryan, 2026-12-07: "Change the text at bottom to say something 'Click
+    // bar to highlight' and if something's highlighted, show instead 'x Clear highlight' as a link"): with a bar
+    // picked it is a link that clears the pick, the same as pressing the picked bar again.
+    function hint(slot, props) {
+      var old = box.querySelector(".sm-chart-hint");
+      if (old) old.remove();
+      var rows = (props.data && props.data.rows) || [];
+      if (props.hint === false || !rows.some(function (r) { return r.pick; })) return;
+      // Every bar on (the default span of years) is no highlight: only a pick that greys some bars is.
+      var picks = rows.filter(function (r) { return r.pick; }), on = picks.every(function (r) { return r.on; }) ? null : picks.filter(function (r) { return r.on; })[0];
+      var p = document.createElement("p");
+      p.className = "sm-chart-hint" + (on ? " on" : "");
+      if (on) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "sm-chart-clear"; b.textContent = "× Clear highlight";
+        b.addEventListener("click", function () { ctl.chartPick(on.key); });
+        p.appendChild(b);
+      } else p.textContent = "Click a bar to highlight it";
+      slot.parentNode.insertBefore(p, slot.nextSibling);
+    }
     // A bar's figure "6,935 (71%)": the share after the count in smaller type, so the count reads first.
     function small(slot) {
       Array.prototype.forEach.call(slot.querySelectorAll("svg text"), function (t) {
@@ -213,7 +240,7 @@
       if (key === lastChart) return;
       lastChart = key;
       var slot = box.querySelector(".sm-chart-slot");
-      if (root.SafetyChart) { root.SafetyChart.draw(slot, props); small(slot); hits(slot, props); return; }
+      if (root.SafetyChart) { root.SafetyChart.draw(slot, props); small(slot); hits(slot, props); hint(slot, props); return; }
       if (waiting) return;
       waiting = true;
       root.addEventListener("safetychart:ready", function () { waiting = false; lastChart = ""; chart(ctl.getState()); }, { once: true });

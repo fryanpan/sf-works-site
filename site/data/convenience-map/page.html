@@ -1422,7 +1422,6 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // the drawn walk or ride is one level's route, not the trip's score: the map counts every comfort level as a share
     // (Bryan, 2026-12-04: free to choose at 1.5x, comfort counted as a share, no 70% gate)
     if (n.most) h += "<p class=\"route hint\">The most comfortable ride at most 25% longer than the shortest</p>";
-    else if (n.mode === "walk_c" && !n.noTier) h += "<p class=\"route hint\">One example route, on streets at least " + P.comfort_pct + "% of people are comfortable on</p>";
     if (n.worst) h += "<p class=\"route\"><span class=\"dot worst\"></span>Least comfortable: " + Math.round(100 * n.worst.s) + "% comfortable</p>";
     if (n.alt) h += "<p class=\"route\"><span class=\"ln alt\"></span>Shortest " + (n.alt.m === "walk" ? "walk" : "ride") + ", " + fmtM(n.alt.v) + (n.alt.place ? " to " + esc(n.alt.place) : "") +
       (n.alt.w ? ": <span class=\"dot worst\"></span>" + (n.alt.w.t === "corner" ? "a crossing" : "a block") + " only " + Math.round(100 * n.alt.w.s) + "% comfortable" : "") + "</p>";

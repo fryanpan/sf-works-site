@@ -209,7 +209,6 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   <div class="side">
     <div class="head">
       <!--crumb-->
-      <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
       <p class="aboutlink" id="full-p" hidden><a id="full-a" href="./" target="_blank" rel="noopener">Open the full map</a></p>
       <div class="ctl" id="ctl">
       <div class="seg" role="group" aria-label="Which score">
@@ -230,12 +229,13 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       <div id="cstyle"></div>
       <h2>Layers</h2>
       <div class="ctx" id="ctx"></div>
+      <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
     </div>
   </div>
   <div class="mapbox">
     <div id="map" class="glmap" aria-label="Map of San Francisco streets coloured by comfort score"></div>
     <div class="map-title" id="maptitle">
-      <div class="map-title-row"><h1>Walking and Biking Comfort Review Map</h1><button type="button" class="map-share" id="share">Share</button></div>
+      <div class="map-title-row"><h1>Walking Comfort Map</h1><button type="button" class="map-share" id="share">Share</button></div>
       <p class="updated" id="updated"></p>
       <p class="map-hint" id="mt-hint">Tap a block or a corner for its scores and why.</p>
     </div>
@@ -322,7 +322,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#807dba,#3f007d);height:9px"></span>' },
     { id: "cmf", label: "Comfort scores", top: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#b35806,#fee0b6,#d8daeb,#542788);height:6px"></span>' },
     { id: "vph", label: "Traffic and speed instead", top: true },
-    { id: "fac", label: "All-ages bike network", sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
+    { id: "fac", label: "All-ages bike network", bike: true, sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
   ];
   // What sits on top of the HIN and injuries: the comfort scores, traffic and speed, or neither.
@@ -578,8 +578,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.setLayoutProperty("corners", "visibility", drawn() !== "streets" && topLay === "comfort" ? "visible" : "none");
     injuryMode();
     // The BCI layer and its checkbox are for biking only (Bryan, 2026-11-30).
-    document.getElementById("lb-bci").style.display = m === "bike" ? "" : "none";
+    CTX.forEach(function (c) { if (c.bike) document.getElementById("lb-" + c.id).style.display = m === "bike" ? "" : "none"; });
     map.setLayoutProperty("bci", "visibility", m === "bike" && document.getElementById("cx-bci").checked ? "visible" : "none");
+    if (map.getLayer("fac")) map.setLayoutProperty("fac", "visibility", m === "bike" && document.getElementById("cx-fac").checked ? "visible" : "none");
     applyCornerStyle();
     applyLevel();
     keys();
@@ -674,6 +675,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function keys() {
     document.getElementById("cstyle").hidden = drawn() === "streets" || topLay !== "comfort";
     document.getElementById("key-title").textContent = (mode === "walk" ? "Walking" : "Biking") + ": % of people comfortable";
+    document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
     scaleLegend();
     var top = COLORS[COLORS.length - 1];
     document.getElementById("key-corners").hidden = drawn() === "streets";
@@ -842,7 +844,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (id === "bci") return vis("bci", on && mode === "bike");
     if (id === "cmf") return setTop(on ? "comfort" : topLay === "comfort" ? "none" : topLay);
     if (id === "vph") return setTop(on ? "traffic" : topLay === "traffic" ? "none" : topLay);
-    if (id === "fac") return vis("fac", on);
+    if (id === "fac") return vis("fac", on && mode === "bike");
     loadCtx().then(function () { vis(id, on); if (id === "inj") { vis("inj-heat", on); vis("inj-halo", on); } });
   }
 

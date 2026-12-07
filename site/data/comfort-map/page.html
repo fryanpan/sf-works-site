@@ -33,7 +33,7 @@ h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
    menu, so the menu takes the column's whole width, and on a laptop (a 262 px column, 13 px type) each period, in its
    weekday or weekend group, fits on one line with room for a wider fallback font. */
 .dsel.when { display: block; }
-.dsel[hidden] { display: none; }
+.dsel[hidden], .seg[hidden] { display: none; }
 .dsel.when select { display: block; width: 100%; margin-top: 3px; white-space: nowrap; text-overflow: ellipsis; }
 @media (min-width: 761px) { .dsel.when select { font-size: 13px; } }
 .todh { font-size: 12px; color: var(--grey-dark); margin: -6px 0 10px 44px; }
@@ -221,7 +221,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       <label class="dsel when">When <select id="tod"><option value="am">Weekday AM peak (6 to 9 am)</option></select></label>
       <p class="todh" id="todh" hidden></p>
       <label class="dsel">Show <select id="dist"><option value="0">All of SF</option></select></label>
-      <label class="dsel">Map <select id="lay"><option value="both">Streets and intersections</option><option value="streets">Streets only</option><option value="corners">Intersections only</option></select></label>
+      <div class="seg" role="group" aria-label="What the map draws" id="lay"><button type="button" data-lay="streets" aria-pressed="false">Streets</button><button type="button" data-lay="corners" aria-pressed="false">Intersections</button><button type="button" data-lay="both" aria-pressed="true">Both</button></div>
       </div>
       <div class="ctl-end" id="ctl-end"></div>
     </div>
@@ -265,8 +265,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     <li>Traffic and speed, in place of the comfort scores: the average hour's traffic for the time of day picked as a colour (darker is more cars) and its speed as the line's width. SFMTA Corridor Counts mean speed where counted, else estimated from the limit.</li>
     <li>All-ages bike network: Class I paths, Class IV separated lanes and Slow Streets, from the bikeway data the scores use, drawn as two pink lines either side of the street.</li>
     <li>Bicycle Comfort Index (biking only): SFMTA and Toole Design's 2023 draft, 4 to 146. Darker is less comfortable; SFMTA's plan treats over 80 as comfortable for most riders.</li>
-    <li>Map: streets and intersections, streets only, or intersections only.</li>
-    <li>Corners: three ways to draw the corners against the streets. Balanced keeps the street colours first at city zoom and brings the corners up as you zoom in; Stations draws each corner as a ring that breaks the street line, as transit maps draw stops; Corners first fades the streets and keeps the corners strong from city zoom. Advanced sets the dot size, how faint the dots are zoomed out, the zooms the fade runs between, the outline and the street width, and the page's link keeps them.</li>
+    <li>Map: on the biking map, streets, intersections, or both. The walking map draws intersections only.</li>
+    <li>Advanced sets the dot size, how faint the dots are zoomed out, the zooms the fade runs between, the outline and the street width.</li>
   </ul>
   <p>District outlines are the city's current Supervisor Districts, drawn in the 2022 redistricting (<a href="https://data.sfgov.org/d/cqbw-m5m3" target="_blank" rel="noopener">DataSF cqbw-m5m3</a>).</p>
   <h2>Street imagery</h2>
@@ -537,9 +537,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
 
   function cornerPaint(p) {
-    var scored = [">=", ["get", p], 0], sig = ["==", ["get", "st"], 1], V = styleVals(), ring = STYLES[cstyle].ring;
+    var scored = [">=", ["get", p], 0], sig = ["==", ["get", "st"], 1], V = styleVals();
     // Bryan, 2026-12-03: on the walking map the crossings carry the story, so corners draw about 1.5 times larger than
-    // biking's. The size at each zoom is the style's, times the Advanced size; see STYLES for the three styles.
+    // biking's. The size at each zoom is the style's, times the Advanced size; see STYLES.
     var size = (p === "w" ? CORNER_R.walk : CORNER_R.bike).map(function (zr) { return [zr[0], zr[1] * V.cs]; });
     // Corners with no score wait until the fade is under way, so the city view shows only the scored ones.
     var shown = ["any", scored, sig];
@@ -550,25 +550,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     }, []));
     var unscoredFill = ["case", ["==", ["get", "st"], 2], "#c9cdd2", sig, "#ffffff", "rgba(255,255,255,0.6)"];
     var greyStroke = ["case", sig, "#59626f", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"];
-    if (ring) {
-      // Stations: a white dot inside a ring in the comfort colour, as a transit map draws a stop over its line.
-      return {
-        "circle-radius": radius,
-        "circle-color": ["case", scored, "#ffffff", unscoredFill],
-        "circle-stroke-color": ["case", scored, colorExpr(p), greyStroke],
-        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) {
-          return e.concat([zr[0], ["case", scored, Math.max(0.8, zr[1] * 0.55 * V.cw), 1.2 * V.cw]]);
-        }, [])),
-        "circle-opacity": fade, "circle-stroke-opacity": fade,
-      };
-    }
     return {
       "circle-radius": radius,
       "circle-color": ["case", scored, colorExpr(p), unscoredFill],
       // Signals: a little larger, with a grey outline, so they read apart from uncontrolled corners without drowning them out.
       "circle-stroke-color": ["case", sig, "#59626f", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
+      // Biking: a scored corner's white outline is at least 1 px from zoom 14, so the dot separates from the street line.
       "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, ["case", sig, 0.5 * V.cw, scored, 0.35 * V.cw, 0.5],
-        14, ["case", sig, 1.6 * V.cw, scored, V.cw, 1.2], 17, ["case", sig, 3 * V.cw, scored, 1.4 * V.cw, 1.2]],
+        14, ["case", sig, 1.6 * V.cw, scored, p === "b" ? Math.max(1, V.cw) : V.cw, 1.2], 17, ["case", sig, 3 * V.cw, scored, p === "b" ? Math.max(1, 1.4 * V.cw) : 1.4 * V.cw, 1.2]],
       "circle-opacity": fade,
       "circle-stroke-opacity": fade,
     };
@@ -576,12 +565,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 
   // What the map draws for the mode: walking draws the corners alone (Bryan, 2026-12-06: "On walking mode, all the
   // streets are basically fine, so they're useless information. Just show intersections and don't show streets"), so
-  // the Map menu is hidden there; biking draws what the menu picks (lay). lay itself is kept, for the biking map and
+  // the Streets / Intersections / Both switch is hidden there; biking draws what the switch picks (lay). lay itself is kept, for the biking map and
   // the URL.
   function drawn() { return mode === "walk" ? "corners" : lay; }
   function setMode(m) {
     mode = m;
-    document.getElementById("lay").parentNode.hidden = m === "walk";
+    document.getElementById("lay").hidden = m === "walk";
     document.getElementById("m-walk").setAttribute("aria-pressed", m === "walk");
     document.getElementById("m-bike").setAttribute("aria-pressed", m === "bike");
     if (!map || !map.getLayer("walk")) return;
@@ -860,24 +849,23 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     loadCtx().then(function () { vis(id, on); if (id === "inj") { vis("inj-heat", on); vis("inj-halo", on); } });
   }
 
-  // ---- intersections against streets: three styles and Advanced (Bryan, 2026-12-06: "try
-  // different visual designs for showing intersections vs. streets ... give me advanced controls to tweak the visual
-  // layout"). The styles borrow from transit maps (a stop as a ring that breaks the line) and from zoom-dependent fades.
+  // ---- intersections against streets: the Corners first style and Advanced (Bryan, 2026-12-06: "give me advanced
+  // controls to tweak the visual layout").
   // cs: dot size (times CORNER_R); co: dot opacity zoomed out; f0, f1: the zooms the fade runs between; cw: outline
   // width; sw: street width (times STREET_W); so: street opacity (the style's own, no slider).
-  var CORNER_R = { walk: [[11, 1.6], [13, 2.8], [14, 4.5], [15, 7.5], [17, 10.5]], bike: [[11, 1.2], [13, 2], [14, 3.2], [15, 5], [17, 7]] };
+  var CORNER_R = { walk: [[11, 1.6], [13, 2.8], [14, 4.5], [15, 7.5], [17, 10.5]], bike: [[11, 1.26], [13, 2.1], [14, 3.36], [15, 5.25], [17, 7.35]] };
+  // biking's corners, times the style's 1.3, draw 1.3 times the size they did (Bryan, 2026-12-06: "On bike map mode,
+  // make the intersections more prominent slightly"), each with a white outline of at least 1 px from zoom 14
+  // (cornerPaint)
   var STREET_W = { walk: [[11, 1.1], [13, 2.2], [15, 4], [17, 7]], bike: [[11, 1.1], [13, 2], [15, 3], [16.5, 3], [18, 4]] };
+  // the corners carry the story: strong from city zoom, the streets thinner and faded behind them (Bryan, 2026-12-06:
+  // "use Corners first mode and drop the corners selector"; an old link's cst= is ignored)
   var STYLES = {
-    // between the old map and PR 191: dots plain at city zoom over slightly thinner, softer streets, full strength by 13.5
-    balanced: { label: "Balanced", cs: 1.05, co: 0.75, f0: 11.5, f1: 13.5, cw: 0.5, sw: 0.8, so: 0.85 },
-    // a transit map's stops: a white dot ringed in the comfort colour, breaking the street line
-    stations: { label: "Stations", cs: 1, co: 0.5, f0: 12, f1: 14, cw: 1, sw: 0.9, so: 1, ring: 1 },
-    // the corners carry the story: strong from city zoom, the streets thinner and faded behind them
     corners: { label: "Corners first", cs: 1.3, co: 1, f0: 11, f1: 12, cw: 0.6, sw: 0.55, so: 0.4 },
   };
   var ADV = [["cs", "Dot size", 0.3, 2.5, 0.05], ["co", "Dots zoomed out", 0, 1, 0.05], ["f0", "Fade starts, zoom", 10, 16, 0.25],
     ["f1", "Fade ends, zoom", 11, 17, 0.25], ["cw", "Outline width", 0, 3, 0.1], ["sw", "Street width", 0.3, 2.5, 0.05]];
-  var cstyle = "balanced", adv = {};
+  var cstyle = "corners", adv = {};
   function styleVals() {
     var b = STYLES[cstyle], v = {};
     Object.keys(b).forEach(function (k) { v[k] = k in adv ? adv[k] : b[k]; });
@@ -895,11 +883,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
   function cornerStyleControls() {
     var el = document.getElementById("cstyle");
-    el.innerHTML = '<label class="dsel" style="margin:8px 0 0">Corners <select id="cst">' + Object.keys(STYLES).map(function (k) { return '<option value="' + k + '">' + STYLES[k].label + "</option>"; }).join("") + "</select></label>" +
-      '<details class="adv" id="adv"><summary>Advanced</summary>' + ADV.map(function (a) {
+    el.innerHTML = '<details class="adv" id="adv"><summary>Advanced</summary>' + ADV.map(function (a) {
         return '<label class="ar"><span>' + a[1] + '</span><input type="range" id="adv-' + a[0] + '" min="' + a[2] + '" max="' + a[3] + '" step="' + a[4] + '"><output id="ao-' + a[0] + '"></output></label>';
-      }).join("") + '<button type="button" id="adv-reset">Reset to the style</button></details>';
-    document.getElementById("cst").addEventListener("change", function (e) { setCornerStyle(e.target.value, {}); writeUrl(); });
+      }).join("") + '<button type="button" id="adv-reset">Reset</button></details>';
     ADV.forEach(function (a) {
       document.getElementById("adv-" + a[0]).addEventListener("input", function (e) { adv[a[0]] = +e.target.value; syncAdv(); applyCornerStyle(); writeUrl(); });
     });
@@ -908,29 +894,33 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
   function syncAdv() {
     var V = styleVals();
-    document.getElementById("cst").value = cstyle;
     ADV.forEach(function (a) { document.getElementById("adv-" + a[0]).value = V[a[0]]; document.getElementById("ao-" + a[0]).textContent = String(Math.round(V[a[0]] * 100) / 100); });
   }
   function setCornerStyle(k, a) {
-    cstyle = STYLES[k] ? k : "balanced";
+    cstyle = "corners";
     adv = a || {};
     syncAdv();
     applyCornerStyle();
   }
-  // URL: cst=stations, and any Advanced value that differs from the style's own (cs=1.4&f0=12)
+  // URL: any Advanced value that differs from the style's own (cs=1.4&f0=12)
   function readStyleUrl(q) {
     var a = {};
     ADV.forEach(function (x) { var v = q.get(x[0]); if (v != null && v !== "" && isFinite(+v)) a[x[0]] = Math.max(x[2], Math.min(x[3], +v)); });
-    setCornerStyle(q.get("cst") || "balanced", a);
+    setCornerStyle("corners", a);
   }
   function writeStyleUrl(q) {
-    if (cstyle !== "balanced") q.set("cst", cstyle);
     ADV.forEach(function (x) { if (x[0] in adv && adv[x[0]] !== STYLES[cstyle][x[0]]) q.set(x[0], adv[x[0]]); });
   }
 
+  // the biking map's Streets / Intersections / Both switch (Bryan, 2026-12-06: "On bike map mode, use our standard
+  // component library to toggle between showing streets, intersections, or both"): the same segmented buttons as the
+  // Walking / Biking switch, in the URL as lay=streets or lay=corners, both by default
+  function layButtons(v) {
+    [].forEach.call(document.querySelectorAll("#lay button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-lay") === v ? "true" : "false"); });
+  }
   function setLay(v) {
     lay = v;
-    document.getElementById("lay").value = v;
+    layButtons(v);
     setMode(mode);
   }
 
@@ -1276,7 +1266,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   for (var n = 1; n <= 11; n++) ds.insertAdjacentHTML("beforeend", '<option value="' + n + '">District ' + n + "</option>");
   ds.addEventListener("change", function () { setDist(+ds.value, true); });
   document.getElementById("tod").addEventListener("change", function (e) { setTod(e.target.value); });
-  document.getElementById("lay").addEventListener("change", function (e) { setLay(e.target.value); });
+  [].forEach.call(document.querySelectorAll("#lay button"), function (b) { b.addEventListener("click", function () { setLay(b.getAttribute("data-lay")); }); });
   // Share the view: the URL already carries mode, time, district, layers, the selection, the photo and the map view.
   // The controls on a phone (Bryan, 2026-12-05: "Keep these controls available fixed up top and try to condense them on
   // mobile when I scroll down. Want to have easy access and know what I'm looking at"). Once the controls (ctl) start
@@ -1374,7 +1364,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.getSource("pick").setData(sfMap.collection([]));
     drawMoves(0, null);
     var lq = st.lay === "streets" || st.lay === "corners" ? st.lay : "both";
-    if (lq !== lay) { lay = lq; document.getElementById("lay").value = lq; }
+    if (lq !== lay) { lay = lq; layButtons(lq); }
     setMode(st.mode === "bike" ? "bike" : "walk");
     // The comfort scores are on unless a step asks for traffic (ctx "vph") or top: "none"; the other layers by ctx id.
     var want = (st.ctx || []).map(function (id) { return CTX_ALIAS[id] || id; });

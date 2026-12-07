@@ -60,7 +60,7 @@ assert.deepEqual(cells, PUOR, "the key's cells are the 8 PuOr colours in order")
 assert.match(tpl, /seqKey\.render\(el, \{ id: "lvl", colors: COLORS,/, "the page's key is drawn from COLORS");
 
 // every place the map colours streets or corners uses COLORS (through colorExpr or cls), and no viridis is left
-for (const use of [/"line-color": colorExpr\("s"\)/, /"circle-color": \["case", scored, colorExpr\(p\)/, /"circle-stroke-color": \["case", scored, colorExpr\(p\)/, /COLORS\[cls\(v\)\]/]) assert.match(tpl, use);
+for (const use of [/"line-color": colorExpr\("s"\)/, /"circle-color": \["case", scored, colorExpr\(p\)/, /COLORS\[cls\(v\)\]/]) assert.match(tpl, use);
 for (const v of ["#fde725", "#90d743", "#35b779", "#21918c", "#31688e", "#443983", "#440154"]) assert.ok(!tpl.toLowerCase().includes(v), `no viridis ${v} left on the comfort map`);
 // the corners' legend is one item, "Intersection" (Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just
 // show one legend item for intersection."): keys() run against a stub page, at level 0 and at a level
@@ -84,7 +84,7 @@ const visible = (m, lay) => {
   const document = { getElementById: (id) => (els[id] = els[id] || { id, hidden: false, style: {}, checked: false, value: "", parentNode: { hidden: false }, setAttribute() {} }) };
   const noop = () => {};
   vm.runInNewContext(modeSrc + "\nsetMode(M);", { M: m, mode: "walk", lay, topLay: "comfort", map, document, picked: null, injuryMode: noop, applyCornerStyle: noop, applyLevel: noop, keys: noop, select: noop, empty: noop, writeUrl: noop });
-  return { ...vis, menu: !els.lay.parentNode.hidden };
+  return { ...vis, menu: !els.lay.hidden };
 };
 for (const lay of ["both", "streets", "corners"]) {
   const w = visible("walk", lay);
@@ -92,7 +92,38 @@ for (const lay of ["both", "streets", "corners"]) {
   assert.equal(w.corners, "visible", `walking (Map menu "${lay}"): the intersections are drawn`);
   assert.equal(w.menu, false, "walking: the Map menu is hidden");
 }
-const bk = visible("bike", "both");
-assert.ok(bk.bike === "visible" && bk.corners === "visible" && bk.walk === "none" && bk.menu, "biking: streets and intersections both drawn, and the Map menu shown");
+// biking: the Streets / Intersections / Both switch (Bryan, 2026-12-06: "On bike map mode, use our standard component
+// library to toggle between showing streets, intersections, or both"), the comfort map's segmented buttons, Both first
+const sw = tpl.match(/<div class="seg" role="group" aria-label="What the map draws" id="lay">([\s\S]*?)<\/div>/);
+assert.ok(sw, "the biking map's switch is the segmented buttons the mode switch uses");
+assert.deepEqual([...sw[1].matchAll(/data-lay="(\w+)" aria-pressed="(\w+)">([^<]+)</g)].map((m) => m.slice(1).join(" ")), ["streets false Streets", "corners false Intersections", "both true Both"], "three options, Both by default");
+assert.ok(!/<select id="lay"/.test(tpl), "no Map menu");
+for (const [lay, want] of [["both", ["visible", "visible"]], ["streets", ["visible", "none"]], ["corners", ["none", "visible"]]]) {
+  const bk = visible("bike", lay);
+  assert.ok(bk.bike === want[0] && bk.corners === want[1] && bk.walk === "none" && bk.menu, `biking, ${lay}: streets ${want[0]}, intersections ${want[1]}, switch shown`);
+}
+// the corners always draw Corners first (Bryan, 2026-12-06: "use Corners first mode and drop the corners selector")
+assert.ok(!/id="cst"|<select id=\\?"cst/.test(tpl), "no corner-style selector");
+const ST = {};
+vm.runInNewContext(grab(/var STYLES = \{[\s\S]*?\n  \};/, "STYLES") + "\n" + grab(/var cstyle = [^;]*;/, "cstyle") + "\nout.STYLES = STYLES; out.cstyle = cstyle;", { out: ST });
+assert.deepEqual(Object.keys(ST.STYLES), ["corners"], "one style");
+assert.equal(ST.STYLES.corners.label, "Corners first");
+assert.equal(ST.cstyle, "corners");
+assert.match(tpl, /setCornerStyle\("corners", a\);/, "an old link's cst= is ignored");
+// Biking's corners are 1.3 times their old size at every zoom, with a white outline of 1 px or more, and draw above
+// the streets (Bryan, 2026-12-06: "On bike map mode, make the intersections more prominent slightly"); walking keeps
+// its sizes
+const R = {};
+vm.runInNewContext(grab(/var CORNER_R = \{[^\n]*\};/, "CORNER_R") + "\nout.R = CORNER_R;", { out: R });
+// the old size was the old Balanced style's: CORNER_R times 1.05
+const OLD_BIKE = [[11, 1.2], [13, 2], [14, 3.2], [15, 5], [17, 7]].map(([z, r]) => [z, r * 1.05]), OLD_WALK = [[11, 1.6], [13, 2.8], [14, 4.5], [15, 7.5], [17, 10.5]];
+assert.equal(JSON.stringify(R.R.walk), JSON.stringify(OLD_WALK), "walking's corner sizes are unchanged");
+for (const [z, r] of OLD_BIKE) {
+  const now = R.R.bike.find((x) => x[0] === z), cs = ST.STYLES.corners.cs;
+  assert.ok(now && now[1] * cs >= 1.25 * r - 1e-9, `biking's corner radius at zoom ${z} is 1.25 times the old ${r} or more (${now && now[1] * cs})`);
+}
+assert.match(tpl, /scored, p === "b" \? Math\.max\(1, V\.cw\) : V\.cw/, "biking's scored corners get a white outline of 1 px or more");
+const order = ["walk", "bike", "corners"].map((id) => tpl.indexOf(`map.addLayer({ id: "${id}",`));
+assert.ok(order.every((x) => x > 0) && order[2] > order[1] && order[2] > order[0], "the corners draw above the streets");
 assert.equal(fs.readFileSync(path.join(ROOT, "site", "data", "comfort-map", "page.html"), "utf8"), tpl, "the site's comfort page.html is the generator's template");
 console.log("comfort-scale-test: ok");

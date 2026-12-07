@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+// The Muni dashboard's two rush-hour overview maps (src/muni-peak-maps.mjs) in a real browser: scrolled to, each one
+// draws its stop to stop stretches. Bryan, 2026-12-06, on the board copy: "The map didn't load". The board serves
+// the site under a SITE_BASE_PATH prefix and nothing at the host's root, so a map that asks for /embed/muni/peak.js
+// draws nothing there while sf-works.org draws fine.
+//
+// Runs twice: as sf-works.org serves the page, and as the board does, built with SITE_BASE_PATH and served only under
+// that prefix (this script runs itself again with the variable set).
+//
+//   node tests/muni-overview-maps-browser-test.mjs
+//
+// Needs Playwright's Chromium (npx playwright install chromium) and the network, for MapLibre and the basemap.
+import http from "node:http";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const SELF = fileURLToPath(import.meta.url);
+const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
+const { withBase } = await import("../scripts/site-files.mjs");
+const muni = await import("../src/pages/transportation-muni.mjs");
+const embed = await import("../src/pages/embed-muni.mjs");
+
+const files = new Map([[BASE + "/transportation/muni/", { body: withBase(muni.render()), type: "text/html; charset=utf-8" }]]);
+for (const pg of embed.pages()) files.set(BASE + pg.path, { body: pg.html, type: "text/javascript" });
+const server = http.createServer((req, res) => {
+  const f = files.get(new URL(req.url, "http://x").pathname);
+  if (!f) { res.writeHead(404).end(); return; }
+  res.writeHead(200, { "content-type": f.type }).end(f.body);
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const url = `http://127.0.0.1:${server.address().port}${BASE}/transportation/muni/`;
+
+const browser = await chromium.launch();
+let failed = 0;
+try {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(url);
+  for (const metric of ["crowd", "ewt"]) {
+    const fig = page.locator(`figure[data-peak="${metric}"]`);
+    await fig.scrollIntoViewIfNeeded();
+    const drawn = await page.waitForFunction((m) => {
+      const f = document.querySelector(`figure[data-peak="${m}"]`);
+      return +f.getAttribute("data-drawn") || /didn't load/.test(f.textContent) && -1;
+    }, metric, { timeout: 60000 }).then((h) => h.jsonValue(), () => 0);
+    const where = BASE ? "board copy" : "sf-works.org copy";
+    if (drawn > 100) console.log(`ok: ${where}, ${metric} map draws ${drawn} stretches`);
+    else { failed++; console.error(`FAIL: ${where}, the ${metric} map drew ${drawn === -1 ? "nothing (\"The map didn't load.\")" : drawn + " stretches"}${errors.length ? "; " + errors.join("; ") : ""}`); }
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+if (!BASE) {
+  const r = spawnSync(process.execPath, [SELF], { stdio: "inherit", env: { ...process.env, SITE_BASE_PATH: "/board/apps/site" } });
+  if (r.status !== 0) failed++;
+}
+if (failed) process.exit(1);
+if (!BASE) console.log("muni-overview-maps-browser-test: ok");

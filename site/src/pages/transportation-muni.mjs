@@ -20,7 +20,7 @@ import {
   crowdDays, PAGES,
   DRAFT_NOTE, DATA_READ_ISO,
 } from "../muni.mjs";
-import { peakMap, sameCrowdDays, PEAK_HEAD, PEAK_SCRIPT } from "../muni-peak-maps.mjs";
+import { peakMap, sameCrowdDays, peakInline, PEAK_HEAD, PEAK_SCRIPT } from "../muni-peak-maps.mjs";
 import * as lines from "./transportation-muni-lines.mjs";
 import * as optimizer from "./transportation-muni-optimizer.mjs";
 
@@ -288,7 +288,7 @@ ${sameDays ? "" : `<p class="key-line">SFMTA's live occupancy readings, all line
 <figure class="muni-fig">${both((W) => levelsChart(data.crowdByHour.hours, W, { label: "All Muni buses" }))}</figure>
 ${cite("Crowding", "hours", [SRC_511])}` : `<p>No live crowding readings yet.</p>`}
 
-${PERIOD_SCRIPT}${PEAK_SCRIPT}`;
+${PERIOD_SCRIPT}${peakInline()}${PEAK_SCRIPT}`;
   return page({
     title: "Muni Performance Dashboard",
     description: `On frequent Muni service, riders waited ${minutes(aDef.city.ewt + aDef.city.scheduled)} at the stop in ${span(wDef.months)}, ${minutes(aDef.city.ewt)} more than the schedule, and buses averaged ${mph(wDef.speed.now)}.`,

@@ -12,15 +12,38 @@
 // dashboard's period switch, and their captions name their own dates.
 //
 // MapLibre, its stylesheet and peak.js load only when a map comes within 200px of view, so the page's first load
-// and its speed budget (tests/page-budget-test.mjs) don't carry them.
+// and its speed budget (tests/page-budget-test.mjs) don't carry them. Under a SITE_BASE_PATH (the board's app door)
+// the data goes inside the page instead (peakInline): the board's frame serves the site under that prefix, so a
+// root /embed/muni/peak.js is not there, and the frame can't fetch the page's own files anyway.
+//
+// The crowding map has its own finer scale (crowdScale), whose top step reaches the highest stretch in the file:
+// Bryan, 2026-12-06, "we should have more granular scale that goes higher than 25% if some busses are more than 25%
+// crowded". Its six colours are the dashboard's viridis maps ramp (src/muni.mjs RAMP, --map-1 to --map-3) sampled
+// at six even steps, light green for the emptiest to deep purple for the fullest, so lightness carries the order on
+// the grey basemap and no step is red. The excess wait map keeps the white paper's three bins.
 
 import fs from "node:fs";
 import nodePath from "node:path";
 import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER } from "./maplibre.mjs";
 
 const PEAK = nodePath.join(import.meta.dirname, "..", "data", "muni-peak.json");
-let cache = null;
-export const peak = () => cache || (cache = JSON.parse(fs.readFileSync(PEAK, "utf8")));
+// Read per call, so a dev server shows the daily refresh's file on reload.
+export const peak = () => JSON.parse(fs.readFileSync(PEAK, "utf8"));
+const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
+
+/** The crowding map's colours, emptiest to fullest: viridis at 0.75, 0.6, 0.45, 0.3, 0.15 and 0. */
+export const CROWD_COLORS = ["#5ec962", "#22a884", "#25858e", "#355f8d", "#46327e", "#440154"];
+/**
+ * The crowding map's steps: `cuts` are the lower edges of steps 2 to 6 (shares, 0 to 1), and `top` is the highest
+ * stretch's share rounded up to the next 10 points, so the top step's label covers every stretch on the map.
+ */
+export function crowdScale(D = peak()) {
+  const cuts = [0.1, 0.2, 0.3, 0.4, 0.6];
+  let max = 0;
+  for (const r of D.seg) if (r[4] != null && r[4] > max) max = r[4];
+  const top = Math.max(Math.ceil(Math.round(max * 1000) / 100) / 10, cuts[cuts.length - 1] + 0.1);
+  return { cuts, top, max };
+}
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const day = (iso) => `${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]}`;
@@ -34,7 +57,8 @@ export function sameCrowdDays(c) {
 }
 
 /** The swatches, low to high, in the site's sequential tokens. */
-const key = (labels) => `<p class="mu-peak-key">${labels.map((l, i) => `<span><i style="background:var(--seq-${3 - i})"></i>${l}</span>`).join("")}</p>`;
+const key = (labels, colors) => `<p class="mu-peak-key">${labels.map((l, i) => `<span><i style="background:${colors[i]}"></i>${l}</span>`).join("")}</p>`;
+const SEQ = ["var(--seq-3)", "var(--seq-2)", "var(--seq-1)"];
 
 /**
  * One map's figure. `days` is the crowding caption's day count and span as the dashboard writes it elsewhere
@@ -42,23 +66,32 @@ const key = (labels) => `<p class="mu-peak-key">${labels.map((l, i) => `<span><i
  */
 export function peakMap(metric, { days } = {}) {
   const D = peak();
-  let cap, labels;
+  let cap, labels, colors = SEQ, cuts;
   if (metric === "crowd") {
-    const [a, b] = D.crowd.bins;
+    const sc = crowdScale(D);
+    cuts = sc.cuts;
+    colors = CROWD_COLORS;
     const span = days || `on ${D.crowd.days} weekdays, ${day(D.crowd.first)} to ${day(D.crowd.last)} ${D.crowd.last.slice(0, 4)}`;
     cap = `Share of bus readings at standing room or fuller at rush hour (${RUSH}), ${span}.`;
-    labels = [`Under ${pc(a)}%`, `${pc(a)} to ${pc(b)}%`, `${pc(b)}% or more`];
+    labels = [`Under ${pc(cuts[0])}%`, ...cuts.map((c, i) => `${pc(c)} to ${pc(cuts[i + 1] ?? sc.top)}%`)];
   } else if (metric === "ewt") {
     const [a, b] = D.ewt.bins;
     const month = `${MONTHS[+D.ewt.month.slice(5, 7) - 1]} ${D.ewt.month.slice(0, 4)}`;
     cap = `Excess wait at each stop at rush hour (${RUSH}) on frequent lines, weekdays in ${month}, the latest month.`;
     labels = [`Under ${a} min`, `${a} to ${b} min`, `${b} min or more`];
+    cuts = D.ewt.bins;
   } else throw new Error(`peakMap: no map "${metric}"`);
-  return `<figure class="muni-fig mu-peak" data-peak="${metric}">
-${key(labels)}
+  return `<figure class="muni-fig mu-peak" data-peak="${metric}" data-cuts="${cuts.join(",")}" data-colors="${colors.map((c) => (c.startsWith("var(") ? c.slice(4, -1) : c)).join(",")}">
+${key(labels, colors)}
 <div class="mu-peak-map glmap" role="img" aria-label="${metric === "crowd" ? "Map of rush-hour crowding on every Muni bus line" : "Map of rush-hour excess wait on every frequent Muni line"}"></div>
 <figcaption class="key-line">${cap}</figcaption>
 </figure>`;
+}
+
+/** The data inside the page, for a SITE_BASE_PATH build (the board's copy); empty on sf-works.org. */
+export function peakInline() {
+  if (!BASE) return "";
+  return `<script type="application/json" id="mu-peak-data">${JSON.stringify(peak()).replace(/<\/(script)/gi, "<\\/$1")}</script>`;
 }
 
 /** Once per page, before the maps: the site's map styles and window.sfMap (MapLibre itself loads later). */
@@ -79,21 +112,22 @@ export const PEAK_SCRIPT = `<script>
   if (!figs.length) return;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var add = function (tag, attrs) { return new Promise(function (ok, no) { var e = document.createElement(tag); for (var k in attrs) e.setAttribute(k, attrs[k]); e.onload = ok; e.onerror = no; document.head.appendChild(e); }); };
-  var loading = null;
+  var loading = null, inline = document.getElementById("mu-peak-data");
   function load() {
+    if (inline && !window.SFW_MUNI_PEAK) window.SFW_MUNI_PEAK = JSON.parse(inline.textContent);
     return loading || (loading = Promise.all([
       add("link", { rel: "stylesheet", href: "${CDN}/maplibre-gl.css", integrity: "${CSS_SRI}", crossorigin: "anonymous" }),
       add("script", { src: "${CDN}/maplibre-gl.js", integrity: "${JS_SRI}", crossorigin: "anonymous" }),
-      add("script", { src: "/embed/muni/peak.js" }),
-    ]));
+    ].concat(window.SFW_MUNI_PEAK ? [] : [add("script", { src: "/embed/muni/peak.js" })])));
   }
-  var bin = function (v, b) { return v < b[0] ? 0 : v < b[1] ? 1 : 2; };
+  // The step a value falls in: 0 under the first cut, n at or over the nth.
+  var bin = function (v, b) { var k = 0; while (k < b.length && v >= b[k]) k++; return k; };
   var W = function (a, b) { return ["interpolate", ["linear"], ["zoom"], 11, a, 16, b]; };
   var FMT = {
     crowd: function (v) { return Math.round(v * 100) + "% of readings at standing room or fuller"; },
     ewt: function (v) { return v.toFixed(1) + " min excess wait"; },
   };
-  function features(D, metric) {
+  function features(D, metric, cuts) {
     var out = [];
     D.seg.forEach(function (r) {
       var v = metric === "ewt" ? r[3] : r[4];
@@ -101,7 +135,7 @@ export const PEAK_SCRIPT = `<script>
       var co = [], x = 0, y = 0, f = r[5];
       for (var i = 0; i < f.length; i += 2) { x += f[i]; y += f[i + 1]; co.push([x / 1e5, y / 1e5]); }
       out.push({ type: "Feature", geometry: { type: "LineString", coordinates: co },
-        properties: { l: D.lines[r[0]], t: D.names[r[1]], s: D.names[r[2]], v: v, k: bin(v, D[metric].bins) } });
+        properties: { l: D.lines[r[0]], t: D.names[r[1]], s: D.names[r[2]], v: v, k: bin(v, cuts) } });
     });
     return { type: "FeatureCollection", features: out };
   }
@@ -111,12 +145,18 @@ export const PEAK_SCRIPT = `<script>
     var pad = function () { var p = el.clientWidth < 500 ? 14 : 28; return { top: p, bottom: p, left: p, right: p }; };
     var map = sfMap.create(el, { bounds: D.bounds, padding: pad });
     if (!map) return;
-    var COL = [sfMap.token("--seq-3") || "#2f7d76", sfMap.token("--seq-2") || "#c8a25e", sfMap.token("--seq-1") || "#9c5f3c"];
+    var cuts = fig.getAttribute("data-cuts").split(",").map(Number);
+    var COL = fig.getAttribute("data-colors").split(",").map(function (c) { return c.charAt(0) === "#" ? c : sfMap.token(c); });
+    var color = ["match", ["get", "k"]];
+    COL.slice(0, -1).forEach(function (c, i) { color.push(i, c); });
+    color.push(COL[COL.length - 1]);
     var pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "270px" });
     map.on("load", function () {
-      map.addSource("s", { type: "geojson", data: features(D, metric) });
+      map.addSource("s", { type: "geojson", data: features(D, metric, cuts) });
       map.addLayer({ id: "s", type: "line", source: "s", layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "v"] },
-        paint: { "line-color": ["match", ["get", "k"], 0, COL[0], 1, COL[1], COL[2]], "line-width": W(2, 6), "line-offset": W(1, 3.5) } }, sfMap.under(map));
+        paint: { "line-color": color, "line-width": W(2, 6), "line-offset": W(1, 3.5) } }, sfMap.under(map));
+      // How many stretches the map drew, for tests/muni-overview-maps-browser-test.mjs.
+      map.once("idle", function () { fig.setAttribute("data-drawn", map.queryRenderedFeatures({ layers: ["s"] }).length); });
       map.on("mousemove", function (e) { map.getCanvas().style.cursor = sfMap.near(map, e.point, ["s"]).length ? "pointer" : ""; });
       map.on("click", function (e) {
         var fs = sfMap.near(map, e.point, ["s"]);

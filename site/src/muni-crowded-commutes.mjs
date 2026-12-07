@@ -126,6 +126,9 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
     var pad = function () { var p = el.clientWidth < 500 ? 16 : 36; return { top: p + (el.clientWidth < 500 ? 56 : 64), bottom: p, left: p, right: p }; };
     map = sfMap.create(el, { bounds: bounds, padding: pad });
     if (!map) return;
+    // fit again once the map has its final size: created before the figure's box settles, it opened zoomed out with SF a
+    // small part of the frame (Bryan, 2026-12-07: "Map should zoom in more by default")
+    map.once("load", function () { map.resize(); map.fitBounds(bounds, { padding: pad(), duration: 0 }); });
     pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "260px" });
     var R = ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.3, ["sqrt", ["get", "n"]]], 14, ["*", 1.3, ["sqrt", ["get", "n"]]]];
     map.on("load", function () {

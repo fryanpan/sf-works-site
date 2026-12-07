@@ -35,6 +35,7 @@ import scrollama from 'https://esm.sh/scrollama@3.2.0';
 const MAPS = {
   comfort: { path: '/transportation/comfort-map/?story', state: 'sfworks:comfort-state', ready: 'sfworks:comfort-ready', idle: 'sfworks:comfort-idle' },
   convenience: { path: '/transportation/convenience-map/?story=1', state: 'sfworks:cm-state', ready: 'sfworks:cm-ready', idle: 'sfworks:cm-idle' },
+  crowding: { path: '/transportation/muni/crowded-trips/?story=1', state: 'sfworks:cc-state', ready: 'sfworks:cc-ready', idle: 'sfworks:cc-idle' },
 };
 const SITE = 'https://sf-works.org';
 const NARROW = 640; // the story's own width below which the text box goes to the foot of the map

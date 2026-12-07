@@ -35,15 +35,16 @@
 //     draws corners and streets, each Advanced slider changes the paint, and the URL keeps them.
 //   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
 //     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
-//     level ... No need to show stairways separately"): seven classes, under 40% then every ten points to 90%+, each
-//     step at least 0.08 darker (OKLab L), with no counts and no "Show" label, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it in
-//     the URL; no stairway entry; the colours' lightness falls at every step and the two ends differ by 0.35 or more.
+//     level ... No need to show stairways separately ... Is there a diverging scale we can use like color brewer
+//     8-class PuOr?", split at 70%): eight classes in ColorBrewer's PuOr, orange under 70% and purple from 70%, with no counts and no
+//     "Show" label, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it
+//     in the URL; no stairway entry; each side's lightness falls away from the 70% split.
 //   - The comfort map's When menu on a laptop (Bryan, 2026-12-06: "The When dropdown has too many
 //     wrapping options on desktop"): each period, picked, shows whole on one line of the menu.
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
 // tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
-// runs the Street Safety layout checks alone; --map-titles runs the map title and Reset checks alone). Needs Playwright's
+// runs the Street Safety layout checks alone, --comfort the comfort map's; --map-titles runs the map title and Reset checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
 
 import http from "node:http";
@@ -299,23 +300,21 @@ async function comfortLayers(browser, prof) {
   await tick("cmf", true);
   await page.waitForFunction(() => !/top=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
   check(/top=/.test(page.url()) === false, `${prof.label}: the comfort scores are the URL's default (${page.url()})`);
-  // the corner styles: each draws corners and streets, and Advanced changes the paint
-  for (const st of ["balanced", "stations", "corners"]) {
-    await page.evaluate((st) => { const s = document.getElementById("cst"); s.value = st; s.dispatchEvent(new Event("change")); }, st);
-    r = await at(14.5, -122.4215, 37.762);
-    check(r.walk > 0 && r.corners > 0, `${prof.label}: the ${st} style draws streets and corners (${r.walk}, ${r.corners})`);
-  }
-  const paint = () => page.evaluate(() => { const m = document.getElementById("map").sfGL; return JSON.stringify([m.getPaintProperty("corners", "circle-radius"), m.getPaintProperty("corners", "circle-opacity"), m.getPaintProperty("corners", "circle-stroke-width"), m.getPaintProperty("walk", "line-width")]); });
+  // one corner style, Corners first, with no selector (Bryan, 2026-12-06: "use Corners first mode and drop the corners
+  // selector"), and Advanced changes the paint
+  check(await page.evaluate(() => !document.getElementById("cst") && document.getElementById("map").sfGL.getPaintProperty("corners", "circle-opacity")[4][3] === 1), `${prof.label}: no corner-style selector, and the corners draw Corners first (full strength zoomed out)`);
+  await page.evaluate(() => document.getElementById("m-bike").click());
+  const paint = () => page.evaluate(() => { const m = document.getElementById("map").sfGL; return JSON.stringify([m.getPaintProperty("corners", "circle-radius"), m.getPaintProperty("corners", "circle-opacity"), m.getPaintProperty("corners", "circle-stroke-width"), m.getPaintProperty("bike", "line-width")]); });
   for (const [k, v] of [["cs", 2], ["co", 0.2], ["f0", 13], ["f1", 16], ["cw", 2.5], ["sw", 2]]) {
     const before = await paint();
     await page.evaluate(([k, v]) => { const x = document.getElementById("adv-" + k); x.value = v; x.dispatchEvent(new Event("input")); }, [k, v]);
     check((await paint()) !== before, `${prof.label}: Advanced ${k} changes the map's paint`);
   }
   await page.waitForFunction(() => /cs=2/.test(location.search) && /sw=2/.test(location.search), null, { timeout: 15000 }).catch(() => {});
-  check(/cst=corners/.test(page.url()) && /cs=2/.test(page.url()) && /sw=2/.test(page.url()), `${prof.label}: the style and Advanced values are in the URL (${page.url()})`);
+  check(/cs=2/.test(page.url()) && /sw=2/.test(page.url()), `${prof.label}: the style and Advanced values are in the URL (${page.url()})`);
   await page.goto(page.url());
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
-  check(await page.evaluate(() => document.getElementById("cst").value === "corners" && document.getElementById("adv-cs").value === "2"), `${prof.label}: a shared link restores them`);
+  check(await page.evaluate(() => document.getElementById("adv-cs").value === "2"), `${prof.label}: a shared link restores them`);
   check(!errors.length, `${prof.label}: no script errors on the layers (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
@@ -594,6 +593,8 @@ async function safetyLayout(browser, prof) {
 
 const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
+const ONLY_COMFORT = process.argv.includes("--comfort"); // the comfort map's checks alone
+if (ONLY_COMFORT) process.argv.splice(process.argv.indexOf("--comfort"), 1);
 const ONLY_TITLES = process.argv.includes("--map-titles"); // the map title and Reset checks alone, in Chromium
 if (ONLY_TITLES) process.argv.splice(process.argv.indexOf("--map-titles"), 1, "chromium");
 // OKLab of a CSS rgb() colour: okLab gives [L, a, b], okL its lightness and okH its hue in degrees
@@ -604,6 +605,58 @@ function okLab(css) {
 }
 const okL = (css) => okLab(css)[0];
 const okH = (css) => { const [, a, b] = okLab(css); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
+// Walking draws the intersections alone, biking the streets and intersections (Bryan, 2026-12-06: "On walking mode,
+// all the streets are basically fine, so they're useless information. Just show intersections and don't show
+// streets"), and the mode survives the URL.
+async function comfortWalkCorners(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const drawn = () => page.evaluate(async () => {
+    const map = document.getElementById("map").sfGL;
+    map.jumpTo({ center: [-122.4194, 37.7599], zoom: 15.5 });
+    await new Promise((ok) => map.once("idle", ok));
+    const n = (id) => (map.getLayoutProperty(id, "visibility") === "none" ? 0 : map.queryRenderedFeatures({ layers: [id] }).length);
+    return { walk: n("walk"), bike: n("bike"), corners: n("corners"), menu: !document.getElementById("lay").hidden && document.getElementById("lay").getBoundingClientRect().height > 0 };
+  });
+  for (const m of ["walk", "bike"]) {
+    await page.goto(BASE + comfort.path + "/?mode=" + m);
+    await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+    const r = await drawn();
+    if (m === "walk") check(r.walk === 0 && r.bike === 0 && r.corners > 0 && !r.menu, `${prof.label}: walking draws intersections only, no streets, no Map menu (${r.walk} blocks, ${r.corners} corners)`);
+    else check(r.bike > 0 && r.corners > 0 && r.menu, `${prof.label}: biking draws streets and intersections (${r.bike} blocks, ${r.corners} corners)`);
+    if (m === "bike") {
+      // biking's corners: 1.3 times their old radius (5.25 px at zoom 15, the old Balanced style), above the street lines
+      const z = await page.evaluate(async () => {
+        const map = document.getElementById("map").sfGL, ids = map.getStyle().layers.map((l) => l.id);
+        map.jumpTo({ zoom: 15 });
+        await new Promise((ok) => map.once("idle", ok));
+        const f = map.queryRenderedFeatures({ layers: ["corners"] }).find((x) => x.properties.b >= 0 && x.properties.st !== 1);
+        return { r: f ? f.layer.paint["circle-radius"] : null, above: ids.indexOf("corners") > ids.indexOf("bike") };
+      });
+      check(z.r >= 1.25 * 5.25 - 0.01 && z.above, `${prof.label}: biking's corners are 1.25 times their old size or more at zoom 15 (${z.r} px) and above the streets`);
+    }
+    check(new URL(page.url()).searchParams.get("mode") === (m === "walk" ? null : "bike") || new URL(page.url()).searchParams.get("mode") === m, `${prof.label}: the mode stays in the URL (${page.url()})`);
+  }
+  // biking's Streets / Intersections / Both switch: three buttons, each drawing what it names, in the URL
+  const opts = await page.$$eval("#lay button", (b) => b.map((x) => x.textContent.trim()));
+  check(opts.join("|") === "Streets|Intersections|Both", `${prof.label}: biking's switch is Streets, Intersections, Both (${opts.join(", ")})`);
+  for (const [lay, want] of [["streets", [true, false]], ["corners", [false, true]], ["both", [true, true]]]) {
+    await tapEl(page, prof, page.locator(`#lay button[data-lay="${lay}"]`));
+    await settle(page, 500);
+    const r = await drawn();
+    check((r.bike > 0) === want[0] && (r.corners > 0) === want[1], `${prof.label}: ${lay} draws ${r.bike} blocks and ${r.corners} corners`);
+    check((new URL(page.url()).searchParams.get("lay") || "both") === lay, `${prof.label}: ${lay} is in the URL (${page.url()})`);
+  }
+  // on a phone the switch covers neither the map's title nor the key
+  const ov = await page.evaluate(() => {
+    const a = document.getElementById("lay").getBoundingClientRect();
+    return ["maptitle", "scale"].map((id) => { const e = document.getElementById(id); if (!e) return 0; const b = e.getBoundingClientRect(); return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); });
+  });
+  check(ov.every((x) => x === 0), `${prof.label}: the switch overlaps neither the map title nor the key (${ov.join(", ")})`);
+  check(!errors.length, `${prof.label} comfort walk/bike: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
 async function comfortScale(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -617,25 +670,31 @@ async function comfortScale(browser, prof) {
   }));
   let L = await legend();
   check(await page.$eval("#scale", (e) => e.classList.contains("seq-key")), `${prof.label}: the comfort scale is the site's sequential key (src/seq-key.mjs)`);
-  check(L.cells.length === 7, `${prof.label}: the comfort scale has 7 classes (${L.cells.length})`);
+  // Bryan, 2026-12-06: "Is there a diverging scale we can use like color brewer 8-class PuOr?": the key draws its 8
+  // colours in order, orange (few comfortable) to purple
+  const PUOR = ["#b35806", "#e08214", "#fdb863", "#fee0b6", "#d8daeb", "#b2abd2", "#8073ac", "#542788"];
+  const rgb = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
+  check(L.cells.join(" ") === PUOR.map(rgb).join(" "), `${prof.label}: the comfort scale is the 8-class PuOr in order (${L.cells.join(" ")})`);
   // Bryan, 2026-12-06: "No need to show number of blocks or corners in the distribution on the % comfortable slider.
   // Also no need to show the 'show' part"
   const bare = (l) => l.counts === 0 && !/Show|Blocks|Corners|\d+(\.\d)?k\b/.test(l.scale);
   check(bare(L), `${prof.label}: the scale has no block or corner counts and no "Show" label (${L.scale.replace(/\s+/g, " ")})`);
   check(!/stair/i.test(L.text), `${prof.label}: no stairway entry on the biking map`);
-  const ls = L.cells.map(okL);
-  check(ls.every((v, k) => k === 0 || v < ls[k - 1]), `${prof.label}: the scale's lightness falls at every step (${ls.map((v) => v.toFixed(2)).join(", ")})`);
-  check(ls[0] - ls[6] >= 0.35, `${prof.label}: the two ends differ in lightness by 0.35 or more (${(ls[0] - ls[6]).toFixed(2)})`);
-  // Bryan, 2026-12-06: "most of the range between 50-80 is not that distinguishable": the seven classes are under 40,
-  // then every ten points to 90+, and each step is at least 0.08 darker than the one before (OKLab L)
+  // Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just show one legend item for intersection."
+  const ck = await page.$$eval("#key-corners li", (e) => e.map((x) => x.textContent.trim()));
+  check(ck.join("|") === "Intersection" && !/Not scored|Signal/.test(L.text), `${prof.label}: one legend item for intersections, no Signal or Not scored (${ck.join(", ")})`);
+  // the split is at 70%: four classes under it, four over, and each side darkens away from it (OKLab L)
   const edges = await page.$$eval("#scale .sk-l", (e) => e.map((x) => x.textContent.trim()));
-  check(edges.join(" ") === "<40 40 50 60 70 80 90+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90+ (${edges.join(" ")})`);
-  const steps = ls.slice(1).map((v, k) => ls[k] - v);
-  check(steps.every((d) => d >= 0.08), `${prof.label}: every step is 0.08 or more darker than the last (${steps.map((v) => v.toFixed(3)).join(", ")})`);
-  // Bryan, 2026-12-06: "the colors in the 40-70 range are not easily distinguishable": the 40, 50 and 60% classes
-  // (cells 1 to 3) differ in hue by 20 degrees or more from the next class up
-  const hs = L.cells.map(okH), turns = [1, 2, 3].map((k) => Math.abs(hs[k + 1] - hs[k]));
-  check(turns.every((d) => d >= 20), `${prof.label}: the 40 to 70% classes differ in hue by 20 degrees or more (${turns.map((v) => v.toFixed(0)).join(", ")})`);
+  check(edges.join(" ") === "<40 40 50 60 70 80 90 95+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90, 95+ (${edges.join(" ")})`);
+  const ls = L.cells.map(okL);
+  check(ls.every((v, k) => k === 0 || (k < 4 ? v > ls[k - 1] : k === 4 || v < ls[k - 1])), `${prof.label}: each side's lightness falls away from the 70% split (${ls.map((v) => v.toFixed(2)).join(", ")})`);
+  // a block at 69% is orange and one at 71% purple, in the map's own line colour
+  const side = await page.evaluate(() => {
+    const map = document.getElementById("map").sfGL, e = map.getPaintProperty("bike", "line-color");
+    const step = (v) => { let c = e[2]; for (let k = 3; k < e.length; k += 2) if (v >= e[k]) c = e[k + 1]; return c; };
+    return { e: e[0], at69: step(690), at71: step(710) };
+  });
+  check(side.e === "step" && PUOR.slice(0, 4).includes(side.at69) && PUOR.slice(4).includes(side.at71), `${prof.label}: a block at 69% is orange and one at 71% purple (${side.at69}, ${side.at71})`);
   // the slider, from the keyboard: four steps up is 70% or more
   const shares = () => page.evaluate(async () => {
     const map = document.getElementById("map").sfGL;
@@ -825,6 +884,15 @@ for (const name of which) {
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
   if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
+  if (ONLY_COMFORT) {
+    await panelFills(browser, prof, comfort.path, "?mode=bike");
+    await comfortLayers(browser, prof);
+    await comfortWalkCorners(browser, prof);
+    await comfortScale(browser, prof);
+    await comfortCornerRatings(browser, prof);
+    await comfortStreetView(browser, prof);
+    await browser.close(); continue;
+  }
   await safetyLayout(browser, prof);
   if (ONLY_SAFETY) { await browser.close(); continue; }
   await devServerRoutes(browser, prof);
@@ -835,12 +903,13 @@ for (const name of which) {
   if (name === "chromium") await mapTitles(browser);
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
   await modesRepaint(browser, prof, cm.path);
-  await panelFills(browser, prof, comfort.path);
+  await panelFills(browser, prof, comfort.path, "?mode=bike");
   await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);
   await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod", "#dist"]);
   await periodHours(browser, prof);
   await comfortLayers(browser, prof);
   if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);
+  await comfortWalkCorners(browser, prof);
   await comfortScale(browser, prof);
   await comfortCornerRatings(browser, prof);
   await comfortStreetView(browser, prof);

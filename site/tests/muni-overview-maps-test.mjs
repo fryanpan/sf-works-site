@@ -62,14 +62,17 @@ assert.equal(new Set(spans).size, spans.length, `the Crowding section should nam
 
 // "Who has crowded commutes" (Bryan, 2026-12-06): a bubble per neighborhood, sized by its transit commuters and shaded
 // by the share whose commute has a leg at standing room or fuller, with an AM/PM peak picker, placed in the Crowding
-// section after "Crowded routes during rush hours", its title on the map.
+// section after "Crowded routes during rush hours", its title above the map.
 {
   const fig = at(/<figure class="muni-fig mu-cc"/, "crowded commutes map");
   assert.ok(fig > at(/data-peak="crowd"/, "crowding map"), "the crowded commutes map comes after the crowding map");
   assert.ok(fig > at(/id="crowding"/, "Crowding heading"), "the crowded commutes map is in the Crowding section");
   const end = html.indexOf("</figure>", fig), F = html.slice(fig, end);
-  assert.match(F, /class="map-title[^"]*"><div class="map-title-row"><h4 id="crowd-commutes">Who has crowded commutes<\/h4>/, "the title sits on the map");
-  assert.ok(F.indexOf("map-title") < F.indexOf("mu-cc-map"), "the title is inside the map's wrapper, before the map");
+  // a title before the chart (Bryan, 2026-12-07: "Make sure there's a title before this chart"), said once
+  const head = html.lastIndexOf('<h4 class="sub" id="crowd-commutes">Who has crowded commutes</h4>', fig);
+  assert.ok(head > at(/data-peak="crowd"/, "crowding map") && /^\s*$/.test(html.slice(head, fig).replace(/<h4[^>]*>[^<]*<\/h4>/, "")), "the heading sits directly above the map");
+  assert.ok(!/Who has crowded commutes/.test(F), "the title isn't repeated on the map");
+  assert.ok(F.indexOf("map-title") < F.indexOf("mu-cc-map"), "the citywide figure is inside the map's wrapper, before the map");
   assert.deepEqual([...F.matchAll(/<button type="button" data-pk="(\w+)" aria-pressed="(\w+)"/g)].map((m) => [m[1], m[2]]), [["am", "false"], ["pm", "true"]], "AM and PM picker, PM pressed");
   const data = JSON.parse(/<script type="application\/json" id="mu-cc-data">([^<]*)<\/script>/.exec(F)[1]);
   const { crowdedCommutes } = await import(path.join(ROOT, "site", "src", "muni-crowded-commutes.mjs"));

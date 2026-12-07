@@ -1707,7 +1707,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var on = CTX.filter(function (c) { var x = document.getElementById("cx-" + c.id); return !c.top && x && x.checked && (!c.bike || mode === "bike"); });
     // Under traffic the key is the cars an hour; under the scores, the % comfortable, with the classes a min= cuts in the
     // map's cut grey.
-    var tr = topLay === "traffic", cols = tr ? TRAFFIC_COLORS : COLORS, ed = tr ? TRAFFIC_BREAKS.map(fmt) : edge;
+    var tr = topLay === "traffic", cols = tr ? TRAFFIC_COLORS : COLORS, ed = tr ? TRAFFIC_BREAKS.map(function (v) { return v >= 1000 ? v / 1000 + "k" : v; }) : edge;   // 1k, 1.5k: a cell is too narrow for 1,000
     el.innerHTML = '<p class="skey-t">' + (tr ? "Cars an hour" : (mode === "walk" ? "Walking" : "Biking") + ": % comfortable") + '</p><div class="skey-r">' +
       cols.map(function (c, k) { return '<span style="background:' + (!tr && level && k < level ? CUT_GREY : c) + '">' + (k ? "<i>" + ed[k - 1] + "</i>" : "") + "</span>"; }).join("") + "</div>" +
       on.map(function (c) { return (c.skey || [[c.mk, c.label]]).map(function (r) { return '<p class="skey-c">' + (r[0] || "") + esc(r[1]) + "</p>"; }).join(""); }).join("");

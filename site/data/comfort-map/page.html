@@ -291,16 +291,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 (function () {
   "use strict";
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
-  // ---- the comfort scale: eight classes, one colour each (comfortScale, scaleLegend, levelFilter, applyLevel) ----
-  // Bryan, 2026-12-06: "collapse 90 and 95 to just 90%+", then: "there's too many things in the 40-50% range when we
-  // should have infra that works for 80%+", then: "Is there a diverging scale we can use like color brewer 8-class
-  // PuOr?", then: put the split at 70%, the comfortable line (src/comfort-map/story.mjs OK). Four classes under 70%
-  // (under 40, then every ten points) and four at 70% or more (70 to 80, 80 to 90, 90 to 95, 95%+): 95 splits off the
-  // top because nearly every walking block is over 90%. Per mille, the lower edge of every class but the first.
-  var BREAKS = [400, 500, 600, 700, 800, 900, 950];
-  var LABELS = ["Under 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 80%", "80 to 90%", "90 to 95%", "95% or more"];
+  // ---- the comfort scale: seven classes, one colour each (comfortScale, scaleLegend, levelFilter, applyLevel) ----
+  // Bryan, 2026-12-06: "on the color scale, let's also top it out at 80%, and have the diverging cutoff start at 70%".
+  // Four classes under 70% (under 40, then every ten points) and three at 70% or more (70 to 75, 75 to 80, 80%+), the
+  // same for walking and biking. Per mille, the lower edge of every class but the first.
+  var BREAKS = [400, 500, 600, 700, 750, 800];
+  var LABELS = ["Under 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 75%", "75 to 80%", "80% or more"];
   // the key's numbers, one at each class boundary, ends included (src/seq-key.mjs)
-  var EDGES = ["0", "40", "50", "60", "70", "80", "90", "95", "100"];   // the title carries the %
+  var EDGES = ["0", "40", "50", "60", "70", "75", "80", "100"];   // the title carries the %
   var mode = "walk", lay = "both", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var level = 0;   // the level slider: the lowest class shown, 0 for all
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
@@ -312,11 +310,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }, onReset: onReset };
 
   // Bryan, 2026-12-06, on the key: "Is there a diverging scale we can use like color brewer 8-class PuOr?". The share
-  // is one ordered quantity with a meaningful middle, the 70% comfortable line, so its classes take ColorBrewer's
-  // 8-class PuOr exactly: orange for the four classes under 70% (too few people comfortable), darkest at the bottom,
-  // and purple for the four at 70% or more, darkest at the top. ColorBrewer marks PuOr colour-blind safe; lightness
-  // carries the distance from 70% on each side, and the two hues tell the sides apart. No red.
-  var COLORS = ["#b35806", "#e08214", "#fdb863", "#fee0b6", "#d8daeb", "#b2abd2", "#8073ac", "#542788"];
+  // is one ordered quantity with a meaningful middle, the 70% comfortable line, so its classes take ColorBrewer's PuOr:
+  // the 8-class scheme's four oranges for the classes under 70% (too few people comfortable), darkest at the bottom,
+  // and the 7-class scheme's three purples for 70% or more, darkest at the top. ColorBrewer marks PuOr colour-blind
+  // safe; lightness carries the distance from 70% on each side, and the two hues tell the sides apart. No red.
+  var COLORS = ["#b35806", "#e08214", "#fdb863", "#fee0b6", "#d8daeb", "#998ec3", "#542788"];
   function colorExpr(prop) {
     var e = ["step", ["get", prop], COLORS[0]];
     BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });

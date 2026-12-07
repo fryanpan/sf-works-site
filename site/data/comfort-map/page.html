@@ -257,7 +257,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     <div id="map" class="glmap" aria-label="Map of San Francisco streets coloured by comfort score"></div>
     <div class="map-title" id="maptitle">
       <div class="map-title-row"><h1>Walking and Biking Comfort Review Map</h1><button type="button" class="map-share" id="share">Share</button></div>
-      <p class="updated" id="updated"></p>
+      <p class="updated"><span id="mt-click"></span> <span id="updated"></span></p>
       <p class="map-hint" id="mt-hint">Tap a block or a corner for its scores and why.</p>
     </div>
   </div>
@@ -406,7 +406,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
           else [-1, 1].forEach(function (o) { bikeF.push({ type: "Feature", properties: { i: i, s: p[2], o: o, dup: 1 }, geometry: g }); });
         });
       }
-      if (b.bci && b.bci[i] != null) bciF.push({ type: "Feature", properties: { v: b.bci[i] }, geometry: g });
+      if (b.bci && b.bci[i] != null) bciF.push({ type: "Feature", properties: { i: i, v: b.bci[i] }, geometry: g });
       if (b.fac[i] >= 0 || b.slow[i]) facF.push({ type: "Feature", properties: { i: i, f: b.fac[i], sl: b.slow[i] }, geometry: g });
     });
     var c = D.c, cF = [];
@@ -626,13 +626,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     // Every corner is one size at a given zoom, signal or not, scored or not (Bryan, 2026-12-06: "Intersections should
     // all have the same size markers"); colour and outline colour tell them apart.
     var radius = ["interpolate", ["linear"], ["zoom"]].concat(size.reduce(function (e, zr) { return e.concat([zr[0], zr[1]]); }, []));
-    var unscoredFill = ["case", ["==", ["get", "st"], 2], "#c9cdd2", sig, "#ffffff", "rgba(255,255,255,0.6)"];
-    var greyStroke = ["case", sig, "#59626f", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"];
+    var unscoredFill = "#b9bec5";
     return {
       "circle-radius": radius,
       "circle-color": ["case", scored, colorExpr(p, p === "w" ? "walk" : "bike"), unscoredFill],
-      // Signals: a grey outline, so they read apart from uncontrolled corners without drowning them out.
-      "circle-stroke-color": ["case", sig, "#59626f", scored, "#ffffff", ["==", ["get", "st"], 0], "#9aa0a8", "#59626f"],
+      // One white outline for every corner (Bryan, 2026-12-06: "make all the markers the same size. They shouldn't
+      // shrink"): a grey ring on signals and unscored corners showed against the white streets where a white one
+      // vanished, so those dots read a ring larger than the rest at the same radius.
+      "circle-stroke-color": "#ffffff",
       // Biking: a scored corner's white outline is at least 1 px from zoom 14, so the dot separates from the street line.
       // One outline width for every corner too, so no kind of corner reads larger than another.
       "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 0.35 * V.cw,
@@ -759,7 +760,16 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
   fullLink();
 
+  // What a click opens, before the date (Bryan, 2026-12-06: "Before Data updated, say 'Click on an intersection or
+  // street to see details'"): only what the view draws, and one verb, Tap on a device with no hover.
+  function clickHint() {
+    var el = document.getElementById("mt-click"); if (!el) return;
+    var what = topLay !== "comfort" ? "a street" : drawn() === "corners" ? "an intersection" : drawn() === "streets" ? "a street" : "an intersection or street";
+    var verb = window.matchMedia && window.matchMedia("(hover: none)").matches ? "Tap" : "Click";
+    el.textContent = verb + " on " + what + " to see details.";
+  }
   function keys() {
+    clickHint();
     document.getElementById("cstyle").hidden = drawn() === "streets" || topLay !== "comfort";
     document.getElementById("key-title").textContent = "% of People Comfortable";   // the page title names the mode
     var mtm = document.getElementById("mt-mode"); if (mtm) mtm.textContent = mode === "walk" ? "Walking" : "Biking"; else document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
@@ -1048,7 +1058,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     setMode(mode);
   }
 
+  // What a click at pt opens, and what the pointer cursor marks on hover (Bryan, 2026-12-06: "Map should show a
+  // different mouse cursor when I hover over something I can zoom in on"): in the Traffic and BCI views, a street's
+  // line opens its block.
   function hit(pt) {
+    if (topLay !== "comfort") {
+      var t = sfMap.near(map, pt, [topLay === "traffic" ? "vph" : "bci"]);
+      return t.length ? { kind: "block", i: t[0].properties.i } : null;
+    }
     var c = drawn() === "streets" ? [] : sfMap.near(map, pt, ["corners"]);
     if (c.length) return { kind: "corner", k: c[0].properties.k };
     var f = drawn() === "corners" ? [] : sfMap.near(map, pt, [mode]);

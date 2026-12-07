@@ -332,7 +332,7 @@ html:has(.ss) { overflow-x: clip; }
   .ss-panel .ss-cause-tags wa-tag::part(remove-button) { min-width: var(--ss-tap); min-height: var(--ss-tap); display: inline-flex; align-items: center; justify-content: center; }
   .ss .glmap .maplibregl-ctrl-group button { width: var(--ss-tap); height: var(--ss-tap); }
   .ss .glmap .maplibregl-ctrl-attrib-button { width: var(--ss-tap); height: var(--ss-tap); background-position: center; }
-  .ss .sm-chart-pick { min-height: var(--ss-tap); }
+  .ss .sm-chart-pickwrap { display: inline-flex; align-items: center; min-height: var(--ss-tap); }
   .ss .sm-chart-up { min-height: var(--ss-tap); min-width: var(--ss-tap); }
   .ss .sm-key .sm-kbtn { min-height: var(--ss-tap); }
   .ss .maplibregl-popup-close-button { width: var(--ss-tap); height: var(--ss-tap); font-size: 22px; }

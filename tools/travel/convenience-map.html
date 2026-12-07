@@ -302,10 +302,14 @@ __CORE_JS__
     // the tapped block's outline has a source of its own, so a tap re-reads one block in the map's worker, not all 5,133
     map.addSource("bsel", { type: "geojson", data: sfMap.collection([]) });
     // the picked block, plain at city zoom (Bryan, 2026-12-07: "I expected to see a highlight"): a light wash that
-    // leaves its own colour showing, a white halo, and a dark 3 px outline on top
-    map.addLayer({ id: "b-sel-fill", type: "fill", source: "bsel", paint: { "fill-color": "#ffffff", "fill-opacity": 0.25 } }, before);
-    map.addLayer({ id: "b-sel-halo", type: "line", source: "bsel", layout: { "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 6, "line-opacity": 0.95 } }, before);
-    map.addLayer({ id: "b-sel", type: "line", source: "bsel", layout: { "line-join": "round" }, paint: { "line-color": "#15181c", "line-width": 3 } }, before);
+    // leaves its own colour showing, a white halo, and a dark 3 px outline on top. Zoomed out, where a block is a few
+    // pixels across and the Home marker sits on it, a ring of the same two strokes circles it as well.
+    var POLY = ["==", ["geometry-type"], "Polygon"], PT = ["==", ["geometry-type"], "Point"];
+    map.addLayer({ id: "b-sel-fill", type: "fill", source: "bsel", filter: POLY, paint: { "fill-color": "#ffffff", "fill-opacity": 0.25 } }, before);
+    map.addLayer({ id: "b-sel-halo", type: "line", source: "bsel", filter: POLY, layout: { "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 6, "line-opacity": 0.95 } }, before);
+    map.addLayer({ id: "b-sel", type: "line", source: "bsel", filter: POLY, layout: { "line-join": "round" }, paint: { "line-color": "#15181c", "line-width": 3 } }, before);
+    map.addLayer({ id: "b-sel-ring-halo", type: "circle", source: "bsel", filter: PT, maxzoom: 14, paint: { "circle-radius": 18, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": 6, "circle-stroke-opacity": 0.95 } });
+    map.addLayer({ id: "b-sel-ring", type: "circle", source: "bsel", filter: PT, maxzoom: 14, paint: { "circle-radius": 18, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#15181c", "circle-stroke-width": 3 } });
     // The tapped block's trip: its route (walked parts dashed), the place it goes to, and the spot that sets its comfort.
     // every place of the picked trip type: small outlined dots, all zooms for types with few places, from zoom 14 for
     // the many-place ones; names from zoom 13.5, dropped where they collide
@@ -422,9 +426,15 @@ __CORE_JS__
       feats.forEach(function (f, i) { f.properties.c = colorOf(i); });
       map.getSource("b").setData(sfMap.collection(feats));
     }
-    if (S.sel !== outlined) { outlined = S.sel; map.getSource("bsel").setData(sfMap.collection(S.sel == null || !feats[S.sel] ? [] : [feats[S.sel]])); }
+    if (S.sel !== outlined) { outlined = S.sel; map.getSource("bsel").setData(sfMap.collection(S.sel == null || !feats[S.sel] ? [] : [feats[S.sel], selRing(feats[S.sel])])); }
   }
   var outlined = null;
+  // the ring's centre: the mean of the block's outline points, carrying the block's index as the outline does
+  function selRing(f) {
+    var x = 0, y = 0, n = 0, g = f.geometry, rings = g.type === "Polygon" ? [g.coordinates[0]] : g.coordinates.map(function (p) { return p[0]; });
+    rings.forEach(function (r) { r.forEach(function (p) { x += p[0]; y += p[1]; n++; }); });
+    return { type: "Feature", properties: { i: f.properties.i }, geometry: { type: "Point", coordinates: [x / n, y / n] } };
+  }
 
   // -- the tapped block's route, fetched from routes/<block>.json beside this page ---------------------------
   var RC = {}, PLACES = null, RT = null, SLOW = null;   // RT: {i, data} for the block whose route is loaded
@@ -676,7 +686,7 @@ __CORE_JS__
   // stays on the map. Recomputed on every move and resize.
   var RAIL_NAMES = ["Embarcadero", "Montgomery Street", "Powell Street", "Civic Center", "16th Street Mission", "16th St Mission", "24th Street Mission", "24th St Mission", "Glen Park", "Balboa Park",
     "Caltrain", "San Francisco", "San Francisco 4th & King", "22nd Street", "Bayshore", "Van Ness", "Church", "Castro", "Forest Hill", "West Portal", "Chinatown-Rose Pak", "Union Square/Market Street", "Yerba Buena/Moscone"];
-  var CTX_GREY = "#a9aeb3", QUIET_ON = false, BASE_KEEP = {}, OURS = ["b-fill", "b-edge", "b-sel-fill", "b-sel-halo", "b-sel", "pl-m", "pl-t", "rt-alt", "rt-case", "rt-line", "rt-walk", "rt-gap", "rt-worst-l", "rt-pt", "sp-l", "sp-c", "wk-l", "wk-a", "sp-a", "sp-t", "rt-stop", "rt-home",
+  var CTX_GREY = "#a9aeb3", QUIET_ON = false, BASE_KEEP = {}, OURS = ["b-fill", "b-edge", "b-sel-fill", "b-sel-halo", "b-sel", "pl-m", "pl-t", "rt-alt", "rt-case", "rt-line", "rt-walk", "rt-gap", "rt-worst-l", "rt-pt", "sp-l", "sp-c", "wk-l", "wk-a", "sp-a", "sp-t", "rt-stop", "b-sel-ring-halo", "b-sel-ring", "rt-home",
     "rt-alt-b", "rt-case-b", "rt-line-b", "rt-walk-b", "rt-gap-b", "rt-worst-l-b", "rt-pt-b", "sp-l-b", "sp-c-b", "wk-l-b", "wk-a-b", "sp-a-b", "sp-t-b", "rt-stop-b", "rt-home-b", "ctx-park", "ctx-rail", "rt-blk-l", "rt-blk"];
   var OWN = {}; OURS.forEach(function (id) { OWN[id] = 1; });
   // Quieting the basemap re-reads its tiles in the map's worker, so it waits for the route to be drawn: on a phone with

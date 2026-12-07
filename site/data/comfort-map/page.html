@@ -55,6 +55,9 @@ h2 { font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; 
 .ctx .mk { display: inline-block; vertical-align: middle; margin-right: 5px; }
 .panel h3 { font: 700 16px/1.25 Archivo, system-ui, sans-serif; margin: 0 0 2px; }
 .panel .meta { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.panel .tchart { margin: 0 0 10px; max-width: 360px; }
+.panel .tchart .tcap { margin: 0 0 2px; }
+.panel .tchart svg { display: block; }
 .big { display: flex; gap: 14px; margin: 0 0 10px; }
 .big div { border-top: 4px solid var(--rule); padding-top: 4px; }
 .big b { display: block; font: 700 26px/1.05 Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
@@ -426,11 +429,55 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     }).join("");
   }
   function todLabel() { var p = (D.meta.periods || []).filter(function (x) { return x.id === tod; })[0]; return p ? p.label : ""; }
-  function todNote(i) {
-    if (tod === D.meta.period_default) return "";
-    var dl = (D.meta.periods || []).filter(function (x) { return x.id === D.meta.period_default; })[0];
-    var t = i == null ? "" : D.b.vph[i] == null ? "" : fmt(D.b.vph[i]) + " cars an hour, " + D.b.mph[i] + " mph. ";
-    return "<p class='meta'><b>" + esc(todLabel()) + ":</b> " + t + "The scores above are for this time; the rows below are for the " + esc(dl ? dl.label.charAt(0).toLowerCase() + dl.label.slice(1) : "default") + ".</p>";
+  // The panel's time of day (Bryan, 2026-12-06: 'Replace the "Weekday..." text with a compact graphic showing traffic
+  // volume by hour of day and highlight the time range we're looking at. Give that section a title "Time: <Weekday
+  // MidDay or whatever>"'). The data holds each block's average hour per period, not hour by hour, so the chart draws
+  // the day type's periods as bars as wide as their hours, the selected one dark and the rest pale (the traffic
+  // layer's Greens). A corner's chart is its busiest street's block (the block ending nearest the corner).
+  function todName() { var l = todLabel(), n = l.split(", ")[0]; return n.replace(/\b([a-z])/g, function (c) { return c.toUpperCase(); }).replace(/\bAm\b/, "AM").replace(/\bPm\b/, "PM"); }
+  var timeReq = 0;
+  function timeSection(kind, x) {
+    var id = ++timeReq;
+    setTimeout(function () { fillTime(id, kind, x); }, 0);
+    return "<h2>Time: " + esc(todName()) + "</h2><div class='tchart' id='tchart'></div>";
+  }
+  function cornerBlock(k) {
+    var cp = D.cp[k], best = null, bd = 4e-4 * 4e-4;
+    D.runs.forEach(function (run, i) {
+      [run[0], run[run.length - 1]].forEach(function (e) {
+        var dx = (e[0] - cp[0]) * 0.79, dy = e[1] - cp[1], d2 = dx * dx + dy * dy;
+        if (d2 < bd && (best == null || (D.b.vph[i] || 0) > (D.b.vph[best] || 0))) best = i;
+      });
+    });
+    return best;
+  }
+  function fillTime(id, kind, x) {
+    var P = D.meta.periods || [], cur = P.filter(function (p) { return p.id === tod; })[0];
+    if (!cur) return;
+    var wkend = /^Weekend/.test(cur.label), set = P.filter(function (p) { return /^Weekend/.test(p.label) === wkend; });
+    var i = kind === "b" ? x : cornerBlock(x);
+    var el = document.getElementById("tchart");
+    if (i == null) { if (el) el.innerHTML = "<p class='meta'>No traffic estimate for this spot.</p>"; return; }
+    Promise.all(set.map(function (p) { return (todFiles[p.id] || (todFiles[p.id] = get("periods/" + p.id + ".json"))).then(function (ps) { return [p, ps.vph[i]]; }); })).then(function (rows) {
+      el = document.getElementById("tchart");
+      if (!el || id !== timeReq) return;
+      var lo = Math.min.apply(null, set.map(function (p) { return p.hours[0]; })), hi = Math.max.apply(null, set.map(function (p) { return p.hours[1]; }));
+      var top = Math.max(1, Math.max.apply(null, rows.map(function (r) { return r[1] || 0; })));
+      var W = 300, H = 92, L = 34, R = 6, T = 8, B = 18, sx = function (h) { return L + (h - lo) / (hi - lo) * (W - L - R); }, sy = function (v) { return T + (1 - v / top) * (H - T - B); };
+      var g = "";
+      rows.forEach(function (r) {
+        var p = r[0], v = r[1] || 0, on = p.id === tod, x0 = sx(p.hours[0]), x1 = sx(p.hours[1]);
+        g += '<rect x="' + (x0 + 0.5).toFixed(1) + '" y="' + sy(v).toFixed(1) + '" width="' + Math.max(1, x1 - x0 - 1).toFixed(1) + '" height="' + (sy(0) - sy(v)).toFixed(1) + '" fill="' + (on ? "#238b45" : "#c7e9c0") + '"><title>' + esc(p.label) + ": " + fmt(Math.round(v)) + " vehicles an hour</title></rect>";
+        if (on) g += '<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (sy(v) - 2).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">' + fmt(Math.round(v)) + "</text>";
+      });
+      var hr = function (h) { h = h % 24; return h === 0 ? "12a" : h === 12 ? "12p" : h < 12 ? h + "a" : (h - 12) + "p"; };
+      for (var t = Math.ceil(lo / 6) * 6; t <= hi; t += 6) g += '<text x="' + sx(t).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="9.5" fill="var(--muted)">' + hr(t) + "</text>";
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(0) + '" y2="' + sy(0) + '" stroke="var(--rule)"/>';
+      g += '<text x="' + (L - 4) + '" y="' + (sy(top) + 3) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">' + fmt(Math.round(top)) + '</text><text x="' + (L - 4) + '" y="' + (sy(0) + 3) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">0</text>';
+      var who = kind === "b" ? "" : " on " + esc(title(D.b.names[D.b.nm[i]]) || "the busiest street");
+      el.innerHTML = "<p class='meta tcap'>Vehicles per hour" + who + ", " + (wkend ? "weekend" : "weekday") + " average for each period</p>" +
+        '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Vehicles per hour through the day">' + g + "</svg>";
+    });
   }
 
   function layers() {
@@ -1100,7 +1147,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var ns = nearestSample(d.m, at);
     var h = backBtn() + "<h3>" + esc(name || "Unnamed block") + "</h3><p class='meta'>" + esc(info.cls.charAt(0).toUpperCase() + info.cls.slice(1)) + " street, " + fmt(info.ft) + " ft" + (info.one_way ? ", one way" : "") + ", CNN " + esc(info.cnn) + "</p>";
     h += mode === "walk" ? bigs(b.walk[i], bikeAvg, "comfortable walking", "biking") : bigs(bikeAvg, b.walk[i], parts && parts.length > 1 ? "comfortable biking, directions averaged" : "comfortable biking", "walking");
-    h += todNote(i);
+    h += timeSection("b", i);
     var head = h, img = mly(at, ns.ims, "the spot tapped");
     h = "";
     if (mode === "bike" && info.bci) h += "<p class='meta'>SFMTA Bike Comfort Index <b>" + info.bci[0] + "</b> of 146" + (info.bci[1] != null && info.bci[2] != null && info.bci[1] !== info.bci[2] ? " (one direction " + info.bci[1] + ", the other " + info.bci[2] + ")" : "") +
@@ -1149,7 +1196,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     h += mode === "walk" ? bigs(w, b, "comfortable walking", "biking") : bigs(b, w, "comfortable biking", "walking");
     var why = mode === "walk" ? c.why[k] : c.whyb[k];
     if (mine == null && why != null && why >= 0) h += "<p class='meta'><b>" + esc(c.whys[why]) + ".</b></p>";
-    h += todNote(null);
+    h += timeSection("c", k);
     var head = h, img = mly(pt, cd.m, "this corner");
     // Each street crossed: [name, share per mille or null, value text, reasons, a note].
     var M = [];
@@ -1183,7 +1230,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     // The hardest first, then by share, the unscored last.
     M.sort(function (a, z) { return (a[1] == null) - (z[1] == null) || (a[1] - z[1]) || (a[0] < z[0] ? -1 : 1); });
     var lo = M.length && M[0][1] != null ? 0 : -1;
-    h = "<h2>Crossings</h2><p class='meta'>% comfortable crossing each street" + (lo >= 0 ? ", hardest first: it sets the corner's score" : "") + ". Tap one for why.</p>";
+    h = "<h2>Comfort Score Along Each Street</h2><p class='meta'>% comfortable crossing each street" + (lo >= 0 ? ", hardest first: it sets the corner's score" : "") + ". Tap one for why.</p>";
     h += M.map(function (m, j) {
       var lines = (m[4] ? [["Scored", m[4]]] : []).concat(m[3]);
       return '<details class="xing' + (j === lo ? " hard" : "") + '"><summary><span class="xn">' + esc(short(m[0])) + '</span><span class="xv">' + esc(m[2]) + "</span></summary><dl>" +

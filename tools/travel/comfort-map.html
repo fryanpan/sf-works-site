@@ -680,7 +680,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 
   function keys() {
     document.getElementById("cstyle").hidden = drawn() === "streets" || topLay !== "comfort";
-    document.getElementById("key-title").textContent = (mode === "walk" ? "Walking" : "Biking") + ": % of people comfortable";
+    document.getElementById("key-title").textContent = "% of People Comfortable";   // the page title names the mode
     var mtm = document.getElementById("mt-mode"); if (mtm) mtm.textContent = mode === "walk" ? "Walking" : "Biking"; else document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
     scaleLegend();
     var top = COLORS[COLORS.length - 1];

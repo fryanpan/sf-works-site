@@ -53,7 +53,8 @@ export const SOURCES = [
   '<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA GTFS schedule</a>, routed with Conveyal R5',
 ];
 
-/** The figure: picker and key above, the map with its title on it, a caption under it. */
+/** The figure: picker and key above, the map with the citywide figure on it, a caption under it. The page puts the
+ * section heading above it (Bryan, 2026-12-07: "Make sure there's a title before this chart"). */
 export function crowdedCommutesMap(D = crowdedCommutes()) {
   const labels = [`Under ${pc(CUTS[0])}%`, ...CUTS.map((c, i) => (i + 1 < CUTS.length ? `${pc(c)} to ${pc(CUTS[i + 1])}%` : `${pc(c)}%+`))];
   const key = `<p class="mu-peak-key">${labels.map((l, i) => `<span><i class="dot" style="background:${CROWD_COLORS[i]}"></i>${l}</span>`).join("")}</p>`;
@@ -64,7 +65,7 @@ export function crowdedCommutesMap(D = crowdedCommutes()) {
   return `<figure class="muni-fig mu-cc" data-pk="${PEAK_DEFAULT}">
 <div class="mu-peak-top">${picker}${key}</div>
 <div class="mu-cc-wrap">
-<div class="map-title mu-cc-title"><div class="map-title-row"><h4 id="crowd-commutes">Who has crowded commutes</h4></div><p>${PEAKS.map((p) => cityLine(D.city, p)).join("")}</p></div>
+<div class="map-title mu-cc-title"><p>${PEAKS.map((p) => cityLine(D.city, p)).join("")}</p></div>
 <div class="mu-cc-map glmap" role="img" aria-label="Map of San Francisco's neighborhoods: a bubble for each, sized by its residents who commute by transit and shaded by the share whose rush-hour commute has a bus at standing room or fuller"></div>
 </div>
 <figcaption class="key-line">Each bubble is a neighborhood, sized by its residents who commute by transit and shaded by the share whose commute rides a bus at standing room or fuller at rush hour (<a href="${RUSH_SRC}">${hours}</a>), ${readings(D)}. We route each commute on Muni and take the trip home on the same lines.</figcaption>

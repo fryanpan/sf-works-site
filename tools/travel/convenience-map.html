@@ -99,6 +99,10 @@ tr.kon td { font-weight: 700; }
   .app.multi .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; border-right: 0; overflow: visible; }
   .app.multi .keys { padding-top: 40px; }
   .app.multi #multi { position: static; overflow: visible; }
+  /* Where and Time of Day share a line, as on a phone, so the four weekday periods' picker doesn't push the grid's
+     last row below the screen */
+  .app.multi .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  .app.multi #car-w, .app.multi #modes-w { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
   .panel { padding-top: 12px !important; }

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Pages taken off sf-works.org stay off it: the built site has no page at their address, and no page,
-// sitemap or feed in dist/ links to them. Their source stays under content/ with `status: draft`
-// (src/md-pages.mjs), so they can still be edited and previewed on staging.
+// sitemap or feed in dist/ links to them. A markdown page's source stays under content/ with `status: draft`
+// (src/md-pages.mjs); a tool page's module stays under src/pages/ and its address is in HIDDEN_PAGES
+// (src/features.mjs). Either way it can still be edited and previewed on staging.
 //
 //   npm run build && node tests/unpublished-pages-test.mjs [dist]
 //
-// Bryan, 2026-12-07, on the safer streets white paper's Part 2: "Unpublish part 2. It's not ready to go."
+// Bryan, 2026-12-07, on the safer streets white paper's Part 2: "Unpublish part 2. It's not ready to go." And the
+// same day: "Please unpublish any part 2 tools also from sf-works."
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,7 +19,11 @@ const DIST = path.resolve(process.argv[2] ?? path.join(SITE, "dist"));
 // Addresses that must not be public, each with the content file that holds its source.
 const UNPUBLISHED = [
   { address: "/transportation/safer-streets-whitepaper/part-2", source: "content/transportation/safer-streets-whitepaper/part-2.mdx" },
+  // Part 2's tools: Stacking Fixes for SF Crashes (with its tools-by-source table) and the through streets map.
+  { address: "/transportation/fix-explorer", source: "src/pages/transportation-fix-explorer.mjs" },
+  { address: "/transportation/through-streets", source: "src/pages/transportation-through-streets.mjs" },
 ];
+const { HIDDEN_PAGES } = await import(path.join(SITE, "src", "features.mjs"));
 
 assert.ok(fs.existsSync(path.join(DIST, "index.html")), `no built site at ${DIST}: run npm run build first`);
 
@@ -33,9 +39,11 @@ const problems = [];
 for (const { address, source } of UNPUBLISHED) {
   // The source is kept, as a draft, so the board can keep editing it.
   const src = path.join(SITE, source);
-  assert.ok(fs.existsSync(src), `${source} is gone: keep it, with status: draft`);
-  const front = fs.readFileSync(src, "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
-  if (!/^status:\s*draft\s*$/m.test(front)) problems.push(`${source} should say status: draft`);
+  assert.ok(fs.existsSync(src), `${source} is gone: keep it, as a draft`);
+  if (source.startsWith("content/")) {
+    const front = fs.readFileSync(src, "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
+    if (!/^status:\s*draft\s*$/m.test(front)) problems.push(`${source} should say status: draft`);
+  } else if (!HIDDEN_PAGES.includes(address)) problems.push(`${address} should be in HIDDEN_PAGES (src/features.mjs)`);
 
   const rel = address.replace(/^\//, "");
   for (const out of [path.join(DIST, rel), path.join(DIST, `${rel}.html`)]) {

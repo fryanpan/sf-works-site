@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// Pages taken off sf-works.org stay off it: the built site has no page at their address, and no page,
+// sitemap or feed in dist/ links to them. Their source stays under content/ with `status: draft`
+// (src/md-pages.mjs), so they can still be edited and previewed on staging.
+//
+//   npm run build && node tests/unpublished-pages-test.mjs [dist]
+//
+// Bryan, 2026-12-07, on the safer streets white paper's Part 2: "Unpublish part 2. It's not ready to go."
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DIST = path.resolve(process.argv[2] ?? path.join(SITE, "dist"));
+
+// Addresses that must not be public, each with the content file that holds its source.
+const UNPUBLISHED = [
+  { address: "/transportation/safer-streets-whitepaper/part-2", source: "content/transportation/safer-streets-whitepaper/part-2.mdx" },
+];
+
+assert.ok(fs.existsSync(path.join(DIST, "index.html")), `no built site at ${DIST}: run npm run build first`);
+
+function* files(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) yield* files(p);
+    else if (/\.(html|xml|txt|json)$/.test(e.name)) yield p;
+  }
+}
+
+const problems = [];
+for (const { address, source } of UNPUBLISHED) {
+  // The source is kept, as a draft, so the board can keep editing it.
+  const src = path.join(SITE, source);
+  assert.ok(fs.existsSync(src), `${source} is gone: keep it, with status: draft`);
+  const front = fs.readFileSync(src, "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
+  if (!/^status:\s*draft\s*$/m.test(front)) problems.push(`${source} should say status: draft`);
+
+  const rel = address.replace(/^\//, "");
+  for (const out of [path.join(DIST, rel), path.join(DIST, `${rel}.html`)]) {
+    if (fs.existsSync(out)) problems.push(`${address} is built: ${path.relative(DIST, out)}`);
+  }
+  // A link to it, relative to the site or absolute, with or without a trailing slash, .html, query or anchor.
+  const esc = address.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const link = new RegExp(`(?:https?://(?:www\\.)?sf-works\\.org)?${esc}(?:/|\\.html|\\.mdx?)?(?=["'<\\s?#)]|$)`, "m");
+  // And a relative link from a page in the same folder, href="part-2" or href="./part-2/".
+  const base = path.posix.basename(address).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const relLink = new RegExp(`href=["'](?:\\./)?${base}(?:/|\\.html|\\.mdx?)?["'#?]`);
+  const folder = path.join(DIST, path.posix.dirname(rel));
+  for (const f of files(DIST)) {
+    const text = fs.readFileSync(f, "utf8");
+    if (link.test(text) || (f.startsWith(folder + path.sep) && relLink.test(text))) problems.push(`${path.relative(DIST, f)} links to ${address}`);
+  }
+}
+assert.deepEqual(problems, [], `unpublished pages reached the built site:\n  ${problems.join("\n  ")}`);
+console.log(`unpublished-pages-test: ${UNPUBLISHED.length} address(es) absent from ${path.relative(process.cwd(), DIST) || DIST}`);

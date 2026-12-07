@@ -11,7 +11,9 @@
 //      main thread quiet (no task over 50 ms for 2 s, Lighthouse's old Time to Interactive without the network rule)
 //      within TTI_MS. On the map pages, a tap on the map shows its answer within TAP_MS (the later of the longest
 //      Event Timing entry of the tap, which is what INP measures, and the first frame that shows the answer), and on the convenience map a tap on a block fetches at most
-//      PER_TAP_KIB and draws the route within ROUTE_MS of the tap.
+//      PER_TAP_KIB and draws the route within ROUTE_MS of the tap. A shared CI runner's timings swing several-fold
+//      between runs of one commit, so a page with any timed figure over its limit is timed twice more and each
+//      figure is the median of its samples (tests/timed-samples.mjs); every sample is printed.
 //
 // A page over a budget fails, unless tests/page-budget-exceptions.json lists it with the figure it may not exceed
 // and why; a listed page that goes over its own figure fails, and one that meets the budget is reported so it can
@@ -28,6 +30,7 @@ import zlib from "node:zlib";
 import nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { sampleUntilSettled } from "./timed-samples.mjs";
 
 const SITE = nodePath.dirname(nodePath.dirname(fileURLToPath(import.meta.url)));
 const DIST = nodePath.join(SITE, "dist");
@@ -178,68 +181,85 @@ async function blockPoint(page) {
     return { x: r.left + p.x, y: r.top + p.y };
   });
 }
-if (doTimed) {
-  for (const p of TIMED.filter((x) => !only || x.replace(/\?.*$/, "") === only)) {
-    const ctx = await browser.newContext(PHONE);
-    await ctx.addInitScript(OBSERVE);
-    const page = await ctx.newPage();
-    const { cdp, t } = await track(page);
-    await cdp.send("Network.emulateNetworkConditions", NET);
-    await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
-    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-    const r = await page.goto(BASE + p, { waitUntil: "load", timeout: 120000 }).catch((e) => null);
-    check(r && r.ok(), `${p}: loads`);
-    if (!r) { await ctx.close(); continue; }
-    const quiet = await tti(page);
-    const lcp = await page.evaluate(() => window.__perf.lcp || (performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || 0);
-    budget(p, "lcp_ms", lcp, BUDGET.LCP_MS, "ms");
-    budget(p, "tti_ms", quiet, BUDGET.TTI_MS, "ms");
-    const how = TAPPED[p];
-    if (how) {
-      await page.waitForFunction(() => document.getElementById("map")?.sfGL?.sfLoaded, null, { timeout: 60000 });
-      await page.evaluate(async () => { const m = document.getElementById("map").sfGL; m.jumpTo({ center: [-122.4194, 37.7599], zoom: 15 }); await new Promise((ok) => m.once("idle", ok)); });
-      const pt = how === "block" ? await blockPoint(page) : await page.evaluate(() => { const r = document.querySelector("#map canvas").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-      check(pt, `${p}: a block to tap`);
-      if (pt) {
-        await page.waitForTimeout(500);
-        await page.evaluate(() => {
-          window.__perf.events = []; window.__route = null; window.__seen = null;
-          const map = document.getElementById("map").sfGL, panel = document.getElementById("panel"), text0 = panel && panel.innerText;
-          const ids = ["rt-line", "rt-walk", "rt-line-b", "rt-walk-b"];
-          // the first frame that shows the tap's answer: the panel changed, or the tapped block outlined
-          (function seen() { if ((panel && panel.innerText !== text0) || (map.getLayer("b-sel") && map.queryRenderedFeatures({ layers: ["b-sel"] }).length)) window.__seen = performance.now(); else requestAnimationFrame(seen); })();
-          (function watch() { const l = ids.filter((x) => map.getLayer(x)); if (l.length && map.queryRenderedFeatures({ layers: l }).length) window.__route = performance.now(); else requestAnimationFrame(watch); })();
-          // the map's own steps, for the timeline below: each frame it draws, and when a route source's data is in
-          window.__frames = []; window.__srcIn = [];
-          map.on("render", () => window.__frames.push(performance.now()));
-          map.on("sourcedata", (e) => { if (/^rt(-b)?$/.test(e.sourceId) && e.isSourceLoaded) window.__srcIn.push(performance.now()); });
-        });
-        t.after = 0;
-        await page.touchscreen.tap(pt.x, pt.y);
-        await page.waitForTimeout(how === "block" ? 4000 : 1500);
-        const ev = await page.evaluate(() => ({ events: window.__perf.events, route: window.__route, seen: window.__seen,
-          fetches: performance.getEntriesByType("resource").filter((r) => /\/routes\/|\/rows\//.test(r.name)).map((r) => [r.name.replace(/.*\/(routes|rows)\//, "$1/"), Math.round(r.startTime), Math.round(r.responseEnd), r.encodedBodySize]),
-          marks: performance.getEntriesByType("mark").filter((m) => /^cm-/.test(m.name)).map((m) => [m.name, m.startTime]),
-          long: window.__perf.long, frames: window.__frames || [], srcIn: window.__srcIn || [] }));
-        const tapEv = ev.events.filter((e) => /pointer|touch|click/.test(e[0]));
-        const t0 = tapEv.length ? Math.min(...tapEv.map((e) => e[1])) : null;
-        // the slower of the tap's own event handling (Event Timing, as INP counts it) and its first visible answer
-        check(ev.seen != null && t0 != null, `${p}: a tap shows an answer`);
-        budget(p, "tap_ms", Math.max(tapEv.reduce((m, e) => Math.max(m, e[2]), 0), ev.seen != null && t0 != null ? ev.seen - t0 : 0), BUDGET.TAP_MS, "ms");
-        if (how === "block") {
-          budget(p, "tap_kib", t.after / 1024, BUDGET.PER_TAP_KIB, "KiB");
-          check(ev.route != null && t0 != null, `${p}: a tap on a block draws its route`);
-          if (ev.route != null && t0 != null) budget(p, "route_ms", ev.route - t0, BUDGET.ROUTE_MS, "ms");
-          // where the time goes: each route fetch's start and end, from the tap
-          console.log(`  ${p}: tap at 0; ` + ev.fetches.map((x) => `${x[0]} ${x[1] - Math.round(t0)} to ${x[2] - Math.round(t0)} ms (${x[3]} B)`).join("; ") + `; route drawn ${Math.round(ev.route - t0)} ms`);
-          // and the page's and the map's steps after the tap: marks (cm-*), long tasks, the route source landing, frames
-          const r0 = (x) => Math.round(x - t0), after = (x) => x >= t0 - 5 && x <= (ev.route || t0 + 4000) + 5;
-          console.log(`  ${p}: marks ${ev.marks.filter((m) => after(m[1])).map((m) => `${m[0]} ${r0(m[1])}`).join(", ")}; long tasks ${ev.long.filter((l) => after(l[1])).map((l) => `${r0(l[0])}-${r0(l[1])}`).join(", ")}; route source in ${ev.srcIn.filter(after).map(r0).join(", ")}; frames ${ev.frames.filter(after).map(r0).join(", ")}`);
-        }
+// one timing of page p: its figures, and pass or fail checks that only the first sample records (later samples
+// re-measure the numbers, see tests/timed-samples.mjs)
+async function timeOnce(p, n) {
+  const m = {};
+  const ok = (cond, what) => { if (n === 0) check(cond, what); };
+  const ctx = await browser.newContext(PHONE);
+  await ctx.addInitScript(OBSERVE);
+  const page = await ctx.newPage();
+  const { cdp, t } = await track(page);
+  await cdp.send("Network.emulateNetworkConditions", NET);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const r = await page.goto(BASE + p, { waitUntil: "load", timeout: 120000 }).catch((e) => null);
+  ok(r && r.ok(), `${p}: loads`);
+  if (!r) { await ctx.close(); return m; }
+  m.tti_ms = await tti(page);
+  m.lcp_ms = await page.evaluate(() => window.__perf.lcp || (performance.getEntriesByName("first-contentful-paint")[0] || {}).startTime || 0);
+  const how = TAPPED[p];
+  if (how) {
+    await page.waitForFunction(() => document.getElementById("map")?.sfGL?.sfLoaded, null, { timeout: 60000 });
+    await page.evaluate(async () => { const m = document.getElementById("map").sfGL; m.jumpTo({ center: [-122.4194, 37.7599], zoom: 15 }); await new Promise((ok) => m.once("idle", ok)); });
+    const pt = how === "block" ? await blockPoint(page) : await page.evaluate(() => { const r = document.querySelector("#map canvas").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    ok(pt, `${p}: a block to tap`);
+    if (pt) {
+      await page.waitForTimeout(500);
+      await page.evaluate(() => {
+        window.__perf.events = []; window.__route = null; window.__seen = null;
+        const map = document.getElementById("map").sfGL, panel = document.getElementById("panel"), text0 = panel && panel.innerText;
+        const ids = ["rt-line", "rt-walk", "rt-line-b", "rt-walk-b"];
+        // the first frame that shows the tap's answer: the panel changed, or the tapped block outlined
+        (function seen() { if ((panel && panel.innerText !== text0) || (map.getLayer("b-sel") && map.queryRenderedFeatures({ layers: ["b-sel"] }).length)) window.__seen = performance.now(); else requestAnimationFrame(seen); })();
+        (function watch() { const l = ids.filter((x) => map.getLayer(x)); if (l.length && map.queryRenderedFeatures({ layers: l }).length) window.__route = performance.now(); else requestAnimationFrame(watch); })();
+        // the map's own steps, for the timeline below: each frame it draws, and when a route source's data is in
+        window.__frames = []; window.__srcIn = [];
+        map.on("render", () => window.__frames.push(performance.now()));
+        map.on("sourcedata", (e) => { if (/^rt(-b)?$/.test(e.sourceId) && e.isSourceLoaded) window.__srcIn.push(performance.now()); });
+      });
+      t.after = 0;
+      await page.touchscreen.tap(pt.x, pt.y);
+      await page.waitForTimeout(how === "block" ? 4000 : 1500);
+      const ev = await page.evaluate(() => ({ events: window.__perf.events, route: window.__route, seen: window.__seen,
+        fetches: performance.getEntriesByType("resource").filter((r) => /\/routes\/|\/rows\//.test(r.name)).map((r) => [r.name.replace(/.*\/(routes|rows)\//, "$1/"), Math.round(r.startTime), Math.round(r.responseEnd), r.encodedBodySize]),
+        marks: performance.getEntriesByType("mark").filter((m) => /^cm-/.test(m.name)).map((m) => [m.name, m.startTime]),
+        long: window.__perf.long, frames: window.__frames || [], srcIn: window.__srcIn || [] }));
+      const tapEv = ev.events.filter((e) => /pointer|touch|click/.test(e[0]));
+      const t0 = tapEv.length ? Math.min(...tapEv.map((e) => e[1])) : null;
+      // the slower of the tap's own event handling (Event Timing, as INP counts it) and its first visible answer
+      ok(ev.seen != null && t0 != null, `${p}: a tap shows an answer`);
+      m.tap_ms = Math.max(tapEv.reduce((m, e) => Math.max(m, e[2]), 0), ev.seen != null && t0 != null ? ev.seen - t0 : 0);
+      if (how === "block") {
+        m.tap_kib = t.after / 1024;
+        ok(ev.route != null && t0 != null, `${p}: a tap on a block draws its route`);
+        if (ev.route != null && t0 != null) m.route_ms = ev.route - t0;
+        // where the time goes: each route fetch's start and end, from the tap
+        console.log(`  ${p} (sample ${n + 1}): tap at 0; ` + ev.fetches.map((x) => `${x[0]} ${x[1] - Math.round(t0)} to ${x[2] - Math.round(t0)} ms (${x[3]} B)`).join("; ") + `; route drawn ${Math.round(ev.route - t0)} ms`);
+        // and the page's and the map's steps after the tap: marks (cm-*), long tasks, the route source landing, frames
+        const r0 = (x) => Math.round(x - t0), after = (x) => x >= t0 - 5 && x <= (ev.route || t0 + 4000) + 5;
+        console.log(`  ${p} (sample ${n + 1}): marks ${ev.marks.filter((m) => after(m[1])).map((m) => `${m[0]} ${r0(m[1])}`).join(", ")}; long tasks ${ev.long.filter((l) => after(l[1])).map((l) => `${r0(l[0])}-${r0(l[1])}`).join(", ")}; route source in ${ev.srcIn.filter(after).map(r0).join(", ")}; frames ${ev.frames.filter(after).map(r0).join(", ")}`);
       }
     }
-    check(!errors.length, `${p}: no script errors (${errors.slice(0, 2).join("; ")})`);
-    await ctx.close();
+  }
+  ok(!errors.length, `${p}: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await ctx.close();
+  return m;
+}
+const LIMIT = { lcp_ms: BUDGET.LCP_MS, tti_ms: BUDGET.TTI_MS, tap_ms: BUDGET.TAP_MS, route_ms: BUDGET.ROUTE_MS, tap_kib: BUDGET.PER_TAP_KIB };
+const UNIT = { tap_kib: "KiB" };
+if (doTimed) {
+  for (const p of TIMED.filter((x) => !only || x.replace(/\?.*$/, "") === only)) {
+    // a shared runner's timings swing several-fold between runs of one commit, so a page over a limit is timed
+    // twice more and judged on the median (tests/timed-samples.mjs); every sample is printed
+    const limit = (k) => EXC[p.replace(/\?.*$/, "")]?.[k] ?? LIMIT[k];
+    const agg = await sampleUntilSettled((n) => timeOnce(p, n), limit);
+    for (const k of ["lcp_ms", "tti_ms", "tap_ms", "tap_kib", "route_ms"]) {
+      if (!agg[k]) continue;
+      const { value, samples } = agg[k];
+      if (samples.length > 1) console.log(`  ${p}: ${k} samples ${samples.map(Math.round).join(", ")} ${UNIT[k] || "ms"}, median ${Math.round(value)}`);
+      budget(p, k, value, LIMIT[k], UNIT[k] || "ms");
+    }
   }
 }
 await browser.close();

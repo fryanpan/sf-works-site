@@ -689,7 +689,7 @@ async function comfortStreetView(browser, prof) {
 // The site's map title (Bryan, 2026-12-06: "Remove the right panel so the map has more room. Move share button
 // elsewhere, move the 'Walking and Biking Comfort Map' to the top of the map -- make that standard for all maps to put
 // the title bigger and in the map itself"): on every full-screen map tool, at a laptop's and a phone's size, the h1
-// sits inside the map's box, Share sits beside it, nothing stands to the right of the map, and the h1 is at least
+// sits inside the map's box, Share sits in its top right corner, nothing stands to the right of the map, and the h1 is at least
 // 20 px on a laptop. The page-layout map tools (Street Roles, the Muni planner by budget and Upgrade a Bus Line) keep
 // their columns of figures beside the map, so for them only the title's place is checked.
 // And on each of them the map's Reset button shows whole: inside the map and the window, its word not cut off (the
@@ -710,7 +710,9 @@ async function mapTitles(browser) {
         return { h1: box(h1), map: box(map), share: box(share), font: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0, vw: document.documentElement.clientWidth,
           inTitle: !!t, reset: box(reset), resetCut: reset ? reset.scrollWidth - reset.clientWidth : 99,
           fig: box(document.querySelector(".fig")), src: box(document.getElementById("src")),
-          num: box(document.getElementById("fig")), cap: box(document.getElementById("figt")) };
+          num: box(document.getElementById("fig")), cap: box(document.getElementById("figt")),
+          zoom: box(t && t.parentNode.querySelector(".maplibregl-ctrl-zoom-in")),
+          hint: !!(t && [...t.querySelectorAll(".map-hint")].some((e) => e.offsetParent)) };
       });
       const L = `${m.path} at ${w}x${h}`;
       check(r.inTitle && r.h1 && r.map && r.h1.l >= r.map.l - 1 && r.h1.r <= r.map.r + 1 && r.h1.t >= r.map.t - 1 && r.h1.b <= r.map.b + 1,
@@ -718,7 +720,15 @@ async function mapTitles(browser) {
       if (full) check(r.map && r.map.r >= r.vw - 1, `${L}: no column to the right of the map (map ends at ${r.map && r.map.r}, page ${r.vw})`);
       check(r.reset && r.map && r.reset.l >= r.map.l && r.reset.r <= Math.min(r.map.r, r.vw) && r.reset.t >= r.map.t && r.reset.b <= r.map.b && r.resetCut <= 0,
         `${L}: Reset shows whole inside the map (button ${JSON.stringify(r.reset)}, its word overflows by ${r.resetCut} px)`);
-      check(r.share && r.h1 && r.share.t < r.h1.b + 40 && r.share.b > r.h1.t, `${L}: Share sits beside the title (${JSON.stringify(r.share)})`);
+      // Share at the map's top right, the zoom and Reset buttons at its bottom right (Bryan, 2026-12-06: "move it to top
+      // right and move reset and +- controls to bottom right on desktop"), and no hint line under the title
+      // (the Street Safety map's summary card covers its right side, so there Share ends its title's row, right of the h1)
+      if (m === safety) check(r.share && r.h1 && r.share.l >= r.h1.r && r.share.b <= r.map.t + r.map.h / 2, `${L}: Share sits right of the title, up top (${JSON.stringify(r.share)})`);
+      else check(r.share && r.map && r.share.l >= r.map.l + r.map.w / 2 && r.share.b <= r.map.t + r.map.h / 2 && r.map.r - r.share.r <= 24,
+        `${L}: Share sits in the map's top right corner (${JSON.stringify(r.share)}, map ${JSON.stringify(r.map)})`);
+      if (w > 760) for (const [k, b] of [["zoom", r.zoom], ["Reset", r.reset]])
+        check(b && r.map && b.l >= r.map.l + r.map.w / 2 && b.t >= r.map.t + r.map.h / 2, `${L}: ${k} sits in the map's bottom right (${JSON.stringify(b)})`);
+      check(!r.hint, `${L}: no hint line shows under the title`);
       // Rush-Hour Traffic: its headline figure has its own lines, above the sources sentence and not beside it
       if (m === sideStreet) check(r.fig && r.src && r.num && r.cap && r.src.t - r.fig.b >= 6 && r.cap.t >= r.num.b - 1,
         `${L}: the figure, its number on a line of its own, sits above the sources (figure ${JSON.stringify(r.fig)}, sources ${JSON.stringify(r.src)})`);

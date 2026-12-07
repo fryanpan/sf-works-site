@@ -50,8 +50,8 @@ const VIEWS = [["roles", "Street roles"], ["today", "How bikeable today"], ["net
 const CSS = `<style>
 .sr { width: min(1320px, 100vw - 32px); margin-left: calc(50% - min(660px, 50vw - 16px)); }
 /* The title sits on the map, Share beside it (maplibre.mjs MAP_CSS .map-title, the site's standard for a map tool). */
-.sr-title { right: 120px; }
-.sr-title .lede { max-width: 60ch; }
+
+.sr-lede { margin: 0; font-size: 0.86rem; line-height: 1.35; }
 .sr { display: grid; grid-template-columns: 210px minmax(0, 1fr) 280px; gap: 16px; height: max(520px, calc(100dvh - 120px)); }
 .sr h2 { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 5px; font-weight: 600; font-family: inherit; }
 .sr-ctl { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
@@ -428,13 +428,13 @@ export function render() {
 <link rel="sr-streets" href="${STREETS_PATH}"><link rel="sr-commutes" href="${COMMUTES_PATH}"><link rel="sr-comfort" href="${COMFORT_PATH}">
 <div class="sr" data-sr>
   <div class="sr-ctl">
+    <p class="sr-lede">Each street gets one role: through traffic, local trips, or bikes. With the network: these roles plus the full Biking and Rolling Plan.</p>
     <div><h2>Show</h2><div class="sr-views" role="group" aria-label="What the map shows">${VIEWS.map(viewBtn).join("")}</div></div>
     <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to change its role.</p><button type="button" class="sr-opt" data-reset disabled>Undo My Changes</button></div>
   </div>
   <div class="sr-stage">
     <div class="map-title sr-title" data-site-share>
       <h1>Street Roles Map ${EARLY_PREVIEW}</h1>
-      <p class="lede">Each street gets one role: through traffic, local trips, or bikes. With the network: these roles plus the full Biking and Rolling Plan.</p>
     </div>
     <div class="glmap sr-map" id="sr-map" role="region" aria-label="Map of San Francisco streets colored by their role or by bike traffic stress"></div>
     <div class="sr-card" hidden aria-live="polite"></div>

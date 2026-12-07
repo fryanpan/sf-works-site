@@ -132,7 +132,6 @@ const CSS = `<style>
 .bp-map { height: clamp(440px, calc(100vh - 250px), 640px); }
 /* The title sits on the map, Share beside it (maplibre.mjs MAP_CSS .map-title, the site's standard for a map tool),
    the Neighborhood and District switch under it. */
-.bp-title { right: 110px; }
 .bp-switch { pointer-events: auto; margin-top: 6px; width: max-content; display: flex; background: #fff; border: 1px solid #c9ced6; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
 .bp-switch button { font: inherit; font-size: 0.85rem; border: 0; background: #fff; padding: 5px 12px; cursor: pointer; color: var(--ink); }
 .bp-switch button[aria-pressed="true"] { background: var(--ink); color: #fff; }

@@ -314,11 +314,12 @@ ${controls()}
 <div class="op-mapcol">
 <div class="op-mapbox">
 <div class="map-title op-head" data-site-share><h1>Upgrade a Bus Line ${EARLY_PREVIEW}</h1>
-<p class="op-updated">Data updated ${esc(longDate(OPT.dataUpdated))}${OPT.crowdMonths ? ` · Crowding is SFMTA's, ${esc(monthSpan(OPT.crowdMonths))}` : ""} · <a href="${BASE}/about#optimizer">How we estimate this</a></p>
+<p class="op-updated">Data updated ${esc(longDate(OPT.dataUpdated))}</p>
 </div>
 <div class="glmap op-map" role="img" aria-label="Map of the line with its bus lanes and signal priority today and where the fixes go"></div>
 </div>
 <p class="key-line op-key"><span class="op-k"><i class="op-kl" style="background:${COL.built}"></i><span class="op-k-lane">Bus lane today</span></span><span class="op-k op-k-bus"><i class="op-kd" style="background:${COL.built}"></i>signal priority today</span><span class="op-k op-k-opt op-k-bb" hidden><i class="op-kb" style="background:${COL.built}"></i>bulbs today</span><span class="op-k op-k-opt op-k-bi" hidden><i class="op-kb op-ki" style="background:${COL.built}"></i>boarding islands today</span><span class="op-k op-k-bus"><i class="op-kl" style="background:${COL.added}"></i>Added: side bus lanes</span><span class="op-k op-k-bus"><i class="op-kd" style="background:${COL.added}"></i>signal priority</span><span class="op-k op-k-bus"><i class="op-kb" style="background:${COL.added}"></i>bulbs</span><span class="op-k op-k-bus"><i class="op-kr"></i>stops removed</span></p>
+<p class="op-src">${OPT.crowdMonths ? `Crowding is SFMTA's, ${esc(monthSpan(OPT.crowdMonths))} · ` : ""}<a href="${BASE}/about#optimizer">How we estimate this</a></p>
 </div>
 ${figures()}
 </div>
@@ -335,8 +336,7 @@ const PAGE_CSS = `<style>
 .masthead { margin-bottom: 8px !important; }
 /* The title sits on the map, Share beside it (maplibre.mjs MAP_CSS .map-title, the site's standard for a map tool). */
 .op-mapbox { position: relative; }
-.op-head { right: 110px; }
-.op-head .op-updated { color: var(--ink); }
+.op-src { font-size: 0.82rem; margin: 4px 0 0; color: var(--muted); }
 .op-head h1 .tag { font-family: "Public Sans", sans-serif; font-size: 0.75rem; vertical-align: middle; color: var(--muted); background: var(--raised); }
 /* the line's basic timetable, right under the line picker (optimizer_build.schedule_text) */
 .op-sched { margin: 3px 0 0; font-size: 0.85rem; line-height: 1.3; color: var(--muted); }
@@ -436,6 +436,7 @@ const PAGE_CSS = `<style>
   .op-cards, .op-reset, .op-metro { order: 3; margin-top: 0; }
   .op-reset { min-height: 44px; }
   .op-key { order: 4; margin: 0; }
+  .op-src { order: 4; margin: 0; }
   .op-fixbox { order: 5; }
   /* a card is one row: the label and today's figure on the left, the steps and the figure on the right */
   .op-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 4px 8px; }

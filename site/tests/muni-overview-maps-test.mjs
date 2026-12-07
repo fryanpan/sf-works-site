@@ -7,6 +7,7 @@
 //
 // Part of `npm run check` in site/.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 
 import { ROOT } from "../scripts/lib/repo.mjs";
@@ -62,14 +63,24 @@ assert.equal(new Set(spans).size, spans.length, `the Crowding section should nam
 
 // "Who has crowded commutes" (Bryan, 2026-12-06): a bubble per neighborhood, sized by its transit commuters and shaded
 // by the share whose commute has a leg at standing room or fuller, with an AM/PM peak picker, placed in the Crowding
-// section after "Crowded routes during rush hours", its title on the map.
+// section after "Crowded routes during rush hours", its title above the map.
 {
   const fig = at(/<figure class="muni-fig mu-cc"/, "crowded commutes map");
   assert.ok(fig > at(/data-peak="crowd"/, "crowding map"), "the crowded commutes map comes after the crowding map");
   assert.ok(fig > at(/id="crowding"/, "Crowding heading"), "the crowded commutes map is in the Crowding section");
   const end = html.indexOf("</figure>", fig), F = html.slice(fig, end);
-  assert.match(F, /class="map-title[^"]*"><div class="map-title-row"><h4 id="crowd-commutes">Who has crowded commutes<\/h4>/, "the title sits on the map");
-  assert.ok(F.indexOf("map-title") < F.indexOf("mu-cc-map"), "the title is inside the map's wrapper, before the map");
+  // a title before the chart (Bryan, 2026-12-07: "Make sure there's a title before this chart"), said once
+  const head = html.lastIndexOf('<h4 class="sub" id="crowd-commutes">Who has crowded commutes</h4>', fig);
+  assert.ok(head > at(/data-peak="crowd"/, "crowding map") && /^\s*$/.test(html.slice(head, fig).replace(/<h4[^>]*>[^<]*<\/h4>/, "")), "the heading sits directly above the map");
+  assert.ok(!/Who has crowded commutes/.test(F), "the title isn't repeated on the map");
+  assert.ok(F.indexOf("map-title") < F.indexOf("mu-cc-map"), "the citywide figure is inside the map's wrapper, before the map");
+  // the city fills the frame (Bryan, 2026-12-07: "Map should zoom in more by default"): a tall map, thin fit margins
+  {
+    const src = fs.readFileSync(path.join(ROOT, "site", "src", "muni-crowded-commutes.mjs"), "utf8");
+    assert.ok(+/\.mu-cc-map \{ height: (\d+)px/.exec(src)[1] >= 600, "the crowded commutes map is at least 600px tall on a laptop");
+    const pad = /var pad = function \(\) \{ var p = el\.clientWidth < 500 \? (\d+) : (\d+); return \{ top: p \+ \(el\.clientWidth < 500 \? (\d+) : (\d+)\)/.exec(src);
+    assert.ok(pad && +pad[2] + +pad[4] <= 50 && +pad[2] <= 20, "the map's fit leaves at most 50px on top and 20px on the sides");
+  }
   assert.deepEqual([...F.matchAll(/<button type="button" data-pk="(\w+)" aria-pressed="(\w+)"/g)].map((m) => [m[1], m[2]]), [["am", "false"], ["pm", "true"]], "AM and PM picker, PM pressed");
   const data = JSON.parse(/<script type="application\/json" id="mu-cc-data">([^<]*)<\/script>/.exec(F)[1]);
   const { crowdedCommutes } = await import(path.join(ROOT, "site", "src", "muni-crowded-commutes.mjs"));
@@ -100,7 +111,7 @@ console.log("muni-overview-maps-test: ok");
 // The crowding map's scale reaches the fullest stretch in the data, with finer steps below it (Bryan, 2026-12-06:
 // "we should have more granular scale that goes higher than 25% if some busses are more than 25% crowded").
 {
-  const { peak, crowdScale, CROWD_COLORS } = await import(path.join(ROOT, "site", "src", "muni-peak-maps.mjs"));
+  const { peak, crowdScale, CROWD_MAP_COLORS } = await import(path.join(ROOT, "site", "src", "muni-peak-maps.mjs"));
   // the combined peak and each peak alone (columns 8 and 9, the AM/PM picker's views)
   const max = Math.max(...peak().seg.flatMap((r) => [r[4], r[8], r[9]]).filter((v) => v != null));
   const f0 = html.indexOf('data-peak="crowd"');
@@ -116,6 +127,8 @@ console.log("muni-overview-maps-test: ok");
   assert.ok(+top[2] / 100 >= max, `the top step (${labels.at(-1)}) should cover the fullest stretch, ${Math.round(max * 1000) / 10}%`);
   assert.ok(+top[2] / 100 - max < 0.1, `the top step (${labels.at(-1)}) should end within 10 points of the fullest stretch`);
   assert.ok(cuts.every((c, i) => i === 0 || c > cuts[i - 1]), "the cuts rise");
+  // Bryan, 2026-12-07, on the key's "60 to 100%" step: "Give me one more at 80%"
+  assert.deepEqual(cuts.slice(-2), [0.6, 0.8], "the top steps split at 60% and 80%");
   assert.ok(cuts.slice(0, 4).every((c, i) => i === 0 || c - cuts[i - 1] <= 0.1001), "steps under 40% are 10 points or finer");
   assert.equal(crowdScale().max, max);
   // Lightness carries the order: each step darker than the last (OKLab L), the ends well apart, and no red hue.
@@ -125,7 +138,7 @@ console.log("muni-overview-maps-test: ok");
     return 0.2104542553 * Math.cbrt(l) + 0.793617785 * Math.cbrt(m) - 0.0040720468 * Math.cbrt(s);
   };
   const colors = /data-colors="([^"]+)"/.exec(fig)[1].split(",");
-  assert.deepEqual(colors, CROWD_COLORS);
+  assert.deepEqual(colors, CROWD_MAP_COLORS);
   assert.equal(colors.length, labels.length, "one colour per step");
   const L = colors.map(okL);
   assert.ok(L.every((v, i) => i === 0 || v < L[i - 1] - 0.04), `each step should be darker than the last: ${L.map((v) => v.toFixed(2))}`);
@@ -165,6 +178,19 @@ console.log("muni-overview-maps-test: scale ok");
   assert.equal(PEAKS.length, 2);
 }
 console.log("muni-overview-maps-test: peaks ok");
+
+// "Who has crowded commutes": each neighborhood's outline is drawn, thin and grey, under the bubbles (Bryan,
+// 2026-12-07: "outline the neighborhood boundaries around each bubble"), from data inside the page.
+{
+  const cc = /<script type="application\/json" id="mu-cc-data">([^<]*)<\/script>/.exec(html);
+  assert.ok(cc, "the crowded commutes map's data is inside the page");
+  const D = JSON.parse(cc[1]);
+  assert.ok(Array.isArray(D.outlines) && D.outlines.length >= 41, `the crowded commutes map carries the 41 neighborhoods' outlines, not ${D.outlines && D.outlines.length}`);
+  const hood = html.indexOf('map.addLayer({ id: "cc-hood", type: "line"'), bubbles = html.indexOf('map.addLayer({ id: "cc", type: "circle"');
+  assert.ok(hood > 0, "the crowded commutes map adds a neighborhood outline layer");
+  assert.ok(bubbles > hood, "the outline layer is added before the bubbles, so it draws under them");
+  console.log("muni-overview-maps-test: crowded commutes outlines ok");
+}
 
 // The Crowding section's other figure, the crowding-by-hour chart, counts each line's busier direction
 // (tests/muni-crowd-direction-test.mjs), run from here so `npm run check` carries it.

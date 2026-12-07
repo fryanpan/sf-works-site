@@ -285,7 +285,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // top because nearly every walking block is over 90%. Per mille, the lower edge of every class but the first.
   var BREAKS = [400, 500, 600, 700, 800, 900, 950];
   var LABELS = ["Under 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 80%", "80 to 90%", "90 to 95%", "95% or more"];
-  var SHORT = ["<40", "40", "50", "60", "70", "80", "90", "95+"];
+  // the key's numbers, one at each class boundary, ends included (src/seq-key.mjs); 70, the split, is always printed
+  var EDGES = ["0", "40", "50", "60", "70", "80", "90", "95", "100%"], SPLIT = 4;
   var mode = "walk", lay = "both", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var level = 0;   // the level slider: the lowest class shown, 0 for all
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
@@ -685,12 +686,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
 
   // The scale (Bryan, 2026-12-06: "Show the whole scale horizontally with a range slider. To be more compact."): the
-  // classes' colours, a slider whose thumb sits under the lowest class shown, and the class edges, with no counts and
-  // no "Show" label (Bryan, 2026-12-06). Classes the slider hides are faded.
+  // class boundaries' numbers over the classes' colours, and a slider under them whose thumb sits on the lowest class's
+  // lower boundary, with no counts and no "Show" label (Bryan, 2026-12-06). Classes the slider hides are faded.
   function scaleLegend() {
     var el = document.getElementById("scale");
     if (!D.c) return;
-    seqKey.render(el, { id: "lvl", colors: COLORS, labels: SHORT, titles: LABELS, level: level, show: false, aria: "Lowest % comfortable shown", text: function () { return levelText(); } },
+    seqKey.render(el, { id: "lvl", colors: COLORS, labels: EDGES, titles: LABELS, keep: [SPLIT], level: level, aria: "Lowest % comfortable shown", text: function () { return levelText(); } },
       function (k) { setLevel(k); writeUrl(); });
     document.getElementById("sc-say").innerHTML = level ? "Showing <b>" + levelText() + "</b>." : "Showing all. Slide to hide the less comfortable.";
   }

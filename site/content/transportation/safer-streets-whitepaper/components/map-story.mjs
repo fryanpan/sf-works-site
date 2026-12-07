@@ -243,6 +243,9 @@ export default function mount(el, props) {
       return;
     }
     rest = at;
+    // The step the scroll rests on is the one read: a fling held back to one step may have entered the step past it
+    // on the way, and Scrollama doesn't always fire again for the step the scroll comes back to.
+    if (at >= 0 && at !== active && want < 0) { clearTimeout(settle); settle = setTimeout(() => enter(at), SETTLE_MS); }
   }
   // Scroll so a point (in viewport pixels) sits at the top of the doc's visible area, where the steps snap.
   function scrollToY(y) {

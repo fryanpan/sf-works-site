@@ -62,5 +62,17 @@ assert.match(tpl, /seqKey\.render\(el, \{ id: "lvl", colors: COLORS,/, "the page
 // every place the map colours streets or corners uses COLORS (through colorExpr or cls), and no viridis is left
 for (const use of [/"line-color": colorExpr\("s"\)/, /"circle-color": \["case", scored, colorExpr\(p\)/, /"circle-stroke-color": \["case", scored, colorExpr\(p\)/, /COLORS\[cls\(v\)\]/]) assert.match(tpl, use);
 for (const v of ["#fde725", "#90d743", "#35b779", "#21918c", "#31688e", "#443983", "#440154"]) assert.ok(!tpl.toLowerCase().includes(v), `no viridis ${v} left on the comfort map`);
+// the corners' legend is one item, "Intersection" (Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just
+// show one legend item for intersection."): keys() run against a stub page, at level 0 and at a level
+const keysSrc = grab(/function keys\(\) \{[\s\S]*?\n  \}/, "keys()");
+for (const level of [0, 3]) {
+  const els = {};
+  const document = { getElementById: (id) => (els[id] = els[id] || { id, hidden: false, innerHTML: "", textContent: "" }) };
+  vm.runInNewContext(keysSrc + "\nkeys();", { document, COLORS: S.COLORS, lay: "both", topLay: "comfort", mode: "walk", level, scaleLegend() {} });
+  const items = els["key-corners"].innerHTML.match(/<li>[\s\S]*?<\/li>/g) || [];
+  assert.equal(items.length, 1, `level ${level}: the corners' legend has one item (${items.length})`);
+  assert.match(items[0], /Intersection<\/li>$/, "named Intersection");
+  assert.ok(!/Not scored|Signal|Corner/.test(els["key-corners"].innerHTML), `level ${level}: no Corner, Signal or Not scored entries`);
+}
 assert.equal(fs.readFileSync(path.join(ROOT, "site", "data", "comfort-map", "page.html"), "utf8"), tpl, "the site's comfort page.html is the generator's template");
 console.log("comfort-scale-test: ok");

@@ -683,10 +683,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     scaleLegend();
     var top = COLORS[COLORS.length - 1];
     document.getElementById("key-corners").hidden = lay === "streets";
-    document.getElementById("key-corners").innerHTML =
-      '<li><span class="dot" style="background:' + top + '"></span>Corner</li>' +
-      '<li><span class="dot" style="background:' + top + ';border:1.5px solid #59626f;width:12px;height:12px"></span>Signal</li>' +
-      (level ? "" : '<li><span class="dot" style="background:#fff;border:1.2px solid #9aa0a8;width:8px;height:8px"></span>Not scored</li>');
+    // one entry for the corners (Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just show one legend
+    // item for intersection."); the marks themselves still show signals and unscored corners
+    document.getElementById("key-corners").innerHTML = '<li><span class="dot" style="background:' + top + '"></span>Intersection</li>';
   }
 
   // The scale (Bryan, 2026-12-06: "Show the whole scale horizontally with a range slider. To be more compact."): the

@@ -628,6 +628,9 @@ async function comfortScale(browser, prof) {
   const bare = (l) => l.counts === 0 && !/Show|Blocks|Corners|\d+(\.\d)?k\b/.test(l.scale);
   check(bare(L), `${prof.label}: the scale has no block or corner counts and no "Show" label (${L.scale.replace(/\s+/g, " ")})`);
   check(!/stair/i.test(L.text), `${prof.label}: no stairway entry on the biking map`);
+  // Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just show one legend item for intersection."
+  const ck = await page.$$eval("#key-corners li", (e) => e.map((x) => x.textContent.trim()));
+  check(ck.join("|") === "Intersection" && !/Not scored|Signal/.test(L.text), `${prof.label}: one legend item for intersections, no Signal or Not scored (${ck.join(", ")})`);
   // the split is at 70%: four classes under it, four over, and each side darkens away from it (OKLab L)
   const edges = await page.$$eval("#scale .sk-l", (e) => e.map((x) => x.textContent.trim()));
   check(edges.join(" ") === "<40 40 50 60 70 80 90 95+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90, 95+ (${edges.join(" ")})`);

@@ -679,32 +679,40 @@ async function comfortCornerRatings(browser, prof) {
   await page.close();
 }
 
-// Street imagery older than four years (Bryan, 2026-12-06: "Can we use Google maps street view instead if the
-// Mapillary is more than 4 years old?"): with every photo's date set to 2015 the panel shows the date and a link to
-// Google Street View at the spot and no photo; with every date set to today it shows the photo.
+// Street imagery (Bryan, 2026-12-06: "No, not useful. Please go back to old implementation and show the date on the
+// imagery"): with every photo's date set to 2015, and again to 2025, the panel shows the Mapillary photo with its
+// capture date over the image, and no Google Street View link anywhere; picking another photo changes the date.
 async function comfortStreetView(browser, prof) {
-  const today = new Date().toISOString().slice(0, 10);
-  for (const [day, stale] of [["2015-06-01", true], [today, false]]) {
+  for (const [day, want] of [["2015-06-01", "Jun 1, 2015"], ["2025-03-14", "Mar 14, 2025"]]) {
     const page = await browser.newPage(prof.ctx);
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/comfort-map/tiles/*.json", async (route) => {
       const res = await route.fetch(), j = await res.json();
       for (const b of Object.values(j.b || {})) for (const sm of b.m || []) for (const im of sm[2] || []) im[1] = day;
-      for (const c of Object.values(j.c || {})) for (const im of c.m || []) im[1] = day;
+      for (const c of Object.values(j.c || {})) for (const [n, im] of (c.m || []).entries()) im[1] = n === 1 ? "2024-02-09" : day;
       await route.fulfill({ response: res, json: j });
     });
     await page.goto(BASE + comfort.path + "/?z=16.5&lat=37.76330&lng=-122.42190");
     await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
     await settle(page, 800);
-    const i = await page.evaluate(() => { const f = document.getElementById("map").sfGL.queryRenderedFeatures({ layers: ["walk"] }); return f.length ? f[0].properties.i : null; });
-    await page.goto(BASE + comfort.path + `/?block=${i}`);
+    const k = await page.evaluate(() => { const f = document.getElementById("map").sfGL.queryRenderedFeatures({ layers: ["corners"] }).filter((x) => x.properties.k != null); return f.length ? f[0].properties.k : null; });
+    await page.goto(BASE + comfort.path + `/?corner=${k}`);
     await page.waitForFunction(() => /Street imagery/.test(document.getElementById("panel").textContent), null, { timeout: 30000 }).catch(() => {});
-    const r = await page.evaluate(() => ({ frame: !!document.querySelector("#panel .mly-f iframe"), link: (document.getElementById("gsv-open") || {}).href || "", text: document.getElementById("panel").textContent }));
-    if (/No image within/.test(r.text)) { check(false, `${prof.label}: block ${i} has no photos to test street imagery on`); await page.close(); continue; }
-    if (stale) {
-      check(!r.frame && /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=37\.\d+,-122\.\d+$/.test(r.link), `${prof.label}: a 2015 photo gives a Street View link and no photo (${r.link})`);
-      check(/June 2015/.test(r.text), `${prof.label}: and says the photo's date`);
-    } else check(r.frame && !r.link, `${prof.label}: a photo from today is shown, with no Street View link`);
+    const r = await page.evaluate(() => {
+      const f = document.querySelector("#panel .mly-f"), d = f && f.querySelector(".mly-d"), fr = f && f.querySelector("iframe");
+      const db = d && d.getBoundingClientRect(), fb = fr && fr.getBoundingClientRect();
+      return { frame: !!fr, date: d ? d.textContent : "", over: !!(db && fb && db.left >= fb.left && db.right <= fb.right && db.top >= fb.top && db.bottom <= fb.bottom && db.width > 0),
+        gsv: !!document.querySelector('#panel a[href*="google.com/maps"], #gsv-open') || /Street View/i.test(document.getElementById("panel").textContent),
+        text: document.getElementById("panel").textContent, more: document.querySelectorAll("#panel .mly-b").length };
+    });
+    if (/No image within/.test(r.text)) { check(false, `${prof.label}: corner ${k} has no photos to test street imagery on`); await page.close(); continue; }
+    check(r.frame && !r.gsv, `${prof.label}: a ${day.slice(0, 4)} photo is shown, with no Google Street View link`);
+    check(r.over && r.date.includes(want), `${prof.label}: the photo's date is on the image (${r.date})`);
+    if (r.more > 1) {
+      await tapEl(page, prof, page.locator("#panel .mly-b").nth(1));
+      const d2 = await page.evaluate(() => document.querySelector("#panel .mly-d").textContent);
+      check(d2.includes("Feb 9, 2024"), `${prof.label}: picking another photo shows its date (${d2})`);
+    }
     check(!errors.length, `${prof.label} street imagery: no script errors (${errors.slice(0, 2).join("; ")})`);
     await page.close();
   }

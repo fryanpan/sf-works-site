@@ -103,8 +103,6 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
 .stage-head h1 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; line-height: 26px; height: 26px; }
 .stage-head .sub { margin: 0; font-size: 13.5px; line-height: 30px; height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 .stage-head .sub b { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 700; vertical-align: -2px; }
-.stage-head .sub .h-tap { display: none; }
-@media (hover: none) and (pointer: coarse) { .stage-head .sub .h-tap { display: inline; } .stage-head .sub .h-click { display: none; } }
 .stage-body { position: relative; flex: 1 1 auto; min-height: 0; }
 .app { position: relative; }
 /* the route's labels, placed by layoutLabels() so none overlaps another or the line */
@@ -183,6 +181,7 @@ tr.kon td { font-weight: 700; }
   .panel { padding-top: 12px !important; }
   .stage-head { padding: 10px 12px 6px; }
   .stage-head h1 { white-space: normal; height: auto; min-height: 2.4em; line-height: 1.2; }   /* two lines' room on a phone */
+  .stage-head .sub { white-space: normal; height: auto; min-height: 30px; line-height: 1.35; padding: 2px 0 4px; }   /* the measure and its date wrap rather than cut off */
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }   /* Where and Time of Day share a line on a phone */
   #car-w, #modes-w { grid-column: 1 / -1; }   /* Where and Time of Day share a line; the checkboxes and the switch take their own */
   .app { display: flex; flex-direction: column; height: auto; }

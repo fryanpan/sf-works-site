@@ -5,6 +5,9 @@
 // Bryan's issues of 2026-12-06 each have a check here: the money buys whole buses and never more than it has, $0 is
 // today, a line's gains a bus don't rise, the headline reads "N of TOTAL", the breakdown adds up to it, every figure
 // names its area, districts and neighborhoods add up to citywide, and the page opens on the map with one control.
+// And two more the same day: with an area picked, the money is spent on that area's own residents ("If I'm focusing on
+// a district or neighborhood, I want the most effective changes focused on that neighborhood"), and the Commute / High
+// school switch is back ("where did the commute vs. high school selector go?").
 //
 //   node site/tests/muni-area-planner-test.mjs
 import fs from "node:fs";
@@ -14,7 +17,7 @@ import { parseHTML } from "linkedom";
 import { ROOT } from "../scripts/lib/repo.mjs";
 import {
   scenario, tally, leverMaps, lineParts, carTrips, share, freeShare, muniBands, tallyFree, busK, allocate, headline, groups,
-  areaLabels, greedyPlan,
+  areaLabels, greedyPlan, planFor, replayPlan,
 } from "../src/muni-area-model.mjs";
 
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
@@ -77,48 +80,94 @@ for (const a of index.areas) {
   assert.equal(A.odist.length, A.origins.length, `${a.area}: a district for every home`);
 }
 
-// ---- the budget plan ------------------------------------------------------------------------------------------------
+// ---- the budget plans -----------------------------------------------------------------------------------------------
 const sum = (rows, k) => rows.reduce((s, r) => s + r[k], 0);
-const total = B.buys.reduce((s, b) => s + b[2], 0);
-// whole buses, at the line's price, and the money never overspent
-for (const b of B.buys) {
-  assert.ok(Number.isInteger(b[1]) && b[1] >= 1, `a purchase of ${b[1]} buses on the ${b[0]}`);
-  assert.ok(near(b[2], b[1] * B.lines[b[0]].cost, 1), `the ${b[0]}'s ${b[1]} buses cost ${b[2]}`);
-  assert.ok(b[3] > 0, "every purchase frees someone");
+const CITY = B.trips.w.plans.city;
+const total = CITY.reduce((s, b) => s + b[2], 0);
+const allPlans = [];
+for (const t of ["w", "h"]) {
+  const P = B.trips[t].plans;
+  allPlans.push([`${t} citywide`, P.city, null]);
+  B.hoods.forEach((h, i) => allPlans.push([`${t} ${h.slug}`, P.hood[h.slug], ["hood", i]]));
+  B.districts.forEach((d, i) => allPlans.push([`${t} District ${d.id}`, P.district[d.id], ["district", i]]));
+}
+for (const [name, plan, own] of allPlans) {
+  assert.ok(Array.isArray(plan), `${name}: a plan`);
+  for (const b of plan) {
+    // whole buses, at the line's price
+    assert.ok(Number.isInteger(b[1]) && b[1] >= 1, `${name}: a purchase of ${b[1]} buses on the ${b[0]}`);
+    assert.ok(near(b[2], b[1] * B.lines[b[0]].cost, 1), `${name}: the ${b[0]}'s ${b[1]} buses cost ${b[2]}`);
+    assert.ok(b[3] > 0, `${name}: every purchase frees someone in the plan's area`);
+    // the plan's own gain is what its area's row says (an area plan counts only its own residents)
+    const rows = own ? (own[0] === "hood" ? b[5] : b[6]).filter((r) => r[0] === own[1]) : b[5];
+    assert.ok(near(sum(rows, 1), b[3], 0.05 + 0.005 * (own ? 1 : b[5].length)), `${name}: the ${b[0]}'s gain ${b[3]} is its area's ${sum(rows, 1)}`);
+    if (!own) assert.ok(near(sum(b[6], 1), b[3], 0.05), `${name}: the ${b[0]}'s gain splits by district too`);
+  }
 }
 for (let d = 0; d <= total + B.step; d += B.step / 4) {
-  const a = allocate(B, d);
+  const a = allocate(CITY, d);
   assert.ok(a.spent <= d + 1e-6, `$${d} spends ${a.spent}`);
   for (const [line, n] of Object.entries(a.buses)) {
     assert.ok(Number.isInteger(n), `${line}: ${n} buses`);
     assert.ok(busK(n, B.lines[line].peak) <= 3 + 1e-9, `${line}: no more than three times today's buses`);
   }
 }
-// $0 is today: nothing bought, every area at its own count
-const zero = allocate(B, 0);
+// $0 is today: nothing bought, every area at its own count, commutes and high school both
+const zero = allocate(CITY, 0);
 assert.equal(zero.n, 0); assert.equal(zero.spent, 0); assert.deepEqual(zero.buses, {});
-B.hoods.forEach((h, i) => assert.ok(near(h.yes, index.areas[i].free[0], 0.5), `${h.name} today`));
-assert.equal(headline(sum(B.hoods, "yes"), sum(B.hoods, "all"), sum(B.hoods, "yes")).change, "Same as today");
-// districts and neighborhoods add up to citywide, today and with money spent
-for (const k of ["all", "yes", "carless", "carlessYes"]) assert.ok(near(sum(B.hoods, k), sum(B.districts, k), 0.5), `${k}: neighborhoods ${sum(B.hoods, k)}, districts ${sum(B.districts, k)}`);
-assert.ok(near(sum(B.hoods, "all"), index.areas.reduce((s, a) => s + a.free[1], 0), 0.5), "citywide commuters");
-for (const b of B.buys) {
-  assert.ok(near(sum(b[5], 1), b[3], 0.05) && near(sum(b[6], 1), b[3], 0.05), `the ${b[0]}'s gain splits by neighborhood and district`);
-  assert.ok(near(sum(b[5], 2), b[4], 0.05) && near(sum(b[6], 2), b[4], 0.05), `the ${b[0]}'s no-car gain splits too`);
-}
+const W = B.trips.w.today, Hs = B.trips.h.today;
+B.hoods.forEach((h, i) => {
+  assert.ok(near(W.hood[i][0], index.areas[i].free[0], 0.5), `${h.name} commutes today`);
+  assert.ok(near(Hs.hood[i][0], index.areas[i].high[0], 0.5) && near(Hs.hood[i][2], index.areas[i].high[1], 0.5), `${h.name} high school today ${Hs.hood[i]} vs ${index.areas[i].high}`);
+});
+assert.equal(headline(sum(W.hood, 0), sum(W.hood, 2), sum(W.hood, 0)).change, "Same as today");
+// districts and neighborhoods add up to citywide
+for (const T of [W, Hs]) for (let k = 0; k < 4; k++) assert.ok(near(sum(T.hood, k), sum(T.district, k), 0.5), `column ${k}: neighborhoods ${sum(T.hood, k)}, districts ${sum(T.district, k)}`);
+assert.ok(near(sum(W.hood, 2), index.areas.reduce((s, a) => s + a.free[1], 0), 0.5), "citywide commuters");
 assert.equal(B.districts.length, 11);
-// a neighborhood at the budget's purchases, worked from its own trips, is the plan's figure for it (the Advanced view
-// starts there), so the plan is the area files' and not stale
-const at = (d) => { const a = allocate(B, d), out = B.hoods.map((h) => [h.yes, h.carlessYes]); for (let i = 0; i < a.n; i++) for (const [h, g, c] of B.buys[i][5]) { out[h][0] += g; out[h][1] += c; } return { a, out }; };
-for (const d of [10e6, 50e6, 100e6]) {
-  const { a, out } = at(d);
-  for (const slug of ["mission", "bayview-hunters-point", "outer-richmond"]) {
-    const A = areas[slug], i = B.hoods.findIndex((h) => h.slug === slug), S = { lines: {} };
-    for (const l of A.lines) if (a.buses[l.name]) S.lines[l.id] = { k: busK(a.buses[l.name], B.lines[l.name].peak), p: 0 };
-    const F = tallyFree(A, scenario(A, leverMaps(A), S));
-    assert.ok(near(F.yes, out[i][0], 0.1), `${slug} at $${d / 1e6}M: from its trips ${F.yes}, the plan ${out[i][0]}`);
+
+// an area picked: the money follows that area's own plan, and it frees at least as many of the area's residents as
+// the citywide plan does at the same money (Bryan, 2026-12-06)
+assert.equal(planFor(B, "w", "hood", null), CITY);
+assert.equal(planFor(B, "w", "district", "10"), B.trips.w.plans.district["10"]);
+assert.equal(planFor(B, "h", "hood", "mission"), B.trips.h.plans.hood.mission);
+const gainAt = (plan, d, by, i) => { const a = allocate(plan, d); let g = 0; for (let j = 0; j < a.n; j++) for (const r of plan[j][by === "hood" ? 5 : 6]) if (r[0] === i) g += r[1]; return g; };
+for (const t of ["w", "h"]) for (const [by, id] of [["district", "10"], ["district", "4"], ["hood", "bayview-hunters-point"], ["hood", "outer-richmond"]]) {
+  const i = by === "hood" ? B.hoods.findIndex((h) => h.slug === id) : B.districts.findIndex((d) => d.id === id);
+  for (const d of [10e6, 22e6, 50e6]) {
+    const mine = gainAt(planFor(B, t, by, id), d, by, i), city = gainAt(B.trips[t].plans.city, d, by, i);
+    assert.ok(mine >= city - 0.5, `${t} ${by} ${id} at $${d / 1e6}M: its own plan frees ${mine}, the citywide plan ${city}`);
   }
 }
+{ // District 10 at $22 million, the figure Bryan commented on: its own plan does better there than the citywide one
+  const i = B.districts.findIndex((d) => d.id === "10");
+  const mine = gainAt(planFor(B, "w", "district", "10"), 22e6, "district", i), city = gainAt(CITY, 22e6, "district", i);
+  assert.ok(mine > city + 1, `District 10 at $22M: its own plan ${mine}, citywide ${city}`);
+}
+
+// a neighborhood at its own plan's purchases, worked from its own trips, is the plan's figure for it (the Advanced
+// view starts there), so the plan is the area files' and not stale
+for (const t of ["w", "h"]) for (const d of [10e6, 50e6]) {
+  for (const slug of ["mission", "bayview-hunters-point", "outer-richmond"]) {
+    for (const plan of [B.trips[t].plans.city, B.trips[t].plans.hood[slug]]) {
+      const a = allocate(plan, d), A = areas[slug], i = B.hoods.findIndex((h) => h.slug === slug), S = { lines: {} };
+      let want = B.trips[t].today.hood[i][0];
+      for (let j = 0; j < a.n; j++) for (const r of plan[j][5]) if (r[0] === i) want += r[1];
+      for (const l of A.lines) if (a.buses[l.name]) S.lines[l.id] = { k: busK(a.buses[l.name], B.lines[l.name].peak), p: 0 };
+      const F = tallyFree(A, scenario(A, leverMaps(A), S), false, t);
+      assert.ok(near(F.yes, want, 0.1 + 0.005 * a.n), `${t} ${slug} at $${d / 1e6}M: from its trips ${F.yes}, the plan ${want}`);
+    }
+  }
+}
+// replaying a plan gives back greedyPlan's own gains, so the map's spillover rows are the same arithmetic
+{
+  const A = { D: areas.glen_park || areas["glen-park"] }; A.M = leverMaps(A.D);
+  const price = Object.fromEntries(A.D.lines.filter((l) => B.lines[l.name]).map((l) => [l.name, B.lines[l.name]]));
+  const P = greedyPlan([A], price), R = replayPlan([A], price, P.buys);
+  P.buys.forEach((b, j) => assert.ok(near(R[j].reduce((s, r) => s + r[2], 0), b.gain, 1e-6), `glen-park ${b.line}: replay ${R[j].length} rows`));
+  assert.ok(P.buys.length >= 2, "Glen Park buys more than once");
+}
+
 // adding buses to one line, alone: its gain a bus never rises (the Mission's lines, each priced alone)
 {
   const A = areas.mission, MA = leverMaps(A);
@@ -145,7 +194,8 @@ assert.ok(!/^\+0 of/.test(headline(999.2, 12163, 999.2).main) && headline(999.2,
 }
 for (const name of [null, "Mission", "District 10", "Bayview Hunters Point"]) {
   const L = areaLabels(name, false), where = name == null ? /citywide/i : new RegExp(name);
-  for (const k of ["area", "bars", "buys"]) assert.match(L[k], k === "buys" ? /citywide/ : where, `${k} label for ${name}: ${L[k]}`);
+  for (const k of ["area", "bars", "buys"]) assert.match(L[k], where, `${k} label for ${name}: ${L[k]}`);
+  if (name != null) assert.doesNotMatch(L.buys, /citywide/i, `with ${name} picked, the money is spent there: ${L.buys}`);
   assert.ok((name || "").split(/\s+/).length <= 5, "an area's name in five words or fewer");
 }
 
@@ -161,5 +211,13 @@ assert.equal(outside[0].id, "bp-m"); assert.equal(outside[0].getAttribute("type"
 assert.ok(+outside[0].getAttribute("max") * 1e6 >= total, "the slider reaches the plan's end");
 assert.equal(document.querySelectorAll(".bp select").length, 0, "no neighborhood dropdown");
 assert.equal(document.querySelectorAll("[data-by]").length, 2, "the Neighborhood and District switch");
+// the Commute / High school switch, Commute first and pressed
+const trips = [...document.querySelectorAll("[data-trip]")];
+assert.deepEqual(trips.map((b) => b.dataset.trip), ["w", "h"], "the Commute and High school switch");
+assert.deepEqual(trips.map((b) => b.textContent), ["Commute", "High school"]);
+assert.equal(trips[0].getAttribute("aria-pressed"), "true");
+const js = document.querySelector("script:not([src])") ? [...document.querySelectorAll("script")].map((x) => x.textContent).join("\n") : "";
+assert.match(js, /trip=/, "the trip is kept in the address");
+assert.match(js, /planFor\(B, st\.trip, st\.by, st\.area\)/, "the money follows the picked area's plan for the picked trip");
 
-console.log(`ok, ${index.areas.length} areas, ${B.buys.length} purchases`);
+console.log(`ok, ${index.areas.length} areas, ${CITY.length} citywide purchases`);

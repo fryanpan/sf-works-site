@@ -27,7 +27,7 @@ import nodePath from "node:path";
 import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER, inlineJson } from "./maplibre.mjs";
 import { CSS as SITE_CSS, FONTS } from "./layout.mjs";
 import { CROWD_COLORS, CROWD_MAP_COLORS, crowdScale, peak } from "./muni-peak-maps.mjs";
-import { crowdedCommutes, hoodOutlines, FEW, MIN_COVER } from "./muni-crowded-commutes.mjs";
+import { crowdedCommutes, hoodOutlines, FEW, MIN_COVER, ROUTED_FLOOR } from "./muni-crowded-commutes.mjs";
 import { frameStoryGlue, FRAME_STORY_CSS } from "./safety-map/frame-story.mjs";
 
 const DATA = nodePath.join(import.meta.dirname, "..", "data");
@@ -54,11 +54,27 @@ const EWT_COLORS = ["#2f7d76", "#c8a25e", "#9c5f3c"];
 
 const r1 = (v) => Math.round(10 * v) / 10;
 const r3 = (v) => Math.round(1000 * v) / 1000;
-/** The share of a group's rush-hour trips on a crowded bus: the morning's and the evening's chance, averaged. */
+/** The share of a group's rush-hour trips on a crowded bus: the way there's and the way home's chance, averaged, each on
+ * the window the trip rides in (a commute's morning on the 7:55 to 9:30 window its 8 AM departure rides in, am_trip;
+ * a school trip's at the bells). */
 export const tripShare = (x, group) => {
-  const [a, b, n] = group === "school" ? [x.bell_am, x.bell_pm, x.students] : [x.am, x.pm, x.riders];
+  const [a, b, n] = group === "school" ? [x.bell_am, x.bell_pm, x.students] : [x.am_trip || x.am, x.pm, x.riders];
   return n ? (a[0] + b[0]) / (2 * n) : null;
 };
+
+/** Why a neighborhood's bubble is grey on a measure, or null when it carries a figure. A row is tripsData()'s
+ * [riders, share, crowded minutes, excess wait, cover, bus minutes, ecover, routed]: grey with under `few` riders, with
+ * under `floor` of them routed (on every measure), on the crowding measures with under `cover` of their ride minutes
+ * on a bus stretch with a reading (so a neighborhood riding mostly trains is grey there), and on excess wait with
+ * under `cover` of their boardings carrying an excess wait figure. The page's script runs this same function. */
+export function greyReason(r, measure, few, cover, floor) {
+  var v = r[{ share: 1, crowd: 2, ewt: 3 }[measure]];
+  if (!(r[0] >= few)) return "few";
+  if (!(r[7] >= floor)) return "routed";
+  if (measure === "ewt" ? !(r[6] >= cover) : !(r[4] >= cover)) return measure === "ewt" ? "ewt" : "cover";
+  if (v == null) return "none";
+  return null;
+}
 
 /** The lines' short names from muni-peak.json ("14R Mission Rapid" -> "14R"). */
 const shortName = (l) => l.split(" ")[0];
@@ -74,15 +90,17 @@ export function tripsData(D = crowdedCommutes(), P = peak()) {
   const want = new Set(D.districts.flatMap(keyLines));
   const names = P.lines.map(shortName);
   const lineIx = [...want].filter((r) => names.includes(r)).sort();
-  const segs = P.seg.filter((r) => want.has(names[r[0]])).map((r) => [lineIx.indexOf(names[r[0]]), r[5], r[8], r[6]]);
+  const segs = P.seg.filter((r) => want.has(names[r[0]])).map((r) => [lineIx.indexOf(names[r[0]]), r[5], r[10] ?? null, r[6]]);
   const sc = crowdScale(P);
   const row = (x, g) => {
     const m = g === "school" ? x.smin : x.min, s = tripShare(x, g);
     return [g === "school" ? x.students || 0 : x.riders, s == null ? null : r3(s), m ? m[0] : null, m ? m[2] : null,
-      (g === "school" ? x.scover : x.cover) ?? 0, m ? m[1] : null];
+      (g === "school" ? x.scover : x.cover) ?? 0, m ? m[1] : null, (g === "school" ? x.secover : x.ecover) ?? 0,
+      (g === "school" ? x.srouted : x.routed) ?? 0];
   };
   return {
     measures: MEASURES.map((m) => ({ id: m.id, cuts: m.cuts })), colors: CROWD_COLORS, few: FEW, cover: MIN_COVER,
+    routed: ROUTED_FLOOR, cuts: D.cuts,
     // school trips' bubbles scaled so the busiest neighborhood is as wide as the commute map's, labelled down to the
     // same width (src/muni-crowded-commutes.mjs does the same for its school view)
     scale: { commute: 1, school: +(Math.max(...hoods.map((h) => h.riders)) / Math.max(...hoods.map((h) => h.students || 0))).toFixed(3) },
@@ -138,10 +156,25 @@ export function figures(D = crowdedCommutes(), P = peak()) {
   const names = P.lines.map(shortName), e = {};
   for (const r of P.seg) if (r[6] != null) (e[names[r[0]]] ||= []).push(r[6]);
   for (const [ln, xs] of Object.entries(e)) out[`line_${ln}_am_ewt`] = r1(xs.reduce((s, v) => s + v, 0) / xs.length);
-  // neighborhoods over 20 crowded minutes a day, with enough riders and readings to count
-  const shown = D.hoods.filter((h) => h.min && h.riders >= FEW && (h.cover ?? 0) >= MIN_COVER);
-  out.hoods_over_20_crowd_min = shown.filter((h) => h.min[0] > 20).length;
-  out.hoods_shown = shown.length;
+  // what the map shows: the neighborhoods each measure leaves in colour (greyReason), as the page greys them
+  const T = tripsData(D, P);
+  const shownOn = (g, m) => T.hoods.filter((h) => !greyReason(h[g === "school" ? 3 : 2], m, FEW, MIN_COVER, ROUTED_FLOOR));
+  out.hoods_over_20_crowd_min = shownOn("commute", "crowd").filter((h) => h[2][2] > 20).length;
+  out.hoods_shown = shownOn("commute", "crowd").length;
+  out.ewt_top = shownOn("commute", "ewt").sort((a, b) => b[2][3] - a[2][3]).map((h) => [h[0], h[2][3]]);
+  out.school_crowd_top = shownOn("school", "crowd").sort((a, b) => b[3][2] - a[3][2]).map((h) => [h[0], h[3][2]]);
+  out.share_shown = shownOn("commute", "share").map((h) => h[0]);
+  // who the figures cover: commutes routed where Muni is within this many times the drive, high school trips within
+  // that many (the convenience map's cuts), and the share of riders and students with a trip of their own
+  out.commute_cut = D.cuts.commute;
+  out.school_cut = D.cuts.school;
+  out.city_commute_routed_pc = pc(D.city.routed);
+  out.city_school_routed_pc = pc(D.city.srouted);
+  // a key line's readings at standing room or fuller in its busier direction, 8 to 10 AM weekdays, as "one in N"
+  for (const [ln, v] of Object.entries(D.busier || {})) {
+    out[`line_${ln}_busier_pc`] = pc(v);
+    out[`line_${ln}_busier_one_in`] = v > 0 ? Math.round(1 / v) : null;
+  }
   return out;
 }
 
@@ -154,7 +187,7 @@ const seg = (cls, label, items, def) => `<div class="seg ${cls}" role="group" ar
 /** The figure: two controls, the key, the map with the citywide figure on it, and the caption. */
 export function crowdedTripsFigure(D = crowdedCommutes()) {
   const data = tripsData(D);
-  const days = `${D.crowd.days} weekdays, ${D.crowd.first} to ${D.crowd.last}`;
+  const days = `${D.crowd.first} to ${D.crowd.last}`;
   return `<figure class="cct" data-group="${DEFAULT_STATE.group}" data-measure="${DEFAULT_STATE.measure}">
 <div class="cct-top">${seg("cct-group", "Commutes or school trips", GROUPS, DEFAULT_STATE.group)}${seg("cct-measure", "What the map shows", MEASURES, DEFAULT_STATE.measure)}</div>
 <div class="cct-key" aria-live="polite"></div>
@@ -162,7 +195,7 @@ export function crowdedTripsFigure(D = crowdedCommutes()) {
 <div class="map-title cct-title"><p class="cct-city"></p></div>
 <div class="cct-map glmap" role="img" aria-label="Map of San Francisco's neighborhoods: a bubble for each, sized by its transit riders and shaded by how crowded or late their Muni trips are"></div>
 </div>
-<figcaption class="key-line cct-cap">We route each trip on Muni (<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA's schedule</a>, Conveyal R5) and take the trip home on the same lines. A bus counts as crowded at standing room or fuller (<a href="https://511.org/open-data/transit">511 readings</a> on ${days}). Train, F and cable car minutes count as uncrowded, since they send no crowding readings. Excess wait is how much longer riders wait than the timetable promises, by line and hour, ${D.ewt.months.replace("..", " to ")}. Commuters are <a href="https://lehd.ces.census.gov/data/">Census LODES</a> SF-to-SF commutes times each tract's <a href="https://censusreporter.org/tables/B08301/">ACS transit share</a>; students are SFUSD high schoolers by home ZIP whose fastest Muni trip is within twice the drive. Grey bubbles have too few riders or crowding readings for a figure.</figcaption>
+<figcaption class="key-line cct-cap">We route each trip on Muni (<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA's schedule</a>, Conveyal R5), leaving at 8 AM, and take the trip home on the same lines. A bus counts as crowded at standing room or fuller in <a href="https://511.org/open-data/transit">511 readings</a> from ${days}: 7:55 to 9:30 AM on school days on the way there, and 4 to 7 PM on weekdays (commutes) or the afternoon bell (school trips) on the way home. Train, F and cable car minutes count as uncrowded, since they send no crowding readings. Excess wait is how much longer riders wait than the timetable promises, by line and hour, ${D.ewt.months.replace("..", " to ")}; cable cars have none. Commuters are <a href="https://lehd.ces.census.gov/data/">Census LODES</a> SF-to-SF commutes times each tract's <a href="https://censusreporter.org/tables/B08301/">ACS transit share</a>, routed where Muni takes under ${D.cuts.commute} times the drive; students are SFUSD high schoolers by home ZIP whose Muni trip takes under ${D.cuts.school === 2 ? "twice" : D.cuts.school + " times"} the drive. Grey bubbles have too few riders, routed trips or readings for a figure (<a href="${BASE}/transportation/muni/about/#crowded-trips">About the data</a>).</figcaption>
 <script type="application/json" id="cct-data">${inlineJson(data)}</script>
 </figure>`;
 }
@@ -217,6 +250,15 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
   var bin = function (v, cuts) { var k = 0; while (k < cuts.length && v >= cuts[k]) k++; return k; };
   var COL = { share: 1, crowd: 2, ewt: 3 };
+  // a grey bubble's popup says why (greyReason)
+  var WHY = {
+    few: function () { return "Too few riders for a figure."; },
+    routed: function (p) { return "Only " + Math.round(100 * p.routed) + "% of them have a Muni trip within " + (S.group === "school" ? "twice" : D.cuts.commute + " times") + " the drive's time, the trips we route, so no figure."; },
+    cover: function () { return "Most of their riding is on trains or lines with too few crowding readings, so no crowding figure."; },
+    ewt: function () { return "Too few of their boardings have an excess wait figure."; },
+    none: function () { return "No figure."; },
+  };
+  ${greyReason.toString()}
   // a figure as the map prints it: a share in whole percent, minutes to one decimal
   var show = function (m, v) { return m === "share" ? Math.round(100 * v) + "%" : (Math.round(10 * v) / 10).toFixed(1); };
   var said = function (m, v, who) {
@@ -227,10 +269,10 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
   function areaFeatures() {
     var gi = S.group === "school" ? 3 : 2, cuts = MS[S.measure].cuts;
     return { type: "FeatureCollection", features: D.hoods.map(function (h) {
-      var r = h[gi], n = r[0], v = r[COL[S.measure]];
-      var few = n < D.few || v == null || !(r[4] >= D.cover), k = few ? -1 : bin(v, cuts);
+      var r = h[gi], n = r[0], v = r[COL[S.measure]], why = greyReason(r, S.measure, D.few, D.cover, D.routed);
+      var few = !!why, k = few ? -1 : bin(v, cuts);
       return { type: "Feature", geometry: { type: "Point", coordinates: h[1] },
-        properties: { name: h[0], n: n, s: n * D.scale[S.group], v: v == null ? -1 : v, few: few ? 1 : 0, fill: few ? "#d6dde4" : D.colors[k],
+        properties: { name: h[0], n: n, s: n * D.scale[S.group], v: v == null ? -1 : v, few: few ? 1 : 0, why: why || "", routed: r[7], fill: few ? "#d6dde4" : D.colors[k],
           ink: k >= 3 ? "#ffffff" : "#15181c", label: few ? "" : show(S.measure, v) } };
     }) };
   }
@@ -260,11 +302,11 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
       var L = D.lines[S.metric], e = [0].concat(L.cuts).concat(S.metric === "crowd" ? [L.top] : []);
       var lab = S.metric === "crowd" ? L.colors.map(function (c, i) { return sw(c, Math.round(100 * e[i]) + (e[i + 1] != null ? "\\u2013" + Math.round(100 * e[i + 1]) : "+") + "%", 1); }).join("") + sw("#b8c0c9", "No readings (trains)", 1)
         : L.colors.map(function (c, i) { return sw(c, i === 0 ? "Under " + L.cuts[0] + " min" : i < L.cuts.length ? L.cuts[i - 1] + "\\u2013" + L.cuts[i] + " min" : L.cuts[i - 1] + " min+", 1); }).join("");
-      return "<b>" + (S.metric === "crowd" ? "Morning rush readings at standing room or fuller" : "Morning rush excess wait at each stop") + "</b>" + lab;
+      return "<b>" + (S.metric === "crowd" ? "Readings 7:55 to 9:30 AM at standing room or fuller" : "Morning rush excess wait at each stop") + "</b>" + lab;
     }
     var m = MS[S.measure], c = m.cuts, f = function (v) { return m.id === "share" ? Math.round(100 * v) + "%" : v + (m.id === "share" ? "" : ""); };
     var labs = D.colors.map(function (col, i) { return sw(col, i === 0 ? "Under " + f(c[0]) : i < c.length ? f(c[i - 1]) + "\\u2013" + f(c[i]) : f(c[i - 1]) + "+"); });
-    return "<b>" + esc(m.label) + "</b>" + labs.join("") + sw("#d6dde4", "Too few riders");
+    return "<b>" + esc(m.label) + "</b>" + labs.join("") + sw("#d6dde4", "Too few riders or readings");
   }
   function cityHtml() {
     if (S.layer === "dest") { var d = D.districts[S.district]; return d ? "<b>" + fmt(d.riders) + "</b> transit commuters live in District " + esc(S.district) : ""; }
@@ -349,8 +391,8 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
         if (!fs.length) { pop.remove(); return; }
         var p = fs.sort(function (a, b) { return (a.properties.n || 0) - (b.properties.n || 0); })[0].properties, who = GS[S.group].who, html;
         if (S.layer === "dest") html = "<b>" + esc(p.name) + "</b><br>" + fmt(p.n) + " of District " + esc(S.district) + "'s transit commuters work here";
-        else if (S.layer === "lines") html = "<b>" + esc(p.l) + "</b><br>" + (p.v < 0 ? "No crowding readings" : S.metric === "crowd" ? Math.round(100 * p.v) + "% of morning rush readings at standing room or fuller" : (+p.v).toFixed(1) + " min morning rush excess wait");
-        else html = "<b>" + esc(p.name) + "</b><br>" + (p.few ? fmt(p.n) + " " + who + ", too few riders or readings for a figure" : fmt(p.n) + " " + who + ". " + said(S.measure, p.v, "they").replace(/^They/, "They"));
+        else if (S.layer === "lines") html = "<b>" + esc(p.l) + "</b><br>" + (p.v < 0 ? "No crowding readings" : S.metric === "crowd" ? Math.round(100 * p.v) + "% of readings 7:55 to 9:30 AM at standing room or fuller" : (+p.v).toFixed(1) + " min morning rush excess wait");
+        else html = "<b>" + esc(p.name) + "</b><br>" + (p.few ? fmt(p.n) + " " + who + ". " + (WHY[p.why] ? WHY[p.why](p) : "Too few for a figure") : fmt(p.n) + " " + who + ". " + said(S.measure, p.v, "they").replace(/^They/, "They"));
         pop.setLngLat(e.lngLat).setHTML(html).addTo(map);
       });
       map.sfReady = true;

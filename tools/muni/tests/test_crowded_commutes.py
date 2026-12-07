@@ -7,8 +7,12 @@ day"), and the checks that stop a bad build.
   - a trip's minutes count the morning legs and the same legs home, rail as uncrowded, each boarding's excess wait at
     its line's hour (an hour either side when that hour has none), untracked lines with none;
   - checks() passes the file on disk and fails a file whose crowded minutes exceed its bus minutes, whose excess wait
-    is out of range, whose share is over 1, whose districts' destinations don't sum to their riders, or whose areas
-    have riders but no minutes.
+    is out of range, whose share is over 1, whose districts' destinations don't sum to their riders, whose areas
+    have riders but no minutes, whose routed share is missing, out of range or under the floor citywide, or whose
+    cover passes its non-rail share;
+  - the commute's way there reads the morning bell window, as the routed 8 AM departure does; the routed cuts are the
+    convenience map's; a line's busier direction is picked as the dashboard picks it;
+  - the citywide figures are held to ranges and relations, not pinned, so a daily muni-peak refresh passes.
 
     python3 tools/muni/tests/test_crowded_commutes.py
 """
@@ -78,6 +82,19 @@ class LegMatch(unittest.TestCase):
         self.assertIn(("14R", 8), E)
 
 
+class Busier(unittest.TestCase):
+    def test_picks_the_busier_direction_with_enough_readings(self):
+        import tempfile
+        head = "line,direction,day_type,hour,days,reads,empty,many_seats,few_seats,standing_room,crushed,full,not_accepting\n"
+        rows = ["9,0,weekday,8,19,100,50,20,10,20,0,0,0", "9,1,weekday,8,19,100,80,10,0,10,0,0,0",
+                "9,1,weekday,9,19,100,80,10,0,5,5,0,0", "9,0,weekday,7,19,100,0,0,0,100,0,0,0",   # hour 7: outside
+                "9,2,weekday,8,19,10,0,0,0,10,0,0,0",                                           # too few readings
+                "9,0,weekend,8,19,100,0,0,0,100,0,0,0"]
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as f:
+            f.write(head + "\n".join(rows) + "\n")
+        self.assertEqual(cc.busier(["9"], pathlib.Path(f.name)), {"9": 0.2})
+
+
 class Checks(unittest.TestCase):
     def setUp(self):
         self.d = json.loads(cc.OUT.read_text())
@@ -92,8 +109,55 @@ class Checks(unittest.TestCase):
                 self.assertLessEqual(x["min"][0], x["min"][1])
         for x in self.d["districts"]:
             self.assertTrue(x["dest"] and x["lines"])
-        self.assertEqual(self.d["city"]["min"][0], 8.8)   # the crowded-minutes run's citywide figure, reproduced
-        self.assertEqual(self.d["city"]["min"][1], 22.4)
+        # citywide figures in a plausible range and in order, not pinned, so a daily muni-peak refresh passes
+        c = self.d["city"]
+        self.assertTrue(0 < c["min"][0] < c["min"][1] < c["min"][3], c["min"])
+        self.assertTrue(2 <= c["min"][0] <= 20 and 10 <= c["min"][1] <= 40, c["min"])
+        self.assertTrue(0 < c["smin"][0] < c["smin"][1] < c["smin"][3], c["smin"])
+        # school trips at the bell are more crowded than commutes, as the story says
+        self.assertGreater(c["bell_am"][1] + c["bell_pm"][1], c["am_trip"][1] + c["pm"][1])
+
+    def test_routed_share(self):
+        """Every area says what share of its riders and students have a routed trip of their own (finding 1)."""
+        for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
+            if x["riders"]:
+                self.assertTrue(0 <= x["routed"] <= 1, (x.get("name"), x.get("routed")))
+            if x.get("students"):
+                self.assertTrue(0 < x["srouted"] <= 1, (x.get("name"), x.get("srouted")))
+        self.assertTrue(cc.ROUTED_FLOOR <= self.d["city"]["routed"] <= 0.95, self.d["city"]["routed"])
+        self.assertEqual(self.d["routed_floor"], cc.ROUTED_FLOOR)
+        self.assertEqual(self.d["cuts"], {"commute": cc.WORK_CUT, "school": cc.SCHOOL_CUT})
+
+    def test_routed_check_fails(self):
+        self.assertTrue(self.bad(lambda d: d["city"].__setitem__("routed", 0.1)))
+        self.assertTrue(self.bad(lambda d: d["hoods"][0].__setitem__("routed", None)))
+        self.assertTrue(self.bad(lambda d: d["hoods"][0].__setitem__("routed", 1.4)))
+
+    def test_cover_counts_every_ride_minute(self):
+        """Cover is the share of ALL ride minutes with a reading, so it can't pass the non-rail share (finding 5)."""
+        for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
+            if x["riders"] and x["cover"] is not None:
+                self.assertLessEqual(x["cover"], 1 - x["rail"] + 0.02, x.get("name"))
+        self.assertTrue(self.bad(lambda d: d["city"].update(cover=0.9, rail=0.5)))
+
+    def test_trip_window_matches_departure(self):
+        """A commute's way there reads the window its 8 AM departure rides in, the school trips' morning bell window,
+        and the way home the PM peak (finding 4)."""
+        self.assertEqual(cc.TRIP["am_trip"], cc.BELLS["bell_am"])
+        self.assertEqual(cc.TRIP["pm"], cc.PEAKS["pm"])
+        self.assertEqual(self.d["windows"]["commute"], {"there": "bell_am", "back": "pm"})
+        for x in self.d["hoods"] + [self.d["city"]]:
+            self.assertEqual(len(x["am_trip"]), 2)
+
+    def test_cuts_are_the_convenience_maps(self):
+        import re
+        src = (ROOT / "tools" / "travel" / "convenience-map.py").read_text()
+        self.assertEqual(float(re.search(r"^COMPETITIVE = ([\d.]+)", src, re.M).group(1)), cc.WORK_CUT)
+        self.assertEqual(float(re.search(r"^ALT_CUT = ([\d.]+)", src, re.M).group(1)), cc.SCHOOL_CUT)
+
+    def test_busier_direction(self):
+        self.assertIn("14R", self.d["busier"])
+        self.assertTrue(0 < self.d["busier"]["14R"] < 1)
 
     def bad(self, edit):
         d = copy.deepcopy(self.d)

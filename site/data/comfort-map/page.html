@@ -34,6 +34,7 @@ h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
    weekday or weekend group, fits on one line with room for a wider fallback font. */
 .dsel.when { display: block; }
 .dsel[hidden], .seg[hidden] { display: none; }
+.dsel.when .seg { margin: 3px 0 0; }
 .dsel.when select { display: block; width: 100%; margin-top: 3px; white-space: nowrap; text-overflow: ellipsis; }
 @media (min-width: 761px) { .dsel.when select { font-size: 13px; } }
 .todh { font-size: 12px; color: var(--grey-dark); margin: -6px 0 10px 44px; }
@@ -164,10 +165,10 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 }
 /* Layers (buildCtx()) and the corner style (cornerStyleControls(), Advanced). */
 .ctx label.sub-row { margin-left: 18px; }
-.ctx .tkey[hidden] { display: none; }
-.ctx .tkey { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); margin: 2px 0 0; flex-wrap: wrap; }
-.ctx .tkey i { display: inline-block; height: 8px; width: 16px; }
-.ctx .tkey b { display: inline-block; background: #4b6a8f; width: 18px; border-radius: 2px; }
+.tkey[hidden] { display: none; }
+.tkey { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); margin: 2px 0 10px; flex-wrap: wrap; }
+.tkey i { display: inline-block; height: 8px; width: 16px; }
+.tkey b { display: inline-block; background: #238b45; width: 18px; border-radius: 2px; }
 details.adv { margin: 6px 0 0; font-size: 12px; }
 details.adv > summary { cursor: pointer; color: var(--grey-dark); font-weight: 600; padding: 2px 0; }
 details.adv .ar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 34px; align-items: center; gap: 4px; margin: 3px 0; }
@@ -211,10 +212,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       <!--crumb-->
       <p class="aboutlink" id="full-p" hidden><a id="full-a" href="./" target="_blank" rel="noopener">Open the full map</a></p>
       <div class="ctl" id="ctl">
-      <div class="seg" role="group" aria-label="Which score">
+      <div class="dsel when"><span id="m-lab">Travel Mode</span><div class="seg" role="group" aria-labelledby="m-lab">
         <button type="button" id="m-walk" aria-pressed="true">Walking</button>
         <button type="button" id="m-bike" aria-pressed="false">Biking</button>
-      </div>
+      </div></div>
+      <div class="dsel when"><span id="top-lab">Map Type</span><div class="seg" role="group" aria-labelledby="top-lab" id="top">
+        <button type="button" data-top="comfort" aria-pressed="true">Comfort Score</button>
+        <button type="button" data-top="traffic" aria-pressed="false">Traffic Volume &amp; Speed</button>
+      </div></div>
       <label class="dsel when">When <select id="tod"><option value="am">Weekday AM peak (6 to 9 am)</option></select></label>
       <p class="todh" id="todh" hidden></p>
       <label class="dsel when">Show <select id="dist"><option value="0">All of SF</option></select></label>
@@ -226,9 +231,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       <h2 id="key-title">% of people comfortable</h2>
       <div class="seq-key" id="scale"></div>
       <ul class="key" id="key-corners"></ul>
-      <div id="cstyle"></div>
+      <p class="tkey" id="tkey" hidden></p>
       <h2>Layers</h2>
       <div class="ctx" id="ctx"></div>
+      <div id="cstyle"></div>
       <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
     </div>
   </div>
@@ -320,12 +326,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   var CTX = [
     { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#c9c9c9;height:9px"></span>' },
     { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#807dba,#3f007d);height:9px"></span>' },
-    { id: "cmf", label: "Comfort scores", top: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#b35806,#fee0b6,#d8daeb,#542788);height:6px"></span>' },
-    { id: "vph", label: "Traffic and speed instead", top: true },
     { id: "fac", label: "All-ages bike network", bike: true, sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
   ];
-  // What sits on top of the HIN and injuries: the comfort scores, traffic and speed, or neither.
+  // What sits on top of the HIN and injuries, the Map Type (Bryan, 2026-12-06: '"Map Type" And then "Comfort Score" or
+  // "Traffic Volume & Speed". And then on layers, offer HIN or Injuries'): the comfort scores or traffic and speed. An
+  // old link's top=none, ctx=cmf or ctx=vph still opens: none shows the comfort scores, vph the traffic.
   var topLay = "comfort";
 
   function setup() {
@@ -510,8 +516,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var mq = BREAKS.indexOf(10 * +q.get("min"));
     if (mq >= 0) setLevel(mq + 1);
     readStyleUrl(q);
-    if (q.get("top") === "traffic" || q.get("top") === "none") setTop(q.get("top"));
-    (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { id = CTX_ALIAS[id] || id; var el = document.getElementById("cx-" + id); if (el && !el.checked) { el.checked = true; toggleCtx(id, true); } });
+    if (q.get("top") === "traffic") setTop("traffic");
+    (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) { id = CTX_ALIAS[id] || id; if (id === "vph") setTop("traffic"); var el = document.getElementById("cx-" + id); if (el && !el.checked) { el.checked = true; toggleCtx(id, true); } });
     // Every view is in the query string (Bryan, 2026-12-01): mode, d, ctx, block or corner, img, z/lat/lng.
     var hasZ = q.get("z") && isFinite(+q.get("z")) && isFinite(+q.get("lat")) && isFinite(+q.get("lng"));
     var bq = q.get("block"), cq = q.get("corner"), dq = +q.get("d") || dist;
@@ -711,9 +717,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 
   function buildCtx() {
     document.getElementById("ctx").innerHTML = CTX.map(function (c) {
-      var mk = c.id === "vph" ? "" : (c.mk || "");
-      return '<label id="lb-' + c.id + '"' + (c.bike ? ' style="display:none"' : "") + (c.id === "vph" ? ' class="sub-row"' : "") + '><input type="checkbox" id="cx-' + c.id + '"' + (c.id === "cmf" ? " checked" : "") + "><span>" + mk + '<span id="lt-' + c.id + '">' + esc(c.label) + "</span>" + (c.sub ? '<span class="sub" id="ls-' + c.id + '">' + esc(c.sub) + "</span>" : "") +
-        (c.id === "vph" ? '<span class="tkey" id="tkey" hidden></span>' : "") + "</span></label>";
+      var mk = c.mk || "";
+      return '<label id="lb-' + c.id + '"' + (c.bike ? ' style="display:none"' : "") + '><input type="checkbox" id="cx-' + c.id + '"' + "><span>" + mk + '<span id="lt-' + c.id + '">' + esc(c.label) + "</span>" + (c.sub ? '<span class="sub" id="ls-' + c.id + '">' + esc(c.sub) + "</span>" : "") +
+        "</span></label>";
     }).join("");
     CTX.forEach(function (c) { document.getElementById("cx-" + c.id).addEventListener("change", function (e) { toggleCtx(c.id, e.target.checked); writeUrl(); }); });
     trafficKey();
@@ -759,16 +765,19 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // Older links' ids: ksi folds into inj; mph into the traffic view.
   var CTX_ALIAS = { ksi: "inj", mph: "vph" };
   function trafficLayer() {
-    // Cars an hour as one sequential blue ramp (lightness carries the order), speed as the line's width.
+    // Cars an hour as ColorBrewer's sequential Greens (lightness carries the order), speed as the line's width. Green is
+    // a hue neither the purple injuries nor the PuOr comfort scale uses (Bryan, 2026-12-06: "Show traffic and speed in a
+    // different color brewer color scale than injuries so the two are clearly separated"); under deuteranopia and
+    // protanopia the greens fall to olive and the purples to blue, still apart, and the ramp keeps its lightness order.
     map.addLayer({ id: "vph", type: "line", source: "walk", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: {
-      "line-color": ["interpolate", ["linear"], ["get", "vph"], 0, "#d6e4f2", 150, "#a9c6e3", 400, "#6d9fcd", 800, "#3a73b0", 1500, "#1a4a85", 2500, "#0b2a55"],
+      "line-color": ["interpolate", ["linear"], ["get", "vph"], 0, "#c7e9c0", 150, "#a1d99b", 400, "#74c476", 800, "#41ab5d", 1500, "#238b45", 2500, "#005a32"],
       "line-width": ["interpolate", ["linear"], ["zoom"],
         11, ["interpolate", ["linear"], ["get", "mph"], 10, 0.6, 20, 1.1, 30, 2.4, 40, 3.8],
         15, ["interpolate", ["linear"], ["get", "mph"], 10, 1.5, 20, 3, 30, 6.5, 40, 10]] } });
   }
   function trafficKey() {
     var el = document.getElementById("tkey"); if (!el) return;
-    el.innerHTML = '<span>Colour: cars an hour</span>' + [["#d6e4f2", "0"], ["#6d9fcd", "400"], ["#1a4a85", "1,500+"]].map(function (x) { return '<i style="background:' + x[0] + '"></i>' + x[1]; }).join(" ") +
+    el.innerHTML = '<span>Colour: cars an hour</span>' + [["#c7e9c0", "0"], ["#74c476", "400"], ["#238b45", "1,500+"]].map(function (x) { return '<i style="background:' + x[0] + '"></i>' + x[1]; }).join(" ") +
       '<span style="margin-left:6px">Width: mph</span>' + [[1.5, "15"], [4, "25"], [7, "35"]].map(function (x) { return '<b style="height:' + x[0] + 'px"></b>' + x[1]; }).join(" ");
   }
   function bikeNetworkLayer() {
@@ -810,9 +819,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
   // Comfort, traffic and speed, or neither, on top of the HIN and injuries.
   function setTop(t) {
-    topLay = t === "traffic" || t === "none" ? t : "comfort";
-    document.getElementById("cx-cmf").checked = topLay === "comfort";
-    document.getElementById("cx-vph").checked = topLay === "traffic";
+    topLay = t === "traffic" ? t : "comfort";
+    [].forEach.call(document.querySelectorAll("#top button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-top") === topLay ? "true" : "false"); });
     document.getElementById("tkey").hidden = topLay !== "traffic";
     document.querySelector(".keys").classList.toggle("no-cmf", topLay !== "comfort");
     vis("vph", topLay === "traffic");
@@ -842,8 +850,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function toggleCtx(id, on) {
     id = CTX_ALIAS[id] || id;
     if (id === "bci") return vis("bci", on && mode === "bike");
-    if (id === "cmf") return setTop(on ? "comfort" : topLay === "comfort" ? "none" : topLay);
-    if (id === "vph") return setTop(on ? "traffic" : topLay === "traffic" ? "none" : topLay);
+    if (id === "cmf") return;
+    if (id === "vph") return on ? setTop("traffic") : null;
     if (id === "fac") return vis("fac", on && mode === "bike");
     loadCtx().then(function () { vis(id, on); if (id === "inj") { vis("inj-heat", on); vis("inj-halo", on); } });
   }
@@ -1261,6 +1269,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   document.getElementById("about-close").addEventListener("click", function () { document.getElementById("about").close(); });
   document.getElementById("m-walk").addEventListener("click", function () { setMode("walk"); });
   document.getElementById("m-bike").addEventListener("click", function () { setMode("bike"); });
+  [].forEach.call(document.querySelectorAll("#top button"), function (b) { b.addEventListener("click", function () { setTop(b.getAttribute("data-top")); writeUrl(); }); });
   var ds = document.getElementById("dist");
   for (var n = 1; n <= 11; n++) ds.insertAdjacentHTML("beforeend", '<option value="' + n + '">District ' + n + "</option>");
   ds.addEventListener("change", function () { setDist(+ds.value, true); });
@@ -1365,7 +1374,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var lq = st.lay === "streets" || st.lay === "corners" ? st.lay : "both";
     if (lq !== lay) { lay = lq; layButtons(lq); }
     setMode(st.mode === "bike" ? "bike" : "walk");
-    // The comfort scores are on unless a step asks for traffic (ctx "vph") or top: "none"; the other layers by ctx id.
+    // The comfort scores are on unless a step asks for traffic (ctx "vph" or top: "traffic"); the other layers by ctx id.
     var want = (st.ctx || []).map(function (id) { return CTX_ALIAS[id] || id; });
     setTop(st.top || (want.indexOf("vph") >= 0 ? "traffic" : "comfort"));
     CTX.forEach(function (c) {

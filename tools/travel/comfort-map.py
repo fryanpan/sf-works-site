@@ -65,7 +65,8 @@ days. With no token, the photos the last build wrote are carried over unchanged 
 fetched. --no-mapillary skips it, and the page then links to Mapillary's viewer at the spot.
 
 Checks (a failure exits 1 and leaves the old files): every block has a walking share in 0..1; every ridden block's
-direction fractions sum to 1; the bike share is in 0..1; at least 1,000 corners scored for walking; the injury count
+direction fractions sum to 1; the bike share is in 0..1 and no biking share, block or corner, in any period, is above
+comfort.CAR_FREE_BIKE_SHARE; at least 1,000 corners scored for walking; the injury count
 within 2% of the sources' own totals for the same dates; HIN lines non-empty. Idempotent: no run date is written,
 floats are rounded and keys sorted.
 """
@@ -103,6 +104,7 @@ TYPES = ["flex", "rigid", "paint", "paint_busy", "slow", "shared"]
 TYPE_LABEL = {"flex": "Separated lane (flex posts)", "rigid": "Path or hard barrier", "paint": "Painted lane",
               "paint_busy": "Painted lane on an arterial", "slow": "Slow Street, no lane", "shared": "No lane, sharing with cars"}
 FAC_LABEL = {"rigid": "Class I path", "flex": "Class IV separated lane", "lane": "Class II painted lane", None: "no lane"}
+BIKE_CAP = 0.81   # lib/comfort.py CAR_FREE_BIKE_SHARE, the ceiling on every biking share; tests check the two agree
 CLS_LABEL = {0: "other", 1: "freeway", 2: "major arterial", 3: "arterial", 4: "collector", 5: "residential", 6: "freeway ramp"}
 
 
@@ -526,8 +528,13 @@ def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None):
     block arriving (legs: the blocks at p) takes the lowest share of riding straight across a street there, as the
     corner panel's rows give it; an arrival with no straight-through move (turn_moves() lists no "T" from it, as on
     the stem of a T) takes the lowest share of its left turns (left_turns()) instead. A crossing where the street
-    crossed stops counts as comfortable (1.0), as the trip layer counts it. The corner is the lowest over its
-    arrivals; None where none is scored."""
+    crossed stops scores comfort.CAR_FREE_BIKE_SHARE (81%), the ceiling on every biking share: about 20% of people
+    won't bike at all, so no crossing beats a car-free street (Bryan, 2026-12-06). The trip layer charges such a
+    crossing nothing, which comes to the same, since a trip's score is its lowest element and every block it rides is
+    held to the same 81%. The corner is the lowest over its arrivals; None where none is scored."""
+    if str(ROOT / "lib") not in sys.path:
+        sys.path.insert(0, str(ROOT / "lib"))
+    import comfort
     ix = _turn_index(turns, lefts)
     best = None
     for j in legs:
@@ -544,7 +551,7 @@ def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None):
                 x = net.crossing("bike", j, p, tuple(g)) or {}
                 sh = x.get("share")
                 if sh is None and x.get("control") == "stop":
-                    sh = 1.0
+                    sh = comfort.CAR_FREE_BIKE_SHARE
                 if sh is not None:
                     vals.append(sh)
         else:
@@ -1261,6 +1268,14 @@ def checks(d):
             bad.append("period %s: biking parts differ from the default's" % pid)
         if any(v is not None and not 0 <= v <= 1000 for x in ps["bike"] if x for v in x):
             bad.append("period %s: a bike share out of range" % pid)
+    top = round(BIKE_CAP * 1000)   # comfort.CAR_FREE_BIKE_SHARE, x10 as the files hold it
+    over = [v for parts in b["bike"] if parts for _f, _t, v in parts if v is not None and v > top]
+    over += [v for v in d["corners"]["bike"] if v is not None and v > top]
+    for ps in d.get("periods", {}).values():
+        over += [v for x in ps["bike"] if x for v in x if v is not None and v > top]
+        over += [v for v in ps["cb"] if v is not None and v > top]
+    if over:
+        bad.append("%d biking shares above the car-free street's %d (max %d)" % (len(over), top, max(over)))
     am = d.get("periods", {}).get(d["meta"].get("period_default"))
     if am is not None and (am["walk"] != b["walk"] or am["cw"] != d["corners"]["walk"] or am["cb"] != d["corners"]["bike"]
                            or [[q[2] for q in x] if x else None for x in b["bike"]] != am["bike"]):

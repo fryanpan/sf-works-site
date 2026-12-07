@@ -26,6 +26,7 @@ import { CDN, JS_SRI, CSS_SRI, inlineJson } from "./maplibre.mjs";
 import { CROWD_COLORS, PEAKS, PEAK_DEFAULT, peak } from "./muni-peak-maps.mjs";
 
 const FILE = nodePath.join(import.meta.dirname, "..", "data", "muni-crowded-commutes.json");
+const AREAS = nodePath.join(import.meta.dirname, "..", "data", "muni-area-planner");
 /** The file, read per call so a dev server shows a rebuilt one on reload. */
 export const crowdedCommutes = () => JSON.parse(fs.readFileSync(FILE, "utf8"));
 /** The shade steps' lower edges (shares): under 20%, then every ten points to 60% and over. */
@@ -35,6 +36,31 @@ export const FEW = 100;
 /** A neighborhood whose transit commuters' bus minutes are under this share joined to a crowding figure is grey too:
  * its lines send too few readings (Treasure Island's 25) for a share to mean anything. */
 export const MIN_COVER = 0.5;
+
+/** Douglas-Peucker on one ring, as the Muni planner thins the same outlines (src/pages/transportation-muni-area-planner.mjs). */
+function thin(ring, tol) {
+  const keep = new Uint8Array(ring.length); keep[0] = keep[ring.length - 1] = 1;
+  const stack = [[0, ring.length - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop();
+    const [ax, ay] = ring[i], [bx, by] = ring[j], L = Math.hypot(bx - ax, by - ay);
+    let far = -1, at = -1;
+    for (let m = i + 1; m < j; m++) {
+      const off = L ? Math.abs((bx - ax) * (ay - ring[m][1]) - (ax - ring[m][0]) * (by - ay)) / L : Math.hypot(ring[m][0] - ax, ring[m][1] - ay);
+      if (off > far) { far = off; at = m; }
+    }
+    if (far > tol) { keep[at] = 1; stack.push([i, at], [at, j]); }
+  }
+  const out = ring.filter((_, k) => keep[k]);
+  return out.length >= 4 ? out : ring;
+}
+/** The 41 Analysis Neighborhoods' outlines the bubbles count in: the Muni planner's own area files (the same areas
+ * tools/muni/crowded-commutes.py assigns each block group to), thinned to about 60 ft so they go inside the page. */
+export function hoodOutlines() {
+  const B = JSON.parse(fs.readFileSync(nodePath.join(AREAS, "budget.json"), "utf8"));
+  return B.hoods.flatMap((h) => JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
+    .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])));
+}
 
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
 const pc = (v) => Math.round(100 * v);
@@ -98,7 +124,8 @@ export const SOURCES = [
   '<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA GTFS schedule</a>, routed with Conveyal R5',
 ];
 
-/** The figure: picker and key above, the map with its title on it, a caption under it. */
+/** The figure: picker and key above, the map with the citywide figure on it, a caption under it. The page puts the
+ * section heading above it (Bryan, 2026-12-07: "Make sure there's a title before this chart"). */
 export function crowdedCommutesMap(D = crowdedCommutes()) {
   const TM = TIMES();
   const labels = [`Under ${pc(CUTS[0])}%`, ...CUTS.map((c, i) => (i + 1 < CUTS.length ? `${pc(c)} to ${pc(CUTS[i + 1])}%` : `${pc(c)}%+`))];
@@ -114,12 +141,12 @@ export function crowdedCommutesMap(D = crowdedCommutes()) {
     ? `Each bubble is a neighborhood, sized by its SFUSD high schoolers with a Muni trip to school within twice the drive (${fmt(D.city.students)} of ${fmt(sch.placed)} citywide) and shaded by the share whose trip rides a bus at standing room or fuller, ${p.hours} on ${B.days} school days, ${day(B.first)} to ${day(B.last)}. We route each student to their own school by home ZIP (<a href="https://www.sfusd.edu/">SFUSD</a> 2025-26) and take the trip home on the same lines.`
     : `Each bubble is a neighborhood, sized by its residents who commute by transit and shaded by the share whose commute rides a bus at standing room or fuller at rush hour (<a href="${RUSH_SRC}">${p.hours}</a>), ${readings(D)}. We route each commute on Muni and take the trip home on the same lines.`}</span>`).join("");
   const data = { cuts: CUTS, colors: CROWD_COLORS, few: FEW, cover: MIN_COVER,
-    hoods: D.hoods.filter((h) => h.at && (h.riders > 0 || h.students > 0)).map((h) => [h.name, h.at, h.riders, h.am, h.pm, h.cover, h.students || 0, h.bell_am || [0, null], h.bell_pm || [0, null], h.scover]) };
+    hoods: D.hoods.filter((h) => h.at && (h.riders > 0 || h.students > 0)).map((h) => [h.name, h.at, h.riders, h.am, h.pm, h.cover, h.students || 0, h.bell_am || [0, null], h.bell_pm || [0, null], h.scover]), outlines: hoodOutlines() };
 
   return `<figure class="muni-fig mu-cc" data-pk="${PEAK_DEFAULT}">
 <div class="mu-peak-top">${picker}${key}</div>
 <div class="mu-cc-wrap">
-<div class="map-title mu-cc-title"><div class="map-title-row"><h4 id="crowd-commutes">Who has crowded commutes</h4></div><p>${TM.map((p) => cityLine(D.city, p)).join("")}</p></div>
+<div class="map-title mu-cc-title"><p>${TM.map((p) => cityLine(D.city, p)).join("")}</p></div>
 <div class="mu-cc-map glmap" role="img" aria-label="Map of San Francisco's neighborhoods: a bubble for each, sized by its residents who commute by transit, or its high schoolers at the school bell, and shaded by the share whose trip has a bus at standing room or fuller"></div>
 </div>
 <figcaption class="key-line">${cap}</figcaption>
@@ -130,7 +157,7 @@ ${namedLines()}
 
 export const CROWDED_COMMUTES_CSS = `<style>
 .mu-cc-wrap { position: relative; }
-.mu-cc-map { height: 520px; border: 1px solid var(--rule); }
+.mu-cc-map { height: 620px; border: 1px solid var(--rule); }
 .mu-cc .mu-peak-key i.dot { width: 11px; height: 11px; border-radius: 50%; }
 .mu-cc .map-title { right: 52px; }
 .mu-cc .map-title h4 { font: 700 21px/1.15 Archivo, system-ui, sans-serif; margin: 0; text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff, 0 0 12px rgba(255,255,255,0.9); scroll-margin-top: 56px; }
@@ -191,12 +218,18 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
     if (!window.sfMap) { el.textContent = "The map didn't load."; return; }
     var lons = D.hoods.map(function (h) { return h[1][0]; }), lats = D.hoods.map(function (h) { return h[1][1]; });
     var bounds = [[Math.min.apply(null, lons) - 0.01, Math.min.apply(null, lats) - 0.01], [Math.max.apply(null, lons) + 0.01, Math.max.apply(null, lats) + 0.01]];
-    var pad = function () { var p = el.clientWidth < 500 ? 16 : 36; return { top: p + (el.clientWidth < 500 ? 56 : 64), bottom: p, left: p, right: p }; };
+    // a thin margin, and room on top for the one-line citywide figure, so the city fills the frame (Bryan, 2026-12-07:
+    // "Map should zoom in more by default")
+    var pad = function () { var p = el.clientWidth < 500 ? 10 : 18; return { top: p + (el.clientWidth < 500 ? 40 : 24), bottom: p, left: p, right: p }; };
     map = sfMap.create(el, { bounds: bounds, padding: pad });
     if (!map) return;
     pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "260px" });
     var R = ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.3, ["sqrt", ["get", "n"]]], 14, ["*", 1.3, ["sqrt", ["get", "n"]]]];
     map.on("load", function () {
+      // each neighborhood's outline, thin and grey under the bubbles (Bryan, 2026-12-07: "outline the neighborhood
+      // boundaries around each bubble")
+      map.addSource("cc-hood", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: D.outlines } } });
+      map.addLayer({ id: "cc-hood", type: "line", source: "cc-hood", paint: { "line-color": "#8a929c", "line-width": 1, "line-opacity": 0.7 } }, sfMap.under(map));
       map.addSource("cc", { type: "geojson", data: features(fig.getAttribute("data-pk")) });
       map.addLayer({ id: "cc", type: "circle", source: "cc", layout: { "circle-sort-key": ["-", 0, ["get", "n"]] },
         paint: { "circle-radius": R, "circle-color": ["get", "fill"], "circle-opacity": 0.9, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2 } }, sfMap.under(map));

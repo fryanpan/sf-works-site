@@ -266,7 +266,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   <p>The layers stack in the order listed, each drawn over the one before: the High Injury Network, then injuries to people using the mode picked, then the comfort scores.</p>
   <ul>
     <li>High Injury Network: SFMTA's 2024 network, a wide grey band under the streets, so the comfort colour runs inside it.</li>
-    <li>Injuries: people walking (or biking, on the biking map) injured from 2021 to the newest police report, DataSF nwes-mmgh via the Street Safety map's reads. A purple density shading under the streets at city zoom; from about zoom 15 each person is a ring over the map, filled for someone killed or severely injured.</li>
+    <li>Injuries: people walking (or biking, on the biking map) injured from 2021 to the newest police report, DataSF nwes-mmgh via the Street Safety map's reads. A blue density shading under the streets at city zoom; from about zoom 15 each person is a ring over the map, filled for someone killed or severely injured.</li>
     <li>Comfort scores: the blocks and corners described above.</li>
     <li>Traffic and speed, in place of the comfort scores: the average hour's traffic for the time of day picked as a colour (darker is more cars) and its speed as the line's width. SFMTA Corridor Counts mean speed where counted, else estimated from the limit.</li>
     <li>All-ages bike network: Class I paths, Class IV separated lanes and Slow Streets, from the bikeway data the scores use, drawn as two pink lines either side of the street.</li>
@@ -327,8 +327,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // The layers, in stacking order (the layer stack, below buildCtx()): ids are the URL's ctx keys, kept from the older list where the
   // layer is the same thing ("fac" is the bike network, "vph" the traffic view) so old links and the story still work.
   var CTX = [
-    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#00b5d8;height:9px"></span>' },
-    { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#807dba,#3f007d);height:9px"></span>' },
+    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#1a1a1a;height:9px;box-shadow:0 0 0 1px #fff,0 0 0 2px #c9c9c9"></span>' },
+    { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#c6dbef,#6baed6,#08306b);height:9px"></span>' },
     { id: "fac", label: "All-ages bike network", bike: true, sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
   ];
@@ -845,15 +845,15 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.addLayer({ id: "inj-heat", type: "heatmap", source: "inj", maxzoom: 15.4, layout: { visibility: "none" }, paint: {
       "heatmap-weight": ["case", ["<=", ["get", "l"], 1], 3, 1], "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 15, 1.2],
       "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 11, 5, 15, 14], "heatmap-opacity": HEAT_FADE,
-      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(218,218,235,0)", 0.15, "rgba(188,189,220,0.6)", 0.4, "#9e9ac8", 0.7, "#6a51a3", 1, "#3f007d"] } }, "vph");
+      "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(198,219,239,0)", 0.15, "rgba(158,202,225,0.6)", 0.4, "#6baed6", 0.7, "#2171b5", 1, "#08306b"] } }, "vph");
     map.addLayer({ id: "inj-halo", type: "circle", source: "inj", minzoom: 13.9, layout: { visibility: "none" }, paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 3.5, 2.6], 17, ["case", ["<=", ["get", "l"], 1], 6, 4.5]],
       "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ffffff", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 2.6, 17, 3.4],
       "circle-opacity": DOT_FADE(0.95), "circle-stroke-opacity": DOT_FADE(0.95) } }, "moves-halo");
     map.addLayer({ id: "inj", type: "circle", source: "inj", minzoom: 13.9, layout: { visibility: "none" }, paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, ["case", ["<=", ["get", "l"], 1], 3.5, 2.6], 17, ["case", ["<=", ["get", "l"], 1], 6, 4.5]],
-      "circle-color": ["case", ["<=", ["get", "l"], 1], "#3f007d", "rgba(0,0,0,0)"],
-      "circle-stroke-color": "#3f007d", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 1.1, 17, 1.6],
+      "circle-color": ["case", ["<=", ["get", "l"], 1], "#08306b", "rgba(0,0,0,0)"],
+      "circle-stroke-color": "#08306b", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 14, 1.1, 17, 1.6],
       "circle-opacity": DOT_FADE(0.95), "circle-stroke-opacity": DOT_FADE(0.95) } }, "moves-halo");
     injuryMode();
   }
@@ -881,11 +881,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       var inj = x.injuries;
       map.addSource("hin", { type: "geojson", data: sfMap.collection(sfMap.features(sfMap.decode(x.hin))) });
       map.addSource("sig", { type: "geojson", data: sfMap.collection(sfMap.points(x.signals).map(function (p) { return { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } }; })) });
-      // the HIN: a wide opaque saturated cyan band under everything, 1.5 times its old width (Bryan, 2026-12-06: "HIN is too
-      // subtle. Pick a different more saturated high contrast colour vs. the background that's out of the range of the
-      // other items": no other layer is cyan; the comfort scale is orange and purple, injuries purple, traffic green,
-      // the bike network pink) (opaque, so overlapping pieces don't bead at the joints), so the line on top keeps its colour (a casing)
-      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#00b5d8", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 7.5, 13, 12, 15, 21, 17, 36] } }, "vph");
+      // the HIN: a wide opaque near-black band under everything, 1.5 times its old width, with a thin white edge so it
+      // reads on the grey base map (Bryan, 2026-12-06: "HIN is too subtle. Pick a different more saturated high contrast
+      // colour vs. the background that's out of the range of the other items"; no other layer is black: the comfort
+      // scale is orange and purple, injuries blue, traffic green, the bike network pink). Opaque, so overlapping pieces
+      // don't bead at the joints, and the comfort line on top keeps its colour (a casing).
+      var HIN_W = [11, 7.5, 13, 12, 15, 21, 17, 36];
+      map.addLayer({ id: "hin-edge", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W.map(function (v, k) { return k % 2 ? v + 3 : v; })) } }, "vph");
+      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1a1a1a", "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W) } }, "vph");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");
       injuryLayers(inj);
       setSub("inj", inj.from.slice(0, 4) + " to " + inj.to.slice(0, 7));
@@ -904,7 +907,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (id === "cmf") return;
     if (id === "vph") return on ? setTop("traffic") : null;
     if (id === "fac") return vis("fac", on && mode === "bike");
-    loadCtx().then(function () { vis(id, on); if (id === "inj") { vis("inj-heat", on); vis("inj-halo", on); } });
+    loadCtx().then(function () { vis(id, on); if (id === "hin") vis("hin-edge", on); if (id === "inj") { vis("inj-heat", on); vis("inj-halo", on); } });
   }
 
   // ---- intersections against streets: the Corners first style and Advanced (Bryan, 2026-12-06: "give me advanced

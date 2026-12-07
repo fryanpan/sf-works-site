@@ -8,7 +8,7 @@
 //
 //   node site/tests/muni-crowd-direction-test.mjs
 //
-// Part of `npm run check` in site/.
+// Part of `npm run check` in site/, through tests/muni-overview-maps-test.mjs.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";

@@ -128,3 +128,7 @@ console.log("muni-overview-maps-test: scale ok");
   assert.equal(PEAKS.length, 2);
 }
 console.log("muni-overview-maps-test: peaks ok");
+
+// The Crowding section's other figure, the crowding-by-hour chart, counts each line's busier direction
+// (tests/muni-crowd-direction-test.mjs), run from here so `npm run check` carries it.
+await import("./muni-crowd-direction-test.mjs");

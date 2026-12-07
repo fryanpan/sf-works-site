@@ -116,7 +116,7 @@ function expected(st) {
 const ONLY_MOTION = process.argv.includes("--motion");
 const browser = await chromium.launch();
 try {
-  for (const [w, h] of ONLY_MOTION ? [] : [[1366, 768], [390, 844]]) {
+  for (const [w, h] of ONLY_MOTION ? [] : [[1366, 768], [1180, 820], [390, 844]]) {
     // Reduced motion: the map jumps rather than flies, and the words swap at once, so each step settles quickly.
     const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
     const errors = [];
@@ -135,7 +135,7 @@ try {
       await page.evaluate((i) => {
         // To the step's start, where the doc snaps.
         const step = document.querySelectorAll(".ms-step")[i], sc = document.querySelector(".prose");
-        sc.scrollTop += step.getBoundingClientRect().top - (sc.getBoundingClientRect().top + parseFloat(getComputedStyle(sc).paddingTop));
+        sc.scrollTop += step.getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0);
       }, i);
       await page.waitForTimeout(700);
       const at = await page.evaluate(() => {
@@ -148,7 +148,7 @@ try {
           text: showing.length ? showing[0].t.textContent.replace(/\s+/g, " ").trim() : "",
           box: box(document.querySelector(".ms-box")),
           graphic: box(document.querySelector(".ms-graphic")),
-          view: { top: box(sc).top + parseFloat(cs.paddingTop), bottom: box(sc).bottom },
+          view: { top: box(sc).top + 0, bottom: box(sc).bottom },
           vw: document.documentElement.clientWidth,
           scrollWidth: document.documentElement.scrollWidth,
         };
@@ -168,13 +168,31 @@ try {
       check(want.every((id) => got[id] > 0), `${w}: step ${n}: the map draws ${want.join(", ")} (${JSON.stringify(got)})`);
       check(Math.abs(at.graphic.top - at.view.top) <= 2 && Math.abs(at.graphic.bottom - at.view.bottom) <= 2, `${w}: step ${n}: the map is pinned and fills the column`);
       check(at.scrollWidth <= at.vw, `${w}: step ${n}: nothing is wider than the screen`);
+      // A district step frames the whole district, clear of the words, with its outline drawn (Bryan, 2026-12-07:
+      // "I want D3 to fit on screen with a boundary").
+      if (steps[i].state.d) {
+        const d = steps[i].state.d;
+        const fr = await page.evaluate(() => { const r = document.querySelector(".ms-graphic iframe").getBoundingClientRect(); return { left: r.left, top: r.top }; });
+        const dist = await frame().evaluate((d) => {
+          const map = document.getElementById("map").sfGL;
+          let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+          const walk = (c) => { if (typeof c[0] === "number") { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); y0 = Math.min(y0, c[1]); y1 = Math.max(y1, c[1]); } else c.forEach(walk); };
+          map.querySourceFeatures("dist").filter((f) => f.properties.k === "d" && f.properties.n === d).forEach((f) => walk(f.geometry.coordinates));
+          const a = map.project([x0, y1]), b = map.project([x1, y0]);
+          return { left: a.x, top: a.y, right: b.x, bottom: b.y, line: map.getLayoutProperty("dist-line", "visibility") !== "none" ? map.queryRenderedFeatures({ layers: ["dist-line"] }).length : 0 };
+        }, d);
+        const r = { left: dist.left + fr.left, top: dist.top + fr.top, right: dist.right + fr.left, bottom: dist.bottom + fr.top };
+        const clear = r.right <= at.box.left || r.left >= at.box.right || r.bottom <= at.box.top || r.top >= at.box.bottom;
+        const inside = r.left >= at.graphic.left - 1 && r.right <= at.graphic.right + 1 && r.top >= at.graphic.top - 1 && r.bottom <= at.graphic.bottom + 1;
+        check(inside && clear && dist.line > 0, `${w}: step ${n}: District ${d} fits on the map, clear of the words, with its outline drawn (${JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)])))}, words ${JSON.stringify(Object.fromEntries(Object.entries(at.box).map(([k, v]) => [k, Math.round(v)])))}, outline ${dist.line})`);
+      }
     }
     // Scrolling past a step is hard (Bryan, 2026-12-07: "Scrolling past a section is too easy"): the doc snaps, with
     // one snap point per step, each step is at least 1.5 heights of the view, and one hard fling from a step lands on
     // the next step's start rather than past it. And the map is big (Bryan, same day: "The map is too small").
     const snap = await page.evaluate(() => {
       const sc = document.querySelector(".prose"), cs = getComputedStyle(sc);
-      const view = sc.clientHeight - parseFloat(cs.paddingTop);
+      const view = sc.clientHeight - 0;
       const st = [...document.querySelectorAll(".ms-step")];
       const g = document.querySelector(".ms-graphic").getBoundingClientRect();
       return {
@@ -183,17 +201,19 @@ try {
         stops: st.filter((s) => getComputedStyle(s).scrollSnapStop === "always").length,
         minH: Math.min(...st.map((s) => s.getBoundingClientRect().height)) / view,
         mapShare: (g.width * g.height) / (innerWidth * innerHeight),
+        belowHeader: (g.width * g.height) / (innerWidth * (innerHeight - sc.getBoundingClientRect().top)),
       };
     });
     check(/y/.test(snap.type) && snap.points === steps.length && snap.stops === steps.length, `${w}: the doc snaps once per step (${snap.points} snap points, ${snap.stops} stops, ${steps.length} steps, snap type "${snap.type}")`);
     check(snap.minH >= 1.5, `${w}: each step is at least 1.5 heights of the view (shortest ${snap.minH.toFixed(2)})`);
+    check(snap.belowHeader >= 0.9, `${w}: the map covers at least 90% of the screen below the header (${(snap.belowHeader * 100).toFixed(0)}%)`);
     if (w === 1366) {
       check(snap.mapShare >= 0.7, `${w}: the map is at least 70% of the screen (${(snap.mapShare * 100).toFixed(0)}%)`);
       // One fling from step 2's start, a wheel turn of two and a half steps, ends on step 3.
       const from = 1;
       await page.evaluate((i) => {
         const sc = document.querySelector(".prose"), cs = getComputedStyle(sc);
-        sc.scrollTop += document.querySelectorAll(".ms-step")[i].getBoundingClientRect().top - (sc.getBoundingClientRect().top + parseFloat(cs.paddingTop));
+        sc.scrollTop += document.querySelectorAll(".ms-step")[i].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0);
       }, from);
       await page.waitForTimeout(600);
       const stepH = await page.evaluate(() => document.querySelector(".ms-step").getBoundingClientRect().height);
@@ -201,7 +221,7 @@ try {
       await page.mouse.wheel(0, Math.round(stepH * 2.5));
       await page.waitForTimeout(1500);
       const land = await page.evaluate(() => {
-        const sc = document.querySelector(".prose"), cs = getComputedStyle(sc), top = sc.getBoundingClientRect().top + parseFloat(cs.paddingTop);
+        const sc = document.querySelector(".prose"), cs = getComputedStyle(sc), top = sc.getBoundingClientRect().top + 0;
         const st = [...document.querySelectorAll(".ms-step")];
         return {
           on: st.findIndex((s) => Math.abs(s.getBoundingClientRect().top - top) <= 2),
@@ -209,6 +229,42 @@ try {
         };
       });
       check(land.on === from + 1 && land.active === from + 1, `${w}: a fast scroll from step ${from + 1} lands on step ${from + 2}, not past it (landed on ${land.on + 1}, active ${land.active + 1})`);
+    }
+    // Previous, next and Exit on the card (Bryan, 2026-12-07: "give me a next/prev arrow and exit link on the text
+    // card ... Exit takes you to right after the story").
+    {
+      const where = () => page.evaluate(() => {
+        const sc = document.querySelector(".prose"), top = sc.getBoundingClientRect().top + 0;
+        const st = [...document.querySelectorAll(".ms-step")];
+        const vis = (s) => { const e = document.querySelector(s); return !!e && getComputedStyle(e).visibility === "visible" && e.getClientRects().length > 0; };
+        const below = [...document.querySelectorAll(".filler")].pop();
+        return {
+          on: st.findIndex((s) => Math.abs(s.getBoundingClientRect().top - top) <= 2),
+          active: st.findIndex((s) => s.classList.contains("is-active")),
+          prev: vis(".ms-prev"), next: vis(".ms-next"),
+          belowAt: Math.round(below.getBoundingClientRect().top - top),
+          storyEnd: Math.round(document.querySelector(".ms").getBoundingClientRect().bottom - top),
+          labels: [...document.querySelectorAll(".ms-nav button, .ms-nav a")].every((b) => b.getAttribute("aria-label")),
+        };
+      });
+      await page.evaluate(() => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelectorAll(".ms-step")[0].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0); });
+      await page.waitForTimeout(700);
+      let at = await where();
+      check(at.active === 0 && !at.prev && at.next && at.labels, `${w}: on step 1 the card shows next and no previous, each button labelled (${JSON.stringify(at)})`);
+      await page.click(".ms-next"); await page.waitForTimeout(900);
+      at = await where();
+      check(at.on === 1 && at.active === 1 && at.prev, `${w}: next scrolls to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
+      await page.click(".ms-next"); await page.waitForTimeout(900);
+      await page.click(".ms-prev"); await page.waitForTimeout(900);
+      at = await where();
+      check(at.on === 1 && at.active === 1, `${w}: previous scrolls back to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
+      await page.evaluate((n) => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelectorAll(".ms-step")[n].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0); }, steps.length - 1);
+      await page.waitForTimeout(700);
+      at = await where();
+      check(at.active === steps.length - 1 && !at.next && at.prev, `${w}: on the last step the card shows previous and no next`);
+      await page.click(".ms-exit"); await page.waitForTimeout(900);
+      at = await where();
+      check(Math.abs(at.belowAt) <= 2 && at.storyEnd <= 2, `${w}: Exit scrolls to the text right after the story (its top ${at.belowAt}px from the view's top, story ends at ${at.storyEnd}px)`);
     }
     check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);
     await page.close();
@@ -247,7 +303,7 @@ try {
         await frame.evaluate(() => { window.__frames = []; });
         await page.evaluate((i) => {
           const step = document.querySelectorAll(".ms-step")[i], sc = document.querySelector(".prose");
-          sc.scrollTop += step.getBoundingClientRect().top - (sc.getBoundingClientRect().top + parseFloat(getComputedStyle(sc).paddingTop));
+          sc.scrollTop += step.getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0);
         }, i);
         await page.waitForTimeout(2600);   // the flight is 1400ms and the fades 400ms
         const fr = await frame.evaluate(() => window.__frames.slice());

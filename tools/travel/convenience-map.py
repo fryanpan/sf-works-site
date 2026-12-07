@@ -1079,11 +1079,26 @@ def path_levels(pred, rows=None, cols=None, lev=None, index=None, free=None):
         P = PP
 
 
-def nearest_min(net, w, mask, sources_min, limit, corner_ok, levels=False):
+def path_roots(pred, free):
+    """Per vertex of a search's predecessor tree, the vertex its path starts from: the one whose predecessor is free
+    (nearest_min()'s virtual source), or the vertex itself where nothing was reached. Pointer jumping, as
+    path_levels()."""
+    import numpy as np
+    idx = np.arange(len(pred))
+    P = np.where((pred >= 0) & (pred != free), pred, idx).astype(np.int64)
+    while True:
+        PP = P[P]
+        if np.array_equal(PP, P):
+            return P
+        P = PP
+
+
+def nearest_min(net, w, mask, sources_min, limit, corner_ok, levels=False, roots=False):
     """Minutes from every corner to the nearest source corner in the direction of travel, edges weighted w (minutes)
     and kept where mask: residents-travel.nearest_any with the weights its own. sources_min {corner: minutes from the
     corner to the place}; corner_ok: corners where a trip needing no block counts (a home at the place's corner).
-    levels: also each corner's route's comfort level (path_levels(); the module comment above)."""
+    levels: also each corner's route's comfort level (path_levels(); the module comment above). roots (with levels):
+    also the source corner each corner's route reaches, -1 where none."""
     import numpy as np
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import dijkstra
@@ -1105,7 +1120,13 @@ def nearest_min(net, w, mask, sources_min, limit, corner_ok, levels=False):
     lv = path_levels(pr, index=net._rev_index, free=n)[:net.nn]
     d = d[:net.nn]
     own = at <= d
-    return np.minimum(d, at), np.where(own, np.maximum(net.corner_level, 0), lv)
+    out = (np.minimum(d, at), np.where(own, np.maximum(net.corner_level, 0), lv))
+    if not roots:
+        return out
+    rv = path_roots(pr, n)[:net.nn]
+    rc = np.where(pr[rv] == n, net.arrive[np.minimum(rv, len(net.arrive) - 1)], -1)
+    rc = np.where(np.isfinite(d), rc, -1)
+    return out + (np.where(own, np.arange(net.nn), rc),)
 
 
 BIKE_C_RULE = "tiers"   # recorded in routes.json, high.json, nth.json and assigned.json: bike_c is the 70% tier's ride
@@ -1137,25 +1158,27 @@ def tier_masks(net, r):
     return net.level >= r, net.corner_level >= r
 
 
-def tier_home_minutes(net, mode, r, src_ft, h, hg, levels=False):
+def tier_home_minutes(net, mode, r, src_ft, h, hg, levels=False, roots=False):
     """Minutes from each home (corner h, gap hg feet; or with WALK_EDGE_SNAP two columns of each, the two ends of the
     home's block, the shorter taken) to the nearest source corner (src_ft {corner: gap feet}) on tier r's edges, inf
-    where there's no route within 2 x LIMIT_MIN. levels: (minutes, each route's comfort level)."""
+    where there's no route within 2 x LIMIT_MIN. levels: (minutes, each route's comfort level); roots (with levels):
+    (minutes, levels, the source corner each route reaches, -1 where none)."""
     import numpy as np
     fast = SPEED[mode]
     mask, corner_ok = tier_masks(net, r)
     got = nearest_min(net, net.cost / fast, mask, {c: g / fast for c, g in src_ft.items()}, 2 * LIMIT_MIN, corner_ok,
-                      levels=levels)
-    d, lv = got if levels else (got, None)
+                      levels=levels, roots=roots and levels)
+    d, lv, rc = (got + (None,))[:3] if levels else (got, None, None)
     m = np.where(h >= 0, d[np.maximum(h, 0)] + hg / fast, np.inf)
     if not levels:
         return m.min(axis=1) if m.ndim == 2 else m
     L = lv[np.maximum(h, 0)]
+    R = None if rc is None else np.where(h >= 0, rc[np.maximum(h, 0)], -1)
     if m.ndim == 2:
         j = np.argmin(m, axis=1)
         r_ = np.arange(len(m))
-        return m[r_, j], L[r_, j]
-    return m, L
+        return (m[r_, j], L[r_, j]) if R is None else (m[r_, j], L[r_, j], R[r_, j])
+    return (m, L) if R is None else (m, L, R)
 
 
 _VJ = {}
@@ -1167,22 +1190,58 @@ def _variant_job(job):
     name, mode, r = job
     net = _VJ["nets"][mode]
     h, hg = _VJ["homes"][mode]
-    got = [tier_home_minutes(net, mode, r, src, h, hg, levels=True) for src in _VJ["srcs"][mode]]
-    return name, [m.astype(np.float32) for m, _l in got], [lv.astype(np.int16) for _m, lv in got]
+    got = [tier_home_minutes(net, mode, r, src, h, hg, levels=True, roots=True) for src in _VJ["srcs"][mode]]
+    return (name, [m.astype(np.float32) for m, _l, _r in got], [lv.astype(np.int16) for _m, lv, _r in got],
+            [rc.astype(np.int32) for _m, _l, rc in got])
 
 
-def run_variants(nets, homes, srcs, workers):
+def _place_job(job):
+    """A worker (forked, reading _VJ): every home's minutes to one place (its ends {corner: gap ft}) on any street."""
+    import numpy as np
+    mode, ends = job
+    h, hg = _VJ["homes"][mode]
+    return tier_home_minutes(_VJ["nets"][mode], mode, None, dict(ends), h, hg).astype(np.float32)
+
+
+def run_variants(nets, homes, srcs, workers, places=None):
     """{variant name: [minutes per home, per source set]} over variant_names(), the variants spread over workers
-    forked processes, and under LEVEL_KEY % name each route's comfort level, the same shape. srcs {mode: [src_ft, ...]}."""
+    forked processes, and under LEVEL_KEY % name each route's comfort level, the same shape. srcs {mode: [src_ft, ...]}.
+    Each tier's minutes are capped (DETOUR_CAP) against the shortest route to the place the tier's route reaches.
+    places {mode: [per source set, None for a set that is one place (a school), else [{corner: gap ft} per place]]};
+    without it every set is one place."""
     import concurrent.futures
     import multiprocessing
     _VJ.update(nets=nets, homes=homes, srcs=srcs)
-    out = {}
+    out, roots = {}, {}
     with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
-        for name, cols, lvs in pool.map(_variant_job, variant_names()):
+        for name, cols, lvs, rcs in pool.map(_variant_job, variant_names()):
             out[name] = cols
             out[LEVEL_KEY % name] = lvs
-    return cap_variants(out)
+            roots[name] = rcs
+        refs = {}
+        if places:
+            need, at = {}, {}   # the places some over-cap tier route reaches, each searched once per mode
+            for name, m, r in variant_names():
+                if r is None:
+                    continue
+                for j, pl in enumerate(places.get(m) or []):
+                    if pl is None:
+                        continue
+                    idx = place_index(pl, srcs[m][j])
+                    at[(name, j)] = idx
+                    for i in over_cap(out[name][j], out[m][j]):
+                        for p in idx.get(int(roots[name][j][i]), []):
+                            need.setdefault((m, tuple(sorted(pl[p].items()))), None)
+            keys = sorted(need)
+            for k, col in zip(keys, pool.map(_place_job, keys)):
+                need[k] = col
+            for (name, j), idx in at.items():
+                m = name.split("_t")[0]
+                pl = places[m][j]
+                dany = {p: need[(m, tuple(sorted(pl[p].items())))] for ps in idx.values() for p in ps
+                        if (m, tuple(sorted(pl[p].items()))) in need}
+                refs.setdefault(name, {})[j] = place_refs(out[name][j], out[m][j], roots[name][j], idx, dany)
+    return cap_variants(out, refs)
 
 
 LEVEL_KEY = "%s@level"   # run_variants()' key for a variant's route levels
@@ -1196,9 +1255,12 @@ LEVEL_KEY = "%s@level"   # run_variants()' key for a variant's route levels
 # MOST_CAP's is: feet, the bike's scaled by each block's hill factor, plus each corner's wait as the feet the mode
 # covers in that time; minutes are that cost over one flat speed, so the ratio of minutes is the ratio of cost. The
 # lock-up and start minutes (BIKE_START_MIN, BIKE_LOCK_MIN) are added at build, after this, so they don't dilute it.
-# For a trip to the nearest place of a kind, the shortest route is to the nearest place on any street (as MOST_CAP's
-# base is); for a commute pair, a school or the third-nearest place it is to that same place. Muni's walk legs take
-# the cap leg by leg (muni_walk()).
+# The shortest route is to the same place the tier's route reaches: for a trip to the nearest place of a kind, each
+# tier's search also returns the source corner its route ends at (path_roots()), and a route over the cap against
+# the nearest place is checked again against an any-street search to its own place (run_variants() places,
+# place_refs()), so a comfortable route that is direct to a farther store counts if it still passes the drive test.
+# A commute pair, a school and nth's per-place matrices are one place already. Muni's walk legs take the cap leg by
+# leg (muni_walk()).
 DETOUR_CAP = 1.25
 
 
@@ -1212,12 +1274,43 @@ def capped(tier, base, cap=DETOUR_CAP):
     return [t if t <= cap * b + 1e-6 else math.inf for t, b in zip(tier, base)]
 
 
-def cap_variants(cols):
-    """run_variants()' output with each tier's minutes capped (capped()) against its mode's any-street minutes to the
-    same source set, in place; the levels stay, and band_levels() reads a dropped route as None."""
+def over_cap(tier, base, cap=DETOUR_CAP):
+    """The homes whose tier minutes are finite and over cap x base."""
+    return [i for i, (t, b) in enumerate(zip(tier, base)) if math.isfinite(t) and t > cap * b + 1e-6]
+
+
+def place_index(pl, merged):
+    """{corner: [indexes into pl]}: for each source corner of a merged source set (merged {corner: gap ft}, the least
+    gap of the places there), the places (pl, [{corner: gap ft}]) that join it at that gap: the place a route ending
+    there reaches."""
+    out = {}
+    for p, ends in enumerate(pl):
+        for c, g in ends.items():
+            if c in merged and g <= merged[c] + 1e-6:
+                out.setdefault(c, []).append(p)
+    return out
+
+
+def place_refs(tier, base, roots, idx, dany, cap=DETOUR_CAP):
+    """Per home, the shortest route by the mode to the place its tier route reaches: base (the nearest place on any
+    street) where the tier route is within cap of it anyway (no place is nearer than base), else the least of dany
+    {place: minutes per home} over the places at the route's source corner (roots, place_index() idx)."""
+    ref = [float(b) for b in base]
+    for i in over_cap(tier, base, cap):
+        got = [float(dany[p][i]) for p in idx.get(int(roots[i]), []) if p in dany]
+        if got:
+            ref[i] = max(ref[i], min(got))
+    return ref
+
+
+def cap_variants(cols, refs=None):
+    """run_variants()' output with each tier's minutes capped (capped()) against the shortest route by the same mode to
+    the place the tier's route reaches, in place: refs {tier name: {source set: minutes per home}} where given, else
+    the mode's any-street minutes to the source set. The levels stay; band_levels() reads a dropped route as None."""
+    refs = refs or {}
     for name, m, r in variant_names():
         if r is not None:
-            cols[name] = [capped(t, b) for t, b in zip(cols[name], cols[m])]
+            cols[name] = [capped(t, refs.get(name, {}).get(j, b)) for j, (t, b) in enumerate(zip(cols[name], cols[m]))]
     return cols
 
 
@@ -1334,7 +1427,11 @@ def routes(workers=8):
     tr = np.array([row[hn[o]] for o, _w, _n in trips])
     tw = np.array([wn[w] for _o, w, _n in trips])
     out["work"]["pairs"] = [[o, w, n] for o, w, n in trips]
-    cols = run_variants(nets, homes, {m: [dict(places[k][m]) for k in PLACES] for m in ("walk", "bike")}, workers)
+    DT = dest_types()
+    per_place = {m: [[dict(e) for e in T["esnap"]([(x, y) for x, y, _f in DT[k]["points"]], m)] for k in PLACES]
+                 for m in ("walk", "bike")}   # each place's own ends, for DETOUR_CAP (run_variants())
+    cols = run_variants(nets, homes, {m: [dict(places[k][m]) for k in PLACES] for m in ("walk", "bike")}, workers,
+                        places=per_place)
     print("  places done (%.0fs)" % (time.time() - t0), flush=True)
     _VJ["work"] = (origins, tr, tw)
     wcols, wlev = {}, {}
@@ -1736,16 +1833,19 @@ def high_minutes(a):
     XP = {k: extra_pts(k) for k, _l in EXTRA}
     out["extra"] = {k: {} for k in XP}
     # one source set per school, then one per extra kind (all its points)
-    srcs = {}
+    srcs, per_place = {}, {}
     for m in ("walk", "bike"):
         srcs[m] = point_srcs(T, [(x, y) for _n, x, y in sch], m)
+        per_place[m] = [None] * len(sch)   # a school is one place
         for k in XP:
             msrc = {}
-            for e in point_srcs(T, [(x, y) for x, y, _n in XP[k]], m):
+            pl = point_srcs(T, [(x, y) for x, y, _n in XP[k]], m)
+            for e in pl:
                 for c, g in e.items():
                     msrc[c] = min(msrc.get(c, np.inf), g)
             srcs[m].append(msrc)
-    cols = run_variants(nets, homes, srcs, a.workers)
+            per_place[m].append(pl)
+    cols = run_variants(nets, homes, srcs, a.workers, places=per_place)
     print("  walk and bike done (%.0fs)" % (time.time() - t0), flush=True)
     ns, n = len(sch), len(recs)
     alias = {"walk": "walk", "walk_c": "walk_t%d" % COMFORT_PCT, "bike": "bike", "bike_c": "bike_t%d" % COMFORT_PCT}

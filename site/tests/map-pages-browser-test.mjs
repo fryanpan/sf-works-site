@@ -43,7 +43,7 @@
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
 // tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
-// runs the Street Safety layout checks alone). Needs Playwright's
+// runs the Street Safety layout checks alone; --map-titles runs the map title and Reset checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
 
 import http from "node:http";
@@ -60,6 +60,9 @@ const cm = await import("../src/pages/transportation-convenience-map.mjs");
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
 const safety = await import("../src/pages/transportation-street-safety.mjs");
 const sideStreet = await import("../src/pages/transportation-side-street-traffic.mjs");
+const roles = await import("../src/pages/transportation-street-roles.mjs");
+const planner = await import("../src/pages/transportation-muni-area-planner.mjs");
+const optimizer = await import("../src/pages/transportation-muni-optimizer.mjs");
 
 // -- the pages, served from memory -----------------------------------------------------------------------------
 const files = new Map();
@@ -70,6 +73,11 @@ for (const m of [cm, comfort, safety, sideStreet]) {
   for (const pg of await m.pages()) add(pg.path, pg.html, typeOf(pg.path));
 }
 add(safety.path + "/", safety.render(), "text/html; charset=utf-8");
+// the page-layout map tools whose title sits on the map: their pages, each map's data alongside
+for (const m of [roles, planner, optimizer]) {
+  add(m.path + "/", await m.render(), "text/html; charset=utf-8");
+  for (const pg of await m.pages()) add(pg.path, pg.html ?? pg.body ?? pg.content, typeOf(pg.path));
+}
 for (const pg of safety.pages()) if (!pg.path.startsWith(safety.path + "/view/")) add(pg.path, pg.html ?? pg.body ?? pg.content, typeOf(pg.path));
 // the route view: the published page with the route files switched on (or, with routes.json, switched to the real
 // build's), stamped as the fixture's version.json is
@@ -542,6 +550,8 @@ async function safetyLayout(browser, prof) {
 
 const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
+const ONLY_TITLES = process.argv.includes("--map-titles"); // the map title and Reset checks alone, in Chromium
+if (ONLY_TITLES) process.argv.splice(process.argv.indexOf("--map-titles"), 1, "chromium");
 // OKLab of a CSS rgb() colour: okLab gives [L, a, b], okL its lightness and okH its hue in degrees
 function okLab(css) {
   const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -680,9 +690,12 @@ async function comfortStreetView(browser, prof) {
 // elsewhere, move the 'Walking and Biking Comfort Map' to the top of the map -- make that standard for all maps to put
 // the title bigger and in the map itself"): on every full-screen map tool, at a laptop's and a phone's size, the h1
 // sits inside the map's box, Share sits beside it, nothing stands to the right of the map, and the h1 is at least
-// 20 px on a laptop.
+// 20 px on a laptop. The page-layout map tools (Street Roles, the Muni planner by budget and Upgrade a Bus Line) keep
+// their columns of figures beside the map, so for them only the title's place is checked.
+// And on each of them the map's Reset button shows whole: inside the map and the window, its word not cut off (the
+// Rush-Hour Traffic map's Reset was clipped at the right edge, a button narrower than its word).
 async function mapTitles(browser) {
-  for (const m of [comfort, sideStreet, safety]) {
+  for (const [m, full] of [[comfort, true], [sideStreet, true], [safety, true], [roles, false], [planner, false], [optimizer, false]]) {
     for (const [w, h] of [[1366, 768], [390, 844]]) {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       await page.goto(BASE + m.path + "/");
@@ -690,16 +703,25 @@ async function mapTitles(browser) {
       await settle(page, 1500);
       const r = await page.evaluate(() => {
         const box = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
-        const h1 = document.querySelector("h1"), map = h1 && h1.closest(".map-title") && document.querySelector(".glmap") || document.getElementById("map");
+        const h1 = document.querySelector("h1"), t = h1 && h1.closest(".map-title");
+        const map = t && t.parentNode.querySelector(".glmap, #map") || document.getElementById("map");
+        const reset = document.querySelector(".sf-reset button");
         const share = document.querySelector(".map-title #share, .map-title [data-share-open]");
         return { h1: box(h1), map: box(map), share: box(share), font: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0, vw: document.documentElement.clientWidth,
-          inTitle: !!(h1 && h1.closest(".map-title")) };
+          inTitle: !!t, reset: box(reset), resetCut: reset ? reset.scrollWidth - reset.clientWidth : 99,
+          fig: box(document.querySelector(".fig")), src: box(document.getElementById("src")),
+          num: box(document.getElementById("fig")), cap: box(document.getElementById("figt")) };
       });
       const L = `${m.path} at ${w}x${h}`;
       check(r.inTitle && r.h1 && r.map && r.h1.l >= r.map.l - 1 && r.h1.r <= r.map.r + 1 && r.h1.t >= r.map.t - 1 && r.h1.b <= r.map.b + 1,
         `${L}: the h1 sits inside the map's box (h1 ${JSON.stringify(r.h1)}, map ${JSON.stringify(r.map)})`);
-      check(r.map && r.map.r >= r.vw - 1, `${L}: no column to the right of the map (map ends at ${r.map && r.map.r}, page ${r.vw})`);
+      if (full) check(r.map && r.map.r >= r.vw - 1, `${L}: no column to the right of the map (map ends at ${r.map && r.map.r}, page ${r.vw})`);
+      check(r.reset && r.map && r.reset.l >= r.map.l && r.reset.r <= Math.min(r.map.r, r.vw) && r.reset.t >= r.map.t && r.reset.b <= r.map.b && r.resetCut <= 0,
+        `${L}: Reset shows whole inside the map (button ${JSON.stringify(r.reset)}, its word overflows by ${r.resetCut} px)`);
       check(r.share && r.h1 && r.share.t < r.h1.b + 40 && r.share.b > r.h1.t, `${L}: Share sits beside the title (${JSON.stringify(r.share)})`);
+      // Rush-Hour Traffic: its headline figure has its own lines, above the sources sentence and not beside it
+      if (m === sideStreet) check(r.fig && r.src && r.num && r.cap && r.src.t - r.fig.b >= 6 && r.cap.t >= r.num.b - 1,
+        `${L}: the figure, its number on a line of its own, sits above the sources (figure ${JSON.stringify(r.fig)}, sources ${JSON.stringify(r.src)})`);
       if (w > 760) check(r.font >= 20, `${L}: the title is 20 px or more (${r.font})`);
       await page.close();
     }
@@ -712,6 +734,7 @@ for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
+  if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
   await safetyLayout(browser, prof);
   if (ONLY_SAFETY) { await browser.close(); continue; }
   await devServerRoutes(browser, prof);

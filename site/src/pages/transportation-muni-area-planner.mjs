@@ -130,7 +130,10 @@ const CSS = `<style>
 .bp-spent { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
 .bp-mapwrap { position: relative; }
 .bp-map { height: clamp(440px, calc(100vh - 250px), 640px); }
-.bp-switch { position: absolute; top: 10px; left: 10px; z-index: 3; display: flex; background: #fff; border: 1px solid #c9ced6; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+/* The title sits on the map, Share beside it (maplibre.mjs MAP_CSS .map-title, the site's standard for a map tool),
+   the Neighborhood and District switch under it. */
+.bp-title { right: 110px; }
+.bp-switch { pointer-events: auto; margin-top: 6px; width: max-content; display: flex; background: #fff; border: 1px solid #c9ced6; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
 .bp-switch button { font: inherit; font-size: 0.85rem; border: 0; background: #fff; padding: 5px 12px; cursor: pointer; color: var(--ink); }
 .bp-switch button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .bp-key { display: flex; align-items: center; gap: 0; font-size: 0.78rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
@@ -163,12 +166,15 @@ const CSS = `<style>
 @media (max-width: 900px) {
   .bp { grid-template-columns: 1fr; width: auto; margin-left: 0; gap: 8px; }
   .bp-ctl, .bp-res { display: contents; }
-  .bp-head { order: 0; } .bp-slide { order: 1; } .bp-mapwrap { order: 2; } .bp-split { order: 3; } .bp-list { order: 4; } .bp-adv { order: 5; }
+  .bp-head { order: 0; } .bp-slide { order: 1; } .bp-mapwrap { order: -1; } .bp-split { order: 3; } .bp-list { order: 4; } .bp-adv { order: 5; }
   .bp-slide .bp-l { margin-top: 4px; }
   .bp-what { font-size: 0.85rem; }
   .bp-map { height: 50vh; }
   .bp-main { font-size: 2rem; }
   .bp-switch button { padding: 8px 14px; }
+  .bp-title { right: 8px; }
+  /* the map's buttons go to its bottom right, clear of the title */
+  .bp-mapwrap .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   .bp-chip, .bp-reset, .bp-area button { min-height: 36px; }
 }
 </style>`;
@@ -176,7 +182,6 @@ const CSS = `<style>
 export function render() {
   const O = outlines();
   const body = `${CSS}${MAP_HEAD}
-<h1 class="title">Muni Planner by Budget ${EARLY_PREVIEW}</h1>
 <div class="bp">
   <div class="bp-ctl">
     <div class="bp-slide">
@@ -194,9 +199,12 @@ export function render() {
     </details>
   </div>
   <div class="bp-mapwrap">
+    <div class="map-title bp-title" data-site-share>
+    <h1 class="title">Muni Planner by Budget ${EARLY_PREVIEW}</h1>
     <div class="bp-switch" role="group" aria-label="Areas">
       <button type="button" data-by="hood" aria-pressed="true">Neighborhood</button>
       <button type="button" data-by="district" aria-pressed="false">District</button>
+    </div>
     </div>
     <div class="glmap bp-map" id="bp-map" role="img" aria-label="Map of San Francisco's areas, shaded by the share of commuters with a safe, convenient trip without a car"></div>
     <div class="bp-key" aria-hidden="true"><span>Under 45%</span>${RAMP.map((c) => `<i style="background:${c}"></i>`).join("")}<span>75%+</span></div>
@@ -447,7 +455,7 @@ ${MODEL_JS}
   if (st.adv) openAdv();
   update();
   var cityBounds = [[-122.515, 37.705], [-122.355, 37.835]];
-  map = sfMap.create(document.getElementById("bp-map"), { bounds: cityBounds, padding: function () { return 10; }, onReset: function () { pick(null); } });
+  map = sfMap.create(document.getElementById("bp-map"), { bounds: cityBounds, padding: function () { var t = document.querySelector(".bp-title"); return { top: (t ? t.offsetTop + t.offsetHeight : 0) + 10, bottom: 10, left: 10, right: 10 }; }, onReset: function () { pick(null); } });
   sfMap.keepView(map, saveUrl);
   if (map) map.on("load", function () {
     map.addSource("areas", { type: "geojson", data: features() });

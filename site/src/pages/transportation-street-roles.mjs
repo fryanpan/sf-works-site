@@ -48,11 +48,11 @@ const S0 = SUMMARY;
 const VIEWS = [["roles", "Street roles"], ["today", "How bikeable today"], ["network", "How bikeable with the network"]];
 
 const CSS = `<style>
-.sr-head, .sr { width: min(1320px, 100vw - 32px); margin-left: calc(50% - min(660px, 50vw - 16px)); }
-.sr-head h1 { font-size: clamp(1.3rem, 2.3vw, 1.6rem); margin: 0 0 2px; }
-.sr-head .data-updated { margin: 0 0 2px; }
-.sr-head .lede { margin: 0 0 10px; max-width: 120ch; font-size: 0.93rem; }
-.sr { display: grid; grid-template-columns: 210px minmax(0, 1fr) 280px; gap: 16px; height: max(520px, calc(100dvh - 200px)); }
+.sr { width: min(1320px, 100vw - 32px); margin-left: calc(50% - min(660px, 50vw - 16px)); }
+/* The title sits on the map, Share beside it (maplibre.mjs MAP_CSS .map-title, the site's standard for a map tool). */
+.sr-title { right: 120px; }
+.sr-title .lede { max-width: 60ch; }
+.sr { display: grid; grid-template-columns: 210px minmax(0, 1fr) 280px; gap: 16px; height: max(520px, calc(100dvh - 120px)); }
 .sr h2 { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 5px; font-weight: 600; font-family: inherit; }
 .sr-ctl { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
 .sr-views { display: flex; flex-direction: column; gap: 3px; }
@@ -90,7 +90,7 @@ const CSS = `<style>
 .sr-key i { width: 18px; height: 4px; border-radius: 2px; flex: none; }
 .sr-key li.mine i { height: 8px; background: transparent; border: 2px solid var(--ink); border-radius: 3px; }
 .sr-asof { margin: auto 0 0; font-size: 0.76rem; color: var(--muted); line-height: 1.35; }
-.sr-card { position: absolute; z-index: 2; width: 270px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.15); padding: 9px 12px 10px; font-size: 0.83rem; line-height: 1.4; }
+.sr-card { position: absolute; z-index: 4; width: 270px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.15); padding: 9px 12px 10px; font-size: 0.83rem; line-height: 1.4; }
 .sr-card h3 { font-size: 0.95rem; margin: 0 22px 2px 0; }
 .sr-card p { margin: 0 0 6px; }
 .sr-card .sr-x { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 1.1rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 4px; }
@@ -103,7 +103,9 @@ const CSS = `<style>
 .sr-pulse { animation: sr-pulse 1.2s ease-out; }
 @media (prefers-reduced-motion: reduce) { .sr-pulse { animation: none; outline: 2px solid var(--seq-3); } }
 @media (max-width: 760px) {
-  .sr-head .lede { font-size: 0.86rem; margin-bottom: 8px; }
+  .sr-title { right: 8px; }
+  /* the map's buttons go to its bottom right, clear of the title */
+  .sr-stage .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   .sr { grid-template-columns: minmax(0, 1fr); height: auto; gap: 10px; }
   .sr-ctl { gap: 8px; }
   .sr-ctl h2 { display: none; }
@@ -111,8 +113,8 @@ const CSS = `<style>
   .sr-views .sr-opt { font-size: 0.78rem; padding: 3px 7px; }
   .sr-edits { display: flex; align-items: center; gap: 8px; }
   .sr-edits p { margin: 0; min-height: 0; font-size: 0.78rem; flex: 1; }
-  .sr-stage { height: auto; order: 3; }
-  .sr-map { height: 46vh; }
+  .sr-stage { height: auto; order: 0; }
+  .sr-map { height: 58vh; }
   .sr-ctl { order: 1; }
   .sr-out { display: contents; }
   .sr-out > * { order: 2; }
@@ -385,7 +387,7 @@ const SCRIPT = `<script type="application/json" id="sr-config">${inlineJson(CONF
     controls();
   });
   dataP.catch(function (e) { if (window.console) console.warn("street roles:", e && e.message); $("[data-edits]").textContent = "The street data did not load. Reload the page to try again."; });
-  map = sfMap.create(el, { bounds: [[-122.515, 37.708], [-122.357, 37.812]], padding: function () { return 8; }, maxZoom: 18, onReset: function () { pick(null); } });
+  map = sfMap.create(el, { bounds: [[-122.515, 37.708], [-122.357, 37.812]], padding: function () { var t = document.querySelector(".sr-title"); return { top: (t ? t.offsetTop + t.offsetHeight : 0) + 8, bottom: 8, left: 8, right: 8 }; }, maxZoom: 18, onReset: function () { pick(null); } });
   if (!map) return;
   sfMap.keepView(map, setUrl);
   map.on("load", function () {
@@ -423,10 +425,6 @@ export function pages() {
 
 export function render() {
   const body = `${CSS}
-<div class="sr-head">
-  <h1>Street Roles Map ${EARLY_PREVIEW}</h1>
-  <p class="lede">Each street gets one role: through traffic, local trips, or bikes. With the network: these roles plus the full Biking and Rolling Plan.</p>
-</div>
 <link rel="sr-streets" href="${STREETS_PATH}"><link rel="sr-commutes" href="${COMMUTES_PATH}"><link rel="sr-comfort" href="${COMFORT_PATH}">
 <div class="sr" data-sr>
   <div class="sr-ctl">
@@ -434,6 +432,10 @@ export function render() {
     <div class="sr-edits"><h2>Your changes</h2><p data-edits>Tap a street to change its role.</p><button type="button" class="sr-opt" data-reset disabled>Undo My Changes</button></div>
   </div>
   <div class="sr-stage">
+    <div class="map-title sr-title" data-site-share>
+      <h1>Street Roles Map ${EARLY_PREVIEW}</h1>
+      <p class="lede">Each street gets one role: through traffic, local trips, or bikes. With the network: these roles plus the full Biking and Rolling Plan.</p>
+    </div>
     <div class="glmap sr-map" id="sr-map" role="region" aria-label="Map of San Francisco streets colored by their role or by bike traffic stress"></div>
     <div class="sr-card" hidden aria-live="polite"></div>
   </div>

@@ -478,7 +478,7 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .ctx input { margin: 0; accent-color: var(--muted); }
 .key li.off { opacity: 0.35; }
 .embed .src { display: none; }
-.src { font-size: 12px; color: var(--muted); margin: -6px 0 10px; }
+.src { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .src a { color: inherit; }
 .maplibregl-popup-content h3 { font: 700 14px/1.25 Archivo, system-ui, sans-serif; margin: 0 0 6px; }
 .row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; border-bottom: 1px solid var(--rule); }
@@ -506,7 +506,10 @@ dialog#about button { font: inherit; float: right; }
   .side > .rest { order: 2; padding: 8px 10px; display: flex; flex-direction: column; }
   .rest .lay { order: -1; }
   .rest .lay h2 { margin-top: 0; }
-  .fig b { font-size: 22px; display: inline; margin-right: 6px; }
+  /* the figure has its own lines, above the sources sentence */
+  .fig { margin-bottom: 6px; }
+  .fig b { font-size: 22px; }
+  .fig span { display: block; }
 }
 </style>
 </head><body class="__MODE__">
@@ -533,7 +536,7 @@ dialog#about button { font: inherit; float: right; }
  </div>
  <div class="mapbox">
  <div class="map-title" id="maptitle"><div class="map-title-row"><h1>__TITLE__</h1><button type="button" class="map-share" id="share">Share</button></div><p class="updated">Data updated <span id="upd"></span></p></div>
- <div id="map" role="img" aria-label="Map of San Francisco's streets, residential and main, by cars a minute at rush hour, with blocks where residents asked SFMTA for speed humps"></div>
+ <div id="map" class="glmap" role="img" aria-label="Map of San Francisco's streets, residential and main, by cars a minute at rush hour, with blocks where residents asked SFMTA for speed humps"></div>
  </div>
 </div>
 <dialog id="about"><button type="button" onclick="this.parentNode.close()">Close</button><h2>About the data</h2>__ABOUT__</dialog>

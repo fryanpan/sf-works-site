@@ -447,13 +447,23 @@ export const BROWSER = `
   }
   window.sfMap = { create: create, viewFrom: viewFrom, viewTo: viewTo, keepView: keepView, decode: decode, points: points, features: features, collection: collection, grow: grow, growAt: growAt,
     token: token, under: under, unitPx: unitPx, near: near, screenBox: screenBox, fallback: fallback };
+  // A page-layout tool's title on its map (MAP_CSS .map-title with data-site-share): the h1 and the masthead's Share
+  // go in one row, and the page's "Data updated" line, set right after the h1, follows it.
+  function titleShare() {
+    var box = document.querySelector(".map-title[data-site-share]"), h1 = box && box.querySelector("h1");
+    if (!h1 || h1.parentNode.classList.contains("map-title-row")) return;
+    var row = document.createElement("div"), sw = document.querySelector(".masthead .share-wrap");
+    row.className = "map-title-row"; box.insertBefore(row, h1); row.appendChild(h1); if (sw) row.appendChild(sw);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", titleShare); else titleShare();
 })();`;
 
 /** The site's map controls and messages, over MapLibre's own stylesheet. */
 export const MAP_CSS = `<style>
 .glmap { position: relative; background: var(--raised); border-radius: 4px; overflow: hidden; }
 .glmap .maplibregl-ctrl-group button { width: 32px; height: 32px; }
-.glmap .sf-reset button { width: auto; padding: 0 9px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--ink); }
+/* Reset is as wide as its word on every site map, .glmap or not (a narrower button clips it at the map's edge). */
+.maplibregl-ctrl-group.sf-reset button, .glmap .sf-reset button { width: auto; padding: 0 9px; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--ink); }
 .glmap .maplibregl-ctrl-attrib { font-size: 0.68rem; }
 .glmap .maplibregl-cooperative-gesture-screen { font-size: 0.95rem; }
 /* Phones: the + / − / Reset buttons in one small row, as the SVG maps had
@@ -488,6 +498,7 @@ export const MAP_CSS = `<style>
 .map-title .early-preview { text-shadow: none; }
 .map-title .early-preview, .map-title button, .map-title a, .map-title .share-wrap { pointer-events: auto; }
 .map-title .share-wrap { position: relative; display: flex; gap: 8px; }
+.map-title .data-updated { color: var(--ink, #1d232b); }
 .map-share { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--grey-dark, #4a4f57); border-radius: 6px; background: var(--paper, #fff); color: var(--ink, #1d232b); cursor: pointer; }
 .map-share:focus-visible { outline: 3px solid var(--seq-3, #2f7d76); outline-offset: 2px; }
 @media (max-width: 760px) {

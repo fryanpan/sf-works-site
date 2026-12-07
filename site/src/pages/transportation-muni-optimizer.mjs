@@ -309,13 +309,15 @@ function figures() {
 function body() {
   const d = lineData(NOW, DEFAULT_LINE);
   return `${CSS}${PAGE_CSS}
-<div class="op-head"><h1>Upgrade a Bus Line ${EARLY_PREVIEW}</h1>
-<p class="op-updated">Data updated ${esc(longDate(OPT.dataUpdated))}${OPT.crowdMonths ? ` · Crowding is SFMTA's, ${esc(monthSpan(OPT.crowdMonths))}` : ""} · <a href="${BASE}/about#optimizer">How we estimate this</a></p>
-</div>
 <div class="op">
 ${controls()}
 <div class="op-mapcol">
+<div class="op-mapbox">
+<div class="map-title op-head" data-site-share><h1>Upgrade a Bus Line ${EARLY_PREVIEW}</h1>
+<p class="op-updated">Data updated ${esc(longDate(OPT.dataUpdated))}${OPT.crowdMonths ? ` · Crowding is SFMTA's, ${esc(monthSpan(OPT.crowdMonths))}` : ""} · <a href="${BASE}/about#optimizer">How we estimate this</a></p>
+</div>
 <div class="glmap op-map" role="img" aria-label="Map of the line with its bus lanes and signal priority today and where the fixes go"></div>
+</div>
 <p class="key-line op-key"><span class="op-k"><i class="op-kl" style="background:${COL.built}"></i><span class="op-k-lane">Bus lane today</span></span><span class="op-k op-k-bus"><i class="op-kd" style="background:${COL.built}"></i>signal priority today</span><span class="op-k op-k-opt op-k-bb" hidden><i class="op-kb" style="background:${COL.built}"></i>bulbs today</span><span class="op-k op-k-opt op-k-bi" hidden><i class="op-kb op-ki" style="background:${COL.built}"></i>boarding islands today</span><span class="op-k op-k-bus"><i class="op-kl" style="background:${COL.added}"></i>Added: side bus lanes</span><span class="op-k op-k-bus"><i class="op-kd" style="background:${COL.added}"></i>signal priority</span><span class="op-k op-k-bus"><i class="op-kb" style="background:${COL.added}"></i>bulbs</span><span class="op-k op-k-bus"><i class="op-kr"></i>stops removed</span></p>
 </div>
 ${figures()}
@@ -331,9 +333,10 @@ ${PICKER_SCRIPT}${MAP_HEAD}${SCRIPT}`;
 const PAGE_CSS = `<style>
 /* the header kept to two short rows, so the cards, cost and fixes fit one laptop screen */
 .masthead { margin-bottom: 8px !important; }
-.op-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin: 0 0 8px; }
-.op-updated { margin: 0; font-size: 0.85rem; color: var(--muted); }
-.op-head h1 { font-size: 1.5rem; margin: 0; }
+/* The title sits on the map, Share beside it (maplibre.mjs MAP_CSS .map-title, the site's standard for a map tool). */
+.op-mapbox { position: relative; }
+.op-head { right: 110px; }
+.op-head .op-updated { color: var(--ink); }
 .op-head h1 .tag { font-family: "Public Sans", sans-serif; font-size: 0.75rem; vertical-align: middle; color: var(--muted); background: var(--raised); }
 /* the line's basic timetable, right under the line picker (optimizer_build.schedule_text) */
 .op-sched { margin: 3px 0 0; font-size: 0.85rem; line-height: 1.3; color: var(--muted); }
@@ -426,7 +429,10 @@ const PAGE_CSS = `<style>
   .op-past { order: 0; }
   .op-pick { order: 1; }
   .op-mapcol { display: contents; }
-  .op-map { order: 2; }
+  /* the map comes first, with the page's title on it (the site's map title), then the line */
+  .op-mapbox { order: 0; }
+  .op-head { right: 8px; }
+  .op-mapbox .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   .op-cards, .op-reset, .op-metro { order: 3; margin-top: 0; }
   .op-reset { min-height: 44px; }
   .op-key { order: 4; margin: 0; }
@@ -438,13 +444,11 @@ const PAGE_CSS = `<style>
   .op-card-val { font-size: 1.35rem; min-width: 4.2em; }
   .op-btn { width: 44px; height: 44px; }
   .op-cost { font-size: 1.35rem; }
-  .op-head h1 { font-size: 1.25rem; }
-  .op-head { margin-bottom: 4px; }
   /* the box says "Type a line" and holds the line's name, so the label is for screen readers only here */
   .op-ctl .lp-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .op-updated, .op-sched { font-size: 0.8rem; }
+  .op-sched { font-size: 0.8rem; }
   .op-more { min-height: 44px; padding: 0 6px; font-size: 0.85rem; }
-  .op-map { height: auto; aspect-ratio: 2 / 1; min-height: 0; max-height: none; }
+  .op-map { height: auto; aspect-ratio: 1 / 1; min-height: 0; max-height: none; }
   /* a short map has no room for the zoom buttons; pinch zooms, and Reset and full screen stay */
   .op .glmap.op-map .maplibregl-ctrl-group:has(.maplibregl-ctrl-zoom-in) { display: none; }
   .op-pic { overflow-x: auto; }
@@ -786,6 +790,8 @@ const SCRIPT = `<script>
   function feats(list) { return sfMap.collection(list.map(function (c) { return { type: "Feature", properties: {}, geometry: c[0] && c[0].length ? { type: "LineString", coordinates: c } : { type: "Point", coordinates: c } }; })); }
   function drawMap(x, m) {
     var M = x.map, el = document.querySelector(".op-map");
+    // the fit leaves room under the title on the map
+    var pad = function () { var t = document.querySelector(".op-head"); return { top: (t ? t.offsetTop + t.offsetHeight : 0) + 12, bottom: 28, left: 28, right: 28 }; };
     if (mapFailed) return; // no WebGL: the fallback message stays, and the figures above still show
     if (!M) { el.style.display = "none"; return; }
     el.style.display = "";
@@ -822,7 +828,7 @@ const SCRIPT = `<script>
       });
     }
     if (!map) {
-      try { map = sfMap.create(el, { bounds: bounds(), padding: function () { return 28; }, onReset: function () { map.fitBounds(bounds(), { padding: 28, duration: 400 }); } }); } // Reset refits the view to the line
+      try { map = sfMap.create(el, { bounds: bounds(), padding: pad, onReset: function () { map.fitBounds(bounds(), { padding: pad(), duration: 400 }); } }); } // Reset refits the view to the line
       catch (err) { map = null; sfMap.fallback(el); }
       if (!map) { mapFailed = true; return; }
       // a link's map view opens as it was, rather than fitted to the line
@@ -849,7 +855,7 @@ const SCRIPT = `<script>
     }
     if (!map.sfLoaded) { map.once("load", function () { drawMap(x, m); }); return; }
     paint();
-    if (mapLine !== st.line) { mapLine = st.line; map.fitBounds(bounds(), { padding: 28, duration: 0 }); }
+    if (mapLine !== st.line) { mapLine = st.line; map.fitBounds(bounds(), { padding: pad(), duration: 0 }); }
   }
   function choose(line) {
     load(st.month, line).then(function (x) {

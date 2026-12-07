@@ -24,6 +24,8 @@ jobs:
         run: python3 pipeline/check-large-files.py
       - name: Check nothing outside the repo reached the site
         run: node site/scripts/check-public.mjs
+      - name: The deploy's maps-key guard fails without a key
+        run: node site/tests/require-maps-key-test.mjs
       - name: The pipeline plans its steps
         run: python3 pipeline/transportation-update.py --dry-run
       - name: The site refresh's merge gate and output guard

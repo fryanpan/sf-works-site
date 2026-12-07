@@ -375,7 +375,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // The layers, in stacking order (the layer stack, below buildCtx()): ids are the URL's ctx keys, kept from the older list where the
   // layer is the same thing ("fac" is the bike network, "vph" the traffic view) so old links and the story still work.
   var CTX = [
-    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#1fa3c9;opacity:0.7;height:9px"></span>' },
+    { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#31a354;opacity:0.7;height:9px"></span>' },
     { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#c7e9c0,#74c476,#00441b);height:9px"></span>' },
     { id: "fac", label: "All-ages bike network", bike: true, sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
   ];
@@ -1095,10 +1095,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       // the HIN: a mid-contrast band over the comfort and traffic lines, so it reads at city zoom, and under the bike
       // network, the corners and the injury points; at 0.7 opacity the street's colour tints through. It is a little narrower than a biking corner's dot and wider
       // than the comfort lines at every zoom (Bryan, 2026-12-06: "Make HIN width slightly less than the intersection
-      // width, but wider than roads ... pick something else that's distinct for HIN"). Mid cyan (Bryan, 2026-12-06: "Make the high injury network a
-      // distinct hue from the injuries and color scale"): the comfort scale is orange and purple, injuries green, the
-      // bike network pink. Traffic is blue, so in that view the band reads by its width and cyan cast, not hue alone.
-      var HIN_W = [11, 2.6, 13, 4.4, 14, 7, 15, 11, 17, 15], HIN_C = "#1fa3c9";
+      // width, but wider than roads ... pick something else that's distinct for HIN"). Mid green from the injuries' Greens (Bryan, 2026-12-07: "Use
+      // green also for HIN"): a band, where the injuries are shading and dots, and a hue neither the comfort scale's
+      // orange and purple nor traffic's blue uses.
+      var HIN_W = [11, 2.6, 13, 4.4, 14, 7, 15, 11, 17, 15], HIN_C = "#31a354";
       map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": HIN_C, "line-opacity": 0.7, "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W) } }, map.getLayer("fac") ? "fac" : "corners");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");
       injuryLayers(inj);

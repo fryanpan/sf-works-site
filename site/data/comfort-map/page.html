@@ -289,7 +289,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   var BREAKS = [400, 500, 600, 700, 800, 900, 950];
   var LABELS = ["Under 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 80%", "80 to 90%", "90 to 95%", "95% or more"];
   // the key's numbers, one at each class boundary, ends included (src/seq-key.mjs)
-  var EDGES = ["0", "40", "50", "60", "70", "80", "90", "95", "100%"];
+  var EDGES = ["0", "40", "50", "60", "70", "80", "90", "95", "100"];   // the title carries the %
   var mode = "walk", lay = "both", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var level = 0;   // the level slider: the lowest class shown, 0 for all
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;

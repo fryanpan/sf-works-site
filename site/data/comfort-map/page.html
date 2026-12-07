@@ -1151,19 +1151,19 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     // Each street crossed: [name, share per mille or null, value text, reasons, a note].
     var M = [];
     if (mode === "bike") {
-      // Riding straight across it at the lowest share (the bar on the map), never above the street ridden.
+      // Riding straight across it at the lowest share (the bar on the map); where the street crossed stops, it
+      // counts as comfortable.
       var best = {};
       rows.forEach(function (r) {
         var x = r[7];
         if (!x) return;
-        var v = x[1] != null ? x[1] : null, nm = S.s[r[1]];
+        var v = x[1] != null ? x[1] : S.s[x[0]] === "stop" ? 1000 : null, nm = S.s[r[1]];
         if (!(nm in best) || (v != null && (best[nm][1] == null || v < best[nm][1]))) best[nm] = [r, v];
       });
       Object.keys(best).forEach(function (nm) {
-        var r = best[nm][0], x = r[7], v = best[nm][1], f = x[3] || {};
-        M.push([nm, v, v != null ? pc(v) : "No score", reasons(x, r, st),
-          f.street_share != null ? "Held to " + title(S.s[r[0]]) + "'s own share: no crossing rides better than the street" :
-          S.s[x[0]] === "stop" && v != null ? "Cross traffic stops: scored as a car-free street" : null]);
+        var r = best[nm][0], x = r[7], v = best[nm][1];
+        M.push([nm, v === 1000 ? null : v, v === 1000 ? "Comfortable" : v != null ? pc(v) : "No score", reasons(x, r, st),
+          v === 1000 ? "Counted as comfortable: cross traffic stops" : null]);
       });
     } else {
       // The crossing walking trips use with the lowest share, as the bar on the map.

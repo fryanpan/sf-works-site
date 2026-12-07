@@ -57,7 +57,43 @@ assert.match(html, /\/embed\/muni\/peak\.js/, "the maps should load the daily re
 const crowd = after("crowding");
 const sec = crowd.slice(0, crowd.search(/<script|<h[23][ >]/) === -1 ? undefined : crowd.search(/<script|<h[23][ >]/));
 const spans = sec.match(/on \d+ weekdays?, \d{1,2} [A-Z][a-z]+ to \d{1,2} [A-Z][a-z]+ \d{4}/g) || [];
-assert.equal(spans.length, 1, `the Crowding section should name its weekdays once, found ${spans.length}`);
+assert.ok(spans.length >= 1, "the Crowding section should name its weekdays");
+assert.equal(new Set(spans).size, spans.length, `the Crowding section should name each weekday span once, found ${spans.join("; ")}`);
+
+// "Who has crowded commutes" (Bryan, 2026-12-06): a bubble per neighborhood, sized by its transit commuters and shaded
+// by the share whose commute has a leg at standing room or fuller, with an AM/PM peak picker, placed in the Crowding
+// section after "Crowded routes during rush hours", its title on the map.
+{
+  const fig = at(/<figure class="muni-fig mu-cc"/, "crowded commutes map");
+  assert.ok(fig > at(/data-peak="crowd"/, "crowding map"), "the crowded commutes map comes after the crowding map");
+  assert.ok(fig > at(/id="crowding"/, "Crowding heading"), "the crowded commutes map is in the Crowding section");
+  const end = html.indexOf("</figure>", fig), F = html.slice(fig, end);
+  assert.match(F, /class="map-title[^"]*"><div class="map-title-row"><h4 id="crowd-commutes">Who has crowded commutes<\/h4>/, "the title sits on the map");
+  assert.ok(F.indexOf("map-title") < F.indexOf("mu-cc-map"), "the title is inside the map's wrapper, before the map");
+  assert.deepEqual([...F.matchAll(/<button type="button" data-pk="(\w+)" aria-pressed="(\w+)"/g)].map((m) => [m[1], m[2]]), [["am", "false"], ["pm", "true"]], "AM and PM picker, PM pressed");
+  const data = JSON.parse(/<script type="application\/json" id="mu-cc-data">([^<]*)<\/script>/.exec(F)[1]);
+  const { crowdedCommutes } = await import(path.join(ROOT, "site", "src", "muni-crowded-commutes.mjs"));
+  const D = crowdedCommutes();
+  assert.ok(data.hoods.length >= 35, `a bubble for each neighborhood with transit commuters, ${data.hoods.length}`);
+  for (const [name, at, riders, am, pm] of data.hoods) {
+    assert.ok(at[0] > -122.52 && at[0] < -122.35 && at[1] > 37.7 && at[1] < 37.83, `${name}'s bubble is in San Francisco`);
+    assert.ok(riders > 0 && am[0] <= riders + 1 && pm[0] <= riders + 1, `${name}: crowded no more than its riders`);
+  }
+  // the figures are the rider-weighted file's: neighborhoods add up to the city, and the city line prints its counts
+  const sum = (k, j) => D.hoods.reduce((a, h) => a + (k === "riders" ? h.riders : h[k][j]), 0);
+  assert.ok(Math.abs(sum("riders") - D.city.riders) <= D.hoods.length, "neighborhoods' riders add up to the city's");
+  for (const p of ["am", "pm"]) {
+    assert.ok(Math.abs(sum(p, 0) - D.city[p][0]) <= D.hoods.length, `${p}: neighborhoods' crowded add up to the city's`);
+    assert.match(F, new RegExp(`<b>${D.city[p][0].toLocaleString("en-US")}</b> of ${D.city.riders.toLocaleString("en-US")} transit commuters`), `${p}: the city line, count first`);
+  }
+  assert.ok(D.coverage.bus_minutes_with_figure_am >= 0.6, "most bus ride minutes are joined to a crowding figure");
+  // one sequential ramp, the crowding map's, and no red
+  const { CROWD_COLORS } = await import(path.join(ROOT, "site", "src", "muni-peak-maps.mjs"));
+  assert.deepEqual([...F.matchAll(/<i class="dot" style="background:(#[0-9a-f]{6})"><\/i>/g)].map((m) => m[1]), CROWD_COLORS, "the key is the crowding map's ramp");
+  assert.match(html, /CROWDED_COMMUTES|mu-cc-data/, "the map's data is inside the page");
+  assert.match(html, /q\.set\("commute", pk\)/, "the picked peak is kept in the address");
+  console.log("muni-overview-maps-test: crowded commutes ok");
+}
 
 console.log("muni-overview-maps-test: ok");
 

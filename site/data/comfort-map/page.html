@@ -574,7 +574,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function drawn() { return mode === "walk" ? "corners" : lay; }
   function setMode(m) {
     mode = m;
-    document.getElementById("lay").hidden = m === "walk";
+    document.getElementById("lay").hidden = m === "walk" || topLay === "traffic";   // nothing to pick on walking or under traffic
     document.getElementById("m-walk").setAttribute("aria-pressed", m === "walk");
     document.getElementById("m-bike").setAttribute("aria-pressed", m === "bike");
     if (!map || !map.getLayer("walk")) return;

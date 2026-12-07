@@ -187,7 +187,7 @@ export const CROWDED_COMMUTES_CSS = `<style>
 .mu-cc-lines td .n { white-space: nowrap; }
 .mu-cc[data-pk] .mu-cc-lines td.on { background: rgba(66, 105, 208, 0.08); }
 .mu-cc .seg { flex-wrap: wrap; }
-@media (max-width: 760px) { .mu-cc-map { height: 440px; } .mu-cc-lines th, .mu-cc-lines td { padding: 4px 2px; } .mu-cc-lines table { font-size: 0.8rem; } .mu-cc-lines td small { display: block; margin: 0; }
+@media (max-width: 760px) { .mu-cc-map { height: 440px; } .mu-cc .map-title { right: 8px; } .mu-cc .map-title h4 { font-size: 17px; } .mu-cc-lines th, .mu-cc-lines td { padding: 4px 2px; } .mu-cc-lines table { font-size: 0.8rem; } .mu-cc-lines td small { display: block; margin: 0; }
   .mu-cc-lines thead th small { display: none; } .mu-cc .map-title { right: 8px; } .mu-cc .map-title h4 { font-size: 17px; }
   /* on a phone the map's buttons go to its bottom right, clear of the title, as on the comfort map */
   .mu-cc .maplibregl-ctrl-top-right { top: auto; bottom: 26px; } }

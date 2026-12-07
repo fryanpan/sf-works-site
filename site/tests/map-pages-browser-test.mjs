@@ -302,7 +302,7 @@ async function comfortLayers(browser, prof) {
   check(/top=/.test(page.url()) === false, `${prof.label}: the comfort scores are the URL's default (${page.url()})`);
   // one corner style, Corners first, with no selector (Bryan, 2026-12-06: "use Corners first mode and drop the corners
   // selector"), and Advanced changes the paint
-  check(await page.evaluate(() => !document.getElementById("cst") && document.getElementById("map").sfGL.getPaintProperty("corners", "circle-opacity")[4][3] === 1), `${prof.label}: no corner-style selector, and the corners draw Corners first (full strength zoomed out)`);
+  check(await page.evaluate(() => !document.getElementById("cst") && document.getElementById("map").sfGL.getPaintProperty("corners", "circle-opacity")[4][2] === 1), `${prof.label}: no corner-style selector, and the corners draw Corners first (full strength zoomed out)`);
   await page.evaluate(() => document.getElementById("m-bike").click());
   const paint = () => page.evaluate(() => { const m = document.getElementById("map").sfGL; return JSON.stringify([m.getPaintProperty("corners", "circle-radius"), m.getPaintProperty("corners", "circle-opacity"), m.getPaintProperty("corners", "circle-stroke-width"), m.getPaintProperty("bike", "line-width")]); });
   for (const [k, v] of [["cs", 2], ["co", 0.2], ["f0", 13], ["f1", 16], ["cw", 2.5], ["sw", 2]]) {

@@ -1008,11 +1008,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       var f = pxFt(), C = toFt(D.cp[k]), H = 22 * f;
       // One rating per street crossed (Bryan, 2026-12-06: "I requested just to show one intersection rating for each
       // roadway"): a bar on each of its legs, at the lowest share of crossing it straight through. Walking takes the
-      // crossings trips use; biking the straight-through moves, a stopped crossing counted as comfortable (1000).
+      // crossings trips use; biking every crossing from a ridden street, a stopped one counted as comfortable (1000),
+      // as the corner's score does (comfort-map.py bike_crossing_min()).
       var by = {};
       cd.r.forEach(function (r) {
         var v;
-        if (mode === "bike") { if (!r[5]) return; var y = r[7]; v = y && y[1] != null ? y[1] : y && S.s[y[0]] === "stop" ? 1000 : -1; }
+        if (mode === "bike") { var y = r[7]; if (!y) return; v = y[1] != null ? y[1] : S.s[y[0]] === "stop" ? 1000 : -1; }
         else { if (r[8] !== 2) return; v = r[9] == null ? -1 : r[9]; }
         var x = S.s[r[1]];
         if (!(x in by) || (v >= 0 && (by[x] < 0 || v < by[x]))) by[x] = v;
@@ -1164,16 +1165,18 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       return !x ? "n/a" : ctl === "none" ? "No score" : ctl === "stop" ? (st === "stop" ? "All-way stop, counted as comfortable" : "Cross traffic stops, counted as comfortable") : esc(ctl) + ", no score";
     };
     if (mode === "bike") {
-      // One row per street crossed, the straight-through move across it with the lowest share (the bar on the map).
+      // One row per street crossed, riding straight across it at the lowest share (the bar on the map); a crossing
+      // where the street crossed stops counts as comfortable.
       var best = {};
       rows.forEach(function (r) {
-        if (!r[5]) return;
-        var x = r[7], v = x && x[1] != null ? x[1] : null, n = S.s[r[1]];
+        var x = r[7];
+        if (!x) return;
+        var v = x[1] != null ? x[1] : S.s[x[0]] === "stop" ? 1000 : null, n = S.s[r[1]];
         if (!(n in best) || (v != null && (best[n][1] == null || v < best[n][1]))) best[n] = [r, v];
       });
       Object.keys(best).sort().forEach(function (n) {
         var r = best[n][0], x = r[7], lab = "Riding across " + short(n) + ", along " + short(S.s[r[0]]);
-        M.push([lab, best[n][1], best[n][1] != null ? pc(best[n][1]) : noScore(x), inputsHtml(x, r, lab)]);
+        M.push([lab, best[n][1], best[n][1] === 1000 ? noScore(x) : best[n][1] != null ? pc(best[n][1]) : noScore(x), inputsHtml(x, r, lab)]);
       });
     } else {
       // One row per street crossed: the crossing trips use with the lowest share, as the bar on the map.

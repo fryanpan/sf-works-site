@@ -502,6 +502,30 @@ def title_case(s):
     return " ".join(w[:1] + w[1:].lower() if not w[:1].isdigit() else w.lstrip("0").lower() for w in (s or "").split())
 
 
+def bike_crossing_min(B, net, legs, p, ridden_ix):
+    """The biking score of corner p: the lowest share of riding straight across any street there, from any ridden block
+    arriving (legs: the blocks at p), whether or not a through move uses that crossing, as the corner panel's rows
+    give it. A crossing where the street crossed stops counts as comfortable (1.0), as the trip layer counts it. None
+    where no crossing is scored. Left turns don't set it (Bryan, 2026-12-06: "I requested just to show one
+    intersection rating for each roadway")."""
+    best = None
+    for j in legs:
+        if j not in ridden_ix or net.walk_role[j]:
+            continue
+        groups = collections.defaultdict(list)
+        for k in legs:
+            if k != j and B["name"][k] != B["name"][j]:
+                groups[B["name"][k]].append(k)
+        for g in groups.values():
+            x = net.crossing("bike", j, p, tuple(g)) or {}
+            sh = x.get("share")
+            if sh is None and x.get("control") == "stop":
+                sh = 1.0
+            if sh is not None:
+                best = sh if best is None else min(best, sh)
+    return best
+
+
 def period_scores(S, RT, comfort, net, turns, ridden_ix, corner_nodes):
     """One time of day's figures: block walking share, biking share per direction part, traffic, speed, and each corner's
     lowest walking and biking share, by the rules build() uses for the default view."""
@@ -520,9 +544,14 @@ def period_scores(S, RT, comfort, net, turns, ridden_ix, corner_nodes):
     for p, costs in cost_at.items():
         if costs:
             cw[p] = min(costs.values())
-    for (j, p, i), x in RT.crossing_shares(S, net, "bike").items():
-        if (j, p, i) in turns and j in ridden_ix and i in ridden_ix:
-            cb[p] = min(x, cb.get(p, 1.0))
+    at = collections.defaultdict(list)
+    for k in range(nb):
+        at[net.B["a"][k]].append(k)
+        at[net.B["b"][k]].append(k)
+    for p in corner_nodes:
+        v = bike_crossing_min(net.B, net, at[p], p, ridden_ix)
+        if v is not None:
+            cb[p] = v
     return {"walk": walk, "bike": bike, "vph": vph, "mph": mph,
             "cw": [pct(cw.get(p)) for p in corner_nodes], "cb": [pct(cb.get(p)) for p in corner_nodes]}
 
@@ -625,8 +654,8 @@ def build(use_mapillary=True, factors_only=False):
     for i in range(nb):
         at[B["a"][i]].append(i)
         at[B["b"][i]].append(i)
-    # Walking: the moves the trip layer's sided walking graph charges (corner_costs()); biking: its straight moves
-    # (crossing_shares()). A corner's dot is the lowest share over the moves charged there.
+    # Walking: the moves the trip layer's sided walking graph charges (corner_costs()); biking: riding straight across
+    # each street there (bike_crossing_min()). A corner's dot is the lowest share.
     corner_min = {"walk": {}, "bike": {}}
     walk_legs = {}
     _, cost_at = RT.corner_costs(S, cnet, "walk", walk_legs)
@@ -639,8 +668,10 @@ def build(use_mapillary=True, factors_only=False):
     ridden_ix = {i for i in range(nb) if cnet.score(i, "bike") is not None and B["a"][i] != B["b"][i]}
     bike_moves = {key: s for key, s in RT.crossing_shares(S, cnet, "bike").items()
                   if key in turns and key[0] in ridden_ix and key[2] in ridden_ix}
-    for (j, p, i), s in bike_moves.items():
-        corner_min["bike"][p] = min(s, corner_min["bike"].get(p, 1.0))
+    for p in at:
+        v = bike_crossing_min(B, cnet, at[p], p, ridden_ix)
+        if v is not None:
+            corner_min["bike"][p] = v
     # Lefts: the share the trip layer charges them (residents-travel.py left_turns(), lib/bike_turns.py), kept for
     # meta.json's check against ODOT. The map's corner shows one rating per street crossed, the straight-through
     # crossing, so a left doesn't set it (Bryan, 2026-12-06: "I requested just to show one intersection rating for

@@ -24,7 +24,7 @@ We scored San Francisco's blocks and corners by the share of people who'd feel c
 </MapStep>
 <MapStep state={{"mode": "walk", "d": 3, "top": "traffic"}}>
 
-**Traffic.** However, unlike injuries, which happen infrequently, walking stress only depend on traffic and street characteristics, so it’s easier to update. And easier to use in scenario planning.
+**Traffic.** However, unlike injuries, which happen infrequently, walking stress only depend on traffic and street characteristics, so it’s easier to report frequently on comfort using live traffic counts. And easier to use in scenario planning.
 
 </MapStep>
 <MapStep state={{"mode": "bike", "lay": "streets"}}>

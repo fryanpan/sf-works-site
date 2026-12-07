@@ -51,6 +51,7 @@ import fs from "node:fs";
 import os from "node:os";
 import nodePath from "node:path";
 import { fileURLToPath } from "node:url";
+import vmMod from "node:vm";
 import { chromium, webkit, devices } from "playwright";
 
 const HERE = nodePath.dirname(fileURLToPath(import.meta.url));
@@ -149,6 +150,15 @@ async function rendered(page, layers) {
 async function tapAt(page, prof, pt) { if (prof.touch) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y); }
 async function tapEl(page, prof, loc) { await loc.scrollIntoViewIfNeeded(); if (prof.touch) await loc.tap(); else await loc.click(); }
 const settle = (page, ms = 900) => page.waitForTimeout(ms);
+// the page's core over the full data, in node, for the figures a panel should show (convenience-map-test.mjs's way)
+const CMC = (() => {
+  const { createContext, runInContext } = vmMod;
+  const step = /^const STEP = ([0-9e.]+);/m.exec(fs.readFileSync(nodePath.join(HERE, "..", "src", "maplibre.mjs"), "utf8"))[1];
+  const ctx = { window: {}, document: {}, navigator: {}, location: { href: "" } };
+  createContext(ctx);
+  runInContext(fs.readFileSync(nodePath.join(HERE, "..", "..", "tools", "travel", "convenience-map-core.js"), "utf8").replace("__STEP__", step), ctx);
+  return ctx.window.CMCore(JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "convenience-map", "data.json"), "utf8")));
+})();
 const ROUTE_LAYERS = ["rt-line", "rt-walk", "rt-alt", "rt-gap"];
 const DEST_LAYERS = ["rt-pt", "sp-c", "wk-l"];
 
@@ -177,13 +187,45 @@ async function routeView(browser, prof, dir, onlyKinds) {
     // outlined, or, zoomed out to a spread trip's destinations where the outline is too small to draw, marked Home
     check(await rendered(page, ["b-sel", "rt-home"]) > 0, `${prof.label} ${kind}: the tapped block is outlined or marked`);
     check(await rendered(page, DEST_LAYERS) > 0, `${prof.label} ${kind}: the trip's destinations draw`);
-    const rows = await page.$$eval("#panel tr[data-rm]", (t) => t.map((x) => x.dataset.rm));
+    // Bryan, 2026-12-06, on the route panel: the old 70% rule's "No ride within 60 min on streets at least 70% of
+    // people are comfortable on" goes ("Is this even still relevant? Remove."), and so does "Tap a mode to see its
+    // route": each mode row is a button instead, with a chevron, a pointer, and the keyboard's focus ("add a clear
+    // indicator on each mode that it's clickable")
+    check(!/No (walk|ride) within \d+ min on streets at least/.test(panel), `${prof.label} ${kind}: no "No ride within ... on streets at least 70%" line`);
+    check(!/Tap a mode/.test(panel), `${prof.label} ${kind}: no "Tap a mode to see its route" line`);
+    const btns = await page.$$eval("#panel tr[data-rm]", (t) => t.map((x) => {
+      x.focus();
+      return { m: x.dataset.rm, role: x.getAttribute("role"), focus: document.activeElement === x, chev: (x.querySelector("td.chev") || {}).textContent, cursor: getComputedStyle(x).cursor };
+    }));
+    for (const b of btns) check(b.role === "button" && b.focus && b.chev === "›" && b.cursor === "pointer", `${prof.label} ${kind}: the ${b.m} row is a focusable button with a chevron (${JSON.stringify(b)})`);
+    if (kind !== "work" && kind !== "high") {
+      // every trip type from the block, with its share free to not drive, the map's own figure (Bryan, 2026-12-06:
+      // "Show what % of people are comfy with each trip type")
+      const ks = await page.$$eval("#panel table.kinds tr[data-kk]", (t) => t.map((x) => [x.dataset.kk, x.children[1].textContent]));
+      check(ks.length === kinds.length, `${prof.label} ${kind}: the panel lists every trip type (${ks.length} of ${kinds.length})`);
+      for (const [k, v] of ks) {
+        const want = CMC.cell(block, k) ? CMC.shareOf(block, k, "best") : null;
+        check(v === (want == null ? "—" : Math.round(100 * want) + "%"), `${prof.label} ${kind}: ${k} shows ${v}, the map's ${want}`);
+      }
+      // the mode that works for the most of the block's people opens first, highlighted, its route drawn ("highlight
+      // at first the mode that's convenient enough and works for the most people")
+      const shown = await page.$eval("#panel tr.rt[data-rm]", (t) => t.dataset.rm).catch(() => null);
+      const offered = btns.map((b) => b.m).filter((m) => m !== "car" && CMC.cell(block, kind)[CMC.MI[m]] != null);
+      const top = Math.max(...offered.map((m) => CMC.shareOf(block, kind, m) || 0));
+      check(shown && (CMC.shareOf(block, kind, shown) || 0) === top, `${prof.label} ${kind}: ${shown} opens first, the mode for the most people (${offered.map((m) => m + " " + CMC.shareOf(block, kind, m)).join(", ")})`);
+    }
+    const rows = btns.map((b) => b.m);
     if (kind !== "work" && kind !== "high") check(rows.includes("car"), `${prof.label} ${kind}: the Car row can be tapped (rows: ${rows.join(", ")})`);
     for (const m of rows) {
       await tapEl(page, prof, page.locator(`#panel tr[data-rm="${m}"]`));
       await settle(page);
       check(await page.$eval(`#panel tr[data-rm="${m}"]`, (t) => t.classList.contains("rt")).catch(() => false), `${prof.label} ${kind}: tapping ${m} marks its row as the one drawn`);
       check(await rendered(page, ROUTE_LAYERS) > 0, `${prof.label} ${kind}: tapping ${m} draws a route`);
+    }
+    // a row works from the keyboard: Enter on the focused row draws its route
+    if (rows.length > 1 && !prof.touch) {
+      await page.focus(`#panel tr[data-rm="${rows[0]}"]`); await page.keyboard.press("Enter"); await settle(page, 500);
+      check(await page.$eval(`#panel tr[data-rm="${rows[0]}"]`, (t) => t.classList.contains("rt")).catch(() => false), `${prof.label} ${kind}: Enter on the ${rows[0]} row draws its route`);
     }
   }
   check(!errors.length, `${prof.label} ${dir}: no script errors (${errors.slice(0, 2).join("; ")})`);

@@ -356,7 +356,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function coverPad() {
     var el = document.getElementById("map"), m = el.getBoundingClientRect(), p = { top: 0, right: 0, bottom: 0, left: 0 };
     [].forEach.call(document.querySelectorAll(OVER), function (o) {
-      if (!o.getClientRects().length || getComputedStyle(o).visibility === "hidden") return;
+      if (!o.getClientRects().length) return;   // a hidden key still counts: the story shows it once the map has drawn
       var r = o.getBoundingClientRect();
       if (r.width < 1 || r.height < 1 || r.right <= m.left || r.left >= m.right || r.bottom <= m.top || r.top >= m.bottom) return;
       var need = { top: r.bottom - m.top, bottom: m.bottom - r.top, left: r.right - m.left, right: m.right - r.left }, side = "top";
@@ -1705,8 +1705,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     if (!el) return;
     var edge = BREAKS.map(function (b) { return b / 10; });
     var on = CTX.filter(function (c) { var x = document.getElementById("cx-" + c.id); return !c.top && x && x.checked && (!c.bike || mode === "bike"); });
-    el.innerHTML = '<p class="skey-t">' + (mode === "walk" ? "Walking" : "Biking") + ": % comfortable</p><div class=\"skey-r\">" +
-      COLORS.map(function (c, k) { return '<span style="background:' + c + '">' + (k ? "<i>" + edge[k - 1] + "</i>" : "") + "</span>"; }).join("") + "</div>" +
+    // Under traffic the key is the cars an hour; under the scores, the % comfortable, with the classes a min= cuts in the
+    // map's cut grey.
+    var tr = topLay === "traffic", cols = tr ? TRAFFIC_COLORS : COLORS, ed = tr ? TRAFFIC_BREAKS.map(fmt) : edge;
+    el.innerHTML = '<p class="skey-t">' + (tr ? "Cars an hour" : (mode === "walk" ? "Walking" : "Biking") + ": % comfortable") + '</p><div class="skey-r">' +
+      cols.map(function (c, k) { return '<span style="background:' + (!tr && level && k < level ? CUT_GREY : c) + '">' + (k ? "<i>" + ed[k - 1] + "</i>" : "") + "</span>"; }).join("") + "</div>" +
       on.map(function (c) { return (c.skey || [[c.mk, c.label]]).map(function (r) { return '<p class="skey-c">' + (r[0] || "") + esc(r[1]) + "</p>"; }).join(""); }).join("");
   }
   function storyIdle() { return new Promise(function (res) { map.once("idle", function () { res(); }); map.triggerRepaint(); }); }
@@ -1720,6 +1723,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var lq = st.lay === "streets" || st.lay === "corners" ? st.lay : "both";
     if (lq !== lay) { lay = lq; layButtons(lq); }
     setMode(st.mode === "bike" ? "bike" : "walk");
+    // min: the lowest % comfortable shown, as the URL's min= (70 shows 70% and up, the rest in the cut grey)
+    var mk = st.min ? BREAKS.indexOf(10 * st.min) + 1 : 0;
+    if (mk !== level) setLevel(mk);
     // The comfort scores are on unless a step asks for traffic (ctx "vph" or top: "traffic"); the other layers by ctx id.
     var want = (st.ctx || []).map(function (id) { return CTX_ALIAS[id] || id; });
     setTop(st.top || (want.indexOf("vph") >= 0 ? "traffic" : "comfort"));
@@ -1732,7 +1738,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var done = [setTod(st.t || D.meta.period_default), Promise.resolve(setDist(st.d || 0, false)).then(function () {
       // The cards' room is the map's own padding, set once and then kept, since MapLibre adds a fit's padding to the
       // map's; every move is then a flight to a centre and zoom inside it.
-      var p = storyPad || { top: 8, right: 8, bottom: 8, left: 8 }, q = map.getPadding();
+      // The room is the most of the cards' and the key's (coverPad(), as a district fit takes it), so a district's whole
+      // outline lands in the part of the map nothing covers.
+      var c = coverPad().p, s0 = storyPad || { top: 8, right: 8, bottom: 8, left: 8 }, q = map.getPadding(), p = {};
+      ["top", "right", "bottom", "left"].forEach(function (k) { p[k] = Math.max(s0[k], c[k] ? c[k] + 12 : 0); });
       if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);
       var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : mapOpts.bounds);
       if (to) map.flyTo({ center: to.center, zoom: to.zoom, duration: dur });

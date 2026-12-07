@@ -65,7 +65,8 @@ days. With no token, the photos the last build wrote are carried over unchanged 
 fetched. --no-mapillary skips it, and the page then links to Mapillary's viewer at the spot.
 
 Checks (a failure exits 1 and leaves the old files): every block has a walking share in 0..1; every ridden block's
-direction fractions sum to 1; the bike share is in 0..1; at least 1,000 corners scored for walking; the injury count
+direction fractions sum to 1; the bike share is in 0..1 and no biking share, block or corner, in any period, is above
+comfort.CAR_FREE_BIKE_SHARE; at least 1,000 corners scored for walking; the injury count
 within 2% of the sources' own totals for the same dates; HIN lines non-empty. Idempotent: no run date is written,
 floats are rounded and keys sorted.
 """
@@ -103,6 +104,7 @@ TYPES = ["flex", "rigid", "paint", "paint_busy", "slow", "shared"]
 TYPE_LABEL = {"flex": "Separated lane (flex posts)", "rigid": "Path or hard barrier", "paint": "Painted lane",
               "paint_busy": "Painted lane on an arterial", "slow": "Slow Street, no lane", "shared": "No lane, sharing with cars"}
 FAC_LABEL = {"rigid": "Class I path", "flex": "Class IV separated lane", "lane": "Class II painted lane", None: "no lane"}
+BIKE_CAP = 0.81   # lib/comfort.py CAR_FREE_BIKE_SHARE, the ceiling on every biking share; tests check the two agree
 CLS_LABEL = {0: "other", 1: "freeway", 2: "major arterial", 3: "arterial", 4: "collector", 5: "residential", 6: "freeway ramp"}
 
 
@@ -502,27 +504,60 @@ def title_case(s):
     return " ".join(w[:1] + w[1:].lower() if not w[:1].isdigit() else w.lstrip("0").lower() for w in (s or "").split())
 
 
-def bike_crossing_min(B, net, legs, p, ridden_ix):
-    """The biking score of corner p: the lowest share of riding straight across any street there, from any ridden block
-    arriving (legs: the blocks at p), whether or not a through move uses that crossing, as the corner panel's rows
-    give it. A crossing where the street crossed stops counts as comfortable (1.0), as the trip layer counts it. None
-    where no crossing is scored. Left turns don't set it (Bryan, 2026-12-06: "I requested just to show one
-    intersection rating for each roadway")."""
+_TURN_IX = {}
+
+
+def _turn_index(turns, lefts):
+    """{"T": {(arriving block, corner)} with a straight-through move, "L": {(arriving block, corner): [left shares]}},
+    built once per turns and lefts."""
+    key = (id(turns), id(lefts))
+    if key not in _TURN_IX:
+        _TURN_IX.clear()
+        T = {(a, q) for (a, q, _k), t in (turns or {}).items() if t == "T"}
+        L = collections.defaultdict(list)
+        for (a, q, _k), x in (lefts or {}).items():
+            if x.get("share") is not None:
+                L[(a, q)].append(x["share"])
+        _TURN_IX[key] = {"T": T, "L": dict(L), "ref": (turns, lefts)}
+    return _TURN_IX[key]
+
+
+def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None):
+    """The biking score of corner p, from the direction a rider comes (Bryan, 2026-12-06: "the score should be based
+    on coming from a particular direction. So use the left turn rating if you can't go straight through"). Each ridden
+    block arriving (legs: the blocks at p) takes the lowest share of riding straight across a street there, as the
+    corner panel's rows give it; an arrival with no straight-through move (turn_moves() lists no "T" from it, as on
+    the stem of a T) takes the lowest share of its left turns (left_turns()) instead. A crossing where the street
+    crossed stops scores comfort.CAR_FREE_BIKE_SHARE (81%), the ceiling on every biking share: about 20% of people
+    won't bike at all, so no crossing beats a car-free street (Bryan, 2026-12-06). The trip layer charges such a
+    crossing nothing, which comes to the same, since a trip's score is its lowest element and every block it rides is
+    held to the same 81%. The corner is the lowest over its arrivals; None where none is scored."""
+    if str(ROOT / "lib") not in sys.path:
+        sys.path.insert(0, str(ROOT / "lib"))
+    import comfort
+    ix = _turn_index(turns, lefts)
     best = None
     for j in legs:
         if j not in ridden_ix or net.walk_role[j]:
             continue
-        groups = collections.defaultdict(list)
-        for k in legs:
-            if k != j and B["name"][k] != B["name"][j]:
-                groups[B["name"][k]].append(k)
-        for g in groups.values():
-            x = net.crossing("bike", j, p, tuple(g)) or {}
-            sh = x.get("share")
-            if sh is None and x.get("control") == "stop":
-                sh = 1.0
-            if sh is not None:
-                best = sh if best is None else min(best, sh)
+        through = turns is None or (j, p) in ix["T"]
+        vals = []
+        if through:
+            groups = collections.defaultdict(list)
+            for k in legs:
+                if k != j and B["name"][k] != B["name"][j]:
+                    groups[B["name"][k]].append(k)
+            for g in groups.values():
+                x = net.crossing("bike", j, p, tuple(g)) or {}
+                sh = x.get("share")
+                if sh is None and x.get("control") == "stop":
+                    sh = comfort.CAR_FREE_BIKE_SHARE
+                if sh is not None:
+                    vals.append(sh)
+        else:
+            vals = ix["L"].get((j, p), [])
+        if vals:
+            best = min(vals) if best is None else min(best, min(vals))
     return best
 
 
@@ -548,8 +583,9 @@ def period_scores(S, RT, comfort, net, turns, ridden_ix, corner_nodes):
     for k in range(nb):
         at[net.B["a"][k]].append(k)
         at[net.B["b"][k]].append(k)
+    lefts = {key: x for key, x in RT.left_turns(S, net, turns).items() if key[0] in ridden_ix and key[2] in ridden_ix}
     for p in corner_nodes:
-        v = bike_crossing_min(net.B, net, at[p], p, ridden_ix)
+        v = bike_crossing_min(net.B, net, at[p], p, ridden_ix, turns, lefts)
         if v is not None:
             cb[p] = v
     return {"walk": walk, "bike": bike, "vph": vph, "mph": mph,
@@ -668,15 +704,13 @@ def build(use_mapillary=True, factors_only=False):
     ridden_ix = {i for i in range(nb) if cnet.score(i, "bike") is not None and B["a"][i] != B["b"][i]}
     bike_moves = {key: s for key, s in RT.crossing_shares(S, cnet, "bike").items()
                   if key in turns and key[0] in ridden_ix and key[2] in ridden_ix}
+    # Lefts: the share the trip layer charges them (residents-travel.py left_turns(), lib/bike_turns.py). An arrival
+    # with no straight-through move is scored on its lefts (bike_crossing_min()); meta.json checks them against ODOT.
+    lefts = {key: x for key, x in RT.left_turns(S, cnet, turns).items() if key[0] in ridden_ix and key[2] in ridden_ix}
     for p in at:
-        v = bike_crossing_min(B, cnet, at[p], p, ridden_ix)
+        v = bike_crossing_min(B, cnet, at[p], p, ridden_ix, turns, lefts)
         if v is not None:
             corner_min["bike"][p] = v
-    # Lefts: the share the trip layer charges them (residents-travel.py left_turns(), lib/bike_turns.py), kept for
-    # meta.json's check against ODOT. The map's corner shows one rating per street crossed, the straight-through
-    # crossing, so a left doesn't set it (Bryan, 2026-12-06: "I requested just to show one intersection rating for
-    # each roadway").
-    lefts = {key: x for key, x in RT.left_turns(S, cnet, turns).items() if key[0] in ridden_ix and key[2] in ridden_ix}
     moves_at, left_rows = {}, {}
     corners = []   # [node, walk per mille or None, bike per mille or None, state]
     corner_details = {}
@@ -1234,6 +1268,14 @@ def checks(d):
             bad.append("period %s: biking parts differ from the default's" % pid)
         if any(v is not None and not 0 <= v <= 1000 for x in ps["bike"] if x for v in x):
             bad.append("period %s: a bike share out of range" % pid)
+    top = round(BIKE_CAP * 1000)   # comfort.CAR_FREE_BIKE_SHARE, x10 as the files hold it
+    over = [v for parts in b["bike"] if parts for _f, _t, v in parts if v is not None and v > top]
+    over += [v for v in d["corners"]["bike"] if v is not None and v > top]
+    for ps in d.get("periods", {}).values():
+        over += [v for x in ps["bike"] if x for v in x if v is not None and v > top]
+        over += [v for v in ps["cb"] if v is not None and v > top]
+    if over:
+        bad.append("%d biking shares above the car-free street's %d (max %d)" % (len(over), top, max(over)))
     am = d.get("periods", {}).get(d["meta"].get("period_default"))
     if am is not None and (am["walk"] != b["walk"] or am["cw"] != d["corners"]["walk"] or am["cb"] != d["corners"]["bike"]
                            or [[q[2] for q in x] if x else None for x in b["bike"]] != am["bike"]):

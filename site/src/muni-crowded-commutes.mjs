@@ -75,7 +75,7 @@ export function crowdedCommutesMap(D = crowdedCommutes()) {
 
 export const CROWDED_COMMUTES_CSS = `<style>
 .mu-cc-wrap { position: relative; }
-.mu-cc-map { height: 520px; border: 1px solid var(--rule); }
+.mu-cc-map { height: 620px; border: 1px solid var(--rule); }
 .mu-cc .mu-peak-key i.dot { width: 11px; height: 11px; border-radius: 50%; }
 .mu-cc .map-title { right: 52px; }
 .mu-cc .map-title h4 { font: 700 21px/1.15 Archivo, system-ui, sans-serif; margin: 0; text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff, 0 0 12px rgba(255,255,255,0.9); scroll-margin-top: 56px; }
@@ -123,12 +123,11 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
     if (!window.sfMap) { el.textContent = "The map didn't load."; return; }
     var lons = D.hoods.map(function (h) { return h[1][0]; }), lats = D.hoods.map(function (h) { return h[1][1]; });
     var bounds = [[Math.min.apply(null, lons) - 0.01, Math.min.apply(null, lats) - 0.01], [Math.max.apply(null, lons) + 0.01, Math.max.apply(null, lats) + 0.01]];
-    var pad = function () { var p = el.clientWidth < 500 ? 16 : 36; return { top: p + (el.clientWidth < 500 ? 56 : 64), bottom: p, left: p, right: p }; };
+    // a thin margin, and room on top for the one-line citywide figure, so the city fills the frame (Bryan, 2026-12-07:
+    // "Map should zoom in more by default")
+    var pad = function () { var p = el.clientWidth < 500 ? 10 : 18; return { top: p + (el.clientWidth < 500 ? 40 : 24), bottom: p, left: p, right: p }; };
     map = sfMap.create(el, { bounds: bounds, padding: pad });
     if (!map) return;
-    // fit again once the map has its final size: created before the figure's box settles, it opened zoomed out with SF a
-    // small part of the frame (Bryan, 2026-12-07: "Map should zoom in more by default")
-    map.once("load", function () { map.resize(); map.fitBounds(bounds, { padding: pad(), duration: 0 }); });
     pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "260px" });
     var R = ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.3, ["sqrt", ["get", "n"]]], 14, ["*", 1.3, ["sqrt", ["get", "n"]]]];
     map.on("load", function () {

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Who has crowded commutes: for each Analysis Neighborhood and supervisor district, the people who rely on transit for their commute and the share of them whose rush-hour commute has a leg at standing room or fuller, AM and PM peak. Writes site/data/muni-crowded-commutes.json, which the Muni dashboard's "Who has crowded commutes" map and the Muni planner's crowded-commute figure read.
 
-    python3 tools/muni/crowded-commutes.py --legs <convenience map build>/muni-legs.json --routes <same>/routes.json
+    python3 tools/muni/crowded-commutes.py --legs <convenience map build>/muni-legs.json --routes <same>/routes.json \
+        --high-schools <same>/high-schools.json
     python3 tools/muni/crowded-commutes.py --check     # the checks on the file on disk
 
 Light; runs on the Mac. The two inputs are the convenience map build's (tools/travel/convenience-map.py, on a VM, not
@@ -31,6 +32,19 @@ AREAS  A block group's neighborhood and district are the planner's (out/muni-are
   area-scenario-prep.py: the area holding most of its 2020 residents). A bubble sits at its neighborhood's residents'
   centre (2020 blocks' Muni origin points, weighted by residents).
 
+SCHOOL TRIPS AT THE BELL  The same map's "School bell" views (bell_am, bell_pm) count SFUSD high schoolers' trips to
+  school instead of commutes. Who: each SF zip's 9-12 students at each SFUSD high school (high-schools.json, the
+  convenience map build's, from SFUSD's Public Data Dashboard 2025-26; zips under five students at a school are
+  suppressed there), spread over the zip's blocks by their residents aged 15 to 17 (Census 2020 DHC P12,
+  data/extract/census-dhc/p12-blocks.json) [inference — mine]. Their legs: muni-legs.json's "high" itineraries, the
+  block's fastest Muni trip to that school leaving 8:00 to 8:59 AM, routed only where Muni is within twice the drive
+  (the build's cut). Only students with such a routed trip that rides Muni are counted (`students`); the others walk,
+  are driven or have no Muni trip worth taking, and are left out [inference — mine]. Crowding on a leg: the
+  crowding map's stretch shares in SFUSD's school bell windows on school days (muni-peak.json columns 10 and 11;
+  school_bells.py has the windows), morning on the way there and afternoon on the way back, the same matching and the
+  same 1 - product rule as a commute. The readings count everyone on board, so nothing here says the riders on a
+  crowded bus are students.
+
 Checks (a failure exits 1 and writes nothing): the neighborhoods' and districts' commuters equal the planner's people
 (site/data/muni-area-planner/budget.json) within ROUND; districts' and neighborhoods' riders each sum to the city's;
 shares in 0..1; each area's cover (its riders' AM bus ride minutes with a crowding figure; the page greys an area
@@ -59,6 +73,10 @@ ROUND = 2
 FT_LAT = 364000.0                         # feet per degree of latitude
 FT_LON = FT_LAT * math.cos(math.radians(37.76))
 PEAKS = {"am": 8, "pm": 9}                # muni-peak.json stretch row columns: AM and PM crowded share
+BELLS = {"bell_am": 10, "bell_pm": 11}    # and SFUSD's school bell windows, morning and afternoon
+COLS = {**PEAKS, **BELLS}
+BACK = {"pm", "bell_pm"}                  # the ride home: the morning's path ridden the other way
+P12 = ROOT / "data" / "extract" / "census-dhc" / "p12-blocks.json"
 
 
 def read(p):
@@ -80,7 +98,7 @@ def decode(f):
 
 
 def stretches():
-    """{route: [(mid x, y, unit dx, dy, am share or None, pm share or None)]} from muni-peak.json."""
+    """{route: [(mid x, y, unit dx, dy, {period: share or None})]} from muni-peak.json."""
     D = read(PEAK)
     out = collections.defaultdict(list)
     for r in D["seg"]:
@@ -100,7 +118,8 @@ def stretches():
             acc += l
         dx, dy = co[-1][0] - co[0][0], co[-1][1] - co[0][1]
         n = math.hypot(dx, dy) or 1.0
-        out[D["lines"][r[0]].split(" ")[0]].append((mid[0], mid[1], dx / n, dy / n, r[PEAKS["am"]], r[PEAKS["pm"]]))
+        out[D["lines"][r[0]].split(" ")[0]].append((mid[0], mid[1], dx / n, dy / n,
+                                                    {p: (r[c] if c < len(r) else None) for p, c in COLS.items()}))
     return out, D
 
 
@@ -124,7 +143,6 @@ def leg_share(S, route, coords, peak, back):
     path = [xy(coords[i], coords[i + 1]) for i in range(0, len(coords) - 1, 2)]
     if len(path) < 2 or route not in S:
         return None
-    col = 4 if peak == "am" else 5
     for limit in ((MATCH_FT, REVERSE_FT) if back else (MATCH_FT,)):
         vals, hit = [], False
         for s in S[route]:
@@ -134,14 +152,55 @@ def leg_share(S, route, coords, peak, back):
             dot = ux * s[2] + uy * s[3]
             if (dot < -0.5) if back else (dot > 0.5):
                 hit = True
-                if s[col] is not None:
-                    vals.append(s[col])
+                if s[4][peak] is not None:
+                    vals.append(s[4][peak])
         if hit:
             return max(vals) if vals else None
     return None
 
 
-def build(legs_path, routes_path):
+def school(S, L, HS, bg_area, memo_ls):
+    """Per neighborhood and district, and the city: [students with a routed Muni trip to school, and per bell window
+    the expected number of them whose trip rides a bus at standing room or fuller], plus coverage counts."""
+    kids = {r["geoid"]: r["a15_17"] for r in read(P12)["records"]}
+    zw = collections.Counter()
+    for g, z in zip(HS["geoid"], HS["block_zip"]):
+        if z:
+            zw[z] += kids.get(g, 0)
+    acc = {"hood": collections.defaultdict(lambda: [0.0] * 5), "district": collections.defaultdict(lambda: [0.0] * 5),
+           "city": [0.0] * 5}   # [students routed, crowded morning, crowded afternoon, AM bus minutes, with a figure]
+    cov = collections.Counter()
+    for b, (g, z) in enumerate(zip(HS["geoid"], HS["block_zip"])):
+        if not z or not zw[z]:
+            continue
+        for j, n in HS["zips"].get(z, []):
+            w = n * kids.get(g, 0) / zw[z]
+            if not w:
+                continue
+            cov["placed"] += w
+            it = L["high"].get("%d|%d" % (b, j))
+            rides = [lg for lg in it["legs"] if lg[0] != "WALK" and lg[1]] if it else []
+            if not rides:
+                continue
+            row = [w, 0.0, 0.0, 0.0, 0.0]
+            for k, p in ((1, "bell_am"), (2, "bell_pm")):
+                q = 1.0
+                for lg in rides:
+                    sh = memo_ls(lg[1], lg[2], p) if lg[0] == "BUS" else None
+                    if sh is not None:
+                        q *= 1.0 - sh
+                    if p == "bell_am" and lg[0] == "BUS":
+                        row[3] += w * lg[4]
+                        row[4] += w * lg[4] * (sh is not None)
+                row[k] = w * (1.0 - q)
+            h, d = bg_area.get(g[:12], ("?", None))
+            for a in (acc["hood"][h], acc["district"][d], acc["city"]):
+                for k in range(5):
+                    a[k] += row[k]
+    return acc, cov
+
+
+def build(legs_path, routes_path, hs_path=None):
     S, P = stretches()
     NTD, C, R, L = read(NT), read(COMMUTES), read(routes_path), read(legs_path)
     hood_of = {g: NTD["hoods"][h] for g, h in zip(NTD["geoid"], NTD["hood"])}
@@ -169,7 +228,7 @@ def build(legs_path, routes_path):
     def ls(route, coords, p):
         k = (route, tuple(coords), p)
         if k not in memo:
-            memo[k] = leg_share(S, route, coords, p, p == "pm")
+            memo[k] = leg_share(S, route, coords, p, p in BACK)
         return memo[k]
 
     for i, (o, w, n) in enumerate(R["work"]["pairs"]):
@@ -234,18 +293,27 @@ def build(legs_path, routes_path):
             acc["district"][d][k] += row[k]
             acc["city"][k] += row[k]
 
-    def rec(a):
+    HS = read(hs_path) if hs_path else None
+    sacc, scov = school(S, L, HS, bg_area, ls) if HS else (None, collections.Counter())
+
+    def rec(a, sa=None):
         o = {"commuters": round(a[0]), "riders": round(a[1])}
         for k, p in ((2, "am"), (3, "pm")):
             o[p] = [round(a[k]), round(a[k] / a[1], 3) if a[1] else None]
         o["cover"] = round(a[4] / a[1], 2) if a[1] else None
+        if sa is not None:   # SFUSD high schoolers' trips to school, at the bell
+            o["students"] = round(sa[0])
+            for k, p in ((1, "bell_am"), (2, "bell_pm")):
+                o[p] = [round(sa[k]), round(sa[k] / sa[0], 3) if sa[0] else None]
+            o["scover"] = round(sa[4] / sa[3], 2) if sa[3] else None
         return o
 
+    sget = (lambda lv, k: sacc[lv].get(k, [0.0] * 5)) if sacc else (lambda lv, k: None)
     hoods = []
-    for h in sorted(acc["hood"]):
+    for h in sorted(set(acc["hood"]) | (set(sacc["hood"]) if sacc else set())):
         c = cen[h]
-        hoods.append(dict(rec(acc["hood"][h]), name=h, at=[round(c[0] / c[2], 5), round(c[1] / c[2], 5)] if c[2] else None))
-    districts = [dict(rec(acc["district"][d]), id=str(d)) for d in sorted((x for x in acc["district"] if x is not None), key=int)]
+        hoods.append(dict(rec(acc["hood"][h], sget("hood", h)), name=h, at=[round(c[0] / c[2], 5), round(c[1] / c[2], 5)] if c[2] else None))
+    districts = [dict(rec(acc["district"][d], sget("district", d)), id=str(d)) for d in sorted((x for x in acc["district"] if x is not None), key=int)]
     bus_am = cov["am_bus_min_figure"] + cov["am_bus_min_none"]
     rides = sum(v for k, v in cov.items() if k.startswith("ride_min_"))
     return {
@@ -258,7 +326,12 @@ def build(legs_path, routes_path):
         "coverage": {"bus_minutes_with_figure_am": round(cov["am_bus_min_figure"] / bus_am, 3) if bus_am else None,
                      "bus_minutes_with_figure_pm": round(cov["pm_bus_min_figure"] / bus_am, 3) if bus_am else None,
                      "rail_share_of_ride_minutes": round((cov["ride_min_TRAM"] + cov["ride_min_CABLE_CAR"]) / rides, 3) if rides else None},
-        "city": rec(acc["city"]), "hoods": hoods, "districts": districts,
+        "city": rec(acc["city"], sacc["city"] if sacc else None), "hoods": hoods, "districts": districts,
+        **({"school": {"bell": P["bell"], "placed": round(scov["placed"]), "source": HS["source"],
+                       "about": "students: SFUSD high schoolers (by home zip, 2025-26) whose fastest Muni trip to their "
+                                "school, routed where Muni is within twice the drive, rides Muni; per bell window "
+                                "[those whose trip rides a bus at standing room or fuller, their share]; scover: their "
+                                "morning bus minutes with a crowding figure."}} if sacc else {}),
     }
 
 
@@ -284,6 +357,22 @@ def checks(d):
                 bad.append("%s %s share %s" % (x.get("name") or x.get("id") or "city", p, v))
             if x[p][0] > x["riders"] + 1:
                 bad.append("%s %s: more crowded than riders" % (x.get("name") or x.get("id") or "city", p))
+    if "school" in d:
+        for lv in ("hoods", "districts"):
+            s = sum(x["students"] for x in d[lv])
+            if abs(s - d["city"]["students"]) > len(d[lv]) + 1:
+                bad.append("%s students sum to %d, the city %d" % (lv, s, d["city"]["students"]))
+        for x in d["hoods"] + d["districts"] + [d["city"]]:
+            for p in BELLS:
+                v = x[p][1]
+                if v is not None and not 0 <= v <= 1:
+                    bad.append("%s %s share %s" % (x.get("name") or x.get("id") or "city", p, v))
+                if x[p][0] > x["students"] + 1:
+                    bad.append("%s %s: more crowded than students" % (x.get("name") or x.get("id") or "city", p))
+        if not 0 < d["city"]["students"] <= d["school"]["placed"] + 1:
+            bad.append("%s students routed of %s placed" % (d["city"]["students"], d["school"]["placed"]))
+        if (d["city"]["scover"] or 0) < MIN_COVER:
+            bad.append("only %s of school trips' morning bus minutes have a bell-time crowding figure" % d["city"]["scover"])
     c = d["coverage"]["bus_minutes_with_figure_am"]
     if c is None or c < MIN_COVER:
         bad.append("only %s of AM bus ride minutes have a crowding figure" % c)
@@ -294,6 +383,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--legs", help="the convenience map build's muni-legs.json")
     ap.add_argument("--routes", help="the convenience map build's routes.json")
+    ap.add_argument("--high-schools", help="the convenience map build's high-schools.json (the School bell views)")
     ap.add_argument("--check", action="store_true", help="run the checks on the file on disk")
     a = ap.parse_args()
     if a.check:
@@ -301,7 +391,7 @@ def main():
     else:
         if not (a.legs and a.routes):
             ap.error("--legs and --routes, or --check")
-        d = build(a.legs, a.routes)
+        d = build(a.legs, a.routes, a.high_schools)
         bad = checks(d)
         if not bad:
             OUT.write_text(json.dumps(d, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")

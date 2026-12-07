@@ -34,8 +34,16 @@ the newer of the date 511's month was read (read_511.csv) and the day after the 
 run date, so a rerun on the same inputs writes the same bytes. "ewt" and "crowd" carry the months and days each map
 covers and its bins; "lines" and "names" are label tables; "seg" holds one stretch a row, [line, toward, from stop,
 excess wait in minutes or null, crowded share or null, coordinates, then the same two figures for each peak alone:
-AM excess wait, PM excess wait, AM crowded share, PM crowded share], the coordinates as degrees times 1e5, the first
+AM excess wait, PM excess wait, AM crowded share, PM crowded share, then the crowded share in SFUSD's two school bell
+windows on school days, morning and afternoon], the coordinates as degrees times 1e5, the first
 point whole and each later one as its difference from the one before. One stretch a line, sorted, so a diff reads.
+
+School bell hours: data/muni-ewt/optimizer/crowding_bell_stops.csv (crowding_levels.py --bell-stops; the windows and
+school days are school_bells.py's, data/muni-ewt/sfusd-bells.json) gives each stretch the same share for the morning
+and afternoon bell windows, with one peak's floor (MIN_READS_ONE). "bell" names the school days and windows. "routes"
+holds, per line, crowding_route_periods.csv's [crowded trips, trips, days] in each of the four periods (am, pm,
+bell_am, bell_pm): a trip is crowded at standing room or fuller on 10% or more of its reads in the period, the line
+optimizer's rule. The Muni page's crowded-commutes figure reads it for the lines it names.
 
 Checks before writing (a failure exits 1 and leaves the previous file): at least 30 lines on each map, at least 90% of
 the excess-wait file's stops on mapped lines placed, every figure in range. The muni-peak checks in
@@ -67,6 +75,7 @@ EWT_BINS = [1.0, 2.0]   # minutes: under 1, 1 to 2, 2 and over
 CROWD_BINS = [0.10, 0.25]  # share at standing room or fuller: under 10%, 10 to 25%, 25% and over
 EWT_RANGE, CROWD_RANGE = (-5, 30), (0, 1)
 MIN_LINES = 30
+BELLS = ("bell_am", "bell_pm")  # SFUSD school bell windows, school days (school_bells.py), seg columns 10 and 11
 
 
 def xy(lon, lat):  # feet on a local flat projection, plenty at city scale
@@ -141,6 +150,7 @@ def ymd(s):
 
 
 def build():
+    BW = json.load(open(os.path.join(D, "sfusd-bells.json")))
     M = json.load(open(os.path.join(ROOT, "site", "data", "muni-map.json")))
     stops = {s["stop"]: s for s in M["stops"]}
     names = M["names"]
@@ -187,7 +197,19 @@ def build():
             a[0] += n
             a[1] += reads
         ndays = max(ndays, int(r["days"]))
-    complete = json.load(open(os.path.join(D, "optimizer", "crowding_levels.json")))["complete_days"]
+    # the same at SFUSD's school bell windows, school days only
+    cr_b, bell_days = {p: {} for p in BELLS}, 0
+    for r in csv.DictReader(open(os.path.join(D, "optimizer", "crowding_bell_stops.csv"))):
+        a = cr_b[r["period"]].setdefault((r["line"], r["direction"], r["stop"]), [0, 0])
+        a[0] += sum(int(r[c]) for c in CROWDED)
+        a[1] += int(r["reads"])
+        bell_days = max(bell_days, int(r["days"]))
+    routes = {}
+    for r in csv.DictReader(open(os.path.join(D, "optimizer", "crowding_route_periods.csv"))):
+        routes.setdefault(r["line"], {})[r["period"]] = [int(r["crowded_trips"]), int(r["trips"]), int(r["days"])]
+    CL = json.load(open(os.path.join(D, "optimizer", "crowding_levels.json")))
+    complete = CL["complete_days"]
+    school = sorted(CL.get("school_days") or [])
     days = sorted(complete["weekday"])
     every = sorted(days + list(complete.get("weekend") or []))
 
@@ -222,6 +244,9 @@ def build():
                 for p in PERIODS:
                     c1 = cr_p[p].get((ln, d, b))
                     one.append(round(c1[0] / c1[1], 3) if c1 and c1[1] >= MIN_READS_ONE else None)
+                for p in BELLS:
+                    c1 = cr_b[p].get((ln, d, b))
+                    one.append(round(c1[0] / c1[1], 3) if c1 and c1[1] >= MIN_READS_ONE else None)
                 segs.append([ix(line_ix, label), ix(name_ix, toward), ix(name_ix, stops[a]["name"]), e, share, delta(coords)] + one)
     for (ln, d, s) in list(ewt) + list(cr):
         if ln not in M["lines"]:
@@ -235,10 +260,17 @@ def build():
     if keyed and placed / len(keyed) < 0.9:
         errs.append(f"{placed} of {len(keyed)} excess-wait stops placed")
     if any(v is not None and not EWT_RANGE[0] <= v <= EWT_RANGE[1] for s in segs for v in (s[3], s[6], s[7])) or \
-            any(v is not None and not CROWD_RANGE[0] <= v <= CROWD_RANGE[1] for s in segs for v in (s[4], s[8], s[9])):
+            any(v is not None and not CROWD_RANGE[0] <= v <= CROWD_RANGE[1] for s in segs for v in (s[4], s[8], s[9], s[10], s[11])):
         errs.append("a figure out of range")
     if not days:
         errs.append("no complete weekday of crowding")
+    if len(school) < 2 or bell_days != len(school):
+        errs.append(f"school bell figures: {bell_days} days in the bell file, {len(school)} school days named")
+    nb = sum(1 for s_ in segs if s_[10] is not None)
+    if nb < 0.5 * sum(1 for s_ in segs if s_[8] is not None):
+        errs.append(f"only {nb} stretches with a morning bell figure")
+    if any(not (0 <= v[0] <= v[1]) for r in routes.values() for v in r.values()) or set(BELLS) - {p for r in routes.values() for p in r}:
+        errs.append("a line's crowded trips out of range, or no bell period in the route file")
     if errs:
         sys.exit("muni_peak_data: FAIL " + "; ".join(errs))
 
@@ -249,6 +281,10 @@ def build():
         "read": read,
         "ewt": {"month": ewt_m, "bins": EWT_BINS, "untracked": untracked},
         "crowd": {"first": ymd(days[0]).isoformat(), "last": ymd(days[-1]).isoformat(), "days": ndays, "bins": CROWD_BINS},
+        "bell": {"first": ymd(school[0]).isoformat(), "last": ymd(school[-1]).isoformat(), "days": len(school),
+                 "windows": {p: BW["windows"][p]["days"] for p in BELLS}, "source": BW["bells"]["source"],
+                 "calendar": BW["calendars"][0]["source_page"]},
+        "routes": {k: routes[k] for k in sorted(routes)},
         "bounds": bounds,
         "lines": sorted(line_ix, key=line_ix.get),
         "names": sorted(name_ix, key=name_ix.get),

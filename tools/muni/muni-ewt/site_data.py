@@ -1081,8 +1081,10 @@ for l, x in line_meta.items():
 #   : "Please keep all of the original categories"): empty, many seats, few seats, standing room,
 #   crushed standing room, full, not accepting passengers. Weekdays only (crowding_levels.json's complete weekdays). crowdHours: each line and direction by
 #   hour, 6am to 10pm, an hour with under CROWD_READS reads left out (crowding_by_hour.py's own floor); crowdAlong: by
-#   tenth of the route, a direction kept only with all ten tenths at CROWD_READS reads; crowdByHour: every bus line
-#   pooled by reads, for the overview.
+#   tenth of the route, a direction kept only with all ten tenths at CROWD_READS reads; crowdByHour: for the overview,
+#   each bus line's busier direction in each hour (the one with the higher share at standing room or fuller, among
+#   directions with CROWD_READS reads, else the one with more reads), pooled across lines by reads. Bryan, 2026-12-06:
+#   pooling both directions lets a near-empty inbound bus dilute a packed outbound one, which isn't what riders feel.
 CROWD_READS = 60
 CROWD_KEYS = ("empty", "many_seats", "few_seats", "standing_room", "crushed", "full", "not_accepting")  # every level SFMTA sends, unmerged
 CROWDED_KEYS = ("standing_room", "crushed", "full", "not_accepting")  # standing room only or fuller, optimizer_crowding.CROWDED
@@ -1145,16 +1147,14 @@ def shares(r):
     # two decimals: the fullest levels (crushed, full, not accepting) sit well under 1%, and the zoomed chart under the
     #   crowding charts would show them in 0.1% steps
     return {k: round(100 * v / n, 2) for k, v in zip(CROWD_KEYS, c)}
-city = {}
+city_rows = {}
 p_ = os.path.join(cl_dir, "crowding_levels_hour.csv")
 for r in csv.DictReader(open(p_)) if os.path.exists(p_) else []:
     if r["day_type"] != "weekday" or not 6 <= int(r["hour"]) <= 22:
         continue
     if not hour_days_ok(int(r["hour"]), int(r["days"])):
         errors.append(f"crowding levels {r['line']} {r['hour']}: {r['days']} days, {len(cl_days)} counted in the json, short hours {cl_short}")
-    a = city.setdefault(int(r["hour"]), {k: 0 for k in ("reads",) + CROWD_KEYS})
-    for k in a:
-        a[k] += int(r[k])
+    city_rows.setdefault((int(r["hour"]), r["line"]), []).append(r)
     if r["line"] in line_meta and int(r["reads"]) >= CROWD_READS and (sh := shares(r)):
         ch = line_meta[r["line"]].setdefault("crowdHours", {**CROWD_DAYS, "n": len(cl_days), "dirs": {}})
         ch["dirs"].setdefault(r["direction"], {**heads.get((r["line"], r["direction"]), {"direction": "", "to": ""}), "hours": []})["hours"].append({"hour": int(r["hour"]), **sh})
@@ -1169,8 +1169,19 @@ for r in csv.DictReader(open(os.path.join(cl_dir, "crowding_levels_hour.csv"))) 
     if r["day_type"] == "weekday":
         a = crowd_share["lines"].setdefault(r["line"], [0, 0]); a[0] += sum(int(r[k]) for k in CROWDED_KEYS); a[1] += int(r["reads"])
 crowd_share["lines"] = {l: round(100 * c / n, 1) for l, (c, n) in sorted(crowd_share["lines"].items()) if n >= 10 * CROWD_READS}
-crowd_by_hour = {**CROWD_DAYS, "n": len(cl_days), "hours": [{"hour": h, **shares({"line": "all", "direction": "", **{k: str(v) for k, v in a.items()}})} for h, a in sorted(city.items())]}
-if city and [h["hour"] for h in crowd_by_hour["hours"]] != list(range(6, 23)):
+def busier(rs):
+    """The busier direction of one line in one hour: the higher share at standing room or fuller among directions with
+    CROWD_READS reads, else the direction with more reads; ties go to more reads, then the direction id."""
+    ok = [r for r in rs if int(r["reads"]) >= CROWD_READS] or [max(rs, key=lambda r: (int(r["reads"]), r["direction"]))]
+    return max(ok, key=lambda r: (sum(int(r[k]) for k in CROWDED_KEYS) / int(r["reads"]) if int(r["reads"]) else 0, int(r["reads"]), r["direction"]))
+city_dir = {}
+for (h, ln), rs in sorted(city_rows.items()):
+    a = city_dir.setdefault(h, {k: 0 for k in ("reads",) + CROWD_KEYS})
+    b = busier(rs)
+    for k in a:
+        a[k] += int(b[k])
+crowd_by_hour = {**CROWD_DAYS, "n": len(cl_days), "direction": "busier", "hours": [{"hour": h, **shares({"line": "all", "direction": "", **{k: str(v) for k, v in a.items()}})} for h, a in sorted(city_dir.items())]}
+if city_dir and [h["hour"] for h in crowd_by_hour["hours"]] != list(range(6, 23)):
     errors.append(f"citywide crowding by hour: hours {[h['hour'] for h in crowd_by_hour['hours']]}")
 crowd_along = {}  # not `cal`, the month list the stand-in loop below reads (Fable review, 2026-11-19)
 p_ = os.path.join(cl_dir, "crowding_levels_along.csv")

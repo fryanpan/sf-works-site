@@ -158,6 +158,11 @@ async function rendered(page, layers) {
     return map.queryRenderedFeatures({ layers: ids }).length;
   }, layers);
 }
+// the same, waiting up to 6 s for the features to draw (a phone draws the picked block and its route a beat later)
+async function renderedSoon(page, layers) {
+  for (let k = 0; k < 12; k++) { const n = await rendered(page, layers); if (n > 0) return n; await page.waitForTimeout(500); }
+  return 0;
+}
 async function tapAt(page, prof, pt) { if (prof.touch) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y); }
 async function tapEl(page, prof, loc) { await loc.scrollIntoViewIfNeeded(); if (prof.touch) await loc.tap(); else await loc.click(); }
 const settle = (page, ms = 900) => page.waitForTimeout(ms);
@@ -198,8 +203,8 @@ async function routeView(browser, prof, dir, onlyKinds) {
     check(/Census block/.test(panel), `${prof.label} ${kind}: the tap opens the block's panel`);
     check(!/didn't load|updated since/.test(panel), `${prof.label} ${kind}: the route loaded (${panel.replace(/\s+/g, " ").slice(0, 80)})`);
     // outlined, or, zoomed out to a spread trip's destinations where the outline is too small to draw, marked Home
-    check(await rendered(page, ["b-sel", "rt-home"]) > 0, `${prof.label} ${kind}: the tapped block is outlined or marked`);
-    check(await rendered(page, DEST_LAYERS) > 0, `${prof.label} ${kind}: the trip's destinations draw`);
+    check(await renderedSoon(page, ["b-sel", "rt-home"]) > 0, `${prof.label} ${kind}: the tapped block is outlined or marked`);
+    check(await renderedSoon(page, DEST_LAYERS) > 0, `${prof.label} ${kind}: the trip's destinations draw`);
     // Bryan, 2026-12-06, on the route panel: the old 70% rule's "No ride within 60 min on streets at least 70% of
     // people are comfortable on" goes ("Is this even still relevant? Remove."), and so does "Tap a mode to see its
     // route": each mode row is a button instead, with a chevron, a pointer, and the keyboard's focus ("add a clear
@@ -808,7 +813,7 @@ async function comfortScale(browser, prof) {
   const after = await shares();
   check(after.b.length > 0 && after.b.some((s) => s >= 700), `${prof.label}: at 70% the map still draws the blocks at 70% or more (${after.b.length} drawn)`);
   check(new URL(page.url()).searchParams.get("min") === "70", `${prof.label}: the level is in the URL (${page.url()})`);
-  check(/70% or more/.test(await page.$eval("#sc-say", (e) => e.innerText)), `${prof.label}: the scale says what it shows`);
+  check((await page.$eval("#lvl", (e) => e.getAttribute("aria-valuetext"))) === "70% or more", `${prof.label}: the slider says what it shows`);
   // walking: still no counts
   await tapEl(page, prof, page.locator("#m-walk"));
   await settle(page, 600);

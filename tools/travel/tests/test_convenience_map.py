@@ -70,7 +70,7 @@ class Params(unittest.TestCase):
              "d": {"bike": [5]}, "tiers": {"bike": [[1.0, 2.0]]}, "es": [{"bike": 3.0, "bike_t70": 4.0}],
              "params": {"bike": 1}}
         CM.bike_start(d)
-        s = CM.BIKE_START_MIN
+        s = CM.BIKE_START_MIN + CM.BIKE_LOCK_MIN
         self.assertEqual(d["minutes"]["bike"], [[round(2.0 + s, 1), None, 0.0]])
         self.assertEqual(d["minutes"]["bike_c"], [[None]])   # past LIMIT_MIN: no trip
         self.assertEqual(d["minutes"]["walk"], [[2.0]])
@@ -184,22 +184,25 @@ class Tiers(unittest.TestCase):   # counting by share (Bryan, 2026-12-04)
         bi, b = MODES.index("bike_c"), MODES.index("bike")
         self.assertLess(sum(c[bi] is None and c[b] is not None for c in rows), len(rows) * 0.01)
 
-    def test_share_is_the_largest_competitive_band(self):
-        # each tenth takes the looser route of its band (Bryan, 2026-12-04): the sum over bands of width x p is the
-        # number of bands, from any street up, whose route is competitive
-        self.assertAlmostEqual(CM.tier_share(upto(12.0, 50), 10.0, "grocery"), 0.60)   # any street and 10% to 50%
+    def test_share_is_the_largest_competitive_level(self):
+        # a list with no route levels counts each competitive band at its floor: all we know is the route clears it
+        self.assertAlmostEqual(CM.tier_share(upto(12.0, 50), 10.0, "grocery"), 0.50)
         self.assertAlmostEqual(CM.tier_share(flat(16.0), 10.0, "grocery"), 0.0)
         tl = [10.0 + 2.5 * q for q in range(len(CM.BANDS))]   # slower at each stricter band: 15.0 on the 20% route
-        self.assertAlmostEqual(CM.tier_share(tl, 10.0, "grocery"), 0.30)   # any street, 10% and 20%
-        # free on the any-street route only: the most confident tenth
-        self.assertAlmostEqual(CM.tier_share(upto(12.0, CM.ANY), 10.0, "grocery"), 0.10)
+        self.assertAlmostEqual(CM.tier_share(tl, 10.0, "grocery"), 0.20)
+        self.assertAlmostEqual(CM.tier_share(upto(12.0, CM.ANY), 10.0, "grocery"), 0.0)
+        # with levels, each band counts its own route's
+        lv = CM.Bands(upto(12.0, 50), [7, 18, 25, 33, 47, 56] + [None] * 4)
+        self.assertAlmostEqual(CM.tier_share(lv, 10.0, "grocery"), 0.56)
 
     def test_free_on_every_route_is_everyone(self):
-        # a block whose trip is competitive on every route scores 100%: the most cautious tenth takes the 90% route
-        self.assertAlmostEqual(CM.tier_share(flat(12.0), 10.0, "grocery"), 1.0)
-        self.assertAlmostEqual(CM.tier_share(CM.tier_best([upto(30.0, 90), flat(12.0)]), 10.0, "grocery"), 1.0)
-        tt = CM.transit_tiers(12.0, [0.0] * len(CM.TIERS))   # Muni whose walks are as quick on every tier
+        # a trip counts everyone only where a competitive route is comfortable for everyone
+        self.assertAlmostEqual(CM.tier_share(CM.everyone(flat(12.0)), 10.0, "grocery"), 1.0)
+        self.assertAlmostEqual(CM.tier_share(flat(12.0), 10.0, "grocery"), 0.90)   # no levels: the 90% floor
+        self.assertAlmostEqual(CM.best_share([upto(30.0, 90), CM.everyone(flat(12.0))], 10.0, "grocery"), 1.0)
+        tt = CM.transit_tiers(12.0, [0.0] * len(CM.TIERS), [100] * len(CM.BANDS))   # Muni whose walks suit everyone
         self.assertAlmostEqual(CM.tier_share(tt, 10.0, "grocery"), 1.0)
+        self.assertAlmostEqual(CM.tier_share(CM.transit_tiers(12.0, None), 10.0, "grocery"), 1.0)   # walks unscored
 
     def test_share_needs_one_minute_per_band(self):
         with self.assertRaises(ValueError):
@@ -245,21 +248,22 @@ class Spread(unittest.TestCase):   # R2, R3
     def pt(self):
         # transit every tier; the walk to 50%; the ride to 80%
         P = self.PER
-        return {"transit": [flat(v) for v in P["transit"]], "walk_c": [upto(v, 50) for v in P["walk_c"]],
-                "bike_c": [upto(v, 80) for v in P["bike_c"]], "bt_c": [flat(None)] * 4, "btb_c": [flat(None)] * 4}
+        return {"transit": [CM.everyone(flat(v)) for v in P["transit"]], "walk_c": [upto(v, 50) for v in P["walk_c"]],
+                "bike_c": [CM.Bands(upto(v, 80), [85] * 9 + [None]) for v in P["bike_c"]],
+                "bt_c": [flat(None)] * 4, "btb_c": [flat(None)] * 4}
 
     def test_share_is_flow_weighted(self):
         x = CM.spread(self.PER, self.WT, self.pt(), "work")
-        # trip 0 by Muni on every route (1.0 of 5), trip 1 by bike to 80% (0.90 of 3, the any-street tenth included)
-        self.assertAlmostEqual(x["share"], (5 * 1.0 + 3 * 0.90) / 20)
+        # trip 0 by Muni on every route (1.0 of 5), trip 1 by a ride whose route suits 85% (0.85 of 3)
+        self.assertAlmostEqual(x["share"], (5 * 1.0 + 3 * 0.85) / 20)
         self.assertEqual(x["n"], 20)
 
     def test_subsets(self):
         x = CM.spread(self.PER, self.WT, self.pt(), "work")
         s = CM.subset_shares(x)
         self.assertEqual(s[1 - 1], round(1000 * 5 * 1.0 / 20))     # Muni only: trip 0
-        self.assertEqual(s[2 - 1], round(1000 * 3 * 0.90 / 20))    # Bike only: trip 1
-        self.assertEqual(s[4 - 1], round(1000 * 5 * 0.60 / 20))    # Walk only: trip 0 to 50%
+        self.assertEqual(s[2 - 1], round(1000 * 3 * 0.85 / 20))    # Bike only: trip 1
+        self.assertEqual(s[4 - 1], round(1000 * 5 * 0.50 / 20))    # Walk only: trip 0 to 50%, no levels: its floor
         self.assertEqual(s[7 - 1], round(1000 * x["share"]))
         for b in range(1, 8):
             for a in masks_within(b):
@@ -319,16 +323,18 @@ class MapData(unittest.TestCase):
         self.assertAlmostEqual(MAP["headline"]["high"], sum((a or 0) * (b or 0) for a, b in zip(st, sh)), delta=1)
         self.assertAlmostEqual(MAP["headline"]["work"], MAP["work_commuter_share"] * MAP["commuters"], delta=0.001 * MAP["commuters"])
 
-    def test_shares_are_whole_bands(self):
-        # under the step every share is a whole number of 10-point bands, up to 100% (the 90% route counts its tenth)
-        top = 0
+    def test_shares_are_route_levels(self):
+        # a share is its competitive route's level in whole points, not a whole number of 10-point bands
+        # (Bryan, 2026-12-04: "a route counts by its share comfortable")
+        self.assertEqual(MAP["params"].get("share_rule"), CM.SHARE_RULE)
+        off_band = 0
         for c, kinds in MAP["tshare"].items():
             for k, col in kinds.items():
                 for v in col:
                     if v is not None:
-                        self.assertTrue(all(x % 10 == 0 and 0 <= x <= 100 for x in v), (c, k, v))
-                        top = max([top] + v)
-        self.assertEqual(top, 100)   # some block is free on every route
+                        self.assertTrue(all(0 <= x <= 100 for x in v), (c, k, v))
+                        off_band += any(x % 10 for x in v)
+        self.assertGreater(off_band, 1000)
 
     def test_build_checks(self):   # R15
         self.assertEqual(CM.checks(MAP), [])
@@ -463,19 +469,21 @@ class RerunCaches(unittest.TestCase):
 
 
 class FastShares(unittest.TestCase):
-    """tier_share() and subset_shares() read counts of competitive bands; on random trips they give the same floats
-    as the band-by-band sums they replace."""
+    """tier_share() inlines p_competitive(), and subset_shares() finds each mode's share once per trip; on random
+    trips they give what the plain definitions give: the highest competitive route level, the best mode per trip."""
 
     @staticmethod
     def slow_share(tl, car, kind, cut=None):
-        return sum(CM.TIER_W * CM.p_competitive(t, car, kind, cut) for t in tl)
+        cf = getattr(tl, "cf", None) or CM.BANDS
+        got = [cf[q] if cf[q] is not None else CM.BANDS[q] for q, t in enumerate(tl) if CM.p_competitive(t, car, kind, cut)]
+        return max(got) / 100.0 if got else 0.0
 
     def slow_subsets(self, x, cut):
         pt, wt, car, kind = x["_pt"], x["_wt"], x["_per"]["car"], x["_kind"]
         out = []
         for mask in range(1, 8):
             ms = [m for m in CM.subset_modes(mask) if m in pt]
-            yes = sum(wt[j] * self.slow_share(CM.tier_best([pt[m][j] for m in ms]), car[j], kind, cut)
+            yes = sum(wt[j] * max([self.slow_share(pt[m][j], car[j], kind, cut) for m in ms], default=0.0)
                       for j in range(len(wt)))
             out.append(round(1000 * yes / sum(wt)))
         return out
@@ -489,7 +497,8 @@ class FastShares(unittest.TestCase):
             kind = rnd.choice(["work", "high", "grocery"])
             n = rnd.randint(1, 6)
             car = [rnd.choice([None, 0.0, round(rnd.uniform(2, 40), 1)]) for _ in range(n)]
-            pt = {m: [[val() for _ in range(nb)] for _ in range(n)]
+            pt = {m: [CM.Bands([val() for _ in range(nb)], [rnd.choice([None, rnd.randint(0, 100)]) for _ in range(nb)])
+                      for _ in range(n)]
                   for m in rnd.sample(["transit", "walk_c", "bike_c", "bt_c", "btb_c"], rnd.randint(0, 5))}
             x = {"_pt": pt, "_wt": [rnd.randint(1, 50) for _ in range(n)], "_per": {"car": car}, "_kind": kind}
             for cut in (CM.COMPETITIVE, 1.1, 2.0):

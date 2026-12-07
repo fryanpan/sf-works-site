@@ -58,11 +58,14 @@ WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph
     walk     the shortest walk at WALK_FPM (230 ft a minute, Google's walking pace, Bryan's 2026-12-05 ruling).
     walk_c   the shortest walk using only blocks and crossings at least COMFORT_PCT% of people are comfortable
              on; null where no such route exists within LIMIT_MIN.
-    bike     the shortest legal ride at RIDE_MPH (10 mph), any street, plus BIKE_START_MIN (added in the build).
+    bike     the shortest legal ride at RIDE_MPH (10 mph) on the flat, slowed and sped by hills, any street, plus
+             BIKE_START_MIN and BIKE_LOCK_MIN (added in the build). Walks and rides wait at signals and stop signs
+             (CORNER_WAITS).
     bike_c   the fastest ride using only blocks and moves at least COMFORT_PCT% of riders are comfortable on.
     tiers    walk and bike again at each of TIERS (10% to 90%), each its own search (tiers.json); walk_c and bike_c
-             are the COMFORT_PCT tier's, and walk and bike are the most confident tenth's route (BANDS). No
-             stretch mid route is walked with the bike.
+             are the COMFORT_PCT tier's, and walk and bike the fastest on any street (BANDS). Each search also
+             records its route's comfort level, its worst block or crossing (path_levels()). No stretch mid route is
+             walked with the bike.
   The straight gaps from home and from the place to their corners are walked or ridden at the mode's speed.
 CAR  The quickest drive on OpenStreetMap's drivable streets with their one-way streets kept (car_graph(), full-map.py
   drive_graph(directed=True)), each street driven at SF-CHAMP's congested speed for the period (lib/champ_speeds.py),
@@ -103,12 +106,10 @@ ROUTES (--paths, write_routes())  The route behind each walk and bike figure, an
   school) list each destination there instead, drawn as circles.
 
 THE MEASURE  Each mode's minutes divided by the car's; p_competitive() says how likely that trip is to compete with
-  the drive (for now a step at COMPETITIVE, ALT_CUT for school). A trip's expected share is the sum over BANDS of
-  TIER_W x p_competitive() of the best of walk, bike and Muni on that tenth's route (tier_share()), and a trip type's
-  headline is the sum over blocks of residents (students, commuters) x that share. Each tenth of residents takes the
-  looser route of its band: the most confident tenth the fastest on any street, the band from r - 10 to r percent tier
-  r - 10's, the most cautious tenth the 90% tier's, so a block can reach 100% (BANDS, Bryan's 2026-12-04 ruling at
-  TIER_W). The shading reads the COMFORT_PCT tier.
+  the drive (for now a step at COMPETITIVE, ALT_CUT for school). A trip's expected share is the highest comfort level
+  among its walk, bike and Muni routes (any street and each tier) that p_competitive() counts (tier_share(),
+  best_share(); Bryan, 2026-12-04: "a route counts by its share comfortable"), and a trip type's headline is the sum
+  over blocks of residents (students, commuters) x that share (BANDS). The shading reads the COMFORT_PCT tier.
 
 Checks (a failure exits 1 and leaves the old files): every block once, residents sum to the 2020 Census total the
 Daily Trips map uses; every minute in 0..LIMIT_MIN or null; comfortable never faster than the fastest of its mode;
@@ -197,6 +198,25 @@ CAR_EDGE_SNAP = True
 # stays at RIDE_MPH (Bryan's 10 mph), and every ride gets this many minutes on top. Applied when the build reads the
 # routing steps' minutes (read_min()), so the routes and the routing cache stand.
 BIKE_START_MIN = 0.78
+# Locking and unlocking the bike, on top of every ride (Bryan, 2026-12-07, asking why the map leans to the bike):
+# Google's bike times, which BIKE_START_MIN is fit to, stop at the address and leave the lock out. 1.5 minutes is our
+# assumption: we hold no published measure of the time to fetch, unlock and lock a bike [assumption — ours].
+BIKE_LOCK_MIN = 1.5
+# Waiting at corners (Bryan, 2026-12-07): each corner a walk or ride passes adds a wait by its control.
+#   Signal: the HCM uniform delay, d = 0.5 C (1 - g/C)^2 / (1 - min(1, X) g/C) (Highway Capacity Manual 6th ed.,
+#   Chapter 19, eq. 19-20 [model knowledge — verify]), at low volume (X near 0) 0.5 C (1 - g/C)^2. SF's timing cards
+#   are by records request only (lib/signal_comfort.py), so C = SIGNAL_CYCLE_S and the green share is SIGNAL_GC_MAIN
+#   riding or walking along the corner's busier street, SIGNAL_GC_MINOR along the other [assumption — ours]. A walk
+#   that crosses at a signal waits for the phase of the street it walks beside.
+#   Stop sign: BIKE_STOP_S where the rider's own approach is stopped [assumption — ours]; a walker crossing at a stop
+#   sign has the right of way, WALK_STOP_S. No wait at an uncontrolled corner. The car's minutes are fit to Google's
+#   traffic-aware drives and take no wait here.
+SIGNAL_CYCLE_S = 75.0
+SIGNAL_GC_MAIN = 0.5
+SIGNAL_GC_MINOR = 0.4
+BIKE_STOP_S = 5.0
+WALK_STOP_S = 0.0
+CORNER_WAITS = True
 # Hills (Bryan, 2026-12-06: "Bike routes should consider slope both up and down and that should change speed"): each
 # block is ridden at lib/bike_grade.py's speed for its grade, piece by piece and in its direction of travel, from
 # RIDE_MPH on the flat (Parkin and Rotheram 2010's slopes, a walking floor uphill, a cap on the downhill gain), on the
@@ -217,7 +237,7 @@ def car_rule(D=None):
          # recorded with the car rule, since every routing step records and checks it: walk and bike ends too
          "walk_snap": "edge" if WALK_EDGE_SNAP else "corner",
          # and the hill rule, so a bike time routed flat fails the build that would stamp map.json with hills
-         "bike_hills": bike_hills_params()}
+         "bike_hills": bike_hills_params(), "corner_waits": corner_waits_params()}
     if D is not None:
         fb = sorted(D.get("fallback") or [0])
         r["fallback_max"], r["fallback_median"] = fb[-1], fb[len(fb) // 2]
@@ -529,13 +549,80 @@ def with_hills(bike, S):
     return bike
 
 
+def signal_delay_s(gc, cycle_s=None):
+    """HCM uniform delay at low volume, seconds: 0.5 C (1 - g/C)^2 (CORNER_WAITS)."""
+    c = SIGNAL_CYCLE_S if cycle_s is None else cycle_s
+    return 0.5 * c * (1.0 - gc) ** 2
+
+
+def crossing_delays(net, S, cnet, mode):
+    """Per edge of net, the seconds waited at the corner it passes (CORNER_WAITS): 0 on an edge leaving a start corner
+    and at an uncontrolled corner. cnet carries signal (corner set), stopped ({(block, corner)}: the block's approach
+    to the corner faces a stop sign) and mot(block) (vehicles an hour, which picks the corner's busier street)."""
+    import numpy as np
+    B = S["blocks"]
+    at = collections.defaultdict(list)
+    for i in range(len(B["name"])):
+        at[B["a"][i]].append(i)
+        at[B["b"][i]].append(i)
+    main_name = {}
+
+    def main(p):
+        if p not in main_name:
+            legs = at.get(p) or []
+            main_name[p] = B["name"][max(legs, key=lambda k: (cnet.mot(k), -k))] if legs else None
+        return main_name[p]
+    sig_main, sig_minor = signal_delay_s(SIGNAL_GC_MAIN), signal_delay_s(SIGNAL_GC_MINOR)
+    out = np.zeros(len(net.src))
+    for e in np.nonzero(net.src >= net.nn)[0].tolist():
+        v, w = int(net.src[e]), int(net.dst[e])
+        p = int(net.arrive[v])
+        i, sd = net.block_of(v)
+        k, td = net.block_of(w)
+        same_corner = net.sides and net.wedge[(i, p, sd)] == net.wedge[(k, p, td)]
+        if p in cnet.signal:
+            if mode == "bike":
+                along = B["name"][i]
+            elif same_corner:
+                continue   # a walk round its own corner crosses nothing
+            else:
+                # straight on, the walk crosses the side street beside its own; turning, it crosses its own street
+                # beside the one it turns onto
+                along = B["name"][i] if B["name"][k] == B["name"][i] else B["name"][k]
+            out[e] = sig_main if along == main(p) else sig_minor
+        elif mode == "bike" and (i, p) in cnet.stopped:
+            out[e] = BIKE_STOP_S
+        elif mode != "bike" and WALK_STOP_S and not same_corner and (i, p) in cnet.stopped:
+            out[e] = WALK_STOP_S
+    return out
+
+
+def with_waits(net, S, cnet, mode):
+    """net with each edge's cost raised by the corner wait crossing_delays() gives, as the feet the mode covers in that
+    time (RIDE_FPM or WALK_FPM a minute), so minutes stay cost / speed everywhere and the fastest route avoids waits
+    where it can."""
+    if CORNER_WAITS:
+        fpm = RIDE_FPM if mode == "bike" else WALK_FPM
+        net.cost = net.cost + crossing_delays(net, S, cnet, mode) / 60.0 * fpm
+    return net
+
+
+def corner_waits_params():
+    """The corner-wait rule as the routing steps record it (None with CORNER_WAITS off)."""
+    return None if not CORNER_WAITS else {"cycle_s": SIGNAL_CYCLE_S, "gc_main": SIGNAL_GC_MAIN,
+                                          "gc_minor": SIGNAL_GC_MINOR, "bike_stop_s": BIKE_STOP_S,
+                                          "walk_stop_s": WALK_STOP_S}
+
+
 def comfort_nets(RT, S, cnet):
     """{"walk": Net, "bike": Net} on residents-travel.py's graph, the bike one with BIKE_SIGNALS_PASS applied and timed
-    on the hills (with_hills()), and with --older the walk one with OlderWalk's two rules."""
+    on the hills (with_hills()), and with --older the walk one with OlderWalk's two rules; both wait at each corner
+    by its control (with_waits())."""
     if AA:   # --profile all-ages (lib/all_ages.py)
         from lib import all_ages
         n = all_ages.nets(RT, S, cnet, AA, ROOT, SignalsPass if BIKE_SIGNALS_PASS else None)
-        return dict(n, bike=with_hills(n["bike"], S))
+        return dict(n, walk=with_waits(n["walk"], S, cnet, "walk"),
+                    bike=with_waits(with_hills(n["bike"], S), S, cnet, "bike"))
     bike = SignalsPass(cnet) if BIKE_SIGNALS_PASS else cnet
     if SCENARIO is not None and getattr(cnet, "base", None) is not None:
         # which way a one-way block may be ridden (residents-travel.py wrong_way()) stays today's: with_changes()
@@ -543,7 +630,8 @@ def comfort_nets(RT, S, cnet):
         # asked for; the comfort shares still read the changed miles (SignalsPass passes scoring to cnet)
         bike = TodaysContraflow(bike, cnet.base.bikeways)
     walk = OlderWalk(cnet) if OLDER else cnet
-    return {"walk": RT.Net(S, walk, "walk"), "bike": with_hills(RT.Net(S, bike, "bike"), S)}
+    return {"walk": with_waits(RT.Net(S, walk, "walk"), S, cnet, "walk"),
+            "bike": with_waits(with_hills(RT.Net(S, bike, "bike"), S), S, cnet, "bike")}
 
 
 # -- the older and disabled view (--older) -------------------------------------------------
@@ -943,10 +1031,56 @@ def r1(x):
 
 # -- walk, bike and car routes (VM) -------------------------------------------------
 
-def nearest_min(net, w, mask, sources_min, limit, corner_ok):
+# A ROUTE'S COMFORT. Bryan, 2026-12-04: "a route counts by its share comfortable (the share at its worst point)". Each
+# search below also returns, per corner, the comfort level of the route it found: the lowest level (Net.level, whole
+# points of share comfortable) among the blocks and corner moves on it. The straight gaps from home and to the place
+# aren't scored, so they never set it; a trip at the place's own corner takes the corner's level (Net.corner_level).
+# A trip then counts by its route's level, not by the top of the 10-point band the level falls in (tier_share()).
+NO_LIMIT_LEVEL = 100   # a route, or a piece of one, that nothing scores: no one is left out by it
+
+
+def edge_index(rows, cols, lev, N):
+    """(sorted keys, their levels) for path_levels(): each edge (from, to) keyed from x N + to."""
+    import numpy as np
+    key = np.asarray(rows, dtype=np.int64) * N + np.asarray(cols, dtype=np.int64)
+    o = np.argsort(key, kind="stable")
+    return key[o], np.asarray(lev)[o]
+
+
+def path_levels(pred, rows=None, cols=None, lev=None, index=None, free=None):
+    """Per vertex of a search's predecessor tree (scipy's pred, a negative entry at a root or a vertex not reached),
+    the lowest level among the edges from its root to it; NO_LIMIT_LEVEL at a root and where nothing was reached.
+    rows, cols, lev: the searched graph's edges (from, to) and their levels, or index, edge_index() of a graph holding
+    them. free: a vertex whose edges out are unscored (the virtual source of nearest_min()). Pointer jumping: each pass
+    doubles the length of path each vertex has folded in, so a tree of depth D takes about log2(D) passes."""
+    import numpy as np
+    N = len(pred)
+    key, lv = index if index is not None else edge_index(rows, cols, lev, N)
+    idx = np.arange(N)
+    has = pred >= 0
+    if free is not None:
+        has &= pred != free
+    P = np.where(has, pred, idx).astype(np.int64)
+    Bv = np.full(N, NO_LIMIT_LEVEL, dtype=np.int64)
+    if has.any():
+        q = P[has] * N + idx[has]
+        j = np.searchsorted(key, q)
+        if (j >= len(key)).any() or (key[np.minimum(j, len(key) - 1)] != q).any():
+            raise ValueError("path_levels(): a predecessor edge isn't in the graph")
+        Bv[has] = np.minimum(lv[j], NO_LIMIT_LEVEL)
+    while True:
+        Bv = np.minimum(Bv, Bv[P])
+        PP = P[P]
+        if np.array_equal(PP, P):
+            return Bv
+        P = PP
+
+
+def nearest_min(net, w, mask, sources_min, limit, corner_ok, levels=False):
     """Minutes from every corner to the nearest source corner in the direction of travel, edges weighted w (minutes)
     and kept where mask: residents-travel.nearest_any with the weights its own. sources_min {corner: minutes from the
-    corner to the place}; corner_ok: corners where a trip needing no block counts (a home at the place's corner)."""
+    corner to the place}; corner_ok: corners where a trip needing no block counts (a home at the place's corner).
+    levels: also each corner's route's comfort level (path_levels(); the module comment above)."""
     import numpy as np
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import dijkstra
@@ -958,8 +1092,17 @@ def nearest_min(net, w, mask, sources_min, limit, corner_ok):
     rows = np.concatenate([net.dst[mask], [n] * len(ends)])
     cols = np.concatenate([net.src[mask], ends])
     H = coo_matrix((np.concatenate([w[mask], gap[net.arrive[ends]]]), (rows, cols)), shape=(n + 1, n + 1)).tocsr()
-    d = dijkstra(H, directed=True, indices=n, limit=limit)[:net.nn]
-    return np.minimum(d, np.where(corner_ok, gap, np.inf))
+    at = np.where(corner_ok, gap, np.inf)
+    if not levels:
+        d = dijkstra(H, directed=True, indices=n, limit=limit)[:net.nn]
+        return np.minimum(d, at)
+    d, pr = dijkstra(H, directed=True, indices=n, limit=limit, return_predecessors=True)
+    if getattr(net, "_rev_index", None) is None:   # every edge of the reversed graph, once per net
+        net._rev_index = edge_index(net.dst, net.src, net.level, n + 1)
+    lv = path_levels(pr, index=net._rev_index, free=n)[:net.nn]
+    d = d[:net.nn]
+    own = at <= d
+    return np.minimum(d, at), np.where(own, np.maximum(net.corner_level, 0), lv)
 
 
 BIKE_C_RULE = "tiers"   # recorded in routes.json, high.json, nth.json and assigned.json: bike_c is the 70% tier's ride
@@ -991,16 +1134,25 @@ def tier_masks(net, r):
     return net.level >= r, net.corner_level >= r
 
 
-def tier_home_minutes(net, mode, r, src_ft, h, hg):
+def tier_home_minutes(net, mode, r, src_ft, h, hg, levels=False):
     """Minutes from each home (corner h, gap hg feet; or with WALK_EDGE_SNAP two columns of each, the two ends of the
     home's block, the shorter taken) to the nearest source corner (src_ft {corner: gap feet}) on tier r's edges, inf
-    where there's no route within 2 x LIMIT_MIN."""
+    where there's no route within 2 x LIMIT_MIN. levels: (minutes, each route's comfort level)."""
     import numpy as np
     fast = SPEED[mode]
     mask, corner_ok = tier_masks(net, r)
-    d = nearest_min(net, net.cost / fast, mask, {c: g / fast for c, g in src_ft.items()}, 2 * LIMIT_MIN, corner_ok)
+    got = nearest_min(net, net.cost / fast, mask, {c: g / fast for c, g in src_ft.items()}, 2 * LIMIT_MIN, corner_ok,
+                      levels=levels)
+    d, lv = got if levels else (got, None)
     m = np.where(h >= 0, d[np.maximum(h, 0)] + hg / fast, np.inf)
-    return m.min(axis=1) if m.ndim == 2 else m
+    if not levels:
+        return m.min(axis=1) if m.ndim == 2 else m
+    L = lv[np.maximum(h, 0)]
+    if m.ndim == 2:
+        j = np.argmin(m, axis=1)
+        r_ = np.arange(len(m))
+        return m[r_, j], L[r_, j]
+    return m, L
 
 
 _VJ = {}
@@ -1012,26 +1164,46 @@ def _variant_job(job):
     name, mode, r = job
     net = _VJ["nets"][mode]
     h, hg = _VJ["homes"][mode]
-    return name, [tier_home_minutes(net, mode, r, src, h, hg).astype(np.float32) for src in _VJ["srcs"][mode]]
+    got = [tier_home_minutes(net, mode, r, src, h, hg, levels=True) for src in _VJ["srcs"][mode]]
+    return name, [m.astype(np.float32) for m, _l in got], [lv.astype(np.int16) for _m, lv in got]
 
 
 def run_variants(nets, homes, srcs, workers):
     """{variant name: [minutes per home, per source set]} over variant_names(), the variants spread over workers
-    forked processes. srcs {mode: [src_ft, ...]}."""
+    forked processes, and under LEVEL_KEY % name each route's comfort level, the same shape. srcs {mode: [src_ft, ...]}."""
     import concurrent.futures
     import multiprocessing
     _VJ.update(nets=nets, homes=homes, srcs=srcs)
     out = {}
     with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
-        for name, cols in pool.map(_variant_job, variant_names()):
+        for name, cols, lvs in pool.map(_variant_job, variant_names()):
             out[name] = cols
+            out[LEVEL_KEY % name] = lvs
+    return out
+
+
+LEVEL_KEY = "%s@level"   # run_variants()' key for a variant's route levels
+CF = "%s_cf"   # beside a mode's tier minutes in the routing files: its routes' comfort levels, one per band (BANDS)
+
+
+def band_levels(cols, m, j, i):
+    """Home i's route levels for mode m to source set j, one per band (any street, then each of TIERS), None where the
+    band has no route (run_variants() output)."""
+    out = []
+    for v in [m] + ["%s_t%d" % (m, r) for r in TIERS]:
+        t = cols[v][j][i]
+        out.append(int(cols[LEVEL_KEY % v][j][i]) if r1(float(t)) is not None else None)
     return out
 
 
 def tier_rows(cols, n, k):
-    """{mode: [[minutes at each of TIERS] per home, per source set]} from run_variants()' output for k source sets."""
-    return {m: [[[r1(float(cols["%s_t%d" % (m, r)][j][i])) for r in TIERS] for j in range(k)] for i in range(n)]
-            for m in ("walk", "bike")}
+    """{mode: [[minutes at each of TIERS] per home, per source set]} from run_variants()' output for k source sets,
+    and {CF % mode: [[route level per band] ...]} beside each."""
+    out = {m: [[[r1(float(cols["%s_t%d" % (m, r)][j][i])) for r in TIERS] for j in range(k)] for i in range(n)]
+           for m in ("walk", "bike")}
+    for m in ("walk", "bike"):
+        out[CF % m] = [[band_levels(cols, m, j, i) for j in range(k)] for i in range(n)]
+    return out
 
 
 def _work_job(job):
@@ -1045,15 +1217,40 @@ def _work_job(job):
     mask, corner_ok = tier_masks(net, r)
     w = net.cost / SPEED[mode]
     G = csr_matrix((w[mask], (net.src[mask], net.dst[mask])), shape=(net.nv, net.nv))
+    index = edge_index(net.src, net.dst, net.level, net.nv)
     wm = np.empty(len(tr))
+    wl = np.empty(len(tr), dtype=np.int16)
     for s in range(0, len(origins), 64):
         chunk = origins[s:s + 64]
-        Dc = net.to_corners(dijkstra(G, directed=True, indices=chunk, limit=2 * LIMIT_MIN))
+        D, pr = dijkstra(G, directed=True, indices=chunk, limit=2 * LIMIT_MIN, return_predecessors=True)
+        L = np.array([path_levels(pr[q], index=index) for q in range(len(chunk))])
+        Dc, Lc = to_corners_levels(net, D, L)
         sel = (tr >= s) & (tr < s + 64)
         wm[sel] = Dc[tr[sel] - s, tw[sel]]
+        wl[sel] = Lc[tr[sel] - s, tw[sel]]
     same = (np.array(origins)[tr] == tw) & corner_ok[tw]
     wm[same] = 0.0   # a commute to one's own corner uses no block
-    return name, wm.astype(np.float32)
+    wl[same] = np.maximum(net.corner_level[tw[same]], 0)
+    return name, wm.astype(np.float32), wl
+
+
+def to_corners_levels(net, D, L):
+    """Net.to_corners() of a forward search's rows D, and beside it the level (L, per vertex, path_levels()) of the
+    route behind each corner's distance: its nearest arriving block direction's."""
+    import numpy as np
+    D, L = np.atleast_2d(D), np.atleast_2d(L)
+    Dv, Lv = D[:, net.order], L[:, net.order]
+    mins = np.minimum.reduceat(Dv, net.starts, axis=1)
+    lens = np.diff(np.append(net.starts, len(net.order)))
+    eq = Dv == np.repeat(mins, lens, axis=1)
+    pos = np.where(eq, np.arange(len(net.order))[None, :], len(net.order))
+    first = np.minimum.reduceat(pos, net.starts, axis=1)
+    rows = np.arange(len(D))[:, None]
+    Dc = np.full((len(D), net.nn), np.inf)
+    Lc = np.full((len(D), net.nn), NO_LIMIT_LEVEL, dtype=np.int64)
+    Dc[:, net.corners] = mins
+    Lc[:, net.corners] = Lv[rows, np.minimum(first, len(net.order) - 1)]
+    return Dc, Lc
 
 
 TIERS_FILE = OUT / "tiers.json"   # routes()' per-tier minutes, written beside routes.json (VM, not tracked)
@@ -1095,8 +1292,10 @@ def routes(workers=8):
     cols = run_variants(nets, homes, {m: [dict(places[k][m]) for k in PLACES] for m in ("walk", "bike")}, workers)
     print("  places done (%.0fs)" % (time.time() - t0), flush=True)
     _VJ["work"] = (origins, tr, tw)
+    wcols, wlev = {}, {}
     with concurrent.futures.ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
-        wcols = dict(pool.map(_work_job, variant_names()))
+        for name, wm, wl in pool.map(_work_job, variant_names()):
+            wcols[name], wlev[name] = wm, wl
     print("  work done (%.0fs)" % (time.time() - t0), flush=True)
     alias = {"walk": "walk", "walk_c": "walk_t%d" % COMFORT_PCT, "bike": "bike", "bike_c": "bike_t%d" % COMFORT_PCT}
     for name, v in alias.items():
@@ -1105,6 +1304,10 @@ def routes(workers=8):
     tiers = {"geoid": geoids, "kinds": PLACES, "tiers": TIERS, "minutes": tier_rows(cols, len(geoids), len(PLACES)),
              "work": {m: [[r1(float(wcols["%s_t%d" % (m, r)][t])) for r in TIERS] for t in range(len(trips))]
                       for m in ("walk", "bike")}}
+    for m in ("walk", "bike"):   # each commute's route level per band, any street first (CF)
+        vs = [m] + ["%s_t%d" % (m, r) for r in TIERS]
+        tiers["work"][CF % m] = [[int(wlev[v][t]) if r1(float(wcols[v][t])) is not None else None for v in vs]
+                                 for t in range(len(trips))]
     from lib.stable import write_json
     write_json(str(TIERS_FILE), tiers, separators=(",", ":"), sort_keys=True)
     # car to work: corner to corner on the drive network with its one-ways, moving minutes (car_moving_min()); a
@@ -1506,9 +1709,13 @@ def high_minutes(a):
             out["extra"][k][name] = [r1(float(x)) for x in cols[v][ns + q]]
     out["minutes_t"] = {m: [[[r1(float(cols["%s_t%d" % (m, r)][j][i])) for r in TIERS] for j in range(ns)]
                             for i in range(n)] for m in ("walk", "bike")}
+    for m in ("walk", "bike"):
+        out["minutes_t"][CF % m] = [[band_levels(cols, m, j, i) for j in range(ns)] for i in range(n)]
     for q, k in enumerate(XP):
         out["extra"][k]["tiers"] = {m: [[r1(float(cols["%s_t%d" % (m, r)][ns + q][i])) for r in TIERS] for i in range(n)]
                                     for m in ("walk", "bike")}
+        for m in ("walk", "bike"):
+            out["extra"][k]["tiers"][CF % m] = [band_levels(cols, m, ns + q, i) for i in range(n)]
     BH = scenario_base("high.json")   # a fast scenario run: the car is the period's own run's (SCENARIO)
     if BH is not None:
         if BH["geoid"] != out["geoid"] or BH["schools"] != sch or set(BH["extra"]) != set(XP):
@@ -1761,7 +1968,8 @@ def assigned_minutes(a):
         return {"transit": r1(mu), "walk": r1(wk), "walk_c": r1(cols["walk_c"][j][i]), "bike": r1(cols["bike"][j][i]),
                 "bike_c": r1(cols["bike_c"][j][i]),
                 "car_moving": base["car_moving"] if BA is not None else r1(cols["car_moving"][j][i]),
-                "tiers": {m: [r1(float(vc["%s_t%d" % (m, r)][j][i])) for r in TIERS] for m in ("walk", "bike")}}
+                "tiers": dict({m: [r1(float(vc["%s_t%d" % (m, r)][j][i])) for r in TIERS] for m in ("walk", "bike")},
+                              **{CF % m: band_levels(vc, m, j, i) for m in ("walk", "bike")})}
     out = {"schools": sch, "geoid": A["geoid"], "bike_c_rule": BIKE_C_RULE,
            "es": [None if e is None else trip(i, e, BA and BA["es"][i]) for i, e in enumerate(A["es"])],
            "ms": [[[w, trip(i, m, BA and BA["ms"][i][q][1])] for q, (m, w) in enumerate(ms)] for i, ms in enumerate(A["ms"])]}
@@ -1783,8 +1991,9 @@ def assigned_shares(geoids, pop, blocks, home_end):
     MS = ("best", "transit", "walk_c", "bike_c")
 
     def shares(tl, car, lvl, c):
-        tl = dict(tl, best=tier_best(list(tl.values())))
-        return {m: tier_share(tl[m], car, lvl, c) for m in MS}
+        out = {m: tier_share(tl[m], car, lvl, c) for m in MS if m != "best"}
+        out["best"] = max(out.values())
+        return out
     out = {}
     for lvl, key in (("elementary", "es"), ("middle", "ms")):
         cuts = {run: {c: {m: 0.0 for m in MS} for c in (COMPETITIVE, 2.0)} for run in ("assigned", "nearest")}
@@ -1795,8 +2004,9 @@ def assigned_shares(geoids, pop, blocks, home_end):
                 na += p
                 for w, x in trips:
                     car = None if x["car_moving"] is None else x["car_moving"] + home_end(bi, lvl)
-                    tl = {"transit": transit_tiers(x["transit"], None), "walk_c": with_any(x["walk"], x["tiers"]["walk"]),
-                          "bike_c": with_any(x["bike"], x["tiers"]["bike"])}
+                    tl = {"transit": transit_tiers(x["transit"], None),
+                          "walk_c": with_any(x["walk"], x["tiers"]["walk"], x["tiers"][CF % "walk"]),
+                          "bike_c": with_any(x["bike"], x["tiers"]["bike"], x["tiers"][CF % "bike"])}
                     for c in cuts["assigned"]:
                         for m, v in shares(tl, car, lvl, c).items():
                             cuts["assigned"][c][m] += p * w * v
@@ -1822,7 +2032,8 @@ def _nth_job(job):
     W = _NW
     mode, r = W["variants"][name]
     h, hg = W["homes"][mode]
-    return tier_home_minutes(W["nets"][mode], mode, r, src, h, hg).astype(np.float32)
+    m, lv = tier_home_minutes(W["nets"][mode], mode, r, src, h, hg, levels=True)
+    return m.astype(np.float32), lv.astype(np.int16)
 
 
 def _nth_car_job(xy):
@@ -1879,17 +2090,24 @@ def nth_minutes(a):
         n = NTH[k]
         rec = {"spots": len(rj), "d": {}}
 
-        def rank(m, A):   # each mode ranks the places by its own minutes; a variant's matrix is dropped once ranked
+        lev = {}   # each walk and bike variant's route level at the place it ranks NTH-th
+
+        def rank(m, A, LV=None):   # each mode ranks the places by its own minutes; a variant's matrix is dropped once ranked
             order = np.argsort(A, axis=0)
             pick = order[n - 1] if len(rj) >= n else np.zeros(len(recs), dtype=int)
             val = A[pick, np.arange(len(recs))]
             ok = np.isfinite(val) & (len(rj) >= n)
             rec[m] = [r1(float(v)) if o else None for v, o in zip(val, ok)]
             rec["d"][m] = [int(rj[p]) if o else None for p, o in zip(pick, ok)]
+            if LV is not None:
+                lv = LV[pick, np.arange(len(recs))]
+                lev[m] = [int(x) if v is not None else None for x, v in zip(lv, rec[m])]
         for name, (mode, _r) in variants.items():
             jobs = [(name, src) for src in point_srcs(T, [(xp[j][0], xp[j][1]) for j in rj], mode)]
             futs = [pool.submit(_nth_job, jb) if jb[1] else None for jb in jobs]
-            rank(name, np.array([f.result() if f is not None else np.full(len(recs), np.inf, dtype=np.float32) for f in futs]))
+            got = [f.result() if f is not None else (np.full(len(recs), np.inf, dtype=np.float32),
+                                                     np.full(len(recs), NO_LIMIT_LEVEL, dtype=np.int16)) for f in futs]
+            rank(name, np.array([g[0] for g in got]), np.array([g[1] for g in got]))
         print("  %s walk and bike done (%.0fs)" % (k, time.time() - t0), flush=True)
         if BN is not None:
             for m in ("car_moving", "car_term"):
@@ -1910,6 +2128,9 @@ def nth_minutes(a):
         for m in ("walk", "bike"):
             rec[m + "_c"], rec["d"][m + "_c"] = rec["%s_t%d" % (m, COMFORT_PCT)], rec["d"]["%s_t%d" % (m, COMFORT_PCT)]
         rec["tiers"] = {m: [[rec["%s_t%d" % (m, r)][i] for r in TIERS] for i in range(len(recs))] for m in ("walk", "bike")}
+        for m in ("walk", "bike"):   # each band's route level, any street first (CF)
+            vs = [m] + ["%s_t%d" % (m, r) for r in TIERS]
+            rec["tiers"][CF % m] = [[lev[v][i] for v in vs] for i in range(len(recs))]
         for m in ("walk", "bike"):
             for r in TIERS:
                 del rec["%s_t%d" % (m, r)], rec["d"]["%s_t%d" % (m, r)]
@@ -2762,17 +2983,29 @@ def _muni_walk_job(job):
     G = csr_matrix((w[mask], (net.src[mask], net.dst[mask])), shape=(net.nv, net.nv))
     GT = G.T.tocsr()
     arriving = _MW["arriving"]
-    out = {}
+    rindex = edge_index(net.dst, net.src, net.level, net.nv)
+    findex = edge_index(net.src, net.dst, net.level, net.nv)
+    own = lambda c: int(max(net.corner_level[c], 0))  # noqa: E731
+    out, lev = {}, {}
     for stop, starts in _MW["rev"].items():
         idx = arriving.get(stop, [])
-        D = dijkstra(GT, directed=True, indices=idx, limit=LEG_LIMIT_MIN, min_only=True) if idx else np.full(net.nv, np.inf)
+        if idx:
+            D, pr, _s = dijkstra(GT, directed=True, indices=idx, limit=LEG_LIMIT_MIN, min_only=True,
+                                 return_predecessors=True)
+            L = path_levels(pr, index=rindex)
+        else:
+            D, L = np.full(net.nv, np.inf), np.full(net.nv, NO_LIMIT_LEVEL)
         for a in starts:
             out[(a, stop)] = 0.0 if a == stop and corner_ok[a] else float(D[a])
+            lev[(a, stop)] = own(a) if a == stop and corner_ok[a] else int(L[a])
     for stop, ends in _MW["fwd"].items():
-        Dc = net.to_corners(dijkstra(G, directed=True, indices=[stop], limit=LEG_LIMIT_MIN))[0]
+        D, pr = dijkstra(G, directed=True, indices=[stop], limit=LEG_LIMIT_MIN, return_predecessors=True)
+        Dc, Lc = to_corners_levels(net, D, path_levels(np.atleast_2d(pr)[0], index=findex))
+        Dc, Lc = Dc[0], Lc[0]
         for b in ends:
             out[(stop, b)] = 0.0 if b == stop and corner_ok[b] else float(Dc[b])
-    return r, out
+            lev[(stop, b)] = own(b) if b == stop and corner_ok[b] else int(Lc[b])
+    return r, (out, lev)
 
 
 def muni_walk(a):
@@ -2821,31 +3054,43 @@ def muni_walk(a):
     print("  %d trips, %d legs, %d stops (%.0fs)" % (len(trips), sum(len(v) for v in pairs.values()),
                                                        len(set(rev) | set(fwd)), time.time() - t0), flush=True)
     with concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("fork")) as pool:
-        got = dict(pool.map(_muni_walk_job, [None] + TIERS))
+        both = dict(pool.map(_muni_walk_job, [None] + TIERS))
+    got = {r: x[0] for r, x in both.items()}
+    glev = {r: x[1] for r, x in both.items()}
     print("  searches done (%.0fs)" % (time.time() - t0), flush=True)
     out = {"tiers": TIERS, "near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {},
            "walk_min": {"near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {}},
            "params": {"gtfs_sha256": TO["params"]["gtfs_sha256"], "legs_keys": len(ML["params"]["keys"]),
                       "leg_limit_min": LEG_LIMIT_MIN}}
+    # "levels", beside "near", "high" and "work": each trip's walk legs' comfort level per band (any street, then each
+    # of TIERS), the lowest over its legs (NO_LIMIT_LEVEL with no leg scored), None where a band has no walk
+    out["levels"] = {"near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {}}
     unrouted = 0
     for key, lp in pairs.items():
         base = 0.0
         extra = [0.0] * len(TIERS)
+        lvl = [NO_LIMIT_LEVEL] * len(BANDS)
         for u, v in lp:
             t0_ = got[None].get((u, v), np.inf)
             if not np.isfinite(t0_):
                 unrouted += 1   # no walk on our network between the leg's ends: left unscored
                 continue
             base += t0_
+            lvl[0] = min(lvl[0], glev[None][(u, v)])
             for q, r in enumerate(TIERS):
                 tr_ = got[r].get((u, v), np.inf)
                 extra[q] = None if extra[q] is None or not np.isfinite(tr_) else extra[q] + max(0.0, tr_ - t0_)
+                if np.isfinite(tr_):
+                    lvl[q + 1] = min(lvl[q + 1], glev[r][(u, v)])
         ex = [None if x is None else round(x, 1) for x in extra]
+        lv = [lvl[0]] + [None if e is None else x for e, x in zip(ex, lvl[1:])]
         if key[0] == "near":
             out["near"][key[1]][key[2]] = ex
+            out["levels"]["near"][key[1]][key[2]] = lv
             out["walk_min"]["near"][key[1]][key[2]] = round(base, 1)
         else:
             out[key[0]][key[1]] = ex
+            out["levels"][key[0]][key[1]] = lv
             out["walk_min"][key[0]][key[1]] = round(base, 1)
     out["unrouted_legs"] = unrouted
     print("  done, %d legs with no walk on the network (%.0fs)" % (unrouted, time.time() - t0), flush=True)
@@ -3097,30 +3342,42 @@ def subset_modes(mask):
 
 
 # Counting by share (Bryan, 2026-12-04: "for bikers that are in the top 20% most comfortable, would be fine going on
-# routes that only 20% of people feel safe on. And so on."). Tier r's route (TIERS) is the one open to the people at
-# ease on every block and crossing that r% of people are comfortable on. Residents fall in ten bands of TIER_W each by
-# their own bar, and each band takes the looser route of its two ends (Bryan, 2026-12-04: "we want to be conservative
-# on the side that has more people free. So that when the scores are low, we can mostly say that we made conservative
-# assumptions. So using the 90% route sounds good."): the most confident tenth (bar 0 to 10%) takes the fastest route
-# on any street (ANY: walk, bike, and Muni with its walks unscored), the band from r - 10 to r percent takes tier
-# r - 10's route, and the most cautious tenth (bar 90 to 100%) takes the 90% route. So BANDS is ANY then each of TIERS,
-# every per-tier list the share reads carries one entry per band (any street first, with_any()), and a block whose
-# trip competes on every route scores 100%. A band's looser route can overstate by up to a band for some people in it;
-# 5% steps would halve that at twice the route searches, skipped for now (same thread). A trip's expected share is the
-# sum over BANDS of TIER_W x p_competitive() of that band's route; a block's figure is its residents times that share.
-# Under the step below that sum is the largest competitive band (a stricter route is never faster), so every share is
-# a whole number of bands.
+# routes that only 20% of people feel safe on. And so on", and "a route counts by its share comfortable (the share at
+# its worst point)"). Tier r's route (TIERS) is the fastest open to the people at ease on every block and crossing
+# that r% of people are comfortable on. Each search also records its route's own level, the share comfortable at its
+# worst block or crossing (path_levels()), which is r or more. A trip's share is the highest level among its routes
+# that are competitive with the drive: a route at 42% counts for 42% of residents, where counting it by the top of its
+# 10-point band said 50% (Bryan, 2026-12-07, asking why the Bike box moved every figure 20 to 30 points). So BANDS is
+# ANY (the fastest route on any street: walk, bike, and Muni with its walks unscored) then each of TIERS, and every
+# per-band list the share reads carries one entry per band (any street first, with_any()) and, as Bands.cf, each
+# band's route level. A list with no levels counts each band at its floor (ANY at 0, tier r at r): all we know is
+# that its route clears r. A share is then exact for the routes searched; the best route between two tiers can be a
+# little more comfortable than either tier's, so a share can read up to a band low, never high.
 TIER_W = 0.10
 ANY = 0   # the band whose route is the fastest on any street
 BANDS = [ANY] + TIERS
-# tier_share() of a trip competitive in k bands, for k = 0..len(BANDS): the band-by-band sum, done once per k
-_SUMW = [sum(TIER_W * p for p in [1.0] * k + [0.0] * (len(BANDS) - k)) for k in range(len(BANDS) + 1)]
 I70 = BANDS.index(COMFORT_PCT)   # the 70% tier: the route the page draws and times
+SHARE_RULE = "route_level"   # recorded in map.json: a trip counts by its competitive route's level, not its band
 
 
-def with_any(any_min, tiers):
-    """A mode's minutes per band: its fastest route on any street (any_min), then each of TIERS' (tiers)."""
-    return [any_min] + list(tiers)
+class Bands(list):
+    """A mode's minutes per band (BANDS), with .cf, each band's route level in whole points (None where no route)."""
+
+    def __init__(self, mins, cf=None):
+        super().__init__(mins)
+        self.cf = None if cf is None else list(cf)
+
+
+def with_any(any_min, tiers, cf=None):
+    """A mode's minutes per band: its fastest route on any street (any_min), then each of TIERS' (tiers); cf, each
+    band's route level (Bands)."""
+    return Bands([any_min] + list(tiers), cf)
+
+
+def everyone(tl):
+    """tl's minutes with every band's route counted at 100%: a figure with no comfort to score (the fastest walk and
+    ride on any street, which count everyone or no one)."""
+    return Bands(tl, [NO_LIMIT_LEVEL] * len(tl))
 
 
 def p_competitive(t_mode, t_car, trip_type, cut=None):
@@ -3160,13 +3417,38 @@ def tier_best(lists):
 
 
 def tier_share(tmins, car, trip_type, cut=None):
-    """The expected share of people with a competitive trip: the sum over BANDS of TIER_W x p_competitive() of the
-    band's minutes (tmins, one per band, any street first), so 1.0 where every band's route is competitive. Under the
-    step that sum depends only on how many bands compete, so it is read from _SUMW, the same sum done once per count
-    (the same additions in the same order, so the same float); p_competitive()'s test is inlined, word for word."""
+    """The expected share of people with a competitive trip: the highest route level, over 100, among the bands whose
+    minutes (tmins, one per band, any street first) p_competitive() counts; 0 where none does. A band's level is
+    tmins.cf's (Bands), else the band's floor (BANDS). p_competitive()'s test is inlined, word for word."""
     if len(tmins) != len(BANDS):
         raise ValueError("tier_share() takes one minute per band (BANDS), got %d" % len(tmins))
-    return _SUMW[_n_competitive(tmins, car, trip_type, cut)]
+    if not car:
+        return 0.0
+    if cut is None:
+        cut = ALT_CUT if trip_type in ALT_CUT_KINDS else COMPETITIVE
+    thr = cut * car + 1e-9
+    cf = getattr(tmins, "cf", None) or BANDS
+    best = -1
+    for q, t in enumerate(tmins):
+        if t is not None and t <= thr:
+            c = cf[q] if cf[q] is not None else BANDS[q]
+            if c > best:
+                best = c
+    return 0.0 if best < 0 else min(best, NO_LIMIT_LEVEL) / 100.0
+
+
+def best_share(lists, car, trip_type, cut=None):
+    """The share with a competitive trip by any of several modes (each a per-band list): the largest of theirs, since
+    each person takes whichever mode's route suits them."""
+    return max([tier_share(t, car, trip_type, cut) for t in lists], default=0.0)
+
+
+def hist_bin(lists, car, trip_type, cut=None):
+    """tier_hist's bin for a trip: 0 with no competitive route, else 1 plus the share's tens digit, capped at 10 (so
+    1 is a route under 10%, 10 one at 90% or more)."""
+    if not any(_n_competitive(t, car, trip_type, cut) for t in lists):
+        return 0
+    return 1 + min(9, int(best_share(lists, car, trip_type, cut) * 10 + 1e-9))
 
 
 def _n_competitive(tmins, car, trip_type, cut=None):
@@ -3179,30 +3461,17 @@ def _n_competitive(tmins, car, trip_type, cut=None):
     return sum(1 for t in tmins if t is not None and t <= thr)
 
 
-def _competitive_bits(tmins, car, trip_type, cut):
-    """The bands (a bit each, BANDS order) where tmins is competitive by p_competitive()'s test."""
-    if not car:
-        return 0
-    if cut is None:
-        cut = ALT_CUT if trip_type in ALT_CUT_KINDS else COMPETITIVE
-    thr = cut * car + 1e-9
-    b = 0
-    for q, t in enumerate(tmins):
-        if t is not None and t <= thr:
-            b |= 1 << q
-    return b
-
-
-def transit_tiers(base, extra):
+def transit_tiers(base, extra, levels=None):
     """A Muni trip's minutes per band (BANDS): on any street, R5's door-to-door minutes (base, its walks at our walking
     speed on any street already in them); at each tier, base plus the extra minutes its walk legs take on that tier's
-    blocks and crossings (muni-walk.json, one per tier), None at a tier with no such walk. extra None: no legs on file
-    for the trip, so its walks aren't scored and every band keeps base."""
+    blocks and crossings (muni-walk.json, one per tier), None at a tier with no such walk. levels: each band's walk
+    legs' level (muni-walk.json "levels"), else each band at its floor. extra None: no legs on file for the trip, so
+    its walks aren't scored, every band keeps base and counts everyone."""
     if base is None:
-        return [None] * len(BANDS)
+        return Bands([None] * len(BANDS))
     if extra is None:
-        return [base] * len(BANDS)
-    return with_any(base, [None if e is None or base + e > LIMIT_MIN else round(base + e, 1) for e in extra])
+        return everyone([base] * len(BANDS))
+    return with_any(base, [None if e is None or base + e > LIMIT_MIN else round(base + e, 1) for e in extra], levels)
 
 
 def r5_tiers(m, any_min):
@@ -3212,26 +3481,16 @@ def r5_tiers(m, any_min):
     return with_any(any_min, [m if r <= COMFORT_PCT else None for r in TIERS])
 
 
-def _union(bits, ms, j):
-    """Trip j's competitive bands under any of modes ms (subset_shares())."""
-    u = 0
-    for m in ms:
-        u |= bits[m][j]
-    return u
-
-
 def subset_shares(x, cut=COMPETITIVE):
     """A spread trip's expected share of its weighted trips with a competitive comfortable option among each subset of
-    modes 1..7 (SUBSET_MODES bits), in thousandths. The best of a subset (tier_best()) is competitive in a band exactly
-    when one of its modes is, so each mode's competitive bands are found once per trip and a subset's are their union;
-    the share is then tier_share()'s _SUMW of the count, the same float the band-by-band sum gives."""
+    modes 1..7 (SUBSET_MODES bits), in thousandths: per trip, the largest of its modes' shares (best_share()), each
+    mode's found once per trip."""
     pt, wt, car, kind = x["_pt"], x["_wt"], x["_per"]["car"], x["_kind"]
-    bits = {m: [_competitive_bits(pt[m][j], car[j], kind, cut) for j in range(len(wt))] for m in pt}
+    sh = {m: [tier_share(pt[m][j], car[j], kind, cut) for j in range(len(wt))] for m in pt}
     out = []
     for mask in range(1, 8):
         ms = [m for m in subset_modes(mask) if m in pt]
-        # sum(), as before: from Python 3.12 it adds floats with compensation, which a += loop doesn't
-        yes = sum(wt[j] * _SUMW[bin(_union(bits, ms, j)).count("1")] for j in range(len(wt)))
+        yes = sum(wt[j] * max([sh[m][j] for m in ms], default=0.0) for j in range(len(wt)))
         out.append(round(1000 * yes / sum(wt)))
     return out
 
@@ -3273,7 +3532,7 @@ def spread(per, wt, pt, kind):
         opts = [per[m][j] for m in COMFORT_MODES if m in per and per[m][j] is not None]
         best.append(min(opts) / c if opts and c else None)
         bmin.append(min(opts) if opts else None)
-        bt.append(tier_best([pt[m][j] for m in COMFORT_MODES if m in pt]))
+        bt.append([pt[m][j] for m in COMFORT_MODES if m in pt])
     order = sorted(range(len(wt)), key=lambda j: math.inf if best[j] is None else best[j])
     acc, half, jm = 0, sum(wt) / 2.0, order[-1]
     for j in order:
@@ -3284,8 +3543,8 @@ def spread(per, wt, pt, kind):
     w = {m: per[m][jm] for m in per}
     w["n"] = sum(wt)
     w["best_ratio"] = best[jm]
-    w["share"] = sum(n * tier_share(b, c, kind, COMPETITIVE) for b, c, n in zip(bt, carp, wt)) / float(sum(wt))
-    w["share_alt"] = {a: sum(n * tier_share(b, c, kind, a) for b, c, n in zip(bt, carp, wt)) / float(sum(wt)) for a in ALT_CUTS}
+    w["share"] = sum(n * best_share(b, c, kind, COMPETITIVE) for b, c, n in zip(bt, carp, wt)) / float(sum(wt))
+    w["share_alt"] = {a: sum(n * best_share(b, c, kind, a) for b, c, n in zip(bt, carp, wt)) / float(sum(wt)) for a in ALT_CUTS}
     w["_pairs"] = [(c, b, n) for c, b, n in zip(carp, bt, wt)]
     w["_mid"] = jm
     w["_per"], w["_wt"], w["_best"], w["_pt"], w["_kind"] = per, wt, best, pt, kind
@@ -3303,15 +3562,15 @@ BIKE_KEY = re.compile(r"^bike(_c|_t\d+)?$")
 
 
 def bike_start(d):
-    """d (routes.json, tiers.json, high.json, nth.json or assigned.json) with BIKE_START_MIN added to every ride's
-    minutes, in place: the lists and numbers under a key named bike, bike_c or bike_t<tier>, anywhere in d. nth.json's
+    """d (routes.json, tiers.json, high.json, nth.json or assigned.json) with BIKE_START_MIN and BIKE_LOCK_MIN added to
+    every ride's minutes, in place: the lists and numbers under a key named bike, bike_c or bike_t<tier>, anywhere in d. nth.json's
     "d" (place indexes) and "params" are left alone; a 0 (a trip to one's own corner) and a null stay as they are, and a
     ride pushed past LIMIT_MIN becomes null, as one the search didn't list."""
     def add(x):
         if isinstance(x, list):
             return [add(v) for v in x]
         if isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0:
-            v = round(x + BIKE_START_MIN, 1)
+            v = round(x + BIKE_START_MIN + BIKE_LOCK_MIN, 1)
             return v if v <= LIMIT_MIN else None
         return x
 
@@ -3329,6 +3588,18 @@ def bike_start(d):
                 visit(v)
     visit(d)
     return d
+
+
+REGIONAL_BIKE = ("bike", "bike_c", "bike_transit", "bike_transit_c", "bike_transit_bike", "bike_transit_bike_c")
+
+
+def regional_lock(RW):
+    """regional-work.json with BIKE_LOCK_MIN on every R5 ride and bike + transit trip (REGIONAL_BIKE), in place: R5's
+    own times keep their start, as before, and take the lock-up like every ride in SF."""
+    for k in REGIONAL_BIKE:
+        if k in RW:
+            RW[k] = [None if x is None else round(x + BIKE_LOCK_MIN, 1) for x in RW[k]]
+    return RW
 
 
 def read_min(p):
@@ -3381,7 +3652,7 @@ def build():
     for i, (o, _w, n) in enumerate(pairs):
         by_home.setdefault(bg_ids[o], []).append((i, n))
     modes = ["car", "transit", "walk", "walk_c", "bike", "bike_c"]
-    RW = read(REGIONAL) if REGIONAL.exists() else None
+    RW = regional_lock(read(REGIONAL)) if REGIONAL.exists() else None
     rby_home = {}
     if RW is not None:
         for r, (o, _w, n) in enumerate(RW["pairs"]):
@@ -3412,10 +3683,13 @@ def build():
         if NT["geoid"] != R["geoid"] or NT["n"] != NTH or NT.get("tiers") != TIERS:
             sys.exit("CHECK FAILED: nth.json lists other blocks, another NTH or no tiers (rerun --nth)")
 
-    def near(k, bi, x, wt_tiers, bt_tiers):
-        """A nearest-place cell's per-band minutes ("_t", any street first) and its 70% tier's transit."""
-        tt = transit_tiers(x["transit"], MW["near"][k][bi] if x["transit"] is not None else None)
-        x["_t"] = {"transit": tt, "walk_c": with_any(x["walk"], wt_tiers), "bike_c": with_any(x["bike"], bt_tiers)}
+    def near(k, bi, x, wt_tiers, bt_tiers, wt_cf, bt_cf):
+        """A nearest-place cell's per-band minutes ("_t", any street first, with each band's route level) and its 70%
+        tier's transit."""
+        on = x["transit"] is not None
+        tt = transit_tiers(x["transit"], MW["near"][k][bi] if on else None, MW["levels"]["near"][k][bi] if on else None)
+        x["_t"] = {"transit": tt, "walk_c": with_any(x["walk"], wt_tiers, wt_cf),
+                   "bike_c": with_any(x["bike"], bt_tiers, bt_cf)}
         for m in ("walk_c", "bike_c"):   # the any-street route is never slower than the 10% tier's (same search run)
             a0, t10 = x["_t"][m][0], x["_t"][m][1]
             if t10 is not None and (a0 is None or a0 > t10 + 0.15):
@@ -3440,12 +3714,14 @@ def build():
                 per = {"car": [None if c is None else round(c + (home_end(bi) if zone else 0.0), 1) for c in hc],
                        "transit": [tpair(TO["high"][bi][j], MADJ and MADJ["high"][bi][j]) for j in js],
                        **{m: [hmin[m][bi][j] for j in js] for m in ("walk", "walk_c", "bike", "bike_c")}}
-                pt = {"walk_c": [with_any(w, HM["minutes_t"]["walk"][bi][j]) for w, j in zip(per["walk"], js)],
-                      "bike_c": [with_any(b, HM["minutes_t"]["bike"][bi][j]) for b, j in zip(per["bike"], js)], "transit": []}
+                HT = HM["minutes_t"]
+                pt = {"walk_c": [with_any(w, HT["walk"][bi][j], HT[CF % "walk"][bi][j]) for w, j in zip(per["walk"], js)],
+                      "bike_c": [with_any(b, HT["bike"][bi][j], HT[CF % "bike"][bi][j]) for b, j in zip(per["bike"], js)],
+                      "transit": []}
                 for t, j in zip(per["transit"], js):
                     ex = MW["high"].get("%d|%d" % (bi, j)) if t is not None else None
                     unscored["high"] += t is not None and "%d|%d" % (bi, j) not in MW["high"]
-                    pt["transit"].append(transit_tiers(t, ex))
+                    pt["transit"].append(transit_tiers(t, ex, MW["levels"]["high"].get("%d|%d" % (bi, j))))
                 per["transit"] = [comfort_pick(tl, c, "high") for tl, c in zip(pt["transit"], per["car"])]
                 x = spread(per, wt, pt, "high")
                 x["school"] = js[x["_mid"]]
@@ -3460,11 +3736,11 @@ def build():
                     for j in range(len(js)):
                         c = per["car"][j]
                         # the fastest walk and ride on any street have no tiers: everyone or no one
-                        tl = (tier_best([pt[q][j] for q in pt]) if m == "best" else pt[m][j] if m in pt
-                              else [per[m][j]] * len(BANDS))
-                        yes += wt[j] * tier_share(tl, c, "high", COMPETITIVE)
+                        tls = ([pt[q][j] for q in pt] if m == "best" else [pt[m][j]] if m in pt
+                               else [everyone([per[m][j]] * len(BANDS))])
+                        yes += wt[j] * best_share(tls, c, "high", COMPETITIVE)
                         for a in ALT_CUTS:
-                            yes_alt[a] += wt[j] * tier_share(tl, c, "high", a)
+                            yes_alt[a] += wt[j] * best_share(tls, c, "high", a)
                     x["_msh"][m] = yes / sum(wt)
                     for a in ALT_CUTS:
                         x["_msh_alt"][a][m] = yes_alt[a] / sum(wt)
@@ -3480,7 +3756,8 @@ def build():
                 car = None if mv is None else round(mv + car_access(k), 1)
             mins[k] = {"car": car, "transit": tnear(TO, k, bi), "_c0": mv, "_c1": None if mv is None else mv + home_end(bi, k),
                        **{m: R["minutes"][m][bi][ki] for m in ("walk", "walk_c", "bike", "bike_c")}}
-            near(k, bi, mins[k], TI["minutes"]["walk"][bi][ki], TI["minutes"]["bike"][bi][ki])
+            near(k, bi, mins[k], TI["minutes"]["walk"][bi][ki], TI["minutes"]["bike"][bi][ki],
+                 TI["minutes"][CF % "walk"][bi][ki], TI["minutes"][CF % "bike"][bi][ki])
         for k, _l in EXTRA:
             X = NT["kinds"][k] if k in NTH else HM["extra"][k]   # a third-nearest kind: each mode to its own NTH-nearest
             mv = X["car_moving"][bi]
@@ -3491,7 +3768,7 @@ def build():
             mins[k] = {"car": car, "transit": tnear(TO, k, bi), "_c0": mv, "_c1": None if mv is None else mv + home_end(bi, k),
                        **{m: X[m][bi] for m in ("walk", "walk_c", "bike", "bike_c")}}
             XT = X["tiers"]
-            near(k, bi, mins[k], XT["walk"][bi], XT["bike"][bi])
+            near(k, bi, mins[k], XT["walk"][bi], XT["bike"][bi], XT[CF % "walk"][bi], XT[CF % "bike"][bi])
         home = by_home.get(g[:12], [])
         rhome = rby_home.get(g[:12], [])
         if home or rhome:
@@ -3501,13 +3778,14 @@ def build():
             per = {"car": carp, "transit": [0.0 if R["work"]["car_moving"][i] == 0 else tpair(TO["work"][i], MADJ and MADJ["work"][i]) for i in ix],
                    **{m: [R["work"][m][i] for i in ix] for m in ("walk", "walk_c", "bike", "bike_c")},
                    "bt_c": [None] * len(ix), "btb_c": [None] * len(ix)}
-            pt = {"walk_c": [with_any(w, TI["work"]["walk"][i]) for w, i in zip(per["walk"], ix)],
-                  "bike_c": [with_any(b, TI["work"]["bike"][i]) for b, i in zip(per["bike"], ix)],
+            TW = TI["work"]
+            pt = {"walk_c": [with_any(w, TW["walk"][i], TW[CF % "walk"][i]) for w, i in zip(per["walk"], ix)],
+                  "bike_c": [with_any(b, TW["bike"][i], TW[CF % "bike"][i]) for b, i in zip(per["bike"], ix)],
                   "transit": [], "bt_c": [[None] * len(BANDS) for _i in ix], "btb_c": [[None] * len(BANDS) for _i in ix]}
             for t, i in zip(per["transit"], ix):
                 ex = MW["work"].get(str(i)) if t else None
                 unscored["work"] += bool(t) and str(i) not in MW["work"]
-                pt["transit"].append(transit_tiers(t, ex))
+                pt["transit"].append(transit_tiers(t, ex, MW["levels"]["work"].get(str(i))))
             per["transit"] = [comfort_pick(tl, c, "work") for tl, c in zip(pt["transit"], per["car"])]
             # commutes to the other eight counties: R5's times there (no walk-only trip, bike comfort by R5's stress)
             for r in rhome:
@@ -3586,8 +3864,8 @@ def build():
                                                [round(100 * tier_share(x["_t"][m], x["car"], k, c)) for m in ("transit", "walk_c", "bike_c")])
                 if x is not None:
                     for m in tiers_hist:
-                        tl = tier_best(list(x["_t"].values())) if m == "best" else x["_t"][m]
-                        tiers_hist[m][round(tier_share(tl, x["car"], k) / TIER_W)] += pop[bi]
+                        tls = list(x["_t"].values()) if m == "best" else [x["_t"][m]]
+                        tiers_hist[m][hist_bin(tls, x["car"], k)] += pop[bi]
             x = mins[k]
             if x is None:
                 row.append(None)
@@ -3623,9 +3901,9 @@ def build():
                     continue
                 c = x["_c0"] if acc == "0.0" else x["_c1"]
                 # a spread kind (high school) has no "_t": its middle trip's tiers, as its minutes and drive are
-                tl = tier_best(list(x["_t"].values())) if "_t" in x else \
-                    tier_best([x["_pt"][m][x["_mid"]] for m in COMFORT_MODES if m in x["_pt"]])
-                y += p * tier_share(tl, c, k, COMPETITIVE)
+                tls = list(x["_t"].values()) if "_t" in x else \
+                    [x["_pt"][m][x["_mid"]] for m in COMFORT_MODES if m in x["_pt"]]
+                y += p * best_share(tls, c, k, COMPETITIVE)
             row[k] = round(100.0 * y / n)
         y = n = 0
         seen = set()
@@ -3636,7 +3914,7 @@ def build():
             for (c, b, w), (c0, c1) in zip(mins["work"]["_pairs"], mins["work"]["_c01"]):
                 n += w
                 cc = c0 if acc == "0.0" else c1
-                y += w * tier_share(b, cc, "work", COMPETITIVE)
+                y += w * best_share(b, cc, "work", COMPETITIVE)
         row["work"] = round(100.0 * y / n)
         sens[acc] = row
     # Work by commuter, each home block group once
@@ -3708,8 +3986,8 @@ def build():
         # Golden Gate Park's entry points (park_places()), so a test can check none is in the Panhandle
         "ggp_entries": [[x, y] for x, y, _n in extra_pts("ggp")],
         "tshare": tshare, "tiers": TIERS, "bands": BANDS, "headline": headline,
-        # residents x nearest-place kinds by their number of competitive bands at 1.5x (high school 2x), per mode:
-        # index 0 is none, 1 the any-street route only, 10 every band up to the 90% route
+        # residents x nearest-place kinds by their share at 1.5x (high school 2x), per mode (hist_bin()): index 0 is
+        # no competitive route, 1 a route under 10% comfortable, 10 one at 90% or more
         "tier_hist": tiers_hist, "muni_walk_unscored": unscored, "muni_walk_unrouted_legs": MW["unrouted_legs"],
         "high_mid": [None if b["high"] is None else b["high"]["school"] for b in blocks],
         "high_schools": HS["schools"], "high_no_site": HS["no_site"], "high_students": HS["students"],
@@ -3722,6 +4000,7 @@ def build():
         "params": {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
                    "bike_hills": bike_hills_params(),
                    "tier_w": TIER_W, "p_competitive": "step", "bike_start_min": BIKE_START_MIN,
+                   "bike_lock_min": BIKE_LOCK_MIN, "corner_waits": corner_waits_params(), "share_rule": SHARE_RULE,
                    "car_a_min": CAR_A_MIN, "car_move_mph": CAR_MOVE_MPH, "car_oneway": True,
                    "car_speeds": CAR_SPEEDS, "car_champ_b": CAR_CHAMP_B,
                    "car_access_min": CAR_ACCESS_MIN, "parking": PARKING, "terminal": HM.get("terminal"),
@@ -4319,26 +4598,30 @@ def about(d):
         "share. Our comfort score (Jensen's Danish ratings, the bike levels set to SFMTA's 2023 survey) gives every "
         "block and crossing the share of people comfortable on it. For each level from 10%% to 90%%, in steps of 10, we "
         "find the fastest walk and the fastest ride that use only blocks and crossings at that level or higher. "
-        "We split residents into tenths by their own bar and give each tenth the looser route of its range, so where "
-        "we're unsure we count people as free. The most confident tenth takes the fastest route on any street. People "
-        "whose bar is between 10%% and 20%% take the 10%% route, and so on up. The most cautious tenth takes the 90%% "
-        "route, so a block can reach 100%%. A trip type's figure is the share of residents whose "
-        "own route is competitive with the car, so a confident rider can count where a cautious one doesn't. The "
+        "A route counts by the share of people comfortable at its worst block or crossing: a ride whose least "
+        "comfortable block suits 42%% of people counts for 42%% of residents if it's competitive with the car. A "
+        "trip's share is the most comfortable competitive route we found, so a confident rider can count where a "
+        "cautious one doesn't. The "
         "Bike figure is the ride of the most comfortable level that is still competitive with the car, or the "
         "fastest ride on any street where none is. The map draws the most comfortable ride at most 25%% longer than "
         "the shortest one. Crossing at "
         "a traffic signal doesn't count against a ride: <a href='https://transweb.sjsu.edu/research/Low-Stress-Bicycling-"
         "and-Network-Connectivity'>Mekuria, Furth and Nixon 2012</a> (p. 27) find signalized crossings &ldquo;do not "
         "usually present a barrier to cycling&rdquo;, so a ride through a signal is only as comfortable as its blocks. "
-        "Each ride in SF gets %g minutes on top for getting on and off the bike, fitted to Google's bike times; "
-        "commutes leaving SF keep R5's own car and bike times. "
+        "Each ride in SF gets %g minutes on top for getting on and off the bike, fitted to Google's bike times, and "
+        "every ride gets %g minutes more to unlock and lock the bike, our own estimate. Walks and rides wait at "
+        "corners: at a signal, the <a href='https://www.trb.org/Main/Blurbs/175169.aspx'>Highway Capacity Manual</a>'s "
+        "average wait for a %g-second cycle (%.0f seconds riding or walking along the busier street, %.0f along the "
+        "other), and %g seconds for a ride at a stop sign. Commutes leaving SF keep R5's own car and bike times. "
         "Hills slow a ride going up and speed it going down. We read each block's slope every 10 m from the "
         "<a href='https://www.usgs.gov/3d-elevation-program'>USGS 3DEP</a> 1 m lidar elevation model and take "
         "<a href='https://doi.org/10.1016/j.tranpol.2010.03.001'>Parkin and Rotheram 2010</a>'s speed by grade: "
         "about 0.9 mph slower for each 1%% of climb and 0.5 mph faster for each 1%% of descent, the gain stopping at an 8%% "
         "descent. On the steepest climbs a ride is never slower than walking the bike up. So routes take the flatter "
         "streets when the climb costs more time than the detour. Walking times don't count hills, and neither do "
-        "commutes leaving SF.</p>" % (p["walk_fpm"], p["ride_mph"], p["bike_start_min"]),
+        "commutes leaving SF.</p>" % (p["walk_fpm"], p["ride_mph"], p["bike_start_min"], p["bike_lock_min"],
+                                      p["corner_waits"]["cycle_s"], signal_delay_s(p["corner_waits"]["gc_main"]),
+                                      signal_delay_s(p["corner_waits"]["gc_minor"]), p["corner_waits"]["bike_stop_s"]),
         "<p><b>The parking minutes decide a lot.</b> At 1.5&times; the car, with both ends' parking and walking, %s of residents have a "
         "competitive comfortable option to the nearest grocery and %d%% of commuters to work. With the home end's "
         "only, it's %s and %s; with none, as Access Across America counts, %s and %s.</p>" % (

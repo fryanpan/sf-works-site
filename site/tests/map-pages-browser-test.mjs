@@ -35,9 +35,10 @@
 //     draws corners and streets, each Advanced slider changes the paint, and the URL keeps them.
 //   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
 //     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
-//     level ... No need to show stairways separately"): seven classes, under 40% then every ten points to 90%+, each
-//     step at least 0.08 darker (OKLab L), with no counts and no "Show" label, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it in
-//     the URL; no stairway entry; the colours' lightness falls at every step and the two ends differ by 0.35 or more.
+//     level ... No need to show stairways separately ... Is there a diverging scale we can use like color brewer
+//     8-class PuOr?", split at 70%): eight classes in ColorBrewer's PuOr, orange under 70% and purple from 70%, with no counts and no
+//     "Show" label, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it
+//     in the URL; no stairway entry; each side's lightness falls away from the 70% split.
 //   - The comfort map's When menu on a laptop (Bryan, 2026-12-06: "The When dropdown has too many
 //     wrapping options on desktop"): each period, picked, shows whole on one line of the menu.
 //
@@ -617,25 +618,28 @@ async function comfortScale(browser, prof) {
   }));
   let L = await legend();
   check(await page.$eval("#scale", (e) => e.classList.contains("seq-key")), `${prof.label}: the comfort scale is the site's sequential key (src/seq-key.mjs)`);
-  check(L.cells.length === 7, `${prof.label}: the comfort scale has 7 classes (${L.cells.length})`);
+  // Bryan, 2026-12-06: "Is there a diverging scale we can use like color brewer 8-class PuOr?": the key draws its 8
+  // colours in order, orange (few comfortable) to purple
+  const PUOR = ["#b35806", "#e08214", "#fdb863", "#fee0b6", "#d8daeb", "#b2abd2", "#8073ac", "#542788"];
+  const rgb = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
+  check(L.cells.join(" ") === PUOR.map(rgb).join(" "), `${prof.label}: the comfort scale is the 8-class PuOr in order (${L.cells.join(" ")})`);
   // Bryan, 2026-12-06: "No need to show number of blocks or corners in the distribution on the % comfortable slider.
   // Also no need to show the 'show' part"
   const bare = (l) => l.counts === 0 && !/Show|Blocks|Corners|\d+(\.\d)?k\b/.test(l.scale);
   check(bare(L), `${prof.label}: the scale has no block or corner counts and no "Show" label (${L.scale.replace(/\s+/g, " ")})`);
   check(!/stair/i.test(L.text), `${prof.label}: no stairway entry on the biking map`);
-  const ls = L.cells.map(okL);
-  check(ls.every((v, k) => k === 0 || v < ls[k - 1]), `${prof.label}: the scale's lightness falls at every step (${ls.map((v) => v.toFixed(2)).join(", ")})`);
-  check(ls[0] - ls[6] >= 0.35, `${prof.label}: the two ends differ in lightness by 0.35 or more (${(ls[0] - ls[6]).toFixed(2)})`);
-  // Bryan, 2026-12-06: "most of the range between 50-80 is not that distinguishable": the seven classes are under 40,
-  // then every ten points to 90+, and each step is at least 0.08 darker than the one before (OKLab L)
+  // the split is at 70%: four classes under it, four over, and each side darkens away from it (OKLab L)
   const edges = await page.$$eval("#scale .sk-l", (e) => e.map((x) => x.textContent.trim()));
-  check(edges.join(" ") === "<40 40 50 60 70 80 90+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90+ (${edges.join(" ")})`);
-  const steps = ls.slice(1).map((v, k) => ls[k] - v);
-  check(steps.every((d) => d >= 0.08), `${prof.label}: every step is 0.08 or more darker than the last (${steps.map((v) => v.toFixed(3)).join(", ")})`);
-  // Bryan, 2026-12-06: "the colors in the 40-70 range are not easily distinguishable": the 40, 50 and 60% classes
-  // (cells 1 to 3) differ in hue by 20 degrees or more from the next class up
-  const hs = L.cells.map(okH), turns = [1, 2, 3].map((k) => Math.abs(hs[k + 1] - hs[k]));
-  check(turns.every((d) => d >= 20), `${prof.label}: the 40 to 70% classes differ in hue by 20 degrees or more (${turns.map((v) => v.toFixed(0)).join(", ")})`);
+  check(edges.join(" ") === "<40 40 50 60 70 80 90 95+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90, 95+ (${edges.join(" ")})`);
+  const ls = L.cells.map(okL);
+  check(ls.every((v, k) => k === 0 || (k < 4 ? v > ls[k - 1] : k === 4 || v < ls[k - 1])), `${prof.label}: each side's lightness falls away from the 70% split (${ls.map((v) => v.toFixed(2)).join(", ")})`);
+  // a block at 69% is orange and one at 71% purple, in the map's own line colour
+  const side = await page.evaluate(() => {
+    const map = document.getElementById("map").sfGL, e = map.getPaintProperty("bike", "line-color");
+    const step = (v) => { let c = e[2]; for (let k = 3; k < e.length; k += 2) if (v >= e[k]) c = e[k + 1]; return c; };
+    return { e: e[0], at69: step(690), at71: step(710) };
+  });
+  check(side.e === "step" && PUOR.slice(0, 4).includes(side.at69) && PUOR.slice(4).includes(side.at71), `${prof.label}: a block at 69% is orange and one at 71% purple (${side.at69}, ${side.at71})`);
   // the slider, from the keyboard: four steps up is 70% or more
   const shares = () => page.evaluate(async () => {
     const map = document.getElementById("map").sfGL;

@@ -276,13 +276,15 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 (function () {
   "use strict";
   var BOUNDS = [[-122.514, 37.707], [-122.357, 37.812]];
-  // ---- the comfort scale: seven classes, one colour each (comfortScale, scaleLegend, levelFilter, applyLevel) ----
+  // ---- the comfort scale: eight classes, one colour each (comfortScale, scaleLegend, levelFilter, applyLevel) ----
   // Bryan, 2026-12-06: "collapse 90 and 95 to just 90%+", then: "there's too many things in the 40-50% range when we
-  // should have infra that works for 80%+": under 40, then a class every ten points to 90%+. Per mille, the lower edge
-  // of every class but the first.
-  var BREAKS = [400, 500, 600, 700, 800, 900];
-  var LABELS = ["Under 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 80%", "80 to 90%", "90% or more"];
-  var SHORT = ["<40", "40", "50", "60", "70", "80", "90+"];
+  // should have infra that works for 80%+", then: "Is there a diverging scale we can use like color brewer 8-class
+  // PuOr?", then: put the split at 70%, the comfortable line (src/comfort-map/story.mjs OK). Four classes under 70%
+  // (under 40, then every ten points) and four at 70% or more (70 to 80, 80 to 90, 90 to 95, 95%+): 95 splits off the
+  // top because nearly every walking block is over 90%. Per mille, the lower edge of every class but the first.
+  var BREAKS = [400, 500, 600, 700, 800, 900, 950];
+  var LABELS = ["Under 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 80%", "80 to 90%", "90 to 95%", "95% or more"];
+  var SHORT = ["<40", "40", "50", "60", "70", "80", "90", "95+"];
   var mode = "walk", lay = "both", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var level = 0;   // the level slider: the lowest class shown, 0 for all
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
@@ -293,14 +295,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     return { top: h + 8, right: 8, bottom: 8, left: 8 };
   }, onReset: onReset };
 
-  // Bryan, 2026-12-06: "Terrible color scheme. The good end looks just like the bad end in terms of contrast", then: "the
-  // colors in the 40-70 range are not easily distinguishable". The share is one ordered quantity, so its classes are
-  // sampled from one sequential ramp: viridis, reversed so the best class is the darkest and the comfortable network
-  // reads first. Its lightness falls by about 0.1 (OKLab L) at every step, and its hue turns as it falls, yellow
-  // through green and teal to blue and purple, so the 40, 50 and 60% classes differ in hue by 25 degrees or more as
-  // well as in lightness, which a thin line needs. Viridis was built to keep its order under protanopia, deuteranopia
-  // and tritanopia; under simulated CVD (Machado 2009) the lightness still falls by 0.07 or more at every step. No red.
-  var COLORS = ["#fde725", "#90d743", "#35b779", "#21918c", "#31688e", "#443983", "#440154"];
+  // Bryan, 2026-12-06, on the key: "Is there a diverging scale we can use like color brewer 8-class PuOr?". The share
+  // is one ordered quantity with a meaningful middle, the 70% comfortable line, so its classes take ColorBrewer's
+  // 8-class PuOr exactly: orange for the four classes under 70% (too few people comfortable), darkest at the bottom,
+  // and purple for the four at 70% or more, darkest at the top. ColorBrewer marks PuOr colour-blind safe; lightness
+  // carries the distance from 70% on each side, and the two hues tell the sides apart. No red.
+  var COLORS = ["#b35806", "#e08214", "#fdb863", "#fee0b6", "#d8daeb", "#b2abd2", "#8073ac", "#542788"];
   function colorExpr(prop) {
     var e = ["step", ["get", prop], COLORS[0]];
     BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
@@ -321,7 +321,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   var CTX = [
     { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#c9c9c9;height:9px"></span>' },
     { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#807dba,#3f007d);height:9px"></span>' },
-    { id: "cmf", label: "Comfort scores", top: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#fde725,#21918c,#440154);height:6px"></span>' },
+    { id: "cmf", label: "Comfort scores", top: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#b35806,#fee0b6,#d8daeb,#542788);height:6px"></span>' },
     { id: "vph", label: "Traffic and speed instead", top: true },
     { id: "fac", label: "All-ages bike network", sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
@@ -726,8 +726,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     cornerStyleControls();
   }
 
-  // A thin grey casing under the comfort lines, 1 px each side (Bryan, 2026-12-06, on the yellow under-40% class,
-  // which barely reads on the grey base map). Each casing follows its line: every visibility, filter, width and
+  // A thin grey casing under the comfort lines, 1 px each side (Bryan, 2026-12-06, on a pale class that barely read on
+  // the grey base map; PuOr's two middle classes are as pale). Each casing follows its line: every visibility, filter, width and
   // opacity change made to "walk" or "bike" is made to its casing too, the width 2 px wider.
   var CASE = { walk: "walk-case", bike: "bike-case" }, CASE_W = 2, CASE_O = 0.5;
   function widen(e) {
@@ -1349,7 +1349,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     storyGo();
     if (window.parent !== window) window.parent.postMessage({ type: "sfworks:comfort-ready" }, location.origin);
   }
-  // The key: the nine classes as one ramp with the class edges under it, then any context layer that is on.
+  // The key: the classes as one ramp with the class edges under it, then any context layer that is on.
   function storyKey() {
     var el = document.getElementById("skey");
     if (!el) return;

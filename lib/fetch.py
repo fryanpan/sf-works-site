@@ -86,11 +86,12 @@ def read(url, headers=None, timeout=120, tries=4, backoff=BACKOFF):
             time.sleep(wait)
 
 
-def upstream_failed(marker, exc, step=None):
+def upstream_failed(marker, exc, step=None, copy=None):
     """A source script's read gave up: keep the last good file and end the script.
 
     Transient (is_transient): record `marker` failed in sources.json, with the last good check carried over (from the
-    marker's own last success, or else from step:<step>, the orchestrator's record of the step), print a STALE warning
+    marker's own last success, else from step:<step>, the orchestrator's record of the step, else from the last commit
+    of `copy`, the tracked file holding the kept copy: pipeline_state.record()), print a STALE warning
     and exit 0, so the builds run on the last good copy. Anything else: exit 2, which stops the run."""
     from lib import pipeline_state
     if not is_transient(exc):
@@ -101,7 +102,7 @@ def upstream_failed(marker, exc, step=None):
     st = state.get("step:" + step) if step else None
     if st:
         fallback = st.get("last_good") if st.get("status") in ("failed", "skipped") else st.get("checked")
-    pipeline_state.record(marker, "failed", last_good=fallback,
+    pipeline_state.record(marker, "failed", last_good=fallback, copy=copy,
                           detail="stale: upstream did not answer (%s); last good file kept" % exc)
     print("STALE: %s did not answer (%s) after retries; keeping the last good file, and the builds run on it"
           % (marker, exc))

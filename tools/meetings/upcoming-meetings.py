@@ -343,7 +343,7 @@ def main():
         except Exception as exc:  # the last good copy is kept, and the failure recorded
             got = [m for m in prev.get("meetings", []) if m["source"] == key and m["date"] >= today]
             status, detail = "failed", "%s: %s" % (type(exc).__name__, str(exc)[:200])
-            pipeline_state.refreshed("upcoming:" + key, [detail])
+            pipeline_state.refreshed("upcoming:" + key, [detail], copy=os.path.relpath(OUT, paths.ROOT))
             print("  %s: FAILED, kept %d held meetings: %s" % (key, len(got), detail))
         meetings += got
         sources.append({"id": key, "name": name, "listing": listing, "status": status,

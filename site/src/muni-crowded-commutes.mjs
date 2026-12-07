@@ -19,6 +19,7 @@ import { CDN, JS_SRI, CSS_SRI, inlineJson } from "./maplibre.mjs";
 import { CROWD_COLORS, PEAKS, PEAK_DEFAULT, peak } from "./muni-peak-maps.mjs";
 
 const FILE = nodePath.join(import.meta.dirname, "..", "data", "muni-crowded-commutes.json");
+const AREAS = nodePath.join(import.meta.dirname, "..", "data", "muni-area-planner");
 /** The file, read per call so a dev server shows a rebuilt one on reload. */
 export const crowdedCommutes = () => JSON.parse(fs.readFileSync(FILE, "utf8"));
 /** The shade steps' lower edges (shares): under 20%, then every ten points to 60% and over. */
@@ -28,6 +29,31 @@ export const FEW = 100;
 /** A neighborhood whose transit commuters' bus minutes are under this share joined to a crowding figure is grey too:
  * its lines send too few readings (Treasure Island's 25) for a share to mean anything. */
 export const MIN_COVER = 0.5;
+
+/** Douglas-Peucker on one ring, as the Muni planner thins the same outlines (src/pages/transportation-muni-area-planner.mjs). */
+function thin(ring, tol) {
+  const keep = new Uint8Array(ring.length); keep[0] = keep[ring.length - 1] = 1;
+  const stack = [[0, ring.length - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop();
+    const [ax, ay] = ring[i], [bx, by] = ring[j], L = Math.hypot(bx - ax, by - ay);
+    let far = -1, at = -1;
+    for (let m = i + 1; m < j; m++) {
+      const off = L ? Math.abs((bx - ax) * (ay - ring[m][1]) - (ax - ring[m][0]) * (by - ay)) / L : Math.hypot(ring[m][0] - ax, ring[m][1] - ay);
+      if (off > far) { far = off; at = m; }
+    }
+    if (far > tol) { keep[at] = 1; stack.push([i, at], [at, j]); }
+  }
+  const out = ring.filter((_, k) => keep[k]);
+  return out.length >= 4 ? out : ring;
+}
+/** The 41 Analysis Neighborhoods' outlines the bubbles count in: the Muni planner's own area files (the same areas
+ * tools/muni/crowded-commutes.py assigns each block group to), thinned to about 60 ft so they go inside the page. */
+export function hoodOutlines() {
+  const B = JSON.parse(fs.readFileSync(nodePath.join(AREAS, "budget.json"), "utf8"));
+  return B.hoods.flatMap((h) => JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
+    .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])));
+}
 
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
 const pc = (v) => Math.round(100 * v);
@@ -61,7 +87,7 @@ export function crowdedCommutesMap(D = crowdedCommutes()) {
   const picker = `<div class="seg mu-peak-pick" role="group" aria-label="Rush hour">${PEAKS.map((p) =>
     `<button type="button" data-pk="${p.id}" aria-pressed="${p.id === PEAK_DEFAULT}">${p.label}</button>`).join("")}</div>`;
   const hours = PEAKS.map((p) => `<span class="pk" data-pk="${p.id}"${p.id === PEAK_DEFAULT ? "" : " hidden"}>${p.hours}</span>`).join("");
-  const data = { cuts: CUTS, colors: CROWD_COLORS, few: FEW, cover: MIN_COVER, hoods: D.hoods.filter((h) => h.at && h.riders > 0).map((h) => [h.name, h.at, h.riders, h.am, h.pm, h.cover]) };
+  const data = { cuts: CUTS, colors: CROWD_COLORS, few: FEW, cover: MIN_COVER, hoods: D.hoods.filter((h) => h.at && h.riders > 0).map((h) => [h.name, h.at, h.riders, h.am, h.pm, h.cover]), outlines: hoodOutlines() };
   return `<figure class="muni-fig mu-cc" data-pk="${PEAK_DEFAULT}">
 <div class="mu-peak-top">${picker}${key}</div>
 <div class="mu-cc-wrap">
@@ -131,6 +157,10 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
     pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "260px" });
     var R = ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.3, ["sqrt", ["get", "n"]]], 14, ["*", 1.3, ["sqrt", ["get", "n"]]]];
     map.on("load", function () {
+      // each neighborhood's outline, thin and grey under the bubbles (Bryan, 2026-12-07: "outline the neighborhood
+      // boundaries around each bubble")
+      map.addSource("cc-hood", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: D.outlines } } });
+      map.addLayer({ id: "cc-hood", type: "line", source: "cc-hood", paint: { "line-color": "#8a929c", "line-width": 1, "line-opacity": 0.7 } }, sfMap.under(map));
       map.addSource("cc", { type: "geojson", data: features(fig.getAttribute("data-pk")) });
       map.addLayer({ id: "cc", type: "circle", source: "cc", layout: { "circle-sort-key": ["-", 0, ["get", "n"]] },
         paint: { "circle-radius": R, "circle-color": ["get", "fill"], "circle-opacity": 0.9, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2 } }, sfMap.under(map));

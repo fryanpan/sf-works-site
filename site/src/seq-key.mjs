@@ -16,15 +16,16 @@
 // it's clear that the color represents a range, and put the numbers over the scale and slider under the scale". So
 // the key reads top to bottom: one number at every boundary between steps, ends included (N + 1 numbers for N
 // steps), centred on its boundary; the colour bar; then the slider, whose thumb stops on those same boundaries (the
-// thumb at a boundary shows every step above it). Where the numbers would collide (a phone), every other inner number
-// is dropped, keeping both ends and any boundary named in `keep`.
+// thumb at a boundary shows every step above it). Every boundary keeps its number (Bryan, 2026-12-06: "There should be a
+// number at each color change"): where they would collide (a phone), every other number moves up a row, and if they
+// still touch the numbers get smaller. The steps under the slider's level are greyed out and the track under them is
+// pale, so the active part of the range reads at a glance (Bryan: "make it clear which part of the range is active").
 //
 // Options (one object, the same on the server and in the browser):
 //   id      the slider's element id
 //   colors  one colour per step, lightest (or least) first
 //   labels  one short number per boundary, N + 1 of them for N steps ("0", "40", ... "100%")
 //   titles  each step's full range, for hover and screen readers ("35 to 50%")
-//   keep    boundary indexes whose number is never dropped (the comfort map's 70% split)
 //   level   the lowest step shown, 0 for all
 //   aria    the slider's label
 //   text    optional (level) => the slider's aria-valuetext
@@ -34,15 +35,15 @@
  * the server's first paint and the browser's redraw can't drift apart.
  */
 export function seqKeyHtml(o) {
-  var n = o.colors.length, level = o.level || 0, keep = o.keep || [], esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var n = o.colors.length, level = o.level || 0, esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   if (o.labels.length !== n + 1) throw new Error("seqKey: " + n + " steps need " + (n + 1) + " boundary labels, got " + o.labels.length);
   var off = function (k) { return k < level ? " off" : ""; };
   var text = o.text ? o.text(level) : level ? (o.titles ? o.titles[level] : o.labels[level]) + " and up" : "All";
   var h = '<div class="sk-e" aria-hidden="true">', k;
-  for (k = 0; k <= n; k++) h += '<span class="sk-l' + (k === 0 || k === n || keep.indexOf(k) >= 0 ? " keep" : "") + off(k) + '" style="left:' + (100 * k / n) + '%">' + esc(o.labels[k]) + "</span>";
+  for (k = 0; k <= n; k++) h += '<span class="sk-l' + (k % 2 ? " odd" : "") + off(k) + '" style="left:' + (100 * k / n) + '%">' + esc(o.labels[k]) + "</span>";
   h += "</div>";
   for (k = 0; k < n; k++) h += '<span class="sk-c' + (k === 0 ? " first" : "") + (k === n - 1 ? " last" : "") + off(k) + '" style="background:' + o.colors[k] + '"' + (o.titles ? ' title="' + esc(o.titles[k]) + '"' : "") + "></span>";
-  h += '<input type="range" class="sk-r" id="' + o.id + '" aria-label="' + esc(o.aria || "Lowest step shown") + '" min="0" max="' + (n - 1) + '" step="1" value="' + level + '" aria-valuetext="' + esc(text) + '">';
+  h += '<input type="range" class="sk-r" id="' + o.id + '" aria-label="' + esc(o.aria || "Lowest step shown") + '" style="--p:' + (n > 1 ? 100 * level / (n - 1) : 0) + '%" min="0" max="' + (n - 1) + '" step="1" value="' + level + '" aria-valuetext="' + esc(text) + '">';
   return h;
 }
 
@@ -55,15 +56,19 @@ export const SEQ_KEY_CSS = `<style>
 .seq-key { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: center; font-size: 11px; font-variant-numeric: tabular-nums; padding: 0 16px; }
 .seq-key .sk-e { grid-column: 1 / -1; position: relative; height: 15px; }
 .seq-key .sk-l { position: absolute; bottom: 1px; transform: translateX(-50%); white-space: nowrap; line-height: 1; color: var(--ink); font-weight: 600; }
-.seq-key .sk-l.thin { visibility: hidden; }
+.seq-key.stag .sk-e { height: 27px; }
+.seq-key.stag .sk-l.odd { bottom: 13px; }
+.seq-key.small .sk-l { font-size: 9.5px; letter-spacing: -0.02em; }
 .seq-key .sk-c { height: 14px; }
 .seq-key .sk-c.first { border-radius: 3px 0 0 3px; } .seq-key .sk-c.last { border-radius: 0 3px 3px 0; }
-.seq-key .off { opacity: 0.22; }
+.seq-key .sk-c.off { filter: grayscale(1); opacity: 0.3; }
+.seq-key .sk-l.off { opacity: 0.4; }
 /* the thumb's centre stops on the boundaries: the track runs from the bar's left end to the last step's lower edge */
 .seq-key input[type=range] { grid-column: 1 / -1; justify-self: start; -webkit-appearance: none; appearance: none; background: transparent; height: 26px; margin: 0;
   width: calc(100% * (var(--n) - 1) / var(--n) + 18px); margin-left: -9px; cursor: pointer; touch-action: manipulation; }
-.seq-key input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--rule); border-radius: 2px; }
-.seq-key input[type=range]::-moz-range-track { height: 4px; background: var(--rule); border-radius: 2px; }
+/* the track: pale under the thumb's left (the steps hidden), dark from the thumb on (the steps shown) */
+.seq-key input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--rule) var(--p, 0%), var(--grey-dark, #666) var(--p, 0%)); }
+.seq-key input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--rule) var(--p, 0%), var(--grey-dark, #666) var(--p, 0%)); }
 .seq-key input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--paper); border: 2px solid var(--grey-dark, #666); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .seq-key input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--grey-dark, #666); }
 .seq-key input[type=range]:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; border-radius: 4px; }
@@ -86,21 +91,18 @@ window.seqKey = (function () {
       [].forEach.call(el.querySelectorAll("." + c), function (s, i) { s.classList.toggle("off", i < level); });
     });
   }
-  // drop every other inner number when any two would touch, keeping the ends and the kept boundaries
+  // keep every number: stagger every other one up a row when any two would touch, and shrink them if they still do
   function fit(el) {
     var ls = [].slice.call(el.querySelectorAll(".sk-l"));
-    ls.forEach(function (l) { l.classList.remove("thin"); });
-    var hit = false;
-    for (var i = 1; i < ls.length; i++) if (ls[i].getBoundingClientRect().left < ls[i - 1].getBoundingClientRect().right + 6) hit = true;
-    if (hit) ls.forEach(function (l, i) { if (i % 2 === 1 && !l.classList.contains("keep")) l.classList.add("thin"); });
-    // a kept odd boundary can still touch its even neighbours: drop the neighbour, never the kept one
-    var vis = ls.filter(function (l) { return !l.classList.contains("thin"); });
-    for (var j = 1; j < vis.length; j++) {
-      if (vis[j].getBoundingClientRect().left < vis[j - 1].getBoundingClientRect().right + 6) {
-        var drop = vis[j].classList.contains("keep") ? vis[j - 1] : vis[j];
-        if (!drop.classList.contains("keep")) { drop.classList.add("thin"); vis.splice(vis.indexOf(drop), 1); j = 0; }
-      }
-    }
+    var touch = function (row) {
+      for (var i = 1; i < row.length; i++) if (row[i].getBoundingClientRect().left < row[i - 1].getBoundingClientRect().right + 4) return true;
+      return false;
+    };
+    el.classList.remove("stag", "small");
+    if (!touch(ls)) return;
+    el.classList.add("stag");
+    var even = ls.filter(function (l, i) { return i % 2 === 0; }), odd = ls.filter(function (l, i) { return i % 2; });
+    if (touch(even) || touch(odd)) el.classList.add("small");
   }
   function watch(el) {
     fit(el);
@@ -114,6 +116,7 @@ window.seqKey = (function () {
       var level = +inp.value;
       o.level = level;
       fade(el, level);
+      inp.style.setProperty("--p", (inp.max > 0 ? 100 * level / inp.max : 0) + "%");
       inp.setAttribute("aria-valuetext", o.text ? o.text(level) : level ? (o.titles ? o.titles[level] : o.labels[level]) + " and up" : "All");
       if (onLevel) onLevel(level);
     });

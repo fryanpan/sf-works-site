@@ -47,8 +47,6 @@ h2 { font-family: inherit; font-weight: 700; font-size: 12px; line-height: 1.2; 
    the seven classes side by side, the level slider under them, and each class's lower edge. No counts and no row
    names (Bryan, 2026-12-06: "No need to show number of blocks or corners in the distribution on the % comfortable
    slider. Also no need to show the 'show' part"). */
-.sc-say { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
-.sc-say b { color: var(--ink); }
 .note { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
 .ctx label { display: flex; gap: 7px; align-items: flex-start; font-size: 13px; margin: 0 0 6px; cursor: pointer; }
 .ctx input { margin: 2px 0 0; accent-color: var(--grey-dark); }
@@ -121,7 +119,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
    reasons), the map the top right, the street imagery the whole bottom. The panel and its wrapper step aside
    (display: contents) so their three parts sit in the page's own grid. */
 .app.detail .keys { display: none; }
-.keys.no-cmf #key-title, .keys.no-cmf #scale, .keys.no-cmf #sc-say, .keys.no-cmf #key-corners { display: none; }
+.keys.no-cmf #key-title, .keys.no-cmf #scale, .keys.no-cmf #key-corners { display: none; }
 @media (min-width: 761px) {
   .app.detail { grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 40vh;
     grid-template-areas: "head map" "rows map" "img img"; height: 100vh; }
@@ -228,7 +226,6 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     <div class="keys">
       <h2 id="key-title">% of people comfortable</h2>
       <div class="seq-key" id="scale"></div>
-      <p class="sc-say" id="sc-say"></p>
       <ul class="key" id="key-corners"></ul>
       <div id="cstyle"></div>
       <h2>Layers</h2>
@@ -285,8 +282,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // top because nearly every walking block is over 90%. Per mille, the lower edge of every class but the first.
   var BREAKS = [400, 500, 600, 700, 800, 900, 950];
   var LABELS = ["Under 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 80%", "80 to 90%", "90 to 95%", "95% or more"];
-  // the key's numbers, one at each class boundary, ends included (src/seq-key.mjs); 70, the split, is always printed
-  var EDGES = ["0", "40", "50", "60", "70", "80", "90", "95", "100%"], SPLIT = 4;
+  // the key's numbers, one at each class boundary, ends included (src/seq-key.mjs)
+  var EDGES = ["0", "40", "50", "60", "70", "80", "90", "95", "100%"];
   var mode = "walk", lay = "both", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var level = 0;   // the level slider: the lowest class shown, 0 for all
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
@@ -691,9 +688,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function scaleLegend() {
     var el = document.getElementById("scale");
     if (!D.c) return;
-    seqKey.render(el, { id: "lvl", colors: COLORS, labels: EDGES, titles: LABELS, keep: [SPLIT], level: level, aria: "Lowest % comfortable shown", text: function () { return levelText(); } },
+    seqKey.render(el, { id: "lvl", colors: COLORS, labels: EDGES, titles: LABELS, level: level, aria: "Lowest % comfortable shown", text: function () { return levelText(); } },
       function (k) { setLevel(k); writeUrl(); });
-    document.getElementById("sc-say").innerHTML = level ? "Showing <b>" + levelText() + "</b>." : "Showing all. Slide to hide the less comfortable.";
   }
   function levelText() { return level ? BREAKS[level - 1] / 10 + "% or more" : "All"; }
   // the map filter for the level picked: a feature whose share (prop) is at or above the class's lower edge

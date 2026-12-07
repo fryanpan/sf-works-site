@@ -43,8 +43,9 @@
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
 // tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
-// runs the Street Safety layout checks alone; --map-titles runs the map title and Reset checks alone; --grid runs the grid of small maps' checks alone). Needs Playwright's
+// runs the Street Safety layout checks alone; --map-titles runs the map title and Reset checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
+// --grid runs the grid of small maps' checks alone, in Chromium.
 
 import http from "node:http";
 import fs from "node:fs";
@@ -611,10 +612,10 @@ async function safetyLayout(browser, prof) {
 
 const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
-const ONLY_GRID = process.argv.includes("--grid"); // the grid of small maps' checks alone, in Chromium
-if (ONLY_GRID) process.argv.splice(process.argv.indexOf("--grid"), 1, "chromium");
 const ONLY_TITLES = process.argv.includes("--map-titles"); // the map title and Reset checks alone, in Chromium
 if (ONLY_TITLES) process.argv.splice(process.argv.indexOf("--map-titles"), 1, "chromium");
+const ONLY_GRID = process.argv.includes("--grid"); // the grid of small maps' checks alone, in Chromium
+if (ONLY_GRID) process.argv.splice(process.argv.indexOf("--grid"), 1, "chromium");
 // OKLab of a CSS rgb() colour: okLab gives [L, a, b], okL its lightness and okH its hue in degrees
 function okLab(css) {
   const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -843,8 +844,8 @@ for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
-  if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
   if (ONLY_GRID) { if (name === "chromium") await gridLayout(browser); await browser.close(); continue; }
+  if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
   await safetyLayout(browser, prof);
   if (ONLY_SAFETY) { await browser.close(); continue; }
   await devServerRoutes(browser, prof);

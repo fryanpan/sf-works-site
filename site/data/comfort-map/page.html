@@ -548,7 +548,6 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.on("dblclick", function () { clearTimeout(clickTimer); });
     map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) || map.queryRenderedFeatures(e.point, { layers: ["views-alt"] }).length ? "pointer" : ""; });
     map.on("zoomend", function () { if (curCorner && picked && picked.kind === "corner") drawMoves(curCorner.k, curCorner.cd); });   // the marks are sized in pixels
-    map.on("movestart", function (e) { if (detailView && e.originalEvent) userMoved = true; });
     map.on("moveend", function () { if (restored) { moved = true; writeUrl(); } });
     var m = D.meta;
     document.getElementById("updated").textContent = "Data updated " + (m.data_updated || m.data_read) + ". Private review page.";
@@ -1111,10 +1110,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.getSource("moves").setData(sfMap.collection(F));
   }
 
-  // Back keeps the reader's own pan or zoom made in the detail view (Bryan, 2026-11-30); only our fly-to is undone.
+  // Back returns to the camera from before the first panel opened, however the reader moved in between (Bryan,
+  // 2026-12-06: "When I go back to city map, return to the zoom level i was at before"). A district pick or Reset
+  // (userMoved) fits its own bounds instead.
   var detailView = false, saved = null, userMoved = false;
   function enterDetail(center, keepView) {
-    if (!detailView) { saved = { center: map.getCenter(), zoom: map.getZoom() }; userMoved = false; }
+    if (!detailView) { saved = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }; userMoved = false; }
     detailView = true;
     document.querySelector(".app").classList.add("detail");
     setTimeout(function () { map.resize(); if (!keepView) map.flyTo({ center: center, zoom: Math.max(map.getZoom(), picked && picked.kind === "corner" ? 16.6 : 16), duration: 700 }); }, 0);
@@ -1128,7 +1129,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     curIms = null; drawViews(null);
     empty();
     writeUrl();
-    setTimeout(function () { map.resize(); if (saved && !userMoved) map.flyTo({ center: saved.center, zoom: saved.zoom, duration: 600 }); }, 0);
+    var to = userMoved ? null : saved;
+    saved = null;
+    setTimeout(function () { map.resize(); if (to) map.easeTo({ center: to.center, zoom: to.zoom, bearing: to.bearing, pitch: to.pitch, duration: 600 }); }, 0);
   }
   function dv(head, img, rows) {
     return '<div class="dv"><div class="dv-head">' + head + '</div><div class="dv-img">' + img + '</div><div class="dv-rows">' + rows + "</div></div>";

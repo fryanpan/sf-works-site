@@ -178,7 +178,7 @@ html.cm-story.cm-demo .keys { display: none; }
  * in the step's district. Reads the closure's S, C, D, map, setViewState, STORY_MODE, $.
  */
 export const STORY_HOOK = `  if (STORY_MODE) (function () {
-    var root = document.documentElement, seq = 0, timers = [];
+    var root = document.documentElement, seq = 0, timers = [], CLICK_WAIT = 500;   // ms from the block's click to the map's move
     var cursor = document.createElement("div"); cursor.id = "cm-cursor"; cursor.setAttribute("aria-hidden", "true");
     cursor.innerHTML = '<svg viewBox="0 0 22 22" width="22" height="22"><path d="M3 2 L3 18 L7.5 14 L10.5 20.5 L13.5 19 L10.5 12.8 L16.5 12.8 Z" fill="#fff" stroke="#1d2733" stroke-width="1.4" stroke-linejoin="round"/></svg><i></i>';
     document.body.appendChild(cursor);
@@ -214,34 +214,43 @@ export const STORY_HOOK = `  if (STORY_MODE) (function () {
         setViewState(st, { padding: mpad, duration: dur, fit: true }).then(function () { idle(n); });
         return;
       }
-      // The clicks: the trip's small map in the grid, then the block on the one map.
+      // The clicks: the trip's small map in the grid (unless the step before already shows that trip's map for the same
+      // district), then the block on the one map, then half a second before the map moves to the block, so a reader
+      // sees what was clicked before anything moves (Bryan, 2026-12-07: "Transition should go one step at a time. ...
+      // Give a 500ms delay between the click and animation, so people aren't lost").
       root.classList.remove("cm-demo");
-      var grid = Object.assign({}, st, { kind: "all", overview: "multiples" }); delete grid.block; delete grid.dest; delete grid.route;
-      setViewState(grid, { padding: mpad, duration: 0, fit: true });
-      var tile = document.querySelector('#multi .sm[data-k="' + st.kind + '"]');
+      var one = Object.assign({}, st); delete one.block; delete one.dest; delete one.route;
+      var there = !$("app").classList.contains("multi") && S.kind === st.kind && (C.district || 0) === (st.district || 0), t = 0;
       moveTo(window.innerWidth * 0.62, window.innerHeight * 0.85);
-      later(80, function () {
-        cursor.classList.add("on");
-        if (tile) moveTo.apply(null, centre(tile));
-      });
-      later(900, click);
-      later(1050, function () {
-        var one = Object.assign({}, st); delete one.block; delete one.dest; delete one.route;
-        setViewState(one, { padding: mpad, duration: 900, fit: true });
-      });
-      later(2150, function () {
+      if (!there) {
+        var grid = Object.assign({}, st, { kind: "all", overview: "multiples" }); delete grid.block; delete grid.dest; delete grid.route;
+        setViewState(grid, { padding: mpad, duration: 0, fit: true });
+        var tile = document.querySelector('#multi .sm[data-k="' + st.kind + '"]');
+        later(80, function () {
+          cursor.classList.add("on");
+          if (tile) moveTo.apply(null, centre(tile));
+        });
+        later(900, click);
+        later(1050, function () { setViewState(one, { padding: mpad, duration: 900, fit: true }); });
+        t = 2150;
+      } else {
+        setViewState(one, { padding: mpad, duration: 0, fit: false });
+        later(80, function () { cursor.classList.add("on"); });
+        t = 300;
+      }
+      later(t, function () {
         var bi = st.block != null ? D.geoid.indexOf("06075" + st.block) : -1;
         if (bi < 0 || !map) return;
         var x = 0, y = 0, k = 0; C.polys[bi].forEach(function (poly) { poly[0].forEach(function (p) { x += p[0]; y += p[1]; k++; }); });
         var pt = map.project([x / k, y / k]), r = $("map").getBoundingClientRect();
         moveTo(r.left + pt.x, r.top + pt.y);
       });
-      later(3000, click);
-      later(3150, function () {
+      later(t + 850, function () { click(); window.__cmClickAt = performance.now(); });
+      later(t + 850 + CLICK_WAIT, function () {
         root.classList.add("cm-demo");
         setViewState(st, { padding: mpad, duration: 600, fit: false }).then(function () { idle(n); });
       });
-      later(4100, function () { cursor.classList.remove("on"); });
+      later(t + 850 + CLICK_WAIT + 950, function () { cursor.classList.remove("on"); });
     });
     post({ type: "sfworks:cm-ready" });
   })();

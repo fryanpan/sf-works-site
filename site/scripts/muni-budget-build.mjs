@@ -58,7 +58,9 @@ export function build(log = () => {}) {
         x[0] += t.yes; x[1] += t.carlessYes; x[2] += t.all; x[3] += t.carless;
       });
     });
-    const plan = (P) => {
+    // keep: which split the purchases carry, "both" citywide; an area's plan only its own kind's, since the map shows
+    // that kind while the area is picked
+    const plan = (P, keep = "both") => {
       const R = replayPlan(areas, price, P.buys, trip);
       return P.buys.map((b, i) => {
         used.add(b.line);
@@ -68,15 +70,15 @@ export function build(log = () => {}) {
           const y = d.get(di[dd]) || [0, 0]; y[0] += g; y[1] += c; d.set(di[dd], y);
         }
         const rows = (m) => [...m].sort((a, b) => a[0] - b[0]).map(([j, [g, c]]) => [j, r2(g), r2(c)]).filter((r) => r[1] || r[2]);
-        return [b.line, b.buses, Math.round(b.cost), r2(b.gain), r2(b.carless), rows(h), rows(d)];
+        return [b.line, b.buses, Math.round(b.cost), r2(b.gain), r2(b.carless), keep === "district" ? [] : rows(h), keep === "hood" ? [] : rows(d)];
       });
     };
     const city = plan(greedyPlan(areas, price, { trip, log }));
     const hoodPlans = {}, districtPlans = {};
-    areas.forEach((A) => { hoodPlans[A.slug] = plan(greedyPlan([A], price, { trip })); });
+    areas.forEach((A) => { hoodPlans[A.slug] = plan(greedyPlan([A], price, { trip }), "hood"); });
     for (const d of dists) {
       const mine = areas.filter((A) => A.D.odist.includes(d));
-      districtPlans[d] = plan(greedyPlan(mine, price, { trip, keep: (A, k) => A.D.odist[A.D.pairs[k][6]] === d }));
+      districtPlans[d] = plan(greedyPlan(mine, price, { trip, keep: (A, k) => A.D.odist[A.D.pairs[k][6]] === d }), "district");
     }
     log(`${trip}: ${city.length} citywide purchases`);
     const rr = (rows) => rows.map((r) => r.map(r2));
@@ -84,7 +86,7 @@ export function build(log = () => {}) {
   }
   const lines = [...used].sort();
   return {
-    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car]], [[district index, people, no car]]], in the order money buys them (site/scripts/muni-budget-build.mjs).",
+    about: "trips: w commutes, h high school trips. today: per neighborhood and district, [free to choose, of them with no car, people, of them with no car]. plans: city, and per neighborhood slug and district number for that area's own residents; each purchase [line, buses added, cost a year in dollars, people newly free to choose in the plan's area, of them in households with no car, [[neighborhood index, people, no car]], [[district index, people, no car]]] (an area's plan carries only its own kind's split), in the order money buys them (site/scripts/muni-budget-build.mjs).",
     step: STEP,
     priceMonth: month.replace(/\.json$/, ""),
     rates: { motor: 316.28, trolley: 283.42, source: "NTD 2025, SFMTA (90015), directly operated, operating expenses over vehicle revenue hours", url: "https://data.transportation.gov/d/npsm-38gk" },

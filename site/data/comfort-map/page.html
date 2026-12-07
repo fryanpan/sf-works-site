@@ -1288,7 +1288,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     // The hardest first, then by share, the unscored last.
     M.sort(function (a, z) { return (a[1] == null) - (z[1] == null) || (a[1] - z[1]) || (a[0] < z[0] ? -1 : 1); });
     var lo = M.length && M[0][1] != null ? 0 : -1;
-    h = "<h2>Comfort Score Along Each Street</h2><p class='meta'>% comfortable crossing each street" + (lo >= 0 ? ", hardest first: it sets the corner's score" : "") + ". Tap one for why.</p>";
+    h = "<h2>% Comfortable Crossing Each Street</h2>";   // Bryan, 2026-12-06: this heading and no text under it
     h += M.map(function (m, j) {
       var lines = (m[4] ? [["Scored", m[4]]] : []).concat(m[3]);
       return '<details class="xing' + (j === lo ? " hard" : "") + '"><summary><span class="xn">' + esc(m[5] ? short(m[0].replace(/, turning left$/, "")) + ", turning left" : short(m[0])) + '</span><span class="xv">' + esc(m[2]) + "</span></summary><dl>" +

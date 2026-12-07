@@ -1393,7 +1393,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // schools"); work keeps the view, its commutes run across the region
     var allSch = S.kind === "high" && rf.info.spread && S.spSel == null;
     var SPX = { sp: 1, spl: 1, spa: 1, wkl: 1, wka: 1 }, onlyRoute = rf.info.spread && rf.info.mode && !allSch;
-    if (allSch) mx = Math.max(mx, 30);   // the biggest circle's radius, with room
+    if (rf.info.spread) mx = Math.max(mx, 30);   // a destination circle's radius (up to 22 px), with room
     rf.f.forEach(function (ft) { if (onlyRoute && SPX[ft.properties.t]) return; var c = ft.geometry.type === "Point" ? [ft.geometry.coordinates] : ft.geometry.coordinates; c.forEach(function (p) { var px = map.project(p), cv = map.getCanvas(); if (!bb.contains(p) || px.x < mx || px.y < 24 || px.x > cv.clientWidth - mx || px.y > cv.clientHeight - 24) out = true; x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
     polys[S.sel].forEach(function (poly) { poly[0].forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
     // and zoom in on a short trip that would otherwise be a few pixels across at the citywide view

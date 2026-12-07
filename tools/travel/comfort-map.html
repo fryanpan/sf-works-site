@@ -1187,6 +1187,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
 
   // One crossing's reasons, as short label and value lines (Bryan, 2026-12-06: "show the % shows up there, plus
   // reasons why when expanded"): the control, traffic, lanes and speed, then the figure the model leans on most.
+  // Why a biking corner has no score (the walking reasons talk about walks): from its moves, cd.mv
+  function bikeWhy(why, cd) {
+    var mv = cd && cd.mv;
+    if (mv && !mv.length) return "No score: every street here is one-way away from the corner or a dead end, so no ride passes through";
+    if (mv && mv.every(function (m) { return m[2] >= 2; })) return "No score: only right turns are possible here, which aren't scored";
+    if (why === 0) return "No score: no ride crosses another street here";
+    return (cd && D.c.whys[why]) || "No score";
+  }
   function reasons(x, r, st) {
     if (!x) x = [sid0, null, null, 0];
     var f = x[3] || {}, ctl = S.s[x[0]], n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); }, L = [];
@@ -1215,18 +1223,35 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var h = backBtn() + "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal") + "</p>";
     h += mode === "walk" ? bigs(w, b, "comfortable walking", "biking") : bigs(b, w, "comfortable biking", "walking");
     var why = mode === "walk" ? c.why[k] : c.whyb[k];
-    if (mine == null && why != null && why >= 0) h += "<p class='meta'><b>" + esc(c.whys[why]) + ".</b></p>";
+    if (mine == null && why != null && why >= 0) h += "<p class='meta'><b>" + esc(mode === "walk" ? c.whys[why] : bikeWhy(why, cd)) + ".</b></p>";
     h += timeSection("c", k);
     var head = h, img = mly(pt, cd.m, "this corner");
     // Each street crossed: [name, share per mille or null, value text, reasons, a note].
     var M = [];
     if (mode === "bike") {
-      // Riding straight across it at the lowest share (the bar on the map); where the street crossed stops, it
-      // counts as comfortable.
+      // Each arriving street rides straight across the others at the lowest share (the bar on the map); where the
+      // street crossed stops, it counts as comfortable. An arriving street with no straight-through move (cd.mv lists
+      // none from its blocks, as on the stem of a T) is scored on its left turns instead, its row named for it
+      // ("Lake Merced Blvd, turning left"), as comfort-map.py bike_crossing_min() scores the corner.
+      var through = {}, moving = {}, lefts = {};
+      (cd.mv || []).forEach(function (m) {
+        var nm = D.b.names[D.b.nm[m[0]]];
+        moving[nm] = 1;
+        if (m[2] === 0) through[nm] = 1;
+        if (m[2] === 1 && m[3] >= 0 && (!(nm in lefts) || m[3] < lefts[nm][0])) lefts[nm] = [m[3], D.b.names[D.b.nm[m[1]]]];
+      });
+      var noThrough = function (nm) { return !!cd.mv && moving[nm] && !through[nm]; };
+      Object.keys(lefts).forEach(function (nm) {
+        if (!noThrough(nm)) return;
+        var v = lefts[nm][0], onto = lefts[nm][1], lt = (cd.lt || []).filter(function (x) { return S.s[x[0]] === nm && S.s[x[1]] === onto; })[0];
+        var L = [["Turning left onto", short(onto)], ["Why a left", "No straight-through move from " + short(nm)]];
+        if (lt) L.push(["How", ["In traffic", "Two-stage", "Mixed"][lt[3]] || ""]);
+        M.push([nm + ", turning left", v, pc(v), L, null, 1]);
+      });
       var best = {};
       rows.forEach(function (r) {
         var x = r[7];
-        if (!x) return;
+        if (!x || noThrough(S.s[r[0]])) return;
         var v = x[1] != null ? x[1] : S.s[x[0]] === "stop" ? 1000 : null, nm = S.s[r[1]];
         if (!(nm in best) || (v != null && (best[nm][1] == null || v < best[nm][1]))) best[nm] = [r, v];
       });
@@ -1253,7 +1278,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     h = "<h2>Comfort Score Along Each Street</h2><p class='meta'>% comfortable crossing each street" + (lo >= 0 ? ", hardest first: it sets the corner's score" : "") + ". Tap one for why.</p>";
     h += M.map(function (m, j) {
       var lines = (m[4] ? [["Scored", m[4]]] : []).concat(m[3]);
-      return '<details class="xing' + (j === lo ? " hard" : "") + '"><summary><span class="xn">' + esc(short(m[0])) + '</span><span class="xv">' + esc(m[2]) + "</span></summary><dl>" +
+      return '<details class="xing' + (j === lo ? " hard" : "") + '"><summary><span class="xn">' + esc(m[5] ? short(m[0].replace(/, turning left$/, "")) + ", turning left" : short(m[0])) + '</span><span class="xv">' + esc(m[2]) + "</span></summary><dl>" +
         lines.map(function (l) { return "<dt>" + esc(l[0]) + "</dt><dd>" + esc(l[1]) + "</dd>"; }).join("") + "</dl></details>";
     }).join("");
     document.getElementById("panel").innerHTML = dv(head, img, h);

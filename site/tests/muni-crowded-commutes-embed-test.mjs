@@ -19,4 +19,10 @@ assert.match(html, /<script type="application\/json" id="mu-cc-data">\{/, "the d
 assert.doesNotMatch(html, /fetch\([^)]*(muni|crowd|\.json)/, "the data is not fetched: a board frame is sandboxed");
 assert.match(html, /type: "sfworks:height"/, "posts its height");
 assert.match(html, /href="https:\/\/sf-works\.org\/transportation\/muni\/#crowd-commutes"/, "source line links the Muni page");
+// each neighborhood's outline under the bubbles (Bryan, 2026-12-07: "outline the neighborhood boundaries around each bubble")
+const data = JSON.parse(/<script type="application\/json" id="mu-cc-data">([^<]*)<\/script>/.exec(html)[1]);
+assert.ok(Array.isArray(data.outlines) && data.outlines.length >= 41, "carries the 41 neighborhoods' outlines");
+const hood = html.indexOf('map.addLayer({ id: "cc-hood", type: "line"'), bubbles = html.indexOf('map.addLayer({ id: "cc", type: "circle"');
+assert.ok(hood > 0, "adds the neighborhood outline layer");
+assert.ok(bubbles > hood, "the outline layer goes under the bubbles");
 console.log("muni-crowded-commutes embed: ok");

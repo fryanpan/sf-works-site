@@ -148,7 +148,7 @@ try {
           text: showing.length ? showing[0].t.textContent.replace(/\s+/g, " ").trim() : "",
           box: box(document.querySelector(".ms-box")),
           graphic: box(document.querySelector(".ms-graphic")),
-          view: { top: box(sc).top + parseFloat(cs.paddingTop), bottom: box(sc).bottom - parseFloat(cs.paddingBottom) },
+          view: { top: box(sc).top + parseFloat(cs.paddingTop), bottom: box(sc).bottom },
           vw: document.documentElement.clientWidth,
           scrollWidth: document.documentElement.scrollWidth,
         };
@@ -174,7 +174,7 @@ try {
     // the next step's start rather than past it. And the map is big (Bryan, same day: "The map is too small").
     const snap = await page.evaluate(() => {
       const sc = document.querySelector(".prose"), cs = getComputedStyle(sc);
-      const view = sc.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const view = sc.clientHeight - parseFloat(cs.paddingTop);
       const st = [...document.querySelectorAll(".ms-step")];
       const g = document.querySelector(".ms-graphic").getBoundingClientRect();
       return {

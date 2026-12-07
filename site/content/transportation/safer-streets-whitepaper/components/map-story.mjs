@@ -155,13 +155,14 @@ export default function mount(el, props) {
     if (e.data.type === spec.idle) graphic.dataset.shown = String(e.data.n);
   }
   // The story's box is as tall as the doc's visible area and as wide as the doc's scrolling area, so the pinned map
-  // fills it. Scrollama's line is the middle of that area. A sticky box pins inside the scroller's padding.
+  // fills it. Scrollama's line is the middle of that area. A sticky box pins below the scroller's top padding.
   function layout() {
     let top = 0, h = innerHeight, left = 0, w = document.documentElement.clientWidth;
     if (scroller) {
-      const cs = getComputedStyle(scroller), pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0, r = scroller.getBoundingClientRect();
+      // Down to the scroller's bottom edge, over its bottom padding, which shows the doc's scroll too.
+      const cs = getComputedStyle(scroller), pt = parseFloat(cs.paddingTop) || 0, r = scroller.getBoundingClientRect();
       top = Math.max(0, r.top) + pt;
-      h = Math.min(scroller.clientHeight - pt - pb, innerHeight - top) || innerHeight;
+      h = Math.min(r.top + scroller.clientTop + scroller.clientHeight - top, innerHeight - top) || innerHeight;
       left = r.left + scroller.clientLeft;
       w = scroller.clientWidth;
     }

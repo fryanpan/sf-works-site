@@ -886,6 +886,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // current view instead, which is what a control does. The camera moves by flyTo (animate: false jumps); a colour or
   // filter change fades over MapLibre's paint transition. padding is the story's: the room its words take, as camera
   // padding, and then one flight to the step's camera or area. Resolves once the data the view needs has loaded.
+  var lastFit = null;   // the story's last fit: place, camera, padding and map size
   function setViewState(patch, o) {
     o = o || {};
     patch = patch || {};
@@ -918,6 +919,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         // The words' room is the map's own padding, set once and then kept, since MapLibre adds a fit's padding to the
         // map's; every move is then a flight to a centre and zoom inside it. The room is the most of the words' and the
         // key's (coverPad(), as a district fit takes it), so a district's whole outline lands where nothing covers it.
+        // A step at the same place as the one before keeps its camera still (Bryan's script, 2026-12-07: "Same
+        // District 3 view, camera still"), though a key that grew a row would move a refit.
+        var cv = map.getCanvas(), fk = JSON.stringify([st.d || 0, cam || null, o.padding, cv.clientWidth, cv.clientHeight]);
+        if (fk === lastFit) return;
+        lastFit = fk;
         var c = coverPad().p, s0 = o.padding, q = map.getPadding(), p = {};
         ["top", "right", "bottom", "left"].forEach(function (k) { p[k] = Math.max(s0[k] || 0, c[k] ? c[k] + 12 : 0); });
         if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);

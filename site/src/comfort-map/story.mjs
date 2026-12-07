@@ -174,17 +174,39 @@ const GLUE = `<script>
     var slot = box.querySelector(".cf-story-stage"), steps = [].slice.call(box.querySelectorAll(".sm-step"));
     var frame = null, ready = false, active = 0;
     // The words box: each step's words stacked in one grid cell, so the box keeps the tallest step's height.
-    var words = document.createElement("div");
+    var words = document.createElement("div"), textBox = document.createElement("div");
     words.className = "cf-words";
-    words.setAttribute("aria-live", "polite");
+    textBox.className = "cf-texts";
+    textBox.setAttribute("aria-live", "polite");
+    words.appendChild(textBox);
     var texts = steps.map(function (s) {
       var t = document.createElement("div");
       t.className = "cf-text";
       t.setAttribute("aria-hidden", "true");
       t.innerHTML = s.querySelector(".sm-step-card").innerHTML;
-      words.appendChild(t);
+      textBox.appendChild(t);
       return t;
     });
+    // Previous, next and Exit, for readers who'd rather click than scroll (Bryan, 2026-12-07: "So people that prefer
+    // to navigate by clicking can do that too? Exit takes you to right after the story").
+    var nav = document.createElement("div");
+    nav.className = "cf-nav";
+    nav.innerHTML = '<button type="button" class="cf-prev" aria-label="Previous step">\u2190</button><button type="button" class="cf-next" aria-label="Next step">\u2192</button><span class="cf-count"></span><a href="#" class="cf-exit" aria-label="Exit the story, to the text after it">Exit</a>';
+    words.appendChild(nav);
+    var prevB = nav.querySelector(".cf-prev"), nextB = nav.querySelector(".cf-next"), countE = nav.querySelector(".cf-count"), want = -1;
+    var smooth = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; };
+    function go(i) { if (i < 0 || i >= steps.length) return; want = i; rest = i; window.scrollBy({ top: steps[i].getBoundingClientRect().top, behavior: smooth() }); }
+    prevB.addEventListener("click", function () { go((want >= 0 ? want : active) - 1); });
+    nextB.addEventListener("click", function () { go((want >= 0 ? want : active) + 1); });
+    nav.querySelector(".cf-exit").addEventListener("click", function (e) {
+      e.preventDefault();
+      var after = box.nextElementSibling;
+      while (after && !after.getClientRects().length) after = after.nextElementSibling;
+      window.scrollBy({ top: after ? after.getBoundingClientRect().top : box.getBoundingClientRect().bottom, behavior: smooth() });
+    });
+    var rest = -1;
+    function navAt(i) { want = -1; prevB.hidden = i === 0; nextB.hidden = i === steps.length - 1; countE.textContent = (i + 1) + " of " + steps.length; }
+    navAt(0);
     slot.parentNode.appendChild(words);
     box.classList.add("cf-fade");
     // On a phone the words sit at the foot of the screen, so the map keeps everything above them: their height plus
@@ -216,6 +238,7 @@ const GLUE = `<script>
     });
     function enter(i) {
       active = i;
+      navAt(i);
       steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
       texts.forEach(function (t, k) { t.classList.toggle("is-on", k === i); t.setAttribute("aria-hidden", k === i ? "false" : "true"); });
       send(i, 1400);
@@ -229,7 +252,7 @@ const GLUE = `<script>
     // A step takes over as it crosses the middle of the screen, once the scroll has rested on it (Bryan, 2026-12-07:
     // "Scrolling past a section is too easy"). The page snaps to each step's start, and a reader's fling moves one
     // step: a scroll that rests more than one step from the last rest goes back to the next step's start.
-    var scroller = scrollama(), settle = 0, rest = -1, flung = false, endT = 0;
+    var scroller = scrollama(), settle = 0, flung = false, endT = 0;
     scroller.setup({ step: steps, offset: 0.5 }).onStepEnter(function (r) { clearTimeout(settle); settle = setTimeout(function () { enter(r.index); }, 180); });
     document.documentElement.classList.add("cf-snap");
     var under = function () { var y = window.innerHeight / 2; for (var k = 0; k < steps.length; k++) { var r = steps[k].getBoundingClientRect(); if (r.top <= y && r.bottom > y) return k; } return -1; };
@@ -261,6 +284,14 @@ const CSS = `<style>
 html.cf-snap { scroll-snap-type: y proximity; }
 .cf-fade .sm-step, .cf-fade .sm-step:first-child { min-height: 175vh; min-height: 175dvh; scroll-snap-align: start; scroll-snap-stop: always; }
 .cf-words { position: absolute; z-index: 2; left: max(16px, calc(50vw - 640px)); top: 50%; transform: translateY(-50%); width: 340px; max-width: calc(100vw - 32px); box-sizing: border-box; display: grid; padding: 14px 16px; border: 1px solid var(--seq-3, #4b6584); border-radius: 8px; background: #fff; box-shadow: 0 2px 14px rgba(20,30,40,0.16); }
+.cf-words { display: block; }
+.cf-texts { display: grid; }
+.cf-nav { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--rule, #e3e7ec); font-size: 0.85rem; }
+.cf-nav button { font: inherit; line-height: 1; padding: 5px 10px; border: 1px solid var(--seq-3, #4b6584); border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
+.cf-nav button:hover { background: #eef1f4; }
+.cf-nav button[hidden] { display: inline-block; visibility: hidden; }
+.cf-nav .cf-count { color: #5b6b7c; }
+.cf-nav a { margin-left: auto; }
 .cf-text { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 350ms ease, visibility 0s linear 350ms; }
 .cf-text.is-on { opacity: 1; visibility: visible; transition: opacity 350ms ease, visibility 0s; }
 .cf-text p { margin: 0 0 8px; }

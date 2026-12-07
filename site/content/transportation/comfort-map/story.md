@@ -12,17 +12,17 @@ We scored San Francisco's blocks and corners by the share of people who'd feel c
 **Intro to Walking Comfort Map.** This is our map where each dot shows an estimate of what percent of pedestrians find the intersection comfortable, based on traffic volumes, speed, number of lanes and other factors.
 
 </MapStep>
-<MapStep state={{"mode": "walk", "d": 3, "camera": {"center": [-122.4095, 37.7955], "zoom": 14.8}}}>
+<MapStep state={{"mode": "walk", "d": 3}}>
 
 **District 3.** Let’s focus on District 3.
 
 </MapStep>
-<MapStep state={{"mode": "walk", "d": 3, "ctx": ["hin"], "camera": {"center": [-122.4095, 37.7955], "zoom": 14.8}}}>
+<MapStep state={{"mode": "walk", "d": 3, "ctx": ["hin"]}}>
 
 **High Injury Network.** Intersections where many pedestrians feel unsafe largely overlap with the High Injury Network shown in green, as we can see here in District 3.
 
 </MapStep>
-<MapStep state={{"mode": "walk", "d": 3, "top": "traffic", "camera": {"center": [-122.4095, 37.7955], "zoom": 14.8}}}>
+<MapStep state={{"mode": "walk", "d": 3, "top": "traffic"}}>
 
 **Traffic.** However, unlike injuries, which happen infrequently, walking stress only depend on traffic and street characteristics, so it’s easier to update. And easier to use in scenario planning.
 

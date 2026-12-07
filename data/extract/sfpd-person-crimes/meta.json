@@ -1,16 +1,16 @@
 {
  "source": "DataSF wg3w-h783, SFPD incident reports 2018 to present",
  "url": "https://data.sfgov.org/d/wg3w-h783",
- "fetched_on": "2026-12-05",
- "from": "2025-12-03",
- "to": "2026-12-02",
- "incidents": 7866,
- "rows_read": 10096,
+ "fetched_on": "2026-12-06",
+ "from": "2025-12-04",
+ "to": "2026-12-03",
+ "incidents": 7864,
+ "rows_read": 10093,
  "categories": {
   "Assault": 6157,
-  "Robbery": 1228,
+  "Robbery": 1227,
   "Rape": 14,
-  "Weapons Offense": 644,
+  "Weapons Offense": 643,
   "Weapons Carrying Etc": 326
  },
  "dropped_out_of_sf": 34,
@@ -24,11 +24,11 @@
  ],
  "rule": "supplement reports dropped; police_district 'Out of SF' dropped; one incident per incident_id; categories Assault, Robbery, Rape, Weapons Offense, Weapons Carrying Etc",
  "lag_note": "reports are filed days to weeks after the incident, so the newest weeks undercount",
- "newest_incident_date": "2026-12-03",
- "all_incidents": 60460,
- "all_places": 5714,
- "all_from": "2025-12-03",
- "all_to": "2026-12-02",
+ "newest_incident_date": "2026-12-04",
+ "all_incidents": 60391,
+ "all_places": 5711,
+ "all_from": "2025-12-04",
+ "all_to": "2026-12-03",
  "groups": [
   "Violence and weapons",
   "Theft, burglary and fraud",
@@ -36,28 +36,28 @@
   "Drugs",
   "Other"
  ],
- "all_unlocated": 1933,
+ "all_unlocated": 1932,
  "other_categories": {
-  "Other Miscellaneous": 3417,
-  "Non-Criminal": 2866,
-  "Warrant": 2464,
-  "Lost Property": 2185,
-  "Miscellaneous Investigation": 1693,
-  "Suspicious Occ": 1658,
+  "Other Miscellaneous": 3410,
+  "Non-Criminal": 2864,
+  "Warrant": 2458,
+  "Lost Property": 2179,
+  "Miscellaneous Investigation": 1686,
+  "Suspicious Occ": 1654,
   "Missing Person": 1441,
-  "Disorderly Conduct": 1022,
-  "Traffic Violation Arrest": 848,
-  "Other": 749,
-  "Offences Against The Family And Children": 699,
-  "Other Offenses": 688,
-  "Traffic Collision": 383,
-  "(none)": 228,
+  "Disorderly Conduct": 1019,
+  "Traffic Violation Arrest": 845,
+  "Other": 751,
+  "Offences Against The Family And Children": 697,
+  "Other Offenses": 686,
+  "Traffic Collision": 382,
+  "(none)": 227,
   "Prostitution": 138,
-  "Fire Report": 124,
+  "Fire Report": 125,
   "Recovered Vehicle": 111,
-  "Vehicle Impounded": 108,
-  "Courtesy Report": 81,
-  "Civil Sidewalks": 66,
+  "Vehicle Impounded": 107,
+  "Courtesy Report": 79,
+  "Civil Sidewalks": 65,
   "Suicide": 38,
   "Liquor Laws": 12,
   "Gambling": 9,
@@ -65,27 +65,27 @@
   "Vehicle Misplaced": 4
  },
  "all_by_group": {
-  "Violence and weapons": 7946,
-  "Theft, burglary and fraud": 24214,
-  "Vandalism and arson": 3894,
+  "Violence and weapons": 7944,
+  "Theft, burglary and fraud": 24176,
+  "Vandalism and arson": 3899,
   "Drugs": 6063,
-  "Other": 18343
+  "Other": 18309
  },
  "all_by_weekday": {
-  "Sun": 7839,
-  "Mon": 8182,
-  "Tue": 8365,
-  "Wed": 9649,
-  "Thu": 8864,
-  "Fri": 8978,
-  "Sat": 8583
+  "Sun": 7843,
+  "Mon": 8186,
+  "Tue": 8366,
+  "Wed": 9470,
+  "Thu": 8959,
+  "Fri": 8982,
+  "Sat": 8585
  },
  "all_by_period": {
-  "am": 5225,
-  "midday": 19166,
-  "pm": 13741,
+  "am": 5212,
+  "midday": 19142,
+  "pm": 13723,
   "evening": 7724,
-  "night": 14604,
+  "night": 14590,
   "no time": 0
  },
  "periods": [
@@ -139,10 +139,10 @@
   2026
  ],
  "years_from": "2018-01-01",
- "years_to": "2026-12-02",
- "years_fetched_on": "2026-12-05",
+ "years_to": "2026-12-03",
+ "years_fetched_on": "2026-12-06",
  "years_cross_year": 0,
- "years_incidents": 724729,
+ "years_incidents": 724848,
  "years_places": 6703,
  "years_by_year": {
   "2018": 98954,
@@ -153,7 +153,7 @@
   "2023": 87826,
   "2024": 72406,
   "2025": 62671,
-  "2026": 55669
+  "2026": 55788
  },
  "years_by_year_group": {
   "2018": {
@@ -213,11 +213,11 @@
    "Other": 18031
   },
   "2026": {
-   "Violence and weapons": 7417,
-   "Theft, burglary and fraud": 22034,
-   "Vandalism and arson": 3534,
-   "Drugs": 5728,
-   "Other": 16956
+   "Violence and weapons": 7430,
+   "Theft, burglary and fraud": 22081,
+   "Vandalism and arson": 3545,
+   "Drugs": 5741,
+   "Other": 16991
   }
  },
  "years_by_year_period": {
@@ -286,38 +286,38 @@
    "no time": 0
   },
   "2026": {
-   "am": 4803,
-   "midday": 17638,
-   "pm": 12696,
-   "evening": 7122,
-   "night": 13410,
+   "am": 4815,
+   "midday": 17674,
+   "pm": 12726,
+   "evening": 7140,
+   "night": 13433,
    "no time": 0
   }
  },
  "years_by_weekday": {
-  "Sun": 96855,
-  "Mon": 101850,
-  "Tue": 100785,
-  "Wed": 106870,
-  "Thu": 102895,
-  "Fri": 111578,
-  "Sat": 103896
+  "Sun": 96859,
+  "Mon": 101854,
+  "Tue": 100786,
+  "Wed": 106879,
+  "Thu": 102990,
+  "Fri": 111582,
+  "Sat": 103898
  },
  "years_other_categories": {
-  "Other Miscellaneous": 38155,
-  "Non-Criminal": 31183,
-  "Lost Property": 23856,
-  "Suspicious Occ": 19175,
-  "Warrant": 16141,
-  "Missing Person": 14033,
+  "Other Miscellaneous": 38162,
+  "Non-Criminal": 31188,
+  "Lost Property": 23858,
+  "Suspicious Occ": 19177,
+  "Warrant": 16146,
+  "Missing Person": 14038,
   "Miscellaneous Investigation": 12787,
-  "Disorderly Conduct": 10169,
-  "Other": 9143,
-  "Traffic Violation Arrest": 8057,
-  "Offences Against The Family And Children": 7520,
-  "Other Offenses": 4362,
-  "Recovered Vehicle": 1948,
-  "Fire Report": 1512,
+  "Disorderly Conduct": 10172,
+  "Other": 9147,
+  "Traffic Violation Arrest": 8059,
+  "Offences Against The Family And Children": 7521,
+  "Other Offenses": 4363,
+  "Recovered Vehicle": 1949,
+  "Fire Report": 1514,
   "Traffic Collision": 1210,
   "(none)": 983,
   "Civil Sidewalks": 913,
@@ -343,5 +343,5 @@
   "[(((year - 2018) * 5 + group) * 7 + weekday (Sunday 0)) * 6 + period (PERIODS, 5 no time), incidents, ...]"
  ],
  "years_reread": "on --update, the years ending within 400 days of the window's end are re-read and older years come from the cache until it is 90 days old",
- "rows_updated_ts": 1796493397
+ "rows_updated_ts": 1796579833
 }

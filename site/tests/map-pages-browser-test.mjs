@@ -46,6 +46,7 @@
 // tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
 // runs the Street Safety layout checks alone, --comfort the comfort map's; --map-titles runs the map title and Reset checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
+// --grid runs the grid of small maps' checks alone, in Chromium.
 
 import http from "node:http";
 import fs from "node:fs";
@@ -211,14 +212,8 @@ async function routeView(browser, prof, dir, onlyKinds) {
     }));
     for (const b of btns) check(b.role === "button" && b.focus && b.chev === "›" && b.cursor === "pointer", `${prof.label} ${kind}: the ${b.m} row is a focusable button with a chevron (${JSON.stringify(b)})`);
     if (kind !== "work" && kind !== "high") {
-      // every trip type from the block, with its share free to not drive, the map's own figure (Bryan, 2026-12-06:
-      // "Show what % of people are comfy with each trip type")
-      const ks = await page.$$eval("#panel table.kinds tr[data-kk]", (t) => t.map((x) => [x.dataset.kk, x.children[1].textContent]));
-      check(ks.length === kinds.length, `${prof.label} ${kind}: the panel lists every trip type (${ks.length} of ${kinds.length})`);
-      for (const [k, v] of ks) {
-        const want = CMC.cell(block, k) ? CMC.shareOf(block, k, "best") : null;
-        check(v === (want == null ? "—" : Math.round(100 * want) + "%"), `${prof.label} ${kind}: ${k} shows ${v}, the map's ${want}`);
-      }
+      // the per-trip-type table left the block panel on 2026-12-07 (one trip type at a time, picked in the Trip menu)
+      check(await page.$$eval("#panel table.kinds", (t) => t.length) === 0, `${prof.label} ${kind}: no per-trip-type table in the panel`);
       // the mode that works for the most of the block's people opens first, highlighted, its route drawn ("highlight
       // at first the mode that's convenient enough and works for the most people")
       const shown = await page.$eval("#panel tr.rt[data-rm]", (t) => t.dataset.rm).catch(() => null);
@@ -257,7 +252,7 @@ async function routeView(browser, prof, dir, onlyKinds) {
 async function comfortLayers(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(BASE + comfort.path + "/?mode=bike&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
+  await page.goto(BASE + comfort.path + "/?mode=bike&lay=both&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const at = (z, lng, lat) => page.evaluate(async ([z, lng, lat]) => {
     const map = document.getElementById("map").sfGL;
@@ -275,8 +270,9 @@ async function comfortLayers(browser, prof) {
   check(r.bike > 0 && r.corners > 0, `${prof.label}: the comfort scores draw over them (${r.bike} blocks, ${r.corners} corners)`);
   check(r.fac > 0, `${prof.label}: the all-ages bike network draws (${r.fac})`);
   const ix = (id) => r.order.indexOf(id);
-  const stack = ["hin", "inj-heat", "vph", "bike", "fac", "corners", "inj"];
-  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs HIN, injury shading, traffic, comfort, bike network, corners, injury rings (${stack.map(ix).join(" ")})`);
+  // the HIN is a band over the comfort and traffic lines, under the bike network, the corners and the injury points
+  const stack = ["inj-heat", "vph", "bike", "hin", "fac", "corners", "inj"];
+  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs injury shading, traffic, comfort, HIN, bike network, corners, injury rings (${stack.map(ix).join(" ")})`);
   r = await at(12.3, -122.44, 37.76);
   check(r.heat, `${prof.label}: at city zoom the injuries are a shading`);
   check(r.slow > 0, `${prof.label}: the bike network draws Slow Streets (${r.slow} pieces)`);
@@ -286,18 +282,15 @@ async function comfortLayers(browser, prof) {
   await page.evaluate(() => document.getElementById("m-walk").click());
   check((await injFilter()).includes(",0]"), `${prof.label}: and people walking on the walking map`);
   check(/walking/.test(await page.textContent("#lt-inj")), `${prof.label}: its label says walking`);
-  // traffic and speed replace the comfort scores; turning both off leaves the HIN and injuries
-  const tick = (id, on) => page.evaluate(([id, on]) => { const x = document.getElementById("cx-" + id); x.checked = on; x.dispatchEvent(new Event("change")); }, [id, on]);
-  await tick("vph", true);
+  // the Map Type buttons pick Traffic or the Comfort Score; there is always one of them
+  const pickTop = (t) => page.evaluate((t) => document.querySelector(`#top button[data-top="${t}"]`).click(), t);
+  await pickTop("traffic");
   r = await at(13.5, -122.42, 37.765);
-  check(r.vph > 0 && r.walk === 0 && r.corners === 0, `${prof.label}: Traffic and speed replaces the comfort scores (${r.vph} traffic lines, ${r.walk} blocks, ${r.corners} corners)`);
+  check(r.vph > 0 && r.walk === 0 && r.corners === 0, `${prof.label}: Traffic replaces the comfort scores (${r.vph} traffic lines, ${r.walk} blocks, ${r.corners} corners)`);
   check(await page.evaluate(() => { const k = document.getElementById("tkey"); return !k.hidden && k.getBoundingClientRect().height > 0; }), `${prof.label}: the traffic view shows its key`);
   const w = await page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getPaintProperty("vph", "line-width")));
   check(w.includes('"mph"'), `${prof.label}: the traffic layer's width is speed`);
-  await tick("vph", false);
-  r = await at(13.5, -122.42, 37.765);
-  check(r.vph === 0 && r.walk === 0 && r.hin > 0, `${prof.label}: with neither, the HIN and injuries stand alone`);
-  await tick("cmf", true);
+  await pickTop("comfort");
   await page.waitForFunction(() => !/top=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
   check(/top=/.test(page.url()) === false, `${prof.label}: the comfort scores are the URL's default (${page.url()})`);
   // one corner style, Corners first, with no selector (Bryan, 2026-12-06: "use Corners first mode and drop the corners
@@ -374,9 +367,13 @@ async function panelFills(browser, prof, path, query = "") {
 // every engine)
 async function gridLayout(browser) {
   const sizes = [
-    { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 6 },
-    { name: "tablet 1024x768", ctx: { viewport: { width: 1024, height: 768 } }, cols: 5 },
-    { name: "tablet 820x1180", ctx: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, cols: 5, stacked: true, scrolls: true },
+    { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 5 },
+    { name: "tablet 1024x768", ctx: { viewport: { width: 1024, height: 768 } }, cols: 4 },
+    // an iPad held sideways in Safari, its toolbar showing: the panel is shorter, the grid scrolls
+    { name: "tablet 1024x690", ctx: { viewport: { width: 1024, height: 690 }, deviceScaleFactor: 2 }, cols: 5, scrolls: true },
+    { name: "tablet 820x1180", ctx: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, cols: 5, stacked: true },
+    { name: "tablet 768x1024", ctx: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, cols: 5, stacked: true, scrolls: true },
+    { name: "tablet 1180x820", ctx: { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 }, cols: 5, scrolls: true },
     { name: "phone 390x844", ctx: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, cols: 2, phone: true },
   ];
   for (const z of sizes) {
@@ -403,12 +400,24 @@ async function gridLayout(browser) {
     check(g.groups === 0, `${L}: no group headings on the tiles`);
     check(g.cards.length === 20 && !g.cards.some((c) => c.k === "post"), `${L}: 20 tiles and none for the post office (${g.cards.length})`);
     check(g.cards.some((c) => c.k === "laundry"), `${L}: the laundromat keeps its tile`);
-    // the tiles are about 9:8, a little wider than tall, with the share and its bar under each map
-    const odd = g.cards.filter((c) => !(c.w / c.h >= 0.95 && c.w / c.h <= 1.3));
-    check(!odd.length, `${L}: every tile is about as wide as tall, a little wider (${odd.slice(0, 2).map((c) => c.k + " " + Math.round(c.w) + "x" + Math.round(c.h)).join(", ")})`);
-    const bad = g.cards.filter((c) => !/^[A-Z][A-Za-z &.]+ \d{1,3}%$/.test(c.label) || c.lines > 1 || c.cut);
+    const wide = g.cards.filter((c) => !(c.h > c.w));
+    check(!wide.length, `${L}: every tile is taller than wide (${wide.slice(0, 2).map((c) => c.k + " " + Math.round(c.w) + "x" + Math.round(c.h)).join(", ")})`);
+    const bad = g.cards.filter((c) => !/^[A-Z][A-Za-z &.]+ \(?\d{1,3}%\)?$/.test(c.label) || c.lines > 1 || c.cut);
     check(!bad.length, `${L}: every tile reads "Name NN%" on one line, its name whole (${bad.slice(0, 3).map((c) => JSON.stringify(c.label)).join(", ")})`);
-    check(g.cards.some((c) => /^Large parks \d/.test(c.label)) && g.cards.some((c) => /^Work \d/.test(c.label)), `${L}: the tiles say "Work NN%" and "Large parks NN%"`);
+    check(g.cards.some((c) => /^Large parks \(?\d/.test(c.label)) && g.cards.some((c) => /^Work \(?\d/.test(c.label)), `${L}: the tiles say "Work NN%" and "Large parks NN%"`);
+    // the whole city shows in every tile (Bryan, 2026-12-07, on an iPad: "These are not showing the full city"): the
+    // drawn blocks' bounds, read off the canvas, lie inside the tile's border box, so neither the canvas edge nor the
+    // tile's overflow cuts the city off
+    const fit = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].map((e) => {
+      const cv = e.querySelector("canvas"), t = e.getBoundingClientRect(), c = cv.getBoundingClientRect(), k = cv.width / c.width;
+      const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < 0) return { k: e.dataset.k, empty: true };
+      const top = c.top + y0 / k, bot = c.top + (y1 + 1) / k, left = c.left + x0 / k, right = c.left + (x1 + 1) / k;
+      return { k: e.dataset.k, out: Math.max(t.top + 1 - top, bot - (t.bottom - 1), t.left + 1 - left, right - (t.right - 1), 0), edge: x0 === 0 || y0 === 0 || x1 === cv.width - 1 || y1 === cv.height - 1 };
+    }));
+    const unfit = fit.filter((f) => f.empty || f.out > 0.5 || f.edge);
+    check(!unfit.length, `${L}: every tile shows the whole city inside its canvas and its border (${unfit.slice(0, 3).map((f) => f.k + (f.empty ? " empty" : " " + f.out.toFixed(1) + "px out" + (f.edge ? ", touches the canvas edge" : ""))).join(", ")})`);
     const cols = new Set(g.cards.map((c) => c.left)).size;
     check(cols === z.cols, `${L}: ${z.cols} columns of tiles (${cols})`);
     if (z.phone) {
@@ -419,16 +428,16 @@ async function gridLayout(browser) {
       check(whole >= 4, `${L}: four tiles show whole under the control bar (${whole})`);
       await page.evaluate(() => window.scrollTo(0, 0));
     } else if (!z.scrolls) {
-      // (an upright tablet's grid takes its content's height and scrolls, so there not every tile shows at once)
       const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
-      check(whole === 20, `${L}: all 20 tiles show at once (${whole})`);
+      // the grid is sized to fit about 15 maps on one screen (convenience-grid-size-browser-test.mjs holds the fit)
+      check(whole >= 15, `${L}: about 15 tiles show at once (${whole})`);
     }
     // one trip's map: its own title in the same place, and its share on one line under it
     await page.locator('#multi .sm[data-k="park50"]').click();
     await settle(page, 500);
     const one = await page.evaluate(() => { const t = document.getElementById("title"), s = document.getElementById("sub"); return { title: t.firstChild.nodeValue.trim(), top: t.getBoundingClientRect().top + scrollY, sub: s.innerText.trim(), subH: s.getBoundingClientRect().height, preview: !!t.querySelector(".early-preview") }; });
     check(one.title === "Who has a Safe and Convenient Way to a Large Park", `${L}: one trip's title (${one.title})`);
-    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= (z.phone ? 44 : 32), `${L}: its share under the title, on one line (two on a phone, where the subtitle wraps to show its date) (${one.sub}, ${one.subH}px)`);
+    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= (z.phone ? 44 : 32), `${L}: its share under the title, one line (two on a phone, where the subtitle wraps) (${one.sub}, ${one.subH}px)`);
     check(one.preview, `${L}: the title keeps its Early preview label`);
     // (an upright tablet's grid sits under the controls and its map beside them, so there the title moves with the layout)
     if (!z.phone && !z.stacked) check(Math.abs(one.top - g.titleTop) < 1, `${L}: the title doesn't move between the grid and one trip (${g.titleTop} to ${one.top})`);
@@ -694,6 +703,8 @@ const ONLY_COMFORT = process.argv.includes("--comfort"); // the comfort map's ch
 if (ONLY_COMFORT) process.argv.splice(process.argv.indexOf("--comfort"), 1);
 const ONLY_TITLES = process.argv.includes("--map-titles"); // the map title and Reset checks alone, in Chromium
 if (ONLY_TITLES) process.argv.splice(process.argv.indexOf("--map-titles"), 1, "chromium");
+const ONLY_GRID = process.argv.includes("--grid"); // the grid of small maps' checks alone, in Chromium
+if (ONLY_GRID) process.argv.splice(process.argv.indexOf("--grid"), 1, "chromium");
 // OKLab of a CSS rgb() colour: okLab gives [L, a, b], okL its lightness and okH its hue in degrees
 function okLab(css) {
   const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -985,6 +996,7 @@ for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
+  if (ONLY_GRID) { if (name === "chromium") await gridLayout(browser); await browser.close(); continue; }
   if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
   if (ONLY_COMFORT) {
     await panelFills(browser, prof, comfort.path, "?mode=bike");
@@ -1009,7 +1021,7 @@ for (const name of which) {
   await modesRepaint(browser, prof, cm.path);
   await panelFills(browser, prof, comfort.path, "?mode=bike");
   await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);
-  await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod", "#dist"]);
+  await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod"]);
   await periodHours(browser, prof);
   await comfortLayers(browser, prof);
   if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);

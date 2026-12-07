@@ -375,9 +375,9 @@ async function panelFills(browser, prof, path, query = "") {
 // every engine)
 async function gridLayout(browser) {
   const sizes = [
-    { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 7 },
+    { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 6 },
     { name: "tablet 1024x768", ctx: { viewport: { width: 1024, height: 768 } }, cols: 5 },
-    { name: "tablet 820x1180", ctx: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, cols: 5, stacked: true },
+    { name: "tablet 820x1180", ctx: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, cols: 5, stacked: true, scrolls: true },
     { name: "phone 390x844", ctx: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, cols: 2, phone: true },
   ];
   for (const z of sizes) {
@@ -404,11 +404,12 @@ async function gridLayout(browser) {
     check(g.groups === 0, `${L}: no group headings on the tiles`);
     check(g.cards.length === 20 && !g.cards.some((c) => c.k === "post"), `${L}: 20 tiles and none for the post office (${g.cards.length})`);
     check(g.cards.some((c) => c.k === "laundry"), `${L}: the laundromat keeps its tile`);
-    const wide = g.cards.filter((c) => !(c.h > c.w));
-    check(!wide.length, `${L}: every tile is taller than wide (${wide.slice(0, 2).map((c) => c.k + " " + Math.round(c.w) + "x" + Math.round(c.h)).join(", ")})`);
-    const bad = g.cards.filter((c) => !/^[A-Z][A-Za-z &.]+ \(\d{1,3}%\)$/.test(c.label) || c.lines > 1 || c.cut);
-    check(!bad.length, `${L}: every tile reads "Name (NN%)" on one line, its name whole (${bad.slice(0, 3).map((c) => JSON.stringify(c.label)).join(", ")})`);
-    check(g.cards.some((c) => c.label.startsWith("Large parks (")) && g.cards.some((c) => c.label.startsWith("Work (")), `${L}: the tiles say "Work (NN%)" and "Large parks (NN%)"`);
+    // the tiles are about square: a little wider than tall on a laptop, a little taller on a tablet or phone
+    const odd = g.cards.filter((c) => !(c.w / c.h >= 0.75 && c.w / c.h <= 1.25));
+    check(!odd.length, `${L}: every tile is about square (${odd.slice(0, 2).map((c) => c.k + " " + Math.round(c.w) + "x" + Math.round(c.h)).join(", ")})`);
+    const bad = g.cards.filter((c) => !/^[A-Z][A-Za-z &.]+ \d{1,3}%$/.test(c.label) || c.lines > 1 || c.cut);
+    check(!bad.length, `${L}: every tile reads "Name NN%" on one line, its name whole (${bad.slice(0, 3).map((c) => JSON.stringify(c.label)).join(", ")})`);
+    check(g.cards.some((c) => /^Large parks \d/.test(c.label)) && g.cards.some((c) => /^Work \d/.test(c.label)), `${L}: the tiles say "Work NN%" and "Large parks NN%"`);
     const cols = new Set(g.cards.map((c) => c.left)).size;
     check(cols === z.cols, `${L}: ${z.cols} columns of tiles (${cols})`);
     if (z.phone) {
@@ -418,7 +419,8 @@ async function gridLayout(browser) {
       const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 40 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }).length);
       check(whole >= 4, `${L}: four tiles show whole under the control bar (${whole})`);
       await page.evaluate(() => window.scrollTo(0, 0));
-    } else {
+    } else if (!z.scrolls) {
+      // (an upright tablet's grid takes its content's height and scrolls, so there not every tile shows at once)
       const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
       check(whole === 20, `${L}: all 20 tiles show at once (${whole})`);
     }
@@ -427,7 +429,7 @@ async function gridLayout(browser) {
     await settle(page, 500);
     const one = await page.evaluate(() => { const t = document.getElementById("title"), s = document.getElementById("sub"); return { title: t.firstChild.nodeValue.trim(), top: t.getBoundingClientRect().top + scrollY, sub: s.innerText.trim(), subH: s.getBoundingClientRect().height, preview: !!t.querySelector(".early-preview") }; });
     check(one.title === "Who has a Safe and Convenient Way to a Large Park", `${L}: one trip's title (${one.title})`);
-    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= 32, `${L}: its share on one line under the title (${one.sub}, ${one.subH}px)`);
+    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= (z.phone ? 44 : 32), `${L}: its share under the title, on one line (two on a phone, where the subtitle wraps to show its date) (${one.sub}, ${one.subH}px)`);
     check(one.preview, `${L}: the title keeps its Early preview label`);
     // (an upright tablet's grid sits under the controls and its map beside them, so there the title moves with the layout)
     if (!z.phone && !z.stacked) check(Math.abs(one.top - g.titleTop) < 1, `${L}: the title doesn't move between the grid and one trip (${g.titleTop} to ${one.top})`);
@@ -442,6 +444,42 @@ async function gridLayout(browser) {
   const kt = await page.$eval(".keys", (k) => k.innerText);
   check(/% of people free to not drive/i.test(kt) && !/resident/i.test(kt), `?kind=work: the same key, no counts (${kt.replace(/\s+/g, " ").slice(0, 80)})`);
   await page.close();
+}
+
+// the grid view's title and subtitle clear the side column's controls on a tablet held upright and on its side, with
+// the site header above the tool (an upright iPad squeezed the side column so its Car Ownership switch ran under the
+// title; Chromium only, as the layout is CSS)
+async function titleClearsControls(browser) {
+  for (const [w, h] of [[768, 1024], [820, 1180], [1024, 768], [1366, 768]]) {
+    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    await page.goto(BASE + cm.path + "/");
+    await page.waitForFunction(() => document.querySelectorAll("#multi .sm[data-k] .pc").length && document.querySelector("#car-w").children.length, null, { timeout: 60000 });
+    await settle(page, 500);
+    const r = await page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect();
+      const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const heads = ["title", "sub"].map((id) => document.getElementById(id));
+      const ctls = [...document.querySelectorAll(".side .ctl > *, .side .row2 > *, .side .ctl-end, .side .keys")].filter((e) => { const b = box(e); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== "hidden"; });
+      const clash = [];
+      for (const hd of heads) for (const c of ctls) if (hit(box(hd), box(c))) clash.push(hd.id + "/" + (c.id || c.className || c.tagName));
+      const side = document.querySelector(".side");
+      return { clash, sideH: Math.round(side.clientHeight), sideNeeds: Math.round(side.scrollHeight) };
+    });
+    const L = `convenience map grid ${w}x${h}`;
+    check(!r.clash.length, `${L}: the title and subtitle clear every control (${r.clash.slice(0, 3).join(", ")})`);
+    check(r.sideNeeds <= r.sideH + 1, `${L}: the side column holds its content (${r.sideNeeds}px in ${r.sideH}px)`);
+    await page.close();
+  }
+}
+// --tablet-title runs these checks alone, in Chromium
+if (process.argv.includes("--tablet-title")) {
+  const browser = await chromium.launch();
+  await titleClearsControls(browser);
+  await browser.close();
+  server.close();
+  fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
+  console.log(`${passes} passed, ${failures} failed`);
+  process.exit(failures ? 1 : 0);
 }
 
 // one trip type's map follows the Muni, Bike and Walk boxes and the car switch (Bryan, 2026-12-06: "map doesn't change
@@ -841,7 +879,8 @@ async function mapTitles(browser) {
         const map = t && t.parentNode.querySelector(".glmap, #map") || document.getElementById("map");
         const reset = document.querySelector(".sf-reset button");
         const share = document.querySelector(".map-title #share, .map-title [data-share-open]");
-        return { h1: box(h1), map: box(map), share: box(share), font: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0, vw: document.documentElement.clientWidth,
+        const site = document.body.hasAttribute("data-site-tool"), hshare = document.querySelector("header.masthead [data-share-open]");
+        return { h1: box(h1), map: box(map), share: box(share), site, hshare: box(hshare), font: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0, vw: document.documentElement.clientWidth,
           inTitle: !!t, reset: box(reset), resetCut: reset ? reset.scrollWidth - reset.clientWidth : 99,
           fig: box(document.querySelector(".fig")), src: box(document.getElementById("src")),
           num: box(document.getElementById("fig")), cap: box(document.getElementById("figt")),
@@ -859,6 +898,10 @@ async function mapTitles(browser) {
       // right and move reset and +- controls to bottom right on desktop"), and no hint line under the title
       // (the Street Safety map's summary card covers its right side, so there Share ends its title's row, right of the h1)
       if (m === safety) check(r.share && r.h1 && r.share.l >= r.h1.r && r.share.b <= r.map.t + r.map.h / 2, `${L}: Share sits right of the title, up top (${JSON.stringify(r.share)})`);
+      // a full-screen tool carries the site's header, whose Share copies the same address, so the tool's own goes
+      // (fullscreen-site-header, Bryan 2026-12-06: "swap it for the real site's breadcrumbs and real site's layout")
+      else if (r.site) check(r.hshare && r.hshare.w > 0 && r.hshare.b <= (r.map ? r.map.t : 1e9) + 1 && !(r.share && r.share.w > 0),
+        `${L}: Share sits in the site header, and the tool's own is gone (header ${JSON.stringify(r.hshare)}, tool ${JSON.stringify(r.share)})`);
       else check(r.share && r.map && r.share.l >= r.map.l + r.map.w / 2 && r.share.b <= r.map.t + r.map.h / 2 && r.map.r - r.share.r <= 24,
         `${L}: Share sits in the map's top right corner (${JSON.stringify(r.share)}, map ${JSON.stringify(r.map)})`);
       if (w > 760) for (const [k, b] of [["zoom", r.zoom], ["Reset", r.reset]])
@@ -891,6 +934,7 @@ for (const name of which) {
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   if (name === "chromium") await gridLayout(browser);
   if (name === "chromium") await mapTitles(browser);
+  if (name === "chromium") await titleClearsControls(browser);
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
   await modesRepaint(browser, prof, cm.path);
   await panelFills(browser, prof, comfort.path);

@@ -86,7 +86,10 @@ const M = J("muni.json");
   const W = withoutBike();
   const [wn, wof] = W.city.work;
   assert.ok(wn > 0 && wn < wof, "some but not all commuters have a Muni or walking commute");
-  assert.match(html, new RegExp(`id="commute-access">Without a bike, ${fmt(wn)} commuters \\(${Math.round((100 * wn) / wof)}%\\)`));
+  const sh = (d) => d.work[0] / d.work[1];
+  const hi = W.districts.reduce((a, b) => (sh(b) > sh(a) ? b : a)), lo = W.districts.reduce((a, b) => (sh(b) < sh(a) ? b : a));
+  assert.match(html, new RegExp(`id="commute-access">Without a bike, District ${hi.d} commuters are likeliest[^<]*District ${lo.d}'s least<`));
+  assert.ok(html.includes(`All of SF ${fmt(wn)} (${Math.round((100 * wn) / wof)}%)`), "the city's commute access is the chart's top row");
   // the bike makes a difference: picking every mode gives at least as many
   const { figures } = await import(path.join(ROOT, "site", "src", "convenience-map", "story.mjs"));
   const F = figures();
@@ -115,7 +118,6 @@ const M = J("muni.json");
       const row = `District ${d.id}`;
       const cells = [...html.matchAll(/aria-label="([^"]*)"/g)].map((x) => x[1]).filter((x) => x.startsWith(g === "school" ? "SFUSD high schoolers' Muni trips" : "Transit commuters' Muni trips"));
       const cell = (title) => { const c = cells.find((x) => x.includes(`: ${title}, `)); assert.ok(c, `${g}: no ${title} chart`); return c.replace(/\.$/, "").split("; ").find((x) => x.startsWith(`${row} `) || x.includes(`, ${row} `)); };
-      assert.ok(cell(g === "school" ? "High schoolers on Muni" : "Transit commuters").endsWith(`${row} ${fmt(d[n])}`), `${g} ${row}: rider count`);
       const crowd = cell("On a crowded bus"), ewt = cell("Extra wait, a day");
       if (few || unrouted) {
         assert.match(crowd, /Too few/, `${g} ${row}: left out on crowding`);

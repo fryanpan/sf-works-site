@@ -42,8 +42,8 @@ export const OLD_IDS = ["performance", "top", "overview", "wait-times", "how-oft
 const OLD_LINKS = `<script>(function(){var ids=${JSON.stringify(OLD_IDS)},h=location.hash.slice(1),q=new URLSearchParams(location.search);if(ids.indexOf(h)>=0||q.has("days")||q.has("view"))location.replace(${JSON.stringify(`${BASE}${performance.path}/`)}+location.search+location.hash);})();</script>`;
 
 // The dashboard's other pages, under the title (Bryan, 2026-11-21: "make sure the front dashboard has links to the line
-// page and upgrade page"). Each link's line is the page's own listing line.
-const link = (m) => `<li><a href="${m.path}/">${esc(m.listing.title)}</a>${m.listing.draft ? ' <span class="tag">Draft</span>' : ""}<span class="dir-line">${esc(m.listing.line)}</span></li>`;
+// page and upgrade page"). Names only: a line under each ran past five words (UX review, 2026-12-07).
+const link = (m) => `<li><a href="${m.path}/">${esc(m.listing.title)}</a>${m.listing.draft ? ' <span class="tag">Draft</span>' : ""}</li>`;
 const LINKS_HTML = `<ul class="dir-list muni-links">\n${[performance, lines, optimizer].map(link).join("\n")}\n</ul>`;
 
 // hrefs take the base path from the build (scripts/site-files.mjs withBase); only the script above adds it itself
@@ -62,6 +62,14 @@ export function figures() {
   return { ridership: ridership(), acc, commute: riders("commute", cc), school: riders("school", cc), cc };
 }
 
+/** The commute access heading: the districts with the most and fewest commuters, by share, who can go by Muni or on
+ * foot about as fast as driving. The city's figure is the chart's top row, so the heading doesn't repeat it. */
+export function accessHead(A) {
+  const ds = A.slice(1), sh = (r) => r.work[0] / r.work[1];
+  const hi = ds.reduce((a, b) => (sh(b) > sh(a) ? b : a)), lo = ds.reduce((a, b) => (sh(b) < sh(a) ? b : a));
+  return `Without a bike, ${hi.label} commuters are likeliest to have a commute by Muni or on foot that competes with driving, ${lo.label}'s least`;
+}
+
 export function render() {
   const F = figures();
   const R = F.ridership, A = F.acc, city = A[0];
@@ -71,7 +79,6 @@ export function render() {
 
   // the riders columns, the same four for commuters and high schoolers
   const riderCols = (who) => [
-    peopleCol(who, (r) => r.n, () => null),
     { ...peopleCol("On a crowded bus", (r) => r.crowded, (r) => r.n), none: (r) => whyNone(r.crowdedWhy) },
     { ...minutesCol("Extra wait, a day", (r) => r.ewt), none: (r) => whyNone(r.ewtWhy) },
     { ...minutesCol("Time on Muni, a day", (r) => r.ride), none: () => "Too few routed trips" },
@@ -97,7 +104,7 @@ ${cite("Satisfaction", "satisfaction", [SRC_SAT])}
 
 <h2 id="key-trips">Key Trips</h2>
 <h3 class="sec" id="commute">Commute</h3>
-<h4 class="sub" id="commute-access">Without a bike, ${fmt(wn)} commuters (${Math.round((100 * wn) / wof)}%) have a Muni or walking commute that competes with driving</h4>
+<h4 class="sub" id="commute-access">${esc(accessHead(A))}</h4>
 <p>We time each SF resident's trip to their own job (${SRC_LODES}) by Muni and on foot, on streets most people find comfortable to walk, against the same trip by car. A trip counts when it takes at most 1.5 times the drive (<a href="${CONV}about/">how we time trips</a>).</p>
 <figure class="muni-fig">${both((W) => columns(A, [peopleCol("Commuters with a competitive trip", (r) => r.work[0], (r) => r.work[1])], W, { label: "Commuters with a Muni or walking commute within 1.5 times the drive" }))}</figure>
 ${cite("Commute access", "commute-access", [SRC_CONV, SRC_LODES])}

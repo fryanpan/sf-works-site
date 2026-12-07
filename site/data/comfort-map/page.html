@@ -82,7 +82,10 @@ td.v { font-variant-numeric: tabular-nums; }
 .k.modelled { background: var(--seq-2-soft); color: #6d5426; }
 .k.default { background: #eceef1; color: var(--grey-dark); }
 .mly-f { aspect-ratio: 4 / 3; background: var(--raised); border-radius: 4px; overflow: hidden; margin: 4px 0 6px; }
+.mly-f { position: relative; }
 .mly-f iframe { width: 100%; height: 100%; border: 0; display: block; }
+/* the photo's capture date, over the image's bottom left */
+.mly-d { position: absolute; left: 8px; bottom: 8px; z-index: 1; pointer-events: none; padding: 2px 7px; border-radius: 4px; background: rgba(17, 17, 17, .72); color: #fff; font: 600 12px/1.4 system-ui, sans-serif; }
 .mly-bs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
 .mly-b { font: inherit; font-size: 12px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .mly-b[aria-pressed="true"] { border-color: var(--grey-dark); background: var(--raised); font-weight: 600; }
@@ -278,7 +281,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   </ul>
   <p>District outlines are the city's current Supervisor Districts, drawn in the 2022 redistricting (<a href="https://data.sfgov.org/d/cqbw-m5m3" target="_blank" rel="noopener">DataSF cqbw-m5m3</a>).</p>
   <h2>Street imagery</h2>
-  <p>Mapillary photos that show the spot come first: at a corner, ones taken 15 to 100 ft away and aimed within 45° of it; on a block, ones taken on the block and pointing along it, within 30°. 360° photos always count. The others follow, one per sequence, else the nearest within 250 ft. On the map the blue dot and cone are where the photo was taken and which way it looks; the small dots are the alternates. Where the newest photo near the spot is more than four years old, the panel gives its date and a link to Google Street View there instead.</p>
+  <p>Mapillary photos that show the spot come first: at a corner, ones taken 15 to 100 ft away and aimed within 45° of it; on a block, ones taken on the block and pointing along it, within 30°. 360° photos always count. The others follow, one per sequence, else the nearest within 250 ft. On the map the blue dot and cone are where the photo was taken and which way it looks; the small dots are the alternates.</p>
   <p class="meta" id="about-commit"></p>
 </dialog>
 <script>
@@ -1207,33 +1210,22 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
 
   // ---- Mapillary: the images the data step found nearest this spot, in Mapillary's own embed viewer ----
-  // A spot whose newest Mapillary photo is older than this links to Google Street View instead of showing it.
-  var STREET_VIEW_AFTER_YEARS = 4;
   function viewer(at) { return "https://www.mapillary.com/app/?lat=" + at[1].toFixed(6) + "&lng=" + at[0].toFixed(6) + "&z=17"; }
   function mly(at, ims, where) {
     var link = '<p class="meta"><a href="' + viewer(at) + '" target="_blank" rel="noopener">Open Mapillary at this spot</a></p>';
     if (ims == null) return "<h2>Street imagery</h2>" + link;
     if (!ims.length) return "<h2>Street imagery</h2><p class='meta'>No image within 250 ft.</p>" + link;
-    // Too old to show the street as it is (Bryan, 2026-12-06: "the Mapillary data for some of these streets is really
-    // old. Can we use Google maps street view instead if the Mapillary is more than 4 years old? Like 17th St is
-    // missing the bikeway entirely"): the newest photo's date and a link to Google Street View at the spot, no photo.
-    var newest = ims.reduce(function (a, b) { return b[1] > a[1] ? b : a; });
-    var cut = new Date(); cut.setFullYear(cut.getFullYear() - STREET_VIEW_AFTER_YEARS);
-    if (new Date(newest[1] + "T12:00:00Z") < cut) {
-      curIms = null;
-      var when = new Date(newest[1] + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric" });
-      return "<h2>Street imagery</h2><p class='meta'>The newest Mapillary photo here is from " + esc(when) + ", more than " + STREET_VIEW_AFTER_YEARS + " years ago.</p>" +
-        '<p class="meta"><a id="gsv-open" href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=' + at[1].toFixed(6) + "," + at[0].toFixed(6) + '" target="_blank" rel="noopener">Open in Google Street View</a></p>' + link;
-    }
     curIms = ims;
     var btns = ims.map(function (im, k) {
       var day = new Date(im[1] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric" });
       return '<button type="button" class="mly-b" data-id="' + esc(im[0]) + '" aria-pressed="' + (k === 0) + '">' + esc(day) + ", " + im[3] + " ft" + (im[2] ? ", 360°" : "") + (im[7] === 0 ? ", looks away" : "") + "</button>";
     }).join("");
-    return "<h2>Street imagery</h2><div class='mly-f'><iframe title='Mapillary street image' loading='lazy' allowfullscreen src='" + embed(ims[0][0]) + "'></iframe></div>" +
+    // The photo's capture date on the image itself (Bryan, 2026-12-06: "show the date on the imagery").
+    return "<h2>Street imagery</h2><div class='mly-f'><iframe title='Mapillary street image' loading='lazy' allowfullscreen src='" + embed(ims[0][0]) + "'></iframe><span class='mly-d' id='mly-date'>" + esc(shotDate(ims[0])) + "</span></div>" +
       "<div class='mly-bs'>" + btns + "</div><p class='meta'>" +
       '<a href="https://www.mapillary.com/app/?pKey=' + esc(ims[0][0]) + '&focus=photo" target="_blank" rel="noopener" id="mly-open">Open this image in Mapillary</a> or <a href="' + viewer(at) + '" target="_blank" rel="noopener">explore around it</a>.</p>';
   }
+  function shotDate(im) { return "Photo " + new Date(im[1] + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
   function embed(id) { return "https://www.mapillary.com/embed?image_key=" + encodeURIComponent(id) + "&style=photo"; }
   var curIms = null;
   function wireMly() {
@@ -1249,6 +1241,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     document.querySelectorAll("#panel .mly-b").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.id === String(id)); });
     var f = document.querySelector("#panel .mly-f iframe");
     if (f) f.src = embed(id);
+    var dEl = document.getElementById("mly-date"), im = (curIms || []).filter(function (x) { return String(x[0]) === String(id); })[0];
+    if (dEl && im) dEl.textContent = shotDate(im);
     var o = document.getElementById("mly-open");
     if (o) o.href = "https://www.mapillary.com/app/?pKey=" + encodeURIComponent(id) + "&focus=photo";
     drawViews(String(id));

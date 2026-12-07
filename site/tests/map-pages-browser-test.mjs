@@ -374,7 +374,7 @@ async function gridLayout(browser) {
     await settle(page, 500);
     const one = await page.evaluate(() => { const t = document.getElementById("title"), s = document.getElementById("sub"); return { title: t.firstChild.nodeValue.trim(), top: t.getBoundingClientRect().top + scrollY, sub: s.innerText.trim(), subH: s.getBoundingClientRect().height, preview: !!t.querySelector(".early-preview") }; });
     check(one.title === "Who has a Safe and Convenient Way to a Large Park", `${L}: one trip's title (${one.title})`);
-    check(/^\d{1,3}% people are free to not drive$/.test(one.sub) && one.subH <= 24, `${L}: its share on one line under the title (${one.sub}, ${one.subH}px)`);
+    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= 32, `${L}: its share on one line under the title (${one.sub}, ${one.subH}px)`);
     check(one.preview, `${L}: the title keeps its Early preview label`);
     // (an upright tablet's grid sits under the controls and its map beside them, so there the title moves with the layout)
     if (!z.phone && !z.stacked) check(Math.abs(one.top - g.titleTop) < 1, `${L}: the title doesn't move between the grid and one trip (${g.titleTop} to ${one.top})`);

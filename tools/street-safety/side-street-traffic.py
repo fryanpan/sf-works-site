@@ -458,6 +458,15 @@ html, body { margin: 0; }
 body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
 .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100vh; }
 .embed .app { height: 640px; grid-template-columns: 230px minmax(0, 1fr); }
+/* In a doc the map takes the full width and most of the height: the panel becomes a band above it (Bryan, 2026-12-07: "make sure that the map goes wider and taller"). */
+@media (min-width: 761px) {
+  .embed .app { display: flex; flex-direction: column; height: auto; }
+  .embed .side { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 0 28px; border-right: 0; border-bottom: 1px solid var(--rule); overflow: visible; padding: 8px 12px 6px; }
+  .embed .rest { display: block; columns: 2; column-gap: 28px; }
+  .embed .rest .lay, .embed .rest .key { break-inside: avoid; }
+  .embed .rest h2 { break-after: avoid; }
+  .embed .mapbox { height: 860px; }
+}
 .side { overflow-y: auto; padding: 12px 14px 16px; }
 .side { border-right: 1px solid var(--rule); }
 .mapbox { position: relative; min-width: 0; min-height: 0; }
@@ -501,7 +510,7 @@ dialog#about button { font: inherit; float: right; }
   .side { border: 0; padding: 8px 10px 4px; display: contents; }
   .side > .top { order: 0; padding: 8px 10px 0; }
   .mapbox { order: 1; height: 58vh; min-height: 340px; }
-  .embed .mapbox { height: 430px; min-height: 0; }
+  .embed .mapbox { height: min(860px, max(560px, 95vw)); min-height: 0; }
   /* the map's buttons go to its bottom right, clear of the title */
   .mapbox .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   .side > .rest { order: 2; padding: 8px 10px; display: flex; flex-direction: column; }
@@ -723,6 +732,21 @@ function start() {
   });
 }
 if (D) start(); else fetch("data.json").then(function (r) { return r.json(); }).then(function (d) { D = d; start(); });
+</script>
+<script>
+// In a doc frame, tell the doc how tall the embed is; without it the board's frame stays at its 320px default.
+(function () {
+  if (window.parent === window) return;
+  var lastH = 0;
+  function post() {
+    var app = document.querySelector(".app");
+    var h = Math.ceil(Math.max(app ? app.getBoundingClientRect().height : 0, document.documentElement.scrollHeight)) + 4;
+    if (Math.abs(h - lastH) < 2) return; lastH = h;
+    try { parent.postMessage({ type: "sfworks:height", block: new URLSearchParams(location.search).get("block") || "side-street-traffic", height: h }, "*"); } catch (e) {}
+  }
+  post(); addEventListener("load", post); addEventListener("resize", post);
+  if ("ResizeObserver" in window) new ResizeObserver(post).observe(document.body);
+})();
 </script>
 </body></html>
 """

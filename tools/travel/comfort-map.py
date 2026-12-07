@@ -509,41 +509,62 @@ _TURN_IX = {}
 
 
 def _turn_index(turns, lefts):
-    """{"T": {(arriving block, corner)} with a straight-through move, "L": {(arriving block, corner): [left shares]}},
-    built once per turns and lefts."""
+    """{"T": {(arriving block, corner): [blocks left straight through]}, "L": {(arriving block, corner): [(block turned
+    onto, left share)]}}, built once per turns and lefts."""
     key = (id(turns), id(lefts))
     if key not in _TURN_IX:
         _TURN_IX.clear()
-        T = {(a, q) for (a, q, _k), t in (turns or {}).items() if t == "T"}
+        T = collections.defaultdict(list)
+        for (a, q, k), t in (turns or {}).items():
+            if t == "T":
+                T[(a, q)].append(k)
         L = collections.defaultdict(list)
-        for (a, q, _k), x in (lefts or {}).items():
+        for (a, q, k), x in (lefts or {}).items():
             if x.get("share") is not None:
-                L[(a, q)].append(x["share"])
-        _TURN_IX[key] = {"T": T, "L": dict(L), "ref": (turns, lefts)}
+                L[(a, q)].append((k, x["share"]))
+        _TURN_IX[key] = {"T": dict(T), "L": dict(L), "ref": (turns, lefts)}
     return _TURN_IX[key]
 
 
-def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None):
+def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None, moves=None, blk=None):
     """The biking score of corner p, from the direction a rider comes (Bryan, 2026-12-06: "the score should be based
     on coming from a particular direction. So use the left turn rating if you can't go straight through"). Each ridden
     block arriving (legs: the blocks at p) takes the lowest share of riding straight across a street there, as the
     corner panel's rows give it; an arrival with no straight-through move (turn_moves() lists no "T" from it, as on
     the stem of a T) takes the lowest share of its left turns (left_turns()) instead. A crossing where the street
     crossed stops scores comfort.CAR_FREE_BIKE_SHARE (81%), the ceiling on every biking share: about 20% of people
-    won't bike at all, so no crossing beats a car-free street (Bryan, 2026-12-06). The trip layer charges such a
-    crossing nothing, which comes to the same, since a trip's score is its lowest element and every block it rides is
-    held to the same 81%. The corner is the lowest over its arrivals; None where none is scored."""
+    won't bike at all, so no crossing beats a car-free street (Bryan, 2026-12-06).
+
+    A move is never scored above the blocks it rides, arriving and leaving (bike_block_share()): a stop sign on the
+    street crossed takes away the crossing, not the traffic on the street ridden. Riding along Mission Street past a
+    stop-controlled alley had scored 81% beside Mission's own 25% (Bryan, 2026-12-07: "Why are so many intersections
+    81% comfortable biking when they're on streets with cars?"). So only a corner where car-free streets meet reaches
+    81%. The trip layer charges a crossing of a stopped street nothing, which comes to the same, since a trip's score is
+    its lowest element and it rides those blocks.
+
+    The corner is the lowest over its moves; None where none is scored. moves, when given, is filled with each scored
+    move's share, {(arriving block, leaving block): share}; blk caches block shares between calls on one network."""
     if str(ROOT / "lib") not in sys.path:
         sys.path.insert(0, str(ROOT / "lib"))
     import comfort
     ix = _turn_index(turns, lefts)
+    blk = {} if blk is None else blk
+
+    def ride(i):
+        if i not in ridden_ix or net.walk_role[i]:
+            return None
+        if i not in blk:
+            blk[i] = net.bike_block_share(i)
+        return blk[i]
     best = None
     for j in legs:
         if j not in ridden_ix or net.walk_role[j]:
             continue
-        through = turns is None or (j, p) in ix["T"]
-        vals = []
-        if through:
+        sj = ride(j)
+        outs = None if turns is None else ix["T"].get((j, p))
+        vals = []   # [(leaving block or None, share)]
+        if turns is None or outs:
+            cross = []
             groups = collections.defaultdict(list)
             for k in legs:
                 if k != j and B["name"][k] != B["name"][j]:
@@ -554,11 +575,18 @@ def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None):
                 if sh is None and x.get("control") == "stop":
                     sh = comfort.CAR_FREE_BIKE_SHARE
                 if sh is not None:
-                    vals.append(sh)
+                    cross.append(sh)
+            if cross:
+                vals = [(i, min(cross)) for i in (outs or [None])]
         else:
             vals = ix["L"].get((j, p), [])
-        if vals:
-            best = min(vals) if best is None else min(best, min(vals))
+        for i, sh in vals:
+            for s_ in (sj, None if i is None else ride(i)):
+                if s_ is not None:
+                    sh = min(sh, s_)
+            if moves is not None and i is not None:
+                moves[(j, i)] = sh
+            best = sh if best is None else min(best, sh)
     return best
 
 
@@ -585,8 +613,9 @@ def period_scores(S, RT, comfort, net, turns, ridden_ix, corner_nodes):
         at[net.B["a"][k]].append(k)
         at[net.B["b"][k]].append(k)
     lefts = {key: x for key, x in RT.left_turns(S, net, turns).items() if key[0] in ridden_ix and key[2] in ridden_ix}
+    blk = {}
     for p in corner_nodes:
-        v = bike_crossing_min(net.B, net, at[p], p, ridden_ix, turns, lefts)
+        v = bike_crossing_min(net.B, net, at[p], p, ridden_ix, turns, lefts, blk=blk)
         if v is not None:
             cb[p] = v
     return {"walk": walk, "bike": bike, "vph": vph, "mph": mph,
@@ -703,15 +732,24 @@ def build(use_mapillary=True, factors_only=False):
     # bikeway data shows a lane both ways), between ridden blocks, as the bike graph rides them.
     turns = RT.turn_moves(S, cnet)
     ridden_ix = {i for i in range(nb) if cnet.score(i, "bike") is not None and B["a"][i] != B["b"][i]}
-    bike_moves = {key: s for key, s in RT.crossing_shares(S, cnet, "bike").items()
-                  if key in turns and key[0] in ridden_ix and key[2] in ridden_ix}
     # Lefts: the share the trip layer charges them (residents-travel.py left_turns(), lib/bike_turns.py). An arrival
     # with no straight-through move is scored on its lefts (bike_crossing_min()); meta.json checks them against ODOT.
     lefts = {key: x for key, x in RT.left_turns(S, cnet, turns).items() if key[0] in ridden_ix and key[2] in ridden_ix}
+    blk0, corner_moves = {}, {}
     for p in at:
-        v = bike_crossing_min(B, cnet, at[p], p, ridden_ix, turns, lefts)
+        corner_moves[p] = {}
+        v = bike_crossing_min(B, cnet, at[p], p, ridden_ix, turns, lefts, moves=corner_moves[p], blk=blk0)
         if v is not None:
             corner_min["bike"][p] = v
+    ix_t = _turn_index(turns, lefts)["T"]
+
+    def street_cap(j, p):
+        """The lowest biking share over block j and the blocks it rides straight on to at p (bike_crossing_min())."""
+        if j not in ridden_ix or cnet.walk_role[j]:
+            return None
+        v = [blk0.get(j, cnet.bike_block_share(j))]
+        v += [cnet.bike_block_share(i) for i in ix_t.get((j, p), []) if i in ridden_ix and not cnet.walk_role[i]]
+        return min(v)
     moves_at, left_rows = {}, {}
     corners = []   # [node, walk per mille or None, bike per mille or None, state]
     corner_details = {}
@@ -731,6 +769,16 @@ def build(use_mapillary=True, factors_only=False):
                     if m == "bike" and cnet.walk_role[j]:
                         continue
                     row[m] = cnet.crossing(m, j, p, tuple(g))
+                if row.get("bike") is not None:
+                    # as the corner scores it: a stopped street crossed at the car-free 81%, and never above the
+                    # street ridden (street_share where that holds it down)
+                    x = dict(row["bike"])
+                    if x.get("share") is None and x.get("control") == "stop":
+                        x["share"] = comfort.CAR_FREE_BIKE_SHARE
+                    cap = street_cap(j, p)
+                    if x.get("share") is not None and cap is not None and cap < x["share"]:
+                        x["share"], x["street_share"] = cap, cap
+                    row["bike"] = x
                 lanes, v, vsrc = cnet.crossed_volume(tuple(g))
                 lim = max(B["mph"][k] for k in g)
                 tl = [walk_legs.get(p, {}).get(k) for k in at[p] if B["name"][k] == gname]
@@ -766,7 +814,7 @@ def build(use_mapillary=True, factors_only=False):
         art = int(any(cnet.arterial(k) for k in at[p]))
         corners.append([p, pct(corner_min["walk"].get(p)), pct(corner_min["bike"].get(p)), ["open", "signal", "stop"].index(state), why[0], why[1], art])
         corner_details[p] = rows
-        moves_at[p] = bike_moves_at(B, at[p], p, turns, bike_moves, lefts, ridden_ix)
+        moves_at[p] = bike_moves_at(B, at[p], p, turns, corner_moves[p], ridden_ix)
         left_rows[p] = left_rows_at(B, at[p], p, lefts)
 
     # ---- every other time of day: the same scoring on that period's network ----
@@ -910,11 +958,12 @@ def build(use_mapillary=True, factors_only=False):
             "_tod": {"tp": tp, "vph0": [None if cnet0.walk_role[i] else cnet0.mot(i) for i in range(nb)]}}
 
 
-def bike_moves_at(B, here, p, turns, bike_moves, lefts, ridden_ix):
+def bike_moves_at(B, here, p, turns, scored, ridden_ix):
     """Every legal riding move through corner p as [arriving block, leaving block, kind 0 through / 1 left / 2 right /
     3 U-turn, share per mille]: kinds from residents-travel.py turn_moves() (SFCTA BikeRouter's angle rule), which
-    lists no move riding a one-way against traffic. The share is what the trip layer charges: a left its left-turn
-    share (left_turns()); a through move crossing_shares()' share, -1 where it sets none; -2 a right turn or a U-turn,
+    lists no move riding a one-way against traffic. The share is the move's in the corner's score (bike_crossing_min():
+    a through move's crossing, or a left from an arrival with no through move, never above the blocks it rides), so
+    the corner is the lowest of them; -1 a through move or left the score doesn't count; -2 a right turn or a U-turn,
     which the trip layer charges nothing at the corner."""
     legs = [k for k in here if k in ridden_ix]
     out = []
@@ -923,13 +972,11 @@ def bike_moves_at(B, here, p, turns, bike_moves, lefts, ridden_ix):
             t = turns.get((j, p, i))
             if i == j or t is None:
                 continue
-            if t == "L":
-                out.append([j, i, 1, pct(lefts[(j, p, i)]["share"])])
+            if t in ("L", "T"):
+                s = scored.get((j, i))
+                out.append([j, i, 1 if t == "L" else 0, -1 if s is None else pct(s)])
             elif t == "U":
                 out.append([j, i, 3, -2])
-            elif t == "T":
-                s = bike_moves.get((j, p, i))
-                out.append([j, i, 0, -1 if s is None else pct(s)])
             else:
                 out.append([j, i, 2, -2])
     return out

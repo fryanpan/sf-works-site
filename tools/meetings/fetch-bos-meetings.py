@@ -100,7 +100,7 @@ def list_calendars(s, years, done):
             out[year] = list(s.meetings(BODY, str(year)))
         except Exception as exc:  # noqa: BLE001
             print('  %d: calendar listing failed (%s: %s)' % (year, type(exc).__name__, exc))
-            fetch_lib.upstream_failed(MARKER, exc, step=STEP)
+            fetch_lib.upstream_failed(MARKER, exc, step=STEP, copy='data/bos-meetings/index.json')
     return out
 
 

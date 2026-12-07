@@ -113,7 +113,10 @@ assert exits(lambda: bos.list_calendars(s, range(2024, 2027), done={2024: []})) 
 assert s.asked == [2025, 2026], s.asked          # a held year is not listed again
 st = state()[bos.MARKER]
 assert st["status"] == "failed" and "did not answer" in st["detail"], st
-n += 2
+# No good check on record (the state is new, as after a killed run drops it): the kept copy's last commit stands in,
+# so the freshness check ages the mirror from when it last reached main rather than failing it as never checked.
+assert st.get("last_good") and st["last_good"] < st["checked"], st
+n += 3
 
 # Any other error is still a failure that stops the run (exit 2), not a quiet stale copy.
 assert exits(lambda: bos.list_calendars(Session(2025, ValueError("bad grid")), range(2025, 2027), done={})) == 2
@@ -135,7 +138,8 @@ try:
     assert exits(lambda: rec.fetch("bikeway", "2025", True)) == 0
     st = state()[rec.MARKER]
     assert st["status"] == "failed" and "did not answer" in st["detail"], st
-    n += 2
+    assert st.get("last_good"), st
+    n += 3
 
     def broken(cmd, **kw):
         raise subprocess.CalledProcessError(1, cmd)
@@ -148,5 +152,19 @@ try:
     n += 1
 finally:
     rec.subprocess.check_call = real_call
+
+# upcoming-meetings records a bounded re-read; a failure with no good check on record also ages from the kept copy.
+from lib import pipeline_state  # noqa: E402
+pipeline_state.refreshed("upcoming:test", ["bos: ConnectionError"], copy="data/upcoming-meetings/meetings.json")
+assert state()["upcoming:test"].get("last_good"), state()["upcoming:test"]
+pipeline_state.refreshed("upcoming:test2", ["bos: ConnectionError"])
+assert "last_good" not in state()["upcoming:test2"]          # no copy named: still "never", as before
+# A good check on record wins over the commit time.
+pipeline_state.record("upcoming:test3", "checked")
+good = state()["upcoming:test3"]["checked"]
+pipeline_state.refreshed("upcoming:test3", ["x"], copy="data/upcoming-meetings/meetings.json")
+assert state()["upcoming:test3"]["last_good"] == good
+assert pipeline_state.committed("no/such/file.json") is None
+n += 4
 
 print("legistar-outage-test: %d passed" % n)

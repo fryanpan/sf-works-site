@@ -16,6 +16,7 @@ The steps, per period, in order (tod-periods.sh's chain, which this replaces):
     extra-places, assigned   convenience-map.py --extra-places --osm, then --assigned (AM peak only, before the
                chains start, since every period reads extra-places.json and assigned.json; --assigned's R5 matrix is
                kept like transit-only's)
+    paths      convenience-map.py --paths       the walk and bike routes the page draws (AM peak only)
     transit    convenience-map.py --transit-only   R5: the Muni matrix and itineraries
     keys       muni-actual-waits.py --keys      the high school and commute pairs Muni could decide
     legs       convenience-map.py --muni-legs   R5: those pairs' legs
@@ -23,8 +24,6 @@ The steps, per period, in order (tod-periods.sh's chain, which this replaces):
     adjust     muni-actual-waits.py --gtfs      each line's measured excess wait and crowding (muni-adjust.json)
     build      convenience-map.py               map.json (with --compare, map-schedule.json, map-ewt.json and
                                                 map-ewt-ukdft.json first)
-    paths      convenience-map.py --paths       the walk and bike routes the page draws (AM peak only), after the
-                                                build: each comfortable ride is drawn on the band map.json times it on
 The AM peak's build runs after every other period's chain, since it also writes the page data from each period's
 map.json. The AM build's `--html --site` (the draft page's files) is the Mac step after this, as before.
 
@@ -59,7 +58,7 @@ import time
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
 C = "tools/travel/convenience-map.py"
 W = "tools/travel/muni-actual-waits.py"
-STEPS = ["routes", "high", "nth", "assigned", "transit", "keys", "legs", "muniwalk", "adjust", "build", "paths"]
+STEPS = ["routes", "high", "nth", "assigned", "paths", "transit", "keys", "legs", "muniwalk", "adjust", "build"]
 JVM_GB = 3   # each R5 worker's heap (--max-memory), as tod-periods.sh
 MAX_JVMS = 12   # R5 workers at once across the periods (about 3.6 GB each resident; tod-periods.sh ran 12 on 62 GB)
 

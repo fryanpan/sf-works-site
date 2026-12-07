@@ -121,6 +121,7 @@ import argparse
 import collections
 import math
 import datetime as dt
+import functools
 import json
 import re
 import os
@@ -214,7 +215,9 @@ def car_rule(D=None):
     r = {"a_min": CAR_A_MIN, "move_mph": CAR_MOVE_MPH, "oneway": True, "snap": "edge" if CAR_EDGE_SNAP else "node",
          "speeds": CAR_SPEEDS, "champ_b": CAR_CHAMP_B,
          # recorded with the car rule, since every routing step records and checks it: walk and bike ends too
-         "walk_snap": "edge" if WALK_EDGE_SNAP else "corner"}
+         "walk_snap": "edge" if WALK_EDGE_SNAP else "corner",
+         # and the hill rule, so a bike time routed flat fails the build that would stamp map.json with hills
+         "bike_hills": bike_hills_params()}
     if D is not None:
         fb = sorted(D.get("fallback") or [0])
         r["fallback_max"], r["fallback_median"] = fb[-1], fb[len(fb) // 2]
@@ -1151,7 +1154,8 @@ PATHS = OUT / "paths.json"
 # shortest ride, the shortest of those that tie (Bryan, 2026-12-06: "show the most comfortable route that's available
 # from that source location that still no more than 25% longer than the direct route"). "Most comfortable" is the
 # comfort-tier rule's: a route is as comfortable as its least comfortable block or corner move, in whole points
-# (residents-travel.py Net.level). Length is feet ridden, the home and place gaps included. Only the line drawn
+# (residents-travel.py Net.level). Length is the bike graph's cost, feet ridden scaled by each block's hill factor
+# (hill_factors()), so 25% longer is 25% more riding time on a flat-speed scale; the home and place gaps included. Only the line drawn
 # changes: every figure on the map is still the comfort-tier rule against the car.
 MOST_CAP = 1.25
 
@@ -2098,6 +2102,7 @@ def park_places():
 STANYAN_LAT = (37.760, 37.780)   # Stanyan St where it bounds the park, Frederick St to Fulton St and a margin
 
 
+@functools.lru_cache(maxsize=None)
 def stanyan_line():
     """[(lon, lat)] along Stanyan St's centerline (streets.json) within STANYAN_LAT, south to north."""
     RT = paths.load("residents-travel.py", "residents_travel")
@@ -2414,7 +2419,7 @@ def transit_only(a):
         ki = near.index(k)
         if k in NTH:
             p_j = nth_pick.get((b, k))
-            m = nthm[k][p_j] if p_j else np.inf
+            m = nthm[k][p_j] if p_j is not None else np.inf
         else:
             m = bmin[b, ki]
         return round(float(m), 1) if np.isfinite(m) else itin_min
@@ -3141,7 +3146,7 @@ def comfort_pick(tl, car, trip_type):
 
 def comfort_band(tl, car, trip_type):
     """The index into BANDS of the ride comfort_pick() shows: the most comfortable band competitive with the drive,
-    else ANY (0). The --paths step draws that band's route (bike_c_bands())."""
+    else ANY (0)."""
     best = 0
     for q, t in enumerate(tl):   # any street first, then the tiers from the least to the most comfortable
         if t is not None and p_competitive(t, car, trip_type):
@@ -3532,13 +3537,6 @@ def build():
     if slow_any:
         sys.exit("CHECK FAILED: %d nearest-place trips' any-street route is slower than the 10%% tier's, e.g. %s"
                  % (len(slow_any), slow_any[0]))
-    # the band each comfortable ride is timed on (comfort_band()), for --paths, which draws that band's route
-    band_of = {"near": {k: [None if b[k] is None or "_t" not in b[k] else
-                            comfort_band(b[k]["_t"]["bike_c"], b[k]["car"], k) for b in blocks]
-                        for k, _l in KINDS if k not in SPREAD},
-               "high": [None if b["high"] is None else
-                        {str(j): comfort_band(b["high"]["_pt"]["bike_c"][t], b["high"]["_per"]["car"][t], "high")
-                         for t, j in enumerate(b["high"]["_js"])} for b in blocks]}
     # each spread trip's destinations, for the page's tap (write_routes)
     rnd2 = lambda b: None if b is None else round(b, 2)  # noqa: E731
     sp = {"high": [], "work": {}}
@@ -3707,7 +3705,6 @@ def build():
         "sf_to_sf_jobs": C["lodes"]["sf_to_sf_jobs"],
         "sensitivity": sens,
         "kinds": KINDS, "modes": modes, "geoid": geoids, "pop": pop, "rows": out_rows, "walk_quicker": wq,
-        "bike_c_band": band_of,
         # Golden Gate Park's entry points (park_places()), so a test can check none is in the Panhandle
         "ggp_entries": [[x, y] for x, y, _n in extra_pts("ggp")],
         "tshare": tshare, "tiers": TIERS, "bands": BANDS, "headline": headline,
@@ -4327,8 +4324,9 @@ def about(d):
         "whose bar is between 10%% and 20%% take the 10%% route, and so on up. The most cautious tenth takes the 90%% "
         "route, so a block can reach 100%%. A trip type's figure is the share of residents whose "
         "own route is competitive with the car, so a confident rider can count where a cautious one doesn't. The "
-        "map draws the route it times: the most comfortable level whose ride is still competitive with the car, or "
-        "the fastest ride on any street where none is. Crossing at "
+        "Bike figure is the ride of the most comfortable level that is still competitive with the car, or the "
+        "fastest ride on any street where none is. The map draws the most comfortable ride at most 25%% longer than "
+        "the shortest one. Crossing at "
         "a traffic signal doesn't count against a ride: <a href='https://transweb.sjsu.edu/research/Low-Stress-Bicycling-"
         "and-Network-Connectivity'>Mekuria, Furth and Nixon 2012</a> (p. 27) find signalized crossings &ldquo;do not "
         "usually present a barrier to cycling&rdquo;, so a ride through a signal is only as comfortable as its blocks. "

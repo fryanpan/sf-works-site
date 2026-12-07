@@ -568,6 +568,25 @@ class Hills(unittest.TestCase):
         worst = max(self.bg.block_factors({"cnn": [c], "ft": [streets["ft"][ix[c]]]}, P, 10, self.walk)[0][0] for c in f)
         self.assertGreater(worst, 4.0)
 
+    def test_net_vertices_take_each_direction_factor(self):
+        # the bike Net's vertex nn + 2i rides block i a to b and nn + 2i + 1 rides it b to a (residents-travel.py
+        # Net): hill_factors() must put each direction's factor on its own vertex, so a climb is never timed as the
+        # descent. Filbert St's steepest block is the check.
+        S = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())
+        B, nn = S["blocks"], S["nodes"]
+        hf = CM.hill_factors(S)
+        P = self.bg.load_profiles(ROOT)
+        walk = CM.WALK_FPM * 60 / 5280
+        f = [i for i, (c, n) in enumerate(zip(B["cnn"], B["name"])) if n == "FILBERT ST" and str(c) in P]
+        i = max(f, key=lambda i: max(self.bg.block_factors({"cnn": [B["cnn"][i]], "ft": [B["ft"][i]]}, P, CM.RIDE_MPH, walk)[0]))
+        ab, ba = self.bg.block_factors({"cnn": [B["cnn"][i]], "ft": [B["ft"][i]]}, P, CM.RIDE_MPH, walk)[0]
+        z = P[str(B["cnn"][i])]
+        self.assertAlmostEqual(hf[nn + 2 * i], ab)
+        self.assertAlmostEqual(hf[nn + 2 * i + 1], ba)
+        self.assertEqual(ab > ba, z[-1] > z[0])   # a to b is the slower way exactly when the b end is higher
+        self.assertGreater(max(ab, ba), 4.0)
+        self.assertLess(min(ab, ba), 1.0)
+
     def test_map_records_hills(self):
         self.assertIsNotNone(MAP["params"].get("bike_hills"))
         self.assertIn("Parkin", MAP["params"]["bike_hills"]["source"])
@@ -606,14 +625,6 @@ class Signals(unittest.TestCase):
         self.assertTrue(any({"HAYES ST", "LARKIN ST"} <= n for n in got))
         self.assertTrue(any({"JOHN F KENNEDY DR", "KEZAR DR"} <= n for n in got))
         self.assertLess(len(add), 150)
-
-
-class BikeBand(unittest.TestCase):
-    def test_every_block_records_its_timed_band(self):
-        bb = MAP["bike_c_band"]["near"]
-        for k in ("grocery", "ggp", "caltrain"):
-            self.assertEqual(len(bb[k]), len(MAP["geoid"]))
-            self.assertTrue(all(b is None or 0 <= b < len(MAP["bands"]) for b in bb[k]))
 
 
 if __name__ == "__main__":

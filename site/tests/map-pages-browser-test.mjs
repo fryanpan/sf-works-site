@@ -45,6 +45,7 @@
 // tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
 // runs the Street Safety layout checks alone; --map-titles runs the map title and Reset checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
+// --grid runs the grid of small maps' checks alone, in Chromium.
 
 import http from "node:http";
 import fs from "node:fs";
@@ -377,7 +378,11 @@ async function gridLayout(browser) {
   const sizes = [
     { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 7 },
     { name: "tablet 1024x768", ctx: { viewport: { width: 1024, height: 768 } }, cols: 5 },
+    // an iPad held sideways in Safari, its toolbar showing: the panel is shorter, the grid scrolls
+    { name: "tablet 1024x690", ctx: { viewport: { width: 1024, height: 690 }, deviceScaleFactor: 2 }, cols: 5, scrolls: true },
     { name: "tablet 820x1180", ctx: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, cols: 5, stacked: true },
+    { name: "tablet 768x1024", ctx: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, cols: 5, stacked: true, scrolls: true },
+    { name: "tablet 1180x820", ctx: { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 }, cols: 5, scrolls: true },
     { name: "phone 390x844", ctx: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, cols: 2, phone: true },
   ];
   for (const z of sizes) {
@@ -409,6 +414,19 @@ async function gridLayout(browser) {
     const bad = g.cards.filter((c) => !/^[A-Z][A-Za-z &.]+ \(\d{1,3}%\)$/.test(c.label) || c.lines > 1 || c.cut);
     check(!bad.length, `${L}: every tile reads "Name (NN%)" on one line, its name whole (${bad.slice(0, 3).map((c) => JSON.stringify(c.label)).join(", ")})`);
     check(g.cards.some((c) => c.label.startsWith("Large parks (")) && g.cards.some((c) => c.label.startsWith("Work (")), `${L}: the tiles say "Work (NN%)" and "Large parks (NN%)"`);
+    // the whole city shows in every tile (Bryan, 2026-12-07, on an iPad: "These are not showing the full city"): the
+    // drawn blocks' bounds, read off the canvas, lie inside the tile's border box, so neither the canvas edge nor the
+    // tile's overflow cuts the city off
+    const fit = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].map((e) => {
+      const cv = e.querySelector("canvas"), t = e.getBoundingClientRect(), c = cv.getBoundingClientRect(), k = cv.width / c.width;
+      const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < 0) return { k: e.dataset.k, empty: true };
+      const top = c.top + y0 / k, bot = c.top + (y1 + 1) / k, left = c.left + x0 / k, right = c.left + (x1 + 1) / k;
+      return { k: e.dataset.k, out: Math.max(t.top + 1 - top, bot - (t.bottom - 1), t.left + 1 - left, right - (t.right - 1), 0), edge: x0 === 0 || y0 === 0 || x1 === cv.width - 1 || y1 === cv.height - 1 };
+    }));
+    const unfit = fit.filter((f) => f.empty || f.out > 0.5 || f.edge);
+    check(!unfit.length, `${L}: every tile shows the whole city inside its canvas and its border (${unfit.slice(0, 3).map((f) => f.k + (f.empty ? " empty" : " " + f.out.toFixed(1) + "px out" + (f.edge ? ", touches the canvas edge" : ""))).join(", ")})`);
     const cols = new Set(g.cards.map((c) => c.left)).size;
     check(cols === z.cols, `${L}: ${z.cols} columns of tiles (${cols})`);
     if (z.phone) {
@@ -418,7 +436,7 @@ async function gridLayout(browser) {
       const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 40 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }).length);
       check(whole >= 4, `${L}: four tiles show whole under the control bar (${whole})`);
       await page.evaluate(() => window.scrollTo(0, 0));
-    } else {
+    } else if (!z.scrolls) {
       const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
       check(whole === 20, `${L}: all 20 tiles show at once (${whole})`);
     }
@@ -596,6 +614,8 @@ const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
 const ONLY_TITLES = process.argv.includes("--map-titles"); // the map title and Reset checks alone, in Chromium
 if (ONLY_TITLES) process.argv.splice(process.argv.indexOf("--map-titles"), 1, "chromium");
+const ONLY_GRID = process.argv.includes("--grid"); // the grid of small maps' checks alone, in Chromium
+if (ONLY_GRID) process.argv.splice(process.argv.indexOf("--grid"), 1, "chromium");
 // OKLab of a CSS rgb() colour: okLab gives [L, a, b], okL its lightness and okH its hue in degrees
 function okLab(css) {
   const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -824,6 +844,7 @@ for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
+  if (ONLY_GRID) { if (name === "chromium") await gridLayout(browser); await browser.close(); continue; }
   if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
   await safetyLayout(browser, prof);
   if (ONLY_SAFETY) { await browser.close(); continue; }

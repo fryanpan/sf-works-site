@@ -126,6 +126,13 @@
       var r = ratioOf(i, k, m); return r != null && r <= C.cutFor(k) + 1e-9 ? 1 : 0;
     }
     function schWeight(i, k) { return k === "high" ? (D.school.high.students[i] || 0) : D.pop[i]; }
+    // a colour dark enough for text on white (contrast 4.5:1 or more), kept in its hue by scaling all three channels
+    C.textOn = function (hex) {
+      var c = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); });
+      function lum(rgb) { return rgb.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce(function (s, x, i) { return s + x * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+      for (var f = 1; f > 0.2 && 1.05 / (lum(c.map(function (x) { return x * f; })) + 0.05) < 4.5; f -= 0.02);
+      return "#" + c.map(function (x) { return ("0" + Math.round(x * f).toString(16)).slice(-2); }).join("");
+    };
     function scolor(v) { if (v == null) return NODATA; for (var j = 0; j < SBANDS.length; j++) if (v <= SBANDS[j][0] + 1e-9) return SBANDS[j][1]; return SBANDS[SBANDS.length - 1][1]; }
     function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the car switch moves the map
       if (r == null) return NONE;
@@ -296,12 +303,12 @@
     // the overview: one small map per trip type, the blocks drawn on a canvas with no basemap, plus the colour key.
     // opts.tile(k) gives a tile's tag ("button" or an <a> with its href); opts.hint is the key's last line.
     C.grid = function (box, opts) {
-      // opts.compact: each tile labelled on one line as "Work (56%)", no group name, no key cell (the full map's grid,
+      // opts.compact: each tile labelled "Work" left and "56%" right over a 0-100% share bar, no group name, no key cell (the full map's grid,
       // whose key sits in its side column: Bryan, 2026-12-06)
       if (!box.dataset.built) {
         box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
-          var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span> <span class="pc"></span></h3>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
+          var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span><span class="pc"></span></h3><div class="pbar"><i></i></div>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
           return open + head + '<div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
         }).join("") + (opts.compact ? "" : '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>");
         box.dataset.built = 1;
@@ -314,7 +321,10 @@
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
         if (opts.compact) {
-          el.querySelector(".pc").textContent = "(" + C.pct(el.dataset.k) + "%)";
+          // the share's number and bar take the map key's colour for that share (C.scolor), the text darkened in the same
+          // hue where the key's step is too pale to read on white (Bryan, 2026-12-06: "same color scale")
+          var pc = C.pct(el.dataset.k), col = C.scolor(pc / 100), pce = el.querySelector(".pc"), fill = el.querySelector(".pbar i");
+          pce.textContent = pc + "%"; pce.style.color = C.textOn(col); fill.style.width = Math.max(0, Math.min(100, pc)) + "%"; fill.style.background = col;
           // a name too long for its tile steps down to 10 px rather than lose its end (the tile's width and the font
           // vary by screen and system)
           var h3 = el.querySelector("h3"), nm = el.querySelector(".nm"); h3.style.fontSize = "";

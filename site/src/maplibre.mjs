@@ -475,9 +475,42 @@ export const MAP_CSS = `<style>
 .glmap .maplibregl-ctrl-bottom-left, .glmap .maplibregl-ctrl-bottom-right { z-index: 3; }
 .glmap .sf-glogo { margin: 10px 10px 5px 10px !important; line-height: 0; pointer-events: none; }
 .glmap .sf-glogo img { height: 18px; width: auto; display: block; }
+/* A full-screen map tool's title, set on the map itself (Bryan, 2026-12-06: "move the 'Walking and Biking Comfort
+   Map' to the top of the map -- make that standard for all maps to put the title bigger and in the map itself"): the
+   h1 large with a white halo and no card, Share beside it, a line or two of subtitle under it. The page places the
+   .map-title box over its map (position it inside the map's positioned wrapper); drags pass through it except on
+   Share and the label. Markup: mapTitle() below, or the same classes in a generator's template. */
+.map-title { position: absolute; z-index: 3; top: 8px; left: 12px; right: 56px; pointer-events: none; color: var(--ink, #1d232b); }
+.map-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.map-title h1 { font: 700 26px/1.15 Archivo, system-ui, sans-serif; margin: 0; }
+.map-title h1, .map-title p { text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff, 0 0 12px rgba(255,255,255,0.9); }
+.map-title p { margin: 3px 0 0; font-size: 13px; }
+.map-title .early-preview { text-shadow: none; }
+.map-title .early-preview, .map-title button, .map-title a, .map-title .share-wrap { pointer-events: auto; }
+.map-title .share-wrap { position: relative; display: flex; gap: 8px; }
+.map-share { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 1px solid var(--grey-dark, #4a4f57); border-radius: 6px; background: var(--paper, #fff); color: var(--ink, #1d232b); cursor: pointer; }
+.map-share:focus-visible { outline: 3px solid var(--seq-3, #2f7d76); outline-offset: 2px; }
+@media (max-width: 760px) {
+  /* The title, its label and Share run as one paragraph, so the label and Share share its second line. */
+  .map-title { top: 6px; left: 8px; right: 8px; }
+  .map-title-row { display: block; }
+  .map-title h1 { display: inline; font-size: 20px; }
+  .map-title .map-share { margin-left: 6px; padding: 3px 10px; font-size: 12px; vertical-align: 0.1em; }
+  .map-title p { font-size: 12px; margin-top: 1px; }
+  .map-title .map-hint { display: none; }
+}
 .glmap-off { display: flex; align-items: center; justify-content: center; }
 .glmap-msg { margin: 0; padding: 16px; max-width: 32em; text-align: center; color: var(--muted); font-size: 0.9rem; }
 </style>`;
+
+/**
+ * A full-screen map tool's title over its map (MAP_CSS .map-title): the h1 (its HTML, label included), Share beside it
+ * (`share`: the button's id, or "" for none) and each subtitle line (HTML; a line with `hint` true goes on a phone).
+ */
+export function mapTitle({ h1, share = "share", lines = [], attrs = "" }) {
+  const p = lines.map((l) => (typeof l === "string" ? `<p>${l}</p>` : `<p class="${l.hint ? "map-hint" : ""}"${l.id ? ` id="${l.id}"` : ""}>${l.html}</p>`)).join("");
+  return `<div class="map-title"${attrs}><div class="map-title-row"><h1>${h1}</h1>${share ? `<button type="button" class="map-share" id="${share}">Share</button>` : ""}</div>${p}</div>`;
+}
 
 /** The library, its stylesheet, the site's map styles and window.sfMap. Once per page, before any map script. */
 export const MAP_HEAD = `<link rel="stylesheet" href="${CDN}/maplibre-gl.css" integrity="${CSS_SRI}" crossorigin="anonymous">

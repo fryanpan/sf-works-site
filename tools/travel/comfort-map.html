@@ -18,19 +18,8 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
 .panel { overflow-y: auto; padding: 12px 14px 16px; border-left: 1px solid var(--rule); }
 .mapbox { position: relative; min-width: 0; min-height: 0; }
 #map { height: 100%; }
-/* The map's title sits on the map, large, with no card: a white halo keeps it readable over the streets, the data
-   date and a hint just under it, and Share beside it (Bryan, 2026-12-06: "move the 'Walking and Biking Comfort Map'
-   to the top of the map -- make that standard for all maps to put the title bigger and in the map itself"). It
-   lets drags through to the map, except on Share and the label. */
-.maptitle { position: absolute; z-index: 3; top: 8px; left: 12px; right: 56px; pointer-events: none; }
-.maptitle .mt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.maptitle h1 { font: 700 26px/1.15 Archivo, system-ui, sans-serif; margin: 0; }
-.maptitle h1, .maptitle p { text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff, 0 0 12px rgba(255,255,255,0.9); }
-.maptitle .early-preview { text-shadow: none; pointer-events: auto; }
-.maptitle p { margin: 3px 0 0; font-size: 13px; color: var(--ink); }
-.maptitle .updated { color: var(--ink); }
-.maptitle .share { pointer-events: auto; }
-.app.detail .mt-hint { display: none; }
+/* The map's title sits on the map (site/src/maplibre.mjs MAP_CSS .map-title, the site's standard for a map tool). */
+.app.detail .map-hint { display: none; }
 h1 { font: 700 17px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
 .updated { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .seg { display: flex; border: 1px solid var(--grey-dark); border-radius: 6px; overflow: hidden; margin: 0 0 10px; }
@@ -139,24 +128,14 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
   .app.detail .dv-img > h2 { margin: 0 0 4px; }
   .app.detail .dv-img .mly-f { aspect-ratio: auto; flex: 1 1 auto; min-height: 0; margin: 0 0 4px; }
 }
-/* Share (rule 18, Bryan 2026-12-02): beside the map's title, copying the page's own URL, which holds every state. */
-.share { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px;
-  border: 1px solid var(--grey-dark); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; }
-.share:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 2px; }
+/* Share (rule 18, Bryan 2026-12-02): beside the map's title (.map-share), copying the page's own URL, which holds
+   every state. */
 @media (max-width: 760px) {
-  /* On a phone the title takes the map's top and the map's buttons go to its bottom right, so neither covers the
-     other; the fit keeps the streets under the title (mapOpts.padding). */
-  .maptitle { top: 6px; left: 8px; right: 8px; }
-  .maptitle h1 { font-size: 20px; }
-  .maptitle p { font-size: 12px; margin-top: 1px; }
-  .maptitle .share { padding: 3px 10px; font-size: 12px; margin-left: 6px; vertical-align: 0.1em; }
-  /* The title, its label and Share run as one paragraph, so the label and Share share the second line. */
-  .maptitle .mt-row { display: block; }
-  .maptitle h1 { display: inline; }
-  .maptitle .mt-hint { display: none; }
+  /* On a phone the map's buttons go to its bottom right, clear of the title; the fit keeps the streets under the
+     title (mapOpts.padding). */
   .mapbox .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   /* A picked block's own name heads the page on a phone, so the map keeps only Share. */
-  .app.detail .maptitle h1, .app.detail .maptitle p { display: none; }
+  .app.detail .map-title h1, .app.detail .map-title p { display: none; }
 }
 .back { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; font-size: 15px; padding: 9px 16px; margin: 0 0 12px; border: 0; border-radius: 6px; background: var(--grey-dark); color: #fff; cursor: pointer; }
 .back:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 2px; }
@@ -203,7 +182,7 @@ details.adv button { font: inherit; font-size: 12px; padding: 3px 8px; border: 1
 /* Story mode (?story): the map framed in a scrolling article (site/src/comfort-map/story.mjs). The map fills the
    frame with a small key over it; the controls, panels and buttons go, since the article's cards say what each step
    shows and its last step links here. */
-html.story .side, html.story .panel, html.story .maptitle, html.story .cbar, html.story .maplibregl-ctrl-top-right { display: none !important; }
+html.story .side, html.story .panel, html.story .map-title, html.story .cbar, html.story .maplibregl-ctrl-top-right { display: none !important; }
 html.story .app { display: block; }
 html.story .mapbox, html.story #map { height: 100vh; height: 100dvh; min-height: 0; }
 .skey { position: fixed; z-index: 5; top: 12px; right: 12px; width: 250px; padding: 7px 10px 4px; background: var(--paper);
@@ -251,10 +230,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   </div>
   <div class="mapbox">
     <div id="map" class="glmap" aria-label="Map of San Francisco streets coloured by comfort score"></div>
-    <div class="maptitle" id="maptitle">
-      <div class="mt-row"><h1>Walking and Biking Comfort Review Map</h1><button type="button" class="share" id="share">Share</button></div>
+    <div class="map-title" id="maptitle">
+      <div class="map-title-row"><h1>Walking and Biking Comfort Review Map</h1><button type="button" class="map-share" id="share">Share</button></div>
       <p class="updated" id="updated"></p>
-      <p class="mt-hint" id="mt-hint">Tap a block or a corner for its scores and why.</p>
+      <p class="map-hint" id="mt-hint">Tap a block or a corner for its scores and why.</p>
     </div>
   </div>
   <aside class="panel" id="panel" aria-live="polite"></aside>

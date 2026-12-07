@@ -308,16 +308,14 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     return { top: h + 8, right: 8, bottom: 8, left: 8 };
   }, onReset: onReset };
 
-  // Bryan, 2026-12-06: "Terrible color scheme. The good end looks just like the bad end in terms of contrast". The
-  // share is one ordered quantity, so its classes are sampled from one sequential ramp (ColorBrewer's rule for
-  // ordered data) whose lightness falls steadily from the worst class to the best: amber, olive, green, teal, deep
-  // blue, as ColorBrewer YlGnBu and viridis run. The worst class stays mid-light rather than pale so it still shows on
-  // the grey base map; the best is the darkest, so the comfortable network reads first. Built in OKLCH with the same
-  // lightness step, 0.09, between every pair of classes (OKLab L 0.84 to 0.30), so 50, 60, 70 and 80% are as far
-  // apart as the ends (Bryan, 2026-12-06: "most of the range between 50-80 is not that distinguishable. And that's
-  // the range that matters"). Under simulated protanopia, deuteranopia and tritanopia (Machado 2009, full severity)
-  // the lightness still falls by 0.06 or more at every step. No red.
-  var COLORS = ["#ffbb69", "#c0af4d", "#74a15b", "#278a6e", "#076b6f", "#024b6a", "#0f2a5f"];
+  // Bryan, 2026-12-06: "Terrible color scheme. The good end looks just like the bad end in terms of contrast", then: "the
+  // colors in the 40-70 range are not easily distinguishable". The share is one ordered quantity, so its classes are
+  // sampled from one sequential ramp: viridis, reversed so the best class is the darkest and the comfortable network
+  // reads first. Its lightness falls by about 0.1 (OKLab L) at every step, and its hue turns as it falls, yellow
+  // through green and teal to blue and purple, so the 40, 50 and 60% classes differ in hue by 25 degrees or more as
+  // well as in lightness, which a thin line needs. Viridis was built to keep its order under protanopia, deuteranopia
+  // and tritanopia; under simulated CVD (Machado 2009) the lightness still falls by 0.07 or more at every step. No red.
+  var COLORS = ["#fde725", "#90d743", "#35b779", "#21918c", "#31688e", "#443983", "#440154"];
   function colorExpr(prop) {
     var e = ["step", ["get", prop], COLORS[0]];
     BREAKS.forEach(function (b, k) { e.push(b, COLORS[k + 1]); });
@@ -338,7 +336,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   var CTX = [
     { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#c9c9c9;height:9px"></span>' },
     { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#dadaeb,#807dba,#3f007d);height:9px"></span>' },
-    { id: "cmf", label: "Comfort scores", top: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#faaa49,#1c7c62,#0d275c);height:6px"></span>' },
+    { id: "cmf", label: "Comfort scores", top: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#fde725,#21918c,#440154);height:6px"></span>' },
     { id: "vph", label: "Traffic and speed instead", top: true },
     { id: "fac", label: "All-ages bike network", sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
     { id: "bci", label: "Bicycle Comfort Index", bike: true, mk: '<span class="mk sw" style="background:linear-gradient(90deg,#262626,#858585,#dedede);height:9px"></span>' },
@@ -1008,11 +1006,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       var f = pxFt(), C = toFt(D.cp[k]), H = 22 * f;
       // One rating per street crossed (Bryan, 2026-12-06: "I requested just to show one intersection rating for each
       // roadway"): a bar on each of its legs, at the lowest share of crossing it straight through. Walking takes the
-      // crossings trips use; biking the straight-through moves, a stopped crossing counted as comfortable (1000).
+      // crossings trips use; biking every crossing from a ridden street, a stopped one counted as comfortable (1000),
+      // as the corner's score does (comfort-map.py bike_crossing_min()).
       var by = {};
       cd.r.forEach(function (r) {
         var v;
-        if (mode === "bike") { if (!r[5]) return; var y = r[7]; v = y && y[1] != null ? y[1] : y && S.s[y[0]] === "stop" ? 1000 : -1; }
+        if (mode === "bike") { var y = r[7]; if (!y) return; v = y[1] != null ? y[1] : S.s[y[0]] === "stop" ? 1000 : -1; }
         else { if (r[8] !== 2) return; v = r[9] == null ? -1 : r[9]; }
         var x = S.s[r[1]];
         if (!(x in by) || (v >= 0 && (by[x] < 0 || v < by[x]))) by[x] = v;
@@ -1164,16 +1163,18 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       return !x ? "n/a" : ctl === "none" ? "No score" : ctl === "stop" ? (st === "stop" ? "All-way stop, counted as comfortable" : "Cross traffic stops, counted as comfortable") : esc(ctl) + ", no score";
     };
     if (mode === "bike") {
-      // One row per street crossed, the straight-through move across it with the lowest share (the bar on the map).
+      // One row per street crossed, riding straight across it at the lowest share (the bar on the map); a crossing
+      // where the street crossed stops counts as comfortable.
       var best = {};
       rows.forEach(function (r) {
-        if (!r[5]) return;
-        var x = r[7], v = x && x[1] != null ? x[1] : null, n = S.s[r[1]];
+        var x = r[7];
+        if (!x) return;
+        var v = x[1] != null ? x[1] : S.s[x[0]] === "stop" ? 1000 : null, n = S.s[r[1]];
         if (!(n in best) || (v != null && (best[n][1] == null || v < best[n][1]))) best[n] = [r, v];
       });
       Object.keys(best).sort().forEach(function (n) {
         var r = best[n][0], x = r[7], lab = "Riding across " + short(n) + ", along " + short(S.s[r[0]]);
-        M.push([lab, best[n][1], best[n][1] != null ? pc(best[n][1]) : noScore(x), inputsHtml(x, r, lab)]);
+        M.push([lab, best[n][1], best[n][1] === 1000 ? noScore(x) : best[n][1] != null ? pc(best[n][1]) : noScore(x), inputsHtml(x, r, lab)]);
       });
     } else {
       // One row per street crossed: the crossing trips use with the lowest share, as the bar on the map.

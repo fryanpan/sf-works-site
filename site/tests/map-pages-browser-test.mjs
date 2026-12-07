@@ -541,12 +541,14 @@ async function safetyLayout(browser, prof) {
 
 const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
-// OKLab lightness of a CSS rgb() colour
-function okL(css) {
+// OKLab of a CSS rgb() colour: okLab gives [L, a, b], okL its lightness and okH its hue in degrees
+function okLab(css) {
   const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-  const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b, m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
-  return 0.2104542553 * Math.cbrt(l) + 0.793617785 * Math.cbrt(m) - 0.0040720468 * Math.cbrt(s);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
+const okL = (css) => okLab(css)[0];
+const okH = (css) => { const [, a, b] = okLab(css); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
 async function comfortScale(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -574,6 +576,10 @@ async function comfortScale(browser, prof) {
   check(edges.join(" ") === "<40 40 50 60 70 80 90+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90+ (${edges.join(" ")})`);
   const steps = ls.slice(1).map((v, k) => ls[k] - v);
   check(steps.every((d) => d >= 0.08), `${prof.label}: every step is 0.08 or more darker than the last (${steps.map((v) => v.toFixed(3)).join(", ")})`);
+  // Bryan, 2026-12-06: "the colors in the 40-70 range are not easily distinguishable": the 40, 50 and 60% classes
+  // (cells 1 to 3) differ in hue by 20 degrees or more from the next class up
+  const hs = L.cells.map(okH), turns = [1, 2, 3].map((k) => Math.abs(hs[k + 1] - hs[k]));
+  check(turns.every((d) => d >= 20), `${prof.label}: the 40 to 70% classes differ in hue by 20 degrees or more (${turns.map((v) => v.toFixed(0)).join(", ")})`);
   // the slider, from the keyboard: four steps up is 70% or more
   const shares = () => page.evaluate(async () => {
     const map = document.getElementById("map").sfGL;

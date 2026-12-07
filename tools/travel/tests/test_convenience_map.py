@@ -532,5 +532,109 @@ class Scenarios(unittest.TestCase):
                 CM.scenario_setup(str(p))
 
 
+class Hills(unittest.TestCase):
+    """Bryan, 2026-12-06: "Bike routes should consider slope both up and down and that should change speed"."""
+
+    def setUp(self):
+        from lib import bike_grade
+        self.bg = bike_grade
+        self.walk = MAP["params"]["walk_fpm"] * 60 / 5280
+
+    def test_steep_uphill_slower_downhill_faster(self):
+        flat = self.bg.speed_mph(0, 10, self.walk)
+        self.assertEqual(flat, 10)
+        self.assertLess(self.bg.speed_mph(8, 10, self.walk), 0.5 * flat)    # a steep climb is much slower
+        self.assertLess(self.bg.speed_mph(3, 10, self.walk), flat)
+        self.assertGreater(self.bg.speed_mph(-5, 10, self.walk), flat)     # a descent is faster
+        self.assertLess(self.bg.speed_mph(-5, 10, self.walk) - flat, flat - self.bg.speed_mph(5, 10, self.walk))
+        # a 20% climb is walked, never slower than walking it
+        self.assertGreater(self.bg.speed_mph(20, 10, self.walk), 0.3 * self.walk)
+        self.assertEqual(self.bg.speed_mph(-30, 10, self.walk), self.bg.speed_mph(-self.bg.DOWN_CAP_PCT, 10, self.walk))
+
+    def test_block_timed_each_way(self):
+        # a 300 ft block climbing 9 m (10%): slower than flat going up, faster coming down
+        z = [i * 0.9 for i in range(11)]
+        up, down = self.bg.time_factor(z, 300, 10, self.walk), self.bg.time_factor(z[::-1], 300, 10, self.walk)
+        self.assertGreater(up, 2.0)
+        self.assertLess(down, 1.0)
+        self.assertEqual(self.bg.time_factor([5.0] * 11, 300, 10, self.walk), 1.0)
+
+    def test_profiles_cover_steep_streets(self):
+        P = self.bg.load_profiles(ROOT)
+        streets = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())["blocks"]
+        ix = {c: i for i, c in enumerate(streets["cnn"])}
+        # Filbert St between Hyde and Leavenworth, one of the city's steepest blocks: much slower up than down
+        f = [c for c in P if c in ix and streets["name"][ix[c]] == "FILBERT ST"]
+        worst = max(self.bg.block_factors({"cnn": [c], "ft": [streets["ft"][ix[c]]]}, P, 10, self.walk)[0][0] for c in f)
+        self.assertGreater(worst, 4.0)
+
+    def test_net_vertices_take_each_direction_factor(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy (not in CI)")
+        # the bike Net's vertex nn + 2i rides block i a to b and nn + 2i + 1 rides it b to a (residents-travel.py
+        # Net): hill_factors() must put each direction's factor on its own vertex, so a climb is never timed as the
+        # descent. Filbert St's steepest block is the check.
+        S = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())
+        B, nn = S["blocks"], S["nodes"]
+        hf = CM.hill_factors(S)
+        P = self.bg.load_profiles(ROOT)
+        walk = CM.WALK_FPM * 60 / 5280
+        f = [i for i, (c, n) in enumerate(zip(B["cnn"], B["name"])) if n == "FILBERT ST" and str(c) in P]
+        i = max(f, key=lambda i: max(self.bg.block_factors({"cnn": [B["cnn"][i]], "ft": [B["ft"][i]]}, P, CM.RIDE_MPH, walk)[0]))
+        ab, ba = self.bg.block_factors({"cnn": [B["cnn"][i]], "ft": [B["ft"][i]]}, P, CM.RIDE_MPH, walk)[0]
+        z = P[str(B["cnn"][i])]
+        self.assertAlmostEqual(hf[nn + 2 * i], ab)
+        self.assertAlmostEqual(hf[nn + 2 * i + 1], ba)
+        self.assertEqual(ab > ba, z[-1] > z[0])   # a to b is the slower way exactly when the b end is higher
+        self.assertGreater(max(ab, ba), 4.0)
+        self.assertLess(min(ab, ba), 1.0)
+
+    def test_map_records_hills(self):
+        self.assertIsNotNone(MAP["params"].get("bike_hills"))
+        self.assertIn("Parkin", MAP["params"]["bike_hills"]["source"])
+
+
+class GoldenGatePark(unittest.TestCase):
+    '''Bryan, 2026-12-06: "Panhandle is not Golden Gate Park."'''
+
+    def test_no_entry_in_the_panhandle(self):
+        pts = MAP.get("ggp_entries") or []
+        self.assertGreater(len(pts), 50)
+        # within EAST_FT of Stanyan's centerline: the 2026-12-06 build kept two points on Stanyan's pavement at Oak St,
+        # about 65 ft east of the centerline, which park_places() now drops; a rebuild of the places can tighten this to 0
+        EAST_FT = 70
+        east = [p for p in pts if CM.east_of_stanyan(p[0] - EAST_FT / 288200.0, p[1])]
+        self.assertEqual(east, [])
+
+    def test_stanyan_line(self):
+        self.assertTrue(CM.east_of_stanyan(-122.4450, 37.7720))    # the Panhandle at Masonic
+        self.assertFalse(CM.east_of_stanyan(-122.4600, 37.7700))   # the park west of Stanyan
+
+
+class Signals(unittest.TestCase):
+    """The corpus audit, 2026-12-06: Hayes & Larkin and JFK & Kezar read as uncontrolled though signalized."""
+
+    def test_complex_signal_corners(self):
+        try:
+            import numpy  # noqa: F401
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy and scipy (not in CI)")
+        S = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())
+        have = set(json.loads((ROOT / "data/extract/calm-inputs/calm-inputs.json").read_text())["signal_nodes"])
+        add = CM.complex_signal_nodes(S, have)
+        B = S["blocks"]
+        names = collections.defaultdict(set)
+        for i in range(len(B["cnn"])):
+            for p in (B["a"][i], B["b"][i]):
+                names[p].add(B["name"][i])
+        got = [names[p] for p in add]
+        self.assertTrue(any({"HAYES ST", "LARKIN ST"} <= n for n in got))
+        self.assertTrue(any({"JOHN F KENNEDY DR", "KEZAR DR"} <= n for n in got))
+        self.assertLess(len(add), 150)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -4,7 +4,8 @@
     python3 tools/travel/tests/test_major_grocery_list.py
 
 Bryan, 2026-12-07, on the convenience map: "How does Bi-Rite count as a Major grocery store?" Bi-Rite Market and
-Nijiya Market are small specialty markets, not full supermarkets, so they are off MAJOR_GROCERY. Standard library only.
+Nijiya Market are small specialty markets, not full supermarkets, so they are off MAJOR_GROCERY. T&T Supermarket, a
+full-line store that opened recently, is on it (Bryan, same thread: "Also T&T is the new one on the list."). Standard library only.
 """
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
@@ -23,7 +24,7 @@ class MajorGroceryList(unittest.TestCase):
             self.assertNotIn(name, CM.MAJOR_GROCERY)
 
     def test_full_line_supermarkets_kept(self):
-        for name in ("Safeway", "Trader Joe's", "Whole Foods Market", "Foods Co", "Lucky"):
+        for name in ("Safeway", "Trader Joe's", "Whole Foods Market", "Foods Co", "Lucky", "T&T Supermarket"):
             self.assertIn(name, CM.MAJOR_GROCERY)
 
 

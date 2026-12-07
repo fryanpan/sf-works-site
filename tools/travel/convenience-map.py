@@ -2149,7 +2149,8 @@ def nth_minutes(a):
 # specialty markets, came off on 2026-12-07 (Bryan: "How does Bi-Rite count as a Major grocery store?").
 MAJOR_GROCERY = {"Safeway", "Trader Joe's", "Whole Foods Market", "Grocery Outlet", "Gus's Community Market",
                  "Gus's Market", "Mollie Stone's", "Foods Co", "Lucky", "Rainbow Grocery Coop",
-                 "Smart & Final", "Andronico's", "Andronico's Community Market", "H Mart"}
+                 "Smart & Final", "Andronico's", "Andronico's Community Market", "H Mart",
+                 "T&T Supermarket"}
 
 
 EXTRA = [("major", "Major grocery store"), ("park15", "Parks over 15 acres"), ("park50", "Parks over 50 acres"),

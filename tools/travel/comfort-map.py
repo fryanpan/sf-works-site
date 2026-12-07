@@ -1305,7 +1305,13 @@ def districts():
     ds = sorted(([int(x["district"]), x["coords"]] for x in S["districts"]), key=lambda r: r[0])
     if [r[0] for r in ds] != list(range(1, 12)):
         raise SystemExit("CHECK FAILED: supervisor districts are not 1 to 11: %s" % [r[0] for r in ds])
-    return {"d": ds, "source": S["source"], "dataset": S["dataset"], "read": S["read"]}
+    # SF's 41 Analysis Neighborhoods, as the Street Safety map's area filter draws them (its map.json hoods), so the
+    # focus control offers neighborhoods too (Bryan, 2026-12-06: "Make this also allow for neighborhood selection")
+    hs = sorted(([h["name"], h["geom"]["coordinates"]] for h in read(SAFETY)["hoods"]), key=lambda r: r[0])
+    if len(hs) != 41:
+        raise SystemExit("CHECK FAILED: %d analysis neighborhoods, not 41" % len(hs))
+    return {"d": ds, "h": hs, "source": S["source"], "dataset": S["dataset"], "read": S["read"],
+            "h_source": "SF Analysis Neighborhoods, via the Street Safety map's site/data/street-safety/map.json"}
 
 
 def write_districts():

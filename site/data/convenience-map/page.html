@@ -153,6 +153,11 @@ th, td { text-align: left; vertical-align: top; padding: 4px 4px 4px 0; border-b
 th { font-weight: 600; font-size: 11.5px; color: var(--muted); }
 td.v { font-variant-numeric: tabular-nums; text-align: right; }
 tr.on td { font-weight: 700; }
+/* a spread trip's summary: one stacked bar of the block's people by best option, then its rows */
+.sumbar { display: flex; height: 12px; border-radius: 2px; overflow: hidden; margin: 6px 0 8px; }
+.sumbar span { display: block; height: 100%; }
+.panel .h-tap { display: none; }
+@media (hover: none) and (pointer: coarse) { .panel .h-tap { display: inline; } .panel .h-click { display: none; } }
 .chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.15); }
 .back { display: none; font: inherit; font-weight: 600; font-size: 13px; padding: 6px 10px; margin: 0 0 10px; border: 1px solid var(--grey-dark); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .app.drill .lede { display: none; }
@@ -1382,7 +1387,12 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var mx = map.getCanvas().clientWidth < 600 ? 16 : 100;
     var bb = map.getBounds(), out = false, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     // a high school route frames the route, not every school's circle
-    var SPX = { sp: 1, spl: 1, spa: 1, wkl: 1, wka: 1 }, onlyRoute = rf.info.spread && rf.info.mode;
+    // except a high school block's summary, which frames every school its students attend and the block (Bryan,
+    // 2026-12-07: "If I'm in High School mode and I choose a census tract, please zoom out so I can see all high
+    // schools"); work keeps the view, its commutes run across the region
+    var allSch = S.kind === "high" && rf.info.spread && S.spSel == null;
+    var SPX = { sp: 1, spl: 1, spa: 1, wkl: 1, wka: 1 }, onlyRoute = rf.info.spread && rf.info.mode && !allSch;
+    if (allSch) mx = Math.max(mx, 30);   // the biggest circle's radius, with room
     rf.f.forEach(function (ft) { if (onlyRoute && SPX[ft.properties.t]) return; var c = ft.geometry.type === "Point" ? [ft.geometry.coordinates] : ft.geometry.coordinates; c.forEach(function (p) { var px = map.project(p), cv = map.getCanvas(); if (!bb.contains(p) || px.x < mx || px.y < 24 || px.x > cv.clientWidth - mx || px.y > cv.clientHeight - 24) out = true; x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
     polys[S.sel].forEach(function (poly) { poly[0].forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); });
     // and zoom in on a short trip that would otherwise be a few pixels across at the citywide view
@@ -1395,24 +1405,13 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var rf = routeFeats(); if (!rf) return D.routes && S.sel != null && S.kind !== "all" && (!RT || RT.i !== S.sel) && SLOW === S.sel ? "<p class=\"route hint\">Loading the route…</p>" : "";
     var n = rf.info, h = "";
     if (n.spread) {
-      var sp = n.spread, tot = sp.trips.reduce(function (a, t) { return a + t[2]; }, 0);
-      h = "";
-      var t = S.spSel != null && sp.trips[S.spSel];
-      if (t) {
-        h += "<table><tr><th colspan=\"2\">" + esc(t[3]) + ": " + n0(t[2]) + " " + sp.unit + " (" + Math.round(100 * t[2] / tot) + "%)</th><th class=\"v\">vs. car</th></tr>";
-        ["car", "transit", "walk_c", "bike_c", "bt_c", "btb_c"].filter(function (m) { return (m === "car" || C.allowed(m)) && (m.indexOf("bt") || t[TI[m]] != null) && !(m === "transit" && muniSlow(function (q) { return t[TI[q]]; })); }).forEach(function (m) { var v = t[TI[m]], rr = m === "car" || v == null || !t[4] ? null : v / t[4];
-          h += "<tr><td>" + esc(MLABEL[m]) + '</td><td class="v">' + fmtMode(v, m) + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(rr) + '"></span>' + (v == null ? "—" : fmtR(rr))) + "</td></tr>"; });
-        h += "</table>";
-      }
+      // a tapped destination's minutes are the panel's mode rows (card())
       h += wbNote(n);
       return h;
     }
     if (!n.mode) return "<p class=\"route hint\">Nothing comfortable within " + P.limit_min + " min</p>";
     var lab = MLABEL[n.mode];
-    // a trip timed to the Nth-nearest place (D.nth: major grocery, clinic, food) names the place the route goes to and
-    // how far, so a long trip to the third-nearest store doesn't read as a long trip to the nearest
-    var nth = D.nth && D.nth[S.kind];
-    if (nth && n.place && n.mi != null) h += "<p class=\"route\">To " + esc(n.place) + ", " + nth + (nth === 2 ? "nd" : nth === 3 ? "rd" : "th") + " nearest, " + n.mi.toFixed(1) + " mi</p>";
+    // (a trip timed to the Nth-nearest place names it at the panel's top, card())
     // the map labels the place, each line's mode and the Muni stops, so the panel keeps only what the map can't say
     return h + wbNote(n);
   }
@@ -1493,6 +1492,65 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     $("key-title").textContent = t; $("key").innerHTML = h; $("key-note").textContent = t === "Time vs. car" ? C.CAR_NOTE : "";   // the method notes live in About this data
   }
 
+  // the tapped destination of a spread trip (S.spSel), with its unit and its share of the block's trips, once the
+  // block's route file is in
+  function spDest(i) {
+    var r = S.spSel != null && RT && RT.i === i && RT.data[S.kind], t = r && r.trips && r.trips[S.spSel];
+    if (!t) return null;
+    var tot = r.trips.reduce(function (a, u) { return a + u[2]; }, 0);
+    t = t.slice(); t.unit = r.unit || (S.kind === "work" ? "commuters" : "students"); t.pct = tot ? Math.round(100 * t[2] / tot) : 0; t.tot = tot; t.zip = r.zip;
+    return t;
+  }
+  // whose count a destination's is: a school's is the block's whole zip code's SFUSD 9-12 students there (Bryan,
+  // 2026-12-07: "The math is really funny when I look at a census tract and high school target"; the block itself has
+  // a handful), a workplace's the block group's commuters (LODES)
+  function destCount(t) {
+    if (S.kind === "high") return t.pct + "% of SFUSD high schoolers from " + (t.zip ? esc(t.zip) : "this block's zip code") + " (" + n0(t[2]) + " of " + n0(t.tot) + ")";
+    return n0(t[2]) + (t[2] === 1 ? " commuter" : " commuters") + " from this block group (" + t.pct + "%)";
+  }
+  var NTH_WORD = { 2: "Second-nearest", 3: "Third-nearest", 4: "Fourth-nearest", 5: "Fifth-nearest" };
+  var NTH_NOUN = { major: "major grocery store", clinic: "doctor or clinic", restaurant: "restaurant", pizza: "pizza place", coffee: "coffee shop" };
+  var MIX_NOTE = "School mix is SFUSD's by zip code (2025-26); every block in a zip gets the same mix.";
+  // A spread trip's summary for a block: its people split by their best option. "Drive" is everyone not free to not
+  // drive, 1 minus the block's share (C.shareOf, the figure the map colours the block by and the title above the map
+  // gives). The rest is split by each destination's best comfortable option, the panel's own "best option": the
+  // quickest checked mode on the route the map draws, counted where it is within the trip's cut of the drive. Where no
+  // drawn route is within the cut (the share then comes from the looser comfort levels alone), the split is by each
+  // mode's own share. Rounded by largest remainder so the rows add to 100%.
+  var SUM_MODES = [["walk_c", "Walk", "#4269d0"], ["bike_c", "Bike", "#efb118"], ["transit", "Muni", "#6cc5b0"], ["bt", "Bike + Muni", "#a463f2"]];
+  var SUM_DRIVE = "#9498a0";
+  function spSplit(i) {
+    var k = S.kind, free = C.shareOf(i, k, "best"), W = C.shareWeight(i, k);
+    if (free == null) return null;
+    var r = RT && RT.i === i && RT.data[k], trips = r && r.trips, cnt = {}, tot = 0, cut = C.cutFor(k);
+    SUM_MODES.forEach(function (sm) { cnt[sm[0]] = 0; });
+    if (trips) trips.forEach(function (t) {
+      var bm = null, bv = null;
+      ["walk_c", "bike_c", "transit", "bt_c", "btb_c"].forEach(function (m) { var v = t[TI[m]]; if (C.allowed(m) && v != null && (bv == null || v < bv)) { bv = v; bm = m; } });
+      if (bm && t[4] && bv <= cut * t[4] + 1e-9) { cnt[bm.indexOf("bt") === 0 ? "bt" : bm] += t[2]; tot += t[2]; }
+    });
+    if (!tot && free > 0) ["walk_c", "bike_c", "transit"].forEach(function (m) { var v = C.allowed(m) ? C.shareOf(i, k, m) : null; if (v) { cnt[m] = v; tot += v; } });
+    var rows = SUM_MODES.filter(function (sm) { return cnt[sm[0]] > 0; }).map(function (sm) { return { m: sm[0], lab: sm[1], c: sm[2], v: tot ? free * cnt[sm[0]] / tot : 0 }; });
+    if (!rows.length && free > 0) rows.push({ m: "free", lab: "Walk, bike or Muni", c: SUM_MODES[0][2], v: free });
+    rows.push({ m: "car", lab: "Drive", c: SUM_DRIVE, v: 1 - free });
+    // whole percents that add to 100
+    var fl = rows.map(function (o) { return Math.floor(100 * o.v + 1e-9); }), left = 100 - fl.reduce(function (a, b) { return a + b; }, 0);
+    rows.map(function (o, j) { return [100 * o.v - fl[j], j]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, Math.max(0, left)).forEach(function (q) { fl[q[1]]++; });
+    rows.forEach(function (o, j) { o.pct = fl[j]; o.n = W >= 1 ? Math.round(o.v * W) : null; });
+    return { rows: rows, W: W, n: trips ? trips.length : null };
+  }
+  function spSummary(i) {
+    var s = spSplit(i), k = S.kind, noun = k === "work" ? "commuters" : "students";
+    if (!s) return "<p>No data for this block</p>";
+    var counts = s.W >= 1;
+    var h = '<div class="sumbar" role="img" aria-label="' + esc(s.rows.map(function (o) { return o.lab + " " + o.pct + "%"; }).join(", ")) + '">' +
+      s.rows.map(function (o) { return o.pct ? '<span style="width:' + o.pct + "%;background:" + o.c + '"></span>' : ""; }).join("") + "</div>";
+    h += '<table class="sum"><tr><th>Best option</th>' + (counts ? '<th class="v">' + noun.charAt(0).toUpperCase() + noun.slice(1) + "</th>" : "") + '<th class="v">Share</th></tr>' +
+      s.rows.map(function (o) { return '<tr data-sm="' + o.m + '"><td><span class="chip" style="background:' + o.c + '"></span>' + esc(o.lab) + (o.m === "car" ? ' <span class="hint">(not free to not drive)</span>' : "") + "</td>" + (counts ? '<td class="v">' + n0(o.n) + "</td>" : "") + '<td class="v">' + o.pct + "%</td></tr>"; }).join("") + "</table>";
+    h += '<p class="hint">' + (s.n != null ? "Across " + n0(s.n) + " " + (k === "work" ? "destinations" : "schools") + ". " : "Loading the destinations… ") + '<span class="h-click">Click</span><span class="h-tap">Tap</span> a circle for its times and routes</p>';
+    if (k === "high") h += '<p class="hint">' + MIX_NOTE + "</p>";
+    return h;
+  }
   function card(i, hover) {
     var el = $("panel");
     if (i == null && S.kind === "all" && S.overview === "multiples") {
@@ -1515,6 +1573,13 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     }
     // the resident count only in the all-trips table: one trip's line below carries its own count of people
     var h = "<h3>Census block " + D.geoid[i].slice(5) + "</h3>" + (S.kind === "all" ? "<p class=\"meta\">" + n0(D.pop[i]) + " residents</p>" : "");
+    // a trip with many destinations (work, high school) opens on the block's summary over all of them; a tapped
+    // destination's circle opens its details (Bryan, 2026-12-07: "show at first a summary level view of % of residents
+    // with each travel mode as the best option ... if the user clicks on a destination bubble, then show 'Details for
+    // Destination: <x>'")
+    var spT = SPREAD[S.kind] && !hover && cell(i, S.kind) ? spDest(i) : null;
+    if (SPREAD[S.kind] && !hover && cell(i, S.kind) && S.spSel == null) { blockHead(); el.innerHTML = h + spSummary(i); return; }
+    if (spT) h = '<h3 class="dest-h">Details for Destination: ' + esc(spT[3]) + '</h3><p class="meta">' + destCount(spT) + ' · <a href="#" class="tosum">Back to summary</a></p>';
     if (S.kind === "all") {
       h += "<table><tr><th>Trip</th><th>Best option</th><th class=\"v\">Min</th><th class=\"v\">vs. car</th></tr>";
       KINDS.forEach(function (k) {
@@ -1532,8 +1597,16 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       else if (S.kind !== "work" && C.tierShare(i, S.kind, S.mode) != null) h += '<p class="route"><b>' + Math.round(100 * C.tierShare(i, S.kind, S.mode)) + "%</b> of " + n0(D.pop[i]) + " residents free to not drive</p>";
       if (S.kind === "work" && hover) h += '<p class="route"><b>' + Math.round(100 * C.workShare(i, x)) + "%</b> of " + n0(x[BEST + 1]) + " commuters free to not drive</p>";
       var rf0 = RT && RT.i === i ? routeFeats() : null, shown = rf0 && rf0.info.mode;
+      // a trip timed to the Nth-nearest place says so first, and names the place the route goes to (Bryan, 2026-12-07,
+      // on a block two blocks from a Safeway routed many blocks away: the map times major groceries, clinics, food and
+      // coffee to the third-nearest, so one closed or full place doesn't decide the block)
+      var nth = D.nth && D.nth[S.kind];
+      if (nth) { var nw = NTH_WORD[nth] || nth + "th-nearest", nn = NTH_NOUN[S.kind] || LABEL[S.kind].toLowerCase();
+        h += '<p class="route nth">' + (rf0 && rf0.info.place ? "<b>" + nw + " " + esc(nn) + ":</b> " + esc(rf0.info.place) + (rf0.info.mi != null ? ", " + rf0.info.mi.toFixed(1) + " mi" : "") : "Timed to the " + nw.toLowerCase() + " " + esc(nn)) + "</p>"; }
       var hp = S.kind === "high" && RT && RT.i === i && RT.data.high && RT.data.high.paths;
       h += "<table class=\"modes\"><tr><th>" + esc(LABEL[S.kind]) + " by</th><th class=\"v\">Minutes</th><th class=\"v\">vs. car</th><th></th></tr>";
+      // a destination's details: its own minutes in place of the block's middle trip
+      if (spT) { var x1 = x.slice(); Object.keys(TI).forEach(function (m) { if (MI[m] != null) x1[MI[m]] = spT[TI[m]] == null ? null : spT[TI[m]]; }); x = x1; }
       var rec0 = RT && RT.i === i ? RT.data[S.kind] : null, xv = function (m) { return x[MI[m]]; };
       // each mode's own nearest place: where the modes end at different places (the nearest by Muni isn't the nearest
       // on foot), each row names its place, so a time is never read as a trip to a place it doesn't go to
@@ -1543,7 +1616,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
         var dnames = Object.keys(dn).map(function (m) { return dn[m]; });
         if (dnames.every(function (q) { return q === dnames[0]; })) dn = {};
       }
-      ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return (m === "car" || C.allowed(m)) && !(m === "transit" && muniSlow(xv)); }).forEach(function (m) {
+      ["car", "transit", "walk_c", "bike_c"].concat(S.kind === "work" ? ["bt_c", "btb_c"] : []).filter(function (m) { return (m === "car" || C.allowed(m)) && !(m === "transit" && muniSlow(xv)) && !(spT && !m.indexOf("bt") && xv(m) == null); }).forEach(function (m) {
         var v = x[MI[m]], r = m === "car" ? null : (v == null || !x[MI.car] ? null : v / x[MI.car]);
         var lab = m === "car" && (P.no_parking || []).indexOf(S.kind) >= 0 ? "Car, drop-off" : MLABEL[m];
         var wk = "";
@@ -1552,9 +1625,10 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
         var pick = (!SPREAD[S.kind] || (hp && m !== "transit" && m !== "car")) && D.routes && ROUTE_MODES.indexOf(m) >= 0 && (v != null || (m === "walk_c" && x[MI.walk] != null) || (m === "bike_c" && x[MI.bike] != null))
           && (m !== "car" || !!(rec0 && rec0.car));   // a route file from before the drive was drawn has none
         var cls = (m === S.mode ? " on" : "") + (pick ? " pick" : "") + (pick && m === shown ? " rt" : "");
-        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" role="button" tabindex="0" aria-pressed="' + (m === shown) + '" aria-label="' + esc("Show the " + lab + " route") + '"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtMode(v, m)) + wk + (dn[m] ? ' <span class="hint">· to ' + esc(dn[m]) + "</span>" : "") + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + '</td><td class="chev" aria-hidden="true">' + (pick ? "›" : "") + "</td></tr>";
+        h += "<tr" + (cls ? ' class="' + cls.slice(1) + '"' : "") + (pick ? ' data-rm="' + m + '" role="button" tabindex="0" aria-pressed="' + (m === shown) + '" aria-label="' + esc("Show the " + lab + " route") + '"' : "") + "><td>" + esc(lab) + '</td><td class="v">' + (v == null && m === "bike_c" && !spT && C.walkQuicker(i, S.kind) ? "Walk quicker" : fmtMode(v, m)) + wk + (dn[m] ? ' <span class="hint">· to ' + esc(dn[m]) + "</span>" : "") + '</td><td class="v">' + (m === "car" ? "" : '<span class="chip" style="background:' + rcolor(r) + '"></span>' + (v == null ? "—" : fmtR(r))) + '</td><td class="chev" aria-hidden="true">' + (pick ? "›" : "") + "</td></tr>";
       });
       h += "</table>";
+      if (spT && S.kind === "high") h += '<p class="hint">' + MIX_NOTE + "</p>";
       if (!hover) h += routeNote();
     }
     el.innerHTML = h;
@@ -1648,7 +1722,10 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var tr = e.target.closest && e.target.closest("tr[data-rm]"); if (!tr) return false; S.rm = tr.dataset.rm; drawRoute(); card(S.sel); syncURL(); return true;
   }
   $("panel").addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && pickRoute(e)) e.preventDefault(); });
-  $("panel").addEventListener("click", function (e) { if (pickRoute(e)) return; var a = e.target.closest("a[data-k]"); if (!a) return; e.preventDefault(); S.kind = a.dataset.k; S.mode = "best"; render(); });
+  $("panel").addEventListener("click", function (e) {
+    // a destination's details back to the block's summary
+    if (e.target.closest("a.tosum")) { e.preventDefault(); S.spSel = null; S.rm = null; drawRoute(); card(S.sel); syncURL(); return; }
+    if (pickRoute(e)) return; var a = e.target.closest("a[data-k]"); if (!a) return; e.preventDefault(); S.kind = a.dataset.k; S.mode = "best"; render(); });
   var rz = null;
   window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if ($("app").classList.contains("multi")) drawMulti(); }, 150); });
   // the subtitle's date: the day Muni's schedule was read, as "15 Nov 2026"

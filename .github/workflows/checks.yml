@@ -178,6 +178,10 @@ jobs:
         if: matrix.engine == 'chromium'
         run: node tests/convenience-route-e2e-test.mjs
         working-directory: site
+      - name: The convenience map's work and high school panel opens on a summary, a circle opens its details, every school in view
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-spread-panel-test.mjs
+        working-directory: site
       - name: The Muni dashboard's rush-hour maps draw their lines, as sf-works.org and as the board's copy
         if: matrix.engine == 'chromium'
         run: node tests/muni-overview-maps-browser-test.mjs

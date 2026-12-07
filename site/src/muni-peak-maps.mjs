@@ -1,7 +1,9 @@
-// The Muni dashboard's two rush-hour overview maps: crowding by stretch at the top of its Crowding section, and excess
-// wait by stretch at the top of its Wait Times section. Bryan, 2026-12-06, at the Crowding
-// heading: "I was expecting the crowding overview map here. And the excess wait overview map above in the excess wait
-// section".
+// The Muni dashboard's two rush-hour overview maps: crowding by stretch in its Crowding section, after the
+// crowding-by-hour chart, and excess wait by stretch in its Wait Times section, after the charts that introduce extra
+// wait. Bryan, 2026-12-06: "Put this extra wait time map further below, after introducing the concept. And please make
+// each line slightly wider so when there's multiple lines or directions it's easier to read", and of the
+// crowding-by-hour chart, "Put this one first in the section". Lines are 3 to 9px wide (zoom 11 to 16), each direction
+// offset by half its width so the two directions of a street sit side by side without covering each other.
 //
 // They are the white paper's muni-key maps (data/embeds/muni-key.html, filled by the sf-works repo's
 // scripts/muni-ewt/muni_peak_maps.py), drawn by the same code one map at a time: every stop to stop stretch of every
@@ -154,7 +156,7 @@ export const PEAK_SCRIPT = `<script>
     map.on("load", function () {
       map.addSource("s", { type: "geojson", data: features(D, metric, cuts) });
       map.addLayer({ id: "s", type: "line", source: "s", layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "v"] },
-        paint: { "line-color": color, "line-width": W(2, 6), "line-offset": W(1, 3.5) } }, sfMap.under(map));
+        paint: { "line-color": color, "line-width": W(3, 9), "line-offset": W(1.5, 5.25) } }, sfMap.under(map));
       // How many stretches the map drew, for tests/muni-overview-maps-browser-test.mjs.
       map.once("idle", function () { fig.setAttribute("data-drawn", map.queryRenderedFeatures({ layers: ["s"] }).length); });
       map.on("mousemove", function (e) { map.getCanvas().style.cursor = sfMap.near(map, e.point, ["s"]).length ? "pointer" : ""; });

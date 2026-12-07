@@ -22,8 +22,8 @@ body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-
    always take their room, so switching views moves nothing. Clear of the Share button, top right. */
 .stage-head { flex: none; padding: 10px 92px 6px 14px; }
 .stage-head h1 { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; line-height: 26px; height: 26px; }
-.stage-head .sub { margin: 0; font-size: 13.5px; line-height: 18px; height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-.stage-head .sub b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.stage-head .sub { margin: 0; font-size: 13.5px; line-height: 30px; height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.stage-head .sub b { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 700; vertical-align: -2px; }
 .stage-head .sub .h-tap { display: none; }
 @media (hover: none) and (pointer: coarse) { .stage-head .sub .h-tap { display: inline; } .stage-head .sub .h-click { display: none; } }
 .stage-body { position: relative; flex: 1 1 auto; min-height: 0; }
@@ -1006,7 +1006,7 @@ __CORE_JS__
     $("title").textContent = ttl;
     // under the title, one trip's share (Bryan, 2026-12-05: "In specific trip mode, show the % on top of the map"), or
     // in the grid how to open a map; the hint to see more shows until the first block is picked
-    $("sub").innerHTML = S.kind === "all" ? '<span class="h-click">Click</span><span class="h-tap">Tap</span> a map to open it' : "<b>" + C.pct(S.kind) + "%</b> people are free to not drive";
+    $("sub").innerHTML = S.kind === "all" ? '<span class="h-click">Click</span><span class="h-tap">Tap</span> a map to open it' : "<b>" + C.pct(S.kind) + "%</b> of people are free to not drive";
     if (S.sel != null) hintDone = true;
     $("maphint").hidden = hintDone || (S.kind === "all" && S.overview === "multiples");
     syncURL();

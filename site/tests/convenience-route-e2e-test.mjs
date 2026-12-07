@@ -224,6 +224,75 @@ async function run(label, BASE) {
       check(Math.abs(s.lineFt - drawnWant) <= 0.01 * drawnWant + 5, `(d) ${KIND}: the bike route drawn is the most comfortable ride (${Math.round(s.lineFt)} ft drawn, bike_m ${Math.round(drawnWant)} ft)`);
       check(s.lineFt > 0 && s.lineFt <= 1.25 * shortest + 5, `(d) ${KIND}: the bike route drawn is within 25% of the shortest ride (${Math.round(s.lineFt)} ft vs ${Math.round(shortest)} ft)`);
     }
+    // -- BART, zoomed in, nothing picked (Bryan, 2026-12-07: "When I zoom in to BART, there should be no right panel
+    // at first?", and "No routes showing up and if I'm in a census tract and select a travel mode, the right panel
+    // goes blank?": a hovered block's preview offered mode rows that blanked when the pointer went to them) -------
+    {
+      const BART = SITE + "?kind=bart&lat=37.74292&lng=-122.44422&z=13.05";
+      let f2 = fr;
+      if (board) { await page.$eval("#app", (e, u) => { e.src = u; }, BART); await page.waitForTimeout(500); f2 = await (await page.waitForSelector("#app")).contentFrame(); }
+      else await page.goto(BART, { waitUntil: "load" });
+      const ok = await f2.waitForFunction(() => { const m = document.getElementById("map"); return m && m.sfGL && m.sfGL.sfLoaded && window.__cmMap; }, null, { timeout: 120000 }).then(() => true, () => false);
+      check(ok, "BART: the map loads");
+      if (ok) {
+        await page.waitForTimeout(800);
+        const off2 = board ? await page.$eval("#app", (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top }; }) : { x: 0, y: 0 };
+        const look = () => f2.evaluate(async () => {
+          const m = window.__cmMap, p = document.getElementById("panel");
+          return { hidden: getComputedStyle(p).display === "none", text: p.innerText.replace(/\s+/g, " ").slice(0, 100), mapW: Math.round(m.getCanvas().getBoundingClientRect().width),
+            boxW: Math.round(document.getElementById("map").getBoundingClientRect().width), rt: (await m.getSource("rtl").getData()).features.length,
+            rows: [...p.querySelectorAll("tr[data-rm]")].map((t) => t.dataset.rm) };
+        });
+        let v = await look();
+        const w0 = v.mapW;
+        check(v.hidden, `BART: with no block picked there is no right panel (${v.text})`);
+        check(Math.abs(v.mapW - v.boxW) <= 2, `BART: the map's canvas fills its wider box (${v.mapW} of ${v.boxW} px)`);
+        const bp = await f2.evaluate(async (i) => {
+          const m = window.__cmMap;
+          const f = m.querySourceFeatures("b", { filter: ["==", ["get", "i"], i] })[0];
+          if (!f) { m.jumpTo({ center: [-122.44, 37.76], zoom: 11.5 }); await new Promise((ok) => m.once("idle", ok)); }
+          const g = (f || m.querySourceFeatures("b", { filter: ["==", ["get", "i"], i] })[0]); if (!g) return null;
+          const ring = g.geometry.type === "Polygon" ? g.geometry.coordinates[0] : g.geometry.coordinates[0][0];
+          let x = 0, y = 0; ring.forEach((p) => { x += p[0]; y += p[1]; }); x /= ring.length; y /= ring.length;
+          m.jumpTo({ center: [x, y], zoom: 15 }); await new Promise((ok) => m.once("idle", ok));
+          const r = m.getCanvas().getBoundingClientRect(), p = m.project([x, y]);
+          return { x: r.left + p.x, y: r.top + p.y };
+        }, TAP);
+        check(bp, `BART: block ${TAP_GEOID} is on the map`);
+        if (bp) {
+          // a hover, then the pointer over to the controls: still no panel, nothing half-shown
+          await page.mouse.move(off2.x + bp.x, off2.y + bp.y, { steps: 4 }); await page.waitForTimeout(400);
+          v = await look();
+          check(v.hidden, `BART: hovering a block does not open the panel (${v.text})`);
+          await page.mouse.click(off2.x + bp.x, off2.y + bp.y);
+          await f2.waitForFunction((g) => document.getElementById("panel").innerText.includes(g) && !/Loading/.test(document.getElementById("panel").innerText), TAP_GEOID, { timeout: 20000 }).catch(() => {});
+          await page.waitForTimeout(900);
+          v = await look();
+          check(!v.hidden && v.text.includes(TAP_GEOID), `BART: a click opens the panel on the block (${v.text})`);
+          check(v.mapW < w0 && Math.abs(v.mapW - v.boxW) <= 2, `BART: the map gives the panel its width and resizes (${w0} to ${v.mapW} px, box ${v.boxW})`);
+          check(v.rt > 0, `BART: the clicked block's route draws (${v.rt} features)`);
+          for (const m of v.rows) {
+            await f2.click(`#panel tr[data-rm="${m}"]`); await page.waitForTimeout(700);
+            const t = await look();
+            check(!t.hidden && t.text.includes(TAP_GEOID) && t.rt > 0, `BART: the ${m} row keeps the panel filled and draws (${t.text.slice(0, 60)}; ${t.rt} features)`);
+          }
+          const boxes = f2.locator("#modes-w input[type=checkbox], #car-w input[type=checkbox]");
+          const nbx = await boxes.count();
+          check(nbx >= 3, `BART: the mode checkboxes and car switch are there (${nbx})`);
+          for (let k = 0; k < nbx; k++) {
+            const bx = boxes.nth(k), lab = await bx.evaluate((e) => (e.closest("label") || e.parentNode).innerText.trim());
+            for (const pass of ["off", "back"]) {
+              await bx.click({ force: true }); await page.waitForTimeout(700);
+              const t = await look();
+              check(!t.hidden && t.text.includes(TAP_GEOID) && t.rt > 0, `BART: ${lab} ${pass} keeps the panel filled and a route drawn (${t.text.slice(0, 60)}; ${t.rt} features)`);
+            }
+          }
+          await f2.click("#home"); await page.waitForTimeout(900);
+          v = await look();
+          check(v.hidden, `BART: Back to citywide hides the panel again`);
+        }
+      }
+    }
     if (board) await page.screenshot({ path: nodePath.join(os.tmpdir(), "cm-e2e-board.png") });
     check(!errors.length, `(e) no script or console errors (${errors.slice(0, 3).join("; ")})`);
     check(!refused.length, `no request refused (${refused.slice(0, 3).join("; ")})`);

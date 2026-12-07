@@ -122,7 +122,11 @@ svg.lab-layer { width: 100%; height: 100%; }
 .app.multi #multi { display: grid; }
 .app.multi #map { visibility: hidden; }
 .app.multi { grid-template-columns: 300px minmax(0, 1fr); }
-.app.multi .panel { display: none; }   /* nothing to show until a block is picked, and blocks are picked in the drill-down */
+.app.multi .panel { display: none; }
+/* one trip type with no block picked: no right panel, the map takes its width (Bryan, 2026-12-07: "When I zoom in to
+   BART, there should be no right panel at first?"); a picked block brings it back */
+.app.nosel { grid-template-columns: 300px minmax(0, 1fr); }
+.app.nosel .panel { display: none; }   /* nothing to show until a block is picked, and blocks are picked in the drill-down */
 h1 { font: 700 18px/1.2 Archivo, system-ui, sans-serif; margin: 0 0 4px; }
 .updated { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
 .lede { font-size: 13.5px; margin: 0 0 10px; }
@@ -167,7 +171,7 @@ tr.pick:hover td.chev, tr.kpick:hover td.chev { color: var(--ink); }
 tr.rt td { background: rgba(213, 94, 0, .08); }
 tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
 tr.kon td { font-weight: 700; }
-@media (max-width: 1100px) { .app { grid-template-columns: 270px minmax(0, 1fr) 280px; } .app.multi { grid-template-columns: 270px minmax(0, 1fr); } #multi { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .app { grid-template-columns: 270px minmax(0, 1fr) 280px; } .app.multi, .app.nosel { grid-template-columns: 270px minmax(0, 1fr); } #multi { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* a tablet held upright: the grid takes the full width under the controls, five maps across */
 @media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
   .app.multi { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; min-height: 100vh; }
@@ -930,14 +934,14 @@ tr.kon td { font-weight: 700; }
       }
       prevSel = { sel: S.sel, spSel: S.spSel, rm: S.rm }; lastTap = now;
       // the outline and the panel answer the tap in its own frame; the rest of the page catches up after it paints
-      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); card(S.sel); paint();
+      S.sel = f.properties.i; S.spSel = null; S.rm = null; loadRoute(S.sel); panelShown(); card(S.sel); paint();
       requestAnimationFrame(function () { setTimeout(render); });
       scrollT = setTimeout(function () { prevSel = null; if (window.matchMedia("(max-width: 760px)").matches) $("panel").scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 300);
     });
     // the tapped block's files start loading as the finger lands, not after the map has decided it was a tap
     ["touchstart", "mousedown"].forEach(function (ev) { map.on(ev, "b-fill", function (e) { var f = e.features && e.features[0]; if (f && !onCircle(e)) fetchBlock(f.properties.i); }); });
-    map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (!f || S.sel != null) return; card(f.properties.i, true); map.getCanvas().style.cursor = "pointer"; });
-    map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null) card(null); });
+    map.on("mousemove", "b-fill", function (e) { var f = e.features && e.features[0]; if (f) map.getCanvas().style.cursor = "pointer"; if (!f || S.sel != null || S.kind !== "all") return; card(f.properties.i, true); });
+    map.on("mouseleave", "b-fill", function () { map.getCanvas().style.cursor = ""; if (S.sel == null && S.kind === "all") card(null); });
     if (S.sel != null) loadRoute(S.sel);   // a link that names a home block
     window.__ready = 1;
     window.__cmMap = map;   // for the screenshot check (tools/travel/convenience-map.py's docstring)
@@ -1534,10 +1538,18 @@ tr.kon td { font-weight: 700; }
   }
 
   var hintDone = false;
+  // the right panel shows on the all-trips map and for a picked block; one trip type with none picked gives the map its
+  // width, and the map is told its new size
+  function panelShown() {
+    var app = $("app"), was = app.classList.contains("nosel"), now = S.kind !== "all" && S.sel == null;
+    app.classList.toggle("nosel", now);
+    if (was !== now && map) map.resize();
+  }
   function render() {
     var app = $("app");
     app.classList.toggle("multi", S.kind === "all" && S.overview === "multiples");
     app.classList.toggle("drill", S.kind !== "all");
+    panelShown();
     modeOptions(); $("kind").value = S.kind;
     if (S.sel == null || S.kind === "all") RT = RT && S.sel === RT.i ? RT : null;
     legend(); card(S.sel); paint(); if (ready) { drawRoute(); placeMarkers(); }

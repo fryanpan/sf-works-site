@@ -1529,11 +1529,11 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     var t = $("title"); t.style.fontSize = "";
     if (!blockView()) return;
     var i = S.sel, k = S.kind;
-    t.textContent = "Who Has a Safe and Convenient Way to " + (C.TO[k] || LABEL[k]) + " from Census Block " + D.geoid[i].slice(5);
+    t.firstChild.nodeValue = "Who Has a Safe and Convenient Way to " + (C.TO[k] || LABEL[k]) + " from Census Block " + D.geoid[i].slice(5) + " ";   // the text only, so a label after it stays
     var sh = D.rows[i] ? C.shareOf(i, k, S.mode) : null;
     if (sh != null) {
       var m = Math.round(C.shareWeight(i, k)), noun = k === "work" ? "commuters" : k === "high" ? "students" : "residents";
-      $("sub").innerHTML = "<b>" + Math.round(100 * sh) + "%</b> of " + noun + " free to not drive" + (m >= 1 ? " (" + n0(Math.round(sh * m)) + " of " + n0(m) + " people)" : "");
+      $("sub").innerHTML = "<b>" + Math.round(100 * sh) + "%</b> of " + noun + " free to not drive" + (m >= 1 ? " (" + n0(Math.round(sh * m)) + " of " + n0(m) + (m === 1 ? " person)" : " people)") : "");
     } else $("sub").textContent = D.rows[i] ? "No data for this block" : "";
     // one line on a laptop: a long destination steps the size down rather than cut off the block's number
     for (var px = 18; px > 13 && t.scrollWidth > t.clientWidth + 1; px--) t.style.fontSize = px - 1 + "px";

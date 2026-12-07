@@ -1229,7 +1229,10 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     } else {
       y.l.forEach(function (seg) { var c = pairs(seg.slice(1)); if (c.length < 2) return; var bk = m.indexOf("bike") === 0; line(seg[0] === 2 ? "gap" : seg[0] === 0 ? "walk" : "go", c, seg[0] === 2 ? {} : { lab: m === "car" ? "Drive" : seg[0] === 0 ? "Bike walked" : bk ? "Bike" : "Walk" }); });
       info.walked = y.l.some(function (seg) { return seg[0] === 0; });
-      if (y.w && !info.alt) { if (y.w.t === "corner") pt("worstp", y.w.g); else line("worstl", pairs(y.w.g)); info.worst = y.w; }
+      // the drawn route's own least comfortable spot is always named; it is marked on the map only where the shortest
+      // route's spot isn't, so one yellow mark means one thing
+      if (y.w) { if (!info.alt) { if (y.w.t === "corner") pt("worstp", y.w.g); else line("worstl", pairs(y.w.g)); } info.worst = y.w; info.worstDot = !info.alt; }
+      info.mins = mv(m);
     }
     var pl = placeOf(y.d);
     // a walk or bike route ends on the street in front of the place (write_routes' snap_ends), so its marker goes there
@@ -1416,6 +1419,21 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // the map labels the place, each line's mode and the Muni stops, so the panel keeps only what the map can't say
     return h + wbNote(n);
   }
+  // What the trip counts for, and the comfort level that earns it (Bryan, 2026-12-07, on a 90% block whose panel named
+  // only a 56% crossing: "What does that mean?"). The block's share is a whole number of comfort bands
+  // (convenience-map.py tier_share()): v% means the walk or ride on streets at least v - 10% of people find comfortable
+  // is within the cut of the drive, and 10% means only the route on any street is. The route files carry the 70%
+  // level's route, so where the drawn route falls short of that level, or of the cut, the panel says the counted route
+  // is another one.
+  function countsNote(n, nm) {
+    if (n.spread || S.sel == null || (n.mode !== "walk_c" && n.mode !== "bike_c")) return "";
+    var sh = C.tierShare(S.sel, S.kind, n.mode); if (sh == null) return "";
+    var v = Math.round(100 * sh); if (v < 10) return "";
+    var T = v >= 20 ? v - 10 : 0, x = cell(S.sel, S.kind), cut = C.cutFor(S.kind);
+    var other = (n.worst && n.worst.s + 1e-9 < T / 100) || (n.mins != null && x && x[MI.car] && n.mins > cut * x[MI.car] + 1e-9);
+    return "<p class=\"route\">Counts for " + v + "% of people: a " + nm + " within " + cut + "× the drive " + (T ? "on streets at least " + T + "% of people find comfortable" : "on any street") +
+      (other ? ", not the one drawn" : "") + "</p>";
+  }
   // the drawn walk or ride's least comfortable spot, or the shortest route beside a comfortable one that detours
   function wbNote(n) {
     var h = "";
@@ -1423,7 +1441,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     // the drawn walk or ride is one level's route, not the trip's score: the map counts every comfort level as a share
     // (Bryan, 2026-12-04: free to choose at 1.5x, comfort counted as a share, no 70% gate)
     if (n.most) h += "<p class=\"route hint\">The most comfortable ride at most 25% longer than the shortest</p>";
-    if (n.worst) h += "<p class=\"route\"><span class=\"dot worst\"></span>Least comfortable: " + Math.round(100 * n.worst.s) + "% comfortable</p>";
+    var nm = n.mode === "walk_c" ? "walk" : "ride";
+    if (n.worst) h += "<p class=\"route\">" + (n.worstDot ? "<span class=\"dot worst\"></span>" : "") + "Least comfortable on this " + nm + ": " + Math.round(100 * n.worst.s) + "% comfortable</p>";
+    h += countsNote(n, nm);
     if (n.alt) h += "<p class=\"route\"><span class=\"ln alt\"></span>Shortest " + (n.alt.m === "walk" ? "walk" : "ride") + ", " + fmtM(n.alt.v) + (n.alt.place ? " to " + esc(n.alt.place) : "") +
       (n.alt.w ? ": <span class=\"dot worst\"></span>" + (n.alt.w.t === "corner" ? "a crossing" : "a block") + " only " + Math.round(100 * n.alt.w.s) + "% comfortable" : "") + "</p>";
     return h;

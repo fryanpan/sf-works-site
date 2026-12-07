@@ -35,6 +35,22 @@ timetable on (optimizer_build.known_holidays: Thanksgiving, Labor Day, Christmas
 day types do. Both directions are kept; SFMTA's own count takes the peak direction only. For the map of peak-hour
 crowding along each line (Bryan, 2026-12-04: "the thing I want to see is peak hour crowding along each line on a map").
 
+School bell hours (--bell-stops, --route-periods): the same reads cut to SFUSD's school bell windows on SFUSD school
+days, school_bells.py's rule (data/muni-ewt/sfusd-bells.json: morning 7:55 to 9:30 AM, afternoon 3:35 to 4:45 PM and
+1:15 to 3:30 PM on Wednesdays, from the middle and high school bells less or plus 45 minutes; the school calendar's
+holidays and recesses left out). A read counts in a window by its Pacific clock minute and its trip's service day.
+--bell-stops is --peak-stops' table for the two bell periods (bell_am, bell_pm), so the peak map's stretches can be
+coloured the same way; its `days` is the counted school days. With under MIN_SCHOOL_DAYS counted school days in the
+window (summer, a long recess) none of the three bell files is written and the last term's stay, so a summer run fails nothing. --route-periods counts trips, both directions together,
+for each line in four periods: SFMTA's peak hours (am, pm, as --peak-stops) and the two bell periods, all four on
+school days only, so the readout compares clock windows on the same days (days = school days). --bell-json writes the
+school days the two files cover. A trip is one
+(trip_id, start_date, vehicle_id) with MIN_READS or more reads in the period, and it is crowded when standing room or
+fuller at TRIP_SHARE (10%) or more of them, optimizer_crowding.py's rule (SFMTA's "crowded at 10% of stops", applied to
+the feed's levels), counted on the period's reads alone. Columns: line, period, days, trips, crowded_trips, reads,
+crowded_reads. Bryan asked for the 29 and 14R by name (a supervisor's note: the 29 "serves youth who travel across the
+city to get to school. It is often extremely packed").
+
 Run on the GCP VM (team rule: heavy reads stay off the laptop), over the day parquets the archive and its backfill hold.
 Outputs, sorted, no run stamp: --hours CSV (line, direction, day_type, hour), --along CSV (line, direction, tenth),
 optional --peak-stops CSV (line, direction, period, stop), each with days, reads and a count at each level; --json, the counted days by day type (complete_days, the name the quality
@@ -42,6 +58,7 @@ check reads) and each one's short hours of day (short_hours).
 Checks before writing (a failure exits 1 and writes nothing): at least two counted weekdays; no level outside the
 seven above; the level counts add up to reads on every row; every tenth 0 to 9.
 Usage: python3 crowding_levels.py DIR/*.parquet --hours H.csv --along A.csv --json OUT.json [--peak-stops P.csv]
+         [--bell-stops B.csv --route-periods R.csv --bell-json BJ.json]
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
@@ -53,6 +70,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, paths.ROOT)  # for optimizer_crowding.py's lib import
 
 MIN_READS = 4  # optimizer_crowding.py's trip floor
+MIN_SCHOOL_DAYS = 5  # counted school days before the bell files are written; fewer (summer, winter recess) keeps the old ones
 PEAKS = {"am": (6, 7, 8), "pm": (16, 17, 18)}  # SFMTA's weekday peak periods, 6-9 am and 4-7 pm (docstring)
 LEVELS = {"EMPTY": "empty", "MANY_SEATS_AVAILABLE": "many_seats", "FEW_SEATS_AVAILABLE": "few_seats", "STANDING_ROOM_ONLY": "standing_room",
           "CRUSHED_STANDING_ROOM_ONLY": "crushed", "FULL": "full", "NOT_ACCEPTING_PASSENGERS": "not_accepting"}
@@ -67,7 +85,13 @@ def write(path, rows):
         f.write(buf.getvalue())
 
 
-def summarise(files, hours_path, along_path, json_path, peak_path=None):
+def bell_sql(W, col="mins", day="wd"):
+    """A SQL CASE naming each read's bell period from school_bells.windows() (weekday 0 = Monday), or NULL."""
+    return "CASE " + " ".join(f"WHEN {day} = {k} AND {col} >= {a} AND {col} < {b} THEN '{p}'"
+                              for p, w in sorted(W.items()) for k, (a, b) in sorted(w.items())) + " END"
+
+
+def summarise(files, hours_path, along_path, json_path, peak_path=None, bell_path=None, route_path=None, bell_json=None):
     import duckdb
     from optimizer_crowding import CROWDED, GOOD_SQL, NO_COUNTER, service_hours
     from crowding_by_hour import MODE_SQL
@@ -133,6 +157,51 @@ def summarise(files, hours_path, along_path, json_path, peak_path=None):
                        ("period", "stop"), lambda k: ndays["weekday"] - len(hol))
         if not peak:
             errors.append("no peak-hour rows")
+    bell, routes, school = [], [], []
+    if bell_path or route_path:
+        import school_bells
+        from optimizer_build import known_holidays
+        from optimizer_crowding import TRIP_SHARE
+        errors += school_bells.check()
+        try:
+            school = [d for d in complete if school_bells.is_school_day(d)]
+        except ValueError as e:
+            errors.append(str(e))
+        hol = sorted({h for d in complete for h in known_holidays(f"{d[:4]}-{d[4:6]}")} & set(complete))
+        wkd = [d for d in complete if kind(d) == "weekday" and d not in hol]
+        sx = ", ".join(f"'{d}'" for d in school) or "''"
+        wx = ", ".join(f"'{d}'" for d in wkd) or "''"
+        con.execute(f"""CREATE TABLE bp AS SELECT *, hour(lt) * 60 + minute(lt) mins,
+            isodow(strptime(start_date, '%Y%m%d')) - 1 wd FROM b""")
+        per = " ".join(f"WHEN hr IN ({', '.join(map(str, h))}) THEN '{k}'" for k, h in PEAKS.items())
+        # every read in a period, once per period it falls in (a bell window and a weekday peak overlap)
+        con.execute(f"""CREATE TABLE inper AS
+            SELECT *, {bell_sql(school_bells.windows())} period FROM bp WHERE start_date IN ({sx})
+            UNION ALL SELECT *, CASE {per} END period FROM bp WHERE start_date IN ({wx})""")
+        con.execute("DELETE FROM inper WHERE period IS NULL")
+        nd = {"am": len(wkd), "pm": len(wkd), "bell_am": len(school), "bell_pm": len(school)}
+        # the readout compares clock windows on the same days: its peaks are counted on school days too
+        con.execute(f"""CREATE TABLE inper_s AS SELECT * FROM inper WHERE period LIKE 'bell%'
+            UNION ALL SELECT *, CASE {per} END period FROM bp WHERE start_date IN ({sx})""")
+        con.execute("DELETE FROM inper_s WHERE period IS NULL")
+        if bell_path:
+            bell = rows_of(f"""SELECT route_id, direction_id, period, stop_id, {counts} FROM inper
+                  WHERE period LIKE 'bell%' AND stop_id IS NOT NULL GROUP BY ALL ORDER BY 1, 2, 3, 4""",
+                           ("period", "stop"), lambda k: nd[k[0]])
+        if route_path:
+            cr = " OR ".join(f"st = '{c}'" for c in CROWDED)
+            for line, p, nt, ct, n, c in con.execute(f"""WITH t AS (SELECT route_id, period, trip_id, start_date, vehicle_id,
+                    count(*) n, sum(({cr})::int) c FROM inper_s GROUP BY ALL)
+                SELECT route_id, period, count(*) FILTER (WHERE n >= {MIN_READS}),
+                    count(*) FILTER (WHERE n >= {MIN_READS} AND c >= {TRIP_SHARE} * n), sum(n), sum(c)
+                FROM t GROUP BY ALL ORDER BY 1, 2""").fetchall():
+                if ct > nt or c > n:
+                    errors.append(f"{line} {p}: {ct} crowded of {nt} trips, {c} crowded of {n} reads")
+                routes.append({"line": line, "period": p, "days": len(school), "trips": int(nt), "crowded_trips": int(ct),
+                               "reads": int(n), "crowded_reads": int(c)})
+        if len(school) < MIN_SCHOOL_DAYS:   # summer or a long recess: keep the last school-term files, fail nothing
+            print(f"crowding_levels: {len(school)} counted SFUSD school days, under {MIN_SCHOOL_DAYS}; bell files not written")
+            bell_path = route_path = bell_json = None
     for r in along:
         if not 0 <= r["tenth"] <= 9:
             errors.append(f"{r['line']} {r['direction']}: tenth {r['tenth']}")
@@ -149,8 +218,19 @@ def summarise(files, hours_path, along_path, json_path, peak_path=None):
     if peak_path:
         peak.sort(key=lambda r: (r["line"], str(r["direction"]), r["period"], r["stop"]))
         write(peak_path, peak)
+    if bell_path:
+        bell.sort(key=lambda r: (r["line"], str(r["direction"]), r["period"], r["stop"]))
+        write(bell_path, bell)
+    if route_path:
+        routes.sort(key=lambda r: (r["line"], r["period"]))
+        write(route_path, routes)
+    if bell_json:   # the school days the two bell files cover, written with them so all three stay one term's
+        with open(bell_json, "w", encoding="utf-8") as f:
+            json.dump({"school_days": school}, f, indent=1)
+            f.write("\n")
     with open(json_path, "w", encoding="utf-8") as f:
-        json.dump({"complete_days": {k: [d for d in complete if kind(d) == k] for k in ("weekday", "weekend")}, "short_hours": short},
+        json.dump({"complete_days": {k: [d for d in complete if kind(d) == k] for k in ("weekday", "weekend")}, "short_hours": short,
+                   "school_days": school},
                   f, indent=1, sort_keys=True)
         f.write("\n")
     tot = {v: sum(r[v] for r in hours) for v in LEVELS.values()}
@@ -164,7 +244,10 @@ def main(argv):
         return 2
     arg = lambda k: argv[argv.index(k) + 1]
     return summarise([a for a in argv if a.endswith(".parquet")], arg("--hours"), arg("--along"), arg("--json"),
-                     arg("--peak-stops") if "--peak-stops" in argv else None)
+                     arg("--peak-stops") if "--peak-stops" in argv else None,
+                     arg("--bell-stops") if "--bell-stops" in argv else None,
+                     arg("--route-periods") if "--route-periods" in argv else None,
+                     arg("--bell-json") if "--bell-json" in argv else None)
 
 
 if __name__ == "__main__":

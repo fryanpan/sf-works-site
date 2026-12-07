@@ -81,14 +81,15 @@ assert.equal(new Set(spans).size, spans.length, `the Crowding section should nam
     const pad = /var pad = function \(\) \{ var p = el\.clientWidth < 500 \? (\d+) : (\d+); return \{ top: p \+ \(el\.clientWidth < 500 \? (\d+) : (\d+)\)/.exec(src);
     assert.ok(pad && +pad[2] + +pad[4] <= 50 && +pad[2] <= 20, "the map's fit leaves at most 50px on top and 20px on the sides");
   }
-  assert.deepEqual([...F.matchAll(/<button type="button" data-pk="(\w+)" aria-pressed="(\w+)"/g)].map((m) => [m[1], m[2]]), [["am", "false"], ["pm", "true"]], "AM and PM picker, PM pressed");
+  assert.deepEqual([...F.matchAll(/<button type="button" data-pk="(\w+)" aria-pressed="(\w+)"/g)].map((m) => [m[1], m[2]]), [["am", "false"], ["pm", "true"], ["bell_am", "false"], ["bell_pm", "false"]], "AM and PM peaks and the two school bell windows (tests/muni-school-bell-test.mjs), PM pressed");
   const data = JSON.parse(/<script type="application\/json" id="mu-cc-data">([^<]*)<\/script>/.exec(F)[1]);
   const { crowdedCommutes } = await import(path.join(ROOT, "site", "src", "muni-crowded-commutes.mjs"));
   const D = crowdedCommutes();
   assert.ok(data.hoods.length >= 35, `a bubble for each neighborhood with transit commuters, ${data.hoods.length}`);
-  for (const [name, at, riders, am, pm] of data.hoods) {
+  for (const [name, at, riders, am, pm, , students] of data.hoods) {
     assert.ok(at[0] > -122.52 && at[0] < -122.35 && at[1] > 37.7 && at[1] < 37.83, `${name}'s bubble is in San Francisco`);
-    assert.ok(riders > 0 && am[0] <= riders + 1 && pm[0] <= riders + 1, `${name}: crowded no more than its riders`);
+    // a bubble has transit commuters, or high schoolers for the school bell views (tests/muni-school-bell-test.mjs)
+    assert.ok((riders > 0 || students > 0) && am[0] <= riders + 1 && pm[0] <= riders + 1, `${name}: crowded no more than its riders`);
   }
   // the figures are the rider-weighted file's: neighborhoods add up to the city, and the city line prints its counts
   const sum = (k, j) => D.hoods.reduce((a, h) => a + (k === "riders" ? h.riders : h[k][j]), 0);

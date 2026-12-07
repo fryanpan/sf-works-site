@@ -33,7 +33,10 @@ dropped, and a day counts with at least 16 of its 21 hours (its docstring says w
 an hour, not the day. The newest complete day's age is the quality step's check (transportation-quality.py, muni-crowding/newest-day).
 Outputs, each rewritten only when its bytes change (lib/stable.py): data/muni-ewt/optimizer/crowding_by_hour.csv
 and .json, crowding_levels_hour.csv, crowding_levels_along.csv, crowding_levels_peak_stops.csv (weekday peak hours
-only, crowding_levels.py --peak-stops) and crowding_levels.json.
+only, crowding_levels.py --peak-stops), crowding_bell_stops.csv and crowding_route_periods.csv (SFUSD school bell
+windows on school days, each line's crowded trips in the peaks and bell windows on school days, and the school days
+they cover: --bell-stops, --route-periods, --bell-json; kept from the last term when the window has too few school days)
+and crowding_levels.json.
 Usage: ~/.venvs/sf-works-geo/bin/python -I tools/muni/muni-ewt/crowding_update.py [--update]
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
@@ -50,7 +53,8 @@ ROOT = paths.ROOT
 OUT = os.path.join(ROOT, "data", "muni-ewt", "optimizer")
 WINDOW_FILES = 29  # UTC day files read: 28 service days, each of which runs into the next UTC day
 NAMES = ["crowding_by_hour.csv", "crowding_by_hour.json", "crowding_levels_hour.csv", "crowding_levels_along.csv", "crowding_levels.json",
-         "crowding_levels_peak_stops.csv"]
+         "crowding_levels_peak_stops.csv", "crowding_bell_stops.csv", "crowding_route_periods.csv", "crowding_bell.json"]
+OPTIONAL = {"crowding_bell_stops.csv", "crowding_route_periods.csv", "crowding_bell.json"}  # written only with enough school days (crowding_levels.py)
 CROWDED_COLS = ("standing_room", "crushed", "full", "not_accepting")
 
 
@@ -142,7 +146,7 @@ def main(argv):
             print("crowding_update: FAIL crowding_by_hour.py's checks; outputs kept")
             return 1
         if CL.summarise(files, p("crowding_levels_hour.csv"), p("crowding_levels_along.csv"), p("crowding_levels.json"),
-                        p("crowding_levels_peak_stops.csv")):
+                        p("crowding_levels_peak_stops.csv"), p("crowding_bell_stops.csv"), p("crowding_route_periods.csv"), p("crowding_bell.json")):
             print("crowding_update: FAIL crowding_levels.py's checks; outputs kept")
             return 1
         errs = agree(tmp)
@@ -152,6 +156,9 @@ def main(argv):
             return 1
         os.makedirs(OUT, exist_ok=True)
         for n in NAMES:
+            if n in OPTIONAL and not os.path.exists(p(n)):   # no school days in the window: the last term's file stays
+                print(f"crowding_update: kept {n} (no new school-day figures)")
+                continue
             changed = stable.write_text(os.path.join(OUT, n), open(p(n), encoding="utf-8").read())
             print(f"crowding_update: {'wrote' if changed else 'unchanged'} {os.path.relpath(os.path.join(OUT, n), ROOT)}")
         return 0

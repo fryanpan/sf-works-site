@@ -72,4 +72,5 @@ select:focus-visible { outline: 3px solid var(--seq-3); outline-offset: 1px; }
 /* a compact tile's one-line label, "Work (56%)" */
 .sm h3.one { display: flex; gap: 4px; white-space: nowrap; font-size: 12px; margin: 0 0 4px; }
 .sm h3.one .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sm h3.one .pc { flex: none; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* the share stands out from the name: the title's weight, a calm blue (observable10's first; red is for links) */
+.sm h3.one .pc { flex: none; font-weight: 700; color: #4269d0; font-variant-numeric: tabular-nums; }

@@ -203,7 +203,8 @@ stairway-and-path share (ped_segment() with no traffic). At a corner it is a str
 crossing it is crossing a path (no_cars(), share None) even where the same name runs on, open to cars, past the corner
 (the Great Highway north of Lincoln Way and south of Sloat Boulevard). Every such block rides at CAR_FREE_BIKE_SHARE,
 81%, the survey's car-free street (Bryan, 2026-12-06), so Sunset Dunes and JFK Promenade read alike; an off-street
-Class I path on a block open to cars keeps the path model's share. A street with buses or other vehicles left (Market Street) keeps its road scoring.
+Class I path on a block open to cars keeps the path model's share, held to the same 81% (bike_cap()): about 20% of
+people won't bike at all, so no street, path or crossing beats a car-free street. A street with buses or other vehicles left (Market Street) keeps its road scoring.
 
 MARKED CROSSWALKS (Bryan, 2026-12-01: "Are SFMTA's striping records available from DataSF? If so, let's use them.").
 Jensen 2012's crossing model scores a crossing facility: "zebra" (+0.3957) or "roadway" (-0.3957), so marking an
@@ -335,8 +336,23 @@ ARTERIAL_CLS = (2, 3)
 SLOW_MPH = 15
 CAR_FREE_MPH = 25   # CAR-FREE PATHS: the speed a block with no cars is read at, as a 25 mph residential street
 # CAR-FREE PATHS: the biking share of every block with no cars, the survey's car-free street (Bryan, 2026-12-06: "Use
-# the survey's 81% — We should score them like car-free streets"). Off-street Class I paths keep the path model.
+# the survey's 81% — We should score them like car-free streets"). It is also the ceiling on every biking share, block,
+# crossing or left turn (bike_cap()): about 20% of people won't bike at all, so no street or crossing beats a car-free
+# street (Bryan, 2026-12-06: "Nothing should be in the 80% plus range ... 20% of people don't want to bike at all").
 CAR_FREE_BIKE_SHARE = 0.81
+
+
+def bike_cap(s):
+    """A biking share held to CAR_FREE_BIKE_SHARE: no street, path or crossing is more comfortable to ride than a
+    car-free street, because about one in five people won't bike at all. None stays None."""
+    return s if s is None else min(s, CAR_FREE_BIKE_SHARE)
+
+
+def cap_bike_shares(out):
+    """A biking crossing or left turn's dict with its share, and every figure riding along as *_share, under
+    bike_cap(), so the panel's rows agree with the score."""
+    return {k: bike_cap(v) if (k == "share" or k.endswith("_share")) and isinstance(v, (int, float)) else v
+            for k, v in out.items()}
 
 # SIMPLIFIED CORNERS AND SHARED STREETS (docstring). Fitted by analysis/crash-profiles/corner-levels.py on today's
 # network (peak hour, no time-of-day factors) and held fixed, so a changed street is scored on today's scale.
@@ -398,9 +414,10 @@ def bike_type_share(u, btype, level="ls", shifts=None):
 
 def direction_share(btype, u, u_slow=None, level="ls", shifts=None):
     """One direction's share: its type's, or on a Slow Street with a lane, the better of that and the Slow Street's,
-    so painting a Slow Street never lowers it."""
+    so painting a Slow Street never lowers it; never above CAR_FREE_BIKE_SHARE (bike_cap()), so an off-street Class I
+    path the path model puts near 95% reads as a car-free street."""
     p = bike_type_share(u, btype, level, shifts)
-    return p if u_slow is None else max(p, bike_type_share(u_slow, "slow", level, shifts))
+    return bike_cap(p if u_slow is None else max(p, bike_type_share(u_slow, "slow", level, shifts)))
 
 
 def logistic(x):
@@ -1027,16 +1044,17 @@ class ComfortNetwork:
     def crossing(self, mode, j, p, g):
         """One crossing of street group g at corner p, arriving on block j: _crossing_today()'s share, or with
         corner_mode "two" (load()'s default, ONE SCORE PER STREET) the street's one score at the corner, the per-crossing
-        share riding along as today_share."""
+        share riding along as today_share. A biking crossing's shares are held to CAR_FREE_BIKE_SHARE (bike_cap())."""
         out = self._crossing_today(mode, j, p, g)
+        cap = cap_bike_shares if mode == "bike" else (lambda x: x)
         if self.corner_mode is None:
-            return out
+            return cap(out)
         keys = {self._street_key(k) for k in g if not self.walk_role[k]}
         if not keys:
-            return out
+            return cap(out)
         s = self.corner_score(mode, p) if self.corner_mode == "one" else self._min_streets(mode, p, keys)
         self._note(mode, p, out.get("share"), s)
-        return dict(out, share=s, today_share=out.get("share"))
+        return cap(dict(out, share=s, today_share=out.get("share")))
 
     def _crossing_today(self, mode, j, p, g):
         """One crossing of street group g at corner p, arriving on block j, scored on its own. With simple off, the
@@ -1168,17 +1186,17 @@ class ComfortNetwork:
         """A bike left from block j onto block k at corner p, legs the blocks at p: lib/bike_turns.py
         left_turn(), the FHWA Bike ISI left-turn score turned into a share, or two crossings on a separated lane.
         With corner_mode set and corner_lefts "fold", the left takes the corner's score instead (ONE SCORE PER
-        STREET)."""
+        STREET). Its shares are held to CAR_FREE_BIKE_SHARE (bike_cap())."""
         out = TURNS.left_turn(self, j, p, k, legs)
         if self.corner_mode is None or self.corner_lefts != "fold":
-            return out
+            return cap_bike_shares(out)
         if self.corner_mode == "one":
             s = self.corner_score("bike", p)
         else:
             s = self._min_streets("bike", p, {self._street_key(j), self._street_key(k)})
-        s = 1.0 if s is None else s
+        s = CAR_FREE_BIKE_SHARE if s is None else s
         self._note("bike", p, out["share"], s)
-        return dict(out, share=s, today_share=out["share"])
+        return cap_bike_shares(dict(out, share=s, today_share=out["share"]))
 
     # ---- ONE SCORE PER STREET (Bryan, 2026-12-04, "One per street", option B of
     # research/notes/street-safety-2026-11/2026-12-03-intersection-score-options.mdx in sf-works) ----

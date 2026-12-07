@@ -59,12 +59,13 @@ const FIX_PACKED = nodePath.join(HERE, "fixtures", "convenience-map-routes-packe
 const cm = await import("../src/pages/transportation-convenience-map.mjs");
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
 const safety = await import("../src/pages/transportation-street-safety.mjs");
+const sideStreet = await import("../src/pages/transportation-side-street-traffic.mjs");
 
 // -- the pages, served from memory -----------------------------------------------------------------------------
 const files = new Map();
 const typeOf = (p) => (p.endsWith(".json") ? "application/json" : p.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8");
 const add = (p, body, type) => files.set(p, { body: Buffer.isBuffer(body) ? body : Buffer.from(body), type: type || typeOf(p) });
-for (const m of [cm, comfort, safety]) {
+for (const m of [cm, comfort, safety, sideStreet]) {
   add(m.path + "/", await m.render(), "text/html; charset=utf-8");
   for (const pg of await m.pages()) add(pg.path, pg.html, typeOf(pg.path));
 }
@@ -675,6 +676,36 @@ async function comfortStreetView(browser, prof) {
   }
 }
 
+// The site's map title (Bryan, 2026-12-06: "Remove the right panel so the map has more room. Move share button
+// elsewhere, move the 'Walking and Biking Comfort Map' to the top of the map -- make that standard for all maps to put
+// the title bigger and in the map itself"): on every full-screen map tool, at a laptop's and a phone's size, the h1
+// sits inside the map's box, Share sits beside it, nothing stands to the right of the map, and the h1 is at least
+// 20 px on a laptop.
+async function mapTitles(browser) {
+  for (const m of [comfort, sideStreet, safety]) {
+    for (const [w, h] of [[1366, 768], [390, 844]]) {
+      const page = await browser.newPage({ viewport: { width: w, height: h } });
+      await page.goto(BASE + m.path + "/");
+      await page.waitForSelector(".glmap canvas, #map canvas", { timeout: 60000 }).catch(() => {});
+      await settle(page, 1500);
+      const r = await page.evaluate(() => {
+        const box = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+        const h1 = document.querySelector("h1"), map = h1 && h1.closest(".map-title") && document.querySelector(".glmap") || document.getElementById("map");
+        const share = document.querySelector(".map-title #share, .map-title [data-share-open]");
+        return { h1: box(h1), map: box(map), share: box(share), font: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0, vw: document.documentElement.clientWidth,
+          inTitle: !!(h1 && h1.closest(".map-title")) };
+      });
+      const L = `${m.path} at ${w}x${h}`;
+      check(r.inTitle && r.h1 && r.map && r.h1.l >= r.map.l - 1 && r.h1.r <= r.map.r + 1 && r.h1.t >= r.map.t - 1 && r.h1.b <= r.map.b + 1,
+        `${L}: the h1 sits inside the map's box (h1 ${JSON.stringify(r.h1)}, map ${JSON.stringify(r.map)})`);
+      check(r.map && r.map.r >= r.vw - 1, `${L}: no column to the right of the map (map ends at ${r.map && r.map.r}, page ${r.vw})`);
+      check(r.share && r.h1 && r.share.t < r.h1.b + 40 && r.share.b > r.h1.t, `${L}: Share sits beside the title (${JSON.stringify(r.share)})`);
+      if (w > 760) check(r.font >= 20, `${L}: the title is 20 px or more (${r.font})`);
+      await page.close();
+    }
+  }
+}
+
 // node tests/map-pages-browser-test.mjs [chromium|webkit] [dev-routes]: the second argument runs only the dev server check
 const which = process.argv[2] ? [process.argv[2]] : Object.keys(PROFILES);
 for (const name of which) {
@@ -688,6 +719,7 @@ for (const name of which) {
   await routeView(browser, prof, RVP);                 // the packed files the public site serves, every trip type
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   if (name === "chromium") await gridLayout(browser);
+  if (name === "chromium") await mapTitles(browser);
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
   await modesRepaint(browser, prof, cm.path);
   await panelFills(browser, prof, comfort.path);

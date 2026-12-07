@@ -160,6 +160,19 @@ async function run(label, BASE) {
       s = await state();
       check(s.sel.length === 1 && s.sel[0] === TAP, `(a) the clicked block ${TAP_GEOID} is outlined (b-sel holds ${JSON.stringify(s.sel)})`);
       check(s.home > 0, `(a) the clicked block is marked Home`);
+      // plain at city zoom: a light wash, a white halo and a dark outline of at least 2.5 px, each on exactly the
+      // picked block (Bryan, 2026-12-07: "I expected to see a highlight")
+      const hl = await fr.evaluate(async () => {
+        const m = window.__cmMap;
+        m.jumpTo({ center: [-122.44, 37.76], zoom: 11.5 }); await new Promise((ok) => m.once("idle", ok));
+        const on = (id) => (m.getLayer(id) ? [...new Set(m.queryRenderedFeatures({ layers: [id] }).map((f) => f.properties.i))] : null);
+        const w = (id) => (m.getLayer(id) ? m.getPaintProperty(id, "line-width") : null);
+        return { line: on("b-sel"), halo: on("b-sel-halo"), fill: on("b-sel-fill"), w: w("b-sel"), hw: w("b-sel-halo"),
+          fo: m.getLayer("b-sel-fill") ? m.getPaintProperty("b-sel-fill", "fill-opacity") : null };
+      });
+      check(JSON.stringify(hl.line) === JSON.stringify([TAP]) && typeof hl.w === "number" && hl.w >= 2.5, `(a) at city zoom the outline is on exactly the clicked block, at least 2.5 px (${JSON.stringify(hl)})`);
+      check(JSON.stringify(hl.halo) === JSON.stringify([TAP]) && hl.hw > hl.w, `(a) a white halo wider than the outline sits under it on the clicked block (${JSON.stringify(hl)})`);
+      check(JSON.stringify(hl.fill) === JSON.stringify([TAP]) && hl.fo > 0 && hl.fo <= 0.4, `(a) a light wash on the clicked block leaves its colour showing (fill opacity ${hl.fo})`);
       check(new URLSearchParams(s.url).get("block") === TAP_GEOID, `the address names the clicked block (${s.url})`);
       check(!/didn't load|updated since/.test(s.panel), `the clicked block's route loads (${s.panel})`);
       check(s.route > 0, `the clicked block draws its route on opening`);

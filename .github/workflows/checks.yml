@@ -247,6 +247,9 @@ jobs:
       - name: Survey results page in a browser (results up to 1200px wide at 1440, nothing wider than a 390px phone)
         run: node tests/survey-width-browser-test.mjs
         working-directory: site
+      - name: Board scroll story in a browser (each step's words on screen and its map state sent, the map pinned, at 1366 and 390)
+        run: node tests/board-map-story-browser-test.mjs
+        working-directory: site
       - name: Speed budgets (every page's weight; the front pages and map tools timed as a mid-range phone on 4G)
         run: node tests/page-budget-test.mjs ${{ matrix.part }}
         working-directory: site

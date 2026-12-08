@@ -384,6 +384,17 @@ export const BROWSER = `
       off = true; b.disabled = false; b.classList.add("sf-locate-off");
     }).observe(b, { attributes: true, attributeFilter: ["title", "disabled"] });
   }
+  // Only the full map gets the button (Bryan, 2026-12-08, on a map story: "Current location should not be shown on
+  // these maps. Only make that available in the full map and default to off until the user decides they want to see
+  // location."). So no button, and so no location, on a map story's frame (?story), in a frame a board doc draws
+  // (cw-embed=1), on a page that isn't a tool page, or in a frame other than the board's own app view (cw-frame=1),
+  // such as an article's embed. Where it shows, nothing asks for a location until the reader taps it.
+  function locates(opts) {
+    if (typeof opts.locate === "boolean") return opts.locate;
+    if (gated() || !toolPage() || /[?&]story(=|&|$)/.test(location.search)) return false;
+    var top = true; try { top = window.top === window.self; } catch (e) { top = false; }
+    return top || /[?&]cw-frame=1(&|$)/.test(location.search);
+  }
   function create(el, opts) {
     if (!supported()) { fallback(el); return null; }
     // a map with the site's title on it (MAP_CSS .map-title, in the map's box or a wrapper up to two levels up)
@@ -418,7 +429,7 @@ export const BROWSER = `
     if (map.keyboard) map.keyboard.disableRotation();
     if (opts.interactive !== false) {
       // the location button heads the stack, above + and −, as the bike map's sits above its zoom buttons
-      if (opts.locate !== false) locate(map, el, opts.controls || "top-right");
+      if (locates(opts)) locate(map, el, opts.controls || "top-right");
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), opts.controls || "top-right");
       var home = function () { map.fitBounds(opts.bounds, { padding: opts.padding ? opts.padding() : 0, duration: 400 }); };
       map.addControl({

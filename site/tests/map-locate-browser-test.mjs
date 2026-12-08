@@ -5,8 +5,12 @@
 //   - The comfort map and the Street Safety Map each show the button, at a laptop's width and a phone's (390 px),
 //     inside the map and clear of the map's title.
 //   - With the browser's location mocked to City Hall and allowed, a tap moves the map to it, zoomed to a few blocks.
-//   - In a frame that doesn't delegate geolocation (the board's frame allows only the microphone), a tap shows one
+//   - In a frame that doesn't delegate geolocation (the board's app view allows only the microphone), a tap shows one
 //     short line saying the location isn't available in a frame, and nothing goes to the console as an error.
+//   - Only the full map has it (Bryan, 2026-12-08: "Current location should not be shown on these maps. Only make that
+//     available in the full map and default to off until the user decides they want to see location."): a map story's
+//     frame (?story), a board doc's embed (cw-embed=1) and an embedded Street Safety view show no button and no dot and
+//     never ask for a location, even with location allowed; the full map asks for none until the button is tapped.
 //
 // The pages are rendered by the site's own page modules. Run: node tests/map-locate-browser-test.mjs. Needs
 // Playwright's Chromium: npx playwright install chromium.
@@ -35,7 +39,7 @@ const PORT = server.address().port, BASE = "http://127.0.0.1:" + PORT;
 // a second origin for the frame's host page, as the board's page is to the app it frames
 const HOST = "http://localhost:" + PORT;
 add("/frame-host/", `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>
-<iframe sandbox="allow-scripts allow-forms allow-popups allow-modals allow-same-origin" allow="microphone" src="${BASE}${comfort.path}/?cw-embed=1"></iframe>`);
+<iframe sandbox="allow-scripts allow-forms allow-popups allow-modals allow-same-origin" allow="microphone" src="${BASE}${comfort.path}/?cw-frame=1"></iframe>`);
 
 let failures = 0, passes = 0;
 function check(ok, what) { if (ok) passes++; else { failures++; console.log("  FAIL " + what); } console.log((ok ? "  ok   " : "       ") + what); }
@@ -106,7 +110,51 @@ try {
     await ctx.close();
   }
 
-  // the board's kind of frame: another origin, sandboxed, allowing only the microphone
+  // Embedded and story maps: no location button, no dot, no location asked for. The full map: no ask before the tap.
+  // Every call to the browser's location API is counted from before the page's own scripts run.
+  const COUNT = () => {
+    window.__geoCalls = 0;
+    const g = navigator.geolocation; if (!g) return;
+    for (const k of ["getCurrentPosition", "watchPosition"]) { const f = g[k].bind(g); g[k] = (...a) => { window.__geoCalls++; return f(...a); }; }
+  };
+  const view = (await safety.pages()).find((pg) => pg.path.startsWith(safety.path + "/view/"));
+  add(view.path.replace(/\/?$/, "/"), view.html ?? view.body ?? view.content, "text/html; charset=utf-8");
+  const embeds = [
+    ["comfort map story frame", comfort.path + "/?story"],
+    ["comfort map story frame on the board", comfort.path + "/?story&cw-frame=1&cw-embed=1"],
+    ["comfort map in a board doc", comfort.path + "/?cw-embed=1"],
+    ["Street Safety view in a board doc", view.path.replace(/\/?$/, "/") + "?cw-embed=1"],
+  ];
+  for (const [label, ctxOpts] of sizes) {
+    const ctx = await browser.newContext({ ...ctxOpts, geolocation: CITY_HALL, permissions: ["geolocation"] });
+    await ctx.addInitScript(COUNT);
+    for (const [name, url] of embeds) {
+      const page = await ctx.newPage();
+      await page.goto(BASE + url);
+      await loaded(page);
+      await page.waitForTimeout(1500);
+      const r = await page.evaluate(() => ({ btn: document.querySelectorAll(".maplibregl-ctrl-geolocate").length,
+        dot: document.querySelectorAll(".maplibregl-user-location-dot, .maplibregl-user-location-accuracy-circle").length, calls: window.__geoCalls }));
+      check(r.btn === 0, `${name} at ${label}: no my location button (${r.btn})`);
+      check(r.dot === 0, `${name} at ${label}: no location dot (${r.dot})`);
+      check(r.calls === 0, `${name} at ${label}: never asks for the location (${r.calls} calls)`);
+      await page.close();
+    }
+    const page = await ctx.newPage();
+    await page.goto(BASE + comfort.path + "/");
+    await loaded(page);
+    const btn = page.locator(".maplibregl-ctrl-geolocate").first();
+    await btn.waitFor({ state: "visible", timeout: 10000 });
+    await page.waitForTimeout(1500);
+    const pre = await page.evaluate(() => ({ dot: document.querySelectorAll(".maplibregl-user-location-dot").length, calls: window.__geoCalls }));
+    check(pre.dot === 0 && pre.calls === 0, `full comfort map at ${label}: no dot and no location asked for before the tap (${pre.calls} calls)`);
+    if (ctxOpts.hasTouch) await btn.tap(); else await btn.click();
+    const asked = await page.waitForFunction(() => window.__geoCalls > 0, null, { timeout: 10000 }).then(() => true).catch(() => false);
+    check(asked, `full comfort map at ${label}: the tap asks for the location`);
+    await ctx.close();
+  }
+
+  // the board's app view of the full map: another origin, sandboxed, allowing only the microphone
   const ctx =await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, geolocation: CITY_HALL, permissions: ["geolocation"] });
   const page = await ctx.newPage();
   const consoleErrors = []; page.on("console", (msg) => { if (msg.type() === "error") consoleErrors.push(msg.text()); });

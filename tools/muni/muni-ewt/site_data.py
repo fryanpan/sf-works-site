@@ -763,6 +763,8 @@ def stop_pos(key, sid):
             break
     _pos[(key, sid)] = p
     return p
+# weekday periods, shared by the line pages' schedule gaps and their buses-an-hour chart (both below)
+SERVICE_MIDDAY, SERVICE_DAY, SERVICE_EVENING = range(10, 15), range(6, 20), range(20, 23)
 pos_rows, pos_left, heads, sched, feed_span, heat_rows, posdrop = {}, [], {}, {}, None, {}, {}  # posdrop: {(month, line): [stop-hours placed, left out]}
 if not os.path.exists(FEED):
     errors.append(f"no GTFS feed at {FEED}: run tools/muni/muni-gtfs.py")
@@ -811,19 +813,31 @@ else:
         pat = max(c.items(), key=lambda kv: (sum(kv[1].values()), kv[0]))  # most trips; ties broken by the pattern itself
         heads[key] = {"direction": dname.get(key, "").title(), "to": max(pat[1].items(), key=lambda kv: (kv[1], kv[0]))[0].replace("`", "'")}
     shapes = line_shapes()
-    # each clock hour's busiest stop of the line. A frequent line (freq_rule.py, SFMTA's line types) is judged by the gap
-    # in every hour it runs, so its gap hours are the weekday hours 5 am to 11 pm its busiest stop has a bus; a Connector
-    # or Owl line has none, and its type names it instead.
-    top = {}
+    # Each line's weekday gap at rush, midday and in the evening (Bryan rode the 24 at 10 am on a weekday, buses every
+    #   12 minutes, against a page that said every 9 all day). Counted as the buses-an-hour chart counts (busesPeak,
+    #   busesMidday, busesEvening below): a block is one stop, one direction and one clock hour with a timetabled
+    #   departure, and a period's buses an hour is the mean departures per block over its hours. Rush is the busiest
+    #   clock hour 6 am to 8 pm (SERVICE_DAY), midday 10 am to 3 pm (SERVICE_MIDDAY), evening 8 to 11 pm (SERVICE_EVENING),
+    #   midday and evening blank unless every one of their hours has buses. The gap is 60 over buses an hour, to the
+    #   minute. site/tests/muni-schedule-gap-test.mjs recomputes it from muni-schedule-counts.json (schedule_counts.py).
+    #   A frequent line (freq_rule.py, SFMTA's line types) is judged by the gap in every hour it runs, so its gap hours
+    #   are the weekday hours 5 am to 11 pm it has a bus; a Connector or Owl line has none, and its type names it instead.
+    blk, top = {}, {}
     for (rt, d, sid), ts in deps.items():
-        ts = sorted(ts)
-        t = top.setdefault(rt, {})
         n_h = {}
         for x in ts:
-            n_h[x // 3600] = n_h.get(x // 3600, 0) + 1
+            if x < 24 * 3600:
+                n_h[x // 3600] = n_h.get(x // 3600, 0) + 1
+        t, b = top.setdefault(rt, {}), blk.setdefault(rt, {})
         for h, n in n_h.items():
-            if h < 24:
-                t[h] = max(t.get(h, 0), n)
+            t[h] = max(t.get(h, 0), n)
+            b.setdefault(h, []).append(n)
+    def per_block(b, hrs, every=True):
+        if every and not all(b.get(h) for h in hrs):
+            return None
+        v = [n for h in hrs for n in b.get(h, ())]
+        return sum(v) / len(v) if v else None
+    gap_of = lambda v: int(60 / v + 0.5) if v else None  # noqa: E731
     for rt, hrs in sorted(top.items()):
         fh = {h for h in range(5, 23) if hrs.get(h)} if is_frequent(rt) else set()
         spans_ = []
@@ -832,12 +846,15 @@ else:
                 spans_[-1][1] = h + 1
             else:
                 spans_.append([h, h + 1])
-        cnt = sorted(hrs[h] for h in fh)
+        b = blk[rt]
+        rush = max((v for v in (per_block(b, [h]) for h in SERVICE_DAY) if v), default=None)
+        buses = {"rush": rush, "midday": per_block(b, SERVICE_MIDDAY), "evening": per_block(b, SERVICE_EVENING)}
         # daytime: minutes between buses at the line's busiest stop, 7am to 7pm, from the median hour the line runs in
         #   that span, frequent or not, for the overview's how-often-buses-come figure (Bryan, 2026-11-16, thread
         #   2aw0zfb68hnb: "some way to understand the expected wait time, not just the excess")
         day_ = sorted(hrs[h] for h in range(7, 19) if hrs.get(h))
-        sched[rt] = {"gapHours": spans_, "type": LINE_TYPES.get(REN_PY.get(rt, rt), {}).get("sfmta_type"), "gap": int(60 / cnt[len(cnt) // 2] + 0.5) if cnt else None,
+        sched[rt] = {"gapHours": spans_, "type": LINE_TYPES.get(REN_PY.get(rt, rt), {}).get("sfmta_type"),
+                     "gaps": {k: gap_of(v) for k, v in buses.items()} if fh else None,
                      "daytime": round(60 / day_[len(day_) // 2], 1) if day_ else None}
     del seqs, patterns, deps
     for m in sorted(set(us) & set(SPANS["max"])):
@@ -991,8 +1008,11 @@ for w, x in windows.items():
                                              for d in ("0", "1")} for r in x["lines"] if r["line"] not in CABLE}}
 for l in line_meta:
     line_meta[l]["schedule"] = sched.get(l)
-    if l in sched and sched[l]["gap"] is not None and not 1 <= sched[l]["gap"] <= 60:
-        errors.append(f"schedule {l}: gap {sched[l]['gap']} min outside 1 to 60")
+    for k, g in ((sched.get(l) or {}).get("gaps") or {}).items():
+        if g is not None and not 1 <= g <= 60:
+            errors.append(f"schedule {l}: {k} gap {g} min outside 1 to 60")
+    if l in sched and sched[l]["gapHours"] and not (sched[l]["gaps"] or {}).get("rush"):
+        errors.append(f"schedule {l}: a frequent line with no rush gap")
     if l in sched and is_frequent(l) == (sched[l]["type"] in ("Connector", "Owl")):
         errors.append(f"schedule {l}: SFMTA type {sched[l]['type']} against freq_rule.py")
 
@@ -1014,7 +1034,6 @@ for l in line_meta:
 # changes: SFMTA's service changes and new transit lanes on the line from data/muni-ewt/interventions.csv, dated from
 #   the first trend month on, linked only where the announcement is in service_change_pages.json (pages opened, with
 #   the date read). Approvals and "made permanent" rows are left out: nothing changed on the street that day.
-SERVICE_MIDDAY, SERVICE_DAY = range(10, 15), range(6, 20)
 SERVICE_CHECK = (("44", "2023-05", 12), ("44", "2023-07", 10))
 CHANGE_KINDS = {"service_increase", "service_cut", "route_change", "rail_opening", "transit_lane", "quick_build_package"}
 sfc_path = os.path.join(D, "optimizer", "sfmta_crowding.csv")
@@ -1030,7 +1049,6 @@ for r in csv.DictReader(open(sfc_path)):
 #   busesEvening, the weekday mean of 8 to 11pm (the clock hours 20 to 22, the optimizer's SCHED_WIN evening), and
 #   busesSat and busesSun, the mean of 10am to 3pm on Saturdays and Sundays, the weekday midday's hours. Each needs
 #   every one of its hours to have buses, as midday does.
-SERVICE_EVENING = range(20, 23)
 svc = {}
 for rt, m, dt_, h, v in con.execute(f"""SELECT {REN} r, month, daytype, CAST(hr AS INT) h, eb_per_block FROM read_csv('{ext}', header=true, types={{'route': 'VARCHAR'}})
         WHERE eb_per_block IS NOT NULL AND eb_per_block > 0""").fetchall():

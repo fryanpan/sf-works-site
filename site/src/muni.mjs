@@ -1080,18 +1080,19 @@ const clock = (h) => (h === 0 || h === 24 ? "midnight" : h === 12 ? "noon" : h <
 /**
  * One line saying whether a line is judged by the gap between buses or by the timetable (Bryan, 2026-11-10:
  * "Show somewhere what the scheduling target is. Is it by gap or specific times?"), from site_data.py's schedule: by
- * SFMTA's line types (freq_rule.py), a Connector or Owl line by the timetable, every other line by the gap, with the
- * weekday hours its busiest stop has a bus.
+ * SFMTA's line types (freq_rule.py), a Connector or Owl line by the timetable, every other line by the gap, with its
+ * weekday gap at rush, midday and in the evening, counted as the buses-an-hour chart counts them. A line with no
+ * evening service also names the hours it runs, as Bryan worded the 8BX's (2026-11-10): "between 7am–10am and 4pm–7pm".
  */
-// Returns one sentence per paragraph, in Bryan's wording from his page edit on the 8BX page (2026-11-10, thread
-// 1hhyom62onf6): "Scheduled for every 8 min between 7am–10am and 4pm–7pm on weekdays." / "At other hours, the 8BX is
-// scheduled by timetable".
 export function scheduleLine(s, line) {
   if (!s) return ["Not on SFMTA's current schedule."]; // a retired line (the KT): no hours to name
   if (s.type === "Connector" || s.type === "Owl") return [`The ${line} is ${s.type === "Owl" ? "an Owl" : "a Connector"} line, scheduled by timetable at all hours.`];
-  if (!s.gapHours?.length) return [`The ${line} is scheduled by gap.`];
-  const hrs = s.gapHours.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(" and ");
-  return [`Scheduled for every ${s.gap} min between ${hrs} on weekdays.`];
+  const g = s.gaps || {};
+  if (!s.gapHours?.length || !g.rush) return [`The ${line} is scheduled by gap.`];
+  const parts = [`${g.rush} min at rush`, g.midday && `${g.midday} midday`, g.evening && `${g.evening} in the evening`].filter(Boolean);
+  const list = parts.length > 2 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts.join(" and ");
+  const hrs = g.evening ? "" : `, ${s.gapHours.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(" and ")}`;
+  return [`Scheduled every ${list} on weekdays${hrs}.`];
 }
 
 // ---- Notes under figures -------------------------------------------------------

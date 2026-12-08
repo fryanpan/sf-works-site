@@ -124,7 +124,8 @@ try {
   }
 
   // the story, as the board draws it
-  for (const [w, h] of [[1366, 768], [390, 844]]) {
+  // 720: a board story laid out wide in a frame the map alone would call a phone
+  for (const [w, h] of [[1366, 768], [720, 900], [390, 844]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -162,7 +163,8 @@ try {
       const seen = await frame().evaluate((rc) => {
         const map = document.querySelector(".cct-map").sfGL, k = document.querySelector(".cct-key").getBoundingClientRect();
         const ids = ["cc", "cc-dest", "cc-lines"].filter((id) => map.getLayoutProperty(id, "visibility") !== "none");
-        const fs = map.queryRenderedFeatures({ layers: ids }), hit = fs.filter((f) => { const p = map.project(f.geometry.type === "Point" ? f.geometry.coordinates : f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)]); return p.x > rc[0] && p.x < rc[2] && p.y > rc[1] && p.y < rc[3]; });
+        // what the step is about: on the dest layer the bubbles that print their riders, elsewhere everything drawn
+        const fs = map.queryRenderedFeatures({ layers: ids }).filter((f) => !ids.includes("cc-dest") || f.properties.n >= 150), hit = fs.filter((f) => { const p = map.project(f.geometry.type === "Point" ? f.geometry.coordinates : f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)]); return p.x > rc[0] && p.x < rc[2] && p.y > rc[1] && p.y < rc[3]; });
         return { key: !(k.right <= rc[0] || k.left >= rc[2] || k.bottom <= rc[1] || k.top >= rc[3]), covered: hit.length, total: fs.length,
           flow: map.getLayoutProperty("cc-flow", "visibility") !== "none" ? map.queryRenderedFeatures({ layers: ["cc-flow"] }).length : 0 };
       }, lay.rect);

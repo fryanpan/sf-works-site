@@ -83,10 +83,13 @@ export function greyReason(r, measure, few, cover, floor) {
  * destination's bubble so the bubble and its label stay clear. `center` is [lon, lat]; `outline` the district's rings;
  * `dests` [[hood index, riders]] biggest first; `hoods` tripsData()'s hoods ([name, [lon, lat], ...]). Returns a
  * FeatureCollection: a LineString shaft and a Polygon head per arrow, each with `n` (riders) and `w` (its line width in
- * pixels, 1 to 4.5 by the square root of riders against the biggest flow), the head flagged `head: 1`. The page's
+ * pixels, 1 to 4.5 by the square root of riders against the biggest flow), the head flagged `head: 1`. `zoom` is the
+ * camera's, so the arrows stop at the bubbles' edge as drawn (12.8, a district and its destinations, when left out). The page's
  * script runs this same function, so it is written without outside names. */
-export function flowArrows(center, outline, dests, hoods, min, max) {
-  var M = 111320, k = Math.cos(center[1] * Math.PI / 180);
+export function flowArrows(center, outline, dests, hoods, min, max, zoom) {
+  var M = 111320, k = Math.cos(center[1] * Math.PI / 180), z = zoom == null ? 12.8 : zoom;
+  // metres a pixel at that zoom (MapLibre's 512 px tiles), and the bubbles' radius in pixels a root rider (the cc-dest layer's R)
+  var mpp = 78271.52 * k / Math.pow(2, z), rpx = Math.min(1.3, Math.max(0.3, 0.3 + 0.25 * (z - 10)));
   var xy = function (p) { return [(p[0] - center[0]) * M * k, (p[1] - center[1]) * M]; };
   var ll = function (q) { return [center[0] + q[0] / (M * k), center[1] + q[1] / M]; };
   var inside = function (p) {
@@ -99,22 +102,20 @@ export function flowArrows(center, outline, dests, hoods, min, max) {
     });
     return c;
   };
-  var pick = (dests || []).filter(function (x) { return x[1] >= min && hoods[x[0]] && !inside(hoods[x[0]][1]); }).slice(0, max);
+  var far = function (x) { var e = xy(hoods[x[0]][1]); return Math.hypot(e[0], e[1]) >= 400; };
+  var pick = (dests || []).filter(function (x) { return x[1] >= min && hoods[x[0]] && !inside(hoods[x[0]][1]) && far(x); }).slice(0, max);
   var top = pick.length ? pick[0][1] : 1, out = [];
   pick.forEach(function (x) {
     var n = x[1], w = Math.round(10 * (1 + 3.5 * Math.sqrt(n / top))) / 10, e = xy(hoods[x[0]][1]);
-    var len = Math.hypot(e[0], e[1]);
-    if (len < 400) return;
     // a quadratic curve bowing a sixth of its length to the right of the straight line
     var c = [e[0] / 2 + e[1] / 6, e[1] / 2 - e[0] / 6], pts = [];
     for (var i = 0; i <= 32; i++) {
       var t = i / 32, u = 1 - t;
       pts.push([2 * u * t * c[0] + t * t * e[0], 2 * u * t * c[1] + t * t * e[1]]);
     }
-    // cut where the bubble's edge sits at the story's usual zoom (about 12.8 for a district and its destinations, where
-    // the bubble's radius is a pixel a root rider and a pixel is about 18 m), less a little air; the head takes the
-    // last stretch
-    var gap = 18 * Math.sqrt(n) + 50, head = 110 + 12 * w * w, total = 0, cum = [0];
+    // cut at the bubble's edge at the camera's zoom, with 3 px of air; the head, 6 px and more for a wider line, takes
+    // the last stretch
+    var gap = (rpx * Math.sqrt(n) + 3) * mpp, head = (6 + 0.67 * w * w) * mpp, total = 0, cum = [0];
     for (var a = 1; a < pts.length; a++) { total += Math.hypot(pts[a][0] - pts[a - 1][0], pts[a][1] - pts[a - 1][1]); cum.push(total); }
     var at = function (d) {
       for (var b = 1; b < pts.length; b++) if (cum[b] >= d) {
@@ -320,8 +321,8 @@ html.cc-story.cc-key-low .cct-key { top: auto; bottom: 12px; }
 html.cc-story .cct-key { position: absolute; z-index: 4; top: 12px; right: 12px; width: 250px; box-sizing: border-box; padding: 8px 10px; margin: 0;
   background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 14px rgba(20,30,40,0.16); }
 @media (max-width: 760px) {
-  html.cc-story .cct-key { top: 8px; left: 8px; right: 8px; width: auto; padding: 5px 8px; font-size: 11.5px; }
-  html.cc-story .cct .map-title { display: none; }
+  html.cc-story:not(.cc-wide) .cct-key { top: 8px; left: 8px; right: 8px; width: auto; padding: 5px 8px; font-size: 11.5px; }
+  html.cc-story:not(.cc-wide) .cct .map-title { display: none; }
 }
 </style>`;
 
@@ -375,9 +376,9 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
     }) : [] };
   }
   // the light arrows from the district's middle to where its riders work, under the bubbles (flowArrows)
-  function flowFeatures() {
+  function flowFeatures(zoom) {
     var d = D.districts[S.district];
-    return d && d.center ? flowArrows(d.center, d.outline, d.dest, D.hoods, D.flow.min, D.flow.max) : { type: "FeatureCollection", features: [] };
+    return d && d.center ? flowArrows(d.center, d.outline, d.dest, D.hoods, D.flow.min, D.flow.max, zoom) : { type: "FeatureCollection", features: [] };
   }
   function lineFeatures() {
     var d = D.districts[S.district], L = D.lines, want = {}, sc = L[S.metric], col = S.metric === "ewt" ? 3 : 2, out = [];
@@ -444,7 +445,9 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
     if (!map || !map.sfReady) return Promise.resolve();
     map.getSource("cc").setData(areaFeatures());
     map.getSource("cc-dest").setData(destFeatures());
-    map.getSource("cc-flow").setData(S.layer === "dest" ? flowFeatures() : { type: "FeatureCollection", features: [] });
+    // the arrows stop at the bubbles' edge at the zoom the camera is about to fly to
+    var cam = S.layer === "dest" && opts.fit !== false ? map.cameraForBounds(boundsFor(), { padding: opts.padding || defPad() }) : null;
+    map.getSource("cc-flow").setData(S.layer === "dest" ? flowFeatures(cam && cam.zoom != null ? cam.zoom : map.getZoom()) : { type: "FeatureCollection", features: [] });
     map.getSource("cc-lines").setData(lineFeatures());
     var d = D.districts[S.district];
     map.getSource("cc-district").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: d && S.layer !== "areas" ? d.outline : [] } });
@@ -516,7 +519,10 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
     window.addEventListener("message", function (e) {
       var m = e.data;
       if (e.source !== window.parent || !m || m.type !== "sfworks:cc-state") return;
-      var n = ++seq, pd = m.pad || { top: 12, right: 12, bottom: 12, left: 12 }, phone = window.matchMedia("(max-width: 760px)").matches;
+      // a parent that sends the box's place (m.cover) has laid its story out wide, whatever this frame's own width, so
+      // the frame lays its key out wide too (cc-wide), not across the top as on a phone
+      var n = ++seq, pd = m.pad || { top: 12, right: 12, bottom: 12, left: 12 }, phone = !m.cover && window.matchMedia("(max-width: 760px)").matches;
+      root.classList.toggle("cc-wide", !!m.cover);
       root.style.setProperty("--cc-pad-l", phone ? "0px" : pd.left + "px");
       // the story's words box (m.cover, its place on this frame in pixels) may sit in a top corner: the title starts
       // past a box at the top left and ends before one at the top right, and the key drops to the bottom right

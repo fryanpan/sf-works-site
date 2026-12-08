@@ -53,7 +53,8 @@ function boxOf(state) {
   var st = Object.assign({}, state || {}), box = st.box;
   delete st.box;
   return { box: BOXES.indexOf(box) >= 0 ? box : "middle-left", state: st };
-}function boxPad(box, W, H, card, base, gap) {
+}
+function boxPad(box, W, H, card, base, gap) {
   var side = String(box).indexOf("right") >= 0 ? "right" : "left";
   var bySide = Object.assign({}, base);
   bySide[side] = Math.max(base[side], Math.round(side === "left" ? card.right + gap : W - card.left + gap));
@@ -63,6 +64,7 @@ function boxOf(state) {
   var room = function (p) { return Math.min(W - p.left - p.right, H - p.top - p.bottom); };
   return room(byEdge) > room(bySide) ? byEdge : bySide;
 }
+
 const CSS = `
 .ms { position: relative; margin: 16px 0; }
 .ms-graphic { position: sticky; top: var(--ms-top, 0px); height: var(--ms-h, 80vh); z-index: 0; background: #eef1f4; overflow: hidden; }

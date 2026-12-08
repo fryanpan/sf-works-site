@@ -104,7 +104,15 @@ check(Object.values(T.districts).every((d) => d.lines.length && d.dest.length &&
   });
   check(off.every((x) => x > 0.04), `every arrow is curved (${off.map((x) => x.toFixed(2))})`);
   // it stops short of the destination's bubble
-  check(heads.every((f) => { const e = T.hoods[d.dest.find((x) => x[1] === f.properties.n)[0]][1], tip = f.geometry.coordinates[0][0]; return Math.hypot(tip[0] - e[0], tip[1] - e[1]) > 0.002; }), "every arrow stops short of its bubble");
+  // it stops at its bubble's edge at the camera's zoom: about 3 px off the bubble's radius, at a district's 12.8 and a phone's 11.5
+  for (const z of [12.8, 11.5]) {
+    const mpp = 78271.52 * Math.cos(d.center[1] * Math.PI / 180) / 2 ** z, rpx = 0.3 + 0.25 * (z - 10);
+    const G = ct.flowArrows(d.center, d.outline, d.dest, T.hoods, T.flow.min, T.flow.max, z).features.filter((f) => f.properties.head);
+    const gaps = G.map((f) => { const e = T.hoods[d.dest.find((x) => x[1] === f.properties.n)[0]][1], tip = f.geometry.coordinates[0][0];
+      const m = Math.hypot((tip[0] - e[0]) * 111320 * Math.cos(e[1] * Math.PI / 180), (tip[1] - e[1]) * 111320);
+      return m / mpp - rpx * Math.sqrt(f.properties.n); });
+    check(G.length === heads.length && gaps.every((g) => g > 1 && g < 6), `at zoom ${z} every arrow stops just short of its bubble (${gaps.map((g) => g.toFixed(1))} px)`);
+  }
   // different directions: the arrows span more than a quarter turn
   const ang = shafts.map((f) => { const c = f.geometry.coordinates.at(-1); return Math.atan2(c[1] - d.center[1], c[0] - d.center[0]); });
   check(Math.max(...ang) - Math.min(...ang) > Math.PI / 2, "the arrows point in different directions");
@@ -112,7 +120,7 @@ check(Object.values(T.districts).every((d) => d.lines.length && d.dest.length &&
     "every district has a middle in the city and at least one arrow");
   check(T.districts["4"].center[0] > -122.52, `District 4's middle is in the Sunset, not the Farallones (${T.districts["4"].center})`);
   const S = ct.CROWDED_TRIPS_SCRIPT;
-  check(S.includes(ct.flowArrows.toString()) && /"cc-flow": "dest", "cc-flow-head": "dest"/.test(S) && /setData\(S\.layer === "dest" \? flowFeatures\(\)/.test(S),
+  check(S.includes(ct.flowArrows.toString()) && /"cc-flow": "dest", "cc-flow-head": "dest"/.test(S) && /setData\(S\.layer === "dest" \? flowFeatures\(/.test(S),
     "the page draws the arrows from the same function, on the dest layer only");
   check(S.indexOf('id: "cc-flow"') < S.indexOf('id: "cc-dest"') && /"line-color": "#7d8ea3", "line-opacity": 0\.6/.test(S), "the arrows are a calm grey under the bubbles");
 }

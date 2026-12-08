@@ -215,7 +215,7 @@ const STORY_SCRIPT = `<script>
     // On a phone a step's crash card would open under the step cards and hide its own buttons, so a phone leaves the
     // card for the reader to open by tapping a person.
     var phone = window.matchMedia("(max-width: 760px)").matches;
-    var stateOf = function (el) { var st = JSON.parse(el.getAttribute("data-state")); if (phone) delete st.crash; return st; };
+    var stateOf = function (el) { var st = JSON.parse(el.getAttribute("data-state")); delete st.box; if (phone) delete st.crash; return st; };
     var ctl = SafetyMap.create(stage.querySelector(".sm-story-map"), { lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes,
       dataUrl: boxes[0].getAttribute("data-data"), crashesUrl: boxes[0].getAttribute("data-crashes"), initial: stateOf(steps[0]), story: true, cooperative: true,
       cardHost: stage.querySelector(".sm-story-card") });

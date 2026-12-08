@@ -432,7 +432,7 @@
       });
     };
     // the page title names the place in view (Bryan, 2026-12-02: "Change it to 'from District <x>' when district is selected")
-    C.title = function () { return "Safe and Convenient Trips from " + (C.district ? "District " + C.district : "Each Community"); };
+    C.title = function () { return "Estimated Safe and Convenient Trips from " + (C.district ? "District " + C.district : "Each Community"); };
     // the Where picker with an × that clears it, the × always in the layout and only visible with a district picked, so
     // picking or clearing a district moves nothing. onChange(d) runs on either.
     C.wherePicker = function (sel, onChange) {

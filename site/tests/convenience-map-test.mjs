@@ -260,5 +260,30 @@ test("R28 every time of day the page offers has its data, and switching back res
   }
 });
 
+// Bryan, 2026-12-08, on Part 1.6 (thread dhkmnfu08b7h): "Please make sure all map titles for convenience map say
+// "Estimated Safe and Convenient Trips from Each Community"". A picked district takes the place of "Each Community"
+// (R16), so the title keeps its place and its "Estimated".
+const MAP_TITLE = "Estimated Safe and Convenient Trips from Each Community";
+const convPage = await import(path.join(ROOT, "site/src/pages/transportation-convenience-map.mjs"));
+test("R16 every convenience map title reads 'Estimated Safe and Convenient Trips from Each Community'", () => {
+  C.setDistrict(0);
+  assert.equal(C.title(), MAP_TITLE, "the core's title");
+  C.setDistrict(3);
+  assert.equal(C.title(), "Estimated Safe and Convenient Trips from District 3", "the core's title with a district");
+  C.setDistrict(0);
+  const files = ["tools/travel/convenience-map.html", "tools/travel/convenience-overview.html", "site/data/convenience-map/page.html",
+    "site/data/embeds/convenience-overview.html", "site/data/embeds/convenience-highlights.html"];
+  for (const t of files) {
+    const s = fs.readFileSync(path.join(ROOT, t), "utf8");
+    const h1 = /<h1 class="title" id="title">([^<]*)<\/h1>/.exec(s);
+    assert.equal(h1 && h1[1].trim(), MAP_TITLE, `${t}: the map's heading`);
+    assert.equal(/<title>([^<]*)<\/title>/.exec(s)?.[1], MAP_TITLE, `${t}: the page title`);
+  }
+  const page = String(convPage.render());
+  const h1 = /<h1 class="title" id="title">([^<]*)</.exec(page);
+  assert.equal(h1 && h1[1].trim(), MAP_TITLE, "the site page's map heading");
+  assert.ok(page.includes(`<title>${MAP_TITLE} (Draft)`) || page.includes(`<title>${MAP_TITLE} —`), "the site page's <title>");
+});
+
 console.log(failed ? `${failed} failed, ${n} passed` : `all ${n} passed`);
 process.exit(failed ? 1 : 0);

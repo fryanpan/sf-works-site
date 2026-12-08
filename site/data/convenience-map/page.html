@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Safe and Convenient Trips from Each Community</title>
+<title>Estimated Safe and Convenient Trips from Each Community</title>
 <!-- Written by tools/travel/convenience-map.py in sf-works-site; edit the template there, not this file. -->
 __MAP_HEAD__
 <style>
@@ -252,7 +252,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   </div>
   <div class="stage">
     <div class="stage-head">
-      <h1 class="title" id="title">Safe and Convenient Trips from Each Community</h1>
+      <h1 class="title" id="title">Estimated Safe and Convenient Trips from Each Community</h1>
       <p class="sub" id="sub">Estimated percent of residents who are free to choose not to drive.</p>
     </div>
     <div class="stage-body">
@@ -704,7 +704,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       });
     };
     // the page title names the place in view (Bryan, 2026-12-02: "Change it to 'from District <x>' when district is selected")
-    C.title = function () { return "Safe and Convenient Trips from " + (C.district ? "District " + C.district : "Each Community"); };
+    C.title = function () { return "Estimated Safe and Convenient Trips from " + (C.district ? "District " + C.district : "Each Community"); };
     // the Where picker with an × that clears it, the × always in the layout and only visible with a district picked, so
     // picking or clearing a district moves nothing. onChange(d) runs on either.
     C.wherePicker = function (sel, onChange) {

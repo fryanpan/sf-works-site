@@ -1,6 +1,6 @@
 # Convenience map: requirements
 
-The convenience map ("Safe and Convenient Trips from Each Community") shows, for each trip type and each populated census block, whether residents have a comfortable walk, bike ride or Muni trip that is competitive with driving. The builder is [`convenience-map.py`](convenience-map.py), the page logic is [`convenience-map-core.js`](convenience-map-core.js), and the pages are [`convenience-map.html`](convenience-map.html) and [`convenience-overview.html`](convenience-overview.html).
+The convenience map ("Estimated Safe and Convenient Trips from Each Community") shows, for each trip type and each populated census block, whether residents have a comfortable walk, bike ride or Muni trip that is competitive with driving. The builder is [`convenience-map.py`](convenience-map.py), the page logic is [`convenience-map-core.js`](convenience-map-core.js), and the pages are [`convenience-map.html`](convenience-map.html) and [`convenience-overview.html`](convenience-overview.html).
 
 Each requirement below quotes Bryan's ruling with its date. "Test" names the automated check: `py` is [`tests/test_convenience_map.py`](tests/test_convenience_map.py), which reads the builder and `out/convenience-map/map.json`, and `js` is [`../../site/tests/convenience-map-test.mjs`](../../site/tests/convenience-map-test.mjs), which runs the page logic over the site's data. Both run in CI. A requirement marked "review" is checked by eye.
 
@@ -92,8 +92,9 @@ Each requirement below quotes Bryan's ruling with its date. "Test" names the aut
 
 These are checked in review, at 1366 and 390 pixels wide.
 
-**R16. Title and districts.** "Safe and Convenient Trips from Each Community", which becomes "from District N" in the same place when a district is picked, with an × to clear it. Picking a district recounts every figure for that district and moves nothing else on the page.
+**R16. Title and districts.** "Estimated Safe and Convenient Trips from Each Community", which becomes "from District N" in the same place when a district is picked, with an × to clear it. Picking a district recounts every figure for that district and moves nothing else on the page.
 - 2026-12-02: "Safe and Convenient Trips in Each Community". Then: "Please design the UX so it remains stable. When I choose a district, the whole page shouldn't shift. Keep the title the same. By Default "Safe and Convenient Trips from Each Community" is the title. Change it to "from District <x>" when district is selected and no need to provide a back arrow for district selection -- it's clear enough how to go back in the filter. Put an x in the filter for quickly clearing it." "Please make it possible to focus on specific districts too."
+- 2026-12-08, on Part 1.6: "Please make sure all map titles for convenience map say 'Estimated Safe and Convenient Trips from Each Community'".
 
 **R17. The share line reads "N% of residents free to not drive"** ("of commuters" for work, "of students" for high school).
 - 2026-12-02, his edit: "**24%** of residents free to not drive".

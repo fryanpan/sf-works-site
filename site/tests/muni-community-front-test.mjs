@@ -7,8 +7,9 @@
 //   - every section id the front page had before sits on the performance page, and an old link to one (or with the old
 //     ?days= period) goes on there, keeping its hash and query;
 //   - the breadcrumb's menu lists the performance page;
-//   - the figures in the headings and charts are the data's: ridership and satisfaction from muni.json, who can go
-//     without a car or a bike from the convenience map's data, riders' figures from muni-crowded-commutes.json, with a
+//   - the commute access section is gone (Bryan, 2026-12-08: "too speculative");
+//   - the figures in the headings and charts are the data's: ridership and satisfaction from muni.json, who can get to
+//     school without a car or a bike from the convenience map's data, riders' figures from muni-crowded-commutes.json, with a
 //     district left out where Who Rides Crowded Buses leaves it out.
 //
 //   node site/tests/muni-community-front-test.mjs
@@ -29,7 +30,7 @@ const fmt = (n) => Math.round(n).toLocaleString("en-US");
 let n = 0; const ok = (m) => { n++; console.log(`ok   ${m}`); };
 
 // ---- order --------------------------------------------------------------------------------------------------------
-const ORDER = ["ridership", "riders-by-day", "satisfaction", "satisfaction-trend", "key-trips", "commute", "commute-access", "commute-riders", "school", "school-access", "school-riders"];
+const ORDER = ["ridership", "riders-by-day", "satisfaction", "satisfaction-trend", "key-trips", "commute", "commute-riders", "school", "school-access", "school-riders"];
 const at = (id) => { const i = html.search(new RegExp(`<h[234][^>]* id="${id}"`)); assert.ok(i >= 0, `no heading id="${id}" on the front page`); return i; };
 ORDER.reduce((prev, id) => { const i = at(id); assert.ok(i > prev, `"${id}" should come after the section before it`); return i; }, -1);
 assert.match(html.slice(at("ridership"), at("ridership") + 200), />Ridership</);
@@ -84,12 +85,11 @@ const M = J("muni.json");
   // who can go without a car or a bike: the convenience map's own figures with Muni and Walk picked
   const { withoutBike } = await import(path.join(ROOT, "site", "src", "convenience-map", "story.mjs"));
   const W = withoutBike();
-  const [wn, wof] = W.city.work;
-  assert.ok(wn > 0 && wn < wof, "some but not all commuters have a Muni or walking commute");
-  const sh = (d) => d.work[0] / d.work[1];
-  const hi = W.districts.reduce((a, b) => (sh(b) > sh(a) ? b : a)), lo = W.districts.reduce((a, b) => (sh(b) < sh(a) ? b : a));
-  assert.match(html, new RegExp(`id="commute-access">Without a bike, District ${hi.d} commuters are likeliest[^<]*District ${lo.d}'s least<`));
-  assert.ok(html.includes(`All of SF ${fmt(wn)} (${Math.round((100 * wn) / wof)}%)`), "the city's commute access is the chart's top row");
+  // Bryan, 2026-12-08, on the commute access section: "too speculative, and I like that the rest of the muni dashboard
+  // is not modeled, it's mostly based on reality." So it's gone: no heading, no chart, no claim in the page's lines.
+  assert.doesNotMatch(html, /id="commute-access"/, "the commute access section should be gone");
+  assert.doesNotMatch(html, /Commuters with a competitive trip|commuters are likeliest/, "the commute access chart and heading should be gone");
+  assert.doesNotMatch(html, /SF commuters can get to work by Muni or on foot/, "the page description shouldn't carry the commute access figure");
   // the bike makes a difference: picking every mode gives at least as many
   const { figures } = await import(path.join(ROOT, "site", "src", "convenience-map", "story.mjs"));
   const F = figures();
@@ -97,15 +97,10 @@ const M = J("muni.json");
     assert.equal(F[`${k}_muniwalk_n`], W.city[k][0], `${k}: the city figure matches the map's Muni and Walk view`);
     assert.ok(F[`${k}_n`] >= W.city[k][0], `${k}: adding the bike can't lower the count`);
   }
-  // each district's row in the commute chart prints its count and share
-  for (const d of W.districts) {
-    const [dn, dof] = d.work;
-    assert.ok(html.includes(`District ${d.d} ${fmt(dn)} (${Math.round((100 * dn) / dof)}%)`), `District ${d.d}: commute access ${fmt(dn)} missing from the chart`);
-  }
   const share = (k) => W.city[k][0] / W.city[k][1];
   const hard = ["elementary", "middle", "high"].reduce((a, b) => (share(b) < share(a) ? b : a));
   assert.match(html, new RegExp(`id="school-access">${hard[0].toUpperCase()}${hard.slice(1)} school is the hardest`, "i"));
-  ok(`commute access (${fmt(wn)} of ${fmt(wof)}) and school access (${hard} hardest) are the convenience map's figures`);
+  ok(`the commute access section is gone, and school access (${hard} hardest) is the convenience map's figures`);
 }
 {
   // riders: Who Rides Crowded Buses' figures by district, left out where that map greys them

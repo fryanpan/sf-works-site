@@ -25,7 +25,7 @@ export const path = "/transportation/muni";
 export const file = "transportation/muni/index.html";
 // Published as a draft, kept out of the sitemap and every list (src/muni.mjs DRAFT_NOTE).
 export const sitemap = false;
-export const listing = { draft: true, title: "Muni Performance Dashboard", line: "Who rides, how they rate it, and who can get to work and school by Muni.", parent: "section", order: 3, pages: PAGES, crumb: "Muni" }; // Bryan, 2026-11-16: "Breadcrumbs should just be Muni"
+export const listing = { draft: true, title: "Muni Performance Dashboard", line: "Who rides, how they rate it, and how riders' trips to work and school go.", parent: "section", order: 3, pages: PAGES, crumb: "Muni" }; // Bryan, 2026-11-16: "Breadcrumbs should just be Muni"
 // The date the lists show beside this page: the one in its "Data updated" line (src/page-dates.mjs).
 export const dataUpdated = DATA_READ_ISO;
 
@@ -62,18 +62,9 @@ export function figures() {
   return { ridership: ridership(), acc, commute: riders("commute", cc), school: riders("school", cc), cc };
 }
 
-/** The commute access heading: the districts with the most and fewest commuters, by share, who can go by Muni or on
- * foot about as fast as driving. The city's figure is the chart's top row, so the heading doesn't repeat it. */
-export function accessHead(A) {
-  const ds = A.slice(1), sh = (r) => r.work[0] / r.work[1];
-  const hi = ds.reduce((a, b) => (sh(b) > sh(a) ? b : a)), lo = ds.reduce((a, b) => (sh(b) < sh(a) ? b : a));
-  return `Without a bike, ${hi.label} commuters are likeliest to have a commute by Muni or on foot that competes with driving, ${lo.label}'s least`;
-}
-
 export function render() {
   const F = figures();
-  const R = F.ridership, A = F.acc, city = A[0];
-  const [wn, wof] = city.work;
+  const R = F.ridership, A = F.acc;
   const hard = hardestSchool(A);
   const cityC = F.commute[0], cityS = F.school[0];
 
@@ -87,7 +78,7 @@ export function render() {
   const body = `${OLD_LINKS}${CSS}${COMMUNITY_CSS}
 <h1>Muni Performance Dashboard ${EARLY_PREVIEW}</h1>
 ${DRAFT_NOTE}
-<p class="dek">How Muni serves each part of the city: who rides, how they rate it, and who can get to work and school without a car.</p>
+<p class="dek">How Muni serves each part of the city: who rides, how they rate it, how commuters' Muni trips go, and who can get to school without a car.</p>
 ${LINKS_HTML}
 
 <h2 id="ridership">Ridership</h2>
@@ -103,24 +94,14 @@ ${cite("Riders", "riders", [SRC_RIDERS_SYS, SRC_RIDERS])}
 ${cite("Satisfaction", "satisfaction", [SRC_SAT])}
 
 <h2 id="key-trips">Key Trips</h2>
-<h3 class="sec" id="commute">Commute</h3>
-<h4 class="sub" id="commute-access">${esc(accessHead(A))}</h4>
-<p>We time each SF resident's trip to their own job (${SRC_LODES}) by Muni and on foot, on streets most people find comfortable to walk, against the same trip by car. A trip counts when it takes at most 1.5 times the drive (<a href="${CONV}about/">how we time trips</a>).</p>
-<figure class="muni-fig">${both((W) => columns(A, [peopleCol("Commuters with a competitive trip", (r) => r.work[0], (r) => r.work[1])], W, { label: "Commuters with a Muni or walking commute within 1.5 times the drive" }))}</figure>
-${cite("Commute access", "commute-access", [SRC_CONV, SRC_LODES])}
-
+<h3 class="sec" id="commute">Commutes Within the City</h3>
 <h4 class="sub" id="commute-riders">${esc(ridersHead(F.commute, "commuters"))}</h4>
 <p>We route each transit commuter's 8 AM trip to work on Muni and the trip home, then read ${SRC_511} for those buses from ${esc(dayRange(F.cc.crowd.first, F.cc.crowd.last))}. Crowded is standing room or fuller; extra wait is how much longer riders wait than the timetable promises.</p>
 <figure class="muni-fig">${both((W) => columns(F.commute, riderCols("Transit commuters"), W, { label: "Transit commuters' Muni trips" }))}</figure>
 ${cite("Commuters' trips", "commute-riders", [SRC_CROWD, SRC_LODES])}
 <p class="key-line">Each neighborhood is on the <a href="${CROWD}">Who Rides Crowded Buses map</a>.</p>
 
-<h3 class="sec" id="school">School</h3>
-<h4 class="sub" id="school-access">${esc(hard[1])} school is the hardest school trip to make by Muni or on foot</h4>
-<p>For elementary and middle school we time every resident's trip to the nearest public school; for high school, SFUSD students' trips to the schools they attend (${SRC_SFUSD}). By Muni or on foot on comfortable streets, a trip counts when it takes at most 1.5 times the drive, or twice for high school.</p>
-<figure class="muni-fig">${both((W) => columns(A, SCHOOL_KINDS.map(([k, name, who]) => peopleCol(`${name}, ${who}`, (r) => r[k][0], (r) => r[k][1])), W, { label: "People with a Muni or walking school trip that competes with driving" }))}</figure>
-${cite("School access", "school-access", [SRC_CONV, SRC_SFUSD])}
-
+<h3 class="sec" id="school">Riding to High School</h3>
 <h4 class="sub" id="school-riders">${esc(ridersHead(F.school, "high schoolers"))}</h4>
 <p>SFUSD high schoolers whose fastest trip to school is on Muni, routed to the morning bell and home at the afternoon bell, with ${SRC_511} at those times. We don't have elementary and middle school riders' trips.</p>
 <figure class="muni-fig">${both((W) => columns(F.school, riderCols("High schoolers on Muni"), W, { label: "SFUSD high schoolers' Muni trips" }))}</figure>
@@ -128,7 +109,7 @@ ${cite("Students' trips", "school-riders", [SRC_CROWD, SRC_SFUSD])}
 `;
   return page({
     title: "Muni Performance Dashboard",
-    description: `Muni carries ${roundK(R.now)} riders a weekday. Without a bike, ${roundK(wn)} of ${roundK(wof)} SF commuters can get to work by Muni or on foot about as fast as driving.`,
+    description: `Muni carries ${roundK(R.now)} riders a weekday. Who rides, how they rate it, and how riders' trips to work and school go.`,
     path,
     body,
     sourcesNote: "",

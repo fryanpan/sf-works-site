@@ -380,7 +380,12 @@ Another note.^[Only one paragraph.]
 // here. A published draft (`status: published` with `draft: true`) is built for sf-works.org, unlisted but public, so a
 // story marked that way went out before anyone had seen it, as the convenience story did on 2026-12-06.
 {
-  const PUBLISHED_STORIES = new Set([]);
+  // Bryan, 2026-12-07: "Please publish everything we have even if we're still editing".
+  const PUBLISHED_STORIES = new Set([
+    "transportation/safer-streets-whitepaper/part-1/comfort.mdx",
+    "transportation/safer-streets-whitepaper/part-1/transit.mdx",
+    "transportation/safer-streets-whitepaper/part-1/convenience-map.mdx",
+  ]);
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   const content = path.join(ROOT, "site", "content");
   const stories = walk(content).filter((f) => /\.mdx?$/.test(f) && fs.readFileSync(f, "utf8").includes("<MapStory"));

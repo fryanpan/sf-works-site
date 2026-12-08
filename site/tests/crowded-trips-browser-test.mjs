@@ -5,8 +5,8 @@
 // create a story around it".
 //
 // The explorable map, at 1366 by 768 and 390 by 844:
-//   - it opens on Commutes and crowded minutes, and each bubble prints its area's figure (the Outer Richmond's 26.8);
-//   - the measure control switches the field the bubbles print and shade (72% on share, 2.3 on excess wait), and the
+//   - it opens on Commutes and crowded minutes, and each bubble prints its area's figure (the Outer Richmond's 31.1);
+//   - the measure control switches the field the bubbles print and shade (81% on share, 2.3 on excess wait), and the
 //     group control switches to school trips (the Portola's 27.5 crowded minutes), each in the address;
 //   - on a phone the key sits above the map, covering none of it.
 // The story, at 1366 by 768 and 390 by 844, as the board draws it (a stand-in board, as in
@@ -101,12 +101,12 @@ try {
     if (!drew) { console.log(errors.join("\n")); await page.close(); continue; }
     let v = await page.evaluate(VIEW, NAMES);
     check(v.group === "commute" && v.measure === "crowd", `${w}: opens on Commutes and crowded minutes (${v.group}, ${v.measure})`);
-    check(v.label["Outer Richmond"] === "26.8", `${w}: the Outer Richmond's bubble prints its 26.8 crowded minutes (${v.label["Outer Richmond"]})`);
-    check(/Citywide/.test(v.city) && /8\.8 minutes a day/.test(v.city), `${w}: the map's title gives the city's 8.8 crowded minutes (${v.city})`);
+    check(v.label["Outer Richmond"] === "31.1", `${w}: the Outer Richmond's bubble prints its 31.1 crowded minutes (${v.label["Outer Richmond"]})`);
+    check(/Citywide/.test(v.city) && /10\.2 minutes a day/.test(v.city), `${w}: the map's title gives the city's 10.2 crowded minutes (${v.city})`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `map-${w}.png`) });
     const click = async (sel) => { await page.click(sel); await page.waitForTimeout(400); return page.evaluate(VIEW, NAMES); };
     v = await click('.cct-measure button[data-v="share"]');
-    check(v.measure === "share" && v.label["Outer Richmond"] === "72%" && /Share on a crowded ride/.test(v.key), `${w}: Share switches the field: Outer Richmond 72% (${v.label["Outer Richmond"]})`);
+    check(v.measure === "share" && v.label["Outer Richmond"] === "81%" && /Share on a crowded ride/.test(v.key), `${w}: Share switches the field: Outer Richmond 81% (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="ewt"]');
     check(v.measure === "ewt" && v.label["Outer Richmond"] === "2.3" && /Excess wait/.test(v.key), `${w}: Excess wait switches the field: Outer Richmond 2.3 (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="crowd"]');

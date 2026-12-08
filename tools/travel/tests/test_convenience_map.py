@@ -663,6 +663,10 @@ class BikeRealism(unittest.TestCase):
         self.assertAlmostEqual(CM.best_share([tl, walk], 10.0, "grocery"), 0.58)
 
     def test_route_comfort_is_its_worst_edge(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy (not in CI)")
         import numpy as np
         # a chain 0 -> 1 -> 2 -> 3 found by a search rooted at 0, its edges at 80%, 42% and 90%
         pred = np.array([-9999, 0, 1, 2])
@@ -686,6 +690,10 @@ class BikeRealism(unittest.TestCase):
         self.assertTrue(CM.BIKE_HILLS)
 
     def test_two_signals_and_a_stop_sign(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy (not in CI)")
         # a straight street of four blocks, corners 0 to 4: signals at corners 1 and 2, a stop sign facing block 2
         # at corner 3. A ride from corner 0 to corner 4 waits at both signals and the stop; a walk waits only at the
         # signals. The street is the busier one at every corner, so each signal is its main-street green.

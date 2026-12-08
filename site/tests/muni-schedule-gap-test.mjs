@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Tests that each frequent Muni line's page states the weekday gaps its timetable gives, at rush, midday and in the
-// evening. Bryan rode the 24 at about 10 am on a weekday (2026-12-08) and buses came every 12 minutes, while the
+// evening. A rider on the 24 at about 10 am on a weekday (2026-12-08) saw buses every 12 minutes, while the
 // page said "Scheduled for every 9 min between 5am–11pm on weekdays": one gap for the whole day, from the busiest stop.
 //
 // The expected gaps are recomputed here from the raw timetable counts in site/data/muni-schedule-counts.json
@@ -22,6 +22,8 @@ import { ROOT } from "../scripts/lib/repo.mjs";
 const { data, scheduleLine } = await import(path.join(ROOT, "site", "src", "muni.mjs"));
 const counts = JSON.parse(fs.readFileSync(path.join(ROOT, "site", "data", "muni-schedule-counts.json"), "utf8"));
 const H0 = counts.hours[0];
+// the counts and muni.json must come from the same SFMTA feed, or every mismatch below is really a stale file
+assert.deepEqual(counts.feed, data.about.schedule, "muni-schedule-counts.json and muni.json read different GTFS feeds: rerun schedule_counts.py and site_data.py");
 const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
 const PERIODS = { rush: range(6, 20), midday: range(10, 15), evening: range(20, 23) };
 
@@ -78,7 +80,7 @@ for (const line of frequent) {
     else if (Math.abs(got[k] - exact) > 1) fails.push(`the ${line}: states ${got[k]} min at ${k}, timetable gives ${exact.toFixed(1)} min ("${text}")`);
   }
 }
-// Bryan's ride: the 24 came every 12 minutes at 10 am, so its page can't say less than 11 midday
+// the rider's report: the 24 came every 12 minutes at 10 am, so its page can't say less than 11 midday
 if (!(said["24"]?.midday >= 11)) fails.push(`the 24: states ${said["24"]?.midday} min midday, want 11 or more`);
 assert.ok(!fails.length, `${fails.length} stated gaps off the timetable:\n  ${fails.join("\n  ")}`);
 console.log(`muni-schedule-gap-test: ok (${frequent.length} frequent lines)`);

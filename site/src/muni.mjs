@@ -1081,7 +1081,7 @@ const clock = (h) => (h === 0 || h === 24 ? "midnight" : h === 12 ? "noon" : h <
  * One line saying whether a line is judged by the gap between buses or by the timetable (Bryan, 2026-11-10:
  * "Show somewhere what the scheduling target is. Is it by gap or specific times?"), from site_data.py's schedule: by
  * SFMTA's line types (freq_rule.py), a Connector or Owl line by the timetable, every other line by the gap, with its
- * weekday gap at rush, midday and in the evening, counted as the buses-an-hour chart counts them. A line with no
+ * weekday gap at rush, midday and in the evening, counted as the buses-an-hour chart counts them. A line without midday or
  * evening service also names the hours it runs, as Bryan worded the 8BX's (2026-11-10): "between 7am–10am and 4pm–7pm".
  */
 export function scheduleLine(s, line) {
@@ -1091,7 +1091,7 @@ export function scheduleLine(s, line) {
   if (!s.gapHours?.length || !g.rush) return [`The ${line} is scheduled by gap.`];
   const parts = [`${g.rush} min at rush`, g.midday && `${g.midday} midday`, g.evening && `${g.evening} in the evening`].filter(Boolean);
   const list = parts.length > 2 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts.join(" and ");
-  const hrs = g.evening ? "" : `, ${s.gapHours.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(" and ")}`;
+  const hrs = g.midday && g.evening ? "" : `, ${s.gapHours.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(" and ")}`;
   return [`Scheduled every ${list} on weekdays${hrs}.`];
 }
 

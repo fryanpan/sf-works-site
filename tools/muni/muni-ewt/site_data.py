@@ -813,8 +813,8 @@ else:
         pat = max(c.items(), key=lambda kv: (sum(kv[1].values()), kv[0]))  # most trips; ties broken by the pattern itself
         heads[key] = {"direction": dname.get(key, "").title(), "to": max(pat[1].items(), key=lambda kv: (kv[1], kv[0]))[0].replace("`", "'")}
     shapes = line_shapes()
-    # Each line's weekday gap at rush, midday and in the evening (Bryan rode the 24 at 10 am on a weekday, buses every
-    #   12 minutes, against a page that said every 9 all day). Counted as the buses-an-hour chart counts (busesPeak,
+    # Each line's weekday gap at rush, midday and in the evening (a rider on the 24 at 10 am on a weekday saw buses
+    #   every 12 minutes, against a page that said every 9 all day). Counted as the buses-an-hour chart counts (busesPeak,
     #   busesMidday, busesEvening below): a block is one stop, one direction and one clock hour with a timetabled
     #   departure, and a period's buses an hour is the mean departures per block over its hours. Rush is the busiest
     #   clock hour 6 am to 8 pm (SERVICE_DAY), midday 10 am to 3 pm (SERVICE_MIDDAY), evening 8 to 11 pm (SERVICE_EVENING),

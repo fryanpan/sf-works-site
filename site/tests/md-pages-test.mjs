@@ -245,6 +245,8 @@ ${chart}
 
 ::scratch{block="intro-vmt"}
 
+::scratch{block="intro-vmt" wide}
+
 ![A picture](images/pic.png)
 
 | A | B |
@@ -260,6 +262,9 @@ Another note.^[Only one paragraph.]
   assert.equal((html.match(/<figure class="md-chart">/g) || []).length, 3);
   assert.equal((html.match(/<svg\b/g) || []).length >= 3, true);
   assert.match(html, /<div class="chart-stack" role="group" aria-label="Two charts">/);
+  // a wide frame (Part 1's Rush-Hour Traffic map) is the same frame with the wide class, never left as raw text
+  assert.match(html, /<iframe class="md-embed wide" src="[^"]*intro-vmt\/\?block=intro-vmt"/);
+  assert.match(html, /<iframe class="md-embed" src="[^"]*intro-vmt\/\?block=intro-vmt"/);
   for (const raw of ["<PlotChart", "<Carousel", "import Carousel", "::scratch", "^[", "¶"]) assert.ok(!html.includes(raw), `raw ${raw} leaked`);
   assert.match(html, /<iframe class="md-embed" src="\/embed\/figures\/intro-vmt\/\?block=intro-vmt"/);
   assert.match(html, /<img src="\/w\/images\/pic\.png" alt="A picture">/);

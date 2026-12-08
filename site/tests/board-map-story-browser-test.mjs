@@ -312,7 +312,8 @@ try {
         map.on("render", () => {
           gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
           let n = 0;
-          for (let y = 4; y < H; y += 12) for (let x = 4; x < W; x += 12) {
+          // a 6 px grid: walking draws the corners alone, small dots a coarser grid can miss at city zoom
+          for (let y = 3; y < H; y += 6) for (let x = 3; x < W; x += 6) {
             const i = (y * W + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
             if (Math.max(r, g, b) - Math.min(r, g, b) > 60) n++;
           }

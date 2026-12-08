@@ -158,6 +158,11 @@ async function rendered(page, layers) {
     return map.queryRenderedFeatures({ layers: ids }).length;
   }, layers);
 }
+// the same, waiting up to 6 s for the features to draw (a phone draws the picked block and its route a beat later)
+async function renderedSoon(page, layers) {
+  for (let k = 0; k < 12; k++) { const n = await rendered(page, layers); if (n > 0) return n; await page.waitForTimeout(500); }
+  return 0;
+}
 async function tapAt(page, prof, pt) { if (prof.touch) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y); }
 async function tapEl(page, prof, loc) { await loc.scrollIntoViewIfNeeded(); if (prof.touch) await loc.tap(); else await loc.click(); }
 const settle = (page, ms = 900) => page.waitForTimeout(ms);
@@ -187,10 +192,24 @@ async function routeView(browser, prof, dir, onlyKinds) {
     await page.selectOption("#kind", kind);
     await settle(page, 400);
     // on a phone the panel sits under the map, so the last kind's taps on its rows scrolled the map away: back to it
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const pt = await blockPoint(page, block);
+    // the map in view (on a phone the panel's summary sits above it, and a pick scrolls the panel into view), and the
+    // page at rest, since a smooth scroll the last kind started can still be moving it; then the block's point
+    const toMap = () => page.evaluate(() => document.getElementById("map").scrollIntoView({ block: "center", behavior: "instant" }));
+    await toMap();
+    let pt = await blockPoint(page, block);
+    for (let k = 0; pt && k < 10; k++) {
+      const y0 = await page.evaluate(() => scrollY);
+      await settle(page, 300);
+      const y1 = await page.evaluate(() => scrollY);
+      const inView = await page.evaluate((p) => p.y >= 0 && p.y < innerHeight && p.x >= 0 && p.x < innerWidth, pt);
+      if (y0 === y1 && inView) break;
+      await toMap();
+      pt = await blockPoint(page, block);
+    }
     check(pt, `${prof.label} ${kind}: block ${block} is on the map`);
     if (!pt) continue;
+    const hit = await page.evaluate((p) => { const e = document.elementFromPoint(p.x, p.y); return e ? e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.className && typeof e.className === "string" ? "." + e.className.split(" ")[0] : "") : "nothing"; }, pt);
+    check(/canvas/.test(hit), `${prof.label} ${kind}: the block's spot is the map's, not covered (${hit})`);
     await tapAt(page, prof, pt);
     await page.waitForFunction(() => /Census block/.test(document.getElementById("panel").innerText) && !/Loading the route/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
     await settle(page);
@@ -198,8 +217,8 @@ async function routeView(browser, prof, dir, onlyKinds) {
     check(/Census block/.test(panel), `${prof.label} ${kind}: the tap opens the block's panel`);
     check(!/didn't load|updated since/.test(panel), `${prof.label} ${kind}: the route loaded (${panel.replace(/\s+/g, " ").slice(0, 80)})`);
     // outlined, or, zoomed out to a spread trip's destinations where the outline is too small to draw, marked Home
-    check(await rendered(page, ["b-sel", "rt-home"]) > 0, `${prof.label} ${kind}: the tapped block is outlined or marked`);
-    check(await rendered(page, DEST_LAYERS) > 0, `${prof.label} ${kind}: the trip's destinations draw`);
+    check(await renderedSoon(page, ["b-sel", "rt-home"]) > 0, `${prof.label} ${kind}: the tapped block is outlined or marked`);
+    check(await renderedSoon(page, DEST_LAYERS) > 0, `${prof.label} ${kind}: the trip's destinations draw`);
     // Bryan, 2026-12-06, on the route panel: the old 70% rule's "No ride within 60 min on streets at least 70% of
     // people are comfortable on" goes ("Is this even still relevant? Remove."), and so does "Tap a mode to see its
     // route": each mode row is a button instead, with a chevron, a pointer, and the keyboard's focus ("add a clear
@@ -212,14 +231,8 @@ async function routeView(browser, prof, dir, onlyKinds) {
     }));
     for (const b of btns) check(b.role === "button" && b.focus && b.chev === "›" && b.cursor === "pointer", `${prof.label} ${kind}: the ${b.m} row is a focusable button with a chevron (${JSON.stringify(b)})`);
     if (kind !== "work" && kind !== "high") {
-      // every trip type from the block, with its share free to not drive, the map's own figure (Bryan, 2026-12-06:
-      // "Show what % of people are comfy with each trip type")
-      const ks = await page.$$eval("#panel table.kinds tr[data-kk]", (t) => t.map((x) => [x.dataset.kk, x.children[1].textContent]));
-      check(ks.length === kinds.length, `${prof.label} ${kind}: the panel lists every trip type (${ks.length} of ${kinds.length})`);
-      for (const [k, v] of ks) {
-        const want = CMC.cell(block, k) ? CMC.shareOf(block, k, "best") : null;
-        check(v === (want == null ? "—" : Math.round(100 * want) + "%"), `${prof.label} ${kind}: ${k} shows ${v}, the map's ${want}`);
-      }
+      // the per-trip-type table left the block panel on 2026-12-07 (one trip type at a time, picked in the Trip menu)
+      check(await page.$$eval("#panel table.kinds", (t) => t.length) === 0, `${prof.label} ${kind}: no per-trip-type table in the panel`);
       // the mode that works for the most of the block's people opens first, highlighted, its route drawn ("highlight
       // at first the mode that's convenient enough and works for the most people")
       const shown = await page.$eval("#panel tr.rt[data-rm]", (t) => t.dataset.rm).catch(() => null);
@@ -373,8 +386,8 @@ async function panelFills(browser, prof, path, query = "") {
 // every engine)
 async function gridLayout(browser) {
   const sizes = [
-    { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 6 },
-    { name: "tablet 1024x768", ctx: { viewport: { width: 1024, height: 768 } }, cols: 5 },
+    { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 5 },
+    { name: "tablet 1024x768", ctx: { viewport: { width: 1024, height: 768 } }, cols: 4 },
     // an iPad held sideways in Safari, its toolbar showing: the panel is shorter, the grid scrolls
     { name: "tablet 1024x690", ctx: { viewport: { width: 1024, height: 690 }, deviceScaleFactor: 2 }, cols: 5, scrolls: true },
     { name: "tablet 820x1180", ctx: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, cols: 5, stacked: true },
@@ -408,9 +421,9 @@ async function gridLayout(browser) {
     check(g.cards.some((c) => c.k === "laundry"), `${L}: the laundromat keeps its tile`);
     const wide = g.cards.filter((c) => !(c.h > c.w));
     check(!wide.length, `${L}: every tile is taller than wide (${wide.slice(0, 2).map((c) => c.k + " " + Math.round(c.w) + "x" + Math.round(c.h)).join(", ")})`);
-    const bad = g.cards.filter((c) => !/^[A-Z][A-Za-z &.]+ \(\d{1,3}%\)$/.test(c.label) || c.lines > 1 || c.cut);
-    check(!bad.length, `${L}: every tile reads "Name (NN%)" on one line, its name whole (${bad.slice(0, 3).map((c) => JSON.stringify(c.label)).join(", ")})`);
-    check(g.cards.some((c) => c.label.startsWith("Large parks (")) && g.cards.some((c) => c.label.startsWith("Work (")), `${L}: the tiles say "Work (NN%)" and "Large parks (NN%)"`);
+    const bad = g.cards.filter((c) => !/^[A-Z][A-Za-z &.]+ \(?\d{1,3}%\)?$/.test(c.label) || c.lines > 1 || c.cut);
+    check(!bad.length, `${L}: every tile reads "Name NN%" on one line, its name whole (${bad.slice(0, 3).map((c) => JSON.stringify(c.label)).join(", ")})`);
+    check(g.cards.some((c) => /^Large parks \(?\d/.test(c.label)) && g.cards.some((c) => /^Work \(?\d/.test(c.label)), `${L}: the tiles say "Work NN%" and "Large parks NN%"`);
     // the whole city shows in every tile (Bryan, 2026-12-07, on an iPad: "These are not showing the full city"): the
     // drawn blocks' bounds, read off the canvas, lie inside the tile's border box, so neither the canvas edge nor the
     // tile's overflow cuts the city off
@@ -435,14 +448,15 @@ async function gridLayout(browser) {
       await page.evaluate(() => window.scrollTo(0, 0));
     } else if (!z.scrolls) {
       const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
-      check(whole === 20, `${L}: all 20 tiles show at once (${whole})`);
+      // the grid is sized to fit about 15 maps on one screen (convenience-grid-size-browser-test.mjs holds the fit)
+      check(whole >= 15, `${L}: about 15 tiles show at once (${whole})`);
     }
     // one trip's map: its own title in the same place, and its share on one line under it
     await page.locator('#multi .sm[data-k="park50"]').click();
     await settle(page, 500);
     const one = await page.evaluate(() => { const t = document.getElementById("title"), s = document.getElementById("sub"); return { title: t.firstChild.nodeValue.trim(), top: t.getBoundingClientRect().top + scrollY, sub: s.innerText.trim(), subH: s.getBoundingClientRect().height, preview: !!t.querySelector(".early-preview") }; });
     check(one.title === "Who has a Safe and Convenient Way to a Large Park", `${L}: one trip's title (${one.title})`);
-    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= (z.phone ? 44 : 32), `${L}: its share under the title, on one line (two on a phone, where the subtitle wraps to show its date) (${one.sub}, ${one.subH}px)`);
+    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= (z.phone ? 44 : 32), `${L}: its share under the title, one line (two on a phone, where the subtitle wraps) (${one.sub}, ${one.subH}px)`);
     check(one.preview, `${L}: the title keeps its Early preview label`);
     // (an upright tablet's grid sits under the controls and its map beside them, so there the title moves with the layout)
     if (!z.phone && !z.stacked) check(Math.abs(one.top - g.titleTop) < 1, `${L}: the title doesn't move between the grid and one trip (${g.titleTop} to ${one.top})`);
@@ -1240,5 +1254,12 @@ for (const name of which) {
 }
 server.close();
 fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
+// The comfort map's corner panel speed (tests/comfort-corner-speed-test.mjs, its own file and page), run with the
+// Chromium job's full pass so CI checks it.
+if (process.argv[2] === "chromium" && process.argv.length === 3) {
+  const { spawnSync } = await import("node:child_process");
+  const r = spawnSync(process.execPath, [nodePath.join(HERE, "comfort-corner-speed-test.mjs")], { stdio: "inherit" });
+  check(r.status === 0, "the comfort map's corner panel speed test passes");
+}
 console.log(`${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

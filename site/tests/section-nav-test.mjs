@@ -19,7 +19,7 @@ const PART = "/transportation/safer-streets-whitepaper/part-1";
 // The sections in reading order, by address. A new section, or a change in order, is a change here too.
 const EXPECTED = [
   "surveys", "costs", "data-driven-approach", "comfort", "transit",
-  "convenience", "convenience-map", "through-traffic", "injuries", "whats-next",
+  "convenience", "through-traffic", "injuries", "whats-next",
 ].map((s) => `${PART}/${s}`);
 
 assert.ok(SECTIONED.includes(PART), "Part 1 is a sectioned part");
@@ -79,8 +79,8 @@ for (const p of pages.filter((x) => x.path.startsWith(`${PART}/`) && typeof x.fr
 
 // The pages with a map story still draw it, with the navigation beside it.
 // Each story's Key Learnings panel is titled by its subject (Bryan, 2026-12-07: "Key Learnings: Comfort Score").
-const LEARN_TITLES = { comfort: "Key Learnings: Comfort Score", transit: "Key Learnings: Crowded Buses", "convenience-map": "Key Learnings: Convenience" };
-for (const s of ["comfort", "transit", "convenience-map"]) {
+const LEARN_TITLES = { comfort: "Key Learnings: Comfort Score", transit: "Key Learnings: Crowded Buses", convenience: "Key Learnings: Convenience" };
+for (const s of ["comfort", "transit", "convenience"]) {
   const html = renderPage(pages.find((x) => x.path === `${PART}/${s}`), { feedbackOn: false });
   assert.match(html, /class="[^"]*\bmap-story\b|data-story|scrollama/i, `${s}: the map story is drawn`);
   assert.match(html, /class="sec-rail"/, `${s}: with the section rail`);
@@ -98,6 +98,19 @@ for (const at of EXPECTED) {
   const html = renderPage(pages.find((x) => x.path === `${PART}/through-traffic`), { feedbackOn: false });
   assert.match(html, /<iframe class="md-embed wide"[^>]*data-block="side-street-traffic"/, "the side-street map frames wide");
   assert.match(html, /\.sec-rail\.under/, "the rail steps aside for wide figures");
+}
+
+// The map section was folded into Convenient Safe Routes (Bryan, 2026-12-07: "Merge this with 1.7"): it is an h3
+// there now, and its old address sends readers to that heading rather than breaking.
+{
+  const conv = doc(renderPage(pages.find((x) => x.path === `${PART}/convenience`), { feedbackOn: false }));
+  const h3 = conv.querySelector("h3#a-safety-and-convenience-map");
+  assert.equal(h3?.textContent.replace(/#$/, "").trim(), "A Safety & Convenience Map", "the map is an h3 on the merged page");
+  assert.ok(!pages.some((x) => x.path === `${PART}/convenience-map`), "no separate map section page");
+  const moved = await import("../src/pages/whitepaper-part-1-convenience-map-moved.mjs");
+  assert.equal(moved.path, `${PART}/convenience-map`);
+  assert.equal(moved.redirect, `${PART}/convenience#a-safety-and-convenience-map`);
+  assert.match(moved.render(), /http-equiv="refresh" content="0; url=\/transportation\/safer-streets-whitepaper\/part-1\/convenience#a-safety-and-convenience-map"/);
 }
 
 console.log(`section-nav-test: ok (${EXPECTED.length} sections)`);

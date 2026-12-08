@@ -91,8 +91,12 @@ MUNI'S ACTUAL WAITS AND CROWDING (--muni-waits, ewt-crowd by default)  Bryan, 20
   per line from our excess wait analysis", and Bryan on 2026-12-05: "Add real
   waits and crowding based on time of day to the convenience map". Each boarding adds its line's measured excess wait
   in that hour, and each bus ride counts a crowded minute as --crowd-mult (1.4; Bryan, 2026-12-03: "And 1.4 sounds
-  fine.") times over the share of the line's 511 reads crowded that hour; each trip is the median of R5's options by
-  those minutes (Bryan, 2026-12-05: "Re-route, then switch"). tools/travel/muni-actual-waits.py says how.
+  fine.") times over the share of the line's 511 reads crowded that hour. Each trip is the fastest total trip by
+  those minutes (Bryan, 2026-12-08: "For transit please use the fastest total trip, including walking, using whatever
+  mode works"): for each departure minute of the hour the fastest riding trip on any feed, its wait at home included,
+  then the median over the minutes, as R5's matrix does (lib/r5_fast.py fastest_trip()); a trip walking is faster for
+  counts as a walk in every figure, which takes the best of Muni, walk and bike. tools/travel/muni-actual-waits.py
+  says how the waits and crowding are added.
   --muni-waits schedule, ewt or ewt-ukdft (MTC's crowding bands, for comparison) writes map-<setting>.json only.
 TIME OF DAY (--period)  The same answer: "update convenience map to use different times of day (i.e. AM peak, PM peak,
   etc.)". The weekday AM peak (the default) writes out/convenience-map/; midday, PM peak and evening
@@ -2525,7 +2529,8 @@ def major_points(names=False):
 
 def _itins(job):
     """r5py detailed itineraries for [(key, origin lon, lat, dest lon, lat)] over the hour's departures: per key the
-    median, by door-to-door minutes, of the options that ride Muni at least once, with its legs
+    fastest riding trip by door-to-door minutes, timed from each departure minute and taken at the median minute
+    (lib/r5_fast.py fastest_trip()), with its legs
     [[mode, route, [lon, lat, ...]], ...]; None where no option rides."""
     import geopandas
     import r5py
@@ -2585,8 +2590,10 @@ def _itins(job):
                              round(mins(r["travel_time"]), 1), round(mins(r["wait_time"]), 1)]
         res[fr] = {"min": round(tot, 1), "legs": legs}
         m = r5_fast.META.get((fr, to))
-        if adj and m is not None:   # the schedule's median minutes, and what measured waits and crowding add to it
-            res[fr].update(min=round(m["sched"], 1), cov=m["cov"],
+        if m is not None and m.get("sched") is not None:   # fastest_trip()'s minutes, the wait at home in them
+            res[fr]["min"] = round(m["sched"], 1)
+        if adj and m is not None and m.get("cov") is not None:   # what measured waits and crowding add to them
+            res[fr].update(cov=m["cov"],
                            adj=[round(m["ewt"] - m["sched"], 2), round(m["crowd"] - m["ewt"], 2), round(m["ukdft"] - m["ewt"], 2)])
     return res
 
@@ -2605,7 +2612,7 @@ def transit_only(a):
     walk-only trip from a travel time matrix (its direct mode must equal its access mode), so: (1) transit()'s
     Muni-or-walk matrix from every block's frontage points to every place point, high school and work corner, keeping
     the fastest frontage point and place; (2) for each block and nearest-place kind, R5's detailed itineraries for
-    that pair, the median of the hour's options that ride ("near": minutes and legs, also the route the page draws);
+    that pair, the fastest riding trip per departure minute at the median minute ("near": minutes and legs, also the route the page draws);
     (3) for a high school or commute pair, the matrix minutes where they beat the walk by WALK_MARGIN_MIN (a Muni
     trip), else (2)'s itinerary for the pair ("high", "work")."""
     import concurrent.futures
@@ -3022,7 +3029,7 @@ def rail_compare(maps):
     """--rail-compare: maps [(label, map.json dict)] from fewest feeds to most (muni, bart, both). Returns {"runs",
     "headline": {kind: {label: residents}}, "drops": [[label, geoid, series, before, after]]}, a drop being a block
     whose share a run with more feeds lowers, or a headline it lowers. Adding a feed adds ways to ride, so a drop means
-    the trip picked got slower (R5's middle option moved), which the rerun must explain before it is published."""
+    the trip picked got slower, which fastest_trip() rules out, so a drop is a bug to find before publishing."""
     base = maps[0][1]
     for lab, m in maps[1:]:
         if m["geoid"] != base["geoid"]:
@@ -4803,10 +4810,11 @@ def about(d):
         "terminal time, SF's median, at each end). School trips get no parking time.</p>"
         % p["car_access_min"],
         "<p><b>Muni</b>: <a href='https://r5py.readthedocs.io/'>r5py</a> (Conveyal R5) on SFMTA's GTFS, a trip that "
-        "rides Muni at least once, with its walks to and from the stops and its waits, even where walking the whole "
-        "way is faster: the median of the trips leaving every minute of the hour from %s on a weekday, %s, walking at "
-        "%d feet a minute. To a nearest place, it's the place R5's Muni-or-walk search reaches first and the median of R5's "
-        "detailed itineraries that ride; to a school or a job, R5's travel time matrix where it beats walking by %d "
+        "rides at least once, with its walks to and from the stops and its waits, its wait at home included: for each "
+        "minute of the hour from %s on a weekday, %s, the fastest total trip on any line, then the middle of those "
+        "minutes, walking at %d feet a minute. Where walking the whole way is faster, the trip counts as a walk. To a "
+        "nearest place, it's the place R5's Muni-or-walk search reaches first and R5's detailed itineraries to it; to a "
+        "school or a job, R5's travel time matrix where it beats walking by %d "
         "minutes, else those itineraries. The walks to and from the stops count by their minutes, like any walk."
         "</p>" % (hm12(p.get("period", {}).get("depart", "08:00")), tp["departure"][:10], p["walk_fpm"], WALK_MARGIN_MIN),
         # BART and Caltrain (--rail): one sentence, as asked (scope note's step 3, 2026-12-08)
@@ -5013,8 +5021,8 @@ def main():
                          "(muni-adjust.json, the published map), with MTC's crowding bands instead, plus excess wait only, "
                          "or on the schedule; not ewt-crowd writes map-<setting>.json only")
     ap.add_argument("--muni-timing", choices=["itinerary", "matrix"], default="itinerary",
-                    help="--transit-only: a nearest place's Muni minutes from the median of the hour's itineraries that "
-                         "ride, with each line's excess wait and crowding (the default, Bryan's ruling of 2026-12-06), or R5's "
+                    help="--transit-only: a nearest place's Muni minutes from the fastest riding itinerary "
+                         "per departure minute, at the median minute, with each line's excess wait and crowding (the default, Bryan's ruling of 2026-12-06), or R5's "
                          "per-minute median from its Muni-or-walk matrix (a comparison only); the drawn route is the "
                          "itinerary either way")
     ap.add_argument("--walk-cap", type=int,

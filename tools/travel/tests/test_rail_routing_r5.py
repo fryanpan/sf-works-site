@@ -7,7 +7,8 @@ routes them (convenience-map.py _init() and _itins(), measured waits on). Heavy:
 
 Skips without R5_OSM and MUNI_GTFS. Checks, on the map's service date at 8 am:
   * a block by Balboa Park to Montgomery St rides BART with rail on, and not with Muni only;
-  * an Outer Richmond trip, where no rail runs, comes out the same minutes and legs either way.
+  * an Outer Richmond trip, where no rail runs, comes out the same minutes and legs either way;
+  * no trip along or across BART's line is slower with rail on (lib/r5_fast.py fastest_trip()).
 """
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
@@ -23,7 +24,14 @@ from lib import paths  # noqa: E402
 # (key, origin lon, lat, destination lon, lat)
 BALBOA = ("balboa", -122.44330, 37.72290, -122.40160, 37.78930)   # Ocean Ave by Balboa Park station to Montgomery & Post
 RICHMOND = ("richmond", -122.50480, 37.77570, -122.48460, 37.78220)   # 44th Ave & Balboa St to Clement St & 26th Ave
-PAIRS = [BALBOA, RICHMOND]
+# trips along and across BART's line, for the check that adding a feed never makes a trip slower (fastest_trip())
+MONO = [("mission24", -122.41860, 37.75220, -122.41940, 37.76500),   # 24th & Mission to 16th & Mission
+        ("glenpark", -122.43380, 37.73330, -122.41350, 37.77930),    # Glen Park to Civic Center
+        ("excelsior", -122.42780, 37.72400, -122.39900, 37.78850),   # Mission & Persia to 2nd & Market
+        ("bernal", -122.41510, 37.74100, -122.40760, 37.78480),      # Cortland Ave to Powell & Market
+        ("soma", -122.39880, 37.77700, -122.42190, 37.76460),        # 4th & King to 16th & Valencia
+        ("visitacion", -122.40450, 37.71280, -122.41940, 37.75220)]  # Bayshore & Leland to 24th & Mission
+PAIRS = [BALBOA, RICHMOND] + MONO
 
 
 def route(rail):
@@ -70,6 +78,17 @@ class RailRouting(unittest.TestCase):
 
     def test_balboa_park_gets_quicker(self):
         self.assertLess(self.runs["both"]["balboa"]["min"], self.runs["muni"]["balboa"]["min"])
+
+    def test_adding_rail_never_makes_a_trip_slower(self):
+        """Bryan, 2026-12-08: "the fastest total trip ... using whatever mode works": with BART and Caltrain beside
+        Muni each trip, by the minutes it is picked on (schedule, excess wait and crowding), is no slower."""
+        def eff(x):
+            return None if x is None else x["min"] + sum((x.get("adj") or [0, 0])[:2])
+        for k, *_ in [BALBOA, RICHMOND] + MONO:
+            a, b = eff(self.runs["muni"][k]), eff(self.runs["both"][k])
+            if a is not None:
+                self.assertIsNotNone(b, k)
+                self.assertLessEqual(b, a + 0.05, k)
 
     def test_outer_richmond_does_not_change(self):
         a, b = self.runs["muni"]["richmond"], self.runs["both"]["richmond"]

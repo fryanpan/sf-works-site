@@ -61,6 +61,8 @@ assert.ok(at(/bikeNetworkLayer\(\)/) > at(/id: "bci"/) && at(/bikeNetworkLayer\(
 
 const ctx = tpl.match(/\{ id: "fac", label: "All-ages bike network"[^\n]*/);
 assert.ok(ctx && /FAC_C/.test(ctx[0]), "the legend swatch uses the same colour as the map");
-assert.ok(/visibility[^\n]*fac-halo|"fac-halo", "fac"|vis\("fac-halo"/.test(tpl), "the halo turns on and off with the layer");
+// every line that shows or hides the bike network shows or hides its halo too (the mode switch and the layer toggle)
+const toggles = tpl.split("\n").filter((l) => /vis\("fac",|setLayoutProperty\("fac",|\["fac-halo", "fac"\]/.test(l));
+assert.ok(toggles.length >= 2 && toggles.every((l) => l.includes("fac-halo")), `the halo turns on and off with the layer on every path (${toggles.length} paths)`);
 
 console.log(`comfort bike network: ${S.C}, ${S.W[0]} px lines at zoom 11, contrast ${contrast(S.C, "#f5f5f5").toFixed(1)} on the basemap`);

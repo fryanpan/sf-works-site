@@ -82,4 +82,16 @@ for (const s of ["comfort", "transit", "convenience-map"]) {
   assert.match(html, /class="sec-rail"/, `${s}: with the section rail`);
 }
 
+// No section page prints board syntax as text, and the wide traffic map frames wide (::scratch{... wide}), with the
+// rail set to step aside while a wide figure or map story is in view.
+for (const at of EXPECTED) {
+  const html = renderPage(pages.find((x) => x.path === at), { feedbackOn: false });
+  assert.doesNotMatch(html, /::scratch/, `${at}: every ::scratch line is drawn`);
+}
+{
+  const html = renderPage(pages.find((x) => x.path === `${PART}/through-traffic`), { feedbackOn: false });
+  assert.match(html, /<iframe class="md-embed wide"[^>]*data-block="side-street-traffic"/, "the side-street map frames wide");
+  assert.match(html, /\.sec-rail\.under/, "the rail steps aside for wide figures");
+}
+
 console.log(`section-nav-test: ok (${EXPECTED.length} sections)`);

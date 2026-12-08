@@ -68,6 +68,8 @@ export const SECTION_NAV_CSS = `<style>
 .sec-list a .n { font-variant-numeric: tabular-nums; min-width: 1.2em; color: var(--muted); opacity: .7; }
 .sec-list a[aria-current="page"] { border-left-color: var(--seq-3); color: var(--ink); font-weight: 600; background: var(--seq-3-soft); }
 .sec-list a[aria-current="page"] .n { color: var(--seq-3); opacity: 1; }
+.sec-rail { transition: opacity .2s ease; }
+.sec-rail.under { opacity: 0; pointer-events: none; }
 .sec-rail .pn { display: flex; gap: 6px; margin: 12px 0 0 10px; }
 /* Phone and narrow screens: one slim bar that hides while reading down and comes back on any scroll up. */
 .sec-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 6px; padding: 6px 0; margin: 0 0 12px;
@@ -112,6 +114,17 @@ const SCRIPT = `<script>
   addEventListener("scroll", update, { passive: true });
   addEventListener("resize", update);
   update();
+  // A map story or a wide figure takes the screen's whole width, so the rail steps aside while one is in view rather
+  // than cover it, and comes back when it has scrolled away.
+  var rail = document.querySelector(".sec-rail"), wide = document.querySelectorAll(".sm-story, iframe.md-embed.wide, .fig.wide");
+  if (rail && wide.length && "IntersectionObserver" in window) {
+    var seen = new Set();
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); });
+      rail.classList.toggle("under", seen.size > 0);
+    }, { rootMargin: "-80px 0px -40% 0px" });
+    wide.forEach(function (el) { io.observe(el); });
+  }
   var open = document.querySelector("[data-open-sections]");
   if (open && drawer) open.addEventListener("click", function () { drawer.open = true; });
 })();

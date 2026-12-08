@@ -225,7 +225,7 @@ async function checkPage(tab, p) {
   const src = fs.readFileSync(p.source, "utf8");
   const expect = {
     charts: (src.match(/<PlotChart\b/g) || []).length,
-    frames: (src.match(/^::scratch\{block="[\w-]+"\}[ \t]*$/gm) || []).length,
+    frames: (src.match(/^::scratch\{block="[\w-]+"(\s+wide)?\}[ \t]*$/gm) || []).length,
     notes: new Set([...(src.match(/\[\^[\w-]+\](?!:)/g) || [])]).size + (src.match(/\^\[/g) || []).length,
   };
   // The built file itself: board syntax escaped into the HTML is a leak even where innerText hides it.

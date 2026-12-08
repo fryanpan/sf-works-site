@@ -153,6 +153,26 @@ try {
       if (st.layer === "areas") check(v.group === st.group && v.measure === st.measure && v.district === 0, `${w}: step ${i + 1} sets ${st.group} and ${st.measure} (${v.group}, ${v.measure})`);
       else check(v.district > 0 && new RegExp(`District ${st.district}`).test(v.key + v.city), `${w}: step ${i + 1} outlines District ${st.district} (${v.city})`);
       if (st.layer === "lines") check(st.metric === "crowd" ? /standing room/.test(v.key) : /excess wait/.test(v.key), `${w}: step ${i + 1}'s key is the ${st.metric} key (${v.key.slice(0, 60)})`);
+      // the words box sits where the step puts it on a laptop, and at the foot on a phone, and covers neither the key
+      // nor what the step draws; the dest step draws its flow arrows
+      const lay = await page.evaluate(() => {
+        const b = document.querySelector(".ms-box"), r = b.getBoundingClientRect(), g = document.querySelector(".ms-graphic").getBoundingClientRect();
+        return { box: b.dataset.box, left: r.left - g.left, right: g.right - r.right, top: r.top - g.top, bottom: g.bottom - r.bottom, rect: [r.left - g.left, r.top - g.top, r.right - g.left, r.bottom - g.top] };
+      });
+      const seen = await frame().evaluate((rc) => {
+        const map = document.querySelector(".cct-map").sfGL, k = document.querySelector(".cct-key").getBoundingClientRect();
+        const ids = ["cc", "cc-dest", "cc-lines"].filter((id) => map.getLayoutProperty(id, "visibility") !== "none");
+        const fs = map.queryRenderedFeatures({ layers: ids }), hit = fs.filter((f) => { const p = map.project(f.geometry.type === "Point" ? f.geometry.coordinates : f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)]); return p.x > rc[0] && p.x < rc[2] && p.y > rc[1] && p.y < rc[3]; });
+        return { key: !(k.right <= rc[0] || k.left >= rc[2] || k.bottom <= rc[1] || k.top >= rc[3]), covered: hit.length, total: fs.length,
+          flow: map.getLayoutProperty("cc-flow", "visibility") !== "none" ? map.queryRenderedFeatures({ layers: ["cc-flow"] }).length : 0 };
+      }, lay.rect);
+      const wantBox = w > 640 ? steps[i].state.box || "middle-left" : null;
+      if (wantBox) {
+        check(lay.box === wantBox && (wantBox.startsWith("top") ? lay.top < 30 : true) && (wantBox.endsWith("right") ? lay.right < 30 : lay.left < 30), `${w}: step ${i + 1}'s box sits ${wantBox} (${lay.box}, ${Math.round(lay.left)}/${Math.round(lay.top)})`);
+        check(!seen.key, `${w}: step ${i + 1}'s box covers none of the key`);
+        check(seen.covered === 0, `${w}: step ${i + 1}'s box covers none of what it draws (${seen.covered} of ${seen.total})`);
+      } else check(lay.bottom < 30 && lay.left < 20 && lay.right < 20, `${w}: step ${i + 1}'s box sits at the foot of the map`);
+      check(st.layer === "dest" ? seen.flow > 0 : seen.flow === 0, `${w}: step ${i + 1} draws flow arrows only on the dest layer (${seen.flow})`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story-${w}-${i + 1}.png`) });
     }
     check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);

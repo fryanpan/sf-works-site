@@ -38,6 +38,7 @@
 
 import { marked } from "marked";
 import { esc } from "../html.mjs";
+import { BOXES } from "./frame-story.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
 import { STORY as MUNI } from "../muni-story.mjs";
@@ -97,6 +98,7 @@ export function parseSteps(inner, owner) {
     } catch (e) {
       throw new Error(`${owner}: a <MapStep> state is not JSON: ${e.message}`);
     }
+    if (state.box !== undefined && !BOXES.includes(state.box)) throw new Error(`${owner}: a <MapStep> box "${state.box}" is not one of ${BOXES.join(", ")}`);
     const bodyStart = inner.indexOf(">", end) + 1;
     const close = inner.indexOf("</MapStep>", bodyStart);
     if (close < 0) throw new Error(`${owner}: a <MapStep> never closes`);

@@ -8,8 +8,11 @@
 //   - every neighborhood row carries both groups' riders, share, crowded minutes, excess wait and cover, the share is
 //     the morning and evening chances averaged, crowded minutes never exceed bus minutes;
 //   - each district names its key lines, and the page carries their stretches; District 11's lead line is the 14R;
+//   - the dest layer draws a light curved arrow from the district's middle to each of its biggest work neighborhoods
+//     outside it, weighted by riders, stopping short of the bubble, under the bubbles and on that layer only (Bryan,
+//     2026-12-07: "Show light curved arrows from middle of D11 to different directions");
 //   - the story registers as map="crowding" on the site and on the board, and its frame page is published;
-//   - every story step's state is one the map reads, the steps run in Bryan's order (a district's destinations, its
+//   - every story step's state is one the map reads, each puts its words box in a corner, the steps run in Bryan's order (a district's destinations, its
 //     lines by crowding, by delay, then the neighborhoods' share, crowded minutes and excess wait, then school trips);
 //   - every figure a step prints is the data's (a typed number left behind by a refresh fails here).
 //
@@ -79,6 +82,40 @@ check(T.city.commute[2] === D.city.min[0] && T.city.school[2] === D.city.smin[0]
 const d11 = T.districts["11"];
 check(d11 && d11.lines[0] === "14R" && d11.lines.length <= ct.KEY_MAX, `District 11's key lines lead with the 14R (${d11 && d11.lines})`);
 check(Object.values(T.districts).every((d) => d.lines.length && d.dest.length && d.outline.length), "every district has key lines, destinations and an outline");
+// the dest layer's flow arrows (Bryan, 2026-12-07: "Show light curved arrows from middle of D11 to different directions")
+{
+  const d = T.districts["11"], F = ct.flowArrows(d.center, d.outline, d.dest, T.hoods, T.flow.min, T.flow.max);
+  const shafts = F.features.filter((f) => !f.properties.head), heads = F.features.filter((f) => f.properties.head);
+  const name = (n) => T.hoods[d.dest.find((x) => x[1] === n)[0]][0];
+  const to = shafts.map((f) => name(f.properties.n));
+  check(shafts.length === heads.length && shafts.length >= 5 && shafts.length <= ct.FLOW_MAX, `District 11 gets one arrow and head per big destination (${shafts.length})`);
+  check(to.slice(0, 3).join() === "Financial District/South Beach,Tenderloin,South of Market", `its arrows lead with the three step 1 names (${to.slice(0, 3)})`);
+  check(!to.includes("Excelsior") && !to.includes("Outer Mission"), "no arrow to a neighborhood inside District 11");
+  check(shafts.every((f) => f.properties.n >= ct.FLOW_MIN), `every arrow carries at least ${ct.FLOW_MIN} riders`);
+  check(shafts.every((f, i) => f.properties.w >= 1 && f.properties.w <= 4.5 && (i === 0 || f.properties.w <= shafts[i - 1].properties.w)) && shafts[0].properties.w === 4.5,
+    `arrow weight goes with riders (${shafts.map((f) => f.properties.w)})`);
+  const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6;
+  check(shafts.every((f) => near(f.geometry.coordinates[0], d.center)), "every arrow starts at the district's middle");
+  // curved: the shaft's middle point sits off the straight line from the middle to its destination
+  const off = shafts.map((f) => {
+    const c = f.geometry.coordinates, m = c[Math.floor(c.length / 2)], e = T.hoods[d.dest.find((x) => x[1] === f.properties.n)[0]][1];
+    const [ax, ay] = [e[0] - d.center[0], e[1] - d.center[1]], [bx, by] = [m[0] - d.center[0], m[1] - d.center[1]];
+    return Math.abs(ax * by - ay * bx) / Math.hypot(ax, ay) / Math.hypot(ax, ay);
+  });
+  check(off.every((x) => x > 0.04), `every arrow is curved (${off.map((x) => x.toFixed(2))})`);
+  // it stops short of the destination's bubble
+  check(heads.every((f) => { const e = T.hoods[d.dest.find((x) => x[1] === f.properties.n)[0]][1], tip = f.geometry.coordinates[0][0]; return Math.hypot(tip[0] - e[0], tip[1] - e[1]) > 0.002; }), "every arrow stops short of its bubble");
+  // different directions: the arrows span more than a quarter turn
+  const ang = shafts.map((f) => { const c = f.geometry.coordinates.at(-1); return Math.atan2(c[1] - d.center[1], c[0] - d.center[0]); });
+  check(Math.max(...ang) - Math.min(...ang) > Math.PI / 2, "the arrows point in different directions");
+  check(Object.values(T.districts).every((x) => x.center && ct.flowArrows(x.center, x.outline, x.dest, T.hoods, T.flow.min, T.flow.max).features.length >= 2),
+    "every district has a middle in the city and at least one arrow");
+  check(T.districts["4"].center[0] > -122.52, `District 4's middle is in the Sunset, not the Farallones (${T.districts["4"].center})`);
+  const S = ct.CROWDED_TRIPS_SCRIPT;
+  check(S.includes(ct.flowArrows.toString()) && /"cc-flow": "dest", "cc-flow-head": "dest"/.test(S) && /setData\(S\.layer === "dest" \? flowFeatures\(\)/.test(S),
+    "the page draws the arrows from the same function, on the dest layer only");
+  check(S.indexOf('id: "cc-flow"') < S.indexOf('id: "cc-dest"') && /"line-color": "#7d8ea3", "line-opacity": 0\.6/.test(S), "the arrows are a calm grey under the bubbles");
+}
 const ix = T.lines.names.indexOf("14R");
 check(ix >= 0 && T.lines.seg.filter((s) => s[0] === ix).length > 20, "the page carries the 14R's stretches");
 
@@ -95,11 +132,12 @@ const mdx = fs.readFileSync(path.join(SITE, "tests/fixtures/crowding-part-1-stor
 const block = /^<MapStory map="crowding">\n([\s\S]*?)^<\/MapStory>/m.exec(mdx);
 check(!!block, "the fixture has a crowding story");
 const steps = parseSteps(block[1], "crowding-part-1-story.mdx");
-const LAYERS = ["areas", "dest", "lines"], KEYS = new Set(["layer", "group", "measure", "metric", "district", "camera"]);
+const LAYERS = ["areas", "dest", "lines"], KEYS = new Set(["layer", "group", "measure", "metric", "district", "camera", "box"]);
 const okState = (s) => Object.keys(s).every((k) => KEYS.has(k)) && LAYERS.includes(s.layer || "areas") &&
   (!s.measure || ct.MEASURES.some((m) => m.id === s.measure)) && (!s.group || ct.GROUPS.some((g) => g.id === s.group)) &&
   (!s.metric || ["crowd", "ewt"].includes(s.metric)) && (s.layer === "areas" || T.districts[String(s.district)]);
 check(steps.every((s) => okState(s.state)), "every step's state is one the map reads");
+check(steps.every((s) => s.state.box && s.state.box !== "middle-left"), "every step puts its words box in a corner (Bryan: \"put these boxes up top, or move them around\")");
 const order = steps.map((s) => `${s.state.layer}${s.state.layer === "lines" ? ":" + s.state.metric : ""}${s.state.layer === "areas" ? ":" + (s.state.group || "commute") + ":" + s.state.measure : ""}`);
 const want = ["dest", "lines:crowd", "lines:ewt", "areas:commute:share", "areas:commute:share", "areas:commute:crowd", "areas:commute:ewt", "areas:school:share", "areas:school:crowd"];
 check(order.join() === want.join(), `the steps run in Bryan's order (${order.join(" > ")})`);

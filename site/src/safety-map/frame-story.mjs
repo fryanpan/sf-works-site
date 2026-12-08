@@ -4,17 +4,51 @@
 // frame's address, and the messages its map's story mode speaks.
 //
 // The glue sends each step's state to the frame's map, with the room the words take as camera padding: a column on the
-// left on a wide screen, the bottom of the screen on a phone. The steps' cards don't scroll past the map: one box of
+// left on a wide screen, or the side or edge of the corner the step puts the box in (BOXES), and the bottom of the
+// screen on a phone. The steps' cards don't scroll past the map: one box of
 // words sits in a fixed place on it and cross-fades from one step's words to the next as the map flies to that step's
 // view (Bryan, 2026-12-07: "Scrolling boxes are weird. Have them cross fade while map transitions"); a step with no
 // words shows the map alone. Each step is a stretch of scroll, 1.75 screens, that the page snaps to, and Scrollama
 // says which is read. The board draws the same stories in a doc with
 // content/transportation/safer-streets-whitepaper/components/map-story.mjs.
 
+// A step may say where its words box sits on a wide screen, with "box" in its state (Bryan, 2026-12-07, on the transit
+// story: "probably better layout to put these boxes up top, or move them around to highlight what we're talking
+// about"): "top-left", "top-right", "bottom-left" or "bottom-right", or "middle-left", the default. The key is the
+// story's, not the map's, so the map never sees it. A phone keeps the box at its foot whatever the step says.
+export const BOXES = ["middle-left", "top-left", "top-right", "bottom-left", "bottom-right"];
+
+/** A step's state split into where its words box sits and the state its map takes. */
+export function boxOf(state) {
+  var st = Object.assign({}, state || {}), box = st.box;
+  delete st.box;
+  return { box: BOXES.indexOf(box) >= 0 ? box : "middle-left", state: st };
+}
+
+/** The camera padding that keeps a step's subject clear of its words box on a wide screen. `card` is the box's place
+ * on the map in pixels ({ left, top, right, bottom }), `base` the padding on the sides the box isn't on, `gap` the air
+ * beside it. A box in the middle of the left takes the left side. A box in a corner takes its side or its edge (the
+ * top for "top-left"), whichever leaves the bigger square for the map, since the city is about as wide as it is tall.
+ * The board's MapStory (content/transportation/safer-streets-whitepaper/components/map-story.mjs) carries a copy,
+ * which tests/story-box-test.mjs holds to this one. */
+export function boxPad(box, W, H, card, base, gap) {
+  var side = String(box).indexOf("right") >= 0 ? "right" : "left";
+  var bySide = Object.assign({}, base);
+  bySide[side] = Math.max(base[side], Math.round(side === "left" ? card.right + gap : W - card.left + gap));
+  if (!/^(top|bottom)-/.test(box)) return bySide;
+  var edge = box.indexOf("top") === 0 ? "top" : "bottom", byEdge = Object.assign({}, base);
+  byEdge[edge] = Math.max(base[edge], Math.round(edge === "top" ? card.bottom + gap : H - card.top + gap));
+  var room = function (p) { return Math.min(W - p.left - p.right, H - p.top - p.bottom); };
+  return room(byEdge) > room(bySide) ? byEdge : bySide;
+}
+
 /** The glue's script. o: { story, stage, src, title, state, ready, idle } */
 export const frameStoryGlue = (o) => `<script>
 (function () {
   var phone = function () { return window.matchMedia("(max-width: 760px)").matches; };
+  var BOXES = ${JSON.stringify(BOXES)};
+  ${boxOf.toString()}
+  ${boxPad.toString()}
   document.querySelectorAll('.sm-story[data-story="${o.story}"]').forEach(function (box) {
     var slot = box.querySelector("${o.stage}"), steps = [].slice.call(box.querySelectorAll(".sm-step"));
     var frame = null, ready = false, active = 0;
@@ -52,30 +86,49 @@ export const frameStoryGlue = (o) => `<script>
     var rest = -1;
     function navAt(i) { want = -1; prevB.hidden = i === 0; nextB.hidden = i === steps.length - 1; countE.textContent = (i + 1) + " of " + steps.length; }
     navAt(0);
+    words.classList.add("at-middle-left");
+    words.setAttribute("data-box", "middle-left");
     slot.parentNode.appendChild(words);
     box.classList.add("fs-fade");
     // On a phone the words sit at the foot of the screen, so the map keeps everything above them: their height plus
     // the 16px under them and a little air, rather than a fixed share that leaves a short step's map small.
+    // On a wide screen the map keeps clear of the box wherever the step put it (boxPad).
+    function cover() {
+      var r = words.getBoundingClientRect(), g = words.parentNode.getBoundingClientRect();
+      return { left: Math.round(r.left - g.left), top: Math.round(r.top - g.top), right: Math.round(r.right - g.left), bottom: Math.round(r.bottom - g.top) };
+    }
     function pad(i) {
       var W = window.innerWidth, H = window.innerHeight, ch = words.getBoundingClientRect().height || H * 0.3;
       return phone() ? { top: 76, right: 12, bottom: Math.round(Math.min(H * 0.5, ch + 28)), left: 12 }
-        : { top: 80, right: 24, bottom: 30, left: Math.max(16, W / 2 - 640) + 370 };
+        : boxPad(boxOf(JSON.parse(steps[i].getAttribute("data-state"))).box, W, H, cover(), { top: 80, right: 24, bottom: 30, left: 24 }, 30);
+    }
+    // The box goes to the step's corner: it leaves at once and fades in at its new place, while the words cross-fade.
+    var at = "middle-left";
+    function place(i) {
+      var b = boxOf(JSON.parse(steps[i].getAttribute("data-state"))).box;
+      if (b === at) return;
+      words.classList.add("is-moving");
+      words.classList.remove("at-" + at);
+      words.classList.add("at-" + b);
+      at = b;
+      words.setAttribute("data-box", b);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { words.classList.remove("is-moving"); }); });
     }
     // A step with no words whose state is the next step's less its district is the zoom out between two districts: it
     // goes straight to the next step's view, so the map makes one move while the words are faded out (Bryan, 2026-12-07:
     // "the transition between District 3 and D10 should happen in one go, while the card's faded out and you zoom out").
     var canon = function (o) { return JSON.stringify(Object.keys(o).sort().map(function (k) { return [k, o[k]]; })); };
     function stateOf(i) {
-      var st = JSON.parse(steps[i].getAttribute("data-state"));
+      var st = boxOf(JSON.parse(steps[i].getAttribute("data-state"))).state;
       if (texts[i].textContent.trim() || i + 1 >= steps.length) return st;
-      var next = JSON.parse(steps[i + 1].getAttribute("data-state")), less = Object.assign({}, next);
+      var next = boxOf(JSON.parse(steps[i + 1].getAttribute("data-state"))).state, less = Object.assign({}, next);
       delete less.district;
       return next.district && canon(less) === canon(st) ? next : st;
     }
     function send(i, duration) {
       if (!ready) return;
       var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      frame.contentWindow.postMessage({ type: "${o.state}", state: stateOf(i), pad: pad(i), duration: still ? 0 : duration }, location.origin);
+      frame.contentWindow.postMessage({ type: "${o.state}", state: stateOf(i), pad: pad(i), cover: phone() ? null : cover(), duration: still ? 0 : duration }, location.origin);
     }
     function make() {
       if (frame) return;
@@ -98,6 +151,7 @@ export const frameStoryGlue = (o) => `<script>
       steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
       texts.forEach(function (t, k) { t.classList.toggle("is-on", k === i); t.setAttribute("aria-hidden", k === i ? "false" : "true"); });
       words.classList.toggle("is-empty", !texts[i].textContent.trim());   // a step with no words is the map alone
+      place(i);
       send(i, 1400);
     }
     box.sfStep = enter;
@@ -155,5 +209,11 @@ html.fs-snap { scroll-snap-type: y proximity; }
 @media (prefers-reduced-motion: reduce) { .fs-text, .fs-text.is-on { transition: none; } }
 .fs-words { transition: opacity 300ms ease; }
 .fs-words.is-empty { opacity: 0; pointer-events: none; }
+.fs-words.is-moving { opacity: 0; transition: none; }
+@media (min-width: 761px) {
+  .fs-words.at-top-left, .fs-words.at-top-right { top: 16px; transform: none; }
+  .fs-words.at-bottom-left, .fs-words.at-bottom-right { top: auto; bottom: 16px; transform: none; }
+  .fs-words.at-top-right, .fs-words.at-bottom-right { left: auto; right: max(16px, calc(50vw - 640px)); }
+}
 @media (prefers-reduced-motion: reduce) { .fs-words { transition: none; } }
 </style>`;

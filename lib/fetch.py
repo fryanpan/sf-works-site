@@ -49,12 +49,17 @@ BACKOFF = (5, 20, 60)
 RETRY_CODES = (403, 429, 500, 502, 503, 504)
 
 
-TRANSIENT_CODES = (429, 500, 502, 503, 504)
+# 403 is here because a publisher's edge refusing us is the publisher not answering, not our data going bad: on
+# 2026-12-08 Legistar's CDN answered every page and its web API with 403 "Access Denied", from the VM and from a home
+# network alike, and treating that as fatal stopped every build after mirror:bos. The last good copy is kept and named
+# under REFRESH FAILED, and a refusal that lasts past the step's interval fails the freshness check, which alerts.
+TRANSIENT_CODES = (403, 429, 500, 502, 503, 504)
 
 
 def is_transient(exc):
-    """True for an upstream failure that a later run can expect to clear by itself: HTTP 429 or any 5xx, a timeout,
-    a refused or dropped connection, a body cut short. False for everything else, a 404 or a parse error among them."""
+    """True for an upstream failure that a later run can expect to clear by itself: HTTP 403, 429 or any 5xx, a
+    timeout, a refused or dropped connection, a body cut short. False for everything else, a 404 or a parse error
+    among them."""
     if isinstance(exc, urllib.error.HTTPError):
         return exc.code in TRANSIENT_CODES or exc.code >= 500
     if isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException)):

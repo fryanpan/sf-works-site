@@ -47,7 +47,7 @@ Refresh failures. A source whose publisher did not answer keeps its last good
 copy (requirement 1), and the script records its own marker check as failed
 in sources.json and exits 0, so the builds run on that copy. A script that
 reads through lib/fetch.py gets this from read() and upstream_failed():
-an HTTP 5xx or a timeout is retried with backoff and then recorded so; any
+an HTTP 403, 429 or 5xx or a timeout is retried with backoff and then recorded so; any
 other read error exits 2, which stops the run like a failed check. Such a source is not recorded as checked: its extract:<src>
 entry says failed and keeps the time of its last good check, which is what
 the freshness check (F3) ages it from. The run summary names every source whose refresh failed, and the run

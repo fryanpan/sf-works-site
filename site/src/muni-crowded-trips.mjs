@@ -9,6 +9,7 @@
 // The same page is the white paper's scroll story over a framed map (<MapStory map="crowding">), so it has three
 // layers a story step can pick, besides the neighborhoods:
 //   dest    where one district's transit commuters work: a bubble per work neighborhood, sized and labelled by riders
+//           with a light curved arrow from the district's middle to each of the biggest (flowArrows)
 //   lines   that district's key lines (the lines carrying most of its riders' morning ride minutes), each stop to stop
 //           stretch coloured by its morning rush crowding or its excess wait, the Muni dashboard's two maps
 //   areas   the neighborhoods, the explorable map's only layer
@@ -76,6 +77,91 @@ export function greyReason(r, measure, few, cover, floor) {
   return null;
 }
 
+/** The dest layer's flow arrows (Bryan, 2026-12-07, on the story's first step: "Show light curved arrows from middle of
+ * D11 to different directions"): one light curve from the middle of the district to each neighborhood outside it where
+ * at least `min` of its transit commuters work, the `max` biggest, each bowing to its right and stopping short of the
+ * destination's bubble so the bubble and its label stay clear. `center` is [lon, lat]; `outline` the district's rings;
+ * `dests` [[hood index, riders]] biggest first; `hoods` tripsData()'s hoods ([name, [lon, lat], ...]). Returns a
+ * FeatureCollection: a LineString shaft and a Polygon head per arrow, each with `n` (riders) and `w` (its line width in
+ * pixels, 1 to 4.5 by the square root of riders against the biggest flow), the head flagged `head: 1`. `zoom` is the
+ * camera's, so the arrows stop at the bubbles' edge as drawn (12.8, a district and its destinations, when left out). The page's
+ * script runs this same function, so it is written without outside names. */
+export function flowArrows(center, outline, dests, hoods, min, max, zoom) {
+  var M = 111320, k = Math.cos(center[1] * Math.PI / 180), z = zoom == null ? 12.8 : zoom;
+  // metres a pixel at that zoom (MapLibre's 512 px tiles), and the bubbles' radius in pixels a root rider (the cc-dest layer's R)
+  var mpp = 78271.52 * k / Math.pow(2, z), rpx = Math.min(1.3, Math.max(0.3, 0.3 + 0.25 * (z - 10)));
+  var xy = function (p) { return [(p[0] - center[0]) * M * k, (p[1] - center[1]) * M]; };
+  var ll = function (q) { return [center[0] + q[0] / (M * k), center[1] + q[1] / M]; };
+  var inside = function (p) {
+    var c = false;
+    (outline || []).forEach(function (ring) {
+      for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        var a = ring[i], b = ring[j];
+        if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
+      }
+    });
+    return c;
+  };
+  var far = function (x) { var e = xy(hoods[x[0]][1]); return Math.hypot(e[0], e[1]) >= 400; };
+  var pick = (dests || []).filter(function (x) { return x[1] >= min && hoods[x[0]] && !inside(hoods[x[0]][1]) && far(x); }).slice(0, max);
+  var top = pick.length ? pick[0][1] : 1, out = [];
+  pick.forEach(function (x) {
+    var n = x[1], w = Math.round(10 * (1 + 3.5 * Math.sqrt(n / top))) / 10, e = xy(hoods[x[0]][1]);
+    // a quadratic curve bowing a sixth of its length to the right of the straight line
+    var c = [e[0] / 2 + e[1] / 6, e[1] / 2 - e[0] / 6], pts = [];
+    for (var i = 0; i <= 32; i++) {
+      var t = i / 32, u = 1 - t;
+      pts.push([2 * u * t * c[0] + t * t * e[0], 2 * u * t * c[1] + t * t * e[1]]);
+    }
+    // cut at the bubble's edge at the camera's zoom, with 3 px of air; the head, 6 px and more for a wider line, takes
+    // the last stretch
+    var gap = (rpx * Math.sqrt(n) + 3) * mpp, head = (6 + 0.67 * w * w) * mpp, total = 0, cum = [0];
+    for (var a = 1; a < pts.length; a++) { total += Math.hypot(pts[a][0] - pts[a - 1][0], pts[a][1] - pts[a - 1][1]); cum.push(total); }
+    var at = function (d) {
+      for (var b = 1; b < pts.length; b++) if (cum[b] >= d) {
+        var f = (d - cum[b - 1]) / (cum[b] - cum[b - 1] || 1);
+        return { p: [pts[b - 1][0] + f * (pts[b][0] - pts[b - 1][0]), pts[b - 1][1] + f * (pts[b][1] - pts[b - 1][1])], b: b };
+      }
+      return { p: pts[pts.length - 1], b: pts.length - 1 };
+    };
+    var tipD = Math.max(total * 0.45, total - gap), baseD = Math.max(total * 0.3, tipD - head);
+    var tip = at(tipD), base = at(baseD), shaft = pts.slice(0, base.b).concat([base.p]);
+    var dx = tip.p[0] - base.p[0], dy = tip.p[1] - base.p[1], dl = Math.hypot(dx, dy) || 1, hw = 0.55 * head;
+    var px = -dy / dl * hw, py = dx / dl * hw;
+    out.push({ type: "Feature", properties: { n: n, w: w }, geometry: { type: "LineString", coordinates: shaft.map(ll) } });
+    out.push({ type: "Feature", properties: { n: n, w: w, head: 1 }, geometry: { type: "Polygon", coordinates: [[
+      ll(tip.p), ll([base.p[0] + px, base.p[1] + py]), ll([base.p[0] - px, base.p[1] - py]), ll(tip.p)]] } });
+  });
+  return { type: "FeatureCollection", features: out };
+}
+
+/** A district's middle, for its flow arrows: the area centroid of its ring holding the most of `pts` (the
+ * neighborhoods' points), so District 4's Farallon Islands ring is passed over, then of its largest ring. */
+export function ringCenter(rings, pts = []) {
+  const inRing = (r, p) => {
+    let c = false;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      if ((r[i][1] > p[1]) !== (r[j][1] > p[1]) && p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;
+    }
+    return c;
+  };
+  let best = null, bestK = [-1, 0];
+  for (const r of rings || []) {
+    let a = 0, x = 0, y = 0;
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const f = r[j][0] * r[i][1] - r[i][0] * r[j][1];
+      a += f; x += (r[j][0] + r[i][0]) * f; y += (r[j][1] + r[i][1]) * f;
+    }
+    const k = [pts.filter((p) => inRing(r, p)).length, Math.abs(a)];
+    if (k[0] > bestK[0] || (k[0] === bestK[0] && k[1] > bestK[1])) { bestK = k; best = [x / (3 * a), y / (3 * a)]; }
+  }
+  return best && best.map((v) => Math.round(1e5 * v) / 1e5);
+}
+/** The dest layer's arrows go to work neighborhoods with at least this many of the district's riders, the biggest
+ * FLOW_MAX of them (the bubbles print their figure from the same floor). */
+export const FLOW_MIN = 150;
+export const FLOW_MAX = 8;
+
 /** The lines' short names from muni-peak.json ("14R Mission Rapid" -> "14R"). */
 const shortName = (l) => l.split(" ")[0];
 
@@ -107,11 +193,15 @@ export function tripsData(D = crowdedCommutes(), P = peak()) {
     hoods: hoods.map((h) => [h.name, h.at, row(h, "commute"), row(h, "school")]),
     city: { commute: row(D.city, "commute"), school: row(D.city, "school") },
     outlines: hoodOutlines(),
-    districts: Object.fromEntries(D.districts.map((d) => [d.id, {
-      riders: d.riders, dest: d.dest.filter(([h]) => idx.has(h)).map(([h, n]) => [idx.get(h), n]),
-      lines: keyLines(d).filter((r) => lineIx.includes(r)),
-      outline: (SD.find((s) => String(s.district) === d.id) || { coords: [] }).coords.map((poly) => poly[0]),
-    }])),
+    flow: { min: FLOW_MIN, max: FLOW_MAX },
+    districts: Object.fromEntries(D.districts.map((d) => {
+      const outline = (SD.find((s) => String(s.district) === d.id) || { coords: [] }).coords.map((poly) => poly[0]);
+      return [d.id, {
+        riders: d.riders, dest: d.dest.filter(([h]) => idx.has(h)).map(([h, n]) => [idx.get(h), n]),
+        lines: keyLines(d).filter((r) => lineIx.includes(r)),
+        outline, center: ringCenter(outline, hoods.map((h) => h.at)),
+      }];
+    })),
     lines: { names: lineIx, full: lineIx.map((r) => P.lines[names.indexOf(r)]), seg: segs,
       crowd: { cuts: sc.cuts, top: sc.top, colors: CROWD_MAP_COLORS }, ewt: { cuts: P.ewt.bins, colors: EWT_COLORS } },
   };
@@ -226,12 +316,13 @@ html.cc-story #wrap { padding: 0; height: 100%; }
 html.cc-story .cc-h, html.cc-story .cc-sub, html.cc-story .src, html.cc-story .cct-top, html.cc-story .cct-cap, html.cc-story .maplibregl-ctrl-top-right { display: none !important; }
 html.cc-story .cct, html.cc-story .cct-wrap { position: absolute; inset: 0; }
 html.cc-story .cct-map { height: 100%; border: 0; border-radius: 0; }
-html.cc-story .cct .map-title { left: calc(var(--cc-pad-l, 0px) + 12px); right: 280px; }
+html.cc-story .cct .map-title { left: calc(var(--cc-title-l, var(--cc-pad-l, 0px)) + 12px); right: var(--cc-title-r, 280px); }
+html.cc-story.cc-key-low .cct-key { top: auto; bottom: 12px; }
 html.cc-story .cct-key { position: absolute; z-index: 4; top: 12px; right: 12px; width: 250px; box-sizing: border-box; padding: 8px 10px; margin: 0;
   background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 14px rgba(20,30,40,0.16); }
 @media (max-width: 760px) {
-  html.cc-story .cct-key { top: 8px; left: 8px; right: 8px; width: auto; padding: 5px 8px; font-size: 11.5px; }
-  html.cc-story .cct .map-title { display: none; }
+  html.cc-story:not(.cc-wide) .cct-key { top: 8px; left: 8px; right: 8px; width: auto; padding: 5px 8px; font-size: 11.5px; }
+  html.cc-story:not(.cc-wide) .cct .map-title { display: none; }
 }
 </style>`;
 
@@ -259,6 +350,7 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
     none: function () { return "No figure."; },
   };
   ${greyReason.toString()}
+  ${flowArrows.toString()}
   // a figure as the map prints it: a share in whole percent, minutes to one decimal
   var show = function (m, v) { return m === "share" ? Math.round(100 * v) + "%" : (Math.round(10 * v) / 10).toFixed(1); };
   var said = function (m, v, who) {
@@ -282,6 +374,11 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
       var h = D.hoods[x[0]];
       return { type: "Feature", geometry: { type: "Point", coordinates: h[1] }, properties: { name: h[0], n: x[1], label: fmt(x[1]) } };
     }) : [] };
+  }
+  // the light arrows from the district's middle to where its riders work, under the bubbles (flowArrows)
+  function flowFeatures(zoom) {
+    var d = D.districts[S.district];
+    return d && d.center ? flowArrows(d.center, d.outline, d.dest, D.hoods, D.flow.min, D.flow.max, zoom) : { type: "FeatureCollection", features: [] };
   }
   function lineFeatures() {
     var d = D.districts[S.district], L = D.lines, want = {}, sc = L[S.metric], col = S.metric === "ewt" ? 3 : 2, out = [];
@@ -348,10 +445,13 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
     if (!map || !map.sfReady) return Promise.resolve();
     map.getSource("cc").setData(areaFeatures());
     map.getSource("cc-dest").setData(destFeatures());
+    // the arrows stop at the bubbles' edge at the zoom the camera is about to fly to
+    var cam = S.layer === "dest" && opts.fit !== false ? map.cameraForBounds(boundsFor(), { padding: opts.padding || defPad() }) : null;
+    map.getSource("cc-flow").setData(S.layer === "dest" ? flowFeatures(cam && cam.zoom != null ? cam.zoom : map.getZoom()) : { type: "FeatureCollection", features: [] });
     map.getSource("cc-lines").setData(lineFeatures());
     var d = D.districts[S.district];
     map.getSource("cc-district").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: d && S.layer !== "areas" ? d.outline : [] } });
-    var vis = { cc: "areas", "cc-label": "areas", "cc-dest": "dest", "cc-dest-label": "dest", "cc-lines": "lines" };
+    var vis = { cc: "areas", "cc-label": "areas", "cc-flow": "dest", "cc-flow-head": "dest", "cc-dest": "dest", "cc-dest-label": "dest", "cc-lines": "lines" };
     for (var id in vis) map.setLayoutProperty(id, "visibility", vis[id] === S.layer ? "visible" : "none");
     if (opts.fit !== false) map.fitBounds(boundsFor(), { padding: opts.padding || defPad(), duration: opts.duration == null ? 0 : opts.duration });
     return new Promise(function (ok) { map.once("idle", function () {
@@ -374,6 +474,11 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
       map.addLayer({ id: "cc-lines", type: "line", source: "cc-lines", layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "v"] },
         paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3, 16, 9], "line-offset": ["interpolate", ["linear"], ["zoom"], 11, 1.5, 16, 5.25] } }, under);
       var R = ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.3, ["sqrt", ["get", "n"]]], 14, ["*", 1.3, ["sqrt", ["get", "n"]]]];
+      // calm and low-contrast, so the arrows show the direction without fighting the bubbles' blue
+      map.addSource("cc-flow", { type: "geojson", data: empty });
+      map.addLayer({ id: "cc-flow", type: "line", source: "cc-flow", filter: ["!", ["has", "head"]], layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#7d8ea3", "line-opacity": 0.6, "line-width": ["get", "w"] } });
+      map.addLayer({ id: "cc-flow-head", type: "fill", source: "cc-flow", filter: ["has", "head"], paint: { "fill-color": "#7d8ea3", "fill-opacity": 0.6 } });
       map.addSource("cc-dest", { type: "geojson", data: empty });
       map.addLayer({ id: "cc-dest", type: "circle", source: "cc-dest", layout: { "circle-sort-key": ["-", 0, ["get", "n"]] },
         paint: { "circle-radius": R, "circle-color": "#4269d0", "circle-opacity": 0.75, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2 } });
@@ -414,8 +519,19 @@ export const CROWDED_TRIPS_SCRIPT = `<script>
     window.addEventListener("message", function (e) {
       var m = e.data;
       if (e.source !== window.parent || !m || m.type !== "sfworks:cc-state") return;
-      var n = ++seq, pd = m.pad || { top: 12, right: 12, bottom: 12, left: 12 }, phone = window.matchMedia("(max-width: 760px)").matches;
+      // a parent that sends the box's place (m.cover) has laid its story out wide, whatever this frame's own width, so
+      // the frame lays its key out wide too (cc-wide), not across the top as on a phone
+      var n = ++seq, pd = m.pad || { top: 12, right: 12, bottom: 12, left: 12 }, phone = !m.cover && window.matchMedia("(max-width: 760px)").matches;
+      root.classList.toggle("cc-wide", !!m.cover);
       root.style.setProperty("--cc-pad-l", phone ? "0px" : pd.left + "px");
+      // the story's words box (m.cover, its place on this frame in pixels) may sit in a top corner: the title starts
+      // past a box at the top left and ends before one at the top right, and the key drops to the bottom right
+      // rather than sit under a box at the top right
+      var cv = phone ? null : m.cover, W = root.clientWidth, top = cv && cv.top < 120;
+      var keyLow = !!(top && cv.right > W - 280);
+      root.classList.toggle("cc-key-low", keyLow);
+      root.style.setProperty("--cc-title-l", (top && cv.left < W / 2 ? Math.max(pd.left, cv.right + 8) : pd.left) + "px");
+      root.style.setProperty("--cc-title-r", (top && cv.right > W / 2 ? Math.max(keyLow ? 12 : 280, W - cv.left + 8) : 280) + "px");
       // the key's box takes the map's top right (its top on a phone), so the camera keeps clear of it
       var p2 = Object.assign({}, pd); if (phone) p2.top = Math.max(p2.top, 70); else p2.right = Math.max(p2.right, 280);
       setState(m.state, { padding: p2, duration: m.duration == null ? 1400 : m.duration }).then(function () { if (n === seq) post({ type: "sfworks:cc-idle", n: n }); });

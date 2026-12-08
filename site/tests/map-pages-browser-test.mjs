@@ -881,9 +881,9 @@ async function comfortCornerRatings(browser, prof) {
     const r = await page.evaluate(() => {
       const F = document.getElementById("map").sfGL.getSource("moves").serialize().data.features;
       const xs = [...document.querySelectorAll("#panel details.xing")].map((d) => {
-        const sm = d.querySelector("summary"), dl = d.querySelector("dl");
+        const sm = d.querySelector("summary"), dl = d.querySelector(".rs");
         return { name: sm.querySelector(".xn").textContent, sum: sm.textContent, open: d.open, hard: d.classList.contains("hard"),
-          shown: !!(dl && (dl.checkVisibility ? dl.checkVisibility() : dl.getClientRects().length)), labels: [...d.querySelectorAll("dt")].map((e) => e.textContent) };
+          shown: !!(dl && (dl.checkVisibility ? dl.checkVisibility() : dl.getClientRects().length)), labels: [...d.querySelectorAll(".rs > details > summary > span:first-child, .rs > .fx3 > .fl")].map((e) => e.textContent) };
       });
       return { lines: F.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates.length),
         labs: F.filter((f) => f.geometry.type === "Point").map((f) => f.properties.t), xs,
@@ -893,9 +893,9 @@ async function comfortCornerRatings(browser, prof) {
     check(r.lines.length > 0 && r.lines.every((n) => n === 2), `${prof.label} ${mode}: every mark at the corner is a bar, no arrows or turn paths (${r.lines.join(",")})`);
     check(names.length > 1 && new Set(names).size === names.length, `${prof.label} ${mode}: the panel has one row per street crossed (${names.join(" | ")})`);
     // the share once: in the panel, never on a bar's label
-    check(r.labs.length > 0 && r.labs.every((t) => !/%|No score/.test(t)), `${prof.label} ${mode}: the bars print no share, the panel does (${r.labs.join(" | ")})`);
     // every bar labelled with the street it crosses
-    check(r.labs.length === r.lines.length && r.labs.every((t) => names.includes(t)), `${prof.label} ${mode}: every bar is labelled with its street (${r.lines.length} bars, labels ${r.labs.join(" | ")})`);
+    // no text on the map (Bryan, 2026-12-07: "Don't bother showing labels on the map"): the panel names each crossing
+    check(r.labs.length === 0, `${prof.label} ${mode}: the bars carry no labels (${r.labs.join(" | ")})`);
     check(!/\bnode\s*\d/i.test(r.panel), `${prof.label} ${mode}: the panel shows no internal node id`);
     check(r.xs.every((x) => pcts(x.sum) <= 1) && r.xs.some((x) => pcts(x.sum) === 1), `${prof.label} ${mode}: each collapsed row shows one share (${r.xs.map((x) => x.sum).join(" | ")})`);
     check(!/Riding across|walking along/.test(r.panel), `${prof.label} ${mode}: no "Riding across X, along Y" prose`);
@@ -905,11 +905,201 @@ async function comfortCornerRatings(browser, prof) {
     check(r.xs.length > 0 && (r.xs[0].hard ? shares[0] === Math.min(...shares) : shares[0] === Infinity), `${prof.label} ${mode}: the hardest crossing comes first (${shares.join(",")})`);
     // opened, a row shows its reasons
     await tapEl(page, prof, page.locator("#panel details.xing > summary").first());
-    const opened = await page.evaluate(() => { const d = document.querySelector("#panel details.xing"); const dl = d.querySelector("dl"); return d.open && (dl.checkVisibility ? dl.checkVisibility() : true) && dl.getBoundingClientRect().height > 20; });
+    const opened = await page.evaluate(() => { const d = document.querySelector("#panel details.xing"); const dl = d.querySelector(".rs"); return d.open && (dl.checkVisibility ? dl.checkVisibility() : true) && dl.getBoundingClientRect().height > 20; });
     check(opened, `${prof.label} ${mode}: a tapped row opens to its reasons`);
     check(!/Left from|Right from|Straight along|left turn/i.test(r.panel + r.keys), `${prof.label} ${mode}: no left-turn or straight-through entries in the panel or the legend`);
   }
   check(!errors.length, `${prof.label} comfort corner: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// The corner panel at Broadway and Stockton, a signal (Bryan, 2026-12-07):
+//   - "Can you show how each factor changes the comfort score?", then "Integrate this into the reasons below" and "No
+//     need for long explanatory text. If user clicks on each row, they get more details": an opened crossing lists a
+//     best case, then each factor's row with the points it takes off, adding up to the crossing's share; a factor's row
+//     opens to its detail, and no explanatory paragraph sits in the panel.
+//   - "Say "Detailed Reasons" And drop the explanatory text. And simply say "Crossing Broadway" and "Crossing Stockton"
+//     and when you click one or hover, it highlights on the map", with no labels on the map: the hovered or opened
+//     row's bars draw in the highlight layer, above the corners, and no symbol layer draws the corner's bars.
+//   - "Show all traffic numbers in terms of cars a minute": no "an hour" in the panel or the traffic key.
+//   - "show a footnote on the how many seniors won't make it fraction": the older walkers row's marker opens a note
+//     that says how it is worked out and links its sources.
+function cornerAt(a, b) {
+  const D = nodePath.join(HERE, "..", "data", "comfort-map"), rd = (...p) => JSON.parse(fs.readFileSync(nodePath.join(D, ...p), "utf8"));
+  const c = rd("corners.json"), tiles = rd("blocks.json").tiles, S = rd("strings.json").s, cache = {};
+  for (let k = 0; k < c.node.length; k++) {
+    const t = tiles[c.ct[k]], cd = ((cache[t] ||= rd("tiles", t + ".json")).c || {})[String(c.node[k])];
+    if (!cd) continue;
+    const ns = new Set(cd.r.flatMap((r) => [S[r[0]], S[r[1]]]));
+    if (ns.has(a) && ns.has(b)) return k;
+  }
+  return null;
+}
+// Bryan, 2026-12-07, on the crossing's factor rows: "Please keep that in right column and add a middle column that says
+// traffic changes, lane changes". Broadway & Stockton walking, Crossing Broadway: Lanes reads "4 lanes" in the middle
+// and −11 on the right; every factor row has three columns, side by side, inside the panel at this width.
+async function comfortFactorColumns(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  // the corner nearest Broadway & Stockton, from the corner file's delta-coded points (1e-5 degrees)
+  const P = JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "comfort-map", "corners.json"), "utf8")).pts;
+  const near = [];
+  for (let i = 0, x = 0, y = 0; i < P.length; i += 2) { x += P[i]; y += P[i + 1]; near.push([Math.hypot(x / 1e5 + 122.4078, y / 1e5 - 37.7977), i / 2]); }
+  near.sort((a, b) => a[0] - b[0]);
+  let k = -1;
+  for (const [, c] of near.slice(0, 8)) {   // the nearest few corners, until the panel names Broadway & Stockton
+    await page.goto(BASE + comfort.path + `/?mode=walk&corner=${c}`);
+    await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0, null, { timeout: 60000 }).catch(() => {});
+    if (/^Broadway & Stockton St$/.test(await page.$eval("#panel h3", (e) => e.textContent).catch(() => ""))) { k = c; break; }
+  }
+  check(k >= 0, `${prof.label}: a corner panel for Broadway & Stockton St`);
+  await settle(page, 800);
+  const xing = page.locator("#panel details.xing").filter({ has: page.locator(".xn", { hasText: /^Crossing Broadway$|^Broadway$/ }) }).first();
+  check(await xing.count() > 0, `${prof.label}: corner ${k} has a Broadway crossing (${(await page.textContent("#panel")).slice(0, 80)})`);
+  if (await xing.count()) {
+    if (!(await xing.evaluate((d) => d.open))) await tapEl(page, prof, xing.locator(":scope > summary"));
+    await settle(page, 300);
+    const rows = await xing.evaluate((d) => [...d.querySelectorAll(".rs > .fx3")].map((r) => {
+      const c = [...r.children].filter((e) => e.tagName === "SPAN"), b = c.map((e) => e.getBoundingClientRect());
+      return { cols: c.map((e) => e.className), text: c.map((e) => e.textContent), box: b.map((q) => [Math.round(q.left), Math.round(q.right), Math.round(q.top)]) };
+    }));
+    const panelR = await xing.evaluate((e) => Math.round(e.getBoundingClientRect().right));
+    check(rows.length >= 3 && rows.every((r) => r.cols.join() === "fl,fv,pt"), `${prof.label}: every factor row has three columns, factor, value, points (${rows.map((r) => r.cols.join("/")).join(" ")})`);
+    check(rows.every((r) => r.box[0][1] <= r.box[1][0] && r.box[1][1] <= r.box[2][0] + 1 && r.box[2][1] <= panelR + 1), `${prof.label}: the three columns sit side by side inside the panel (${JSON.stringify(rows.map((r) => r.box))})`);
+    const lanes = rows.find((r) => r.text[0] === "Lanes");
+    check(lanes && /\b4 lanes\b/.test(lanes.text[1]) && lanes.text[2] === "\u221211", `${prof.label}: Broadway & Stockton walking: Lanes, 4 lanes, −11 (${lanes && lanes.text.join(" | ")})`);
+    const tr = rows.find((r) => r.text[0] === "Traffic");
+    check(tr && /cars a minute/.test(tr.text[1]) && /^\u2212\d+$/.test(tr.text[2]), `${prof.label}: the Traffic row gives cars a minute in the middle and its points on the right (${tr && tr.text.join(" | ")})`);
+  }
+  check(!errors.length, `${prof.label} factor columns: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+async function comfortCornerPanel(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const k = cornerAt("BROADWAY", "STOCKTON ST");
+  check(k != null, `${prof.label}: the data has Broadway and Stockton`);
+  await page.goto(BASE + comfort.path + `/?corner=${k}&ctx=vph`);
+  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+  await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0, null, { timeout: 30000 }).catch(() => {});
+  await settle(page, 1000);
+  const r = await page.evaluate(() => {
+    const map = document.getElementById("map").sfGL, P = document.getElementById("panel");
+    const h2 = [...P.querySelectorAll("h2")].find((e) => e.textContent === "Detailed Reasons");
+    const order = map.getStyle().layers.map((l) => l.id);
+    return { h2: !!h2, next: h2 && h2.nextElementSibling ? h2.nextElementSibling.tagName : null,
+      rows: [...P.querySelectorAll("details.xing .xn")].map((e) => e.textContent), top: (P.querySelector("details.xing .xv") || {}).textContent,
+      paras: [...P.querySelectorAll(".rs p")].filter((p) => p.checkVisibility ? p.checkVisibility() : p.offsetHeight).length,
+      sym: map.getStyle().layers.filter((l) => l.source === "moves" && l.type === "symbol").map((l) => l.id),
+      hlAbove: order.indexOf("xhl") > order.indexOf("corners") && order.indexOf("corners") >= 0,
+      text: P.textContent + " " + (document.getElementById("tkey") || {}).textContent };
+  });
+  check(r.h2 && r.next === "DETAILS", `${prof.label}: "Detailed Reasons" heads the crossings, with no text before them (${r.next})`);
+  check(r.rows.includes("Crossing Broadway") && r.rows.includes("Crossing Stockton") && r.rows.every((t) => /^Crossing /.test(t)), `${prof.label}: each row reads "Crossing <street>" (${r.rows.join(" | ")})`);
+  check(!r.sym.length, `${prof.label}: no text layer on the corner's bars (${r.sym.join(", ")})`);
+  check(r.hlAbove, `${prof.label}: the highlight layer draws above the corners`);
+  check(/\d cars a minute/.test(r.text) && !/an hour/.test(r.text), `${prof.label}: traffic reads in cars a minute, never an hour`);
+  check(!/Points each factor/.test(r.text) && r.paras === 0, `${prof.label}: no explanatory paragraph about the points`);
+  // hovered (mouse) or opened (tap), a row lights its bars on the map
+  const row = page.locator("#panel details.xing > summary").first();
+  if (prof.touch) await tapEl(page, prof, row); else { await row.scrollIntoViewIfNeeded(); await row.hover(); }
+  await settle(page, 300);
+  const lit = await page.evaluate(() => document.getElementById("map").sfGL.getSource("xhl").serialize().data.features.length);
+  check(lit > 0, `${prof.label}: ${prof.touch ? "tapping" : "hovering"} a crossing highlights it on the map (${lit} bars)`);
+  if (!prof.touch) await tapEl(page, prof, row);
+  // the opened crossing: best case, then a factor per row with its points, adding up to the crossing's share
+  // each row: [factor, points, kind, value]; the best case is a details, every other row three columns
+  const f = await page.evaluate(() => [...document.querySelectorAll("#panel details.xing[open] .rs > *")].map((e) => {
+    if (e.tagName === "DETAILS") { const sp = e.querySelectorAll("summary > span"); return [sp[0].textContent, sp[1].textContent, "DETAILS", ""]; }
+    const q = (c) => (e.querySelector(c) || {}).textContent || "";
+    return [q(".fl"), q(".pt"), "ROW", q(".fv")];
+  }));
+  const num = (t) => +String(t).replace(/[^\d]/g, "") * (/\u2212/.test(t) ? -1 : 1);
+  const best = f.find((x) => x[0] === "Best case"), pts = f.filter((x) => x[2] === "ROW" && x[1]);
+  check(!!best && /^\d+%$/.test(best[1]), `${prof.label}: the opened crossing starts from its best case (${best && best[1]})`);
+  check(pts.length >= 2 && pts.every((x) => /^[\u2212+]\d+$/.test(x[1])) && pts.some((x) => x[0] === "Traffic"), `${prof.label}: each factor's row prints its points (${pts.map((x) => x.join(" ")).join(" | ")})`);
+  check(best && Math.abs(num(best[1]) + pts.reduce((t, x) => t + num(x[1]), 0) - parseInt(r.top)) <= 1, `${prof.label}: the points add up to the crossing's share (${r.top})`);
+  // the middle column says what the factor is at this crossing
+  const trow = f.find((x) => x[0] === "Traffic");
+  check(trow && /cars a minute/.test(trow[3]), `${prof.label}: the Traffic row's middle column gives its figure in cars a minute (${trow && trow.join(", ")})`);
+  // the older walkers footnote, in the walk time row's middle column
+  const btn = page.locator("#panel details.xing[open] sup.fn > button").first();
+  check(await btn.count() > 0, `${prof.label}: the older walkers row has a footnote marker`);
+  if (await btn.count()) {
+    await tapEl(page, prof, btn);
+    await settle(page, 300);
+    const note = await page.evaluate(() => { const e = document.querySelector(".fn-pop"); const b = e && e.getBoundingClientRect();
+      return e ? { text: e.textContent, shown: !!(b && b.width > 0 && b.height > 0) && (!e.hasAttribute("popover") || e.matches(":popover-open")),
+        links: [...e.querySelectorAll("a")].map((a) => a.href), inView: b.left >= 0 && b.right <= innerWidth } : null; });
+    check(note && note.shown && note.inView && /Modelled, not measured/.test(note.text) && /\d+ ft, \d+% would still be in the street/.test(note.text),
+      `${prof.label}: the footnote opens, in view, with this crossing's width and share (${note ? note.text.slice(0, 60) : "none"})`);
+    check(note && ["sfcta.org", "sciencedaily.com", "data.census.gov"].every((h) => note.links.some((u) => u.includes(h))), `${prof.label}: the footnote links its sources`);
+  }
+  check(!errors.length, `${prof.label} corner panel: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// A story step with panel: true (Bryan, 2026-12-07, on the Part 1 story's Broadway and Stockton card: "I was
+// expecting the full interface with the details panel and street view"): on a laptop the corner's panel shows beside the
+// map, with street imagery and the hardest crossing's reasons open, and the corner sits clear of it; the next step without panel hides it.
+// On a phone the panel stays hidden, so it never covers the map.
+async function comfortStoryPanel(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + comfort.path + "/?story");
+  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+  const pt = [-122.40864, 37.79766];
+  const send = (state) => page.evaluate((state) => new Promise((ok) => {
+    const on = (e) => { if (e.data && e.data.type === "sfworks:comfort-idle") { removeEventListener("message", on); ok(); } };
+    addEventListener("message", on);
+    window.postMessage({ type: "sfworks:comfort-state", state, pad: { top: 8, right: 8, bottom: 8, left: innerWidth > 760 ? 420 : 8 }, duration: 0 }, "*");
+  }), state);
+  await send({ mode: "walk", d: 3, corner: pt, camera: { center: pt, zoom: 17 }, panel: true });
+  await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0 || innerWidth <= 760, null, { timeout: 30000 }).catch(() => {});
+  await settle(page, 800);
+  const r = await page.evaluate((pt) => {
+    const P = document.getElementById("panel"), b = P.getBoundingClientRect(), map = document.getElementById("map").sfGL, c = map.project(pt);
+    return { wide: innerWidth > 760, shown: getComputedStyle(P).display !== "none" && b.width > 0, left: b.left, x: c.x,
+      h2: [...P.querySelectorAll("h2")].map((e) => e.textContent), rows: P.querySelectorAll("details.xing").length,
+      open: !!P.querySelector("details.xing.hard[open], details.xing:first-of-type[open]") && P.querySelectorAll("details.xing[open] .rs details.fxr").length > 0 };
+  }, pt);
+  if (r.wide) {
+    check(r.shown && r.h2.includes("Detailed Reasons") && r.h2.includes("Street imagery") && r.rows > 0, `${prof.label}: a story step with panel shows the corner's panel, reasons and imagery (${r.h2.join(" | ")})`);
+    check(r.open, `${prof.label}: the story panel opens the hardest crossing's reasons, with their points ("expanded with street view and detailed score reasons")`);
+    check(r.x < r.left - 20, `${prof.label}: the corner sits clear of the story panel (corner at ${Math.round(r.x)}, panel from ${Math.round(r.left)})`);
+  } else {
+    check(!r.shown, `${prof.label}: on a phone the story panel stays hidden`);
+  }
+  await send({ mode: "walk", d: 3 });
+  await settle(page, 300);
+  const hid = await page.evaluate(() => getComputedStyle(document.getElementById("panel")).display === "none");
+  check(hid, `${prof.label}: a step without panel hides it again`);
+  check(!errors.length, `${prof.label} story panel: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// Advanced on the comfort map (Bryan, 2026-12-07: "in the advanced options make it possible to highlight a specific list
+// of streets" and "move Advanced options below the layers"): with the map drawing streets only, Advanced shows below
+// Layers, its corner sliders hidden, and its street list narrows the map to those streets and goes into the URL.
+async function comfortAdvancedStreets(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + comfort.path + "/?mode=bike");
+  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+  const r = await page.evaluate(() => { const c = document.getElementById("cstyle"), l = document.getElementById("ctx");
+    return { lay: (document.querySelector('#lay button[aria-pressed="true"]') || {}).textContent, hidden: c.hidden, below: !!(l.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING),
+      shown: [...c.querySelectorAll("label")].filter((x) => !x.hidden).map((x) => x.querySelector("span").textContent) }; });
+  check(r.lay === "Streets" && !r.hidden && r.below, `${prof.label}: with the map on Streets, Advanced shows below Layers (hidden ${r.hidden}, below ${r.below})`);
+  check(r.shown.includes("Highlight these streets") && !r.shown.includes("Dot size"), `${prof.label}: Advanced offers the street list and no corner sliders on Streets (${r.shown.join(", ")})`);
+  await tapEl(page, prof, page.locator("#adv > summary"));
+  await page.locator("#adv-streets").fill("Valencia St, 17th St");
+  await page.locator("#adv-streets").press("Enter");
+  await page.locator("#adv-streets").blur();
+  await settle(page, 1200);
+  const q = await page.evaluate(() => ({ url: location.search, f: JSON.stringify(document.getElementById("map").sfGL.getFilter("bike")) }));
+  check(/streets=VALENCIA\+ST,17TH\+ST/.test(q.url) && /"in"/.test(q.f || ""), `${prof.label}: the street list narrows the map and goes into the URL (${q.url})`);
+  check(!errors.length, `${prof.label} Advanced streets: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
 
@@ -1027,6 +1217,10 @@ for (const name of which) {
     await comfortWalkCorners(browser, prof);
     await comfortScale(browser, prof);
     await comfortCornerRatings(browser, prof);
+    await comfortCornerPanel(browser, prof);
+    await comfortFactorColumns(browser, prof);
+    await comfortAdvancedStreets(browser, prof);
+    await comfortStoryPanel(browser, prof);
     await comfortStreetView(browser, prof);
     await browser.close(); continue;
   }
@@ -1051,6 +1245,10 @@ for (const name of which) {
   await comfortWalkCorners(browser, prof);
   await comfortScale(browser, prof);
   await comfortCornerRatings(browser, prof);
+  await comfortCornerPanel(browser, prof);
+  await comfortFactorColumns(browser, prof);
+  await comfortAdvancedStreets(browser, prof);
+  await comfortStoryPanel(browser, prof);
   await comfortStreetView(browser, prof);
   await browser.close();
 }

@@ -683,7 +683,7 @@ export function speedHourChart(rows, W, { label = "Average bus speed" } = {}) {
 // 1b9on6wr4q9i: "Please keep all of the original categories"), each with the ink its label takes inside the band.
 export const LEVELS = [
   ["not_accepting", "Not accepting riders", "#0f2350", "#fff"], ["full", "Full", "#1b3470", "#fff"], ["crushed", "Crushed standing", "#24438c", "#fff"],
-  ["standing_room", "Standing room", "#3a5fb0", "#fff"], ["few_seats", "Few seats", "#7d9fdf", "var(--ink)"], ["many_seats", "Many seats", "#b4c8ee", "var(--ink)"],
+  ["standing_room", "Seats full, standing", "#3a5fb0", "#fff"], ["few_seats", "Few seats", "#7d9fdf", "var(--ink)"], ["many_seats", "Many seats", "#b4c8ee", "var(--ink)"],
   ["empty", "Empty", "#e2eaf8", "var(--ink)"],
 ];
 const swatch = ([, name, c]) => `<span class="sw" style="background:${c}"></span>${name}`;

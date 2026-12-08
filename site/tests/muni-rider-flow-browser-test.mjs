@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+// The riders' hover panel and click flow (src/muni-riders.mjs) in a real browser, in all three places that use them.
+// Bryan, 2026-12-08, on the Who Rides Crowded Buses map: "When I click on a particular place, I should get a Sankey like
+// diagram that follows transit routes with width representing number of riders on board at each point of the transit
+// line and color representing degree of crowding. With labels for key lines. Hovering should also show key lines and
+// bar charts that show the KPI for each metric"; on the Muni dashboard's small multiples: "Make the same changes here
+// ... built on the same shared components and data"; and for the story's step 2: "Sankey diagram should include line
+// labels using standard colors and iconography directly on the map. Wherever the diagram branches, show % and number
+// of riders."
+//
+// At 1366 by 900 and 390 by 844:
+//   crowding map    hovering a neighborhood's bubble shows a panel with its name, top lines and four bars, each with
+//                   the city's tick; clicking it adds a flow layer whose stretches carry different rider counts (so
+//                   different widths), route badges along the top lines and branch labels; clicking empty map closes
+//                   it; neither the panel nor anything else covers the map
+//   small multiples hovering District 11 shows its panel with four bars and the same figures as the page's own row;
+//                   clicking opens the flow map, widths varying; Close shuts it; the panel covers none of the maps
+//   story frame     step 2's state (District 11, lines by crowding) draws District 11's flow with badges and labels
+//
+//   node tests/muni-rider-flow-browser-test.mjs [--shots <dir>]
+//
+// Needs Playwright's Chromium and the network (MapLibre and the basemap).
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { chromium } from "playwright";
+
+const SHOTS = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : null;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const { withBase } = await import("../scripts/site-files.mjs");
+const muni = await import("../src/pages/transportation-muni.mjs");
+const ct = await import("../src/pages/transportation-muni-crowded-trips.mjs");
+const files = new Map([["/transportation/muni/", withBase(muni.render())], [ct.path + "/", ct.render()]]);
+const flows = typeof ct.pages === "function" ? ct.pages() : [];
+for (const f of flows) files.set(f.path, f.html);
+const server = http.createServer((req, res) => {
+  const u = new URL(req.url, "http://x").pathname, body = files.get(u);
+  if (body == null) { res.writeHead(404).end(); return; }
+  res.writeHead(200, { "content-type": u.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8" }).end(body);
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const base = `http://127.0.0.1:${server.address().port}`;
+const { riders } = await import("../src/muni-community.mjs");
+const d11 = riders("commute").find((r) => r.label === "District 11");
+
+let failed = 0;
+const check = (cond, msg) => { if (cond) console.log(`ok   ${msg}`); else { failed++; console.error(`FAIL ${msg}`); } };
+check(flows.length > 40, `the crowding map publishes a flow file per area (${flows.length})`);
+const overlap = (a, b) => !(a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right);
+// what a map's flow layer draws: rendered stretches, their distinct rider counts, whether the width reads riders, the
+// badges and the branch labels
+const FLOW = (sel) => {
+  const map = document.querySelector(sel).sfGL;
+  if (!map || !map.getLayer("rf-line")) return { n: 0 };
+  // the layer's features (MapLibre's rendered-feature query misses this layer on a non-interactive story map, so the
+  // count is the source's, with the layer visible), and the badges along the top lines
+  const fs = map.getSource("rf").serialize().data.features, vis = map.getLayoutProperty("rf-line", "visibility") !== "none";
+  return { n: vis ? fs.length : 0, widths: new Set(fs.map((f) => f.properties.r)).size, byRiders: JSON.stringify(map.getPaintProperty("rf-line", "line-width")).includes('["get","r"]'),
+    badges: fs.filter((f) => f.properties.top === 1).length, branches: map.getSource("rf-br").serialize().data.features.length };
+};
+const PANEL = (sel) => { const p = document.querySelector(sel); return p ? { text: p.textContent, bars: p.querySelectorAll(".rp-t").length, ticks: p.querySelectorAll(".rp-c").length, rect: p.getBoundingClientRect().toJSON() } : null; };
+
+const browser = await chromium.launch();
+try {
+  for (const [w, h] of [[1366, 900], [390, 844]]) {
+    // the crowding map
+    let page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: w < 500 });
+    let errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(base + ct.path + "/");
+    const drew = await page.waitForFunction(() => +document.querySelector("figure.cct").dataset.drawn > 0, null, { timeout: 60000 }).then(() => true, () => false);
+    check(drew, `${w} map: draws its bubbles`);
+    if (drew) {
+      await page.waitForTimeout(500);
+      const at = await page.evaluate(() => {
+        const map = document.querySelector(".cct-map").sfGL, f = map.getSource("cc").serialize().data.features.find((x) => x.properties.name === "Outer Richmond");
+        const p = map.project(f.geometry.coordinates), r = map.getCanvas().getBoundingClientRect();
+        return { x: r.left + p.x, y: r.top + p.y };
+      });
+      if (w >= 500) {
+        await page.mouse.move(at.x, at.y);
+        await page.waitForTimeout(300);
+        const p = await page.evaluate(PANEL, ".cct-panel");
+        check(p && /Outer Richmond/.test(p.text) && p.bars === 4 && p.ticks >= 3 && /Top lines/.test(p.text), `${w} map: hovering the Outer Richmond shows its panel with four bars and the city's ticks (${p && p.bars} bars, ${p && p.ticks} ticks)`);
+        await page.mouse.click(at.x, at.y);
+      } else await page.touchscreen.tap(at.x, at.y);
+      const flowed = await page.waitForFunction(() => +document.querySelector("figure.cct").dataset.flow > 0, null, { timeout: 20000 }).then(() => true, () => false);
+      await page.waitForTimeout(900);
+      const f = await page.evaluate(FLOW, ".cct-map");
+      check(flowed && f.n > 10 && f.widths > 5 && f.byRiders, `${w} map: clicking the Outer Richmond adds a flow layer, widths varying with riders (${f.n} stretches, ${f.widths} rider counts)`);
+      check(f.badges > 0 && f.branches > 0, `${w} map: the flow carries route badges and branch labels (${f.badges} badges, ${f.branches} labels)`);
+      const p2 = await page.evaluate(PANEL, ".cct-panel");
+      check(p2 && p2.bars === 4 && /Outer Richmond/.test(p2.text) && /Close/.test(p2.text), `${w} map: the click (a first tap on a phone) shows the panel with four bars and Close`);
+      const m = await page.evaluate(() => document.querySelector(".cct-map").getBoundingClientRect().toJSON());
+      check(!overlap(p2.rect, m), `${w} map: the panel covers none of the map`);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `crowding-map-flow-${w}.png`), fullPage: false });
+      await page.click(".cct-panel .rp-x");
+      await page.waitForTimeout(800);
+      check(await page.evaluate(() => !document.querySelector("figure.cct").dataset.flow && !document.querySelector(".cct-map").sfGL.getSource("rf").serialize().data.features.length), `${w} map: Close clears the flow`);
+    }
+    check(!errors.length, `${w} map: no script errors ${errors.join("; ")}`);
+    await page.close();
+
+    // the small multiples
+    page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: w < 500 });
+    errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(base + "/transportation/muni/");
+    const fig = page.locator("h4#commute-riders ~ figure.mc-maps-fig").first();
+    await fig.scrollIntoViewIfNeeded();
+    const c11 = fig.locator('.mc-map').first().locator('circle[data-d="11"]');
+    if (w >= 500) {
+      await c11.hover();
+      const p = await page.evaluate(PANEL, '.mc-rider[data-group="commute"] .rp');
+      check(p && /District 11/.test(p.text) && p.bars === 4 && p.ticks >= 3, `${w} small multiples: hovering District 11 shows its panel with four bars (${p && p.bars})`);
+      check(p && d11.crowded != null && p.text.includes(d11.crowded.toLocaleString("en-US")) && p.text.includes(d11.ride.toFixed(1)), `${w} small multiples: the panel prints the row's own figures (${d11.crowded} on a crowded bus, ${d11.ride} min on Muni)`);
+    }
+    await c11.click({ force: true });
+    const open = await page.waitForFunction(() => +document.querySelector('.mc-rider[data-group="commute"]').dataset.flow > 0, null, { timeout: 30000 }).then(() => true, () => false);
+    await page.waitForTimeout(900);
+    const f2 = await page.evaluate(FLOW, '.mc-rider[data-group="commute"] .mc-flow-map');
+    check(open && f2.n > 10 && f2.widths > 5 && f2.byRiders && f2.badges > 0, `${w} small multiples: clicking District 11 opens its flow, widths varying (${f2.n} stretches, ${f2.widths} rider counts, ${f2.badges} badges)`);
+    const lay = await page.evaluate(() => {
+      const box = document.querySelector('.mc-rider[data-group="commute"]'), maps = document.querySelector("h4#commute-riders ~ figure.mc-maps-fig .mc-maps").getBoundingClientRect().toJSON();
+      return { panel: box.querySelector(".rp").getBoundingClientRect().toJSON(), flow: box.querySelector(".mc-flow").getBoundingClientRect().toJSON(), maps, hl: [...document.querySelectorAll("h4#commute-riders ~ figure.mc-maps-fig .hl[data-d]")].map((e) => e.getAttribute("data-d")) };
+    });
+    check(!overlap(lay.panel, lay.maps) && !overlap(lay.flow, lay.maps), `${w} small multiples: neither the panel nor the flow map covers the three maps`);
+    check(lay.hl.length > 0 && lay.hl.every((d) => d === "11"), `${w} small multiples: the linked highlight stays on District 11 (${lay.hl.join(",")})`);
+    if (SHOTS) { await page.locator('.mc-rider[data-group="commute"]').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, `small-multiples-flow-${w}.png`) }); }
+    await page.click('.mc-rider[data-group="commute"] .rp-x');
+    await page.waitForTimeout(300);
+    check(await page.evaluate(() => document.querySelector('.mc-rider[data-group="commute"] .mc-flow').hidden), `${w} small multiples: Close shuts the flow map`);
+    check(!errors.length, `${w} small multiples: no script errors ${errors.join("; ")}`);
+    await page.close();
+
+    // the story's frame, on step 2's state
+    page = await browser.newPage({ viewport: { width: w, height: h } });
+    errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(base + ct.path + "/?story=1");
+    await page.waitForFunction(() => window.ccSetState, null, { timeout: 30000 });
+    await page.evaluate(() => window.ccSetState({ layer: "lines", metric: "crowd", district: 11 }));
+    const sf = await page.waitForFunction(() => +document.querySelector("figure.cct").dataset.flow > 0, null, { timeout: 30000 }).then(() => true, () => false);
+    await page.evaluate(() => new Promise((ok) => { const m = document.querySelector(".cct-map").sfGL; if (m.loaded() && !m.isMoving()) ok(); else m.once("idle", ok); }));
+    await page.waitForTimeout(600);
+    let f3 = { n: 0 };
+    for (let t = 0; t < 8 && !(f3.n > 0 && f3.badges >= 0); t++) { await page.waitForTimeout(500); f3 = await page.evaluate(FLOW, ".cct-map"); }
+    const key = await page.evaluate(() => document.querySelector(".cct-key").textContent);
+    check(sf && f3.n > 10 && f3.widths > 5 && f3.badges > 0 && f3.branches > 0 && /District 11/.test(key) && /standing room/.test(key), `${w} story: step 2 draws District 11's flow with badges and branch labels (${f3.n} stretches, ${f3.badges} badges, ${f3.branches} labels)`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story-step2-${w}.png`) });
+    check(!errors.length, `${w} story: no script errors ${errors.join("; ")}`);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
+console.log("\nall passed");

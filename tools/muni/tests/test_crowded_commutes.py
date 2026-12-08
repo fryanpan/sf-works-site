@@ -187,5 +187,47 @@ class Checks(unittest.TestCase):
         self.assertTrue(self.bad(lambda d: d["districts"][0].__setitem__("min", None)))
 
 
+class Flows(unittest.TestCase):
+    """The riders' flow file (flows(), flow_checks()) and its branch labels (branches(), partings())."""
+
+    def test_two_lines_parting_get_labels(self):
+        # two lines run east together along one street for 2,000 ft, then one turns north: a parting there, labelled
+        # with each way's riders and its share of the two
+        lat, step = 37.76, 1 / cc.FT_LON
+        together = [(-122.45 + i * 200 * step, lat) for i in range(11)]
+        east = together + [(-122.45 + (10 + i) * 200 * step, lat) for i in range(1, 8)]
+        north = together[:] + [(together[-1][0], lat + i * 200 / cc.FT_LAT) for i in range(1, 8)]
+        side = [("14R", [(east, 900)]), ("49", [(north, 300)])]
+        found = cc.partings(side, 30)
+        self.assertTrue(found)
+        labels = sorted(found[0][2], key=lambda x: -x[2])
+        self.assertEqual([l[2] for l in labels], [900, 300])
+        self.assertEqual([l[3] for l in labels], [75, 25])
+
+    def test_side_by_side_without_parting_has_none(self):
+        lat, step = 37.76, 1 / cc.FT_LON
+        street = [(-122.45 + i * 200 * step, lat) for i in range(15)]
+        self.assertEqual(cc.partings([("14R", [(street, 900)]), ("14", [(street, 300)])], 30), [])
+
+    def test_riders_splitting_at_a_transfer(self):
+        # 400 riders arrive at a point; 300 go on east, 100 north: one branch, two labels
+        lat, step = 37.76, 1 / cc.FT_LON
+        arrive = [(-122.45, lat), (-122.45 + 1000 * step, lat)]
+        p = arrive[-1]
+        east = [p, (p[0] + 1500 * step, lat)]
+        north = [p, (p[0], lat + 1500 / cc.FT_LAT)]
+        br = cc.branches([[(arrive, east, 300), (arrive, north, 100)]], 1000)
+        self.assertEqual(sorted(b[2:] for b in br), [[100, 25], [300, 75]])
+
+    def test_flow_file_on_disk_passes(self):
+        self.assertEqual(cc.flow_checks(json.loads(cc.FLOWS.read_text()), json.loads(cc.OUT.read_text())), [])
+
+    def test_stretch_over_its_riders_fails(self):
+        F = json.loads(cc.FLOWS.read_text())
+        a = F["areas"]["district"]["11"]["commute"]
+        a["f"][0][1] = a["n"] + 50
+        self.assertTrue(cc.flow_checks(F, json.loads(cc.OUT.read_text())))
+
+
 if __name__ == "__main__":
     unittest.main()

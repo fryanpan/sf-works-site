@@ -9,6 +9,7 @@
 //   - the measure control switches the field the bubbles print and shade (81% on share, 2.3 on excess wait), and the
 //     group control switches to school trips (the Portola's 27.5 crowded minutes), each in the address;
 //   - on a phone the key sits above the map, covering none of it.
+// Step 2 (District 11, lines by crowding) draws the district's riders' flow, tested in tests/muni-rider-flow-browser-test.mjs.
 // The story, at 1366 by 768 and 390 by 844, as the board draws it (a stand-in board, as in
 // tests/board-convenience-story-browser-test.mjs): each step, scrolled to, sets the framed map's layer, district,
 // group, measure and metric to its state, and the map draws something for it.
@@ -34,6 +35,7 @@ const steps = parseSteps(block[1], "crowding-part-1-story.mdx");
 const pg = await import("../src/pages/transportation-muni-crowded-trips.mjs");
 const PAGE = pg.render();
 const TOOL = pg.path + "/";
+const FLOWS = new Map(pg.pages().map((f) => [f.path, f.html]));
 const DOOR = "/workspaces/test/apps/site";
 
 const HOST = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -65,6 +67,8 @@ const server = http.createServer((req, res) => {
   const m = /^\/components\/([\w-]+\.mjs)$/.exec(u);
   if (m && fs.existsSync(path.join(COMPONENTS, m[1]))) return send(fs.readFileSync(path.join(COMPONENTS, m[1])), "text/javascript; charset=utf-8");
   if (u === TOOL) return send(PAGE, "text/html; charset=utf-8");
+  const fl = FLOWS.get(u);
+  if (fl) return send(fl, "text/javascript");
   if (u === DOOR + TOOL) return send(PAGE, "text/html; charset=utf-8", { "content-security-policy": "sandbox allow-scripts" });
   res.writeHead(404);
   res.end();
@@ -84,7 +88,8 @@ const VIEW = (names) => {
   const vis = (id) => map && map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
   return { group: fig.dataset.group, measure: fig.dataset.measure, layer: fig.dataset.layer, drawn: +fig.dataset.drawn || 0, label,
     key: fig.querySelector(".cct-key").textContent, city: fig.querySelector(".cct-city").textContent,
-    shown: ["cc", "cc-dest", "cc-lines"].filter(vis), district: map && map.getSource("cc-district").serialize().data.geometry.coordinates.length };
+    shown: ["cc", "cc-dest", "cc-lines"].filter(vis), district: map && map.getSource("cc-district").serialize().data.geometry.coordinates.length,
+    rf: map && map.getSource("rf") ? map.getSource("rf").serialize().data.features.length : 0 };
 };
 const NAMES = ["Outer Richmond", "Portola", "Castro/Upper Market"];
 
@@ -149,8 +154,10 @@ try {
       const st = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", ...steps[i].state };
       const v = await frame().evaluate(VIEW, NAMES).catch((e) => ({ error: e.message.slice(0, 160) }));
       if (v.error) { check(false, `${w}: step ${i + 1}: the frame answers (${v.error})`); continue; }
-      const want = { areas: "cc", dest: "cc-dest", lines: "cc-lines" }[st.layer];
-      check(v.layer === st.layer && v.shown.join() === want && v.drawn > 0, `${w}: step ${i + 1} shows only its ${st.layer} layer, drawn (${v.layer}, ${v.shown}, ${v.drawn} features)`);
+      // the crowding step on the lines draws the district's riders' flow instead (src/muni-riders.mjs; Bryan's step 2 spec)
+      const flowStep = st.layer === "lines" && st.metric === "crowd";
+      const want = flowStep ? "" : { areas: "cc", dest: "cc-dest", lines: "cc-lines" }[st.layer];
+      check(v.layer === st.layer && v.shown.join() === want && (flowStep ? v.rf > 0 : v.drawn > 0), `${w}: step ${i + 1} shows only its ${flowStep ? "flow" : st.layer + " layer"}, drawn (${v.layer}, ${v.shown}, ${flowStep ? v.rf : v.drawn} features)`);
       if (st.layer === "areas") check(v.group === st.group && v.measure === st.measure && v.district === 0, `${w}: step ${i + 1} sets ${st.group} and ${st.measure} (${v.group}, ${v.measure})`);
       else check(v.district > 0 && new RegExp(`District ${st.district}`).test(v.key + v.city), `${w}: step ${i + 1} outlines District ${st.district} (${v.city})`);
       if (st.layer === "lines") check(st.metric === "crowd" ? /standing room/.test(v.key) : /excess wait/.test(v.key), `${w}: step ${i + 1}'s key is the ${st.metric} key (${v.key.slice(0, 60)})`);

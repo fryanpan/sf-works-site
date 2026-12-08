@@ -12,8 +12,10 @@ window.muniRoutes = {
     }); });
     return sfMap.collection(out);
   },
-  add: function (map, source, before, opts) {
-    opts = opts || {};
+  // the badge images, drawn on demand for an icon-image "mb|<route>|<colour>|<text colour>|<GTFS route_type>"
+  images: function (map) {
+    if (map.__mbImages) return;
+    map.__mbImages = true;
     map.on("styleimagemissing", function (e) {
       if (e.id.indexOf("mb|") !== 0 || map.hasImage(e.id)) return;
       var p = e.id.split("|"), r = p[1], bg = p[2], fg = p[3], round = p[4] === "0";
@@ -29,6 +31,10 @@ window.muniRoutes = {
       g.fillText(r, w / 2, h / 2 + 0.5);
       map.addImage(e.id, { width: cv.width, height: cv.height, data: g.getImageData(0, 0, cv.width, cv.height).data }, { pixelRatio: k });
     });
+  },
+  add: function (map, source, before, opts) {
+    opts = opts || {};
+    this.images(map);
     map.addLayer({ id: "routes", type: "line", source: source, layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": ["get", "c"], "line-width": opts.width || ["interpolate", ["linear"], ["zoom"], 11, 1.6, 14, 3, 17, 5], "line-opacity": 0.8 } }, before);
   },

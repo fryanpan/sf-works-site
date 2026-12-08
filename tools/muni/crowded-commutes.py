@@ -69,12 +69,24 @@ PER DISTRICT  dest: its riders' work neighborhoods (every LODES pair times its h
   sum to its riders); lines: the KEY_LINES lines carrying most of its routed commutes' morning ride minutes, each
   with its share.
 
+RIDERS' FLOWS  site/data/muni-rider-flows.json, the Who Rides Crowded Buses map's click and the Muni dashboard's small
+  multiples (src/muni-riders.mjs): per neighborhood and district, commutes and school trips, the riders with a routed
+  Muni trip on board each stretch of the way there (flows()). A bus leg's stretches are those leg_match() matches, in
+  the order the leg rides them, each with its crowding in the morning trip window; a leg with none (light rail, the
+  F, cable cars, the thin bus lines) is cut into pieces of its own path between boarding and alighting points, with
+  no crowding. Only routed riders draw ([inference — mine] the rest ride like their tract's routed riders, but not
+  necessarily on the same lines), so routed and srouted say what share each area's flow leaves out. lines: each
+  area's lines by riders. br: branch labels, each way's riders and share where riders arriving at a point go on in
+  ways that part by over BRANCH_DEG, or where two of the top lines stop running side by side (partings()).
+
 Checks (a failure exits 1 and writes nothing): the neighborhoods' and districts' commuters equal the planner's people
 (site/data/muni-area-planner/budget.json) within ROUND; districts' and neighborhoods' riders each sum to the city's;
 shares in 0..1; each area's routed share in 0..1 and the city's at least ROUTED_FLOOR; each area's cover no more than
 its non-rail share; at least MIN_COVER of AM bus ride minutes matched to a stretch with a figure; crowded minutes within bus minutes within
 ride minutes, excess wait 0 to MAX_EWT_DAY a day, ecover in 0..1 and citywide at least MIN_COVER; each district's
-destinations summing to its riders and its key lines' shares to at most 1. Idempotent: no run
+destinations summing to its riders and its key lines' shares to at most 1; the flows file covering every area with
+riders, its stretch indexes real, no stretch carrying more than the area's routed riders, routed riders within the
+area's riders, branch labels in range. Idempotent: no run
 date, rounded, keys sorted.
 """
 import argparse
@@ -152,7 +164,7 @@ def stretches():
     """{route: [(mid x, y, unit dx, dy, {period: share or None}, length in feet)]} from muni-peak.json."""
     D = read(PEAK)
     out = collections.defaultdict(list)
-    for r in D["seg"]:
+    for si, r in enumerate(D["seg"]):
         co = [xy(*p) for p in decode(r[5])]
         if len(co) < 2:
             continue
@@ -170,7 +182,7 @@ def stretches():
         dx, dy = co[-1][0] - co[0][0], co[-1][1] - co[0][1]
         n = math.hypot(dx, dy) or 1.0
         out[D["lines"][r[0]].split(" ")[0]].append((mid[0], mid[1], dx / n, dy / n,
-                                                    {p: (r[c] if c < len(r) else None) for p, c in COLS.items()}, tot))
+                                                    {p: (r[c] if c < len(r) else None) for p, c in COLS.items()}, tot, si))
     return out, D
 
 
@@ -550,6 +562,381 @@ def busier(routes, path=OCC_FILE):
     return out
 
 
+# ---- Riders' flows along the lines (the hover panel's top lines and the click's flow map) ---------------------------
+
+FLOWS = SITE / "muni-rider-flows.json"
+FLOW_WINDOW = "am_trip"                   # the way there's readings, 7:55 to 9:30 AM school days (muni-peak col 10)
+FLOW_LINES = 8                            # each area's lines by riders, for the panel and the map's labels
+
+
+def encode(pts):
+    """Points [(lon, lat)] as muni-peak.json's stretch geometry: integer 1e-5 degrees, the first absolute, then deltas."""
+    out, px, py = [], 0, 0
+    for lon, lat in pts:
+        x, y = int(round(lon * 1e5)), int(round(lat * 1e5))
+        out += [x - px, y - py]
+        px, py = x, y
+    return out
+
+
+def leg_hits(S, route, coords):
+    """The muni-peak.json stretch rows a morning bus leg rides: those of its line whose middle lies within MATCH_FT of
+    its path and which point the way it runs (leg_match's rule), as row indices."""
+    path = [xy(coords[i], coords[i + 1]) for i in range(0, len(coords) - 1, 2)]
+    if len(path) < 2 or route not in S:
+        return []
+    out = []
+    for s in S[route]:
+        d, (ux, uy) = near((s[0], s[1]), path)
+        if d <= MATCH_FT and ux * s[2] + uy * s[3] > 0.5 and len(s) > 6:
+            out.append(s[6])
+    return out
+
+
+def flows(legs_path, routes_path, hs_path=None):
+    """Per neighborhood and district, for commutes and (with hs_path) school trips: the riders with a routed Muni trip
+    (n), how many of them are on board each stretch of the way there (f: [stretch, riders]) and the lines they ride
+    most (lines: [GTFS route, riders riding it]). A stretch is a muni-peak.json stop-to-stop bus stretch, carrying its
+    share of readings at standing room or fuller in the morning trip window (the crowding map's), or, for a leg with no
+    such stretch (light rail, the F, cable cars, and the bus lines with too few readings), a piece of the leg's own
+    path between two boarding or alighting points, with no crowding figure. Riders as the main file counts them: a
+    commute weighs its commuters times the home tract's ACS transit share, a student their zip's share of the school's
+    9-12 students. Only routed trips draw; the main file's routed and srouted say what share that leaves out."""
+    S, P = stretches()
+    NTD, C, R, L = read(NT), read(COMMUTES), read(routes_path), read(legs_path)
+    transit = dict(zip(NTD["geoid"], NTD["metrics"]["mode_transit"]))
+    bg_area = {r[0]: (r[3], r[4]) for r in read(INPUTS)["bg"]}
+    memo = {}
+
+    def hits(route, coords):
+        k = (route, tuple(coords))
+        if k not in memo:
+            memo[k] = leg_hits(S, route, coords)
+        return memo[k]
+
+    trips = []   # (group, block group, weight, rides)
+    for i, (o, w, n) in enumerate(R["work"]["pairs"]):
+        g = C["bg"][o]
+        if C["home"][o] == C["work"][w]:
+            continue
+        it = L["work"].get(str(i))
+        rides = [lg for lg in it["legs"] if lg[0] != "WALK" and lg[1]] if it else []
+        rn = n * (transit.get(g[:11]) or 0.0)
+        if rides and rn > 0:
+            trips.append(("commute", g, rn, rides))
+    if hs_path:
+        HS = read(hs_path)
+        kids = {r["geoid"]: r["a15_17"] for r in read(P12)["records"]}
+        zw = collections.Counter()
+        for g, z in zip(HS["geoid"], HS["block_zip"]):
+            if z:
+                zw[z] += kids.get(g, 0)
+        for b, (g, z) in enumerate(zip(HS["geoid"], HS["block_zip"])):
+            if not z or not zw[z]:
+                continue
+            for j, n in HS["zips"].get(z, []):
+                w = n * kids.get(g, 0) / zw[z]
+                it = L["high"].get("%d|%d" % (b, j)) if w else None
+                rides = [lg for lg in it["legs"] if lg[0] != "WALK" and lg[1]] if it else []
+                if rides:
+                    trips.append(("school", g[:12], w, rides))
+    # a leg with no bus stretch is cut at every point where some such leg of its line boards or alights
+    stops = collections.defaultdict(set)
+    for _, _, _, rides in trips:
+        for lg in rides:
+            if not (lg[0] == "BUS" and hits(lg[1], lg[2])):
+                c = lg[2]
+                stops[lg[1]].update({(c[0], c[1]), (c[-2], c[-1])})
+
+    def pieces(route, c):
+        pts = [(c[k], c[k + 1]) for k in range(0, len(c) - 1, 2)]
+        out, cur = [], [pts[0]]
+        for q in pts[1:]:
+            cur.append(q)
+            if q in stops[route] and len(cur) > 1:
+                out.append(tuple(cur))
+                cur = [q]
+        if len(cur) > 1:
+            out.append(tuple(cur))
+        return out
+
+    def order(route, coords, idx):
+        """Bus stretch rows idx in the order the leg rides them: by where each one's middle falls along the leg's path."""
+        path = [xy(coords[i], coords[i + 1]) for i in range(0, len(coords) - 1, 2)]
+        mids = {s[6]: (s[0], s[1]) for s in S[route] if len(s) > 6}
+
+        def pos(i):
+            pt, best, at, run = mids[i], None, 0.0, 0.0
+            for a, b in zip(path, path[1:]):
+                vx, vy = b[0] - a[0], b[1] - a[1]
+                L = math.hypot(vx, vy)
+                t = 0.0 if L == 0 else max(0.0, min(1.0, ((pt[0] - a[0]) * vx + (pt[1] - a[1]) * vy) / (L * L)))
+                d = math.hypot(pt[0] - a[0] - t * vx, pt[1] - a[1] - t * vy)
+                if best is None or d < best:
+                    best, at = d, run + t * L
+                run += L
+            return at
+        return sorted(idx, key=lambda i: (pos(i), i))
+
+    acc = collections.defaultdict(collections.Counter)   # (level, area, group) -> {stretch key: riders}
+    trans = collections.defaultdict(collections.Counter)  # (level, area, group) -> {(stretch, next stretch): riders}
+    lines = collections.defaultdict(collections.Counter)
+    who = collections.Counter()
+    for grp, g, wt, rides in trips:
+        h, d = bg_area.get(g, ("?", None))
+        seq, rl = [], set()
+        for lg in rides:
+            rl.add(lg[1])
+            hs_ = hits(lg[1], lg[2]) if lg[0] == "BUS" else []
+            ks = [("b", x) for x in order(lg[1], lg[2], hs_)] if hs_ else [("p", lg[1], pc) for pc in pieces(lg[1], lg[2])]
+            seq += [k for k in ks if not seq or seq[-1] != k]
+        keys = set(seq)
+        steps = set(zip(seq, seq[1:]))
+        for lv, a in (("hood", h), ("district", None if d is None else str(d))):
+            if a is None:
+                continue
+            who[(lv, a, grp)] += wt
+            for k in keys:
+                acc[(lv, a, grp)][k] += wt
+            for st_ in steps:
+                trans[(lv, a, grp)][st_] += wt
+            for r in rl:
+                lines[(lv, a, grp)][r] += wt
+    # the stretch table: bus stretches in muni-peak.json's order, then the pieces by line and path; only those drawn
+    used = set()
+    for c in acc.values():
+        used.update(k for k, v in c.items() if round(v) >= 1)
+    names = [ln.split(" ")[0] for ln in P["lines"]]
+    keyed = sorted(used, key=lambda k: (0, k[1], "", ()) if k[0] == "b" else (1, 0, k[1], k[2]))
+    routes = sorted({names[P["seg"][k[1]][0]] if k[0] == "b" else k[1] for k in keyed})
+    ri = {r: x for x, r in enumerate(routes)}
+    col = COLS[FLOW_WINDOW]
+    st, at = [], {}
+    for k in keyed:
+        at[k] = len(st)
+        if k[0] == "b":
+            r = P["seg"][k[1]]
+            v = r[col] if col < len(r) else None
+            st.append([ri[names[r[0]]], r[5], None if v is None else round(v, 3)])
+        else:
+            st.append([ri[k[1]], encode(k[2]), None])
+    geom = lambda k: decode(P["seg"][k[1]][5]) if k[0] == "b" else list(k[2])
+    areas = {"hood": {}, "district": {}}
+    for (lv, a, grp), c in sorted(acc.items(), key=lambda x: (x[0][0], x[0][1], x[0][2])):
+        f = sorted(([at[k], round(v)] for k, v in c.items() if round(v) >= 1), key=lambda x: x[0])
+        top = sorted(lines[(lv, a, grp)].items(), key=lambda x: (-x[1], x[0]))[:FLOW_LINES]
+        n = round(who[(lv, a, grp)])
+        tr = sorted(((geom(k1), geom(k2), v) for (k1, k2), v in trans[(lv, a, grp)].items()), key=lambda x: (x[0], x[1]))
+        # and where two of the top lines stop running side by side (the 49 leaving the 14R's Mission Street)
+        by_line = collections.defaultdict(list)
+        for k, v in c.items():
+            if round(v) >= 1:
+                by_line[names[P["seg"][k[1]][0]] if k[0] == "b" else k[1]].append((geom(k), v))
+        side = [(ln, sorted(by_line[ln])) for ln, _ in top[:PART_LINES] if ln in by_line]
+        br = branches([tr], n, partings(side, max(BRANCH_MIN, BRANCH_SHARE * n)))
+        areas[lv].setdefault(a, {})[grp] = {"n": n, "f": f, "lines": [[r, round(v)] for r, v in top], "br": br}
+    return {
+        "about": "Per neighborhood (hood) and supervisor district, for commutes and SFUSD high schoolers' school trips: n, "
+                 "the riders with a routed Muni trip; f, how many of them are on board each stretch of the way there "
+                 "[index into st, riders]; lines, the lines they ride most [GTFS route, riders riding it]; br, a label for "
+                 "each way out of each point where the flow branches [lon, lat, riders, percent of those leaving]. st: "
+                 "[index into lines, geometry (1e-5 degrees, first point absolute then deltas), share of readings at "
+                 "standing room or fuller 7:55 to 9:30 AM on school days, or null where the line sends none]. "
+                 "tools/muni/crowded-commutes.py says how.",
+        "window": FLOW_WINDOW, "lines": routes, "st": st, "areas": areas,
+        "crowd": P["crowd"], "gtfs_sha256": L["params"]["gtfs_sha256"],
+    }
+
+
+# A branch: a point where the riders on board split between ways that part by more than BRANCH_DEG, each way carrying at
+# least BRANCH_MIN riders and BRANCH_SHARE of the area's routed riders. Stretch ends within NODE_FT are one point. At
+# most BRANCH_MAX branch points an area, the biggest second way first, none within BRANCH_GAP_FT of a bigger one.
+NODE_FT = 400
+BRANCH_DEG = 25
+BRANCH_MIN = 30
+BRANCH_SHARE = 0.03
+BRANCH_MAX = 6
+BRANCH_GAP_FT = 1500
+BRANCH_AT_FT = 1200                       # each way's label sits this far along its biggest stretch (or at its middle)
+
+
+def along(pts, ft):
+    """The point ft feet along a [(lon, lat)] path, or its middle when it is shorter than twice that."""
+    P2 = [xy(*q) for q in pts]
+    L = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(P2, P2[1:])]
+    goal = min(ft, sum(L) / 2)
+    acc = 0.0
+    for (a, b), l, (qa, qb) in zip(zip(P2, P2[1:]), L, zip(pts, pts[1:])):
+        if acc + l >= goal and l > 0:
+            t = (goal - acc) / l
+            return (qa[0] + t * (qb[0] - qa[0]), qa[1] + t * (qb[1] - qa[1]))
+        acc += l
+    return pts[-1]
+
+
+PART_LINES = 6                            # the top lines checked pairwise for where they part
+PART_FT = 150                             # two lines run side by side where one passes within this of the other, same way
+PART_STEP = 100                           # each line sampled this often
+PART_AFTER = 6                            # samples apart (600 ft) before a parting counts, and where its labels go
+
+
+def sample(pts):
+    """A path [(lon, lat)] every PART_STEP feet: [(x, y, unit dx, dy, lon, lat)]."""
+    out = []
+    for qa, qb in zip(pts, pts[1:]):
+        a, b = xy(*qa), xy(*qb)
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        if L == 0:
+            continue
+        ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+        for i in range(max(1, int(L // PART_STEP))):
+            t = i * PART_STEP / L
+            out.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), ux, uy, qa[0] + t * (qb[0] - qa[0]), qa[1] + t * (qb[1] - qa[1])))
+    return out
+
+
+def partings(side, floor):
+    """Where two of the top lines stop running side by side: side [(route, [(path, riders)])], biggest first. Returns
+    [(smaller way's riders, point, labels)], labels [[lon, lat, riders, percent]] PART_AFTER samples past the parting
+    on each line, each way's riders those on its stretch there, the percent of the two."""
+    grids = {}
+    for ln, segs in side:
+        g = collections.defaultdict(list)
+        for si, (pts, v) in enumerate(segs):
+            for p_ in sample(pts):
+                g[(int(p_[0] // PART_FT), int(p_[1] // PART_FT))].append((p_, si))
+        grids[ln] = g
+
+    def close(p_, ln):
+        """The (sample, stretch index) of line ln within PART_FT of p_, running the same way, or None."""
+        cx, cy = int(p_[0] // PART_FT), int(p_[1] // PART_FT)
+        best = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for q, si in grids[ln][(cx + dx, cy + dy)]:
+                    d = math.hypot(q[0] - p_[0], q[1] - p_[1])
+                    if d <= PART_FT and q[2] * p_[2] + q[3] * p_[3] > 0.7 and (best is None or d < best[0]):
+                        best = (d, q, si)
+        return best
+    found = []
+    for A, segsA in side:
+        for B, segsB in side:
+            if A == B:
+                continue
+            for pts, v in segsA:
+                if v < floor:
+                    continue
+                S2 = sample(pts)
+                near_ = [close(p_, B) for p_ in S2]
+                for i in range(len(S2) - PART_AFTER):
+                    if near_[i] and not any(near_[i + 1:i + 1 + PART_AFTER]):
+                        _, q, si = near_[i]
+                        vb = segsB[si][1]
+                        if vb < floor:
+                            continue
+                        # B's label PART_AFTER samples on along its own stretch from where A left it
+                        SB = sample(segsB[si][0])
+                        j = min(range(len(SB)), key=lambda k: math.hypot(SB[k][0] - q[0], SB[k][1] - q[1]))
+                        pb = SB[min(len(SB) - 1, j + PART_AFTER)]
+                        pa = S2[i + PART_AFTER]
+                        tot = v + vb
+                        found.append((min(v, vb), (S2[i][0], S2[i][1]), [[round(pa[4], 5), round(pa[5], 5), round(v), round(100 * v / tot)],
+                                                                          [round(pb[4], 5), round(pb[5], 5), round(vb), round(100 * vb / tot)]]))
+                        break
+    return found
+
+
+def branches(sets, n, extra=()):
+    """Branch labels for one area's flow. sets: lists of steps [(path, next path, riders)], each list one reading of
+    where riders go on from a point (the riders who ride a stretch and then the next one; and every stretch from where
+    it starts, so lines leaving a shared street side by side branch too); n the area's routed riders. A branch point is where stretch ends within NODE_FT meet
+    and the riders arriving there go on in ways that part by more than BRANCH_DEG (the bearing of the next stretch's
+    first BRANCH_AT_FT), two or more ways each carrying at least BRANCH_MIN riders and BRANCH_SHARE of n. Returns
+    [[lon, lat, riders, percent of the riders going on from that point]] for each way, its label BRANCH_AT_FT along
+    its biggest next stretch, sorted."""
+    floor = max(BRANCH_MIN, BRANCH_SHARE * n)
+    found = list(extra)
+    for steps in sets:
+        found += branch_points(steps, floor)
+    keep = []
+    for second, at, labels in sorted(found, key=lambda f: (-f[0], f[1])):
+        if len(keep) >= BRANCH_MAX:
+            break
+        if all(math.hypot(at[0] - k[0][0], at[1] - k[0][1]) > BRANCH_GAP_FT for k in keep):
+            keep.append((at, labels))
+    return sorted(lab for _, labels in keep for lab in labels)
+
+
+def branch_points(steps, floor):
+    """[(second way's riders, point, labels)] for each branch point in one list of steps (branches())."""
+    nodes, grid, by = [], collections.defaultdict(list), collections.defaultdict(list)
+    for pts, nxt, v in steps:
+        x, y = xy(*pts[-1])
+        cx, cy = int(x // NODE_FT), int(y // NODE_FT)
+        hit = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for j in grid[(cx + dx, cy + dy)]:
+                    if math.hypot(nodes[j][0] - x, nodes[j][1] - y) <= NODE_FT:
+                        hit = j if hit is None else min(hit, j)
+        if hit is None:
+            hit = len(nodes)
+            nodes.append((x, y))
+            grid[(cx, cy)].append(hit)
+        by[hit].append((nxt, v))
+    found = []
+    for j, outs in by.items():
+        nexts = collections.Counter()
+        for nxt, v in outs:
+            nexts[tuple(nxt)] += v
+        ways = []   # [riders, lead bearing, lead path]
+        for nxt, v in sorted(nexts.items(), key=lambda o: (-o[1], o[0])):
+            a, b = xy(*nxt[0]), xy(*along(list(nxt), BRANCH_AT_FT))
+            deg = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+            for w in ways:
+                if abs((deg - w[1] + 180) % 360 - 180) < BRANCH_DEG:
+                    w[0] += v
+                    break
+            else:
+                ways.append([v, deg, list(nxt)])
+        big = sorted((w for w in ways if w[0] >= floor), key=lambda w: -w[0])
+        if len(big) < 2:
+            continue
+        tot = sum(w[0] for w in ways)
+        found.append((big[1][0], nodes[j], [[*(round(c, 5) for c in along(w[2], BRANCH_AT_FT)), round(w[0]), round(100 * w[0] / tot)] for w in big]))
+    return found
+
+
+def flow_checks(F, d):
+    """The flows file against the main file: every area there, each stretch index real, no stretch carrying more riders
+    than the area's routed riders, each area's routed riders within its riders (or students), crowding shares in 0..1."""
+    bad = []
+    ns = len(F["st"])
+    for x in F["st"]:
+        if not 0 <= x[0] < len(F["lines"]) or len(x[1]) < 4 or (x[2] is not None and not 0 <= x[2] <= 1):
+            bad.append("flows: bad stretch %s" % x[:1])
+            break
+    for lv, rows, key in (("hood", d["hoods"], "name"), ("district", d["districts"], "id")):
+        for x in rows:
+            for grp, tot in (("commute", x["riders"]), ("school", x.get("students", 0))):
+                a = F["areas"][lv].get(str(x[key]), {}).get(grp)
+                if a is None:
+                    if tot >= 50 and (grp == "commute" or "school" in d):
+                        bad.append("flows: %s %s has no %s flows" % (lv, x[key], grp))
+                    continue
+                if a["n"] > tot + 2:
+                    bad.append("flows: %s %s %s routed %d over its %d" % (lv, x[key], grp, a["n"], tot))
+                if any(not 0 <= i < ns for i, _ in a["f"]):
+                    bad.append("flows: %s %s %s stretch index out of range" % (lv, x[key], grp))
+                if a["f"] and max(v for _, v in a["f"]) > a["n"] + 1:
+                    bad.append("flows: %s %s %s a stretch carries more than its riders" % (lv, x[key], grp))
+                if any(not (0 < b[3] <= 100 and 0 < b[2] <= a["n"] + 1) for b in a.get("br", [])):
+                    bad.append("flows: %s %s %s branch label out of range" % (lv, x[key], grp))
+                if [i for i, _ in a["f"]] != sorted({i for i, _ in a["f"]}):
+                    bad.append("flows: %s %s %s stretches not unique and sorted" % (lv, x[key], grp))
+    return bad
+
+
 def checks(d):
     bad = []
     B = read(BUDGET)
@@ -648,14 +1035,17 @@ def main():
     ap.add_argument("--check", action="store_true", help="run the checks on the file on disk")
     a = ap.parse_args()
     if a.check:
-        bad = checks(read(OUT))
+        d = read(OUT)
+        bad = checks(d) + flow_checks(read(FLOWS), d)
     else:
         if not (a.legs and a.routes):
             ap.error("--legs and --routes, or --check")
         d = build(a.legs, a.routes, a.high_schools)
-        bad = checks(d)
+        F = flows(a.legs, a.routes, a.high_schools)
+        bad = checks(d) + flow_checks(F, d)
         if not bad:
             OUT.write_text(json.dumps(d, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+            FLOWS.write_text(json.dumps(F, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
     if bad:
         print("CHECK FAILED: " + "; ".join(bad))
         sys.exit(1)

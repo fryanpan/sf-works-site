@@ -14,7 +14,7 @@ import { esc } from "../html.mjs";
 import { data, CSS, both, cite, SRC_RIDERS, SRC_RIDERS_SYS, SRC_SAT, ridersByDayChart, satisfactionChart, PAGES, DRAFT_NOTE, DATA_READ_ISO, span } from "../muni.mjs";
 import {
   ridership, satHead, access, hardestSchool, riders, ridersHead, columns, peopleCol, minutesCol, whyNone, roundK, fmt,
-  SCHOOL_KINDS, COMMUNITY_CSS, districtMaps, DISTRICT_MAPS_JS,
+  SCHOOL_KINDS, COMMUNITY_CSS, districtMaps, DISTRICT_MAPS_JS, riderFlowScript,
 } from "../muni-community.mjs";
 import { crowdedCommutes } from "../muni-crowded-commutes.mjs";
 import * as performance from "./transportation-muni-performance.mjs";
@@ -96,16 +96,17 @@ ${cite("Satisfaction", "satisfaction", [SRC_SAT])}
 <h3 class="sec" id="commute">Commutes Within the City</h3>
 <h4 class="sub" id="commute-riders">${esc(ridersHead(F.commute, "commuters"))}</h4>
 <p>Each transit commuter's 8 AM Muni trip to work and back, against ${SRC_511} from ${esc(dayRange(F.cc.crowd.first, F.cc.crowd.last))}. Crowded is standing room or fuller; extra wait is time past the timetable.</p>
-${districtMaps(F.commute, riderCols(), { label: "Transit commuters' Muni trips", who: "transit commuters" })}
+${districtMaps(F.commute, riderCols(), { label: "Transit commuters' Muni trips", who: "transit commuters", group: "commute" })}
 ${cite("Commuters' trips", "commute-riders", [SRC_CROWD, SRC_LODES])}
 <p class="key-line">Each neighborhood is on the <a href="${CROWD}">Who Rides Crowded Buses map</a>.</p>
 
 <h3 class="sec" id="school">Riding to SFUSD High Schools</h3>
 <h4 class="sub" id="school-riders">${esc(ridersHead(F.school, "high schoolers"))}</h4>
 <p>SFUSD high schoolers whose fastest trip to school is on Muni, at the bell times, against ${SRC_511}.</p>
-${districtMaps(F.school, riderCols(), { label: "SFUSD high schoolers' Muni trips", who: "high schoolers on Muni" })}
+${districtMaps(F.school, riderCols(), { label: "SFUSD high schoolers' Muni trips", who: "high schoolers on Muni", group: "school" })}
 ${cite("Students' trips", "school-riders", [SRC_CROWD, SRC_SFUSD])}
 ${DISTRICT_MAPS_JS}
+${riderFlowScript(F.cc)}
 `;
   return page({
     title: "Muni Performance Dashboard",

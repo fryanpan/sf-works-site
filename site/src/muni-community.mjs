@@ -21,8 +21,9 @@ import { fileURLToPath } from "node:url";
 import { Plot, plotSVG } from "./plot.mjs";
 import { esc } from "./html.mjs";
 import { data } from "./muni.mjs";
-import { crowdedCommutes, FEW, MIN_COVER, ROUTED_FLOOR } from "./muni-crowded-commutes.mjs";
-import { tripRow, greyReason, ringCenter } from "./muni-crowded-trips.mjs";
+import { ringCenter } from "./muni-crowded-trips.mjs";
+import { crowdedCommutes, kpis, panelData, panelSlot, RIDERS_JS, RIDERS_CSS } from "./muni-riders.mjs";
+import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER, inlineJson } from "./maplibre.mjs";
 import { withoutBike } from "./convenience-map/story.mjs";
 
 const pc = (n, of) => (of ? Math.round((100 * n) / of) : 0);
@@ -74,15 +75,14 @@ export function hardestSchool(rows = access()) {
  * measure, under MIN_COVER of ride minutes on read buses for crowding, under MIN_COVER of boardings for excess wait.
  */
 export function riders(group, D = crowdedCommutes()) {
+  // one definition with the crowding map and its hover panel (src/muni-riders.mjs kpis)
   const one = (label, x, bold) => {
-    const r = tripRow(x, group);
-    const why = (m) => greyReason(r, m, FEW, MIN_COVER, ROUTED_FLOOR);
-    const base = why("ride");
+    const k = kpis(x, group);
     return {
-      label, bold, n: r[0],
-      crowded: why("share") ? null : Math.round(r[0] * r[1]), share: r[1], crowdedWhy: why("share"),
-      ewt: why("ewt") ? null : r[3], ewtWhy: why("ewt"),
-      ride: base && base !== "none" && base !== "cover" ? null : (group === "school" ? x.smin : x.min)[3],
+      label, bold, n: k.n,
+      crowded: k.share == null ? null : Math.round(k.n * k.share), share: k.share, crowdedWhy: k.why.share,
+      ewt: k.ewt, ewtWhy: k.why.ewt,
+      ride: k.ride,
       // the share of their ride minutes on rail and cable car, which 511 sends no crowding readings for (railStar)
       rail: (group === "school" ? x.srail : x.rail) ?? null,
     };
@@ -191,7 +191,7 @@ function districtShapes() {
  * columns ({ title, value, main, small, none, railStar }), `who` names the riders ("transit commuters"). Each map's aria-label
  * lists every district's figure as the bar chart did, so the page reads with no drawing.
  */
-export function districtMaps(rows, cols, { label = "", who = "riders" } = {}) {
+export function districtMaps(rows, cols, { label = "", who = "riders", group = "commute" } = {}) {
   const S = districtShapes();
   const city = rows[0], byD = new Map(rows.slice(1).map((r) => [+r.label.replace("District ", ""), r]));
   const nMax = Math.max(...[...byD.values()].map((r) => r.n));
@@ -247,7 +247,8 @@ export function districtMaps(rows, cols, { label = "", who = "riders" } = {}) {
   const sizeKey = `<span class="mc-size"><svg width="${Math.ceil(x)}" height="${R_MAX * 2 + 4}" viewBox="0 0 ${Math.ceil(x)} ${R_MAX * 2 + 4}" aria-hidden="true">${circles}</svg><span>Bubble size: ${esc(who)}<br>n/a: no reliable figure</span></span>`;
   const starred = cols.some((c) => c.railStar) && rows.some((r) => railStar(r));
   const note = starred ? `<p class="mc-note">${esc(RAIL_NOTE)}</p>` : "";
-  return `<figure class="mc-maps-fig"><div class="mc-maps">${cols.map(one).join("")}</div>${sizeKey}${note}</figure>`;
+  return `<figure class="mc-maps-fig"><div class="mc-maps">${cols.map(one).join("")}</div>${sizeKey}${note}</figure>
+<div class="mc-rider" data-group="${group}">${panelSlot()}<div class="mc-flow" hidden><div class="mc-flow-map glmap" role="img" aria-label="Map of the clicked district's riders on board each stretch of their Muni trip"></div></div></div>`;
 }
 
 /** The linked highlight, once per page: hovering, tapping or focusing a district in one map lights it in all three and
@@ -260,11 +261,84 @@ row.classList.toggle("has-hl",!!d);if(!d)return;
 f.querySelectorAll('[data-d="'+d+'"]').forEach(function(e){e.classList.add("hl");if(e.tagName.toLowerCase()==="path")e.parentNode.appendChild(e)});}
 function pick(ev){var e=ev.target.closest&&ev.target.closest("[data-d]");if(e)set(e.getAttribute("data-d"));}
 row.addEventListener("pointerover",pick);row.addEventListener("click",pick);
-row.addEventListener("pointerleave",function(ev){if(ev.pointerType==="mouse")set(null)});
-document.addEventListener("click",function(ev){if(!row.contains(ev.target))set(null)});
+row.addEventListener("pointerleave",function(ev){if(ev.pointerType==="mouse")set(f.dataset.sel||null)});
+document.addEventListener("click",function(ev){if(!row.contains(ev.target))set(f.dataset.sel||null)});
+f.__hl=function(d){cur=undefined;set(d)};
 f.querySelectorAll("circle[data-d]").forEach(function(c){c.setAttribute("tabindex","0");c.addEventListener("focus",function(){set(c.getAttribute("data-d"))})});
-row.addEventListener("focusout",function(ev){if(!row.contains(ev.relatedTarget))set(null)});
+row.addEventListener("focusout",function(ev){if(!row.contains(ev.relatedTarget))set(f.dataset.sel||null)});
 });})();</script>`;
+
+/** The riders' panel and flow under each row of maps (src/muni-riders.mjs), once per page after the figures: hovering
+ * a district shows its riders' top lines and a bar per measure, the city marked, in the panel under the row; clicking
+ * (or a first tap) also opens a map of its riders' trips along the lines, which Close, or a click elsewhere, shuts. The
+ * one exception to the no-text-on-hover rule, at Bryan's request (2026-12-08). */
+export function riderFlowScript(D = crowdedCommutes()) {
+  const SD = JSON.parse(fs.readFileSync(nodePath.join(DATA_DIR, "supervisor-districts.json"), "utf8")).districts;
+  const outlines = Object.fromEntries(SD.map((x) => [x.district, x.coords.filter((poly) => poly[0].every(([lon]) => lon > -122.6))
+    .map((poly) => poly[0].filter((_, i, a) => i % 2 === 0 || i === a.length - 1).map(([a, b]) => [+a.toFixed(4), +b.toFixed(4)]))]));
+  return `<script type="application/json" id="mc-panel-data">${inlineJson({ ...panelData(["district"], D), outlines })}</script>
+${RIDERS_JS}<script>${BROWSER}</script><script>
+(function () {
+  var PD = JSON.parse(document.getElementById("mc-panel-data").textContent);
+  var SF = [[-122.515, 37.705], [-122.355, 37.833]];
+  function lib() {
+    if (window.maplibregl) return Promise.resolve();
+    return new Promise(function (ok, no) {
+      if (!document.querySelector('link[href$="maplibre-gl.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "${CDN}/maplibre-gl.css"; l.integrity = "${CSS_SRI}"; l.crossOrigin = "anonymous"; document.head.appendChild(l); }
+      var s = document.querySelector('script[src$="maplibre-gl.js"]');
+      if (!s) { s = document.createElement("script"); s.src = "${CDN}/maplibre-gl.js"; s.integrity = "${JS_SRI}"; s.crossOrigin = "anonymous"; document.head.appendChild(s); }
+      s.addEventListener("load", function () { ok(); }); s.addEventListener("error", no);
+      var t = setInterval(function () { if (window.maplibregl) { clearInterval(t); ok(); } }, 200);
+    });
+  }
+  document.querySelectorAll(".mc-rider").forEach(function (box) {
+    var fig = box.previousElementSibling, row = fig.querySelector(".mc-maps"), g = box.getAttribute("data-group");
+    var panelEl = box.querySelector(".rp"), fbox = box.querySelector(".mc-flow"), mapEl = box.querySelector(".mc-flow-map");
+    var hover = null, sel = null, flow = null, map = null, ready = null;
+    function render() {
+      var k = hover || sel;
+      sfRiders.panel(panelEl, PD, k ? "district-" + k : null, g, { flow: (!hover || hover === sel) && sel && flow ? flow[g] : null, onClose: close,
+        hint: "Hover a district for its figures; click it to see its riders' trips along the lines." });
+    }
+    function ensure() {
+      return ready || (ready = lib().then(function () { return new Promise(function (ok) {
+        map = sfMap.create(mapEl, { bounds: SF, padding: function () { return 12; } });
+        map.on("load", function () {
+          map.addSource("mc-d", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+          map.addLayer({ id: "mc-d", type: "line", source: "mc-d", paint: { "line-color": "#15181c", "line-width": 2 } }, sfMap.under(map));
+          sfRiders.addLayers(map);
+          ok();
+        });
+      }); }));
+    }
+    function open(d) {
+      if (sel === d) return;
+      sel = d; hover = null; flow = null; fig.dataset.sel = d; fbox.hidden = false; render();
+      Promise.all([ensure(), sfRiders.load("district-" + d)]).then(function (r) {
+        if (sel !== d) return;
+        flow = r[1]; render();
+        map.resize();
+        map.getSource("mc-d").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: PD.outlines[d] || [] } });
+        var F = sfRiders.show(map, flow, g), b = F.bounds;
+        if (b) { (PD.outlines[d] || []).forEach(function (ring) { ring.forEach(function (p) { b[0][0] = Math.min(b[0][0], p[0]); b[0][1] = Math.min(b[0][1], p[1]); b[1][0] = Math.max(b[1][0], p[0]); b[1][1] = Math.max(b[1][1], p[1]); }); }); map.fitBounds(b, { padding: 16, duration: 0, maxZoom: 14 }); }
+        map.once("idle", function () { box.setAttribute("data-flow", F.fc.features.length); });
+      }, function () { panelEl.insertAdjacentHTML("beforeend", '<p class="rp-foot">The flow map didn\u2019t load.</p>'); });
+    }
+    function close() {
+      sel = null; flow = null; delete fig.dataset.sel; fbox.hidden = true; box.removeAttribute("data-flow");
+      if (map) sfRiders.clear(map);
+      if (fig.__hl) fig.__hl(null);
+      render();
+    }
+    row.addEventListener("pointerover", function (e) { var t = e.target.closest && e.target.closest("[data-d]"); if (t && t.getAttribute("data-d") !== hover) { hover = t.getAttribute("data-d"); render(); } });
+    row.addEventListener("pointerleave", function () { if (hover) { hover = null; render(); } });
+    row.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-d]"); if (t) open(t.getAttribute("data-d")); });
+    document.addEventListener("click", function (e) { if (sel && !fig.contains(e.target) && !box.contains(e.target)) close(); });
+    render();
+  });
+})();
+</script>`;
+}
 
 /** Bar columns for counts of people: the count, then its percent smaller. `of` gives the denominator; with one, the
  * bar is the share, so the city and each district read on one scale, and the count leads the label. */
@@ -279,7 +353,11 @@ export const minutesCol = (title, v, none = () => "No figure") => ({
 /** Why a district's riders figure is missing, in five words or fewer. */
 export const whyNone = (why) => ({ few: "Too few riders", routed: "Too few routed trips", cover: "Mostly on trains", ewt: "Too few wait records" }[why] || "No figure");
 
-export const COMMUNITY_CSS = `<style>
+export const COMMUNITY_CSS = `${MAP_CSS}${RIDERS_CSS}<style>
+.mc-rider { margin: 4px 0 10px; }
+.mc-flow { margin: 6px 0 0; }
+.mc-flow-map { height: 480px; border: 1px solid var(--rule); }
+@media (max-width: 760px) { .mc-flow-map { height: 380px; } .mc-flow .maplibregl-ctrl-top-right { top: auto; bottom: 26px; } }
 .mc-maps-fig { margin: 6px 0 4px; }
 .mc-maps { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .mc-map { min-width: 0; max-width: 440px; }

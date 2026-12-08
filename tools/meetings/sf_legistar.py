@@ -500,7 +500,7 @@ def main(argv):
     return 1
 
 
-# Exit status for "Legistar did not answer" (EX_TEMPFAIL): a dropped connection, a timeout, or a 429 or 5xx after
+# Exit status for "Legistar did not answer" (EX_TEMPFAIL): a dropped connection, a timeout, or a 403, 429 or 5xx after
 # the scraper's retries. A caller running this as a process tells it from a real failure by this code, keeps its last
 # good copy and goes on (tools/meetings/bos-street-records.py); any other error still exits 1.
 TEMPFAIL = 75

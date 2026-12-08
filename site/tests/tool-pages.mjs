@@ -21,6 +21,7 @@ export const NOT_TOOL = [
   /^\/deliberation\/app$/, // the meeting app, framed by /deliberation, which carries the label
   /This project is no longer on the list of current street projects/, // a gone project's notice (transportation-projects.mjs)
   /\/story$/, // a tool's scroll story: an article that reads top to bottom, listed in ARTICLES
+  /^\/transportation\/muni\/crowded-trips$/, // the crowding map alone, a frame the white paper's story and docs embed (noindex, out of the sitemap); the Muni dashboard is its tool
 ];
 export const notTool = (p) => NOT_TOOL.some((r) => r.test(p.path) || r.test(p.html));
 // Pages with maps or controls that are articles: read top to bottom, with a finding up top.
@@ -33,4 +34,8 @@ export const ARTICLES = [
   "/transportation/through-streets",
   "/transportation/what-people-want",
   "/transportation/convenience-map/story", // Who's Free to Choose as a scroll story
+  "/transportation/safer-streets-whitepaper/part-1", // the white paper's Part 1, its intro and list of sections
+  "/transportation/safer-streets-whitepaper/part-1/comfort", // Part 1's section pages with a scroll story
+  "/transportation/safer-streets-whitepaper/part-1/transit",
+  "/transportation/safer-streets-whitepaper/part-1/convenience",
 ];

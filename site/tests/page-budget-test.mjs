@@ -127,7 +127,9 @@ console.log(`dist/: ${all.length} files (limit ${BUDGET.MAX_FILES})`);
 // -- 2. weight, every page -----------------------------------------------------------------------------------------
 const browser = await chromium.launch();
 if (doWeight) {
-  const pages = all.filter((f) => f.endsWith(".html") && !f.endsWith("404.html"))
+  // A redirect page (src/redirect.mjs) only sends the reader on, so loading it weighs its target twice over: the
+  // target is weighed as its own page instead.
+  const pages = all.filter((f) => f.endsWith(".html") && !f.endsWith("404.html") && !/<meta http-equiv="refresh"/.test(fs.readFileSync(f, "utf8").slice(0, 600)))
     .map((f) => "/" + nodePath.relative(DIST, f).split(nodePath.sep).join("/").replace(/index\.html$/, ""))
     .filter((p) => !only || p === only).sort()
     .filter((_, j) => j % shardN === shardI - 1);

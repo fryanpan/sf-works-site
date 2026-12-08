@@ -11,8 +11,11 @@
 // selector to crop to, such as "figure.md-chart" for one chart on a longer page; without it the shot is the top of
 // the page at 1100 by 700, trimmed of white margins. A new Part's row is new items in its <ToolGallery>, nothing here.
 //
-// Each shot fails the run (exit code 1) when the page answers 400 or more, throws an uncaught error, never loads,
+// Each shot fails the run (exit code 1) when the page answers 400 or more (except a figure page this deploy is the
+// first to publish, whose committed picture stays: scripts/lib/thumbnail-rules.mjs), throws an uncaught error, never loads,
 // or comes out blank (under 1% of pixels away from white). A missing image after the run also fails it.
+// A page that takes over two minutes in all (THUMBNAIL_PAGE_TIMEOUT_MS), or a call Chrome never answers, fails it
+// at once, naming the page, so the deploy step cannot hang.
 //
 // Pictures of live maps are not byte-stable from one run to the next (map tiles and anti-aliasing shift a few
 // pixels), so a new shot replaces the file only when it differs from the one on disk by more than 1.5% mean
@@ -30,6 +33,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { SITE } from "./lib/repo.mjs";
 const { toolGalleryItems } = await import(path.join(SITE, "src", "md-components.mjs"));
+const { embedNames } = await import(path.join(SITE, "src", "doc-embeds.mjs"));
+const { notYetLive } = await import(path.join(SITE, "scripts", "lib", "thumbnail-rules.mjs"));
+const EMBEDS = embedNames();
 
 const args = process.argv.slice(2);
 const CHECK_ONLY = args.includes("--check");
@@ -38,6 +44,12 @@ const CONTENT = at >= 0 ? path.resolve(args[at + 1]) : path.join(SITE, "content"
 const WIDTH = 1100;
 const HEIGHT = 700;
 const TOLERANCE = 0.015;
+// One page's whole shot (loading, waiting for the network to go quiet, the screenshot and the image work) has
+// PAGE_TIMEOUT to finish; a page that runs over fails the run, naming the page. THUMBNAIL_PAGE_TIMEOUT_MS overrides
+// it (the test sets a short one).
+const PAGE_TIMEOUT = Number(process.env.THUMBNAIL_PAGE_TIMEOUT_MS) || 120000;
+const LOAD_TIMEOUT = Math.min(45000, PAGE_TIMEOUT);
+const CALL_TIMEOUT = Math.min(30000, PAGE_TIMEOUT);
 
 // Every item, with the doc it sits beside.
 function walk(dir) {
@@ -93,7 +105,20 @@ ws.onmessage = (e) => {
   const m = JSON.parse(e.data);
   if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } else if (m.method) for (const l of listeners) l(m);
 };
-const send = (method, params = {}) => new Promise((r) => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+// Every call to Chrome has a deadline: a call Chrome never answers fails the run instead of hanging it.
+const send = (method, params = {}, ms = CALL_TIMEOUT) => new Promise((r, j) => {
+  const id = ++seq;
+  const t = setTimeout(() => { pending.delete(id); j(new Error(`Chrome did not answer ${method} within ${ms / 1000} s`)); }, ms);
+  pending.set(id, (m) => { clearTimeout(t); r(m); });
+  ws.send(JSON.stringify({ id, method, params }));
+});
+// Resolves on the next event `test` accepts, or with false after `ms`; the listener is removed either way.
+const nextEvent = (test, ms) => new Promise((r) => {
+  const l = (m) => { if (test(m)) done(true); };
+  const t = setTimeout(() => done(false), ms);
+  const done = (v) => { clearTimeout(t); const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); r(v); };
+  listeners.push(l);
+});
 const ev = async (expression) => {
   const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
   if (r.result?.exceptionDetails) throw new Error(`in page: ${r.result.exceptionDetails.exception?.description ?? r.result.exceptionDetails.text}`);
@@ -105,24 +130,34 @@ await send("Network.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: 2, mobile: false });
 
 let problems = [];
+let docStatus = 0;   // the frame's own document's HTTP status
 let inflight = 0;
 listeners.push((m) => {
   const p = m.params;
   if (m.method === "Runtime.exceptionThrown") problems.push(`uncaught: ${(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).split("\n")[0]}`);
-  else if (m.method === "Network.responseReceived" && p.type === "Document" && p.response.status >= 400) problems.push(`HTTP ${p.response.status}: ${p.response.url}`);
+  else if (m.method === "Network.responseReceived" && p.type === "Document" && p.response.status >= 400) { docStatus = docStatus || p.response.status; problems.push(`HTTP ${p.response.status}: ${p.response.url}`); }
   else if (m.method === "Network.requestWillBeSent") inflight++;
   else if (m.method === "Network.loadingFinished" || m.method === "Network.loadingFailed") inflight = Math.max(0, inflight - 1);
 });
 
 async function load(url) {
   inflight = 0;
-  const loaded = new Promise((r) => { const l = (m) => { if (m.method === "Page.loadEventFired") { listeners.splice(listeners.indexOf(l), 1); r(true); } }; listeners.push(l); });
+  const loaded = nextEvent((m) => m.method === "Page.loadEventFired", LOAD_TIMEOUT);
   await send("Page.navigate", { url });
-  const ok = await Promise.race([loaded, sleep(45000).then(() => false)]);
+  const ok = await loaded;
   // Then wait for the network to go quiet (map tiles), at most 20 s, and let the drawing finish.
   for (let quiet = 0, i = 0; quiet < 4 && i < 80; i++) { await sleep(250); quiet = inflight === 0 ? quiet + 1 : 0; }
   await sleep(2500);
   return ok;
+}
+
+// Leave a page for about:blank and wait until the blank page has loaded. Navigating again before that commits can
+// leave Chrome never answering the next Page.navigate: the deploy of 2026-12-08 hung for hours that way, on the page
+// after one it had kept without shooting.
+async function blank() {
+  const loaded = nextEvent((m) => m.method === "Page.loadEventFired" || m.method === "Page.frameStoppedLoading", 10000);
+  await send("Page.navigate", { url: "about:blank" });
+  await loaded;
 }
 
 // The image work runs in a blank page: crop, trim white margins, check it is not blank, compare it to the file on
@@ -170,8 +205,9 @@ const PROCESS = (png, clip, old) => `(async () => {
 
 let failed = 0;
 let written = 0;
-for (const j of jobs) {
+async function shoot(j) {
   problems = [];
+  docStatus = 0;
   const ok = await load(j.frame);
   if (!ok) problems.push("the page never finished loading");
   let clip = null;
@@ -180,9 +216,15 @@ for (const j of jobs) {
     if (!clip) problems.push(`no element matches shot ${j.shot}`);
     await sleep(400);
   }
+  // A figure page this deploy is the first to publish answers 404 on sf-works.org until it lands: keep the
+  // committed picture (scripts/lib/thumbnail-rules.mjs). The next deploy shoots it from the live page.
+  if (notYetLive(j.frame, docStatus, { embeds: EMBEDS, imageExists: fs.existsSync(j.file) })) {
+    console.log(`thumbnails: ${j.label} (${j.frame}) is not on sf-works.org yet; kept ${path.relative(CONTENT, j.file)}`);
+    await blank();
+    return;
+  }
   const shot = await send("Page.captureScreenshot", { format: "png" });
-  await send("Page.navigate", { url: "about:blank" });
-  await sleep(300);
+  await blank();
   const old = fs.existsSync(j.file) && j.file.endsWith(".webp") ? fs.readFileSync(j.file).toString("base64") : null;
   const r = await ev(PROCESS(shot.result.data, clip, old));
   if (r.inkShare < 0.01) problems.push(`blank: ${(r.inkShare * 100).toFixed(2)}% of pixels away from white`);
@@ -190,7 +232,7 @@ for (const j of jobs) {
   if (problems.length) {
     failed++;
     console.error(`thumbnails: ${j.label} (${j.frame}) FAILED\n  ${problems.join("\n  ")}`);
-    continue;
+    return;
   }
   const changed = r.diff === null || r.diff > TOLERANCE;
   if (changed && !CHECK_ONLY) {
@@ -199,6 +241,21 @@ for (const j of jobs) {
     written++;
   }
   console.log(`thumbnails: ${j.label} -> ${name} ${r.size.join("x")}, ${(r.inkShare * 100).toFixed(0)}% ink, ${r.diff === null ? "new" : `${(r.diff * 100).toFixed(2)}% different`}${changed ? (CHECK_ONLY ? " (would write)" : " (written)") : " (kept)"}`);
+}
+for (const j of jobs) {
+  let timer;
+  const overtime = new Promise((r) => { timer = setTimeout(() => r("overtime"), PAGE_TIMEOUT); });
+  const result = await Promise.race([shoot(j).then(() => "done", (e) => e), overtime]);
+  clearTimeout(timer);
+  if (result === "overtime") {
+    // Chrome may be stuck on the page, so stop here rather than shoot the rest through it.
+    console.error(`thumbnails: ${j.label} (${j.frame}) FAILED\n  did not finish within ${PAGE_TIMEOUT / 1000} s`);
+    process.exit(1);
+  }
+  if (result instanceof Error) {
+    console.error(`thumbnails: ${j.label} (${j.frame}) FAILED\n  ${result.message}`);
+    process.exit(1);
+  }
 }
 for (const j of jobs) if (!CHECK_ONLY && !fs.existsSync(j.file)) { failed++; console.error(`thumbnails: ${path.relative(CONTENT, j.file)} is missing`); }
 console.log(`thumbnails: ${jobs.length} checked, ${written} written, ${failed} failed`);

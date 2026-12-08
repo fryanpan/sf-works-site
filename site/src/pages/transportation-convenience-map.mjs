@@ -59,6 +59,10 @@ const START = 'fetch("data.json?v=' + DATA_V + '").then(function (r) { if (!r.ok
 // The date the lists show beside this page, the one its "Data updated" line gives: the day Muni's schedule was read.
 export const dataUpdated = D.updated.transit_read;
 
+// The template's last lines: the link's view set, and the page script's end.
+const VIEW_LINE = "  VIEW0 = setViewState(stateFromQuery(new URLSearchParams(location.search)), { animate: false, fit: false });\n";
+const END = VIEW_LINE + "})();\n</script>\n</body></html>";
+
 export function render() {
   return dropDialog("convenience-map", mapPage("convenience-map", {
     fill: { "(function () {\n  var D = __DATA__;": "window.__cmStart = (function (D) {" },
@@ -75,7 +79,7 @@ export function render() {
       ['\n      $("about-body").innerHTML = "<p>" + esc(LEDE) + "</p>" + D.about; cutText();', "\n      cutText();"],
       // the page script runs once data.json lands (DATA_V above); in story mode it first listens for the story's
       // steps (src/convenience-map/story.mjs)
-      ["  render();\n})();\n</script>\n</body></html>", STORY_HOOK + "  render();\n});\n" + START + "\n</script>\n</body></html>"],
+      [END, STORY_HOOK + VIEW_LINE + "});\n" + START + "\n</script>\n</body></html>"],
       // story mode's class and layout, for a story page that frames this one with ?story=1
       ["</head>", STORY_HEAD + "\n</head>"],
     ],

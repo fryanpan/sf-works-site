@@ -1,0 +1,339 @@
+{
+ "about": "SFUSD school days and the school bell windows the Muni crowding figures use. Read by tools/muni/muni-ewt/school_bells.py, whose docstring says how the windows follow from the bells.",
+ "bells": {
+  "source": "https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times",
+  "page_updated": "2026-10-23",
+  "read": "2026-12-07",
+  "middle": {
+   "start": "09:30",
+   "end": "16:00",
+   "wednesday_end": "14:15",
+   "schools": 13,
+   "note": "every middle school row, and the 6-8 rows of all 8 K-8 schools"
+  },
+  "high": {
+   "start": "08:40",
+   "end": [
+    "15:35",
+    "15:50"
+   ],
+   "wednesday_end": [
+    "13:15",
+    "14:45"
+   ],
+   "schools": 14,
+   "note": "the comprehensive high schools' rows; the alternative high schools (Downtown, Ida B. Wells, Independence), the Access programs and the county schools are left out"
+  }
+ },
+ "margin_minutes": 45,
+ "windows": {
+  "bell_am": {
+   "label": "School bell, morning",
+   "days": {
+    "Monday": [
+     "07:55",
+     "09:30"
+    ],
+    "Tuesday": [
+     "07:55",
+     "09:30"
+    ],
+    "Wednesday": [
+     "07:55",
+     "09:30"
+    ],
+    "Thursday": [
+     "07:55",
+     "09:30"
+    ],
+    "Friday": [
+     "07:55",
+     "09:30"
+    ]
+   }
+  },
+  "bell_pm": {
+   "label": "School bell, afternoon",
+   "days": {
+    "Monday": [
+     "15:35",
+     "16:45"
+    ],
+    "Tuesday": [
+     "15:35",
+     "16:45"
+    ],
+    "Wednesday": [
+     "13:15",
+     "15:30"
+    ],
+    "Thursday": [
+     "15:35",
+     "16:45"
+    ],
+    "Friday": [
+     "15:35",
+     "16:45"
+    ]
+   }
+  }
+ },
+ "calendars": [
+  {
+   "year": "2026-27",
+   "source": "https://calendar.google.com/calendar/ical/sfusd.edu_bqjal71qaoocvnuspm9vl4qnuo%40group.calendar.google.com/public/basic.ics",
+   "source_page": "https://www.sfusd.edu/calendars",
+   "read": "2026-12-07",
+   "covers": [
+    "2026-07-01",
+    "2027-06-30"
+   ],
+   "first_day": "2026-08-17",
+   "last_day": "2027-06-02",
+   "no_school": [
+    [
+     "2026-09-07",
+     "Labor Day holiday"
+    ],
+    [
+     "2026-10-12",
+     "Indigenous People's Day holiday"
+    ],
+    [
+     "2026-11-11",
+     "Veteran's Day holiday"
+    ],
+    [
+     "2026-11-23",
+     "Fall Recess (school sites)"
+    ],
+    [
+     "2026-11-24",
+     "Fall Recess (school sites)"
+    ],
+    [
+     "2026-11-25",
+     "Fall Recess (school sites and EED)"
+    ],
+    [
+     "2026-11-26",
+     "Fall Holidays"
+    ],
+    [
+     "2026-11-27",
+     "Fall Holidays"
+    ],
+    [
+     "2026-12-21",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2026-12-22",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2026-12-23",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2026-12-24",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2026-12-25",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2026-12-28",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2026-12-29",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2026-12-30",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2026-12-31",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2027-01-01",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2027-01-18",
+     "Martin Luther King Jr. Day holiday"
+    ],
+    [
+     "2027-02-05",
+     "Lunar New Year observance (school sites and EED)"
+    ],
+    [
+     "2027-02-15",
+     "President's Day holiday"
+    ],
+    [
+     "2027-03-26",
+     "Spring Recess (school sites)"
+    ],
+    [
+     "2027-03-29",
+     "Spring Recess (school sites)"
+    ],
+    [
+     "2027-03-30",
+     "Spring Recess (school sites)"
+    ],
+    [
+     "2027-03-31",
+     "Farmworkers Day observance (school sites and EED)"
+    ],
+    [
+     "2027-04-01",
+     "Spring Recess (school sites)"
+    ],
+    [
+     "2027-04-02",
+     "Spring Recess (school sites)"
+    ],
+    [
+     "2027-05-31",
+     "Memorial Day holiday"
+    ]
+   ]
+  },
+  {
+   "year": "2027-28",
+   "source": "https://calendar.google.com/calendar/ical/sfusd.edu_bqjal71qaoocvnuspm9vl4qnuo%40group.calendar.google.com/public/basic.ics",
+   "source_page": "https://www.sfusd.edu/calendars",
+   "read": "2026-12-07",
+   "covers": [
+    "2027-07-01",
+    "2028-06-30"
+   ],
+   "first_day": "2027-08-16",
+   "last_day": "2028-06-01",
+   "no_school": [
+    [
+     "2027-09-06",
+     "Labor Day holiday"
+    ],
+    [
+     "2027-10-11",
+     "Indigenous People's Day holiday"
+    ],
+    [
+     "2027-11-11",
+     "Veteran's Day holiday"
+    ],
+    [
+     "2027-11-22",
+     "Fall Recess (school sites)"
+    ],
+    [
+     "2027-11-23",
+     "Fall Recess (school sites)"
+    ],
+    [
+     "2027-11-24",
+     "Fall Recess (school sites and EED)"
+    ],
+    [
+     "2027-11-25",
+     "Fall Holidays"
+    ],
+    [
+     "2027-11-26",
+     "Fall Holidays"
+    ],
+    [
+     "2027-12-20",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2027-12-21",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2027-12-22",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2027-12-23",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2027-12-24",
+     "Winter Holiday observance"
+    ],
+    [
+     "2027-12-27",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2027-12-28",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2027-12-29",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2027-12-30",
+     "Winter Recess (school sites and EED)"
+    ],
+    [
+     "2027-12-31",
+     "New Year's Day observance"
+    ],
+    [
+     "2028-01-17",
+     "Martin Luther King Jr. Day holiday"
+    ],
+    [
+     "2028-01-26",
+     "Lunar New Year holiday (school sites and EED)"
+    ],
+    [
+     "2028-02-18",
+     "School Recess Day (school sites and EED)"
+    ],
+    [
+     "2028-02-21",
+     "President's Day holiday"
+    ],
+    [
+     "2028-03-24",
+     "Spring Recess (school sites)"
+    ],
+    [
+     "2028-03-27",
+     "Spring Recess (school sites)"
+    ],
+    [
+     "2028-03-28",
+     "Spring Recess (school sites)"
+    ],
+    [
+     "2028-03-29",
+     "Spring Recess (school sites)"
+    ],
+    [
+     "2028-03-30",
+     "Spring Recess (school sites)"
+    ],
+    [
+     "2028-03-31",
+     "Farmworkers Day (school sites and EED)"
+    ],
+    [
+     "2028-05-29",
+     "Memorial Day holiday"
+    ]
+   ]
+  }
+ ]
+}

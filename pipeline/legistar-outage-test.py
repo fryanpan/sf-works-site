@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import types
+import urllib.error
 
 TMP = tempfile.mkdtemp(prefix="legistar-outage-test-")
 os.environ["PIPELINE_STATE_DIR"] = TMP
@@ -52,6 +53,9 @@ for exc, want in [
         (ReqTimeout("read timed out"), True),
         (http_error(503), True),
         (http_error(429), True),
+        # 2026-12-08: Legistar's edge answered every request, from every network, with 403 "Access Denied".
+        (http_error(403), True),
+        (urllib.error.HTTPError("https://sfgov.legistar.com/Calendar.aspx", 403, "Forbidden", {}, None), True),
         (http_error(404), False),           # a wrong address is our fault, not an outage
         (ReqHTTP("no response"), False),
         (ConnectionResetError(), True),
@@ -117,6 +121,13 @@ assert st["status"] == "failed" and "did not answer" in st["detail"], st
 # so the freshness check ages the mirror from when it last reached main rather than failing it as never checked.
 assert st.get("last_good") and st["last_good"] < st["checked"], st
 n += 3
+
+# The 2026-12-08 case: the scraper's HTTPError carrying a 403 for the calendar listing keeps the mirror and exits 0.
+s = Session(2025, http_error(403))
+assert exits(lambda: bos.list_calendars(s, range(2025, 2027), done={})) == 0
+st = state()[bos.MARKER]
+assert st["status"] == "failed" and "403" in st["detail"], st
+n += 1
 
 # Any other error is still a failure that stops the run (exit 2), not a quiet stale copy.
 assert exits(lambda: bos.list_calendars(Session(2025, ValueError("bad grid")), range(2025, 2027), done={})) == 2

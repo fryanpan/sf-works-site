@@ -156,7 +156,7 @@ def _url(fxf, params):
 
 
 def _get(url, timeout, tries=4):
-    """The parsed JSON at `url`. A transient failure (lib/fetch.is_transient: HTTP 5xx or 429, a timeout, a dropped
+    """The parsed JSON at `url`. A transient failure (lib/fetch.is_transient: HTTP 403, 429 or 5xx, a timeout, a dropped
     connection) or a body that does not parse is retried after 5, 20 and 60 seconds; the last error is raised. A body
     cut short parses as invalid JSON (78va-8dhi on 2026-12-03, "Expecting value" at char 16,736,437), so it counts as
     transient here."""

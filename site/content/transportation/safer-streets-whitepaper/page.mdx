@@ -1,8 +1,7 @@
 ---
-title: Safer Streets Using a Community-wide Approach
+title: Safer Streets Using a Community-wide Approach (Early Preview)
 summary: Why San Francisco's street safety process has failed, and a community-wide alternative. A living white paper, with sections rolling out as they're ready.
 status: published
-draft: true
 crumb: White Paper
 listed: true
 published: 2026-11-19
@@ -13,15 +12,17 @@ tags:
   - street safety
 ---
 
-# Safer Streets Using a Community-wide Approach (DRAFT)
+# Safer Streets Using a Community-wide Approach (Early Preview)
+
+This paper asks San Francisco to make streets safer a whole community at a time, not a corridor at a time, and for us to start using best practices for using data to make decisions and deploying changes to create community-wide outcomes.
 
 This white paper is a living document that I’ll update over time.  Sections will roll out over the next few weeks as they’re ready.  Please send me feedback on anything you’d like to see!
 
-Last updated December 2, 2026. Version 1. See the [changelog](changelog.mdx).
+Last updated December 7, 2026. Version 1. See the [changelog](changelog.mdx).
 
 # Introduction
 
-On November 3, 2026, San Franciscans voted broadly to support transit in Proposition H and the Regional Transit Measure (RTM).^[Unofficial results as of November 17, 2026. Certified results are due December 3. Proposition H won 74.42% yes (245,712 to 84,456), and the regional measure won 79.19% yes in San Francisco. From the Department of Elections’ [Preliminary Report 12](https://www.sfelections.org/results/20261103/data/20261117/summary.pdf), and [KQED](https://www.kqed.org/voterguide/california/regional-measure-rtm) for the five counties. [web search — verify]] We’ve chosen as a city to spend $321 million^[The Mayor’s proposed budget for FY 2027-28 counts $166.0 million from Proposition H’s parcel tax and $155.0 million from the regional sales tax for SFMTA, $321 million together (Controller, [FY 2026-27 and FY 2027-28 Revenue Letter](https://media.api.sf.gov/documents/FY26-27_and_FY27-28_Revenue_Letter_-_6.9.26.pdf#page=8), p. 8, 2026-06-09). [primary — read 2026-11-12]] of our hard-earned tax dollars a year, starting in fiscal year 2027-28, to stabilize and fund transit at SFMTA.  
+On November 3, 2026, San Franciscans voted broadly to support transit in Proposition H and the Regional Transit Measure (RTM).^[Unofficial results as of November 17, 2026. The Department of Elections [certified the count](https://www.sf.gov/news-the-department-of-elections-certifies-the-local-results-of-the-november-3-2026-consolidated-general-election) on December 1, 2026. Proposition H won 74.42% yes (245,712 to 84,456), and the regional measure won 79.19% yes in San Francisco. From the Department of Elections’ [Preliminary Report 12](https://www.sfelections.org/results/20261103/data/20261117/summary.pdf), and [KQED](https://www.kqed.org/voterguide/california/regional-measure-rtm) for the five counties.] The Mayor’s proposed budget would spend $321 million^[The Mayor’s proposed budget for FY 2027-28 counts $166.0 million from Proposition H’s parcel tax and $155.0 million from the regional sales tax for SFMTA, $321 million together (Controller, [FY 2026-27 and FY 2027-28 Revenue Letter](https://media.api.sf.gov/documents/FY26-27_and_FY27-28_Revenue_Letter_-_6.9.26.pdf#page=8), p. 8, 2026-06-09). [primary — read 2026-11-12]] of our hard-earned tax dollars a year, starting in fiscal year 2027-28, to stabilize and fund transit at SFMTA.
 
 In return, we deserve to have our money spent wisely.  We deserve an agency that does what people need most: making walking, transit, biking, and driving safer, more convenient, and more accessible to everyone who lives, works, or plays in the city.  And we need to keep prioritizing those most in need.
 
@@ -35,7 +36,9 @@ The SF Civil Grand Jury investigated why we’ve failed in its 2025 report, [Fai
 
 Mayor Lurie [responded](https://media.api.sf.gov/documents/Civil_Grand_Jury_Vision_Zero_Report_Response_Package_8.18.2025_FzkVlwG.pdf#page=6) that the recommendation “has been implemented,” because “SFMTA has developed standard methods for evaluating area-based street safety,” pointing to its Community-Based Transportation Plans (CBTPs).  
 
-Unfortunately, this white paper shows we’ve largely failed to implement area-based safety practices.  We have area-based plans like the Biking and Rolling Plan that [we're barely building](https://sf-works.org/transportation/bike/). The vast majority of SFMTA's safety projects, including CBTPs, get implemented at a few intersections or corridors at a time.  Only a few recent initiatives, like speed limit changes in the Tenderloin, school zones, and daylighting, have targeted whole areas.
+Unfortunately, as this white paper shows we’ve largely failed to implement area-based safety practices.  We have area-based plans like the Biking and Rolling Plan that [we're barely building](https://sf-works.org/transportation/bike/). The vast majority of SFMTA's safety projects, including CBTPs, get only partly implemented at a few intersections or corridors at a time.  Only a few recent initiatives, like speed limit changes in the Tenderloin, school zones, and daylighting, have targeted whole areas.  
+
+Later, we'll show how our speed cameras help a lot at the intersection where they're deployed, but they have no measurable impact two blocks away. And we propose alternative ways to [deploy speed cameras to have area-wide impact.](https://sf-works.org/transportation/speed-cameras/)
 
 ## An Example of an Area-Based Approach from London, UK (and soon NYC)
 
@@ -49,26 +52,36 @@ Here’s a sample picture showing how a few carefully placed traffic filters sto
 
 ::scratch{block="ltn-london"}
 
-In London, these filters have reduced traffic by 32% to 46% and injuries by 29 to 40% across whole neighborhoods in 113 LTNs.^[Traffic inside fell 32% to 46%, with 1% to 4% more on boundary roads ([Thomas and Aldred 2024](https://wearepossible.org/s/Changes-in-motor-traffic-inside-Londons-LTNs-and-on-boundary-roads-3.pdf)). Injuries inside fell 29% to 40% across 113 London LTNs ([Furlong et al. 2025](https://researchonline.lshtm.ac.uk/id/eprint/4676732)).]  There’s been minimal impact on local resident’s ability to reach homes.  And fire response times have largely stayed the same or improved due to less traffic.^[First engine 8 seconds slower inside Waltham Forest, within chance, and 16 seconds faster on boundary roads ([Goodman et al. 2020](https://findingspress.org/article/18198-the-impact-of-introducing-a-low-traffic-neighbourhood-on-fire-service-emergency-response-times-in-waltham-forest-london)). No change across London's 72 LTNs of 2020 ([Goodman et al. 2021](https://findingspress.org/article/23568)).] New York City’s [latest transportation plan](https://nyc.gov/StreetsPlan) also calls for piloting multiple LTNs over the next five years.
+In London, these filters have reduced traffic by 32% to 46% and injuries by 29 to 40% across whole neighborhoods in 113 LTNs.^[Traffic inside fell 32% to 46%, with 1% to 4% more on boundary roads ([Thomas and Aldred 2024](https://wearepossible.org/s/Changes-in-motor-traffic-inside-Londons-LTNs-and-on-boundary-roads-3.pdf)). Injuries inside fell 29% to 40% across 113 London LTNs ([Furlong et al. 2025](https://researchonline.lshtm.ac.uk/id/eprint/4676732)).]  There’s been minimal impact on local resident’s ability to reach homes.  And fire response times have largely stayed the same or improved due to less traffic.^[First engine 8 seconds slower inside Waltham Forest, within chance, and 16 seconds faster on boundary roads ([Goodman et al. 2020](https://findingspress.org/article/18198-the-impact-of-introducing-a-low-traffic-neighbourhood-on-fire-service-emergency-response-times-in-waltham-forest-london)). No change across London's 72 LTNs of 2020 ([Goodman et al. 2021](https://findingspress.org/article/23568)).] New York City’s [latest transportation plan](https://nyc.gov/StreetsPlan) also calls for piloting 25 LTNs over the next five years.
 
-Low-traffic neighborhoods are just one area-based approach among many. What this example calls for is not necessarily to implement LTNs everywhere in SF, but to expand our toolbox.  Plus this paper asks us to start thinking about how effective each project is at quickly improving a whole community or better connecting people across the city, instead of aiming to change individual intersections and corridors.
+Low-traffic neighborhoods are just one area-based approach among many. What this example calls for is not just to implement LTNs everywhere in SF, but to expand our toolbox.  More importantly, we need to set outcomes at a community-level and think about how to quickly and cost-effectively exceed those outcomes, instead of fixing a corridor or intersection at a time and achieving almost nothing citywide.
 
-## Key Ask: The City Should Set Broader Safety Goals and Achieve them Faster
+## Key Ask: The City Should Set Broader Safety Goals and Achieve them Faster by Community
 
-This paper outlines a path to work using area-based methods and best practices, so that we can meaningfully change whole communities instead of just corridors.  If San Francisco believes in actually making the city safer, it should adopt most or all of these approaches:
+This paper outlines a path to work using area-based methods and best practices, so that we can meaningfully change whole communities instead of just corridors.  Working by community (e.g. neighborhood, school, workplace) and considering the whole transportation network they use lets you satisfy more stakeholders.  But focusing on a community lets you get changes out quickly and affordably, and measure whether they worked.
 
-1. [**Set broader safety goals that match what communities want**](part-1.mdx)
-   - Set goals around all aspects of mobility that people care about: traffic stress, crime stress, and convenience
-   - Investigate the [economic costs of unsafe streets (including on public health and climate change)](part-1/economic-costs.mdx)
+San Francisco should start adopting these community-based approaches:
+
+1. [**Set broader, data-driven safety goals that match what communities want**](part-1.mdx) 
+   - Set measurable goals around key leading indicators of safety: traffic stress, crime stress, convenience, and VMT reduction
+     - Then make measurable improvements on each high priority community within 2 years of starting a community project 
+     - e.g. 50% less traffic stress on community trips, 25% less VMT per community member
+   - Investigate the [economic costs of unsafe streets (including on public health and climate change).](part-1/economic-costs.mdx)
+     - Expand on the analysis the Budget and Legislative Analysis already did for Supervisor Melgar
+   - See where we fail to follow best practices for separating through-traffic, local traffic, biking, and walking
+     - See where we let rush-hour through-traffic take over many of our streetsAnd where residents have expressed frustration
+     - Use this data to drive discussions around what function each road segment should serve (and has the capacity to serve) 
+   - Improve decision-making with real-time ways to measure leading indicators (daily)
    - Expand on High Injury Network with ways to understand people in our communities and why they get hurt
-   - Understand where residents don’t have safe and convenient alternatives to driving for common trip types
-2. **Plan better using tools that work community-wide**
+2. **Plan better using tools that work community-wide (Comming Soon!)**
    - Build a knowledge base that adds area-based tools to our existing toolbox of intersection and corridor changes
    - Review data to understand which tools might work most cost-effectively in San Francisco
    - Review top bike, pedestrian, and transit challenges by community and identify the best mix of area-based, corridor and intersection level tools to consider
-3. **Use technology to have ongoing, deeper conversations with communities**
+3. **Use technology to have ongoing, deeper conversations with communities**Work with  Department of Public Health, Controller's Office, SFMTA, and Mayor's Office of Innovation and other departments to do the following:
    - Use technology to gather richer community feedback continuously before and after projects in weeks rather than months
-   - Build ways for community members to work with SFMTA to scenario plan, deliberate and predict and understand community-wide tradeoffs within weeks
+   - Build self-serve scenario editing tools using the full palette of options in Part 2 that let community members edit SFMTA proposals
+   - Build self-serve predictive models that given a project design can accurately predict project outcomes
+   - Using these tools, use deliberative democracy tools to let community members quickly have deeper conversations with community groups, city departments, and advocacy organizations.
 5. **Roll out faster pilots that meet the needs of multiple constituencies in each community within months**
    - Plan changes big enough to measure an impact community-wide in months
    - Make coordinated, affordable changes across a whole community in 6 months
@@ -76,9 +89,9 @@ This paper outlines a path to work using area-based methods and best practices, 
 
 Think of this paper as a baseline using best practices from around the world.  San Francisco should be able to do even more than this, with the data and resources it has access to.
 
-Today, most of our advocates, city departments, and leaders dream big but often end up implementing what’s politically possible at a few intersections or one corridor at a time.
+Today, even when our advocates, city departments, and leaders dream big, most projects still get built a few intersections or one corridor at a time.
 
-This paper explores what might be possible if, instead, we dream big and roll out community-wide solutions quickly to satisfy a wider range of constituencies.  Then let people try out the change before deciding what to keep.  We’ve seen on projects like Sunset Dunes and JFK how sentiment shifts as people get a chance to experience a change for real.
+This paper explores what might be possible if, instead, we dream big and roll out community-wide solutions quickly to satisfy a wider range of constituencies.  Imagine if we could engage residents, community groups, merchants, public housing tenants, and advocates in discussion using a broader set of tools (including area-based tools). What if we could choose more cost-effective tools that make a measurable impact on safety and convenience outcomes in months?  Then we let the community experience the change before deciding what to keep.  We’ve seen on projects like Sunset Dunes and JFK how sentiment shifts as people see what a change feels like.
 
 Our goal is to shift what’s politically possible, not just by asking for it, but by helping build a different future.
 
@@ -88,9 +101,9 @@ Our goal is to shift what’s politically possible, not just by asking for it, b
 
 import ToolGallery from './components/tool-gallery.mjs'
 
-<ToolGallery items={[{"label": "People want low traffic stress, low crime, shorter trips, and more frequent transit", "image": "images/key-survey.webp", "frame": "https://sf-works.org/embed/figures/survey-tree/", "href": "https://sf-works.org/transportation/what-people-want/", "caption": "What San Franciscans said they want: streets that feel calm to walk and bike, low risk of crime, shorter trips and more frequent transit."}, {"label": "All collisions, health impacts, and other impacts all cost about as much as serious injuries and deaths", "image": "images/key-costs.webp", "frame": "https://sf-works.org/transportation/safer-streets-whitepaper/part-1/economic-costs/", "shot": "figure.md-chart", "href": "https://sf-works.org/transportation/safer-streets-whitepaper/part-1/economic-costs", "caption": "What crashes and driving cost San Francisco each year, and the $1.5 billion a year in health we'd gain if 4 in 10 trips were by car instead of about half."}, {"label": "Bikers and pedestrians feel stressed almost everywhere in the city", "image": "images/key-comfort.webp", "frame": "https://sf-works.org/embed/figures/comfort-map-embed/", "href": "https://sf-works.org/transportation/comfort-map/", "caption": "How comfortable each block and corner is to walk or bike, as the share of people who would feel comfortable there."}, {"label": "Muni Crowding and Waits", "image": "images/key-muni.webp", "frame": "https://sf-works.org/embed/figures/muni-key/", "href": "https://sf-works.org/transportation/muni/", "caption": "How crowded buses get at rush hour, and how much longer riders wait than the timetable promises, line by line."}, {"label": "Only some of us have the freedom to not drive", "image": "images/key-convenience.webp", "frame": "https://sf-works.org/embed/figures/convenience-highlights/", "href": "https://sf-works.org/transportation/convenience-map/", "caption": "For each kind of trip, the share of residents who could go without a car on a route that feels safe and takes no more than about 1.5 times as long as driving."}, {"label": "Rush hour through-traffic plagues our neighborhood streets", "image": "images/key-traffic.webp", "frame": "https://sf-works.org/embed/figures/side-street-traffic/", "href": "https://sf-works.org/transportation/side-street-traffic/", "caption": "Cars at rush hour on residential streets: 1,248 blocks carry over 2 cars a minute."}, {"label": "Who gets hurt and why", "image": "images/key-injuries.webp", "frame": "https://sf-works.org/embed/figures/hin-people-injuries/", "href": "https://sf-works.org/transportation/street-safety/", "caption": "Where people are severely hurt or killed on San Francisco streets, with the city's High Injury Network."}]} />
+<ToolGallery items={[{"label": "People want low traffic stress, low crime, shorter trips, and more frequent transit", "image": "images/key-survey.webp", "frame": "https://sf-works.org/embed/figures/survey-tree/", "href": "https://sf-works.org/transportation/what-people-want/", "caption": "What San Franciscans said they want: streets that feel calm to walk and bike, low risk of crime, shorter trips and more frequent transit."}, {"label": "Other crashes, driving, and the health we're missing add up to about 3.4 times the cost of serious injuries and deaths", "image": "images/key-costs.webp", "frame": "https://sf-works.org/transportation/safer-streets-whitepaper/part-1/economic-costs/", "shot": "figure.md-chart", "href": "https://sf-works.org/transportation/safer-streets-whitepaper/part-1/economic-costs", "caption": "What crashes and driving cost San Francisco each year, and the $1.5 billion a year in health we'd gain if 4 in 10 trips were by car instead of about half."}, {"label": "Bikers and pedestrians feel stressed almost everywhere in the city", "image": "images/key-comfort.webp", "frame": "https://sf-works.org/embed/figures/comfort-map-embed/", "href": "https://sf-works.org/transportation/comfort-map/", "caption": "How comfortable each block and corner is to walk or bike, as the share of people who would feel comfortable there."}, {"label": "Muni Crowding and Waits", "image": "images/key-muni.webp", "frame": "https://sf-works.org/embed/figures/muni-key/", "href": "https://sf-works.org/transportation/muni/", "caption": "How crowded buses get at rush hour, and how much longer riders wait than the timetable promises, line by line."}, {"label": "Only some of us have the freedom to not drive", "image": "images/key-convenience.webp", "frame": "https://sf-works.org/embed/figures/convenience-highlights/", "href": "https://sf-works.org/transportation/convenience-map/", "caption": "For each kind of trip, the share of residents who could go without a car on a route that feels safe and takes no more than about 1.5 times as long as driving."}, {"label": "Rush hour through-traffic plagues our neighborhood streets", "image": "images/key-traffic.webp", "frame": "https://sf-works.org/embed/figures/side-street-traffic/", "href": "https://sf-works.org/transportation/side-street-traffic/", "caption": "Cars at rush hour on residential streets: 1,248 blocks carry over 2 cars a minute."}, {"label": "Who gets hurt and why", "image": "images/key-injuries.webp", "frame": "https://sf-works.org/embed/figures/hin-people-injuries/", "href": "https://sf-works.org/transportation/street-safety/", "caption": "Where people are severely hurt or killed on San Francisco streets, with the city's High Injury Network."}]} />
 
-### Part 2-4: Coming Soon!
+### Parts 2-4: Coming Soon!
 
 ## About Me
 

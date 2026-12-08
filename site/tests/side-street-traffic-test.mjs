@@ -22,6 +22,19 @@ const DIR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const html = fs.readFileSync(path.join(DIR, "page.html"), "utf8");
 const D = JSON.parse(fs.readFileSync(path.join(DIR, "data.json"), "utf8"));
 
+// Bryan, 2026-12-07, on the doc embed: "it's still short". A doc frame stays at the board's 320px default unless the
+// page posts its height, so the page must post {type: "sfworks:height"} with its block name.
+assert.match(html, /parent\.postMessage\(\{ type: "sfworks:height", block: [^}]*"side-street-traffic", height: h \}/, "the page doesn't post its height to a doc frame");
+
+// The doc embed's map is tall enough to read: 860px from 761px wide up (the app's height), 560px at a phone's width.
+{
+  const emb = fs.readFileSync(path.join(path.dirname(DIR), "embeds", "side-street-traffic.html"), "utf8");
+  const wide = emb.match(/\.embed \.app \{ height: (\d+)px/);
+  assert.ok(wide && +wide[1] >= 700, `the embed's map is under 700px tall on a wide screen (${wide && wide[1]})`);
+  const narrow = emb.match(/@media \(max-width: 760px\)[\s\S]*?\.embed #map \{ height: (\d+)px/);
+  assert.ok(narrow && +narrow[1] >= 560, `the embed's map is under 560px tall at a phone's width (${narrow && narrow[1]})`);
+}
+
 const src = html.match(/\/\/ BEGIN blockStyle[^\n]*\n([\s\S]*?)\n\s*\/\/ END blockStyle/);
 assert.ok(src, "page.html has no blockStyle() between its BEGIN and END markers");
 const blockStyle = new Function(src[1] + "\nreturn blockStyle;")();

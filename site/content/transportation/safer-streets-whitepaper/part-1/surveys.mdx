@@ -1,0 +1,28 @@
+---
+title: "In Surveys, People Care About Traffic Stress, Crime, and Convenience"
+status: published
+draft: true
+crumb: "What People Ask For"
+order: 1
+---
+
+# In Surveys, People Care About Traffic Stress, Crime, and Convenience
+
+On street safety, we’ve failed to do what people need.  In citywide and neighborhood surveys, people regularly ask for a safer and more convenient transportation network:
+
+::scratch{block="survey-tree"}
+
+Community-specific surveys echo similar concerns.  See the [survey summary page](https://sf-works.org/transportation/what-people-want/) for more details.
+
+The things people ask for most are the things that directly impact them day to day as they move around the city.  But more importantly, traffic stress is a leading indicator for severe injuries and deaths, one that we can measure every day:
+
+<PlotChart
+  title="What People Want vs. What The City Works On"
+  data={{"f": [{"k": "Traffic stress", "y": 0.04, "x1": -53.7, "x2": 53.7, "o": 0.18}, {"k": "Traffic stress", "y": 0.96, "x1": -46.3, "x2": 46.3, "o": 0.18}, {"k": "Near misses", "y": 1.04, "x1": -45.7, "x2": 45.7, "o": 0.28}, {"k": "Near misses", "y": 1.96, "x1": -38.3, "x2": 38.3, "o": 0.28}, {"k": "All collisions", "y": 2.04, "x1": -37.7, "x2": 37.7, "o": 0.38}, {"k": "All collisions", "y": 2.96, "x1": -30.3, "x2": 30.3, "o": 0.38}, {"k": "Injured", "y": 3.04, "x1": -31.8, "x2": 31.8, "o": 0.42}, {"k": "Injured", "y": 3.96, "x1": -25.5, "x2": 25.5, "o": 0.42}, {"k": "Severely injured", "y": 4.04, "x1": -24.4, "x2": 24.4, "o": 0.54}, {"k": "Severely injured", "y": 4.96, "x1": -18.1, "x2": 18.1, "o": 0.54}, {"k": "Killed", "y": 5.04, "x1": -17.0, "x2": 17.0, "o": 0.68}, {"k": "Killed", "y": 5.96, "x1": -10.7, "x2": 10.7, "o": 0.68}], "t": [{"k": "Traffic stress", "y": 0.5}, {"k": "Near misses", "y": 1.5}, {"k": "All collisions", "y": 2.5}, {"k": "Injured", "y": 3.5}, {"k": "Severely injured", "y": 4.5}, {"k": "Killed", "y": 5.5}], "c": [{"y": 0.32, "t": "Majority of people, every day"}, {"y": 0.68, "t": "Measurable daily from cell phone data"}, {"y": 1.5, "t": "Unknown, but more often than collisions"}, {"y": 2.5, "t": "About 70 people a day"}, {"y": 3.5, "t": "About 9 people a day"}, {"y": 4.5, "t": "About 5 people a week"}, {"y": 5.5, "t": "About 3 people a month"}], "b": [{"y1": 0.1, "y2": 1.9}, {"y1": 4.1, "y2": 5.9}], "l1": [{"y": 1, "t": "What people"}, {"y": 5, "t": "What Street Safety Initiative and"}], "l2": [{"y": 1, "t": "care about"}, {"y": 5, "t": "Street Safety Act focus on"}], "u": [{"y": 0.1, "g": "▲"}], "d": [{"y": 5.9, "g": "▼"}]}}
+  marks={[{"mark": "areaX", "data": "f", "options": {"y": "y", "x1": "x1", "x2": "x2", "z": "k", "fill": "#4269d0", "fillOpacity": "o", "curve": "linear"}}, {"mark": "text", "data": "t", "options": {"y": "y", "x": 0, "text": "k", "fontSize": 14, "fill": "#15181c"}}, {"mark": "text", "data": "c", "options": {"y": "y", "x": 60, "text": "t", "textAnchor": "start", "fontSize": 13, "fill": "#15181c"}}, {"mark": "ruleX", "data": "b", "options": {"x": 192, "y1": "y1", "y2": "y2", "stroke": "#15181c", "strokeWidth": 1.5}}, {"mark": "text", "data": "u", "options": {"x": 192, "y": "y", "text": "g", "fontSize": 11, "fill": "#15181c", "dy": -2}}, {"mark": "text", "data": "d", "options": {"x": 192, "y": "y", "text": "g", "fontSize": 11, "fill": "#15181c", "dy": 2}}, {"mark": "text", "data": "l1", "options": {"x": 197, "y": "y", "text": "t", "textAnchor": "start", "fontSize": 13, "fontWeight": 600, "fill": "#15181c", "dy": -8}}, {"mark": "text", "data": "l2", "options": {"x": 197, "y": "y", "text": "t", "textAnchor": "start", "fontSize": 13, "fontWeight": 600, "fill": "#15181c", "dy": 8}}]}
+  options={{"style": {"fontFamily": "inherit", "color": "#59626f", "fontSize": "14px"}, "width": 760, "height": 290, "marginLeft": 8, "marginRight": 8, "marginTop": 8, "marginBottom": 8, "x": {"axis": null, "domain": [-56, 335]}, "y": {"axis": null, "domain": [0, 6], "reverse": true}}}
+/>
+
+<PrevNext prev="/transportation/safer-streets-whitepaper/part-1" prevTitle="Part 1 Intro" next="/transportation/safer-streets-whitepaper/part-1/costs" nextTitle="Economic Costs" />
+
+import PrevNext from '../components/prev-next.mjs'

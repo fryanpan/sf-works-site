@@ -33,6 +33,11 @@
 //       scratch/embeds/<name>/; here it frames the site's copy of that page,
 //       published at /embed/figures/<name>/ (src/doc-embeds.mjs), full width.
 //       The frame takes the height the page posts as {type: "sfworks:height"}.
+//   <PrevNext prev="/path" prevTitle="..." next="/path" nextTitle="..." />
+//       the Previous / Next links that end a section page (src/section-nav.mjs).
+//   ::scratch{block="<name>" wide}
+//       the same frame, as wide as the screen allows up to 1,200px, as the
+//       board draws it across the editor's whole width.
 //
 // A component the page cannot draw stops the build, naming the page.
 
@@ -151,7 +156,22 @@ export function toolGalleryItems(text, owner) {
   return items;
 }
 
-const SCRATCH = /^::scratch\{block="([\w-]+)"\}[ \t]*$/gm;
+// <PrevNext prev="/a/b" prevTitle="..." next="/a/c" nextTitle="..." />: the Previous / Next links at the end of a
+// section page of a part split into a page per section (Bryan, 2026-12-07: "Can you implement the Next/Prev buttons
+// in the mdx files?"), written in the doc so the board shows and edits them. Either side may be left out. The
+// board draws the same tag with the doc's components/prev-next.mjs.
+const PREV_NEXT = /^<PrevNext\b[^\n]*\/>[ \t]*$/gm;
+function prevNext(line, owner) {
+  const attr = (k) => { const m = new RegExp(`\\s${k}="([^"]*)"`).exec(line); return m ? m[1] : ""; };
+  const side = (cls, word, href, title) => {
+    if (!href) return "";
+    if (!href.startsWith("/") || href.startsWith("//")) throw new Error(`${owner}: <PrevNext> ${cls}="${href}" must be a site address starting with /`);
+    return `<a class="${cls}" href="${esc(href)}"><small>${word}</small>${esc(title || href)}</a>`;
+  };
+  return `<nav class="sec-pager" aria-label="Previous or next section">${side("prev", "Previous", attr("prev"), attr("prevTitle"))}${side("next", "Next", attr("next"), attr("nextTitle"))}</nav>`;
+}
+
+const SCRATCH = /^::scratch\{block="([\w-]+)"(\s+wide)?\}[ \t]*$/gm;
 
 /**
  * Draw every component in `text`. `embeds` lists the block names that exist,
@@ -170,8 +190,17 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
     out = out.slice(0, i) + plotChartHTML(props, owner) + out.slice(end);
   }
   let galleries = 0;
+  // A gallery item whose lightbox opens one of the site's figure pages (/embed/figures/<name>/) needs that page
+  // published as surely as a ::scratch frame does, or the lightbox and its thumbnail (scripts/thumbnails.mjs) find
+  // nothing: the 2026-12-08 deploy failed on three such pages once no ::scratch framed them.
+  const opened = [];
   while ((i = out.indexOf("<ToolGallery")) >= 0) {
     const { props, end } = readProps(out, i + "<ToolGallery".length, owner, "ToolGallery");
+    for (const it of Array.isArray(props.items) ? props.items : []) {
+      const m = /^(?:https:\/\/sf-works\.org)?\/embed\/figures\/([\w-]+)\/?$/.exec(it?.frame ?? "");
+      // one the site lacks publishes nothing here; the thumbnail step fails on it (scripts/lib/thumbnail-rules.mjs)
+      if (m && embeds.includes(m[1])) opened.push(m[1]);
+    }
     out = out.slice(0, i) + toolGalleryHTML(props, owner) + out.slice(end);
     galleries++;
   }
@@ -180,22 +209,24 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
     .replace(/^<\/Carousel>[ \t]*$/gm, "</div>");
   const story = mapStories(out, owner);
   out = story.text;
+  out = out.replace(PREV_NEXT, (line) => prevNext(line, owner));
   if (/<[A-Z][A-Za-z]*[\s/>]/.test(out.replace(/`[^`]*`/g, ""))) {
     const name = /<([A-Z][A-Za-z]*)[\s/>]/.exec(out)[1];
     throw new Error(`${owner}: <${name}> is a board component the site does not draw`);
   }
   const framed = [];
-  out = out.replace(SCRATCH, (_, name) => {
+  out = out.replace(SCRATCH, (_, name, wide) => {
+    const cls = wide ? "md-embed wide" : "md-embed";
     // A folder page's own copy, in its embeds/ folder, before the site's shared one.
     if (local?.names.includes(name)) {
       framed.push(name);
-      return `<iframe class="md-embed" src="${local.path(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
+      return `<iframe class="${cls}" src="${local.path(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
     }
     if (!embeds.includes(name)) throw new Error(`${owner}: ::scratch{block="${name}"} has no figure page at site/data/embeds/${name}.html (npm run deploy-docs copies it from scratch/embeds/${name}/)`);
     framed.push(name);
-    return `<iframe class="md-embed" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
+    return `<iframe class="${cls}" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
   });
-  return { text: out, framed: [...new Set(framed)], stories: story.stories, maps: story.maps, galleries };
+  return { text: out, framed: [...new Set(framed)], opened: [...new Set(opened)].filter((n) => !framed.includes(n) || local?.names.includes(n)), stories: story.stories, maps: story.maps, galleries };
 }
 
 // Sizes each frame to the height its page reports.
@@ -269,6 +300,7 @@ export const COMPONENT_CSS = `
 .md-page .md-chart svg { display: block; }
 .md-page .chart-stack .md-chart + .md-chart { margin-top: 28px; }
 .md-page iframe.md-embed { display: block; width: 100%; border: 0; margin: 12px 0; }
+.md-page iframe.md-embed.wide { width: min(1200px, 100vw - 48px); margin-left: calc(50% - min(600px, 50vw - 24px)); }
 .md-page img { max-width: 100%; height: auto; }
 .md-page ul.tool-gallery { list-style: none; padding: 0; margin: 12px 0 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 760px) { .md-page ul.tool-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(960px, calc(100vw - 48px)); position: relative; left: 50%; transform: translateX(-50%); } }

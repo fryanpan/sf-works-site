@@ -47,7 +47,7 @@ Refresh failures. A source whose publisher did not answer keeps its last good
 copy (requirement 1), and the script records its own marker check as failed
 in sources.json and exits 0, so the builds run on that copy. A script that
 reads through lib/fetch.py gets this from read() and upstream_failed():
-an HTTP 5xx or a timeout is retried with backoff and then recorded so; any
+an HTTP 403, 429 or 5xx or a timeout is retried with backoff and then recorded so; any
 other read error exits 2, which stops the run like a failed check. Such a source is not recorded as checked: its extract:<src>
 entry says failed and keeps the time of its last good check, which is what
 the freshness check (F3) ages it from. The run summary names every source whose refresh failed, and the run
@@ -231,7 +231,9 @@ STEPS = [
     ("muni-crowding", "source", venv("muni-ewt/crowding_update.py", "--update"),
      ["data/muni-ewt/optimizer/crowding_by_hour.csv", "data/muni-ewt/optimizer/crowding_by_hour.json",
       "data/muni-ewt/optimizer/crowding_levels_hour.csv", "data/muni-ewt/optimizer/crowding_levels_along.csv",
-      "data/muni-ewt/optimizer/crowding_levels.json", "data/muni-ewt/optimizer/crowding_levels_peak_stops.csv"], [], 0),
+      "data/muni-ewt/optimizer/crowding_levels.json", "data/muni-ewt/optimizer/crowding_levels_peak_stops.csv",
+      "data/muni-ewt/optimizer/crowding_bell_stops.csv", "data/muni-ewt/optimizer/crowding_route_periods.csv",
+      "data/muni-ewt/optimizer/crowding_bell.json"], [], 0),
     # SFMTA's service hours delivered (DataSF rowsUpdatedAt) and boardings by
     # route (no marker; the whole 1 MB CSV re-read) for the Muni pages.
     ("muni-service-delivered", "source", py("muni-ewt/fetch_service_delivered.py", "--update"),
@@ -476,6 +478,10 @@ STEPS = [
     # laptop), the three SFMTA sources above, and the GTFS zip the muni-gtfs step keeps.
     # Interval: daily (the default), though 511 posts its stop observations a
     # month at a time, so a new month lands within a day of posting.
+    # Each line's weekday departures at every stop by clock hour, from the same GTFS zip, for the site test that
+    # recomputes the line pages' stated gaps on its own (site/tests/muni-schedule-gap-test.mjs). Without the zip it
+    # keeps the last file.
+    ("muni-schedule-counts", "build", py("muni-ewt/schedule_counts.py"), ["site/data/muni-schedule-counts.json"], [], 0),
     ("muni-site-data", "build", venv("muni-ewt/site_data.py"), ["site/data/muni.json", "site/data/muni-heat.json"], [], 0),
     ("muni-map", "build", venv("muni-ewt/muni_map.py"), ["site/data/muni-map.json"], [], 0),
     # Weekday rush-hour crowding and excess wait on every stop to stop stretch (site/data/muni-peak.json, published as

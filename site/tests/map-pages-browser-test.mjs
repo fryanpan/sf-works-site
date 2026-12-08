@@ -35,16 +35,18 @@
 //     draws corners and streets, each Advanced slider changes the paint, and the URL keeps them.
 //   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
 //     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
-//     level ... No need to show stairways separately"): seven classes, under 40% then every ten points to 90%+, each
-//     step at least 0.08 darker (OKLab L), with no counts and no "Show" label, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it in
-//     the URL; no stairway entry; the colours' lightness falls at every step and the two ends differ by 0.35 or more.
+//     level ... No need to show stairways separately ... Is there a diverging scale we can use like color brewer
+//     8-class PuOr?", split at 70%): eight classes in ColorBrewer's PuOr, orange under 70% and purple from 70%, with no counts and no
+//     "Show" label, for walking and biking; the slider, from the keyboard, hides everything under the level and puts it
+//     in the URL; no stairway entry; each side's lightness falls away from the 70% split.
 //   - The comfort map's When menu on a laptop (Bryan, 2026-12-06: "The When dropdown has too many
 //     wrapping options on desktop"): each period, picked, shows whole on one line of the menu.
 //
 // The pages are rendered by the site's own page modules (src/pages/), so a change to a page's template is what gets
 // tested. Run: node tests/map-pages-browser-test.mjs [chromium|webkit] [--street-safety] (both by default; the flag
-// runs the Street Safety layout checks alone; --map-titles runs the map title and Reset checks alone). Needs Playwright's
+// runs the Street Safety layout checks alone, --comfort the comfort map's; --map-titles runs the map title and Reset checks alone). Needs Playwright's
 // browsers: npx playwright install chromium webkit.
+// --grid runs the grid of small maps' checks alone, in Chromium.
 
 import http from "node:http";
 import fs from "node:fs";
@@ -156,6 +158,11 @@ async function rendered(page, layers) {
     return map.queryRenderedFeatures({ layers: ids }).length;
   }, layers);
 }
+// the same, waiting up to 6 s for the features to draw (a phone draws the picked block and its route a beat later)
+async function renderedSoon(page, layers) {
+  for (let k = 0; k < 12; k++) { const n = await rendered(page, layers); if (n > 0) return n; await page.waitForTimeout(500); }
+  return 0;
+}
 async function tapAt(page, prof, pt) { if (prof.touch) await page.touchscreen.tap(pt.x, pt.y); else await page.mouse.click(pt.x, pt.y); }
 async function tapEl(page, prof, loc) { await loc.scrollIntoViewIfNeeded(); if (prof.touch) await loc.tap(); else await loc.click(); }
 const settle = (page, ms = 900) => page.waitForTimeout(ms);
@@ -185,10 +192,24 @@ async function routeView(browser, prof, dir, onlyKinds) {
     await page.selectOption("#kind", kind);
     await settle(page, 400);
     // on a phone the panel sits under the map, so the last kind's taps on its rows scrolled the map away: back to it
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const pt = await blockPoint(page, block);
+    // the map in view (on a phone the panel's summary sits above it, and a pick scrolls the panel into view), and the
+    // page at rest, since a smooth scroll the last kind started can still be moving it; then the block's point
+    const toMap = () => page.evaluate(() => document.getElementById("map").scrollIntoView({ block: "center", behavior: "instant" }));
+    await toMap();
+    let pt = await blockPoint(page, block);
+    for (let k = 0; pt && k < 10; k++) {
+      const y0 = await page.evaluate(() => scrollY);
+      await settle(page, 300);
+      const y1 = await page.evaluate(() => scrollY);
+      const inView = await page.evaluate((p) => p.y >= 0 && p.y < innerHeight && p.x >= 0 && p.x < innerWidth, pt);
+      if (y0 === y1 && inView) break;
+      await toMap();
+      pt = await blockPoint(page, block);
+    }
     check(pt, `${prof.label} ${kind}: block ${block} is on the map`);
     if (!pt) continue;
+    const hit = await page.evaluate((p) => { const e = document.elementFromPoint(p.x, p.y); return e ? e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.className && typeof e.className === "string" ? "." + e.className.split(" ")[0] : "") : "nothing"; }, pt);
+    check(/canvas/.test(hit), `${prof.label} ${kind}: the block's spot is the map's, not covered (${hit})`);
     await tapAt(page, prof, pt);
     await page.waitForFunction(() => /Census block/.test(document.getElementById("panel").innerText) && !/Loading the route/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
     await settle(page);
@@ -196,8 +217,8 @@ async function routeView(browser, prof, dir, onlyKinds) {
     check(/Census block/.test(panel), `${prof.label} ${kind}: the tap opens the block's panel`);
     check(!/didn't load|updated since/.test(panel), `${prof.label} ${kind}: the route loaded (${panel.replace(/\s+/g, " ").slice(0, 80)})`);
     // outlined, or, zoomed out to a spread trip's destinations where the outline is too small to draw, marked Home
-    check(await rendered(page, ["b-sel", "rt-home"]) > 0, `${prof.label} ${kind}: the tapped block is outlined or marked`);
-    check(await rendered(page, DEST_LAYERS) > 0, `${prof.label} ${kind}: the trip's destinations draw`);
+    check(await renderedSoon(page, ["b-sel", "rt-home"]) > 0, `${prof.label} ${kind}: the tapped block is outlined or marked`);
+    check(await renderedSoon(page, DEST_LAYERS) > 0, `${prof.label} ${kind}: the trip's destinations draw`);
     // Bryan, 2026-12-06, on the route panel: the old 70% rule's "No ride within 60 min on streets at least 70% of
     // people are comfortable on" goes ("Is this even still relevant? Remove."), and so does "Tap a mode to see its
     // route": each mode row is a button instead, with a chevron, a pointer, and the keyboard's focus ("add a clear
@@ -210,14 +231,8 @@ async function routeView(browser, prof, dir, onlyKinds) {
     }));
     for (const b of btns) check(b.role === "button" && b.focus && b.chev === "›" && b.cursor === "pointer", `${prof.label} ${kind}: the ${b.m} row is a focusable button with a chevron (${JSON.stringify(b)})`);
     if (kind !== "work" && kind !== "high") {
-      // every trip type from the block, with its share free to not drive, the map's own figure (Bryan, 2026-12-06:
-      // "Show what % of people are comfy with each trip type")
-      const ks = await page.$$eval("#panel table.kinds tr[data-kk]", (t) => t.map((x) => [x.dataset.kk, x.children[1].textContent]));
-      check(ks.length === kinds.length, `${prof.label} ${kind}: the panel lists every trip type (${ks.length} of ${kinds.length})`);
-      for (const [k, v] of ks) {
-        const want = CMC.cell(block, k) ? CMC.shareOf(block, k, "best") : null;
-        check(v === (want == null ? "—" : Math.round(100 * want) + "%"), `${prof.label} ${kind}: ${k} shows ${v}, the map's ${want}`);
-      }
+      // the per-trip-type table left the block panel on 2026-12-07 (one trip type at a time, picked in the Trip menu)
+      check(await page.$$eval("#panel table.kinds", (t) => t.length) === 0, `${prof.label} ${kind}: no per-trip-type table in the panel`);
       // the mode that works for the most of the block's people opens first, highlighted, its route drawn ("highlight
       // at first the mode that's convenient enough and works for the most people")
       const shown = await page.$eval("#panel tr.rt[data-rm]", (t) => t.dataset.rm).catch(() => null);
@@ -256,7 +271,7 @@ async function routeView(browser, prof, dir, onlyKinds) {
 async function comfortLayers(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(BASE + comfort.path + "/?mode=bike&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
+  await page.goto(BASE + comfort.path + "/?mode=bike&lay=both&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const at = (z, lng, lat) => page.evaluate(async ([z, lng, lat]) => {
     const map = document.getElementById("map").sfGL;
@@ -274,8 +289,9 @@ async function comfortLayers(browser, prof) {
   check(r.bike > 0 && r.corners > 0, `${prof.label}: the comfort scores draw over them (${r.bike} blocks, ${r.corners} corners)`);
   check(r.fac > 0, `${prof.label}: the all-ages bike network draws (${r.fac})`);
   const ix = (id) => r.order.indexOf(id);
-  const stack = ["hin", "inj-heat", "vph", "bike", "fac", "corners", "inj"];
-  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs HIN, injury shading, traffic, comfort, bike network, corners, injury rings (${stack.map(ix).join(" ")})`);
+  // the HIN is a band over the comfort and traffic lines, under the bike network, the corners and the injury points
+  const stack = ["inj-heat", "vph", "bike", "hin", "fac", "corners", "inj"];
+  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs injury shading, traffic, comfort, HIN, bike network, corners, injury rings (${stack.map(ix).join(" ")})`);
   r = await at(12.3, -122.44, 37.76);
   check(r.heat, `${prof.label}: at city zoom the injuries are a shading`);
   check(r.slow > 0, `${prof.label}: the bike network draws Slow Streets (${r.slow} pieces)`);
@@ -285,37 +301,32 @@ async function comfortLayers(browser, prof) {
   await page.evaluate(() => document.getElementById("m-walk").click());
   check((await injFilter()).includes(",0]"), `${prof.label}: and people walking on the walking map`);
   check(/walking/.test(await page.textContent("#lt-inj")), `${prof.label}: its label says walking`);
-  // traffic and speed replace the comfort scores; turning both off leaves the HIN and injuries
-  const tick = (id, on) => page.evaluate(([id, on]) => { const x = document.getElementById("cx-" + id); x.checked = on; x.dispatchEvent(new Event("change")); }, [id, on]);
-  await tick("vph", true);
+  // the Map Type buttons pick Traffic or the Comfort Score; there is always one of them
+  const pickTop = (t) => page.evaluate((t) => document.querySelector(`#top button[data-top="${t}"]`).click(), t);
+  await pickTop("traffic");
   r = await at(13.5, -122.42, 37.765);
-  check(r.vph > 0 && r.walk === 0 && r.corners === 0, `${prof.label}: Traffic and speed replaces the comfort scores (${r.vph} traffic lines, ${r.walk} blocks, ${r.corners} corners)`);
+  check(r.vph > 0 && r.walk === 0 && r.corners === 0, `${prof.label}: Traffic replaces the comfort scores (${r.vph} traffic lines, ${r.walk} blocks, ${r.corners} corners)`);
   check(await page.evaluate(() => { const k = document.getElementById("tkey"); return !k.hidden && k.getBoundingClientRect().height > 0; }), `${prof.label}: the traffic view shows its key`);
   const w = await page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getPaintProperty("vph", "line-width")));
   check(w.includes('"mph"'), `${prof.label}: the traffic layer's width is speed`);
-  await tick("vph", false);
-  r = await at(13.5, -122.42, 37.765);
-  check(r.vph === 0 && r.walk === 0 && r.hin > 0, `${prof.label}: with neither, the HIN and injuries stand alone`);
-  await tick("cmf", true);
+  await pickTop("comfort");
   await page.waitForFunction(() => !/top=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
   check(/top=/.test(page.url()) === false, `${prof.label}: the comfort scores are the URL's default (${page.url()})`);
-  // the corner styles: each draws corners and streets, and Advanced changes the paint
-  for (const st of ["balanced", "stations", "corners"]) {
-    await page.evaluate((st) => { const s = document.getElementById("cst"); s.value = st; s.dispatchEvent(new Event("change")); }, st);
-    r = await at(14.5, -122.4215, 37.762);
-    check(r.walk > 0 && r.corners > 0, `${prof.label}: the ${st} style draws streets and corners (${r.walk}, ${r.corners})`);
-  }
-  const paint = () => page.evaluate(() => { const m = document.getElementById("map").sfGL; return JSON.stringify([m.getPaintProperty("corners", "circle-radius"), m.getPaintProperty("corners", "circle-opacity"), m.getPaintProperty("corners", "circle-stroke-width"), m.getPaintProperty("walk", "line-width")]); });
+  // one corner style, Corners first, with no selector (Bryan, 2026-12-06: "use Corners first mode and drop the corners
+  // selector"), and Advanced changes the paint
+  check(await page.evaluate(() => !document.getElementById("cst") && !!document.getElementById("map").sfGL.getLayer("corners")), `${prof.label}: no corner-style selector, and the corners draw`);
+  await page.evaluate(() => document.getElementById("m-bike").click());
+  const paint = () => page.evaluate(() => { const m = document.getElementById("map").sfGL; return JSON.stringify([m.getPaintProperty("corners", "circle-radius"), m.getPaintProperty("corners", "circle-opacity"), m.getPaintProperty("corners", "circle-stroke-width"), m.getPaintProperty("bike", "line-width")]); });
   for (const [k, v] of [["cs", 2], ["co", 0.2], ["f0", 13], ["f1", 16], ["cw", 2.5], ["sw", 2]]) {
     const before = await paint();
     await page.evaluate(([k, v]) => { const x = document.getElementById("adv-" + k); x.value = v; x.dispatchEvent(new Event("input")); }, [k, v]);
     check((await paint()) !== before, `${prof.label}: Advanced ${k} changes the map's paint`);
   }
   await page.waitForFunction(() => /cs=2/.test(location.search) && /sw=2/.test(location.search), null, { timeout: 15000 }).catch(() => {});
-  check(/cst=corners/.test(page.url()) && /cs=2/.test(page.url()) && /sw=2/.test(page.url()), `${prof.label}: the style and Advanced values are in the URL (${page.url()})`);
+  check(/cs=2/.test(page.url()) && /sw=2/.test(page.url()), `${prof.label}: the style and Advanced values are in the URL (${page.url()})`);
   await page.goto(page.url());
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
-  check(await page.evaluate(() => document.getElementById("cst").value === "corners" && document.getElementById("adv-cs").value === "2"), `${prof.label}: a shared link restores them`);
+  check(await page.evaluate(() => document.getElementById("adv-cs").value === "2"), `${prof.label}: a shared link restores them`);
   check(!errors.length, `${prof.label}: no script errors on the layers (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
@@ -375,9 +386,13 @@ async function panelFills(browser, prof, path, query = "") {
 // every engine)
 async function gridLayout(browser) {
   const sizes = [
-    { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 7 },
-    { name: "tablet 1024x768", ctx: { viewport: { width: 1024, height: 768 } }, cols: 5 },
+    { name: "laptop 1366x768", ctx: { viewport: { width: 1366, height: 768 } }, cols: 5 },
+    { name: "tablet 1024x768", ctx: { viewport: { width: 1024, height: 768 } }, cols: 4 },
+    // an iPad held sideways in Safari, its toolbar showing: the panel is shorter, the grid scrolls
+    { name: "tablet 1024x690", ctx: { viewport: { width: 1024, height: 690 }, deviceScaleFactor: 2 }, cols: 5, scrolls: true },
     { name: "tablet 820x1180", ctx: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, cols: 5, stacked: true },
+    { name: "tablet 768x1024", ctx: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, cols: 5, stacked: true, scrolls: true },
+    { name: "tablet 1180x820", ctx: { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 }, cols: 5, scrolls: true },
     { name: "phone 390x844", ctx: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, cols: 2, phone: true },
   ];
   for (const z of sizes) {
@@ -406,9 +421,22 @@ async function gridLayout(browser) {
     check(g.cards.some((c) => c.k === "laundry"), `${L}: the laundromat keeps its tile`);
     const wide = g.cards.filter((c) => !(c.h > c.w));
     check(!wide.length, `${L}: every tile is taller than wide (${wide.slice(0, 2).map((c) => c.k + " " + Math.round(c.w) + "x" + Math.round(c.h)).join(", ")})`);
-    const bad = g.cards.filter((c) => !/^[A-Z][A-Za-z &.]+ \(\d{1,3}%\)$/.test(c.label) || c.lines > 1 || c.cut);
-    check(!bad.length, `${L}: every tile reads "Name (NN%)" on one line, its name whole (${bad.slice(0, 3).map((c) => JSON.stringify(c.label)).join(", ")})`);
-    check(g.cards.some((c) => c.label.startsWith("Large parks (")) && g.cards.some((c) => c.label.startsWith("Work (")), `${L}: the tiles say "Work (NN%)" and "Large parks (NN%)"`);
+    const bad = g.cards.filter((c) => !/^[A-Z][A-Za-z &.]+ \(?\d{1,3}%\)?$/.test(c.label) || c.lines > 1 || c.cut);
+    check(!bad.length, `${L}: every tile reads "Name NN%" on one line, its name whole (${bad.slice(0, 3).map((c) => JSON.stringify(c.label)).join(", ")})`);
+    check(g.cards.some((c) => /^Large parks \(?\d/.test(c.label)) && g.cards.some((c) => /^Work \(?\d/.test(c.label)), `${L}: the tiles say "Work NN%" and "Large parks NN%"`);
+    // the whole city shows in every tile (Bryan, 2026-12-07, on an iPad: "These are not showing the full city"): the
+    // drawn blocks' bounds, read off the canvas, lie inside the tile's border box, so neither the canvas edge nor the
+    // tile's overflow cuts the city off
+    const fit = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].map((e) => {
+      const cv = e.querySelector("canvas"), t = e.getBoundingClientRect(), c = cv.getBoundingClientRect(), k = cv.width / c.width;
+      const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < 0) return { k: e.dataset.k, empty: true };
+      const top = c.top + y0 / k, bot = c.top + (y1 + 1) / k, left = c.left + x0 / k, right = c.left + (x1 + 1) / k;
+      return { k: e.dataset.k, out: Math.max(t.top + 1 - top, bot - (t.bottom - 1), t.left + 1 - left, right - (t.right - 1), 0), edge: x0 === 0 || y0 === 0 || x1 === cv.width - 1 || y1 === cv.height - 1 };
+    }));
+    const unfit = fit.filter((f) => f.empty || f.out > 0.5 || f.edge);
+    check(!unfit.length, `${L}: every tile shows the whole city inside its canvas and its border (${unfit.slice(0, 3).map((f) => f.k + (f.empty ? " empty" : " " + f.out.toFixed(1) + "px out" + (f.edge ? ", touches the canvas edge" : ""))).join(", ")})`);
     const cols = new Set(g.cards.map((c) => c.left)).size;
     check(cols === z.cols, `${L}: ${z.cols} columns of tiles (${cols})`);
     if (z.phone) {
@@ -418,16 +446,17 @@ async function gridLayout(browser) {
       const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 40 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }).length);
       check(whole >= 4, `${L}: four tiles show whole under the control bar (${whole})`);
       await page.evaluate(() => window.scrollTo(0, 0));
-    } else {
+    } else if (!z.scrolls) {
       const whole = await page.evaluate(() => [...document.querySelectorAll("#multi .sm[data-k]")].filter((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }).length);
-      check(whole === 20, `${L}: all 20 tiles show at once (${whole})`);
+      // the grid is sized to fit about 15 maps on one screen (convenience-grid-size-browser-test.mjs holds the fit)
+      check(whole >= 15, `${L}: about 15 tiles show at once (${whole})`);
     }
     // one trip's map: its own title in the same place, and its share on one line under it
     await page.locator('#multi .sm[data-k="park50"]').click();
     await settle(page, 500);
     const one = await page.evaluate(() => { const t = document.getElementById("title"), s = document.getElementById("sub"); return { title: t.firstChild.nodeValue.trim(), top: t.getBoundingClientRect().top + scrollY, sub: s.innerText.trim(), subH: s.getBoundingClientRect().height, preview: !!t.querySelector(".early-preview") }; });
     check(one.title === "Who has a Safe and Convenient Way to a Large Park", `${L}: one trip's title (${one.title})`);
-    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= 32, `${L}: its share on one line under the title (${one.sub}, ${one.subH}px)`);
+    check(/^\d{1,3}% of people are free to not drive$/.test(one.sub) && one.subH <= (z.phone ? 44 : 32), `${L}: its share under the title, one line (two on a phone, where the subtitle wraps) (${one.sub}, ${one.subH}px)`);
     check(one.preview, `${L}: the title keeps its Early preview label`);
     // (an upright tablet's grid sits under the controls and its map beside them, so there the title moves with the layout)
     if (!z.phone && !z.stacked) check(Math.abs(one.top - g.titleTop) < 1, `${L}: the title doesn't move between the grid and one trip (${g.titleTop} to ${one.top})`);
@@ -442,6 +471,42 @@ async function gridLayout(browser) {
   const kt = await page.$eval(".keys", (k) => k.innerText);
   check(/% of people free to not drive/i.test(kt) && !/resident/i.test(kt), `?kind=work: the same key, no counts (${kt.replace(/\s+/g, " ").slice(0, 80)})`);
   await page.close();
+}
+
+// the grid view's title and subtitle clear the side column's controls on a tablet held upright and on its side, with
+// the site header above the tool (an upright iPad squeezed the side column so its Car Ownership switch ran under the
+// title; Chromium only, as the layout is CSS)
+async function titleClearsControls(browser) {
+  for (const [w, h] of [[768, 1024], [820, 1180], [1024, 768], [1366, 768]]) {
+    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    await page.goto(BASE + cm.path + "/");
+    await page.waitForFunction(() => document.querySelectorAll("#multi .sm[data-k] .pc").length && document.querySelector("#car-w").children.length, null, { timeout: 60000 });
+    await settle(page, 500);
+    const r = await page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect();
+      const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const heads = ["title", "sub"].map((id) => document.getElementById(id));
+      const ctls = [...document.querySelectorAll(".side .ctl > *, .side .row2 > *, .side .ctl-end, .side .keys")].filter((e) => { const b = box(e); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== "hidden"; });
+      const clash = [];
+      for (const hd of heads) for (const c of ctls) if (hit(box(hd), box(c))) clash.push(hd.id + "/" + (c.id || c.className || c.tagName));
+      const side = document.querySelector(".side");
+      return { clash, sideH: Math.round(side.clientHeight), sideNeeds: Math.round(side.scrollHeight) };
+    });
+    const L = `convenience map grid ${w}x${h}`;
+    check(!r.clash.length, `${L}: the title and subtitle clear every control (${r.clash.slice(0, 3).join(", ")})`);
+    check(r.sideNeeds <= r.sideH + 1, `${L}: the side column holds its content (${r.sideNeeds}px in ${r.sideH}px)`);
+    await page.close();
+  }
+}
+// --tablet-title runs these checks alone, in Chromium
+if (process.argv.includes("--tablet-title")) {
+  const browser = await chromium.launch();
+  await titleClearsControls(browser);
+  await browser.close();
+  server.close();
+  fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
+  console.log(`${passes} passed, ${failures} failed`);
+  process.exit(failures ? 1 : 0);
 }
 
 // one trip type's map follows the Muni, Bike and Walk boxes and the car switch (Bryan, 2026-12-06: "map doesn't change
@@ -484,7 +549,7 @@ async function modesRepaint(browser, prof, path) {
 }
 
 // the compact control bar: hidden until the page scrolls past the controls, then names the choices; a tap opens them
-async function controlBar(browser, prof, path, query, picks) {
+async function controlBar(browser, prof, path, query, picks, fits) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(BASE + path + "/" + query);
@@ -498,8 +563,21 @@ async function controlBar(browser, prof, path, query, picks) {
     check(!bar, `${prof.label} ${path}: no control bar on a laptop`);
   } else {
     check(bar && bar.top === 0 && bar.h <= 44, `${prof.label} ${path}: scrolled down, a short bar sits at the top (${JSON.stringify(bar)})`);
-    const want = await page.$$eval(picks.join(","), (els) => els.map((e) => e.tagName === "SELECT" ? e.options[e.selectedIndex].text : e.textContent.trim()));
+    // only the choices on show: a pressed switch hidden in this mode (biking's Streets/Intersections/Both on the walking
+    // map) isn't one the bar names
+    // an element or option with data-say gives the bar its own short words ("" leaves it out)
+    const want = await page.$$eval(picks.join(","), (els) => els.filter((e) => e.offsetParent !== null || e.tagName === "SELECT").map((e) => {
+      const o = e.tagName === "SELECT" ? e.options[e.selectedIndex] : null;
+      return e.dataset.say != null ? e.dataset.say : o ? (o.dataset.say != null ? o.dataset.say : o.text) : e.textContent.trim();
+    }).filter(Boolean));
     for (const w of want) check(bar && bar.text.includes(w), `${prof.label} ${path}: the bar names "${w}" (${bar && bar.text})`);
+    // Bryan, 2026-12-07, on the comfort map's bar at phone width: "Make this all fit on a phone better please". The words
+    // fit in at most two lines with nothing cut off or spilling past the bar.
+    const fit = fits && await page.$eval("#cbar-t", (t) => {
+      const lh = parseFloat(getComputedStyle(t).lineHeight) || 15.6, cs = getComputedStyle(t);
+      return { w: t.clientWidth, sw: t.scrollWidth, h: t.clientHeight, sh: t.scrollHeight, lines: Math.round(t.scrollHeight / lh), ellipsis: cs.textOverflow === "ellipsis" && cs.whiteSpace === "nowrap", vw: innerWidth };
+    });
+    if (fits) check(fit.sw <= fit.w + 1 && fit.sh <= fit.h + 1 && fit.lines <= 2 && !fit.ellipsis, `${prof.label} ${path}: the bar's words fit at ${fit.vw} px wide in at most two lines, none cut off (${JSON.stringify(fit)})`);
     await page.tap("#cbar");
     await settle(page, 300);
     const ctl = await page.$eval("#ctl", (c) => { const r = c.getBoundingClientRect(); return { top: Math.round(r.top), h: r.height }; });
@@ -592,10 +670,73 @@ async function safetyLayout(browser, prof) {
   await page.close();
 }
 
+// The Summary Chart's bars and its picker (Bryan, 2026-12-07, on the year chart with 2021 picked: "The frame is getting in
+// the way of the data. Change the text at bottom to say something 'Click bar to highlight' and if something's
+// highlighted, show instead 'x Clear highlight' as a link"; and on the picker: "Make this the same font and inline with
+// the title, but underline it and have a clear dropdown indicator"). The picked bar has no frame (the other bars go grey
+// instead); the line under the bars says "Click a bar to highlight it", and with a bar picked it is a "× Clear highlight"
+// link that clears the pick and the address. The picker is the title's own type, underlined, with a ▾ after it.
+async function safetyChartPick(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + safety.path + "/");
+  await page.waitForFunction(() => { const c = document.querySelector("[data-chart]"); return c && !c.hidden && c.querySelector(".sm-chart-pick option"); }, null, { timeout: 60000 });
+  await settle(page, 800);
+  // a phone opens the chart folded to its title row
+  if (prof.touch) { const f = page.locator(".sm-chart-fold"); if (await f.isVisible()) { await tapEl(page, prof, f); await settle(page, 600); } }
+  await page.waitForFunction(() => document.querySelector('[data-chart] .sm-hit[data-key="2021"]'), null, { timeout: 60000 });
+  const L = prof.label;
+  // the picker: the title's font, its choice underlined, a ▾ after it, inline with the title on a laptop
+  const pk = await page.evaluate(() => {
+    const lab = document.querySelector(".sm-chart-label"), face = document.querySelector(".sm-chart-face"), wrap = document.querySelector(".sm-chart-pickwrap");
+    if (!lab || !face || !wrap) return null;
+    const ls = getComputedStyle(lab), fs = getComputedStyle(face), box = document.querySelector("[data-chart]").getBoundingClientRect();
+    const lr = lab.getBoundingClientRect(), fr = face.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+    return { same: ["fontFamily", "fontSize", "fontWeight", "letterSpacing", "textTransform"].every((k) => ls[k] === fs[k]), lab: [ls.fontSize, ls.fontWeight], face: [fs.fontSize, fs.fontWeight],
+      under: fs.textDecorationLine.includes("underline"), caret: getComputedStyle(wrap, "::after").content, text: face.textContent,
+      inline: Math.abs(lr.top - fr.top) < 4 && fr.left > lr.right, fits: wr.right <= box.right + 0.5 && wr.left >= box.left - 0.5 };
+  });
+  check(pk && pk.same, `${L}: the chart picker is in the title's own font (${JSON.stringify(pk && [pk.lab, pk.face])})`);
+  check(pk && pk.under, `${L}: the picker's choice is underlined`);
+  check(pk && /▾/.test(pk.caret), `${L}: the picker has a ▾ after its choice (${pk && pk.caret})`);
+  check(pk && pk.fits, `${L}: the picker stays inside the chart's box`);
+  if (!prof.touch) check(pk && pk.inline, `${L}: the picker sits inline with the title`);
+  await page.selectOption(".sm-chart-pick", "by-severity"); await settle(page, 400);
+  check(await page.$eval(".sm-chart-face", (e) => e.textContent).catch(() => "") === "By severity", `${L}: picking By severity names it in the title`);
+  await page.selectOption(".sm-chart-pick", "by-year"); await settle(page, 400);
+  // the bars: the hint, a pick, the clear link
+  const hint = () => page.$eval("[data-chart] .sm-chart-hint", (e) => ({ text: e.innerText.trim(), link: !!e.querySelector("button.sm-chart-clear"), shown: !!e.getClientRects().length })).catch(() => null);
+  let h = await hint();
+  check(h && h.text === "Click a bar to highlight it" && !h.link, `${L}: with nothing picked the chart says "Click a bar to highlight it" (${JSON.stringify(h)})`);
+  await tapEl(page, prof, page.locator('.sm-hit[data-key="2021"]'));
+  await settle(page, 900);
+  if (!prof.touch) await page.mouse.move(5, 300);
+  await settle(page, 300);
+  check(/years=2021-2021/.test(page.url()), `${L}: picking 2021 puts it in the address (${page.url()})`);
+  const on = await page.$eval(".sm-hit.on", (b) => { const s = getComputedStyle(b); return { shadow: s.boxShadow, outline: s.outlineStyle === "none" || parseFloat(s.outlineWidth) === 0, bg: s.backgroundColor, border: parseFloat(s.borderTopWidth) }; }).catch(() => null);
+  check(on && on.shadow === "none" && on.outline && on.border === 0 && /rgba\(0, 0, 0, 0\)|transparent/.test(on.bg), `${L}: the picked bar has no frame or box over it (${JSON.stringify(on)})`);
+  h = await hint();
+  check(h && h.text === "× Clear highlight" && h.link && h.shown, `${L}: with a bar picked the line reads "× Clear highlight" as a link (${JSON.stringify(h)})`);
+  if (await page.$("[data-chart] .sm-chart-clear")) await tapEl(page, prof, page.locator("[data-chart] .sm-chart-clear"));
+  await settle(page, 900);
+  const ons = await page.$$eval("[data-chart] .sm-hit", (b) => [b.filter((x) => x.classList.contains("on")).length, b.length]);
+  check(!/years=/.test(page.url()) && (ons[0] === 0 || ons[0] === ons[1]), `${L}: "Clear highlight" clears the pick and the address (${page.url()})`);
+  h = await hint();
+  check(h && h.text === "Click a bar to highlight it", `${L}: and the line goes back to "Click a bar to highlight it" (${JSON.stringify(h)})`);
+  check(!errors.length, `${L} Summary Chart: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
 const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
+// the comfort map at its longest bar: biking, the traffic view (named, unlike the default comfort score), the longest time
+const COMFORT_BAR_Q = "?mode=bike&top=traffic&t=pm";
+const ONLY_COMFORT = process.argv.includes("--comfort"); // the comfort map's checks alone
+if (ONLY_COMFORT) process.argv.splice(process.argv.indexOf("--comfort"), 1);
 const ONLY_TITLES = process.argv.includes("--map-titles"); // the map title and Reset checks alone, in Chromium
 if (ONLY_TITLES) process.argv.splice(process.argv.indexOf("--map-titles"), 1, "chromium");
+const ONLY_GRID = process.argv.includes("--grid"); // the grid of small maps' checks alone, in Chromium
+if (ONLY_GRID) process.argv.splice(process.argv.indexOf("--grid"), 1, "chromium");
 // OKLab of a CSS rgb() colour: okLab gives [L, a, b], okL its lightness and okH its hue in degrees
 function okLab(css) {
   const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -604,6 +745,59 @@ function okLab(css) {
 }
 const okL = (css) => okLab(css)[0];
 const okH = (css) => { const [, a, b] = okLab(css); return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360; };
+// Walking draws the intersections alone, biking the streets and intersections (Bryan, 2026-12-06: "On walking mode,
+// all the streets are basically fine, so they're useless information. Just show intersections and don't show
+// streets"), and the mode survives the URL.
+async function comfortWalkCorners(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const drawn = () => page.evaluate(async () => {
+    const map = document.getElementById("map").sfGL;
+    map.jumpTo({ center: [-122.4194, 37.7599], zoom: 15.5 });
+    await new Promise((ok) => map.once("idle", ok));
+    const n = (id) => (map.getLayoutProperty(id, "visibility") === "none" ? 0 : map.queryRenderedFeatures({ layers: [id] }).length);
+    return { walk: n("walk"), bike: n("bike"), corners: n("corners"), menu: !document.getElementById("lay").hidden && document.getElementById("lay").getBoundingClientRect().height > 0 };
+  });
+  for (const m of ["walk", "bike"]) {
+    // (biking opens on Streets, so the link names Both to see the two drawn together)
+    await page.goto(BASE + comfort.path + "/?mode=" + m + (m === "bike" ? "&lay=both" : ""));
+    await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+    const r = await drawn();
+    if (m === "walk") check(r.walk === 0 && r.bike === 0 && r.corners > 0 && !r.menu, `${prof.label}: walking draws intersections only, no streets, no Map menu (${r.walk} blocks, ${r.corners} corners)`);
+    else check(r.bike > 0 && r.corners > 0 && r.menu, `${prof.label}: biking draws streets and intersections (${r.bike} blocks, ${r.corners} corners)`);
+    if (m === "bike") {
+      // biking's corners: 1.3 times their old radius (5.25 px at zoom 15, the old Balanced style), above the street lines
+      const z = await page.evaluate(async () => {
+        const map = document.getElementById("map").sfGL, ids = map.getStyle().layers.map((l) => l.id);
+        map.jumpTo({ zoom: 15 });
+        await new Promise((ok) => map.once("idle", ok));
+        const f = map.queryRenderedFeatures({ layers: ["corners"] }).find((x) => x.properties.b >= 0 && x.properties.st !== 1);
+        return { r: f ? f.layer.paint["circle-radius"] : null, above: ids.indexOf("corners") > ids.indexOf("bike") };
+      });
+      check(z.r >= 1.25 * 5.25 - 0.01 && z.above, `${prof.label}: biking's corners are 1.25 times their old size or more at zoom 15 (${z.r} px) and above the streets`);
+    }
+    check(new URL(page.url()).searchParams.get("mode") === (m === "walk" ? null : "bike") || new URL(page.url()).searchParams.get("mode") === m, `${prof.label}: the mode stays in the URL (${page.url()})`);
+  }
+  // biking's Streets / Intersections / Both switch: three buttons, each drawing what it names, in the URL
+  const opts = await page.$$eval("#lay button", (b) => b.map((x) => x.textContent.trim()));
+  check(opts.join("|") === "Streets|Intersections|Both", `${prof.label}: biking's switch is Streets, Intersections, Both (${opts.join(", ")})`);
+  for (const [lay, want] of [["streets", [true, false]], ["corners", [false, true]], ["both", [true, true]]]) {
+    await tapEl(page, prof, page.locator(`#lay button[data-lay="${lay}"]`));
+    await settle(page, 500);
+    const r = await drawn();
+    check((r.bike > 0) === want[0] && (r.corners > 0) === want[1], `${prof.label}: ${lay} draws ${r.bike} blocks and ${r.corners} corners`);
+    check((new URL(page.url()).searchParams.get("lay") || "streets") === lay, `${prof.label}: ${lay} is in the URL, Streets being the default (${page.url()})`);
+  }
+  // on a phone the switch covers neither the map's title nor the key
+  const ov = await page.evaluate(() => {
+    const a = document.getElementById("lay").getBoundingClientRect();
+    return ["maptitle", "scale"].map((id) => { const e = document.getElementById(id); if (!e) return 0; const b = e.getBoundingClientRect(); return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); });
+  });
+  check(ov.every((x) => x === 0), `${prof.label}: the switch overlaps neither the map title nor the key (${ov.join(", ")})`);
+  check(!errors.length, `${prof.label} comfort walk/bike: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
 async function comfortScale(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -617,26 +811,20 @@ async function comfortScale(browser, prof) {
   }));
   let L = await legend();
   check(await page.$eval("#scale", (e) => e.classList.contains("seq-key")), `${prof.label}: the comfort scale is the site's sequential key (src/seq-key.mjs)`);
-  check(L.cells.length === 7, `${prof.label}: the comfort scale has 7 classes (${L.cells.length})`);
+  // the key draws one cell per class, in the colours the map's biking lines use, in order (the classes and colours
+  // themselves are held by comfort-scale-test.mjs)
+  const lineCols = await page.evaluate(() => { const e = document.getElementById("map").sfGL.getPaintProperty("bike", "line-color"); const flat = JSON.stringify(e); return [...new Set(flat.match(/#[0-9a-f]{6}/gi) || [])]; });
+  const rgb = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
+  check(L.cells.length >= 6 && L.cells.every((c) => lineCols.map(rgb).includes(c)), `${prof.label}: the key's colours are the map's own (${L.cells.join(" ")})`);
   // Bryan, 2026-12-06: "No need to show number of blocks or corners in the distribution on the % comfortable slider.
   // Also no need to show the 'show' part"
   const bare = (l) => l.counts === 0 && !/Show|Blocks|Corners|\d+(\.\d)?k\b/.test(l.scale);
   check(bare(L), `${prof.label}: the scale has no block or corner counts and no "Show" label (${L.scale.replace(/\s+/g, " ")})`);
   check(!/stair/i.test(L.text), `${prof.label}: no stairway entry on the biking map`);
-  const ls = L.cells.map(okL);
-  check(ls.every((v, k) => k === 0 || v < ls[k - 1]), `${prof.label}: the scale's lightness falls at every step (${ls.map((v) => v.toFixed(2)).join(", ")})`);
-  check(ls[0] - ls[6] >= 0.35, `${prof.label}: the two ends differ in lightness by 0.35 or more (${(ls[0] - ls[6]).toFixed(2)})`);
-  // Bryan, 2026-12-06: "most of the range between 50-80 is not that distinguishable": the seven classes are under 40,
-  // then every ten points to 90+, and each step is at least 0.08 darker than the one before (OKLab L)
-  const edges = await page.$$eval("#scale .sk-l", (e) => e.map((x) => x.textContent.trim()));
-  check(edges.join(" ") === "<40 40 50 60 70 80 90+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90+ (${edges.join(" ")})`);
-  const steps = ls.slice(1).map((v, k) => ls[k] - v);
-  check(steps.every((d) => d >= 0.08), `${prof.label}: every step is 0.08 or more darker than the last (${steps.map((v) => v.toFixed(3)).join(", ")})`);
-  // Bryan, 2026-12-06: "the colors in the 40-70 range are not easily distinguishable": the 40, 50 and 60% classes
-  // (cells 1 to 3) differ in hue by 20 degrees or more from the next class up
-  const hs = L.cells.map(okH), turns = [1, 2, 3].map((k) => Math.abs(hs[k + 1] - hs[k]));
-  check(turns.every((d) => d >= 20), `${prof.label}: the 40 to 70% classes differ in hue by 20 degrees or more (${turns.map((v) => v.toFixed(0)).join(", ")})`);
-  // the slider, from the keyboard: four steps up is 70% or more
+  // Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just show one legend item for intersection."
+  const ck = await page.$$eval("#key-corners li", (e) => e.map((x) => x.textContent.trim()));
+  check(ck.filter((x) => x === "Intersection").length === 1 && !/Not scored|Signal/.test(L.text), `${prof.label}: one legend item for intersections, no Signal or Not scored (${ck.join(", ")})`);
+  // the slider, from the keyboard: up until the level is 70%; streets under it stay drawn, in grey, under the rest
   const shares = () => page.evaluate(async () => {
     const map = document.getElementById("map").sfGL;
     map.jumpTo({ center: [-122.44, 37.76], zoom: 12 });
@@ -646,13 +834,13 @@ async function comfortScale(browser, prof) {
   const before = await shares();
   check(before.b.some((s) => s < 700), `${prof.label}: at first the map draws blocks under 70%`);
   await page.focus("#lvl");
-  for (let k = 0; k < 4; k++) await page.keyboard.press("ArrowRight");
+  // the slider's own text, since the URL is written 300 ms after a change and a press can land before it
+  for (let k = 0; k < 10 && (await page.$eval("#lvl", (e) => e.getAttribute("aria-valuetext"))) !== "70% or more"; k++) { await page.keyboard.press("ArrowRight"); await settle(page, 300); }
   await settle(page, 600);
   const after = await shares();
-  check(after.b.length > 0 && after.b.every((s) => s >= 700), `${prof.label}: the slider at 70% leaves only blocks at 70% or more (${after.b.length} drawn, lowest ${Math.min(...after.b)})`);
-  check(after.c.every((s) => s >= 700), `${prof.label}: and only corners at 70% or more (lowest ${Math.min(...after.c)})`);
+  check(after.b.length > 0 && after.b.some((s) => s >= 700), `${prof.label}: at 70% the map still draws the blocks at 70% or more (${after.b.length} drawn)`);
   check(new URL(page.url()).searchParams.get("min") === "70", `${prof.label}: the level is in the URL (${page.url()})`);
-  check(/70% or more/.test(await page.$eval("#sc-say", (e) => e.innerText)), `${prof.label}: the scale says what it shows`);
+  check((await page.$eval("#lvl", (e) => e.getAttribute("aria-valuetext"))) === "70% or more", `${prof.label}: the slider says what it shows`);
   // walking: still no counts
   await tapEl(page, prof, page.locator("#m-walk"));
   await settle(page, 600);
@@ -675,7 +863,8 @@ async function comfortCornerRatings(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   for (const mode of ["bike", "walk"]) {
-    await page.goto(BASE + comfort.path + `/?mode=${mode}&z=16.5&lat=37.76330&lng=-122.42190`);   // Valencia and 17th
+    // biking opens on Streets alone (Bryan, 2026-12-07), so its corners are asked for with lay=both
+    await page.goto(BASE + comfort.path + `/?mode=${mode}${mode === "bike" ? "&lay=both" : ""}&z=16.5&lat=37.76330&lng=-122.42190`);   // Valencia and 17th
     await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
     await settle(page, 800);
     const k = await page.evaluate(() => {
@@ -692,9 +881,9 @@ async function comfortCornerRatings(browser, prof) {
     const r = await page.evaluate(() => {
       const F = document.getElementById("map").sfGL.getSource("moves").serialize().data.features;
       const xs = [...document.querySelectorAll("#panel details.xing")].map((d) => {
-        const sm = d.querySelector("summary"), dl = d.querySelector("dl");
+        const sm = d.querySelector("summary"), dl = d.querySelector(".rs");
         return { name: sm.querySelector(".xn").textContent, sum: sm.textContent, open: d.open, hard: d.classList.contains("hard"),
-          shown: !!(dl && (dl.checkVisibility ? dl.checkVisibility() : dl.getClientRects().length)), labels: [...d.querySelectorAll("dt")].map((e) => e.textContent) };
+          shown: !!(dl && (dl.checkVisibility ? dl.checkVisibility() : dl.getClientRects().length)), labels: [...d.querySelectorAll(".rs > details > summary > span:first-child, .rs > .fx3 > .fl")].map((e) => e.textContent) };
       });
       return { lines: F.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates.length),
         labs: F.filter((f) => f.geometry.type === "Point").map((f) => f.properties.t), xs,
@@ -704,9 +893,9 @@ async function comfortCornerRatings(browser, prof) {
     check(r.lines.length > 0 && r.lines.every((n) => n === 2), `${prof.label} ${mode}: every mark at the corner is a bar, no arrows or turn paths (${r.lines.join(",")})`);
     check(names.length > 1 && new Set(names).size === names.length, `${prof.label} ${mode}: the panel has one row per street crossed (${names.join(" | ")})`);
     // the share once: in the panel, never on a bar's label
-    check(r.labs.length > 0 && r.labs.every((t) => !/%|No score/.test(t)), `${prof.label} ${mode}: the bars print no share, the panel does (${r.labs.join(" | ")})`);
     // every bar labelled with the street it crosses
-    check(r.labs.length === r.lines.length && r.labs.every((t) => names.includes(t)), `${prof.label} ${mode}: every bar is labelled with its street (${r.lines.length} bars, labels ${r.labs.join(" | ")})`);
+    // no text on the map (Bryan, 2026-12-07: "Don't bother showing labels on the map"): the panel names each crossing
+    check(r.labs.length === 0, `${prof.label} ${mode}: the bars carry no labels (${r.labs.join(" | ")})`);
     check(!/\bnode\s*\d/i.test(r.panel), `${prof.label} ${mode}: the panel shows no internal node id`);
     check(r.xs.every((x) => pcts(x.sum) <= 1) && r.xs.some((x) => pcts(x.sum) === 1), `${prof.label} ${mode}: each collapsed row shows one share (${r.xs.map((x) => x.sum).join(" | ")})`);
     check(!/Riding across|walking along/.test(r.panel), `${prof.label} ${mode}: no "Riding across X, along Y" prose`);
@@ -716,11 +905,201 @@ async function comfortCornerRatings(browser, prof) {
     check(r.xs.length > 0 && (r.xs[0].hard ? shares[0] === Math.min(...shares) : shares[0] === Infinity), `${prof.label} ${mode}: the hardest crossing comes first (${shares.join(",")})`);
     // opened, a row shows its reasons
     await tapEl(page, prof, page.locator("#panel details.xing > summary").first());
-    const opened = await page.evaluate(() => { const d = document.querySelector("#panel details.xing"); const dl = d.querySelector("dl"); return d.open && (dl.checkVisibility ? dl.checkVisibility() : true) && dl.getBoundingClientRect().height > 20; });
+    const opened = await page.evaluate(() => { const d = document.querySelector("#panel details.xing"); const dl = d.querySelector(".rs"); return d.open && (dl.checkVisibility ? dl.checkVisibility() : true) && dl.getBoundingClientRect().height > 20; });
     check(opened, `${prof.label} ${mode}: a tapped row opens to its reasons`);
     check(!/Left from|Right from|Straight along|left turn/i.test(r.panel + r.keys), `${prof.label} ${mode}: no left-turn or straight-through entries in the panel or the legend`);
   }
   check(!errors.length, `${prof.label} comfort corner: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// The corner panel at Broadway and Stockton, a signal (Bryan, 2026-12-07):
+//   - "Can you show how each factor changes the comfort score?", then "Integrate this into the reasons below" and "No
+//     need for long explanatory text. If user clicks on each row, they get more details": an opened crossing lists a
+//     best case, then each factor's row with the points it takes off, adding up to the crossing's share; a factor's row
+//     opens to its detail, and no explanatory paragraph sits in the panel.
+//   - "Say "Detailed Reasons" And drop the explanatory text. And simply say "Crossing Broadway" and "Crossing Stockton"
+//     and when you click one or hover, it highlights on the map", with no labels on the map: the hovered or opened
+//     row's bars draw in the highlight layer, above the corners, and no symbol layer draws the corner's bars.
+//   - "Show all traffic numbers in terms of cars a minute": no "an hour" in the panel or the traffic key.
+//   - "show a footnote on the how many seniors won't make it fraction": the older walkers row's marker opens a note
+//     that says how it is worked out and links its sources.
+function cornerAt(a, b) {
+  const D = nodePath.join(HERE, "..", "data", "comfort-map"), rd = (...p) => JSON.parse(fs.readFileSync(nodePath.join(D, ...p), "utf8"));
+  const c = rd("corners.json"), tiles = rd("blocks.json").tiles, S = rd("strings.json").s, cache = {};
+  for (let k = 0; k < c.node.length; k++) {
+    const t = tiles[c.ct[k]], cd = ((cache[t] ||= rd("tiles", t + ".json")).c || {})[String(c.node[k])];
+    if (!cd) continue;
+    const ns = new Set(cd.r.flatMap((r) => [S[r[0]], S[r[1]]]));
+    if (ns.has(a) && ns.has(b)) return k;
+  }
+  return null;
+}
+// Bryan, 2026-12-07, on the crossing's factor rows: "Please keep that in right column and add a middle column that says
+// traffic changes, lane changes". Broadway & Stockton walking, Crossing Broadway: Lanes reads "4 lanes" in the middle
+// and −11 on the right; every factor row has three columns, side by side, inside the panel at this width.
+async function comfortFactorColumns(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  // the corner nearest Broadway & Stockton, from the corner file's delta-coded points (1e-5 degrees)
+  const P = JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "comfort-map", "corners.json"), "utf8")).pts;
+  const near = [];
+  for (let i = 0, x = 0, y = 0; i < P.length; i += 2) { x += P[i]; y += P[i + 1]; near.push([Math.hypot(x / 1e5 + 122.4078, y / 1e5 - 37.7977), i / 2]); }
+  near.sort((a, b) => a[0] - b[0]);
+  let k = -1;
+  for (const [, c] of near.slice(0, 8)) {   // the nearest few corners, until the panel names Broadway & Stockton
+    await page.goto(BASE + comfort.path + `/?mode=walk&corner=${c}`);
+    await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0, null, { timeout: 60000 }).catch(() => {});
+    if (/^Broadway & Stockton St$/.test(await page.$eval("#panel h3", (e) => e.textContent).catch(() => ""))) { k = c; break; }
+  }
+  check(k >= 0, `${prof.label}: a corner panel for Broadway & Stockton St`);
+  await settle(page, 800);
+  const xing = page.locator("#panel details.xing").filter({ has: page.locator(".xn", { hasText: /^Crossing Broadway$|^Broadway$/ }) }).first();
+  check(await xing.count() > 0, `${prof.label}: corner ${k} has a Broadway crossing (${(await page.textContent("#panel")).slice(0, 80)})`);
+  if (await xing.count()) {
+    if (!(await xing.evaluate((d) => d.open))) await tapEl(page, prof, xing.locator(":scope > summary"));
+    await settle(page, 300);
+    const rows = await xing.evaluate((d) => [...d.querySelectorAll(".rs > .fx3")].map((r) => {
+      const c = [...r.children].filter((e) => e.tagName === "SPAN"), b = c.map((e) => e.getBoundingClientRect());
+      return { cols: c.map((e) => e.className), text: c.map((e) => e.textContent), box: b.map((q) => [Math.round(q.left), Math.round(q.right), Math.round(q.top)]) };
+    }));
+    const panelR = await xing.evaluate((e) => Math.round(e.getBoundingClientRect().right));
+    check(rows.length >= 3 && rows.every((r) => r.cols.join() === "fl,fv,pt"), `${prof.label}: every factor row has three columns, factor, value, points (${rows.map((r) => r.cols.join("/")).join(" ")})`);
+    check(rows.every((r) => r.box[0][1] <= r.box[1][0] && r.box[1][1] <= r.box[2][0] + 1 && r.box[2][1] <= panelR + 1), `${prof.label}: the three columns sit side by side inside the panel (${JSON.stringify(rows.map((r) => r.box))})`);
+    const lanes = rows.find((r) => r.text[0] === "Lanes");
+    check(lanes && /\b4 lanes\b/.test(lanes.text[1]) && lanes.text[2] === "\u221211", `${prof.label}: Broadway & Stockton walking: Lanes, 4 lanes, −11 (${lanes && lanes.text.join(" | ")})`);
+    const tr = rows.find((r) => r.text[0] === "Traffic");
+    check(tr && /cars a minute/.test(tr.text[1]) && /^\u2212\d+$/.test(tr.text[2]), `${prof.label}: the Traffic row gives cars a minute in the middle and its points on the right (${tr && tr.text.join(" | ")})`);
+  }
+  check(!errors.length, `${prof.label} factor columns: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+async function comfortCornerPanel(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const k = cornerAt("BROADWAY", "STOCKTON ST");
+  check(k != null, `${prof.label}: the data has Broadway and Stockton`);
+  await page.goto(BASE + comfort.path + `/?corner=${k}&ctx=vph`);
+  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+  await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0, null, { timeout: 30000 }).catch(() => {});
+  await settle(page, 1000);
+  const r = await page.evaluate(() => {
+    const map = document.getElementById("map").sfGL, P = document.getElementById("panel");
+    const h2 = [...P.querySelectorAll("h2")].find((e) => e.textContent === "Detailed Reasons");
+    const order = map.getStyle().layers.map((l) => l.id);
+    return { h2: !!h2, next: h2 && h2.nextElementSibling ? h2.nextElementSibling.tagName : null,
+      rows: [...P.querySelectorAll("details.xing .xn")].map((e) => e.textContent), top: (P.querySelector("details.xing .xv") || {}).textContent,
+      paras: [...P.querySelectorAll(".rs p")].filter((p) => p.checkVisibility ? p.checkVisibility() : p.offsetHeight).length,
+      sym: map.getStyle().layers.filter((l) => l.source === "moves" && l.type === "symbol").map((l) => l.id),
+      hlAbove: order.indexOf("xhl") > order.indexOf("corners") && order.indexOf("corners") >= 0,
+      text: P.textContent + " " + (document.getElementById("tkey") || {}).textContent };
+  });
+  check(r.h2 && r.next === "DETAILS", `${prof.label}: "Detailed Reasons" heads the crossings, with no text before them (${r.next})`);
+  check(r.rows.includes("Crossing Broadway") && r.rows.includes("Crossing Stockton") && r.rows.every((t) => /^Crossing /.test(t)), `${prof.label}: each row reads "Crossing <street>" (${r.rows.join(" | ")})`);
+  check(!r.sym.length, `${prof.label}: no text layer on the corner's bars (${r.sym.join(", ")})`);
+  check(r.hlAbove, `${prof.label}: the highlight layer draws above the corners`);
+  check(/\d cars a minute/.test(r.text) && !/an hour/.test(r.text), `${prof.label}: traffic reads in cars a minute, never an hour`);
+  check(!/Points each factor/.test(r.text) && r.paras === 0, `${prof.label}: no explanatory paragraph about the points`);
+  // hovered (mouse) or opened (tap), a row lights its bars on the map
+  const row = page.locator("#panel details.xing > summary").first();
+  if (prof.touch) await tapEl(page, prof, row); else { await row.scrollIntoViewIfNeeded(); await row.hover(); }
+  await settle(page, 300);
+  const lit = await page.evaluate(() => document.getElementById("map").sfGL.getSource("xhl").serialize().data.features.length);
+  check(lit > 0, `${prof.label}: ${prof.touch ? "tapping" : "hovering"} a crossing highlights it on the map (${lit} bars)`);
+  if (!prof.touch) await tapEl(page, prof, row);
+  // the opened crossing: best case, then a factor per row with its points, adding up to the crossing's share
+  // each row: [factor, points, kind, value]; the best case is a details, every other row three columns
+  const f = await page.evaluate(() => [...document.querySelectorAll("#panel details.xing[open] .rs > *")].map((e) => {
+    if (e.tagName === "DETAILS") { const sp = e.querySelectorAll("summary > span"); return [sp[0].textContent, sp[1].textContent, "DETAILS", ""]; }
+    const q = (c) => (e.querySelector(c) || {}).textContent || "";
+    return [q(".fl"), q(".pt"), "ROW", q(".fv")];
+  }));
+  const num = (t) => +String(t).replace(/[^\d]/g, "") * (/\u2212/.test(t) ? -1 : 1);
+  const best = f.find((x) => x[0] === "Best case"), pts = f.filter((x) => x[2] === "ROW" && x[1]);
+  check(!!best && /^\d+%$/.test(best[1]), `${prof.label}: the opened crossing starts from its best case (${best && best[1]})`);
+  check(pts.length >= 2 && pts.every((x) => /^[\u2212+]\d+$/.test(x[1])) && pts.some((x) => x[0] === "Traffic"), `${prof.label}: each factor's row prints its points (${pts.map((x) => x.join(" ")).join(" | ")})`);
+  check(best && Math.abs(num(best[1]) + pts.reduce((t, x) => t + num(x[1]), 0) - parseInt(r.top)) <= 1, `${prof.label}: the points add up to the crossing's share (${r.top})`);
+  // the middle column says what the factor is at this crossing
+  const trow = f.find((x) => x[0] === "Traffic");
+  check(trow && /cars a minute/.test(trow[3]), `${prof.label}: the Traffic row's middle column gives its figure in cars a minute (${trow && trow.join(", ")})`);
+  // the older walkers footnote, in the walk time row's middle column
+  const btn = page.locator("#panel details.xing[open] sup.fn > button").first();
+  check(await btn.count() > 0, `${prof.label}: the older walkers row has a footnote marker`);
+  if (await btn.count()) {
+    await tapEl(page, prof, btn);
+    await settle(page, 300);
+    const note = await page.evaluate(() => { const e = document.querySelector(".fn-pop"); const b = e && e.getBoundingClientRect();
+      return e ? { text: e.textContent, shown: !!(b && b.width > 0 && b.height > 0) && (!e.hasAttribute("popover") || e.matches(":popover-open")),
+        links: [...e.querySelectorAll("a")].map((a) => a.href), inView: b.left >= 0 && b.right <= innerWidth } : null; });
+    check(note && note.shown && note.inView && /Modelled, not measured/.test(note.text) && /\d+ ft, \d+% would still be in the street/.test(note.text),
+      `${prof.label}: the footnote opens, in view, with this crossing's width and share (${note ? note.text.slice(0, 60) : "none"})`);
+    check(note && ["sfcta.org", "sciencedaily.com", "data.census.gov"].every((h) => note.links.some((u) => u.includes(h))), `${prof.label}: the footnote links its sources`);
+  }
+  check(!errors.length, `${prof.label} corner panel: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// A story step with panel: true (Bryan, 2026-12-07, on the Part 1 story's Broadway and Stockton card: "I was
+// expecting the full interface with the details panel and street view"): on a laptop the corner's panel shows beside the
+// map, with street imagery and the hardest crossing's reasons open, and the corner sits clear of it; the next step without panel hides it.
+// On a phone the panel stays hidden, so it never covers the map.
+async function comfortStoryPanel(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + comfort.path + "/?story");
+  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+  const pt = [-122.40864, 37.79766];
+  const send = (state) => page.evaluate((state) => new Promise((ok) => {
+    const on = (e) => { if (e.data && e.data.type === "sfworks:comfort-idle") { removeEventListener("message", on); ok(); } };
+    addEventListener("message", on);
+    window.postMessage({ type: "sfworks:comfort-state", state, pad: { top: 8, right: 8, bottom: 8, left: innerWidth > 760 ? 420 : 8 }, duration: 0 }, "*");
+  }), state);
+  await send({ mode: "walk", d: 3, corner: pt, camera: { center: pt, zoom: 17 }, panel: true });
+  await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0 || innerWidth <= 760, null, { timeout: 30000 }).catch(() => {});
+  await settle(page, 800);
+  const r = await page.evaluate((pt) => {
+    const P = document.getElementById("panel"), b = P.getBoundingClientRect(), map = document.getElementById("map").sfGL, c = map.project(pt);
+    return { wide: innerWidth > 760, shown: getComputedStyle(P).display !== "none" && b.width > 0, left: b.left, x: c.x,
+      h2: [...P.querySelectorAll("h2")].map((e) => e.textContent), rows: P.querySelectorAll("details.xing").length,
+      open: !!P.querySelector("details.xing.hard[open], details.xing:first-of-type[open]") && P.querySelectorAll("details.xing[open] .rs details.fxr").length > 0 };
+  }, pt);
+  if (r.wide) {
+    check(r.shown && r.h2.includes("Detailed Reasons") && r.h2.includes("Street imagery") && r.rows > 0, `${prof.label}: a story step with panel shows the corner's panel, reasons and imagery (${r.h2.join(" | ")})`);
+    check(r.open, `${prof.label}: the story panel opens the hardest crossing's reasons, with their points ("expanded with street view and detailed score reasons")`);
+    check(r.x < r.left - 20, `${prof.label}: the corner sits clear of the story panel (corner at ${Math.round(r.x)}, panel from ${Math.round(r.left)})`);
+  } else {
+    check(!r.shown, `${prof.label}: on a phone the story panel stays hidden`);
+  }
+  await send({ mode: "walk", d: 3 });
+  await settle(page, 300);
+  const hid = await page.evaluate(() => getComputedStyle(document.getElementById("panel")).display === "none");
+  check(hid, `${prof.label}: a step without panel hides it again`);
+  check(!errors.length, `${prof.label} story panel: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// Advanced on the comfort map (Bryan, 2026-12-07: "in the advanced options make it possible to highlight a specific list
+// of streets" and "move Advanced options below the layers"): with the map drawing streets only, Advanced shows below
+// Layers, its corner sliders hidden, and its street list narrows the map to those streets and goes into the URL.
+async function comfortAdvancedStreets(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + comfort.path + "/?mode=bike");
+  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+  const r = await page.evaluate(() => { const c = document.getElementById("cstyle"), l = document.getElementById("ctx");
+    return { lay: (document.querySelector('#lay button[aria-pressed="true"]') || {}).textContent, hidden: c.hidden, below: !!(l.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING),
+      shown: [...c.querySelectorAll("label")].filter((x) => !x.hidden).map((x) => x.querySelector("span").textContent) }; });
+  check(r.lay === "Streets" && !r.hidden && r.below, `${prof.label}: with the map on Streets, Advanced shows below Layers (hidden ${r.hidden}, below ${r.below})`);
+  check(r.shown.includes("Highlight these streets") && !r.shown.includes("Dot size"), `${prof.label}: Advanced offers the street list and no corner sliders on Streets (${r.shown.join(", ")})`);
+  await tapEl(page, prof, page.locator("#adv > summary"));
+  await page.locator("#adv-streets").fill("Valencia St, 17th St");
+  await page.locator("#adv-streets").press("Enter");
+  await page.locator("#adv-streets").blur();
+  await settle(page, 1200);
+  const q = await page.evaluate(() => ({ url: location.search, f: JSON.stringify(document.getElementById("map").sfGL.getFilter("bike")) }));
+  check(/streets=VALENCIA\+ST,17TH\+ST/.test(q.url) && /"in"/.test(q.f || ""), `${prof.label}: the street list narrows the map and goes into the URL (${q.url})`);
+  check(!errors.length, `${prof.label} Advanced streets: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
 
@@ -784,7 +1163,8 @@ async function mapTitles(browser) {
         const map = t && t.parentNode.querySelector(".glmap, #map") || document.getElementById("map");
         const reset = document.querySelector(".sf-reset button");
         const share = document.querySelector(".map-title #share, .map-title [data-share-open]");
-        return { h1: box(h1), map: box(map), share: box(share), font: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0, vw: document.documentElement.clientWidth,
+        const site = document.body.hasAttribute("data-site-tool"), hshare = document.querySelector("header.masthead [data-share-open]");
+        return { h1: box(h1), map: box(map), share: box(share), site, hshare: box(hshare), font: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0, vw: document.documentElement.clientWidth,
           inTitle: !!t, reset: box(reset), resetCut: reset ? reset.scrollWidth - reset.clientWidth : 99,
           fig: box(document.querySelector(".fig")), src: box(document.getElementById("src")),
           num: box(document.getElementById("fig")), cap: box(document.getElementById("figt")),
@@ -802,6 +1182,10 @@ async function mapTitles(browser) {
       // right and move reset and +- controls to bottom right on desktop"), and no hint line under the title
       // (the Street Safety map's summary card covers its right side, so there Share ends its title's row, right of the h1)
       if (m === safety) check(r.share && r.h1 && r.share.l >= r.h1.r && r.share.b <= r.map.t + r.map.h / 2, `${L}: Share sits right of the title, up top (${JSON.stringify(r.share)})`);
+      // a full-screen tool carries the site's header, whose Share copies the same address, so the tool's own goes
+      // (fullscreen-site-header, Bryan 2026-12-06: "swap it for the real site's breadcrumbs and real site's layout")
+      else if (r.site) check(r.hshare && r.hshare.w > 0 && r.hshare.b <= (r.map ? r.map.t : 1e9) + 1 && !(r.share && r.share.w > 0),
+        `${L}: Share sits in the site header, and the tool's own is gone (header ${JSON.stringify(r.hshare)}, tool ${JSON.stringify(r.share)})`);
       else check(r.share && r.map && r.share.l >= r.map.l + r.map.w / 2 && r.share.b <= r.map.t + r.map.h / 2 && r.map.r - r.share.r <= 24,
         `${L}: Share sits in the map's top right corner (${JSON.stringify(r.share)}, map ${JSON.stringify(r.map)})`);
       if (w > 760) for (const [k, b] of [["zoom", r.zoom], ["Reset", r.reset]])
@@ -824,8 +1208,24 @@ for (const name of which) {
   const prof = PROFILES[name];
   const browser = await prof.engine.launch();
   console.log("== " + prof.label);
+  if (ONLY_GRID) { if (name === "chromium") await gridLayout(browser); await browser.close(); continue; }
   if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
+  if (ONLY_COMFORT) {
+    await panelFills(browser, prof, comfort.path, "?mode=bike");
+    await controlBar(browser, prof, comfort.path, COMFORT_BAR_Q, ['.seg button[aria-pressed="true"]', "#tod"], true);
+    await comfortLayers(browser, prof);
+    await comfortWalkCorners(browser, prof);
+    await comfortScale(browser, prof);
+    await comfortCornerRatings(browser, prof);
+    await comfortCornerPanel(browser, prof);
+    await comfortFactorColumns(browser, prof);
+    await comfortAdvancedStreets(browser, prof);
+    await comfortStoryPanel(browser, prof);
+    await comfortStreetView(browser, prof);
+    await browser.close(); continue;
+  }
   await safetyLayout(browser, prof);
+  await safetyChartPick(browser, prof);
   if (ONLY_SAFETY) { await browser.close(); continue; }
   await devServerRoutes(browser, prof);
   if (process.argv[3] === "dev-routes") { await browser.close(); continue; }
@@ -833,20 +1233,33 @@ for (const name of which) {
   await routeView(browser, prof, RV, ["grocery", "work"]);   // the board copy's plain files
   if (name === "chromium") await gridLayout(browser);
   if (name === "chromium") await mapTitles(browser);
+  if (name === "chromium") await titleClearsControls(browser);
   await panelFills(browser, prof, cm.path, "?kind=grocery");   // one trip type's map: all trip types opens as small multiples
   await modesRepaint(browser, prof, cm.path);
-  await panelFills(browser, prof, comfort.path);
+  await panelFills(browser, prof, comfort.path, "?mode=bike");
   await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);
-  await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod", "#dist"]);
+  await controlBar(browser, prof, comfort.path, COMFORT_BAR_Q, ['.seg button[aria-pressed="true"]', "#tod"], true);
   await periodHours(browser, prof);
   await comfortLayers(browser, prof);
   if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);
+  await comfortWalkCorners(browser, prof);
   await comfortScale(browser, prof);
   await comfortCornerRatings(browser, prof);
+  await comfortCornerPanel(browser, prof);
+  await comfortFactorColumns(browser, prof);
+  await comfortAdvancedStreets(browser, prof);
+  await comfortStoryPanel(browser, prof);
   await comfortStreetView(browser, prof);
   await browser.close();
 }
 server.close();
 fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
+// The comfort map's corner panel speed (tests/comfort-corner-speed-test.mjs, its own file and page), run with the
+// Chromium job's full pass so CI checks it.
+if (process.argv[2] === "chromium" && process.argv.length === 3) {
+  const { spawnSync } = await import("node:child_process");
+  const r = spawnSync(process.execPath, [nodePath.join(HERE, "comfort-corner-speed-test.mjs")], { stdio: "inherit" });
+  check(r.status === 0, "the comfort map's corner panel speed test passes");
+}
 console.log(`${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

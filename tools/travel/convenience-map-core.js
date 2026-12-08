@@ -14,7 +14,9 @@
     return out;
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function n0(x) { return Math.round(x).toLocaleString("en-US"); }
+  // one formatter, made once: toLocaleString() builds a new one per call, and a block's panel formats dozens of numbers
+  var NF0 = new Intl.NumberFormat("en-US");
+  function n0(x) { return NF0.format(Math.round(x)); }
 
   window.CMCore = function (D) {
     var C = { D: D, esc: esc, n0: n0 };
@@ -45,11 +47,31 @@
     (function () { var seen = {}; GROUPS.forEach(function (g) { g[1].forEach(function (k) { seen[k] = 1; }); }); var rest = KINDS.filter(function (k) { return !seen[k]; }); if (rest.length) GROUPS.push(["Other", rest]); })();
     var ORDER = C.ORDER = [], GROUP_OF = C.GROUP_OF = {};
     GROUPS.forEach(function (g) { g[1].forEach(function (k) { if (LABEL[k]) { ORDER.push(k); GROUP_OF[k] = g[0]; } }); });
-    // ColorBrewer YlGnBu, a single sequential ramp: lightness carries the order, so it reads under every colour-vision type.
-    // Count of trip types: 7, 6, 5, then 4 or fewer, so the classes people actually fall in look different.
+    // The count overview's classes come from the data (bands() below), so blocks spread across them. They were fixed
+    // as all, all but one, all but two and the rest, which fit seven trip types; with 21 no block reaches all of them and
+    // nearly every block fell in the last class (Bryan, 2026-12-07: "why does this graph lump everything into 18 or
+    // fewer? This doesn't show anything useful?"). Each class's colour is sampled from ColorBrewer YlGnBu, the ramp the
+    // map's other keys use, so lightness carries the order and it reads under every colour-vision type.
     var NT = C.NT = D.kinds.length;
-    var RAMP8 = C.RAMP8 = []; for (var c = 0; c <= NT; c++) RAMP8.push(c === NT ? "#0c2c84" : c === NT - 1 ? "#41b6c4" : c === NT - 2 ? "#c7e9b4" : "#ffffd9");
-    C.CBANDS = [[NT, NT, "All " + NT], [NT - 1, NT - 1, (NT - 1) + " of " + NT], [NT - 2, NT - 2, (NT - 2) + " of " + NT], [0, NT - 3, (NT - 3) + " or fewer"]];
+    var RAMP8 = C.RAMP8 = []; for (var c = 0; c <= NT; c++) RAMP8.push("#ffffcc");   // the colour for each count, set by bands()
+    C.CBANDS = [];   // [low, high, label], highest first, set by bands()
+    var YLGNBU7 = ["#ffffcc", "#c7e9b4", "#7fcdbb", "#41b6c4", "#1d91c0", "#225ea8", "#0c2c84"];
+    // Five fixed classes, coarse at the top and finer toward the low end, over every block in the city whatever the
+    // district (so a district's map reads on the city's scale). Bryan, 2026-12-07, on the near-equal classes: "Too much
+    // resolution up top on competitive trip types, we want to summarize the bottom of the scale." The arrays change in
+    // place, since the page keeps references to them.
+    function bands(COUNT) {
+      var cuts = [10, 12, 14, 16], out = [], lo = 0;
+      cuts.forEach(function (c) { if (c < NT) { out.push([lo, c]); lo = c + 1; } });
+      out.push([lo, NT]);
+      C.CBANDS.length = 0;
+      out.forEach(function (b, j) {
+        var col = YLGNBU7[out.length === 1 ? 6 : Math.round(j * 6 / (out.length - 1))];
+        for (var c = b[0]; c <= b[1]; c++) RAMP8[c] = col;
+        var label = j === 0 ? b[1] + " or fewer" : j === out.length - 1 ? b[0] + " or more" : b[0] + " or " + b[1];
+        C.CBANDS.unshift([b[0], b[1], label + " of " + NT]);
+      });
+    }
     // The bands are fixed whatever the cutoff. The dark blue is 1.1x car time or less, "about as fast as driving", and the
     // ramp's biggest lightness step sits just above it (Bryan, 2026-12-03: "change the color scheme so the hue split
     // happens above 1.1x and 1.1x and below is 'about as fast as driving' and keeps the dark blue color"). The next step
@@ -89,10 +111,9 @@
       return v == null || !c ? null : v / c;
     }
     // A trip counts by its share (Bryan, 2026-12-04): the build's D.tshare holds, per cut, trip type and block, the
-    // expected share of residents with a competitive comfortable trip by Muni, walk and bike, in percent (each tenth of
-    // residents on the looser route of its band, any street for the most confident, up to 100%: convenience-map.py
-    // BANDS and tier_share()). With several modes checked the share is the largest of theirs: under the step rule a
-    // mode's competitive bands run from the loosest up, so the union is the longest run.
+    // expected share of residents with a competitive comfortable trip by Muni, walk and bike, in percent (the comfort
+    // level of the most comfortable competitive route: convenience-map.py tier_share()). With several modes checked the
+    // share is the largest of theirs, since each person takes whichever mode's route suits them.
     var TS = D.tshare || null, TIX = { transit: 0, walk_c: 1, bike_c: 2 };
     function tierShare(i, k, m) {
       var a = TS && TS[String(C.cutFor(k))], v = a && a[k] ? a[k][i] : null;
@@ -126,6 +147,13 @@
       var r = ratioOf(i, k, m); return r != null && r <= C.cutFor(k) + 1e-9 ? 1 : 0;
     }
     function schWeight(i, k) { return k === "high" ? (D.school.high.students[i] || 0) : D.pop[i]; }
+    // a colour dark enough for text on white (contrast 4.5:1 or more), kept in its hue by scaling all three channels
+    C.textOn = function (hex) {
+      var c = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); });
+      function lum(rgb) { return rgb.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce(function (s, x, i) { return s + x * [0.2126, 0.7152, 0.0722][i]; }, 0); }
+      for (var f = 1; f > 0.2 && 1.05 / (lum(c.map(function (x) { return x * f; })) + 0.05) < 4.5; f -= 0.02);
+      return "#" + c.map(function (x) { return ("0" + Math.round(x * f).toString(16)).slice(-2); }).join("");
+    };
     function scolor(v) { if (v == null) return NODATA; for (var j = 0; j < SBANDS.length; j++) if (v <= SBANDS[j][0] + 1e-9) return SBANDS[j][1]; return SBANDS[SBANDS.length - 1][1]; }
     function rcolor(r, cut) {   // cut: the trip's cutoff in use; a block past it never takes a counted shade, so the car switch moves the map
       if (r == null) return NONE;
@@ -227,6 +255,7 @@
       var IN = C.IN, POP = C.POP = D.pop.map(function (p, i) { return IN[i] ? p : 0; });
       var byCount = C.byCount = RAMP8.map(function () { return 0; });
       var COUNT = C.COUNT = counts();
+      bands(COUNT);
       COUNT.forEach(function (c, i) { byCount[c] += POP[i]; });
       var perKind = C.perKind = {};
       KINDS.forEach(function (k) {
@@ -296,12 +325,12 @@
     // the overview: one small map per trip type, the blocks drawn on a canvas with no basemap, plus the colour key.
     // opts.tile(k) gives a tile's tag ("button" or an <a> with its href); opts.hint is the key's last line.
     C.grid = function (box, opts) {
-      // opts.compact: each tile labelled on one line as "Work (56%)", no group name, no key cell (the full map's grid,
+      // opts.compact: each tile labelled "Work" left and "56%" right over a 0-100% share bar, no group name, no key cell (the full map's grid,
       // whose key sits in its side column: Bryan, 2026-12-06)
       if (!box.dataset.built) {
         box.innerHTML = (opts.kinds || ORDER).map(function (k) {   // opts.kinds: a subset, in the order given
           var open = opts.href ? '<a class="sm" data-k="' + k + '" href="' + esc(opts.href(k)) + '" target="_self">' : '<button type="button" class="sm" data-k="' + k + '">';
-          var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span> <span class="pc"></span></h3>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
+          var head = opts.compact ? '<h3 class="one"><span class="nm">' + esc(C.short(k)) + '</span><span class="pc"></span></h3><div class="pbar"><i></i></div>' : '<p class="g">' + esc(GROUP_OF[k]) + '</p><h3>' + esc(LABEL[k]) + '</h3><p class="n"></p>';
           return open + head + '<div class="cw"><canvas></canvas></div>' + (opts.href ? "</a>" : "</button>");
         }).join("") + (opts.compact ? "" : '<div class="sm key-cell"><h3>' + (TS ? "Share free to not drive" : "Best comfortable option vs. car") + '</h3><ul class="key"></ul><p class="kn"></p><p class="hint">' + esc(opts.hint) + "</p></div>");
         box.dataset.built = 1;
@@ -314,7 +343,10 @@
       var kn = box.querySelector(".key-cell .kn"); if (kn) kn.textContent = C.CAR_NOTE;
       Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k]"), function (el) {
         if (opts.compact) {
-          el.querySelector(".pc").textContent = "(" + C.pct(el.dataset.k) + "%)";
+          // the share's number and bar take the map key's colour for that share (C.scolor), the text darkened in the same
+          // hue where the key's step is too pale to read on white (Bryan, 2026-12-06: "same color scale")
+          var pc = C.pct(el.dataset.k), col = C.scolor(pc / 100), pce = el.querySelector(".pc"), fill = el.querySelector(".pbar i");
+          pce.textContent = pc + "%"; pce.style.color = C.textOn(col); fill.style.width = Math.max(0, Math.min(100, pc)) + "%"; fill.style.background = col;
           // a name too long for its tile steps down to 10 px rather than lose its end (the tile's width and the font
           // vary by screen and system)
           var h3 = el.querySelector("h3"), nm = el.querySelector(".nm"); h3.style.fontSize = "";
@@ -323,15 +355,74 @@
         else el.querySelector(".n").innerHTML = "<b>" + C.shareText(el.dataset.k) + " free to not drive";   // Bryan's wording, 2026-12-02
         if (opts.href) el.setAttribute("href", opts.href(el.dataset.k));
       });
-      Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k] canvas"), function (cv) {
+      // opts.animate (ms): a change of district zooms each tile from the old frame to the new one (Bryan, 2026-12-07, on
+      // the scroll story: "in the grid-view, zoom in to District 3"). The move is drawn on two layers that each cover the
+      // whole of every frame the move passes, so no frame shows a canvas's edge: the blocks in their full colours, and over
+      // them the blocks outside a district in grey, which fades in as a district is picked and out as it is cleared. So
+      // the rest of the city fades to grey in the district's own shape (Bryan, 2026-12-07: "What I expect is the rest of
+      // the city to fade out to grey, and not for the grey area to suddenly appear as a square in the selected region").
+      // From one district to another the tile zooms out to the city and back in as one move, the first district's grey
+      // fading out on the way out and the second's fading in on the way in ("the transition between District 3 and D10
+      // should happen in one go"). The tile's own canvas, drawn sharp for the new frame, shows once the move ends.
+      var kx = Math.cos(37.76 * Math.PI / 180);
+      var frameOf = function (w, h, d) {
+        var bb = d && DBOX[d], x0 = bb ? bb[0] : minX, y0 = bb ? bb[1] : minY, x1 = bb ? bb[2] : mX1, y1 = bb ? bb[3] : mY1;   // the district fills the tile
+        var sx = (x1 - x0) * kx, sy = y1 - y0, s = Math.min(w / sx, h / sy) * 0.98;
+        return { x0: x0, y1: y1, s: s, ox: (w - sx * s) / 2, oy: (h - sy * s) / 2, bb: !!bb, d: d || 0 };
+      };
+      // one layer of the move: the blocks (each in its colour, or only those outside district `grey`, in grey) in world
+      // coordinates over the lon/lat box E, at S CSS pixels per degree of latitude
+      var layer = function (cell, k, E, S, grey, islands) {
+        var c = document.createElement("canvas"); c.className = "ghost";
+        var W = Math.ceil((E[2] - E[0]) * kx * S), H = Math.ceil((E[3] - E[1]) * S);
+        c.width = W; c.height = H;
+        c.style.cssText = "position:absolute;left:0;top:0;right:auto;bottom:auto;width:" + W + "px;height:" + H + "px;transform-origin:0 0;z-index:" + (grey ? 2 : 1);
+        var x = c.getContext("2d");
+        for (var i = 0; i < polys.length; i++) {
+          if (!islands && ISLAND[i]) continue;
+          if (grey) { if (DIST[i] === grey) continue; x.fillStyle = OUTSIDE; } else x.fillStyle = colorFor(i, k, "best");
+          x.beginPath();
+          polys[i].forEach(function (poly) { poly.forEach(function (ring) { ring.forEach(function (p, j) { var px = (p[0] - E[0]) * kx * S, py = (E[3] - p[1]) * S; if (j) x.lineTo(px, py); else x.moveTo(px, py); }); x.closePath(); }); });
+          x.fill();
+        }
+        cell.appendChild(c);
+        return c;
+      };
+      // where a frame puts the world layer: x = ox + (lon - x0) kx s = ox + (x0w - x0) kx s + (s / S) xw
+      var place = function (Fr, E, S) { return "translate(" + (Fr.ox + (E[0] - Fr.x0) * kx * Fr.s) + "px," + (Fr.oy + (Fr.y1 - E[3]) * Fr.s) + "px) scale(" + (Fr.s / S) + ")"; };
+      var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, ms = still ? 0 : opts.animate || 0;
+      Array.prototype.forEach.call(box.querySelectorAll(".sm[data-k] canvas:not(.ghost)"), function (cv) {
         var k = cv.closest(".sm").dataset.k, dpr = Math.min(2, window.devicePixelRatio || 1);
         var w = Math.min(800, cv.parentNode.clientWidth), h = Math.min(800, cv.parentNode.clientHeight); if (!w || !h) return;
-        var key = w + "x" + h + "x" + dpr + "x" + (C.district || 0) + "x" + C.mask + "x" + C.CUT + "x" + C.SCUT; if (cv.dataset.key === key) return; cv.dataset.key = key;
+        var key = w + "x" + h + "x" + dpr + "x" + (C.district || 0) + "x" + C.mask + "x" + C.CUT + "x" + C.SCUT; if (cv.dataset.key === key) return;
+        var A = cv.sfFrame, Fr = frameOf(w, h, C.district), zoom = ms && A && cv.width && cv.dataset.w === String(w) && (A.x0 !== Fr.x0 || A.y1 !== Fr.y1 || A.s !== Fr.s);
+        var cell = cv.parentNode;
+        clearTimeout(cv.sfT); [].forEach.call(cell.querySelectorAll("canvas.ghost"), function (g) { g.remove(); }); cv.style.visibility = "";
+        if (zoom) {
+          var seq = A.d && Fr.d && A.d !== Fr.d ? [A, frameOf(w, h, 0), Fr] : [A, Fr];
+          var E = [1e9, 1e9, -1e9, -1e9], smax = 0;   // the lon/lat box every frame of the move shows
+          seq.forEach(function (f) {
+            E[0] = Math.min(E[0], f.x0 - f.ox / (kx * f.s)); E[2] = Math.max(E[2], f.x0 + (w - f.ox) / (kx * f.s));
+            E[3] = Math.max(E[3], f.y1 + f.oy / f.s); E[1] = Math.min(E[1], f.y1 - (h - f.oy) / f.s); smax = Math.max(smax, f.s);
+          });
+          var S = Math.min(smax, 1100 / ((E[2] - E[0]) * kx), 1100 / (E[3] - E[1]));   // a layer at most 1100 px a side
+          var isl = seq.some(function (f) { return f.d; });
+          cell.style.overflow = "hidden";
+          var offs = seq.length === 3 ? [0, 0.5, 1] : [0, 1], frames = seq.map(function (f, j) { return { transform: place(f, E, S), offset: offs[j] }; });
+          var ease = { duration: ms, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" };
+          var col = layer(cell, k, E, S, 0, isl); col.animate(frames, ease);
+          // each district's grey: the old one fades out over the move (to the city, when the move goes through it), the
+          // new one fades in (from the city)
+          if (A.d) layer(cell, k, E, S, A.d, isl).animate(seq.length === 3 ? frames.map(function (f, j) { return { transform: f.transform, offset: f.offset, opacity: j ? 0 : 1 }; })
+            : frames.map(function (f, j) { return { transform: f.transform, offset: f.offset, opacity: Fr.d === A.d ? 1 : 1 - j }; }), ease);
+          if (Fr.d && Fr.d !== A.d) layer(cell, k, E, S, Fr.d, isl).animate(frames.map(function (f, j) { return { transform: f.transform, offset: f.offset, opacity: j === frames.length - 1 ? 1 : 0 }; }), ease);
+          cv.style.visibility = "hidden";
+          cv.sfT = setTimeout(function () { [].forEach.call(cell.querySelectorAll("canvas.ghost"), function (g) { g.remove(); }); cv.style.visibility = ""; }, ms + 30);
+        }
+        cv.dataset.key = key; cv.dataset.w = String(w); cv.sfFrame = Fr;
         cv.width = w * dpr; cv.height = h * dpr;
         var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
-        var bb = C.district && DBOX[C.district], x0 = bb ? bb[0] : minX, y0 = bb ? bb[1] : minY, x1 = bb ? bb[2] : mX1, y1 = bb ? bb[3] : mY1;   // the district fills the tile
-        var kx = Math.cos(37.76 * Math.PI / 180), sx = (x1 - x0) * kx, sy = y1 - y0, s = Math.min(w / sx, h / sy) * 0.98;
-        var ox = (w - sx * s) / 2, oy = (h - sy * s) / 2;
+        var x0 = Fr.x0, y1 = Fr.y1, s = Fr.s, ox = Fr.ox, oy = Fr.oy, bb = Fr.bb;
         ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
         for (var i = 0; i < polys.length; i++) {
           if (!bb && ISLAND[i]) continue;   // the citywide tile frames the mainland, so the islands aren't drawn into its corner

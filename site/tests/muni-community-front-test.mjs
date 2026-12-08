@@ -30,7 +30,7 @@ const fmt = (n) => Math.round(n).toLocaleString("en-US");
 let n = 0; const ok = (m) => { n++; console.log(`ok   ${m}`); };
 
 // ---- order --------------------------------------------------------------------------------------------------------
-const ORDER = ["ridership", "riders-by-day", "satisfaction", "satisfaction-trend", "key-trips", "commute", "commute-riders", "school", "school-access", "school-riders"];
+const ORDER = ["ridership", "riders-by-day", "satisfaction", "satisfaction-trend", "key-trips", "commute", "commute-riders", "school", "school-riders"];
 const at = (id) => { const i = html.search(new RegExp(`<h[234][^>]* id="${id}"`)); assert.ok(i >= 0, `no heading id="${id}" on the front page`); return i; };
 ORDER.reduce((prev, id) => { const i = at(id); assert.ok(i > prev, `"${id}" should come after the section before it`); return i; }, -1);
 assert.match(html.slice(at("ridership"), at("ridership") + 200), />Ridership</);
@@ -97,10 +97,8 @@ const M = J("muni.json");
     assert.equal(F[`${k}_muniwalk_n`], W.city[k][0], `${k}: the city figure matches the map's Muni and Walk view`);
     assert.ok(F[`${k}_n`] >= W.city[k][0], `${k}: adding the bike can't lower the count`);
   }
-  const share = (k) => W.city[k][0] / W.city[k][1];
-  const hard = ["elementary", "middle", "high"].reduce((a, b) => (share(b) < share(a) ? b : a));
-  assert.match(html, new RegExp(`id="school-access">${hard[0].toUpperCase()}${hard.slice(1)} school is the hardest`, "i"));
-  ok(`the commute access section is gone, and school access (${hard} hardest) is the convenience map's figures`);
+  assert.doesNotMatch(html, /id="school-access"/, "the school access section should be gone (Bryan: too speculative)");
+  ok("the commute and school access sections are gone; the page shows measured riders only");
 }
 {
   // riders: Who Rides Crowded Buses' figures by district, left out where that map greys them
@@ -130,6 +128,37 @@ const M = J("muni.json");
   const D10 = D.districts.find((d) => d.id === "10");
   if (D10.routed < 0.3) assert.ok(!/District 10 commuters/.test(html), "a district with no commute figure isn't named in a heading");
   ok("riders' counts, crowded riders, extra wait and time on Muni are muni-crowded-commutes.json's, by district, left out where its map greys them");
+}
+{
+  // Bryan, 2026-12-08: "for districts that are high train ridership, put an asterisk beside their crowding %". A
+  // district with RAIL_HIGH or more of its ride minutes on rail gets "*" wherever its crowding figure prints: the map
+  // label, the hover readout and the figure's text; and the row carries the footnote saying why.
+  const { RAIL_HIGH, RAIL_NOTE } = await import(path.join(ROOT, "site", "src", "muni-community.mjs"));
+  assert.equal(RAIL_HIGH, 0.25);
+  const D = J("muni-crowded-commutes.json");
+  const unesc = (x) => x.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  const fig = (id) => { const i = html.indexOf(`id="${id}"`); const f = html.slice(i).match(/<figure class="mc-maps-fig"[\s\S]*?<\/figure>/); assert.ok(f, `${id}: no maps figure`); return f[0]; };
+  for (const [id, railKey] of [["school-riders", "srail"], ["commute-riders", "rail"]]) {
+    const f = fig(id);
+    const stat = unesc(f.match(/aria-label="([^"]*: On a crowded bus, [^"]*)"/)[1]);
+    const info = JSON.parse(unesc(f.match(/data-info="([^"]*)"/)[1]));
+    const crowdMap = f.split('<div class="mc-map">')[1];
+    for (const d of D.districts) {
+      const piece = stat.split("; ").find((x) => x.startsWith(`District ${d.id} `) || x.includes(`, District ${d.id} `));
+      const has = /\d+%\)\*/.test(piece), want = d[railKey] >= RAIL_HIGH && /%\)/.test(piece);
+      assert.equal(has, want, `${id} District ${d.id}: asterisk on crowding is ${has}, the rule (${railKey} ${d[railKey]}) says ${want}`);
+      const label = crowdMap.match(new RegExp(`<text[^>]*data-d="${d.id}"[^>]*>([^<]*)<`));
+      assert.equal(/%\*$/.test(label[1]), want, `${id} District ${d.id}: map label "${label[1]}"`);
+      assert.equal(/On a crowded bus <b>[^<]*<\/b> \(\d+%\)\*/.test(info[d.id]), want, `${id} District ${d.id}: readout`);
+    }
+    assert.ok(f.includes(RAIL_NOTE.replace(/'/g, "&#39;")) || f.includes(RAIL_NOTE), `${id}: the footnote is under the maps`);
+  }
+  const sf = fig("school-riders");
+  const lab = (d) => sf.split('<div class="mc-map">')[1].match(new RegExp(`<text[^>]*data-d="${d}"[^>]*>([^<]*)<`))[1];
+  assert.match(lab(3), /%\*$/, "District 3's school crowding figure carries the asterisk");
+  assert.match(lab(6), /%\*$/, "District 6's school crowding figure carries the asterisk");
+  assert.doesNotMatch(lab(1), /\*/, "District 1's school crowding figure has no asterisk");
+  ok("high-rail districts' crowding figures carry an asterisk on the map, the readout and the text (school: Districts 3 and 6, not 1), with the footnote");
 }
 ok(`${n} checks`);
 console.log("muni-community-front-test: ok");

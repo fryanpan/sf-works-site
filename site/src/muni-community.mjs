@@ -15,11 +15,14 @@
 //     wait and time on Muni      that map's rule for when a figure is left out (greyReason)
 // Every figure about people prints its count first and its percent smaller (Bryan, 2026-10-08).
 
+import fs from "node:fs";
+import nodePath from "node:path";
+import { fileURLToPath } from "node:url";
 import { Plot, plotSVG } from "./plot.mjs";
 import { esc } from "./html.mjs";
 import { data } from "./muni.mjs";
 import { crowdedCommutes, FEW, MIN_COVER, ROUTED_FLOOR } from "./muni-crowded-commutes.mjs";
-import { tripRow, greyReason } from "./muni-crowded-trips.mjs";
+import { tripRow, greyReason, ringCenter } from "./muni-crowded-trips.mjs";
 import { withoutBike } from "./convenience-map/story.mjs";
 
 const pc = (n, of) => (of ? Math.round((100 * n) / of) : 0);
@@ -80,6 +83,8 @@ export function riders(group, D = crowdedCommutes()) {
       crowded: why("share") ? null : Math.round(r[0] * r[1]), share: r[1], crowdedWhy: why("share"),
       ewt: why("ewt") ? null : r[3], ewtWhy: why("ewt"),
       ride: base && base !== "none" && base !== "cover" ? null : (group === "school" ? x.smin : x.min)[3],
+      // the share of their ride minutes on rail and cable car, which 511 sends no crowding readings for
+      rail: (group === "school" ? x.srail : x.rail) ?? null,
     };
   };
   return [one("All of SF", D.city, true), ...D.districts.map((x) => one(`District ${x.id}`, x, false))];
@@ -134,6 +139,131 @@ export function columns(rows, cols, W, { label = "" } = {}) {
   return `<div class="mc-grid" style="--mc-cols:${narrow ? 1 : cols.length}">${cols.map(one).join("")}</div>`;
 }
 
+// ---- The riders figures: a row of three district maps, linked ------------------------------------------------------
+//
+// Bryan, 2026-12-08, on the commuters' figure: "Change this instead to a small multiple map where if you highlight a
+// district, you get the same district highlighted in other maps. One row of three charts, full width (bigger than the
+// default column on big screens). Show ridership in bubble size, and the KPI using colors." A light Plot SVG rather
+// than three MapLibre maps: eleven districts need no basemap, the page stays static, and board frames refuse
+// Google's tiles. Districts are DataSF cqbw-m5m3 (site/data/supervisor-districts.json); a bubble sits at each
+// district's middle (ringCenter), sized by its riders and coloured by the map's measure, and prints its figure.
+
+const DATA_DIR = nodePath.join(nodePath.dirname(fileURLToPath(import.meta.url)), "..", "data");
+/** One sequential ramp, pale to dark, so lightness carries the order under every colour-vision type: from a pale sand
+ * through --seq-2 and --seq-1 to a deep brown. Every measure here is worse when higher. */
+export const RAMP = ["#f3e7d3", "#c8a25e", "#9c5f3c", "#5a3322"];
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+export const ramp = (t) => {
+  const x = Math.max(0, Math.min(1, t)) * (RAMP.length - 1), i = Math.min(RAMP.length - 2, Math.floor(x)), f = x - i;
+  const a = hex(RAMP[i]), b = hex(RAMP[i + 1]);
+  return `#${a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, "0")).join("")}`;
+};
+const MAP_W = 400, R_MAX = 22;
+/** A district with at least this share of its riders' ride minutes on rail and cable car gets an asterisk beside its
+ * crowding figure: 511 sends no crowding readings for Muni Metro, the F or cable cars, so the figure runs low there.
+ * Bryan, 2026-12-08: "for districts that are high train ridership, put an asterisk beside their crowding %". */
+export const RAIL_HIGH = 0.25;
+export const RAIL_NOTE = "* A quarter or more of this district's ride minutes are on Muni Metro, the F or cable cars, which send no crowding readings, so its crowding figure runs low.";
+/** Whether a district row's crowding figure gets the asterisk (the city row never does). */
+export const railStar = (r) => !r.bold && r.rail != null && r.rail >= RAIL_HIGH;
+
+let SD = null;
+/** The districts as GeoJSON, without District 4's Farallon Islands ring and District 6's two specks of rock in the
+ * bay (each would stretch the frame and shrink the city). Treasure and Yerba Buena Islands stay. */
+function districtShapes() {
+  if (SD) return SD;
+  const raw = JSON.parse(fs.readFileSync(nodePath.join(DATA_DIR, "supervisor-districts.json"), "utf8")).districts;
+  SD = raw.map((x) => {
+    const polys = x.coords.filter((poly) => poly[0].length >= 10 && poly[0].every(([lon]) => lon > -122.6));
+    return { d: x.district, center: ringCenter(polys.map((p) => p[0])), feature: { type: "Feature", properties: { d: x.district }, geometry: { type: "MultiPolygon", coordinates: polys } } };
+  }).sort((a, b) => a.d - b.d);
+  return SD;
+}
+
+/**
+ * The riders figure as three linked maps. `rows` are riders() rows (the city first), `cols` are the bar chart's
+ * columns ({ title, value, main, small, none }), `who` names the riders ("transit commuters"). Each map's aria-label
+ * lists every district's figure as the bar chart did, so the page reads with no drawing.
+ */
+export function districtMaps(rows, cols, { label = "", who = "riders" } = {}) {
+  const S = districtShapes();
+  const city = rows[0], byD = new Map(rows.slice(1).map((r) => [+r.label.replace("District ", ""), r]));
+  const nMax = Math.max(...[...byD.values()].map((r) => r.n));
+  const domain = { type: "FeatureCollection", features: S.map((s) => s.feature) };
+  const tag = (el) => {
+    for (const e of el.querySelectorAll("[aria-label]")) {
+      const m = /^District (\d+)$/.exec(e.getAttribute("aria-label"));
+      if (m) { e.setAttribute("data-d", m[1]); e.removeAttribute("aria-label"); }
+    }
+  };
+  const star = (c, r) => (c.railStar && c.value(r) != null && railStar(r) ? "*" : "");
+  const short = (c, r) => (c.small(r) || c.main(r).replace(/ min$/, "")) + star(c, r);
+  const figText = (c, r) => `${c.main(r)}${c.small(r) ? ` (${c.small(r)})` : ""}${star(c, r)}`;
+  const one = (c) => {
+    const vals = [...byD.values()].map(c.value).filter((v) => v != null);
+    const lo = Math.min(...vals), hi = Math.max(...vals), t = (v) => (hi > lo ? (v - lo) / (hi - lo) : 0.5);
+    const pts = S.map((s) => { const r = byD.get(s.d); const v = r ? c.value(r) : null; return { d: s.d, lon: s.center[0], lat: s.center[1], n: r ? r.n : 0, v, fill: v == null ? null : ramp(t(v)), txt: v == null ? "" : short(c, r), dark: v != null && t(v) > 0.5 }; });
+    const al = (p) => `District ${p.d}`;
+    const svg = plotSVG({
+      width: MAP_W, margin: 0, style: { fontSize: 11, overflow: "visible" },
+      projection: { type: "mercator", domain, inset: 14 },
+      r: { type: "sqrt", domain: [0, nMax], range: [0, R_MAX] },
+      marks: [
+        Plot.geo(S, { geometry: (s) => s.feature, fill: "#e8ecf0", stroke: "var(--paper)", strokeWidth: 1.5, ariaLabel: (s) => `District ${s.d}` }),
+        Plot.dot(pts.filter((p) => p.v != null), { x: "lon", y: "lat", r: "n", fill: (p) => p.fill, stroke: "#6f5d4b", strokeWidth: 0.8, ariaLabel: al }),
+        Plot.dot(pts.filter((p) => p.v == null), { x: "lon", y: "lat", r: "n", fill: "var(--paper)", fillOpacity: 0.6, stroke: "var(--muted)", strokeDasharray: "2 2", ariaLabel: al }),
+        Plot.text(pts.filter((p) => p.v != null), { x: "lon", y: "lat", text: "txt", fontWeight: 600, fill: (p) => (p.dark ? "#ffffff" : "var(--ink)"), ariaLabel: al }),
+        Plot.text(pts.filter((p) => p.v == null), { x: "lon", y: "lat", text: () => "n/a", fill: "var(--muted)", ariaLabel: al }),
+      ],
+    }, {
+      className: "mc-map-svg", decorate: tag,
+      label: `${label}${label ? ": " : ""}${c.title}, ${rows.map((r) => `${r.label} ${c.value(r) == null ? c.none(r) : figText(c, r)}`).join("; ")}.`,
+    });
+    // the map's own key: the ramp from its lowest district to its highest
+    const fmtV = (v) => (c.small(city) ? `${Math.round(100 * v)}%` : v.toFixed(1));
+    const cells = Array.from({ length: 40 }, (_, i) => ({ x1: lo + ((hi - lo) * i) / 40, x2: lo + ((hi - lo) * (i + 1)) / 40, f: ramp((i + 0.5) / 40) }));
+    const key = plotSVG({
+      width: 200, height: 30, marginLeft: 12, marginRight: 22, marginTop: 2, marginBottom: 16, style: { fontSize: 11 },
+      x: { domain: [lo, hi], axis: null }, y: { domain: [0, 1], axis: null },
+      marks: [
+        Plot.rect(cells, { x1: "x1", x2: "x2", y1: 0, y2: 1, fill: (d) => d.f }),
+        Plot.axisX([lo, hi], { tickSize: 0, tickPadding: 3, tickFormat: (v) => `${fmtV(v)}${c.small(city) ? "" : " min"}`, label: null, fill: "var(--muted)" }),
+      ],
+    }, { className: "mc-key-svg", label: `${c.title}: districts run from ${fmtV(lo)} to ${fmtV(hi)}` });
+    return `<div class="mc-map"><p class="mc-h">${esc(c.title)}</p>${svg}<div class="mc-key">${key}</div></div>`;
+  };
+  // what the info line prints: the city by default, a district while it's highlighted
+  const lineMain = (r) => `<b>${esc(r.label)}</b> · ${fmt(r.n)} ${esc(who)}${cols.map((c) => ` · ${esc(c.title.replace(/, a day$/, ""))} ${c.value(r) == null ? esc(c.none(r).toLowerCase()) : `<b>${esc(c.main(r))}</b>${c.small(r) ? ` (${esc(c.small(r))})` : ""}${star(c, r)}`}`).join("")}`;
+  // and under it, the rail share: crowding comes from bus readings only, so those minutes are left out of it
+  const railLine = (r) => (r.rail == null ? "" : `<br><span class="mc-rail">${Math.round(100 * r.rail)}% of ride minutes on rail and cable car, which send no crowding readings</span>`);
+  const line = (r) => lineMain(r) + railLine(r);
+  const info = { 0: line(city), ...Object.fromEntries([...byD].map(([d, r]) => [d, line(r)])) };
+  // the size key, once for the row: two reference bubbles on the maps' own sqrt scale
+  const ref = [1000, Math.round(nMax / 1000) * 1000 || nMax].filter((v, i, a) => a.indexOf(v) === i && v <= nMax * 1.05);
+  const rr = (v) => R_MAX * Math.sqrt(v / nMax);
+  let x = 2;
+  const circles = ref.map((v) => { const cx = x + rr(v); x += 2 * rr(v) + 44; return `<circle cx="${cx.toFixed(1)}" cy="${(2 * R_MAX + 2 - rr(v)).toFixed(1)}" r="${rr(v).toFixed(1)}" fill="none" stroke="var(--muted)"/><text x="${(cx + rr(v) + 3).toFixed(1)}" y="${2 * R_MAX + 1}" font-size="11" fill="var(--muted)">${fmt(v)}</text>`; }).join("");
+  const sizeKey = `<span class="mc-size"><svg width="${Math.ceil(x)}" height="${R_MAX * 2 + 4}" viewBox="0 0 ${Math.ceil(x)} ${R_MAX * 2 + 4}" aria-hidden="true">${circles}</svg><span>Bubble size: ${esc(who)}. Hollow: no figure.</span></span>`;
+  const starred = cols.some((c) => c.railStar) && rows.some((r) => railStar(r));
+  const note = starred ? `<p class="mc-note">${esc(RAIL_NOTE)}</p>` : "";
+  return `<figure class="mc-maps-fig" data-info="${esc(JSON.stringify(info))}"><p class="mc-info" aria-live="polite">${info[0]}</p><div class="mc-maps">${cols.map(one).join("")}</div>${sizeKey}${note}</figure>`;
+}
+
+/** The linked highlight, once per page: hovering, tapping or focusing a district in one map lights it in all three
+ * and prints its figures; leaving the row puts the city back. */
+export const DISTRICT_MAPS_JS = `<script>(function(){document.querySelectorAll(".mc-maps-fig").forEach(function(f){
+var info=JSON.parse(f.getAttribute("data-info")),line=f.querySelector(".mc-info"),row=f.querySelector(".mc-maps"),cur=null;
+function set(d){if(d===cur)return;cur=d;f.querySelectorAll(".hl").forEach(function(e){e.classList.remove("hl")});
+row.classList.toggle("has-hl",!!d);line.innerHTML=info[d||0];if(!d)return;
+f.querySelectorAll('[data-d="'+d+'"]').forEach(function(e){e.classList.add("hl");if(e.tagName.toLowerCase()==="path")e.parentNode.appendChild(e)});}
+function pick(ev){var e=ev.target.closest&&ev.target.closest("[data-d]");if(e)set(e.getAttribute("data-d"));}
+row.addEventListener("pointerover",pick);row.addEventListener("click",pick);
+row.addEventListener("pointerleave",function(ev){if(ev.pointerType==="mouse")set(null)});
+document.addEventListener("click",function(ev){if(!row.contains(ev.target))set(null)});
+f.querySelectorAll("circle[data-d]").forEach(function(c){c.setAttribute("tabindex","0");c.addEventListener("focus",function(){set(c.getAttribute("data-d"))})});
+row.addEventListener("focusout",function(ev){if(!row.contains(ev.relatedTarget))set(null)});
+});})();</script>`;
+
 /** Bar columns for counts of people: the count, then its percent smaller. `of` gives the denominator; with one, the
  * bar is the share, so the city and each district read on one scale, and the count leads the label. */
 export const peopleCol = (title, n, of, none = () => "No figure") => ({
@@ -148,6 +278,29 @@ export const minutesCol = (title, v, none = () => "No figure") => ({
 export const whyNone = (why) => ({ few: "Too few riders", routed: "Too few routed trips", cover: "Mostly on trains", ewt: "Too few wait records" }[why] || "No figure");
 
 export const COMMUNITY_CSS = `<style>
+.mc-maps-fig { margin: 6px 0 4px; }
+.mc-info { font-size: 0.86rem; line-height: 1.4; margin: 0 0 10px; min-height: 4.2em; color: var(--ink); }
+.mc-rail { color: var(--muted); }
+.mc-maps { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.mc-map { min-width: 0; max-width: 440px; }
+.mc-map .plot-chart { margin: 0; }
+.mc-map-svg path[data-d] { transition: fill 0.12s; }
+.mc-map-svg path.hl { fill: #d5dce3; stroke: var(--ink); stroke-width: 2; }
+.mc-maps.has-hl .mc-map-svg circle[data-d]:not(.hl) { opacity: 0.35; }
+.mc-maps.has-hl .mc-map-svg text[data-d]:not(.hl) { opacity: 0.35; }
+.mc-map-svg circle.hl { stroke: var(--ink); stroke-width: 2.5; }
+.mc-map-svg circle[data-d]:focus { outline: none; stroke: var(--ink); stroke-width: 2.5; }
+.mc-map-svg [data-d] { cursor: pointer; }
+.mc-map-svg text { pointer-events: none; }
+.mc-key .plot-chart { width: 200px; margin: 0; }
+.mc-size { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.mc-size svg { flex: none; }
+.mc-note { font-size: 0.8rem; color: var(--muted); margin: 4px 0 0; }
+@media (min-width: 900px) {
+  .mc-maps-fig { width: min(1200px, 100vw - 48px); margin-left: calc(50% - min(600px, 50vw - 24px)); }
+  .mc-maps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; }
+  .mc-map { max-width: none; }
+}
 .mc-grid { display: grid; grid-template-columns: auto repeat(calc(var(--mc-cols) - 1), minmax(0, 1fr)); gap: 0 6px; align-items: start; }
 .mc-grid[style*="--mc-cols:1"] { grid-template-columns: 1fr; gap: 8px 0; }
 .mc-col { min-width: 0; }

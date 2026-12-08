@@ -14,7 +14,7 @@ import { esc } from "../html.mjs";
 import { data, CSS, both, cite, SRC_RIDERS, SRC_RIDERS_SYS, SRC_SAT, ridersByDayChart, satisfactionChart, PAGES, DRAFT_NOTE, DATA_READ_ISO, span } from "../muni.mjs";
 import {
   ridership, satHead, access, hardestSchool, riders, ridersHead, columns, peopleCol, minutesCol, whyNone, roundK, fmt,
-  SCHOOL_KINDS, COMMUNITY_CSS,
+  SCHOOL_KINDS, COMMUNITY_CSS, districtMaps, DISTRICT_MAPS_JS,
 } from "../muni-community.mjs";
 import { crowdedCommutes } from "../muni-crowded-commutes.mjs";
 import * as performance from "./transportation-muni-performance.mjs";
@@ -65,12 +65,11 @@ export function figures() {
 export function render() {
   const F = figures();
   const R = F.ridership, A = F.acc;
-  const hard = hardestSchool(A);
   const cityC = F.commute[0], cityS = F.school[0];
 
-  // the riders columns, the same four for commuters and high schoolers
-  const riderCols = (who) => [
-    { ...peopleCol("On a crowded bus", (r) => r.crowded, (r) => r.n), none: (r) => whyNone(r.crowdedWhy) },
+  // the riders measures, the same three for commuters and high schoolers, each one map (src/muni-community.mjs districtMaps)
+  const riderCols = () => [
+    { ...peopleCol("On a crowded bus", (r) => r.crowded, (r) => r.n), none: (r) => whyNone(r.crowdedWhy), railStar: true },
     { ...minutesCol("Extra wait, a day", (r) => r.ewt), none: (r) => whyNone(r.ewtWhy) },
     { ...minutesCol("Time on Muni, a day", (r) => r.ride), none: () => "Too few routed trips" },
   ];
@@ -97,15 +96,16 @@ ${cite("Satisfaction", "satisfaction", [SRC_SAT])}
 <h3 class="sec" id="commute">Commutes Within the City</h3>
 <h4 class="sub" id="commute-riders">${esc(ridersHead(F.commute, "commuters"))}</h4>
 <p>We route each transit commuter's 8 AM trip to work on Muni and the trip home, then read ${SRC_511} for those buses from ${esc(dayRange(F.cc.crowd.first, F.cc.crowd.last))}. Crowded is standing room or fuller; extra wait is how much longer riders wait than the timetable promises.</p>
-<figure class="muni-fig">${both((W) => columns(F.commute, riderCols("Transit commuters"), W, { label: "Transit commuters' Muni trips" }))}</figure>
+${districtMaps(F.commute, riderCols(), { label: "Transit commuters' Muni trips", who: "transit commuters" })}
 ${cite("Commuters' trips", "commute-riders", [SRC_CROWD, SRC_LODES])}
 <p class="key-line">Each neighborhood is on the <a href="${CROWD}">Who Rides Crowded Buses map</a>.</p>
 
 <h3 class="sec" id="school">Riding to High School</h3>
 <h4 class="sub" id="school-riders">${esc(ridersHead(F.school, "high schoolers"))}</h4>
 <p>SFUSD high schoolers whose fastest trip to school is on Muni, routed to the morning bell and home at the afternoon bell, with ${SRC_511} at those times. We don't have elementary and middle school riders' trips.</p>
-<figure class="muni-fig">${both((W) => columns(F.school, riderCols("High schoolers on Muni"), W, { label: "SFUSD high schoolers' Muni trips" }))}</figure>
+${districtMaps(F.school, riderCols(), { label: "SFUSD high schoolers' Muni trips", who: "high schoolers on Muni" })}
 ${cite("Students' trips", "school-riders", [SRC_CROWD, SRC_SFUSD])}
+${DISTRICT_MAPS_JS}
 `;
   return page({
     title: "Muni Performance Dashboard",

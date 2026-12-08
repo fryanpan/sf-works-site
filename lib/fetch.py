@@ -16,7 +16,7 @@ the rules live in one place:
     html = f.get(url, cache=False)       # always the network (a listing, a draft)
     text = pdf_text(f.get(pdf_url, binary=True))
 
-A source script with no Fetcher reads through read(), which retries a transient failure (HTTP 5xx or 429, a timeout,
+A source script with no Fetcher reads through read(), which retries a transient failure (HTTP 403, 429 or 5xx, a timeout,
 a dropped connection) with the same backoff, and hands the error it finally gives up on to upstream_failed():
 
     from lib.fetch import read, upstream_failed

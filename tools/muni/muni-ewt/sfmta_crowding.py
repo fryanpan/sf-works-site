@@ -59,7 +59,7 @@ def fetch():
     """Download the route CSV to the cache; keep the cached copy on a failed or short read. Returns True on success."""
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
     try:
-        # read() retries a transient failure (HTTP 5xx or 429, a timeout) after 5, 20 and 60 seconds: transtat
+        # read() retries a transient failure (HTTP 403, 429 or 5xx, a timeout) after 5, 20 and 60 seconds: transtat
         # answered one run's read with HTTP 500 and the next minute's with the full file.
         body = read(URL, headers={"User-Agent": "sf-works-pipeline"}, timeout=120)
     except Exception as e:  # noqa: BLE001

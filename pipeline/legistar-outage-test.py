@@ -125,7 +125,8 @@ n += 3
 # The 2026-12-08 case: the scraper's HTTPError carrying a 403 for the calendar listing keeps the mirror and exits 0.
 s = Session(2025, http_error(403))
 assert exits(lambda: bos.list_calendars(s, range(2025, 2027), done={})) == 0
-assert state()[bos.MARKER]["status"] == "failed"
+st = state()[bos.MARKER]
+assert st["status"] == "failed" and "403" in st["detail"], st
 n += 1
 
 # Any other error is still a failure that stops the run (exit 2), not a quiet stale copy.

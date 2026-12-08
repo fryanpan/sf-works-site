@@ -78,6 +78,13 @@ check(/place\(i\);\s*send\(i, 1400\)/.test(board), "the board's MapStory moves t
 check(["top-left", "top-right", "bottom-left", "bottom-right"].every((b) => board.includes(`.ms-box.at-${b}`)) && /\.ms\.is-narrow \.ms-box \{[^}]*top: auto; bottom: 12px/.test(board),
   "the board's four corners, with the narrow story's foot rule winning over them");
 
+// the Street Safety story, which has its own script, keeps the box from its map too
+const safety = fs.readFileSync(path.join(SITE, "src/safety-map/story.mjs"), "utf8");
+check(/var stateOf = function \(el\) \{ var st = JSON\.parse\(el\.getAttribute\("data-state"\)\); delete st\.box;/.test(safety), "the Street Safety story strips the box from its map's state");
+
+// the crowding map keeps its key and title off a box at the top, and lays its key out wide whenever the parent does
+check(/phone = !m\.cover && window\.matchMedia/.test(CROWDED_TRIPS_SCRIPT) && /html\.cc-story:not\(\.cc-wide\) \.cct-key/.test(CROWDED_TRIPS_CSS),
+  "a frame narrower than 761 px under a story laid out wide (the board's between 640 and 760) keeps its key in the corner");
 // the crowding map keeps its key and title off a box at the top
 check(/m\.cover/.test(CROWDED_TRIPS_SCRIPT) && /cc-key-low/.test(CROWDED_TRIPS_SCRIPT) && /html\.cc-story\.cc-key-low \.cct-key \{ top: auto; bottom: 12px; \}/.test(CROWDED_TRIPS_CSS),
   "the crowding map drops its key to the bottom right under a box at the top right");

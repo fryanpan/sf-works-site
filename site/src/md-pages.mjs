@@ -89,7 +89,6 @@ import { storyAssets } from "./safety-map/story.mjs";
 import { readVersions, versionDir, pageFileIn, versionLine, olderLine, longDate } from "./page-versions.mjs";
 import { draftTitle } from "./directory.mjs";
 import { sectionsOf, sectionNav, SECTIONED, SECTION_NAV_CSS } from "./section-nav.mjs";
-import { KIT_HEAD } from "./safety-map/index.mjs";
 
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const addFormats = addFormatsModule.default ?? addFormatsModule;
@@ -595,12 +594,12 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     const notesHTML = localImages(localDocs(references, p), p);
     assets = assets.concat(body.assets, notesHTML.assets);
     // A section of a part split into a page per section carries the part's
-    // section navigation (src/section-nav.mjs), with Web Awesome for its
-    // controls unless the page's head already loads it (only some maps' stories do).
+    // section navigation (src/section-nav.mjs). Its controls are Shoelace's,
+    // which the layout already loads for the breadcrumbs, so it adds no library.
     const nav = SECTIONED.some((a) => p.path.startsWith(`${a}/`)) ? sectionsOf(p, pagesBeside(p)) : null;
     const secNav = nav ? sectionNav(nav) : null;
     if (secNav) {
-      style = `${style.includes("webawesome.loader") ? "" : `${KIT_HEAD}\n`}${SECTION_NAV_CSS}\n${style}`;
+      style = `${SECTION_NAV_CSS}\n${style}`;
       scripts.push(secNav.script);
     }
     inner = `<h1>${esc(titleOf(p))}</h1>

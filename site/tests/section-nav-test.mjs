@@ -43,7 +43,7 @@ for (const [i, at] of EXPECTED.entries()) {
   const rail = d.querySelector("nav.sec-rail");
   assert.ok(rail, `${at}: has the section rail`);
   assert.deepEqual(hrefs(rail.querySelectorAll(".sec-list a")), EXPECTED, `${at}: the rail lists every section in order`);
-  assert.deepEqual(hrefs(d.querySelectorAll("wa-drawer.sec-drawer .sec-list a")), EXPECTED, `${at}: the phone drawer lists every section in order`);
+  assert.deepEqual(hrefs(d.querySelectorAll("sl-drawer.sec-drawer .sec-list a")), EXPECTED, `${at}: the phone drawer lists every section in order`);
   const current = [...rail.querySelectorAll('.sec-list a[aria-current="page"]')];
   assert.equal(current.length, 1, `${at}: one section is current`);
   assert.equal(current[0].getAttribute("href"), at, `${at}: the current section is this page`);
@@ -56,7 +56,7 @@ for (const [i, at] of EXPECTED.entries()) {
   const pager = d.querySelector("nav.sec-pager");
   assert.equal(pager.querySelector("a.prev").getAttribute("href"), prev, `${at}: Previous at the page end goes to ${prev}`);
   assert.equal(pager.querySelector("a.next")?.getAttribute("href") ?? null, next, `${at}: Next at the page end goes to ${next}`);
-  const railButtons = hrefs(rail.querySelectorAll(".pn wa-button"));
+  const railButtons = hrefs(rail.querySelectorAll(".pn sl-button"));
   assert.deepEqual(railButtons, next ? [prev, next] : [prev], `${at}: the rail's Previous / Next link either side`);
   const { prev: np, next: nn } = neighbours(sectionsOf(p, pages));
   assert.equal(np.href, prev);
@@ -77,11 +77,14 @@ for (const p of pages.filter((x) => x.path.startsWith(`${PART}/`) && typeof x.fr
   assert.equal(doc(renderPage(p, { feedbackOn: false })).querySelector("nav.sec-rail"), null, `${p.path}: no section rail`);
 }
 
-// Every section page loads Web Awesome exactly once, or the rail's Previous / Next and the phone drawer are inert
-// elements: a map story's head brings it for some maps only, so a story page must not count on it.
+// Every section page loads Shoelace, whose components the navigation uses, exactly once (the layout's, for the
+// breadcrumbs), or the rail's Previous / Next and the phone drawer are inert elements; and no second component
+// library, which put the story pages over the site's script budget.
 for (const at of EXPECTED) {
   const html = renderPage(pages.find((x) => x.path === at), { feedbackOn: false });
-  assert.equal((html.match(/webawesome\.loader\.js/g) || []).length, 1, `${at}: Web Awesome loads once`);
+  assert.equal((html.match(/shoelace-autoloader\.js/g) || []).length, 1, `${at}: Shoelace loads once`);
+  if (!/<sl-drawer/.test(html) || /<wa-(button|drawer|progress-bar)/.test(html)) assert.fail(`${at}: the navigation uses Shoelace's components`);
+  if (!/data-sec-nav/.test(html) || (!/MapStory|sm-story/.test(html) && /webawesome\.loader/.test(html))) assert.fail(`${at}: a section page without a story loads no Web Awesome`);
 }
 
 // The pages with a map story still draw it, with the navigation beside it.

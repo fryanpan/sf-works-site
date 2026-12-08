@@ -61,8 +61,8 @@ export const SECTION_NAV_CSS = `<style>
 .sec-rail .lbl { margin: 0 0 8px 10px; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .sec-rail .lbl a { color: inherit; text-decoration: none; }
 .sec-rail .lbl a:hover { color: var(--ink); text-decoration: underline; }
-.sec-rail wa-progress-bar, .sec-bar wa-progress-bar { --track-height: 3px; }
-.sec-rail wa-progress-bar { margin: 0 0 10px 10px; }
+.sec-rail sl-progress-bar, .sec-bar sl-progress-bar { --height: 3px; }
+.sec-rail sl-progress-bar { margin: 0 0 10px 10px; }
 .sec-list { list-style: none; margin: 0; padding: 0; }
 .sec-list li { margin: 0; }
 .sec-list a { display: flex; gap: 8px; padding: 6px 10px; border-left: 2px solid var(--rule); color: var(--muted); text-decoration: none; }
@@ -82,10 +82,10 @@ export const SECTION_NAV_CSS = `<style>
 .sec-bar .cur::part(base) { justify-content: flex-start; }
 .sec-bar .cur::part(label) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sec-bar .cur .n { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
-.sec-bar wa-progress-bar { position: absolute; left: 0; right: 0; bottom: -1px; --track-height: 2px; }
-wa-drawer.sec-drawer::part(body) { padding-top: 0; }
-wa-drawer.sec-drawer .sec-list a { padding: 12px 10px; font-size: 1rem; }
-wa-drawer.sec-drawer:not(:defined) { display: none; }
+.sec-bar sl-progress-bar { position: absolute; left: 0; right: 0; bottom: -1px; --height: 2px; }
+sl-drawer.sec-drawer::part(body) { padding-top: 0; }
+sl-drawer.sec-drawer .sec-list a { padding: 12px 10px; font-size: 1rem; }
+sl-drawer.sec-drawer:not(:defined) { display: none; }
 /* The end of the page: where to go next, below laptop width (the rail carries it on a laptop). */
 .sec-pager { display: flex; justify-content: space-between; gap: 12px; margin: 32px 0 8px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .sec-pager a { display: flex; flex-direction: column; max-width: 48%; text-decoration: none; color: var(--accent); font-weight: 600; }
@@ -138,23 +138,23 @@ export function sectionNav(nav) {
   const n = nav.sections.length;
   const partLabel = esc(label(nav.part));
   const cur = nav.sections[nav.index];
-  const prevBtn = (size) => `<wa-button size="small" appearance="outlined" href="${prev.href}"${size ? ' aria-label="Previous section"' : ""}>${size ? '<wa-icon name="chevron-left"></wa-icon>' : `<wa-icon slot="start" name="arrow-left"></wa-icon>Previous`}</wa-button>`;
+  const prevBtn = (size) => `<sl-button size="small" outline href="${prev.href}"${size ? ' aria-label="Previous section"' : ""}>${size ? '<sl-icon name="chevron-left"></sl-icon>' : `<sl-icon slot="prefix" name="arrow-left"></sl-icon>Previous`}</sl-button>`;
   const nextBtn = (size) => next
-    ? `<wa-button size="small" appearance="outlined" href="${next.href}"${size ? ' aria-label="Next section"' : ""}>${size ? '<wa-icon name="chevron-right"></wa-icon>' : `Next<wa-icon slot="end" name="arrow-right"></wa-icon>`}</wa-button>`
+    ? `<sl-button size="small" outline href="${next.href}"${size ? ' aria-label="Next section"' : ""}>${size ? '<sl-icon name="chevron-right"></sl-icon>' : `Next<sl-icon slot="suffix" name="arrow-right"></sl-icon>`}</sl-button>`
     : "";
   const top = `<nav class="sec-rail" aria-label="Sections of ${partLabel}" data-sec-nav data-index="${nav.index}" data-count="${n}">
 <p class="lbl"><a href="${nav.part.path}">${partLabel}</a> &middot; ${n} sections</p>
-<wa-progress-bar class="sec-prog" value="${Math.round((100 * nav.index) / n)}" label="How far through ${partLabel}"></wa-progress-bar>
+<sl-progress-bar class="sec-prog" value="${Math.round((100 * nav.index) / n)}" label="How far through ${partLabel}"></sl-progress-bar>
 ${list(nav)}
 <div class="pn">${prevBtn(false)}${nextBtn(false)}</div>
 </nav>
 <div class="sec-bar" role="navigation" aria-label="Sections of ${partLabel}">
-<wa-button class="cur" size="small" appearance="plain" data-open-sections with-caret><span class="n">${nav.index + 1}/${n}</span>${esc(label(cur))}</wa-button>
+<sl-button class="cur" size="small" variant="text" data-open-sections caret><span class="n">${nav.index + 1}/${n}</span>${esc(label(cur))}</sl-button>
 ${prevBtn(true)}${nextBtn(true)}
-<wa-progress-bar class="sec-prog" value="${Math.round((100 * nav.index) / n)}" label="How far through ${partLabel}"></wa-progress-bar>
+<sl-progress-bar class="sec-prog" value="${Math.round((100 * nav.index) / n)}" label="How far through ${partLabel}"></sl-progress-bar>
 </div>
-<wa-drawer class="sec-drawer" label="${partLabel} sections" placement="bottom" light-dismiss>
+<sl-drawer class="sec-drawer" label="${partLabel} sections" placement="bottom">
 ${list(nav)}
-</wa-drawer>`;
+</sl-drawer>`;
   return { top, script: SCRIPT };
 }

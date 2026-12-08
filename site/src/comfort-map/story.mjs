@@ -32,6 +32,7 @@
 // Figures: {{ map.<key> }} from comfortFigures() below, computed at build time from the data files the map serves
 // (site/data/comfort-map/), so a refresh that moves the data moves the sentence with it.
 
+import { frameStoryGlue, FRAME_STORY_CSS } from "../safety-map/frame-story.mjs";
 import fs from "node:fs";
 import nodePath from "node:path";
 import { DATA } from "../travel-maps.mjs";
@@ -161,63 +162,11 @@ export function comfortRead() {
   return m.data_updated || m.data_read;
 }
 
-// The story's frame and its glue. The glue sends each step's state to the frame's map, with the room the cards take
-// as camera padding: a column on the left on a wide screen, the bottom of the screen on a phone, and the key on top.
-const GLUE = `<script>
-(function () {
-  var phone = function () { return window.matchMedia("(max-width: 760px)").matches; };
-  document.querySelectorAll('.sm-story[data-story="comfort"]').forEach(function (box) {
-    var slot = box.querySelector(".cf-story-stage"), steps = [].slice.call(box.querySelectorAll(".sm-step"));
-    var frame = null, ready = false, active = 0;
-    // On a phone the step's card sits at the foot of the screen, so the map keeps everything above that card: its own
-    // height plus the 16px under it and a little air, rather than a fixed share that leaves a short card's map small.
-    function pad(i) {
-      var W = window.innerWidth, H = window.innerHeight;
-      var card = steps[i].querySelector(".sm-step-card"), ch = card ? card.getBoundingClientRect().height : H * 0.3;
-      return phone() ? { top: 76, right: 12, bottom: Math.round(Math.min(H * 0.5, ch + 28)), left: 12 }
-        : { top: 80, right: 24, bottom: 30, left: Math.max(16, W / 2 - 640) + 370 };
-    }
-    function send(i, duration) {
-      if (!ready) return;
-      frame.contentWindow.postMessage({ type: "sfworks:comfort-state", state: JSON.parse(steps[i].getAttribute("data-state")), pad: pad(i), duration: duration }, location.origin);
-    }
-    function make() {
-      if (frame) return;
-      frame = document.createElement("iframe");
-      frame.src = box.getAttribute("data-comfort");
-      frame.title = "Map of how comfortable streets feel, set by the step being read";
-      frame.setAttribute("tabindex", "-1");
-      frame.setAttribute("aria-hidden", "true");
-      slot.appendChild(frame);
-    }
-    window.addEventListener("message", function (e) {
-      if (!frame || e.source !== frame.contentWindow || !e.data) return;
-      if (e.data.type === "sfworks:comfort-ready") { ready = true; send(active, 0); }
-      // Once a step's map has drawn (for a screenshot to wait on).
-      if (e.data.type === "sfworks:comfort-idle") { box.sfShown = e.data.n; window.__ready = 2; }
-    });
-    function enter(i) {
-      active = i;
-      steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); });
-      send(i, 1400);
-    }
-    box.sfStep = enter;
-    steps[0].classList.add("is-active");   // the first card reads at full strength before the reader reaches its line
-    if (window.IntersectionObserver) new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) make(); }, { rootMargin: "100% 0px" }).observe(box);
-    else make();
-    if (!window.scrollama) { enter(0); return; }
-    // On a phone each card sits at the bottom of its full-screen box, so a box takes over as its top reaches the top of
-    // the screen, which is when its card comes up from the bottom. On a wider screen the card is in the middle of its
-    // box, and the box takes over a little past halfway.
-    var scroller = scrollama();
-    scroller.setup({ step: steps, offset: phone() ? 0.05 : 0.55 }).onStepEnter(function (r) { enter(r.index); });
-    var rz = null;
-    window.addEventListener("resize", function () { scroller.resize(); clearTimeout(rz); rz = setTimeout(function () { send(active, 0); }, 200); });
-  });
-})();
-</script>`;
+// The story's frame and its glue (src/safety-map/frame-story.mjs, shared with the convenience map's story).
+const GLUE = frameStoryGlue({ story: "comfort", stage: ".cf-story-stage", src: "data-comfort", title: "Map of how comfortable streets feel, set by the step being read",
+  state: "sfworks:comfort-state", ready: "sfworks:comfort-ready", idle: "sfworks:comfort-idle" });
 
-const CSS = `<style>
+const CSS = FRAME_STORY_CSS + `<style>
 .cf-story-stage { position: absolute; inset: 0; }
 .cf-story-stage iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
 </style>

@@ -74,6 +74,7 @@ import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above th
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
 from lib import paths  # noqa: E402
 import argparse
+import datetime as dt
 import collections
 import glob
 import json
@@ -508,41 +509,68 @@ _TURN_IX = {}
 
 
 def _turn_index(turns, lefts):
-    """{"T": {(arriving block, corner)} with a straight-through move, "L": {(arriving block, corner): [left shares]}},
-    built once per turns and lefts."""
+    """{"T": {(arriving block, corner): [blocks left straight through]}, "L": {(arriving block, corner): [(block turned
+    onto, left share)]}}, built once per turns and lefts."""
     key = (id(turns), id(lefts))
     if key not in _TURN_IX:
         _TURN_IX.clear()
-        T = {(a, q) for (a, q, _k), t in (turns or {}).items() if t == "T"}
+        T = collections.defaultdict(list)
+        for (a, q, k), t in (turns or {}).items():
+            if t == "T":
+                T[(a, q)].append(k)
         L = collections.defaultdict(list)
-        for (a, q, _k), x in (lefts or {}).items():
+        for (a, q, k), x in (lefts or {}).items():
             if x.get("share") is not None:
-                L[(a, q)].append(x["share"])
-        _TURN_IX[key] = {"T": T, "L": dict(L), "ref": (turns, lefts)}
+                L[(a, q)].append((k, x["share"]))
+        _TURN_IX[key] = {"T": dict(T), "L": dict(L), "ref": (turns, lefts)}
     return _TURN_IX[key]
 
 
-def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None):
+def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None, moves=None, blk=None):
     """The biking score of corner p, from the direction a rider comes (Bryan, 2026-12-06: "the score should be based
     on coming from a particular direction. So use the left turn rating if you can't go straight through"). Each ridden
     block arriving (legs: the blocks at p) takes the lowest share of riding straight across a street there, as the
     corner panel's rows give it; an arrival with no straight-through move (turn_moves() lists no "T" from it, as on
     the stem of a T) takes the lowest share of its left turns (left_turns()) instead. A crossing where the street
     crossed stops scores comfort.CAR_FREE_BIKE_SHARE (81%), the ceiling on every biking share: about 20% of people
-    won't bike at all, so no crossing beats a car-free street (Bryan, 2026-12-06). The trip layer charges such a
-    crossing nothing, which comes to the same, since a trip's score is its lowest element and every block it rides is
-    held to the same 81%. The corner is the lowest over its arrivals; None where none is scored."""
+    won't bike at all, so no crossing beats a car-free street (Bryan, 2026-12-06).
+
+    A move is never scored above the blocks it rides, arriving and leaving (bike_block_share()): a stop sign on the
+    street crossed takes away the crossing, not the traffic on the street ridden. Riding along Mission Street past a
+    stop-controlled alley had scored 81% beside Mission's own 25% (Bryan, 2026-12-07: "Why are so many intersections
+    81% comfortable biking when they're on streets with cars?"). So only a corner where car-free streets meet reaches
+    81%. The trip layer charges a crossing of a stopped street nothing, which comes to the same, since a trip's score is
+    its lowest element and it rides those blocks.
+
+    Nor does the corner score above any ridden block at it (Bryan, 2026-12-07: "is there still a bug at a few places? I see
+    81% still at Howard and Washburn"): an arrival whose only move is uncharged, as a right turn out of an alley onto
+    Howard's protected lane, put no move in the minimum, and the corner read Howard's 81% beside Washburn's 41%.
+
+    The corner is the lowest over its moves and its ridden blocks; None where no move is scored. moves, when given, is filled with each scored
+    move's share, {(arriving block, leaving block): share}; blk caches block shares between calls on one network."""
     if str(ROOT / "lib") not in sys.path:
         sys.path.insert(0, str(ROOT / "lib"))
     import comfort
     ix = _turn_index(turns, lefts)
-    best = None
+    blk = {} if blk is None else blk
+
+    def ride(i):
+        if i not in ridden_ix or net.walk_role[i]:
+            return None
+        if i not in blk:
+            blk[i] = net.bike_block_share(i)
+        return blk[i]
+    best, low = None, None
     for j in legs:
         if j not in ridden_ix or net.walk_role[j]:
             continue
-        through = turns is None or (j, p) in ix["T"]
-        vals = []
-        if through:
+        sj = ride(j)
+        if sj is not None:
+            low = sj if low is None else min(low, sj)
+        outs = None if turns is None else ix["T"].get((j, p))
+        vals = []   # [(leaving block or None, share)]
+        if turns is None or outs:
+            cross = []
             groups = collections.defaultdict(list)
             for k in legs:
                 if k != j and B["name"][k] != B["name"][j]:
@@ -553,11 +581,20 @@ def bike_crossing_min(B, net, legs, p, ridden_ix, turns=None, lefts=None):
                 if sh is None and x.get("control") == "stop":
                     sh = comfort.CAR_FREE_BIKE_SHARE
                 if sh is not None:
-                    vals.append(sh)
+                    cross.append(sh)
+            if cross:
+                vals = [(i, min(cross)) for i in (outs or [None])]
         else:
             vals = ix["L"].get((j, p), [])
-        if vals:
-            best = min(vals) if best is None else min(best, min(vals))
+        for i, sh in vals:
+            for s_ in (sj, None if i is None else ride(i)):
+                if s_ is not None:
+                    sh = min(sh, s_)
+            if moves is not None and i is not None:
+                moves[(j, i)] = sh
+            best = sh if best is None else min(best, sh)
+    if best is not None and low is not None:
+        best = min(best, low)
     return best
 
 
@@ -584,8 +621,9 @@ def period_scores(S, RT, comfort, net, turns, ridden_ix, corner_nodes):
         at[net.B["a"][k]].append(k)
         at[net.B["b"][k]].append(k)
     lefts = {key: x for key, x in RT.left_turns(S, net, turns).items() if key[0] in ridden_ix and key[2] in ridden_ix}
+    blk = {}
     for p in corner_nodes:
-        v = bike_crossing_min(net.B, net, at[p], p, ridden_ix, turns, lefts)
+        v = bike_crossing_min(net.B, net, at[p], p, ridden_ix, turns, lefts, blk=blk)
         if v is not None:
             cb[p] = v
     return {"walk": walk, "bike": bike, "vph": vph, "mph": mph,
@@ -702,15 +740,24 @@ def build(use_mapillary=True, factors_only=False):
     # bikeway data shows a lane both ways), between ridden blocks, as the bike graph rides them.
     turns = RT.turn_moves(S, cnet)
     ridden_ix = {i for i in range(nb) if cnet.score(i, "bike") is not None and B["a"][i] != B["b"][i]}
-    bike_moves = {key: s for key, s in RT.crossing_shares(S, cnet, "bike").items()
-                  if key in turns and key[0] in ridden_ix and key[2] in ridden_ix}
     # Lefts: the share the trip layer charges them (residents-travel.py left_turns(), lib/bike_turns.py). An arrival
     # with no straight-through move is scored on its lefts (bike_crossing_min()); meta.json checks them against ODOT.
     lefts = {key: x for key, x in RT.left_turns(S, cnet, turns).items() if key[0] in ridden_ix and key[2] in ridden_ix}
+    blk0, corner_moves = {}, {}
     for p in at:
-        v = bike_crossing_min(B, cnet, at[p], p, ridden_ix, turns, lefts)
+        corner_moves[p] = {}
+        v = bike_crossing_min(B, cnet, at[p], p, ridden_ix, turns, lefts, moves=corner_moves[p], blk=blk0)
         if v is not None:
             corner_min["bike"][p] = v
+    ix_t = _turn_index(turns, lefts)["T"]
+
+    def street_cap(j, p):
+        """The lowest biking share over block j and the blocks it rides straight on to at p (bike_crossing_min())."""
+        if j not in ridden_ix or cnet.walk_role[j]:
+            return None
+        v = [blk0.get(j, cnet.bike_block_share(j))]
+        v += [cnet.bike_block_share(i) for i in ix_t.get((j, p), []) if i in ridden_ix and not cnet.walk_role[i]]
+        return min(v)
     moves_at, left_rows = {}, {}
     corners = []   # [node, walk per mille or None, bike per mille or None, state]
     corner_details = {}
@@ -730,6 +777,16 @@ def build(use_mapillary=True, factors_only=False):
                     if m == "bike" and cnet.walk_role[j]:
                         continue
                     row[m] = cnet.crossing(m, j, p, tuple(g))
+                if row.get("bike") is not None:
+                    # as the corner scores it: a stopped street crossed at the car-free 81%, and never above the
+                    # street ridden (street_share where that holds it down)
+                    x = dict(row["bike"])
+                    if x.get("share") is None and x.get("control") == "stop":
+                        x["share"] = comfort.CAR_FREE_BIKE_SHARE
+                    cap = street_cap(j, p)
+                    if x.get("share") is not None and cap is not None and cap < x["share"]:
+                        x["share"], x["street_share"] = cap, cap
+                    row["bike"] = x
                 lanes, v, vsrc = cnet.crossed_volume(tuple(g))
                 lim = max(B["mph"][k] for k in g)
                 tl = [walk_legs.get(p, {}).get(k) for k in at[p] if B["name"][k] == gname]
@@ -765,7 +822,7 @@ def build(use_mapillary=True, factors_only=False):
         art = int(any(cnet.arterial(k) for k in at[p]))
         corners.append([p, pct(corner_min["walk"].get(p)), pct(corner_min["bike"].get(p)), ["open", "signal", "stop"].index(state), why[0], why[1], art])
         corner_details[p] = rows
-        moves_at[p] = bike_moves_at(B, at[p], p, turns, bike_moves, lefts, ridden_ix)
+        moves_at[p] = bike_moves_at(B, at[p], p, turns, corner_moves[p], ridden_ix)
         left_rows[p] = left_rows_at(B, at[p], p, lefts)
 
     # ---- every other time of day: the same scoring on that period's network ----
@@ -909,11 +966,12 @@ def build(use_mapillary=True, factors_only=False):
             "_tod": {"tp": tp, "vph0": [None if cnet0.walk_role[i] else cnet0.mot(i) for i in range(nb)]}}
 
 
-def bike_moves_at(B, here, p, turns, bike_moves, lefts, ridden_ix):
+def bike_moves_at(B, here, p, turns, scored, ridden_ix):
     """Every legal riding move through corner p as [arriving block, leaving block, kind 0 through / 1 left / 2 right /
     3 U-turn, share per mille]: kinds from residents-travel.py turn_moves() (SFCTA BikeRouter's angle rule), which
-    lists no move riding a one-way against traffic. The share is what the trip layer charges: a left its left-turn
-    share (left_turns()); a through move crossing_shares()' share, -1 where it sets none; -2 a right turn or a U-turn,
+    lists no move riding a one-way against traffic. The share is the move's in the corner's score (bike_crossing_min():
+    a through move's crossing, or a left from an arrival with no through move, never above the blocks it rides), so
+    the corner is the lowest of them; -1 a through move or left the score doesn't count; -2 a right turn or a U-turn,
     which the trip layer charges nothing at the corner."""
     legs = [k for k in here if k in ridden_ix]
     out = []
@@ -922,13 +980,11 @@ def bike_moves_at(B, here, p, turns, bike_moves, lefts, ridden_ix):
             t = turns.get((j, p, i))
             if i == j or t is None:
                 continue
-            if t == "L":
-                out.append([j, i, 1, pct(lefts[(j, p, i)]["share"])])
+            if t in ("L", "T"):
+                s = scored.get((j, i))
+                out.append([j, i, 1 if t == "L" else 0, -1 if s is None else pct(s)])
             elif t == "U":
                 out.append([j, i, 3, -2])
-            elif t == "T":
-                s = bike_moves.get((j, p, i))
-                out.append([j, i, 0, -1 if s is None else pct(s)])
             else:
                 out.append([j, i, 2, -2])
     return out
@@ -1186,7 +1242,8 @@ def news_twin(p, people):
 
 def merge_injuries(L, M, from_date):
     """The injured people from from_date, one dict each: lon, lat, lv (0 killed / 1 severe / 2 other visible /
-    3 complaint of pain), u (the road user's label), d (date) and at (1 at an intersection), sorted, and the counts
+    3 complaint of pain), u (the road user's label), d (date), at (1 at an intersection), hr (the crash's hour, 0 to 23,
+    -1 unknown) and dw (its date's weekday, 0 Monday to 6 Sunday), sorted, and the counts
     checks() compares. scripts/comfort-map-story-figures.py in sf-works reads the same rows through this function.
 
     L is light-injuries.json (every police-reported person, with no 2022 to 2024 severe or fatal rows); M is the Street
@@ -1197,7 +1254,9 @@ def merge_injuries(L, M, from_date):
     police coded as severe, the level 1 row of the same case and road user. Without this the comfort map drew
     those deaths as severe injuries, or not at all, while the Street Safety map drew them as deaths."""
     F = L["fields"]
-    ix = {k: F.index(k) for k in ("lon", "lat", "date", "level", "user", "case", "at_intersection")}
+    ix = {k: F.index(k) for k in ("lon", "lat", "date", "hour", "level", "user", "case", "at_intersection")}
+    hour = lambda h: h if isinstance(h, int) and 0 <= h <= 23 else -1   # noqa: E731
+    dow = lambda d: dt.date.fromisoformat(d[:10]).weekday()   # noqa: E731
     users = L["users"]
     carded = [p for p in M["people"] if p.get("c") and p.get("d", "") >= from_date]
     carded = [p for p in carded if not news_twin(p, carded)]
@@ -1225,24 +1284,27 @@ def merge_injuries(L, M, from_date):
             no_xy[lu(p)] += 1
             continue
         rows.append(dict(lon=p[ix["lon"]], lat=p[ix["lat"]], lv=int(p[ix["level"]]), u=lu(p), d=p[ix["date"]],
-                         at=1 if p[ix["at_intersection"]] == 1 else 0))
+                         at=1 if p[ix["at_intersection"]] == 1 else 0, hr=hour(p[ix["hour"]]), dw=dow(p[ix["date"]])))
     for p in carded:
         at = p.get("at") if p.get("at") in (0, 1) else at_of.get(id(p))
-        rows.append(dict(lon=p["c"][0], lat=p["c"][1], lv=0 if p.get("k") else 1, u=p.get("u"), d=p["d"], at=1 if at == 1 else 0))
-    rows.sort(key=lambda r: (r["lon"], r["lat"], r["lv"], r["u"] or "", r["d"], r["at"]))
+        rows.append(dict(lon=p["c"][0], lat=p["c"][1], lv=0 if p.get("k") else 1, u=p.get("u"), d=p["d"], at=1 if at == 1 else 0,
+                         hr=hour(p.get("h")), dw=dow(p["d"])))
+    rows.sort(key=lambda r: (r["lon"], r["lat"], r["lv"], r["u"] or "", r["d"], r["at"], r["hr"]))
     return rows, {"unplaced_light": sum(no_xy.values()), "carded": len(carded), "light_replaced": len(gone), "no_xy": dict(no_xy)}
 
 
 def injuries():
     """People injured from FROM_DATE: [lon, lat, level 0 killed / 1 severe / 2 other visible / 3 complaint of pain,
-    road user 0 walking / 1 biking / 2 other], the Street Safety map's carded people and light-injuries.json's rest
-    (merge_injuries())."""
+    road user 0 walking / 1 biking / 2 other, hour 0 to 23 or -1, weekday 0 Monday to 6 Sunday], the Street Safety
+    map's carded people and light-injuries.json's rest (merge_injuries()). The hour and weekday let the page show the
+    injuries of the time of day picked (Bryan, 2026-12-06: "Injuries should respond to time of day too")."""
     L = read(LIGHT)
     user = lambda u: 0 if u == "Walking" else 1 if u == "Biking" else 2   # noqa: E731
     merged, n = merge_injuries(L, read(SAFETY), FROM_DATE)
-    rows = sorted((r["lon"], r["lat"], r["lv"], user(r["u"])) for r in merged)
+    rows = sorted((r["lon"], r["lat"], r["lv"], user(r["u"]), r["hr"], r["dw"]) for r in merged)
     lv = collections.Counter(r[2] for r in rows)
     return dict({k: n[k] for k in ("unplaced_light", "carded", "light_replaced")}, pts=enc_points([(r[0], r[1]) for r in rows]), level=[r[2] for r in rows], user=[r[3] for r in rows],
+                hr=[r[4] for r in rows], dw=[r[5] for r in rows],
                 to=L["newest_row"], count=len(rows), by_level=[lv[k] for k in range(4)],
                 source="DataSF nwes-mmgh and dau3-4s8f, via the Street Safety map's reads " + L["sources"]["nwes-mmgh"],
                 **{"from": FROM_DATE})
@@ -1285,7 +1347,20 @@ def checks(d):
         bad.append("only %d corners scored for walking" % c["corners_walk_scored"])
     if c["hin_lines"] < 100:
         bad.append("only %d HIN lines" % c["hin_lines"])
+    return bad + injury_checks(d)
+
+
+def injury_checks(d):
+    """The injuries against their sources' count, and every point with an hour (0 to 23, or -1) and a weekday."""
+    bad = []
     inj = d["context"]["injuries"]
+    n = inj["count"]
+    if len(inj.get("hr", [])) != n or len(inj.get("dw", [])) != n:
+        bad.append("injuries: %d points but %d hours and %d weekdays" % (n, len(inj.get("hr", [])), len(inj.get("dw", []))))
+    elif any(not -1 <= h <= 23 for h in inj["hr"]) or any(not 0 <= w <= 6 for w in inj["dw"]):
+        bad.append("injuries: an hour outside -1..23 or a weekday outside 0..6")
+    elif sum(h >= 0 for h in inj["hr"]) < 0.99 * n:
+        bad.append("injuries: under 99%% with an hour (%d of %d)" % (sum(h >= 0 for h in inj["hr"]), n))
     L = read(LIGHT)
     want = sum(v for k, v in L["by_level_year"].items() if k.split("/")[1] >= FROM_DATE[:4]) - inj["unplaced_light"]
     # the carded people (the 2022-2024 severe and fatal, absent from by_level_year, and the deaths from 2025 on) come
@@ -1327,7 +1402,13 @@ def districts():
     ds = sorted(([int(x["district"]), x["coords"]] for x in S["districts"]), key=lambda r: r[0])
     if [r[0] for r in ds] != list(range(1, 12)):
         raise SystemExit("CHECK FAILED: supervisor districts are not 1 to 11: %s" % [r[0] for r in ds])
-    return {"d": ds, "source": S["source"], "dataset": S["dataset"], "read": S["read"]}
+    # SF's 41 Analysis Neighborhoods, as the Street Safety map's area filter draws them (its map.json hoods), so the
+    # focus control offers neighborhoods too (Bryan, 2026-12-06: "Make this also allow for neighborhood selection")
+    hs = sorted(([h["name"], h["geom"]["coordinates"]] for h in read(SAFETY)["hoods"]), key=lambda r: r[0])
+    if len(hs) != 41:
+        raise SystemExit("CHECK FAILED: %d analysis neighborhoods, not 41" % len(hs))
+    return {"d": ds, "h": hs, "source": S["source"], "dataset": S["dataset"], "read": S["read"],
+            "h_source": "SF Analysis Neighborhoods, via the Street Safety map's site/data/street-safety/map.json"}
 
 
 def write_districts():
@@ -1362,12 +1443,29 @@ def load_written():
     return d
 
 
+def write_injuries():
+    """context.json with its injuries rebuilt (injuries()) and every other key kept, after the injury checks pass."""
+    from lib.stable import write_json
+    ctx = read(OUT / "context.json")
+    ctx["injuries"] = injuries()
+    d = {"context": ctx}
+    bad = injury_checks(d)
+    for b in bad:
+        print("CHECK FAILED:", b, file=sys.stderr)
+    if bad:
+        sys.exit(1)
+    write_json(str(OUT / "context.json"), ctx, separators=(",", ":"), sort_keys=True)
+    print("wrote %s: %d injuries" % (OUT / "context.json", ctx["injuries"]["count"]), file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--no-mapillary", action="store_true", help="skip the Mapillary coverage tiles")
     ap.add_argument("--html", action="store_true", help="rewrite index.html from the template, and districts.json, only")
     ap.add_argument("--site", action="store_true", help="write to site/data/comfort-map/ for the draft page")
+    ap.add_argument("--injuries", action="store_true",
+                    help="rewrite the injuries in context.json only, from their sources, leaving every other output as it is")
     ap.add_argument("--factors", action="store_true",
                     help="write every period's traffic and speed factors (data/extract/traffic-periods/) only")
     a = ap.parse_args()
@@ -1379,6 +1477,8 @@ def main():
     if a.html:
         write_districts()
         return write_html()
+    if a.injuries:
+        return write_injuries()
     d = load_written() if a.check else build(not a.no_mapillary)
     bad = checks(d)
     for b in bad:

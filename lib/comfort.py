@@ -62,7 +62,8 @@ SHARED STREETS. load() turns this on (simple=True). Bryan, 2026-12-04 (docs/deci
   Shared streets (shared_share()): one smooth curve on Jensen's utility for riding in the drive lane, from 42% on quiet
   streets (UC Davis's ratings reweighted to SF adults, QUIET_ANCHOR) falling with traffic and speed toward and past
   EMC's 24% (SHARED_A, SHARED_B = BIKE_SLOPE). Separated lanes, paint and Slow Streets keep Jensen's ranking within
-  their EMC level, on the same flatter slope.
+  their EMC level, on the same flatter slope. A painted direction never scores below the shared curve on the same
+  traffic and speed (PAINT NEVER LOWERS A BLOCK, painted_share()).
   Uncounted blocks (expected_share()): a block with no traffic figure, and a crossed street with none, takes the mean
   of its shares over the measured per-lane volumes of its centerline class (VOLUME_QUANTILES quantiles), not its share
   at the class median, so a residential street with no count reads as the average counted residential street of its
@@ -318,6 +319,25 @@ def bike_type(facility, arterial, slow):
 def bike_type_share(u, btype, level="ls", shifts=None):
     """Share comfortable for Jensen utility u on a block of type btype, on BIKE_SLOPE."""
     return share(BIKE_ALPHA, BIKE_SLOPE * u + (shifts or BIKE_TYPE_SHIFT)[btype], level)
+
+
+def shared_curve(u_drive):
+    """The shared-street curve on Jensen's utility for riding in the drive lane (SHARED_A, SHARED_B)."""
+    return logistic(SHARED_A + SHARED_B * u_drive)
+
+
+# PAINT NEVER LOWERS A BLOCK, the Slow Street guard's principle (direction_share()) applied to paint: a painted
+# direction, plain or arterial, scores max(its type's share, the shared curve on the same traffic and speed). EMC puts
+# arterial paint and sharing the lane both at 24%, but the shared curve is anchored to UC Davis's quiet streets at 42%
+# (QUIET_ANCHOR), so on one slope (BIKE_SLOPE) arterial paint's level sits below the shared curve on every input; the
+# floor keeps adding a painted lane from ever reading as a loss. Lead agent, 2026-12-08, row 3 of the Part 1 model plan.
+PAINT_TYPES = ("paint", "paint_busy")
+
+
+def painted_share(btype, u_lane, u_drive, level="ls", shifts=None):
+    """A painted direction's share: its type's on its own utility, never below shared_curve() on the drive-lane
+    utility at the same traffic and speed (PAINT NEVER LOWERS A BLOCK)."""
+    return max(bike_type_share(u_lane, btype, level, shifts), shared_curve(u_drive))
 
 
 def direction_share(btype, u, u_slow=None, level="ls", shifts=None):
@@ -697,6 +717,8 @@ class ComfortNetwork:
             u = bike_segment_utility(mot, spd, f, lane, self.d)
             if t == "shared" and self.simple:
                 u = self.shared_utility(i)
+            elif t in PAINT_TYPES and self.simple:   # PAINT NEVER LOWERS A BLOCK: floored at the shared curve
+                u = self.type_utility(t, painted_share(t, u, self.shared_drive_utility(i), self.level, self.shifts))
             u_slow = bike_segment_utility(mot, spd, None, lane, self.d) if slow and f is not None else None
             out.append((w, t, u, u_slow))
         return out
@@ -710,14 +732,21 @@ class ComfortNetwork:
         """A shared-lane direction's share: the shared curve (SHARED_A, SHARED_B) on Jensen's utility for riding in
         the drive lane at the block's traffic and speed on this network (docstring, SIMPLIFIED CORNERS AND SHARED
         STREETS). It runs smoothly with volume and speed: no step at any traffic line."""
-        u = bike_segment_utility(self.mot(i), self.speed_kmh(i), None, 0, self.d)
-        return logistic(SHARED_A + SHARED_B * u)
+        return shared_curve(self.shared_drive_utility(i))
+
+    def shared_drive_utility(self, i):
+        """Jensen's utility for riding in the drive lane at block i's traffic and speed, the shared curve's input."""
+        return bike_segment_utility(self.mot(i), self.speed_kmh(i), None, 0, self.d)
+
+    def type_utility(self, btype, s):
+        """The utility that, with btype's shift on BIKE_SLOPE, gives share s (the inverse of bike_type_share())."""
+        s = min(max(s, 1e-6), 1 - 1e-6)
+        return (math.log(s / (1 - s)) - BIKE_ALPHA["ls"] - self.shifts[btype]) / BIKE_SLOPE
 
     def shared_utility(self, i):
         """The utility that, with the shared type's shift, gives shared_share(): so every caller of bike_parts() and
         direction_share() reads the table's share."""
-        s = min(max(self.shared_share(i), 1e-6), 1 - 1e-6)
-        return (math.log(s / (1 - s)) - BIKE_ALPHA["ls"] - self.shifts["shared"]) / BIKE_SLOPE
+        return self.type_utility("shared", self.shared_share(i))
 
     def car_free_utility(self):
         """The utility that, with the rigid type's shift, gives CAR_FREE_BIKE_SHARE, as shared_utility() does."""

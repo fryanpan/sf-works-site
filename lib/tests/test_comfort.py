@@ -428,9 +428,25 @@ class OneSlope(unittest.TestCase):
             ud = C.bike_segment_utility(mot, spd, None, lane)
             shared_map = C.logistic(C.SHARED_A + C.SHARED_B * ud)          # the map's shared curve (simple=True)
             shared_fit = C.bike_type_share(ud, "shared")                     # the fit's shared type (simple=False)
-            paint = C.bike_type_share(C.bike_segment_utility(mot, spd, "lane", lane), "paint")
-            self.assertGreaterEqual(paint, shared_map, (mot, spd, lane))
-            self.assertGreaterEqual(paint, shared_fit, (mot, spd, lane))
+            ul = C.bike_segment_utility(mot, spd, "lane", lane)
+            for t in ("paint", "paint_busy"):   # plain and arterial paint, floored at the shared curve
+                paint = C.painted_share(t, ul, ud)
+                self.assertGreaterEqual(paint, shared_map, (t, mot, spd, lane))
+                self.assertGreaterEqual(paint, shared_fit, (t, mot, spd, lane))
+                self.assertGreaterEqual(paint, C.bike_type_share(ul, t), (t, mot, spd, lane))
+
+    def test_painted_block_never_below_shared(self):
+        # on the network: an arterial block (class 3, 4 lanes, 900 an hour) with a painted lane each way scores the
+        # better of arterial paint and the shared curve, never less than the same block with no lane
+        t = toy()
+        bike = {"3": {"m": {"2b": 2 * 400 / 5280}}}
+        net = C.ComfortNetwork(t.B, t.inputs, t.vol, bike, simple=True)
+        self.assertEqual([x for _, _, x in net.bike_types(2)], ["paint_busy"])
+        bare = C.ComfortNetwork(t.B, t.inputs, t.vol, {}, simple=True)
+        ul = C.bike_segment_utility(net.mot(2), net.speed_kmh(2), "lane", 1)
+        want = max(C.bike_type_share(ul, "paint_busy"), C.shared_curve(net.shared_drive_utility(2)))
+        self.assertAlmostEqual(net.bike_block_share(2), want, places=9)
+        self.assertGreaterEqual(net.bike_block_share(2), bare.bike_block_share(2) - 1e-12)
 
     def test_separated_at_or_above_paint(self):
         for mot, spd, lane in self.GRID:

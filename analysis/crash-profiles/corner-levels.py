@@ -9,12 +9,13 @@ How it is set (lib/comfort.py docstring, SIMPLIFIED CORNERS AND SHARED STREETS):
 
 SHARED_A (shared_curve()). P = logistic(SHARED_A + SHARED_B x U), U Jensen's 2007 utility for riding in the drive
 lane on the block's traffic and speed, every uncounted block averaged over its class's volumes as the network scores
-it. SHARED_B is 1, Jensen's own slope, so traffic and speed move a shared street by as much as his raters said they
-do. SHARED_A is the one shift that puts the length-weighted mean over the quiet set (shared directions posted 25 mph or
+it. SHARED_B is comfort.BIKE_SLOPE, the slope every bike type takes (0.41 of Jensen's, fitted on UC Davis's videos;
+lib/comfort.py at BIKE_SLOPE), so traffic and speed move a shared street by as much as a UC Davis campus panel
+rating Bay Area videos, reweighted to SF adults, said they do. SHARED_A is the one shift that puts the length-weighted mean over the quiet set (shared directions posted 25 mph or
 less, two or three lanes, one a direction, under comfort.QUIET_SET_VPH at the class median) at comfort.QUIET_ANCHOR
 (UC Davis's quiet streets, raters reweighted to SF adults, 42%). The summary prints where the curve then crosses EMC's
 24% for sharing the lane, and the mean over every shared direction. Holding that mean at 24% as well would need a
-slope many times Jensen's, at which speed alone swings a quiet block from near 100% to near 0 between 20 and 30 mph,
+slope many times BIKE_SLOPE, at which speed alone swings a quiet block from near 100% to near 0 between 20 and 30 mph,
 because most shared miles are the quiet residential blocks the first anchor sets [inference — mine]. So the second
 anchor is read as the level the curve falls toward as traffic rises, not as a mean.
 
@@ -58,7 +59,7 @@ def shared_slots(net):
 
 
 def shared_curve(net):
-    """(SHARED_A, summary): the shift on Jensen's slope (SHARED_B) that puts the quiet set at QUIET_ANCHOR (module
+    """(SHARED_A, summary): the shift on BIKE_SLOPE (SHARED_B) that puts the quiet set at QUIET_ANCHOR (module
     docstring)."""
     slots = shared_slots(net)
     b = comfort.SHARED_B

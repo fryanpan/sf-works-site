@@ -45,8 +45,9 @@ class 5, read as the regular painted lane. A Slow Street with a lane takes the b
 painting one never lowers it. A Class I path stands in for a rigid barrier
 because both keep cars out of the lane [inference — mine]; the rigid level is fitted on Class IV blocks, as they would
 read with a barrier, so a fix that hardens a flex-post lane moves it from 74% to 80% on average. Within a type a block
-is P = logistic(alpha_ls + U + BIKE_TYPE_SHIFT[type]), with U Jensen's utility on the block's own volume, speed and
-lanes, and the shift the value (to 0.01) that makes the type's length-weighted mean over SF's ridden blocks equal
+is P = logistic(alpha_ls + BIKE_SLOPE x U + BIKE_TYPE_SHIFT[type]), with U Jensen's utility on the block's own
+volume, speed and lanes, BIKE_SLOPE the rate UC Davis's panel's comfort falls with U (0.41 of Jensen's; below), and the
+shift the value (to 0.01) that makes the type's length-weighted mean over SF's ridden blocks equal
 EMC's share (analysis/crash-profiles/comfort-check.py --fit). The shifts are fixed constants, not refit per run, so a
 fix that changes a street's traffic or facility is scored on today's scale.
 One shift for every type, BIKE_CUTOFF_SHIFT, is the comparison the check prints. It reproduces the three pictures it
@@ -59,8 +60,9 @@ reads walking shares (walking counts by time only, 2026-12-08).
 SHARED STREETS. load() turns this on (simple=True). Bryan, 2026-12-04 (docs/decisions/street-safety.md in sf-works,
 "Comfort scores go continuous"): no score steps at a traffic line.
   Shared streets (shared_share()): one smooth curve on Jensen's utility for riding in the drive lane, from 42% on quiet
-  streets (UC Davis's ratings reweighted to SF adults, QUIET_ANCHOR) falling with traffic and speed toward and past EMC's 24% (SHARED_A, SHARED_B). Separated lanes, paint and
-  Slow Streets keep Jensen's ranking within their EMC level.
+  streets (UC Davis's ratings reweighted to SF adults, QUIET_ANCHOR) falling with traffic and speed toward and past
+  EMC's 24% (SHARED_A, SHARED_B = BIKE_SLOPE). Separated lanes, paint and Slow Streets keep Jensen's ranking within
+  their EMC level, on the same flatter slope.
   Uncounted blocks (expected_share()): a block with no traffic figure, and a crossed street with none, takes the mean
   of its shares over the measured per-lane volumes of its centerline class (VOLUME_QUANTILES quantiles), not its share
   at the class median, so a residential street with no count reads as the average counted residential street of its
@@ -223,9 +225,20 @@ OCCUPANCY = 0.86             # SFMTA RPP Evaluation, Table 3, pp. 22-23, weekday
 OCCUPANCY_RANGE = (0.60, 0.95)
 
 SNAP = 0.1
-# Fitted 2026-12-01 by comfort-check.py --fit: each type's mean over SF's ridden blocks equals EMC's share
-# (docstring, CALIBRATED TO SF). Refit when riding in traffic dropped the four-lane term (bike_segment_utility()).
-BIKE_TYPE_SHIFT = {"flex": -3.22, "rigid": -2.82, "paint": -2.94, "paint_busy": -3.37, "slow": -1.86, "shared": -2.12}
+# BIKE_SLOPE: how fast comfort falls with Jensen's utility U, as a fraction of Jensen's own rate, for every bike type
+# (shared, paint, paint_busy, slow, flex, rigid): P = logistic(alpha_ls + BIKE_SLOPE x U + BIKE_TYPE_SHIFT[type]).
+# Fitted on UC Davis's video ratings (Fitch, Carlen and Handy 2020, doi 10.25338/B8KG77): a UC Davis campus panel
+# rating Bay Area videos, reweighted to SF adults, rates the 12 videos with no bike lane as falling with U at 0.409
+# times Jensen's rate (0.392 on the 9 urban ones), with Jensen's slope of 1 about 4.3 standard errors away
+# (sf-works research/notes/model-validation-2026-12/2026-12-08-shared-street-slope-check.md, scripts/
+# ucdavis-shared-slope-check.py). The bike-lane videos give 0.48 (13 videos) to 0.53 (8 plain lanes), on class
+# readings of their traffic only, so the flatter slope holds with a lane too and applies to every type, not shared
+# streets alone: one slope keeps the facility order on any inputs (a painted lane never scores under a shared street
+# with the same traffic), which a flatter shared slope alone breaks above about 1,000 an hour.
+BIKE_SLOPE = 0.41
+# Fitted 2026-12-08 by comfort-check.py --fit at BIKE_SLOPE: each type's mean over SF's ridden blocks equals EMC's
+# share (docstring, CALIBRATED TO SF).
+BIKE_TYPE_SHIFT = {"flex": -1.63, "rigid": -0.97, "paint": -2.05, "paint_busy": -2.95, "slow": -1.56, "shared": -2.44}
 EMC_SHARE = {"flex": 0.74, "rigid": 0.80, "paint": 0.53, "paint_busy": 0.24, "slow": 0.55, "shared": 0.24}
 # The comparison: one shift for every type, fitted to flex posts, rigid barrier and busy-street paint alone.
 BIKE_CUTOFF_SHIFT = -3.15
@@ -254,7 +267,7 @@ def bike_cap(s):
 # changed street is scored on today's scale.
 # Shared streets: one curve for every shared-lane direction, P = logistic(SHARED_A + SHARED_B x U), with U Jensen's
 # 2007 utility for riding in the drive lane (bike_segment_utility(mot, speed, None)) on the block's traffic and speed.
-# SHARED_B is 1, Jensen's own slope; SHARED_A puts the length-weighted mean over SF's quiet set (shared directions
+# SHARED_B is BIKE_SLOPE, the slope every bike type takes; SHARED_A puts the length-weighted mean over SF's quiet set (shared directions
 # posted 25 mph or less on two or three lanes, one a direction, under QUIET_SET_VPH an hour at the class median) at
 # QUIET_ANCHOR, UC Davis's four quiet two-lane 25 mph urban streets with no bike lane (Fitch, Carlen and Handy 2020,
 # doi 10.25338/B8KG77; research/notes/street-safety-2026-11/2026-12-01-ucdavis-bike-refit.md in sf-works), with the
@@ -274,7 +287,7 @@ def bike_cap(s):
 # block's score steps at QUIET_SET_VPH.
 QUIET_ANCHOR = 0.42
 QUIET_SET_VPH = 90
-SHARED_A, SHARED_B = 0.016, 1.0
+SHARED_A, SHARED_B = -0.184, BIKE_SLOPE
 # An uncounted block's volume: the measured per-lane volumes of its centerline class (class_per_lane_quantiles()),
 # read at VOLUME_QUANTILES evenly spaced quantiles. Its share is the mean of its shares at each (expected_share()).
 VOLUME_QUANTILES = 20
@@ -303,8 +316,8 @@ def bike_type(facility, arterial, slow):
 
 
 def bike_type_share(u, btype, level="ls", shifts=None):
-    """Share comfortable for Jensen utility u on a block of type btype."""
-    return share(BIKE_ALPHA, u + (shifts or BIKE_TYPE_SHIFT)[btype], level)
+    """Share comfortable for Jensen utility u on a block of type btype, on BIKE_SLOPE."""
+    return share(BIKE_ALPHA, BIKE_SLOPE * u + (shifts or BIKE_TYPE_SHIFT)[btype], level)
 
 
 def direction_share(btype, u, u_slow=None, level="ls", shifts=None):
@@ -704,12 +717,12 @@ class ComfortNetwork:
         """The utility that, with the shared type's shift, gives shared_share(): so every caller of bike_parts() and
         direction_share() reads the table's share."""
         s = min(max(self.shared_share(i), 1e-6), 1 - 1e-6)
-        return math.log(s / (1 - s)) - BIKE_ALPHA["ls"] - self.shifts["shared"]
+        return (math.log(s / (1 - s)) - BIKE_ALPHA["ls"] - self.shifts["shared"]) / BIKE_SLOPE
 
     def car_free_utility(self):
         """The utility that, with the rigid type's shift, gives CAR_FREE_BIKE_SHARE, as shared_utility() does."""
         s = CAR_FREE_BIKE_SHARE
-        return math.log(s / (1 - s)) - BIKE_ALPHA["ls"] - self.shifts["rigid"]
+        return (math.log(s / (1 - s)) - BIKE_ALPHA["ls"] - self.shifts["rigid"]) / BIKE_SLOPE
 
     def ped_inputs(self, i):
         """The block's own Jensen pedestrian inputs (walk_inputs()); {} for a stairway or path, or with no walk data."""

@@ -10,7 +10,9 @@ comfort.BIKE_TYPE_SHIFT (the inputs have moved since the shifts were fitted), or
 
 Bryan, 2026-11-29 (docs/decisions/street-safety.md in sf-works): the calm metric is a continuous comfort score, and
 "Calibrate to SF". The method (lib/comfort.py, CALIBRATED TO SF): each direction of a ridden block reads as one of
-EMC's six pictures, the type's level is EMC's share, and Jensen's model ranks blocks within the type.
+EMC's six pictures, the type's level is EMC's share, and Jensen's model ranks blocks within the type, its utility
+scaled by comfort.BIKE_SLOPE (0.41 of Jensen's slope, from UC Davis's videos). The 1 shift and Danish columns are read
+on the same slope.
 
 EMC SHARES. EMC Research for SFMTA, Active Communities Plan resident survey, 2023, pp. 27-29 (Q21-29), "how
 comfortable you think you would be using each", 1 to 5; comfortable is 4 or 5, over a denominator that includes

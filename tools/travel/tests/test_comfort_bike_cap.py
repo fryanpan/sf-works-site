@@ -130,7 +130,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(C.bike_cap(1.0), 0.81)
 
     def test_car_free_block_reads_81(self):
-        u = math.log(0.81 / 0.19) - C.BIKE_ALPHA["ls"] - C.BIKE_TYPE_SHIFT["rigid"]
+        u = (math.log(0.81 / 0.19) - C.BIKE_ALPHA["ls"] - C.BIKE_TYPE_SHIFT["rigid"]) / C.BIKE_SLOPE
         self.assertAlmostEqual(C.direction_share("rigid", u), 0.81)
 
 

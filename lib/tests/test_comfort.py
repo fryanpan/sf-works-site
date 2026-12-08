@@ -68,7 +68,7 @@ class Shares(unittest.TestCase):
         u = C.bike_segment_utility(800, 40, "lane")
         self.assertAlmostEqual(C.bike_segment(800, 40, "lane", shift=0.0), C.logistic(C.BIKE_ALPHA["ls"] + u))
         self.assertAlmostEqual(C.bike_type_share(u, "paint"),
-                               C.logistic(C.BIKE_ALPHA["ls"] + u + C.BIKE_TYPE_SHIFT["paint"]))
+                               C.logistic(C.BIKE_ALPHA["ls"] + C.BIKE_SLOPE * u + C.BIKE_TYPE_SHIFT["paint"]))
         self.assertEqual(set(C.BIKE_TYPE_SHIFT), set(C.EMC_SHARE))
         # walking has no SF ratings to calibrate to, so it stays on Jensen's scale
         self.assertAlmostEqual(C.ped_segment(800, 40, None), C.share(C.PED_ALPHA, C.ped_utility(
@@ -307,7 +307,7 @@ class Validation(unittest.TestCase):
             "comfort_check", os.path.join(str(ROOT), "analysis", "crash-profiles", "comfort-check.py"))
         cls.V = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.V)
-        cls.net = C.load()
+        cls.net = C.load(simple=False)   # Jensen's ranking of shared streets, the fit's inputs (comfort-check main())
         cls.v = cls.V.validate(cls.net)
 
     def test_rows(self):
@@ -371,11 +371,11 @@ class Simplified(unittest.TestCase):
         # the quiet anchor is UC Davis's quiet streets reweighted to SF adults, 42%, and the curve falls toward and past
         # EMC's 24% for sharing the lane
         self.assertEqual(C.QUIET_ANCHOR, 0.42)
-        self.assertEqual(C.SHARED_B, 1.0)   # Jensen's own slope
+        self.assertEqual(C.SHARED_B, C.BIKE_SLOPE)   # UC Davis's slope, the one every bike type takes
         res, main = 25 * 0.76 * C.KMH_PER_MPH, 30 * 0.91 * C.KMH_PER_MPH
         f = lambda v, sp: C.logistic(C.SHARED_A + C.SHARED_B * C.bike_segment_utility(v, sp, None, 0))  # noqa: E731
         self.assertTrue(0.38 < f(60, res) < 0.46)   # a quiet two-lane 25 mph street sits near 42%
-        self.assertLess(f(600, main), C.EMC_SHARE["shared"])   # a busy 30 mph street falls past 24%
+        self.assertLess(f(2000, main), C.EMC_SHARE["shared"])   # a busy 30 mph street falls past 24%
 
     def test_shared_block_reads_the_curve(self):
         t = toy()
@@ -403,6 +403,72 @@ class Simplified(unittest.TestCase):
         net._q = None
         med = C.logistic(C.SHARED_A + C.SHARED_B * C.bike_segment_utility(net.mot(3), net.speed_kmh(3), None, 0))
         self.assertNotAlmostEqual(net.score(3, "bike"), med, places=3)
+
+
+class OneSlope(unittest.TestCase):
+    """BIKE_SLOPE, 0.41 of Jensen's slope from UC Davis's videos, is applied to every bike type, so the facility order
+    holds on any inputs: a painted lane at or above a shared street, separated lanes at or above paint (row 3 of the
+    Part 1 model plan, 2026-12-08). A flatter slope on shared streets alone put shared above paint from about 1,000
+    an hour up."""
+
+    GRID = [(mot, mph * C.KMH_PER_MPH, lane) for mot in (0, 100, 500, 1000, 1750, 2900, 5000)
+            for mph in (10, 20, 25, 33, 45) for lane in (0, 1)]
+
+    def test_slope_on_every_type(self):
+        self.assertEqual(C.BIKE_SLOPE, 0.41)
+        self.assertEqual(C.SHARED_B, C.BIKE_SLOPE)
+        logit = lambda p: math.log(p / (1 - p))   # noqa: E731
+        for t in C.BIKE_TYPE_SHIFT:
+            for u1, u2 in ((-4.0, -1.0), (-2.0, 0.5), (0.0, 1.0)):
+                d = logit(C.bike_type_share(u2, t)) - logit(C.bike_type_share(u1, t))
+                self.assertAlmostEqual(d, C.BIKE_SLOPE * (u2 - u1), places=9, msg=t)
+
+    def test_paint_at_or_above_shared(self):
+        for mot, spd, lane in self.GRID:
+            ud = C.bike_segment_utility(mot, spd, None, lane)
+            shared_map = C.logistic(C.SHARED_A + C.SHARED_B * ud)          # the map's shared curve (simple=True)
+            shared_fit = C.bike_type_share(ud, "shared")                     # the fit's shared type (simple=False)
+            paint = C.bike_type_share(C.bike_segment_utility(mot, spd, "lane", lane), "paint")
+            self.assertGreaterEqual(paint, shared_map, (mot, spd, lane))
+            self.assertGreaterEqual(paint, shared_fit, (mot, spd, lane))
+
+    def test_separated_at_or_above_paint(self):
+        for mot, spd, lane in self.GRID:
+            paint = C.bike_type_share(C.bike_segment_utility(mot, spd, "lane", lane), "paint")
+            for t in ("flex", "rigid"):
+                sep = C.bike_type_share(C.bike_segment_utility(mot, spd, t, lane), t)
+                self.assertGreaterEqual(sep, paint, (t, mot, spd, lane))
+
+
+@unittest.skipUnless(HELD, "the held SF inputs are not here (git lfs pull)")
+class SlopeFit(unittest.TestCase):
+    """At BIKE_SLOPE, each type's length-weighted mean over SF's ridden blocks is EMC's share within 0.01, and the
+    shared quiet set averages QUIET_ANCHOR, with the stored constants equal to the repo's refits."""
+
+    @classmethod
+    def setUpClass(cls):
+        def mod(name, f):
+            spec = importlib.util.spec_from_file_location(name, os.path.join(str(ROOT), "analysis", "crash-profiles", f))
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+            return m
+        cls.V, cls.L = mod("comfort_check", "comfort-check.py"), mod("corner_levels", "corner-levels.py")
+        cls.net = C.load(simple=False)
+
+    def test_each_type_matches_emc(self):
+        pools = {t: self.V.type_blocks(self.net, t) for t in C.EMC_SHARE}
+        pools["rigid"] = pools["flex"]   # rigid is fitted on Class IV as hardened (comfort-check.py ROWS)
+        for t, target in C.EMC_SHARE.items():
+            m = self.V.mean_share(pools[t], t, C.BIKE_TYPE_SHIFT[t], C.BIKE_TYPE_SHIFT)
+            self.assertLessEqual(abs(m - target), 0.01, (t, m, target))
+        refit = self.V.fit(self.net)
+        for t in refit:
+            self.assertLessEqual(abs(refit[t] - C.BIKE_TYPE_SHIFT[t]), 0.01 + 1e-9, (t, refit[t]))
+
+    def test_quiet_set_at_anchor(self):
+        a, summary = self.L.shared_curve(self.net)
+        self.assertEqual(a, C.SHARED_A)
+        self.assertAlmostEqual(summary["mean_quiet"], C.QUIET_ANCHOR, delta=0.005)
 
 
 class NoCornerModels(unittest.TestCase):

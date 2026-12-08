@@ -67,6 +67,7 @@ const glue = frameStoryGlue({ story: "x", stage: ".s", src: "data-frame", title:
 check(glue.includes(boxPad.toString()) && glue.includes(boxOf.toString()), "the site's glue runs the same boxOf and boxPad");
 check(/cover: phone\(\) \? null : cover\(\)/.test(glue) && /boxOf\(JSON\.parse\(steps\[i\]\.getAttribute\("data-state"\)\)\)\.state/.test(glue), "the site's glue strips the box from the map's state and sends the box's place");
 check(/place\(i\);\s*send\(i, 1400\)/.test(glue), "the site's glue moves the box before the map flies");
+check(/texts\[0\]\.classList\.add\("is-on"\);[^\n]*\n\s*place\(0\);/.test(glue), "the site's glue places the first step's box before the map's first view");
 const wide = /@media \(min-width: 761px\) \{([\s\S]*?)\n\}/.exec(FRAME_STORY_CSS)?.[1] || "";
 check(["top-left", "top-right", "bottom-left", "bottom-right"].every((b) => wide.includes(`.fs-words.at-${b}`)), "the site's four corners sit in a wide-screen rule, so a phone keeps its box at the foot");
 

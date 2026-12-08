@@ -14,7 +14,8 @@
 //
 //   node site/tests/comfort-corner-speed-test.mjs
 //
-// Needs Playwright's Chromium (npx playwright install chromium).
+// Needs Playwright's Chromium (npx playwright install chromium). CI runs it from the end of
+// tests/map-pages-browser-test.mjs chromium.
 import http from "node:http";
 import { chromium } from "playwright";
 

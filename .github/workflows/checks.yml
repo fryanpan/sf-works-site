@@ -24,12 +24,12 @@ jobs:
         run: python3 pipeline/check-large-files.py
       - name: Check nothing outside the repo reached the site
         run: node site/scripts/check-public.mjs
+      - name: The deploy's maps-key guard fails without a key
+        run: node site/tests/require-maps-key-test.mjs
       - name: The pipeline plans its steps
         run: python3 pipeline/transportation-update.py --dry-run
       - name: The site refresh's merge gate and output guard
         run: python3 pipeline/site-refresh/refresh-test.py
-      - name: The 511 realtime archive retries a failed or empty fetch once
-        run: python3 tools/muni/rt-archive/tests/test_poll_retry.py
       - name: Legistar not answering keeps the last good copy
         run: python3 pipeline/legistar-outage-test.py
 

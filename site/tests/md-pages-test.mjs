@@ -403,4 +403,17 @@ Another note.^[Only one paragraph.]
   }
 }
 
+// The page's <h1> is its front-matter title (src/md-pages.mjs) and the body's own "# " heading is dropped, so a
+// heading that says more than the title vanishes from the page. The white paper's "(Early Preview)" label did.
+{
+  const content = path.join(ROOT, "site", "content");
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name.startsWith(".") ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]));
+  for (const f of walk(content).filter((x) => /\.mdx?$/.test(x))) {
+    const src = fs.readFileSync(f, "utf8"), m = src.match(/^---\n([\s\S]*?)\n---\n/);
+    if (!m) continue;
+    const title = (m[1].match(/^title:\s*(.+)$/m) || [])[1], h1 = (src.slice(m[0].length).match(/^# (.+)$/m) || [])[1];
+    if (title && h1) assert.equal(h1.trim(), title.trim().replace(/^(["'])(.*)\1$/, "$2"), `${path.relative(content, f)}: its "# " heading differs from its title, and the page shows only the title`);
+  }
+}
+
 console.log("md-pages-test: all passed");

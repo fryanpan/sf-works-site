@@ -795,6 +795,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       setTimeout(function () { refit(500); }, 0);
     };
     if (!n) {
+      if (STORY && map.getLayer("dist-dim")) map.setPaintProperty("dist-dim", "fill-opacity-transition", { duration: 400, delay: 0 });
       vis("dist-dim", false); vis("dist-line", false);
       go(BOUNDS); writeUrl();
       return Promise.resolve();
@@ -806,6 +807,10 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       var k = typeof n === "number" ? "d" : "h";
       map.setFilter("dist-dim", ["all", ["==", ["get", "k"], k], ["!=", ["get", "n"], n]]);
       map.setFilter("dist-line", ["all", ["==", ["get", "k"], k], ["==", ["get", "n"], n]]);
+      // In the story the rest of the city greys once the flight is mostly done: greyed at the start, while the
+      // district's dots are still city-sized, the whole map read as blank for a moment (Bryan, 2026-12-07: no blank map
+      // between steps)
+      if (STORY) map.setPaintProperty("dist-dim", "fill-opacity-transition", { duration: 400, delay: 1000 });
       vis("dist-dim", true); vis("dist-line", true);
       go(x.bb[n]); writeUrl();
     });

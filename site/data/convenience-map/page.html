@@ -386,10 +386,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       return v == null || !c ? null : v / c;
     }
     // A trip counts by its share (Bryan, 2026-12-04): the build's D.tshare holds, per cut, trip type and block, the
-    // expected share of residents with a competitive comfortable trip by Muni, walk and bike, in percent (each tenth of
-    // residents on the looser route of its band, any street for the most confident, up to 100%: convenience-map.py
-    // BANDS and tier_share()). With several modes checked the share is the largest of theirs: under the step rule a
-    // mode's competitive bands run from the loosest up, so the union is the longest run.
+    // expected share of residents with a competitive comfortable trip by Muni, walk and bike, in percent (the comfort
+    // level of the most comfortable competitive route: convenience-map.py tier_share()). With several modes checked the
+    // share is the largest of theirs, since each person takes whichever mode's route suits them.
     var TS = D.tshare || null, TIX = { transit: 0, walk_c: 1, bike_c: 2 };
     function tierShare(i, k, m) {
       var a = TS && TS[String(C.cutFor(k))], v = a && a[k] ? a[k][i] : null;

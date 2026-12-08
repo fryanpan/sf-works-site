@@ -79,7 +79,7 @@ def main():
         nets = CM.comfort_nets(RT, S, cnet)
         for mode in ("bike", "walk"):
             mins = route_minutes(CM, T, nets, mode, P[mode])
-            keep = [(m, t["g"]) for m, t in zip(mins, P[mode]) if m is not None and t["g"]]
+            keep = [(m, t["g"]) for m, t in zip(mins, P[mode]) if m and t["g"]]   # a 0-minute trip has no log ratio
             x, g = [m for m, _g in keep], [gi for _m, gi in keep]
             af = fit(x, g)
             row = {"n": len(x), "a_fit": af, "fit": score(x, g, af)}

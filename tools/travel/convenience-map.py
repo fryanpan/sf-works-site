@@ -604,9 +604,8 @@ def with_waits(net, S, cnet, mode):
     """net with each edge's cost raised by the corner wait crossing_delays() gives, as the feet the mode covers in that
     time (RIDE_FPM or WALK_FPM a minute), so minutes stay cost / speed everywhere and the fastest route avoids waits
     where it can."""
-    if CORNER_WAITS:
-        fpm = RIDE_FPM if mode == "bike" else WALK_FPM
-        net.cost = net.cost + crossing_delays(net, S, cnet, mode) / 60.0 * fpm
+    if CORNER_WAITS:   # SPEED, the pace minutes are read at (cost / SPEED[mode]), so a wait is its own seconds
+        net.cost = net.cost + crossing_delays(net, S, cnet, mode) / 60.0 * SPEED["bike" if mode == "bike" else "walk"]
     return net
 
 

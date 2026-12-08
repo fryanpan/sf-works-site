@@ -169,10 +169,13 @@ async function loadImages(tab) {
   await tab.ev(`(async () => { const ims = [...document.querySelectorAll("img")]; ims.forEach((im) => { im.loading = "eager"; }); await Promise.race([Promise.all(ims.map((im) => im.complete ? null : new Promise((r) => { im.addEventListener("load", r, { once: true }); im.addEventListener("error", r, { once: true }); }))), new Promise((r) => setTimeout(r, 10000))]); })()`);
 }
 
-// Scroll through so lazy frames load, then wait for them and their height messages.
+// Scroll through so lazy frames load, then wait up to 20 s for them and their height messages.
 async function settle(tab, frameSel) {
+  // Make every frame eager first, as loadImages does for images: a heavy figure page near the end of a long article
+  // (a 4 MB map) may not have started by the time the quick scroll below has passed it. Readers keep lazy loading.
+  await tab.ev(`document.querySelectorAll(${JSON.stringify(frameSel)}).forEach((f) => { f.loading = "eager"; })`);
   await tab.ev(`(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); })()`);
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 80; i++) {
     const ready = await tab.ev(`(() => { const fs = [...document.querySelectorAll(${JSON.stringify(frameSel)})]; return fs.every((f) => { try { return f.contentDocument && f.contentDocument.readyState === "complete" && f.contentDocument.body && f.contentDocument.body.children.length > 0; } catch (e) { return false; } }); })()`);
     if (ready) break;
     await sleep(250);
@@ -249,7 +252,7 @@ async function checkPage(tab, p) {
   await tab.ev(`new Promise((r) => { const f = document.getElementById("f"); if (f.contentDocument?.readyState === "complete") r(); else f.onload = r; })`);
   // The wrapper never scrolls its frame, so lazy figure frames below the fold would never load: load them now.
   await tab.ev(`(() => { const d = document.getElementById("f").contentDocument; d.querySelectorAll("iframe[loading=lazy]").forEach((f) => { f.loading = "eager"; f.src = f.src; }); })()`);
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 80; i++) {
     const ready = await tab.ev(`(() => [...document.getElementById("f").contentDocument.querySelectorAll("iframe.md-embed")].every((f) => { try { return f.contentDocument?.readyState === "complete" && f.contentDocument.body?.children.length > 0; } catch (e) { return false; } }))()`);
     if (ready) break;
     await sleep(250);

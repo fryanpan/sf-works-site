@@ -26,7 +26,7 @@ This gives us maps like the following, where we can see how residents in each co
 
 ## Riders in Thirteen SF Neighborhoods Experience Crowded Busses on Commutes More than 50% of the Time
 
-<MapStory map="crowding">
+<MapStory map="crowding" learnings={["On a typical rush-hour trip, 45% of San Francisco's transit commuters ride a crowded bus.", "The far ends of the busiest lines are hit hardest: 81% ride a crowded bus in the Outer Richmond, against 19% in the Financial District.", "The average transit commuter spends 10.2 minutes a day on crowded buses and waits 3.2 minutes a day longer than the timetable promises.", "High schoolers have it worse: 58% are on a crowded bus on a typical trip at the bell."]}>
 <MapStep state={{"layer": "dest", "district": 11}}>
 
 **Where District 11 Commutes.** We started with District 11, where 5,454 residents get to work by transit. Most of them head downtown: 886 work in the Financial District, 585 in the Tenderloin and 530 in South of Market.
@@ -78,3 +78,7 @@ This gives us maps like the following, where we can see how residents in each co
 
 import MapStory from '../components/map-story.mjs'
 import MapStep from '../components/map-step.mjs'
+
+<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/comfort" prevTitle="Walking & Biking Comfort" next="/transportation/safer-streets-whitepaper/part-1/convenience" nextTitle="Convenient Safe Routes" />
+
+import PrevNext from '../components/prev-next.mjs'

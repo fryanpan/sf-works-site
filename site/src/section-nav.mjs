@@ -8,8 +8,10 @@
 // Each section page carries the navigation from the mockup Bryan approved the same day: on a laptop a list of the
 // part's sections in the left margin, with how far through the part the reader is and Previous / Next; on a phone a
 // slim bar with the section's name that hides while the reader scrolls down and comes back on any scroll up
-// (tool UX Fail Check 4), opening the list in a drawer. At the foot of the page, below laptop width, a Previous /
-// Next pair is where the reader's eyes are when the section ends. The list is plain links, so it works before Web
+// (tool UX Fail Check 4), opening the list in a drawer. At the foot of the page, below laptop width, the page's own
+// <PrevNext> line (src/md-components.mjs), written in each doc so the board shows and edits it (Bryan, 2026-12-07:
+// "Can you implement the Next/Prev buttons in the mdx files?"), is where the reader's eyes are when the section ends;
+// tests/section-nav-test.mjs checks each one names the pages either side. The list is plain links, so it works before Web
 // Awesome loads and with no script. The labels are each page's `crumb`, the short name its breadcrumb step also
 // uses; Previous from the first section goes back to the part's intro.
 
@@ -130,7 +132,7 @@ const SCRIPT = `<script>
 })();
 </script>`;
 
-/** The navigation's markup for a section page, {top, bottom, script}: top goes under the title, bottom at the page end. */
+/** The navigation's markup for a section page, {top, script}: top goes under the title. */
 export function sectionNav(nav) {
   const { prev, next } = neighbours(nav);
   const n = nav.sections.length;
@@ -154,9 +156,5 @@ ${prevBtn(true)}${nextBtn(true)}
 <wa-drawer class="sec-drawer" label="${partLabel} sections" placement="bottom" light-dismiss>
 ${list(nav)}
 </wa-drawer>`;
-  const bottom = `<nav class="sec-pager" aria-label="Previous or next section">
-<a class="prev" href="${prev.href}"><small>Previous</small>${esc(prev.label)}</a>
-${next ? `<a class="next" href="${next.href}"><small>Next</small>${esc(next.label)}</a>` : ""}
-</nav>`;
-  return { top, bottom, script: SCRIPT };
+  return { top, script: SCRIPT };
 }

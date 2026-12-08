@@ -608,8 +608,7 @@ ${story && !p.version && !p.versions?.length ? "" : dateLine(p)}
 ${secNav ? secNav.top : ""}
 ${hasCallouts(p) ? calloutTitles(body.html) : body.html}
 ${used.length ? marked.parse(postCredits(used)) : ""}
-${notesHTML.html}
-${secNav ? secNav.bottom : ""}`;
+${notesHTML.html}`;
   }
   const html = page({
     title: titleOf(p),

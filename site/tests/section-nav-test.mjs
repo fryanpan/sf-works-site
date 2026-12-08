@@ -51,6 +51,8 @@ for (const [i, at] of EXPECTED.entries()) {
 
   const prev = i === 0 ? PART : EXPECTED[i - 1];
   const next = EXPECTED[i + 1] ?? null;
+  // Previous / Next at the page end are the doc's own <PrevNext> line, so the board shows and edits them.
+  assert.match(p.body, /^<PrevNext\b/m, `${at}: the doc carries its <PrevNext> line`);
   const pager = d.querySelector("nav.sec-pager");
   assert.equal(pager.querySelector("a.prev").getAttribute("href"), prev, `${at}: Previous at the page end goes to ${prev}`);
   assert.equal(pager.querySelector("a.next")?.getAttribute("href") ?? null, next, `${at}: Next at the page end goes to ${next}`);

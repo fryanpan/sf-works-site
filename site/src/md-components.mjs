@@ -33,6 +33,8 @@
 //       scratch/embeds/<name>/; here it frames the site's copy of that page,
 //       published at /embed/figures/<name>/ (src/doc-embeds.mjs), full width.
 //       The frame takes the height the page posts as {type: "sfworks:height"}.
+//   <PrevNext prev="/path" prevTitle="..." next="/path" nextTitle="..." />
+//       the Previous / Next links that end a section page (src/section-nav.mjs).
 //   ::scratch{block="<name>" wide}
 //       the same frame, as wide as the screen allows up to 1,200px, as the
 //       board draws it across the editor's whole width.
@@ -154,6 +156,21 @@ export function toolGalleryItems(text, owner) {
   return items;
 }
 
+// <PrevNext prev="/a/b" prevTitle="..." next="/a/c" nextTitle="..." />: the Previous / Next links at the end of a
+// section page of a part split into a page per section (Bryan, 2026-12-07: "Can you implement the Next/Prev buttons
+// in the mdx files?"), written in the doc so the board shows and edits them. Either side may be left out. The
+// board draws the same tag with the doc's components/prev-next.mjs.
+const PREV_NEXT = /^<PrevNext\b[^\n]*\/>[ \t]*$/gm;
+function prevNext(line, owner) {
+  const attr = (k) => { const m = new RegExp(`\\s${k}="([^"]*)"`).exec(line); return m ? m[1] : ""; };
+  const side = (cls, word, href, title) => {
+    if (!href) return "";
+    if (!href.startsWith("/")) throw new Error(`${owner}: <PrevNext> ${cls}="${href}" must be a site address starting with /`);
+    return `<a class="${cls}" href="${esc(href)}"><small>${word}</small>${esc(title || href)}</a>`;
+  };
+  return `<nav class="sec-pager" aria-label="Previous or next section">${side("prev", "Previous", attr("prev"), attr("prevTitle"))}${side("next", "Next", attr("next"), attr("nextTitle"))}</nav>`;
+}
+
 const SCRATCH = /^::scratch\{block="([\w-]+)"(\s+wide)?\}[ \t]*$/gm;
 
 /**
@@ -183,6 +200,7 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
     .replace(/^<\/Carousel>[ \t]*$/gm, "</div>");
   const story = mapStories(out, owner);
   out = story.text;
+  out = out.replace(PREV_NEXT, (line) => prevNext(line, owner));
   if (/<[A-Z][A-Za-z]*[\s/>]/.test(out.replace(/`[^`]*`/g, ""))) {
     const name = /<([A-Z][A-Za-z]*)[\s/>]/.exec(out)[1];
     throw new Error(`${owner}: <${name}> is a board component the site does not draw`);

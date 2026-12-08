@@ -16,6 +16,8 @@ A few years later, the [Level of Traffic Stress](https://transweb.sjsu.edu/sites
 
 ![](../images/image-f7ba9c8c.png)
 
+![](../images/image-f7ba9c8c.png)
+
 *The four stress levels. Illustration: Alta Planning + Design, [Level of Traffic Stress: What It Means for Building Better Bike Networks](https://medium.com/alta-planning-design/level-of-traffic-stress-what-it-means-for-building-better-bike-networks-c4af9800b4ee).*
 
 Early models were built from expert rules and design standards, not from asking riders.  Unfortunately, later surveys found they don’t track how comfortable people feel, especially for women and older people, who want more separation from cars^[[Mekuria, Furth and Nixon 2012](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf); [Fitch, Carlen and Handy 2020](https://escholarship.org/uc/item/7jn8h79x); [Aldred et al. 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5259802).].
@@ -30,15 +32,19 @@ Fitch et al. at UC Davis [ran a similar survey](https://dot.ca.gov/-/media/dot-m
 
 We use different stress models for biking vs. walking. Each gives a **comfort score**: an estimate of the share of people who'd feel comfortable on a block or an intersection.  Bikers though have a different experience, and often face stress both at intersections and on streets where they must share space with cars.
 
+### Biking Comfort
+
 For our bike comfort model, we calibrated it to give a similar share of people who feel comfortable with each type of road as the survey results above for BCI.  Unlike BCI though, we also keep intersection-level stress scores separate from street segments.  This helps show that even if the middle of a block is low-stress, intersections can still be uncomfortable for most (like on the Valencia bikeway or 17th street bikeway during rush hour).  We also did not include factors like slope yet to keep it simple, and ignored the residential land use adjustment from BCI (which didn’t sound as evidence-based as the other components of the model).
+
+### Walking Comfort
 
 Pedestrians in SF have physically separate sidewalks on most streets (except when cars park illegally and block the sidewalk).  So people walking typically face the most stress at intersections. Our walking model does exactly that, based on S. U. Jensen’s Danish ratings of real streets^[S. U. Jensen, [blocks, 2007](https://trafitec.dk/wp-content/uploads/2023/11/68-Pedestrian-and-Bicyclist-Level-of-Service-on-Roadway-Segments.pdf); [crossings, 2012](https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf).] and the USDOT Highway Capacity Manual’s pedestrian model at signals.^[[Huff and Liggett 2014](https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf).]  We take into account factors like traffic volume, number of lanes to cross, and adequate crossing time (e.g. for seniors and kids) to estimate stress.
 
 For more details about our comfort model, see [About Comfort Score](comfort-score.mdx).
 
-## Early Preview of Our Comfort Map
+## Our Comfort Map (Early Preview)
 
-Using our comfort models we built [this map](https://sf-works.org/transportation/comfort-map/) to show where and when traffic stress happens for bikers and pedestrians.  Here’s what we learned from the data so far.
+Using our comfort score we built [this map](https://sf-works.org/transportation/comfort-map/) to show where and when traffic stress happens for bikers and pedestrians.  Here’s what we learned from the data so far.
 
 <MapStory map="comfort" learnings={["Uncomfortable corners for walking largely overlap the High Injury Network, so comfort points to the same places injuries do.", "Unlike injury counts, comfort comes from traffic and street data we can measure every day.", "Crossings like Broadway at Stockton, with heavy traffic, 4 lanes and short signals, feel comfortable to only about 56% of people.", "Only car-free paths and physically separated bikeways work for people of all ages and abilities, and most longer trips across the city still need less comfortable bikeways.", "Even on 17th Street's separated bikeway, rush-hour intersections are uncomfortable for most people."]}>
 <MapStep state={{"mode": "walk"}}>
@@ -50,10 +56,12 @@ Using our comfort models we built [this map](https://sf-works.org/transportation
 
 **Focus on a District.** Let's zoom in on District 3 to better see how we built a map of walking comfort.
 
+In the [full tool](https://sf-works.org/transportation/comfort-map/), you can look at other districts.
+
 </MapStep>
 <MapStep state={{"mode": "walk", "d": 3, "ctx": ["hin"]}}>
 
-**High Injury Network.** There's substantial overlap of uncomfortable corners with the High Injury Network (HIN), shown in green. The HIN includes the worst segments from past years.
+**High Injury Network.** There's substantial overlap of uncomfortable corners with the High Injury Network (HIN), shown in green. The HIN includes the worst segments from past years, where most of the severe injuries and deaths happened on our streets.
 
 </MapStep>
 <MapStep state={{"mode": "walk", "d": 3, "top": "traffic"}}>

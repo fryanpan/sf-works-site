@@ -64,7 +64,7 @@ jobs:
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
                    analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py \
-                   tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_detour_cap.py \
+                   tools/travel/tests/test_muni_stay_on.py tools/travel/tests/test_detour_cap.py tools/muni/tests/test_crowded_commutes.py \
                    tools/street-safety/tests/test_conservative_scale.py; do
             echo "== $t"; python3 "$t"
           done
@@ -174,9 +174,29 @@ jobs:
       - name: Map pages in a browser (Chromium with a mouse, WebKit as an iPhone with taps)
         run: node tests/map-pages-browser-test.mjs ${{ matrix.engine }}
         working-directory: site
+      - name: The convenience map's clicked block outlines and draws its routes, directly and in the board's sandboxed frame
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-route-e2e-test.mjs
+        working-directory: site
+      - name: The convenience map's work and high school panel opens on a summary, a circle opens its details, every school in view
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-spread-panel-test.mjs
+        working-directory: site
+      - name: The convenience map's route panel has no leftover 70% example-route hint
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-no-tier-hint-test.mjs
+        working-directory: site
+      - name: The convenience map's walk panel gives each share to its own route
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-walk-share-test.mjs
+        working-directory: site
       - name: The Muni dashboard's rush-hour maps draw their lines, as sf-works.org and as the board's copy
         if: matrix.engine == 'chromium'
         run: node tests/muni-overview-maps-browser-test.mjs
+        working-directory: site
+      - name: The Muni planner's line edits citywide, by district and by neighborhood, as sf-works.org and as the board's copy
+        if: matrix.engine == 'chromium'
+        run: node tests/muni-area-planner-browser-test.mjs
         working-directory: site
 
   # The built site: every page's weight in four shards, and the timed phone pages with the rendered markdown pages in a
@@ -225,6 +245,9 @@ jobs:
       - name: Build
         run: npm run build
         working-directory: site
+      - name: Pages taken off the site have no page and no links in the build
+        run: node tests/unpublished-pages-test.mjs dist
+        working-directory: site
       - name: Restore Playwright's browsers
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -236,8 +259,26 @@ jobs:
       - name: Every tool keeps its view in its URL and shares it; links to a tool use the names it reads
         run: node tests/url-state-test.mjs
         working-directory: site
+      - name: Footnote markers in a browser (underlined in the links' colour, at 1366 and 390)
+        run: node tests/footnotes-browser-test.mjs
+        working-directory: site
       - name: Survey results page in a browser (results up to 1200px wide at 1440, nothing wider than a 390px phone)
         run: node tests/survey-width-browser-test.mjs
+        working-directory: site
+      - name: Board scroll story in a browser (each step's words on screen and its map state sent, the map pinned, at 1366 and 390)
+        run: node tests/board-map-story-browser-test.mjs
+        working-directory: site
+      - name: Who Rides Crowded Buses in a browser (the two controls switch the field each bubble prints; each crowding story step sets the framed map, at 1366 and 390)
+        run: node tests/crowded-trips-browser-test.mjs
+        working-directory: site
+      - name: Board convenience story in a browser (the grid, the district zooms, the commute step's panel, no blank frame, at 1366, 1180 and 390)
+        run: node tests/board-convenience-story-browser-test.mjs
+        working-directory: site
+      - name: Convenience map's count classes spread blocks (no class over 40% of populated blocks)
+        run: node tests/convenience-count-bands-test.mjs
+        working-directory: site
+      - name: Convenience map's grid in a browser (about 15 small maps fit the visible area at 1366 and 1920, a phone's two columns unchanged)
+        run: node tests/convenience-grid-size-browser-test.mjs
         working-directory: site
       - name: Speed budgets (every page's weight; the front pages and map tools timed as a mid-range phone on 4G)
         run: node tests/page-budget-test.mjs ${{ matrix.part }}

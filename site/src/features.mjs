@@ -21,7 +21,12 @@ export const HIDDEN_TOOLS = ["housing", "permits", "grand-juries", "daily-trips"
 // The injury page itself was dropped on 2026-10-23 (Bryan: "Drop the page on sf
 // works and keep just one mdx file with charts pleases"), and its map embed stays
 // hidden from production.
-export const HIDDEN_PAGES = ["/embed/injuries"];
+//
+// /transportation/fix-explorer (Stacking Fixes for SF Crashes, with its tools-by-source table) and
+// /transportation/through-streets: the tools behind Part 2 of the safer streets white paper, taken off
+// sf-works.org with it. Bryan, 2026-12-07: "Please unpublish any part 2 tools also from sf-works."
+// tests/unpublished-pages-test.mjs checks they stay off.
+export const HIDDEN_PAGES = ["/embed/injuries", "/transportation/fix-explorer", "/transportation/through-streets"];
 
 // Pages taken off the site for good, staging included, each with where its
 // address now sends the reader. Their source stays in the repo (src/pages) so

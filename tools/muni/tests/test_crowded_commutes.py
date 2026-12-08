@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""tools/muni/crowded-commutes.py: the crowded minutes and excess wait a day it adds to each neighborhood and district
+(Bryan, 2026-12-07: "the average number of minutes that they're on a crowded ride" and "the average excess wait per
+day"), and the checks that stop a bad build.
+
+  - a bus leg's minutes split over the stretches it matched by their length, each piece times its stretch's share;
+  - a trip's minutes count the morning legs and the same legs home, rail as uncrowded, each boarding's excess wait at
+    its line's hour (an hour either side when that hour has none), untracked lines with none;
+  - checks() passes the file on disk and fails a file whose crowded minutes exceed its bus minutes, whose excess wait
+    is out of range, whose share is over 1, whose districts' destinations don't sum to their riders, whose areas
+    have riders but no minutes, whose routed share is missing, out of range or under the floor citywide, or whose
+    cover passes its non-rail share;
+  - the commute's way there reads the morning bell window, as the routed 8 AM departure does; the routed cuts are the
+    convenience map's; a line's busier direction is picked as the dashboard picks it;
+  - the citywide figures are held to ranges and relations, not pinned, so a daily muni-peak refresh passes.
+
+    python3 tools/muni/tests/test_crowded_commutes.py
+"""
+import copy
+import importlib.util
+import json
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+spec = importlib.util.spec_from_file_location("cc", ROOT / "tools" / "muni" / "crowded-commutes.py")
+cc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cc)
+
+
+def line(x0, x1, y=37.76):
+    """A leg's flat coordinates running east along y from x0 to x1."""
+    return [x0, y, x1, y]
+
+
+class LegMatch(unittest.TestCase):
+    def setUp(self):
+        # one route, two eastbound stretches: 1,000 ft at 50% and 3,000 ft at 10%, middles on the leg's path
+        a, b, c = cc.xy(-122.45, 37.76), cc.xy(-122.446, 37.76), cc.xy(-122.434, 37.76)
+        mid = lambda p, q: ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)  # noqa: E731
+        self.S = {"9": [(*mid(a, b), 1.0, 0.0, {"am": 0.5, "pm": 0.5}, b[0] - a[0]),
+                        (*mid(b, c), 1.0, 0.0, {"am": 0.1, "pm": None}, c[0] - b[0])]}
+        self.coords = line(-122.45, -122.434)
+
+    def test_worst_and_length_split(self):
+        worst, frac = cc.leg_match(self.S, "9", self.coords, "am", False)
+        L1, L2 = self.S["9"][0][5], self.S["9"][1][5]
+        self.assertEqual(worst, 0.5)
+        self.assertAlmostEqual(frac, (0.5 * L1 + 0.1 * L2) / (L1 + L2), places=6)
+
+    def test_no_share_counts_uncrowded(self):
+        worst, frac = cc.leg_match(self.S, "9", self.coords, "pm", True)   # evening: the path ridden west, no match east
+        self.assertIsNone(worst)
+        self.assertEqual(frac, 0.0)
+
+    def test_unknown_route(self):
+        self.assertEqual(cc.leg_match(self.S, "99", self.coords, "am", False), (None, 0.0))
+
+    def test_minutes(self):
+        E = {("9", 8): 1.0, ("9", 17): 2.0, ("N", 9): 0.5}
+        rides = [["BUS", "9", self.coords, "08:10", 10.0, 2.0], ["TRAM", "N", line(-122.43, -122.42), "08:30", 6.0, 1.0]]
+        m = cc.minutes(rides, lambda r, co, p: cc.leg_match(self.S, r, co, p, p in cc.BACK), E, cc.PEAKS, 17)
+        frac = cc.leg_match(self.S, "9", self.coords, "am", False)[1]
+        # crowded: only the morning bus leg has a figure (the evening's runs the other way); the tram counts uncrowded
+        self.assertAlmostEqual(m[0], 10.0 * frac, places=6)
+        self.assertEqual(m[1], 20.0)            # bus minutes, out and back
+        self.assertEqual(m[3], 32.0)            # all ride minutes, out and back
+        # excess wait: 9 at 8 am 1.0, N at 8 am none so 9 am's 0.5, 9 at 5 pm 2.0, N at 5 pm none within an hour
+        self.assertAlmostEqual(m[2], 3.5)
+        self.assertEqual((m[4], m[5]), (4, 3))
+
+    def test_ewt_at(self):
+        E = {("14R", 8): 0.99}
+        self.assertEqual(cc.ewt_at(E, "14R", 8), 0.99)
+        self.assertEqual(cc.ewt_at(E, "14R", 9), 0.99)
+        self.assertIsNone(cc.ewt_at(E, "14R", 11))
+
+    def test_untracked_lines_have_no_excess_wait(self):
+        E = cc.ewt_table()
+        for r in json.loads(cc.PEAK.read_text())["ewt"]["untracked"]:
+            self.assertFalse([k for k in E if k[0] == r], r)
+        self.assertIn(("14R", 8), E)
+
+
+class Busier(unittest.TestCase):
+    def test_picks_the_busier_direction_with_enough_readings(self):
+        import tempfile
+        head = "line,direction,day_type,hour,days,reads,empty,many_seats,few_seats,standing_room,crushed,full,not_accepting\n"
+        rows = ["9,0,weekday,8,19,100,50,20,10,20,0,0,0", "9,1,weekday,8,19,100,80,10,0,10,0,0,0",
+                "9,1,weekday,9,19,100,80,10,0,5,5,0,0", "9,0,weekday,7,19,100,0,0,0,100,0,0,0",   # hour 7: outside
+                "9,2,weekday,8,19,10,0,0,0,10,0,0,0",                                           # too few readings
+                "9,0,weekend,8,19,100,0,0,0,100,0,0,0"]
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as f:
+            f.write(head + "\n".join(rows) + "\n")
+        self.assertEqual(cc.busier(["9"], pathlib.Path(f.name)), {"9": 0.2})
+
+
+class Checks(unittest.TestCase):
+    def setUp(self):
+        self.d = json.loads(cc.OUT.read_text())
+
+    def test_file_on_disk_passes(self):
+        self.assertEqual(cc.checks(self.d), [])
+
+    def test_fields(self):
+        for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
+            if x["riders"]:
+                self.assertEqual(len(x["min"]), 4)
+                self.assertLessEqual(x["min"][0], x["min"][1])
+        for x in self.d["districts"]:
+            self.assertTrue(x["dest"] and x["lines"])
+        # citywide figures in a plausible range and in order, not pinned, so a daily muni-peak refresh passes
+        c = self.d["city"]
+        self.assertTrue(0 < c["min"][0] < c["min"][1] < c["min"][3], c["min"])
+        self.assertTrue(2 <= c["min"][0] <= 20 and 10 <= c["min"][1] <= 40, c["min"])
+        self.assertTrue(0 < c["smin"][0] < c["smin"][1] < c["smin"][3], c["smin"])
+        # school trips at the bell are more crowded than commutes, as the story says
+        self.assertGreater(c["bell_am"][1] + c["bell_pm"][1], c["am_trip"][1] + c["pm"][1])
+
+    def test_routed_share(self):
+        """Every area says what share of its riders and students have a routed trip of their own (finding 1)."""
+        for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
+            if x["riders"]:
+                self.assertTrue(0 <= x["routed"] <= 1, (x.get("name"), x.get("routed")))
+            if x.get("students"):
+                self.assertTrue(0 < x["srouted"] <= 1, (x.get("name"), x.get("srouted")))
+        self.assertTrue(cc.ROUTED_FLOOR <= self.d["city"]["routed"] <= 0.95, self.d["city"]["routed"])
+        self.assertEqual(self.d["routed_floor"], cc.ROUTED_FLOOR)
+        self.assertEqual(self.d["cuts"], {"commute": cc.WORK_CUT, "school": cc.SCHOOL_CUT})
+
+    def test_routed_check_fails(self):
+        self.assertTrue(self.bad(lambda d: d["city"].__setitem__("routed", 0.1)))
+        self.assertTrue(self.bad(lambda d: d["hoods"][0].__setitem__("routed", None)))
+        self.assertTrue(self.bad(lambda d: d["hoods"][0].__setitem__("routed", 1.4)))
+
+    def test_cover_counts_every_ride_minute(self):
+        """Cover is the share of ALL ride minutes with a reading, so it can't pass the non-rail share (finding 5)."""
+        for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
+            if x["riders"] and x["cover"] is not None:
+                self.assertLessEqual(x["cover"], 1 - x["rail"] + 0.02, x.get("name"))
+        self.assertTrue(self.bad(lambda d: d["city"].update(cover=0.9, rail=0.5)))
+
+    def test_trip_window_matches_departure(self):
+        """A commute's way there reads the window its 8 AM departure rides in, the school trips' morning bell window,
+        and the way home the PM peak (finding 4)."""
+        self.assertEqual(cc.TRIP["am_trip"], cc.BELLS["bell_am"])
+        self.assertEqual(cc.TRIP["pm"], cc.PEAKS["pm"])
+        self.assertEqual(self.d["windows"]["commute"], {"there": "bell_am", "back": "pm"})
+        for x in self.d["hoods"] + [self.d["city"]]:
+            self.assertEqual(len(x["am_trip"]), 2)
+
+    def test_cuts_are_the_convenience_maps(self):
+        import re
+        src = (ROOT / "tools" / "travel" / "convenience-map.py").read_text()
+        self.assertEqual(float(re.search(r"^COMPETITIVE = ([\d.]+)", src, re.M).group(1)), cc.WORK_CUT)
+        self.assertEqual(float(re.search(r"^ALT_CUT = ([\d.]+)", src, re.M).group(1)), cc.SCHOOL_CUT)
+
+    def test_busier_direction(self):
+        self.assertIn("14R", self.d["busier"])
+        self.assertTrue(0 < self.d["busier"]["14R"] < 1)
+
+    def bad(self, edit):
+        d = copy.deepcopy(self.d)
+        edit(d)
+        return cc.checks(d)
+
+    def test_crowded_over_bus_fails(self):
+        self.assertTrue(self.bad(lambda d: d["hoods"][0]["min"].__setitem__(0, d["hoods"][0]["min"][1] + 5)))
+
+    def test_excess_wait_out_of_range_fails(self):
+        self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(2, 99)))
+        self.assertTrue(self.bad(lambda d: d["city"]["smin"].__setitem__(2, -1)))
+
+    def test_share_over_one_fails(self):
+        self.assertTrue(self.bad(lambda d: d["hoods"][0]["am"].__setitem__(1, 1.2)))
+
+    def test_cover_out_of_range_fails(self):
+        self.assertTrue(self.bad(lambda d: d["city"].__setitem__("ecover", 1.5)))
+
+    def test_riders_sum_fails(self):
+        self.assertTrue(self.bad(lambda d: d["hoods"][0].__setitem__("riders", d["hoods"][0]["riders"] + 500)))
+
+    def test_destinations_sum_fails(self):
+        self.assertTrue(self.bad(lambda d: d["districts"][0]["dest"][0].__setitem__(1, d["districts"][0]["dest"][0][1] + 500)))
+
+    def test_missing_minutes_fails(self):
+        self.assertTrue(self.bad(lambda d: d["districts"][0].__setitem__("min", None)))
+
+
+if __name__ == "__main__":
+    unittest.main()

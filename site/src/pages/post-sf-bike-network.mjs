@@ -51,7 +51,7 @@ export function render() {
     body: `<style>${sfwCss()}
 .post .sfw .fig.wide { width: min(1200px, 100vw - 48px); margin-left: calc(50% - min(600px, 50vw - 24px)); }
 .post sup.fn { font-size: 0.75em; line-height: 0; }
-.post sup.fn a { text-decoration: none; padding: 0 1px; }
+.post sup.fn a { text-decoration-line: underline; padding: 0 1px; }
 .post .fn-list { font-size: 0.9em; }
 .post .fn-list li { margin-bottom: 0.4em; }</style>
 <article class="post">

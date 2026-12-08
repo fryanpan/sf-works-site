@@ -19,10 +19,10 @@ import { chromium } from "playwright";
 const SELF = fileURLToPath(import.meta.url);
 const BASE = (process.env.SITE_BASE_PATH || "").replace(/\/+$/, "");
 const { withBase } = await import("../scripts/site-files.mjs");
-const muni = await import("../src/pages/transportation-muni.mjs");
+const muni = await import("../src/pages/transportation-muni-performance.mjs");
 const embed = await import("../src/pages/embed-muni.mjs");
 
-const files = new Map([[BASE + "/transportation/muni/", { body: withBase(muni.render()), type: "text/html; charset=utf-8" }]]);
+const files = new Map([[BASE + "/transportation/muni/performance/", { body: withBase(muni.render()), type: "text/html; charset=utf-8" }]]);
 for (const pg of embed.pages()) files.set(BASE + pg.path, { body: pg.html, type: "text/javascript" });
 const server = http.createServer((req, res) => {
   const f = files.get(new URL(req.url, "http://x").pathname);
@@ -30,7 +30,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": f.type }).end(f.body);
 });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-const url = `http://127.0.0.1:${server.address().port}${BASE}/transportation/muni/`;
+const url = `http://127.0.0.1:${server.address().port}${BASE}/transportation/muni/performance/`;
 
 const browser = await chromium.launch();
 let failed = 0;
@@ -86,6 +86,13 @@ try {
     }, null, { timeout: 60000 }).then((h) => h.jsonValue(), () => 0);
     if (drawn >= 30) console.log(`ok: ${where}, crowded commutes map draws ${drawn} bubbles`);
     else { failed++; console.error(`FAIL: ${where}, the crowded commutes map drew ${drawn === -1 ? "nothing" : drawn + " bubbles"}${errors.length ? "; " + errors.join("; ") : ""}`); }
+    // the neighborhood outlines draw, and under the bubbles (Bryan, 2026-12-07)
+    const hood = await page.evaluate(() => {
+      const m = document.querySelector("figure.mu-cc .mu-cc-map").sfGL, ids = m.getStyle().layers.map((l) => l.id);
+      return { at: ids.indexOf("cc-hood"), bubbles: ids.indexOf("cc"), drawn: m.getLayer("cc-hood") ? m.queryRenderedFeatures({ layers: ["cc-hood"] }).length : 0 };
+    });
+    if (hood.at >= 0 && hood.at < hood.bubbles && hood.drawn > 0) console.log(`ok: ${where}, neighborhood outlines draw under the bubbles`);
+    else { failed++; console.error(`FAIL: ${where}, neighborhood outlines: ${JSON.stringify(hood)}`); }
     await fig.locator('.mu-peak-pick button[data-pk="am"]').click();
     const am = await page.evaluate(() => {
       const f = document.querySelector("figure.mu-cc");

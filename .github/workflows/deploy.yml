@@ -71,6 +71,9 @@ jobs:
       - name: Check every published version is built and unchanged
         run: node scripts/check-versions.mjs --dist dist
         working-directory: site
+      - name: Pages taken off the site have no page and no links in the build
+        run: node tests/unpublished-pages-test.mjs dist
+        working-directory: site
       # The rendered-page check gates the release: while it runs, the build is
       # uploaded to Cloudflare as a new version that serves no traffic, and it
       # goes live in the next step only if the check passed. A failed check

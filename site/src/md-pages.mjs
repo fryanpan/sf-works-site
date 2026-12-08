@@ -571,6 +571,8 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
       const html = local?.names.includes(b) ? embedHTML(b, ownEmbeds) : embedHTML(b);
       assets.push({ path: at, file: `${at.slice(1)}/index.html`, html: Buffer.from(html), sitemap: false });
     }
+    // and every figure page a gallery on it opens, at the shared address its lightbox names (src/md-components.mjs)
+    for (const b of drawn.opened) assets.push({ path: embedPath(b), file: `${embedPath(b).slice(1)}/index.html`, html: Buffer.from(embedHTML(b)), sitemap: false });
     const used = [...new Set(blocks.used)];
     const dates = [];
     if (used.length) {

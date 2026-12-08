@@ -384,7 +384,7 @@ Another note.^[Only one paragraph.]
   const PUBLISHED_STORIES = new Set([
     "transportation/safer-streets-whitepaper/part-1/comfort.mdx",
     "transportation/safer-streets-whitepaper/part-1/transit.mdx",
-    "transportation/safer-streets-whitepaper/part-1/convenience-map.mdx",
+    "transportation/safer-streets-whitepaper/part-1/convenience.mdx",
   ]);
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
   const content = path.join(ROOT, "site", "content");

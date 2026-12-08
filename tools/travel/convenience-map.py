@@ -205,8 +205,9 @@ BIKE_START_MIN = 0.41
 # thing that makes a big difference and isn't necessarily founded"). A ride's minutes are its riding time and
 # BIKE_START_MIN only.
 # Waiting at corners (Bryan, 2026-12-08): a corner adds wait time only, never a comfort share. lib/corner_waits.py is
-# the one rule both graphs use: at a signal the HCM delay on the cycle and greens fit to Bryan's six timed crossings,
-# walkers on the parallel green; at a stop sign STOP_S only where the cross street carries 300 vehicles an hour or
+# the one rule both graphs use: at a signal the HCM delay on the cycle from Bryan's six timed crossings, walkers and
+# riders on the parallel green, the green SFMTA's minimum crossing time for the crossed street's width with no head
+# start (Bryan, 2026-12-08: "Assume SFMTA's minimal safe settings for crossing times"); at a stop sign STOP_S only where the cross street carries 300 vehicles an hour or
 # more; nothing at an uncontrolled corner. The car's minutes are fit to Google's traffic-aware drives and take no wait
 # here.
 CORNER_WAITS = True
@@ -509,17 +510,22 @@ def with_hills(bike, S):
 def crossing_delays(net, S, cnet, mode):
     """Per edge of net, the seconds waited at the corner it passes (lib/corner_waits.py): 0 on an edge leaving a start
     corner and at an uncontrolled corner. cnet carries signal (corner set), stopped ({(block, corner)}: the block's
-    approach to the corner faces a stop sign) and mot(block) (vehicles an hour, which picks the corner's busier street
-    and says whether a stop's cross street is busy).
-    Biking: at a signal the rider waits for the green of the street ridden in on; at a stop, only where the rider's own
-    approach is stopped and the busiest other street at the corner carries corner_waits.STOP_MIN_VPH or more.
+    approach to the corner faces a stop sign), mot(block) (vehicles an hour, which says whether a stop's cross street
+    is busy), and, where it has them, pairs (divided carriageways) and one_way(block), for the crossed street's width.
+    At a signal the green is SFMTA's minimum crossing time for the width of the street crossed
+    (corner_waits.street_width_ft(): the widest arm of that street at the corner, each block's curb-to-curb feet from
+    corner_waits.block_width_ft()), and a move crossing two streets waits once, the longer of the two waits.
+    Biking: at a signal the rider crosses every other street at the corner, on the green of the street ridden in on,
+    so a rider and a walker going straight through the same corner wait the same; at a signal with no other street (a
+    midblock crosswalk, or a corner where the name runs on) the rider waits for the walkers crossing its own street.
+    At a stop, only where the rider's own approach is stopped and the busiest other street at the corner carries
+    corner_waits.STOP_MIN_VPH or more.
     Walking (net.sides): the streets a move crosses are the legs between the wedge it arrives in and the wedge it
     leaves from, the shorter way round (residents-travel.py crossed_legs()); a walk round its own corner crosses
-    nothing. At a signal the walker crosses a street on the other street's green, and a move crossing two streets
-    waits once, the longer of the two waits. At a corner with a stop sign the walker waits for each street crossed
-    that carries corner_waits.STOP_MIN_VPH or more, as a rider does for the busy street it must get across.
-    Without sides (a test graph) the crossed street is guessed from the names: straight on crosses the side street,
-    a turn crosses its own street."""
+    nothing. At a signal the walker crosses a street on the other street's green. At a corner with a stop sign the
+    walker waits for each street crossed that carries corner_waits.STOP_MIN_VPH or more, as a rider does for the busy
+    street it must get across. Without sides (a test graph) the crossed street is guessed from the names: straight on
+    crosses the side street, a turn crosses its own street."""
     import numpy as np
     from lib import corner_waits as CW
     B = S["blocks"]
@@ -527,18 +533,26 @@ def crossing_delays(net, S, cnet, mode):
     for i in range(len(B["name"])):
         at[B["a"][i]].append(i)
         at[B["b"][i]].append(i)
-    main_name = {}
+    pairs = getattr(cnet, "pairs", None) or {}
+    one_way = getattr(cnet, "one_way", lambda k: False)
+    block_ft, street_ft = {}, {}
 
-    def main(p):
-        if p not in main_name:
-            legs = at.get(p) or []
-            main_name[p] = B["name"][max(legs, key=lambda k: (cnet.mot(k), -k))] if legs else None
-        return main_name[p]
+    def width(k):
+        if k not in block_ft:
+            block_ft[k] = CW.block_width_ft(B["cnn"][k], B["lanes"][k], one_way(k))[0]
+        return block_ft[k]
+
+    def signal_wait(mode, p, names):
+        """The wait at signal p to cross the streets names (the longest wait of them)."""
+        for nm in names:
+            if (p, nm) not in street_ft:
+                street_ft[(p, nm)] = CW.street_width_ft([k for k in at.get(p) or [] if B["name"][k] == nm], width,
+                                                        pairs)
+        return max(CW.signal_wait_s(mode, street_ft[(p, nm)]) for nm in names)
 
     def street_vph(p, keep):
         """The busiest leg at corner p among those keep(leg) picks, vehicles an hour (0 with none)."""
         return max([cnet.mot(k) for k in at.get(p) or [] if keep(k)], default=0.0)
-    waits = {m: (CW.wait_s(m, "signal", True), CW.wait_s(m, "signal", False)) for m in ("walk", "bike")}
     RT = paths.load("residents-travel.py", "residents_travel") if net.sides else None
     out = np.zeros(len(net.src))
     for e in np.nonzero(net.src >= net.nn)[0].tolist():
@@ -549,7 +563,8 @@ def crossing_delays(net, S, cnet, mode):
         if mode == "bike":
             along = B["name"][i]
             if p in cnet.signal:
-                out[e] = waits["bike"][0 if along == main(p) else 1]
+                out[e] = signal_wait("bike", p, sorted({B["name"][x] for x in at.get(p) or [] if B["name"][x] != along})
+                                     or [along])
             elif (i, p) in cnet.stopped:
                 out[e] = CW.stop_wait_s(street_vph(p, lambda x: B["name"][x] != along))
             continue
@@ -563,7 +578,7 @@ def crossing_delays(net, S, cnet, mode):
         if not names:
             continue   # a walk round its own corner crosses nothing
         if p in cnet.signal:
-            out[e] = max(waits["walk"][1 if nm == main(p) else 0] for nm in names)
+            out[e] = signal_wait("walk", p, names)
         elif any((x, p) in cnet.stopped for x in at.get(p) or []):
             out[e] = sum(CW.stop_wait_s(street_vph(p, lambda x, nm=nm: B["name"][x] == nm)) for nm in names)
     return out
@@ -4707,10 +4722,12 @@ def about(d):
         "the shortest one. Corners add time, not discomfort. "
         "Each ride in SF gets %g minutes on top for getting on and off the bike, fitted to Google's bike times. "
         "Walks and rides wait at corners: at a signal, the <a href='https://www.trb.org/Main/Blurbs/175169.aspx'>"
-        "Highway Capacity Manual</a>'s average wait for a %.0f-second cycle, with walkers going on the green of the "
-        "street they walk beside (%.0f seconds along the busier street, %.0f along the other), the cycle and greens "
-        "set from six crossings we timed, counting the whole walk and flashing interval as green, so it's a low "
-        "estimate; at a stop sign, %g seconds where the cross street carries %d or more "
+        "Highway Capacity Manual</a>'s average wait for a %.0f-second cycle, the average of three signals we timed, "
+        "with walkers and riders going on the green of the street they travel along. That green is "
+        "<a href='https://www.sfmta.com/media/13312/download'>SFMTA's minimum</a> for the width of the street "
+        "crossed: a %g-second walk, the countdown at %g feet a second, and at least %g feet a second from the walk "
+        "to the cross street's green, with no head start for walkers. Real signals often give more, so the wait "
+        "errs long; at a stop sign, %g seconds where the cross street carries %d or more "
         "vehicles an hour (for a walker, each street crossed), and none where it carries fewer. Commutes leaving SF keep R5's own car and bike times. "
         "Hills slow a ride going up and speed it going down. We read each block's slope every 10 m from the "
         "<a href='https://www.usgs.gov/3d-elevation-program'>USGS 3DEP</a> 1 m lidar elevation model and take "
@@ -4719,9 +4736,9 @@ def about(d):
         "descent. On the steepest climbs a ride is never slower than walking the bike up. So routes take the flatter "
         "streets when the climb costs more time than the detour. Walking times don't count hills, and neither do "
         "commutes leaving SF.</p>" % (p["walk_fpm"], p["ride_mph"], p["bike_start_min"],
-                                      p["corner_waits"]["cycle_s"], p["corner_waits"]["waits_s"]["walk"][0],
-                                      p["corner_waits"]["waits_s"]["walk"][1], p["corner_waits"]["stop_s"],
-                                      p["corner_waits"]["stop_min_vph"]),
+                                      p["corner_waits"]["cycle_s"], p["corner_waits"]["walk_min_s"],
+                                      p["corner_waits"]["clear_fps"], p["corner_waits"]["total_fps"],
+                                      p["corner_waits"]["stop_s"], p["corner_waits"]["stop_min_vph"]),
         "<p><b>The parking minutes decide a lot.</b> At 1.5&times; the car, with both ends' parking and walking, %s of residents have a "
         "competitive comfortable option to the nearest grocery and %d%% of commuters to work. With the home end's "
         "only, it's %s and %s; with none, as Access Across America counts, %s and %s.</p>" % (

@@ -5,8 +5,8 @@
 // create a story around it".
 //
 // The explorable map, at 1366 by 768 and 390 by 844:
-//   - it opens on Commutes and crowded minutes, and each bubble prints its area's figure (the Outer Richmond's 26.8);
-//   - the measure control switches the field the bubbles print and shade (72% on share, 2.3 on excess wait), and the
+//   - it opens on Commutes and crowded minutes, and each bubble prints its area's figure (the Outer Richmond's 31.1);
+//   - the measure control switches the field the bubbles print and shade (81% on share, 2.3 on excess wait), and the
 //     group control switches to school trips (the Portola's 27.5 crowded minutes), each in the address;
 //   - on a phone the key sits above the map, covering none of it.
 // The story, at 1366 by 768 and 390 by 844, as the board draws it (a stand-in board, as in
@@ -101,12 +101,12 @@ try {
     if (!drew) { console.log(errors.join("\n")); await page.close(); continue; }
     let v = await page.evaluate(VIEW, NAMES);
     check(v.group === "commute" && v.measure === "crowd", `${w}: opens on Commutes and crowded minutes (${v.group}, ${v.measure})`);
-    check(v.label["Outer Richmond"] === "26.8", `${w}: the Outer Richmond's bubble prints its 26.8 crowded minutes (${v.label["Outer Richmond"]})`);
-    check(/Citywide/.test(v.city) && /8\.8 minutes a day/.test(v.city), `${w}: the map's title gives the city's 8.8 crowded minutes (${v.city})`);
+    check(v.label["Outer Richmond"] === "31.1", `${w}: the Outer Richmond's bubble prints its 31.1 crowded minutes (${v.label["Outer Richmond"]})`);
+    check(/Citywide/.test(v.city) && /10\.2 minutes a day/.test(v.city), `${w}: the map's title gives the city's 10.2 crowded minutes (${v.city})`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `map-${w}.png`) });
     const click = async (sel) => { await page.click(sel); await page.waitForTimeout(400); return page.evaluate(VIEW, NAMES); };
     v = await click('.cct-measure button[data-v="share"]');
-    check(v.measure === "share" && v.label["Outer Richmond"] === "72%" && /Share on a crowded ride/.test(v.key), `${w}: Share switches the field: Outer Richmond 72% (${v.label["Outer Richmond"]})`);
+    check(v.measure === "share" && v.label["Outer Richmond"] === "81%" && /Share on a crowded ride/.test(v.key), `${w}: Share switches the field: Outer Richmond 81% (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="ewt"]');
     check(v.measure === "ewt" && v.label["Outer Richmond"] === "2.3" && /Excess wait/.test(v.key), `${w}: Excess wait switches the field: Outer Richmond 2.3 (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="crowd"]');
@@ -124,7 +124,8 @@ try {
   }
 
   // the story, as the board draws it
-  for (const [w, h] of [[1366, 768], [390, 844]]) {
+  // 720: a board story laid out wide in a frame the map alone would call a phone
+  for (const [w, h] of [[1366, 768], [720, 900], [390, 844]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -153,6 +154,27 @@ try {
       if (st.layer === "areas") check(v.group === st.group && v.measure === st.measure && v.district === 0, `${w}: step ${i + 1} sets ${st.group} and ${st.measure} (${v.group}, ${v.measure})`);
       else check(v.district > 0 && new RegExp(`District ${st.district}`).test(v.key + v.city), `${w}: step ${i + 1} outlines District ${st.district} (${v.city})`);
       if (st.layer === "lines") check(st.metric === "crowd" ? /standing room/.test(v.key) : /excess wait/.test(v.key), `${w}: step ${i + 1}'s key is the ${st.metric} key (${v.key.slice(0, 60)})`);
+      // the words box sits where the step puts it on a laptop, and at the foot on a phone, and covers neither the key
+      // nor what the step draws; the dest step draws its flow arrows
+      const lay = await page.evaluate(() => {
+        const b = document.querySelector(".ms-box"), r = b.getBoundingClientRect(), g = document.querySelector(".ms-graphic").getBoundingClientRect();
+        return { box: b.dataset.box, left: r.left - g.left, right: g.right - r.right, top: r.top - g.top, bottom: g.bottom - r.bottom, rect: [r.left - g.left, r.top - g.top, r.right - g.left, r.bottom - g.top] };
+      });
+      const seen = await frame().evaluate((rc) => {
+        const map = document.querySelector(".cct-map").sfGL, k = document.querySelector(".cct-key").getBoundingClientRect();
+        const ids = ["cc", "cc-dest", "cc-lines"].filter((id) => map.getLayoutProperty(id, "visibility") !== "none");
+        // what the step is about: on the dest layer the bubbles that print their riders, elsewhere everything drawn
+        const fs = map.queryRenderedFeatures({ layers: ids }).filter((f) => !ids.includes("cc-dest") || f.properties.n >= 150), hit = fs.filter((f) => { const p = map.project(f.geometry.type === "Point" ? f.geometry.coordinates : f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)]); return p.x > rc[0] && p.x < rc[2] && p.y > rc[1] && p.y < rc[3]; });
+        return { key: !(k.right <= rc[0] || k.left >= rc[2] || k.bottom <= rc[1] || k.top >= rc[3]), covered: hit.length, total: fs.length,
+          flow: map.getLayoutProperty("cc-flow", "visibility") !== "none" ? map.queryRenderedFeatures({ layers: ["cc-flow"] }).length : 0 };
+      }, lay.rect);
+      const wantBox = w > 640 ? steps[i].state.box || "middle-left" : null;
+      if (wantBox) {
+        check(lay.box === wantBox && (wantBox.startsWith("top") ? lay.top < 30 : true) && (wantBox.endsWith("right") ? lay.right < 30 : lay.left < 30), `${w}: step ${i + 1}'s box sits ${wantBox} (${lay.box}, ${Math.round(lay.left)}/${Math.round(lay.top)})`);
+        check(!seen.key, `${w}: step ${i + 1}'s box covers none of the key`);
+        check(seen.covered === 0, `${w}: step ${i + 1}'s box covers none of what it draws (${seen.covered} of ${seen.total})`);
+      } else check(lay.bottom < 30 && lay.left < 20 && lay.right < 20, `${w}: step ${i + 1}'s box sits at the foot of the map`);
+      check(st.layer === "dest" ? seen.flow > 0 : seen.flow === 0, `${w}: step ${i + 1} draws flow arrows only on the dest layer (${seen.flow})`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story-${w}-${i + 1}.png`) });
     }
     check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);

@@ -296,7 +296,7 @@ try {
       await toStep(page, iD3 - 1); await page.waitForTimeout(2600);
       const WATCH = () => {
         const cell = document.querySelector('#multi .sm[data-k="work"] .cw'), cv = cell.querySelector("canvas:not(.ghost)");
-        const greyOf = new Map(), w = window.__watch = { keys: [], layers: 0, bad: 0, ops: new Set(), scales: [] };
+        const greyOf = new Map(), w = window.__watch = { keys: [], layers: 0, bad: 0, ops: new Set(), scales: [], fades: [] };
         const hasGrey = (c) => {
           const id = c.classList.contains("ghost") ? c : c.dataset.key;   // the tile's own canvas is redrawn under the same element
           if (!greyOf.has(id)) {
@@ -307,7 +307,16 @@ try {
           return greyOf.get(id);
         };
         new MutationObserver(() => w.keys.push(cv.dataset.key)).observe(cv, { attributes: true, attributeFilter: ["data-key"] });
-        new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList?.contains("ghost") && n.style.zIndex === "1") w.layers++; }))).observe(cell, { childList: true });
+        // a grey layer's fade is read from its own animation (its keyframes' opacities and duration) rather than from
+        // the frames a slow runner happens to paint, which can be two
+        new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+          if (!n.classList?.contains("ghost")) return;
+          if (n.style.zIndex === "1") w.layers++;
+          if (n.style.zIndex === "2") n.getAnimations().forEach((an) => {
+            const kf = an.effect.getKeyframes().map((f) => f.opacity == null ? null : +f.opacity);
+            w.fades.push({ from: kf[0], to: kf[kf.length - 1], ms: +an.effect.getTiming().duration || 0 });
+          });
+        }))).observe(cell, { childList: true });
         const tick = () => {
           const r = cell.getBoundingClientRect();
           for (const c of cell.querySelectorAll("canvas")) {
@@ -325,9 +334,10 @@ try {
       };
       await frame.evaluate(WATCH);
       await toStep(page, iD3); await page.waitForTimeout(2600);
-      let wt = await frame.evaluate(() => ({ bad: window.__watch.bad, ops: window.__watch.ops.size }));
+      let wt = await frame.evaluate(() => ({ bad: window.__watch.bad, ops: window.__watch.ops.size, fades: window.__watch.fades }));
       check(wt.bad === 0, `motion: all of SF to District 3: no canvas carrying the grey is smaller than its tile (${wt.bad} frames with a grey rectangle)`);
-      check(wt.ops >= 3, `motion: all of SF to District 3: the rest of the city fades to grey over the move (${wt.ops} distinct opacities)`);
+      const fadeIn = wt.fades.filter((f) => f.from === 0 && f.to === 1 && f.ms >= 300);
+      check(fadeIn.length > 0, `motion: all of SF to District 3: the rest of the city fades to grey over the move (grey layers' opacity ${JSON.stringify(wt.fades)}; ${wt.ops} distinct opacities painted)`);
       await frame.evaluate(WATCH);
       await page.evaluate(() => { const b = document.querySelector(".ms-box"), w = window.__box = { out: 0, in: 0 }; let was = b.classList.contains("is-empty"); new MutationObserver(() => { const now = b.classList.contains("is-empty"); if (now !== was) w[now ? "out" : "in"]++; was = now; }).observe(b, { attributes: true, attributeFilter: ["class"] }); });
       for (let i = iD3 + 1; i <= iD10; i++) { await toStep(page, i); await page.waitForTimeout(2600); }

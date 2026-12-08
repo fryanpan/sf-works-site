@@ -27,63 +27,63 @@ This gives us maps like the following, where we can see how residents in each co
 ## Riders in Thirteen SF Neighborhoods Experience Crowded Busses on Commutes More than 50% of the Time
 
 <MapStory map="crowding" learningsTitle="Key Learnings: Crowded Buses" learnings={["On a typical rush-hour trip, 45% of San Francisco's transit commuters ride a crowded bus.", "The far ends of the busiest lines are hit hardest: 81% ride a crowded bus in the Outer Richmond, against 19% in the Financial District.", "The average transit commuter spends 10.2 minutes a day on crowded buses and waits 3.2 minutes a day longer than the timetable promises.", "High schoolers have it worse: 58% are on a crowded bus on a typical trip at the bell."]}>
-<MapStep state={{"layer": "dest", "district": 11}}>
+<MapStep state={{"layer": "dest", "district": 11, "box": "top-left"}}>
 
 **Where District 11 Commutes**
 
 We started with District 11, where 5,454 residents get to work by transit. Most of them head downtown: 886 work in the Financial District, 585 in the Tenderloin and 530 in South of Market.
 
 </MapStep>
-<MapStep state={{"layer": "lines", "metric": "crowd", "district": 11}}>
+<MapStep state={{"layer": "lines", "metric": "crowd", "district": 11, "box": "top-left"}}>
 
 **Its Key Lines, by Crowding**
 
 Then we looked at the lines they ride. The 14R carries 64% of the Muni minutes on the District 11 commutes we route, and in the morning rush about one in five readings in its busier direction is standing room or fuller.
 
 </MapStep>
-<MapStep state={{"layer": "lines", "metric": "ewt", "district": 11}}>
+<MapStep state={{"layer": "lines", "metric": "ewt", "district": 11, "box": "top-left"}}>
 
 **Its Key Lines, by Delay**
 
 The same lines run late too. At the average 14R stop, riders wait 0.9 minutes longer than the timetable promises in the morning rush, and on the K it's 1.4 minutes.
 
 </MapStep>
-<MapStep state={{"layer": "areas", "measure": "share"}}>
+<MapStep state={{"layer": "areas", "measure": "share", "box": "top-right"}}>
 
 **Who's Most Affected**
 
 Doing this for every neighborhood shows who gets hit hardest: the far ends of the busiest bus lines, like the Outer Richmond on the 38R and the Outer Mission and Excelsior on the 14R.
 
 </MapStep>
-<MapStep state={{"layer": "areas", "measure": "share"}}>
+<MapStep state={{"layer": "areas", "measure": "share", "box": "top-right"}}>
 
 **Share on a Crowded Ride**
 
 On a typical rush-hour trip, 45% of San Francisco's transit commuters ride a crowded bus. In the Outer Richmond it's 81%, and in the Financial District it's 19%. These figures cover commutes where Muni takes under 1.5 times as long as driving.
 
 </MapStep>
-<MapStep state={{"layer": "areas", "measure": "crowd"}}>
+<MapStep state={{"layer": "areas", "measure": "crowd", "box": "top-right"}}>
 
 **Crowded Minutes a Day**
 
 That adds up to 10.2 minutes a day on crowded buses for the average transit commuter. Four neighborhoods top 20 minutes, led by the Outer Richmond at 31.1, while the Financial District is under 2. We count train minutes as uncrowded, since trains don't send crowding readings.
 
 </MapStep>
-<MapStep state={{"layer": "areas", "measure": "ewt"}}>
+<MapStep state={{"layer": "areas", "measure": "ewt", "box": "top-right"}}>
 
 **Excess Wait a Day**
 
 Transit commuters also wait 3.2 minutes a day longer than the timetable promises. It's highest in Twin Peaks and West of Twin Peaks, at about 5 minutes.
 
 </MapStep>
-<MapStep state={{"layer": "areas", "group": "school", "measure": "share"}}>
+<MapStep state={{"layer": "areas", "group": "school", "measure": "share", "box": "top-left"}}>
 
 **School Trips**
 
 High schoolers have it worse. Of the 8,474 SFUSD high schoolers whose Muni trip to school takes under twice as long as driving, 58% are on a crowded bus on a typical trip at the bell.
 
 </MapStep>
-<MapStep state={{"layer": "areas", "group": "school", "measure": "crowd"}}>
+<MapStep state={{"layer": "areas", "group": "school", "measure": "crowd", "box": "top-left"}}>
 
 **Crowded Minutes on School Trips**
 

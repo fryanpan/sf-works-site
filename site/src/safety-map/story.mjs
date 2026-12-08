@@ -38,6 +38,7 @@
 
 import { marked } from "marked";
 import { esc } from "../html.mjs";
+import { BOXES } from "./frame-story.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
 import { STORY as MUNI } from "../muni-story.mjs";
@@ -97,6 +98,7 @@ export function parseSteps(inner, owner) {
     } catch (e) {
       throw new Error(`${owner}: a <MapStep> state is not JSON: ${e.message}`);
     }
+    if (state.box !== undefined && !BOXES.includes(state.box)) throw new Error(`${owner}: a <MapStep> box "${state.box}" is not one of ${BOXES.join(", ")}`);
     const bodyStart = inner.indexOf(">", end) + 1;
     const close = inner.indexOf("</MapStep>", bodyStart);
     if (close < 0) throw new Error(`${owner}: a <MapStep> never closes`);
@@ -258,7 +260,7 @@ const STORY_SCRIPT = `<script>
     // On a phone a step's crash card would open under the step cards and hide its own buttons, so a phone leaves the
     // card for the reader to open by tapping a person.
     var phone = window.matchMedia("(max-width: 760px)").matches;
-    var stateOf = function (el) { var st = JSON.parse(el.getAttribute("data-state")); if (phone) delete st.crash; return st; };
+    var stateOf = function (el) { var st = JSON.parse(el.getAttribute("data-state")); delete st.box; if (phone) delete st.crash; return st; };
     var ctl = SafetyMap.create(stage.querySelector(".sm-story-map"), { lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes,
       dataUrl: boxes[0].getAttribute("data-data"), crashesUrl: boxes[0].getAttribute("data-crashes"), initial: stateOf(steps[0]), story: true, cooperative: true,
       cardHost: stage.querySelector(".sm-story-card") });

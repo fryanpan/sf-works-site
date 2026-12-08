@@ -192,10 +192,24 @@ async function routeView(browser, prof, dir, onlyKinds) {
     await page.selectOption("#kind", kind);
     await settle(page, 400);
     // on a phone the panel sits under the map, so the last kind's taps on its rows scrolled the map away: back to it
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const pt = await blockPoint(page, block);
+    // the map in view (on a phone the panel's summary sits above it, and a pick scrolls the panel into view), and the
+    // page at rest, since a smooth scroll the last kind started can still be moving it; then the block's point
+    const toMap = () => page.evaluate(() => document.getElementById("map").scrollIntoView({ block: "center", behavior: "instant" }));
+    await toMap();
+    let pt = await blockPoint(page, block);
+    for (let k = 0; pt && k < 10; k++) {
+      const y0 = await page.evaluate(() => scrollY);
+      await settle(page, 300);
+      const y1 = await page.evaluate(() => scrollY);
+      const inView = await page.evaluate((p) => p.y >= 0 && p.y < innerHeight && p.x >= 0 && p.x < innerWidth, pt);
+      if (y0 === y1 && inView) break;
+      await toMap();
+      pt = await blockPoint(page, block);
+    }
     check(pt, `${prof.label} ${kind}: block ${block} is on the map`);
     if (!pt) continue;
+    const hit = await page.evaluate((p) => { const e = document.elementFromPoint(p.x, p.y); return e ? e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.className && typeof e.className === "string" ? "." + e.className.split(" ")[0] : "") : "nothing"; }, pt);
+    check(/canvas/.test(hit), `${prof.label} ${kind}: the block's spot is the map's, not covered (${hit})`);
     await tapAt(page, prof, pt);
     await page.waitForFunction(() => /Census block/.test(document.getElementById("panel").innerText) && !/Loading the route/.test(document.getElementById("panel").innerText), null, { timeout: 15000 }).catch(() => {});
     await settle(page);
@@ -1028,5 +1042,12 @@ for (const name of which) {
 }
 server.close();
 fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
+// The comfort map's corner panel speed (tests/comfort-corner-speed-test.mjs, its own file and page), run with the
+// Chromium job's full pass so CI checks it.
+if (process.argv[2] === "chromium" && process.argv.length === 3) {
+  const { spawnSync } = await import("node:child_process");
+  const r = spawnSync(process.execPath, [nodePath.join(HERE, "comfort-corner-speed-test.mjs")], { stdio: "inherit" });
+  check(r.status === 0, "the comfort map's corner panel speed test passes");
+}
 console.log(`${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

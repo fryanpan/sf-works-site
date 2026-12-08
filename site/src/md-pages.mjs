@@ -596,11 +596,11 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     assets = assets.concat(body.assets, notesHTML.assets);
     // A section of a part split into a page per section carries the part's
     // section navigation (src/section-nav.mjs), with Web Awesome for its
-    // controls unless a map story has brought it already.
+    // controls unless the page's head already loads it (only some maps' stories do).
     const nav = SECTIONED.some((a) => p.path.startsWith(`${a}/`)) ? sectionsOf(p, pagesBeside(p)) : null;
     const secNav = nav ? sectionNav(nav) : null;
     if (secNav) {
-      style = `${story ? "" : `${KIT_HEAD}\n`}${SECTION_NAV_CSS}\n${style}`;
+      style = `${style.includes("webawesome.loader") ? "" : `${KIT_HEAD}\n`}${SECTION_NAV_CSS}\n${style}`;
       scripts.push(secNav.script);
     }
     inner = `<h1>${esc(titleOf(p))}</h1>

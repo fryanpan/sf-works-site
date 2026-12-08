@@ -118,8 +118,6 @@ export const frameStoryGlue = (o) => `<script>
     function checkPast() { pastRaf = 0; if (!collapsed && steps[steps.length - 1].getBoundingClientRect().bottom < window.innerHeight * 0.5) collapse("past"); }
     if (collapsible) {
       window.addEventListener("scroll", function () { if (!pastRaf) pastRaf = requestAnimationFrame(checkPast); }, { passive: true });
-      // Arriving below the story (a link, a reload, the back button) finds it collapsed already.
-      checkPast();
     }
     var rest = -1;
     function navAt(i) { want = -1; prevB.hidden = i === 0; nextB.hidden = i === steps.length - 1; countE.textContent = (i + 1) + " of " + steps.length; }
@@ -128,6 +126,9 @@ export const frameStoryGlue = (o) => `<script>
     words.setAttribute("data-box", "middle-left");
     slot.parentNode.appendChild(words);
     box.classList.add("fs-fade");
+    // Arriving below the story (a link, a reload, the back button) finds it collapsed already; measured once the story
+    // has its full scrolling height, so a story near the top of a page doesn't collapse on load.
+    if (collapsible) checkPast();
     // On a phone the words sit at the foot of the screen, so the map keeps everything above them: their height plus
     // the 16px under them and a little air, rather than a fixed share that leaves a short step's map small.
     // On a wide screen the map keeps clear of the box wherever the step put it (boxPad).

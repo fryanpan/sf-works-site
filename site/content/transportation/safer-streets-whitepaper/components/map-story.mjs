@@ -368,7 +368,7 @@ export default function mount(el, props) {
   let pastRaf = 0;
   function checkPast() {
     pastRaf = 0;
-    if (collapsed || !learnings.length) return;
+    if (collapsed || !learnings.length || !box.getClientRects().length) return;
     const bottom = scroller ? scroller.getBoundingClientRect().top + scroller.clientHeight : innerHeight;
     const top = scroller ? scroller.getBoundingClientRect().top : 0;
     if (box.getBoundingClientRect().bottom < top + (bottom - top) * 0.5) collapse('past');

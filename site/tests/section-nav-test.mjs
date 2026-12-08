@@ -77,6 +77,13 @@ for (const p of pages.filter((x) => x.path.startsWith(`${PART}/`) && typeof x.fr
   assert.equal(doc(renderPage(p, { feedbackOn: false })).querySelector("nav.sec-rail"), null, `${p.path}: no section rail`);
 }
 
+// Every section page loads Web Awesome exactly once, or the rail's Previous / Next and the phone drawer are inert
+// elements: a map story's head brings it for some maps only, so a story page must not count on it.
+for (const at of EXPECTED) {
+  const html = renderPage(pages.find((x) => x.path === at), { feedbackOn: false });
+  assert.equal((html.match(/webawesome\.loader\.js/g) || []).length, 1, `${at}: Web Awesome loads once`);
+}
+
 // The pages with a map story still draw it, with the navigation beside it.
 // Each story's Key Learnings panel is titled by its subject (Bryan, 2026-12-07: "Key Learnings: Comfort Score").
 const LEARN_TITLES = { comfort: "Key Learnings: Comfort Score", transit: "Key Learnings: Crowded Buses", convenience: "Key Learnings: Convenience" };

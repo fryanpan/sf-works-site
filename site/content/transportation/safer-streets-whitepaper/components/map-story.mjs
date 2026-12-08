@@ -1,0 +1,337 @@
+// The board's <MapStory>: the site's scroll story, drawn inside a board doc so the doc reads as the page will.
+//
+//   import MapStory from './components/map-story.mjs'
+//   import MapStep from './components/map-step.mjs'
+//
+//   <MapStory map="comfort">
+//   <MapStep state={{"mode": "walk"}}>
+//   One to three sentences.
+//   </MapStep>
+//   </MapStory>
+//
+// The site draws the same tags itself (site/src/safety-map/story.mjs) and drops the two import lines, so one doc
+// publishes as it reads on the board. The map is pinned with CSS position: sticky and fills the doc's whole visible
+// area, edge to edge (Bryan, 2026-12-07: "The map is too small"), with the words in a narrow card over it. One text
+// box sits in a fixed place on it (on the left when the story is wide, at the foot when narrow), and as the reader
+// scrolls it cross-fades from one step's words to the next while the map flies to that step's view (Bryan,
+// 2026-12-07: "Have them cross fade while map transitions"). Scrollama (an IntersectionObserver, not a scroll
+// handler) says which step is being read: each step is an empty stretch of scroll, 1.75 times the box's height, that
+// the doc snaps to (scroll-snap, proximity, and a step can't be flung past), and a step changes the view only once
+// the scroll has settled on it (Bryan, 2026-12-07: "Scrolling past a section is too easy"). Each step's state goes to
+// the map by postMessage, laid over the map's defaults, so scrolling back up lands on the same map. The card has
+// previous and next buttons that scroll to that step's snap point, and an Exit link that scrolls to just after the
+// story (Bryan, 2026-12-07: "So people that prefer to navigate by clicking can do that too").
+//
+// The map is the full tool in its story mode, framed. On the board it comes through the board's `site` embed (the
+// staging site behind an app door, looked up at run time so no board address is written here); anywhere else, from
+// sf-works.org. The frame takes no pointer events, so the doc scrolls over it.
+//
+// The app door's page is sandboxed, and the board puts a bridge in it that sends the page's own fetches to its parent
+// to make ({cw: "relay", kind: "fetch"} with a port to answer on). The board answers that for its own app frames, not
+// for a frame a component makes, so this answers it, for addresses under the door only.
+import scrollama from 'https://esm.sh/scrollama@3.2.0';
+
+// The maps a board story may name: the tool's story-mode address and the messages its story mode speaks.
+const MAPS = {
+  comfort: { path: '/transportation/comfort-map/?story', state: 'sfworks:comfort-state', ready: 'sfworks:comfort-ready', idle: 'sfworks:comfort-idle' },
+  convenience: { path: '/transportation/convenience-map/?story=1', state: 'sfworks:cm-state', ready: 'sfworks:cm-ready', idle: 'sfworks:cm-idle' },
+};
+const SITE = 'https://sf-works.org';
+const NARROW = 640; // the story's own width below which the text box goes to the foot of the map
+const BOX_W = 320;
+const FADE_MS = 350;
+const STEP_H = 1.75; // each step's scroll, in heights of the visible area
+const SETTLE_MS = 180; // a step changes the view once the scroll has rested on it this long
+
+const CSS = `
+.ms { position: relative; margin: 16px 0; }
+.ms-graphic { position: sticky; top: var(--ms-top, 0px); height: var(--ms-h, 80vh); z-index: 0; background: #eef1f4; overflow: hidden; }
+.ms-graphic iframe { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.ms-box { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: ${BOX_W}px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 12px 14px; border: 1px solid #4b6584; border-radius: 8px; background: #fff; box-shadow: 0 2px 14px rgba(20,30,40,0.16); font-size: 0.95rem; line-height: 1.45; }
+.ms-texts { display: grid; }
+.ms-nav { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #e3e7ec; font-size: 0.85rem; }
+.ms-nav button { font: inherit; line-height: 1; padding: 5px 10px; border: 1px solid #4b6584; border-radius: 6px; background: #fff; color: #24384f; cursor: pointer; }
+.ms-nav button:hover { background: #eef1f4; }
+.ms-nav button:focus-visible, .ms-nav a:focus-visible { outline: 2px solid #4269d0; outline-offset: 2px; }
+.ms-nav button[hidden] { display: inline-block; visibility: hidden; }
+.ms-nav .ms-count { color: #5b6b7c; }
+.ms-nav a { margin-left: auto; color: #24384f; }
+.ms-box { transition: opacity 300ms ease; }
+.ms-box.is-empty { opacity: 0; pointer-events: none; }
+.ms-text { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity ${FADE_MS}ms ease, visibility 0s linear ${FADE_MS}ms; }
+.ms-text.is-on { opacity: 1; visibility: visible; transition: opacity ${FADE_MS}ms ease, visibility 0s; }
+.ms-text p { margin: 0; }
+.ms-steps { position: relative; z-index: 1; margin-top: calc(-1 * var(--ms-h, 80vh)); pointer-events: none; }
+.ms-step { height: calc(${STEP_H} * var(--ms-h, 80vh)); scroll-snap-align: start; scroll-snap-stop: always; }
+.ms-step .ms-card { display: none; }
+.ms.is-narrow .ms-box { left: 10px; right: 10px; top: auto; bottom: 12px; transform: none; width: auto; max-width: none; font-size: 0.92rem; padding: 10px 12px; }
+@media (prefers-reduced-motion: reduce) { .ms-text, .ms-text.is-on, .ms-box { transition: none; } }
+`;
+
+// The element the doc scrolls in: the nearest ancestor that scrolls, or the window.
+function scrollerOf(el) {
+  for (let s = el.parentElement; s; s = s.parentElement) {
+    const o = getComputedStyle(s).overflowY;
+    if ((o === 'auto' || o === 'scroll') && s.scrollHeight > s.clientHeight) return s;
+  }
+  return null;
+}
+
+// On the board, the `site` embed's app door; elsewhere, sf-works.org.
+async function siteBase() {
+  const ws = /^\/workspaces\/([^/]+)\//.exec(location.pathname)?.[1];
+  if (!ws) return { origin: SITE };
+  try {
+    const r = await fetch(`/workspaces/${encodeURIComponent(ws)}/embeds`, { credentials: 'same-origin' });
+    const site = r.ok ? (await r.json()).embeds?.site : null;
+    if (site?.appDocId) return { door: `/workspaces/${encodeURIComponent(ws)}/apps/${encodeURIComponent(site.appDocId)}` };
+  } catch {}
+  return { origin: SITE };
+}
+
+export default function mount(el, props) {
+  const spec = MAPS[props.map];
+  const steps = (props.children ?? []).filter((n) => n.nodeType === 1);
+  const box = document.createElement('div');
+  box.className = 'ms';
+  box.dataset.story = props.map ?? '';
+  const style = document.createElement('style');
+  style.textContent = CSS;
+  const graphic = document.createElement('div');
+  graphic.className = 'ms-graphic';
+  const words = document.createElement('div');
+  words.className = 'ms-box';
+  const textBox = document.createElement('div');
+  textBox.className = 'ms-texts';
+  textBox.setAttribute('aria-live', 'polite');
+  words.append(textBox);
+  // Each step's words, stacked in one grid cell so the box keeps the tallest step's height and never jumps.
+  const texts = steps.map((s) => {
+    const t = document.createElement('div');
+    t.className = 'ms-text';
+    t.setAttribute('aria-hidden', 'true');
+    const card = s.querySelector('.ms-card');
+    if (card) t.append(...[...card.childNodes].map((n) => n.cloneNode(true)));
+    textBox.append(t);
+    return t;
+  });
+  // Previous, next and Exit, for readers who'd rather click than scroll.
+  const nav = document.createElement('div');
+  nav.className = 'ms-nav';
+  const btn = (cls, label, txt) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label); b.textContent = txt;
+    return b;
+  };
+  const prev = btn('ms-prev', 'Previous step', '\u2190');
+  const next = btn('ms-next', 'Next step', '\u2192');
+  const count = document.createElement('span');
+  count.className = 'ms-count';
+  const exit = document.createElement('a');
+  exit.className = 'ms-exit'; exit.href = '#'; exit.textContent = 'Exit'; exit.setAttribute('aria-label', 'Exit the story, to the text after it');
+  nav.append(prev, next, count, exit);
+  if (steps.length) words.append(nav);
+  graphic.append(words);
+  const list = document.createElement('div');
+  list.className = 'ms-steps';
+  steps.forEach((s) => list.append(s));
+  box.append(graphic, list);
+  el.append(style, box);
+  if (!spec) {
+    textBox.textContent = `No map named "${props.map}" (known: ${Object.keys(MAPS).join(', ')})`;
+    return;
+  }
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let frame = null, door = null, ready = false, active = 0, scroller = null, st = null, gone = false, want = -1, settle = 0, snapWas = null, line = 0, rest = -1, onEnd = null, endT = 0, flung = false;
+
+  // The room the text box takes, as camera padding, so what a step points at lands where nothing covers it.
+  function pad() {
+    const r = words.getBoundingClientRect();
+    return box.classList.contains('is-narrow')
+      ? { top: 60, right: 10, bottom: Math.round(r.height + 24), left: 10 }
+      : { top: 70, right: 20, bottom: 24, left: BOX_W + 40 };
+  }
+  // A step with no words whose state is the next step's less its district is the zoom out between two districts: it
+  // goes straight to the next step's view, so the map makes one move (out to the city and in to the next district)
+  // while the words are faded out, and the next step's words fade in over a map already there (Bryan, 2026-12-07: "the
+  // transition between District 3 and D10 should happen in one go, while the card's faded out and you zoom out").
+  const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+  function stateOf(i) {
+    const state = JSON.parse(steps[i].dataset.state || '{}');
+    if (texts[i]?.textContent.trim() || i + 1 >= steps.length) return state;
+    const next = JSON.parse(steps[i + 1].dataset.state || '{}'), less = { ...next };
+    delete less.district;
+    return next.district && canon(less) === canon(state) ? next : state;
+  }
+  function send(i, duration) {
+    if (!ready || !frame?.contentWindow) return;
+    const state = stateOf(i);
+    frame.contentWindow.postMessage({ type: spec.state, state, pad: pad(), duration: still() ? 0 : duration }, '*');
+  }
+  // The words cross-fade as the map starts its flight to the step's view.
+  function enter(i) {
+    active = i;
+    want = -1;
+    prev.hidden = i === 0;
+    next.hidden = i === steps.length - 1;
+    count.textContent = `${i + 1} of ${steps.length}`;
+    words.classList.toggle('is-empty', !texts[i]?.textContent.trim());   // a step with no words is the map alone
+    steps.forEach((s, k) => s.classList.toggle('is-active', k === i));
+    texts.forEach((t, k) => {
+      t.classList.toggle('is-on', k === i);
+      t.setAttribute('aria-hidden', k === i ? 'false' : 'true');
+    });
+    send(i, 1400);
+  }
+  async function relay(e) {
+    const port = e.ports?.[0], d = e.data;
+    if (!port) return;
+    try {
+      const url = new URL(String(d.url), location.href);
+      if (d.kind !== 'fetch' || !door || url.origin !== location.origin || !url.pathname.startsWith(`${door}/`)) throw new Error('not a fetch under the map’s door');
+      const method = d.method === 'HEAD' ? 'HEAD' : 'GET';
+      const r = await fetch(url, { method, credentials: 'same-origin' });
+      const body = method === 'HEAD' ? null : await r.arrayBuffer();
+      port.postMessage({ status: r.status, headers: [...r.headers], body }, body ? [body] : []);
+    } catch (err) {
+      port.postMessage({ error: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  function onMessage(e) {
+    if (!frame || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.cw === 'relay') return void relay(e);
+    if (e.data.type === spec.ready) { ready = true; send(active, 0); }
+    if (e.data.type === spec.idle) graphic.dataset.shown = String(e.data.n);
+  }
+  // The story's box is as tall as the doc's visible area and as wide as the doc's scrolling area, so the pinned map
+  // fills it. Scrollama's line is the middle of that area.
+  function layout() {
+    let top = 0, h = innerHeight, left = 0, w = document.documentElement.clientWidth;
+    if (scroller) {
+      // The whole of the scroller's visible area, over its top and bottom padding too (Bryan, 2026-12-07: "the map
+      // to take up full screen"): a sticky box pins below the top padding, so it is pinned that far above it.
+      const pt = parseFloat(getComputedStyle(scroller).paddingTop) || 0, r = scroller.getBoundingClientRect();
+      top = Math.max(0, r.top + scroller.clientTop);
+      h = Math.min(scroller.clientHeight, innerHeight - top) || innerHeight;
+      box.style.setProperty('--ms-top', `${-pt}px`);
+      left = r.left + scroller.clientLeft;
+      w = scroller.clientWidth;
+    }
+    box.style.marginLeft = '0px';
+    box.style.marginLeft = `${Math.round(left - box.getBoundingClientRect().left)}px`;
+    box.style.width = `${Math.round(w)}px`;
+    box.style.setProperty('--ms-h', `${Math.round(h)}px`);
+    box.classList.toggle('is-narrow', box.clientWidth < NARROW);
+    return Math.round(top + h * 0.5);
+  }
+  // The step under Scrollama's line, or -1 outside the story.
+  function under() {
+    const top = scroller ? scroller.getBoundingClientRect().top : 0;
+    return steps.findIndex((s) => { const r = s.getBoundingClientRect(); return r.top - top <= line - top && r.bottom - top > line - top; });
+  }
+  // When a scroll comes to rest more than one step from where the last one rested, inside the story, it goes back to
+  // the start of the next step in its direction: a fling moves one step. Only a reader's own scroll (wheel, touch,
+  // keys) is held to one step; a jump by link or script, and scrolling out of the story, are left alone.
+  const onInput = () => { flung = true; };
+  function onRest() {
+    const at = under(), mine = flung;
+    flung = false;
+    if (mine && at >= 0 && rest >= 0 && Math.abs(at - rest) > 1) {
+      const to = rest + Math.sign(at - rest);
+      scrollToY(steps[to].getBoundingClientRect().top);
+      rest = to;
+      return;
+    }
+    rest = at;
+    // The step the scroll rests on is the one read: a fling held back to one step may have entered the step past it
+    // on the way, and Scrollama doesn't always fire again for the step the scroll comes back to.
+    if (at >= 0 && at !== active && want < 0) { clearTimeout(settle); settle = setTimeout(() => enter(at), SETTLE_MS); }
+  }
+  // Scroll so a point (in viewport pixels) sits at the top of the doc's visible area, where the steps snap.
+  function scrollToY(y) {
+    const sc = scroller ?? document.scrollingElement;
+    const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+    sc.scrollBy({ top: y - top, behavior: still() ? 'auto' : 'smooth' });
+  }
+  function go(i) {
+    if (i < 0 || i >= steps.length) return;
+    want = i;
+    rest = i;   // a click's scroll is the reader's choice, not a fling to hold to one step
+    scrollToY(steps[i].getBoundingClientRect().top);
+  }
+  prev.addEventListener('click', () => go((want >= 0 ? want : active) - 1));
+  next.addEventListener('click', () => go((want >= 0 ? want : active) + 1));
+  // Exit: to the doc's next block after the story, or, with none, to the story's end.
+  exit.addEventListener('click', (e) => {
+    e.preventDefault();
+    // The editor may wrap the component, so climb until a block follows, stopping at the doc's scroller. A hidden block
+    // and the doc's own import lines (which the board shows as a line of code) are passed over.
+    const skip = (n) => !n.getClientRects().length || /^\s*import\s/.test(n.textContent || '');
+    let after = null;
+    for (let n = el; n && n !== scroller && !after; n = n.parentElement) {
+      after = n.nextElementSibling;
+      while (after && skip(after)) after = after.nextElementSibling;
+    }
+    scrollToY(after ? after.getBoundingClientRect().top : box.getBoundingClientRect().bottom);
+  });
+  let rz = 0;
+  function onResize() {
+    clearTimeout(rz);
+    rz = setTimeout(() => {
+      if (!st) return;
+      line = layout();
+      st.offset(`${line}px`);
+      st.resize();
+      send(active, 0);
+    }, 150);
+  }
+  addEventListener('message', onMessage);
+  addEventListener('resize', onResize);
+  enter(0);
+  // Laid out once the doc has placed the story, so its scroller and width are known.
+  requestAnimationFrame(() => {
+    if (gone) return;
+    scroller = scrollerOf(el);
+    line = layout();
+    st = scrollama();
+    st.setup({ step: steps, offset: `${line}px` }).onStepEnter((r) => {
+      clearTimeout(settle);
+      // the step under the line when the scroll has rested, which a fling's late callback for a step it passed isn't
+      settle = setTimeout(() => { const at = under(); enter(at >= 0 ? at : r.index); }, SETTLE_MS);
+    });
+    // The doc snaps to each step's start; proximity, so the doc scrolls freely away from the story.
+    const target = scroller ?? window;
+    onEnd = 'onscrollend' in window
+      ? onRest
+      : () => { clearTimeout(endT); endT = setTimeout(onRest, 150); };
+    target.addEventListener('onscrollend' in window ? 'scrollend' : 'scroll', onEnd, { passive: true });
+    for (const k of ['wheel', 'touchmove', 'keydown']) target.addEventListener(k, onInput, { passive: true });
+    rest = under();
+    // A step snaps to the top of the scroller's visible area, where the map pins.
+    const snapper = scroller ?? document.documentElement;
+    snapWas = [snapper.style.scrollSnapType, snapper.style.scrollPaddingTop];
+    snapper.style.scrollSnapType = 'y proximity';
+    snapper.style.scrollPaddingTop = '0px';
+    siteBase().then((base) => {
+      if (gone) return;
+      door = base.door ?? null;
+      frame = document.createElement('iframe');
+      frame.title = 'Map set by the step being read';
+      frame.setAttribute('tabindex', '-1');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.src = door ? `${door}${spec.path}&cw-frame=1&cw-embed=1` : base.origin + spec.path;
+      graphic.prepend(frame);
+    });
+  });
+  return () => {
+    gone = true;
+    clearTimeout(settle);
+    clearTimeout(endT);
+    if (onEnd) (scroller ?? window).removeEventListener('onscrollend' in window ? 'scrollend' : 'scroll', onEnd);
+    for (const k of ['wheel', 'touchmove', 'keydown']) (scroller ?? window).removeEventListener(k, onInput);
+    if (snapWas) [(scroller ?? document.documentElement).style.scrollSnapType, (scroller ?? document.documentElement).style.scrollPaddingTop] = snapWas;
+    removeEventListener('message', onMessage);
+    removeEventListener('resize', onResize);
+    st?.destroy();
+  };
+}

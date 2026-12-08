@@ -15,64 +15,71 @@ import path from "node:path";
 import vm from "node:vm";
 import { ROOT } from "../scripts/lib/repo.mjs";
 
-const PUOR = ["#b35806", "#e08214", "#fdb863", "#fee0b6", "#d8daeb", "#b2abd2", "#8073ac", "#542788"];
-const ORANGE = PUOR.slice(0, 4), PURPLE = PUOR.slice(4);
-
 const tpl = fs.readFileSync(path.join(ROOT, "tools", "travel", "comfort-map.html"), "utf8");
-// the scale's own lines, run as the page runs them: BREAKS, LABELS, SHORT, COLORS, colorExpr() and cls()
 const grab = (re, what) => { const m = tpl.match(re); assert.ok(m, `the template has ${what}`); return m[0]; };
+// the scale's own lines, run as the page runs them: SCALES (one scale per mode), colorExpr() and cls()
 const src = [
-  grab(/var BREAKS = \[[^\]]*\];/, "BREAKS"),
-  grab(/var LABELS = \[[^\]]*\];/, "LABELS"),
-  grab(/var SHORT = \[[^\]]*\];/, "SHORT"),
-  grab(/var COLORS = \[[^\]]*\];/, "COLORS"),
-  grab(/function colorExpr\(prop\) \{[\s\S]*?\n  \}/, "colorExpr()"),
-  grab(/function cls\(v\) \{[^\n]*\}/, "cls()"),
+  grab(/var SCALES = \{[\s\S]*?\n  \};/, "SCALES"),
+  "var mode = 'walk';",
+  grab(/function colorExpr\(prop, m\) \{[\s\S]*?\n  \}/, "colorExpr()"),
+  grab(/function cls\(v, m\) \{[^\n]*\}/, "cls()"),
 ].join("\n");
 const S = {};
-vm.runInNewContext(src + "\nout.BREAKS = BREAKS; out.LABELS = LABELS; out.SHORT = SHORT; out.COLORS = COLORS; out.colorExpr = colorExpr; out.cls = cls;", { out: S });
+vm.runInNewContext(src + "\nout.SCALES = SCALES; out.colorExpr = colorExpr; out.cls = cls;", { out: S });
 
-assert.deepEqual([...S.COLORS], PUOR, "the comfort scale is ColorBrewer's 8-class PuOr, orange (fewest comfortable) to purple");
-assert.equal(S.BREAKS.length, 7, "eight classes, seven edges");
-assert.equal(S.BREAKS[3], 700, "the fourth edge, the split between orange and purple, is 70%");
-assert.ok(S.BREAKS.every((b, k) => k === 0 || b > S.BREAKS[k - 1]), "the edges rise");
-assert.equal(S.LABELS.length, 8);
-assert.equal(S.SHORT.length, 8);
-
-// a block at 69% and one at 71% (per mille) fall on opposite sides of the split
-const at = (v) => S.COLORS[S.cls(v)];
-assert.ok(ORANGE.includes(at(690)), `69% is orange (${at(690)})`);
-assert.ok(PURPLE.includes(at(710)), `71% is purple (${at(710)})`);
-for (let v = 0; v <= 1000; v += 5) assert.ok((v < 700 ? ORANGE : PURPLE).includes(at(v)), `${v / 10}% is on the ${v < 700 ? "orange" : "purple"} side`);
-
-// the map's line colour: MapLibre's step expression, evaluated the way MapLibre does
+// PuOr's orange arm and purple arm: every orange is warmer (more red than blue), every purple cooler
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const isOrange = (h) => { const [r, , b] = rgb(h); return r > b; };
 const step = (e, v) => { let c = e[2]; for (let k = 3; k < e.length; k += 2) if (v >= e[k]) c = e[k + 1]; return c; };
-const expr = S.colorExpr("s");
-assert.equal(JSON.stringify(expr.slice(0, 2)), JSON.stringify(["step", ["get", "s"]]));
-assert.ok(ORANGE.includes(step(expr, 690)) && PURPLE.includes(step(expr, 710)), "the map's lines split at 70% too");
-for (let v = 0; v <= 1000; v += 5) assert.equal(step(expr, v), at(v), `the map and the key agree at ${v / 10}%`);
+for (const m of ["walk", "bike"]) {
+  const c = S.SCALES[m];
+  assert.equal(c.COLORS.length, c.BREAKS.length + 1, `${m}: one more class than edges`);
+  assert.equal(c.LABELS.length, c.COLORS.length, `${m}: a label per class`);
+  assert.equal(c.EDGES.length, c.COLORS.length + 1, `${m}: a boundary number either side of each class`);
+  assert.ok(c.BREAKS.every((b, k) => k === 0 || b > c.BREAKS[k - 1]), `${m}: the edges rise`);
+  assert.ok(c.BREAKS.includes(700), `${m}: 70% is a class edge`);
+  assert.ok(c.EDGES.includes("70"), `${m}: the key prints 70`);
+  // the split at 70%: a block at 69% is orange and one at 71% purple, in the key's class and in the map's line colour
+  const at = (v) => c.COLORS[S.cls(v, m)];
+  for (let v = 0; v <= 1000; v += 5) assert.equal(isOrange(at(v)), v < 700, `${m}: ${v / 10}% is on the ${v < 700 ? "orange" : "purple"} side (${at(v)})`);
+  const expr = S.colorExpr("s", m);
+  assert.equal(JSON.stringify(expr.slice(0, 2)), JSON.stringify(["step", ["get", "s"]]));
+  for (let v = 0; v <= 1000; v += 5) assert.equal(step(expr, v), at(v), `${m}: the map and the key agree at ${v / 10}%`);
+  // lightness carries the distance from 70%: the colours lighten toward the split from each side
+  const lum = (h) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const split = c.BREAKS.indexOf(700) + 1;
+  for (let k = 1; k < split; k++) assert.ok(lum(c.COLORS[k]) > lum(c.COLORS[k - 1]), `${m}: the oranges lighten toward 70%`);
+  for (let k = split + 1; k < c.COLORS.length; k++) assert.ok(lum(c.COLORS[k]) < lum(c.COLORS[k - 1]), `${m}: the purples darken away from 70%`);
+}
+assert.deepEqual([...S.SCALES.walk.COLORS.slice(0, 4)], ["#b35806", "#e08214", "#fdb863", "#fee0b6"], "walking's oranges are the 8-class PuOr's");
 
-// the key: the site's sequential key draws the 8 colours, in order
+// the key: the site's sequential key draws the mode's colours, in order
 const SK = await import(path.join(ROOT, "site", "src", "seq-key.mjs"));
-const key = SK.seqKeyHtml({ id: "lvl", colors: S.COLORS, labels: S.SHORT, titles: S.LABELS, level: 0, show: false, aria: "Lowest % comfortable shown" });
-const cells = [...key.matchAll(/class="sk-c[^"]*" style="background:([^"]+)"/g)].map((m) => m[1]);
-assert.deepEqual(cells, PUOR, "the key's cells are the 8 PuOr colours in order");
+for (const m of ["walk", "bike"]) {
+  const c = S.SCALES[m];
+  const key = SK.seqKeyHtml({ id: "lvl", colors: c.COLORS, labels: c.EDGES, titles: c.LABELS, level: 0, aria: "Lowest % comfortable shown" });
+  const cells = [...key.matchAll(/class="sk-c[^"]*" style="background:([^"]+)"/g)].map((x) => x[1]);
+  assert.deepEqual(cells, [...c.COLORS], `${m}: the key's cells are the scale's colours in order`);
+}
 assert.match(tpl, /seqKey\.render\(el, \{ id: "lvl", colors: COLORS,/, "the page's key is drawn from COLORS");
+assert.match(tpl, /function useScale\(m\) \{[^\n]*COLORS = c\.COLORS;/, "the mode switch swaps the scale");
 
-// every place the map colours streets or corners uses COLORS (through colorExpr or cls), and no viridis is left
-for (const use of [/"line-color": colorExpr\("s"\)/, /"circle-color": \["case", scored, colorExpr\(p\)/, /COLORS\[cls\(v\)\]/]) assert.match(tpl, use);
+// every place the map colours streets or corners uses the mode's scale, and no viridis is left
+for (const use of [/"line-color": colorExpr\("s", "walk"\)/, /"line-color": colorExpr\("s", "bike"\)/, /colorExpr\(p, p === "w" \? "walk" : "bike"\)/]) assert.match(tpl, use);
 for (const v of ["#fde725", "#90d743", "#35b779", "#21918c", "#31688e", "#443983", "#440154"]) assert.ok(!tpl.toLowerCase().includes(v), `no viridis ${v} left on the comfort map`);
-// the corners' legend is one item, "Intersection" (Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just
-// show one legend item for intersection."): keys() run against a stub page, at level 0 and at a level
+// the Legend has one item per kind of mark drawn, Intersection and Street, in charcoal (Bryan, 2026-12-06: "Show
+// intersection and show a line for street"); the switch's hidden mark loses its item. keys() runs against a stub page.
 const keysSrc = grab(/function keys\(\) \{[\s\S]*?\n  \}/, "keys()");
-for (const level of [0, 3]) {
+for (const [d, want] of [["both", [false, false]], ["streets", [true, false]], ["corners", [false, true]]]) {
   const els = {};
-  const document = { getElementById: (id) => (els[id] = els[id] || { id, hidden: false, innerHTML: "", textContent: "" }) };
-  vm.runInNewContext(keysSrc + "\nkeys();", { document, COLORS: S.COLORS, lay: "both", topLay: "comfort", mode: "walk", level, scaleLegend() {}, drawn: () => "both" });
-  const items = els["key-corners"].innerHTML.match(/<li>[\s\S]*?<\/li>/g) || [];
-  assert.equal(items.length, 1, `level ${level}: the corners' legend has one item (${items.length})`);
-  assert.match(items[0], /Intersection<\/li>$/, "named Intersection");
-  assert.ok(!/Not scored|Signal|Corner/.test(els["key-corners"].innerHTML), `level ${level}: no Corner, Signal or Not scored entries`);
+  const document = { getElementById: (id) => (els[id] = els[id] || { id, hidden: false, innerHTML: "", textContent: "" }), querySelector: () => ({ textContent: "" }) };
+  vm.runInNewContext(keysSrc + "\nkeys();", { document, mode: "bike", topLay: "comfort", clickHint() {}, scaleLegend() {}, drawn: () => d });
+  const h = els["key-corners"].innerHTML;
+  assert.match(h, /<li id="leg-int"( hidden)?>[\s\S]*Intersection<\/li>/, "an Intersection item");
+  assert.match(h, /<li id="leg-st"( hidden)?>[\s\S]*Street<\/li>/, "a Street item");
+  assert.equal(/id="leg-int" hidden/.test(h), want[0], `${d}: Intersection ${want[0] ? "hidden" : "shown"}`);
+  assert.equal(/id="leg-st" hidden/.test(h), want[1], `${d}: Street ${want[1] ? "hidden" : "shown"}`);
+  assert.ok(!/Not scored|Signal|Corner/.test(h), `${d}: no Corner, Signal or Not scored entries`);
 }
 // Walking draws the corners alone (Bryan, 2026-12-06: "On walking mode, all the streets are basically fine, so they're
 // useless information. Just show intersections and don't show streets"); biking draws streets and corners, as the
@@ -80,10 +87,10 @@ for (const level of [0, 3]) {
 const modeSrc = grab(/function drawn\(\) \{[^\n]*\}/, "drawn()") + "\n" + grab(/function setMode\(m\) \{[\s\S]*?\n  \}/, "setMode()");
 const visible = (m, lay) => {
   const vis = {}, els = {};
-  const map = { getLayer: () => true, setLayoutProperty: (id, k, v) => { if (k === "visibility") vis[id] = v; } };
+  const map = { getLayer: () => true, setPaintProperty() {}, setLayoutProperty: (id, k, v) => { if (k === "visibility") vis[id] = v; } };
   const document = { getElementById: (id) => (els[id] = els[id] || { id, hidden: false, style: {}, checked: false, value: "", parentNode: { hidden: false }, setAttribute() {} }) };
   const noop = () => {};
-  vm.runInNewContext(modeSrc + "\nsetMode(M);", { M: m, mode: "walk", lay, topLay: "comfort", map, document, picked: null, injuryMode: noop, applyCornerStyle: noop, applyLevel: noop, keys: noop, select: noop, empty: noop, writeUrl: noop });
+  vm.runInNewContext(modeSrc + "\nsetMode(M);", { M: m, mode: "walk", lay, topLay: "comfort", map, document, picked: null, level: 0, BREAKS: S.SCALES.walk.BREAKS, useScale: noop, CTX: [], movesColor: noop, topUi: noop, injuryMode: noop, applyCornerStyle: noop, applyLevel: noop, keys: noop, select: noop, empty: noop, writeUrl: noop });
   return { ...vis, menu: !els.lay.hidden };
 };
 for (const lay of ["both", "streets", "corners"]) {
@@ -96,7 +103,7 @@ for (const lay of ["both", "streets", "corners"]) {
 // library to toggle between showing streets, intersections, or both"), the comfort map's segmented buttons, Both first
 const sw = tpl.match(/<div class="seg" role="group" aria-label="What the map draws" id="lay">([\s\S]*?)<\/div>/);
 assert.ok(sw, "the biking map's switch is the segmented buttons the mode switch uses");
-assert.deepEqual([...sw[1].matchAll(/data-lay="(\w+)" aria-pressed="(\w+)">([^<]+)</g)].map((m) => m.slice(1).join(" ")), ["streets false Streets", "corners false Intersections", "both true Both"], "three options, Both by default");
+assert.deepEqual([...sw[1].matchAll(/data-lay="(\w+)" aria-pressed="(\w+)">([^<]+)</g)].map((m) => m.slice(1).join(" ")), ["streets true Streets", "corners false Intersections", "both false Both"], "three options, Streets by default");
 assert.ok(!/<select id="lay"/.test(tpl), "no Map menu");
 for (const [lay, want] of [["both", ["visible", "visible"]], ["streets", ["visible", "none"]], ["corners", ["none", "visible"]]]) {
   const bk = visible("bike", lay);
@@ -122,7 +129,7 @@ for (const [z, r] of OLD_BIKE) {
   const now = R.R.bike.find((x) => x[0] === z), cs = ST.STYLES.corners.cs;
   assert.ok(now && now[1] * cs >= 1.25 * r - 1e-9, `biking's corner radius at zoom ${z} is 1.25 times the old ${r} or more (${now && now[1] * cs})`);
 }
-assert.match(tpl, /scored, p === "b" \? Math\.max\(1, V\.cw\) : V\.cw/, "biking's scored corners get a white outline of 1 px or more");
+assert.match(tpl, /14, p === "b" \? Math\.max\(1, V\.cw\) : V\.cw, 17, p === "b" \? Math\.max\(1, 1\.4 \* V\.cw\)/, "biking's corners get a white outline of 1 px or more from zoom 14");
 const order = ["walk", "bike", "corners"].map((id) => tpl.indexOf(`map.addLayer({ id: "${id}",`));
 assert.ok(order.every((x) => x > 0) && order[2] > order[1] && order[2] > order[0], "the corners draw above the streets");
 assert.equal(fs.readFileSync(path.join(ROOT, "site", "data", "comfort-map", "page.html"), "utf8"), tpl, "the site's comfort page.html is the generator's template");

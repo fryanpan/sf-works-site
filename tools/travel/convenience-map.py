@@ -54,17 +54,17 @@ TRIPS  residents-travel.py's: every populated 2020 census block (data/extract/ce
   work block groups.
 
 WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph (Net), with its snapping, its
-  one-way rule for bikes and its comfort shares per block and corner move (lib/comfort.py):
+  one-way rule for bikes and its comfort shares per block (lib/comfort.py; corners set no share, only waits):
     walk     the shortest walk at WALK_FPM (230 ft a minute, Google's walking pace, Bryan's 2026-12-05 ruling).
-    walk_c   the shortest walk using only blocks and crossings at least COMFORT_PCT% of people are comfortable
-             on; null where no such route exists within LIMIT_MIN.
+    walk_c   the same as walk: walks count by time only (residents-travel.py WALK_BY_TIME), so every open block
+             scores 100; null where no walk exists within LIMIT_MIN.
     bike     the shortest legal ride at RIDE_MPH (10 mph) on the flat, slowed and sped by hills, any street, plus
              BIKE_START_MIN (added in the build). Walks and rides wait at signals and stop signs
              (CORNER_WAITS).
-    bike_c   the fastest ride using only blocks and moves at least COMFORT_PCT% of riders are comfortable on.
+    bike_c   the fastest ride using only blocks at least COMFORT_PCT% of riders are comfortable on.
     tiers    walk and bike again at each of TIERS (10% to 90%), each its own search (tiers.json); walk_c and bike_c
              are the COMFORT_PCT tier's, and walk and bike the fastest on any street (BANDS). Each search also
-             records its route's comfort level, its worst block or crossing (path_levels()). No stretch mid route is
+             records its route's comfort level, its worst block (path_levels()). No stretch mid route is
              walked with the bike. A tier's route counts only if it is at most DETOUR_CAP (1.25) times the
              mode's shortest; a longer one is null (capped()).
   The straight gaps from home and from the place to their corners are walked or ridden at the mode's speed.
@@ -79,7 +79,7 @@ MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a t
   8:00 to 8:59 AM by default) on the feed's service date (out/full-map/muni-stops.json feed.serviceDate), walking at WALK_FPM, from each block's
   street-frontage origins (data/full-map/transit-origins.json). Up to LIMIT_MIN minutes; R5's minutes are door to
   door, so the walks to and from the stops are in them. --muni-walk scores those walks: at each tier, the extra
-  minutes a walk leg takes on that tier's blocks and crossings (muni-walk.json, transit_tiers()). Muni to an assigned
+  minutes a walk leg takes on that tier's blocks (muni-walk.json, transit_tiers()). Muni to an assigned
   school or a job outside SF has no legs on file and isn't scored. Waits aren't scored. (--transit, the older
   Muni-or-walk matrix, is kept for transit.json, which the build still checks block order against.)
 MUNI'S ACTUAL WAITS AND CROWDING (--muni-waits, ewt-crowd by default)  Bryan, 2026-12-03: "let's use actual wait times
@@ -965,7 +965,7 @@ def r1(x):
 
 # A ROUTE'S COMFORT. Bryan, 2026-12-04: "a route counts by its share comfortable (the share at its worst point)". Each
 # search below also returns, per corner, the comfort level of the route it found: the lowest level (Net.level, whole
-# points of share comfortable) among the blocks and corner moves on it. The straight gaps from home and to the place
+# points of share comfortable) among the blocks on it. The straight gaps from home and to the place
 # aren't scored, so they never set it; a trip at the place's own corner takes the corner's level (Net.corner_level).
 # A trip then counts by its route's level, not by the top of the 10-point band the level falls in (tier_share()).
 NO_LIMIT_LEVEL = 100   # a route, or a piece of one, that nothing scores: no one is left out by it

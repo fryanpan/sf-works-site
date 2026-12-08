@@ -478,6 +478,10 @@ STEPS = [
     # laptop), the three SFMTA sources above, and the GTFS zip the muni-gtfs step keeps.
     # Interval: daily (the default), though 511 posts its stop observations a
     # month at a time, so a new month lands within a day of posting.
+    # Each line's weekday departures at every stop by clock hour, from the same GTFS zip, for the site test that
+    # recomputes the line pages' stated gaps on its own (site/tests/muni-schedule-gap-test.mjs). Without the zip it
+    # keeps the last file.
+    ("muni-schedule-counts", "build", py("muni-ewt/schedule_counts.py"), ["site/data/muni-schedule-counts.json"], [], 0),
     ("muni-site-data", "build", venv("muni-ewt/site_data.py"), ["site/data/muni.json", "site/data/muni-heat.json"], [], 0),
     ("muni-map", "build", venv("muni-ewt/muni_map.py"), ["site/data/muni-map.json"], [], 0),
     # Weekday rush-hour crowding and excess wait on every stop to stop stretch (site/data/muni-peak.json, published as

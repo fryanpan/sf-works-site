@@ -142,7 +142,14 @@ details.fxr > summary::before { content: "\25b8"; color: var(--muted); width: 1e
 details.fxr[open] > summary::before { content: "\25be"; }
 details.fxr > summary > span:first-of-type { flex: 1; }
 details.fxr > p { margin: 0 0 4px 1em; color: var(--muted); }
-.rs .fxr0 { display: flex; justify-content: space-between; padding: 2px 0 2px 1em; }
+/* the factor rows: factor, its value here (wraps on a phone), points off; the best case spans all three */
+details.xing .rs { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 10px; }
+details.xing .rs > details.fxr { grid-column: 1 / -1; }
+.rs .fx3 { display: contents; }
+.rs .fx3 > span { padding: 2px 0; }
+.rs .fx3 > .fl { padding-left: 1em; }
+.rs .fx3 > .fv { color: var(--muted); overflow-wrap: anywhere; }
+.rs .fx3 > .pt { text-align: right; margin-left: 0; }
 /* A footnote on a reason (the site's footnote popover, src/footnotes.mjs .fn-pop): a numbered marker that opens it. */
 sup.fn { font-size: 0.75em; line-height: 0; margin-left: 2px; }
 sup.fn > button { all: unset; display: inline-block; line-height: 1.2; cursor: pointer; color: var(--accent); font-weight: 700; padding: 0 2px; }
@@ -1700,7 +1707,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var allWay = f.corner_control === "all_way" || (ctl === "stop" && st === "stop");
     L.push(["Control", ctl === "signal" ? "Signal" : allWay ? "All-way stop" : ctl === "stop" || f.corner_control === "side_stop" ? "Stop sign" : "None"]);
     L.push(["Traffic", r[3] == null ? "No figure" : perMin(r[3]) + " cars a minute" + (r[10] ? " (no count: typical for its kind)" : "")]);
-    L.push(["Lanes", String(r[2])]);
+    L.push(["Lanes", r[2] + (r[2] == 1 ? " lane" : " lanes")]);
     L.push(["Speed", f.s85 != null ? "85% of drivers at or under " + n(f.s85) + " mph" + (f.s85_src === "count" ? " (counted)" : "") : r[4] + " mph limit"]);
     if (ctl === "signal" && f.score != null) {
       if (f.width_ft != null) L.push(["Width", n(f.width_ft) + " ft crossed"]);
@@ -1754,8 +1761,11 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function reasonRows(lines) {
     var fn = function (l) { return l[2] ? '<sup class="fn"><button type="button" aria-label="How this is worked out">1</button></sup>' : ""; };
     return '<div class="rs">' + lines.map(function (l) {
-      if (l[3] != null) return '<details class="fxr"><summary><span>' + esc(l[0]) + '</span><span class="pt">' + esc(l[3]) + "</span></summary>" + (l[1] ? "<p>" + esc(l[1]) + fn(l) + "</p>" : "") + "</details>";
-      return '<div class="fxr0"><span>' + esc(l[0]) + '</span><span class="pt">' + esc(l[1]) + fn(l) + "</span></div>";
+      // the best case opens to what it means; every other row is three columns: the factor, what it is at this
+      // crossing, and the points it takes off (Bryan, 2026-12-07: "keep that in right column and add a middle column
+      // that says traffic changes, lane changes")
+      if (l[0] === "Best case") return '<details class="fxr"><summary><span>' + esc(l[0]) + '</span><span class="pt">' + esc(l[3]) + "</span></summary><p>" + esc(l[1]) + "</p></details>";
+      return '<div class="fx3"><span class="fl">' + esc(l[0]) + '</span><span class="fv">' + esc(l[1]) + fn(l) + '</span><span class="pt">' + (l[3] != null ? esc(l[3]) : "") + "</span></div>";
     }).join("") + "</div>";
   }
   var fnPop = null, NOTES = [];

@@ -870,7 +870,7 @@ async function comfortCornerRatings(browser, prof) {
       const xs = [...document.querySelectorAll("#panel details.xing")].map((d) => {
         const sm = d.querySelector("summary"), dl = d.querySelector(".rs");
         return { name: sm.querySelector(".xn").textContent, sum: sm.textContent, open: d.open, hard: d.classList.contains("hard"),
-          shown: !!(dl && (dl.checkVisibility ? dl.checkVisibility() : dl.getClientRects().length)), labels: [...d.querySelectorAll(".rs > details > summary > span:first-child, .rs > .fxr0 > span:first-child")].map((e) => e.textContent) };
+          shown: !!(dl && (dl.checkVisibility ? dl.checkVisibility() : dl.getClientRects().length)), labels: [...d.querySelectorAll(".rs > details > summary > span:first-child, .rs > .fx3 > .fl")].map((e) => e.textContent) };
       });
       return { lines: F.filter((f) => f.geometry.type === "LineString").map((f) => f.geometry.coordinates.length),
         labs: F.filter((f) => f.geometry.type === "Point").map((f) => f.properties.t), xs,
@@ -922,6 +922,46 @@ function cornerAt(a, b) {
   }
   return null;
 }
+// Bryan, 2026-12-07, on the crossing's factor rows: "Please keep that in right column and add a middle column that says
+// traffic changes, lane changes". Broadway & Stockton walking, Crossing Broadway: Lanes reads "4 lanes" in the middle
+// and −11 on the right; every factor row has three columns, side by side, inside the panel at this width.
+async function comfortFactorColumns(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  // the corner nearest Broadway & Stockton, from the corner file's delta-coded points (1e-5 degrees)
+  const P = JSON.parse(fs.readFileSync(nodePath.join(HERE, "..", "data", "comfort-map", "corners.json"), "utf8")).pts;
+  const near = [];
+  for (let i = 0, x = 0, y = 0; i < P.length; i += 2) { x += P[i]; y += P[i + 1]; near.push([Math.hypot(x / 1e5 + 122.4078, y / 1e5 - 37.7977), i / 2]); }
+  near.sort((a, b) => a[0] - b[0]);
+  let k = -1;
+  for (const [, c] of near.slice(0, 8)) {   // the nearest few corners, until the panel names Broadway & Stockton
+    await page.goto(BASE + comfort.path + `/?mode=walk&corner=${c}`);
+    await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0, null, { timeout: 60000 }).catch(() => {});
+    if (/^Broadway & Stockton St$/.test(await page.$eval("#panel h3", (e) => e.textContent).catch(() => ""))) { k = c; break; }
+  }
+  check(k >= 0, `${prof.label}: a corner panel for Broadway & Stockton St`);
+  await settle(page, 800);
+  const xing = page.locator("#panel details.xing").filter({ has: page.locator(".xn", { hasText: /^Crossing Broadway$|^Broadway$/ }) }).first();
+  check(await xing.count() > 0, `${prof.label}: corner ${k} has a Broadway crossing (${(await page.textContent("#panel")).slice(0, 80)})`);
+  if (await xing.count()) {
+    if (!(await xing.evaluate((d) => d.open))) await tapEl(page, prof, xing.locator(":scope > summary"));
+    await settle(page, 300);
+    const rows = await xing.evaluate((d) => [...d.querySelectorAll(".rs > .fx3")].map((r) => {
+      const c = [...r.children].filter((e) => e.tagName === "SPAN"), b = c.map((e) => e.getBoundingClientRect());
+      return { cols: c.map((e) => e.className), text: c.map((e) => e.textContent), box: b.map((q) => [Math.round(q.left), Math.round(q.right), Math.round(q.top)]) };
+    }));
+    const panelR = await xing.evaluate((e) => Math.round(e.getBoundingClientRect().right));
+    check(rows.length >= 3 && rows.every((r) => r.cols.join() === "fl,fv,pt"), `${prof.label}: every factor row has three columns, factor, value, points (${rows.map((r) => r.cols.join("/")).join(" ")})`);
+    check(rows.every((r) => r.box[0][1] <= r.box[1][0] && r.box[1][1] <= r.box[2][0] + 1 && r.box[2][1] <= panelR + 1), `${prof.label}: the three columns sit side by side inside the panel (${JSON.stringify(rows.map((r) => r.box))})`);
+    const lanes = rows.find((r) => r.text[0] === "Lanes");
+    check(lanes && /\b4 lanes\b/.test(lanes.text[1]) && lanes.text[2] === "\u221211", `${prof.label}: Broadway & Stockton walking: Lanes, 4 lanes, −11 (${lanes && lanes.text.join(" | ")})`);
+    const tr = rows.find((r) => r.text[0] === "Traffic");
+    check(tr && /cars a minute/.test(tr.text[1]) && /^\u2212\d+$/.test(tr.text[2]), `${prof.label}: the Traffic row gives cars a minute in the middle and its points on the right (${tr && tr.text.join(" | ")})`);
+  }
+  check(!errors.length, `${prof.label} factor columns: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
 async function comfortCornerPanel(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -956,24 +996,21 @@ async function comfortCornerPanel(browser, prof) {
   check(lit > 0, `${prof.label}: ${prof.touch ? "tapping" : "hovering"} a crossing highlights it on the map (${lit} bars)`);
   if (!prof.touch) await tapEl(page, prof, row);
   // the opened crossing: best case, then a factor per row with its points, adding up to the crossing's share
+  // each row: [factor, points, kind, value]; the best case is a details, every other row three columns
   const f = await page.evaluate(() => [...document.querySelectorAll("#panel details.xing[open] .rs > *")].map((e) => {
-    const sm = e.querySelector("summary") || e, sp = sm.querySelectorAll("span");
-    return [sp[0] ? sp[0].textContent : "", sp[1] ? sp[1].textContent : "", e.tagName];
+    if (e.tagName === "DETAILS") { const sp = e.querySelectorAll("summary > span"); return [sp[0].textContent, sp[1].textContent, "DETAILS", ""]; }
+    const q = (c) => (e.querySelector(c) || {}).textContent || "";
+    return [q(".fl"), q(".pt"), "ROW", q(".fv")];
   }));
   const num = (t) => +String(t).replace(/[^\d]/g, "") * (/\u2212/.test(t) ? -1 : 1);
-  const best = f.find((x) => x[0] === "Best case"), pts = f.filter((x) => x[2] === "DETAILS" && x[0] !== "Best case");
+  const best = f.find((x) => x[0] === "Best case"), pts = f.filter((x) => x[2] === "ROW" && x[1]);
   check(!!best && /^\d+%$/.test(best[1]), `${prof.label}: the opened crossing starts from its best case (${best && best[1]})`);
   check(pts.length >= 2 && pts.every((x) => /^[\u2212+]\d+$/.test(x[1])) && pts.some((x) => x[0] === "Traffic"), `${prof.label}: each factor's row prints its points (${pts.map((x) => x.join(" ")).join(" | ")})`);
   check(best && Math.abs(num(best[1]) + pts.reduce((t, x) => t + num(x[1]), 0) - parseInt(r.top)) <= 1, `${prof.label}: the points add up to the crossing's share (${r.top})`);
-  // a factor's row opens to its detail
-  const tr = page.locator("#panel details.xing[open] .rs > details.fxr").filter({ has: page.locator("summary > span:first-child", { hasText: /^Traffic$/ }) }).first();
-  await tapEl(page, prof, tr.locator("summary"));
-  await settle(page, 200);
-  const detail = await tr.evaluate((d) => [d.open, (d.querySelector("p") || {}).textContent || ""]);
-  check(detail[0] && /cars a minute/.test(detail[1]), `${prof.label}: the Traffic row opens to its figure in cars a minute (${detail.join(", ")})`);
-  // the older walkers footnote, inside the walk time row
-  const wt = page.locator("#panel details.xing[open] .rs > details.fxr").filter({ has: page.locator("summary > span:first-child", { hasText: /^Walk time$/ }) }).first();
-  if (await wt.count()) await tapEl(page, prof, wt.locator("summary"));
+  // the middle column says what the factor is at this crossing
+  const trow = f.find((x) => x[0] === "Traffic");
+  check(trow && /cars a minute/.test(trow[3]), `${prof.label}: the Traffic row's middle column gives its figure in cars a minute (${trow && trow.join(", ")})`);
+  // the older walkers footnote, in the walk time row's middle column
   const btn = page.locator("#panel details.xing[open] sup.fn > button").first();
   check(await btn.count() > 0, `${prof.label}: the older walkers row has a footnote marker`);
   if (await btn.count()) {
@@ -1167,6 +1204,7 @@ for (const name of which) {
     await comfortScale(browser, prof);
     await comfortCornerRatings(browser, prof);
     await comfortCornerPanel(browser, prof);
+    await comfortFactorColumns(browser, prof);
     await comfortAdvancedStreets(browser, prof);
     await comfortStoryPanel(browser, prof);
     await comfortStreetView(browser, prof);
@@ -1194,6 +1232,7 @@ for (const name of which) {
   await comfortScale(browser, prof);
   await comfortCornerRatings(browser, prof);
   await comfortCornerPanel(browser, prof);
+  await comfortFactorColumns(browser, prof);
   await comfortAdvancedStreets(browser, prof);
   await comfortStoryPanel(browser, prof);
   await comfortStreetView(browser, prof);

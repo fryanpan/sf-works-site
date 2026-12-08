@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// Tests the white paper's Part 1 split into a page per section (site/src/section-nav.mjs): every section page
+// exists, each one's navigation lists all the sections in order with itself marked current, and Previous / Next link
+// to the pages either side (the first section's Previous to the Part 1 intro, the last with no Next). The intro lists
+// every section in its own text, and supporting pages under Part 1 (no `order`) carry no section navigation.
+//
+//   node site/tests/section-nav-test.mjs
+//
+// Part of `npm run check` in site/. Bryan, 2026-12-07: "Split into a page per subsection of Part 1."
+import assert from "node:assert/strict";
+import path from "node:path";
+import { parseHTML } from "linkedom";
+
+import { ROOT } from "../scripts/lib/repo.mjs";
+const { mdPages, renderPage } = await import(path.join(ROOT, "site", "src", "md-pages.mjs"));
+const { SECTIONED, sectionsOf, neighbours } = await import(path.join(ROOT, "site", "src", "section-nav.mjs"));
+
+const PART = "/transportation/safer-streets-whitepaper/part-1";
+// The sections in reading order, by address. A new section, or a change in order, is a change here too.
+const EXPECTED = [
+  "surveys", "costs", "data-driven-approach", "comfort", "transit",
+  "convenience", "convenience-map", "through-traffic", "injuries", "whats-next",
+].map((s) => `${PART}/${s}`);
+
+assert.ok(SECTIONED.includes(PART), "Part 1 is a sectioned part");
+const pages = mdPages();
+const part = pages.find((p) => p.path === PART);
+assert.ok(part, "the Part 1 intro page is built");
+
+// Every section page exists, with a unique order.
+const sections = pages.filter((p) => sectionsOf(p, pages));
+assert.deepEqual(sections.map((p) => p.path).sort(), [...EXPECTED].sort(), "the section pages are exactly the expected ones");
+const orders = sections.map((p) => p.front.order);
+assert.equal(new Set(orders).size, orders.length, "no two sections share an order");
+assert.deepEqual(sectionsOf(sections[0], pages).sections.map((p) => p.path), EXPECTED, "sections sort by their order");
+
+const doc = (html) => parseHTML(html).document;
+const hrefs = (els) => [...els].map((a) => a.getAttribute("href"));
+
+for (const [i, at] of EXPECTED.entries()) {
+  const p = pages.find((x) => x.path === at);
+  const d = doc(renderPage(p, { feedbackOn: false }));
+  const rail = d.querySelector("nav.sec-rail");
+  assert.ok(rail, `${at}: has the section rail`);
+  assert.deepEqual(hrefs(rail.querySelectorAll(".sec-list a")), EXPECTED, `${at}: the rail lists every section in order`);
+  assert.deepEqual(hrefs(d.querySelectorAll("wa-drawer.sec-drawer .sec-list a")), EXPECTED, `${at}: the phone drawer lists every section in order`);
+  const current = [...rail.querySelectorAll('.sec-list a[aria-current="page"]')];
+  assert.equal(current.length, 1, `${at}: one section is current`);
+  assert.equal(current[0].getAttribute("href"), at, `${at}: the current section is this page`);
+  assert.ok(d.querySelector(".sec-bar [data-open-sections]"), `${at}: has the phone bar's section button`);
+
+  const prev = i === 0 ? PART : EXPECTED[i - 1];
+  const next = EXPECTED[i + 1] ?? null;
+  const pager = d.querySelector("nav.sec-pager");
+  assert.equal(pager.querySelector("a.prev").getAttribute("href"), prev, `${at}: Previous at the page end goes to ${prev}`);
+  assert.equal(pager.querySelector("a.next")?.getAttribute("href") ?? null, next, `${at}: Next at the page end goes to ${next}`);
+  const railButtons = hrefs(rail.querySelectorAll(".pn wa-button"));
+  assert.deepEqual(railButtons, next ? [prev, next] : [prev], `${at}: the rail's Previous / Next link either side`);
+  const { prev: np, next: nn } = neighbours(sectionsOf(p, pages));
+  assert.equal(np.href, prev);
+  assert.equal(nn?.href ?? null, next);
+}
+
+// The intro lists every section in its own text, and carries no rail of its own (its list is the same thing).
+{
+  const d = doc(renderPage(part, { feedbackOn: false }));
+  assert.equal(d.querySelector("nav.sec-rail"), null, "the intro has no section rail");
+  const linked = hrefs(d.querySelectorAll("article a")).filter((h) => EXPECTED.includes(h));
+  assert.deepEqual(linked, EXPECTED, "the intro links every section in order");
+}
+
+// A supporting page under Part 1 (no order) carries no section navigation.
+for (const p of pages.filter((x) => x.path.startsWith(`${PART}/`) && typeof x.front.order !== "number")) {
+  assert.equal(sectionsOf(p, pages), null, `${p.path}: not a section`);
+  assert.equal(doc(renderPage(p, { feedbackOn: false })).querySelector("nav.sec-rail"), null, `${p.path}: no section rail`);
+}
+
+// The pages with a map story still draw it, with the navigation beside it.
+for (const s of ["comfort", "transit", "convenience-map"]) {
+  const html = renderPage(pages.find((x) => x.path === `${PART}/${s}`), { feedbackOn: false });
+  assert.match(html, /class="[^"]*\bmap-story\b|data-story|scrollama/i, `${s}: the map story is drawn`);
+  assert.match(html, /class="sec-rail"/, `${s}: with the section rail`);
+}
+
+console.log(`section-nav-test: ok (${EXPECTED.length} sections)`);

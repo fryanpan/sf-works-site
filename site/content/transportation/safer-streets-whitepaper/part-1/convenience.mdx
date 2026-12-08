@@ -1,0 +1,37 @@
+---
+title: "Convenience Framework: Can People Travel Fast Enough on Safe Routes?"
+status: published
+draft: true
+crumb: "Convenient Safe Routes"
+order: 6
+---
+
+# Convenience Framework: Can People Travel Fast Enough on Safe Routes?
+
+Now that we can guess what fraction of residents feel a street is safe enough to bike on and we have a rudimentary handle on Muni performance, how do we estimate if communities have a good enough transit, biking, or walking option so they’re free to choose an alternative option instead of driving?
+
+Let’s dig into the research on what’s “good enough”.
+
+Here are some research-backed guidelines we’ve build into our convenience method.
+
+## People Need a Route That Feels Safe the Whole Way
+
+When there’s no comfortable way around a street or crossing that feels unsafe, people choose to drive, take transit, or skip the trip. So fixing one bad block or crossing doesn’t help much if the rest of the route doesn’t feel safe yet.^[[LTS](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf); [Portland GPS study](https://ppms.trec.pdx.edu/media/project_files/Bike%20model%20brief.pdf); [UK severance research](https://discovery.ucl.ac.uk/10161372/2/Anciaes_2022%20Eight%20years%20of%20research%20on%20transport-related%20community%20severance.pdf).]
+
+Using this guideline, here’s how we assess how many people have a safe route:
+
+> **Safe Route Criteria**
+>
+> A route is safe if a person is comfortable with the whole route and it's not much longer than the direct route. Each safe route must be no more than 25% longer than the direct route.^[Mekuria, Furth and Nixon, [Low-Stress Bicycling and Network Connectivity](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf), Mineta Transportation Institute, 2012, pp. 14–15: a low-stress route counts if it is "not more than 25 percent longer" than the shortest route, or less than 1,760 ft longer. In Vancouver, "90 percent [of bike trips] were within 25 percent" of the shortest route.]
+
+This means we consider car-free bike paths and physically separated bikeways safe for most people (see the [comfort chart](comfort.mdx)).  But painted bike lanes are only safe for about 24% and Slow Streets for about half of people.  Our Slow Streets are a good start, but as they're implemented today, most do not yet meet SFMTA’s own targets for acceptable traffic volume and speed.^[SFMTA, [2023 Slow Streets Evaluation Report](https://www.sfmta.com/sites/default/files/reports-and-documents/2023/12/2023_slow_streets_evaluation_report_accessible.pdf), pp. 7, 11 and 18: only 3 of 16 permanent Slow Streets (23rd Avenue, Sanchez and Shotwell) met the SFMTA Board's targets of 1,000 cars a day or fewer and half of drivers at 15 mph or less (Transportation Code §207(b)(1)(C)). Counts were taken January to April 2023.] If we built low-traffic neighborhoods (like London's, where a few traffic filters, often low-cost bollards, keep through-traffic off side streets) around Slow Streets to keep rush-hour through-traffic out of the whole neighborhood to satisfy local residents, Slow Streets might do much better.
+
+## What Does It Mean to Be Free to Choose Not to Drive?
+
+> **Our Bar for Freedom** We say someone has the **freedom to choose when they have an alternative that feels no more than 1.5x as long as driving**, door to door, on a route no more than 25% longer than the direct one.^[[Mekuria, Furth and Nixon, 2012](https://transweb.sjsu.edu/sites/default/files/1005-low-stress-bicycling-network-connectivity.pdf), pp. 14-15.]
+
+Our 1.5x threshold is roughly in line with other sources. The Dutch national transport plan set a target of transit taking at most 1.5x driving including time for parking.^[[Rijkswaterstaat, 1995](https://open.rijkswaterstaat.nl/publish/pages/155615/de_verplaatsingstijdfactor_de_betekenis_van_de_vf-waarden_voor_het_verkeers-en_vervoersbeleid.pdf).] The US Transit Capacity and Quality of Service Manual calls under 1.5x “comparable or tolerable for choice transit riders".^[Transit Capacity and Quality of Service Manual, 3rd edition, as quoted in a [City of Bellevue memo, 2021](https://bellevue.legistar.com/View.ashx?GUID=41CC8565-181F-4E53-AF2B-B1D729B4132A&ID=9619958&M=F).] And LA Metro says "transit is most competitive when no more than 2x slower than auto".^[LA Metro, [NextGen Bus Study, 2019](https://caltransit.org/cta/assets/File/2019%20Fall%20Conference/Concurrent%20Sessions/FPPC-Pulling%20Out%20All%20the%20Stops%20-%20Tu.pdf).]
+
+We have one exception to this rule -- for high school students, we use 2x to better match the real world where more than half of San Francisco high school students get to school on Muni. When a kid can independently get to school for free on transit, that's a powerful incentive.  The two top complaints for caregivers are long trips and inconvenient timing, and when a kid can take themselves to school, both of these complaints go away!
+
+For more details about the full method, see [About Safe and Convenient Trips](https://sf-works.org/transportation/convenience-map/about/).

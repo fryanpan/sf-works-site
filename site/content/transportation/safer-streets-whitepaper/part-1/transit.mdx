@@ -1,0 +1,80 @@
+---
+title: "Inconvenient Transit: Where and When are Delays and Crowding Happening?"
+status: published
+draft: true
+crumb: "Transit Delays & Crowding"
+order: 5
+---
+
+# Inconvenient Transit: Where and When are Delays and Crowding Happening?
+
+From research, we know that time spent on a bus or train that’s on time and not crowded is reasonably stress-free, but each minute spent on a crowded bus or train or waiting longer than expected at a stop feels twice as bad as a minute of riding on an uncrowded train.
+
+We’ve started archiving SFMTA crowding readings from SFMTA to understand when and where crowding happens.  Plus we’re using the same "exces wait" definition as Transport for London to assess delays.  Excess wait counts how much longer people had to wait than expected.  For example, if the scheduled gap is 6 minutes, like on the 38R, then the expected wait time if you arrive randomly at a bus stop is 3 minutes.  If the actual gap between buses is 8 minutes, the average wait is 4 minutes, so riders, on average, wait 1 minute longer than expected.
+
+SFMTA’s usual criteria for “on-time” performance is that if the gap is no more than 5 minutes longer than the scheduled gap, it’s okay.  Unfortunately, this hides delays and is no longer best practice.
+
+For an overview of Muni performance using crowding and excess wait metrics, see the [full Muni dashboard](https://sf-works.org/transportation/muni/).  It pulls together data from [511.org](http://511.org) and SFMTA.
+
+Also we can see which communities are most affected by delays and crowding by combining the following:
+
+- Census data about how many people commute to work by transit
+- SFCTA SF-CHAMP transportation model data on where they go to work
+- the data we’ve gathered about which lines experience delays and crowding
+
+This gives us maps like the following, where we can see how residents in each community experience crowding during commutes and school trips.
+
+## Riders in Thirteen SF Neighborhoods Experience Crowded Busses on Commutes More than 50% of the Time
+
+<MapStory map="crowding">
+<MapStep state={{"layer": "dest", "district": 11}}>
+
+**Where District 11 Commutes.** We started with District 11, where 5,454 residents get to work by transit. Most of them head downtown: 886 work in the Financial District, 585 in the Tenderloin and 530 in South of Market.
+
+</MapStep>
+<MapStep state={{"layer": "lines", "metric": "crowd", "district": 11}}>
+
+**Its Key Lines, by Crowding.** Then we looked at the lines they ride. The 14R carries 64% of the Muni minutes on the District 11 commutes we route, and in the morning rush about one in five readings in its busier direction is standing room or fuller.
+
+</MapStep>
+<MapStep state={{"layer": "lines", "metric": "ewt", "district": 11}}>
+
+**Its Key Lines, by Delay.** The same lines run late too. At the average 14R stop, riders wait 0.9 minutes longer than the timetable promises in the morning rush, and on the K it's 1.4 minutes.
+
+</MapStep>
+<MapStep state={{"layer": "areas", "measure": "share"}}>
+
+**Who's Most Affected.** Doing this for every neighborhood shows who gets hit hardest: the far ends of the busiest bus lines, like the Outer Richmond on the 38R and the Outer Mission and Excelsior on the 14R.
+
+</MapStep>
+<MapStep state={{"layer": "areas", "measure": "share"}}>
+
+**Share on a Crowded Ride.** On a typical rush-hour trip, 45% of San Francisco's transit commuters ride a crowded bus. In the Outer Richmond it's 81%, and in the Financial District it's 19%. These figures cover commutes where Muni takes under 1.5 times as long as driving.
+
+</MapStep>
+<MapStep state={{"layer": "areas", "measure": "crowd"}}>
+
+**Crowded Minutes a Day.** That adds up to 10.2 minutes a day on crowded buses for the average transit commuter. Four neighborhoods top 20 minutes, led by the Outer Richmond at 31.1, while the Financial District is under 2. We count train minutes as uncrowded, since trains don't send crowding readings.
+
+</MapStep>
+<MapStep state={{"layer": "areas", "measure": "ewt"}}>
+
+**Excess Wait a Day.** Transit commuters also wait 3.2 minutes a day longer than the timetable promises. It's highest in Twin Peaks and West of Twin Peaks, at about 5 minutes.
+
+</MapStep>
+<MapStep state={{"layer": "areas", "group": "school", "measure": "share"}}>
+
+**School Trips.** High schoolers have it worse. Of the 8,474 SFUSD high schoolers whose Muni trip to school takes under twice as long as driving, 58% are on a crowded bus on a typical trip at the bell.
+
+</MapStep>
+<MapStep state={{"layer": "areas", "group": "school", "measure": "crowd"}}>
+
+**Crowded Minutes on School Trips.** They spend 12.7 minutes a day on crowded buses and wait 3.6 minutes a day longer than the timetable promises. The Portola is worst, at 27.5 crowded minutes a day.
+
+</MapStep>
+</MapStory>
+
+::scratch{block="muni-crowded-trips"}
+
+import MapStory from '../components/map-story.mjs'
+import MapStep from '../components/map-step.mjs'

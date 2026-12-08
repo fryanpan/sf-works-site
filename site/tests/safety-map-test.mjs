@@ -1417,7 +1417,7 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
     "bike 0 both 0  am 17th",            // 7. Biking. Same view of 17th, intersections shown, weekday AM peak.
   ]);
   const said = block.split("<MapStep").slice(1).map((x) => x.slice(x.indexOf("}}>") + 3, x.indexOf("</MapStep>")).trim());
-  assert.deepEqual(said.map((x) => x.match(/^\*\*([^*]+)\*\*/)[1]), ["Walking Comfort Score.", "District 3.", "High Injury Network.", "Traffic.", "Intro to Biking Comfort Map.", "All-Ages and Abilities.", "17th St.", "Intersections."]);
+  assert.deepEqual(said.map((x) => x.match(/^\*\*([^*]+)\*\*/)[1]), ["Intro to Walking Comfort Map.", "District 3.", "High Injury Network.", "Traffic.", "Intro to Biking Comfort Map.", "All-Ages and Abilities.", "17th St.", "Intersections."]);
   assert.ok(said[3].includes("walking stress only depend on traffic and street characteristics, so it\u2019s easier to report frequently on comfort using live traffic counts. And easier to use in scenario planning."));
   assert.ok(said[5].includes("more than 70% of people might be comfortable biking, we\u2019re left with a few car-free streets like JFK"));
   // Steps 6 and 7 share one view, and it is 17th Street's separated stretch.

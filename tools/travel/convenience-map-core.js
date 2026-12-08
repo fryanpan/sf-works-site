@@ -14,7 +14,9 @@
     return out;
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function n0(x) { return Math.round(x).toLocaleString("en-US"); }
+  // one formatter, made once: toLocaleString() builds a new one per call, and a block's panel formats dozens of numbers
+  var NF0 = new Intl.NumberFormat("en-US");
+  function n0(x) { return NF0.format(Math.round(x)); }
 
   window.CMCore = function (D) {
     var C = { D: D, esc: esc, n0: n0 };

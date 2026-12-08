@@ -717,7 +717,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     injuryMode();
     CTX.forEach(function (c) { if (c.bike) document.getElementById("lb-" + c.id).style.display = m === "bike" ? "" : "none"; });
     map.setLayoutProperty("bci", "visibility", m === "bike" && topLay === "bci" ? "visible" : "none");
-    ["fac-halo", "fac"].forEach(function (id) { vis(id, m === "bike" && document.getElementById("cx-fac").checked); });
+    ["fac-halo", "fac"].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", m === "bike" && document.getElementById("cx-fac").checked ? "visible" : "none"); });
     applyCornerStyle();
     if (map.getLayer("moves")) map.setPaintProperty("moves", "line-color", movesColor());
     applyLevel();

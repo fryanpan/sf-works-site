@@ -50,7 +50,7 @@ SPEED. SF-CHAMP's congested speed (cspd_1) moves by period on arterials and bare
 speed (SFMTA's measured mean, else the limit times the counted ratio) is read as a whole-day mean, so each period
 multiplies it by that period's congested speed over the link's vehicle-weighted daily mean [inference — mine]. Unmatched
 blocks take their class's median factor. Weekend daytime takes midday's factor and weekend night the night's. The
-factor is held at G_CAP or under. lib/bike_turns.py's left-turn ADT stays the daily figure (with_changes(tod=True)).
+factor is held at G_CAP or under.
 """
 import collections
 import datetime as dt

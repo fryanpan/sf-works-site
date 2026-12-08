@@ -269,23 +269,6 @@ class Net:
         return out
 
 
-def through_crossed(B, cnet, here, j, i):
-    """The street groups a through move from block j onto block i at a corner crosses, by the corner's legs, not by
-    street name: every other leg at the corner (here) except stairways and paths, the other carriageway of j or i on
-    a divided street, and legs that carry j's or i's own name (the far carriageway or a split block of the street
-    ridden), grouped by street name, an unnamed leg on its own. So a through move where the street changes name
-    (Cesar Chavez into Bayshore, a T where the name changes along the top) crosses the streets beside it as a
-    same-name move does."""
-    skip = {j, i} | {cnet.pairs[x] for x in (j, i) if x in cnet.pairs}
-    own = {B["name"][j], B["name"][i]} - {"", None}
-    groups = collections.defaultdict(list)
-    for k in here:
-        if k in skip or cnet.walk_role[k] or B["name"][k] in own:
-            continue
-        groups[B["name"][k] or "#%d" % k].append(k)
-    return [tuple(g) for _, g in sorted(groups.items())]
-
-
 LEG_FT = 40.0   # a leg's bearing is read from the corner to the first point of its line this far away
 
 
@@ -319,25 +302,6 @@ def leg_bearings(S):
             far = next(((x, y) for x, y in pts[1:] if math.hypot(x - x0, y - y0) >= LEG_FT), pts[-1])
             out[(i, p)] = (math.atan2(far[1] - y0, far[0] - x0), math.atan2(pts[-1][1] - y0, pts[-1][0] - x0))
     return out
-
-
-STRAIGHT_DEG = 30.0   # a leg within this of straight across from another continues it (straight_across())
-
-
-def straight_across(arm, legs, bear, p):
-    """The leg at corner p that continues the arm straight across the corner, its bearing within STRAIGHT_DEG of
-    opposite the arm's, or None."""
-    import math
-    b0 = bear[(arm[0], p)][0]
-    best = None
-    for k in legs:
-        if k in arm:
-            continue
-        d = abs((bear[(k, p)][0] - b0 + math.pi) % (2 * math.pi) - math.pi)   # 0 to pi
-        off = math.degrees(math.pi - d)
-        if off <= STRAIGHT_DEG and (best is None or off < best[0]):
-            best = (off, k)
-    return best[1] if best else None
 
 
 TURN_MIN_RAD = math.pi / 6      # BikeRouter is_turn(): a turn is over 30 degrees ...
@@ -961,8 +925,7 @@ def checks(d):
             cap = d["sf_to_sf_jobs"] if k == "work" else R
             if not (0 < comfortable <= short <= cap):
                 bad.append("%s %s: not 0 < comfortable %s <= short %s <= %s" % (m, k, comfortable, short, cap))
-            # the lowest edge share bounds any trip's comfort from below: walking blocks sit near 76% or more,
-            # but an uncontrolled crossing can fall close to 0, so only the order is fixed
+            # walking counts by time only (every walk share 1.0, so comfortable equals short); only the order is fixed
         if set(kinds) != {k for k, _ in KINDS}:
             bad.append("%s: kinds %s" % (m, sorted(kinds)))
     bt = (d.get("bike_turns") or {}).get("moves") or {}

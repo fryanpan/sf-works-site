@@ -119,7 +119,7 @@ COMFORT, the comfort score (lib/comfort.py; Bryan's ruling of 2026-11-29 that it
 2026-12-01 ask that the map "use the latest from comfort map ... share some underlying components"). The trips and
 the trip layer are tools/travel/residents-travel.py's, imported, not copied: every populated 2020 census block's walk
 or ride of up to 15 minutes to the nearest grocery store, library, park, commercial district, elementary and high
-school (trip_set()), each scored as its least comfortable block or corner move on its best route within the detour
+school (trip_set()), each scored as its least comfortable block on its best route within the detour
 cap (Net, comfort_access()). Work is left out: How Residents Travel scores the commute on other trips. Traffic is
 read at How Residents Travel's time of day (its TRIP_PERIOD, the weekday AM peak, imported so the two can't drift), so
 today's figures are How Residents Travel's, and comfort() stops on any kind that differs. With the roles, role_changes() turns each
@@ -131,8 +131,7 @@ street, its counted traffic divided by 0.434 and its counted speeds 3.6 mph high
 expected residents comfortable averaged over the six kinds, out of every resident.
 The page recounts a reader's role changes in the browser with every trip kept on its route with the default roles
 (fixed_route_estimate(), site/src/street-roles.mjs comfortable()): a block's share moves by its role's change on the
-every-street-as-that-role tables, and a corner move's by the role of its key block, the busiest block at the corner on
-another street than the one arrived on [inference -- mine]. A trip at its place's own corner is scored as the best
+every-street-as-that-role tables; corners set no share (Bryan, 2026-12-08). A trip at its place's own corner is scored as the best
 block there. The rerouted build gets the default roles' figure exactly; comfort.json's checks print how far the
 fixed-route recount sits from rerouting on two whole-city maps, every street local and every street through.
 """
@@ -1154,8 +1153,9 @@ def role_changes(B, roles, slow_today, ltn, slow_f):
 
 def encode_routes(agg, d, key, t, n):
     """The page's compact form of the default-role routes. agg: {element tuple, start to end: residents}, with elements
-    0..n-1 the blocks and n + j corner move j; d, t[r]: each element's share (1e-4) with the default roles and with every
-    street as role r; key[j]: the block corner move j answers to. Returns (el, trips): el {"c": the block each used
+    0..n-1 the blocks (n + j would be corner move j, but corners set no share since 2026-12-08, so key is empty); d,
+    t[r]: each element's share (1e-4) with the default roles and with every street as role r; key[j]: the block corner
+    move j answers to. Returns (el, trips): el {"c": the block each used
     element answers to (a block itself), "d": its default share, "dt": {r: its share as role r less d}}, and trips, the
     routes as a tree grown from their ends, since routes to one place share their last blocks: {"p": each node's parent
     (-1 at an end, a parent always before its children), "e": its element, "at": each route's start node, "w": its
@@ -1204,7 +1204,7 @@ def fixed_route_estimate(el, trips, role_of, roles=None):
     """The page's recount (site/src/street-roles.mjs comfortable()): with roles None, expected trips comfortable on
     the default roles' routes; else the change from the default roles to roles, every trip kept on its route with the
     default roles. A block not at its default role takes its default share plus the change its role makes on the role
-    tables (el["dt"], every street as that role), and a corner move does the same by its key block's role. Shares are
+    tables (el["dt"], every street as that role). Shares are
     in 1e-4 and a trip's level is its lowest share in whole points, rounded to the nearest ((share + 50) // 100), as the
     build's is (residents-travel.py Net.level)."""
     d, dt = el["d"], el["dt"]
@@ -1266,19 +1266,6 @@ def comfort(args):
     kinds = [k for k, _ in RT.KINDS if k != "work"]
     pop = T["pop"]
     at = today.at
-    walk_role = today.walk_role
-
-    def key_block(net, m):
-        """The block whose role a corner move answers to. Walking: the leg whose crossing sets the move's share
-        (residents-travel.py corner_costs()). Biking: the busiest block at the corner on another street than the one
-        arrived on (the street crossed or turned onto), else the block turned onto."""
-        i, p, k, sd, td = m
-        if net.sides:
-            leg = net.cost_leg.get(p, {}).get((net.wedge[(i, p, sd)], net.wedge[(k, p, td)]))
-            if leg is not None:
-                return leg
-        c = [x for x in at[p] if not walk_role[x] and B["name"][x] != B["name"][i]]
-        return max(c, key=lambda x: (today.mot(x), -x)) if c else k
 
     out = {"figures": {}, "checks": {}, "trips": {}, "el": {}}
     for mode, fpm in (("walk", RT.WALK_FPM), ("bike", RT.RIDE_FPM)):
@@ -1294,31 +1281,22 @@ def comfort(args):
         for k in fig:
             if [fig[k][x][0] for x in kinds] != [fig["today"][x][0] for x in kinds]:
                 raise SystemExit("comfort: %s %s counts other short trips than today" % (mode, k))
-        # Each short trip's route with the default roles, as the blocks and corner moves it is scored on.
+        # Each short trip's route with the default roles, as the blocks it is scored on (a corner sets no share,
+        # Bryan's 2026-12-08 ruling, so a route is its blocks).
         net = G["network"]
-        moves, mkey, agg = {}, [], collections.Counter()
+        agg = collections.Counter()
         for kind in kinds:
             for h, (how, x) in sorted(routes[kind].items()):
                 if how == "own":   # at the place's own corner: scored as the best block there
                     best = max((b for b in at[x] if net.on[b]), key=lambda b: (net.share[b], -b))
                     els = (best,)
                 else:
-                    ids = []
-                    for e in net.elements(x):
-                        if e[0] == "b":
-                            ids.append(e[1])
-                        else:
-                            if e[1] not in moves:
-                                moves[e[1]] = n + len(mkey)
-                                mkey.append(e[1])
-                            ids.append(moves[e[1]])
-                    els = tuple(ids)
+                    els = tuple(e[1] for e in net.elements(x))
                 agg[els] += int(pop[h])
         q = lambda v: int(math.floor(10000 * v + 1e-6))   # floored to 1e-4; the level rounds (q + 50) // 100   # noqa: E731
-        d = [q(net.share[i] or 0.0) for i in range(n)] + [q(net.move_share(*m)) for m in mkey]
-        t = {r: [q(G[r].share[i] or 0.0) for i in range(n)] + [q(G[r].move_share(*m)) for m in mkey]
-             for r in ("through", "local", "bike")}
-        el, tr = encode_routes(agg, d, [key_block(net, m) for m in mkey], t, n)
+        d = [q(net.share[i] or 0.0) for i in range(n)]
+        t = {r: [q(G[r].share[i] or 0.0) for i in range(n)] for r in ("through", "local", "bike")}
+        el, tr = encode_routes(agg, d, [], t, n)
         short = sum(fig["today"][x][0] for x in kinds)
         comf = {k: sum(fig[k][x][1] for x in kinds) for k in fig}
         fixed = fixed_route_estimate(el, tr, role_of)
@@ -1331,8 +1309,8 @@ def comfort(args):
                                   for r in ("local", "through")}}
         out["trips"][mode] = tr
         out["el"][mode] = el
-        print("comfort %s: %d trips on %d routes, %d corner moves; checks %s" % (
-            mode, sum(tr["w"]), len(tr["w"]), len(mkey), out["checks"][mode]), file=sys.stderr)
+        print("comfort %s: %d trips on %d routes; checks %s" % (
+            mode, sum(tr["w"]), len(tr["w"]), out["checks"][mode]), file=sys.stderr)
         print("comfort %s: the routes' tree has %d nodes for %d route elements" % (
             mode, len(tr["p"]), sum(len(x) for x in agg)), file=sys.stderr)
     doc = {
@@ -1342,7 +1320,7 @@ def comfort(args):
                  "the kinds. trips[m]: each distinct route with the default roles as a tree grown from the route ends: "
                  "p[x] node x's distance back to its parent (0 at an end), e[x] its element, at[k] route k's start node "
                  "less the previous route's, w[k] its residents. "
-                 "el[m]: per element (a block or a corner move it is scored on), c the block whose role it answers to "
+                 "el[m]: per element (a block it is scored on), c the block whose role it answers to "
                  "less the previous element's, "
                  "d its share comfortable with the default roles in 1e-4, dt[r] its share with every street as role r "
                  "less d. checks: the fixed-route recount against the rerouted build "

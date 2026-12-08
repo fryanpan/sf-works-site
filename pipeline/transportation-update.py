@@ -256,10 +256,6 @@ STEPS = [
     # one is re-read once per window end. Interval: weekly (at most one good run in 7 days; a failed one is retried on the next run). Needs TELRAAM_API_KEY in the
     # environment; without it the last segments.json is kept and the run names telraam:segments under REFRESH FAILED.
     ("telraam", "source", py("telraam-sf.py", "--update"), ["data/extract/telraam/segments.json"], [], 7),
-    # Marked crosswalks per crossing leg (OpenStreetMap, then SFMTA's continental crosswalks, g9zy-srvv) and signals
-    # with a no-turn-on-red sign (m48z-6ji4), for the walking comfort score (tools/travel/crossing-markings.py).
-    # Overpass has no cheap change marker for a tag query, so the whole SF box is re-read. Interval: weekly.
-    ("crossing-markings", "source", venv("crossing-markings.py", "--update"), ["data/extract/crossing-markings/*.json"], [], 7),
     # SFPD incident reports (DataSF wg3w-h783) for the Street Safety map's crime view: every report since 2018 by place,
     # year, kind, day and time, and the newest 12 months of person crimes (tools/street-safety/sfpd-person-crimes.py). Asks
     # rowsUpdatedAt first; on a change it re-reads the recent years, older ones from a cache of at most 90 days.
@@ -569,8 +565,6 @@ INTERVAL_DAYS = {
     # Telraam's counters upload hourly, but a 12-month median moves little in a week (Bryan, 2026-11-09: "weekly is a
     # good first stab").
     "telraam": 7,
-    # Overpass is re-read whole each run; OSM crossing tags move slowly (Bryan, 2026-11-09: "weekly is a good first stab").
-    "crossing-markings": 7,
 }
 # Steps the scheduled run leaves out, and why. School Trips is a model, not a feed: its runs are decided by hand and
 # run on the simulation VM (memory note one-heavy-job-at-a-time), and a daily OSM edit would otherwise move its
@@ -630,7 +624,7 @@ AFTER = {
     # muni-511 writes data/muni-ewt/stops, muni-map site/data/muni-map.json: the explorer's transit stress by place
     "fix-explorer": ("crash-profiles", "fix-reach", "fix-map", "fix-groups", "fix-cells", "fix-outcomes", "fix-deployment",
                      "muni-511", "muni-map", "supervisor-districts"),
-    "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs", "crossing-markings"),
+    "residents-travel": ("daily-trips-site", "muni-map", "sfpd-crime", "walk-inputs", "calm-inputs"),
     "residential-traffic-map": ("hin-cut-through",),
 }
 

@@ -1745,6 +1745,11 @@ def muni_gtfs_checks(root):
     return _script_module("muni-gtfs").checks(root)
 
 
+def rail_gtfs_checks(root):
+    """tools/travel/rail-gtfs.py: BART's and Caltrain's cleaned feeds (core files, joins, prefixed route ids) and trips on the convenience map's service date."""
+    return _script_module("rail-gtfs").checks(root)
+
+
 def muni_frequency_checks(root):
     """tools/muni/muni-frequency.py: departures per hour at every Muni stop, and the 1 California's midday headway against SFMTA's page."""
     return _script_module("muni-frequency").checks(root)
@@ -2855,6 +2860,12 @@ SPECS = {
                       "the zip's SHA-256 when they move",
                       "the whole zip (about 10 MB) when either marker moved, kept only if its bytes differ and it passes; the school file every run, from disk",
                       "tools/muni/muni-gtfs.py --update"),
+    "rail-gtfs": Spec([".cache/rail-gtfs/*"], rail_gtfs_checks,
+                      "the final address, Last-Modified and ETag from one HEAD request per feed (redirects followed), "
+                      "against the held copy's; the zip's SHA-256 when they move",
+                      "the whole zip (BART about 1 MB, Caltrain about 0.2 MB) when a marker moved, kept only if its bytes "
+                      "differ and the cleaned copy passes",
+                      "tools/travel/rail-gtfs.py --update"),
     "school-enrolment": Spec(["data/school-case/enrolment.json"], school_enrolment_checks,
                              "none published: DataQuest is asked for each public school's years after the one held, "
                              "up to the school year containing today",
@@ -2993,6 +3004,7 @@ SOURCE_NAMES = {
     "supervisor-districts": "Current Supervisor Districts, DataSF cqbw-m5m3",
     "sf-address-points": "Addresses with Units - Enterprise Addressing System, DataSF 3mea-di5p",
     "muni-gtfs": "SFMTA GTFS Transit Data (muni_gtfs-current.zip), scheduled Muni service",
+    "rail-gtfs": "BART GTFS (bart.gov/schedules/developers/gtfs) and Caltrain GTFS (caltrain.com/developer-resources), scheduled service",
     "muni-511": "511 SF Bay historic stop observations, Muni, monthly (processed on the VM)",
     "muni-service-delivered": "Controller's scorecard measures, DataSF kc49-udxn, measure 441 (SFMTA service hours delivered)",
     "sfpd-crime": "DataSF wg3w-h783, Police Department Incident Reports: 2018 to Present",

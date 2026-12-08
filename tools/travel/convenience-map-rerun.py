@@ -118,13 +118,18 @@ def run(name, cmd, log_dir):
     return ok
 
 
+def rail_args(a):
+    """convenience-map.py's --rail and --rail-dir for the R5 steps (BART and Caltrain beside Muni by default)."""
+    return ["--rail", a.rail] + (["--rail-dir", a.rail_dir] if a.rail_dir else [])
+
+
 def chain(p, a, start, log_dir, stop=None):
     """Run period p's steps from start, up to but not including stop; [(step, seconds or None for failed)]."""
     py = [sys.executable, "-W", "ignore"]
     pr = [a.r5_python, "-W", "ignore"]
     per = [] if p == "am" else ["--period", p]
     out = out_dir(p)
-    r5 = ["--osm", a.osm, "--gtfs", a.gtfs, "--gtfs-sha", a.gtfs_sha, "--osm-timestamp", a.osm_timestamp]
+    r5 = ["--osm", a.osm, "--gtfs", a.gtfs, "--gtfs-sha", a.gtfs_sha, "--osm-timestamp", a.osm_timestamp] + rail_args(a)
     w = max(1, a.cores // len(a.periods))
     jw = a.r5_workers or max(1, MAX_JVMS // len(a.periods))
     cmds = {
@@ -181,6 +186,9 @@ def main():
     ap.add_argument("--compare", action="store_true", help="also map-schedule.json, map-ewt.json and map-ewt-ukdft.json, for comparison")
     ap.add_argument("--osm", required=True)
     ap.add_argument("--gtfs", required=True)
+    ap.add_argument("--rail", choices=["both", "bart", "muni"], default="both",
+                    help="convenience-map.py --rail: the feeds R5 routes on besides Muni's (tools/travel/rail-gtfs.py)")
+    ap.add_argument("--rail-dir", help="convenience-map.py --rail-dir: the cleaned BART and Caltrain zips")
     ap.add_argument("--gtfs-sha", required=True)
     ap.add_argument("--gtfs-fetched", required=True)
     ap.add_argument("--osm-timestamp", required=True)
@@ -210,7 +218,7 @@ def main():
     if am and S(start) <= S("assigned"):
         pr = [a.r5_python, "-W", "ignore", C]
         if not (a.keep_places or run("am-extra-places", pr + ["--extra-places", "--osm", a.osm], log_dir)) or not run(
-                "am-assigned", pr + ["--assigned", "--osm", a.osm, "--gtfs", a.gtfs, "--workers",
+                "am-assigned", pr + ["--assigned", "--osm", a.osm, "--gtfs", a.gtfs] + rail_args(a) + ["--workers",
                                      str(a.r5_workers or MAX_JVMS), "--max-memory", "%dG" % JVM_GB], log_dir):
             sys.exit(1)
     # the AM build last: it also writes the page data, which reads every period's map.json

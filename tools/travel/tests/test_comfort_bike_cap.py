@@ -5,11 +5,12 @@
 
 Bryan, 2026-12-06, on the comfort map's biking view: "Nothing should be in the 80% plus range. So anything that's up
 there is wrong. 20% of people don't want to bike at all. So please add tests to check that we're never over 85%."
-A crossing of a street with a stop sign had scored 100%, and an off-street Class I path up to 95.6%. lib/comfort.py
-now holds every biking share to CAR_FREE_BIKE_SHARE (bike_cap()), and a stop-controlled crossing scores that 81%.
+An off-street Class I path had scored up to 95.6%. lib/comfort.py
+now holds every biking share to CAR_FREE_BIKE_SHARE (bike_cap()).
 
-The data tests read the files the page serves (site/data/comfort-map/): blocks.json, corners.json, every
-periods/*.json and the corner panel rows in tiles/*.json. Shares there are per mille. Standard library only.
+The data tests read the files the page serves (site/data/comfort-map/): blocks.json and every periods/*.json. Shares
+there are per mille. The map scores blocks only (Bryan, 2026-12-08: "Drop intersection comfort scores; intersections
+add wait time only"), so BlocksOnly checks the files hold no corner scores and no walking scores. Standard library only.
 """
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
@@ -37,21 +38,9 @@ def bike_shares():
     out = []
     b = read(DATA / "blocks.json")
     out += [("blocks.json", p[2]) for parts in b["bike"] if parts for p in parts]
-    out += [("corners.json", v) for v in read(DATA / "corners.json")["bike"]]
     for f in sorted((DATA / "periods").glob("*.json")):
         ps = read(f)
         out += [(f.name, v) for x in ps["bike"] if x for v in x]
-        out += [(f.name + " corners", v) for v in ps["cb"]]
-    for f in sorted((DATA / "tiles").glob("*.json")):
-        for c in read(f).get("c", {}).values():
-            out += [("tile left turn", r[2]) for r in c.get("lt") or []]
-            out += [("tile move", r[3]) for r in c.get("mv") or [] if r[3] >= 0]
-            for r in c.get("r") or []:
-                cell = r[7]   # [control, share, HCM wait, {other figures}], the biking crossing
-                if cell:
-                    out.append(("tile crossing", cell[1]))
-                    out += [("tile crossing " + k, round(v * 1000)) for k, v in (cell[3] or {}).items()
-                            if k.endswith("_share") and isinstance(v, (int, float))]
     return [(w, v) for w, v in out if v is not None]
 
 
@@ -75,132 +64,58 @@ class Files(unittest.TestCase):
         self.assertIsNone(self.over(CAP))
 
 
-TOL = 3   # per mille: blocks.json rounds each direction part's fraction to a percent and its share to a per mille
+class BlocksOnly(unittest.TestCase):
+    """Bryan, 2026-12-08, docs/decisions/street-safety.md "Drop intersection comfort scores; intersections add wait
+    time only": the comfort model scores blocks only, and walking counts by time with no block comfort score. So the
+    map's files hold no corners file, no walking scores and no corner panels, and the generator neither imports nor
+    calls the corner models."""
 
+    def test_no_corners_file(self):
+        self.assertFalse((DATA / "corners.json").exists())
 
-def block_shares(parts_list, fracs):
-    """[block biking share per mille or None]: each block's direction parts weighted by their fractions, as
-    comfort.py bike_block_share() gives it."""
-    out = []
-    for parts, fr in zip(parts_list, fracs):
-        out.append(None if not parts else sum(f * sh for f, sh in zip(fr, parts)) / sum(fr))
-    return out
+    def test_no_walking_scores_in_blocks(self):
+        self.assertNotIn("walk", read(DATA / "blocks.json"))
 
+    def test_no_walking_or_corner_scores_in_periods(self):
+        files = sorted((DATA / "periods").glob("*.json"))
+        self.assertGreater(len(files), 0)
+        for f in files:
+            self.assertEqual(sorted(read(f)), ["bike", "mph", "vph"], f.name)
 
-def scored_moves():
-    """{corner node: [(arriving block, leaving block, share per mille)]}: the moves a corner's biking score is the
-    lowest of, from the corner panel tiles (mv: through 0 and left 1, share -1 where none is scored)."""
-    out = {}
-    for f in sorted((DATA / "tiles").glob("*.json")):
-        for node, c in read(f).get("c", {}).items():
-            out[int(node)] = [(r[0], r[1], r[3]) for r in c.get("mv") or [] if r[2] in (0, 1) and r[3] >= 0]
-    return out
+    def test_tiles_hold_block_panels_only(self):
+        files = sorted((DATA / "tiles").glob("*.json"))
+        self.assertGreater(len(files), 0)
+        for f in files:
+            t = read(f)
+            self.assertEqual(list(t), ["b"], f.name)
+            for k, v in t["b"].items():
+                self.assertNotIn("w", v, "%s block %s has walking rows" % (f.name, k))
 
+    def test_meta_has_no_corner_counts(self):
+        m = read(DATA / "meta.json")
+        self.assertNotIn("left_turns", m)
+        self.assertFalse([k for k in m["counts"] if "corner" in k or "walk" in k])
 
-class StreetCap(unittest.TestCase):
-    """Bryan, 2026-12-07, on the biking view: "Why are so many intersections 81% comfortable biking when they're on
-    streets with cars? ... I see a bunch that are where alleys meet main roads." Riding along a main road past a
-    stop-controlled alley had scored the car-free street's 81%, whatever the main road's own traffic. A biking move
-    through a corner is never scored above the blocks it rides, arriving and leaving, in any time of day."""
+    def test_generator_skips_the_corner_models(self):
+        src = (ROOT / "tools" / "travel" / "comfort-map.py").read_text(encoding="utf-8")
+        for name in ("comfort_parts", "signal_comfort", "bike_turns", ".crossing(", "crossing_model", "left_turn",
+                     "street_score", "corner_score", "crossed_volume", "corner_costs", "crossing_shares", "through_crossed",
+                     "straight_across", 'score(i, "walk")', "ped_inputs"):
+            self.assertNotIn(name, src)
 
-    @classmethod
-    def setUpClass(cls):
-        b = read(DATA / "blocks.json")
-        cls.fracs = [[p[0] for p in parts] if parts else None for parts in b["bike"]]
-        cls.blk = {"default": block_shares([[p[2] for p in parts] if parts else None for parts in b["bike"]], cls.fracs)}
-        for f in sorted((DATA / "periods").glob("*.json")):
-            ps = read(f)
-            cls.blk[f.stem] = (block_shares(ps["bike"], cls.fracs), ps["cb"])
-        cls.corners = read(DATA / "corners.json")
-        cls.moves = scored_moves()
-
-    def test_moves_read(self):
-        self.assertGreater(sum(len(v) for v in self.moves.values()), 5000)
-
-    def test_no_move_above_its_blocks(self):
-        blk = self.blk["default"]
-        bad = [(p, j, i, v, round(min(blk[j], blk[i]))) for p, mv in self.moves.items() for j, i, v in mv
-               if v > min(blk[j], blk[i]) + TOL]
-        self.assertEqual(bad[:5], [], "%d moves score above the blocks they ride" % len(bad))
-
-    def test_corner_is_no_higher_than_its_lowest_move(self):
-        # its lowest move, or lower where a ridden block at it reads lower (bike_crossing_min())
-        c = self.corners
-        bad = []
-        for node, v in zip(c["node"], c["bike"]):
-            mv = self.moves.get(node) or []
-            if v is not None and mv and v > min(x[2] for x in mv) + TOL:
-                bad.append((node, v, min(x[2] for x in mv)))
-        self.assertEqual(bad[:5], [], "%d corners score above their lowest move" % len(bad))
-
-    def test_no_corner_above_its_blocks_in_any_period(self):
-        bad = []
-        for pid, (blk, cb) in sorted((k, v) for k, v in self.blk.items() if k != "default"):
-            for node, v in zip(self.corners["node"], cb):
-                mv = self.moves.get(node) or []
-                if v is None or not mv:
-                    continue
-                top = min(min(blk[j], blk[i]) for j, i, _ in mv)
-                if v > top + TOL:
-                    bad.append((pid, node, v, round(top)))
-        self.assertEqual(bad[:5], [], "%d period corners score above the blocks their moves ride" % len(bad))
-
-
-class StubNet:
-    """Two streets crossing at corner 9: A St (blocks 0, 1) and B St (blocks 2, 3). B St's crossing has the control
-    and share given."""
-
-    def __init__(self, control, share, blocks=(0.81, 0.81, 0.81, 0.81)):
-        self.walk_role = [False] * 4
-        self.control, self.share, self.blocks = control, share, blocks
-
-    def crossing(self, mode, j, p, g):
-        return {"control": self.control, "share": self.share}
-
-    def bike_block_share(self, i):
-        return self.blocks[i]
-
-
-B = {"name": ["A ST", "A ST", "B ST", "B ST"]}
+    def test_check_rejects_corner_or_walking_scores(self):
+        d = {"blocks": {"bike": []}, "periods": {"am": {"bike": [], "vph": [], "mph": []}}, "tiles": {"x": {"b": {"0": {}}}}}
+        self.assertEqual(CM.blocks_only(d), [])
+        self.assertTrue(CM.blocks_only(dict(d, corners={"bike": []})))
+        self.assertTrue(CM.blocks_only(dict(d, blocks={"bike": [], "walk": []})))
+        self.assertTrue(CM.blocks_only(dict(d, periods={"am": {"bike": [], "cw": []}})))
+        self.assertTrue(CM.blocks_only(dict(d, tiles={"x": {"b": {}, "c": {}}})))
 
 
 class Rules(unittest.TestCase):
     def test_cap_is_the_car_free_street(self):
         self.assertEqual(C.CAR_FREE_BIKE_SHARE, 0.81)
         self.assertEqual(CM.BIKE_CAP, C.CAR_FREE_BIKE_SHARE)
-
-    def test_stop_controlled_crossing_scores_81(self):
-        # biking across a stopped street: the model leaves the share None; the corner reads the car-free street's 81%
-        got = CM.bike_crossing_min(B, StubNet("stop", None), [0, 1, 2, 3], 9, {0, 1, 2, 3})
-        self.assertAlmostEqual(got, 0.81)
-
-    def test_uncontrolled_crossing_keeps_its_share(self):
-        got = CM.bike_crossing_min(B, StubNet("none", 0.42), [0, 1, 2, 3], 9, {0, 1, 2, 3})
-        self.assertAlmostEqual(got, 0.42)
-
-    def test_stopped_alley_on_a_main_road_takes_the_main_road(self):
-        # A ST is a main road (blocks 0, 1 at 25%), B ST an alley (block 2 at 40%, the stem of a T) that stops.
-        # Riding along A ST past the alley is no more comfortable than A ST itself, and nor is turning out of it.
-        net = StubNet("stop", None, (0.25, 0.25, 0.40, 0.40))
-        turns = {(0, 9, 1): "T", (1, 9, 0): "T", (2, 9, 1): "L", (2, 9, 0): "R", (0, 9, 2): "R", (1, 9, 2): "L"}
-        lefts = {(2, 9, 1): {"share": 0.5}, (1, 9, 2): {"share": 0.6}}
-        moves = {}
-        got = CM.bike_crossing_min(B, net, [0, 1, 2], 9, {0, 1, 2}, turns, lefts, moves=moves)
-        self.assertAlmostEqual(got, 0.25)
-        self.assertEqual({k: round(v, 2) for k, v in moves.items()}, {(0, 1): 0.25, (1, 0): 0.25, (2, 1): 0.25})
-
-    def test_alley_with_an_uncharged_turn_still_holds_the_corner(self):
-        # Howard St (blocks 0, 1) a protected lane at 81%, Washburn St (block 2) an alley at 41% that stops and whose
-        # only move, a right turn onto Howard, is uncharged: the corner reads Washburn's 41%, not Howard's 81%
-        # (Bryan, 2026-12-07: "I see 81% still at Howard and Washburn").
-        net = StubNet("stop", None, (0.81, 0.81, 0.41, 0.41))
-        turns = {(0, 9, 1): "T", (1, 9, 0): "T", (2, 9, 1): "R", (0, 9, 2): "R"}
-        got = CM.bike_crossing_min(B, net, [0, 1, 2], 9, {0, 1, 2}, turns, {})
-        self.assertAlmostEqual(got, 0.41)
-
-    def test_car_free_streets_still_reach_81(self):
-        got = CM.bike_crossing_min(B, StubNet("stop", None), [0, 1, 2, 3], 9, {0, 1, 2, 3})
-        self.assertAlmostEqual(got, 0.81)
 
     def test_path_block_held_to_81(self):
         # a quiet off-street Class I path: the path model alone puts it near 95%
@@ -213,8 +128,6 @@ class Rules(unittest.TestCase):
         self.assertIsNone(C.bike_cap(None))
         self.assertEqual(C.bike_cap(0.5), 0.5)
         self.assertEqual(C.bike_cap(1.0), 0.81)
-        got = C.cap_bike_shares({"control": "signal", "share": 0.97, "model_share": 0.9, "today_share": 0.3, "vph": 900.0})
-        self.assertEqual(got, {"control": "signal", "share": 0.81, "model_share": 0.81, "today_share": 0.3, "vph": 900.0})
 
     def test_car_free_block_reads_81(self):
         u = math.log(0.81 / 0.19) - C.BIKE_ALPHA["ls"] - C.BIKE_TYPE_SHIFT["rigid"]

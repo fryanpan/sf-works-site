@@ -7,7 +7,7 @@
 // board's app door sends a sandboxed page's fetches to its parent and nothing answered them. So, in a stand-in for the
 // board (a doc page with a header and a scrolling column; the embeds list naming a `site` app door; the door serving
 // the comfort map sandboxed, with a fetch bridge like the board's), at 1366 by 768 and 390 by 844, for each of the
-// comfort story's seven steps (content/transportation/comfort-map/story.md):
+// comfort story's steps (content/transportation/comfort-map/story.md):
 //   - only that step's words are showing, in one box that is whole on screen, and that step is the active one;
 //   - the map draws that step's layers (rendered features in the comfort scores, the HIN or traffic it asks for);
 //   - the map stays pinned to the top of the column and fills it, and nothing is wider than the screen.
@@ -101,16 +101,13 @@ const check = (ok, msg) => {
   if (!ok) failures.push(msg);
 };
 
-// The layers a step's state must draw: traffic in place of the scores, or the mode's blocks and (unless only the
-// streets are asked for on the biking map) the corners, and the HIN when it is asked for.
+// The layers a step's state must draw: traffic in place of the scores, or the biking blocks, and the HIN when it is
+// asked for. The map is biking streets only (Bryan, 2026-12-08: blocks only, intersections add wait time, walking
+// counts by time), so a step written for walking or for corners (mode, lay, corner) draws the biking blocks.
 function expected(st) {
   const want = [];
   if (st.top === "traffic" || (st.ctx || []).includes("vph")) want.push("vph");
-  else {
-    // Walking draws the corners alone (the map's drawn()); biking draws what lay picks.
-    if (st.mode === "bike" && st.lay !== "corners") want.push("bike");
-    if (st.mode !== "bike" || st.lay === "both" || st.lay === "corners") want.push("corners");
-  }
+  else want.push("bike");
   if ((st.ctx || []).includes("hin")) want.push("hin");
   return want;
 }
@@ -178,14 +175,11 @@ try {
         const v = await frame().evaluate(() => {
           const map = document.getElementById("map").sfGL, vs = window.comfortMap.getViewState();
           const bike = map.queryRenderedFeatures({ layers: ["bike"] }), names = new Set(bike.map((f) => f.properties.nm));
-          const shown = map.sfShown ? map.sfShown("corners") : map.getLayoutProperty("corners", "visibility") !== "none";
-          const corners = shown ? map.queryRenderedFeatures({ layers: ["corners"] }).length : 0;
-          return { min: vs.min, lay: vs.lay, t: vs.t, streets: vs.streets || [], bike: bike.length, names: names.size, corners, cornerFilter: !!map.getFilter("corners") };
+          return { min: vs.min, t: vs.t, streets: vs.streets || [], bike: bike.length, names: names.size, corners: !!map.getLayer("corners") };
         });
         const want = steps[i].state;
-        const same = (want.min || 0) === v.min && (want.lay || "streets") === v.lay && JSON.stringify(want.streets.map((x) => x.toUpperCase())) === JSON.stringify(v.streets);
-        const corners = want.lay === "both" ? v.corners > 0 && v.cornerFilter : v.corners === 0;
-        check(same && v.bike > 0 && v.names === 1 && corners, `${w}: step ${n}: the map keeps the step's comfort filter (${v.min}%) and layers (${v.lay}), and draws only ${want.streets.join(", ")} (${JSON.stringify(v)})`);
+        const same = (want.min || 0) === v.min && JSON.stringify(want.streets.map((x) => x.toUpperCase())) === JSON.stringify(v.streets);
+        check(same && v.bike > 0 && v.names === 1 && !v.corners, `${w}: step ${n}: the map keeps the step's comfort filter (${v.min}%), draws only ${want.streets.join(", ")} and no corners (${JSON.stringify(v)})`);
       }
       // A district step frames the whole district, clear of the words, with its outline drawn (Bryan, 2026-12-07:
       // "I want D3 to fit on screen with a boundary").
@@ -312,7 +306,7 @@ try {
         map.on("render", () => {
           gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
           let n = 0;
-          // a 6 px grid: walking draws the corners alone, small dots a coarser grid can miss at city zoom
+          // a 6 px grid, fine enough for thin street lines at city zoom
           for (let y = 3; y < H; y += 6) for (let x = 3; x < W; x += 6) {
             const i = (y * W + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
             if (Math.max(r, g, b) - Math.min(r, g, b) > 60) n++;
@@ -344,14 +338,15 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const base = `http://127.0.0.1:${server.address().port}${comfort.path}/`;
-  const LINK = "mode=bike&t=pm&d=3&lay=both&min=70&ctx=hin,fac&z=14.20&lat=37.79000&lng=-122.41000";
-  await page.goto(base + "?" + LINK, { waitUntil: "load" });
+  // an old link's mode= and lay= open the biking streets view and drop out of the URL it reads back as
+  const LINK = "t=pm&d=3&min=70&ctx=hin,fac&z=14.20&lat=37.79000&lng=-122.41000";
+  await page.goto(base + "?mode=walk&lay=both&" + LINK, { waitUntil: "load" });
   const ready = await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 }).then(() => true, () => false);
   check(ready, "full map: loads from a link with a view in it");
   if (ready) {
     const back = await page.evaluate(() => window.comfortMap.queryFromState(window.comfortMap.getViewState()).toString().replace(/%2C/g, ","));
     check(back === LINK, `full map: the link's view reads back as the same URL (${back})`);
-    const OTHER = "mode=bike&lay=corners&top=traffic&z=15.00&lat=37.76200&lng=-122.42150";
+    const OTHER = "top=traffic&z=15.00&lat=37.76200&lng=-122.42150";
     const url = await page.evaluate(async (q) => {
       const cm = window.comfortMap;
       await cm.setViewState(cm.stateFromQuery(new URLSearchParams(q)), { animate: false });

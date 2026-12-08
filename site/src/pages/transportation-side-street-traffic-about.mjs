@@ -24,7 +24,7 @@ const queried = (tag) => (String(tag || "").match(/queried (\d{4}-\d{2}-\d{2})/)
 const SOURCES = [
   { label: "SFMTA, Mid-Block Traffic Calming Areas (DataSF abhw-ffzx)", href: "https://data.sfgov.org/d/abhw-ffzx", read: queried(META.requests?.read) },
   { label: "Police crash reports, people hurt (DataSF nwes-mmgh)", href: "https://data.sfgov.org/d/nwes-mmgh", read: queried(META.injuries?.source) },
-  { label: "Rush-hour traffic, from the Walking and Biking Comfort Map", href: "/transportation/comfort-map/about", read: META.traffic?.comfort_data_updated },
+  { label: "Rush-hour traffic, from the Biking Comfort Map", href: "/transportation/comfort-map/about", read: META.traffic?.comfort_data_updated },
 ].filter((s) => s.read);
 
 export function render() {

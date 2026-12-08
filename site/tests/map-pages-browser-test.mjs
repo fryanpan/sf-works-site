@@ -1056,5 +1056,12 @@ for (const name of which) {
 }
 server.close();
 fs.rmSync(DEV_ROUTES, { recursive: true, force: true });
+// The comfort map's corner panel speed (tests/comfort-corner-speed-test.mjs, its own file and page), run with the
+// Chromium job's full pass so CI checks it.
+if (process.argv[2] === "chromium" && process.argv.length === 3) {
+  const { spawnSync } = await import("node:child_process");
+  const r = spawnSync(process.execPath, [nodePath.join(HERE, "comfort-corner-speed-test.mjs")], { stdio: "inherit" });
+  check(r.status === 0, "the comfort map's corner panel speed test passes");
+}
 console.log(`${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

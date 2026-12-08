@@ -178,7 +178,7 @@ html.cm-story.cm-demo .keys { display: none; }
  * in the step's district. Reads the closure's S, C, D, map, setViewState, STORY_MODE, $.
  */
 export const STORY_HOOK = `  if (STORY_MODE) (function () {
-    var root = document.documentElement, seq = 0, timers = [], CLICK_WAIT = 500;   // ms from the block's click to the map's move
+    var root = document.documentElement, seq = 0, timers = [], CLICK_WAIT = 540;   // ms from the block's click to the map's move: 500, plus the frame or two before the click's ring starts
     var cursor = document.createElement("div"); cursor.id = "cm-cursor"; cursor.setAttribute("aria-hidden", "true");
     cursor.innerHTML = '<svg viewBox="0 0 22 22" width="22" height="22"><path d="M3 2 L3 18 L7.5 14 L10.5 20.5 L13.5 19 L10.5 12.8 L16.5 12.8 Z" fill="#fff" stroke="#1d2733" stroke-width="1.4" stroke-linejoin="round"/></svg><i></i>';
     document.body.appendChild(cursor);

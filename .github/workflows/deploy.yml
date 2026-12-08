@@ -56,12 +56,18 @@ jobs:
         with:
           path: site/.cache/convenience-routes
           key: convenience-routes-${{ hashFiles('site/data/convenience-map/routes.json') }}
+      # Without the key the build still passes and every map silently draws
+      # over OpenFreeMap's Positron, so production refuses to build without it.
+      - name: Check the Google Maps key is set
+        run: node site/scripts/require-maps-key.mjs
+        env:
+          GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
       - name: Build
         run: npm run build
         working-directory: site
         env:
-          # A browser key restricted to sf-works.org. Absent, the maps are
-          # drawn over OpenFreeMap's Positron instead; the build does not fail.
+          # A browser key restricted to sf-works.org; the step above fails the
+          # deploy when it is missing.
           GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
           # Plausible pageview script for sf-works.org.
           PLAUSIBLE_SCRIPT: https://plausible.io/js/pa-yweCCEmysrF00BmbHVFie.js

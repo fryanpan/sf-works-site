@@ -1812,7 +1812,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var txt = bar.querySelector(".cbar-t");
     function said() {
     var parts = [];
-    ctl.querySelectorAll('button[aria-pressed="true"], select, [data-say]').forEach(function (el) {
+    ctl.querySelectorAll('button[aria-pressed="true"], select, [data-say]:not(option)').forEach(function (el) {
       if (!el.getClientRects().length) return;   // a picker the build hides
       var o = el.tagName === "SELECT" ? el.options[el.selectedIndex] || {} : null;
       var t = el.dataset.say != null ? el.dataset.say : o ? (o.dataset && o.dataset.say != null ? o.dataset.say : o.text) : el.textContent;

@@ -192,16 +192,18 @@ async function routeView(browser, prof, dir, onlyKinds) {
     await page.selectOption("#kind", kind);
     await settle(page, 400);
     // on a phone the panel sits under the map, so the last kind's taps on its rows scrolled the map away: back to it
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // the map in view (on a phone the panel's summary sits above it, and a pick scrolls the panel into view), and the
+    // page at rest, since a smooth scroll the last kind started can still be moving it; then the block's point
+    const toMap = () => page.evaluate(() => document.getElementById("map").scrollIntoView({ block: "center", behavior: "instant" }));
+    await toMap();
     let pt = await blockPoint(page, block);
-    // a smooth scroll the last kind started (the phone's panel scrolls into view after a pick) can still be moving
-    // the page: wait for it to stop at the top, then take the block's point again
     for (let k = 0; pt && k < 10; k++) {
       const y0 = await page.evaluate(() => scrollY);
       await settle(page, 300);
       const y1 = await page.evaluate(() => scrollY);
-      if (y0 === 0 && y1 === 0) break;
-      await page.evaluate(() => window.scrollTo(0, 0));
+      const inView = await page.evaluate((p) => p.y >= 0 && p.y < innerHeight && p.x >= 0 && p.x < innerWidth, pt);
+      if (y0 === y1 && inView) break;
+      await toMap();
       pt = await blockPoint(page, block);
     }
     check(pt, `${prof.label} ${kind}: block ${block} is on the map`);

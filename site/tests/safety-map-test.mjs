@@ -1384,8 +1384,10 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   const ctxIds = [...page.matchAll(/\{ id: "(\w+)", label:/g)].map((m) => m[1]);
   const block = md.slice(md.indexOf("<MapStory"), md.indexOf("</MapStory>"));
   for (const { state } of storyMod.parseSteps(block, "story.md")) {
-    for (const k of Object.keys(state)) assert.ok(["mode", "t", "d", "lay", "ctx", "camera", "corner"].includes(k), `a step sets "${k}", which the map doesn't read`);
+    for (const k of Object.keys(state)) assert.ok(["mode", "t", "d", "lay", "min", "streets", "ctx", "top", "camera", "corner"].includes(k), `a step sets "${k}", which the map doesn't read`);
+    if (state.min) assert.ok(page.match(/bike: \{ BREAKS: \[([^\]]*)\]/)[1].split(",").map(Number).includes(10 * state.min), `no class edge at min ${state.min}`);
     if (state.mode) assert.ok(["walk", "bike"].includes(state.mode));
+    if (state.top) assert.ok(["none", "traffic", "bci"].includes(state.top));
     if (state.t) assert.ok(meta.periods.some((p) => p.id === state.t), `no time of day "${state.t}"`);
     if (state.lay) assert.ok(["both", "streets", "corners"].includes(state.lay));
     for (const c of state.ctx || []) assert.ok(ctxIds.includes(c), `no context layer "${c}"`);
@@ -1399,19 +1401,27 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.equal(F.ok_pct, 70);
   // The intro sits outside the story block, where figures aren't filled, so it types the line and this holds it to OK.
   assert.ok(md.includes(`at least ${comfortStory.OK / 10}% of people`) && !/three in four|75%/.test(md));
-  assert.ok(page.match(/var BREAKS = \[([^\]]*)\]/)[1].split(",").map(Number).includes(comfortStory.OK), "the map's classes have an edge at the story's line");
-  // The walking score is published uncalibrated (ruling of 2026-11-30), so the step that uses it says so.
-  assert.match(md, /aren't calibrated to SF yet/);
-  // The step's corner is one of the ten hardest signals, and on 19th Avenue, as its sentence says.
-  const corner = storyMod.parseSteps(block, "story.md").find((s) => s.state.corner).state.corner;
-  const H = comfortStory.comfortHardestSignals();
-  const near = H.reduce((b, h) => (Math.hypot(h.at[0] - corner[0], h.at[1] - corner[1]) < Math.hypot(b.at[0] - corner[0], b.at[1] - corner[1]) ? h : b));
-  assert.ok(Math.hypot(near.at[0] - corner[0], near.at[1] - corner[1]) < 2e-4 && near.on19th, "the Noriega corner is a top-ten signal on 19th Avenue");
-  assert.equal(H.filter((h) => h.on19th).length, F.hardest_signals_19th);
-  assert.ok(F.hardest_signals_19th > 5, "the hardest are on 19th Avenue");
-  // The words around the figures: most comfortable miles separated, few painted, night barely moves, most signals hard.
-  assert.ok(F.ok_separated_pct > 50 && F.painted_ok_pct < 20, `${F.ok_separated_pct}% separated, ${F.painted_ok_pct}% painted`);
-  assert.match(md, /Most of the 10 hardest are on 19th Avenue/);
+  assert.ok([...page.matchAll(/(walk|bike): \{ BREAKS: \[([^\]]*)\]/g)].every((m) => m[2].split(",").map(Number).includes(comfortStory.OK)), "both modes' classes have an edge at the story's line");
+  // Bryan's script for Part 1 (2026-12-07), word for word, each with the view its brackets name; the District 3 step
+  // and the 17th St steps keeping the 70% filter came with the Advanced filter for named streets.
+  const steps = storyMod.parseSteps(block, "story.md");
+  const view = (st) => [st.mode || "walk", st.d || 0, st.lay || "both", st.min || 0, (st.ctx || []).concat(st.top ? [st.top] : []).join(","), st.t || "am", st.camera ? "17th" : "city"].join(" ");
+  assert.deepEqual(steps.map((x) => view(x.state)), [
+    "walk 0 both 0  am city",            // 1. Walking. Zoomed out, full city.
+    "walk 3 both 0  am city",            // District 3.
+    "walk 3 both 0 hin am city",         // 2. Walking. District 3. High Injury Network layer on.
+    "walk 3 both 0 traffic am city",         // 3. Walking. District 3. Traffic shown.
+    "bike 0 streets 0  am city",         // 4. Biking. Streets only, every comfort percent. Full city.
+    "bike 0 streets 70  am city",        // 5. Biking. Streets only, filtered to over 70%.
+    "bike 0 streets 70  am 17th",        // 6. Biking. Zoomed so the high comfort section of 17th fills the screen, the 70% filter kept.
+    "bike 0 both 0  am 17th",            // 7. Biking. Same view of 17th, intersections shown, weekday AM peak.
+  ]);
+  const said = block.split("<MapStep").slice(1).map((x) => x.slice(x.indexOf("}}>") + 3, x.indexOf("</MapStep>")).trim());
+  assert.deepEqual(said.map((x) => x.match(/^\*\*([^*]+)\*\*/)[1]), ["Walking Comfort Score.", "District 3.", "High Injury Network.", "Traffic.", "Intro to Biking Comfort Map.", "All-Ages and Abilities.", "17th St.", "Intersections."]);
+  assert.ok(said[3].includes("walking stress only depend on traffic and street characteristics, so it\u2019s easier to report frequently on comfort using live traffic counts. And easier to use in scenario planning."));
+  assert.ok(said[5].includes("more than 70% of people might be comfortable biking, we\u2019re left with a few car-free streets like JFK"));
+  // Steps 6 and 7 share one view, and it is 17th Street's separated stretch.
+  assert.deepEqual(steps[6].state.camera, steps[7].state.camera);
   assert.ok(F.signals_hard > F.signals / 2, "most signals are hard to cross");
   assert.ok(F.walk_corners_hard <= F.walk_corners && F.walk_corners_hard_night <= F.walk_corners && F.signals_hard <= F.signals && F.signals_hard_night <= F.signals);
   // A comfort-only page carries its own glue and Scrollama, not the Street Safety map's data or component.

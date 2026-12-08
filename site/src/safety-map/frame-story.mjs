@@ -43,12 +43,50 @@ export const frameStoryGlue = (o) => `<script>
     function go(i) { if (i < 0 || i >= steps.length) return; want = i; rest = i; window.scrollBy({ top: steps[i].getBoundingClientRect().top, behavior: smooth() }); }
     prevB.addEventListener("click", function () { go((want >= 0 ? want : active) - 1); });
     nextB.addEventListener("click", function () { go((want >= 0 ? want : active) + 1); });
+    // A story with Key Learnings collapses into them when it ends: on Exit, or once the reader has scrolled past its
+    // last step. It stays collapsed, so a reader scrolling back up from below meets the panel, not the story pinning
+    // again, and only Replay opens it (Bryan, 2026-12-07: "collapse the story into a key learnings panel if the user
+    // clicks Exit? Normally the story ends, collapses, and transitions to the key learnings panel next", and "users
+    // coming from either direction can easily get out and continue on their way").
+    var learn = box.querySelector(":scope > .sm-learn"), replay = learn && learn.querySelector(".sm-replay");
+    var collapsible = !!(learn && learn.querySelector("li")), collapsed = false;
+    var nextBlock = function () { var a = box.nextElementSibling; while (a && !a.getClientRects().length) a = a.nextElementSibling; return a; };
+    function collapse(how) {
+      if (!collapsible || collapsed) return;
+      // The text after the story keeps its place on screen as the story's height goes, so nothing jumps under the
+      // reader; Exit brings the panel itself into view.
+      var after = nextBlock(), before = after ? after.getBoundingClientRect().top : 0;
+      collapsed = true;
+      box.classList.add("fs-collapsed");
+      if (how === "exit") window.scrollBy({ top: learn.getBoundingClientRect().top - 80, behavior: "auto" });
+      else if (after) window.scrollBy({ top: after.getBoundingClientRect().top - before, behavior: "auto" });
+      box.dispatchEvent(new CustomEvent("sfworks:story-collapsed", { bubbles: true, detail: how }));
+    }
+    function expand() {
+      if (!collapsed) return;
+      collapsed = false;
+      box.classList.remove("fs-collapsed");
+      window.scrollBy({ top: steps[0].getBoundingClientRect().top, behavior: "auto" });   // the first step's snap point
+      if (window.scrollama && scroller) scroller.resize();
+      rest = 0;
+      enter(0);
+    }
+    if (replay && collapsible) { replay.hidden = false; replay.addEventListener("click", expand); }
+    box.sfCollapse = collapse;
+    box.sfExpand = expand;
     nav.querySelector(".fs-exit").addEventListener("click", function (e) {
       e.preventDefault();
-      var after = box.nextElementSibling;
-      while (after && !after.getClientRects().length) after = after.nextElementSibling;
+      if (collapsible) return collapse("exit");
+      var after = nextBlock();
       window.scrollBy({ top: after ? after.getBoundingClientRect().top : box.getBoundingClientRect().bottom, behavior: smooth() });
     });
+    var pastRaf = 0;
+    function checkPast() { pastRaf = 0; if (!collapsed && steps[steps.length - 1].getBoundingClientRect().bottom < window.innerHeight * 0.5) collapse("past"); }
+    if (collapsible) {
+      window.addEventListener("scroll", function () { if (!pastRaf) pastRaf = requestAnimationFrame(checkPast); }, { passive: true });
+      // Arriving below the story (a link, a reload, the back button) finds it collapsed already.
+      checkPast();
+    }
     var rest = -1;
     function navAt(i) { want = -1; prevB.hidden = i === 0; nextB.hidden = i === steps.length - 1; countE.textContent = (i + 1) + " of " + steps.length; }
     navAt(0);

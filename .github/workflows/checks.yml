@@ -268,6 +268,9 @@ jobs:
       - name: Board scroll story in a browser (each step's words on screen and its map state sent, the map pinned, at 1366 and 390)
         run: node tests/board-map-story-browser-test.mjs
         working-directory: site
+      - name: Scroll stories collapse into Key Learnings in a browser (Exit, Replay, from above and below, site and board, at 1366 and 390)
+        run: node tests/story-learnings-browser-test.mjs
+        working-directory: site
       - name: Who Rides Crowded Buses in a browser (the two controls switch the field each bubble prints; each crowding story step sets the framed map, at 1366 and 390)
         run: node tests/crowded-trips-browser-test.mjs
         working-directory: site

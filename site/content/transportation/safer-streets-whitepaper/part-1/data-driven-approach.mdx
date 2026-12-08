@@ -1,0 +1,53 @@
+---
+title: "Using a Data-Driven Approach"
+status: published
+draft: true
+crumb: "A Data-Driven Approach"
+order: 3
+---
+
+# Using a Data-Driven Approach
+
+Both our community feedback and economic data show we should pursue a broader vision for how transportation can improve our city’s health and safety.
+
+After visiting Seoul to see how their transportation system works, Supervisor Melgar admired how Seoul 
+
+To try to make sure this whitepaper shows how to operate with clarity, we will use this goal for the rest of the paper:
+
+> ### Objective
+>
+> Make biking, walking, and transit feel safe and convenient enough for people of all ages and abilities, so they have the freedom to choose not to drive.
+
+And if we want to go after all of the most important public health and safety goals, then we need to manage traffic stress, convenience, injuries, and VMT:
+
+```mermaid
+flowchart TD
+  TS[Lower traffic stress] --> MS[More people walk, bike and take Muni]
+  CV[Better convenience] --> MS
+  TS --> FI[Fewer injuries]
+  MS --> VMT[Lower VMT]
+  MS --> IA[Less inactivity]
+  IA --> PD[Fewer premature deaths]
+  VMT --> FI
+  VMT --> CL[Mitigate climate change]
+  classDef lever fill:#e3eafa,stroke:#4269d0,color:#1f2a44
+  classDef shift fill:#fcf1d4,stroke:#c99512,color:#3d2f08
+  classDef outcome fill:#e1f3ee,stroke:#3f9b86,color:#173d34
+  class TS,CV lever
+  class MS,VMT shift
+  class FI,IA,PD,CL outcome
+```
+
+To do this, let’s start diving into data and get a more accurate, holistic picture of safety and convenience by studying the following:
+
+- Stress frameworks to estimate biking and walking stress in San Francisco
+- How Muni performance affects people in each community
+- Convenience frameworks to estimate who's free to choose not to drive in each community
+- Estimates for through-traffic and where residents have asked for more protection
+- A deep dive into all injuries, to go beyond what we know from the High Injury Network
+
+These help us see how San Francisco is doing today and provide a foundation for discussing and prioritizing changes later in the whitepaper.
+
+<PrevNext prev="/transportation/safer-streets-whitepaper/part-1/costs" prevTitle="Economic Costs" next="/transportation/safer-streets-whitepaper/part-1/comfort" nextTitle="Walking & Biking Comfort" />
+
+import PrevNext from '../components/prev-next.mjs'

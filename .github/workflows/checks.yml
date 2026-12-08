@@ -174,9 +174,17 @@ jobs:
       - name: Map pages in a browser (Chromium with a mouse, WebKit as an iPhone with taps)
         run: node tests/map-pages-browser-test.mjs ${{ matrix.engine }}
         working-directory: site
+      - name: The convenience map's clicked block outlines and draws its routes, directly and in the board's sandboxed frame
+        if: matrix.engine == 'chromium'
+        run: node tests/convenience-route-e2e-test.mjs
+        working-directory: site
       - name: The Muni dashboard's rush-hour maps draw their lines, as sf-works.org and as the board's copy
         if: matrix.engine == 'chromium'
         run: node tests/muni-overview-maps-browser-test.mjs
+        working-directory: site
+      - name: The Muni planner's line edits citywide, by district and by neighborhood, as sf-works.org and as the board's copy
+        if: matrix.engine == 'chromium'
+        run: node tests/muni-area-planner-browser-test.mjs
         working-directory: site
 
   # The built site: every page's weight in four shards, and the timed phone pages with the rendered markdown pages in a
@@ -225,6 +233,9 @@ jobs:
       - name: Build
         run: npm run build
         working-directory: site
+      - name: Pages taken off the site have no page and no links in the build
+        run: node tests/unpublished-pages-test.mjs dist
+        working-directory: site
       - name: Restore Playwright's browsers
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -235,6 +246,9 @@ jobs:
         working-directory: site
       - name: Every tool keeps its view in its URL and shares it; links to a tool use the names it reads
         run: node tests/url-state-test.mjs
+        working-directory: site
+      - name: Footnote markers in a browser (underlined in the links' colour, at 1366 and 390)
+        run: node tests/footnotes-browser-test.mjs
         working-directory: site
       - name: Survey results page in a browser (results up to 1200px wide at 1440, nothing wider than a 390px phone)
         run: node tests/survey-width-browser-test.mjs

@@ -380,3 +380,96 @@ export function replayPlan(areas, price, buys, trip = "w") {
   }
   return out;
 }
+
+// ---- line edits in every view ----------------------------------------------------------------------------------------
+// Bryan, 2026-12-06, on the planner: "Line-level editing should work citywide and at neighborhood or district level".
+// A reader's line edits are one set, keyed by line name, that carries across views: each edit is that line's whole
+// setting, and every line without one keeps what the budget buys it. A view's figure is the budget's, plus what the
+// edits change for each neighborhood whose lines they touch, worked from that neighborhood's own trips.
+
+/** The scenario for one neighborhood's trips under a set of line edits. edits: {line name: {b: buses added, k: service
+ * multiple for a line with no bus count, p: percent faster, scope: "line" or "area", stops, in: the neighborhood a
+ * scope "area" speed or fewer stops was set in}}, or null for the budget alone; buses: the budget's buses by line name;
+ * price: {line name: {peak}}; slug: this neighborhood. Faster on the whole line counts for every neighborhood; faster
+ * or fewer stops within a neighborhood counts only for the one it was set in, the stretch its levers were routed for. */
+export function editScenario(D, edits, buses, price, slug) {
+  const S = { lines: {} };
+  for (const l of D.lines) {
+    const e = edits ? edits[l.name] : null, P = price[l.name];
+    const b = e ? e.b || 0 : (buses && buses[l.name]) || 0;
+    const k = P ? busK(b, P.peak) : e && e.k > 1 ? e.k : 1;
+    const line = !!e && e.scope === "line", here = !!e && e.in === slug;
+    const p = e && e.p > 0 && (line || here) ? e.p : 0;
+    const stops = !!(e && e.stops && here);
+    if (k > 1 || p > 0 || stops) S.lines[l.id] = { k, p, scope: line ? "line" : "area", stops };
+  }
+  return S;
+}
+
+/** One neighborhood's commuters (or students) free to choose under a set of minutes, in all and by each home's
+ * district: {all: [free, of them with no car, people, of them with no car], dist: {district: [the same]}}. */
+export function tallySplit(D, mins, trip = "w") {
+  const all = [0, 0, 0, 0], dist = {};
+  D.pairs.forEach(([t, n, car, , , cl, o, ex, nb], k) => {
+    if (t !== trip) return;
+    const f = car > 0 ? freeShare(mins[k], ex, D.cuts[trip] * car, nb) : 0, d = D.odist[o];
+    const x = dist[d] || (dist[d] = [0, 0, 0, 0]);
+    for (const y of [all, x]) { y[0] += n * f; y[1] += n * cl * f; y[2] += n; y[3] += n * cl; }
+  });
+  return { all, dist };
+}
+
+/** What a set of line edits changes in one neighborhood's figures against the budget alone: tallySplit()'s shape, as
+ * differences, so it adds onto the budget's own rows for the neighborhood and for each of its homes' districts. */
+export function editDelta(D, M, edits, buses, price, slug, trip = "w") {
+  const a = tallySplit(D, scenario(D, M, editScenario(D, edits, buses, price, slug)), trip);
+  const b = tallySplit(D, scenario(D, M, editScenario(D, null, buses, price, slug)), trip);
+  const dist = {};
+  for (const d of Object.keys(a.dist)) dist[d] = a.dist[d].map((x, i) => x - b.dist[d][i]);
+  return { all: a.all.map((x, i) => x - b.all[i]), dist };
+}
+
+/** The neighborhoods a set of line edits can change: those whose lines include an edited one, sorted. lineHoods:
+ * {line name: [neighborhood slugs]}. */
+export function editHoods(edits, lineHoods) {
+  const s = new Set();
+  for (const name of Object.keys(edits || {})) for (const h of lineHoods[name] || []) s.add(h);
+  return [...s].sort();
+}
+
+/** The neighborhoods whose residents make up a view: every one citywide (id null), a district's (each with any home
+ * in it), or the one picked. hoodDists: {slug: [district ids]}. */
+export function viewHoods(by, id, hoodDists) {
+  const all = Object.keys(hoodDists).sort();
+  if (id == null) return all;
+  if (by === "district") return all.filter((h) => hoodDists[h].includes(String(id)));
+  return all.includes(id) ? [id] : [];
+}
+
+/** Every neighborhood's and district's row at a budget, [free, of them with no car, people, of them with no car]:
+ * today's (budget.json's trips[trip].today) plus what the first n purchases of plan P free in each. */
+export function budgetRows(today, P, n) {
+  const F = { hood: today.hood.map((r) => r.slice()), district: today.district.map((r) => r.slice()) };
+  for (let i = 0; i < n; i++) {
+    for (const r of P[i][5]) { F.hood[r[0]][0] += r[1]; F.hood[r[0]][1] += r[2]; }
+    for (const r of P[i][6]) { F.district[r[0]][0] += r[1]; F.district[r[0]][1] += r[2]; }
+  }
+  return F;
+}
+
+/** The rows with each edited neighborhood's editDelta() added (F changed in place and returned): deltas {slug: delta};
+ * hoodSlugs and distIds in the rows' order. */
+export function addEdits(F, deltas, hoodSlugs, distIds) {
+  for (const [slug, d] of Object.entries(deltas)) {
+    const i = hoodSlugs.indexOf(slug);
+    if (i >= 0) for (let k = 0; k < 4; k++) F.hood[i][k] += d.all[k];
+    for (const [dd, x] of Object.entries(d.dist)) { const j = distIds.indexOf(dd); if (j >= 0) for (let k = 0; k < 4; k++) F.district[j][k] += x[k]; }
+  }
+  return F;
+}
+
+/** A view's headline row: citywide (i < 0) the neighborhoods' sum, else the picked area's row of its kind. */
+export function viewRow(F, by, i) {
+  if (i < 0) return F.hood.reduce((s, r) => s.map((x, k) => x + r[k]), [0, 0, 0, 0]);
+  return F[by === "district" ? "district" : "hood"][i];
+}

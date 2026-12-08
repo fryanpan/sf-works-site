@@ -231,7 +231,9 @@ STEPS = [
     ("muni-crowding", "source", venv("muni-ewt/crowding_update.py", "--update"),
      ["data/muni-ewt/optimizer/crowding_by_hour.csv", "data/muni-ewt/optimizer/crowding_by_hour.json",
       "data/muni-ewt/optimizer/crowding_levels_hour.csv", "data/muni-ewt/optimizer/crowding_levels_along.csv",
-      "data/muni-ewt/optimizer/crowding_levels.json", "data/muni-ewt/optimizer/crowding_levels_peak_stops.csv"], [], 0),
+      "data/muni-ewt/optimizer/crowding_levels.json", "data/muni-ewt/optimizer/crowding_levels_peak_stops.csv",
+      "data/muni-ewt/optimizer/crowding_bell_stops.csv", "data/muni-ewt/optimizer/crowding_route_periods.csv",
+      "data/muni-ewt/optimizer/crowding_bell.json"], [], 0),
     # SFMTA's service hours delivered (DataSF rowsUpdatedAt) and boardings by
     # route (no marker; the whole 1 MB CSV re-read) for the Muni pages.
     ("muni-service-delivered", "source", py("muni-ewt/fetch_service_delivered.py", "--update"),

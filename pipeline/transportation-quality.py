@@ -2394,6 +2394,8 @@ def muni_crowding_checks(root):
     levels = _csv("data/muni-ewt/optimizer/crowding_levels_hour.csv")
     along = _csv("data/muni-ewt/optimizer/crowding_levels_along.csv")
     peak = _csv("data/muni-ewt/optimizer/crowding_levels_peak_stops.csv")
+    bell = _csv("data/muni-ewt/optimizer/crowding_bell_stops.csv")
+    routes = _csv("data/muni-ewt/optimizer/crowding_route_periods.csv")
     LV = ("empty", "many_seats", "few_seats", "standing_room", "crushed", "full", "not_accepting")
 
     def days(r):
@@ -2450,6 +2452,17 @@ def muni_crowding_checks(root):
         Each("muni-crowding/peak-stops-adds-up", peak, lambda x: adds_up(x) or (None if x["period"] in ("am", "pm") else "period " + x["period"]),
              "each peak stop's level counts add up to its reads, period am or pm"),
         Each("muni-crowding/files-agree", pairs, agree, "both files hold the same reads and crowded reads"),
+        # SFUSD school bell windows on school days (crowding_levels.py --bell-stops, --route-periods; school_bells.py)
+        Table("muni-crowding/bell-stops", bell, floor=2000, max_drop=0.5, key=lambda x: (x["line"], x["direction"], x["period"], x["stop"]),
+              required=["line", "period", "stop", "days", "reads"] + list(LV)),
+        Each("muni-crowding/bell-stops-adds-up", bell, lambda x: adds_up(x) or (None if x["period"] in ("bell_am", "bell_pm") else "period " + x["period"]),
+             "each bell stop's level counts add up to its reads, period bell_am or bell_pm"),
+        Table("muni-crowding/route-periods", routes, floor=100, max_drop=0.5, key=lambda x: (x["line"], x["period"]),
+              required=["line", "period", "days", "trips", "crowded_trips", "reads", "crowded_reads"]),
+        Each("muni-crowding/route-periods-in-range", routes, lambda x: None if x["period"] in ("am", "pm", "bell_am", "bell_pm")
+             and 0 <= int(x["crowded_trips"]) <= int(x["trips"]) and 0 <= int(x["crowded_reads"]) <= int(x["reads"]) and int(x["days"]) >= 1
+             else "%s %s: %s crowded of %s trips, %s days" % (x["line"], x["period"], x["crowded_trips"], x["trips"], x["days"]),
+             "crowded trips no more than trips, a known period, at least one day"),
     ]
 
 
@@ -2572,7 +2585,8 @@ def muni_peak_checks(root):
         L, N = d.get("lines") or [], d.get("names") or []
         out = []
         for s in d.get("seg") or []:
-            row = dict(zip(("line", "toward", "stop", "ewt", "crowd", "coords", "ewt_am", "ewt_pm", "crowd_am", "crowd_pm"), s))
+            row = dict(zip(("line", "toward", "stop", "ewt", "crowd", "coords", "ewt_am", "ewt_pm", "crowd_am", "crowd_pm",
+                                "crowd_bell_am", "crowd_bell_pm"), s))
             for k, tab in (("line", L), ("toward", N), ("stop", N)):
                 row[k] = tab[row[k]] if isinstance(row.get(k), int) and 0 <= row[k] < len(tab) else None
             out.append(row)
@@ -2590,7 +2604,7 @@ def muni_peak_checks(root):
         for k in ("ewt_am", "ewt_pm"):
             if x.get(k) is not None and not -5 <= x[k] <= 30:
                 bad.append("%s %s" % (k, x[k]))
-        for k in ("crowd_am", "crowd_pm"):
+        for k in ("crowd_am", "crowd_pm", "crowd_bell_am", "crowd_bell_pm"):   # and SFUSD's school bell windows
             if x.get(k) is not None and not 0 <= x[k] <= 1:
                 bad.append("%s %s" % (k, x[k]))
         c = x["coords"] or []
@@ -2630,6 +2644,18 @@ def muni_peak_checks(root):
             bad.append("excess-wait month %s ended %d days ago" % (month, (today - end).days))
         return "; ".join(bad) or None
 
+    def bell_ok(h):
+        """The school bell figures: school days inside the crowding window, and each named line's four periods."""
+        b, R = h.get("bell") or {}, h.get("routes") or {}
+        bad = []
+        if not (b.get("days", 0) >= 2 and h["crowd"]["first"] <= b.get("first", "") <= b.get("last", "") <= h["crowd"]["last"]):
+            bad.append("school days %s to %s (%s) outside the crowding days" % (b.get("first"), b.get("last"), b.get("days")))
+        for ln in ("29", "14R"):   # the lines the crowded-commutes figure names
+            r = R.get(ln) or {}
+            if sorted(r) != ["am", "bell_am", "bell_pm", "pm"] or any(not 0 <= v[0] <= v[1] or v[1] < 50 for v in r.values()):
+                bad.append("line %s: %s" % (ln, r))
+        return "; ".join(bad) or None
+
     return [
         Table("muni-peak/head", head, floor=1, max_drop=None, required=["read", "ewt", "crowd", "bounds", "lines", "names"],
               dates={"read": ("2026-11-01", "+0")}),
@@ -2637,6 +2663,7 @@ def muni_peak_checks(root):
         Each("muni-peak/stretch", segs, seg_ok,
              "a figure on every stretch, excess wait -5 to 30 min, crowded share 0 to 1, two points or more inside San Francisco"),
         Each("muni-peak/maps", head, maps_ok, "at least 30 lines on each map"),
+        Each("muni-peak/bell", head, bell_ok, "school days inside the crowding window; the 29 and 14R with 50 or more trips in each period"),
         Each("muni-peak/dates", head, dates_ok,
              "read not after today and after the newest crowding day; that day at most %d days old on the VM; "
              "excess-wait month ended at most %d days back" % (PEAK_MAX_AGE_DAYS, OPTIMIZER_MAX_LAG_DAYS)),

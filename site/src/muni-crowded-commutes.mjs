@@ -12,6 +12,13 @@
 // The bubbles take the crowding map's ramp (src/muni-peak-maps.mjs CROWD_COLORS, viridis sampled at six steps), so
 // one shade means one level of crowding across the section; lightness carries the order and no step is red. Each
 // bubble prints its own share. The title sits on the map (src/maplibre.mjs .map-title), as the site's maps do.
+//
+// School bell views (Bryan approved, from a supervisor's review of the white paper's Part 1: "Add school trips at bell
+// times to the crowding analysis and name the 29 and 14R as routes to report on"). Two more picker choices, morning
+// and afternoon bell, count SFUSD high schoolers' Muni trips to school instead of commutes, with crowding read in
+// SFUSD's bell windows on school days (tools/muni/muni-ewt/school_bells.py). Under the map, a readout gives the 29 and
+// the 14R's crowded trips a day at the bells against the weekday peaks (site/data/muni-peak.json "routes"), counts
+// first. The readings count everyone on board, and one line under the readout says so.
 
 import fs from "node:fs";
 import nodePath from "node:path";
@@ -19,6 +26,7 @@ import { CDN, JS_SRI, CSS_SRI, inlineJson } from "./maplibre.mjs";
 import { CROWD_COLORS, PEAKS, PEAK_DEFAULT, peak } from "./muni-peak-maps.mjs";
 
 const FILE = nodePath.join(import.meta.dirname, "..", "data", "muni-crowded-commutes.json");
+const AREAS = nodePath.join(import.meta.dirname, "..", "data", "muni-area-planner");
 /** The file, read per call so a dev server shows a rebuilt one on reload. */
 export const crowdedCommutes = () => JSON.parse(fs.readFileSync(FILE, "utf8"));
 /** The shade steps' lower edges (shares): under 20%, then every ten points to 60% and over. */
@@ -28,6 +36,31 @@ export const FEW = 100;
 /** A neighborhood whose transit commuters' bus minutes are under this share joined to a crowding figure is grey too:
  * its lines send too few readings (Treasure Island's 25) for a share to mean anything. */
 export const MIN_COVER = 0.5;
+
+/** Douglas-Peucker on one ring, as the Muni planner thins the same outlines (src/pages/transportation-muni-area-planner.mjs). */
+function thin(ring, tol) {
+  const keep = new Uint8Array(ring.length); keep[0] = keep[ring.length - 1] = 1;
+  const stack = [[0, ring.length - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop();
+    const [ax, ay] = ring[i], [bx, by] = ring[j], L = Math.hypot(bx - ax, by - ay);
+    let far = -1, at = -1;
+    for (let m = i + 1; m < j; m++) {
+      const off = L ? Math.abs((bx - ax) * (ay - ring[m][1]) - (ax - ring[m][0]) * (by - ay)) / L : Math.hypot(ring[m][0] - ax, ring[m][1] - ay);
+      if (off > far) { far = off; at = m; }
+    }
+    if (far > tol) { keep[at] = 1; stack.push([i, at], [at, j]); }
+  }
+  const out = ring.filter((_, k) => keep[k]);
+  return out.length >= 4 ? out : ring;
+}
+/** The 41 Analysis Neighborhoods' outlines the bubbles count in: the Muni planner's own area files (the same areas
+ * tools/muni/crowded-commutes.py assigns each block group to), thinned to about 60 ft so they go inside the page. */
+export function hoodOutlines() {
+  const B = JSON.parse(fs.readFileSync(nodePath.join(AREAS, "budget.json"), "utf8"));
+  return B.hoods.flatMap((h) => JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
+    .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])));
+}
 
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
 const pc = (v) => Math.round(100 * v);
@@ -41,9 +74,47 @@ function readings(D) {
   return `from readings on ${D.crowd.days} weekdays, ${day(D.crowd.first)} to ${day(D.crowd.last)} ${D.crowd.last.slice(0, 4)}`;
 }
 const RUSH_SRC = "https://www.sfmta.com/media/43785/download";
+const HHMM = (s) => { const h = +s.slice(0, 2), m = s.slice(3); return `${h > 12 ? h - 12 : h}${m === "00" ? "" : ":" + m}`; };
+const ampm = (s) => (+s.slice(0, 2) < 12 ? "am" : "pm");
+/** A bell window as words, "7:55 to 9:30am", from muni-peak.json's bell windows (Monday's, and Wednesday's if it differs). */
+function bellHours(w) {
+  const span = ([a, b]) => `${HHMM(a)}${ampm(a) === ampm(b) ? "" : ampm(a)} to ${HHMM(b)}${ampm(b)}`;
+  return span(w.Monday) + (w.Wednesday.join() === w.Monday.join() ? "" : ` (Wednesdays ${span(w.Wednesday)})`);
+}
+/** The picker's choices: SFMTA's two weekday peaks, then SFUSD's two school bell windows. */
+export const TIMES = () => {
+  const B = peak().bell;
+  return [...PEAKS, { id: "bell_am", label: "School AM", hours: bellHours(B.windows.bell_am), bell: true },
+    { id: "bell_pm", label: "School PM", hours: bellHours(B.windows.bell_pm), bell: true }];
+};
+/** The lines the readout names, from a supervisor's note that the 29 "is often extremely packed" with students and
+ * the 14R passes District 11 stops full. */
+export const NAMED = [["29", "29 Sunset"], ["14R", "14R Mission Rapid"]];
 
 /** One peak's citywide line, the count first and the share smaller (Bryan, 2026-10-08: counts of people first). */
-const cityLine = (C, p) => `<span class="pk" data-pk="${p.id}"${p.id === PEAK_DEFAULT ? "" : " hidden"}><b>${fmt(C[p.id][0])}</b> of ${fmt(C.riders)} transit commuters citywide ride a crowded bus <small>${pc(C[p.id][1])}%</small></span>`;
+const cityLine = (C, p, def = PEAK_DEFAULT) => `<span class="pk" data-pk="${p.id}"${p.id === def ? "" : " hidden"}>${p.bell
+  ? `<b>${fmt(C[p.id][0])}</b> of ${fmt(C.students)} high schoolers with a Muni trip to school would ride a crowded bus`
+  : `<b>${fmt(C[p.id][0])}</b> of ${fmt(C.riders)} transit commuters citywide ride a crowded bus`} <small>${pc(C[p.id][1])}%</small></span>`;
+
+/** One cell of the readout: crowded trips a day of trips a day, the share smaller. */
+const cell = (v) => `<span class="n"><b>${fmt(v[0] / v[2])}</b> of ${fmt(v[1] / v[2])}</span> <small>${pc(v[0] / v[1])}%</small>`;
+/** The readout under the map: the named lines' crowded trips a day at the school bells and at the weekday peaks. */
+export function namedLines(P = peak()) {
+  const T = TIMES(), order = ["bell_am", "bell_pm", "am", "pm"], by = Object.fromEntries(T.map((t) => [t.id, t]));
+  // the header gives each window's usual hours; the Wednesday early release is in the note under the table
+  const head = order.map((k) => `<th scope="col">${by[k].label}<small>${by[k].hours.replace(/ \(Wednesdays .*\)$/, "")}</small></th>`).join("");
+  const rows = NAMED.map(([ln, name]) => {
+    const r = P.routes[ln];
+    return r ? `<tr data-line="${ln}"><th scope="row">${name}</th>${order.map((k) => `<td data-pk="${k}">${cell(r[k])}</td>`).join("")}</tr>` : "";
+  }).join("");
+  const B = P.bell;
+  return `<div class="mu-cc-lines"><table>
+<caption>Crowded trips a day on the 29 and 14R</caption>
+<thead><tr><th scope="col">Line</th>${head}</tr></thead>
+<tbody>${rows}</tbody></table>
+<p class="key-line">A trip counts as crowded when the bus is at standing room or fuller in at least 1 in 10 of its readings in that window. The morning bell window runs from 45 minutes before the first <a href="${B.source}">SFUSD middle or high school</a> start bell to the last, and the afternoon one from the first end bell to 45 minutes after the last (${by.bell_pm.hours.includes("Wednesdays") ? by.bell_pm.hours.replace(/^.*\(Wednesdays (.*)\)$/, "$1 on Wednesdays") : "the same every day"}). Every column counts the same ${B.days} <a href="${B.calendar}">school days</a>. The readings count everyone on board, so they can't tell students from other riders.</p>
+</div>`;
+}
 
 /** The figure's sources, for the dashboard's cite list under it. */
 export const SOURCES = [
@@ -53,34 +124,71 @@ export const SOURCES = [
   '<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA GTFS schedule</a>, routed with Conveyal R5',
 ];
 
-/** The figure: picker and key above, the map with its title on it, a caption under it. */
-export function crowdedCommutesMap(D = crowdedCommutes()) {
+/** The figure's views, one component, since an embedded map runs the full map's code (Bryan, 2026-12-07).
+ * "all", the Muni page's: both rush hours and both school bells, PM first, with the 29 and 14R readout under it.
+ * "school", the school trips map a doc embeds (Bryan, at the commute map's heading: "Can we add a similar map for
+ * school trips?"): the two bell windows only, the morning bell first; the readout stays with the commute map. */
+export const VIEWS = { all: { times: null, def: PEAK_DEFAULT, lines: true }, school: { times: ["bell_am", "bell_pm"], def: "bell_am", lines: false } };
+
+/** The figure: picker and key above, the map with the citywide figure on it, a caption under it. The page puts the
+ * section heading above it (Bryan, 2026-12-07: "Make sure there's a title before this chart"). */
+export function crowdedCommutesMap(D = crowdedCommutes(), { view = "all" } = {}) {
+  const V = VIEWS[view];
+  if (!V) throw new Error(`no crowded commutes view "${view}"`);
+  const PEAK_DEFAULT = V.def;
+  const TM = TIMES().filter((p) => !V.times || V.times.includes(p.id));
   const labels = [`Under ${pc(CUTS[0])}%`, ...CUTS.map((c, i) => (i + 1 < CUTS.length ? `${pc(c)} to ${pc(CUTS[i + 1])}%` : `${pc(c)}%+`))];
   const key = `<p class="mu-peak-key">${labels.map((l, i) => `<span><i class="dot" style="background:${CROWD_COLORS[i]}"></i>${l}</span>`).join("")}</p>`;
-  const picker = `<div class="seg mu-peak-pick" role="group" aria-label="Rush hour">${PEAKS.map((p) =>
+  const picker = `<div class="seg mu-peak-pick" role="group" aria-label="${V.times ? "Morning or afternoon school bell" : "Rush hour or school bell"}">${TM.map((p) =>
     `<button type="button" data-pk="${p.id}" aria-pressed="${p.id === PEAK_DEFAULT}">${p.label}</button>`).join("")}</div>`;
-  const hours = PEAKS.map((p) => `<span class="pk" data-pk="${p.id}"${p.id === PEAK_DEFAULT ? "" : " hidden"}>${p.hours}</span>`).join("");
-  const data = { cuts: CUTS, colors: CROWD_COLORS, few: FEW, cover: MIN_COVER, hoods: D.hoods.filter((h) => h.at && h.riders > 0).map((h) => [h.name, h.at, h.riders, h.am, h.pm, h.cover]) };
-  return `<figure class="muni-fig mu-cc" data-pk="${PEAK_DEFAULT}">
+  const vis = (p) => `class="pk" data-pk="${p.id}"${p.id === PEAK_DEFAULT ? "" : " hidden"}`;
+  const sch = D.school;
+  if (!sch) throw new Error("muni-crowded-commutes.json has no school trips: run tools/muni/crowded-commutes.py with --high-schools");
+  const B = sch.bell;   // the bubbles' own school days, not the daily-refreshed readout's
+  // the caption, one per choice: the peaks' as before, the bells' naming who they count
+  const cap = TM.map((p) => `<span ${vis(p)}>${p.bell
+    ? `Each bubble is a neighborhood, sized by its SFUSD high schoolers with a Muni trip to school within twice the drive (${fmt(D.city.students)} of ${fmt(sch.placed)} citywide) and shaded by the share whose trip rides a bus at standing room or fuller, ${p.hours} on ${B.days} school days, ${day(B.first)} to ${day(B.last)}. We route each student to their own school by home ZIP (<a href="https://www.sfusd.edu/">SFUSD</a> 2025-26) and take the trip home on the same lines.`
+    : `Each bubble is a neighborhood, sized by its residents who commute by transit and shaded by the share whose commute rides a bus at standing room or fuller at rush hour (<a href="${RUSH_SRC}">${p.hours}</a>), ${readings(D)}. We route each commute on Muni and take the trip home on the same lines.`}</span>`).join("");
+  // bubble sizes: the school view scales its students' bubbles so its busiest neighborhood is as wide as the commute
+  // map's, and prints the share on bubbles down to the same width (400 commuters there)
+  const most = (k) => Math.max(...D.hoods.map((h) => h[k] || 0));
+  const rk = view === "school" ? +Math.sqrt(most("riders") / most("students")).toFixed(3) : 1;
+  const data = { cuts: CUTS, colors: CROWD_COLORS, few: FEW, cover: MIN_COVER, rk, lab: Math.round(400 / (rk * rk)),
+    hoods: D.hoods.filter((h) => h.at && (h.riders > 0 || h.students > 0)).map((h) => [h.name, h.at, h.riders, h.am, h.pm, h.cover, h.students || 0, h.bell_am || [0, null], h.bell_pm || [0, null], h.scover]), outlines: hoodOutlines() };
+
+  return `<figure class="muni-fig mu-cc" data-pk="${PEAK_DEFAULT}" data-default="${PEAK_DEFAULT}">
 <div class="mu-peak-top">${picker}${key}</div>
 <div class="mu-cc-wrap">
-<div class="map-title mu-cc-title"><div class="map-title-row"><h4 id="crowd-commutes">Who has crowded commutes</h4></div><p>${PEAKS.map((p) => cityLine(D.city, p)).join("")}</p></div>
-<div class="mu-cc-map glmap" role="img" aria-label="Map of San Francisco's neighborhoods: a bubble for each, sized by its residents who commute by transit and shaded by the share whose rush-hour commute has a bus at standing room or fuller"></div>
+<div class="map-title mu-cc-title"><p>${TM.map((p) => cityLine(D.city, p, PEAK_DEFAULT)).join("")}</p></div>
+<div class="mu-cc-map glmap" role="img" aria-label="Map of San Francisco's neighborhoods: a bubble for each, sized by ${V.times ? "its SFUSD high schoolers with a Muni trip to school" : "its residents who commute by transit, or its high schoolers at the school bell,"} and shaded by the share whose trip has a bus at standing room or fuller"></div>
 </div>
-<figcaption class="key-line">Each bubble is a neighborhood, sized by its residents who commute by transit and shaded by the share whose commute rides a bus at standing room or fuller at rush hour (<a href="${RUSH_SRC}">${hours}</a>), ${readings(D)}. We route each commute on Muni and take the trip home on the same lines.</figcaption>
+<figcaption class="key-line">${cap}</figcaption>
+${V.lines ? namedLines() : ""}
 <script type="application/json" id="mu-cc-data">${inlineJson(data)}</script>
 </figure>`;
 }
 
 export const CROWDED_COMMUTES_CSS = `<style>
 .mu-cc-wrap { position: relative; }
-.mu-cc-map { height: 520px; border: 1px solid var(--rule); }
+.mu-cc-map { height: 620px; border: 1px solid var(--rule); }
 .mu-cc .mu-peak-key i.dot { width: 11px; height: 11px; border-radius: 50%; }
 .mu-cc .map-title { right: 52px; }
 .mu-cc .map-title h4 { font: 700 21px/1.15 Archivo, system-ui, sans-serif; margin: 0; text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px #fff, 0 0 12px rgba(255,255,255,0.9); scroll-margin-top: 56px; }
 .mu-cc .map-title p b { font-weight: 700; }
 .mu-cc .map-title p small { font-size: 12px; color: var(--muted); margin-left: 3px; }
-@media (max-width: 760px) { .mu-cc-map { height: 440px; } .mu-cc .map-title { right: 8px; } .mu-cc .map-title h4 { font-size: 17px; }
+.mu-cc-lines { margin: 10px 0 0; }
+.mu-cc-lines table { border-collapse: collapse; width: 100%; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.mu-cc-lines caption { text-align: left; font-weight: 700; margin: 0 0 4px; }
+.mu-cc-lines th, .mu-cc-lines td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--rule); vertical-align: bottom; }
+.mu-cc-lines th:first-child { text-align: left; }
+.mu-cc-lines thead th { font-weight: 600; font-size: 0.8rem; }
+.mu-cc-lines thead th small { display: block; font-weight: 400; color: var(--muted); }
+.mu-cc-lines td small { display: block; color: var(--muted); margin: 0; }
+.mu-cc-lines td .n { white-space: nowrap; }
+.mu-cc[data-pk] .mu-cc-lines td.on { background: rgba(66, 105, 208, 0.08); }
+.mu-cc .seg { flex-wrap: wrap; }
+@media (max-width: 760px) { .mu-cc-map { height: 440px; } .mu-cc .map-title { right: 8px; } .mu-cc .map-title h4 { font-size: 17px; } .mu-cc-lines th, .mu-cc-lines td { padding: 4px 2px; } .mu-cc-lines table { font-size: 0.8rem; } .mu-cc-lines td small { display: block; margin: 0; }
+  .mu-cc-lines thead th small { display: none; } .mu-cc .map-title { right: 8px; } .mu-cc .map-title h4 { font-size: 17px; }
   /* on a phone the map's buttons go to its bottom right, clear of the title, as on the comfort map */
   .mu-cc .maplibregl-ctrl-top-right { top: auto; bottom: 26px; } }
 </style>`;
@@ -91,15 +199,18 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
   var fig = document.querySelector("figure.mu-cc");
   if (!fig) return;
   var D = JSON.parse(document.getElementById("mu-cc-data").textContent);
+  // the view's own default window (src/muni-crowded-commutes.mjs VIEWS): PM on the Muni page, the morning bell on the school map
+  var DEF = fig.getAttribute("data-default") || "${PEAK_DEFAULT}", RK = D.rk || 1, LAB = D.lab || 400;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
-  var HOURS = ${JSON.stringify(Object.fromEntries(PEAKS.map((p) => [p.id, p.hours])))};
+  var HOURS = ${JSON.stringify(Object.fromEntries(TIMES().map((p) => [p.id, p.hours])))};
   var bin = function (v) { var k = 0; while (k < D.cuts.length && v >= D.cuts[k]) k++; return k; };
   function features(pk) {
     return { type: "FeatureCollection", features: D.hoods.map(function (h) {
-      var f = pk === "am" ? h[3] : h[4], thin = !(h[5] >= D.cover), few = h[2] < D.few || f[1] == null || thin, k = few ? -1 : bin(f[1]);
+      var bell = pk.indexOf("bell") === 0, n = bell ? h[6] : h[2], f = { am: h[3], pm: h[4], bell_am: h[7], bell_pm: h[8] }[pk];
+      var thin = !((bell ? h[9] : h[5]) >= D.cover), few = n < D.few || f[1] == null || thin, k = few ? -1 : bin(f[1]);
       return { type: "Feature", geometry: { type: "Point", coordinates: h[1] },
-        properties: { name: h[0], n: h[2], c: f[0], s: f[1] == null ? -1 : f[1], few: few ? 1 : 0, thin: thin ? 1 : 0,
+        properties: { name: h[0], n: n, c: f[0], s: f[1] == null ? -1 : f[1], few: few ? 1 : 0, thin: thin ? 1 : 0,
           fill: few ? "#d6dde4" : D.colors[k], ink: k >= 3 ? "#ffffff" : "#15181c", label: few ? "" : Math.round(100 * f[1]) + "%" } };
     }) };
   }
@@ -122,18 +233,24 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
     if (!window.sfMap) { el.textContent = "The map didn't load."; return; }
     var lons = D.hoods.map(function (h) { return h[1][0]; }), lats = D.hoods.map(function (h) { return h[1][1]; });
     var bounds = [[Math.min.apply(null, lons) - 0.01, Math.min.apply(null, lats) - 0.01], [Math.max.apply(null, lons) + 0.01, Math.max.apply(null, lats) + 0.01]];
-    var pad = function () { var p = el.clientWidth < 500 ? 16 : 36; return { top: p + (el.clientWidth < 500 ? 56 : 64), bottom: p, left: p, right: p }; };
+    // a thin margin, and room on top for the one-line citywide figure, so the city fills the frame (Bryan, 2026-12-07:
+    // "Map should zoom in more by default")
+    var pad = function () { var p = el.clientWidth < 500 ? 10 : 18; return { top: p + (el.clientWidth < 500 ? 40 : 24), bottom: p, left: p, right: p }; };
     map = sfMap.create(el, { bounds: bounds, padding: pad });
     if (!map) return;
     pop = new maplibregl.Popup({ focusAfterOpen: false, maxWidth: "260px" });
-    var R = ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.3, ["sqrt", ["get", "n"]]], 14, ["*", 1.3, ["sqrt", ["get", "n"]]]];
+    var R = ["interpolate", ["linear"], ["zoom"], 10, ["*", 0.3 * RK, ["sqrt", ["get", "n"]]], 14, ["*", 1.3 * RK, ["sqrt", ["get", "n"]]]];
     map.on("load", function () {
+      // each neighborhood's outline, thin and grey under the bubbles (Bryan, 2026-12-07: "outline the neighborhood
+      // boundaries around each bubble")
+      map.addSource("cc-hood", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: D.outlines } } });
+      map.addLayer({ id: "cc-hood", type: "line", source: "cc-hood", paint: { "line-color": "#8a929c", "line-width": 1, "line-opacity": 0.7 } }, sfMap.under(map));
       map.addSource("cc", { type: "geojson", data: features(fig.getAttribute("data-pk")) });
       map.addLayer({ id: "cc", type: "circle", source: "cc", layout: { "circle-sort-key": ["-", 0, ["get", "n"]] },
         paint: { "circle-radius": R, "circle-color": ["get", "fill"], "circle-opacity": 0.9, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2 } }, sfMap.under(map));
       // the share printed on each bubble wide enough to hold it (about 400 transit commuters at the city's zoom); a
       // smaller one gives its figure on a tap
-      map.addLayer({ id: "cc-label", type: "symbol", source: "cc", filter: [">=", ["get", "n"], 400],
+      map.addLayer({ id: "cc-label", type: "symbol", source: "cc", filter: [">=", ["get", "n"], LAB],
         layout: { "text-field": ["get", "label"], "text-size": 11, "text-font": ["Noto Sans Bold"], "text-allow-overlap": true },
         paint: { "text-color": ["get", "ink"] } });
       // How many bubbles the map drew, for tests/muni-overview-maps-browser-test.mjs.
@@ -143,28 +260,31 @@ export const CROWDED_COMMUTES_SCRIPT = `<script>
         var fs = sfMap.near(map, e.point, ["cc"]);
         if (!fs.length) { pop.remove(); return; }
         var p = fs.sort(function (a, b) { return a.properties.n - b.properties.n; })[0].properties, pk = fig.getAttribute("data-pk");
-        pop.setLngLat(e.lngLat).setHTML("<b>" + esc(p.name) + "</b><br>" + (p.thin ? fmt(p.n) + " transit commuters; their bus lines send too few crowding readings for a share" : p.few ? fmt(p.n) + " transit commuters, too few for a share" :
-          fmt(p.c) + " of " + fmt(p.n) + " transit commuters (" + Math.round(100 * p.s) + "%) ride a bus at standing room or fuller, " + HOURS[pk])).addTo(map);
+        var who = pk.indexOf("bell") === 0 ? " high schoolers with a Muni trip to school" : " transit commuters";
+        var does = pk.indexOf("bell") === 0 ? ") would ride a bus at standing room or fuller, " + HOURS[pk] + " on school days" : ") ride a bus at standing room or fuller, " + HOURS[pk];
+        pop.setLngLat(e.lngLat).setHTML("<b>" + esc(p.name) + "</b><br>" + (p.thin ? fmt(p.n) + who + "; their bus lines send too few crowding readings for a share" : p.few ? fmt(p.n) + who + ", too few for a share" :
+          fmt(p.c) + " of " + fmt(p.n) + who + " (" + Math.round(100 * p.s) + does)).addTo(map);
       });
     });
   }
   function pick(pk, push) {
-    if (!fig.querySelector('.mu-peak-pick button[data-pk="' + pk + '"]')) pk = "${PEAK_DEFAULT}";
+    if (!fig.querySelector('.mu-peak-pick button[data-pk="' + pk + '"]')) pk = DEF;
     fig.setAttribute("data-pk", pk);
     fig.querySelectorAll(".mu-peak-pick button").forEach(function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-pk") === pk ? "true" : "false"); });
     fig.querySelectorAll("span.pk").forEach(function (s) { s.hidden = s.getAttribute("data-pk") !== pk; });
+    fig.querySelectorAll(".mu-cc-lines td").forEach(function (c) { c.classList.toggle("on", c.getAttribute("data-pk") === pk); });
     if (pop) pop.remove();
     var src = map && map.getSource("cc");
     if (src) src.setData(features(pk));
     if (!push) return;
     var q = new URLSearchParams(location.search);
-    if (pk === "${PEAK_DEFAULT}") q.delete("commute"); else q.set("commute", pk);
+    if (pk === DEF) q.delete("commute"); else q.set("commute", pk);
     var s = q.toString() ? "?" + q.toString() : "";
     history.replaceState(null, "", location.pathname + s + location.hash);
     window.dispatchEvent(new CustomEvent("sfworks:state", { detail: s }));
   }
   var v = new URLSearchParams(location.search).get("commute");
-  if (v) pick(v, false);
+  pick(v || DEF, false);
   fig.querySelectorAll(".mu-peak-pick button").forEach(function (b) {
     b.addEventListener("click", function () { pick(b.getAttribute("data-pk"), true); });
   });

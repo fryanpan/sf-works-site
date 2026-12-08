@@ -5,9 +5,12 @@
 // ridership in bubble size, and the KPI using colors."
 //   - each riders figure (commuters, high schoolers) draws three maps, one per measure, each with all 11 districts;
 //   - at 1366 wide the three sit in one row, wider than the text column; at 390 they stack and fit the width;
-//   - hovering a district in one map highlights the same district in the other two and prints its values;
-//   - tapping a district does the same, and leaving puts the city's figures back;
-//   - the readout gives the share of ride minutes on rail and cable car, which send no crowding readings.
+//   - each map has its own colour ramp (Bryan, 2026-12-08: "Please use different color scales for each small
+//     multiples map to avoid confusion");
+//   - hovering a district in one map highlights the same district in the other two; tapping does the same, and
+//     leaving clears it;
+//   - no text changes on hover, and there's no readout (Bryan, 2026-12-08: no "text that comes up and changes as you
+//     hover").
 //
 //   node tests/muni-rider-maps-browser-test.mjs
 //
@@ -47,6 +50,10 @@ try {
       const bubbles = await maps.nth(i).locator("svg.mc-map-svg circle[data-d]").count();
       check(bubbles === 11, `${id}: map ${i + 1} has a bubble per district (got ${bubbles})`);
     }
+    // Bryan, 2026-12-08: "Please use different color scales for each small multiples map to avoid confusion": each
+    // map's key ends on a different dark colour, and each bubble's fill is one of its own key's colours' family
+    const keys = await maps.evaluateAll((els) => els.map((m) => { const r = [...m.querySelectorAll(".mc-key rect")]; return [r[0].getAttribute("fill"), r.at(-1).getAttribute("fill")]; }));
+    check(new Set(keys.map((k) => k[1])).size === 3 && new Set(keys.map((k) => k[0])).size === 3, `${id}: three maps, three different ramps (${keys.map((k) => k.join("→")).join(", ")})`);
     // one row, wider than the text column
     const boxes = await maps.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.top), Math.round(r.left), Math.round(r.width)]));
     const col = await page.locator("h4#" + id).evaluate((e) => e.getBoundingClientRect().width);
@@ -58,17 +65,18 @@ try {
     await maps.nth(0).locator('circle[data-d="5"]').hover();
     const lit = await fig.evaluate((f) => [...f.querySelectorAll(".mc-map")].map((m) => [...m.querySelectorAll(".hl[data-d]")].map((e) => e.getAttribute("data-d"))));
     for (let i = 0; i < 3; i++) check(lit[i].length > 0 && lit[i].every((d) => d === "5"), `${id}: hovering District 5 in map 1 highlights District 5 in map ${i + 1} (got ${JSON.stringify(lit[i])})`);
-    const info = await fig.locator(".mc-info").textContent();
-    check(/District 5/.test(info), `${id}: the info line names District 5 on hover ("${info.trim().slice(0, 80)}")`);
-    // Bryan asked about rail legs: the readout says what share of ride minutes is on rail, which crowding leaves out
-    check(/\d+% of ride minutes on rail and cable car, which send no crowding readings/.test(info), `${id}: the readout gives District 5's rail share and says crowding leaves it out`);
     // hover District 11 in the third map: the highlight moves in the first
     await maps.nth(2).locator('path[data-d="11"]').first().hover({ force: true }); // its own bubble may sit on the middle: either is District 11
     const lit2 = await maps.nth(0).evaluate((m) => [...m.querySelectorAll(".hl[data-d]")].map((e) => e.getAttribute("data-d")));
     check(lit2.length > 0 && lit2.every((d) => d === "11"), `${id}: hovering District 11 in map 3 moves the highlight in map 1 (got ${JSON.stringify(lit2)})`);
     await page.mouse.move(5, 5);
-    const back = await fig.locator(".mc-info").textContent();
-    check(/All of SF/.test(back) && await fig.locator(".hl[data-d]").count() === 0, `${id}: leaving the maps clears the highlight and shows the city`);
+    check(await fig.locator(".hl[data-d]").count() === 0, `${id}: leaving the maps clears the highlight`);
+    // Bryan, 2026-12-08: no "text that comes up and changes as you hover"
+    check(await page.locator(".mc-info").count() === 0, `${id}: no hover readout on the page`);
+    const textBefore = await fig.textContent();
+    await maps.nth(1).locator('circle[data-d="3"]').hover();
+    check(await fig.textContent() === textBefore, `${id}: hovering changes no text in the figure`);
+    await page.mouse.move(5, 5);
     check(errors.length === 0, `${id}: no page errors ${errors.join("; ")}`);
     await page.close();
 

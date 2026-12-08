@@ -83,7 +83,7 @@ export function riders(group, D = crowdedCommutes()) {
       crowded: why("share") ? null : Math.round(r[0] * r[1]), share: r[1], crowdedWhy: why("share"),
       ewt: why("ewt") ? null : r[3], ewtWhy: why("ewt"),
       ride: base && base !== "none" && base !== "cover" ? null : (group === "school" ? x.smin : x.min)[3],
-      // the share of their ride minutes on rail and cable car, which 511 sends no crowding readings for
+      // the share of their ride minutes on rail and cable car, which 511 sends no crowding readings for (railStar)
       rail: (group === "school" ? x.srail : x.rail) ?? null,
     };
   };
@@ -149,13 +149,19 @@ export function columns(rows, cols, W, { label = "" } = {}) {
 // district's middle (ringCenter), sized by its riders and coloured by the map's measure, and prints its figure.
 
 const DATA_DIR = nodePath.join(nodePath.dirname(fileURLToPath(import.meta.url)), "..", "data");
-/** One sequential ramp, pale to dark, so lightness carries the order under every colour-vision type: from a pale sand
- * through --seq-2 and --seq-1 to a deep brown. Every measure here is worse when higher. */
-export const RAMP = ["#f3e7d3", "#c8a25e", "#9c5f3c", "#5a3322"];
+/** Each map its own single-hue sequential ramp, pale to dark, so lightness carries the order under every colour-vision
+ * type and the three measures don't read as one scale (Bryan, 2026-12-08: "Please use different color scales for each
+ * small multiples map to avoid confusion"): blues for crowding, teals (--seq-3's hue) for extra wait, sand to brown
+ * (--seq-2, --seq-1) for time on Muni. Every measure here is worse when higher. */
+export const RAMPS = [
+  ["#e8eef9", "#a9bfe6", "#5f86cf", "#2a4f99"],
+  ["#e3f1ef", "#9fd0c8", "#4e9e93", "#1f5f57"],
+  ["#f3e7d3", "#c8a25e", "#9c5f3c", "#5a3322"],
+];
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-export const ramp = (t) => {
-  const x = Math.max(0, Math.min(1, t)) * (RAMP.length - 1), i = Math.min(RAMP.length - 2, Math.floor(x)), f = x - i;
-  const a = hex(RAMP[i]), b = hex(RAMP[i + 1]);
+export const ramp = (t, stops = RAMPS[0]) => {
+  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)), f = x - i;
+  const a = hex(stops[i]), b = hex(stops[i + 1]);
   return `#${a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, "0")).join("")}`;
 };
 const MAP_W = 400, R_MAX = 22;
@@ -182,7 +188,7 @@ function districtShapes() {
 
 /**
  * The riders figure as three linked maps. `rows` are riders() rows (the city first), `cols` are the bar chart's
- * columns ({ title, value, main, small, none }), `who` names the riders ("transit commuters"). Each map's aria-label
+ * columns ({ title, value, main, small, none, railStar }), `who` names the riders ("transit commuters"). Each map's aria-label
  * lists every district's figure as the bar chart did, so the page reads with no drawing.
  */
 export function districtMaps(rows, cols, { label = "", who = "riders" } = {}) {
@@ -199,10 +205,11 @@ export function districtMaps(rows, cols, { label = "", who = "riders" } = {}) {
   const star = (c, r) => (c.railStar && c.value(r) != null && railStar(r) ? "*" : "");
   const short = (c, r) => (c.small(r) || c.main(r).replace(/ min$/, "")) + star(c, r);
   const figText = (c, r) => `${c.main(r)}${c.small(r) ? ` (${c.small(r)})` : ""}${star(c, r)}`;
-  const one = (c) => {
+  const one = (c, ci) => {
+    const stops = RAMPS[ci % RAMPS.length];
     const vals = [...byD.values()].map(c.value).filter((v) => v != null);
     const lo = Math.min(...vals), hi = Math.max(...vals), t = (v) => (hi > lo ? (v - lo) / (hi - lo) : 0.5);
-    const pts = S.map((s) => { const r = byD.get(s.d); const v = r ? c.value(r) : null; return { d: s.d, lon: s.center[0], lat: s.center[1], n: r ? r.n : 0, v, fill: v == null ? null : ramp(t(v)), txt: v == null ? "" : short(c, r), dark: v != null && t(v) > 0.5 }; });
+    const pts = S.map((s) => { const r = byD.get(s.d); const v = r ? c.value(r) : null; return { d: s.d, lon: s.center[0], lat: s.center[1], n: r ? r.n : 0, v, fill: v == null ? null : ramp(t(v), stops), txt: v == null ? "" : short(c, r), dark: v != null && t(v) > 0.5 }; });
     const al = (p) => `District ${p.d}`;
     const svg = plotSVG({
       width: MAP_W, margin: 0, style: { fontSize: 11, overflow: "visible" },
@@ -221,7 +228,7 @@ export function districtMaps(rows, cols, { label = "", who = "riders" } = {}) {
     });
     // the map's own key: the ramp from its lowest district to its highest
     const fmtV = (v) => (c.small(city) ? `${Math.round(100 * v)}%` : v.toFixed(1));
-    const cells = Array.from({ length: 40 }, (_, i) => ({ x1: lo + ((hi - lo) * i) / 40, x2: lo + ((hi - lo) * (i + 1)) / 40, f: ramp((i + 0.5) / 40) }));
+    const cells = Array.from({ length: 40 }, (_, i) => ({ x1: lo + ((hi - lo) * i) / 40, x2: lo + ((hi - lo) * (i + 1)) / 40, f: ramp((i + 0.5) / 40, stops) }));
     const key = plotSVG({
       width: 200, height: 30, marginLeft: 12, marginRight: 22, marginTop: 2, marginBottom: 16, style: { fontSize: 11 },
       x: { domain: [lo, hi], axis: null }, y: { domain: [0, 1], axis: null },
@@ -232,29 +239,24 @@ export function districtMaps(rows, cols, { label = "", who = "riders" } = {}) {
     }, { className: "mc-key-svg", label: `${c.title}: districts run from ${fmtV(lo)} to ${fmtV(hi)}` });
     return `<div class="mc-map"><p class="mc-h">${esc(c.title)}</p>${svg}<div class="mc-key">${key}</div></div>`;
   };
-  // what the info line prints: the city by default, a district while it's highlighted
-  const lineMain = (r) => `<b>${esc(r.label)}</b> · ${fmt(r.n)} ${esc(who)}${cols.map((c) => ` · ${esc(c.title.replace(/, a day$/, ""))} ${c.value(r) == null ? esc(c.none(r).toLowerCase()) : `<b>${esc(c.main(r))}</b>${c.small(r) ? ` (${esc(c.small(r))})` : ""}${star(c, r)}`}`).join("")}`;
-  // and under it, the rail share: crowding comes from bus readings only, so those minutes are left out of it
-  const railLine = (r) => (r.rail == null ? "" : `<br><span class="mc-rail">${Math.round(100 * r.rail)}% of ride minutes on rail and cable car, which send no crowding readings</span>`);
-  const line = (r) => lineMain(r) + railLine(r);
-  const info = { 0: line(city), ...Object.fromEntries([...byD].map(([d, r]) => [d, line(r)])) };
   // the size key, once for the row: two reference bubbles on the maps' own sqrt scale
   const ref = [1000, Math.round(nMax / 1000) * 1000 || nMax].filter((v, i, a) => a.indexOf(v) === i && v <= nMax * 1.05);
   const rr = (v) => R_MAX * Math.sqrt(v / nMax);
   let x = 2;
   const circles = ref.map((v) => { const cx = x + rr(v); x += 2 * rr(v) + 44; return `<circle cx="${cx.toFixed(1)}" cy="${(2 * R_MAX + 2 - rr(v)).toFixed(1)}" r="${rr(v).toFixed(1)}" fill="none" stroke="var(--muted)"/><text x="${(cx + rr(v) + 3).toFixed(1)}" y="${2 * R_MAX + 1}" font-size="11" fill="var(--muted)">${fmt(v)}</text>`; }).join("");
-  const sizeKey = `<span class="mc-size"><svg width="${Math.ceil(x)}" height="${R_MAX * 2 + 4}" viewBox="0 0 ${Math.ceil(x)} ${R_MAX * 2 + 4}" aria-hidden="true">${circles}</svg><span>Bubble size: ${esc(who)}. Hollow: no figure.</span></span>`;
+  const sizeKey = `<span class="mc-size"><svg width="${Math.ceil(x)}" height="${R_MAX * 2 + 4}" viewBox="0 0 ${Math.ceil(x)} ${R_MAX * 2 + 4}" aria-hidden="true">${circles}</svg><span>Bubble size: ${esc(who)}<br>n/a: no reliable figure</span></span>`;
   const starred = cols.some((c) => c.railStar) && rows.some((r) => railStar(r));
   const note = starred ? `<p class="mc-note">${esc(RAIL_NOTE)}</p>` : "";
-  return `<figure class="mc-maps-fig" data-info="${esc(JSON.stringify(info))}"><p class="mc-info" aria-live="polite">${info[0]}</p><div class="mc-maps">${cols.map(one).join("")}</div>${sizeKey}${note}</figure>`;
+  return `<figure class="mc-maps-fig"><div class="mc-maps">${cols.map(one).join("")}</div>${sizeKey}${note}</figure>`;
 }
 
-/** The linked highlight, once per page: hovering, tapping or focusing a district in one map lights it in all three
- * and prints its figures; leaving the row puts the city back. */
+/** The linked highlight, once per page: hovering, tapping or focusing a district in one map lights it in all three and
+ * dims the rest; leaving the row clears it. No text changes (Bryan, 2026-12-08: no "text that comes up and changes as
+ * you hover"): each bubble prints its own figure. */
 export const DISTRICT_MAPS_JS = `<script>(function(){document.querySelectorAll(".mc-maps-fig").forEach(function(f){
-var info=JSON.parse(f.getAttribute("data-info")),line=f.querySelector(".mc-info"),row=f.querySelector(".mc-maps"),cur=null;
+var row=f.querySelector(".mc-maps"),cur=null;
 function set(d){if(d===cur)return;cur=d;f.querySelectorAll(".hl").forEach(function(e){e.classList.remove("hl")});
-row.classList.toggle("has-hl",!!d);line.innerHTML=info[d||0];if(!d)return;
+row.classList.toggle("has-hl",!!d);if(!d)return;
 f.querySelectorAll('[data-d="'+d+'"]').forEach(function(e){e.classList.add("hl");if(e.tagName.toLowerCase()==="path")e.parentNode.appendChild(e)});}
 function pick(ev){var e=ev.target.closest&&ev.target.closest("[data-d]");if(e)set(e.getAttribute("data-d"));}
 row.addEventListener("pointerover",pick);row.addEventListener("click",pick);
@@ -279,8 +281,6 @@ export const whyNone = (why) => ({ few: "Too few riders", routed: "Too few route
 
 export const COMMUNITY_CSS = `<style>
 .mc-maps-fig { margin: 6px 0 4px; }
-.mc-info { font-size: 0.86rem; line-height: 1.4; margin: 0 0 10px; min-height: 4.2em; color: var(--ink); }
-.mc-rail { color: var(--muted); }
 .mc-maps { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .mc-map { min-width: 0; max-width: 440px; }
 .mc-map .plot-chart { margin: 0; }

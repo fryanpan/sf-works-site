@@ -50,6 +50,7 @@ jobs:
         working-directory: site
       - name: Render the white paper's thumbnails from the live tools they open (fails on a blank or broken page)
         run: node site/scripts/thumbnails.mjs
+        timeout-minutes: 10
       - name: Cache the convenience map's route archive (a release asset; routes.json names it)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -145,6 +146,7 @@ jobs:
         working-directory: site
       - name: Render the white paper's thumbnails from the live tools they open (fails on a blank or broken page)
         run: node site/scripts/thumbnails.mjs
+        timeout-minutes: 10
       - name: Cache the convenience map's route archive (a release asset; routes.json names it)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:

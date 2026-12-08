@@ -619,13 +619,19 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     function tapNow(e) {
       if (map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ["views-alt"] }).length) return null;
       var h = hit(e.point); if (!h) return null;
+      tile(tileOf(h)).catch(function () {});
       var P = document.getElementById("panel"), was = P.innerHTML, src = map.getSource("pick"), had = src.serialize().data;
       P.innerHTML = "<p class='pill'>Loading…</p>";
       if (h.kind === "block") { var run = D.runs[h.i]; src.setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: run.length > 1 ? { type: "LineString", coordinates: run } : { type: "Point", coordinates: run[0] } }])); }
       return function () { P.innerHTML = was; src.setData(had); };
     }
     map.on("dblclick", function () { clearTimeout(clickTimer); });
-    map.on("mousemove", function (e) { map.getCanvas().style.cursor = hit(e.point) || map.queryRenderedFeatures(e.point, { layers: ["views-alt"] }).length ? "pointer" : ""; });
+    map.on("mousemove", function (e) {
+      var h = hit(e.point);
+      if (h && map.getZoom() >= PREFETCH_ZOOM) tile(tileOf(h)).catch(function () {});   // a sweep across the city view fetches nothing
+      map.getCanvas().style.cursor = h || map.queryRenderedFeatures(e.point, { layers: ["views-alt"] }).length ? "pointer" : "";
+    });
+    map.on("idle", prefetchView);
     map.on("zoomend", function () { if (curCorner && picked && picked.kind === "corner") drawMoves(curCorner.k, curCorner.cd); });   // the marks are sized in pixels
     map.on("moveend", function () { if (restored) { moved = true; writeUrl(); } });
     var m = D.meta;
@@ -1416,7 +1422,32 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     select(h, true);
   }
 
-  function tile(key) { return tiles[key] || (tiles[key] = get("tiles/" + key + ".json")); }
+  // A failed read is dropped from the cache, so a prefetch that failed doesn't poison the click that follows it.
+  function tile(key) {
+    if (tiles[key]) return tiles[key];
+    var p = tiles[key] = get("tiles/" + key + ".json");
+    p.catch(function () { if (tiles[key] === p) delete tiles[key]; });
+    return p;
+  }
+  // The tile a spot's panel reads (select()): a corner's, or a block's.
+  function tileOf(h) { return h && D.b.tiles[h.kind === "corner" ? D.c.ct[h.k] : D.b.bt[h.i]]; }
+  // A panel waits on its tile (Bryan, 2026-12-07: "Loading times after opening an intersection were very long (like
+  // 5s)"), so the page asks for it before the click needs it: the tiles at the middle of the view once the map settles
+  // at street zoom (up to PREFETCH of them, nearest the middle first), the tile under the pointer on hover, and the
+  // tapped spot's at the tap rather than after the double-click wait. Each tile is a 0.01 degree square named
+  // floor(lng * 100)_floor(lat * 100), as the data step writes them.
+  var PREFETCH = 4, PREFETCH_ZOOM = 15, tileSet = null;
+  function prefetchView() {
+    if (!D.b || map.getZoom() < PREFETCH_ZOOM) return;
+    if (!tileSet) { tileSet = {}; D.b.tiles.forEach(function (k) { tileSet[k] = 1; }); }
+    var b = map.getBounds(), c = map.getCenter(), want = [];
+    for (var x = Math.floor(b.getWest() * 100); x <= Math.floor(b.getEast() * 100); x++)
+      for (var y = Math.floor(b.getSouth() * 100); y <= Math.floor(b.getNorth() * 100); y++) {
+        var k = x + "_" + y;
+        if (tileSet[k] && !tiles[k]) want.push([Math.hypot((x + 0.5) / 100 - c.lng, (y + 0.5) / 100 - c.lat), k]);
+      }
+    want.sort(function (a, z) { return a[0] - z[0]; }).slice(0, PREFETCH).forEach(function (w) { tile(w[1]).catch(function () {}); });
+  }
 
   function kindChip(k) { var n = S.kinds[k]; return '<span class="k ' + n + '">' + n.charAt(0).toUpperCase() + n.slice(1) + "</span>"; }
   function rowsHtml(rows) {

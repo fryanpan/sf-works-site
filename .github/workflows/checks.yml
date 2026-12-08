@@ -190,6 +190,10 @@ jobs:
         if: matrix.engine == 'chromium'
         run: node tests/convenience-walk-share-test.mjs
         working-directory: site
+      - name: The comfort map's corner panel shows within a second of the click on a slow link
+        if: matrix.engine == 'chromium'
+        run: node tests/comfort-corner-speed-test.mjs
+        working-directory: site
       - name: The Muni dashboard's rush-hour maps draw their lines, as sf-works.org and as the board's copy
         if: matrix.engine == 'chromium'
         run: node tests/muni-overview-maps-browser-test.mjs

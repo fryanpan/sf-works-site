@@ -1436,9 +1436,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   // at street zoom (up to PREFETCH of them, nearest the middle first), the tile under the pointer on hover, and the
   // tapped spot's at the tap rather than after the double-click wait. Each tile is a 0.01 degree square named
   // floor(lng * 100)_floor(lat * 100), as the data step writes them.
-  var PREFETCH = 4, PREFETCH_ZOOM = 15, tileSet = null;
+  // The idle prefetch stops after PREFETCH_MAX tiles a visit, and is off in the story (no clicks there) and under a
+  // browser's data saver, so panning across the city never pulls every tile.
+  var PREFETCH = 4, PREFETCH_ZOOM = 15, PREFETCH_MAX = 24, prefetched = 0, tileSet = null;
   function prefetchView() {
-    if (!D.b || map.getZoom() < PREFETCH_ZOOM) return;
+    if (STORY || prefetched >= PREFETCH_MAX || (navigator.connection && navigator.connection.saveData) || map.getZoom() < PREFETCH_ZOOM) return;
     if (!tileSet) { tileSet = {}; D.b.tiles.forEach(function (k) { tileSet[k] = 1; }); }
     var b = map.getBounds(), c = map.getCenter(), want = [];
     for (var x = Math.floor(b.getWest() * 100); x <= Math.floor(b.getEast() * 100); x++)
@@ -1446,7 +1448,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         var k = x + "_" + y;
         if (tileSet[k] && !tiles[k]) want.push([Math.hypot((x + 0.5) / 100 - c.lng, (y + 0.5) / 100 - c.lat), k]);
       }
-    want.sort(function (a, z) { return a[0] - z[0]; }).slice(0, PREFETCH).forEach(function (w) { tile(w[1]).catch(function () {}); });
+    want.sort(function (a, z) { return a[0] - z[0]; }).slice(0, Math.min(PREFETCH, PREFETCH_MAX - prefetched)).forEach(function (w) { prefetched++; tile(w[1]).catch(function () {}); });
   }
 
   function kindChip(k) { var n = S.kinds[k]; return '<span class="k ' + n + '">' + n.charAt(0).toUpperCase() + n.slice(1) + "</span>"; }

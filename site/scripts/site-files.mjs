@@ -184,6 +184,13 @@ export async function renderFile(file) {
     if (mod.file === file) return { file, body: finish(mod.render(), mod.path, listed) };
     if (typeof mod.pages === "function") mods.push([name, mod]);
   }
+  // A module that can name one of its pages (pageFor, the Muni line pages) renders just that one: building a whole family
+  // to serve one file took the first line page after each edit some 13 s (Bryan, 2026-12-08: "It takes a really long
+  // time to open up a single line").
+  for (const [, mod] of mods) {
+    const p = typeof mod.pageFor === "function" ? mod.pageFor(file) : null;
+    if (p) return { file, body: Buffer.isBuffer(p.html) ? p.html : finish(p.html, p.path, listed) };
+  }
   for (const [name, mod] of mods) {
     if (!families.has(name)) families.set(name, mod.pages());
     const p = families.get(name).find((x) => x.file === file);

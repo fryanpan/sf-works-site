@@ -1883,8 +1883,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     S.overview = st.overview === "count" ? "count" : "multiples";
     S.mode = st.mode || "best";
     var d = C.parseDistrict(String(st.district || "")), moved = d !== S.district;
-    S.district = d; setIN(); C.district = d; if (syncWhere) syncWhere();
-    C.setModes(C.parseModes(st.modes || null)); if (syncModes) syncModes();
+    // the counts are recounted over every block only when the area or the modes change, not on a tap that picks a block
+    S.district = d; if (moved || C.district !== d) setIN(); C.district = d; if (syncWhere) syncWhere();
+    var mk = C.parseModes(st.modes || null); if ((mk || 7) !== C.mask) C.setModes(mk); if (syncModes) syncModes();
     var car = C.parseCar(st.car == null ? null : String(st.car));
     if (car !== !!C.car) { C.setCar(car); cutText(); }
     if ($("car")) $("car").checked = !!C.car;

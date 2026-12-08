@@ -921,6 +921,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
       done = true; xfWait = false; clearTimeout(xfTimer);
       setCopy(nx, true); setCopy(old, false);
       var a = xfAfter; xfAfter = null; if (a) a();
+      map.once("render", releaseBlockers);
       xfTimer = setTimeout(function () { setRt(old, []); }, XF + 20);
     };
     var onData = function (e) { if (e.sourceId === RT_SRC[nx] && e.tile && e.isSourceLoaded) go(); };
@@ -1447,7 +1448,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   }
   // The invisible copies of the route's labels (rtb) and line (rtl) that push basemap labels aside. Each is re-read in
   // the map's worker only when it changes, never empty to empty, and while a new route is on its way in (drawRoute())
-  // they wait for the map to go idle, so their tiles and their label placement don't hold up the route's own frame.
+  // they wait for the route's first frame, so their tiles and their label placement don't hold up the route's own frame.
   var BLK = { rtb: { empty: true, next: null }, rtl: { empty: true, next: null } }, blkHold = false;
   function setBlockers(id, fs) {
     var b = BLK[id];
@@ -1455,12 +1456,12 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     if (!fs.length && b.empty) return;
     b.empty = !fs.length; map.getSource(id).setData(sfMap.collection(fs));
   }
+  function releaseBlockers() { if (!blkHold) return; blkHold = false; Object.keys(BLK).forEach(function (id) { var fs = BLK[id].next; BLK[id].next = null; if (fs) setBlockers(id, fs); }); }
   function holdBlockers() {
     if (blkHold) return;
     blkHold = true; map.triggerRepaint();
-    // released when the map goes idle, or after 2 s at most (a background tab, a long run of tile loads)
-    var release = function () { if (!blkHold) return; blkHold = false; Object.keys(BLK).forEach(function (id) { var fs = BLK[id].next; BLK[id].next = null; if (fs) setBlockers(id, fs); }); };
-    map.once("idle", release); setTimeout(release, 2000);
+    // released after the frame that starts the route's fade (xfade()), else when the map goes idle, or after 2 s at most
+    map.once("idle", releaseBlockers); setTimeout(releaseBlockers, 2000);
   }
   function fmt1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
   function drawRoute(noFit) {

@@ -280,6 +280,9 @@ html:has(.ss) { overflow-x: clip; }
   .ss .sm-chart { max-height: calc(100% - 150px); }
   .ss .sm-chart-fold { display: inline-flex; }
   .ss:not([data-from-area]) .sm-chart.folded > :not(.sm-chart-head) { display: none; }
+  /* The folded chart sits in the bottom right corner, so the map's buttons stand on top of it rather than under it
+     (Bryan, 2026-12-08: it covered Reset view). --ss-chart-h is the chart box's height, kept by the fold script. */
+  .ss:not([data-from-area]):has(.sm-chart.folded) .glmap .maplibregl-ctrl-top-right { bottom: calc(var(--ss-chart-h, 50px) + 12px); }
   /* The where-from layer's name is the longest: its card runs the map's width so the name isn't cut. */
   .ss[data-view="from"] .ss-layer { right: 6px; }
   .ss[data-view="from"] .ss-layer wa-select { width: 100%; }
@@ -423,6 +426,9 @@ const scriptPage = (preset) => `<script>
     function set(f) { box.classList.toggle("folded", f); b.textContent = f ? "Show" : "Hide"; b.setAttribute("aria-expanded", String(!f)); }
     b.addEventListener("click", function () { set(!box.classList.contains("folded")); });
     head.appendChild(b); set(true);
+    // the chart's height, for the CSS that stands the map's buttons on the folded chart
+    function h() { root.style.setProperty("--ss-chart-h", box.offsetHeight + "px"); }
+    h(); if (window.ResizeObserver) new ResizeObserver(h).observe(box);
   })();
   var arr = SafetyArrangements.attach($("[data-arr]"));
   var syncing = false, u = function (v) { return String(v).replace(/ /g, "_"); }, un = function (v) { return String(v).replace(/_/g, " "); };

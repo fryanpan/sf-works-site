@@ -79,8 +79,35 @@ try {
     await ctx.close();
   }
 
+  // The Street Safety Map's folded Summary Chart, on a phone, stays clear of every map button (location, +, -, Reset
+  // view): it covered Reset view at 390 px (Bryan, 2026-12-08), which fails the rule that nothing covers the content.
+  for (const w of [390, 360]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    const page = await ctx.newPage();
+    await page.goto(BASE + safety.path + "/");
+    await loaded(page);
+    await page.locator(".maplibregl-ctrl-geolocate").first().waitFor({ state: "visible", timeout: 10000 });
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      const box = (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height }; };
+      const chart = document.querySelector(".sm-chart");
+      return {
+        folded: !!(chart && chart.classList.contains("folded")), chart: chart && box(chart),
+        buttons: [...document.querySelectorAll(".maplibregl-ctrl-top-right button, .maplibregl-ctrl-top-left button, .maplibregl-ctrl-bottom-right button")]
+          .filter((b) => b.offsetWidth).map((b) => ({ name: b.getAttribute("aria-label") || b.title || b.className, ...box(b) })),
+      };
+    });
+    check(r.folded && r.chart, `Street Safety Map at ${w}: the Summary Chart opens folded`);
+    const reset = r.buttons.find((b) => /reset|all of san francisco/i.test(b.name));
+    check(!!reset, `Street Safety Map at ${w}: the Reset view button is there`);
+    check(reset && !overlap(reset, r.chart), `Street Safety Map at ${w}: the folded Summary Chart doesn't cover the Reset view button`);
+    const hits = r.buttons.filter((b) => overlap(b, r.chart)).map((b) => b.name);
+    check(r.buttons.length >= 4 && hits.length === 0, `Street Safety Map at ${w}: no map button under the folded chart (${r.buttons.length} buttons; under it: ${hits.join(", ")})`);
+    await ctx.close();
+  }
+
   // the board's kind of frame: another origin, sandboxed, allowing only the microphone
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, geolocation: CITY_HALL, permissions: ["geolocation"] });
+  const ctx =await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, geolocation: CITY_HALL, permissions: ["geolocation"] });
   const page = await ctx.newPage();
   const consoleErrors = []; page.on("console", (msg) => { if (msg.type() === "error") consoleErrors.push(msg.text()); });
   page.on("pageerror", (e) => consoleErrors.push(e.message));

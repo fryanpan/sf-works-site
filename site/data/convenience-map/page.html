@@ -1458,7 +1458,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
   function holdBlockers() {
     if (blkHold) return;
     blkHold = true; map.triggerRepaint();
-    map.once("idle", function () { blkHold = false; Object.keys(BLK).forEach(function (id) { var fs = BLK[id].next; BLK[id].next = null; if (fs) setBlockers(id, fs); }); });
+    // released when the map goes idle, or after 2 s at most (a background tab, a long run of tile loads)
+    var release = function () { if (!blkHold) return; blkHold = false; Object.keys(BLK).forEach(function (id) { var fs = BLK[id].next; BLK[id].next = null; if (fs) setBlockers(id, fs); }); };
+    map.once("idle", release); setTimeout(release, 2000);
   }
   function fmt1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
   function drawRoute(noFit) {

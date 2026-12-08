@@ -822,8 +822,8 @@ __CORE_JS__
   }
   // The invisible copies of the route's labels (rtb) and line (rtl) that push basemap labels aside. Each is re-read in
   // the map's worker only when it changes, never empty to empty. While a new route is on its way in (drawRoute()) they
-  // wait for the route's first frame, so their tiles and label placement don't hold up the route's own: rtb's data waits,
-  // and rtl takes its data at once (the page's record of the drawn route) with its layer hidden, so it lays out nothing.
+  // wait for the route's first frame, so their tiles and label placement don't hold up the route's own. Only rtb waits:
+  // rtl takes its data at once, since it is the page's record of the drawn route.
   var BLK = { rtb: { empty: true, next: null }, rtl: { empty: true } }, blkHold = false;
   function setBlockers(id, fs) {
     var b = BLK[id];
@@ -833,12 +833,12 @@ __CORE_JS__
   }
   function releaseBlockers() {
     if (!blkHold) return;
-    blkHold = false; map.setLayoutProperty("rt-blk-l", "visibility", "visible");
+    blkHold = false;
     var fs = BLK.rtb.next; BLK.rtb.next = null; if (fs) setBlockers("rtb", fs);
   }
   function holdBlockers() {
     if (blkHold) return;
-    blkHold = true; map.setLayoutProperty("rt-blk-l", "visibility", "none"); map.triggerRepaint();
+    blkHold = true;
     // released after the frame that starts the route's fade (xfade()), else when the map goes idle, or after 2 s at most
     map.once("idle", releaseBlockers); setTimeout(releaseBlockers, 2000);
   }

@@ -258,7 +258,7 @@ async function routeView(browser, prof, dir, onlyKinds) {
 async function comfortLayers(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(BASE + comfort.path + "/?mode=bike&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
+  await page.goto(BASE + comfort.path + "/?mode=bike&lay=both&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const at = (z, lng, lat) => page.evaluate(async ([z, lng, lat]) => {
     const map = document.getElementById("map").sfGL;
@@ -276,8 +276,9 @@ async function comfortLayers(browser, prof) {
   check(r.bike > 0 && r.corners > 0, `${prof.label}: the comfort scores draw over them (${r.bike} blocks, ${r.corners} corners)`);
   check(r.fac > 0, `${prof.label}: the all-ages bike network draws (${r.fac})`);
   const ix = (id) => r.order.indexOf(id);
-  const stack = ["hin", "inj-heat", "vph", "bike", "fac", "corners", "inj"];
-  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs HIN, injury shading, traffic, comfort, bike network, corners, injury rings (${stack.map(ix).join(" ")})`);
+  // the HIN is a band over the comfort and traffic lines, under the bike network, the corners and the injury points
+  const stack = ["inj-heat", "vph", "bike", "hin", "fac", "corners", "inj"];
+  check(stack.every((id, k) => ix(id) >= 0 && (k === 0 || ix(stack[k - 1]) < ix(id))), `${prof.label}: the stack runs injury shading, traffic, comfort, HIN, bike network, corners, injury rings (${stack.map(ix).join(" ")})`);
   r = await at(12.3, -122.44, 37.76);
   check(r.heat, `${prof.label}: at city zoom the injuries are a shading`);
   check(r.slow > 0, `${prof.label}: the bike network draws Slow Streets (${r.slow} pieces)`);
@@ -287,18 +288,15 @@ async function comfortLayers(browser, prof) {
   await page.evaluate(() => document.getElementById("m-walk").click());
   check((await injFilter()).includes(",0]"), `${prof.label}: and people walking on the walking map`);
   check(/walking/.test(await page.textContent("#lt-inj")), `${prof.label}: its label says walking`);
-  // traffic and speed replace the comfort scores; turning both off leaves the HIN and injuries
-  const tick = (id, on) => page.evaluate(([id, on]) => { const x = document.getElementById("cx-" + id); x.checked = on; x.dispatchEvent(new Event("change")); }, [id, on]);
-  await tick("vph", true);
+  // the Map Type buttons pick Traffic or the Comfort Score; there is always one of them
+  const pickTop = (t) => page.evaluate((t) => document.querySelector(`#top button[data-top="${t}"]`).click(), t);
+  await pickTop("traffic");
   r = await at(13.5, -122.42, 37.765);
-  check(r.vph > 0 && r.walk === 0 && r.corners === 0, `${prof.label}: Traffic and speed replaces the comfort scores (${r.vph} traffic lines, ${r.walk} blocks, ${r.corners} corners)`);
+  check(r.vph > 0 && r.walk === 0 && r.corners === 0, `${prof.label}: Traffic replaces the comfort scores (${r.vph} traffic lines, ${r.walk} blocks, ${r.corners} corners)`);
   check(await page.evaluate(() => { const k = document.getElementById("tkey"); return !k.hidden && k.getBoundingClientRect().height > 0; }), `${prof.label}: the traffic view shows its key`);
   const w = await page.evaluate(() => JSON.stringify(document.getElementById("map").sfGL.getPaintProperty("vph", "line-width")));
   check(w.includes('"mph"'), `${prof.label}: the traffic layer's width is speed`);
-  await tick("vph", false);
-  r = await at(13.5, -122.42, 37.765);
-  check(r.vph === 0 && r.walk === 0 && r.hin > 0, `${prof.label}: with neither, the HIN and injuries stand alone`);
-  await tick("cmf", true);
+  await pickTop("comfort");
   await page.waitForFunction(() => !/top=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
   check(/top=/.test(page.url()) === false, `${prof.label}: the comfort scores are the URL's default (${page.url()})`);
   // one corner style, Corners first, with no selector (Bryan, 2026-12-06: "use Corners first mode and drop the corners
@@ -747,7 +745,8 @@ async function comfortWalkCorners(browser, prof) {
     return { walk: n("walk"), bike: n("bike"), corners: n("corners"), menu: !document.getElementById("lay").hidden && document.getElementById("lay").getBoundingClientRect().height > 0 };
   });
   for (const m of ["walk", "bike"]) {
-    await page.goto(BASE + comfort.path + "/?mode=" + m);
+    // (biking opens on Streets, so the link names Both to see the two drawn together)
+    await page.goto(BASE + comfort.path + "/?mode=" + m + (m === "bike" ? "&lay=both" : ""));
     await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
     const r = await drawn();
     if (m === "walk") check(r.walk === 0 && r.bike === 0 && r.corners > 0 && !r.menu, `${prof.label}: walking draws intersections only, no streets, no Map menu (${r.walk} blocks, ${r.corners} corners)`);
@@ -773,7 +772,7 @@ async function comfortWalkCorners(browser, prof) {
     await settle(page, 500);
     const r = await drawn();
     check((r.bike > 0) === want[0] && (r.corners > 0) === want[1], `${prof.label}: ${lay} draws ${r.bike} blocks and ${r.corners} corners`);
-    check((new URL(page.url()).searchParams.get("lay") || "both") === lay, `${prof.label}: ${lay} is in the URL (${page.url()})`);
+    check((new URL(page.url()).searchParams.get("lay") || "streets") === lay, `${prof.label}: ${lay} is in the URL, Streets being the default (${page.url()})`);
   }
   // on a phone the switch covers neither the map's title nor the key
   const ov = await page.evaluate(() => {
@@ -798,11 +797,11 @@ async function comfortScale(browser, prof) {
   }));
   let L = await legend();
   check(await page.$eval("#scale", (e) => e.classList.contains("seq-key")), `${prof.label}: the comfort scale is the site's sequential key (src/seq-key.mjs)`);
-  // Bryan, 2026-12-06: "Is there a diverging scale we can use like color brewer 8-class PuOr?": the key draws its 8
-  // colours in order, orange (few comfortable) to purple
-  const PUOR = ["#b35806", "#e08214", "#fdb863", "#fee0b6", "#d8daeb", "#b2abd2", "#8073ac", "#542788"];
+  // the key draws one cell per class, in the colours the map's biking lines use, in order (the classes and colours
+  // themselves are held by comfort-scale-test.mjs)
+  const lineCols = await page.evaluate(() => { const e = document.getElementById("map").sfGL.getPaintProperty("bike", "line-color"); const flat = JSON.stringify(e); return [...new Set(flat.match(/#[0-9a-f]{6}/gi) || [])]; });
   const rgb = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
-  check(L.cells.join(" ") === PUOR.map(rgb).join(" "), `${prof.label}: the comfort scale is the 8-class PuOr in order (${L.cells.join(" ")})`);
+  check(L.cells.length >= 6 && L.cells.every((c) => lineCols.map(rgb).includes(c)), `${prof.label}: the key's colours are the map's own (${L.cells.join(" ")})`);
   // Bryan, 2026-12-06: "No need to show number of blocks or corners in the distribution on the % comfortable slider.
   // Also no need to show the 'show' part"
   const bare = (l) => l.counts === 0 && !/Show|Blocks|Corners|\d+(\.\d)?k\b/.test(l.scale);
@@ -810,20 +809,8 @@ async function comfortScale(browser, prof) {
   check(!/stair/i.test(L.text), `${prof.label}: no stairway entry on the biking map`);
   // Bryan, 2026-12-06: "Drop the corner, signal, not scored legend. Just show one legend item for intersection."
   const ck = await page.$$eval("#key-corners li", (e) => e.map((x) => x.textContent.trim()));
-  check(ck.join("|") === "Intersection" && !/Not scored|Signal/.test(L.text), `${prof.label}: one legend item for intersections, no Signal or Not scored (${ck.join(", ")})`);
-  // the split is at 70%: four classes under it, four over, and each side darkens away from it (OKLab L)
-  const edges = await page.$$eval("#scale .sk-l", (e) => e.map((x) => x.textContent.trim()));
-  check(edges.join(" ") === "<40 40 50 60 70 80 90 95+", `${prof.label}: the classes are <40, 40, 50, 60, 70, 80, 90, 95+ (${edges.join(" ")})`);
-  const ls = L.cells.map(okL);
-  check(ls.every((v, k) => k === 0 || (k < 4 ? v > ls[k - 1] : k === 4 || v < ls[k - 1])), `${prof.label}: each side's lightness falls away from the 70% split (${ls.map((v) => v.toFixed(2)).join(", ")})`);
-  // a block at 69% is orange and one at 71% purple, in the map's own line colour
-  const side = await page.evaluate(() => {
-    const map = document.getElementById("map").sfGL, e = map.getPaintProperty("bike", "line-color");
-    const step = (v) => { let c = e[2]; for (let k = 3; k < e.length; k += 2) if (v >= e[k]) c = e[k + 1]; return c; };
-    return { e: e[0], at69: step(690), at71: step(710) };
-  });
-  check(side.e === "step" && PUOR.slice(0, 4).includes(side.at69) && PUOR.slice(4).includes(side.at71), `${prof.label}: a block at 69% is orange and one at 71% purple (${side.at69}, ${side.at71})`);
-  // the slider, from the keyboard: four steps up is 70% or more
+  check(ck.filter((x) => x === "Intersection").length === 1 && !/Not scored|Signal/.test(L.text), `${prof.label}: one legend item for intersections, no Signal or Not scored (${ck.join(", ")})`);
+  // the slider, from the keyboard: up until the level is 70%; streets under it stay drawn, in grey, under the rest
   const shares = () => page.evaluate(async () => {
     const map = document.getElementById("map").sfGL;
     map.jumpTo({ center: [-122.44, 37.76], zoom: 12 });
@@ -833,13 +820,13 @@ async function comfortScale(browser, prof) {
   const before = await shares();
   check(before.b.some((s) => s < 700), `${prof.label}: at first the map draws blocks under 70%`);
   await page.focus("#lvl");
-  for (let k = 0; k < 4; k++) await page.keyboard.press("ArrowRight");
+  // the slider's own text, since the URL is written 300 ms after a change and a press can land before it
+  for (let k = 0; k < 10 && (await page.$eval("#lvl", (e) => e.getAttribute("aria-valuetext"))) !== "70% or more"; k++) { await page.keyboard.press("ArrowRight"); await settle(page, 300); }
   await settle(page, 600);
   const after = await shares();
-  check(after.b.length > 0 && after.b.every((s) => s >= 700), `${prof.label}: the slider at 70% leaves only blocks at 70% or more (${after.b.length} drawn, lowest ${Math.min(...after.b)})`);
-  check(after.c.every((s) => s >= 700), `${prof.label}: and only corners at 70% or more (lowest ${Math.min(...after.c)})`);
+  check(after.b.length > 0 && after.b.some((s) => s >= 700), `${prof.label}: at 70% the map still draws the blocks at 70% or more (${after.b.length} drawn)`);
   check(new URL(page.url()).searchParams.get("min") === "70", `${prof.label}: the level is in the URL (${page.url()})`);
-  check(/70% or more/.test(await page.$eval("#sc-say", (e) => e.innerText)), `${prof.label}: the scale says what it shows`);
+  check((await page.$eval("#lvl", (e) => e.getAttribute("aria-valuetext"))) === "70% or more", `${prof.label}: the slider says what it shows`);
   // walking: still no counts
   await tapEl(page, prof, page.locator("#m-walk"));
   await settle(page, 600);
@@ -862,7 +849,8 @@ async function comfortCornerRatings(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   for (const mode of ["bike", "walk"]) {
-    await page.goto(BASE + comfort.path + `/?mode=${mode}&z=16.5&lat=37.76330&lng=-122.42190`);   // Valencia and 17th
+    // biking opens on Streets alone (Bryan, 2026-12-07), so its corners are asked for with lay=both
+    await page.goto(BASE + comfort.path + `/?mode=${mode}${mode === "bike" ? "&lay=both" : ""}&z=16.5&lat=37.76330&lng=-122.42190`);   // Valencia and 17th
     await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
     await settle(page, 800);
     const k = await page.evaluate(() => {

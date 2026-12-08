@@ -1489,19 +1489,21 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     return h + wbNote(n);
   }
   // What the trip counts for, and the comfort level that earns it (Bryan, 2026-12-07, on a 90% block whose panel named
-  // only a 56% crossing: "What does that mean?"). The block's share is a whole number of comfort bands
-  // (convenience-map.py tier_share()): v% means the walk or ride on streets at least v - 10% of people find comfortable
-  // is within the cut of the drive, and 10% means only the route on any street is. The route files carry the 70%
-  // level's route, so where the drawn route falls short of that level, or of the cut, the panel says the counted route
-  // is another one.
+  // only a 56% crossing: "What does that mean?"). The block's share is the comfort level of its most comfortable
+  // competitive route (convenience-map.py tier_share(), SHARE_RULE "route_level"): v% means a walk or ride within the cut
+  // of the drive whose least comfortable spot v% of people find comfortable, so the route earns the share at its own
+  // level. The route files carry the shortest route and the 70% level's, so where the drawn route's least comfortable
+  // spot is below v%, or it is over the cut, the panel says the counted route is another one; and where no walk or ride
+  // is drawn as the trip (no route at the 70% level), it says the counted route isn't drawn.
   function countsNote(n, nm) {
     if (n.spread || S.sel == null || (n.mode !== "walk_c" && n.mode !== "bike_c")) return "";
     var sh = C.tierShare(S.sel, S.kind, n.mode); if (sh == null) return "";
-    var v = Math.round(100 * sh); if (v < 10) return "";
-    var T = v >= 20 ? v - 10 : 0, x = cell(S.sel, S.kind), cut = C.cutFor(S.kind);
-    var other = (n.worst && n.worst.s + 1e-9 < T / 100) || (n.mins != null && x && x[MI.car] && n.mins > cut * x[MI.car] + 1e-9);
-    return "<p class=\"route\">Counts for " + v + "% of people: a " + nm + " within " + cut + "× the drive " + (T ? "on streets at least " + T + "% of people find comfortable" : "on any street") +
-      (other ? ", not the one drawn" : "") + "</p>";
+    var v = Math.round(100 * sh); if (v < 1) return "";
+    var x = cell(S.sel, S.kind), cut = C.cutFor(S.kind);
+    var drawn = !!n.worst || n.mins != null;
+    var other = drawn && ((n.worst && Math.round(100 * n.worst.s) < v) || (n.mins != null && x && x[MI.car] && n.mins > cut * x[MI.car] + 1e-9));
+    return "<p class=\"route\">Counts for " + v + "% of people: a " + nm + " within " + cut + "× the drive on streets at least " + v + "% of people find comfortable" +
+      (!drawn ? ", a route the map doesn't draw" : other ? ", not the one drawn" : "") + "</p>";
   }
   // the drawn walk or ride's least comfortable spot, or the shortest route beside a comfortable one that detours
   function wbNote(n) {

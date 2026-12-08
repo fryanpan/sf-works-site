@@ -1,4 +1,4 @@
-// The Biking Comfort Map as a map story block, for src/safety-map/story.mjs's <MapStory map="comfort">.
+// The Walking and Biking Comfort Map as a map story block, for src/safety-map/story.mjs's <MapStory map="comfort">.
 // Bryan, 2026-12-06, on the Front Page: "make all of these tools ready to use in scrolling articles like where people
 // get hurt? ... Most people are here as viewers. And I want to give power users the full power of the tool."
 //
@@ -18,17 +18,19 @@
 // the screen, so a reader without JavaScript reads every step over a plain grey stage and never loads the map's data.
 //
 // A step's state, each key optional and laid over the defaults (so scrolling back up lands on the same map):
+//   mode     "bike" (default) or "walk": walking draws each corner's grade, A (calmest) to F
 //   t        a time of day from meta.json's periods ("am", "nt", ...); default the map's default, the AM peak
 //   d        a supervisor district, 1 to 11: the map dims the rest and frames it
-//   min      the lowest % comfortable shown in colour (70 shows 70% and up)
+//   min      biking only: the lowest % comfortable shown in colour (70 shows 70% and up)
 //   streets  street names to highlight, as the data writes them ("17th St")
-//   ctx      layers by id: "hin", "inj" (injuries to people biking), "fac" (the all-ages bike network), "bci", and "vph"
+//   ctx      layers by id: "hin", "inj" (injuries to people walking or biking, by mode), "fac" (the all-ages bike network), "bci", and "vph"
 //            (traffic and speed in place of the comfort scores); the comfort scores are on otherwise
 //   top      "traffic" or "bci" in place of the comfort scores
 //   camera   {"bounds": [[west, south], [east, north]]} or {"center": [lng, lat], "zoom": z}, in place of the city's
 //            or the district's extent
-// The map is biking streets only (Bryan, 2026-12-08: blocks only; intersections add wait time; walking counts by time),
-// so an older step's mode, lay, corner and panel keys are ignored and the step shows the biking streets view.
+//   corner   [lng, lat], walking only: the corner nearest it is picked, its crossings drawn as a click draws them
+//   panel    true with corner: the corner's panel beside the map, wider than a phone only
+// Walking draws corners alone and biking blocks alone (drawn()); an older step's lay key is ignored.
 //
 // Figures: {{ map.<key> }} from comfortFigures() below, computed at build time from the data files the map serves
 // (site/data/comfort-map/), so a refresh that moves the data moves the sentence with it.

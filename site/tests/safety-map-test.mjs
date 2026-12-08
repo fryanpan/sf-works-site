@@ -1363,7 +1363,7 @@ test("a Muni story fills its figures from its own data and checks each step's st
   assert.match(a.dates[0], /^\d{4}-\d{2}-\d{2}$/);
 });
 
-// The comfort story (content/transportation/comfort-map/story.md) frames the Biking Comfort Map, whose
+// The comfort story (content/transportation/comfort-map/story.md) frames the Walking and Biking Comfort Map, whose
 // page takes each step's state in its story mode (tools/travel/comfort-map.html, the story mode section).
 const storyMod = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
 const comfortStory = await import(path.join(ROOT, "site/src/comfort-map/story.mjs"));
@@ -1376,8 +1376,8 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.ok(!text.includes("<iframe"));
   assert.ok(text.includes('data-comfort="/transportation/comfort-map/?story"'));
   assert.ok(!/\{\{/.test(text), "every {{ map.<key> }} is filled");
-  // Every key a step sets is one the map's story mode reads, and every value is one it accepts. mode, lay and corner
-  // are read and ignored: the map is biking streets only (Bryan, 2026-12-08).
+  // Every key a step sets is one the map's story mode reads, and every value is one it accepts. lay is read and
+  // ignored: walking draws corners and biking blocks (Bryan, 2026-12-08).
   const page = fs.readFileSync(path.join(ROOT, "site/data/comfort-map/page.html"), "utf8");
   assert.equal(page, fs.readFileSync(path.join(ROOT, "tools/travel/comfort-map.html"), "utf8"), "page.html is the template, as comfort-map.py --site copies it");
   for (const t of ["sfworks:comfort-state", "sfworks:comfort-ready", "sfworks:comfort-idle"]) assert.ok(page.includes(t), `the map's story mode handles ${t}`);
@@ -1423,8 +1423,8 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.ok(said[5].includes("more than 70% of people might be comfortable biking, we\u2019re left with a few car-free streets like JFK"));
   // Steps 6 and 7 share one view, and it is 17th Street's separated stretch.
   assert.deepEqual(steps[6].state.camera, steps[7].state.camera);
-  // Blocks only (Bryan, 2026-12-08): the story's figures carry no corner or walking counts.
-  assert.ok(!Object.keys(F).some((k) => /walk|signal|corner/.test(k)), `no corner or walking figures (${Object.keys(F).join(", ")})`);
+  // No percent figure for walking (Bryan, 2026-12-08): the story's figures carry no walking or corner share.
+  assert.ok(!Object.keys(F).some((k) => /walk|signal|corner/.test(k)), `no walking or corner percent figures (${Object.keys(F).join(", ")})`);
   // A comfort-only page carries its own glue and Scrollama, not the Street Safety map's data or component.
   const a = storyMod.storyAssets(["comfort"]);
   assert.ok(a.scripts.includes('.sm-story[data-story="comfort"]') && a.scripts.includes("scrollama"));

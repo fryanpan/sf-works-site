@@ -9,8 +9,9 @@ An off-street Class I path had scored up to 95.6%. lib/comfort.py
 now holds every biking share to CAR_FREE_BIKE_SHARE (bike_cap()).
 
 The data tests read the files the page serves (site/data/comfort-map/): blocks.json and every periods/*.json. Shares
-there are per mille. The map scores blocks only (Bryan, 2026-12-08: "Drop intersection comfort scores; intersections
-add wait time only"), so BlocksOnly checks the files hold no corner scores and no walking scores. Standard library only.
+there are per mille. Walking is graded at corners only and biking scored on blocks only (Bryan, 2026-12-08: "Do what we
+were doing yesterday, but don't bother using a block model"), so WalkCornersOnly checks the files hold no walking block
+scores, no biking corner scores, and walking grades A to F only. Standard library only.
 """
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
@@ -64,52 +65,42 @@ class Files(unittest.TestCase):
         self.assertIsNone(self.over(CAP))
 
 
-class BlocksOnly(unittest.TestCase):
-    """Bryan, 2026-12-08, docs/decisions/street-safety.md "Drop intersection comfort scores; intersections add wait
-    time only": the comfort model scores blocks only, and walking counts by time with no block comfort score. So the
-    map's files hold no corners file, no walking scores and no corner panels, and the generator neither imports nor
-    calls the corner models."""
-
-    def test_no_corners_file(self):
-        self.assertFalse((DATA / "corners.json").exists())
+class WalkCornersOnly(unittest.TestCase):
+    """Bryan, 2026-12-08: walking comfort is graded at corners only, HCM's A to F, never a percent, and biking keeps its
+    block shares with no corner score. So no walking score on a block, no biking score on a corner, and every walking
+    grade an integer 0 (A) to 5 (F) or null; the generator computes no walking block score."""
 
     def test_no_walking_scores_in_blocks(self):
         self.assertNotIn("walk", read(DATA / "blocks.json"))
 
-    def test_no_walking_or_corner_scores_in_periods(self):
+    def test_corners_hold_walking_grades_only(self):
+        c = read(DATA / "corners.json")
+        self.assertNotIn("bike", c)
+        self.assertTrue(all(g is None or g in range(6) for g in c["walk"]))
+
+    def test_periods(self):
         files = sorted((DATA / "periods").glob("*.json"))
         self.assertGreater(len(files), 0)
         for f in files:
-            self.assertEqual(sorted(read(f)), ["bike", "mph", "vph"], f.name)
+            self.assertEqual(sorted(read(f)), ["bike", "cw", "mph", "vph"], f.name)
 
-    def test_tiles_hold_block_panels_only(self):
-        files = sorted((DATA / "tiles").glob("*.json"))
-        self.assertGreater(len(files), 0)
-        for f in files:
-            t = read(f)
-            self.assertEqual(list(t), ["b"], f.name)
-            for k, v in t["b"].items():
+    def test_tiles_have_no_walking_block_rows(self):
+        for f in sorted((DATA / "tiles").glob("*.json")):
+            for k, v in read(f).get("b", {}).items():
                 self.assertNotIn("w", v, "%s block %s has walking rows" % (f.name, k))
 
-    def test_meta_has_no_corner_counts(self):
-        m = read(DATA / "meta.json")
-        self.assertNotIn("left_turns", m)
-        self.assertFalse([k for k in m["counts"] if "corner" in k or "walk" in k])
-
-    def test_generator_skips_the_corner_models(self):
+    def test_generator_computes_no_walking_block_score(self):
         src = (ROOT / "tools" / "travel" / "comfort-map.py").read_text(encoding="utf-8")
-        for name in ("comfort_parts", "signal_comfort", "bike_turns", ".crossing(", "crossing_model", "left_turn",
-                     "street_score", "corner_score", "crossed_volume", "corner_costs", "crossing_shares", "through_crossed",
-                     "straight_across", 'score(i, "walk")', "ped_inputs"):
+        for name in ('score(i, "walk")', "ped_inputs", "ped_segment", "comfort_parts", "bike_turns"):
             self.assertNotIn(name, src)
 
-    def test_check_rejects_corner_or_walking_scores(self):
-        d = {"blocks": {"bike": []}, "periods": {"am": {"bike": [], "vph": [], "mph": []}}, "tiles": {"x": {"b": {"0": {}}}}}
-        self.assertEqual(CM.blocks_only(d), [])
-        self.assertTrue(CM.blocks_only(dict(d, corners={"bike": []})))
-        self.assertTrue(CM.blocks_only(dict(d, blocks={"bike": [], "walk": []})))
-        self.assertTrue(CM.blocks_only(dict(d, periods={"am": {"bike": [], "cw": []}})))
-        self.assertTrue(CM.blocks_only(dict(d, tiles={"x": {"b": {}, "c": {}}})))
+    def test_check_rejects_walking_blocks_or_biking_corners(self):
+        d = {"blocks": {"bike": []}, "corners": {"walk": [0, 5, None]}, "periods": {"am": {"bike": [], "vph": [], "mph": [], "cw": [0, 5, None]}}}
+        self.assertEqual(CM.walk_grade_checks(d), [])
+        self.assertTrue(CM.walk_grade_checks(dict(d, corners={"walk": [0], "bike": [1]})))
+        self.assertTrue(CM.walk_grade_checks(dict(d, blocks={"bike": [], "walk": []})))
+        self.assertTrue(CM.walk_grade_checks(dict(d, corners={"walk": [0.71]})))
+        self.assertTrue(CM.walk_grade_checks(dict(d, periods={"am": {"bike": [], "cw": [], "cb": []}})))
 
 
 class Rules(unittest.TestCase):

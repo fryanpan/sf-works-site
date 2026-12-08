@@ -488,7 +488,8 @@ class SlopeFit(unittest.TestCase):
 
 
 class NoCornerModels(unittest.TestCase):
-    """Bryan, 2026-12-08: comfort scores blocks only. The crossing, signal and left-turn models are gone."""
+    """Bryan, 2026-12-08: comfort scores blocks only. The walking corner grade is a Comfort Map display layer in
+    lib/walk_comfort.py (with lib/signal_comfort.py), outside ComfortNetwork; the left-turn and parts models are gone."""
 
     def test_no_corner_api(self):
         for name in ("crossing", "crossing_model", "left_turn", "street_score", "corner_score", "crossed_volume",
@@ -498,7 +499,7 @@ class NoCornerModels(unittest.TestCase):
                      "load_markings"):
             self.assertFalse(hasattr(C, name), name)
         import importlib.util
-        for mod in ("signal_comfort", "bike_turns", "comfort_parts"):
+        for mod in ("bike_turns", "comfort_parts"):
             self.assertIsNone(importlib.util.find_spec(mod), mod)
 
     def test_car_free_cap_stays(self):

@@ -30,10 +30,10 @@
 //     them on mobile when I scroll down"): scrolled past them, a bar of 44 px or less at the top names the current
 //     choices, and a tap opens the full controls; on a laptop the bar never shows. The comfort map's time of day
 //     picker shows each period's hours, "Weekday PM peak (3:30 to 6:30 pm)" (lib/traffic_periods.py label()).
-//   - The comfort map's layers: the HIN, injuries to people biking, the comfort scores (or traffic and speed) and
+//   - The comfort map's layers: the HIN, injuries to people walking or biking, the comfort scores (or traffic and speed) and
 //     the all-ages bike network each draw, stack in that order, and the network draws Slow Streets; the Advanced
-//     street width changes the paint, and the URL keeps it. The map is biking streets only (Bryan, 2026-12-08: blocks
-//     only, intersections add wait time): no corner layer, and an old mode=walk or lay=corners link opens it.
+//     street width changes the paint, and the URL keeps it. Walking draws the corners alone (Bryan, 2026-12-08: no block
+//     model, HCM letter grades at corners), with no "%" in its key; biking draws the blocks alone.
 //   - The comfort map's scale (Bryan, 2026-12-06: "Terrible color scheme. The good end looks just
 //     like the bad end ... collapse 90 and 95 to just 90%+ ... let me filter to just segments better than a specific
 //     level ... No need to show stairways separately ... Is there a diverging scale we can use like color brewer
@@ -268,13 +268,13 @@ async function routeView(browser, prof, dir, onlyKinds) {
 
 // The comfort map's layer stack (Bryan, 2026-12-06: "first HIN. Then on top of that all injuries
 // involving that mode. And then on top of that our stress map", traffic and speed in one layer, and the all-ages bike
-// network with Slow Streets on top) and Advanced. Biking streets only (Bryan, 2026-12-08, docs/decisions/street-safety.md
-// "Drop intersection comfort scores; intersections add wait time only"): an old link's mode=walk and lay=both open the
-// biking streets view, with no corner layer and no Walking switch.
+// network with Slow Streets on top) and Advanced. Walking draws the corners alone, graded A to F with no "%" anywhere
+// in its key or labels, and biking the streets alone (Bryan, 2026-12-08: HCM's letter grades at corners, no block
+// model, "Not as a comfort %"); an old link's lay= drops out of the URL.
 async function comfortLayers(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(BASE + comfort.path + "/?mode=walk&lay=both&corner=5&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
+  await page.goto(BASE + comfort.path + "/?mode=walk&lay=both&ctx=hin,inj,fac&z=15.6&lat=37.7620&lng=-122.4215");
   await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
   const at = (z, lng, lat) => page.evaluate(async ([z, lng, lat]) => {
     const map = document.getElementById("map").sfGL;
@@ -282,19 +282,23 @@ async function comfortLayers(browser, prof) {
     await new Promise((ok) => { map.once("idle", ok); map.triggerRepaint(); });
     const n = (id) => (map.getLayer(id) ? map.queryRenderedFeatures({ layers: [id] }).length : 0);
     const on = (id) => !!map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
-    return { hin: n("hin"), inj: n("inj"), heat: on("inj-heat"), bike: n("bike"), vph: n("vph"),
+    const key = [document.getElementById("key-title"), document.getElementById("wscale"), document.getElementById("cleg")]
+      .filter((e) => e && !e.hidden).map((e) => e.textContent).join(" ");
+    return { hin: n("hin"), inj: n("inj"), heat: on("inj-heat"), bike: n("bike"), vph: n("vph"), corners: n("corners"), walkLine: on("walk"), key,
       fac: n("fac"), slow: map.queryRenderedFeatures({ layers: ["fac"] }).filter((f) => f.properties.sl === 1).length,
       order: map.getStyle().layers.map((l) => l.id) };
   }, [z, lng, lat]);
   let r = await at(15.6, -122.4215, 37.762);
   check(r.hin > 0, `${prof.label}: the HIN draws (${r.hin})`);
-  check(r.inj > 0, `${prof.label}: injuries to people biking draw as rings at street zoom (${r.inj})`);
-  check(r.bike > 0, `${prof.label}: an old mode=walk&lay=both link opens the biking scores (${r.bike} blocks)`);
+  check(r.inj > 0, `${prof.label}: injuries to people walking draw as rings at street zoom (${r.inj})`);
+  check(r.corners > 0 && r.bike === 0 && !r.walkLine, `${prof.label}: walking draws the graded intersections alone (${r.corners} corners, ${r.bike} blocks)`);
+  check(/Grade A \(calmest\) to F/.test(r.key) && !/%/.test(r.key), `${prof.label}: the walking key is grades A to F with no % (${r.key.replace(/\s+/g, " ").slice(0, 80)})`);
+  await page.waitForFunction(() => !/lay=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
+  check(!/lay=/.test(page.url()), `${prof.label}: the URL drops the old lay key (${page.url()})`);
+  await page.evaluate(() => window.comfortMap.setViewState({ mode: "bike" }, { merge: true, animate: false }));
+  r = await at(15.6, -122.4215, 37.762);
+  check(r.bike > 0 && r.corners === 0, `${prof.label}: biking draws the blocks alone (${r.bike} blocks, ${r.corners} corners)`);
   check(r.fac > 0, `${prof.label}: the all-ages bike network draws (${r.fac})`);
-  check(!r.order.some((id) => /^(walk|corners|moves|xhl)/.test(id)), `${prof.label}: no walking, corner or crossing layer (${r.order.filter((id) => /^(walk|corners|moves|xhl)/.test(id)).join(", ")})`);
-  check(await page.evaluate(() => !document.getElementById("m-walk") && !document.getElementById("lay") && !document.getElementById("key-corners")), `${prof.label}: no Walking switch, no Streets / Intersections switch, no Intersection legend`);
-  await page.waitForFunction(() => !/mode=|lay=|corner=/.test(location.search), null, { timeout: 3000 }).catch(() => {});
-  check(!/mode=|lay=|corner=/.test(page.url()), `${prof.label}: the URL drops the old mode, lay and corner keys (${page.url()})`);
   const ix = (id) => r.order.indexOf(id);
   // the HIN is a band over the comfort and traffic lines, under the bike network and the injury points
   const stack = ["inj-heat", "vph", "bike", "hin", "fac", "inj"];
@@ -789,10 +793,10 @@ async function comfortScale(browser, prof) {
   await page.close();
 }
 
-// A story step written for the corners or the walking map (mode "walk", a corner, panel: true, as Part 1's Stockton
-// and Broadway card was) still draws: the map is biking streets only (Bryan, 2026-12-08, "Drop intersection comfort
-// scores; intersections add wait time only"), so the step shows the biking streets at its camera, with no panel, no
-// corner picked and no script error.
+// A walking story step with a corner (mode "walk", a corner, panel: true, as Part 1's Stockton and Broadway card is)
+// draws the graded intersections at its camera, with the corner's panel beside the map on a wide screen, and a story
+// key that says walking with no "%"; a biking step asking for intersections still draws no corners (Bryan,
+// 2026-12-08: corners have no biking score).
 async function comfortStoryFallback(browser, prof) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
@@ -810,15 +814,18 @@ async function comfortStoryFallback(browser, prof) {
   const r = await page.evaluate(() => {
     const P = document.getElementById("panel"), map = document.getElementById("map").sfGL;
     return { shown: getComputedStyle(P).display !== "none" && P.getBoundingClientRect().width > 0, spanel: document.documentElement.classList.contains("spanel"),
-      bike: map.sfShown ? map.sfShown("bike") : map.getLayoutProperty("bike", "visibility") !== "none", blocks: map.queryRenderedFeatures({ layers: ["bike"] }).length,
+      corners: map.queryRenderedFeatures({ layers: ["corners"] }).length, panel: P.textContent,
       zoom: map.getZoom(), key: (document.getElementById("skey") || {}).textContent || "" };
   });
+  const wide = prof.ctx.viewport.width > 760;
   check(idle, `${prof.label}: a walking corner step draws and says it is idle`);
-  check(!r.shown && !r.spanel, `${prof.label}: the step shows no panel`);
-  check(r.bike && r.blocks > 0 && Math.abs(r.zoom - 17) < 0.5, `${prof.label}: it shows the biking streets at the step's camera (${r.blocks} blocks, zoom ${r.zoom.toFixed(1)})`);
-  check(/Biking/.test(r.key) && !/Walking/.test(r.key), `${prof.label}: the story key says biking (${r.key.slice(0, 40)})`);
-  const idle2 = await send({ mode: "bike", lay: "both", t: "am", streets: ["17th St"], corner: [-122.4045, 37.76466], panel: true, camera: { center: [-122.4045, 37.76466], zoom: 17 } });
-  check(idle2, `${prof.label}: the 17th and Vermont step draws too`);
+  check(r.corners > 0 && Math.abs(r.zoom - 17) < 0.5, `${prof.label}: it shows the graded intersections at the step's camera (${r.corners} corners, zoom ${r.zoom.toFixed(1)})`);
+  check(r.spanel === wide, `${prof.label}: the corner's panel shows beside the map ${wide ? "" : "only wider than a phone"}`);
+  if (wide) check(/Grade [A-F]/.test(r.panel) && !/\d%/.test(r.panel), `${prof.label}: the panel prints a grade and no percent (${r.panel.replace(/\s+/g, " ").slice(0, 80)})`);
+  check(/Walking/.test(r.key) && !/%/.test(r.key), `${prof.label}: the story key says walking, with no % (${r.key.slice(0, 40)})`);
+  const idle2 = await send({ mode: "bike", lay: "both", t: "am", streets: ["17th St"], camera: { center: [-122.4045, 37.76466], zoom: 17 } });
+  const c2 = await page.evaluate(() => document.getElementById("map").sfGL.getLayoutProperty("corners", "visibility"));
+  check(idle2 && c2 === "none", `${prof.label}: the 17th St biking step draws no corners (${c2})`);
   check(!errors.length, `${prof.label} story fallback: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }

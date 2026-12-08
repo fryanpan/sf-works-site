@@ -9,7 +9,7 @@
 // Here every data tile takes TILE_DELAY_MS to arrive, standing in for a slow phone or board connection. At 1366 px,
 // biking, District 5, streets and intersections both shown, zoomed to street level, the test clicks the scored corner
 // nearest the middle of the map and times from the click to the first frame whose panel shows the corner's score and
-// its Detailed Reasons. That has to be under BUDGET_MS, the tool UX guidelines' one second for an answer to show.
+// its row for each street crossed. That has to be under BUDGET_MS, the tool UX guidelines' one second for an answer to show.
 // It repeats for a second corner, after going back to the map.
 //
 //   node site/tests/comfort-corner-speed-test.mjs
@@ -62,7 +62,7 @@ for (const round of [1, 2]) {
     window.__seen = null; window.__down = null;
     addEventListener("pointerdown", (e) => { if (window.__down == null) window.__down = e.timeStamp; }, { capture: true, once: true });
     const P = document.getElementById("panel");
-    (function w() { const t = P.innerText; if (window.__down != null && /people comfortable/i.test(t) && /detailed reasons/i.test(t) && /\d+%|no score/i.test(t)) window.__seen = performance.now(); else requestAnimationFrame(w); })();
+    (function w() { const t = P.innerText; if (window.__down != null && /people comfortable/i.test(t) && /\d+%|no score/i.test(t) && P.querySelector("details.xing")) window.__seen = performance.now(); else requestAnimationFrame(w); })();
   });
   await page.mouse.click(pt.x, pt.y);
   await page.waitForFunction(() => window.__seen != null, null, { timeout: 15000 }).catch(() => {});

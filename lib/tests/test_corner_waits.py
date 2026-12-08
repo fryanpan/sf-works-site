@@ -97,10 +97,20 @@ class SignalWaits(unittest.TestCase):
         self.assertEqual(CW.block_width_ft("2", 2, ft=ft), (2 * 11 + 16, "lanes"))     # under 10 ft a lane
         self.assertEqual(CW.block_width_ft("3", 1, one_way=False, ft=ft), (11 + 16, "lanes"))   # two-way under 20 ft
         self.assertEqual(CW.block_width_ft("3", 1, one_way=True, ft=ft), (18.0, "row"))
-        # the widest arm, a divided street's carriageways added
+        # the widest arm
         w = {0: 30.0, 1: 24.0, 2: 26.0}.get
-        self.assertEqual(CW.street_width_ft([0, 1, 2], w, pairs={1: 2, 2: 1}), 50.0)
         self.assertEqual(CW.street_width_ft([0, 1], w), 30.0)
+
+    def test_divided_street_crossing_uses_its_widest_carriageway(self):
+        # a two-stage crossing, short side: the widest carriageway alone, no median and not both carriageways added
+        w = {0: 20.0, 1: 24.0, 2: 26.0}.get
+        self.assertEqual(CW.street_width_ft([0, 1, 2], w, pairs={1: 2, 2: 1}), 26.0)
+        # curb-widths.json gives some carriageways the median too (a one-lane carriageway of Geary at 74 ft): a
+        # divided carriageway is held to its lanes x 11 ft + 16 ft
+        ft = {"5": 74.0, "6": 30.0}
+        self.assertEqual(CW.block_width_ft("5", 1, one_way=True, ft=ft, divided=True), (27.0, "lanes"))
+        self.assertEqual(CW.block_width_ft("6", 2, one_way=True, ft=ft, divided=True), (30.0, "row"))
+        self.assertEqual(CW.block_width_ft("5", 1, one_way=True, ft=ft), (74.0, "row"))   # not divided: as filed
 
     def test_widths_file_holds_the_city(self):
         ft = CW.widths()

@@ -41,8 +41,10 @@ SIGNAL  Walkers go on the parallel green, as riders do, so crossing a street mea
   green, and the reverse), with no head start (HEAD_START_S = 0), so a walker and a rider moving the same way through
   a corner wait the same. A move crossing two streets waits once, the longer wait.
   W: data/extract/curb-widths/curb-widths.json (tools/street-safety/curb-widths.py: DataSF h8n7-e4ns right of way
-  less 4g86-grxu sidewalks, both 2014 surveys), the widest arm of each street at the corner, a divided street's two
-  carriageways added. A block with no width on file, or one under MIN_FT_PER_LANE a lane (or under MIN_TWO_WAY_FT on
+  less 4g86-grxu sidewalks, both 2014 surveys), the widest arm of each street at the corner. A divided street is a
+  two-stage crossing: its widest carriageway alone, the median left out, and a carriageway no wider than its lanes x
+  LANE_FT + PARK_FT, since the polygons give some carriageways part of the median [assumption — ours: the short
+  side; walkers there may in fact have to cross in one go]. A block with no width on file, or one under MIN_FT_PER_LANE a lane (or under MIN_TWO_WAY_FT on
   a two-way street), takes lanes x LANE_FT + PARK_FT, lib/calm.py's figure for a street with none.
   C: the cycle from Bryan's six timed crossings at three signals (calibrate()): each signal's cycle is the sum of its
   two crossings' observed walker intervals, and C their mean, 65.7 s. Every minimum crossing time is at or below
@@ -160,18 +162,25 @@ def widths():
     return _widths
 
 
-def block_width_ft(cnn, lanes, one_way=False, ft=None):
-    """(curb-to-curb feet, "row" or "lanes") for one block: its curb-widths figure, else lanes x 11 ft + 16 ft."""
+def block_width_ft(cnn, lanes, one_way=False, ft=None, divided=False):
+    """(curb-to-curb feet, "row" or "lanes") for one block: its curb-widths figure, else lanes x 11 ft + 16 ft. A
+    carriageway of a divided street (divided) takes no more than lanes x 11 ft + 16 ft, since the right-of-way
+    polygons give some carriageways part of the median (a one-lane carriageway of Geary Blvd files at 74 ft)."""
     w = (widths() if ft is None else ft).get(str(cnn))
     lanes = float(lanes or 0)
+    by_lanes = LANE_FT * lanes + PARK_FT
     if w is not None and w >= MIN_FT_PER_LANE * lanes and (one_way or w >= MIN_TWO_WAY_FT):
+        if divided and w > by_lanes:
+            return by_lanes, "lanes"
         return float(w), "row"
-    return LANE_FT * lanes + PARK_FT, "lanes"
+    return by_lanes, "lanes"
 
 
 def street_width_ft(legs, width_of, pairs=None):
     """The crossed street's width at a corner: legs are its blocks there, width_of(block) a block's feet. A divided
-    street's two carriageways (pairs: {block: other carriageway}) are one arm, their widths added; the widest arm."""
+    street's two carriageways (pairs: {block: other carriageway}) are one arm crossed in two stages, so the arm is its
+    widest carriageway alone, median left out (the short side, as Bryan's "conservatively short" asks); the widest
+    arm."""
     pairs = pairs or {}
     legs = sorted(legs)
     done, arms = set(), []
@@ -181,7 +190,7 @@ def street_width_ft(legs, width_of, pairs=None):
         q = next((q for q in legs if q != k and q not in done and (pairs.get(k) == q or pairs.get(q) == k)), None)
         arm = [k] + ([q] if q is not None else [])
         done.update(arm)
-        arms.append(sum(width_of(x) for x in arm))
+        arms.append(max(width_of(x) for x in arm))
     return max(arms) if arms else 0.0
 
 

@@ -514,7 +514,8 @@ def crossing_delays(net, S, cnet, mode):
     approach to the corner faces a stop sign), mot(block) (vehicles an hour, which says whether a stop's cross street
     is busy), and, where it has them, pairs (divided carriageways) and one_way(block), for the crossed street's width.
     At a signal the corner's major street is its widest (corner_waits.street_width_ft(): the widest arm of a street at
-    the corner, each block's curb-to-curb feet from corner_waits.block_width_ft()); the minor streets' green is SFMTA's
+    the corner, a divided street's widest carriageway alone, each block's curb-to-curb feet from
+    corner_waits.block_width_ft()); the minor streets' green is SFMTA's
     minimum for walking across it and the major street's the rest of the cycle (corner_waits.corner_timing()). A
     move crossing two streets waits once, the longer of the two waits.
     Biking: at a signal the rider waits for the green of the street ridden in on, so a rider and a walker going
@@ -541,7 +542,7 @@ def crossing_delays(net, S, cnet, mode):
 
     def width(k):
         if k not in block_ft:
-            block_ft[k] = CW.block_width_ft(B["cnn"][k], B["lanes"][k], one_way(k))[0]
+            block_ft[k] = CW.block_width_ft(B["cnn"][k], B["lanes"][k], one_way(k), divided=k in pairs)[0]
         return block_ft[k]
 
     def corner(p):

@@ -240,7 +240,7 @@ details.adv button { font: inherit; font-size: 12px; padding: 3px 8px; border: 1
 .cbar { display: none; }
 @media (max-width: 760px) {
   .cbar:not([hidden]) { position: fixed; top: 0; left: 0; right: 0; z-index: 8; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: 600 13px/1.2 system-ui, sans-serif; text-align: left; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .08); }
-  .cbar-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cbar-t { flex: 1; min-width: 0; max-height: 2.4em; overflow: hidden; overflow-wrap: anywhere; }   /* wraps to two lines, never cut off with an ellipsis */
   .cbar-c { flex: none; font-size: 12px; color: var(--muted); }
   .cbar[aria-expanded="true"] .cbar-c::after { content: " ▴"; }
   .cbar[aria-expanded="false"] .cbar-c::after { content: " ▾"; }
@@ -288,7 +288,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
         <button type="button" id="m-bike" aria-pressed="false">Biking</button>
       </div></div>
       <div class="dsel when"><span id="top-lab">Map Type</span><div class="seg" role="group" aria-labelledby="top-lab" id="top">
-        <button type="button" data-top="comfort" aria-pressed="true">Comfort Score</button>
+        <button type="button" data-top="comfort" aria-pressed="true" data-say="">Comfort Score</button>
         <button type="button" data-top="traffic" aria-pressed="false">Traffic</button>
         <button type="button" data-top="bci" aria-pressed="false" id="top-bci" hidden>BCI</button>
       </div></div>
@@ -343,7 +343,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     <li>Injuries: people walking (or biking, on the biking map) injured from 2021 to the newest police report, DataSF nwes-mmgh via the Street Safety map's reads. A green density shading under the streets at city zoom; from about zoom 15 each person is a ring over the map, filled for someone killed or severely injured.</li>
     <li>Comfort scores: the blocks and corners described above.</li>
     <li>Traffic and speed, in place of the comfort scores: the average hour's traffic for the time of day picked as a colour (darker is more cars) and its speed as the line's width. SFMTA Corridor Counts mean speed where counted, else estimated from the limit.</li>
-    <li>All-ages bike network: Class I paths, Class IV separated lanes and Slow Streets, from the bikeway data the scores use, drawn as two pink lines either side of the street.</li>
+    <li>All-ages bike network: Class I paths, Class IV separated lanes and Slow Streets, from the bikeway data the scores use, drawn as two dark navy lines either side of the street.</li>
     <li>Bike Comfort Index (the BCI map type, biking only): SFMTA and Toole Design's 2023 draft, 4 to 146, in the Street Safety map's five classes. Orange is 80 or under, darkest at the bottom; purple is over 80, darkest at the top; SFMTA's plan treats over 80 as comfortable for most riders.</li>
     <li>Map: on the biking map, streets, intersections, or both. The walking map draws intersections only.</li>
     <li>Advanced sets the dot size, how faint the dots are zoomed out, the zooms the fade runs between, the outline and the street width.</li>
@@ -436,12 +436,15 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   }
   function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }); }
 
+  // the all-ages bike network (bikeNetworkLayer()): line colour, line width and gap at zooms 11, 13, 15, 17
+  var FAC_C = "#1b2f5c", FAC_W = [1.8, 2.2, 2.6, 3.2], FAC_GAP = [2.4, 3.4, 7, 13];
+
   // The layers, in stacking order (the layer stack, below buildCtx()): ids are the URL's ctx keys, kept from the older list where the
   // layer is the same thing ("fac" is the bike network, "vph" the traffic view) so old links and the story still work.
   var CTX = [
     { id: "hin", label: "High Injury Network, 2024", mk: '<span class="mk sw" style="background:#31a354;opacity:0.7;height:9px"></span>' },
     { id: "inj", label: "Injuries to people walking", mk: '<span class="mk sw" style="background:linear-gradient(90deg,#c7e9c0,#74c476,#00441b);height:9px"></span>' },
-    { id: "fac", label: "All-ages bike network", bike: true, sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid #ff8ab7;border-bottom:2px solid #ff8ab7"></span>' },
+    { id: "fac", label: "All-ages bike network", bike: true, sub: "Paths, separated lanes and Slow Streets", mk: '<span class="mk" style="display:inline-block;width:22px;height:8px;border-top:2px solid ' + FAC_C + ';border-bottom:2px solid ' + FAC_C + '"></span>' },
   ];
   // What sits on top of the HIN and injuries, the Map Type (Bryan, 2026-12-06: '"Map Type" And then "Comfort Score" or
   // "Traffic Volume & Speed". And then on layers, offer HIN or Injuries'): the comfort scores or traffic and speed. An
@@ -540,13 +543,21 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function todPick(l) { var i = l.indexOf(", "); return i < 0 ? l : l.slice(0, i) + " (" + l.slice(i + 2) + ")"; }
   // what the menu shows, inside its Weekday or Weekend group: a weekday period without the word, "PM peak (3:30–6:30
   // pm)", so each fits the column on one line; a weekend one keeps it, so its night never reads as a weekday's.
-  // The option's text stays whole for the phone's control bar.
+  // The phone's control bar takes todBar()'s shorter words.
   function todShort(l) { var t = todPick(l).replace(/^Weekday (\w)/, function (_, c) { return c.toUpperCase(); }); return t.replace(/^Weekend daytime/, "Weekend day").replace(/ to /, "–"); }
+  // the phone's control bar's words (compactControls()), short enough that the bar fits a 390 px phone (Bryan,
+  // 2026-12-07: "Make this all fit on a phone better please"): "Weekend night, 10 pm to 7 am" -> "Wknd night 10p–7a"
+  function todBar(l) {
+    var i = l.indexOf(", "), name = i < 0 ? l : l.slice(0, i), hrs = i < 0 ? "" : l.slice(i + 2);
+    name = name.replace(/^Weekday /, "Wkdy ").replace(/^Weekend daytime/, "Wknd day").replace(/^Weekend /, "Wknd ");
+    hrs = hrs.replace(/ (am|pm)/g, function (_, x) { return x[0]; }).replace(/ to /, "–");
+    return hrs ? name + " " + hrs : name;
+  }
   function todOptions(P) {
     var g = {};
     P.forEach(function (p) { var k = /^Weekend/.test(p.label) ? "Weekend" : "Weekday"; (g[k] = g[k] || []).push(p); });
     return Object.keys(g).map(function (k) {
-      return '<optgroup label="' + k + '">' + g[k].map(function (p) { return '<option value="' + esc(p.id) + '" label="' + esc(todShort(p.label)) + '">' + esc(todPick(p.label)) + "</option>"; }).join("") + "</optgroup>";
+      return '<optgroup label="' + k + '">' + g[k].map(function (p) { return '<option value="' + esc(p.id) + '" label="' + esc(todShort(p.label)) + '" data-say="' + esc(todBar(p.label)) + '">' + esc(todPick(p.label)) + "</option>"; }).join("") + "</optgroup>";
     }).join("");
   }
   function todLabel() { var p = (D.meta.periods || []).filter(function (x) { return x.id === tod; })[0]; return p ? p.label : ""; }
@@ -750,7 +761,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     injuryMode();
     CTX.forEach(function (c) { if (c.bike) document.getElementById("lb-" + c.id).style.display = m === "bike" ? "" : "none"; });
     map.setLayoutProperty("bci", "visibility", m === "bike" && topLay === "bci" ? "visible" : "none");
-    if (map.getLayer("fac")) map.setLayoutProperty("fac", "visibility", m === "bike" && document.getElementById("cx-fac").checked ? "visible" : "none");
+    ["fac-halo", "fac"].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", m === "bike" && document.getElementById("cx-fac").checked ? "visible" : "none"); });
     applyCornerStyle();
     if (map.getLayer("moves")) map.setPaintProperty("moves", "line-color", movesColor());
     applyLevel();
@@ -1278,11 +1289,16 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     document.getElementById("tspd").innerHTML = SPEED_LABELS.map(function (l, k) { return '<span><b><i style="height:' + SPEED_W[15][k] + 'px"></i></b>' + esc(l) + "</span>"; }).join("");
   }
   function bikeNetworkLayer() {
-    // One colour (Observable 10's pink, not a comfort colour), drawn as a gap line so the comfort colour shows inside.
-    map.addLayer({ id: "fac", type: "line", source: "fac", filter: ["any", ["==", ["get", "f"], 0], ["==", ["get", "f"], 1], ["==", ["get", "sl"], 1]],
-      layout: { visibility: "none", "line-join": "round" }, paint: { "line-color": "#ff8ab7",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 15, 1.8, 17, 2.4],
-        "line-gap-width": ["interpolate", ["linear"], ["zoom"], 11, 1.8, 13, 3, 15, 7, 17, 13] } });
+    // A deep navy (not a comfort colour, not red), drawn as a gap line so the comfort colour shows inside, with a thin
+    // white halo outside the two lines so they stand clear of the streets beside them. Bryan, 2026-12-07: "All ages
+    // bike network is almost impossible to see" (the old thin pink lines at city zoom). All three use the same zoom stops,
+    // so the halo's gap is exactly the lines' gap plus both lines' widths.
+    var Z = [11, 13, 15, 17], W = FAC_W, G = FAC_GAP, filter = ["any", ["==", ["get", "f"], 0], ["==", ["get", "f"], 1], ["==", ["get", "sl"], 1]];
+    var ramp = function (v) { return Z.reduce(function (e, z, k) { return e.concat([z, v[k]]); }, ["interpolate", ["linear"], ["zoom"]]); };
+    map.addLayer({ id: "fac-halo", type: "line", source: "fac", filter: filter, layout: { visibility: "none", "line-join": "round" }, paint: {
+      "line-color": "#ffffff", "line-opacity": 0.9, "line-width": 1.2, "line-gap-width": ramp(G.map(function (g, k) { return g + 2 * W[k]; })) } });
+    map.addLayer({ id: "fac", type: "line", source: "fac", filter: filter, layout: { visibility: "none", "line-join": "round" }, paint: {
+      "line-color": FAC_C, "line-width": ramp(W), "line-gap-width": ramp(G) } });
   }
   var INJ = null, injCount = {};
   function injuryLayers(inj) {
@@ -1353,7 +1369,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       // orange and purple nor traffic's blue uses.
       // The story draws it thicker, since it is the one thing a step points at (Bryan, 2026-12-07: the HIN is hard to see).
       var HIN_W = STORY ? [11, 4, 13, 7, 14, 10, 15, 14, 17, 18] : [11, 2.6, 13, 4.4, 14, 7, 15, 11, 17, 15], HIN_C = "#31a354";
-      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": HIN_C, "line-opacity": 0.7, "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W) } }, map.getLayer("fac") ? "fac" : "corners");
+      map.addLayer({ id: "hin", type: "line", source: "hin", layout: { visibility: "none", "line-cap": "round", "line-join": "round" }, paint: { "line-color": HIN_C, "line-opacity": 0.7, "line-width": ["interpolate", ["linear"], ["zoom"]].concat(HIN_W) } }, map.getLayer("fac-halo") ? "fac-halo" : "corners");
       map.addLayer({ id: "sig", type: "circle", source: "sig", layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 3, 15, 8, 17, 11], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111", "circle-stroke-width": 1.8 } }, "pick-pt");
       injuryLayers(inj);
       return x;
@@ -1370,7 +1386,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     if (id === "bci") return on ? setTop("bci") : null;
     if (id === "cmf") return;
     if (id === "vph") return on ? setTop("traffic") : null;
-    if (id === "fac") return vis("fac", on && mode === "bike");
+    if (id === "fac") { vis("fac-halo", on && mode === "bike"); return vis("fac", on && mode === "bike"); }
     loadCtx().then(function () { vis(id, on); if (id === "inj") { vis("inj-heat", on); vis("inj-halo", on); } });
   }
 
@@ -1987,7 +2003,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var parts = [];
     ctl.querySelectorAll('button[aria-pressed="true"], select, [data-say]:not(option)').forEach(function (el) {
       if (!el.getClientRects().length) return;   // a picker the build hides
-      var t = el.dataset.say != null ? el.dataset.say : el.tagName === "SELECT" ? (el.options[el.selectedIndex] || {}).text : el.textContent;
+      var o = el.tagName === "SELECT" ? el.options[el.selectedIndex] || {} : null;
+      var t = el.dataset.say != null ? el.dataset.say : o ? (o.dataset && o.dataset.say != null ? o.dataset.say : o.text) : el.textContent;
       if (t && t.trim()) parts.push(t.trim());
     });
     txt.textContent = parts.join(" · ");

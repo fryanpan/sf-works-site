@@ -549,7 +549,7 @@ async function modesRepaint(browser, prof, path) {
 }
 
 // the compact control bar: hidden until the page scrolls past the controls, then names the choices; a tap opens them
-async function controlBar(browser, prof, path, query, picks) {
+async function controlBar(browser, prof, path, query, picks, fits) {
   const page = await browser.newPage(prof.ctx);
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(BASE + path + "/" + query);
@@ -565,8 +565,19 @@ async function controlBar(browser, prof, path, query, picks) {
     check(bar && bar.top === 0 && bar.h <= 44, `${prof.label} ${path}: scrolled down, a short bar sits at the top (${JSON.stringify(bar)})`);
     // only the choices on show: a pressed switch hidden in this mode (biking's Streets/Intersections/Both on the walking
     // map) isn't one the bar names
-    const want = await page.$$eval(picks.join(","), (els) => els.filter((e) => e.offsetParent !== null || e.tagName === "SELECT").map((e) => e.tagName === "SELECT" ? e.options[e.selectedIndex].text : e.textContent.trim()));
+    // an element or option with data-say gives the bar its own short words ("" leaves it out)
+    const want = await page.$$eval(picks.join(","), (els) => els.filter((e) => e.offsetParent !== null || e.tagName === "SELECT").map((e) => {
+      const o = e.tagName === "SELECT" ? e.options[e.selectedIndex] : null;
+      return e.dataset.say != null ? e.dataset.say : o ? (o.dataset.say != null ? o.dataset.say : o.text) : e.textContent.trim();
+    }).filter(Boolean));
     for (const w of want) check(bar && bar.text.includes(w), `${prof.label} ${path}: the bar names "${w}" (${bar && bar.text})`);
+    // Bryan, 2026-12-07, on the comfort map's bar at phone width: "Make this all fit on a phone better please". The words
+    // fit in at most two lines with nothing cut off or spilling past the bar.
+    const fit = fits && await page.$eval("#cbar-t", (t) => {
+      const lh = parseFloat(getComputedStyle(t).lineHeight) || 15.6, cs = getComputedStyle(t);
+      return { w: t.clientWidth, sw: t.scrollWidth, h: t.clientHeight, sh: t.scrollHeight, lines: Math.round(t.scrollHeight / lh), ellipsis: cs.textOverflow === "ellipsis" && cs.whiteSpace === "nowrap", vw: innerWidth };
+    });
+    if (fits) check(fit.sw <= fit.w + 1 && fit.sh <= fit.h + 1 && fit.lines <= 2 && !fit.ellipsis, `${prof.label} ${path}: the bar's words fit at ${fit.vw} px wide in at most two lines, none cut off (${JSON.stringify(fit)})`);
     await page.tap("#cbar");
     await settle(page, 300);
     const ctl = await page.$eval("#ctl", (c) => { const r = c.getBoundingClientRect(); return { top: Math.round(r.top), h: r.height }; });
@@ -718,6 +729,8 @@ async function safetyChartPick(browser, prof) {
 
 const ONLY_SAFETY = process.argv.includes("--street-safety");
 if (ONLY_SAFETY) process.argv.splice(process.argv.indexOf("--street-safety"), 1);
+// the comfort map at its longest bar: biking, the traffic view (named, unlike the default comfort score), the longest time
+const COMFORT_BAR_Q = "?mode=bike&top=traffic&t=pm";
 const ONLY_COMFORT = process.argv.includes("--comfort"); // the comfort map's checks alone
 if (ONLY_COMFORT) process.argv.splice(process.argv.indexOf("--comfort"), 1);
 const ONLY_TITLES = process.argv.includes("--map-titles"); // the map title and Reset checks alone, in Chromium
@@ -1199,6 +1212,7 @@ for (const name of which) {
   if (ONLY_TITLES) { await mapTitles(browser); await browser.close(); continue; }
   if (ONLY_COMFORT) {
     await panelFills(browser, prof, comfort.path, "?mode=bike");
+    await controlBar(browser, prof, comfort.path, COMFORT_BAR_Q, ['.seg button[aria-pressed="true"]', "#tod"], true);
     await comfortLayers(browser, prof);
     await comfortWalkCorners(browser, prof);
     await comfortScale(browser, prof);
@@ -1224,7 +1238,7 @@ for (const name of which) {
   await modesRepaint(browser, prof, cm.path);
   await panelFills(browser, prof, comfort.path, "?mode=bike");
   await controlBar(browser, prof, cm.path, "?kind=grocery", ["#kind", "#where"]);
-  await controlBar(browser, prof, comfort.path, "", ['.seg button[aria-pressed="true"]', "#tod"]);
+  await controlBar(browser, prof, comfort.path, COMFORT_BAR_Q, ['.seg button[aria-pressed="true"]', "#tod"], true);
   await periodHours(browser, prof);
   await comfortLayers(browser, prof);
   if (!prof.touch) for (const p of [safety.path, comfort.path]) await wheelZooms(browser, prof, p);

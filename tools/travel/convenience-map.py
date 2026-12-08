@@ -59,7 +59,7 @@ WALK and BIKE (--routes)  On residents-travel.py's turn-aware Street Roles graph
     walk_c   the shortest walk using only blocks and crossings at least COMFORT_PCT% of people are comfortable
              on; null where no such route exists within LIMIT_MIN.
     bike     the shortest legal ride at RIDE_MPH (10 mph) on the flat, slowed and sped by hills, any street, plus
-             BIKE_START_MIN and BIKE_LOCK_MIN (added in the build). Walks and rides wait at signals and stop signs
+             BIKE_START_MIN (added in the build). Walks and rides wait at signals and stop signs
              (CORNER_WAITS).
     bike_c   the fastest ride using only blocks and moves at least COMFORT_PCT% of riders are comfortable on.
     tiers    walk and bike again at each of TIERS (10% to 90%), each its own search (tiers.json); walk_c and bike_c
@@ -201,24 +201,14 @@ CAR_EDGE_SNAP = True
 # the corner waits in (tools/travel/bike-start-fit.py, the 150 A8 training trips, 2026-12-07): 0.41, from 0.78 on
 # flat rides with no waits.
 BIKE_START_MIN = 0.41
-# Locking and unlocking the bike, on top of every ride (Bryan, 2026-12-07, asking why the map leans to the bike):
-# Google's bike times, which BIKE_START_MIN is fit to, stop at the address and leave the lock out. 1.5 minutes is our
-# assumption: we hold no published measure of the time to fetch, unlock and lock a bike [assumption — ours].
-BIKE_LOCK_MIN = 1.5
-# Waiting at corners (Bryan, 2026-12-07): each corner a walk or ride passes adds a wait by its control.
-#   Signal: the HCM uniform delay, d = 0.5 C (1 - g/C)^2 / (1 - min(1, X) g/C) (Highway Capacity Manual 6th ed.,
-#   Chapter 19, eq. 19-20 [model knowledge — verify]), at low volume (X near 0) 0.5 C (1 - g/C)^2. SF's timing cards
-#   are by records request only (lib/signal_comfort.py), so C = SIGNAL_CYCLE_S and the green share is SIGNAL_GC_MAIN
-#   riding or walking along the corner's busier street, SIGNAL_GC_MINOR along the other [assumption — ours]. A walk
-#   that crosses at a signal waits for the phase of the street it walks beside.
-#   Stop sign: BIKE_STOP_S where the rider's own approach is stopped [assumption — ours]; a walker crossing at a stop
-#   sign has the right of way, WALK_STOP_S. No wait at an uncontrolled corner. The car's minutes are fit to Google's
-#   traffic-aware drives and take no wait here.
-SIGNAL_CYCLE_S = 75.0
-SIGNAL_GC_MAIN = 0.5
-SIGNAL_GC_MINOR = 0.4
-BIKE_STOP_S = 5.0
-WALK_STOP_S = 0.0
+# No lock-up minutes on a ride (Bryan, 2026-12-08, reversing the 7 December setting: "Drop this -- it's a hidden
+# thing that makes a big difference and isn't necessarily founded"). A ride's minutes are its riding time and
+# BIKE_START_MIN only.
+# Waiting at corners (Bryan, 2026-12-08): a corner adds wait time only, never a comfort share. lib/corner_waits.py is
+# the one rule both graphs use: at a signal the HCM delay on the cycle and greens fit to Bryan's six timed crossings,
+# walkers on the parallel green; at a stop sign STOP_S only where the cross street carries 300 vehicles an hour or
+# more; nothing at an uncontrolled corner. The car's minutes are fit to Google's traffic-aware drives and take no wait
+# here.
 CORNER_WAITS = True
 # Hills (Bryan, 2026-12-06: "Bike routes should consider slope both up and down and that should change speed"): each
 # block is ridden at lib/bike_grade.py's speed for its grade, piece by piece and in its direction of travel, from
@@ -262,17 +252,10 @@ PARKING = "zone"          # "zone": each end's TERMINAL; "flat": CAR_ACCESS_MIN
 # store and back out ... So can we add back in standard parking time for grocery store").
 NO_PARKING = {"elementary", "middle", "high"}
 
-# Biking across a signal: no barrier on this map (Bryan, 2026-12-03, "Let signals pass"). MTI Report
-# 11-19 (Mekuria, Furth & Nixon 2012, p. 27) finds signalized crossings "do not usually present a barrier to cycling",
-# so a through move across a signal takes the block's own level, not comfort.py's signal corner level. Lefts keep
-# their Bike ISI left-turn share (lib/bike_turns.py), walking keeps every crossing, and lib/comfort.py and How
-# Residents Travel are unchanged.
-BIKE_SIGNALS_PASS = True
-
-
-class SignalsPass:
-    """comfort.load()'s network for the bike graph, except that a crossing whose control is a signal sets no share,
-    as a stop on every approach already does in residents-travel.crossing_shares(). Everything else is the network's."""
+class BikeShares:
+    """comfort.load()'s network for the bike graph, with each block's share from low_stress_score() (neighborways and
+    car-free blocks with traffic ride as Slow Streets). Everything else is the network's. Corners set no share (Bryan,
+    2026-12-08), so nothing here touches a crossing."""
 
     def __init__(self, cnet):
         self._cnet = cnet
@@ -280,39 +263,10 @@ class SignalsPass:
     def __getattr__(self, name):
         return getattr(self._cnet, name)
 
-    def crossing(self, mode, j, p, g):
-        out = self._cnet.crossing(mode, j, p, g)
-        if mode == "bike" and out.get("control") == "signal":
-            return dict(out, share=None, signal_passed=out.get("share"))
-        if mode == "bike" and BIKE_T_PRIORITY and terminating_leg(self._cnet, j, p, g):
-            return dict(out, share=None, t_priority=out.get("share"))
-        return out
-
     def score(self, i, mode):
-        """The network's share, but a block LOW_STRESS_BLOCKS retypes rides as a Slow Street (and every Slow Street
-        direction takes at least SLOW_STREET_BIKE_FLOOR when that is set)."""
         if mode != "bike":
             return self._cnet.score(i, mode)
         return low_stress_score(self._cnet, i)
-
-
-# Riding along the through street of a T past the street that ends there (Elgin Park at Duboce Ave): California
-# Vehicle Code 21800(b)(1) has the driver on the terminating street yield to traffic on the continuing street, so the
-# through rider crosses nothing and the move sets no share, as a stop sign on the side street already does
-# (residents-travel.py crossing_shares()) [model knowledge — verify the section's wording]. The audit found such moves
-# scored as an uncontrolled crossing: Duboce Ave past Elgin Park at 13%.
-BIKE_T_PRIORITY = True
-
-
-def terminating_leg(cnet, j, p, g):
-    """True when corner p is a T (three ridden or driven legs), the move arrives on block j of the continuing street,
-    and g is the one leg of the other street, which ends at p."""
-    legs = [k for k in cnet.at[p] if not cnet.walk_role[k]]
-    if len(legs) != 3 or len(g) != 1 or g[0] not in legs:
-        return False
-    B = cnet.B
-    rest = [k for k in legs if k != g[0]]
-    return j in rest and B["name"][rest[0]] == B["name"][rest[1]] != B["name"][g[0]]
 
 
 # LOW-STRESS STREETS FOR BIKES. Two kinds of block the city runs as low-traffic bike streets that the bikeway rows
@@ -425,7 +379,7 @@ WALK_EDGE_SNAP = True
 
 
 class TodaysContraflow:
-    """A network (comfort.load()'s or SignalsPass) whose bikeways, which residents-travel.py wrong_way() alone reads
+    """A network (comfort.load()'s or BikeShares) whose bikeways, which residents-travel.py wrong_way() alone reads
     through this object, are today's; every score is still the wrapped network's (--scenario, comfort_nets())."""
 
     def __init__(self, cnet, bikeways):
@@ -552,17 +506,18 @@ def with_hills(bike, S):
     return bike
 
 
-def signal_delay_s(gc, cycle_s=None):
-    """HCM uniform delay at low volume, seconds: 0.5 C (1 - g/C)^2 (CORNER_WAITS)."""
-    c = SIGNAL_CYCLE_S if cycle_s is None else cycle_s
-    return 0.5 * c * (1.0 - gc) ** 2
-
-
 def crossing_delays(net, S, cnet, mode):
-    """Per edge of net, the seconds waited at the corner it passes (CORNER_WAITS): 0 on an edge leaving a start corner
-    and at an uncontrolled corner. cnet carries signal (corner set), stopped ({(block, corner)}: the block's approach
-    to the corner faces a stop sign) and mot(block) (vehicles an hour, which picks the corner's busier street)."""
+    """Per edge of net, the seconds waited at the corner it passes (lib/corner_waits.py): 0 on an edge leaving a start
+    corner and at an uncontrolled corner. cnet carries signal (corner set), stopped ({(block, corner)}: the block's
+    approach to the corner faces a stop sign) and mot(block) (vehicles an hour, which picks the corner's busier street
+    and says whether a stop's cross street is busy).
+    Biking: at a signal the rider waits for the green of the street ridden in on; at a stop, only where the rider's own
+    approach is stopped and the busiest other street at the corner carries corner_waits.STOP_MIN_VPH or more.
+    Walking: straight on, the walk crosses the side street beside its own; turning, it crosses its own street beside
+    the one it turns onto; a walk round its own corner crosses nothing. At a signal the walker waits for the green of
+    the street walked beside; at a stop, only where the street crossed is stopped there and busy enough."""
     import numpy as np
+    from lib import corner_waits as CW
     B = S["blocks"]
     at = collections.defaultdict(list)
     for i in range(len(B["name"])):
@@ -575,28 +530,33 @@ def crossing_delays(net, S, cnet, mode):
             legs = at.get(p) or []
             main_name[p] = B["name"][max(legs, key=lambda k: (cnet.mot(k), -k))] if legs else None
         return main_name[p]
-    sig_main, sig_minor = signal_delay_s(SIGNAL_GC_MAIN), signal_delay_s(SIGNAL_GC_MINOR)
+
+    def street_vph(p, keep):
+        """The busiest leg at corner p among those keep(leg) picks, vehicles an hour (0 with none)."""
+        return max([cnet.mot(k) for k in at.get(p) or [] if keep(k)], default=0.0)
+    waits = {m: (CW.wait_s(m, "signal", True), CW.wait_s(m, "signal", False)) for m in ("walk", "bike")}
     out = np.zeros(len(net.src))
     for e in np.nonzero(net.src >= net.nn)[0].tolist():
         v, w = int(net.src[e]), int(net.dst[e])
         p = int(net.arrive[v])
         i, sd = net.block_of(v)
         k, td = net.block_of(w)
-        same_corner = net.sides and net.wedge[(i, p, sd)] == net.wedge[(k, p, td)]
+        if mode == "bike":
+            along = B["name"][i]
+            if p in cnet.signal:
+                out[e] = waits["bike"][0 if along == main(p) else 1]
+            elif (i, p) in cnet.stopped:
+                out[e] = CW.stop_wait_s(street_vph(p, lambda x: B["name"][x] != along))
+            continue
+        if net.sides and net.wedge[(i, p, sd)] == net.wedge[(k, p, td)]:
+            continue   # a walk round its own corner crosses nothing
+        straight = B["name"][k] == B["name"][i]
+        along = B["name"][i] if straight else B["name"][k]
+        crossed = (lambda x: B["name"][x] != along) if straight else (lambda x: B["name"][x] == B["name"][i])
         if p in cnet.signal:
-            if mode == "bike":
-                along = B["name"][i]
-            elif same_corner:
-                continue   # a walk round its own corner crosses nothing
-            else:
-                # straight on, the walk crosses the side street beside its own; turning, it crosses its own street
-                # beside the one it turns onto
-                along = B["name"][i] if B["name"][k] == B["name"][i] else B["name"][k]
-            out[e] = sig_main if along == main(p) else sig_minor
-        elif mode == "bike" and (i, p) in cnet.stopped:
-            out[e] = BIKE_STOP_S
-        elif mode != "bike" and WALK_STOP_S and not same_corner and (i, p) in cnet.stopped:
-            out[e] = WALK_STOP_S
+            out[e] = waits["walk"][0 if along == main(p) else 1]
+        elif any((x, p) in cnet.stopped for x in at.get(p) or [] if crossed(x)):
+            out[e] = CW.stop_wait_s(street_vph(p, crossed))
     return out
 
 
@@ -611,25 +571,24 @@ def with_waits(net, S, cnet, mode):
 
 def corner_waits_params():
     """The corner-wait rule as the routing steps record it (None with CORNER_WAITS off)."""
-    return None if not CORNER_WAITS else {"cycle_s": SIGNAL_CYCLE_S, "gc_main": SIGNAL_GC_MAIN,
-                                          "gc_minor": SIGNAL_GC_MINOR, "bike_stop_s": BIKE_STOP_S,
-                                          "walk_stop_s": WALK_STOP_S}
+    from lib import corner_waits as CW
+    return CW.params() if CORNER_WAITS else None
 
 
 def comfort_nets(RT, S, cnet):
-    """{"walk": Net, "bike": Net} on residents-travel.py's graph, the bike one with BIKE_SIGNALS_PASS applied and timed
-    on the hills (with_hills()), and with --older the walk one with OlderWalk's two rules; both wait at each corner
+    """{"walk": Net, "bike": Net} on residents-travel.py's graph, the bike one scored by BikeShares and timed
+    on the hills (with_hills()), and with --older the walk one with OlderWalk's steep rule; both wait at each corner
     by its control (with_waits())."""
     if AA:   # --profile all-ages (lib/all_ages.py)
         from lib import all_ages
-        n = all_ages.nets(RT, S, cnet, AA, ROOT, SignalsPass if BIKE_SIGNALS_PASS else None)
+        n = all_ages.nets(RT, S, cnet, AA, ROOT, BikeShares)
         return dict(n, walk=with_waits(n["walk"], S, cnet, "walk"),
                     bike=with_waits(with_hills(n["bike"], S), S, cnet, "bike"))
-    bike = SignalsPass(cnet) if BIKE_SIGNALS_PASS else cnet
+    bike = BikeShares(cnet)
     if SCENARIO is not None and getattr(cnet, "base", None) is not None:
         # which way a one-way block may be ridden (residents-travel.py wrong_way()) stays today's: with_changes()
         # rewrites a separated block's facility miles, which would add or drop contraflow riding the scenario never
-        # asked for; the comfort shares still read the changed miles (SignalsPass passes scoring to cnet)
+        # asked for; the comfort shares still read the changed miles (BikeShares passes scoring to cnet)
         bike = TodaysContraflow(bike, cnet.base.bikeways)
     walk = OlderWalk(cnet) if OLDER else cnet
     return {"walk": with_waits(RT.Net(S, walk, "walk"), S, cnet, "walk"),
@@ -647,14 +606,8 @@ def comfort_nets(RT, S, cnet):
 #           surface that isn't a ramp is held to 1:20 (403.3). PROWAG (2023) R302.4.1's exception lets a sidewalk
 #           follow a steeper street, so the street's grade is the sidewalk's. Stairways (Street Roles' walk role) fall
 #           under the same test; nearly all are far over it.
-#   SIGNAL  a signalized crossing a walker at OLDER_FPS can't finish, leaving the curb at the start of the walk, in
-#           the walk plus clearance time is not comfortable. 2.8 ft/s is the California MUTCD's value "where older or
-#           disabled pedestrians routinely use the crosswalk" (2014 Rev 7 4E.06 para 10a; 2026 4I.06 para 10a). The
-#           signal is taken as timed to the federal MUTCD's 3.5 ft/s clearance (4E.06 para 7) after a WALK_S walk, or
-#           longer where walk plus clearance must let a 3 ft/s walker cross from 6 ft behind the curb (para 14).
-#           SFMTA has moved signals to 3.0 ft/s clearance since 2018, "gradually over the next 10 years", and no list
-#           says which; at 3.0 ft/s a 2.8 ft/s walker finishes any street under about 290 ft, so this rule bites only
-#           at signals still on 3.5 [inference — mine]. OLDER_TIMING_FPS sets it.
+#   (The SIGNAL rule, a signalized crossing an older walker can't finish in time, went with the corner comfort
+#   models on 2026-12-08; a corner adds only its wait.)
 # Left out, for want of a published number: a stricter comfort bar and a shorter longest walk. Walking time stays at
 # WALK_FPM, so the view times a slow walker's trip as a typical walker's.
 OLDER = False
@@ -662,28 +615,15 @@ AA = None   # --profile all-ages: the group's settings (lib/all_ages.py setup())
 OLDER_OUT = ROOT / "out" / "convenience-map-older"
 GRADES = ROOT / "data/street-grades/grades.json"
 OLDER_GRADE_MAX_PCT = 8.33     # ADA 2010 405.2, 1:12
-OLDER_FPS = 2.8                # CA MUTCD 4E.06 para 10a
-OLDER_TIMING_FPS = 3.5         # federal MUTCD 2009 4E.06 para 7 (environment OLDER_TIMING_FPS for 3.0)
-OLDER_TOTAL_FPS, OLDER_BEHIND_FT = 3.0, 6.0   # MUTCD 2009 4E.06 para 14
 # the files --older reads from the main run unchanged (no walk_c in them, or none the comparison reads: assigned.json
 # times the assigned elementary and middle school, a side figure older_compare() leaves out, and its rerun needs r5py)
 OLDER_SHARED = ["transit.json", "transit-only.json", "regional-work.json", "high-schools.json", "assigned-schools.json",
                 "extra-places.json", "paths.json", "work-outside.json", "assigned.json", "muni-adjust.json"]
 
 
-def older_signal_ok(width_ft, walk_s=None):
-    """Whether a walker at OLDER_FPS who leaves the curb at the start of the walk crosses width_ft before the
-    clearance ends (the --older SIGNAL rule)."""
-    import signal_comfort
-    walk_s = signal_comfort.WALK_S if walk_s is None else walk_s
-    total = max(walk_s + width_ft / OLDER_TIMING_FPS, (width_ft + OLDER_BEHIND_FT) / OLDER_TOTAL_FPS)
-    return width_ft / OLDER_FPS <= total
-
-
 class OlderWalk:
-    """comfort.load()'s network for the walk graph under --older: a block steeper than OLDER_GRADE_MAX_PCT and a
-    signalized crossing older_signal_ok() fails both score 0, so walk_c can't use them. Walking time is unchanged, and
-    so is the walk (any street) figure, which reads no share."""
+    """comfort.load()'s network for the walk graph under --older: a block steeper than OLDER_GRADE_MAX_PCT scores 0,
+    so walk_c can't use it. Walking time is unchanged, and so is the walk (any street) figure, which reads no share."""
 
     def __init__(self, cnet):
         self._cnet = cnet
@@ -693,7 +633,6 @@ class OlderWalk:
         if miss:
             sys.exit("CHECK FAILED: %d blocks have no grade in %s (%s ...)" % (len(miss), GRADES, miss[:3]))
         self.steep = [g[str(c)][1] > OLDER_GRADE_MAX_PCT for c in cnn]
-        self.failed_signals = set()
 
     def __getattr__(self, name):
         return getattr(self._cnet, name)
@@ -702,20 +641,11 @@ class OlderWalk:
         s = self._cnet.score(i, mode)
         return 0.0 if mode == "walk" and s is not None and self.steep[i] else s
 
-    def crossing(self, mode, j, p, g):
-        out = self._cnet.crossing(mode, j, p, g)
-        if mode == "walk" and out.get("control") == "signal" and out.get("share") is not None \
-                and out.get("width_ft") and not older_signal_ok(out["width_ft"]):
-            self.failed_signals.add((p, tuple(g)))
-            return dict(out, share=0.0, older_signal_fail=True)
-        return out
-
 
 def older_setup():
     """--older: every output path under OUT moves to OLDER_OUT, and OLDER_SHARED are linked from the main run."""
-    global OUT, OLDER, OLDER_TIMING_FPS
+    global OUT, OLDER
     OLDER = True
-    OLDER_TIMING_FPS = float(os.environ.get("OLDER_TIMING_FPS") or OLDER_TIMING_FPS)
     old = OUT
     for k, v in list(globals().items()):
         if isinstance(v, pathlib.Path) and v.parent == old:
@@ -870,7 +800,7 @@ def older_compare():
         sys.exit("CHECK FAILED: the two map.json files list different blocks")
     b = len(main_d["modes"])
     pop = main_d["pop"]
-    out = {"params": {"grade_max_pct": OLDER_GRADE_MAX_PCT, "older_fps": OLDER_FPS, "timing_fps": OLDER_TIMING_FPS,
+    out = {"params": {"grade_max_pct": OLDER_GRADE_MAX_PCT,
                       "competitive": COMPETITIVE, "comfort_pct": COMFORT_PCT}, "kinds": {}}
     for ki, (k, label) in enumerate(KINDS):
         if k in SPREAD:
@@ -1253,7 +1183,7 @@ LEVEL_KEY = "%s@level"   # run_variants()' key for a variant's route levels
 # low-stress route only if it is no more than 25% longer than the shortest path. Length here is the routing cost, as
 # MOST_CAP's is: feet, the bike's scaled by each block's hill factor, plus each corner's wait as the feet the mode
 # covers in that time; minutes are that cost over one flat speed, so the ratio of minutes is the ratio of cost. The
-# lock-up and start minutes (BIKE_START_MIN, BIKE_LOCK_MIN) are added at build, after this, so they don't dilute it.
+# start minutes (BIKE_START_MIN) are added at build, after this, so they don't dilute it.
 # The shortest route is to the same place the tier's route reaches: for a trip to the nearest place of a kind, each
 # tier's search also returns the source corner its route ends at (path_roots()), and a route over the cap against
 # the nearest place is checked again against an any-street search to its own place (run_variants() places,
@@ -3719,7 +3649,7 @@ BIKE_KEY = re.compile(r"^bike(_c|_t\d+)?$")
 
 
 def bike_start(d):
-    """d (routes.json, tiers.json, high.json, nth.json or assigned.json) with BIKE_START_MIN and BIKE_LOCK_MIN added to
+    """d (routes.json, tiers.json, high.json, nth.json or assigned.json) with BIKE_START_MIN added to
     every ride's minutes, in place: the lists and numbers under a key named bike, bike_c or bike_t<tier>, anywhere in d. nth.json's
     "d" (place indexes) and "params" are left alone; a 0 (a trip to one's own corner) and a null stay as they are, and a
     ride pushed past LIMIT_MIN becomes null, as one the search didn't list."""
@@ -3727,7 +3657,7 @@ def bike_start(d):
         if isinstance(x, list):
             return [add(v) for v in x]
         if isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0:
-            v = round(x + BIKE_START_MIN + BIKE_LOCK_MIN, 1)
+            v = round(x + BIKE_START_MIN, 1)
             return v if v <= LIMIT_MIN else None
         return x
 
@@ -3748,15 +3678,6 @@ def bike_start(d):
 
 
 REGIONAL_BIKE = ("bike", "bike_c", "bike_transit", "bike_transit_c", "bike_transit_bike", "bike_transit_bike_c")
-
-
-def regional_lock(RW):
-    """regional-work.json with BIKE_LOCK_MIN on every R5 ride and bike + transit trip (REGIONAL_BIKE), in place: R5's
-    own times keep their start, as before, and take the lock-up like every ride in SF."""
-    for k in REGIONAL_BIKE:
-        if k in RW:
-            RW[k] = [None if x is None else round(x + BIKE_LOCK_MIN, 1) for x in RW[k]]
-    return RW
 
 
 def read_min(p):
@@ -3809,7 +3730,7 @@ def build():
     for i, (o, _w, n) in enumerate(pairs):
         by_home.setdefault(bg_ids[o], []).append((i, n))
     modes = ["car", "transit", "walk", "walk_c", "bike", "bike_c"]
-    RW = regional_lock(read(REGIONAL)) if REGIONAL.exists() else None
+    RW = read(REGIONAL) if REGIONAL.exists() else None
     rby_home = {}
     if RW is not None:
         for r, (o, _w, n) in enumerate(RW["pairs"]):
@@ -4157,7 +4078,7 @@ def build():
         "params": {"walk_fpm": WALK_FPM, "ride_mph": RIDE_MPH, "comfort_pct": COMFORT_PCT, "limit_min": LIMIT_MIN,
                    "bike_hills": bike_hills_params(),
                    "tier_w": TIER_W, "p_competitive": "step", "bike_start_min": BIKE_START_MIN,
-                   "bike_lock_min": BIKE_LOCK_MIN, "corner_waits": corner_waits_params(), "share_rule": SHARE_RULE,
+                   "corner_waits": corner_waits_params(), "share_rule": SHARE_RULE,
                    "car_a_min": CAR_A_MIN, "car_move_mph": CAR_MOVE_MPH, "car_oneway": True,
                    "car_speeds": CAR_SPEEDS, "car_champ_b": CAR_CHAMP_B,
                    "car_access_min": CAR_ACCESS_MIN, "parking": PARKING, "terminal": HM.get("terminal"),
@@ -4756,35 +4677,33 @@ def about(d):
             "AM peak 8 am, midday noon, PM peak 5 pm and evening 8 pm. Walk and bike are scored on that period's "
             "traffic, as on the comfort map. The car keeps its morning drive times in every period, and jobs outside SF "
             "and assigned schools keep the AM peak's Muni.</p>"),
-        "<p><b>Walk and bike</b> on the Street Roles network the comfort score uses, walking at %d feet a minute "
-        "(about 3 mph) and riding at %d mph. People differ in what they'll walk or ride on, so we count each trip by "
-        "share. Our comfort score (Jensen's Danish ratings, the bike levels set to SFMTA's 2023 survey) gives every "
-        "block and crossing the share of people comfortable on it. For each level from 10%% to 90%%, in steps of 10, we "
-        "find the fastest walk and the fastest ride that use only blocks and crossings at that level or higher. "
-        "A route counts by the share of people comfortable at its worst block or crossing: a ride whose least "
-        "comfortable block suits 42%% of people counts for 42%% of residents if it's competitive with the car. A "
-        "trip's share is the most comfortable competitive route we found, so a confident rider can count where a "
-        "cautious one doesn't. The "
+        "<p><b>Walk and bike</b> on the Street Roles network, walking at %d feet a minute (about 3 mph) and riding "
+        "at %d mph. A walk counts by its time alone: the fastest walk on any street. Riders differ in what they'll "
+        "ride on, so we count each ride by share. Our comfort score (Jensen's Danish ratings, the levels set to "
+        "SFMTA's 2023 survey) gives every block the share of people comfortable riding it. For each level from 10%% "
+        "to 90%%, in steps of 10, we find the fastest ride that uses only blocks at that level or higher. A ride "
+        "counts by the share of people comfortable on its worst block: a ride whose least comfortable block suits "
+        "42%% of people counts for 42%% of residents if it's competitive with the car. A trip's share is the most "
+        "comfortable competitive route we found, so a confident rider can count where a cautious one doesn't. The "
         "Bike figure is the ride of the most comfortable level that is still competitive with the car, or the "
         "fastest ride on any street where none is. The map draws the most comfortable ride at most 25%% longer than "
-        "the shortest one. Crossing at "
-        "a traffic signal doesn't count against a ride: <a href='https://transweb.sjsu.edu/research/Low-Stress-Bicycling-"
-        "and-Network-Connectivity'>Mekuria, Furth and Nixon 2012</a> (p. 27) find signalized crossings &ldquo;do not "
-        "usually present a barrier to cycling&rdquo;, so a ride through a signal is only as comfortable as its blocks. "
-        "Each ride in SF gets %g minutes on top for getting on and off the bike, fitted to Google's bike times, and "
-        "every ride gets %g minutes more to unlock and lock the bike, our own estimate. Walks and rides wait at "
-        "corners: at a signal, the <a href='https://www.trb.org/Main/Blurbs/175169.aspx'>Highway Capacity Manual</a>'s "
-        "average wait for a %g-second cycle (%.0f seconds riding or walking along the busier street, %.0f along the "
-        "other), and %g seconds for a ride at a stop sign. Commutes leaving SF keep R5's own car and bike times. "
+        "the shortest one. Corners add time, not discomfort. "
+        "Each ride in SF gets %g minutes on top for getting on and off the bike, fitted to Google's bike times. "
+        "Walks and rides wait at corners: at a signal, the <a href='https://www.trb.org/Main/Blurbs/175169.aspx'>"
+        "Highway Capacity Manual</a>'s average wait for a %.0f-second cycle, with walkers going on the green of the "
+        "street they walk beside (%.0f seconds along the busier street, %.0f along the other), the cycle and greens "
+        "set from six crossings we timed; at a stop sign, %g seconds where the cross street carries %d or more "
+        "vehicles an hour, and none where it carries fewer. Commutes leaving SF keep R5's own car and bike times. "
         "Hills slow a ride going up and speed it going down. We read each block's slope every 10 m from the "
         "<a href='https://www.usgs.gov/3d-elevation-program'>USGS 3DEP</a> 1 m lidar elevation model and take "
         "<a href='https://doi.org/10.1016/j.tranpol.2010.03.001'>Parkin and Rotheram 2010</a>'s speed by grade: "
         "about 0.9 mph slower for each 1%% of climb and 0.5 mph faster for each 1%% of descent, the gain stopping at an 8%% "
         "descent. On the steepest climbs a ride is never slower than walking the bike up. So routes take the flatter "
         "streets when the climb costs more time than the detour. Walking times don't count hills, and neither do "
-        "commutes leaving SF.</p>" % (p["walk_fpm"], p["ride_mph"], p["bike_start_min"], p["bike_lock_min"],
-                                      p["corner_waits"]["cycle_s"], signal_delay_s(p["corner_waits"]["gc_main"]),
-                                      signal_delay_s(p["corner_waits"]["gc_minor"]), p["corner_waits"]["bike_stop_s"]),
+        "commutes leaving SF.</p>" % (p["walk_fpm"], p["ride_mph"], p["bike_start_min"],
+                                      p["corner_waits"]["cycle_s"], p["corner_waits"]["waits_s"]["walk"][0],
+                                      p["corner_waits"]["waits_s"]["walk"][1], p["corner_waits"]["stop_s"],
+                                      p["corner_waits"]["stop_min_vph"]),
         "<p><b>The parking minutes decide a lot.</b> At 1.5&times; the car, with both ends' parking and walking, %s of residents have a "
         "competitive comfortable option to the nearest grocery and %d%% of commuters to work. With the home end's "
         "only, it's %s and %s; with none, as Access Across America counts, %s and %s.</p>" % (

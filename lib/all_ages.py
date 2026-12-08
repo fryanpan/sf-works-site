@@ -15,8 +15,8 @@ What each group changes, all set in ALL_AGES:
           a group keeps its own flat speed. data/street-grades/grades.json holds unsigned grades only, so a block
           takes the mean of its uphill and downhill time.
   STEEP   a block whose steepest 100 ft is over steep_max_pct is not comfortable to walk (score 0).
-  CROSS   an uncontrolled crossing of a street with two or more lanes in a direction, or a speed limit over
-          cross_max_mph, is not comfortable to walk or ride across (share 0).
+  (No crossing rule: a corner sets no comfort share, Bryan's 2026-12-08 ruling. The kids' busy uncontrolled
+  crossing rule went with it.)
   REACH   a walk or ride longer than the group's farthest distance is no trip. Routing writes minutes, not feet, so
           the cap is applied in minutes at the group's flat speed: a hilly route reaches it sooner.
 
@@ -38,10 +38,6 @@ ALL_AGES = {
         "walk_fpm": None,
         # the note's section 6: Dessing et al. 2016, Dutch 8-12-year-olds, median 8.0 km/h door to door; range 4-8
         "ride_mph": 5.0,          # PLACEHOLDER: from a search summary, table not yet opened
-        # the note's section 3: uncontrolled multi-lane or over 25 mph is a barrier (Plumert, Kearney and Cremer 2007;
-        # the 25 mph cut is the note's inference from the simulator speeds)
-        "cross_max_mph": 25,
-        "cross_max_lanes_dir": 1,
         # the note's section 5: Watson and Dannenberg, CDC PCD 2008: "One mile ... to walk; 2 miles ... to bike"
         "walk_max_ft": 1.0 * MILE_FT,
         "ride_max_ft": 2.0 * MILE_FT,
@@ -54,8 +50,6 @@ ALL_AGES = {
         # the note's section 6: NACTO 2017 asks for "slower riding speeds" and gives no number, so seniors ride at
         # the map's RIDE_MPH
         "ride_mph": None,         # PLACEHOLDER: no published figure
-        "cross_max_mph": None,
-        "cross_max_lanes_dir": None,
         # the note's section 5: Watson et al. 2015 (CDC survey), 57% of adults 65+ call half a mile a reasonable walk
         "walk_max_ft": 0.5 * MILE_FT,
         "ride_max_ft": None,
@@ -89,8 +83,8 @@ def hill_factor(grade_pct):
 
 
 class GroupComfort:
-    """comfort.load()'s network with one group's STEEP and CROSS rules: such a block or crossing scores 0, so a
-    comfortable route can't use it. Every other share is the network's."""
+    """comfort.load()'s network with one group's STEEP rule: such a block scores 0, so a comfortable route can't use
+    it. Every other share is the network's."""
 
     def __init__(self, cnet, cfg, grades):
         self._cnet = cnet
@@ -98,7 +92,6 @@ class GroupComfort:
         self.steep = None
         if cfg["steep_max_pct"] is not None:
             self.steep = [c in grades and grades[c][1] > cfg["steep_max_pct"] for c in map(str, cnet.B["cnn"])]
-        self.barriers = set()
 
     def __getattr__(self, name):
         return getattr(self._cnet, name)
@@ -106,21 +99,6 @@ class GroupComfort:
     def score(self, i, mode):
         s = self._cnet.score(i, mode)
         return 0.0 if mode == "walk" and s is not None and self.steep is not None and self.steep[i] else s
-
-    def barrier(self, g):
-        """A crossed street group too wide or too fast for this group to cross without a control."""
-        B, cfg = self._cnet.B, self.cfg
-        ks = [k for k in g if not self._cnet.walk_role[k]]
-        if not ks or cfg["cross_max_mph"] is None:
-            return False
-        return any(B["dir"][k] > cfg["cross_max_lanes_dir"] or B["mph"][k] > cfg["cross_max_mph"] for k in ks)
-
-    def crossing(self, mode, j, p, g):
-        out = self._cnet.crossing(mode, j, p, g)
-        if out.get("control") == "none" and out.get("share") is not None and self.barrier(g):
-            self.barriers.add((mode, p, tuple(g)))
-            return dict(out, share=0.0, all_ages_barrier=True)
-        return out
 
 
 def load_grades(root):
@@ -130,7 +108,7 @@ def load_grades(root):
 
 
 def nets(RT, S, cnet, cfg, root, bike_wrap=None):
-    """{"walk": Net, "bike": Net} for one group: GroupComfort under both, bike_wrap (the map's SignalsPass) over the
+    """{"walk": Net, "bike": Net} for one group: GroupComfort under both, bike_wrap (the map's BikeShares) over the
     bike one, and the walk Net's edge feet scaled by hill_factor() when the group has HILLS on."""
     import numpy as np
     grades = load_grades(root)
@@ -143,8 +121,7 @@ def nets(RT, S, cnet, cfg, root, bike_wrap=None):
         per = 4 if walk.sides else 2
         blk = (walk.dst - walk.nn) // per
         walk.cost = walk.cost * f[blk]
-    print("  all-ages: %d crossings closed, %s steep blocks" % (
-        len(gc.barriers), "no" if gc.steep is None else sum(gc.steep)), file=sys.stderr, flush=True)
+    print("  all-ages: %s steep blocks" % ("no" if gc.steep is None else sum(gc.steep)), file=sys.stderr, flush=True)
     return {"walk": walk, "bike": bike}
 
 

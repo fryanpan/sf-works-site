@@ -1,0 +1,62 @@
+{
+ "about": "Bryan's field timings of six signalized walking crossings, 2026-12-08, against the comfort model's pedestrian crossing time. Model time = 7 s + crossing width / 3 ft per s (the coordinator's statement of the rule, 2026-12-08). Timings are single observations, rounded by the observer ('about'). Used as QA for the stress/comfort layer (lib/signal_comfort.py in sf-works-site).",
+ "observer": "Bryan",
+ "date": "2026-12-08",
+ "model_rule": {
+  "base_s": 7,
+  "walk_speed_ft_s": 3.0
+ },
+ "crossings": [
+  {
+   "street_crossed": "Divisadero St",
+   "at": "McAllister St",
+   "width_ft": 62,
+   "model_s": 28,
+   "observed_s": 30,
+   "notes": null
+  },
+  {
+   "street_crossed": "McAllister St",
+   "at": "Divisadero St",
+   "width_ft": 39,
+   "model_s": 20,
+   "observed_s": 40,
+   "notes": null
+  },
+  {
+   "street_crossed": "Broderick St",
+   "at": "McAllister St",
+   "width_ft": 39,
+   "model_s": 20,
+   "observed_s": 23,
+   "notes": "no lead for walkers"
+  },
+  {
+   "street_crossed": "McAllister St",
+   "at": "Broderick St",
+   "width_ft": 39,
+   "model_s": 20,
+   "observed_s": 31,
+   "notes": "1 s all-red; walkers lead by about 1 s"
+  },
+  {
+   "street_crossed": "18th St",
+   "at": "Castro St",
+   "width_ft": 40,
+   "model_s": 20,
+   "observed_s": 33,
+   "notes": null
+  },
+  {
+   "street_crossed": "Castro St",
+   "at": "18th St",
+   "width_ft": 38,
+   "model_s": 20,
+   "observed_s": 40,
+   "notes": "no curb width on file; width is the model's fallback, lanes x 11 ft + 16 ft"
+  }
+ ],
+ "gaps": [
+  "The model has no leading pedestrian interval (walkers' head start) term."
+ ]
+}

@@ -407,6 +407,10 @@ DRIVE_CACHE = os.path.join(ROOT, "data", "osm-cache", "sf-drive.json")   # tools
 # A route crosses at a node when it passes through on two edges neither of which is on the busy street. A broken
 # route's gap carries BREAK_FT on top, so the switch test fails it and the plain figure is still there. The weighted
 # searches charge XING_PEN_M of unsafe street per edge that reaches such a node, so they steer to a signal nearby.
+# DROPPED (Bryan, 2026-12-08, "We should drop all of the intersection-level work"): BUSY_CROSSINGS is off, so no node
+# counts as an unsignalled busy crossing, no route breaks there and no search pays XING_PEN_M; a route's gap is its
+# metres off the all-ages network only. The masks stay (all false) because school-segments-ip.py reads them.
+BUSY_CROSSINGS = False
 XING_LANES, XING_MPH = 4, 35
 XING_SIGNAL_M = 25.0      # our assumption: an intersection's own nodes
 XING_PEN_M = 400.0        # our assumption
@@ -865,6 +869,8 @@ def joined_graph(G, walknet):
         if len(sig_n):
             d, _i = cKDTree(np.c_[xa[sig_n], ya[sig_n]]).query(np.c_[xa[busy_n], ya[busy_n]], distance_upper_bound=XING_SIGNAL_M)
             xnode[busy_n[np.isfinite(d)]] = False
+    if not BUSY_CROSSINGS:
+        xnode[:] = False
     eua, eva = np.asarray(eu, dtype=np.int64), np.asarray(ev, dtype=np.int64)
     xapp = ~xedge & (xnode[eua] | xnode[eva])
     stats = {"driveOsmBase": dblob.get("osm3s", {}).get("timestamp_osm_base"), "walkEdges": m0, "driveEdgesShared": shared,
@@ -1473,7 +1479,7 @@ def trips(blks, sch, workers, tops):
     h.update(src[src.index("# -- trip times on"):src.index("def minutes(")].encode())
     # The constants trips_one reads that are set above this section, so changing one recomputes the times.
     h.update(json.dumps([GAP_RULE, CAR_MPH, CAR_FIXED_MIN, DETOUR, FALLBACK_DETOUR, list(GAP_K), list(BLOCK_NS), ZONE_FT, sorted(ZONE_HW),
-                         CONNECT_MIN_MI, sorted(DRIVE_HW), XING_LANES, XING_MPH, XING_SIGNAL_M, XING_PEN_M, BREAK_FT]).encode())
+                         CONNECT_MIN_MI, sorted(DRIVE_HW), XING_LANES, XING_MPH, XING_SIGNAL_M, XING_PEN_M, BREAK_FT, BUSY_CROSSINGS]).encode())
     _sha_files(h, [os.path.join(ROOT, "data", "osm-cache", "sf-walk.json"), DRIVE_CACHE, paths.script("school-travel-time.py"),
                    paths.script("walknet.py"), os.path.join(ROOT, "site", "data", "bike-history", "segments.json"),
                    os.path.join(ROOT, "site", "data", "bike-history", "components.json"),

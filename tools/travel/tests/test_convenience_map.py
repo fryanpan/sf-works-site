@@ -70,7 +70,7 @@ class Params(unittest.TestCase):
              "d": {"bike": [5]}, "tiers": {"bike": [[1.0, 2.0]]}, "es": [{"bike": 3.0, "bike_t70": 4.0}],
              "params": {"bike": 1}}
         CM.bike_start(d)
-        s = CM.BIKE_START_MIN + CM.BIKE_LOCK_MIN
+        s = CM.BIKE_START_MIN
         self.assertEqual(d["minutes"]["bike"], [[round(2.0 + s, 1), None, 0.0]])
         self.assertEqual(d["minutes"]["bike_c"], [[None]])   # past LIMIT_MIN: no trip
         self.assertEqual(d["minutes"]["walk"], [[2.0]])
@@ -648,7 +648,8 @@ class Signals(unittest.TestCase):
 class BikeRealism(unittest.TestCase):
     """Bryan, 2026-12-07, on the convenience map: why does unchecking Bike drop every figure 20 to 30 points when
     bike share is 2 to 5%? Four fixes, each tested here: a trip counts by its route's exact comfortable share, not the
-    top of its 10-point band; a ride pays a lock-up; walks and rides wait at signals and stop signs."""
+    top of its 10-point band; walks and rides wait at signals and stop signs. Since 2026-12-08 a ride pays no lock-up
+    and a stop sign adds a wait only where its cross street is busy."""
 
     def test_share_is_the_route_comfort_not_its_band_ceiling(self):
         # a route whose least comfortable block or crossing is 42%: tiers 10 to 40 find it, 50 and up find nothing.
@@ -673,12 +674,15 @@ class BikeRealism(unittest.TestCase):
         rows, cols, lev = np.array([0, 1, 2]), np.array([1, 2, 3]), np.array([80, 42, 90])
         self.assertEqual(CM.path_levels(pred, rows, cols, lev).tolist(), [100, 80, 42, 42])
 
-    def test_lock_up_on_every_ride(self):
+    def test_no_lock_up_on_a_ride(self):
+        # Bryan, 2026-12-08, on the 1.5-minute lock-up: "Drop this -- it's a hidden thing that makes a big difference
+        # and isn't necessarily founded". A ride's minutes are its riding time and BIKE_START_MIN, nothing more.
         d = {"minutes": {"bike": [[2.0]], "walk": [[2.0]]}}
         CM.bike_start(d)
-        self.assertEqual(CM.BIKE_LOCK_MIN, 1.5)
-        self.assertEqual(d["minutes"]["bike"], [[round(2.0 + CM.BIKE_START_MIN + 1.5, 1)]])
+        self.assertFalse(hasattr(CM, "BIKE_LOCK_MIN"))
+        self.assertEqual(d["minutes"]["bike"], [[round(2.0 + CM.BIKE_START_MIN, 1)]])
         self.assertEqual(d["minutes"]["walk"], [[2.0]])
+        self.assertNotIn("bike_lock_min", MAP["params"])
 
     def test_uphill_slower_than_flat_and_downhill(self):
         from lib import bike_grade as bg
@@ -689,14 +693,10 @@ class BikeRealism(unittest.TestCase):
         self.assertLess(down, 1.0)
         self.assertTrue(CM.BIKE_HILLS)
 
-    def test_two_signals_and_a_stop_sign(self):
-        try:
-            import numpy  # noqa: F401
-        except ImportError:
-            self.skipTest("numpy (not in CI)")
-        # a straight street of four blocks, corners 0 to 4: signals at corners 1 and 2, a stop sign facing block 2
-        # at corner 3. A ride from corner 0 to corner 4 waits at both signals and the stop; a walk waits only at the
-        # signals. The street is the busier one at every corner, so each signal is its main-street green.
+    def _street(self, cross_vph):
+        """A straight MAIN St of four blocks, corners 0 to 4: signals at corners 1 and 2 (SIDE St crosses), a stop
+        sign facing block 2 at corner 3, where CROSS St (cross_vph an hour) meets it. MAIN St is the busier street at
+        both signals."""
         import numpy as np
 
         class S_:
@@ -710,22 +710,79 @@ class BikeRealism(unittest.TestCase):
             def block_of(self, v):
                 return (v - 5) // 2, None
 
-        B = {"a": [0, 1, 2, 3, 1, 2], "b": [1, 2, 3, 4, 10, 11],
-             "name": ["MAIN ST"] * 4 + ["SIDE ST", "SIDE ST"]}
+        B = {"a": [0, 1, 2, 3, 1, 2, 3], "b": [1, 2, 3, 4, 10, 11, 12],
+             "name": ["MAIN ST"] * 4 + ["SIDE ST", "SIDE ST", "CROSS ST"]}
 
         class C_:
             signal = {1, 2}
-            stopped = {(2, 3)}
+            stopped = {(2, 3), (6, 3)}
 
             def mot(self, i):
-                return 800 if i < 4 else 100
-        d_bike = CM.crossing_delays(S_(), {"blocks": B}, C_(), "bike")
-        sig = CM.signal_delay_s(CM.SIGNAL_GC_MAIN)
-        self.assertAlmostEqual(sig, 0.5 * CM.SIGNAL_CYCLE_S * (1 - CM.SIGNAL_GC_MAIN) ** 2)
-        self.assertAlmostEqual(float(d_bike.sum()), 2 * sig + CM.BIKE_STOP_S)
-        self.assertEqual(float(d_bike[0]), 0.0)   # the start at a corner waits for nothing
-        d_walk = CM.crossing_delays(S_(), {"blocks": B}, C_(), "walk")
-        self.assertAlmostEqual(float(d_walk.sum()), 2 * sig + CM.WALK_STOP_S)
+                return 800 if i < 4 else cross_vph if i == 6 else 100
+        return S_(), {"blocks": B}, C_()
+
+    def test_stop_waits_only_where_cross_traffic_is_heavy(self):
+        # Bryan, 2026-12-08: waits "at each intersection that has a signal, or a stop sign where there's enough
+        # traffic"; enough is 300 vehicles an hour on the cross street (lib/corner_waits.py)
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy (not in CI)")
+        from lib import corner_waits as CW
+        sig_bike = CW.signal_wait_s("bike", True)
+        for vph, stop in ((299, 0.0), (300, CW.STOP_S), (900, CW.STOP_S)):
+            d = CM.crossing_delays(*self._street(vph), "bike")
+            self.assertAlmostEqual(float(d.sum()), 2 * sig_bike + stop, msg="cross street at %d an hour" % vph)
+            self.assertEqual(float(d[0]), 0.0)   # the start at a corner waits for nothing
+        self.assertEqual(CW.STOP_MIN_VPH, 300)
+        self.assertEqual(CW.stop_wait_s(299.9), 0.0)
+
+    def test_walk_and_ride_share_one_wait_rule(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy (not in CI)")
+        from lib import corner_waits as CW
+        # a walk straight along MAIN St crosses SIDE St at each signal, on MAIN St's green, and CROSS St at the stop
+        d = CM.crossing_delays(*self._street(900), "walk")
+        self.assertAlmostEqual(float(d.sum()), 2 * CW.signal_wait_s("walk", True) + CW.STOP_S)
+        d = CM.crossing_delays(*self._street(100), "walk")
+        self.assertAlmostEqual(float(d.sum()), 2 * CW.signal_wait_s("walk", True))
+        self.assertEqual(CM.corner_waits_params(), CW.params())
+
+    def test_signal_waits_set_from_the_six_timed_crossings(self):
+        # data/field-checks/signal-timings-2026-12-08.json: three signals, two timed crossings each. Walkers go on the
+        # parallel green; the cycle is the two walker intervals' sum, the busier street the longer one.
+        from lib import corner_waits as CW
+        cycles = [30 + 40, 23 + 31, 33 + 40]
+        shares = [40 / 70, 31 / 54, 40 / 73]
+        self.assertAlmostEqual(CW.CYCLE_S, sum(cycles) / 3, places=1)
+        self.assertAlmostEqual(CW.MAIN_SHARE, sum(shares) / 3, places=3)
+        self.assertAlmostEqual(CW.HEAD_START_S, 1 / 6, places=2)   # one crossing of six leads walkers by 1 s
+        g = CW.CYCLE_S * CW.MAIN_SHARE
+        self.assertAlmostEqual(CW.signal_wait_s("walk", True), (CW.CYCLE_S - g) ** 2 / (2 * CW.CYCLE_S))
+        # the head start: a walker waits a little less than a rider on the same green
+        self.assertLess(CW.signal_wait_s("walk", True), CW.signal_wait_s("bike", True))
+        self.assertLess(CW.signal_wait_s("walk", True), CW.signal_wait_s("walk", False))
+        self.assertEqual(CW.wait_s("walk", "none"), 0.0)
+
+
+class DropIntersectionComfort(unittest.TestCase):
+    """Bryan, 2026-12-08 (sf-works docs/decisions/street-safety.md): comfort scores blocks only; intersections add
+    wait time only."""
+
+    def test_no_corner_override_classes(self):
+        # the bike graph's signal pass and T-priority, and --older's signal rule, overrode corner shares that no
+        # longer exist
+        for gone in ("SignalsPass", "BIKE_SIGNALS_PASS", "BIKE_T_PRIORITY", "terminating_leg", "older_signal_ok"):
+            self.assertFalse(hasattr(CM, gone), gone)
+        self.assertFalse(hasattr(CM.OlderWalk, "crossing"))
+        self.assertFalse(hasattr(CM.BikeShares, "crossing"))
+
+    def test_map_records_the_wait_rule(self):
+        cw = MAP["params"]["corner_waits"]
+        self.assertEqual(cw["stop_min_vph"], 300)
+        self.assertIn("signal-timings-2026-12-08", cw["source"])
 
 
 if __name__ == "__main__":

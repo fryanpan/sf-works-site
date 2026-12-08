@@ -38,7 +38,7 @@ class Params(unittest.TestCase):
         self.assertLessEqual(need, set(KINDS))
 
     def test_third_nearest(self):   # R4
-        self.assertEqual(MAP["nth"], {"clinic": 3, "coffee": 3, "major": 3, "pizza": 3, "restaurant": 3})
+        self.assertEqual(MAP["nth"], {"clinic": 3, "coffee": 3, "pizza": 3, "restaurant": 3})   # supermarkets are timed to the nearest
 
     def test_parking(self):   # R5
         p = MAP["params"]

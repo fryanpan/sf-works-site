@@ -513,9 +513,13 @@ def crossing_delays(net, S, cnet, mode):
     and says whether a stop's cross street is busy).
     Biking: at a signal the rider waits for the green of the street ridden in on; at a stop, only where the rider's own
     approach is stopped and the busiest other street at the corner carries corner_waits.STOP_MIN_VPH or more.
-    Walking: straight on, the walk crosses the side street beside its own; turning, it crosses its own street beside
-    the one it turns onto; a walk round its own corner crosses nothing. At a signal the walker waits for the green of
-    the street walked beside; at a stop, only where the street crossed is stopped there and busy enough."""
+    Walking (net.sides): the streets a move crosses are the legs between the wedge it arrives in and the wedge it
+    leaves from, the shorter way round (residents-travel.py crossed_legs()); a walk round its own corner crosses
+    nothing. At a signal the walker crosses a street on the other street's green, and a move crossing two streets
+    waits once, the longer of the two waits. At a corner with a stop sign the walker waits for each street crossed
+    that carries corner_waits.STOP_MIN_VPH or more, as a rider does for the busy street it must get across.
+    Without sides (a test graph) the crossed street is guessed from the names: straight on crosses the side street,
+    a turn crosses its own street."""
     import numpy as np
     from lib import corner_waits as CW
     B = S["blocks"]
@@ -535,6 +539,7 @@ def crossing_delays(net, S, cnet, mode):
         """The busiest leg at corner p among those keep(leg) picks, vehicles an hour (0 with none)."""
         return max([cnet.mot(k) for k in at.get(p) or [] if keep(k)], default=0.0)
     waits = {m: (CW.wait_s(m, "signal", True), CW.wait_s(m, "signal", False)) for m in ("walk", "bike")}
+    RT = paths.load("residents-travel.py", "residents_travel") if net.sides else None
     out = np.zeros(len(net.src))
     for e in np.nonzero(net.src >= net.nn)[0].tolist():
         v, w = int(net.src[e]), int(net.dst[e])
@@ -548,15 +553,19 @@ def crossing_delays(net, S, cnet, mode):
             elif (i, p) in cnet.stopped:
                 out[e] = CW.stop_wait_s(street_vph(p, lambda x: B["name"][x] != along))
             continue
-        if net.sides and net.wedge[(i, p, sd)] == net.wedge[(k, p, td)]:
+        if net.sides:
+            legs = RT.crossed_legs(net.corner_legs[p], net.wedge[(i, p, sd)], net.wedge[(k, p, td)])
+            names = sorted({B["name"][x] for x in legs})
+        else:
+            straight = B["name"][k] == B["name"][i]
+            names = sorted({B["name"][x] for x in at.get(p) or [] if B["name"][x] != B["name"][i]}) if straight \
+                else [B["name"][i]]
+        if not names:
             continue   # a walk round its own corner crosses nothing
-        straight = B["name"][k] == B["name"][i]
-        along = B["name"][i] if straight else B["name"][k]
-        crossed = (lambda x: B["name"][x] != along) if straight else (lambda x: B["name"][x] == B["name"][i])
         if p in cnet.signal:
-            out[e] = waits["walk"][0 if along == main(p) else 1]
-        elif any((x, p) in cnet.stopped for x in at.get(p) or [] if crossed(x)):
-            out[e] = CW.stop_wait_s(street_vph(p, crossed))
+            out[e] = max(waits["walk"][1 if nm == main(p) else 0] for nm in names)
+        elif any((x, p) in cnet.stopped for x in at.get(p) or []):
+            out[e] = sum(CW.stop_wait_s(street_vph(p, lambda x, nm=nm: B["name"][x] == nm)) for nm in names)
     return out
 
 
@@ -567,6 +576,13 @@ def with_waits(net, S, cnet, mode):
     if CORNER_WAITS:   # SPEED, the pace minutes are read at (cost / SPEED[mode]), so a wait is its own seconds
         net.cost = net.cost + crossing_delays(net, S, cnet, mode) / 60.0 * SPEED["bike" if mode == "bike" else "walk"]
     return net
+
+
+def walk_rule():
+    """How walks were scored and timed, recorded in muni-walk.json and paths.json and checked by the build, so a file
+    made before walks counted by time only, or under another wait rule, fails it."""
+    RT = paths.load("residents-travel.py", "residents_travel")
+    return {"walk_by_time": RT.WALK_BY_TIME, "corner_waits": corner_waits_params()}
 
 
 def corner_waits_params():
@@ -1503,7 +1519,7 @@ def walkbike_paths():
     variants = {"walk": ("walk", None), "walk_c": ("walk", COMFORT_PCT), "bike": ("bike", None), "bike_c": ("bike", COMFORT_PCT),
                 "bike_m": ("bike", "most")}
     nets = comfort_nets(RT, S, cnet)
-    out = {"kinds": PLACES, "geoid": R["geoid"]}
+    out = {"kinds": PLACES, "geoid": R["geoid"], "walk_rule": walk_rule()}
     rnd = lambda x: round(x, 5)  # noqa: E731
     bad = [0]
 
@@ -3027,7 +3043,7 @@ def muni_legs(a):
 # Bryan, 2026-12-04: "Muni trips should include walk time and walk comfort". R5's minutes are door to door, so the walk
 # to the first stop, between stops and from the last stop are already in them (at WALK_FPM). Their comfort was not:
 # a Muni trip counted as comfortable wherever it ran. muni_walk() scores each walk leg as walk_c is scored: at each of
-# TIERS, the fastest walk on the street network between the leg's two ends using only blocks and corner moves at least
+# TIERS, the fastest walk on the street network between the leg's two ends using only blocks at least
 # that share of people are comfortable on. The leg's extra minutes at a tier are that walk less the fastest walk on any
 # street, both on our network, so R5's own minutes stay the base. A Muni trip at a tier is its R5 minutes plus its legs'
 # extra minutes (none where a leg has no route at that tier), and enters the share like walk_c and bike_c at the same
@@ -3148,7 +3164,7 @@ def muni_walk(a):
     out = {"tiers": TIERS, "near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {},
            "walk_min": {"near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {}},
            "params": {"gtfs_sha256": TO["params"]["gtfs_sha256"], "legs_keys": len(ML["params"]["keys"]),
-                      "leg_limit_min": LEG_LIMIT_MIN}}
+                      "leg_limit_min": LEG_LIMIT_MIN, "walk_rule": walk_rule()}}
     # "levels", beside "near", "high" and "work": each trip's walk legs' comfort level per band (any street, then each
     # of TIERS), the lowest over its legs (NO_LIMIT_LEVEL with no leg scored), None where a band has no walk
     out["levels"] = {"near": {k: [None] * len(col) for k, col in TO["near"].items()}, "high": {}, "work": {}}
@@ -3430,9 +3446,9 @@ def subset_modes(mask):
 
 # Counting by share (Bryan, 2026-12-04: "for bikers that are in the top 20% most comfortable, would be fine going on
 # routes that only 20% of people feel safe on. And so on", and "a route counts by its share comfortable (the share at
-# its worst point)"). Tier r's route (TIERS) is the fastest open to the people at ease on every block and crossing
+# its worst point)"). Tier r's route (TIERS) is the fastest open to the people at ease on every block
 # that r% of people are comfortable on. Each search also records its route's own level, the share comfortable at its
-# worst block or crossing (path_levels()), which is r or more. A trip's share is the highest level among its routes
+# worst block (path_levels()), which is r or more. A trip's share is the highest level among its routes
 # that are competitive with the drive: a route at 42% counts for 42% of residents, where counting it by the top of its
 # 10-point band said 50% (Bryan, 2026-12-07, asking why the Bike box moved every figure 20 to 30 points). So BANDS is
 # ANY (the fastest route on any street: walk, bike, and Muni with its walks unscored) then each of TIERS, and every
@@ -3551,7 +3567,7 @@ def _n_competitive(tmins, car, trip_type, cut=None):
 def transit_tiers(base, extra, levels=None):
     """A Muni trip's minutes per band (BANDS): on any street, R5's door-to-door minutes (base, its walks at our walking
     speed on any street already in them); at each tier, base plus the extra minutes its walk legs take on that tier's
-    blocks and crossings (muni-walk.json, one per tier), None at a tier with no such walk. levels: each band's walk
+    blocks (muni-walk.json, one per tier; walks count by time, so these are 0), None at a tier with no such walk. levels: each band's walk
     legs' level (muni-walk.json "levels"), else each band at its floor. extra None: no legs on file for the trip, so
     its walks aren't scored, every band keeps base and counts everyone."""
     if base is None:
@@ -3753,6 +3769,8 @@ def build():
     MW = read(MUNI_WALK)
     if MW["tiers"] != TIERS or MW["params"]["gtfs_sha256"] != TO["params"]["gtfs_sha256"]:
         sys.exit("CHECK FAILED: muni-walk.json was made from other tiers or another transit-only.json (rerun --muni-walk)")
+    if MW["params"].get("walk_rule") != walk_rule():
+        sys.exit("CHECK FAILED: muni-walk.json scored walks under another walk rule (rerun --muni-walk)")
     unscored = {"high": 0, "work": 0}   # Muni trips with no legs on file: their walks aren't scored
     if any(k in NTH for k, _l in EXTRA):
         if not NTH_FILE.exists():
@@ -4478,6 +4496,8 @@ def write_routes(d):
     outside = read(OUT / "work-outside.json")["bg"] if (OUT / "work-outside.json").exists() else {}
     if P["geoid"] != d["geoid"]:
         sys.exit("CHECK FAILED: paths.json lists other blocks")
+    if P.get("walk_rule") != walk_rule():
+        sys.exit("CHECK FAILED: paths.json was routed under another walk rule (rerun --paths)")
     dests = dest_types()
     near = [k for k in PLACES if k != "high"] + [k for k, _l in EXTRA]
     used = {k: set() for k in near}
@@ -4608,7 +4628,7 @@ def about(d):
         "commuters for work) free to not drive, each counted by how comfortable their own route is. Tap a block for its "
         "minutes by each mode against the car; tap elsewhere or Back to clear it. The minutes and the route drawn are one "
         "example route, on streets at least 70%% of people are comfortable on. The map draws the route of the best option most people are comfortable on (or the mode picked), at the 70%% level below, and a yellow mark shows "
-        "its least comfortable block or crossing with the share of people comfortable there. For work and high school "
+        "its least comfortable block with the share of people comfortable there. For work and high school "
         "a block has many destinations: one circle per work block group or school, sized by its share of the block's "
         "commuters or students and shaded by the best comfortable option against the car; tap a circle for its "
         "minutes. The share line counts the people with a trip within the cutoff (<span class='cutx'>high school 2&times;, others %s&times;</span>) on a route they're comfortable on, "
@@ -4646,10 +4666,7 @@ def about(d):
         "way is faster: the median of the trips leaving every minute of the hour from %s on a weekday, %s, walking at "
         "%d feet a minute. To a nearest place, it's the place R5's Muni-or-walk search reaches first and the median of R5's "
         "detailed itineraries that ride; to a school or a job, R5's travel time matrix where it beats walking by %d "
-        "minutes, else those itineraries. The walks to and from the stops are scored like any walk. At each comfort "
-        "level below, a walk leg that uses a block or crossing under that level takes the detour a comfortable walk "
-        "would, and the extra minutes count against the trip. Muni to an assigned school or a job outside SF has no "
-        "legs on file, so those walks aren't scored."
+        "minutes, else those itineraries. The walks to and from the stops count by their minutes, like any walk."
         "</p>" % (hm12(p.get("period", {}).get("depart", "08:00")), tp["departure"][:10], p["walk_fpm"], WALK_MARGIN_MIN),
         # the measured waits and crowding added to the scheduled trip (muni-actual-waits.py)
         "" if not p.get("muni_waits") else (
@@ -4692,8 +4709,9 @@ def about(d):
         "Walks and rides wait at corners: at a signal, the <a href='https://www.trb.org/Main/Blurbs/175169.aspx'>"
         "Highway Capacity Manual</a>'s average wait for a %.0f-second cycle, with walkers going on the green of the "
         "street they walk beside (%.0f seconds along the busier street, %.0f along the other), the cycle and greens "
-        "set from six crossings we timed; at a stop sign, %g seconds where the cross street carries %d or more "
-        "vehicles an hour, and none where it carries fewer. Commutes leaving SF keep R5's own car and bike times. "
+        "set from six crossings we timed, counting the whole walk and flashing interval as green, so it's a low "
+        "estimate; at a stop sign, %g seconds where the cross street carries %d or more "
+        "vehicles an hour (for a walker, each street crossed), and none where it carries fewer. Commutes leaving SF keep R5's own car and bike times. "
         "Hills slow a ride going up and speed it going down. We read each block's slope every 10 m from the "
         "<a href='https://www.usgs.gov/3d-elevation-program'>USGS 3DEP</a> 1 m lidar elevation model and take "
         "<a href='https://doi.org/10.1016/j.tranpol.2010.03.001'>Parkin and Rotheram 2010</a>'s speed by grade: "

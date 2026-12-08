@@ -748,8 +748,6 @@ def comfort_share(net, mode, use, turns, cache=None, dist=None, per=None):
                 dt[dist[i]] += f
                 dv[dist[i]] += f * s[i]
     if dist is not None:
-                dv[dist[j]] -= B["ft"][j] * t * (s[j] - c)
-    if dist is not None:
         out = {d: dv[d] / dt[d] for d in dt if d is not None and dt[d]}
         out[None] = val / tot
         return out

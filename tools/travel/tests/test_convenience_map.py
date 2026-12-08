@@ -30,6 +30,12 @@ def masks_within(b):
     return [a for a in range(1, 8) if a != b and a & b == a]
 
 
+
+def map_predates_waits():
+    """True while the tracked map.json is the build from before the 2026-12-08 wait rule (Bryan held the convenience
+    rerun until the signal wait rule lands); the tests on the rebuilt map run as soon as it is committed."""
+    return "waits_s" not in (MAP["params"].get("corner_waits") or {})
+
 class Params(unittest.TestCase):
     def test_trip_types(self):   # R1
         need = {"work", "elementary", "middle", "high", "grocery", "major", "library", "park", "park50", "ggp",
@@ -682,6 +688,8 @@ class BikeRealism(unittest.TestCase):
         self.assertFalse(hasattr(CM, "BIKE_LOCK_MIN"))
         self.assertEqual(d["minutes"]["bike"], [[round(2.0 + CM.BIKE_START_MIN, 1)]])
         self.assertEqual(d["minutes"]["walk"], [[2.0]])
+        if map_predates_waits():
+            self.skipTest("out/convenience-map/map.json predates the 2026-12-08 rerun, which is held")
         self.assertNotIn("bike_lock_min", MAP["params"])
 
     def test_uphill_slower_than_flat_and_downhill(self):
@@ -750,6 +758,65 @@ class BikeRealism(unittest.TestCase):
         self.assertAlmostEqual(float(d.sum()), 2 * CW.signal_wait_s("walk", True))
         self.assertEqual(CM.corner_waits_params(), CW.params())
 
+    def _corner(self, signal):
+        """One four-leg corner 0 on the sided walking graph: MAIN St east (block 0) and west (2), SIDE St north (1) and
+        south (3), anticlockwise from east. A walker comes north up SIDE St on its east sidewalk (the SE corner) and
+        leaves to the NE corner along MAIN St east (crossing MAIN St), to the SW corner along MAIN St west (crossing
+        SIDE St), and to the NE corner up SIDE St north (crossing MAIN St). MAIN St carries 800 an hour, SIDE St 100;
+        the corner is a signal, or else SIDE St stops."""
+        import numpy as np
+        legs = [0, 1, 2, 3]
+        B = {"a": [0, 0, 0, 0], "b": [1, 2, 3, 4], "name": ["MAIN ST", "SIDE ST", "MAIN ST", "SIDE ST"]}
+        wedge = {}
+        for t, i in enumerate(legs):   # residents-travel.py corner_wedges(): every leg leaves corner 0 a to b
+            wedge[(i, 0, 0)], wedge[(i, 0, 1)] = t, (t - 1) % 4
+        verts = {5: (3, 0), 6: (0, 0), 7: (2, 0), 8: (1, 1)}
+
+        class S_:
+            nn = 5
+            sides = True
+            corner_legs = {0: legs}
+            src = np.array([5, 5, 5])
+            dst = np.array([6, 7, 8])
+            arrive = np.array([-1] * 5 + [0, 1, 3, 2])
+
+            def block_of(self, v):
+                return verts[v]
+        S_.wedge = wedge
+
+        class C_:
+            def mot(self, i):
+                return 800 if B["name"][i] == "MAIN ST" else 100
+        C_.signal = {0} if signal else set()
+        C_.stopped = set() if signal else {(1, 0), (3, 0)}
+        return S_(), {"blocks": B}, C_()
+
+    def test_walker_crosses_the_street_between_its_corners(self):
+        # Fable review, 2026-12-08: a turn onto the far sidewalk of the street turned onto crosses that street, so it
+        # waits on the other street's green, and at a stop it waits for the busy street it crosses
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy (not in CI)")
+        from lib import corner_waits as CW
+        d = CM.crossing_delays(*self._corner(True), "walk")
+        main_green, side_green = CW.signal_wait_s("walk", True), CW.signal_wait_s("walk", False)
+        # crossing MAIN St goes on SIDE St's green; crossing SIDE St on MAIN St's
+        self.assertEqual([round(float(x), 2) for x in d], [round(side_green, 2), round(main_green, 2),
+                                                           round(side_green, 2)])
+        d = CM.crossing_delays(*self._corner(False), "walk")
+        # SIDE St stops; MAIN St, 800 an hour, has to be crossed in a gap, the quiet SIDE St doesn't
+        self.assertEqual([float(x) for x in d], [CW.STOP_S, 0.0, CW.STOP_S])
+
+    def test_walk_outputs_record_the_walk_rule(self):
+        # Fable review, 2026-12-08: a muni-walk.json or paths.json from before walks counted by time passed the build
+        src = (ROOT / "tools/travel/convenience-map.py").read_text()
+        self.assertEqual(CM.walk_rule(), {"walk_by_time": True, "corner_waits": CM.corner_waits_params()})
+        self.assertIn('MW["params"].get("walk_rule") != walk_rule()', src)
+        self.assertIn('P.get("walk_rule") != walk_rule()', src)
+        self.assertIn('"leg_limit_min": LEG_LIMIT_MIN, "walk_rule": walk_rule()', src)
+        self.assertIn('"geoid": R["geoid"], "walk_rule": walk_rule()', src)
+
     def test_signal_waits_set_from_the_six_timed_crossings(self):
         # data/field-checks/signal-timings-2026-12-08.json: three signals, two timed crossings each. Walkers go on the
         # parallel green; the cycle is the two walker intervals' sum, the busier street the longer one.
@@ -780,6 +847,8 @@ class DropIntersectionComfort(unittest.TestCase):
         self.assertFalse(hasattr(CM.BikeShares, "crossing"))
 
     def test_map_records_the_wait_rule(self):
+        if map_predates_waits():
+            self.skipTest("out/convenience-map/map.json predates the 2026-12-08 rerun, which is held")
         cw = MAP["params"]["corner_waits"]
         self.assertEqual(cw["stop_min_vph"], 300)
         self.assertIn("signal-timings-2026-12-08", cw["source"])

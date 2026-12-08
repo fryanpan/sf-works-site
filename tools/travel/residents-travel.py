@@ -174,7 +174,8 @@ class Net:
         self.share = share
         self.on = np.array([share[i] is not None and B["a"][i] != B["b"][i] for i in range(nb)])
         if self.sides:
-            self.wedge = corner_wedges(S)
+            self.corner_legs = corner_legs(S)
+            self.wedge = corner_wedges(S, self.corner_legs)
         else:
             self.wrong = wrong_way(S, cnet)
             self.turns = turn_moves(S, cnet, self.wrong)
@@ -380,11 +381,9 @@ def turn_moves(S, cnet, wrong=None):
     return out
 
 
-def corner_wedges(S):
-    """{(block, corner, side): wedge index} for the sided walking graph (Net): side 0 is the left of the block's a to
-    b direction. The legs at a corner are sorted by bearing, and a walker on one side of a leg stands in the wedge
-    between it and the next leg that way, so the graph knows which corner of an intersection the walker stands on and
-    lib/corner_waits.py's waits know when a move crosses a street."""
+def corner_legs(S):
+    """{corner: [block]} the legs at each corner sorted anticlockwise by bearing (near-equal bearings, within about
+    half a degree, by the bearing to the far end). Wedge t of a corner lies between legs t and t + 1."""
     B = S["blocks"]
     bear = leg_bearings(S)
     at = collections.defaultdict(list)
@@ -392,18 +391,34 @@ def corner_wedges(S):
         if B["a"][i] != B["b"][i]:
             at[B["a"][i]].append(i)
             at[B["b"][i]].append(i)
+    return {p: sorted(at[p], key=lambda i: (round(bear[(i, p)][0], 2), bear[(i, p)][1], i)) for p in sorted(at)}
+
+
+def corner_wedges(S, legs=None):
+    """{(block, corner, side): wedge index} for the sided walking graph (Net): side 0 is the left of the block's a to
+    b direction. A walker on one side of a leg stands in the wedge between it and the next leg that way
+    (corner_legs()), so the graph knows which corner of an intersection the walker stands on and
+    lib/corner_waits.py's waits know which streets a move crosses."""
+    B = S["blocks"]
     wedge = {}
-    for p in sorted(at):
-        # near-equal bearings (within about half a degree) are ordered by the bearing to the far end
-        legs_ = sorted(at[p], key=lambda i: (round(bear[(i, p)][0], 2), bear[(i, p)][1], i))
+    for p, legs_ in (legs if legs is not None else corner_legs(S)).items():
         m = len(legs_)
-        pos = {i: t for t, i in enumerate(legs_)}
-        for i in legs_:
-            ccw, cw = pos[i], (pos[i] - 1) % m
+        for t, i in enumerate(legs_):
+            ccw, cw = t, (t - 1) % m
             left_ccw = B["a"][i] == p   # leaving along a to b, its left is the anticlockwise side
             wedge[(i, p, 0)] = ccw if left_ccw else cw
             wedge[(i, p, 1)] = cw if left_ccw else ccw
     return wedge
+
+
+def crossed_legs(legs_, w1, w2):
+    """The legs a walk from wedge w1 to wedge w2 of one corner crosses, the shorter way round (anticlockwise on a
+    tie): anticlockwise, wedge t to t + 1 crosses leg t + 1."""
+    m = len(legs_)
+    ccw, cw = (w2 - w1) % m, (w1 - w2) % m
+    if ccw <= cw:
+        return [legs_[(w1 + j) % m] for j in range(1, ccw + 1)]
+    return [legs_[(w1 - j) % m] for j in range(cw)]
 
 
 def detour_cap(d):

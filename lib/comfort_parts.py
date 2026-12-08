@@ -174,6 +174,6 @@ def points(pp):
     for i in order[:max(0, left)]:
         base[i] += 1
     if left < 0:
-        for i in sorted(range(len(raw)), key=lambda i: raw[i][1] - base[i])[:-left]:
+        for i in sorted((i for i in range(len(raw)) if abs(raw[i][1]) > 1e-9), key=lambda i: raw[i][1] - base[i])[:-left]:
             base[i] -= 1
     return [b, [[x, base[i]] for i, (x, _) in enumerate(raw) if base[i] != 0]]

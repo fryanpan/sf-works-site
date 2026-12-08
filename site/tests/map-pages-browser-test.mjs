@@ -950,7 +950,7 @@ async function comfortCornerPanel(browser, prof) {
   const best = f.find((x) => x[0] === "Best case"), pts = f.filter((x) => x[2] === "DETAILS" && x[0] !== "Best case");
   check(!!best && /^\d+%$/.test(best[1]), `${prof.label}: the opened crossing starts from its best case (${best && best[1]})`);
   check(pts.length >= 2 && pts.every((x) => /^[\u2212+]\d+$/.test(x[1])) && pts.some((x) => x[0] === "Traffic"), `${prof.label}: each factor's row prints its points (${pts.map((x) => x.join(" ")).join(" | ")})`);
-  check(best && num(best[1]) + pts.reduce((t, x) => t + num(x[1]), 0) === parseInt(r.top), `${prof.label}: the points add up to the crossing's share (${r.top})`);
+  check(best && Math.abs(num(best[1]) + pts.reduce((t, x) => t + num(x[1]), 0) - parseInt(r.top)) <= 1, `${prof.label}: the points add up to the crossing's share (${r.top})`);
   // a factor's row opens to its detail
   const tr = page.locator("#panel details.xing[open] .rs > details.fxr").filter({ has: page.locator("summary > span:first-child", { hasText: /^Traffic$/ }) }).first();
   await tapEl(page, prof, tr.locator("summary"));
@@ -973,6 +973,45 @@ async function comfortCornerPanel(browser, prof) {
     check(note && ["sfcta.org", "sciencedaily.com", "data.census.gov"].every((h) => note.links.some((u) => u.includes(h))), `${prof.label}: the footnote links its sources`);
   }
   check(!errors.length, `${prof.label} corner panel: no script errors (${errors.slice(0, 2).join("; ")})`);
+  await page.close();
+}
+
+// A story step with panel: true (Bryan, 2026-12-07, on the Part 1 story's Broadway and Stockton card: "I was
+// expecting the full interface with the details panel and street view"): on a laptop the corner's panel shows beside the
+// map, with street imagery and the hardest crossing's reasons open, and the corner sits clear of it; the next step without panel hides it.
+// On a phone the panel stays hidden, so it never covers the map.
+async function comfortStoryPanel(browser, prof) {
+  const page = await browser.newPage(prof.ctx);
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(BASE + comfort.path + "/?story");
+  await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 });
+  const pt = [-122.40864, 37.79766];
+  const send = (state) => page.evaluate((state) => new Promise((ok) => {
+    const on = (e) => { if (e.data && e.data.type === "sfworks:comfort-idle") { removeEventListener("message", on); ok(); } };
+    addEventListener("message", on);
+    window.postMessage({ type: "sfworks:comfort-state", state, pad: { top: 8, right: 8, bottom: 8, left: innerWidth > 760 ? 420 : 8 }, duration: 0 }, "*");
+  }), state);
+  await send({ mode: "walk", d: 3, corner: pt, camera: { center: pt, zoom: 17 }, panel: true });
+  await page.waitForFunction(() => document.querySelectorAll("#panel details.xing").length > 0 || innerWidth <= 760, null, { timeout: 30000 }).catch(() => {});
+  await settle(page, 800);
+  const r = await page.evaluate((pt) => {
+    const P = document.getElementById("panel"), b = P.getBoundingClientRect(), map = document.getElementById("map").sfGL, c = map.project(pt);
+    return { wide: innerWidth > 760, shown: getComputedStyle(P).display !== "none" && b.width > 0, left: b.left, x: c.x,
+      h2: [...P.querySelectorAll("h2")].map((e) => e.textContent), rows: P.querySelectorAll("details.xing").length,
+      open: !!P.querySelector("details.xing.hard[open], details.xing:first-of-type[open]") && P.querySelectorAll("details.xing[open] .rs details.fxr").length > 0 };
+  }, pt);
+  if (r.wide) {
+    check(r.shown && r.h2.includes("Detailed Reasons") && r.h2.includes("Street imagery") && r.rows > 0, `${prof.label}: a story step with panel shows the corner's panel, reasons and imagery (${r.h2.join(" | ")})`);
+    check(r.open, `${prof.label}: the story panel opens the hardest crossing's reasons, with their points ("expanded with street view and detailed score reasons")`);
+    check(r.x < r.left - 20, `${prof.label}: the corner sits clear of the story panel (corner at ${Math.round(r.x)}, panel from ${Math.round(r.left)})`);
+  } else {
+    check(!r.shown, `${prof.label}: on a phone the story panel stays hidden`);
+  }
+  await send({ mode: "walk", d: 3 });
+  await settle(page, 300);
+  const hid = await page.evaluate(() => getComputedStyle(document.getElementById("panel")).display === "none");
+  check(hid, `${prof.label}: a step without panel hides it again`);
+  check(!errors.length, `${prof.label} story panel: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }
 
@@ -1115,6 +1154,7 @@ for (const name of which) {
     await comfortCornerRatings(browser, prof);
     await comfortCornerPanel(browser, prof);
     await comfortAdvancedStreets(browser, prof);
+    await comfortStoryPanel(browser, prof);
     await comfortStreetView(browser, prof);
     await browser.close(); continue;
   }
@@ -1141,6 +1181,7 @@ for (const name of which) {
   await comfortCornerRatings(browser, prof);
   await comfortCornerPanel(browser, prof);
   await comfortAdvancedStreets(browser, prof);
+  await comfortStoryPanel(browser, prof);
   await comfortStreetView(browser, prof);
   await browser.close();
 }

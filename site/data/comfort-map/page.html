@@ -244,6 +244,15 @@ details.adv button { font: inherit; font-size: 12px; padding: 3px 8px; border: 1
    shows and its last step links here. */
 html.story .side, html.story .panel, html.story .map-title, html.story .cbar, html.story .maplibregl-ctrl-top-right { display: none !important; }
 html.story .app { display: block; }
+/* A story step with panel: true and a corner (Bryan, 2026-12-07: "I was expecting the full interface with the details
+   panel and street view"): the corner's panel as a right column over the map, which the camera's padding keeps clear;
+   on a phone it stays hidden, so nothing covers the map. */
+html.story.spanel .panel { display: block !important; position: fixed; top: 0; right: 0; bottom: 0; width: 340px; z-index: 5; overflow-y: auto;
+  background: var(--paper, #fff); border-left: 1px solid var(--rule); box-shadow: -4px 0 16px rgba(0, 0, 0, 0.08); }
+html.story.spanel .panel .dv { display: flex; flex-direction: column; }
+html.story.spanel .panel .dv-head { order: 1; } html.story.spanel .panel .dv-rows { order: 2; } html.story.spanel .panel .dv-img { order: 3; }
+html.story.spanel .panel .back { display: none; }
+@media (max-width: 760px) { html.story.spanel .panel { display: none !important; } }
 html.story .mapbox, html.story #map { height: 100vh; height: 100dvh; min-height: 0; }
 .skey { position: fixed; z-index: 5; top: 12px; right: 12px; width: 250px; padding: 7px 10px 4px; background: var(--paper);
   border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 14px rgba(20, 30, 40, .16); font-size: 12px; }
@@ -255,6 +264,7 @@ html.story .mapbox, html.story #map { height: 100vh; height: 100dvh; min-height:
 .skey .skey-c { display: flex; align-items: center; }
 .skey .mk { display: inline-block; margin-right: 7px; }
 html.story:not(.drawn) .skey { visibility: hidden; }
+html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over it */
 @media (max-width: 760px) {
   .skey { top: 8px; left: 8px; right: 8px; width: auto; padding: 5px 8px 2px; font-size: 11.5px; }
 }
@@ -946,6 +956,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       if (x && x.checked !== on) { x.checked = on; toggleCtx(c.id, on); }
     });
     var done = [setTod(st.t || D.meta.period_default)];
+    // panel: true on a story step that picks a corner shows the corner's panel beside the map (html.spanel), wider
+    // than a phone only; the camera's right padding takes its width
+    var spanel = STORY && !!st.panel && st.corner != null && window.innerWidth > 760;
+    document.documentElement.classList.toggle("spanel", spanel);
     if (o.padding) {
       done.push(Promise.resolve(setDist(st.d || 0, false)).then(function () {
         // The words' room is the map's own padding, set once and then kept, since MapLibre adds a fit's padding to the
@@ -953,11 +967,12 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         // key's (coverPad(), as a district fit takes it), so a district's whole outline lands where nothing covers it.
         // A step at the same place as the one before keeps its camera still (Bryan's script, 2026-12-07: "Same
         // District 3 view, camera still"), though a key that grew a row would move a refit.
-        var cv = map.getCanvas(), fk = JSON.stringify([st.d || 0, cam || null, o.padding, cv.clientWidth, cv.clientHeight]);
+        var cv = map.getCanvas(), fk = JSON.stringify([st.d || 0, cam || null, o.padding, cv.clientWidth, cv.clientHeight, spanel]);
         if (fk === lastFit) { if (narrow) setStreets(st.streets); return; }
         lastFit = fk;
         var c = coverPad().p, s0 = o.padding, q = map.getPadding(), p = {};
         ["top", "right", "bottom", "left"].forEach(function (k) { p[k] = Math.max(s0[k] || 0, c[k] ? c[k] + 12 : 0); });
+        if (spanel) p.right = Math.max(p.right, document.getElementById("panel").getBoundingClientRect().width + 12);
         if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);
         var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : mapOpts.bounds);
         // A zoom in to a place already in view (all of SF to District 3) eases straight in; flyTo's arc is for moves
@@ -980,7 +995,18 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       var h = { kind: "corner", k: best };
       picked = h;
       map.getSource("pick").setData(sfMap.collection([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: D.cp[best] } }]));
-      done.push(tile(D.b.tiles[D.c.ct[best]]).then(function (t) { if (picked === h) drawMoves(best, t.c[String(D.c.node[best])]); }));
+      done.push(tile(D.b.tiles[D.c.ct[best]]).then(function (t) {
+        if (picked !== h) return;
+        var cd = t.c[String(D.c.node[best])];
+        drawMoves(best, cd);
+        if (spanel) {
+          cornerPanel(best, cd, D.cp[best]);
+          // the story shows the reasons open (Bryan, 2026-12-07: "expanded with street view and detailed score
+          // reasons"): the hardest crossing, which sets the score, opened as a click opens it
+          var d0 = document.querySelector("#panel details.xing");
+          if (d0) d0.open = true;
+        }
+      }));
     } else if (choose && st.block != null && D.runs[+st.block]) {
       var br = D.runs[+st.block];
       if (!cam) map.jumpTo({ center: br[Math.floor(br.length / 2)], zoom: 16 });
@@ -1534,7 +1560,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       });
     }
     map.getSource("moves").setData(sfMap.collection(F));
-    crossingHighlight(null);
+    var o = document.querySelector("#panel details.xing[open]");   // a redraw (a zoom) keeps an open row's highlight
+    crossingHighlight(o && cd ? o.dataset.x : null);
   }
 
   // Back returns to the camera from before the first panel opened, however the reader moved in between (Bryan,
@@ -1664,7 +1691,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   var FX_ROW = { traffic: "Traffic", speed: "Speed", lanes: "Lanes", width: "Width", lane: "Bike lane", seniors: "Walk time" };
   function withPoints(L, x, m, f) {
     var fx = x && x[4];
-    if (!fx || m[1] == null) return L;
+    if (!fx || m[1] == null || tod !== D.meta.period_default) return L;   // the breakdown is the default time's
     var end = fx[0] - fx[1].reduce(function (t, r) { return t + r[1]; }, 0);
     if (Math.abs(end - Math.round(m[1] / 10)) > 1) return L;   // the share shown isn't the street's score (a trip's own crossing)
     var pts = {}, sign = function (v) { return v > 0 ? "\u2212" + v : "+" + -v; };
@@ -1680,8 +1707,10 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       road: ["Road ridden in on", "Wider than two lanes"], wait: ["Signal wait", "Waiting for the walk light"], turns: ["Turning cars", "Cars turning across the crosswalk"],
       marking: ["Crosswalk", f.marked == null ? "" : f.marked >= 0.99 ? "Marked" : f.marked > 0 ? "Marked on " + Math.round(f.marked * 100) + "% of its legs" : "Not marked"] };
     Object.keys(pts).forEach(function (id) { var r = more[id] || [id, ""]; out.push([r[0], r[1], null, pts[id]]); });
-    var bike = mode === "bike";
-    return [["Best case", "No traffic, 15 mph, two lanes" + (bike ? ", a bike lane" : ", a marked crosswalk, no wait for the walk light") +
+    var ids = fx[1].map(function (r) { return r[0]; });
+    var best = mode === "bike" ? (ids.indexOf("ridden") >= 0 || ids.indexOf("lane") >= 0 || ids.indexOf("width") >= 0 ? "No traffic on the street ridden, a two-lane street crossed, a bike lane" : "No traffic, 15 mph, a two-lane road ridden in on")
+      : ids.indexOf("marking") >= 0 || (ids.indexOf("lanes") < 0 && ids.indexOf("wait") < 0 && ids.indexOf("seniors") < 0) ? "No traffic, a marked crosswalk" : "No traffic, 15 mph, two lanes, no turning cars, no wait for the walk light, every older walker finishing in time";
+    return [["Best case", best +
       ". Each row's points are what that factor takes off this, averaged over every order the factors could be added in, so they add up to the crossing's share.", null, fx[0] + "%"]].concat(out);
   }
   function reasonRows(lines) {

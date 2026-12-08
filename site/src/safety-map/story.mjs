@@ -38,11 +38,13 @@
 
 import { marked } from "marked";
 import { esc } from "../html.mjs";
+import { BOXES } from "./frame-story.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
 import { STORY as MUNI } from "../muni-story.mjs";
 import { MAP as COMFORT } from "../comfort-map/story.mjs";
 import { MAP as CONVENIENCE } from "../convenience-map/story.mjs";
+import { MAP as CROWDING } from "../muni-crowded-trips.mjs";
 import * as traffic from "../traffic-map/story.mjs";
 
 // The maps a story may name. Each gives the figures its steps may print, the date its data was read, its stage (the
@@ -60,6 +62,8 @@ const MAPS = {
   muni: MUNI,
   comfort: COMFORT,
   convenience: CONVENIENCE,
+  // Who Rides Crowded Buses (src/muni-crowded-trips.mjs), the white paper's crowding story.
+  crowding: CROWDING,
   // Rush-Hour Traffic on San Francisco Streets (src/traffic-map/).
   traffic: { attrs: ` data-data="${esc(traffic.DATA_URL)}"`, stage: traffic.STAGE, figures: traffic.figures, read: traffic.read, head: traffic.HEAD, scripts: traffic.scripts },
 };
@@ -94,6 +98,7 @@ export function parseSteps(inner, owner) {
     } catch (e) {
       throw new Error(`${owner}: a <MapStep> state is not JSON: ${e.message}`);
     }
+    if (state.box !== undefined && !BOXES.includes(state.box)) throw new Error(`${owner}: a <MapStep> box "${state.box}" is not one of ${BOXES.join(", ")}`);
     const bodyStart = inner.indexOf(">", end) + 1;
     const close = inner.indexOf("</MapStep>", bodyStart);
     if (close < 0) throw new Error(`${owner}: a <MapStep> never closes`);
@@ -210,7 +215,7 @@ const STORY_SCRIPT = `<script>
     // On a phone a step's crash card would open under the step cards and hide its own buttons, so a phone leaves the
     // card for the reader to open by tapping a person.
     var phone = window.matchMedia("(max-width: 760px)").matches;
-    var stateOf = function (el) { var st = JSON.parse(el.getAttribute("data-state")); if (phone) delete st.crash; return st; };
+    var stateOf = function (el) { var st = JSON.parse(el.getAttribute("data-state")); delete st.box; if (phone) delete st.crash; return st; };
     var ctl = SafetyMap.create(stage.querySelector(".sm-story-map"), { lib: maplibregl, basemap: sfMap, cards: CrashCards, state: SafetyMapState, routes: window.muniRoutes,
       dataUrl: boxes[0].getAttribute("data-data"), crashesUrl: boxes[0].getAttribute("data-crashes"), initial: stateOf(steps[0]), story: true, cooperative: true,
       cardHost: stage.querySelector(".sm-story-card") });

@@ -1,0 +1,188 @@
+// Who Rides Crowded Buses in a real browser: the explorable map's two controls, and the crowding story Part 1 carries
+// (tests/fixtures/crowding-part-1-story.mdx) through the board's <MapStory> around the real page. Bryan, by voice,
+// 2026-12-07: "show either commutes or school trips, and ... either percent of people that experience crowded ride and
+// the average number of minutes that they're on a crowded ride", "another map that shows excess wait", "and then
+// create a story around it".
+//
+// The explorable map, at 1366 by 768 and 390 by 844:
+//   - it opens on Commutes and crowded minutes, and each bubble prints its area's figure (the Outer Richmond's 31.1);
+//   - the measure control switches the field the bubbles print and shade (81% on share, 2.3 on excess wait), and the
+//     group control switches to school trips (the Portola's 27.5 crowded minutes), each in the address;
+//   - on a phone the key sits above the map, covering none of it.
+// The story, at 1366 by 768 and 390 by 844, as the board draws it (a stand-in board, as in
+// tests/board-convenience-story-browser-test.mjs): each step, scrolled to, sets the framed map's layer, district,
+// group, measure and metric to its state, and the map draws something for it.
+//
+// Run: node tests/crowded-trips-browser-test.mjs [--shots <dir>]. Needs Playwright's Chromium and the network
+// (Scrollama from esm.sh, MapLibre and the basemap).
+
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { chromium } from "playwright";
+import { SITE } from "../scripts/lib/repo.mjs";
+import { parseSteps } from "../src/safety-map/story.mjs";
+
+const SHOTS = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : null;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const COMPONENTS = path.join(SITE, "content/transportation/safer-streets-whitepaper/components");
+const story = fs.readFileSync(path.join(SITE, "tests/fixtures/crowding-part-1-story.mdx"), "utf8");
+const block = /^<MapStory map="crowding">\n([\s\S]*?)^<\/MapStory>/m.exec(story);
+if (!block) throw new Error('the fixture has no <MapStory map="crowding"> block');
+const steps = parseSteps(block[1], "crowding-part-1-story.mdx");
+
+const pg = await import("../src/pages/transportation-muni-crowded-trips.mjs");
+const PAGE = pg.render();
+const TOOL = pg.path + "/";
+const DOOR = "/workspaces/test/apps/site";
+
+const HOST = `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; font: 16px/1.5 Georgia, serif; }
+header { height: 80px; background: #eee; }
+.prose { position: absolute; top: 80px; bottom: 0; left: 0; right: 0; overflow-y: auto; padding: 24px 16px; box-sizing: border-box; }
+.col { max-width: 1010px; margin: 0 auto; }
+.filler { height: 900px; }
+</style></head><body><header></header><div class="prose"><div class="col">
+<p class="filler">Text above the story.</p>
+<div class="mdx-block has-component"><div class="mdx-view"><div class="mdx-live"><div id="host"></div></div></div></div>
+<p class="filler">Text below the story.</p>
+</div></div>
+<script type="module">
+import MapStory from "/components/map-story.mjs";
+import MapStep from "/components/map-step.mjs";
+const steps = ${JSON.stringify(steps.map((s) => ({ state: s.state, md: s.md })))};
+const tag = (fn, props, children) => { const el = document.createElement("div"); el.className = "mdx-component"; fn(el, { ...props, children }); return el; };
+const kids = steps.map((s) => tag(MapStep, { state: s.state }, [document.createTextNode("\\n" + s.md + "\\n")]));
+document.getElementById("host").replaceWith(tag(MapStory, { map: "crowding" }, kids));
+</script></body></html>`;
+
+const server = http.createServer((req, res) => {
+  const u = new URL(req.url, "http://x").pathname;
+  const send = (body, t, extra = {}) => { res.writeHead(200, { "content-type": t, ...extra }); res.end(body); };
+  if (u === "/workspaces/test/docs/d") return send(HOST, "text/html; charset=utf-8");
+  if (u === "/workspaces/test/embeds") return send(JSON.stringify({ embeds: { site: { appDocId: "site" } } }), "application/json");
+  const m = /^\/components\/([\w-]+\.mjs)$/.exec(u);
+  if (m && fs.existsSync(path.join(COMPONENTS, m[1]))) return send(fs.readFileSync(path.join(COMPONENTS, m[1])), "text/javascript; charset=utf-8");
+  if (u === TOOL) return send(PAGE, "text/html; charset=utf-8");
+  if (u === DOOR + TOOL) return send(PAGE, "text/html; charset=utf-8", { "content-security-policy": "sandbox allow-scripts" });
+  res.writeHead(404);
+  res.end();
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const failures = [];
+const check = (ok, msg) => { console.log(`${ok ? "ok  " : "FAIL"} ${msg}`); if (!ok) failures.push(msg); };
+
+// What the framed or explorable map shows: its figure's state and the label each named bubble prints.
+const VIEW = (names) => {
+  const fig = document.querySelector("figure.cct"), map = fig.querySelector(".cct-map").sfGL;
+  const src = map && map.getSource("cc"), data = src && src.serialize().data;
+  const label = {};
+  (data ? data.features : []).forEach((f) => { if (names.includes(f.properties.name)) label[f.properties.name] = f.properties.label; });
+  const vis = (id) => map && map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
+  return { group: fig.dataset.group, measure: fig.dataset.measure, layer: fig.dataset.layer, drawn: +fig.dataset.drawn || 0, label,
+    key: fig.querySelector(".cct-key").textContent, city: fig.querySelector(".cct-city").textContent,
+    shown: ["cc", "cc-dest", "cc-lines"].filter(vis), district: map && map.getSource("cc-district").serialize().data.geometry.coordinates.length };
+};
+const NAMES = ["Outer Richmond", "Portola", "Castro/Upper Market"];
+
+const browser = await chromium.launch();
+try {
+  // the explorable map
+  for (const [w, h] of [[1366, 768], [390, 844]]) {
+    const page = await browser.newPage({ viewport: { width: w, height: h } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(base + TOOL, { waitUntil: "load" });
+    const drew = await page.waitForFunction(() => +document.querySelector("figure.cct").dataset.drawn > 0, null, { timeout: 60000 }).then(() => true, () => false);
+    check(drew, `${w}: the map draws its bubbles`);
+    if (!drew) { console.log(errors.join("\n")); await page.close(); continue; }
+    let v = await page.evaluate(VIEW, NAMES);
+    check(v.group === "commute" && v.measure === "crowd", `${w}: opens on Commutes and crowded minutes (${v.group}, ${v.measure})`);
+    check(v.label["Outer Richmond"] === "31.1", `${w}: the Outer Richmond's bubble prints its 31.1 crowded minutes (${v.label["Outer Richmond"]})`);
+    check(/Citywide/.test(v.city) && /10\.2 minutes a day/.test(v.city), `${w}: the map's title gives the city's 10.2 crowded minutes (${v.city})`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `map-${w}.png`) });
+    const click = async (sel) => { await page.click(sel); await page.waitForTimeout(400); return page.evaluate(VIEW, NAMES); };
+    v = await click('.cct-measure button[data-v="share"]');
+    check(v.measure === "share" && v.label["Outer Richmond"] === "81%" && /Share on a crowded ride/.test(v.key), `${w}: Share switches the field: Outer Richmond 81% (${v.label["Outer Richmond"]})`);
+    v = await click('.cct-measure button[data-v="ewt"]');
+    check(v.measure === "ewt" && v.label["Outer Richmond"] === "2.3" && /Excess wait/.test(v.key), `${w}: Excess wait switches the field: Outer Richmond 2.3 (${v.label["Outer Richmond"]})`);
+    v = await click('.cct-measure button[data-v="crowd"]');
+    v = await click('.cct-group button[data-v="school"]');
+    check(v.group === "school" && v.label["Portola"] === "27.5" && /high schoolers/.test(v.city), `${w}: School trips switches the riders: Portola 27.5 (${v.label["Portola"]})`);
+    check(/[?&]group=school/.test(page.url()), `${w}: the choice is in the address (${page.url().replace(base, "")})`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `map-school-${w}.png`) });
+    const cover = await page.evaluate(() => {
+      const k = document.querySelector(".cct-key").getBoundingClientRect(), m = document.querySelector(".cct-map").getBoundingClientRect();
+      return { overlap: !(k.bottom <= m.top || k.top >= m.bottom || k.right <= m.left || k.left >= m.right), controls: document.querySelectorAll(".cct-top .seg").length };
+    });
+    check(!cover.overlap && cover.controls === 2, `${w}: two controls, and the key covers none of the map (${JSON.stringify(cover)})`);
+    check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);
+    await page.close();
+  }
+
+  // the story, as the board draws it
+  // 720: a board story laid out wide in a frame the map alone would call a phone
+  for (const [w, h] of [[1366, 768], [720, 900], [390, 844]]) {
+    const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(base + "/workspaces/test/docs/d", { waitUntil: "load" });
+    const framed = await page.waitForFunction(() => document.querySelector(".ms-graphic iframe"), null, { timeout: 15000 }).then(() => true, () => false);
+    check(framed, `${w}: the story frames the map`);
+    if (!framed) { console.log(errors.join("\n")); await page.close(); continue; }
+    const frame = () => page.frames().find((f) => f.url().includes(DOOR + "/"));
+    const toStep = (i) => page.evaluate((i) => {
+      const step = document.querySelectorAll(".ms-step")[i], sc = document.querySelector(".prose");
+      sc.scrollTop += step.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+    }, i);
+    await toStep(0);
+    const loaded = await page.waitForFunction(() => document.querySelector(".ms-graphic").dataset.shown, null, { timeout: 90000 }).then(() => true, () => false);
+    check(loaded, `${w}: the framed map draws its first step`);
+    for (let i = 0; i < steps.length; i++) {
+      const before = await page.evaluate(() => document.querySelector(".ms-graphic").dataset.shown);
+      if (i) await toStep(i);
+      if (i) await page.waitForFunction((b) => document.querySelector(".ms-graphic").dataset.shown !== b, before, { timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(400);
+      const st = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", ...steps[i].state };
+      const v = await frame().evaluate(VIEW, NAMES).catch((e) => ({ error: e.message.slice(0, 160) }));
+      if (v.error) { check(false, `${w}: step ${i + 1}: the frame answers (${v.error})`); continue; }
+      const want = { areas: "cc", dest: "cc-dest", lines: "cc-lines" }[st.layer];
+      check(v.layer === st.layer && v.shown.join() === want && v.drawn > 0, `${w}: step ${i + 1} shows only its ${st.layer} layer, drawn (${v.layer}, ${v.shown}, ${v.drawn} features)`);
+      if (st.layer === "areas") check(v.group === st.group && v.measure === st.measure && v.district === 0, `${w}: step ${i + 1} sets ${st.group} and ${st.measure} (${v.group}, ${v.measure})`);
+      else check(v.district > 0 && new RegExp(`District ${st.district}`).test(v.key + v.city), `${w}: step ${i + 1} outlines District ${st.district} (${v.city})`);
+      if (st.layer === "lines") check(st.metric === "crowd" ? /standing room/.test(v.key) : /excess wait/.test(v.key), `${w}: step ${i + 1}'s key is the ${st.metric} key (${v.key.slice(0, 60)})`);
+      // the words box sits where the step puts it on a laptop, and at the foot on a phone, and covers neither the key
+      // nor what the step draws; the dest step draws its flow arrows
+      const lay = await page.evaluate(() => {
+        const b = document.querySelector(".ms-box"), r = b.getBoundingClientRect(), g = document.querySelector(".ms-graphic").getBoundingClientRect();
+        return { box: b.dataset.box, left: r.left - g.left, right: g.right - r.right, top: r.top - g.top, bottom: g.bottom - r.bottom, rect: [r.left - g.left, r.top - g.top, r.right - g.left, r.bottom - g.top] };
+      });
+      const seen = await frame().evaluate((rc) => {
+        const map = document.querySelector(".cct-map").sfGL, k = document.querySelector(".cct-key").getBoundingClientRect();
+        const ids = ["cc", "cc-dest", "cc-lines"].filter((id) => map.getLayoutProperty(id, "visibility") !== "none");
+        // what the step is about: on the dest layer the bubbles that print their riders, elsewhere everything drawn
+        const fs = map.queryRenderedFeatures({ layers: ids }).filter((f) => !ids.includes("cc-dest") || f.properties.n >= 150), hit = fs.filter((f) => { const p = map.project(f.geometry.type === "Point" ? f.geometry.coordinates : f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)]); return p.x > rc[0] && p.x < rc[2] && p.y > rc[1] && p.y < rc[3]; });
+        return { key: !(k.right <= rc[0] || k.left >= rc[2] || k.bottom <= rc[1] || k.top >= rc[3]), covered: hit.length, total: fs.length,
+          flow: map.getLayoutProperty("cc-flow", "visibility") !== "none" ? map.queryRenderedFeatures({ layers: ["cc-flow"] }).length : 0 };
+      }, lay.rect);
+      const wantBox = w > 640 ? steps[i].state.box || "middle-left" : null;
+      if (wantBox) {
+        check(lay.box === wantBox && (wantBox.startsWith("top") ? lay.top < 30 : true) && (wantBox.endsWith("right") ? lay.right < 30 : lay.left < 30), `${w}: step ${i + 1}'s box sits ${wantBox} (${lay.box}, ${Math.round(lay.left)}/${Math.round(lay.top)})`);
+        check(!seen.key, `${w}: step ${i + 1}'s box covers none of the key`);
+        check(seen.covered === 0, `${w}: step ${i + 1}'s box covers none of what it draws (${seen.covered} of ${seen.total})`);
+      } else check(lay.bottom < 30 && lay.left < 20 && lay.right < 20, `${w}: step ${i + 1}'s box sits at the foot of the map`);
+      check(st.layer === "dest" ? seen.flow > 0 : seen.flow === 0, `${w}: step ${i + 1} draws flow arrows only on the dest layer (${seen.flow})`);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story-${w}-${i + 1}.png`) });
+    }
+    check(!errors.length, `${w}: no script errors${errors.length ? ": " + errors.join("; ") : ""}`);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+if (failures.length) { console.error(`\n${failures.length} failed`); process.exit(1); }
+console.log("\nall passed");

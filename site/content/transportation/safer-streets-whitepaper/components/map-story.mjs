@@ -35,6 +35,7 @@ import scrollama from 'https://esm.sh/scrollama@3.2.0';
 const MAPS = {
   comfort: { path: '/transportation/comfort-map/?story', state: 'sfworks:comfort-state', ready: 'sfworks:comfort-ready', idle: 'sfworks:comfort-idle' },
   convenience: { path: '/transportation/convenience-map/?story=1', state: 'sfworks:cm-state', ready: 'sfworks:cm-ready', idle: 'sfworks:cm-idle' },
+  crowding: { path: '/transportation/muni/crowded-trips/?story=1', state: 'sfworks:cc-state', ready: 'sfworks:cc-ready', idle: 'sfworks:cc-idle' },
 };
 const SITE = 'https://sf-works.org';
 const NARROW = 640; // the story's own width below which the text box goes to the foot of the map
@@ -42,6 +43,27 @@ const BOX_W = 320;
 const FADE_MS = 350;
 const STEP_H = 1.75; // each step's scroll, in heights of the visible area
 const SETTLE_MS = 180; // a step changes the view once the scroll has rested on it this long
+// Where a step's words box sits on a wide screen: "box" in its state, one of BOXES, "middle-left" by default (Bryan,
+// 2026-12-07: "probably better layout to put these boxes up top, or move them around to highlight what we're talking
+// about"). The key is the story's, not the map's, so the map never sees it, and a narrow story keeps its box at the
+// foot. boxOf and boxPad are copies of site/src/safety-map/frame-story.mjs's, which tests/story-box-test.mjs holds
+// them to, word for word.
+const BOXES = ["middle-left", "top-left", "top-right", "bottom-left", "bottom-right"];
+function boxOf(state) {
+  var st = Object.assign({}, state || {}), box = st.box;
+  delete st.box;
+  return { box: BOXES.indexOf(box) >= 0 ? box : "middle-left", state: st };
+}
+function boxPad(box, W, H, card, base, gap) {
+  var side = String(box).indexOf("right") >= 0 ? "right" : "left";
+  var bySide = Object.assign({}, base);
+  bySide[side] = Math.max(base[side], Math.round(side === "left" ? card.right + gap : W - card.left + gap));
+  if (!/^(top|bottom)-/.test(box)) return bySide;
+  var edge = box.indexOf("top") === 0 ? "top" : "bottom", byEdge = Object.assign({}, base);
+  byEdge[edge] = Math.max(base[edge], Math.round(edge === "top" ? card.bottom + gap : H - card.top + gap));
+  var room = function (p) { return Math.min(W - p.left - p.right, H - p.top - p.bottom); };
+  return room(byEdge) > room(bySide) ? byEdge : bySide;
+}
 
 const CSS = `
 .ms { position: relative; margin: 16px 0; }
@@ -64,6 +86,10 @@ const CSS = `
 .ms-steps { position: relative; z-index: 1; margin-top: calc(-1 * var(--ms-h, 80vh)); pointer-events: none; }
 .ms-step { height: calc(${STEP_H} * var(--ms-h, 80vh)); scroll-snap-align: start; scroll-snap-stop: always; }
 .ms-step .ms-card { display: none; }
+.ms-box.is-moving { opacity: 0; transition: none; }
+.ms-box.at-top-left, .ms-box.at-top-right { top: 16px; transform: none; }
+.ms-box.at-bottom-left, .ms-box.at-bottom-right { top: auto; bottom: 16px; transform: none; }
+.ms-box.at-top-right, .ms-box.at-bottom-right { left: auto; right: 16px; }
 .ms.is-narrow .ms-box { left: 10px; right: 10px; top: auto; bottom: 12px; transform: none; width: auto; max-width: none; font-size: 0.92rem; padding: 10px 12px; }
 @media (prefers-reduced-motion: reduce) { .ms-text, .ms-text.is-on, .ms-box { transition: none; } }
 `;
@@ -100,7 +126,8 @@ export default function mount(el, props) {
   const graphic = document.createElement('div');
   graphic.className = 'ms-graphic';
   const words = document.createElement('div');
-  words.className = 'ms-box';
+  words.className = 'ms-box at-middle-left';
+  words.dataset.box = 'middle-left';
   const textBox = document.createElement('div');
   textBox.className = 'ms-texts';
   textBox.setAttribute('aria-live', 'polite');
@@ -145,11 +172,27 @@ export default function mount(el, props) {
   let frame = null, door = null, ready = false, active = 0, scroller = null, st = null, gone = false, want = -1, settle = 0, snapWas = null, line = 0, rest = -1, onEnd = null, endT = 0, flung = false;
 
   // The room the text box takes, as camera padding, so what a step points at lands where nothing covers it.
-  function pad() {
+  // On a wide story it keeps clear of the box wherever the step put it (boxPad).
+  const narrow = () => box.classList.contains('is-narrow');
+  function cover() {
+    const r = words.getBoundingClientRect(), g = graphic.getBoundingClientRect();
+    return { left: Math.round(r.left - g.left), top: Math.round(r.top - g.top), right: Math.round(r.right - g.left), bottom: Math.round(r.bottom - g.top) };
+  }
+  function pad(i = active) {
     const r = words.getBoundingClientRect();
-    return box.classList.contains('is-narrow')
+    return narrow()
       ? { top: 60, right: 10, bottom: Math.round(r.height + 24), left: 10 }
-      : { top: 70, right: 20, bottom: 24, left: BOX_W + 40 };
+      : boxPad(boxOf(JSON.parse(steps[i]?.dataset.state || '{}')).box, graphic.clientWidth, graphic.clientHeight, cover(), { top: 70, right: 20, bottom: 24, left: 20 }, 24);
+  }
+  // The box goes to the step's corner: it leaves at once and fades in at its new place, while the words cross-fade.
+  let at = 'middle-left';
+  function place(i) {
+    const b = boxOf(JSON.parse(steps[i]?.dataset.state || '{}')).box;
+    if (b === at) return;
+    words.classList.add('is-moving');
+    words.classList.replace(`at-${at}`, `at-${b}`);
+    words.dataset.box = at = b;
+    requestAnimationFrame(() => requestAnimationFrame(() => words.classList.remove('is-moving')));
   }
   // A step with no words whose state is the next step's less its district is the zoom out between two districts: it
   // goes straight to the next step's view, so the map makes one move (out to the city and in to the next district)
@@ -157,16 +200,16 @@ export default function mount(el, props) {
   // transition between District 3 and D10 should happen in one go, while the card's faded out and you zoom out").
   const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
   function stateOf(i) {
-    const state = JSON.parse(steps[i].dataset.state || '{}');
+    const state = boxOf(JSON.parse(steps[i].dataset.state || '{}')).state;
     if (texts[i]?.textContent.trim() || i + 1 >= steps.length) return state;
-    const next = JSON.parse(steps[i + 1].dataset.state || '{}'), less = { ...next };
+    const next = boxOf(JSON.parse(steps[i + 1].dataset.state || '{}')).state, less = { ...next };
     delete less.district;
     return next.district && canon(less) === canon(state) ? next : state;
   }
   function send(i, duration) {
     if (!ready || !frame?.contentWindow) return;
     const state = stateOf(i);
-    frame.contentWindow.postMessage({ type: spec.state, state, pad: pad(), duration: still() ? 0 : duration }, '*');
+    frame.contentWindow.postMessage({ type: spec.state, state, pad: pad(i), cover: narrow() ? null : cover(), duration: still() ? 0 : duration }, '*');
   }
   // The words cross-fade as the map starts its flight to the step's view.
   function enter(i) {
@@ -181,6 +224,7 @@ export default function mount(el, props) {
       t.classList.toggle('is-on', k === i);
       t.setAttribute('aria-hidden', k === i ? 'false' : 'true');
     });
+    place(i);
     send(i, 1400);
   }
   async function relay(e) {

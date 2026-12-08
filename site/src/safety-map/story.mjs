@@ -142,9 +142,15 @@ export function parseLearnings(attrs, owner) {
   return list.map((x) => x.trim()).filter(Boolean);
 }
 
+/**
+ * The panel's heading, from the tag's `learningsTitle="..."`, so each story's panel names its subject (Bryan,
+ * 2026-12-07: e.g. "Key Learnings: Comfort Score"). "Key Learnings" when the tag gives none.
+ */
+export const parseLearningsTitle = (attrs) => (/\blearningsTitle="([^"]*)"/.exec(attrs)?.[1] || "").trim() || "Key Learnings";
+
 /** The Key Learnings panel for a story, or "" with none. Its Replay button shows only where the story can collapse. */
-export const learningsPanel = (list) => !list.length ? "" :
-  `<section class="sm-learn" aria-label="Key learnings"><h3 class="sm-learn-h">Key Learnings</h3><ul>${list.map((x) => `<li>${marked.parseInline(x)}</li>`).join("")}</ul>` +
+export const learningsPanel = (list, title = "Key Learnings") => !list.length ? "" :
+  `<section class="sm-learn" aria-label="${esc(title)}"><h3 class="sm-learn-h">${esc(title)}</h3><ul>${list.map((x) => `<li>${marked.parseInline(x)}</li>`).join("")}</ul>` +
   `<button type="button" class="sm-replay" hidden>Replay the story</button></section>`;
 
 /**
@@ -168,7 +174,7 @@ export function mapStories(text, owner) {
     const stage = staged.has(name) && !m.eachBlock ? "" : m.stage;
     staged.add(name);
     return `<div class="sm-story" data-story="${name}"${m.attrs}><div class="sm-story-graphic sm-stage">${stage}</div>` +
-      `<div class="sm-story-steps">${steps.join("")}</div>${learningsPanel(parseLearnings(attrs, owner))}</div>`.replace(/\n+/g, " ");
+      `<div class="sm-story-steps">${steps.join("")}</div>${learningsPanel(parseLearnings(attrs, owner), parseLearningsTitle(attrs))}</div>`.replace(/\n+/g, " ");
   });
   // The page's own prose may print the same figures outside the blocks (a finding above the first one), when every
   // block on the page reads one map, so the figure is unambiguous. Anything left unfilled stops the build.

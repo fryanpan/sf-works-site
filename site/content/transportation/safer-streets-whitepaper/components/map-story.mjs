@@ -154,7 +154,7 @@ export default function mount(el, props) {
   learn.className = 'ms-learn';
   learn.setAttribute('aria-label', 'Key learnings');
   const lh = document.createElement('h3');
-  lh.textContent = 'Key Learnings';
+  lh.textContent = String(props.learningsTitle || 'Key Learnings');   // e.g. learningsTitle="Key Learnings: Comfort Score"
   const ul = document.createElement('ul');
   for (const x of learnings) {
     const li = document.createElement('li');

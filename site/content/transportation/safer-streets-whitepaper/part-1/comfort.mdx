@@ -46,7 +46,7 @@ For more details about our comfort model, see [About Comfort Score](comfort-scor
 
 Using our comfort score we built [this map](https://sf-works.org/transportation/comfort-map/) to show where and when traffic stress happens for bikers and pedestrians.  Here’s what we learned from the data so far.
 
-<MapStory map="comfort" learnings={["Uncomfortable corners for walking largely overlap the High Injury Network, so comfort points to the same places injuries do.", "Unlike injury counts, comfort comes from traffic and street data we can measure every day.", "Crossings like Broadway at Stockton, with heavy traffic, 4 lanes and short signals, feel comfortable to only about 56% of people.", "Only car-free paths and physically separated bikeways work for people of all ages and abilities, and most longer trips across the city still need less comfortable bikeways.", "Even on 17th Street's separated bikeway, rush-hour intersections are uncomfortable for most people."]}>
+<MapStory map="comfort" learningsTitle="Key Learnings: Comfort Score" learnings={["Street segments on the High Injury Network typically have low comfort scores.", "Unlike injury counts, comfort comes from traffic and street data we can measure every day.", "Crossings like Broadway at Stockton, with heavy traffic, 4 lanes and short signals, feel comfortable to only about 56% of people.", "Only car-free paths and physically separated bikeways work for people of all ages and abilities, and most longer trips across the city still need less comfortable bikeways.", "Even on 17th Street's separated bikeway, rush-hour intersections are uncomfortable for most people."]}>
 <MapStep state={{"mode": "walk"}}>
 
 **Our Walking Comfort Score.** On this map, each dot shows one intersection, colored by our estimate for what percent of people find the intersection comfortable to walk in.  Comfort depends on factors like traffic volumes, speed, and number of lanes to cross at the traffic signal.
@@ -66,10 +66,14 @@ In the [full tool](https://sf-works.org/transportation/comfort-map/), you can lo
 </MapStep>
 <MapStep state={{"mode": "walk", "d": 3, "top": "traffic"}}>
 
-**Traffic.** Unlike the High Injury Network, our comfort score is based solely on data that exists from SFMTA or that we could gather daily with tools like Streetlight or Telraam.  This map shows where we have high traffic volumes or high average speeds.
+**Traffic.** Unlike the High Injury Network, our comfort score is based solely on data from SFMTA about the street environment, and data about traffic volumes and average speeds. This map uses historical traffic counter data from SFMTA and modelled counts from SFCTA's SF-CHAMP model, and shows where traffic volumes or average speeds are high.
+
+SFMTA has access to live feeds (for example, from Streetlight), and could share traffic stress dashboards and feeds daily.
 
 </MapStep>
-<MapStep state={{"mode": "walk", "d": 3, "corner": [-122.40702, 37.79782], "camera": {"center": [-122.40702, 37.79782], "zoom": 17}}}>
+<MapStep state={{"mode": "walk", "d": 3}}>
+</MapStep>
+<MapStep state={{"mode": "walk", "d": 3, "corner": [-122.40864, 37.79766], "panel": true, "camera": {"center": [-122.40864, 37.79766], "zoom": 17}}}>
 
 **Explaining a Walking Comfort Score.** For example, for someone walking north on Stockton, one of the most important streets for local residents in Chinatown, crossing Broadway is precarious.  Broadway has high traffic volumes, 4 lanes to walk across, and not enough time on the traffic signal for senior citizens or kids who walk slowly. This leads to an estimated comfort score that says only about 56% of people would find crossing Broadway comfortable.
 
@@ -88,13 +92,15 @@ In the [full tool](https://sf-works.org/transportation/comfort-map/), you can lo
 
 **17th Street Quick Build.** Let's zoom in on 17th Street corridor, where SFMTA improved the bikeway in Potrero Hill in a Quick Build project that added physically separated bike lanes.
 
+Like other physically separated bikeways, this section of 17th is comfortable for about 80% of people -- just about anyone willing to ride!
+
 </MapStep>
 <MapStep state={{"mode": "bike", "lay": "both", "t": "am", "streets": ["17th St"], "camera": {"bounds": [[-122.4126, 37.7634], [-122.3937, 37.766]]}}}>
 
-**Intersections.** However, even when riding in the middle of each block feels comfortable, during rush hour, the intersections on 17th have enough through traffic and cross traffic to be uncomfortable for most
+**Intersections.** However, even when riding in the middle of each block feels comfortable, during rush hour, the intersections on 17th have enough through traffic and cross traffic to be uncomfortable for most.
 
 </MapStep>
-<MapStep state={{"mode": "bike", "lay": "both", "t": "am", "streets": ["17th St"], "corner": [-122.4045, 37.76466], "camera": {"center": [-122.4045, 37.76466], "zoom": 17}}}>
+<MapStep state={{"mode": "bike", "lay": "both", "t": "am", "streets": ["17th St"], "corner": [-122.4045, 37.76466], "panel": true, "camera": {"center": [-122.4045, 37.76466], "zoom": 17}}}>
 
 **17th and Vermont St.** The first intersection just east of the 101 on 17th St. is a good example.  About 7 cars a minute exit the freeway and cross 17th in 3 lanes of traffic.  Navigating this stop sign, with rush-hour cars also right beside the bikeway, is not easy.
 

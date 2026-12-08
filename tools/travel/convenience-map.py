@@ -82,6 +82,11 @@ MUNI (--transit-only)  r5py (Conveyal R5) on SFMTA's GTFS and OpenStreetMap, a t
   minutes a walk leg takes on that tier's blocks (muni-walk.json, transit_tiers()). Muni to an assigned
   school or a job outside SF has no legs on file and isn't scored. Waits aren't scored. (--transit, the older
   Muni-or-walk matrix, is kept for transit.json, which the build still checks block order against.)
+BART AND CALTRAIN (--rail, both by default)  Every R5 step routes on Muni's feed plus BART's and Caltrain's timetables
+  (tools/travel/rail-gtfs.py --update keeps them in .cache/rail-gtfs/, route ids prefixed BART: and CT:), so an in-city
+  trip can ride either. A rail ride waits by its timetable: the measured excess waits and crowding are Muni's only
+  (muni-actual-waits.py RAIL_PREFIXES). --rail bart and --rail muni route on fewer feeds, and --rail-compare
+  muni=<map.json> bart=<map.json> both=<map.json> prints what each adds and fails where a feed lowers a block's share.
 MUNI'S ACTUAL WAITS AND CROWDING (--muni-waits, ewt-crowd by default)  Bryan, 2026-12-03: "let's use actual wait times
   per line from our excess wait analysis", and Bryan on 2026-12-05: "Add real
   waits and crowding based on time of day to the convenience map". Each boarding adds its line's measured excess wait
@@ -2042,7 +2047,7 @@ def assigned_minutes(a):
         tm, tasks = c["tm"], []
         print("  matrix from %s" % cache.name, flush=True)
     with concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
-                                                initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords)) as pool:
+                                                initializer=_init, initargs=(a.osm, feeds(a), dcoords, depart, coords)) as pool:
         for done, f in enumerate(concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]), 1):
             _ids, res = f.result()
             for fr, to, tt in res:
@@ -2625,7 +2630,7 @@ def transit_only(a):
     t0 = time.time()
     tasks = matrix_tasks(coords, a.chunk)
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
-                                                  initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords, a.crowd_mult, a.walk_cap))
+                                                  initializer=_init, initargs=(a.osm, feeds(a), dcoords, depart, coords, a.crowd_mult, a.walk_cap))
     tag = ("-" + "-".join(near)) if only else ""
     cache = OUT / ("transit-only-matrix%s.pkl" % tag)   # the matrix, so a failed itinerary step can rerun without it
     extra = [near, len(sch), NTH, [int(x) for x in owner], [int(x) for x in dj]] + ([{"walk_cap": a.walk_cap}] if a.walk_cap else [])
@@ -2777,7 +2782,7 @@ def transit_only(a):
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
                        "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched, "osm_timestamp": a.osm_timestamp,
-                       "muni_adjust": muni_adjust_params(a), "muni_timing": a.muni_timing,
+                       "muni_adjust": muni_adjust_params(a), "muni_timing": a.muni_timing, **rail_params(a),
                        **({"walk_cap": a.walk_cap} if a.walk_cap else {})}}
 
 
@@ -2834,7 +2839,7 @@ def itin_key(a, depart, window=None, walk_max=None, adjust_key=None):
     built (lib/r5_fast.py PICK_VERSION, when the fast path routes them)."""
     import hashlib
     h = hashlib.sha256()
-    for f in (a.osm, a.gtfs):
+    for f in (a.osm, *feeds(a)):   # Muni-only hashes as before, so its caches stand
         h.update(pathlib.Path(f).read_bytes())
     h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, LIMIT_MIN, R5_WALK_KMH, adjust_key]).encode())
     from lib import r5_fast
@@ -2905,10 +2910,105 @@ def matrix_key(a, depart, coords, dcoords, extra=None):
     places are which kind). A cached matrix is used only when this matches."""
     import hashlib
     h = hashlib.sha256()
-    for f in (a.osm, a.gtfs):
+    for f in (a.osm, *feeds(a)):   # Muni-only hashes as before, so its caches stand
         h.update(pathlib.Path(f).read_bytes())
     h.update(json.dumps([depart.isoformat(), WINDOW_MIN, LIMIT_MIN, R5_WALK_KMH, coords, dcoords, extra]).encode())
     return h.hexdigest()
+
+
+# -- BART and Caltrain (--rail) -----------------------------------------------------------------------------
+# Bryan's do-next list, 2026-12-08: "Agents to add BART/Caltrain schedules to simulation". In-city transit trips route
+# on Muni's feed plus BART's and Caltrain's (tools/travel/rail-gtfs.py: the published timetables, cleaned for R5, every
+# route id prefixed BART: or CT: so none reads as a Muni line). A rail ride's wait is its timetable's: R5 times it from
+# the schedule, and muni-actual-waits.py's Adjuster adds no measured excess wait or crowding to it (RAIL_PREFIXES
+# there). --rail picks the feeds, so a run with each shows what BART and then Caltrain add (rail_compare()).
+RAIL_SETS = {"muni": [], "bart": ["bart"], "both": ["bart", "caltrain"]}
+RAIL_DEFAULT = "both"   # the published map
+RAIL_DIR = ROOT / ".cache" / "rail-gtfs"   # rail-gtfs.py's held copies
+
+
+def rail_feeds(a):
+    """[(name, cleaned zip)] for --rail's set, each checked to run trips on the map's service date (out/full-map/
+    muni-stops.json feed.serviceDate, the date R5 routes every feed on); exits when one is missing or doesn't."""
+    names = RAIL_SETS[getattr(a, "rail", "muni") or "muni"]
+    if not names:
+        return []
+    RG = paths.load("rail-gtfs.py")
+    d = pathlib.Path(getattr(a, "rail_dir", None) or RAIL_DIR)
+    day = dt.date.fromisoformat(read(STOPS)["feed"]["serviceDate"])
+    out = []
+    for n in names:
+        z = d / ("%s.zip" % n)
+        if not z.exists():
+            sys.exit("CHECK FAILED: no %s timetable at %s (run tools/travel/rail-gtfs.py --update)" % (n, z))
+        if not RG.trips_on(z, day):
+            sys.exit("CHECK FAILED: %s's timetable runs no trips on the service date %s (rail-gtfs.py --carry-forward "
+                     "carries its last week there)" % (n, day))
+        out.append((n, str(z)))
+    return out
+
+
+def feeds(a):
+    """Every GTFS zip R5 routes on: Muni's (--gtfs), then --rail's."""
+    return [a.gtfs] + [z for _n, z in rail_feeds(a)]
+
+
+def rail_params(a):
+    """What the R5 outputs record of the rail feeds they were routed on: {} for Muni only, so its files are unchanged."""
+    fs = rail_feeds(a)
+    if not fs:
+        return {}
+    import hashlib
+    meta = {}
+    mp = pathlib.Path(fs[0][1]).with_name("meta.json")
+    if mp.exists():
+        meta = read(mp)
+    out = {}
+    for n, z in fs:
+        m = meta.get(n, {})
+        out[n] = {"sha256": hashlib.sha256(pathlib.Path(z).read_bytes()).hexdigest()[:16],
+                  "source": m.get("final_url"), "fetched": m.get("fetched_on"), "calendar_end": m.get("calendar_end"),
+                  "carried": m.get("carried")}
+    return {"rail": {"set": a.rail, "feeds": out}}
+
+
+def rail_series(m):
+    """{name: per-block shares} a rail run is compared on, from a map.json: each nearest-place kind's best share and
+    transit share at each cut (tshare), and the high school and commute shares at each alternative cut."""
+    out = {}
+    for c, by in m["tshare"].items():
+        for k, col in by.items():
+            out["%s@%s best" % (k, c)] = [None if v is None else max(v) for v in col]
+            out["%s@%s transit" % (k, c)] = [None if v is None else v[0] for v in col]
+    for key in sorted(x for x in m if x.startswith("cut")):
+        out["work@%s" % key[3:]] = m[key]["work_share"]
+        out["high@%s best" % key[3:]] = m[key]["high_share"]["best"]
+        out["high@%s transit" % key[3:]] = m[key]["high_share"]["transit"]
+    return out
+
+
+def rail_compare(maps):
+    """--rail-compare: maps [(label, map.json dict)] from fewest feeds to most (muni, bart, both). Returns {"runs",
+    "headline": {kind: {label: residents}}, "drops": [[label, geoid, series, before, after]]}, a drop being a block
+    whose share a run with more feeds lowers, or a headline it lowers. Adding a feed adds ways to ride, so a drop means
+    the trip picked got slower (R5's middle option moved), which the rerun must explain before it is published."""
+    base = maps[0][1]
+    for lab, m in maps[1:]:
+        if m["geoid"] != base["geoid"]:
+            sys.exit("CHECK FAILED: %s lists other blocks" % lab)
+    out = {"runs": [lab for lab, _m in maps], "drops": [],
+           "headline": {k: {lab: m["headline"].get(k) for lab, m in maps} for k in sorted(base["headline"])}}
+    for (_la, a_), (lb, b_) in zip(maps, maps[1:]):
+        sa, sb = rail_series(a_), rail_series(b_)
+        for name in sorted(sa):
+            for g, x, y in zip(a_["geoid"], sa[name], sb.get(name, [None] * len(sa[name]))):
+                if x is not None and (y is None or y < x - 1e-9):
+                    out["drops"].append([lb, g, name, x, y])
+        for k in sorted(a_["headline"]):
+            x, y = a_["headline"][k], b_["headline"].get(k)
+            if x is not None and (y is None or y < x):
+                out["drops"].append([lb, "headline", k, x, y])
+    return out
 
 
 WALK_MARGIN_MIN = 4.0   # a matrix time this far under the Street Roles walk is a Muni trip (that walk runs 2 to 3.5 min long)
@@ -2976,7 +3076,7 @@ def muni_legs(a):
     t0 = time.time()
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                   initializer=_init_legs,
-                                                  initargs=(a.osm, a.gtfs, dcoords, depart, coords, window, a.legs_walk_max,
+                                                  initargs=(a.osm, feeds(a), dcoords, depart, coords, window, a.legs_walk_max,
                                                             a.crowd_mult, a.walk_cap))
     jobs = []
     if not a.legs_only or "high" in a.legs_only:
@@ -3034,7 +3134,7 @@ def muni_legs(a):
                      "window_minutes": window, "walk_fpm": WALK_FPM, "max_minutes": LIMIT_MIN,
                      "gtfs_sha256": a.gtfs_sha, "osm_timestamp": a.osm_timestamp, "sample": a.sample or None,
                      "walk_max_minutes": a.legs_walk_max, "keys": sorted(keys),
-                     "jobs": len(jobs), "muni_adjust": muni_adjust_params(a),
+                     "jobs": len(jobs), "muni_adjust": muni_adjust_params(a), **rail_params(a),
                      **({"walk_cap": a.walk_cap} if a.walk_cap else {})}
     return out
 
@@ -3223,7 +3323,7 @@ def _init(osm, gtfs, dcoords, depart, coords, crowd_mult=None, walk_cap=None):
     W["walk_cap"] = walk_cap
     ud, W["dmem"] = same_points(dcoords)
     W["omem"] = same_points(coords)[1]
-    W.update(net=r5py.TransportNetwork(osm, [gtfs]), depart=depart, coords=coords,
+    W.update(net=r5py.TransportNetwork(osm, list(gtfs) if isinstance(gtfs, (list, tuple)) else [gtfs]), depart=depart, coords=coords,
              destinations=geopandas.GeoDataFrame({"id": ["d%d" % j for j in ud]},
                                                  geometry=[shapely.Point(*dcoords[j]) for j in ud], crs="EPSG:4326"))
 
@@ -3332,7 +3432,7 @@ def transit(a):
     t0 = time.time()
     tasks = matrix_tasks(coords, a.chunk)
     pool = concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
-                                                  initializer=_init, initargs=(a.osm, a.gtfs, dcoords, depart, coords))
+                                                  initializer=_init, initargs=(a.osm, feeds(a), dcoords, depart, coords))
     best_pt = np.full((nblock_pts, len(PLACES)), np.inf)
     pair_min = {}
     for done, f in enumerate(concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]), 1):
@@ -3359,7 +3459,7 @@ def transit(a):
             "params": {"engine": "r5py %s (Conveyal R5)" % r5py.__version__, "departure": depart.isoformat(),
                        "window_minutes": WINDOW_MIN, "percentile": 50, "walk_fpm": WALK_FPM,
                        "max_minutes": LIMIT_MIN, "modes": ["TRANSIT", "WALK"], "gtfs_sha256": a.gtfs_sha, "gtfs_fetched": a.gtfs_fetched,
-                       "osm_timestamp": a.osm_timestamp}}
+                       "osm_timestamp": a.osm_timestamp, **rail_params(a)}}
 
 
 # -- build (Mac) -------------------------------------------------------------------------
@@ -4607,6 +4707,16 @@ def crowd_days(adj):
     return int(m.group(1)) if m else 0
 
 
+def rail_words(rail):
+    """The About sentence's words for the rail feeds a run routed on: (heading, "it" or "them", "its" or "their",
+    plural s, "it" or "them")."""
+    names = {"bart": "BART", "caltrain": "Caltrain"}
+    ns = [names[n] for n in RAIL_SETS[rail["set"]]]
+    many = len(ns) > 1
+    return (" and ".join(ns), "them" if many else "it", "their" if many else "its", "s" if many else "",
+            "them" if many else "it")
+
+
 def about(d):
     """The page's About this data, from the parameters the build used."""
     p = d["params"]
@@ -4668,6 +4778,10 @@ def about(d):
         "detailed itineraries that ride; to a school or a job, R5's travel time matrix where it beats walking by %d "
         "minutes, else those itineraries. The walks to and from the stops count by their minutes, like any walk."
         "</p>" % (hm12(p.get("period", {}).get("depart", "08:00")), tp["departure"][:10], p["walk_fpm"], WALK_MARGIN_MIN),
+        # BART and Caltrain (--rail): one sentence, as asked (scope note's step 3, 2026-12-08)
+        "" if not tp.get("rail") else (
+            "<p><b>%s</b>: trips can ride %s too, on %s published timetable%s, and we don't add late running or "
+            "crowding to %s yet.</p>" % rail_words(tp["rail"])),
         # the measured waits and crowding added to the scheduled trip (muni-actual-waits.py)
         "" if not p.get("muni_waits") else (
             "<p><b>Muni's real waits and crowding</b>: each boarding adds that line's excess wait in that hour on "
@@ -4878,6 +4992,13 @@ def main():
     ap.add_argument("--period", choices=PERIODS, default=traffic_periods.DEFAULT,
                     help="the weekday time of day: departures in its hour, walk and bike on its traffic; but for am, "
                          "every file goes to out/convenience-map-periods/<period>/")
+    ap.add_argument("--rail", choices=sorted(RAIL_SETS), default=RAIL_DEFAULT,
+                    help="the R5 steps' transit feeds besides Muni's: both (BART and Caltrain, the published map), bart, "
+                         "or muni (Muni only); each run with one shows what it adds (--rail-compare)")
+    ap.add_argument("--rail-dir", help="where rail-gtfs.py keeps the cleaned BART and Caltrain zips (default %s)" % RAIL_DIR)
+    ap.add_argument("--rail-compare", nargs="+", metavar="LABEL=MAP",
+                    help="map.json files from runs with fewer feeds to more (muni=... bart=... both=...): each trip "
+                         "type's headline per run, and exit 1 where adding a feed lowers any block's share")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--html", action="store_true")
     ap.add_argument("--site", action="store_true", help="with --html: the draft page's files, to site/data/convenience-map/")
@@ -4900,6 +5021,17 @@ def main():
                          "period's own run (the full rerun a fast scenario run is checked against)")
     a = ap.parse_args()
     global PARKING, SITE, MUNI_WAITS, SCENARIO_FULL
+    if a.rail_compare:
+        runs = [(x.split("=", 1)[0], read(x.split("=", 1)[1])) for x in a.rail_compare]
+        r = rail_compare(runs)
+        print("%-12s" % "trip type" + "".join("%12s" % lab for lab in r["runs"]))
+        for k, by in r["headline"].items():
+            print("%-12s" % k + "".join("%12s" % by[lab] for lab in r["runs"]))
+        for d in r["drops"][:20]:
+            print("DROP %s: %s %s %s -> %s" % tuple(d), file=sys.stderr)
+        if r["drops"]:
+            sys.exit("CHECK FAILED: adding a feed lowered %d block shares or headlines" % len(r["drops"]))
+        return
     SITE = a.site
     if a.period != traffic_periods.DEFAULT:
         if a.site or a.html or a.older or a.profile != "default":

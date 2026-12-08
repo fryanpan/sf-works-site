@@ -11,7 +11,8 @@
 // selector to crop to, such as "figure.md-chart" for one chart on a longer page; without it the shot is the top of
 // the page at 1100 by 700, trimmed of white margins. A new Part's row is new items in its <ToolGallery>, nothing here.
 //
-// Each shot fails the run (exit code 1) when the page answers 400 or more, throws an uncaught error, never loads,
+// Each shot fails the run (exit code 1) when the page answers 400 or more (except a figure page this deploy is the
+// first to publish, whose committed picture stays: scripts/lib/thumbnail-rules.mjs), throws an uncaught error, never loads,
 // or comes out blank (under 1% of pixels away from white). A missing image after the run also fails it.
 //
 // Pictures of live maps are not byte-stable from one run to the next (map tiles and anti-aliasing shift a few
@@ -30,6 +31,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { SITE } from "./lib/repo.mjs";
 const { toolGalleryItems } = await import(path.join(SITE, "src", "md-components.mjs"));
+const { embedNames } = await import(path.join(SITE, "src", "doc-embeds.mjs"));
+const { notYetLive } = await import(path.join(SITE, "scripts", "lib", "thumbnail-rules.mjs"));
+const EMBEDS = embedNames();
 
 const args = process.argv.slice(2);
 const CHECK_ONLY = args.includes("--check");
@@ -105,11 +109,12 @@ await send("Network.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: 2, mobile: false });
 
 let problems = [];
+let docStatus = 0;   // the frame's own document's HTTP status
 let inflight = 0;
 listeners.push((m) => {
   const p = m.params;
   if (m.method === "Runtime.exceptionThrown") problems.push(`uncaught: ${(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text).split("\n")[0]}`);
-  else if (m.method === "Network.responseReceived" && p.type === "Document" && p.response.status >= 400) problems.push(`HTTP ${p.response.status}: ${p.response.url}`);
+  else if (m.method === "Network.responseReceived" && p.type === "Document" && p.response.status >= 400) { docStatus = docStatus || p.response.status; problems.push(`HTTP ${p.response.status}: ${p.response.url}`); }
   else if (m.method === "Network.requestWillBeSent") inflight++;
   else if (m.method === "Network.loadingFinished" || m.method === "Network.loadingFailed") inflight = Math.max(0, inflight - 1);
 });
@@ -172,6 +177,7 @@ let failed = 0;
 let written = 0;
 for (const j of jobs) {
   problems = [];
+  docStatus = 0;
   const ok = await load(j.frame);
   if (!ok) problems.push("the page never finished loading");
   let clip = null;
@@ -179,6 +185,13 @@ for (const j of jobs) {
     clip = await ev(`(() => { const e = document.querySelector(${JSON.stringify(j.shot)}); if (!e) return null; e.scrollIntoView({ block: "start" }); const r = e.getBoundingClientRect(); return { x: Math.max(0, r.left), y: Math.max(0, r.top), width: Math.min(r.width, ${WIDTH}), height: Math.min(r.height, ${HEIGHT}) }; })()`);
     if (!clip) problems.push(`no element matches shot ${j.shot}`);
     await sleep(400);
+  }
+  // A figure page this deploy is the first to publish answers 404 on sf-works.org until it lands: keep the
+  // committed picture (scripts/lib/thumbnail-rules.mjs). The next deploy shoots it from the live page.
+  if (notYetLive(j.frame, docStatus, { embeds: EMBEDS, imageExists: fs.existsSync(j.file) })) {
+    console.log(`thumbnails: ${j.label} (${j.frame}) is not on sf-works.org yet; kept ${path.relative(CONTENT, j.file)}`);
+    await send("Page.navigate", { url: "about:blank" });
+    continue;
   }
   const shot = await send("Page.captureScreenshot", { format: "png" });
   await send("Page.navigate", { url: "about:blank" });

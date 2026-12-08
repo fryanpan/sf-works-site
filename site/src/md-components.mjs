@@ -173,8 +173,17 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
     out = out.slice(0, i) + plotChartHTML(props, owner) + out.slice(end);
   }
   let galleries = 0;
+  // A gallery item whose lightbox opens one of the site's figure pages (/embed/figures/<name>/) needs that page
+  // published as surely as a ::scratch frame does, or the lightbox and its thumbnail (scripts/thumbnails.mjs) find
+  // nothing: the 2026-12-08 deploy failed on three such pages once no ::scratch framed them.
+  const opened = [];
   while ((i = out.indexOf("<ToolGallery")) >= 0) {
     const { props, end } = readProps(out, i + "<ToolGallery".length, owner, "ToolGallery");
+    for (const it of Array.isArray(props.items) ? props.items : []) {
+      const m = /^(?:https:\/\/sf-works\.org)?\/embed\/figures\/([\w-]+)\/?$/.exec(it?.frame ?? "");
+      // one the site lacks publishes nothing here; the thumbnail step fails on it (scripts/lib/thumbnail-rules.mjs)
+      if (m && embeds.includes(m[1])) opened.push(m[1]);
+    }
     out = out.slice(0, i) + toolGalleryHTML(props, owner) + out.slice(end);
     galleries++;
   }
@@ -199,7 +208,7 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
     framed.push(name);
     return `<iframe class="${cls}" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
   });
-  return { text: out, framed: [...new Set(framed)], stories: story.stories, maps: story.maps, galleries };
+  return { text: out, framed: [...new Set(framed)], opened: [...new Set(opened)].filter((n) => !framed.includes(n) || local?.names.includes(n)), stories: story.stories, maps: story.maps, galleries };
 }
 
 // Sizes each frame to the height its page reports.

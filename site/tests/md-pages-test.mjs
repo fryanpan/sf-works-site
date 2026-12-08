@@ -412,4 +412,16 @@ Another note.^[Only one paragraph.]
   }
 }
 
+// A gallery that opens a site figure page publishes it, as a ::scratch frame does (src/md-components.mjs, opened):
+// the 2026-12-08 deploy failed when three gallery figures had no page on sf-works.org.
+{
+  const { mdComponents } = await import("../src/md-components.mjs");
+  const g = (frame) => `<ToolGallery items={[{"label": "Muni", "image": "images/k.webp", "frame": "${frame}", "href": "/transportation/muni/"}]} />\n`;
+  const d = mdComponents(g("https://sf-works.org/embed/figures/muni-key/"), "test.mdx", { embeds: ["muni-key"] });
+  assert.deepEqual(d.opened, ["muni-key"], "a gallery item opening /embed/figures/muni-key/ publishes muni-key");
+  assert.deepEqual(d.framed, [], "a gallery item is not a ::scratch frame");
+  assert.deepEqual(mdComponents(g("https://sf-works.org/transportation/muni/"), "test.mdx", { embeds: ["muni-key"] }).opened, [], "a gallery item opening a page publishes nothing");
+  assert.deepEqual(mdComponents(g("/embed/figures/muni-kee/"), "test.mdx", { embeds: ["muni-key"] }).opened, [], "a figure the site lacks publishes nothing");
+}
+
 console.log("md-pages-test: all passed");

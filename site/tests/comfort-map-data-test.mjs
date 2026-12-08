@@ -21,4 +21,30 @@ for (const f of fs.readdirSync(nodePath.join(DIR, "periods")).sort()) {
   const p = read("periods", f);
   check(p.cb.length === c.bike.length && none(p.cb) <= BEFORE, `${f}: ${none(p.cb)} corners unscored for biking, at most ${BEFORE}`);
 }
+
+// Bryan, 2026-12-07: "Can you show how each factor changes the comfort score?" Every crossing whose share is its street's
+// own score carries its factor breakdown (comfort-map.py row_points(), lib/comfort_parts.py): [best case %, [[factor,
+// points lost], ...]], the rows adding up to best case minus the crossing's share, within a point of rounding. A biking
+// share held to the street ridden (street_share) is that street's, and a stopped street ridden across scores the car-free
+// 81% with no factors, so neither has one.
+const S = read("strings.json").s, FACTORS = new Set(["traffic", "ridden", "speed", "lanes", "width", "road", "lane", "marking", "wait", "seniors", "turns"]);
+let scored = 0, missing = 0, off = [], unknown = new Set();
+for (const f of fs.readdirSync(nodePath.join(DIR, "tiles")).sort()) {
+  for (const cd of Object.values(read("tiles", f).c || {})) {
+    for (const r of cd.r) {
+      for (const [ix, x] of [[6, r[6]], [7, r[7]]]) {
+        if (!x || x[1] == null || (x[3] && "street_share" in x[3])) continue;
+        if (!x[4] && ix === 7 && x[1] === 810) continue;
+        scored++;
+        if (!x[4]) { missing++; continue; }
+        const [best, rows] = x[4], end = best - rows.reduce((t, q) => t + q[1], 0);
+        rows.forEach((q) => { if (!FACTORS.has(q[0])) unknown.add(q[0]); });
+        if (Math.abs(end - Math.round(x[1] / 10)) > 1) off.push(`${S[r[1]]}: ${best} less ${rows.map((q) => q.join(" ")).join(", ")} is not ${x[1] / 10}`);
+      }
+    }
+  }
+}
+check(scored > 1000 && missing === 0, `every one of ${scored} crossings scored on their street has its factor breakdown (${missing} without)`);
+check(!off.length, `each breakdown adds up to its crossing's share (${off.length} don't: ${off.slice(0, 2).join("; ")})`);
+check(!unknown.size, `every factor is one the panel names (${[...unknown].join(", ")})`);
 process.exit(fails ? 1 : 0);

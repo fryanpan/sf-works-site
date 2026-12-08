@@ -761,6 +761,7 @@ def build(use_mapillary=True, factors_only=False):
     moves_at, left_rows = {}, {}
     corners = []   # [node, walk per mille or None, bike per mille or None, state]
     corner_details = {}
+    parts_cache = {}
     for p in sorted(at):
         names = {B["name"][k] for k in at[p] if B["name"][k]}
         if len(names) < 2:
@@ -787,6 +788,14 @@ def build(use_mapillary=True, factors_only=False):
                     if x.get("share") is not None and cap is not None and cap < x["share"]:
                         x["share"], x["street_share"] = cap, cap
                     row["bike"] = x
+                # each crossing's factor breakdown, where its share is the street's own score (a biking share held to
+                # the street ridden, street_share, is that street's, not the crossing's)
+                for m in ("walk", "bike"):
+                    c = row.get(m)
+                    if c is not None and c.get("share") is not None and "street_share" not in c:
+                        pts = row_points(cnet, m, p, g, parts_cache)
+                        if pts:
+                            row[m] = dict(c, _pts=pts)
                 lanes, v, vsrc = cnet.crossed_volume(tuple(g))
                 lim = max(B["mph"][k] for k in g)
                 tl = [walk_legs.get(p, {}).get(k) for k in at[p] if B["name"][k] == gname]
@@ -1062,8 +1071,66 @@ def commit():
     return "%s %s%s" % (git("rev-parse", "--abbrev-ref", "HEAD"), git("rev-parse", "--short", "HEAD"), " (uncommitted changes)" if dirty else "")
 
 
+def per_min(vph):
+    """Vehicles an hour as a count a minute, the page's unit (Bryan, 2026-12-07: "Show all traffic numbers in terms
+    of cars a minute"): whole numbers, one decimal under 10."""
+    m = vph / 60.0
+    return ("%.1f" % m).rstrip("0").rstrip(".") if m < 10 else format(round(m), ",")
+
+
+def row_points(cnet, mode, p, g, cache):
+    """lib/comfort_parts.py points() for the street crossed by group g at corner p, the street whose score the row's
+    share is (the lowest of g's streets, as ComfortNetwork._min_streets() takes it), or None. cache: {(mode, p, key)}."""
+    import comfort_parts as CP
+    best = None
+    for key in sorted({cnet._street_key(k) for k in g if not cnet.walk_role[k]}):
+        v = cnet.street_score(mode, p, key)
+        if v is not None and (best is None or v < best[0]):
+            best = (v, key)
+    if best is None:
+        return None
+    ck = (mode, p, best[1])
+    if ck not in cache:
+        pp = CP.parts(cnet, mode, p, best[1])
+        cache[ck] = CP.points(pp) if pp else None
+    return cache[ck]
+
+
+def add_parts():
+    """--parts: add each crossing's factor breakdown (row_points()) to the corner tiles already written, on the
+    default period's network (the factors comfort.PERIOD_FACTORS holds, as build() wrote them), with no full build."""
+    sys.path.insert(0, str(ROOT / "lib"))
+    import comfort
+    from lib.stable import write_json
+    cnet0 = comfort.load()
+    f = read(pathlib.Path(comfort.PERIOD_FACTORS))
+    if f["cnn"] != cnet0.B["cnn"]:
+        sys.exit("comfort.PERIOD_FACTORS is for other blocks than lib/comfort.py's")
+    cnet = cnet0.with_changes(factor=f["f"], speed_factor=f["g"], tod=True)
+    B, strs = cnet.B, read(OUT / "strings.json")["s"]
+    cache, n = {}, 0
+    for path in sorted((OUT / "tiles").glob("*.json")):
+        t = read(path)
+        for node, cd in t.get("c", {}).items():
+            p = int(node)
+            for r in cd["r"]:
+                g = [k for k in cnet.at[p] if B["name"][k] == strs[r[1]]]
+                for ix, m in ((6, "walk"), (7, "bike")):
+                    x = r[ix]
+                    if not x or x[1] is None or not g or (x[3] and "street_share" in x[3]):
+                        continue
+                    pts = row_points(cnet, m, p, g, cache)
+                    del x[4:]
+                    if pts:
+                        x.append(pts)
+                        n += 1
+        write_json(str(path), t, separators=(",", ":"), sort_keys=True)
+    print("added %d crossing breakdowns to %s" % (n, OUT / "tiles"), file=sys.stderr)
+
+
 def crossing_cell(c):
-    """A crossing() result as [control, share per mille, HCM wait s, {any other figure the model returns}]."""
+    """A crossing() result as [control, share per mille, HCM wait s, {any other figure the model returns}], then its
+    factor breakdown (row_points(): [best case %, [[factor, points lost], ...]]) when it has one."""
     if c is None:
         return None
     extra = {}
@@ -1074,7 +1141,8 @@ def crossing_cell(c):
             v = round(v, 3)
         if isinstance(v, (int, float, str, bool)) or v is None:
             extra[k] = v
-    return [sid(c["control"]), pct(c.get("share")), c.get("hcm_wait_s"), extra or 0]
+    out = [sid(c["control"]), pct(c.get("share")), c.get("hcm_wait_s"), extra or 0]
+    return out + [c["_pts"]] if c.get("_pts") else out
 
 
 def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, span, tod=None):
@@ -1100,17 +1168,17 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, walk_read, codes, s_mi, 
         vv, vsrc = cnet.car_free[i]
         scaled = "" if round(v) == round(vv) else \
             " (its %s at the peak hour, times this time of day's traffic factor)" % format(round(vv), ",")
-        shared.append([tlab, "%s vehicles an hour, both directions" % format(round(v), ","),
+        shared.append([tlab, "%s cars a minute, both directions" % per_min(v),
                        "default" if vv == 0 else "modelled", "tools/street-roles/car-free.json: " + vsrc + scaled])
     elif i in cnet.vol and r is not None:
         kind = {"measured": "measured", "modelled": "modelled", "estimated": "modelled"}.get(r.get("kind"), "modelled")
         src = r.get("src") or r.get("kind") or ""
-        val = "%s vehicles an hour, both directions" % format(round(v), ",")
+        val = "%s cars a minute, both directions" % per_min(v)
         if r.get("peak") is None and r.get("daily"):
             src += "; %s a day x K %s" % (format(r["daily"], ","), read_k())
         shared.append([tlab, val, kind, "Traffic layer (tools/street-safety/hin-cut-through.py): " + src])
     else:
-        shared.append([tlab, "%s vehicles an hour, both directions" % format(round(v), ","), "default",
+        shared.append([tlab, "%s cars a minute, both directions" % per_min(v), "default",
                        "No traffic count (street-class median)"])   # an open gap: Bryan, 2026-11-30, "Leave them uncounted"
     # speed
     m = cnet.mean_mph[i]
@@ -1468,12 +1536,16 @@ def main():
                     help="rewrite the injuries in context.json only, from their sources, leaving every other output as it is")
     ap.add_argument("--factors", action="store_true",
                     help="write every period's traffic and speed factors (data/extract/traffic-periods/) only")
+    ap.add_argument("--parts", action="store_true",
+                    help="add each crossing's factor breakdown to the corner tiles already written, only")
     a = ap.parse_args()
     if a.factors:
         return build(factors_only=True)
     global OUT, SITE
     if a.site:
         OUT, SITE = SITE_OUT, True
+    if a.parts:
+        return add_parts()
     if a.html:
         write_districts()
         return write_html()

@@ -132,6 +132,25 @@ details.xing.hard > summary { font-weight: 700; }
 details.xing dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 0 0 8px 1.4em; font-size: 12px; }
 details.xing dt { color: var(--muted); }
 details.xing dd { margin: 0; }
+/* A crossing's reasons (Bryan, 2026-12-07): each factor a row of its label and the points it takes off, tapped open
+   for its detail; a factor with no points shows its value. */
+details.xing .rs { margin: 0 0 8px 1.4em; font-size: 12px; }
+details.xing .rs .pt { font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: 10px; }
+details.fxr > summary { display: flex; justify-content: space-between; cursor: pointer; list-style: none; padding: 2px 0; }
+details.fxr > summary::-webkit-details-marker { display: none; }
+details.fxr > summary::before { content: "\25b8"; color: var(--muted); width: 1em; flex: none; }
+details.fxr[open] > summary::before { content: "\25be"; }
+details.fxr > summary > span:first-of-type { flex: 1; }
+details.fxr > p { margin: 0 0 4px 1em; color: var(--muted); }
+.rs .fxr0 { display: flex; justify-content: space-between; padding: 2px 0 2px 1em; }
+/* A footnote on a reason (the site's footnote popover, src/footnotes.mjs .fn-pop): a numbered marker that opens it. */
+sup.fn { font-size: 0.75em; line-height: 0; margin-left: 2px; }
+sup.fn > button { all: unset; display: inline-block; line-height: 1.2; cursor: pointer; color: var(--accent); font-weight: 700; padding: 0 2px; }
+sup.fn > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fn-pop { position: absolute; inset: auto; margin: 0; box-sizing: border-box; width: min(360px, calc(100vw - 16px)); max-height: 45vh; overflow: auto;
+  padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper, #fff); color: var(--ink, #111);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16); font-size: 0.85rem; line-height: 1.5; }
+.fn-pop p { margin: 0; }
 .aboutlink { font-size: 12px; margin: 0 0 10px; }
 dialog#about { max-width: 640px; width: calc(100% - 24px); max-height: 85vh; border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; color: var(--ink); }
 dialog#about::backdrop { background: rgba(0,0,0,.3); }
@@ -194,7 +213,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 }
 /* Layers (buildCtx()) and the corner style (cornerStyleControls(), Advanced). */
 .ctx label.sub-row { margin-left: 18px; }
-/* the traffic view's legend, after Layers: cars an hour on the site's key (no slider), then the speed widths */
+/* the traffic view's legend, after Layers: cars a minute on the site's key (no slider), then the speed widths */
 .tleg[hidden] { display: none; }
 .tleg h3 { font-size: 12px; font-weight: 600; color: var(--ink); margin: 8px 0 3px; }
 .tleg .seq-key input { display: none; }
@@ -204,6 +223,7 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 details.adv { margin: 6px 0 0; font-size: 12px; }
 details.adv > summary { cursor: pointer; color: var(--grey-dark); font-weight: 600; padding: 2px 0; }
 details.adv .ar { display: grid; grid-template-columns: 104px minmax(0, 1fr) 34px; align-items: center; gap: 4px; margin: 3px 0; }
+details.adv .ar[hidden] { display: none; }
 details.adv .ar input { width: 100%; accent-color: var(--grey-dark); }
 details.adv .ar output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
 details.adv .as { display: grid; gap: 2px; margin: 6px 0; }
@@ -272,7 +292,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       <h2>Layers</h2>
       <div class="ctx" id="ctx"></div>
       <div id="cleg"><h2>Legend</h2><ul class="key" id="key-corners"></ul></div>
-      <div class="tleg" id="tkey" hidden><h2>Legend</h2><h3>Cars an Hour</h3><div class="seq-key" id="tscale"></div><h3>Average Speed</h3><div class="spd" id="tspd"></div></div>
+      <div class="tleg" id="tkey" hidden><h2>Legend</h2><h3>Cars a Minute</h3><div class="seq-key" id="tscale"></div><h3>Average Speed</h3><div class="spd" id="tspd"></div></div>
       <div class="tleg" id="bkey" hidden><h2>Legend</h2><h3>Bike Comfort Index, Higher Is More Comfortable</h3><div class="seq-key" id="bscale"></div></div>
       <div id="cstyle"></div>
       <p class="aboutlink"><a href="#about" id="about-open">About this data</a></p>
@@ -552,18 +572,18 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       var g = "";
       rows.forEach(function (r) {
         var p = r[0], v = r[1] || 0, on = p.id === tod, x0 = sx(p.hours[0]), x1 = sx(p.hours[1]);
-        g += '<rect x="' + (x0 + 0.5).toFixed(1) + '" y="' + sy(v).toFixed(1) + '" width="' + Math.max(1, x1 - x0 - 1).toFixed(1) + '" height="' + (sy(0) - sy(v)).toFixed(1) + '" fill="' + (on ? "#238b45" : "#c7e9c0") + '"><title>' + esc(p.label) + ": " + fmt(Math.round(v)) + " vehicles an hour</title></rect>";
-        if (on) g += '<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (sy(v) - 2).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">' + fmt(Math.round(v)) + "</text>";
+        g += '<rect x="' + (x0 + 0.5).toFixed(1) + '" y="' + sy(v).toFixed(1) + '" width="' + Math.max(1, x1 - x0 - 1).toFixed(1) + '" height="' + (sy(0) - sy(v)).toFixed(1) + '" fill="' + (on ? "#238b45" : "#c7e9c0") + '"><title>' + esc(p.label) + ": " + perMin(v) + " cars a minute</title></rect>";
+        if (on) g += '<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (sy(v) - 2).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">' + perMin(v) + "</text>";
       });
       var hr = function (h) { h = h % 24; return h === 0 ? "12a" : h === 12 ? "12p" : h < 12 ? h + "a" : (h - 12) + "p"; };
       // every six hours, and 9 am and 9 pm too (Bryan, 2026-12-07: "Make sure 9am and 9pm are labeled on this chart so
       // it's clear what the boundaries are"): at least three hours apart, about 30 px at the chart's narrowest
       for (var t = Math.ceil(lo / 3) * 3; t <= hi; t += 3) if ([0, 6, 9, 12, 18, 21].indexOf(t % 24) >= 0) g += '<text x="' + sx(t).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="9.5" fill="var(--muted)">' + hr(t) + "</text>";
       g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + sy(0) + '" y2="' + sy(0) + '" stroke="var(--rule)"/>';
-      g += '<text x="' + (L - 4) + '" y="' + (sy(top) + 3) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">' + fmt(Math.round(top)) + '</text><text x="' + (L - 4) + '" y="' + (sy(0) + 3) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">0</text>';
+      g += '<text x="' + (L - 4) + '" y="' + (sy(top) + 3) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">' + perMin(top) + '</text><text x="' + (L - 4) + '" y="' + (sy(0) + 3) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">0</text>';
       var who = kind === "b" ? "" : " on " + esc(title(D.b.names[D.b.nm[i]]) || "the busiest street");
-      el.innerHTML = "<p class='meta tcap'>Cars an hour" + who + "</p>" +
-        '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Vehicles per hour through the day">' + g + "</svg>";
+      el.innerHTML = "<p class='meta tcap'>Cars a minute" + who + "</p>" +
+        '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Cars a minute through the day">' + g + "</svg>";
     });
   }
 
@@ -593,10 +613,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     map.addLayer({ id: "moves-case", type: "line", source: "moves", filter: mvLine, layout: { "line-cap": "round", "line-join": "miter" }, paint: { "line-color": ["case", ["==", ["get", "b"], 1], "#1d1d1d", "#6b7280"], "line-width": ["case", ["==", ["get", "b"], 1], 9, 6] } });
     map.addLayer({ id: "moves", type: "line", source: "moves", filter: mvLine, layout: { "line-cap": "round", "line-join": "miter" }, paint: {
       "line-color": mvCol, "line-width": ["case", ["==", ["get", "b"], 1], 6, 3.5] } });
-    map.addLayer({ id: "moves-lab", type: "symbol", source: "moves", filter: ["==", ["geometry-type"], "Point"], layout: {
-      "text-field": ["get", "t"], "text-font": ["Noto Sans Bold"], "text-size": ["case", ["==", ["get", "b"], 1], 14, 12],
-      "text-allow-overlap": true, "text-ignore-placement": true }, paint: {
-      "text-color": ["case", ["==", ["get", "b"], 1], "#111111", "#4b5563"], "text-halo-color": "#ffffff", "text-halo-width": 2 } });
+    // The crossing hovered or opened in the panel (Bryan, 2026-12-07: "when you click one or hover, it highlights on
+    // the map"): its bars drawn over in blue, above the corners and bars.
+    map.addSource("xhl", { type: "geojson", data: sfMap.collection([]) });
+    map.addLayer({ id: "xhl-case", type: "line", source: "xhl", layout: { "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": 13 } });
+    map.addLayer({ id: "xhl", type: "line", source: "xhl", layout: { "line-cap": "round" }, paint: { "line-color": "#4269d0", "line-width": 8 } });
     // Where the photo was taken: the current one as a dot with a cone in its heading, the alternates as small dots.
     map.addSource("views", { type: "geojson", data: sfMap.collection([]) });
     map.addLayer({ id: "views-cone", type: "fill", source: "views", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#4269d0", "fill-opacity": 0.28, "fill-outline-color": "#4269d0" } });
@@ -1009,7 +1030,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
   function keys() {
     clickHint();
-    document.getElementById("cstyle").hidden = drawn() === "streets" || topLay !== "comfort";
+    // Advanced shows whenever the comfort scores do (Bryan, 2026-12-07: "in the advanced options make it possible to
+    // highlight a specific list of streets"), its corner sliders only when the map draws corners
+    document.getElementById("cstyle").hidden = topLay !== "comfort";
+    var noCorners = drawn() === "streets";
+    ["cs", "co", "f0", "f1", "cw"].forEach(function (k) { var e = document.getElementById("adv-" + k); if (e && e.closest) e.closest("label").hidden = noCorners; });
     document.getElementById("key-title").textContent = "% of People Comfortable";   // the page title names the mode
     var mtm = document.getElementById("mt-mode"); if (mtm) mtm.textContent = mode === "walk" ? "Walking" : "Biking"; else document.querySelector("#maptitle h1").textContent = (mode === "walk" ? "Walking" : "Biking") + " Comfort Map";
     scaleLegend();
@@ -1203,9 +1228,9 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
   function trafficKey() {
     var el = document.getElementById("tscale"); if (!el) return;
-    var f = function (v) { return fmt(v); }, labels = ["0"].concat(TRAFFIC_BREAKS.map(f)).concat([""]);
+    var f = function (v) { return perMin(v); }, labels = ["0"].concat(TRAFFIC_BREAKS.map(f)).concat([""]);
     var titles = TRAFFIC_COLORS.map(function (c, k) { return k === 0 ? "Under " + f(TRAFFIC_BREAKS[0]) : k === TRAFFIC_COLORS.length - 1 ? f(TRAFFIC_BREAKS[k - 1]) + " or more" : f(TRAFFIC_BREAKS[k - 1]) + " to " + f(TRAFFIC_BREAKS[k]); });
-    seqKey.render(el, { id: "tlvl", colors: TRAFFIC_COLORS, labels: labels, titles: titles, level: 0, aria: "Cars an hour" });
+    seqKey.render(el, { id: "tlvl", colors: TRAFFIC_COLORS, labels: labels, titles: titles, level: 0, aria: "Cars a minute" });
     document.getElementById("tspd").innerHTML = SPEED_LABELS.map(function (l, k) { return '<span><b><i style="height:' + SPEED_W[15][k] + 'px"></i></b>' + esc(l) + "</span>"; }).join("");
   }
   function bikeNetworkLayer() {
@@ -1346,7 +1371,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var el = document.getElementById("cstyle");
     el.innerHTML = '<details class="adv" id="adv"><summary>Advanced</summary>' + ADV.map(function (a) {
         return '<label class="ar"><span>' + a[1] + '</span><input type="range" id="adv-' + a[0] + '" min="' + a[2] + '" max="' + a[3] + '" step="' + a[4] + '"><output id="ao-' + a[0] + '"></output></label>';
-      }).join("") + '<label class="as"><span>Only these streets</span><input type="text" id="adv-streets" list="adv-names" placeholder="e.g. 17th St, Valencia St" autocomplete="off"></label><datalist id="adv-names"></datalist>' +
+      }).join("") + '<label class="as"><span>Highlight these streets</span><input type="text" id="adv-streets" list="adv-names" placeholder="e.g. 17th St, Valencia St" autocomplete="off"></label><datalist id="adv-names"></datalist>' +
       '<button type="button" id="adv-reset">Reset</button></details>';
     var sIn = document.getElementById("adv-streets");
     sIn.addEventListener("change", function () { setViewState({ streets: sIn.value.split(",").map(function (n) { return n.trim(); }).filter(Boolean) }, { merge: true }); });
@@ -1414,10 +1439,15 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   function tile(key) { return tiles[key] || (tiles[key] = get("tiles/" + key + ".json")); }
 
   function kindChip(k) { var n = S.kinds[k]; return '<span class="k ' + n + '">' + n.charAt(0).toUpperCase() + n.slice(1) + "</span>"; }
+  // Traffic in cars a minute (Bryan, 2026-12-07: "Show all traffic numbers in terms of cars a minute"): whole
+  // numbers, one decimal under 10.
+  function perMin(vph) { var m = vph / 60; return m < 10 ? String(Math.round(m * 10) / 10) : fmt(Math.round(m)); }
+  // A value the data step wrote as vehicles an hour, read in cars a minute.
+  function minText(t) { return String(t).replace(/([\d,]+(?:\.\d+)?) vehicles an hour/g, function (_, n) { return perMin(Number(n.replace(/,/g, ""))) + " cars a minute"; }); }
   function rowsHtml(rows) {
     return rows.map(function (r) {
       var src = typeof r[3] === "string" ? r[3] : S.s[r[3]];
-      return '<tr><td><details class="inp"><summary>' + esc(S.s[r[0]]) + '</summary><span class="src">' + esc(src) + '</span></details></td><td class="v">' + esc(r[1]) + "</td><td>" + kindChip(r[2]) + "</td></tr>";
+      return '<tr><td><details class="inp"><summary>' + esc(S.s[r[0]]) + '</summary><span class="src">' + esc(src) + '</span></details></td><td class="v">' + esc(minText(r[1])) + "</td><td>" + kindChip(r[2]) + "</td></tr>";
     }).join("");
   }
 
@@ -1461,22 +1491,24 @@ html.story:not(.drawn) .skey { visibility: hidden; }
   }
   function short(s) { return title(s).replace(/ St$/, ""); }
   function bname(i) { return D.b.names[D.b.nm[i]]; }
+  // Highlight crossing street x at the selected corner: the bar across each of its legs, where drawMoves() puts it.
+  function crossingHighlight(x) {
+    var F = [];
+    if (x && curCorner) {
+      var k = curCorner.k, f = pxFt(), C = toFt(D.cp[k]), H = 22 * f;
+      legsAt(k).forEach(function (i) {
+        if (bname(i) !== x) return;
+        var u = outDir(i, k), n = [-u[1], u[0]], M = at(C, u, H + 8 * f);
+        F.push({ type: "Feature", properties: { x: x }, geometry: { type: "LineString", coordinates: [toLL(at(M, n, -16 * f)), toLL(at(M, n, 16 * f))] } });
+      });
+    }
+    if (map && map.getSource("xhl")) map.getSource("xhl").setData(sfMap.collection(F));
+    return F.length;
+  }
   function drawMoves(k, cd) {
     curCorner = cd ? { k: k, cd: cd } : null;
     var F = [];
     var line = function (pts, s, b) { F.push({ type: "Feature", properties: { s: s, b: b }, geometry: { type: "LineString", coordinates: pts.map(toLL) } }); };
-    var placed = [];
-    // A label nudged out along its leg until it clears the labels already placed (sizes in pixels).
-    var lab = function (p, u, t, s, b, f) {
-      var w = 4 * t.length + 4;   // half the label's width in pixels, about
-      for (var n = 0; n < 6; n++) {
-        var hit = placed.some(function (q) { return Math.abs(q[0] - p[0]) / f < q[2] + w && Math.abs(q[1] - p[1]) / f < 16; });
-        if (!hit) break;
-        p = at(p, u, 12 * f);
-      }
-      placed.push([p[0], p[1], w]);
-      F.push({ type: "Feature", properties: { s: s, b: b, t: t }, geometry: { type: "Point", coordinates: toLL(p) } });
-    };
     if (cd) {
       // Each bar sits on its leg, outside a box of half-width H round the corner, so nothing meets in the middle.
       var f = pxFt(), C = toFt(D.cp[k]), H = 22 * f;
@@ -1498,10 +1530,11 @@ html.story:not(.drawn) .skey { visibility: hidden; }
         if (!(x in by)) return;
         var u = outDir(i, k), n = [-u[1], u[0]], M = at(C, u, H + 8 * f), v = by[x], b = v >= 0 && v === lo ? 1 : 0;
         line([at(M, n, -13 * f), at(M, n, 13 * f)], v, b);
-        lab(at(C, u, H + 30 * f), u, short(x), v, b, f);   // every bar names its street; the share prints in the panel only
+        // No text on the map (Bryan, 2026-12-07: "Don't bother showing labels on the map"): the panel names each crossing.
       });
     }
     map.getSource("moves").setData(sfMap.collection(F));
+    crossingHighlight(null);
   }
 
   // Back returns to the camera from before the first panel opened, however the reader moved in between (Bryan,
@@ -1601,17 +1634,79 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var f = x[3] || {}, ctl = S.s[x[0]], n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); }, L = [];
     var allWay = f.corner_control === "all_way" || (ctl === "stop" && st === "stop");
     L.push(["Control", ctl === "signal" ? "Signal" : allWay ? "All-way stop" : ctl === "stop" || f.corner_control === "side_stop" ? "Stop sign" : "None"]);
-    L.push(["Traffic", r[3] == null ? "No figure" : fmt(r[3]) + " cars an hour" + (r[10] ? " (no count: typical for its kind)" : "")]);
+    L.push(["Traffic", r[3] == null ? "No figure" : perMin(r[3]) + " cars a minute" + (r[10] ? " (no count: typical for its kind)" : "")]);
     L.push(["Lanes", String(r[2])]);
     L.push(["Speed", f.s85 != null ? "85% of drivers at or under " + n(f.s85) + " mph" + (f.s85_src === "count" ? " (counted)" : "") : r[4] + " mph limit"]);
     if (ctl === "signal" && f.score != null) {
       if (f.width_ft != null) L.push(["Width", n(f.width_ft) + " ft crossed"]);
       if (f.approach_vph != null) { var bl = f.bike_lane_frac || 0; L.push(["Bike lane", bl >= 0.99 ? "On the approach" : bl > 0 ? "On " + n(bl * 100) + "% of approaches" : "None on the approach"]); }
-      else if (f.senior_cant != null) L.push(["Walk time", n(f.senior_cant * 100) + "% of older walkers can't finish"]);
+      else if (f.senior_cant != null) L.push(["Walk time", n(f.senior_cant * 100) + "% of older walkers can't finish", seniorNote(f.width_ft, n(f.senior_cant * 100))]);
     } else if (x[2] != null && ctl !== "stop") L.push(["Gap wait", x[2] > 600 ? "Over 10 min" : Math.round(x[2]) + " s"]);   // HCM's mean wait grows without bound
     return L;
   }
 
+  // The footnote on the seniors' row (Bryan, 2026-12-07: "show a footnote on the how many seniors won't make it
+  // fraction that explains how you calculated that number and cite sources"): lib/signal_comfort.py senior_cant_finish().
+  function seniorNote(width, pct) {
+    var a = function (href, t) { return '<a href="' + href + '" target="_blank" rel="noopener">' + t + "</a>"; };
+    return "<p>Modelled, not measured. We assume the federal minimum 7 second walk, plus a flashing don't walk long enough to cross at 3 feet per second, the speed SFMTA most often times High Injury Network signals to (" +
+      a("https://www.sfcta.org/sites/default/files/2023-09/SFCTA_Board_Vision%20Zro%20Quick-Build%20Update%20REPORT_2023-09-26.pdf", "Vision Zero Quick-Build study") + ", §5.1). " +
+      "Walking speeds of people 65 and over come from " + a("https://www.sciencedaily.com/releases/2012/06/120614082712.htm", "Asher et al., Age and Ageing, 2012") +
+      " (average 0.9 m/s for men, 0.8 for women); field timing at US crosswalks found the slowest 15% of walkers 65 and over under 3.19 ft/s (Knoblauch et al., TRR 1538, 1996). " +
+      "At this crossing's " + esc(width == null ? "?" : Math.round(width)) + " ft, " + esc(pct) + "% would still be in the street when the don't walk ends. " +
+      "That lowers the crossing's comfort by the city's share of people 65 and over (16%, " + a("https://data.census.gov/table?id=DECENNIALDHC2020.P12&g=050XX00US06075", "Census 2020") + ") times " + esc(pct) + "%. " +
+      "Real signal timing would replace these assumptions.</p>";
+  }
+  // How each factor changes the score (Bryan, 2026-12-07: "Can you show how each factor changes the comfort score?",
+  // then "Integrate this into the reasons below"): the crossing's breakdown from lib/comfort_parts.py, [best case %,
+  // [[factor, points lost], ...]], the points Shapley values of moving each factor from its best value to its actual
+  // one, so they add up. Each factor's points go on its reason's row; a factor with no reason row gets one.
+  var FX_ROW = { traffic: "Traffic", speed: "Speed", lanes: "Lanes", width: "Width", lane: "Bike lane", seniors: "Walk time" };
+  function withPoints(L, x, m, f) {
+    var fx = x && x[4];
+    if (!fx || m[1] == null) return L;
+    var end = fx[0] - fx[1].reduce(function (t, r) { return t + r[1]; }, 0);
+    if (Math.abs(end - Math.round(m[1] / 10)) > 1) return L;   // the share shown isn't the street's score (a trip's own crossing)
+    var pts = {}, sign = function (v) { return v > 0 ? "\u2212" + v : "+" + -v; };
+    fx[1].forEach(function (r) { pts[r[0]] = sign(r[1]); });
+    var out = L.map(function (l) {
+      var id = Object.keys(FX_ROW).filter(function (k) { return FX_ROW[k] === l[0] && k in pts; })[0];
+      if (!id) return l;
+      var v = pts[id]; delete pts[id];
+      return [l[0], l[1], l[2], v];
+    });
+    var more = { traffic: ["Traffic", ""], speed: ["Speed", ""], lanes: ["Lanes", ""], width: ["Width", ""], lane: ["Bike lane", ""],
+      seniors: ["Walk time", ""], ridden: ["Traffic ridden", f.approach_vph != null ? perMin(f.approach_vph) + " cars a minute on the street ridden" : ""],
+      road: ["Road ridden in on", "Wider than two lanes"], wait: ["Signal wait", "Waiting for the walk light"], turns: ["Turning cars", "Cars turning across the crosswalk"],
+      marking: ["Crosswalk", f.marked == null ? "" : f.marked >= 0.99 ? "Marked" : f.marked > 0 ? "Marked on " + Math.round(f.marked * 100) + "% of its legs" : "Not marked"] };
+    Object.keys(pts).forEach(function (id) { var r = more[id] || [id, ""]; out.push([r[0], r[1], null, pts[id]]); });
+    var bike = mode === "bike";
+    return [["Best case", "No traffic, 15 mph, two lanes" + (bike ? ", a bike lane" : ", a marked crosswalk, no wait for the walk light") +
+      ". Each row's points are what that factor takes off this, averaged over every order the factors could be added in, so they add up to the crossing's share.", null, fx[0] + "%"]].concat(out);
+  }
+  function reasonRows(lines) {
+    var fn = function (l) { return l[2] ? '<sup class="fn"><button type="button" aria-label="How this is worked out">1</button></sup>' : ""; };
+    return '<div class="rs">' + lines.map(function (l) {
+      if (l[3] != null) return '<details class="fxr"><summary><span>' + esc(l[0]) + '</span><span class="pt">' + esc(l[3]) + "</span></summary>" + (l[1] ? "<p>" + esc(l[1]) + fn(l) + "</p>" : "") + "</details>";
+      return '<div class="fxr0"><span>' + esc(l[0]) + '</span><span class="pt">' + esc(l[1]) + fn(l) + "</span></div>";
+    }).join("") + "</div>";
+  }
+  var fnPop = null, NOTES = [];
+  // Open note html beside marker el: the shared popover, under the marker or above it when there is no room below.
+  function openNote(el, html) {
+    if (!fnPop) {
+      fnPop = document.createElement("div");
+      fnPop.className = "fn-pop"; fnPop.setAttribute("role", "note");
+      if ("showPopover" in HTMLElement.prototype) fnPop.setAttribute("popover", "auto"); else fnPop.hidden = true;
+      document.body.appendChild(fnPop);
+    }
+    fnPop.innerHTML = html;
+    if (fnPop.showPopover) { try { fnPop.hidePopover(); } catch (e) {} fnPop.showPopover(); } else fnPop.hidden = false;
+    var r = el.getBoundingClientRect(), w = fnPop.offsetWidth, h = fnPop.offsetHeight, vw = document.documentElement.clientWidth;
+    var below = r.bottom + 6 + h <= innerHeight || r.top - 6 - h < 0;
+    fnPop.style.top = (below ? r.bottom + 6 : r.top - 6 - h) + scrollY + "px";
+    fnPop.style.left = Math.max(8, Math.min(r.left - 16, vw - w - 8)) + scrollX + "px";
+  }
   var sid0 = -1;
   // The corner panel (Bryan, 2026-12-06): one row per street crossed, the street and its share comfortable, the
   // hardest first; a row opens to its reasons. The share prints here only, not on the map's bars.
@@ -1659,7 +1754,7 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       Object.keys(best).forEach(function (nm) {
         var r = best[nm][0], x = r[7], v = best[nm][1];
         M.push([nm, v === 1000 ? null : v, v === 1000 ? "Comfortable" : v != null ? pc(v) : "No score", reasons(x, r, st),
-          v === 1000 ? "Counted as comfortable: cross traffic stops" : null]);
+          v === 1000 ? "Counted as comfortable: cross traffic stops" : null, 0, x]);
       });
       // A ridden block can hold the corner under every crossing (bike_crossing_min() in comfort-map.py): its row says so,
       // so the lowest row is the corner's score (Bryan, 2026-12-07, at Howard St and Washburn St).
@@ -1682,20 +1777,42 @@ html.story:not(.drawn) .skey { visibility: hidden; }
       });
       Object.keys(wbest).forEach(function (nm) {
         var r = wbest[nm][0], used = wbest[nm][1], v = used ? r[9] : null;
-        M.push([nm, v, !used ? "Not used" : v != null ? pc(v) : "No score", reasons(r[6], r, st), !used ? "Not counted: trips go the easier way round" : null]);
+        M.push([nm, v, !used ? "Not used" : v != null ? pc(v) : "No score", reasons(r[6], r, st), !used ? "Not counted: trips go the easier way round" : null, 0, r[6]]);
       });
     }
     // The hardest first, then by share, the unscored last.
     M.sort(function (a, z) { return (a[1] == null) - (z[1] == null) || (a[1] - z[1]) || (a[0] < z[0] ? -1 : 1); });
     var lo = M.length && M[0][1] != null ? 0 : -1;
-    h = "<h2>% Comfortable Crossing Each Street</h2>";   // Bryan, 2026-12-06: this heading and no text under it
+    // Bryan, 2026-12-07: "Say "Detailed Reasons" And drop the explanatory text. And simply say "Crossing Broadway""
+    h = "<h2>Detailed Reasons</h2>";
+    var LINES = M.map(function (m) { return (m[4] ? [["Scored", m[4]]] : []).concat(withPoints(m[3], m[6], m, (m[6] && m[6][3]) || {})); });
+    NOTES = LINES.map(function (ls) { return ls.map(function (l) { return l[2]; }).filter(Boolean)[0] || null; });
     h += M.map(function (m, j) {
-      var lines = (m[4] ? [["Scored", m[4]]] : []).concat(m[3]);
-      return '<details class="xing' + (j === lo ? " hard" : "") + '"><summary><span class="xn">' + esc(m[5] ? short(m[0].replace(/, turning left$/, "")) + ", turning left" : short(m[0])) + '</span><span class="xv">' + esc(m[2]) + "</span></summary><dl>" +
-        lines.map(function (l) { return "<dt>" + esc(l[0]) + "</dt><dd>" + esc(l[1]) + "</dd>"; }).join("") + "</dl></details>";
+      var nm = m[5] ? short(m[0].replace(/, turning left$/, "")) + ", turning left" : /^Riding /.test(m[0]) ? m[0] : "Crossing " + short(m[0]);
+      return '<details class="xing' + (j === lo ? " hard" : "") + '" data-x="' + esc(m[5] || /^Riding /.test(m[0]) ? "" : m[0]) + '"><summary><span class="xn">' + esc(nm) + '</span><span class="xv">' + esc(m[2]) + "</span></summary>" +
+        reasonRows(LINES[j]) + "</details>";
     }).join("");
     document.getElementById("panel").innerHTML = dv(head, img, h);
-    wireMly(); wireBack();
+    wireMly(); wireBack(); wireCrossings();
+  }
+  // Hovering a crossing row highlights it on the map; an open row keeps its highlight when the pointer leaves.
+  function wireCrossings() {
+    var rows = document.querySelectorAll("#panel details.xing");
+    rows.forEach(function (d, j) {
+      d.querySelectorAll("sup.fn > button").forEach(function (b) {
+        b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); openNote(b, NOTES[j]); });
+      });
+    });
+    var held = function () { var o = document.querySelector("#panel details.xing[open]"); crossingHighlight(o ? o.dataset.x : null); };
+    rows.forEach(function (d) {
+      d.addEventListener("mouseenter", function () { crossingHighlight(d.dataset.x); });
+      d.addEventListener("mouseleave", held);
+      d.addEventListener("toggle", function (e) {
+        if (e.target !== d) return;
+        if (d.open) rows.forEach(function (o) { if (o !== d) o.open = false; });
+        held();
+      });
+    });
   }
 
   // ---- Mapillary: the images the data step found nearest this spot, in Mapillary's own embed viewer ----
@@ -1909,8 +2026,8 @@ html.story:not(.drawn) .skey { visibility: hidden; }
     var on = CTX.filter(function (c) { var x = document.getElementById("cx-" + c.id); return !c.top && x && x.checked && (!c.bike || mode === "bike"); });
     // Under traffic the key is the cars an hour; under the scores, the % comfortable, with the classes a min= cuts in the
     // map's cut grey.
-    var tr = topLay === "traffic", cols = tr ? TRAFFIC_COLORS : COLORS, ed = tr ? TRAFFIC_BREAKS.map(function (v) { return v >= 1000 ? v / 1000 + "k" : v; }) : edge;   // 1k, 1.5k: a cell is too narrow for 1,000
-    el.innerHTML = '<p class="skey-t">' + (tr ? "Cars an hour" : (mode === "walk" ? "Walking" : "Biking") + ": % comfortable") + '</p><div class="skey-r">' +
+    var tr = topLay === "traffic", cols = tr ? TRAFFIC_COLORS : COLORS, ed = tr ? TRAFFIC_BREAKS.map(perMin) : edge;   // cars a minute (Bryan, 2026-12-07)
+    el.innerHTML = '<p class="skey-t">' + (tr ? "Cars a minute" : (mode === "walk" ? "Walking" : "Biking") + ": % comfortable") + '</p><div class="skey-r">' +
       cols.map(function (c, k) { return '<span style="background:' + (!tr && level && k < level ? CUT_GREY : c) + '">' + (k ? "<i>" + ed[k - 1] + "</i>" : "") + "</span>"; }).join("") + "</div>" +
       on.map(function (c) { return (c.skey || [[c.mk, c.label]]).map(function (r) { return '<p class="skey-c">' + (r[0] || "") + esc(r[1]) + "</p>"; }).join(""); }).join("");
   }

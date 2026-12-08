@@ -35,9 +35,8 @@ class SignalWaits(unittest.TestCase):
         self.assertAlmostEqual(CW.walk_s(90), 90 / 2.5 - 90 / 3.0)  # 6 s: a wide street's total sets the walk
         self.assertAlmostEqual(CW.crossing_s(90), 90 / 2.5)
         for w in (20, 39, 62, 100):
-            self.assertAlmostEqual(CW.green_s("walk", w), max(4 + w / 3.0, w / 2.5))
-            self.assertAlmostEqual(CW.signal_wait_s("walk", w),
-                                   (CW.CYCLE_S - CW.green_s("walk", w)) ** 2 / (2 * CW.CYCLE_S))
+            # walkers crossing the major street, w wide, go on the minor green: exactly SFMTA's minimum
+            self.assertAlmostEqual(CW.green_s("walk", False, w, 30), max(4 + w / 3.0, w / 2.5))
 
     def test_crossing_time_at_or_below_bryans_six_timings(self):
         rows = json.loads(FIELD.read_text())["crossings"]
@@ -45,15 +44,41 @@ class SignalWaits(unittest.TestCase):
         for r in rows:
             self.assertLessEqual(CW.crossing_s(r["width_ft"]), r["observed_s"],
                                  "%s at %s" % (r["street_crossed"], r["at"]))
-            self.assertLessEqual(CW.green_s("walk", r["width_ft"]), r["observed_s"])
+            # crossing it on the minor green, whatever the minor street's width
+            self.assertLessEqual(CW.green_s("walk", False, r["width_ft"], 30), r["observed_s"])
 
     def test_walk_and_bike_wait_the_same(self):
-        for w in (16, 30, 39, 62, 120):
-            self.assertEqual(CW.signal_wait_s("walk", w), CW.signal_wait_s("bike", w))
-            self.assertEqual(CW.wait_s("walk", "signal", w), CW.wait_s("bike", "signal", w))
+        for wmaj, wmin in ((40, 30), (62, 39), (120, 60), (39, 0)):
+            for along in (True, False):
+                self.assertEqual(CW.signal_wait_s("walk", along, wmaj, wmin), CW.signal_wait_s("bike", along, wmaj, wmin))
+                self.assertEqual(CW.wait_s("walk", "signal", along, wmaj, wmin),
+                                 CW.wait_s("bike", "signal", along, wmaj, wmin))
 
-    def test_wider_street_shorter_wait(self):
-        self.assertLess(CW.signal_wait_s("walk", 80), CW.signal_wait_s("walk", 30))
+    def test_major_green_at_or_above_minor_where_major_is_wider(self):
+        # holds while the minor green, the minimum to cross the major street, is under half the cycle less the two
+        # clearances: a major street up to about 72 ft wide at the 65.7 s cycle
+        for wmaj, wmin in ((40, 38), (62, 39), (70, 40), (72, 60)):
+            c, g_maj, g_min, _ = CW.corner_timing(wmaj, wmin)
+            self.assertGreaterEqual(g_maj, g_min, (wmaj, wmin))
+            self.assertLess(CW.signal_wait_s("walk", True, wmaj, wmin), CW.signal_wait_s("walk", False, wmaj, wmin))
+
+    def test_phases_fill_the_cycle(self):
+        # minor green the minimum to walk across the major street; the major street the rest, after 4 s of yellow and
+        # all-red per phase
+        c, g_maj, g_min, grew = CW.corner_timing(62, 39)
+        self.assertFalse(grew)
+        self.assertEqual(c, CW.CYCLE_S)
+        self.assertAlmostEqual(g_min, CW.crossing_s(62))
+        self.assertAlmostEqual(g_maj, CW.CYCLE_S - CW.crossing_s(62) - 2 * 4.0)
+        self.assertAlmostEqual(CW.signal_wait_s("walk", True, 62, 39), (c - g_maj) ** 2 / (2 * c))
+        self.assertEqual(CW.CLEARANCE_S, 4.0)
+
+    def test_cycle_grows_where_the_major_green_would_fall_below_its_minimum(self):
+        # two 100 ft streets: 40 s minor green + 8 s clearance leaves 17.7 s, under the 40 s to cross the other
+        c, g_maj, g_min, grew = CW.corner_timing(100, 100)
+        self.assertTrue(grew)
+        self.assertAlmostEqual(g_maj, CW.crossing_s(100))
+        self.assertAlmostEqual(c, 2 * CW.crossing_s(100) + 2 * 4.0)
 
     def test_cycle_from_the_six_timings(self):
         self.assertAlmostEqual(CW.CYCLE_S, ((30 + 40) + (23 + 31) + (33 + 40)) / 3, places=1)

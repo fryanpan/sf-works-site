@@ -10,8 +10,8 @@ SIGNAL  Walkers go on the parallel green, as riders do, so crossing a street mea
   green. The wait is the HCM uniform delay at low volume for a random arrival, d = (C - g)^2 / (2 C), with C the
   cycle and g the green the walker or rider moves on (Highway Capacity Manual 6th ed., eq. 19-20 at X near 0, and its
   pedestrian delay, eq. 19-71 [model knowledge — verify]).
-  g: no public data gives each signal's timing, so every signal gets SFMTA's minimum safe crossing time for the width
-  of the street crossed, and no head start (Bryan, 2026-12-08, sf-works docs/decisions/street-safety.md, "Signal
+  g: no public data gives each signal's timing, so every signal's minor street gets SFMTA's minimum safe crossing
+  time for the major street's width, the major street the rest of the cycle, and no head start (Bryan, 2026-12-08, sf-works docs/decisions/street-safety.md, "Signal
   crossing times: SFMTA's minimum, no head start": "No, we just don't have this data. Assume SFMTA's minimal safe
   settings for crossing times (conservatively short)"). SFMTA's rule is on the slide "How Pedestrian Signals are
   Timed in San Francisco" in "Pedestrian Countdown Signals in San Francisco" (James Shahamiri, SFMTA Sustainable
@@ -24,18 +24,28 @@ SIGNAL  Walkers go on the parallel green, as riders do, so crossing a street mea
   speed 3.0 standard". The shortest phase that meets all three is
       walk_s(W) = max(WALK_MIN_S, W / TOTAL_FPS - W / CLEAR_FPS),  clear_s(W) = W / CLEAR_FPS,
       crossing_s(W) = walk_s(W) + clear_s(W) = max(4 + W / 3.0, W / 2.5)
-  with W the crossed street's curb-to-curb width in feet. The slide doesn't say where the distance is measured from;
-  curb to curb is the shortest reading, so the time errs short [assumption — ours]. The green is that whole time,
-  walk through the countdown, since the slide counts both up to the cross street's green. A rider moves on the same
-  green (no head start, HEAD_START_S = 0), so a walker and a rider crossing the same street wait the same.
+  with W the curb-to-curb width in feet of the street walked across. The slide doesn't say where the distance is
+  measured from; curb to curb is the shortest reading, so the time errs short [assumption — ours].
+  Phases (corner_timing()): each signal is two phases, the major street's and the minor street's. The major street is
+  the wider one at the corner (ties: the higher centerline class, then the busier); every other street is minor.
+    minor green  g_min = crossing_s(W_major): just long enough for walkers to cross the major street, the
+                 conservatively short setting Bryan asked for.
+    major green  g_maj = C - g_min - 2 x CLEARANCE_S: the rest of the cycle, after each phase's yellow and all-red.
+    floor        g_maj may not drop below crossing_s(W_minor), the time to walk across the widest minor street; where
+                 it would, the cycle grows to g_min + crossing_s(W_minor) + 2 x CLEARANCE_S (counted by the map).
+  CLEARANCE_S = 4 s a phase, a 3 s yellow plus a 1 s all-red [assumption — ours]: 3 s is the shortest yellow the
+  California MUTCD allows and the one it gives a 25 mph approach (Table 4D-102 [model knowledge — verify]); Bryan
+  timed a 1 s all-red at Broderick and McAllister (data/field-checks/signal-timings-2026-12-08.json).
+  Walkers and riders go on the green of the street they travel along (walkers crossing the major street on the minor
+  green, and the reverse), with no head start (HEAD_START_S = 0), so a walker and a rider moving the same way through
+  a corner wait the same. A move crossing two streets waits once, the longer wait.
   W: data/extract/curb-widths/curb-widths.json (tools/street-safety/curb-widths.py: DataSF h8n7-e4ns right of way
-  less 4g86-grxu sidewalks, both 2014 surveys), the widest arm of the crossed street at the corner, a divided
-  street's two carriageways added. A block with no width on file, or one under MIN_FT_PER_LANE a lane (or under
-  MIN_TWO_WAY_FT on a two-way street), takes lanes x LANE_FT + PARK_FT, lib/calm.py's figure for a street with none.
-  C: the cycle from Bryan's six timed crossings at three signals (data/field-checks/signal-timings-2026-12-08.json,
-  calibrate()): each signal's cycle is the sum of its two crossings' observed walker intervals, and C their mean. The
-  minimum greens sum to less than that cycle, so the waits err long, as "conservatively short" crossing times do.
-  Every minimum crossing time is at or below Bryan's six timings (lib/tests/test_corner_waits.py).
+  less 4g86-grxu sidewalks, both 2014 surveys), the widest arm of each street at the corner, a divided street's two
+  carriageways added. A block with no width on file, or one under MIN_FT_PER_LANE a lane (or under MIN_TWO_WAY_FT on
+  a two-way street), takes lanes x LANE_FT + PARK_FT, lib/calm.py's figure for a street with none.
+  C: the cycle from Bryan's six timed crossings at three signals (calibrate()): each signal's cycle is the sum of its
+  two crossings' observed walker intervals, and C their mean, 65.7 s. Every minimum crossing time is at or below
+  Bryan's six timings (lib/tests/test_corner_waits.py).
 STOP    A stop sign adds STOP_S only where the cross street carries STOP_MIN_VPH vehicles an hour or more (Bryan,
   2026-12-08: "a stop sign where there's enough traffic"; 300 an hour is the minor-street figure the Contra Costa
   bicycle stress tables use, CPBS_MINOR_VPH in the old signal model). STOP_S is our assumption, the 5 s the build
@@ -53,6 +63,7 @@ WALK_MIN_S = 4.0       # SFMTA: "WALK interval / 4 second minimum"
 CLEAR_FPS = 3.0        # SFMTA: the pedestrian clearance (countdown) at 3.0 ft/s
 TOTAL_FPS = 2.5        # SFMTA: the total crossing time, start of WALK to the cross street's green, at 2.5 ft/s
 HEAD_START_S = 0.0     # Bryan, 2026-12-08: no head start, since no public data says which signals have one
+CLEARANCE_S = 4.0      # a phase's yellow plus all-red, 3 s + 1 s [assumption — ours] (docstring)
 LANE_FT, PARK_FT = 11.0, 16.0                  # lib/calm.py LANE_FT, PARK_FT: the width of a street with no figure
 MIN_FT_PER_LANE, MIN_TWO_WAY_FT = 10.0, 20.0   # narrower is a polygon or sidewalk error
 STOP_S = 5.0
@@ -95,16 +106,29 @@ def crossing_s(width_ft):
     return walk_s(width_ft) + clear_s(width_ft)
 
 
-def green_s(mode, crossed_ft):
-    """Seconds of green a walker or rider has to cross a street crossed_ft wide: the minimum crossing time (a rider's
-    less the head start, which is 0), never more than the cycle."""
-    g = crossing_s(crossed_ft) - (HEAD_START_S if mode == "bike" else 0.0)
-    return min(max(g, 0.0), CYCLE_S)
+def corner_timing(major_ft, minor_ft, cycle_s=None):
+    """(cycle s, major green s, minor green s, whether the cycle grew) at a signal whose major street is major_ft wide
+    and widest minor street minor_ft wide (0 with none, a midblock crosswalk)."""
+    c = CYCLE_S if cycle_s is None else cycle_s
+    g_min = crossing_s(major_ft)
+    g_maj = c - g_min - 2.0 * CLEARANCE_S
+    floor = crossing_s(minor_ft)
+    if g_maj < floor:
+        return g_min + floor + 2.0 * CLEARANCE_S, floor, g_min, True
+    return c, g_maj, g_min, False
 
 
-def signal_wait_s(mode, crossed_ft):
-    """Mean seconds waited at a signal to cross a street crossed_ft wide: (C - g)^2 / (2 C)."""
-    return (CYCLE_S - green_s(mode, crossed_ft)) ** 2 / (2.0 * CYCLE_S)
+def green_s(mode, along_major, major_ft, minor_ft):
+    """Seconds of green a walker or rider travelling along the major street (along_major) or a minor one has: the
+    phase's green, a rider's less the head start, which is 0."""
+    _, g_maj, g_min, _ = corner_timing(major_ft, minor_ft)
+    return (g_maj if along_major else g_min) - (HEAD_START_S if mode == "bike" else 0.0)
+
+
+def signal_wait_s(mode, along_major, major_ft, minor_ft):
+    """Mean seconds waited at a signal: (C - g)^2 / (2 C), on the corner's own cycle."""
+    c = corner_timing(major_ft, minor_ft)[0]
+    return (c - green_s(mode, along_major, major_ft, minor_ft)) ** 2 / (2.0 * c)
 
 
 def stop_wait_s(cross_vph):
@@ -112,10 +136,11 @@ def stop_wait_s(cross_vph):
     return STOP_S if cross_vph is not None and cross_vph >= STOP_MIN_VPH else 0.0
 
 
-def wait_s(mode, control, crossed_ft=None, cross_vph=0.0):
-    """The wait at one corner: control "signal" (crossing a street crossed_ft wide), "stop" or anything else (none)."""
+def wait_s(mode, control, along_major=False, major_ft=0.0, minor_ft=0.0, cross_vph=0.0):
+    """The wait at one corner: control "signal" (travelling along the major street or a minor one, the streets major_ft
+    and minor_ft wide), "stop" or anything else (none)."""
     if control == "signal":
-        return signal_wait_s(mode, crossed_ft)
+        return signal_wait_s(mode, along_major, major_ft, minor_ft)
     if control == "stop":
         return stop_wait_s(cross_vph)
     return 0.0
@@ -162,6 +187,7 @@ def street_width_ft(legs, width_of, pairs=None):
 def params():
     """The rule as the routing steps record it."""
     return {"cycle_s": CYCLE_S, "walk_min_s": WALK_MIN_S, "clear_fps": CLEAR_FPS, "total_fps": TOTAL_FPS,
+            "clearance_s": CLEARANCE_S, "phases": "minor green the minimum to cross the major street; major the rest",
             "head_start_s": HEAD_START_S, "stop_s": STOP_S, "stop_min_vph": STOP_MIN_VPH,
             "width_fallback_ft": [LANE_FT, PARK_FT],
             "source": {"cycle": "data/field-checks/signal-timings-2026-12-08.json", "crossing": SFMTA_SOURCE,

@@ -721,7 +721,7 @@ class BikeRealism(unittest.TestCase):
 
         B = {"a": [0, 1, 2, 3, 1, 2, 3], "b": [1, 2, 3, 4, 10, 11, 12],
              "name": ["MAIN ST"] * 4 + ["SIDE ST", "SIDE ST", "CROSS ST"],
-             # no curb widths on file for these, so lanes x 11 ft + 16 ft: SIDE St 38 ft
+             # no curb widths on file for these, so lanes x 11 ft + 16 ft: MAIN St 60 ft, SIDE St 38 ft
              "cnn": ["t%d" % i for i in range(7)], "lanes": [4, 4, 4, 4, 2, 2, 2]}
 
         class C_:
@@ -740,7 +740,7 @@ class BikeRealism(unittest.TestCase):
         except ImportError:
             self.skipTest("numpy (not in CI)")
         from lib import corner_waits as CW
-        sig_bike = CW.signal_wait_s("bike", 38)   # riding MAIN St through each signal crosses SIDE St, 38 ft
+        sig_bike = CW.signal_wait_s("bike", True, 60, 38)   # riding MAIN St (60 ft, the major street) on its green
         for vph, stop in ((299, 0.0), (300, CW.STOP_S), (900, CW.STOP_S)):
             d = CM.crossing_delays(*self._street(vph), "bike")
             self.assertAlmostEqual(float(d.sum()), 2 * sig_bike + stop, msg="cross street at %d an hour" % vph)
@@ -756,9 +756,9 @@ class BikeRealism(unittest.TestCase):
         from lib import corner_waits as CW
         # a walk straight along MAIN St crosses SIDE St at each signal, on MAIN St's green, and CROSS St at the stop
         d = CM.crossing_delays(*self._street(900), "walk")
-        self.assertAlmostEqual(float(d.sum()), 2 * CW.signal_wait_s("walk", 38) + CW.STOP_S)
+        self.assertAlmostEqual(float(d.sum()), 2 * CW.signal_wait_s("walk", True, 60, 38) + CW.STOP_S)
         d = CM.crossing_delays(*self._street(100), "walk")
-        self.assertAlmostEqual(float(d.sum()), 2 * CW.signal_wait_s("walk", 38))
+        self.assertAlmostEqual(float(d.sum()), 2 * CW.signal_wait_s("walk", True, 60, 38))
         # and the rider straight along MAIN St waits exactly what the walker does at each signal
         b = CM.crossing_delays(*self._street(100), "bike")
         self.assertEqual([float(x) for x in b], [float(x) for x in d])
@@ -808,8 +808,9 @@ class BikeRealism(unittest.TestCase):
             self.skipTest("numpy (not in CI)")
         from lib import corner_waits as CW
         d = CM.crossing_delays(*self._corner(True), "walk")
-        cross_main, cross_side = CW.signal_wait_s("walk", 60), CW.signal_wait_s("walk", 38)
-        # crossing MAIN St (60 ft) goes on SIDE St's green, SFMTA's minimum for 60 ft; crossing SIDE St on MAIN St's
+        cross_main, cross_side = CW.signal_wait_s("walk", False, 60, 38), CW.signal_wait_s("walk", True, 60, 38)
+        # crossing MAIN St (60 ft, the major street) goes on SIDE St's green, SFMTA's minimum for 60 ft; crossing SIDE
+        # St on MAIN St's, the rest of the cycle
         self.assertEqual([round(float(x), 2) for x in d], [round(cross_main, 2), round(cross_side, 2),
                                                            round(cross_main, 2)])
         d = CM.crossing_delays(*self._corner(False), "walk")
@@ -836,7 +837,9 @@ class BikeRealism(unittest.TestCase):
         walk = CM.crossing_delays(*self._corner(True), "walk")
         bike = CM.crossing_delays(*self._corner(True), "bike")
         self.assertEqual(float(bike[2]), float(walk[2]))
-        self.assertEqual(float(bike[2]), CW.signal_wait_s("bike", 60))
+        self.assertEqual(float(bike[2]), CW.signal_wait_s("bike", False, 60, 38))
+        # and riding along MAIN St waits less than along SIDE St
+        self.assertLess(CW.signal_wait_s("bike", True, 60, 38), float(bike[2]))
 
     def test_signal_waits_take_sfmtas_minimum_with_no_head_start(self):
         # Bryan, 2026-12-08: "Assume SFMTA's minimal safe settings for crossing times (conservatively short)"; the
@@ -846,7 +849,7 @@ class BikeRealism(unittest.TestCase):
         self.assertEqual(CW.HEAD_START_S, 0.0)
         g = CW.crossing_s(60)
         self.assertAlmostEqual(g, 4 + 60 / 3.0)
-        self.assertAlmostEqual(CW.signal_wait_s("walk", 60), (CW.CYCLE_S - g) ** 2 / (2 * CW.CYCLE_S))
+        self.assertAlmostEqual(CW.signal_wait_s("walk", False, 60, 38), (CW.CYCLE_S - g) ** 2 / (2 * CW.CYCLE_S))
         self.assertEqual(CW.wait_s("walk", "none"), 0.0)
 
 

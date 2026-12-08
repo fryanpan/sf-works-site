@@ -157,6 +157,7 @@ export const frameStoryGlue = (o) => `<script>
     box.sfStep = enter;
     steps[0].classList.add("is-active");
     texts[0].classList.add("is-on");   // the first step's words show before the reader reaches its line
+    place(0);   // and sit where the first step puts them, before the map's first view is sent
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) make(); }, { rootMargin: "100% 0px" }).observe(box);
     else make();
     if (!window.scrollama) { enter(0); return; }

@@ -388,11 +388,11 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
       var FL = D.lines.crowd, fe = [0].concat(FL.cuts).concat([FL.top]);
       return "<b>District " + esc(S.district) + "'s commuters on board, 8 AM trip to work</b>" + sw("#6b7682", "Width: riders", 1) +
         FL.colors.map(function (c, i) { return sw(c, Math.round(100 * fe[i]) + (fe[i + 1] != null ? "\u2013" + Math.round(100 * fe[i + 1]) : "+") + "%", 1); }).join("") +
-        sw("#b8c0c9", "No readings (trains)", 1) + "<span>Colour: readings 7:55 to 9:30 AM at standing room or fuller. Labels: riders going each way where lines branch.</span>";
+        sw("#b8c0c9", "No crowding readings (trains, F, cable cars, some bus stretches)", 1) + "<span>Colour: readings 7:55 to 9:30 AM at standing room or fuller. Labels: where riders arriving together split, each way's riders and share.</span>";
     }
     if (S.layer === "lines") {
       var L = D.lines[S.metric], e = [0].concat(L.cuts).concat(S.metric === "crowd" ? [L.top] : []);
-      var lab = S.metric === "crowd" ? L.colors.map(function (c, i) { return sw(c, Math.round(100 * e[i]) + (e[i + 1] != null ? "\\u2013" + Math.round(100 * e[i + 1]) : "+") + "%", 1); }).join("") + sw("#b8c0c9", "No readings (trains)", 1)
+      var lab = S.metric === "crowd" ? L.colors.map(function (c, i) { return sw(c, Math.round(100 * e[i]) + (e[i + 1] != null ? "\\u2013" + Math.round(100 * e[i + 1]) : "+") + "%", 1); }).join("") + sw("#b8c0c9", "No crowding readings (trains, F, cable cars, some bus stretches)", 1)
         : L.colors.map(function (c, i) { return sw(c, i === 0 ? "Under " + L.cuts[0] + " min" : i < L.cuts.length ? L.cuts[i - 1] + "\\u2013" + L.cuts[i] + " min" : L.cuts[i - 1] + " min+", 1); }).join("");
       return "<b>" + (S.metric === "crowd" ? "Readings 7:55 to 9:30 AM at standing room or fuller" : "Morning rush excess wait at each stop") + "</b>" + lab;
     }

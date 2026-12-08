@@ -6,11 +6,15 @@
 //   - each district's figures on the overview page (riders()) are the hover panel's, which both pages print, and the
 //     story's (figures());
 //   - a flow file for every neighborhood and district, each stretch's route with an SFMTA badge colour, widths
-//     (riders) varying, District 11 with its branch labels;
+//     (riders) varying, District 11 with its branch labels, each branch point's percents summing to 100;
+//   - the hover panel's top lines say they count the riders we route, not all transit riders (District 11's 14R carries
+//     1,601 of the 2,348 we route, 29% of its 5,454 riders);
+//   - the flow's grey legend says what grey is, no crowding readings, which takes in some bus stretches too;
+//   - no stretch repeats another's line and geometry (muni-peak.json's 15 loop does), so none draws twice;
 //
 //   node tests/muni-riders-test.mjs
 import { riders } from "../src/muni-community.mjs";
-import { panelData, flowFiles, crowdedCommutes } from "../src/muni-riders.mjs";
+import { panelData, flowFiles, crowdedCommutes, riderFlows, RIDERS_JS } from "../src/muni-riders.mjs";
 import { figures } from "../src/muni-crowded-trips.mjs";
 
 let failed = 0;
@@ -40,5 +44,23 @@ check(d11.badges["14R"] && d11.badges["14R"][0].toUpperCase() === "#BF2B45", `th
 check(d11.commute.lines[0][0] === "14R", `the 14R carries the most District 11 riders (${d11.commute.lines[0]})`);
 check(d11.commute.br.length >= 2 && d11.commute.br.every((b) => b[2] > 0 && b[3] > 0 && b[3] <= 100), `District 11's flow labels its branches (${d11.commute.br.map((b) => `${b[2]} · ${b[3]}%`).join(", ")})`);
 check(d11.commute.f.some((s) => s[2] == null) && d11.commute.f.some((s) => s[2] != null), "rail stretches carry no crowding figure, bus stretches do");
+const pts = {};
+d11.commute.br.forEach((b) => { (pts[b[4]] = pts[b[4]] || []).push(b[3]); });
+check(Object.keys(pts).length > 0 && !("undefined" in pts) && Object.values(pts).every((v) => v.length >= 2 && v.reduce((a, b) => a + b, 0) === 100), `each of District 11's branch points splits one stream, its percents summing to 100 (${JSON.stringify(pts)})`);
+const RF = riderFlows(), seen = new Set(), twice = RF.st.filter((s) => { const k = s[0] + "|" + s[1].join(","); if (seen.has(k)) return true; seen.add(k); return false; });
+check(!twice.length, `no flow stretch repeats another's line and geometry (${twice.length} do)`);
+
+// the hover panel and the flow's legend, run as the browser runs them
+const js = RIDERS_JS.split("<script>").find((x) => x.includes("window.sfRiders")).replace("</script>", "");
+const win = {};
+new Function("window", "document", js)(win, {});
+const el = { innerHTML: "", querySelector: () => null };
+win.sfRiders.panel(el, P, "district-11", "commute", {});
+const routed = P.areas["district-11"].commute_routed.toLocaleString("en-US");
+const linesP = (el.innerHTML.match(/<p class="rp-lines">.*?<\/p>/) || [""])[0];
+check(linesP.includes(`of the ${routed} riders we route`), `District 11's hover panel says its top lines count the ${routed} riders we route (${linesP.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")})`);
+win.sfRiders.panel(el, P, "district-11", "commute", { flow: d11.commute });
+check(/no crowding readings \(trains, F, cable cars, some bus stretches\)/.test(el.innerHTML), "the flow's grey legend says no crowding readings, some bus stretches among them");
+check((el.innerHTML.match(new RegExp(routed.replace(",", ","), "g")) || []).length === 1, `the open flow's panel prints the ${routed} riders we route once`);
 if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
 console.log("\nall passed");

@@ -9,8 +9,8 @@
 //                 and time on Muni, from site/data/muni-crowded-commutes.json, null where the map greys it. A
 //                 district's number is this function's wherever it is printed.
 //   the panel     the hover panel (Bryan, 2026-12-08, on the crowding map: "Hovering should also show key lines and
-//                 bar charts that show the KPI for each metric"): the area's top lines by riders and one bar per
-//                 measure, the city's value marked on each. It docks under the map, so it covers none of it.
+//                 bar charts that show the KPI for each metric"): the area's top lines by riders, counted out of the
+//                 riders we route, and one bar per measure, the city's value marked on each. It docks under the map, so it covers none of it.
 //   the flow      the click's flow map ("When I click on a particular place, I should get a Sankey like diagram that
 //                 follows transit routes with width representing number of riders on board at each point of the
 //                 transit line and color representing degree of crowding. With labels for key lines"): the area's
@@ -124,8 +124,8 @@ export function panelData(levels = ["hood", "district"], D = crowdedCommutes(), 
 
 /** Each area's flow as its own script, for FLOW_DIR: sets window.__riderFlows[key] to { name, badges, commute, school },
  * badges { route: [colour, text colour, GTFS route_type] }, each group { n: routed riders, lines: [[route, riders]],
- * f: [[route, geometry, crowded share or null, riders]], br: [[lon, lat, riders, percent]] (a label for each way out of
- * each branch point) }. */
+ * f: [[route, geometry, crowded share or null, riders]], br: [[lon, lat, riders, percent, branch point]] (a label for each
+ * way out of each branch point, a point's percents summing to 100) }. */
 export function flowFiles(F = riderFlows(), D = crowdedCommutes()) {
   const badges = routeBadges(F.lines);
   const names = { hood: Object.fromEntries(D.hoods.map((h) => [h.name, h.name])), district: Object.fromEntries(D.districts.map((d) => [d.id, `District ${d.id}`])) };
@@ -211,10 +211,10 @@ window.sfRiders = window.sfRiders || (function () {
     opts = opts || {};
     var a = key ? P.areas[key] : null, r = a ? a[group] : P.city[group], C = P.city[group], mx = P.max[group];
     if (!r) { el.innerHTML = ""; return; }
-    var lines = a ? a[group + "_lines"] : [];
+    var lines = a ? a[group + "_lines"] : [], routed = a ? a[group + "_routed"] : 0;
     var h = '<div class="rp-h"><b>' + esc(a ? a.name : "All of SF") + "</b><span>" + fmt(r[0]) + " " + WHO[group] + "</span>" +
       (opts.flow ? '<button type="button" class="rp-x" aria-label="Close the flow map">Close</button>' : "") + "</div>";
-    if (lines && lines.length) h += '<p class="rp-lines">Top lines by riders: ' + lines.map(function (l) { return "<b>" + esc(l[0]) + "</b><small>" + fmt(l[1]) + "</small>"; }).join("") + "</p>";
+    if (lines && lines.length) h += '<p class="rp-lines">Top lines, of the ' + fmt(routed) + " riders we route: " + lines.map(function (l) { return "<b>" + esc(l[0]) + "</b><small>" + fmt(l[1]) + "</small>"; }).join("") + "</p>";
     h += '<div class="rp-bars">' + KPIS.map(function (k, i) {
       var v = r[i + 1], c = C[i + 1], m = mx[i] || 1;
       return '<span class="rp-l">' + k.label + '</span><span class="rp-t" data-k="' + k.id + '">' + (v == null ? "" : '<i class="rp-f" style="width:' + (100 * Math.min(1, v / m)).toFixed(1) + '%"></i>') +
@@ -226,8 +226,8 @@ window.sfRiders = window.sfRiders || (function () {
       h += '<div class="rp-key"><span><i class="w"></i><i class="w2"></i>Width: riders on board, ' + (group === "school" ? "the trip to school" : "the 8 AM trip to work") + "</span>" +
         "<span>Share of readings at standing room or fuller, 7:55 to 9:30 AM:</span>" +
         COLORS.map(function (c, i) { return sw(c, i === 0 ? "under " + Math.round(100 * CUTS[0]) + "%" : Math.round(100 * CUTS[i - 1]) + (i < CUTS.length ? "\\u2013" + Math.round(100 * CUTS[i]) : "+") + "%"); }).join("") +
-        sw(GREY, "no readings (trains, F, cable cars)") + "<span>Badges name the top lines; where lines part, each way's riders and share.</span></div>" +
-        '<p class="rp-foot">Drawn from the ' + fmt(opts.flow.n) + " riders whose Muni trip we route" + (r[0] ? " (" + Math.round(100 * opts.flow.n / r[0]) + "% of them)" : "") + ".</p>";
+        sw(GREY, "no crowding readings (trains, F, cable cars, some bus stretches)") + "<span>Badges name the top lines; where riders arriving together split, each way's riders and share.</span></div>" +
+        '<p class="rp-foot">The flow draws only the riders whose Muni trip we route' + (r[0] ? " (" + Math.round(100 * opts.flow.n / r[0]) + "% of them)" : "") + ".</p>";
     }
     el.innerHTML = h;
     var x = el.querySelector(".rp-x");

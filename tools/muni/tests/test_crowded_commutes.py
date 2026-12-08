@@ -217,7 +217,61 @@ class Flows(unittest.TestCase):
         east = [p, (p[0] + 1500 * step, lat)]
         north = [p, (p[0], lat + 1500 / cc.FT_LAT)]
         br = cc.branches([[(arrive, east, 300), (arrive, north, 100)]], 1000)
-        self.assertEqual(sorted(b[2:] for b in br), [[100, 25], [300, 75]])
+        self.assertEqual(sorted(b[2:4] for b in br), [[100, 25], [300, 75]])
+
+    def test_two_streams_crossing_get_no_label(self):
+        # one stream arrives going east and goes on east, another arrives going north and goes on north, their
+        # stretches ending at the same corner: two streams crossing, not one splitting, so no branch label
+        lat, step = 37.76, 1 / cc.FT_LON
+        p = (-122.45, lat)
+        from_west, east = [(p[0] - 1500 * step, lat), p], [p, (p[0] + 1500 * step, lat)]
+        from_south, north = [(p[0], lat - 1500 / cc.FT_LAT), p], [p, (p[0], lat + 1500 / cc.FT_LAT)]
+        self.assertEqual(cc.branches([[(from_west, east, 149), (from_south, north, 144)]], 2348), [])
+
+    def test_a_split_labels_sum_to_100(self):
+        # 420 riders arrive going east; 300 go on east, 100 north, 20 south (under the floor, so no label): the two
+        # labels are shares of the 400 on the labelled ways and sum to 100
+        lat, step = 37.76, 1 / cc.FT_LON
+        arrive = [(-122.45, lat), (-122.45 + 1000 * step, lat)]
+        p = arrive[-1]
+        east = [p, (p[0] + 1500 * step, lat)]
+        north = [p, (p[0], lat + 1500 / cc.FT_LAT)]
+        south = [p, (p[0], lat - 1500 / cc.FT_LAT)]
+        br = cc.branches([[(arrive, east, 300), (arrive, north, 100), (arrive, south, 20)]], 1000)
+        self.assertEqual(sorted(b[2:4] for b in br), [[100, 25], [300, 75]])
+        self.assertEqual(sum(b[3] for b in br), 100)
+        # three even ways round to 34, 33 and 33, not 33 three times
+        br = cc.branches([[(arrive, east, 101), (arrive, north, 101), (arrive, south, 101)]], 1000)
+        self.assertEqual(sum(b[3] for b in br), 100)
+
+    def test_a_parting_counts_every_line_on_the_street(self):
+        # the 14R (900) and the 14 (200) run east together, the 49 (300) with them until it turns north: the stream
+        # splits 1,100 going on east, 300 north, and the labels sum to 100
+        lat, step = 37.76, 1 / cc.FT_LON
+        together = [(-122.45 + i * 200 * step, lat) for i in range(11)]
+        east = together + [(-122.45 + (10 + i) * 200 * step, lat) for i in range(1, 8)]
+        north = together[:] + [(together[-1][0], lat + i * 200 / cc.FT_LAT) for i in range(1, 8)]
+        side = [("14R", [(east, 900)]), ("49", [(north, 300)]), ("14", [(east, 200)])]
+        found = cc.partings(side, 30)
+        self.assertTrue(found)
+        for _, _, labels in found:
+            self.assertEqual(sorted((l[2], l[3]) for l in labels), [(300, 21), (1100, 79)])
+
+    def test_repeated_stretches_read_once(self):
+        # muni-peak.json's 15 repeats its Hunters Point loop under two "toward" names: one stretch for the flow
+        seg = [[4, 194, 210, 0, 0, [1, 2, 3, 4]], [4, 195, 210, 0, 0, [1, 2, 3, 4]], [4, 194, 211, 0, 0, [1, 2, 3, 5]]]
+        self.assertEqual(cc.stretch_twins(seg), {0: 0, 1: 0, 2: 2})
+
+    def test_repeated_stretch_in_the_flow_fails(self):
+        F = json.loads(cc.FLOWS.read_text())
+        F["st"].append(copy.deepcopy(F["st"][0]))
+        self.assertTrue(any("draw twice" in b for b in cc.flow_checks(F, json.loads(cc.OUT.read_text()))))
+
+    def test_branch_labels_not_summing_to_100_fail(self):
+        F = json.loads(cc.FLOWS.read_text())
+        a = F["areas"]["district"]["11"]["commute"]
+        a["br"] = [[-122.45, 37.75, 149, 51, 0], [-122.44, 37.75, 70, 24, 0]]
+        self.assertTrue(any("one stream" in b for b in cc.flow_checks(F, json.loads(cc.OUT.read_text()))))
 
     def test_flow_file_on_disk_passes(self):
         self.assertEqual(cc.flow_checks(json.loads(cc.FLOWS.read_text()), json.loads(cc.OUT.read_text())), [])

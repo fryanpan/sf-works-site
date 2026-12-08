@@ -16,6 +16,8 @@
 //   small multiples hovering District 11 shows its panel with four bars and the same figures as the page's own row;
 //                   clicking opens the flow map, widths varying; Close shuts it; the panel covers none of the maps
 //   story frame     step 2's state (District 11, lines by crowding) draws District 11's flow with badges and labels
+//   and in each, the top lines say they count the riders we route, and grey says no crowding readings, which takes in
+//   some bus stretches as well as trains, the F and cable cars
 //
 //   node tests/muni-rider-flow-browser-test.mjs [--shots <dir>]
 //
@@ -81,6 +83,7 @@ try {
         await page.waitForTimeout(300);
         const p = await page.evaluate(PANEL, ".cct-panel");
         check(p && /Outer Richmond/.test(p.text) && p.bars === 4 && p.ticks >= 3 && /Top lines/.test(p.text), `${w} map: hovering the Outer Richmond shows its panel with four bars and the city's ticks (${p && p.bars} bars, ${p && p.ticks} ticks)`);
+        check(p && /Top lines, of the [\d,]+ riders we route/.test(p.text), `${w} map: the hover panel's top lines say they count the riders we route`);
         await page.mouse.click(at.x, at.y);
       } else await page.touchscreen.tap(at.x, at.y);
       const flowed = await page.waitForFunction(() => +document.querySelector("figure.cct").dataset.flow > 0, null, { timeout: 20000 }).then(() => true, () => false);
@@ -90,6 +93,7 @@ try {
       check(f.badges > 0 && f.branches > 0, `${w} map: the flow carries route badges and branch labels (${f.badges} badges, ${f.branches} labels)`);
       const p2 = await page.evaluate(PANEL, ".cct-panel");
       check(p2 && p2.bars === 4 && /Outer Richmond/.test(p2.text) && /Close/.test(p2.text), `${w} map: the click (a first tap on a phone) shows the panel with four bars and Close`);
+      check(p2 && /no crowding readings \(trains, F, cable cars, some bus stretches\)/.test(p2.text), `${w} map: the flow's grey legend says no crowding readings, some bus stretches among them`);
       const m = await page.evaluate(() => document.querySelector(".cct-map").getBoundingClientRect().toJSON());
       check(!overlap(p2.rect, m), `${w} map: the panel covers none of the map`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `crowding-map-flow-${w}.png`), fullPage: false });
@@ -144,6 +148,7 @@ try {
     for (let t = 0; t < 8 && !(f3.n > 0 && f3.badges >= 0); t++) { await page.waitForTimeout(500); f3 = await page.evaluate(FLOW, ".cct-map"); }
     const key = await page.evaluate(() => document.querySelector(".cct-key").textContent);
     check(sf && f3.n > 10 && f3.widths > 5 && f3.badges > 0 && f3.branches > 0 && /District 11/.test(key) && /standing room/.test(key), `${w} story: step 2 draws District 11's flow with badges and branch labels (${f3.n} stretches, ${f3.badges} badges, ${f3.branches} labels)`);
+    check(/No crowding readings \(trains, F, cable cars, some bus stretches\)/.test(key), `${w} story: the key's grey says no crowding readings, some bus stretches among them`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story-step2-${w}.png`) });
     check(!errors.length, `${w} story: no script errors ${errors.join("; ")}`);
     await page.close();

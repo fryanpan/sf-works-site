@@ -3,17 +3,18 @@
 // hardware trip with Walk checked: "How come 90% are free to not drive, but the mode chosen is walking and there's a
 // crossing where only 56% are comfortable? What does that mean?"
 //
-// The block's 90% is its walk counted by comfort band: a walk on streets at least 80% of people find comfortable is
-// within 1.5x the drive (convenience-map.py tier_share(), each band credited with the looser route of its two ends).
-// The route file carries only the shortest walk (7.9 min, a crossing 56% comfortable) and the 70% tier's walk (10 min,
-// least comfortable crossing 79%). The map draws the 70% walk with the shortest beside it, and the panel used to state
-// only the shortest walk's 56%, so the one share on screen belonged to a route the figure doesn't count.
+// The block's share is the comfort level of its most comfortable competitive route (convenience-map.py tier_share(),
+// SHARE_RULE "route_level"): 59% means a walk within 1.5x the drive whose least comfortable spot 59% of people find
+// comfortable, so the walk earns the share at its own level, not at "the share minus 10". The route file carries the
+// shortest walk (8 min, a crossing 45% comfortable) and the 70% level's walk, which this trip doesn't have, so the walk
+// that earns the 59% is not on the map: only the shortest walk is drawn, grey and dashed.
 //
 // Checks, on the deep link ?district=3&modes=walk&kind=hardware&block=0107011004:
-//   (a) the walk drawn is the route file's 70% tier walk (walk_c);
-//   (b) the share the panel gives the drawn walk equals that route's own worst-point share;
-//   (c) the panel says what the trip counts for (the block's walk share, the map's own figure) and the comfort level
-//       that earns it, and says when that is a different route from the one drawn;
+//   (a) the map draws the route file's 70% walk (walk_c) as the trip where the file has one, and no solid walk where
+//       it doesn't;
+//   (b) the panel names the drawn walk's own least comfortable spot where one is drawn, and no such line where not;
+//   (c) the panel says what the trip counts for (the block's walk share, the map's own figure) and that the comfort
+//       level earning it is that same share, and says when the counted walk is not drawn or is not the one drawn;
 //   (d) every percentage in the route notes is one of those, or the shortest walk's worst spot on its own line.
 //
 //   node tests/convenience-walk-share-test.mjs [screenshot.png]
@@ -79,29 +80,33 @@ try {
   console.log("  subtitle: " + s.sub);
   s.notes.forEach((n) => console.log("  note: " + n));
 
-  // (a) the drawn walk is the 70% tier's
+  // (a) the walk drawn as the trip: the file's 70% walk, or none where the file has none
   const fileFt = (r) => r.l.filter((seg) => seg[0] !== 2).reduce((a, seg) => a + lineFt(seg.slice(1)), 0);
   check(s.on[0] === "walk_c", `(a) the walk row is the one drawn (${s.on.join(", ")})`);
-  check(Math.abs(s.ft - fileFt(file.walk_c)) <= 0.01 * fileFt(file.walk_c) + 5, `(a) the walk drawn is the 70% tier walk (${Math.round(s.ft)} ft drawn, walk_c ${Math.round(fileFt(file.walk_c))} ft, shortest ${Math.round(fileFt(file.walk))} ft)`);
+  if (file.walk_c) check(Math.abs(s.ft - fileFt(file.walk_c)) <= 0.01 * fileFt(file.walk_c) + 5, `(a) the walk drawn is the 70% walk (${Math.round(s.ft)} ft drawn, walk_c ${Math.round(fileFt(file.walk_c))} ft)`);
+  else check(s.ft === 0, `(a) the file has no 70% walk, and no solid walk is drawn (${Math.round(s.ft)} ft drawn, shortest ${Math.round(fileFt(file.walk))} ft dashed)`);
 
-  // (b) the drawn walk's own share
-  const drawn = pct(file.walk_c.w.s), shortest = pct(file.walk.w.s);
+  // (b) the drawn walk's own share, only where a walk is drawn
+  const drawn = file.walk_c ? pct(file.walk_c.w.s) : null, shortest = pct(file.walk.w.s);
   const own = s.notes.filter((n) => /this walk/i.test(n));
-  check(own.length === 1 && own[0].includes(drawn + "%"), `(b) the panel gives the drawn walk its own worst-point share, ${drawn}% (${JSON.stringify(own)})`);
+  check(drawn == null ? own.length === 0 : own.length === 1 && own[0].includes(drawn + "%"),
+    `(b) the panel names the drawn walk's own worst-point share (${drawn == null ? "none drawn" : drawn + "%"}) and no other (${JSON.stringify(own)})`);
 
-  // (c) what the trip counts for, and which comfort level earns it
+  // (c) what the trip counts for: the walk share, earned at that same comfort level
   CMC.mask = 4;
-  const counted = pct(CMC.tierShare(BLOCK, KIND, "walk_c")), tier = counted >= 20 ? counted - 10 : 0;
+  const counted = pct(CMC.tierShare(BLOCK, KIND, "walk_c"));
   check(s.sub.includes(counted + "%"), `(c) the subtitle's share is the walk's counted share, ${counted}% (${s.sub})`);
   const cl = s.notes.filter((n) => /^Counts for/.test(n));
-  check(cl.length === 1 && cl[0].startsWith("Counts for " + counted + "%") && cl[0].includes("at least " + tier + "%"),
-    `(c) the panel says the trip counts for ${counted}%, earned by a walk on streets at least ${tier}% comfortable (${JSON.stringify(cl)})`);
-  check(drawn >= tier || (cl[0] || "").includes("not the one drawn"), `(c) the drawn walk (${drawn}%) falls short of ${tier}%, and the panel says the counted walk is not the one drawn`);
+  check(cl.length === 1 && cl[0].startsWith("Counts for " + counted + "%") && cl[0].includes("at least " + counted + "% of people"),
+    `(c) the panel says the trip counts for ${counted}%, earned by a walk on streets at least ${counted}% comfortable (${JSON.stringify(cl)})`);
+  const say = drawn == null ? "the map doesn't draw" : drawn < counted ? "not the one drawn" : null;
+  check(say ? (cl[0] || "").includes(say) : !/not the one drawn|doesn't draw/.test(cl[0] || ""),
+    `(c) the panel says ${say ? "\"" + say + "\"" : "nothing about another walk"}, since ${drawn == null ? "no walk is drawn" : "the drawn walk is " + drawn + "%"} against ${counted}%`);
 
   // (d) no stray share
-  const ok = new Set([drawn, counted, tier]);
+  const ok = new Set([counted].concat(drawn == null ? [] : [drawn]));
   const stray = s.notes.flatMap((n) => [...n.matchAll(/(\d+)%/g)].map((m) => [n, +m[1]])).filter(([n, v]) => !ok.has(v) && !(v === shortest && /^Shortest walk/.test(n)));
-  check(!stray.length, `(d) every share in the route notes is the drawn walk's, the counted one, its comfort level or the shortest walk's on its own line (${JSON.stringify(stray)})`);
+  check(!stray.length, `(d) every share in the route notes is the counted one, the drawn walk's or the shortest walk's on its own line (${JSON.stringify(stray)})`);
 
   if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
 } catch (e) {

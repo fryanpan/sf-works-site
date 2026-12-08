@@ -88,6 +88,7 @@ import { embedNames, embedHTML, embedPath } from "./doc-embeds.mjs";
 import { storyAssets } from "./safety-map/story.mjs";
 import { readVersions, versionDir, pageFileIn, versionLine, olderLine, longDate } from "./page-versions.mjs";
 import { draftTitle } from "./directory.mjs";
+import { sectionsOf, sectionNav, SECTIONED, SECTION_NAV_CSS } from "./section-nav.mjs";
 
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const addFormats = addFormatsModule.default ?? addFormatsModule;
@@ -488,6 +489,15 @@ mermaid.initialize({ startOnLoad: true, theme: "base", flowchart: { curve: "basi
 
 const scrollTables = (html) => html.replace(/<table>/g, '<div class="scroll"><table>').replace(/<\/table>/g, "</table></div>");
 
+// The pages beside page p, from the same content folder: the build's own
+// list, or for a page loaded from another folder (a test's), that folder's.
+const besideCache = new Map();
+function pagesBeside(p) {
+  if (!p.root || nodePath.resolve(p.root) === nodePath.resolve(CONTENT)) return mdPages();
+  if (!besideCache.has(p.root)) besideCache.set(p.root, loadPages({ dir: p.root }));
+  return besideCache.get(p.root);
+}
+
 /** One page's HTML, as page() renders it. */
 export const renderPage = (p, opts) => renderParts(p, opts).html;
 
@@ -585,8 +595,18 @@ export function renderParts(p, { feedbackOn = Boolean(process.env.USERBACK_TOKEN
     const body = localImages(localDocs(scrollTables(marked.parse(blocks.text)), p), p);
     const notesHTML = localImages(localDocs(references, p), p);
     assets = assets.concat(body.assets, notesHTML.assets);
+    // A section of a part split into a page per section carries the part's
+    // section navigation (src/section-nav.mjs). Its controls are Shoelace's,
+    // which the layout already loads for the breadcrumbs, so it adds no library.
+    const nav = SECTIONED.some((a) => p.path.startsWith(`${a}/`)) ? sectionsOf(p, pagesBeside(p)) : null;
+    const secNav = nav ? sectionNav(nav) : null;
+    if (secNav) {
+      style = `${SECTION_NAV_CSS}\n${style}`;
+      scripts.push(secNav.script);
+    }
     inner = `<h1>${esc(titleOf(p))}</h1>
 ${story && !p.version && !p.versions?.length ? "" : dateLine(p)}
+${secNav ? secNav.top : ""}
 ${hasCallouts(p) ? calloutTitles(body.html) : body.html}
 ${used.length ? marked.parse(postCredits(used)) : ""}
 ${notesHTML.html}`;

@@ -3,7 +3,7 @@
 //   import MapStory from './components/map-story.mjs'
 //   import MapStep from './components/map-step.mjs'
 //
-//   <MapStory map="comfort">
+//   <MapStory map="comfort" learnings={["One takeaway.", "Another."]}>
 //   <MapStep state={{"mode": "walk"}}>
 //   One to three sentences.
 //   </MapStep>
@@ -92,6 +92,15 @@ const CSS = `
 .ms-box.at-top-right, .ms-box.at-bottom-right { left: auto; right: 16px; }
 .ms.is-narrow .ms-box { left: 10px; right: 10px; top: auto; bottom: 12px; transform: none; width: auto; max-width: none; font-size: 0.92rem; padding: 10px 12px; }
 @media (prefers-reduced-motion: reduce) { .ms-text, .ms-text.is-on, .ms-box { transition: none; } }
+.ms-learn { display: none; box-sizing: border-box; margin: 8px 0; padding: 20px 24px; border-left: 5px solid #2f7d76; border-radius: 10px; background: #e6f2f0; }
+.ms-learn h3 { margin: 0 0 12px; font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: #15181c; }
+.ms-learn ul { margin: 0; padding-left: 1.2em; }
+.ms-learn li { margin: 0 0 12px; font-size: 1.15rem; line-height: 1.4; font-weight: 500; color: #15181c; }
+.ms-learn li::marker { color: #2f7d76; }
+.ms-learn button { margin-top: 6px; font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid #2f7d76; background: #fff; color: #2f7d76; cursor: pointer; }
+.ms.is-collapsed { width: auto !important; margin-left: 0 !important; }
+.ms.is-collapsed > .ms-graphic, .ms.is-collapsed > .ms-steps { display: none; }
+.ms.is-collapsed > .ms-learn { display: block; }
 `;
 
 // The element the doc scrolls in: the nearest ancestor that scrolls, or the window.
@@ -162,7 +171,32 @@ export default function mount(el, props) {
   const list = document.createElement('div');
   list.className = 'ms-steps';
   steps.forEach((s) => list.append(s));
+  // Key Learnings (props.learnings, a list of strings): the story collapses into them when it ends, on Exit or once
+  // the reader scrolls past its last step, and stays collapsed until Replay (Bryan, 2026-12-07: "collapse the story
+  // into a key learnings panel if the user clicks Exit? Normally the story ends, collapses, and transitions to the key
+  // learnings panel next"). The site draws the same panel in site/src/safety-map/story.mjs and frame-story.mjs.
+  const learnings = (Array.isArray(props.learnings) ? props.learnings : []).map((x) => String(x).trim()).filter(Boolean);
+  const learn = document.createElement('section');
+  learn.className = 'ms-learn';
+  learn.setAttribute('aria-label', 'Key learnings');
+  const lh = document.createElement('h3');
+  lh.textContent = String(props.learningsTitle || 'Key Learnings');   // e.g. learningsTitle="Key Learnings: Comfort Score"
+  const ul = document.createElement('ul');
+  for (const x of learnings) {
+    const li = document.createElement('li');
+    x.split(/\*\*(.+?)\*\*/).forEach((part, i) => {
+      if (!part) return;
+      if (i % 2) { const b = document.createElement('strong'); b.textContent = part; li.append(b); } else li.append(part);
+    });
+    ul.append(li);
+  }
+  const replay = document.createElement('button');
+  replay.type = 'button';
+  replay.className = 'ms-replay';
+  replay.textContent = 'Replay the story';
+  learn.append(lh, ul, replay);
   box.append(graphic, list);
+  if (learnings.length) box.append(learn);
   el.append(style, box);
   if (!spec) {
     textBox.textContent = `No map named "${props.map}" (known: ${Object.keys(MAPS).join(', ')})`;
@@ -305,9 +339,48 @@ export default function mount(el, props) {
   }
   prev.addEventListener('click', () => go((want >= 0 ? want : active) - 1));
   next.addEventListener('click', () => go((want >= 0 ? want : active) + 1));
-  // Exit: to the doc's next block after the story, or, with none, to the story's end.
+  let collapsed = false;
+  // The block after the story, keeping its place on screen as the story's height goes; Exit brings the panel into view.
+  function collapse(how) {
+    if (!learnings.length || collapsed) return;
+    const after = el.nextElementSibling, before = after ? after.getBoundingClientRect().top : 0;
+    collapsed = true;
+    box.classList.add('is-collapsed');
+    const sc = scroller ?? document.scrollingElement;
+    if (how === 'exit') {
+      const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+      sc.scrollBy({ top: learn.getBoundingClientRect().top - top - 40, behavior: 'auto' });
+    } else if (after) sc.scrollBy({ top: after.getBoundingClientRect().top - before, behavior: 'auto' });
+  }
+  function expand() {
+    if (!collapsed) return;
+    collapsed = false;
+    box.classList.remove('is-collapsed');
+    line = layout();
+    const sc = scroller ?? document.scrollingElement;
+    const top = scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+    sc.scrollBy({ top: box.getBoundingClientRect().top - top, behavior: 'auto' });
+    st?.resize();
+    rest = 0;
+    enter(0);
+  }
+  replay.addEventListener('click', expand);
+  let pastRaf = 0;
+  function checkPast() {
+    pastRaf = 0;
+    if (collapsed || !learnings.length || !box.getClientRects().length) return;
+    const bottom = scroller ? scroller.getBoundingClientRect().top + scroller.clientHeight : innerHeight;
+    const top = scroller ? scroller.getBoundingClientRect().top : 0;
+    if (box.getBoundingClientRect().bottom < top + (bottom - top) * 0.5) collapse('past');
+  }
+  const onPast = () => { if (!pastRaf) pastRaf = requestAnimationFrame(checkPast); };
+  box.sfCollapse = collapse;
+  box.sfExpand = expand;
+  // Exit: with Key Learnings, collapse into them; otherwise to the doc's next block after the story, or, with none, to
+  // the story's end.
   exit.addEventListener('click', (e) => {
     e.preventDefault();
+    if (learnings.length) return collapse('exit');
     // The editor may wrap the component, so climb until a block follows, stopping at the doc's scroller. A hidden block
     // and the doc's own import lines (which the board shows as a line of code) are passed over.
     const skip = (n) => !n.getClientRects().length || /^\s*import\s/.test(n.textContent || '');
@@ -350,6 +423,8 @@ export default function mount(el, props) {
       : () => { clearTimeout(endT); endT = setTimeout(onRest, 150); };
     target.addEventListener('onscrollend' in window ? 'scrollend' : 'scroll', onEnd, { passive: true });
     for (const k of ['wheel', 'touchmove', 'keydown']) target.addEventListener(k, onInput, { passive: true });
+    target.addEventListener('scroll', onPast, { passive: true });
+    checkPast();
     rest = under();
     // A step snaps to the top of the scroller's visible area, where the map pins.
     const snapper = scroller ?? document.documentElement;
@@ -373,6 +448,7 @@ export default function mount(el, props) {
     clearTimeout(endT);
     if (onEnd) (scroller ?? window).removeEventListener('onscrollend' in window ? 'scrollend' : 'scroll', onEnd);
     for (const k of ['wheel', 'touchmove', 'keydown']) (scroller ?? window).removeEventListener(k, onInput);
+    (scroller ?? window).removeEventListener('scroll', onPast);
     if (snapWas) [(scroller ?? document.documentElement).style.scrollSnapType, (scroller ?? document.documentElement).style.scrollPaddingTop] = snapWas;
     removeEventListener('message', onMessage);
     removeEventListener('resize', onResize);

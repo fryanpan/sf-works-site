@@ -121,7 +121,39 @@ export function fillFigures(md, figures, owner) {
   });
 }
 
-const STORY = /^<MapStory\s+map="([\w-]+)"\s*>[ \t]*\n([\s\S]*?)^<\/MapStory>[ \t]*$/gm;
+const STORY = /^<MapStory\s+map="([\w-]+)"([^\n]*?)\s*>[ \t]*\n([\s\S]*?)^<\/MapStory>[ \t]*$/gm;
+
+/**
+ * A story's Key Learnings, from its tag's `learnings={["...", ...]}`: what the reader should take away, shown in the
+ * story's place once it ends (Bryan, 2026-12-07: "collapse the story into a key learnings panel if the user clicks
+ * Exit? Normally the story ends, collapses, and transitions to the key learnings panel next", and "not without
+ * getting hit in the face by top 3-5 key learnings from each story"). [] when the tag gives none.
+ */
+export function parseLearnings(attrs, owner) {
+  const at = attrs.indexOf("learnings={");
+  if (at < 0) return [];
+  const end = balanced(attrs, at + "learnings={".length);
+  if (end < 0) throw new Error(`${owner}: a <MapStory> learnings={...} never closes`);
+  let list;
+  try {
+    list = JSON.parse(attrs.slice(at + "learnings={".length, end));
+  } catch (e) {
+    throw new Error(`${owner}: a <MapStory> learnings={...} is not a JSON list: ${e.message}`);
+  }
+  if (!Array.isArray(list) || list.some((x) => typeof x !== "string")) throw new Error(`${owner}: a <MapStory> learnings={...} must be a list of strings`);
+  return list.map((x) => x.trim()).filter(Boolean);
+}
+
+/**
+ * The panel's heading, from the tag's `learningsTitle="..."`, so each story's panel names its subject (Bryan,
+ * 2026-12-07: e.g. "Key Learnings: Comfort Score"). "Key Learnings" when the tag gives none.
+ */
+export const parseLearningsTitle = (attrs) => (/\blearningsTitle="([^"]*)"/.exec(attrs)?.[1] || "").trim() || "Key Learnings";
+
+/** The Key Learnings panel for a story, or "" with none. Its Replay button shows only where the story can collapse. */
+export const learningsPanel = (list, title = "Key Learnings") => !list.length ? "" :
+  `<section class="sm-learn" aria-label="${esc(title)}"><h3 class="sm-learn-h">${esc(title)}</h3><ul>${list.map((x) => `<li>${marked.parseInline(x)}</li>`).join("")}</ul>` +
+  `<button type="button" class="sm-replay" hidden>Replay the story</button></section>`;
 
 /**
  * Replace every <MapStory> in `text` with its block, one line of HTML so markdown leaves it alone. Returns the text,
@@ -130,7 +162,7 @@ const STORY = /^<MapStory\s+map="([\w-]+)"\s*>[ \t]*\n([\s\S]*?)^<\/MapStory>[ \
 export function mapStories(text, owner) {
   let n = 0;
   const staged = new Set();
-  const out = text.replace(STORY, (_, name, inner) => {
+  const out = text.replace(STORY, (_, name, attrs, inner) => {
     const m = MAPS[name];
     if (!m) throw new Error(`${owner}: <MapStory map="${name}"> names no map (known: ${Object.keys(MAPS).join(", ")})`);
     n++;
@@ -144,7 +176,7 @@ export function mapStories(text, owner) {
     const stage = staged.has(name) && !m.eachBlock ? "" : m.stage;
     staged.add(name);
     return `<div class="sm-story" data-story="${name}"${m.attrs}><div class="sm-story-graphic sm-stage">${stage}</div>` +
-      `<div class="sm-story-steps">${steps.join("")}</div></div>`.replace(/\n+/g, " ");
+      `<div class="sm-story-steps">${steps.join("")}</div>${learningsPanel(parseLearnings(attrs, owner), parseLearningsTitle(attrs))}</div>`.replace(/\n+/g, " ");
   });
   // The page's own prose may print the same figures outside the blocks (a finding above the first one), when every
   // block on the page reads one map, so the figure is unambiguous. Anything left unfilled stops the build.
@@ -190,6 +222,19 @@ html:has(.sm-story) { overflow-x: clip; }
   .sm-story .sm-step-card > .sm-chart { max-height: 120px; overflow-y: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .sm-step-card > * { transition: none; } }
+/* Key Learnings: after the steps, and in the story's place once a story that collapses (frame-story.mjs) has ended. */
+.sm-learn { box-sizing: border-box; width: min(68ch, calc(100vw - 32px)); margin: 24px auto; padding: 20px 24px; border-left: 5px solid var(--seq-3); border-radius: 10px; background: var(--seq-3-soft); }
+.sm-learn .sm-learn-h { margin: 0 0 12px; font-family: Archivo, "Public Sans", ui-sans-serif, system-ui, sans-serif; font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+.sm-learn ul { margin: 0; padding-left: 1.2em; }
+.sm-learn li { margin: 0 0 12px; font-size: 1.15rem; line-height: 1.4; font-weight: 500; color: var(--ink); }
+.sm-learn li::marker { color: var(--seq-3); }
+.sm-learn .sm-replay { margin-top: 6px; font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--seq-3); background: var(--paper, #fff); color: var(--seq-3); cursor: pointer; }
+.sm-learn .sm-replay:hover { background: #fff; }
+.sm-story.fs-fade:not(.fs-collapsed) > .sm-learn { display: none; }
+.sm-story.fs-collapsed { width: auto; margin: 24px 0; }
+.sm-story.fs-collapsed > .sm-story-graphic, .sm-story.fs-collapsed > .sm-story-steps { display: none; }
+.sm-story.fs-collapsed > .sm-learn { width: auto; margin: 0; }
+@media (max-width: 760px) { .sm-learn { padding: 16px 18px; } .sm-learn li { font-size: 1.05rem; } }
 </style>
 <noscript><style>
 /* Without scripts there is no map to scroll over: drop the empty stage and read the cards as text at full contrast. */

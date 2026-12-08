@@ -34,5 +34,8 @@ export const ARTICLES = [
   "/transportation/through-streets",
   "/transportation/what-people-want",
   "/transportation/convenience-map/story", // Who's Free to Choose as a scroll story
-  "/transportation/safer-streets-whitepaper/part-1", // the white paper's Part 1, with its three scroll stories
+  "/transportation/safer-streets-whitepaper/part-1", // the white paper's Part 1, its intro and list of sections
+  "/transportation/safer-streets-whitepaper/part-1/comfort", // Part 1's section pages with a scroll story
+  "/transportation/safer-streets-whitepaper/part-1/transit",
+  "/transportation/safer-streets-whitepaper/part-1/convenience",
 ];

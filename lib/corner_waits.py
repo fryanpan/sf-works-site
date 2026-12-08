@@ -31,8 +31,9 @@ SIGNAL  Walkers go on the parallel green, as riders do, so crossing a street mea
     minor green  g_min = crossing_s(W_major): just long enough for walkers to cross the major street, the
                  conservatively short setting Bryan asked for.
     major green  g_maj = C - g_min - 2 x CLEARANCE_S: the rest of the cycle, after each phase's yellow and all-red.
-    floor        g_maj may not drop below crossing_s(W_minor), the time to walk across the widest minor street; where
-                 it would, the cycle grows to g_min + crossing_s(W_minor) + 2 x CLEARANCE_S (counted by the map).
+    floor        g_maj may not drop below crossing_s(W_minor), the time to walk across the widest minor street, nor
+                 below g_min, so the major street never gets the shorter green; where it would, the cycle grows to
+                 g_min + max(crossing_s(W_minor), g_min) + 2 x CLEARANCE_S.
   CLEARANCE_S = 4 s a phase, a 3 s yellow plus a 1 s all-red [assumption — ours]: 3 s is the shortest yellow the
   California MUTCD allows and the one it gives a 25 mph approach (Table 4D-102 [model knowledge — verify]); Bryan
   timed a 1 s all-red at Broderick and McAllister (data/field-checks/signal-timings-2026-12-08.json).
@@ -112,7 +113,7 @@ def corner_timing(major_ft, minor_ft, cycle_s=None):
     c = CYCLE_S if cycle_s is None else cycle_s
     g_min = crossing_s(major_ft)
     g_maj = c - g_min - 2.0 * CLEARANCE_S
-    floor = crossing_s(minor_ft)
+    floor = max(crossing_s(minor_ft), g_min)
     if g_maj < floor:
         return g_min + floor + 2.0 * CLEARANCE_S, floor, g_min, True
     return c, g_maj, g_min, False

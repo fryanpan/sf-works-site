@@ -55,12 +55,19 @@ class SignalWaits(unittest.TestCase):
                                  CW.wait_s("bike", "signal", along, wmaj, wmin))
 
     def test_major_green_at_or_above_minor_where_major_is_wider(self):
-        # holds while the minor green, the minimum to cross the major street, is under half the cycle less the two
-        # clearances: a major street up to about 72 ft wide at the 65.7 s cycle
-        for wmaj, wmin in ((40, 38), (62, 39), (70, 40), (72, 60)):
-            c, g_maj, g_min, _ = CW.corner_timing(wmaj, wmin)
-            self.assertGreaterEqual(g_maj, g_min, (wmaj, wmin))
-            self.assertLess(CW.signal_wait_s("walk", True, wmaj, wmin), CW.signal_wait_s("walk", False, wmaj, wmin))
+        # every width pair, 0 to 200 ft: a major street wide enough that its minor green passes half the cycle grows
+        # the cycle rather than take the shorter green
+        for wmaj in range(1, 201):
+            for wmin in range(0, wmaj + 1, 5):
+                c, g_maj, g_min, _ = CW.corner_timing(wmaj, wmin)
+                self.assertGreaterEqual(g_maj, g_min, (wmaj, wmin))
+                self.assertGreaterEqual(g_maj, CW.crossing_s(wmin) - 1e-9, (wmaj, wmin))
+                self.assertAlmostEqual(c, g_maj + g_min + 2 * CW.CLEARANCE_S)
+                self.assertLessEqual(CW.signal_wait_s("walk", True, wmaj, wmin),
+                                     CW.signal_wait_s("walk", False, wmaj, wmin))
+        c, g_maj, g_min, grew = CW.corner_timing(80, 40)   # 32 s minor green: the major street gets 32 s too
+        self.assertTrue(grew)
+        self.assertAlmostEqual(g_maj, g_min)
 
     def test_phases_fill_the_cycle(self):
         # minor green the minimum to walk across the major street; the major street the rest, after 4 s of yellow and

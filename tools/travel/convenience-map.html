@@ -280,12 +280,28 @@ __CORE_JS__
   function opProps(id) { var t = map.getLayer(id).type; return t === "line" ? ["line-opacity"] : t === "circle" ? ["circle-opacity", "circle-stroke-opacity"] : ["icon-opacity", "text-opacity"]; }
   function setCopy(c, on) { RT_IDS.forEach(function (id) { opProps(id).forEach(function (pp) { map.setPaintProperty(id + RT_SUF[c], pp, on ? BASE_OP[id + "|" + pp] : 0); }); }); }
   // a new route: the hidden copy takes it and fades in while the showing copy fades out, then empties
+  // each copy's data, set only when it changes from empty or to something
+  var RT_EMPTY = [true, true], xfGen = 0, xfWait = false, xfAfter = null;
+  function setRt(c, fs) { if (!fs.length && RT_EMPTY[c]) return; RT_EMPTY[c] = !fs.length; map.getSource(RT_SRC[c]).setData(sfMap.collection(fs)); }
   function xfade(features) {
-    var nx = 1 - ACT, old = ACT;
+    var nx = 1 - ACT, old = ACT, gen = ++xfGen;
     clearTimeout(xfTimer);
-    map.getSource(RT_SRC[nx]).setData(sfMap.collection(features));
-    setCopy(nx, true); setCopy(old, false); ACT = nx;
-    xfTimer = setTimeout(function () { map.getSource(RT_SRC[old]).setData(sfMap.collection([])); }, XF + 20);
+    setRt(nx, features); ACT = nx;
+    // The fade starts once the new copy's tiles are in the map (or after XF * 4 ms, whichever is first): fading
+    // before then draws frames that show nothing new, and on a phone each one holds up the route's own tiles.
+    var done = false, go = function () {
+      map.off("sourcedata", onData);
+      if (done || gen !== xfGen) return;
+      done = true; xfWait = false; clearTimeout(xfTimer);
+      setCopy(nx, true); setCopy(old, false);
+      var a = xfAfter; xfAfter = null; if (a) a();
+      map.once("render", releaseBlockers);
+      xfTimer = setTimeout(function () { setRt(old, []); }, XF + 20);
+    };
+    var onData = function (e) { if (e.sourceId === RT_SRC[nx] && e.tile && e.isSourceLoaded) go(); };
+    xfWait = true;
+    if (RT_EMPTY[nx]) go();   // no new tiles to wait for
+    else { map.on("sourcedata", onData); xfTimer = setTimeout(go, XF * 4); }
     // the HTML labels: the old set stays in place as a fading copy while the new set fades in
     var st = $("lab").parentNode;
     [].forEach.call(st.querySelectorAll(".lab-ghost"), function (g) { g.remove(); });
@@ -749,7 +765,7 @@ __CORE_JS__
     var box = $("lab"), svg = $("lab-lead"); if (!box || !map) return;
     box.innerHTML = ""; svg.innerHTML = "";
     var blk = [], src = map.getSource("rtb");
-    if (!LABS.length || S.kind === "all") { if (src) src.setData(sfMap.collection([])); return; }
+    if (!LABS.length || S.kind === "all") { if (src) setBlockers("rtb", []); return; }
     var W = map.getCanvas().clientWidth, H = map.getCanvas().clientHeight;
     var items = [], obst = [], placed = [];
     LABS.forEach(function (f) {
@@ -802,7 +818,29 @@ __CORE_JS__
         svg.insertAdjacentHTML("beforeend", '<line x1="' + it.p.x + '" y1="' + it.p.y + '" x2="' + cx + '" y2="' + cy + '" stroke="#15181c" stroke-width="1"/>');
       }
     });
-    if (src && !map.isMoving()) src.setData(sfMap.collection(blk));   // the blockers move once the map stops
+    if (src && !map.isMoving()) setBlockers("rtb", blk);   // the blockers move once the map stops
+  }
+  // The invisible copies of the route's labels (rtb) and line (rtl) that push basemap labels aside. Each is re-read in
+  // the map's worker only when it changes, never empty to empty. While a new route is on its way in (drawRoute()) they
+  // wait for the route's first frame, so their tiles and label placement don't hold up the route's own. Only rtb waits:
+  // rtl takes its data at once, since it is the page's record of the drawn route.
+  var BLK = { rtb: { empty: true, next: null }, rtl: { empty: true } }, blkHold = false;
+  function setBlockers(id, fs) {
+    var b = BLK[id];
+    if (blkHold && id === "rtb") { b.next = fs; return; }
+    if (!fs.length && b.empty) return;
+    b.empty = !fs.length; map.getSource(id).setData(sfMap.collection(fs));
+  }
+  function releaseBlockers() {
+    if (!blkHold) return;
+    blkHold = false;
+    var fs = BLK.rtb.next; BLK.rtb.next = null; if (fs) setBlockers("rtb", fs);
+  }
+  function holdBlockers() {
+    if (blkHold) return;
+    blkHold = true;
+    // released after the frame that starts the route's fade (xfade()), else when the map goes idle, or after 2 s at most
+    map.once("idle", releaseBlockers); setTimeout(releaseBlockers, 2000);
   }
   function fmt1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
   function drawRoute(noFit) {
@@ -820,16 +858,22 @@ __CORE_JS__
     }
     // the same trip redrawn (a circle tapped) updates in place; a new trip cross-fades
     var fs = rf ? rf.f : [], key = S.sel + "|" + S.kind + "|" + S.mode + "|" + (S.rm || "") + "|" + (RT ? RT.i : "");
-    if (key === drawnKey) map.getSource(RT_SRC[ACT]).setData(sfMap.collection(fs)); else xfade(fs);
+    var drawnKey0 = drawnKey;
+    if (key === drawnKey) setRt(ACT, fs); else xfade(fs);
     drawnKey = key;
-    map.getSource("rtl").setData(sfMap.collection(fs));
+    if (key !== drawnKey0) holdBlockers();
+    setBlockers("rtl", fs);
     LABS = fs; layoutLabels(); quietSoon(!!fs.length);
-    var spv = !!(rf && rf.info.spread);
-    map.setLayoutProperty("pl-t", "visibility", spv ? "none" : "visible");   // the circles carry the names then
-    // the route's own place is named by its route label, so the place layer leaves that name out
-    var dn = rf && rf.info.place;
-    map.setFilter("pl-t", ["all", ["any", ["!", ["get", "dense"]], [">=", ["zoom"], 14]], ["!=", ["get", "n"], dn || ""]]);
-    map.setPaintProperty("b-fill", "fill-opacity", spv ? 0.25 : ["interpolate", ["linear"], ["zoom"], 11, 0.85, 15, 0.6]);
+    var spv = !!(rf && rf.info.spread), dn = rf && rf.info.place;
+    // the layers under the route change as it fades in (xfade()): a new filter re-reads the places in the map's
+    // worker, which would otherwise queue in front of the route's own tiles
+    var under = function () {
+      map.setLayoutProperty("pl-t", "visibility", spv ? "none" : "visible");   // the circles carry the names then
+      // the route's own place is named by its route label, so the place layer leaves that name out
+      map.setFilter("pl-t", ["all", ["any", ["!", ["get", "dense"]], [">=", ["zoom"], 14]], ["!=", ["get", "n"], dn || ""]]);
+      map.setPaintProperty("b-fill", "fill-opacity", spv ? 0.25 : ["interpolate", ["linear"], ["zoom"], 11, 0.85, 15, 0.6]);
+    };
+    if (xfWait) xfAfter = under; else under();
     if (!rf || !rf.f.length || noFit) return;
     // bring the whole trip into view if part of it is off screen
     // labels need room beside the line on a laptop; a phone's map is too narrow to give up 100 px a side
@@ -1156,16 +1200,18 @@ __CORE_JS__
   function panelShown() {
     var app = $("app"), was = app.classList.contains("nosel"), now = S.kind !== "all" && S.sel == null;
     app.classList.toggle("nosel", now);
-    if (was !== now && map) map.resize();
+    // told only when its box changed: a resize redraws the whole map and re-lays its labels, a frame a phone's tap
+    // can't spare (on a phone the panel opens below the map, which keeps its size)
+    if (was !== now && map) { var mc = map.getContainer(), mcv = map.getCanvas(); if (mc.clientWidth !== mcv.clientWidth || mc.clientHeight !== mcv.clientHeight) map.resize(); }
   }
-  function render() {
+  function render(carded) {   // carded: the panel is already drawn for this state (a tap draws it in its own frame)
     var app = $("app");
     app.classList.toggle("multi", S.kind === "all" && S.overview === "multiples");
     app.classList.toggle("drill", S.kind !== "all");
     panelShown();
     modeOptions(); $("kind").value = S.kind;
     if (S.sel == null || S.kind === "all") RT = RT && S.sel === RT.i ? RT : null;
-    legend(); card(S.sel); paint(); if (ready) { drawRoute(); placeMarkers(); }
+    legend(); if (!carded) card(S.sel); paint(); if (ready) { drawRoute(); placeMarkers(); }
     if (S.kind === "all" && S.overview === "multiples") drawMulti();
     // a drilled-in trip or a picked block shows Back; a district alone doesn't (the Where picker's × clears it)
     $("home").classList.toggle("on", S.kind !== "all" || S.sel != null);
@@ -1272,7 +1318,7 @@ __CORE_JS__
     modeOptions();
     var done = [];
     gridAnim = moved ? dur : 0;
-    if (o.lazy) { panelShown(); card(S.sel); paint(); requestAnimationFrame(function () { setTimeout(render); }); } else render();
+    if (o.lazy) { panelShown(); card(S.sel); paint(); requestAnimationFrame(function () { setTimeout(function () { render(true); }); }); } else render();
     var t = st.time && (D.periods || []).some(function (pp) { return pp[0] === st.time; }) ? st.time : PERIOD0;
     if (t !== S.period) done.push(setPeriod(t));
     gridAnim = 0;

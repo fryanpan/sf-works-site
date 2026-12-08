@@ -33,6 +33,9 @@
 //       scratch/embeds/<name>/; here it frames the site's copy of that page,
 //       published at /embed/figures/<name>/ (src/doc-embeds.mjs), full width.
 //       The frame takes the height the page posts as {type: "sfworks:height"}.
+//   ::scratch{block="<name>" wide}
+//       the same frame, as wide as the screen allows up to 1,200px, as the
+//       board draws it across the editor's whole width.
 //
 // A component the page cannot draw stops the build, naming the page.
 
@@ -151,7 +154,7 @@ export function toolGalleryItems(text, owner) {
   return items;
 }
 
-const SCRATCH = /^::scratch\{block="([\w-]+)"\}[ \t]*$/gm;
+const SCRATCH = /^::scratch\{block="([\w-]+)"(\s+wide)?\}[ \t]*$/gm;
 
 /**
  * Draw every component in `text`. `embeds` lists the block names that exist,
@@ -185,15 +188,16 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
     throw new Error(`${owner}: <${name}> is a board component the site does not draw`);
   }
   const framed = [];
-  out = out.replace(SCRATCH, (_, name) => {
+  out = out.replace(SCRATCH, (_, name, wide) => {
+    const cls = wide ? "md-embed wide" : "md-embed";
     // A folder page's own copy, in its embeds/ folder, before the site's shared one.
     if (local?.names.includes(name)) {
       framed.push(name);
-      return `<iframe class="md-embed" src="${local.path(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
+      return `<iframe class="${cls}" src="${local.path(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
     }
     if (!embeds.includes(name)) throw new Error(`${owner}: ::scratch{block="${name}"} has no figure page at site/data/embeds/${name}.html (npm run deploy-docs copies it from scratch/embeds/${name}/)`);
     framed.push(name);
-    return `<iframe class="md-embed" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
+    return `<iframe class="${cls}" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
   });
   return { text: out, framed: [...new Set(framed)], stories: story.stories, maps: story.maps, galleries };
 }
@@ -269,6 +273,7 @@ export const COMPONENT_CSS = `
 .md-page .md-chart svg { display: block; }
 .md-page .chart-stack .md-chart + .md-chart { margin-top: 28px; }
 .md-page iframe.md-embed { display: block; width: 100%; border: 0; margin: 12px 0; }
+.md-page iframe.md-embed.wide { width: min(1200px, 100vw - 48px); margin-left: calc(50% - min(600px, 50vw - 24px)); }
 .md-page img { max-width: 100%; height: auto; }
 .md-page ul.tool-gallery { list-style: none; padding: 0; margin: 12px 0 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 760px) { .md-page ul.tool-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(960px, calc(100vw - 48px)); position: relative; left: 50%; transform: translateX(-50%); } }

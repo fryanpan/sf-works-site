@@ -1985,7 +1985,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var txt = bar.querySelector(".cbar-t");
     function said() {
     var parts = [];
-    ctl.querySelectorAll('button[aria-pressed="true"], select, [data-say]').forEach(function (el) {
+    ctl.querySelectorAll('button[aria-pressed="true"], select, [data-say]:not(option)').forEach(function (el) {
       if (!el.getClientRects().length) return;   // a picker the build hides
       var t = el.dataset.say != null ? el.dataset.say : el.tagName === "SELECT" ? (el.options[el.selectedIndex] || {}).text : el.textContent;
       if (t && t.trim()) parts.push(t.trim());

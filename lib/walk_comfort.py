@@ -15,8 +15,9 @@ model's own, no conversion, one map"), choosing "HCM at signals, Jensen's rule e
 crossing is converted onto another model's scale:
   Signal       lib/signal_comfort.py's HCM 2010 pedestrian score (Petritsch et al. 2005, fitted to US walkers'
                ratings) on the crossed street's lanes, traffic, speed, turning cars and the wait for the walk, plus our
-               seniors' walk-time points (65+ residents too slow to finish in the measured or median measured walk
-               time, counted as rating F; signal_comfort.py docstring, 3), graded on the HCM 2010 cutoffs: A up to 2.00, B to 2.75, C to 3.50, D to
+               seniors' walk-time points (65+ walkers too slow to finish in the measured or median measured walk
+               time, counted as rating F and weighted by the 65+ share of residents within a quarter mile;
+               signal_comfort.py docstring, 3), graded on the HCM 2010 cutoffs: A up to 2.00, B to 2.75, C to 3.50, D to
                4.25, E to 5.00, F above (HCM_CUTS; Huff and Liggett 2014, Table 2, from HCM 2010 Exhibit 17-4,
                https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf,
                pp. 6-7 [primary — read 2026-12-08]). A score exactly on a cutoff takes the better grade.
@@ -49,7 +50,8 @@ the details affect the grade"). Each graded crossing carries "terms": {"model", 
 "pts" [[input, points, value]] adding to the score}. At a signal (and an all-way stop graded on the signal score)
 the points are the HCM equation's own terms (constant, lanes Fw, turning cars Fv, traffic times speed Fs, the wait
 for the walk Fdelay; signal_comfort.hcm_terms()) and the seniors' points (signal_comfort.py docstring, 3); a lower
-score is calmer; the seniors' value is [share of 65+ residents who can't finish, width ft, seconds to cross]. At a
+score is calmer; the seniors' value is [share of 65+ residents who can't finish, width ft, seconds to cross, 65+
+share of residents within a quarter mile, and "citywide" where nobody lives that close and SF's share stands in]. At a
 Jensen crossing they are his utility's terms: his base condition (a walker on a sidewalk at an
 unmarked crossing), the crossed street's traffic (XPED_TRA times vehicles a second) and a marked crosswalk's gain over
 an unmarked one times the chance the leg is marked; a higher score is calmer. Traffic takes what is left of U, which
@@ -303,7 +305,10 @@ class WalkCorners(comfort.ComfortNetwork):
             ["wait", round(sig["Fdelay"], 4), round(sig["delay_s"])],
             ["older", round(sig[score_key] - sig["score"], 4), [round(sig["senior_cant"], 3), round(sig["width_ft"]),
                                                                 None if sig.get("walk_time_s") is None
-                                                                else round(sig["walk_time_s"])]]]}
+                                                                else round(sig["walk_time_s"]),
+                                                                round(sig.get("senior_share", SIGNAL.SENIOR_SHARE), 3)]
+                                                               + (["citywide"] if sig.get("senior_share_src", "citywide")
+                                                                  == "citywide" else [])]]}
 
     def jensen_terms(self, p, g, u):
         """WHERE THE GRADE COMES FROM, for a crossing of street group g at corner p with utility u on Jensen 2012's

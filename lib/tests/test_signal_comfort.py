@@ -255,5 +255,70 @@ class Network(unittest.TestCase):
         self.assertIsNone(net.crossing(0, 2, (2, 3))["grade"])
 
 
+
+class LocalSeniors(unittest.TestCase):
+    """Bryan, 2026-12-09 (thread mn6yfqexku0i): the seniors' points take the 65+ share of residents within a quarter
+    mile of the signal, not SF's 16.3% (docstring, 3)."""
+    FT = S.FT_PER_DEG_LAT
+
+    def pt(self, east_ft, north_ft):
+        lat0 = 37.76
+        return (-122.44 + east_ft / (self.FT * math.cos(math.radians(lat0))), lat0 + north_ft / self.FT)
+
+    def test_population_weighted_within_radius(self):
+        bg = {"A": 0.40, "B": 0.10, "C": 0.90}
+        blocks = [self.pt(0, 300) + (300, "A"), self.pt(1000, 0) + (100, "B"),   # inside 1,320 ft
+                  self.pt(0, 1400) + (5000, "C"),                                  # outside: left out
+                  self.pt(200, 0) + (0, "C")]                                      # nobody lives there
+        got = S.senior_shares([self.pt(0, 0)], blocks, bg)[0]
+        self.assertAlmostEqual(got, (300 * 0.40 + 100 * 0.10) / 400)
+
+    def test_nobody_within_radius_is_none(self):
+        blocks = [self.pt(0, 2000) + (500, "A")]
+        self.assertEqual(S.senior_shares([self.pt(0, 0), None], blocks, {"A": 0.2}), [None, None])
+
+    def test_share_scales_the_points(self):
+        a = S.crossing(4, 900, 30, 50, 60)
+        b = S.crossing(4, 900, 30, 50, 60, senior_share=2 * S.SENIOR_SHARE)
+        self.assertEqual(a["senior_share"], S.SENIOR_SHARE)
+        self.assertAlmostEqual(b["senior_pts"], 2 * a["senior_pts"])
+        self.assertAlmostEqual(S.senior_pts(3.0, 60, share=0.3), 0.3 * S.senior_cant_finish(60) * 2.0)
+
+    def test_network_reads_local_share_and_falls_back(self):
+        net = toy()
+        net.signal.add(2)
+        c = S.score(net, 0, 2, (2, 3))   # a test network carries no corner points: the citywide share
+        self.assertEqual((c["senior_share"], c["senior_share_src"]), (S.SENIOR_SHARE, "citywide"))
+        net = toy()
+        net.signal.add(2)
+        net.node_pts = [None, None, self.pt(0, 0), None, None]
+        senior = ([self.pt(0, 500) + (1000, "X")], {"X": 0.30})
+        net._sig = S.Inputs(net, widths={}, senior_inputs=senior)
+        c = S.score(net, 0, 2, (2, 3))
+        self.assertEqual((c["senior_share"], c["senior_share_src"]), (0.30, "local"))
+        self.assertAlmostEqual(c["senior_pts"], 0.30 * c["senior_cant"] * max(0.0, S.F_SCORE - c["score"]))
+        # the panel's Older residents row reads the share as the older term's fourth value
+        older = [t for t in net.signal_terms(c)["pts"] if t[0] == "older"][0]
+        self.assertEqual(older[2][3], 0.3)
+        # a signal with nobody within the radius takes the citywide share
+        net._sig = S.Inputs(net, widths={}, senior_inputs=([self.pt(0, 5000) + (1000, "X")], {"X": 0.30}))
+        self.assertEqual(S.local_senior_share(net, 2), (S.SENIOR_SHARE, "citywide"))
+
+    def test_held_extract_reproduces_sf(self):
+        # the block group extract adds to SF's published P12 figures, and the blocks' residents to the county
+        blocks, bg = S.load_senior_inputs()
+        total = sum(b[2] for b in blocks)
+        self.assertEqual(total, S.SF_RESIDENTS)
+        city = sum(b[2] * bg.get(b[3], 0.0) for b in blocks) / total
+        self.assertAlmostEqual(city, (S.SENIOR_MEN + S.SENIOR_WOMEN) / S.SF_RESIDENTS, places=3)
+        self.assertEqual(len(bg), 676)   # 681 block groups, 5 with no residents
+
+    def test_load_sets_corner_points(self):
+        import comfort as C
+        streets = {"nodes": 3, "blocks": {"a": [0, 1], "b": [1, 2]},
+                   "lines": {"n": [2, 2], "d": [100, 200, 10, 10, -10, -10, 50, 0]}}
+        self.assertEqual(C.node_xy(streets), [(0.001, 0.002), (0.0011, 0.0021), (0.0015, 0.002)])
+
+
 if __name__ == "__main__":
     unittest.main()

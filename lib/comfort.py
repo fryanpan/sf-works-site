@@ -956,6 +956,25 @@ def period_factors(B, period, path=None):
     return d["f"], d["g"]
 
 
+def node_xy(streets):
+    """Each corner's (lon, lat) from streets.json's block lines (sfMap encodeRuns, 1e-5 degrees, offsets running
+    across runs), as residents-travel.py's node_xy(); None for a corner no block reaches."""
+    B, L = streets["blocks"], streets["lines"]
+    pts = [None] * streets["nodes"]
+    d, k, cx, cy = L["d"], 0, 0, 0
+    for i, n in enumerate(L["n"]):
+        run = []
+        for _ in range(n):
+            cx += d[k]
+            cy += d[k + 1]
+            k += 2
+            run.append((cx / 1e5, cy / 1e5))
+        for node, pt in ((B["a"][i], run[0]), (B["b"][i], run[-1])):
+            if pts[node] is None:
+                pts[node] = pt
+    return pts
+
+
 def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUPANCY, nofig_vol="class",
          simple=True, period=None):
     """A ComfortNetwork over the held SF inputs, with volumes read as outcomes.py reads them. walk_data False scores
@@ -991,6 +1010,7 @@ def load(level="ls", defaults=None, shifts=None, walk_data=True, occupancy=OCCUP
     wd = load_walk_data() if walk_data else None
     net = ComfortNetwork(B, inputs, vol, bikeways, pairs, walk_role, defaults, level, shifts, wd, occupancy,
                          res_peak, nofig_vol, simple, load_car_free(B, counted=counted))
+    net.node_pts = node_xy(streets)   # the corners' points, for the signal score's local 65+ share
     if period is None:
         return net
     f, g = period_factors(B, period)

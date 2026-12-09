@@ -101,12 +101,24 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    missing or under 10 ft a lane.
    HOW IT COMBINES: the 65+ walkers who can't finish count as rating the crossing F, at the HCM's own F threshold,
    5.00 (F_SCORE; Huff and Liggett Table 2, p. 10: F above 5.00), so the score moves towards 5.00 by their share:
-   senior_pts = SENIOR_SHARE x share of 65+ who can't finish x max(0, F_SCORE − score). The HCM models are
+   senior_pts = local 65+ share x share of 65+ who can't finish x max(0, F_SCORE − score). The HCM models are
    regressions on the grades raters gave, turned into numbers (Huff and Liggett, pp. 7 and 59), and 5.00 is the
    lowest score the F band holds, so this is the smallest weight an F rating can carry [inference — mine: Huff and
-   Liggett don't print the numbering]. SENIOR_SHARE, 16.3%, is SF's 65+ share of residents (Census 2020 DHC), not of
-   the people walking across the street: we hold no count of walkers by age, so the residents' share stands in for
-   it. Langlois et al. (1997) found 11% of New Haven residents 72 and older reported difficulty crossing, the slowest
+   Liggett don't print the numbering].
+   THE LOCAL 65+ SHARE is of residents, not of the people walking across the street: we hold no count of walkers by
+   age, so the share of people living within a 5-minute walk stands in for it (Bryan, 2026-12-09, thread
+   mn6yfqexku0i: "Can we use senior share within some radius as the most likely walkers"). For a signal at corner p
+   it is the 65+ share of residents of the 2020 census blocks whose internal point lies within SENIOR_RADIUS_FT,
+   1,320 ft (a quarter mile) in a straight line, each block weighted by its residents (DataSF p2fw-hsrv,
+   data/extract/census-blocks/2020.json) and carrying its block group's 65+ share (Census 2020 DHC P12 by block group,
+   data/extract/census-dhc/p12-blockgroups.json, tools/travel/census-seniors.py; its 681 block groups add to the
+   county's 873,965 residents and 142,099 aged 65+). That is the population-weighted overlap of block groups with
+   the circle, at block resolution: simpler than clipping block group outlines and closer than block group
+   centroids, which in SF sit about a quarter mile apart. Block groups, not blocks, give the share because the DHC's
+   privacy noise is large on a block's age counts and small on a block group's [model knowledge — verify]. Where no
+   block in the radius has residents (parks, the waterfront, some of downtown), or the network carries no corner
+   points (a test network), the share is SF's citywide one, SENIOR_SHARE, 16.3% (Census 2020 DHC P12, San Francisco
+   County, above); local_senior_share() says which. Langlois et al. (1997) found 11% of New Haven residents 72 and older reported difficulty crossing, the slowest
    walkers nearly three times as often (https://pmc.ncbi.nlm.nih.gov/articles/PMC1381010 [primary — read
    2026-11-30]); our speeds put 13% of SF's 65+ residents too slow for a 40 ft street in 32 s, about the same. Asher's
    test was a short walk from standing, slower than a crossing pace [model knowledge — verify], so the term is if
@@ -198,6 +210,7 @@ SENIOR_SHARE = round((SENIOR_MEN + SENIOR_WOMEN) / SF_RESIDENTS, 3)  # 0.163
 ASHER = {"men": (0.9, 0.76), "women": (0.8, 0.85)}   # (mean m/s, share under 1.2 m/s)
 ASHER_CUT_MPS = 1.2
 F_SCORE = GRADES[-1][0]   # 5.00, the HCM's own F threshold: where a walker who can't finish puts the score (docstring, 3)
+SENIOR_RADIUS_FT = 1320.0   # a quarter mile, about a 5-minute walk: the residents whose 65+ share a signal takes (docstring, 3)
 
 
 def _field_timings(path=CW.FIELD):
@@ -350,20 +363,56 @@ def senior_cant_finish(width_ft, time_s=None):
     return sum(SEX_WEIGHT[sex] * _ncdf((v - mu) / sd) for sex, (mu, sd) in SPEED_PARAMS.items())
 
 
-def senior_pts(score, width_ft, time_s=None):
-    """The points the seniors' term adds to a signal score (docstring, 3) [inference — mine]: the share of SF's
-    residents who are 65+ times the share of them who can't finish crossing width_ft in time_s, counted as rating it F
-    at 5.00."""
-    return SENIOR_SHARE * senior_cant_finish(width_ft, time_s) * max(0.0, F_SCORE - score)
+def senior_pts(score, width_ft, time_s=None, share=SENIOR_SHARE):
+    """The points the seniors' term adds to a signal score (docstring, 3) [inference — mine]: the share of residents
+    who are 65+ (nearby, or SF's by default) times the share of them who can't finish crossing width_ft in time_s,
+    counted as rating it F at 5.00."""
+    return share * senior_cant_finish(width_ft, time_s) * max(0.0, F_SCORE - score)
+
+
+FT_PER_DEG_LAT = 111320.0 * M_TO_FT   # feet in a degree of latitude, near enough over SF's 7 miles
+
+
+def senior_shares(points, blocks, bg_share, radius_ft=SENIOR_RADIUS_FT):
+    """The local 65+ share for each point (docstring, 3): [share or None] in points' order. points: [(lon, lat) or
+    None]. blocks: [(lon, lat, residents, block group GEOID)]. bg_share: {block group GEOID: 65+ share}. A point with
+    no block of residents within radius_ft (straight line) gets None, as does a None point."""
+    if not points:
+        return []
+    lat0 = math.radians(37.76)
+    fx, fy = FT_PER_DEG_LAT * math.cos(lat0), FT_PER_DEG_LAT
+    cell = collections.defaultdict(list)
+    for lon, lat, pop, bg in blocks:
+        if pop > 0 and bg in bg_share:
+            x, y = lon * fx, lat * fy
+            cell[(int(x // radius_ft), int(y // radius_ft))].append((x, y, pop, bg_share[bg]))
+    r2 = radius_ft * radius_ft
+    out = []
+    for pt in points:
+        if pt is None:
+            out.append(None)
+            continue
+        x, y = pt[0] * fx, pt[1] * fy
+        cx, cy = int(x // radius_ft), int(y // radius_ft)
+        w = ws = 0.0
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for bx, by, pop, sh in cell.get((cx + dx, cy + dy), ()):
+                    if (bx - x) ** 2 + (by - y) ** 2 <= r2:
+                        w += pop
+                        ws += pop * sh
+        out.append(ws / w if w > 0 else None)
+    return out
 
 
 def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, delay_s=None, ror_share=ROR_SHARE, left_share=1.0,
-             all_way=False, field_s=None):
+             all_way=False, field_s=None, senior_share=SENIOR_SHARE):
     """Everything about one signalized crossing: HCM terms and "score", "walk_time_s" and "walk_time_src" (the time
     to cross, walk_time_s()), "senior_cant" (the share of 65+ walkers who can't finish in it), "senior_pts" (the points
     that adds), "graded_score" (the two together) and "grade", its HCM letter (docstring, 2 and 3). delay_s: the
     walker's wait (walker_wait_s() at a corner of the network; None, street_wait_s() for a street width_ft wide).
-    field_s: Bryan's timing of this crossing, if any. all_way: the same crossing at an all-way stop (docstring, 6): no
+    field_s: Bryan's timing of this crossing, if any. senior_share: the 65+ share of residents nearby
+    (local_senior_share(); SF's by default). all_way: the same crossing at an all-way stop (docstring, 6): no
     signal wait in the HCM score and no seniors' term."""
     if delay_s is None:
         delay_s = street_wait_s(width_ft)
@@ -371,14 +420,16 @@ def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, delay_s=None, ror_s
                   0.0 if all_way else delay_s)
     ws, wsrc = (None, None) if all_way else walk_time_s(width_ft, field_s)
     cant = 0.0 if all_way else senior_cant_finish(width_ft, ws)
-    pts = SENIOR_SHARE * cant * max(0.0, F_SCORE - t["score"])
-    return dict(t, walk_time_s=ws, walk_time_src=wsrc, senior_cant=cant, senior_pts=pts,
+    pts = senior_share * cant * max(0.0, F_SCORE - t["score"])
+    return dict(t, walk_time_s=ws, walk_time_src=wsrc, senior_cant=cant, senior_share=senior_share, senior_pts=pts,
                 graded_score=t["score"] + pts, grade=grade(t["score"] + pts))
 
 
 # ---- on the SF network (docstring, 1 and 3) ----
 HERE = os.path.dirname(os.path.abspath(__file__))
 CURB_WIDTHS = os.path.join(os.path.dirname(HERE), "data", "extract", "curb-widths", "curb-widths.json")
+CENSUS_BLOCKS = os.path.join(os.path.dirname(HERE), "data", "extract", "census-blocks", "2020.json")
+CENSUS_BG_P12 = os.path.join(os.path.dirname(HERE), "data", "extract", "census-dhc", "p12-blockgroups.json")
 SLOW_MPH = 15                      # comfort.SLOW_MPH
 LANE_FT, PARK_FT = 11, 16          # calm.LANE_FT, calm.PARK_FT: the width calm.py gives a street with no figure
 MIN_TWO_WAY_FT = 20.0              # lane_room.py: narrower on a two-way street is a polygon or sidewalk error
@@ -387,10 +438,29 @@ MIN_TWO_WAY_FT = 20.0              # lane_room.py: narrower on a two-way street 
 MIN_FT_PER_LANE = 10.0             # a narrower width is a polygon or sidewalk error (Fable review, 2026-11-30)
 
 
-class Inputs:
-    """What a ComfortNetwork needs for its signals, read once: curb widths and SF's v85 to limit ratios."""
+def load_senior_inputs(blocks_path=CENSUS_BLOCKS, bg_path=CENSUS_BG_P12):
+    """(blocks [(lon, lat, residents, block group GEOID)], {block group GEOID: 65+ share}) from the census extracts
+    (docstring, 3). Fails loudly when either is missing, since every signal would quietly take the citywide share."""
+    blocks = [(r["lon"], r["lat"], r["pop"], r["geoid"][:12])
+              for r in json.load(open(blocks_path, encoding="utf-8"))["records"]]
+    bg = {r["geoid"]: r["a65"] / r["total"] for r in json.load(open(bg_path, encoding="utf-8"))["records"] if r["total"]}
+    return blocks, bg
 
-    def __init__(self, net, widths=None):
+
+def local_senior_share(net, p):
+    """(65+ share of residents within SENIOR_RADIUS_FT of corner p, "local"), or (SENIOR_SHARE, "citywide") where
+    nobody lives in the radius or the network has no corner points (docstring, 3)."""
+    if getattr(net, "_sig", None) is None:
+        net._sig = Inputs(net)
+    v = net._sig.senior.get(p)
+    return (v, "local") if v is not None else (SENIOR_SHARE, "citywide")
+
+
+class Inputs:
+    """What a ComfortNetwork needs for its signals, read once: curb widths, SF's v85 to limit ratios and each signal
+    corner's local 65+ share (docstring, 3; from net.node_pts, the corners' (lon, lat), which comfort.load() sets)."""
+
+    def __init__(self, net, widths=None, senior_inputs=None):
         if widths is None:
             # fail loudly: without the file every signal would quietly take the lanes rule
             widths = json.load(open(CURB_WIDTHS, encoding="utf-8"))["ft"]
@@ -410,6 +480,12 @@ class Inputs:
                 per[B["cls"][i]].append(v / net.road_lanes(i))
         # the same medians comfort.ComfortNetwork.mot() gives a block with no figure (comfort.class_per_lane())
         self.per_lane = {c: _median(v) for c, v in per.items()}
+        pts = getattr(net, "node_pts", None)
+        self.senior = {}
+        if pts:
+            blocks, bg = senior_inputs or load_senior_inputs()
+            sig = sorted(p for p in getattr(net, "signal", ()) if 0 <= p < len(pts))
+            self.senior = dict(zip(sig, senior_shares([pts[p] for p in sig], blocks, bg)))
 
 
 def class_vph(net, i):
@@ -491,10 +567,11 @@ def score(net, j, p, g, all_way=False):
     ntor = excl or (not all_way and p in getattr(net, "ntor", ()))
     no_left = excl or (not all_way and p in getattr(net, "prot_left", ()))
     wait = walker_wait_s(net, p, g)
+    share, share_src = local_senior_share(net, p)
     out = crossing(lanes, v, speed, net.mot(j), w, delay_s=wait, ror_share=0.0 if ntor else ROR_SHARE,
                    left_share=0.0 if no_left else 1.0, all_way=all_way,
-                   field_s=None if all_way else field_walk_s(net, p, g))
-    out.update(wait_s=wait, no_turn_on_red=ntor, lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
+                   field_s=None if all_way else field_walk_s(net, p, g), senior_share=share)
+    out.update(senior_share_src=share_src, wait_s=wait, no_turn_on_red=ntor, lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
                s85_src="count" if all(src == "count" for _, src in sp) else "limit", width_src=width_src)
     return out
 

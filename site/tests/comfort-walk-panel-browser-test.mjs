@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // The comfort map's walking corner panel in a real browser, from the screenshot check of 2026-12-09:
 //
-//   - A signal crossing's Older residents row gives its 65+ share ("70 ft in 32 s; about 33 in 100 residents 65+
-//     can't finish"), and no panel line says "Estimated" (Bryan, 2026-12-09: "Estimated" in titles only).
+//   - A signal crossing's Older residents row gives the 65+ share of residents within a quarter mile and the share of
+//     them who can't finish ("70 ft in 32 s; 24 in 100 residents nearby are 65+, about 33 in 100 of them can't
+//     finish"), and no panel line says "Estimated" (Bryan, 2026-12-09: "Estimated" in titles only).
 //   - An all-way stop's crossing says "Signal score X, no control Y: the better counts".
 //   - A crossing keeps its street's suffix: "Crossing Coleman St", as "Crossing Hudson Ave".
 //   - At 1366x768, the imagery row is only as tall as its text when there's no image and at most 28vh with one, so
@@ -31,7 +32,7 @@ for (const t of read("blocks.json").tiles) {
       const f = r[5] && r[5][3];
       if (!f || r[6] !== 2 || r[5][1] == null) continue;
       const older = f.terms && f.terms.pts.find((q) => q[0] === "older");
-      if (!sig && f.corner_control === "signal" && older && older[2][0] > 0.05 && cd.m && !cd.m.length) sig = { k: idx[node], cant: older[2][0], ft: older[2][1], s: older[2][2] };
+      if (!sig && f.corner_control === "signal" && older && older[2][0] > 0.05 && older[2][4] !== "citywide" && cd.m && !cd.m.length) sig = { k: idx[node], cant: older[2][0], ft: older[2][1], s: older[2][2], share: older[2][3] };
       if (!allWay && f.corner_control === "all_way" && f.signal_grade != null && f.jensen_grade != null && f.signal_grade !== f.jensen_grade) allWay = { k: idx[node], sg: f.signal_grade, jg: f.jensen_grade };
     }
   }
@@ -74,7 +75,9 @@ try {
   await panelReady(page);
   await openAll(page);
   const older = await page.evaluate(() => [...document.querySelectorAll("#panel .pts > span")].map((s) => s.textContent));
-  const want = sig.ft + " ft in " + sig.s + " s; about " + Math.max(1, Math.round(sig.cant * 100)) + " in 100 residents 65+ can't finish";
+  // the 65+ share of residents within a quarter mile, then how many of them can't finish (Bryan, 2026-12-09)
+  check(typeof sig.share === "number", `signal corner ${sig.k}: the tiles carry its local 65+ share`);
+  const want = sig.ft + " ft in " + sig.s + " s; " + Math.round(sig.share * 100) + " in 100 residents nearby are 65+, about " + Math.max(1, Math.round(sig.cant * 100)) + " in 100 of them can't finish";
   // each crossing's table has its own Older residents row: label, value, points
   check(older.some((t, j) => t === "Older residents" && older[j + 1] === want), `signal corner ${sig.k}: Older residents row reads "${want}"`);
   check(!/Estimated/.test(await page.locator("#panel .dv-rows").innerText()), "no panel line says Estimated");

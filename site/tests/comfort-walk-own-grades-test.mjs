@@ -68,7 +68,7 @@ const gradeTerms = new Function("D", "GRADES", "esc", "fmt", "perMin", "tod",
   fnSource("olderShare") + "\n" + fnSource("gradeTerms") + "\nreturn gradeTerms;")(
   { meta: meta }, ["A", "B", "C", "D", "E", "F"], esc, (v) => v == null ? "" : Number(v).toLocaleString("en-US"), (v) => String(v), undefined);
 const seen = [];
-let nShare = 0;
+let nShare = 0, nCity = 0;
 const strings = read("strings.json").s, nSig = [];
 for (const t of read("blocks.json").tiles) {
   for (const [node, cd] of Object.entries(read("tiles", t + ".json").c)) {
@@ -99,7 +99,11 @@ for (const t of read("blocks.json").tiles) {
         assert.ok(older[2][2] >= 23, `corner ${node}: a signal's walk time is measured or the measured median (${older[2][2]} s)`);
         if (older[2][1] <= 50) assert.ok(older[2][0] < 0.3, `corner ${node}: under 3 in 10 can't finish a ${older[2][1]} ft street`);
         nSig.push(older[1]);
-        if (older[2][0] > 0) { nShare++; seen.push([node, gradeTerms(x, r), older[2][0]]); }
+        // the 65+ share of residents within a quarter mile weights the points (Bryan, 2026-12-09), or SF's 0.163
+        // marked "citywide" where nobody lives that close
+        assert.ok(typeof older[2][3] === "number" && older[2][3] >= 0 && older[2][3] <= 1, `corner ${node}: a signal carries its local 65+ share`);
+        if (older[2][4] === "citywide") { nCity++; assert.equal(older[2][3], 0.163, `corner ${node}: the citywide share stands in`); }
+        if (older[2][0] > 0) { nShare++; seen.push([node, gradeTerms(x, r), older[2]]); }
       }
       if (f.corner_control === "all_way" && f.signal_grade != null && f.jensen_grade != null && f.today_grade === x[1]) {
         assert.equal(x[1], Math.min(f.signal_grade, f.jensen_grade), `corner ${node}: an all-way stop takes the better grade`);
@@ -115,13 +119,15 @@ assert.ok(n.signal > 1000 && n.crossing > 1000, `graded crossings of each model:
 // do). Each such crossing's points table, rendered by the page's own gradeTerms(), carries the share on its Older
 // residents row. comfort-walk-panel-browser-test.mjs checks the same in a browser.
 assert.equal(seen.length, nShare, "every signal crossing with a 65+ share rendered");
-for (const [node, html, cant] of seen) {
-  const want = "about " + Math.max(1, Math.round(cant * 100)) + " in 100 residents 65+ can&#39;t finish";
+for (const [node, html, o] of seen) {
+  const want = Math.round(o[3] * 100) + " in 100 residents " + (o[4] === "citywide" ? "citywide" : "nearby") + " are 65+, about " +
+    Math.max(1, Math.round(o[0] * 100)) + " in 100 of them can&#39;t finish";
   assert.ok(html.replace(/'/g, "&#39;").includes(want), `corner ${node}: the Older residents row says "${want}"`);
   assert.ok(!/Estimated/.test(html), `corner ${node}: no "Estimated" in the panel`);
 }
 assert.ok(nShare > 1000, `signal crossings whose panel gives a 65+ share: ${nShare}`);
-console.log(`ok   ${nShare} signal crossings show their 65+ share on the Older residents row`);
+assert.ok(nCity < nSig.length / 4, `most signal crossings take a local 65+ share (${nCity} of ${nSig.length} citywide)`);
+console.log(`ok   ${nShare} signal crossings show their 65+ share on the Older residents row; ${nCity} of ${nSig.length} take the citywide share`);
 nSig.sort((a, b) => a - b);
 assert.ok(nSig[Math.floor(nSig.length / 2)] < 0.15, `the median signal's seniors' points stay under a fifth of a grade (${nSig[Math.floor(nSig.length / 2)]})`);
 console.log(`ok   ${n.signal} signal and ${n.crossing} other crossings graded on their own model's band (${n.allway} all-way stops on the better)`);

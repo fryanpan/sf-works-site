@@ -68,7 +68,7 @@ const ctx = {
   perMin: (vph) => { const mm = vph / 60; return mm < 10 ? String(Math.round(mm * 10) / 10) : String(Math.round(mm)); },
 };
 vm.createContext(ctx);
-const mo = tpl.match(/  function olderShare\(c\) \{.*\}\n/);
+const mo = tpl.match(/  function olderShare\(c, s, src\) \{[\s\S]*?\n  \}\n/);
 assert.ok(mo, "the template has olderShare()");
 vm.runInContext(mo[0] + m[0] + "\nthis.gradeTerms = gradeTerms;", ctx);
 const rowsOf = (html) => [...html.matchAll(/<span>([^<]*)<\/span><span class='pv'>([^<]*)<\/span><span class='pt'>([^<]*)<\/span>/g)].map((q) => q.slice(1));
@@ -76,7 +76,7 @@ const rowsOf = (html) => [...html.matchAll(/<span>([^<]*)<\/span><span class='pv
 // a signal crossing: Broadway crossed at Stockton St, as lib/walk_comfort.py scores it
 const sig = ["signal", 1, null, { corner_control: "signal", no_turn_on_red: true, terms: { model: "signal", score: 2.493, pts: [
   ["base", 0.5997, null], ["lanes", 1.3887, 4], ["turns", 0.011, 8], ["traffic", 0.2742, [1375, 24.6, 86]],
-  ["wait", 0.1201, 20], ["older", 0.0991, [0.218, 58, 32]]] } }];
+  ["wait", 0.1201, 20], ["older", 0.0991, [0.218, 58, 32, 0.241]]] } }];
 let html = ctx.gradeTerms(sig, ["", "", 4, 1375, 25]);
 let rows = rowsOf(html);
 assert.deepEqual(rows.map((q) => q[0]), ["Base", "Lanes", "Turning cars", "Traffic", "Signal wait", "Older residents"], "a row per HCM input, short labels (Bryan, 2026-12-09: \"Just keep minimum to be clear and no explanatory text\")");
@@ -85,7 +85,16 @@ assert.equal(rows[1][1], "4");
 assert.equal(rows[3][1], "23/min, 25 mph");
 // the seniors' row: the width crossed, the time to cross it, and the 65+ share that can't finish (screenshot check,
 // 2026-12-09: with terms, reasons() never reached its own walk-time line, so the share shows here or nowhere)
-assert.equal(rows[5][1], "58 ft in 32 s; about 22 in 100 residents 65+ can't finish", "the seniors' row: width, time and the 65+ share");
+// and the 65+ share of residents within a quarter mile that weights it (Bryan, 2026-12-09, thread mn6yfqexku0i: "Can we
+// use senior share within some radius as the most likely walkers")
+assert.equal(rows[5][1], "58 ft in 32 s; 24 in 100 residents nearby are 65+, about 22 in 100 of them can't finish",
+  "the seniors' row: width, time, the local 65+ share of residents and the share of them who can't finish");
+assert.ok(!/%/.test(rows[5][1]), "no % on the walking panel");
+// where nobody lives within the radius, SF's share stands in and the row says citywide
+const cityOlder = JSON.parse(JSON.stringify(sig));
+cityOlder[3].terms.pts[5][2] = [0.218, 58, 32, 0.163, "citywide"];
+assert.equal(rowsOf(ctx.gradeTerms(cityOlder, ["", "", 4, 1375, 25]))[5][1],
+  "58 ft in 32 s; 16 in 100 residents citywide are 65+, about 22 in 100 of them can't finish");
 assert.ok(!/Estimated/.test(html), "no \"Estimated\" in the panel (Bryan, 2026-12-09: titles only)");
 assert.ok(rows.slice(0, 5).every((q) => q[1].length <= 16), "no other row carries explanatory text");
 assert.match(html, /<span class='tot'>Score<\/span><span class='pv tot'>Grade B: 2\.00 to 2\.75<\/span><span class='pt tot'>2\.49<\/span>/, "the score and its band");

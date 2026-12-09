@@ -182,6 +182,9 @@ STEPS = [
     ("census-block-outlines", "source", py("census-block-outlines.py", "--update"),
      ["data/extract/census-blocks/outlines-*.json"], [], 0),
     ("census-children", "source", py("census-children.py", "--update"), ["data/extract/census-dhc/*.json"], [], 0),
+    # Residents 65 and over per block group, for the Comfort Map's local seniors' share at each signal crossing
+    # (lib/signal_comfort.py, docstring 3); a final decennial release, read once. Before comfort-map, which reads it.
+    ("census-seniors", "source", py("census-seniors.py", "--update"), ["data/extract/census-dhc/p12-blockgroups.json"], [], 0),
     # CDE enrolment by grade for the school case study's public schools: the
     # mode split's grade weights and the cars at the bell.
     ("school-enrolment", "source", py("school-enrolment.py", "--update"), ["data/school-case/enrolment.json"], [], 0),

@@ -104,8 +104,10 @@ TIME OF DAY (--period)  The same answer: "update convenience map to use differen
   etc.)". The weekday AM peak (the default) writes out/convenience-map/; midday, PM peak and evening
   (lib/traffic_periods.py TRIP_HOURS) each write out/convenience-map-periods/<period>/ (period_setup()). A period
   changes Muni (R5 departs in the period's hour, with that hour's waits and crowding) and walk and bike (the comfort
-  score on that period's traffic, TRIP_PERIOD). The car keeps its 8 AM fit to Google (car_moving_min()) in every
-  period, though Google's own drive times differ by hour (QA test A8), and regional commutes and assigned schools keep the AM peak's Muni. The page
+  score on that period's traffic, TRIP_PERIOD) and the car (SF-CHAMP's congested speeds for the period,
+  champ_speeds.MAP_PERIOD, car_graph()); only the AM peak's drive times are checked against Google (QA test A8). High
+  school trips keep the AM peak's trip in every period (high_inputs()), and regional commutes and assigned schools keep
+  the AM peak's Muni. The page
   opens on the AM peak, inline, and loads another period's data-<period>.js on the reader's pick (write_html()).
 HIGH SCHOOL (--high-schools, --high)  Bryan, 2026-12-02: "high school is like work, people go all over". A block's
   trips are its 2020 ZCTA's SFUSD 9-12 students by school (high_schools()), scored as work is (spread()).
@@ -150,6 +152,7 @@ CORE_CSS = pathlib.Path(__file__).with_name("convenience-map-core.css")
 OVERVIEW_TEMPLATE = pathlib.Path(__file__).with_name("convenience-overview.html")
 OVERVIEW = SCR / "embeds" / "convenience-overview"   # the overview embed, ::scratch{block="convenience-overview"}
 OUT = ROOT / "out" / "convenience-map"
+AM_OUT = OUT   # the AM peak's run, whose high school trips every period keeps (high_inputs())
 SITE_OUT = ROOT / "site" / "data" / "convenience-map"   # --site: the draft page's files
 SITE = False
 ROUTES = OUT / "routes.json"
@@ -2565,14 +2568,26 @@ def _itins(job):
                 dep = r.get("departure_time")
                 legs[-1] += [None if dep is None or dep != dep else dep.strftime("%H:%M"),
                              round(mins(r["travel_time"]), 1), round(mins(r["wait_time"]), 1)]
-        res[fr] = {"min": round(tot, 1), "legs": legs}
-        m = r5_fast.META.get((fr, to))
-        if m is not None and m.get("sched") is not None:   # fastest_trip()'s minutes, the wait at home in them
-            res[fr]["min"] = round(m["sched"], 1)
-        if adj and m is not None and m.get("cov") is not None:   # what measured waits and crowding add to them
-            res[fr].update(cov=m["cov"],
-                           adj=[round(m["ewt"] - m["sched"], 2), round(m["crowd"] - m["ewt"], 2), round(m["ukdft"] - m["ewt"], 2)])
+        res[fr] = dict({"min": round(tot, 1), "legs": legs}, **itin_meta(r5_fast.META.get((fr, to)), adj))
     return res
+
+
+def itin_meta(m, adj):
+    """What an itinerary's record takes from r5_fast.META: fastest_trip()'s minutes ("min", the wait at home in them),
+    with --muni-waits what measured waits and crowding add ("cov", "adj"), and "listed", [count, first, last] of the
+    departure minutes R5's search listed (the 2026-12-09 Fable review: a single search lists a median 12 of the hour's
+    60 minutes, so a trip's minutes come from those)."""
+    out = {}
+    if m is None:
+        return out
+    if m.get("sched") is not None:
+        out["min"] = round(m["sched"], 1)
+    if adj and m.get("cov") is not None:
+        out.update(cov=m["cov"], adj=[round(m["ewt"] - m["sched"], 2), round(m["crowd"] - m["ewt"], 2),
+                                      round(m["ukdft"] - m["ewt"], 2)])
+    if m.get("listed"):
+        out["listed"] = m["listed"]
+    return out
 
 
 def place_groups(pts):
@@ -3036,7 +3051,8 @@ def rail_series(m):
             out["%s@%s best" % (k, c)] = [None if v is None else max(v) for v in col]
             out["%s@%s transit" % (k, c)] = [None if v is None else v[0] for v in col]
     for key in sorted(x for x in m if x.startswith("cut")):
-        out["work@%s" % key[3:]] = m[key]["work_share"]
+        if "work_share" in m[key]:   # none at high school's 2x cut (build())
+            out["work@%s" % key[3:]] = m[key]["work_share"]
         out["high@%s best" % key[3:]] = m[key]["high_share"]["best"]
         out["high@%s transit" % key[3:]] = m[key]["high_share"]["transit"]
     return out
@@ -3075,6 +3091,21 @@ def rides(matrix_min, r5_walk_min):
     if matrix_min is None or not math.isfinite(matrix_min):
         return False
     return r5_walk_min is None or not math.isfinite(r5_walk_min) or matrix_min < r5_walk_min
+
+
+def high_inputs(period, own, geoid, am_out=None):
+    """(high.json, transit-only.json, muni-adjust.json, muni-walk.json) the high school trips are scored from: the
+    period's own in the AM peak, else the AM peak's run's, since students travel at the 8 AM bell whatever period the
+    map shows (the 2026-12-09 review: a noon or 8 pm school trip times a trip nobody takes). The AM files must list the
+    same blocks."""
+    if period == traffic_periods.DEFAULT:
+        return own
+    d = am_out or AM_OUT
+    hm, to = read_min(d / "high.json"), read(d / "transit-only.json")
+    if hm["geoid"] != geoid or to["geoid"] != geoid:
+        sys.exit("CHECK FAILED: the AM peak's high.json or transit-only.json lists other blocks (rerun the AM peak)")
+    madj = read(d / "muni-adjust.json") if own[2] is not None else None
+    return hm, to, madj, read(d / "muni-walk.json")
 
 
 def riding_minutes(matrix_min, walk_min, itin_min):
@@ -3890,7 +3921,6 @@ def build():
     scenario_check_walk(R, HM)
     if HM["geoid"] != R["geoid"] or HS["geoid"] != R["geoid"] or HM["schools"] != HS["schools"]:
         sys.exit("CHECK FAILED: high.json or high-schools.json lists other blocks or schools")
-    hmin = HM["minutes"]
     zone = PARKING == "zone"
     if zone and not ("t_orig" in HM and "t_dest" in R["work"]):
         sys.exit("CHECK FAILED: high.json or routes.json has no zone terminal times (rerun --high and --routes)")
@@ -3949,6 +3979,7 @@ def build():
     if MW["params"].get("walk_rule") != walk_rule():
         sys.exit("CHECK FAILED: muni-walk.json scored walks under another walk rule (rerun --muni-walk)")
     unscored = {"high": 0, "work": 0}   # Muni trips with no legs on file: their walks aren't scored
+    HHM, HTO, HMADJ, HMW = high_inputs(TRIP_PERIOD, (HM, TO, MADJ, MW), R["geoid"])
     if any(k in NTH for k, _l in EXTRA):
         if not NTH_FILE.exists():
             sys.exit("CHECK FAILED: no %s for the third-nearest kinds (run --nth)" % NTH_FILE)
@@ -3983,18 +4014,19 @@ def build():
                     mins[k] = None
                     continue
                 js, wt = [j for j, _n in dist], [n for _j, n in dist]
-                hc = [hmin["car_moving"][bi][j] for j in js]
+                hh = HHM["minutes"]   # the 8 AM bell's trips in every period (high_inputs())
+                hc = [hh["car_moving"][bi][j] for j in js]
                 per = {"car": [None if c is None else round(c + (home_end(bi) if zone else 0.0), 1) for c in hc],
-                       "transit": [tpair(TO["high"][bi][j], MADJ and MADJ["high"][bi][j]) for j in js],
-                       **{m: [hmin[m][bi][j] for j in js] for m in ("walk", "walk_c", "bike", "bike_c")}}
-                HT = HM["minutes_t"]
+                       "transit": [tpair(HTO["high"][bi][j], HMADJ and HMADJ["high"][bi][j]) for j in js],
+                       **{m: [hh[m][bi][j] for j in js] for m in ("walk", "walk_c", "bike", "bike_c")}}
+                HT = HHM["minutes_t"]
                 pt = {"walk_c": [with_any(w, HT["walk"][bi][j], HT[CF % "walk"][bi][j]) for w, j in zip(per["walk"], js)],
                       "bike_c": [with_any(b, HT["bike"][bi][j], HT[CF % "bike"][bi][j]) for b, j in zip(per["bike"], js)],
                       "transit": []}
                 for t, j in zip(per["transit"], js):
-                    ex = MW["high"].get("%d|%d" % (bi, j)) if t is not None else None
-                    unscored["high"] += t is not None and "%d|%d" % (bi, j) not in MW["high"]
-                    pt["transit"].append(transit_tiers(t, ex, MW["levels"]["high"].get("%d|%d" % (bi, j))))
+                    ex = HMW["high"].get("%d|%d" % (bi, j)) if t is not None else None
+                    unscored["high"] += t is not None and "%d|%d" % (bi, j) not in HMW["high"]
+                    pt["transit"].append(transit_tiers(t, ex, HMW["levels"]["high"].get("%d|%d" % (bi, j))))
                 per["transit"] = [comfort_pick(tl, c, "high") for tl, c in zip(pt["transit"], per["car"])]
                 x = spread(per, wt, pt, "high")
                 x["school"] = js[x["_mid"]]
@@ -4239,10 +4271,13 @@ def build():
         else:
             c = "%g" % (ALT_CUT if k in ALT_CUT_KINDS else COMPETITIVE)
             headline[k] = round(sum(p * max(v) / 100.0 for p, v in zip(pop, tshare[c][k]) if v is not None))
-    alt = {alt_key(a): {"cut": a, "high_share": msh_alt[a],
-                        "work_share": [None if b["work"] is None else round(b["work"]["share_alt"][a], 3) for b in blocks],
-                        "work_commuter_share": round(wy_alt[a] / wn, 6),
-                        "subsets": {k: [None if b[k] is None else subset_shares(b[k], a) for b in blocks] for k in ("work", "high")}}
+    # work is never counted at ALT_CUT (2x is high school's cut only), so that block carries no work share: a 2x work
+    # figure overstates how many commuters have a competitive trip (the 2026-12-09 review)
+    alt = {alt_key(a): dict({"cut": a, "high_share": msh_alt[a],
+                             "subsets": {k: [None if b[k] is None else subset_shares(b[k], a) for b in blocks] for k in ("work", "high")}},
+                            **({} if a == ALT_CUT else {
+                                "work_share": [None if b["work"] is None else round(b["work"]["share_alt"][a], 3) for b in blocks],
+                                "work_commuter_share": round(wy_alt[a] / wn, 6)}))
            for a in ALT_CUTS}
     return dict(alt, **{
         "school": {"high": {"students": stud, "share": msh}},
@@ -4794,6 +4829,22 @@ def rail_words(rail):
             "them" if many else "it")
 
 
+def rail_carried(rail, departure):
+    """The About sentence for a rail feed whose calendar ends before the day we route on and was carried forward
+    (rail-gtfs.py clean(): its last week's services run on to that day), or ""."""
+    names = {"bart": "BART", "caltrain": "Caltrain"}
+    out = []
+    for n, f in sorted((rail.get("feeds") or {}).items()):
+        c = f.get("carried")
+        if c:
+            d0, d1 = (dt.datetime.strptime(x, "%Y%m%d").date() for x in c)
+            out.append(" %s's published calendar ends on %s, before the day we route on, %s, so its last week's "
+                       "weekday service is carried to that day." % (
+                           names.get(n, n), "%s %d, %d" % (d0.strftime("%B"), d0.day, d0.year),
+                           "%s, %s %d, %d" % (d1.strftime("%A"), d1.strftime("%B"), d1.day, d1.year)))
+    return "".join(out)
+
+
 def about(d):
     """The page's About this data, from the parameters the build used."""
     p = d["params"]
@@ -4854,15 +4905,18 @@ def about(d):
         "minutes, walking at %d feet a minute. Where walking the whole way is faster, the trip counts as a walk. To a "
         "nearest place, it's the place R5's Muni-or-walk search reaches first. The minutes are R5's travel time matrix "
         "where its trip beats R5's own walk, else R5's detailed itinerary; the measured waits and crowding, and the "
-        "route drawn, come from one itinerary search over the hour. On 30 sampled trips (a check of December 8), "
-        "these minutes came within a median of 1.0 minute of a full search of every minute (worst 6.5), and that "
-        "itinerary rode other lines than the full search's fastest trip in 8 of the 14 the matrix timed, so a "
-        "trip's waits and crowding can be another line's. The walks to and from the stops count by their minutes, like any walk."
+        "route drawn, come from one itinerary search over the hour. On 300 sampled trips (75 in each period, a check "
+        "of December 9), these minutes ran a median of 0.6 to 0.8 minute faster than a full search of every minute, "
+        "and 9 ran more than 3 minutes slower (worst 11.8). That itinerary "
+        "rode other lines than the full search's fastest trip in 86 of the 160 the matrix timed, so a trip's waits "
+        "and crowding can be another line's. The walks to and from the stops count by their minutes, like any walk, "
+        "but R5 times them itself, with no waits at corners, unlike the page's walks, so a Muni trip's walks can run a "
+        "little short."
         "</p>" % (hm12(p.get("period", {}).get("depart", "08:00")), tp["departure"][:10], p["walk_fpm"]),
         # BART and Caltrain (--rail): one sentence, as asked (scope note's step 3, 2026-12-08)
         "" if not tp.get("rail") else (
             "<p><b>%s</b>: trips can ride %s too, on %s published timetable%s, and we don't add late running or "
-            "crowding to %s yet.</p>" % rail_words(tp["rail"])),
+            "crowding to %s yet.%s</p>" % (rail_words(tp["rail"]) + (rail_carried(tp["rail"], tp["departure"]),))),
         # the measured waits and crowding added to the scheduled trip (muni-actual-waits.py)
         "" if not p.get("muni_waits") else (
             "<p><b>Muni's real waits and crowding</b>: each boarding adds that line's excess wait in that hour on "
@@ -4881,14 +4935,16 @@ def about(d):
                 ("%g" % p["muni_waits"]["adjust"]["crowd_mult"]), crowd_days(p["muni_waits"]["adjust"]),
                 round(100 * (p["muni_waits"]["adjust"]["crowd_mult"] - 1)),
                 round(25 * (p["muni_waits"]["adjust"]["crowd_mult"] - 1)))) +
-            " Each trip is the one a rider who knows those waits would take: R5 lists every way to make the trip over "
-            "the hour, each gets its own lines' waits and crowding, and the map takes the middle one by those "
-            "minutes.</p>"),
+            " The waits and crowding added are those of a trip a rider who knows them would take: R5's itinerary "
+            "search lists the ways to make the trip over the hour, each gets its own lines' waits and crowding, and "
+            "the map takes the middle one by those minutes.</p>"),
         "" if not p.get("period") else (
             "<p><b>Time of day</b>: each weekday period times Muni in one hour, with that hour's waits and crowding: "
             "AM peak 8 am, midday noon, PM peak 5 pm and evening 8 pm. Walk and bike are scored on that period's "
-            "traffic, as on the comfort map. The car keeps its morning drive times in every period, and jobs outside SF "
-            "and assigned schools keep the AM peak's Muni.</p>"),
+            "traffic, as on the comfort map. The car drives at SF-CHAMP's congested speeds for that period; only the "
+            "AM peak's drive times are checked against Google. High school trips keep the 8 am bell's trip in every "
+            "period, since students don't travel to school at noon or 8 pm, and jobs outside SF and assigned schools "
+            "keep the AM peak's Muni.</p>"),
         "<p><b>Walk and bike</b> on the Street Roles network, walking at %d feet a minute (about 3 mph) and riding "
         "at %d mph. A walk counts by its time alone: the fastest walk on any street. Riders differ in what they'll "
         "ride on, so we count each ride by share. Our comfort score (Jensen's Danish ratings, the levels set to "

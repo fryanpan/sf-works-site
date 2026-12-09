@@ -1098,6 +1098,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     // what feeds the grade; no slider (Bryan, 2026-12-08)
     var wg = (D.meta && D.meta.walk_grades) || {};
     el.hidden = mode === "walk";
+    el.style.display = mode === "walk" ? "none" : "";   // the seq-key's own display rule outranks [hidden]
     document.getElementById("wscale").hidden = mode !== "walk";
     if (mode === "walk") {
       document.getElementById("gkey").innerHTML = GRADES.map(function (g, k) {

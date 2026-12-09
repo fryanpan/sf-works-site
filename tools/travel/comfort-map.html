@@ -176,8 +176,6 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 .gkey button[aria-pressed="true"] { outline: 1px solid var(--muted); }
 .gkey .sw { width: 100%; height: 12px; border-radius: 2px; }
 .keys.no-cmf #wscale { display: none; }
-.seg.wset { margin: 2px 0 2px; }
-.seg.wset button { font-size: 12px; padding: 5px 4px; }
 @media (min-width: 761px) {
   .app.detail { grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 40vh;
     grid-template-areas: "head map" "rows map" "img img"; height: 100vh; }
@@ -308,9 +306,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     <div class="keys">
       <h2 id="key-title">% of people comfortable</h2>
       <div class="seq-key" id="scale"></div>
-      <div id="wscale" hidden><div class="seg wset" id="wset" role="group" aria-label="Grade cutoffs">
-        <button type="button" data-s="hcm" aria-pressed="true">HCM</button><button type="button" data-s="recal" aria-pressed="false">Recalibrated</button></div>
-        <ul class="gkey" id="gkey"></ul></div>
+      <div id="wscale" hidden><ul class="gkey" id="gkey"></ul></div>
       <h2>Layers</h2>
       <div class="ctx" id="ctx"></div>
       <div id="cleg"><h2>Legend</h2><ul class="key" id="key-corners"></ul></div>
@@ -339,10 +335,10 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   <h2>Time of day</h2>
   <p>Pick a time and every block and corner is scored on that time's traffic and speed. A block's traffic is its average hour in the period: its day (its peak hour times its own day-to-peak ratio from the traffic layer) times its share of the day in the period, over the period's hours. So a change to the peak-hour figures carries into every period. Weekday periods are SF-CHAMP's: AM 6 to 9 am, midday 9 am to 3:30 pm, PM 3:30 to 6:30 pm, and its 6:30 pm to 3 am evening, which we split at 10 pm by the share the counters see before then (<a href="https://github.com/sfcta/tncsandcongestion/blob/master/docs/tnccong/code.js" target="_blank" rel="noopener">SFCTA's period table</a>). A block on SF-CHAMP's network takes its link's weekday shares (<a href="https://api.sfcta.org/api/" target="_blank" rel="noopener">api.sfcta.org</a> hwynet_weekday, an undated run from mid-2019 or earlier); any other block takes its street class's median. SF-CHAMP puts about a fifth more of the day in the evening and night and an eighth less in the PM peak than the counters see, so its shares are scaled to the counters. Weekends come from <span id="ab-tel">Telraam</span> resident counters: the weekend's average hour in each window over the weekday day, by street class. Only one usable counter is on an arterial, so arterials take the pattern of all the counters. The weekend windows were read off the counters' weekend day: daytime is the hours at 80% or more of the weekend's busiest hour, night roughly the hours at a quarter or less. Blocks with an SFMTA count take their whole shape from the nearest counter on a street of the same class within 1.5 miles whose day is within 2 times theirs; <span id="ab-shaped"></span> Each block's panel names its source. Speed moves by SF-CHAMP's congested speed in the period over its daily mean, which changes arterials and leaves most other streets alone. A camera counts headlights in the dark, which reads higher than its daylight count, so each counter's dark hours are divided by its own winter to summer ratio at 6 pm. Counters whose ratio is far off are left out, and counters that can't be tested take their evening and night from the others. A period's average hour never goes above the block's peak hour.</p>
   <h2>Intersections</h2>
-  <p>Walking: each intersection gets a letter grade from A (calmest) to F, the pedestrian Level of Service grades of the <a href="https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf" target="_blank" rel="noopener">2010 Highway Capacity Manual</a>. The grade is built from the crossed street's traffic volume, speed and width and the crossing itself (its signal or stop sign, and whether the crosswalk is marked), weighted by US and Danish walkers' ratings of filmed crossings. The walking grade hasn't yet been tested against where people are injured or the places residents flag.</p>
+  <p>Walking: each intersection gets a letter grade from A (calmest) to F. A crossing at a signal takes the pedestrian Level of Service grade of the <a href="https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf" target="_blank" rel="noopener">2010 Highway Capacity Manual</a>; any other crossing takes the grade <a href="https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf" target="_blank" rel="noopener">Jensen's 2012 ratings of 158 Danish crossings</a> give it, by his own rule. The grade is built from the crossed street's traffic volume, speed and width and the crossing itself (its signal or stop sign, and whether the crosswalk is marked), weighted by US and Danish walkers' ratings of filmed crossings. The walking grade hasn't yet been tested against where people are injured or the places residents flag.</p>
   <p>Biking has no intersection score: an intersection adds waiting time to a bike trip on the <a href="/transportation/convenience-map/">Convenience Map</a> instead. Walking trips there count by time alone too; the walking grades on this map don't change them.</p>
-  <p>An intersection's grade is the worst crossing a walk has to make there, going the easier way round the corner. A selected intersection shows one grade for each street crossed: a bar across that street. Crossing at a signal uses the <a href="https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf" target="_blank" rel="noopener">Highway Capacity Manual's</a> pedestrian score, fitted to US walkers' ratings, on the traffic, speed and width of the street crossed, graded on the manual's own A to F thresholds, and a crossing too wide for older walkers to finish in the walk time grades lower. Every other crossing uses <a href="https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf" target="_blank" rel="noopener">Jensen's 2012 ratings of 158 Danish crossings</a>, on the crossed street's traffic and whether its crosswalk is marked, given the manual's grade for the same score on our common scale. An all-way stop takes the better of the signal grade (with no wait for a walk light) and the grade with no control. Traffic is the crossed street's two-way traffic in an average hour of the time of day picked; a street with no traffic figure is graded over the spread of counted streets of its class, and its panel says so. Intersections with no grade appear only once you zoom in.</p>
-  <p>Opening a crossing in the panel shows where its grade comes from: each input's points on the manual's score scale, which add up to the score, and the grade's band (A up to 2.00, B 2.00 to 2.75, C to 3.50, D to 4.25, E to 5.00, F above). A crossing graded on Jensen's ratings has them read onto the same scale, starting from an unmarked crossing with no traffic. Turning cars are estimated, since SF publishes no turn counts, and the wait for the walk signal assumes a 60 second cycle.</p>
+  <p>An intersection's grade is the worst crossing a walk has to make there, going the easier way round the corner. A selected intersection shows one grade for each street crossed: a bar across that street. Crossing at a signal uses the <a href="https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf" target="_blank" rel="noopener">Highway Capacity Manual's</a> pedestrian score, fitted to US walkers' ratings, on the traffic, speed and width of the street crossed, graded on the manual's own A to F thresholds, and a crossing too wide for older walkers to finish in the walk time grades lower. Every other crossing uses <a href="https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf" target="_blank" rel="noopener">Jensen's model</a>, on the crossed street's traffic and whether its crosswalk is marked, graded by his rule: the level of satisfaction the middle walker reaches, from A for very satisfied to F for very dissatisfied. An all-way stop takes the better of the signal grade (with no wait for a walk light) and the grade with no control. Traffic is the crossed street's two-way traffic in an average hour of the time of day picked; a street with no traffic figure is graded over the spread of counted streets of its class, and its panel says so. Intersections with no grade appear only once you zoom in.</p>
+  <p>Opening a crossing in the panel shows where its grade comes from: each input's points, which add up to the crossing's score on its own model's scale, and the grade's band. On the manual's scale a lower score is calmer: A up to 2.00, B 2.00 to 2.75, C to 3.50, D to 4.25, E to 5.00, F above. On Jensen's a higher score is calmer: A 1.90 and up, B 0.24 to 1.90, C &minus;0.95 to 0.24, D &minus;2.02 to &minus;0.95, E &minus;3.43 to &minus;2.02, F under &minus;3.43, starting from an unmarked crossing with no traffic. Turning cars are estimated, since SF publishes no turn counts, and the wait for the walk signal assumes a 66 second cycle, the average of six SF signals we timed.</p>
   <h2>Layers</h2>
   <p>The layers stack in the order listed, each drawn over the one before: the High Injury Network, then injuries to people using the mode picked, then the comfort scores.</p>
   <ul>
@@ -408,27 +404,6 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // walking: the best grade shown, as an index into GRADES; 0 shows all, 3 shows D to F (Bryan, 2026-12-08: "make it
   // still possible to select a range and see only the worst corners")
   var wlevel = 0;
-  // walking: which grade set colours the corners and bands the panel's scores (Bryan, 2026-12-09: "Name this option
-  // HCM and then make another map of recalibrated scores"): "hcm", the HCM 2010 cutoffs, or "recal", the cutoffs set
-  // from walkers' own ratings (lib/walk_comfort.py, RECALIBRATED GRADES). ?wgrade=recal in the URL.
-  var wset = "hcm";
-  // the corners' walking grades on the active set, from the two the data holds (corners.json walk and walk_r, a
-  // period's cw and cwr)
-  function useWset() { var c = D.c; if (c) c.walk = wset === "recal" ? c.walk_r : c.walk_h; }
-  // a panel row as the active set reads it: on "recal", the crossing's grade, the trip's grade, an all-way stop's two
-  // grades and (where that set chose another read of the street) the terms from the row's recalibrated figures, r[9]
-  function rowFor(r) {
-    var q = r[9];
-    if (wset !== "recal" || !q) return r;
-    var x = r[5], f = (x && x[3]) || {}, f2 = Object.assign({}, f);
-    if ("sg" in q) f2.signal_grade = q.sg;
-    if ("jg" in q) f2.jensen_grade = q.jg;
-    if (q.terms) f2.terms = q.terms;
-    var o = r.slice();
-    o[5] = x ? [x[0], q.g, x[2], f2] : x;
-    o[6] = q.t[0]; o[7] = q.t[1];
-    return o;
-  }
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
   // Reset fits mapOpts.bounds, which follows the district in focus.
   // A fit keeps the area clear of everything that sits on the map (the title, the zoom and reset buttons, the
@@ -509,7 +484,6 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     window.__ready = 1;
     Promise.all([get("blocks.json"), get("corners.json"), get("strings.json"), get("meta.json")]).then(function (r) {
       D.b = r[0]; D.c = r[1]; S = r[2]; D.meta = r[3];
-      D.c.walk_h = D.c.walk; useWset();
       if (map.sfLoaded) draw(); else map.once("load", draw);
     }).catch(function (e) { document.getElementById("mt-hint").textContent = "Couldn't load the map data: " + e.message; });
   }
@@ -572,7 +546,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       tod = id;
       todHours();
       var b = D.b, c = D.c;
-      b.vph = ps.vph; b.mph = ps.mph; c.walk_h = ps.cw; c.walk_r = ps.cwr; useWset();
+      b.vph = ps.vph; b.mph = ps.mph; c.walk = ps.cw;
       b.bike = b.bike.map(function (parts, i) { return parts ? parts.map(function (q, k) { return [q[0], q[1], ps.bike[i][k]]; }) : parts; });
       if (map.getSource("walk")) {
         var F = feats();
@@ -933,7 +907,6 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function getViewState() {
     var st = { mode: mode, t: tod, d: dist || 0, min: level ? BREAKS[level - 1] / 10 : 0, bcimin: bciLevel ? BCI_LABELS[bciLevel] : "", ctx: ctxOn(), top: topLay };
     if (wlevel) st.wmin = GRADES[wlevel];
-    if (wset === "recal") st.wgrade = "recal";
     if (streets.length) st.streets = streets.slice();
     if (picked) st[picked.kind] = picked.kind === "block" ? picked.i : picked.k;
     if (picked && imgPicked) st.img = imgPicked;
@@ -948,7 +921,6 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     if (st.d) q.set("d", typeof st.d === "number" ? st.d : String(st.d).replace(/ /g, "_"));
     if (st.min) q.set("min", st.min);
     if (st.wmin && st.wmin !== "A") q.set("wmin", st.wmin);
-    if (st.wgrade === "recal") q.set("wgrade", "recal");
     if (st.bcimin) q.set("bcimin", st.bcimin);
     if (st.ctx && st.ctx.length) q.set("ctx", st.ctx.join(","));
     if (st.top && st.top !== "comfort") q.set("top", st.top);
@@ -968,7 +940,6 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     // min=70: show only the classes from 70% up
     if (q.get("min") && isFinite(+q.get("min"))) st.min = +q.get("min");
     if (GRADES.indexOf(q.get("wmin")) > 0) st.wmin = q.get("wmin");
-    if (q.get("wgrade") === "recal") st.wgrade = "recal";
     if (q.get("top") === "traffic" || q.get("top") === "bci") st.top = q.get("top");
     (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) {
       id = CTX_ALIAS[id] || id;
@@ -1007,8 +978,6 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     if (mk !== level) setLevel(mk);
     var wk = Math.max(0, GRADES.indexOf(st.wmin || ""));
     if (wk !== wlevel) setWlevel(wk);
-    var ws = st.wgrade === "recal" ? "recal" : "hcm";
-    if (ws !== wset) setWset(ws);
     var bq = BCI_LABELS.indexOf(st.bcimin || "");
     bq = bq > 0 && bq < BCI_LABELS.length - 1 ? bq : 0;
     if (bq !== bciLevel) setBciLevel(bq);
@@ -1086,7 +1055,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   window.comfortMap = { setViewState: setViewState, getViewState: getViewState, stateFromQuery: stateFromQuery, queryFromState: queryFromState };
 
   // ---- the URL: rewritten in place as the view changes, keeping keys this page doesn't own (cw-frame) ----
-  var OWN = ["mode", "t", "d", "lay", "min", "wmin", "wgrade", "bcimin", "ctx", "top", "cst", "cs", "co", "f0", "f1", "cw", "sw", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
+  var OWN = ["mode", "t", "d", "lay", "min", "wmin", "bcimin", "ctx", "top", "cst", "cs", "co", "f0", "f1", "cw", "sw", "block", "corner", "img", "z", "lat", "lng"], urlT = null;
   function writeUrl() { clearTimeout(urlT); urlT = setTimeout(writeUrlNow, 300); }
   function writeUrlNow() {
     if (!restored) return;
@@ -1158,9 +1127,6 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
         return '<li><button type="button" data-g="' + k + '" aria-pressed="' + (k === wlevel) + '" title="Show ' + g + (k ? " and worse" : " to F") + '"><span class="sw" style="background:' + (cut ? CUT_GREY : gradeColor(k)) + '"></span><b>' + g + "</b></button></li>";
       }).join("");
       gk.onclick = function (e) { var b = e.target.closest("button[data-g]"); if (b) setViewState({ wmin: GRADES[+b.dataset.g] }, { merge: true }); };
-      var sw = document.getElementById("wset");
-      sw.querySelectorAll("button[data-s]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.s === wset); });
-      sw.onclick = function (e) { var b = e.target.closest("button[data-s]"); if (b && b.dataset.s !== wset) setViewState({ wgrade: b.dataset.s }, { merge: true }); };
       return;
     }
     seqKey.render(el, { id: "lvl", colors: COLORS, labels: EDGES, titles: LABELS, level: level, aria: "Lowest % comfortable shown", text: function () { return levelText(); } },
@@ -1187,14 +1153,6 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function cutCase(prop, m, a, b) { var t = cutTest(prop, m); return t == null ? b : ["case", t, a, b]; }
   function levelSort(prop, m) { var t = cutTest(prop, m); return t == null ? 0 : ["case", t, 0, 1]; }
   function setWlevel(g) { wlevel = Math.max(0, Math.min(GRADES.length - 1, g | 0)); applyLevel(); keys(); }
-  // the grade set: the corners recolour, the key's switch moves, and an open corner's panel rereads its rows
-  function setWset(s) {
-    wset = s === "recal" ? "recal" : "hcm";
-    useWset();
-    if (map && map.getSource("corners")) { map.getSource("corners").setData(feats().corners); applyLevel(); }
-    keys();
-    if (picked && picked.kind === "corner") select(picked);
-  }
   function applyLevel() {
     if (!map || !map.getLayer("walk")) return;
     ["walk", "bike"].forEach(function (m) {
@@ -1660,7 +1618,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       // roadway"): a bar on each of its legs, at the worst walking grade of the crossings walks are charged there, as
       // the scale's value (wv(): higher calmer, -1 none).
       var by = {};
-      cd.r.map(rowFor).forEach(function (r) {
+      cd.r.forEach(function (r) {
         if (r[6] !== 2) return;
         var v = wv(r[7]), x = S.s[r[1]];
         if (!(x in by) || (v >= 0 && (by[x] < 0 || v < by[x]))) by[x] = v;
@@ -1788,7 +1746,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   }
   // Where the grade comes from (Bryan, 2026-12-09: "tool should show where the grade comes from and how each element in
   // the details affect the grade"): each input of the crossing's score, its value here and the points it adds or takes
-  // off, the points adding to the score on the Highway Capacity Manual's scale, then the grade's band. A cell's
+  // off, the points adding to the score on its own model's scale, then the grade's band. A cell's
   // figures carry terms {model, score, pts [[input, points, value]], vol_src} (lib/walk_comfort.py, WHERE THE GRADE
   // COMES FROM). Inputs the model doesn't read get a row saying so. The tiles hold the default time of day's figures.
   function gradeTerms(x, r) {
@@ -1809,16 +1767,20 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       else { lab = k; val = ""; }
       R.push([lab, val, pt(q[1], k === "base")]);
     });
-    var wg = D.meta.walk_grades || {}, ws = (wg.sets || {})[typeof wset !== "undefined" ? wset : "hcm"];   // the active set's bands
-    var cuts = (ws && ws.score_cuts) || wg.score_cuts || [2, 2.75, 3.5, 4.25, 5];
+    // the band on the crossing's own model's cutoffs (meta.json walk_grades.models): the HCM's, lower calmer, or
+    // Jensen's, higher calmer
+    var md = ((D.meta.walk_grades || {}).models || {})[t.model] || { cuts: [2, 2.75, 3.5, 4.25, 5], calmer: "lower" };
+    var cuts = md.cuts, lo = md.calmer === "lower", num = function (v) { return (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(2); };
     var g = x[1];
-    if (g == null) { g = 0; while (g < cuts.length && t.score > cuts[g]) g++; }
-    var band = GRADES[g] + ": " + (g === 0 ? "up to " + cuts[0].toFixed(2) : g >= cuts.length ? "over " + cuts[cuts.length - 1].toFixed(2) : cuts[g - 1].toFixed(2) + " to " + cuts[g].toFixed(2));
+    if (g == null) { g = 0; while (g < cuts.length && (lo ? t.score > cuts[g] : t.score < cuts[g])) g++; }
+    var last = cuts[cuts.length - 1], rng = lo ? [cuts[g - 1], cuts[g]] : [cuts[g], cuts[g - 1]];
+    var band = GRADES[g] + ": " + (g === 0 ? (lo ? "up to " + num(cuts[0]) : num(cuts[0]) + " and up") :
+      g >= cuts.length ? (lo ? "over " : "under ") + num(last) : num(rng[0]) + " to " + num(rng[1]));
     var P = D.meta.periods || [], d0 = P.filter(function (p) { return p.id === D.meta.period_default; })[0];
     var cap = typeof tod !== "undefined" && tod && d0 && tod !== d0.id ? "<p class='meta'>" + esc(d0.label.split(", ")[0]) + " traffic</p>" : "";
     return cap + "<div class='pts'>" + R.map(function (q) {
       return "<span>" + esc(q[0]) + "</span><span class='pv'>" + esc(q[1]) + "</span><span class='pt'>" + esc(q[2]) + "</span>";
-    }).join("") + "<span class='tot'>Score</span><span class='pv tot'>Grade " + esc(band) + "</span><span class='pt tot'>" + esc(t.score.toFixed(2)) + "</span></div>";
+    }).join("") + "<span class='tot'>Score</span><span class='pv tot'>Grade " + esc(band) + "</span><span class='pt tot'>" + esc(num(t.score)) + "</span></div>";
   }
   function reasonRows(lines) {
     return "<dl>" + lines.map(function (l) { return "<dt>" + esc(l[0]) + "</dt><dd>" + esc(l[1]) + "</dd>"; }).join("") + "</dl>";
@@ -1828,7 +1790,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // first; a row opens to its reasons. The grade prints here only, not on the map's bars. Corners have no biking score
   // (Bryan, 2026-12-08), so the panel is walking's in either mode.
   function cornerPanel(k, cd, pt) {
-    var rows = cd.r.map(rowFor);
+    var rows = cd.r;
     var c = D.c, st = c.states[c.state[k]], streets = {};
     rows.forEach(function (r) { streets[S.s[r[0]]] = 1; streets[S.s[r[1]]] = 1; });
     var names = Object.keys(streets).filter(Boolean).sort().map(title);

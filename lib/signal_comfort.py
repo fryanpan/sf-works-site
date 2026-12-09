@@ -1,6 +1,6 @@
-"""Comfort at a signalized crossing: the share of people comfortable walking across one street at a signal, from
-the HCM pedestrian score, a conversion to a share, and a seniors' walk-time term, and the share comfortable riding
-straight through one, from the HCM bicycle score and the same conversion (5). Standard library only.
+"""Comfort at a signalized crossing: the HCM 2010 pedestrian score for walking across one street at a signal, graded
+on the HCM's own A to F cutoffs, with a seniors' walk-time term, and the share comfortable riding straight through
+one, from the HCM bicycle score (5). Standard library only.
 
 We score a signal from its lanes, its traffic and its speed, because a signal doesn't make a wide, busy street
 comfortable to cross. Older walkers who can't finish in the walk and clearance time count as not comfortable.
@@ -68,31 +68,13 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
             interval / 4 second minimum", SFMTA, https://www.sfmta.com/media/13312/download [primary — read
             2026-12-08]), gwalk the WALK interval plus 4 s (the HCM's effective walk time [model knowledge —
             verify]); corner_waits.py's docstring has each source. The form (C − gwalk)^2 / 2C is the HCM's own. The
-            CPBS cells of the fit (2) take the same rule for a street of the cell's lanes x 11 ft + 16 ft crossed at a
+            CPBS cells of the bicycle fit (5) take the same rule for a street of the cell's lanes x 11 ft + 16 ft crossed at a
             corner with a two-lane, 38 ft street (street_wait_s()). Huff and Liggett p. 21: delay from 10 to 90 s
             moves the score by under an eighth of a grade.
 
-2. GRADE TO SHARE [inference — mine]. The HCM score is a mean rating on six grades, not a share, and no source
-   publishes the spread of ratings around it. We use a cumulative logit, the form Jensen's models take: share
-   comfortable = logistic(A − B x Ip,int).
-   B, the spread: Jensen's six-level pedestrian crossing model puts its cut points 1.33 logits apart on average
-   (comfort.XPED_ALPHA), and we read one point of HCM score as one of six rating levels, so B = 1.33 per point.
-   A, the level: CPBS's national video survey is the one US source with a share comfortable at a rated crossing. At
-   its baseline crossing C.L14, rated PLTS 2, 17%, 49%, 31% and 3% chose stress levels 1 to 4, so 66% chose 1 or 2
-   (2 is "Low stress (I would feel comfortable and not mind crossing here)"). Schneider, Swift, Sanders et al., CPBS
-   PLTS Application and Validation (2025), Table 6, p. 35, https://rosap.ntl.bts.gov/view/dot/93236
-   [primary — read 2026-11-30]. To place PLTS 2 on the HCM scale we score every no-treatment signal cell of CPBS's
-   crossing table (Swift, Schneider, Nelson 2024, Tables 8 to 10, pp. 22-23, https://rosap.ntl.bts.gov/view/dot/77204
-   [primary — read 2026-11-30]) with the inputs in CPBS_* and fit a line of score on level. A puts the line's PLTS 2
-   score, 2.18, at 66%. fit_conversion() recomputes A and B and the tests hold the stored values to it.
-   THE CHECK AND ITS LIMITS. The same line puts PLTS 1, 3 and 4 at 1.82, 2.54 and 2.90, which the curve turns into
-   about 76%, 55% and 43%: falling with stress, and under half at PLTS 4, which CPBS calls "uncomfortable for most
-   users". C.L14 itself was an uncontrolled crossing, the only distribution CPBS publishes. CPBS's own cut points are
-   2.53 logits apart on four levels, so their span spread over a six-level scale's four gaps is about 1.27, and a grade of the HCM's is 0.75 points wide, not 1, which
-   would make B 1.78; Jensen's segment model gives 1.28. fit_band() refits with each, and with the anchor at the
-   lowest and highest PLTS 2 cell (1.98 and 2.57) and at C.L14 itself scored as if signalized (1.94). CPBS's table steps by only 0.36 HCM points per level, so a curve
-   fitted to the table's levels alone would be five times steeper (B about 7) and send every crossing of a big street
-   to zero; we don't use it, because the HCM's grades are fitted to ratings and the table's levels are not.
+2. THE GRADE. The score is graded on the HCM 2010 cutoffs (GRADES: A up to 2.00, B to 2.75, C to 3.50, D to 4.25, E
+   to 5.00, F above; Huff and Liggett Table 2, p. 10). A score exactly on a cutoff takes the better grade. No share
+   comfortable is computed for walking: the HCM publishes a mean rating, not the spread of ratings around it.
 
 3. SENIORS' WALK TIME [inference — mine]. A signal gives SFMTA's minimum crossing time for the width: a WALK interval
    of at least 4 s and clearance at 3.0 ft/s, the total at least W / 2.5 ft/s (corner_waits.crossing_s(), SFMTA,
@@ -106,9 +88,12 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    W is the crossed street's curb-to-curb width on its widest arm, a divided street's two carriageways added
    (data/extract/curb-widths, right of way less sidewalks), else calm.py's lanes x 11 ft + 16 ft where the figure is
    missing or under 10 ft a lane.
-   HOW IT COMBINES: comfortable = HCM share x (1 − SENIOR_SHARE x share of 65+ who can't finish). The HCM and CPBS
-   raters were mostly under 65, so their share stands for everyone who can finish in time, and the 65+ walkers who
-   can't finish are counted as not comfortable. SENIOR_SHARE is SF's 65+ share of residents, 16.3%. Langlois et al.
+   HOW IT COMBINES: the 65+ walkers who can't finish count as rating the crossing F, so the score moves towards
+   F_SCORE by their share of walkers: senior_pts = SENIOR_SHARE x share of 65+ who can't finish x (F_SCORE − score).
+   The HCM models are regressions on the grades raters gave, turned into numbers (Huff and Liggett, pp. 7 and 59), so
+   the score reads as the average walker's grade; we take F as 6 on that scale, A being 1 [inference — mine: Huff and
+   Liggett don't print the numbering]. The HCM raters were mostly under 65, so their score stands for everyone who
+   can finish in time. SENIOR_SHARE is SF's 65+ share of residents, 16.3%. Langlois et al.
    (1997) found 11% of New Haven residents 72 and older reported difficulty crossing, the slowest walkers nearly
    three times as often (https://pmc.ncbi.nlm.nih.gov/articles/PMC1381010 [primary — read 2026-11-30]), fewer than
    the share our speeds say can't finish, so the term is if anything an upper bound. Asher's test was a short walk
@@ -142,16 +127,23 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    approach's two-way peak volume (class_vph() where it has no figure) on its drive lanes, both directions (a divided
    street's pair counted once), gives
    the same per-lane flow as one direction on its own lanes. Turns aren't split out: they're in the approach flow.
-   GRADE TO SHARE [inference — mine]: as walking (2), logistic(A − B x score). HCM 2010 puts both modes on the same
-   A to F bands, so the walking anchor carries over: the score CPBS's PLTS 2 sits at, 2.18, is 66% comfortable. B is
-   Jensen's bicycle crossing model's cut-point spacing, 1.40 a level (comfort.XBIKE_ALPHA). bike_fit_band() refits
-   with walking's B, a grade as a level, and the anchor at the lowest and highest PLTS 2 cell.
+   SCORE TO SHARE [inference — mine]: share comfortable = logistic(A − B x score), a cumulative logit, the form
+   Jensen's models take. B is Jensen's bicycle crossing model's cut-point spacing, 1.40 a level
+   (comfort.XBIKE_ALPHA), reading one HCM point as one rating level. A is set from CPBS's national video survey, the
+   one US source with a share comfortable at a rated crossing: at its baseline crossing C.L14, rated PLTS 2, 66% chose
+   stress level 1 or 2 (Schneider, Swift, Sanders et al., CPBS PLTS Application and Validation (2025), Table 6, p.
+   35, https://rosap.ntl.bts.gov/view/dot/93236 [primary — read 2026-11-30]). PLTS 2 is placed on the HCM scale by
+   scoring every no-treatment signal cell of CPBS's crossing table (Swift, Schneider, Nelson 2024, Tables 8 to 10, pp.
+   22-23, https://rosap.ntl.bts.gov/view/dot/77204 [primary — read 2026-11-30]) with the HCM walking score on the
+   inputs in CPBS_* and fitting a line of score on level: its level 2 sits at 2.18 (plts2_score()). bike_fit_band()
+   refits with Jensen's walking crossing spacing, a grade as a level, and the anchor at the lowest and highest PLTS 2
+   cell. No map reads this score: the Comfort Map has no biking corner score (Bryan, 2026-12-08).
 
 6. WALKING ACROSS AN ALL-WAY STOP. Bryan, 2026-12-04 (docs/decisions/street-safety.md in sf-works): "Stop signs should
    be closer to controlled crossings." So walking across an all-way stop takes this module's walking score, as if the
    corner were a signal on the same street: the crossed street's lanes, traffic, 85th percentile speed and width, as
-   in 1 (score(net, j, p, g, all_way=True), called by comfort.py's simplified corners, which then takes the higher of
-   this and the same crossing's Jensen 2012 share with no control, so a stop sign never scores below no stop sign). Two inputs exist only at a
+   in 1 (score(net, j, p, g, all_way=True), called by lib/walk_comfort.py, which then takes the better of this grade
+   and the same crossing's Jensen 2012 grade with no control, so a stop sign never grades below no stop sign). Two inputs exist only at a
    signal and take their neutral values: the walker's wait for the walk (dp,d) is 0, so Fdelay is 0, since a stop
    sign has no cycle (the crossing still carries corner_waits' wait as wait_s, 5 s where the crossed street is busy,
    the wait the convenience map charges there, but it doesn't enter the score); and the seniors' term (3) is off, since there is no walk and clearance time to finish in. Right
@@ -191,8 +183,9 @@ SENIOR_MEN, SENIOR_WOMEN, SF_RESIDENTS = 65137, 76962, 873965   # Census 2020 DH
 SENIOR_SHARE = round((SENIOR_MEN + SENIOR_WOMEN) / SF_RESIDENTS, 3)  # 0.163
 ASHER = {"men": (0.9, 0.76), "women": (0.8, 0.85)}   # (mean m/s, share under 1.2 m/s)
 ASHER_CUT_MPS = 1.2
+F_SCORE = 6.0   # F on the HCM score scale, A being 1: where a walker who can't finish puts the score (docstring, 3)
 
-# ---- Grade to share (docstring, 2). ----
+# ---- The bicycle score's share (docstring, 5). ----
 CPBS_BASELINE = (0.17, 0.49, 0.31, 0.03)   # C.L14, PLTS 2, Table 6 (total column)
 COMFORT_TOP_LEVELS = 2                      # levels 1 and 2 are comfortable
 # CPBS crossing table, traffic signal, no crossing treatment: {(AADT band, lanes): PLTS} (Swift et al. 2024,
@@ -211,13 +204,7 @@ CPBS_K = 0.10
 CPBS_LIMIT = {2: 25, 3: 30, 4: 30, 6: 35}
 CPBS_MINOR_VPH = 300.0
 JENSEN_XPED_SPACING = (3.4307 - -1.8957) / 4   # comfort.XPED_ALPHA, mean gap between its five cut points: 1.33
-
-JENSEN_SEG_SPACING = (2.2543 - -2.8526) / 4     # comfort.PED_ALPHA: 1.28
 GRADE_WIDTH = 0.75                               # HCM grades B to E are 0.75 points wide
-
-# Fitted by fit_conversion() (2026-11-30; refitted 2026-12-08 on corner_waits' signal wait). Share comfortable = logistic(SHARE_A - SHARE_B * score).
-FIT = {"B": 1.332, "hcm_per_level": 0.359, "score_at_plts2": 2.183, "A": 3.57}
-SHARE_A, SHARE_B = FIT["A"], FIT["B"]
 
 
 def logistic(x):
@@ -272,15 +259,11 @@ def hcm_terms(lanes, major_vph, s85_mph, turn_vph, delay_s):
 
 
 def grade(score):
+    """The HCM 2010 letter grade of a score (docstring, 2): a score exactly on a cutoff takes the better grade."""
     for top, g in GRADES:
         if score <= top:
             return g
     return "F"
-
-
-def share_from_score(score, a=None, b=None):
-    """Share comfortable for an HCM score (docstring, 2) [inference — mine]."""
-    return logistic((SHARE_A if a is None else a) - (SHARE_B if b is None else b) * score)
 
 
 # ---- seniors ----
@@ -319,25 +302,26 @@ def senior_cant_finish(width_ft):
     return sum(SEX_WEIGHT[sex] * _ncdf((v - mu) / sd) for sex, (mu, sd) in SPEED_PARAMS.items())
 
 
-def senior_factor(width_ft):
-    """1 − SENIOR_SHARE x share of 65+ who can't finish (docstring, 3) [inference — mine]."""
-    return 1.0 - SENIOR_SHARE * senior_cant_finish(width_ft)
+def senior_pts(score, width_ft):
+    """The points the seniors' term adds to a signal score (docstring, 3) [inference — mine]: SF's 65+ walkers who
+    can't finish crossing width_ft in time count as rating it F."""
+    return SENIOR_SHARE * senior_cant_finish(width_ft) * max(0.0, F_SCORE - score)
 
 
 def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, delay_s=None, ror_share=ROR_SHARE, left_share=1.0,
              all_way=False):
-    """Everything about one signalized crossing: HCM terms, grade, HCM share, seniors' term and the share
-    comfortable. delay_s: the walker's wait (walker_wait_s() at a corner of the network; None, street_wait_s() for a
+    """Everything about one signalized crossing: HCM terms and "score", "senior_cant" (the share of 65+ walkers who
+    can't finish), "senior_pts" (the points that adds), "graded_score" (the two together) and "grade", its HCM letter
+    (docstring, 2 and 3). delay_s: the walker's wait (walker_wait_s() at a corner of the network; None, street_wait_s() for a
     street width_ft wide). all_way: the same crossing at an all-way stop (docstring, 6): no signal wait in the HCM
     score and no seniors' term."""
     if delay_s is None:
         delay_s = street_wait_s(width_ft)
     t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph, ror_share, left_share),
                   0.0 if all_way else delay_s)
-    s = share_from_score(t["score"])
     cant = 0.0 if all_way else senior_cant_finish(width_ft)
-    f = 1.0 - SENIOR_SHARE * cant
-    return dict(t, grade=grade(t["score"]), hcm_share=s, senior_cant=cant, senior_factor=f, share=s * f)
+    pts = SENIOR_SHARE * cant * max(0.0, F_SCORE - t["score"])
+    return dict(t, senior_cant=cant, senior_pts=pts, graded_score=t["score"] + pts, grade=grade(t["score"] + pts))
 
 
 # ---- on the SF network (docstring, 1 and 3) ----
@@ -462,9 +446,9 @@ def score(net, j, p, g, all_way=False):
     return out
 
 
-# ---- the fit (docstring, 2) ----
+# ---- the bicycle score's anchor (docstring, 5) ----
 def cpbs_cell_scores():
-    """[(PLTS, HCM score)] for every no-treatment signal cell of CPBS's table, with CPBS_* inputs."""
+    """[(PLTS, HCM walking score)] for every no-treatment signal cell of CPBS's table, with CPBS_* inputs."""
     out = []
     for (band, lanes), plts in sorted(CPBS_TABLE.items()):
         v = CPBS_AADT[band][lanes] * CPBS_K
@@ -472,16 +456,6 @@ def cpbs_cell_scores():
         t = hcm_terms(lanes, v, s85, turning_vph(v, CPBS_MINOR_VPH), street_wait_s(CW.LANE_FT * lanes + CW.PARK_FT))
         out.append((plts, t["score"]))
     return out
-
-
-def baseline_spacing(shares=CPBS_BASELINE):
-    """Cut points of C.L14's distribution on the logit scale, and their mean gap."""
-    cum, cuts = 0.0, []
-    for s in shares[:-1]:
-        cum += s
-        cuts.append(logit(cum))
-    gaps = [b - a for a, b in zip(cuts, cuts[1:])]
-    return cuts, sum(gaps) / len(gaps), gaps
 
 
 def plts_line():
@@ -494,41 +468,10 @@ def plts_line():
     return m, my - m * mx
 
 
-def fit_conversion(b=None, anchor=None):
-    """{"B", "hcm_per_level", "score_at_plts2", "A"}: B logits per HCM point (default Jensen's crossing spacing) and
-    A putting the anchor score (default the PLTS line's level 2) at C.L14's share comfortable."""
+def plts2_score():
+    """The HCM score the PLTS line puts at level 2 (docstring, 5)."""
     m, c = plts_line()
-    s2 = c + 2 * m if anchor is None else anchor
-    b = JENSEN_XPED_SPACING if b is None else b
-    a = logit(sum(CPBS_BASELINE[:COMFORT_TOP_LEVELS])) + b * s2
-    return {"B": round(b, 3), "hcm_per_level": round(m, 3), "score_at_plts2": round(s2, 3), "A": round(a, 3)}
-
-
-def cl14_score():
-    """CPBS's baseline crossing C.L14 scored as if signalized: 2 lanes, 6 vehicles a minute (360 an hour), 30 mph
-    posted (S85 35), the walked street at CPBS_MINOR_VPH (CPBS 2025, Tables 1 and 2)."""
-    return hcm_terms(2, 360, 35, turning_vph(360, CPBS_MINOR_VPH), street_wait_s(OTHER_FT))["score"]
-
-
-def fit_band():
-    """The conversion refit under each alternative the docstring names: {name: fit}."""
-    _, cpbs_gap, _ = baseline_spacing()
-    m, _ = plts_line()
-    plts2 = [sc for p, sc in cpbs_cell_scores() if p == 2]
-    return {"central": fit_conversion(),
-            "jensen_segments": fit_conversion(JENSEN_SEG_SPACING),
-            "cpbs_on_six_levels": fit_conversion(cpbs_gap * 2 / 4),
-            "anchor_cl14": fit_conversion(anchor=cl14_score()),
-            "grade_is_a_level": fit_conversion(JENSEN_XPED_SPACING / GRADE_WIDTH),
-            "anchor_low": fit_conversion(anchor=min(plts2)), "anchor_high": fit_conversion(anchor=max(plts2)),
-            "table_levels_not_used": fit_conversion(cpbs_gap / m)}
-
-
-def check_levels(fit=None):
-    """{PLTS: share comfortable at the PLTS line's score for that level}."""
-    f = fit or FIT
-    m, c = plts_line()
-    return {lv: round(share_from_score(c + lv * m, f["A"], f["B"]), 3) for lv in (1, 2, 3, 4)}
+    return c + 2 * m
 
 
 # ---- Biking straight through a signal (docstring, 5) ----
@@ -555,9 +498,9 @@ def bike_terms(cross_width_ft, wt_ft, approach_vph, approach_lanes):
 
 
 def bike_fit(b=JENSEN_XBIKE_SPACING, anchor=None):
-    """{"B", "A", "score_at_plts2"}: the walking conversion's anchor (the HCM score CPBS's PLTS 2 sits at, put at
-    C.L14's 66%) with Jensen's bicycle crossing spacing for B (docstring, 5) [inference — mine]."""
-    s2 = fit_conversion()["score_at_plts2"] if anchor is None else anchor
+    """{"B", "A", "score_at_plts2"}: the HCM score CPBS's PLTS 2 sits at, put at C.L14's 66%, with Jensen's bicycle
+    crossing spacing for B (docstring, 5) [inference — mine]."""
+    s2 = round(plts2_score(), 3) if anchor is None else anchor
     a = logit(sum(CPBS_BASELINE[:COMFORT_TOP_LEVELS])) + b * s2
     return {"B": round(b, 3), "A": round(a, 3), "score_at_plts2": round(s2, 3)}
 
@@ -572,7 +515,7 @@ def bike_share_from_score(score, a=None, b=None):
 def bike_fit_band():
     """The bicycle conversion under each alternative (docstring, 5): {name: fit}."""
     plts2 = [sc for p, sc in cpbs_cell_scores() if p == 2]
-    return {"central": bike_fit(), "walking_spacing": bike_fit(SHARE_B),
+    return {"central": bike_fit(), "walking_spacing": bike_fit(JENSEN_XPED_SPACING),
             "grade_is_a_level": bike_fit(JENSEN_XBIKE_SPACING / GRADE_WIDTH),
             "anchor_low": bike_fit(anchor=min(plts2)), "anchor_high": bike_fit(anchor=max(plts2))}
 
@@ -601,5 +544,5 @@ def bike_score(net, j, p, g):
 
 if __name__ == "__main__":
     import json
-    print(json.dumps({"fit": fit_conversion(), "check": check_levels(), "band": fit_band(), "cells": cpbs_cell_scores(),
-                      "baseline": baseline_spacing(), "speed_params": SPEED_PARAMS}, indent=1))
+    print(json.dumps({"bike_fit": bike_fit(), "bike_band": bike_fit_band(), "cells": cpbs_cell_scores(),
+                      "speed_params": SPEED_PARAMS}, indent=1))

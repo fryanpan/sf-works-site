@@ -4,8 +4,9 @@
     python3 lib/tests/test_signal_comfort.py
 
 Shows the HCM terms computed from the printed equation with the island term gone, so more traffic, lanes or speed
-never helps; the grade-to-share fit matching its stored constants; the seniors' speeds reproducing Asher et al.'s
-shares; and a bigger, faster street scoring less comfortable than a quiet one, on numbers and on a toy network.
+never helps; the grade on the HCM 2010 cutoffs; the seniors' speeds reproducing Asher et al.'s shares and their
+points; the bicycle score's stored fit; and a bigger, faster street scoring worse than a quiet one, on numbers and on
+a toy network.
 """
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
@@ -56,28 +57,6 @@ class HCM(unittest.TestCase):
         self.assertLess(hi - lo, 0.75 / 8 + 0.01)
 
 
-class Conversion(unittest.TestCase):
-    def test_stored_fit(self):
-        self.assertEqual(S.fit_conversion(), S.FIT)
-
-    def test_anchor_and_order(self):
-        lv = S.check_levels()
-        self.assertAlmostEqual(lv[2], 0.66, places=2)
-        self.assertTrue(lv[1] > lv[2] > lv[3] > lv[4])
-        self.assertLess(lv[4], 0.5)   # CPBS: PLTS 4 "uncomfortable for most users"
-
-    def test_baseline_cuts(self):
-        cuts, mean, gaps = S.baseline_spacing()
-        self.assertAlmostEqual(S.logistic(cuts[1]), 0.66)
-        self.assertTrue(2.2 < mean < 2.9)
-
-    def test_band_brackets_central(self):
-        band = S.fit_band()
-        for name in ("jensen_segments", "cpbs_on_six_levels", "grade_is_a_level", "anchor_low", "anchor_high"):
-            self.assertIn(name, band)
-        self.assertGreater(band["table_levels_not_used"]["B"], 5 * band["central"]["B"])
-
-
 class Seniors(unittest.TestCase):
     def test_asher_shares(self):
         for sex, (mean, under) in S.ASHER.items():
@@ -90,7 +69,7 @@ class Seniors(unittest.TestCase):
         self.assertEqual(f, sorted(f))
         self.assertTrue(0.1 < f[0] < f[-1] < 0.6)
         self.assertAlmostEqual(S.SENIOR_SHARE, 0.163)
-        self.assertTrue(0.9 < S.senior_factor(100) < S.senior_factor(30) < 1)
+        self.assertTrue(0 < S.senior_pts(3.0, 30) < S.senior_pts(3.0, 100) < 0.5)
 
 
 class Examples(unittest.TestCase):
@@ -98,16 +77,15 @@ class Examples(unittest.TestCase):
         big = S.crossing(6, 6969, 37, 160, 98)    # 19th Ave at Noriega
         mid = S.crossing(2, 1673, 29, 1549, 38)   # 17th St at Clayton
         quiet = S.crossing(2, 150, 23, 100, 30)
-        self.assertTrue(big["share"] < mid["share"] < quiet["share"])
+        self.assertTrue(big["graded_score"] > mid["graded_score"] > quiet["graded_score"])
         self.assertEqual(big["grade"], "D")
-        self.assertLess(big["share"], 0.2)
 
     def test_turning_conflicts(self):
         # a scramble takes right turns on red and permissive lefts out of the walk; no turn on red only the first
         base = S.crossing(2, 1673, 29, 1549, 38)
         ntor = S.crossing(2, 1673, 29, 1549, 38, ror_share=0.0)
         excl = S.crossing(2, 1673, 29, 1549, 38, ror_share=0.0, left_share=0.0)
-        self.assertTrue(base["share"] < ntor["share"] < excl["share"])
+        self.assertTrue(base["score"] > ntor["score"] > excl["score"])
         self.assertEqual(excl["Fv"], 0.0)
 
 
@@ -140,28 +118,28 @@ class Network(unittest.TestCase):
         net = toy()
         net.signal.add(2)
         c = S.score(net, 0, 2, (2, 3))   # A St walker crossing B St at a signal
-        self.assertTrue(0 < c["share"] < 1)
+        self.assertTrue(1 < c["graded_score"] < 6)
         self.assertEqual(c["lanes"], 4)
         self.assertEqual(c["vph"], 900.0)
         self.assertEqual(c["width_src"], "lanes")
         bike = S.bike_score(net, 0, 2, (2, 3))   # riding A St straight through the signal across B St
         self.assertTrue(0 < bike["share"] < 1)
         easier = S.score(net, 2, 2, (0, 1))   # crossing quiet A St at the same signal
-        self.assertGreater(easier["share"], c["share"])
+        self.assertLess(easier["graded_score"], c["graded_score"])
         # the walking corner model sends a signal to this score and grades it on the signal cuts
         self.assertEqual(net.crossing_model(0, 2, (2, 3))["control"], "signal")
         self.assertIn(net.crossing(0, 2, (2, 3))["grade"], range(len(WC.GRADES)))
 
     def test_no_turn_on_red(self):
         self.assertLess(S.turning_vph(900, 50, 0.0), S.turning_vph(900, 50))
-        self.assertGreater(S.crossing(4, 900, 30, 50, 60, ror_share=0.0)["share"], S.crossing(4, 900, 30, 50, 60)["share"])
+        self.assertLess(S.crossing(4, 900, 30, 50, 60, ror_share=0.0)["score"], S.crossing(4, 900, 30, 50, 60)["score"])
         plain = toy()
         plain.signal.add(2)
         net = toy({"legs": [], "continental_nodes": [], "ntor_signal_nodes": [2]})
         net.signal.add(2)
         a, b = S.score(plain, 0, 2, (2, 3)), S.score(net, 0, 2, (2, 3))
         self.assertEqual((a["no_turn_on_red"], b["no_turn_on_red"]), (False, True))
-        self.assertGreater(b["share"], a["share"])
+        self.assertLess(b["score"], a["score"])
 
     def test_widths_used(self):
         net = toy()
@@ -241,7 +219,7 @@ class Network(unittest.TestCase):
         net = toy()
         net.signal.add(2)
         net.walk_role = [False, False, True, True]
-        self.assertIsNone(net.crossing_model(0, 2, (2, 3))["share"])
+        self.assertIsNone(net.crossing_model(0, 2, (2, 3))["graded_score"])
         self.assertIsNone(net.crossing(0, 2, (2, 3))["grade"])
 
 

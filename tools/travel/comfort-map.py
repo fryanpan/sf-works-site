@@ -12,8 +12,8 @@ out this docstring and the branch name, keeping only the commit; carry_photos() 
 wrote there, so a run without a Mapillary token keeps them.
 
 Bryan, 2026-12-08: "Do what we were doing yesterday, but don't bother using a block model": walking comfort is shown
-at corners only, as the HCM 2010 pedestrian Level of Service letter grade from A (calmest) to F (lib/walk_comfort.py
-GRADES), never as a percent; biking keeps its share comfortable on blocks,
+at corners only, as a letter grade from A (calmest) to F, each crossing on its own model's grade (lib/walk_comfort.py,
+EACH MODEL'S OWN GRADE), never as a percent; biking keeps its share comfortable on blocks,
 and corners have no biking score.
 This map is the only reader of lib/walk_comfort.py: the Convenience map counts walks by time and corners by their
 waits.
@@ -471,10 +471,7 @@ def period_scores(comfort, net, legs_at, bear, corner_nodes):
         vph.append(None if net.walk_role[i] else round(net.mot(i)))
         mph.append(None if net.walk_role[i] else round(net.speed_kmh(i) / comfort.KMH_PER_MPH, 1))
     cg = WC.corner_grades(net.B, net, legs_at, bear)
-    with WC.grade_set("recal", net):   # the recalibrated grades (walk_comfort.py, RECALIBRATED GRADES)
-        cr = WC.corner_grades(net.B, net, legs_at, bear)
-    return {"bike": bike, "vph": vph, "mph": mph, "cw": [cg.get(p) for p in corner_nodes],
-            "cwr": [cr.get(p) for p in corner_nodes]}
+    return {"bike": bike, "vph": vph, "mph": mph, "cw": [cg.get(p) for p in corner_nodes]}
 
 
 def citywide(B, ps):
@@ -488,10 +485,8 @@ def citywide(B, ps):
             s += ft * w * sh / 1000.0
             good += ft * w * (sh >= 750)
     cw = [g for g in ps["cw"] if g is not None]
-    cwr = [g for g in ps.get("cwr", []) if g is not None]
     return {"bike": {"mean": round(s / tot, 3), "miles_75": round(good / tot, 3)},
-            "walk": {"corners_by_grade": [sum(1 for g in cw if g == k) for k in range(len(WC.GRADES))],
-                     "corners_by_grade_recal": [sum(1 for g in cwr if g == k) for k in range(len(WC.GRADES))]}}
+            "walk": {"corners_by_grade": [sum(1 for g in cw if g == k) for k in range(len(WC.GRADES))]}}
 
 
 def build(use_mapillary=True, factors_only=False):
@@ -575,15 +570,9 @@ def build(use_mapillary=True, factors_only=False):
     legs_at, bear = RT.corner_legs(S), RT.leg_bearings(S)
     walk_legs = {}
     corner_grade = WC.corner_grades(B, cnet, legs_at, bear, walk_legs)
-    # The recalibrated grades (walk_comfort.py, RECALIBRATED GRADES; Bryan, 2026-12-09): the same corners graded again
-    # on the second set's cutoffs, every choice (the worse read of a street, the better of an all-way stop's two
-    # scores, the easier way round) made on that set's grades.
-    walk_legs_r = {}
-    with WC.grade_set("recal", cnet):
-        corner_grade_r = WC.corner_grades(B, cnet, legs_at, bear, walk_legs_r)
 
     def corner_rows(p, wl):
-        """Corner p's panel rows, one per (arriving street, street crossed), on the active grade set: {key: {"from",
+        """Corner p's panel rows, one per (arriving street, street crossed): {key: {"from",
         "across", "walk": the crossing with the worst grade over that street's arriving blocks, "trip", ...}}."""
         rows = []
         for j in at[p]:
@@ -614,24 +603,22 @@ def build(use_mapillary=True, factors_only=False):
                 o["walk"] = r["walk"]
         return merged
 
-    corners = []   # [node, walking grade or None, state, why, arterial, recalibrated walking grade or None]
+    corners = []   # [node, walking grade or None, state, why, arterial]
     corner_details = {}
     for p in sorted(at):
         names = {B["name"][k] for k in at[p] if B["name"][k]}
         if len(names) < 2:
             continue
         merged = corner_rows(p, walk_legs)
-        with WC.grade_set("recal", cnet):
-            merged_r = corner_rows(p, walk_legs_r)
         rows = [merged[k] for k in sorted(merged)]
         signal = p in cnet.signal
         ctl = {r["walk"].get("control") for r in rows}
         rows = [[sid(r["from"]), sid(r["across"]), r["lanes"], r["vph"], r["limit"], crossing_cell(r["walk"]),
-                 r["trip"][0], r["trip"][1], r["nocount"], recal_cell(merged_r[k], r)] for k, r in zip(sorted(merged), rows)]
+                 r["trip"][0], r["trip"][1], r["nocount"]] for r in rows]
         state = "signal" if signal else ("stop" if ctl == {"stop"} else "open")
         why = -1 if corner_grade.get(p) is not None else WHY.index(WC.walk_why(walk_legs.get(p, {}), state))
         art = int(any(cnet.arterial(k) for k in at[p]))
-        corners.append([p, corner_grade.get(p), ["open", "signal", "stop"].index(state), why, art, corner_grade_r.get(p)])
+        corners.append([p, corner_grade.get(p), ["open", "signal", "stop"].index(state), why, art])
         corner_details[p] = rows
 
     # ---- every other time of day: the same scoring on that period's network ----
@@ -719,7 +706,7 @@ def build(use_mapillary=True, factors_only=False):
     }
     corners_out = {
         "pts": enc_points([nodes[c[0]] for c in corners]), "node": [c[0] for c in corners],
-        "walk": [c[1] for c in corners], "walk_r": [c[5] for c in corners], "state": [c[2] for c in corners],
+        "walk": [c[1] for c in corners], "state": [c[2] for c in corners],
         "states": ["open", "signal", "stop"], "ct": [tile_keys.index(t) for t in corner_tile],
         "why": [c[3] for c in corners], "whys": [WHY_TEXT[w] for w in WHY],
     }
@@ -729,11 +716,9 @@ def build(use_mapillary=True, factors_only=False):
     }
     meta = {
         "about": __doc__.split("\n")[0],
-        "walk_grades": {"grades": WC.GRADES, "gloss": WC.GRADE_GLOSS, "cuts": WC.WALK_GRADE_CUTS,
-                        "score_cuts": [t for t, _g in WC.SIGNAL.GRADES],   # the HCM bands the panel's scores sit in
-                        # both grade sets (walk_comfort.py GRADE_SETS): the HCM's, and the recalibrated one (?wgrade=recal)
-                        "sets": {k: {"label": WC.GRADE_SET_LABEL[k], "cuts": WC.GRADE_SETS[k], "score_cuts": WC.score_cuts(k)}
-                                 for k in WC.GRADE_SETS}},
+        # each model's label, score cutoffs for A to E and which way is calmer (walk_comfort.py MODELS), so the panel
+        # bands a crossing's score on its own model's scale
+        "walk_grades": {"grades": WC.GRADES, "gloss": WC.GRADE_GLOSS, "models": WC.MODELS},
         "commit": commit(),
         "data_read": read(ROOT / "site/data/street-roles/calm.json")["data_read"],
         "traffic_k": lay["k"], "occupancy": cnet.occupancy,
@@ -746,7 +731,6 @@ def build(use_mapillary=True, factors_only=False):
         "counts": {"blocks": nb, "ridden": sum(1 for b in bike if b), "corners": len(corners),
                    "corners_walk_scored": sum(1 for c in corners if c[1] is not None),
                    "corners_walk_by_grade": {g: sum(1 for c in corners if c[1] == k) for k, g in enumerate(WC.GRADES)},
-                   "corners_walk_by_grade_recal": {g: sum(1 for c in corners if c[5] == k) for k, g in enumerate(WC.GRADES)},
                    "why_walk": {w: sum(1 for c in corners if c[3] == k) for k, w in enumerate(WHY)},
                    "why_walk_arterial": {w: sum(1 for c in corners if c[3] == k and c[4]) for k, w in enumerate(WHY)},
                    "corners_arterial": sum(1 for c in corners if c[4]),
@@ -802,7 +786,7 @@ CELL_KEYS = ("corner_control", "model", "s85", "s85_src", "width_ft", "senior_ca
 def crossing_cell(c):
     """A WalkCorners.crossing() result as [control, grade 0 (A) to 5 (F) or None, HCM gap wait s, {CELL_KEYS figures}].
     A graded crossing's figures also carry "terms" (walk_comfort.py, WHERE THE GRADE COMES FROM): {"model", "score" on
-    the HCM scale, "pts" [[input, points, value]] adding to the score, "vol_src" for a Jensen crossing}."""
+    that model's own scale, "pts" [[input, points, value]] adding to the score, "vol_src" for a Jensen crossing}."""
     if c is None:
         return None
     extra = {}
@@ -817,23 +801,6 @@ def crossing_cell(c):
         extra["terms"] = {k: (round(v, 3) if k == "score" else
                               [[n, round(x, 3), val] for n, x, val in v] if k == "pts" else v) for k, v in t.items()}
     return [sid(c["control"]), c.get("grade"), c.get("hcm_wait_s"), extra or 0]
-
-
-def recal_cell(rr, r):
-    """A panel row's figures on the recalibrated grade set (walk_comfort.py, RECALIBRATED GRADES), beside the HCM row r
-    from the same (arriving street, street crossed): {"g": the crossing's grade, "t": [trip state, trip grade] as
-    r["trip"]}, plus "sg"/"jg" (an all-way stop's two grades) and "terms" only where the recalibrated pass chose a
-    different read of the street than the HCM one, so its score sits in its own band."""
-    w = rr["walk"]
-    out = {"g": w.get("grade"), "t": rr["trip"]}
-    for k, kk in (("signal_grade", "sg"), ("jensen_grade", "jg")):
-        if w.get(k) is not None:
-            out[kk] = w[k]
-    t, t0 = crossing_cell(w)[3], crossing_cell(r["walk"])[3]
-    t = t.get("terms") if t else None
-    if t and t != (t0.get("terms") if t0 else None):
-        out["terms"] = t
-    return out
 
 
 def block_rows(i, cnet, comfort, layer_row, speed_rows, tod=None):
@@ -1048,7 +1015,7 @@ def checks(d):
     if over:
         bad.append("%d biking shares above the car-free street's %d (max %d)" % (len(over), top, max(over)))
     am = d.get("periods", {}).get(d["meta"].get("period_default"))
-    if am is not None and (am["cw"] != d["corners"]["walk"] or am.get("cwr") != d["corners"].get("walk_r") or [[q[2] for q in x] if x else None for x in b["bike"]] != am["bike"]):
+    if am is not None and (am["cw"] != d["corners"]["walk"] or [[q[2] for q in x] if x else None for x in b["bike"]] != am["bike"]):
         bad.append("the default period's own file differs from blocks.json and corners.json")
     c = d["meta"]["counts"]
     if c["corners_walk_scored"] < 1000:
@@ -1069,17 +1036,14 @@ def walk_grade_checks(d):
         bad.append("walking scores on blocks: walking is graded at corners only")
     if not all(ok(w, True) for w in d["corners"]["walk"]):
         bad.append("a corner walking grade outside 0..%d" % (n - 1))
-    wr = d["corners"].get("walk_r")
-    if wr is None or len(wr) != len(d["corners"]["walk"]) or not all(ok(w, True) for w in wr) or \
-            any((x is None) != (y is None) for x, y in zip(wr, d["corners"]["walk"])):
-        bad.append("recalibrated corner grades missing, out of range, or graded where the HCM set is not")
+    if "walk_r" in d["corners"] or any("cwr" in ps for ps in d.get("periods", {}).values()):
+        bad.append("a second set of walking grades: each crossing has one grade, its own model's (Bryan, 2026-12-09)")
     if "bike" in d["corners"]:
         bad.append("biking scores on corners")
     for pid, ps in d.get("periods", {}).items():
         if "walk" in ps:
             bad.append("period %s: walking scores on blocks" % pid)
-        if len(ps["cw"]) != len(d["corners"]["walk"]) or not all(ok(w, True) for w in ps["cw"]) or "cb" in ps or \
-                len(ps.get("cwr") or []) != len(ps["cw"]) or not all(ok(w, True) for w in ps["cwr"]):
+        if len(ps["cw"]) != len(d["corners"]["walk"]) or not all(ok(w, True) for w in ps["cw"]) or "cb" in ps:
             bad.append("period %s: corner walking grades wrong, or biking corner scores" % pid)
     return bad
 

@@ -2,9 +2,9 @@
 // Where a corner's walking grade comes from (tools/travel/comfort-map.html gradeTerms(), and the tiles'
 // crossing cells). Bryan, 2026-12-09, on the comfort map's walking grades: "Also tool should show where the grade comes
 // from and how each element in the details affect the grade". Checks that every graded crossing in the published tiles
-// carries its score on the Highway Capacity Manual's scale and each input's points, that the points add to the score
-// within 0.01 and the score sits in its grade's band, and that the panel prints a row per input with its points, then
-// the score and the band.
+// carries its score on its own model's scale (the Highway Capacity Manual's at a signal, Jensen 2012's elsewhere) and
+// each input's points, that the points add to the score within 0.01 and the score sits in its grade's band on that
+// model's cutoffs, and that the panel prints a row per input with its points, then the score and the band.
 //
 //   node site/tests/comfort-walk-terms-test.mjs
 //
@@ -18,9 +18,15 @@ import { ROOT } from "../scripts/lib/repo.mjs";
 const DIR = path.join(ROOT, "site", "data", "comfort-map");
 const read = (...p) => JSON.parse(fs.readFileSync(path.join(DIR, ...p), "utf8"));
 const meta = read("meta.json");
-const cuts = meta.walk_grades && meta.walk_grades.score_cuts;
-assert.deepEqual(cuts, [2, 2.75, 3.5, 4.25, 5], "meta.json carries the HCM 2010 grade bands the scores sit in");
-const band = (s) => { let g = 0; while (g < cuts.length && s > cuts[g] + 0.005) g++; return g; };
+const models = meta.walk_grades && meta.walk_grades.models;
+assert.deepEqual(models.signal.cuts, [2, 2.75, 3.5, 4.25, 5], "meta.json carries the HCM 2010 grade bands");
+assert.equal(models.signal.calmer, "lower");
+assert.deepEqual(models.crossing.cuts, [1.8957, 0.238, -0.9503, -2.0246, -3.4307], "and Jensen 2012's edges on his utility");
+assert.equal(models.crossing.calmer, "higher");
+const band = (s, m) => {
+  const md = models[m], lo = md.calmer === "lower";
+  let g = 0; while (g < md.cuts.length && (lo ? s > md.cuts[g] + 0.005 : s < md.cuts[g] - 0.005)) g++; return g;
+};
 
 // ---- the data: every graded crossing carries terms that add up ----
 const blocks = read("blocks.json");
@@ -38,7 +44,7 @@ for (const t of blocks.tiles) {
       assert.deepEqual(terms.pts.map((q) => q[0]), INPUTS[terms.model], `corner ${node}: the ${terms.model} model's inputs, in order`);
       const sum = terms.pts.reduce((a, q) => a + q[1], 0);
       assert.ok(Math.abs(sum - terms.score) <= 0.01, `corner ${node}: points add to the score (${sum.toFixed(3)} vs ${terms.score})`);
-      const g = band(terms.score);
+      const g = band(terms.score, terms.model), cuts = models[terms.model].cuts;
       assert.ok(Math.abs(g - x[1]) <= (Math.min(...cuts.map((c) => Math.abs(c - terms.score))) < 0.01 ? 1 : 0),
         `corner ${node}: score ${terms.score} sits in grade ${"ABCDEF"[x[1]]}'s band`);
       n++;
@@ -55,7 +61,7 @@ assert.ok(m, "the template has gradeTerms()");
 assert.ok(/reasonRows\(L\) \+ m\[5\]/.test(tpl), "each crossing's open row prints its points table");
 assert.ok(/if \(f\.terms\) return L;/.test(tpl), "with terms, the inputs print once, in the points table");
 const ctx = {
-  GRADES: ["A", "B", "C", "D", "E", "F"], D: { meta: { walk_grades: { score_cuts: cuts }, periods: [{ id: "am", label: "weekday AM peak, 7 to 9" }], period_default: "am" } },
+  GRADES: ["A", "B", "C", "D", "E", "F"], D: { meta: { walk_grades: { models }, periods: [{ id: "am", label: "weekday AM peak, 7 to 9" }], period_default: "am" } },
   tod: "am",
   esc: (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]),
   fmt: (v) => Number(v).toLocaleString("en-US"),
@@ -80,15 +86,19 @@ assert.ok(rows.every((q) => q[1].length <= 16), "no row carries explanatory text
 assert.match(html, /<span class='tot'>Score<\/span><span class='pv tot'>Grade B: 2\.00 to 2\.75<\/span><span class='pt tot'>2\.49<\/span>/, "the score and its band");
 assert.ok(!/AM peak traffic/.test(html), "no time-of-day caption at the default period");
 
-// an uncontrolled crossing: Columbus Ave crossed at Grant Ave, Jensen 2012
-const jen = ["none", 1, 576.8, { corner_control: "uncontrolled", marked: 0.465, terms: { model: "crossing", score: 2.313, vol_src: "figure", pts: [
-  ["base", 1.6129, null], ["traffic", 0.9767, 895], ["marked", -0.2763, 0.465]] } }];
+// an uncontrolled crossing: Columbus Ave crossed at Grant Ave, Jensen 2012, on his utility (higher is calmer):
+// 0.4583 base, 895 an hour of traffic at -5.1583 a vehicle a second, a crosswalk marked on 47% of its legs
+const jen = ["none", 2, 576.8, { corner_control: "uncontrolled", marked: 0.465, terms: { model: "crossing", score: -0.455, vol_src: "figure", pts: [
+  ["base", 0.4583, null], ["traffic", -1.2824, 895], ["marked", 0.368, 0.465]] } }];
 html = ctx.gradeTerms(jen, ["", "", 4, 895, 20]);
 rows = rowsOf(html);
 assert.deepEqual(rows.map((q) => q[0]), ["Base", "Traffic", "Marked crosswalk"], "a row per Jensen input");
-assert.deepEqual(rows.map((q) => q[2]), ["1.61", "+0.98", "−0.28"], "each row's points, a marked crosswalk taking some off");
+assert.deepEqual(rows.map((q) => q[2]), ["0.46", "−1.28", "+0.37"], "each row's points, traffic taking some off, a marked crosswalk adding");
 assert.equal(rows[2][1], "47%");
-assert.match(html, /Grade B: 2\.00 to 2\.75<\/span><span class='pt tot'>2\.31</);
+assert.match(html, /Grade C: −0\.95 to 0\.24<\/span><span class='pt tot'>−0\.46</, "Jensen's band, higher calmer");
+// Jensen's ends: A is open above, F below
+assert.match(ctx.gradeTerms(["none", 0, null, { terms: { model: "crossing", score: 2.1, pts: [] } }], []), /Grade A: 1\.90 and up</);
+assert.match(ctx.gradeTerms(["none", 5, null, { terms: { model: "crossing", score: -4, pts: [] } }], []), /Grade F: under −3\.43</);
 
 // another time of day: the points say which period they are for
 ctx.tod = "pm";

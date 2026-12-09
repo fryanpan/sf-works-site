@@ -1,5 +1,5 @@
-"""Walking comfort for the Comfort Map only: each corner's walking grade, A (calmest) to F, on the HCM 2010 pedestrian
-Level of Service thresholds. Standard library only.
+"""Walking comfort for the Comfort Map only: each corner's walking grade, A (calmest) to F, each crossing graded by
+its own model's rule. Standard library only.
 
 Bryan, 2026-12-08 (docs/decisions/street-safety.md in sf-works, "Walking comfort: out of routing, kept as a screening
 layer" and "Walking comfort stays on the Comfort Map, as a Jensen-style grade"): "Can we bring back the walk comfort
@@ -10,85 +10,51 @@ tools/travel/comfort-map.py reads it. The convenience map and the trip layer (to
 tools/travel/residents-travel.py) count walks by time and must not import it; tools/travel/tests/
 test_convenience_no_walk_comfort.py fails if they do.
 
-WHAT FEEDS THE GRADE. Every crossing grade rests on survey ratings of filmed crossings and reads the crossed street's
-traffic volume, speed and width and the crossing's infrastructure (its control and crosswalk marking):
-  Corners   per street crossed (WalkCorners.crossing()): Jensen 2012's pedestrian crossing model (180 Danes rating 158
-            crossings) on the crossed street's traffic and its crosswalk marking (OpenStreetMap, then SFMTA's
-            continental crosswalks, tools/travel/crossing-markings.py); at a signal, lib/signal_comfort.py's HCM 2010
-            pedestrian score (Petritsch et al. 2005, fitted to US walkers' ratings) on the crossed street's lanes,
-            traffic, speed and width, with a seniors' walk-time term; at an all-way stop the better of the two
-            (Bryan, 2026-12-04: "Stop signs should be closer to controlled crossings"). A corner's grade is the worst
-            crossing a walk is charged there, going the easier way round the corner (corner_grades()).
-The score has not been tested against injury locations or places residents flag (Bryan's 2026-12-08 ruling asks for
-that check before it is relied on).
+EACH MODEL'S OWN GRADE. Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works, "Walking grades: each
+model's own, no conversion, one map"), choosing "HCM at signals, Jensen's rule elsewhere, one map, no switch". So no
+crossing is converted onto another model's scale:
+  Signal       lib/signal_comfort.py's HCM 2010 pedestrian score (Petritsch et al. 2005, fitted to US walkers'
+               ratings) on the crossed street's lanes, traffic, speed, turning cars and the wait for the walk, plus our
+               seniors' walk-time points, graded on the HCM 2010 cutoffs: A up to 2.00, B to 2.75, C to 3.50, D to
+               4.25, E to 5.00, F above (HCM_CUTS; Huff and Liggett 2014, Table 2, from HCM 2010 Exhibit 17-4,
+               https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf,
+               pp. 6-7 [primary — read 2026-12-08]). A score exactly on a cutoff takes the better grade.
+  No signal    (no control, or a stop sign on the street crossed) Jensen 2012's pedestrian crossing model (180 Danes
+               rating 158 filmed crossings; Figure 2, p. 12, non-signalized intersections, crossing the main road) on
+               the crossed street's traffic and its crosswalk marking, graded by Jensen's own rule (JENSEN_CUTS).
+  All-way stop the better of the two: the HCM score with no wait for the walk and no seniors' term, on the HCM
+               cutoffs, and Jensen's grade for the same crossing with no control (Bryan, 2026-12-04: "Stop signs should
+               be closer to controlled crossings").
+A corner's grade is the worst crossing a walk is charged there, going the easier way round the corner
+(corner_grades()). The grade describes how a crossing feels to walk; it is not an injury predictor (Bryan,
+2026-12-09, docs/decisions/street-safety.md in sf-works, "Comfort is not an injury predictor").
 
-GRADES (WALK_GRADE_CUTS). Bryan, 2026-12-08: "Do what we were doing yesterday, but don't bother using a block model",
-with corners showing HCM's A to F letter grade in place of a percent. The HCM 2010 pedestrian score grades A to F at
-2.00, 2.75, 3.50, 4.25 and 5.00 (signal_comfort.GRADES): HCM 2010 Exhibit 18-4, as Huff and Liggett 2014 print the
-correspondence (Table 2, from HCM 2010 Exhibit 17-4) and say intersection scores convert to grades by it
-(https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf,
-pp. 6-7 [primary — read 2026-12-08]; Exhibit 18-4 itself is in the sold HCM and unopened [unretrieved — verify]).
-HCM 7th edition moved the signalized pedestrian bands to 1.50, 2.50, 3.50, 4.50, 5.50 (TxDOT TSP manual Table 14-3,
-https://www.txdot.gov/manuals/des/tsp/chapter-14-multimodal-analysis/14-2-multimodal-analysis/14-2-1-pedestrian/14-2-1-1-hcm-and-related-software.html
-[primary — read 2026-12-08 in research/notes/model-validation-2026-12/2026-12-08-walking-signal-alternatives.md]);
-we grade on the 2010 edition, the one our score's equation comes from. Yesterday's model put every crossing on one share
-scale (signal_comfort.share_from_score() for HCM scores), so each crossing's share is graded on those thresholds read
-through that conversion (signal_cuts()): at a signal that is the HCM's own grade, lowered where older walkers can't
-finish in the walk time; a crossing Jensen 2012 scores gets the HCM grade of the same share [inference — mine].
-
-The map shows only the grade, never the share underneath it.
-
-RECALIBRATED GRADES (RECAL_GRADE_CUTS). Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works, "Walking
-grades: keep HCM's, and add a recalibrated map beside it"): "Name this option HCM and then make another map of
-recalibrated scores". So the cutoffs above are the set labelled "HCM" (GRADE_SETS["hcm"]), and a second set,
-"Recalibrated" (GRADE_SETS["recal"]), sets each grade from walkers' own ratings, as lib/comfort.py sets each bike
-facility's level from SF residents' answers. The map shows either set (?wgrade=recal); both are computed every build.
-  The rule. Jensen 2012 (the crossings paper, https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-
-  Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf [primary — read 2026-12-09]) had 180
-  Danes rate 158 filmed crossings on a six-point scale from very dissatisfied to very satisfied (abstract, p. 2; p. 9)
-  and turns the model's split of the six levels into a grade by his "LEVEL OF SERVICE CRITERIA" (p. 16): "A
-  "democratic" definition is used, meaning that if 50 percent or more are very satisfied then LOS is designated A. LOS
-  is designated B if 50 percent or more are very or moderately satisfied and less than 50 percent are very satisfied.
-  And so forth, ending up with a LOS F if 50 percent or more are very dissatisfied." So a crossing's grade is the
-  level its median walker reaches: A very satisfied, B moderately satisfied, C a little satisfied, D a little
-  dissatisfied, E moderately dissatisfied, F very dissatisfied (C to E filled in by his "and so forth"
-  [inference — mine]).
-  The band edges. His non-signalized crossing model (Figure 2, p. 12; XPED_ALPHA) is a cumulative logit, so the median
-  walker reaches level k exactly where the utility U = -alpha_k, and there the share at least a little satisfied, the
-  share this module grades, is logistic(alpha_ls - alpha_k). That puts the edges at 94.5% (A/B), 76.6% (B/C), 50.0%
-  (C/D, the median walker at "a little satisfied" by construction), 25.5% (D/E) and 7.7% (E/F) (jensen_cuts()),
-  which on the HCM scale (score_cuts("recal"), through signal_comfort's conversion) are 0.55, 1.79, 2.68, 3.49 and
-  4.54. The edges are exact for a crossing Jensen 2012 scores. A signal's share comes from signal_comfort's conversion,
-  whose spread is one Jensen level per HCM point (B = 1.33, the mean gap of these same intercepts) and whose level is
-  anchored to CPBS's US walkers (66% comfortable at a PLTS 2 crossing; signal_comfort.py docstring, 2): reading
-  Jensen's uneven gaps onto it is ours [inference — mine]. The HCM's lowest possible signal score (its constant plus
-  one lane's width term, about 1.28) is above the A edge, so no signal crossing grades A on this set.
-  The HCM's own fit, as a check. The HCM 2010 pedestrian models are linear regressions on the A to F grades walkers
-  gave, turned into numbers (Huff and Liggett 2014, pp. 7 and 59, https://www.lewis.ucla.edu/wp-content/uploads/sites/
-  2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf [primary — read 2026-12-09]), so
-  the score is the grade the average walker would give; the HCM 7th edition's one-point signal bands (1.50 to 5.50,
-  TxDOT TSP manual Table 14-3, cited above) round it to the nearest letter [inference — mine; the HCM 2010 grades'
-  1 to 6 numbering is not printed in Huff and Liggett]. Those bands and the recalibrated edges agree to 0.04 points at
-  3.49 vs 3.50 and 4.54 vs 4.50, but there they are one letter apart (C/D against D/E, D/E against E/F); the
-  recalibrated A/B edge (0.55) is a point under the HCM 7th's (1.50), and its B/C (1.79) sits near the HCM 7th's A/B.
-  So a signal score between 2.68 and 3.50 is C to the average US walker of Petritsch's sample and D to Jensen's median
-  Dane on our conversion. The two sources
-  disagree by about one letter; the recalibrated set follows Jensen's, because his is the one that publishes the split
-  of ratings a share cutoff needs (the HCM publishes only the mean; signal_comfort.py docstring, 2).
+JENSEN'S RULE (JENSEN_CUTS). Jensen 2012 (https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-
+Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf [primary — read 2026-12-09]), "LEVEL OF SERVICE
+CRITERIA" (p. 16): "A "democratic" definition is used, meaning that if 50 percent or more are very satisfied then LOS
+is designated A. LOS is designated B if 50 percent or more are very or moderately satisfied and less than 50 percent
+are very satisfied. And so forth, ending up with a LOS F if 50 percent or more are very dissatisfied." So a crossing's
+grade is the level its median walker reaches: A very satisfied, B moderately satisfied, C a little satisfied, D a
+little dissatisfied, E moderately dissatisfied, F very dissatisfied (C to E filled in by his "and so forth"
+[inference — mine]). His model is a cumulative logit: the share at level k or better is logistic(alpha_k + U), U the
+crossing's utility. The median walker reaches level k where U >= -alpha_k, so the grade's edges on U are 1.90 (A/B),
+0.24 (B/C), -0.95 (C/D), -2.02 (D/E) and -3.43 (E/F), and a higher U is calmer. U is the crossing's score on
+Jensen's scale. Where a crossing mixes his marked and unmarked terms (a leg's marking is a chance, MARKED CROSSWALKS)
+or its volume is its class's spread (comfort.ComfortNetwork.expected_share()), its share at least a little
+satisfied is averaged first and U read back from that share, logit(share) - alpha_ls [inference — mine].
 
 WHERE THE GRADE COMES FROM (Bryan, 2026-12-09: "tool should show where the grade comes from and how each element in
-the details affect the grade"). Each graded crossing carries "terms": its score on the HCM scale (score_from_share())
-and a list of [input, points, value] whose points add to it, so the panel can say what each input adds or takes off.
-At a signal (and an all-way stop graded on the signal score) the points are the HCM equation's own terms (constant,
-lanes Fw, turning cars Fv, traffic times speed Fs, the wait for the walk Fdelay; signal_comfort.hcm_terms()), plus the
-seniors' walk-time term, which lowers the share and so adds the score difference it makes. A Jensen 2012 crossing's
-utility is linear and its share a logistic of it, so read back onto the HCM scale each of his terms is worth its
-coefficient divided by the conversion's slope (SIGNAL.SHARE_B): his base condition (a walker on a sidewalk at an
-unmarked crossing with no traffic) folded with the conversion's level, the crossed street's traffic, and a marked
-crosswalk's gain over an unmarked one, times the chance the leg is marked. Traffic takes what is left of
-the score, which is exactly Jensen's traffic term where the marking is all or nothing and the volume counted; where a
-leg's marking is a chance or the street's volume is its class's spread (expected_share()), it also carries the small
-difference averaging makes [inference — mine].
+the details affect the grade"). Each graded crossing carries "terms": {"model", "score" on that model's own scale,
+"pts" [[input, points, value]] adding to the score}. At a signal (and an all-way stop graded on the signal score)
+the points are the HCM equation's own terms (constant, lanes Fw, turning cars Fv, traffic times speed Fs, the wait
+for the walk Fdelay; signal_comfort.hcm_terms()) and the seniors' points (signal_comfort.py docstring, 3); a lower
+score is calmer. At a Jensen crossing they are his utility's terms: his base condition (a walker on a sidewalk at an
+unmarked crossing), the crossed street's traffic (XPED_TRA times vehicles a second) and a marked crosswalk's gain over
+an unmarked one times the chance the leg is marked; a higher score is calmer. Traffic takes what is left of U, which
+is exactly Jensen's traffic term where the marking is all or nothing and the volume counted; where it is averaged it
+also carries the small difference averaging makes [inference — mine].
+
+The map shows only the grade and these scores, never a share.
 """
 import collections
 import contextlib
@@ -105,87 +71,8 @@ import comfort  # noqa: E402
 import signal_comfort as SIGNAL  # noqa: E402
 
 GRADES = ["A", "B", "C", "D", "E", "F"]
-# The share at or above which a crossing takes A, B, C, D and E; under the last is F. The HCM 2010 pedestrian LOS
-# score thresholds (HCM 2010 Exhibit 18-4: A <= 2.00, B to 2.75, C to 3.50, D to 4.25, E to 5.00, F above; docstring,
-# GRADES) read through signal_comfort.share_from_score() at full precision, so a signal score exactly on a threshold
-# takes the better grade (lib/tests/test_comfort_convenience_waits.py).
-WALK_GRADE_CUTS = [SIGNAL.share_from_score(top) for top, _g in SIGNAL.GRADES]
 # The legend's plain-words gloss of each grade.
 GRADE_GLOSS = ["Calmest to cross", "Calm", "Fair", "Stressful for some", "Stressful for most", "Hardest to cross"]
-
-
-# RECALIBRATED GRADES (docstring): the share at or above which a crossing takes A to E on Jensen 2012's rule, the level
-# its median walker reaches, logistic(alpha_ls - alpha_k) on XPED_ALPHA (jensen_cuts(); lib/tests/test_walk_grade_sets.py).
-RECAL_GRADE_CUTS = [0.945, 0.766, 0.500, 0.255, 0.077]
-# The two grade sets the map can show, by the key its URL uses (?wgrade=recal), and their labels.
-GRADE_SETS = {"hcm": WALK_GRADE_CUTS, "recal": RECAL_GRADE_CUTS}
-GRADE_SET_LABEL = {"hcm": "HCM", "recal": "Recalibrated"}
-_ACTIVE = ["hcm"]   # the set grade() uses when none is named (grade_set())
-
-
-@contextlib.contextmanager
-def grade_set(name, net=None):
-    """Grade with GRADE_SETS[name] inside the block. net's street-grade cache (WalkCorners.street_read()) holds grades,
-    so each set keeps its own: the active set's cache is put aside on the way in and restored on the way out."""
-    GRADE_SETS[name]   # KeyError for an unknown set
-    prev = _ACTIVE[0]
-    keep = None
-    if net is not None:
-        keep = getattr(net, "_grade_caches", None)
-        if keep is None:
-            keep = net._grade_caches = {}
-        keep[prev] = net._street_cache
-        net._street_cache = keep.get(name)
-    _ACTIVE[0] = name
-    try:
-        yield
-    finally:
-        _ACTIVE[0] = prev
-        if net is not None:
-            keep[name] = net._street_cache
-            net._street_cache = keep.get(prev)
-
-
-def grade(share, name=None):
-    """Grade index, 0 (A) to 5 (F), of a crossing's share on the named grade set's cuts (default the active set,
-    "hcm" unless inside grade_set()); None for None."""
-    if share is None:
-        return None
-    for k, cut in enumerate(GRADE_SETS[name or _ACTIVE[0]]):
-        if share >= cut - 1e-12:
-            return k
-    return len(GRADES) - 1
-
-
-def jensen_cuts():
-    """RECALIBRATED GRADES: the shares at least a little satisfied where Jensen 2012's median walker reaches very,
-    moderately and a little satisfied and a little and moderately dissatisfied, on his crossing model's intercepts."""
-    return [1.0 / (1.0 + math.exp(-(XPED_ALPHA["ls"] - XPED_ALPHA[k]))) for k in ("vs", "ms", "ls", "ld", "md")]
-
-
-def score_cuts(name):
-    """The named set's cuts on the HCM scale, to two places, as the panel prints a crossing's band: the HCM 2010
-    thresholds themselves for "hcm", the recalibrated shares through score_from_share() for "recal"."""
-    if name == "hcm":
-        return [t for t, _g in SIGNAL.GRADES]
-    return [round(score_from_share(c), 2) for c in GRADE_SETS[name]]
-
-
-def signal_cuts():
-    """The HCM 2010 grade thresholds (signal_comfort.GRADES) as shares on signal_comfort's conversion."""
-    return [SIGNAL.share_from_score(top) for top, _g in SIGNAL.GRADES]
-
-
-def score_from_share(share):
-    """A crossing's share read back onto the HCM 2010 pedestrian score scale, through signal_comfort's conversion
-    (share_from_score()) run backwards: the score whose band is the crossing's grade (WHERE THE GRADE COMES FROM)."""
-    s = min(1 - 1e-9, max(1e-9, share))
-    return (SIGNAL.SHARE_A - SIGNAL.logit(s)) / SIGNAL.SHARE_B
-
-
-def score_grade(score, name=None):
-    """Grade index, 0 (A) to 5 (F), of a score on the HCM scale, as grade() gives the same crossing's share."""
-    return grade(SIGNAL.share_from_score(score), name)
 
 
 # ---- Jensen 2012, crossings. Figure 2, pedestrian, non-signalized intersections, crossing main road (p. 12). ----
@@ -197,6 +84,43 @@ XPED_CF = {"zebra": 0.3957, "roadway": -0.3957}
 CROSSWALK_DEFAULT = "roadway"   # a leg with no marking record is scored unmarked (MARKED CROSSWALKS below)
 # A street this big reads as stopped at a corner only at an all-way stop (crossing_model()).
 BIG_LANES, BIG_VPH = 3, 1000
+
+# EACH MODEL'S OWN GRADE (docstring): the HCM 2010 cutoffs, a score at or under each taking A to E (lower is calmer),
+# and Jensen's edges on his utility, a score at or over each taking A to E (higher is calmer): -alpha_k for very,
+# moderately and a little satisfied and a little and moderately dissatisfied.
+HCM_CUTS = [top for top, _g in SIGNAL.GRADES]
+JENSEN_CUTS = [-XPED_ALPHA[k] for k in ("vs", "ms", "ls", "ld", "md")]
+# Each model's label, cutoffs and direction, as meta.json carries them for the panel.
+MODELS = {"signal": {"label": "Highway Capacity Manual 2010", "cuts": HCM_CUTS, "calmer": "lower"},
+          "crossing": {"label": "Jensen 2012", "cuts": JENSEN_CUTS, "calmer": "higher"}}
+
+
+def hcm_grade(score):
+    """Grade index, 0 (A) to 5 (F), of an HCM 2010 pedestrian score; None for None."""
+    if score is None:
+        return None
+    for k, cut in enumerate(HCM_CUTS):
+        if score <= cut + 1e-12:
+            return k
+    return len(GRADES) - 1
+
+
+def jensen_grade(u):
+    """Grade index, 0 (A) to 5 (F), of a utility on Jensen 2012's crossing model: the level its median walker reaches
+    (JENSEN'S RULE); None for None."""
+    if u is None:
+        return None
+    for k, cut in enumerate(JENSEN_CUTS):
+        if u >= cut - 1e-12:
+            return k
+    return len(GRADES) - 1
+
+
+def jensen_utility(share, level="ls"):
+    """U on Jensen's crossing model for a share at `level` or better (share = logistic(alpha_level + U))."""
+    s = min(1 - 1e-12, max(1e-12, share))
+    return math.log(s / (1.0 - s)) - XPED_ALPHA[level]
+
 
 MARKINGS = os.path.join(os.path.dirname(HERE), "data", "extract", "crossing-markings", "crossing-markings.json")
 
@@ -241,7 +165,6 @@ class WalkCorners(comfort.ComfortNetwork):
         net.marked_corners = {p for (k, p), v in net.leg_marked.items() if v}
         net.has_markings = bool(markings)
         net._street_cache = None
-        net._grade_caches = None
         net._streets_at = None
         net._cont_share = None
         if getattr(net, "_sig", None) is None:
@@ -251,7 +174,6 @@ class WalkCorners(comfort.ComfortNetwork):
     def with_changes(self, *a, **kw):
         new = super().with_changes(*a, **kw)
         new._street_cache = None   # street grades read this network's traffic
-        new._grade_caches = None   # and so do each grade set's (grade_set())
         cut, off, c = set(kw.get("slow_on", ())), set(kw.get("slow_off", ())), kw.get("slow_cut_mph", 0.0)
         if cut or off:   # a new Slow Street's counted speeds drop at its signals too
             import copy
@@ -336,13 +258,14 @@ class WalkCorners(comfort.ComfortNetwork):
 
     def _crossing_model(self, j, p, g):
         """One walking crossing of street group g at corner p, arriving on block j, before the control rules of
-        crossing_today(): {"control" "signal", "stop" or "none", "share", "hcm_wait_s", ...}. At a signal,
-        lib/signal_comfort.py's score; a stopped street (every approach of g here faces a stop sign or leaves the
-        corner, unless it is BIG_LANES lanes and BIG_VPH an hour at a corner that isn't an all-way stop) has share None
-        here; otherwise Jensen 2012's share. Only stairways, paths or car-free blocks crossed: share None."""
+        crossing_today(): {"control" "signal", "stop" or "none", "hcm_wait_s", ...}. At a signal,
+        lib/signal_comfort.py's score() figures ("graded_score" None where only paths or car-free blocks are crossed);
+        a stopped street (every approach of g here faces a stop sign or leaves the corner, unless it is BIG_LANES lanes
+        and BIG_VPH an hour at a corner that isn't an all-way stop) has share None here; otherwise "share", Jensen
+        2012's share at least a little satisfied. Only stairways, paths or car-free blocks crossed: share None."""
         if p in self.signal:
             if all(self.walk_role[k] for k in g) or self.no_cars(g):
-                return {"control": "signal", "share": None, "hcm_wait_s": None}
+                return {"control": "signal", "graded_score": None, "hcm_wait_s": None}
             return dict(SIGNAL.score(self, j, p, g), control="signal", hcm_wait_s=None)
         lanes, v, src = self.crossed_volume(g)
         v0 = v if self.base is None else self.base.crossed_volume(g)[1]
@@ -365,46 +288,45 @@ class WalkCorners(comfort.ComfortNetwork):
             out.update(vph=round(v, 1), vol_src=src)
         return out
 
-    def signal_terms(self, sig, share):
-        """WHERE THE GRADE COMES FROM, for a crossing graded on signal_comfort.score()'s result sig with final share."""
-        sc = score_from_share(share)
-        return {"model": "signal", "score": round(sc, 3), "pts": [
+    def signal_terms(self, sig, score_key="graded_score"):
+        """WHERE THE GRADE COMES FROM, for a crossing graded on signal_comfort.score()'s result sig: the HCM terms and
+        the seniors' points, adding to sig[score_key]."""
+        return {"model": "signal", "score": round(sig[score_key], 3), "pts": [
             ["base", round(SIGNAL.HCM_CONST, 4), None],
             ["lanes", round(sig["Fw"], 4), sig["lanes"]],
             ["turns", round(sig["Fv"], 4), round(sig["turn_vph"])],
             ["traffic", round(sig["Fs"], 4), [round(sig["vph"]), round(sig["s85"], 1), round(sig["n15"])]],
             ["wait", round(sig["Fdelay"], 4), round(sig["delay_s"])],
-            ["older", round(sc - sig["score"], 4), [round(sig["senior_cant"], 3), round(sig["width_ft"])]]]}
+            ["older", round(sig[score_key] - sig["score"], 4), [round(sig["senior_cant"], 3), round(sig["width_ft"])]]]}
 
-    def jensen_terms(self, p, g, share):
-        """WHERE THE GRADE COMES FROM, for a crossing of street group g at corner p graded on Jensen 2012's share."""
-        sc = score_from_share(share)
+    def jensen_terms(self, p, g, u):
+        """WHERE THE GRADE COMES FROM, for a crossing of street group g at corner p with utility u on Jensen 2012's
+        crossing model: his base condition, the marked crosswalk's gain, and traffic taking the rest."""
         if self.has_markings:
             f = self.marked(g, p)[0]
         else:
             f = 1.0 if CROSSWALK_DEFAULT == "zebra" else 0.0
-        b = SIGNAL.SHARE_B
-        # the starting point is an unmarked crossing with no traffic; a marked one takes off the zebra-to-roadway gap
-        base = (SIGNAL.SHARE_A - XPED_ALPHA[self.level] - XPED_WALK["sidewalk"] - XPED_CF["roadway"]) / b
-        mk = -f * (XPED_CF["zebra"] - XPED_CF["roadway"]) / b
+        base = XPED_WALK["sidewalk"] + XPED_CF["roadway"]   # a walker on a sidewalk at an unmarked crossing
+        mk = f * (XPED_CF["zebra"] - XPED_CF["roadway"])
         _lanes, v, src = self.crossed_volume(g)
-        return {"model": "crossing", "score": round(sc, 3), "pts": [
+        return {"model": "crossing", "score": round(u, 3), "pts": [
             ["base", round(base, 4), None],
-            ["traffic", round(sc - base - mk, 4), None if v is None else round(v)],
+            ["traffic", round(u - base - mk, 4), None if v is None else round(v)],
             ["marked", round(mk, 4), round(f, 3)]], "vol_src": src}
 
     def crossing_today(self, j, p, g):
-        """One walking crossing of street group g at corner p, arriving on block j, scored on its own, with its grade:
-        a signal keeps its HCM share (model "signal"); a crossing with no control and a stopped side street take Jensen
-        2012's share (model "crossing", expected over the class's volumes where the crossed street has no figure); an
-        all-way stop takes the better grade of the signal model's share with no wait and no seniors' term and the
-        same crossing's Jensen share (Bryan, 2026-12-04). A crossing of only stairways or paths, or a stopped group
-        whose legs only leave the corner, keeps grade None."""
+        """One walking crossing of street group g at corner p, arriving on block j, scored on its own, with its grade
+        (EACH MODEL'S OWN GRADE): a signal takes its HCM score with the seniors' points on the HCM cutoffs (model
+        "signal"); a crossing with no control and a stopped side street take Jensen 2012's grade (model "crossing",
+        his share expected over the class's volumes where the crossed street has no figure); an all-way stop takes the
+        better of the HCM grade with no wait and no seniors' term and the same crossing's Jensen grade (Bryan,
+        2026-12-04), the signal score on a tie. A crossing of only stairways or paths, or a stopped group whose legs
+        only leave the corner, keeps grade None."""
         out = self.crossing_model(j, p, g)
         if out["control"] == "signal":
-            sh = out.get("share")
-            return dict(out, corner_control="signal", model="signal", grade=grade(sh),
-                        terms=None if sh is None else self.signal_terms(out, sh))
+            sc = out.get("graded_score")
+            return dict(out, corner_control="signal", model="signal", grade=hcm_grade(sc),
+                        terms=None if sc is None else self.signal_terms(out))
         if not [k for k in g if not self.walk_role[k]] or self.no_cars(g) or \
                 (out["control"] == "none" and out.get("share") is None):
             return dict(out, grade=None)
@@ -419,15 +341,16 @@ class WalkCorners(comfort.ComfortNetwork):
         if "marked" not in base:
             f, msrc = self.marked(g, p) if self.has_markings else (0.0, "default")
             base.update(marked=f, marked_src=msrc)
-        gj = grade(sh)
+        u = None if sh is None else jensen_utility(sh, self.level)
+        gj = jensen_grade(u)
         if ctl == "all_way":   # as at a signal, never below the same crossing with no control
             sig = SIGNAL.score(self, j, p, g, all_way=True)
-            gs = grade(sig["share"])
+            gs = hcm_grade(sig["graded_score"])
             win = "signal" if gj is None or gs <= gj else "crossing"
-            return dict(base, share=sig["share"] if win == "signal" else sh, signal=sig, model=win,
-                        grade=gs if win == "signal" else gj, signal_grade=gs, jensen_grade=gj,
-                        terms=self.signal_terms(sig, sig["share"]) if win == "signal" else self.jensen_terms(p, g, sh))
-        return dict(base, share=sh, model="crossing", grade=gj, terms=None if sh is None else self.jensen_terms(p, g, sh))
+            return dict(base, share=sh, signal=sig, model=win, grade=gs if win == "signal" else gj,
+                        signal_grade=gs, jensen_grade=gj,
+                        terms=self.signal_terms(sig) if win == "signal" else self.jensen_terms(p, g, u))
+        return dict(base, share=sh, model="crossing", grade=gj, terms=None if u is None else self.jensen_terms(p, g, u))
 
     def crossing(self, j, p, g):
         """One walking crossing of street group g at corner p, arriving on block j: crossing_today()'s figures with

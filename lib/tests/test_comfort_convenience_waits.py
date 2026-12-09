@@ -119,12 +119,8 @@ class SameWaitAtTheSameCorner(unittest.TestCase):
 class GradeEdges(unittest.TestCase):
     def test_score_on_each_threshold_takes_the_better_grade(self):
         for k, (top, _g) in enumerate(S.GRADES):
-            self.assertEqual(WC.score_grade(top), k, "a score of exactly %.2f" % top)
-            self.assertEqual(WC.score_grade(top + 1e-6), k + 1, "just over %.2f" % top)
-
-    def test_cuts_at_full_precision(self):
-        for a, b in zip(WC.WALK_GRADE_CUTS, WC.signal_cuts()):
-            self.assertEqual(a, b)
+            self.assertEqual(WC.hcm_grade(top), k, "a score of exactly %.2f" % top)
+            self.assertEqual(WC.hcm_grade(top + 1e-6), k + 1, "just over %.2f" % top)
 
 
 if __name__ == "__main__":

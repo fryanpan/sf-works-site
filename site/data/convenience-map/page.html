@@ -859,6 +859,9 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     return ft / 5280;
   }
   // a stop's name without its street types ("Geary Blvd & 33rd Ave" -> "Geary & 33rd"), so a stop label stays short
+  // a ride's line as the rider reads it: "Muni: 14R", or "BART Yellow-S" and "Caltrain Local Weekday" for the rail
+  // feeds' prefixed route ids (tools/travel/rail-gtfs.py)
+  function lineLabel(r) { r = String(r || ""); return /^BART:/.test(r) ? "BART " + r.slice(5) : /^CT:/.test(r) ? "Caltrain " + r.slice(3) : "Muni: " + (r || "line"); }
   function shortStop(n) { return String(n).replace(/\s+(St|Street|Ave|Avenue|Blvd|Boulevard|Dr|Drive|Way|Rd|Road|Ter|Terrace|Pl|Place)\b\.?/g, ""); }
   function fmtM(m) { return m == null ? "—" : Math.round(m) + " min"; }
   // a walk with no time is a walk past the hour the map times, not a missing figure
@@ -1286,7 +1289,7 @@ tr.rt td:first-child { box-shadow: inset 3px 0 0 #d55e00; padding-left: 7px; }
     }
     var y = most || (m && (info.noTier ? ya : rec[m])); if (!y || (m !== "transit" && mv(m) == null && !most)) return { f: f, info: info };   // no trip by that mode
     if (m === "transit") {
-      y.legs.forEach(function (g) { var c = pairs(g[2]); if (c.length < 2) return; if (g[0] === "WALK") line("walk", c, { lab: "Walk" }); else line("muni", c, { r: g[1], lab: "Muni: " + (g[1] || "line") }); });
+      y.legs.forEach(function (g) { var c = pairs(g[2]); if (c.length < 2) return; if (g[0] === "WALK") line("walk", c, { lab: "Walk" }); else line("muni", c, { r: g[1], lab: lineLabel(g[1]) }); });
       // each boarding and alighting stop: a dot and its name; the first boarding and the last stop off rank first
       var rides = y.legs.filter(function (g) { return g[0] !== "WALK" && g[2].length >= 4; });
       rides.forEach(function (g, j) {

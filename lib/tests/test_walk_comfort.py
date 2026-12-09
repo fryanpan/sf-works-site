@@ -6,7 +6,8 @@
 Bryan, 2026-12-08: walking shows an A to F letter grade at corners only, never a percent. Bryan, 2026-12-09: "We want
 values comparable across control types". So every crossing takes the HCM 2010 pedestrian score on the HCM 2010
 cutoffs: a signal with its wait for the walk and our seniors' points, an all-way stop with no wait, any other crossing
-with the HCM's wait for a gap. Jensen 2012 grades nothing. These tests check each of those rules against figures
+with the HCM's wait for a gap, graded at the worse of its score and its wait (Bryan, 2026-12-09, "Add HCM wait
+grade"). Jensen 2012 grades nothing. These tests check each of those rules against figures
 worked out here from the HCM's own equations.
 """
 import pathlib, sys  # noqa: E401
@@ -137,7 +138,7 @@ class OneScale(unittest.TestCase):
         self.assertAlmostEqual(sig["Fdelay"], 0.0401 * math.log(max(1.0, dp)), places=6)
         self.assertEqual(sig["senior_pts"], 0.0)   # no walk phase, no seniors' term
         self.assertAlmostEqual(c["terms"]["score"], sig["score"], places=3)
-        self.assertEqual(c["grade"], WC.hcm_grade(sig["graded_score"]))
+        self.assertEqual(c["grade"], max(WC.hcm_grade(sig["graded_score"]), WC.gap_wait_grade(dp)))
         # a quieter street waits less and never grades worse
         self.assertLess(S.gap_delay_s(40, 100), S.gap_delay_s(40, 900))
 
@@ -164,6 +165,46 @@ class OneScale(unittest.TestCase):
         self.assertEqual(c["signal"]["senior_pts"], 0.0)
         self.assertEqual(c["grade"], WC.hcm_grade(c["signal"]["graded_score"]))
         self.assertNotIn("jensen_grade", c)
+
+    def test_wait_cuts_are_the_hcm_two_way_stop_bands(self):
+        # Bryan, 2026-12-09, "Add HCM wait grade": A up to 5 s, B to 10, C to 20, D to 30, E to 45, F over (Main Roads
+        # WA Table 5-2, from HCM 2010; FHWA-RD-98-107 Table 20); a wait on a cutoff takes the better grade
+        self.assertEqual(WC.WAIT_CUTS, [5, 10, 20, 30, 45])
+        self.assertEqual([WC.gap_wait_grade(x) for x in (0, 5, 5.01, 10, 20, 30, 30.5, 45, 45.01, 9000)],
+                         [0, 0, 1, 1, 2, 3, 4, 4, 5, 5])
+        self.assertIsNone(WC.gap_wait_grade(None))
+
+    def test_busy_gap_wait_sets_the_grade(self):
+        # the toy's crossed street carries 900 an hour: its wait for a gap runs past 45 s, so the crossing grades F on
+        # the wait whatever its score, and terms say which set the letter
+        net = WC.WalkCorners.attach(TC.toy(), markings=None)
+        net.stopped = set()
+        c = net.crossing(0, 2, (2, 3))
+        self.assertGreater(c["signal"]["delay_s"], 45)
+        self.assertEqual(c["terms"]["wait_grade"], 5)
+        self.assertEqual(c["terms"]["score_grade"], WC.hcm_grade(c["signal"]["graded_score"]))
+        self.assertLess(c["terms"]["score_grade"], 4)   # the score alone would not grade it E or F
+        self.assertEqual(c["grade"], 5)
+
+    def test_quiet_gap_wait_leaves_the_grade(self):
+        # 20 cars an hour: a wait of well under 5 s grades A, so the score's band stands
+        net = WC.WalkCorners.attach(TC.toy(), markings=None)
+        net.stopped = set()
+        net.vol = {k: 20.0 for k in net.vol}
+        c = net.crossing(0, 2, (2, 3))
+        self.assertLess(c["signal"]["delay_s"], 5)
+        self.assertEqual(c["terms"]["wait_grade"], 0)
+        self.assertEqual(c["grade"], WC.hcm_grade(c["signal"]["graded_score"]))
+
+    def test_signal_and_all_way_have_no_wait_grade(self):
+        for stopped, signal in (({(k, 2) for k in range(4)}, False), (set(), True)):
+            net = WC.WalkCorners.attach(TC.toy(), markings=None)
+            net.stopped = stopped
+            if signal:
+                net.signal.add(2)
+            c = net.crossing(0, 2, (2, 3))
+            self.assertNotIn("wait_grade", c["terms"])
+            self.assertEqual(c["grade"], WC.hcm_grade(c["signal"]["graded_score"] if not signal else c["graded_score"]))
 
     def test_controls_compare_on_one_scale(self):
         # the same street crossed at a signal, an all-way stop and with no control: one scale, so the all-way stop
@@ -218,7 +259,8 @@ class OneClassification(unittest.TestCase):
                     continue
                 self.assertEqual(c["model"], c["terms"]["model"], (stopped, g))
                 self.assertEqual(c["model"], "signal", (stopped, g))   # one scale for every crossing
-                self.assertEqual(c["grade"], WC.hcm_grade(c["terms"]["score"]), (stopped, g))
+                self.assertEqual(c["grade"], max(WC.hcm_grade(c["terms"]["score"]), c["terms"].get("wait_grade", 0)),
+                                 (stopped, g))
                 keys = [x[0] for x in c["terms"]["pts"]]
                 self.assertIn("wait" if c["corner_control"] in ("all_way", "signal") else "gap", keys, (stopped, g))
 
@@ -226,13 +268,15 @@ class OneClassification(unittest.TestCase):
 class Terms(unittest.TestCase):
     """Bryan, 2026-12-09: "tool should show where the grade comes from and how each element in the details affect the
     grade". Each graded crossing carries its score on its own model's scale and every input's points, which add to the
-    score, and the score's band on that model's cutoffs is the grade the crossing gets."""
+    score, and the score's band on that model's cutoffs is the grade the crossing gets, unless its wait for a gap grades
+    worse (THE WAIT GRADE)."""
 
     def check(self, c, model):
         t = c["terms"]
         self.assertEqual(t["model"], model)
         self.assertAlmostEqual(sum(x[1] for x in t["pts"]), t["score"], delta=0.01)
-        self.assertEqual(c["grade"], WC.hcm_grade(t["score"]))   # the grade's band holds the score
+        # the grade's band holds the score, or the wait for a gap sets a worse grade (THE WAIT GRADE)
+        self.assertEqual(c["grade"], max(WC.hcm_grade(t["score"]), t.get("wait_grade", 0)))
         return {x[0]: x for x in t["pts"]}
 
     def test_uncontrolled_gap(self):

@@ -25,6 +25,12 @@ seniors' step depend on the control:
   Otherwise    (no control, or a stop sign on the street crossed at a corner that isn't an all-way stop) the HCM's own
                wait for a gap in traffic (signal_comfort.py docstring, 7), and no seniors' term, since there is no walk
                phase.
+THE WAIT GRADE. Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works, "Add HCM wait grade"): "Grade each
+uncontrolled crossing at the worse of its score and its grade on the HCM's wait scale, once the cutoffs are read from
+the HCM." So a crossing that waits for a gap (no control, or a side stop) also takes the HCM's pedestrian grade at a
+two-way stop by average delay per pedestrian, on the same gap wait dp the score's delay term uses: A up to 5 s, B to 10,
+C to 20, D to 30, E to 45, F over 45 (WAIT_CUTS), and its grade is the worse of that and its score's band. A wait
+exactly on a cutoff takes the better grade. "terms" carries both, "score_grade" and "wait_grade".
 Jensen 2012's crossing model no longer grades any crossing; the method note keeps it as a check on the ranking.
 A corner's grade is the worst crossing a walk is charged there, going the easier way round the corner
 (corner_grades()). The grade describes how a crossing feels to walk; it is not an injury predictor (Bryan,
@@ -75,6 +81,19 @@ BIG_LANES, BIG_VPH = 3, 1000
 # moderately and a little satisfied and a little and moderately dissatisfied.
 HCM_CUTS = [top for top, _g in SIGNAL.GRADES]
 JENSEN_CUTS = [-XPED_ALPHA[k] for k in ("vs", "ms", "ls", "ld", "md")]
+# THE WAIT GRADE (docstring): the HCM's pedestrian grade at a two-way stop by average delay per pedestrian, a wait in
+# seconds at or under each cutoff taking A to E. Main Roads Western Australia, Application and Technical Guidelines for
+# Pedestrian Crossing Facilities (D24#590607, August 2025), section 5.9, Table 5-2 "Level of service criteria for
+# pedestrian delay", p. 19: "d≤5", "5 < d ≤ 10", "10 < d ≤ 20", "20 < d ≤ 30", "30 < d ≤ 45", "d > 45", "Source: Highway
+# Capacity Manual, 2010", for "Give Way or Stop controlled intersections (which also applies to mid-block pedestrian
+# crossings)",
+# https://mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/road-and-traffic-engineering/traffic-management/pedestrian-and-cycling-facilities/application-and-technical-guidelines-for-pedestrian-crossing-facilities.pdf
+# [secondary — verify]. The same bands are Table 20, "Recommended HCM pedestrian Level of Service (LOS) criteria for
+# unsignalized crossing delay", in Rouphail et al., FHWA-RD-98-107 (1998), p. 32 ("<5", 5-10, 10-20, "20-30", "30-45",
+# ">45"), https://www.fhwa.dot.gov/publications/research/safety/pedbike/98107/98107.pdf [primary — read 2026-12-09].
+# HCM 2010 p. 19-36, Step 6: "Exhibit 19-2 lists LOS criteria for pedestrians at TWSC intersections based on pedestrian
+# delay" [primary — read 2026-12-09]; the exhibit itself, on the chapter's opening pages, unretrieved — verify.
+WAIT_CUTS = [5.0, 10.0, 20.0, 30.0, 45.0]
 # The one model's label, cutoffs and direction, as meta.json carries them for the panel (ONE SCALE FOR EVERY CROSSING).
 MODELS = {"signal": {"label": "Highway Capacity Manual 2010", "cuts": HCM_CUTS, "calmer": "lower"}}
 
@@ -85,6 +104,17 @@ def hcm_grade(score):
         return None
     for k, cut in enumerate(HCM_CUTS):
         if score <= cut + 1e-12:
+            return k
+    return len(GRADES) - 1
+
+
+def gap_wait_grade(delay_s):
+    """Grade index, 0 (A) to 5 (F), of a pedestrian's average wait for a gap, seconds, on the HCM's two-way stop
+    cutoffs (WAIT_CUTS); None for None."""
+    if delay_s is None:
+        return None
+    for k, cut in enumerate(WAIT_CUTS):
+        if delay_s <= cut + 1e-12:
             return k
     return len(GRADES) - 1
 
@@ -309,8 +339,9 @@ class WalkCorners(comfort.ComfortNetwork):
         """One walking crossing of street group g at corner p, arriving on block j, scored on its own, with its grade on
         the HCM 2010 score and cutoffs (ONE SCALE FOR EVERY CROSSING, model "signal"): at a signal with the wait for
         the walk and the seniors' points; at an all-way stop with no wait; at any other crossing with the HCM's wait
-        for a gap (signal_comfort.score(gap=True)). A crossing of only stairways or paths, of a street with no volume,
-        or a stopped group whose legs only leave the corner, keeps grade None."""
+        for a gap (signal_comfort.score(gap=True)), graded at the worse of the score's band and the wait's (THE WAIT
+        GRADE). A crossing of only stairways or paths, of a street with no volume, or a stopped group whose legs only
+        leave the corner, keeps grade None."""
         out = self.crossing_model(j, p, g)
         if out["control"] == "signal":
             sc = out.get("graded_score")
@@ -331,8 +362,13 @@ class WalkCorners(comfort.ComfortNetwork):
             base.update(marked=f, marked_src=msrc)
         gap = ctl != "all_way"
         sig = SIGNAL.score(self, j, p, g, all_way=not gap, gap=gap)
-        return dict(base, signal=sig, model="signal", grade=hcm_grade(sig["graded_score"]),
-                    terms=self.signal_terms(sig, gap=gap))
+        grade, terms = hcm_grade(sig["graded_score"]), self.signal_terms(sig, gap=gap)
+        if gap:
+            # THE WAIT GRADE: the worse of the score's band and the HCM's grade for the wait for a gap
+            wg = gap_wait_grade(sig["delay_s"])
+            terms.update(score_grade=grade, wait_grade=wg)
+            grade = max(grade, wg)
+        return dict(base, signal=sig, model="signal", grade=grade, terms=terms)
 
     def crossing(self, j, p, g):
         """One walking crossing of street group g at corner p, arriving on block j: the street's one grade at the

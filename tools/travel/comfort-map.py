@@ -30,7 +30,8 @@ inputs), rerunning this script redraws the map from the new code with no change 
   corners   walking only: walk_comfort.corner_grades(), the worst crossing a walk is charged at the corner going the
             easier way round, each street crossed graded by WalkCorners.crossing() on the HCM 2010 pedestrian score
             at every control (Bryan, 2026-12-09: "We want values comparable across control types"): the walk signal's
-            wait and the seniors' points at a signal, no wait at an all-way stop, the HCM's wait for a gap elsewhere).
+            wait and the seniors' points at a signal, no wait at an all-way stop, the HCM's wait for a gap elsewhere,
+            where the crossing takes the worse of its score's grade and the wait's own HCM grade).
             The panel lists every street crossed from every arriving street with its grade and inputs, and says
             whether walks are charged that crossing. A corner with no grade carries a reason code
             (walk_comfort.walk_why()), shown as one line in its panel; meta.json counts them, on arterials too.

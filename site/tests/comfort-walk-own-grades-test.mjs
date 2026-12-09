@@ -34,6 +34,8 @@ assert.ok(!/isn't comparable across control types/.test(tpl) && !/Jensen/.test(t
   "the About's Intersections section names one scale, no Jensen grade");
 assert.ok(/on one scale whatever the crossing's control/.test(tpl), "the About says every crossing is on one scale");
 assert.ok(/average wait for a gap in traffic/.test(tpl) && /nchrp_rpt_562\.pdf/.test(tpl), "the About gives the gap wait and its source");
+assert.ok(/That wait also gets its own grade on the manual's scale for walkers at a two-way stop/.test(tpl) && /application-and-technical-guidelines-for-pedestrian-crossing-facilities\.pdf/.test(tpl) &&
+  /the crossing takes the worse of that grade and its score's/.test(tpl), "the About gives the wait grade, its bands' source and the worse-of rule");
 assert.ok(/a grade near a band's edge rests on an estimated traffic volume/.test(tpl), "the About says where a grade rests on an estimate");
 assert.ok(/a share of residents/.test(tpl), "the About labels the 65+ share as residents");
 console.log("ok   the walking map has no grade-set switch");
@@ -53,7 +55,8 @@ assert.ok(!("walk_r" in corners), "corners.json holds one grade per corner");
 for (const f of fs.readdirSync(path.join(DIR, "periods"))) assert.ok(!("cwr" in read("periods", f)), `${f}: one grade per corner`);
 const hcm = (s) => { let g = 0; while (g < 5 && s > wg.models.signal.cuts[g] + 1e-9) g++; return g; };
 const near = (s, cuts) => Math.min(...cuts.map((c) => Math.abs(c - s))) < 0.002;   // terms are rounded to 3 places
-const n = {}, nA = {};
+const n = {}, nA = {}, nW = {};
+let nWait = 0;
 // the page's own gradeTerms() and olderShare(), lifted from the template and run on stubs of what they read
 const fnSource = (name) => {
   const at = tpl.indexOf("function " + name + "(");
@@ -79,10 +82,14 @@ for (const t of read("blocks.json").tiles) {
       assert.equal(terms.model, "signal", `corner ${node}: graded on the HCM (control ${f.corner_control})`);
       if (!near(terms.score, wg.models.signal.cuts)) {
         // a street's one grade is its worst read (walk_comfort.py ONE SCORE PER STREET), whose terms ride along
-        assert.equal(x[1], hcm(terms.score), `corner ${node}: a ${f.corner_control} crossing's grade is the HCM band of ${terms.score}`);
+        // or, waiting for a gap, the worse of that band and the wait's own grade (Bryan, 2026-12-09, "Add HCM wait grade")
+        assert.equal(x[1], Math.max(hcm(terms.score), terms.wait_grade == null ? 0 : terms.wait_grade),
+          `corner ${node}: a ${f.corner_control} crossing's grade is the HCM band of ${terms.score}${terms.wait_grade == null ? "" : " or its wait's grade"}`);
       }
       const keys = terms.pts.map((q) => q[0]);
       const gapCtl = f.corner_control === "uncontrolled" || f.corner_control === "side_stop";
+      assert.equal(terms.wait_grade != null, gapCtl, `corner ${node}: only a crossing that waits for a gap has a wait grade`);
+      if (gapCtl) { nW[f.corner_control] = (nW[f.corner_control] || 0) + 1; if (terms.wait_grade > hcm(terms.score)) nWait++; }
       assert.ok(keys.includes(gapCtl ? "gap" : "wait"), `corner ${node}: a ${f.corner_control} crossing's delay is ${gapCtl ? "the wait for a gap" : "the signal or stop wait"}`);
       // a wait never scores calmer than no wait (Fable review, 2026-12-09: waits under a second took points off)
       const d = terms.pts.find((q) => q[0] === "gap" || q[0] === "wait");
@@ -138,5 +145,8 @@ assert.ok(nCity < nSig.length / 4, `most signal crossings take a local 65+ share
 console.log(`ok   ${nShare} signal crossings show their 65+ share on the Older residents row; ${nCity} of ${nSig.length} take the citywide share`);
 nSig.sort((a, b) => a - b);
 assert.ok(nSig[Math.floor(nSig.length / 2)] < 0.15, `the median signal's seniors' points stay under a fifth of a grade (${nSig[Math.floor(nSig.length / 2)]})`);
+// the wait grade reaches the data and sets some letters (Bryan, 2026-12-09, "Add HCM wait grade")
+assert.ok(nW.uncontrolled > 0 && nW.side_stop > 0 && nWait > 0, `wait grades: ${JSON.stringify(nW)}, ${nWait} set the letter`);
+console.log(`ok   ${nWait} crossings take their grade from the wait for a gap`);
 console.log(`ok   every crossing on the HCM bands: ${JSON.stringify(n)}; A's ${JSON.stringify(nA)}`);
 console.log("comfort-walk-own-grades-test: all passed");

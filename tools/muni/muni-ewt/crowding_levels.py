@@ -93,7 +93,7 @@ def bell_sql(W, col="mins", day="wd"):
 
 def summarise(files, hours_path, along_path, json_path, peak_path=None, bell_path=None, route_path=None, bell_json=None):
     import duckdb
-    from optimizer_crowding import CROWDED, GOOD_SQL, NO_COUNTER, service_hours
+    from optimizer_crowding import CROWDED, GOOD_SQL, NO_COUNTER, READ_SQL, service_hours
     from crowding_by_hour import MODE_SQL
     con = duckdb.connect()
     con.execute("SET threads=1")
@@ -115,9 +115,9 @@ def summarise(files, hours_path, along_path, json_path, peak_path=None, bell_pat
     known = ", ".join(f"'{c}'" for c in LEVELS)
     # each trip's read count and highest stop over all its in-service reads, short hours included
     con.execute(f"""CREATE TABLE trips AS SELECT trip_id, start_date, vehicle_id, count(*) n_trip, max(seq) mx FROM v
-        WHERE trip_id IS NOT NULL AND st IS NOT NULL AND start_date IN ({inl}) GROUP BY ALL""")
+        WHERE {READ_SQL} AND start_date IN ({inl}) GROUP BY ALL""")
     con.execute(f"""CREATE TABLE s AS SELECT *, {MODE_SQL} AS vmode, CASE WHEN dayofweek(strptime(start_date, '%Y%m%d')) IN (0, 6)
-        THEN 'weekend' ELSE 'weekday' END dtype FROM v WHERE trip_id IS NOT NULL AND st IS NOT NULL AND start_date IN ({inl})
+        THEN 'weekend' ELSE 'weekday' END dtype FROM v WHERE {READ_SQL} AND start_date IN ({inl})
         AND {GOOD_SQL}""")
     hdays = dict(((k, int(h)), n) for k, h, n in con.execute("SELECT dtype, hr, count(DISTINCT start_date) FROM s GROUP BY 1, 2").fetchall())  # as crowding_by_hour.py's
     other = con.execute(f"SELECT DISTINCT st FROM s WHERE st NOT IN ({known})").fetchall()

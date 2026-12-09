@@ -136,6 +136,11 @@ def clock_hour(d, h):
 
 
 GOOD_SQL = "strftime(lt, '%Y-%m-%d %H') IN (SELECT h FROM goodh)"  # a read in a good clock hour (table from service_hours)
+# An in-service read: on a trip, with a level, and on a named line. 511 sent one snapshot on 8 Dec 2026 (23:09 UTC) whose
+# 540 vehicles all had an empty route_id and no direction_id, though their trip_ids ran on named lines in every other
+# snapshot; counted, they made a line called "" that failed the muni-crowding quality step's required[line] checks.
+# Such reads are left out, not guessed back onto a line (tools/muni/tests/test_crowding_blank_route.py).
+READ_SQL = "trip_id IS NOT NULL AND st IS NOT NULL AND coalesce(route_id, '') <> ''"
 
 
 def service_hours(con, snap_hour=SNAP_HOUR, min_hours=MIN_GOOD_HOURS):
@@ -196,7 +201,7 @@ def summarise(files, lines_wanted):
     if not complete:
         return [], ["no counted service day in the archive"], {}
     inl = ", ".join(f"'{d}'" for d in complete)
-    con.execute(f"CREATE TABLE s AS SELECT * FROM v WHERE trip_id IS NOT NULL AND st IS NOT NULL AND start_date IN ({inl}) AND {GOOD_SQL}")
+    con.execute(f"CREATE TABLE s AS SELECT * FROM v WHERE {READ_SQL} AND start_date IN ({inl}) AND {GOOD_SQL}")
     # a vehicle with no counter reads EMPTY at every in-service read
     con.execute("CREATE TABLE nocount AS SELECT vehicle_id FROM s GROUP BY 1 HAVING bool_and(st = 'EMPTY')")
     crowded = ", ".join(f"'{c}'" for c in CROWDED)

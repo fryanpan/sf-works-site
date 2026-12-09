@@ -78,7 +78,7 @@ def build(days, out):
 
 def summarise(files, csv_path, json_path):
     import duckdb
-    from optimizer_crowding import CROWDED, GOOD_SQL, NO_COUNTER, service_hours
+    from optimizer_crowding import CROWDED, GOOD_SQL, NO_COUNTER, READ_SQL, service_hours
     con = duckdb.connect()
     con.execute("SET threads=1")  # one thread, so the fleet means sum in one order and a rerun writes the same bytes
     src = ", ".join(f"'{f}'" for f in sorted(files))
@@ -94,7 +94,7 @@ def summarise(files, csv_path, json_path):
     nc = ", ".join(f"'{c}'" for c in NO_COUNTER)
     cr = ", ".join(f"'{c}'" for c in CROWDED)
     con.execute(f"CREATE TABLE s AS SELECT *, {MODE_SQL} AS vmode, CASE WHEN dayofweek(strptime(start_date, '%Y%m%d')) IN (0, 6) "
-                f"THEN 'weekend' ELSE 'weekday' END dtype FROM v WHERE trip_id IS NOT NULL AND st IS NOT NULL AND start_date IN ({inl}) AND {GOOD_SQL}")
+                f"THEN 'weekend' ELSE 'weekday' END dtype FROM v WHERE {READ_SQL} AND start_date IN ({inl}) AND {GOOD_SQL}")
     con.execute("CREATE TABLE nocount AS SELECT vehicle_id FROM s GROUP BY 1 HAVING bool_and(st = 'EMPTY')")
     con.execute(f"CREATE TABLE b AS SELECT * FROM s WHERE route_id NOT IN ({nc}) AND vehicle_id NOT IN (SELECT vehicle_id FROM nocount) "
                 f"AND vmode IN ('trolley', 'motor')")

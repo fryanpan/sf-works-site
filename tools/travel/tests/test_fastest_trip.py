@@ -7,6 +7,7 @@ including walking, using whatever mode works"), and adding a feed never makes a 
 """
 import pathlib, sys  # noqa: E401
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
+import os  # noqa: E402
 import random  # noqa: E402
 import types  # noqa: E402
 import unittest  # noqa: E402
@@ -77,6 +78,53 @@ class SearchWindows(unittest.TestCase):
         self.assertEqual(w[0], (8 * 3600, 8 * 3600 + 600))
         self.assertEqual(w[-1][1], 9 * 3600)
         self.assertTrue(all(b == c for (_a, b), (c, _d) in zip(w, w[1:])))
+
+
+class SingleSearch(unittest.TestCase):
+    """Option C, 2026-12-08: the minutes come from R5's matrix, the waits and crowding from one itinerary search over
+    the hour, which lists trips only for its first minutes."""
+    T = 8 * 3600
+
+    def test_one_search_is_scored_over_the_minutes_it_lists(self):
+        """Trips listed leaving home at 8:00 to 8:10 only, as one search over the hour lists them: scored over all
+        sixty minutes, fifty have no trip and the median is none; scored over the minutes listed, a trip."""
+        cands = [(self.T + 60 * m, 25.0, m) for m in range(11)]
+        whole = r5_fast.scored_minutes(self.T, self.T + 3600, cands, single=False)
+        self.assertEqual(len(whole), 60)
+        self.assertIsNone(r5_fast.fastest_trip(cands, whole))
+        listed = r5_fast.scored_minutes(self.T, self.T + 3600, cands, single=True)
+        self.assertEqual(listed[-1], self.T + 600)
+        self.assertEqual(r5_fast.fastest_trip(cands, listed), (25.0, 5))
+
+    def test_single_search_changes_the_cache_key(self):
+        """An itinerary from one search is cached apart from a windowed one."""
+        old = os.environ.pop("R5_SINGLE", None)
+        try:
+            windowed = r5_fast.pick_version()
+            os.environ["R5_SINGLE"] = "1"
+            self.assertTrue(r5_fast.single_search())
+            self.assertNotEqual(r5_fast.pick_version(), windowed)
+        finally:
+            os.environ.pop("R5_SINGLE", None)
+            if old is not None:
+                os.environ["R5_SINGLE"] = old
+
+
+class RidingMinutes(unittest.TestCase):
+    """convenience-map.py riding_minutes(): under --muni-timing matrix a nearest place's Muni minute is the matrix's
+    only where it rides; where it ties the walk, the matrix times the walk and the riding itinerary's minute is used."""
+    def setUp(self):
+        from lib import paths
+        self.CM = paths.load("convenience-map.py")
+
+    def test_matrix_minute_where_it_rides(self):
+        self.assertEqual(self.CM.riding_minutes(14.0, 30.0, 17.2), 14.5)   # whole minute rounded down: its midpoint
+        self.assertEqual(self.CM.riding_minutes(14.3, None, 17.2), 14.3)
+
+    def test_itinerary_minute_where_walking_ties(self):
+        """A 12-minute matrix time against a 13-minute walk is the walk: the transit minute is the riding trip's 19."""
+        self.assertEqual(self.CM.riding_minutes(12.0, 13.0, 19.0), 19.0)
+        self.assertEqual(self.CM.riding_minutes(float("inf"), 13.0, 19.0), 19.0)
 
 
 def chain(*links):

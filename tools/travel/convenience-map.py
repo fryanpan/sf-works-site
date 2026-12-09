@@ -2777,16 +2777,25 @@ def transit_only(a):
         sys.exit("wrote %d pairs to %s" % (len(jobs), a.jobs_out))
     nearo = {k: [None] * nblocks for k in near}
 
+    NTW = read(NTH_FILE)["kinds"] if nthk and NTH_FILE.exists() else {}
+
+    def near_walk(b, k):
+        """Block b's Street Roles walk to its nearest (an NTH kind: its NTH-nearest) place of kind k, or None."""
+        if k in PLACES:
+            return R["minutes"]["walk"][b][PLACES.index(k)]
+        X = NTW.get(k) if k in NTH else HM["extra"].get(k)
+        return None if X is None else X["walk"][b]
+
     def matrix_near(b, k, itin_min):
         """--muni-timing matrix: R5's per-minute median from the Muni-or-walk matrix for block b's trip to kind k (the
-        third-nearest place's own minutes for an NTH kind), else the itinerary's minutes where the matrix has none."""
+        third-nearest place's own minutes for an NTH kind) where it rides (riding_minutes()), else the itinerary's."""
         ki = near.index(k)
         if k in NTH:
             p_j = nth_pick.get((b, k))
             m = nthm[k][p_j] if p_j is not None else np.inf
         else:
             m = bmin[b, ki]
-        return round(float(m), 1) if np.isfinite(m) else itin_min
+        return riding_minutes(float(m), near_walk(b, k), itin_min)
     # itineraries found so far, one JSON line per chunk, so a rerun picks up where a failed one stopped
     log = OUT / ("transit-only-itins%s.jsonl" % tag)
     akey = muni_adjust_key(a)
@@ -2882,7 +2891,7 @@ def itin_key(a, depart, window=None, walk_max=None, adjust_key=None):
     h.update(json.dumps([depart.isoformat(), window or WINDOW_MIN, walk_max, LIMIT_MIN, R5_WALK_KMH, adjust_key]).encode())
     from lib import r5_fast
     if r5_fast.STAY_ON and not os.environ.get("R5_ORIG"):
-        h.update(r5_fast.PICK_VERSION.encode())
+        h.update(r5_fast.pick_version().encode())
     return h.hexdigest()
 
 
@@ -3050,6 +3059,19 @@ def rail_compare(maps):
 
 
 WALK_MARGIN_MIN = 4.0   # a matrix time this far under the Street Roles walk is a Muni trip (that walk runs 2 to 3.5 min long)
+
+
+def riding_minutes(matrix_min, walk_min, itin_min):
+    """A Muni trip's minutes under --muni-timing matrix (option C, 2026-12-08): R5's Muni-or-walk travel time matrix,
+    the fastest trip per departure minute at the median minute, where it beats the Street Roles walk by WALK_MARGIN_MIN
+    (so it rides); else the riding itinerary's minutes (lib/r5_fast.py median_trip()), since the matrix then times the
+    walk, which the walk mode already counts. A transit minute is always a riding trip's, as the windowed itinerary's
+    is. The measured waits and crowding are added from the itinerary in both cases (tnear(), muni_add()). The matrix
+    reports whole minutes rounded down, so its minute gets the minute's midpoint, as rmin() gives a high school or
+    commute minute."""
+    if matrix_min is not None and math.isfinite(matrix_min) and (walk_min is None or matrix_min < walk_min - WALK_MARGIN_MIN):
+        return round(matrix_min + (0.5 if float(matrix_min).is_integer() else 0.0), 1)
+    return itin_min
 
 
 MUNI_LEGS = OUT / "muni-legs.json"
@@ -5022,11 +5044,12 @@ def main():
                     help="Muni minutes plus each line's measured excess wait and crowding penalty at --crowd-mult "
                          "(muni-adjust.json, the published map), with MTC's crowding bands instead, plus excess wait only, "
                          "or on the schedule; not ewt-crowd writes map-<setting>.json only")
-    ap.add_argument("--muni-timing", choices=["itinerary", "matrix"], default="itinerary",
-                    help="--transit-only: a nearest place's Muni minutes from the fastest riding itinerary "
-                         "per departure minute, at the median minute, with each line's excess wait and crowding (the default, Bryan's ruling of 2026-12-06), or R5's "
-                         "per-minute median from its Muni-or-walk matrix (a comparison only); the drawn route is the "
-                         "itinerary either way")
+    ap.add_argument("--muni-timing", choices=["itinerary", "matrix"], default="matrix",
+                    help="--transit-only, --muni-legs: matrix (the default, option C of 2026-12-08): a Muni trip's "
+                         "minutes from R5's Muni-or-walk matrix, the fastest trip per departure minute at the median "
+                         "minute, where it rides (riding_minutes()), and its waits, crowding and drawn route from one "
+                         "itinerary search over the hour; itinerary: minutes too from the itinerary, searched in "
+                         "10-minute windows (lib/r5_fast.py SPLIT_S), about five times the cost")
     ap.add_argument("--walk-cap", type=int,
                     help="--transit-only, --muni-legs: a test only, not the published map: every walk in R5's matrix "
                          "and itineraries (to, from and between stops, and the walk-only trip) stops at this many minutes, "
@@ -5066,6 +5089,8 @@ def main():
                     help="with --scenario: route the car in every step and link no output of the chain from the "
                          "period's own run (the full rerun a fast scenario run is checked against)")
     a = ap.parse_args()
+    if a.muni_timing == "matrix":   # its itineraries give only the waits and crowding: one search over the hour each
+        os.environ["R5_SINGLE"] = "1"   # (lib/r5_fast.py single_search(); spawned workers inherit it)
     global PARKING, SITE, MUNI_WAITS, SCENARIO_FULL
     if a.rail_compare:
         runs = [(x.split("=", 1)[0], read(x.split("=", 1)[1])) for x in a.rail_compare]

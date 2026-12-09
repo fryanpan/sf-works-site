@@ -19,6 +19,7 @@ patched; any other version raises, so an upgrade can't change the answers silent
 import copy
 import datetime
 import functools
+import os
 
 PATCHED = False
 JNI_CHECK = "-Xcheck:jni"
@@ -28,6 +29,9 @@ JAVA_SUPPLIER = True   # McRaptor's per-state list supplier in Java (java_list_s
 STAY_ON = True   # median_riding_itineraries(): a last ride stays on to its best stop (stay_on()); False: r5py's options as is
 PICK_VERSION = "stay-on-1+fastest-by-minute-2"   # what the option set is built by, for the itinerary cache key (convenience-map.py itin_key())
 SPLIT_S = 600   # median_trip(): the hour is searched in windows this long, each a fresh McRaptor search
+# R5_SINGLE=1 (convenience-map.py --muni-timing matrix): one search over the hour, scored over the minutes it lists
+# trips for (scored_minutes()). The trip's minutes then come from R5's travel time matrix and only its waits and
+# crowding from this itinerary, at about a fifth of the windowed search's cost (option C, 2026-12-08)
 STATS = {"options": 0, "moved": 0}   # riding options seen and last rides moved by stay_on(), in this process
 _SUPPLIERS = {}
 
@@ -218,6 +222,27 @@ def patch():
     PATCHED = True
 
 
+def single_search():
+    """True under R5_SINGLE=1: median_trip() searches the hour once (scored_minutes())."""
+    return bool(os.environ.get("R5_SINGLE"))
+
+
+def pick_version():
+    """PICK_VERSION, with the single search marked, for the itinerary cache key (convenience-map.py itin_key())."""
+    return PICK_VERSION + ("+single-1" if single_search() else "")
+
+
+def scored_minutes(t_from, t_to, cands, single):
+    """The departure minutes fastest_trip() scores (seconds after midnight): every minute of the window, or with one
+    search over the hour (single), the minutes up to the last one a listed trip leaves home at, since that search lists
+    trips only for its first minutes and a later minute would count as having none."""
+    minutes = list(range(int(t_from), int(t_to), 60))
+    if single:
+        last = max((leave for leave, _t, _i in cands), default=None)
+        minutes = [m for m in minutes if last is not None and m <= last]
+    return minutes
+
+
 def search_windows(t_from, t_to, split=None):
     """[(from, to)] seconds after midnight: the departure window cut into pieces split seconds long (SPLIT_S), each
     searched afresh by median_trip(), since one McRaptor search lists trips only for the first minutes of its window."""
@@ -363,7 +388,8 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
             rt0 = self.request._regional_task
             t_from, t_to = int(rt0.fromTime), int(rt0.toTime)
             final = []   # (departure minute, seconds after midnight; state)
-            for w0, w1 in search_windows(t_from, t_to):
+            single = single_search()
+            for w0, w1 in ([(t_from, t_to)] if single else search_windows(t_from, t_to)):
                 request = copy.copy(self.request)
                 request._regional_task.fromTime = w0
                 request._regional_task.toTime = w1
@@ -375,7 +401,6 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                                                   router.finalStatesByDepartureTime.values()):
                     for state in list(states):
                         final.append((int(departure_time), state))
-            minutes = list(range(t_from, t_to, 60))   # every minute of the hour is scored
             access_secs = {m: dict(zip(*v)) for m, v in self._fast_access[0].items()}
             egress_secs = {m: dict(zip(*v)) for m, v in self._fast_egress[0].items()}
             transfer_secs = {}
@@ -446,6 +471,7 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                 trips.append((key, list(reversed(travel)), list(reversed(wait)), riding, state, nums))
             if not cands:
                 return None, None
+            minutes = scored_minutes(t_from, t_to, cands, single)
             meta = None
             if ADJUST is None:
                 got = fastest_trip(cands, minutes)

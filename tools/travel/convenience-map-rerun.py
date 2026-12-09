@@ -141,7 +141,7 @@ def chain(p, a, start, log_dir, stop=None):
         "transit": pr + [C] + per + ["--transit-only", "--muni-timing", a.muni_timing] + r5 + ["--gtfs-fetched", a.gtfs_fetched, "--workers", str(jw),
                                                              "--max-memory", "%dG" % JVM_GB],
         "keys": py + [W] + per + ["--keys"],
-        "legs": pr + [C] + per + ["--muni-legs", "--legs-keys", out + "/muni-legs-keys.json"] + r5 +
+        "legs": pr + [C] + per + ["--muni-legs", "--legs-keys", out + "/muni-legs-keys.json", "--muni-timing", a.muni_timing] + r5 +
                 ["--workers", str(jw), "--max-memory", "%dG" % JVM_GB],
         "muniwalk": py + [C] + per + ["--muni-walk", "--workers", str(w)],
         "adjust": py + [W] + per + ["--gtfs", a.gtfs],
@@ -176,7 +176,7 @@ def main():
     ap.add_argument("--keep-places", action="store_true",
                     help="keep extra-places.json as it is: a rebuilt place list renumbers the places, so every R5 "
                          "matrix and itinerary cache keyed on them starts over")
-    ap.add_argument("--muni-timing", choices=["itinerary", "matrix"], default="itinerary",
+    ap.add_argument("--muni-timing", choices=["itinerary", "matrix"], default="matrix",
                     help="convenience-map.py --transit-only's --muni-timing")
     ap.add_argument("--from", dest="start", choices=["factors"] + STEPS, default="factors")
     ap.add_argument("--cores", type=int, default=os.cpu_count())

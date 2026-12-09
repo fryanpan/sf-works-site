@@ -53,6 +53,9 @@ MINUTES A DAY (min, smin)  Per rider, the morning trip and the same legs home: c
   excess wait by line and hour over the last 12 months, weekdays), an hour either side when that hour has none, none
   for the lines muni-peak.json names untracked; the morning boards at its own clock, the ride home at
   COMMUTE_BACK_HOUR (SCHOOL_BACK_HOUR for school trips). ecover and secover: the share of boardings with a figure.
+  Average wait: each of those boardings' scheduled wait (the same table's swt, TfL's SWT, sum(h^2) / (2 sum(h)) over
+  the hour's timetabled headways, from the same cells as the excess wait) plus its excess wait, which is the actual
+  wait AWT (TCRP and TfL: AWT = SWT + EWT); min and smin carry the scheduled wait and the average wait after the four.
   Averaged per tract over its routed commutes as the shares are, then times its riders.
 WHO IS ROUTED (routed, srouted)  The convenience map routes a commute only where Muni takes under WORK_CUT times the
   drive (SCHOOL_CUT for a high school trip); in the 2026-12 build that leaves about 38% of transit riders with no
@@ -86,7 +89,8 @@ Checks (a failure exits 1 and writes nothing): the neighborhoods' and districts'
 (site/data/muni-area-planner/budget.json) within ROUND; districts' and neighborhoods' riders each sum to the city's;
 shares in 0..1; each area's routed share in 0..1 and the city's at least ROUTED_FLOOR; each area's cover no more than
 its non-rail share; at least MIN_COVER of AM bus ride minutes matched to a stretch with a figure; crowded minutes within bus minutes within
-ride minutes, excess wait 0 to MAX_EWT_DAY a day, ecover in 0..1 and citywide at least MIN_COVER; each district's
+ride minutes, excess wait 0 to MAX_EWT_DAY a day, average wait equal to scheduled plus excess and within MAX_WAIT_DAY,
+the city's average wait within CITY_WAIT, ecover in 0..1 and citywide at least MIN_COVER; each district's
 destinations summing to its riders and its key lines' shares to at most 1; the flows file covering every area with
 riders, its stretch indexes real, no stretch carrying more than the area's routed riders, routed riders within the
 area's riders, branch labels in range with each point's summing to 100, no stretch repeated. Idempotent: no run
@@ -112,6 +116,8 @@ MATCH_FT = 130
 REVERSE_FT = 800
 MIN_COVER = 0.6
 MAX_EWT_DAY = 30                         # excess wait minutes a day per rider past this is a broken join
+MAX_WAIT_DAY = 90                        # and average wait (scheduled plus excess) past this
+CITY_WAIT = (5, 40)                      # the city's commute average wait a day must fall in this range
 ROUND = 2
 FT_LAT = 364000.0                         # feet per degree of latitude
 FT_LON = FT_LAT * math.cos(math.radians(37.76))
@@ -233,20 +239,22 @@ def leg_share(S, route, coords, peak, back):
 
 
 def ewt_table():
-    """{(GTFS route, hour): excess wait in minutes}, weekdays over the last 12 months (heat_line_hour.csv, the Muni
-    dashboard's TfL excess wait by line and hour), less the lines muni-peak.json names as untracked."""
+    """{(GTFS route, hour): (excess wait, scheduled wait) in minutes}, weekdays over the last 12 months
+    (heat_line_hour.csv, the Muni dashboard's TfL excess wait by line and hour, and the scheduled wait SWT it is
+    measured against, from the same cells: sum(h^2) / (2 sum(h)) over the timetabled headways, ewt_month.py hswt),
+    less the lines muni-peak.json names as untracked. ewt + swt is the cell's actual wait AWT (ewt_aggregate.py)."""
     skip = set(read(PEAK)["ewt"].get("untracked", []))
     out = {}
     with open(EWT_FILE, encoding="utf-8") as f:
         for r in csv.DictReader(f):
             if r["per"] == "last12" and r["ewt"] not in ("", None) and r["route"] not in skip:
-                out[(r["route"], int(r["hr"]))] = float(r["ewt"])
+                out[(r["route"], int(r["hr"]))] = (float(r["ewt"]), float(r["swt"]))
     return out
 
 
 def ewt_at(E, route, hr):
-    """A boarding's excess wait: its line's in the boarding hour, else an hour either side (muni-actual-waits.py
-    NEAREST_HOURS), else None."""
+    """A boarding's (excess wait, scheduled wait): its line's in the boarding hour, else an hour either side
+    (muni-actual-waits.py NEAREST_HOURS), both from the same hour, else None."""
     for dh in (0, 1, -1):
         v = E.get((route, hr + dh))
         if v is not None:
@@ -267,8 +275,8 @@ def hour(clock, default):
 
 
 # Minutes a rider spends, AM plus PM: [crowded bus minutes, bus minutes, excess wait minutes, transit ride minutes,
-# boardings, boardings with an excess wait figure]
-NM = 6
+# boardings, boardings with an excess wait figure, scheduled wait minutes on those same boardings]
+NM = 7
 
 
 def minutes(rides, mlm, E, peaks, back_hour):
@@ -282,8 +290,9 @@ def minutes(rides, mlm, E, peaks, back_hour):
             m[4] += 1
             e = ewt_at(E, route, back_hour if p in BACK else hour(lg[3], 8))
             if e is not None:
-                m[2] += e
+                m[2] += e[0]
                 m[5] += 1
+                m[6] += e[1]
             if mode == "BUS":
                 m[1] += mins
                 m[0] += mins * mlm(route, coords, p)[1]
@@ -468,11 +477,13 @@ def build(legs_path, routes_path, hs_path=None):
     sacc, scov = school(S, L, HS, bg_area, mlm, E) if HS else (None, collections.Counter())
 
     def mins(m, who):
-        """[crowded bus minutes, bus minutes, excess wait minutes, transit ride minutes] a day per person, and the share
-        of their boardings with an excess wait figure."""
+        """[crowded bus minutes, bus minutes, excess wait minutes, transit ride minutes, scheduled wait minutes, average
+        wait minutes] a day per person, and the share of their boardings with an excess wait figure. Average wait is
+        scheduled plus excess on the boardings that carry a figure, so it is each boarding's actual wait (TfL's AWT)."""
         if not who:
             return None, None
-        return [round(m[k] / who, 1) for k in range(4)], (round(m[5] / m[4], 2) if m[4] else None)
+        return ([round(m[k] / who, 1) for k in range(4)] + [round(m[6] / who, 1), round((m[2] + m[6]) / who, 1)],
+                (round(m[5] / m[4], 2) if m[4] else None))
 
     def rec(a, sa=None):
         o = {"commuters": round(a[0]), "riders": round(a[1])}
@@ -517,7 +528,8 @@ def build(legs_path, routes_path, hs_path=None):
                  "the share of riders with a routed Muni trip (the rest take their tract's average); cover: the share "
                  "of their AM ride minutes, every mode, on a bus stretch with a crowding figure; rail: the share on "
                  "rail and cable car; min: per rider a day, there and back, [crowded bus minutes, bus minutes, excess "
-                 "wait minutes, transit ride minutes] on the trip windows; ecover: the share of their boardings with "
+                 "wait minutes, transit ride minutes, scheduled wait minutes, average wait minutes (scheduled plus "
+                 "excess)] on the trip windows; ecover: the share of their boardings with "
                  "an excess wait figure; per district, dest: its riders' work neighborhoods [name, riders] and lines: "
                  "the lines its commutes ride [GTFS route, share of morning ride minutes]; busier: each key line's "
                  "share of readings at standing room or fuller in its busier direction, weekday hours 8 and 9. "
@@ -1055,6 +1067,9 @@ def checks(d):
                 bad.append("%s %s: crowded %s, bus %s, ride %s minutes out of order" % (nm, k, m[0], m[1], m[3]))
             if not 0 <= m[2] <= MAX_EWT_DAY:
                 bad.append("%s %s: %s excess wait minutes a day" % (nm, k, m[2]))
+            # average wait = scheduled + excess (rounding allowed), never under the excess, at most MAX_WAIT_DAY
+            if len(m) < 6 or not 0 <= m[4] or abs(m[5] - m[4] - m[2]) > 0.11 or m[5] < m[2] or m[5] > MAX_WAIT_DAY:
+                bad.append("%s %s: average wait %s, scheduled %s, excess %s minutes a day" % (nm, k, m[5:6], m[4:5], m[2]))
             if x[ck] is not None and not 0 <= x[ck] <= 1:
                 bad.append("%s %s %s" % (nm, ck, x[ck]))
     for x in d["districts"]:
@@ -1086,6 +1101,9 @@ def checks(d):
     for ln, v in d.get("busier", {}).items():
         if not 0 <= v <= 1:
             bad.append("line %s busier-direction share %s" % (ln, v))
+    cw = (d["city"].get("min") or [None] * 6)[5:6]
+    if not cw or not CITY_WAIT[0] <= cw[0] <= CITY_WAIT[1]:
+        bad.append("the city's average wait %s minutes a day, outside %s" % (cw, CITY_WAIT))
     if (d["city"]["ecover"] or 0) < MIN_COVER:
         bad.append("only %s of commute boardings have an excess wait figure" % d["city"]["ecover"])
     c = d["coverage"]["bus_minutes_with_figure_am"]

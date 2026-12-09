@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/muni/crowded-commutes.py: the crowded minutes and excess wait a day it adds to each neighborhood and district
+"""tools/muni/crowded-commutes.py: the crowded minutes, excess wait and average wait a day it adds to each neighborhood and district
 (Bryan, 2026-12-07: "the average number of minutes that they're on a crowded ride" and "the average excess wait per
 day"), and the checks that stop a bad build.
 
@@ -57,7 +57,7 @@ class LegMatch(unittest.TestCase):
         self.assertEqual(cc.leg_match(self.S, "99", self.coords, "am", False), (None, 0.0))
 
     def test_minutes(self):
-        E = {("9", 8): 1.0, ("9", 17): 2.0, ("N", 9): 0.5}
+        E = {("9", 8): (1.0, 5.0), ("9", 17): (2.0, 4.0), ("N", 9): (0.5, 3.0)}
         rides = [["BUS", "9", self.coords, "08:10", 10.0, 2.0], ["TRAM", "N", line(-122.43, -122.42), "08:30", 6.0, 1.0]]
         m = cc.minutes(rides, lambda r, co, p: cc.leg_match(self.S, r, co, p, p in cc.BACK), E, cc.PEAKS, 17)
         frac = cc.leg_match(self.S, "9", self.coords, "am", False)[1]
@@ -68,11 +68,13 @@ class LegMatch(unittest.TestCase):
         # excess wait: 9 at 8 am 1.0, N at 8 am none so 9 am's 0.5, 9 at 5 pm 2.0, N at 5 pm none within an hour
         self.assertAlmostEqual(m[2], 3.5)
         self.assertEqual((m[4], m[5]), (4, 3))
+        # scheduled wait on the same three boardings, from the same hours: 5.0 + 3.0 + 4.0
+        self.assertAlmostEqual(m[6], 12.0)
 
     def test_ewt_at(self):
-        E = {("14R", 8): 0.99}
-        self.assertEqual(cc.ewt_at(E, "14R", 8), 0.99)
-        self.assertEqual(cc.ewt_at(E, "14R", 9), 0.99)
+        E = {("14R", 8): (0.99, 3.1)}
+        self.assertEqual(cc.ewt_at(E, "14R", 8), (0.99, 3.1))
+        self.assertEqual(cc.ewt_at(E, "14R", 9), (0.99, 3.1))
         self.assertIsNone(cc.ewt_at(E, "14R", 11))
 
     def test_untracked_lines_have_no_excess_wait(self):
@@ -80,6 +82,8 @@ class LegMatch(unittest.TestCase):
         for r in json.loads(cc.PEAK.read_text())["ewt"]["untracked"]:
             self.assertFalse([k for k in E if k[0] == r], r)
         self.assertIn(("14R", 8), E)
+        ewt, swt = E[("14R", 8)]
+        self.assertTrue(0 < swt < 20 and ewt < swt, E[("14R", 8)])
 
 
 class Busier(unittest.TestCase):
@@ -105,7 +109,7 @@ class Checks(unittest.TestCase):
     def test_fields(self):
         for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
             if x["riders"]:
-                self.assertEqual(len(x["min"]), 4)
+                self.assertEqual(len(x["min"]), 6)
                 self.assertLessEqual(x["min"][0], x["min"][1])
         for x in self.d["districts"]:
             self.assertTrue(x["dest"] and x["lines"])
@@ -170,6 +174,29 @@ class Checks(unittest.TestCase):
     def test_excess_wait_out_of_range_fails(self):
         self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(2, 99)))
         self.assertTrue(self.bad(lambda d: d["city"]["smin"].__setitem__(2, -1)))
+
+    def test_average_wait_is_scheduled_plus_excess(self):
+        """Average wait per rider (Bryan, 2026-12-09: "expected wait plus excess wait"): min[5] is min[4], the
+        timetable's wait, plus min[2], the excess wait, in every area for both groups, never under the excess wait, and
+        the city's commute figure is in a sane range."""
+        n = 0
+        for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
+            for k in ("min", "smin"):
+                m = x.get(k)
+                if not m:
+                    continue
+                n += 1
+                self.assertLessEqual(abs(m[5] - (m[4] + m[2])), 0.11, (x.get("name") or x.get("id"), k, m))
+                self.assertGreaterEqual(m[5], m[2], (x.get("name") or x.get("id"), k, m))
+                self.assertGreaterEqual(m[4], 0)
+        self.assertGreater(n, 80)
+        self.assertTrue(cc.CITY_WAIT[0] <= self.d["city"]["min"][5] <= cc.CITY_WAIT[1], self.d["city"]["min"])
+
+    def test_average_wait_check_fails(self):
+        self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(5, d["city"]["min"][5] + 2)))      # not the sum
+        self.assertTrue(self.bad(lambda d: d["hoods"][0]["min"].__setitem__(4, -3)))                         # negative
+        self.assertTrue(self.bad(lambda d: d["city"].__setitem__("min", d["city"]["min"][:4])))              # missing
+        self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(5, 99) or d["city"]["min"].__setitem__(4, 99 - d["city"]["min"][2])))
 
     def test_share_over_one_fails(self):
         self.assertTrue(self.bad(lambda d: d["hoods"][0]["am"].__setitem__(1, 1.2)))

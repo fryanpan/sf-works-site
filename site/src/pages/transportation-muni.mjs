@@ -71,7 +71,7 @@ export function render() {
   // the riders measures, the same three for commuters and high schoolers, each one map, by district or neighborhood (src/muni-community.mjs areaMaps)
   const riderCols = () => [
     { ...peopleCol("On a standing-room bus", (r) => r.crowded, (r) => r.n), none: (r) => whyNone(r.crowdedWhy), railStar: true },
-    { ...minutesCol("Extra wait, a day", (r) => r.ewt), none: (r) => whyNone(r.ewtWhy) },
+    { ...minutesCol("Average wait, a day", (r) => r.wait), none: (r) => whyNone(r.waitWhy) },
     { ...minutesCol("Time on Muni, a day", (r) => r.ride), none: () => "Too few routed trips" },
   ];
 
@@ -97,7 +97,7 @@ ${cite("Satisfaction", "satisfaction", [SRC_SAT])}
 ${AREA_SWITCH}
 <h3 class="sec" id="commute">Commutes Within the City</h3>
 <h4 class="sub" id="commute-riders">${areaText({ district: ridersHead(F.commute, "commuters"), hood: ridersHead(F.commuteHoods, "commuters") })}</h4>
-<p>Each transit commuter's 8 AM Muni trip to work and back, against ${SRC_511} from ${esc(dayRange(F.cc.crowd.first, F.cc.crowd.last))}. Standing room means a reading of standing room only or fuller; extra wait is time past the timetable.</p>
+<p>Each transit commuter's 8 AM Muni trip to work and back, against ${SRC_511} from ${esc(dayRange(F.cc.crowd.first, F.cc.crowd.last))}. Standing room means a reading of standing room only or fuller; average wait is the timetable's wait at each boarding plus the time past it.</p>
 ${areaMaps({ district: F.commute, hood: F.commuteHoods }, riderCols(), { label: "Transit commuters' Muni trips", who: "transit commuters", group: "commute" })}
 ${cite("Commuters' trips", "commute-riders", [SRC_CROWD, SRC_LODES])}
 

@@ -33,6 +33,8 @@ if (!block) throw new Error('the fixture has no <MapStory map="crowding"> block'
 const steps = parseSteps(block[1], "crowding-part-1-story.mdx");
 
 const pg = await import("../src/pages/transportation-muni-crowded-trips.mjs");
+const { measureId } = await import("../src/muni-crowded-trips.mjs");
+const { crowdedCommutes } = await import("../src/muni-crowded-commutes.mjs");
 const PAGE = pg.render();
 const TOOL = pg.path + "/";
 const FLOWS = new Map(pg.pages().map((f) => [f.path, f.html]));
@@ -112,8 +114,9 @@ try {
     const click = async (sel) => { await page.click(sel); await page.waitForTimeout(400); return page.evaluate(VIEW, NAMES); };
     v = await click('.cct-measure button[data-v="share"]');
     check(v.measure === "share" && v.label["Outer Richmond"] === "81%" && /Share on a standing-room bus/.test(v.key), `${w}: Share switches the field: Outer Richmond 81% (${v.label["Outer Richmond"]})`);
-    v = await click('.cct-measure button[data-v="ewt"]');
-    check(v.measure === "ewt" && v.label["Outer Richmond"] === "2.3" && /Excess wait/.test(v.key), `${w}: Excess wait switches the field: Outer Richmond 2.3 (${v.label["Outer Richmond"]})`);
+    v = await click('.cct-measure button[data-v="wait"]');
+    const orWait = (crowdedCommutes().hoods.find((h) => h.name === "Outer Richmond").min[5]).toFixed(1);
+    check(v.measure === "wait" && v.label["Outer Richmond"] === orWait && /Average wait/.test(v.key), `${w}: Average wait switches the field: Outer Richmond ${orWait} (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="crowd"]');
     v = await click('.cct-group button[data-v="school"]');
     check(v.group === "school" && v.label["Portola"] === "27.5" && /high schoolers/.test(v.city), `${w}: School trips switches the riders: Portola 27.5 (${v.label["Portola"]})`);
@@ -158,7 +161,7 @@ try {
       const flowStep = st.layer === "lines" && st.metric === "crowd";
       const want = flowStep ? "" : { areas: "cc", dest: "cc-dest", lines: "cc-lines" }[st.layer];
       check(v.layer === st.layer && v.shown.join() === want && (flowStep ? v.rf > 0 : v.drawn > 0), `${w}: step ${i + 1} shows only its ${flowStep ? "flow" : st.layer + " layer"}, drawn (${v.layer}, ${v.shown}, ${flowStep ? v.rf : v.drawn} features)`);
-      if (st.layer === "areas") check(v.group === st.group && v.measure === st.measure && v.district === 0, `${w}: step ${i + 1} sets ${st.group} and ${st.measure} (${v.group}, ${v.measure})`);
+      if (st.layer === "areas") check(v.group === st.group && v.measure === measureId(st.measure) && v.district === 0, `${w}: step ${i + 1} sets ${st.group} and ${st.measure} (${v.group}, ${v.measure})`);
       else check(v.district > 0 && new RegExp(`District ${st.district}`).test(v.key + v.city), `${w}: step ${i + 1} outlines District ${st.district} (${v.city})`);
       if (st.layer === "lines") check(st.metric === "crowd" ? /standing room/.test(v.key) : /excess wait/.test(v.key), `${w}: step ${i + 1}'s key is the ${st.metric} key (${v.key.slice(0, 60)})`);
       // the words box sits where the step puts it on a laptop, and at the foot on a phone, and covers neither the key

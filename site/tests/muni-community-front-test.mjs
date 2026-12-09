@@ -111,7 +111,8 @@ const M = J("muni.json");
       const row = `District ${d.id}`;
       const cells = [...html.matchAll(/aria-label="([^"]*)"/g)].map((x) => x[1]).filter((x) => x.startsWith(g === "school" ? "SFUSD high schoolers' Muni trips" : "Transit commuters' Muni trips"));
       const cell = (title) => { const c = cells.find((x) => x.includes(`: ${title}, `)); assert.ok(c, `${g}: no ${title} chart`); return c.replace(/\.$/, "").split("; ").find((x) => x.startsWith(`${row} `) || x.includes(`, ${row} `)); };
-      const crowd = cell("On a standing-room bus"), ewt = cell("Extra wait, a day");
+      const crowd = cell("On a standing-room bus"), ewt = cell("Average wait, a day");
+      assert.ok(!cells.some((x) => x.includes(": Extra wait, a day, ")), `${g}: the excess wait map is replaced by the average wait map`);
       if (few || unrouted) {
         assert.match(crowd, /Too few/, `${g} ${row}: left out on crowding`);
         assert.match(ewt, /Too few/, `${g} ${row}: left out on excess wait`);
@@ -121,7 +122,7 @@ const M = J("muni.json");
         const share = Math.round(1000 * ((d[there][0] + d[back][0]) / (2 * d[n]))) / 1000;
         assert.ok(crowd.includes(`${row} ${fmt(Math.round(d[n] * share))} (${Math.round(100 * share)}%)`), `${g} ${row}: crowded riders, got ${crowd}`);
       } else assert.match(crowd, /Mostly on trains/, `${g} ${row}: too little of the ride on read buses for a crowding figure`);
-      if (d[ecover] >= 0.5) assert.ok(ewt.includes(`${row} ${d[min][2].toFixed(1)} min`), `${g} ${row}: excess wait, got ${ewt}`);
+      if (d[ecover] >= 0.5) assert.ok(ewt.includes(`${row} ${d[min][5].toFixed(1)} min`), `${g} ${row}: average wait, got ${ewt}`);
       assert.ok(cell("Time on Muni, a day").includes(`${row} ${d[min][3].toFixed(1)} min`), `${g} ${row}: time on Muni`);
     }
   }

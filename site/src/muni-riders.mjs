@@ -5,8 +5,8 @@
 // story in the whitepaper".
 //
 // Three things live here:
-//   the figures   tripRow / greyReason / kpis: an area's riders, share on a crowded bus, crowded minutes, extra wait
-//                 and time on Muni, from site/data/muni-crowded-commutes.json, null where the map greys it. A
+//   the figures   tripRow / greyReason / kpis: an area's riders, share on a crowded bus, crowded minutes, average
+//                 wait (the timetable's wait plus the excess wait) and time on Muni, from site/data/muni-crowded-commutes.json, null where the map greys it. A
 //                 district's number is this function's wherever it is printed.
 //   the panel     the hover panel (Bryan, 2026-12-08, on the crowding map: "Hovering should also show key lines and
 //                 bar charts that show the KPI for each metric"): the area's top lines by riders, counted out of the
@@ -55,62 +55,68 @@ export const tripShare = (x, group) => {
 };
 
 /** Why an area's figure is grey on a measure, or null when it carries a figure. A row is tripRow()'s [riders, share,
- * crowded minutes, excess wait, cover, bus minutes, ecover, routed]: grey with under `few` riders, with under `floor`
- * of them routed (on every measure), on the crowding measures with under `cover` of their ride minutes on a bus
- * stretch with a reading (so an area riding mostly trains is grey there), and on excess wait with under `cover` of
- * their boardings carrying an excess wait figure. The pages' scripts run this same function. */
+ * crowded minutes, average wait, cover, bus minutes, ecover, routed, excess wait]: grey with under `few` riders, with
+ * under `floor` of them routed (on every measure), on the crowding measures with under `cover` of their ride minutes on
+ * a bus stretch with a reading (so an area riding mostly trains is grey there), and on average wait with under `cover`
+ * of their boardings carrying a wait figure. "ewt", the measure's old name, reads as "wait" (Bryan, 2026-12-09:
+ * "Replace the excess wait one"). The pages' scripts run this same function. */
 export function greyReason(r, measure, few, cover, floor) {
-  var v = r[{ share: 1, crowd: 2, ewt: 3 }[measure]];
+  if (measure === "ewt") measure = "wait";
+  var v = r[{ share: 1, crowd: 2, wait: 3 }[measure]];
   if (!(r[0] >= few)) return "few";
   if (!(r[7] >= floor)) return "routed";
-  if (measure === "ewt" ? !(r[6] >= cover) : !(r[4] >= cover)) return measure === "ewt" ? "ewt" : "cover";
+  if (measure === "wait" ? !(r[6] >= cover) : !(r[4] >= cover)) return measure === "wait" ? "wait" : "cover";
   if (v == null) return "none";
   return null;
 }
 
 /** A neighborhood's, district's or the city's row for one group, as greyReason() reads it: [riders, share, crowded
- * minutes, excess wait, cover, bus minutes, ecover, routed], the minutes a rider's day there and back. */
+ * minutes, average wait, cover, bus minutes, ecover, routed, excess wait], the minutes a rider's day there and back.
+ * Average wait is each boarding's timetabled wait plus its excess wait (tools/muni/crowded-commutes.py, min[5]). */
 export function tripRow(x, g) {
   const m = g === "school" ? x.smin : x.min, s = tripShare(x, g);
-  return [g === "school" ? x.students || 0 : x.riders, s == null ? null : r3(s), m ? m[0] : null, m ? m[2] : null,
+  return [g === "school" ? x.students || 0 : x.riders, s == null ? null : r3(s), m ? m[0] : null, m && m[5] != null ? m[5] : null,
     (g === "school" ? x.scover : x.cover) ?? 0, m ? m[1] : null, (g === "school" ? x.secover : x.ecover) ?? 0,
-    (g === "school" ? x.srouted : x.routed) ?? 0];
+    (g === "school" ? x.srouted : x.routed) ?? 0, m ? m[2] : null];
 }
 
 /** The four measures the panel bars, in order. */
 export const KPIS = [
   { id: "share", label: "On a standing-room bus" },
   { id: "crowd", label: "Standing-room minutes, a day" },
-  { id: "ewt", label: "Extra wait, a day" },
+  { id: "wait", label: "Average wait, a day" },
   { id: "ride", label: "Time on Muni, a day" },
 ];
 
-/** An area's figures for one group: { n, share, crowd, ewt, ride, why }, each measure null where the maps grey it
- * (greyReason), its reason in why. Time on Muni needs only enough riders, routed. */
+/** An area's figures for one group: { n, share, crowd, wait, ewt, ride, why }, each measure null where the maps grey
+ * it (greyReason), its reason in why; ewt, the excess wait inside the average wait, goes with wait. Time on Muni needs
+ * only enough riders, routed. */
 export function kpis(x, group) {
   const r = tripRow(x, group);
   const why = (m) => greyReason(r, m, FEW, MIN_COVER, ROUTED_FLOOR);
   const rideWhy = why("ride");
-  const w = { share: why("share"), crowd: why("crowd"), ewt: why("ewt"), ride: rideWhy === "few" || rideWhy === "routed" ? rideWhy : null };
+  const w = { share: why("share"), crowd: why("crowd"), wait: why("wait"), ride: rideWhy === "few" || rideWhy === "routed" ? rideWhy : null };
   const m = group === "school" ? x.smin : x.min;
-  return { n: r[0], share: w.share ? null : r[1], crowd: w.crowd ? null : r[2], ewt: w.ewt ? null : r[3], ride: w.ride || !m ? null : m[3], why: w };
+  return { n: r[0], share: w.share ? null : r[1], crowd: w.crowd ? null : r[2], wait: w.wait ? null : r[3], ewt: w.wait ? null : r[8],
+    ride: w.ride || !m ? null : m[3], why: w };
 }
 
 /** "Outer Richmond" -> "hood-outer-richmond"; district 11 -> "district-11". */
 export const areaKey = (level, id) => `${level}-${String(id).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 
 /** The panel's data for the areas of the given levels ("hood", "district"), cut to what it prints: per area its name,
- * and per group [riders, share, crowded minutes, extra wait, time on Muni] and its top lines [[route, riders]]; the
- * city's figures; and each measure's bar scale (its highest value over every area shown). */
+ * and per group [riders, share, crowded minutes, average wait, time on Muni, excess wait] (excess wait the wait bar's
+ * small second figure) and its top lines [[route, riders]]; the city's figures; and each bar's scale (its highest
+ * value over every area shown). */
 export function panelData(levels = ["hood", "district"], D = crowdedCommutes(), F = riderFlows()) {
-  const row = (k) => [k.n, k.share, k.crowd, k.ewt, k.ride];
+  const row = (k) => [k.n, k.share, k.crowd, k.wait, k.ride, k.ewt];
   const areas = {}, max = { commute: [0, 0, 0, 0], school: [0, 0, 0, 0] };
   const add = (level, id, name, x) => {
     const a = { name };
     for (const g of ["commute", "school"]) {
       const k = kpis(x, g);
       a[g] = row(k);
-      a[g].slice(1).forEach((v, i) => { if (v != null && v > max[g][i]) max[g][i] = v; });
+      a[g].slice(1, 5).forEach((v, i) => { if (v != null && v > max[g][i]) max[g][i] = v; });
       const fl = (F.areas[level][String(id)] || {})[g];
       a[`${g}_lines`] = fl ? fl.lines.slice(0, 4) : [];
       a[`${g}_routed`] = fl ? fl.n : 0;
@@ -200,10 +206,11 @@ window.sfRiders = window.sfRiders || (function () {
   var colour = function (v) { if (v == null) return GREY; var k = 0; while (k < CUTS.length && v >= CUTS[k]) k++; return COLORS[k]; };
   function decode(f) { var co = [], x = 0, y = 0; for (var i = 0; i < f.length; i += 2) { x += f[i]; y += f[i + 1]; co.push([x / 1e5, y / 1e5]); } return co; }
   // a figure as the panel prints it
-  function val(i, v, n) {
+  // the wait bar carries the excess wait inside it as a small second figure (e)
+  function val(i, v, n, e) {
     if (v == null) return '<span class="rp-na">n/a</span>';
     if (i === 0) return "<b>" + fmt(v * n) + "</b> <small>" + Math.round(100 * v) + "%</small>";
-    return "<b>" + (Math.round(10 * v) / 10).toFixed(1) + "</b> <small>min</small>";
+    return "<b>" + (Math.round(10 * v) / 10).toFixed(1) + "</b> <small>min" + (KPIS[i].id === "wait" && e != null ? ", " + (Math.round(10 * e) / 10).toFixed(1) + " excess" : "") + "</small>";
   }
   var cityTxt = function (i, v) { return v == null ? "" : i === 0 ? Math.round(100 * v) + "%" : (Math.round(10 * v) / 10).toFixed(1) + " min"; };
   // the panel: the area's (or the city's) riders, top lines and a bar per measure with the city marked
@@ -220,7 +227,7 @@ window.sfRiders = window.sfRiders || (function () {
     h += '<div class="rp-bars">' + KPIS.map(function (k, i) {
       var v = r[i + 1], c = C[i + 1], m = mx[i] || 1;
       return '<span class="rp-l">' + k.label + '</span><span class="rp-t" data-k="' + k.id + '">' + (v == null ? "" : '<i class="rp-f" style="width:' + (100 * Math.min(1, v / m)).toFixed(1) + '%"></i>') +
-        (c == null ? "" : '<i class="rp-c" style="left:' + (100 * Math.min(1, c / m)).toFixed(1) + '%" title="All of SF: ' + cityTxt(i, c) + '"></i>') + '</span><span class="rp-v">' + val(i, v, r[0]) + "</span>";
+        (c == null ? "" : '<i class="rp-c" style="left:' + (100 * Math.min(1, c / m)).toFixed(1) + '%" title="All of SF: ' + cityTxt(i, c) + '"></i>') + '</span><span class="rp-v">' + val(i, v, r[0], r[5]) + "</span>";
     }).join("") + "</div>";
     h += '<p class="rp-foot">' + (a ? "The black tick on each bar is all of SF. " : "") + (opts.flow ? "" : opts.hint || "") + "</p>";
     if (opts.flow) {

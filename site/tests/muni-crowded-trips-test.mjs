@@ -36,7 +36,11 @@ const html = ct.crowdedTripsFigure(D);
 const groups = [...html.matchAll(/<div class="seg ([\w-]+)"/g)].map((m) => m[1]);
 check(groups.join() === "cct-group,cct-measure", `two controls, group and measure (got ${groups})`);
 check(/data-v="commute" aria-pressed="true">Commutes/.test(html) && /data-v="crowd" aria-pressed="true">Standing-room minutes<span class="lg"> a day/.test(html), "the map opens on Commutes and crowded minutes");
-check(ct.MEASURES.map((m) => m.id).join() === "share,crowd,ewt", "the measures are share, crowded minutes and excess wait");
+check(ct.MEASURES.map((m) => m.id).join() === "share,crowd,wait", "the measures are share, standing-room minutes and average wait");
+// Bryan, 2026-12-09: average wait per rider replaces excess wait on the measure switch, no new control
+check(/class="seg cct-measure"[^]*?data-v="wait" aria-pressed="false">Average wait<span class="lg"> a day/.test(html) && !/data-v="ewt"/.test(html), "the measure switch offers Average wait in place of Excess wait");
+check(ct.measureId("ewt") === "wait" && ct.measureId("crowd") === "crowd" && ct.CROWDED_TRIPS_SCRIPT.includes("S.measure = MID(S.measure)"), "a story step's old measure \"ewt\" shows the average wait");
+check(!ct.MEASURES.some((m) => /crowd(ed|ing)/i.test(m.label)), "no measure label says crowded or crowding");
 check(/Train, F and cable car minutes don't count toward standing room/.test(html), "the caption says rail minutes don't count toward standing room");
 check(/cable cars have none/.test(html), "the caption says cable cars carry no excess wait figure");
 check(/7:55 to 9:30 AM on school days on the way there/.test(html), "the caption names the morning window both groups read");
@@ -44,7 +48,8 @@ check(/7:55 to 9:30 AM on school days on the way there/.test(html), "the caption
 // the rows
 const bad = [];
 for (const h of T.hoods) for (const r of [h[2], h[3]]) {
-  if (r.length !== 8) bad.push(`${h[0]}: ${r.length} fields`);
+  if (r.length !== 9) bad.push(`${h[0]}: ${r.length} fields`);
+  if (r[3] != null && r[8] != null && r[3] < r[8]) bad.push(`${h[0]}: average wait ${r[3]} under excess ${r[8]}`);
   if (r[0] > 0 && !(r[7] >= 0 && r[7] <= 1)) bad.push(`${h[0]}: routed ${r[7]}`);
   if (r[1] != null && !(r[1] >= 0 && r[1] <= 1)) bad.push(`${h[0]}: share ${r[1]}`);
   if (r[2] != null && r[2] > r[5] + 0.1) bad.push(`${h[0]}: crowded ${r[2]} over bus ${r[5]}`);
@@ -56,19 +61,20 @@ check(D.windows.commute.there === D.windows.school.there, "commutes and school t
 
 // the grey rule (greyReason), the one the page's script runs
 const G = (r, m) => ct.greyReason(r, m, T.few, T.cover, T.routed);
-//            riders share crowd ewt cover bus ecover routed
-const base = [500, 0.4, 8, 3, 0.9, 20, 0.9, 0.7];
+//            riders share crowd wait cover bus ecover routed ewt
+const base = [500, 0.4, 8, 16, 0.9, 20, 0.9, 0.7, 3];
 const withAt = (i, v) => base.map((x, j) => (j === i ? v : x));
-check(["share", "crowd", "ewt"].every((m) => G(base, m) === null), "a well-covered neighborhood carries every measure");
-check(["share", "crowd", "ewt"].every((m) => G(withAt(7, 0.2), m) === "routed"), "a neighborhood with under 30% routed is grey on every measure");
-check(G(withAt(4, 0.3), "share") && G(withAt(4, 0.3), "crowd") && G(withAt(4, 0.3), "ewt") === null, "low crowding cover greys the crowding measures only");
-check(G(withAt(6, 0.3), "ewt") === "ewt" && G(withAt(6, 0.3), "share") === null && G(withAt(6, 0.3), "crowd") === null, "excess wait is greyed on its own cover (ecover)");
+check(["share", "crowd", "wait"].every((m) => G(base, m) === null), "a well-covered neighborhood carries every measure");
+check(["share", "crowd", "wait"].every((m) => G(withAt(7, 0.2), m) === "routed"), "a neighborhood with under 30% routed is grey on every measure");
+check(G(withAt(4, 0.3), "share") && G(withAt(4, 0.3), "crowd") && G(withAt(4, 0.3), "wait") === null, "low crowding cover greys the crowding measures only");
+check(G(withAt(6, 0.3), "wait") === "wait" && G(withAt(6, 0.3), "share") === null && G(withAt(6, 0.3), "crowd") === null, "average wait is greyed on its own cover (ecover)");
+check(G(withAt(6, 0.3), "ewt") === "wait" && G(base, "ewt") === null, "the old measure name greys as the average wait does");
 check(ct.CROWDED_TRIPS_SCRIPT.includes(ct.greyReason.toString()), "the page's script greys bubbles with the same function");
 const railHeavy = D.hoods.filter((h) => h.riders >= 100 && h.rail > 0.5);
 const T2 = new Map(T.hoods.map((h) => [h[0], h]));
 check(railHeavy.length > 0 && railHeavy.every((h) => G(T2.get(h.name)[2], "share") && G(T2.get(h.name)[2], "crowd")), `neighborhoods riding mostly rail are grey on share and crowded minutes (${railHeavy.map((h) => h.name).join(", ")})`);
 const unrouted = D.hoods.filter((h) => h.riders >= 100 && h.routed < T.routed);
-check(unrouted.length > 0 && unrouted.every((h) => ["share", "crowd", "ewt"].every((m) => G(T2.get(h.name)[2], m) === "routed")), `neighborhoods under the routed floor are grey everywhere (${unrouted.map((h) => h.name).join(", ")})`);
+check(unrouted.length > 0 && unrouted.every((h) => ["share", "crowd", "wait"].every((m) => G(T2.get(h.name)[2], m) === "routed")), `neighborhoods under the routed floor are grey everywhere (${unrouted.map((h) => h.name).join(", ")})`);
 const ccm = await import("../src/muni-crowded-commutes.mjs");
 check(/"routed":0\.3/.test(ccm.crowdedCommutesMap(D)) && /D\.routed/.test(ccm.CROWDED_COMMUTES_SCRIPT), "the dashboard's crowded commutes map greys on the routed floor too");
 
@@ -142,7 +148,7 @@ check(!!block, "the fixture has a crowding story");
 const steps = parseSteps(block[1], "crowding-part-1-story.mdx");
 const LAYERS = ["areas", "dest", "lines"], KEYS = new Set(["layer", "group", "measure", "metric", "district", "camera", "box"]);
 const okState = (s) => Object.keys(s).every((k) => KEYS.has(k)) && LAYERS.includes(s.layer || "areas") &&
-  (!s.measure || ct.MEASURES.some((m) => m.id === s.measure)) && (!s.group || ct.GROUPS.some((g) => g.id === s.group)) &&
+  (!s.measure || ct.MEASURES.some((m) => m.id === ct.measureId(s.measure))) && (!s.group || ct.GROUPS.some((g) => g.id === s.group)) &&
   (!s.metric || ["crowd", "ewt"].includes(s.metric)) && (s.layer === "areas" || T.districts[String(s.district)]);
 check(steps.every((s) => okState(s.state)), "every step's state is one the map reads");
 check(steps.every((s) => s.state.box && s.state.box !== "middle-left"), "every step puts its words box in a corner (Bryan: \"put these boxes up top, or move them around\")");

@@ -1,6 +1,8 @@
 // "Who rides crowded buses": one neighborhood map of transit commuters' and SFUSD high schoolers' Muni trips, with two
 // controls, Commutes or School trips, and a measure: the share of their rush-hour trips on a crowded bus, the minutes a
-// day they spend on crowded buses, or the minutes a day they wait longer than the timetable promises. Bryan, by voice,
+// day they spend on crowded buses, or the minutes a day they wait for Muni (the timetable's wait plus the excess wait;
+// Bryan, 2026-12-09, by voice: "plot in the story and dashboard average wait time per rider (expected wait plus excess
+// wait)", then "Replace the excess wait one"). Bryan, by voice,
 // 2026-12-07: "update our chart that shows percentage of people that experience a crowded ride on commutes ... to be
 // able to show either commutes or school trips, and be able to show either percent of people that experience crowded
 // ride and the average number of minutes that they're on a crowded ride", and then "another map that shows excess
@@ -15,7 +17,8 @@
 //   areas   the neighborhoods, the explorable map's only layer
 //
 // A step's state, each key optional and laid over DEFAULT_STATE (so scrolling back up lands on the same map):
-//   layer "areas" | "dest" | "lines";  group "commute" | "school";  measure "share" | "crowd" | "ewt";
+//   layer "areas" | "dest" | "lines";  group "commute" | "school";  measure "share" | "crowd" | "wait" ("ewt", the
+//   measure's old name, shows "wait");
 //   metric "crowd" | "ewt" (the lines' colour);  district 1 to 11;  camera {"bounds": [[w, s], [e, n]]}
 //
 // The data is site/data/muni-crowded-commutes.json (tools/muni/crowded-commutes.py says how each figure is made) and,
@@ -45,8 +48,10 @@ export const GROUPS = [
 export const MEASURES = [
   { id: "share", label: "Share on a standing-room bus", short: "Share", cuts: [0.2, 0.3, 0.4, 0.5, 0.6], unit: "%" },
   { id: "crowd", label: "Standing-room minutes a day", short: "Standing-room minutes", cuts: [3, 6, 10, 15, 20], unit: "min" },
-  { id: "ewt", label: "Excess wait a day", short: "Excess wait", cuts: [2.5, 3, 3.5, 4, 4.5], unit: "min" },
+  { id: "wait", label: "Average wait a day", short: "Average wait", cuts: [12, 15, 18, 21, 24], unit: "min" },
 ];
+/** A measure name a story step or an address may carry, as the page reads it: the old "ewt" is the average wait. */
+export const measureId = (m) => (m === "ewt" ? "wait" : m);
 export const DEFAULT_STATE = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", district: null, flow: null };
 /** A district's key lines on the map: those carrying at least this share of its riders' morning ride minutes, at most KEY_MAX. */
 export const KEY_SHARE = 0.03;
@@ -196,6 +201,8 @@ export function figures(D = crowdedCommutes(), P = peak()) {
     out[`city_${g}_crowd_min`] = m[0];
     out[`city_${g}_bus_min`] = m[1];
     out[`city_${g}_ewt_min`] = m[2];
+    out[`city_${g}_wait_min`] = m[5];
+    out[`city_${g}_sched_wait_min`] = m[4];
   }
   for (const d of D.districts) {
     const k = `d${d.id}`;
@@ -203,6 +210,7 @@ export function figures(D = crowdedCommutes(), P = peak()) {
     out[`${k}_share_pc`] = pc(tripShare(d, "commute"));
     out[`${k}_crowd_min`] = d.min[0];
     out[`${k}_ewt_min`] = d.min[2];
+    out[`${k}_wait_min`] = d.min[5];
     d.dest.slice(0, 3).forEach(([h, n], i) => { out[`${k}_dest${i + 1}`] = h; out[`${k}_dest${i + 1}_n`] = n; });
     out[`${k}_line1`] = d.lines[0][0];
     out[`${k}_line1_pc`] = pc(d.lines[0][1]);
@@ -212,6 +220,7 @@ export function figures(D = crowdedCommutes(), P = peak()) {
     const k = h.name.toLowerCase().replace(/[^a-z]+/g, "_").replace(/^_|_$/g, "");
     out[`${k}_crowd_min`] = h.min[0];
     out[`${k}_ewt_min`] = h.min[2];
+    out[`${k}_wait_min`] = h.min[5];
     out[`${k}_share_pc`] = pc(tripShare(h, "commute"));
     if (h.smin) out[`${k}_school_crowd_min`] = h.smin[0];
   }
@@ -229,7 +238,9 @@ export function figures(D = crowdedCommutes(), P = peak()) {
   const shownOn = (g, m) => T.hoods.filter((h) => !greyReason(h[g === "school" ? 3 : 2], m, FEW, MIN_COVER, ROUTED_FLOOR));
   out.hoods_over_20_crowd_min = shownOn("commute", "crowd").filter((h) => h[2][2] > 20).length;
   out.hoods_shown = shownOn("commute", "crowd").length;
-  out.ewt_top = shownOn("commute", "ewt").sort((a, b) => b[2][3] - a[2][3]).map((h) => [h[0], h[2][3]]);
+  out.ewt_top = shownOn("commute", "wait").sort((a, b) => b[2][8] - a[2][8]).map((h) => [h[0], h[2][8]]);
+  out.wait_top = shownOn("commute", "wait").sort((a, b) => b[2][3] - a[2][3]).map((h) => [h[0], h[2][3]]);
+  out.school_wait_top = shownOn("school", "wait").sort((a, b) => b[3][3] - a[3][3]).map((h) => [h[0], h[3][3]]);
   out.school_crowd_top = shownOn("school", "crowd").sort((a, b) => b[3][2] - a[3][2]).map((h) => [h[0], h[3][2]]);
   out.share_shown = shownOn("commute", "share").map((h) => h[0]);
   // who the figures cover: commutes routed where Muni is within this many times the drive, high school trips within
@@ -264,7 +275,7 @@ export function crowdedTripsFigure(D = crowdedCommutes()) {
 <div class="cct-map glmap" role="img" aria-label="Map of San Francisco's neighborhoods: a bubble for each, sized by its transit riders and shaded by how much of their Muni riding is at standing room or how late it is. Hover a bubble for its riders' figures; click it for their trips along the lines."></div>
 </div>
 ${panelSlot("cct-panel")}
-<figcaption class="key-line cct-cap">We route each trip on Muni (<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA's schedule</a>, Conveyal R5), leaving at 8 AM, and take the trip home on the same lines. A bus counts as standing room when it reads standing room only or fuller in <a href="https://511.org/open-data/transit">511 readings</a> from ${days}: 7:55 to 9:30 AM on school days on the way there, and 4 to 7 PM on weekdays (commutes) or the afternoon bell (school trips) on the way home. Train, F and cable car minutes don't count toward standing room, since they send no occupancy readings. Excess wait is how much longer riders wait than the timetable promises, by line and hour, ${D.ewt.months.replace("..", " to ")}; cable cars have none. Commuters are <a href="https://lehd.ces.census.gov/data/">Census LODES</a> SF-to-SF commutes times each tract's <a href="https://censusreporter.org/tables/B08301/">ACS transit share</a>, routed where Muni takes under ${D.cuts.commute} times the drive; students are SFUSD high schoolers by home ZIP whose Muni trip takes under ${D.cuts.school === 2 ? "twice" : D.cuts.school + " times"} the drive. Grey bubbles have too few riders, routed trips or readings for a figure (<a href="${BASE}/transportation/muni/about/#crowded-trips">About the data</a>).</figcaption>
+<figcaption class="key-line cct-cap">We route each trip on Muni (<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA's schedule</a>, Conveyal R5), leaving at 8 AM, and take the trip home on the same lines. A bus counts as standing room when it reads standing room only or fuller in <a href="https://511.org/open-data/transit">511 readings</a> from ${days}: 7:55 to 9:30 AM on school days on the way there, and 4 to 7 PM on weekdays (commutes) or the afternoon bell (school trips) on the way home. Train, F and cable car minutes don't count toward standing room, since they send no occupancy readings. Average wait is the timetable's wait at each boarding, by line and hour, plus how much longer riders waited than that, ${D.ewt.months.replace("..", " to ")}; cable cars have none. Commuters are <a href="https://lehd.ces.census.gov/data/">Census LODES</a> SF-to-SF commutes times each tract's <a href="https://censusreporter.org/tables/B08301/">ACS transit share</a>, routed where Muni takes under ${D.cuts.commute} times the drive; students are SFUSD high schoolers by home ZIP whose Muni trip takes under ${D.cuts.school === 2 ? "twice" : D.cuts.school + " times"} the drive. Grey bubbles have too few riders, routed trips or readings for a figure (<a href="${BASE}/transportation/muni/about/#crowded-trips">About the data</a>).</figcaption>
 <script type="application/json" id="cct-data">${inlineJson(data)}</script>
 <script type="application/json" id="cct-panel-data">${inlineJson(panelData(["hood", "district"], D))}</script>
 </figure>`;
@@ -322,13 +333,13 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
   var bin = function (v, cuts) { var k = 0; while (k < cuts.length && v >= cuts[k]) k++; return k; };
-  var COL = { share: 1, crowd: 2, ewt: 3 };
+  var COL = { share: 1, crowd: 2, wait: 3 };
   // a grey bubble's popup says why (greyReason)
   var WHY = {
     few: function () { return "Too few riders for a figure."; },
     routed: function (p) { return "Only " + Math.round(100 * p.routed) + "% of them have a Muni trip within " + (S.group === "school" ? "twice" : D.cuts.commute + " times") + " the drive's time, the trips we route, so no figure."; },
     cover: function () { return "Most of their riding is on trains or lines with too few occupancy readings, so no standing room figure."; },
-    ewt: function () { return "Too few of their boardings have an excess wait figure."; },
+    wait: function () { return "Too few of their boardings have a wait figure."; },
     none: function () { return "No figure."; },
   };
   ${greyReason.toString()}
@@ -338,7 +349,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   var said = function (m, v, who) {
     return m === "share" ? Math.round(100 * v) + "% of " + who + "' rush-hour trips ride a bus at standing room or fuller"
       : m === "crowd" ? who.charAt(0).toUpperCase() + who.slice(1) + " spend " + show(m, v) + " minutes a day on standing-room buses"
-      : who.charAt(0).toUpperCase() + who.slice(1) + " wait " + show(m, v) + " minutes a day longer than the timetable promises";
+      : who.charAt(0).toUpperCase() + who.slice(1) + " wait " + show(m, v) + " minutes a day for Muni, there and back";
   };
   function areaFeatures() {
     var gi = S.group === "school" ? 3 : 2, cuts = MS[S.measure].cuts;
@@ -544,8 +555,10 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
     }); });
   }
   function go() { return loaded || (loaded = lib().then(draw, function () { el.textContent = "The map didn't load."; })); }
+  var MID = ${measureId.toString()};
   function setState(st, opts) {
     S = Object.assign({}, DEF, st || {});
+    S.measure = MID(S.measure);
     if (S.flow && !PD.areas[S.flow]) S.flow = null;
     if (!MS[S.measure]) S.measure = DEF.measure;
     if (!GS[S.group]) S.group = DEF.group;
@@ -582,7 +595,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   // the explorable map: its two controls, the choice kept in the address
   var q = new URLSearchParams(location.search);
   S.group = GS[q.get("group")] ? q.get("group") : DEF.group;
-  S.measure = MS[q.get("measure")] ? q.get("measure") : DEF.measure;
+  S.measure = MS[MID(q.get("measure"))] ? MID(q.get("measure")) : DEF.measure;
   apply({});
   function push() {
     var u = new URLSearchParams(location.search);

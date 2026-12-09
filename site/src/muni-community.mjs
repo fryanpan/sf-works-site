@@ -67,13 +67,14 @@ export function hardestSchool(rows = access()) {
   return SCHOOL_KINDS.reduce((a, b) => (pc(...c[b[0]]) < pc(...c[a[0]]) ? b : a));
 }
 
-// ---- Riders' crowding, extra wait and time on Muni ----------------------------------------------------------------
+// ---- Riders' crowding, average wait and time on Muni ----------------------------------------------------------------
 
 /**
  * Per group ("commute" or "school"), the city and each district: riders, those on a crowded bus (the share there and
- * back, as Who Rides Crowded Buses prints it, times riders), excess wait and Muni ride minutes a day there and back.
- * A figure is null, with its reason, where that map would grey it: under FEW riders or ROUTED_FLOOR routed on every
- * measure, under MIN_COVER of ride minutes on read buses for crowding, under MIN_COVER of boardings for excess wait.
+ * back, as Who Rides Crowded Buses prints it, times riders), average wait (the timetable's wait plus the excess wait,
+ * with the excess wait beside it) and Muni ride minutes a day there and back. A figure is null, with its reason, where
+ * that map would grey it: under FEW riders or ROUTED_FLOOR routed on every measure, under MIN_COVER of ride minutes on
+ * read buses for crowding, under MIN_COVER of boardings for the wait.
  */
 export function riders(group, D = crowdedCommutes(), level = "district") {
   // one definition with the crowding map and its hover panel (src/muni-riders.mjs kpis)
@@ -82,7 +83,7 @@ export function riders(group, D = crowdedCommutes(), level = "district") {
     return {
       label, bold, id, n: k.n,
       crowded: k.share == null ? null : Math.round(k.n * k.share), share: k.share, crowdedWhy: k.why.share,
-      ewt: k.ewt, ewtWhy: k.why.ewt,
+      wait: k.wait, ewt: k.ewt, waitWhy: k.why.wait,
       ride: k.ride,
       // the share of their ride minutes on rail and cable car, which 511 sends no crowding readings for (railStar)
       rail: (group === "school" ? x.srail : x.rail) ?? null,
@@ -95,11 +96,12 @@ export function riders(group, D = crowdedCommutes(), level = "district") {
   return [one("All of SF", D.city, true), ...units];
 }
 
-/** The heading's claim: the district whose riders most often ride a standing-room bus, and the one that waits longest. */
+/** The heading's claim: the district whose riders most often ride a standing-room bus, and the one that waits longest
+ * (average wait, the timetable's plus the excess). */
 export function ridersHead(rows, who) {
   const ds = rows.slice(1);
   const top = (k) => ds.filter((r) => r[k] != null).reduce((a, b) => (b[k] / (k === "crowded" ? b.n : 1) > a[k] / (k === "crowded" ? a.n : 1) ? b : a));
-  const a = top("crowded"), b = top("ewt");
+  const a = top("crowded"), b = top("wait");
   return a === b ? `${a.label} ${who} most often ride a standing-room bus and wait longest`
     : `${a.label} ${who} most often ride a standing-room bus; ${b.label}${/s$/.test(b.label) ? "'" : "'s"} wait longest`;
 }
@@ -156,7 +158,7 @@ export function columns(rows, cols, W, { label = "" } = {}) {
 const DATA_DIR = nodePath.join(nodePath.dirname(fileURLToPath(import.meta.url)), "..", "data");
 /** Each map its own single-hue sequential ramp, pale to dark, so lightness carries the order under every colour-vision
  * type and the three measures don't read as one scale (Bryan, 2026-12-08: "Please use different color scales for each
- * small multiples map to avoid confusion"): blues for crowding, teals (--seq-3's hue) for extra wait, sand to brown
+ * small multiples map to avoid confusion"): blues for crowding, teals (--seq-3's hue) for average wait, sand to brown
  * (--seq-2, --seq-1) for time on Muni. Every measure here is worse when higher. */
 export const RAMPS = [
   ["#e8eef9", "#a9bfe6", "#5f86cf", "#2a4f99"],
@@ -415,7 +417,7 @@ export const minutesCol = (title, v, none = () => "No figure") => ({
 });
 
 /** Why a district's riders figure is missing, in five words or fewer. */
-export const whyNone = (why) => ({ few: "Too few riders", routed: "Too few routed trips", cover: "Mostly on trains", ewt: "Too few wait records" }[why] || "No figure");
+export const whyNone = (why) => ({ few: "Too few riders", routed: "Too few routed trips", cover: "Mostly on trains", wait: "Too few wait records", ewt: "Too few wait records" }[why] || "No figure");
 
 export const COMMUNITY_CSS = `${RIDERS_CSS}<style>
 .mc-rider { margin: 4px 0 10px; }

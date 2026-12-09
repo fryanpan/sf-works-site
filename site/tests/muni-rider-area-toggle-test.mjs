@@ -78,7 +78,7 @@ for (const [bi, g] of [[0, "commute"], [1, "school"]]) {
   const rows = C.riders(g, D, "hood");
   assert.equal(rows.length, 42, `${g}: the city and 41 neighborhoods`);
   const maps = unit(blocks[bi], "hood").split('<div class="mc-map">').slice(1);
-  const measures = [["share", 0], ["ewt", 1], ["ride", 2]];
+  const measures = [["share", 0], ["wait", 1], ["ride", 2]];
   for (const [k, mi] of measures) {
     const want = D.hoods.filter((h) => kpis(h, g)[k] == null).map((h) => areaKey("hood", h.name).slice(5)).sort();
     const got = [...maps[mi].matchAll(/<text[^>]*data-d="([^"]+)"[^>]*>n\/a</g)].map((x) => x[1]).sort();

@@ -30,7 +30,10 @@ for (const g of ["commute", "school"]) {
   for (const r of riders(g).slice(1)) {
     const id = r.label.replace("District ", ""), p = P.areas[`district-${id}`][g];
     const crowded = p[1] == null ? null : Math.round(p[0] * p[1]);
-    if (r.n !== p[0] || r.crowded !== crowded || r.ewt !== p[3] || r.ride !== p[4]) bad.push(`${id}: page ${[r.n, r.crowded, r.ewt, r.ride]} panel ${[p[0], crowded, p[3], p[4]]}`);
+    if (r.n !== p[0] || r.crowded !== crowded || r.wait !== p[3] || r.ride !== p[4] || r.ewt !== p[5]) bad.push(`${id}: page ${[r.n, r.crowded, r.wait, r.ride, r.ewt]} panel ${[p[0], crowded, p[3], p[4], p[5]]}`);
+    // the average wait is the timetable's wait plus the excess wait, never under the excess (Bryan, 2026-12-09)
+    const m = g === "school" ? D.districts.find((d) => d.id === id).smin : D.districts.find((d) => d.id === id).min;
+    if (p[3] != null && (Math.abs(p[3] - m[4] - p[5]) > 0.11 || p[3] < p[5])) bad.push(`${id}: wait ${p[3]} is not scheduled ${m[4]} + excess ${p[5]}`);
     if (g === "commute" && p[2] != null && (F[`d${id}_crowd_min`] !== p[2] || F[`d${id}_n`] !== p[0])) bad.push(`${id}: story ${F[`d${id}_crowd_min`]} panel ${p[2]}`);
   }
   check(!bad.length, `${g}: every district's figures match on the overview page, the panel and the story ${bad.join("; ")}`);
@@ -64,6 +67,11 @@ win.sfRiders.panel(el, P, "district-11", "commute", {});
 const routed = P.areas["district-11"].commute_routed.toLocaleString("en-US");
 const linesP = (el.innerHTML.match(/<p class="rp-lines">.*?<\/p>/) || [""])[0];
 check(linesP.includes(`of the ${routed} riders we route`), `District 11's hover panel says its top lines count the ${routed} riders we route (${linesP.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")})`);
+// Bryan, 2026-12-09: the wait bar is the average wait, with the excess wait inside it as a small second figure
+const pw = P.areas["district-11"].commute, wv = (el.innerHTML.match(/data-k="wait"[^]*?<span class="rp-v">(.*?)<\/span>/) || [])[1] || "";
+check(!/Extra wait/.test(el.innerHTML) && /Average wait, a day/.test(el.innerHTML) && wv.includes(`<b>${pw[3].toFixed(1)}</b>`) && wv.includes(`${pw[5].toFixed(1)} excess`),
+  `District 11's panel bars the average wait with the excess beside it (${wv.replace(/<[^>]+>/g, "")})`);
+check((el.innerHTML.match(/class="rp-t"/g) || []).length === 4, "the panel keeps four bars, none for excess wait on its own");
 win.sfRiders.panel(el, P, "district-11", "commute", { flow: d11.commute });
 check(/no occupancy readings \(trains, F, cable cars, some bus stretches\)/.test(el.innerHTML), "the flow's grey legend says no crowding readings, some bus stretches among them");
 check((el.innerHTML.match(new RegExp(routed.replace(",", ","), "g")) || []).length === 1, `the open flow's panel prints the ${routed} riders we route once`);

@@ -340,7 +340,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   <h2>Intersections</h2>
   <p>Walking: each intersection gets a letter grade from A (calmest) to F. Every crossing takes the pedestrian score of the <a href="https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf" target="_blank" rel="noopener">2010 Highway Capacity Manual</a>, fitted to US walkers' ratings of filmed crossings, on one scale whatever the crossing's control, so an A at a signal, an A at a stop sign and an A with no control mean the same. The walking grade hasn't yet been tested against where people are injured or the places residents flag.</p>
   <p>Biking has no intersection score: an intersection adds waiting time to a bike trip on the <a href="/transportation/convenience-map/">Convenience Map</a> instead. Walking trips there count by time alone too; the walking grades on this map don't change them.</p>
-  <p>An intersection's grade is the worst crossing a walk has to make there, going the easier way round the corner. A selected intersection shows one grade for each street crossed: a bar across that street. The score adds up the crossed street's lanes, its traffic times its speed, the cars turning across the crosswalk and the wait to cross, and is graded on the manual's own thresholds. Only the wait changes with the control. At a signal it's the wait for the walk light, and the crossing also takes points for residents 65 and over too slow to finish in the walk time, more on a wider street. An all-way stop has no wait. Anywhere else it's the manual's average wait for a gap in traffic long enough to cross at 3.5 feet a second, which grows fast on a busy street (the formula is in <a href="https://onlinepubs.trb.org/onlinepubs/nchrp/nchrp_rpt_562.pdf" target="_blank" rel="noopener">NCHRP Report 562</a>, pages 68 and 69). We assume no driver yields, since SF has no counts of drivers yielding, so it's the long end of the wait. That wait also gets its own grade on the manual's scale for walkers at a two-way stop (A up to 5 seconds, B to 10, C to 20, D to 30, E to 45, F over 45, as <a href="https://mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/road-and-traffic-engineering/traffic-management/pedestrian-and-cycling-facilities/application-and-technical-guidelines-for-pedestrian-crossing-facilities.pdf" target="_blank" rel="noopener">Main Roads Western Australia</a> prints it from the 2010 manual, page 19), and the crossing takes the worse of that grade and its score's. Traffic is the crossed street's two-way traffic in an average hour of the time of day picked; a street with no traffic figure takes the typical traffic for its kind and lanes. Intersections with no grade appear only once you zoom in.</p>
+  <p>An intersection's grade is the worst crossing a walk has to make there, going the easier way round the corner. A selected intersection shows one grade for each street crossed: a bar across that street. The score adds up the crossed street's lanes, its traffic times its speed, the cars turning across the crosswalk and the wait to cross, and is graded on the manual's own thresholds. Only the wait changes with the control. At a signal, or a beacon that turns red for drivers while people cross, it's the wait for the walk light, and the crossing also takes points for residents 65 and over too slow to finish in the walk time, more on a wider street. Crossing a street whose drivers face a stop sign has no wait. Anywhere else it's the manual's average wait for a gap in traffic long enough to cross at 3.5 feet a second, which grows fast on a busy street (the formula is in <a href="https://onlinepubs.trb.org/onlinepubs/nchrp/nchrp_rpt_562.pdf" target="_blank" rel="noopener">NCHRP Report 562</a>, pages 68 and 69). We assume no driver yields, since SF has no counts of drivers yielding, so it's the long end of the wait. That wait also gets its own grade on the manual's scale for walkers at a two-way stop (A up to 5 seconds, B to 10, C to 20, D to 30, E to 45, F over 45, as <a href="https://mainroads.wa.gov.au/globalassets/technical-commercial/technical-library/road-and-traffic-engineering/traffic-management/pedestrian-and-cycling-facilities/application-and-technical-guidelines-for-pedestrian-crossing-facilities.pdf" target="_blank" rel="noopener">Main Roads Western Australia</a> prints it from the 2010 manual, page 19), and the crossing takes the worse of that grade and its score's. At a flashing beacon more drivers yield, so we don't grade that wait there and the crossing takes its score's grade. Traffic is the crossed street's two-way traffic in an average hour of the time of day picked; a street with no traffic figure takes the typical traffic for its kind and lanes. Intersections with no grade appear only once you zoom in.</p>
   <p>Opening a crossing in the panel shows where its grade comes from: each input's points, which add up to the crossing's score, and the grade's band. A lower score is calmer: A up to 2.00, B 2.00 to 2.75, C to 3.50, D to 4.25, E to 5.00, F above. Turning cars are estimated, since SF publishes no turn counts, and the wait for the walk signal assumes a 66 second cycle, the average of six SF signals we timed. The manual's score has no term for a marked crosswalk, so marking doesn't change a grade.</p>
   <p>The older walkers' points are an estimate. SF publishes no signal timings, so a crossing's walk time is the one we timed there if it's one of the six we timed, and otherwise the middle of those six, 32 seconds (longer on a street wide enough that SFMTA's minimum is longer). Walking speeds for people 65 and over come from a <a href="https://www.sciencedaily.com/releases/2012/06/120614082712.htm" target="_blank" rel="noopener">2012 study</a>. Those too slow to finish count as grading the crossing F, weighted by the share of people living within a quarter mile (a 5-minute walk) who are 65 or over, from the <a href="https://data.census.gov/table?id=DECENNIALDHC2020.P12&g=050XX00US06075" target="_blank" rel="noopener">2020 census</a> by block group. Where nobody lives that close, we use SF's 16%. That's a share of residents, since no count says how many people crossing are older. A signal crossing's Older residents row in the panel gives that share and how many in 100 of them can't finish there.</p>
   <p>At a corner on a street with no traffic count, a grade near a band's edge rests on an estimated traffic volume, so it can shift with the time of day picked.</p>
@@ -1731,7 +1731,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     if (!x) x = [sid0, null, null, 0];
     var f = x[3] || {}, ctl = S.s[x[0]], n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); }, L = [];
     var allWay = f.corner_control === "all_way" || (ctl === "stop" && st === "stop");
-    L.push(["Control", ctl === "signal" ? "Signal" : allWay ? "All-way stop" : ctl === "stop" || f.corner_control === "side_stop" ? "Stop sign" : "None"]);
+    L.push(["Control", ctl === "signal" ? "Signal" : allWay ? "All-way stop" : ctl === "stop" || f.corner_control === "side_stop" ? "Stop sign" : f.corner_control === "beacon" ? "Flashing beacon" : "None"]);
     var model = f.terms ? f.terms.model : f.model;
     if (model) L.push(["Graded on", MODEL[model] || model]);
     if (f.terms) return L;   // the inputs print once, in gradeTerms()'s points table
@@ -1756,7 +1756,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var f = (x && x[3]) || {}, t = f.terms;
     if (!t) return "";
     var pt = function (v, plain) { var a = Math.abs(v).toFixed(2); return plain ? a : v >= 0.005 ? "+" + a : v <= -0.005 ? "\u2212" + a : "0.00"; };
-    var allWay = f.corner_control === "all_way", R = [];
+    // cars stop across an all-way stop and across the stopped street of a two-way stop: no wait, no seniors' term
+    var allWay = f.corner_control === "all_way" || f.corner_control === "side_stop", R = [];
     t.pts.forEach(function (q) {
       var k = q[0], v = q[2], lab, val;
       if (k === "base") { lab = "Base"; val = ""; }
@@ -1767,7 +1768,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       // with no signal or all-way stop, the HCM's mean wait for a gap in traffic (lib/signal_comfort.py, 7), which
       // grows without bound on a busy street
       // and its own grade on the HCM's two-way stop wait bands (lib/walk_comfort.py, THE WAIT GRADE)
-      else if (k === "gap") { lab = "Wait for a gap"; val = (v > 600 ? "Over 10 min" : (v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + " s") + (t.wait_grade != null ? ", grade " + GRADES[t.wait_grade] : ""); }
+      // (gapWait(): a tenth of a second near a cutoff, so the printed wait sits on its grade's side)
+      else if (k === "gap") { lab = "Wait for a gap"; val = gapWait(v) + (t.wait_grade != null ? ", grade " + GRADES[t.wait_grade] : ""); }
       // the 65+ share prints here, on the row whose points it sets (reasons() stops before its own lines when terms
       // exist); "Estimated" goes in titles only (Bryan, 2026-12-09), so the panel says "about"
       else if (k === "older") { lab = "Older residents"; val = allWay || v[2] == null ? "\u2013" : fmt(v[1]) + " ft" + (v[2] != null ? " in " + v[2] + " s" : "") + olderShare(v[0], v[3], v[4]); }
@@ -1789,6 +1791,14 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       return "<span>" + esc(q[0]) + "</span><span class='pv'>" + esc(q[1]) + "</span><span class='pt'>" + esc(q[2]) + "</span>";
     }).join("") + "<span class='tot'>Score</span><span class='pv tot'>Grade " + esc(band) + "</span><span class='pt tot'>" + esc(num(t.score)) + "</span>" +
       (t.wait_grade != null && x[1] != null ? "<span class='tot'>Grade</span><span class='pv tot'>" + esc(GRADES[x[1]] + (t.wait_grade > g ? ", set by the wait" : t.wait_grade < g ? ", set by the score" : ", score and wait")) + "</span><span class='pt tot'></span>" : "") + "</div>";
+  }
+  // A wait for a gap, s, as the panel prints it: whole seconds, but a tenth under 10 s and within a second of a wait
+  // grade's cutoff (lib/walk_comfort.py WAIT_CUTS), where rounding could carry it across; the data rounds it up to a
+  // tenth (shown_wait()), so "45.1 s, grade F" never prints as "45 s, grade F"
+  function gapWait(v) {
+    if (v > 600) return "Over 10 min";
+    var near = [5, 10, 20, 30, 45].some(function (c) { return Math.abs(v - c) < 1; });
+    return (v < 10 ? Math.round(v * 10) / 10 : near ? Number(v).toFixed(1) : Math.round(v)) + " s";
   }
   // "; 24 in 100 residents nearby are 65+, about 18 in 100 of them can't finish", or "" when none can't: c the share of
   // 65+ walkers who can't finish, s the 65+ share of residents within a quarter mile (lib/signal_comfort.py, 3), src
@@ -1812,7 +1822,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     rows.forEach(function (r) { streets[S.s[r[0]]] = 1; streets[S.s[r[1]]] = 1; });
     var names = Object.keys(streets).filter(Boolean).sort().map(title);
     var w = c.walk[k];
-    var h = backBtn() + "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : "No signal") + "</p>";
+    var beacon = rows.some(function (r) { return r[5] && r[5][3] && r[5][3].corner_control === "beacon"; });
+    var h = backBtn() + "<h3>" + esc(names.join(" & ")) + "</h3><p class='meta'>" + (st === "signal" ? "Signal" : st === "stop" ? "All-way stop" : beacon ? "Flashing beacon" : "No signal") + "</p>";
     h += '<div class="big"><div style="border-color:' + gradeColor(w) + '"><b class="wgrade">' + esc(w == null ? "No grade" : GRADES[w]) + "</b><span>Walking grade</span></div></div>";
     if (w != null) h += "<p class='meta gloss'>" + esc(((D.meta.walk_grades || {}).gloss || [])[w] || "") + ".</p>";
     var why = c.why[k];

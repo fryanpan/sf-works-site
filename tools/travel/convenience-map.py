@@ -346,45 +346,14 @@ def low_stress_score(cnet, i):
     return cnet.expected_share(f, (i,))
 
 
-# Signals at a complex intersection: DataSF ybh5-27n2 (data/muni-ewt/lever/signals.json, May 2024) gives one point and
-# up to four street names per signal, and calm-inputs.json's signal_nodes marks only one corner of each, so the other
-# corners of the same signalized junction read as uncontrolled (Hayes St & Larkin St at the 9th/Hayes/Larkin/Market
-# signal, scored 3%; JFK Dr & Kezar Dr, whose signal the layer files as Kezar "midblock"). A corner within
-# SIGNAL_COMPLEX_FT of a signal's point where two or more of its streets are two of the signal's named streets is
-# taken as signalized too.
-SIGNAL_COMPLEX_FT = 250
-SIGNALS = ROOT / "data/muni-ewt/lever/signals.json"
-_SUFFIX = re.compile(r"\b(ST|AVE|AV|DR|BLVD|WAY|HWY|HIGHWAY|PL|TER|RD|LN|CT|CIR|PARK)\b")
-
-
-def _street_key(s):
-    s = (s or "").upper().replace("BAYSHORE", "BAY SHORE").replace("THE ", "")
-    return re.sub(r"\s+", " ", _SUFFIX.sub("", s)).strip()
-
-
+# Signals at a complex intersection: the other corners of a signalized junction read as signalized too
+# (lib/signal_sets.py, SIGNAL COMPLEXES; the Comfort Map reads the same rule).
 def complex_signal_nodes(S, have):
-    """The corners complex_signal rules signalized that aren't in have (calm-inputs.json's signal_nodes)."""
-    import numpy as np
-    from scipy.spatial import cKDTree
+    """The corners lib/signal_sets.py's complex rule signalizes that aren't in have (calm-inputs.json's
+    signal_nodes)."""
+    from lib import signal_sets
     RT = paths.load("residents-travel.py", "residents_travel")
-    pts = RT.node_xy(S)
-    B = S["blocks"]
-    names = {}
-    for i in range(len(B["cnn"])):
-        if B["a"][i] != B["b"][i]:
-            for p in (B["a"][i], B["b"][i]):
-                names.setdefault(p, set()).add(_street_key(B["name"][i]))
-    xy = np.array([RT.fxy(*p) if p else (1e12, 1e12) for p in pts])
-    tree = cKDTree(xy)
-    out = set()
-    for r in read(SIGNALS):
-        if r.get("type") not in ("SIGNAL", "SIGNAL (CONTRACTOR MAINTAINED)") or not r.get("shape"):
-            continue
-        st = {_street_key(r.get(f)) for f in ("street1", "street2", "street3", "street4")} - {"", "MIDBLOCK"}
-        for q in tree.query_ball_point(RT.fxy(*r["shape"]["coordinates"]), SIGNAL_COMPLEX_FT):
-            if q not in have and len(names.get(q, set()) & st) >= 2:
-                out.add(int(q))
-    return out
+    return signal_sets.complex_signal_nodes(S["blocks"], RT.node_xy(S), have)
 
 
 # Each home and place joins the walk and bike network on its nearest block, at the nearest point on it, and goes along

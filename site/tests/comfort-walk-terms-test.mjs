@@ -51,19 +51,25 @@ for (const t of blocks.tiles) {
       assert.equal(terms.model, "signal", `corner ${node}: graded on the HCM`);
       const gapRow = terms.pts.some((q) => q[0] === "gap");
       assert.deepEqual(terms.pts.map((q) => q[0]), INPUTS[gapRow ? "gap" : "wait"], `corner ${node}: the HCM's inputs, in order`);
-      assert.equal(gapRow, f.corner_control === "uncontrolled" || f.corner_control === "side_stop",
+      // only a street whose cars don't stop waits for a gap (Fable review of t-nmBcy8NB7Iyo, 2026-12-09: the stopped
+      // approach of a two-way stop took one)
+      assert.equal(gapRow, f.corner_control === "uncontrolled" || f.corner_control === "beacon",
         `corner ${node}: a ${f.corner_control} crossing ${gapRow ? "waits for a gap" : "has the signal or stop wait"}`);
+      // the row's traffic is the traffic its grade was read on (27 rows once showed another)
+      const tr = terms.pts.find((q) => q[0] === "traffic");
+      assert.equal(r[3], tr[2][0], `corner ${node}: the row's ${r[3]} an hour is the grade's ${tr[2][0]}`);
       const sum = terms.pts.reduce((a, q) => a + q[1], 0);
       assert.ok(Math.abs(sum - terms.score) <= 0.01, `corner ${node}: points add to the score (${sum.toFixed(3)} vs ${terms.score})`);
       const g = band(terms.score, terms.model), cuts = models[terms.model].cuts;
       const edge = Math.min(...cuts.map((c) => Math.abs(c - terms.score))) < 0.01 ? 1 : 0;
       // a crossing that waits for a gap also takes the HCM's grade for that wait, and grades at the worse of the two
       // (Bryan, 2026-12-09, "Add HCM wait grade"; lib/walk_comfort.py, THE WAIT GRADE)
-      assert.equal(gapRow, terms.wait_grade != null, `corner ${node}: a ${f.corner_control} crossing ${gapRow ? "carries" : "has no"} a wait grade`);
-      if (gapRow) {
+      const waitGraded = f.corner_control === "uncontrolled";
+      assert.equal(waitGraded, terms.wait_grade != null, `corner ${node}: a ${f.corner_control} crossing ${waitGraded ? "carries" : "has no"} a wait grade`);
+      if (waitGraded) {
+        // the printed wait sits on its grade's side of every cutoff (48 rows once printed "45 s, grade F")
         const dp = terms.pts.find((q) => q[0] === "gap")[2];
-        const wEdge = WAIT_CUTS.some((c) => Math.abs(c - dp) <= 0.05);
-        assert.ok(Math.abs(waitBand(dp) - terms.wait_grade) <= (wEdge ? 1 : 0), `corner ${node}: a ${dp} s wait grades ${"ABCDEF"[terms.wait_grade]}`);
+        assert.equal(waitBand(dp), terms.wait_grade, `corner ${node}: a ${dp} s wait grades ${"ABCDEF"[terms.wait_grade]}`);
         assert.ok(Math.abs(g - terms.score_grade) <= edge, `corner ${node}: score ${terms.score} sits in grade ${"ABCDEF"[terms.score_grade]}'s band`);
         assert.equal(x[1], Math.max(terms.score_grade, terms.wait_grade), `corner ${node}: the worse of the score's and the wait's grade`);
       } else {
@@ -92,7 +98,9 @@ const ctx = {
 vm.createContext(ctx);
 const mo = tpl.match(/  function olderShare\(c, s, src\) \{[\s\S]*?\n  \}\n/);
 assert.ok(mo, "the template has olderShare()");
-vm.runInContext(mo[0] + m[0] + "\nthis.gradeTerms = gradeTerms;", ctx);
+const mg = tpl.match(/  function gapWait\(v\) \{[\s\S]*?\n  \}\n/);
+assert.ok(mg, "the template has gapWait()");
+vm.runInContext(mo[0] + mg[0] + m[0] + "\nthis.gradeTerms = gradeTerms;\nthis.gapWait = gapWait;", ctx);
 const rowsOf = (html) => [...html.matchAll(/<span>([^<]*)<\/span><span class='pv'>([^<]*)<\/span><span class='pt'>([^<]*)<\/span>/g)].map((q) => q.slice(1));
 
 // a signal crossing: Broadway crossed at Stockton St, as lib/walk_comfort.py scores it
@@ -147,6 +155,24 @@ assert.equal(rowsOf(ctx.gradeTerms(["none", 0, 0.4, { corner_control: "uncontrol
 assert.equal(rowsOf(ctx.gradeTerms(["none", 5, 900, { corner_control: "uncontrolled", terms: { model: "signal", score: 5.6, pts: [["gap", 0.27, 900]] } }], []))[0][1], "Over 10 min");
 assert.equal(rowsOf(ctx.gradeTerms(["none", 5, 900, { corner_control: "uncontrolled", terms: { model: "signal", score: 3.6, score_grade: 3, wait_grade: 5, pts: [["gap", 0.27, 900]] } }], []))[0][1], "Over 10 min, grade F");
 assert.ok(!/Danish|Jensen/.test(tpl.slice(tpl.indexOf("function gradeTerms"), tpl.indexOf("function olderShare"))), "no Jensen grade in the panel");
+
+// a wait just over a cutoff prints on its grade's side: a tenth of a second within a second of a cutoff
+const edge = JSON.parse(JSON.stringify(gap));
+edge[1] = 5; edge[3].terms.wait_grade = 5; edge[3].terms.pts[4] = ["gap", 0.153, 45.1];
+assert.equal(rowsOf(ctx.gradeTerms(edge, ["", "", 2, 600, 25]))[4][1], "45.1 s, grade F", "never \"45 s, grade F\"");
+edge[3].terms.wait_grade = 4; edge[3].terms.pts[4] = ["gap", 0.153, 45];
+assert.equal(rowsOf(ctx.gradeTerms(edge, ["", "", 2, 600, 25]))[4][1], "45.0 s, grade E");
+for (const v of [4.96, 5.1, 9.95, 10.1, 19.5, 20.1, 29.9, 30.1, 44.6, 45.1, 45.9, 61.3, 88]) {
+  const shown = parseFloat(ctx.gapWait(v));
+  assert.equal(waitBand(shown), waitBand(v), `${v} s prints as ${ctx.gapWait(v)}, on the same side of every cutoff`);
+}
+assert.equal(ctx.gapWait(61.3), "61 s");
+// a flashing beacon's crossing shows its wait for a gap with no grade
+const bcn = JSON.parse(JSON.stringify(gap));
+bcn[3].corner_control = "beacon"; delete bcn[3].terms.wait_grade; delete bcn[3].terms.score_grade; bcn[1] = 1;
+html = ctx.gradeTerms(bcn, ["", "", 2, 600, 25]);
+assert.equal(rowsOf(html)[4][1], "12.3 s");
+assert.ok(!/set by the/.test(html), "no wait grade at a beacon");
 
 // another time of day: the points say which period they are for
 ctx.tod = "pm";

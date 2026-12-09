@@ -220,6 +220,156 @@ class OneScale(unittest.TestCase):
         self.assertTrue(all(x["model"] == "signal" for x in (aw, un, sg)))
 
 
+class StopSigns(unittest.TestCase):
+    """Fable review of t-nmBcy8NB7Iyo, 2026-12-09: "side_stop" is the stopped approach, yet crossing it took the wait
+    for a gap in its traffic, as if its cars didn't stop. Only the free street at a two-way stop waits for a gap."""
+
+    def test_stopped_approach_has_no_gap_wait(self):
+        net = WC.WalkCorners.attach(TC.toy(), markings=None)   # A St's two approaches face stop signs, B St's don't
+        net.vol[0] = net.vol[1] = 700.0   # enough traffic that a wait for a gap in it would grade F
+        c = net.crossing(2, 2, (0, 1))
+        self.assertEqual(c["corner_control"], "side_stop")
+        keys = [x[0] for x in c["terms"]["pts"]]
+        self.assertIn("wait", keys)
+        self.assertNotIn("gap", keys)
+        self.assertNotIn("wait_grade", c["terms"])
+        self.assertEqual(c["signal"]["Fdelay"], 0.0)
+        self.assertEqual(c["signal"]["senior_pts"], 0.0)
+        self.assertEqual(c["grade"], WC.hcm_grade(c["signal"]["graded_score"]))
+        self.assertLess(c["grade"], 5)
+        # the free street at the same two-way stop still waits for a gap
+        b = net.crossing(0, 2, (2, 3))
+        self.assertEqual(b["corner_control"], "uncontrolled")
+        self.assertIn("wait_grade", b["terms"])
+
+    def test_mixed_read_waits_only_on_the_free_legs(self):
+        # one arm of B St faces a stop sign and carries 900 an hour; the other doesn't and carries 30. The street's
+        # read on both legs once took the wait for a gap in the stopped arm's 900 (F); its cars stop, so the wait is
+        # the free arm's
+        net = WC.WalkCorners.attach(TC.toy(), markings=None)
+        net.stopped = {(2, 2)}
+        net.vol[3] = 30.0
+        c = net.crossing(0, 2, (2, 3))
+        self.assertLess(c["grade"], 5)
+        if "wait_grade" in c["terms"]:
+            self.assertLess(c["signal"]["vph"], 900)
+        self.assertEqual(net.gap_legs(2, (2, 3)), (3,))
+        # a big street's stop sign at a corner that isn't an all-way stop reads as not stopping it, in a mixed read too
+        net.B["lanes"][2] = 4
+        net.vol[2] = 1200.0
+        self.assertEqual(net.gap_legs(2, (2, 3)), (2, 3))
+
+
+class Beacons(unittest.TestCase):
+    """Fable review of t-nmBcy8NB7Iyo: active flashing beacons (DataSF ybh5-27n2 BEACON - RRFB and the like) are their
+    own control, "beacon": the crossing keeps its score and gets no wait grade."""
+
+    def test_beacon_keeps_the_score_and_has_no_wait_grade(self):
+        net = WC.WalkCorners.attach(TC.toy(), markings=None)
+        net.stopped = set()
+        net.beacon = {2}
+        c = net.crossing(0, 2, (2, 3))
+        self.assertEqual(c["corner_control"], "beacon")
+        self.assertIn("gap", [x[0] for x in c["terms"]["pts"]])
+        self.assertNotIn("wait_grade", c["terms"])
+        self.assertEqual(c["grade"], WC.hcm_grade(c["signal"]["graded_score"]))
+        plain = WC.WalkCorners.attach(TC.toy(), markings=None)
+        plain.stopped = set()
+        u = plain.crossing(0, 2, (2, 3))
+        self.assertEqual(u["grade"], 5)   # the same crossing with no beacon grades F on the wait
+        self.assertAlmostEqual(u["terms"]["score"], c["terms"]["score"], places=6)
+
+
+class ShownWait(unittest.TestCase):
+    """Fable review of t-nmBcy8NB7Iyo: 48 rows printed a wait on a cutoff beside the worse grade ("45 s, grade F" for
+    45.2 s). The wait the terms carry rounds up, so it grades as the wait itself does."""
+
+    def test_shown_wait_grades_as_the_wait(self):
+        for d in (4.96, 5.0, 5.04, 9.99, 10.01, 19.95, 20.04, 29.96, 30.04, 44.96, 45.0, 45.04, 45.2, 123.456):
+            self.assertEqual(WC.gap_wait_grade(WC.shown_wait(d)), WC.gap_wait_grade(d), d)
+            self.assertGreaterEqual(WC.shown_wait(d), d - 1e-9)
+        self.assertEqual(WC.shown_wait(45.04), 45.1)
+        self.assertEqual(WC.shown_wait(45.0), 45.0)
+
+    def test_terms_wait_grades_as_its_grade(self):
+        import signal_comfort as S
+        net = WC.WalkCorners.attach(TC.toy(), markings=None)
+        net.stopped = set()
+        w = net.crossing(0, 2, (2, 3))["signal"]["width_ft"]
+        lo, hi = 1.0, 2000.0   # the traffic whose wait for a gap is just over 45 s: printed as 45.0, it read E beside F
+        while hi - lo > 1e-6:
+            mid = (lo + hi) / 2
+            lo, hi = (lo, mid) if S.gap_delay_s(w, mid) > 45.02 else (mid, hi)
+        for v in (150.0, 300.0, hi, 600.0):
+            net.vol[2] = net.vol[3] = v
+            net._street_cache = None
+            c = net.crossing(0, 2, (2, 3))
+            shown = {x[0]: x[2] for x in c["terms"]["pts"]}["gap"]
+            self.assertEqual(WC.gap_wait_grade(shown), c["terms"]["wait_grade"], v)
+            self.assertEqual(c["hcm_wait_s"], shown)
+
+
+class ComfortSignals(unittest.TestCase):
+    """Fable review of t-nmBcy8NB7Iyo: the Comfort Map missed the other corners of signal complexes, pedestrian hybrid
+    beacons and other agencies' signals, and treated active beacons as no control (lib/signal_sets.py)."""
+
+    # toy corners, lon/lat: corner 2 at the A St and B St junction; 1 and 4 up and down B St, 0 and 3 along A St
+    PTS = [(-122.4010, 37.7600), (-122.4000, 37.7610), (-122.4000, 37.7600), (-122.3990, 37.7600),
+           (-122.4000, 37.7590)]
+
+    def rows(self, typ, lon=-122.40005, lat=37.76003, s1="A ST", s2="B"):
+        return [{"type": typ, "street1": s1, "street2": s2, "shape": {"coordinates": [lon, lat]}}]
+
+    def test_signal_complex_corner_is_a_signal(self):
+        import signal_sets as SS
+        net = TC.toy()
+        # the signal's corner is another one (9, off the toy), 150 ft away; corner 2 is on two of its streets
+        add, beacon = SS.comfort_controls(net.B, self.PTS, {9}, self.rows("SIGNAL", lon=-122.40055))
+        self.assertIn(2, add)
+        self.assertEqual(beacon, set())
+        net.signal |= add
+        net = WC.WalkCorners.attach(net, markings=None)
+        self.assertEqual(net.crossing(0, 2, (2, 3))["corner_control"], "signal")
+
+    def test_hawk_is_a_signal(self):
+        import signal_sets as SS
+        net = TC.toy()
+        add, beacon = SS.comfort_controls(net.B, self.PTS, set(), self.rows("CALTRANS - HAWK"))
+        self.assertEqual(add, {2})
+        add2, _ = SS.comfort_controls(net.B, self.PTS, set(), self.rows("DALY CITY"))
+        self.assertEqual(add2, {2})
+        net.signal |= add
+        net = WC.WalkCorners.attach(net, markings=None)
+        self.assertEqual(net.crossing(0, 2, (2, 3))["corner_control"], "signal")
+
+    def test_rrfb_is_a_beacon_with_no_wait_grade(self):
+        import signal_sets as SS
+        net = TC.toy()
+        net.stopped = set()
+        add, beacon = SS.comfort_controls(net.B, self.PTS, set(), self.rows("BEACON - RRFB"))
+        self.assertEqual((add, beacon), (set(), {2}))
+        net.beacon = beacon
+        net = WC.WalkCorners.attach(net, markings=None)
+        c = net.crossing(0, 2, (2, 3))
+        self.assertEqual(c["corner_control"], "beacon")
+        self.assertNotIn("wait_grade", c["terms"])
+
+    def test_pending_midblock_and_far_rows_count_as_nothing(self):
+        import signal_sets as SS
+        net = TC.toy()
+        for rows in (self.rows("PENDING BEACON"), self.rows("FUTURE SIGNAL"), self.rows("PENDING SIGNAL - FLASHER"),
+                     self.rows("BEACON - RRFB", s2="MIDBLOCK"), self.rows("BEACON - RRFB", s1="C ST", s2="D ST"),
+                     self.rows("CALTRANS - HAWK", lon=-122.3970)):
+            self.assertEqual(SS.comfort_controls(net.B, self.PTS, set(), rows), (set(), set()), rows)
+
+    def test_shared_signal_types_unchanged(self):
+        # the crash profiles, fix reach and crossing markings read SIGNAL_TYPES: the comfort sets are separate
+        sys.path.insert(0, str(ROOT / "pipeline" / "crash-augment" / "street"))
+        import street_fields
+        self.assertEqual(street_fields.SIGNAL_TYPES, {"SIGNAL", "SIGNAL (CONTRACTOR MAINTAINED)", "CALTRANS",
+                                                      "CALTRANS (BY CONTRACTOR CONSORTIUM GLC)"})
+
+
 def toy_with_stairway():
     """TC.toy() plus block 4, a stairway named B St leaving corner 2, every car approach to corner 2 facing a stop
     sign: an all-way stop where the crossed street's legs include a stairway."""
@@ -262,7 +412,8 @@ class OneClassification(unittest.TestCase):
                 self.assertEqual(c["grade"], max(WC.hcm_grade(c["terms"]["score"]), c["terms"].get("wait_grade", 0)),
                                  (stopped, g))
                 keys = [x[0] for x in c["terms"]["pts"]]
-                self.assertIn("wait" if c["corner_control"] in ("all_way", "signal") else "gap", keys, (stopped, g))
+                self.assertIn("wait" if c["corner_control"] in ("all_way", "side_stop", "signal") else "gap", keys,
+                              (stopped, g))
 
 
 class Terms(unittest.TestCase):
@@ -289,7 +440,7 @@ class Terms(unittest.TestCase):
         # the same HCM table as a signal, the wait for a gap in place of the signal wait
         self.assertEqual([x[0] for x in c["terms"]["pts"]], ["base", "lanes", "turns", "traffic", "gap", "older"])
         self.assertAlmostEqual(p["gap"][1], 0.0401 * math.log(max(1.0, c["signal"]["delay_s"])), places=3)
-        self.assertEqual(p["gap"][2], round(c["signal"]["delay_s"], 1))
+        self.assertEqual(p["gap"][2], WC.shown_wait(c["signal"]["delay_s"]))
         self.assertEqual(p["older"][1], 0.0)
         self.assertIsNone(p["older"][2][2])   # no walk time
 

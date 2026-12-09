@@ -98,7 +98,9 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    2026-11-30]).
    W is the crossed street's curb-to-curb width on its widest arm, a divided street's two carriageways added
    (data/extract/curb-widths, right of way less sidewalks), else calm.py's lanes x 11 ft + 16 ft where the figure is
-   missing or under 10 ft a lane.
+   missing or under 10 ft a lane. On a divided street the 16 ft parking allowance counts once per carriageway whose
+   own parking census shows a parking lane (comfort.walk_inputs() park_lane_m, Jensen's 3 or more spaces per 100 m of
+   its curb), and once for the whole arm where none does (arm_figures()).
    HOW IT COMBINES: the 65+ walkers who can't finish count as rating the crossing F, at the HCM's own F threshold,
    5.00 (F_SCORE; Huff and Liggett Table 2, p. 10: F above 5.00), so the score moves towards 5.00 by their share:
    senior_pts = local 65+ share x share of 65+ who can't finish x max(0, F_SCORE − score). The HCM models are
@@ -178,9 +180,11 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
 
 7. WALKING ACROSS A STREET WITH NO SIGNAL OR ALL-WAY STOP. Bryan, 2026-12-09 (docs/decisions/street-safety.md in
    sf-works, "Walking grades comparable across control types"): "We want values comparable across control types". So
-   every crossing takes this module's HCM score on the HCM cutoffs (2), and a crossing with no control, or of a street
-   that faces a stop sign at a corner that isn't an all-way stop, is scored as in 1 with its delay term, Fdelay, on
-   the HCM's own pedestrian delay at a crossing with no signal (score(net, j, p, g, gap=True)). That is the wait for a
+   every crossing takes this module's HCM score on the HCM cutoffs (2), and a crossing of a street whose cars face no
+   signal and no stop sign (the free street at a two-way stop among them) is scored as in 1 with its delay term,
+   Fdelay, on the HCM's own pedestrian delay at a crossing with no signal (score(net, j, p, g, gap=True)). Crossing
+   the stopped street at a two-way stop is scored as at an all-way stop (6): its cars stop, so there is no gap to
+   wait for (lib/walk_comfort.py, "side_stop"). That is the wait for a
    gap in traffic long enough to cross:
 
        tc = L / Sp + ts                          (critical headway, s)
@@ -583,10 +587,32 @@ def street_arms(net, g):
     return calm.street_arms(g, net.pairs)
 
 
+def parked(net, k):
+    """Block k's own parking census shows a parking lane on its curb (comfort.walk_inputs() park_lane_m)."""
+    f = getattr(net, "ped_inputs", None)
+    return bool(f and f(k).get("park_lane_m"))
+
+
+def arm_width(net, arm):
+    """(curb-to-curb feet, sources) of one arm, a divided pair's carriageways added. A carriageway with no usable curb
+    width takes LANE_FT a lane, and the arm's fallback carriageways add PARK_FT once per carriageway whose census shows
+    parking, or once where none does (docstring, 3), so a divided pair's two fallbacks don't count 16 ft twice."""
+    ws = [width_ft(net, k) for k in arm]
+    if len(arm) == 1:
+        return ws[0][0], [ws[0][1]]
+    fb = [k for k, (_w, src) in zip(arm, ws) if src == "lanes"]
+    w = sum(w for w, src in ws if src == "row") + sum(LANE_FT * net.B["lanes"][k] for k in fb)
+    if fb:
+        w += PARK_FT * max(1, sum(1 for k in fb if parked(net, k)))
+    # Crossing a divided street in two stages, waiting on the median between the carriageways (a shorter gap for
+    # each, HCM 2010's two-stage crossing), is a pending decision: until it's made, the arm is one crossing of both.
+    return w, [src for _w, src in ws]
+
+
 def arm_figures(net, g):
     """(lanes, two-way vehicles an hour or None, width ft, width source) across the arms of g: lanes and width added
-    within a divided pair, then the widest arm; volume per calm.arm_vehicles() (a pair's two-way total once, half of
-    it on a carriageway met without its partner), then the busiest arm."""
+    within a divided pair (arm_width()), then the widest arm; volume per calm.arm_vehicles() (a pair's two-way total
+    once, half of it on a carriageway met without its partner), then the busiest arm."""
     import calm
     lanes, vols, widths, srcs = [], [], [], []
     for arm in street_arms(net, g):
@@ -594,9 +620,9 @@ def arm_figures(net, g):
         v = calm.arm_vehicles(arm, net.pairs, net.vol)
         if v is not None:
             vols.append(v)
-        ws = [width_ft(net, k) for k in arm]
-        widths.append(sum(w for w, _ in ws))
-        srcs += [src for _, src in ws]
+        w, src = arm_width(net, arm)
+        widths.append(w)
+        srcs += src
     return max(lanes), (max(vols) if vols else None), max(widths), ("row" if all(x == "row" for x in srcs) else "lanes")
 
 

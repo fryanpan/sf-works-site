@@ -220,8 +220,27 @@ class Network(unittest.TestCase):
         self.assertEqual((along["approach_lanes"], along["approach_vph"]), (6, 4600.0))
         self.assertAlmostEqual(along["n15"], 4600.0 / 24)
         across = S.bike_score(net, 0, 0, (1, 2, 3, 4))   # riding Noriega across both carriageways
-        self.assertEqual(across["width_ft"], 2 * (11 * 3 + 16))
+        # two lanes-rule carriageways with no parking census: the 16 ft parking allowance once, not once each (Fable
+        # review of t-nmBcy8NB7Iyo, 2026-12-09)
+        self.assertEqual(across["width_ft"], 2 * 11 * 3 + 16)
         self.assertLess(across["share"], 0.75)
+
+    def test_divided_fallback_counts_parking_once(self):
+        # 19th Ave with no curb widths: each carriageway takes 11 ft a lane; the arm adds 16 ft once where no
+        # carriageway's census shows parking, once per carriageway that does, and a single carriageway is unchanged
+        C = TC.C
+        B = {"cnn": ["n", "w1", "e1"], "name": ["NORIEGA ST", "19TH AVE", "19TH AVE"], "cls": [5, 2, 2],
+             "lanes": [2, 3, 3], "dir": [1, 2, 2], "mph": [25, 30, 30], "a": [0, 1, 3], "b": [1, 0, 0], "ft": [300] * 3}
+        inputs = {"speed": {}, "signal_nodes": [], "stopped_approaches": [], "outbound_only": [[1, 1], [2, 0]]}
+        net = C.ComfortNetwork(B, inputs, {0: 100.0, 1: 2000.0, 2: 2000.0}, {}, {1: 2, 2: 1})
+        net._sig = S.Inputs(net, widths={})
+        self.assertEqual(S.arm_figures(net, (1, 2))[2], 2 * 11 * 3 + 16)
+        net.walk_data = {"w1": {"spaces": 20}, "e1": {"spaces": 20}}   # 20 spaces on 300 ft: a parking lane each
+        self.assertTrue(S.parked(net, 1) and S.parked(net, 2))
+        self.assertEqual(S.arm_figures(net, (1, 2))[2], 2 * (11 * 3 + 16))
+        net.walk_data = {"w1": {"spaces": 20}, "e1": {"spaces": 0}}
+        self.assertEqual(S.arm_figures(net, (1, 2))[2], 2 * 11 * 3 + 16)
+        self.assertEqual(S.arm_figures(net, (0,))[2], 11 * 2 + 16)   # one carriageway: as before
 
     def test_fable_fixes(self):
         import calm

@@ -103,7 +103,8 @@ try {
   await panelReady(page);
   await openAll(page);
   const cells = await page.evaluate(() => [...document.querySelectorAll("#panel .pts > span")].map((s) => s.textContent));
-  const gapWant = (gapCorner.gap < 10 ? Math.round(gapCorner.gap * 10) / 10 : Math.round(gapCorner.gap)) + " s, grade " + "ABCDEF"[gapCorner.wg];
+  const nearCut = [5, 10, 20, 30, 45].some((c) => Math.abs(gapCorner.gap - c) < 1);   // a tenth near a cutoff (gapWait())
+  const gapWant = (gapCorner.gap < 10 ? Math.round(gapCorner.gap * 10) / 10 : nearCut ? gapCorner.gap.toFixed(1) : Math.round(gapCorner.gap)) + " s, grade " + "ABCDEF"[gapCorner.wg];
   check(cells.some((t, j) => t === "Wait for a gap" && cells[j + 1] === gapWant), `uncontrolled corner ${gapCorner.k}: a "Wait for a gap" row reading ${gapWant}`);
   // the wait's grade is worse than the score's, so the last row says the wait set the letter
   check(cells.some((t, j) => t === "Grade" && cells[j + 1] === "ABCDEF"[gapCorner.wg] + ", set by the wait"), `uncontrolled corner ${gapCorner.k}: the last row says the wait set the letter`);

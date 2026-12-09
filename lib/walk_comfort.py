@@ -22,15 +22,27 @@ seniors' step depend on the control:
                measured or median measured walk time, counted as rating F and weighted by the 65+ share of residents
                within a quarter mile; signal_comfort.py docstring, 3).
   All-way stop no wait (delay 0) and no seniors' term (signal_comfort.py docstring, 6).
-  Otherwise    (no control, or a stop sign on the street crossed at a corner that isn't an all-way stop) the HCM's own
-               wait for a gap in traffic (signal_comfort.py docstring, 7), and no seniors' term, since there is no walk
-               phase.
+  Side stop    ("side_stop": the street crossed is the stopped approach at a two-way stop) the same as an all-way stop:
+               its cars stop at the sign, so the walker doesn't wait for a gap in them.
+  Beacon       ("beacon": an active flashing beacon or lighted crosswalk, lib/signal_sets.py BEACON_TYPES, across a
+               street whose cars don't stop) the score with the wait for a gap as below, and no wait grade. The HCM
+               way would be the wait for a gap with drivers yielding at the beacon's rate (HCM 2010 Chapter 19's
+               P(Yi) terms); which yield rate to take is a pending decision, so until it is made the score keeps the
+               no-yield wait and the wait isn't graded.
+  Otherwise    ("uncontrolled": the street crossed has no signal and its cars face no stop sign, the free street at a
+               two-way stop among them) the HCM's own wait for a gap in traffic (signal_comfort.py docstring, 7), and
+               no seniors' term, since there is no walk phase.
+STOP SIGNS. A read of a street whose legs mix approaches that face a stop sign with ones that don't is read on the legs
+whose cars don't stop (gap_legs()), so the stopped approach's traffic never sets a wait for a gap. A stop sign on a
+street of BIG_LANES lanes and BIG_VPH an hour at a corner that isn't an all-way stop reads as not stopping it, there and
+in a mixed read alike (big_street()).
 THE WAIT GRADE. Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works, "Add HCM wait grade"): "Grade each
 uncontrolled crossing at the worse of its score and its grade on the HCM's wait scale, once the cutoffs are read from
-the HCM." So a crossing that waits for a gap (no control, or a side stop) also takes the HCM's pedestrian grade at a
-two-way stop by average delay per pedestrian, on the same gap wait dp the score's delay term uses: A up to 5 s, B to 10,
-C to 20, D to 30, E to 45, F over 45 (WAIT_CUTS), and its grade is the worse of that and its score's band. A wait
-exactly on a cutoff takes the better grade. "terms" carries both, "score_grade" and "wait_grade".
+the HCM." So an uncontrolled crossing also takes the HCM's pedestrian grade at a two-way stop by average delay per
+pedestrian, on the same gap wait dp the score's delay term uses: A up to 5 s, B to 10, C to 20, D to 30, E to 45, F
+over 45 (WAIT_CUTS), and its grade is the worse of that and its score's band. A wait exactly on a cutoff takes the
+better grade. "terms" carries both, "score_grade" and "wait_grade", and the wait it prints is rounded up to a tenth of a
+second (shown_wait()), so a printed wait never sits on the better side of a cutoff from its grade.
 Jensen 2012's crossing model no longer grades any crossing; the method note keeps it as a check on the ranking.
 A corner's grade is the worst crossing a walk is charged there, going the easier way round the corner
 (corner_grades()). The grade describes how a crossing feels to walk; it is not an injury predictor (Bryan,
@@ -117,6 +129,12 @@ def gap_wait_grade(delay_s):
         if delay_s <= cut + 1e-12:
             return k
     return len(GRADES) - 1
+
+
+def shown_wait(delay_s):
+    """A wait for a gap as the panel carries it: rounded up to a tenth of a second, so it grades as the wait itself
+    does (gap_wait_grade(shown_wait(d)) == gap_wait_grade(d))."""
+    return math.ceil(delay_s * 10 - 1e-9) / 10.0
 
 
 def jensen_grade(u):
@@ -206,7 +224,8 @@ class WalkCorners(comfort.ComfortNetwork):
 
     def corner_control(self, p):
         """"signal", "all_way" (every block bringing cars in faces a stop sign), "side_stop" (some do) or
-        "uncontrolled"."""
+        "uncontrolled". A crossing's own control (crossing_today()) is finer: at a side-stop corner, crossing a stopped
+        street is "side_stop" and crossing the free street "uncontrolled" (or "beacon")."""
         if p in self.signal:
             return "signal"
         app = [k for k in self.at[p] if not self.walk_role[k] and (k, p) not in self.outbound]
@@ -214,6 +233,22 @@ class WalkCorners(comfort.ComfortNetwork):
         if app and len(st) == len(app):
             return "all_way"
         return "side_stop" if st else "uncontrolled"
+
+    def big_street(self, g, p):
+        """Street group g is BIG_LANES lanes and BIG_VPH an hour (on the base network's traffic) at a corner that isn't
+        an all-way stop, where a stop sign on it reads as not stopping it (docstring, STOP SIGNS)."""
+        lanes, v, _src = self.crossed_volume(g)
+        v0 = v if self.base is None else self.base.crossed_volume(g)[1]
+        return lanes >= BIG_LANES and v0 is not None and v0 >= BIG_VPH and not self.all_way(p)
+
+    def gap_legs(self, p, g):
+        """g without its legs whose cars face a stop sign at p, where g mixes them with legs bringing cars in that
+        don't (docstring, STOP SIGNS); g itself otherwise, or when the stopped legs are a big street (big_street())."""
+        car = [k for k in g if not self.walk_role[k] and (k, p) not in self.outbound]
+        st = [k for k in car if (k, p) in self.stopped]
+        if not st or len(st) == len(car) or self.big_street(tuple(st), p):
+            return g
+        return tuple(k for k in g if k not in st)
 
     def all_way(self, p):
         """Every block bringing cars into corner p faces a stop sign."""
@@ -282,13 +317,12 @@ class WalkCorners(comfort.ComfortNetwork):
                 return {"control": "signal", "graded_score": None, "hcm_wait_s": None}
             return dict(SIGNAL.score(self, j, p, g), control="signal", hcm_wait_s=None)
         lanes, v, src = self.crossed_volume(g)
-        v0 = v if self.base is None else self.base.crossed_volume(g)[1]
         if self.no_cars(g):
             return {"control": "none", "share": None, "hcm_wait_s": None}
         # stairways and paths bring no cars, so they never count as an approach without a stop sign (corner_control()
         # and corner_streets() leave them out too)
-        if all((k, p) in self.stopped or (k, p) in self.outbound for k in g if not self.walk_role[k]) and not (
-                lanes >= BIG_LANES and v0 is not None and v0 >= BIG_VPH and not self.all_way(p)):
+        if all((k, p) in self.stopped or (k, p) in self.outbound for k in g if not self.walk_role[k]) and \
+                not self.big_street(g, p):
             return {"control": "stop", "share": None, "hcm_wait_s": None, "lanes": lanes}
         if v is None:
             return {"control": "none", "share": None, "hcm_wait_s": None}
@@ -312,7 +346,7 @@ class WalkCorners(comfort.ComfortNetwork):
             ["lanes", round(sig["Fw"], 4), sig["lanes"]],
             ["turns", round(sig["Fv"], 4), round(sig["turn_vph"])],
             ["traffic", round(sig["Fs"], 4), [round(sig["vph"]), round(sig["s85"], 1), round(sig["n15"])]],
-            ["gap" if gap else "wait", round(sig["Fdelay"], 4), round(sig["delay_s"], 1) if gap else round(sig["delay_s"])],
+            ["gap" if gap else "wait", round(sig["Fdelay"], 4), shown_wait(sig["delay_s"]) if gap else round(sig["delay_s"])],
             ["older", round(sig[score_key] - sig["score"], 4), [round(sig["senior_cant"], 3), round(sig["width_ft"]),
                                                                 None if sig.get("walk_time_s") is None
                                                                 else round(sig["walk_time_s"]),
@@ -338,10 +372,14 @@ class WalkCorners(comfort.ComfortNetwork):
     def crossing_today(self, j, p, g):
         """One walking crossing of street group g at corner p, arriving on block j, scored on its own, with its grade on
         the HCM 2010 score and cutoffs (ONE SCALE FOR EVERY CROSSING, model "signal"): at a signal with the wait for
-        the walk and the seniors' points; at an all-way stop with no wait; at any other crossing with the HCM's wait
-        for a gap (signal_comfort.score(gap=True)), graded at the worse of the score's band and the wait's (THE WAIT
-        GRADE). A crossing of only stairways or paths, of a street with no volume, or a stopped group whose legs only
-        leave the corner, keeps grade None."""
+        the walk and the seniors' points; across a street whose cars stop (an all-way stop, or the stopped approach
+        at a side stop) with no wait; at a beacon with the HCM's wait for a gap and no wait grade; at any other
+        crossing with the HCM's wait for a gap (signal_comfort.score(gap=True)), graded at the worse of the score's
+        band and the wait's (THE WAIT GRADE). A group mixing stopped and free approaches is read on its free legs
+        (gap_legs()). A crossing of only stairways or paths, of a street with no volume, or a stopped group whose legs
+        only leave the corner, keeps grade None."""
+        if p not in self.signal:
+            g = self.gap_legs(p, g)
         out = self.crossing_model(j, p, g)
         if out["control"] == "signal":
             sc = out.get("graded_score")
@@ -355,16 +393,21 @@ class WalkCorners(comfort.ComfortNetwork):
                 return dict(out, grade=None)
             ctl = "all_way" if self.corner_control(p) == "all_way" else "side_stop"
         else:
-            ctl = "uncontrolled"
+            ctl = "beacon" if p in getattr(self, "beacon", ()) else "uncontrolled"
         base = dict(out, corner_control=ctl)
         if "marked" not in base:
             f, msrc = self.marked(g, p) if self.has_markings else (0.0, "default")
             base.update(marked=f, marked_src=msrc)
-        gap = ctl != "all_way"
+        # the cars of a stopped street stop (all-way or side stop): no wait, scored as at an all-way stop
+        gap = ctl in ("uncontrolled", "beacon")
         sig = SIGNAL.score(self, j, p, g, all_way=not gap, gap=gap)
         grade, terms = hcm_grade(sig["graded_score"]), self.signal_terms(sig, gap=gap)
         if gap:
-            # THE WAIT GRADE: the worse of the score's band and the HCM's grade for the wait for a gap
+            base["hcm_wait_s"] = shown_wait(sig["delay_s"])   # the wait the score read, as the terms print it
+        if ctl == "uncontrolled":
+            # THE WAIT GRADE: the worse of the score's band and the HCM's grade for the wait for a gap. A beacon's
+            # crossing has none: the no-yield wait overstates it, and the yield-adjusted wait is a pending decision
+            # (docstring, Beacon)
             wg = gap_wait_grade(sig["delay_s"])
             terms.update(score_grade=grade, wait_grade=wg)
             grade = max(grade, wg)

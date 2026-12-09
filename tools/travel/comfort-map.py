@@ -30,8 +30,12 @@ inputs), rerunning this script redraws the map from the new code with no change 
   corners   walking only: walk_comfort.corner_grades(), the worst crossing a walk is charged at the corner going the
             easier way round, each street crossed graded by WalkCorners.crossing() on the HCM 2010 pedestrian score
             at every control (Bryan, 2026-12-09: "We want values comparable across control types"): the walk signal's
-            wait and the seniors' points at a signal, no wait at an all-way stop, the HCM's wait for a gap elsewhere,
-            where the crossing takes the worse of its score's grade and the wait's own HCM grade).
+            wait and the seniors' points at a signal, no wait across a street whose cars face a stop sign (all-way or
+            the stopped approach of a two-way stop), the HCM's wait for a gap and no wait grade at a flashing beacon,
+            and the HCM's wait for a gap elsewhere, where the crossing takes the worse of its score's grade and the
+            wait's own HCM grade). Signals are calm-inputs.json signal_nodes plus lib/signal_sets.py's comfort set:
+            every corner of a signal complex, pedestrian hybrid beacons and other agencies' signals; beacons are its
+            active flashing beacons (comfort_controls()).
             The panel lists every street crossed from every arriving street with its grade and inputs, and says
             whether walks are charged that crossing. A corner with no grade carries a reason code
             (walk_comfort.walk_why()), shown as one line in its panel; meta.json counts them, on arterials too.
@@ -41,7 +45,7 @@ inputs), rerunning this script redraws the map from the new code with no change 
             map's own reads (merge_injuries()). HIN: data/extract/access/hin-2024.json.
             Peak traffic and speed: the figures the score itself used (ComfortNetwork.mot(), speed_kmh()). Bike
             facilities and Slow Streets: site/data/bike-history/components.json, as comfort.py reads it. Signals:
-            calm-inputs.json signal_nodes (DataSF ybh5-27n2), the set comfort.py treats as signals. Bike Comfort Index:
+            the walking grades' signal set above (DataSF ybh5-27n2). Bike Comfort Index:
             data/extract/sfmta-bci/scores.json (SFMTA's 2023 draft BCI), each block's combined score and its two
             directions, the read the Street Safety map uses.
   time of day  lib/traffic_periods.py: seven periods (weekday AM peak, midday, PM peak, evening, night; weekend daytime and
@@ -75,6 +79,7 @@ import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above th
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
 from lib import paths  # noqa: E402
 from lib import walk_comfort as WC  # noqa: E402  (the walking grades: this map is its only reader)
+from lib import signal_sets as SIGSETS  # noqa: E402
 import argparse
 import datetime as dt
 import collections
@@ -537,7 +542,13 @@ def build(use_mapillary=True, factors_only=False):
     S = read(STREETS)
     B = S["blocks"]
     nb = len(B["cnn"])
-    cnet0 = WC.WalkCorners.attach(comfort.load())   # walking crossings and grades, for this map only
+    # walking crossings and grades, for this map only, on its own signals and beacons (lib/signal_sets.py), set before
+    # attach() so the added signals take their own 65+ shares
+    net_raw = comfort.load()
+    sig_added, beacon_nodes = SIGSETS.comfort_controls(net_raw.B, net_raw.node_pts, net_raw.signal)
+    net_raw.signal |= sig_added
+    net_raw.beacon = beacon_nodes
+    cnet0 = WC.WalkCorners.attach(net_raw)
     if cnet0.B["cnn"] != B["cnn"]:
         sys.exit("lib/comfort.py's blocks differ from streets.json")
     runs = decode_lines(S["lines"])
@@ -621,7 +632,7 @@ def build(use_mapillary=True, factors_only=False):
                     groups[B["name"][k]].append(k)
             for gname, g in sorted(groups.items()):
                 row = {"from": B["name"][j], "across": gname, "walk": cnet.crossing(j, p, tuple(g))}
-                lanes, v, vsrc = cnet.crossed_volume(tuple(g))
+                lanes, v, vsrc = graded_volume(row["walk"]) or cnet.crossed_volume(tuple(g))
                 tl = [wl.get(p, {}).get(k) for k in at[p] if B["name"][k] == gname]
                 tl = [x for x in tl if x]
                 charged = [x[0] for x in tl if x[2]]
@@ -776,7 +787,7 @@ def build(use_mapillary=True, factors_only=False):
                    "crossing_rows_estimated_volume": sum(1 for rs in corner_details.values() for r in rs["r"] if r[8]),
                    "corners_arterial_walk_scored": sum(1 for c in corners if c[4] and c[1] is not None),
                    "blocks_bci": sum(1 for x in bci if x is not None),
-                   "signals": len(signals), "hin_lines": len(hin_runs), "injuries": inj["count"],
+                   "signals": len(signals), "signals_added": len(sig_added), "beacons": len(beacon_nodes), "hin_lines": len(hin_runs), "injuries": inj["count"],
                    "mapillary_points": len(targets),
                    "mapillary_points_with_image": None if not have else
                    sum(1 for i in block_keys for _, _, x in mly_b.get(i, []) if x) + sum(1 for c in corners if mly_c.get(c[0])),
@@ -801,8 +812,24 @@ def build(use_mapillary=True, factors_only=False):
             "_tod": {"tp": tp, "vph0": [None if cnet0.walk_role[i] else cnet0.mot(i) for i in range(nb)]}}
 
 
+def graded_volume(c):
+    """(lanes, two-way vehicles an hour, "figure" or "class") of the read that set a graded crossing's grade (its
+    signal_comfort.score() figures), so the panel row shows the traffic the grade used; None for an ungraded one."""
+    if c is None or c.get("grade") is None:
+        return None
+    sig = c if c.get("control") == "signal" else c.get("signal")
+    if not sig or sig.get("vph") is None:
+        return None
+    return sig["lanes"], sig["vph"], "class" if sig.get("vol_src") == "class" else "figure"
+
+
 def commit():
-    """The branch and commit of lib/comfort.py the scores came from, so the page says which version it shows."""
+    """The branch and commit of lib/comfort.py the scores came from, so the page says which version it shows. A build
+    from copied code (the VM's checkout holds Git LFS pointers, so the changed files are copied in and checked by hash)
+    names the commit they came from in COMFORT_SOURCE_COMMIT ("<branch> <short sha>"), which is stamped as it is."""
+    if os.environ.get("COMFORT_SOURCE_COMMIT"):
+        return os.environ["COMFORT_SOURCE_COMMIT"]
+
     def git(*a):
         return subprocess.run(["git", "-C", str(ROOT)] + list(a), capture_output=True, text=True).stdout.strip()
     dirty = git("status", "--porcelain", "--", "lib/comfort.py", "lib/calm.py", "lib/walk_comfort.py", "lib/signal_comfort.py",

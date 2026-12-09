@@ -548,6 +548,38 @@ class Scenarios(unittest.TestCase):
                 CM.scenario_setup(str(p))
 
 
+class ScenarioKeys(unittest.TestCase):
+    """The keys the 17th St scenarios add (scenario_changes()): traffic_factor and extent."""
+
+    def net(self):
+        import types
+        return types.SimpleNamespace(ix={"10": 0, "20": 1, "30": 2}, n=3)
+
+    def test_keys(self):
+        sc = {"name": "t", "separated": ["20"], "traffic_factor": {"10": 0.68, "30": 1.04}, "extent": {"route": "words"}}
+        self.assertLessEqual(set(sc), CM.SCENARIO_KEYS)
+        k = CM.scenario_changes(sc, self.net())
+        self.assertEqual(k["separated"], [1])
+        self.assertEqual(k["traffic"], [0.68, 1.0, 1.04])   # its own argument, not folded into the period's factor
+        self.assertIsNone(CM.scenario_changes({"name": "t"}, self.net())["traffic"])
+
+    def test_bad_values_exit(self):
+        for bad in ({"traffic_factor": {"99": 0.5}}, {"traffic_factor": {"10": -1}}, {"traffic_factor": {"10": True}},
+                    {"extent": ["x"]}, {"separated": ["99"]}):
+            with self.assertRaises(SystemExit, msg=bad):
+                CM.scenario_changes(dict(bad, name="t"), self.net())
+
+    def test_17th_scenarios(self):
+        streets = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())["blocks"]
+        have = set(streets["cnn"])
+        files = sorted((ROOT / "tools/travel/scenarios").glob("17th-*.json"))
+        self.assertTrue(files)
+        for f in files:
+            sc = json.loads(f.read_text())
+            self.assertLessEqual(set(sc), CM.SCENARIO_KEYS, f.name)
+            self.assertLessEqual(set(sc.get("separated", [])) | set(sc.get("traffic_factor", {})), have, f.name)
+
+
 class Hills(unittest.TestCase):
     """Bryan, 2026-12-06: "Bike routes should consider slope both up and down and that should change speed"."""
 

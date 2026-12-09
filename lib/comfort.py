@@ -576,7 +576,8 @@ class ComfortNetwork:
         or from the limit (speed_kmh()). Used for a time of day."""
         return 1.0 if self.speed_factor is None else self.speed_factor[i]
 
-    def with_changes(self, factor=None, separated=(), slow_on=(), slow_off=(), slow_cut_mph=0.0, speed_factor=None, tod=False):
+    def with_changes(self, factor=None, separated=(), slow_on=(), slow_off=(), slow_cut_mph=0.0, speed_factor=None, tod=False,
+                     traffic=None):
         """A copy of this network with blocks changed, scored on today's scale. factor[i] multiplies block i's peak
         traffic, its own figure or, where it has none, its class's median (mot()). separated: blocks given a separated lane (flex posts) in every direction they carry traffic,
         a Class I path kept. slow_on: blocks made a Slow Street, their measured mean and 85th percentile speeds cut by
@@ -585,15 +586,18 @@ class ComfortNetwork:
         limit (spd_factor(); lib/traffic_periods.py's time-of-day factors). tod True marks factor as a time of day's, which
         leaves daily traffic alone. Everything fitted or read over the whole city stays today's: the class volume
         medians, the speed ratios, the sidewalk medians and the bike type shifts, as the shifts do, so a
-        change is scored against today's scale. Used by tools/street-roles/street-roles.py comfort."""
+        change is scored against today's scale. traffic[i]: a further multiplier on block i's traffic on top of factor
+        (a filtered low-traffic cell's, which changes its daily traffic too), so tod_factor stays the time of day's
+        alone. Used by tools/street-roles/street-roles.py comfort."""
         import copy
         if self.factor is not None:
             raise ValueError("with_changes() applies to today's network, not to a changed one")
         new = copy.copy(self)
         B = self.B
-        new.factor = [1.0] * self.n if factor is None else [float(x) for x in factor]
+        tod_f = [1.0] * self.n if factor is None else [float(x) for x in factor]
+        new.factor = tod_f if traffic is None else [a * float(b) for a, b in zip(tod_f, traffic)]
         new.speed_factor = None if speed_factor is None else [float(x) for x in speed_factor]
-        new.tod_factor = new.factor if tod else None
+        new.tod_factor = tod_f if tod else None
         new.vol = {i: v * new.factor[i] for i, v in self.vol.items()}
         new.vol0 = self.vol   # today's volumes
         new.base = self.base if self.base is not None else self   # today's network

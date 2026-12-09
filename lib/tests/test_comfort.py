@@ -289,6 +289,16 @@ class Changes(unittest.TestCase):
         with self.assertRaises(ValueError):
             new.with_changes()
 
+    def test_traffic(self):
+        # a filtered cell's traffic (with_changes()' traffic) multiplies the block's volume on top of the time of
+        # day's factor, and tod_factor stays the time of day's alone
+        net = toy()
+        new = net.with_changes([2.0] * 4, tod=True, traffic=[1.0, 1.0, 0.5, 1.0])
+        self.assertAlmostEqual(new.mot(2), net.mot(2))   # 2 x 0.5
+        self.assertAlmostEqual(new.mot(0), 2 * net.mot(0))
+        self.assertEqual(new.tod_factor, [2.0] * 4)
+        self.assertEqual(net.with_changes([2.0] * 4, tod=True).factor, [2.0] * 4)
+
     def test_slow_off(self):
         net = toy()
         net.bikeways["2"] = {"m": {}, "s": 2 * 300 / 5280}

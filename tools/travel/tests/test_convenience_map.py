@@ -536,6 +536,17 @@ class Scenarios(unittest.TestCase):
         self.assertTrue(sc["separated"])
         self.assertEqual({names.get(c) for c in sc["separated"]}, {"24TH ST"})
 
+    def test_full_run_reuses_every_r5_cache(self):
+        # Fable review, 2026-12-09: --full recomputed transit-only-walk.pkl, R5's own walk minutes, and R5 gives slightly
+        # different minutes on a second machine (483 of 260,998 pairs), which moved Muni minutes in 154 map rows far from
+        # any change. Every R5 cache the base run keeps is copied in, so a full run differs from the base only where the
+        # scenario changes an input (each cache is keyed by its inputs).
+        src = (ROOT / "tools/travel/convenience-map-scenario.py").read_text()
+        caches = json.loads(src.split("R5_CACHES = ", 1)[1].split("\n", 1)[0])
+        self.assertIn("transit-only-walk.pkl", caches)
+        self.assertLessEqual({"transit-only-matrix.pkl", "transit-only-itins.jsonl", "muni-legs-itins.jsonl",
+                              "assigned-matrix.pkl"}, set(caches))
+
     def test_bad_scenario_exits(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
@@ -641,6 +652,10 @@ class ScenarioKeys(unittest.TestCase):
         in_areas = [c for a in areas.values() for c in a["blocks"]]
         self.assertEqual(len(in_areas), len(set(in_areas)))   # no block in two areas
         self.assertEqual(filtered, set(in_areas))
+        # arterials and collectors today (streets.json cls 2-4: Mission, South Van Ness, Fillmore, Oak...) stay open as
+        # boundary roads; the x0.68 is the London median for internal residential streets (Fable review, 2026-12-09)
+        cls = dict(zip(streets["cnn"], streets["cls"]))
+        self.assertEqual({c for c in filtered if cls[c] in (2, 3, 4)}, set())
         self.assertEqual(sc["separated"], b["separated"])
         self.assertFalse(filtered & set(b["separated"]))
         edges = {"duboce-wiggle": {"MARKET ST", "CASTRO ST", "DIVISADERO ST", "FELL ST", "CHURCH ST"},

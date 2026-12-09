@@ -42,7 +42,7 @@ C = "tools/travel/convenience-map.py"
 W = "tools/travel/muni-actual-waits.py"
 FAST = ["routes", "high", "nth", "assigned", "muniwalk"]   # side by side, then build
 FULL = ["routes", "high", "nth", "assigned", "transit", "keys", "legs", "muniwalk", "adjust"]   # in order, then build
-R5_CACHES = ["transit-only-matrix.pkl", "transit-only-itins.jsonl", "muni-legs-itins.jsonl", "assigned-matrix.pkl"]
+R5_CACHES = ["transit-only-matrix.pkl", "transit-only-itins.jsonl", "transit-only-walk.pkl", "muni-legs-itins.jsonl", "assigned-matrix.pkl"]
 JVM_GB = 3
 
 

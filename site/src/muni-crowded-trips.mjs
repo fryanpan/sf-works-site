@@ -43,8 +43,8 @@ export const GROUPS = [
 ];
 /** The measures, each with its shade steps' lower edges. Lightness carries the order on one viridis ramp. */
 export const MEASURES = [
-  { id: "share", label: "Share on a crowded ride", short: "Share", cuts: [0.2, 0.3, 0.4, 0.5, 0.6], unit: "%" },
-  { id: "crowd", label: "Crowded minutes a day", short: "Crowded minutes", cuts: [3, 6, 10, 15, 20], unit: "min" },
+  { id: "share", label: "Share on a standing-room bus", short: "Share", cuts: [0.2, 0.3, 0.4, 0.5, 0.6], unit: "%" },
+  { id: "crowd", label: "Standing-room minutes a day", short: "Standing-room minutes", cuts: [3, 6, 10, 15, 20], unit: "min" },
   { id: "ewt", label: "Excess wait a day", short: "Excess wait", cuts: [2.5, 3, 3.5, 4, 4.5], unit: "min" },
 ];
 export const DEFAULT_STATE = { layer: "areas", group: "commute", measure: "crowd", metric: "crowd", district: null, flow: null };
@@ -261,10 +261,10 @@ export function crowdedTripsFigure(D = crowdedCommutes()) {
 <div class="cct-key" aria-live="polite"></div>
 <div class="cct-wrap">
 <div class="map-title cct-title"><p class="cct-city"></p></div>
-<div class="cct-map glmap" role="img" aria-label="Map of San Francisco's neighborhoods: a bubble for each, sized by its transit riders and shaded by how crowded or late their Muni trips are. Hover a bubble for its riders' figures; click it for their trips along the lines."></div>
+<div class="cct-map glmap" role="img" aria-label="Map of San Francisco's neighborhoods: a bubble for each, sized by its transit riders and shaded by how much of their Muni riding is at standing room or how late it is. Hover a bubble for its riders' figures; click it for their trips along the lines."></div>
 </div>
 ${panelSlot("cct-panel")}
-<figcaption class="key-line cct-cap">We route each trip on Muni (<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA's schedule</a>, Conveyal R5), leaving at 8 AM, and take the trip home on the same lines. A bus counts as crowded at standing room or fuller in <a href="https://511.org/open-data/transit">511 readings</a> from ${days}: 7:55 to 9:30 AM on school days on the way there, and 4 to 7 PM on weekdays (commutes) or the afternoon bell (school trips) on the way home. Train, F and cable car minutes count as uncrowded, since they send no crowding readings. Excess wait is how much longer riders wait than the timetable promises, by line and hour, ${D.ewt.months.replace("..", " to ")}; cable cars have none. Commuters are <a href="https://lehd.ces.census.gov/data/">Census LODES</a> SF-to-SF commutes times each tract's <a href="https://censusreporter.org/tables/B08301/">ACS transit share</a>, routed where Muni takes under ${D.cuts.commute} times the drive; students are SFUSD high schoolers by home ZIP whose Muni trip takes under ${D.cuts.school === 2 ? "twice" : D.cuts.school + " times"} the drive. Grey bubbles have too few riders, routed trips or readings for a figure (<a href="${BASE}/transportation/muni/about/#crowded-trips">About the data</a>).</figcaption>
+<figcaption class="key-line cct-cap">We route each trip on Muni (<a href="https://www.sfmta.com/reports/gtfs-transit-data">SFMTA's schedule</a>, Conveyal R5), leaving at 8 AM, and take the trip home on the same lines. A bus counts as standing room when it reads standing room only or fuller in <a href="https://511.org/open-data/transit">511 readings</a> from ${days}: 7:55 to 9:30 AM on school days on the way there, and 4 to 7 PM on weekdays (commutes) or the afternoon bell (school trips) on the way home. Train, F and cable car minutes don't count toward standing room, since they send no occupancy readings. Excess wait is how much longer riders wait than the timetable promises, by line and hour, ${D.ewt.months.replace("..", " to ")}; cable cars have none. Commuters are <a href="https://lehd.ces.census.gov/data/">Census LODES</a> SF-to-SF commutes times each tract's <a href="https://censusreporter.org/tables/B08301/">ACS transit share</a>, routed where Muni takes under ${D.cuts.commute} times the drive; students are SFUSD high schoolers by home ZIP whose Muni trip takes under ${D.cuts.school === 2 ? "twice" : D.cuts.school + " times"} the drive. Grey bubbles have too few riders, routed trips or readings for a figure (<a href="${BASE}/transportation/muni/about/#crowded-trips">About the data</a>).</figcaption>
 <script type="application/json" id="cct-data">${inlineJson(data)}</script>
 <script type="application/json" id="cct-panel-data">${inlineJson(panelData(["hood", "district"], D))}</script>
 </figure>`;
@@ -327,7 +327,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   var WHY = {
     few: function () { return "Too few riders for a figure."; },
     routed: function (p) { return "Only " + Math.round(100 * p.routed) + "% of them have a Muni trip within " + (S.group === "school" ? "twice" : D.cuts.commute + " times") + " the drive's time, the trips we route, so no figure."; },
-    cover: function () { return "Most of their riding is on trains or lines with too few crowding readings, so no crowding figure."; },
+    cover: function () { return "Most of their riding is on trains or lines with too few occupancy readings, so no standing room figure."; },
     ewt: function () { return "Too few of their boardings have an excess wait figure."; },
     none: function () { return "No figure."; },
   };
@@ -337,7 +337,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
   var show = function (m, v) { return m === "share" ? Math.round(100 * v) + "%" : (Math.round(10 * v) / 10).toFixed(1); };
   var said = function (m, v, who) {
     return m === "share" ? Math.round(100 * v) + "% of " + who + "' rush-hour trips ride a bus at standing room or fuller"
-      : m === "crowd" ? who.charAt(0).toUpperCase() + who.slice(1) + " spend " + show(m, v) + " minutes a day on crowded buses"
+      : m === "crowd" ? who.charAt(0).toUpperCase() + who.slice(1) + " spend " + show(m, v) + " minutes a day on standing-room buses"
       : who.charAt(0).toUpperCase() + who.slice(1) + " wait " + show(m, v) + " minutes a day longer than the timetable promises";
   };
   function areaFeatures() {
@@ -388,11 +388,11 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
       var FL = D.lines.crowd, fe = [0].concat(FL.cuts).concat([FL.top]);
       return "<b>District " + esc(S.district) + "'s commuters on board, 8 AM trip to work</b>" + sw("#6b7682", "Width: riders", 1) +
         FL.colors.map(function (c, i) { return sw(c, Math.round(100 * fe[i]) + (fe[i + 1] != null ? "\u2013" + Math.round(100 * fe[i + 1]) : "+") + "%", 1); }).join("") +
-        sw("#b8c0c9", "No crowding readings (trains, F, cable cars, some bus stretches)", 1) + "<span>Colour: readings 7:55 to 9:30 AM at standing room or fuller. Labels: where riders arriving together split, each way's riders and share.</span>";
+        sw("#b8c0c9", "No occupancy readings (trains, F, cable cars, some bus stretches)", 1) + "<span>Colour: readings 7:55 to 9:30 AM at standing room or fuller. Labels: where riders arriving together split, each way's riders and share.</span>";
     }
     if (S.layer === "lines") {
       var L = D.lines[S.metric], e = [0].concat(L.cuts).concat(S.metric === "crowd" ? [L.top] : []);
-      var lab = S.metric === "crowd" ? L.colors.map(function (c, i) { return sw(c, Math.round(100 * e[i]) + (e[i + 1] != null ? "\\u2013" + Math.round(100 * e[i + 1]) : "+") + "%", 1); }).join("") + sw("#b8c0c9", "No crowding readings (trains, F, cable cars, some bus stretches)", 1)
+      var lab = S.metric === "crowd" ? L.colors.map(function (c, i) { return sw(c, Math.round(100 * e[i]) + (e[i + 1] != null ? "\\u2013" + Math.round(100 * e[i + 1]) : "+") + "%", 1); }).join("") + sw("#b8c0c9", "No occupancy readings (trains, F, cable cars, some bus stretches)", 1)
         : L.colors.map(function (c, i) { return sw(c, i === 0 ? "Under " + L.cuts[0] + " min" : i < L.cuts.length ? L.cuts[i - 1] + "\\u2013" + L.cuts[i] + " min" : L.cuts[i - 1] + " min+", 1); }).join("");
       return "<b>" + (S.metric === "crowd" ? "Readings 7:55 to 9:30 AM at standing room or fuller" : "Morning rush excess wait at each stop") + "</b>" + lab;
     }
@@ -535,7 +535,7 @@ export const CROWDED_TRIPS_SCRIPT = `${RIDERS_JS}<script>
         if (!fs.length) { pop.remove(); return; }
         var p = fs.sort(function (a, b) { return (a.properties.n || 0) - (b.properties.n || 0); })[0].properties, who = GS[S.group].who, html;
         if (S.layer === "dest") html = "<b>" + esc(p.name) + "</b><br>" + fmt(p.n) + " of District " + esc(S.district) + "'s transit commuters work here";
-        else if (S.layer === "lines") html = "<b>" + esc(p.l) + "</b><br>" + (p.v < 0 ? "No crowding readings" : S.metric === "crowd" ? Math.round(100 * p.v) + "% of readings 7:55 to 9:30 AM at standing room or fuller" : (+p.v).toFixed(1) + " min morning rush excess wait");
+        else if (S.layer === "lines") html = "<b>" + esc(p.l) + "</b><br>" + (p.v < 0 ? "No occupancy readings" : S.metric === "crowd" ? Math.round(100 * p.v) + "% of readings 7:55 to 9:30 AM at standing room or fuller" : (+p.v).toFixed(1) + " min morning rush excess wait");
         else html = "<b>" + esc(p.name) + "</b><br>" + (p.few ? fmt(p.n) + " " + who + ". " + (WHY[p.why] ? WHY[p.why](p) : "Too few for a figure") : fmt(p.n) + " " + who + ". " + said(S.measure, p.v, "they").replace(/^They/, "They"));
         pop.setLngLat(e.lngLat).setHTML(html).addTo(map);
       });
@@ -607,7 +607,7 @@ export function crowdedTripsPage(D = crowdedCommutes(), { block = "muni-crowded-
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Who Rides Crowded Buses — SF Works</title>
+<title>Who Rides Standing-Room Buses — SF Works</title>
 <script>if (/[?&]story=1(&|$)/.test(location.search)) document.documentElement.classList.add("cc-story");</script>
 <link rel="stylesheet" href="${FONTS}">
 <style>
@@ -624,7 +624,7 @@ ${MAP_CSS}
 ${CROWDED_TRIPS_CSS}
 <script>${BROWSER}</script>
 </head><body><div id="wrap">
-<h2 class="cc-h">Estimated: Who Rides Crowded Buses</h2>
+<h2 class="cc-h">Estimated: Who Rides Standing-Room Buses</h2>
 <p class="cc-sub">Data updated ${read()}. Each bubble is a neighborhood, sized by its riders.</p>
 ${crowdedTripsFigure(D)}
 <p class="src">Source: <a href="https://sf-works.org/transportation/muni/" target="_blank" rel="noopener">SF Works, Muni dashboard</a>.</p>
@@ -646,7 +646,7 @@ height(); addEventListener("load", height); new ResizeObserver(height).observe(d
 
 // ---- The site's story block (src/safety-map/story.mjs <MapStory map="crowding">) --------------------------------
 
-const GLUE = frameStoryGlue({ story: "crowding", stage: ".cc-story-stage", src: "data-frame", title: "Map of who rides crowded buses, set by the step being read",
+const GLUE = frameStoryGlue({ story: "crowding", stage: ".cc-story-stage", src: "data-frame", title: "Map of who rides standing-room buses, set by the step being read",
   state: "sfworks:cc-state", ready: "sfworks:cc-ready", idle: "sfworks:cc-idle" });
 
 export const MAP = {

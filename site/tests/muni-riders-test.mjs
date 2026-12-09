@@ -60,7 +60,7 @@ const routed = P.areas["district-11"].commute_routed.toLocaleString("en-US");
 const linesP = (el.innerHTML.match(/<p class="rp-lines">.*?<\/p>/) || [""])[0];
 check(linesP.includes(`of the ${routed} riders we route`), `District 11's hover panel says its top lines count the ${routed} riders we route (${linesP.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")})`);
 win.sfRiders.panel(el, P, "district-11", "commute", { flow: d11.commute });
-check(/no crowding readings \(trains, F, cable cars, some bus stretches\)/.test(el.innerHTML), "the flow's grey legend says no crowding readings, some bus stretches among them");
+check(/no occupancy readings \(trains, F, cable cars, some bus stretches\)/.test(el.innerHTML), "the flow's grey legend says no crowding readings, some bus stretches among them");
 check((el.innerHTML.match(new RegExp(routed.replace(",", ","), "g")) || []).length === 1, `the open flow's panel prints the ${routed} riders we route once`);
 if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
 console.log("\nall passed");

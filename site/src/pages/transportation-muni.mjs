@@ -50,10 +50,10 @@ const LINKS_HTML = `<ul class="dir-list muni-links">\n${[performance, lines, opt
 const CONV = "/transportation/convenience-map/";
 const CROWD = "/transportation/muni/crowded-trips/";
 const SRC_CONV = `<a href="${CONV}">SF Works, Safe and Convenient Trips map</a> (Muni and walk only)`;
-const SRC_CROWD = `<a href="${CROWD}">SF Works, Who Rides Crowded Buses</a>`;
+const SRC_CROWD = `<a href="${CROWD}">SF Works, Who Rides Standing-Room Buses</a>`;
 const SRC_LODES = '<a href="https://lehd.ces.census.gov/data/">Census LODES 2023</a>';
 const SRC_SFUSD = '<a href="https://public.tableau.com/views/SFUSDPublicDataDashboard/Story1">SFUSD enrollment by home ZIP, 2025-26</a>';
-const SRC_511 = '<a href="https://511.org/open-data/transit">511 crowding and stop records</a>';
+const SRC_511 = '<a href="https://511.org/open-data/transit">511 occupancy and stop records</a>';
 
 /** Every figure the page prints, from the data, so a test can hold the words to it. */
 export function figures() {
@@ -70,7 +70,7 @@ export function render() {
 
   // the riders measures, the same three for commuters and high schoolers, each one map, by district or neighborhood (src/muni-community.mjs areaMaps)
   const riderCols = () => [
-    { ...peopleCol("On a crowded bus", (r) => r.crowded, (r) => r.n), none: (r) => whyNone(r.crowdedWhy), railStar: true },
+    { ...peopleCol("On a standing-room bus", (r) => r.crowded, (r) => r.n), none: (r) => whyNone(r.crowdedWhy), railStar: true },
     { ...minutesCol("Extra wait, a day", (r) => r.ewt), none: (r) => whyNone(r.ewtWhy) },
     { ...minutesCol("Time on Muni, a day", (r) => r.ride), none: () => "Too few routed trips" },
   ];
@@ -97,7 +97,7 @@ ${cite("Satisfaction", "satisfaction", [SRC_SAT])}
 ${AREA_SWITCH}
 <h3 class="sec" id="commute">Commutes Within the City</h3>
 <h4 class="sub" id="commute-riders">${areaText({ district: ridersHead(F.commute, "commuters"), hood: ridersHead(F.commuteHoods, "commuters") })}</h4>
-<p>Each transit commuter's 8 AM Muni trip to work and back, against ${SRC_511} from ${esc(dayRange(F.cc.crowd.first, F.cc.crowd.last))}. Crowded is standing room or fuller; extra wait is time past the timetable.</p>
+<p>Each transit commuter's 8 AM Muni trip to work and back, against ${SRC_511} from ${esc(dayRange(F.cc.crowd.first, F.cc.crowd.last))}. Standing room means a reading of standing room only or fuller; extra wait is time past the timetable.</p>
 ${areaMaps({ district: F.commute, hood: F.commuteHoods }, riderCols(), { label: "Transit commuters' Muni trips", who: "transit commuters", group: "commute" })}
 ${cite("Commuters' trips", "commute-riders", [SRC_CROWD, SRC_LODES])}
 

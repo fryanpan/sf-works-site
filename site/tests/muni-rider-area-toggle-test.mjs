@@ -55,7 +55,7 @@ for (const [id, g, who] of [["commute-riders", "commute", "commuters"], ["school
   assert.doesNotMatch(span("hood")[2], /District \d/, `${id}: the neighborhood heading names no district`);
 }
 assert.doesNotMatch(html, /Each neighborhood is on the/, "no line pointing to neighborhoods elsewhere: the switch shows them");
-assert.match(html, /<a href="\/transportation\/muni\/crowded-trips\/">SF Works, Who Rides Crowded Buses<\/a>/, "the crowding map stays linked in the sources");
+assert.match(html, /<a href="\/transportation\/muni\/crowded-trips\/">SF Works, Who Rides Standing-Room Buses<\/a>/, "the crowding map stays linked in the sources");
 ok("one Districts | Neighborhoods switch under Key Trips drives both rows; districts open; headings switch with it");
 
 // ---- both levels, drawn ---------------------------------------------------------------------------------------------

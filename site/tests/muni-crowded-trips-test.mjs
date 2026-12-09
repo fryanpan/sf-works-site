@@ -35,9 +35,9 @@ const html = ct.crowdedTripsFigure(D);
 // the controls
 const groups = [...html.matchAll(/<div class="seg ([\w-]+)"/g)].map((m) => m[1]);
 check(groups.join() === "cct-group,cct-measure", `two controls, group and measure (got ${groups})`);
-check(/data-v="commute" aria-pressed="true">Commutes/.test(html) && /data-v="crowd" aria-pressed="true">Crowded minutes<span class="lg"> a day/.test(html), "the map opens on Commutes and crowded minutes");
+check(/data-v="commute" aria-pressed="true">Commutes/.test(html) && /data-v="crowd" aria-pressed="true">Standing-room minutes<span class="lg"> a day/.test(html), "the map opens on Commutes and crowded minutes");
 check(ct.MEASURES.map((m) => m.id).join() === "share,crowd,ewt", "the measures are share, crowded minutes and excess wait");
-check(/Train, F and cable car minutes count as uncrowded/.test(html), "the caption says rail minutes count as uncrowded");
+check(/Train, F and cable car minutes don't count toward standing room/.test(html), "the caption says rail minutes don't count toward standing room");
 check(/cable cars have none/.test(html), "the caption says cable cars carry no excess wait figure");
 check(/7:55 to 9:30 AM on school days on the way there/.test(html), "the caption names the morning window both groups read");
 

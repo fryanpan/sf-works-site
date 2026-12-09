@@ -95,13 +95,13 @@ export function riders(group, D = crowdedCommutes(), level = "district") {
   return [one("All of SF", D.city, true), ...units];
 }
 
-/** The heading's claim: the district whose riders most often ride a crowded bus, and the one that waits longest. */
+/** The heading's claim: the district whose riders most often ride a standing-room bus, and the one that waits longest. */
 export function ridersHead(rows, who) {
   const ds = rows.slice(1);
   const top = (k) => ds.filter((r) => r[k] != null).reduce((a, b) => (b[k] / (k === "crowded" ? b.n : 1) > a[k] / (k === "crowded" ? a.n : 1) ? b : a));
   const a = top("crowded"), b = top("ewt");
-  return a === b ? `${a.label} ${who} most often ride a crowded bus and wait longest`
-    : `${a.label} ${who} most often ride a crowded bus; ${b.label}${/s$/.test(b.label) ? "'" : "'s"} wait longest`;
+  return a === b ? `${a.label} ${who} most often ride a standing-room bus and wait longest`
+    : `${a.label} ${who} most often ride a standing-room bus; ${b.label}${/s$/.test(b.label) ? "'" : "'s"} wait longest`;
 }
 
 // ---- The chart: one bar column per measure, a row per district ----------------------------------------------------
@@ -174,7 +174,7 @@ const MAP_W = 400, R_MAX = 22;
  * crowding figure: 511 sends no crowding readings for Muni Metro, the F or cable cars, so the figure runs low there.
  * Bryan, 2026-12-08: "for districts that are high train ridership, put an asterisk beside their crowding %". */
 export const RAIL_HIGH = 0.25;
-export const RAIL_NOTE = "* A quarter or more of this district's ride minutes are on Muni Metro, the F or cable cars, which send no crowding readings, so its crowding figure runs low.";
+export const RAIL_NOTE = "* A quarter or more of this district's ride minutes are on Muni Metro, the F or cable cars, which send no occupancy readings, so its standing-room figure runs low.";
 /** Whether a district row's crowding figure gets the asterisk (the city row never does). */
 export const railStar = (r) => !r.bold && r.rail != null && r.rail >= RAIL_HIGH;
 

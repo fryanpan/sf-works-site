@@ -93,7 +93,7 @@ try {
       check(f.badges > 0 && f.branches > 0, `${w} map: the flow carries route badges and branch labels (${f.badges} badges, ${f.branches} labels)`);
       const p2 = await page.evaluate(PANEL, ".cct-panel");
       check(p2 && p2.bars === 4 && /Outer Richmond/.test(p2.text) && /Close/.test(p2.text), `${w} map: the click (a first tap on a phone) shows the panel with four bars and Close`);
-      check(p2 && /no crowding readings \(trains, F, cable cars, some bus stretches\)/.test(p2.text), `${w} map: the flow's grey legend says no crowding readings, some bus stretches among them`);
+      check(p2 && /no occupancy readings \(trains, F, cable cars, some bus stretches\)/.test(p2.text), `${w} map: the flow's grey legend says no occupancy readings, some bus stretches among them`);
       const m = await page.evaluate(() => document.querySelector(".cct-map").getBoundingClientRect().toJSON());
       check(!overlap(p2.rect, m), `${w} map: the panel covers none of the map`);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `crowding-map-flow-${w}.png`), fullPage: false });
@@ -148,7 +148,7 @@ try {
     for (let t = 0; t < 8 && !(f3.n > 0 && f3.badges >= 0); t++) { await page.waitForTimeout(500); f3 = await page.evaluate(FLOW, ".cct-map"); }
     const key = await page.evaluate(() => document.querySelector(".cct-key").textContent);
     check(sf && f3.n > 10 && f3.widths > 5 && f3.badges > 0 && f3.branches > 0 && /District 11/.test(key) && /standing room/.test(key), `${w} story: step 2 draws District 11's flow with badges and branch labels (${f3.n} stretches, ${f3.badges} badges, ${f3.branches} labels)`);
-    check(/No crowding readings \(trains, F, cable cars, some bus stretches\)/.test(key), `${w} story: the key's grey says no crowding readings, some bus stretches among them`);
+    check(/No occupancy readings \(trains, F, cable cars, some bus stretches\)/.test(key), `${w} story: the key's grey says no occupancy readings, some bus stretches among them`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `story-step2-${w}.png`) });
     check(!errors.length, `${w} story: no script errors ${errors.join("; ")}`);
     await page.close();

@@ -33,7 +33,7 @@ export const path = "/transportation/muni/performance";
 export const file = "transportation/muni/performance/index.html";
 // Published as a draft, kept out of the sitemap and every list (src/muni.mjs DRAFT_NOTE).
 export const sitemap = false;
-export const listing = { draft: true, title: "Performance", line: "Waits, late buses, speed and crowding, citywide.", order: 0 };
+export const listing = { draft: true, title: "Performance", line: "Waits, late buses, speed and standing room, citywide.", order: 0 };
 /** The page's title, its <h1>. */
 export const TITLE = "How Muni Is Running";
 // The date the lists show beside this page: the one in its Draft band (src/page-dates.mjs).
@@ -119,7 +119,7 @@ function figures(w) {
 <div class="kpis kpis5">
 ${kpi({ label: "Weekday riders", value: thousands(r.now),
     chg: changeHtml(change(r.now, r.before, false), r.before ? "vs. year before" : "") })}
-${crowdPeak ? kpi({ label: `Crowded buses at ${clock(crowdPeak.hour)}`, value: oneIn(crowdPeak.s), scale: "Standing room or fuller", chg: "" }) : ""}
+${crowdPeak ? kpi({ label: `Standing-room buses at ${clock(crowdPeak.hour)}`, value: oneIn(crowdPeak.s), scale: "Standing room or fuller", chg: "" }) : ""}
 ${kpi({ label: "Frequent buses: average wait", value: minutes(wait), scale: `${minutes(a.city.ewt)} over schedule`,
     chg: changeHtml(minChange(a.city.ewt, a.cityBefore?.ewt), a.cityBefore ? versus(w) : "") })}
 ${o?.now ? kpi({ label: "Infrequent buses: on time %", value: `${Math.round(100 * o.now.onTime)}%`, scale: `SFMTA Target ${OT_TARGET}%`, chg: changeHtml(onTimeChange(o), versus(w)) })
@@ -209,7 +209,7 @@ export function render() {
 <h1>${TITLE} ${EARLY_PREVIEW}</h1>
 ${DRAFT_NOTE}
 
-<h2 id="performance">Waits, Speed and Crowding</h2>
+<h2 id="performance">Waits, Speed and Standing Room</h2>
 <div class="sec-row" id="top"><h3 class="sec" id="overview">Overview</h3>${periodSwitch()}</div>
 ${forPeriod(figures)}
 ${cite("The figures", "overview", [SRC_511, SRC_GTFS, SRC_RIDERS, SRC_TFL])}
@@ -257,19 +257,19 @@ ${cite("Speed by hour", "hours", [SRC_511])}
 <figure class="muni-fig">${forPeriod((w) => both((W) => speedChart(inPeriod(data.trend, w), W)))}</figure>
 ${cite("Speed", "speed", [SRC_511])}
 
-<h3 class="sec" id="crowding">Crowding</h3>
-${data.crowdByHour?.hours?.length ? `<h4 class="sub" id="crowd-hours">Buses are most crowded in the afternoon rush</h4>
+<h3 class="sec" id="crowding">Standing Room</h3>
+${data.crowdByHour?.hours?.length ? `<h4 class="sub" id="crowd-hours">Standing room peaks in the afternoon rush</h4>
 <p class="key-line">SFMTA's live occupancy readings on every bus line, the busier direction of each line each hour${sameDays ? "" : `, ${crowdDays(data.crowdByHour)}`}.</p>
 <figure class="muni-fig">${both((W) => levelsChart(data.crowdByHour.hours, W, { label: "Muni buses, the busier direction of each line" }))}</figure>
-${cite("Crowding", "hours", [SRC_511])}` : `<p>No live crowding readings yet.</p>`}
+${cite("Standing room", "hours", [SRC_511])}` : `<p>No live occupancy readings yet.</p>`}
 
-<h4 class="sub" id="crowd-map">Crowded routes during rush hours</h4>
+<h4 class="sub" id="crowd-map">Standing-room routes during rush hours</h4>
 ${peakMap("crowd", { days: sameDays ? crowdDays(data.crowdByHour) : undefined })}
-${cite("Crowding map", "hours", [SRC_511])}
+${cite("Standing room map", "hours", [SRC_511])}
 
-<h4 class="sub" id="crowd-commutes">Estimated: Who has crowded commutes</h4>
+<h4 class="sub" id="crowd-commutes">Estimated: Who commutes on standing-room buses</h4>
 ${crowdedCommutesMap()}
-${cite("Crowded commutes", "hours", CC_SOURCES)}
+${cite("Standing-room commutes", "hours", CC_SOURCES)}
 
 ${PERIOD_SCRIPT}${peakInline()}${PEAK_SCRIPT}${CROWDED_COMMUTES_SCRIPT}`;
   return page({

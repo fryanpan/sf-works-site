@@ -30,7 +30,7 @@ export function render() {
 <body>
 <h1>Muni data for embedding</h1>
 <ul>
-<li><a href="/embed/muni/peak.js">peak.js</a>: weekday rush-hour crowding and excess wait on every stretch of every line, as <code>window.SFW_MUNI_PEAK</code></li>
+<li><a href="/embed/muni/peak.js">peak.js</a>: weekday rush-hour standing room and excess wait on every stretch of every line, as <code>window.SFW_MUNI_PEAK</code></li>
 </ul>
 </body>
 </html>

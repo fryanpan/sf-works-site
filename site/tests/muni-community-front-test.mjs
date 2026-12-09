@@ -111,7 +111,7 @@ const M = J("muni.json");
       const row = `District ${d.id}`;
       const cells = [...html.matchAll(/aria-label="([^"]*)"/g)].map((x) => x[1]).filter((x) => x.startsWith(g === "school" ? "SFUSD high schoolers' Muni trips" : "Transit commuters' Muni trips"));
       const cell = (title) => { const c = cells.find((x) => x.includes(`: ${title}, `)); assert.ok(c, `${g}: no ${title} chart`); return c.replace(/\.$/, "").split("; ").find((x) => x.startsWith(`${row} `) || x.includes(`, ${row} `)); };
-      const crowd = cell("On a crowded bus"), ewt = cell("Extra wait, a day");
+      const crowd = cell("On a standing-room bus"), ewt = cell("Extra wait, a day");
       if (few || unrouted) {
         assert.match(crowd, /Too few/, `${g} ${row}: left out on crowding`);
         assert.match(ewt, /Too few/, `${g} ${row}: left out on excess wait`);
@@ -140,7 +140,7 @@ const M = J("muni.json");
   const fig = (id) => { const i = html.indexOf(`id="${id}"`); const f = html.slice(i).match(/<figure class="mc-maps-fig"[\s\S]*?<\/figure>/); assert.ok(f, `${id}: no maps figure`); return f[0]; };
   for (const [id, railKey] of [["school-riders", "srail"], ["commute-riders", "rail"]]) {
     const f = fig(id);
-    const stat = unesc(f.match(/aria-label="([^"]*: On a crowded bus, [^"]*)"/)[1]);
+    const stat = unesc(f.match(/aria-label="([^"]*: On a standing-room bus, [^"]*)"/)[1]);
     const crowdMap = f.split('<div class="mc-map">')[1];
     for (const d of D.districts) {
       const piece = stat.split("; ").find((x) => x.startsWith(`District ${d.id} `) || x.includes(`, District ${d.id} `));

@@ -42,7 +42,7 @@ function riders(line, w) {
 const CS = data.crowdShare || { lines: {} };
 const crowdTitle = `Share of weekday readings at standing room only or fuller, SFMTA's live occupancy levels ${crowdDaysText(CS)}, the same whatever the period. The weekdays: ${CS.list}`;
 const crowdCell = (line) => `<span class="ml-val"><b title="${esc(crowdTitle)}">${CS.lines[line] != null ? `${Math.round(CS.lines[line])}%` : "–"}</b></span>`;
-const crowdHead = `<button type="button" data-sort="c" title="${esc(crowdTitle)}">Crowded</button>`;
+const crowdHead = `<button type="button" data-sort="c" title="${esc(crowdTitle)}">Standing Room</button>`;
 // One table for every line (Bryan, 2026-11-16), one figure a line, TfL's way (Bryan, 2026-11-17,
 //   : "Report TfL's way"): a frequent line shows its excess wait in the hours it runs every 10
 //   minutes or better, and any other line shows how often its buses are on time, in SFMTA's window of 1 minute early

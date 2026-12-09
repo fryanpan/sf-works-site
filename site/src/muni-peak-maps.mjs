@@ -100,7 +100,7 @@ export function peakMap(metric, { days } = {}) {
     // The site's sequential key with its slider (src/seq-key.mjs; Bryan, 2026-12-06: "add a slider to let me filter
     // and just show the worst crowding"): a number at every boundary over the bar, each step's full range on hover.
     const edges = [0, ...cuts, sc.top].map((c) => `${pc(c)}%`);
-    keyHtml = `<div ${seqKeyAttrs(labels.length)} data-sk>${seqKeyHtml({ id: "crowd-min", colors, labels: edges, titles: labels, level: 0, aria: "Lowest % crowded shown" })}</div>`;
+    keyHtml = `<div ${seqKeyAttrs(labels.length)} data-sk>${seqKeyHtml({ id: "crowd-min", colors, labels: edges, titles: labels, level: 0, aria: "Lowest % at standing room shown" })}</div>`;
   } else if (metric === "ewt") {
     const [a, b] = D.ewt.bins;
     const month = `${MONTHS[+D.ewt.month.slice(5, 7) - 1]} ${D.ewt.month.slice(0, 4)}`;
@@ -110,7 +110,7 @@ export function peakMap(metric, { days } = {}) {
   } else throw new Error(`peakMap: no map "${metric}"`);
   return `<figure class="muni-fig mu-peak" data-peak="${metric}" data-pk="${PEAK_DEFAULT}" data-cols="${PEAKS.map((p) => `${p.id}:${p.col[metric]}`).join(",")}" data-cuts="${cuts.join(",")}" data-colors="${colors.map((c) => (c.startsWith("var(") ? c.slice(4, -1) : c)).join(",")}">
 <div class="mu-peak-top">${picker(metric)}${keyHtml || key(labels, colors)}</div>
-<div class="mu-peak-map glmap" role="img" aria-label="${metric === "crowd" ? "Map of rush-hour crowding on every Muni bus line" : "Map of rush-hour excess wait on every frequent Muni line"}"></div>
+<div class="mu-peak-map glmap" role="img" aria-label="${metric === "crowd" ? "Map of rush-hour standing room on every Muni bus line" : "Map of rush-hour excess wait on every frequent Muni line"}"></div>
 <figcaption class="key-line">${cap}</figcaption>
 </figure>`;
 }

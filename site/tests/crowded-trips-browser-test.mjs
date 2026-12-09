@@ -111,7 +111,7 @@ try {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `map-${w}.png`) });
     const click = async (sel) => { await page.click(sel); await page.waitForTimeout(400); return page.evaluate(VIEW, NAMES); };
     v = await click('.cct-measure button[data-v="share"]');
-    check(v.measure === "share" && v.label["Outer Richmond"] === "81%" && /Share on a crowded ride/.test(v.key), `${w}: Share switches the field: Outer Richmond 81% (${v.label["Outer Richmond"]})`);
+    check(v.measure === "share" && v.label["Outer Richmond"] === "81%" && /Share on a standing-room bus/.test(v.key), `${w}: Share switches the field: Outer Richmond 81% (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="ewt"]');
     check(v.measure === "ewt" && v.label["Outer Richmond"] === "2.3" && /Excess wait/.test(v.key), `${w}: Excess wait switches the field: Outer Richmond 2.3 (${v.label["Outer Richmond"]})`);
     v = await click('.cct-measure button[data-v="crowd"]');

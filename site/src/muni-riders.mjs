@@ -79,8 +79,8 @@ export function tripRow(x, g) {
 
 /** The four measures the panel bars, in order. */
 export const KPIS = [
-  { id: "share", label: "On a crowded bus" },
-  { id: "crowd", label: "Crowded minutes, a day" },
+  { id: "share", label: "On a standing-room bus" },
+  { id: "crowd", label: "Standing-room minutes, a day" },
   { id: "ewt", label: "Extra wait, a day" },
   { id: "ride", label: "Time on Muni, a day" },
 ];
@@ -226,7 +226,7 @@ window.sfRiders = window.sfRiders || (function () {
       h += '<div class="rp-key"><span><i class="w"></i><i class="w2"></i>Width: riders on board, ' + (group === "school" ? "the trip to school" : "the 8 AM trip to work") + "</span>" +
         "<span>Share of readings at standing room or fuller, 7:55 to 9:30 AM:</span>" +
         COLORS.map(function (c, i) { return sw(c, i === 0 ? "under " + Math.round(100 * CUTS[0]) + "%" : Math.round(100 * CUTS[i - 1]) + (i < CUTS.length ? "\\u2013" + Math.round(100 * CUTS[i]) : "+") + "%"); }).join("") +
-        sw(GREY, "no crowding readings (trains, F, cable cars, some bus stretches)") + "<span>Badges name the top lines; where riders arriving together split, each way's riders and share.</span></div>" +
+        sw(GREY, "no occupancy readings (trains, F, cable cars, some bus stretches)") + "<span>Badges name the top lines; where riders arriving together split, each way's riders and share.</span></div>" +
         '<p class="rp-foot">The flow draws only the riders whose Muni trip we route' + (r[0] ? " (" + Math.round(100 * opts.flow.n / r[0]) + "% of them)" : "") + ".</p>";
     }
     el.innerHTML = h;

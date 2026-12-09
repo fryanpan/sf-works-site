@@ -79,7 +79,7 @@ for (const p of pages.filter((x) => x.path.startsWith(`${PART}/`) && typeof x.fr
 
 // The pages with a map story still draw it, with the navigation beside it.
 // Each story's Key Learnings panel is titled by its subject (Bryan, 2026-12-07: "Key Learnings: Comfort Score").
-const LEARN_TITLES = { comfort: "Key Learnings: Comfort Score", transit: "Key Learnings: Crowded Buses", convenience: "Key Learnings: Convenience" };
+const LEARN_TITLES = { comfort: "Key Learnings: Comfort Score", transit: "Key Learnings: Standing-Room Buses", convenience: "Key Learnings: Convenience" };
 for (const s of ["comfort", "transit", "convenience"]) {
   const html = renderPage(pages.find((x) => x.path === `${PART}/${s}`), { feedbackOn: false });
   assert.match(html, /class="[^"]*\bmap-story\b|data-story|scrollama/i, `${s}: the map story is drawn`);

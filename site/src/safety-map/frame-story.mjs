@@ -42,6 +42,16 @@ export function boxPad(box, W, H, card, base, gap) {
   return room(byEdge) > room(bySide) ? byEdge : bySide;
 }
 
+/** The step a Previous (dir -1) or Next (dir 1) click goes to from step `from`: the nearest one in that direction with
+ * words, or -1. `worded[i]` says whether step i has words. A wordless step shows the map alone with no words box, and
+ * the buttons ride in that box, so a click that landed on one would leave the reader on a blank map with no buttons
+ * (Bryan, 2026-12-08: the card after a wordless step "never appears", whether he clicked next or scrolled). The board's
+ * MapStory carries a copy, which tests/story-box-test.mjs holds to this one. */
+export function wordedStep(worded, from, dir) {
+  for (var i = from + dir; i >= 0 && i < worded.length; i += dir) if (worded[i]) return i;
+  return -1;
+}
+
 /** The glue's script. o: { story, stage, src, title, state, ready, idle } */
 export const frameStoryGlue = (o) => `<script>
 (function () {
@@ -49,6 +59,7 @@ export const frameStoryGlue = (o) => `<script>
   var BOXES = ${JSON.stringify(BOXES)};
   ${boxOf.toString()}
   ${boxPad.toString()}
+  ${wordedStep.toString()}
   document.querySelectorAll('.sm-story[data-story="${o.story}"]').forEach(function (box) {
     var slot = box.querySelector("${o.stage}"), steps = [].slice.call(box.querySelectorAll(".sm-step"));
     var frame = null, ready = false, active = 0;
@@ -74,9 +85,11 @@ export const frameStoryGlue = (o) => `<script>
     words.appendChild(nav);
     var prevB = nav.querySelector(".fs-prev"), nextB = nav.querySelector(".fs-next"), countE = nav.querySelector(".fs-count"), want = -1;
     var smooth = function () { return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; };
+    // The buttons and the counter skip the steps with no words (wordedStep).
+    var worded = texts.map(function (t) { return !!t.textContent.trim(); });
     function go(i) { if (i < 0 || i >= steps.length) return; want = i; rest = i; window.scrollBy({ top: steps[i].getBoundingClientRect().top, behavior: smooth() }); }
-    prevB.addEventListener("click", function () { go((want >= 0 ? want : active) - 1); });
-    nextB.addEventListener("click", function () { go((want >= 0 ? want : active) + 1); });
+    prevB.addEventListener("click", function () { go(wordedStep(worded, want >= 0 ? want : active, -1)); });
+    nextB.addEventListener("click", function () { go(wordedStep(worded, want >= 0 ? want : active, 1)); });
     // A story with Key Learnings collapses into them when it ends: on Exit, or once the reader has scrolled past its
     // last step. It stays collapsed, so a reader scrolling back up from below meets the panel, not the story pinning
     // again, and only Replay opens it (Bryan, 2026-12-07: "collapse the story into a key learnings panel if the user
@@ -122,7 +135,12 @@ export const frameStoryGlue = (o) => `<script>
       checkPast();
     }
     var rest = -1;
-    function navAt(i) { want = -1; prevB.hidden = i === 0; nextB.hidden = i === steps.length - 1; countE.textContent = (i + 1) + " of " + steps.length; }
+    function navAt(i) {
+      want = -1;
+      prevB.hidden = wordedStep(worded, i, -1) < 0;
+      nextB.hidden = wordedStep(worded, i, 1) < 0;
+      countE.textContent = (worded.slice(0, i + 1).filter(Boolean).length || 1) + " of " + worded.filter(Boolean).length;
+    }
     navAt(0);
     words.classList.add("at-middle-left");
     words.setAttribute("data-box", "middle-left");

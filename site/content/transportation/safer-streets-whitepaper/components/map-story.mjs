@@ -64,6 +64,13 @@ function boxPad(box, W, H, card, base, gap) {
   var room = function (p) { return Math.min(W - p.left - p.right, H - p.top - p.bottom); };
   return room(byEdge) > room(bySide) ? byEdge : bySide;
 }
+// The step a Previous (dir -1) or Next (dir 1) click goes to: the nearest one in that direction with words, or -1, so a
+// click never lands on a wordless step, whose map shows alone with no box and so no buttons. A copy of
+// site/src/safety-map/frame-story.mjs's, which tests/story-box-test.mjs holds it to, word for word.
+function wordedStep(worded, from, dir) {
+  for (var i = from + dir; i >= 0 && i < worded.length; i += dir) if (worded[i]) return i;
+  return -1;
+}
 
 const CSS = `
 .ms { position: relative; margin: 16px 0; }
@@ -151,6 +158,7 @@ export default function mount(el, props) {
     textBox.append(t);
     return t;
   });
+  const worded = texts.map((t) => !!t.textContent.trim());   // the steps Previous, Next and the counter stop at
   // Previous, next and Exit, for readers who'd rather click than scroll.
   const nav = document.createElement('div');
   nav.className = 'ms-nav';
@@ -249,9 +257,9 @@ export default function mount(el, props) {
   function enter(i) {
     active = i;
     want = -1;
-    prev.hidden = i === 0;
-    next.hidden = i === steps.length - 1;
-    count.textContent = `${i + 1} of ${steps.length}`;
+    prev.hidden = wordedStep(worded, i, -1) < 0;
+    next.hidden = wordedStep(worded, i, 1) < 0;
+    count.textContent = `${worded.slice(0, i + 1).filter(Boolean).length || 1} of ${worded.filter(Boolean).length}`;   // steps with words
     words.classList.toggle('is-empty', !texts[i]?.textContent.trim());   // a step with no words is the map alone
     steps.forEach((s, k) => s.classList.toggle('is-active', k === i));
     texts.forEach((t, k) => {
@@ -337,8 +345,8 @@ export default function mount(el, props) {
     rest = i;   // a click's scroll is the reader's choice, not a fling to hold to one step
     scrollToY(steps[i].getBoundingClientRect().top);
   }
-  prev.addEventListener('click', () => go((want >= 0 ? want : active) - 1));
-  next.addEventListener('click', () => go((want >= 0 ? want : active) + 1));
+  prev.addEventListener('click', () => go(wordedStep(worded, want >= 0 ? want : active, -1)));
+  next.addEventListener('click', () => go(wordedStep(worded, want >= 0 ? want : active, 1)));
   let collapsed = false;
   // The block after the story, keeping its place on screen as the story's height goes; Exit brings the panel into view.
   function collapse(how) {

@@ -279,6 +279,9 @@ jobs:
       - name: Scroll stories collapse into Key Learnings in a browser (Exit, Replay, from above and below, site and board, at 1366 and 390)
         run: node tests/story-learnings-browser-test.mjs
         working-directory: site
+      - name: A scroll story's wordless step never hides the next step's words (Next skips it, the counter counts steps with words, site and board, at 1366 and 390)
+        run: node tests/story-wordless-step-browser-test.mjs
+        working-directory: site
       - name: Who Rides Crowded Buses in a browser (the two controls switch the field each bubble prints; each crowding story step sets the framed map, at 1366 and 390)
         run: node tests/crowded-trips-browser-test.mjs
         working-directory: site

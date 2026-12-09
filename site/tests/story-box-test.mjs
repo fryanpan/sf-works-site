@@ -19,7 +19,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SITE } from "../scripts/lib/repo.mjs";
-import { BOXES, boxOf, boxPad, frameStoryGlue, FRAME_STORY_CSS } from "../src/safety-map/frame-story.mjs";
+import { BOXES, boxOf, boxPad, wordedStep, frameStoryGlue, FRAME_STORY_CSS } from "../src/safety-map/frame-story.mjs";
 import { parseSteps } from "../src/safety-map/story.mjs";
 import { CROWDED_TRIPS_SCRIPT, CROWDED_TRIPS_CSS } from "../src/muni-crowded-trips.mjs";
 
@@ -65,6 +65,10 @@ check(side.left === 386 && side.bottom === 30, `a tall box at the bottom left ta
 // the site's glue
 const glue = frameStoryGlue({ story: "x", stage: ".s", src: "data-frame", title: "t", state: "s", ready: "r", idle: "i" });
 check(glue.includes(boxPad.toString()) && glue.includes(boxOf.toString()), "the site's glue runs the same boxOf and boxPad");
+// Previous and Next skip a wordless step (Bryan, 2026-12-08: the card after one "never appears"), on the site and the board.
+const W5 = [true, true, false, true, false];
+check(wordedStep(W5, 1, 1) === 3 && wordedStep(W5, 3, -1) === 1 && wordedStep(W5, 3, 1) === -1 && wordedStep(W5, 0, -1) === -1, "wordedStep goes to the nearest step with words and passes over a wordless one");
+check(glue.includes(wordedStep.toString()) && /go\(wordedStep\(worded/.test(glue), "the site's glue's Previous and Next go through wordedStep");
 check(/cover: phone\(\) \? null : cover\(\)/.test(glue) && /boxOf\(JSON\.parse\(steps\[i\]\.getAttribute\("data-state"\)\)\)\.state/.test(glue), "the site's glue strips the box from the map's state and sends the box's place");
 check(/place\(i\);\s*send\(i, 1400\)/.test(glue), "the site's glue moves the box before the map flies");
 check(/texts\[0\]\.classList\.add\("is-on"\);[^\n]*\n\s*place\(0\);/.test(glue), "the site's glue places the first step's box before the map's first view");
@@ -73,6 +77,7 @@ check(["top-left", "top-right", "bottom-left", "bottom-right"].every((b) => wide
 
 // the board's copy
 const board = fs.readFileSync(path.join(SITE, "content/transportation/safer-streets-whitepaper/components/map-story.mjs"), "utf8");
+check(board.includes(wordedStep.toString()) && /go\(wordedStep\(worded/.test(board), "the board's MapStory carries the same wordedStep, and its Previous and Next go through it");
 check(board.includes(boxPad.toString()) && board.includes(boxOf.toString()) && JSON.stringify(JSON.parse(/const BOXES = (\[.*?\]);/.exec(board)?.[1] || "[]")) === JSON.stringify(BOXES), "the board's MapStory carries the same BOXES, boxOf and boxPad");
 check(/cover: narrow\(\) \? null : cover\(\)/.test(board) && /boxOf\(JSON\.parse\(steps\[i\]\.dataset\.state \|\| '\{\}'\)\)\.state/.test(board), "the board's MapStory strips the box from the map's state and sends the box's place");
 check(/place\(i\);\s*send\(i, 1400\)/.test(board), "the board's MapStory moves the box before the map flies");

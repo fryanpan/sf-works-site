@@ -84,6 +84,9 @@ for (const t of read("blocks.json").tiles) {
       const keys = terms.pts.map((q) => q[0]);
       const gapCtl = f.corner_control === "uncontrolled" || f.corner_control === "side_stop";
       assert.ok(keys.includes(gapCtl ? "gap" : "wait"), `corner ${node}: a ${f.corner_control} crossing's delay is ${gapCtl ? "the wait for a gap" : "the signal or stop wait"}`);
+      // a wait never scores calmer than no wait (Fable review, 2026-12-09: waits under a second took points off)
+      const d = terms.pts.find((q) => q[0] === "gap" || q[0] === "wait");
+      assert.ok(d[1] >= 0, `corner ${node}: the wait's points are never negative (${d[1]})`);
       if (f.corner_control !== "signal") {
         const o = terms.pts.find((q) => q[0] === "older");
         assert.ok(o[1] === 0 && o[2][2] == null, `corner ${node}: no seniors' points without a walk phase`);

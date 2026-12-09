@@ -204,8 +204,11 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    2000 equation above: SF has no counts of walkers or of drivers yielding at its corners [inference — mine: with no
    yielding Fournier's code gives Pd x dgd = dg]. Drivers do yield to people in crosswalks, so for a busy street this
    is the upper end of the wait. calm.hcm_delay() is this equation, which the calm routes test already uses. Fdelay
-   is the HCM's 0.0401 ln(dp) as in 1, so a wait under a second takes a little off the score, as Fournier's code has
-   it; a wait of 0 takes Fdelay 0.
+   is the HCM's 0.0401 ln(dp) as in 1, with dp floored at 1 s: a wait of 0 takes Fdelay 0 (Fournier's code), and
+   ln of a wait under a second would score it calmer than no wait at all, so the same street would grade better with
+   no control than with an all-way stop [inference — mine]. dp has no upper bound in the HCM's equation: on a busy
+   street with no signal it runs to hours, and the log keeps that to under a grade (0.92 points at 2,600 vehicles an
+   hour across 98 ft).
    Turning cars keep 1's estimate, read as at an all-way stop (6). The seniors' term (3) is off: with no walk phase
    there's no walk and clearance time to finish in, and a walker waits for a gap that suits their pace [inference —
    mine]. Jensen 2012's model no longer grades any crossing; the method note keeps it as a check on the ranking.
@@ -325,7 +328,9 @@ def hcm_terms(lanes, major_vph, s85_mph, turn_vph, delay_s):
     fw = HCM_W_COEF * lanes ** HCM_W_EXP
     fv = HCM_V_COEF * turn_vph / 4.0
     fs = HCM_S_COEF * n15 * s85_mph
-    fd = HCM_D_COEF * math.log(delay_s) if delay_s > 0 else 0.0
+    # ln of a wait under a second is negative; floored at 1 s, so no wait ever scores calmer than no wait at all (an
+    # all-way stop's 0) and Fdelay never falls as the wait grows (docstring, 7; Fable review, 2026-12-09)
+    fd = HCM_D_COEF * math.log(max(1.0, delay_s))
     return {"Fw": fw, "Fv": fv, "Fs": fs, "Fdelay": fd, "n15": n15, "turn_vph": turn_vph, "delay_s": delay_s,
             "score": HCM_CONST + fw + fv + fs + fd}
 

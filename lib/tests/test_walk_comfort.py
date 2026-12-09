@@ -134,12 +134,26 @@ class OneScale(unittest.TestCase):
         v, tc = 900 / 3600.0, sig["width_ft"] / 3.5 + 3.0
         dp = (math.exp(v * tc) - v * tc - 1) / v
         self.assertAlmostEqual(sig["delay_s"], dp, places=6)
-        self.assertAlmostEqual(sig["Fdelay"], 0.0401 * math.log(dp), places=6)
+        self.assertAlmostEqual(sig["Fdelay"], 0.0401 * math.log(max(1.0, dp)), places=6)
         self.assertEqual(sig["senior_pts"], 0.0)   # no walk phase, no seniors' term
         self.assertAlmostEqual(c["terms"]["score"], sig["score"], places=3)
         self.assertEqual(c["grade"], WC.hcm_grade(sig["graded_score"]))
         # a quieter street waits less and never grades worse
         self.assertLess(S.gap_delay_s(40, 100), S.gap_delay_s(40, 900))
+
+    def test_short_wait_never_beats_no_wait(self):
+        # Fable review, 2026-12-09: a wait under a second gave a negative Fdelay, so a quiet street with no control
+        # scored calmer than the same street at an all-way stop (delay 0)
+        import signal_comfort as S
+        self.assertEqual(S.hcm_terms(2, 30, 25, 3, 0.3)["Fdelay"], 0.0)
+        self.assertEqual(S.hcm_terms(2, 30, 25, 3, 0.0)["Fdelay"], 0.0)
+        quiet = WC.WalkCorners.attach(TC.toy(), markings=None)
+        quiet.stopped = set()
+        quiet.vol = {k: 20.0 for k in quiet.vol}
+        aw = WC.WalkCorners.attach(TC.toy(), markings=None)
+        aw.stopped = {(k, 2) for k in range(4)}
+        aw.vol = {k: 20.0 for k in aw.vol}
+        self.assertLessEqual(aw.crossing(0, 2, (2, 3))["terms"]["score"], quiet.crossing(0, 2, (2, 3))["terms"]["score"])
 
     def test_all_way_is_hcm_with_no_wait(self):
         net = WC.WalkCorners.attach(TC.toy(), markings=None)
@@ -230,7 +244,7 @@ class Terms(unittest.TestCase):
         p = self.check(c, "signal")
         # the same HCM table as a signal, the wait for a gap in place of the signal wait
         self.assertEqual([x[0] for x in c["terms"]["pts"]], ["base", "lanes", "turns", "traffic", "gap", "older"])
-        self.assertAlmostEqual(p["gap"][1], 0.0401 * math.log(c["signal"]["delay_s"]), places=3)
+        self.assertAlmostEqual(p["gap"][1], 0.0401 * math.log(max(1.0, c["signal"]["delay_s"])), places=3)
         self.assertEqual(p["gap"][2], round(c["signal"]["delay_s"], 1))
         self.assertEqual(p["older"][1], 0.0)
         self.assertIsNone(p["older"][2][2])   # no walk time

@@ -11,7 +11,8 @@ never on a laptop. In order:
   2. pipeline/transportation-update.py --scheduled: every source step asks its publisher whether anything changed and
      re-reads only that, each followed by its quality checks; every build whose inputs moved reruns. MANUAL steps
      (the School Trips model builds) are left out.
-  3. pipeline/refresh-freshness.py: every step's last good check inside its update interval.
+  3. pipeline/refresh-freshness.py: every step's last good check inside its update interval. A step or source past
+     it is stale: it alerts and keeps its last good copy, and the rest still ships (step 4).
   4. When tracked files changed: a branch data-refresh/<date> cut from the newest origin/main
      (restage_on_main()), staged file by file (never a bare `git add -A`), a pull request, a wait for every check on it (.github/workflows/checks.yml) to finish, and only when every one has
      passed, its squash merge, which deploys sf-works.org through .github/workflows/deploy.yml. When nothing
@@ -22,7 +23,8 @@ The refresh of 2026-11-21 merged its pull request before its checks finished and
 that fails, no checks appearing, or checks still running after CHECKS_TIMEOUT leaves the pull request open and alerts.
 The next run then refuses to start until somebody merges or closes it (step 1). Never `gh pr merge --auto`.
 
-A failed quality check (transportation-update exits 1), a failed freshness check, a write outside the pipeline's
+A failed freshness check alerts and still ships every other source's new data; the run then exits 1.
+A failed quality check (transportation-update exits 1), a write outside the pipeline's
 output directories and the outputs its steps declare (other than .gitattributes lines that only add a new output file to Git LFS, lfs_lines_only()), a failed or unfinished check on the pull request, or a failed push or merge opens a GitHub issue labelled data-refresh (or comments on the open
 one) in the ALERT_REPO setting's repo, or this one when that is unset. The orchestrator has already put the failing
 source's previous data back, and nothing is pushed, so the site keeps the last good data.
@@ -397,7 +399,7 @@ def restage_on_main(files, branch):
     return staged
 
 
-def ship(files, summary, refresh_failed):
+def ship(files, summary, refresh_failed, stale=""):
     today = dt.date.today().isoformat()
     branch = "data-refresh/%s" % dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d-%H%M")
     files = restage_on_main(files, branch)
@@ -412,14 +414,17 @@ def ship(files, summary, refresh_failed):
     sh("git", "commit", "-q", "-m", msg)
     sh("git", "push", "-q", "origin", branch)
     body = ("The scheduled daily refresh on the GCP VM found new data and rebuilt what it feeds.\n\n%s\n\n%s"
-            "Every source passed its quality checks and every step is inside its update interval "
+            "Every source passed its quality checks, and %s "
             "(pipeline/refresh-freshness.py). Merged by the refresh once every check on this PR has passed "
             "(a change merges once its automatic checks pass); a failed check leaves it open and alerts. The "
             "merge deploys sf-works.org.\n\n"
             "Generated with [Claude Code](https://claude.com/claude-code) by pipeline/site-refresh/refresh.py\n" % (
                 "```\n" + summary + "\n```",
                 ("Sources whose publisher did not answer kept their last good copy:\n```\n%s\n```\n\n" % refresh_failed)
-                if refresh_failed else ""))
+                if refresh_failed else "",
+                ("every step is inside its update interval except these, which kept their last good copy and have "
+                 "an open data-refresh issue:\n```\n%s\n```\n" % stale) if stale
+                else "every step is inside its update interval"))
     p = subprocess.run(["gh", "pr", "create", "--base", "main", "--head", branch, "--title",
                         "Data refresh %s" % today, "--body", body], cwd=ROOT, capture_output=True, text=True)
     if p.returncode:
@@ -539,11 +544,17 @@ def run(a, lock, killed):
     pipeline_state.record("run:scheduled", "changed" if code == 0 else "checked",
                           detail="transportation-update.py --scheduled exited %d" % code)
 
+    # A step or source past its update interval is stale: it raises the alert, keeps its last good copy (the
+    # orchestrator never replaced it), and no longer holds back the rest. Bryan's ruling of 2026-12-09, "Ship the
+    # others", after Legistar refusing every request from 2026-12-06 held 222 files from every other source on the VM.
+    # A failed quality check still stops the run above (transportation-update exits 1).
     fp = subprocess.run([sys.executable, "pipeline/refresh-freshness.py"], cwd=ROOT, capture_output=True, text=True)
     say(fp.stdout.strip())
+    stale = ""
     if fp.returncode:
-        alert("freshness check failed", fp.stdout)
-        return 1
+        stale = fp.stdout.strip()
+        alert("freshness check failed",
+              "%s\n\nThese keep their last good copy; every other source's new data still ships." % stale)
 
     files = changed_files()
     stray = [f for f in files if not is_output(f) and not (f == ATTRS and lfs_lines_only(attrs_diff()))]
@@ -553,7 +564,7 @@ def run(a, lock, killed):
     if not files:
         say("no tracked file changed: nothing to commit, nothing to deploy")
         heartbeat()
-        return 0
+        return 1 if stale else 0
     summary_start = next((i for i, l in enumerate(lines) if " files changed in " in l), len(lines))
     summary = "\n".join(lines[summary_start:summary_start + 30])
     refresh_failed = "\n".join(l for l in lines[summary_start:] if l.startswith("  ") and "REFRESH" not in l) \
@@ -561,12 +572,12 @@ def run(a, lock, killed):
     say("%d files changed: %s" % (len(files), ", ".join(files[:8]) + (" ..." if len(files) > 8 else "")))
     if a.no_ship:
         say("--no-ship: leaving the changes in the working tree")
-        return 0
+        return 1 if stale else 0
     if not gh_ok():
         alert("gh is not authenticated on the VM, so the change cannot ship", "\n".join(files[:50]))
         return 1
     try:
-        ship(files, summary, refresh_failed)
+        ship(files, summary, refresh_failed, stale)
     except ChecksNotPassed as e:
         alert("the refresh's pull request did not pass its checks and was left open",
               "%s\n\nNothing merged, so main and sf-works.org keep the last good data. Fix the cause, then merge or "
@@ -577,7 +588,7 @@ def run(a, lock, killed):
         alert("shipping the refresh failed", str(e))
         return 1
     heartbeat()
-    return 0
+    return 1 if stale else 0
 
 
 if __name__ == "__main__":

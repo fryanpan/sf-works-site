@@ -183,7 +183,10 @@
   "n": 235921,
   "early_sf": 0.0,
   "late_sf": 0.1024,
-  "exactly_on_schedule": 0.4855
+  "exactly_on_schedule": 0.4855,
+  "rows": 254086,
+  "matched_share": 1.0,
+  "out_of_order_dropped": 15707
  },
  "last_stops": {
   "n": 215719,
@@ -193,35 +196,37 @@
  },
  "unmatched_dropped_after_cleaning": 0,
  "hourly_join": {
-  "timepoint_rows": 1218297,
-  "no_block": 0,
-  "excluded_block": 4364,
-  "kept": 1213933
+  "timepoint_rows": 1440314,
+  "no_block": 213322,
+  "no_block_kept_by_line_hour": 212109,
+  "no_block_not_first_stop": 0,
+  "excluded_block": 4399,
+  "kept": 1434702
  },
  "all_hours_sf": {
-  "n": 1213933,
-  "early_sf": 409852,
-  "late_sf": 203969
+  "n": 1434702,
+  "early_sf": 409854,
+  "late_sf": 224502
  },
  "scored_both": {
-  "n": 58067,
+  "n": 82695,
   "s511_differs_share": 0.0,
   "vs_timetable": {
-   "on_time": 64.71,
-   "late": 15.16,
-   "early": 20.14
+   "on_time": 71.3,
+   "late": 14.56,
+   "early": 14.14
   },
   "vs_511": {
-   "on_time": 64.71,
-   "late": 15.16,
-   "early": 20.14
+   "on_time": 71.3,
+   "late": 14.56,
+   "early": 14.14
   }
  },
  "scored": {
-  "n": 58067,
+  "n": 82695,
   "early": 11692,
-  "late": 8802,
+  "late": 12039,
   "early_sf": 18205,
-  "late_sf": 10609
+  "late_sf": 14775
  }
 }

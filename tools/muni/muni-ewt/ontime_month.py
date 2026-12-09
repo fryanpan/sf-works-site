@@ -25,13 +25,20 @@ SFMTA capture that may not be the one in force, and 511's times there equal the 
 Which departures count: observed departures at the stops the timetable marks as timepoints (stop_times.timepoint = 1,
 at the matched visit), 5 am to 11 pm by scheduled time, in a stop-hour block of hourly/<YYYY-MM>.parquet
 (ewt_month.py) on an infrequent line, SFMTA's Connector and Owl lines (freq_rule.py; Bryan, 2026-11-17, "SFMTA's line
-types", replacing the per stop-hour 10-minute switch; the same split as excess wait, ewt_aggregate.py --frequent) and not excluded there for a feed or line-day outage. Each trip's first stop is dropped (511's
-sequence 1, and the timetable's first stop, which 511 numbers 2 in periods it numbers by stop_sequence), and so is its
-last. SFMTA counts "vehicle timepoint departures", origin terminals included (sfmta.com, Muni On-Time Performance, archived
-2025-10-16, read 2026-11-15: its departure-based method "allows for better measurement of on-time performance at the
-beginnings of trips as vehicles depart from their origin terminals"), but 511 doesn't time a departure there: at first
-stops it is never more than a minute early and 45% of rows equal the timetable to the second (July 2024 to October
-2026, 6.0 million rows; check.json "first_stops"), so its time there is held to the schedule and can't be scored. A
+types", replacing the per stop-hour 10-minute switch; the same split as excess wait, ewt_aggregate.py --frequent) and not excluded there for a feed or line-day outage. Each trip's last stop is dropped. Its first stop
+counts, as SFMTA counts it: "vehicle timepoint departures", origin terminals included (sfmta.com, Muni On-Time
+Performance, archived 2025-10-16, read 2026-11-15: its departure-based method "allows for better measurement of
+on-time performance at the beginnings of trips as vehicles depart from their origin terminals"). Bryan, 2026-12-09:
+"Let's remove our special case for first stop to be compatible.
+Doesn't change decision making". A first stop is 511's sequence 1 or the timetable's first stop, which 511 numbers 2
+in periods it numbers by stop_sequence. 511's time there sits close to the schedule: never more than a minute early
+and 45% of rows equal to the timetable to the second (July 2024 to October 2026, 6.0 million rows; check.json
+"first_stops"), so first stops lift the share on time and lower the share early. How much depends on what 511 reports
+at terminals, which shifts: about 44,000 sequence-1 rows a month in 2022 against about 265,000 from 2023, and first
+stops exactly on schedule fell from 67% to 37% between September and October 2023, so a trend across those dates moves
+with the feed. The other stops are cleaned as before, without the first stop; a first stop is then added back unless
+its time is more than a minute after the next kept stop's. FIRST and SCORED below are the rule, and
+test_ontime_month.py fails if first stops drop out again. A
 last stop has no departure, and 511's time there is the arrival: 40% of them over 4 minutes late against 19% at the
 stops between (5.5 million rows, same months; "last_stops"), the recovery time built into the schedule read as
 lateness. Leaving last stops out raised our systemwide figure 1.8 points for FY2024-25 and 2.1 for July to December
@@ -50,14 +57,14 @@ vm_local.sh exits before copying, so the repo keeps its last good CSVs):
     A timetable that isn't the one in force fails this, since its trip ids carry another feed date. Good months sit at 98.6% (2022-12, a stand-in) to 100%.
 
 Output, into <outdir>/ontime/: <YYYY-MM>-stops.csv (route, dir, stop: n, early, late, early_sf, late_sf over the month),
-<YYYY-MM>-days.csv (route, sdate, hr: n, early, late, early_sf, late_sf; kept on the VM for trends within a period, not copied to the
+<YYYY-MM>-days.csv (route, sdate, hr, freq: n, early, late, early_sf, late_sf, frequent hours too with freq 1; kept on the VM for trends within a period, not copied to the
 repo), <YYYY-MM>-lines.csv (route, sdate, freq: n, early_sf, late_sf, every timepoint departure 5 am to 11 pm, frequent
 hours too with freq 1, so the month can be set against SFMTA's systemwide figure and a day type picked; the optimizer
 reads it), sorted, routes renamed as ewt_daily.py renames them, and <YYYY-MM>-check.json: the checks above, the feed dates
 of the timetable and of the observed trip ids, the share of scored departures where 511's own time differs from the
 timetable's, the month scored both ways on the same departures (the standing version of the 2026-11-10 check), first
-and last stops scored as they would be ("first_stops", "last_stops"), the timepoint rows the join to the stop-hour
-blocks loses ("hourly_join": no block for the stop and hour, or a block excluded for an outage), and every hour in
+stops before cleaning, with their matched share, and last stops as they would be ("first_stops", "last_stops"), the timepoint rows the join to the stop-hour
+blocks loses ("hourly_join": no block for the stop and hour, the first stops among them kept by their line hour, or a block excluded for an outage), and every hour in
 SFMTA's window ("all_hours_sf").
 Usage: PYTHONPATH=pylib python3 ontime_month.py <extract dir> <ewt dir> <YYYY-MM>
 """
@@ -75,6 +82,9 @@ one = lambda s, p=None: con.execute(s, p or []).fetchone()
 REN = "CASE r WHEN 'LBUS' THEN 'L' WHEN 'C' THEN 'CA' WHEN 'L-OWL' THEN 'LOWL' WHEN 'N-OWL' THEN 'NOWL' ELSE r END"
 EARLY, LATE = 120, 300
 SF_EARLY, SF_LATE = 60, 240  # SFMTA's on-time window, 1 minute early to 4 late (see docstring)
+# the observations scored: every stop but each trip's last, first stops included (docstring, "Which departures count")
+SCORED = "NOT glast AND dir IS NOT NULL AND a IS NOT NULL"
+FIRST = "(seq = 1 OR gfirst)"  # a trip's first stop: 511's sequence 1, or the timetable's first stop
 MONTH_FLOOR, DATE_FLOOR, NOCAL_MAX = 0.98, 0.90, 0.2
 STANDIN = os.path.exists(f"{d}/SCHEDULE_SOURCE")
 KEY = "'SFG:' || split_part(split_part(o.trip_id, ':', 2), '_', 1)" if STANDIN else "o.trip_id"
@@ -130,16 +140,20 @@ if fails:
     print(f"{month}: ontime check FAILED, nothing written:", "; ".join(fails[:5]), file=sys.stderr)
     sys.exit(1)
 
-# the same cleaning as ewt_month.py, rules 1 to 3, on the scheduled time chosen above
+# the same cleaning as ewt_month.py, rules 2 and 3, on the scheduled time chosen above, without first stops (its rule 1);
+#   first stops are added back after it
 for x in nocal:
     con.execute("DELETE FROM o0 WHERE sdate = ?", [x])
 con.execute("UPDATE o0 SET a = a + 86400 WHERE s IS NOT NULL AND a < s - 43200")
-# a trip's first and last stops, as 511 times them, against the timetable: the docstring's reasons for leaving them out
+# a trip's first and last stops, as 511 times them, against the timetable: why first stops lift the share, and why last stops are out
 for k, w in (("first_stops", "(seq = 1 OR gfirst)"), ("last_stops", "seq > 1 AND NOT gfirst AND glast")):
     r_ = one(f"""SELECT count(*), avg(CASE WHEN a < s - {SF_EARLY} THEN 1 ELSE 0 END), avg(CASE WHEN a > s + {SF_LATE} THEN 1 ELSE 0 END),
       avg(CASE WHEN a = s THEN 1 ELSE 0 END) FROM o0 WHERE {w} AND gtp AND dir IS NOT NULL AND a IS NOT NULL AND s // 3600 BETWEEN 5 AND 22""")
     chk[k] = {"n": r_[0], "early_sf": round(r_[1] or 0, 4), "late_sf": round(r_[2] or 0, 4), "exactly_on_schedule": round(r_[3] or 0, 4)}
-con.execute("CREATE TABLE o2 AS SELECT * FROM o0 WHERE seq > 1 AND NOT gfirst AND NOT glast AND dir IS NOT NULL AND a IS NOT NULL QUALIFY row_number() OVER (PARTITION BY trip_id, sdate, stop ORDER BY abs(a - coalesce(s, a)), a) = 1")
+# first-stop rows with a timetable time: an unmatched one has no time or timepoint flag, so it can't be scored
+f_m = one(f"SELECT count(*), count(gt) FROM o0 WHERE {FIRST}")
+chk["first_stops"]["rows"], chk["first_stops"]["matched_share"] = f_m[0], round(f_m[1] / max(f_m[0], 1), 4)
+con.execute(f"CREATE TABLE o2 AS SELECT * FROM o0 WHERE {SCORED} AND NOT {FIRST} QUALIFY row_number() OVER (PARTITION BY trip_id, sdate, stop ORDER BY abs(a - coalesce(s, a)), a) = 1")
 con.execute("""CREATE TABLE o3 AS SELECT *, (pm IS NOT NULL AND a < pm - 60) ff, (nm IS NOT NULL AND a > nm + 60) bf FROM
   (SELECT *, max(a) OVER (PARTITION BY trip_id, sdate ORDER BY seq ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) pm,
              min(a) OVER (PARTITION BY trip_id, sdate ORDER BY seq ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING) nm FROM o2)""")
@@ -147,30 +161,52 @@ con.execute("""CREATE TABLE o4 AS SELECT o3.* EXCLUDE (pm, nm, ff, bf) FROM o3 J
   FROM o3 GROUP BY 1, 2) k USING (trip_id, sdate) WHERE NOT (CASE WHEN k.useb THEN bf ELSE ff END)""")
 con.execute("""CREATE TABLE obs AS SELECT * EXCLUDE (pm) FROM (SELECT *, max(a) OVER (PARTITION BY trip_id, sdate ORDER BY seq
   ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) pm FROM o4) WHERE pm IS NULL OR a >= pm - 60""")
+# first stops back in, deduped as o2 dedupes, unless more than a minute after the trip's next kept stop (out of order)
+con.execute(f"""CREATE TABLE f1 AS SELECT * FROM o0 WHERE {SCORED} AND {FIRST}
+  QUALIFY row_number() OVER (PARTITION BY trip_id, sdate, stop ORDER BY abs(a - coalesce(s, a)), a) = 1""")
+con.execute("""CREATE TABLE f2 AS SELECT f1.rid, arg_min(n.a, n.seq) na FROM f1 LEFT JOIN obs n
+  ON n.trip_id = f1.trip_id AND n.sdate = f1.sdate AND n.seq > f1.seq GROUP BY f1.rid""")
+chk["first_stops"]["out_of_order_dropped"] = one("SELECT count(*) FROM f1 JOIN f2 USING (rid) WHERE f2.na IS NOT NULL AND f1.a > f2.na + 60")[0]
+con.execute("INSERT INTO obs SELECT f1.* FROM f1 JOIN f2 USING (rid) WHERE f2.na IS NULL OR f1.a <= f2.na + 60")
 # timepoints, then the infrequent, unexcluded stop-hours of ewt_month.py's blocks
 con.execute("CREATE TABLE ot AS SELECT *, s // 3600 hr FROM obs WHERE gtp AND s IS NOT NULL AND s // 3600 BETWEEN 5 AND 22")
 chk["unmatched_dropped_after_cleaning"] = one("SELECT count(*) FROM obs WHERE gt IS NULL")[0]
 fallback = STANDIN and one("SELECT count(*) FROM ot")[0] == 0
 if fallback:
     con.execute("CREATE OR REPLACE TABLE ot AS SELECT *, s // 3600 hr FROM obs WHERE s IS NOT NULL AND s // 3600 BETWEEN 5 AND 22")
-# the rows the join to the stop-hour blocks loses: no block for the stop and hour, or a block excluded for an outage
-j = one(f"""SELECT count(*), count(h.route), count(h.route) FILTER (WHERE h.excl IS NULL) FROM ot LEFT JOIN
+# ewt_month.py builds no stop-hour block at a trip's first stop (its rule 1), so a first stop takes its outage
+#   exclusion from its line, direction and hour: kept when that hour has a block at some stop and none is excluded
+con.execute(f"""CREATE TABLE hk AS SELECT route, CAST(dir AS VARCHAR) dir, sdate, hr, bool_or(excl IS NOT NULL) anyx
+  FROM read_parquet('{E}/hourly/{month}.parquet') GROUP BY ALL""")
+# the rows the join to the stop-hour blocks loses: no block for the stop and hour, or a block excluded for an outage,
+#   and the no-block rows kept by their line hour
+j = one(f"""SELECT count(*), count(h.route), count(h.route) FILTER (WHERE h.excl IS NULL),
+  count(*) FILTER (WHERE h.route IS NULL AND k.route IS NOT NULL AND NOT k.anyx),
+  count(*) FILTER (WHERE h.route IS NULL AND NOT (ot.seq = 1 OR ot.gfirst)) FROM ot LEFT JOIN
   (SELECT DISTINCT route, CAST(dir AS VARCHAR) dir, stop, sdate, hr, excl FROM read_parquet('{E}/hourly/{month}.parquet')) h
-  ON h.route = ot.r AND h.dir = CAST(ot.dir AS VARCHAR) AND h.stop = ot.stop AND h.sdate = ot.sdate AND h.hr = ot.hr""")
-chk["hourly_join"] = {"timepoint_rows": j[0], "no_block": j[0] - j[1], "excluded_block": j[1] - j[2], "kept": j[2]}
+  ON h.route = ot.r AND h.dir = CAST(ot.dir AS VARCHAR) AND h.stop = ot.stop AND h.sdate = ot.sdate AND h.hr = ot.hr
+  LEFT JOIN hk k ON k.route = ot.r AND k.dir = CAST(ot.dir AS VARCHAR) AND k.sdate = ot.sdate AND k.hr = ot.hr""")
+chk["hourly_join"] = {"timepoint_rows": j[0], "no_block": j[0] - j[1], "no_block_kept_by_line_hour": j[3], "no_block_not_first_stop": j[4],
+                      "excluded_block": j[1] - j[2], "kept": j[2] + j[3]}
 con.execute(f"""CREATE TABLE x AS SELECT {REN} route, ot.dir, ot.stop, ot.sdate, ot.hr, ot.s511, ot.gt, ot.a,
   CASE WHEN a < s - {EARLY} THEN 1 ELSE 0 END early, CASE WHEN a > s + {LATE} THEN 1 ELSE 0 END late,
   CASE WHEN a < s - {SF_EARLY} THEN 1 ELSE 0 END early_sf, CASE WHEN a > s + {SF_LATE} THEN 1 ELSE 0 END late_sf,
-  {frequent_sql('h.')} freq
-  FROM ot JOIN read_parquet('{E}/hourly/{month}.parquet') h
+  {frequent_sql('k.')} freq
+  FROM ot LEFT JOIN read_parquet('{E}/hourly/{month}.parquet') h
   ON h.route = ot.r AND CAST(h.dir AS VARCHAR) = CAST(ot.dir AS VARCHAR) AND h.stop = ot.stop AND h.sdate = ot.sdate AND h.hr = ot.hr
-  WHERE h.excl IS NULL""")
+  JOIN hk k ON k.route = ot.r AND k.dir = CAST(ot.dir AS VARCHAR) AND k.sdate = ot.sdate AND k.hr = ot.hr
+  WHERE CASE WHEN h.route IS NOT NULL THEN h.excl IS NULL ELSE NOT k.anyx END""")
 # every timepoint departure, frequent hours too, by line, date and how the hour is run: the systemwide check against
 #   SFMTA's published on-time figure, which counts every hour (docstring, "Output")
 con.execute(f"""COPY (SELECT route, sdate, CAST(freq AS INT) freq, count(*) n, sum(early_sf) early_sf, sum(late_sf) late_sf
   FROM x GROUP BY ALL ORDER BY ALL) TO '{E}/ontime/{month}-lines.csv.tmp' (HEADER)""")
 f_ = one("SELECT count(*), sum(early_sf), sum(late_sf) FROM x")
 chk["all_hours_sf"] = {"n": f_[0], "early_sf": f_[1], "late_sf": f_[2]}
+# by line, date and hour, frequent hours too: the study check (equity_strategy_check.py) scores SFMTA's
+#   timepoint-managed Grid lines, which freq_rule.py counts as frequent
+con.execute(f"""COPY (SELECT route, sdate, hr, CAST(freq AS INT) freq, count(*) n, sum(early) early, sum(late) late,
+  sum(early_sf) early_sf, sum(late_sf) late_sf FROM x GROUP BY ALL ORDER BY ALL)
+  TO '{E}/ontime/{month}-days.csv.tmp' (HEADER)""")
 con.execute("DELETE FROM x WHERE freq")
 # the month scored both ways, on the departures that carry both times
 b = one(f"""SELECT count(*), count(*) FILTER (WHERE s511 <> gt),
@@ -184,9 +220,6 @@ chk["scored_both"] = {"n": b[0], "s511_differs_share": round(b[1] / max(b[0], 1)
 con.execute(f"""COPY (SELECT route, dir, stop, count(*) n, sum(early) early, sum(late) late, sum(early_sf) early_sf,
   sum(late_sf) late_sf FROM x GROUP BY ALL ORDER BY ALL)
   TO '{E}/ontime/{month}-stops.csv.tmp' (HEADER)""")
-con.execute(f"""COPY (SELECT route, sdate, hr, count(*) n, sum(early) early, sum(late) late, sum(early_sf) early_sf,
-  sum(late_sf) late_sf FROM x GROUP BY ALL ORDER BY ALL)
-  TO '{E}/ontime/{month}-days.csv.tmp' (HEADER)""")
 n, e, l, esf, lsf = one("SELECT count(*), sum(early), sum(late), sum(early_sf), sum(late_sf) FROM x")
 chk["scored"] = {"n": n, "early": e, "late": l, "early_sf": esf, "late_sf": lsf}
 json.dump(chk, open(f"{E}/ontime/{month}-check.json", "w"), indent=1, default=str)

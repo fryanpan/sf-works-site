@@ -34,9 +34,9 @@ Connector line ships "onTime", today's share of its timepoint departures in SFMT
 from SFMTA's 29 August 2026 timetable through the window's end (ontime_now(), from
 ontime_month.py's ontime/<m>-lines.csv), and the page shows it in place of the wait card with no control. It isn't a
 goal, for two reasons. The measure doesn't reproduce SFMTA's: over every line and day, 5 am to 11 pm, each trip's
-first and last stops out (ontime_month.py says why), ours is 50.6% for July 2024 to June 2025 against SFMTA's published
-55%, and 50.0% for July to December 2025 against 59% (ontime_check(), "ontimeCheck"; DataSF 6dpt-7w23, read
-2026-11-15), and the two move apart (ours 50.7% in July to December 2024, 48.5% in October 2026); the page's card says
+last stop out and its first stop in, as SFMTA counts it (ontime_month.py says why), ours is 56.6% for July 2024 to June
+2025 against SFMTA's published 55%, and 56.2% for July to December 2025 against 59% (ontime_check(), "ontimeCheck";
+DataSF 6dpt-7w23, read 2026-11-15), and the two move apart (ours 56.8% in July to December 2024, 54.4% in October 2026); the page's card says
 "Our count, under SFMTA's" while any period runs a point or more under. 511 gives one time a stop, so a bus that
 reaches a timepoint early and holds can count early where SFMTA counts its departure [inference — mine, untested; the
 check that would confirm it is SFMTA's own departure records for a sample month, or the early share at timepoints

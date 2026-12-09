@@ -67,8 +67,13 @@ for (const [i, at] of EXPECTED.entries()) {
 {
   const d = doc(renderPage(part, { feedbackOn: false }));
   assert.equal(d.querySelector("nav.sec-rail"), null, "the intro has no section rail");
-  const linked = hrefs(d.querySelectorAll("article a")).filter((h) => EXPECTED.includes(h));
+  const linked = hrefs([...d.querySelectorAll("article a")].filter((a) => !a.closest("nav.sec-pager"))).filter((h) => EXPECTED.includes(h));
   assert.deepEqual(linked, EXPECTED, "the intro links every section in order");
+  // Bryan, 2026-12-09: "Part 1 should have a next". The intro ends on a Next link to the first section, and no Previous.
+  const pager = d.querySelector("nav.sec-pager");
+  assert.ok(pager, "the intro ends with a pager");
+  assert.deepEqual(hrefs(pager.querySelectorAll("a.next")), [EXPECTED[0]], "the intro's Next goes to the first section");
+  assert.equal(pager.querySelector("a.prev"), null, "the intro has no Previous");
 }
 
 // A supporting page under Part 1 (no order) carries no section navigation.

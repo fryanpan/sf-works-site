@@ -101,7 +101,7 @@ export function ridersHead(rows, who) {
   const top = (k) => ds.filter((r) => r[k] != null).reduce((a, b) => (b[k] / (k === "crowded" ? b.n : 1) > a[k] / (k === "crowded" ? a.n : 1) ? b : a));
   const a = top("crowded"), b = top("ewt");
   return a === b ? `${a.label} ${who} most often ride a crowded bus and wait longest`
-    : `${a.label} ${who} most often ride a crowded bus; ${b.label}'s wait longest`;
+    : `${a.label} ${who} most often ride a crowded bus; ${b.label}${/s$/.test(b.label) ? "'" : "'s"} wait longest`;
 }
 
 // ---- The chart: one bar column per measure, a row per district ----------------------------------------------------
@@ -272,18 +272,21 @@ export function districtMaps(rows, cols, { label = "", who = "riders", group = "
 }
 
 /**
- * One row of rider maps with its Districts | Neighborhoods switch (Bryan, 2026-12-09, asked to map the riders by
- * districts or neighborhoods: "Toggle both"). `byLevel` is { district: riders() rows, hood: riders(..., "hood") rows }.
- * Both levels are drawn, the neighborhoods hidden until picked. Districts open; ?area=hood in the address opens
- * neighborhoods, and the switch writes it, so a link carries the choice. Every row's switch moves together (AREA_JS).
+ * Bryan, 2026-12-09, asked to map the riders by districts or neighborhoods: "Toggle both". One switch on the page
+ * (AREA_SWITCH, under the Key Trips heading) drives every row of rider maps. Districts open; ?area=hood in the address
+ * opens neighborhoods, and the switch writes it, so a link carries the choice (AREA_JS).
  */
+const LEVEL_IDS = Object.keys(LEVELS);
+export const AREA_SWITCH = `<div class="seg mc-area-seg" role="group" aria-label="Map riders by">${LEVEL_IDS.map((l, i) => `<button type="button" data-area="${l}" aria-pressed="${i === 0}">${LEVELS[l].button}</button>`).join("")}</div>`;
+/** One row of rider maps at both levels, the neighborhoods hidden until picked. `byLevel` is { district: riders()
+ * rows, hood: riders(..., "hood") rows }. */
 export function areaMaps(byLevel, cols, opts = {}) {
-  const levels = Object.keys(LEVELS);
-  const seg = `<div class="seg mc-area-seg" role="group" aria-label="Map riders by">${levels.map((l, i) => `<button type="button" data-area="${l}" aria-pressed="${i === 0}">${LEVELS[l].button}</button>`).join("")}</div>`;
-  return `<div class="mc-area" data-area="${levels[0]}">${seg}
-${levels.map((l, i) => `<div class="mc-unit" data-level="${l}"${i ? " hidden" : ""}>${districtMaps(byLevel[l], cols, { ...opts, level: l })}</div>`).join("\n")}
+  return `<div class="mc-area" data-area="${LEVEL_IDS[0]}">
+${LEVEL_IDS.map((l, i) => `<div class="mc-unit" data-level="${l}"${i ? " hidden" : ""}>${districtMaps(byLevel[l], cols, { ...opts, level: l })}</div>`).join("\n")}
 </div>`;
 }
+/** Text that names areas, at both levels, the one not picked hidden: { district: text, hood: text }. */
+export const areaText = (byLevel) => LEVEL_IDS.map((l, i) => `<span class="mc-unit" data-level="${l}"${i ? " hidden" : ""}>${esc(byLevel[l])}</span>`).join("");
 
 /** The level ?area= asks for: "hood" or the default, "district". */
 export const areaFromSearch = (search) => (new URLSearchParams(search).get("area") === "hood" ? "hood" : "district");
@@ -294,11 +297,12 @@ export function searchWithArea(search, area) {
   const t = q.toString();
   return t ? `?${t}` : "";
 }
-/** The switch, once per page: reads ?area= on load, and a click shows that level in every row and writes the address. */
+/** The switch, once per page: reads ?area= on load, and a click shows that level in every row and heading and writes
+ * the address. */
 export const AREA_JS = `<script>(function(){var A=${areaFromSearch},W=${searchWithArea};
-function set(a){document.querySelectorAll(".mc-area").forEach(function(b){b.setAttribute("data-area",a);
-b.querySelectorAll(".mc-unit").forEach(function(u){u.hidden=u.getAttribute("data-level")!==a});
-b.querySelectorAll(".mc-area-seg button").forEach(function(x){x.setAttribute("aria-pressed",String(x.getAttribute("data-area")===a))})});}
+function set(a){document.querySelectorAll(".mc-area").forEach(function(b){b.setAttribute("data-area",a)});
+document.querySelectorAll(".mc-unit").forEach(function(u){u.hidden=u.getAttribute("data-level")!==a});
+document.querySelectorAll(".mc-area-seg button").forEach(function(x){x.setAttribute("aria-pressed",String(x.getAttribute("data-area")===a))});}
 set(A(location.search));
 document.querySelectorAll(".mc-area-seg button").forEach(function(x){x.addEventListener("click",function(){var a=x.getAttribute("data-area");set(a);
 try{history.replaceState(history.state,"",location.pathname+W(location.search,a)+location.hash)}catch(e){}})});
@@ -417,7 +421,7 @@ export const COMMUNITY_CSS = `${MAP_CSS}${RIDERS_CSS}<style>
 .mc-flow-map { height: 480px; border: 1px solid var(--rule); }
 @media (max-width: 760px) { .mc-flow-map { height: 380px; } .mc-flow .maplibregl-ctrl-top-right { top: auto; bottom: 26px; } }
 .mc-maps-fig { margin: 6px 0 4px; }
-.mc-area-seg { margin: 2px 0 4px; }
+.mc-area-seg { margin: 4px 0 2px; }
 .mc-unit[hidden] { display: none; }
 .mc-maps { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .mc-map { min-width: 0; max-width: 440px; }

@@ -297,8 +297,10 @@ try {
 
   // No blank map between steps (Bryan, 2026-12-07: the map blinked and reloaded between steps). With motion on, as the
   // reader scrolls from each step to the next, every frame the map draws still shows data: on a grid over the canvas,
-  // some samples carry a colour (the comfort scale, traffic, the HIN), where the basemap is grey. And no step calls
-  // setStyle or removes a source or layer.
+  // some samples differ from the bare basemap of that same frame. A probe layer under the data reads the frame as the
+  // basemap left it, and the finished frame is compared with it, so a pale mark counts (walking's grade B, #d9d2c3, is
+  // close to grey) and a frame with nothing drawn over the basemap counts none. And no step calls setStyle or removes
+  // a source or layer.
   {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto(url, { waitUntil: "load" });
@@ -313,14 +315,25 @@ try {
         window.__calls = { setStyle: 0, removeSource: 0, removeLayer: 0 };
         for (const k of Object.keys(window.__calls)) { const f = map[k].bind(map); map[k] = (...a) => { window.__calls[k]++; return f(...a); }; }
         window.__frames = [];
-        const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4);
+        const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(W * H * 4), under = new Uint8Array(W * H * 4);
+        // The data are the layers on GeoJSON sources; the basemap is the background, the vector tiles or the raster.
+        const isData = (l) => l.source && map.getSource(l.source)?.type === "geojson";
+        const first = map.getStyle().layers.find(isData);
+        let fresh = false;
+        map.addLayer({ id: "zz-probe-under", type: "custom", renderingMode: "2d",
+          render: (g) => { g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, under); fresh = true; } }, first.id);
+        // (getStyle() leaves custom layers out, so the probe's place is just under the layer it was put before)
+        window.__probeAbove = () => { const ls = map.getStyle().layers, at = ls.findIndex((l) => l.id === first.id); return ls.slice(at).filter((l) => !isData(l)).map((l) => l.id); };
         map.on("render", () => {
           gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          if (!fresh) return;   // a frame drawn without the probe has nothing to compare with
+          fresh = false;
           let n = 0;
-          // a 6 px grid, fine enough for thin street lines at city zoom
+          // a 6 px grid, fine enough for thin street lines at city zoom; a sample is drawn where some layer over the
+          // basemap moved one of its channels by more than 20 of 255
           for (let y = 3; y < H; y += 6) for (let x = 3; x < W; x += 6) {
-            const i = (y * W + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
-            if (Math.max(r, g, b) - Math.min(r, g, b) > 60) n++;
+            const i = (y * W + x) * 4;
+            if (Math.abs(px[i] - under[i]) > 20 || Math.abs(px[i + 1] - under[i + 1]) > 20 || Math.abs(px[i + 2] - under[i + 2]) > 20) n++;
           }
           window.__frames.push(n);
         });
@@ -333,8 +346,11 @@ try {
         }, i);
         await page.waitForTimeout(2600);   // the flight is 1400ms and the fades 400ms
         const fr = await frame.evaluate(() => window.__frames.slice());
-        check(fr.length > 0 && Math.min(...fr) > 0, `motion: step ${i} to ${i + 1}: every frame shows data (${fr.length} frames, fewest coloured samples ${fr.length ? Math.min(...fr) : "none"})`);
+        check(fr.length > 0 && Math.min(...fr) > 0, `motion: step ${i} to ${i + 1}: every frame shows data (${fr.length} frames, fewest drawn samples ${fr.length ? Math.min(...fr) : "none"})`);
       }
+      // The probe sees the basemap only if every basemap layer is under it.
+      const above = await frame.evaluate(() => window.__probeAbove());
+      check(!above.length, `motion: no basemap layer is drawn over the data, so the probe under the data sees the whole basemap (${above.length ? above.join(", ") : "none above"})`);
       const calls = await frame.evaluate(() => window.__calls);
       check(!calls.setStyle && !calls.removeSource && !calls.removeLayer, `motion: no step calls setStyle, removeSource or removeLayer (${JSON.stringify(calls)})`);
     }

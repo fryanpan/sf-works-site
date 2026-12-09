@@ -112,7 +112,8 @@ class SingleSearch(unittest.TestCase):
 
 class RidingMinutes(unittest.TestCase):
     """convenience-map.py riding_minutes(): under --muni-timing matrix a nearest place's Muni minute is the matrix's
-    only where it rides; where it ties the walk, the matrix times the walk and the riding itinerary's minute is used."""
+    only where it rides (rides(): it beats R5's own walk for the pair); where it ties that walk, the matrix timed the
+    walk and the riding itinerary's minute is used."""
     def setUp(self):
         from lib import paths
         self.CM = paths.load("convenience-map.py")
@@ -122,9 +123,18 @@ class RidingMinutes(unittest.TestCase):
         self.assertEqual(self.CM.riding_minutes(14.3, None, 17.2), 14.3)
 
     def test_itinerary_minute_where_walking_ties(self):
-        """A 12-minute matrix time against a 13-minute walk is the walk: the transit minute is the riding trip's 19."""
-        self.assertEqual(self.CM.riding_minutes(12.0, 13.0, 19.0), 19.0)
+        """A 12-minute matrix time with R5's walk also 12 is the walk: the transit minute is the riding trip's 19."""
+        self.assertEqual(self.CM.riding_minutes(12.0, 12.0, 19.0), 19.0)
         self.assertEqual(self.CM.riding_minutes(float("inf"), 13.0, 19.0), 19.0)
+
+    def test_r5_walk_not_counted_as_muni(self):
+        """Sampled pair 26 of 2026-12-08: matrix 1 minute, R5's walk 1, the Street Roles walk 11.6. The rule before (a
+        matrix minute 4 under the Street Roles walk rides) called the 1-minute walk a Muni trip; R5's walk says walk."""
+        self.assertTrue(1.0 < 11.6 - 4.0)   # the rule before
+        self.assertFalse(self.CM.rides(1.0, 1.0))
+        self.assertTrue(self.CM.rides(21.0, 27.0))
+        self.assertTrue(self.CM.rides(48.0, None))
+        self.assertFalse(self.CM.rides(float("inf"), None))
 
 
 def chain(*links):

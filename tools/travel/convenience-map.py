@@ -91,12 +91,14 @@ MUNI'S ACTUAL WAITS AND CROWDING (--muni-waits, ewt-crowd by default)  Bryan, 20
   per line from our excess wait analysis", and Bryan on 2026-12-05: "Add real
   waits and crowding based on time of day to the convenience map". Each boarding adds its line's measured excess wait
   in that hour, and each bus ride counts a crowded minute as --crowd-mult (1.4; Bryan, 2026-12-03: "And 1.4 sounds
-  fine.") times over the share of the line's 511 reads crowded that hour. Each trip is the fastest total trip by
-  those minutes (Bryan, 2026-12-08: "For transit please use the fastest total trip, including walking, using whatever
-  mode works"): for each departure minute of the hour the fastest riding trip on any feed, its wait at home included,
-  then the median over the minutes, as R5's matrix does (lib/r5_fast.py fastest_trip()); a trip walking is faster for
-  counts as a walk in every figure, which takes the best of Muni, walk and bike. tools/travel/muni-actual-waits.py
-  says how the waits and crowding are added.
+  fine.") times over the share of the line's 511 reads crowded that hour. Each trip is the fastest total trip (Bryan,
+  2026-12-08: "For transit please use the fastest total trip, including walking, using whatever mode works"): for each
+  departure minute of the hour the fastest riding trip on any feed, its wait at home included, then the median over
+  the minutes. Its minutes are R5's travel time matrix's where that beats R5's own walk (riding_minutes(), rides()),
+  and its waits and crowding come from one itinerary search over the hour (--muni-timing matrix; lib/r5_fast.py
+  fastest_trip() over the minutes that search lists), which can ride another line than the trip the matrix timed. A
+  trip walking is faster for counts as a walk in every figure, which takes the best of Muni, walk and bike.
+  tools/travel/muni-actual-waits.py says how the waits and crowding are added.
   --muni-waits schedule, ewt or ewt-ukdft (MTC's crowding bands, for comparison) writes map-<setting>.json only.
 TIME OF DAY (--period)  The same answer: "update convenience map to use different times of day (i.e. AM peak, PM peak,
   etc.)". The weekday AM peak (the default) writes out/convenience-map/; midday, PM peak and evening
@@ -2026,8 +2028,8 @@ def assigned_schools():
 def assigned_minutes(a):
     """out/convenience-map/assigned.json: minutes from every block to its assigned schools (assigned-schools.json) by
     walk, walk_c, bike, bike_c and each of TIERS (one search per school, as high_minutes()), car moving minutes,
-    and Muni: R5's Muni-or-walk matrix from the block's frontage points (transit()'s), kept where it beats the walk
-    by WALK_MARGIN_MIN, else none (the trip is a walk, which walk_c already times; transit_only()'s riding itinerary
+    and Muni: R5's Muni-or-walk matrix from the block's frontage points (transit()'s), kept where it beats R5's own
+    walk from any of them (rides()), else none (the trip is a walk, which walk_c already times; transit_only()'s riding itinerary
     isn't fetched for these, so a Muni-only figure here can read low where walking ties it)."""
     import concurrent.futures
     import multiprocessing
@@ -2081,21 +2083,34 @@ def assigned_minutes(a):
     if isinstance(c, dict) and c.get("key") == mkey:
         tm, tasks = c["tm"], []
         print("  matrix from %s" % cache.name, flush=True)
+    # R5's own walk, the fastest from any of the block's frontage points, so a matrix minute counts as Muni only where
+    # it beats every walk (rides())
+    wcache = OUT / "assigned-walk.pkl"
+    wm = np.full((len(recs), len(sch)), np.inf)
+    c = load_pickle(wcache) if wcache.exists() else None
+    wtasks = matrix_tasks(coords, a.chunk)
+    if isinstance(c, dict) and c.get("key") == mkey:
+        wm, wtasks = c["wm"], []
     with concurrent.futures.ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context("spawn"),
                                                 initializer=_init, initargs=(a.osm, feeds(a), dcoords, depart, coords)) as pool:
-        for done, f in enumerate(concurrent.futures.as_completed([pool.submit(_chunk, t) for t in tasks]), 1):
+        futs = {pool.submit(_chunk, t): tm for t in tasks}
+        futs.update({pool.submit(_chunk, t, True): wm for t in wtasks})
+        for done, f in enumerate(concurrent.futures.as_completed(futs), 1):
             _ids, res = f.result()
+            M = futs[f]
             for fr, to, tt in res:
                 b = ob[int(fr)]
-                tm[b, int(to)] = min(tm[b, int(to)], tt)
+                M[b, int(to)] = min(M[b, int(to)], tt)
             if done % 50 == 0:
-                print("  matrix chunk %d of %d (%.0fs)" % (done, len(tasks), time.time() - t0), flush=True)
+                print("  matrix chunk %d of %d (%.0fs)" % (done, len(futs), time.time() - t0), flush=True)
     if tasks:
         dump_pickle(cache, {"key": mkey, "tm": tm})
+    if wtasks:
+        dump_pickle(wcache, {"key": mkey, "wm": wm})
     def trip(i, j, base=None):   # base: the period's own run's trip, for its car (a fast scenario run)
         wk = cols["walk"][j][i]
         t = tm[i, j]
-        mu = t if np.isfinite(t) and (not np.isfinite(wk) or t < wk - WALK_MARGIN_MIN) else np.inf
+        mu = t if rides(float(t), float(wm[i, j])) else np.inf
         return {"transit": r1(mu), "walk": r1(wk), "walk_c": r1(cols["walk_c"][j][i]), "bike": r1(cols["bike"][j][i]),
                 "bike_c": r1(cols["bike_c"][j][i]),
                 "car_moving": base["car_moving"] if BA is not None else r1(cols["car_moving"][j][i]),
@@ -2613,8 +2628,9 @@ def transit_only(a):
     Muni-or-walk matrix from every block's frontage points to every place point, high school and work corner, keeping
     the fastest frontage point and place; (2) for each block and nearest-place kind, R5's detailed itineraries for
     that pair, the fastest riding trip per departure minute at the median minute ("near": minutes and legs, also the route the page draws);
-    (3) for a high school or commute pair, the matrix minutes where they beat the walk by WALK_MARGIN_MIN (a Muni
-    trip), else (2)'s itinerary for the pair ("high", "work")."""
+    (3) for a high school or commute pair, the matrix minutes where they beat R5's own walk for the pair (rides(), a
+    Muni trip), else (2)'s itinerary for the pair ("high", "work"). Under --muni-timing matrix, a nearest place's
+    minutes are the matrix's by the same rule (riding_minutes())."""
     import concurrent.futures
     import multiprocessing
     import numpy as np
@@ -2733,6 +2749,49 @@ def transit_only(a):
             if len(order) >= n and np.isfinite(bm[b, order[n - 1]]):
                 g = order[n - 1]
                 nth_pick[(b, k)] = (int(bo[b, g]), int(bj[b, g]))
+    # R5's own walk for each pair the matrix timed, so a matrix minute counts as Muni only where it beats it (rides())
+    didx = {(int(o), int(j)): i for i, (o, j) in enumerate(zip(owner, dj)) if o >= 0}
+    hz = {} if only else HS["zips"]
+    orow = {c: nbp + i for i, c in enumerate(origins)}
+    trips = [(o, w) for o in range(len(hn)) if hn[o] is not None and hn[o] in orow
+             for w, _n, _f in pairs[o] if wn[w] is not None]
+    want = {}   # (origin index, destination index) -> what it times: ("n", b, k), ("h", b, j) or ("w", trip)
+    for b in range(nblocks):
+        for ki, k in enumerate(near):
+            if k in NTH:
+                if (b, k) in nth_pick:
+                    p, j = nth_pick[(b, k)]
+                    want.setdefault((p, didx[(ki, j)]), []).append(("n", b, k))
+            elif bpt[b, ki] >= 0:
+                want.setdefault((int(bpt[b, ki]), didx[(ki, int(arg[bpt[b, ki], ki]))]), []).append(("n", b, k))
+        for j, _n in hz.get(HS["block_zip"][b] or "", []):
+            if bpt[b, len(near) + j] >= 0:
+                want.setdefault((int(bpt[b, len(near) + j]), didx[(len(near) + j, j)]), []).append(("h", b, j))
+    for t_i, (o, w) in enumerate(trips):
+        if hn[o] != wn[w]:
+            want.setdefault((orow[hn[o]], wpos[wn[w]]), []).append(("w", t_i))
+    r5w = {}   # what -> R5's walk minutes (absent: no walk within LIMIT_MIN)
+    wcache = OUT / ("transit-only-walk%s.pkl" % tag)
+    wkey = [mkey, sorted(want)]
+    c = load_pickle(wcache) if wcache.exists() else None
+    if isinstance(c, dict) and c.get("key") == wkey:
+        r5w = c["walk"]
+    else:
+        ND = len(dcoords)
+        need = np.array(sorted(o * ND + d for o, d in want), dtype=np.int64)
+        for done, f in enumerate(concurrent.futures.as_completed(
+                [pool.submit(_chunk, t, True) for t in matrix_tasks(coords, a.chunk)]), 1):
+            _ids, res = f.result()
+            if len(res):
+                fr, to, tt = res[:, 0].astype(np.int64), res[:, 1].astype(np.int64), res[:, 2]
+                sel = np.isin(fr * ND + to, need)
+                for o, d, m in zip(fr[sel], to[sel], tt[sel]):
+                    for what in want[(int(o), int(d))]:
+                        r5w[what] = float(m)
+            if done % 100 == 0:
+                print("  walk chunk %d (%.0fs)" % (done, time.time() - t0), flush=True)
+        dump_pickle(wcache, {"key": wkey, "walk": r5w})
+    print("  R5 walks for %d of %d pairs (%.0fs)" % (len(r5w), sum(len(v) for v in want.values()), time.time() - t0), flush=True)
     for b in range(nblocks):
         for ki, k in enumerate(near):
             if k in NTH:
@@ -2744,29 +2803,25 @@ def transit_only(a):
             if bpt[b, ki] >= 0:
                 o, d = coords[bpt[b, ki]], kpts[k][arg[bpt[b, ki], ki]]
                 jobs.append(("n|%d|%s|%d" % (b, k, arg[bpt[b, ki], ki]), o[0], o[1], d[0], d[1]))
-    hz = {} if only else HS["zips"]
     high = [[None] * len(sch) for _ in range(nblocks)]
     for b in range(nblocks):
         for j, _n in hz.get(HS["block_zip"][b] or "", []):
-            t, wlk = bmin[b, len(near) + j], HM["minutes"]["walk"][b][j]
+            t = bmin[b, len(near) + j]
             if not np.isfinite(t):
                 continue
-            if wlk is None or t < wlk - WALK_MARGIN_MIN:
+            if rides(float(t), r5w.get(("h", b, j))):
                 high[b][j] = round(float(t), 1)
             else:
                 o = coords[bpt[b, len(near) + j]]
                 jobs.append(("h|%d|%d" % (b, j), o[0], o[1], sch[j][1], sch[j][2]))
-    orow = {c: nbp + i for i, c in enumerate(origins)}
-    trips = [(o, w) for o in range(len(hn)) if hn[o] is not None and hn[o] in orow
-             for w, _n, _f in pairs[o] if wn[w] is not None]
     work = [None] * len(trips)
     for t_i, (o, w) in enumerate(trips):
         if hn[o] == wn[w]:
             continue
-        t, wlk = pair_min.get((orow[hn[o]], wpos[wn[w]])), R["work"]["walk"][t_i]
+        t = pair_min.get((orow[hn[o]], wpos[wn[w]]))
         if t is None:
             continue
-        if wlk is None or t < wlk - WALK_MARGIN_MIN:
+        if rides(t, r5w.get(("w", t_i))):
             work[t_i] = round(t, 1)
         else:
             jobs.append(("w|%d" % t_i, pts[hn[o]][0], pts[hn[o]][1], pts[wn[w]][0], pts[wn[w]][1]))
@@ -2777,15 +2832,6 @@ def transit_only(a):
         sys.exit("wrote %d pairs to %s" % (len(jobs), a.jobs_out))
     nearo = {k: [None] * nblocks for k in near}
 
-    NTW = read(NTH_FILE)["kinds"] if nthk and NTH_FILE.exists() else {}
-
-    def near_walk(b, k):
-        """Block b's Street Roles walk to its nearest (an NTH kind: its NTH-nearest) place of kind k, or None."""
-        if k in PLACES:
-            return R["minutes"]["walk"][b][PLACES.index(k)]
-        X = NTW.get(k) if k in NTH else HM["extra"].get(k)
-        return None if X is None else X["walk"][b]
-
     def matrix_near(b, k, itin_min):
         """--muni-timing matrix: R5's per-minute median from the Muni-or-walk matrix for block b's trip to kind k (the
         third-nearest place's own minutes for an NTH kind) where it rides (riding_minutes()), else the itinerary's."""
@@ -2795,7 +2841,7 @@ def transit_only(a):
             m = nthm[k][p_j] if p_j is not None else np.inf
         else:
             m = bmin[b, ki]
-        return riding_minutes(float(m), near_walk(b, k), itin_min)
+        return riding_minutes(float(m), r5w.get(("n", b, k)), itin_min)
     # itineraries found so far, one JSON line per chunk, so a rerun picks up where a failed one stopped
     log = OUT / ("transit-only-itins%s.jsonl" % tag)
     akey = muni_adjust_key(a)
@@ -3058,18 +3104,26 @@ def rail_compare(maps):
     return out
 
 
-WALK_MARGIN_MIN = 4.0   # a matrix time this far under the Street Roles walk is a Muni trip (that walk runs 2 to 3.5 min long)
+def rides(matrix_min, r5_walk_min):
+    """Whether an R5 Muni-or-walk matrix minute is a riding trip's: it beats R5's own walk for the same two points (both
+    whole minutes rounded down, so a tie is the walk). R5's walk has no corner waits or Street Roles penalties, so on
+    30 sampled pairs of 2026-12-08 it ran up to 11 minutes under the Street Roles walk, and a matrix minute of 1 or
+    9 with a 12- or 13-minute Street Roles walk was R5's walk, not a ride, which a 4-minute margin under the Street
+    Roles walk (the rule before) counted as Muni."""
+    if matrix_min is None or not math.isfinite(matrix_min):
+        return False
+    return r5_walk_min is None or not math.isfinite(r5_walk_min) or matrix_min < r5_walk_min
 
 
 def riding_minutes(matrix_min, walk_min, itin_min):
     """A Muni trip's minutes under --muni-timing matrix (option C, 2026-12-08): R5's Muni-or-walk travel time matrix,
-    the fastest trip per departure minute at the median minute, where it beats the Street Roles walk by WALK_MARGIN_MIN
-    (so it rides); else the riding itinerary's minutes (lib/r5_fast.py median_trip()), since the matrix then times the
+    the fastest trip per departure minute at the median minute, where it rides (rides(), walk_min being R5's own walk
+    for the pair); else the riding itinerary's minutes (lib/r5_fast.py median_trip()), since the matrix then times the
     walk, which the walk mode already counts. A transit minute is always a riding trip's, as the windowed itinerary's
     is. The measured waits and crowding are added from the itinerary in both cases (tnear(), muni_add()). The matrix
     reports whole minutes rounded down, so its minute gets the minute's midpoint, as rmin() gives a high school or
     commute minute."""
-    if matrix_min is not None and math.isfinite(matrix_min) and (walk_min is None or matrix_min < walk_min - WALK_MARGIN_MIN):
+    if rides(matrix_min, walk_min):
         return round(matrix_min + (0.5 if float(matrix_min).is_integer() else 0.0), 1)
     return itin_min
 
@@ -3420,9 +3474,10 @@ def _expand(idx, mem):
     return pos, flat[np.repeat(off[idx] - np.cumsum(c) + c, c) + np.arange(int(c.sum()))]
 
 
-def _chunk(ids):
-    """[(origin index, destination index, minutes)] by transit and walking, sorted, for the origins in ids, each the
-    first index of its point (matrix_tasks()), with a row for every origin and destination at each routed point."""
+def _chunk(ids, walk=False):
+    """[(origin index, destination index, minutes)] by transit and walking (walk: by walking only, R5's own walk the
+    Muni-or-walk minutes are compared with, rides()), sorted, for the origins in ids, each the first index of its point
+    (matrix_tasks()), with a row for every origin and destination at each routed point."""
     import geopandas
     import numpy
     import r5py
@@ -3433,7 +3488,7 @@ def _chunk(ids):
         ttm = r5py.TravelTimeMatrix(
             W["net"], origins=origins, destinations=W["destinations"], departure=W["depart"],
             departure_time_window=dt.timedelta(minutes=WINDOW_MIN),
-            transport_modes=([r5py.TransportMode.TRANSIT] if W.get("transit_only") else
+            transport_modes=([r5py.TransportMode.WALK] if walk else [r5py.TransportMode.TRANSIT] if W.get("transit_only") else
                              [r5py.TransportMode.TRANSIT, r5py.TransportMode.WALK]),
             speed_walking=R5_WALK_KMH, max_time=dt.timedelta(minutes=LIMIT_MIN),
             max_time_walking=dt.timedelta(minutes=W.get("walk_cap") or LIMIT_MIN), percentiles=[50], snap_to_network=True)
@@ -4835,10 +4890,13 @@ def about(d):
         "rides at least once, with its walks to and from the stops and its waits, its wait at home included: for each "
         "minute of the hour from %s on a weekday, %s, the fastest total trip on any line, then the middle of those "
         "minutes, walking at %d feet a minute. Where walking the whole way is faster, the trip counts as a walk. To a "
-        "nearest place, it's the place R5's Muni-or-walk search reaches first and R5's detailed itineraries to it; to a "
-        "school or a job, R5's travel time matrix where it beats walking by %d "
-        "minutes, else those itineraries. The walks to and from the stops count by their minutes, like any walk."
-        "</p>" % (hm12(p.get("period", {}).get("depart", "08:00")), tp["departure"][:10], p["walk_fpm"], WALK_MARGIN_MIN),
+        "nearest place, it's the place R5's Muni-or-walk search reaches first. The minutes are R5's travel time matrix "
+        "where its trip beats R5's own walk, else R5's detailed itinerary; the measured waits and crowding, and the "
+        "route drawn, come from one itinerary search over the hour. On 30 sampled trips (a check of December 8), "
+        "these minutes came within a median of 1.0 minute of a full search of every minute (worst 6.5), and that "
+        "itinerary rode other lines than the full search's fastest trip in 8 of the 14 the matrix timed, so a "
+        "trip's waits and crowding can be another line's. The walks to and from the stops count by their minutes, like any walk."
+        "</p>" % (hm12(p.get("period", {}).get("depart", "08:00")), tp["departure"][:10], p["walk_fpm"]),
         # BART and Caltrain (--rail): one sentence, as asked (scope note's step 3, 2026-12-08)
         "" if not tp.get("rail") else (
             "<p><b>%s</b>: trips can ride %s too, on %s published timetable%s, and we don't add late running or "

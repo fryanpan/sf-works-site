@@ -1402,7 +1402,8 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.equal(F.ok_pct, 70);
   // The intro sits outside the story block, where figures aren't filled, so it types the line and this holds it to OK.
   assert.ok(md.includes(`at least ${comfortStory.OK / 10}% of people`) && !/three in four|75%/.test(md));
-  assert.ok([...page.matchAll(/(walk|bike): \{ BREAKS: \[([^\]]*)\]/g)].every((m) => m[2].split(",").map(Number).includes(comfortStory.OK)), "both modes' classes have an edge at the story's line");
+  // biking's classes have an edge at the story's line; walking is graded A to F and has no percent line
+  assert.ok(page.match(/bike: \{ BREAKS: \[([^\]]*)\]/)[1].split(",").map(Number).includes(comfortStory.OK), "biking's classes have an edge at the story's line");
   // Bryan's script for Part 1 (2026-12-07), word for word, each with the view its brackets name; the District 3 step
   // and the 17th St steps keeping the 70% filter came with the Advanced filter for named streets.
   const steps = storyMod.parseSteps(block, "story.md");

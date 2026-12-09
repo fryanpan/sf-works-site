@@ -62,5 +62,8 @@ check(linesP.includes(`of the ${routed} riders we route`), `District 11's hover 
 win.sfRiders.panel(el, P, "district-11", "commute", { flow: d11.commute });
 check(/no occupancy readings \(trains, F, cable cars, some bus stretches\)/.test(el.innerHTML), "the flow's grey legend says no crowding readings, some bus stretches among them");
 check((el.innerHTML.match(new RegExp(routed.replace(",", ","), "g")) || []).length === 1, `the open flow's panel prints the ${routed} riders we route once`);
+// Bryan, 2026-12-09, thread 09pp5bqxau4x: "Drop the all SF chart". With no area hovered or picked, only the hint shows.
+win.sfRiders.panel(el, P, null, "commute", { hint: "Hover a district for its figures." });
+check(!/All of SF|rp-bars/.test(el.innerHTML) && el.innerHTML.includes("Hover a district"), `with no area picked the panel shows only its hint, no all-of-SF chart (${el.innerHTML.slice(0, 80)})`);
 if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
 console.log("\nall passed");

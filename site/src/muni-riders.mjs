@@ -211,6 +211,8 @@ window.sfRiders = window.sfRiders || (function () {
     opts = opts || {};
     var a = key ? P.areas[key] : null, r = a ? a[group] : P.city[group], C = P.city[group], mx = P.max[group];
     if (!r) { el.innerHTML = ""; return; }
+    // no area hovered or picked: just the hint, no all-of-SF chart (Bryan, 2026-12-09, thread 09pp5bqxau4x: "Drop the all SF chart")
+    if (!a) { el.innerHTML = opts.hint ? '<p class="rp-foot rp-hint">' + esc(opts.hint) + "</p>" : ""; return; }
     var lines = a ? a[group + "_lines"] : [], routed = a ? a[group + "_routed"] : 0;
     var h = '<div class="rp-h"><b>' + esc(a ? a.name : "All of SF") + "</b><span>" + fmt(r[0]) + " " + WHO[group] + "</span>" +
       (opts.flow ? '<button type="button" class="rp-x" aria-label="Close the flow map">Close</button>' : "") + "</div>";

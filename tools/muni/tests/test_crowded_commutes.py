@@ -109,7 +109,7 @@ class Checks(unittest.TestCase):
     def test_fields(self):
         for x in self.d["hoods"] + self.d["districts"] + [self.d["city"]]:
             if x["riders"]:
-                self.assertEqual(len(x["min"]), 6)
+                self.assertEqual(len(x["min"]), 7)
                 self.assertLessEqual(x["min"][0], x["min"][1])
         for x in self.d["districts"]:
             self.assertTrue(x["dest"] and x["lines"])
@@ -186,8 +186,10 @@ class Checks(unittest.TestCase):
                 if not m:
                     continue
                 n += 1
-                self.assertLessEqual(abs(m[5] - (m[4] + m[2])), 0.11, (x.get("name") or x.get("id"), k, m))
-                self.assertGreaterEqual(m[5], m[2], (x.get("name") or x.get("id"), k, m))
+                self.assertLessEqual(abs(m[5] - (m[4] + m[6])), 0.11, (x.get("name") or x.get("id"), k, m))
+                self.assertGreaterEqual(m[5], m[6], (x.get("name") or x.get("id"), k, m))
+                # a boarding with no figure counts at the average, so scaling never lowers the excess wait
+                self.assertGreaterEqual(m[6], m[2] - 0.1, (x.get("name") or x.get("id"), k, m))
                 self.assertGreaterEqual(m[4], 0)
         self.assertGreater(n, 80)
         self.assertTrue(cc.CITY_WAIT[0] <= self.d["city"]["min"][5] <= cc.CITY_WAIT[1], self.d["city"]["min"])
@@ -196,7 +198,8 @@ class Checks(unittest.TestCase):
         self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(5, d["city"]["min"][5] + 2)))      # not the sum
         self.assertTrue(self.bad(lambda d: d["hoods"][0]["min"].__setitem__(4, -3)))                         # negative
         self.assertTrue(self.bad(lambda d: d["city"].__setitem__("min", d["city"]["min"][:4])))              # missing
-        self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(5, 99) or d["city"]["min"].__setitem__(4, 99 - d["city"]["min"][2])))
+        self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(6, d["city"]["min"][2] - 1)))        # scaled under raw
+        self.assertTrue(self.bad(lambda d: d["city"]["min"].__setitem__(5, 99) or d["city"]["min"].__setitem__(4, 99 - d["city"]["min"][6])))
 
     def test_share_over_one_fails(self):
         self.assertTrue(self.bad(lambda d: d["hoods"][0]["am"].__setitem__(1, 1.2)))

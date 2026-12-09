@@ -72,12 +72,13 @@ export function greyReason(r, measure, few, cover, floor) {
 
 /** A neighborhood's, district's or the city's row for one group, as greyReason() reads it: [riders, share, crowded
  * minutes, average wait, cover, bus minutes, ecover, routed, excess wait], the minutes a rider's day there and back.
- * Average wait is each boarding's timetabled wait plus its excess wait (tools/muni/crowded-commutes.py, min[5]). */
+ * Average wait is each boarding's timetabled wait plus its excess wait (tools/muni/crowded-commutes.py, min[5]), and
+ * the excess wait beside it is the part of it that is excess (min[6]). */
 export function tripRow(x, g) {
   const m = g === "school" ? x.smin : x.min, s = tripShare(x, g);
   return [g === "school" ? x.students || 0 : x.riders, s == null ? null : r3(s), m ? m[0] : null, m && m[5] != null ? m[5] : null,
     (g === "school" ? x.scover : x.cover) ?? 0, m ? m[1] : null, (g === "school" ? x.secover : x.ecover) ?? 0,
-    (g === "school" ? x.srouted : x.routed) ?? 0, m ? m[2] : null];
+    (g === "school" ? x.srouted : x.routed) ?? 0, m ? (m[6] ?? m[2]) : null];
 }
 
 /** The four measures the panel bars, in order. */

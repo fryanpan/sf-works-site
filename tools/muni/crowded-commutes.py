@@ -55,7 +55,9 @@ MINUTES A DAY (min, smin)  Per rider, the morning trip and the same legs home: c
   COMMUTE_BACK_HOUR (SCHOOL_BACK_HOUR for school trips). ecover and secover: the share of boardings with a figure.
   Average wait: each of those boardings' scheduled wait (the same table's swt, TfL's SWT, sum(h^2) / (2 sum(h)) over
   the hour's timetabled headways, from the same cells as the excess wait) plus its excess wait, which is the actual
-  wait AWT (TCRP and TfL: AWT = SWT + EWT); min and smin carry the scheduled wait and the average wait after the four.
+  wait AWT (TCRP and TfL: AWT = SWT + EWT), taken per boarding over the boardings with a figure and times all of a
+  rider's boardings, so one with no figure counts at the average, not as zero; min and smin carry the scheduled wait,
+  the average wait and the excess wait so scaled after the four.
   Averaged per tract over its routed commutes as the shares are, then times its riders.
 WHO IS ROUTED (routed, srouted)  The convenience map routes a commute only where Muni takes under WORK_CUT times the
   drive (SCHOOL_CUT for a high school trip); in the 2026-12 build that leaves about 38% of transit riders with no
@@ -478,11 +480,16 @@ def build(legs_path, routes_path, hs_path=None):
 
     def mins(m, who):
         """[crowded bus minutes, bus minutes, excess wait minutes, transit ride minutes, scheduled wait minutes, average
-        wait minutes] a day per person, and the share of their boardings with an excess wait figure. Average wait is
-        scheduled plus excess on the boardings that carry a figure, so it is each boarding's actual wait (TfL's AWT)."""
+        wait minutes, excess wait minutes scaled] a day per person, and the share of their boardings with an excess
+        wait figure. Average wait is scheduled plus excess, each boarding's actual wait (TfL's AWT): taken per boarding
+        over the boardings that carry a figure, times all their boardings, so a boarding with no figure (cable cars,
+        a peak-only express at the hour home) counts at the average rather than as no wait at all. The scheduled
+        wait and the scaled excess are the two parts of it; the unscaled excess (third) stays as it was printed."""
         if not who:
             return None, None
-        return ([round(m[k] / who, 1) for k in range(4)] + [round(m[6] / who, 1), round((m[2] + m[6]) / who, 1)],
+        f = m[4] / m[5] / who if m[5] else 0.0
+        sw, ex = round(m[6] * f, 1), round(m[2] * f, 1)
+        return ([round(m[k] / who, 1) for k in range(4)] + [sw, round((m[2] + m[6]) * f, 1), ex],
                 (round(m[5] / m[4], 2) if m[4] else None))
 
     def rec(a, sa=None):
@@ -529,7 +536,8 @@ def build(legs_path, routes_path, hs_path=None):
                  "of their AM ride minutes, every mode, on a bus stretch with a crowding figure; rail: the share on "
                  "rail and cable car; min: per rider a day, there and back, [crowded bus minutes, bus minutes, excess "
                  "wait minutes, transit ride minutes, scheduled wait minutes, average wait minutes (scheduled plus "
-                 "excess)] on the trip windows; ecover: the share of their boardings with "
+                 "excess, over the boardings with a figure, times all boardings), excess wait so scaled] on the trip "
+                 "windows; ecover: the share of their boardings with "
                  "an excess wait figure; per district, dest: its riders' work neighborhoods [name, riders] and lines: "
                  "the lines its commutes ride [GTFS route, share of morning ride minutes]; busier: each key line's "
                  "share of readings at standing room or fuller in its busier direction, weekday hours 8 and 9. "
@@ -1068,8 +1076,9 @@ def checks(d):
             if not 0 <= m[2] <= MAX_EWT_DAY:
                 bad.append("%s %s: %s excess wait minutes a day" % (nm, k, m[2]))
             # average wait = scheduled + excess (rounding allowed), never under the excess, at most MAX_WAIT_DAY
-            if len(m) < 6 or not 0 <= m[4] or abs(m[5] - m[4] - m[2]) > 0.11 or m[5] < m[2] or m[5] > MAX_WAIT_DAY:
-                bad.append("%s %s: average wait %s, scheduled %s, excess %s minutes a day" % (nm, k, m[5:6], m[4:5], m[2]))
+            if (len(m) < 7 or not 0 <= m[4] or abs(m[5] - m[4] - m[6]) > 0.11 or m[5] < m[6] or m[6] < m[2] - 0.1
+                    or m[5] > MAX_WAIT_DAY):
+                bad.append("%s %s: average wait %s, scheduled %s, excess %s minutes a day" % (nm, k, m[5:6], m[4:5], m[6:7]))
             if x[ck] is not None and not 0 <= x[ck] <= 1:
                 bad.append("%s %s %s" % (nm, ck, x[ck]))
     for x in d["districts"]:

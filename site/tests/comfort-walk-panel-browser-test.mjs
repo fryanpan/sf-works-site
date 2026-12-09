@@ -5,7 +5,9 @@
 //     them who can't finish ("70 ft in 32 s; 24 in 100 residents nearby are 65+, about 33 in 100 of them can't
 //     finish"), and no panel line says "Estimated" (Bryan, 2026-12-09: "Estimated" in titles only).
 //   - An uncontrolled crossing shows the same HCM points table with a "Wait for a gap" row in place of the signal wait
-//     (Bryan, 2026-12-09: "We want values comparable across control types").
+//     (Bryan, 2026-12-09: "We want values comparable across control types"), the wait's own grade on that row, and a
+//     last row saying the wait set the letter where it grades worse than the score (Bryan, 2026-12-09, "Add HCM wait
+//     grade").
 //   - A crossing keeps its street's suffix: "Crossing Coleman St", as "Crossing Hudson Ave".
 //   - At 1366x768, the imagery row is only as tall as its text when there's no image and at most 28vh with one, so
 //     Detailed Reasons keeps usable height; in a 390 px frame (a phone) the panel's rows read without the imagery
@@ -37,7 +39,9 @@ for (const t of read("blocks.json").tiles) {
       // the imagery checks need a corner with no street image (most corners carry one since 065ae911)
       if (!noImg && cd.m && !cd.m.length) noImg = idx[node];
       const gapRow = f.terms && f.terms.pts.find((q) => q[0] === "gap");
-      if (!gapCorner && f.corner_control === "uncontrolled" && gapRow && gapRow[2] >= 1 && gapRow[2] <= 600) gapCorner = { k: idx[node], gap: gapRow[2] };
+      // a crossing the wait sets the letter of (Bryan, 2026-12-09, "Add HCM wait grade"), so the last row shows
+      if (!gapCorner && f.corner_control === "uncontrolled" && gapRow && gapRow[2] >= 1 && gapRow[2] <= 600 &&
+          f.terms.wait_grade > f.terms.score_grade && r[5][1] === f.terms.wait_grade) gapCorner = { k: idx[node], gap: gapRow[2], wg: f.terms.wait_grade };
     }
   }
   for (const [i, b] of Object.entries(T.b || {})) if (!block && JSON.stringify(b.m || []).match(/"\d{6,}"/)) block = +i;
@@ -99,8 +103,14 @@ try {
   await panelReady(page);
   await openAll(page);
   const cells = await page.evaluate(() => [...document.querySelectorAll("#panel .pts > span")].map((s) => s.textContent));
-  const gapWant = (gapCorner.gap < 10 ? Math.round(gapCorner.gap * 10) / 10 : Math.round(gapCorner.gap)) + " s";
+  const gapWant = (gapCorner.gap < 10 ? Math.round(gapCorner.gap * 10) / 10 : Math.round(gapCorner.gap)) + " s, grade " + "ABCDEF"[gapCorner.wg];
   check(cells.some((t, j) => t === "Wait for a gap" && cells[j + 1] === gapWant), `uncontrolled corner ${gapCorner.k}: a "Wait for a gap" row reading ${gapWant}`);
+  // the wait's grade is worse than the score's, so the last row says the wait set the letter
+  check(cells.some((t, j) => t === "Grade" && cells[j + 1] === "ABCDEF"[gapCorner.wg] + ", set by the wait"), `uncontrolled corner ${gapCorner.k}: the last row says the wait set the letter`);
+  if (SHOTS) {
+    await page.locator("#panel .pts").first().evaluate((e) => e.lastElementChild.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: path.join(SHOTS, "walk-gap-1366.png") });
+  }
   check(!cells.includes("Marked crosswalk"), "no Jensen rows in the points table");
   const rows = await page.locator("#panel .dv-rows").innerText();
   check(!/Danish|Jensen|the better counts/.test(rows), "no Jensen grade in the panel");

@@ -759,9 +759,11 @@ class BikeRealism(unittest.TestCase):
         self.assertAlmostEqual(float(d.sum()), 2 * CW.signal_wait_s("walk", True, 60, 38) + CW.STOP_S)
         d = CM.crossing_delays(*self._street(100), "walk")
         self.assertAlmostEqual(float(d.sum()), 2 * CW.signal_wait_s("walk", True, 60, 38))
-        # and the rider straight along MAIN St waits exactly what the walker does at each signal
+        # and the rider straight along MAIN St waits at each signal by the same rule, with the whole green to start in
+        # where the walker has the WALK interval only (fix 3 of the Fable review, 2026-12-08)
         b = CM.crossing_delays(*self._street(100), "bike")
-        self.assertEqual([float(x) for x in b], [float(x) for x in d])
+        self.assertAlmostEqual(float(b.sum()), 2 * CW.signal_wait_s("bike", True, 60, 38))
+        self.assertTrue(all(float(x) <= float(y) for x, y in zip(b, d)))
         self.assertEqual(CM.corner_waits_params(), CW.params())
 
     def _corner(self, signal):
@@ -826,9 +828,11 @@ class BikeRealism(unittest.TestCase):
         self.assertIn('"leg_limit_min": LEG_LIMIT_MIN, "walk_rule": walk_rule()', src)
         self.assertIn('"geoid": R["geoid"], "walk_rule": walk_rule()', src)
 
-    def test_walker_and_rider_wait_the_same_at_the_same_corner(self):
+    def test_walker_and_rider_at_the_same_corner_share_one_rule(self):
         # plan row 2 (Bryan, 2026-12-08): "Both layers give the same wait at the same corner". Going north up SIDE St
-        # through the signal, the rider and the walker both cross MAIN St on SIDE St's green.
+        # through the signal, the rider and the walker both cross MAIN St on SIDE St's phase, by one rule
+        # (lib/corner_waits.py). Since fix 3 of the Fable review (2026-12-08) the walker may start only in the WALK
+        # interval and the rider anywhere in the green, so the walker waits longer.
         try:
             import numpy  # noqa: F401
         except ImportError:
@@ -836,8 +840,9 @@ class BikeRealism(unittest.TestCase):
         from lib import corner_waits as CW
         walk = CM.crossing_delays(*self._corner(True), "walk")
         bike = CM.crossing_delays(*self._corner(True), "bike")
-        self.assertEqual(float(bike[2]), float(walk[2]))
+        self.assertEqual(float(walk[2]), CW.signal_wait_s("walk", False, 60, 38))
         self.assertEqual(float(bike[2]), CW.signal_wait_s("bike", False, 60, 38))
+        self.assertGreater(float(walk[2]), float(bike[2]))
         # and riding along MAIN St waits less than along SIDE St
         self.assertLess(CW.signal_wait_s("bike", True, 60, 38), float(bike[2]))
 
@@ -849,7 +854,11 @@ class BikeRealism(unittest.TestCase):
         self.assertEqual(CW.HEAD_START_S, 0.0)
         g = CW.crossing_s(60)
         self.assertAlmostEqual(g, 4 + 60 / 3.0)
-        self.assertAlmostEqual(CW.signal_wait_s("walk", False, 60, 38), (CW.CYCLE_S - g) ** 2 / (2 * CW.CYCLE_S))
+        # a rider crossing MAIN St may start anywhere in SIDE St's minimum green; a walker only in its WALK interval
+        # plus the HCM's 4 s (fix 3 of the Fable review, 2026-12-08)
+        self.assertAlmostEqual(CW.signal_wait_s("bike", False, 60, 38), (CW.CYCLE_S - g) ** 2 / (2 * CW.CYCLE_S))
+        gw = CW.walk_s(60) + 4.0
+        self.assertAlmostEqual(CW.signal_wait_s("walk", False, 60, 38), (CW.CYCLE_S - gw) ** 2 / (2 * CW.CYCLE_S))
         self.assertEqual(CW.wait_s("walk", "none"), 0.0)
 
 

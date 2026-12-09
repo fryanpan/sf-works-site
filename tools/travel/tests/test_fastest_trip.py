@@ -8,6 +8,7 @@ including walking, using whatever mode works"), and adding a feed never makes a 
 import pathlib, sys  # noqa: E401
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
 import random  # noqa: E402
+import types  # noqa: E402
 import unittest  # noqa: E402
 
 from lib import r5_fast  # noqa: E402
@@ -65,6 +66,45 @@ class FastestTrip(unittest.TestCase):
                 self.assertLessEqual(b[0], a[0])
             median_slower += median_of_options(muni + bart)[0] > median_of_options(muni)[0] + 1e-9
         self.assertGreater(median_slower, 0)
+
+
+class SearchWindows(unittest.TestCase):
+    def test_the_hour_is_searched_in_ten_minute_windows(self):
+        """The Fable review, 2026-12-08: one McRaptor search over 8:00 to 9:00 listed trips to about 8:10 only, so
+        each piece of the hour gets its own search."""
+        w = r5_fast.search_windows(8 * 3600, 9 * 3600)
+        self.assertEqual(len(w), 6)
+        self.assertEqual(w[0], (8 * 3600, 8 * 3600 + 600))
+        self.assertEqual(w[-1][1], 9 * 3600)
+        self.assertTrue(all(b == c for (_a, b), (c, _d) in zip(w, w[1:])))
+
+
+def chain(*links):
+    """A McRaptor state chain from the first link (access) to the last (egress), as SimpleNamespaces."""
+    back = None
+    for f in links:
+        back = types.SimpleNamespace(back=back, **f)
+    return back
+
+
+class ChainTimes(unittest.TestCase):
+    def test_a_transfer_counts_no_extra_minute(self):
+        """Walk 120 s to stop 1 (there at 8:02), board at 8:05, off at stop 2 at 8:15, walk 60 s to stop 3 (there at
+        8:16, r5py's transfer state), board at 8:20, off at stop 4 at 8:30, walk 90 s home: leaves 8:00, arrives
+        8:31:30, 31.5 minutes. r5py's leg sums give 32.5: its transfer wait carries a minute the next ride's wait
+        already holds."""
+        T = 8 * 3600
+        s = chain(dict(stop=1, time=T + 120, pattern=-1),
+                  dict(stop=2, time=T + 900, boardTime=T + 300, pattern=7),
+                  dict(stop=3, time=T + 960, pattern=-1),
+                  dict(stop=4, time=T + 1800, boardTime=T + 1200, pattern=8),
+                  dict(stop=-1, time=T + 1890, pattern=-1))
+        leave, arrive = r5_fast.chain_times(s, {"WALK": {1: 120}}, {"WALK": {4: 90}})
+        self.assertEqual((leave, arrive), (T, T + 1890))
+        self.assertEqual((arrive - leave) / 60.0, 31.5)
+        # the leg sums as median_trip() added them before: walks, rides, waits, the transfer's wait + 60 s
+        legs = 120 + (300 - 120) + (900 - 300) + 60 + (960 - 900 - 60 + 60) + (1200 - 960) + (1800 - 1200) + 90
+        self.assertEqual(legs / 60.0, 32.5)
 
 
 if __name__ == "__main__":

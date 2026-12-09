@@ -26,7 +26,8 @@ META = {}   # median_riding_itineraries(adjust=...): (from id, to id) -> the med
 WALK_CAP = None   # median_riding_itineraries(walk_cap=...): minutes the walk to and from stops is searched, a test only
 JAVA_SUPPLIER = True   # McRaptor's per-state list supplier in Java (java_list_supplier()); False: r5py's Python callback
 STAY_ON = True   # median_riding_itineraries(): a last ride stays on to its best stop (stay_on()); False: r5py's options as is
-PICK_VERSION = "stay-on-1+fastest-by-minute-1"   # what the option set is built by, for the itinerary cache key (convenience-map.py itin_key())
+PICK_VERSION = "stay-on-1+fastest-by-minute-2"   # what the option set is built by, for the itinerary cache key (convenience-map.py itin_key())
+SPLIT_S = 600   # median_trip(): the hour is searched in windows this long, each a fresh McRaptor search
 STATS = {"options": 0, "moved": 0}   # riding options seen and last rides moved by stay_on(), in this process
 _SUPPLIERS = {}
 
@@ -217,13 +218,39 @@ def patch():
     PATCHED = True
 
 
+def search_windows(t_from, t_to, split=None):
+    """[(from, to)] seconds after midnight: the departure window cut into pieces split seconds long (SPLIT_S), each
+    searched afresh by median_trip(), since one McRaptor search lists trips only for the first minutes of its window."""
+    split = split or SPLIT_S
+    return [(w, min(w + split, t_to)) for w in range(int(t_from), int(t_to), split)]
+
+
+def chain_times(state, access_secs, egress_secs):
+    """(seconds after midnight a riding trip leaves home, seconds it reaches the door) for a McRaptor final state:
+    leaving = reaching the first stop less the walk there, arriving = getting off the last ride plus the walk from it
+    (each walk the shortest over the access or egress modes, as r5py's min()). A trip's minutes are the one less the
+    other, so nothing is counted twice: r5py's leg sums add a minute to each transfer walk that the next ride's wait
+    already holds."""
+    leave = arrive = None
+    s = state
+    while s:
+        if s.stop == -1:
+            stop = int(s.back.stop)
+            arrive = int(s.back.time) + min(v[stop] for v in egress_secs.values() if stop in v)
+        elif s.back is None:
+            stop = int(s.stop)
+            leave = int(s.time) - min(v[stop] for v in access_secs.values() if stop in v)
+        s = s.back
+    return leave, arrive
+
+
 def fastest_trip(cands, minutes):
     """Bryan, 2026-12-08: "For transit please use the fastest total trip, including walking, using whatever mode
     works." cands [(seconds after midnight the trip leaves home, its door-to-door minutes from then, trip index)],
-    minutes the departure times R5 listed trips for (seconds after midnight). Each listed trip leaves home at its
-    own minute and its minutes count its wait at the first stop; each minute takes the fastest of the trips leaving at
-    or after it, the wait at home until a later one leaves counted in, so a trip caught by luck counts as a lucky catch
-    only at its own minute. The trip scored is the median over the minutes (the upper middle of an even
+    minutes every minute of the window (seconds after midnight). Each trip R5 lists leaves home at its own minute and
+    its minutes count its wait at the first stop; each minute takes the fastest of the trips leaving at or after it,
+    the wait at home until it leaves counted in, so a trip caught by luck counts as a lucky catch only at its own
+    minute. The trip scored is the median over the minutes (the upper middle of an even
     count), as R5's travel time matrix takes its median; a minute no riding trip leaves after counts as slower than
     every trip. Adding feeds adds trips, which can only lower a minute's fastest, so the median never gets slower.
     (minutes, trip index), or None when the median minute has no riding trip."""
@@ -329,21 +356,26 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                                       lambda departure_time: com.conveyal.r5.profile.SuboptimalDominatingList(
                                           suboptimal_minutes))
 
-            router = com.conveyal.r5.profile.McRaptorSuboptimalPathProfileRouter(
-                self.transport_network, request, self._transit_access_times, self._transit_egress_times,
-                list_supplier_callback, None, True)
-            router.route()
-            # every state R5 lists for each departure minute (r5py keeps only the last one per minute): the fastest
-            # trip from a minute can be any of them
+            # R5's McRaptor keeps its best arrival from one departure minute to the next, so in one search over the
+            # hour the later minutes list no trips (the median pair's last listed minute was 8:10 on 2026-12-08, the
+            # Fable review). So the hour is searched in SPLIT_S windows, each a fresh search on the same walks to and
+            # from the stops, and every state each lists is kept (r5py keeps only the last one per minute)
+            rt0 = self.request._regional_task
+            t_from, t_to = int(rt0.fromTime), int(rt0.toTime)
             final = []   # (departure minute, seconds after midnight; state)
-            minutes = []
-            for departure_time, states in zip(router.finalStatesByDepartureTime.keys(),
-                                              router.finalStatesByDepartureTime.values()):
-                states = list(states)
-                if states:   # R5 lists trips at some of the window's minutes only (8:00 to 8:12 of the hour for a
-                    minutes.append(int(departure_time))   # Balboa Park trip on 2026-12-08); those are the minutes scored
-                for state in states:
-                    final.append((int(departure_time), state))
+            for w0, w1 in search_windows(t_from, t_to):
+                request = copy.copy(self.request)
+                request._regional_task.fromTime = w0
+                request._regional_task.toTime = w1
+                router = com.conveyal.r5.profile.McRaptorSuboptimalPathProfileRouter(
+                    self.transport_network, request, self._transit_access_times, self._transit_egress_times,
+                    list_supplier_callback, None, True)
+                router.route()
+                for departure_time, states in zip(router.finalStatesByDepartureTime.keys(),
+                                                  router.finalStatesByDepartureTime.values()):
+                    for state in list(states):
+                        final.append((int(departure_time), state))
+            minutes = list(range(t_from, t_to, 60))   # every minute of the hour is scored
             access_secs = {m: dict(zip(*v)) for m, v in self._fast_access[0].items()}
             egress_secs = {m: dict(zip(*v)) for m, v in self._fast_egress[0].items()}
             transfer_secs = {}
@@ -365,7 +397,6 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                     STATS["options"] += 1
                     STATS["moved"] += moved is not None
                 key, travel, wait, riding, rides, nums = [], [], [], False, [], []
-                leave = dmin
                 s = state
                 while s:
                     if s.stop == -1:   # egress: the shortest over the egress modes, as r5py's min()
@@ -380,7 +411,6 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                         arr = midnight + datetime.timedelta(seconds=int(s.time))
                         last_access[stop] = (arr - datetime.timedelta(seconds=secs), arr)
                         key.append(("A", stop)); travel.append(secs); wait.append(0)
-                        leave = int(s.time) - secs   # when the walk to the first stop leaves home
                     elif s.pattern == -1:   # transfer
                         a, b = int(s.back.stop), int(s.stop)
                         if (a, b) not in transfer_secs:
@@ -400,9 +430,12 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                 if not riding:   # the walk all the way: the map's walk mode times it, and every figure takes the
                     continue     # best of Muni, walk and bike per trip
                 # when it leaves home, and its minutes from then; fastest_trip() adds the wait at home before it
+                leave, arrive = chain_times(state, access_secs, egress_secs)
                 if leave < dmin:
                     STATS["early"] = STATS.get("early", 0) + 1
-                door = (sum(travel) + sum(wait)) / 60.0
+                # its minutes are its arrival less its leaving: summing the legs counted r5py's extra minute on
+                # each transfer walk, which the next ride's wait already holds (0.85 minutes a transfer, the review)
+                door = (arrive - leave) / 60.0
                 # r5py: "R5 sometimes reports the same path more than once": one trip, listed once
                 same = [i for r, i in keys.get(key, []) if same_rides(rides, r)]
                 if same:
@@ -434,6 +467,8 @@ def median_riding_itineraries(transport_network, origins, destinations, adjust=N
                 cov = collections.Counter()
                 ADJUST.rides(ride_numbers(self, trips[pick][5]), cov)
                 meta = dict({k: (None if v is None else v[0]) for k, v in med.items()}, cov=dict(cov))
+            ds = sorted({d for d, _s in final})
+            meta["listed"] = [len(ds), ds[0], ds[-1]] if ds else [0, None, None]   # departure minutes R5 listed
             return build_trip(self, trips[pick][4], midnight, last_access, last_egress), meta
 
         route_info = {}

@@ -47,12 +47,26 @@ class SignalWaits(unittest.TestCase):
             # crossing it on the minor green, whatever the minor street's width
             self.assertLessEqual(CW.green_s("walk", False, r["width_ft"], 30), r["observed_s"])
 
-    def test_walk_and_bike_wait_the_same(self):
+    def test_walker_starts_only_in_the_walk_interval(self):
+        """Fix 3 of the Fable review, 2026-12-08 (task t-dCAnEtrfMv8k): under SFMTA's minimum settings a walker may
+        start only in the WALK interval, so walk and bike no longer wait the same (this replaces the test that said
+        they did). A rider's wait keeps the whole green; a walker's uses g = WALK + 4 s, the HCM's effective walk time
+        [model knowledge — verify]. wait_s() gives each mode the same figure signal_wait_s() does, so the walk and
+        bike graphs share one rule."""
         for wmaj, wmin in ((40, 30), (62, 39), (120, 60), (39, 0)):
+            c = CW.corner_timing(wmaj, wmin)[0]
             for along in (True, False):
-                self.assertEqual(CW.signal_wait_s("walk", along, wmaj, wmin), CW.signal_wait_s("bike", along, wmaj, wmin))
-                self.assertEqual(CW.wait_s("walk", "signal", along, wmaj, wmin),
-                                 CW.wait_s("bike", "signal", along, wmaj, wmin))
+                g_bike = CW.green_s("bike", along, wmaj, wmin)
+                self.assertAlmostEqual(CW.signal_wait_s("bike", along, wmaj, wmin), (c - g_bike) ** 2 / (2 * c))
+                g_walk = CW.walk_s(wmin if along else wmaj) + 4.0
+                self.assertAlmostEqual(CW.signal_wait_s("walk", along, wmaj, wmin), (c - g_walk) ** 2 / (2 * c))
+                self.assertGreaterEqual(CW.signal_wait_s("walk", along, wmaj, wmin),
+                                        CW.signal_wait_s("bike", along, wmaj, wmin))
+                for mode in ("walk", "bike"):
+                    self.assertEqual(CW.wait_s(mode, "signal", along, wmaj, wmin),
+                                     CW.signal_wait_s(mode, along, wmaj, wmin))
+        # crossing a 40 ft major street on a 65.7 s cycle: about 25 s, where the whole minor green gave about 13 s
+        self.assertGreater(CW.signal_wait_s("walk", False, 40, 30), 24)
 
     def test_major_green_at_or_above_minor_where_major_is_wider(self):
         # every width pair, 0 to 200 ft: a major street wide enough that its minor green passes half the cycle grows
@@ -63,8 +77,10 @@ class SignalWaits(unittest.TestCase):
                 self.assertGreaterEqual(g_maj, g_min, (wmaj, wmin))
                 self.assertGreaterEqual(g_maj, CW.crossing_s(wmin) - 1e-9, (wmaj, wmin))
                 self.assertAlmostEqual(c, g_maj + g_min + 2 * CW.CLEARANCE_S)
-                self.assertLessEqual(CW.signal_wait_s("walk", True, wmaj, wmin),
-                                     CW.signal_wait_s("walk", False, wmaj, wmin))
+                # a rider on the major street's green never waits longer than one on the minor's (walkers start
+                # only in the WALK interval, test_walker_starts_only_in_the_walk_interval)
+                self.assertLessEqual(CW.signal_wait_s("bike", True, wmaj, wmin),
+                                     CW.signal_wait_s("bike", False, wmaj, wmin))
         c, g_maj, g_min, grew = CW.corner_timing(80, 40)   # 32 s minor green: the major street gets 32 s too
         self.assertTrue(grew)
         self.assertAlmostEqual(g_maj, g_min)
@@ -77,7 +93,7 @@ class SignalWaits(unittest.TestCase):
         self.assertEqual(c, CW.CYCLE_S)
         self.assertAlmostEqual(g_min, CW.crossing_s(62))
         self.assertAlmostEqual(g_maj, CW.CYCLE_S - CW.crossing_s(62) - 2 * 4.0)
-        self.assertAlmostEqual(CW.signal_wait_s("walk", True, 62, 39), (c - g_maj) ** 2 / (2 * c))
+        self.assertAlmostEqual(CW.signal_wait_s("bike", True, 62, 39), (c - g_maj) ** 2 / (2 * c))   # a rider: the green
         self.assertEqual(CW.CLEARANCE_S, 4.0)
 
     def test_cycle_grows_where_the_major_green_would_fall_below_its_minimum(self):

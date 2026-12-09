@@ -46,9 +46,12 @@ def route(rail):
         "dep = dt.datetime.combine(day, dt.time(*CM.DEPART_HHMM))\n"
         "pairs = %r\n"
         "CM._init(%r, CM.feeds(a), [p[3:5] for p in pairs], dep, [p[1:3] for p in pairs], 1.4)\n"
+        "from lib import r5_fast\n"
         "out = {}\n"
         "for p in pairs:\n"
         "    out.update(CM._itins([p]))\n"
+        "    m = r5_fast.META.get((p[0], p[0])) or {}\n"
+        "    if out.get(p[0]): out[p[0]]['listed'] = m.get('listed')\n"
         "print('RESULT ' + json.dumps(out))\n"
     ) % (str(ROOT), os.environ["MUNI_GTFS"], rail, os.environ.get("RAIL_DIR") or str(ROOT / ".cache/rail-gtfs"),
          [list(p) for p in PAIRS], os.environ["R5_OSM"])
@@ -89,6 +92,17 @@ class RailRouting(unittest.TestCase):
             if a is not None:
                 self.assertIsNotNone(b, k)
                 self.assertLessEqual(b, a + 0.05, k)
+
+    def test_trips_listed_across_the_hour(self):
+        """The Fable review, 2026-12-08: one McRaptor search over the hour listed trips only to about 8:10. Searched in
+        lib/r5_fast.py SPLIT_S windows, every trip's listed departures reach the hour's last ten minutes."""
+        for rail, r in self.runs.items():
+            for k, x in r.items():
+                if x is None:
+                    continue
+                n, _first, last = x["listed"]
+                self.assertGreaterEqual(last - (8 * 3600), 50 * 60, (rail, k, x["listed"]))
+                self.assertGreater(n, 30, (rail, k, x["listed"]))
 
     def test_outer_richmond_does_not_change(self):
         a, b = self.runs["muni"]["richmond"], self.runs["both"]["richmond"]

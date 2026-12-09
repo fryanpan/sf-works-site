@@ -8,9 +8,10 @@ crowding_levels.py counted those reads as a line called "", which the muni-crowd
 
 This builds a two-weekday archive for one Rapid line, with one snapshot of blank-route reads, and checks that every row
 crowding_by_hour.py, crowding_levels.py and optimizer_crowding.py write names a line, and that the blank snapshot's
-reads are not counted. Needs duckdb and numpy (optimizer_build.py imports it).
+reads are not counted. Needs duckdb and numpy (optimizer_build.py imports it); run-crowding-tests.sh finds or makes a
+Python with both, and site/package.json's `check` runs it, in CI too.
 
-    python3 tools/muni/tests/test_crowding_blank_route.py
+    sh tools/muni/tests/run-crowding-tests.sh
 """
 import csv
 import datetime as dt

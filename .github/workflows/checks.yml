@@ -70,11 +70,6 @@ jobs:
                    tools/street-safety/tests/test_conservative_scale.py; do
             echo "== $t"; python3 "$t"
           done
-      - name: Muni crowding tests (DuckDB over a small archive built in the test)
-        run: |
-          python3 -m venv /tmp/crowding-venv
-          /tmp/crowding-venv/bin/pip install --quiet duckdb==1.5.6 numpy
-          /tmp/crowding-venv/bin/python tools/muni/tests/test_crowding_blank_route.py
       - name: Every fix slug the explorer has published is still in data/fix-slugs.json
         run: python3 lib/fix_slugs.py --check --base "origin/${{ github.base_ref || 'main' }}"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4

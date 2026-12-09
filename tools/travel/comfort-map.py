@@ -28,9 +28,10 @@ inputs), rerunning this script redraws the map from the new code with no change 
             direction of travel but not which side, so the panel says "one direction" and "the other". Blocks have no
             walking grade (Bryan, 2026-12-08: "Don't need blocks. Just corners is fine").
   corners   walking only: walk_comfort.corner_grades(), the worst crossing a walk is charged at the corner going the
-            easier way round, each street crossed graded by WalkCorners.crossing() (Jensen 2012 at an uncontrolled
-            corner or a stopped side street, the HCM signal score at a signal, the better of the two at an all-way
-            stop). The panel lists every street crossed from every arriving street with its grade and inputs, and says
+            easier way round, each street crossed graded by WalkCorners.crossing() on the HCM 2010 pedestrian score
+            at every control (Bryan, 2026-12-09: "We want values comparable across control types"): the walk signal's
+            wait and the seniors' points at a signal, no wait at an all-way stop, the HCM's wait for a gap elsewhere).
+            The panel lists every street crossed from every arriving street with its grade and inputs, and says
             whether walks are charged that crossing. A corner with no grade carries a reason code
             (walk_comfort.walk_why()), shown as one line in its panel; meta.json counts them, on arterials too.
   context   injuries: site/data/street-safety/map.json people (severe and fatal 2022 to 2024, and every death it draws
@@ -818,13 +819,13 @@ def per_min(vph):
 # The figures a crossing's panel row may carry beside its grade: never a share, so no percent reaches the page.
 CELL_KEYS = ("corner_control", "model", "s85", "s85_src", "width_ft", "senior_cant", "walk_time_s", "walk_time_src",
              "marked", "marked_src",
-             "no_turn_on_red", "vol_src", "signal_grade", "jensen_grade", "today_grade")
+             "no_turn_on_red", "vol_src", "today_grade")
 
 
 def crossing_cell(c):
     """A WalkCorners.crossing() result as [control, grade 0 (A) to 5 (F) or None, HCM gap wait s, {CELL_KEYS figures}].
     A graded crossing's figures also carry "terms" (walk_comfort.py, WHERE THE GRADE COMES FROM): {"model", "score" on
-    that model's own scale, "pts" [[input, points, value]] adding to the score, "vol_src" for a Jensen crossing}."""
+    the HCM scale, "pts" [[input, points, value]] adding to the score}."""
     if c is None:
         return None
     extra = {}

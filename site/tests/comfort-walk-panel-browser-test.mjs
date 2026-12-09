@@ -4,7 +4,8 @@
 //   - A signal crossing's Older residents row gives the 65+ share of residents within a quarter mile and the share of
 //     them who can't finish ("70 ft in 32 s; 24 in 100 residents nearby are 65+, about 33 in 100 of them can't
 //     finish"), and no panel line says "Estimated" (Bryan, 2026-12-09: "Estimated" in titles only).
-//   - An all-way stop's crossing says "Signal score X, no control Y: the better counts".
+//   - An uncontrolled crossing shows the same HCM points table with a "Wait for a gap" row in place of the signal wait
+//     (Bryan, 2026-12-09: "We want values comparable across control types").
 //   - A crossing keeps its street's suffix: "Crossing Coleman St", as "Crossing Hudson Ave".
 //   - At 1366x768, the imagery row is only as tall as its text when there's no image and at most 28vh with one, so
 //     Detailed Reasons keeps usable height; in a 390 px frame (a phone) the panel's rows read without the imagery
@@ -24,7 +25,7 @@ const DIR = path.join(ROOT, "site", "data", "comfort-map");
 const read = (...p) => JSON.parse(fs.readFileSync(path.join(DIR, ...p), "utf8"));
 const corners = read("corners.json"), idx = {};
 corners.node.forEach((n, k) => { idx[n] = k; });
-let sig = null, allWay = null, block = null;
+let sig = null, gapCorner = null, block = null;
 for (const t of read("blocks.json").tiles) {
   const T = read("tiles", t + ".json");
   for (const [node, cd] of Object.entries(T.c)) {
@@ -33,12 +34,13 @@ for (const t of read("blocks.json").tiles) {
       if (!f || r[6] !== 2 || r[5][1] == null) continue;
       const older = f.terms && f.terms.pts.find((q) => q[0] === "older");
       if (!sig && f.corner_control === "signal" && older && older[2][0] > 0.05 && older[2][4] !== "citywide" && cd.m && !cd.m.length) sig = { k: idx[node], cant: older[2][0], ft: older[2][1], s: older[2][2], share: older[2][3] };
-      if (!allWay && f.corner_control === "all_way" && f.signal_grade != null && f.jensen_grade != null && f.signal_grade !== f.jensen_grade) allWay = { k: idx[node], sg: f.signal_grade, jg: f.jensen_grade };
+      const gapRow = f.terms && f.terms.pts.find((q) => q[0] === "gap");
+      if (!gapCorner && f.corner_control === "uncontrolled" && gapRow && gapRow[2] >= 1 && gapRow[2] <= 600) gapCorner = { k: idx[node], gap: gapRow[2] };
     }
   }
   for (const [i, b] of Object.entries(T.b || {})) if (!block && JSON.stringify(b.m || []).match(/"\d{6,}"/)) block = +i;
 }
-if (!sig || !allWay || block == null) throw new Error("no corner or block to test: " + JSON.stringify({ sig, allWay, block }));
+if (!sig || !gapCorner || block == null) throw new Error("no corner or block to test: " + JSON.stringify({ sig, gapCorner, block }));
 
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
 const files = new Map();
@@ -86,13 +88,16 @@ try {
   check(h["dv-rows"] >= 200, `1366x768, no image: Detailed Reasons gets ${Math.round(h["dv-rows"])} px`);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "walk-signal-noimg-1366.png") });
 
-  // ---- an all-way stop ----
-  await page.goto(url("mode=walk&corner=" + allWay.k));
+  // ---- an uncontrolled crossing: the same HCM table, a wait for a gap ----
+  await page.goto(url("mode=walk&corner=" + gapCorner.k));
   await panelReady(page);
   await openAll(page);
+  const cells = await page.evaluate(() => [...document.querySelectorAll("#panel .pts > span")].map((s) => s.textContent));
+  const gapWant = (gapCorner.gap < 10 ? Math.round(gapCorner.gap * 10) / 10 : Math.round(gapCorner.gap)) + " s";
+  check(cells.some((t, j) => t === "Wait for a gap" && cells[j + 1] === gapWant), `uncontrolled corner ${gapCorner.k}: a "Wait for a gap" row reading ${gapWant}`);
+  check(!cells.includes("Marked crosswalk"), "no Jensen rows in the points table");
   const rows = await page.locator("#panel .dv-rows").innerText();
-  const line = "Signal score " + GRADES[allWay.sg] + ", no control " + GRADES[allWay.jg] + ": the better counts";
-  check(rows.includes(line), `all-way corner ${allWay.k}: "${line}"`);
+  check(!/Danish|Jensen|the better counts/.test(rows), "no Jensen grade in the panel");
   const names = await page.evaluate(() => [...document.querySelectorAll("#panel details.xing .xn")].map((s) => s.textContent));
   check(names.length > 0 && names.every((s) => /\s(St|Ave|Blvd|Way|Dr|Rd|Ter|Pl|Ln|Ct|Hwy|Plz|Aly|Cir|Row|Walk|Path|Sq)$/.test(s) || !/\s/.test(s.replace(/^Crossing /, ""))),
     `crossings keep their street suffix: ${names.join(", ")}`);

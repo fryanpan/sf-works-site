@@ -3,11 +3,11 @@
 
     python3 lib/tests/test_walk_comfort.py
 
-Bryan, 2026-12-08: walking shows an A to F letter grade at corners only, never a percent. Bryan, 2026-12-09, choosing
-"Each model's own" (HCM at signals, Jensen's rule elsewhere, one map, no switch): a signal's grade is the HCM 2010
-band of its score plus our seniors' points; a crossing with no signal takes the level Jensen 2012's median walker
-reaches; an all-way stop takes the better of the two; nothing is converted onto another model's scale. These tests
-check each of those rules against figures worked out here from the models' own definitions.
+Bryan, 2026-12-08: walking shows an A to F letter grade at corners only, never a percent. Bryan, 2026-12-09: "We want
+values comparable across control types". So every crossing takes the HCM 2010 pedestrian score on the HCM 2010
+cutoffs: a signal with its wait for the walk and our seniors' points, an all-way stop with no wait, any other crossing
+with the HCM's wait for a gap. Jensen 2012 grades nothing. These tests check each of those rules against figures
+worked out here from the HCM's own equations.
 """
 import pathlib, sys  # noqa: E401
 ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())
@@ -69,7 +69,8 @@ class Corners(unittest.TestCase):
         net = self.net()
         net.stopped = set()
         un = net.crossing(0, 2, (2, 3))
-        self.assertEqual(un["model"], "crossing")
+        self.assertEqual(un["model"], "signal")   # the HCM score, with the wait for a gap
+        self.assertEqual(un["corner_control"], "uncontrolled")
         self.assertIn(un["grade"], range(6))
         net = self.net()   # a fresh network: street grades are cached per network
         net.signal.add(2)
@@ -83,15 +84,21 @@ class Corners(unittest.TestCase):
         marked = WC.WalkCorners.attach(TC.toy(), markings={"legs": [[2, 2, 1.0], [3, 2, 1.0]], "continental_nodes": [],
                                                            "ntor_signal_nodes": []})
         marked.stopped = set()
-        self.assertGreaterEqual(marked.crossing(0, 2, (2, 3))["share"], plain.crossing(0, 2, (2, 3))["share"])
+        # the HCM score has no marking term, so a marked crosswalk grades the same as an unmarked one
+        self.assertEqual(marked.crossing(0, 2, (2, 3))["grade"], plain.crossing(0, 2, (2, 3))["grade"])
 
     def test_with_changes_keeps_class(self):
         net = self.net()
         self.assertIsInstance(net.with_changes(), WC.WalkCorners)
 
 
-class EachModelsOwn(unittest.TestCase):
-    """Bryan, 2026-12-09, "Each model's own". Each crossing's grade is its own model's, checked from first principles."""
+class OneScale(unittest.TestCase):
+    """Bryan, 2026-12-09, "We want values comparable across control types". Every crossing is graded on the HCM 2010
+    score and cutoffs, checked from first principles."""
+
+    def test_one_model(self):
+        self.assertEqual(list(WC.MODELS), ["signal"])
+        self.assertEqual(WC.MODELS["signal"]["cuts"], [2.00, 2.75, 3.50, 4.25, 5.00])
 
     def test_signal_is_hcm_band_plus_seniors(self):
         import signal_comfort as S
@@ -116,24 +123,46 @@ class EachModelsOwn(unittest.TestCase):
         c = S.crossing(4, 900, 30, 300, 100)
         self.assertEqual(c["grade"], S.grade(c["score"] + c["senior_pts"]))
 
-    def test_uncontrolled_is_jensens_median_walker(self):
+    def test_uncontrolled_is_hcm_with_the_gap_wait(self):
+        import math
+        import signal_comfort as S
         net = WC.WalkCorners.attach(TC.toy(), markings=None)
         net.stopped = set()
         c = net.crossing(0, 2, (2, 3))
-        self.assertEqual(c["model"], "crossing")
-        u = WC.XPED_WALK["sidewalk"] + WC.XPED_TRA * 900 / 3600.0 + WC.XPED_CF["roadway"]   # 900 vph, unmarked
-        self.assertAlmostEqual(c["terms"]["score"], u, places=3)
-        self.assertEqual(c["grade"], median_level(u))
+        sig = c["signal"]
+        # the HCM's wait for a gap: tc = L / 3.5 + 3, dp = (1/v)(e^(v tc) - v tc - 1), v the crossed street's 900 an hour
+        v, tc = 900 / 3600.0, sig["width_ft"] / 3.5 + 3.0
+        dp = (math.exp(v * tc) - v * tc - 1) / v
+        self.assertAlmostEqual(sig["delay_s"], dp, places=6)
+        self.assertAlmostEqual(sig["Fdelay"], 0.0401 * math.log(dp), places=6)
+        self.assertEqual(sig["senior_pts"], 0.0)   # no walk phase, no seniors' term
+        self.assertAlmostEqual(c["terms"]["score"], sig["score"], places=3)
+        self.assertEqual(c["grade"], WC.hcm_grade(sig["graded_score"]))
+        # a quieter street waits less and never grades worse
+        self.assertLess(S.gap_delay_s(40, 100), S.gap_delay_s(40, 900))
 
-    def test_all_way_takes_the_better(self):
+    def test_all_way_is_hcm_with_no_wait(self):
         net = WC.WalkCorners.attach(TC.toy(), markings=None)
         net.stopped = {(k, 2) for k in range(4)}
         c = net.crossing(0, 2, (2, 3))
         self.assertEqual(c["corner_control"], "all_way")
-        self.assertEqual(c["signal_grade"], WC.hcm_grade(c["signal"]["score"]))   # no wait, no seniors' points
+        self.assertEqual(c["signal"]["Fdelay"], 0.0)
         self.assertEqual(c["signal"]["senior_pts"], 0.0)
-        self.assertEqual(c["jensen_grade"], median_level(WC.jensen_utility(c["share"])))
-        self.assertEqual(c["grade"], min(c["signal_grade"], c["jensen_grade"]))
+        self.assertEqual(c["grade"], WC.hcm_grade(c["signal"]["graded_score"]))
+        self.assertNotIn("jensen_grade", c)
+
+    def test_controls_compare_on_one_scale(self):
+        # the same street crossed at a signal, an all-way stop and with no control: one scale, so the all-way stop
+        # (no wait) is never worse than the uncontrolled crossing (a wait for a gap) on the same street
+        def at(stopped=None, signal=False):
+            net = WC.WalkCorners.attach(TC.toy(), markings=None)
+            net.stopped = stopped if stopped is not None else set()
+            if signal:
+                net.signal.add(2)
+            return net.crossing(0, 2, (2, 3))
+        aw, un, sg = at({(k, 2) for k in range(4)}), at(), at(signal=True)
+        self.assertLessEqual(aw["terms"]["score"], un["terms"]["score"])
+        self.assertTrue(all(x["model"] == "signal" for x in (aw, un, sg)))
 
 
 def toy_with_stairway():
@@ -174,10 +203,10 @@ class OneClassification(unittest.TestCase):
                 if c.get("grade") is None:
                     continue
                 self.assertEqual(c["model"], c["terms"]["model"], (stopped, g))
-                want = WC.hcm_grade(c["terms"]["score"]) if c["model"] == "signal" else WC.jensen_grade(c["terms"]["score"])
-                self.assertEqual(c["grade"], want, (stopped, g))
-                if c["model"] == "signal" and 2 not in net.signal:
-                    self.assertEqual(c["corner_control"], "all_way", (stopped, g))
+                self.assertEqual(c["model"], "signal", (stopped, g))   # one scale for every crossing
+                self.assertEqual(c["grade"], WC.hcm_grade(c["terms"]["score"]), (stopped, g))
+                keys = [x[0] for x in c["terms"]["pts"]]
+                self.assertIn("wait" if c["corner_control"] in ("all_way", "signal") else "gap", keys, (stopped, g))
 
 
 class Terms(unittest.TestCase):
@@ -189,26 +218,22 @@ class Terms(unittest.TestCase):
         t = c["terms"]
         self.assertEqual(t["model"], model)
         self.assertAlmostEqual(sum(x[1] for x in t["pts"]), t["score"], delta=0.01)
-        g = WC.hcm_grade(t["score"]) if model == "signal" else WC.jensen_grade(t["score"])
-        self.assertEqual(c["grade"], g)   # the grade's band holds the score
+        self.assertEqual(c["grade"], WC.hcm_grade(t["score"]))   # the grade's band holds the score
         return {x[0]: x for x in t["pts"]}
 
-    def test_uncontrolled_jensen(self):
+    def test_uncontrolled_gap(self):
+        import math
         net = WC.WalkCorners.attach(TC.toy(), markings={"legs": [[2, 2, 1.0], [3, 2, 1.0]], "continental_nodes": [],
                                                         "ntor_signal_nodes": []})
         net.stopped = set()
         c = net.crossing(0, 2, (2, 3))
-        p = self.check(c, "crossing")
-        self.assertEqual(set(p), {"base", "traffic", "marked"})
-        # each term is Jensen's own coefficient, on his utility scale
-        self.assertAlmostEqual(p["base"][1], WC.XPED_WALK["sidewalk"] + WC.XPED_CF["roadway"], places=4)
-        self.assertAlmostEqual(p["traffic"][1], WC.XPED_TRA * 900 / 3600.0, delta=0.01)
-        self.assertEqual(p["traffic"][2], 900)
-        self.assertAlmostEqual(p["marked"][1], WC.XPED_CF["zebra"] - WC.XPED_CF["roadway"], places=3)   # adds
-        plain = WC.WalkCorners.attach(TC.toy(), markings=None)
-        plain.stopped = set()
-        q = self.check(plain.crossing(0, 2, (2, 3)), "crossing")
-        self.assertEqual(q["marked"][1], 0.0)   # unmarked is the starting point
+        p = self.check(c, "signal")
+        # the same HCM table as a signal, the wait for a gap in place of the signal wait
+        self.assertEqual([x[0] for x in c["terms"]["pts"]], ["base", "lanes", "turns", "traffic", "gap", "older"])
+        self.assertAlmostEqual(p["gap"][1], 0.0401 * math.log(c["signal"]["delay_s"]), places=3)
+        self.assertEqual(p["gap"][2], round(c["signal"]["delay_s"], 1))
+        self.assertEqual(p["older"][1], 0.0)
+        self.assertIsNone(p["older"][2][2])   # no walk time
 
     def test_signal_hcm(self):
         net = WC.WalkCorners.attach(TC.toy(), markings=None)
@@ -229,10 +254,9 @@ class Terms(unittest.TestCase):
         net = WC.WalkCorners.attach(TC.toy(), markings=None)
         net.stopped = {(k, 2) for k in range(4)}
         c = net.crossing(0, 2, (2, 3))
-        p = self.check(c, c["terms"]["model"])
-        if c["terms"]["model"] == "signal":
-            self.assertEqual(p["wait"][1], 0.0)    # no signal cycle at a stop sign
-            self.assertEqual(p["older"][1], 0.0)   # no walk time to finish in
+        p = self.check(c, "signal")
+        self.assertEqual(p["wait"][1], 0.0)    # no signal cycle at a stop sign
+        self.assertEqual(p["older"][1], 0.0)   # no walk time to finish in
 
 
 if __name__ == "__main__":

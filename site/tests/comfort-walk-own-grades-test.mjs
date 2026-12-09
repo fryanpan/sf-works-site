@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// The comfort map's walking grades, each crossing on its own model's rule (tools/travel/comfort-map.html,
-// lib/walk_comfort.py, EACH MODEL'S OWN GRADE). Bryan, 2026-12-09, choosing "Each model's own": "HCM at signals,
-// Jensen's rule elsewhere, one map, no switch". Checks that the page has no grade-set switch and no ?wgrade key; that
-// meta.json carries each model's own cutoffs and no converted set; that the published data holds one grade per corner;
-// and that every graded crossing's grade is its own model's band of its score: a signal's the HCM 2010 band of its
-// score (seniors' points included), any other crossing's the level Jensen 2012's median walker reaches, an all-way
-// stop's the better of its two.
+// The comfort map's walking grades: all crossings on the HCM bands (tools/travel/comfort-map.html, lib/walk_comfort.py,
+// ONE SCALE FOR EVERY CROSSING). Bryan, 2026-12-09: "We want values comparable across control types". Checks that the
+// page has no grade-set switch and no ?wgrade key; that meta.json carries the HCM 2010 cutoffs and no other model; that
+// the published data holds one grade per corner; and that every graded crossing, at a signal, an all-way stop, a side
+// stop or with no control, takes the HCM 2010 band of its HCM score, with the wait for a gap where there's no signal
+// or all-way stop, and the seniors' points only at a signal.
 //
 //   node site/tests/comfort-walk-own-grades-test.mjs
 //
@@ -27,12 +26,15 @@ assert.ok(!/common scale/.test(tpl), "the About text names no conversion between
 // Fable review, 2026-12-09: the seniors' step applies at every signal and its share is an estimate from assumed
 // timing; the About says the two models' grades aren't comparable and where the B/C split rests on an estimate
 assert.ok(!/too wide for older walkers/.test(tpl), "the About doesn't say only wide crossings lose points");
-assert.ok(/Every signal crossing also takes points for residents 65 and over/.test(tpl), "the About says the seniors' points apply at every signal");
+assert.ok(/At a signal it's the wait for the walk light, and the crossing also takes points for residents 65 and over/.test(tpl), "the About says the seniors' points apply at every signal");
 assert.ok(!/older walkers can't finish before/.test(tpl), "the panel's walk-time line reads as an estimate");
 // Bryan, 2026-12-09: "Estimated" in titles only, so no panel string says it (the About and the page's title may)
 assert.ok(!/"Estimated /.test(tpl), "no panel line says Estimated");
-assert.ok(/isn't comparable across control types/.test(tpl), "the About says grades aren't comparable across control types");
-assert.ok(/line between B and C rests on an estimated traffic volume/.test(tpl), "the About says where the B/C split is estimated");
+assert.ok(!/isn't comparable across control types/.test(tpl) && !/Jensen/.test(tpl.slice(tpl.indexOf("<h2>Intersections</h2>"), tpl.indexOf("<h2>Layers</h2>", tpl.indexOf("<h2>Intersections</h2>")))),
+  "the About's Intersections section names one scale, no Jensen grade");
+assert.ok(/on one scale whatever the crossing's control/.test(tpl), "the About says every crossing is on one scale");
+assert.ok(/average wait for a gap in traffic/.test(tpl) && /nchrp_rpt_562\.pdf/.test(tpl), "the About gives the gap wait and its source");
+assert.ok(/a grade near a band's edge rests on an estimated traffic volume/.test(tpl), "the About says where a grade rests on an estimate");
 assert.ok(/a share of residents/.test(tpl), "the About labels the 65+ share as residents");
 console.log("ok   the walking map has no grade-set switch");
 
@@ -40,21 +42,18 @@ console.log("ok   the walking map has no grade-set switch");
 const meta = read("meta.json");
 const wg = meta.walk_grades;
 assert.ok(!("sets" in wg) && !("cuts" in wg) && !("score_cuts" in wg), "no converted grade set in meta.json");
-assert.deepEqual(wg.models.signal.cuts, [2, 2.75, 3.5, 4.25, 5], "HCM 2010's own cutoffs at a signal");
-assert.deepEqual(wg.models.crossing.cuts, [1.8957, 0.238, -0.9503, -2.0246, -3.4307], "Jensen 2012's edges elsewhere: minus his Figure 2 intercepts");
+assert.deepEqual(wg.models.signal.cuts, [2, 2.75, 3.5, 4.25, 5], "HCM 2010's own cutoffs");
+assert.deepEqual(Object.keys(wg.models), ["signal"], "no other grading model (Jensen 2012 grades nothing)");
 assert.ok(!("corners_walk_by_grade_recal" in meta.counts), "one set of corner counts");
-console.log("ok   meta.json carries each model's own cutoffs");
+console.log("ok   meta.json carries the HCM 2010 cutoffs only");
 
-// ---- the data: one grade per corner, and each crossing's grade is its own model's band ----
+// ---- the data: one grade per corner, and each crossing's grade is the HCM band of its score ----
 const corners = read("corners.json");
 assert.ok(!("walk_r" in corners), "corners.json holds one grade per corner");
 for (const f of fs.readdirSync(path.join(DIR, "periods"))) assert.ok(!("cwr" in read("periods", f)), `${f}: one grade per corner`);
 const hcm = (s) => { let g = 0; while (g < 5 && s > wg.models.signal.cuts[g] + 1e-9) g++; return g; };
-// Jensen's rule from his split: the first level whose cumulative share, logistic(alpha_k + U), reaches 50%
-const ALPHA = [-1.8957, -0.238, 0.9503, 2.0246, 3.4307];
-const jensen = (u) => { const k = ALPHA.findIndex((a) => 1 / (1 + Math.exp(-(a + u))) >= 0.5); return k < 0 ? 5 : k; };
 const near = (s, cuts) => Math.min(...cuts.map((c) => Math.abs(c - s))) < 0.002;   // terms are rounded to 3 places
-let n = { signal: 0, crossing: 0, allway: 0 };
+const n = {}, nA = {};
 // the page's own gradeTerms() and olderShare(), lifted from the template and run on stubs of what they read
 const fnSource = (name) => {
   const at = tpl.indexOf("function " + name + "(");
@@ -77,21 +76,24 @@ for (const t of read("blocks.json").tiles) {
       if (!x || x[1] == null) continue;
       const f = x[3] || {}, terms = f.terms;
       if (!terms) continue;
-      const own = terms.model === "signal" ? hcm(terms.score) : jensen(terms.score);
-      if (!near(terms.score, wg.models[terms.model].cuts)) {
+      assert.equal(terms.model, "signal", `corner ${node}: graded on the HCM (control ${f.corner_control})`);
+      if (!near(terms.score, wg.models.signal.cuts)) {
         // a street's one grade is its worst read (walk_comfort.py ONE SCORE PER STREET), whose terms ride along
-        assert.equal(x[1], own, `corner ${node}: a ${terms.model} crossing's grade is its own model's band of ${terms.score}`);
+        assert.equal(x[1], hcm(terms.score), `corner ${node}: a ${f.corner_control} crossing's grade is the HCM band of ${terms.score}`);
+      }
+      const keys = terms.pts.map((q) => q[0]);
+      const gapCtl = f.corner_control === "uncontrolled" || f.corner_control === "side_stop";
+      assert.ok(keys.includes(gapCtl ? "gap" : "wait"), `corner ${node}: a ${f.corner_control} crossing's delay is ${gapCtl ? "the wait for a gap" : "the signal or stop wait"}`);
+      if (f.corner_control !== "signal") {
+        const o = terms.pts.find((q) => q[0] === "older");
+        assert.ok(o[1] === 0 && o[2][2] == null, `corner ${node}: no seniors' points without a walk phase`);
       }
       // one classification (Fable review, 2026-12-09: corner 325 showed control "none", model "crossing" and the
       // HCM's signal terms): the label, the terms and the grade come from the same read
       assert.equal(f.model, terms.model, `corner ${node}: the crossing's model label is its terms' model`);
       const ctl = strings[x[0]];
-      if (terms.model === "signal") {
-        assert.ok(ctl === "signal" || f.corner_control === "all_way", `corner ${node}: HCM terms only at a signal or an all-way stop (control ${ctl}, ${f.corner_control})`);
-      } else {
-        assert.ok(ctl !== "signal" && f.corner_control !== "signal", `corner ${node}: Jensen terms never at a signal`);
-      }
-      if (terms.model === "signal" && f.corner_control === "signal") {
+      assert.equal(ctl === "signal", f.corner_control === "signal", `corner ${node}: control ${ctl} and ${f.corner_control} agree on a signal`);
+      if (f.corner_control === "signal") {
         const older = terms.pts.find((q) => q[0] === "older");
         assert.ok(older && older[1] >= 0, `corner ${node}: a signal's seniors' points add, never take off`);
         // the time to cross is Bryan's field timing or the median of them (32 s), never SFMTA's bare minimum
@@ -105,15 +107,17 @@ for (const t of read("blocks.json").tiles) {
         if (older[2][4] === "citywide") { nCity++; assert.equal(older[2][3], 0.163, `corner ${node}: the citywide share stands in`); }
         if (older[2][0] > 0) { nShare++; seen.push([node, gradeTerms(x, r), older[2]]); }
       }
-      if (f.corner_control === "all_way" && f.signal_grade != null && f.jensen_grade != null && f.today_grade === x[1]) {
-        assert.equal(x[1], Math.min(f.signal_grade, f.jensen_grade), `corner ${node}: an all-way stop takes the better grade`);
-        n.allway++;
-      }
-      n[terms.model]++;
+      n[f.corner_control] = (n[f.corner_control] || 0) + 1;
+      if (x[1] === 0) nA[f.corner_control] = (nA[f.corner_control] || 0) + 1;
     }
   }
 }
-assert.ok(n.signal > 1000 && n.crossing > 1000, `graded crossings of each model: ${JSON.stringify(n)}`);
+assert.ok(n.signal > 1000 && n.uncontrolled + n.side_stop > 1000 && n.all_way > 1000, `graded crossings by control: ${JSON.stringify(n)}`);
+// comparable across controls: no control type is shut out of A, and no control type is all A
+for (const c of ["signal", "all_way", "uncontrolled"]) {
+  const a = (nA[c] || 0) / n[c];
+  assert.ok(a > 0 && a < 0.95, `${c}: ${(100 * a).toFixed(1)}% of crossings grade A`);
+}
 // The 65+ share is reachable in the rendered panel, not only present in the template (screenshot check, 2026-12-09:
 // reasons() returns before its walk-time line whenever a crossing has terms, which 3,094 of 3,098 signal crossings
 // do). Each such crossing's points table, rendered by the page's own gradeTerms(), carries the share on its Older
@@ -130,5 +134,5 @@ assert.ok(nCity < nSig.length / 4, `most signal crossings take a local 65+ share
 console.log(`ok   ${nShare} signal crossings show their 65+ share on the Older residents row; ${nCity} of ${nSig.length} take the citywide share`);
 nSig.sort((a, b) => a - b);
 assert.ok(nSig[Math.floor(nSig.length / 2)] < 0.15, `the median signal's seniors' points stay under a fifth of a grade (${nSig[Math.floor(nSig.length / 2)]})`);
-console.log(`ok   ${n.signal} signal and ${n.crossing} other crossings graded on their own model's band (${n.allway} all-way stops on the better)`);
+console.log(`ok   every crossing on the HCM bands: ${JSON.stringify(n)}; A's ${JSON.stringify(nA)}`);
 console.log("comfort-walk-own-grades-test: all passed");

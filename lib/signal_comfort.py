@@ -167,15 +167,48 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
 6. WALKING ACROSS AN ALL-WAY STOP. Bryan, 2026-12-04 (docs/decisions/street-safety.md in sf-works): "Stop signs should
    be closer to controlled crossings." So walking across an all-way stop takes this module's walking score, as if the
    corner were a signal on the same street: the crossed street's lanes, traffic, 85th percentile speed and width, as
-   in 1 (score(net, j, p, g, all_way=True), called by lib/walk_comfort.py, which then takes the better of this grade
-   and the same crossing's Jensen 2012 grade with no control, so a stop sign never grades below no stop sign). Two inputs exist only at a
-   signal and take their neutral values: the walker's wait for the walk (dp,d) is 0, so Fdelay is 0, since a stop
+   in 1 (score(net, j, p, g, all_way=True), called by lib/walk_comfort.py, which grades it on the HCM cutoffs like
+   every other crossing, 7). Two inputs exist only at a signal and take their neutral values: the walker's wait for the walk (dp,d) is 0, so Fdelay is 0, since a stop
    sign has no cycle (the crossing still carries corner_waits' wait as wait_s, 5 s where the crossed street is busy,
    the wait the convenience map charges there, but it doesn't enter the score); and the seniors' term (3) is off, since there is no walk and clearance time to finish in. Right
    turns and permissive lefts keep the estimate in 1 (TURN_SHARE, ROR_SHARE), read at a stop sign as the cars turning
    across the crosswalk after their stop [inference — mine]. A fix state's no-turn-on-red, protected left and
    exclusive pedestrian phase are signal treatments and don't apply. The HCM score has no marking term, so a marked
    and an unmarked all-way crossing score the same.
+
+7. WALKING ACROSS A STREET WITH NO SIGNAL OR ALL-WAY STOP. Bryan, 2026-12-09 (docs/decisions/street-safety.md in
+   sf-works, "Walking grades comparable across control types"): "We want values comparable across control types". So
+   every crossing takes this module's HCM score on the HCM cutoffs (2), and a crossing with no control, or of a street
+   that faces a stop sign at a corner that isn't an all-way stop, is scored as in 1 with its delay term, Fdelay, on
+   the HCM's own pedestrian delay at a crossing with no signal (score(net, j, p, g, gap=True)). That is the wait for a
+   gap in traffic long enough to cross:
+
+       tc = L / Sp + ts                          (critical headway, s)
+       dp = (1 / v) (e^(v tc) − v tc − 1)        (mean pedestrian delay, s)
+
+   L is the crossing length, ft, here the crossed street's curb-to-curb width as in 1 (arm_figures()); Sp the walking
+   speed, 3.5 ft/s; ts the start-up and end clearance time, 3 s; v the crossed street's two-way vehicles a second, the
+   same volume as Fs in 1 (the street's figure for the time of day, else its class's median per lane times its lanes).
+   Both equations and both values are in Fitzpatrick et al., NCHRP Report 562 (2006), Appendix A, Table A-2, pp.
+   68-69, which takes them from the 2000 HCM's Equations 18-17 and 18-21 ("tc = (L/Sp) + ts"; "dp = 1/v (e^vtc − vtc
+   − 1)"; "3.5 ft/s (1.1 m/s) for the general population"; ts "A value of 3 s is suggested in the Highway Capacity
+   Manual"; https://onlinepubs.trb.org/onlinepubs/nchrp/nchrp_rpt_562.pdf via
+   https://web.archive.org/web/20220627170143id_/https://onlinepubs.trb.org/onlinepubs/nchrp/nchrp_rpt_562.pdf
+   [primary — read 2026-12-09]). HCM 2010 carries the same method in Chapter 19 (TWSC pedestrian delay, pp. 19-31 to
+   19-36, as Huff and Liggett, Table 8, pp. 35-36, list its terms: "tc = L/Sp + ts", the platoon size Np, Pb, Pd and the
+   delay with motorists yielding, dp = Σ h(i − 0.5) P(Yi) + (Pd − Σ P(Yi)) dgd [primary — read 2026-12-09, the
+   table's printed formulas; the HCM 2010 chapter itself unretrieved — verify]), and Fournier's open code,
+   complete-streets-los R/pedestrians.R ped.d_twsc(), computes it term for term ("d_g =
+   (1/v_v)*(exp(v_v*t_cg) - v_v*t_cg - 1)", "d_gd = d_g / P_d" [primary — read 2026-12-09]). WE TAKE one walker at
+   a time (Np = 1, so tc,G = tc) and no driver yielding (every P(Yi) = 0), where HCM 2010's delay reduces to dg, the
+   2000 equation above: SF has no counts of walkers or of drivers yielding at its corners [inference — mine: with no
+   yielding Fournier's code gives Pd x dgd = dg]. Drivers do yield to people in crosswalks, so for a busy street this
+   is the upper end of the wait. calm.hcm_delay() is this equation, which the calm routes test already uses. Fdelay
+   is the HCM's 0.0401 ln(dp) as in 1, so a wait under a second takes a little off the score, as Fournier's code has
+   it; a wait of 0 takes Fdelay 0.
+   Turning cars keep 1's estimate, read as at an all-way stop (6). The seniors' term (3) is off: with no walk phase
+   there's no walk and clearance time to finish in, and a walker waits for a gap that suits their pace [inference —
+   mine]. Jensen 2012's model no longer grades any crossing; the method note keeps it as a check on the ranking.
 """
 import collections
 import json
@@ -405,21 +438,35 @@ def senior_shares(points, blocks, bg_share, radius_ft=SENIOR_RADIUS_FT):
     return out
 
 
+GAP_WALK_FPS, GAP_START_S = 3.5, 3.0   # Sp and ts of the HCM's gap wait (docstring, 7; NCHRP 562 Table A-2, pp. 68-69)
+
+
+def gap_delay_s(width_ft, vph):
+    """The HCM's mean pedestrian wait for a gap, seconds, crossing a street width_ft wide carrying vph two-way vehicles
+    an hour with no signal (docstring, 7): tc = L / Sp + ts, dp = (1 / v)(e^(v tc) - v tc - 1)."""
+    import calm
+    return calm.hcm_delay(vph, width_ft / GAP_WALK_FPS + GAP_START_S)
+
+
 def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, delay_s=None, ror_share=ROR_SHARE, left_share=1.0,
-             all_way=False, field_s=None, senior_share=SENIOR_SHARE):
+             all_way=False, field_s=None, senior_share=SENIOR_SHARE, gap=False):
     """Everything about one signalized crossing: HCM terms and "score", "walk_time_s" and "walk_time_src" (the time
     to cross, walk_time_s()), "senior_cant" (the share of 65+ walkers who can't finish in it), "senior_pts" (the points
     that adds), "graded_score" (the two together) and "grade", its HCM letter (docstring, 2 and 3). delay_s: the
     walker's wait (walker_wait_s() at a corner of the network; None, street_wait_s() for a street width_ft wide).
     field_s: Bryan's timing of this crossing, if any. senior_share: the 65+ share of residents nearby
     (local_senior_share(); SF's by default). all_way: the same crossing at an all-way stop (docstring, 6): no
-    signal wait in the HCM score and no seniors' term."""
-    if delay_s is None:
+    signal wait in the HCM score and no seniors' term. gap: a crossing with no signal or all-way stop (docstring, 7):
+    the HCM's wait for a gap in place of the signal wait, and no seniors' term."""
+    if gap:
+        delay_s = gap_delay_s(width_ft, major_vph)
+    elif delay_s is None:
         delay_s = street_wait_s(width_ft)
+    timed = not (all_way or gap)   # only a signal has a walk and clearance time
     t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph, ror_share, left_share),
                   0.0 if all_way else delay_s)
-    ws, wsrc = (None, None) if all_way else walk_time_s(width_ft, field_s)
-    cant = 0.0 if all_way else senior_cant_finish(width_ft, ws)
+    ws, wsrc = walk_time_s(width_ft, field_s) if timed else (None, None)
+    cant = senior_cant_finish(width_ft, ws) if timed else 0.0
     pts = senior_share * cant * max(0.0, F_SCORE - t["score"])
     return dict(t, walk_time_s=ws, walk_time_src=wsrc, senior_cant=cant, senior_share=senior_share, senior_pts=pts,
                 graded_score=t["score"] + pts, grade=grade(t["score"] + pts))
@@ -548,9 +595,10 @@ def arm_figures(net, g):
     return max(lanes), (max(vols) if vols else None), max(widths), ("row" if all(x == "row" for x in srcs) else "lanes")
 
 
-def score(net, j, p, g, all_way=False):
+def score(net, j, p, g, all_way=False, gap=False):
     """One walking crossing of street group g (block indexes) at signal corner p, arriving on block j: the
-    crossing() figures plus each input and where it came from. all_way: p is an all-way stop (docstring, 6)."""
+    crossing() figures plus each input and where it came from. all_way: p is an all-way stop (docstring, 6). gap: p
+    has no signal and isn't an all-way stop, so the walker waits for a gap (docstring, 7)."""
     if getattr(net, "_sig", None) is None:
         net._sig = Inputs(net)
     lanes, v, w, width_src = arm_figures(net, g)
@@ -563,14 +611,15 @@ def score(net, j, p, g, all_way=False):
     # A fix state (analysis/crash-profiles/outcomes.py) can take turning cars out of the walk: an exclusive pedestrian
     # phase stops every car while people cross (excl_ped), a protected left phase ends permissive lefts (prot_left).
     # Both act through the HCM's own turning term, Fv, which counts only right turns on red and permissive lefts.
-    excl = not all_way and p in getattr(net, "excl_ped", ())
-    ntor = excl or (not all_way and p in getattr(net, "ntor", ()))
-    no_left = excl or (not all_way and p in getattr(net, "prot_left", ()))
+    sig = not (all_way or gap)   # signal treatments apply only at a signal
+    excl = sig and p in getattr(net, "excl_ped", ())
+    ntor = excl or (sig and p in getattr(net, "ntor", ()))
+    no_left = excl or (sig and p in getattr(net, "prot_left", ()))
     wait = walker_wait_s(net, p, g)
     share, share_src = local_senior_share(net, p)
     out = crossing(lanes, v, speed, net.mot(j), w, delay_s=wait, ror_share=0.0 if ntor else ROR_SHARE,
-                   left_share=0.0 if no_left else 1.0, all_way=all_way,
-                   field_s=None if all_way else field_walk_s(net, p, g), senior_share=share)
+                   left_share=0.0 if no_left else 1.0, all_way=all_way, gap=gap,
+                   field_s=field_walk_s(net, p, g) if sig else None, senior_share=share)
     out.update(senior_share_src=share_src, wait_s=wait, no_turn_on_red=ntor, lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
                s85_src="count" if all(src == "count" for _, src in sp) else "limit", width_src=width_src)
     return out

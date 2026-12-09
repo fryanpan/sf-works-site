@@ -2,7 +2,8 @@
 // Where a corner's walking grade comes from (tools/travel/comfort-map.html gradeTerms(), and the tiles'
 // crossing cells). Bryan, 2026-12-09, on the comfort map's walking grades: "Also tool should show where the grade comes
 // from and how each element in the details affect the grade". Checks that every graded crossing in the published tiles
-// carries its score on its own model's scale (the Highway Capacity Manual's at a signal, Jensen 2012's elsewhere) and
+// carries its score on the Highway Capacity Manual's scale, at every control (Bryan, 2026-12-09: "We want values
+// comparable across control types"), and
 // each input's points, that the points add to the score within 0.01 and the score sits in its grade's band on that
 // model's cutoffs, and that the panel prints a row per input with its points, then the score and the band.
 //
@@ -21,8 +22,8 @@ const meta = read("meta.json");
 const models = meta.walk_grades && meta.walk_grades.models;
 assert.deepEqual(models.signal.cuts, [2, 2.75, 3.5, 4.25, 5], "meta.json carries the HCM 2010 grade bands");
 assert.equal(models.signal.calmer, "lower");
-assert.deepEqual(models.crossing.cuts, [1.8957, 0.238, -0.9503, -2.0246, -3.4307], "and Jensen 2012's edges on his utility");
-assert.equal(models.crossing.calmer, "higher");
+// one scale for every crossing (Bryan, 2026-12-09: "We want values comparable across control types")
+assert.deepEqual(Object.keys(models), ["signal"], "the HCM is the only grading model");
 const band = (s, m) => {
   const md = models[m], lo = md.calmer === "lower";
   let g = 0; while (g < md.cuts.length && (lo ? s > md.cuts[g] + 0.005 : s < md.cuts[g] - 0.005)) g++; return g;
@@ -31,7 +32,8 @@ const band = (s, m) => {
 // ---- the data: every graded crossing carries terms that add up ----
 const blocks = read("blocks.json");
 let graded = 0, n = 0;
-const INPUTS = { signal: ["base", "lanes", "turns", "traffic", "wait", "older"], crossing: ["base", "traffic", "marked"] };
+// the same HCM table everywhere: the signal's wait, or the wait for a gap where there's no signal or all-way stop
+const INPUTS = { wait: ["base", "lanes", "turns", "traffic", "wait", "older"], gap: ["base", "lanes", "turns", "traffic", "gap", "older"] };
 for (const t of blocks.tiles) {
   const tile = read("tiles", t + ".json");
   for (const [node, cd] of Object.entries(tile.c)) {
@@ -41,7 +43,11 @@ for (const t of blocks.tiles) {
       graded++;
       const f = x[3] || {}, terms = f.terms;
       assert.ok(terms, `corner ${node}: a graded crossing carries its terms`);
-      assert.deepEqual(terms.pts.map((q) => q[0]), INPUTS[terms.model], `corner ${node}: the ${terms.model} model's inputs, in order`);
+      assert.equal(terms.model, "signal", `corner ${node}: graded on the HCM`);
+      const gapRow = terms.pts.some((q) => q[0] === "gap");
+      assert.deepEqual(terms.pts.map((q) => q[0]), INPUTS[gapRow ? "gap" : "wait"], `corner ${node}: the HCM's inputs, in order`);
+      assert.equal(gapRow, f.corner_control === "uncontrolled" || f.corner_control === "side_stop",
+        `corner ${node}: a ${f.corner_control} crossing ${gapRow ? "waits for a gap" : "has the signal or stop wait"}`);
       const sum = terms.pts.reduce((a, q) => a + q[1], 0);
       assert.ok(Math.abs(sum - terms.score) <= 0.01, `corner ${node}: points add to the score (${sum.toFixed(3)} vs ${terms.score})`);
       const g = band(terms.score, terms.model), cuts = models[terms.model].cuts;
@@ -100,23 +106,25 @@ assert.ok(rows.slice(0, 5).every((q) => q[1].length <= 16), "no other row carrie
 assert.match(html, /<span class='tot'>Score<\/span><span class='pv tot'>Grade B: 2\.00 to 2\.75<\/span><span class='pt tot'>2\.49<\/span>/, "the score and its band");
 assert.ok(!/AM peak traffic/.test(html), "no time-of-day caption at the default period");
 
-// an uncontrolled crossing: Columbus Ave crossed at Grant Ave, Jensen 2012, on his utility (higher is calmer):
-// 0.4583 base, 895 an hour of traffic at -5.1583 a vehicle a second, a crosswalk marked on 47% of its legs
-const jen = ["none", 2, 576.8, { corner_control: "uncontrolled", marked: 0.465, terms: { model: "crossing", score: -0.455, vol_src: "figure", pts: [
-  ["base", 0.4583, null], ["traffic", -1.2824, 895], ["marked", 0.368, 0.465]] } }];
-html = ctx.gradeTerms(jen, ["", "", 4, 895, 20]);
+// an uncontrolled crossing on the same HCM table, the wait for a gap in place of the signal wait (lib/signal_comfort.py,
+// 7), and no seniors' points with no walk phase
+const gap = ["none", 1, 12.3, { corner_control: "uncontrolled", terms: { model: "signal", score: 2.11, pts: [
+  ["base", 0.5997, null], ["lanes", 0.9796, 2], ["turns", 0.0569, 40], ["traffic", 0.1155, [600, 24.6, 75]],
+  ["gap", 0.3583, 12.3], ["older", 0, [0, 40, null, 0.241]]] } }];
+html = ctx.gradeTerms(gap, ["", "", 2, 600, 25]);
 rows = rowsOf(html);
-assert.deepEqual(rows.map((q) => q[0]), ["Base", "Traffic", "Marked crosswalk"], "a row per Jensen input");
-assert.deepEqual(rows.map((q) => q[2]), ["0.46", "−1.28", "+0.37"], "each row's points, traffic taking some off, a marked crosswalk adding");
-assert.equal(rows[2][1], "47%");
-assert.match(html, /Grade C: −0\.95 to 0\.24<\/span><span class='pt tot'>−0\.46</, "Jensen's band, higher calmer");
-// Jensen's ends: A is open above, F below
-assert.match(ctx.gradeTerms(["none", 0, null, { terms: { model: "crossing", score: 2.1, pts: [] } }], []), /Grade A: 1\.90 and up</);
-assert.match(ctx.gradeTerms(["none", 5, null, { terms: { model: "crossing", score: -4, pts: [] } }], []), /Grade F: under −3\.43</);
+assert.deepEqual(rows.map((q) => q[0]), ["Base", "Lanes", "Turning cars", "Traffic", "Wait for a gap", "Older residents"],
+  "an uncontrolled crossing shows the same HCM table, with a wait for a gap row (Bryan, 2026-12-09)");
+assert.equal(rows[4][1], "12 s");
+assert.equal(rows[5][1], "\u2013", "no walk time at an uncontrolled crossing, so no seniors' figures");
+assert.match(html, /Grade B: 2\.00 to 2\.75<\/span><span class='pt tot'>2\.11</, "the HCM band");
+assert.equal(rowsOf(ctx.gradeTerms(["none", 0, 0.4, { corner_control: "uncontrolled", terms: { model: "signal", score: 1.6, pts: [["gap", -0.04, 0.4]] } }], []))[0][1], "0.4 s");
+assert.equal(rowsOf(ctx.gradeTerms(["none", 5, 900, { corner_control: "uncontrolled", terms: { model: "signal", score: 5.6, pts: [["gap", 0.27, 900]] } }], []))[0][1], "Over 10 min");
+assert.ok(!/Danish|Jensen/.test(tpl.slice(tpl.indexOf("function gradeTerms"), tpl.indexOf("function olderShare"))), "no Jensen grade in the panel");
 
 // another time of day: the points say which period they are for
 ctx.tod = "pm";
-assert.match(ctx.gradeTerms(jen, ["", "", 4, 895, 20]), /weekday AM peak traffic/);
+assert.match(ctx.gradeTerms(gap, ["", "", 2, 600, 25]), /weekday AM peak traffic/);
 // a cell without terms prints nothing
 assert.equal(ctx.gradeTerms(["stop", null, null, 0], []), "");
 

@@ -779,7 +779,8 @@ def per_min(vph):
 
 
 # The figures a crossing's panel row may carry beside its grade: never a share, so no percent reaches the page.
-CELL_KEYS = ("corner_control", "model", "s85", "s85_src", "width_ft", "senior_cant", "marked", "marked_src",
+CELL_KEYS = ("corner_control", "model", "s85", "s85_src", "width_ft", "senior_cant", "walk_time_s", "walk_time_src",
+             "marked", "marked_src",
              "no_turn_on_red", "vol_src", "signal_grade", "jensen_grade", "today_grade")
 
 

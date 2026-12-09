@@ -67,9 +67,41 @@ class Seniors(unittest.TestCase):
     def test_wider_is_harder(self):
         f = [S.senior_cant_finish(w) for w in (24, 40, 60, 100)]
         self.assertEqual(f, sorted(f))
-        self.assertTrue(0.1 < f[0] < f[-1] < 0.6)
+        self.assertTrue(0.0 < f[0] < f[-1] < 0.6)
         self.assertAlmostEqual(S.SENIOR_SHARE, 0.163)
         self.assertTrue(0 < S.senior_pts(3.0, 30) < S.senior_pts(3.0, 100) < 0.5)
+
+    def test_walk_time_is_the_field_timings(self):
+        # Fable review, 2026-12-09: SFMTA's minimum set every signal's seniors' share at 0.35 to 0.42. The time to
+        # cross is Bryan's timing where he timed it, else the median of his six (32 s), never under the minimum.
+        import statistics
+        self.assertEqual(sorted(S.FIELD_WALK.values()), [23.0, 30.0, 31.0, 33.0, 40.0, 40.0])
+        self.assertEqual(S.FIELD_MEDIAN_S, statistics.median([30, 40, 23, 31, 33, 40]))
+        self.assertEqual(S.walk_time_s(40), (32.0, "median"))
+        self.assertEqual(S.walk_time_s(40, 23), (23.0, "timed"))
+        self.assertEqual(S.walk_time_s(100), (S.CW.crossing_s(100), "minimum"))   # a wide street's minimum is longer
+        self.assertLess(S.senior_cant_finish(40), 0.2)                     # was 0.38 on the minimum
+        self.assertLess(S.senior_cant_finish(40, 40.0), S.senior_cant_finish(40, 23.0))
+        c = S.crossing(2, 800, 28, 300, 39, field_s=31.0)
+        self.assertEqual((c["walk_time_s"], c["walk_time_src"]), (31.0, "timed"))
+        self.assertAlmostEqual(c["senior_cant"], S.senior_cant_finish(39, 31.0))
+
+    def test_f_is_the_hcm_threshold(self):
+        # can't-finish walkers rate it F at the HCM's own F threshold, 5.00, not 6
+        self.assertEqual(S.F_SCORE, 5.0)
+        self.assertEqual(S.F_SCORE, S.GRADES[-1][0])
+        self.assertAlmostEqual(S.senior_pts(3.0, 60), S.SENIOR_SHARE * S.senior_cant_finish(60) * 2.0)
+        self.assertEqual(S.senior_pts(5.2, 60), 0.0)
+
+    def test_field_timing_found_at_its_corner(self):
+        class Net:
+            B = {"name": ["MCALLISTER ST", "MCALLISTER ST", "BRODERICK ST", "BRODERICK ST", "STEPS"]}
+            walk_role = [False, False, False, False, True]
+            at = {7: [0, 1, 2, 3, 4]}
+        self.assertEqual(S.field_walk_s(Net, 7, (2, 3)), 23.0)    # Broderick crossed at McAllister
+        self.assertEqual(S.field_walk_s(Net, 7, (0, 1, 4)), 31.0)  # McAllister crossed at Broderick
+        Net.B = {"name": ["A ST", "A ST", "B ST", "B ST", "STEPS"]}
+        self.assertIsNone(S.field_walk_s(Net, 7, (2, 3)))
 
 
 class Examples(unittest.TestCase):

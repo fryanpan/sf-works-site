@@ -71,6 +71,7 @@ class Corners(unittest.TestCase):
         un = net.crossing(0, 2, (2, 3))
         self.assertEqual(un["model"], "crossing")
         self.assertIn(un["grade"], range(6))
+        net = self.net()   # a fresh network: street grades are cached per network
         net.signal.add(2)
         sig = net.crossing(0, 2, (2, 3))
         self.assertEqual(sig["model"], "signal")
@@ -98,7 +99,8 @@ class EachModelsOwn(unittest.TestCase):
         net.signal.add(2)
         c = net.crossing(0, 2, (2, 3))
         self.assertEqual(c["model"], "signal")
-        pts = S.SENIOR_SHARE * S.senior_cant_finish(c["width_ft"]) * (6.0 - c["score"])
+        pts = S.SENIOR_SHARE * S.senior_cant_finish(c["width_ft"], c["walk_time_s"]) * (5.0 - c["score"])
+        self.assertEqual(c["walk_time_s"], max(32.0, S.CW.crossing_s(c["width_ft"])))   # no field timing at this toy
         self.assertAlmostEqual(c["graded_score"], c["score"] + pts, places=9)
         band = next((k for k, top in enumerate([2.00, 2.75, 3.50, 4.25, 5.00]) if c["graded_score"] <= top), 5)
         self.assertEqual(c["grade"], band)
@@ -108,9 +110,9 @@ class EachModelsOwn(unittest.TestCase):
         import signal_comfort as S
         wide = S.senior_pts(3.0, 100)
         self.assertLess(S.senior_pts(3.0, 30), wide)   # a wider street, more who can't finish
-        self.assertAlmostEqual(wide, S.SENIOR_SHARE * S.senior_cant_finish(100) * 3.0, places=9)
+        self.assertAlmostEqual(wide, S.SENIOR_SHARE * S.senior_cant_finish(100) * 2.0, places=9)
         self.assertTrue(0 < wide < 0.5)
-        self.assertEqual(S.senior_pts(6.5, 100), 0.0)   # never pulls a score past F back towards it
+        self.assertEqual(S.senior_pts(5.5, 100), 0.0)   # never pulls a score past F back towards it
         c = S.crossing(4, 900, 30, 300, 100)
         self.assertEqual(c["grade"], S.grade(c["score"] + c["senior_pts"]))
 
@@ -132,6 +134,50 @@ class EachModelsOwn(unittest.TestCase):
         self.assertEqual(c["signal"]["senior_pts"], 0.0)
         self.assertEqual(c["jensen_grade"], median_level(WC.jensen_utility(c["share"])))
         self.assertEqual(c["grade"], min(c["signal_grade"], c["jensen_grade"]))
+
+
+def toy_with_stairway():
+    """TC.toy() plus block 4, a stairway named B St leaving corner 2, every car approach to corner 2 facing a stop
+    sign: an all-way stop where the crossed street's legs include a stairway."""
+    import comfort as C
+    B = {"cnn": ["1", "2", "3", "4", "5"], "name": ["A ST", "A ST", "B ST", "B ST", "B ST"], "cls": [5, 5, 3, 3, 5],
+         "lanes": [2, 2, 4, 4, 0], "dir": [1, 1, 2, 2, 2], "mph": [25, 25, 30, 30, 0], "a": [0, 2, 1, 2, 2],
+         "b": [2, 3, 2, 4, 5], "ft": [300, 300, 400, 400, 100]}
+    inputs = {"speed": {"1": [22.0, 18.0, 2020, 1, "count"]}, "signal_nodes": [],
+              "stopped_approaches": [[0, 2], [1, 2], [2, 2], [3, 2]], "outbound_only": []}
+    net = C.ComfortNetwork(B, inputs, {0: 50.0, 1: 50.0, 2: 900.0, 3: 900.0}, {"1": {"m": {"4": 2 * 300 / 5280}}},
+                           walk_role=[False, False, False, False, True])
+    return WC.WalkCorners.attach(net, markings=None)
+
+
+class OneClassification(unittest.TestCase):
+    """Fable review, 2026-12-09: crossings at corner 325 (Moraga St from 8th Ave) and nine others showed control "none"
+    and model "crossing" with the HCM's signal terms and an A. The panel's group held a stairway leg of the crossed
+    street, which the stop test counted as an approach with no stop sign, while the grade and terms came from the
+    street's read without it. A crossing's control, model, terms and grade must come from one classification."""
+
+    def test_stairway_leg_doesnt_unstop_an_all_way(self):
+        net = toy_with_stairway()
+        c = net.crossing(0, 2, (2, 3, 4))   # the panel's group: every B St block at the corner, stairway included
+        self.assertEqual(c["control"], "stop")
+        self.assertEqual(c["corner_control"], "all_way")
+        self.assertEqual(c["model"], c["terms"]["model"])
+        plain = net.crossing(0, 2, (2, 3))
+        self.assertEqual((c["grade"], c["model"], c["control"]), (plain["grade"], plain["model"], plain["control"]))
+
+    def test_label_matches_terms_everywhere(self):
+        for stopped in (set(), {(k, 2) for k in range(4)}, {(0, 2), (1, 2)}):
+            net = toy_with_stairway()
+            net.stopped = stopped
+            for g in ((2, 3), (2, 3, 4), (2,), (0, 1)):
+                c = net.crossing(0 if 0 not in g else 2, 2, g)
+                if c.get("grade") is None:
+                    continue
+                self.assertEqual(c["model"], c["terms"]["model"], (stopped, g))
+                want = WC.hcm_grade(c["terms"]["score"]) if c["model"] == "signal" else WC.jensen_grade(c["terms"]["score"])
+                self.assertEqual(c["grade"], want, (stopped, g))
+                if c["model"] == "signal" and 2 not in net.signal:
+                    self.assertEqual(c["corner_control"], "all_way", (stopped, g))
 
 
 class Terms(unittest.TestCase):

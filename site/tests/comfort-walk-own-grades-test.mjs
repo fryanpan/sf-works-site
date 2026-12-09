@@ -24,6 +24,14 @@ assert.ok(!/data-s="recal"|id="wset"|Recalibrated/.test(tpl), "no HCM | Recalibr
 assert.ok(!/wgrade/.test(tpl.replace(/class="wgrade"/g, "")), "no ?wgrade key in the page's URL state");
 assert.ok(!/walk_r|cwr|rowFor/.test(tpl), "the page reads one grade per corner");
 assert.ok(!/common scale/.test(tpl), "the About text names no conversion between the models");
+// Fable review, 2026-12-09: the seniors' step applies at every signal and its share is an estimate from assumed
+// timing; the About says the two models' grades aren't comparable and where the B/C split rests on an estimate
+assert.ok(!/too wide for older walkers/.test(tpl), "the About doesn't say only wide crossings lose points");
+assert.ok(/Every signal crossing also takes points for residents 65 and over/.test(tpl), "the About says the seniors' points apply at every signal");
+assert.ok(!/older walkers can't finish before/.test(tpl) && /"Estimated " \+/.test(tpl), "the panel's walk-time line reads as an estimate");
+assert.ok(/isn't comparable across control types/.test(tpl), "the About says grades aren't comparable across control types");
+assert.ok(/line between B and C rests on an estimated traffic volume/.test(tpl), "the About says where the B/C split is estimated");
+assert.ok(/a share of residents/.test(tpl), "the About labels the 65+ share as residents");
 console.log("ok   the walking map has no grade-set switch");
 
 // ---- meta.json: each model's own cutoffs ----
@@ -45,6 +53,7 @@ const ALPHA = [-1.8957, -0.238, 0.9503, 2.0246, 3.4307];
 const jensen = (u) => { const k = ALPHA.findIndex((a) => 1 / (1 + Math.exp(-(a + u))) >= 0.5); return k < 0 ? 5 : k; };
 const near = (s, cuts) => Math.min(...cuts.map((c) => Math.abs(c - s))) < 0.002;   // terms are rounded to 3 places
 let n = { signal: 0, crossing: 0, allway: 0 };
+const strings = read("strings.json").s, nSig = [];
 for (const t of read("blocks.json").tiles) {
   for (const [node, cd] of Object.entries(read("tiles", t + ".json").c)) {
     for (const r of cd.r) {
@@ -57,9 +66,23 @@ for (const t of read("blocks.json").tiles) {
         // a street's one grade is its worst read (walk_comfort.py ONE SCORE PER STREET), whose terms ride along
         assert.equal(x[1], own, `corner ${node}: a ${terms.model} crossing's grade is its own model's band of ${terms.score}`);
       }
+      // one classification (Fable review, 2026-12-09: corner 325 showed control "none", model "crossing" and the
+      // HCM's signal terms): the label, the terms and the grade come from the same read
+      assert.equal(f.model, terms.model, `corner ${node}: the crossing's model label is its terms' model`);
+      const ctl = strings[x[0]];
+      if (terms.model === "signal") {
+        assert.ok(ctl === "signal" || f.corner_control === "all_way", `corner ${node}: HCM terms only at a signal or an all-way stop (control ${ctl}, ${f.corner_control})`);
+      } else {
+        assert.ok(ctl !== "signal" && f.corner_control !== "signal", `corner ${node}: Jensen terms never at a signal`);
+      }
       if (terms.model === "signal" && f.corner_control === "signal") {
         const older = terms.pts.find((q) => q[0] === "older");
         assert.ok(older && older[1] >= 0, `corner ${node}: a signal's seniors' points add, never take off`);
+        // the time to cross is Bryan's field timing or the median of them (32 s), never SFMTA's bare minimum
+        // (Fable review, 2026-12-09: on the minimum, 0.35 to 0.42 of 65+ walkers couldn't finish anywhere)
+        assert.ok(older[2][2] >= 23, `corner ${node}: a signal's walk time is measured or the measured median (${older[2][2]} s)`);
+        if (older[2][1] <= 50) assert.ok(older[2][0] < 0.3, `corner ${node}: under 3 in 10 can't finish a ${older[2][1]} ft street`);
+        nSig.push(older[1]);
       }
       if (f.corner_control === "all_way" && f.signal_grade != null && f.jensen_grade != null && f.today_grade === x[1]) {
         assert.equal(x[1], Math.min(f.signal_grade, f.jensen_grade), `corner ${node}: an all-way stop takes the better grade`);
@@ -70,5 +93,7 @@ for (const t of read("blocks.json").tiles) {
   }
 }
 assert.ok(n.signal > 1000 && n.crossing > 1000, `graded crossings of each model: ${JSON.stringify(n)}`);
+nSig.sort((a, b) => a - b);
+assert.ok(nSig[Math.floor(nSig.length / 2)] < 0.15, `the median signal's seniors' points stay under a fifth of a grade (${nSig[Math.floor(nSig.length / 2)]})`);
 console.log(`ok   ${n.signal} signal and ${n.crossing} other crossings graded on their own model's band (${n.allway} all-way stops on the better)`);
 console.log("comfort-walk-own-grades-test: all passed");

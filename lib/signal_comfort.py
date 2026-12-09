@@ -76,28 +76,41 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    to 5.00, F above; Huff and Liggett Table 2, p. 10). A score exactly on a cutoff takes the better grade. No share
    comfortable is computed for walking: the HCM publishes a mean rating, not the spread of ratings around it.
 
-3. SENIORS' WALK TIME [inference — mine]. A signal gives SFMTA's minimum crossing time for the width: a WALK interval
-   of at least 4 s and clearance at 3.0 ft/s, the total at least W / 2.5 ft/s (corner_waits.crossing_s(), SFMTA,
-   https://www.sfmta.com/media/13312/download [primary — read 2026-12-08]). A walker who starts at the walk can't
-   finish when their speed is under W / crossing_s(W). Older
-   walkers' speeds are normal, fitted per sex to Asher et al., Age and Ageing (2012): mean 0.9 m/s for men and
-   0.8 m/s for women aged 65 and over, and 76% of men and 85% of women under 1.2 m/s
-   (https://www.sciencedaily.com/releases/2012/06/120614082712.htm [primary — read 2026-11-30]), mixed by SF's
-   65+ men and women (Census 2020 DHC P12, San Francisco County: 65,137 men and 76,962 women of 873,965 residents,
-   https://data.census.gov/table?id=DECENNIALDHC2020.P12&g=050XX00US06075 [primary — queried 2026-11-30]).
+3. SENIORS' WALK TIME [inference — mine]. A walker who starts at the walk can't finish when their speed is under
+   W / T, T the time from the start of WALK to the end of the flashing don't walk (walk_time_s()):
+     timed     where Bryan timed the crossing (data/field-checks/signal-timings-2026-12-08.json: six crossings at
+               three signals, 23 to 40 s, single observations, 2026-12-08), his timing. A crossing matches by the
+               crossed street's name and another street's name at the corner (field_walk_s()).
+     elsewhere the median of those six timings, FIELD_MEDIAN_S = 32 s, in place of SFMTA's minimum: every timed
+               crossing ran longer than the minimum for its width (by 2 to 20 s, the file's model_s against
+               observed_s), so the minimum overstates who can't finish. It never goes under SFMTA's minimum for the
+               width, a WALK interval of at least 4 s and clearance at 3.0 ft/s, the total at least W / 2.5 ft/s
+               (corner_waits.crossing_s(), SFMTA, https://www.sfmta.com/media/13312/download [primary — read
+               2026-12-08]), which is the longer only across a street over 80 ft. Six crossings at three signals are
+               a thin sample; SF's signal timing cards would replace it, and they are by records request only.
+   The wait for the walk (1, dp,d) still takes corner_waits.py's phases, built on SFMTA's minimums; only this term
+   reads the timings.
+   Older walkers' speeds are normal, fitted per sex to Asher et al., Age and Ageing (2012), as a ScienceDaily press
+   release reports it (the paper wasn't opened): mean 0.9 m/s for men and 0.8 m/s for women aged 65 and over, and 76%
+   of men and 85% of women under 1.2 m/s (https://www.sciencedaily.com/releases/2012/06/120614082712.htm [secondary —
+   verify]), mixed by SF's 65+ men and women (Census 2020 DHC P12, San Francisco County: 65,137 men and 76,962 women
+   of 873,965 residents, https://data.census.gov/table?id=DECENNIALDHC2020.P12&g=050XX00US06075 [primary — queried
+   2026-11-30]).
    W is the crossed street's curb-to-curb width on its widest arm, a divided street's two carriageways added
    (data/extract/curb-widths, right of way less sidewalks), else calm.py's lanes x 11 ft + 16 ft where the figure is
    missing or under 10 ft a lane.
-   HOW IT COMBINES: the 65+ walkers who can't finish count as rating the crossing F, so the score moves towards
-   F_SCORE by their share of walkers: senior_pts = SENIOR_SHARE x share of 65+ who can't finish x (F_SCORE − score).
-   The HCM models are regressions on the grades raters gave, turned into numbers (Huff and Liggett, pp. 7 and 59), so
-   the score reads as the average walker's grade; we take F as 6 on that scale, A being 1 [inference — mine: Huff and
-   Liggett don't print the numbering]. The HCM raters were mostly under 65, so their score stands for everyone who
-   can finish in time. SENIOR_SHARE is SF's 65+ share of residents, 16.3%. Langlois et al.
-   (1997) found 11% of New Haven residents 72 and older reported difficulty crossing, the slowest walkers nearly
-   three times as often (https://pmc.ncbi.nlm.nih.gov/articles/PMC1381010 [primary — read 2026-11-30]), fewer than
-   the share our speeds say can't finish, so the term is if anything an upper bound. Asher's test was a short walk
-   from standing, slower than a crossing pace [model knowledge — verify], which points the same way.
+   HOW IT COMBINES: the 65+ walkers who can't finish count as rating the crossing F, at the HCM's own F threshold,
+   5.00 (F_SCORE; Huff and Liggett Table 2, p. 10: F above 5.00), so the score moves towards 5.00 by their share:
+   senior_pts = SENIOR_SHARE x share of 65+ who can't finish x max(0, F_SCORE − score). The HCM models are
+   regressions on the grades raters gave, turned into numbers (Huff and Liggett, pp. 7 and 59), and 5.00 is the
+   lowest score the F band holds, so this is the smallest weight an F rating can carry [inference — mine: Huff and
+   Liggett don't print the numbering]. SENIOR_SHARE, 16.3%, is SF's 65+ share of residents (Census 2020 DHC), not of
+   the people walking across the street: we hold no count of walkers by age, so the residents' share stands in for
+   it. Langlois et al. (1997) found 11% of New Haven residents 72 and older reported difficulty crossing, the slowest
+   walkers nearly three times as often (https://pmc.ncbi.nlm.nih.gov/articles/PMC1381010 [primary — read
+   2026-11-30]); our speeds put 13% of SF's 65+ residents too slow for a 40 ft street in 32 s, about the same. Asher's
+   test was a short walk from standing, slower than a crossing pace [model knowledge — verify], so the term is if
+   anything an upper bound.
 
 4. LEFT OUT. Drivers running red lights: no study found ties it to comfort (prior-work notes), so it has no term.
 
@@ -156,6 +169,7 @@ import collections
 import json
 import math
 import os
+import statistics
 import sys
 
 if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
@@ -183,7 +197,19 @@ SENIOR_MEN, SENIOR_WOMEN, SF_RESIDENTS = 65137, 76962, 873965   # Census 2020 DH
 SENIOR_SHARE = round((SENIOR_MEN + SENIOR_WOMEN) / SF_RESIDENTS, 3)  # 0.163
 ASHER = {"men": (0.9, 0.76), "women": (0.8, 0.85)}   # (mean m/s, share under 1.2 m/s)
 ASHER_CUT_MPS = 1.2
-F_SCORE = 6.0   # F on the HCM score scale, A being 1: where a walker who can't finish puts the score (docstring, 3)
+F_SCORE = GRADES[-1][0]   # 5.00, the HCM's own F threshold: where a walker who can't finish puts the score (docstring, 3)
+
+
+def _field_timings(path=CW.FIELD):
+    """{(crossed street, other street), upper case as the network names them: seconds from WALK to the end of the
+    flashing don't walk} from Bryan's field timings (docstring, 3)."""
+    with open(path, encoding="utf-8") as f:
+        rows = json.load(f)["crossings"]
+    return {(r["street_crossed"].upper(), r["at"].upper()): float(r["observed_s"]) for r in rows}
+
+
+FIELD_WALK = _field_timings()
+FIELD_MEDIAN_S = statistics.median(FIELD_WALK.values())   # 32 s, the median of the six timings
 
 # ---- The bicycle score's share (docstring, 5). ----
 CPBS_BASELINE = (0.17, 0.49, 0.31, 0.03)   # C.L14, PLTS 2, Table 6 (total column)
@@ -294,34 +320,60 @@ SPEED_PARAMS = {k: normal_params(*v) for k, v in ASHER.items()}
 SEX_WEIGHT = {"men": SENIOR_MEN / (SENIOR_MEN + SENIOR_WOMEN), "women": SENIOR_WOMEN / (SENIOR_MEN + SENIOR_WOMEN)}
 
 
-def senior_cant_finish(width_ft):
-    """Share of walkers 65 and over too slow to cross width_ft in SFMTA's minimum WALK interval plus clearance for that
-    width (corner_waits.crossing_s()), starting at the walk."""
-    need_fps = width_ft / CW.crossing_s(width_ft)
+def walk_time_s(width_ft, field_s=None):
+    """(seconds from WALK to the end of the flashing don't walk, source) for a crossing width_ft wide (docstring, 3):
+    a field timing where there is one ("timed"), else the median of the field timings ("median"), or SFMTA's minimum
+    for the width where that is longer ("minimum")."""
+    if field_s is not None:
+        return float(field_s), "timed"
+    m = CW.crossing_s(width_ft)
+    return (m, "minimum") if m > FIELD_MEDIAN_S else (FIELD_MEDIAN_S, "median")
+
+
+def field_walk_s(net, p, g):
+    """Bryan's timing for crossing street group g at signal corner p, or None: the crossed street's name and another
+    street's name at the corner match a timed crossing (docstring, 3)."""
+    B = net.B
+    crossed = {B["name"][k] for k in g if not net.walk_role[k]}
+    others = {B["name"][k] for k in net.at[p]} - crossed
+    t = [FIELD_WALK[(c, o)] for c in sorted(crossed) for o in sorted(others) if (c, o) in FIELD_WALK]
+    return min(t) if t else None
+
+
+def senior_cant_finish(width_ft, time_s=None):
+    """Share of walkers 65 and over too slow to cross width_ft in time_s seconds (walk_time_s() by default), starting
+    at the walk."""
+    if time_s is None:
+        time_s = walk_time_s(width_ft)[0]
+    need_fps = width_ft / time_s
     v = need_fps / M_TO_FT   # m/s
     return sum(SEX_WEIGHT[sex] * _ncdf((v - mu) / sd) for sex, (mu, sd) in SPEED_PARAMS.items())
 
 
-def senior_pts(score, width_ft):
-    """The points the seniors' term adds to a signal score (docstring, 3) [inference — mine]: SF's 65+ walkers who
-    can't finish crossing width_ft in time count as rating it F."""
-    return SENIOR_SHARE * senior_cant_finish(width_ft) * max(0.0, F_SCORE - score)
+def senior_pts(score, width_ft, time_s=None):
+    """The points the seniors' term adds to a signal score (docstring, 3) [inference — mine]: the share of SF's
+    residents who are 65+ times the share of them who can't finish crossing width_ft in time_s, counted as rating it F
+    at 5.00."""
+    return SENIOR_SHARE * senior_cant_finish(width_ft, time_s) * max(0.0, F_SCORE - score)
 
 
 def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, delay_s=None, ror_share=ROR_SHARE, left_share=1.0,
-             all_way=False):
-    """Everything about one signalized crossing: HCM terms and "score", "senior_cant" (the share of 65+ walkers who
-    can't finish), "senior_pts" (the points that adds), "graded_score" (the two together) and "grade", its HCM letter
-    (docstring, 2 and 3). delay_s: the walker's wait (walker_wait_s() at a corner of the network; None, street_wait_s() for a
-    street width_ft wide). all_way: the same crossing at an all-way stop (docstring, 6): no signal wait in the HCM
-    score and no seniors' term."""
+             all_way=False, field_s=None):
+    """Everything about one signalized crossing: HCM terms and "score", "walk_time_s" and "walk_time_src" (the time
+    to cross, walk_time_s()), "senior_cant" (the share of 65+ walkers who can't finish in it), "senior_pts" (the points
+    that adds), "graded_score" (the two together) and "grade", its HCM letter (docstring, 2 and 3). delay_s: the
+    walker's wait (walker_wait_s() at a corner of the network; None, street_wait_s() for a street width_ft wide).
+    field_s: Bryan's timing of this crossing, if any. all_way: the same crossing at an all-way stop (docstring, 6): no
+    signal wait in the HCM score and no seniors' term."""
     if delay_s is None:
         delay_s = street_wait_s(width_ft)
     t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph, ror_share, left_share),
                   0.0 if all_way else delay_s)
-    cant = 0.0 if all_way else senior_cant_finish(width_ft)
+    ws, wsrc = (None, None) if all_way else walk_time_s(width_ft, field_s)
+    cant = 0.0 if all_way else senior_cant_finish(width_ft, ws)
     pts = SENIOR_SHARE * cant * max(0.0, F_SCORE - t["score"])
-    return dict(t, senior_cant=cant, senior_pts=pts, graded_score=t["score"] + pts, grade=grade(t["score"] + pts))
+    return dict(t, walk_time_s=ws, walk_time_src=wsrc, senior_cant=cant, senior_pts=pts,
+                graded_score=t["score"] + pts, grade=grade(t["score"] + pts))
 
 
 # ---- on the SF network (docstring, 1 and 3) ----
@@ -440,7 +492,8 @@ def score(net, j, p, g, all_way=False):
     no_left = excl or (not all_way and p in getattr(net, "prot_left", ()))
     wait = walker_wait_s(net, p, g)
     out = crossing(lanes, v, speed, net.mot(j), w, delay_s=wait, ror_share=0.0 if ntor else ROR_SHARE,
-                   left_share=0.0 if no_left else 1.0, all_way=all_way)
+                   left_share=0.0 if no_left else 1.0, all_way=all_way,
+                   field_s=None if all_way else field_walk_s(net, p, g))
     out.update(wait_s=wait, no_turn_on_red=ntor, lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
                s85_src="count" if all(src == "count" for _, src in sp) else "limit", width_src=width_src)
     return out

@@ -74,14 +74,14 @@ const rowsOf = (html) => [...html.matchAll(/<span>([^<]*)<\/span><span class='pv
 // a signal crossing: Broadway crossed at Stockton St, as lib/walk_comfort.py scores it
 const sig = ["signal", 1, null, { corner_control: "signal", no_turn_on_red: true, terms: { model: "signal", score: 2.493, pts: [
   ["base", 0.5997, null], ["lanes", 1.3887, 4], ["turns", 0.011, 8], ["traffic", 0.2742, [1375, 24.6, 86]],
-  ["wait", 0.1201, 20], ["older", 0.0991, [0.335, 58]]] } }];
+  ["wait", 0.1201, 20], ["older", 0.0991, [0.218, 58, 32]]] } }];
 let html = ctx.gradeTerms(sig, ["", "", 4, 1375, 25]);
 let rows = rowsOf(html);
-assert.deepEqual(rows.map((q) => q[0]), ["Base", "Lanes", "Turning cars", "Traffic", "Signal wait", "Crossing length"], "a row per HCM input, short labels (Bryan, 2026-12-09: \"Just keep minimum to be clear and no explanatory text\")");
+assert.deepEqual(rows.map((q) => q[0]), ["Base", "Lanes", "Turning cars", "Traffic", "Signal wait", "Older residents"], "a row per HCM input, short labels (Bryan, 2026-12-09: \"Just keep minimum to be clear and no explanatory text\")");
 assert.deepEqual(rows.map((q) => q[2]), ["0.60", "+1.39", "+0.01", "+0.27", "+0.12", "+0.10"], "each row's points");
 assert.equal(rows[1][1], "4");
 assert.equal(rows[3][1], "23/min, 25 mph");
-assert.equal(rows[5][1], "58 ft");
+assert.equal(rows[5][1], "58 ft in 32 s", "the seniors' row: the width crossed and the time to cross it");
 assert.ok(rows.every((q) => q[1].length <= 16), "no row carries explanatory text");
 assert.match(html, /<span class='tot'>Score<\/span><span class='pv tot'>Grade B: 2\.00 to 2\.75<\/span><span class='pt tot'>2\.49<\/span>/, "the score and its band");
 assert.ok(!/AM peak traffic/.test(html), "no time-of-day caption at the default period");

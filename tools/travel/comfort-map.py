@@ -377,11 +377,48 @@ def carry_photos():
         for k, v in t.get("c", {}).items():
             if v.get("m") is not None:
                 mly_c[int(k)] = v["m"]
+    # A build that wrote no photos for a kind leaves nothing to carry, and the next tokenless build then wrote every
+    # corner an empty list: acafb0cb dropped the corner layer, and d8cd6a23 brought the corners back on the VM, which
+    # has no token, with no images (7,581 corners, every panel "No image within 250 ft"). So a kind with no photos in
+    # the tiles on disk is carried from the newest committed build whose tiles hold them; still nothing is fetched.
+    for kind, got in (("b", mly_b), ("c", mly_c)):
+        if not any(got.values()):
+            got.update(committed_photos(kind))
     if not mly_b and not mly_c:
         return None
     print("mapillary: no token; photos carried over from the last build (%d blocks, %d corners, none fetched)"
-          % (len(mly_b), len(mly_c)), file=sys.stderr)
+          % (sum(1 for v in mly_b.values() if v), sum(1 for v in mly_c.values() if v)), file=sys.stderr)
     return mly_b, mly_c
+
+
+def committed_photos(kind, depth=40):
+    """{key: images} for one kind ("b" blocks, "c" corners) from the newest of the last `depth` commits of OUT's tiles
+    whose tiles carry any, read with git show; {} outside a git checkout or when none does."""
+    import subprocess
+    tiles = OUT / "tiles"
+    try:
+        rel = tiles.resolve().relative_to(ROOT.resolve()).as_posix()
+        revs = subprocess.run(["git", "log", "--format=%H", "-%d" % depth, "--", rel], cwd=ROOT, capture_output=True,
+                              text=True, check=True).stdout.split()
+    except (ValueError, OSError, subprocess.CalledProcessError):
+        return {}
+    for rev in revs:
+        names = subprocess.run(["git", "ls-tree", "--name-only", rev, rel + "/"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        got = {}
+        for name in names:
+            if not name.endswith(".json"):
+                continue
+            blob = subprocess.run(["git", "show", "%s:%s" % (rev, name)], cwd=ROOT, capture_output=True, text=True)
+            if blob.returncode:
+                continue
+            for k, v in json.loads(blob.stdout).get(kind, {}).items():
+                if v.get("m"):
+                    got[int(k)] = v["m"]
+        if got:
+            print("mapillary: %s photos carried from commit %s (%d)" % ("corner" if kind == "c" else "block", rev[:8], len(got)),
+                  file=sys.stderr)
+            return got
+    return {}
 
 
 def mapillary_token():
@@ -992,9 +1029,26 @@ def injuries():
                 **{"from": FROM_DATE})
 
 
+def photo_checks(d):
+    """With photos on (counts.mapillary_points_with_image not None), most corners and most blocks carry at least one
+    image within MLY_FAR_FT; a build that wrote every corner an empty list fails here."""
+    c = d["meta"].get("counts", {})
+    if c.get("mapillary_points_with_image") is None:
+        return []
+    tiles = d.get("tiles") or {f.stem: read(f) for f in sorted((OUT / "tiles").glob("*.json"))}
+    bad = []
+    for kind, what in (("c", "corners"), ("b", "blocks")):
+        vals = [v.get("m") for t in tiles.values() for v in t.get(kind, {}).values()]
+        n = sum(1 for m in vals if m)
+        if vals and n < 0.5 * len(vals):
+            bad.append("only %d of %d %s have a Mapillary image within %d ft" % (n, len(vals), what, MLY_FAR_FT))
+    return bad
+
+
 def checks(d):
     bad = []
     b = d["blocks"]
+    bad += photo_checks(d)
     bad += walk_grade_checks(d)
     for parts in b["bike"]:
         if parts:

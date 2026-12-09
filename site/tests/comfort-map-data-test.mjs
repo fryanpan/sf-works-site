@@ -57,4 +57,24 @@ for (const f of fs.readdirSync(nodePath.join(DIR, "tiles"))) {
 check(!walkRows, `no walking rows on blocks (${walkRows})`);
 check(rows > 1000 && !bad.length, `${rows} crossing rows hold grades and no shares (${bad.length} don't: ${bad.slice(0, 2).join("; ")})`);
 check(!!read("meta.json").counts.corners_walk_by_grade, "meta.json counts corners by walking grade");
+
+// Corner photos: every corner panel said "No image within 250 ft" after the 2026-12-08 VM build wrote each of the
+// 7,581 corners an empty image list (t-RBF_F1oItK-g). Most corners, like most blocks, carry their nearest Mapillary
+// images; a corner image is [id, "YYYY-MM-DD", pano 0/1, feet, lon 1e-5, lat 1e-5, heading, faces 0/1].
+{
+  let corners = 0, withImg = 0, blocks = 0, blocksImg = 0, far = 0;
+  for (const f of fs.readdirSync(nodePath.join(DIR, "tiles"))) {
+    const t = read("tiles", f);
+    for (const cd of Object.values(t.c || {})) {
+      corners++;
+      if (cd.m && cd.m.length) withImg++;
+      for (const im of cd.m || []) if (!(im[3] >= 0 && im[3] <= 250) || !/^\d{4}-\d{2}-\d{2}$/.test(im[1])) far++;
+    }
+    for (const bd of Object.values(t.b || {})) { blocks++; if (bd.m && bd.m.some((pt) => pt[2] && pt[2].length)) blocksImg++; }
+  }
+  check(withImg > 0, `some corner has a Mapillary image (${withImg} of ${corners})`);
+  check(withImg >= 0.8 * corners, `most corners have a Mapillary image within 250 ft (${withImg} of ${corners})`);
+  check(!far, `every corner image is within 250 ft and dated (${far} aren't)`);
+  check(blocksImg >= 0.8 * blocks, `most blocks have a Mapillary image (${blocksImg} of ${blocks})`);
+}
 process.exit(fails ? 1 : 0);

@@ -68,7 +68,9 @@ const ctx = {
   perMin: (vph) => { const mm = vph / 60; return mm < 10 ? String(Math.round(mm * 10) / 10) : String(Math.round(mm)); },
 };
 vm.createContext(ctx);
-vm.runInContext(m[0] + "\nthis.gradeTerms = gradeTerms;", ctx);
+const mo = tpl.match(/  function olderShare\(c\) \{.*\}\n/);
+assert.ok(mo, "the template has olderShare()");
+vm.runInContext(mo[0] + m[0] + "\nthis.gradeTerms = gradeTerms;", ctx);
 const rowsOf = (html) => [...html.matchAll(/<span>([^<]*)<\/span><span class='pv'>([^<]*)<\/span><span class='pt'>([^<]*)<\/span>/g)].map((q) => q.slice(1));
 
 // a signal crossing: Broadway crossed at Stockton St, as lib/walk_comfort.py scores it
@@ -81,8 +83,11 @@ assert.deepEqual(rows.map((q) => q[0]), ["Base", "Lanes", "Turning cars", "Traff
 assert.deepEqual(rows.map((q) => q[2]), ["0.60", "+1.39", "+0.01", "+0.27", "+0.12", "+0.10"], "each row's points");
 assert.equal(rows[1][1], "4");
 assert.equal(rows[3][1], "23/min, 25 mph");
-assert.equal(rows[5][1], "58 ft in 32 s", "the seniors' row: the width crossed and the time to cross it");
-assert.ok(rows.every((q) => q[1].length <= 16), "no row carries explanatory text");
+// the seniors' row: the width crossed, the time to cross it, and the 65+ share that can't finish (screenshot check,
+// 2026-12-09: with terms, reasons() never reached its own walk-time line, so the share shows here or nowhere)
+assert.equal(rows[5][1], "58 ft in 32 s; about 22 in 100 residents 65+ can't finish", "the seniors' row: width, time and the 65+ share");
+assert.ok(!/Estimated/.test(html), "no \"Estimated\" in the panel (Bryan, 2026-12-09: titles only)");
+assert.ok(rows.slice(0, 5).every((q) => q[1].length <= 16), "no other row carries explanatory text");
 assert.match(html, /<span class='tot'>Score<\/span><span class='pv tot'>Grade B: 2\.00 to 2\.75<\/span><span class='pt tot'>2\.49<\/span>/, "the score and its band");
 assert.ok(!/AM peak traffic/.test(html), "no time-of-day caption at the default period");
 

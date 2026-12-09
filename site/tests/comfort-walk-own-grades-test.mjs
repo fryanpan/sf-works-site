@@ -28,7 +28,9 @@ assert.ok(!/common scale/.test(tpl), "the About text names no conversion between
 // timing; the About says the two models' grades aren't comparable and where the B/C split rests on an estimate
 assert.ok(!/too wide for older walkers/.test(tpl), "the About doesn't say only wide crossings lose points");
 assert.ok(/Every signal crossing also takes points for residents 65 and over/.test(tpl), "the About says the seniors' points apply at every signal");
-assert.ok(!/older walkers can't finish before/.test(tpl) && /"Estimated " \+/.test(tpl), "the panel's walk-time line reads as an estimate");
+assert.ok(!/older walkers can't finish before/.test(tpl), "the panel's walk-time line reads as an estimate");
+// Bryan, 2026-12-09: "Estimated" in titles only, so no panel string says it (the About and the page's title may)
+assert.ok(!/"Estimated /.test(tpl), "no panel line says Estimated");
 assert.ok(/isn't comparable across control types/.test(tpl), "the About says grades aren't comparable across control types");
 assert.ok(/line between B and C rests on an estimated traffic volume/.test(tpl), "the About says where the B/C split is estimated");
 assert.ok(/a share of residents/.test(tpl), "the About labels the 65+ share as residents");
@@ -53,6 +55,20 @@ const ALPHA = [-1.8957, -0.238, 0.9503, 2.0246, 3.4307];
 const jensen = (u) => { const k = ALPHA.findIndex((a) => 1 / (1 + Math.exp(-(a + u))) >= 0.5); return k < 0 ? 5 : k; };
 const near = (s, cuts) => Math.min(...cuts.map((c) => Math.abs(c - s))) < 0.002;   // terms are rounded to 3 places
 let n = { signal: 0, crossing: 0, allway: 0 };
+// the page's own gradeTerms() and olderShare(), lifted from the template and run on stubs of what they read
+const fnSource = (name) => {
+  const at = tpl.indexOf("function " + name + "(");
+  assert.ok(at >= 0, `the template has ${name}()`);
+  let d = 0, i = tpl.indexOf("{", at);
+  for (let j = i; j < tpl.length; j++) { if (tpl[j] === "{") d++; else if (tpl[j] === "}" && --d === 0) return tpl.slice(at, j + 1); }
+  throw new Error(name + "(): no closing brace");
+};
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const gradeTerms = new Function("D", "GRADES", "esc", "fmt", "perMin", "tod",
+  fnSource("olderShare") + "\n" + fnSource("gradeTerms") + "\nreturn gradeTerms;")(
+  { meta: meta }, ["A", "B", "C", "D", "E", "F"], esc, (v) => v == null ? "" : Number(v).toLocaleString("en-US"), (v) => String(v), undefined);
+const seen = [];
+let nShare = 0;
 const strings = read("strings.json").s, nSig = [];
 for (const t of read("blocks.json").tiles) {
   for (const [node, cd] of Object.entries(read("tiles", t + ".json").c)) {
@@ -83,6 +99,7 @@ for (const t of read("blocks.json").tiles) {
         assert.ok(older[2][2] >= 23, `corner ${node}: a signal's walk time is measured or the measured median (${older[2][2]} s)`);
         if (older[2][1] <= 50) assert.ok(older[2][0] < 0.3, `corner ${node}: under 3 in 10 can't finish a ${older[2][1]} ft street`);
         nSig.push(older[1]);
+        if (older[2][0] > 0) { nShare++; seen.push([node, gradeTerms(x, r), older[2][0]]); }
       }
       if (f.corner_control === "all_way" && f.signal_grade != null && f.jensen_grade != null && f.today_grade === x[1]) {
         assert.equal(x[1], Math.min(f.signal_grade, f.jensen_grade), `corner ${node}: an all-way stop takes the better grade`);
@@ -93,6 +110,18 @@ for (const t of read("blocks.json").tiles) {
   }
 }
 assert.ok(n.signal > 1000 && n.crossing > 1000, `graded crossings of each model: ${JSON.stringify(n)}`);
+// The 65+ share is reachable in the rendered panel, not only present in the template (screenshot check, 2026-12-09:
+// reasons() returns before its walk-time line whenever a crossing has terms, which 3,094 of 3,098 signal crossings
+// do). Each such crossing's points table, rendered by the page's own gradeTerms(), carries the share on its Older
+// residents row. comfort-walk-panel-browser-test.mjs checks the same in a browser.
+assert.equal(seen.length, nShare, "every signal crossing with a 65+ share rendered");
+for (const [node, html, cant] of seen) {
+  const want = "about " + Math.max(1, Math.round(cant * 100)) + " in 100 residents 65+ can&#39;t finish";
+  assert.ok(html.replace(/'/g, "&#39;").includes(want), `corner ${node}: the Older residents row says "${want}"`);
+  assert.ok(!/Estimated/.test(html), `corner ${node}: no "Estimated" in the panel`);
+}
+assert.ok(nShare > 1000, `signal crossings whose panel gives a 65+ share: ${nShare}`);
+console.log(`ok   ${nShare} signal crossings show their 65+ share on the Older residents row`);
 nSig.sort((a, b) => a - b);
 assert.ok(nSig[Math.floor(nSig.length / 2)] < 0.15, `the median signal's seniors' points stay under a fifth of a grade (${nSig[Math.floor(nSig.length / 2)]})`);
 console.log(`ok   ${n.signal} signal and ${n.crossing} other crossings graded on their own model's band (${n.allway} all-way stops on the better)`);

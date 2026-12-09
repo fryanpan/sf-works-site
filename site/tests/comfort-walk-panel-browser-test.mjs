@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+// The comfort map's walking corner panel in a real browser, from the screenshot check of 2026-12-09:
+//
+//   - A signal crossing's Older residents row gives its 65+ share ("70 ft in 32 s; about 33 in 100 residents 65+
+//     can't finish"), and no panel line says "Estimated" (Bryan, 2026-12-09: "Estimated" in titles only).
+//   - An all-way stop's crossing says "Signal score X, no control Y: the better counts".
+//   - A crossing keeps its street's suffix: "Crossing Coleman St", as "Crossing Hudson Ave".
+//   - At 1366x768, the imagery row is only as tall as its text when there's no image and at most 28vh with one, so
+//     Detailed Reasons keeps usable height; in a 390 px frame (a phone) the panel's rows read without the imagery
+//     taking the screen.
+//
+// The corners are picked from site/data/comfort-map/ by what they hold, not by a fixed id. The page is rendered by the
+// site's own page module. Run: node tests/comfort-walk-panel-browser-test.mjs. Needs Playwright's Chromium.
+
+import fs from "node:fs";
+import path from "node:path";
+import http from "node:http";
+import { chromium } from "playwright";
+import { ROOT } from "../scripts/lib/repo.mjs";
+
+const SHOTS = process.env.SHOTS || "";   // a folder to write screenshots to, for a person to look at
+const DIR = path.join(ROOT, "site", "data", "comfort-map");
+const read = (...p) => JSON.parse(fs.readFileSync(path.join(DIR, ...p), "utf8"));
+const corners = read("corners.json"), idx = {};
+corners.node.forEach((n, k) => { idx[n] = k; });
+let sig = null, allWay = null, block = null;
+for (const t of read("blocks.json").tiles) {
+  const T = read("tiles", t + ".json");
+  for (const [node, cd] of Object.entries(T.c)) {
+    for (const r of cd.r) {
+      const f = r[5] && r[5][3];
+      if (!f || r[6] !== 2 || r[5][1] == null) continue;
+      const older = f.terms && f.terms.pts.find((q) => q[0] === "older");
+      if (!sig && f.corner_control === "signal" && older && older[2][0] > 0.05 && cd.m && !cd.m.length) sig = { k: idx[node], cant: older[2][0], ft: older[2][1], s: older[2][2] };
+      if (!allWay && f.corner_control === "all_way" && f.signal_grade != null && f.jensen_grade != null && f.signal_grade !== f.jensen_grade) allWay = { k: idx[node], sg: f.signal_grade, jg: f.jensen_grade };
+    }
+  }
+  for (const [i, b] of Object.entries(T.b || {})) if (!block && JSON.stringify(b.m || []).match(/"\d{6,}"/)) block = +i;
+}
+if (!sig || !allWay || block == null) throw new Error("no corner or block to test: " + JSON.stringify({ sig, allWay, block }));
+
+const comfort = await import("../src/pages/transportation-comfort-map.mjs");
+const files = new Map();
+const typeOf = (p) => (p.endsWith(".json") ? "application/json" : p.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8");
+const add = (p, body, type) => files.set(p, { body: Buffer.isBuffer(body) ? body : Buffer.from(body), type: type || typeOf(p) });
+add(comfort.path + "/", await comfort.render(), "text/html; charset=utf-8");
+for (const pg of await comfort.pages()) add(pg.path, pg.html ?? pg.body ?? pg.content, typeOf(pg.path));
+const server = http.createServer((req, res) => {
+  const f = files.get(decodeURIComponent(new URL(req.url, "http://x").pathname));
+  if (!f) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { "content-type": f.type, "cache-control": "no-store" });
+  res.end(f.body);
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const BASE = "http://127.0.0.1:" + server.address().port;
+const url = (q) => BASE + comfort.path + "/?" + q;
+// a phone: the page in a 390 px frame (headless Chrome ignores window widths under about 500 px)
+add("/phone/", `<!doctype html><style>html,body{margin:0}iframe{border:0;width:390px;height:844px}</style><iframe id="f"></iframe>`);
+
+let failures = 0;
+function check(ok, what) { if (!ok) failures++; console.log((ok ? "  ok   " : "  FAIL ") + what); }
+const GRADES = ["A", "B", "C", "D", "E", "F"];
+const panelReady = (fr) => fr.waitForSelector("#panel .dv-rows", { timeout: 90000 }).then(() => fr.waitForTimeout(800));
+const heights = (fr) => fr.evaluate(() => Object.fromEntries(["dv-head", "dv-img", "dv-rows"].map((c) => [c, document.querySelector("." + c).getBoundingClientRect().height])));
+const openAll = (fr) => fr.evaluate(() => document.querySelectorAll("#panel details.xing").forEach((d) => { d.open = true; }));
+
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+
+  // ---- a signal corner with no street image ----
+  await page.goto(url("mode=walk&corner=" + sig.k));
+  await panelReady(page);
+  await openAll(page);
+  const older = await page.evaluate(() => [...document.querySelectorAll("#panel .pts > span")].map((s) => s.textContent));
+  const want = sig.ft + " ft in " + sig.s + " s; about " + Math.max(1, Math.round(sig.cant * 100)) + " in 100 residents 65+ can't finish";
+  // each crossing's table has its own Older residents row: label, value, points
+  check(older.some((t, j) => t === "Older residents" && older[j + 1] === want), `signal corner ${sig.k}: Older residents row reads "${want}"`);
+  check(!/Estimated/.test(await page.locator("#panel .dv-rows").innerText()), "no panel line says Estimated");
+  let h = await heights(page);
+  check(h["dv-img"] < 120, `1366x768, no image: the imagery row is its text's height (${Math.round(h["dv-img"])} px)`);
+  check(h["dv-rows"] >= 200, `1366x768, no image: Detailed Reasons gets ${Math.round(h["dv-rows"])} px`);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "walk-signal-noimg-1366.png") });
+
+  // ---- an all-way stop ----
+  await page.goto(url("mode=walk&corner=" + allWay.k));
+  await panelReady(page);
+  await openAll(page);
+  const rows = await page.locator("#panel .dv-rows").innerText();
+  const line = "Signal score " + GRADES[allWay.sg] + ", no control " + GRADES[allWay.jg] + ": the better counts";
+  check(rows.includes(line), `all-way corner ${allWay.k}: "${line}"`);
+  const names = await page.evaluate(() => [...document.querySelectorAll("#panel details.xing .xn")].map((s) => s.textContent));
+  check(names.length > 0 && names.every((s) => /\s(St|Ave|Blvd|Way|Dr|Rd|Ter|Pl|Ln|Ct|Hwy|Plz|Aly|Cir|Row|Walk|Path|Sq)$/.test(s) || !/\s/.test(s.replace(/^Crossing /, ""))),
+    `crossings keep their street suffix: ${names.join(", ")}`);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "walk-allway-1366.png") });
+
+  // ---- a block with a street image: the image is capped, the rows keep room ----
+  await page.goto(url("mode=walk&block=" + block));
+  await panelReady(page);
+  await page.waitForSelector("#panel .mly-f", { timeout: 30000 });
+  h = await heights(page);
+  check(h["dv-img"] <= 0.28 * 768 + 1, `1366x768, with an image: the imagery row is at most 28vh (${Math.round(h["dv-img"])} px)`);
+  check(h["dv-rows"] >= 120, `1366x768, with an image: the panel's rows get ${Math.round(h["dv-rows"])} px`);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "walk-block-img-1366.png") });
+  check(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.join("; ") : ""));
+
+  // ---- a phone ----
+  const ph = await browser.newPage({ viewport: { width: 420, height: 844 } });
+  await ph.goto(BASE + "/phone/");
+  await ph.evaluate((u) => { document.getElementById("f").src = u; }, url("mode=walk&corner=" + sig.k));
+  const fr = await (await ph.waitForSelector("#f")).contentFrame();
+  await panelReady(fr);
+  h = await heights(fr);
+  check(h["dv-img"] < 120, `390 wide, no image: the imagery block is its text's height (${Math.round(h["dv-img"])} px)`);
+  const rowsVisible = await fr.evaluate(() => { const r = document.querySelector("#panel .dv-rows details.xing"); return !!r && r.getBoundingClientRect().width > 300; });
+  check(rowsVisible, "390 wide: the crossing rows span the frame");
+  if (SHOTS) {
+    await fr.evaluate(() => document.querySelector("#panel .dv-rows").scrollIntoView());
+    await ph.screenshot({ path: path.join(SHOTS, "walk-signal-390.png") });
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+if (failures) { console.log(`comfort-walk-panel-browser-test: ${failures} failed`); process.exit(1); }
+console.log("comfort-walk-panel-browser-test: all passed");

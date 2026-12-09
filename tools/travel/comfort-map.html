@@ -177,8 +177,11 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 .gkey .sw { width: 100%; height: 12px; border-radius: 2px; }
 .keys.no-cmf #wscale { display: none; }
 @media (min-width: 761px) {
-  .app.detail { grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 40vh;
+  /* The imagery row is only as tall as its text when there's no image, and capped at 28vh with one, so Detailed
+     Reasons keeps most of the column at 1366x768 (screenshot check, 2026-12-09: a 40vh row left it about 20 px). */
+  .app.detail { grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas: "head map" "rows map" "img img"; height: 100vh; }
+  .app.detail:has(.dv-img .mly-f) { grid-template-rows: auto minmax(0, 1fr) min(28vh, 240px); }
   .app.detail .side { display: none; }
   .app.detail .panel, .app.detail .dv { display: contents; }
   .app.detail .mapbox { grid-area: map; height: auto; min-height: 0; }
@@ -339,7 +342,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   <p>Biking has no intersection score: an intersection adds waiting time to a bike trip on the <a href="/transportation/convenience-map/">Convenience Map</a> instead. Walking trips there count by time alone too; the walking grades on this map don't change them.</p>
   <p>An intersection's grade is the worst crossing a walk has to make there, going the easier way round the corner. A selected intersection shows one grade for each street crossed: a bar across that street. Crossing at a signal uses the <a href="https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf" target="_blank" rel="noopener">Highway Capacity Manual's</a> pedestrian score, fitted to US walkers' ratings, on the traffic, speed and width of the street crossed, graded on the manual's own A to F thresholds. Every signal crossing also takes points for residents 65 and over too slow to finish crossing in the walk time, more on a wider street. Every other crossing uses <a href="https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf" target="_blank" rel="noopener">Jensen's model</a>, on the crossed street's traffic and whether its crosswalk is marked, graded by his rule: the level of satisfaction the middle walker reaches, from A for very satisfied to F for very dissatisfied. An all-way stop takes the better of the signal grade (with no wait for a walk light) and the grade with no control. Traffic is the crossed street's two-way traffic in an average hour of the time of day picked; a street with no traffic figure is graded over the spread of counted streets of its class, and its panel says so. Intersections with no grade appear only once you zoom in.</p>
   <p>Opening a crossing in the panel shows where its grade comes from: each input's points, which add up to the crossing's score on its own model's scale, and the grade's band. On the manual's scale a lower score is calmer: A up to 2.00, B 2.00 to 2.75, C to 3.50, D to 4.25, E to 5.00, F above. On Jensen's a higher score is calmer: A 1.90 and up, B 0.24 to 1.90, C &minus;0.95 to 0.24, D &minus;2.02 to &minus;0.95, E &minus;3.43 to &minus;2.02, F under &minus;3.43, starting from an unmarked crossing with no traffic. Turning cars are estimated, since SF publishes no turn counts, and the wait for the walk signal assumes a 66 second cycle, the average of six SF signals we timed.</p>
-  <p>The older walkers' points are an estimate. SF publishes no signal timings, so a crossing's walk time is the one we timed there, at six crossings, or else the middle of those six, 32 seconds (longer on a street wide enough that SFMTA's minimum is longer). Walking speeds for people 65 and over come from a <a href="https://www.sciencedaily.com/releases/2012/06/120614082712.htm" target="_blank" rel="noopener">2012 study</a>. Those too slow to finish count as grading the crossing F, weighted by the 16% of San Franciscans who are 65 or over, a share of residents, since no count says how many people crossing are older.</p>
+  <p>The older walkers' points are an estimate. SF publishes no signal timings, so a crossing's walk time is the one we timed there if it's one of the six we timed, and otherwise the middle of those six, 32 seconds (longer on a street wide enough that SFMTA's minimum is longer). Walking speeds for people 65 and over come from a <a href="https://www.sciencedaily.com/releases/2012/06/120614082712.htm" target="_blank" rel="noopener">2012 study</a>. Those too slow to finish count as grading the crossing F, weighted by the 16% of San Franciscans who are 65 or over. That's a share of residents, since no count says how many people crossing are older. A signal crossing's Older residents row in the panel says how many in 100 residents 65 and over can't finish there.</p>
   <p>The grades come from two models: the Highway Capacity Manual at signals and all-way stops (an all-way stop takes the better of it and Jensen's), Jensen at every other crossing. They were fitted to different walkers' ratings on different scales, so a grade isn't comparable across control types: a B at a signal and a B at an unsignalled crossing aren't the same comfort. At an unsignalled corner on a street with no traffic count, the line between B and C rests on an estimated traffic volume, so it can shift with the time of day picked.</p>
   <h2>Layers</h2>
   <p>The layers stack in the order listed, each drawn over the one before: the High Injury Network, then injuries to people using the mode picked, then the comfort scores.</p>
@@ -1593,7 +1596,6 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     });
     return (legsCache[k] = out);
   }
-  function short(s) { return title(s).replace(/ St$/, ""); }
   function bname(i) { return D.b.names[D.b.nm[i]]; }
   // Highlight crossing street x at the selected corner: the bar across each of its legs, where drawMoves() puts it.
   function crossingHighlight(x) {
@@ -1739,7 +1741,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     L.push(["Speed", f.s85 != null ? "Faster drivers (85th percentile) at " + n(f.s85) + " mph" + (f.s85_src === "count" ? ", counted" : "") : r[4] + " mph limit"]);
     if (ctl === "signal" || f.model === "signal") {
       if (f.width_ft != null) L.push(["Width", n(f.width_ft) + " ft crossed"]);
-      if (f.senior_cant != null && f.senior_cant > 0) L.push(["Walk time", "Estimated " + Math.max(1, Math.round(f.senior_cant * 100)) + " in 100 residents 65+ can't finish in " + (f.walk_time_src === "timed" ? "the " + n(f.walk_time_s) + " s we timed" : "an assumed " + n(f.walk_time_s) + " s")]);
+      if (f.senior_cant != null && f.senior_cant > 0) L.push(["Walk time", "About " + Math.max(1, Math.round(f.senior_cant * 100)) + " in 100 residents 65+ can't finish in " + (f.walk_time_src === "timed" ? "the " + n(f.walk_time_s) + " s we timed" : "an assumed " + n(f.walk_time_s) + " s")]);
     } else {
       if (f.marked != null) L.push(["Crosswalk", f.marked >= 0.99 ? "Marked" : f.marked > 0 ? "Marked on some of its legs" : "Not marked"]);
       if (x[2] != null && ctl !== "stop") L.push(["Gap wait", x[2] > 600 ? "Over 10 min" : Math.round(x[2]) + " s"]);   // HCM's mean wait grows without bound
@@ -1764,7 +1766,9 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       else if (k === "traffic" && t.model === "signal") { lab = "Traffic"; val = perMin(v[0]) + "/min, " + Math.round(v[1]) + " mph"; }
       else if (k === "traffic") { lab = "Traffic"; val = v == null ? "\u2013" : perMin(v) + "/min" + (t.vol_src && t.vol_src !== "figure" ? " (est.)" : ""); }
       else if (k === "wait") { lab = "Signal wait"; val = allWay ? "\u2013" : v + " s"; }
-      else if (k === "older") { lab = "Older residents"; val = allWay ? "\u2013" : fmt(v[1]) + " ft" + (v[2] != null ? " in " + v[2] + " s" : ""); }
+      // the 65+ share prints here, on the row whose points it sets (reasons() stops before its own lines when terms
+      // exist); "Estimated" goes in titles only (Bryan, 2026-12-09), so the panel says "about"
+      else if (k === "older") { lab = "Older residents"; val = allWay ? "\u2013" : fmt(v[1]) + " ft" + (v[2] != null ? " in " + v[2] + " s" : "") + olderShare(v[0]); }
       else if (k === "marked") { lab = "Marked crosswalk"; val = v >= 0.99 ? "Yes" : v <= 0.01 ? "No" : Math.round(v * 100) + "%"; }
       else { lab = k; val = ""; }
       R.push([lab, val, pt(q[1], k === "base")]);
@@ -1784,6 +1788,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       return "<span>" + esc(q[0]) + "</span><span class='pv'>" + esc(q[1]) + "</span><span class='pt'>" + esc(q[2]) + "</span>";
     }).join("") + "<span class='tot'>Score</span><span class='pv tot'>Grade " + esc(band) + "</span><span class='pt tot'>" + esc(num(t.score)) + "</span></div>";
   }
+  // "; about 18 in 100 residents 65+ can't finish", or "" when none can't: a share of residents, never of people crossing
+  function olderShare(c) { return c != null && c > 0 ? "; about " + Math.max(1, Math.round(c * 100)) + " in 100 residents 65+ can't finish" : ""; }
   function reasonRows(lines) {
     return "<dl>" + lines.map(function (l) { return "<dt>" + esc(l[0]) + "</dt><dd>" + esc(l[1]) + "</dd>"; }).join("") + "</dl>";
   }
@@ -1821,7 +1827,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     h = "<h2>Detailed Reasons</h2>";
     h += M.map(function (m, j) {
       var L = (m[4] ? [["Graded", m[4]]] : []).concat(m[3]);
-      return '<details class="xing' + (j === lo ? " hard" : "") + '" data-x="' + esc(m[0]) + '"><summary><span class="xn">' + esc("Crossing " + short(m[0])) + '</span><span class="xv">' + esc(m[2]) + "</span></summary>" +
+      return '<details class="xing' + (j === lo ? " hard" : "") + '" data-x="' + esc(m[0]) + '"><summary><span class="xn">' + esc("Crossing " + title(m[0])) + '</span><span class="xv">' + esc(m[2]) + "</span></summary>" +
         reasonRows(L) + m[5] + "</details>";
     }).join("");
     document.getElementById("panel").innerHTML = dv(head, img, h);

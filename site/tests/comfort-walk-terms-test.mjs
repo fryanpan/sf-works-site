@@ -171,7 +171,7 @@ assert.equal(ctx.gapWait(61.3), "61 s");
 const bcn = JSON.parse(JSON.stringify(gap));
 bcn[3].corner_control = "beacon"; delete bcn[3].terms.wait_grade; delete bcn[3].terms.score_grade; bcn[1] = 1;
 html = ctx.gradeTerms(bcn, ["", "", 2, 600, 25]);
-assert.equal(rowsOf(html)[4][1], "12.3 s");
+assert.equal(rowsOf(html)[4][1], "12 s");
 assert.ok(!/set by the/.test(html), "no wait grade at a beacon");
 
 // another time of day: the points say which period they are for

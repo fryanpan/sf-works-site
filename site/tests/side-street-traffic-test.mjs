@@ -105,18 +105,19 @@ console.log(`side-street traffic: ${coloured.length} of ${main.length} main-stre
 //    points at a source record with a link, its card's source line is one short sentence with that link, and no card
 //    says "carried".
 {
+  const T0 = JSON.parse(fs.readFileSync(path.join(DIR, "..", "..", "..", "data", "extract", "residential-traffic", "blocks.json"), "utf8"));
   const sl = html.match(/\/\/ BEGIN sourceLine[^\n]*\n([\s\S]*?)\n\s*\/\/ END sourceLine/);
   assert.ok(sl, "page.html has no sourceLine block");
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const n0 = (v) => Math.round(v).toLocaleString("en-US");
-  const sourceLine = new Function("D", "esc", "n0", sl[1] + "\nreturn sourceLine;")(D, esc, n0);
+  const sourceLine = new Function("D", "esc", "n0", "embed", sl[1] + "\nreturn sourceLine;")(D, esc, n0, false);
   assert.ok(!/carried/i.test(sl[1].replace(/\/\/.*$/gm, "")), "the card's source wording still says carried");
   const seen = {};
   D.p.forEach((p, i) => {
     if (![0, 1, 2, 4].includes(p[2])) return;
     if (p[2] !== 4) {
       const r = D.src[D.ps[i]];
-      assert.ok(r && /^https:\/\//.test(r.u || (D.src[r.c] || {}).u), `block ${i} (kind ${p[2]}) has no linked source record`);
+      assert.ok(r && (/^https:\/\//.test(r.u || (D.src[r.c] || {}).u) || (r.t === "champ" && /^\d+_\d+$/.test(r.l))), `block ${i} (kind ${p[2]}) has no linked source record`);
     }
     const line = sourceLine(p, i);
     assert.match(line, /<a href="[^"]+"/, `block ${i}: source line has no link: ${line}`);
@@ -127,12 +128,31 @@ console.log(`side-street traffic: ${coloured.length} of ${main.length} main-stre
     seen[t] = (seen[t] || 0) + 1;
   });
   for (const t of ["sfmta", "slow", "telraam", "champ", "along", "ours"]) assert.ok(seen[t] > 0, `no block's source is ${t}`);
+
+  // Fable review of 16040536, 2026-12-09. The card's figure is the comfort map's rush hour, shaped by time of day, so
+  // it never matches the count's own peak hour: every figure reads "About" and a count's line "Based on" the count.
+  // Each card has one source line (the block model's card had two). The SF-CHAMP link opens the block's own link
+  // record, not the API root. The block model's About link works from the embed too.
+  assert.equal((html.match(/'<div class="srcl">' \+ sourceLine\(p, i\)/g) || []).length, 1, "blockHtml doesn't print exactly one source line per card");
+  assert.ok(!/\(p\[2\] === 0 \? "" : "About "\)/.test(html), "a counted block's figure doesn't start with About");
+  D.p.forEach((p, i) => {
+    if (![0, 1].includes(p[2]) || !D.src[D.ps[i]]) return;
+    const r = D.src[D.ps[i]], line = sourceLine(p, i);
+    if (r.t !== "along") assert.match(line, /^Based on /, `block ${i}: a ${r.t} figure's line doesn't read "Based on": ${line}`);
+    if (r.t === "champ") assert.match(line, /href="https:\/\/api\.sfcta\.org\/api\/hwynet_weekday\?a=eq\.\d+&amp;b=eq\.\d+/, `block ${i}: SF-CHAMP line doesn't link its link record: ${line}`);
+  });
+  const ours = D.p.findIndex((p) => p[2] === 4);
+  assert.match(new Function("D", "esc", "n0", "embed", sl[1] + "\nreturn sourceLine;")(D, esc, n0, true)(D.p[ours], ours), /href="https:\/\/sf-works\.org\/transportation\/side-street-traffic\/about\/"/, "the embed's block-model line links a relative About");
+  // An SFMTA count's dates are the dates its rows carry in the linked file (Elizabeth St, Castro to Diamond: February
+  // 2020 as filed, which count_years() reads as 2021 for the computation).
+  const eliz = T0.blocks.find((b) => b.street === "ELIZABETH ST" && b.from === "CASTRO ST" && b.to === "DIAMOND ST");
+  assert.ok(eliz && eliz.source.dates.every((d) => d.startsWith("2020-02")), `Elizabeth St, Castro to Diamond, cites ${eliz && eliz.source.dates} rather than its filed February 2020`);
   assert.ok(!/carried/i.test(html.match(/<dialog id="about">([\s\S]*?)<\/dialog>/)[1]), "About still says carried");
   // The Street Safety map's traffic card reads the same figures and names the same source plainly.
   const sm = fs.readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "src", "safety-map", "map.js"), "utf8");
   assert.ok(!/["']Carried along/.test(sm), "the Street Safety map's traffic card still says Carried along");
   // The upstream dataset: every block with a figure in hin-cut-through.py's blocks.json carries its source record.
-  const T = JSON.parse(fs.readFileSync(path.join(DIR, "..", "..", "..", "data", "extract", "residential-traffic", "blocks.json"), "utf8"));
+  const T = T0;
   const bad = T.blocks.filter((b) => ["measured", "modelled", "carried", "estimated"].includes(b.kind) &&
     !((b.source || {}).url || ((b.source || {}).count || (b.source || {}).main_source || {}).url));
   assert.equal(bad.length, 0, `${bad.length} blocks in blocks.json have a figure but no linked source record`);
@@ -163,11 +183,20 @@ console.log(`side-street traffic: ${coloured.length} of ${main.length} main-stre
 
 // 5. With no "modelled" key row (t-MJmuAY2PyrVJ, 2026-12-09), a colour's row counts every block drawn in it except our
 // block model's (p[2] 4, never in the totals), so in the embed's residential view the rows over 2 a minute add up to
-// the headline's blocks over 2 a minute.
+// the headline's blocks over 2 a minute. The headline and rows follow the Show filter (Fable review of 16040536):
+// layers() redraws them, and with a group off they drop that group's blocks.
 {
-  assert.ok(html.includes("if (t.k >= 0 && D.p[i][2] !== 4) cnt[t.k]++;"), "the key rows don't count modelled blocks with their colour");
-  const cnt = [0, 0, 0, 0, 0];
-  D.p.forEach((p, i) => { const t = blockStyle(p, true); if (t.k >= 0 && p[2] !== 4) cnt[t.k]++; });
-  assert.equal(cnt[2] + cnt[3] + cnt[4], D.fig.over, `the key rows over 2 a minute (${cnt.slice(2)}) don't add up to the headline's ${D.fig.over}`);
-  console.log(`side-street traffic: key rows over 2 a minute add up to the headline's ${D.fig.over}`);
+  const lc = html.match(/\/\/ BEGIN legendCounts[^\n]*\n([\s\S]*?)\n\s*\/\/ END legendCounts/);
+  assert.ok(lc, "page.html has no legendCounts block");
+  assert.match(html, /map\.setFilter\("st", stFilter\(\)\);\s*legendV\(\);/, "layers() doesn't redraw the headline and key when the Show filter changes");
+  const counts = (embed, groups) => new Function("ST", "D", "blockStyle", lc[1] + "\nreturn legendCounts;")(D.p.map((p) => blockStyle(p, embed)), D, blockStyle)(groups);
+  const all = counts(true, [0, 1, 2]);
+  assert.equal(all.over, D.fig.over, `with every group shown the headline (${all.over}) isn't D.fig.over (${D.fig.over})`);
+  assert.equal(all.cnt[2] + all.cnt[3] + all.cnt[4], D.fig.over, `the key rows over 2 a minute (${all.cnt.slice(2)}) don't add up to the headline's ${D.fig.over}`);
+  for (const g of [0, 1, 2]) {
+    const L = counts(true, [0, 1, 2].filter((x) => x !== g));
+    assert.ok(L.over < all.over, `turning off group ${g} doesn't lower the headline`);
+    assert.equal(L.cnt[2] + L.cnt[3] + L.cnt[4], L.over, `with group ${g} off the key rows over 2 a minute don't add up to the headline`);
+  }
+  console.log(`side-street traffic: key rows over 2 a minute add up to the headline's ${D.fig.over}, and both follow the Show filter`);
 }

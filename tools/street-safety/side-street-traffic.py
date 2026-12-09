@@ -428,7 +428,7 @@ def build():
             return {"t": "slow", "st": title(r["street"]), "a": title(r["from"]), "b": title(r["to"]), "u": r["url"], "pg": r["page"]}
         if r["type"] == "telraam":
             return {"t": "telraam", "id": r["segment"], "n": r["days"], "a": r["first"], "b": r["last"], "u": r["url"]}
-        return {"t": "champ", "u": r["url"]}
+        return {"t": "champ", "l": r["link"].split("+")[0]}
     key = lambda r: json.dumps(r, sort_keys=True)  # noqa: E731
     bsrc = {}
     for i in pos:
@@ -627,15 +627,25 @@ function start() {
   // END blockStyle
   var ST = D.p.map(function (p) { return blockStyle(p, embed); });
   // A key row counts every block drawn in its colour, counted or modelled, but not our block model's (p[2] 4), which
-  // is never in the totals, so the rows over 2 a minute add up to the headline.
+  // is never in the totals, so the rows over 2 a minute add up to the headline. Both follow the Show filter (groups,
+  // shownGroups()); with every group on, the headline is D.fig.over.
   var cnt = [0, 0, 0, 0, 0], bus = 0;
-  ST.forEach(function (t, i) { if (t.k >= 0 && D.p[i][2] !== 4) cnt[t.k]++; else if (t.k === -2) bus++; });
+  // BEGIN legendCounts (tests/side-street-traffic-test.mjs reads this function)
+  function legendCounts(groups) {
+    var c = [0, 0, 0, 0, 0], b = 0, over = 0;
+    ST.forEach(function (t, i) { if (t.k >= 0 && D.p[i][2] !== 4) { if (groups.indexOf(t.g) >= 0) c[t.k]++; } else if (t.k === -2) b++; });
+    D.p.forEach(function (p) { var t = blockStyle(p, true); if (t.k >= 2 && p[2] !== 4 && groups.indexOf(t.g) >= 0) over++; });
+    return { cnt: c, bus: b, over: over };
+  }
+  // END legendCounts
   if (embed) $("#kvt").textContent = "Cars at rush hour, residential streets";
   var mon = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
   // One sourced line; the per-source split is in About.
   $("#src").innerHTML = n0(D.cnt.blocks) + ' blocks have a count, from <a href="https://www.sfmta.com/TrafficCounts" target="_blank" rel="noopener">SFMTA</a> (' + D.cnt.years.sfmta[0] + " to " + Math.max(D.cnt.years.sfmta[1], D.cnt.years.slow_streets[1]) + ') and residents\' <a href="https://telraam.net" target="_blank" rel="noopener">Telraam</a> counters (' + mon(D.cnt.tel[0]) + " to " + mon(D.cnt.tel[1]) + ").";
   function legendV() {
-    $("#fig").textContent = n0(D.fig.over) + " residential blocks";
+    var L = legendCounts(shownGroups());
+    cnt = L.cnt; bus = L.bus;
+    $("#fig").textContent = n0(L.over) + " residential blocks";
     $("#figt").textContent = " over 2 cars a minute";
     $("#kv").innerHTML = VC.map(function (col, i) { return '<li><i class="sw" style="background:' + col + '"></i>' + VL[i] + '<span class="n">' + n0(cnt[i]) + "</span></li>"; }).join("") +
       // No key rows for modelled or unmeasured blocks (Bryan, 2026-12-09: "Estimated" in titles only, no labels on
@@ -685,20 +695,24 @@ function start() {
   function a(href, text) { return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + text + "</a>"; }
   function month(d) { return MONTHS[+d.slice(5, 7) - 1] + " " + d.slice(0, 4); }
   function pdf(r) { return r.u + (r.pg ? "#page=" + r.pg : ""); }
+  // A link's daily volume in SFCTA's SF-CHAMP API (hin-cut-through.py champ_url()).
+  function CHAMP(l) { var ab = l.split("_"); return "https://api.sfcta.org/api/hwynet_weekday?a=eq." + ab[0] + "&b=eq." + ab[1] + "&time_period=eq.DAILY&select=a,b,time_period,v_1"; }
   // One short sentence and its link per source (Bryan, 2026-12-09: "Too much explanatory text"); the method is on About.
   function sourceLine(p, i) {
-    if (p[2] === 4) return '<a href="about/">Our estimate</a>, from a model of counted blocks.';
+    // The site page's About is beside it; the embed sits in a doc or the white paper, so it names sf-works.org.
+    if (p[2] === 4) return (embed ? a("https://sf-works.org/transportation/side-street-traffic/about/", "Our estimate") : '<a href="about/">Our estimate</a>') + ", from a model of counted blocks.";
     if (p[2] === 3) return "No figure yet.";
     var r = D.src[D.ps[i]];
     if (!r) return "";
-    if (r.t === "sfmta") return a(r.u, "SFMTA count") + ", " + days(r.d) + ".";
-    if (r.t === "slow") return a(pdf(r), "SFMTA Slow Streets count") + ", 2023.";
-    if (r.t === "telraam") return a(r.u, "Resident's Telraam counter") + ", " + month(r.a) + " to " + month(r.b) + ".";
-    if (r.t === "champ") return a(r.u, "SF-CHAMP") + " travel model, adjusted to SFMTA's counts.";
+    // The figure is the comfort map's rush hour, shaped by time of day from the count, so it reads "Based on" the count.
+    if (r.t === "sfmta") return "Based on " + a(r.u, "SFMTA's count") + ", " + days(r.d) + ".";
+    if (r.t === "slow") return "Based on " + a(pdf(r), "SFMTA's Slow Streets count") + ", 2023.";
+    if (r.t === "telraam") return "Based on a " + a(r.u, "resident's Telraam counter") + ", " + month(r.a) + " to " + month(r.b) + ".";
+    if (r.t === "champ") return "Based on the " + a(CHAMP(r.l), "SF-CHAMP") + " travel model, adjusted to SFMTA's counts.";
     if (r.t === "along") {
       var c = D.src[r.c], away = (r.n === 1 ? "the next block " : r.n + " blocks ") + r.dir;
-      var what = c.t === "telraam" ? a(c.u, "Telraam count") : c.t === "slow" ? a(pdf(c), "2023 Slow Streets count") : a(c.u, "SFMTA's " + c.d[0].slice(0, 4) + " count");
-      return "From " + what + " " + away + ", less cars parked by homes in between.";
+      var what = c.t === "telraam" ? "a " + a(c.u, "Telraam count") + " on" : c.t === "slow" ? "the " + a(pdf(c), "2023 Slow Streets count") + " on" : a(c.u, "SFMTA's " + c.d[0].slice(0, 4) + " count");
+      return "From " + what + " " + away + ", less residents' parked cars.";
     }
     return "";
   }
@@ -709,9 +723,8 @@ function start() {
     return "<h3>" + esc(n[0] + (to ? ", " + n[1] + " to " + n[2] : "")) + "</h3>" +
       (typeof p[8] === "number" ? '<div class="row"><span>Bus or main street</span><span>Not in the totals</span></div>' : "") +
       (p[2] === 4 ? '<div class="row"><span>Cars a day</span><span>About ' + s2(p[8][0]) + ", range " + s2(p[8][1]) + " to " + s2(p[8][2]) + "</span></div>" +
-        '<div class="row"><span>Rush hour</span><span>About ' + (p[1] / 60).toFixed(1) + " cars a minute</span></div>" +
-        '<div class="srcl">' + sourceLine(p, i) + "</div>"
-      : '<div class="row"><span>Rush hour</span><span>' + (p[2] === 3 ? "No figure" : (p[2] === 0 ? "" : "About ") + (p[1] / 60).toFixed(1) + " cars a minute") + "</span></div>") +
+        '<div class="row"><span>Rush hour</span><span>About ' + (p[1] / 60).toFixed(1) + " cars a minute</span></div>"
+      : '<div class="row"><span>Rush hour</span><span>' + (p[2] === 3 ? "No figure" : "About " + (p[1] / 60).toFixed(1) + " cars a minute") + "</span></div>") +
       '<div class="srcl">' + sourceLine(p, i) + "</div>" +
       (LOW[i] ? '<div class="g">We set aside SFMTA\'s count here from ' + mon(LOW[i][1] + "-15") + ", " + n0(LOW[i][0]) + " cars a day. " +
         (LOW[i][2] === "other" ? "It read under half of the block's other counts, so the map uses those." : "That's under 4 a day for each home on the block, too few to be right.") + "</div>" : "") +
@@ -764,6 +777,7 @@ function start() {
     }
     function layers() {
       map.setFilter("st", stFilter());
+      legendV();
       map.setLayoutProperty("req", "visibility", $("#lreq").checked ? "visible" : "none");
       map.setLayoutProperty("inj", "visibility", $("#linj").checked ? "visible" : "none");
       legendReq(); writeUrl();

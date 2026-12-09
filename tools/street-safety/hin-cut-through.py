@@ -164,7 +164,7 @@ from lib import volume_refit  # noqa: E402
 # needs a file there opens it, and stops naming the file when it is missing.
 SCR = Path(os.environ.get("SF_WORKS_SCRATCH") or ROOT / "scratch")
 COUNTS = SCR / "runs/citywide-speed/sfmta-corridor-counts.csv"
-COUNTS_URL = "https://www.sfmta.com/media/40635"   # corridor_counts_2014-2022.csv
+COUNTS_URL = "https://www.sfmta.com/media/40635"   # SFMTA's corridor counts CSV, rows dated 2010 to 2023
 RUNS = SCR / "runs/hin-cut-through"
 POINTS = SCR / "runs/hin-injuries/points.geojson"
 SLOW = ROOT / "data/slow-streets/evaluations.csv"
@@ -200,6 +200,18 @@ SET_ASIDE = {}   # cnn -> (daily, (y, m), why) for each block whose batch days s
 # by read_counts(), so each counted block's `source` record names the count SFMTA filed. The CSV carries no count id
 # and no link to a count sheet, so the record cites the file and the row's street, cross streets and dates.
 COUNT_LABEL = collections.defaultdict(set)
+# (cnn, (y, m, d)) -> the dates the count rows themselves carry (YEAR, MONTH, DAY_OF_MONTH), which a source record
+# cites so a reader finds the row in the linked file. count_years() repairs some rows' YEAR from their weekday for the
+# computation; the record still cites the date as filed.
+FILE_DATE = collections.defaultdict(set)
+
+
+def file_date(r):
+    """The date a count row carries, YYYY-MM-DD, or None when its fields don't make one."""
+    try:
+        return "%04d-%02d-%02d" % (int(float(r["YEAR"])), int(float(r["MONTH"])), int(float(r["DAY_OF_MONTH"])))
+    except (TypeError, ValueError, KeyError):
+        return None
 SPAN_MAX = 3     # blocks a count row with cross streets that aren't one block's ends may span (span_place())
 # A count on a frontage road or the main road beside it, as a share of the main road's SF-CHAMP daily, that says which
 # roadway was counted (frontage_roads(), main()). Octavia's misfiled counts read 0.05 and 0.65 of the model; the middle
@@ -592,6 +604,8 @@ def read_counts(blocks):
                 stats["placed_by_walking_the_street" if cnns else "unplaced"] += 1
         key = years[i]
         for cnn in cnns:
+            if file_date(r):
+                FILE_DATE[(cnn, key)].add(file_date(r))
             COUNT_LABEL[(cnn, key)].add(tuple((r.get(f) or "").strip() for f in ("PRIMARY_STREET", "CROSS_STREET_1", "CROSS_ST_2", "DATA_SOURCE")))
             if zero:
                 failed[cnn].add(key)
@@ -1006,8 +1020,9 @@ def iso(k):
 def count_source(m):
     """A counted figure's `source` record: which count, where it was filed and when, and a link to the record. For an
     SFMTA corridor count, the row's own street and cross streets as SFMTA wrote them (COUNT_LABEL), its dates and the
-    CSV's DATA_SOURCE; the file has no per-count id or count sheet, so `url` is the file. For a Slow Streets figure, the
-    evaluation report's segment and page. For a Telraam counter, its segment's page on telraam.net."""
+    CSV's DATA_SOURCE; the file has no per-count id or count sheet, so `url` is the file. `dates` are the dates the
+    rows carry as filed, not count_years()'s repaired ones. For a Slow Streets figure, the evaluation report's segment
+    and page. For a Telraam counter, its segment's page on telraam.net."""
     if m.get("telraam"):
         return {"type": "telraam", "segment": str(m["telraam"]), "url": "https://telraam.net/en/location/%s" % m["telraam"],
                 "days": m["n_days"], "first": m["first"], "last": m["last"]}
@@ -1018,7 +1033,13 @@ def count_source(m):
     keys = sorted(m["keys"])
     lab = sorted(set().union(*(COUNT_LABEL.get((m["count_of"], k), set()) for k in keys)) or {("", "", "", "")})[0]
     return {"type": "sfmta", "street": lab[0], "from": lab[1].replace("\\", "/"), "to": lab[2].replace("\\", "/"),
-            "dates": [iso(k) for k in keys], "filed_by": lab[3], "count_cnn": m["count_of"], "url": COUNTS_URL}
+            "dates": sorted({d for k in keys for d in (FILE_DATE.get((m["count_of"], k)) or {iso(k)})}), "filed_by": lab[3], "count_cnn": m["count_of"], "url": COUNTS_URL}
+
+
+def champ_url(a_b):
+    """The SF-CHAMP daily volume record of a link (its first, where a block sums several), from SFCTA's API."""
+    a, b = a_b.split("+")[0].split("_")
+    return CHAMP_API + "hwynet_weekday?a=eq.%s&b=eq.%s&time_period=eq.DAILY&select=a,b,time_period,v_1" % (a, b)
 
 
 def compass(a, b):
@@ -1576,7 +1597,7 @@ def main():
                        raw_daily=round(m["daily"]), raw_cls=cls_of(m["daily"] * K),
                        src="SF-CHAMP weekday daily, link %s, undated run (mid-2019 or earlier), x %.2f (count/model) x K"
                            % (m["a_b"], CHAMP_SCALE),
-                       source={"type": "sf_champ", "link": m["a_b"], "scale": round(CHAMP_SCALE, 3), "url": CHAMP_API})
+                       source={"type": "sf_champ", "link": m["a_b"], "scale": round(CHAMP_SCALE, 3), "url": champ_url(m["a_b"])})
         elif cnn in carried:
             v, s0, steps, f = carried[cnn]
             row.update(kind="carried", peak=round(v), daily=round(v / K), low=round(v), high=round(meas[s0]["peak"]),
@@ -1601,7 +1622,7 @@ def main():
                                    "from": blocks[c]["fname"], "to": blocks[c]["tname"], "ft": int(round(d, -1)),
                                    "direction": compass(b["mid"], blocks[c]["mid"]), "main_figure": mk,
                                    "main_source": count_source(mmeas[c]) if mk == "counted" else
-                                   {"type": "sf_champ", "link": mod_main[c]["a_b"], "url": CHAMP_API}})
+                                   {"type": "sf_champ", "link": mod_main[c]["a_b"], "url": champ_url(mod_main[c]["a_b"])}})
         if "peak" in row:
             row["cls"] = cls_of(row["peak"])
             row["excess"] = round(row["peak"] - row["res_peak"])
@@ -1637,7 +1658,7 @@ def main():
                            % ("s" if m["links"] > 1 else "", m["a_b"], sc,
                               ", at the level of SFMTA's counts since 2022" if blocks[cnn]["cls"] in REFIT_ON else "",
                               kk, blocks[cnn]["cls"]),
-                       source={"type": "sf_champ", "link": m["a_b"], "scale": round(sc, 3), "url": CHAMP_API})
+                       source={"type": "sf_champ", "link": m["a_b"], "scale": round(sc, 3), "url": champ_url(m["a_b"])})
         else:
             row.update(kind="none")
         if "peak" in row:

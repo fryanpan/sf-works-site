@@ -17,7 +17,8 @@ older than the page's interval allows, by the same one-interval grace, or when t
 longer ago than its source can lag. That catches a step that runs and passes while the data it publishes stops moving.
 
 Exit 0 when every step is inside its interval, 1 naming each one that is not. pipeline/site-refresh/run.sh runs this
-after every scheduled run; a failure stops the deploy and opens the alert issue.
+after every scheduled run; a failure opens the alert issue, and the stale steps keep their last good copy while every
+other source's new data still deploys.
 """
 
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)

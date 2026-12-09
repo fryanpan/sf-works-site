@@ -2,7 +2,8 @@
 """Tests for the refresh's merge gate in pipeline/site-refresh/refresh.py: it merges only once every PR check has passed;
 for lfs_lines_only(), which lets a .gitattributes change ship only when it adds LFS lines for output paths;
 for is_output(), which counts a step's declared outputs as the pipeline's own; and for sync_to_main(), which never
-leaves or carries a Git LFS pointer in place of a file's content (these use real git and git-lfs in a temp folder).
+leaves or carries a Git LFS pointer in place of a file's content (these use real git and git-lfs in a temp folder);
+and for run(), which ships the fresh sources' data past a stale one while the stale one alerts and keeps its copy.
 
     python3 pipeline/site-refresh/refresh-test.py     # exits 1 on the first failure
 
@@ -221,6 +222,86 @@ if _sp.run(["git", "lfs", "version"], capture_output=True).returncode == 0:
         n += 1
 else:
     print("refresh-test: git-lfs is not installed; the LFS pointer tests did not run")
+
+
+# run(): a source past its update interval no longer holds back the others. Since 2026-12-06 Legistar's edge has
+# refused every scripted request, so its sources kept their last good copy and failed the freshness check, and the
+# run stopped before shipping the other sources' new data. Now the stale source raises its alert and keeps its copy,
+# and the fresh source's change ships.
+def _run_with(fresh_code, write_fresh=True):
+    """run() in a temp clone holding data/fresh.json and data/stale.json, with transportation-update standing in as a
+    run that rewrites only data/fresh.json and refresh-freshness as a check that exits `fresh_code` naming the stale
+    source. Returns (exit code, files shipped or None, the stale list ship() got, alert titles, stale file's text)."""
+    with _tf.TemporaryDirectory() as tmp:
+        work = os.path.join(tmp, "work")
+        os.makedirs(os.path.join(work, "data"))
+        _git(work, "init", "-q", "-b", "main")
+        for k, v in (("user.email", "t@example.invalid"), ("user.name", "t")):
+            _git(work, "config", k, v)
+        open(os.path.join(work, "data/fresh.json"), "w").write('{"read": "old"}')
+        open(os.path.join(work, "data/stale.json"), "w").write('{"read": "2026-12-06"}')
+        _git(work, "add", "-A"); _git(work, "commit", "-q", "-m", "base")
+
+        class Update:   # pipeline/transportation-update.py --scheduled: the fresh source moved, the stale one did not
+            def __init__(self, cmd, **kw):
+                if write_fresh:
+                    open(os.path.join(work, "data/fresh.json"), "w").write('{"read": "today"}')
+                self.stdout = iter(["REFRESH FAILED: 1 source(s) did not answer\n", "1 files changed in 1 steps\n"])
+
+            def wait(self):
+                return 0
+
+        real_run, real_popen = _sp.run, _sp.Popen
+        stale_out = ("freshness FAILED: 1 step(s) or source(s) past their update interval:\n"
+                     "  mirror:bos                     interval 1d, last good check 2.9 days ago\n")
+
+        def run_stub(cmd, *a, **kw):
+            if any("refresh-freshness.py" in str(x) for x in cmd):
+                return _sp.CompletedProcess(cmd, fresh_code, stale_out if fresh_code else "freshness: ok\n", "")
+            return real_run(cmd, *a, **kw)
+
+        alerts, shipped = [], []
+        saved = {k: getattr(R, k) for k in ("ROOT", "alert", "ship", "heartbeat", "previous_pr_open", "sync_to_main",
+                                            "gh_ok")}
+        saved_load, saved_record = R.paths.load, R.pipeline_state.record
+        R.ROOT = work
+        R.alert = lambda title, body: alerts.append((title, body))
+        R.ship = lambda files, summary, refresh_failed, stale="": shipped.append((list(files), stale))
+        R.heartbeat = lambda: None
+        R.previous_pr_open = lambda: None
+        R.sync_to_main = lambda carry_over=True: []
+        R.gh_ok = lambda: True
+        R.paths.load = lambda *a, **kw: type("TQ", (), {"finished_listed": staticmethod(lambda: [])})
+        R.pipeline_state.record = lambda *a, **kw: None
+        def popen_stub(cmd, *a, **kw):   # subprocess.run uses Popen too: only the orchestrator is stood in for
+            return Update(cmd) if "pipeline/transportation-update.py" in cmd else real_popen(cmd, *a, **kw)
+
+        _sp.run, _sp.Popen = run_stub, popen_stub
+        try:
+            code = R.run(type("A", (), {"no_ship": False})(), None, False)
+        finally:
+            _sp.run, _sp.Popen = real_run, real_popen
+            for k, v in saved.items():
+                setattr(R, k, v)
+            R.paths.load, R.pipeline_state.record = saved_load, saved_record
+        files, stale = shipped[0] if shipped else (None, None)
+        return code, files, stale, alerts, open(os.path.join(work, "data/stale.json")).read()
+
+
+R.declared_outputs()   # read STEPS from this repo before run() points R.ROOT at a test clone
+code, shipped, stale, alerts, stale_text = _run_with(fresh_code=1)
+assert shipped == ["data/fresh.json"], ("the fresh source's change must ship past a stale one", shipped, alerts)
+assert [t for t, _ in alerts] == ["freshness check failed"] and "mirror:bos" in alerts[0][1], alerts
+assert stale_text == '{"read": "2026-12-06"}', stale_text   # the stale source keeps its last good copy
+assert "mirror:bos" in stale, stale                         # and the PR says which sources stayed behind
+assert code == 1, "a run with a stale source still exits 1"
+n += 5
+code, shipped, stale, alerts, _ = _run_with(fresh_code=0)
+assert shipped == ["data/fresh.json"] and not stale and alerts == [] and code == 0, (code, shipped, stale, alerts)
+n += 1
+code, shipped, stale, alerts, _ = _run_with(fresh_code=1, write_fresh=False)   # stale, and nothing else moved
+assert shipped is None and [t for t, _ in alerts] == ["freshness check failed"] and code == 1, (code, shipped, alerts)
+n += 1
 
 
 # ship() waits before it merges: the merge call comes only after the gate, and a failed gate leaves no merge call.

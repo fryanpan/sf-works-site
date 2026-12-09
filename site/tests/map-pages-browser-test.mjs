@@ -796,7 +796,8 @@ async function comfortScale(browser, prof) {
 }
 
 // A walking story step with a corner (mode "walk", a corner, panel: true, as Part 1's Stockton and Broadway card is)
-// draws the graded intersections at its camera, with the corner's panel beside the map on a wide screen, and a story
+// draws the graded intersections at its camera, with the corner's panel beside the map on a wide screen and across the
+// top on a phone (tests/comfort-story-phone-panel-browser-test.mjs checks the phone's layout), and a story
 // key that says walking with no "%"; a biking step asking for intersections still draws no corners (Bryan,
 // 2026-12-08: corners have no biking score).
 async function comfortStoryFallback(browser, prof) {
@@ -822,8 +823,8 @@ async function comfortStoryFallback(browser, prof) {
   const wide = prof.ctx.viewport.width > 760;
   check(idle, `${prof.label}: a walking corner step draws and says it is idle`);
   check(r.corners > 0 && Math.abs(r.zoom - 17) < 0.5, `${prof.label}: it shows the graded intersections at the step's camera (${r.corners} corners, zoom ${r.zoom.toFixed(1)})`);
-  check(r.spanel === wide, `${prof.label}: the corner's panel shows beside the map ${wide ? "" : "only wider than a phone"}`);
-  if (wide) check(/Grade [A-F]/.test(r.panel) && !/\d%/.test(r.panel), `${prof.label}: the panel prints a grade and no percent (${r.panel.replace(/\s+/g, " ").slice(0, 80)})`);
+  check(r.spanel && r.shown, `${prof.label}: the corner's panel shows ${wide ? "beside the map" : "across the top"}`);
+  check(/Grade [A-F]/.test(r.panel) && !/\d%/.test(r.panel), `${prof.label}: the panel prints a grade and no percent (${r.panel.replace(/\s+/g, " ").slice(0, 80)})`);
   check(/Walking/.test(r.key) && !/%/.test(r.key), `${prof.label}: the story key says walking, with no % (${r.key.slice(0, 40)})`);
   const idle2 = await send({ mode: "bike", lay: "both", t: "am", streets: ["17th St"], camera: { center: [-122.4045, 37.76466], zoom: 17 } });
   const c2 = await page.evaluate(() => { const m = document.getElementById("map").sfGL; return m.sfShown ? m.sfShown("corners") : m.getLayoutProperty("corners", "visibility") !== "none"; });

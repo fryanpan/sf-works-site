@@ -182,6 +182,10 @@ jobs:
         if: matrix.engine == 'chromium'
         run: node tests/comfort-walk-panel-browser-test.mjs
         working-directory: site
+      - name: The comfort story's Stockton and Broadway step shows the corner's details panel at 1366x768 and on a phone, clear of the story's words
+        if: matrix.engine == 'chromium'
+        run: node tests/comfort-story-phone-panel-browser-test.mjs
+        working-directory: site
       - name: The convenience map's clicked block outlines and draws its routes, directly and in the board's sandboxed frame
         if: matrix.engine == 'chromium'
         run: node tests/convenience-route-e2e-test.mjs

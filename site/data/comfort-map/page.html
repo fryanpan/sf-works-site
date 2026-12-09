@@ -255,14 +255,34 @@ details.adv button { font: inherit; font-size: 12px; padding: 3px 8px; border: 1
 html.story .side, html.story .panel, html.story .map-title, html.story .cbar, html.story .maplibregl-ctrl-top-right { display: none !important; }
 html.story .app { display: block; }
 /* A story step with panel: true and a corner (Bryan, 2026-12-07: "I was expecting the full interface with the details
-   panel and street view"): the corner's panel as a right column over the map, which the camera's padding keeps clear;
-   on a phone it stays hidden, so nothing covers the map. */
+   panel and street view"): the corner's panel as a right column over the map, which the camera's padding keeps clear. */
 html.story.spanel .panel { display: block !important; position: fixed; top: 0; right: 0; bottom: 0; width: 340px; z-index: 5; overflow-y: auto;
   background: var(--paper, #fff); border-left: 1px solid var(--rule); box-shadow: -4px 0 16px rgba(0, 0, 0, 0.08); }
 html.story.spanel .panel .dv { display: flex; flex-direction: column; }
 html.story.spanel .panel .dv-head { order: 1; } html.story.spanel .panel .dv-rows { order: 2; } html.story.spanel .panel .dv-img { order: 3; }
 html.story.spanel .panel .back { display: none; }
-@media (max-width: 760px) { html.story.spanel .panel { display: none !important; } }
+/* On a phone (Bryan, 2026-12-09: "No details in mobile view of Stockton and Broadway?") the panel is a sheet across
+   the top, as tall as the room over the story's words leaves once the map keeps a strip for the corner (setViewState
+   sets its height, and the camera's top padding takes it): the corner's name and grade on one row, the street image,
+   then the hardest crossing's reasons, cut with a fade where the sheet ends. The frame takes no taps, so the image's
+   buttons and links, the time chart and the gloss give their room to the reasons, and the key steps aside. */
+@media (max-width: 760px) {
+  html.story.spanel .panel { top: 0; left: 0; right: 0; bottom: auto; width: auto; padding: 8px 12px 0; overflow: hidden; border-left: 0;
+    border-bottom: 1px solid var(--rule); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+  html.story.spanel .panel .dv-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: start; padding: 0; }
+  html.story.spanel .panel .dv-head > * { grid-column: 1; }
+  html.story.spanel .panel .dv-head .big { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+  html.story.spanel .panel .dv-head h3 { margin: 0; }
+  html.story.spanel .panel .dv-head .meta { margin: 0 0 6px; }
+  html.story.spanel .panel .dv-head .gloss, html.story.spanel .panel .dv-head > h2, html.story.spanel .panel .dv-head .tchart { display: none; }
+  html.story.spanel .panel .dv-img { order: 2; padding: 0; border: 0; }
+  html.story.spanel .panel .dv-img > h2, html.story.spanel .panel .dv-img .mly-bs, html.story.spanel .panel .dv-img > .meta { display: none; }
+  html.story.spanel .panel .dv-img .mly-f { aspect-ratio: auto; height: clamp(60px, calc(var(--sheet, 300px) - 64px), 150px); margin: 0 0 6px; }
+  html.story.spanel .panel .dv-rows { order: 3; padding: 0; }
+  html.story.spanel .panel .dv-rows > h2 { margin-top: 2px; }
+  html.story.spanel .skey { display: none; }
+}
 html.story .mapbox, html.story #map { height: 100vh; height: 100dvh; min-height: 0; }
 .skey { position: fixed; z-index: 5; top: 12px; right: 12px; width: 250px; padding: 7px 10px 4px; background: var(--paper);
   border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 2px 14px rgba(20, 30, 40, .16); font-size: 12px; }
@@ -997,10 +1017,19 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       if (x && x.checked !== on) { x.checked = on; toggleCtx(c.id, on); }
     });
     var done = [setTod(st.t || D.meta.period_default)];
-    // panel: true on a story step that picks a corner shows the corner's panel beside the map (html.spanel), wider
-    // than a phone only; the camera's right padding takes its width
-    var spanel = STORY && !!st.panel && st.corner != null && window.innerWidth > 760;
+    // panel: true on a story step that picks a corner shows the corner's panel (html.spanel): beside the map, where the
+    // camera's right padding takes its width, or on a phone across the top, where its top padding takes its height.
+    // The phone's sheet is as tall as the frame less the story's words (the padding's bottom) and a strip of map for the
+    // corner (STORY_MAP_MIN), at most 60% of the frame; a frame too short for both keeps the map alone.
+    var phone = window.innerWidth <= 760, sheet = 0;
+    if (STORY && phone) sheet = Math.min(Math.round(window.innerHeight * 0.6), window.innerHeight - ((o.padding || {}).bottom || 8) - STORY_MAP_MIN);
+    var spanel = STORY && !!st.panel && st.corner != null && (!phone || sheet >= STORY_SHEET_MIN);
     document.documentElement.classList.toggle("spanel", spanel);
+    if (STORY) {
+      var sp = document.getElementById("panel");
+      sp.style.height = spanel && phone ? sheet + "px" : "";
+      sp.style.setProperty("--sheet", spanel && phone ? sheet + "px" : "");   // the street image takes what the name row leaves, to 150 px
+    }
     if (o.padding) {
       done.push(Promise.resolve(setDist(st.d || 0, false)).then(function () {
         // The words' room is the map's own padding, set once and then kept, since MapLibre adds a fit's padding to the
@@ -1013,7 +1042,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
         lastFit = fk;
         var c = coverPad().p, s0 = o.padding, q = map.getPadding(), p = {};
         ["top", "right", "bottom", "left"].forEach(function (k) { p[k] = Math.max(s0[k] || 0, c[k] ? c[k] + 12 : 0); });
-        if (spanel) p.right = Math.max(p.right, document.getElementById("panel").getBoundingClientRect().width + 12);
+        if (spanel && phone) p.top = Math.max(p.top, sheet + 12);
+        else if (spanel) p.right = Math.max(p.right, document.getElementById("panel").getBoundingClientRect().width + 12);
         if (p.top !== q.top || p.right !== q.right || p.bottom !== q.bottom || p.left !== q.left) map.setPadding(p);
         var to = cam && cam.center ? { center: cam.center, zoom: cam.zoom || 16 } : map.cameraForBounds(cam && cam.bounds ? cam.bounds : mapOpts.bounds);
         if (to) map.flyTo({ center: to.center, zoom: to.zoom, duration: dur });
@@ -2035,6 +2065,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // map takes a state from whatever page is its parent and answers to any origin. The messages only set the view and
   // say it has drawn; they carry nothing private.
   var STORY = new URLSearchParams(location.search).has("story"), storyPad = null, storyGo = null;
+  var STORY_MAP_MIN = 110, STORY_SHEET_MIN = 120;   // px: the map a phone's panel step keeps for its corner, and the least sheet worth showing
   var storyReady = new Promise(function (res) { storyGo = res; });
   // Every layer a step may show is loaded before the first step (the context layers and the areas), so a step only
   // fades layers and moves the camera; the map says it is ready once they are in.

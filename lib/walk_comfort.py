@@ -57,7 +57,7 @@ facility's level from SF residents' answers. The map shows either set (?wgrade=r
   walker reaches level k exactly where the utility U = -alpha_k, and there the share at least a little satisfied, the
   share this module grades, is logistic(alpha_ls - alpha_k). That puts the edges at 94.5% (A/B), 76.6% (B/C), 50.0%
   (C/D, the median walker at "a little satisfied" by construction), 25.5% (D/E) and 7.7% (E/F) (jensen_cuts()),
-  which on the HCM scale (score_cuts("recal"), through signal_comfort's conversion) are 0.54, 1.78, 2.67, 3.48 and
+  which on the HCM scale (score_cuts("recal"), through signal_comfort's conversion) are 0.55, 1.79, 2.68, 3.49 and
   4.54. The edges are exact for a crossing Jensen 2012 scores. A signal's share comes from signal_comfort's conversion,
   whose spread is one Jensen level per HCM point (B = 1.33, the mean gap of these same intercepts) and whose level is
   anchored to CPBS's US walkers (66% comfortable at a PLTS 2 crossing; signal_comfort.py docstring, 2): reading
@@ -69,9 +69,9 @@ facility's level from SF residents' answers. The map shows either set (?wgrade=r
   the score is the grade the average walker would give; the HCM 7th edition's one-point signal bands (1.50 to 5.50,
   TxDOT TSP manual Table 14-3, cited above) round it to the nearest letter [inference — mine; the HCM 2010 grades'
   1 to 6 numbering is not printed in Huff and Liggett]. Those bands and the recalibrated edges agree to 0.04 points at
-  3.48 vs 3.50 and 4.54 vs 4.50, but there they are one letter apart (C/D against D/E, D/E against E/F); the
-  recalibrated A/B edge (0.54) is a point under the HCM 7th's (1.50), and its B/C (1.78) sits near the HCM 7th's A/B.
-  So a signal score between 2.67 and 3.50 is C to the average US walker of Petritsch's sample and D to Jensen's median
+  3.49 vs 3.50 and 4.54 vs 4.50, but there they are one letter apart (C/D against D/E, D/E against E/F); the
+  recalibrated A/B edge (0.55) is a point under the HCM 7th's (1.50), and its B/C (1.79) sits near the HCM 7th's A/B.
+  So a signal score between 2.68 and 3.50 is C to the average US walker of Petritsch's sample and D to Jensen's median
   Dane on our conversion. The two sources
   disagree by about one letter; the recalibrated set follows Jensen's, because his is the one that publishes the split
   of ratings a share cutoff needs (the HCM publishes only the mean; signal_comfort.py docstring, 2).
@@ -107,8 +107,9 @@ import signal_comfort as SIGNAL  # noqa: E402
 GRADES = ["A", "B", "C", "D", "E", "F"]
 # The share at or above which a crossing takes A, B, C, D and E; under the last is F. The HCM 2010 pedestrian LOS
 # score thresholds (HCM 2010 Exhibit 18-4: A <= 2.00, B to 2.75, C to 3.50, D to 4.25, E to 5.00, F above; docstring,
-# GRADES) read through signal_comfort.share_from_score(); lib/tests/test_walk_comfort.py holds them to signal_cuts().
-WALK_GRADE_CUTS = [0.710, 0.474, 0.249, 0.109, 0.043]
+# GRADES) read through signal_comfort.share_from_score() at full precision, so a signal score exactly on a threshold
+# takes the better grade (lib/tests/test_comfort_convenience_waits.py).
+WALK_GRADE_CUTS = [SIGNAL.share_from_score(top) for top, _g in SIGNAL.GRADES]
 # The legend's plain-words gloss of each grade.
 GRADE_GLOSS = ["Calmest to cross", "Calm", "Fair", "Stressful for some", "Stressful for most", "Hardest to cross"]
 
@@ -329,6 +330,11 @@ class WalkCorners(comfort.ComfortNetwork):
         return ped_crossing(v, "sidewalk", CROSSWALK_DEFAULT, self.level)
 
     def crossing_model(self, j, p, g):
+        """_crossing_model() with "wait_s", the walker's wait at the corner from lib/corner_waits.py
+        (signal_comfort.walker_wait_s()), the wait the convenience map charges for the same crossing."""
+        return dict(self._crossing_model(j, p, g), wait_s=SIGNAL.walker_wait_s(self, p, g))
+
+    def _crossing_model(self, j, p, g):
         """One walking crossing of street group g at corner p, arriving on block j, before the control rules of
         crossing_today(): {"control" "signal", "stop" or "none", "share", "hcm_wait_s", ...}. At a signal,
         lib/signal_comfort.py's score; a stopped street (every approach of g here faces a stop sign or leaves the

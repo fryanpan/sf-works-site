@@ -117,7 +117,8 @@ class Terms(unittest.TestCase):
         self.assertAlmostEqual(p["base"][1], S.HCM_CONST)
         self.assertAlmostEqual(p["lanes"][1], S.HCM_W_COEF * 4 ** S.HCM_W_EXP, places=3)
         self.assertEqual(p["lanes"][2], 4)
-        self.assertAlmostEqual(p["wait"][1], S.HCM_D_COEF * math.log(S.ped_delay()), places=3)
+        # the wait is lib/corner_waits.py's, the one the convenience map charges (test_comfort_convenience_waits.py)
+        self.assertAlmostEqual(p["wait"][1], S.HCM_D_COEF * math.log(c["wait_s"]), places=3)
         self.assertGreaterEqual(p["older"][1], 0)
 
     def test_all_way_takes_the_better(self):

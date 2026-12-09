@@ -60,7 +60,7 @@ jobs:
       - name: Python tests (lib/tests, the crash fix map's and the convenience map's; test_comfort waits on data fixes)
         run: |
           set -e
-          for t in lib/tests/test_walk_sides.py lib/tests/test_corner_waits.py lib/tests/test_all_ages.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py lib/tests/test_walk_comfort.py \
+          for t in lib/tests/test_walk_sides.py lib/tests/test_corner_waits.py lib/tests/test_comfort_convenience_waits.py lib/tests/test_all_ages.py lib/tests/test_fix_scope.py lib/tests/test_fix_slugs.py lib/tests/test_hin_areas.py lib/tests/test_signal_comfort.py lib/tests/test_walk_comfort.py \
                    lib/tests/test_stop_match.py lib/tests/test_street_roles_calm.py lib/tests/test_volume_refit.py \
                    lib/tests/test_car_free_lanes.py lib/tests/test_champ_speeds.py lib/tests/test_period_factors.py lib/tests/test_period_labels.py lib/tests/test_area_kpis.py analysis/crash-profiles/tests/test_signal_corners.py \
                    analysis/crash-profiles/tests/test_market_street_result.py tools/travel/tests/test_convenience_map.py tools/travel/tests/test_bike_route_most_comfortable.py tools/travel/tests/test_convenience_corpus.py tools/travel/tests/test_comfort_map_injuries.py tools/travel/tests/test_comfort_bike_cap.py \

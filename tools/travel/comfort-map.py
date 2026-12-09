@@ -783,7 +783,7 @@ def commit():
     def git(*a):
         return subprocess.run(["git", "-C", str(ROOT)] + list(a), capture_output=True, text=True).stdout.strip()
     dirty = git("status", "--porcelain", "--", "lib/comfort.py", "lib/calm.py", "lib/walk_comfort.py", "lib/signal_comfort.py",
-                "tools/travel/residents-travel.py")
+                "lib/corner_waits.py", "tools/travel/residents-travel.py")
     return "%s %s%s" % (git("rev-parse", "--abbrev-ref", "HEAD"), git("rev-parse", "--short", "HEAD"), " (uncommitted changes)" if dirty else "")
 
 

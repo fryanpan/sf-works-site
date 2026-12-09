@@ -60,9 +60,17 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
             red are none. We treat the sign as covering every approach at all hours: the inventory places each sign
             at the intersection's cnn, and its corner_side_facing ("SOUTH EAST CORNER, EASTBOUND TRAFFIC") and a few
             legends ("7AM-7PM EVERYDAY") would allow an approach and hours rule we haven't built [inference — mine].
-     dp,d   SF timing cards are by records request only, so C = CYCLE_S (60 s) and gwalk = WALK_S + 4 s (HCM's
-            effective walk time) [model knowledge — verify]. Huff and Liggett p. 21: delay from 10 to 90 s moves the
-            score by under an eighth of a grade.
+     dp,d   the walker's mean wait from lib/corner_waits.py, the rule the convenience map times walks with
+            (walker_wait_s(): the same corner_waits.Corners object tools/travel/convenience-map.py's
+            crossing_delays() reads), so both maps give the same wait at the same corner. SF timing cards are by
+            records request only, so C is the mean of Bryan's six timed crossings (65.7 s), each phase is SFMTA's
+            minimum for the street crossed, and a walker starts only in the WALK interval, at least 4 s ("WALK
+            interval / 4 second minimum", SFMTA, https://www.sfmta.com/media/13312/download [primary — read
+            2026-12-08]), gwalk the WALK interval plus 4 s (the HCM's effective walk time [model knowledge —
+            verify]); corner_waits.py's docstring has each source. The form (C − gwalk)^2 / 2C is the HCM's own. The
+            CPBS cells of the fit (2) take the same rule for a street of the cell's lanes x 11 ft + 16 ft crossed at a
+            corner with a two-lane, 38 ft street (street_wait_s()). Huff and Liggett p. 21: delay from 10 to 90 s
+            moves the score by under an eighth of a grade.
 
 2. GRADE TO SHARE [inference — mine]. The HCM score is a mean rating on six grades, not a share, and no source
    publishes the spread of ratings around it. We use a cumulative logit, the form Jensen's models take: share
@@ -76,19 +84,20 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    [primary — read 2026-11-30]. To place PLTS 2 on the HCM scale we score every no-treatment signal cell of CPBS's
    crossing table (Swift, Schneider, Nelson 2024, Tables 8 to 10, pp. 22-23, https://rosap.ntl.bts.gov/view/dot/77204
    [primary — read 2026-11-30]) with the inputs in CPBS_* and fit a line of score on level. A puts the line's PLTS 2
-   score, 2.17, at 66%. fit_conversion() recomputes A and B and the tests hold the stored values to it.
-   THE CHECK AND ITS LIMITS. The same line puts PLTS 1, 3 and 4 at 1.82, 2.53 and 2.89, which the curve turns into
-   about 75%, 55% and 43%: falling with stress, and under half at PLTS 4, which CPBS calls "uncomfortable for most
+   score, 2.18, at 66%. fit_conversion() recomputes A and B and the tests hold the stored values to it.
+   THE CHECK AND ITS LIMITS. The same line puts PLTS 1, 3 and 4 at 1.82, 2.54 and 2.90, which the curve turns into
+   about 76%, 55% and 43%: falling with stress, and under half at PLTS 4, which CPBS calls "uncomfortable for most
    users". C.L14 itself was an uncontrolled crossing, the only distribution CPBS publishes. CPBS's own cut points are
    2.53 logits apart on four levels, so their span spread over a six-level scale's four gaps is about 1.27, and a grade of the HCM's is 0.75 points wide, not 1, which
    would make B 1.78; Jensen's segment model gives 1.28. fit_band() refits with each, and with the anchor at the
-   lowest and highest PLTS 2 cell (1.98 and 2.56) and at C.L14 itself scored as if signalized (1.93). CPBS's table steps by only 0.36 HCM points per level, so a curve
+   lowest and highest PLTS 2 cell (1.98 and 2.57) and at C.L14 itself scored as if signalized (1.94). CPBS's table steps by only 0.36 HCM points per level, so a curve
    fitted to the table's levels alone would be five times steeper (B about 7) and send every crossing of a big street
    to zero; we don't use it, because the HCM's grades are fitted to ratings and the table's levels are not.
 
-3. SENIORS' WALK TIME [inference — mine]. A signal gives WALK_S seconds of walk (MUTCD 2009 Section 4E.06, at least
-   7 s [model knowledge — verify]) and clearance at SFMTA's 3.0 ft/s (prior-work notes, SFMTA Vision Zero Signal
-   Retiming). A walker who starts at the walk can't finish when their speed is under W / (WALK_S + W / 3.0). Older
+3. SENIORS' WALK TIME [inference — mine]. A signal gives SFMTA's minimum crossing time for the width: a WALK interval
+   of at least 4 s and clearance at 3.0 ft/s, the total at least W / 2.5 ft/s (corner_waits.crossing_s(), SFMTA,
+   https://www.sfmta.com/media/13312/download [primary — read 2026-12-08]). A walker who starts at the walk can't
+   finish when their speed is under W / crossing_s(W). Older
    walkers' speeds are normal, fitted per sex to Asher et al., Age and Ageing (2012): mean 0.9 m/s for men and
    0.8 m/s for women aged 65 and over, and 76% of men and 85% of women under 1.2 m/s
    (https://www.sciencedaily.com/releases/2012/06/120614082712.htm [primary — read 2026-11-30]), mixed by SF's
@@ -134,7 +143,7 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    street's pair counted once), gives
    the same per-lane flow as one direction on its own lanes. Turns aren't split out: they're in the approach flow.
    GRADE TO SHARE [inference — mine]: as walking (2), logistic(A − B x score). HCM 2010 puts both modes on the same
-   A to F bands, so the walking anchor carries over: the score CPBS's PLTS 2 sits at, 2.17, is 66% comfortable. B is
+   A to F bands, so the walking anchor carries over: the score CPBS's PLTS 2 sits at, 2.18, is 66% comfortable. B is
    Jensen's bicycle crossing model's cut-point spacing, 1.40 a level (comfort.XBIKE_ALPHA). bike_fit_band() refits
    with walking's B, a grade as a level, and the anchor at the lowest and highest PLTS 2 cell.
 
@@ -144,7 +153,8 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    in 1 (score(net, j, p, g, all_way=True), called by comfort.py's simplified corners, which then takes the higher of
    this and the same crossing's Jensen 2012 share with no control, so a stop sign never scores below no stop sign). Two inputs exist only at a
    signal and take their neutral values: the walker's wait for the walk (dp,d) is 0, so Fdelay is 0, since a stop
-   sign has no cycle; and the seniors' term (3) is off, since there is no walk and clearance time to finish in. Right
+   sign has no cycle (the crossing still carries corner_waits' wait as wait_s, 5 s where the crossed street is busy,
+   the wait the convenience map charges there, but it doesn't enter the score); and the seniors' term (3) is off, since there is no walk and clearance time to finish in. Right
    turns and permissive lefts keep the estimate in 1 (TURN_SHARE, ROR_SHARE), read at a stop sign as the cars turning
    across the crosswalk after their stop [inference — mine]. A fix state's no-turn-on-red, protected left and
    exclusive pedestrian phase are signal treatments and don't apply. The HCM score has no marking term, so a marked
@@ -154,6 +164,11 @@ import collections
 import json
 import math
 import os
+import sys
+
+if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import corner_waits as CW  # noqa: E402  the one wait rule (docstring, 1, dp,d): cycle, WALK interval, start rule
 
 # ---- HCM 2010 p. 18-69 (Huff and Liggett 2014, pp. 14-15, and Fournier ped.I_int()). ----
 HCM_CONST = 0.5997
@@ -168,10 +183,7 @@ GRADES = [(2.00, "A"), (2.75, "B"), (3.50, "C"), (4.25, "D"), (5.00, "E")]
 # ---- Inputs SF's open data lacks (docstring, 1 and 3). ----
 TURN_SHARE = 0.10     # HCM default turn percentage [model knowledge — verify]
 ROR_SHARE = 0.5       # right turners who turn on red [inference — mine]
-CYCLE_S = 60.0        # default cycle length [model knowledge — verify]
-WALK_S = 7.0          # MUTCD 2009 4E.06 minimum walk interval [model knowledge — verify]
-EFFECTIVE_WALK_EXTRA_S = 4.0   # HCM: effective walk time = walk + 4 s [model knowledge — verify]
-CLEAR_FPS = 3.0       # SFMTA clearance walking speed (prior-work notes)
+# The cycle, the WALK interval, the clearance and the walker's start rule are lib/corner_waits.py's, never copied here.
 
 # ---- Seniors (docstring, 3). ----
 M_TO_FT = 1 / 0.3048
@@ -203,8 +215,8 @@ JENSEN_XPED_SPACING = (3.4307 - -1.8957) / 4   # comfort.XPED_ALPHA, mean gap be
 JENSEN_SEG_SPACING = (2.2543 - -2.8526) / 4     # comfort.PED_ALPHA: 1.28
 GRADE_WIDTH = 0.75                               # HCM grades B to E are 0.75 points wide
 
-# Fitted by fit_conversion() (2026-11-30). Share comfortable = logistic(SHARE_A - SHARE_B * score).
-FIT = {"B": 1.332, "hcm_per_level": 0.357, "score_at_plts2": 2.173, "A": 3.557}
+# Fitted by fit_conversion() (2026-11-30; refitted 2026-12-08 on corner_waits' signal wait). Share comfortable = logistic(SHARE_A - SHARE_B * score).
+FIT = {"B": 1.332, "hcm_per_level": 0.359, "score_at_plts2": 2.183, "A": 3.57}
 SHARE_A, SHARE_B = FIT["A"], FIT["B"]
 
 
@@ -216,10 +228,25 @@ def logit(p):
     return math.log(p / (1.0 - p))
 
 
-def ped_delay(cycle_s=CYCLE_S, walk_s=WALK_S):
-    """HCM pedestrian delay, seconds: (C − gwalk)^2 / 2C with gwalk = walk + 4 s."""
-    g = min(cycle_s, walk_s + EFFECTIVE_WALK_EXTRA_S)
-    return (cycle_s - g) ** 2 / (2.0 * cycle_s)
+def walker_wait_s(net, p, g):
+    """The walker's mean wait crossing street group g at corner p, seconds: lib/corner_waits.py's Corners on net's
+    blocks and controls, the same object tools/travel/convenience-map.py's crossing_delays() times walks with
+    (corner_waits_on()), so comfort and convenience give the same wait at the same corner (docstring, 1, dp,d). At a
+    signal it is the HCM's dp,d; at a stop corner 5 s where the crossed street is busy; else 0."""
+    cw = getattr(net, "_corners", None)
+    if cw is None or cw.mot.__self__ is not net or cw.signal is not net.signal or cw.stopped is not net.stopped:
+        cw = net._corners = CW.Corners(net.B, net.signal, net.stopped, net.mot, net.pairs, net.one_way)
+    return cw.walk_s(p, sorted({net.B["name"][k] for k in g}))
+
+
+OTHER_FT = CW.LANE_FT * 2 + CW.PARK_FT   # 38 ft: a two-lane street, the walked street where no corner is given
+
+
+def street_wait_s(width_ft, other_ft=OTHER_FT):
+    """corner_waits' walker wait crossing a street width_ft wide at a signal whose other street is other_ft wide (the
+    wider of the two is the major street): for the CPBS fit's cells and crossing() with no corner (docstring, 1)."""
+    w, o = float(width_ft), float(other_ft)
+    return CW.signal_wait_s("walk", w < o, max(w, o), min(w, o))
 
 
 def turning_vph(major_vph, minor_vph, ror_share=ROR_SHARE, left_share=1.0):
@@ -284,9 +311,10 @@ SPEED_PARAMS = {k: normal_params(*v) for k, v in ASHER.items()}
 SEX_WEIGHT = {"men": SENIOR_MEN / (SENIOR_MEN + SENIOR_WOMEN), "women": SENIOR_WOMEN / (SENIOR_MEN + SENIOR_WOMEN)}
 
 
-def senior_cant_finish(width_ft, walk_s=WALK_S, clear_fps=CLEAR_FPS):
-    """Share of walkers 65 and over too slow to cross width_ft in the walk plus clearance time, starting at the walk."""
-    need_fps = width_ft / (walk_s + width_ft / clear_fps)
+def senior_cant_finish(width_ft):
+    """Share of walkers 65 and over too slow to cross width_ft in SFMTA's minimum WALK interval plus clearance for that
+    width (corner_waits.crossing_s()), starting at the walk."""
+    need_fps = width_ft / CW.crossing_s(width_ft)
     v = need_fps / M_TO_FT   # m/s
     return sum(SEX_WEIGHT[sex] * _ncdf((v - mu) / sd) for sex, (mu, sd) in SPEED_PARAMS.items())
 
@@ -296,12 +324,16 @@ def senior_factor(width_ft):
     return 1.0 - SENIOR_SHARE * senior_cant_finish(width_ft)
 
 
-def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, cycle_s=CYCLE_S, ror_share=ROR_SHARE, left_share=1.0,
+def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, delay_s=None, ror_share=ROR_SHARE, left_share=1.0,
              all_way=False):
     """Everything about one signalized crossing: HCM terms, grade, HCM share, seniors' term and the share
-    comfortable. all_way: the same crossing at an all-way stop (docstring, 6): no signal wait and no seniors' term."""
+    comfortable. delay_s: the walker's wait (walker_wait_s() at a corner of the network; None, street_wait_s() for a
+    street width_ft wide). all_way: the same crossing at an all-way stop (docstring, 6): no signal wait in the HCM
+    score and no seniors' term."""
+    if delay_s is None:
+        delay_s = street_wait_s(width_ft)
     t = hcm_terms(lanes, major_vph, s85_mph, turning_vph(major_vph, minor_vph, ror_share, left_share),
-                  0.0 if all_way else ped_delay(cycle_s))
+                  0.0 if all_way else delay_s)
     s = share_from_score(t["score"])
     cant = 0.0 if all_way else senior_cant_finish(width_ft)
     f = 1.0 - SENIOR_SHARE * cant
@@ -422,9 +454,10 @@ def score(net, j, p, g, all_way=False):
     excl = not all_way and p in getattr(net, "excl_ped", ())
     ntor = excl or (not all_way and p in getattr(net, "ntor", ()))
     no_left = excl or (not all_way and p in getattr(net, "prot_left", ()))
-    out = crossing(lanes, v, speed, net.mot(j), w, ror_share=0.0 if ntor else ROR_SHARE,
+    wait = walker_wait_s(net, p, g)
+    out = crossing(lanes, v, speed, net.mot(j), w, delay_s=wait, ror_share=0.0 if ntor else ROR_SHARE,
                    left_share=0.0 if no_left else 1.0, all_way=all_way)
-    out.update(no_turn_on_red=ntor,lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
+    out.update(wait_s=wait, no_turn_on_red=ntor, lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
                s85_src="count" if all(src == "count" for _, src in sp) else "limit", width_src=width_src)
     return out
 
@@ -436,7 +469,7 @@ def cpbs_cell_scores():
     for (band, lanes), plts in sorted(CPBS_TABLE.items()):
         v = CPBS_AADT[band][lanes] * CPBS_K
         s85 = CPBS_LIMIT[lanes] + 5
-        t = hcm_terms(lanes, v, s85, turning_vph(v, CPBS_MINOR_VPH), ped_delay())
+        t = hcm_terms(lanes, v, s85, turning_vph(v, CPBS_MINOR_VPH), street_wait_s(CW.LANE_FT * lanes + CW.PARK_FT))
         out.append((plts, t["score"]))
     return out
 
@@ -474,7 +507,7 @@ def fit_conversion(b=None, anchor=None):
 def cl14_score():
     """CPBS's baseline crossing C.L14 scored as if signalized: 2 lanes, 6 vehicles a minute (360 an hour), 30 mph
     posted (S85 35), the walked street at CPBS_MINOR_VPH (CPBS 2025, Tables 1 and 2)."""
-    return hcm_terms(2, 360, 35, turning_vph(360, CPBS_MINOR_VPH), ped_delay())["score"]
+    return hcm_terms(2, 360, 35, turning_vph(360, CPBS_MINOR_VPH), street_wait_s(OTHER_FT))["score"]
 
 
 def fit_band():
@@ -529,7 +562,7 @@ def bike_fit(b=JENSEN_XBIKE_SPACING, anchor=None):
     return {"B": round(b, 3), "A": round(a, 3), "score_at_plts2": round(s2, 3)}
 
 
-BIKE_FIT = {"B": 1.397, "A": 3.698, "score_at_plts2": 2.173}
+BIKE_FIT = {"B": 1.397, "A": 3.712, "score_at_plts2": 2.183}
 
 
 def bike_share_from_score(score, a=None, b=None):

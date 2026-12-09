@@ -4,7 +4,9 @@ Bryan, 2026-12-08 (sf-works docs/decisions/street-safety.md, "Drop intersection 
 wait time only"): "The only thing we can use from intersections is to simulate accurately how long people biking and
 walking wait at each intersection that has a signal, or a stop sign where there's enough traffic." A corner sets no
 comfort share; it only adds time. tools/travel/convenience-map.py's crossing_delays() reads this module for both of its
-graphs (walk and bike), so the two layers share the rule.
+graphs (walk and bike), so the two layers share the rule. The Comfort Map's walking grade reads the same Corners
+object for each crossing's wait and feeds it to the HCM delay term at a signal, so comfort and convenience give the
+same wait at the same corner (lib/tests/test_comfort_convenience_waits.py).
 
 SIGNAL  Walkers and riders go on the parallel phase, so crossing a street means waiting for the other street's phase.
   The wait for a random arrival is d = (C - g)^2 / (2 C), with C the cycle and g the time in it one may start: for a
@@ -208,6 +210,87 @@ def street_width_ft(legs, width_of, pairs=None):
         done.update(arm)
         arms.append(max(width_of(x) for x in arm))
     return max(arms) if arms else 0.0
+
+
+class Corners:
+    """The wait rule on one network's corners, the object both layers read: tools/travel/convenience-map.py's
+    crossing_delays() for every walk and ride, and the Comfort Map's walking grade for each crossing it grades (its
+    signal model's walker wait), so the two give the same wait at the same corner
+    (lib/tests/test_comfort_convenience_waits.py).
+    blocks: streets.json block columns ("a", "b", "name", "cnn", "lanes", and "cls" where there is one). signal: the
+    signal corners. stopped: {(block, corner)} where the block's approach faces a stop sign. mot(block): two-way
+    vehicles an hour. pairs: {block: other carriageway} on divided streets. one_way(block). ft: {cnn: feet}, the curb
+    widths (default widths())."""
+
+    def __init__(self, blocks, signal, stopped, mot, pairs=None, one_way=None, ft=None):
+        self.B, self.signal, self.stopped, self.mot = blocks, signal, stopped, mot
+        self.pairs = pairs or {}
+        self.one_way = one_way or (lambda k: False)
+        self.ft = ft
+        self.at = {}
+        for i in range(len(blocks["name"])):
+            self.at.setdefault(blocks["a"][i], []).append(i)
+            self.at.setdefault(blocks["b"][i], []).append(i)
+        self._ft, self._timing = {}, {}
+
+    def width(self, k):
+        """Block k's curb-to-curb feet (block_width_ft())."""
+        if k not in self._ft:
+            self._ft[k] = block_width_ft(self.B["cnn"][k], self.B["lanes"][k], self.one_way(k), ft=self.ft,
+                                         divided=k in self.pairs)[0]
+        return self._ft[k]
+
+    def timing(self, p):
+        """(major street's name, its width, the widest minor street's width or 0) at signal p: the major street is
+        the widest (ties: the higher centerline class, then the busier)."""
+        if p not in self._timing:
+            legs = self.at.get(p) or []
+            cls = self.B.get("cls")
+            names = self.B["name"]
+            rank = {}
+            for nm in sorted({names[k] for k in legs}):
+                ks = [k for k in legs if names[k] == nm]
+                rank[nm] = (street_width_ft(ks, self.width, self.pairs), -min(cls[k] for k in ks) if cls else 0,
+                            max(self.mot(k) for k in ks))
+            major = max(sorted(rank), key=lambda nm: rank[nm])
+            self._timing[p] = (major, rank[major][0],
+                               max([r[0] for nm, r in rank.items() if nm != major], default=0.0))
+        return self._timing[p]
+
+    def street_vph(self, p, keep):
+        """The busiest leg at corner p among those keep(leg) picks, vehicles an hour (0 with none)."""
+        return max([self.mot(k) for k in self.at.get(p) or [] if keep(k)], default=0.0)
+
+    def control(self, p):
+        """"signal", "stop" (some approach at p faces a stop sign) or "none"."""
+        if p in self.signal:
+            return "signal"
+        if any((x, p) in self.stopped for x in self.at.get(p) or []):
+            return "stop"
+        return "none"
+
+    def walk_s(self, p, names):
+        """A walker's wait at corner p crossing the streets named in names: at a signal the longest of their waits
+        (crossing the major street is travelling along a minor one, on its WALK interval), at a stop corner 5 s for
+        each street crossed that carries STOP_MIN_VPH or more, else 0."""
+        ctl = self.control(p)
+        if not names or ctl == "none":
+            return 0.0
+        if ctl == "signal":
+            major, wmaj, wmin = self.timing(p)
+            return max(signal_wait_s("walk", nm != major, wmaj, wmin) for nm in names)
+        return sum(stop_wait_s(self.street_vph(p, lambda x, nm=nm: self.B["name"][x] == nm)) for nm in names)
+
+    def bike_s(self, p, i):
+        """A rider's wait coming into corner p on block i: at a signal the wait for its own street's green, at a stop
+        where its approach is stopped and the busiest other street carries STOP_MIN_VPH or more, else 0."""
+        along = self.B["name"][i]
+        if p in self.signal:
+            major, wmaj, wmin = self.timing(p)
+            return signal_wait_s("bike", along == major, wmaj, wmin)
+        if (i, p) in self.stopped:
+            return stop_wait_s(self.street_vph(p, lambda x: self.B["name"][x] != along))
+        return 0.0
 
 
 def params():

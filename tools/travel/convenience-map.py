@@ -540,47 +540,9 @@ def crossing_delays(net, S, cnet, mode):
     street it must get across. Without sides (a test graph) the crossed street is guessed from the names: straight on
     crosses the side street, a turn crosses its own street."""
     import numpy as np
-    from lib import corner_waits as CW
     B = S["blocks"]
-    at = collections.defaultdict(list)
-    for i in range(len(B["name"])):
-        at[B["a"][i]].append(i)
-        at[B["b"][i]].append(i)
-    pairs = getattr(cnet, "pairs", None) or {}
-    one_way = getattr(cnet, "one_way", lambda k: False)
-    cls = B.get("cls")
-    block_ft, timing = {}, {}
-
-    def width(k):
-        if k not in block_ft:
-            block_ft[k] = CW.block_width_ft(B["cnn"][k], B["lanes"][k], one_way(k), divided=k in pairs)[0]
-        return block_ft[k]
-
-    def corner(p):
-        """(major street's name, its width, the widest minor street's width or 0) at signal p: the major street is
-        the widest (ties: the higher class, then the busier)."""
-        if p not in timing:
-            legs = at.get(p) or []
-            rank = {}
-            for nm in sorted({B["name"][k] for k in legs}):
-                ks = [k for k in legs if B["name"][k] == nm]
-                rank[nm] = (CW.street_width_ft(ks, width, pairs), -min(cls[k] for k in ks) if cls else 0,
-                            max(cnet.mot(k) for k in ks))
-            major = max(sorted(rank), key=lambda nm: rank[nm])
-            timing[p] = (major, rank[major][0], max([r[0] for nm, r in rank.items() if nm != major], default=0.0))
-        return timing[p]
-
-    def signal_wait(mode, p, along=None, crossing=()):
-        """The wait at signal p travelling along the street along, or crossing the streets crossing (the longest
-        wait of them): crossing the major street is travelling along a minor one."""
-        major, wmaj, wmin = corner(p)
-        if along is not None:
-            return CW.signal_wait_s(mode, along == major, wmaj, wmin)
-        return max(CW.signal_wait_s(mode, nm != major, wmaj, wmin) for nm in crossing)
-
-    def street_vph(p, keep):
-        """The busiest leg at corner p among those keep(leg) picks, vehicles an hour (0 with none)."""
-        return max([cnet.mot(k) for k in at.get(p) or [] if keep(k)], default=0.0)
+    cw = corner_waits_on(S, cnet)
+    at = cw.at
     RT = paths.load("residents-travel.py", "residents_travel") if net.sides else None
     out = np.zeros(len(net.src))
     for e in np.nonzero(net.src >= net.nn)[0].tolist():
@@ -589,11 +551,7 @@ def crossing_delays(net, S, cnet, mode):
         i, sd = net.block_of(v)
         k, td = net.block_of(w)
         if mode == "bike":
-            along = B["name"][i]
-            if p in cnet.signal:
-                out[e] = signal_wait("bike", p, along=along)
-            elif (i, p) in cnet.stopped:
-                out[e] = CW.stop_wait_s(street_vph(p, lambda x: B["name"][x] != along))
+            out[e] = cw.bike_s(p, i)
             continue
         if net.sides:
             legs = RT.crossed_legs(net.corner_legs[p], net.wedge[(i, p, sd)], net.wedge[(k, p, td)])
@@ -602,13 +560,17 @@ def crossing_delays(net, S, cnet, mode):
             straight = B["name"][k] == B["name"][i]
             names = sorted({B["name"][x] for x in at.get(p) or [] if B["name"][x] != B["name"][i]}) if straight \
                 else [B["name"][i]]
-        if not names:
-            continue   # a walk round its own corner crosses nothing
-        if p in cnet.signal:
-            out[e] = signal_wait("walk", p, crossing=names)
-        elif any((x, p) in cnet.stopped for x in at.get(p) or []):
-            out[e] = sum(CW.stop_wait_s(street_vph(p, lambda x, nm=nm: B["name"][x] == nm)) for nm in names)
+        out[e] = cw.walk_s(p, names)   # a walk round its own corner crosses nothing: no names, no wait
     return out
+
+
+def corner_waits_on(S, cnet):
+    """lib/corner_waits.py's Corners on S's blocks with cnet's controls, traffic, divided pairs and one-way blocks:
+    the corner rule crossing_delays() reads, and the one the Comfort Map's walking grade reads for the same corner
+    (lib/tests/test_comfort_convenience_waits.py)."""
+    from lib import corner_waits as CW
+    return CW.Corners(S["blocks"], cnet.signal, cnet.stopped, cnet.mot, getattr(cnet, "pairs", None) or {},
+                      getattr(cnet, "one_way", None))
 
 
 def with_waits(net, S, cnet, mode):

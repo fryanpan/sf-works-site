@@ -87,11 +87,11 @@ for (const t of read("blocks.json").tiles) {
           `corner ${node}: a ${f.corner_control} crossing's grade is the HCM band of ${terms.score}${terms.wait_grade == null ? "" : " or its wait's grade"}`);
       }
       const keys = terms.pts.map((q) => q[0]);
-      // only a street whose cars don't stop has a wait for a gap: an uncontrolled crossing, graded on it too, and a
-      // flashing beacon's, which keeps its score only. Crossing the stopped street of a two-way stop ("side_stop")
+      // only a street whose cars don't stop has a wait for a gap, and is graded on it too: an uncontrolled crossing and
+      // a flashing beacon's. Crossing the stopped street of a two-way stop ("side_stop")
       // has no wait, as at an all-way stop (Fable review of t-nmBcy8NB7Iyo, 2026-12-09)
       const gapCtl = f.corner_control === "uncontrolled" || f.corner_control === "beacon";
-      assert.equal(terms.wait_grade != null, f.corner_control === "uncontrolled", `corner ${node}: only an uncontrolled crossing has a wait grade (${f.corner_control})`);
+      assert.equal(terms.wait_grade != null, gapCtl, `corner ${node}: only a crossing that waits for a gap has a wait grade (${f.corner_control})`);
       if (terms.wait_grade != null) { nW[f.corner_control] = (nW[f.corner_control] || 0) + 1; if (terms.wait_grade > hcm(terms.score)) nWait++; }
       assert.ok(keys.includes(gapCtl ? "gap" : "wait"), `corner ${node}: a ${f.corner_control} crossing's delay is ${gapCtl ? "the wait for a gap" : "the signal or stop wait"}`);
       if (f.corner_control === "side_stop" || f.corner_control === "all_way") {
@@ -152,7 +152,8 @@ console.log(`ok   ${nShare} signal crossings show their 65+ share on the Older r
 nSig.sort((a, b) => a - b);
 assert.ok(nSig[Math.floor(nSig.length / 2)] < 0.15, `the median signal's seniors' points stay under a fifth of a grade (${nSig[Math.floor(nSig.length / 2)]})`);
 // the wait grade reaches the data and sets some letters (Bryan, 2026-12-09, "Add HCM wait grade")
-assert.ok(nW.uncontrolled > 0 && nWait > 0 && !nW.side_stop && !nW.beacon, `wait grades: ${JSON.stringify(nW)}, ${nWait} set the letter`);
+// a flashing beacon's crossing takes one too, now that the wait counts drivers yielding (Bryan, 2026-12-09)
+assert.ok(nW.uncontrolled > 0 && nW.beacon > 0 && nWait > 0 && !nW.side_stop, `wait grades: ${JSON.stringify(nW)}, ${nWait} set the letter`);
 assert.ok(n.beacon > 0, `crossings at flashing beacons: ${n.beacon}`);
 console.log(`ok   ${nWait} crossings take their grade from the wait for a gap`);
 console.log(`ok   every crossing on the HCM bands: ${JSON.stringify(n)}; A's ${JSON.stringify(nA)}`);

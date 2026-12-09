@@ -30,6 +30,96 @@ def median_level(u, level_keys=("vs", "ms", "ls", "ld", "md")):
     return 5
 
 
+def fournier_dp(vph, tc, n_th, my):
+    """HCM 2010 Chapter 19's pedestrian delay with drivers yielding, transliterated line for line from Fournier's
+    complete-streets-los R/pedestrians.R ped.d_twsc() (one walker at a time, so t_cg = t_c), its one- to three-lane
+    P(Yi) branches as printed: an implementation apart from lib/signal_comfort.yield_delay_s() to check it against."""
+    import math
+    v = vph / 3600.0
+    pb = 1 - math.exp(-tc * v / n_th)
+    pd = 1 - (1 - pb) ** n_th
+    dg = (1 / v) * (math.exp(v * tc) - v * tc - 1)
+    dgd = dg / pd
+    h = ((1 / v) - (tc + (1 / v)) * math.exp(-v * tc)) / (1 - math.exp(-v * tc))
+    n = round(1 / math.exp(-v * tc))
+    s = t1 = t2 = 0.0
+    for i in range(1, n + 1):
+        if n_th == 1:
+            py = pd * my * (1 - my) ** (i - 1)
+        elif n_th == 2:
+            py = (pd - s) * ((2 * pb * (1 - pb) * my + pb ** 2 * my ** 2) / pd)
+        elif n_th == 3:
+            py = (pd - s) * ((pb ** 3 * my ** 3 + 3 * pb ** 2 * (1 - pb) * my ** 2 + 3 * pb * (1 - pb) ** 2 * my) / pd)
+        else:   # Fournier's four-lane branch prints 6 Pb (1 - Pb)^2 My^2; the binomial term is 6 Pb^2 (1 - Pb)^2 My^2
+            py = (pd - s) * ((pb ** 4 * my ** 4 + 4 * pb ** 3 * (1 - pb) * my ** 3 + 6 * pb ** 2 * (1 - pb) ** 2 * my ** 2
+                              + 4 * pb * (1 - pb) ** 3 * my) / pd)
+        s += py
+        t1 += h * (i - 0.5) * py
+        t2 = (pd - s) * dgd
+    return t1 + t2
+
+
+class YieldDelay(unittest.TestCase):
+    """Bryan, 2026-12-09, on "Should the walking map assume some drivers yield?": "Depends on crosswalk or not? At
+    crosswalks rate is probably close to 90%. Without crosswalk it's probably more like 10%". The wait for a gap is HCM
+    2010 Chapter 19's delay with drivers yielding at 0.90 at a marked crosswalk and 0.10 elsewhere."""
+
+    def test_delay_at_three_yield_rates(self):
+        import signal_comfort as S
+        # 600 an hour across 35 ft: tc = 35 / 3.5 + 3 = 13 s, v tc = 2.1667, n = round(e^2.1667) = 9 events.
+        # My = 0 is the no-yield dg = 6 (e^2.1667 - 2.1667 - 1) = 33.37 s; hand values from the HCM's terms
+        tc = 35 / 3.5 + 3
+        for lanes, want in ((1, (33.3748, 21.8490, 2.3365)), (2, (33.3748, 26.2930, 2.5574))):
+            for my, w in zip((0.0, 0.1, 0.9), want):
+                self.assertAlmostEqual(S.yield_delay_s(600, tc, lanes, my), w, places=3, msg=(lanes, my))
+                self.assertAlmostEqual(S.yield_delay_s(600, tc, lanes, my), fournier_dp(600, tc, lanes, my), places=6)
+                self.assertAlmostEqual(S.gap_delay_s(35, 600, lanes, my), w, places=3)
+        # three lanes against Fournier's own branch, and the no-yield wait unchanged
+        self.assertAlmostEqual(S.yield_delay_s(900, 16.0, 3, 0.1), fournier_dp(900, 16.0, 3, 0.1), places=6)
+        self.assertAlmostEqual(S.gap_delay_s(40, 900), S.gap_delay_s(40, 900, 2, 0.0), places=9)
+
+    def test_rates_are_bryans(self):
+        import signal_comfort as S
+        self.assertEqual((S.YIELD_MARKED, S.YIELD_UNMARKED), (0.90, 0.10))
+        # a share of marked legs averages the two legs' waits
+        m, u = S.gap_delay_s(35, 600, 2, 0.9), S.gap_delay_s(35, 600, 2, 0.1)
+        self.assertAlmostEqual(S.gap_wait_s(35, 600, 2, 1.0), m, places=9)
+        self.assertAlmostEqual(S.gap_wait_s(35, 600, 2, 0.0), u, places=9)
+        self.assertAlmostEqual(S.gap_wait_s(35, 600, 2, 0.5), (m + u) / 2, places=9)
+        self.assertAlmostEqual(S.gap_wait_s(35, 600, 2, None), S.gap_delay_s(35, 600), places=9)
+
+    def mk(self, legs, continental=()):
+        net = WC.WalkCorners.attach(TC.toy(), markings={"legs": legs, "continental_nodes": list(continental),
+                                                        "ntor_signal_nodes": []})
+        net.stopped = set()
+        return net
+
+    def test_marked_and_unmarked_pick_their_rates(self):
+        import signal_comfort as S
+        cases = (([[2, 2, 1], [3, 2, 1]], "marked", S.YIELD_MARKED),
+                 ([[2, 2, 0], [3, 2, 0]], "unmarked", S.YIELD_UNMARKED),
+                 ([], "unknown", S.YIELD_UNMARKED))
+        for legs, mark, my in cases:
+            net = self.mk(legs)
+            c = net.crossing_today(0, 2, (2,))
+            self.assertEqual(c["yield_mark"], mark)
+            sig = c["signal"]
+            tc = sig["width_ft"] / 3.5 + 3.0
+            self.assertAlmostEqual(sig["delay_s"], S.yield_delay_s(sig["vph"], tc, sig["lanes"], my), places=9, msg=mark)
+        # one leg marked, one not: each arm alone takes its own rate, and the street takes its worse read
+        net = self.mk([[2, 2, 1], [3, 2, 0]])
+        self.assertEqual(net.yield_marked((2, 3), 2), (0.5, "part"))
+        self.assertEqual(net.crossing_today(0, 2, (3,))["yield_mark"], "unmarked")
+        self.assertEqual(net.crossing(0, 2, (2, 3))["grade"], net.crossing_today(0, 2, (3,))["grade"])
+        # an untagged leg at a continental corner: the chance OSM's tags give there, labelled as such
+        net = self.mk([[0, 2, 1]], continental=[2])
+        f, mark = net.yield_marked((2,), 2)
+        self.assertEqual(mark, "unknown")   # corner 2 has a tagged marked leg, so the continental row is spent
+        net = self.mk([], continental=[2])
+        f, mark = net.yield_marked((2,), 2)
+        self.assertEqual((mark, f), ("continental", net.continental_share()))
+
+
 class Grades(unittest.TestCase):
     def test_letters(self):
         self.assertEqual(WC.GRADES, ["A", "B", "C", "D", "E", "F"])
@@ -85,8 +175,12 @@ class Corners(unittest.TestCase):
         marked = WC.WalkCorners.attach(TC.toy(), markings={"legs": [[2, 2, 1.0], [3, 2, 1.0]], "continental_nodes": [],
                                                            "ntor_signal_nodes": []})
         marked.stopped = set()
-        # the HCM score has no marking term, so a marked crosswalk grades the same as an unmarked one
-        self.assertEqual(marked.crossing(0, 2, (2, 3))["grade"], plain.crossing(0, 2, (2, 3))["grade"])
+        # the HCM score has no marking term, but drivers yield more at a marked crosswalk (Bryan, 2026-12-09: 90%
+        # against 10%), so its wait for a gap is shorter and it never grades worse than the same crossing unmarked
+        m, u = marked.crossing(0, 2, (2, 3)), plain.crossing(0, 2, (2, 3))
+        self.assertLessEqual(m["grade"], u["grade"])
+        self.assertLess(m["signal"]["delay_s"], u["signal"]["delay_s"])
+        self.assertEqual((m["yield_mark"], u["yield_mark"]), ("marked", "unknown"))
 
     def test_with_changes_keeps_class(self):
         net = self.net()
@@ -131,10 +225,13 @@ class OneScale(unittest.TestCase):
         net.stopped = set()
         c = net.crossing(0, 2, (2, 3))
         sig = c["signal"]
-        # the HCM's wait for a gap: tc = L / 3.5 + 3, dp = (1/v)(e^(v tc) - v tc - 1), v the crossed street's 900 an hour
+        # the HCM's wait for a gap: tc = L / 3.5 + 3, v the crossed street's 900 an hour, with drivers yielding at the
+        # unmarked rate, 0.10 (the toy has no marking records: Bryan, 2026-12-09, DRIVERS YIELDING)
         v, tc = 900 / 3600.0, sig["width_ft"] / 3.5 + 3.0
-        dp = (math.exp(v * tc) - v * tc - 1) / v
+        dg = (math.exp(v * tc) - v * tc - 1) / v
+        dp = fournier_dp(900, tc, 4, 0.10)
         self.assertAlmostEqual(sig["delay_s"], dp, places=6)
+        self.assertLess(dp, dg)   # yielding shortens the no-yield wait
         self.assertAlmostEqual(sig["Fdelay"], 0.0401 * math.log(max(1.0, dp)), places=6)
         self.assertEqual(sig["senior_pts"], 0.0)   # no walk phase, no seniors' term
         self.assertAlmostEqual(c["terms"]["score"], sig["score"], places=3)
@@ -261,23 +358,35 @@ class StopSigns(unittest.TestCase):
 
 
 class Beacons(unittest.TestCase):
-    """Fable review of t-nmBcy8NB7Iyo: active flashing beacons (DataSF ybh5-27n2 BEACON - RRFB and the like) are their
-    own control, "beacon": the crossing keeps its score and gets no wait grade."""
+    """Active flashing beacons (DataSF ybh5-27n2 BEACON - RRFB and the like) are their own control, "beacon". Bryan,
+    2026-12-09, on yielding: a beacon stands at a marked crosswalk, so its legs with no marking record take the marked
+    rate, 0.90, and the crossing takes a wait grade like any uncontrolled one."""
 
-    def test_beacon_keeps_the_score_and_has_no_wait_grade(self):
+    def test_beacon_yields_as_marked_and_has_a_wait_grade(self):
         net = WC.WalkCorners.attach(TC.toy(), markings=None)
         net.stopped = set()
         net.beacon = {2}
         c = net.crossing(0, 2, (2, 3))
         self.assertEqual(c["corner_control"], "beacon")
+        self.assertEqual((c["yield_mark"], c["yield_marked"]), ("marked", 1.0))
         self.assertIn("gap", [x[0] for x in c["terms"]["pts"]])
-        self.assertNotIn("wait_grade", c["terms"])
-        self.assertEqual(c["grade"], WC.hcm_grade(c["signal"]["graded_score"]))
+        tc = c["signal"]["width_ft"] / 3.5 + 3.0
+        self.assertAlmostEqual(c["signal"]["delay_s"], fournier_dp(900, tc, 4, 0.90), places=6)
+        self.assertEqual(c["terms"]["wait_grade"], WC.gap_wait_grade(c["signal"]["delay_s"]))
+        self.assertEqual(c["grade"], max(WC.hcm_grade(c["signal"]["graded_score"]), c["terms"]["wait_grade"]))
         plain = WC.WalkCorners.attach(TC.toy(), markings=None)
         plain.stopped = set()
         u = plain.crossing(0, 2, (2, 3))
-        self.assertEqual(u["grade"], 5)   # the same crossing with no beacon grades F on the wait
-        self.assertAlmostEqual(u["terms"]["score"], c["terms"]["score"], places=6)
+        self.assertEqual(u["grade"], 5)   # the same crossing with no beacon or record grades F on the 10% wait
+        self.assertLess(c["grade"], 5)
+
+    def test_beacon_leg_osm_tags_unmarked_stays_unmarked(self):
+        net = WC.WalkCorners.attach(TC.toy(), markings={"legs": [[2, 2, 0], [3, 2, 0]], "continental_nodes": [],
+                                                        "ntor_signal_nodes": []})
+        net.stopped = set()
+        net.beacon = {2}
+        self.assertEqual(net.yield_marked((2, 3), 2), (0.0, "unmarked"))
+        self.assertEqual(net.yield_marked((2,), 2), (0.0, "unmarked"))
 
 
 class ShownWait(unittest.TestCase):
@@ -342,7 +451,7 @@ class ComfortSignals(unittest.TestCase):
         net = WC.WalkCorners.attach(net, markings=None)
         self.assertEqual(net.crossing(0, 2, (2, 3))["corner_control"], "signal")
 
-    def test_rrfb_is_a_beacon_with_no_wait_grade(self):
+    def test_rrfb_is_a_beacon_with_a_wait_grade(self):
         import signal_sets as SS
         net = TC.toy()
         net.stopped = set()
@@ -352,7 +461,7 @@ class ComfortSignals(unittest.TestCase):
         net = WC.WalkCorners.attach(net, markings=None)
         c = net.crossing(0, 2, (2, 3))
         self.assertEqual(c["corner_control"], "beacon")
-        self.assertNotIn("wait_grade", c["terms"])
+        self.assertIn("wait_grade", c["terms"])   # yielding modelled (Bryan, 2026-12-09)
 
     def test_pending_midblock_and_far_rows_count_as_nothing(self):
         import signal_sets as SS

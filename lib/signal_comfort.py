@@ -204,10 +204,10 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    table's printed formulas; the HCM 2010 chapter itself unretrieved — verify]), and Fournier's open code,
    complete-streets-los R/pedestrians.R ped.d_twsc(), computes it term for term ("d_g =
    (1/v_v)*(exp(v_v*t_cg) - v_v*t_cg - 1)", "d_gd = d_g / P_d" [primary — read 2026-12-09]). WE TAKE one walker at
-   a time (Np = 1, so tc,G = tc) and no driver yielding (every P(Yi) = 0), where HCM 2010's delay reduces to dg, the
-   2000 equation above: SF has no counts of walkers or of drivers yielding at its corners [inference — mine: with no
-   yielding Fournier's code gives Pd x dgd = dg]. Drivers do yield to people in crosswalks, so for a busy street this
-   is the upper end of the wait. calm.hcm_delay() is this equation, which the calm routes test already uses. Fdelay
+   a time (Np = 1, so tc,G = tc): SF has no counts of walkers at its corners. With no driver yielding (every P(Yi) =
+   0) HCM 2010's delay reduces to dg, the 2000 equation above [inference — mine: with no yielding Fournier's code
+   gives Pd x dgd = dg]; calm.hcm_delay() is that equation, which the calm routes test already uses. The Comfort Map
+   takes drivers yielding at the rates in 8. Fdelay
    is the HCM's 0.0401 ln(dp) as in 1, with dp floored at 1 s: a wait of 0 takes Fdelay 0 (Fournier's code), and
    ln of a wait under a second would score it calmer than no wait at all, so the same street would grade better with
    no control than with an all-way stop [inference — mine]. dp has no upper bound in the HCM's equation: on a busy
@@ -216,6 +216,16 @@ the share as traffic grows. The method is the one research/notes/street-safety-2
    Turning cars keep 1's estimate, read as at an all-way stop (6). The seniors' term (3) is off: with no walk phase
    there's no walk and clearance time to finish in, and a walker waits for a gap that suits their pace [inference —
    mine]. Jensen 2012's model no longer grades any crossing; the method note keeps it as a check on the ranking.
+
+8. DRIVERS YIELDING. Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works, on "Should the walking map assume
+   some drivers yield?"): "Depends on crosswalk or not? At crosswalks rate is probably close to 90%. Without crosswalk
+   it's probably more like 10%". So the wait for a gap in 7 is HCM 2010 Chapter 19's delay with motorists yielding,
+   My = YIELD_MARKED (0.90) on a leg with a marked crosswalk and YIELD_UNMARKED (0.10) on one without (a leg whose
+   marking isn't known among them), yield_delay_s(). Those two rates are Bryan's estimates, not a measured SF rate.
+   L in the HCM's Pb is the crossed street's through lanes, the same lanes as Fw in 1 (arm_figures()). A crossing
+   read on several legs takes each leg's wait at its own rate and averages them (gap_wait_s()); a leg OSM leaves
+   untagged at a corner DataSF g9zy-srvv lists as continental counts as marked with the chance OSM's tags give at
+   such corners (lib/walk_comfort.py, MARKED CROSSWALKS), so its wait is that mix of the two.
 """
 import collections
 import json
@@ -450,15 +460,76 @@ def senior_shares(points, blocks, bg_share, radius_ft=SENIOR_RADIUS_FT):
 GAP_WALK_FPS, GAP_START_S = 3.5, 3.0   # Sp and ts of the HCM's gap wait (docstring, 7; NCHRP 562 Table A-2, pp. 68-69)
 
 
-def gap_delay_s(width_ft, vph):
+def gap_delay_s(width_ft, vph, lanes=1, yield_rate=0.0):
     """The HCM's mean pedestrian wait for a gap, seconds, crossing a street width_ft wide carrying vph two-way vehicles
-    an hour with no signal (docstring, 7): tc = L / Sp + ts, dp = (1 / v)(e^(v tc) - v tc - 1)."""
+    an hour with no signal (docstring, 7 and 8): tc = L / Sp + ts and, with no driver yielding, dp = dg = (1 / v)(e^(v
+    tc) - v tc - 1); with yield_rate My of drivers yielding across `lanes` through lanes, yield_delay_s()."""
     import calm
-    return calm.hcm_delay(vph, width_ft / GAP_WALK_FPS + GAP_START_S)
+    tc = width_ft / GAP_WALK_FPS + GAP_START_S
+    if yield_rate <= 0:
+        return calm.hcm_delay(vph, tc)
+    return yield_delay_s(vph, tc, lanes, yield_rate)
+
+
+def yield_delay_s(vph, tc, lanes, yield_rate):
+    """HCM 2010 Chapter 19's mean pedestrian delay at a crossing with no signal, drivers yielding at rate My
+    (docstring, 8), one walker at a time (Np = 1, so tc,G = tc): vph two-way vehicles an hour, tc the critical headway,
+    s, across `lanes` through lanes (at least 1). Term for term as Fournier's ped.d_twsc(), its one-, two- and
+    three-lane P(Yi) written as the one binomial sum they expand from:
+        Pb = 1 - e^(-tc v / L), Pd = 1 - (1 - Pb)^L, dg = (1/v)(e^(v tc) - v tc - 1), dgd = dg / Pd,
+        h = (1/v - (tc + 1/v) e^(-v tc)) / (1 - e^(-v tc)), n = round(e^(v tc)),
+        P(Yi) = (Pd - sum_{j<i} P(Yj)) * sum_{k=1..L} C(L, k) Pb^k (1 - Pb)^(L-k) My^k / Pd,
+        dp = sum_{i=1..n} h (i - 0.5) P(Yi) + (Pd - sum_{i=1..n} P(Yi)) dgd.
+    With My = 0 every P(Yi) is 0 and dp = Pd dgd = dg, the no-yield wait. The sum stops once what is left of Pd is
+    under 1e-12 (its later terms add nothing), or at a million events on a street so busy e^(v tc) runs past that."""
+    v = vph / 3600.0
+    if v <= 0:
+        return 0.0
+    L = max(1, int(round(lanes)))
+    x = v * tc
+    dg = (math.exp(x) - x - 1) / v
+    if yield_rate <= 0:
+        return dg
+    pb = 1 - math.exp(-x / L)
+    pd = 1 - (1 - pb) ** L
+    if pd <= 0:
+        return 0.0
+    dgd = dg / pd
+    h = ((1 / v) - (tc + 1 / v) * math.exp(-x)) / (1 - math.exp(-x))
+    n = int(round(math.exp(min(x, 14.0))))   # e^14 is 1.2 million events
+    q = sum(math.comb(L, k) * pb ** k * (1 - pb) ** (L - k) * yield_rate ** k for k in range(1, L + 1)) / pd
+    s = t1 = 0.0
+    for i in range(1, n + 1):
+        py = (pd - s) * q
+        s += py
+        t1 += h * (i - 0.5) * py
+        if pd - s < 1e-12:
+            break
+    return t1 + (pd - s) * dgd
+
+
+# Drivers' yield rate My at a crossing with no signal (docstring, 8): Bryan, 2026-12-09, "At crosswalks rate is
+# probably close to 90%. Without crosswalk it's probably more like 10%". His estimates, not a measured SF rate.
+YIELD_MARKED, YIELD_UNMARKED = 0.90, 0.10
+
+
+def gap_wait_s(width_ft, vph, lanes, marked):
+    """The wait for a gap at a crossing whose share `marked` of legs has a marked crosswalk (docstring, 8): each
+    leg's wait at its own yield rate, YIELD_MARKED marked and YIELD_UNMARKED not, averaged over the legs, so a share
+    of 1 is the marked wait, 0 the unmarked one. marked None: no driver yields (the HCM's dg)."""
+    if marked is None:
+        return gap_delay_s(width_ft, vph)
+    f = min(1.0, max(0.0, marked))
+    out = 0.0
+    if f > 0:
+        out += f * gap_delay_s(width_ft, vph, lanes, YIELD_MARKED)
+    if f < 1:
+        out += (1 - f) * gap_delay_s(width_ft, vph, lanes, YIELD_UNMARKED)
+    return out
 
 
 def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, delay_s=None, ror_share=ROR_SHARE, left_share=1.0,
-             all_way=False, field_s=None, senior_share=SENIOR_SHARE, gap=False):
+             all_way=False, field_s=None, senior_share=SENIOR_SHARE, gap=False, marked=None):
     """Everything about one signalized crossing: HCM terms and "score", "walk_time_s" and "walk_time_src" (the time
     to cross, walk_time_s()), "senior_cant" (the share of 65+ walkers who can't finish in it), "senior_pts" (the points
     that adds), "graded_score" (the two together) and "grade", its HCM letter (docstring, 2 and 3). delay_s: the
@@ -466,9 +537,10 @@ def crossing(lanes, major_vph, s85_mph, minor_vph, width_ft, delay_s=None, ror_s
     field_s: Bryan's timing of this crossing, if any. senior_share: the 65+ share of residents nearby
     (local_senior_share(); SF's by default). all_way: the same crossing at an all-way stop (docstring, 6): no
     signal wait in the HCM score and no seniors' term. gap: a crossing with no signal or all-way stop (docstring, 7):
-    the HCM's wait for a gap in place of the signal wait, and no seniors' term."""
+    the HCM's wait for a gap in place of the signal wait, and no seniors' term. marked: with gap, the share of the
+    crossing's legs with a marked crosswalk, setting the drivers' yield rate (gap_wait_s(); docstring, 8)."""
     if gap:
-        delay_s = gap_delay_s(width_ft, major_vph)
+        delay_s = gap_wait_s(width_ft, major_vph, lanes, marked)
     elif delay_s is None:
         delay_s = street_wait_s(width_ft)
     timed = not (all_way or gap)   # only a signal has a walk and clearance time
@@ -626,10 +698,11 @@ def arm_figures(net, g):
     return max(lanes), (max(vols) if vols else None), max(widths), ("row" if all(x == "row" for x in srcs) else "lanes")
 
 
-def score(net, j, p, g, all_way=False, gap=False):
+def score(net, j, p, g, all_way=False, gap=False, marked=None):
     """One walking crossing of street group g (block indexes) at signal corner p, arriving on block j: the
     crossing() figures plus each input and where it came from. all_way: p is an all-way stop (docstring, 6). gap: p
-    has no signal and isn't an all-way stop, so the walker waits for a gap (docstring, 7)."""
+    has no signal and isn't an all-way stop, so the walker waits for a gap (docstring, 7). marked: with gap, the share of
+    g's legs with a marked crosswalk, which sets the drivers' yield rate (docstring, 8); None, no driver yields."""
     if getattr(net, "_sig", None) is None:
         net._sig = Inputs(net)
     lanes, v, w, width_src = arm_figures(net, g)
@@ -649,7 +722,7 @@ def score(net, j, p, g, all_way=False, gap=False):
     wait = walker_wait_s(net, p, g)
     share, share_src = local_senior_share(net, p)
     out = crossing(lanes, v, speed, net.mot(j), w, delay_s=wait, ror_share=0.0 if ntor else ROR_SHARE,
-                   left_share=0.0 if no_left else 1.0, all_way=all_way, gap=gap,
+                   left_share=0.0 if no_left else 1.0, all_way=all_way, gap=gap, marked=marked,
                    field_s=field_walk_s(net, p, g) if sig else None, senior_share=share)
     out.update(senior_share_src=share_src, wait_s=wait, no_turn_on_red=ntor, lanes=lanes, vph=v, s85=speed, minor_vph=net.mot(j), width_ft=w, vol_src=vol_src,
                s85_src="count" if all(src == "count" for _, src in sp) else "limit", width_src=width_src)

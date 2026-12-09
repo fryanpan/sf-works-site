@@ -25,20 +25,25 @@ seniors' step depend on the control:
   Side stop    ("side_stop": the street crossed is the stopped approach at a two-way stop) the same as an all-way stop:
                its cars stop at the sign, so the walker doesn't wait for a gap in them.
   Beacon       ("beacon": an active flashing beacon or lighted crosswalk, lib/signal_sets.py BEACON_TYPES, across a
-               street whose cars don't stop) the score with the wait for a gap as below, and no wait grade. The HCM
-               way would be the wait for a gap with drivers yielding at the beacon's rate (HCM 2010 Chapter 19's
-               P(Yi) terms); which yield rate to take is a pending decision, so until it is made the score keeps the
-               no-yield wait and the wait isn't graded.
+               street whose cars don't stop) graded as an uncontrolled crossing, below, its wait grade included. A
+               beacon stands at a marked crosswalk, so its legs with no marking record count as marked for the
+               drivers' yield rate (DRIVERS YIELDING); a leg OSM tags unmarked stays unmarked.
   Otherwise    ("uncontrolled": the street crossed has no signal and its cars face no stop sign, the free street at a
-               two-way stop among them) the HCM's own wait for a gap in traffic (signal_comfort.py docstring, 7), and
-               no seniors' term, since there is no walk phase.
+               two-way stop among them) the HCM's own wait for a gap in traffic with drivers yielding
+               (signal_comfort.py docstring, 7 and 8), and no seniors' term, since there is no walk phase.
+DRIVERS YIELDING. Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works): "Depends on crosswalk or not? At
+crosswalks rate is probably close to 90%. Without crosswalk it's probably more like 10%". So the wait for a gap is HCM
+2010 Chapter 19's delay with drivers yielding at 0.90 on a leg with a marked crosswalk and 0.10 on one without
+(signal_comfort.py docstring, 8; his estimates, not a measured SF rate). "Marked" is MARKED CROSSWALKS' reading of
+each leg (OpenStreetMap's crossing tags, then DataSF g9zy-srvv's continental corners); a leg with no record takes 0.10
+and its crossing is labelled "unknown" (yield_marked()).
 STOP SIGNS. A read of a street whose legs mix approaches that face a stop sign with ones that don't is read on the legs
 whose cars don't stop (gap_legs()), so the stopped approach's traffic never sets a wait for a gap. A stop sign on a
 street of BIG_LANES lanes and BIG_VPH an hour at a corner that isn't an all-way stop reads as not stopping it, there and
 in a mixed read alike (big_street()).
 THE WAIT GRADE. Bryan, 2026-12-09 (docs/decisions/street-safety.md in sf-works, "Add HCM wait grade"): "Grade each
 uncontrolled crossing at the worse of its score and its grade on the HCM's wait scale, once the cutoffs are read from
-the HCM." So an uncontrolled crossing also takes the HCM's pedestrian grade at a two-way stop by average delay per
+the HCM." So an uncontrolled or beacon crossing also takes the HCM's pedestrian grade at a two-way stop by average delay per
 pedestrian, on the same gap wait dp the score's delay term uses: A up to 5 s, B to 10, C to 20, D to 30, E to 45, F
 over 45 (WAIT_CUTS), and its grade is the worse of that and its score's band. A wait exactly on a cutoff takes the
 better grade. "terms" carries both, "score_grade" and "wait_grade", and the wait it prints is rounded up to a tenth of a
@@ -279,6 +284,38 @@ class WalkCorners(comfort.ComfortNetwork):
         src = "osm" if "osm" in srcs else ("continental" if "continental" in srcs else "none")
         return sum(vals) / float(len(vals)), src
 
+    def yield_marked(self, g, p):
+        """(share of the legs of g at corner p taken as marked for the drivers' yield rate, mark): DRIVERS YIELDING
+        in the docstring. marked() per leg, except that at a beacon corner a leg with no marking record counts as
+        marked, since a beacon stands at a marked crosswalk; a leg OSM tags unmarked stays unmarked. mark: "marked"
+        (every leg), "unmarked" (no leg marked, at least one known), "unknown" (no leg has a record: yield rate as
+        unmarked), "continental" (no tagged leg marked, an untagged one at a g9zy-srvv continental corner) or "part"
+        (some legs marked)."""
+        beacon = p in getattr(self, "beacon", ())
+        vals, srcs = [], []
+        for k in g:
+            if self.has_markings and (k, p) in self.leg_marked:
+                v, src = float(self.leg_marked[(k, p)]), "osm"
+            elif self.has_markings and p in self.continental and p not in self.marked_corners:
+                v, src = self.continental_share(), "continental"
+            else:
+                v, src = 0.0, "none"
+            if beacon and src != "osm":
+                v, src = 1.0, "beacon"
+            vals.append(v); srcs.append(src)
+        f = sum(vals) / float(len(vals)) if vals else 0.0
+        if all(x == "none" for x in srcs):
+            mark = "unknown"
+        elif "continental" in srcs and not any(v > 0 for v, x in zip(vals, srcs) if x == "osm"):
+            mark = "continental"
+        elif f >= 1 - 1e-9:
+            mark = "marked"
+        elif f <= 1e-9:
+            mark = "unmarked"
+        else:
+            mark = "part"
+        return f, mark
+
     def continental_share(self):
         """The share marked among OSM-tagged uncontrolled legs at the corners g9zy-srvv lists where no other tagged leg
         is marked: the chance an untagged leg at such a corner is the continental one."""
@@ -327,7 +364,7 @@ class WalkCorners(comfort.ComfortNetwork):
         if v is None:
             return {"control": "none", "share": None, "hcm_wait_s": None}
         W = CALM.LANE_FT * lanes + CALM.PARK_FT
-        wait = CALM.hcm_delay(v, W / CALM.WALK_FPS + CALM.WALK_TS)
+        wait = SIGNAL.gap_wait_s(W, v, lanes, self.yield_marked(g, p)[0])   # DRIVERS YIELDING
         if self.has_markings:
             f, msrc = self.marked(g, p)
         else:
@@ -373,9 +410,9 @@ class WalkCorners(comfort.ComfortNetwork):
         """One walking crossing of street group g at corner p, arriving on block j, scored on its own, with its grade on
         the HCM 2010 score and cutoffs (ONE SCALE FOR EVERY CROSSING, model "signal"): at a signal with the wait for
         the walk and the seniors' points; across a street whose cars stop (an all-way stop, or the stopped approach
-        at a side stop) with no wait; at a beacon with the HCM's wait for a gap and no wait grade; at any other
-        crossing with the HCM's wait for a gap (signal_comfort.score(gap=True)), graded at the worse of the score's
-        band and the wait's (THE WAIT GRADE). A group mixing stopped and free approaches is read on its free legs
+        at a side stop) with no wait; at a beacon or any other crossing with the HCM's wait for a gap with drivers
+        yielding at the crossing's marking's rate (signal_comfort.score(gap=True, marked=...), DRIVERS YIELDING),
+        graded at the worse of the score's band and the wait's (THE WAIT GRADE). A group mixing stopped and free approaches is read on its free legs
         (gap_legs()). A crossing of only stairways or paths, of a street with no volume, or a stopped group whose legs
         only leave the corner, keeps grade None."""
         if p not in self.signal:
@@ -400,14 +437,16 @@ class WalkCorners(comfort.ComfortNetwork):
             base.update(marked=f, marked_src=msrc)
         # the cars of a stopped street stop (all-way or side stop): no wait, scored as at an all-way stop
         gap = ctl in ("uncontrolled", "beacon")
-        sig = SIGNAL.score(self, j, p, g, all_way=not gap, gap=gap)
+        ym = None
+        if gap:   # DRIVERS YIELDING: the wait for a gap with drivers yielding at the crossing's marking's rate
+            ym, mark = self.yield_marked(g, p)
+            base.update(yield_marked=round(ym, 3), yield_mark=mark)
+        sig = SIGNAL.score(self, j, p, g, all_way=not gap, gap=gap, marked=ym)
         grade, terms = hcm_grade(sig["graded_score"]), self.signal_terms(sig, gap=gap)
         if gap:
             base["hcm_wait_s"] = shown_wait(sig["delay_s"])   # the wait the score read, as the terms print it
-        if ctl == "uncontrolled":
-            # THE WAIT GRADE: the worse of the score's band and the HCM's grade for the wait for a gap. A beacon's
-            # crossing has none: the no-yield wait overstates it, and the yield-adjusted wait is a pending decision
-            # (docstring, Beacon)
+            # THE WAIT GRADE: the worse of the score's band and the HCM's grade for the wait for a gap, at a beacon
+            # too now that the wait counts its drivers yielding (docstring, Beacon)
             wg = gap_wait_grade(sig["delay_s"])
             terms.update(score_grade=grade, wait_grade=wg)
             grade = max(grade, wg)

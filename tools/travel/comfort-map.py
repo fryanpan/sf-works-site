@@ -31,9 +31,9 @@ inputs), rerunning this script redraws the map from the new code with no change 
             easier way round, each street crossed graded by WalkCorners.crossing() on the HCM 2010 pedestrian score
             at every control (Bryan, 2026-12-09: "We want values comparable across control types"): the walk signal's
             wait and the seniors' points at a signal, no wait across a street whose cars face a stop sign (all-way or
-            the stopped approach of a two-way stop), the HCM's wait for a gap and no wait grade at a flashing beacon,
-            and the HCM's wait for a gap elsewhere, where the crossing takes the worse of its score's grade and the
-            wait's own HCM grade). Signals are calm-inputs.json signal_nodes plus lib/signal_sets.py's comfort set:
+            the stopped approach of a two-way stop), and elsewhere, a flashing beacon included, the HCM's wait for a
+            gap with drivers yielding 90% at a marked crosswalk and 10% at an unmarked one (Bryan, 2026-12-09), where
+            the crossing takes the worse of its score's grade and the wait's own HCM grade). Signals are calm-inputs.json signal_nodes plus lib/signal_sets.py's comfort set:
             every corner of a signal complex, pedestrian hybrid beacons and other agencies' signals; beacons are its
             active flashing beacons (comfort_controls()).
             The panel lists every street crossed from every arriving street with its grade and inputs, and says
@@ -768,7 +768,9 @@ def build(use_mapillary=True, factors_only=False):
         "about": __doc__.split("\n")[0],
         # each model's label, score cutoffs for A to E and which way is calmer (walk_comfort.py MODELS), so the panel
         # bands a crossing's score on its own model's scale
-        "walk_grades": {"grades": WC.GRADES, "gloss": WC.GRADE_GLOSS, "models": WC.MODELS},
+        "walk_grades": {"grades": WC.GRADES, "gloss": WC.GRADE_GLOSS, "models": WC.MODELS,
+                        # drivers' yield rates at a crossing with no signal (lib/signal_comfort.py, 8): Bryan's estimates
+                        "yield": {"marked": WC.SIGNAL.YIELD_MARKED, "unmarked": WC.SIGNAL.YIELD_UNMARKED}},
         "commit": commit(),
         "data_read": read(ROOT / "site/data/street-roles/calm.json")["data_read"],
         "traffic_k": lay["k"], "occupancy": cnet.occupancy,
@@ -846,7 +848,7 @@ def per_min(vph):
 
 # The figures a crossing's panel row may carry beside its grade: never a share, so no percent reaches the page.
 CELL_KEYS = ("corner_control", "model", "s85", "s85_src", "width_ft", "senior_cant", "walk_time_s", "walk_time_src",
-             "marked", "marked_src",
+             "marked", "marked_src", "yield_mark",
              "no_turn_on_red", "vol_src", "today_grade")
 
 

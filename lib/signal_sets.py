@@ -14,9 +14,9 @@ profiles, fix reach and crossing markings rely on, so it stays as it is and the 
   COMFORT_SIGNAL_TYPES  a pedestrian hybrid beacon (CALTRANS - HAWK: drivers get a solid red while people cross) and a
                         signal another agency runs (DALY CITY) are signals for walking.
   BEACON_TYPES          an active rectangular rapid flashing beacon, beacon, flasher or lighted crosswalk. Drivers must
-                        yield there as at any crosswalk, and the light makes more of them do it, so the walker doesn't
-                        face the no-yield wait for a gap: the crossing keeps its score and gets no wait grade
-                        (lib/walk_comfort.py, "beacon").
+                        yield there as at any crosswalk, and the light makes more of them do it: the crossing waits
+                        for a gap with drivers yielding as at a marked crosswalk and takes a wait grade like any
+                        uncontrolled crossing (lib/walk_comfort.py, "beacon" and DRIVERS YIELDING).
 Rows typed PENDING or FUTURE aren't built and count as nothing here; MIDBLOCK rows aren't at a corner. Each counted row
 goes to the nearest corner within SNAP_FT of its point that one of its streets meets, and to the other corners of the
 same junction by the complex rule.

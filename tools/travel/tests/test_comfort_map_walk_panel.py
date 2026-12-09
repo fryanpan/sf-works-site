@@ -45,6 +45,24 @@ class PanelVolume(unittest.TestCase):
         self.assertIsNone(CM.graded_volume({"control": "stop", "grade": None}))
 
 
+class YieldMark(unittest.TestCase):
+    """Bryan, 2026-12-09: drivers yield 90% at a marked crosswalk and 10% without one. The panel's crosswalk row reads
+    the crossing's marking from its cell (comfort-map.html yieldNote())."""
+
+    def test_cell_carries_the_marking(self):
+        net = WC.WalkCorners.attach(TC.toy(), markings={"legs": [[2, 2, 1], [3, 2, 1]], "continental_nodes": [],
+                                                        "ntor_signal_nodes": []})
+        net.stopped = set()
+        cell = CM.crossing_cell(net.crossing(0, 2, (2, 3)))
+        self.assertEqual(cell[3]["yield_mark"], "marked")
+        self.assertEqual(cell[3]["terms"]["wait_grade"], WC.gap_wait_grade(cell[2]))
+        # a stopped street waits for no gap, so it names no yield marking (the toy's A St faces stop signs)
+        net = WC.WalkCorners.attach(TC.toy(), markings=None)
+        stop = CM.crossing_cell(net.crossing(2, 2, (0, 1)))
+        self.assertEqual(stop[3]["corner_control"], "side_stop")
+        self.assertNotIn("yield_mark", stop[3])
+
+
 class Stamp(unittest.TestCase):
     def test_copied_code_names_its_commit(self):
         os.environ["COMFORT_SOURCE_COMMIT"] = "board-review abc1234"

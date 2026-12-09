@@ -64,7 +64,11 @@ for (const t of blocks.tiles) {
       const edge = Math.min(...cuts.map((c) => Math.abs(c - terms.score))) < 0.01 ? 1 : 0;
       // a crossing that waits for a gap also takes the HCM's grade for that wait, and grades at the worse of the two
       // (Bryan, 2026-12-09, "Add HCM wait grade"; lib/walk_comfort.py, THE WAIT GRADE)
-      const waitGraded = f.corner_control === "uncontrolled";
+      // a flashing beacon's too, now that the wait counts drivers yielding (Bryan, 2026-12-09)
+      const waitGraded = f.corner_control === "uncontrolled" || f.corner_control === "beacon";
+      // and every crossing that waits for a gap names its crosswalk marking, which sets the drivers' yield rate
+      assert.equal(waitGraded, ["marked", "unmarked", "unknown", "continental", "part"].includes(f.yield_mark),
+        `corner ${node}: a ${f.corner_control} crossing ${waitGraded ? "names" : "has no"} a yield marking (${f.yield_mark})`);
       assert.equal(waitGraded, terms.wait_grade != null, `corner ${node}: a ${f.corner_control} crossing ${waitGraded ? "carries" : "has no"} a wait grade`);
       if (waitGraded) {
         // the printed wait sits on its grade's side of every cutoff (48 rows once printed "45 s, grade F")
@@ -167,12 +171,34 @@ for (const v of [4.96, 5.1, 9.95, 10.1, 19.5, 20.1, 29.9, 30.1, 44.6, 45.1, 45.9
   assert.equal(waitBand(shown), waitBand(v), `${v} s prints as ${ctx.gapWait(v)}, on the same side of every cutoff`);
 }
 assert.equal(ctx.gapWait(61.3), "61 s");
-// a flashing beacon's crossing shows its wait for a gap with no grade
+// a crossing without a wait grade shows its wait for a gap alone
 const bcn = JSON.parse(JSON.stringify(gap));
-bcn[3].corner_control = "beacon"; delete bcn[3].terms.wait_grade; delete bcn[3].terms.score_grade; bcn[1] = 1;
+delete bcn[3].terms.wait_grade; delete bcn[3].terms.score_grade; bcn[1] = 1;
 html = ctx.gradeTerms(bcn, ["", "", 2, 600, 25]);
 assert.equal(rowsOf(html)[4][1], "12 s");
-assert.ok(!/set by the/.test(html), "no wait grade at a beacon");
+assert.ok(!/set by the/.test(html), "no last row without a wait grade");
+
+// the crosswalk row: the marking and the drivers' yield rate it sets (Bryan, 2026-12-09, on "Should the walking map
+// assume some drivers yield?": "At crosswalks rate is probably close to 90%. Without crosswalk it's probably more
+// like 10%"), in "in 10" since the walking panel prints no percent
+const my = tpl.match(/  function yieldNote\(mark\) \{[\s\S]*?\n  \}\n/);
+assert.ok(my, "the template has yieldNote()");
+ctx.D.meta.walk_grades.yield = { marked: 0.9, unmarked: 0.1 };
+vm.runInContext(my[0] + "\nthis.yieldNote = yieldNote;", ctx);
+assert.equal(ctx.yieldNote("marked"), "Marked, 9 in 10 drivers assumed to yield");
+assert.equal(ctx.yieldNote("unmarked"), "Not marked, 1 in 10 drivers assumed to yield");
+assert.equal(ctx.yieldNote("unknown"), "No marking record, 1 in 10 drivers assumed to yield");
+assert.equal(ctx.yieldNote("part"), "Marked on some legs, 9 in 10 drivers assumed to yield where marked, 1 in 10 where not");
+assert.match(ctx.yieldNote("continental"), /^Maybe marked .* 9 in 10 drivers assumed to yield if so, 1 in 10 if not$/);
+for (const k of ["marked", "unmarked", "unknown", "part", "continental"]) {
+  assert.ok(!/%|crowded/i.test(ctx.yieldNote(k)), `the ${k} crosswalk row has no percent and no "crowded"`);
+}
+// the row prints before reasons() hands the inputs to the points table, so a graded crossing shows it
+assert.ok(/if \(f\.yield_mark\) L\.push\(\["Crosswalk", yieldNote\(f\.yield_mark\)\]\);\n    if \(f\.terms\) return L;/.test(tpl),
+  "reasons() prints the crosswalk row before it stops for the points table");
+// the About says the rates are estimates, not measured
+assert.match(tpl, /9 in 10 drivers yielding at a marked crosswalk and 1 in 10 where there's none or no record of one\. Those rates are our estimates, not a measured SF rate/);
+assert.ok(!/we don't grade that wait there/.test(tpl), "no About line saying beacons go ungraded");
 
 // another time of day: the points say which period they are for
 ctx.tod = "pm";

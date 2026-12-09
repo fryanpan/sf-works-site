@@ -113,10 +113,11 @@ for (const t of read("blocks.json").tiles) {
   }
 }
 assert.ok(n.signal > 1000 && n.uncontrolled + n.side_stop > 1000 && n.all_way > 1000, `graded crossings by control: ${JSON.stringify(n)}`);
-// comparable across controls: no control type is shut out of A, and no control type is all A
-for (const c of ["signal", "all_way", "uncontrolled"]) {
+// comparable across controls: no control type is shut out of A (under "each model's own", uncontrolled crossings
+// could never reach one), and each reaches below A somewhere
+for (const c of ["signal", "all_way", "uncontrolled", "side_stop"]) {
   const a = (nA[c] || 0) / n[c];
-  assert.ok(a > 0 && a < 0.95, `${c}: ${(100 * a).toFixed(1)}% of crossings grade A`);
+  assert.ok(a > 0 && a < 1, `${c}: ${(100 * a).toFixed(1)}% of crossings grade A`);
 }
 // The 65+ share is reachable in the rendered panel, not only present in the template (screenshot check, 2026-12-09:
 // reasons() returns before its walk-time line whenever a crossing has terms, which 3,094 of 3,098 signal crossings

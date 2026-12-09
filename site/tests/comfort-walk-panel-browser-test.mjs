@@ -25,7 +25,7 @@ const DIR = path.join(ROOT, "site", "data", "comfort-map");
 const read = (...p) => JSON.parse(fs.readFileSync(path.join(DIR, ...p), "utf8"));
 const corners = read("corners.json"), idx = {};
 corners.node.forEach((n, k) => { idx[n] = k; });
-let sig = null, gapCorner = null, block = null;
+let sig = null, gapCorner = null, block = null, noImg = null;
 for (const t of read("blocks.json").tiles) {
   const T = read("tiles", t + ".json");
   for (const [node, cd] of Object.entries(T.c)) {
@@ -33,14 +33,16 @@ for (const t of read("blocks.json").tiles) {
       const f = r[5] && r[5][3];
       if (!f || r[6] !== 2 || r[5][1] == null) continue;
       const older = f.terms && f.terms.pts.find((q) => q[0] === "older");
-      if (!sig && f.corner_control === "signal" && older && older[2][0] > 0.05 && older[2][4] !== "citywide" && cd.m && !cd.m.length) sig = { k: idx[node], cant: older[2][0], ft: older[2][1], s: older[2][2], share: older[2][3] };
+      if (!sig && f.corner_control === "signal" && older && older[2][0] > 0.05 && older[2][4] !== "citywide") sig = { k: idx[node], cant: older[2][0], ft: older[2][1], s: older[2][2], share: older[2][3] };
+      // the imagery checks need a corner with no street image (most corners carry one since 065ae911)
+      if (!noImg && cd.m && !cd.m.length) noImg = idx[node];
       const gapRow = f.terms && f.terms.pts.find((q) => q[0] === "gap");
       if (!gapCorner && f.corner_control === "uncontrolled" && gapRow && gapRow[2] >= 1 && gapRow[2] <= 600) gapCorner = { k: idx[node], gap: gapRow[2] };
     }
   }
   for (const [i, b] of Object.entries(T.b || {})) if (!block && JSON.stringify(b.m || []).match(/"\d{6,}"/)) block = +i;
 }
-if (!sig || !gapCorner || block == null) throw new Error("no corner or block to test: " + JSON.stringify({ sig, gapCorner, block }));
+if (!sig || !gapCorner || block == null || noImg == null) throw new Error("no corner or block to test: " + JSON.stringify({ sig, gapCorner, block, noImg }));
 
 const comfort = await import("../src/pages/transportation-comfort-map.mjs");
 const files = new Map();
@@ -83,6 +85,10 @@ try {
   // each crossing's table has its own Older residents row: label, value, points
   check(older.some((t, j) => t === "Older residents" && older[j + 1] === want), `signal corner ${sig.k}: Older residents row reads "${want}"`);
   check(!/Estimated/.test(await page.locator("#panel .dv-rows").innerText()), "no panel line says Estimated");
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "walk-signal-1366.png") });
+  // ---- a corner with no street image ----
+  await page.goto(url("mode=walk&corner=" + noImg));
+  await panelReady(page);
   let h = await heights(page);
   check(h["dv-img"] < 120, `1366x768, no image: the imagery row is its text's height (${Math.round(h["dv-img"])} px)`);
   check(h["dv-rows"] >= 200, `1366x768, no image: Detailed Reasons gets ${Math.round(h["dv-rows"])} px`);
@@ -116,7 +122,7 @@ try {
   // ---- a phone ----
   const ph = await browser.newPage({ viewport: { width: 420, height: 844 } });
   await ph.goto(BASE + "/phone/");
-  await ph.evaluate((u) => { document.getElementById("f").src = u; }, url("mode=walk&corner=" + sig.k));
+  await ph.evaluate((u) => { document.getElementById("f").src = u; }, url("mode=walk&corner=" + noImg));
   const fr = await (await ph.waitForSelector("#f")).contentFrame();
   await panelReady(fr);
   h = await heights(fr);

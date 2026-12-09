@@ -228,7 +228,7 @@ window.sfRiders = window.sfRiders || (function () {
       h += '<div class="rp-key"><span><i class="w"></i><i class="w2"></i>Width: riders on board, ' + (group === "school" ? "the trip to school" : "the 8 AM trip to work") + "</span>" +
         "<span>Share of readings at standing room or fuller, 7:55 to 9:30 AM:</span>" +
         COLORS.map(function (c, i) { return sw(c, i === 0 ? "under " + Math.round(100 * CUTS[0]) + "%" : Math.round(100 * CUTS[i - 1]) + (i < CUTS.length ? "\\u2013" + Math.round(100 * CUTS[i]) : "+") + "%"); }).join("") +
-        sw(GREY, "no occupancy readings (trains, F, cable cars, some bus stretches)") + "<span>" + (opts.inMap ? "Badges name the top lines." : "Badges name the top lines; where riders arriving together split, each way's riders and share.") + "</span></div>" +
+        sw(GREY, "no occupancy readings (trains, F, cable cars, some bus stretches)") + "<span>" + (opts.inMap ? "Badges name the top lines." : "Badges name the top lines; where riders arriving together split, each way's riders.") + "</span></div>" +
         '<p class="rp-foot">The flow draws only the riders whose Muni trip we route' + (r[0] ? " (" + Math.round(100 * opts.flow.n / r[0]) + "% of them)" : "") + ".</p>";
     }
     el.innerHTML = h;
@@ -274,7 +274,7 @@ window.sfRiders = window.sfRiders || (function () {
       return { type: "Feature", geometry: { type: "LineString", coordinates: co },
         properties: { l: s[0], r: s[3], v: s[2] == null ? -1 : s[2], c: colour(s[2]), bc: bd[0], bt: bd[1], by: bd[2], top: top[s[0]] && s[3] >= 0.25 * lmax[s[0]] ? 1 : 0 } };
     });
-    var br = (g.br || []).map(function (x) { return { type: "Feature", geometry: { type: "Point", coordinates: [x[0], x[1]] }, properties: { r: x[2], t: fmt(x[2]) + " \u00b7 " + x[3] + "%" } }; });
+    var br = (g.br || []).map(function (x) { return { type: "Feature", geometry: { type: "Point", coordinates: [x[0], x[1]] }, properties: { r: x[2], t: fmt(x[2]) } }; });
     return { fc: { type: "FeatureCollection", features: fs }, br: { type: "FeatureCollection", features: br }, max: max, bounds: fs.length ? b : null };
   }
   function show(map, entry, group) {

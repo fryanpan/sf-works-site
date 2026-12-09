@@ -1467,4 +1467,26 @@ test("a convenience story frames the full map, fills its figures and carries onl
   assert.ok(html.includes('m.type !== "sfworks:cm-state"') && html.includes('classList.add("cm-story")'));
 });
 
+// Bryan, 2026-12-09, thread 8piyn203dhfo: "The updated date should reflect how current the injury data is. Not when
+// we last checked". The line under the title, the lists' date and the downloaded image's source line give the newest
+// crash the map shows, police row or fatality-log death, not the day the data was read.
+const ssPage = await import(path.join(ROOT, "site/src/pages/transportation-street-safety.mjs"));
+const { resolveDate } = await import(path.join(ROOT, "site/src/page-dates.mjs"));
+test("the street safety page dates its data by the newest crash, not the read date", () => {
+  const D = JSON.parse(fs.readFileSync(path.join(ROOT, "site/data/street-safety/map.json"), "utf8"));
+  const L = D.light, day = (dd) => new Date(Date.parse(L.d0 + "T00:00:00Z") + dd * 864e5).toISOString().slice(0, 10);
+  const newest = [...D.people.map((p) => p.d), day(Math.max(...L.dd))].sort().pop();
+  assert.equal(D.meta.injuries_through, newest, "meta.injuries_through is the newest crash in map.json");
+  assert.notEqual(newest, D.meta.read, "the fixture tells the two dates apart");
+  assert.equal(ssPage.dataUpdated, newest);
+  const long = new Date(newest + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const line = ssPage.render().match(/<p class="data-updated">([^<]*)<\/p>/);
+  assert.ok(line, "the page has a date line under its title");
+  assert.equal(line[1], `Injuries through ${long}`);
+  const about = ssPage.pages().find((p) => String(p.file || p.path || "").includes("about"));
+  if (about && about.html) assert.ok(about.html.includes(`Injuries through ${long}`), "the About page gives the same line");
+  assert.deepEqual(resolveDate({ path: ssPage.path, dataUpdated: ssPage.dataUpdated, dataLabel: ssPage.dataLabel }), { label: "Injuries through", date: newest });
+  assert.ok(ssPage.render().includes(`UPDATED = ${JSON.stringify(newest)}`) && ssPage.render().includes('injuries through " + new Date(UPDATED'), "the downloaded image's source line gives the same date");
+});
+
 console.log(`safety-map-test: ${n} passed`);

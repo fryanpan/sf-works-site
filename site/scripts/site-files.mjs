@@ -94,7 +94,7 @@ const dates = new Map(); // a page's date, asked of git once a process
 function listingsOf(mods) {
   const names = moduleNames();
   const dateOf = (m, name) => {
-    if (!dates.has(m.path)) dates.set(m.path, resolveDate({ path: m.path, dataUpdated: m.dataUpdated, files: sourceFiles(name, m) }));
+    if (!dates.has(m.path)) dates.set(m.path, resolveDate({ path: m.path, dataUpdated: m.dataUpdated, dataLabel: m.dataLabel, files: sourceFiles(name, m) }));
     return dates.get(m.path);
   };
   const listed = mods

@@ -32,8 +32,11 @@ const IMAGE_SOURCES = { injuries: "SFPD crash reports via DataSF (nwes-mmgh)", s
 
 const M = dataMeta();
 const HA = hinAreasData();
-// The date the lists show beside this page, the same one its "Data updated" line gives (src/page-dates.mjs).
-export const dataUpdated = M.read;
+// The date the lists show beside this page, the same one the line under its title gives (src/page-dates.mjs): the
+// newest crash the map shows, not the day we read the data (Bryan, 2026-12-09, thread 8piyn203dhfo: "The updated
+// date should reflect how current the injury data is. Not when we last checked").
+export const dataUpdated = M.injuries_through;
+export const dataLabel = "Injuries through";
 const BCI = mapData().bci;
 const F = M.figures;
 const LT = mapData().light;
@@ -798,7 +801,7 @@ const scriptPage = (preset) => `<script>
   // the corner chart, and a source line, as one PNG (Bryan, 2026-11-19: "let people share and export the map -- then
   // they have a built-in title"). The basemap tiles are OpenFreeMap's, served with CORS, so the canvas can be read. The
   // map's drawing buffer is read inside a render event, the one moment it still holds the frame.
-  var SOURCES = ${JSON.stringify(IMAGE_SOURCES)}, UPDATED = ${JSON.stringify(M.read)};
+  var SOURCES = ${JSON.stringify(IMAGE_SOURCES)}, UPDATED = ${JSON.stringify(M.injuries_through)};
   var pop = document.getElementById("share-pop");
   if (pop) {
     var dl = document.createElement("button");
@@ -810,7 +813,7 @@ const scriptPage = (preset) => `<script>
     var s = ctl.getState(), map = ctl.map(), D = ctl.data();
     var sum = summary(s), title = mapTitle(s) + (sum ? " · " + sum : "");
     var head = ($("[data-headline]").textContent || "").replace(/\\s+/g, " ").trim();
-    var src = "SF Works street safety map \u00b7 data: " + (SOURCES[s.view] || "") + " \u00b7 data updated " + new Date(UPDATED.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    var src = "SF Works street safety map \u00b7 data: " + (SOURCES[s.view] || "") + " \u00b7 injuries through " + new Date(UPDATED.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
     var mapShot = new Promise(function (res) { map.once("render", function () { res(map.getCanvas().toDataURL("image/png")); }); map.triggerRepaint(); });
     var svg = root.querySelector("[data-chart]:not([hidden]) .sm-chart-slot svg");
     var chartShot = !svg ? Promise.resolve(null) : new Promise(function (res) {
@@ -903,6 +906,7 @@ ${scriptPage(preset)}`;
     path: preset ? `${path}/view/${preset[0]}` : path,
     body,
     dataUpdated,
+    dataLabel,
     directory: false,
     topLink: { href: ABOUT, label: "About the data" },
   });
@@ -954,7 +958,7 @@ function aboutPage() {
 <h2>Area, Time and Day</h2>
 <p>The area filter is one of SF's 41 Analysis Neighborhoods, one of the 11 <a href="https://data.sfgov.org/d/cqbw-m5m3">Supervisor districts</a> as drawn in 2022, or a shape you draw, and it scopes every view, the headline and the chart. A person counts in the district whose outline holds their point, or, for the few just outside every outline, the nearest one, so the 11 add up to the city. A person counts in the neighborhood their crash report's point falls in, a street block in the one its midpoint falls in, and a crime report in the one its intersection falls in, all against the city's full neighborhood outlines, so each sits in exactly one; ${n0(M.figures.people)} people across the 41 add up to ${n0(M.figures.people)}. A drawn shape counts the same points. With an area picked or drawn, the headline adds its share of the people the same filters show citywide ("% of injuries") and how many that is per mile of street, counting the street blocks whose midpoint the area holds. The day filter is weekdays, weekends or any days you pick, and the time filter any of five times of day: the morning rush, 6 to 9 am; midday, 9 am to 3 pm; the evening rush, 3 to 7 pm; evening, 7 to 10 pm; and night. It reads each crash report's own hour and date, and each crime report's. Night runs from 10 pm to 6 am and the day is the calendar date, so a Saturday 1 am crash counts as a weekend crash and a Friday 11 pm one as a weekday crash. Traffic stress figures are for the busiest weekday hour, so the choice doesn't change that view. The through-traffic model is one weekday: one time of day picked applies, several show the whole day, and a weekend or single day shows weekday traffic. Every chart counts what the map shows under the filters, so its bars add up to the headline; a click on a bar filters the map to it, and a second click clears it. Where people hurt in an area were travelling to and from isn't in the crash reports, so the map can't show it yet.</p>
 <h2>Updates</h2>
-<p>The data was last read on ${M.read}. The map is a draft and we rebuild it by hand for now; it isn't on the site's daily refresh yet.</p>
+<p>The map shows injuries through ${M.injuries_through}, the newest crash in the data we last read on ${M.read}. The map is a draft and we rebuild it by hand for now; it isn't on the site's daily refresh yet.</p>
 <script>if ((new URLSearchParams(location.search).get("flags") || "").split(",").indexOf("area-hin") >= 0) document.querySelectorAll('[data-flag="area-hin"]').forEach(function (e) { e.hidden = false; });</script>`;
-  return page({ title: "About the Street Safety Map", description: "How the Street Safety Map counts and places each person hurt, and where its traffic, bike comfort and crime views come from.", path: ABOUT, body, dataUpdated, directory: false });
+  return page({ title: "About the Street Safety Map", description: "How the Street Safety Map counts and places each person hurt, and where its traffic, bike comfort and crime views come from.", path: ABOUT, body, dataUpdated, dataLabel, directory: false });
 }

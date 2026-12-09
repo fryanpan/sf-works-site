@@ -254,8 +254,12 @@ window.sfRiders = window.sfRiders || (function () {
     if (window.muniRoutes) muniRoutes.images(map);
     map.addLayer({ id: "rf-label", type: "symbol", source: "rf", filter: ["==", ["get", "top"], 1],
       layout: { "symbol-placement": "line", "symbol-spacing": 520, "icon-image": ["concat", "mb|", ["get", "l"], "|", ["get", "bc"], "|", ["get", "bt"], "|", ["to-string", ["get", "by"]]],
-        "icon-rotation-alignment": "viewport", "icon-allow-overlap": false, "icon-padding": 2 } });
-    // at each branch point, each way's riders and share
+        "icon-rotation-alignment": "viewport", "icon-allow-overlap": false, "icon-padding": 2,
+        // the line's riders just under its badge
+        "text-field": ["get", "n"], "text-size": 11, "text-font": ["Noto Sans Bold"], "text-anchor": "top", "text-offset": [0, 0.85],
+        "text-rotation-alignment": "viewport", "text-keep-upright": true },
+      paint: { "text-color": "#15181c", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
+    // at each branch point, each way's riders
     map.addSource("rf-br", { type: "geojson", data: empty });
     map.addLayer({ id: "rf-br", type: "symbol", source: "rf-br",
       layout: { "text-field": ["get", "t"], "text-size": 11.5, "text-font": ["Noto Sans Bold"], "text-allow-overlap": false, "text-padding": 1,
@@ -272,14 +276,15 @@ window.sfRiders = window.sfRiders || (function () {
     var g = entry && entry[group];
     if (!g) return { fc: empty, br: empty, max: 0, bounds: null };
     var top = {}, lmax = {}, max = 0, b = [[180, 90], [-180, -90]];
-    g.lines.slice(0, 4).forEach(function (l) { top[l[0]] = 1; });
+    var tot = {};
+    g.lines.slice(0, 4).forEach(function (l) { top[l[0]] = 1; tot[l[0]] = fmt(l[1]); });
     g.f.forEach(function (s) { max = Math.max(max, s[3]); lmax[s[0]] = Math.max(lmax[s[0]] || 0, s[3]); });
     var fs = g.f.map(function (s) {
       var co = decode(s[1]);
       co.forEach(function (p) { b[0][0] = Math.min(b[0][0], p[0]); b[0][1] = Math.min(b[0][1], p[1]); b[1][0] = Math.max(b[1][0], p[0]); b[1][1] = Math.max(b[1][1], p[1]); });
       var bd = (entry.badges || {})[s[0]] || ["#005B95", "#FFFFFF", 3];
       return { type: "Feature", geometry: { type: "LineString", coordinates: co },
-        properties: { l: s[0], r: s[3], v: s[2] == null ? -1 : s[2], c: colour(s[2]), bc: bd[0], bt: bd[1], by: bd[2], top: top[s[0]] && s[3] >= 0.25 * lmax[s[0]] ? 1 : 0 } };
+        properties: { l: s[0], r: s[3], v: s[2] == null ? -1 : s[2], c: colour(s[2]), bc: bd[0], bt: bd[1], by: bd[2], n: tot[s[0]] || "", top: top[s[0]] && s[3] >= 0.25 * lmax[s[0]] ? 1 : 0 } };
     });
     var br = (g.br || []).map(function (x) { return { type: "Feature", geometry: { type: "Point", coordinates: [x[0], x[1]] }, properties: { r: x[2], t: fmt(x[2]) } }; });
     return { fc: { type: "FeatureCollection", features: fs }, br: { type: "FeatureCollection", features: br }, max: max, bounds: fs.length ? b : null };
@@ -320,13 +325,16 @@ window.sfRiders = window.sfRiders || (function () {
     g.lines.slice(0, 4).forEach(function (l) {
       var s = best[l[0]]; if (!s) return;
       var co = decode(s[1]), a = xy(co[Math.floor(co.length / 2)]), bd = (entry.badges || {})[l[0]] || ["#005B95", "#FFFFFF", 3];
-      var w = 8 + 6 * l[0].length, h = 13, x = a[0] - w / 2, y = a[1] - h / 2;
-      for (var t = 0; t < 6 && placed.some(function (b) { return Math.abs(b[0] - x) < (b[2] + w) / 2 && Math.abs(b[1] - y) < h + 1; }); t++) y += h + 2;
-      placed.push([x, y, w]);
+      var n = fmt(l[1]), w = 8 + 6 * l[0].length, tw = 4 + 6 * n.length, h = 13, x = a[0] - w / 2, y = a[1] - h / 2;
+      for (var t = 0; t < 6 && placed.some(function (b) { return Math.abs(b[0] - x) < (b[2] + w + tw) / 2 && Math.abs(b[1] - y) < h + 1; }); t++) y += h + 2;
+      placed.push([x, y, w + tw]);
       var B = el("g", { "class": "rf-badge" });
       B.appendChild(el("rect", { x: x.toFixed(1), y: y.toFixed(1), width: w, height: h, rx: bd[2] === 0 ? h / 2 : 3, fill: bd[0], stroke: "#ffffff", "stroke-width": 1.2 }));
       var T = el("text", { x: (x + w / 2).toFixed(1), y: (y + h / 2).toFixed(1), "text-anchor": "middle", "dominant-baseline": "central", fill: bd[1], "font-size": 9.5, "font-weight": 700 });
-      T.textContent = l[0]; B.appendChild(T); G.appendChild(B);
+      T.textContent = l[0]; B.appendChild(T);
+      // the line's riders beside its badge
+      var N = el("text", { "class": "rf-n", x: (x + w + 3).toFixed(1), y: (y + h / 2).toFixed(1), "dominant-baseline": "central", fill: "#15181c", stroke: "#ffffff", "stroke-width": 2.6, "paint-order": "stroke", "stroke-linejoin": "round", "font-size": 10, "font-weight": 700 });
+      N.textContent = n; B.appendChild(N); G.appendChild(B);
     });
     svg.appendChild(G);
     return g.f.length;

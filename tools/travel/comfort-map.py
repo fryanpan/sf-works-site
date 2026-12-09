@@ -710,7 +710,8 @@ def build(use_mapillary=True, factors_only=False):
     }
     meta = {
         "about": __doc__.split("\n")[0],
-        "walk_grades": {"grades": WC.GRADES, "gloss": WC.GRADE_GLOSS, "cuts": WC.WALK_GRADE_CUTS},
+        "walk_grades": {"grades": WC.GRADES, "gloss": WC.GRADE_GLOSS, "cuts": WC.WALK_GRADE_CUTS,
+                        "score_cuts": [t for t, _g in WC.SIGNAL.GRADES]},   # the HCM bands the panel's scores sit in
         "commit": commit(),
         "data_read": read(ROOT / "site/data/street-roles/calm.json")["data_read"],
         "traffic_k": lay["k"], "occupancy": cnet.occupancy,
@@ -776,7 +777,9 @@ CELL_KEYS = ("corner_control", "model", "s85", "s85_src", "width_ft", "senior_ca
 
 
 def crossing_cell(c):
-    """A WalkCorners.crossing() result as [control, grade 0 (A) to 5 (F) or None, HCM gap wait s, {CELL_KEYS figures}]."""
+    """A WalkCorners.crossing() result as [control, grade 0 (A) to 5 (F) or None, HCM gap wait s, {CELL_KEYS figures}].
+    A graded crossing's figures also carry "terms" (walk_comfort.py, WHERE THE GRADE COMES FROM): {"model", "score" on
+    the HCM scale, "pts" [[input, points, value]] adding to the score, "vol_src" for a Jensen crossing}."""
     if c is None:
         return None
     extra = {}
@@ -786,6 +789,10 @@ def crossing_cell(c):
             v = round(v, 3)
         if isinstance(v, (int, float, str, bool)):
             extra[k] = v
+    t = c.get("terms")
+    if t and c.get("grade") is not None:
+        extra["terms"] = {k: (round(v, 3) if k == "score" else
+                              [[n, round(x, 3), val] for n, x, val in v] if k == "pts" else v) for k, v in t.items()}
     return [sid(c["control"]), c.get("grade"), c.get("hcm_wait_s"), extra or 0]
 
 

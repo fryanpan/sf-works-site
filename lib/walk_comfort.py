@@ -37,6 +37,20 @@ through that conversion (signal_cuts()): at a signal that is the HCM's own grade
 finish in the walk time; a crossing Jensen 2012 scores gets the HCM grade of the same share [inference — mine].
 
 The map shows only the grade, never the share underneath it.
+
+WHERE THE GRADE COMES FROM (Bryan, 2026-12-09: "tool should show where the grade comes from and how each element in
+the details affect the grade"). Each graded crossing carries "terms": its score on the HCM scale (score_from_share())
+and a list of [input, points, value] whose points add to it, so the panel can say what each input adds or takes off.
+At a signal (and an all-way stop graded on the signal score) the points are the HCM equation's own terms (constant,
+lanes Fw, turning cars Fv, traffic times speed Fs, the wait for the walk Fdelay; signal_comfort.hcm_terms()), plus the
+seniors' walk-time term, which lowers the share and so adds the score difference it makes. A Jensen 2012 crossing's
+utility is linear and its share a logistic of it, so read back onto the HCM scale each of his terms is worth its
+coefficient divided by the conversion's slope (SIGNAL.SHARE_B): his base condition (a walker on a sidewalk at an
+unmarked crossing with no traffic) folded with the conversion's level, the crossed street's traffic, and a marked
+crosswalk's gain over an unmarked one, times the chance the leg is marked. Traffic takes what is left of
+the score, which is exactly Jensen's traffic term where the marking is all or nothing and the volume counted; where a
+leg's marking is a chance or the street's volume is its class's spread (expected_share()), it also carries the small
+difference averaging makes [inference — mine].
 """
 import collections
 import math
@@ -73,6 +87,18 @@ def grade(share):
 def signal_cuts():
     """The HCM 2010 grade thresholds (signal_comfort.GRADES) as shares on signal_comfort's conversion."""
     return [SIGNAL.share_from_score(top) for top, _g in SIGNAL.GRADES]
+
+
+def score_from_share(share):
+    """A crossing's share read back onto the HCM 2010 pedestrian score scale, through signal_comfort's conversion
+    (share_from_score()) run backwards: the score whose band is the crossing's grade (WHERE THE GRADE COMES FROM)."""
+    s = min(1 - 1e-9, max(1e-9, share))
+    return (SIGNAL.SHARE_A - SIGNAL.logit(s)) / SIGNAL.SHARE_B
+
+
+def score_grade(score):
+    """Grade index, 0 (A) to 5 (F), of a score on the HCM scale, as grade() gives the same crossing's share."""
+    return grade(SIGNAL.share_from_score(score))
 
 
 # ---- Jensen 2012, crossings. Figure 2, pedestrian, non-signalized intersections, crossing main road (p. 12). ----
@@ -245,6 +271,34 @@ class WalkCorners(comfort.ComfortNetwork):
             out.update(vph=round(v, 1), vol_src=src)
         return out
 
+    def signal_terms(self, sig, share):
+        """WHERE THE GRADE COMES FROM, for a crossing graded on signal_comfort.score()'s result sig with final share."""
+        sc = score_from_share(share)
+        return {"model": "signal", "score": round(sc, 3), "pts": [
+            ["base", round(SIGNAL.HCM_CONST, 4), None],
+            ["lanes", round(sig["Fw"], 4), sig["lanes"]],
+            ["turns", round(sig["Fv"], 4), round(sig["turn_vph"])],
+            ["traffic", round(sig["Fs"], 4), [round(sig["vph"]), round(sig["s85"], 1), round(sig["n15"])]],
+            ["wait", round(sig["Fdelay"], 4), round(sig["delay_s"])],
+            ["older", round(sc - sig["score"], 4), [round(sig["senior_cant"], 3), round(sig["width_ft"])]]]}
+
+    def jensen_terms(self, p, g, share):
+        """WHERE THE GRADE COMES FROM, for a crossing of street group g at corner p graded on Jensen 2012's share."""
+        sc = score_from_share(share)
+        if self.has_markings:
+            f = self.marked(g, p)[0]
+        else:
+            f = 1.0 if CROSSWALK_DEFAULT == "zebra" else 0.0
+        b = SIGNAL.SHARE_B
+        # the starting point is an unmarked crossing with no traffic; a marked one takes off the zebra-to-roadway gap
+        base = (SIGNAL.SHARE_A - XPED_ALPHA[self.level] - XPED_WALK["sidewalk"] - XPED_CF["roadway"]) / b
+        mk = -f * (XPED_CF["zebra"] - XPED_CF["roadway"]) / b
+        _lanes, v, src = self.crossed_volume(g)
+        return {"model": "crossing", "score": round(sc, 3), "pts": [
+            ["base", round(base, 4), None],
+            ["traffic", round(sc - base - mk, 4), None if v is None else round(v)],
+            ["marked", round(mk, 4), round(f, 3)]], "vol_src": src}
+
     def crossing_today(self, j, p, g):
         """One walking crossing of street group g at corner p, arriving on block j, scored on its own, with its grade:
         a signal keeps its HCM share (model "signal"); a crossing with no control and a stopped side street take Jensen
@@ -254,7 +308,9 @@ class WalkCorners(comfort.ComfortNetwork):
         whose legs only leave the corner, keeps grade None."""
         out = self.crossing_model(j, p, g)
         if out["control"] == "signal":
-            return dict(out, corner_control="signal", model="signal", grade=grade(out.get("share")))
+            sh = out.get("share")
+            return dict(out, corner_control="signal", model="signal", grade=grade(sh),
+                        terms=None if sh is None else self.signal_terms(out, sh))
         if not [k for k in g if not self.walk_role[k]] or self.no_cars(g) or \
                 (out["control"] == "none" and out.get("share") is None):
             return dict(out, grade=None)
@@ -275,8 +331,9 @@ class WalkCorners(comfort.ComfortNetwork):
             gs = grade(sig["share"])
             win = "signal" if gj is None or gs <= gj else "crossing"
             return dict(base, share=sig["share"] if win == "signal" else sh, signal=sig, model=win,
-                        grade=gs if win == "signal" else gj, signal_grade=gs, jensen_grade=gj)
-        return dict(base, share=sh, model="crossing", grade=gj)
+                        grade=gs if win == "signal" else gj, signal_grade=gs, jensen_grade=gj,
+                        terms=self.signal_terms(sig, sig["share"]) if win == "signal" else self.jensen_terms(p, g, sh))
+        return dict(base, share=sh, model="crossing", grade=gj, terms=None if sh is None else self.jensen_terms(p, g, sh))
 
     def crossing(self, j, p, g):
         """One walking crossing of street group g at corner p, arriving on block j: crossing_today()'s figures with
@@ -285,9 +342,12 @@ class WalkCorners(comfort.ComfortNetwork):
         keys = {self._street_key(k) for k in g if not self.walk_role[k]}
         if not keys:
             return out
-        v = [self.street_grade(p, key) for key in sorted(keys) if key in self.corner_streets(p)]
-        v = [x for x in v if x is not None]
-        return dict(out, grade=max(v) if v else None, today_grade=out.get("grade"))
+        v = [self.street_read(p, key) for key in sorted(keys) if key in self.corner_streets(p)]
+        v = [x for x in v if x[0] is not None]
+        if not v:
+            return dict(out, grade=None, today_grade=out.get("grade"), terms=None)
+        top = max(v, key=lambda x: x[0])   # the read that sets the street's grade gives its terms
+        return dict(out, grade=top[0], today_grade=out.get("grade"), terms=top[1])
 
     def _street_key(self, k):
         """A car-free path is a street of its own at a corner, apart from the same name open to cars beyond it."""
@@ -309,21 +369,26 @@ class WalkCorners(comfort.ComfortNetwork):
     def street_grade(self, p, key):
         """The one grade for crossing street `key` at corner p: the worst of its read on all its legs and on each
         arm alone, arriving on the busiest other leg (None: no read is graded)."""
+        return self.street_read(p, key)[0]
+
+    def street_read(self, p, key):
+        """(street_grade(), the terms of the first read with that grade, or None)."""
         if self._street_cache is None:
             self._street_cache = {}
         ck = (p, key)
         if ck not in self._street_cache:
             streets = self.corner_streets(p)
             g = streets.get(key)
-            s = None
+            s = (None, None)
             if g:
                 others = [k for kk, v in streets.items() if kk != key for k in v]
                 if others:
                     j = max(others, key=lambda k: (self.mot(k), -k))
                     reads = [g] + [tuple(a) for a in CALM.street_arms(list(g), self.pairs) if tuple(a) != g]
-                    v = [self.crossing_today(j, p, x).get("grade") for x in reads]
-                    v = [x for x in v if x is not None]
-                    s = max(v) if v else None
+                    v = [self.crossing_today(j, p, x) for x in reads]
+                    v = [(x["grade"], x.get("terms")) for x in v if x.get("grade") is not None]
+                    if v:
+                        s = max(v, key=lambda x: x[0])
             self._street_cache[ck] = s
         return self._street_cache[ck]
 

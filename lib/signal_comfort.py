@@ -230,16 +230,18 @@ def turning_vph(major_vph, minor_vph, ror_share=ROR_SHARE, left_share=1.0):
 
 
 def hcm_terms(lanes, major_vph, s85_mph, turn_vph, delay_s):
-    """The HCM terms {"Fw", "Fv", "Fs", "Fdelay", "n15", "score"} for one crosswalk, island term dropped. lanes:
-    drive lanes crossed. major_vph: vehicles an hour crossing the crosswalk (both directions). turn_vph: right on red
-    plus permissive left, vehicles an hour. n15 is vehicles per lane per 15 minutes, capped at N15_CAP."""
+    """The HCM terms {"Fw", "Fv", "Fs", "Fdelay", "n15", "turn_vph", "delay_s", "score"} for one crosswalk, island
+    term dropped. lanes: drive lanes crossed. major_vph: vehicles an hour crossing the crosswalk (both directions).
+    turn_vph: right on red plus permissive left, vehicles an hour. delay_s: the walker's wait for the walk, seconds.
+    n15 is vehicles per lane per 15 minutes, capped at N15_CAP."""
     lanes = max(1.0, float(lanes))
     n15 = min(N15_CAP, 0.25 * major_vph / lanes)
     fw = HCM_W_COEF * lanes ** HCM_W_EXP
     fv = HCM_V_COEF * turn_vph / 4.0
     fs = HCM_S_COEF * n15 * s85_mph
     fd = HCM_D_COEF * math.log(delay_s) if delay_s > 0 else 0.0
-    return {"Fw": fw, "Fv": fv, "Fs": fs, "Fdelay": fd, "n15": n15, "score": HCM_CONST + fw + fv + fs + fd}
+    return {"Fw": fw, "Fv": fv, "Fs": fs, "Fdelay": fd, "n15": n15, "turn_vph": turn_vph, "delay_s": delay_s,
+            "score": HCM_CONST + fw + fv + fs + fd}
 
 
 def grade(score):

@@ -76,5 +76,59 @@ class Corners(unittest.TestCase):
         self.assertIsInstance(net.with_changes(), WC.WalkCorners)
 
 
+class Terms(unittest.TestCase):
+    """Bryan, 2026-12-09: "tool should show where the grade comes from and how each element in the details affect the
+    grade". Each graded crossing carries its score on the HCM scale and every input's points, which add to the score,
+    and the score's band is the grade the crossing gets."""
+
+    def check(self, c, model):
+        t = c["terms"]
+        self.assertEqual(t["model"], model)
+        self.assertAlmostEqual(sum(x[1] for x in t["pts"]), t["score"], delta=0.01)
+        self.assertEqual(c["grade"], WC.score_grade(t["score"]))   # the grade's band holds the score
+        return {x[0]: x for x in t["pts"]}
+
+    def test_uncontrolled_jensen(self):
+        net = WC.WalkCorners.attach(TC.toy(), markings={"legs": [[2, 2, 1.0], [3, 2, 1.0]], "continental_nodes": [],
+                                                        "ntor_signal_nodes": []})
+        net.stopped = set()
+        c = net.crossing(0, 2, (2, 3))
+        p = self.check(c, "crossing")
+        self.assertEqual(set(p), {"base", "traffic", "marked"})
+        # the traffic term is Jensen's own coefficient on the crossed street's volume, on the HCM scale
+        self.assertAlmostEqual(p["traffic"][1], -WC.XPED_TRA * 900 / 3600.0 / WC.SIGNAL.SHARE_B, delta=0.01)
+        self.assertEqual(p["traffic"][2], 900)
+        self.assertLess(p["marked"][1], 0)   # a marked crosswalk takes points off
+        self.assertAlmostEqual(p["marked"][1], -(WC.XPED_CF["zebra"] - WC.XPED_CF["roadway"]) / WC.SIGNAL.SHARE_B,
+                               places=3)
+        plain = WC.WalkCorners.attach(TC.toy(), markings=None)
+        plain.stopped = set()
+        q = self.check(plain.crossing(0, 2, (2, 3)), "crossing")
+        self.assertEqual(q["marked"][1], 0.0)   # unmarked is the starting point
+
+    def test_signal_hcm(self):
+        net = WC.WalkCorners.attach(TC.toy(), markings=None)
+        net.signal.add(2)
+        c = net.crossing(0, 2, (2, 3))
+        p = self.check(c, "signal")
+        self.assertEqual(set(p), {"base", "lanes", "turns", "traffic", "wait", "older"})
+        import math
+        import signal_comfort as S
+        self.assertAlmostEqual(p["base"][1], S.HCM_CONST)
+        self.assertAlmostEqual(p["lanes"][1], S.HCM_W_COEF * 4 ** S.HCM_W_EXP, places=3)
+        self.assertEqual(p["lanes"][2], 4)
+        self.assertAlmostEqual(p["wait"][1], S.HCM_D_COEF * math.log(S.ped_delay()), places=3)
+        self.assertGreaterEqual(p["older"][1], 0)
+
+    def test_all_way_takes_the_better(self):
+        net = WC.WalkCorners.attach(TC.toy(), markings=None)
+        net.stopped = {(k, 2) for k in range(4)}
+        c = net.crossing(0, 2, (2, 3))
+        p = self.check(c, c["terms"]["model"])
+        if c["terms"]["model"] == "signal":
+            self.assertEqual(p["wait"][1], 0.0)    # no signal cycle at a stop sign
+            self.assertEqual(p["older"][1], 0.0)   # no walk time to finish in
+
+
 if __name__ == "__main__":
     unittest.main()

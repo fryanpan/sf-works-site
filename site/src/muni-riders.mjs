@@ -215,7 +215,7 @@ window.sfRiders = window.sfRiders || (function () {
     if (!a) { el.innerHTML = opts.hint ? '<p class="rp-foot rp-hint">' + esc(opts.hint) + "</p>" : ""; return; }
     var lines = a ? a[group + "_lines"] : [], routed = a ? a[group + "_routed"] : 0;
     var h = '<div class="rp-h"><b>' + esc(a ? a.name : "All of SF") + "</b><span>" + fmt(r[0]) + " " + WHO[group] + "</span>" +
-      (opts.flow ? '<button type="button" class="rp-x" aria-label="Close the flow map">Close</button>' : "") + "</div>";
+      (opts.flow ? '<button type="button" class="rp-x" aria-label="Close the flow">Close</button>' : "") + "</div>";
     if (lines && lines.length) h += '<p class="rp-lines">Top lines, of the ' + fmt(routed) + " riders we route: " + lines.map(function (l) { return "<b>" + esc(l[0]) + "</b><small>" + fmt(l[1]) + "</small>"; }).join("") + "</p>";
     h += '<div class="rp-bars">' + KPIS.map(function (k, i) {
       var v = r[i + 1], c = C[i + 1], m = mx[i] || 1;
@@ -228,7 +228,7 @@ window.sfRiders = window.sfRiders || (function () {
       h += '<div class="rp-key"><span><i class="w"></i><i class="w2"></i>Width: riders on board, ' + (group === "school" ? "the trip to school" : "the 8 AM trip to work") + "</span>" +
         "<span>Share of readings at standing room or fuller, 7:55 to 9:30 AM:</span>" +
         COLORS.map(function (c, i) { return sw(c, i === 0 ? "under " + Math.round(100 * CUTS[0]) + "%" : Math.round(100 * CUTS[i - 1]) + (i < CUTS.length ? "\\u2013" + Math.round(100 * CUTS[i]) : "+") + "%"); }).join("") +
-        sw(GREY, "no occupancy readings (trains, F, cable cars, some bus stretches)") + "<span>Badges name the top lines; where riders arriving together split, each way's riders and share.</span></div>" +
+        sw(GREY, "no occupancy readings (trains, F, cable cars, some bus stretches)") + "<span>" + (opts.inMap ? "Badges name the top lines." : "Badges name the top lines; where riders arriving together split, each way's riders and share.") + "</span></div>" +
         '<p class="rp-foot">The flow draws only the riders whose Muni trip we route' + (r[0] ? " (" + Math.round(100 * opts.flow.n / r[0]) + "% of them)" : "") + ".</p>";
     }
     el.innerHTML = h;
@@ -286,6 +286,44 @@ window.sfRiders = window.sfRiders || (function () {
     return F;
   }
   function clear(map) { if (map && map.getSource("rf")) { map.getSource("rf").setData(empty); map.getSource("rf-br").setData(empty); } }
-  return { load: load, panel: panel, addLayers: addLayers, show: show, clear: clear, features: features };
+  // the flow drawn into one of the dashboard's SVG district maps, on that map's own projection, which the page writes
+  // on the svg as data-proj "k tx ty" (x = tx + k\u00b7lon, y = ty \u2212 k\u00b7ln tan(\u03c0/4 + lat/2), in radians): the
+  // stretches widest underneath, each with a white casing; the top lines' names in their SFMTA badge colours at each
+  // line's busiest stretch; the area's outline on top. Returns the stretches drawn.
+  function svgClear(svg) { var o = svg && svg.querySelector(".rf-svg"); if (o) o.parentNode.removeChild(o); }
+  function svgShow(svg, entry, group, outline) {
+    svgClear(svg);
+    var p = String(svg.getAttribute("data-proj") || "").split(" ").map(Number), g = entry && entry[group];
+    if (p.length !== 3 || !g) return 0;
+    var NS = "http://www.w3.org/2000/svg", R = Math.PI / 180, k = p[0], tx = p[1], ty = p[2];
+    var xy = function (q) { return [tx + k * q[0] * R, ty - k * Math.log(Math.tan(Math.PI / 4 + q[1] * R / 2))]; };
+    var path = function (co) { return co.map(function (q, i) { var a = xy(q); return (i ? "L" : "M") + a[0].toFixed(1) + "," + a[1].toFixed(1); }).join(""); };
+    var el = function (tag, at) { var e = document.createElementNS(NS, tag); for (var a in at) e.setAttribute(a, at[a]); return e; };
+    var G = el("g", { "class": "rf-svg", "aria-hidden": "true", "pointer-events": "none" });
+    var max = 0, best = {};
+    g.f.forEach(function (s) { max = Math.max(max, s[3]); if (!best[s[0]] || s[3] > best[s[0]][3]) best[s[0]] = s; });
+    g.f.slice().sort(function (a, b) { return b[3] - a[3]; }).forEach(function (s) {
+      var d = path(decode(s[1])), w = 0.8 + 9 * s[3] / Math.max(1, max);
+      G.appendChild(el("path", { d: d, fill: "none", stroke: "#ffffff", "stroke-width": (w + 1.6).toFixed(2), "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-opacity": 0.9 }));
+      G.appendChild(el("path", { "class": "rf-s", d: d, fill: "none", stroke: colour(s[2]), "stroke-width": w.toFixed(2), "stroke-linecap": "round", "stroke-linejoin": "round", "data-r": s[3] }));
+    });
+    (outline || []).forEach(function (ring) { G.appendChild(el("path", { "class": "rf-area", d: path(ring) + "Z", fill: "none", stroke: "#15181c", "stroke-width": 1.8 })); });
+    // the top lines' names, a small badge each, nudged down where two would sit on one another
+    var placed = [];
+    g.lines.slice(0, 4).forEach(function (l) {
+      var s = best[l[0]]; if (!s) return;
+      var co = decode(s[1]), a = xy(co[Math.floor(co.length / 2)]), bd = (entry.badges || {})[l[0]] || ["#005B95", "#FFFFFF", 3];
+      var w = 8 + 6 * l[0].length, h = 13, x = a[0] - w / 2, y = a[1] - h / 2;
+      for (var t = 0; t < 6 && placed.some(function (b) { return Math.abs(b[0] - x) < (b[2] + w) / 2 && Math.abs(b[1] - y) < h + 1; }); t++) y += h + 2;
+      placed.push([x, y, w]);
+      var B = el("g", { "class": "rf-badge" });
+      B.appendChild(el("rect", { x: x.toFixed(1), y: y.toFixed(1), width: w, height: h, rx: bd[2] === 0 ? h / 2 : 3, fill: bd[0], stroke: "#ffffff", "stroke-width": 1.2 }));
+      var T = el("text", { x: (x + w / 2).toFixed(1), y: (y + h / 2).toFixed(1), "text-anchor": "middle", "dominant-baseline": "central", fill: bd[1], "font-size": 9.5, "font-weight": 700 });
+      T.textContent = l[0]; B.appendChild(T); G.appendChild(B);
+    });
+    svg.appendChild(G);
+    return g.f.length;
+  }
+  return { load: load, panel: panel, addLayers: addLayers, show: show, clear: clear, features: features, svgShow: svgShow, svgClear: svgClear };
 })();
 </script>`;

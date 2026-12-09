@@ -24,7 +24,7 @@ import { data } from "./muni.mjs";
 import { ringCenter } from "./muni-crowded-trips.mjs";
 import { crowdedCommutes, kpis, panelData, panelSlot, areaKey, RIDERS_JS, RIDERS_CSS } from "./muni-riders.mjs";
 import { hoodShapes } from "./muni-crowded-commutes.mjs";
-import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER, inlineJson } from "./maplibre.mjs";
+import { inlineJson } from "./maplibre.mjs";
 import { withoutBike } from "./convenience-map/story.mjs";
 
 const pc = (n, of) => (of ? Math.round((100 * n) / of) : 0);
@@ -195,6 +195,23 @@ export function areaShapes(level = "district") {
   }
   return SHAPES[level];
 }
+/** The map's Mercator projection as the page's script draws a flow on it (sfRiders.svgShow): "k tx ty", with x = tx +
+ * k·lon and y = ty − k·ln tan(π/4 + lat/2), lon and lat in radians. Read back from where Plot put each area's bubble
+ * (its center's lon and lat known), a least-squares fit, so the flow sits on Plot's own projection. */
+export function mapProjection(el, centers) {
+  const R = Math.PI / 180, P = [];
+  for (const c of el.querySelectorAll("circle[data-d]")) {
+    const ll = centers.get(c.getAttribute("data-d")), x = +c.getAttribute("cx"), y = +c.getAttribute("cy");
+    if (ll && Number.isFinite(x) && Number.isFinite(y)) P.push([ll[0] * R, Math.log(Math.tan(Math.PI / 4 + (ll[1] * R) / 2)), x, y]);
+  }
+  if (P.length < 2) return "";
+  const mean = (i) => P.reduce((a, p) => a + p[i], 0) / P.length, m = [0, 1, 2, 3].map(mean);
+  const cov = (i, j) => P.reduce((a, p) => a + (p[i] - m[i]) * (p[j] - m[j]), 0);
+  // one scale for both axes, fit on both at once (y runs down the screen as latitude runs up)
+  const k = (cov(0, 2) - cov(1, 3)) / (cov(0, 0) + cov(1, 1));
+  return [k, m[2] - k * m[0], m[3] + k * m[1]].map((v) => +v.toFixed(3)).join(" ");
+}
+
 /** Per level, the words its maps use. */
 export const LEVELS = {
   district: { one: "district", many: "districts", button: "Districts", rMax: 22, font: 11 },
@@ -212,11 +229,13 @@ export function districtMaps(rows, cols, { label = "", who = "riders", group = "
   const nMax = Math.max(...[...byD.values()].map((r) => r.n));
   // the frame is the districts' for both levels, so the city sits the same size whichever is shown
   const domain = { type: "FeatureCollection", features: areaShapes("district").map((s) => s.feature) };
+  const centers = new Map(S.map((s) => [s.d, s.center]));
   const tag = (el) => {
     for (const e of el.querySelectorAll("[aria-label]")) {
       const m = /^@area (\S+)$/.exec(e.getAttribute("aria-label"));
       if (m) { e.setAttribute("data-d", m[1]); e.removeAttribute("aria-label"); }
     }
+    el.setAttribute("data-proj", mapProjection(el, centers));
   };
   const star = (c, r) => (c.railStar && c.value(r) != null && railStar(r) ? "*" : "");
   const short = (c, r) => (c.small(r) || c.main(r).replace(/ min$/, "")) + star(c, r);
@@ -268,7 +287,7 @@ export function districtMaps(rows, cols, { label = "", who = "riders", group = "
   const starred = cols.some((c) => c.railStar) && rows.some((r) => railStar(r));
   const note = starred ? `<p class="mc-note">${esc(RAIL_NOTE.replace("district", L.one))}</p>` : "";
   return `<figure class="mc-maps-fig" data-level="${level}"><div class="mc-maps">${cols.map(one).join("")}</div>${sizeKey}${note}</figure>
-<div class="mc-rider" data-group="${group}">${panelSlot()}<div class="mc-flow" hidden><div class="mc-flow-map glmap" role="img" aria-label="Map of the clicked ${L.one}'s riders on board each stretch of their Muni trip"></div></div></div>`;
+<div class="mc-rider" data-group="${group}">${panelSlot()}</div>`;
 }
 
 /**
@@ -325,76 +344,59 @@ f.querySelectorAll("circle[data-d]").forEach(function(c){c.setAttribute("tabinde
 row.addEventListener("focusout",function(ev){if(!row.contains(ev.relatedTarget))set(f.dataset.sel||null)});
 });})();</script>`;
 
-/** The riders' panel and flow under each row of maps (src/muni-riders.mjs), once per page after the figures: hovering
- * a district shows its riders' top lines and a bar per measure, the city marked, in the panel under the row; clicking
- * (or a first tap) also opens a map of its riders' trips along the lines, which Close, or a click elsewhere, shuts. The
- * one exception to the no-text-on-hover rule, at Bryan's request (2026-12-08). */
+/** The riders' panel under each row of maps and their flow drawn in the map (src/muni-riders.mjs), once per page after
+ * the figures: hovering a district shows its riders' top lines and a bar per measure, the city marked, in the panel
+ * under the row; clicking it (or a first tap) also draws its riders' trips along the lines inside the map clicked,
+ * on that map's own projection, its bubbles faded under the flow. Clicking it again, Close, or a click elsewhere clears
+ * it. The one exception to the no-text-on-hover rule, at Bryan's request (2026-12-08). Bryan, 2026-12-09, thread
+ * oe4btey1c8sc: "Can you show key lines sankey in the same maps instead of a separate map". The flow goes on the one
+ * map clicked, not all three: three copies of the same flow would say one thing three times, and the other two maps
+ * keep their bubbles and figures readable beside it. */
 export function riderFlowScript(D = crowdedCommutes()) {
   const SD = JSON.parse(fs.readFileSync(nodePath.join(DATA_DIR, "supervisor-districts.json"), "utf8")).districts;
-  // each area's outline for the flow map, keyed as the panel keys it ("district-3", "hood-mission")
+  // each area's outline, keyed as the panel keys it ("district-3", "hood-mission")
   const outlines = Object.fromEntries([
     ...SD.map((x) => [areaKey("district", x.district), x.coords.filter((poly) => poly[0].every(([lon]) => lon > -122.6))
       .map((poly) => poly[0].filter((_, i, a) => i % 2 === 0 || i === a.length - 1).map(([a, b]) => [+a.toFixed(4), +b.toFixed(4)]))]),
     ...hoodShapes().map((h) => [areaKey("hood", h.name), h.rings]),
   ]);
   return `<script type="application/json" id="mc-panel-data">${inlineJson({ ...panelData(["district", "hood"], D), outlines })}</script>
-${RIDERS_JS}<script>${BROWSER}</script><script>
+${RIDERS_JS}<script>
 (function () {
   var PD = JSON.parse(document.getElementById("mc-panel-data").textContent);
-  var SF = [[-122.515, 37.705], [-122.355, 37.833]];
-  function lib() {
-    if (window.maplibregl) return Promise.resolve();
-    return new Promise(function (ok, no) {
-      if (!document.querySelector('link[href$="maplibre-gl.css"]')) { var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "${CDN}/maplibre-gl.css"; l.integrity = "${CSS_SRI}"; l.crossOrigin = "anonymous"; document.head.appendChild(l); }
-      var s = document.querySelector('script[src$="maplibre-gl.js"]');
-      if (!s) { s = document.createElement("script"); s.src = "${CDN}/maplibre-gl.js"; s.integrity = "${JS_SRI}"; s.crossOrigin = "anonymous"; document.head.appendChild(s); }
-      s.addEventListener("load", function () { ok(); }); s.addEventListener("error", no);
-      var t = setInterval(function () { if (window.maplibregl) { clearInterval(t); ok(); } }, 200);
-    });
-  }
   document.querySelectorAll(".mc-rider").forEach(function (box) {
     var fig = box.previousElementSibling, row = fig.querySelector(".mc-maps"), g = box.getAttribute("data-group");
     var lv = fig.getAttribute("data-level") || "district", word = lv === "hood" ? "neighborhood" : "district";
-    var panelEl = box.querySelector(".rp"), fbox = box.querySelector(".mc-flow"), mapEl = box.querySelector(".mc-flow-map");
-    var hover = null, sel = null, flow = null, map = null, ready = null;
+    var panelEl = box.querySelector(".rp");
+    var hover = null, sel = null, flow = null, on = null;
     function render() {
       var k = hover || sel;
-      sfRiders.panel(panelEl, PD, k ? lv + "-" + k : null, g, { flow: (!hover || hover === sel) && sel && flow ? flow[g] : null, onClose: close,
+      sfRiders.panel(panelEl, PD, k ? lv + "-" + k : null, g, { flow: (!hover || hover === sel) && sel && flow ? flow[g] : null, onClose: close, inMap: true,
         hint: "Hover a " + word + " for its figures; click it to see its riders' trips along the lines." });
     }
-    function ensure() {
-      return ready || (ready = lib().then(function () { return new Promise(function (ok) {
-        map = sfMap.create(mapEl, { bounds: SF, padding: function () { return 12; } });
-        map.on("load", function () {
-          map.addSource("mc-d", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-          map.addLayer({ id: "mc-d", type: "line", source: "mc-d", paint: { "line-color": "#15181c", "line-width": 2 } }, sfMap.under(map));
-          sfRiders.addLayers(map);
-          ok();
-        });
-      }); }));
+    function wipe() {
+      if (on) { sfRiders.svgClear(on.querySelector("svg.mc-map-svg")); on.classList.remove("has-flow"); on = null; }
+      box.removeAttribute("data-flow");
     }
-    function open(d) {
-      if (sel === d) return;
-      sel = d; hover = null; flow = null; fig.dataset.sel = d; fbox.hidden = false; render();
-      Promise.all([ensure(), sfRiders.load(lv + "-" + d)]).then(function (r) {
-        if (sel !== d) return;
-        flow = r[1]; render();
-        map.resize();
-        map.getSource("mc-d").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: PD.outlines[lv + "-" + d] || [] } });
-        var F = sfRiders.show(map, flow, g), b = F.bounds;
-        if (b) { (PD.outlines[lv + "-" + d] || []).forEach(function (ring) { ring.forEach(function (p) { b[0][0] = Math.min(b[0][0], p[0]); b[0][1] = Math.min(b[0][1], p[1]); b[1][0] = Math.max(b[1][0], p[0]); b[1][1] = Math.max(b[1][1], p[1]); }); }); map.fitBounds(b, { padding: 16, duration: 0, maxZoom: 14 }); }
-        map.once("idle", function () { box.setAttribute("data-flow", F.fc.features.length); });
-      }, function () { panelEl.insertAdjacentHTML("beforeend", '<p class="rp-foot">The flow map didn\u2019t load.</p>'); });
+    function open(d, mapEl) {
+      if (sel === d && on === mapEl) { close(); return; }
+      wipe();
+      sel = d; hover = null; flow = null; fig.dataset.sel = d; on = mapEl; render();
+      sfRiders.load(lv + "-" + d).then(function (f) {
+        if (sel !== d || on !== mapEl) return;
+        flow = f; render();
+        mapEl.classList.add("has-flow");
+        box.setAttribute("data-flow", sfRiders.svgShow(mapEl.querySelector("svg.mc-map-svg"), f, g, PD.outlines[lv + "-" + d]));
+      }, function () { panelEl.insertAdjacentHTML("beforeend", '<p class="rp-foot">The flow didn\u2019t load.</p>'); });
     }
     function close() {
-      sel = null; flow = null; delete fig.dataset.sel; fbox.hidden = true; box.removeAttribute("data-flow");
-      if (map) sfRiders.clear(map);
+      sel = null; flow = null; delete fig.dataset.sel; wipe();
       if (fig.__hl) fig.__hl(null);
       render();
     }
     row.addEventListener("pointerover", function (e) { var t = e.target.closest && e.target.closest("[data-d]"); if (t && t.getAttribute("data-d") !== hover) { hover = t.getAttribute("data-d"); render(); } });
     row.addEventListener("pointerleave", function () { if (hover) { hover = null; render(); } });
-    row.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-d]"); if (t) open(t.getAttribute("data-d")); });
+    row.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-d]"); if (t) open(t.getAttribute("data-d"), t.closest(".mc-map")); });
     document.addEventListener("click", function (e) { if (sel && !fig.contains(e.target) && !box.contains(e.target)) close(); });
     render();
   });
@@ -415,11 +417,8 @@ export const minutesCol = (title, v, none = () => "No figure") => ({
 /** Why a district's riders figure is missing, in five words or fewer. */
 export const whyNone = (why) => ({ few: "Too few riders", routed: "Too few routed trips", cover: "Mostly on trains", ewt: "Too few wait records" }[why] || "No figure");
 
-export const COMMUNITY_CSS = `${MAP_CSS}${RIDERS_CSS}<style>
+export const COMMUNITY_CSS = `${RIDERS_CSS}<style>
 .mc-rider { margin: 4px 0 10px; }
-.mc-flow { margin: 6px 0 0; }
-.mc-flow-map { height: 480px; border: 1px solid var(--rule); }
-@media (max-width: 760px) { .mc-flow-map { height: 380px; } .mc-flow .maplibregl-ctrl-top-right { top: auto; bottom: 26px; } }
 .mc-maps-fig { margin: 6px 0 4px; }
 .mc-area-seg { margin: 4px 0 2px; }
 .mc-unit[hidden] { display: none; }
@@ -431,6 +430,10 @@ export const COMMUNITY_CSS = `${MAP_CSS}${RIDERS_CSS}<style>
 .mc-maps.has-hl .mc-map-svg circle[data-d]:not(.hl) { opacity: 0.35; }
 .mc-maps.has-hl .mc-map-svg text[data-d]:not(.hl) { opacity: 0.35; }
 .mc-map-svg circle.hl { stroke: var(--ink); stroke-width: 2.5; }
+/* the map carrying a clicked area's flow fades its bubbles and their figures under it (the panel prints the area's) */
+.mc-maps .mc-map.has-flow .mc-map-svg circle[data-d] { opacity: 0.12; }
+.mc-maps .mc-map.has-flow .mc-map-svg text[data-d] { opacity: 0; }
+.mc-maps .mc-map.has-flow .mc-key { opacity: 0.3; }
 .mc-map-svg circle[data-d]:focus { outline: none; stroke: var(--ink); stroke-width: 2.5; }
 .mc-map-svg [data-d] { cursor: pointer; }
 .mc-map-svg text { pointer-events: none; }

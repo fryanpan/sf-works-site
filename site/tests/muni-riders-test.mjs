@@ -11,11 +11,16 @@
 //     1,601 of the 2,348 we route, 29% of its 5,454 riders);
 //   - the flow's grey legend says what grey is, no crowding readings, which takes in some bus stretches too;
 //   - no stretch repeats another's line and geometry (muni-peak.json's 15 loop does), so none draws twice;
+//   - the dashboard draws a clicked area's flow inside its own SVG district maps, on their projection, with no separate
+//     MapLibre flow map (Bryan, 2026-12-09, thread oe4btey1c8sc: "Can you show key lines sankey in the same maps
+//     instead of a separate map");
 //
 //   node tests/muni-riders-test.mjs
 import { riders } from "../src/muni-community.mjs";
 import { panelData, flowFiles, crowdedCommutes, riderFlows, RIDERS_JS } from "../src/muni-riders.mjs";
 import { figures } from "../src/muni-crowded-trips.mjs";
+import { parseHTML } from "linkedom";
+import { areaShapes } from "../src/muni-community.mjs";
 
 let failed = 0;
 const check = (cond, msg) => { if (cond) console.log(`ok   ${msg}`); else { failed++; console.error(`FAIL ${msg}`); } };
@@ -65,5 +70,33 @@ check((el.innerHTML.match(new RegExp(routed.replace(",", ","), "g")) || []).leng
 // Bryan, 2026-12-09, thread 09pp5bqxau4x: "Drop the all SF chart". With no area hovered or picked, only the hint shows.
 win.sfRiders.panel(el, P, null, "commute", { hint: "Hover a district for its figures." });
 check(!/All of SF|rp-bars/.test(el.innerHTML) && el.innerHTML.includes("Hover a district"), `with no area picked the panel shows only its hint, no all-of-SF chart (${el.innerHTML.slice(0, 80)})`);
+
+// the flow in the dashboard's own maps
+const muni = await import("../src/pages/transportation-muni.mjs");
+const html = muni.render(), { document: doc } = parseHTML(html);
+check(!doc.querySelector(".mc-flow-map, .mc-flow") && !/maplibre-gl/.test(html), "the Muni dashboard has no separate flow map and loads no MapLibre");
+const svgs = [...doc.querySelectorAll(".mc-maps-fig[data-level=district] svg.mc-map-svg")];
+const C = new Map(areaShapes("district").map((s) => [s.d, s.center])), Rd = Math.PI / 180;
+let worst = 0;
+for (const svg of svgs) {
+  const [k, tx, ty] = (svg.getAttribute("data-proj") || "").split(" ").map(Number);
+  for (const c of svg.querySelectorAll("circle[data-d]")) {
+    const [lon, lat] = C.get(c.getAttribute("data-d"));
+    worst = Math.max(worst, Math.hypot(tx + k * lon * Rd - +c.getAttribute("cx"), ty - k * Math.log(Math.tan(Math.PI / 4 + (lat * Rd) / 2)) - +c.getAttribute("cy")));
+  }
+}
+check(svgs.length >= 3 && worst < 0.5, `every district map carries its projection, each bubble within half a pixel of it (${svgs.length} maps, worst ${worst.toFixed(3)} px)`);
+const w2 = {};
+new Function("window", "document", js)(w2, doc);
+const svg0 = svgs[0], [, , vw, vh] = svg0.getAttribute("viewBox").split(" ").map(Number);
+const drawn = w2.sfRiders.svgShow(svg0, d11, "commute", [[[-122.45, 37.71], [-122.43, 37.72], [-122.44, 37.73]]]);
+const segs = [...svg0.querySelectorAll(".rf-svg path.rf-s")];
+const inside = segs.filter((p) => p.getAttribute("d").match(/-?[\d.]+,-?[\d.]+/g).every((q) => { const [x, y] = q.split(",").map(Number); return x > -40 && x < vw + 40 && y > -40 && y < vh + 40; })).length;
+check(drawn === d11.commute.f.length && segs.length === drawn && new Set(segs.map((p) => p.getAttribute("stroke-width"))).size > 5, `District 11's flow draws in the SVG map, one path a stretch, widths varying (${segs.length} of ${d11.commute.f.length})`);
+check(inside >= 0.95 * segs.length, `the flow sits on the map's frame (${inside} of ${segs.length} stretches inside it)`);
+const badges = [...svg0.querySelectorAll(".rf-svg .rf-badge text")].map((t) => t.textContent);
+check(badges.length >= 2 && badges[0] === d11.commute.lines[0][0] && svg0.querySelector(".rf-svg .rf-area"), `the top lines are labelled in the map and the area outlined (${badges.join(", ")})`);
+w2.sfRiders.svgClear(svg0);
+check(!svg0.querySelector(".rf-svg"), "clearing removes the flow from the map");
 if (failed) { console.error(`\n${failed} failed`); process.exit(1); }
 console.log("\nall passed");

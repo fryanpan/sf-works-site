@@ -14,7 +14,10 @@
 //                   different widths), route badges along the top lines and branch labels; clicking empty map closes
 //                   it; neither the panel nor anything else covers the map
 //   small multiples hovering District 11 shows its panel with four bars and the same figures as the page's own row;
-//                   clicking opens the flow map, widths varying; Close shuts it; the panel covers none of the maps
+//                   clicking draws its flow inside the map clicked, widths varying, top lines labelled, the district
+//                   outlined, with no separate flow map (Bryan, 2026-12-09, thread oe4btey1c8sc: "Can you show key
+//                   lines sankey in the same maps instead of a separate map"); clicking it again clears it; Close
+//                   clears it; the panel covers none of the maps
 //   story frame     step 2's state (District 11, lines by crowding) draws District 11's flow with badges and labels
 //   and in each, the top lines say they count the riders we route, and grey says no crowding readings, which takes in
 //   some bus stretches as well as trains, the F and cable cars
@@ -120,18 +123,38 @@ try {
     await c11.click({ force: true });
     const open = await page.waitForFunction(() => +document.querySelector('.mc-rider[data-group="commute"]').dataset.flow > 0, null, { timeout: 30000 }).then(() => true, () => false);
     await page.waitForTimeout(900);
-    const f2 = await page.evaluate(FLOW, '.mc-rider[data-group="commute"] .mc-flow-map');
-    check(open && f2.n > 10 && f2.widths > 5 && f2.byRiders && f2.badges > 0, `${w} small multiples: clicking District 11 opens its flow, widths varying (${f2.n} stretches, ${f2.widths} rider counts, ${f2.badges} badges)`);
-    const lay = await page.evaluate(() => {
-      const box = document.querySelector('.mc-rider[data-group="commute"]'), maps = document.querySelector("h4#commute-riders ~ .mc-area figure.mc-maps-fig[data-level=district] .mc-maps").getBoundingClientRect().toJSON();
-      return { panel: box.querySelector(".rp").getBoundingClientRect().toJSON(), flow: box.querySelector(".mc-flow").getBoundingClientRect().toJSON(), maps, hl: [...document.querySelectorAll("h4#commute-riders ~ .mc-area figure.mc-maps-fig[data-level=district] .hl[data-d]")].map((e) => e.getAttribute("data-d")) };
-    });
-    check(!overlap(lay.panel, lay.maps) && !overlap(lay.flow, lay.maps), `${w} small multiples: neither the panel nor the flow map covers the three maps`);
+    const FIG = "h4#commute-riders ~ .mc-area figure.mc-maps-fig[data-level=district]";
+    const f2 = await page.evaluate((F) => {
+      const svgs = [...document.querySelectorAll(F + " svg.mc-map-svg")], s = svgs.map((x) => x.querySelectorAll(".rf-svg path.rf-s").length);
+      const one = svgs[0], segs = [...one.querySelectorAll(".rf-svg path.rf-s")], vb = one.getBoundingClientRect();
+      const inside = segs.filter((p) => { const r = p.getBoundingClientRect(); return r.right > vb.left && r.left < vb.right && r.bottom > vb.top && r.top < vb.bottom; }).length;
+      return { per: s, widths: new Set(segs.map((p) => p.getAttribute("stroke-width"))).size, inside, badges: [...one.querySelectorAll(".rf-badge text")].map((t) => t.textContent), outline: !!one.querySelector(".rf-area"), gl: !!document.querySelector(".mc-flow-map, .mc-rider .maplibregl-map") };
+    }, FIG);
+    check(open && f2.per[0] > 10 && f2.per.slice(1).every((n) => n === 0) && f2.widths > 5, `${w} small multiples: clicking District 11 draws its flow inside the map clicked, widths varying (${f2.per.join("/")} stretches per map, ${f2.widths} widths)`);
+    check(f2.inside === f2.per[0] && f2.badges.length >= 2 && f2.outline && !f2.gl, `${w} small multiples: the flow sits on the map, top lines labelled, District 11 outlined, no separate flow map (${f2.inside} inside, ${f2.badges.join(",")})`);
+    const lay = await page.evaluate((F) => {
+      const box = document.querySelector('.mc-rider[data-group="commute"]'), maps = document.querySelector(F + " .mc-maps").getBoundingClientRect().toJSON();
+      return { panel: box.querySelector(".rp").getBoundingClientRect().toJSON(), maps, hl: [...document.querySelectorAll(F + " .hl[data-d]")].map((e) => e.getAttribute("data-d")) };
+    }, FIG);
+    check(!overlap(lay.panel, lay.maps), `${w} small multiples: the panel covers none of the three maps`);
     check(lay.hl.length > 0 && lay.hl.every((d) => d === "11"), `${w} small multiples: the linked highlight stays on District 11 (${lay.hl.join(",")})`);
-    if (SHOTS) { await page.locator('.mc-rider[data-group="commute"]').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, `small-multiples-flow-${w}.png`) }); }
+    if (SHOTS) { await fig.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(SHOTS, `small-multiples-flow-${w}.png`) }); }
+    const gone = () => page.evaluate((F) => !document.querySelector(F + " .rf-svg") && !document.querySelector('.mc-rider[data-group="commute"]').dataset.flow, FIG);
+    await c11.click({ force: true });
+    await page.waitForTimeout(300);
+    check(await gone(), `${w} small multiples: clicking District 11 again clears its flow`);
+    await c11.click({ force: true });
+    await page.waitForFunction(() => +document.querySelector('.mc-rider[data-group="commute"]').dataset.flow > 0, null, { timeout: 30000 }).catch(() => {});
+    // scrolling down to the panel slides the stacked maps under the resting mouse, which hovers another district, so
+    // the pointer moves onto the panel first, as a reader's would
+    const rp = page.locator('.mc-rider[data-group="commute"] .rp').first();
+    await rp.scrollIntoViewIfNeeded();
+    const bb = await rp.boundingBox();
+    await page.mouse.move(bb.x + 4, bb.y + bb.height - 4);
+    await page.waitForTimeout(200);
     await page.click('.mc-rider[data-group="commute"] .rp-x');
     await page.waitForTimeout(300);
-    check(await page.evaluate(() => document.querySelector('.mc-rider[data-group="commute"] .mc-flow').hidden), `${w} small multiples: Close shuts the flow map`);
+    check(await gone(), `${w} small multiples: Close clears the flow`);
     check(!errors.length, `${w} small multiples: no script errors ${errors.join("; ")}`);
     await page.close();
 

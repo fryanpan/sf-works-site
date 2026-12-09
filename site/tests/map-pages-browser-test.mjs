@@ -824,8 +824,8 @@ async function comfortStoryFallback(browser, prof) {
   if (wide) check(/Grade [A-F]/.test(r.panel) && !/\d%/.test(r.panel), `${prof.label}: the panel prints a grade and no percent (${r.panel.replace(/\s+/g, " ").slice(0, 80)})`);
   check(/Walking/.test(r.key) && !/%/.test(r.key), `${prof.label}: the story key says walking, with no % (${r.key.slice(0, 40)})`);
   const idle2 = await send({ mode: "bike", lay: "both", t: "am", streets: ["17th St"], camera: { center: [-122.4045, 37.76466], zoom: 17 } });
-  const c2 = await page.evaluate(() => document.getElementById("map").sfGL.getLayoutProperty("corners", "visibility"));
-  check(idle2 && c2 === "none", `${prof.label}: the 17th St biking step draws no corners (${c2})`);
+  const c2 = await page.evaluate(() => { const m = document.getElementById("map").sfGL; return m.sfShown ? m.sfShown("corners") : m.getLayoutProperty("corners", "visibility") !== "none"; });
+  check(idle2 && !c2, `${prof.label}: the 17th St biking step draws no corners (shown: ${c2})`);
   check(!errors.length, `${prof.label} story fallback: no script errors (${errors.slice(0, 2).join("; ")})`);
   await page.close();
 }

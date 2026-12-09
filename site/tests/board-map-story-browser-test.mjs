@@ -171,9 +171,10 @@ try {
       if (steps[i].state.mode === "walk" && !want.includes("vph")) {
         const k = await frame().evaluate(() => {
           const map = document.getElementById("map").sfGL;
-          return { key: (document.getElementById("skey") || {}).textContent || "", bike: map.getLayoutProperty("bike", "visibility") };
+          // story mode fades a hidden layer to opacity 0 (sfShown) rather than setting its visibility
+          return { key: (document.getElementById("skey") || {}).textContent || "", bike: map.sfShown ? map.sfShown("bike") : map.getLayoutProperty("bike", "visibility") !== "none" };
         });
-        check(/Walking: grade A \(calmest\) to F/.test(k.key) && !/%/.test(k.key) && k.bike === "none",
+        check(/Walking: grade A \(calmest\) to F/.test(k.key) && !/%/.test(k.key) && !k.bike,
           `${w}: step ${n}: walking corners graded A to F, no biking blocks, no % in the key (${JSON.stringify(k).slice(0, 120)})`);
       }
       check(Math.abs(at.graphic.top - at.view.top) <= 2 && Math.abs(at.graphic.bottom - at.view.bottom) <= 2, `${w}: step ${n}: the map is pinned and fills the column`);
@@ -185,7 +186,7 @@ try {
         const v = await frame().evaluate(() => {
           const map = document.getElementById("map").sfGL, vs = window.comfortMap.getViewState();
           const bike = map.queryRenderedFeatures({ layers: ["bike"] }), names = new Set(bike.map((f) => f.properties.nm));
-          return { min: vs.min, t: vs.t, streets: vs.streets || [], bike: bike.length, names: names.size, corners: map.getLayoutProperty("corners", "visibility") !== "none" };
+          return { min: vs.min, t: vs.t, streets: vs.streets || [], bike: bike.length, names: names.size, corners: map.sfShown ? map.sfShown("corners") : map.getLayoutProperty("corners", "visibility") !== "none" };
         });
         const want = steps[i].state;
         const same = (want.min || 0) === v.min && JSON.stringify(want.streets.map((x) => x.toUpperCase())) === JSON.stringify(v.streets);

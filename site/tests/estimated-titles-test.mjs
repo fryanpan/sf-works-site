@@ -51,13 +51,13 @@ const TITLES = [
   ["site/src/pages/transportation-street-safety.mjs", ': " for a Drawn Area") : "") + " (Estimated, 2023)"; }'],
   ["site/src/pages/transportation-side-street-traffic.mjs", "<h1>Estimated Rush-Hour Traffic on San Francisco Streets ${EARLY_PREVIEW}</h1>"],
   ["site/src/pages/transportation-muni-performance.mjs", '<h4 class="sub" id="crowd-commutes">Estimated: Who has crowded commutes</h4>'],
-  ["site/src/pages/transportation-muni-area-planner.mjs", '<h1 class="title">Muni Planner by Budget (Estimated) ${EARLY_PREVIEW}</h1>'],
+  ["site/src/pages/transportation-muni-area-planner.mjs", '<h1 class="title">Estimated Muni Planner by Budget ${EARLY_PREVIEW}</h1>'],
   ["site/src/muni-crowded-trips.mjs", '<h2 class="cc-h">Estimated: Who Rides Crowded Buses</h2>'],
-  ["site/src/pages/transportation-school-trips.mjs", '<h2 id="tr-map-h">Where Students Live and How They Get to School (Estimated)</h2>'],
+  ["site/src/pages/transportation-school-trips.mjs", '<h2 id="tr-map-h">Estimated: Where Students Live and How They Get to School</h2>'],
   ["site/src/pages/daily-trips.mjs", "<h1>Estimated Daily Trips, Block by Block</h1>"],
-  ["site/src/pages/neighborhood-travel.mjs", '<h3 id="muni-frequency-near-home">Muni Frequency Near Home (Estimated)</h3>'],
+  ["site/src/pages/neighborhood-travel.mjs", '<h3 id="muni-frequency-near-home">Estimated Muni Frequency Near Home</h3>'],
   ["site/src/pages/transportation-street-roles.mjs", "<h1>Estimated Street Roles Map ${EARLY_PREVIEW}</h1>"],
-  ["site/src/pages/transportation-street-plan-benefits.mjs", "<h1>${esc(TITLE)} (Estimated) ${EARLY_PREVIEW}</h1>"],
+  ["site/src/pages/transportation-street-plan-benefits.mjs", "<h1>Estimated ${esc(TITLE)} ${EARLY_PREVIEW}</h1>"],
   ["site/src/pages/transportation-fix-explorer.mjs", "`<h1>Estimated ${TITLE} ${EARLY_PREVIEW}</h1>`"],
   ["site/src/toolkit-blocks.mjs", 'const TABLE_TITLE = "Estimated: what each street safety tool costs'],
   ["site/content/transportation/safer-streets-whitepaper/part-1/costs.mdx", `title="Estimated Economic Costs of San Francisco's Transportation Network"`],
@@ -75,6 +75,28 @@ for (const [file, want] of TITLES) {
 }
 // the street safety map's modelled views lost their old "(2023 Model)" tag to "(Estimated, 2023)"
 if (fs.readFileSync(path.join(SITE, "src/pages/transportation-street-safety.mjs"), "utf8").includes("(2023 Model)")) fail('transportation-street-safety.mjs: a title still says "(2023 Model)"');
+
+// 3. Our own tool titles put "Estimated" first, not in brackets after (t-MJmuAY2PyrVJ, 2026-12-09): the bracket form is
+// only for a title Bryan wrote. Each of these was "<title> (Estimated)".
+for (const [file, old] of [
+  ["site/src/pages/transportation-muni-area-planner.mjs", "Muni Planner by Budget (Estimated)"],
+  ["site/src/pages/transportation-street-plan-benefits.mjs", "${esc(TITLE)} (Estimated)"],
+  ["site/src/pages/neighborhood-travel.mjs", "Muni Frequency Near Home (Estimated)"],
+  ["site/src/pages/transportation-school-trips.mjs", "How They Get to School (Estimated)"],
+]) if (fs.readFileSync(path.join(ROOT, file), "utf8").includes(old)) fail(`${file}: "Estimated" goes first in our own title, not after it (${old})`);
+
+// 4. The street safety map's traffic-stress key has no measured/modelled/estimated "Data source" rows, its chart no
+// "Measured, modelled or estimated" note, and a block's card no "Measured:", "Modelled:" or "Estimated:" prefix
+// (Bryan, 2026-12-09: no label on keys or panels).
+{
+  const map = fs.readFileSync(path.join(SITE, "src/safety-map/map.js"), "utf8");
+  for (const [re, what] of [
+    [/>\s*(?:Measured|Modell?ed)\s*</, 'a key row labelled "Measured" or "Modelled"'],
+    [/sm-key-h">Data source</, 'a "Data source" key section'],
+    [/Measured, modell?ed or estimated/i, 'a "Measured, modelled or estimated" note'],
+    [/"(?:Measured|Modell?ed|Estimated): /, 'a "Measured:", "Modelled:" or "Estimated:" panel prefix'],
+  ]) if (re.test(map)) fail(`site/src/safety-map/map.js: ${what}`);
+}
 
 if (failures) {
   console.log(`estimated-titles-test: ${failures} failure(s)`);

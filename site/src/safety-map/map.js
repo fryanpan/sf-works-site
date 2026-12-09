@@ -667,13 +667,10 @@
             '"></i>Area-based network</span>' : "");
       }
       // Traffic stress: one row of blocks, each class its own block with its own label (Bryan, 2026-11-19, thread
-      // h0p9mkzup4ww: "a heat-map like single row of blocks that shows each item separately"), then how each block's
-      // figure was found under its own header ("Data Source").
+      // h0p9mkzup4ww: "a heat-map like single row of blocks that shows each item separately"). No measured/modelled key: "Estimated" goes in the title only and measured figures stay plain
+      // (Bryan, 2026-12-09, docs/decisions/site.md); each block's card names its source.
       if (s.view === "stress") return '<span class="sm-key-h">Cars a minute, busiest hour</span><span class="sm-blocks">' +
-        RT.map(function (c, i) { return '<span title="' + esc(RT_LAB[i]) + '"><b style="background:' + c + '"></b>' + esc(RT_SHORT[i]) + "</span>"; }).join("") + "</span>" +
-        '<span class="sm-key-h">Data source</span>' +
-        '<span><i class="ln" style="background:' + RT[4] + ';height:5px"></i>Measured</span><span><i class="ln" style="background:' + RT[4] + ';opacity:.75"></i>Modelled</span>' +
-        '<span><i class="ln dash"></i>Estimated</span>';
+        RT.map(function (c, i) { return '<span title="' + esc(RT_LAB[i]) + '"><b style="background:' + c + '"></b>' + esc(RT_SHORT[i]) + "</span>"; }).join("") + "</span>";
       if (s.view === "through") return '<span class="sm-key-h">Car trips with neither end within ' + nearPhrase() + "</span>" +
         TT.map(function (c, i) { return '<span><i class="ln" style="background:' + c + '"></i>' + TT_LAB[i] + "</span>"; }).join("") +
         '<span><i class="ln dash" style="background:repeating-linear-gradient(90deg,' + TT[2] + ' 0 7px,transparent 7px 10px)"></i>Rough figure</span>' +
@@ -1470,7 +1467,6 @@
       } else if (id === "stress-mix") {
         var m = stressMix();
         rows = [["Under 1.5", 0], ["1.5 to 3", 1], ["3 to 6", 2], ["6 to 12", 3], ["12 to 24", 4], ["24 to 48", 5], ["48 or more", 6]].map(function (x) { return { label: x[0], value: m.cls[x[1]] }; });
-        note = "Measured, modelled or estimated.";
       } else if (id === "through-mix") {
         // Two stacked bars, main streets and residential, each split by class in the map's own colours.
         var tm = throughMix(), trows = [];
@@ -2153,8 +2149,8 @@
         // A Slow Streets figure is a day count; its busiest hour is worked out from the day, so the card leads with the day.
         var slow = p[7] === 1 || (p[7] === 6 && p[18] === 1), sfDaily = p[7] === 5 && p[18] === 1;
         var est = p[7] === 3 || p[7] === 4, h = '<div class="pop">' + (TR.names[p[8]] ? "<b>" + esc(TR.names[p[8]]) + "</b><br>" : "") + (p[10] ? "Main street" : "Residential street") + "<br>";
-        if (slow) h += "Measured: about " + n0(p[3]) + " cars a day. About " + n0(p[2]) + " at the busiest hour (" + perMin(p[2]) + " a minute), worked out from the day count";
-        else h += (est ? "Estimated: about " : p[7] === 2 ? "Modelled: about " : "Measured: ") + n0(p[2]) + " cars an hour at the busiest hour (" + perMin(p[2]) + " a minute)" + (p[3] ? ", about " + n0(p[3]) + " a day" : "");
+        if (slow) h += "About " + n0(p[3]) + " cars a day. About " + n0(p[2]) + " at the busiest hour (" + perMin(p[2]) + " a minute), worked out from the day count";
+        else h += (est || p[7] === 2 ? "About " : "") + n0(p[2]) + " cars an hour at the busiest hour (" + perMin(p[2]) + " a minute)" + (p[3] ? ", about " + n0(p[3]) + " a day" : "");
         if (est) h += ", range " + n0(p[5]) + " to " + n0(p[6]) + " an hour";
         var tel = function (i) { return '<a href="https://telraam.net/en/location/' + esc(p[i]) + '" target="_blank" rel="noopener">Telraam counter</a>'; };
         var span = function () { return "the median of " + esc(p[12]) + " Tuesday to Thursday rush hours, " + esc(p[13]) + " to " + esc(p[14]); };

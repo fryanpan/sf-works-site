@@ -254,7 +254,7 @@ export function render() {
   </div>
   <div class="bp-mapwrap">
     <div class="map-title bp-title" data-site-share>
-    <h1 class="title">Muni Planner by Budget (Estimated) ${EARLY_PREVIEW}</h1>
+    <h1 class="title">Estimated Muni Planner by Budget ${EARLY_PREVIEW}</h1>
     <div class="bp-switch" role="group" aria-label="Areas">
       <button type="button" data-by="hood" aria-pressed="true">Neighborhood</button>
       <button type="button" data-by="district" aria-pressed="false">District</button>

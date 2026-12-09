@@ -579,6 +579,24 @@ class ScenarioKeys(unittest.TestCase):
             self.assertLessEqual(set(sc), CM.SCENARIO_KEYS, f.name)
             self.assertLessEqual(set(sc.get("separated", [])) | set(sc.get("traffic_factor", {})), have, f.name)
 
+    def test_links_skip_potrero_hill(self):
+        # Bryan, 2026-12-09: "the one that connects to 22nd st should use Illinois probably? or something on the other
+        # side of 101. Not over the giant hill -- that's hard." B's and C's links (every protected block beyond A's
+        # 17th St) reach 22nd St Caltrain on Illinois St, east of I-280; none is on Pennsylvania Ave or on 22nd St
+        # between Iowa and Pennsylvania (up Potrero Hill), and none has a 100 ft stretch steeper than 5%
+        # (data/street-grades/grades.json, USGS 3DEP lidar).
+        streets = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())["blocks"]
+        name = dict(zip(streets["cnn"], streets["name"]))
+        grade = json.loads((ROOT / "data/street-grades/grades.json").read_text())["blocks"]
+        a = set(json.loads((ROOT / "tools/travel/scenarios/17th-st-corridor.json").read_text())["separated"])
+        for f in ("17th-st-protected.json", "17th-grand-ltn.json"):
+            links = [c for c in json.loads((ROOT / "tools/travel/scenarios" / f).read_text())["separated"] if c not in a]
+            self.assertIn("ILLINOIS ST", {name[c] for c in links}, f)
+            self.assertIn("1162000", links, f)   # 22nd St Indiana-Iowa, the station's corner
+            self.assertNotIn("PENNSYLVANIA AVE", {name[c] for c in links}, f)
+            self.assertNotIn("1163000", links, f)   # 22nd St Iowa-Pennsylvania, 25.6% at its steepest
+            self.assertEqual({c: grade[c][1] for c in links if grade[c][1] > 5.0}, {}, f)
+
 
 class Hills(unittest.TestCase):
     """Bryan, 2026-12-06: "Bike routes should consider slope both up and down and that should change speed"."""

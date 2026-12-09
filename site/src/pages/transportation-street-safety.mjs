@@ -521,13 +521,13 @@ const scriptPage = (preset) => `<script>
   // drawer's header, one place per fact.
   var NOUN = { killed: "Deaths", severe: "Severe Injuries and Deaths", visible: "Visible Injuries and Deaths", pain: "All Reported Injuries and Deaths" };
   var VIEW_TITLE = { stress: "Traffic Stress", through: "Through Traffic", bike: "Bike Comfort", crime: "Crime" };
-  var VIEW_SPAN = { stress: "", through: " (2023 Model)", bike: " (2023)" };
+  var VIEW_SPAN = { stress: " (Estimated)", through: " (Estimated, 2023)", bike: " (Estimated, 2023)" };
   // The crime view's title follows its Years filter (Bryan, 2026-11-19).
   var span = function (y, all) { y = y || all; return " (" + (y[0] === y[1] ? y[0] : y[0] + "–" + y[1]) + ")"; };
   var ENDS_TITLE = { from: "Where Traffic Comes From", to: "Where Traffic Goes", both: "Where Traffic Comes From and Goes" };
   var THRU_TITLE = { from: "Where Through Traffic Comes From", to: "Where Through Traffic Goes", both: "Where Through Traffic Comes From and Goes" };
   function mapTitle(s) {
-    if (s.view === "from") { var ar = s.filter.area; return (s.thru && ar && !ar.polygon ? THRU_TITLE : ENDS_TITLE)[s.ends] + (ar ? (ar.hood ? " for " + ar.hood : ar.district ? " for District " + ar.district : " for a Drawn Area") : "") + " (2023 Model)"; }
+    if (s.view === "from") { var ar = s.filter.area; return (s.thru && ar && !ar.polygon ? THRU_TITLE : ENDS_TITLE)[s.ends] + (ar ? (ar.hood ? " for " + ar.hood : ar.district ? " for District " + ar.district : " for a Drawn Area") : "") + " (Estimated, 2023)"; }
     if (s.view === "crime") return "Map of Crime in San Francisco" + span(s.filter.crimeYears, [S.CRIME_YEARS[0], S.CRIME_YEARS[S.CRIME_YEARS.length - 1]]);
     if (s.view !== "injuries") return "Map of " + VIEW_TITLE[s.view] + " in San Francisco" + VIEW_SPAN[s.view];
     var y = s.filter.years || [S.YEARS[0], S.YEARS[S.YEARS.length - 1]];

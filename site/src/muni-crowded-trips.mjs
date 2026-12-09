@@ -624,7 +624,7 @@ ${MAP_CSS}
 ${CROWDED_TRIPS_CSS}
 <script>${BROWSER}</script>
 </head><body><div id="wrap">
-<h2 class="cc-h">Who Rides Crowded Buses</h2>
+<h2 class="cc-h">Estimated: Who Rides Crowded Buses</h2>
 <p class="cc-sub">Data updated ${read()}. Each bubble is a neighborhood, sized by its riders.</p>
 ${crowdedTripsFigure(D)}
 <p class="src">Source: <a href="https://sf-works.org/transportation/muni/" target="_blank" rel="noopener">SF Works, Muni dashboard</a>.</p>

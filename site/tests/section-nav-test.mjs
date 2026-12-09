@@ -104,13 +104,13 @@ for (const at of EXPECTED) {
 // there now, and its old address sends readers to that heading rather than breaking.
 {
   const conv = doc(renderPage(pages.find((x) => x.path === `${PART}/convenience`), { feedbackOn: false }));
-  const h3 = conv.querySelector("h3#a-safety-and-convenience-map");
-  assert.equal(h3?.textContent.replace(/#$/, "").trim(), "A Safety & Convenience Map", "the map is an h3 on the merged page");
+  const h3 = conv.querySelector("h3#a-safety-and-convenience-map-estimated");
+  assert.equal(h3?.textContent.replace(/#$/, "").trim(), "A Safety & Convenience Map (Estimated)", "the map is an h3 on the merged page");
   assert.ok(!pages.some((x) => x.path === `${PART}/convenience-map`), "no separate map section page");
   const moved = await import("../src/pages/whitepaper-part-1-convenience-map-moved.mjs");
   assert.equal(moved.path, `${PART}/convenience-map`);
-  assert.equal(moved.redirect, `${PART}/convenience#a-safety-and-convenience-map`);
-  assert.match(moved.render(), /http-equiv="refresh" content="0; url=\/transportation\/safer-streets-whitepaper\/part-1\/convenience#a-safety-and-convenience-map"/);
+  assert.equal(moved.redirect, `${PART}/convenience#a-safety-and-convenience-map-estimated`);
+  assert.match(moved.render(), /http-equiv="refresh" content="0; url=\/transportation\/safer-streets-whitepaper\/part-1\/convenience#a-safety-and-convenience-map-estimated"/);
 }
 
 console.log(`section-nav-test: ok (${EXPECTED.length} sections)`);

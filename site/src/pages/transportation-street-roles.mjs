@@ -434,7 +434,7 @@ export function render() {
   </div>
   <div class="sr-stage">
     <div class="map-title sr-title" data-site-share>
-      <h1>Street Roles Map ${EARLY_PREVIEW}</h1>
+      <h1>Estimated Street Roles Map ${EARLY_PREVIEW}</h1>
     </div>
     <div class="glmap sr-map" id="sr-map" role="region" aria-label="Map of San Francisco streets colored by their role or by bike traffic stress"></div>
     <div class="sr-card" hidden aria-live="polite"></div>

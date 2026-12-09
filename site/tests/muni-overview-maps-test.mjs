@@ -70,7 +70,7 @@ assert.equal(new Set(spans).size, spans.length, `the Crowding section should nam
   assert.ok(fig > at(/id="crowding"/, "Crowding heading"), "the crowded commutes map is in the Crowding section");
   const end = html.indexOf("</figure>", fig), F = html.slice(fig, end);
   // a title before the chart (Bryan, 2026-12-07: "Make sure there's a title before this chart"), said once
-  const head = html.lastIndexOf('<h4 class="sub" id="crowd-commutes">Who has crowded commutes</h4>', fig);
+  const head = html.lastIndexOf('<h4 class="sub" id="crowd-commutes">Estimated: Who has crowded commutes</h4>', fig);
   assert.ok(head > at(/data-peak="crowd"/, "crowding map") && /^\s*$/.test(html.slice(head, fig).replace(/<h4[^>]*>[^<]*<\/h4>/, "")), "the heading sits directly above the map");
   assert.ok(!/Who has crowded commutes/.test(F), "the title isn't repeated on the map");
   assert.ok(F.indexOf("map-title") < F.indexOf("mu-cc-map"), "the citywide figure is inside the map's wrapper, before the map");

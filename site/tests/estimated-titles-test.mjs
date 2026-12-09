@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+// "Estimated" goes once in each modelled map's or page's title, and measured figures carry no label. Bryan, on the
+// labels doc (d-dVodmLuusRGF), 2026-12-09: "No need to add measured on things", "I don't want to add cruft that messes
+// with readability", and, of three options, "Estimates, titles only". Data-story rule 4.8 and docs/decisions/site.md
+// carry the ruling; "For all issues I find, please make sure we have automated tests" (2026-12-06).
+//
+// Two checks, read from source so the test stays light (no build):
+//   1. Nothing under src/, content/ or the generated data/**/*.html emits a "(Measured)" label, a "Measured" title
+//      prefix on a heading, or a title attribute that starts with "Measured".
+//   2. Each modelled map or page the labels doc lists carries "Estimated" in its title, in the form the doc gives: in
+//      front of a title we wrote, in brackets after one Bryan wrote, "Estimated:" in front of a question or sentence.
+//
+// Run: node tests/estimated-titles-test.mjs
+
+import fs from "node:fs";
+import path from "node:path";
+
+const SITE = path.join(import.meta.dirname, "..");
+const ROOT = path.join(SITE, "..");
+let failures = 0;
+const fail = (msg) => { failures++; console.log("  FAIL " + msg); };
+
+// 1. No "Measured" label anywhere.
+const MEASURED = [
+  [/\(Measured[,)]/, 'a "(Measured)" label'],
+  [/<h[1-6]\b[^>]*>\s*(?:<[^>]+>\s*)*Measured\b/, 'a heading that starts with "Measured"'],
+  [/^#{1,6}\s+Measured\b/m, 'a markdown heading that starts with "Measured"'],
+  [/\btitle\s*[:=]\s*["'`]Measured\b/, 'a title that starts with "Measured"'],
+];
+function* walk(dir, exts) {
+  if (!fs.existsSync(dir)) return;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === "node_modules" || e.name.startsWith(".")) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) yield* walk(p, exts);
+    else if (exts.some((x) => e.name.endsWith(x))) yield p;
+  }
+}
+const scanned = [...walk(path.join(SITE, "src"), [".mjs", ".js", ".html"]), ...walk(path.join(SITE, "content"), [".md", ".mdx"]),
+  ...walk(path.join(SITE, "data"), [".html"])];
+for (const f of scanned) {
+  const text = fs.readFileSync(f, "utf8");
+  for (const [re, what] of MEASURED) if (re.test(text)) fail(`${path.relative(SITE, f)}: ${what} (measured figures stay plain, rule 4.8)`);
+}
+
+// 2. Each listed modelled map or page has "Estimated" in its title.
+const TITLES = [
+  ["site/src/pages/transportation-comfort-map.mjs", '<h1>Estimated <span id="mt-mode">'],
+  ["site/src/pages/transportation-convenience-map.mjs", '<h1 class="title" id="title">Estimated Safe and Convenient Trips from Each Community ${EARLY_PREVIEW}</h1>'],
+  ["site/src/pages/transportation-street-safety.mjs", 'var VIEW_SPAN = { stress: " (Estimated)", through: " (Estimated, 2023)", bike: " (Estimated, 2023)" };'],
+  ["site/src/pages/transportation-street-safety.mjs", ': " for a Drawn Area") : "") + " (Estimated, 2023)"; }'],
+  ["site/src/pages/transportation-side-street-traffic.mjs", "<h1>Estimated Rush-Hour Traffic on San Francisco Streets ${EARLY_PREVIEW}</h1>"],
+  ["site/src/pages/transportation-muni-performance.mjs", '<h4 class="sub" id="crowd-commutes">Estimated: Who has crowded commutes</h4>'],
+  ["site/src/pages/transportation-muni-area-planner.mjs", '<h1 class="title">Muni Planner by Budget (Estimated) ${EARLY_PREVIEW}</h1>'],
+  ["site/src/muni-crowded-trips.mjs", '<h2 class="cc-h">Estimated: Who Rides Crowded Buses</h2>'],
+  ["site/src/pages/transportation-school-trips.mjs", '<h2 id="tr-map-h">Where Students Live and How They Get to School (Estimated)</h2>'],
+  ["site/src/pages/daily-trips.mjs", "<h1>Estimated Daily Trips, Block by Block</h1>"],
+  ["site/src/pages/neighborhood-travel.mjs", '<h3 id="muni-frequency-near-home">Muni Frequency Near Home (Estimated)</h3>'],
+  ["site/src/pages/transportation-street-roles.mjs", "<h1>Estimated Street Roles Map ${EARLY_PREVIEW}</h1>"],
+  ["site/src/pages/transportation-street-plan-benefits.mjs", "<h1>${esc(TITLE)} (Estimated) ${EARLY_PREVIEW}</h1>"],
+  ["site/src/pages/transportation-fix-explorer.mjs", "`<h1>Estimated ${TITLE} ${EARLY_PREVIEW}</h1>`"],
+  ["site/src/toolkit-blocks.mjs", 'const TABLE_TITLE = "Estimated: what each street safety tool costs'],
+  ["site/content/transportation/safer-streets-whitepaper/part-1/costs.mdx", `title="Estimated Economic Costs of San Francisco's Transportation Network"`],
+  ["site/content/transportation/safer-streets-whitepaper/part-1/economic-costs.mdx", `title="Estimated Economic Costs of San Francisco's Transportation Network"`],
+  ["site/content/transportation/safer-streets-whitepaper/part-1/comfort.mdx", "## Our Comfort Map (Estimated, Early Preview)"],
+  ["site/content/transportation/safer-streets-whitepaper/part-1/transit.mdx", "## Riders in Thirteen SF Neighborhoods Experience Crowded Busses on Commutes More than 50% of the Time (Estimated)"],
+  ["site/content/transportation/safer-streets-whitepaper/part-1/convenience.mdx", "### A Safety & Convenience Map (Estimated)"],
+  ["tools/street-safety/side-street-traffic.py", '.replace("__TITLE__", "Estimated Rush-Hour Traffic on Residential Streets")'],
+  ["site/data/embeds/side-street-traffic.html", "<h1>Estimated Rush-Hour Traffic on Residential Streets"],
+];
+for (const [file, want] of TITLES) {
+  const p = path.join(ROOT, file);
+  if (!fs.existsSync(p)) { fail(`${file}: missing`); continue; }
+  if (!fs.readFileSync(p, "utf8").includes(want)) fail(`${file}: the title lacks "Estimated" (want ${want})`);
+}
+// the street safety map's modelled views lost their old "(2023 Model)" tag to "(Estimated, 2023)"
+if (fs.readFileSync(path.join(SITE, "src/pages/transportation-street-safety.mjs"), "utf8").includes("(2023 Model)")) fail('transportation-street-safety.mjs: a title still says "(2023 Model)"');
+
+if (failures) {
+  console.log(`estimated-titles-test: ${failures} failure(s)`);
+  process.exit(1);
+}
+console.log(`estimated-titles-test: ok (${scanned.length} files scanned, ${TITLES.length} titles)`);

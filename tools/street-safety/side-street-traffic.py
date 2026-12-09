@@ -786,7 +786,7 @@ def main():
     head = subprocess.run(["node", "--input-type=module", "-e", "import {MAP_HEAD} from './site/src/maplibre.mjs'; process.stdout.write(MAP_HEAD)"],
                           cwd=ROOT, capture_output=True, text=True, check=True, env=env).stdout
     tokens = re.search(r":root\s*\{[^}]*\}", (ROOT / "site/src/layout.mjs").read_text()).group(0)
-    html = (page.replace("__TITLE__", "Rush-Hour Traffic on Residential Streets").replace("__MAP_HEAD__", head).replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "embed")
+    html = (page.replace("__TITLE__", "Estimated Rush-Hour Traffic on Residential Streets").replace("__MAP_HEAD__", head).replace("__ROOT_TOKENS__", tokens).replace("__MODE__", "embed")
             .replace("var D = __DATA__;", "var D = " + js(data) + ";"))
     EMBED.parent.mkdir(parents=True, exist_ok=True)
     EMBED.write_text(html)

@@ -37,7 +37,7 @@ export function render() {
   };
   put(`<title>${TITLE}</title>`, `${SLASH}\n<title>${draftTitle(TITLE)} — SF Works</title>`);
   put("</head>", `${CSS}\n</head>`);
-  put(`<h1>${TITLE}</h1>`, `<h1>${TITLE} ${EARLY_PREVIEW}</h1>`);
+  put(`<h1>${TITLE}</h1>`, `<h1>Estimated ${TITLE} ${EARLY_PREVIEW}</h1>`);
   // the site's header above the tool's own bar (src/travel-maps.mjs)
   return withSiteHeader(html, { path, where: "fix-explorer/page.html" });
 }

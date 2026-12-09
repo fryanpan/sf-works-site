@@ -485,7 +485,7 @@ ${mapEl("stops", CRIME_HI, "Map of Muni stops by violent crime reports within 20
 <p>Minutes to City Hall at 8 AM: Muni with the walk and wait (${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}), biking at ${P.ride_mph} mph, driving at ${a("https://api.sfcta.org/api/inrix_rt_hourly_exp?date=eq.2026-09&period=eq.8", "SFCTA's morning speed")} plus 3 minutes to park, and walking at 2 mph.</p>
 <div class="fig wide">${key("cityhall_muni", { hi: CH_HI, city: null })}<div class="nt-grid g4">${chPanels}</div></div>
 
-<h3 id="muni-frequency-near-home">Muni Frequency Near Home</h3>
+<h3 id="muni-frequency-near-home">Muni Frequency Near Home (Estimated)</h3>
 <p>How often the most frequent route comes within a quarter mile of home, 7 to 9 AM (${a("https://www.sfmta.com/reports/gtfs-transit-data", "SFMTA's schedule")}).</p>
 <figure class="nt-one">
 <p class="nt-legend-line">${MB_LABEL.map((l, b) => `<span><span class="sw" style="background:${MB_COLOR[b]}"></span>${l}: <b>${sig2(R.muni.residents[b])}</b> (${pct(R.muni.residents[b], R.residents)})</span>`).join("")}</p>

@@ -33,7 +33,7 @@ export function render() {
     edits: [
       ["<title>Walking and Biking Comfort Review Map</title>", `<title>${draftTitle("Walking and Biking Comfort Map")} — SF Works</title>`],
       // the map names the mode it shows (keys() sets mt-mode); it opens on biking
-      ["<h1>Walking and Biking Comfort Review Map</h1>", `<h1><span id="mt-mode">Biking</span> Comfort Map ${EARLY_PREVIEW}</h1>`],
+      ["<h1>Walking and Biking Comfort Review Map</h1>", `<h1>Estimated <span id="mt-mode">Biking</span> Comfort Map ${EARLY_PREVIEW}</h1>`],
       ['". Private review page."', '"."'],
       // The About dialog's link goes to the About page instead, in a new tab when the map is framed in another page.
       ['<a href="#about" id="about-open">About this data</a>', '<a href="about/" id="about-open">About the data</a>'],

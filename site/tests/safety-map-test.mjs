@@ -1423,6 +1423,14 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.ok(said[5].includes("more than 70% of people might be comfortable biking, we\u2019re left with a few car-free streets like JFK"));
   // Steps 6 and 7 share one view, and it is 17th Street's separated stretch.
   assert.deepEqual(steps[6].state.camera, steps[7].state.camera);
+  // Part 1's comfort story opens on "Our Walking Comfort Score", a walking step, so the map draws the graded
+  // intersections there (Bryan, 2026-12-08, thread ze19bkdzlp5e: it showed the bike map), and the map honours mode.
+  const p1 = fs.readFileSync(path.join(ROOT, "site/content/transportation/safer-streets-whitepaper/part-1/comfort.mdx"), "utf8");
+  const p1steps = storyMod.parseSteps(p1.slice(p1.indexOf("<MapStory"), p1.indexOf("</MapStory>")), "comfort.mdx");
+  const wcs = p1steps.find((x) => /Our Walking Comfort Score/.test(x.md));
+  assert.ok(wcs && wcs.state.mode === "walk", "Part 1's Our Walking Comfort Score step is a walking step");
+  assert.match(page, /function drawn\(\) \{ return mode === "walk" \? "corners" : "streets"; \}/, "walking draws the corners");
+  assert.match(page, /setMode\(st\.mode === "walk" \? "walk" : "bike"\)/, "a step's mode is applied");
   // No percent figure for walking (Bryan, 2026-12-08): the story's figures carry no walking or corner share.
   assert.ok(!Object.keys(F).some((k) => /walk|signal|corner/.test(k)), `no walking or corner percent figures (${Object.keys(F).join(", ")})`);
   // A comfort-only page carries its own glue and Scrollama, not the Street Safety map's data or component.

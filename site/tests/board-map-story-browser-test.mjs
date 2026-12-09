@@ -165,6 +165,17 @@ try {
       check(at.text === plain(steps[i].md), `${w}: step ${n} shows its words: "${at.text.slice(0, 50)}..."`);
       check(at.box.top >= at.view.top - 1 && at.box.bottom <= at.view.bottom + 1 && at.box.left >= 0 && at.box.right <= at.vw, `${w}: step ${n}'s text box is whole on screen`);
       check(want.every((id) => got[id] > 0), `${w}: step ${n}: the map draws ${want.join(", ")} (${JSON.stringify(got)})`);
+      // A walking step (the story's opening "Intro to Walking Comfort Map", like Part 1's "Our Walking Comfort Score")
+      // draws the graded intersections and no biking blocks, and its key reads grades A to F with no % (Bryan,
+      // 2026-12-08, thread ze19bkdzlp5e: that step showed the bike map).
+      if (steps[i].state.mode === "walk" && !want.includes("vph")) {
+        const k = await frame().evaluate(() => {
+          const map = document.getElementById("map").sfGL;
+          return { key: (document.getElementById("skey") || {}).textContent || "", bike: map.getLayoutProperty("bike", "visibility") };
+        });
+        check(/Walking: grade A \(calmest\) to F/.test(k.key) && !/%/.test(k.key) && k.bike === "none",
+          `${w}: step ${n}: walking corners graded A to F, no biking blocks, no % in the key (${JSON.stringify(k).slice(0, 120)})`);
+      }
       check(Math.abs(at.graphic.top - at.view.top) <= 2 && Math.abs(at.graphic.bottom - at.view.bottom) <= 2, `${w}: step ${n}: the map is pinned and fills the column`);
       check(at.scrollWidth <= at.vw, `${w}: step ${n}: nothing is wider than the screen`);
       // Steps naming streets (Bryan, 2026-12-07, on 17th St: "Leave the quality filter the same when we transition ...

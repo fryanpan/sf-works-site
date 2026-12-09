@@ -118,8 +118,10 @@ for (const [file, old] of [
     const t = read(f);
     if (t.includes("Modelled, not counted")) fail(`${f}: a "Modelled, not counted" key row`);
     if (/>Not measured<span class="n">/.test(t)) fail(`${f}: a "Not measured" key row`);
-    if (!t.includes('<p class="keynote" id="keynote">Counted blocks are solid, modelled ones dashed and lighter, and blocks with no figure grey.</p>'))
-      fail(`${f}: no note under the key saying what solid, dashed and grey mean`);
+    // Every block is a solid line now, its source picked by the Show filter (Bryan, 2026-12-09: "don't use dots"), so the
+    // note under the key says only what grey means.
+    if (!t.includes('<p class="keynote" id="keynote">Grey blocks have no figure.</p>'))
+      fail(`${f}: no note under the key saying what grey means`);
   }
 }
 

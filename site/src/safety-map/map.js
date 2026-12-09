@@ -2158,7 +2158,7 @@
         var g = { 0: '<a href="https://www.sfmta.com/TrafficCounts" target="_blank" rel="noopener">SFMTA traffic count</a>, ' + esc(p[4]) + (p[9] ? ", during the pandemic" : ""),
           1: SLOW,
           2: '<a href="https://api.sfcta.org/api/" target="_blank" rel="noopener">SF-CHAMP</a>, undated run of 2019 or earlier, scaled to the counts',
-          3: "Carried along the street from a " + esc(p[4]) + " count, less every car the homes between could park",
+          3: "Estimated from a " + esc(p[4]) + " count further along the street, less cars parked by homes in between",
           4: Math.round(TR.spill.central * 100) + "% of the parallel main street's traffic, a rough guess for the area",
           // A block with both counts uses the one hin-cut-through.py's COUNT_RULE picks (map.json traffic.rule); the
           // card gives the other beside it. Where SFMTA's side is the Slow Streets day count, the two are compared by the day.

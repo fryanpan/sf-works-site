@@ -146,7 +146,7 @@
   "no_figure": 1056
  },
  "modelled": {
-  "about": "Residential blocks with no counted, SF-CHAMP or carried figure, given block-volume-model.py's modelled daily figure; drawn dashed and left out of every total.",
+  "about": "Residential blocks with no counted, SF-CHAMP or carried figure, given block-volume-model.py's modelled daily figure; drawn in the Our estimates group and left out of every total.",
   "blocks": 6247,
   "cv": {
    "blocks": 1076,

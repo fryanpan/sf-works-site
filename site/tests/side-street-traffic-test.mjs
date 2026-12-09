@@ -3,13 +3,15 @@
 // streets too". And "For all issues I find, please make sure we have automated tests."
 //
 // Reads the map's page and data as tools/street-safety/side-street-traffic.py writes them (site/data/side-street-traffic/)
-// and runs the page's own blockStyle(), the function that gives each block its class and its dashed flag. Checks:
+// and runs the page's own blockStyle(), the function that gives each block its class and its Show filter group. Checks:
 //
-//   1. In the default view (the site page, not the embed), counted blocks of Market St and Mission St get a colour
-//      from the ramp, drawn solid, and SF-CHAMP blocks of the same streets get a colour drawn dashed.
+//   1. In the default view (the site page, not the embed), counted and SF-CHAMP blocks of Market St and Mission St
+//      get a colour from the ramp.
 //   2. Most main-street blocks are coloured, so the map isn't residential only.
 //   3. The legend's title covers every street, and the old Residential / All counted switch is gone.
-//   4. Every coloured block whose figure is not a count (SF-CHAMP, carried, our block model) is dashed, on every street.
+//   4. No line is dashed, and the Show filter (Actual counts, SF-CHAMP model, Our estimates) hides each group alone.
+//   5. The key rows over 2 a minute add up to the headline.
+//   6. Every block with a figure links its exact source in one short plain-English line; none says "carried".
 //
 // Run: node tests/side-street-traffic-test.mjs (its own step in .github/workflows/checks.yml)
 
@@ -48,17 +50,9 @@ for (const street of ["Market St", "Mission St"]) {
   const counted = blocks.filter((i) => D.p[i][2] === 0);
   const modelled = blocks.filter((i) => D.p[i][2] === 1);
   assert.ok(counted.length > 0, `${street}: no counted main-street block in data.json`);
-  for (const i of counted) {
-    const t = blockStyle(D.p[i], false);
-    assert.ok(colour(t), `${street} block ${i}: counted but no colour in the default view`);
-    assert.equal(t.m, 0, `${street} block ${i}: counted but drawn dashed`);
-  }
+  for (const i of counted) assert.ok(colour(blockStyle(D.p[i], false)), `${street} block ${i}: counted but no colour in the default view`);
   assert.ok(modelled.length > 0, `${street}: no SF-CHAMP block in data.json`);
-  for (const i of modelled) {
-    const t = blockStyle(D.p[i], false);
-    assert.ok(colour(t), `${street} block ${i}: SF-CHAMP figure but no colour`);
-    assert.equal(t.m, 1, `${street} block ${i}: SF-CHAMP figure drawn solid`);
-  }
+  for (const i of modelled) assert.ok(colour(blockStyle(D.p[i], false)), `${street} block ${i}: SF-CHAMP figure but no colour`);
 }
 
 const main = D.p.filter((p) => typeof p[8] === "number");
@@ -71,19 +65,79 @@ assert.ok(legend, "no legend title (h2#kvt)");
 assert.match(legend[1], /all streets/i, `legend title "${legend[1]}" doesn't cover all streets`);
 assert.ok(!/id="vcnt"/.test(html), "the All counted switch is still on the page");
 
-console.log(`side-street traffic: ${coloured.length} of ${main.length} main-street blocks coloured; Market and Mission counted blocks solid, modelled dashed`);
+console.log(`side-street traffic: ${coloured.length} of ${main.length} main-street blocks coloured`);
 
-// 4. Every figure that isn't a count is drawn dashed, on residential and main streets alike, and every count solid.
-//    p[2] is the figure's kind: 0 counted, 1 SF-CHAMP, 2 carried, 3 none, 4 our block model.
-let dashed = 0;
-D.p.forEach((p, i) => {
-  const t = blockStyle(p, false);
-  if (t.k < 0) return;
-  if (p[2] === 0) assert.equal(t.m, 0, `block ${i}: a count drawn dashed`);
-  else { assert.equal(t.m, 1, `block ${i}: kind ${p[2]} (not a count) drawn solid`); dashed++; }
-});
-assert.ok(D.p.some((p) => typeof p[8] !== "number" && p[2] === 1 && blockStyle(p, false).m === 1), "no residential SF-CHAMP block drawn dashed");
-console.log(`side-street traffic: all ${dashed} coloured blocks without a count are dashed`);
+// 4. Bryan, 2026-12-09: "The styles make the map hard to read. Instead don't use dots and give me a range filter to
+//    choose which counts to include. Actuals, SF-CHaMp model, our estimates". So no line is dashed, and a Show filter
+//    with three boxes, all on by default, hides each group: actual counts (p[2] 0), SF-CHAMP (1), our estimates (2, a
+//    count further along the street; 4, our block model).
+{
+  assert.ok(!/line-dasharray/.test(html), "a map layer is still dashed");
+  assert.ok(!/class="sw dash"|\.sw\.dash/.test(html), "the legend still has a dashed swatch");
+  for (const [id, label] of [["fa", "Actual counts"], ["fm", "SF-CHAMP model"], ["fe", "Our estimates"]])
+    assert.match(html, new RegExp(`<input type="checkbox" id="${id}" checked>${label}</label>`), `no "${label}" box (#${id}), on by default`);
+  const f = html.match(/\/\/ BEGIN showFilter[^\n]*\n([\s\S]*?)\n\s*\/\/ END showFilter/);
+  assert.ok(f, "page.html has no showFilter block");
+  const boxes = { fa: { checked: true }, fm: { checked: true }, fe: { checked: true } };
+  const $ = (sel) => boxes[sel.slice(1)];
+  const { stFilter, GKEY } = new Function("$", "embed", "Q", f[1] + "\nreturn { stFilter, GKEY };")($, false, new URLSearchParams(""));
+  assert.deepEqual(GKEY, ["actual", "champ", "ours"]);
+  // The filter is a MapLibre expression of this one shape: ["all", [">=", c, 0], ["in", g, ["literal", groups]]].
+  const shows = (expr, props) => expr[1][2] <= props.c && expr[2][2][1].includes(props.g);
+  const feats = D.p.map((p) => { const t = blockStyle(p, false); return { c: t.k, g: t.g, kind: p[2] }; });
+  const GROUP = { 0: 0, 1: 1, 2: 2, 4: 2 };
+  for (const [id, g] of [["fa", 0], ["fm", 1], ["fe", 2]]) {
+    for (const b of Object.values(boxes)) b.checked = true;
+    boxes[id].checked = false;
+    const expr = stFilter();
+    const kinds = Object.keys(GROUP).filter((k) => GROUP[k] === g).map(Number);
+    const hit = feats.filter((x) => x.c >= 0 && kinds.includes(x.kind));
+    assert.ok(hit.length > 0, `no coloured block in group ${g}`);
+    assert.ok(hit.every((x) => !shows(expr, x)), `unchecking #${id} leaves some of its blocks drawn`);
+    const rest = feats.filter((x) => x.c >= 0 && GROUP[x.kind] !== undefined && GROUP[x.kind] !== g);
+    assert.ok(rest.every((x) => shows(expr, x)), `unchecking #${id} hides blocks of another group`);
+  }
+  console.log("side-street traffic: no dashed lines; the Show filter hides each of its three groups and nothing else");
+}
+
+// 6. Bryan, 2026-12-09: "Can you represent sources in the dataset and link each count to a source? And make the sources
+//    make sense in plain English. 'Carried' makes no sense". Then: "Too much explanatory text". Every block with a figure
+//    points at a source record with a link, its card's source line is one short sentence with that link, and no card
+//    says "carried".
+{
+  const sl = html.match(/\/\/ BEGIN sourceLine[^\n]*\n([\s\S]*?)\n\s*\/\/ END sourceLine/);
+  assert.ok(sl, "page.html has no sourceLine block");
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const n0 = (v) => Math.round(v).toLocaleString("en-US");
+  const sourceLine = new Function("D", "esc", "n0", sl[1] + "\nreturn sourceLine;")(D, esc, n0);
+  assert.ok(!/carried/i.test(sl[1].replace(/\/\/.*$/gm, "")), "the card's source wording still says carried");
+  const seen = {};
+  D.p.forEach((p, i) => {
+    if (![0, 1, 2, 4].includes(p[2])) return;
+    if (p[2] !== 4) {
+      const r = D.src[D.ps[i]];
+      assert.ok(r && /^https:\/\//.test(r.u || (D.src[r.c] || {}).u), `block ${i} (kind ${p[2]}) has no linked source record`);
+    }
+    const line = sourceLine(p, i);
+    assert.match(line, /<a href="[^"]+"/, `block ${i}: source line has no link: ${line}`);
+    assert.ok(!/carried/i.test(line), `block ${i}: source line says carried: ${line}`);
+    const words = line.replace(/<[^>]+>/g, "").split(/\s+/).length;
+    assert.ok(words <= 16, `block ${i}: source line is ${words} words, over 16: ${line}`);
+    const t = p[2] === 4 ? "ours" : D.src[D.ps[i]].t;
+    seen[t] = (seen[t] || 0) + 1;
+  });
+  for (const t of ["sfmta", "slow", "telraam", "champ", "along", "ours"]) assert.ok(seen[t] > 0, `no block's source is ${t}`);
+  assert.ok(!/carried/i.test(html.match(/<dialog id="about">([\s\S]*?)<\/dialog>/)[1]), "About still says carried");
+  // The Street Safety map's traffic card reads the same figures and names the same source plainly.
+  const sm = fs.readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "src", "safety-map", "map.js"), "utf8");
+  assert.ok(!/["']Carried along/.test(sm), "the Street Safety map's traffic card still says Carried along");
+  // The upstream dataset: every block with a figure in hin-cut-through.py's blocks.json carries its source record.
+  const T = JSON.parse(fs.readFileSync(path.join(DIR, "..", "..", "..", "data", "extract", "residential-traffic", "blocks.json"), "utf8"));
+  const bad = T.blocks.filter((b) => ["measured", "modelled", "carried", "estimated"].includes(b.kind) &&
+    !((b.source || {}).url || ((b.source || {}).count || (b.source || {}).main_source || {}).url));
+  assert.equal(bad.length, 0, `${bad.length} blocks in blocks.json have a figure but no linked source record`);
+  console.log(`side-street traffic: every block's source line links its source (${JSON.stringify(seen)})`);
+}
 
 // 5. With no "modelled" key row (t-MJmuAY2PyrVJ, 2026-12-09), a colour's row counts every block drawn in it except our
 // block model's (p[2] 4, never in the totals), so in the embed's residential view the rows over 2 a minute add up to

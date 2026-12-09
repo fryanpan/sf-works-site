@@ -160,7 +160,9 @@ html.cm-story #map, html.cm-story .app.multi #map { display: block; visibility: 
 html.cm-story .app #multi { position: absolute; inset: 0; display: grid; opacity: 0; visibility: hidden; transition: opacity 450ms ease, visibility 0s linear 450ms; overflow: hidden;
   padding: 4px 10px var(--cm-pad-b, 10px) calc(var(--cm-pad-l, 0px) + 10px); grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
 html.cm-story .app.multi #multi { opacity: 1; visibility: visible; transition: opacity 450ms ease, visibility 0s; }
-html.cm-story .app.multi .keys { top: auto; bottom: calc(var(--cm-pad-b, 0px) + 12px); }
+/* the grid: the key stays top right, and the small maps start below it (Bryan, 2026-12-08: "Move the legend to the top
+   right, above the maps on desktop"); --cm-key-h is the key's height, kept by the script below */
+html.cm-story .app.multi #multi { padding-top: calc(var(--cm-key-h, 0px) + 20px); }
 /* the one map's commute step: the block's panel over the map's right side, with the clicks that opened it */
 html.cm-story.cm-demo .panel { display: block !important; position: absolute; z-index: 5; top: 12px; right: 12px; width: 300px; max-height: calc(100% - 24px);
   overflow-y: auto; box-sizing: border-box; padding: 10px 12px !important; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px;
@@ -182,10 +184,15 @@ html.cm-story.cm-demo .keys { display: none; }
   html.cm-story .app #multi, html.cm-story .app.multi #multi { position: absolute; inset: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-left: 6px; padding-right: 6px; }
   html.cm-story #multi .sm h3 { font-size: 10px !important; }
   html.cm-story .app.multi .keys { display: none; }
+  html.cm-story .app.multi #multi { padding-top: 4px; }
   html.cm-story.cm-demo .panel { top: 8px; left: 8px; right: 8px; width: auto; max-height: 42%; }
 }
 @media (prefers-reduced-motion: reduce) { html.cm-story .app #multi, html.cm-story .app.multi #multi, #cm-cursor { transition: none; } }
-</style>`;
+</style>
+<script>if (document.documentElement.classList.contains("cm-story")) addEventListener("DOMContentLoaded", function () {
+  var k = document.querySelector(".keys"); if (!k || !window.ResizeObserver) return;
+  new ResizeObserver(function () { document.documentElement.style.setProperty("--cm-key-h", k.offsetHeight + "px"); }).observe(k);
+});</script>`;
 
 /**
  * In the map's script, inside its closure just before the link's view is set: in story mode, take each step's state

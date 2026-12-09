@@ -96,7 +96,7 @@ assert.ok(Math.max(br, bg, bb) - Math.min(br, bg, bb) < 40, "B is a near-neutral
 assert.ok(lumW(w.COLORS[B]) < 225, "B is darker than the basemap's land, so the dot still shows");
 assert.notEqual(w.COLORS[B].toLowerCase(), "#b9bec5", "B is not the unscored corners' grey");
 // the walking key lists A first, and the story's key draws one swatch per grade in that order
-const wkey = grab(/document\.getElementById\("gkey"\)\.innerHTML = GRADES\.map[\s\S]*?\.join\(""\)/, "the walking key list");
+const wkey = grab(/gk\.innerHTML = GRADES\.map[\s\S]*?\.join\(""\)/, "the walking key list");
 assert.match(wkey, /gradeColor\(k\)/, "the walking key's swatches come from gradeColor()");
 assert.match(tpl, /if \(!tr && mode === "walk"\) \{ cols = SCALES\.walk\.COLORS; ed = GRADES; \}/, "the story's walking key runs A to F");
 assert.ok(!/ed = \["E", "D", "C", "B", "A"\]/.test(tpl), "no F-to-A story key left");

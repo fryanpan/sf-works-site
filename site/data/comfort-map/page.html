@@ -163,13 +163,13 @@ dialog#about .close { position: sticky; top: 0; float: right; font: inherit; fon
 #scale .sk-c.off, #bscale .sk-c.off { filter: none; opacity: 1; background: #c4c4c4 !important; }
 #bkey .seq-key input { display: block; }   /* the BCI view filters by its slider; the traffic key has none */
 .key .ln { width: 22px; height: 4px; border-radius: 2px; flex: none; }
-/* the walking key: one row per grade, A (calmest) first, its swatch, letter and plain-words gloss */
+/* the walking key: one button per grade in a row, A (calmest) first; a button shows that grade and worse */
 #wscale[hidden] { display: none; }
-.gkey { list-style: none; margin: 4px 0 4px; padding: 0; font-size: 12px; }
-.gkey li { display: flex; align-items: center; gap: 6px; margin: 0 0 3px; }
-.gkey .sw { width: 16px; height: 12px; border-radius: 2px; flex: none; }
-.gkey b { width: 1em; flex: none; }
-.gsrc { font-size: 11px; color: var(--muted); margin: 2px 0 8px; }
+.gkey { list-style: none; display: flex; gap: 2px; margin: 4px 0 8px; padding: 0; font-size: 12px; }
+.gkey li { flex: 1; }
+.gkey button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 2px 0; border: 0; border-radius: 3px; background: none; font: inherit; color: inherit; cursor: pointer; }
+.gkey button[aria-pressed="true"] { outline: 1px solid var(--muted); }
+.gkey .sw { width: 100%; height: 12px; border-radius: 2px; }
 .keys.no-cmf #wscale { display: none; }
 @media (min-width: 761px) {
   .app.detail { grid-template-columns: 420px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) 40vh;
@@ -301,7 +301,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     <div class="keys">
       <h2 id="key-title">% of people comfortable</h2>
       <div class="seq-key" id="scale"></div>
-      <div id="wscale" hidden><ul class="gkey" id="gkey"></ul><p class="gsrc" id="gsrc"></p></div>
+      <div id="wscale" hidden><ul class="gkey" id="gkey"></ul></div>
       <h2>Layers</h2>
       <div class="ctx" id="ctx"></div>
       <div id="cleg"><h2>Legend</h2><ul class="key" id="key-corners"></ul></div>
@@ -395,6 +395,9 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function gradeColor(g) { return g == null ? "var(--rule)" : SCALES.walk.COLORS[g]; }
   var mode = "bike", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var level = 0;   // the level slider: the lowest class shown, 0 for all
+  // walking: the best grade shown, as an index into GRADES; 0 shows all, 3 shows D to F (Bryan, 2026-12-08: "make it
+  // still possible to select a range and see only the worst corners")
+  var wlevel = 0;
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
   // Reset fits mapOpts.bounds, which follows the district in focus.
   // A fit keeps the area clear of everything that sits on the map (the title, the zoom and reset buttons, the
@@ -897,6 +900,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function ctxOn() { return CTX.filter(function (c) { var el = document.getElementById("cx-" + c.id); return !c.top && el && el.checked; }).map(function (c) { return c.id; }); }
   function getViewState() {
     var st = { mode: mode, t: tod, d: dist || 0, min: level ? BREAKS[level - 1] / 10 : 0, bcimin: bciLevel ? BCI_LABELS[bciLevel] : "", ctx: ctxOn(), top: topLay };
+    if (wlevel) st.wmin = GRADES[wlevel];
     if (streets.length) st.streets = streets.slice();
     if (picked) st[picked.kind] = picked.kind === "block" ? picked.i : picked.k;
     if (picked && imgPicked) st.img = imgPicked;
@@ -910,6 +914,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     if (st.t && D.meta && st.t !== D.meta.period_default) q.set("t", st.t);
     if (st.d) q.set("d", typeof st.d === "number" ? st.d : String(st.d).replace(/ /g, "_"));
     if (st.min) q.set("min", st.min);
+    if (st.wmin && st.wmin !== "A") q.set("wmin", st.wmin);
     if (st.bcimin) q.set("bcimin", st.bcimin);
     if (st.ctx && st.ctx.length) q.set("ctx", st.ctx.join(","));
     if (st.top && st.top !== "comfort") q.set("top", st.top);
@@ -928,6 +933,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     if (q.get("bcimin")) st.bcimin = q.get("bcimin");
     // min=70: show only the classes from 70% up
     if (q.get("min") && isFinite(+q.get("min"))) st.min = +q.get("min");
+    if (GRADES.indexOf(q.get("wmin")) > 0) st.wmin = q.get("wmin");
     if (q.get("top") === "traffic" || q.get("top") === "bci") st.top = q.get("top");
     (q.get("ctx") || "").split(",").filter(Boolean).forEach(function (id) {
       id = CTX_ALIAS[id] || id;
@@ -964,6 +970,8 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     if (!narrow) setStreets(st.streets);
     var mk = st.min ? BREAKS.indexOf(10 * st.min) + 1 : 0;
     if (mk !== level) setLevel(mk);
+    var wk = Math.max(0, GRADES.indexOf(st.wmin || ""));
+    if (wk !== wlevel) setWlevel(wk);
     var bq = BCI_LABELS.indexOf(st.bcimin || "");
     bq = bq > 0 && bq < BCI_LABELS.length - 1 ? bq : 0;
     if (bq !== bciLevel) setBciLevel(bq);
@@ -1100,17 +1108,19 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function scaleLegend() {
     var el = document.getElementById("scale");
     if (!D.c) return;
-    // Walking: the six grades, each with its plain-words gloss (meta.json walk_grades, from lib/walk_comfort.py), and
-    // what feeds the grade; no slider (Bryan, 2026-12-08)
-    var wg = (D.meta && D.meta.walk_grades) || {};
+    // Walking: the six grades in a row, letters only (Bryan, 2026-12-08: "Drop the explanatory text"; the glosses were ours,
+    // not the HCM's), each a button that filters to that grade and worse
     el.hidden = mode === "walk";
     el.style.display = mode === "walk" ? "none" : "";   // the seq-key's own display rule outranks [hidden]
     document.getElementById("wscale").hidden = mode !== "walk";
     if (mode === "walk") {
-      document.getElementById("gkey").innerHTML = GRADES.map(function (g, k) {
-        return '<li><span class="sw" style="background:' + gradeColor(k) + '"></span><b>' + g + "</b><span>" + esc((wg.gloss || [])[k] || "") + "</span></li>";
+      // each grade is a button: it shows that grade and worse, and A shows all; grades it hides take the cut grey
+      var gk = document.getElementById("gkey");
+      gk.innerHTML = GRADES.map(function (g, k) {
+        var cut = wlevel && k < wlevel;
+        return '<li><button type="button" data-g="' + k + '" aria-pressed="' + (k === wlevel) + '" title="Show ' + g + (k ? " and worse" : " to F") + '"><span class="sw" style="background:' + (cut ? CUT_GREY : gradeColor(k)) + '"></span><b>' + g + "</b></button></li>";
       }).join("");
-      document.getElementById("gsrc").textContent = "Intersections only. From the crossed street's traffic, speed and width, and its signal, stop sign and crosswalk marking, weighted by US and Danish walkers' ratings of filmed crossings. Grades as in the 2010 Highway Capacity Manual.";
+      gk.onclick = function (e) { var b = e.target.closest("button[data-g]"); if (b) setViewState({ wmin: GRADES[+b.dataset.g] }, { merge: true }); };
       return;
     }
     seqKey.render(el, { id: "lvl", colors: COLORS, labels: EDGES, titles: LABELS, level: level, aria: "Lowest % comfortable shown", text: function () { return levelText(); } },
@@ -1123,13 +1133,20 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // every minimum. levelColor(): the share's colour on mode m's scale, or the grey under the minimum (current mode only).
   var CUT_GREY = "#c4c4c4";
   function cutAt(m) { return level && m === mode && m === "bike" ? BREAKS[level - 1] : null; }
-  function levelColor(prop, m, base) { var c = cutAt(m); return c == null ? base : ["case", ["<", ["get", prop], c], CUT_GREY, base]; }
+  // the test for a cut item: biking under the % minimum; walking a corner graded better than the chosen grade, or ungraded
+  // (w is 5 for A down to 0 for F, -1 for no grade)
+  function cutTest(prop, m) {
+    if (m === "walk") return wlevel && m === mode ? ["any", [">", ["get", prop], 5 - wlevel], ["<", ["get", prop], 0]] : null;
+    var c = cutAt(m); return c == null ? null : ["<", ["get", prop], c];
+  }
+  function levelColor(prop, m, base) { var t = cutTest(prop, m); return t == null ? base : ["case", t, CUT_GREY, base]; }
   // Cut items recede so the passing ones stand out at a glance (Bryan, 2026-12-06, at minimum 70: "I can't see where
   // the comfortable streets are on this map any more"): half as wide or about two thirds the size, half the opacity,
   // and a street's casing hidden. cutCase(): a when the share (prop) is under mode m's minimum, else b.
   var CUT_W = 0.5, CUT_SIZE = 0.65, CUT_FADE = 0.5;
-  function cutCase(prop, m, a, b) { var c = cutAt(m); return c == null ? b : ["case", ["<", ["get", prop], c], a, b]; }
-  function levelSort(prop, m) { var c = cutAt(m); return c == null ? 0 : ["case", ["<", ["get", prop], c], 0, 1]; }
+  function cutCase(prop, m, a, b) { var t = cutTest(prop, m); return t == null ? b : ["case", t, a, b]; }
+  function levelSort(prop, m) { var t = cutTest(prop, m); return t == null ? 0 : ["case", t, 0, 1]; }
+  function setWlevel(g) { wlevel = Math.max(0, Math.min(GRADES.length - 1, g | 0)); applyLevel(); keys(); }
   function applyLevel() {
     if (!map || !map.getLayer("walk")) return;
     ["walk", "bike"].forEach(function (m) {

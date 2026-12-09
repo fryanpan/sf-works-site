@@ -14,7 +14,7 @@ import { esc } from "../html.mjs";
 import { data, CSS, both, cite, SRC_RIDERS, SRC_RIDERS_SYS, SRC_SAT, ridersByDayChart, satisfactionChart, PAGES, DRAFT_NOTE, DATA_READ_ISO, span } from "../muni.mjs";
 import {
   ridership, satHead, access, hardestSchool, riders, ridersHead, columns, peopleCol, minutesCol, whyNone, roundK, fmt,
-  SCHOOL_KINDS, COMMUNITY_CSS, districtMaps, DISTRICT_MAPS_JS, riderFlowScript,
+  SCHOOL_KINDS, COMMUNITY_CSS, areaMaps, AREA_JS, DISTRICT_MAPS_JS, riderFlowScript,
 } from "../muni-community.mjs";
 import { crowdedCommutes } from "../muni-crowded-commutes.mjs";
 import * as performance from "./transportation-muni-performance.mjs";
@@ -59,7 +59,8 @@ const SRC_511 = '<a href="https://511.org/open-data/transit">511 crowding and st
 export function figures() {
   const cc = crowdedCommutes();
   const acc = access();
-  return { ridership: ridership(), acc, commute: riders("commute", cc), school: riders("school", cc), cc };
+  return { ridership: ridership(), acc, commute: riders("commute", cc), school: riders("school", cc),
+    commuteHoods: riders("commute", cc, "hood"), schoolHoods: riders("school", cc, "hood"), cc };
 }
 
 export function render() {
@@ -67,7 +68,7 @@ export function render() {
   const R = F.ridership, A = F.acc;
   const cityC = F.commute[0], cityS = F.school[0];
 
-  // the riders measures, the same three for commuters and high schoolers, each one map (src/muni-community.mjs districtMaps)
+  // the riders measures, the same three for commuters and high schoolers, each one map, by district or neighborhood (src/muni-community.mjs areaMaps)
   const riderCols = () => [
     { ...peopleCol("On a crowded bus", (r) => r.crowded, (r) => r.n), none: (r) => whyNone(r.crowdedWhy), railStar: true },
     { ...minutesCol("Extra wait, a day", (r) => r.ewt), none: (r) => whyNone(r.ewtWhy) },
@@ -96,15 +97,16 @@ ${cite("Satisfaction", "satisfaction", [SRC_SAT])}
 <h3 class="sec" id="commute">Commutes Within the City</h3>
 <h4 class="sub" id="commute-riders">${esc(ridersHead(F.commute, "commuters"))}</h4>
 <p>Each transit commuter's 8 AM Muni trip to work and back, against ${SRC_511} from ${esc(dayRange(F.cc.crowd.first, F.cc.crowd.last))}. Crowded is standing room or fuller; extra wait is time past the timetable.</p>
-${districtMaps(F.commute, riderCols(), { label: "Transit commuters' Muni trips", who: "transit commuters", group: "commute" })}
+${areaMaps({ district: F.commute, hood: F.commuteHoods }, riderCols(), { label: "Transit commuters' Muni trips", who: "transit commuters", group: "commute" })}
 ${cite("Commuters' trips", "commute-riders", [SRC_CROWD, SRC_LODES])}
 <p class="key-line">Each neighborhood is on the <a href="${CROWD}">Who Rides Crowded Buses map</a>.</p>
 
 <h3 class="sec" id="school">Riding to SFUSD High Schools</h3>
 <h4 class="sub" id="school-riders">${esc(ridersHead(F.school, "high schoolers"))}</h4>
 <p>SFUSD high schoolers whose fastest trip to school is on Muni, at the bell times, against ${SRC_511}.</p>
-${districtMaps(F.school, riderCols(), { label: "SFUSD high schoolers' Muni trips", who: "high schoolers on Muni", group: "school" })}
+${areaMaps({ district: F.school, hood: F.schoolHoods }, riderCols(), { label: "SFUSD high schoolers' Muni trips", who: "high schoolers on Muni", group: "school" })}
 ${cite("Students' trips", "school-riders", [SRC_CROWD, SRC_SFUSD])}
+${AREA_JS}
 ${DISTRICT_MAPS_JS}
 ${riderFlowScript(F.cc)}
 `;

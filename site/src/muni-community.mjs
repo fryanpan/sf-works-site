@@ -22,7 +22,8 @@ import { Plot, plotSVG } from "./plot.mjs";
 import { esc } from "./html.mjs";
 import { data } from "./muni.mjs";
 import { ringCenter } from "./muni-crowded-trips.mjs";
-import { crowdedCommutes, kpis, panelData, panelSlot, RIDERS_JS, RIDERS_CSS } from "./muni-riders.mjs";
+import { crowdedCommutes, kpis, panelData, panelSlot, areaKey, RIDERS_JS, RIDERS_CSS } from "./muni-riders.mjs";
+import { hoodShapes } from "./muni-crowded-commutes.mjs";
 import { CDN, JS_SRI, CSS_SRI, MAP_CSS, BROWSER, inlineJson } from "./maplibre.mjs";
 import { withoutBike } from "./convenience-map/story.mjs";
 
@@ -74,12 +75,12 @@ export function hardestSchool(rows = access()) {
  * A figure is null, with its reason, where that map would grey it: under FEW riders or ROUTED_FLOOR routed on every
  * measure, under MIN_COVER of ride minutes on read buses for crowding, under MIN_COVER of boardings for excess wait.
  */
-export function riders(group, D = crowdedCommutes()) {
+export function riders(group, D = crowdedCommutes(), level = "district") {
   // one definition with the crowding map and its hover panel (src/muni-riders.mjs kpis)
-  const one = (label, x, bold) => {
+  const one = (label, x, bold, id = null) => {
     const k = kpis(x, group);
     return {
-      label, bold, n: k.n,
+      label, bold, id, n: k.n,
       crowded: k.share == null ? null : Math.round(k.n * k.share), share: k.share, crowdedWhy: k.why.share,
       ewt: k.ewt, ewtWhy: k.why.ewt,
       ride: k.ride,
@@ -87,7 +88,11 @@ export function riders(group, D = crowdedCommutes()) {
       rail: (group === "school" ? x.srail : x.rail) ?? null,
     };
   };
-  return [one("All of SF", D.city, true), ...D.districts.map((x) => one(`District ${x.id}`, x, false))];
+  // by level: the 11 supervisor districts, or the 41 Analysis Neighborhoods (id: the slug in their panel and flow keys)
+  const units = level === "hood"
+    ? D.hoods.map((x) => one(x.name, x, false, areaKey("hood", x.name).slice(5)))
+    : D.districts.map((x) => one(`District ${x.id}`, x, false, String(x.id)));
+  return [one("All of SF", D.city, true), ...units];
 }
 
 /** The heading's claim: the district whose riders most often ride a crowded bus, and the one that waits longest. */
@@ -173,54 +178,69 @@ export const RAIL_NOTE = "* A quarter or more of this district's ride minutes ar
 /** Whether a district row's crowding figure gets the asterisk (the city row never does). */
 export const railStar = (r) => !r.bold && r.rail != null && r.rail >= RAIL_HIGH;
 
-let SD = null;
-/** The districts as GeoJSON, without District 4's Farallon Islands ring and District 6's two specks of rock in the
- * bay (each would stretch the frame and shrink the city). Treasure and Yerba Buena Islands stay. */
-function districtShapes() {
-  if (SD) return SD;
-  const raw = JSON.parse(fs.readFileSync(nodePath.join(DATA_DIR, "supervisor-districts.json"), "utf8")).districts;
-  SD = raw.map((x) => {
-    const polys = x.coords.filter((poly) => poly[0].length >= 10 && poly[0].every(([lon]) => lon > -122.6));
-    return { d: x.district, center: ringCenter(polys.map((p) => p[0])), feature: { type: "Feature", properties: { d: x.district }, geometry: { type: "MultiPolygon", coordinates: polys } } };
-  }).sort((a, b) => a.d - b.d);
-  return SD;
+const SHAPES = {};
+/** The map's areas as GeoJSON, { d: the id riders() gives the row, center, feature }. Districts without District 4's
+ * Farallon Islands ring and District 6's two specks of rock in the bay (each would stretch the frame and shrink the
+ * city); Treasure and Yerba Buena Islands stay. Neighborhoods are the outlines Who Rides Crowded Buses counts in. */
+export function areaShapes(level = "district") {
+  if (SHAPES[level]) return SHAPES[level];
+  const one = (d, polys) => ({ d, center: ringCenter(polys.map((p) => p[0])), feature: { type: "Feature", properties: { d }, geometry: { type: "MultiPolygon", coordinates: polys } } });
+  if (level === "hood") {
+    // thinned to about 200 ft: a 400-pixel map of the city draws about 90 ft a pixel
+    SHAPES.hood = hoodShapes(0.0006).map((h) => one(areaKey("hood", h.name).slice(5), h.rings.filter((r) => r.every(([lon]) => lon > -122.6)).map((r) => [r])));
+  } else {
+    const raw = JSON.parse(fs.readFileSync(nodePath.join(DATA_DIR, "supervisor-districts.json"), "utf8")).districts;
+    SHAPES.district = raw.map((x) => one(String(x.district), x.coords.filter((poly) => poly[0].length >= 10 && poly[0].every(([lon]) => lon > -122.6))))
+      .sort((a, b) => a.d - b.d);
+  }
+  return SHAPES[level];
 }
+/** Per level, the words its maps use. */
+export const LEVELS = {
+  district: { one: "district", many: "districts", button: "Districts", rMax: 22, font: 11 },
+  hood: { one: "neighborhood", many: "neighborhoods", button: "Neighborhoods", rMax: 17, font: 10 },
+};
 
 /**
  * The riders figure as three linked maps. `rows` are riders() rows (the city first), `cols` are the bar chart's
  * columns ({ title, value, main, small, none, railStar }), `who` names the riders ("transit commuters"). Each map's aria-label
  * lists every district's figure as the bar chart did, so the page reads with no drawing.
  */
-export function districtMaps(rows, cols, { label = "", who = "riders", group = "commute" } = {}) {
-  const S = districtShapes();
-  const city = rows[0], byD = new Map(rows.slice(1).map((r) => [+r.label.replace("District ", ""), r]));
+export function districtMaps(rows, cols, { label = "", who = "riders", group = "commute", level = "district" } = {}) {
+  const S = areaShapes(level), L = LEVELS[level], R_MAX = L.rMax;
+  const city = rows[0], byD = new Map(rows.slice(1).map((r) => [r.id ?? r.label.replace("District ", ""), r]));
   const nMax = Math.max(...[...byD.values()].map((r) => r.n));
-  const domain = { type: "FeatureCollection", features: S.map((s) => s.feature) };
+  // the frame is the districts' for both levels, so the city sits the same size whichever is shown
+  const domain = { type: "FeatureCollection", features: areaShapes("district").map((s) => s.feature) };
   const tag = (el) => {
     for (const e of el.querySelectorAll("[aria-label]")) {
-      const m = /^District (\d+)$/.exec(e.getAttribute("aria-label"));
+      const m = /^@area (\S+)$/.exec(e.getAttribute("aria-label"));
       if (m) { e.setAttribute("data-d", m[1]); e.removeAttribute("aria-label"); }
     }
   };
   const star = (c, r) => (c.railStar && c.value(r) != null && railStar(r) ? "*" : "");
   const short = (c, r) => (c.small(r) || c.main(r).replace(/ min$/, "")) + star(c, r);
   const figText = (c, r) => `${c.main(r)}${c.small(r) ? ` (${c.small(r)})` : ""}${star(c, r)}`;
+  // neighborhoods' bubbles are small and close: white text only where the bubble holds it, and dark text gets a pale
+  // halo so it reads across a neighbor's edge
+  const fits = (n, txt) => R_MAX * Math.sqrt(n / nMax) >= txt.length * L.font * 0.32;
+  const halo = (on) => (level === "hood" ? { stroke: (p) => (on(p) ? "var(--paper)" : "none"), strokeWidth: 2.5, paintOrder: "stroke" } : {});
   const one = (c, ci) => {
     const stops = RAMPS[ci % RAMPS.length];
     const vals = [...byD.values()].map(c.value).filter((v) => v != null);
     const lo = Math.min(...vals), hi = Math.max(...vals), t = (v) => (hi > lo ? (v - lo) / (hi - lo) : 0.5);
-    const pts = S.map((s) => { const r = byD.get(s.d); const v = r ? c.value(r) : null; return { d: s.d, lon: s.center[0], lat: s.center[1], n: r ? r.n : 0, v, fill: v == null ? null : ramp(t(v), stops), txt: v == null ? "" : short(c, r), dark: v != null && t(v) > 0.5 }; });
-    const al = (p) => `District ${p.d}`;
+    const pts = S.map((s) => { const r = byD.get(s.d); const v = r ? c.value(r) : null; return { d: s.d, lon: s.center[0], lat: s.center[1], n: r ? r.n : 0, v, fill: v == null ? null : ramp(t(v), stops), txt: v == null ? "" : short(c, r), dark: v != null && t(v) > 0.5 && (level === "district" || fits(r ? r.n : 0, short(c, r))) }; });
+    const al = (p) => `@area ${p.d}`;
     const svg = plotSVG({
-      width: MAP_W, margin: 0, style: { fontSize: 11, overflow: "visible" },
+      width: MAP_W, margin: 0, style: { fontSize: L.font, overflow: "visible" },
       projection: { type: "mercator", domain, inset: 14 },
       r: { type: "sqrt", domain: [0, nMax], range: [0, R_MAX] },
       marks: [
-        Plot.geo(S, { geometry: (s) => s.feature, fill: "#e8ecf0", stroke: "var(--paper)", strokeWidth: 1.5, ariaLabel: (s) => `District ${s.d}` }),
+        Plot.geo(S, { geometry: (s) => s.feature, fill: "#e8ecf0", stroke: "var(--paper)", strokeWidth: level === "hood" ? 1 : 1.5, ariaLabel: (s) => `@area ${s.d}` }),
         Plot.dot(pts.filter((p) => p.v != null), { x: "lon", y: "lat", r: "n", fill: (p) => p.fill, stroke: "#6f5d4b", strokeWidth: 0.8, ariaLabel: al }),
         Plot.dot(pts.filter((p) => p.v == null), { x: "lon", y: "lat", r: "n", fill: "var(--paper)", fillOpacity: 0.6, stroke: "var(--muted)", strokeDasharray: "2 2", ariaLabel: al }),
-        Plot.text(pts.filter((p) => p.v != null), { x: "lon", y: "lat", text: "txt", fontWeight: 600, fill: (p) => (p.dark ? "#ffffff" : "var(--ink)"), ariaLabel: al }),
-        Plot.text(pts.filter((p) => p.v == null), { x: "lon", y: "lat", text: () => "n/a", fill: "var(--muted)", ariaLabel: al }),
+        Plot.text(pts.filter((p) => p.v != null), { x: "lon", y: "lat", text: "txt", fontWeight: 600, fill: (p) => (p.dark ? "#ffffff" : "var(--ink)"), ...halo((p) => !p.dark), ariaLabel: al }),
+        Plot.text(pts.filter((p) => p.v == null), { x: "lon", y: "lat", text: () => "n/a", fill: "var(--muted)", ...halo(() => true), ariaLabel: al }),
       ],
     }, {
       className: "mc-map-svg", decorate: tag,
@@ -236,7 +256,7 @@ export function districtMaps(rows, cols, { label = "", who = "riders", group = "
         Plot.rect(cells, { x1: "x1", x2: "x2", y1: 0, y2: 1, fill: (d) => d.f }),
         Plot.axisX([lo, hi], { tickSize: 0, tickPadding: 3, tickFormat: (v) => `${fmtV(v)}${c.small(city) ? "" : " min"}`, label: null, fill: "var(--muted)" }),
       ],
-    }, { className: "mc-key-svg", label: `${c.title}: districts run from ${fmtV(lo)} to ${fmtV(hi)}` });
+    }, { className: "mc-key-svg", label: `${c.title}: ${L.many} run from ${fmtV(lo)} to ${fmtV(hi)}` });
     return `<div class="mc-map"><p class="mc-h">${esc(c.title)}</p>${svg}<div class="mc-key">${key}</div></div>`;
   };
   // the size key, once for the row: two reference bubbles on the maps' own sqrt scale
@@ -246,10 +266,43 @@ export function districtMaps(rows, cols, { label = "", who = "riders", group = "
   const circles = ref.map((v) => { const cx = x + rr(v); x += 2 * rr(v) + 44; return `<circle cx="${cx.toFixed(1)}" cy="${(2 * R_MAX + 2 - rr(v)).toFixed(1)}" r="${rr(v).toFixed(1)}" fill="none" stroke="var(--muted)"/><text x="${(cx + rr(v) + 3).toFixed(1)}" y="${2 * R_MAX + 1}" font-size="11" fill="var(--muted)">${fmt(v)}</text>`; }).join("");
   const sizeKey = `<span class="mc-size"><svg width="${Math.ceil(x)}" height="${R_MAX * 2 + 4}" viewBox="0 0 ${Math.ceil(x)} ${R_MAX * 2 + 4}" aria-hidden="true">${circles}</svg><span>Bubble size: ${esc(who)}<br>n/a: no reliable figure</span></span>`;
   const starred = cols.some((c) => c.railStar) && rows.some((r) => railStar(r));
-  const note = starred ? `<p class="mc-note">${esc(RAIL_NOTE)}</p>` : "";
-  return `<figure class="mc-maps-fig"><div class="mc-maps">${cols.map(one).join("")}</div>${sizeKey}${note}</figure>
-<div class="mc-rider" data-group="${group}">${panelSlot()}<div class="mc-flow" hidden><div class="mc-flow-map glmap" role="img" aria-label="Map of the clicked district's riders on board each stretch of their Muni trip"></div></div></div>`;
+  const note = starred ? `<p class="mc-note">${esc(RAIL_NOTE.replace("district", L.one))}</p>` : "";
+  return `<figure class="mc-maps-fig" data-level="${level}"><div class="mc-maps">${cols.map(one).join("")}</div>${sizeKey}${note}</figure>
+<div class="mc-rider" data-group="${group}">${panelSlot()}<div class="mc-flow" hidden><div class="mc-flow-map glmap" role="img" aria-label="Map of the clicked ${L.one}'s riders on board each stretch of their Muni trip"></div></div></div>`;
 }
+
+/**
+ * One row of rider maps with its Districts | Neighborhoods switch (Bryan, 2026-12-09, asked to map the riders by
+ * districts or neighborhoods: "Toggle both"). `byLevel` is { district: riders() rows, hood: riders(..., "hood") rows }.
+ * Both levels are drawn, the neighborhoods hidden until picked. Districts open; ?area=hood in the address opens
+ * neighborhoods, and the switch writes it, so a link carries the choice. Every row's switch moves together (AREA_JS).
+ */
+export function areaMaps(byLevel, cols, opts = {}) {
+  const levels = Object.keys(LEVELS);
+  const seg = `<div class="seg mc-area-seg" role="group" aria-label="Map riders by">${levels.map((l, i) => `<button type="button" data-area="${l}" aria-pressed="${i === 0}">${LEVELS[l].button}</button>`).join("")}</div>`;
+  return `<div class="mc-area" data-area="${levels[0]}">${seg}
+${levels.map((l, i) => `<div class="mc-unit" data-level="${l}"${i ? " hidden" : ""}>${districtMaps(byLevel[l], cols, { ...opts, level: l })}</div>`).join("\n")}
+</div>`;
+}
+
+/** The level ?area= asks for: "hood" or the default, "district". */
+export const areaFromSearch = (search) => (new URLSearchParams(search).get("area") === "hood" ? "hood" : "district");
+/** The address's query with the level written in: ?area=hood for neighborhoods, nothing for the default. */
+export function searchWithArea(search, area) {
+  const q = new URLSearchParams(search);
+  if (area === "hood") q.set("area", "hood"); else q.delete("area");
+  const t = q.toString();
+  return t ? `?${t}` : "";
+}
+/** The switch, once per page: reads ?area= on load, and a click shows that level in every row and writes the address. */
+export const AREA_JS = `<script>(function(){var A=${areaFromSearch},W=${searchWithArea};
+function set(a){document.querySelectorAll(".mc-area").forEach(function(b){b.setAttribute("data-area",a);
+b.querySelectorAll(".mc-unit").forEach(function(u){u.hidden=u.getAttribute("data-level")!==a});
+b.querySelectorAll(".mc-area-seg button").forEach(function(x){x.setAttribute("aria-pressed",String(x.getAttribute("data-area")===a))})});}
+set(A(location.search));
+document.querySelectorAll(".mc-area-seg button").forEach(function(x){x.addEventListener("click",function(){var a=x.getAttribute("data-area");set(a);
+try{history.replaceState(history.state,"",location.pathname+W(location.search,a)+location.hash)}catch(e){}})});
+})();</script>`;
 
 /** The linked highlight, once per page: hovering, tapping or focusing a district in one map lights it in all three and
  * dims the rest; leaving the row clears it. No text changes (Bryan, 2026-12-08: no "text that comes up and changes as
@@ -274,9 +327,13 @@ row.addEventListener("focusout",function(ev){if(!row.contains(ev.relatedTarget))
  * one exception to the no-text-on-hover rule, at Bryan's request (2026-12-08). */
 export function riderFlowScript(D = crowdedCommutes()) {
   const SD = JSON.parse(fs.readFileSync(nodePath.join(DATA_DIR, "supervisor-districts.json"), "utf8")).districts;
-  const outlines = Object.fromEntries(SD.map((x) => [x.district, x.coords.filter((poly) => poly[0].every(([lon]) => lon > -122.6))
-    .map((poly) => poly[0].filter((_, i, a) => i % 2 === 0 || i === a.length - 1).map(([a, b]) => [+a.toFixed(4), +b.toFixed(4)]))]));
-  return `<script type="application/json" id="mc-panel-data">${inlineJson({ ...panelData(["district"], D), outlines })}</script>
+  // each area's outline for the flow map, keyed as the panel keys it ("district-3", "hood-mission")
+  const outlines = Object.fromEntries([
+    ...SD.map((x) => [areaKey("district", x.district), x.coords.filter((poly) => poly[0].every(([lon]) => lon > -122.6))
+      .map((poly) => poly[0].filter((_, i, a) => i % 2 === 0 || i === a.length - 1).map(([a, b]) => [+a.toFixed(4), +b.toFixed(4)]))]),
+    ...hoodShapes().map((h) => [areaKey("hood", h.name), h.rings]),
+  ]);
+  return `<script type="application/json" id="mc-panel-data">${inlineJson({ ...panelData(["district", "hood"], D), outlines })}</script>
 ${RIDERS_JS}<script>${BROWSER}</script><script>
 (function () {
   var PD = JSON.parse(document.getElementById("mc-panel-data").textContent);
@@ -293,12 +350,13 @@ ${RIDERS_JS}<script>${BROWSER}</script><script>
   }
   document.querySelectorAll(".mc-rider").forEach(function (box) {
     var fig = box.previousElementSibling, row = fig.querySelector(".mc-maps"), g = box.getAttribute("data-group");
+    var lv = fig.getAttribute("data-level") || "district", word = lv === "hood" ? "neighborhood" : "district";
     var panelEl = box.querySelector(".rp"), fbox = box.querySelector(".mc-flow"), mapEl = box.querySelector(".mc-flow-map");
     var hover = null, sel = null, flow = null, map = null, ready = null;
     function render() {
       var k = hover || sel;
-      sfRiders.panel(panelEl, PD, k ? "district-" + k : null, g, { flow: (!hover || hover === sel) && sel && flow ? flow[g] : null, onClose: close,
-        hint: "Hover a district for its figures; click it to see its riders' trips along the lines." });
+      sfRiders.panel(panelEl, PD, k ? lv + "-" + k : null, g, { flow: (!hover || hover === sel) && sel && flow ? flow[g] : null, onClose: close,
+        hint: "Hover a " + word + " for its figures; click it to see its riders' trips along the lines." });
     }
     function ensure() {
       return ready || (ready = lib().then(function () { return new Promise(function (ok) {
@@ -314,13 +372,13 @@ ${RIDERS_JS}<script>${BROWSER}</script><script>
     function open(d) {
       if (sel === d) return;
       sel = d; hover = null; flow = null; fig.dataset.sel = d; fbox.hidden = false; render();
-      Promise.all([ensure(), sfRiders.load("district-" + d)]).then(function (r) {
+      Promise.all([ensure(), sfRiders.load(lv + "-" + d)]).then(function (r) {
         if (sel !== d) return;
         flow = r[1]; render();
         map.resize();
-        map.getSource("mc-d").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: PD.outlines[d] || [] } });
+        map.getSource("mc-d").setData({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: PD.outlines[lv + "-" + d] || [] } });
         var F = sfRiders.show(map, flow, g), b = F.bounds;
-        if (b) { (PD.outlines[d] || []).forEach(function (ring) { ring.forEach(function (p) { b[0][0] = Math.min(b[0][0], p[0]); b[0][1] = Math.min(b[0][1], p[1]); b[1][0] = Math.max(b[1][0], p[0]); b[1][1] = Math.max(b[1][1], p[1]); }); }); map.fitBounds(b, { padding: 16, duration: 0, maxZoom: 14 }); }
+        if (b) { (PD.outlines[lv + "-" + d] || []).forEach(function (ring) { ring.forEach(function (p) { b[0][0] = Math.min(b[0][0], p[0]); b[0][1] = Math.min(b[0][1], p[1]); b[1][0] = Math.max(b[1][0], p[0]); b[1][1] = Math.max(b[1][1], p[1]); }); }); map.fitBounds(b, { padding: 16, duration: 0, maxZoom: 14 }); }
         map.once("idle", function () { box.setAttribute("data-flow", F.fc.features.length); });
       }, function () { panelEl.insertAdjacentHTML("beforeend", '<p class="rp-foot">The flow map didn\u2019t load.</p>'); });
     }
@@ -359,6 +417,8 @@ export const COMMUNITY_CSS = `${MAP_CSS}${RIDERS_CSS}<style>
 .mc-flow-map { height: 480px; border: 1px solid var(--rule); }
 @media (max-width: 760px) { .mc-flow-map { height: 380px; } .mc-flow .maplibregl-ctrl-top-right { top: auto; bottom: 26px; } }
 .mc-maps-fig { margin: 6px 0 4px; }
+.mc-area-seg { margin: 2px 0 4px; }
+.mc-unit[hidden] { display: none; }
 .mc-maps { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .mc-map { min-width: 0; max-width: 440px; }
 .mc-map .plot-chart { margin: 0; }

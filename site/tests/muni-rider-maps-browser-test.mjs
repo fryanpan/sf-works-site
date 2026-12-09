@@ -37,7 +37,7 @@ try {
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(url);
     // the figure right after the section's heading
-    const figSel = `h4#${id} ~ figure.mc-maps-fig`;
+    const figSel = `h4#${id} ~ .mc-area figure.mc-maps-fig[data-level="district"]`;
     const fig = page.locator(figSel).first();
     const nFig = await page.locator(figSel).count();
     check(nFig > 0, `${id}: a small-multiple map figure follows the heading`);

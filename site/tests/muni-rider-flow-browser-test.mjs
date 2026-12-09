@@ -108,7 +108,7 @@ try {
     page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: w < 500 });
     errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(base + "/transportation/muni/");
-    const fig = page.locator("h4#commute-riders ~ figure.mc-maps-fig").first();
+    const fig = page.locator("h4#commute-riders ~ .mc-area figure.mc-maps-fig[data-level=district]").first();
     await fig.scrollIntoViewIfNeeded();
     const c11 = fig.locator('.mc-map').first().locator('circle[data-d="11"]');
     if (w >= 500) {
@@ -123,8 +123,8 @@ try {
     const f2 = await page.evaluate(FLOW, '.mc-rider[data-group="commute"] .mc-flow-map');
     check(open && f2.n > 10 && f2.widths > 5 && f2.byRiders && f2.badges > 0, `${w} small multiples: clicking District 11 opens its flow, widths varying (${f2.n} stretches, ${f2.widths} rider counts, ${f2.badges} badges)`);
     const lay = await page.evaluate(() => {
-      const box = document.querySelector('.mc-rider[data-group="commute"]'), maps = document.querySelector("h4#commute-riders ~ figure.mc-maps-fig .mc-maps").getBoundingClientRect().toJSON();
-      return { panel: box.querySelector(".rp").getBoundingClientRect().toJSON(), flow: box.querySelector(".mc-flow").getBoundingClientRect().toJSON(), maps, hl: [...document.querySelectorAll("h4#commute-riders ~ figure.mc-maps-fig .hl[data-d]")].map((e) => e.getAttribute("data-d")) };
+      const box = document.querySelector('.mc-rider[data-group="commute"]'), maps = document.querySelector("h4#commute-riders ~ .mc-area figure.mc-maps-fig[data-level=district] .mc-maps").getBoundingClientRect().toJSON();
+      return { panel: box.querySelector(".rp").getBoundingClientRect().toJSON(), flow: box.querySelector(".mc-flow").getBoundingClientRect().toJSON(), maps, hl: [...document.querySelectorAll("h4#commute-riders ~ .mc-area figure.mc-maps-fig[data-level=district] .hl[data-d]")].map((e) => e.getAttribute("data-d")) };
     });
     check(!overlap(lay.panel, lay.maps) && !overlap(lay.flow, lay.maps), `${w} small multiples: neither the panel nor the flow map covers the three maps`);
     check(lay.hl.length > 0 && lay.hl.every((d) => d === "11"), `${w} small multiples: the linked highlight stays on District 11 (${lay.hl.join(",")})`);

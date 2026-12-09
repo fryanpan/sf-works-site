@@ -67,6 +67,23 @@ export function hoodOutlines() {
     .map((r) => thin(r, 0.0002).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)])));
 }
 
+const HOODS = {};
+/** The same 41 outlines one neighborhood at a time, [{ name, rings }], thinned to `tol` degrees (hoodOutlines()'s
+ * 0.0002, about 60 ft, by default), each ring wound clockwise (as d3-geo draws a polygon's inside) and degenerate
+ * slivers dropped, for the overview's small maps and their flow map. */
+export function hoodShapes(tol = 0.0002) {
+  if (HOODS[tol]) return HOODS[tol];
+  const B = JSON.parse(fs.readFileSync(nodePath.join(AREAS, "budget.json"), "utf8"));
+  const area = (r) => r.reduce((s, p, i) => (i ? s + r[i - 1][0] * p[1] - p[0] * r[i - 1][1] : 0), 0) / 2;
+  return (HOODS[tol] = B.hoods.map((h) => ({
+    name: h.name,
+    rings: JSON.parse(fs.readFileSync(nodePath.join(AREAS, `${h.slug}.json`), "utf8")).outline
+      .map((r) => thin(r, tol).map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)]))
+      .filter((r) => r.length >= 4 && Math.abs(area(r)) > 1e-7)
+      .map((r) => (area(r) > 0 ? r.slice().reverse() : r)),
+  })));
+}
+
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
 const pc = (v) => Math.round(100 * v);
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

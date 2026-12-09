@@ -6,7 +6,8 @@
   * The stop sign's 300 vehicles an hour is our own threshold, said so in lib/corner_waits.py and the About text, not
     read as a published figure (it was the repo's CPBS_MINOR_VPH stand-in).
   * Requirement R9 says walks and Muni's walk legs count by time, as residents-travel.py WALK_BY_TIME has it.
-  * The About text says transit is timed for each minute of the hour, which lib/r5_fast.py's windowed search does.
+  * The About text says transit is timed for each minute of the hour (R5's matrix), with waits and crowding from one
+    itinerary search, as --muni-timing matrix (the default) does.
 """
 import pathlib
 import re
@@ -32,9 +33,14 @@ class ReviewText(unittest.TestCase):
         self.assertIn("count by their minutes alone", r9)
 
     def test_about_minutes_match_the_search(self):
+        """Option C (2026-12-08): the minutes are R5's matrix's, every minute of the hour; the waits and crowding come
+        from one itinerary search, whose route can differ, and the About text says both."""
         self.assertIn("\"minute of the hour from %s on a weekday", CM)
-        self.assertIn("minutes = list(range(t_from, t_to, 60))   # every minute of the hour is scored", R5)
-        self.assertIn("for w0, w1 in search_windows(t_from, t_to):", R5)
+        self.assertIn("The minutes are R5's travel time matrix \"", CM)
+        self.assertIn("come from one itinerary search over the hour.", CM)
+        self.assertIn("rode other lines than the full search's fastest trip", CM)
+        self.assertIn('ap.add_argument("--muni-timing", choices=["itinerary", "matrix"], default="matrix",', CM)
+        self.assertIn("for w0, w1 in ([(t_from, t_to)] if single else search_windows(t_from, t_to)):", R5)
 
     def test_walker_rule_in_the_about_text(self):
         self.assertIn("a walker only in the walk signal plus the manual's 4 seconds", CM)

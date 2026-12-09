@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-01",
+ "generated": "2026-12-09",
  "source": "https://www.sfpuc.gov/sitemap.xml (every construction-project page, under /construction-contracts/construction-projects/ or at the site root)",
  "method": "status from each page's Project Phase line (Completed, or in progress); blocks from the corridors between the limits its text names, else from the feed jobs matched to it",
  "records": [
@@ -353,7 +353,7 @@
    ],
    "cnnsBasis": "the corridors between the limits its text names",
    "feedJobs": [],
-   "description": "Critical upgrades to our aging water infrastructure are planned for: San Bruno Avenue between Campbell Avenue and Dwight Street Blanken Avenue between Bayshore Boulevard and Candlestick Cove Way This project will include the installation of 8\" and 16\" ductile iron water mains, construction of new curb ramps, and pavement restoration. To learn more about what to expect during a water main installation project, visit sfpuc.gov/NewWaterMains Construction Look Ahead* Week of November 30 Final paving - San Bruno Avenue between Paul and Campbell avenues Concrete street restoration - Intersection of "
+   "description": "Critical upgrades to our aging water infrastructure are planned for: San Bruno Avenue between Campbell Avenue and Dwight Street Blanken Avenue between Bayshore Boulevard and Candlestick Cove Way This project will include the installation of 8\" and 16\" ductile iron water mains, construction of new curb ramps, and pavement restoration. To learn more about what to expect during a water main installation project, visit sfpuc.gov/NewWaterMains Construction Look Ahead* Week of December 7 Final paving - San Bruno Avenue between Paul and Campbell avenues Concrete street restoration - Intersection of E"
   },
   {
    "id": "sfpuc-page:southern-skyline-boulevard-ridge-trail-extension",
@@ -531,7 +531,7 @@
    "cnns": [],
    "cnnsBasis": null,
    "feedJobs": [],
-   "description": "In May 2025, a break on an 8-inch water main near Edgewood Avenue damaged a portion of a hillside near San Francisco Recreation and Parks' Interior Greenbelt Edgewood Trail. As a result of this incident, the Interior Greenbelt Edgewood Trail is closed until further notice for safety reasons. Please obey trail signage. WARNING! As a reminder, the trail is closed to the public. Do not attempt to enter the area, which is extremely dangerous. UPDATE: November 2026 Due to the inherently unstable nature of the soil along the northern end of Edgewood Trail, slope reconstruction operations will be sus"
+   "description": "In May 2025, a break on an 8-inch water main near Edgewood Avenue damaged a portion of a hillside near San Francisco Recreation and Parks' Interior Greenbelt Edgewood Trail. As a result of this incident, the Interior Greenbelt Edgewood Trail is closed until further notice for safety reasons. Please obey trail signage. WARNING! As a reminder, the trail is closed to the public. Do not attempt to enter the area, which is extremely dangerous . UPDATE: DECEMBER 8 We have connected customers on Edgewood Avenue to a temporary water main so that our contractor can initiate more substantial excavation "
   },
   {
    "id": "sfpuc-page:folsom-area-stormwater",
@@ -745,7 +745,7 @@
    "status": "In progress",
    "constructionStart": "September 2, 2026",
    "constructionEnd": "August 2028",
-   "location": "Moraga Street from 8th to 11th; Noriega Street from 8th to 11th; Ortega Street from 8th to 11th; 8th Avenue from Lawton to Pacheco; 9th Avenue from Lawton to Pacheco; 10th Avenue from Lawton to Pacheco; 11th Avenue from Lawton to Pacheco; Pacheco Street from 10th to 11th; Noriega Street from 9th to 10th; 11th Avenue from Noriega to Ortega",
+   "location": "Moraga Street from 8th to 11th; Noriega Street from 8th to 11th; Ortega Street from 8th to 11th; 8th Avenue from Lawton to Pacheco; 9th Avenue from Lawton to Pacheco; 10th Avenue from Lawton to Pacheco; 11th Avenue from Lawton to Pacheco; Pacheco Street from 10th to 11th; Noriega Street from 9th to 10th; 11th Avenue from Noriega to Ortega; Moraga Street from 8th Avenue to 11 th",
    "cnns": [
     "10084000",
     "10085000",
@@ -1065,7 +1065,7 @@
    "status": "In progress",
    "constructionStart": "June 2026",
    "constructionEnd": "June 2028",
-   "location": "Palou Avenue between 3rd Street and Griffith; Quesada Avenue between 3rd Street and Griffith; Revere Avenue between 3rd Street and Griffith; Keith Street between Palou and Revere; Jennings Street between Palou and Revere; Ingalls Street between Palou and Revere; Hawes Street between Palou and Revere; Jennings Street from Quesada Avenue to Palou; Keith Street from Quesada Avenue to Palou; Quesada Avenue from Keith Street to Jennings; Palou Avenue between 3rd and Jennings; Quesada Avenue between Lane and Jennings",
+   "location": "Palou Avenue between 3rd Street and Griffith; Quesada Avenue between 3rd Street and Griffith; Revere Avenue between 3rd Street and Griffith; Keith Street between Palou and Revere; Jennings Street between Palou and Revere; Ingalls Street between Palou and Revere; Hawes Street between Palou and Revere; Jennings Street from Quesada Avenue to Palou; Keith Street from Quesada Avenue to Palou; Quesada Avenue from Keith Street to Jennings; Palou Avenue between 3rd and Jennings; Quesada Avenue between Lane and Jennings; Quesada Avenue between 3rd and Lane",
    "cnns": [
     "10216000",
     "10217000",
@@ -1139,7 +1139,7 @@
    "phase": "Construction",
    "status": "In progress",
    "constructionStart": "Seacliff 1: Summer 2025, Seacliff 2: Summer 2025",
-   "constructionEnd": "Seacliff 1: Late 2026, Seacliff 2: Late 2026",
+   "constructionEnd": "Seacliff 1: Late 2026, Seacliff 2: Summer 2027",
    "location": null,
    "cnns": [],
    "cnnsBasis": null,
@@ -1212,7 +1212,7 @@
    "status": "In progress",
    "constructionStart": "July 2026",
    "constructionEnd": "October 2027",
-   "location": "Bacon Street between Bowdoin Street and Bayshore; Phelps Street between Egbert Avenue and Vesta; Williams Avenue between Vesta and Neptune; Neptune Street between Williams and Thornton; Thornton Avenue between Neptune and 3rd; Bacon Street between Bowdoin and Holyoke; Bacon Street between Goettingen Street and Bayshore; Phelps Street between Egbert and Donner",
+   "location": "Bacon Street between Bowdoin Street and Bayshore; Phelps Street between Egbert Avenue and Vesta; Williams Avenue between Vesta and Neptune; Neptune Street between Williams and Thornton; Thornton Avenue between Neptune and 3rd; Phelps Street between Egbert and Williams; Bacon Street between Hamilton and Holyoke",
    "cnns": [
     "10408000",
     "10409000",

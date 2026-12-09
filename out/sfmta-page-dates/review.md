@@ -126,10 +126,18 @@ To record an answer, add a row to `data/sfmta-page-dates/confirmed.csv`: `node,f
 - its line: “Project Update 06/11/2021:”
 - flagged: the page's start and end could not both hold; the other was dropped; SFMTA lists the project in Planning, but this end has passed
 
+## [Arguello Safety Project](https://www.sfmta.com/projects/arguello-safety-project) — construction end
+
+- node `28373`, field `construction_end`
+- the reader's pick: **Spring 2027**, read as 2027-04 (confidence 0.50)
+- where: timeline stage: Implementation (Pending)
+- its line: “Spring 2027”
+- flagged: the reader's confidence is 0.50
+
 ## [Arguello Safety Project](https://www.sfmta.com/projects/arguello-safety-project) — latest public consultation
 
 - node `28373`, field `consultation`
-- the reader's pick: **2027**, read as 2027 (confidence 0.65)
+- the reader's pick: **2027**, read as 2027 (confidence 0.70)
 - where: timeline stage: Outreach & Open House (Completed)
 - its line: “Winter 2026/2027”
 - flagged: this consultation date is after the day the page was read
@@ -344,22 +352,6 @@ To record an answer, add a row to `data/sfmta-page-dates/confirmed.csv`: `node,f
 - its line: “Spring 2017”
 - flagged: the reader's confidence is 0.50
 
-## [Embarcadero Connectivity Plan](https://www.sfmta.com/projects/embarcadero-connectivity-plan) — latest public consultation
-
-- node `slug:embarcadero-connectivity-plan`, field `consultation`
-- the reader's pick: **December 9, 2026**, read as 2026-12-09 (confidence 0.85)
-- where: its line: Wednesday, … | 6-7:30pm
-- its line: “Wednesday, December 9, 2026 | 6-7:30pm”
-- flagged: this consultation date is after the day the page was read
-
-## [Folsom-Howard Streetscape Project](https://www.sfmta.com/projects/folsom-howard-streetscape-project) — construction start
-
-- node `381`, field `construction_start`
-- the reader's pick: **Winter 2018**, read as 2018-01 (confidence 0.50)
-- where: its line: Folsom Near-Term Changes Installed: …
-- its line: “Folsom Near-Term Changes Installed: Winter 2018”
-- flagged: the reader's confidence is 0.50
-
 ## [Frida Kahlo Way Quick-Build Project](https://www.sfmta.com/projects/frida-kahlo-way-quick-build-project) — construction end
 
 - node `27467`, field `construction_end`
@@ -439,6 +431,14 @@ To record an answer, add a row to `data/sfmta-page-dates/confirmed.csv`: `node,f
 - where: section: Surface-only J Church Pilot Project
 - its line: “Once the subway re-opened in May 2021, we began evaluating the design and operation of the pilot project. We conducted a public survey about the accessibility changes in summer 2021, in addition to reaching out to merchants in the project a”
 - flagged: the reader's confidence is 0.35
+
+## [K Ingleside Rapid Project](https://www.sfmta.com/projects/k-ingleside-rapid-project) — latest public consultation
+
+- node `27873`, field `consultation`
+- the reader's pick: **January 18, 2024**, read as 2024-01-18 (confidence 0.50)
+- where: sidebar card
+- its line: “Meeting on January 18, 2024: K Ingleside Rapid Project - Online Office Hours”
+- flagged: the reader's confidence is 0.50
 
 ## [L Taraval Improvement Project](https://www.sfmta.com/projects/l-taraval-improvement-project) — construction start
 

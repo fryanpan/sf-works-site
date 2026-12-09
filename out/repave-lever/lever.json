@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-05",
+ "generated": "2026-12-09",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-11-19]",
-   "queried": "2026-11-19",
-   "rows": 307659,
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-09]",
+   "queried": "2026-12-09",
+   "rows": 307661,
    "blocks": 18416,
-   "repaveEvents": 24871,
+   "repaveEvents": 24873,
    "repavedBlocks": 16249,
    "lightEvents": 3743,
    "undatedTreatments": 70,
@@ -38,21 +38,21 @@
    "hasTreatmentTypeColumn": false
   },
   "moratorium": {
-   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-01]",
-   "queried": "2026-12-01",
-   "rows": 3455,
+   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-09]",
+   "queried": "2026-12-09",
+   "rows": 3446,
    "window": [
-    "2021-12-06",
-    "2026-11-11"
+    "2021-12-09",
+    "2026-12-04"
    ],
-   "lockedBlocks": 2584,
-   "lockedWithRepaveWithin400Days": 2583,
-   "repavedBlocksInWindow": 2849,
-   "repavedBlocksInWindowLocked": 2573,
+   "lockedBlocks": 2577,
+   "lockedWithRepaveWithin400Days": 2576,
+   "repavedBlocksInWindow": 2857,
+   "repavedBlocksInWindowLocked": 2574,
    "lightTreatedBlocksInWindow": 554,
    "lightTreatedBlocksInWindowLocked": 0,
    "blocksWithTwoLockDates": 0,
-   "unlockedRepavedFirst60Days": 5,
+   "unlockedRepavedFirst60Days": 12,
    "unlockedRepavedStreets": [
     "Valencia St",
     "Fillmore St",
@@ -96,18 +96,18 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-05]",
-   "queried": "2026-12-05",
-   "rows": 7587,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-09]",
+   "queried": "2026-12-09",
+   "rows": 7593,
    "completedRows": 5
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
-   "queried": "2026-12-05",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-09]",
+   "queried": "2026-12-09",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
-    "queried": "2026-12-05",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-09]",
+    "queried": "2026-12-09",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
@@ -137,8 +137,8 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
-    "queried": "2026-12-05"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-09]",
+    "queried": "2026-12-09"
    }
   }
  },
@@ -1851,7 +1851,7 @@
  "intervals": {
   "recordSpan": [
    "1947-11-01",
-   "2026-11-17"
+   "2026-12-07"
   ],
   "cuts": {
    "plan blocks, accepted streets, 2010\u20132025": {
@@ -1936,7 +1936,7 @@
    }
   },
   "gapAllBlocks": {
-   "gaps": 8373,
+   "gaps": 8375,
    "droppedUnderOneYear": 249,
    "medianYears": 26.1,
    "p25": 19.6,
@@ -1965,8 +1965,8 @@
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
-   "queried": "2026-12-05",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-09]",
+   "queried": "2026-12-09",
    "all": 17176,
    "active": 16378,
    "accepted": 13190
@@ -2036,7 +2036,7 @@
    "2023": 382,
    "2024": 470,
    "2025": 454,
-   "2026": 389
+   "2026": 391
   }
  },
  "openings": [

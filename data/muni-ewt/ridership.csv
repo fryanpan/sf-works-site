@@ -13656,3 +13656,160 @@ month,route,category,day,boardings
 2026-10,"T Third",Muni Metro,Saturday,22700
 2026-10,"T Third",Muni Metro,Sunday,17400
 2026-10,"T Third",Muni Metro,Weekday,28000
+2026-11,"1 California",Frequent Local,Saturday,12100
+2026-11,"1 California",Frequent Local,Sunday,9000
+2026-11,"1 California",Frequent Local,Weekday,17900
+2026-11,"12 Folsom/Pacific",Grid,Saturday,5200
+2026-11,"12 Folsom/Pacific",Grid,Sunday,4100
+2026-11,"12 Folsom/Pacific",Grid,Weekday,6900
+2026-11,"14 Mission",Frequent Local,Saturday,22400
+2026-11,"14 Mission",Frequent Local,Sunday,18000
+2026-11,"14 Mission",Frequent Local,Weekday,20800
+2026-11,"14R Mission Rapid",Rapid Bus,Saturday,14300
+2026-11,"14R Mission Rapid",Rapid Bus,Sunday,11400
+2026-11,"14R Mission Rapid",Rapid Bus,Weekday,20800
+2026-11,"15 Bayview Hunters Point Express",Specialized,Saturday,2300
+2026-11,"15 Bayview Hunters Point Express",Specialized,Sunday,1800
+2026-11,"15 Bayview Hunters Point Express",Specialized,Weekday,3700
+2026-11,"18 46th Avenue",Grid,Saturday,2300
+2026-11,"18 46th Avenue",Grid,Sunday,1700
+2026-11,"18 46th Avenue",Grid,Weekday,2600
+2026-11,"19 Polk",Grid,Saturday,4000
+2026-11,"19 Polk",Grid,Sunday,3500
+2026-11,"19 Polk",Grid,Weekday,6500
+2026-11,"1X California Express",Specialized,Weekday,400
+2026-11,"2 Sutter",Grid,Saturday,2200
+2026-11,"2 Sutter",Grid,Sunday,1500
+2026-11,"2 Sutter",Grid,Weekday,2500
+2026-11,"22 Fillmore",Frequent Local,Saturday,16300
+2026-11,"22 Fillmore",Frequent Local,Sunday,12700
+2026-11,"22 Fillmore",Frequent Local,Weekday,20000
+2026-11,"23 Monterey",Grid,Saturday,1400
+2026-11,"23 Monterey",Grid,Sunday,900
+2026-11,"23 Monterey",Grid,Weekday,2300
+2026-11,"24 Divisadero",Frequent Local,Saturday,7500
+2026-11,"24 Divisadero",Frequent Local,Sunday,5600
+2026-11,"24 Divisadero",Frequent Local,Weekday,10300
+2026-11,"25 Treasure Island",Connector,Saturday,1200
+2026-11,"25 Treasure Island",Connector,Sunday,900
+2026-11,"25 Treasure Island",Connector,Weekday,1600
+2026-11,"27 Bryant",Grid,Saturday,3500
+2026-11,"27 Bryant",Grid,Sunday,3000
+2026-11,"27 Bryant",Grid,Weekday,5300
+2026-11,"28 19th Avenue",Frequent Local,Saturday,10900
+2026-11,"28 19th Avenue",Frequent Local,Sunday,8300
+2026-11,"28 19th Avenue",Frequent Local,Weekday,9700
+2026-11,"28R 19th Avenue Rapid",Rapid Bus,Weekday,4500
+2026-11,"29 Sunset",Grid,Saturday,9300
+2026-11,"29 Sunset",Grid,Sunday,7000
+2026-11,"29 Sunset",Grid,Weekday,15000
+2026-11,"30 Stockton",Frequent Local,Saturday,12200
+2026-11,"30 Stockton",Frequent Local,Sunday,8700
+2026-11,"30 Stockton",Frequent Local,Weekday,13400
+2026-11,"30X Marina Express",Specialized,Weekday,200
+2026-11,"31 Balboa",Grid,Saturday,3200
+2026-11,"31 Balboa",Grid,Sunday,2700
+2026-11,"31 Balboa",Grid,Weekday,4100
+2026-11,"33 Ashbury/18th",Grid,Saturday,3600
+2026-11,"33 Ashbury/18th",Grid,Sunday,2800
+2026-11,"33 Ashbury/18th",Grid,Weekday,4500
+2026-11,"35 Eureka",Connector,Saturday,300
+2026-11,"35 Eureka",Connector,Sunday,300
+2026-11,"35 Eureka",Connector,Weekday,500
+2026-11,"36 Teresita",Connector,Saturday,500
+2026-11,"36 Teresita",Connector,Sunday,300
+2026-11,"36 Teresita",Connector,Weekday,700
+2026-11,"37 Corbett",Connector,Saturday,700
+2026-11,"37 Corbett",Connector,Sunday,500
+2026-11,"37 Corbett",Connector,Weekday,1100
+2026-11,"38 Geary",Frequent Local,Saturday,16700
+2026-11,"38 Geary",Frequent Local,Sunday,12400
+2026-11,"38 Geary",Frequent Local,Weekday,17800
+2026-11,"38R Geary Rapid",Rapid Bus,Saturday,17300
+2026-11,"38R Geary Rapid",Rapid Bus,Sunday,13100
+2026-11,"38R Geary Rapid",Rapid Bus,Weekday,28400
+2026-11,"39 Coit",Connector,Saturday,200
+2026-11,"39 Coit",Connector,Sunday,200
+2026-11,"39 Coit",Connector,Weekday,200
+2026-11,"43 Masonic",Grid,Saturday,5600
+2026-11,"43 Masonic",Grid,Sunday,4000
+2026-11,"43 Masonic",Grid,Weekday,9200
+2026-11,"44 O'Shaughnessy",Grid,Saturday,8600
+2026-11,"44 O'Shaughnessy",Grid,Sunday,6800
+2026-11,"44 O'Shaughnessy",Grid,Weekday,12400
+2026-11,"45 Union/Stockton",Grid,Saturday,7200
+2026-11,"45 Union/Stockton",Grid,Sunday,5400
+2026-11,"45 Union/Stockton",Grid,Weekday,10200
+2026-11,"48 Quintara/24th Street",Grid,Saturday,4200
+2026-11,"48 Quintara/24th Street",Grid,Sunday,3200
+2026-11,"48 Quintara/24th Street",Grid,Weekday,8100
+2026-11,"49 Van Ness/Mission",Frequent Local,Saturday,24600
+2026-11,"49 Van Ness/Mission",Frequent Local,Sunday,19400
+2026-11,"49 Van Ness/Mission",Frequent Local,Weekday,33200
+2026-11,"5 Fulton",Grid,Saturday,11100
+2026-11,"5 Fulton",Grid,Sunday,9000
+2026-11,"5 Fulton",Grid,Weekday,4700
+2026-11,"52 Excelsior",Connector,Saturday,700
+2026-11,"52 Excelsior",Connector,Sunday,600
+2026-11,"52 Excelsior",Connector,Weekday,1600
+2026-11,"54 Felton",Grid,Saturday,3300
+2026-11,"54 Felton",Grid,Sunday,2500
+2026-11,"54 Felton",Grid,Weekday,4300
+2026-11,"55 Dogpatch",Connector,Saturday,1200
+2026-11,"55 Dogpatch",Connector,Sunday,900
+2026-11,"55 Dogpatch",Connector,Weekday,1700
+2026-11,"56 Rutland",Connector,Saturday,200
+2026-11,"56 Rutland",Connector,Sunday,200
+2026-11,"56 Rutland",Connector,Weekday,400
+2026-11,"57 Parkmerced",Connector,Saturday,1100
+2026-11,"57 Parkmerced",Connector,Sunday,1000
+2026-11,"57 Parkmerced",Connector,Weekday,1700
+2026-11,"58 Lake Merced",Connector,Saturday,500
+2026-11,"58 Lake Merced",Connector,Sunday,300
+2026-11,"58 Lake Merced",Connector,Weekday,500
+2026-11,"5R Fulton Rapid",Rapid Bus,Weekday,8600
+2026-11,"6 Haight/Parnassus",Grid,Saturday,1800
+2026-11,"6 Haight/Parnassus",Grid,Sunday,1400
+2026-11,"6 Haight/Parnassus",Grid,Weekday,2500
+2026-11,"66 Quintara",Connector,Saturday,300
+2026-11,"66 Quintara",Connector,Sunday,200
+2026-11,"66 Quintara",Connector,Weekday,600
+2026-11,"67 Bernal Heights",Connector,Saturday,700
+2026-11,"67 Bernal Heights",Connector,Sunday,500
+2026-11,"67 Bernal Heights",Connector,Weekday,900
+2026-11,"7 Haight/Noriega",Frequent Local,Saturday,10100
+2026-11,"7 Haight/Noriega",Frequent Local,Sunday,8200
+2026-11,"7 Haight/Noriega",Frequent Local,Weekday,12200
+2026-11,"8 Bayshore",Frequent Local,Saturday,21300
+2026-11,"8 Bayshore",Frequent Local,Sunday,16600
+2026-11,"8 Bayshore",Frequent Local,Weekday,17600
+2026-11,"8AX Bayshore A Express",Specialized,Weekday,3200
+2026-11,"8BX Bayshore B Express",Specialized,Weekday,3800
+2026-11,"9 San Bruno",Frequent Local,Saturday,11000
+2026-11,"9 San Bruno",Frequent Local,Sunday,9000
+2026-11,"9 San Bruno",Frequent Local,Weekday,5900
+2026-11,"90 San Bruno Owl",Owl,Saturday,300
+2026-11,"90 San Bruno Owl",Owl,Sunday,300
+2026-11,"90 San Bruno Owl",Owl,Weekday,400
+2026-11,"91 3rd Street/19th Ave Owl",Owl,Saturday,600
+2026-11,"91 3rd Street/19th Ave Owl",Owl,Sunday,600
+2026-11,"91 3rd Street/19th Ave Owl",Owl,Weekday,600
+2026-11,"9R San Bruno Rapid",Rapid Bus,Weekday,9600
+2026-11,"J Church",Muni Metro,Saturday,6200
+2026-11,"J Church",Muni Metro,Sunday,4400
+2026-11,"J Church",Muni Metro,Weekday,7500
+2026-11,"K Ingleside",Muni Metro,Saturday,8300
+2026-11,"K Ingleside",Muni Metro,Sunday,5700
+2026-11,"K Ingleside",Muni Metro,Weekday,14400
+2026-11,"L Taraval",Muni Metro,Saturday,12100
+2026-11,"L Taraval",Muni Metro,Sunday,8500
+2026-11,"L Taraval",Muni Metro,Weekday,17600
+2026-11,"M Ocean View",Muni Metro,Saturday,13100
+2026-11,"M Ocean View",Muni Metro,Sunday,9300
+2026-11,"M Ocean View",Muni Metro,Weekday,20000
+2026-11,"N Judah",Muni Metro,Saturday,23500
+2026-11,"N Judah",Muni Metro,Sunday,16400
+2026-11,"N Judah",Muni Metro,Weekday,33500
+2026-11,"T Third",Muni Metro,Saturday,18400
+2026-11,"T Third",Muni Metro,Sunday,14100
+2026-11,"T Third",Muni Metro,Weekday,25500

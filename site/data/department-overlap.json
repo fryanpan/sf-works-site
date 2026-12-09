@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-05",
+ "generated": "2026-12-09",
  "horizon": "2028-12-31",
  "adopted": "2025-03-04",
  "unit": "miles per direction of travel, the plan's unit",
@@ -8,24 +8,24 @@
   "feed": {
    "dataset": "btxj-k9uh",
    "url": "https://data.sf.gov/d/btxj-k9uh",
-   "queried": "2026-12-05",
-   "rows": 7587,
-   "jobs": 380
+   "queried": "2026-12-09",
+   "rows": 7593,
+   "jobs": 382
   },
   "sfmtaLayer": {
    "name": "SFMTA project layer, live from its ArcGIS service",
    "url": "https://www.sfmta.com/projects",
-   "generated": "2026-12-05"
+   "generated": "2026-12-09"
   },
   "plan": "[Biking and Rolling Plan, March 2025, Appendix L and North Star map \u2014 read 2026-09-29]",
   "layer": "[SFMTA ArcGIS Bicycle/bicycle layer 0 \u2014 queried 2026-12-02]",
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-11-19]",
-   "queried": "2026-11-19",
-   "rows": 307659,
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-09]",
+   "queried": "2026-12-09",
+   "rows": 307661,
    "blocks": 18416,
-   "repaveEvents": 24871,
+   "repaveEvents": 24873,
    "repavedBlocks": 16249,
    "lightEvents": 3743,
    "undatedTreatments": 70,
@@ -18715,16 +18715,6 @@
    "slug": "32fe6e"
   },
   {
-   "name": "Various Locations Pavement Renovation No 105",
-   "department": "Public Works",
-   "kind": "repaving",
-   "when": "later",
-   "bikeScope": null,
-   "start": "2033-10-28",
-   "miles": 0.4,
-   "slug": "01d70b"
-  },
-  {
    "name": "Various Locations Pavement Renovation No 69",
    "department": "Public Works",
    "kind": "repaving",
@@ -18933,6 +18923,16 @@
    "start": "2026-03-30",
    "miles": 0.27,
    "slug": "fb8907"
+  },
+  {
+   "name": "Various Locations Pavement Renovation No 105",
+   "department": "Public Works",
+   "kind": "repaving",
+   "when": "later",
+   "bikeScope": null,
+   "start": "2029-11-02",
+   "miles": 0.27,
+   "slug": "01d70b"
   },
   {
    "name": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
@@ -19193,6 +19193,16 @@
    "start": "2028-02-24",
    "miles": 0.15,
    "slug": "62296a"
+  },
+  {
+   "name": "Various Locations Pavement Renovation No 107",
+   "department": "Public Works",
+   "kind": "repaving",
+   "when": "later",
+   "bikeScope": null,
+   "start": "2034-03-28",
+   "miles": 0.14,
+   "slug": "456313"
   },
   {
    "name": "Mariposa, Lake Merced and Evans CSD Improvements",

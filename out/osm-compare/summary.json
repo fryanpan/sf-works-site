@@ -1,35 +1,35 @@
 {
-  "generated": "2026-12-07",
-  "sfmtaTag": "[DataSF ygmz-vaxd \u2014 queried 2026-11-10]",
-  "osmDate": "2026-12-07",
+  "generated": "2026-12-09",
+  "sfmtaTag": "[DataSF ygmz-vaxd \u2014 queried 2026-12-08]",
+  "osmDate": "2026-12-09",
   "toleranceM": 25.0,
   "blocks": 2828,
   "verdicts": {
-    "sfmta-higher": 78,
-    "agree": 2190,
-    "no-osm-record": 333,
-    "osm-higher": 223,
-    "unmatchable": 4
+    "agree": 2189,
+    "osm-higher": 226,
+    "no-osm-record": 334,
+    "unmatchable": 5,
+    "sfmta-higher": 74
   },
-  "osmOnlyWays": 350,
+  "osmOnlyWays": 358,
   "unnamedOsmWays": 560,
   "byStreet": {
     "07TH ST": {
-      "osm-higher": 1,
-      "agree": 2
+      "agree": 2,
+      "osm-higher": 1
     },
     "11TH ST": {
       "agree": 9,
       "osm-higher": 1
     },
     "14TH ST": {
-      "no-osm-record": 2,
       "osm-higher": 3,
-      "agree": 15
+      "agree": 15,
+      "no-osm-record": 2
     },
     "15TH AVE": {
-      "agree": 9,
-      "osm-higher": 1
+      "osm-higher": 1,
+      "agree": 9
     },
     "16TH ST": {
       "agree": 13,
@@ -75,8 +75,8 @@
     },
     "ALEMANY BLVD": {
       "agree": 43,
-      "osm-higher": 2,
-      "no-osm-record": 1
+      "no-osm-record": 1,
+      "osm-higher": 2
     },
     "ARGUELLO BLVD": {
       "agree": 19,
@@ -86,8 +86,8 @@
       "osm-higher": 1
     },
     "BAKER ST": {
-      "osm-higher": 1,
-      "agree": 5
+      "agree": 5,
+      "osm-higher": 1
     },
     "BATTERY CAULFIELD RD": {
       "osm-higher": 2
@@ -98,13 +98,13 @@
     },
     "BAYSHORE BLVD": {
       "agree": 27,
-      "osm-higher": 1,
-      "no-osm-record": 1
+      "no-osm-record": 1,
+      "osm-higher": 1
     },
     "BEALE ST": {
+      "agree": 2,
       "no-osm-record": 2,
-      "sfmta-higher": 1,
-      "agree": 2
+      "sfmta-higher": 1
     },
     "BERNICE RODGERS WAY": {
       "sfmta-higher": 1
@@ -124,8 +124,8 @@
       "osm-higher": 2
     },
     "CABRILLO ST": {
-      "sfmta-higher": 3,
       "agree": 39,
+      "sfmta-higher": 3,
       "osm-higher": 3
     },
     "CARGO WAY": {
@@ -144,8 +144,9 @@
       "osm-higher": 2
     },
     "CLIPPER ST": {
-      "agree": 5,
-      "sfmta-higher": 2
+      "sfmta-higher": 2,
+      "osm-higher": 1,
+      "agree": 4
     },
     "CRESCENT AVE": {
       "agree": 13,
@@ -155,64 +156,64 @@
       "osm-higher": 2
     },
     "DIVISION ST": {
-      "agree": 5,
-      "osm-higher": 3
+      "osm-higher": 3,
+      "agree": 5
     },
     "DUBOCE AVE": {
-      "osm-higher": 2,
-      "agree": 3
+      "agree": 3,
+      "osm-higher": 2
     },
     "EL CAMINO DEL MAR": {
-      "osm-higher": 2,
       "agree": 10,
-      "no-osm-record": 1
+      "no-osm-record": 1,
+      "osm-higher": 2
     },
     "EUCLID AVE": {
       "agree": 11,
       "osm-higher": 1
     },
     "EVANS AVE": {
-      "osm-higher": 3,
-      "agree": 14
+      "agree": 14,
+      "osm-higher": 3
+    },
+    "FRIDA KAHLO WAY": {
+      "sfmta-higher": 1
     },
     "GENEVA AVE": {
       "agree": 29,
       "osm-higher": 3
     },
     "GORGAS  AVE": {
-      "agree": 1,
-      "osm-higher": 2
+      "osm-higher": 2,
+      "agree": 1
     },
     "GREAT HWY HWY": {
+      "osm-higher": 1,
       "agree": 4,
       "sfmta-higher": 2,
-      "osm-higher": 1,
       "no-osm-record": 1
     },
     "GROVE ST": {
-      "osm-higher": 1,
-      "agree": 8
+      "agree": 8,
+      "osm-higher": 1
     },
     "HAGIWARA TEA GARDEN DR": {
       "sfmta-higher": 1
     },
     "HARRISON ST": {
-      "agree": 20,
-      "no-osm-record": 1,
       "osm-higher": 2,
-      "sfmta-higher": 1
+      "sfmta-higher": 1,
+      "agree": 20,
+      "no-osm-record": 1
     },
     "HOLLOWAY AVE": {
-      "agree": 31,
-      "osm-higher": 2
-    },
-    "HOWARD ST": {
-      "agree": 28,
-      "osm-higher": 1
+      "osm-higher": 2,
+      "agree": 31
     },
     "ILLINOIS ST": {
       "agree": 10,
-      "sfmta-higher": 3,
+      "no-osm-record": 1,
+      "sfmta-higher": 2,
       "osm-higher": 1
     },
     "INDIANA ST": {
@@ -220,16 +221,16 @@
       "sfmta-higher": 1
     },
     "INDUSTRIAL ST": {
+      "no-osm-record": 1,
       "agree": 2,
-      "osm-higher": 1,
-      "no-osm-record": 1
+      "osm-higher": 1
     },
     "JERROLD AVE": {
-      "osm-higher": 1,
-      "agree": 2
+      "agree": 2,
+      "osm-higher": 1
     },
     "JOHN MUIR DR": {
-      "sfmta-higher": 1
+      "osm-higher": 1
     },
     "JUDAH ST": {
       "agree": 1,
@@ -239,17 +240,13 @@
       "agree": 4,
       "osm-higher": 1
     },
-    "KING ST": {
-      "sfmta-higher": 1,
-      "agree": 1
-    },
     "KIRKHAM ST": {
       "osm-higher": 16,
       "agree": 29
     },
     "LAGUNA ST": {
-      "no-osm-record": 1,
       "agree": 2,
+      "no-osm-record": 1,
       "sfmta-higher": 1
     },
     "LAKE ST": {
@@ -258,22 +255,22 @@
     },
     "LINCOLN BLVD": {
       "agree": 22,
-      "osm-higher": 13,
-      "no-osm-record": 4
+      "no-osm-record": 4,
+      "osm-higher": 13
     },
     "LINCOLN WY": {
       "osm-higher": 3
     },
     "LYON ST": {
-      "agree": 2,
-      "osm-higher": 1
+      "osm-higher": 1,
+      "agree": 2
     },
     "MACALLA RD": {
       "sfmta-higher": 4
     },
     "MANSELL ST": {
-      "no-osm-record": 4,
       "agree": 20,
+      "no-osm-record": 4,
       "sfmta-higher": 2,
       "osm-higher": 2
     },
@@ -285,25 +282,26 @@
       "osm-higher": 8
     },
     "MARTIN LUTHER KING JR DR": {
-      "agree": 2,
-      "no-osm-record": 2,
       "sfmta-higher": 3,
-      "osm-higher": 2
+      "osm-higher": 2,
+      "agree": 2,
+      "no-osm-record": 2
     },
     "MASON ST": {
-      "sfmta-higher": 7,
+      "agree": 1,
+      "sfmta-higher": 6,
       "no-osm-record": 1
     },
     "MASONIC AVE": {
+      "osm-higher": 1,
       "agree": 10,
       "no-osm-record": 1,
-      "osm-higher": 1,
       "sfmta-higher": 2
     },
     "MC ALLISTER ST": {
       "agree": 15,
-      "no-osm-record": 5,
-      "osm-higher": 2
+      "osm-higher": 2,
+      "no-osm-record": 5
     },
     "MC COPPIN ST": {
       "osm-higher": 2,
@@ -327,8 +325,8 @@
       "sfmta-higher": 1
     },
     "NORTH POINT ST": {
-      "osm-higher": 1,
-      "agree": 11
+      "agree": 11,
+      "osm-higher": 1
     },
     "OCEAN AVE": {
       "agree": 64,
@@ -347,9 +345,9 @@
       "sfmta-higher": 1
     },
     "PAGE ST": {
-      "osm-higher": 9,
+      "sfmta-higher": 1,
       "agree": 11,
-      "sfmta-higher": 1
+      "osm-higher": 9
     },
     "PARK BLVD": {
       "osm-higher": 2,
@@ -357,8 +355,8 @@
       "no-osm-record": 1
     },
     "PARNASSUS AVE": {
-      "agree": 5,
-      "osm-higher": 7
+      "osm-higher": 7,
+      "agree": 5
     },
     "PAUL AVE": {
       "osm-higher": 6,
@@ -388,23 +386,23 @@
       "sfmta-higher": 1
     },
     "PRESIDIO BLVD": {
-      "osm-higher": 10,
       "no-osm-record": 9,
-      "agree": 1
+      "agree": 1,
+      "osm-higher": 10
     },
     "PUTNAM ST": {
-      "sfmta-higher": 1,
-      "agree": 1
+      "agree": 1,
+      "sfmta-higher": 1
     },
     "SAINT CHARLES AVE": {
-      "sfmta-higher": 1,
-      "agree": 3
+      "agree": 3,
+      "sfmta-higher": 1
     },
     "SAN BRUNO AVE": {
-      "sfmta-higher": 2,
       "agree": 20,
-      "no-osm-record": 1,
-      "osm-higher": 2
+      "osm-higher": 2,
+      "sfmta-higher": 2,
+      "no-osm-record": 1
     },
     "SAN JOSE AVE": {
       "agree": 17,
@@ -419,17 +417,20 @@
       "sfmta-higher": 1
     },
     "SCOTT ST": {
-      "agree": 5,
-      "osm-higher": 2
+      "osm-higher": 2,
+      "agree": 5
     },
     "SKYLINE BLVD": {
-      "no-osm-record": 6,
-      "sfmta-higher": 1
+      "osm-higher": 1,
+      "no-osm-record": 6
     },
     "SLOAT BLVD": {
-      "osm-higher": 2,
       "agree": 28,
+      "osm-higher": 2,
       "no-osm-record": 1
+    },
+    "STOCKTON TUNNEL": {
+      "osm-higher": 1
     },
     "THE EMBARCADERO": {
       "agree": 8,
@@ -448,15 +449,15 @@
       "osm-higher": 2
     },
     "VALLEJO ST": {
-      "agree": 1,
-      "sfmta-higher": 1,
+      "osm-higher": 1,
       "no-osm-record": 1,
-      "osm-higher": 1
+      "sfmta-higher": 1,
+      "agree": 1
     },
     "VICENTE ST": {
       "agree": 33,
-      "osm-higher": 1,
-      "sfmta-higher": 6
+      "sfmta-higher": 6,
+      "osm-higher": 1
     },
     "WASHINGTON BLVD": {
       "agree": 6,
@@ -467,8 +468,8 @@
       "sfmta-higher": 1
     },
     "WEBSTER ST": {
-      "agree": 26,
-      "osm-higher": 3
+      "osm-higher": 3,
+      "agree": 26
     },
     "WEDEMEYER ST": {
       "osm-higher": 2,

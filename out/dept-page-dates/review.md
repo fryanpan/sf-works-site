@@ -118,14 +118,6 @@ To record an answer, add a row to `data/dept-page-dates/confirmed.csv`: `node,fi
 - its line: “: Saturday, Sept. 16, 2017”
 - flagged: the reader's confidence is 0.40
 
-## [Construction at the Southeast Treatment Plant](https://www.sfpuc.gov/construction-contracts/construction-projects/sepconstruction) — construction end
-
-- node `https://www.sfpuc.gov/construction-contracts/construction-projects/sepconstruction`, field `construction_end`
-- the reader's pick: **fall 2028**, read as 2028-10 (confidence 0.50)
-- where: section: Construction Progress of the New Staff Buildings
-- its line: “Construction will continue through fall 2028. General workdays are Monday through Friday, 7 a.m. to 8 p.m., with occasional weekend work. For more information about the project, visit”
-- flagged: the reader's confidence is 0.50
-
 ## [Dogpatch and Northwest Potrero Hill Green Benefit District](https://sfpublicworks.org/index.php/project/dogpatch-and-northwest-potrero-hill-green-benefit-district) — construction start
 
 - node `https://sfpublicworks.org/index.php/project/dogpatch-and-northwest-potrero-hill-green-benefit-district`, field `construction_start`
@@ -199,6 +191,14 @@ To record an answer, add a row to `data/dept-page-dates/confirmed.csv`: `node,fi
 - where: its line: …
 - its line: “Dec 18”
 - flagged: the reader's confidence is 0.40
+
+## [Ocean Beach Climate Change Adaptation Project](https://www.sfpuc.gov/construction-contracts/construction-projects/oceanbeach) — construction start
+
+- node `https://www.sfpuc.gov/construction-contracts/construction-projects/oceanbeach`, field `construction_start`
+- the reader's pick: **Early 2027**, read as 2027 (confidence 0.50)
+- where: line above: . / line below: - Initial improvements construction starts.
+- its line: “Early 2027”
+- flagged: the reader's confidence is 0.50
 
 ## [Office of the Chief Medical Examiner](https://sfpublicworks.org/index.php/project/office-chief-medical-examiner) — latest public consultation
 

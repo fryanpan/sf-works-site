@@ -1,13 +1,14 @@
 {
- "generated": "2026-12-02",
+ "generated": "2026-12-08",
  "view": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55",
  "since": "2019-01-01",
  "meetings": [
   {
    "date": "2026-12-01",
    "clipId": "53671",
-   "agenda": null,
-   "minutes": null
+   "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=55&clip_id=53671",
+   "minutes": null,
+   "itemCount": 15
   },
   {
    "date": "2026-11-17",

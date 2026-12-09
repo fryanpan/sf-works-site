@@ -2,32 +2,32 @@
  "about": "Two more outcomes per fix for the crash fix explorer, beside people hurt, KSI and car trips cut: calm routes (the",
  "calm": {
   "all-way-stop-conversion": {
-   "bike": -0.374,
-   "mean": -0.044,
+   "bike": -0.377,
+   "mean": -0.046,
    "rule": "every two-way stop becomes an all-way stop; walking across an all-way stop scores like a signal on the same street, and never below the same crossing with no stop sign (lib/comfort.py), so walking across the street that gains a stop keeps or gains comfort",
    "walk": 0.286
   },
   "area-cordon-congestion-charge": {
-   "bike": 0.172,
-   "mean": 0.133,
+   "bike": 0.173,
+   "mean": 0.134,
    "rule": "its car trips cut lower traffic on every street by 1.94% at the middle estimate",
-   "walk": 0.094
+   "walk": 0.095
   },
   "area-wide-engineered-20mph-zones": {
-   "bike": 3.421,
-   "cost_share": 0.8709,
+   "bike": 3.42,
+   "cost_share": 0.8703,
    "mean": 1.776,
    "rule": "humps and tables on residential 25 mph streets cut the 85th percentile 3 to 7 mph. The comfort score reads a shared street by its posted limit, lanes and traffic, so a slower 85th percentile counts on walking and on streets with a bike lane, not on a shared street",
    "walk": 0.132
   },
   "circulation-plan-sectors": {
-   "bike": 0.194,
-   "mean": 0.225,
+   "bike": 0.195,
+   "mean": 0.226,
    "rule": "sectors on the Street Roles map's local and bike streets in District 3 lose 37% of their peak-hour traffic (17% to 44%), as the streets toward Ghent's core did (Stad Gent, Evaluatierapport Circulatieplan 2019), and District 3's through streets take 14% more (0 to 14%), as Ghent's ring road did; elsewhere its car trips cut lowers traffic on residential streets by the same share",
    "walk": 0.256
   },
   "citywide-default-20mph": {
-   "bike": 0.66,
+   "bike": 0.661,
    "mean": 0.349,
    "rule": "every 25 mph street's limit becomes 20; only the measured slowing, 0 to 2.2 mph, counts. The comfort score reads a shared street by its posted limit, lanes and traffic, so a slower 85th percentile counts on walking and on streets with a bike lane, not on a shared street",
    "walk": 0.037
@@ -51,9 +51,9 @@
    "walk": 0.033
   },
   "curb-protected-bike-lane": {
-   "bike": 19.182,
+   "bike": 19.109,
    "cost_share": 0.881,
-   "mean": 9.678,
+   "mean": 9.642,
    "rule": "the 274 miles of arterial and collector street without a separated bikeway today get curb-protected lanes, which SF residents rate 80% comfortable on average (EMC 2023, a more rigid barrier); their corners are still scored on their own",
    "walk": 0.175
   },
@@ -76,13 +76,13 @@
    "walk": 0.0
   },
   "lane-reduction-road-diet": {
-   "bike": -0.233,
-   "mean": -0.04,
+   "bike": -0.239,
+   "mean": -0.042,
    "rule": "two-lane-a-direction main streets go to one lane a direction, and their 85th percentile speed falls 1/2/4 mph; crossings get narrower and the four-lane terms drop",
    "walk": 0.154
   },
   "local-access-main-streets": {
-   "bike": 0.088,
+   "bike": 0.089,
    "mean": 0.1,
    "rule": "the main streets the Street Roles map makes local in District 3 go local-access only, their traffic down to 0.2 of today's (0.36 to 0.11, Toronto's King Street), and the parallel through streets take 5% more (0 to 12%); Muni stays",
    "walk": 0.111
@@ -137,8 +137,8 @@
    "walk": 0.016
   },
   "new-traffic-signal": {
-   "bike": 0.204,
-   "mean": -0.064,
+   "bike": 0.207,
+   "mean": -0.063,
    "rule": "every unsignalized corner on an arterial gets a signal, scored by the HCM's signal models: a signal doesn't make a wide, busy street comfortable to cross",
    "walk": -0.332
   },
@@ -167,9 +167,9 @@
    "walk": 0.316
   },
   "quick-build-separated-lane": {
-   "bike": 2.165,
-   "curb": 1.188,
-   "mean": 1.089,
+   "bike": 2.159,
+   "curb": 1.183,
+   "mean": 1.086,
    "rule": "the plan's separated blocks with no separated bikeway today get lanes with flex posts, scored at SF residents' 74% (EMC 2023); their corners are still scored on their own",
    "walk": 0.013
   },
@@ -198,20 +198,20 @@
    "walk": 0.048
   },
   "street-hierarchy-through-network": {
-   "bike": 0.527,
+   "bike": 0.528,
    "mean": 0.464,
    "rule": "side streets off the through network go access-only, their traffic down by about a third (London's LTN median, Thomas and Aldred 2024), and not on the through network, where diverted traffic goes, which each block and crossing scores; its effect on speed isn't sized",
    "walk": 0.4
   },
   "twenty-mph-every-street-state-law": {
-   "bike": 0.782,
-   "mean": 0.411,
+   "bike": 0.783,
+   "mean": 0.412,
    "rule": "every street over 20 mph is posted 20; a 5 mph cut in the limit slows the fastest drivers 0 to 2.2 mph, and only that measured slowing counts. The comfort score reads a shared street by its posted limit, lanes and traffic, so a slower 85th percentile counts on walking and on streets with a bike lane, not on a shared street",
    "walk": 0.04
   },
   "vertical-calming-residential": {
-   "bike": 3.658,
-   "cost_share": 0.8744,
+   "bike": 3.657,
+   "cost_share": 0.8738,
    "mean": 1.928,
    "rule": "humps on every residential street cut the 85th percentile 3 to 7 mph. The comfort score reads a shared street by its posted limit, lanes and traffic, so a slower 85th percentile counts on walking and on streets with a bike lane, not on a shared street",
    "walk": 0.199
@@ -222,11 +222,11 @@
   "districts": {
    "District 1": {
     "all-way-stop-conversion": [
-     -1.086,
+     -1.094,
      0.435,
-     -0.326,
-     -0.326,
-     -0.326,
+     -0.33,
+     -0.33,
+     -0.33,
      0.0889
     ],
     "area-cordon-congestion-charge": [
@@ -254,27 +254,27 @@
      0.0779
     ],
     "citywide-default-20mph": [
-     0.755,
+     0.756,
      0.021,
      0.388,
      0.0,
-     1.575,
+     1.577,
      0.0801
     ],
     "citywide-per-mile-charge": [
-     0.084,
+     0.085,
      0.042,
      0.063,
-     0.031,
-     0.251,
+     0.032,
+     0.252,
      0.0753
     ],
     "citywide-signal-retiming-safe-speed": [
-     0.081,
+     0.082,
      0.023,
-     0.052,
+     0.053,
      0.0,
-     0.052,
+     0.053,
      0.0687
     ],
     "citywide-speed-camera-network": [
@@ -282,15 +282,15 @@
      0.007,
      0.099,
      0.055,
-     0.15,
+     0.151,
      0.0449
     ],
     "curb-protected-bike-lane": [
-     19.147,
+     19.056,
      0.055,
-     9.601,
-     9.601,
-     9.601,
+     9.555,
+     9.555,
+     9.555,
      0.0712
     ],
     "exclusive-pedestrian-phase": [
@@ -318,10 +318,10 @@
      0.0649
     ],
     "lane-reduction-road-diet": [
-     0.424,
+     0.426,
      0.161,
-     0.293,
-     0.04,
+     0.294,
+     0.041,
      0.828,
      0.0771
     ],
@@ -338,23 +338,23 @@
      0.0,
      0.006,
      0.0,
-     0.024,
+     0.025,
      0.0437
     ],
     "ltn-cell-program-citywide": [
-     1.353,
+     1.354,
      0.543,
-     0.948,
-     0.618,
+     0.949,
+     0.619,
      1.349,
      0.078
     ],
     "ltn-cells-calmed-bike-corridors": [
-     1.597,
+     1.598,
      0.548,
      1.073,
-     0.745,
-     1.453,
+     0.746,
+     1.454,
      0.078
     ],
     "mini-roundabout-traffic-circle": [
@@ -367,7 +367,7 @@
     ],
     "muni-corridor-package": [
      0.017,
-     0.008,
+     0.009,
      0.013,
      0.003,
      0.079,
@@ -438,19 +438,19 @@
      0.0884
     ],
     "quick-build-separated-lane": [
-     2.672,
+     2.663,
      0.006,
-     1.339,
-     1.339,
-     1.339,
+     1.335,
+     1.335,
+     1.335,
      0.0554
     ],
     "raised-crosswalk-or-intersection": [
-     3.013,
-     0.055,
-     1.534,
+     3.015,
+     0.054,
+     1.535,
      0.0,
-     1.919,
+     1.92,
      0.0798
     ],
     "red-transit-lanes": [
@@ -478,7 +478,7 @@
      0.0762
     ],
     "street-hierarchy-through-network": [
-     0.999,
+     1.0,
      0.63,
      0.815,
      0.815,
@@ -486,11 +486,11 @@
      0.0844
     ],
     "twenty-mph-every-street-state-law": [
-     0.859,
+     0.86,
      0.027,
-     0.443,
+     0.444,
      0.0,
-     1.81,
+     1.812,
      0.078
     ],
     "vertical-calming-residential": [
@@ -504,15 +504,15 @@
    },
    "District 10": {
     "all-way-stop-conversion": [
-     -0.332,
+     -0.335,
      0.369,
-     0.019,
-     0.019,
-     0.019,
+     0.017,
+     0.017,
+     0.017,
      0.1174
     ],
     "area-cordon-congestion-charge": [
-     0.155,
+     0.156,
      0.058,
      0.107,
      0.05,
@@ -525,7 +525,7 @@
      2.219,
      1.242,
      2.855,
-     0.1258
+     0.1259
     ],
     "circulation-plan-sectors": [
      0.023,
@@ -536,7 +536,7 @@
      0.1248
     ],
     "citywide-default-20mph": [
-     0.768,
+     0.769,
      0.024,
      0.396,
      0.0,
@@ -544,11 +544,11 @@
      0.1198
     ],
     "citywide-per-mile-charge": [
-     0.093,
+     0.094,
      0.035,
      0.064,
      0.032,
-     0.257,
+     0.258,
      0.1166
     ],
     "citywide-signal-retiming-safe-speed": [
@@ -560,19 +560,19 @@
      0.0885
     ],
     "citywide-speed-camera-network": [
-     0.364,
+     0.362,
      0.005,
      0.184,
-     0.103,
-     0.278,
+     0.102,
+     0.277,
      0.1086
     ],
     "curb-protected-bike-lane": [
-     17.554,
+     17.478,
      0.129,
-     8.842,
-     8.842,
-     8.842,
+     8.803,
+     8.803,
+     8.803,
      0.0918
     ],
     "exclusive-pedestrian-phase": [
@@ -600,11 +600,11 @@
      0.0908
     ],
     "lane-reduction-road-diet": [
-     -0.394,
+     -0.413,
      0.006,
-     -0.194,
-     -0.33,
-     0.065,
+     -0.203,
+     -0.338,
+     0.053,
      0.1136
     ],
     "local-access-main-streets": [
@@ -620,23 +620,23 @@
      0.001,
      0.039,
      0.0,
-     0.16,
+     0.159,
      0.165
     ],
     "ltn-cell-program-citywide": [
-     1.163,
+     1.164,
      0.491,
-     0.827,
-     0.506,
-     1.262,
+     0.828,
+     0.507,
+     1.263,
      0.139
     ],
     "ltn-cells-calmed-bike-corridors": [
-     1.272,
+     1.274,
      0.493,
-     0.882,
+     0.883,
      0.546,
-     1.321,
+     1.322,
      0.139
     ],
     "mini-roundabout-traffic-circle": [
@@ -680,11 +680,11 @@
      0.1274
     ],
     "new-traffic-signal": [
-     0.227,
+     0.235,
      -0.248,
-     -0.01,
-     -0.01,
-     -0.01,
+     -0.006,
+     -0.006,
+     -0.006,
      0.0573
     ],
     "no-turn-on-red": [
@@ -720,19 +720,19 @@
      0.0975
     ],
     "quick-build-separated-lane": [
-     3.224,
+     3.222,
      0.03,
-     1.627,
-     1.627,
-     1.627,
+     1.626,
+     1.626,
+     1.626,
      0.1688
     ],
     "raised-crosswalk-or-intersection": [
-     2.784,
+     2.783,
      0.078,
-     1.431,
+     1.43,
      0.0,
-     1.797,
+     1.795,
      0.1203
     ],
     "red-transit-lanes": [
@@ -760,7 +760,7 @@
      0.1385
     ],
     "street-hierarchy-through-network": [
-     0.537,
+     0.538,
      0.495,
      0.516,
      0.516,
@@ -768,11 +768,11 @@
      0.1216
     ],
     "twenty-mph-every-street-state-law": [
-     1.003,
+     1.004,
      0.029,
-     0.516,
+     0.517,
      0.0,
-     2.122,
+     2.12,
      0.1212
     ],
     "vertical-calming-residential": [
@@ -781,24 +781,24 @@
      2.284,
      1.278,
      2.942,
-     0.1261
+     0.1262
     ]
    },
    "District 11": {
     "all-way-stop-conversion": [
-     -0.243,
+     -0.254,
      0.42,
-     0.088,
-     0.088,
-     0.088,
+     0.083,
+     0.083,
+     0.083,
      0.12
     ],
     "area-cordon-congestion-charge": [
-     0.157,
+     0.158,
      0.067,
      0.112,
      0.053,
-     0.171,
+     0.172,
      0.0857
     ],
     "area-wide-engineered-20mph-zones": [
@@ -807,7 +807,7 @@
      1.416,
      0.793,
      1.823,
-     0.0839
+     0.084
     ],
     "circulation-plan-sectors": [
      0.017,
@@ -820,21 +820,21 @@
     "citywide-default-20mph": [
      0.766,
      0.023,
-     0.394,
+     0.395,
      0.0,
-     1.611,
+     1.61,
      0.0858
     ],
     "citywide-per-mile-charge": [
      0.095,
      0.04,
-     0.067,
+     0.068,
      0.034,
      0.27,
      0.0857
     ],
     "citywide-signal-retiming-safe-speed": [
-     0.522,
+     0.521,
      0.014,
      0.268,
      0.0,
@@ -846,15 +846,15 @@
      0.008,
      0.238,
      0.132,
-     0.359,
+     0.358,
      0.0897
     ],
     "curb-protected-bike-lane": [
-     27.047,
+     26.9,
      0.127,
-     13.587,
-     13.587,
-     13.587,
+     13.514,
+     13.514,
+     13.514,
      0.0882
     ],
     "exclusive-pedestrian-phase": [
@@ -882,11 +882,11 @@
      0.081
     ],
     "lane-reduction-road-diet": [
-     0.879,
-     -0.016,
-     0.432,
-     0.091,
-     1.095,
+     0.866,
+     -0.015,
+     0.425,
+     0.088,
+     1.084,
      0.0832
     ],
     "local-access-main-streets": [
@@ -898,7 +898,7 @@
      0.0
     ],
     "lower-speed-limits": [
-     0.036,
+     0.037,
      0.001,
      0.019,
      0.0,
@@ -906,19 +906,19 @@
      0.1724
     ],
     "ltn-cell-program-citywide": [
-     0.813,
+     0.815,
      0.469,
-     0.641,
-     0.396,
-     0.978,
+     0.642,
+     0.397,
+     0.979,
      0.0981
     ],
     "ltn-cells-calmed-bike-corridors": [
-     1.07,
+     1.071,
      0.475,
-     0.772,
-     0.493,
-     1.109,
+     0.773,
+     0.494,
+     1.11,
      0.0981
     ],
     "mini-roundabout-traffic-circle": [
@@ -962,11 +962,11 @@
      0.0894
     ],
     "new-traffic-signal": [
-     0.104,
+     0.11,
      -0.648,
-     -0.272,
-     -0.272,
-     -0.272,
+     -0.269,
+     -0.269,
+     -0.269,
      0.0909
     ],
     "no-turn-on-red": [
@@ -1002,7 +1002,7 @@
      0.0573
     ],
     "quick-build-separated-lane": [
-     1.054,
+     1.056,
      0.005,
      0.53,
      0.53,
@@ -1010,11 +1010,11 @@
      0.0274
     ],
     "raised-crosswalk-or-intersection": [
-     3.185,
+     3.184,
      0.084,
      1.634,
      0.0,
-     2.056,
+     2.055,
      0.093
     ],
     "red-transit-lanes": [
@@ -1042,15 +1042,15 @@
      0.0985
     ],
     "street-hierarchy-through-network": [
-     0.271,
+     0.274,
      0.532,
-     0.402,
-     0.402,
-     0.402,
+     0.403,
+     0.403,
+     0.403,
      0.0937
     ],
     "twenty-mph-every-street-state-law": [
-     0.895,
+     0.896,
      0.029,
      0.462,
      0.0,
@@ -1063,7 +1063,7 @@
      1.477,
      0.827,
      1.903,
-     0.0821
+     0.0822
     ]
    },
    "District 2": {
@@ -1076,11 +1076,11 @@
      0.0366
     ],
     "area-cordon-congestion-charge": [
-     0.153,
+     0.154,
      0.092,
-     0.122,
+     0.123,
      0.058,
-     0.187,
+     0.188,
      0.1003
     ],
     "area-wide-engineered-20mph-zones": [
@@ -1089,7 +1089,7 @@
      2.016,
      1.174,
      2.555,
-     0.1085
+     0.1086
     ],
     "circulation-plan-sectors": [
      0.029,
@@ -1100,15 +1100,15 @@
      0.0969
     ],
     "citywide-default-20mph": [
-     0.827,
+     0.828,
      0.046,
-     0.436,
+     0.437,
      0.0,
-     1.76,
+     1.762,
      0.1116
     ],
     "citywide-per-mile-charge": [
-     0.092,
+     0.093,
      0.055,
      0.074,
      0.037,
@@ -1116,7 +1116,7 @@
      0.1003
     ],
     "citywide-signal-retiming-safe-speed": [
-     0.28,
+     0.281,
      0.036,
      0.158,
      0.0,
@@ -1124,19 +1124,19 @@
      0.0715
     ],
     "citywide-speed-camera-network": [
-     0.204,
+     0.205,
      0.023,
      0.114,
      0.063,
-     0.171,
+     0.172,
      0.0765
     ],
     "curb-protected-bike-lane": [
-     22.257,
+     22.19,
      0.314,
-     11.285,
-     11.285,
-     11.285,
+     11.252,
+     11.252,
+     11.252,
      0.1119
     ],
     "exclusive-pedestrian-phase": [
@@ -1164,11 +1164,11 @@
      0.1046
     ],
     "lane-reduction-road-diet": [
-     0.288,
+     0.287,
      0.246,
-     0.267,
-     0.142,
-     0.521,
+     0.266,
+     0.143,
+     0.52,
      0.0619
     ],
     "local-access-main-streets": [
@@ -1188,19 +1188,19 @@
      0.0241
     ],
     "ltn-cell-program-citywide": [
-     1.027,
+     1.029,
      0.296,
      0.662,
-     0.333,
-     1.109,
+     0.334,
+     1.11,
      0.1108
     ],
     "ltn-cells-calmed-bike-corridors": [
-     1.35,
+     1.352,
      0.299,
      0.825,
-     0.459,
-     1.268,
+     0.46,
+     1.269,
      0.1108
     ],
     "mini-roundabout-traffic-circle": [
@@ -1232,7 +1232,7 @@
      0.002,
      0.002,
      0.0,
-     0.016,
+     0.017,
      0.1003
     ],
     "neighbourhood-signed-20mph-zones": [
@@ -1244,7 +1244,7 @@
      0.1
     ],
     "new-traffic-signal": [
-     0.169,
+     0.17,
      -0.298,
      -0.064,
      -0.064,
@@ -1260,7 +1260,7 @@
      0.0989
     ],
     "parking-cash-out-enforced": [
-     0.003,
+     0.004,
      0.002,
      0.003,
      0.001,
@@ -1284,15 +1284,15 @@
      0.0837
     ],
     "quick-build-separated-lane": [
-     0.619,
+     0.616,
      0.004,
-     0.312,
-     0.312,
-     0.312,
+     0.31,
+     0.31,
+     0.31,
      0.0233
     ],
     "raised-crosswalk-or-intersection": [
-     2.276,
+     2.277,
      0.058,
      1.167,
      0.0,
@@ -1324,19 +1324,19 @@
      0.1113
     ],
     "street-hierarchy-through-network": [
-     0.575,
+     0.576,
      0.421,
-     0.498,
-     0.498,
-     0.498,
+     0.499,
+     0.499,
+     0.499,
      0.1042
     ],
     "twenty-mph-every-street-state-law": [
-     0.876,
+     0.877,
      0.047,
-     0.461,
+     0.462,
      0.0,
-     1.876,
+     1.878,
      0.1032
     ],
     "vertical-calming-residential": [
@@ -1358,11 +1358,11 @@
      0.0385
     ],
     "area-cordon-congestion-charge": [
-     0.191,
+     0.193,
      0.11,
-     0.15,
+     0.151,
      0.071,
-     0.231,
+     0.232,
      0.0597
     ],
     "area-wide-engineered-20mph-zones": [
@@ -1374,27 +1374,27 @@
      0.0588
     ],
     "circulation-plan-sectors": [
-     2.064,
+     2.067,
      1.165,
-     1.615,
+     1.616,
      0.569,
-     2.311,
+     2.314,
      0.0798
     ],
     "citywide-default-20mph": [
      0.541,
      0.038,
-     0.289,
+     0.29,
      0.0,
-     1.178,
+     1.179,
      0.0546
     ],
     "citywide-per-mile-charge": [
      0.115,
      0.066,
-     0.09,
+     0.091,
      0.045,
-     0.366,
+     0.367,
      0.0597
     ],
     "citywide-signal-retiming-safe-speed": [
@@ -1408,17 +1408,17 @@
     "citywide-speed-camera-network": [
      0.347,
      0.034,
-     0.191,
+     0.19,
      0.106,
-     0.287,
+     0.286,
      0.0855
     ],
     "curb-protected-bike-lane": [
-     16.205,
+     16.126,
      0.169,
-     8.187,
-     8.187,
-     8.187,
+     8.147,
+     8.147,
+     8.147,
      0.0577
     ],
     "exclusive-pedestrian-phase": [
@@ -1446,19 +1446,19 @@
      0.0562
     ],
     "lane-reduction-road-diet": [
-     0.094,
+     0.08,
      0.145,
-     0.12,
-     0.009,
-     0.35,
+     0.112,
+     0.002,
+     0.342,
      0.0624
     ],
     "local-access-main-streets": [
-     1.102,
+     1.104,
      0.48,
-     0.791,
-     0.571,
-     0.921,
+     0.792,
+     0.573,
+     0.922,
      1.0
     ],
     "lower-speed-limits": [
@@ -1496,7 +1496,7 @@
     "muni-corridor-package": [
      0.024,
      0.013,
-     0.018,
+     0.019,
      0.004,
      0.114,
      0.0597
@@ -1526,11 +1526,11 @@
      0.052
     ],
     "new-traffic-signal": [
-     0.275,
+     0.277,
      -0.192,
-     0.041,
-     0.041,
-     0.041,
+     0.042,
+     0.042,
+     0.042,
      0.0317
     ],
     "no-turn-on-red": [
@@ -1545,7 +1545,7 @@
      0.004,
      0.002,
      0.003,
-     0.001,
+     0.002,
      0.008,
      0.0597
     ],
@@ -1568,9 +1568,9 @@
     "quick-build-separated-lane": [
      0.219,
      0.0,
-     0.11,
-     0.11,
-     0.11,
+     0.109,
+     0.109,
+     0.109,
      0.0629
     ],
     "raised-crosswalk-or-intersection": [
@@ -1578,7 +1578,7 @@
      0.115,
      1.078,
      0.0,
-     1.352,
+     1.351,
      0.0469
     ],
     "red-transit-lanes": [
@@ -1614,11 +1614,11 @@
      0.0457
     ],
     "twenty-mph-every-street-state-law": [
-     0.548,
+     0.549,
      0.038,
      0.293,
      0.0,
-     1.189,
+     1.19,
      0.0511
     ],
     "vertical-calming-residential": [
@@ -1627,16 +1627,16 @@
      2.727,
      1.581,
      3.483,
-     0.0678
+     0.0679
     ]
    },
    "District 4": {
     "all-way-stop-conversion": [
-     -0.34,
+     -0.343,
      0.698,
-     0.179,
-     0.179,
-     0.179,
+     0.178,
+     0.178,
+     0.178,
      0.1403
     ],
     "area-cordon-congestion-charge": [
@@ -1644,7 +1644,7 @@
      0.067,
      0.092,
      0.043,
-     0.14,
+     0.141,
      0.1049
     ],
     "area-wide-engineered-20mph-zones": [
@@ -1653,7 +1653,7 @@
      2.731,
      1.551,
      3.428,
-     0.1055
+     0.1056
     ],
     "circulation-plan-sectors": [
      0.031,
@@ -1680,7 +1680,7 @@
      0.1049
     ],
     "citywide-signal-retiming-safe-speed": [
-     0.111,
+     0.112,
      0.014,
      0.063,
      0.0,
@@ -1696,11 +1696,11 @@
      0.0305
     ],
     "curb-protected-bike-lane": [
-     11.301,
+     11.275,
      0.062,
-     5.681,
-     5.681,
-     5.681,
+     5.668,
+     5.668,
+     5.668,
      0.1085
     ],
     "exclusive-pedestrian-phase": [
@@ -1728,11 +1728,11 @@
      0.1068
     ],
     "lane-reduction-road-diet": [
-     -0.031,
+     -0.029,
      0.002,
-     -0.015,
-     -0.067,
-     0.097,
+     -0.013,
+     -0.066,
+     0.098,
      0.0878
     ],
     "local-access-main-streets": [
@@ -1752,19 +1752,19 @@
      0.096
     ],
     "ltn-cell-program-citywide": [
-     1.903,
+     1.904,
      0.574,
-     1.238,
-     0.623,
-     2.07,
+     1.239,
+     0.624,
+     2.071,
      0.1231
     ],
     "ltn-cells-calmed-bike-corridors": [
-     2.395,
+     2.396,
      0.586,
-     1.49,
-     0.822,
-     2.302,
+     1.491,
+     0.823,
+     2.303,
      0.1231
     ],
     "mini-roundabout-traffic-circle": [
@@ -1788,7 +1788,7 @@
      0.006,
      0.008,
      0.002,
-     0.027,
+     0.028,
      0.1049
     ],
     "muni-signal-priority": [
@@ -1848,15 +1848,15 @@
      0.0591
     ],
     "quick-build-separated-lane": [
-     1.389,
+     1.393,
      0.003,
-     0.696,
-     0.696,
-     0.696,
+     0.698,
+     0.698,
+     0.698,
      0.1066
     ],
     "raised-crosswalk-or-intersection": [
-     3.134,
+     3.135,
      0.074,
      1.604,
      0.0,
@@ -1888,17 +1888,17 @@
      0.1272
     ],
     "street-hierarchy-through-network": [
-     0.882,
+     0.883,
      0.667,
-     0.774,
-     0.774,
-     0.774,
+     0.775,
+     0.775,
+     0.775,
      0.1174
     ],
     "twenty-mph-every-street-state-law": [
-     0.939,
+     0.936,
      0.029,
-     0.484,
+     0.483,
      0.0,
      1.941,
      0.1093
@@ -1909,7 +1909,7 @@
      2.751,
      1.567,
      3.45,
-     0.1022
+     0.1023
     ]
    },
    "District 5": {
@@ -1924,17 +1924,17 @@
     "area-cordon-congestion-charge": [
      0.194,
      0.107,
-     0.15,
+     0.151,
      0.071,
-     0.23,
+     0.231,
      0.0473
     ],
     "area-wide-engineered-20mph-zones": [
-     3.158,
-     0.128,
-     1.643,
-     0.975,
-     2.037,
+     3.157,
+     0.126,
+     1.642,
+     0.974,
+     2.035,
      0.0394
     ],
     "circulation-plan-sectors": [
@@ -1946,11 +1946,11 @@
      0.0395
     ],
     "citywide-default-20mph": [
-     0.504,
+     0.505,
      0.034,
-     0.269,
+     0.27,
      0.0,
-     1.096,
+     1.097,
      0.0421
     ],
     "citywide-per-mile-charge": [
@@ -1958,7 +1958,7 @@
      0.065,
      0.091,
      0.045,
-     0.363,
+     0.364,
      0.0473
     ],
     "citywide-signal-retiming-safe-speed": [
@@ -1972,17 +1972,17 @@
     "citywide-speed-camera-network": [
      0.402,
      0.065,
-     0.234,
+     0.233,
      0.13,
-     0.351,
+     0.35,
      0.1384
     ],
     "curb-protected-bike-lane": [
-     14.054,
+     14.008,
      0.143,
-     7.098,
-     7.098,
-     7.098,
+     7.076,
+     7.076,
+     7.076,
      0.0654
     ],
     "exclusive-pedestrian-phase": [
@@ -2010,11 +2010,11 @@
      0.0655
     ],
     "lane-reduction-road-diet": [
-     -0.275,
+     -0.274,
      0.078,
      -0.098,
-     -0.186,
-     0.064,
+     -0.185,
+     0.062,
      0.0381
     ],
     "local-access-main-streets": [
@@ -2030,22 +2030,22 @@
      0.0,
      0.003,
      0.0,
-     0.011,
+     0.012,
      0.0309
     ],
     "ltn-cell-program-citywide": [
-     0.955,
+     0.956,
      0.221,
      0.588,
-     0.453,
-     0.768,
+     0.454,
+     0.767,
      0.0301
     ],
     "ltn-cells-calmed-bike-corridors": [
      1.091,
      0.223,
      0.657,
-     0.502,
+     0.503,
      0.845,
      0.0301
     ],
@@ -2060,7 +2060,7 @@
     "muni-corridor-package": [
      0.024,
      0.013,
-     0.018,
+     0.019,
      0.004,
      0.114,
      0.0473
@@ -2130,7 +2130,7 @@
      0.1042
     ],
     "quick-build-separated-lane": [
-     0.798,
+     0.797,
      0.012,
      0.405,
      0.405,
@@ -2162,15 +2162,15 @@
      0.0473
     ],
     "slow-streets-network": [
-     0.315,
+     0.316,
      0.038,
      0.177,
-     0.171,
+     0.172,
      0.177,
      0.0277
     ],
     "street-hierarchy-through-network": [
-     0.592,
+     0.593,
      0.274,
      0.433,
      0.433,
@@ -2182,49 +2182,49 @@
      0.035,
      0.295,
      0.0,
-     1.2,
+     1.201,
      0.0399
     ],
     "vertical-calming-residential": [
-     3.892,
-     0.298,
-     2.095,
+     3.891,
+     0.297,
+     2.094,
      1.251,
-     2.599,
-     0.044
+     2.597,
+     0.0439
     ]
    },
    "District 6": {
     "all-way-stop-conversion": [
-     -1.121,
+     -1.129,
      0.272,
-     -0.424,
-     -0.424,
-     -0.424,
+     -0.428,
+     -0.428,
+     -0.428,
      0.0482
     ],
     "area-cordon-congestion-charge": [
      0.214,
      0.123,
-     0.168,
+     0.169,
      0.079,
      0.258,
      0.0822
     ],
     "area-wide-engineered-20mph-zones": [
-     1.533,
+     1.528,
      0.103,
-     0.818,
-     0.469,
-     1.073,
-     0.0826
+     0.816,
+     0.468,
+     1.069,
+     0.0822
     ],
     "circulation-plan-sectors": [
-     0.236,
+     0.237,
      0.081,
      0.159,
      0.067,
-     0.175,
+     0.176,
      0.0721
     ],
     "citywide-default-20mph": [
@@ -2232,7 +2232,7 @@
      0.054,
      0.238,
      0.0,
-     0.965,
+     0.964,
      0.0832
     ],
     "citywide-per-mile-charge": [
@@ -2252,19 +2252,19 @@
      0.1219
     ],
     "citywide-speed-camera-network": [
-     0.433,
-     0.057,
-     0.245,
+     0.432,
+     0.056,
+     0.244,
      0.136,
-     0.369,
+     0.367,
      0.1527
     ],
     "curb-protected-bike-lane": [
-     22.841,
+     22.766,
      0.298,
-     11.57,
-     11.57,
-     11.57,
+     11.532,
+     11.532,
+     11.532,
      0.0835
     ],
     "exclusive-pedestrian-phase": [
@@ -2292,11 +2292,11 @@
      0.1059
     ],
     "lane-reduction-road-diet": [
-     -1.087,
+     -1.094,
      0.32,
-     -0.384,
-     -0.522,
-     -0.116,
+     -0.387,
+     -0.524,
+     -0.121,
      0.0906
     ],
     "local-access-main-streets": [
@@ -2316,19 +2316,19 @@
      0.0877
     ],
     "ltn-cell-program-citywide": [
-     0.157,
+     0.155,
      0.033,
-     0.095,
+     0.094,
      0.045,
-     0.16,
+     0.158,
      0.0571
     ],
     "ltn-cells-calmed-bike-corridors": [
-     0.174,
+     0.172,
      0.033,
-     0.103,
+     0.102,
      0.051,
-     0.168,
+     0.166,
      0.0571
     ],
     "mini-roundabout-traffic-circle": [
@@ -2372,11 +2372,11 @@
      0.0747
     ],
     "new-traffic-signal": [
-     0.218,
+     0.22,
      -0.598,
-     -0.19,
-     -0.19,
-     -0.19,
+     -0.189,
+     -0.189,
+     -0.189,
      0.1255
     ],
     "no-turn-on-red": [
@@ -2412,19 +2412,19 @@
      0.135
     ],
     "quick-build-separated-lane": [
-     2.033,
+     2.024,
      0.01,
-     1.022,
-     1.022,
-     1.022,
+     1.017,
+     1.017,
+     1.017,
      0.1371
     ],
     "raised-crosswalk-or-intersection": [
-     1.243,
+     1.24,
      0.135,
-     0.689,
+     0.687,
      0.0,
-     0.862,
+     0.86,
      0.071
     ],
     "red-transit-lanes": [
@@ -2454,9 +2454,9 @@
     "street-hierarchy-through-network": [
      0.346,
      0.283,
-     0.314,
-     0.314,
-     0.314,
+     0.315,
+     0.315,
+     0.315,
      0.0756
     ],
     "twenty-mph-every-street-state-law": [
@@ -2464,31 +2464,31 @@
      0.056,
      0.243,
      0.0,
-     0.987,
+     0.985,
      0.0792
     ],
     "vertical-calming-residential": [
-     1.583,
+     1.578,
      0.117,
-     0.85,
-     0.488,
-     1.114,
-     0.0812
+     0.848,
+     0.487,
+     1.11,
+     0.0808
     ]
    },
    "District 7": {
     "all-way-stop-conversion": [
-     -0.196,
+     -0.197,
      0.359,
-     0.082,
-     0.082,
-     0.082,
+     0.081,
+     0.081,
+     0.081,
      0.1892
     ],
     "area-cordon-congestion-charge": [
-     0.143,
+     0.144,
      0.065,
-     0.104,
+     0.105,
      0.049,
      0.16,
      0.1453
@@ -2499,7 +2499,7 @@
      2.138,
      1.192,
      2.765,
-     0.134
+     0.1341
     ],
     "circulation-plan-sectors": [
      0.028,
@@ -2514,15 +2514,15 @@
      0.023,
      0.375,
      0.0,
-     1.522,
+     1.523,
      0.1359
     ],
     "citywide-per-mile-charge": [
-     0.086,
+     0.087,
      0.039,
      0.063,
-     0.031,
-     0.252,
+     0.032,
+     0.253,
      0.1453
     ],
     "citywide-signal-retiming-safe-speed": [
@@ -2542,11 +2542,11 @@
      0.0885
     ],
     "curb-protected-bike-lane": [
-     16.813,
+     16.789,
      0.105,
-     8.459,
-     8.459,
-     8.459,
+     8.447,
+     8.447,
+     8.447,
      0.15
     ],
     "exclusive-pedestrian-phase": [
@@ -2601,14 +2601,14 @@
      1.005,
      0.464,
      0.734,
-     0.444,
+     0.445,
      1.126,
      0.145
     ],
     "ltn-cells-calmed-bike-corridors": [
-     1.118,
+     1.119,
      0.466,
-     0.792,
+     0.793,
      0.492,
      1.181,
      0.145
@@ -2654,11 +2654,11 @@
      0.1425
     ],
     "new-traffic-signal": [
-     0.209,
+     0.212,
      -0.439,
-     -0.115,
-     -0.115,
-     -0.115,
+     -0.114,
+     -0.114,
+     -0.114,
      0.2427
     ],
     "no-turn-on-red": [
@@ -2694,7 +2694,7 @@
      0.1299
     ],
     "quick-build-separated-lane": [
-     2.381,
+     2.382,
      0.056,
      1.219,
      1.219,
@@ -2702,11 +2702,11 @@
      0.188
     ],
     "raised-crosswalk-or-intersection": [
-     3.026,
+     3.027,
      0.074,
-     1.55,
+     1.551,
      0.0,
-     1.948,
+     1.949,
      0.1553
     ],
     "red-transit-lanes": [
@@ -2734,19 +2734,19 @@
      0.1473
     ],
     "street-hierarchy-through-network": [
-     0.636,
+     0.638,
      0.535,
-     0.585,
-     0.585,
-     0.585,
+     0.586,
+     0.586,
+     0.586,
      0.144
     ],
     "twenty-mph-every-street-state-law": [
-     0.979,
+     0.98,
      0.03,
      0.505,
      0.0,
-     2.102,
+     2.104,
      0.1486
     ],
     "vertical-calming-residential": [
@@ -2755,20 +2755,20 @@
      2.188,
      1.225,
      2.827,
-     0.1323
+     0.1324
     ]
    },
    "District 8": {
     "all-way-stop-conversion": [
      -0.125,
      0.198,
-     0.037,
-     0.037,
-     0.037,
+     0.036,
+     0.036,
+     0.036,
      0.1116
     ],
     "area-cordon-congestion-charge": [
-     0.208,
+     0.209,
      0.088,
      0.148,
      0.07,
@@ -2781,7 +2781,7 @@
      2.15,
      1.215,
      2.768,
-     0.0958
+     0.0959
     ],
     "circulation-plan-sectors": [
      0.038,
@@ -2792,31 +2792,31 @@
      0.0929
     ],
     "citywide-default-20mph": [
-     0.747,
+     0.749,
      0.04,
-     0.393,
+     0.394,
      0.0,
-     1.605,
+     1.609,
      0.0979
     ],
     "citywide-per-mile-charge": [
-     0.125,
+     0.126,
      0.053,
      0.089,
      0.045,
-     0.358,
+     0.359,
      0.0953
     ],
     "citywide-signal-retiming-safe-speed": [
-     0.658,
+     0.657,
      0.06,
-     0.359,
+     0.358,
      0.0,
-     0.359,
+     0.358,
      0.1137
     ],
     "citywide-speed-camera-network": [
-     0.207,
+     0.206,
      0.016,
      0.111,
      0.062,
@@ -2824,11 +2824,11 @@
      0.0605
     ],
     "curb-protected-bike-lane": [
-     17.025,
+     16.963,
      0.111,
-     8.568,
-     8.568,
-     8.568,
+     8.537,
+     8.537,
+     8.537,
      0.0942
     ],
     "exclusive-pedestrian-phase": [
@@ -2856,11 +2856,11 @@
      0.0925
     ],
     "lane-reduction-road-diet": [
-     -0.867,
+     -0.863,
      0.302,
-     -0.282,
-     -0.52,
-     0.211,
+     -0.281,
+     -0.518,
+     0.212,
      0.1331
     ],
     "local-access-main-streets": [
@@ -2882,8 +2882,8 @@
     "ltn-cell-program-citywide": [
      1.229,
      0.436,
-     0.832,
-     0.555,
+     0.833,
+     0.556,
      1.214,
      0.0987
     ],
@@ -2908,7 +2908,7 @@
      0.011,
      0.018,
      0.004,
-     0.112,
+     0.113,
      0.0953
     ],
     "muni-frequency-10pct": [
@@ -2936,11 +2936,11 @@
      0.097
     ],
     "new-traffic-signal": [
-     0.419,
+     0.427,
      -0.64,
-     -0.111,
-     -0.111,
-     -0.111,
+     -0.106,
+     -0.106,
+     -0.106,
      0.1301
     ],
     "no-turn-on-red": [
@@ -2976,19 +2976,19 @@
      0.1026
     ],
     "quick-build-separated-lane": [
-     3.874,
+     3.861,
      0.019,
-     1.947,
-     1.947,
-     1.947,
+     1.94,
+     1.94,
+     1.94,
      0.1053
     ],
     "raised-crosswalk-or-intersection": [
-     3.026,
+     3.031,
      0.091,
-     1.559,
+     1.561,
      0.0,
-     1.957,
+     1.96,
      0.104
     ],
     "red-transit-lanes": [
@@ -3024,11 +3024,11 @@
      0.0895
     ],
     "twenty-mph-every-street-state-law": [
-     0.95,
+     0.953,
      0.04,
-     0.495,
+     0.497,
      0.0,
-     2.092,
+     2.098,
      0.0962
     ],
     "vertical-calming-residential": [
@@ -3042,28 +3042,28 @@
    },
    "District 9": {
     "all-way-stop-conversion": [
-     -0.213,
+     -0.216,
      0.313,
-     0.05,
-     0.05,
-     0.05,
+     0.049,
+     0.049,
+     0.049,
      0.0917
     ],
     "area-cordon-congestion-charge": [
-     0.148,
+     0.149,
      0.065,
-     0.106,
+     0.107,
      0.05,
      0.163,
      0.0827
     ],
     "area-wide-engineered-20mph-zones": [
-     3.245,
+     3.244,
      0.164,
-     1.705,
+     1.704,
      0.975,
-     2.177,
-     0.0901
+     2.176,
+     0.09
     ],
     "circulation-plan-sectors": [
      0.018,
@@ -3076,17 +3076,17 @@
     "citywide-default-20mph": [
      0.668,
      0.031,
-     0.349,
+     0.35,
      0.0,
      1.422,
      0.0853
     ],
     "citywide-per-mile-charge": [
-     0.089,
+     0.09,
      0.039,
      0.064,
      0.032,
-     0.257,
+     0.258,
      0.0827
     ],
     "citywide-signal-retiming-safe-speed": [
@@ -3098,19 +3098,19 @@
      0.0556
     ],
     "citywide-speed-camera-network": [
-     0.642,
+     0.64,
      0.02,
-     0.331,
+     0.33,
      0.184,
-     0.498,
+     0.496,
      0.1107
     ],
     "curb-protected-bike-lane": [
-     23.579,
-     0.111,
-     11.845,
-     11.845,
-     11.845,
+     23.45,
+     0.11,
+     11.78,
+     11.78,
+     11.78,
      0.066
     ],
     "exclusive-pedestrian-phase": [
@@ -3138,11 +3138,11 @@
      0.0669
     ],
     "lane-reduction-road-diet": [
-     0.29,
-     0.2,
-     0.245,
-     -0.099,
-     0.932,
+     0.27,
+     0.199,
+     0.235,
+     -0.108,
+     0.914,
      0.067
     ],
     "local-access-main-streets": [
@@ -3154,11 +3154,11 @@
      0.0
     ],
     "lower-speed-limits": [
-     0.025,
+     0.024,
      0.001,
-     0.013,
+     0.012,
      0.0,
-     0.05,
+     0.049,
      0.0771
     ],
     "ltn-cell-program-citywide": [
@@ -3218,11 +3218,11 @@
      0.0905
     ],
     "new-traffic-signal": [
-     0.07,
+     0.072,
      -0.22,
-     -0.075,
-     -0.075,
-     -0.075,
+     -0.074,
+     -0.074,
+     -0.074,
      0.0557
     ],
     "no-turn-on-red": [
@@ -3258,19 +3258,19 @@
      0.0578
     ],
     "quick-build-separated-lane": [
-     3.039,
+     3.021,
      0.012,
-     1.526,
-     1.526,
-     1.526,
+     1.517,
+     1.517,
+     1.517,
      0.0877
     ],
     "raised-crosswalk-or-intersection": [
-     2.375,
+     2.372,
      0.084,
-     1.23,
+     1.228,
      0.0,
-     1.538,
+     1.535,
      0.0857
     ],
     "red-transit-lanes": [
@@ -3278,7 +3278,7 @@
      0.001,
      0.001,
      0.0,
-     0.012,
+     0.013,
      0.0827
     ],
     "school-streets-citywide-program": [
@@ -3306,7 +3306,7 @@
      0.0926
     ],
     "twenty-mph-every-street-state-law": [
-     0.795,
+     0.796,
      0.036,
      0.416,
      0.0,
@@ -3314,11 +3314,11 @@
      0.0821
     ],
     "vertical-calming-residential": [
-     3.266,
+     3.265,
      0.173,
      1.719,
-     0.984,
-     2.196,
+     0.983,
+     2.195,
      0.0888
     ]
    }
@@ -3327,7 +3327,7 @@
  "calm_cutoff": {
   "blocks_held_bike": 1067,
   "blocks_held_walk": 1132,
-  "blocks_with_speed": 1233,
+  "blocks_with_speed": 1231,
   "crossing_delay_s": 10.0,
   "day_vehicles": 1130,
   "peak_hour_vehicles": 100,
@@ -3345,9 +3345,9 @@
     "share_20_or_less": 0.027
    },
    "main ft>=600 vph>=100": {
-    "measured": 81,
+    "measured": 80,
     "median": 34.0,
-    "share_20_or_less": 0.012
+    "share_20_or_less": 0.013
    },
    "main gt25 ft>=600 vph>=100": {
     "measured": 38,
@@ -3380,9 +3380,9 @@
     "share_20_or_less": 0.031
    },
    "main le25 ft>=600 vph>=100": {
-    "measured": 43,
+    "measured": 42,
     "median": 30.0,
-    "share_20_or_less": 0.023
+    "share_20_or_less": 0.024
    },
    "main le25 multi ft<250 vph>=100": {
     "measured": 57,
@@ -3405,17 +3405,17 @@
     "share_20_or_less": 0.048
    },
    "main le25 single vph>=100": {
-    "measured": 88,
+    "measured": 87,
     "median": 26.0,
     "share_20_or_less": 0.057
    },
    "main le25 vph>=100": {
-    "measured": 253,
+    "measured": 252,
     "median": 28.0,
     "share_20_or_less": 0.032
    },
    "main vph>=100": {
-    "measured": 312,
+    "measured": 311,
     "median": 29.0,
     "share_20_or_less": 0.026
    },
@@ -3450,7 +3450,7 @@
     "share_20_or_less": 0.393
    },
    "res ft<600 vph>=100": {
-    "measured": 257,
+    "measured": 256,
     "median": 24.0,
     "share_20_or_less": 0.066
    },
@@ -3500,7 +3500,7 @@
     "share_20_or_less": 0.4
    },
    "res le25 ft<600 vph>=100": {
-    "measured": 254,
+    "measured": 253,
     "median": 24.0,
     "share_20_or_less": 0.067
    },
@@ -3555,7 +3555,7 @@
     "share_20_or_less": 0.4
    },
    "res le25 single ft<600 vph>=100": {
-    "measured": 228,
+    "measured": 227,
     "median": 24.0,
     "share_20_or_less": 0.07
    },
@@ -3575,17 +3575,17 @@
     "share_20_or_less": 0.013
    },
    "res le25 single vph>=100": {
-    "measured": 352,
+    "measured": 351,
     "median": 24.5,
     "share_20_or_less": 0.071
    },
    "res le25 vph>=100": {
-    "measured": 392,
+    "measured": 391,
     "median": 24.5,
     "share_20_or_less": 0.069
    },
    "res vph>=100": {
-    "measured": 397,
+    "measured": 396,
     "median": 24.7,
     "share_20_or_less": 0.068
    },
@@ -3636,23 +3636,23 @@
  },
  "calm_high": {
   "ltn-cell-program-citywide": {
-   "bike": 1.377,
+   "bike": 1.379,
    "blocks_brought_under": 238,
-   "mean": 1.215,
+   "mean": 1.216,
    "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour, and slow the 85th percentile speed 0/1.5/3.5 mph on cell blocks with no humps or Slow Street today, off Muni lines and one lane a direction",
    "walk": 1.052
   },
   "ltn-cells-calmed-bike-corridors": {
-   "bike": 2.76,
+   "bike": 2.761,
    "blocks_brought_under": 238,
-   "mean": 1.906,
+   "mean": 1.907,
    "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour, and slow the 85th percentile speed 0/1.5/3.5 mph on cell blocks with no humps or Slow Street today, off Muni lines and one lane a direction; and 69 miles of the Biking and Rolling Plan's Shared streets and today's Slow Streets through the cells become calmed bike corridors, with humps on the 50 miles that have none, carry no Muni line and have one lane a direction, cutting the 85th percentile 3.0/5.3/7.0 mph there in place of the filters' cut (SF's hump figure is from blocks at 26.8 mph before; today's Slow Streets, 10 of those miles, already run slower, so it may run high there)",
    "walk": 1.052
   },
   "street-hierarchy-through-network": {
-   "bike": 0.126,
+   "bike": 0.127,
    "blocks_brought_under": 232,
-   "mean": 0.609,
+   "mean": 0.61,
    "rule": "side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour; its effect on speed isn't sized",
    "walk": 1.092
   }
@@ -3674,8 +3674,8 @@
     "walk": 0.0
    },
    "quick-build-separated-lane": {
-    "bike": 0.217,
-    "mean": 0.108,
+    "bike": 0.218,
+    "mean": 0.109,
     "rule": "the plan's separated blocks with no separated bikeway today become bike stress 1 and calm for biking whatever the traffic beside them (priced as quick-build with flex posts); their intersections are still scored on their own",
     "walk": 0.0
    }
@@ -3721,32 +3721,32 @@
    "walk": 0.794
   },
   "area-cordon-congestion-charge": {
-   "bike": 0.007,
-   "mean": 0.032,
+   "bike": 0.009,
+   "mean": 0.033,
    "rule": "its car trips cut lower traffic on every street by 1.94% at the middle estimate",
    "walk": 0.057
   },
   "area-wide-engineered-20mph-zones": {
-   "bike": 12.53,
-   "cost_share": 0.8709,
-   "mean": 6.265,
-   "rule": "humps and tables on residential 25 mph streets cut the 85th percentile speed 3 to 7 mph (5.3 at SF's median); blocks with humps, cushions or tables today (990) are left out of the blocks and the cost",
+   "bike": 12.514,
+   "cost_share": 0.8703,
+   "mean": 6.257,
+   "rule": "humps and tables on residential 25 mph streets cut the 85th percentile speed 3 to 7 mph (5.3 at SF's median); blocks with humps, cushions or tables today (996) are left out of the blocks and the cost",
    "walk": 0.0
   },
   "circulation-plan-sectors": {
-   "bike": 0.005,
+   "bike": 0.006,
    "mean": 0.018,
    "rule": "its car trips cut lower traffic on every street by 0.96% at the middle estimate",
    "walk": 0.031
   },
   "citywide-default-20mph": {
-   "bike": 0.896,
-   "mean": 0.448,
+   "bike": 0.897,
+   "mean": 0.449,
    "rule": "every 25 mph street's limit becomes 20 by law, with no new sign on each block; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
    "walk": 0.0
   },
   "citywide-per-mile-charge": {
-   "bike": 0.007,
+   "bike": 0.008,
    "mean": 0.026,
    "rule": "its car trips cut lower traffic on every street by 1.17% at the middle estimate",
    "walk": 0.045
@@ -3764,9 +3764,9 @@
    "walk": 0.0
   },
   "curb-protected-bike-lane": {
-   "bike": 44.514,
+   "bike": 44.513,
    "cost_share": 0.881,
-   "mean": 22.257,
+   "mean": 22.256,
    "rule": "the 274 miles of arterial and collector street without a separated bikeway today (of 311 miles) get curb-protected lanes, the lowest bike stress and calm for biking whatever the traffic and speed beside them; their intersections are still scored on their own. The cost leaves out the 37 miles already separated. Our routes take the shortest path, so they overcount riding on main streets. A curb counts in every reading; the range runs to 23.6 points where only curb, concrete, parking or off-street separation counts today. No source we have says how many riders would switch to main streets. A signal counts as a calm crossing and turns aren't scored, so a busy intersection along the lane is mostly not tested",
    "walk": 0.0
   },
@@ -3795,14 +3795,14 @@
    "walk": 0.0
   },
   "ltn-cell-program-citywide": {
-   "bike": 1.305,
-   "mean": 0.98,
+   "bike": 1.307,
+   "mean": 0.982,
    "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour, and slow the 85th percentile speed 0/1.5/3.5 mph on cell blocks with no humps or Slow Street today, off Muni lines and one lane a direction",
    "walk": 0.656
   },
   "ltn-cells-calmed-bike-corridors": {
-   "bike": 2.636,
-   "mean": 1.646,
+   "bike": 2.638,
+   "mean": 1.647,
    "rule": "filters cut traffic in its cells by about a third, so some counted side streets drop under 100 cars at the peak hour, and slow the 85th percentile speed 0/1.5/3.5 mph on cell blocks with no humps or Slow Street today, off Muni lines and one lane a direction; and 69 miles of the Biking and Rolling Plan's Shared streets and today's Slow Streets through the cells become calmed bike corridors, with humps on the 50 miles that have none, carry no Muni line and have one lane a direction, cutting the 85th percentile 3.0/5.3/7.0 mph there in place of the filters' cut (SF's hump figure is from blocks at 26.8 mph before; today's Slow Streets, 10 of those miles, already run slower, so it may run high there)",
    "walk": 0.656
   },
@@ -3838,7 +3838,7 @@
    "walk": 0.01
   },
   "neighbourhood-signed-20mph-zones": {
-   "bike": 0.856,
+   "bike": 0.857,
    "mean": 0.428,
    "rule": "residential 25 mph streets are signed 20; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
    "walk": 0.0
@@ -3868,8 +3868,8 @@
    "walk": 0.0
   },
   "raised-crosswalk-or-intersection": {
-   "bike": 3.973,
-   "mean": 1.986,
+   "bike": 3.977,
+   "mean": 1.988,
    "rule": "raised crossings at every unsignalized corner cut the 85th percentile speed 0 to 2.5 mph on the blocks between them",
    "walk": 0.0
   },
@@ -3892,8 +3892,8 @@
    "walk": 0.01
   },
   "slow-streets-network": {
-   "bike": 0.743,
-   "mean": 0.439,
+   "bike": 0.741,
+   "mean": 0.438,
    "rule": "a Slow Street cuts traffic by more than half, so counted side streets drop under 100 cars at the peak hour, and cuts the median speed 1.8/3.6/3.6 mph, taken as the same cut in the 85th percentile",
    "walk": 0.134
   },
@@ -3904,22 +3904,22 @@
    "walk": 0.0
   },
   "street-hierarchy-through-network": {
-   "bike": 0.071,
-   "mean": 0.401,
+   "bike": 0.073,
+   "mean": 0.402,
    "rule": "side streets off the through network go access-only, so some counted ones drop under 100 cars at the peak hour; its effect on speed isn't sized",
    "walk": 0.731
   },
   "twenty-mph-every-street-state-law": {
-   "bike": 0.9,
-   "mean": 0.45,
+   "bike": 0.901,
+   "mean": 0.451,
    "rule": "every street over 20 mph is posted 20; a 5 mph cut in the limit slows the fastest drivers by 0 to 2.2 mph (0 to 0.44 mph a mph of limit). The new sign earns nothing by itself: a street's stress follows the speed traffic moves at, so only the measured slowing counts. It counts for biking only",
    "walk": 0.0
   },
   "vertical-calming-residential": {
-   "bike": 13.172,
-   "cost_share": 0.8744,
-   "mean": 6.586,
-   "rule": "humps on every residential street cut the 85th percentile speed 3 to 7 mph (5.3 at SF's median); blocks with humps, cushions or tables today (990) are left out of the blocks and the cost",
+   "bike": 13.154,
+   "cost_share": 0.8738,
+   "mean": 6.577,
+   "rule": "humps on every residential street cut the 85th percentile speed 3 to 7 mph (5.3 at SF's median); blocks with humps, cushions or tables today (996) are left out of the blocks and the cost",
    "walk": 0.0
   }
  },
@@ -3933,19 +3933,19 @@
    "low": 0.018
   },
   "area-wide-engineered-20mph-zones": {
-   "high": 8.121,
-   "low": 3.118
+   "high": 8.115,
+   "low": 3.104
   },
   "circulation-plan-sectors": {
    "high": 0.018,
    "low": 0.0
   },
   "citywide-default-20mph": {
-   "high": 2.329,
+   "high": 2.33,
    "low": 0.0
   },
   "citywide-per-mile-charge": {
-   "high": 0.066,
+   "high": 0.067,
    "low": 0.012
   },
   "citywide-signal-retiming-safe-speed": {
@@ -3958,7 +3958,7 @@
   },
   "curb-protected-bike-lane": {
    "high": 23.601,
-   "low": 22.254
+   "low": 22.253
   },
   "fixed-speed-cameras": {
    "high": 0.003,
@@ -3977,11 +3977,11 @@
    "low": 0.0
   },
   "ltn-cell-program-citywide": {
-   "high": 2.649,
-   "low": 0.366
+   "high": 2.641,
+   "low": 0.367
   },
   "ltn-cells-calmed-bike-corridors": {
-   "high": 3.272,
+   "high": 3.265,
    "low": 0.759
   },
   "median-refuge-island": {
@@ -3989,11 +3989,11 @@
    "low": 0.058
   },
   "mini-roundabout-traffic-circle": {
-   "high": 0.837,
+   "high": 0.835,
    "low": 0.0
   },
   "muni-corridor-package": {
-   "high": 0.03,
+   "high": 0.031,
    "low": 0.007
   },
   "muni-frequency-10pct": {
@@ -4005,7 +4005,7 @@
    "low": 0.007
   },
   "neighbourhood-signed-20mph-zones": {
-   "high": 2.256,
+   "high": 2.258,
    "low": 0.0
   },
   "new-traffic-signal": {
@@ -4022,10 +4022,10 @@
   },
   "quick-build-separated-lane": {
    "high": 3.87,
-   "low": 0.108
+   "low": 0.109
   },
   "raised-crosswalk-or-intersection": {
-   "high": 2.793,
+   "high": 2.796,
    "low": 0.0
   },
   "rectangular-rapid-flashing-beacon": {
@@ -4041,7 +4041,7 @@
    "low": 0.0
   },
   "slow-streets-network": {
-   "high": 0.439,
+   "high": 0.438,
    "low": 0.191
   },
   "stop-as-yield-law": {
@@ -4049,16 +4049,16 @@
    "low": 0.011
   },
   "street-hierarchy-through-network": {
-   "high": 0.401,
-   "low": 0.401
+   "high": 0.402,
+   "low": 0.402
   },
   "twenty-mph-every-street-state-law": {
-   "high": 2.344,
+   "high": 2.345,
    "low": 0.0
   },
   "vertical-calming-residential": {
-   "high": 8.527,
-   "low": 3.27
+   "high": 8.521,
+   "low": 3.256
   }
  },
  "calm_pool": {
@@ -4073,19 +4073,19 @@
  },
  "calm_range": {
   "all-way-stop-conversion": {
-   "high": -0.044,
-   "low": -0.044
+   "high": -0.046,
+   "low": -0.046
   },
   "area-cordon-congestion-charge": {
    "high": 0.205,
    "low": 0.062
   },
   "area-wide-engineered-20mph-zones": {
-   "high": 2.272,
-   "low": 1.012
+   "high": 2.271,
+   "low": 1.011
   },
   "circulation-plan-sectors": {
-   "high": 0.302,
+   "high": 0.303,
    "low": 0.076
   },
   "citywide-default-20mph": {
@@ -4102,11 +4102,11 @@
   },
   "citywide-speed-camera-network": {
    "high": 0.268,
-   "low": 0.099
+   "low": 0.098
   },
   "curb-protected-bike-lane": {
-   "high": 9.678,
-   "low": 9.678
+   "high": 9.642,
+   "low": 9.642
   },
   "exclusive-pedestrian-phase": {
    "high": 0.334,
@@ -4121,8 +4121,8 @@
    "low": 0.0
   },
   "lane-reduction-road-diet": {
-   "high": 0.322,
-   "low": -0.219
+   "high": 0.317,
+   "low": -0.221
   },
   "local-access-main-streets": {
    "high": 0.114,
@@ -4161,8 +4161,8 @@
    "low": 0.0
   },
   "new-traffic-signal": {
-   "high": -0.064,
-   "low": -0.064
+   "high": -0.063,
+   "low": -0.063
   },
   "no-turn-on-red": {
    "high": 0.062,
@@ -4181,8 +4181,8 @@
    "low": 0.158
   },
   "quick-build-separated-lane": {
-   "high": 1.089,
-   "low": 1.089
+   "high": 1.086,
+   "low": 1.086
   },
   "raised-crosswalk-or-intersection": {
    "high": 1.56,
@@ -4205,11 +4205,11 @@
    "low": 0.464
   },
   "twenty-mph-every-street-state-law": {
-   "high": 1.693,
+   "high": 1.694,
    "low": 0.0
   },
   "vertical-calming-residential": {
-   "high": 2.464,
+   "high": 2.463,
    "low": 1.105
   }
  },
@@ -4300,9 +4300,9 @@
   }
  },
  "calm_speed_sources": {
-  "humps": "DataSF abhw-ffzx, read 2026-12-01",
+  "humps": "DataSF abhw-ffzx, read 2026-12-08",
   "slow_speeds": "SFMTA 2023 Slow Streets evaluation (data/slow-streets/evaluations.csv): 177 blocks, 54 from their own count site",
-  "speed_blocks_counted": 1064,
+  "speed_blocks_counted": 1062,
   "speeds": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635, counts 2010-01 to 2023-05",
   "speeds_placed": {
    "blocks with only pandemic counts": 95,
@@ -4324,43 +4324,43 @@
  "calm_stack_check": {
   "area_wide_and_corner": {
    "union": {
-    "bike": 37.961,
+    "bike": 38.069,
     "walk": 83.545
    }
   },
   "area_wide_and_corner_corridor": {
    "union": {
-    "bike": 42.391,
+    "bike": 42.492,
     "walk": 83.723
    }
   },
   "area_wide_and_corridor": {
    "union": {
-    "bike": 41.886,
-    "walk": 83.135
+    "bike": 41.985,
+    "walk": 83.136
    }
   },
   "area_wide_only": {
    "union": {
-    "bike": 36.728,
-    "walk": 82.733
+    "bike": 36.837,
+    "walk": 82.734
    }
   },
   "corner_and_corridor_only": {
    "union": {
-    "bike": 42.241,
-    "walk": 83.592
+    "bike": 42.342,
+    "walk": 83.593
    }
   },
   "corner_only": {
    "union": {
-    "bike": 37.512,
-    "walk": 83.333
+    "bike": 37.613,
+    "walk": 83.334
    }
   },
   "corridor_only": {
    "union": {
-    "bike": 41.501,
+    "bike": 41.6,
     "walk": 82.909
    }
   }
@@ -4408,7 +4408,7 @@
  },
  "calm_today_pools": {
   "hump_cut": {
-   "bike": 13.49,
+   "bike": 13.5,
    "walk": 52.45
   },
   "len": {
@@ -4435,55 +4435,55 @@
   "about": "sensitivity: walking held to the 85th percentile 20 mph test too, which Bryan's rule (2026-11-29) applies to biking only",
   "fixes": {
    "all-way-stop-conversion": 0.113,
-   "area-cordon-congestion-charge": 0.014,
-   "area-wide-engineered-20mph-zones": 16.888,
-   "circulation-plan-sectors": 0.008,
-   "citywide-default-20mph": 1.304,
-   "citywide-per-mile-charge": 0.011,
-   "citywide-signal-retiming-safe-speed": 0.177,
-   "citywide-speed-camera-network": 0.374,
+   "area-cordon-congestion-charge": 0.016,
+   "area-wide-engineered-20mph-zones": 16.866,
+   "circulation-plan-sectors": 0.009,
+   "citywide-default-20mph": 1.305,
+   "citywide-per-mile-charge": 0.013,
+   "citywide-signal-retiming-safe-speed": 0.178,
+   "citywide-speed-camera-network": 0.375,
    "curb-protected-bike-lane": 0.0,
    "fixed-speed-cameras": 0.023,
    "lane-narrowing-same-lanes": 0.0,
-   "lane-reduction-road-diet": 0.596,
+   "lane-reduction-road-diet": 0.598,
    "lower-speed-limits": 0.0,
-   "ltn-cell-program-citywide": 1.428,
-   "ltn-cells-calmed-bike-corridors": 2.703,
+   "ltn-cell-program-citywide": 1.43,
+   "ltn-cells-calmed-bike-corridors": 2.704,
    "median-refuge-island": 0.014,
-   "mini-roundabout-traffic-circle": 1.015,
+   "mini-roundabout-traffic-circle": 1.016,
    "muni-corridor-package": 0.007,
    "muni-frequency-10pct": 0.007,
    "muni-signal-priority": 0.007,
-   "neighbourhood-signed-20mph-zones": 1.112,
+   "neighbourhood-signed-20mph-zones": 1.113,
    "new-traffic-signal": 0.044,
    "parking-cash-out-enforced": 0.007,
    "pedestrian-hybrid-beacon": 0.044,
    "quick-build-separated-lane": 0.0,
-   "raised-crosswalk-or-intersection": 5.914,
+   "raised-crosswalk-or-intersection": 5.919,
    "rectangular-rapid-flashing-beacon": 0.044,
    "red-transit-lanes": 0.007,
    "school-streets-citywide-program": 0.007,
-   "slow-streets-network": 0.744,
+   "slow-streets-network": 0.742,
    "stop-as-yield-law": 0.0,
-   "street-hierarchy-through-network": 0.109,
-   "twenty-mph-every-street-state-law": 1.304,
-   "vertical-calming-residential": 19.92
+   "street-hierarchy-through-network": 0.111,
+   "twenty-mph-every-street-state-law": 1.305,
+   "vertical-calming-residential": 19.894
   },
   "low": {
    "all-way-stop-conversion": 0.088,
    "area-cordon-congestion-charge": 0.007,
-   "area-wide-engineered-20mph-zones": 7.381,
+   "area-wide-engineered-20mph-zones": 7.349,
    "circulation-plan-sectors": 0.0,
    "citywide-default-20mph": 0.0,
    "citywide-per-mile-charge": 0.005,
    "citywide-signal-retiming-safe-speed": 0.0,
    "citywide-speed-camera-network": 0.12,
-   "curb-protected-bike-lane": 22.257,
+   "curb-protected-bike-lane": 22.256,
    "fixed-speed-cameras": 0.012,
    "lane-narrowing-same-lanes": 0.0,
    "lane-reduction-road-diet": 0.256,
    "lower-speed-limits": 0.0,
-   "ltn-cell-program-citywide": 0.085,
+   "ltn-cell-program-citywide": 0.087,
    "ltn-cells-calmed-bike-corridors": 0.871,
    "median-refuge-island": 0.033,
    "mini-roundabout-traffic-circle": 0.0,
@@ -4499,17 +4499,17 @@
    "rectangular-rapid-flashing-beacon": 0.011,
    "red-transit-lanes": 0.0,
    "school-streets-citywide-program": 0.0,
-   "slow-streets-network": 0.252,
+   "slow-streets-network": 0.253,
    "stop-as-yield-law": 0.011,
-   "street-hierarchy-through-network": 0.09,
+   "street-hierarchy-through-network": 0.092,
    "twenty-mph-every-street-state-law": 0.0,
-   "vertical-calming-residential": 8.273
+   "vertical-calming-residential": 8.236
   },
-  "today": 7.41
+  "today": 7.42
  },
  "comfort_scramble": "an exclusive pedestrian phase stops every car while people cross, so the HCM walking score's turning term, Fv = 0.00569 (right turns on red + permissive lefts) / 4 (HCM 2010 p. 18-69, as lib/signal_comfort.py reads it), goes to zero at every signal: no right turn on red and no permissive left crosses the walk. The longer cycle a scramble needs, which raises the wait (the HCM's Fdelay term), isn't counted: SF's signal timing cards are by records request only, so no cycle length is sourced, and Huff and Liggett find delay from 10 to 90 s moves the score by under an eighth of a grade. Biking through the signal doesn't change",
  "comfort_today": {
-  "bike": 35.25,
+  "bike": 35.36,
   "walk": 82.4
  },
  "filter_blocks_brought_under": {

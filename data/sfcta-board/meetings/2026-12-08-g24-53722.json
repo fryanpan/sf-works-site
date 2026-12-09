@@ -1,0 +1,67 @@
+{
+ "committee": "Transportation Authority Full Board",
+ "date": "2026-12-08",
+ "id": "g24-53722",
+ "status": "draft",
+ "sources": {
+  "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=24&clip_id=53722",
+  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=24"
+ },
+ "fetched": "2026-12-09",
+ "form": "html",
+ "items": [
+  {
+   "no": "1",
+   "title": "Roll Call"
+  },
+  {
+   "no": "2",
+   "title": "Approve the Minutes of the November 17, 2026 Meeting"
+  },
+  {
+   "no": "3",
+   "title": "Community Advisory Committee Report"
+  },
+  {
+   "no": "4",
+   "title": "Appoint Anthony Moor as the District 8 Representative to the Community Advisory Committee"
+  },
+  {
+   "no": "5",
+   "title": "Amend the Standard Grant Agreement (SGA) for the Mission Bay School Access Plan and Release $60,000 on Reserve for SFMTA to Advance Planning of the Preferred Roundabout Concept"
+  },
+  {
+   "no": "6",
+   "title": "Allocate $3,850,000 in Prop L Funds, with Conditions, for Four Requests"
+  },
+  {
+   "no": "7",
+   "title": "Adopt the San Francisco Transportation Plan 2050+ - ACTION*"
+  },
+  {
+   "no": "8",
+   "title": "Adopt the Bayview Caltrain Station Location Study Final Report"
+  },
+  {
+   "no": "9",
+   "title": "Accept the Audit Report for the Fiscal Year Ended June 30, 2026"
+  },
+  {
+   "no": "10",
+   "title": "Master Agreements, Program Supplemental Agreements, Cooperative Agreements, Fund Transfer Agreements and Any Amendments Thereto with the California Department of Transportation"
+  },
+  {
+   "no": "11",
+   "title": "Introduction of New Items"
+  },
+  {
+   "no": "12",
+   "title": "Public Comment"
+  },
+  {
+   "no": "13",
+   "title": "Adjournment"
+  }
+ ],
+ "body": "sfcta-board"
+}

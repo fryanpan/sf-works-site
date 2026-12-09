@@ -1,0 +1,160 @@
+{
+ "committee": "SFPUC Commission",
+ "date": "2026-12-08",
+ "id": "g22-53728",
+ "status": "draft",
+ "sources": {
+  "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=22&clip_id=53728",
+  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=22"
+ },
+ "fetched": "2026-12-09",
+ "form": "html",
+ "items": [
+  {
+   "no": "1",
+   "title": "Call to Order"
+  },
+  {
+   "no": "2",
+   "title": "Roll Call"
+  },
+  {
+   "no": "3",
+   "title": "Approval of the Minutes of the October 23, 2026 Special Meeting"
+  },
+  {
+   "no": "4",
+   "title": "General Public Comment"
+  },
+  {
+   "no": "5",
+   "title": "SFPUC Employee Retirement Recognition"
+  },
+  {
+   "no": "6",
+   "title": "Report of the General Manager"
+  },
+  {
+   "no": "6a",
+   "title": "Quarterly (Q1) Audit and Performance Review Report FY 2026-27"
+  },
+  {
+   "no": "6b",
+   "title": "Quarterly (Q1) Budget Status Report FY 2026-27"
+  },
+  {
+   "no": "6c",
+   "title": "Report on Recent San Francisco Public Utilities Commission Activities, Events and Announcements"
+  },
+  {
+   "no": "7",
+   "title": "Bay Area Water Supply & Conservation Agency Report"
+  },
+  {
+   "no": "8",
+   "title": "CONSENT CALENDAR"
+  },
+  {
+   "no": "8a",
+   "title": "Approve the five-year review of the San Francisco Public Utilities Commission Physical Security Plan"
+  },
+  {
+   "no": "8b",
+   "title": "Project Scheduling and Cost Control Staff Augmentation Service, to C M Pros (PRO.0335.A) and PMA Consultants LLC/Dabri, Inc"
+  },
+  {
+   "no": "8c",
+   "title": "Oceanside Water Pollution Control Plant Solids Thickening Process Upgrade"
+  },
+  {
+   "no": "9",
+   "title": "Installment Sale Agreement to secure a Drinking Water State Revolving Fund Loan for the Lead Component Services Program"
+  },
+  {
+   "no": "10",
+   "title": "Approve Amendment 1 to the Mountain Tunnel Improvement Project Installment Sale Agreement with the California State Water Resources Control Board"
+  },
+  {
+   "no": "11",
+   "title": "Approve the forms and agreement with the JP Morgan Chase Bank, N.A. for Wastewater Series A-7 and Wells Fargo Bank N.A to take any actions or execute any other agreements as necessary or appropriate to execute all of the documents described"
+  },
+  {
+   "no": "12",
+   "title": "Execute a two-year below-market rent lease with the Edgewood Center for Children and Families"
+  },
+  {
+   "no": "13",
+   "title": "Award Contract No. CS-1275, Advanced Metering Infrastructure Refresh to Aclara Technologies LLC"
+  },
+  {
+   "no": "14",
+   "title": "Authorize the General Manager of the San Francisco Public Utilities Commission to execute the Agreement Regarding the Use of Design Products Created in Connection with the Los Vaqueros Reservoir Expansion Project - Phase 2"
+  },
+  {
+   "no": "15",
+   "title": "Approve the Water Supply Assessment for the proposed Railyards Mixed-Use Development Project located at 700 4th Street"
+  },
+  {
+   "no": "16",
+   "title": "Approve modifications to the Onsite Water Reuse Grant Program Requirements"
+  },
+  {
+   "no": "17",
+   "title": "Ratify correction of the Contract Amount for Contract No. WD- 2883R, Millbrae Security Upgrades"
+  },
+  {
+   "no": "18",
+   "title": "Discussion and possible action to acknowledge the Mayor’s appointment of Rachel Peterson as General Manager of the San Francisco Public Utilities Commission"
+  },
+  {
+   "no": "19",
+   "title": "Communications"
+  },
+  {
+   "no": "19a",
+   "title": "Advance Calendar"
+  },
+  {
+   "no": "19b",
+   "title": "Contract Advertisement Report"
+  },
+  {
+   "no": "19c",
+   "title": "Correspondence Log"
+  },
+  {
+   "no": "19d",
+   "title": "Water Supply Conditions Update"
+  },
+  {
+   "no": "19e",
+   "title": "Annual Water Supply Development Report"
+  },
+  {
+   "no": "19f",
+   "title": "Biennial Franchise Compliance Report for Audit Period CY 2023-2024"
+  },
+  {
+   "no": "19g",
+   "title": "Annual Report on Net Energy Metering and Shared Renewable Energy"
+  },
+  {
+   "no": "19h",
+   "title": "CleanPowerSF Quarterly Report"
+  },
+  {
+   "no": "19i",
+   "title": "Quarterly Report to the Board of Supervisors on the Status of Applications to PG&E for Electric Service"
+  },
+  {
+   "no": "20",
+   "title": "Items initiated by Commissioners"
+  },
+  {
+   "no": "21",
+   "title": "Adjournment"
+  }
+ ],
+ "parser": 2,
+ "body": "sfpuc-commission"
+}

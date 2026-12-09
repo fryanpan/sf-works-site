@@ -1,0 +1,76 @@
+{
+ "committee": "SFMTA Board of Directors",
+ "date": "2026-12-01",
+ "id": "g55-53671",
+ "status": "draft",
+ "sources": {
+  "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=55&clip_id=53671",
+  "listing": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55"
+ },
+ "fetched": "2026-12-08",
+ "form": "html",
+ "items": [
+  {
+   "no": "1",
+   "title": "Call to Order"
+  },
+  {
+   "no": "2",
+   "title": "Roll Call"
+  },
+  {
+   "no": "3",
+   "title": "Announcement of prohibition of sound producing devices during the meeting"
+  },
+  {
+   "no": "4",
+   "title": "Approval of Minutes November 17, 2026 Regular Meeting"
+  },
+  {
+   "no": "5",
+   "title": "Communications"
+  },
+  {
+   "no": "6",
+   "title": "Director’s Report"
+  },
+  {
+   "no": "7",
+   "title": "Citizens’ Advisory Council Report"
+  },
+  {
+   "no": "8",
+   "title": "New or Unfinished Business by Board Members"
+  },
+  {
+   "no": "9",
+   "title": "Public Comment"
+  },
+  {
+   "no": "10.1",
+   "title": "Approving various routine parking and traffic modifications. The Planning Department has found that Items A-M are exempt from the California Environmental Quality Act"
+  },
+  {
+   "no": "10.2",
+   "title": "Approving a Roadway Shared Spaces street closure application for Elm Street between Van Ness Avenue and Polk Street"
+  },
+  {
+   "no": "10.3",
+   "title": "Authorizing the Director of Transportation to execute two contracts for as-needed transportation planning, design, and traffic engineering services"
+  },
+  {
+   "no": "10.4",
+   "title": "Establishing the 2027 SFMTA Board of Directors and Parking Authority Commission meeting schedule"
+  },
+  {
+   "no": "11",
+   "title": "Approving a Roadway Shared Spaces street closure application for Hayes Street between Gough and Octavia streets"
+  },
+  {
+   "no": "12",
+   "title": "Approving the SFMTA’s 2027 Legislative Program and authorizing the Director of Transportation to carry out the objectives of the Program"
+  }
+ ],
+ "parser": 4,
+ "body": "sfmta-board"
+}

@@ -98,6 +98,31 @@ for (const [file, old] of [
   ]) if (re.test(map)) fail(`site/src/safety-map/map.js: ${what}`);
 }
 
+// 5. With those key rows gone, what solid, faded and dashed lines mean is method, said once in a sentence: the street
+// safety map's About and the Part 1 injuries embed's traffic-stress caption, and on the rush-hour traffic map a note
+// under its key, whose "Modelled, not counted" and "Not measured" rows go (t-MJmuAY2PyrVJ, 2026-12-09).
+{
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  const SOLID = "measured blocks are drawn solid, modelled blocks fainter and estimated blocks dashed";
+  if (!read("site/src/pages/transportation-street-safety.mjs").includes("On the map, " + SOLID))
+    fail("transportation-street-safety.mjs: the About's Traffic Stress section doesn't say how measured, modelled and estimated blocks are drawn");
+  const hpi = read("site/data/embeds/hin-people-injuries.html");
+  if (!hpi.includes("Measured blocks are drawn solid, modelled blocks fainter and estimated blocks dashed"))
+    fail("data/embeds/hin-people-injuries.html: the traffic-stress caption doesn't say how measured, modelled and estimated blocks are drawn");
+  if (/<\/i>(?:Measured|Modell?ed|Estimated)<\/span>/.test(hpi)) fail("data/embeds/hin-people-injuries.html: a Measured, Modelled or Estimated key row");
+  if (/"(?:Measured|Modell?ed|Estimated): /.test(hpi)) fail("data/embeds/hin-people-injuries.html: a \"Measured:\", \"Modelled:\" or \"Estimated:\" card prefix");
+  // regenerated from the template, it keeps the Part 1 frame's 860px map and names its own block in its height message
+  if (!hpi.includes("#map { width: 100%; height: 860px;") || !hpi.includes('block: "hin-people-injuries", height: v'))
+    fail("data/embeds/hin-people-injuries.html: not the Part 1 build (860px map, hin-people-injuries height message)");
+  for (const f of ["tools/street-safety/side-street-traffic.py", "site/data/side-street-traffic/page.html", "site/data/embeds/side-street-traffic.html"]) {
+    const t = read(f);
+    if (t.includes("Modelled, not counted")) fail(`${f}: a "Modelled, not counted" key row`);
+    if (/>Not measured<span class="n">/.test(t)) fail(`${f}: a "Not measured" key row`);
+    if (!t.includes('<p class="keynote" id="keynote">Counted blocks are solid, modelled ones dashed and lighter, and blocks with no figure grey.</p>'))
+      fail(`${f}: no note under the key saying what solid, dashed and grey mean`);
+  }
+}
+
 if (failures) {
   console.log(`estimated-titles-test: ${failures} failure(s)`);
   process.exit(1);

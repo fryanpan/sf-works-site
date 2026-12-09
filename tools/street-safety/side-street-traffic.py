@@ -490,6 +490,8 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .embed .src { display: none; }
 .src { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .src a { color: inherit; }
+/* What solid, dashed and grey mean, as method under the key rather than key rows (Bryan, 2026-12-09: no labels on keys). */
+.keynote { font-size: 12px; line-height: 1.35; color: var(--muted); margin: 4px 0 10px; }
 .maplibregl-popup-content h3 { font: 700 14px/1.25 Archivo, system-ui, sans-serif; margin: 0 0 6px; }
 .row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; border-bottom: 1px solid var(--rule); }
 .row span:first-child { color: var(--muted); }
@@ -533,6 +535,7 @@ dialog#about button { font: inherit; float: right; }
   <div class="rest">
    <h2 id="kvt">Cars at rush hour, all streets</h2>
    <ul class="key" id="kv"></ul>
+   <p class="keynote" id="keynote">Counted blocks are solid, modelled ones dashed and lighter, and blocks with no figure grey.</p>
    <div class="lay">
    <h2>Layers</h2>
    <div class="ctx">
@@ -581,8 +584,10 @@ function start() {
   }
   // END blockStyle
   var ST = D.p.map(function (p) { return blockStyle(p, embed); });
-  var cnt = [0, 0, 0, 0, 0], nofig = 0, bus = 0, ours = 0;
-  ST.forEach(function (t) { if (t.k >= 0 && t.m) ours++; else if (t.k >= 0) cnt[t.k]++; else if (t.k === -1) nofig++; else if (t.k === -2) bus++; });
+  // A key row counts every block drawn in its colour, counted or modelled, but not our block model's (p[2] 4), which
+  // is never in the totals, so the rows over 2 a minute add up to the headline.
+  var cnt = [0, 0, 0, 0, 0], bus = 0;
+  ST.forEach(function (t, i) { if (t.k >= 0 && D.p[i][2] !== 4) cnt[t.k]++; else if (t.k === -2) bus++; });
   if (embed) $("#kvt").textContent = "Cars at rush hour, residential streets";
   var mon = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
   // One sourced line; the per-source split is in About.
@@ -591,8 +596,8 @@ function start() {
     $("#fig").textContent = n0(D.fig.over) + " residential blocks";
     $("#figt").textContent = " over 2 cars a minute";
     $("#kv").innerHTML = VC.map(function (col, i) { return '<li><i class="sw" style="background:' + col + '"></i>' + VL[i] + '<span class="n">' + n0(cnt[i]) + "</span></li>"; }).join("") +
-      '<li><i class="sw dash"></i>Modelled, not counted<span class="n">' + n0(ours) + "</span></li>" +
-      (nofig ? '<li><i class="sw" style="background:' + GREY + '"></i>Not measured<span class="n">' + n0(nofig) + "</span></li>" : "") +
+      // No key rows for modelled or unmeasured blocks (Bryan, 2026-12-09: "Estimated" in titles only, no labels on
+      // keys or panels); the note under the key and About say what solid, dashed and grey mean.
       (bus ? '<li><i class="sw" style="background:' + GREY + '"></i>Bus or main street<span class="n">' + n0(bus) + "</span></li>" : "");
   }
   function legendReq() {

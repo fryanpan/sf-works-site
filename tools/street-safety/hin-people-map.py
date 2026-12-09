@@ -533,6 +533,13 @@ def injuries_page(page):
     their buttons go, and a #view=stress hash still opens them for a check."""
     page, n = re.subn(r'\s*<wa-radio appearance="button" value="(?:stress|bike)">[^<]*</wa-radio>', "", page)
     assert n == 2, f"expected the Traffic stress and Bike stress buttons in the template, found {n}"
+    # Part 1's frame is taller than the prototype's, 860px (600px on a phone), as e21eaa3b set the published copy, and
+    # its height message names its own block, so the board sizes the right frame.
+    for a, b in (("#map { width: 100%; height: 640px;", "#map { width: 100%; height: 860px;"),
+                 ("@media (max-width: 700px) { #map { height: 480px; }", "@media (max-width: 700px) { #map { height: 600px; }"),
+                 ('block: "hin-people", height: v', 'block: "hin-people-injuries", height: v')):
+        assert page.count(a) == 1, f"expected one {a!r} in the template"
+        page = page.replace(a, b)
     return page
 
 
@@ -824,7 +831,10 @@ def write_panels(feats, people, hin_runs, hin_older, map_head):
 
     Each page carries the 2024, 2022 and 2017 High Injury Networks once (the main map's encoded lines), and one row of
     checkboxes switches them on every small map at once."""
-    tpl = _NOTE.sub("", (HERE / "hin-people-panels.html").read_text())
+    # The panels' template stayed in the private repo beside scripts/hin-people-map.html, so it is read from beside
+    # --template, or from beside this file.
+    src = next((d / "hin-people-panels.html" for d in (_TPL.parent, HERE) if (d / "hin-people-panels.html").is_file()), HERE / "hin-people-panels.html")
+    tpl = _NOTE.sub("", src.read_text())
     SCHOOL = "School trips: kids 5 to 18 on weekdays, 6 am to 6 pm"
     TIME = [SCHOOL, "Late night, 10 pm to 4 am", "Weekday commute peaks, 6 to 10 am and 3 to 7 pm",
             "Weekday off-peak, 4 to 6 am, 10 am to 3 pm, 7 to 10 pm", "Weekend, 4 am to 10 pm"]

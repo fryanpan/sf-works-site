@@ -11,6 +11,15 @@ html, body { margin: 0; }
 body { font: 14px/1.4 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
 .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100vh; }
 .embed .app { height: 640px; grid-template-columns: 230px minmax(0, 1fr); }
+/* In a doc the map takes the full width and most of the height: the panel becomes a band above it (Bryan, 2026-12-07: "make sure that the map goes wider and taller"). */
+@media (min-width: 761px) {
+  .embed .app { display: flex; flex-direction: column; height: auto; }
+  .embed .side { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 0 28px; border-right: 0; border-bottom: 1px solid var(--rule); overflow: visible; padding: 8px 12px 6px; }
+  .embed .rest { display: block; columns: 2; column-gap: 28px; }
+  .embed .rest .lay, .embed .rest .key { break-inside: avoid; }
+  .embed .rest h2 { break-after: avoid; }
+  .embed .mapbox { height: 860px; }
+}
 .side { overflow-y: auto; padding: 12px 14px 16px; }
 .side { border-right: 1px solid var(--rule); }
 .mapbox { position: relative; min-width: 0; min-height: 0; }
@@ -34,6 +43,8 @@ h2 { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacin
 .embed .src { display: none; }
 .src { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
 .src a { color: inherit; }
+/* What solid, dashed and grey mean, as method under the key rather than key rows (Bryan, 2026-12-09: no labels on keys). */
+.keynote { font-size: 12px; line-height: 1.35; color: var(--muted); margin: 4px 0 10px; }
 .maplibregl-popup-content h3 { font: 700 14px/1.25 Archivo, system-ui, sans-serif; margin: 0 0 6px; }
 .row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 2px 0; border-bottom: 1px solid var(--rule); }
 .row span:first-child { color: var(--muted); }
@@ -54,7 +65,7 @@ dialog#about button { font: inherit; float: right; }
   .side { border: 0; padding: 8px 10px 4px; display: contents; }
   .side > .top { order: 0; padding: 8px 10px 0; }
   .mapbox { order: 1; height: 58vh; min-height: 340px; }
-  .embed .mapbox { height: 430px; min-height: 0; }
+  .embed .mapbox { height: min(860px, max(560px, 95vw)); min-height: 0; }
   /* the map's buttons go to its bottom right, clear of the title */
   .mapbox .maplibregl-ctrl-top-right { top: auto; bottom: 22px; }
   .side > .rest { order: 2; padding: 8px 10px; display: flex; flex-direction: column; }
@@ -77,6 +88,7 @@ dialog#about button { font: inherit; float: right; }
   <div class="rest">
    <h2 id="kvt">Cars at rush hour, all streets</h2>
    <ul class="key" id="kv"></ul>
+   <p class="keynote" id="keynote">Counted blocks are solid, modelled ones dashed and lighter, and blocks with no figure grey.</p>
    <div class="lay">
    <h2>Layers</h2>
    <div class="ctx">
@@ -94,14 +106,14 @@ dialog#about button { font: inherit; float: right; }
  </div>
 </div>
 <dialog id="about"><button type="button" onclick="this.parentNode.close()">Close</button><h2>About the data</h2><p>The counts cover 9,021 residential blocks: DataSF's street class 5 (residential) without a Muni line on it and not treated as a main street by the comfort map. Bus and main streets are left out of the counts, because they stay open as through routes, but the map colours them on the same scale.</p>
-<p><b>Cars at rush hour</b> are the <a href="/transportation/comfort-map/">comfort map</a>'s figures: two-way cars in the average hour of the busier of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm). A block's figure is counted by SFMTA or a resident's Telraam counter, modelled from SFCTA's SF-CHAMP travel model scaled to those counts, or carried along the street from a counted block. Only a counted block is drawn solid; every other figure is dashed and lighter. 2,309 blocks have one. Of the 1,291 over 2 cars a minute, 457 are counted and 834 are modelled or carried. In the morning peak alone, 723 blocks are over the line.</p>
+<p><b>Cars at rush hour</b> are the <a href="/transportation/comfort-map/">comfort map</a>'s figures: two-way cars in the average hour of the busier of the weekday morning peak (6 to 9 am) and evening peak (3:30 to 6:30 pm). A block's figure is counted by SFMTA or a resident's Telraam counter, modelled from SFCTA's SF-CHAMP travel model scaled to those counts, or carried along the street from a counted block. Only a counted block is drawn solid; every other figure is dashed and lighter. 2,309 blocks have one. Of the 1,262 over 2 cars a minute, 437 are counted and 825 are modelled or carried. In the morning peak alone, 744 blocks are over the line.</p>
 <p><b>Our block model</b> covers the 6,247 residential blocks with no count, no SF-CHAMP figure and no count to carry. Park, private and car-free roads (465 blocks) stay grey. We gave each one a rough daily figure from our own model, fitted to the counted blocks, and a range that held the count on about 8 in 10 counted blocks when we tested it. We scale the modelled figures down in two steps. First, so that 3 in 4 counted blocks carry at least the model's figure. Then we cut every figure by another quarter, because the quietest counted blocks still read high. On counted blocks the model didn't see, 13% carry less than the figure shown, and the typical figure is 43% of the count. They're never in the totals above. The model follows <a href="https://arxiv.org/html/2510.18548v1">Yao and Graham's method</a> for minor roads in England and Wales. It's a quantile random forest over each block's street class, lanes, one-way status and speed limit, where it sits in the street network (how many shortest trips within a mile and three miles pass along it, and how far it is to an arterial), the busiest main street nearby, the nearest counts, people and jobs within a quarter mile and two thirds of a mile (2020 Census, LEHD 2023 jobs), the travel zone's land use (MTC), Muni lines and schools nearby, fitted to 1,705 counted blocks (<a href="https://github.com/fryanpan/sf-works-site/blob/main/tools/street-safety/block-volume-model.py">the code</a>). We tested it by hiding one neighborhood's counts at a time and predicting them from the rest. On counted residential blocks it explains 35% of the variation in log traffic, where the street class's median alone explains none, and the typical miss is 46% (554 cars a day). It's weakest at the ends: it puts the quietest blocks too high and the busiest too low. SFMTA counted many streets because residents asked for calming, so counted blocks lean busy and the quietest grey blocks probably read high too. A dashed block's colour is a guess; its range on tap says how rough.</p>
 <p><b>Main and bus streets</b> (5,974 blocks) are solid where SFMTA counted them (629 blocks) and dashed where the figure is the <a href="/transportation/comfort-map/about">comfort map</a>'s SFCTA SF-CHAMP model scaled to SFMTA's counts, or carried along the street from a count (4,289); the 1,056 with neither are grey.</p>
-<p><b>Counted blocks</b>, 1,705 of them on every kind of street, are drawn solid: 1,617 from SFMTA's <a href="https://www.sfmta.com/TrafficCounts">traffic counts</a> (2014 to 2023), 49 from its <a href="https://www.sfmta.com/project-updates/2023-slow-streets-evaluation-report">2023 Slow Streets evaluation</a> and 39 from residents' <a href="https://telraam.net">Telraam</a> counters. Main streets carry far more than side streets, so the scale has a top class of 10 or more cars a minute. 1,016 counted blocks are over 2 cars a minute.</p>
-<p>215 of the busy blocks have a speed hump request. Compared like for like (counted against counted, modelled against modelled), quieter blocks have requests about as often. SFMTA counted many streets because residents applied, so the data can't say whether busy streets draw more requests.</p>
-<p><b>Speed hump requests</b> are SFMTA's resident applications in <a href="https://data.sfgov.org/d/abhw-ffzx">DataSF's mid-block traffic calming list</a>, as of 2026-11-30. Built means the devices are in. Accepted means the request passed SFMTA's screening and waits for design or construction. Not yet reviewed means SFMTA hasn't measured the street. Requests SFMTA turned down aren't in the data, so the map can't show them. SFMTA stopped taking new applications in July 2025.</p>
-<p><b>People hurt</b> are everyone in a police crash report from 2021 to 2026-10-31, from <a href="https://data.sfgov.org/d/nwes-mmgh">DataSF nwes-mmgh</a>. A person counts toward a block mid-block when they were hurt within 60 feet of it, nearer it than any other block, and more than 30 feet from either end. Most reports are placed at an intersection, so a person hurt within 30 feet of a corner counts toward every block meeting there. 221 busy blocks had someone hurt mid-block since 2021, and 954 counting corners.</p>
-<h2>Updates</h2><p>This draft is a snapshot: its data was last updated 2026-11-30. We rebuild it by hand when the comfort map is rebuilt; it isn't on a regular refresh yet.</p></dialog>
+<p><b>Counted blocks</b>, 1,705 of them on every kind of street, are drawn solid: 1,617 from SFMTA's <a href="https://www.sfmta.com/TrafficCounts">traffic counts</a> (2014 to 2023), 49 from its <a href="https://www.sfmta.com/project-updates/2023-slow-streets-evaluation-report">2023 Slow Streets evaluation</a> and 39 from residents' <a href="https://telraam.net">Telraam</a> counters. Main streets carry far more than side streets, so the scale has a top class of 10 or more cars a minute. 999 counted blocks are over 2 cars a minute.</p>
+<p>207 of the busy blocks have a speed hump request. Compared like for like (counted against counted, modelled against modelled), quieter blocks have requests about as often. SFMTA counted many streets because residents applied, so the data can't say whether busy streets draw more requests.</p>
+<p><b>Speed hump requests</b> are SFMTA's resident applications in <a href="https://data.sfgov.org/d/abhw-ffzx">DataSF's mid-block traffic calming list</a>, as of 2026-12-07. Built means the devices are in. Accepted means the request passed SFMTA's screening and waits for design or construction. Not yet reviewed means SFMTA hasn't measured the street. Requests SFMTA turned down aren't in the data, so the map can't show them. SFMTA stopped taking new applications in July 2025.</p>
+<p><b>People hurt</b> are everyone in a police crash report from 2021 to 2026-10-31, from <a href="https://data.sfgov.org/d/nwes-mmgh">DataSF nwes-mmgh</a>. A person counts toward a block mid-block when they were hurt within 60 feet of it, nearer it than any other block, and more than 30 feet from either end. Most reports are placed at an intersection, so a person hurt within 30 feet of a corner counts toward every block meeting there. 222 busy blocks had someone hurt mid-block since 2021, and 946 counting corners.</p>
+<h2>Updates</h2><p>This draft is a snapshot: its data was last updated 2026-12-07. We rebuild it by hand when the comfort map is rebuilt; it isn't on a regular refresh yet.</p></dialog>
 <script>
 var D = null;   // the embed carries its data inline (board frames can't fetch); the site page fetches data.json
 function start() {
@@ -133,8 +145,10 @@ function start() {
   }
   // END blockStyle
   var ST = D.p.map(function (p) { return blockStyle(p, embed); });
-  var cnt = [0, 0, 0, 0, 0], nofig = 0, bus = 0, ours = 0;
-  ST.forEach(function (t) { if (t.k >= 0 && t.m) ours++; else if (t.k >= 0) cnt[t.k]++; else if (t.k === -1) nofig++; else if (t.k === -2) bus++; });
+  // A key row counts every block drawn in its colour, counted or modelled, but not our block model's (p[2] 4), which
+  // is never in the totals, so the rows over 2 a minute add up to the headline.
+  var cnt = [0, 0, 0, 0, 0], bus = 0;
+  ST.forEach(function (t, i) { if (t.k >= 0 && D.p[i][2] !== 4) cnt[t.k]++; else if (t.k === -2) bus++; });
   if (embed) $("#kvt").textContent = "Cars at rush hour, residential streets";
   var mon = function (d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); };
   // One sourced line; the per-source split is in About.
@@ -143,8 +157,8 @@ function start() {
     $("#fig").textContent = n0(D.fig.over) + " residential blocks";
     $("#figt").textContent = " over 2 cars a minute";
     $("#kv").innerHTML = VC.map(function (col, i) { return '<li><i class="sw" style="background:' + col + '"></i>' + VL[i] + '<span class="n">' + n0(cnt[i]) + "</span></li>"; }).join("") +
-      '<li><i class="sw dash"></i>Modelled, not counted<span class="n">' + n0(ours) + "</span></li>" +
-      (nofig ? '<li><i class="sw" style="background:' + GREY + '"></i>Not measured<span class="n">' + n0(nofig) + "</span></li>" : "") +
+      // No key rows for modelled or unmeasured blocks (Bryan, 2026-12-09: "Estimated" in titles only, no labels on
+      // keys or panels); the note under the key and About say what solid, dashed and grey mean.
       (bus ? '<li><i class="sw" style="background:' + GREY + '"></i>Bus or main street<span class="n">' + n0(bus) + "</span></li>" : "");
   }
   function legendReq() {

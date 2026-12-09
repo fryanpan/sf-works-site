@@ -29,9 +29,10 @@ assert.match(html, /parent\.postMessage\(\{ type: "sfworks:height", block: [^}]*
 // The doc embed's map is tall enough to read: 860px from 761px wide up (the app's height), 560px at a phone's width.
 {
   const emb = fs.readFileSync(path.join(path.dirname(DIR), "embeds", "side-street-traffic.html"), "utf8");
-  const wide = emb.match(/\.embed \.app \{ height: (\d+)px/);
+  // the map's box (.mapbox) carries the height in both layouts, as side-street-traffic.py writes it
+  const wide = emb.match(/@media \(min-width: 761px\)[\s\S]*?\.embed \.mapbox \{ height: (\d+)px/);
   assert.ok(wide && +wide[1] >= 700, `the embed's map is under 700px tall on a wide screen (${wide && wide[1]})`);
-  const narrow = emb.match(/@media \(max-width: 760px\)[\s\S]*?\.embed #map \{ height: (\d+)px/);
+  const narrow = emb.match(/@media \(max-width: 760px\)[\s\S]*?\.embed \.mapbox \{ height: (?:min\(\d+px, max\()?(\d+)px/);
   assert.ok(narrow && +narrow[1] >= 560, `the embed's map is under 560px tall at a phone's width (${narrow && narrow[1]})`);
 }
 
@@ -83,3 +84,14 @@ D.p.forEach((p, i) => {
 });
 assert.ok(D.p.some((p) => typeof p[8] !== "number" && p[2] === 1 && blockStyle(p, false).m === 1), "no residential SF-CHAMP block drawn dashed");
 console.log(`side-street traffic: all ${dashed} coloured blocks without a count are dashed`);
+
+// 5. With no "modelled" key row (t-MJmuAY2PyrVJ, 2026-12-09), a colour's row counts every block drawn in it except our
+// block model's (p[2] 4, never in the totals), so in the embed's residential view the rows over 2 a minute add up to
+// the headline's blocks over 2 a minute.
+{
+  assert.ok(html.includes("if (t.k >= 0 && D.p[i][2] !== 4) cnt[t.k]++;"), "the key rows don't count modelled blocks with their colour");
+  const cnt = [0, 0, 0, 0, 0];
+  D.p.forEach((p, i) => { const t = blockStyle(p, true); if (t.k >= 0 && p[2] !== 4) cnt[t.k]++; });
+  assert.equal(cnt[2] + cnt[3] + cnt[4], D.fig.over, `the key rows over 2 a minute (${cnt.slice(2)}) don't add up to the headline's ${D.fig.over}`);
+  console.log(`side-street traffic: key rows over 2 a minute add up to the headline's ${D.fig.over}`);
+}

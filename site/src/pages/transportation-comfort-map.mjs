@@ -1,6 +1,6 @@
-// Biking Comfort Map: every block coloured by the share of people comfortable riding it, with context layers and a
-// panel of every input and its source. Blocks only, biking only (Bryan, 2026-12-08, docs/decisions/street-safety.md
-// "Drop intersection comfort scores; intersections add wait time only").
+// Walking and Biking Comfort Map: every block coloured by the share of people comfortable riding it, every corner by
+// its walking grade, A (calmest) to F, with context layers and a panel of every input and its source. The walking grade
+// is a display layer only: the convenience map counts walking by time (Bryan, 2026-12-08).
 //
 // Bryan, 2026-12-03: "release ... both the comfort score map and also ... the safety and convenience map as drafts
 // onto the public site? I think they're good enough to go out." The map and its data are written by
@@ -19,7 +19,7 @@ import { SEQ_KEY_HEAD } from "../seq-key.mjs";
 
 export const path = "/transportation/comfort-map";
 export const file = "transportation/comfort-map/index.html";
-export const listing = { draft: true, listed: true, title: "Biking Comfort Map", line: "How comfortable each block is to ride a bike on, and why.", parent: "section", order: 5, crumb: "Comfort Map" };
+export const listing = { draft: true, listed: true, title: "Walking and Biking Comfort Map", line: "How comfortable each block is to ride and each corner is to cross on foot, and why.", parent: "section", order: 5, crumb: "Comfort Map" };
 
 const META = readJSON("comfort-map", "meta.json");
 // The date the lists show beside this page, the one its "Data updated" line gives: the newest of the comfort inputs'
@@ -31,8 +31,9 @@ export function render() {
     // the comfort scale is the site's sequential key with its slider (src/seq-key.mjs)
     fill: { __SEQ_KEY__: SEQ_KEY_HEAD },
     edits: [
-      ["<title>Biking Comfort Review Map</title>", `<title>${draftTitle("Biking Comfort Map")} — SF Works</title>`],
-      ["<h1>Biking Comfort Review Map</h1>", `<h1>Biking Comfort Map ${EARLY_PREVIEW}</h1>`],
+      ["<title>Walking and Biking Comfort Review Map</title>", `<title>${draftTitle("Walking and Biking Comfort Map")} — SF Works</title>`],
+      // the map names the mode it shows (keys() sets mt-mode); it opens on biking
+      ["<h1>Walking and Biking Comfort Review Map</h1>", `<h1><span id="mt-mode">Biking</span> Comfort Map ${EARLY_PREVIEW}</h1>`],
       ['". Private review page."', '"."'],
       // The About dialog's link goes to the About page instead, in a new tab when the map is framed in another page.
       ['<a href="#about" id="about-open">About this data</a>', '<a href="about/" id="about-open">About the data</a>'],

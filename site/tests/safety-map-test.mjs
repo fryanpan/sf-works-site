@@ -1363,7 +1363,7 @@ test("a Muni story fills its figures from its own data and checks each step's st
   assert.match(a.dates[0], /^\d{4}-\d{2}-\d{2}$/);
 });
 
-// The comfort story (content/transportation/comfort-map/story.md) frames the Biking Comfort Map, whose
+// The comfort story (content/transportation/comfort-map/story.md) frames the Walking and Biking Comfort Map, whose
 // page takes each step's state in its story mode (tools/travel/comfort-map.html, the story mode section).
 const storyMod = await import(path.join(ROOT, "site/src/safety-map/story.mjs"));
 const comfortStory = await import(path.join(ROOT, "site/src/comfort-map/story.mjs"));
@@ -1376,8 +1376,8 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.ok(!text.includes("<iframe"));
   assert.ok(text.includes('data-comfort="/transportation/comfort-map/?story"'));
   assert.ok(!/\{\{/.test(text), "every {{ map.<key> }} is filled");
-  // Every key a step sets is one the map's story mode reads, and every value is one it accepts. mode, lay and corner
-  // are read and ignored: the map is biking streets only (Bryan, 2026-12-08).
+  // Every key a step sets is one the map's story mode reads, and every value is one it accepts. lay is read and
+  // ignored: walking draws corners and biking blocks (Bryan, 2026-12-08).
   const page = fs.readFileSync(path.join(ROOT, "site/data/comfort-map/page.html"), "utf8");
   assert.equal(page, fs.readFileSync(path.join(ROOT, "tools/travel/comfort-map.html"), "utf8"), "page.html is the template, as comfort-map.py --site copies it");
   for (const t of ["sfworks:comfort-state", "sfworks:comfort-ready", "sfworks:comfort-idle"]) assert.ok(page.includes(t), `the map's story mode handles ${t}`);
@@ -1402,7 +1402,8 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.equal(F.ok_pct, 70);
   // The intro sits outside the story block, where figures aren't filled, so it types the line and this holds it to OK.
   assert.ok(md.includes(`at least ${comfortStory.OK / 10}% of people`) && !/three in four|75%/.test(md));
-  assert.ok([...page.matchAll(/(walk|bike): \{ BREAKS: \[([^\]]*)\]/g)].every((m) => m[2].split(",").map(Number).includes(comfortStory.OK)), "both modes' classes have an edge at the story's line");
+  // biking's classes have an edge at the story's line; walking is graded A to F and has no percent line
+  assert.ok(page.match(/bike: \{ BREAKS: \[([^\]]*)\]/)[1].split(",").map(Number).includes(comfortStory.OK), "biking's classes have an edge at the story's line");
   // Bryan's script for Part 1 (2026-12-07), word for word, each with the view its brackets name; the District 3 step
   // and the 17th St steps keeping the 70% filter came with the Advanced filter for named streets.
   const steps = storyMod.parseSteps(block, "story.md");
@@ -1423,8 +1424,16 @@ test("a comfort story frames the comfort map, with steps its story mode reads an
   assert.ok(said[5].includes("more than 70% of people might be comfortable biking, we\u2019re left with a few car-free streets like JFK"));
   // Steps 6 and 7 share one view, and it is 17th Street's separated stretch.
   assert.deepEqual(steps[6].state.camera, steps[7].state.camera);
-  // Blocks only (Bryan, 2026-12-08): the story's figures carry no corner or walking counts.
-  assert.ok(!Object.keys(F).some((k) => /walk|signal|corner/.test(k)), `no corner or walking figures (${Object.keys(F).join(", ")})`);
+  // Part 1's comfort story opens on "Our Walking Comfort Score", a walking step, so the map draws the graded
+  // intersections there (Bryan, 2026-12-08, thread ze19bkdzlp5e: it showed the bike map), and the map honours mode.
+  const p1 = fs.readFileSync(path.join(ROOT, "site/content/transportation/safer-streets-whitepaper/part-1/comfort.mdx"), "utf8");
+  const p1steps = storyMod.parseSteps(p1.slice(p1.indexOf("<MapStory"), p1.indexOf("</MapStory>")), "comfort.mdx");
+  const wcs = p1steps.find((x) => /Our Walking Comfort Score/.test(x.md));
+  assert.ok(wcs && wcs.state.mode === "walk", "Part 1's Our Walking Comfort Score step is a walking step");
+  assert.match(page, /function drawn\(\) \{ return mode === "walk" \? "corners" : "streets"; \}/, "walking draws the corners");
+  assert.match(page, /setMode\(st\.mode === "walk" \? "walk" : "bike"\)/, "a step's mode is applied");
+  // No percent figure for walking (Bryan, 2026-12-08): the story's figures carry no walking or corner share.
+  assert.ok(!Object.keys(F).some((k) => /walk|signal|corner/.test(k)), `no walking or corner percent figures (${Object.keys(F).join(", ")})`);
   // A comfort-only page carries its own glue and Scrollama, not the Street Safety map's data or component.
   const a = storyMod.storyAssets(["comfort"]);
   assert.ok(a.scripts.includes('.sm-story[data-story="comfort"]') && a.scripts.includes("scrollama"));

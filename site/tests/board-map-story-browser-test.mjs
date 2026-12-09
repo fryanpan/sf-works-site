@@ -101,13 +101,12 @@ const check = (ok, msg) => {
   if (!ok) failures.push(msg);
 };
 
-// The layers a step's state must draw: traffic in place of the scores, or the biking blocks, and the HIN when it is
-// asked for. The map is biking streets only (Bryan, 2026-12-08: blocks only, intersections add wait time, walking
-// counts by time), so a step written for walking or for corners (mode, lay, corner) draws the biking blocks.
+// The layers a step's state must draw: traffic in place of the scores, or the mode's marks (walking draws the corners
+// alone and biking the blocks alone, the map's drawn(); Bryan, 2026-12-08), and the HIN when it is asked for.
 function expected(st) {
   const want = [];
   if (st.top === "traffic" || (st.ctx || []).includes("vph")) want.push("vph");
-  else want.push("bike");
+  else want.push(st.mode === "walk" ? "corners" : "bike");
   if ((st.ctx || []).includes("hin")) want.push("hin");
   return want;
 }
@@ -166,6 +165,17 @@ try {
       check(at.text === plain(steps[i].md), `${w}: step ${n} shows its words: "${at.text.slice(0, 50)}..."`);
       check(at.box.top >= at.view.top - 1 && at.box.bottom <= at.view.bottom + 1 && at.box.left >= 0 && at.box.right <= at.vw, `${w}: step ${n}'s text box is whole on screen`);
       check(want.every((id) => got[id] > 0), `${w}: step ${n}: the map draws ${want.join(", ")} (${JSON.stringify(got)})`);
+      // A walking step (the story's opening "Intro to Walking Comfort Map", like Part 1's "Our Walking Comfort Score")
+      // draws the graded intersections and no biking blocks, and its key reads grades A to F with no % (Bryan,
+      // 2026-12-08, thread ze19bkdzlp5e: that step showed the bike map).
+      if (steps[i].state.mode === "walk" && !want.includes("vph")) {
+        const k = await frame().evaluate(() => {
+          const map = document.getElementById("map").sfGL;
+          return { key: (document.getElementById("skey") || {}).textContent || "", bike: map.getLayoutProperty("bike", "visibility") };
+        });
+        check(/Walking: grade A \(calmest\) to F/.test(k.key) && !/%/.test(k.key) && k.bike === "none",
+          `${w}: step ${n}: walking corners graded A to F, no biking blocks, no % in the key (${JSON.stringify(k).slice(0, 120)})`);
+      }
       check(Math.abs(at.graphic.top - at.view.top) <= 2 && Math.abs(at.graphic.bottom - at.view.bottom) <= 2, `${w}: step ${n}: the map is pinned and fills the column`);
       check(at.scrollWidth <= at.vw, `${w}: step ${n}: nothing is wider than the screen`);
       // Steps naming streets (Bryan, 2026-12-07, on 17th St: "Leave the quality filter the same when we transition ...
@@ -175,11 +185,11 @@ try {
         const v = await frame().evaluate(() => {
           const map = document.getElementById("map").sfGL, vs = window.comfortMap.getViewState();
           const bike = map.queryRenderedFeatures({ layers: ["bike"] }), names = new Set(bike.map((f) => f.properties.nm));
-          return { min: vs.min, t: vs.t, streets: vs.streets || [], bike: bike.length, names: names.size, corners: !!map.getLayer("corners") };
+          return { min: vs.min, t: vs.t, streets: vs.streets || [], bike: bike.length, names: names.size, corners: map.getLayoutProperty("corners", "visibility") !== "none" };
         });
         const want = steps[i].state;
         const same = (want.min || 0) === v.min && JSON.stringify(want.streets.map((x) => x.toUpperCase())) === JSON.stringify(v.streets);
-        check(same && v.bike > 0 && v.names === 1 && !v.corners, `${w}: step ${n}: the map keeps the step's comfort filter (${v.min}%), draws only ${want.streets.join(", ")} and no corners (${JSON.stringify(v)})`);
+        check(same && v.bike > 0 && v.names === 1 && !v.corners, `${w}: step ${n}: the map keeps the step's comfort filter (${v.min}%), draws only ${want.streets.join(", ")} and no corners on the biking map (${JSON.stringify(v)})`);
       }
       // A district step frames the whole district, clear of the words, with its outline drawn (Bryan, 2026-12-07:
       // "I want D3 to fit on screen with a boundary").
@@ -338,9 +348,9 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const base = `http://127.0.0.1:${server.address().port}${comfort.path}/`;
-  // an old link's mode= and lay= open the biking streets view and drop out of the URL it reads back as
+  // an old link's lay= drops out of the URL it reads back as
   const LINK = "t=pm&d=3&min=70&ctx=hin,fac&z=14.20&lat=37.79000&lng=-122.41000";
-  await page.goto(base + "?mode=walk&lay=both&" + LINK, { waitUntil: "load" });
+  await page.goto(base + "?lay=both&" + LINK, { waitUntil: "load" });
   const ready = await page.waitForFunction(() => window.__ready === 2, null, { timeout: 90000 }).then(() => true, () => false);
   check(ready, "full map: loads from a link with a view in it");
   if (ready) {

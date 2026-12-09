@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A citywide map of the biking comfort score: every block coloured by its share comfortable to ride, context layers (injuries to people biking, High Injury Network, peak traffic, speed, bike facilities, signals) and a click panel with every input and its source, plus Mapillary imagery. Writes scratch/embeds/comfort-map/ for review, or with --site the draft page's files in site/data/comfort-map/.
+"""A citywide map of walking and biking comfort: every block coloured by its biking share comfortable or its walking grade (A to F), every corner by its walking grade, context layers (injuries, High Injury Network, peak traffic, speed, bike facilities, signals) and a click panel with every input and its source, plus Mapillary imagery. Writes scratch/embeds/comfort-map/ for review, or with --site the draft page's files in site/data/comfort-map/.
 
     SF_WORKS_SCRATCH=<path to sf-works>/scratch \
       ~/.venvs/sf-works-geo/bin/python tools/travel/comfort-map.py            # data files + index.html
@@ -11,24 +11,32 @@ site/src/pages/transportation-comfort-map.mjs publishes at /transportation/comfo
 out this docstring and the branch name, keeping only the commit; carry_photos() reads the photos the last site build
 wrote there, so a run without a Mapillary token keeps them.
 
-Blocks only (Bryan, 2026-12-08, docs/decisions/street-safety.md "Drop intersection comfort scores; intersections add
-wait time only"): the comfort model scores blocks, and a corner adds waiting time on the Convenience map, never a
-comfort share. Walking counts by time only, with no block comfort score, so this map is biking only. It writes no
-corner file, no walking score and no walking panel rows, and a run removes a corners.json an older run left.
+Bryan, 2026-12-08: "Do what we were doing yesterday, but don't bother using a block model": walking comfort is shown
+at corners only, as the HCM 2010 pedestrian Level of Service letter grade from A (calmest) to F (lib/walk_comfort.py
+GRADES), never as a percent; biking keeps its share comfortable on blocks,
+and corners have no biking score.
+This map is the only reader of lib/walk_comfort.py: the Convenience map counts walks by time and corners by their
+waits.
 
 Every input is another step's output; this step fetches nothing. It reads lib/comfort.py the way
-tools/travel/residents-travel.py does, so when a branch changes the score, rerunning this script redraws the map from
-the new code with no change here:
+tools/travel/residents-travel.py does, so when a branch changes the score (a signal model, a routing fix, new walking
+inputs), rerunning this script redraws the map from the new code with no change here:
 
   blocks    comfort.load(): bike_parts(i) per block of Street Roles' streets.json, each direction part's share by
             comfort.direction_share(), held to comfort.CAR_FREE_BIKE_SHARE (81%). Biking is drawn per direction where
             the block's directions take different types (a lane one way only): the bikeway data gives row miles per
-            direction of travel but not which side, so the panel says "one direction" and "the other". Stairways and
-            paths nobody rides have no score.
+            direction of travel but not which side, so the panel says "one direction" and "the other". Blocks have no
+            walking grade (Bryan, 2026-12-08: "Don't need blocks. Just corners is fine").
+  corners   walking only: walk_comfort.corner_grades(), the worst crossing a walk is charged at the corner going the
+            easier way round, each street crossed graded by WalkCorners.crossing() (Jensen 2012 at an uncontrolled
+            corner or a stopped side street, the HCM signal score at a signal, the better of the two at an all-way
+            stop). The panel lists every street crossed from every arriving street with its grade and inputs, and says
+            whether walks are charged that crossing. A corner with no grade carries a reason code
+            (walk_comfort.walk_why()), shown as one line in its panel; meta.json counts them, on arterials too.
   context   injuries: site/data/street-safety/map.json people (severe and fatal 2022 to 2024, and every death it draws
             from 2025 on, with points) and data/extract/street-safety/light-injuries.json (every other injured person),
             DataSF nwes-mmgh and the dau3-4s8f fatality log, from FROM_DATE to the newest report, the Street Safety
-            map's own reads (merge_injuries()). The page shows the people biking. HIN: data/extract/access/hin-2024.json.
+            map's own reads (merge_injuries()). HIN: data/extract/access/hin-2024.json.
             Peak traffic and speed: the figures the score itself used (ComfortNetwork.mot(), speed_kmh()). Bike
             facilities and Slow Streets: site/data/bike-history/components.json, as comfort.py reads it. Signals:
             calm-inputs.json signal_nodes (DataSF ybh5-27n2), the set comfort.py treats as signals. Bike Comfort Index:
@@ -36,10 +44,10 @@ the new code with no change here:
             directions, the read the Street Safety map uses.
   time of day  lib/traffic_periods.py: seven periods (weekday AM peak, midday, PM peak, evening, night; weekend daytime and
             night), each a factor on every block's peak-hour volume and speed from SF-CHAMP's weekday period shares and the
-            Telraam counters' hourly shape (its docstring has the rules). Every figure in blocks.json and the panel tiles
-            is for the default period (TP.DEFAULT, weekday AM peak); periods/<id>.json holds each period's block biking
-            shares, traffic and speed, which the page fetches when its period control changes. The block panel's "Time
-            of day" row names the shape's source (a counter, an SF-CHAMP link or the class median).
+            Telraam counters' hourly shape (its docstring has the rules). Every figure in blocks.json, corners.json and the
+            panel tiles is for the default period (TP.DEFAULT, weekday AM peak); periods/<id>.json holds each period's
+            block and corner scores, traffic and speed, which the page fetches when its period control changes. The
+            block panel's "Time of day" row names the shape's source (a counter, an SF-CHAMP link or the class median).
   districts site/data/supervisor-districts.json (pipeline/sources/supervisor-districts.py: DataSF cqbw-m5m3, the
             2022 redistricting, already simplified to about 30 ft), copied to districts.json with only the district
             number and its rings, for the page's district focus.
@@ -47,21 +55,24 @@ the new code with no change here:
 Mapillary: the Graph API answers browsers only from Mapillary's own domains for the client token on hand (mapillary_tools'
 token, from ~/.config/mapillary/configs/MLY_<id>_<secret>, or MAPILLARY_TOKEN), so the page can't ask it. Instead this
 step reads Mapillary's public coverage tiles (mly1_public, zoom 14, the layer scripts/mapillary-coverage.py in sf-works
-reads; CORS-free server side) and keeps, for points every MLY_STEP_FT along each block, up to three images within
-MLY_NEAR_FT, newest first and one per sequence, else the nearest within MLY_FAR_FT. The page shows the first in
-Mapillary's own embed viewer (mapillary.com/embed) and the others as buttons. The token is used here only, is never
-printed and is written nowhere; the tiles are cached in scratch/runs/mapillary-coverage/tiles for MLY_MAX_AGE_D days.
-With no token, the photos the last build wrote are carried over unchanged (carry_photos()) and nothing is fetched.
---no-mapillary skips it, and the page then links to Mapillary's viewer at the spot.
+reads; CORS-free server side) and keeps, for each corner and for points every MLY_STEP_FT along each block, up to three
+images within MLY_NEAR_FT, newest first and one per sequence, else the nearest within MLY_FAR_FT. The page shows the
+first in Mapillary's own embed viewer (mapillary.com/embed) and the others as buttons. The token is used here only, is
+never printed and is written nowhere; the tiles are cached in scratch/runs/mapillary-coverage/tiles for MLY_MAX_AGE_D
+days. With no token, the photos the last build wrote are carried over unchanged (carry_photos()) and nothing is
+fetched. --no-mapillary skips it, and the page then links to Mapillary's viewer at the spot.
 
-Checks (a failure exits 1 and leaves the old files): every ridden block's direction fractions sum to 1; the bike share
-is in 0..1 and no biking share, in any period, is above comfort.CAR_FREE_BIKE_SHARE; at least 10,000 blocks ridden; no
-corner scores and no walking scores anywhere in the files; the injury count within 2% of the sources' own totals for
-the same dates; HIN lines non-empty. Idempotent: no run date is written, floats are rounded and keys sorted.
+Checks (a failure exits 1 and leaves the old files): every corner has a walking grade 0 (A) to 5 (F) or none, in
+every period, no block has a walking score and no corner a biking score (walk_grade_checks()); every ridden block's direction
+fractions sum to 1; the bike share is in 0..1 and no biking share, in any period, is above
+comfort.CAR_FREE_BIKE_SHARE; at least 1,000 corners graded for walking; the injury count
+within 2% of the sources' own totals for the same dates; HIN lines non-empty. Idempotent: no run date is written,
+floats are rounded and keys sorted.
 """
 import pathlib, sys  # noqa: E401  (the repo root is the nearest folder above that holds lib/paths.py)
 sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents if (p / "lib" / "paths.py").is_file())))
 from lib import paths  # noqa: E402
+from lib import walk_comfort as WC  # noqa: E402  (the walking grades: this map is its only reader)
 import argparse
 import datetime as dt
 import collections
@@ -157,6 +168,8 @@ def enc_points(pts):
 
 
 MLY_Z, MLY_STEP_FT, MLY_NEAR_FT, MLY_FAR_FT, MLY_MAX_AGE_D = 14, 250, 100, 250, 7
+MLY_CORNER_MIN_FT = 15  # a flat photo nearer the corner than this stands in the intersection and shows past it
+MLY_CORNER_DEG = 45     # a corner photo faces the corner when the camera-to-corner bearing is this close to its heading
 MLY_BLOCK_DEG = 30      # a block photo faces along the street when its heading is this close to the street, either way
 MLY_BLOCK_PERP_FT = 40  # a block photo is taken on the block: this near its line ...
 MLY_BLOCK_END_FT = 30   # ... and this far from either end (less on a short block)
@@ -191,12 +204,13 @@ def angdiff(a, b):
 
 def mapillary_near(targets, meta):
     """For each (lon, lat) target, up to three images [[id, captured day "YYYY-MM-DD", is_pano 0/1, feet, lon 1e-5,
-    lat 1e-5, heading degrees, faces 0/1], ...], the ones that show the target first. meta per target: ("b", street
-    bearing, feet along the block, block length) for a point on a block. A block photo faces the spot when it was taken
-    on the block (within MLY_BLOCK_PERP_FT of its line, MLY_BLOCK_END_FT from the ends) heading within MLY_BLOCK_DEG of
-    the street either way; a 360 image faces every way. Facing photos within MLY_NEAR_FT come first, newest first, then
-    the rest by distance, one per sequence; with none near, the nearest within MLY_FAR_FT. Headings are the tiles'
-    compass_angle."""
+    lat 1e-5, heading degrees], ...], the ones that show the target first. meta per target: ("c",) for a corner, or
+    ("b", street bearing, feet along the block, block length) for a point on a block. A corner photo faces the corner
+    when the bearing from camera to corner is within MLY_CORNER_DEG of its heading; a block photo is one taken on the
+    block (within MLY_BLOCK_PERP_FT of its line, MLY_BLOCK_END_FT from the ends) heading within MLY_BLOCK_DEG of the
+    street either way. A 360 image faces every way; a flat one nearer a corner than MLY_CORNER_MIN_FT does not count. Facing photos within MLY_NEAR_FT come first, newest first, then the
+    rest by distance, one per sequence; with none near, the nearest within MLY_FAR_FT. Headings are the tiles'
+    compass_angle; corner picks then take Mapillary's computed_compass_angle (mly_computed_angles())."""
     tok = mapillary_token()
     if not tok:   # before the imports, so a machine without the Mapillary packages carries the last photos
         return None
@@ -214,8 +228,12 @@ def mapillary_near(targets, meta):
 
     def judge(h, dft, cx, cy, heading, pano):
         """(eligible, facing) of a photo at camera feet (cx, cy) for target h."""
+        m = meta[h]
         dx, dy = T[h][0] - cx, T[h][1] - cy
-        _, th, along, L = meta[h]
+        if m[0] == "c":
+            to = math.degrees(math.atan2(dx, dy)) % 360
+            return True, bool(pano) or (dft >= MLY_CORNER_MIN_FT and angdiff(to, heading) <= MLY_CORNER_DEG)
+        _, th, along, L = m
         ux, uy = math.sin(math.radians(th)), math.cos(math.radians(th))
         a = along + (-dx * ux - dy * uy)          # the camera's feet along the block
         perp = abs(-dx * uy + dy * ux)
@@ -290,6 +308,36 @@ def mapillary_near(targets, meta):
     return out
 
 
+ANGLES = None   # the cache file, set in mly_computed_angles()
+
+
+def mly_computed_angles(ids):
+    """{image id: computed_compass_angle} from Mapillary's Graph API, 50 ids a request, cached in
+    scratch/runs/mapillary-coverage/angles.json. The token goes in the Authorization header and is never printed."""
+    import urllib.request
+    import urllib.parse
+    path = SCR / "runs" / "mapillary-coverage" / "angles.json"
+    have = read(path) if path.exists() else {}
+    want = sorted(set(ids) - set(have))
+    tok = mapillary_token()
+    for k in range(0, len(want), 50):
+        url = "https://graph.mapillary.com/images?" + urllib.parse.urlencode(
+            {"image_ids": ",".join(want[k:k + 50]), "fields": "id,computed_compass_angle,compass_angle"})
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": "OAuth " + tok}), timeout=120) as r:
+                for d in json.loads(r.read()).get("data", []):
+                    a = d.get("computed_compass_angle")
+                    have[str(d["id"])] = round(float(a if a is not None else d.get("compass_angle") or 0.0), 1)
+        except OSError as e:
+            print("mapillary angles batch %d not read (%s); using compass_angle" % (k // 50, type(e).__name__), file=sys.stderr)
+            break
+        if k % 2000 == 0 and k:
+            path.write_text(json.dumps(have, sort_keys=True))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(have, sort_keys=True))
+    return have
+
+
 def samples_along(run, step_ft):
     """([(lon, lat, street bearing degrees from north, feet along)] every step_ft along a block, at least its
     midpoint; block length in feet). run is integer 1e-5 degrees."""
@@ -314,18 +362,26 @@ def samples_along(run, step_ft):
 
 def carry_photos():
     """With no Mapillary token, the photos the last build wrote ({block index: [[lon 1e-5, lat 1e-5, images], ...]},
-    read from OUT's tiles), so a rebuild without the token keeps them rather than dropping them: a failed re-read keeps
-    the last good copy. Nothing is fetched. Block indexes are Street Roles' streets.json's, which a score change leaves
-    alone. None when there is no earlier build."""
-    mly_b = {}
-    for f in sorted((OUT / "tiles").glob("*.json")):
-        for k, v in read(f).get("b", {}).items():
+    {corner node: images}, read from OUT's tiles), so a rebuild without the token keeps them rather than dropping
+    them: a failed re-read keeps the last good copy. Nothing is fetched. Block indexes and corner nodes are Street
+    Roles' streets.json's, which a score change leaves alone. None when there is no earlier build."""
+    files = sorted((OUT / "tiles").glob("*.json"))
+    if not files:
+        return None
+    mly_b, mly_c = {}, {}
+    for f in files:
+        t = read(f)
+        for k, v in t.get("b", {}).items():
             if v.get("m") is not None:
                 mly_b[int(k)] = v["m"]
-    if not mly_b:
+        for k, v in t.get("c", {}).items():
+            if v.get("m") is not None:
+                mly_c[int(k)] = v["m"]
+    if not mly_b and not mly_c:
         return None
-    print("mapillary: no token; photos carried over from the last build (%d blocks, none fetched)" % len(mly_b), file=sys.stderr)
-    return mly_b
+    print("mapillary: no token; photos carried over from the last build (%d blocks, %d corners, none fetched)"
+          % (len(mly_b), len(mly_c)), file=sys.stderr)
+    return mly_b, mly_c
 
 
 def mapillary_token():
@@ -364,6 +420,17 @@ def compact(rows):
 OWN_SRC = "Traffic layer"
 
 
+WHY = ["stop", "no_traffic", "all_way", "signal_paths", "go_round", "paths"]
+WHY_TEXT = {
+    "stop": "No grade: a stop sign faces the street crossed",
+    "no_traffic": "No grade: no street with traffic is crossed here",
+    "all_way": "No grade: an all-way stop with no traffic figure to grade",
+    "signal_paths": "No grade: only stairways or paths are crossed at this signal",
+    "go_round": "No grade: a walker can always go round the corner the other way, across streets with no grade",
+    "paths": "No grade: only stairways or paths meet here",
+}
+
+
 def tod_shape(tp, i, B):
     """(value, source) for block i's time-of-day shape, for its panel."""
     k, src = tp["shaped_by"][i], tp["src"][i]
@@ -392,9 +459,9 @@ def title_case(s):
     return " ".join(w[:1] + w[1:].lower() if not w[:1].isdigit() else w.lstrip("0").lower() for w in (s or "").split())
 
 
-def period_scores(comfort, net):
-    """One time of day's figures: each block's biking share per direction part, traffic and speed, by the rules build()
-    uses for the default view."""
+def period_scores(comfort, net, legs_at, bear, corner_nodes):
+    """One time of day's figures: each block's biking share per direction part, traffic and speed, and each corner's
+    walking grade (0 for A to 5 for F), by the rules build() uses for the default view."""
     bike, vph, mph = [], [], []
     for i in range(len(net.B["cnn"])):
         if net.score(i, "bike") is not None and not net.walk_role[i]:
@@ -403,12 +470,13 @@ def period_scores(comfort, net):
             bike.append(None)
         vph.append(None if net.walk_role[i] else round(net.mot(i)))
         mph.append(None if net.walk_role[i] else round(net.speed_kmh(i) / comfort.KMH_PER_MPH, 1))
-    return {"bike": bike, "vph": vph, "mph": mph}
+    cg = WC.corner_grades(net.B, net, legs_at, bear)
+    return {"bike": bike, "vph": vph, "mph": mph, "cw": [cg.get(p) for p in corner_nodes]}
 
 
 def citywide(B, ps):
-    """Length-weighted mean biking share comfortable over the ridden blocks, each direction part by its fraction, and
-    the share of those miles at 75% or more."""
+    """Biking: the length-weighted mean share comfortable over the ridden blocks, each direction part by its fraction,
+    and the share of those miles at 75% or more. Walking: the count of corners at each grade, A to F."""
     tot = good = s = 0.0
     for i, ft in enumerate(B["ft"]):
         parts = [(fr / 100.0, sh) for fr, sh in zip(ps["bike_frac"][i], ps["bike"][i])] if ps["bike"][i] else []
@@ -416,7 +484,9 @@ def citywide(B, ps):
             tot += ft * w
             s += ft * w * sh / 1000.0
             good += ft * w * (sh >= 750)
-    return {"bike": {"mean": round(s / tot, 3), "miles_75": round(good / tot, 3)}}
+    cw = [g for g in ps["cw"] if g is not None]
+    return {"bike": {"mean": round(s / tot, 3), "miles_75": round(good / tot, 3)},
+            "walk": {"corners_by_grade": [sum(1 for g in cw if g == k) for k in range(len(WC.GRADES))]}}
 
 
 def build(use_mapillary=True, factors_only=False):
@@ -428,12 +498,12 @@ def build(use_mapillary=True, factors_only=False):
     S = read(STREETS)
     B = S["blocks"]
     nb = len(B["cnn"])
-    cnet0 = comfort.load()
+    cnet0 = WC.WalkCorners.attach(comfort.load())   # walking crossings and grades, for this map only
     if cnet0.B["cnn"] != B["cnn"]:
         sys.exit("lib/comfort.py's blocks differ from streets.json")
     runs = decode_lines(S["lines"])
     # Time of day (lib/traffic_periods.py): every figure below is for the default period; the others are scored after
-    # the blocks, from the same today's network with that period's volume and speed factors.
+    # the blocks and corners, from the same today's network with that period's volume and speed factors.
     tp = TP.build(B, runs, cnet0, read(TRAFFIC), read(TELRAAM)["segments"], str(SCR / "runs" / "telraam" / "reports"),
                   str(SCR / "runs" / "traffic-periods"), str(SCR / "runs" / "hin-cut-through" / "hwy_base2020.json"), HC.base)
     per = {p["id"]: p for p in tp["periods"]}
@@ -490,45 +560,129 @@ def build(use_mapillary=True, factors_only=False):
         if r is not None:
             details[i]["i"]["bci"] = [r["bci"], r.get("bci_ft"), r.get("bci_tf"), r.get("lts_ft"), r.get("lts_tf")]
 
+    # ---- corners: walking only (bike corners have no score: Bryan, 2026-12-08) ----
+    at = collections.defaultdict(list)
+    for i in range(nb):
+        at[B["a"][i]].append(i)
+        at[B["b"][i]].append(i)
+    # A corner's grade is the worst crossing a walk is charged there, the easier way round (WC.corner_grades(), on the
+    # sided walking graph's legs and bearings).
+    legs_at, bear = RT.corner_legs(S), RT.leg_bearings(S)
+    walk_legs = {}
+    corner_grade = WC.corner_grades(B, cnet, legs_at, bear, walk_legs)
+    corners = []   # [node, walking grade or None, state, why, arterial]
+    corner_details = {}
+    for p in sorted(at):
+        names = {B["name"][k] for k in at[p] if B["name"][k]}
+        if len(names) < 2:
+            continue
+        rows = []
+        for j in at[p]:
+            groups = collections.defaultdict(list)
+            for k in at[p]:
+                if k != j and B["name"][k] != B["name"][j]:
+                    groups[B["name"][k]].append(k)
+            for gname, g in sorted(groups.items()):
+                row = {"from": B["name"][j], "across": gname, "walk": cnet.crossing(j, p, tuple(g))}
+                lanes, v, vsrc = cnet.crossed_volume(tuple(g))
+                tl = [walk_legs.get(p, {}).get(k) for k in at[p] if B["name"][k] == gname]
+                tl = [x for x in tl if x]
+                charged = [x[0] for x in tl if x[2]]
+                row["trip"] = [2, max(charged)] if charged else ([1, max(x[0] for x in tl if x[0] is not None)]
+                                                                 if any(x[0] is not None for x in tl) else [0, None])
+                row.update(lanes=lanes, vph=None if v is None else round(v), limit=max(B["mph"][k] for k in g),
+                           nocount=int(vsrc not in ("figure", None)))
+                rows.append(row)
+        # one row per (arriving street, street crossed): the worst grade over that street's arriving blocks
+        merged = {}
+        for r in rows:
+            key = (r["from"], r["across"])
+            o = merged.get(key)
+            if o is None:
+                merged[key] = r
+                continue
+            a, b = o["walk"].get("grade"), r["walk"].get("grade")
+            if b is not None and (a is None or b > a):
+                o["walk"] = r["walk"]
+        rows = [merged[k] for k in sorted(merged)]
+        signal = p in cnet.signal
+        ctl = {r["walk"].get("control") for r in rows}
+        rows = [[sid(r["from"]), sid(r["across"]), r["lanes"], r["vph"], r["limit"], crossing_cell(r["walk"]),
+                 r["trip"][0], r["trip"][1], r["nocount"]] for r in rows]
+        state = "signal" if signal else ("stop" if ctl == {"stop"} else "open")
+        why = -1 if corner_grade.get(p) is not None else WHY.index(WC.walk_why(walk_legs.get(p, {}), state))
+        art = int(any(cnet.arterial(k) for k in at[p]))
+        corners.append([p, corner_grade.get(p), ["open", "signal", "stop"].index(state), why, art])
+        corner_details[p] = rows
+
     # ---- every other time of day: the same scoring on that period's network ----
+    corner_nodes = [c[0] for c in corners]
     periods = {}
     for p in tp["periods"]:
         net = cnet if p["id"] == TP.DEFAULT else cnet0.with_changes(factor=tp["f"][p["id"]], speed_factor=tp["g"][p["id"]], tod=True)
-        periods[p["id"]] = period_scores(comfort, net)
+        periods[p["id"]] = period_scores(comfort, net, legs_at, bear, corner_nodes)
         print("  scored %s" % p["id"], file=sys.stderr)
     frac = [[q[0] for q in b] if b else None for b in bike]
     city = {pid: citywide(B, dict(ps, bike_frac=frac)) for pid, ps in periods.items()}
 
-    # ---- Mapillary images along each block ----
+    # ---- Mapillary images near each corner and along each block ----
     targets, owner, tmeta = [], [], []
     for i in range(nb):
         smp, L = samples_along(runs[i], MLY_STEP_FT)
         for lo, la, th, along in smp:
             targets.append((lo, la))
-            owner.append(i)
+            owner.append(("b", i))
             tmeta.append(("b", th, along, L))
+    for c in corners:
+        targets.append(tuple(nodes[c[0]]))
+        owner.append(("c", c[0]))
+        tmeta.append(("c",))
     near = mapillary_near(targets, tmeta) if use_mapillary else None
     carried = carry_photos() if use_mapillary and near is None else None
-    mly_b = collections.defaultdict(list)
     if near is not None:
-        for i, pt, im in zip(owner, targets, near):
-            mly_b[i].append([round(pt[0] * 1e5), round(pt[1] * 1e5), im])
+        # corners: re-judge the picks on Mapillary's computed heading, facing ones first
+        cids = [im[0] for (kind, _), ims in zip(owner, near) if kind == "c" for im in ims]
+        ang = mly_computed_angles(cids)
+        for h, ((kind, _), ims) in enumerate(zip(owner, near)):
+            if kind != "c" or not ims:
+                continue
+            T0 = (targets[h][0] * FT_LON, targets[h][1] * FT_LAT)
+            for im in ims:
+                im[6] = round(ang.get(im[0], im[6]))
+                dx, dy = T0[0] - im[4] / 1e5 * FT_LON, T0[1] - im[5] / 1e5 * FT_LAT
+                to = math.degrees(math.atan2(dx, dy)) % 360
+                im[7] = int(im[3] <= MLY_NEAR_FT and (bool(im[2]) or (im[3] >= MLY_CORNER_MIN_FT and angdiff(to, im[6]) <= MLY_CORNER_DEG)))
+            ims.sort(key=lambda im: (-im[7], -int(im[1].replace("-", "")) if im[7] else 0, im[3], im[0]))   # facing: newest first
+    mly_b, mly_c = collections.defaultdict(list), {}
+    if near is not None:
+        for (kind, key), pt, im in zip(owner, targets, near):
+            if kind == "b":
+                mly_b[key].append([round(pt[0] * 1e5), round(pt[1] * 1e5), im])
+            else:
+                mly_c[key] = im
     elif carried is not None:
-        mly_b = carried
+        mly_b, mly_c = carried
     have = near is not None or carried is not None
     for i in range(nb):
         details[i]["m"] = mly_b.get(i) if have else None
+    corner_details = {p: {"r": rows, "m": mly_c.get(p, []) if have else None} for p, rows in corner_details.items()}
+    block_keys = {key for kind, key in owner if kind == "b"}
 
-    # ---- tiles of block details, by block midpoint ----
-    tiles = collections.defaultdict(lambda: {"b": {}})
+    # ---- tiles of details, by block midpoint and corner point ----
+    tiles = collections.defaultdict(lambda: {"b": {}, "c": {}})
 
     def tile_of(lon, lat):
         return "%d_%d" % (math.floor(lon / TILE), math.floor(lat / TILE))
-    block_tile = []
+    block_tile, corner_tile = [], []
     for i, (x, y) in enumerate(mid):
         t = tile_of(x / 1e5, y / 1e5)
         tiles[t]["b"][str(i)] = details[i]
         block_tile.append(t)
+    for c in corners:
+        lon, lat = nodes[c[0]]
+        t = tile_of(lon, lat)
+        tiles[t]["c"][str(c[0])] = corner_details[c[0]]
+        corner_tile.append(t)
     tile_keys = sorted(tiles)
     names = sorted(set(B["name"]))
     name_ix = {n: k for k, n in enumerate(names)}
@@ -544,27 +698,45 @@ def build(use_mapillary=True, factors_only=False):
         "vph": vph, "mph": mph, "sm": sm, "fac": fac, "slow": slow, "types": [TYPE_LABEL[t] for t in TYPES], "bci": bci,
         "tiles": tile_keys, "bt": [tile_keys.index(t) for t in block_tile],
     }
+    corners_out = {
+        "pts": enc_points([nodes[c[0]] for c in corners]), "node": [c[0] for c in corners],
+        "walk": [c[1] for c in corners], "state": [c[2] for c in corners],
+        "states": ["open", "signal", "stop"], "ct": [tile_keys.index(t) for t in corner_tile],
+        "why": [c[3] for c in corners], "whys": [WHY_TEXT[w] for w in WHY],
+    }
     context = {
         "hin": encode(hin_runs, TOL), "signals": enc_points([nodes[p] for p in signals]),
         "injuries": inj,
     }
     meta = {
         "about": __doc__.split("\n")[0],
+        "walk_grades": {"grades": WC.GRADES, "gloss": WC.GRADE_GLOSS, "cuts": WC.WALK_GRADE_CUTS},
         "commit": commit(),
         "data_read": read(ROOT / "site/data/street-roles/calm.json")["data_read"],
-        "traffic_k": lay["k"],
+        "traffic_k": lay["k"], "occupancy": cnet.occupancy,
         "speed_ratio": {k: round(v, 3) for k, v in cnet.speed_ratio.items()},
         "emc_share": comfort.EMC_SHARE,
-        "hin": hin["meta"]["source"], "hin_read": hin["fetched_on"],
+        "unscored": {"estimated_volume": "A crossed street with no traffic figure takes its street class's median "
+                                         "peak volume per lane times its lanes (walk_comfort.py crossed_volume()); "
+                                         "its panel marks the volume as estimated"}, "hin": hin["meta"]["source"], "hin_read": hin["fetched_on"],
         "bci_read": bci_doc["fetched_on"],
-        "counts": {"blocks": nb, "ridden": sum(1 for b in bike if b),
+        "counts": {"blocks": nb, "ridden": sum(1 for b in bike if b), "corners": len(corners),
+                   "corners_walk_scored": sum(1 for c in corners if c[1] is not None),
+                   "corners_walk_by_grade": {g: sum(1 for c in corners if c[1] == k) for k, g in enumerate(WC.GRADES)},
+                   "why_walk": {w: sum(1 for c in corners if c[3] == k) for k, w in enumerate(WHY)},
+                   "why_walk_arterial": {w: sum(1 for c in corners if c[3] == k and c[4]) for k, w in enumerate(WHY)},
+                   "corners_arterial": sum(1 for c in corners if c[4]),
+                   "crossing_rows_estimated_volume": sum(1 for rs in corner_details.values() for r in rs["r"] if r[8]),
+                   "corners_arterial_walk_scored": sum(1 for c in corners if c[4] and c[1] is not None),
                    "blocks_bci": sum(1 for x in bci if x is not None),
                    "signals": len(signals), "hin_lines": len(hin_runs), "injuries": inj["count"],
                    "mapillary_points": len(targets),
                    "mapillary_points_with_image": None if not have else
-                   sum(1 for i in range(nb) for _, _, x in mly_b.get(i, []) if x),
+                   sum(1 for i in block_keys for _, _, x in mly_b.get(i, []) if x) + sum(1 for c in corners if mly_c.get(c[0])),
+                   "corners_no_facing_photo": None if not have else
+                   sum(1 for c in corners if not any(im[7] for im in mly_c.get(c[0], []))),
                    "blocks_no_facing_photo": None if not have else
-                   sum(1 for i in range(nb) if not any(im[7] for _, _, x in mly_b.get(i, []) for im in x))},
+                   sum(1 for i in block_keys if not any(im[7] for _, _, x in mly_b.get(i, []) for im in x))},
     }
     used = [c for c in tp["counters"] if c["use"]]
     tel_end = tp["telraam_last"]   # the newest day of counts the shapes use; SF-CHAMP is a fixed 2019-or-earlier run
@@ -577,15 +749,17 @@ def build(use_mapillary=True, factors_only=False):
         "citywide": city, "shaped_blocks": collections.Counter(tp["counters"][k]["id"] for k in tp["shaped_by"] if k >= 0),
     }
     meta["data_updated"] = max(meta["data_read"], tel_end)
-    return {"blocks": blocks, "context": context, "meta": meta, "tiles": dict(tiles),
-            "strings": {"s": STR, "kinds": KINDS}, "periods": periods}
+    return {"blocks": blocks, "corners": corners_out, "context": context, "meta": meta, "tiles": dict(tiles),
+            "strings": {"s": STR, "kinds": KINDS}, "periods": periods,
+            "_tod": {"tp": tp, "vph0": [None if cnet0.walk_role[i] else cnet0.mot(i) for i in range(nb)]}}
 
 
 def commit():
     """The branch and commit of lib/comfort.py the scores came from, so the page says which version it shows."""
     def git(*a):
         return subprocess.run(["git", "-C", str(ROOT)] + list(a), capture_output=True, text=True).stdout.strip()
-    dirty = git("status", "--porcelain", "--", "lib/comfort.py", "lib/calm.py", "tools/travel/residents-travel.py")
+    dirty = git("status", "--porcelain", "--", "lib/comfort.py", "lib/calm.py", "lib/walk_comfort.py", "lib/signal_comfort.py",
+                "tools/travel/residents-travel.py")
     return "%s %s%s" % (git("rev-parse", "--abbrev-ref", "HEAD"), git("rev-parse", "--short", "HEAD"), " (uncommitted changes)" if dirty else "")
 
 
@@ -596,9 +770,28 @@ def per_min(vph):
     return ("%.1f" % m).rstrip("0").rstrip(".") if m < 10 else format(round(m), ",")
 
 
+# The figures a crossing's panel row may carry beside its grade: never a share, so no percent reaches the page.
+CELL_KEYS = ("corner_control", "model", "s85", "s85_src", "width_ft", "senior_cant", "marked", "marked_src",
+             "no_turn_on_red", "vol_src", "signal_grade", "jensen_grade", "today_grade")
+
+
+def crossing_cell(c):
+    """A WalkCorners.crossing() result as [control, grade 0 (A) to 5 (F) or None, HCM gap wait s, {CELL_KEYS figures}]."""
+    if c is None:
+        return None
+    extra = {}
+    for k in CELL_KEYS:
+        v = c.get(k)
+        if isinstance(v, float):
+            v = round(v, 3)
+        if isinstance(v, (int, float, str, bool)):
+            extra[k] = v
+    return [sid(c["control"]), c.get("grade"), c.get("hcm_wait_s"), extra or 0]
+
+
 def block_rows(i, cnet, comfort, layer_row, speed_rows, tod=None):
     """The panel's rows for block i: {"i": {...}, "s": [[label, value, kind, source]] (traffic, speed, lanes), "b":
-    [...] (the biking inputs) or None}.
+    [...] (the biking inputs) or None.
     kind is "measured" (a count, survey or city inventory), "modelled" (estimated from other data) or "default"
     (Jensen's base condition or a citywide figure, the same on every block like it). tod: (period label, volume factor,
     speed factor, shape value, shape source) when cnet is a time of day's network (lib/traffic_periods.py)."""
@@ -787,6 +980,7 @@ def injuries():
 def checks(d):
     bad = []
     b = d["blocks"]
+    bad += walk_grade_checks(d)
     for parts in b["bike"]:
         if parts:
             if abs(sum(p[0] for p in parts) - 100) > 1:
@@ -807,32 +1001,34 @@ def checks(d):
     if over:
         bad.append("%d biking shares above the car-free street's %d (max %d)" % (len(over), top, max(over)))
     am = d.get("periods", {}).get(d["meta"].get("period_default"))
-    if am is not None and [[q[2] for q in x] if x else None for x in b["bike"]] != am["bike"]:
-        bad.append("the default period's own file differs from blocks.json")
-    bad += blocks_only(d)
+    if am is not None and (am["cw"] != d["corners"]["walk"] or [[q[2] for q in x] if x else None for x in b["bike"]] != am["bike"]):
+        bad.append("the default period's own file differs from blocks.json and corners.json")
     c = d["meta"]["counts"]
-    if c["ridden"] < 10000:
-        bad.append("only %d blocks ridden" % c["ridden"])
+    if c["corners_walk_scored"] < 1000:
+        bad.append("only %d corners scored for walking" % c["corners_walk_scored"])
     if c["hin_lines"] < 100:
         bad.append("only %d HIN lines" % c["hin_lines"])
     return bad + injury_checks(d)
 
 
-def blocks_only(d):
-    """Bryan, 2026-12-08 ("Drop intersection comfort scores; intersections add wait time only"): no corner scores and
-    no walking scores anywhere in the map's files."""
+def walk_grade_checks(d):
+    """Walking is a corner grade, 0 (A) to 5 (F) or None, never a share (Bryan, 2026-12-08: "Not as a comfort %",
+    then "Don't need blocks. Just corners is fine"), in every period; no walking score on a block and no biking score
+    on a corner."""
     bad = []
-    if "corners" in d:
-        bad.append("a corners file")
+    n = len(WC.GRADES)
+    ok = lambda v, none=False: (v is None and none) or (isinstance(v, int) and not isinstance(v, bool) and 0 <= v < n)   # noqa: E731
     if "walk" in d["blocks"]:
-        bad.append("walking scores in blocks.json")
+        bad.append("walking scores on blocks: walking is graded at corners only")
+    if not all(ok(w, True) for w in d["corners"]["walk"]):
+        bad.append("a corner walking grade outside 0..%d" % (n - 1))
+    if "bike" in d["corners"]:
+        bad.append("biking scores on corners")
     for pid, ps in d.get("periods", {}).items():
-        if {"walk", "cw", "cb"} & set(ps):
-            bad.append("period %s: walking or corner scores" % pid)
-    for t in d.get("tiles", {}).values():
-        if "c" in t or any("w" in v for v in t.get("b", {}).values()):
-            bad.append("a tile with corner panels or walking rows")
-            break
+        if "walk" in ps:
+            bad.append("period %s: walking scores on blocks" % pid)
+        if len(ps["cw"]) != len(d["corners"]["walk"]) or not all(ok(w, True) for w in ps["cw"]) or "cb" in ps:
+            bad.append("period %s: corner walking grades wrong, or biking corner scores" % pid)
     return bad
 
 
@@ -861,13 +1057,12 @@ def write(d):
     from lib.stable import write_json
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "tiles").mkdir(exist_ok=True)
-    for name in ("blocks", "context", "meta", "strings"):
+    for name in ("blocks", "corners", "context", "meta", "strings"):
         v = d[name]
         if SITE and name == "meta":   # the public copy: no docstring, no branch name, just the commit
             v = {k: x for k, x in v.items() if k != "about"}
             v["commit"] = v["commit"].split(" ", 1)[-1]
         write_json(str(OUT / (name + ".json")), v, separators=(",", ":"), sort_keys=True)
-    (OUT / "corners.json").unlink(missing_ok=True)   # corners have no comfort score (blocks_only())
     keep = set()
     for t, v in d["tiles"].items():
         write_json(str(OUT / "tiles" / (t + ".json")), v, separators=(",", ":"), sort_keys=True)
@@ -925,11 +1120,8 @@ def write_html():
 
 
 def load_written():
-    d = {k: read(OUT / (k + ".json")) for k in ("blocks", "context", "meta")}
-    if (OUT / "corners.json").exists():
-        d["corners"] = read(OUT / "corners.json")
+    d = {k: read(OUT / (k + ".json")) for k in ("blocks", "corners", "context", "meta")}
     d["periods"] = {f.stem: read(f) for f in sorted((OUT / "periods").glob("*.json"))}
-    d["tiles"] = {f.stem: read(f) for f in sorted((OUT / "tiles").glob("*.json"))}
     return d
 
 

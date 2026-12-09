@@ -66,7 +66,7 @@ assert.match(comfort, /<div class="seq-key" id="scale"><\/div>/, "the comfort sc
 assert.match(comfort, /seqKey\.render\(el, \{ id: "lvl"/, "drawn by the component");
 assert.match(comfort, /labels: EDGES, titles: LABELS, level: level/, "with its boundary numbers, every one printed");
 // under the key's level the comfort map draws streets in grey, under the rest, rather than dropping them
-assert.match(comfort, /levelColor\("s", colorExpr\("s"\)\)/, "and coloured by it");
+assert.match(comfort, /levelColor\("s", m, colorExpr\("s", m\)\)/, "and coloured by it");
 assert.ok(!/<input type="range" id="lvl"/.test(comfort), "the comfort map draws no slider of its own");
 const tpl = fs.readFileSync(path.join(ROOT, "tools", "travel", "comfort-map.html"), "utf8");
 assert.equal(fs.readFileSync(path.join(ROOT, "site", "data", "comfort-map", "page.html"), "utf8"), tpl, "the site's comfort page.html is the generator's template");

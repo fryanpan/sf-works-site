@@ -1,5 +1,5 @@
-// About the data for the Biking Comfort Map: how each block and time of day is scored, what the context layers and
-// street photos are, and when the data was read.
+// About the data for the Walking and Biking Comfort Map: how each corner is graded for walking, how each block and time
+// of day is scored for biking, what the context layers and street photos are, and when the data was read.
 //
 // Bryan, 2026-12-05: "about this data pages that are split up to match each tool and page that needs one". The text
 // is the map's own: tools/travel/comfort-map.py writes it into the About dialog of site/data/comfort-map/page.html,
@@ -18,7 +18,7 @@ export const file = "transportation/comfort-map/about/index.html";
 const META = readJSON("comfort-map", "meta.json");
 export const dataUpdated = META.data_updated;
 
-const TITLE = draftTitle("About the Biking Comfort Map");
+const TITLE = draftTitle("About the Walking and Biking Comfort Map");
 const n = (v) => Number(v).toLocaleString("en-US");
 
 /** The dialog's text with the figures the map's script filled in at run time (page.html, D.meta.tod). */
@@ -44,14 +44,14 @@ const SOURCES = [
 export function render() {
   const body = `<div class="cm-about">
 <h1>${TITLE}</h1>
-<p class="lede">How the <a href="/transportation/comfort-map/">Biking Comfort Map</a> scores each block and time of day, and what its layers show. Why we score comfort, and which parts rest on research and San Francisco data and which don't yet, is on <a href="/transportation/safer-streets-whitepaper/part-1/comfort-score">The Comfort Score</a>.</p>
+<p class="lede">How the <a href="/transportation/comfort-map/">Walking and Biking Comfort Map</a> grades each corner for walking, scores each block for biking at each time of day, and what its layers show. Why we score comfort, and which parts rest on research and San Francisco data and which don't yet, is on <a href="/transportation/safer-streets-whitepaper/part-1/comfort-score">The Comfort Score</a>.</p>
 ${method()}
 <h2>Updates</h2>
-<p>This draft is a snapshot: its data was last updated ${dataUpdated}. We rebuild it by hand; it isn't on a regular refresh yet. The scores come from <a href="https://github.com/fryanpan/sf-works-site/blob/main/lib/comfort.py">lib/comfort.py</a>.</p>
+<p>This draft is a snapshot: its data was last updated ${dataUpdated}. We rebuild it by hand; it isn't on a regular refresh yet. The biking scores come from <a href="https://github.com/fryanpan/sf-works-site/blob/main/lib/comfort.py">lib/comfort.py</a> and the walking grades from <a href="https://github.com/fryanpan/sf-works-site/blob/main/lib/walk_comfort.py">lib/walk_comfort.py</a>.</p>
 </div>`;
   return page({
     title: TITLE,
-    description: "How the Biking Comfort Map scores each San Francisco block and time of day, and what its layers show.",
+    description: "How the Walking and Biking Comfort Map grades each San Francisco corner for walking, scores each block for biking at each time of day, and what its layers show.",
     path,
     body,
     sources: SOURCES,

@@ -263,6 +263,7 @@ html.story .mapbox, html.story #map { height: 100vh; height: 100dvh; min-height:
 .skey-r { display: flex; height: 9px; margin: 0 0 16px; }
 .skey-r span { flex: 1; position: relative; }
 .skey-r i { position: absolute; left: 0; top: 11px; transform: translateX(-50%); font-style: normal; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.skey-r i.g { left: 50%; }
 .skey .skey-c { display: flex; align-items: center; }
 .skey .mk { display: inline-block; margin-right: 7px; }
 html.story:not(.drawn) .skey { visibility: hidden; }
@@ -369,13 +370,16 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // d3.piecewise(d3.interpolateLab, arm) at 0, 1/5 .. 1; its purples are PuOr's #b2abd2 and #542788.
   var SCALES = {
     // Walking is a grade, A (calmest) to F, never a percent (Bryan, 2026-12-08: "represent the score as an index",
-    // "Not as a comfort %"; HCM 2010's letter grades). A feature's walking value is 5 minus its grade (wv()), so
-    // the scale runs F to A from the bottom like biking's. One sequential ramp, ColorBrewer YlOrBr (colour-blind
-    // safe), darkest at F so the hard crossings stand out and lightness alone carries the order.
-    walk: { BREAKS: [1, 2, 3, 4, 5],
-      LABELS: ["Grade F", "Grade E", "Grade D", "Grade C", "Grade B", "Grade A"],
-      EDGES: ["F", "E", "D", "C", "B", "A", ""],
-      COLORS: ["#8c2d04", "#cc4c02", "#ec7014", "#fe9929", "#fec44f", "#fee391"] },
+    // "Not as a comfort %"; HCM 2010's letter grades). Bryan, 2026-12-08: "please continue to use a diverging scale with
+    // the middle at B and keep the scale in order A-F". So every walking list here runs A first, and DESC marks that
+    // the colours run from the highest scale value down (a feature's walking value is 5 minus its grade, wv(), so
+    // colorExpr() and cls() read them reversed through asc()). Colours from the bike scale's PuOr: F to C on its orange
+    // arm, darkest at F; B a light warm neutral at the middle, darker than PuOr's #f7f7f7 so the dot still shows on the
+    // monochrome basemap and apart from the unscored grey; A a PuOr purple. Lightness falls away from B on each side.
+    walk: { BREAKS: [1, 2, 3, 4, 5], DESC: true,
+      LABELS: ["Grade A", "Grade B", "Grade C", "Grade D", "Grade E", "Grade F"],
+      EDGES: ["A", "B", "C", "D", "E", "F", ""],
+      COLORS: ["#8073ac", "#d9d2c3", "#fdb863", "#e08214", "#b35806", "#7f3b08"] },
     bike: { BREAKS: [200, 300, 400, 500, 600, 700, 800],
       LABELS: ["Under 20%", "20 to 30%", "30 to 40%", "40 to 50%", "50 to 60%", "60 to 70%", "70 to 80%", "80% or more"],
       EDGES: ["0", "20", "30", "40", "50", "60", "70", "80", "100"],
@@ -388,7 +392,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   // a walking grade (0 for A to 5 for F, as the data holds it) as the scale's value, higher calmer; -1 for none
   function wv(g) { return g == null ? -1 : 5 - g; }
   function gradeText(g) { return g == null ? "No grade" : "Grade " + GRADES[g]; }
-  function gradeColor(g) { return g == null ? "var(--rule)" : SCALES.walk.COLORS[5 - g]; }
+  function gradeColor(g) { return g == null ? "var(--rule)" : SCALES.walk.COLORS[g]; }
   var mode = "bike", D = {}, S = null, ctxData = null, tiles = {}, picked = null, map;
   var level = 0;   // the level slider: the lowest class shown, 0 for all
   var dist = 0, distData = null, imgPicked = null, pendingImg = null, restored = false, moved = false;
@@ -424,14 +428,16 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     return { box: [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)], clear: [c.p.left, c.p.top, c.w - c.p.right, c.h - c.p.bottom], dist: dist };
   };
 
+  // a scale's colours from its lowest value up (walking lists them A first, the highest value first: DESC)
+  function asc(c) { return c.DESC ? c.COLORS.slice().reverse() : c.COLORS; }
   // the colour of a share (prop) on mode m's scale, the current mode's by default
   function colorExpr(prop, m) {
-    var c = SCALES[m || mode], e = ["step", ["get", prop], c.COLORS[0]];
-    c.BREAKS.forEach(function (b, k) { e.push(b, c.COLORS[k + 1]); });
+    var c = SCALES[m || mode], cols = asc(c), e = ["step", ["get", prop], cols[0]];
+    c.BREAKS.forEach(function (b, k) { e.push(b, cols[k + 1]); });
     return e;
   }
   function cls(v, m) { var br = SCALES[m || mode].BREAKS, k = 0; while (k < br.length && v >= br[k]) k++; return k; }
-  function shareColor(v, m) { return SCALES[m || mode].COLORS[cls(v, m)]; }
+  function shareColor(v, m) { return asc(SCALES[m || mode])[cls(v, m)]; }
   function pc(v) { return v == null ? "none" : Math.round(v / 10) + "%"; }
   function fmt(n) { return n == null ? "" : Number(n).toLocaleString("en-US"); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -1982,9 +1988,12 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     // Under traffic the key is the cars an hour; under the scores, the % comfortable, with the classes a min= cuts in the
     // map's cut grey.
     var tr = topLay === "traffic", cols = tr ? TRAFFIC_COLORS : COLORS, ed = tr ? TRAFFIC_BREAKS.map(perMin) : edge;   // cars a minute (Bryan, 2026-12-07)
-    if (!tr && mode === "walk") ed = ["E", "D", "C", "B", "A"];   // walking: the grade each class starts at
+    if (!tr && mode === "walk") { cols = SCALES.walk.COLORS; ed = GRADES; }   // walking: one swatch per grade, A first
     el.innerHTML = '<p class="skey-t">' + (tr ? "Cars a minute" : mode === "walk" ? "Walking: grade A (calmest) to F" : "Biking: % comfortable") + '</p><div class="skey-r">' +
-      cols.map(function (c, k) { return '<span style="background:' + (!tr && level && k < level ? CUT_GREY : c) + '">' + (k ? "<i>" + ed[k - 1] + "</i>" : "") + "</span>"; }).join("") + "</div>" +
+      cols.map(function (c, k) {
+        // walking names each grade under its own swatch; the % and traffic keys print the edge between classes
+        var lab = !tr && mode === "walk" ? '<i class="g">' + ed[k] + "</i>" : k ? "<i>" + ed[k - 1] + "</i>" : "";
+        return '<span style="background:' + (!tr && level && k < level ? CUT_GREY : c) + '">' + lab + "</span>"; }).join("") + "</div>" +
       on.map(function (c) { return (c.skey || [[c.mk, c.label]]).map(function (r) { return '<p class="skey-c">' + (r[0] || "") + esc(r[1]) + "</p>"; }).join(""); }).join("");
   }
   function storyIdle() { return new Promise(function (res) { map.once("idle", function () { res(); }); map.triggerRepaint(); }); }

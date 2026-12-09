@@ -4,7 +4,9 @@
 // order, orange for few people comfortable and purple for many, that the split between the two sides is at 70%, the comfortable line (a
 // block at 69% is orange and one at 71% purple, in the key's classes and in the map's line colour), that the streets
 // use this one ramp. Walking (Bryan, 2026-12-08: "Not as a comfort %", then HCM's letter grades at corners only) is a
-// grade, A (calmest) to F, on one sequential ramp with lightness carrying the order, and no walking label prints a "%".
+// grade, A (calmest) to F, and no walking label prints a "%". Bryan, 2026-12-08: "please continue to use a diverging
+// scale with the middle at B and keep the scale in order A-F": B is the scale's lightest colour, F to C on PuOr's orange
+// arm darkening toward F, A a PuOr purple, and every walking key lists the grades A first.
 // The browser half is comfortScale in tests/map-pages-browser-test.mjs.
 //
 //   node site/tests/comfort-scale-test.mjs
@@ -22,6 +24,7 @@ const grab = (re, what) => { const m = tpl.match(re); assert.ok(m, `the template
 const src = [
   grab(/var SCALES = \{[\s\S]*?\n  \};/, "SCALES"),
   "var mode = 'bike';",
+  grab(/function asc\(c\) \{[^\n]*\}/, "asc()"),
   grab(/function colorExpr\(prop, m\) \{[\s\S]*?\n  \}/, "colorExpr()"),
   grab(/function cls\(v, m\) \{[^\n]*\}/, "cls()"),
   grab(/var GRADES = [^\n]*/, "GRADES"),
@@ -71,7 +74,8 @@ for (const v of ["#fde725", "#90d743", "#35b779", "#21918c", "#31688e", "#443983
 // grade text and every string in the walking key and the intersection panel carry no "%".
 const w = S.SCALES.walk;
 assert.deepEqual([...S.GRADES], ["A", "B", "C", "D", "E", "F"], "grades A to F only");
-assert.deepEqual([...w.LABELS], ["Grade F", "Grade E", "Grade D", "Grade C", "Grade B", "Grade A"], "a label per grade, F to A");
+assert.deepEqual([...w.LABELS], ["Grade A", "Grade B", "Grade C", "Grade D", "Grade E", "Grade F"], "a label per grade, A to F");
+assert.deepEqual([...w.EDGES].filter(Boolean), ["A", "B", "C", "D", "E", "F"], "the key's grades run A to F");
 assert.equal(w.COLORS.length, 6, "six colours");
 for (const t of [...w.LABELS, ...w.EDGES]) assert.ok(!t.includes("%"), `walking label "${t}" has no %`);
 for (let g = 0; g < 6; g++) {
@@ -81,7 +85,21 @@ for (let g = 0; g < 6; g++) {
 }
 assert.equal(S.gradeText(null), "No grade");
 const lumW = (h) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-for (let k = 1; k < 6; k++) assert.ok(lumW(w.COLORS[k]) > lumW(w.COLORS[k - 1]), "walking lightens from F to A");
+// diverging at B: B is the lightest, lightness falls away from it on each side, F to C are orange and A purple
+const B = 1;
+for (let k = 0; k < 6; k++) if (k !== B) assert.ok(lumW(w.COLORS[k]) < lumW(w.COLORS[B]), `grade ${"ABCDEF"[k]} is darker than the middle, B`);
+for (let k = B + 2; k < 6; k++) assert.ok(lumW(w.COLORS[k]) < lumW(w.COLORS[k - 1]), `grade ${"ABCDEF"[k]} is darker than ${"ABCDEF"[k - 1]}`);
+for (let k = 2; k < 6; k++) assert.ok(isOrange(w.COLORS[k]), `grade ${"ABCDEF"[k]} is on the orange arm`);
+assert.ok(!isOrange(w.COLORS[0]), "grade A is on the purple arm");
+const [br, bg, bb] = rgb(w.COLORS[B]);
+assert.ok(Math.max(br, bg, bb) - Math.min(br, bg, bb) < 40, "B is a near-neutral");
+assert.ok(lumW(w.COLORS[B]) < 225, "B is darker than the basemap's land, so the dot still shows");
+assert.notEqual(w.COLORS[B].toLowerCase(), "#b9bec5", "B is not the unscored corners' grey");
+// the walking key lists A first, and the story's key draws one swatch per grade in that order
+const wkey = grab(/document\.getElementById\("gkey"\)\.innerHTML = GRADES\.map[\s\S]*?\.join\(""\)/, "the walking key list");
+assert.match(wkey, /gradeColor\(k\)/, "the walking key's swatches come from gradeColor()");
+assert.match(tpl, /if \(!tr && mode === "walk"\) \{ cols = SCALES\.walk\.COLORS; ed = GRADES; \}/, "the story's walking key runs A to F");
+assert.ok(!/ed = \["E", "D", "C", "B", "A"\]/.test(tpl), "no F-to-A story key left");
 for (const [re, what] of [[/function scaleLegend\(\) \{[\s\S]*?\n  \}/, "the walking key"], [/function reasons\(x, r, st\) \{[\s\S]*?\n  \}/, "the crossing reasons"],
   [/function cornerPanel\(k, cd, pt\) \{[\s\S]*?\n  \}/, "the intersection panel"]]) {
   const body = grab(re, what);

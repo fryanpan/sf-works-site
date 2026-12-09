@@ -1739,7 +1739,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     L.push(["Speed", f.s85 != null ? "Faster drivers (85th percentile) at " + n(f.s85) + " mph" + (f.s85_src === "count" ? ", counted" : "") : r[4] + " mph limit"]);
     if (ctl === "signal" || f.model === "signal") {
       if (f.width_ft != null) L.push(["Width", n(f.width_ft) + " ft crossed"]);
-      if (f.senior_cant != null && f.senior_cant > 0) L.push(["Walk time", "Estimated " + Math.max(1, Math.round(f.senior_cant * 100)) + "% of residents 65+ can't finish in " + (f.walk_time_src === "timed" ? "the " + n(f.walk_time_s) + " s we timed" : "an assumed " + n(f.walk_time_s) + " s")]);
+      if (f.senior_cant != null && f.senior_cant > 0) L.push(["Walk time", "Estimated " + Math.max(1, Math.round(f.senior_cant * 100)) + " in 100 residents 65+ can't finish in " + (f.walk_time_src === "timed" ? "the " + n(f.walk_time_s) + " s we timed" : "an assumed " + n(f.walk_time_s) + " s")]);
     } else {
       if (f.marked != null) L.push(["Crosswalk", f.marked >= 0.99 ? "Marked" : f.marked > 0 ? "Marked on some of its legs" : "Not marked"]);
       if (x[2] != null && ctl !== "stop") L.push(["Gap wait", x[2] > 600 ? "Over 10 min" : Math.round(x[2]) + " s"]);   // HCM's mean wait grows without bound

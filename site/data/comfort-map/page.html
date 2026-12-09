@@ -1759,7 +1759,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       var k = q[0], v = q[2], lab, val;
       if (k === "base") { lab = "Starting point"; val = t.model === "signal" ? "The manual's base score" : "Unmarked crossing, no traffic"; }
       else if (k === "lanes") { lab = "Lanes to cross"; val = v + (v == 1 ? " lane" : " lanes"); }
-      else if (k === "turns") { lab = "Turning cars"; val = "About " + mins(v) + " turning across the crosswalk (estimated)" + (f.no_turn_on_red ? "; no turn on red" : ""); }
+      else if (k === "turns") { lab = "Turning cars"; val = "About " + mins(v) + (f.no_turn_on_red ? " turning left across the crosswalk (estimated; no turn on red here)" : " turning across the crosswalk (estimated)"); }
       else if (k === "traffic" && t.model === "signal") { lab = "Traffic and speed"; val = mins(v[0]) + ", faster drivers at " + Math.round(v[1]) + " mph"; }
       else if (k === "traffic") { lab = "Traffic"; val = v == null ? "No figure" : mins(v) + (t.vol_src && t.vol_src !== "figure" ? " (no count: averaged over streets of its kind)" : ""); }
       else if (k === "wait") { lab = "Wait for the walk signal"; val = allWay ? "None at a stop sign" : "About " + v + " s on average"; }

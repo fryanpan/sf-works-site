@@ -1794,30 +1794,28 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   function gradeTerms(x, r) {
     var f = (x && x[3]) || {}, t = f.terms;
     if (!t) return "";
-    var mins = function (v) { return perMin(v) + (perMin(v) === "1" ? " car" : " cars") + " a minute"; };
     var pt = function (v, plain) { var a = Math.abs(v).toFixed(2); return plain ? a : v >= 0.005 ? "+" + a : v <= -0.005 ? "\u2212" + a : "0.00"; };
     var allWay = f.corner_control === "all_way", R = [];
     t.pts.forEach(function (q) {
       var k = q[0], v = q[2], lab, val;
-      if (k === "base") { lab = "Starting point"; val = t.model === "signal" ? "The manual's base score" : "Unmarked crossing, no traffic"; }
-      else if (k === "lanes") { lab = "Lanes to cross"; val = v + (v == 1 ? " lane" : " lanes"); }
-      else if (k === "turns") { lab = "Turning cars"; val = "About " + mins(v) + (f.no_turn_on_red ? " turning left across the crosswalk (estimated; no turn on red here)" : " turning across the crosswalk (estimated)"); }
-      else if (k === "traffic" && t.model === "signal") { lab = "Traffic and speed"; val = mins(v[0]) + ", faster drivers at " + Math.round(v[1]) + " mph"; }
-      else if (k === "traffic") { lab = "Traffic"; val = v == null ? "No figure" : mins(v) + (t.vol_src && t.vol_src !== "figure" ? " (no count: averaged over streets of its kind)" : ""); }
-      else if (k === "wait") { lab = "Wait for the walk signal"; val = allWay ? "None at a stop sign" : "About " + v + " s on average"; }
-      else if (k === "older") { lab = "Time for older walkers"; val = allWay ? "No walk signal to finish in" : fmt(v[1]) + " ft; about " + Math.max(v[0] > 0 ? 1 : 0, Math.round(v[0] * 10)) + " in 10 walkers 65 and over can't finish in the walk time"; }
-      else if (k === "marked") { lab = "Marked crosswalk"; val = v >= 0.99 ? "Yes" : v <= 0.01 ? "No" : "On some legs (about " + Math.round(v * 100) + "% chance here)"; }
+      if (k === "base") { lab = "Base"; val = ""; }
+      else if (k === "lanes") { lab = "Lanes"; val = String(v); }
+      else if (k === "turns") { lab = "Turning cars"; val = perMin(v) + "/min"; }
+      else if (k === "traffic" && t.model === "signal") { lab = "Traffic"; val = perMin(v[0]) + "/min, " + Math.round(v[1]) + " mph"; }
+      else if (k === "traffic") { lab = "Traffic"; val = v == null ? "\u2013" : perMin(v) + "/min" + (t.vol_src && t.vol_src !== "figure" ? " (est.)" : ""); }
+      else if (k === "wait") { lab = "Signal wait"; val = allWay ? "\u2013" : v + " s"; }
+      else if (k === "older") { lab = "Crossing length"; val = allWay ? "\u2013" : fmt(v[1]) + " ft"; }
+      else if (k === "marked") { lab = "Marked crosswalk"; val = v >= 0.99 ? "Yes" : v <= 0.01 ? "No" : Math.round(v * 100) + "%"; }
       else { lab = k; val = ""; }
       R.push([lab, val, pt(q[1], k === "base")]);
     });
-    if (t.model === "crossing") R.push(["Lanes and speed", (r && r[2] != null ? r[2] + (r[2] == 1 ? " lane, " : " lanes, ") : "") + "not in this model", "0.00"]);
     var wg = D.meta.walk_grades || {}, ws = (wg.sets || {})[typeof wset !== "undefined" ? wset : "hcm"];   // the active set's bands
     var cuts = (ws && ws.score_cuts) || wg.score_cuts || [2, 2.75, 3.5, 4.25, 5];
     var g = x[1];
     if (g == null) { g = 0; while (g < cuts.length && t.score > cuts[g]) g++; }
     var band = GRADES[g] + ": " + (g === 0 ? "up to " + cuts[0].toFixed(2) : g >= cuts.length ? "over " + cuts[cuts.length - 1].toFixed(2) : cuts[g - 1].toFixed(2) + " to " + cuts[g].toFixed(2));
     var P = D.meta.periods || [], d0 = P.filter(function (p) { return p.id === D.meta.period_default; })[0];
-    var cap = typeof tod !== "undefined" && tod && d0 && tod !== d0.id ? "<p class='meta'>Points for " + esc(d0.label.split(", ")[0]) + " traffic.</p>" : "";
+    var cap = typeof tod !== "undefined" && tod && d0 && tod !== d0.id ? "<p class='meta'>" + esc(d0.label.split(", ")[0]) + " traffic</p>" : "";
     return cap + "<div class='pts'>" + R.map(function (q) {
       return "<span>" + esc(q[0]) + "</span><span class='pv'>" + esc(q[1]) + "</span><span class='pt'>" + esc(q[2]) + "</span>";
     }).join("") + "<span class='tot'>Score</span><span class='pv tot'>Grade " + esc(band) + "</span><span class='pt tot'>" + esc(t.score.toFixed(2)) + "</span></div>";

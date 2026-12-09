@@ -71,27 +71,28 @@ const sig = ["signal", 1, null, { corner_control: "signal", no_turn_on_red: true
   ["wait", 0.1201, 20], ["older", 0.0991, [0.335, 58]]] } }];
 let html = ctx.gradeTerms(sig, ["", "", 4, 1375, 25]);
 let rows = rowsOf(html);
-assert.deepEqual(rows.map((q) => q[0]), ["Starting point", "Lanes to cross", "Turning cars", "Traffic and speed", "Wait for the walk signal", "Time for older walkers"], "a row per HCM input");
+assert.deepEqual(rows.map((q) => q[0]), ["Base", "Lanes", "Turning cars", "Traffic", "Signal wait", "Crossing length"], "a row per HCM input, short labels (Bryan, 2026-12-09: \"Just keep minimum to be clear and no explanatory text\")");
 assert.deepEqual(rows.map((q) => q[2]), ["0.60", "+1.39", "+0.01", "+0.27", "+0.12", "+0.10"], "each row's points");
-assert.equal(rows[1][1], "4 lanes");
-assert.match(rows[3][1], /^23 cars a minute, faster drivers at 25 mph$/);
-assert.match(rows[5][1], /^58 ft; about 3 in 10 walkers 65 and over/);
+assert.equal(rows[1][1], "4");
+assert.equal(rows[3][1], "23/min, 25 mph");
+assert.equal(rows[5][1], "58 ft");
+assert.ok(rows.every((q) => q[1].length <= 16), "no row carries explanatory text");
 assert.match(html, /<span class='tot'>Score<\/span><span class='pv tot'>Grade B: 2\.00 to 2\.75<\/span><span class='pt tot'>2\.49<\/span>/, "the score and its band");
-assert.ok(!/Points for/.test(html), "no time-of-day caption at the default period");
+assert.ok(!/AM peak traffic/.test(html), "no time-of-day caption at the default period");
 
 // an uncontrolled crossing: Columbus Ave crossed at Grant Ave, Jensen 2012
 const jen = ["none", 1, 576.8, { corner_control: "uncontrolled", marked: 0.465, terms: { model: "crossing", score: 2.313, vol_src: "figure", pts: [
   ["base", 1.6129, null], ["traffic", 0.9767, 895], ["marked", -0.2763, 0.465]] } }];
 html = ctx.gradeTerms(jen, ["", "", 4, 895, 20]);
 rows = rowsOf(html);
-assert.deepEqual(rows.map((q) => q[0]), ["Starting point", "Traffic", "Marked crosswalk", "Lanes and speed"], "a row per Jensen input, and the inputs his model leaves out");
-assert.deepEqual(rows.map((q) => q[2]), ["1.61", "+0.98", "−0.28", "0.00"], "each row's points, a marked crosswalk taking some off");
-assert.equal(rows[2][1], "On some legs (about 47% chance here)");
+assert.deepEqual(rows.map((q) => q[0]), ["Base", "Traffic", "Marked crosswalk"], "a row per Jensen input");
+assert.deepEqual(rows.map((q) => q[2]), ["1.61", "+0.98", "−0.28"], "each row's points, a marked crosswalk taking some off");
+assert.equal(rows[2][1], "47%");
 assert.match(html, /Grade B: 2\.00 to 2\.75<\/span><span class='pt tot'>2\.31</);
 
 // another time of day: the points say which period they are for
 ctx.tod = "pm";
-assert.match(ctx.gradeTerms(jen, ["", "", 4, 895, 20]), /Points for weekday AM peak traffic/);
+assert.match(ctx.gradeTerms(jen, ["", "", 4, 895, 20]), /weekday AM peak traffic/);
 // a cell without terms prints nothing
 assert.equal(ctx.gradeTerms(["stop", null, null, 0], []), "");
 

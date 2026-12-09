@@ -579,23 +579,77 @@ class ScenarioKeys(unittest.TestCase):
             self.assertLessEqual(set(sc), CM.SCENARIO_KEYS, f.name)
             self.assertLessEqual(set(sc.get("separated", [])) | set(sc.get("traffic_factor", {})), have, f.name)
 
-    def test_links_skip_potrero_hill(self):
-        # Bryan, 2026-12-09: "the one that connects to 22nd st should use Illinois probably? or something on the other
-        # side of 101. Not over the giant hill -- that's hard." B's and C's links (every protected block beyond A's
-        # 17th St) reach 22nd St Caltrain on Illinois St, east of I-280; none is on Pennsylvania Ave or on 22nd St
-        # between Iowa and Pennsylvania (up Potrero Hill), and none has a 100 ft stretch steeper than 5%
-        # (data/street-grades/grades.json, USGS 3DEP lidar).
+    def test_caltrain_link_by_indiana_not_potrero_hill(self):
+        # Bryan, 2026-12-09: "Not over the giant hill -- that's hard", then: "For 22nd street, the Indiana street
+        # connection is probably easier than Illinois. But there's one hairy segment there on Mariposa street". B's and
+        # C's link to 22nd St Caltrain runs Mississippi, Mariposa over I-280 (all four Mariposa blocks protected),
+        # Indiana St Mariposa-22nd and 22nd St to Iowa. None of it is on Pennsylvania Ave or on 22nd St between Iowa
+        # and Pennsylvania (up Potrero Hill), and no block off the Mariposa bridge has a 100 ft stretch steeper than 5%
+        # (data/street-grades/grades.json, USGS 3DEP lidar, which reads the freeway cut under the bridge).
         streets = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())["blocks"]
         name = dict(zip(streets["cnn"], streets["name"]))
         grade = json.loads((ROOT / "data/street-grades/grades.json").read_text())["blocks"]
         a = set(json.loads((ROOT / "tools/travel/scenarios/17th-st-corridor.json").read_text())["separated"])
+        mariposa = {"8717000", "8716002", "8716001", "8716000"}
+        indiana = {"7193000", "7194000", "7195000"}   # Mariposa-19th, 19th-20th, 20th-22nd
         for f in ("17th-st-protected.json", "17th-grand-ltn.json"):
             links = [c for c in json.loads((ROOT / "tools/travel/scenarios" / f).read_text())["separated"] if c not in a]
-            self.assertIn("ILLINOIS ST", {name[c] for c in links}, f)
-            self.assertIn("1162000", links, f)   # 22nd St Indiana-Iowa, the station's corner
+            self.assertLessEqual(indiana | mariposa | {"9200000", "1162000"}, set(links), f)
+            self.assertEqual({name[c] for c in indiana}, {"INDIANA ST"})
+            self.assertNotIn("ILLINOIS ST", {name[c] for c in links}, f)
             self.assertNotIn("PENNSYLVANIA AVE", {name[c] for c in links}, f)
             self.assertNotIn("1163000", links, f)   # 22nd St Iowa-Pennsylvania, 25.6% at its steepest
-            self.assertEqual({c: grade[c][1] for c in links if grade[c][1] > 5.0}, {}, f)
+            self.assertEqual({c: grade[c][1] for c in links if c not in mariposa and grade[c][1] > 5.0}, {}, f)
+
+    def test_4k_link_on_the_plan(self):
+        # Bryan, 2026-12-09: "I guess the easiest all-ages-and-abilities route to Caltrain might be to 4th and King?
+        # Anyway consider the two options." B-4K's link runs Mississippi, 7th St and Townsend St (Separated on the
+        # Biking and Rolling Plan) and 4th St Townsend-King to the station, flat; it shares nothing with the 22nd St link.
+        streets = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())["blocks"]
+        name = dict(zip(streets["cnn"], streets["name"]))
+        plan = dict(zip(streets["cnn"], streets["plan"]))
+        grade = json.loads((ROOT / "data/street-grades/grades.json").read_text())["blocks"]
+        a = set(json.loads((ROOT / "tools/travel/scenarios/17th-st-corridor.json").read_text())["separated"])
+        b22 = set(json.loads((ROOT / "tools/travel/scenarios/17th-st-protected.json").read_text())["separated"])
+        k4 = json.loads((ROOT / "tools/travel/scenarios/17th-st-protected-4k.json").read_text())["separated"]
+        link = [c for c in k4 if c not in b22]
+        self.assertLessEqual(a, set(k4))
+        self.assertEqual({name[c] for c in link}, {"MISSISSIPPI ST", "07TH ST", "TOWNSEND ST", "04TH ST"})
+        self.assertIn("267001", link)   # 4th St Townsend-King, the station's block
+        self.assertEqual({c for c in link if name[c] != "04TH ST" and plan[c] != "S"}, set())
+        self.assertEqual({c: grade[c][1] for c in link if grade[c][1] > 5.0}, {})
+        self.assertFalse({"7193000", "8716000"} & set(k4))   # none of the Indiana link
+
+    def test_c_has_bryans_three_low_traffic_areas(self):
+        # Bryan, 2026-12-09: "an LTN that covers Duboce + Wiggle would be nice. And LTN between 16th to 20th and Guerrero
+        # and Folsom. And another between 16th and 20th and Potrero and Folsom." C is B plus exactly these three areas:
+        # every x0.68 block is in one of them, the boundary streets stay open, B's protected blocks are unchanged.
+        sc = json.loads((ROOT / "tools/travel/scenarios/17th-grand-ltn.json").read_text())
+        b = json.loads((ROOT / "tools/travel/scenarios/17th-st-protected.json").read_text())
+        streets = json.loads((ROOT / "site/data/street-roles/streets.json").read_text())["blocks"]
+        name = dict(zip(streets["cnn"], streets["name"]))
+        muni = dict(zip(streets["cnn"], streets["muni"]))
+        areas = sc["ltn_areas"]
+        self.assertEqual(set(areas), {"duboce-wiggle", "mission-16-20", "east-mission-16-20"})
+        self.assertEqual(areas["mission-16-20"]["corners"],
+                         ["GUERRERO ST/16TH ST", "FOLSOM ST/16TH ST", "FOLSOM ST/20TH ST", "GUERRERO ST/20TH ST"])
+        self.assertEqual(areas["east-mission-16-20"]["corners"],
+                         ["FOLSOM ST/16TH ST", "POTRERO AVE/16TH ST", "POTRERO AVE/20TH ST", "FOLSOM ST/20TH ST"])
+        self.assertIn("DIVISADERO ST/FELL ST", areas["duboce-wiggle"]["corners"])
+        self.assertIn("CHURCH ST/MARKET ST", areas["duboce-wiggle"]["corners"])
+        filtered = {c for c, x in sc["traffic_factor"].items() if x < 1}
+        in_areas = [c for a in areas.values() for c in a["blocks"]]
+        self.assertEqual(len(in_areas), len(set(in_areas)))   # no block in two areas
+        self.assertEqual(filtered, set(in_areas))
+        self.assertEqual(sc["separated"], b["separated"])
+        self.assertFalse(filtered & set(b["separated"]))
+        edges = {"duboce-wiggle": {"MARKET ST", "CASTRO ST", "DIVISADERO ST", "FELL ST", "CHURCH ST"},
+                 "mission-16-20": {"16TH ST", "20TH ST", "GUERRERO ST", "FOLSOM ST"},
+                 "east-mission-16-20": {"16TH ST", "20TH ST", "FOLSOM ST", "POTRERO AVE"}}
+        for k, a in areas.items():
+            self.assertFalse({name[c] for c in a["blocks"]} & edges[k], k)   # the boundary streets stay open
+            self.assertEqual(set(a["bus_gates"]), {c for c in a["blocks"] if muni[c]}, k)
+        self.assertEqual({x for c, x in sc["traffic_factor"].items() if c not in filtered}, {1.04})
 
 
 class Hills(unittest.TestCase):

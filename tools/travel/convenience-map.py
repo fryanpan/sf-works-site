@@ -693,7 +693,8 @@ def period_setup(p):
 SCENARIO = None
 SCENARIO_FULL = False   # --scenario-full: every step routes its own car (the full rerun the fast path is checked against)
 SCENARIOS_OUT = ROOT / "out" / "convenience-map-scenarios"
-SCENARIO_KEYS = {"name", "separated", "slow_on", "slow_off", "slow_cut_mph", "note", "traffic_factor", "extent"}
+SCENARIO_KEYS = {"name", "separated", "slow_on", "slow_off", "slow_cut_mph", "note", "traffic_factor", "extent",
+                 "ltn_areas"}
 BASE_OUT = None   # the period's own run, which a scenario changes
 # the files a scenario reads from its period's run unchanged (none reads a walk or bike comfort share; the fastest walk
 # on any street, which transit-only.json and muni-legs-keys.json read, is checked unchanged by scenario_check_walk())
@@ -741,7 +742,8 @@ def scenario_changes(sc, net):
     """with_changes() keyword arguments for scenario sc on today's network net (its ix and n): separated, slow_on,
     slow_off, slow_cut_mph, and the two keys a scenario may add, each checked here: traffic_factor {cnn: x}, each
     block's traffic times x on top of the period's (a filtered low-traffic cell's), passed as with_changes()' traffic;
-    extent, the words saying where each change runs ({label: text}), which nothing scores. Corners carry no comfort
+    extent, the words saying where each change runs ({label: text}), and ltn_areas, each low-traffic area's polygon and
+    blocks ({key: {...}}, for the map), neither of which anything scores. Corners carry no comfort
     share (they add waits only), so a scenario has no corner key."""
     def ix(key):
         cnns = [str(c) for c in sc.get(key, [])]
@@ -763,6 +765,9 @@ def scenario_changes(sc, net):
     ext = sc.get("extent")
     if ext is not None and (not isinstance(ext, dict) or not all(isinstance(v, str) for v in ext.values())):
         sys.exit("--scenario: extent is {label: text}")
+    la = sc.get("ltn_areas")
+    if la is not None and not (isinstance(la, dict) and all(isinstance(v, dict) for v in la.values())):
+        sys.exit("--scenario: ltn_areas is {key: {words, corners, polygon, blocks, bus_gates}}")
     return {"separated": ix("separated"), "slow_on": ix("slow_on"), "slow_off": ix("slow_off"),
             "slow_cut_mph": float(sc.get("slow_cut_mph", 0.0)), "traffic": traffic}
 

@@ -145,6 +145,11 @@ details.fxr > p { margin: 0 0 4px 1em; color: var(--muted); }
 /* the factor rows: factor, its value here (wraps on a phone), points off; the best case spans all three */
 details.xing .rs { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 10px; }
 details.xing .rs > details.fxr { grid-column: 1 / -1; }
+/* Where the grade comes from: input, its value here (wraps on a phone), points; the score and its band last */
+details.xing .pts { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 2px 10px; margin: 0 0 8px 1.4em; font-size: 12px; }
+details.xing .pts > span:nth-child(3n+1) { color: var(--muted); }
+details.xing .pts .pt { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+details.xing .pts .tot { border-top: 1px solid var(--rule); padding-top: 2px; font-weight: 700; color: var(--ink); }
 .aboutlink { font-size: 12px; margin: 0 0 10px; }
 dialog#about { max-width: 640px; width: calc(100% - 24px); max-height: 85vh; border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; color: var(--ink); }
 dialog#about::backdrop { background: rgba(0,0,0,.3); }
@@ -333,6 +338,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
   <p>Walking: each intersection gets a letter grade from A (calmest) to F, the pedestrian Level of Service grades of the <a href="https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf" target="_blank" rel="noopener">2010 Highway Capacity Manual</a>. The grade is built from the crossed street's traffic volume, speed and width and the crossing itself (its signal or stop sign, and whether the crosswalk is marked), weighted by US and Danish walkers' ratings of filmed crossings. The walking grade hasn't yet been tested against where people are injured or the places residents flag.</p>
   <p>Biking has no intersection score: an intersection adds waiting time to a bike trip on the <a href="/transportation/convenience-map/">Convenience Map</a> instead. Walking trips there count by time alone too; the walking grades on this map don't change them.</p>
   <p>An intersection's grade is the worst crossing a walk has to make there, going the easier way round the corner. A selected intersection shows one grade for each street crossed: a bar across that street. Crossing at a signal uses the <a href="https://www.lewis.ucla.edu/wp-content/uploads/sites/2/2014/09/HCM-BICYCLE-AND-PEDESTRIAN-LEVEL-OF-SERVICE-THE-ULTIMATE-WHITE-PAPER.pdf" target="_blank" rel="noopener">Highway Capacity Manual's</a> pedestrian score, fitted to US walkers' ratings, on the traffic, speed and width of the street crossed, graded on the manual's own A to F thresholds, and a crossing too wide for older walkers to finish in the walk time grades lower. Every other crossing uses <a href="https://trafitec.dk/wp-content/uploads/2023/07/158-Pedestrian-and-Bicycle-Level-of-Service-at-Intersections-Roundabouts-and-other-Crossings.pdf" target="_blank" rel="noopener">Jensen's 2012 ratings of 158 Danish crossings</a>, on the crossed street's traffic and whether its crosswalk is marked, given the manual's grade for the same score on our common scale. An all-way stop takes the better of the signal grade (with no wait for a walk light) and the grade with no control. Traffic is the crossed street's two-way traffic in an average hour of the time of day picked; a street with no traffic figure is graded over the spread of counted streets of its class, and its panel says so. Intersections with no grade appear only once you zoom in.</p>
+  <p>Opening a crossing in the panel shows where its grade comes from: each input's points on the manual's score scale, which add up to the score, and the grade's band (A up to 2.00, B 2.00 to 2.75, C to 3.50, D to 4.25, E to 5.00, F above). A crossing graded on Jensen's ratings has them read onto the same scale, starting from an unmarked crossing with no traffic. Turning cars are estimated, since SF publishes no turn counts, and the wait for the walk signal assumes a 60 second cycle.</p>
   <h2>Layers</h2>
   <p>The layers stack in the order listed, each drawn over the one before: the High Injury Network, then injuries to people using the mode picked, then the comfort scores.</p>
   <ul>
@@ -1722,8 +1728,10 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     var f = x[3] || {}, ctl = S.s[x[0]], n = function (v, d) { return v == null ? "?" : Number(v).toFixed(d || 0); }, L = [];
     var allWay = f.corner_control === "all_way" || (ctl === "stop" && st === "stop");
     L.push(["Control", ctl === "signal" ? "Signal" : allWay ? "All-way stop" : ctl === "stop" || f.corner_control === "side_stop" ? "Stop sign" : "None"]);
-    if (f.model) L.push(["Graded on", MODEL[f.model] || f.model]);
+    var model = f.terms ? f.terms.model : f.model;
+    if (model) L.push(["Graded on", MODEL[model] || model]);
     if (allWay && f.signal_grade != null && f.jensen_grade != null) L.push(["All-way stop", "Signal score " + GRADES[f.signal_grade] + ", no control " + GRADES[f.jensen_grade] + ": the better counts"]);
+    if (f.terms) return L;   // the inputs print once, in gradeTerms()'s points table
     L.push(["Traffic", r[3] == null ? "No figure" : perMin(r[3]) + " cars a minute" + (r[8] ? " (no count: typical for its kind)" : "")]);
     L.push(["Lanes", r[2] + (r[2] == 1 ? " lane" : " lanes")]);
     L.push(["Speed", f.s85 != null ? "Faster drivers (85th percentile) at " + n(f.s85) + " mph" + (f.s85_src === "count" ? ", counted" : "") : r[4] + " mph limit"]);
@@ -1735,6 +1743,41 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
       if (x[2] != null && ctl !== "stop") L.push(["Gap wait", x[2] > 600 ? "Over 10 min" : Math.round(x[2]) + " s"]);   // HCM's mean wait grows without bound
     }
     return L;
+  }
+  // Where the grade comes from (Bryan, 2026-12-09: "tool should show where the grade comes from and how each element in
+  // the details affect the grade"): each input of the crossing's score, its value here and the points it adds or takes
+  // off, the points adding to the score on the Highway Capacity Manual's scale, then the grade's band. A cell's
+  // figures carry terms {model, score, pts [[input, points, value]], vol_src} (lib/walk_comfort.py, WHERE THE GRADE
+  // COMES FROM). Inputs the model doesn't read get a row saying so. The tiles hold the default time of day's figures.
+  function gradeTerms(x, r) {
+    var f = (x && x[3]) || {}, t = f.terms;
+    if (!t) return "";
+    var mins = function (v) { return perMin(v) + (perMin(v) === "1" ? " car" : " cars") + " a minute"; };
+    var pt = function (v, plain) { var a = Math.abs(v).toFixed(2); return plain ? a : v >= 0.005 ? "+" + a : v <= -0.005 ? "\u2212" + a : "0.00"; };
+    var allWay = f.corner_control === "all_way", R = [];
+    t.pts.forEach(function (q) {
+      var k = q[0], v = q[2], lab, val;
+      if (k === "base") { lab = "Starting point"; val = t.model === "signal" ? "The manual's base score" : "Unmarked crossing, no traffic"; }
+      else if (k === "lanes") { lab = "Lanes to cross"; val = v + (v == 1 ? " lane" : " lanes"); }
+      else if (k === "turns") { lab = "Turning cars"; val = "About " + mins(v) + " turning across the crosswalk (estimated)" + (f.no_turn_on_red ? "; no turn on red" : ""); }
+      else if (k === "traffic" && t.model === "signal") { lab = "Traffic and speed"; val = mins(v[0]) + ", faster drivers at " + Math.round(v[1]) + " mph"; }
+      else if (k === "traffic") { lab = "Traffic"; val = v == null ? "No figure" : mins(v) + (t.vol_src && t.vol_src !== "figure" ? " (no count: averaged over streets of its kind)" : ""); }
+      else if (k === "wait") { lab = "Wait for the walk signal"; val = allWay ? "None at a stop sign" : "About " + v + " s on average"; }
+      else if (k === "older") { lab = "Time for older walkers"; val = allWay ? "No walk signal to finish in" : fmt(v[1]) + " ft; about " + Math.max(v[0] > 0 ? 1 : 0, Math.round(v[0] * 10)) + " in 10 walkers 65 and over can't finish in the walk time"; }
+      else if (k === "marked") { lab = "Marked crosswalk"; val = v >= 0.99 ? "Yes" : v <= 0.01 ? "No" : "On some legs (about " + Math.round(v * 100) + "% chance here)"; }
+      else { lab = k; val = ""; }
+      R.push([lab, val, pt(q[1], k === "base")]);
+    });
+    if (t.model === "crossing") R.push(["Lanes and speed", (r && r[2] != null ? r[2] + (r[2] == 1 ? " lane, " : " lanes, ") : "") + "not in this model", "0.00"]);
+    var cuts = (D.meta.walk_grades || {}).score_cuts || [2, 2.75, 3.5, 4.25, 5];
+    var g = x[1];
+    if (g == null) { g = 0; while (g < cuts.length && t.score > cuts[g]) g++; }
+    var band = GRADES[g] + ": " + (g === 0 ? "up to " + cuts[0].toFixed(2) : g >= cuts.length ? "over " + cuts[cuts.length - 1].toFixed(2) : cuts[g - 1].toFixed(2) + " to " + cuts[g].toFixed(2));
+    var P = D.meta.periods || [], d0 = P.filter(function (p) { return p.id === D.meta.period_default; })[0];
+    var cap = typeof tod !== "undefined" && tod && d0 && tod !== d0.id ? "<p class='meta'>Points for " + esc(d0.label.split(", ")[0]) + " traffic.</p>" : "";
+    return cap + "<div class='pts'>" + R.map(function (q) {
+      return "<span>" + esc(q[0]) + "</span><span class='pv'>" + esc(q[1]) + "</span><span class='pt'>" + esc(q[2]) + "</span>";
+    }).join("") + "<span class='tot'>Score</span><span class='pv tot'>Grade " + esc(band) + "</span><span class='pt tot'>" + esc(t.score.toFixed(2)) + "</span></div>";
   }
   function reasonRows(lines) {
     return "<dl>" + lines.map(function (l) { return "<dt>" + esc(l[0]) + "</dt><dd>" + esc(l[1]) + "</dd>"; }).join("") + "</dl>";
@@ -1764,7 +1807,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     });
     Object.keys(wbest).forEach(function (nm) {
       var r = wbest[nm][0], used = wbest[nm][1], v = used ? r[7] : null;
-      M.push([nm, v, !used ? "Not used" : v != null ? "Grade " + GRADES[v] : "No grade", reasons(r[5], r, st), !used ? "Not counted: walks go the easier way round" : null]);
+      M.push([nm, v, !used ? "Not used" : v != null ? "Grade " + GRADES[v] : "No grade", reasons(r[5], r, st), !used ? "Not counted: walks go the easier way round" : null, gradeTerms(r[5], r)]);
     });
     // The hardest first, then by grade, the ungraded last.
     M.sort(function (a, z) { return (a[1] == null) - (z[1] == null) || (z[1] - a[1]) || (a[0] < z[0] ? -1 : 1); });
@@ -1774,7 +1817,7 @@ html.story.spanel .skey { right: 352px; }   /* beside the story panel, not over 
     h += M.map(function (m, j) {
       var L = (m[4] ? [["Graded", m[4]]] : []).concat(m[3]);
       return '<details class="xing' + (j === lo ? " hard" : "") + '" data-x="' + esc(m[0]) + '"><summary><span class="xn">' + esc("Crossing " + short(m[0])) + '</span><span class="xv">' + esc(m[2]) + "</span></summary>" +
-        reasonRows(L) + "</details>";
+        reasonRows(L) + m[5] + "</details>";
     }).join("");
     document.getElementById("panel").innerHTML = dv(head, img, h);
     wireMly(); wireBack(); wireCrossings();

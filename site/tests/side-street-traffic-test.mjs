@@ -137,6 +137,28 @@ console.log(`side-street traffic: ${coloured.length} of ${main.length} main-stre
     !((b.source || {}).url || ((b.source || {}).count || (b.source || {}).main_source || {}).url));
   assert.equal(bad.length, 0, `${bad.length} blocks in blocks.json have a figure but no linked source record`);
   console.log(`side-street traffic: every block's source line links its source (${JSON.stringify(seen)})`);
+
+  // The same wording everywhere else a traffic figure is shown: no site page, page script, embed or published data file
+  // says a figure was "carried" along or from a count (Street Safety's About, How Residents Travel's prose and block
+  // cards, the Part 1 injuries embed). Comments are skipped, and so are other meanings ("the feed carried", "the pace
+  // carried forward"): the pattern is "carried along", "carried from" or "count carried". The comfort map's tiles are
+  // left out until its next rebuild; comfort-map.py already writes the plain wording.
+  const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+  const CARRIED = /\bcarried\s+(?:along|from)\b|\bcount\s+carried\b/i;
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) return p.endsWith(path.join("comfort-map", "tiles")) ? [] : walk(p);
+    return /\.(mjs|js|html|json|md)$/.test(e.name) ? [p] : [];
+  });
+  const hits = [];
+  for (const f of ["src", "content", "data"].flatMap((d) => walk(path.join(SITE, d)))) {
+    let t = fs.readFileSync(f, "utf8");
+    if (/\.m?js$/.test(f)) t = t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'\\])\/\/.*$/gm, "$1");
+    const m = CARRIED.exec(t);
+    if (m) hits.push(`${path.relative(SITE, f)}: ...${t.slice(Math.max(0, m.index - 60), m.index + 50)}...`);
+  }
+  assert.equal(hits.length, 0, `traffic figures still described as carried:\n${hits.join("\n")}`);
+  console.log("side-street traffic: no site page or embed describes a traffic figure as carried");
 }
 
 // 5. With no "modelled" key row (t-MJmuAY2PyrVJ, 2026-12-09), a colour's row counts every block drawn in it except our

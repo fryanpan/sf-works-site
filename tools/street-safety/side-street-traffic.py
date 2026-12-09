@@ -347,8 +347,8 @@ def build():
              "modelled": sum(1 for i in main if kind[i] in ("modelled", "carried")),
              "no_figure": sum(1 for i in main if kind[i] not in FIGURE),
              "about": "Main and bus street blocks: DataSF classes 2 to 4, and class 5 with a Muni line or on the main-street "
-                      "layer. Counted is SFMTA's count; modelled is SF-CHAMP scaled to SFMTA's counts, or carried along the "
-                      "street from a count; no figure is drawn grey."}
+                      "layer. Counted is SFMTA's count; modelled is SF-CHAMP scaled to SFMTA's counts, or estimated from a count "
+                      "further along the same street; no figure is drawn grey."}
     assert mains["counted"] >= 500 and mains["modelled"] >= 3000, f"main streets: {mains}"
     cov = [i for i in cnt_all if rush[i] > THRESHOLD]
     counted = {"blocks": len(cnt_all), "miles": round(sum(B["ft"][i] for i in cnt_all) / 5280, 1),

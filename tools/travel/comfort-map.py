@@ -869,6 +869,11 @@ def block_rows(i, cnet, comfort, layer_row, speed_rows, tod=None):
     elif i in cnet.vol and r is not None:
         kind = {"measured": "measured", "modelled": "modelled", "estimated": "modelled"}.get(r.get("kind"), "modelled")
         src = r.get("src") or r.get("kind") or ""
+        # The layer's own word for a count walked along the street is "carried"; the panel says it plainly (Bryan,
+        # 2026-12-09: "make the sources make sense in plain English. 'Carried' makes no sense").
+        if src.startswith("carried from the count on ") and src.endswith(", less every car the homes between could park"):
+            src = "estimated from the count on %s, further along the same street, less cars parked by homes in between" % (
+                src[len("carried from the count on "):-len(", less every car the homes between could park")])
         val = "%s cars a minute, both directions" % per_min(v)
         if r.get("peak") is None and r.get("daily"):
             src += "; %s a day x K %s" % (format(r["daily"], ","), read_k())

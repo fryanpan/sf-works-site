@@ -132,7 +132,7 @@
   "to": "2026-10-31"
  },
  "main": {
-  "about": "Main and bus street blocks: DataSF classes 2 to 4, and class 5 with a Muni line or on the main-street layer. Counted is SFMTA's count; modelled is SF-CHAMP scaled to SFMTA's counts, or carried along the street from a count; no figure is drawn grey.",
+  "about": "Main and bus street blocks: DataSF classes 2 to 4, and class 5 with a Muni line or on the main-street layer. Counted is SFMTA's count; modelled is SF-CHAMP scaled to SFMTA's counts, or estimated from a count further along the same street; no figure is drawn grey.",
   "blocks": 5974,
   "by_kind": {
    "carried": 166,

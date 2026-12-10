@@ -205,8 +205,8 @@ try {
         belowHeader: (g.width * g.height) / (innerWidth * (innerHeight - sc.getBoundingClientRect().top)),
       };
     });
-    check(/y/.test(snap.type) && snap.points === steps.length && steps.length >= 7, `${w}: the doc snaps once per step (${snap.points} snap points, ${steps.length} steps)`);
-    check(snap.minH >= 1.5, `${w}: each step is at least 1.5 heights of the view (shortest ${snap.minH.toFixed(2)})`);
+    check(snap.points === steps.length && steps.length >= 7, `${w}: the doc snaps once per step (${snap.points} snap points, ${steps.length} steps)`);
+    check(snap.minH >= 0.99, `${w}: each step is at least one height of the view (shortest ${snap.minH.toFixed(2)})`);
     check(snap.belowHeader >= 0.9, `${w}: the map covers at least 90% of the screen below the header (${(snap.belowHeader * 100).toFixed(0)}%)`);
     const where = () => page.evaluate(() => {
       const sc = document.querySelector(".prose"), top = sc.getBoundingClientRect().top, st = [...document.querySelectorAll(".ms-step")];

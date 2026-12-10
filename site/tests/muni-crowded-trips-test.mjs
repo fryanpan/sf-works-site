@@ -172,18 +172,16 @@ const F = ct.figures(D);
 const n = (k) => F[k].toLocaleString("en-US");
 const hundreds = (v) => (Math.round(v / 100) * 100).toLocaleString("en-US");
 const words = [
-  [0, `About ${hundreds(F.d11_n)} residents`], [0, n("d11_dest1_n")], [0, n("d11_dest2_n")], [0, n("d11_dest3_n")],
+  // Bryan, 2026-12-09: "some transit map steps had too much information on them", so each step keeps the figures it needs
+  [0, `About ${hundreds(F.d11_n)} residents`],
   [2, `about ${Math.round(F.d11_crowd_min / 2)} of their ${Math.round(F.d11_bus_min / 2)} minutes`],
   [3, `${F.d11_wait_min} minutes a day`],
-  [4, (F.twin_peaks_riders + F.west_of_twin_peaks_riders).toLocaleString("en-US")], [4, `${F.twin_peaks_wait_min} and ${F.west_of_twin_peaks_wait_min} minutes a day`],
-  [4, `against ${F.city_commute_wait_min} citywide`], [4, "under 13 minutes"],
-  [5, `${n("outer_richmond_share_n")} of the Outer Richmond's ${n("outer_richmond_riders")} transit commuters (${F.outer_richmond_share_pc}%)`],
-  [5, `${n("financial_district_south_beach_share_n")} of ${n("financial_district_south_beach_riders")} in the Financial District (${F.financial_district_south_beach_share_pc}%)`],
-  [5, `about ${hundreds(F.city_commute_share_n)} of ${hundreds(F.city_commute_n)} (${F.city_commute_share_pc}%)`],
-  [6, `${F.line_48_bell_crowded_trips} of the 48's ${F.line_48_bell_trips} trips`],
-  [8, `mostly the ${F.d1_school_lines.slice(0, 3).join(", ")} and ${F.d1_school_lines[3]}`],
-  [8, `${n("d1_school_bell_n")} of the ${n("d1_school_n")} riding Muni (${F.d1_school_bell_pc}%)`],
-  [8, `${F.d1_school_crowd_min} standing-room minutes a day, against ${F.city_school_crowd_min} citywide, where ${F.city_school_bell_pc}%`],
+  [4, `${F.twin_peaks_wait_min} minutes a day`], [4, `against ${F.city_commute_wait_min} citywide`], [4, "under 13"],
+  [5, `${F.outer_richmond_share_pc}% of the Outer Richmond's transit commuters`],
+  [5, `${F.financial_district_south_beach_share_pc}% in the Financial District`], [5, `Citywide it's ${F.city_commute_share_pc}%`],
+  [6, `${F.line_48_bell_crowded_trips} of its ${F.line_48_bell_trips} trips`],
+  [8, `${n("d1_school_n")} public high schoolers riding Muni, ${n("d1_school_bell_n")} (${F.d1_school_bell_pc}%)`],
+  [8, `Citywide, ${F.city_school_bell_pc}% do`],
 ];
 for (const [i, w] of words) check(steps[i].md.includes(w), `step ${i + 1} prints "${w}" from the data`);
 check(F.d11_dest1 === "Financial District/South Beach" && F.d11_dest2 === "Tenderloin" && F.d11_dest3 === "South of Market", "District 11's top three work neighborhoods are the ones step 1 names, in order");
@@ -198,6 +196,7 @@ check(Number.isFinite(F.school_lincoln_high_n) && F.school_lincoln_high_n > 0, `
 // every number in the words is one this test checked
 // names, not figures: the districts, the lines, and the 2021 newsletter's address (link targets are left out)
 const NAMES = new Set(["11", "14", "38", "1", "28", "29", "48", "13"]);
+check(steps.every((s) => s.md.replace(/\]\([^)]*\)/g, "]").split(/\s+/).length <= 55), `no step runs over 55 words (${steps.map((s) => s.md.replace(/\]\([^)]*\)/g, "]").split(/\s+/).length)})`);
 const loose = steps.flatMap((s, i) => (s.md.replace(/\]\([^)]*\)/g, "]").match(/\d[\d,.]*\d|\d/g) || [])
   .filter((x) => !NAMES.has(x) && !words.some(([j, w]) => j === i && w.includes(x))).map((x) => `step ${i + 1}: ${x}`));
 check(!loose.length, `no number in the words goes unchecked (${loose.join(", ")})`);

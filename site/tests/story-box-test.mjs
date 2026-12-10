@@ -19,7 +19,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SITE } from "../scripts/lib/repo.mjs";
-import { BOXES, boxOf, boxPad, wordedStep, frameStoryGlue, FRAME_STORY_CSS } from "../src/safety-map/frame-story.mjs";
+import { BOXES, boxOf, boxPad, wordedStep, stepScroll, frameStoryGlue, FRAME_STORY_CSS } from "../src/safety-map/frame-story.mjs";
 import { parseSteps } from "../src/safety-map/story.mjs";
 import { CROWDED_TRIPS_SCRIPT, CROWDED_TRIPS_CSS } from "../src/muni-crowded-trips.mjs";
 
@@ -77,6 +77,7 @@ check(["top-left", "top-right", "bottom-left", "bottom-right"].every((b) => wide
 
 // the board's copy
 const board = fs.readFileSync(path.join(SITE, "content/transportation/safer-streets-whitepaper/components/map-story.mjs"), "utf8");
+check(glue.includes(stepScroll.toString()) && board.includes(stepScroll.toString().replace(/^export /, "")), "the site and the board scroll from step to step by the same stepScroll");
 check(board.includes(wordedStep.toString()) && /go\(wordedStep\(worded/.test(board), "the board's MapStory carries the same wordedStep, and its Previous and Next go through it");
 check(board.includes(boxPad.toString()) && board.includes(boxOf.toString()) && JSON.stringify(JSON.parse(/const BOXES = (\[.*?\]);/.exec(board)?.[1] || "[]")) === JSON.stringify(BOXES), "the board's MapStory carries the same BOXES, boxOf and boxPad");
 check(/cover: narrow\(\) \? null : cover\(\)/.test(board) && /boxOf\(JSON\.parse\(steps\[i\]\.dataset\.state \|\| '\{\}'\)\)\.state/.test(board), "the board's MapStory strips the box from the map's state and sends the box's place");

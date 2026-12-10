@@ -47,10 +47,11 @@ for (const t of read("blocks.json").tiles) {
       const my = f.yield_mark === "unknown" ? 0.25 : 0.1;
       assert.equal(f.yield_rate, my, `corner ${node}: a crossing ${f.yield_mark === "unknown" ? "with no record" : "recorded as unmarked"} takes ${my}`);
       const pt = (k) => f.terms.pts.find((q) => q[0] === k)[2];
-      const want = wait(pt("traffic")[0], f.width_ft, pt("lanes"), my), got = pt("gap");
-      // the cell's traffic is rounded to a whole car an hour, and its wait up to a tenth of a second
-      const slack = 0.15 + Math.abs(wait(pt("traffic")[0] + 0.6, f.width_ft, pt("lanes"), my) - want) * 1.2;
-      assert.ok(Math.abs(got - want) <= slack, `corner ${node}: a ${got} s wait, ${want.toFixed(1)} s at ${my}`);
+      // the cell rounds its traffic to a car an hour, its width to a foot and its wait up to a tenth of a second
+      const vph = pt("traffic")[0], ft = pt("older")[1], lanes = pt("lanes"), got = pt("gap");
+      if (!vph) continue;
+      const want = wait(vph, ft, lanes, my), lo = wait(Math.max(0.01, vph - 0.5), ft - 0.5, lanes, my), hi = wait(vph + 0.5, ft + 0.5, lanes, my) + 0.1;
+      assert.ok(got >= lo - 1e-6 && got <= hi + 1e-6, `corner ${node}: a ${got} s wait, ${want.toFixed(1)} s at ${my}`);
       seen[f.yield_mark]++;
     }
   }

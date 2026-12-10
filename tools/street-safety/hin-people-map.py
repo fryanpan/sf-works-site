@@ -27,7 +27,7 @@ INPUTS (each read as it stands; nothing here fetches new data except through sfd
            crimes" are the categories Assault, Robbery, Rape, Weapons Offense and Weapons Carrying Etc. The map's crime
            view draws all-places.json from the same script: every report of any category, counted per report location
            and split into five groups (sfpd-person-crimes.py GROUPS), as a heatmap and, zoomed in, one dot per location.
-  stops    .cache/muni-gtfs/feed/stops.txt, SFMTA's GTFS feed held by tools/muni/muni-gtfs.py.
+  stops    stops.txt in .cache/muni-gtfs/muni_gtfs-current.zip, SFMTA's GTFS feed held by tools/muni/muni-gtfs.py.
   traffic  data/extract/residential-traffic/blocks.json from tools/street-safety/hin-cut-through.py: peak-hour cars on each residential
            and main-street block, measured (SFMTA counts, or residents' Telraam counters from tools/street-safety/telraam-sf.py),
            modelled (SF-CHAMP) or estimated (residential only).
@@ -61,6 +61,7 @@ sys.path.insert(0, str(next(p for p in pathlib.Path(__file__).resolve().parents 
 from lib import paths  # noqa: E402
 import collections
 import csv
+import io
 import json
 import math
 import re
@@ -68,6 +69,7 @@ import subprocess
 import os
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -89,7 +91,7 @@ NHOODS = ROOT / "data/extract/neighborhoods/analysis-neighborhoods.geojson"
 POLICE = ROOT / "data/extract/sfpd-person-crimes/incidents.json"
 NEWS = ROOT / "data/extract/vz-deaths/news.json"
 POLICE_META = ROOT / "data/extract/sfpd-person-crimes/meta.json"
-STOPS = ROOT / ".cache/muni-gtfs/feed/stops.txt"
+GTFS = ROOT / ".cache/muni-gtfs/muni_gtfs-current.zip"
 RES_TRAFFIC = ROOT / "data/extract/residential-traffic/blocks.json"   # from tools/street-safety/hin-cut-through.py
 RES_SUMMARY = ROOT / "out/hin-cut-through/summary.json"
 NEAR_FT, GROUP_FT, STOP_FT, CELL, TOP_AREAS, MATCH_FT = 60, 3, 300, 500, 6, 300
@@ -451,7 +453,7 @@ def build():
     police = json.loads(POLICE.read_text())
     pmeta = json.loads(POLICE_META.read_text())
     assert len(police) > 5000, f"only {len(police)} person-crime incidents citywide"
-    with open(STOPS, newline="") as fh:
+    with zipfile.ZipFile(GTFS) as z, io.TextIOWrapper(z.open("stops.txt"), "utf-8-sig", newline="") as fh:
         stops = sorted({(round(float(r["stop_lon"]), 6), round(float(r["stop_lat"]), 6), r["stop_name"]) for r in csv.DictReader(fh)})
     assert len(stops) > 3000, f"only {len(stops)} Muni stops"
     sgrid = collections.defaultdict(list)

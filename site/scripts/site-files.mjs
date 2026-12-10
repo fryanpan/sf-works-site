@@ -150,7 +150,7 @@ async function allModules() {
   return mods;
 }
 // The redirect page left at an archived page's address (src/features.mjs ARCHIVED_PAGES).
-const archivedPage = (p) => redirectPage(archivedTo(p), "Mobility");
+const archivedPage = (p) => redirectPage(archivedTo(p), "the SF Works front page");
 
 // A page as published: its list of the pages under it, its breadcrumb and the dates of the pages it lists
 // filled in, then the base path.

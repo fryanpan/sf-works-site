@@ -6,7 +6,8 @@
 // somebody — so <tool>.staging.sf-works.org serves the same build with that
 // tool's page at the root. One build, several front doors, no drift between them.
 
-const TOOLS = ["transportation", "housing", "permits"];
+// The transportation hostname opens the front page, as /transportation does.
+const TOOLS = ["housing", "permits"];
 
 // Who may frame /embed/*: sf-works.org's own pages (a published board doc
 // frames its figures from /embed/figures/), fryanpan.com, which runs the same
@@ -34,13 +35,18 @@ export default {
     // The transportation tool lived at /streets until 2026-09-22 and links to
     // it exist. Send them to the new address, permanently.
     if (url.pathname === "/streets" || url.pathname.startsWith("/streets/")) {
-      url.pathname = "/transportation" + url.pathname.slice("/streets".length);
+      const rest = url.pathname.slice("/streets".length);
+      url.pathname = rest.length > 1 ? "/transportation" + rest : "/";
       return Response.redirect(url.toString(), 301);
     }
 
     // /transportation was the bike network overview until 2026-09-29, when it
-    // moved to /transportation/bike, and a redirect to it until 2026-11-19, when
-    // it became the Transportation front page Mobility lands on.
+    // moved to /transportation/bike, then the Mobility index from 2026-11-19 to
+    // 2026-12-10. It opens the front page now; the pages under it stay.
+    if (/^\/transportation\/?$/.test(url.pathname)) {
+      url.pathname = "/";
+      return Response.redirect(url.toString(), 301);
+    }
 
     // Every bike page moved under /transportation/bike on 2026-09-29: the
     // overview from /transportation/bike-network, and Better Coordination,
@@ -57,10 +63,10 @@ export default {
     // Safer School Trips, at /transportation/school-trips since 2026-10-12 and
     // /transportation/bike/schools/trips before, was archived on 2026-11-19
     // (src/features.mjs ARCHIVED_PAGES). Every address under either lands on
-    // the Transportation front page. The build also leaves a redirect page at
+    // the front page. The build also leaves a redirect page at
     // each page's address.
     if (/^\/transportation\/(school-trips|bike\/schools\/trips)(\/.*)?$/.test(url.pathname)) {
-      url.pathname = "/transportation";
+      url.pathname = "/";
       url.hash = "";
       return Response.redirect(url.toString(), 301);
     }

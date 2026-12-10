@@ -1,8 +1,7 @@
 # The words on each page
 
-One file per page. `home.html` is the front page, `transportation.html` is
-`sf-works.org/transportation`, and so on. These are the only files you need to open to
-change what a page says.
+One file per page. `permits.html` is `sf-works.org/permits`, and so on.
+The front page's articles and menus are listed in `src/pages/home.mjs`.
 
 ## Editing
 

@@ -100,9 +100,6 @@ const areaControl = `<div class="ss-area-field"><p class="ss-lab" id="ss-area-la
 const CSS = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@awesome.me/webawesome@3.14.0/dist-cdn/styles/utilities.css">
 <style>
 html:has(.ss) { overflow-x: clip; }
-/* On a phone the trail drops its section step, as the site does for a four-step trail, so About the data beside Share
-   leaves the breadcrumb on one line and the map its height. */
-@media (max-width: 520px) { body:has(.ss) .crumbs sl-breadcrumb-item:nth-child(2):nth-last-child(n+2) { display: none; } }
 .ss { position: relative; width: 100vw; margin-left: calc(50% - 50vw); height: calc(100dvh - var(--ss-top, 76px)); min-height: 420px; border-top: 1px solid var(--rule); }
 .ss { --ss-panel-w: 300px; }
 .ss-panel { background: #fff; left: 10px; top: 10px; width: var(--ss-panel-w); max-height: calc(100% - 20px); display: flex; flex-direction: column; z-index: 5; font-size: var(--wa-font-size-s); }

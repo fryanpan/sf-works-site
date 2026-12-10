@@ -28,7 +28,7 @@ export const SOURCES = [
   { label: "Pavement condition history (78va-8dhi) — every resurfacing since 1947, for the lever and the repaving cycle", href: "https://data.sfgov.org/d/78va-8dhi", group: "Street work and repaving", read: lever.sources.pci.queried },
   { label: "Street centerlines (3psu-pn9h) — the street segment counts the cycle divides by", href: "https://data.sfgov.org/d/3psu-pn9h", group: "Street work and repaving", read: lever.sources.centerlines.queried },
   { label: "SFMTA project layer, live from its ArcGIS service, matched to street segments — which project's published geometry covers each built segment", href: "https://www.sfmta.com/projects", group: "Projects and city records", read: d.generated },
-  { label: "The overview's all-ages series — the eleven-year rate", href: "/transportation", group: "The bike network", read: history.sources.network.queried },
+  { label: "The overview's all-ages series — the eleven-year rate", href: "/transportation/bike", group: "The bike network", read: history.sources.network.queried },
 ];
 
 /** Where the old page now points. The build keeps a redirect page out of the sitemap. */

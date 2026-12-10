@@ -308,6 +308,9 @@ jobs:
       - name: A link to a tool reopens the block, street, district or crash the reader picked
         run: node tests/url-selection-browser-test.mjs
         working-directory: site
+      - name: The front page in a browser (five graphics load; the Dashboards and Topics menus open, close and list working links, at 1366 and 390)
+        run: node tests/front-page-browser-test.mjs
+        working-directory: site
       - name: Footnote markers in a browser (underlined in the links' colour, at 1366 and 390)
         run: node tests/footnotes-browser-test.mjs
         working-directory: site

@@ -14,7 +14,7 @@
 //   - the story registers as map="crowding" on the site and on the board, and its frame page is published;
 //   - every story step's state is one the map reads, each puts its words box in a corner, the steps run in Bryan's order (a district's destinations, its
 //     lines by crowding, by delay, then the neighborhoods' share, crowded minutes and excess wait, then school trips);
-//   - every figure a step prints is the data's (a typed number left behind by a refresh fails here).
+//   - every figure a step prints is its map's data's, the copy in site/data/stories/crowding.
 //
 // Run: node tests/muni-crowded-trips-test.mjs
 
@@ -24,6 +24,7 @@ import { SITE } from "../scripts/lib/repo.mjs";
 import { parseSteps } from "../src/safety-map/story.mjs";
 import * as ct from "../src/muni-crowded-trips.mjs";
 import { crowdedCommutes } from "../src/muni-crowded-commutes.mjs";
+import { withStoryData } from "../src/muni-story-data.mjs";
 
 const failures = [];
 const check = (ok, msg) => { console.log(`${ok ? "ok  " : "FAIL"} ${msg}`); if (!ok) failures.push(msg); };
@@ -141,7 +142,7 @@ check(ix >= 0 && T.lines.seg.filter((s) => s[0] === ix).length > 20, "the page c
 
 // registration
 const board = fs.readFileSync(path.join(SITE, "content/transportation/safer-streets-whitepaper/components/map-story.mjs"), "utf8");
-check(board.includes(`crowding: { path: '${ct.TOOL_PATH}?story=1', state: 'sfworks:cc-state'`), "the board's MapStory knows map=\"crowding\"");
+check(board.includes(`crowding: { path: '${ct.STORY_PATH}?story=1', state: 'sfworks:cc-state'`), "the board's MapStory knows map=\"crowding\"");
 const story = fs.readFileSync(path.join(SITE, "src/safety-map/story.mjs"), "utf8");
 check(/crowding: CROWDING/.test(story), "the site's MapStory knows map=\"crowding\"");
 const page = await import("../src/pages/transportation-muni-crowded-trips.mjs");
@@ -167,8 +168,19 @@ check(steps.every((s) => s.md && !/[—–;]/.test(s.md)), "every step has words
 const sentences = (md) => md.replace(/\*\*.+?\*\*/, "").trim().split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean).length;
 check(steps.every((s) => sentences(s.md) >= 1 && sentences(s.md) <= 3), `every step is one to three sentences (${steps.map((s) => sentences(s.md))})`);
 
-// every figure in the words, from the data
-const F = ct.figures(D);
+// every figure in the words, from the data the story's map draws: its own copy (src/muni-story-data.mjs), which the
+// daily refresh leaves alone, so a refresh can't put the words out of step with the map or stop on them
+const storyPage = await import("../src/pages/transportation-muni-crowded-trips-story.mjs");
+{
+  const SD = withStoryData(() => crowdedCommutes()), inPage = (html, id) => JSON.parse(new RegExp(`id="${id}">([^<]*)<`).exec(html)[1]);
+  check(storyPage.path + "/" === ct.STORY_PATH && ct.MAP.attrs.includes(`${ct.STORY_PATH}?story=1`), "the site's story frames its own page");
+  check(inPage(storyPage.render(), "cct-data").city.commute[2] === SD.city.min[0] && storyPage.render().includes(`Data updated ${SD.read}`), "the story's page draws its own copy of the data and prints that copy's date");
+  check(inPage(page.render(), "cct-data").city.commute[2] === D.city.min[0] && page.render().includes(`Data updated ${D.read}`), "the explorable map draws the live data");
+  const flows = storyPage.pages();
+  check(flows.length > 40 && flows.every((f) => f.path.startsWith(`${ct.STORY_PATH}flows/`) && f.file === f.path.slice(1)) && storyPage.render().includes(`${ct.STORY_PATH}flows/`) && !storyPage.render().includes(`${ct.TOOL_PATH}flows/`), "the story's page loads its own riders' flows");
+  check(crowdedCommutes().read === D.read, "reading the story's copy leaves the live data in place");
+}
+const F = ct.MAP.figures();
 const n = (k) => F[k].toLocaleString("en-US");
 const hundreds = (v) => (Math.round(v / 100) * 100).toLocaleString("en-US");
 const words = [

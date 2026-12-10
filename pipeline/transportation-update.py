@@ -495,6 +495,13 @@ STEPS = [
     # the muni-crowding step's peak-stops file and the muni-511 step's newest stoppeak month; fetches nothing. Its
     # "read" date is the newest input's read date, never the run's. Interval: daily (the default), with the crowding.
     ("muni-peak", "build", py("muni-ewt/muni_peak_data.py"), ["site/data/muni-peak.json"], [], 0),
+    # Who has crowded commutes, on the Muni page, the crowding map by neighborhood and the planner, with the riders' and
+    # the high schools' flows along the lines: the day's muni-peak.json over the routed commutes kept on the VM, so its
+    # readings cover the same weekdays as the map's (the 2026-12-09 refresh moved only the map's). Without the kept
+    # routing it keeps the last files. In LEAF: a failure keeps the last files and stops nothing else. Interval: daily,
+    # with the crowding.
+    ("muni-crowded-commutes", "build", py("crowded-commutes.py", "--update"),
+     ["site/data/muni-crowded-commutes.json", "site/data/muni-rider-flows.json", "site/data/muni-school-flows.json"], [], 0),
     # The walking comfort score's per-block inputs: sidewalk widths, curb parking and street trees by cnn, from the
     # held DataSF copies the socrata step keeps current (4g86-grxu, 9ivs-nf5y, tkzw-k3nq).
     ("walk-inputs", "build", venv("walk-inputs.py"), ["data/extract/walk-inputs/blocks.json"], [], 0),
@@ -644,8 +651,13 @@ AFTER = {
     "residential-traffic-map": ("hin-cut-through",),
 }
 
-_named = (set(MANUAL) | set(INTERVAL_DAYS) | set(AFTER) | {u for v in AFTER.values() for u in v}) - {s[0] for s in STEPS}
-assert not _named, "MANUAL, INTERVAL_DAYS or AFTER names a step not in STEPS: %s" % ", ".join(sorted(_named))
+# Builds no later step reads. One that fails, or fails its quality checks, has its last good files put back and is named
+# under REFRESH FAILED, and the rest of the run goes on and ships, as Bryan ruled for a source past its interval
+# ("Ship the others", 2026-12-09). The freshness check alerts once it has had no good run for two of its intervals.
+LEAF = {"muni-crowded-commutes"}
+
+_named = (LEAF | set(MANUAL) | set(INTERVAL_DAYS) | set(AFTER) | {u for v in AFTER.values() for u in v}) - {s[0] for s in STEPS}
+assert not _named, "LEAF, MANUAL, INTERVAL_DAYS or AFTER names a step not in STEPS: %s" % ", ".join(sorted(_named))
 
 
 def interval_days(name):
@@ -986,13 +998,16 @@ def main():
                                           "step exited %d; checks not run" % code if code else
                                           "%d checks passed" % len(results)))
         if code != 0 or bad:
-            failed.append(name)
+            if name in LEAF:
+                refresh_failed[name] = ["quality:" + name if bad else "step:" + name]
+            else:
+                failed.append(name)
             # A build step with checks stops the run the same way: its
             # previous files are back, and no later step reads the new ones.
             # A MANUAL step is the exception: the scheduled run never runs it, so a later step already builds on
             # its last good files every day, and a hand run that includes it (any run without --scheduled) must
             # not stop every later build because a held step failed. It still fails the run and is named.
-            if spec and not blocked and name not in MANUAL:
+            if spec and not blocked and name not in MANUAL and name not in LEAF:
                 blocked = (name, bad[0].check if bad else "exit %d" % code)
             what = (f"{len(bad)} of {len(results)} quality checks failed:\n" +
                     "\n".join("      %r" % r for r in bad[:12])) if bad else (

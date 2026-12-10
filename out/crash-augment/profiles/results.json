@@ -39034,19 +39034,19 @@
   {
    "field": "traffic calming",
    "basis": {
-    "dated": 23456,
-    "unknown": 322
+    "dated": 23455,
+    "unknown": 323
    },
    "values": [
     {
-     "injury_crashes": 22744,
+     "injury_crashes": 22743,
      "ksi_crashes": 2113,
      "ksi_people": 2286,
-     "people_injured": 28547,
+     "people_injured": 28545,
      "ksi_rate": 0.0929,
      "share_of_injury_crashes": 0.9565,
      "share_of_ksi_people": 0.9553,
-     "share_of_people_injured": 0.9576,
+     "share_of_people_injured": 0.9575,
      "over_representation": 1.0,
      "value": "no"
     },
@@ -39063,14 +39063,14 @@
      "value": "yes"
     },
     {
-     "injury_crashes": 322,
+     "injury_crashes": 323,
      "ksi_crashes": 28,
      "ksi_people": 29,
-     "people_injured": 415,
-     "ksi_rate": 0.087,
-     "share_of_injury_crashes": 0.0135,
+     "people_injured": 417,
+     "ksi_rate": 0.0867,
+     "share_of_injury_crashes": 0.0136,
      "share_of_ksi_people": 0.0121,
-     "share_of_people_injured": 0.0139,
+     "share_of_people_injured": 0.014,
      "over_representation": 0.89,
      "value": "unknown"
     }
@@ -39166,7 +39166,7 @@
   }
  ],
  "street_sources_read_on": {
-  "3psu-pn9h": "2026-12-06",
+  "3psu-pn9h": "2026-12-09",
   "ybh5-27n2": "2026-11-29"
  },
  "network": {

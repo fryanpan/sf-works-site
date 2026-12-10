@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-02",
+ "generated": "2026-12-10",
  "pages": [
   {
    "department": "Public Works",
@@ -158,6 +158,24 @@
    "department": "Public Works",
    "url": "https://bidopportunities.apps.sfdpw.org/CaseLoad/Details/2703",
    "title": "Mission Street Pavement and Sewer Rehabilitation in the Mission District [Citywide Project Labor Agreement (PLA)]",
+   "status": "Out to bid",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "Public Works",
+   "url": "https://bidopportunities.apps.sfdpw.org/CaseLoad/Details/2704",
+   "title": "RFQ As-Needed Infrastructure Engineering Support Services 2027",
+   "status": "Out to bid",
+   "location": null,
+   "listed": false,
+   "kind": "contract"
+  },
+  {
+   "department": "Public Works",
+   "url": "https://bidopportunities.apps.sfdpw.org/CaseLoad/Details/2705",
+   "title": "Hall of Justice Chiller Replacement",
    "status": "Out to bid",
    "location": null,
    "listed": false,
@@ -331,7 +349,7 @@
    "status": "In progress",
    "location": "Buchanan Street between Post and Sutter",
    "listed": true,
-   "start": "Summer, 2026",
+   "start": "Winter, 2027",
    "kind": "project"
   },
   {
@@ -454,17 +472,6 @@
    "listed": false,
    "start": "Summer, 2026",
    "completion": "Winter, 2028",
-   "kind": "project"
-  },
-  {
-   "department": "Public Works",
-   "url": "https://sfpublicworks.org/VL50",
-   "title": "Various Locations No. 50",
-   "status": null,
-   "location": null,
-   "listed": false,
-   "start": "Summer, 2022",
-   "completion": "Summer, 2023",
    "kind": "project"
   },
   {
@@ -936,15 +943,6 @@
    "listed": true,
    "start": "Spring, 2023",
    "completion": "Spring, 2024",
-   "kind": "project"
-  },
-  {
-   "department": "Public Works",
-   "url": "https://sfpublicworks.org/index.php/SOMAUnderFreewayCommunitySpace",
-   "title": "SoMa Under Freeway Community Space",
-   "status": "In progress",
-   "location": "Caltrans’ property between 4th and 6th streets and Harrison and Bryant streets.",
-   "listed": true,
    "kind": "project"
   },
   {
@@ -4021,7 +4019,7 @@
    "department": "SFMTA",
    "url": "https://www.sfmta.com/projects/accessibility-strategy",
    "title": "Accessibility Strategy",
-   "status": "Phase Two: Goals and Actions",
+   "status": null,
    "location": null,
    "listed": true,
    "kind": "project"
@@ -7430,15 +7428,6 @@
   },
   {
    "department": "SFPUC",
-   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4529",
-   "title": "WW-754 West SOMA, Panhandle, and Inner Sunset Sewer Improvements",
-   "status": "Bid posted",
-   "location": null,
-   "listed": false,
-   "kind": "contract"
-  },
-  {
-   "department": "SFPUC",
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4531",
    "title": "WW-727R Various Locations Sewer Replacement No.16",
    "status": "Bid posted",
@@ -7584,7 +7573,7 @@
   {
    "department": "SFPUC",
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4626",
-   "title": "WW-734 Broad Street and Randolph Street Sewer Replacement -->",
+   "title": "WW-734 Broad Street and Randolph Street Sewer Replacement",
    "status": "Bid posted",
    "location": null,
    "listed": false,

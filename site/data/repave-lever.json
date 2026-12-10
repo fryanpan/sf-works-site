@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-05",
+ "generated": "2026-12-10",
  "mileBasis": "per direction of travel",
  "sources": {
   "pci": {
    "id": "78va-8dhi",
-   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-11-19]",
-   "queried": "2026-11-19",
-   "rows": 307659,
+   "tag": "[DataSF 78va-8dhi \u2014 queried 2026-12-09]",
+   "queried": "2026-12-09",
+   "rows": 307661,
    "blocks": 18416,
-   "repaveEvents": 24871,
+   "repaveEvents": 24873,
    "repavedBlocks": 16249,
    "lightEvents": 3743,
    "undatedTreatments": 70,
@@ -38,21 +38,21 @@
    "hasTreatmentTypeColumn": false
   },
   "moratorium": {
-   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-01]",
-   "queried": "2026-12-01",
-   "rows": 3455,
+   "tag": "[DataSF 5wbp-dwzt \u2014 queried 2026-12-10]",
+   "queried": "2026-12-10",
+   "rows": 3424,
    "window": [
-    "2021-12-06",
-    "2026-11-11"
+    "2021-12-10",
+    "2026-12-04"
    ],
-   "lockedBlocks": 2584,
-   "lockedWithRepaveWithin400Days": 2583,
-   "repavedBlocksInWindow": 2849,
-   "repavedBlocksInWindowLocked": 2573,
+   "lockedBlocks": 2562,
+   "lockedWithRepaveWithin400Days": 2561,
+   "repavedBlocksInWindow": 2857,
+   "repavedBlocksInWindowLocked": 2559,
    "lightTreatedBlocksInWindow": 554,
    "lightTreatedBlocksInWindowLocked": 0,
    "blocksWithTwoLockDates": 0,
-   "unlockedRepavedFirst60Days": 5,
+   "unlockedRepavedFirst60Days": 27,
    "unlockedRepavedStreets": [
     "Valencia St",
     "Fillmore St",
@@ -96,18 +96,18 @@
   },
   "feed": {
    "id": "btxj-k9uh",
-   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-05]",
-   "queried": "2026-12-05",
-   "rows": 7587,
+   "tag": "[DataSF btxj-k9uh \u2014 queried 2026-12-10]",
+   "queried": "2026-12-10",
+   "rows": 7537,
    "completedRows": 5
   },
   "centerlines": {
    "id": "3psu-pn9h",
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
-   "queried": "2026-12-05",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-09]",
+   "queried": "2026-12-09",
    "blocks": {
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
-    "queried": "2026-12-05",
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-09]",
+    "queried": "2026-12-09",
     "all": 17176,
     "active": 16378,
     "accepted": 13190
@@ -137,8 +137,8 @@
    },
    "centerlines": {
     "id": "3psu-pn9h",
-    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
-    "queried": "2026-12-05"
+    "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-09]",
+    "queried": "2026-12-09"
    }
   }
  },
@@ -1851,7 +1851,7 @@
  "intervals": {
   "recordSpan": [
    "1947-11-01",
-   "2026-11-17"
+   "2026-12-07"
   ],
   "cuts": {
    "plan blocks, accepted streets, 2010\u20132025": {
@@ -1936,7 +1936,7 @@
    }
   },
   "gapAllBlocks": {
-   "gaps": 8373,
+   "gaps": 8375,
    "droppedUnderOneYear": 249,
    "medianYears": 26.1,
    "p25": 19.6,
@@ -1965,8 +1965,8 @@
   "impliedPlanCycleYears": 33.4,
   "impliedPlanCycleYearsRecent": 44.3,
   "cityBlocks": {
-   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-05]",
-   "queried": "2026-12-05",
+   "tag": "[DataSF 3psu-pn9h \u2014 queried 2026-12-09]",
+   "queried": "2026-12-09",
    "all": 17176,
    "active": 16378,
    "accepted": 13190
@@ -2036,7 +2036,7 @@
    "2023": 382,
    "2024": 470,
    "2025": 454,
-   "2026": 389
+   "2026": 391
   }
  },
  "openings": [
@@ -2059,23 +2059,23 @@
   {
    "year": 2025,
    "agency": "Public Works",
-   "blocks": 54,
-   "miles": 5.31,
-   "milesShort": 2.15,
+   "blocks": 47,
+   "miles": 4.47,
+   "milesShort": 1.89,
    "blocksAlsoRepavedSameOrNextYear": 14
   },
   {
    "year": 2026,
    "agency": "Public Works",
-   "blocks": 98,
-   "miles": 14.53,
-   "milesShort": 9.85,
+   "blocks": 112,
+   "miles": 16.25,
+   "milesShort": 11.29,
    "blocksAlsoRepavedSameOrNextYear": 2
   }
  ],
  "openingAgencies": {
-  "SF DPW IDC - Streets & Highways": 125,
-  "SF DPW IDC - Hydraulic": 50,
+  "SF DPW IDC - Streets & Highways": 139,
+  "SF DPW IDC - Hydraulic": 40,
   "SF DPW BDC - Architecture": 8,
   "SF DPW BDC - Building Project Management": 2
  },

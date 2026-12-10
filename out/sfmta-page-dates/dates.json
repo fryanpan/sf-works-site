@@ -6963,14 +6963,14 @@
    "url": "https://www.sfmta.com/projects/muni-gets-you-downtown"
   },
   "27873": {
-   "asked": "2026-12-03",
-   "candidates": 24,
+   "asked": "2026-12-08",
+   "candidates": 22,
    "conflicts": [],
    "constructionStage": "“2024” (Implementation: Quick-build implementation of initial improvements (Pending))",
-   "costUsd": 0.033356,
+   "costUsd": 0.031212,
    "fields": {
     "construction_end": {
-     "answer": "c12",
+     "answer": "c10",
      "confidence": 0.85,
      "first": "2029-01-01",
      "inCards": false,
@@ -6982,8 +6982,8 @@
      "value": "2029"
     },
     "construction_start": {
-     "answer": "c7",
-     "confidence": 0.8,
+     "answer": "c5",
+     "confidence": 0.75,
      "first": "2024-01-01",
      "inCards": false,
      "iso": "2024-01-01",
@@ -6995,9 +6995,12 @@
      "value": "2024"
     },
     "consultation": {
-     "answer": "c23",
-     "confidence": 0.55,
+     "answer": "c21",
+     "confidence": 0.5,
      "first": "2024-01-18",
+     "flags": [
+      "the reader's confidence is 0.50"
+     ],
      "inCards": true,
      "iso": "2024-01-18",
      "label": "sidebar card",
@@ -7007,13 +7010,13 @@
      "value": "2024-01-18"
     }
    },
-   "hash": "df5acef02f2529b26e21283a1c19a866920539afd799efeb10a71fbedb4c38c3",
-   "inputTokens": 5029,
+   "hash": "69132ec209d65afc691111298ba0e89292364c9d4e2d9968a3931c3937a4e832",
+   "inputTokens": 4823,
    "latestDate": "2029-12-31",
    "latestStageDate": "2029-12-31",
    "model": "claude-opus-5-5",
    "node": "27873",
-   "outputTokens": 662,
+   "outputTokens": 596,
    "predictedCompletion": "2029",
    "projectStatus": [
     "Detailed Design",
@@ -7127,15 +7130,15 @@
    "url": "https://www.sfmta.com/projects/alemany-boulevard-ellsworth-justin-drivecongdon-quick-build-project"
   },
   "28373": {
-   "asked": "2026-12-03",
-   "candidates": 11,
+   "asked": "2026-12-10",
+   "candidates": 14,
    "conflicts": [],
    "constructionStage": "“Spring 2027” (Implementation (Pending))",
-   "costUsd": 0.021752,
+   "costUsd": 0.027192,
    "fields": {
     "construction_end": {
-     "answer": "c11",
-     "confidence": 0.55,
+     "answer": "c14",
+     "confidence": 0.6,
      "first": "2027-04-01",
      "inCards": false,
      "iso": "2027-05-31",
@@ -7147,7 +7150,7 @@
      "value": "2027-04"
     },
     "construction_start": {
-     "answer": "c11",
+     "answer": "c14",
      "confidence": 0.85,
      "first": "2027-04-01",
      "inCards": false,
@@ -7160,7 +7163,7 @@
      "value": "2027-04"
     },
     "consultation": {
-     "answer": "c8",
+     "answer": "c11",
      "confidence": 0.65,
      "first": "2027-01-01",
      "flags": [
@@ -7176,13 +7179,13 @@
      "value": "2027"
     }
    },
-   "hash": "4db262c4c33a65a1bf36c3d13a90e3ee1697e38644f16bdcd316f9d53961526b",
-   "inputTokens": 3508,
+   "hash": "c9b77121a7ead35229e6576bee88f5197ab689eddb5093a3d52a42719be84d08",
+   "inputTokens": 4528,
    "latestDate": "2027-12-31",
    "latestStageDate": "2027-12-31",
    "model": "claude-opus-5-5",
    "node": "28373",
-   "outputTokens": 386,
+   "outputTokens": 454,
    "predictedCompletion": null,
    "projectStatus": [
     "Planning"
@@ -8757,14 +8760,14 @@
    "url": "https://www.sfmta.com/projects/islais-creek-motor-coach-facility"
   },
   "381": {
-   "asked": "2026-12-03",
-   "candidates": 46,
+   "asked": "2026-12-09",
+   "candidates": 44,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.03626,
+   "costUsd": 0.032932,
    "fields": {
     "construction_end": {
-     "answer": "c32",
+     "answer": "c30",
      "confidence": 0.8,
      "first": "2029-01-01",
      "inCards": false,
@@ -8776,12 +8779,9 @@
      "value": "2029"
     },
     "construction_start": {
-     "answer": "c18",
-     "confidence": 0.5,
+     "answer": "c16",
+     "confidence": 0.6,
      "first": "2018-01-01",
-     "flags": [
-      "the reader's confidence is 0.50"
-     ],
      "inCards": false,
      "iso": "2018-01-01",
      "label": "its line: Folsom Near-Term Changes Installed: …",
@@ -8791,7 +8791,7 @@
      "value": "2018-01"
     },
     "consultation": {
-     "answer": "c40",
+     "answer": "c38",
      "confidence": 0.8,
      "first": "2024-11-16",
      "inCards": true,
@@ -8803,13 +8803,13 @@
      "value": "2024-11-16"
     }
    },
-   "hash": "cba81ec599f332ed6298b197da1b1e69ea8b17db49543b3d9080e633db6544d0",
-   "inputTokens": 5575,
+   "hash": "92c4682376be8cd335b1b309ead3aa73ec12e70af4c18ff4f29a1e1766121d34",
+   "inputTokens": 5488,
    "latestDate": "2029-12-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "381",
-   "outputTokens": 698,
+   "outputTokens": 549,
    "predictedCompletion": null,
    "projectStatus": [
     "Current"
@@ -12705,53 +12705,34 @@
    "url": "https://www.sfmta.com/projects/4th-street-bridge-transit-lanes-formerly-temporary-emergency-transit-lanes"
   },
   "slug:accessibility-strategy": {
-   "asked": "2026-10-01",
-   "candidates": 12,
+   "asked": "2026-12-08",
+   "candidates": 1,
    "conflicts": [],
-   "constructionStage": "“Summer 2025” (Phase Three: Implementation and Performance Measurement (Pending))",
-   "costUsd": 0.017508,
+   "constructionStage": null,
+   "costUsd": 0.012128,
    "fields": {
     "construction_end": {
      "answer": "none",
-     "confidence": 0.85
+     "confidence": 0.93
     },
     "construction_start": {
-     "answer": "c6",
-     "confidence": 0.75,
-     "first": "2025-07-01",
-     "inCards": false,
-     "iso": "2025-07-01",
-     "label": "timeline stage: Phase Three: Implementation and Performance Measurement (Pending)",
-     "last": "2025-08-31",
-     "line": "Summer 2025 - Ongoing",
-     "span": "Summer 2025",
-     "stage": "Summer 2025 - Ongoing",
-     "value": "2025-07"
+     "answer": "none",
+     "confidence": 0.93
     },
     "consultation": {
-     "answer": "c12",
-     "confidence": 0.8,
-     "first": "2024-11-23",
-     "inCards": false,
-     "iso": "2024-11-23",
-     "label": "its line: Alemany Farmers' Market on Saturday, …",
-     "last": "2024-11-23",
-     "line": "Alemany Farmers' Market on Saturday, November 23, 2024",
-     "span": "November 23, 2024",
-     "value": "2024-11-23"
+     "answer": "none",
+     "confidence": 0.85
     }
    },
-   "hash": "fe030d76c9038f22058a2079a7734a4298de912d989bc5715a53204474ce9fd1",
-   "inputTokens": 3002,
-   "latestDate": "2025-08-31",
-   "latestStageDate": "2025-08-31",
+   "hash": "024540de1eabb8e42d8cb87427d9497650642bfbf2d8ac89427cc567ae0ecb62",
+   "inputTokens": 2102,
+   "latestDate": "2024-09-17",
+   "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "slug:accessibility-strategy",
-   "outputTokens": 275,
+   "outputTokens": 186,
    "predictedCompletion": null,
-   "projectStatus": [
-    "Planning"
-   ],
+   "projectStatus": [],
    "status": "answered",
    "title": "Accessibility Strategy",
    "url": "https://www.sfmta.com/projects/accessibility-strategy"
@@ -14046,11 +14027,11 @@
    "url": "https://www.sfmta.com/projects/electric-mobility-san-francisco"
   },
   "slug:embarcadero-connectivity-plan": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-09",
    "candidates": 16,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.01762,
+   "costUsd": 0.01764,
    "fields": {
     "construction_end": {
      "answer": "none",
@@ -14062,11 +14043,8 @@
     },
     "consultation": {
      "answer": "c2",
-     "confidence": 0.85,
+     "confidence": 0.8,
      "first": "2026-12-09",
-     "flags": [
-      "this consultation date is after the day the page was read"
-     ],
      "inCards": false,
      "iso": "2026-12-09",
      "label": "its line: Wednesday, … | 6-7:30pm",
@@ -14076,13 +14054,13 @@
      "value": "2026-12-09"
     }
    },
-   "hash": "8ebe7e6a8efcbe04c8b74e8ae9904fcdf0df03cbbbe7853761e1f717b2bbd0a1",
+   "hash": "bb34da9ea3a6c829799191bffe6f2dc285d9c5096514848f486b96fe41d6b430",
    "inputTokens": 3345,
    "latestDate": "2027-11-30",
    "latestStageDate": "2027-11-30",
    "model": "claude-opus-5-5",
    "node": "slug:embarcadero-connectivity-plan",
-   "outputTokens": 212,
+   "outputTokens": 213,
    "predictedCompletion": null,
    "projectStatus": [
     "Planning"
@@ -14372,34 +14350,27 @@
    "url": "https://www.sfmta.com/projects/flag-stop-conversion-program"
   },
   "slug:folsom-street-implementation": {
-   "asked": "2026-10-01",
-   "candidates": 17,
+   "asked": "2026-12-09",
+   "candidates": 16,
    "conflicts": [],
    "constructionStage": "“2024” (Folsom Streetscape Construction Begins (Pending))",
-   "costUsd": 0.028592,
+   "costUsd": 0.03032,
    "fields": {
     "construction_end": {
-     "answer": "predicted",
-     "confidence": 1.0,
+     "answer": "c12",
+     "confidence": 0.6,
      "first": "2026-01-01",
+     "inCards": false,
      "iso": "2026-12-31",
-     "jev": {
-      "answer": "c2",
-      "confidence": 0.7,
-      "inCards": false,
-      "label": "section: UPDATE - May 2026",
-      "line": "Overall, construction across the entire corridor is about 75% complete and is progressing well toward a substantial finish by October 2026.",
-      "span": "October 2026"
-     },
-     "label": "the page's Predicted Completion field",
+     "label": "line above: Predicted Completion / line below: Project video(s)",
      "last": "2026-12-31",
-     "line": "Predicted Completion: 2026",
+     "line": "2026",
      "span": "2026",
      "value": "2026"
     },
     "construction_start": {
-     "answer": "c12",
-     "confidence": 0.8,
+     "answer": "c11",
+     "confidence": 0.7,
      "first": "2024-01-01",
      "inCards": false,
      "iso": "2024-01-01",
@@ -14411,7 +14382,7 @@
      "value": "2024"
     },
     "consultation": {
-     "answer": "c16",
+     "answer": "c15",
      "confidence": 0.85,
      "first": "2024-05-02",
      "inCards": true,
@@ -14423,13 +14394,13 @@
      "value": "2024-05-02"
     }
    },
-   "hash": "5f4b57069a040f9ef557151a5b4b408a9975211478a7d42abf1882c6f1a7c99b",
-   "inputTokens": 5088,
+   "hash": "63e74fe3ffa32f135733715a154395c036d387c2d34138451677bae5579e203a",
+   "inputTokens": 5030,
    "latestDate": "2026-12-31",
    "latestStageDate": "2026-12-31",
    "model": "claude-opus-5-5",
    "node": "slug:folsom-street-implementation",
-   "outputTokens": 412,
+   "outputTokens": 510,
    "predictedCompletion": "2026",
    "projectStatus": [
     "Implementation / Construction"
@@ -20418,15 +20389,15 @@
    "url": "https://www.sfmta.com/projects/woods-battery-electric-bus-charging-station-pilot-program"
   },
   "slug:zoo-access-safety-and-connectivity": {
-   "asked": "2026-12-03",
+   "asked": "2026-12-10",
    "candidates": 7,
    "conflicts": [],
    "constructionStage": null,
-   "costUsd": 0.019328,
+   "costUsd": 0.018808,
    "fields": {
     "construction_end": {
      "answer": "c7",
-     "confidence": 0.8,
+     "confidence": 0.85,
      "first": "2027-05-01",
      "inCards": false,
      "iso": "2027-08-31",
@@ -20458,13 +20429,13 @@
      "unread": "the span names no year and its line names none, or more than one"
     }
    },
-   "hash": "30cb90abcfd9887cfa2581cf2f307d47636871c9a733ed534976f4f60025cc35",
+   "hash": "d9360f717c33bf7ad5d7de63018097e9aae32527cd0d63d6db7d74c68fc06cc7",
    "inputTokens": 3352,
    "latestDate": "2029-12-31",
    "latestStageDate": null,
    "model": "claude-opus-5-5",
    "node": "slug:zoo-access-safety-and-connectivity",
-   "outputTokens": 296,
+   "outputTokens": 270,
    "predictedCompletion": null,
    "projectStatus": [],
    "status": "answered",
@@ -20480,18 +20451,18 @@
   "answered": 397,
   "byField": {
    "construction_end": 229,
-   "construction_start": 240,
-   "consultation": 211
+   "construction_start": 239,
+   "consultation": 210
   },
   "confirmed": 4,
-  "costUsd": 8.113224,
-  "flagged": 114,
-  "inputTokens": 1307406,
+  "costUsd": 8.10904,
+  "flagged": 113,
+  "inputTokens": 1307175,
   "noDatesOnPage": 20,
   "notAsked": 0,
   "otherModel": 0,
-  "outputTokens": 144180,
+  "outputTokens": 144017,
   "pages": 417,
-  "withAnyDate": 319
+  "withAnyDate": 318
  }
 }

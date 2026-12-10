@@ -1,9 +1,9 @@
 {
- "generated": "2026-12-03",
+ "generated": "2026-12-10",
  "source": "SFMTA project pages and project layer, as mirrored in out/sfmta-projects",
  "centerlines": {
   "dataset": "https://data.sf.gov/d/3psu-pn9h",
-  "queried": "2026-12-02"
+  "queried": "2026-12-09"
  },
  "projects": [
   {
@@ -943,7 +943,7 @@
    "name": "Folsom Streetscape Project",
    "page": "https://www.sfmta.com/node/381",
    "phase": "Current",
-   "page_edited": "2026-10-05",
+   "page_edited": "2026-12-09",
    "year": 2026,
    "quote": "Construction: 2024 to 2026",
    "timeline_status": null,
@@ -1332,7 +1332,7 @@
    "name": "Howard Streetscape Project",
    "page": "https://www.sfmta.com/node/381",
    "phase": "Current",
-   "page_edited": "2026-10-05",
+   "page_edited": "2026-12-09",
    "year": 2029,
    "quote": "Construction: 2026 to 2029",
    "timeline_status": null,

@@ -662,9 +662,9 @@
     "telraam_check": {
      "blocks": 6,
      "error_after": 1.58,
-     "error_before": 1.93,
-     "median_after": 1.028,
-     "median_before": 0.521
+     "error_before": 1.924,
+     "median_after": 1.031,
+     "median_before": 0.522
     }
    },
    "scale_by_model_volume": [
@@ -883,7 +883,7 @@
   "Arlington Mateo-Richland"
  ],
  "sources": {
-  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-10]",
+  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-09]",
   "champ": "https://api.sfcta.org/api/hwynet_weekday",
   "counts": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635",
   "housing": "data/extract/census-blocks/2020.json",
@@ -1010,7 +1010,7 @@
   ],
   "override_gate": {
    "min_season_days": 20,
-   "read": "2026-12-07"
+   "read": "2026-12-10"
   },
   "residential_blocks": 29,
   "segments_joined": 38,
@@ -1021,7 +1021,7 @@
    },
    {
     "segment": "9000005230",
-    "why": "19% of days dead; 13 valid days"
+    "why": "20% of days dead; 12 valid days"
    },
    {
     "segment": "9000005347",
@@ -1033,11 +1033,11 @@
    },
    {
     "segment": "9000006818",
-    "why": "13 valid days"
+    "why": "12 valid days"
    },
    {
     "segment": "9000009959",
-    "why": "4 valid days"
+    "why": "3 valid days"
    },
    {
     "segment": "9000010509",
@@ -1049,7 +1049,7 @@
    },
    {
     "segment": "9000012395",
-    "why": "one season; 15 valid days"
+    "why": "one season; 16 valid days"
    }
   ],
   "source": "data/extract/telraam/segments.json (tools/street-safety/telraam-sf.py)",

@@ -116,7 +116,7 @@ try {
   const rows = await page.locator("#panel .dv-rows").innerText();
   check(!/Danish|Jensen|the better counts/.test(rows), "no Jensen grade in the panel");
   const names = await page.evaluate(() => [...document.querySelectorAll("#panel details.xing .xn")].map((s) => s.textContent));
-  check(names.length > 0 && names.every((s) => /\s(St|Ave|Blvd|Way|Dr|Rd|Ter|Pl|Ln|Ct|Hwy|Plz|Aly|Cir|Row|Walk|Path|Sq)$/.test(s) || !/\s/.test(s.replace(/^Crossing /, ""))),
+  check(names.length > 0 && names.every((s) => /\s(St|Ave|Blvd|Way|Dr|Rd|Ter|Pl|Ln|Ct|Hwy|Plz|Aly|Cir|Row|Walk|Path|Sq)$/.test(s) || /^Crossing Avenue [A-Z]$/.test(s) || !/\s/.test(s.replace(/^Crossing /, ""))),   // Treasure Island's Avenue D is its whole name
     `crossings keep their street suffix: ${names.join(", ")}`);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "walk-allway-1366.png") });
 

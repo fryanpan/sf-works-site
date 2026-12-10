@@ -108,9 +108,7 @@ python3 pipeline/transportation-update.py --only osm-drive-network,muni-gtfs,rai
 
 The street map is about 630 MB from OpenStreetMap. The last line gets Muni, BART and Caltrain timetables.
 
-### 3. Add the school list
-
-### 4. Run it
+### 3. Run it
 
 ```sh
 export PYTHONHASHSEED=0

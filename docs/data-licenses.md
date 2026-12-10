@@ -22,6 +22,7 @@ These come from San Francisco's open data site, [DataSF](https://data.sfgov.org)
 | [Marked crosswalks](https://data.sfgov.org/d/g9zy-srvv) | 1.4 |
 | [Painted safety zones](https://data.sfgov.org/d/vtn2-q8ky) | 1.4 |
 | [Traffic calming at corners](https://data.sfgov.org/d/bp3t-bd4t) | 1.4 |
+| [Speed humps](https://data.sfgov.org/d/abhw-ffzx) | 1.4, 1.6 |
 | [Curb ramps](https://data.sfgov.org/d/ch9w-7kih) | 1.4 |
 | [Street signs](https://data.sfgov.org/d/m48z-6ji4) | 1.4 |
 | [Street trees](https://data.sfgov.org/d/tkzw-k3nq) | 1.4 |
@@ -34,8 +35,11 @@ These come from San Francisco's open data site, [DataSF](https://data.sfgov.org)
 | [Neighborhood business areas](https://data.sfgov.org/d/667d-aah6) | 1.6 |
 | [Zoning](https://data.sfgov.org/d/3i4a-hu95) | 1.4 |
 | [Addresses](https://data.sfgov.org/d/3mea-di5p) | 1.6, 1.8 |
+| [City buildings](https://data.sfgov.org/d/nc68-ngbr), for libraries | 1.4, 1.6 |
+| [Parcels](https://data.sfgov.org/d/acdm-wktn), for school grounds | 1.8 |
 | [City Survey](https://data.sfgov.org/d/nufj-bfbw) | 1.1 |
 | [Census blocks](https://data.sfgov.org/d/p2fw-hsrv) | 1.4 to 1.8 |
+| [Census tracts and their neighborhoods](https://data.sfgov.org/d/sevw-6tgi) | 1.4 |
 | [Neighborhoods](https://data.sfgov.org/d/j2bu-swwd) | All maps |
 | [Supervisor districts](https://data.sfgov.org/d/cqbw-m5m3) | All maps |
 | [Environmental justice areas](https://data.sfgov.org/d/y6ci-vpnb) (US government public domain) | 1.8 |
@@ -53,6 +57,7 @@ The [2022 High Injury Network](https://data.sfgov.org/d/8vtn-qytr) and [school a
 | [Caltrain](https://www.caltrain.com/developer-resources) | Timetable | 1.6 | Follow its license. Don't use its logos |
 | [Census Bureau](https://www.census.gov/data/developers/about/terms-of-service.html) | Residents, commutes, cars per home | 1.4 to 1.8 | If you use its API, say "This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau." |
 | [Mapillary](https://www.mapillary.com/terms) | Street photos, to read crosswalk markings. We don't share the photos | 1.4 | Photos are CC BY-SA. Credit Mapillary |
+| [USGS](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map) | Elevation | 1.6 | It's in the public domain. USGS asks you to say "Map services and data available from U.S. Geological Survey, National Geospatial Program." |
 
 Bus arrival and crowding data provided by [511.org](https://511.org).
 
@@ -66,9 +71,16 @@ SFMTA's notice for its timetable:
 | --- | --- | --- | --- |
 | [SF-CHAMP](https://api.sfcta.org), from the County Transportation Authority | Modeled traffic | 1.4, 1.6, 1.7 | No license found |
 | [Travel Model 1.6](https://github.com/BayAreaMetro/travel-model-one), from MTC | Modeled car trips | 1.7 | No license found |
+| [Travel zones](https://www.arcgis.com/home/item.html?id=b85ba4d43f9843128d3542260d9a2f1f), from MTC | Areas for counting trips, with land use from [ActivitySim](https://github.com/ActivitySim/activitysim) | 1.4, 1.6 | No license found for the zones. MTC says they're "intended for planning purposes only" and come as is. ActivitySim uses the [BSD 3-Clause License](https://github.com/ActivitySim/activitysim/blob/main/LICENSE.txt) |
+| [Car miles per resident](https://www.arcgis.com/home/item.html?id=03108de4de7b45d8ad66f742da1a0407), from MTC | How far people drive | 1.4 | No license found. MTC says it's "intended for planning purposes only" and comes as is |
 | [LODES](https://lehd.ces.census.gov/data/), from the Census Bureau | Where people live and work | 1.6, 1.7 | No license found. It asks for a citation |
 | [Telraam](https://telraam.net/en/terms-of-use) | Traffic counts | 1.4, 1.7 | Telraam owns the counts and limits their use. Ask before you reuse them |
 | [Biking Comfort Index](https://www.sfmta.com/projects/biking-and-rolling-plan) and its survey, from SFMTA | How comfortable people say each kind of bike lane is, with photos | 1.4 | No license found |
+| [Corridor traffic counts](https://www.sfmta.com/media/40635), from SFMTA | Traffic counts | 1.4, 1.7 | No license found |
+| [2023 Slow Streets evaluation](https://www.sfmta.com/media/35298/download?inline), from SFMTA | Traffic counts | 1.4, 1.7 | No license found. The report was too big to open, so we haven't checked inside it. [SFMTA's site](https://www.sfmta.com/terms-use) says all rights reserved |
+| [Bikeways](https://services.sfmta.com/arcgis/rest/services/Bicycle/bicycle/FeatureServer/0), from SFMTA | Bike lanes and paths | 1.6 | No license found |
+| [2017 High Injury Network](https://www.arcgis.com/home/item.html?id=25d06501f18e458491ca7c6d4e3813b4), from the Department of Public Health | Streets with the most serious crashes | 1.8 | No license found. Its page says the city "cannot limit or restrict the use of this data", and asks you to credit the department's Program on Health, Equity, and Sustainability for the method and give the years the data covers |
+| [School start times](https://www.sfusd.edu/schools/enroll/resources/school-start-and-end-times), [feeder schools](https://enrollinschool.org/msf/) and enrollment, from SFUSD | When school starts, and where students live | 1.5, 1.6 | No license found. We couldn't read the enrollment dashboard for terms |
 | [School directory](https://www.cde.ca.gov/re/di/cr/), from the California Department of Education | School locations | 1.6 | Asks you to get permission first |
 | [Protected areas](https://www.calands.org), from GreenInfo Network | Parks | 1.6 | No license found |
 | [GrowSF poll](https://growsf.org) | Survey results | 1.1 | All rights reserved. We quote the numbers |

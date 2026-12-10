@@ -30,9 +30,9 @@
  "segments": [
   {
    "candidate_days": 144,
-   "car_lft": 185141,
-   "car_rgt": 344056,
-   "daily": 2374,
+   "car_lft": 184403,
+   "car_rgt": 342561,
+   "daily": 2397,
    "daily_counted": 2287,
    "daylight_days": 78,
    "daylight_first": "2026-04-01",
@@ -40,16 +40,16 @@
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [
     "split"
    ],
-   "full_days": 111,
+   "full_days": 107,
    "full_days_daylight": 71,
-   "hours": 9611,
+   "hours": 9683,
    "id": "9000004855",
    "kept": 1,
-   "last": "2026-11-03",
+   "last": "2026-10-22",
    "line": [
     [
      -122.460422,
@@ -60,35 +60,35 @@
      37.786825
     ]
    ],
-   "peak": 267.5,
+   "peak": 267.0,
    "peak_daylight": 243.0,
-   "peak_q1": 210.2,
-   "peak_q3": 305.0,
-   "peak_share": 0.1127,
+   "peak_q1": 210.0,
+   "peak_q3": 304.0,
+   "peak_share": 0.1114,
    "peak_share_daylight": 0.11,
    "pm_share": 0.11,
    "seasons": {
-    "fall": 28,
+    "fall": 24,
     "spring": 39,
     "summer": 38,
-    "winter": 27
+    "winter": 26
    },
    "side_share": 0.3499,
    "split": [
     [
-     "2026-11-04",
-     "2026-12-03",
-     12,
-     61.2
+     "2026-10-27",
+     "2026-12-08",
+     17,
+     47.5
     ]
    ],
-   "valid_days": 132,
+   "valid_days": 127,
    "zero_days": 0
   },
   {
    "candidate_days": 73,
-   "car_lft": 242588,
-   "car_rgt": 214801,
+   "car_lft": 242245,
+   "car_rgt": 214344,
    "daylight_days": 51,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
@@ -97,7 +97,7 @@
    "fail": [],
    "first": "2026-02-03",
    "flags": [],
-   "hours": 9417,
+   "hours": 9489,
    "id": "9000004947",
    "kept": 1,
    "last": "2026-10-14",
@@ -122,25 +122,25 @@
     "summer": 22,
     "winter": 9
    },
-   "side_share": 0.4696,
+   "side_share": 0.4694,
    "valid_days": 73,
    "zero_days": 0
   },
   {
-   "candidate_days": 51,
-   "car_lft": 40034,
-   "car_rgt": 19057,
-   "daily": 672,
-   "daily_counted": 660,
+   "candidate_days": 50,
+   "car_lft": 39126,
+   "car_rgt": 18662,
+   "daily": 660,
+   "daily_counted": 656,
    "daylight_days": 6,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-04-16",
    "dead_days": 1,
    "dead_share": 0.02,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
-   "full_days": 49,
+   "full_days": 48,
    "hours": 4092,
    "id": "9000004990",
    "kept": 1,
@@ -159,33 +159,33 @@
      37.784673
     ]
    ],
-   "peak": 63.0,
+   "peak": 62.0,
    "peak_daylight": 48.0,
-   "peak_q1": 44.0,
-   "peak_q3": 76.8,
-   "peak_share": 0.0938,
+   "peak_q1": 43.0,
+   "peak_q3": 78.0,
+   "peak_share": 0.0939,
    "pm_share": 0.78,
    "seasons": {
     "spring": 19,
-    "winter": 31
+    "winter": 30
    },
-   "side_share": 0.3225,
-   "valid_days": 50,
+   "side_share": 0.3229,
+   "valid_days": 49,
    "zero_days": 0
   },
   {
-   "candidate_days": 62,
-   "car_lft": 24656,
-   "car_rgt": 21361,
-   "daily": 548,
-   "daily_counted": 509,
+   "candidate_days": 61,
+   "car_lft": 24295,
+   "car_rgt": 21106,
+   "daily": 562,
+   "daily_counted": 520,
    "daylight_days": 19,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-05-13",
-   "dead_days": 1,
-   "dead_share": 0.026,
+   "dead_days": 3,
+   "dead_share": 0.073,
    "fail": [],
-   "first": "2026-02-11",
+   "first": "2026-02-10",
    "flags": [
     "split"
    ],
@@ -205,30 +205,30 @@
      37.730716
     ]
    ],
-   "peak": 61.0,
+   "peak": 62.5,
    "peak_daylight": 60.0,
-   "peak_q1": 47.8,
+   "peak_q1": 48.8,
    "peak_q3": 70.0,
    "peak_share": 0.1113,
    "peak_share_daylight": 0.1071,
    "pm_share": 0.11,
    "seasons": {
-    "spring": 31,
-    "winter": 7
+    "spring": 30,
+    "winter": 8
    },
-   "side_share": 0.4642,
+   "side_share": 0.4649,
    "split": [
     [
-     "2025-12-09",
-     "2026-01-15",
-     13,
-     3.0
+     "2025-12-10",
+     "2026-01-13",
+     10,
+     2.0
     ],
     [
-     "2026-01-20",
-     "2026-02-10",
+     "2026-01-14",
+     "2026-02-04",
      10,
-     4.4
+     3.6
     ]
    ],
    "valid_days": 38,
@@ -236,8 +236,8 @@
   },
   {
    "candidate_days": 136,
-   "car_lft": 188264,
-   "car_rgt": 147964,
+   "car_lft": 187005,
+   "car_rgt": 146829,
    "daily": 1806,
    "daily_counted": 1790,
    "daylight_days": 66,
@@ -252,7 +252,7 @@
    ],
    "full_days": 91,
    "full_days_daylight": 65,
-   "hours": 9529,
+   "hours": 9601,
    "id": "9000005030",
    "kept": 1,
    "last": "2026-09-01",
@@ -279,12 +279,12 @@
     "summer": 39,
     "winter": 13
    },
-   "side_share": 0.4401,
+   "side_share": 0.4398,
    "split": [
     [
-     "2025-12-09",
+     "2025-12-10",
      "2026-01-15",
-     13,
+     12,
      52.0
     ],
     [
@@ -301,9 +301,9 @@
     ],
     [
      "2026-10-27",
-     "2026-12-03",
-     16,
-     17.9
+     "2026-12-08",
+     17,
+     10.8
     ]
    ],
    "valid_days": 92,
@@ -311,8 +311,8 @@
   },
   {
    "candidate_days": 13,
-   "car_lft": 3385,
-   "car_rgt": 3790,
+   "car_lft": 3397,
+   "car_rgt": 3966,
    "dead_days": 0,
    "fail": [
     "0 valid days"
@@ -320,7 +320,7 @@
    "flags": [
     "split"
    ],
-   "hours": 3071,
+   "hours": 3111,
    "id": "9000005033",
    "kept": 0,
    "line": [
@@ -345,7 +345,7 @@
      37.766454
     ]
    ],
-   "side_share": 0.4718,
+   "side_share": 0.4614,
    "split": [
     [
      "2026-06-30",
@@ -358,10 +358,10 @@
    "zero_days": 0
   },
   {
-   "candidate_days": 141,
-   "car_lft": 52139,
-   "car_rgt": 57575,
-   "daily": 520,
+   "candidate_days": 142,
+   "car_lft": 52498,
+   "car_rgt": 58010,
+   "daily": 523,
    "daily_counted": 519,
    "daylight_days": 79,
    "daylight_first": "2026-04-01",
@@ -371,12 +371,12 @@
    "fail": [],
    "first": "2026-01-07",
    "flags": [],
-   "full_days": 136,
+   "full_days": 137,
    "full_days_daylight": 75,
-   "hours": 8917,
+   "hours": 8989,
    "id": "9000005038",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.437937,
@@ -391,42 +391,42 @@
      37.724191
     ]
    ],
-   "peak": 56.0,
+   "peak": 56.5,
    "peak_daylight": 53.0,
    "peak_q1": 48.0,
    "peak_q3": 65.0,
-   "peak_share": 0.1076,
+   "peak_share": 0.108,
    "peak_share_daylight": 0.1054,
    "pm_share": 0.87,
    "seasons": {
     "fall": 37,
     "spring": 39,
     "summer": 39,
-    "winter": 26
+    "winter": 27
    },
-   "side_share": 0.4752,
-   "valid_days": 141,
+   "side_share": 0.4751,
+   "valid_days": 142,
    "zero_days": 0
   },
   {
    "candidate_days": 34,
-   "car_lft": 62797,
-   "car_rgt": 40855,
-   "daily": 2007,
-   "daily_counted": 1741,
+   "car_lft": 62325,
+   "car_rgt": 40952,
+   "daily": 2041,
+   "daily_counted": 1629,
    "daylight_days": 0,
    "dead_days": 1,
    "dead_share": 0.029,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [
     "winter only"
    ],
-   "full_days": 17,
-   "hours": 3490,
+   "full_days": 16,
+   "hours": 3561,
    "id": "9000005106",
    "kept": 1,
-   "last": "2026-12-02",
+   "last": "2026-12-08",
    "line": [
     [
      -122.427266,
@@ -447,37 +447,37 @@
    ],
    "peak": 227.0,
    "peak_q1": 157.0,
-   "peak_q3": 282.7,
-   "peak_share": 0.1131,
+   "peak_q3": 279.5,
+   "peak_share": 0.1112,
    "pm_share": 0.67,
    "seasons": {
     "fall": 8,
     "winter": 25
    },
-   "side_share": 0.3942,
+   "side_share": 0.3965,
    "valid_days": 33,
    "zero_days": 0
   },
   {
    "candidate_days": 145,
-   "car_lft": 108563,
-   "car_rgt": 99257,
+   "car_lft": 108384,
+   "car_rgt": 99244,
    "daily": 812,
-   "daily_counted": 822,
+   "daily_counted": 824,
    "daylight_days": 76,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-29",
    "dead_days": 1,
    "dead_share": 0.007,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
    "full_days": 132,
    "full_days_daylight": 66,
-   "hours": 9518,
+   "hours": 9590,
    "id": "9000005191",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.464707,
@@ -491,7 +491,7 @@
    "peak": 76.0,
    "peak_daylight": 71.5,
    "peak_q1": 66.0,
-   "peak_q3": 91.8,
+   "peak_q3": 92.8,
    "peak_share": 0.0936,
    "peak_share_daylight": 0.0927,
    "pm_share": 0.88,
@@ -501,26 +501,26 @@
     "summer": 39,
     "winter": 33
    },
-   "side_share": 0.4776,
+   "side_share": 0.478,
    "valid_days": 144,
    "zero_days": 0
   },
   {
-   "candidate_days": 16,
-   "car_lft": 14367,
-   "car_rgt": 16639,
-   "daily": 897,
-   "daily_counted": 1284,
+   "candidate_days": 15,
+   "car_lft": 13553,
+   "car_rgt": 15717,
+   "daily": 908,
+   "daily_counted": 1272,
    "daylight_days": 3,
    "dead_days": 3,
-   "dead_share": 0.188,
+   "dead_share": 0.2,
    "fail": [
-    "19% of days dead",
-    "13 valid days"
+    "20% of days dead",
+    "12 valid days"
    ],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
-   "full_days": 7,
+   "full_days": 6,
    "hours": 4744,
    "id": "9000005230",
    "kept": 0,
@@ -535,24 +535,24 @@
      37.780231
     ]
    ],
-   "peak": 101.0,
-   "peak_q1": 68.2,
-   "peak_q3": 156.5,
-   "peak_share": 0.1126,
+   "peak": 108.5,
+   "peak_q1": 63.7,
+   "peak_q3": 157.8,
+   "peak_share": 0.1194,
    "pm_share": 1.0,
    "seasons": {
     "spring": 6,
-    "winter": 7
+    "winter": 6
    },
-   "side_share": 0.4634,
-   "valid_days": 13,
+   "side_share": 0.463,
+   "valid_days": 12,
    "zero_days": 3
   },
   {
    "candidate_days": 126,
-   "car_lft": 58526,
-   "car_rgt": 56004,
-   "daily": 645,
+   "car_lft": 58369,
+   "car_rgt": 55778,
+   "daily": 639,
    "daily_counted": 664,
    "daylight_days": 57,
    "daylight_first": "2026-04-01",
@@ -560,13 +560,13 @@
    "dead_days": 6,
    "dead_share": 0.053,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [
     "split"
    ],
    "full_days": 93,
    "full_days_daylight": 51,
-   "hours": 8821,
+   "hours": 8893,
    "id": "9000005232",
    "kept": 1,
    "last": "2026-11-03",
@@ -596,10 +596,10 @@
      37.746901
     ]
    ],
-   "peak": 58.5,
+   "peak": 58.0,
    "peak_daylight": 52.0,
    "peak_q1": 50.0,
-   "peak_q3": 76.8,
+   "peak_q3": 76.0,
    "peak_share": 0.0907,
    "peak_share_daylight": 0.0879,
    "pm_share": 0.72,
@@ -607,33 +607,33 @@
     "fall": 24,
     "spring": 33,
     "summer": 22,
-    "winter": 29
+    "winter": 28
    },
-   "side_share": 0.489,
+   "side_share": 0.4887,
    "split": [
     [
      "2026-11-04",
-     "2026-12-03",
-     12,
-     12.4
+     "2026-12-08",
+     13,
+     10.2
     ]
    ],
-   "valid_days": 108,
+   "valid_days": 107,
    "zero_days": 0
   },
   {
-   "candidate_days": 47,
-   "car_lft": 176544,
-   "car_rgt": 120731,
-   "daily": 1652,
+   "candidate_days": 46,
+   "car_lft": 175221,
+   "car_rgt": 119548,
+   "daily": 1643,
    "daily_counted": 1751,
    "daylight_days": 24,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-03",
    "dead_days": 3,
-   "dead_share": 0.064,
+   "dead_share": 0.065,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
    "full_days": 28,
    "full_days_daylight": 19,
@@ -667,10 +667,10 @@
      37.743645
     ]
    ],
-   "peak": 211.8,
+   "peak": 210.6,
    "peak_daylight": 177.0,
-   "peak_q1": 167.0,
-   "peak_q3": 245.0,
+   "peak_q1": 164.0,
+   "peak_q3": 247.0,
    "peak_share": 0.1282,
    "peak_share_daylight": 0.1347,
    "pm_share": 0.93,
@@ -678,18 +678,18 @@
     "fall": 1,
     "spring": 8,
     "summer": 18,
-    "winter": 17
+    "winter": 16
    },
-   "side_share": 0.4061,
-   "valid_days": 44,
+   "side_share": 0.4056,
+   "valid_days": 43,
    "zero_days": 0
   },
   {
-   "candidate_days": 95,
-   "car_lft": 40806,
-   "car_rgt": 33843,
-   "daily": 485,
-   "daily_counted": 472,
+   "candidate_days": 96,
+   "car_lft": 41207,
+   "car_rgt": 34251,
+   "daily": 482,
+   "daily_counted": 473,
    "daylight_days": 72,
    "daylight_first": "2026-04-07",
    "daylight_last": "2026-09-30",
@@ -698,12 +698,12 @@
    "fail": [],
    "first": "2026-04-07",
    "flags": [],
-   "full_days": 56,
+   "full_days": 57,
    "full_days_daylight": 44,
-   "hours": 7043,
+   "hours": 7115,
    "id": "9000005336",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.429423,
@@ -725,39 +725,39 @@
    "peak": 49.0,
    "peak_daylight": 44.0,
    "peak_q1": 39.0,
-   "peak_q3": 61.0,
-   "peak_share": 0.1011,
+   "peak_q3": 61.8,
+   "peak_share": 0.1016,
    "peak_share_daylight": 0.0966,
    "pm_share": 0.77,
    "seasons": {
     "fall": 34,
     "spring": 21,
     "summer": 37,
-    "winter": 3
+    "winter": 4
    },
-   "side_share": 0.4534,
-   "valid_days": 95,
+   "side_share": 0.4539,
+   "valid_days": 96,
    "zero_days": 0
   },
   {
-   "candidate_days": 85,
-   "car_lft": 69864,
-   "car_rgt": 64322,
-   "daily": 1809,
-   "daily_counted": 1872,
+   "candidate_days": 84,
+   "car_lft": 68869,
+   "car_rgt": 63662,
+   "daily": 1835,
+   "daily_counted": 1891,
    "daylight_days": 21,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-06-24",
    "dead_days": 11,
-   "dead_share": 0.177,
+   "dead_share": 0.18,
    "fail": [
     "18% of days dead"
    ],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [
     "split"
    ],
-   "full_days": 50,
+   "full_days": 49,
    "full_days_daylight": 21,
    "hours": 6033,
    "id": "9000005347",
@@ -773,19 +773,19 @@
      37.724725
     ]
    ],
-   "peak": 186.0,
+   "peak": 187.5,
    "peak_daylight": 195.0,
-   "peak_q1": 163.0,
-   "peak_q3": 215.0,
-   "peak_share": 0.1028,
+   "peak_q1": 162.5,
+   "peak_q3": 215.2,
+   "peak_share": 0.1022,
    "peak_share_daylight": 0.1033,
    "pm_share": 0.82,
    "seasons": {
     "spring": 25,
     "summer": 8,
-    "winter": 18
+    "winter": 17
    },
-   "side_share": 0.4793,
+   "side_share": 0.4804,
    "split": [
     [
      "2025-12-11",
@@ -806,15 +806,15 @@
      0.0
     ]
    ],
-   "valid_days": 51,
+   "valid_days": 50,
    "zero_days": 8
   },
   {
-   "candidate_days": 71,
-   "car_lft": 151944,
-   "car_rgt": 26435,
-   "daily": 2202,
-   "daily_counted": 2203,
+   "candidate_days": 72,
+   "car_lft": 154273,
+   "car_rgt": 26810,
+   "daily": 2223,
+   "daily_counted": 2224,
    "daylight_days": 25,
    "daylight_first": "2026-07-07",
    "daylight_last": "2026-09-30",
@@ -825,12 +825,12 @@
    "flags": [
     "split"
    ],
-   "full_days": 19,
+   "full_days": 20,
    "full_days_daylight": 12,
-   "hours": 8624,
+   "hours": 8696,
    "id": "9000005474",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.406932,
@@ -857,19 +857,19 @@
      37.751321
     ]
    ],
-   "peak": 191.8,
+   "peak": 193.6,
    "peak_daylight": 183.0,
-   "peak_q1": 158.5,
-   "peak_q3": 209.6,
+   "peak_q1": 159.0,
+   "peak_q3": 213.5,
    "peak_share": 0.0871,
    "peak_share_daylight": 0.0854,
    "pm_share": 0.88,
    "seasons": {
     "fall": 25,
     "summer": 14,
-    "winter": 1
+    "winter": 2
    },
-   "side_share": 0.1482,
+   "side_share": 0.1481,
    "split": [
     [
      "2025-12-17",
@@ -878,13 +878,13 @@
      3.5
     ]
    ],
-   "valid_days": 40,
+   "valid_days": 41,
    "zero_days": 0
   },
   {
    "candidate_days": 148,
-   "car_lft": 261218,
-   "car_rgt": 547286,
+   "car_lft": 258587,
+   "car_rgt": 543897,
    "daily": 5176,
    "daily_counted": 5182,
    "daylight_days": 56,
@@ -899,7 +899,7 @@
    ],
    "full_days": 55,
    "full_days_daylight": 55,
-   "hours": 9617,
+   "hours": 9689,
    "id": "9000005491",
    "kept": 1,
    "last": "2026-08-18",
@@ -924,13 +924,13 @@
     "spring": 23,
     "summer": 33
    },
-   "side_share": 0.3231,
+   "side_share": 0.3222,
    "split": [
     [
-     "2025-12-09",
+     "2025-12-10",
      "2026-02-12",
-     25,
-     43.0
+     24,
+     40.8
     ],
     [
      "2026-02-17",
@@ -958,26 +958,26 @@
     ],
     [
      "2026-10-06",
-     "2026-11-05",
-     15,
-     3.5
+     "2026-11-03",
+     13,
+     6.0
     ],
     [
-     "2026-11-10",
-     "2026-12-03",
-     10,
-     13.8
+     "2026-11-04",
+     "2026-12-08",
+     13,
+     0.5
     ]
    ],
    "valid_days": 56,
    "zero_days": 4
   },
   {
-   "candidate_days": 110,
-   "car_lft": 63576,
-   "car_rgt": 59071,
-   "daily": 568,
-   "daily_counted": 667,
+   "candidate_days": 111,
+   "car_lft": 63957,
+   "car_rgt": 59438,
+   "daily": 583,
+   "daily_counted": 671,
    "daylight_days": 61,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
@@ -986,12 +986,12 @@
    "fail": [],
    "first": "2025-12-11",
    "flags": [],
-   "full_days": 40,
+   "full_days": 41,
    "full_days_daylight": 19,
-   "hours": 9064,
+   "hours": 9135,
    "id": "9000005516",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.390441,
@@ -1002,27 +1002,27 @@
      37.758504
     ]
    ],
-   "peak": 51.0,
+   "peak": 52.5,
    "peak_daylight": 44.0,
-   "peak_q1": 37.5,
-   "peak_q3": 70.8,
-   "peak_share": 0.0898,
+   "peak_q1": 37.8,
+   "peak_q3": 71.0,
+   "peak_share": 0.0901,
    "peak_share_daylight": 0.0663,
-   "pm_share": 0.44,
+   "pm_share": 0.45,
    "seasons": {
     "fall": 29,
     "spring": 28,
     "summer": 30,
-    "winter": 22
+    "winter": 23
    },
-   "side_share": 0.4816,
-   "valid_days": 109,
+   "side_share": 0.4817,
+   "valid_days": 110,
    "zero_days": 0
   },
   {
    "candidate_days": 147,
-   "car_lft": 5056,
-   "car_rgt": 5122,
+   "car_lft": 5024,
+   "car_rgt": 5109,
    "dead_days": 0,
    "fail": [
     "0 valid days"
@@ -1030,7 +1030,7 @@
    "flags": [
     "split"
    ],
-   "hours": 9617,
+   "hours": 9689,
    "id": "9000005517",
    "kept": 0,
    "line": [
@@ -1059,11 +1059,11 @@
      37.762926
     ]
    ],
-   "side_share": 0.4968,
+   "side_share": 0.4958,
    "split": [
     [
-     "2025-12-09",
-     "2026-12-03",
+     "2025-12-10",
+     "2026-12-08",
      147,
      0.0
     ]
@@ -1073,8 +1073,8 @@
   },
   {
    "candidate_days": 110,
-   "car_lft": 79452,
-   "car_rgt": 122127,
+   "car_lft": 79441,
+   "car_rgt": 122072,
    "daily": 1130,
    "daily_counted": 1181,
    "daylight_days": 45,
@@ -1083,16 +1083,16 @@
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [
     "split"
    ],
    "full_days": 77,
    "full_days_daylight": 30,
-   "hours": 9409,
+   "hours": 9481,
    "id": "9000005718",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.426603,
@@ -1122,17 +1122,17 @@
    "peak": 101.5,
    "peak_daylight": 95.0,
    "peak_q1": 87.3,
-   "peak_q3": 117.0,
+   "peak_q3": 116.8,
    "peak_share": 0.0898,
    "peak_share_daylight": 0.0861,
-   "pm_share": 0.51,
+   "pm_share": 0.5,
    "seasons": {
     "fall": 21,
     "spring": 32,
     "summer": 17,
     "winter": 34
    },
-   "side_share": 0.3941,
+   "side_share": 0.3942,
    "split": [
     [
      "2026-03-17",
@@ -1145,20 +1145,20 @@
    "zero_days": 0
   },
   {
-   "candidate_days": 60,
-   "car_lft": 197565,
-   "car_rgt": 309350,
-   "daily": 5379,
-   "daily_counted": 5532,
+   "candidate_days": 59,
+   "car_lft": 194074,
+   "car_rgt": 304183,
+   "daily": 5408,
+   "daily_counted": 5519,
    "daylight_days": 18,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-05-14",
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
-   "full_days": 35,
+   "full_days": 34,
    "hours": 4770,
    "id": "9000005731",
    "kept": 1,
@@ -1193,42 +1193,42 @@
      37.725793
     ]
    ],
-   "peak": 510.5,
+   "peak": 510.0,
    "peak_daylight": 526.0,
-   "peak_q1": 463.0,
-   "peak_q3": 552.8,
-   "peak_share": 0.0949,
+   "peak_q1": 462.0,
+   "peak_q3": 552.0,
+   "peak_share": 0.0943,
    "pm_share": 0.22,
    "seasons": {
     "spring": 31,
-    "winter": 29
+    "winter": 28
    },
-   "side_share": 0.3897,
-   "valid_days": 60,
+   "side_share": 0.3895,
+   "valid_days": 59,
    "zero_days": 0
   },
   {
    "candidate_days": 149,
-   "car_lft": 59780,
-   "car_rgt": 50541,
-   "daily": 733,
-   "daily_counted": 726,
+   "car_lft": 59384,
+   "car_rgt": 50311,
+   "daily": 734,
+   "daily_counted": 727,
    "daylight_days": 78,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
    "dead_days": 3,
    "dead_share": 0.022,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [
     "split"
    ],
-   "full_days": 126,
+   "full_days": 127,
    "full_days_daylight": 73,
-   "hours": 9614,
+   "hours": 9686,
    "id": "9000005826",
    "kept": 1,
-   "last": "2026-10-27",
+   "last": "2026-11-03",
    "line": [
     [
      -122.40616,
@@ -1245,49 +1245,49 @@
    ],
    "peak": 57.0,
    "peak_daylight": 47.0,
-   "peak_q1": 41.0,
+   "peak_q1": 42.0,
    "peak_q3": 74.0,
-   "peak_share": 0.0778,
+   "peak_share": 0.0777,
    "peak_share_daylight": 0.0718,
    "pm_share": 0.91,
    "seasons": {
-    "fall": 25,
+    "fall": 28,
     "spring": 39,
     "summer": 38,
-    "winter": 29
+    "winter": 28
    },
-   "side_share": 0.4581,
+   "side_share": 0.4586,
    "split": [
     [
-     "2026-10-28",
-     "2026-12-03",
-     15,
-     15.6
+     "2026-11-04",
+     "2026-12-08",
+     13,
+     13.5
     ]
    ],
-   "valid_days": 131,
+   "valid_days": 133,
    "zero_days": 0
   },
   {
    "candidate_days": 149,
-   "car_lft": 2195753,
-   "car_rgt": 1401687,
+   "car_lft": 2192653,
+   "car_rgt": 1400225,
    "daily": 13887,
-   "daily_counted": 13954,
+   "daily_counted": 13936,
    "daylight_days": 79,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
    "full_days": 142,
    "full_days_daylight": 74,
-   "hours": 9570,
+   "hours": 9624,
    "id": "9000006079",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.438633,
@@ -1323,30 +1323,30 @@
     "summer": 39,
     "winter": 34
    },
-   "side_share": 0.3896,
+   "side_share": 0.3897,
    "valid_days": 149,
    "zero_days": 0
   },
   {
    "candidate_days": 149,
-   "car_lft": 59056,
-   "car_rgt": 58258,
+   "car_lft": 58769,
+   "car_rgt": 58087,
    "daily": 454,
-   "daily_counted": 462,
+   "daily_counted": 459,
    "daylight_days": 79,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
    "full_days": 144,
    "full_days_daylight": 77,
-   "hours": 9622,
+   "hours": 9694,
    "id": "9000006120",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.408071,
@@ -1367,37 +1367,37 @@
    "peak_q3": 62.0,
    "peak_share": 0.1057,
    "peak_share_daylight": 0.1026,
-   "pm_share": 0.57,
+   "pm_share": 0.58,
    "seasons": {
     "fall": 37,
     "spring": 39,
     "summer": 39,
     "winter": 34
    },
-   "side_share": 0.4966,
+   "side_share": 0.4971,
    "valid_days": 149,
    "zero_days": 0
   },
   {
    "candidate_days": 149,
-   "car_lft": 138144,
-   "car_rgt": 177121,
-   "daily": 1229,
-   "daily_counted": 1195,
+   "car_lft": 138036,
+   "car_rgt": 176876,
+   "daily": 1221,
+   "daily_counted": 1191,
    "daylight_days": 79,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
    "full_days": 141,
    "full_days_daylight": 74,
-   "hours": 9524,
+   "hours": 9596,
    "id": "9000006237",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.433426,
@@ -1420,43 +1420,43 @@
      37.76667
     ]
    ],
-   "peak": 137.0,
+   "peak": 136.0,
    "peak_daylight": 135.0,
-   "peak_q1": 95.0,
+   "peak_q1": 94.0,
    "peak_q3": 181.5,
-   "peak_share": 0.1115,
+   "peak_share": 0.1114,
    "peak_share_daylight": 0.1083,
-   "pm_share": 0.53,
+   "pm_share": 0.54,
    "seasons": {
     "fall": 37,
     "spring": 39,
     "summer": 39,
     "winter": 34
    },
-   "side_share": 0.4382,
+   "side_share": 0.4383,
    "valid_days": 149,
    "zero_days": 0
   },
   {
    "candidate_days": 149,
-   "car_lft": 81691,
-   "car_rgt": 82605,
+   "car_lft": 81454,
+   "car_rgt": 82352,
    "daily": 658,
-   "daily_counted": 658,
+   "daily_counted": 655,
    "daylight_days": 79,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
    "full_days": 142,
    "full_days_daylight": 73,
-   "hours": 9622,
+   "hours": 9694,
    "id": "9000006441",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.428431,
@@ -1480,27 +1480,27 @@
     "summer": 39,
     "winter": 34
    },
-   "side_share": 0.4972,
+   "side_share": 0.4973,
    "valid_days": 149,
    "zero_days": 0
   },
   {
-   "candidate_days": 13,
-   "car_lft": 26398,
-   "car_rgt": 23961,
-   "daily": 2617,
-   "daily_counted": 2676,
+   "candidate_days": 12,
+   "car_lft": 24155,
+   "car_rgt": 22003,
+   "daily": 2637,
+   "daily_counted": 2646,
    "daylight_days": 0,
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [
-    "13 valid days"
+    "12 valid days"
    ],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [
     "winter only"
    ],
-   "full_days": 13,
+   "full_days": 12,
    "hours": 1937,
    "id": "9000006818",
    "kept": 0,
@@ -1531,24 +1531,24 @@
      37.748362
     ]
    ],
-   "peak": 303.0,
-   "peak_q1": 272.0,
-   "peak_q3": 358.5,
-   "peak_share": 0.1158,
-   "pm_share": 0.92,
+   "peak": 302.5,
+   "peak_q1": 271.5,
+   "peak_q3": 352.5,
+   "peak_share": 0.1147,
+   "pm_share": 1.0,
    "seasons": {
-    "winter": 13
+    "winter": 12
    },
-   "side_share": 0.4758,
-   "valid_days": 13,
+   "side_share": 0.4767,
+   "valid_days": 12,
    "zero_days": 0
   },
   {
    "candidate_days": 149,
-   "car_lft": 164347,
-   "car_rgt": 169133,
-   "daily": 2353,
-   "daily_counted": 2361,
+   "car_lft": 164660,
+   "car_rgt": 169678,
+   "daily": 2345,
+   "daily_counted": 2360,
    "daylight_days": 79,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
@@ -1559,12 +1559,12 @@
    "flags": [
     "split"
    ],
-   "full_days": 119,
+   "full_days": 120,
    "full_days_daylight": 77,
-   "hours": 9612,
+   "hours": 9684,
    "id": "9000007079",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.41253,
@@ -1587,26 +1587,26 @@
      37.758971
     ]
    ],
-   "peak": 227.5,
+   "peak": 227.0,
    "peak_daylight": 235.0,
    "peak_q1": 195.0,
-   "peak_q3": 262.2,
-   "peak_share": 0.0967,
+   "peak_q3": 262.0,
+   "peak_share": 0.0968,
    "peak_share_daylight": 0.095,
-   "pm_share": 0.66,
+   "pm_share": 0.67,
    "seasons": {
     "fall": 36,
     "spring": 39,
     "summer": 39,
-    "winter": 8
+    "winter": 9
    },
-   "side_share": 0.4928,
+   "side_share": 0.4925,
    "split": [
     [
-     "2025-12-09",
+     "2025-12-10",
      "2026-01-15",
-     13,
-     41.8
+     12,
+     42.1
     ],
     [
      "2026-01-20",
@@ -1615,15 +1615,15 @@
      42.5
     ]
    ],
-   "valid_days": 122,
+   "valid_days": 123,
    "zero_days": 0
   },
   {
-   "candidate_days": 110,
-   "car_lft": 133179,
-   "car_rgt": 111913,
-   "daily": 1387,
-   "daily_counted": 1479,
+   "candidate_days": 111,
+   "car_lft": 133868,
+   "car_rgt": 112404,
+   "daily": 1385,
+   "daily_counted": 1478,
    "daylight_days": 78,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
@@ -1632,12 +1632,12 @@
    "fail": [],
    "first": "2026-03-10",
    "flags": [],
-   "full_days": 92,
+   "full_days": 93,
    "full_days_daylight": 67,
-   "hours": 6976,
+   "hours": 7048,
    "id": "9000008324",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.505383,
@@ -1654,34 +1654,34 @@
    ],
    "peak": 119.0,
    "peak_daylight": 122.5,
-   "peak_q1": 97.5,
-   "peak_q3": 150.0,
-   "peak_share": 0.0858,
+   "peak_q1": 97.8,
+   "peak_q3": 149.5,
+   "peak_share": 0.0859,
    "peak_share_daylight": 0.0875,
    "pm_share": 0.45,
    "seasons": {
     "fall": 32,
     "spring": 36,
     "summer": 38,
-    "winter": 3
+    "winter": 4
    },
-   "side_share": 0.4566,
-   "valid_days": 109,
+   "side_share": 0.4564,
+   "valid_days": 110,
    "zero_days": 0
   },
   {
-   "candidate_days": 128,
-   "car_lft": 241419,
-   "car_rgt": 151467,
-   "daily": 3785,
+   "candidate_days": 127,
+   "car_lft": 236735,
+   "car_rgt": 148856,
+   "daily": 3771,
    "daily_counted": 3697,
    "daylight_days": 16,
    "daylight_first": "2026-04-02",
    "daylight_last": "2026-05-07",
    "dead_days": 1,
-   "dead_share": 0.016,
+   "dead_share": 0.017,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [
     "split"
    ],
@@ -1705,18 +1705,18 @@
      37.739816
     ]
    ],
-   "peak": 389.5,
+   "peak": 388.0,
    "peak_daylight": 315.5,
-   "peak_q1": 320.2,
-   "peak_q3": 424.2,
+   "peak_q1": 318.0,
+   "peak_q3": 422.0,
    "peak_share": 0.1029,
    "peak_share_daylight": 0.1017,
-   "pm_share": 0.53,
+   "pm_share": 0.54,
    "seasons": {
     "spring": 29,
-    "winter": 31
+    "winter": 30
    },
-   "side_share": 0.3855,
+   "side_share": 0.386,
    "split": [
     [
      "2026-05-12",
@@ -1725,14 +1725,14 @@
      0.0
     ]
    ],
-   "valid_days": 60,
+   "valid_days": 59,
    "zero_days": 57
   },
   {
    "candidate_days": 149,
-   "car_lft": 165866,
-   "car_rgt": 155518,
-   "daily": 1294,
+   "car_lft": 165571,
+   "car_rgt": 155466,
+   "daily": 1299,
    "daily_counted": 1350,
    "daylight_days": 79,
    "daylight_first": "2026-04-01",
@@ -1740,13 +1740,13 @@
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [
     "split"
    ],
-   "full_days": 130,
+   "full_days": 129,
    "full_days_daylight": 76,
-   "hours": 9622,
+   "hours": 9694,
    "id": "9000008453",
    "kept": 1,
    "last": "2026-10-22",
@@ -1764,10 +1764,10 @@
      37.759369
     ]
    ],
-   "peak": 125.0,
+   "peak": 125.5,
    "peak_daylight": 135.0,
    "peak_q1": 113.0,
-   "peak_q3": 144.5,
+   "peak_q3": 144.8,
    "peak_share": 0.0966,
    "peak_share_daylight": 0.0933,
    "pm_share": 0.94,
@@ -1775,40 +1775,40 @@
     "fall": 24,
     "spring": 39,
     "summer": 39,
-    "winter": 31
+    "winter": 30
    },
-   "side_share": 0.4839,
+   "side_share": 0.4843,
    "split": [
     [
      "2026-10-27",
-     "2026-12-03",
-     16,
-     32.2
+     "2026-12-08",
+     17,
+     31.2
     ]
    ],
-   "valid_days": 133,
+   "valid_days": 132,
    "zero_days": 0
   },
   {
    "candidate_days": 134,
-   "car_lft": 56121,
-   "car_rgt": 65274,
-   "daily": 535,
-   "daily_counted": 528,
+   "car_lft": 56118,
+   "car_rgt": 65371,
+   "daily": 539,
+   "daily_counted": 530,
    "daylight_days": 68,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
    "full_days": 130,
    "full_days_daylight": 68,
-   "hours": 8966,
+   "hours": 9038,
    "id": "9000008898",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.443145,
@@ -1823,23 +1823,23 @@
    "peak_daylight": 47.5,
    "peak_q1": 43.0,
    "peak_q3": 61.0,
-   "peak_share": 0.0953,
+   "peak_share": 0.0946,
    "peak_share_daylight": 0.0863,
-   "pm_share": 0.38,
+   "pm_share": 0.39,
    "seasons": {
     "fall": 36,
     "spring": 32,
     "summer": 32,
     "winter": 34
    },
-   "side_share": 0.4623,
+   "side_share": 0.4619,
    "valid_days": 134,
    "zero_days": 0
   },
   {
    "candidate_days": 149,
-   "car_lft": 39502,
-   "car_rgt": 48131,
+   "car_lft": 39494,
+   "car_rgt": 48109,
    "daily": 375,
    "daily_counted": 377,
    "daylight_days": 79,
@@ -1848,14 +1848,14 @@
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
    "full_days": 147,
    "full_days_daylight": 78,
-   "hours": 9622,
+   "hours": 9694,
    "id": "9000008899",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.495807,
@@ -1885,24 +1885,24 @@
   },
   {
    "candidate_days": 149,
-   "car_lft": 609819,
-   "car_rgt": 459043,
+   "car_lft": 610239,
+   "car_rgt": 458995,
    "daily": 4542,
-   "daily_counted": 4487,
+   "daily_counted": 4490,
    "daylight_days": 79,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
    "full_days": 143,
    "full_days_daylight": 74,
-   "hours": 9598,
+   "hours": 9670,
    "id": "9000009466",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.427755,
@@ -1920,31 +1920,31 @@
    "peak": 446.0,
    "peak_daylight": 428.0,
    "peak_q1": 370.5,
-   "peak_q3": 488.5,
+   "peak_q3": 491.5,
    "peak_share": 0.0982,
    "peak_share_daylight": 0.0932,
-   "pm_share": 0.3,
+   "pm_share": 0.31,
    "seasons": {
     "fall": 37,
     "spring": 39,
     "summer": 39,
     "winter": 34
    },
-   "side_share": 0.4295,
+   "side_share": 0.4293,
    "valid_days": 149,
    "zero_days": 0
   },
   {
-   "candidate_days": 4,
-   "car_lft": 17861,
-   "car_rgt": 28234,
+   "candidate_days": 3,
+   "car_lft": 13598,
+   "car_rgt": 22993,
    "daylight_days": 0,
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [
-    "4 valid days"
+    "3 valid days"
    ],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [
     "winter only"
    ],
@@ -1966,22 +1966,22 @@
      37.766872
     ]
    ],
-   "peak": 557.5,
-   "peak_q1": 479.0,
-   "peak_q3": 652.0,
+   "peak": 599.0,
+   "peak_q1": 466.7,
+   "peak_q3": 669.7,
    "pm_share": 1.0,
    "seasons": {
-    "winter": 4
+    "winter": 3
    },
-   "side_share": 0.3875,
-   "valid_days": 4,
+   "side_share": 0.3716,
+   "valid_days": 3,
    "zero_days": 0
   },
   {
-   "candidate_days": 117,
-   "car_lft": 56813,
-   "car_rgt": 59781,
-   "daily": 584,
+   "candidate_days": 116,
+   "car_lft": 56312,
+   "car_rgt": 59308,
+   "daily": 583,
    "daily_counted": 588,
    "daylight_days": 74,
    "daylight_first": "2026-04-01",
@@ -1989,9 +1989,9 @@
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
-   "full_days": 110,
+   "full_days": 109,
    "full_days_daylight": 70,
    "hours": 7500,
    "id": "9000009961",
@@ -2018,24 +2018,24 @@
    "peak": 56.0,
    "peak_daylight": 54.0,
    "peak_q1": 51.0,
-   "peak_q3": 62.5,
-   "peak_share": 0.0959,
+   "peak_q3": 62.8,
+   "peak_share": 0.096,
    "peak_share_daylight": 0.0947,
    "pm_share": 0.72,
    "seasons": {
     "fall": 9,
     "spring": 39,
     "summer": 39,
-    "winter": 30
+    "winter": 29
    },
-   "side_share": 0.4873,
-   "valid_days": 117,
+   "side_share": 0.487,
+   "valid_days": 116,
    "zero_days": 0
   },
   {
    "candidate_days": 115,
-   "car_lft": 3688691,
-   "car_rgt": 23276,
+   "car_lft": 3681596,
+   "car_rgt": 23214,
    "daily": 17576,
    "daily_counted": 18426,
    "daylight_days": 78,
@@ -2091,9 +2091,9 @@
   },
   {
    "candidate_days": 149,
-   "car_lft": 870760,
-   "car_rgt": 944817,
-   "daily": 6165,
+   "car_lft": 868046,
+   "car_rgt": 943600,
+   "daily": 6159,
    "daily_counted": 6088,
    "daylight_days": 79,
    "daylight_first": "2026-04-01",
@@ -2101,14 +2101,14 @@
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
    "full_days": 145,
    "full_days_daylight": 77,
-   "hours": 9242,
+   "hours": 9314,
    "id": "9000009991",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.459412,
@@ -2121,9 +2121,9 @@
    ],
    "peak": 598.0,
    "peak_daylight": 600.0,
-   "peak_q1": 557.5,
+   "peak_q1": 559.0,
    "peak_q3": 641.5,
-   "peak_share": 0.097,
+   "peak_share": 0.0971,
    "peak_share_daylight": 0.0967,
    "pm_share": 0.96,
    "seasons": {
@@ -2132,25 +2132,25 @@
     "summer": 39,
     "winter": 34
    },
-   "side_share": 0.4796,
+   "side_share": 0.4791,
    "valid_days": 149,
    "zero_days": 0
   },
   {
-   "candidate_days": 72,
-   "car_lft": 181386,
-   "car_rgt": 71285,
-   "daily": 1830,
-   "daily_counted": 1853,
+   "candidate_days": 71,
+   "car_lft": 179045,
+   "car_rgt": 70216,
+   "daily": 1829,
+   "daily_counted": 1861,
    "daylight_days": 28,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-06-03",
    "dead_days": 1,
    "dead_share": 0.014,
    "fail": [],
-   "first": "2025-12-09",
+   "first": "2025-12-10",
    "flags": [],
-   "full_days": 71,
+   "full_days": 70,
    "full_days_daylight": 28,
    "hours": 4784,
    "id": "9000009992",
@@ -2166,20 +2166,20 @@
      37.77493
     ]
    ],
-   "peak": 196.5,
+   "peak": 196.3,
    "peak_daylight": 192.0,
-   "peak_q1": 185.0,
-   "peak_q3": 220.0,
-   "peak_share": 0.1074,
+   "peak_q1": 184.9,
+   "peak_q3": 220.1,
+   "peak_share": 0.1073,
    "peak_share_daylight": 0.1048,
    "pm_share": 0.34,
    "seasons": {
     "spring": 38,
     "summer": 2,
-    "winter": 31
+    "winter": 30
    },
-   "side_share": 0.2821,
-   "valid_days": 71,
+   "side_share": 0.2817,
+   "valid_days": 70,
    "zero_days": 0
   },
   {
@@ -2239,8 +2239,8 @@
   },
   {
    "candidate_days": 95,
-   "car_lft": 58947,
-   "car_rgt": 23975,
+   "car_lft": 59267,
+   "car_rgt": 24052,
    "daily": 1548,
    "daily_counted": 1538,
    "daylight_days": 65,
@@ -2253,7 +2253,7 @@
    "flags": [],
    "full_days": 70,
    "full_days_daylight": 57,
-   "hours": 6706,
+   "hours": 6772,
    "id": "9000010369",
    "kept": 1,
    "last": "2026-12-03",
@@ -2296,16 +2296,16 @@
     "summer": 36,
     "winter": 13
    },
-   "side_share": 0.2891,
+   "side_share": 0.2887,
    "valid_days": 90,
    "zero_days": 0
   },
   {
-   "candidate_days": 129,
-   "car_lft": 292864,
-   "car_rgt": 210470,
-   "daily": 2608,
-   "daily_counted": 2601,
+   "candidate_days": 130,
+   "car_lft": 295153,
+   "car_rgt": 211862,
+   "daily": 2611,
+   "daily_counted": 2595,
    "daylight_days": 72,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
@@ -2314,12 +2314,12 @@
    "fail": [],
    "first": "2026-01-13",
    "flags": [],
-   "full_days": 116,
+   "full_days": 117,
    "full_days_daylight": 62,
-   "hours": 7856,
+   "hours": 7928,
    "id": "9000010405",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.450473,
@@ -2338,21 +2338,21 @@
      37.773534
     ]
    ],
-   "peak": 271.0,
+   "peak": 271.5,
    "peak_daylight": 270.0,
    "peak_q1": 221.0,
-   "peak_q3": 326.5,
-   "peak_share": 0.1039,
+   "peak_q3": 326.2,
+   "peak_share": 0.104,
    "peak_share_daylight": 0.106,
-   "pm_share": 0.91,
+   "pm_share": 0.92,
    "seasons": {
     "fall": 34,
     "spring": 38,
     "summer": 34,
-    "winter": 23
+    "winter": 24
    },
-   "side_share": 0.4182,
-   "valid_days": 129,
+   "side_share": 0.4179,
+   "valid_days": 130,
    "zero_days": 0
   },
   {
@@ -2403,11 +2403,11 @@
    "zero_days": 0
   },
   {
-   "candidate_days": 118,
-   "car_lft": 1350873,
-   "car_rgt": 2265,
-   "daily": 6801,
-   "daily_counted": 6708,
+   "candidate_days": 119,
+   "car_lft": 1360637,
+   "car_rgt": 2281,
+   "daily": 6794,
+   "daily_counted": 6699,
    "daylight_days": 79,
    "daylight_first": "2026-04-01",
    "daylight_last": "2026-09-30",
@@ -2418,12 +2418,12 @@
    "flags": [
     "one side"
    ],
-   "full_days": 116,
+   "full_days": 117,
    "full_days_daylight": 79,
-   "hours": 6794,
+   "hours": 6866,
    "id": "9000010661",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.457496,
@@ -2452,25 +2452,25 @@
    ],
    "peak": 640.0,
    "peak_daylight": 609.0,
-   "peak_q1": 555.0,
-   "peak_q3": 693.0,
-   "peak_share": 0.0941,
+   "peak_q1": 557.0,
+   "peak_q3": 692.0,
+   "peak_share": 0.0942,
    "peak_share_daylight": 0.0912,
-   "pm_share": 0.31,
+   "pm_share": 0.3,
    "seasons": {
     "fall": 37,
     "spring": 39,
     "summer": 39,
-    "winter": 3
+    "winter": 4
    },
    "side_share": 0.0017,
-   "valid_days": 118,
+   "valid_days": 119,
    "zero_days": 0
   },
   {
-   "candidate_days": 102,
-   "car_lft": 322002,
-   "car_rgt": 402538,
+   "candidate_days": 103,
+   "car_lft": 323645,
+   "car_rgt": 404160,
    "daily": 4439,
    "daily_counted": 4400,
    "daylight_days": 76,
@@ -2485,7 +2485,7 @@
    ],
    "full_days": 83,
    "full_days_daylight": 69,
-   "hours": 5848,
+   "hours": 5920,
    "id": "9000010981",
    "kept": 1,
    "last": "2026-11-03",
@@ -2527,24 +2527,24 @@
     "spring": 24,
     "summer": 38
    },
-   "side_share": 0.4444,
+   "side_share": 0.4447,
    "split": [
     [
      "2026-11-04",
-     "2026-12-03",
-     12,
-     109.9
+     "2026-12-08",
+     13,
+     96.5
     ]
    ],
    "valid_days": 90,
    "zero_days": 0
   },
   {
-   "candidate_days": 52,
-   "car_lft": 77538,
-   "car_rgt": 126834,
-   "daily": 2287,
-   "daily_counted": 2353,
+   "candidate_days": 53,
+   "car_lft": 78478,
+   "car_rgt": 129245,
+   "daily": 2267,
+   "daily_counted": 2330,
    "daylight_days": 26,
    "daylight_first": "2026-08-04",
    "daylight_last": "2026-09-30",
@@ -2553,12 +2553,12 @@
    "fail": [],
    "first": "2026-08-04",
    "flags": [],
-   "full_days": 51,
+   "full_days": 52,
    "full_days_daylight": 25,
-   "hours": 3069,
+   "hours": 3141,
    "id": "9000011788",
    "kept": 1,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.465681,
@@ -2577,20 +2577,20 @@
      37.752856
     ]
    ],
-   "peak": 242.0,
+   "peak": 241.0,
    "peak_daylight": 244.0,
    "peak_q1": 215.0,
-   "peak_q3": 265.5,
-   "peak_share": 0.1058,
+   "peak_q3": 264.9,
+   "peak_share": 0.1063,
    "peak_share_daylight": 0.1022,
    "pm_share": 0.75,
    "seasons": {
     "fall": 37,
     "summer": 12,
-    "winter": 3
+    "winter": 4
    },
-   "side_share": 0.3794,
-   "valid_days": 52,
+   "side_share": 0.3778,
+   "valid_days": 53,
    "zero_days": 0
   },
   {
@@ -2639,25 +2639,25 @@
    "zero_days": 0
   },
   {
-   "candidate_days": 15,
-   "car_lft": 67964,
-   "car_rgt": 51188,
-   "daily": 5467,
-   "daily_counted": 5330,
+   "candidate_days": 16,
+   "car_lft": 73216,
+   "car_rgt": 54950,
+   "daily": 5461,
+   "daily_counted": 5258,
    "daylight_days": 0,
    "dead_days": 0,
    "dead_share": 0.0,
    "fail": [
     "one season",
-    "15 valid days"
+    "16 valid days"
    ],
    "first": "2026-10-28",
    "flags": [],
-   "full_days": 15,
-   "hours": 957,
+   "full_days": 16,
+   "hours": 1029,
    "id": "9000012395",
    "kept": 0,
-   "last": "2026-12-03",
+   "last": "2026-12-08",
    "line": [
     [
      -122.422921,
@@ -2672,23 +2672,23 @@
      37.80167
     ]
    ],
-   "peak": 468.0,
-   "peak_q1": 426.0,
-   "peak_q3": 475.0,
+   "peak": 467.5,
+   "peak_q1": 387.0,
+   "peak_q3": 474.5,
    "peak_share": 0.0856,
-   "pm_share": 0.2,
+   "pm_share": 0.25,
    "seasons": {
     "fall": 12,
-    "winter": 3
+    "winter": 4
    },
-   "side_share": 0.4296,
-   "valid_days": 15,
+   "side_share": 0.4287,
+   "valid_days": 16,
    "zero_days": 0
   }
  ],
  "source": "Telraam API v1 (telraam-api.net), traffic_snapshot and per-hour traffic reports; sources/telraam.md",
  "window": [
-  "2025-12-07",
-  "2026-12-07"
+  "2025-12-10",
+  "2026-12-10"
  ]
 }

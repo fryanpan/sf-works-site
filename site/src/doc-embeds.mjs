@@ -23,6 +23,7 @@
 import fs from "node:fs";
 import nodePath from "node:path";
 import { BASEMAP } from "./maplibre.mjs";
+import { CREDIT_CSS, mapCredit } from "./data-credits.mjs";
 import { liteEmbed } from "./convenience-lite.mjs";
 import { crowdedTripsPage } from "./muni-crowded-trips.mjs";
 import { treePage } from "./survey-tree.mjs";
@@ -44,6 +45,9 @@ export const embedNames = () => [...new Set([
   ...(fs.existsSync(EMBEDS) ? fs.readdirSync(EMBEDS).filter((f) => f.endsWith(".html")).map((f) => f.slice(0, -5)) : []),
 ])].sort();
 
+/** The saved maps that show their data's credit line (src/data-credits.mjs). */
+const CREDITED = new Set(["side-street-traffic"]);
+
 const BASEMAP_LITERAL = /\bBASEMAP = \{[^\n]*?\}(?=, GLYPHS = )/;
 
 /**
@@ -56,6 +60,14 @@ export function embedHTML(name, dir = EMBEDS) {
   let html = fs.readFileSync(nodePath.join(dir, `${name}.html`), "utf8");
   // the convenience figures carry the map's light data (src/convenience-lite.mjs): the site's speed budget
   if (name.startsWith("convenience-")) html = liteEmbed(html);
+  // a saved copy's map code can't read the page's credit line, so it is put in by hand
+  const ATTRIB = '<div class="maplibregl-ctrl-attrib-inner"></div>';
+  if (CREDITED.has(name)) {
+    if (!html.includes(ATTRIB)) throw new Error(`data/embeds/${name}.html: no credit line to add the data's to`);
+    const line = `<div class="sf-data-credit">${mapCredit(name)}</div>`;
+    html = html.replace(`'${ATTRIB}'`, () => JSON.stringify(ATTRIB + line).replace(/<\//g, "<\\/"));
+    html = html.replace("</head>", () => `<style>${CREDIT_CSS}</style></head>`);
+  }
   if (!BASEMAP_LITERAL.test(html)) return html;
   return html.replace(BASEMAP_LITERAL, `BASEMAP = ${JSON.stringify(BASEMAP)}`);
 }

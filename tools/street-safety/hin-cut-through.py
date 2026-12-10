@@ -1322,6 +1322,7 @@ def modelled_main(mains, items):
 
 
 def tract_vehicles():
+    RUNS.mkdir(parents=True, exist_ok=True)
     f = RUNS / "acs-b25044-tracts.json"
     if not f.exists():
         f.write_bytes(read_url(ACS_URL, timeout=120))

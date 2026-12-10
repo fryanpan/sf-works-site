@@ -13,8 +13,8 @@ def wave(year, counts, blanks=0):
             + [{"year": year, "weight": "1"}] * blanks)
 
 
-Y23 = wave("2023", [380, 550, 660, 640, 300])   # averages 2.97
-GOOD = Y23 + wave("2026", [160, 310, 543, 1010, 479], 3)
+Y26 = wave("2026", [160, 310, 543, 1010, 479], 3)
+GOOD = wave("2023", [380, 550, 660, 640, 300], 10)   # averages 2.97
 
 
 def fails(rows, words):
@@ -26,12 +26,12 @@ def fails(rows, words):
     raise AssertionError("passed bad rows: " + words)
 
 
-out = csn.build(GOOD, "2026-12-10")
-assert (out["wave"], out["answers"], out["unsafe_or_very"]) == ("2026", 2502, 18.8), out   # (160 + 310) / 2,502
-fails(Y23, "no 2026 answers")
-fails(Y23 + wave("2026", [16, 31, 54, 101, 48]), "answers from")                      # a short read
-fails(Y23 + wave("2026", [160, 310, 543, 1010, 479], 200), "answers from")            # too many blanks
-fails(Y23 + wave("2026", [479, 1010, 543, 310, 160]), "Controller's report")          # the scale reversed
-fails(GOOD + [{"year": "2026", "safe_night": "9", "weight": "1"}], "1 to 5 scale")
-fails(GOOD + wave("2028", [160, 310, 543, 1010, 479]), "new wave")
+out = csn.build(GOOD + Y26, "2026-12-10")   # a newer wave in the rows changes nothing
+assert (out["wave"], out["answers"], out["unsafe_or_very"]) == ("2023", 2530, 36.8), out   # (380 + 550) / 2,530
+assert "'2023'" in csn.WHERE, csn.WHERE
+fails(Y26, "0 answers from")                                                    # no 2023 rows
+fails(wave("2023", [38, 55, 66, 64, 30]), "answers from")                       # a short read
+fails(wave("2023", [380, 550, 660, 640, 300], 200), "answers from")             # too many blanks
+fails(wave("2023", [160, 310, 543, 1010, 479]), "Controller's report")          # ratings that average 2026's 3.5
+fails(GOOD + [{"year": "2023", "safe_night": "9", "weight": "1"}], "1 to 5 scale")
 print("city-survey-night: ok")

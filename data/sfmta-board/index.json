@@ -2,7 +2,7 @@
  "body": "sfmta-board",
  "name": "SFMTA Board of Directors",
  "source": "https://sanfrancisco.granicus.com/ViewPublisher.php?view_id=55",
- "generated": "2026-12-02",
+ "generated": "2026-12-10",
  "since": "2019-01-01",
  "range": [
   "2019-01-15",
@@ -10,10 +10,10 @@
  ],
  "listed": 187,
  "held": 187,
- "mirrored": 185,
- "missing": 2,
- "missingShare": 0.0107,
- "items": 3717,
+ "mirrored": 186,
+ "missing": 1,
+ "missingShare": 0.0053,
+ "items": 3732,
  "notes": [
   "Agendas from SFGovTV's Granicus view 55; dispositions from the minutes on https://www.sfmta.com/resolutions-legislation, which reach back to the 2018-12-18 meeting; a consent calendar the agenda index lacks, or holds only in part, gets its other items from the minutes."
  ],
@@ -1325,9 +1325,8 @@
    "date": "2026-12-01",
    "id": "g55-53671",
    "committee": "SFMTA Board of Directors",
-   "agenda": null,
-   "outcome": "no-agenda",
-   "reason": "Granicus lists the meeting with no agenda link"
+   "agenda": "https://sanfrancisco.granicus.com/AgendaViewer.php?view_id=55&clip_id=53671",
+   "outcome": "mirrored"
   }
  ]
 }

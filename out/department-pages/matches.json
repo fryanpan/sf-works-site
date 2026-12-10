@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-05",
+ "generated": "2026-12-10",
  "method": "url, contract number, contract series with a shared street, name, the streets a title names, an acronym, or a contract number shared with another feed job; high and medium are linked. pageKind project is the job's own page, contract the department's page for its contract (a bid page), program a programme page listing it; only project and contract count as the job's page, and a job with neither may carry its closest official source",
  "published": {
   "Public Works": {
@@ -1544,10 +1544,10 @@
     "jo": "10042206",
     "phase": "Planning",
     "projectedYear": "FY31-32",
-    "estStart": "Winter 2033",
-    "estEnd": "Spring 2034",
+    "estStart": "Winter 2029",
+    "estEnd": "Spring 2030",
     "blocks": 70,
-    "matchedBy": "PeopleSoft id 10042206, 97% of the job's blocks"
+    "matchedBy": "PeopleSoft id 10042206, 100% of the job's blocks"
    },
    "closest": {
     "url": "https://sfpublicworks.org/street-resurfacing",
@@ -1697,8 +1697,8 @@
     "projectedYear": "FY28-29",
     "estStart": "Spring 2029",
     "estEnd": "Summer 2030",
-    "blocks": 25,
-    "matchedBy": "PeopleSoft id 10041122, 86% of the job's blocks"
+    "blocks": 26,
+    "matchedBy": "PeopleSoft id 10041122, 90% of the job's blocks"
    },
    "closest": {
     "url": "https://sfpublicworks.org/street-resurfacing",
@@ -4013,8 +4013,8 @@
     "jo": null,
     "phase": "Planning",
     "projectedYear": "FY30-31",
-    "estStart": "Winter 2031",
-    "estEnd": "Spring 2033",
+    "estStart": "Fall 2029",
+    "estEnd": "Winter 2031",
     "blocks": 34,
     "matchedBy": "same contract name"
    },
@@ -4221,7 +4221,7 @@
    ],
    "series": [],
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4626",
-   "title": "WW-734 Broad Street and Randolph Street Sewer Replacement -->",
+   "title": "WW-734 Broad Street and Randolph Street Sewer Replacement",
    "pageDepartment": "SFPUC",
    "pageStatus": "Bid posted",
    "method": "contract",
@@ -4247,7 +4247,7 @@
    ],
    "series": [],
    "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4626",
-   "title": "WW-734 Broad Street and Randolph Street Sewer Replacement -->",
+   "title": "WW-734 Broad Street and Randolph Street Sewer Replacement",
    "pageDepartment": "SFPUC",
    "pageStatus": "Bid posted",
    "method": "contract",
@@ -4892,8 +4892,8 @@
     "jo": null,
     "phase": "Planning",
     "projectedYear": "FY28-29",
-    "estStart": "Spring 2029",
-    "estEnd": "Summer 2031",
+    "estStart": "Fall 2029",
+    "estEnd": "Winter 2030",
     "blocks": 42,
     "matchedBy": "same contract name"
    },
@@ -4926,9 +4926,9 @@
     "jo": null,
     "phase": "Planning",
     "projectedYear": "FY32-33",
-    "estStart": "Fall 2033",
-    "estEnd": "Winter 2035",
-    "blocks": 64,
+    "estStart": "Fall 2029",
+    "estEnd": "Winter 2031",
+    "blocks": 52,
     "matchedBy": "same contract name"
    },
    "closest": {
@@ -5128,25 +5128,6 @@
    ]
   },
   {
-   "id": "dotmaps:69184",
-   "name": "Mission, 8th, 9th, Howard and Natoma Brick Sewer Rehabilitation",
-   "department": "Public Works",
-   "contracts": [
-    "1223I",
-    "WW-754"
-   ],
-   "series": [],
-   "url": "https://webapps.sfpuc.org/bids/bidDetail.aspx?bidid=4529",
-   "title": "WW-754 West SOMA, Panhandle, and Inner Sunset Sewer Improvements",
-   "pageDepartment": "SFPUC",
-   "pageStatus": "Bid posted",
-   "method": "contract",
-   "confidence": "high",
-   "detail": "the page is contract WW-754's bid",
-   "ownDepartment": false,
-   "pageKind": "contract"
-  },
-  {
    "id": "dotmaps:69185",
    "name": "K Ingleside Project",
    "department": "SFMTA",
@@ -5166,6 +5147,54 @@
    "id": "dotmaps:69186",
    "name": "N Judah - Irving/ 9th island",
    "department": "SFMTA",
+   "contracts": [],
+   "series": []
+  },
+  {
+   "id": "dotmaps:69187",
+   "name": "16th Street Alternatives Study",
+   "department": "SFMTA",
+   "contracts": [],
+   "series": []
+  },
+  {
+   "id": "dotmaps:69188",
+   "name": "Various Locations Pavement Renovation No 107",
+   "department": "Public Works",
+   "contracts": [],
+   "series": [
+    "pavement 107"
+   ],
+   "url": "https://sfpublicworks.org/index.php/SunsetBlvd",
+   "title": "Sunset Boulevard Pavement Renovation",
+   "pageDepartment": "Public Works",
+   "pageStatus": "In progress",
+   "method": "name",
+   "confidence": "low",
+   "detail": "names share 2 of 4 distinctive words",
+   "ownDepartment": true,
+   "pageKind": "project",
+   "pavingMap": {
+    "contract": "Various Locations Pavement Renovation No 107",
+    "jo": null,
+    "phase": "Planning",
+    "projectedYear": "FY32-33",
+    "estStart": "Spring 2034",
+    "estEnd": "Summer 2035",
+    "blocks": 19,
+    "matchedBy": "same contract name"
+   },
+   "closest": {
+    "url": "https://sfpublicworks.org/street-resurfacing",
+    "title": "Public Works paving map",
+    "department": "Public Works",
+    "why": "the map lists this contract as “Various Locations Pavement Renovation No 107” (Planning, projected for FY32-33)"
+   }
+  },
+  {
+   "id": "dotmaps:69189",
+   "name": "CRP FY26_27 Tile Replacement",
+   "department": "Public Works",
    "contracts": [],
    "series": []
   },

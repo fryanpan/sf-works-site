@@ -201,6 +201,13 @@
    "url": "https://sfpublicworks.org/sites/default/files/Commissions/Nov%2012%202026/2026-11-12%20PW%20Commission%20Agenda%20v119a.pdf",
    "meeting": "2026-11-12",
    "reports": []
+  },
+  {
+   "url": "https://sfpublicworks.org/sites/default/files/Commissions/Dec%2012%202026/2026-12-10%20PW%20Commission%20Agenda%20v128.pdf",
+   "meeting": "2026-12-10",
+   "reports": [
+    "https://sfpublicworks.org/sites/default/files/Commissions/Dec%2012%202026/Item%203_PWC%20Delegated%20Contract%20Approvals%2012-10-26.pdf"
+   ]
   }
  ],
  "reports": [
@@ -818,6 +825,54 @@
      "section": "Construction",
      "title": "Sacramento Street and Sansome Street Improvements",
      "request": "Extend contract duration by 77 calendar days.",
+     "action": "modification"
+    }
+   ]
+  },
+  {
+   "url": "https://sfpublicworks.org/sites/default/files/Commissions/Dec%2012%202026/Item%203_PWC%20Delegated%20Contract%20Approvals%2012-10-26.pdf",
+   "file": "Item 3_PWC Delegated Contract Approvals 12-10-26.pdf",
+   "meetings": [
+    "2026-12-10"
+   ],
+   "date": "2026-12-10",
+   "printedDate": null,
+   "fileDate": "2026-12-10",
+   "empty": false,
+   "rows": [
+    {
+     "contract": "1000035753",
+     "section": "Construction",
+     "title": "Southeast Health Center Phase 3 Renovation",
+     "request": "Extend contract duration by 47 calendar days.",
+     "action": "modification"
+    },
+    {
+     "contract": "1000027204",
+     "section": "Construction",
+     "title": "San Francisco City Hall Elevator Modernization",
+     "request": "Extend contract duration by 127 calendar days.",
+     "action": "modification"
+    },
+    {
+     "contract": "1000025503",
+     "section": "Construction",
+     "title": "Mission St and Geneva Ave Infrastructure Improvements",
+     "request": "Extend contract duration by 132 calendar days.",
+     "action": "modification"
+    },
+    {
+     "contract": "1000028073",
+     "section": "Construction",
+     "title": "Castro Station Elevator",
+     "request": "Extend contract duration by 384 calendar days.",
+     "action": "modification"
+    },
+    {
+     "contract": "1000026473",
+     "section": "Construction",
+     "title": "City Hall Mechanical Replacement Project – Phase 2",
+     "request": "Extend contract duration by 805 calendar days.",
      "action": "modification"
     }
    ]

@@ -2,9 +2,9 @@
  "note": "Written by tools/travel/city-survey-night.py. Share of San Franciscans who feel unsafe (2) or very unsafe (1) walking alone in their neighborhood at night, weighted, blanks left out.",
  "source": "https://data.sfgov.org/d/nufj-bfbw",
  "read": "2026-12-10",
- "wave": "2026",
- "answers": 2502,
- "very_unsafe": 6.0,
- "unsafe": 13.2,
- "unsafe_or_very": 19.1
+ "wave": "2023",
+ "answers": 2513,
+ "very_unsafe": 15.3,
+ "unsafe": 21.9,
+ "unsafe_or_very": 37.2
 }

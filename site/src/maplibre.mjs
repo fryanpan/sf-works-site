@@ -20,6 +20,7 @@
 // token(name) reads a colour token from the page, so the --seq-* scale in
 // layout.mjs stays the one source of every map colour.
 
+import { CREDIT_CSS } from "./data-credits.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -423,6 +424,8 @@ export const BROWSER = `
     var att = document.createElement("div");
     att.className = "maplibregl-ctrl maplibregl-ctrl-attrib sf-gattrib";
     att.innerHTML = '<div class="maplibregl-ctrl-attrib-inner"></div>';
+    // the sources of what the map draws, after the base map's own credit (src/data-credits.mjs)
+    if (window.sfMapCredit) att.innerHTML += '<div class="sf-data-credit">' + window.sfMapCredit + "</div>";
     map.addControl({ onAdd: function () { return att; }, onRemove: function () { att.remove(); } }, "bottom-right");
     if (GOOGLE) googleBase(map, att.firstChild); else positronBase(map, att.firstChild);
     if (map.touchZoomRotate) map.touchZoomRotate.disableRotation();
@@ -549,6 +552,7 @@ export const MAP_CSS = `<style>
    anything a page lays over its map. */
 .glmap .maplibregl-ctrl-bottom-left, .glmap .maplibregl-ctrl-bottom-right { z-index: 3; }
 .glmap .sf-glogo { margin: 10px 10px 5px 10px !important; line-height: 0; pointer-events: none; }
+${CREDIT_CSS}
 .glmap .sf-glogo img { height: 18px; width: auto; display: block; }
 /* A full-screen map tool's title, set on the map itself (Bryan, 2026-12-06: "move the 'Walking and Biking Comfort
    Map' to the top of the map -- make that standard for all maps to put the title bigger and in the map itself"): the

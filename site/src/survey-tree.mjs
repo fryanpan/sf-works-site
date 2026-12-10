@@ -26,7 +26,7 @@ import { SURVEYS, SURVEYS_READ, TREE_SURVEYS } from "./survey-blocks.mjs";
 import { esc } from "./html.mjs";
 import { FONTS } from "./layout.mjs";
 
-// Written by tools/travel/city-survey-night.py from the City Survey's newest wave.
+// Written by tools/travel/city-survey-night.py from the City Survey's 2023 wave.
 const NIGHT = JSON.parse(fs.readFileSync(nodePath.join(import.meta.dirname, "..", "data", "city-survey-night.json"), "utf8"));
 
 // Observable 10's first two colours, as the grid below uses them.

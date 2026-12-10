@@ -71,7 +71,7 @@ SOCRATA_RULES = {
     "i28k-bkz6": dict(key="objectid"),
     "ygmz-vaxd": dict(key="objectid", required=[("cnn", 0.01)]),
     "hkz3-itiu": dict(required=["cnn"]),
-    # City Survey answers since 2023, for tools/travel/city-survey-night.py. Measured 2026-12-10: 5,035 rows, 20 without
+    # City Survey answers from 2023, for tools/travel/city-survey-night.py. Measured 2026-12-10: 2,530 rows, 17 without
     # a night safety answer.
     "nufj-bfbw": dict(required=["year", "weight", ("safe_night", 0.02)]),
     # The full access map's parks (Rec and Park properties) and commercial districts (Planning's zoning map),

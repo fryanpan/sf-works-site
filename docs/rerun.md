@@ -95,6 +95,7 @@ It needs Java 21, and its own Python packages:
 ```sh
 python3.12 -m venv ~/r5
 ~/r5/bin/pip install numpy scipy geopandas shapely pyproj pandas r5py==1.1.7
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64   # Ubuntu; only if R5 says "incorrect Java version"
 ```
 
 ### 2. Download the streets and timetables
@@ -108,8 +109,6 @@ python3 pipeline/transportation-update.py --only osm-drive-network,muni-gtfs,rai
 The street map is about 630 MB from OpenStreetMap. The last line gets Muni, BART and Caltrain timetables.
 
 ### 3. Add the school list
-
-We're missing one file from this repo: which middle school each elementary school feeds into. To make it, run `mkdir -p data/convenience-map`, then save [SFUSD's list](https://www.enrollinschool.org/msf) there as `sfusd-middle-feeders.csv`. Use the columns `es_name` and `msf_name`, with one row per pair. Copy SFUSD's names exactly, like `Yick Wo ES`. The script stops unless it finds 78 pairs and 13 middle schools ending in `MS`.
 
 ### 4. Run it
 

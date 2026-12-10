@@ -1,0 +1,56 @@
+{
+ "dollars": "2024",
+ "inputs": {
+  "killed": {"value": 108, "what": "people killed in SF traffic, 2022 to 2024, by police report", "source": "DataSF nwes-mmgh, Fatal Injury", "url": "https://data.sfgov.org/d/nwes-mmgh", "read": "2026-12-10"},
+  "severe": {"value": 815, "what": "people severely injured, same years", "source": "DataSF nwes-mmgh, Severe Injury", "url": "https://data.sfgov.org/d/nwes-mmgh", "read": "2026-12-10"},
+  "visible": {"value": 2771, "what": "people with another visible injury, same years", "source": "DataSF nwes-mmgh, Other Visible Injury", "url": "https://data.sfgov.org/d/nwes-mmgh", "read": "2026-12-10"},
+  "pain": {"value": 7465, "what": "people with a complaint of pain, same years", "source": "DataSF nwes-mmgh, Complaint of Pain", "url": "https://data.sfgov.org/d/nwes-mmgh", "read": "2026-12-10"},
+  "crash_years": {"value": 3, "what": "years of police reports", "source": "2022, 2023 and 2024", "url": "https://data.sfgov.org/d/nwes-mmgh", "read": "2026-12-10"},
+
+  "death_value": {"value": 13700000, "what": "dollars a death", "source": "USDOT Benefit-Cost Analysis Guidance, 2026 update, Table A-1, p. 38", "url": "https://web.archive.org/web/2026id_/https://www.transportation.gov/sites/dot.gov/files/2025-12/Benefit%20Cost%20Analysis%20Guidance%202026%20Update%20%28Final%29.pdf", "read": "2026-11-18"},
+  "severe_value": {"value": 1302300, "what": "dollars a severe injury", "source": "USDOT guidance, Table A-1, p. 38", "url": "https://web.archive.org/web/2026id_/https://www.transportation.gov/sites/dot.gov/files/2025-12/Benefit%20Cost%20Analysis%20Guidance%202026%20Update%20%28Final%29.pdf", "read": "2026-11-18"},
+  "visible_value": {"value": 256300, "what": "dollars another visible injury", "source": "USDOT guidance, Table A-1, p. 38", "url": "https://web.archive.org/web/2026id_/https://www.transportation.gov/sites/dot.gov/files/2025-12/Benefit%20Cost%20Analysis%20Guidance%202026%20Update%20%28Final%29.pdf", "read": "2026-11-18"},
+  "pain_value": {"value": 122400, "what": "dollars a complaint of pain", "source": "USDOT guidance, Table A-1, p. 38", "url": "https://web.archive.org/web/2026id_/https://www.transportation.gov/sites/dot.gov/files/2025-12/Benefit%20Cost%20Analysis%20Guidance%202026%20Update%20%28Final%29.pdf", "read": "2026-11-18"},
+
+  "damaged_vehicles": {"value": 113428, "what": "vehicles damaged in crashes where nobody was hurt, 2018 to 2022, unreported crashes included", "source": "SF Budget and Legislative Analyst, April 2025, Exhibit B, p. 2", "url": "https://sfbos.archive.sf.gov/sites/default/files/BLA.Traffic_Crash_Costs.042325.pdf", "read": "2026-12-03"},
+  "damage_value_2019": {"value": 5251, "what": "dollars a damaged vehicle, in 2019 dollars", "source": "NHTSA, as the Budget and Legislative Analyst applies it, Exhibit B", "url": "https://sfbos.archive.sf.gov/sites/default/files/BLA.Traffic_Crash_Costs.042325.pdf", "read": "2026-12-03"},
+  "damage_years": {"value": 5, "what": "years of damaged vehicles", "source": "2018 to 2022", "url": "https://sfbos.archive.sf.gov/sites/default/files/BLA.Traffic_Crash_Costs.042325.pdf", "read": "2026-12-03"},
+  "bla_total_2024": {"value": 2525.0, "what": "the Analyst's five-year total, millions of 2024 dollars; over the next line, its own step from 2019 to 2024 dollars", "source": "Exhibit B", "url": "https://sfbos.archive.sf.gov/sites/default/files/BLA.Traffic_Crash_Costs.042325.pdf", "read": "2026-12-03"},
+  "bla_total_2019": {"value": 2135.8, "what": "the same total, millions of 2019 dollars", "source": "Exhibit B", "url": "https://sfbos.archive.sf.gov/sites/default/files/BLA.Traffic_Crash_Costs.042325.pdf", "read": "2026-12-03"},
+
+  "car_miles_a_day": {"value": 7024532.2, "what": "vehicle miles a day on SF roads, 2024", "source": "MTC Vital Signs, Daily Miles Traveled, from Caltrans HPMS", "url": "https://data.bayareametro.gov/d/avsp-dwpp", "read": "2026-12-10"},
+  "congestion_a_mile": {"value": 0.147, "what": "dollars a car mile", "source": "USDOT guidance, December 2025, Table A-14, p. 50", "url": "https://www.transportation.gov/office-policy/transportation-policy/benefit-cost-analysis-guidance", "read": "2026-11-10"},
+  "climate_a_mile": {"value": 0.113, "what": "dollars a car mile", "source": "USDOT guidance, November 2024 edition: $0.110 in 2023 dollars. The December 2025 edition no longer prices carbon", "url": "https://www.transportation.gov/office-policy/transportation-policy/benefit-cost-analysis-guidance", "read": "2026-11-10"},
+  "air_a_mile": {"value": 0.013, "what": "dollars a car mile", "source": "USDOT guidance, December 2025, Table A-14, p. 50", "url": "https://www.transportation.gov/office-policy/transportation-policy/benefit-cost-analysis-guidance", "read": "2026-11-10"},
+  "noise_a_mile": {"value": 0.002, "what": "dollars a car mile", "source": "USDOT guidance, December 2025, Table A-14, p. 50", "url": "https://www.transportation.gov/office-policy/transportation-policy/benefit-cost-analysis-guidance", "read": "2026-11-10"},
+
+  "trips_a_weekday": {"value": 4457310, "what": "trips to, from and within SF on a weekday", "source": "SFMTA Travel Decision Survey 2019, p. 5", "url": "https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf", "read": "2026-10-20"},
+  "car_share_today": {"value": 0.53, "what": "share of those trips by car (48%) or ride-hail (5%)", "source": "SFMTA Travel Decision Survey 2019, p. 5", "url": "https://www.sfmta.com/sites/default/files/reports-and-documents/2020/01/sfmta_travel_decision_survey_2019.pdf", "read": "2026-10-20"},
+  "car_share_then": {"value": 0.40, "what": "the share by car we ask about: a round figure to show the scale, not a forecast", "source": "our scenario", "url": "https://sf-works.org/transportation/safer-streets-whitepaper/part-1/economic-costs/", "read": "2026-12-10"},
+  "weekdays_a_year": {"value": 329, "what": "weekdays that a year's travel comes to: Muni's boardings a year over its boardings a weekday, October 2025 to September 2026", "source": "SFMTA ridership by route", "url": "https://www.sfmta.com/reports/muni-ridership", "read": "2026-11-26"},
+
+  "short_car_trips": {"value": 695000, "what": "car trips a day inside SF of 3 miles or less, 2012", "source": "SFCTA, SF Transportation Plan Appendix K", "url": "https://www.sfcta.org/sites/default/files/2019-06/SFTP%20Appendix%20K%20SF%20Travel%20At%20a%20Glance.pdf", "read": "2026-12-10"},
+  "share_under_3_miles": {"value": 0.68, "what": "the share of car trips inside SF those are", "source": "SFCTA, Appendix K", "url": "https://www.sfcta.org/sites/default/files/2019-06/SFTP%20Appendix%20K%20SF%20Travel%20At%20a%20Glance.pdf", "read": "2026-12-10"},
+  "car_trips_under_1_mile": {"value": 160000, "what": "car trips a day inside SF under 1 mile, 2012", "source": "SFCTA, Appendix K", "url": "https://www.sfcta.org/sites/default/files/2019-06/SFTP%20Appendix%20K%20SF%20Travel%20At%20a%20Glance.pdf", "read": "2026-12-10"},
+  "share_under_2_miles": {"value": 0.38, "what": "share of car trips inside SF under 2 miles", "source": "assumed, from Appendix K's \"over half\" of the 695,000", "url": "https://www.sfcta.org/sites/default/files/2019-06/SFTP%20Appendix%20K%20SF%20Travel%20At%20a%20Glance.pdf", "read": "2026-12-10"},
+  "share_under_5_miles": {"value": 0.92, "what": "share of car trips inside SF under 5 miles; all are under 8", "source": "assumed, past the 3 miles Appendix K gives", "url": "https://www.sfcta.org/sites/default/files/2019-06/SFTP%20Appendix%20K%20SF%20Travel%20At%20a%20Glance.pdf", "read": "2026-12-10"},
+
+  "walk_up_to_miles": {"value": 1.5, "what": "a switched trip this short is walked", "source": "Maizlish et al. 2013, the short trips rule", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3673232", "read": "2026-12-10"},
+  "bike_up_to_miles": {"value": 3, "what": "a longer one, up to here, is biked; the rest take transit", "source": "assumed: Maizlish et al. bike out to 5 miles and have no transit", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3673232", "read": "2026-12-10"},
+  "transit_walk_minutes": {"value": 6, "what": "extra minutes walked on a transit trip", "source": "assumed, between 2.5 (5.0 extra minutes a day over two trips, national ITHIM) and 9.5 (a median 19 minutes a day, Besser and Dannenberg 2005)", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4852202", "read": "2026-12-10"},
+  "ebike_effort": {"value": 0.9, "what": "average effort of the new bike trips next to a pedal bike's, with some on e-bikes", "source": "assumed, between 0.76 (every trip on an e-bike: 3.5 over 4.6, Woodcock et al. 2018) and 1", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6067715", "read": "2026-12-10"},
+
+  "walk_risk": {"value": 0.89, "what": "risk of dying at the reference minutes of walking a week, next to none", "source": "WHO HEAT 2017, Table 1, p. 30", "url": "https://www.rsu.lv/sites/default/files/book_download/heat.pdf", "read": "2026-12-10"},
+  "walk_reference_minutes": {"value": 168, "what": "those minutes a week", "source": "WHO HEAT 2017, Table 1, p. 30", "url": "https://www.rsu.lv/sites/default/files/book_download/heat.pdf", "read": "2026-12-10"},
+  "bike_risk": {"value": 0.90, "what": "risk of dying at the reference minutes of cycling a week, next to none", "source": "WHO HEAT 2017, Table 1, p. 30", "url": "https://www.rsu.lv/sites/default/files/book_download/heat.pdf", "read": "2026-12-10"},
+  "bike_reference_minutes": {"value": 100, "what": "those minutes a week", "source": "WHO HEAT 2017, Table 1, p. 30", "url": "https://www.rsu.lv/sites/default/files/book_download/heat.pdf", "read": "2026-12-10"},
+  "walk_km_per_hour": {"value": 4.8, "what": "walking speed", "source": "WHO HEAT 2017", "url": "https://www.rsu.lv/sites/default/files/book_download/heat.pdf", "read": "2026-12-10"},
+  "bike_km_per_hour": {"value": 14, "what": "cycling speed", "source": "WHO HEAT 2017", "url": "https://www.rsu.lv/sites/default/files/book_download/heat.pdf", "read": "2026-12-10"},
+
+  "deaths_25_64": {"value": 1270, "what": "deaths of SF residents aged 25 to 64, 2024", "source": "California Department of Public Health, Death Profiles by County", "url": "https://data.chhs.ca.gov/dataset/death-profiles-by-county", "read": "2026-11-26"},
+  "deaths_65_74": {"value": 1024, "what": "deaths of SF residents aged 65 to 74, 2024", "source": "California Department of Public Health, Death Profiles by County", "url": "https://data.chhs.ca.gov/dataset/death-profiles-by-county", "read": "2026-11-26"},
+  "people_25_64": {"value": 506567, "what": "SF residents aged 25 to 64", "source": "US Census Bureau, ACS 2024 1-year, B01001", "url": "https://data.census.gov/table/ACSDT1Y2024.B01001?g=050XX00US06075", "read": "2026-11-26"},
+  "people_65_74": {"value": 83580, "what": "SF residents aged 65 to 74", "source": "US Census Bureau, ACS 2024 1-year, B01001", "url": "https://data.census.gov/table/ACSDT1Y2024.B01001?g=050XX00US06075", "read": "2026-11-26"},
+  "people": {"value": 827526, "what": "SF residents", "source": "US Census Bureau, ACS 2024 1-year, by way of Census Reporter", "url": "https://censusreporter.org/profiles/05000US06075-san-francisco-county-ca/", "read": "2026-12-10"}
+ }
+}

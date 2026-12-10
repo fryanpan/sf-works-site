@@ -6,7 +6,7 @@ We ran the two biggest jobs on a rented cloud computer. Any Linux computer of th
 
 | Job | What it makes | Computer | Keys | Time |
 | --- | --- | --- | --- | --- |
-| [Smaller steps](#smaller-steps) | Comfort, traffic and injury maps | A laptop | None | Minutes each |
+| [Smaller steps](#smaller-steps) | Comfort, traffic and injury maps | A laptop | Telraam, for the comfort map only | Minutes each |
 | [Convenience map](#convenience-map) | Trip times from every block | 16 CPUs, 64 GB memory, 100 GB disk | None | About an hour for the morning rush |
 | [Muni waits](#muni-waits) | How long riders wait past the timetable | 16 CPUs, 64 GB memory, 100 GB disk | 511 | Allow a few hours for one month |
 | [Muni crowding](#muni-crowding) | How full each bus is | A small computer that stays on | 511, Google Cloud | At least 4 weeks |
@@ -18,7 +18,7 @@ Each is free to sign up for, though Google may charge for heavy use. Never commi
 | Key | What it's for | Where our scripts look |
 | --- | --- | --- |
 | [511 token](https://511.org/open-data/token) | Muni's past and live bus data | The file `~/.511token` |
-| [Telraam](https://telraam.net) | New traffic counts | `TELRAAM_API_KEY` |
+| [Telraam](https://telraam.net) | Hourly traffic counts, for the comfort map | `TELRAAM_API_KEY` |
 | [Mapillary](https://www.mapillary.com/developer) | Street photos, to read crosswalk markings | `MAPILLARY_TOKEN` |
 | [Google Maps](https://developers.google.com/maps) | Google's base map. Without it, maps use OpenFreeMap | `GOOGLE_MAPS_KEY` |
 | Google Cloud | A bucket for the crowding archive | `RT_ARCHIVE_BUCKET`, `GCP_PROJECT` |
@@ -51,7 +51,7 @@ P=~/.venvs/sf-works-geo/bin/python
 **Injury map and crash costs**
 
 ```sh
-python3 pipeline/transportation-update.py --only street-safety-crashes,sfpd-crime,street-safety-cards,muni-gtfs,hin-injuries,street-safety-map
+python3 pipeline/transportation-update.py --only osm-drive-network,muni-gtfs,street-safety-crashes,crash-augment,hin-injuries,street-safety-map
 $P analysis/crash-profiles/fix-map.py
 ```
 
@@ -62,19 +62,19 @@ $P tools/street-safety/hin-cut-through.py
 $P tools/street-safety/side-street-traffic.py --no-shot
 ```
 
-**Comfort map and How Residents Travel**
+**How Residents Travel.** Run the injury map first.
 
 ```sh
 $P tools/travel/walk-inputs.py
-$P tools/travel/comfort-map.py --site
 $P tools/travel/residents-travel.py
 ```
 
-These start from saved traffic counts. To get new ones, you need a Telraam key:
+**Comfort map.** You need a [Telraam](https://telraam.net) key, since we can't share the hourly counts it uses.
 
 ```sh
-TELRAAM_API_KEY=<your-key> python3 tools/street-safety/telraam-sf.py --update
+TELRAAM_API_KEY=<your-key> $P tools/street-safety/telraam-sf.py --update
 $P tools/travel/comfort-map.py --factors
+$P tools/travel/comfort-map.py --site
 ```
 
 The [refresh](../pipeline/README.md) that runs daily can also run any one step:

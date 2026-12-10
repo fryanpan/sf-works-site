@@ -101,6 +101,9 @@ const CSS = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@awesome.
 <style>
 html:has(.ss) { overflow-x: clip; }
 .ss { position: relative; width: 100vw; margin-left: calc(50% - 50vw); height: calc(100dvh - var(--ss-top, 76px)); min-height: 420px; border-top: 1px solid var(--rule); }
+/* The license line sits just under the map, in the room the page already leaves there. */
+.wrap:has(.ss) { padding-bottom: 40px; }
+.wrap:has(.ss) .site-license { margin: 10px 0 0; }
 .ss { --ss-panel-w: 300px; }
 .ss-panel { background: #fff; left: 10px; top: 10px; width: var(--ss-panel-w); max-height: calc(100% - 20px); display: flex; flex-direction: column; z-index: 5; font-size: var(--wa-font-size-s); }
 .ss-panel .ss-top { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding: var(--wa-space-xs) var(--wa-space-s) var(--wa-space-xs) var(--wa-space-m); }
@@ -853,7 +856,7 @@ const scriptPage = (preset) => `<script>
 // A named view (src/safety-map/views.mjs) opens at its state with the filters folded. Framed in a board doc it drops
 // the site's masthead and footer and asks the frame for a map-sized height.
 const EMBED_CSS = `<style>
-.ss-embed .masthead, .ss-embed .freshness, .ss-embed .about-link { display: none; }
+.ss-embed .masthead, .ss-embed .freshness, .ss-embed .about-link, .ss-embed .site-license { display: none; }
 .ss-embed .wrap { padding-top: 0; padding-bottom: 0; }
 .ss-embed .ss { border-top: 0; }
 </style>`;

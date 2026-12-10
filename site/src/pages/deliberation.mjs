@@ -25,6 +25,7 @@ const CSS = `<style>
 .delib-frame { display: block; border: 0; width: min(1100px, 100vw - 16px); margin-left: calc(50% - min(550px, 50vw - 8px));
   height: calc(100vh - var(--delib-top, 170px)); height: calc(100dvh - var(--delib-top, 170px)); min-height: 420px; background: #f7f8fa; }
 .wrap:has(.delib-frame) { padding-bottom: 0; }
+.wrap:has(.delib-frame) .site-license { margin: 8px 0 12px; }
 /* On a phone the tool needs the height: the heading is kept for screen readers only and the note shrinks to one line. */
 @media (max-width: 640px) {
   .delib-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -38,8 +39,13 @@ const SCRIPT = `<script>
 (function () {
   var f = document.querySelector(".delib-frame");
   if (!f) return;
-  function fit() { document.documentElement.style.setProperty("--delib-top", Math.ceil(f.getBoundingClientRect().top + window.scrollY) + "px"); }
-  fit(); window.addEventListener("resize", fit);
+  // On a laptop the license line under the frame stays on the screen too; a phone scrolls to it.
+  var foot = document.querySelector(".site-license");
+  function fit() {
+    var below = foot && window.innerWidth > 640 ? foot.offsetHeight + 20 : 0;
+    document.documentElement.style.setProperty("--delib-top", Math.ceil(f.getBoundingClientRect().top + window.scrollY + below) + "px");
+  }
+  fit(); window.addEventListener("load", fit); window.addEventListener("resize", fit);
 })();
 </script>`;
 

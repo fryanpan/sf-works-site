@@ -45,6 +45,7 @@ import { parseHTML } from "linkedom";
 import { Plot } from "./plot.mjs";
 import { buildPlot, PLOT_DEFAULT_WIDTH } from "./plot-chart/plot-spec.mjs";
 import { esc } from "./html.mjs";
+import { codeHref, codeLine, codeLink, FRAME_TOOLS } from "./tool-code.mjs";
 import { embedPath } from "./doc-embeds.mjs";
 import { mapStories } from "./safety-map/story.mjs";
 
@@ -139,7 +140,8 @@ export function toolGalleryHTML(props, owner) {
     if (it.frame !== undefined && !/^(https:\/\/|\/)/.test(it.frame)) throw new Error(`${owner}: <ToolGallery> item ${n + 1} frame must be https:// or a site path`);
     const cap = it.caption ? ` data-caption="${esc(it.caption)}"` : "";
     const frame = it.frame ? ` data-frame="${esc(it.frame)}"` : "";
-    return `<li class="tg-item"><a class="tg-thumb" href="${esc(it.href)}" data-label="${esc(it.label)}"${frame}${cap}><span class="tg-label">${esc(it.label)}</span><img src="${esc(it.image)}" alt="${esc(it.label)}" loading="lazy"></a></li>`;
+    const code = codeHref(it.href) ? ` data-code="${esc(codeHref(it.href))}"` : "";
+    return `<li class="tg-item"><a class="tg-thumb" href="${esc(it.href)}" data-label="${esc(it.label)}"${frame}${cap}${code}><span class="tg-label">${esc(it.label)}</span><img src="${esc(it.image)}" alt="${esc(it.label)}" loading="lazy"></a>${codeLink(it.href)}</li>`;
   });
   return `<ul class="tool-gallery"${props.label ? ` aria-label="${esc(props.label)}"` : ""}>${cells.join("")}</ul>`;
 }
@@ -224,7 +226,7 @@ export function mdComponents(text, owner, { embeds = [], local = null } = {}) {
     }
     if (!embeds.includes(name)) throw new Error(`${owner}: ::scratch{block="${name}"} has no figure page at site/data/embeds/${name}.html (npm run deploy-docs copies it from scratch/embeds/${name}/)`);
     framed.push(name);
-    return `<iframe class="${cls}" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>`;
+    return `<iframe class="${cls}" src="${embedPath(name)}/?block=${name}" data-block="${name}" title="${esc(name)}" loading="lazy" style="height:480px"></iframe>${codeLine(FRAME_TOOLS[name])}`;
   });
   return { text: out, framed: [...new Set(framed)], opened: [...new Set(opened)].filter((n) => !framed.includes(n) || local?.names.includes(n)), stories: story.stories, maps: story.maps, galleries };
 }
@@ -277,7 +279,7 @@ export const GALLERY_SCRIPT = `<link rel="stylesheet" href="${GLIGHTBOX}/css/gli
     var lb = GLightbox({
       elements: links.map(function (a) {
         var cap = a.dataset.caption ? "<p>" + esc(a.dataset.caption) + "</p>" : "";
-        var desc = cap + '<p><a class="tg-open" href="' + esc(a.href) + '">Open the tool</a></p>';
+        var desc = cap + '<p><a class="tg-open" href="' + esc(a.href) + '">Open the tool</a>' + (a.dataset.code ? ' &nbsp; <a class="code-link" href="' + esc(a.dataset.code) + '">Code</a>' : '') + '</p>';
         if (a.dataset.frame) return { href: a.dataset.frame, type: "external", width: "min(1100px, 94vw)", height: "84vh", title: a.dataset.label, description: desc, descPosition: "top" };
         return { href: a.querySelector("img").currentSrc || a.querySelector("img").src, type: "image", title: a.dataset.label, description: desc, descPosition: "top" };
       }),

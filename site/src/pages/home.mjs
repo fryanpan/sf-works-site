@@ -12,6 +12,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { page } from "../layout.mjs";
 import { esc } from "../html.mjs";
+import { codeLink } from "../tool-code.mjs";
 
 export const path = "/";
 export const file = "index.html";
@@ -37,7 +38,7 @@ export const CARDS = [
     alt: "Map of fixed and proposed mobile speed cameras across San Francisco" },
 ];
 
-// The header's menus. Dashboards are the tools; a topic opens its main article.
+// The header's menus. Dashboards are the tools, each with a Code link to its folder in the repo (src/tool-code.mjs); a topic opens its main article.
 export const MENUS = [
   ["Dashboards", [
     ["Street Safety", `${T}/street-safety/`],
@@ -61,7 +62,7 @@ export const MENUS = [
 const menu = ([label, links]) => {
   const id = `menu-${label.toLowerCase()}`;
   return `<div class="hm"><button type="button" class="hm-btn" aria-expanded="false" aria-controls="${id}">${label}</button><ul class="hm-list" id="${id}" hidden>${links
-    .map(([t, href]) => `<li><a href="${href}">${esc(t)}</a></li>`).join("")}</ul></div>`;
+    .map(([t, href]) => `<li><a href="${href}">${esc(t)}</a>${label === "Dashboards" ? codeLink(href) : ""}</li>`).join("")}</ul></div>`;
 };
 
 const shortDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -80,9 +81,12 @@ const CSS = `<style>
 .hm-btn[aria-expanded="true"]::after { transform: rotate(225deg); margin-bottom: 0; }
 .hm-btn:hover, .hm-btn[aria-expanded="true"] { background: var(--raised); }
 .hm-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.hm-list { position: absolute; z-index: 20; top: 100%; left: 0; margin: 4px 0 0; padding: 6px; list-style: none; min-width: 250px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
+.hm-list { position: absolute; z-index: 20; top: 100%; left: 0; margin: 4px 0 0; padding: 6px; list-style: none; min-width: 310px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
 .hm-list[hidden] { display: none; }
 .hm-list a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.hm-list li { display: flex; }
+.hm-list li > a:first-child { flex: 1; }
+.hm-list a.code-link { color: var(--muted); }
 .hm-list a:hover { background: var(--raised); }
 .hm-list a:focus-visible { outline-offset: -2px; }
 h1.intro { font-size: clamp(1.15rem, 2vw, 1.35rem); line-height: 1.3; margin: 0 0 18px; font-weight: 600; text-wrap: pretty; }

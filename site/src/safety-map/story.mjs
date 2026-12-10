@@ -38,6 +38,7 @@
 
 import { marked } from "marked";
 import { esc } from "../html.mjs";
+import { codeLine, STORY_TOOLS } from "../tool-code.mjs";
 import { BOXES } from "./frame-story.mjs";
 import { MAP_HEAD } from "../maplibre.mjs";
 import { SCRIPT, CSS as MAP_CSS, KIT_HEAD, SCROLLAMA, DATA_URL, CRASHES_URL, CHART_SCRIPT, inlineData, dataMeta } from "./index.mjs";
@@ -174,9 +175,11 @@ export function mapStories(text, owner) {
     // The first block of each map carries the stage; later blocks an empty frame. A map that frames its own page
     // (eachBlock) gives every block its own stage, since moving a frame reloads it.
     const stage = staged.has(name) && !m.eachBlock ? "" : m.stage;
+    // The map's code, once a page, under its first block.
+    const code = staged.has(name) ? "" : codeLine(STORY_TOOLS[name]);
     staged.add(name);
     return `<div class="sm-story" data-story="${name}"${m.attrs}><div class="sm-story-graphic sm-stage">${stage}</div>` +
-      `<div class="sm-story-steps">${steps.join("")}</div>${learningsPanel(parseLearnings(attrs, owner), parseLearningsTitle(attrs))}</div>`.replace(/\n+/g, " ");
+      `<div class="sm-story-steps">${steps.join("")}</div>${learningsPanel(parseLearnings(attrs, owner), parseLearningsTitle(attrs))}</div>${code}`.replace(/\n+/g, " ");
   });
   // The page's own prose may print the same figures outside the blocks (a finding above the first one), when every
   // block on the page reads one map, so the figure is unambiguous. Anything left unfilled stops the build.

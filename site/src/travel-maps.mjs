@@ -14,7 +14,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { MAP_HEAD } from "./maplibre.mjs";
 import { mapCreditScript } from "./data-credits.mjs";
-import { EARLY_PREVIEW_CSS, FONTS, MASTHEAD_CSS, masthead, siteScripts } from "./layout.mjs";
+import { EARLY_PREVIEW_CSS, FONTS, MASTHEAD_CSS, licenseLine, masthead, siteScripts } from "./layout.mjs";
 
 const SRC = import.meta.dirname;
 export const DATA = nodePath.join(SRC, "..", "data");
@@ -55,7 +55,11 @@ body[data-site-tool] .share-btn { background: var(--raised, #f4f6f8); border-col
 body[data-site-tool] .share-pop, body[data-site-tool] .share-pop code { border-color: var(--rule, #dfe3e9); }
 body[data-site-tool] .share-pop code { background: var(--raised, #f4f6f8); }
 body[data-site-tool] #share { display: none; }
-html.story .masthead, html.cm-story .masthead { display: none; }
+/* The license line: a map keeps it beside its About link (mapPage), any other page at its foot. */
+body[data-site-tool] .site-license { margin: 10px 0 0; font-size: 11px; line-height: 1.4; color: var(--muted, #59626f); }
+body[data-site-tool] .site-license a { color: inherit; }
+body[data-site-tool] > .site-license { margin: 0; padding: 6px 16px; }
+html.story .masthead, html.cm-story .masthead, html.story .site-license, html.cm-story .site-license { display: none; }
 @media (min-width: 761px) {
   body[data-site-tool="fill"] { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   body[data-site-tool="fill"] > header { flex: none; }
@@ -74,9 +78,9 @@ html.story .masthead, html.cm-story .masthead { display: none; }
 /**
  * A page the site publishes as its generator wrote it (a whole HTML document), with the site's header at the top of
  * its body and the site's scripts at the end, as layout.mjs page() gives every other page. `fill` for a tool that
- * fills the screen under the header.
+ * fills the screen under the header; `license: false` for one that carries licenseLine() in its own panel.
  */
-export function withSiteHeader(html, { path, fill = true, where = path }) {
+export function withSiteHeader(html, { path, fill = true, license = true, where = path }) {
   const mh = masthead({ path });
   const put = (re, to) => {
     if (!re.test(html)) throw new Error(`${where}: no ${re} to put the site header by`);
@@ -85,7 +89,7 @@ export function withSiteHeader(html, { path, fill = true, where = path }) {
   put(/<\/head>/, () => `${html.includes(FONTS) ? "" : `<link rel="stylesheet" href="${FONTS}">`}${mh.head}\n${CSS}\n</head>`);
   put(/(<\/head>\s*<body)([\s>])/, (_, b, c) => `${b} data-site-tool="${fill ? "fill" : "page"}"${c}`);
   put(/(<body data-site-tool[^>]*>)/, (b) => `${b}\n${mh.html}`);
-  put(/<\/body>(?![\s\S]*<\/body>)/, () => `${mh.scripts}\n${siteScripts()}\n</body>`);
+  put(/<\/body>(?![\s\S]*<\/body>)/, () => `${license ? `${licenseLine()}\n` : ""}${mh.scripts}\n${siteScripts()}\n</body>`);
   return html;
 }
 
@@ -114,7 +118,8 @@ export function mapPage(dir, { edits = [], fill = {}, path = `/transportation/${
   // The generator's code comments cite the person who asked for each choice; the published page leaves them out.
   html = html.replace(/\/\*[\s\S]*?\*\//g, (c) => (PERSON.test(c) ? "" : c)).replace(/[ \t]*\/\/ [^\n]*/g, (c) => (PERSON.test(c) ? "" : c));
   if (PERSON.test(html)) throw new Error(`${dir}/page.html: a person's name is left after the comments were taken out`);
-  return withSiteHeader(html.replace("<!--crumb-->", ""), { path, where: `${dir}/page.html` });
+  if (!html.includes(licenseLine())) throw new Error(`${dir}/page.html: no license line beside the About link`);
+  return withSiteHeader(html.replace("<!--crumb-->", ""), { path, license: false, where: `${dir}/page.html` });
 }
 
 // ---- Each map's own About page ----------------------------------------------------------------------------------

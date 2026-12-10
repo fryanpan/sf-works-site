@@ -14,7 +14,7 @@
 
 import { mapPage, dataFiles, readJSON, dropDialog } from "../travel-maps.mjs";
 import { draftTitle } from "../directory.mjs";
-import { EARLY_PREVIEW } from "../layout.mjs";
+import { EARLY_PREVIEW, licenseLine } from "../layout.mjs";
 import { SEQ_KEY_HEAD } from "../seq-key.mjs";
 
 export const path = "/transportation/comfort-map";
@@ -37,6 +37,7 @@ export function render() {
       ['". Private review page."', '"."'],
       // The About dialog's link goes to the About page instead, in a new tab when the map is framed in another page.
       ['<a href="#about" id="about-open">About this data</a>', '<a href="about/" id="about-open">About the data</a>'],
+      ['id="about-open">About the data</a></p>', `id="about-open">About the data</a></p>\n      ${licenseLine()}`],
       ['    document.getElementById("full-p").hidden = false;\n', '    document.getElementById("full-p").hidden = false;\n    document.getElementById("about-open").target = "_blank";\n'],
       // The script that filled and opened the dialog; the About page prints these figures at build time.
       ['    if (T.counters_used) document.getElementById("ab-tel").textContent = T.counters_used.length + " Telraam";\n', ""],

@@ -49,7 +49,7 @@ export const SURVEYS = [
     question: "Extremely or very important to invest in",
     sample: "412 SF voters, polled by FM3. 3 of 5 items shown.",
     rows: [
-      ["More frequent buses and trains", 78, "convenience"],
+      ["More frequent, reliable buses and trains", 78, "convenience"],
       ["Pedestrian safety", 70, "safety"],
       ["Protected bike lanes", 45, "safety"],
     ],
@@ -96,6 +96,33 @@ export const SURVEYS = [
       ["Fewer Muni delays", 76, "convenience"],
       ["Street safety for walking", 68, "safety"],
       ["Less crowding on Muni", 65, "convenience"],
+    ],
+  },
+];
+
+// What only the survey tree shows (src/survey-tree.mjs), read the day each says. A poll with a second question
+// gets an entry for each.
+const growsf = SURVEYS.find((s) => s.name === "GrowSF Pulse poll");
+const GROWSF_READ = "2026-12-10";
+export const TREE_SURVEYS = [
+  { ...growsf, read: GROWSF_READ, rows: [["Speeding up transit times", 58]] },
+  {
+    ...growsf,
+    read: GROWSF_READ,
+    question: "Feel somewhat or very unsafe crossing the road on foot at a crosswalk",
+    rows: [["Unsafe at a crosswalk", 33]], // 25% somewhat and 8% very
+  },
+  {
+    name: "SFMTA Muni rider survey",
+    when: "2025",
+    url: "https://www.sfmta.com/reports/2025-muni-customer-satisfaction-survey-supporting-documentation-accessible-materials",
+    read: "2026-12-10",
+    question: "Rate Muni excellent or good",
+    sample: "535 adult SF residents who rode Muni in the past three years, by phone and online, September to December 2025.",
+    rows: [
+      ["Providing frequent service", 64],
+      ["Reliability (on-time performance)", 63],
+      ["Safety from crime onboard or waiting", 53],
     ],
   },
 ];

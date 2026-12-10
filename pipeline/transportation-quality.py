@@ -43,7 +43,7 @@ from lib import mirror as mirror_lib  # noqa: E402
 # DataSF datasets the transportation scripts read through lib/sfdata.py;
 # pipeline/transportation-update.py imports this list.
 SOCRATA = ["3i4a-hu95", "3psu-pn9h", "4g86-grxu", "5wbp-dwzt", "78va-8dhi", "7e7j-59qk", "9ivs-nf5y", "abhw-ffzx",
-           "bp3t-bd4t", "btxj-k9uh", "e6tr-sxwg", "gtr9-ntp6", "i28k-bkz6", "tkzw-k3nq", "ygmz-vaxd"]
+           "bp3t-bd4t", "btxj-k9uh", "e6tr-sxwg", "gtr9-ntp6", "i28k-bkz6", "nufj-bfbw", "tkzw-k3nq", "ygmz-vaxd"]
 
 # Per dataset: the key that is unique in a whole-row query, the fields every
 # row carries (with the share allowed to lack one), and date fields' ranges.
@@ -71,6 +71,9 @@ SOCRATA_RULES = {
     "i28k-bkz6": dict(key="objectid"),
     "ygmz-vaxd": dict(key="objectid", required=[("cnn", 0.01)]),
     "hkz3-itiu": dict(required=["cnn"]),
+    # City Survey answers from 2023, for tools/travel/city-survey-night.py. Measured 2026-12-10: 2,530 rows, 17 without
+    # a night safety answer.
+    "nufj-bfbw": dict(required=["year", "weight", ("safe_night", 0.02)]),
     # The full access map's parks (Rec and Park properties) and commercial districts (Planning's zoning map),
     # read by tools/travel/full-map-destinations.py. Measured 2026-10-23: 255 and 10,617 rows.
     "gtr9-ntp6": dict(key="property_id", required=["property_id", "property_name", "propertytype", "acres", "shape"],
@@ -3088,8 +3091,8 @@ SOURCE_NAMES = {
     "socrata": "DataSF: 3psu-pn9h Streets (centerlines), 5wbp-dwzt Utility Excavation Moratorium Streets, "
                "78va-8dhi Historical Pavement Condition Index, 7e7j-59qk Schools, 9ivs-nf5y On-Street Parking "
                "Census, abhw-ffzx Mid-Block Traffic Calming Areas, bp3t-bd4t Intersection-Level Traffic Calming "
-               "Devices, btxj-k9uh Public Works coordination feed, i28k-bkz6 Muni Stops, ygmz-vaxd MTA Bike "
-               "Network (DataSF copy)",
+               "Devices, btxj-k9uh Public Works coordination feed, i28k-bkz6 Muni Stops, nufj-bfbw City "
+               "Survey, ygmz-vaxd MTA Bike Network (DataSF copy)",
     "extracts": "SFMTA ArcGIS bikeway layer (rows and geometry); SFMTA 2023 draft Bike Comfort Index; DataSF "
                 "hkz3-itiu Slow Streets, p2fw-hsrv Census 2020 blocks, nc68-ngbr City Facilities (libraries); CPAD units (non-Rec-and-Park open space)",
     "mirror:bos": "Board of Supervisors and committee agendas, Legistar",

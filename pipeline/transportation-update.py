@@ -551,6 +551,9 @@ STEPS = [
     # walk-inputs' blocks.json, and its comfort score reads calm-inputs.json (above), so it
     # runs after calm-inputs.
     ("residents-travel", "build", venv("residents-travel.py"), ["site/data/residents-travel.json"], [], 0),
+    # The City Survey's citywide night safety share, for the survey tree, from the held DataSF rows the socrata step
+    # keeps current (nufj-bfbw). Its own checks run before it writes; in LEAF, so a failure keeps the last file.
+    ("city-survey-night", "build", py("city-survey-night.py"), ["site/data/city-survey-night.json"], [], 0),
     # Every trip in the ActivitySim run on street corner pairs, and their per-block walking and biking use (the calm
     # routes measure's all-trip weighting, lib/trip_weights.py). Built on the routing VM by
     # analysis/crash-profiles/trip-pairs-vm.sh; this step reruns the checks on the tracked files.
@@ -655,7 +658,7 @@ AFTER = {
 # Builds no later step reads. One that fails, or fails its quality checks, has its last good files put back and is named
 # under REFRESH FAILED, and the rest of the run goes on and ships, as Bryan ruled for a source past its interval
 # ("Ship the others", 2026-12-09). The freshness check alerts once it has had no good run for two of its intervals.
-LEAF = {"muni-crowded-commutes"}
+LEAF = {"city-survey-night", "muni-crowded-commutes"}
 
 _named = (LEAF | set(MANUAL) | set(INTERVAL_DAYS) | set(AFTER) | {u for v in AFTER.values() for u in v}) - {s[0] for s in STEPS}
 assert not _named, "LEAF, MANUAL, INTERVAL_DAYS or AFTER names a step not in STEPS: %s" % ", ".join(sorted(_named))

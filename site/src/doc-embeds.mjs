@@ -11,8 +11,9 @@
 // (src/md-pages.mjs, pageAssets), at /embed/figures/<name>/, so a figure
 // waiting here for an unpublished doc goes nowhere.
 //
-// One figure has no copy here: the crowding map (RENDERED below) is drawn at each
-// build from the data the site has then, since a saved copy of it went stale.
+// Two figures have no copy here: the crowding map and the survey tree (RENDERED
+// below) are drawn at each build from the data the site has then, since saved
+// copies of them went stale.
 //
 // A map page carries the basemap setting its generator ran with. The build
 // puts in the site's own (src/maplibre.mjs, BASEMAP), so the maps get the
@@ -25,6 +26,7 @@ import { BASEMAP } from "./maplibre.mjs";
 import { CREDIT_CSS, mapCredit } from "./data-credits.mjs";
 import { liteEmbed } from "./convenience-lite.mjs";
 import { crowdedTripsPage } from "./muni-crowded-trips.mjs";
+import { treePage } from "./survey-tree.mjs";
 
 export const EMBEDS = nodePath.join(import.meta.dirname, "..", "data", "embeds");
 
@@ -32,7 +34,7 @@ export const EMBEDS = nodePath.join(import.meta.dirname, "..", "data", "embeds")
 export const embedPath = (name) => `/embed/figures/${name}`;
 
 /** The figures the build draws itself, so their figures are always the site's current data's. */
-const RENDERED = { "muni-crowded-trips": () => crowdedTripsPage() };
+const RENDERED = { "muni-crowded-trips": () => crowdedTripsPage(), "survey-tree": () => treePage() };
 
 /** Whether the build draws this figure, so no saved copy of it is kept or refreshed. */
 export const isRendered = (name) => Object.hasOwn(RENDERED, name);

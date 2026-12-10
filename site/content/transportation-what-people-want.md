@@ -1,6 +1,6 @@
 # Survey Results on What People Want
 
-Citywide surveys asked people in San Francisco what they want from getting around, and their answers fall under safety and convenience. Each survey asked its own question, so compare shares within one survey, not across surveys.
+Citywide surveys asked people in San Francisco what they want from getting around and how well it works now, and their answers fall under safety and convenience. Each survey asked its own question, so compare shares within one survey, not across surveys.
 
 {{# tree }}
 

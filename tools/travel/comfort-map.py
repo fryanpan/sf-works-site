@@ -34,7 +34,7 @@ inputs), rerunning this script redraws the map from the new code with no change 
             the stopped approach of a two-way stop), and elsewhere, a flashing beacon included, the HCM's wait for a
             gap with drivers yielding at US field studies' rates (Bryan, 2026-12-09: "Study rates are fine"; 45% at a
             plain marked crosswalk, 55% continental on a street of 30 mph or less, 80% at a rapid flashing beacon,
-            10% unmarked; lib/signal_comfort.py docstring, 8), where
+            10% unmarked, and our assumed 25% with no record; lib/signal_comfort.py docstring, 8), where
             the crossing takes the worse of its score's grade and the wait's own HCM grade). Signals are calm-inputs.json signal_nodes plus lib/signal_sets.py's comfort set:
             every corner of a signal complex, pedestrian hybrid beacons and other agencies' signals; beacons are its
             active flashing beacons (comfort_controls()).
@@ -774,9 +774,9 @@ def build(use_mapillary=True, factors_only=False):
         # bands a crossing's score on its own model's scale
         "walk_grades": {"grades": WC.GRADES, "gloss": WC.GRADE_GLOSS, "models": WC.MODELS,
                         # drivers' yield rates at a crossing with no signal or stop sign (lib/signal_comfort.py, 8):
-                        # US field studies' rates, not SF counts
+                        # US field studies' rates, not SF counts, and no_record our own assumption
                         "yield": {"marked": WC.SIGNAL.YIELD_MARKED, "continental": WC.SIGNAL.YIELD_CONTINENTAL,
-                                  "unmarked": WC.SIGNAL.YIELD_UNMARKED, "rrfb": WC.SIGNAL.YIELD_RRFB,
+                                  "unmarked": WC.SIGNAL.YIELD_UNMARKED, "no_record": WC.SIGNAL.YIELD_NO_RECORD, "rrfb": WC.SIGNAL.YIELD_RRFB,
                                   "continental_max_mph": WC.SIGNAL.CONTINENTAL_MAX_MPH}},
         "commit": commit(),
         "data_read": read(ROOT / "site/data/street-roles/calm.json")["data_read"],

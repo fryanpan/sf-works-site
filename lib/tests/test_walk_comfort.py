@@ -107,9 +107,31 @@ class YieldDelay(unittest.TestCase):
         self.assertAlmostEqual(sig["delay_s"], S.yield_delay_s(sig["vph"], tc, sig["lanes"], 0.45), places=9)
 
     def test_unmarked_corner_gets_10(self):
-        for legs, mark in (([[2, 2, 0], [3, 2, 0]], "unmarked"), ([], "unknown")):
+        c = self.mk([[2, 2, 0], [3, 2, 0]]).crossing_today(0, 2, (2, 3))
+        self.assertEqual((c["yield_mark"], c["yield_rate"], c["yield_kind"]), ("unmarked", 0.10, "none"))
+
+    def test_no_record_corner_gets_25(self):
+        """Bryan, 2026-12-10: "Use 25%" where OpenStreetMap doesn't say whether a crossing is marked; a crossing it
+        records as unmarked stays at 10%."""
+        import signal_comfort as S
+        self.assertEqual((S.YIELD_NO_RECORD, S.YIELD_UNMARKED), (0.25, 0.10))
+        wait = {}
+        for legs, my in (([], 0.25), ([[2, 2, 0], [3, 2, 0]], 0.10)):
             c = self.mk(legs).crossing_today(0, 2, (2, 3))
-            self.assertEqual((c["yield_mark"], c["yield_rate"], c["yield_kind"]), (mark, 0.10, "none"))
+            sig = c["signal"]
+            wait[my] = sig["delay_s"]
+            self.assertEqual(c["yield_rate"], my)
+            self.assertAlmostEqual(sig["delay_s"], fournier_dp(sig["vph"], sig["width_ft"] / 3.5 + 3.0, sig["lanes"], my), places=6)
+        self.assertLess(wait[0.25], wait[0.10])
+        # only a crossing with no record on any leg: one leg recorded keeps the recorded rates
+        c = self.mk([[2, 2, 0]]).crossing_today(0, 2, (2, 3))
+        self.assertEqual((c["yield_mark"], c["yield_rate"]), ("unmarked", 0.10))
+        self.assertAlmostEqual(c["signal"]["delay_s"], wait[0.10], places=6)
+        # a continental corner is a record, and a beacon stands at a marked crosswalk
+        self.assertEqual(self.mk([], continental=[2]).crossing_today(0, 2, (2, 3))["yield_mark"], "continental")
+        net = self.mk([])
+        net.beacon, net.rrfb = {2}, set()
+        self.assertEqual(net.crossing_today(0, 2, (2, 3))["yield_rate"], 0.45)
 
     def test_continental_only_on_slow_streets(self):
         net = self.mk([[2, 2, 1], [3, 2, 1]], continental=[2])   # the toy's B St is posted 30 mph
@@ -174,7 +196,7 @@ class YieldDelay(unittest.TestCase):
         import signal_comfort as S
         cases = (([[2, 2, 1], [3, 2, 1]], "marked", S.YIELD_MARKED),
                  ([[2, 2, 0], [3, 2, 0]], "unmarked", S.YIELD_UNMARKED),
-                 ([], "unknown", S.YIELD_UNMARKED))
+                 ([], "unknown", S.YIELD_NO_RECORD))
         for legs, mark, my in cases:
             net = self.mk(legs)
             c = net.crossing_today(0, 2, (2,))
@@ -302,10 +324,10 @@ class OneScale(unittest.TestCase):
         c = net.crossing(0, 2, (2, 3))
         sig = c["signal"]
         # the HCM's wait for a gap: tc = L / 3.5 + 3, v the crossed street's 900 an hour, with drivers yielding at the
-        # unmarked rate, 0.10 (the toy has no marking records: Bryan, 2026-12-09, DRIVERS YIELDING)
+        # no-record rate, 0.25 (the toy has no marking records: Bryan, 2026-12-10, "Use 25%"; DRIVERS YIELDING)
         v, tc = 900 / 3600.0, sig["width_ft"] / 3.5 + 3.0
         dg = (math.exp(v * tc) - v * tc - 1) / v
-        dp = fournier_dp(900, tc, 4, 0.10)
+        dp = fournier_dp(900, tc, 4, 0.25)
         self.assertAlmostEqual(sig["delay_s"], dp, places=6)
         self.assertLess(dp, dg)   # yielding shortens the no-yield wait
         self.assertAlmostEqual(sig["Fdelay"], 0.0401 * math.log(max(1.0, dp)), places=6)
@@ -453,7 +475,7 @@ class Beacons(unittest.TestCase):
         plain = WC.WalkCorners.attach(TC.toy(), markings=None)
         plain.stopped = set()
         u = plain.crossing(0, 2, (2, 3))
-        self.assertEqual(u["grade"], 5)   # the same crossing with no beacon or record grades F on the 10% wait
+        self.assertEqual(u["grade"], 5)   # the same crossing with no beacon or record grades F on the 25% wait
         self.assertLess(c["grade"], 5)
 
     def test_beacon_leg_osm_tags_unmarked_stays_unmarked(self):

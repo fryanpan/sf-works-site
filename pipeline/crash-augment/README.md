@@ -4,7 +4,7 @@ This pipeline adds columns to DataSF's three injury-crash tables, which are buil
 
     python3 pipeline/crash-augment/crash-augment.py --update   # ask every source what changed, read only that, rebuild, check
     python3 pipeline/crash-augment/crash-augment.py            # rebuild from the held copies (no DataSF read once held)
-    python3 pipeline/crash-augment/crash-augment.py --check    # run every check on the current tables, build nothing
+    python3 pipeline/crash-augment/crash-augment.py --check    # run every check on the tables you've built, build nothing
     python3 pipeline/crash-augment/tests/test_crash_augment.py # fetch and check tests, fake DataSF, no network
 
 It needs Python 3 and the standard library only. The scheduled refresh runs it daily as the step `crash-augment` in [`pipeline/transportation-update.py`](../transportation-update.py), A first run from a clean checkout takes about half an hour: about seven minutes reading DataSF, and the rest asking vPIC, one request every 0.6 seconds. A run with nothing new takes about a minute.

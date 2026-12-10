@@ -25,7 +25,7 @@ Just want to read? Go to [sf-works.org](https://sf-works.org). Found a mistake? 
 | `data/`, `out/` | Fetched source data and generated outputs, one folder per source or tool. Most come from DataSF, SFMTA and other public sources; each script's docstring names its source. Files of 1 MB or more are in Git LFS. |
 | `research/` | The research notes and source descriptions that published pages cite, one folder per thread. |
 
-Each folder's README says what it holds and which command runs it.
+Each top folder and most tools have a README that says what they hold and which command runs them.
 
 ## Getting started
 
@@ -39,7 +39,7 @@ npm ci
 npm run build
 ```
 
-The finished site is in `site/dist/`. To look at it, run `npx astro preview` and open the address it prints.
+The build needs the internet, because it downloads the convenience map's routes. To skip them, run `ROUTES_OFFLINE=1 npm run build`. The finished site is in `site/dist/`. To look at it, run `npx astro preview` and open the address it prints.
 
 You don't need any accounts or keys. Without a `GOOGLE_MAPS_KEY`, the maps use a free base map from OpenFreeMap.
 
@@ -49,7 +49,14 @@ You don't need any accounts or keys. Without a `GOOGLE_MAPS_KEY`, the maps use a
 npm run check
 ```
 
-This takes about 15 minutes. Some other tests open a browser, which you can install with `npx playwright install chromium`. To run the Python tests, start from the repo's top folder:
+This takes 15 to 40 minutes. Some other tests open a browser. For example:
+
+```sh
+npx playwright install --with-deps chromium
+node tests/comfort-walk-panel-browser-test.mjs
+```
+
+To run the Python tests, start from the repo's top folder. On Ubuntu, first run `sudo apt install python3-venv`.
 
 ```sh
 python3 -m venv .venv

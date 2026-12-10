@@ -284,9 +284,12 @@ try {
       at = await where();
       check(at.on === 1 && at.active === 1, `${w}: previous scrolls back to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
       await page.evaluate((n) => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelectorAll(".ms-step")[n].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0); }, steps.length - 1);
-      await page.waitForTimeout(700);
+      // A jump across the whole story redraws the map, which on CI's software renderer can hold the page past any fixed
+      // wait, so wait for the card to reach the last step and then read its buttons.
+      const t0 = Date.now();
+      await page.waitForFunction((n) => document.querySelectorAll(".ms-step")[n].classList.contains("is-active"), steps.length - 1, { timeout: 15000 }).catch(() => {});
       at = await where();
-      check(at.active === steps.length - 1 && !at.next && at.prev, `${w}: on the last step the card shows previous and no next`);
+      check(at.active === steps.length - 1 && !at.next && at.prev, `${w}: on the last step the card shows previous and no next (after ${Date.now() - t0} ms, ${JSON.stringify(at)})`);
       await page.click(".ms-exit"); await page.waitForTimeout(900);
       at = await where();
       check(Math.abs(at.belowAt) <= 2 && at.storyEnd <= 2 && at.mapEnd <= 2, `${w}: Exit, inside the board's wrappers, scrolls past the import lines to the text right after the story, with the map off screen (its top ${at.belowAt}px from the view's top, story ends at ${at.storyEnd}px, map at ${at.mapEnd}px)`);
@@ -324,6 +327,11 @@ try {
           render: (g) => { g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, under); fresh = true; } }, first.id);
         // (getStyle() leaves custom layers out, so the probe's place is just under the layer it was put before)
         window.__probeAbove = () => { const ls = map.getStyle().layers, at = ls.findIndex((l) => l.id === first.id); return ls.slice(at).filter((l) => !isData(l)).map((l) => l.id); };
+        // With Google's tiles unavailable the map falls back to Positron, whose street and place names are drawn over
+        // the data on purpose (src/maplibre.mjs). Put those names under the probe, or the count below takes them for data.
+        const namesUnder = () => map.getStyle().layers.forEach((l) => { if (l.type === "symbol" && l.source === "openmaptiles") map.moveLayer(l.id, "zz-probe-under"); });
+        namesUnder();
+        map.on("sfbasemap", namesUnder);
         map.on("render", () => {
           gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
           if (!fresh) return;   // a frame drawn without the probe has nothing to compare with

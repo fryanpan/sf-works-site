@@ -7,7 +7,7 @@ tests/muni-crowded-trips-test.mjs and tests/crowded-trips-browser-test.mjs. Keep
 
 **District 11: Commuting by Transit**
 
-Let's look at the transit experience for District 11 residents who commute within the city. About 5,500 residents get to work by transit. This map shows where they go, and many go downtown: 886 to the Financial District, 585 to the Tenderloin and 530 to SoMa.
+Let's look at the transit experience for District 11 residents who commute within the city. About 5,500 residents get to work by transit, and many go downtown to the Financial District, Tenderloin or SoMa.
 
 </MapStep>
 <MapStep state={{"layer": "lines", "metric": "crowd", "district": 11, "box": "top-left"}}>
@@ -21,28 +21,28 @@ Now let's look at transit metrics from a community perspective. They differ from
 
 **Crowding on the Morning Commute**
 
-This picture shows which lines riders use during the morning commute and where the bus is standing room only. More than half of District 11's riders depend on the 14R Mission Rapid bus. And in the morning rush, the average rider spends about 12 of their 27 minutes on Muni on a bus or train that's standing room only.
+More than half of District 11's riders depend on the 14R Mission Rapid bus. In the morning rush, the average rider spends about 12 of their 27 minutes on Muni on a bus or train that's standing room only.
 
 </MapStep>
 <MapStep state={{"layer": "lines", "metric": "ewt", "district": 11, "box": "top-left"}}>
 
 **Wait Time on the Morning Commute**
 
-Let's look also at how long the commuters in the District need to wait. The average wait is how long a rider waits at a stop if they show up without checking when the next bus comes, the timetable's wait plus the excess wait beyond it, which Transport for London uses because it shows delays better than SFMTA's usual metrics. District 11's commuters wait 15.5 minutes a day, and the map shows the excess wait at each stop in the morning rush.
+District 11's commuters also wait 15.5 minutes a day. The map shows excess wait at each stop, the time beyond what the timetable promises. Transport for London uses it because it shows delays better than SFMTA's usual metrics.
 
 </MapStep>
 <MapStep state={{"layer": "areas", "measure": "wait", "box": "top-right"}}>
 
 **Average Wait Time by Community**
 
-Zooming out to look at all neighborhoods, we see that the 1,644 transit commuters in Twin Peaks and West of Twin Peaks wait longest, 32.6 and 29.2 minutes a day for Muni, against 17.9 citywide. Japantown, the Outer Mission and the Outer Richmond wait least, under 13 minutes a day.
+Zooming out to all neighborhoods, transit commuters in Twin Peaks wait longest, 32.6 minutes a day, against 17.9 citywide. Japantown, the Outer Mission and the Outer Richmond wait least, under 13.
 
 </MapStep>
 <MapStep state={{"layer": "areas", "measure": "share", "box": "top-right"}}>
 
 **Crowding by Community**
 
-Each neighborhood gets a different share of standing-room rides. On a typical rush-hour trip, 1,655 of the Outer Richmond's 2,031 transit commuters (81%) ride a standing-room bus or train, against 265 of 1,138 in the Financial District (23%). Citywide it's about 27,900 of 47,500 (59%).
+On a typical rush-hour trip, 81% of the Outer Richmond's transit commuters ride a standing-room bus or train, against 23% in the Financial District. Citywide it's 59%.
 
 </MapStep>
 </MapStory>
@@ -52,21 +52,21 @@ Each neighborhood gets a different share of standing-room rides. On a typical ru
 
 **School Trips: Crowding on Key Routes**
 
-There are two ways to think about the communities involved in school trips. One way is to look at one school community, like Lincoln High, where then Supervisor Joel Engardio [asked for more room on the overcrowded 48](https://engardio.com/blog/school-visit) that students take to school, and we see 15 of the 48's 24 trips a day hit standing room in the morning bell window. This map shows an estimate of how students coming to school experience crowded buses, based on the SFUSD attendance distribution for Lincoln High.
+One way to look at school trips is by school. Students ride the 48 to Lincoln High, where then Supervisor Joel Engardio [asked for more room](https://engardio.com/blog/school-visit). In the morning bell window, 15 of its 24 trips a day hit standing room.
 
 </MapStep>
 <MapStep state={{"layer": "areas", "group": "school", "measure": "crowd", "box": "top-left"}}>
 
 **School Trips: Crowding by Home Community**
 
-The other way to think about a community is how do you give each neighborhood safer more convenient routes to school?
+The other way is by neighborhood: how do we give each one safer, more convenient routes to school?
 
 </MapStep>
 <MapStep state={{"layer": "flow", "group": "school", "district": 1, "box": "top-left"}}>
 
 **District 1's High Schoolers**
 
-Let's look at District 1, where Supervisor Connie Chan's newsletter [backed fixing pass-ups and overcrowded buses on the 29](https://sfbos.archive.sf.gov/supervisor-chan-09082021-newsletter), and see where its public high school students need to go and how much crowding they get. They ride mostly the 38R, 28R, 28 and 29, and 304 of the 709 riding Muni (43%) get a standing-room bus at the morning bell. That's 7.6 standing-room minutes a day, against 13.4 citywide, where 58% get one.
+Let's look at District 1, where Supervisor Connie Chan's newsletter [backed fixing overcrowded buses on the 29](https://sfbos.archive.sf.gov/supervisor-chan-09082021-newsletter). Of its 709 public high schoolers riding Muni, 304 (43%) get a standing-room bus at the morning bell. Citywide, 58% do.
 
 </MapStep>
 </MapStory>

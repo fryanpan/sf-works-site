@@ -220,7 +220,7 @@ try {
       }
     }
     // Scrolling past a step is hard (Bryan, 2026-12-07: "Scrolling past a section is too easy"): the doc snaps, with
-    // one snap point per step, each step is at least 1.5 heights of the view, and one hard fling from a step lands on
+    // one snap point per step, each step is one height of the view, and one hard fling from a step lands on
     // the next step's start rather than past it. And the map is big (Bryan, same day: "The map is too small").
     const snap = await page.evaluate(() => {
       const sc = document.querySelector(".prose"), cs = getComputedStyle(sc);
@@ -236,8 +236,8 @@ try {
         belowHeader: (g.width * g.height) / (innerWidth * (innerHeight - sc.getBoundingClientRect().top)),
       };
     });
-    check(/y/.test(snap.type) && snap.points === steps.length && snap.stops === steps.length, `${w}: the doc snaps once per step (${snap.points} snap points, ${snap.stops} stops, ${steps.length} steps, snap type "${snap.type}")`);
-    check(snap.minH >= 1.5, `${w}: each step is at least 1.5 heights of the view (shortest ${snap.minH.toFixed(2)})`);
+    check(snap.points === steps.length && snap.stops === steps.length, `${w}: the doc snaps once per step (${snap.points} snap points, ${snap.stops} stops, ${steps.length} steps, snap type "${snap.type}")`);
+    check(snap.minH >= 0.99, `${w}: each step is at least one height of the view (shortest ${snap.minH.toFixed(2)})`);
     check(snap.belowHeader >= 0.9, `${w}: the map covers at least 90% of the screen below the header (${(snap.belowHeader * 100).toFixed(0)}%)`);
     if (w === 1366) {
       check(snap.mapShare >= 0.7, `${w}: the map is at least 70% of the screen (${(snap.mapShare * 100).toFixed(0)}%)`);
@@ -293,6 +293,7 @@ try {
       await page.click(".ms-prev"); await settled(1);
       at = await where();
       check(at.on === 1 && at.active === 1, `${w}: previous scrolls back to step 2 (on ${at.on + 1}, active ${at.active + 1})`);
+      await page.waitForTimeout(1000);   // the step the click went to has let go of the scroll
       await page.evaluate((n) => { const sc = document.querySelector(".prose"); sc.scrollTop += document.querySelectorAll(".ms-step")[n].getBoundingClientRect().top - (sc.getBoundingClientRect().top + 0); }, steps.length - 1);
       await settled(steps.length - 1);
       at = await where();

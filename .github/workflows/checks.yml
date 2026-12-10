@@ -323,6 +323,9 @@ jobs:
       - name: Scroll stories collapse into Key Learnings in a browser (Exit, Replay, from above and below, site and board, at 1366 and 390)
         run: node tests/story-learnings-browser-test.mjs
         working-directory: site
+      - name: A scroll story moves to its next step on the first bit of scroll, holds there, and sizes its card to the step's words
+        run: node tests/story-scroll-browser-test.mjs
+        working-directory: site
       - name: A scroll story's wordless step never hides the next step's words (Next skips it, the counter counts steps with words, site and board, at 1366 and 390)
         run: node tests/story-wordless-step-browser-test.mjs
         working-directory: site

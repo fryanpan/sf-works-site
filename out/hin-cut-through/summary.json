@@ -529,7 +529,7 @@
    "ratio_p25": 0.992,
    "ratio_p75": 1.661,
    "refit_since_2020": {
-    "applied_to": "classcode 4; classcode 2 and 3 and residential-class main blocks keep the 2014 to 2019 fit",
+    "applied_to": "small collector streets only (small_collectors()); every other main block keeps the 2014 to 2019 fit",
     "block_median": 0.555,
     "blocks": 22,
     "by_class_era": {
@@ -591,6 +591,60 @@
     "error_before": 1.963,
     "error_holdout": 1.347,
     "factor": 0.5063,
+    "small": {
+     "max_count": 8226,
+     "max_estimate": 14154,
+     "one_lane_share": 0.6666666666666666
+    },
+    "small_holdout": {
+     "by_era": {
+      "other, 2022 on": {
+       "blocks": 5,
+       "error_curve": 1.65,
+       "error_refit": 1.22,
+       "median_count_over_curve": 0.606,
+       "streets": 3
+      },
+      "other, before 2022": {
+       "blocks": 143,
+       "error_curve": 1.357,
+       "error_refit": 1.924,
+       "median_count_over_curve": 0.974,
+       "streets": 49
+      },
+      "small, 2022 on": {
+       "blocks": 17,
+       "error_curve": 2.051,
+       "error_refit": 1.41,
+       "median_count_over_curve": 0.497,
+       "streets": 8
+      },
+      "small, before 2022": {
+       "blocks": 27,
+       "error_curve": 1.577,
+       "error_refit": 1.609,
+       "median_count_over_curve": 0.814,
+       "streets": 15
+      }
+     },
+     "curve_everywhere_error": 1.382,
+     "other": {
+      "blocks": 148,
+      "error_curve": 1.36,
+      "error_refit": 1.865,
+      "median_count_over_curve": 0.945,
+      "streets": 52
+     },
+     "refit_everywhere_error": 1.74,
+     "rule_error": 1.356,
+     "small": {
+      "blocks": 44,
+      "error_curve": 1.786,
+      "error_refit": 1.471,
+      "median_count_over_curve": 0.715,
+      "streets": 21
+     }
+    },
     "street_medians": {
      "36TH": 0.606,
      "CALIFORNIA": 0.989,
@@ -654,8 +708,8 @@
      "people": 0
     },
     "modelled": {
-     "blocks": 122,
-     "miles": 9.6,
+     "blocks": 103,
+     "miles": 8.3,
      "people": 12
     }
    },
@@ -668,9 +722,9 @@
      "people": 3
     },
     "modelled": {
-     "blocks": 89,
-     "miles": 5.2,
-     "people": 2
+     "blocks": 77,
+     "miles": 4.0,
+     "people": 1
     }
    },
    {
@@ -682,9 +736,9 @@
      "people": 2
     },
     "modelled": {
-     "blocks": 392,
-     "miles": 22.9,
-     "people": 35
+     "blocks": 248,
+     "miles": 14.5,
+     "people": 10
     }
    },
    {
@@ -693,12 +747,12 @@
     "measured": {
      "blocks": 105,
      "miles": 7.7,
-     "people": 9
+     "people": 6
     },
     "modelled": {
-     "blocks": 1037,
-     "miles": 58.8,
-     "people": 100
+     "blocks": 529,
+     "miles": 29.4,
+     "people": 43
     }
    },
    {
@@ -707,12 +761,12 @@
     "measured": {
      "blocks": 143,
      "miles": 10.5,
-     "people": 31
+     "people": 20
     },
     "modelled": {
-     "blocks": 1104,
-     "miles": 56.9,
-     "people": 180
+     "blocks": 1327,
+     "miles": 72.8,
+     "people": 175
     }
    },
    {
@@ -721,12 +775,12 @@
     "measured": {
      "blocks": 98,
      "miles": 5.5,
-     "people": 40
+     "people": 32
     },
     "modelled": {
-     "blocks": 834,
-     "miles": 43.8,
-     "people": 208
+     "blocks": 1294,
+     "miles": 68.1,
+     "people": 318
     }
    },
    {
@@ -829,7 +883,7 @@
   "Arlington Mateo-Richland"
  ],
  "sources": {
-  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-06]",
+  "centerlines": "[DataSF 3psu-pn9h \u2014 queried 2026-12-10]",
   "champ": "https://api.sfcta.org/api/hwynet_weekday",
   "counts": "SFMTA Corridor Counts CSV, https://www.sfmta.com/media/40635",
   "housing": "data/extract/census-blocks/2020.json",
@@ -854,49 +908,49 @@
   "main_blocks": 9,
   "main_vs_next_model_blocks": {
    "blocks": 7,
-   "median_ratio": 0.82,
+   "median_ratio": 0.5,
    "rows": [
     {
      "cnn": "805000",
-     "model_peak": 394,
+     "model_peak": 779,
      "next_blocks": [
       "804000"
      ],
-     "ratio": 0.98,
+     "ratio": 0.5,
      "telraam": "9000010981",
      "telraam_peak": 388
     },
     {
      "cnn": "2414000",
-     "model_peak": 184,
+     "model_peak": 364,
      "next_blocks": [
       "2413000",
       "2415000"
      ],
-     "ratio": 3.25,
+     "ratio": 1.65,
      "telraam": "9000009991",
      "telraam_peak": 600
     },
     {
      "cnn": "3576000",
-     "model_peak": 785,
+     "model_peak": 1550,
      "next_blocks": [
       "3575000",
       "3577000"
      ],
-     "ratio": 0.6,
+     "ratio": 0.3,
      "telraam": "9000005491",
      "telraam_peak": 470
     },
     {
      "cnn": "8750201",
-     "model_peak": 455,
+     "model_peak": 898,
      "next_blocks": [
       "8749101",
       "8749201",
       "8750202"
      ],
-     "ratio": 0.23,
+     "ratio": 0.12,
      "telraam": "9000010369",
      "telraam_peak": 105
     },
@@ -926,12 +980,12 @@
     },
     {
      "cnn": "11453000",
-     "model_peak": 544,
+     "model_peak": 1074,
      "next_blocks": [
       "11452000",
       "11454000"
      ],
-     "ratio": 0.97,
+     "ratio": 0.49,
      "telraam": "9000005731",
      "telraam_peak": 526
     }

@@ -4,7 +4,8 @@ tools/street-safety/hin-cut-through.py to bring SF-CHAMP's scaled volumes (a mid
 2014 to 2019 counts) to the level of SFMTA's counts since 2022.
 
 Bryan approved it on the board on 2026-12-02 (review item "Refit now"): SF-CHAMP's scaled main-street volumes read about
-twice SFMTA's counts since 2020, and the residents' Telraam counters agree.
+twice SFMTA's counts since 2020, and the residents' Telraam counters agree. On 2026-12-10 UTC he narrowed it to small
+streets ("Small streets only"): hin-cut-through.py small_collectors() says which blocks take the factor.
 
     refit(pairs)   pairs: (street, count, predicted) per block, predicted from the older fit. The factor is the median
                    over streets of each street's median count / predicted. Returns the factor, the streets and blocks it

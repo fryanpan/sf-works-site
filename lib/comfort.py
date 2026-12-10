@@ -237,9 +237,9 @@ SNAP = 0.1
 # streets alone: one slope keeps the facility order on any inputs (a painted lane never scores under a shared street
 # with the same traffic), which a flatter shared slope alone breaks above about 1,000 an hour.
 BIKE_SLOPE = 0.41
-# Fitted 2026-12-08 by comfort-check.py --fit at BIKE_SLOPE: each type's mean over SF's ridden blocks equals EMC's
+# Fitted 2026-12-10 by comfort-check.py --fit at BIKE_SLOPE: each type's mean over SF's ridden blocks equals EMC's
 # share (docstring, CALIBRATED TO SF).
-BIKE_TYPE_SHIFT = {"flex": -1.63, "rigid": -0.97, "paint": -2.05, "paint_busy": -2.95, "slow": -1.56, "shared": -2.44}
+BIKE_TYPE_SHIFT = {"flex": -1.56, "rigid": -0.9, "paint": -2.0, "paint_busy": -2.95, "slow": -1.56, "shared": -2.43}
 EMC_SHARE = {"flex": 0.74, "rigid": 0.80, "paint": 0.53, "paint_busy": 0.24, "slow": 0.55, "shared": 0.24}
 # The comparison: one shift for every type, fitted to flex posts, rigid barrier and busy-street paint alone.
 BIKE_CUTOFF_SHIFT = -3.15
@@ -288,7 +288,7 @@ def bike_cap(s):
 # block's score steps at QUIET_SET_VPH.
 QUIET_ANCHOR = 0.42
 QUIET_SET_VPH = 90
-SHARED_A, SHARED_B = -0.184, BIKE_SLOPE
+SHARED_A, SHARED_B = -0.185, BIKE_SLOPE
 # An uncounted block's volume: the measured per-lane volumes of its centerline class (class_per_lane_quantiles()),
 # read at VOLUME_QUANTILES evenly spaced quantiles. Its share is the mean of its shares at each (expected_share()).
 VOLUME_QUANTILES = 20

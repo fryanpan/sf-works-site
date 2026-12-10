@@ -10,7 +10,8 @@
 //   1. Figures. Every `::scratch{block="<name>"}` in a page this build will publish needs the site's copy of that
 //      figure page, data/embeds/<name>.html (src/doc-embeds.mjs). Where the board's own copy,
 //      scratch/embeds/<name>/index.html at the repo root, exists and differs, it is copied over, so the site shows
-//      the figure the board shows. A block with neither copy stops the run.
+//      the figure the board shows. A block with neither copy stops the run. A figure
+//      the build draws itself (src/doc-embeds.mjs, RENDERED) is skipped.
 //   2. npm run check, the checks `npm run deploy` runs (nothing private reached site/, figures, tests).
 //   3. npm run build, as production builds: SITE_SHOW_HIDDEN, SITE_BASE_PATH and the comment widget's settings are
 //      cleared first, so a shell left set up for the dev server or staging cannot put drafts or a path prefix in.
@@ -30,7 +31,7 @@ import { execFileSync } from "node:child_process";
 for (const k of Object.keys(process.env)) if (k === "SITE_SHOW_HIDDEN" || k === "SITE_BASE_PATH" || k.startsWith("WIDGET_")) delete process.env[k];
 
 const { loadPages } = await import("../src/md-pages.mjs");
-const { EMBEDS } = await import("../src/doc-embeds.mjs");
+const { EMBEDS, isRendered } = await import("../src/doc-embeds.mjs");
 
 const SITE = path.resolve(import.meta.dirname, "..");
 const REPO = path.dirname(SITE);
@@ -48,6 +49,7 @@ const blocks = new Set();
 for (const p of loadPages()) if (p.status !== "teaser") for (const m of p.body.matchAll(SCRATCH)) blocks.add(m[1]);
 const missing = [];
 for (const b of [...blocks].sort()) {
+  if (isRendered(b)) { console.log(`figure ${b}: drawn by the build from the site's current data`); continue; }
   const board = path.join(BOARD_EMBEDS, b, "index.html");
   const site = path.join(EMBEDS, `${b}.html`);
   if (fs.existsSync(board)) {
